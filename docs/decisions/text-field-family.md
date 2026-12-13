@@ -524,6 +524,31 @@ The baseline recorded at U3 was written by a scratch script that reported one as
 
 A phone-number library as a dependency is rejected by this table: the smallest option documented (`libphonenumber-js` `min`) is about 80 kB (P4), an order of magnitude above the `vue:./tel-field` target even if the unstated compression state is gzip. Evidence needed to reopen Q1: see Open item 4.
 
+### Measured after the review fixes
+
+The review fixes (`configure` on four connections, the validity cache, tel `prepareSubmission` and native reset, the fullwidth separators of tel text, the password `disabled` trigger, the label context of `UIFormField`) were recorded with `run.mjs record core dom vue opus` on 2026-12-13. Gzip bytes, esbuild first and Vite in parentheses, with the U2 and U3 measurements before them. The recorded `dom:./tabular` and `opus:./tabular` fixtures also moved by 111 and 322 gzip bytes from Tabular work that sat in the same worktree; they are not counted here.
+
+| Fixture | Before | After | Delta | Target | Result |
+| --- | --- | --- | --- | --- | --- |
+| `core:./tel-text` named | 739 | 762 | +23 | 1.2 KiB | within |
+| `dom:./password-field` named | 870 (869) | 950 (950) | +80 | 1.5 KiB | within |
+| `dom:./search-field` named | 581 (579) | 679 (676) | +98 | 1.0 KiB | within |
+| `dom:./tel-field` named | 1868 (1873) | 2200 (2197) | +332 | 2.5 KiB excluding `tel-text` (1438 excluding it) | within |
+| `vue:./password-field` named | 13646 (13494) | 13748 (13600) | +102 | 3242 reference | delta over `TextField` 3344 |
+| `vue:./search-field` named | 11088 (11015) | 11174 (11105) | +86 | 1.5 KiB | within (770) |
+| `vue:./email-field` named | 11282 (11217) | 11612 (11543) | +330 | 1.5 KiB | within (1208) |
+| `vue:./url-field` named | 11294 (11229) | 11624 (11555) | +330 | 1.5 KiB, 2.5 KiB with Email | within (1220, 2428 together) |
+| `vue:./tel-field` named | 12822 (12729) | 13240 (13145) | +418 | 4.0 KiB | within (2836) |
+| `opus:./text-input` `EmailField` | 18851 | 19137 (18369) | +286 | 2.0 KiB over `Input` | within (1663) |
+| `opus:./text-input` `PasswordField` | 21110 | 21294 (20370) | +184 | 3.6 KiB over `Input` | **over by 134**: 3820 over `Input`; the reference moves to 3.8 KiB |
+| `opus:./text-input` `SearchField` | 18579 | 18744 (17959) | +165 | 2.0 KiB over `Input` | within (1270) |
+| `opus:./text-input` `TelField` | 20470 | 20915 (20055) | +445 | 3.2 KiB over `Input` | **over by 164**: 3441 over `Input`; the reference moves to 3.4 KiB |
+| `opus:./text-input` `UrlField` | 18860 | 19149 (18382) | +289 | 2.0 KiB over `Input` | within (1675) |
+
+Contributors: the validity module grew by the cache and `configure` (all of Email, Url and Tel pay it), the tel connection by `prepareSubmission`, `configure` and the reset listener, and the Vue wrappers by the post-flush read of the inherited flags. Alternatives rejected: keeping reconnecting watches costs no bytes but loses a draft, a pending request or an IME session; a dedicated form-reset hook in `TextField` would add the listener to every text field instead of one. The core footprint measured 482314 bytes against the 483000 ceiling (82 more than the 482232 of U2, from the fullwidth separators), so the ceiling stays. The `Input` fixture did not change.
+
+Per-keystroke validity cost, counted by `packages/dom/tests/text-validity.test.mjs` with a counting message function: four keystrokes inside one standing issue asked the message function 4 times before the cache and 1 time after, and the frozen details object is the same instance across them.
+
 ## Migration of `Input`
 
 | Change | Migration |
