@@ -21,18 +21,18 @@ const props = defineProps<{
 const emit = defineEmits<{
   /** The range was written to the clipboard. */
   copied: [details: { readonly rowCount: number; readonly columnCount: number }]
-  /** Nothing was copied: there is no range or current cell, or the browser refused the write. */
-  error: [details: { readonly error: unknown }]
+  /** Nothing was copied: `no-cell` when there is no range or current cell, `clipboard` when the browser refused the write. */
+  error: [details: { readonly error: unknown; readonly reason: 'no-cell' | 'clipboard' }]
 }>()
 
 const messages = useMessages('tabular', tabularMessages)
 // Counts copies so the outcome text appears anew, and replays its fade, on every press.
-const outcome = ref<{ readonly kind: 'copied' | 'failed'; readonly count: number } | null>(null)
+const outcome = ref<{ readonly kind: 'copied' | 'failed'; readonly count: number; readonly reason?: 'no-cell' } | null>(null)
 
 async function copy() {
   // The matrix is serialized synchronously, in the same task as the click, which Safari requires of a clipboard write.
   const range = getTabularRangeValues(props.controller.getProjection())
-  if (!range.ok) { fail(range.error); return }
+  if (!range.ok) { fail(range.error, 'no-cell'); return }
   const { columnIDs } = range.value
   const kept = props.exclude === undefined || props.exclude.length === 0 ? null : columnIDs.flatMap((id, index) => props.exclude!.includes(id) ? [] : [index])
   const values = kept === null ? range.value.values : range.value.values.map(row => kept.map(index => row[index]!))
@@ -49,13 +49,13 @@ async function copy() {
     outcome.value = { kind: 'copied', count: (outcome.value?.count ?? 0) + 1 }
     emit('copied', { rowCount: values.length, columnCount: values[0]?.length ?? 0 })
   } catch (error) {
-    fail(error)
+    fail(error, 'clipboard')
   }
 }
 
-function fail(error: unknown) {
-  outcome.value = { kind: 'failed', count: (outcome.value?.count ?? 0) + 1 }
-  emit('error', { error })
+function fail(error: unknown, reason: 'no-cell' | 'clipboard') {
+  outcome.value = { kind: 'failed', count: (outcome.value?.count ?? 0) + 1, ...reason === 'no-cell' ? { reason } : {} }
+  emit('error', { error, reason })
 }
 </script>
 
@@ -68,7 +68,7 @@ function fail(error: unknown) {
       {{ messages.copyRange }}
     </UIButton>
     <span class="opus-tabular-copy__outcome" :class="{ 'opus-tabular-visually-hidden': status === 'hidden' }" role="status">
-      <span v-if="outcome" :key="outcome.count" :data-kind="outcome.kind">{{ outcome.kind === 'copied' ? messages.copied : messages.copyFailed }}</span>
+      <span v-if="outcome" :key="outcome.count" :data-kind="outcome.kind">{{ outcome.kind === 'copied' ? messages.copied : outcome.reason === 'no-cell' ? messages.copyNoCell : messages.copyFailed }}</span>
     </span>
   </span>
 </template>

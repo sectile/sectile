@@ -25,7 +25,7 @@ document.createElement = name => {
   return element
 }
 const { createApp, h, nextTick } = await import('vue')
-const { TabularExportMenu, TabularCopyButton, DataTable, createTableData } = await import('@sectile/opus')
+const { TabularExportMenu, TabularCopyButton, DataGrid, DataTable, createTableData } = await import('@sectile/opus')
 
 function mount(t, render) {
   const container = document.createElement('div')
@@ -103,6 +103,39 @@ test('the copy button reports its outcome and hides its text on request', async 
   await settle()
   assert.equal(copied.length, 0)
   assert.equal(errors.length, 1, 'a projection with no range reports an error')
+  assert.equal(errors[0].reason, 'no-cell', 'the reason says that no cell was chosen')
   assert.equal(container.querySelector('[role="status"]').classList.contains('opus-tabular-visually-hidden'), true)
+  assert.equal(container.querySelector('[role="status"]').textContent, 'Choose a cell to copy first.')
+})
+
+test('a copy the browser refuses reports the clipboard as its reason', async t => {
+  const errors = []
+  const projection = {
+    cellRange: null,
+    cursor: { current: { rowID: 'a', columnID: 'name' } },
+    columns: { start: [], center: ['name'], end: [] },
+    rows: [{ row: { kind: 'leaf', id: 'a', cells: { name: 'Ada' } } }],
+  }
+  const clipboard = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { clipboard: { writeText: async () => { throw new Error('denied') } } } })
+  t.after(() => { clipboard ? Object.defineProperty(globalThis, 'navigator', clipboard) : delete globalThis.navigator })
+  const container = mount(t, () => h(TabularCopyButton, { controller: { getProjection: () => projection }, onError: details => errors.push(details) }))
+  container.querySelector('button').click()
+  await settle()
+  assert.deepEqual(errors.map(details => details.reason), ['clipboard'])
   assert.equal(container.querySelector('[role="status"]').textContent, 'Could not copy.')
+})
+
+test('a local grid forwards why a copy failed in its transfer outcome', async t => {
+  const data = createTableData({ columns: [{ id: 'name', label: 'Name' }], rows: [{ id: 'a', cells: { name: 'Ada' } }] })
+  const outcomes = []
+  const container = mount(t, () => h(DataGrid, { data, label: 'People', copyButton: TabularCopyButton, transferStatus: 'hidden', onTransfer: outcome => outcomes.push(outcome) }))
+  await nextTick()
+  await settle()
+  container.querySelector('.opus-tabular-copy button').click()
+  await settle()
+  assert.equal(outcomes.length, 1)
+  assert.equal(outcomes[0].kind, 'copy')
+  assert.equal(outcomes[0].ok, false)
+  assert.equal(outcomes[0].reason, 'no-cell')
 })

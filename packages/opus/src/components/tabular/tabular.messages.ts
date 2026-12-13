@@ -94,6 +94,8 @@ export interface TabularMessages {
   readonly copyRange: string
   readonly copied: string
   readonly copyFailed: string
+  /** Outcome of a copy pressed while no cell is chosen. */
+  readonly copyNoCell: string
   /** Menu button that exports rows, its items by scope and the outcome of a failed export. */
   readonly exportRows: string
   readonly exportView: string
@@ -191,6 +193,7 @@ export const tabularMessages: TabularMessages = {
   copyRange: 'Copy',
   copied: 'Copied.',
   copyFailed: 'Could not copy.',
+  copyNoCell: 'Choose a cell to copy first.',
   exportRows: 'Export',
   exportView: 'Export this view as CSV',
   exportSelection: 'Export the selection as CSV',
@@ -269,6 +272,7 @@ export const tabularMessagesKo: TabularMessages = {
   copyRange: '복사',
   copied: '복사했습니다.',
   copyFailed: '복사하지 못했습니다.',
+  copyNoCell: '복사할 칸을 먼저 고르세요.',
   exportRows: '내보내기',
   exportView: '현재 보기를 CSV로 내보내기',
   exportSelection: '선택한 행을 CSV로 내보내기',

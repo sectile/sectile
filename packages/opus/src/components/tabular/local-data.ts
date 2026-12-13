@@ -97,7 +97,7 @@ export type TabularTransferOutcome =
   | { readonly kind: 'export'; readonly ok: true; readonly scope: TabularExportScope; readonly rowCount: number; readonly fileName: string }
   | { readonly kind: 'export'; readonly ok: false; readonly scope: TabularExportScope; readonly error: unknown }
   | { readonly kind: 'copy'; readonly ok: true; readonly rowCount: number; readonly columnCount: number }
-  | { readonly kind: 'copy'; readonly ok: false; readonly error: unknown }
+  | { readonly kind: 'copy'; readonly ok: false; readonly reason: 'no-cell' | 'clipboard'; readonly error: unknown }
 
 export interface LocalDataProps<Cells extends WireCells<Cells>, ID extends ColumnID<Cells>> {
   label: string
@@ -497,7 +497,7 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
             ...selectable ? { exclude: [SELECTION_COLUMN] } : {},
             ...props.transferStatus === undefined ? {} : { status: props.transferStatus },
             onCopied: (details: { readonly rowCount: number; readonly columnCount: number }) => props.onTransfer?.({ kind: 'copy', ok: true, ...details }),
-            onError: (details: { readonly error: unknown }) => props.onTransfer?.({ kind: 'copy', ok: false, error: details.error }),
+            onError: (details: { readonly error: unknown; readonly reason: 'no-cell' | 'clipboard' }) => props.onTransfer?.({ kind: 'copy', ok: false, ...details }),
           }) : null,
         props.exportMenu
           ? h(props.exportMenu, {
