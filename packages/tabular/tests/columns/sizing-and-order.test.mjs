@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createDataTable } from '../../.verification-dist/profiles/data-table.js'
-import { createTabularModel, tryCreateTabularModel, clampTabularColumnSize, getTabularPinOffsets, moveTabularColumn, resolveTabularColumnExtents } from '../../.verification-dist/model/model.js'
+import { createTabularModel, tryCreateTabularModel, clampTabularColumnSize, getTabularPinOffsets, moveTabularColumn, resolveTabularColumnExtents, resolveTabularPinnedExtents } from '../../.verification-dist/model/model.js'
 import { createTabularColumnState, pinTabularColumn, setTabularColumnVisibility } from '../../.verification-dist/model/columns.js'
 
 const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} is not ${expected}`)
@@ -103,6 +103,17 @@ test('TAB-COL-10: pin offsets accumulate from the region edge in one pass over t
   const end = getTabularPinOffsets([40, null, 60], 'end')
   assert.deepEqual(end.offsets, [180, 60, 0])
   assert.deepEqual(getTabularPinOffsets([], 'start'), { offsets: [], sizes: [], total: 0 })
+})
+
+test('TAB-COL-10b: a pinned grower without a size or override takes the pinned fallback instead of its minimum', () => {
+  const columns = [{ id: 'a', grow: 1 }, { id: 'b', grow: 2, size: 80 }, { id: 'c', grow: 1, maxSize: 100 }, { id: 'd' }]
+  // The general resolver bases a grower on its minimum, which is what collapsed a pinned grower to 24px.
+  assert.equal(resolveTabularColumnExtents(columns, {}, 0).extents[0], 24)
+  const pinned = resolveTabularPinnedExtents(columns, { c: 60 })
+  assert.deepEqual(pinned.extents, [null, 80, 60, null])
+  assert.equal(pinned.total, 140)
+  assert.deepEqual(getTabularPinOffsets(pinned.extents, 'start').sizes, [120, 80, 60, 120])
+  assert.deepEqual(resolveTabularPinnedExtents([{ id: 'e', size: 10, minSize: 50 }], {}).extents, [50])
 })
 
 test('TAB-COL-11: a column moves next to a neighbour of its own pin region and otherwise fails', () => {

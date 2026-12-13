@@ -357,6 +357,32 @@ export function resolveTabularColumnExtents(
 }
 
 /**
+ * Resolves the inline sizes of a pinned region, which never grows: an override or `size`, held inside
+ * the column's bounds, and null for a column with neither, whatever its `grow`. `getTabularPinOffsets`
+ * gives that column `TABULAR_PINNED_COLUMN_SIZE`, so the sticky offsets are known without measuring.
+ * Time and allocation: O(P) over the region's P columns.
+ */
+export function resolveTabularPinnedExtents(
+  columns: readonly TabularColumnDefinition[],
+  overrides: Readonly<Record<TabularColumnID, number>>,
+): TabularColumnExtents {
+  const extents: (number | null)[] = new Array(columns.length)
+  let total = 0
+  for (let index = 0; index < columns.length; index += 1) {
+    const column = columns[index]!
+    const fixed = Object.hasOwn(overrides, column.id) ? overrides[column.id] : column.size
+    if (fixed === undefined) {
+      extents[index] = null
+      continue
+    }
+    const size = clampTabularColumnSize(column, fixed)
+    extents[index] = size
+    total += size
+  }
+  return Object.freeze({ extents: Object.freeze(extents), total })
+}
+
+/**
  * Sticky offsets of one pinned region from its own edge, in O(P) over its P columns. `edge` says which
  * end of `extents` touches the edge: the first column for 'start', the last for 'end'.
  */

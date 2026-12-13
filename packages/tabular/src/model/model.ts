@@ -10,6 +10,7 @@ export {
   pinTabularColumn,
   projectTabularHeaders,
   resolveTabularColumnExtents,
+  resolveTabularPinnedExtents,
   setTabularColumnVisibility,
   TABULAR_MIN_COLUMN_SIZE,
   TABULAR_PINNED_COLUMN_SIZE,
