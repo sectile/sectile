@@ -4,8 +4,9 @@ import { computed } from 'vue'
 import { chartSeriesColor, chartSeriesCount } from './chart.style'
 import type { ChartCategoryField, ChartValueField } from './cartesian-series'
 import {
-  chartCategory, chartFieldValue, chartRowLabel, retainChartColorSlots, useChartRows, type ChartID, type ChartRowsProps, type ChartTooltipSlots,
+  chartCategory, chartFieldValue, retainChartColorSlots, useChartRowLabel, useChartRows, type ChartID, type ChartRowsProps, type ChartTooltipSlots,
 } from './chart-data'
+import { useChartFormats } from './chart-format'
 import { UIChartPie } from './chart-pie'
 import UIChartCenter from './UIChartCenter.vue'
 import UIChartLegend from './UIChartLegend.vue'
@@ -20,6 +21,8 @@ const props = withDefaults(defineProps<ChartRowsProps<Datum, 'slice'> & {
   center?: { label: string; value?: string | number }
 }>(), { legend: true, tooltip: false })
 defineSlots<ChartTooltipSlots>()
+const formats = useChartFormats()
+const rowLabel = useChartRowLabel()
 
 const { rows, datumLabel } = useChartRows(props, row => {
   const category = chartFieldValue(row, props.category ?? 'label')
@@ -28,9 +31,8 @@ const { rows, datumLabel } = useChartRows(props, row => {
   // which rejects the definition through the chart's `error` event instead of hiding the row.
   if (chartCategory(category) && typeof value === 'number') return { label: String(category), value }
   return undefined
-}, datum => chartRowLabel(datum.label, datum.value))
+}, datum => rowLabel(datum.label, datum.value))
 const total = computed(() => rows.value.reduce((sum, row) => sum + row.value, 0))
-const percent = new Intl.NumberFormat(undefined, { style: 'percent', maximumFractionDigits: 1 })
 
 // Slice colors follow each row, so rows that join or leave do not repaint the others.
 const slots = new Map<ChartID, number>()
@@ -52,7 +54,7 @@ const styles = computed(() => {
   return { ...props.styles, byId }
 })
 const items = computed(() => rows.value.map(({ id, label, value }) => ({ id, label, mark: 'slice' as const, series: 'slices',
-  colorIndex: colorSlots.value.current.get(id)!, value: percent.format(total.value > 0 ? value / total.value : 0) })))
+  colorIndex: colorSlots.value.current.get(id)!, value: formats.value.number('percent').format(total.value > 0 ? value / total.value : 0) })))
 const outer = computed(() => props.outerRadius ?? 1)
 const inner = computed(() => props.innerRadius ?? 0)
 </script>

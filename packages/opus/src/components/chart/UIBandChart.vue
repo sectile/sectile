@@ -2,7 +2,7 @@
 import type { ChartAxisInputValue } from '@sectile/chart/contract'
 import { ChartBand, ChartCartesian, ChartXAxis, ChartYAxis } from '@sectile/vue/chart'
 import { chartAxisValue, type ChartValueField } from './cartesian-series'
-import { chartFieldValue, chartRowLabel, useChartRows, type ChartAxisSettings, type ChartFieldAxis, type ChartRowsProps, type ChartTooltipSlots } from './chart-data'
+import { chartFieldValue, useChartRowLabel, useChartRows, type ChartAxisSettings, type ChartFieldAxis, type ChartRowsProps, type ChartTooltipSlots } from './chart-data'
 import UIDataChartFrame from './UIDataChartFrame.vue'
 
 const props = withDefaults(defineProps<ChartRowsProps<Datum, 'area'> & {
@@ -12,6 +12,7 @@ const props = withDefaults(defineProps<ChartRowsProps<Datum, 'area'> & {
   upper?: ChartValueField<NoInfer<Datum>>
 }>(), { tooltip: false })
 defineSlots<ChartTooltipSlots>()
+const rowLabel = useChartRowLabel()
 
 const { rows, datumLabel } = useChartRows(props, row => {
   const x = chartFieldValue(row, props.x?.field ?? 'x')
@@ -21,7 +22,7 @@ const { rows, datumLabel } = useChartRows(props, row => {
   // Missing bounds are a gap; reversed or non-finite bounds reach the chart owner, which rejects them.
   if (typeof lower === 'number' && typeof upper === 'number') return { x, lower, upper }
   return { x, lower: null, upper: null }
-}, ({ x, lower, upper }) => lower === null || upper === null ? chartRowLabel(x) : chartRowLabel(x, lower, upper))
+}, ({ x, lower, upper }) => lower === null || upper === null ? rowLabel(x) : rowLabel(x, lower, upper))
 </script>
 
 <template>

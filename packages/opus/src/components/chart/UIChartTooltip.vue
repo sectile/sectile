@@ -16,6 +16,7 @@ import { chartPolylineIdentities, chartTooltipDetailsKey, createSharedChartToolt
 import type { ChartTickFormatter } from './chart-renderer'
 import { chartEmphasisKey } from './chart-emphasis'
 import { chartMessages } from './chart.messages'
+import { useChartFormats } from './chart-format'
 import { useMessages } from '../shared/opus.messages'
 import { prefersReducedMotion } from '../../utils/reduced-motion'
 
@@ -30,6 +31,8 @@ const props = defineProps<{
 }>()
 defineSlots<{ default?(datum: ChartTooltipDatum): unknown }>()
 const messages = useMessages('chart', chartMessages)
+const formats = useChartFormats()
+const text = computed(() => ({ messages: messages.value, formats: formats.value }))
 const getDetails = inject(chartTooltipDetailsKey, undefined)
 const styles = inject(chartStylesKey, undefined)
 const emphasis = inject(chartEmphasisKey, undefined)
@@ -122,7 +125,7 @@ const definition = computed(() => props.scope.definition)
 const adjoining = ref(false)
 const paint = computed(() => ({ options: styles?.value.options, adjoining: adjoining.value }))
 const sharedGroups = computed(() => props.shared
-  ? createSharedChartTooltip({ projection: projection.value, definition: definition.value }, props.groupValue, messages.value, paint.value)
+  ? createSharedChartTooltip({ projection: projection.value, definition: definition.value }, props.groupValue, text.value, paint.value)
   : undefined)
 const sharedTarget = computed(() => {
   if (!sharedGroups.value) return
@@ -152,7 +155,7 @@ const target = computed(() => {
   if (sharedTarget.value) return sharedTarget.value
   const candidate = hoveredHit.value ?? currentId.value
   return candidate == null ? undefined
-    : resolveChartTooltip(props.scope, candidate, props.getLabel, getDetails, props.formatTick, messages.value, paint.value)
+    : resolveChartTooltip(props.scope, candidate, props.getLabel, getDetails, props.formatTick, text.value, paint.value)
 })
 const shown = computed(() => target.value ?? active.value?.value)
 // The renderer marks the described group in the plot, so the marks themselves stay uncovered.

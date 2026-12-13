@@ -3,7 +3,7 @@ import type { ChartTemporalValue } from '@sectile/chart/contract'
 import { ChartCartesian, ChartInterval, ChartXAxis, ChartYAxis } from '@sectile/vue/chart'
 import { computed } from 'vue'
 import type { ChartAxisOptions, ChartCategoryField, FieldOf } from './cartesian-series'
-import { chartCategory, chartFieldValue, chartRowLabel, chartTime, useChartRows, type ChartRowsProps, type ChartTooltipSlots } from './chart-data'
+import { chartCategory, chartFieldValue, chartTime, useChartRowLabel, useChartRows, type ChartRowsProps, type ChartTooltipSlots } from './chart-data'
 import type { ChartGrid } from './chart-renderer'
 import UIDataChartFrame from './UIDataChartFrame.vue'
 
@@ -16,6 +16,7 @@ const props = withDefaults(defineProps<ChartRowsProps<Datum, 'interval'> & {
   grid?: ChartGrid
 }>(), { tooltip: false })
 defineSlots<ChartTooltipSlots>()
+const rowLabel = useChartRowLabel()
 
 const { rows, datumLabel } = useChartRows(props, row => {
   const lane = chartFieldValue(row, props.lane ?? 'lane')
@@ -24,7 +25,7 @@ const { rows, datumLabel } = useChartRows(props, row => {
   // Rows without both times are absent; a reversed interval reaches the chart owner, which rejects it.
   if (chartCategory(lane) && start !== undefined && end !== undefined) return { lane, start, end }
   return undefined
-}, ({ lane, start, end }) => chartRowLabel(lane, new Date(start), new Date(end)))
+}, ({ lane, start, end }) => rowLabel(lane, new Date(start), new Date(end)))
 const domain = computed(() => ({ kind: 'categorical' as const, values: [...new Set(rows.value.map(row => row.lane))].reverse() }))
 const laneTicks = computed(() => {
   const configured = props.laneAxis?.domain

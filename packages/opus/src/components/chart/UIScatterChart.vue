@@ -3,7 +3,7 @@ import { ChartCartesian, ChartScatter, ChartXAxis, ChartYAxis } from '@sectile/v
 import type { ChartAxisInputValue } from '@sectile/chart/contract'
 import { computed } from 'vue'
 import { chartAxisValue, type ChartValueField } from './cartesian-series'
-import { chartFieldValue, chartRowLabel, useChartRows, type ChartFieldAxis, type ChartRowsProps, type ChartTooltipSlots } from './chart-data'
+import { chartFieldValue, useChartRowLabel, useChartRows, type ChartFieldAxis, type ChartRowsProps, type ChartTooltipSlots } from './chart-data'
 import UIDataChartFrame from './UIDataChartFrame.vue'
 
 const props = withDefaults(defineProps<ChartRowsProps<Datum, 'point' | 'cell'> & {
@@ -13,6 +13,7 @@ const props = withDefaults(defineProps<ChartRowsProps<Datum, 'point' | 'cell'> &
   density?: boolean
 }>(), { tooltip: false })
 defineSlots<ChartTooltipSlots>()
+const rowLabel = useChartRowLabel()
 
 const { rows, datumLabel } = useChartRows(props, row => {
   const x = chartFieldValue(row, props.x?.field ?? 'x')
@@ -23,7 +24,7 @@ const { rows, datumLabel } = useChartRows(props, row => {
     return { x, y, size: typeof size === 'number' ? size : 0 }
   }
   return undefined
-}, ({ x, y, size }) => props.size ? chartRowLabel(x, y, size) : chartRowLabel(x, y))
+}, ({ x, y, size }) => props.size ? rowLabel(x, y, size) : rowLabel(x, y))
 const sizeOptions = computed(() => props.size && {
   getValue: (row: (typeof rows.value)[number]) => row.size,
   maximumRadius: props.size.maximumRadius,

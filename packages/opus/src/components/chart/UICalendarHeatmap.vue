@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="Datum extends object">
 import { parseDateValue } from '@sectile/temporal/date-field'
 import { computed } from 'vue'
-import { useLocale } from '../shared/opus.messages'
+import { useChartLocale } from './chart-format'
 import type { ChartValueField, FieldOf } from './cartesian-series'
 import { chartFieldValue, chartNumber, chartTime, type ChartRowsProps, type ChartTooltipSlots } from './chart-data'
 import type { ChartTickFormatter } from './chart-renderer'
@@ -25,7 +25,7 @@ function dayTime(source: unknown) {
 
 const dayLength = 86_400_000
 const weekLength = dayLength * 7
-const locale = useLocale()
+const locale = useChartLocale()
 const weekdays = computed(() => new Intl.DateTimeFormat(locale.value, { weekday: 'short', timeZone: 'UTC' }))
 const month = computed(() => new Intl.DateTimeFormat(locale.value, { month: 'short', timeZone: 'UTC' }))
 const date = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: 'long', timeZone: 'UTC' }))

@@ -6,7 +6,7 @@ import { computed } from 'vue'
 import { useMessages } from '../shared/opus.messages'
 import type { ChartValueField } from './cartesian-series'
 import { chartMessages } from './chart.messages'
-import { chartCategory, chartFieldValue, chartNumber, chartRowLabel, useChartRows, type ChartFieldAxis, type ChartID, type ChartRowsProps, type ChartTooltipSlots } from './chart-data'
+import { chartCategory, chartFieldValue, chartNumber, useChartRowLabel, useChartRows, type ChartFieldAxis, type ChartID, type ChartRowsProps, type ChartTooltipSlots } from './chart-data'
 import type { ChartTickFormatter } from './chart-renderer'
 import UIChartScaleLegend from './UIChartScaleLegend.vue'
 import UIDataChartFrame from './UIDataChartFrame.vue'
@@ -23,6 +23,7 @@ const props = withDefaults(defineProps<ChartRowsProps<Datum, 'cell'> & {
 defineSlots<ChartTooltipSlots>()
 
 const messages = useMessages('chart', chartMessages)
+const rowLabel = useChartRowLabel()
 const seriesLabel = computed(() => props.valueLabel ?? props.value ?? messages.value.value)
 const { rows, datumLabel } = useChartRows(props, row => {
   const x = chartFieldValue(row, props.x?.field ?? 'x')
@@ -30,7 +31,7 @@ const { rows, datumLabel } = useChartRows(props, row => {
   const value = chartFieldValue(row, props.value ?? 'value')
   if (chartCategory(x) && chartCategory(y) && chartNumber(value)) return { x, y, value }
   return undefined
-}, ({ x, y, value }) => chartRowLabel(x, y, value))
+}, ({ x, y, value }) => rowLabel(x, y, value))
 const orderedRows = computed(() => ({ kind: 'categorical' as const, values: [...new Set(rows.value.map(row => row.y))].reverse() }))
 const ranges = new WeakMap<ChartProjection, { minimum: number; maximum: number }>()
 function range(projection: ChartProjection | null) {

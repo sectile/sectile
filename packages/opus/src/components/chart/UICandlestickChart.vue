@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { ChartCandlestick, ChartCartesian, ChartXAxis, ChartYAxis } from '@sectile/vue/chart'
-import { useLocale, useMessages } from '../shared/opus.messages'
+import { useMessages } from '../shared/opus.messages'
 import type { ChartAxisOptions } from './cartesian-series'
 import { chartMessages } from './chart.messages'
-import { chartNumber, chartRowLabel, chartTime, type ChartID, type ChartTooltipSlots, type DataChartProps } from './chart-data'
+import { useChartFormats } from './chart-format'
+import { chartNumber, chartTime, useChartRowLabel, type ChartID, type ChartTooltipSlots, type DataChartProps } from './chart-data'
 import UIChartLegend from './UIChartLegend.vue'
 import UIDataChartFrame from './UIDataChartFrame.vue'
 
@@ -19,7 +20,8 @@ defineSlots<ChartTooltipSlots>()
 
 const fields = ['open', 'high', 'low', 'close'] as const
 const messages = useMessages('chart', chartMessages)
-const locale = useLocale()
+const formats = useChartFormats()
+const rowLabel = useChartRowLabel()
 const candles = computed(() => {
   const byDate = new Map<number, Omit<Candle, 'date'> & { date: number }>()
   for (const candle of props.data) {
@@ -58,13 +60,13 @@ const body = computed(() => {
     ...(maximum !== undefined && Number.isFinite(maximum) && maximum >= 0 ? { maximum } : {}),
   }
 })
-const format = new Intl.NumberFormat(undefined, { maximumFractionDigits: 6 })
-const dateFormat = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeZone: 'UTC' }))
+const format = computed(() => formats.value.number('decimal'))
+const dateFormat = computed(() => formats.value.date('medium'))
 const candleID = (row: { readonly date: number }): ChartID => row.date
 function candleLabel(id: ChartID) {
   const date = Number(id)
   const candle = candles.value.get(date)
-  return candle ? chartRowLabel(dateFormat.value.format(date), ...fields.map(field => `${messages.value[field]} ${format.format(candle[field])}`)) : String(id)
+  return candle ? rowLabel(dateFormat.value.format(date), ...fields.map(field => `${messages.value[field]} ${format.value.format(candle[field])}`)) : String(id)
 }
 </script>
 

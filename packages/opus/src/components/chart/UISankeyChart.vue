@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { tryCreateChartFlowController, type ChartFlowDefinition } from '@sectile/chart/flow'
-import { chartRowLabel, type ChartID, type ChartTooltipSlots, type DataChartProps } from './chart-data'
+import { useChartRowLabel, type ChartID, type ChartTooltipSlots, type DataChartProps } from './chart-data'
 import { useChartDefinition } from './chart-definition'
 import UIChartMarkLabels from './UIChartMarkLabels.vue'
 import UIDataChartFrame from './UIDataChartFrame.vue'
@@ -13,9 +13,10 @@ const { chart, components, available } = useChartDefinition(
   tryCreateChartFlowController<ChartID>,
   (chart, definition) => chart.replace(definition),
 )
+const rowLabel = useChartRowLabel()
 function labelDatum(id: ChartID) {
   const flow = chart.value?.getDatum(id)
-  return flow ? chartRowLabel(flow.label, flow.weight) : String(id)
+  return flow ? rowLabel(flow.label, flow.weight) : String(id)
 }
 const labelMark = (id: ChartID) => chart.value?.getDatum(id)?.label ?? ''
 function tooltipDetails(id: ChartID) {

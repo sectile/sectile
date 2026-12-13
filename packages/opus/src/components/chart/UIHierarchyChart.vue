@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { tryCreateChartHierarchyController, type ChartHierarchyDefinition } from '@sectile/chart/hierarchy'
-import { chartRowLabel, type ChartID, type ChartTooltipSlots, type DataChartProps } from './chart-data'
+import { useChartRowLabel, type ChartID, type ChartTooltipSlots, type DataChartProps } from './chart-data'
 import { useChartDefinition } from './chart-definition'
 import { treemapSpacing, withTreemapMarks } from './chart-treemap'
 import UIChartMarkLabels from './UIChartMarkLabels.vue'
@@ -28,9 +28,10 @@ const { chart, components, available } = useChartDefinition(
   },
   (chart, definition) => chart.replace(definition),
 )
+const rowLabel = useChartRowLabel()
 function labelDatum(id: ChartID) {
   const node = chart.value?.getDatum(id)
-  return node ? chartRowLabel(node.label, node.weight) : String(id)
+  return node ? rowLabel(node.label, node.weight) : String(id)
 }
 const labelMark = (id: ChartID) => chart.value?.getDatum(id)?.label ?? ''
 function tooltipDetails(id: ChartID) {

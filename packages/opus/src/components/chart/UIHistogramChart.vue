@@ -2,7 +2,8 @@
 import { ChartBar, ChartCartesian, ChartXAxis, ChartYAxis } from '@sectile/vue/chart'
 import { computed } from 'vue'
 import type { ChartAxisOptions } from './cartesian-series'
-import { chartNumber, chartRowLabel, type ChartID, type ChartTooltipSlots, type DataChartProps } from './chart-data'
+import { chartNumber, useChartRowLabel, type ChartID, type ChartTooltipSlots, type DataChartProps } from './chart-data'
+import { useChartFormats } from './chart-format'
 import type { ChartTickFormatter } from './chart-renderer'
 import UIDataChartFrame from './UIDataChartFrame.vue'
 
@@ -15,7 +16,8 @@ const props = withDefaults(defineProps<DataChartProps<'bar'> & {
 defineSlots<ChartTooltipSlots>()
 
 const limit = 512
-const format = new Intl.NumberFormat(undefined, { maximumSignificantDigits: 12 })
+const formats = useChartFormats()
+const rowLabel = useChartRowLabel()
 const rows = computed(() => {
   let min = Infinity
   let max = -Infinity
@@ -38,6 +40,7 @@ const rows = computed(() => {
     return Math.abs(quotient - boundary) <= Math.abs(quotient) * Number.EPSILON ? boundary : Math.floor(quotient)
   }
   const first = bin(min)
+  const format = formats.value.number('exact')
   const buckets = Array.from({ length: bin(max) - first + 1 }, (_, index) => {
     const lower = (first + index) * width
     return { id: lower, range: `${format.format(lower)}–${format.format(lower + width)}`, count: 0 }
@@ -45,7 +48,7 @@ const rows = computed(() => {
   for (const value of values) buckets[bin(value) - first]!.count++
   return buckets
 })
-const labels = computed(() => new Map(rows.value.map(row => [row.id, chartRowLabel(row.range, row.count)])))
+const labels = computed(() => new Map(rows.value.map(row => [row.id, rowLabel(row.range, row.count)])))
 const ranges = computed(() => new Map(rows.value.map(row => [row.id, row.range])))
 const datumLabel = (id: ChartID) => typeof id === 'number' ? labels.value.get(id) ?? String(id) : id
 const formatTick: ChartTickFormatter = (value, axis) => axis.id === 'bins' && typeof value === 'number' ? ranges.value.get(value) : undefined

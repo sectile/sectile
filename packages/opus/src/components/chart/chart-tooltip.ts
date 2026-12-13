@@ -16,6 +16,8 @@ import type { ChartRootProps, ChartRootSlotProps } from '@sectile/vue/chart'
 import { onScopeDispose, shallowRef, watch, type InjectionKey, type Ref } from 'vue'
 import type { ChartTickFormatter } from './chart-renderer'
 import type { ChartEmphasisGroup, ChartEmphasisMarker } from './chart-emphasis'
+import { defaultTemporalFormatting } from '../temporal/temporal-display'
+import { createChartFormats, type ChartFormats } from './chart-format'
 import { chartMessages, type ChartMessages } from './chart.messages'
 import { chartBarSpan, chartMarkStyle, chartStepInset, type ChartMarkStyles, type ChartStyles } from './chart.style'
 
@@ -25,6 +27,11 @@ export type ChartTooltipGroup = (value: NonNullable<AxisValue>) => NonNullable<A
 export type ChartTooltipSide = 'left' | 'right'
 /** Tooltip descriptions; the rendering component reads them in setup and passes them in. */
 export type ChartTooltipMessages = Pick<ChartMessages, 'median' | 'runningTotal'>
+/** What the rendering component resolves in setup for tooltip text: its messages and the chart locale's formats. */
+export interface ChartTooltipText {
+  readonly messages: ChartTooltipMessages
+  readonly formats: ChartFormats
+}
 type ChartTooltipDetails = Pick<ChartTooltipDatum, 'title' | 'value'> & { series?: string; seriesID?: ChartTooltipID }
 export type ChartTooltipDetailsGetter = (id: ChartTooltipID) => ChartTooltipDetails | undefined
 export const chartTooltipDetailsKey: InjectionKey<ChartTooltipDetailsGetter> = Symbol('chartTooltipDetails')
@@ -218,20 +225,16 @@ export function chartPolylineIdentities(projection: ChartProjection): ReadonlySe
   return ids
 }
 
-const date = new Intl.DateTimeFormat(undefined, { month: 'numeric', day: 'numeric', timeZone: 'UTC' })
-const time = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'UTC' })
-const number = new Intl.NumberFormat(undefined, { maximumSignificantDigits: 6 })
-const signedNumber = new Intl.NumberFormat(undefined, { maximumSignificantDigits: 6, signDisplay: 'exceptZero' })
-const percent = new Intl.NumberFormat(undefined, { style: 'percent', maximumFractionDigits: 1 })
+const defaultText: ChartTooltipText = { messages: chartMessages, formats: createChartFormats(defaultTemporalFormatting.locale) }
 
-function displayValue(value: AxisValue, axis?: ChartAxisLayout) {
+function displayValue(formats: ChartFormats, value: AxisValue, axis?: ChartAxisLayout) {
   if (value === null) return null
   if (typeof value === 'string') return value
   if (axis?.axis.scale === 'temporal') {
     const domain = axis.descriptor.geometryDomain
-    return (domain.maximum - domain.minimum < 86_400_000 ? time : date).format(value)
+    return formats.date(domain.maximum - domain.minimum < 86_400_000 ? 'clock' : 'monthDay').format(value)
   }
-  const formatted = number.format(value)
+  const formatted = formats.number('rounded').format(value)
   return axis?.axis.unit ? `${formatted} ${axis.axis.unit}` : formatted
 }
 
@@ -302,7 +305,7 @@ function tooltipMark(
   projection: ChartProjection,
   batch: ChartProjectionBatch,
   layer: ReturnType<typeof tooltipLayer>,
-  messages: ChartTooltipMessages,
+  { messages, formats }: ChartTooltipText,
   index: number,
   id: ChartTooltipID | null,
   label: string,
@@ -326,22 +329,22 @@ function tooltipMark(
   } else if (batch.type === 'arc') {
     const offset = index * CHART_ARC_STRIDE
     value = Math.max(0, Math.min(1, (batch.arcs[offset + 5]! - batch.arcs[offset + 4]!) / (2 * Math.PI)))
-    description = percent.format(value)
+    description = formats.number('percent').format(value)
   } else if (info) {
     x = info.x ?? null
     y = info.y ?? null
     value = info.delta ?? info.value ?? null
     if (info.kind === 'interval' && info.start !== undefined && info.end !== undefined) {
-      description = `${displayValue(info.start, xAxis)} – ${displayValue(info.end, xAxis)}`
+      description = `${displayValue(formats, info.start, xAxis)} – ${displayValue(formats, info.end, xAxis)}`
     } else if (info.lower !== undefined && info.upper !== undefined) {
-      description = `${displayValue(info.lower, yAxis)} – ${displayValue(info.upper, yAxis)}`
+      description = `${displayValue(formats, info.lower, yAxis)} – ${displayValue(formats, info.upper, yAxis)}`
     } else if (info.summary) {
-      description = messages.median(String(displayValue(info.summary[2], yAxis)))
+      description = messages.median(String(displayValue(formats, info.summary[2], yAxis)))
     } else if (info.balance !== undefined) {
-      const balance = displayValue(info.balance, yAxis)
+      const balance = displayValue(formats, info.balance, yAxis)
       if (info.role === 'change' && info.delta !== undefined) {
         const unit = yAxis?.axis.unit
-        const change = `${signedNumber.format(info.delta)}${unit ? ` ${unit}` : ''}`
+        const change = `${formats.number('signed').format(info.delta)}${unit ? ` ${unit}` : ''}`
         description = messages.runningTotal(change, String(balance))
       } else {
         value = info.balance
@@ -362,12 +365,12 @@ function tooltipMark(
     value = batch.cells[index * CHART_CELL_STRIDE + 4]!
   }
 
-  const xLabel = x !== null && xAxis?.axis.scale === 'categorical' ? formatTick?.(x, xAxis.axis) || displayValue(x, xAxis) : displayValue(x, xAxis)
-  const yLabel = y !== null && yAxis?.axis.scale === 'categorical' ? formatTick?.(y, yAxis.axis) || displayValue(y, yAxis) : displayValue(y, yAxis)
+  const xLabel = x !== null && xAxis?.axis.scale === 'categorical' ? formatTick?.(x, xAxis.axis) || displayValue(formats, x, xAxis) : displayValue(formats, x, xAxis)
+  const yLabel = y !== null && yAxis?.axis.scale === 'categorical' ? formatTick?.(y, yAxis.axis) || displayValue(formats, y, yAxis) : displayValue(formats, y, yAxis)
   const title = details?.title ?? (info?.kind === 'interval' ? yLabel ?? label : batch.type === 'cell'
     ? [xLabel, yLabel].filter(Boolean).join(', ') || label
     : (horizontalBar ? yLabel : xLabel) ?? label)
-  description ??= batch.type === 'cell' ? displayValue(value) : displayValue(value, horizontalBar ? xAxis : yAxis) ?? (horizontalBar ? xLabel : yLabel)
+  description ??= batch.type === 'cell' ? displayValue(formats, value) : displayValue(formats, value, horizontalBar ? xAxis : yAxis) ?? (horizontalBar ? xLabel : yLabel)
   const datum: ChartTooltipDatum = {
     id, label, series: details?.series ?? series, x, y, title, description,
     colorIndex: (details?.series || series) && info?.kind !== 'waterfall' && batch.type !== 'cell' ? batch.layerIndex : undefined,
@@ -432,7 +435,7 @@ export function resolveChartTooltip(
   getLabel?: NonNullable<ChartRootProps['dom']>['getAccessibleDatumLabel'],
   getDetails?: ChartTooltipDetailsGetter,
   formatTick?: ChartTickFormatter,
-  messages: ChartTooltipMessages = chartMessages,
+  text: ChartTooltipText = defaultText,
   paint?: ChartTooltipPaint,
 ): ChartTooltipTarget | undefined {
   const { controller, projection } = scope
@@ -453,7 +456,7 @@ export function resolveChartTooltip(
     if (index < 0) continue
     const layer = tooltipLayer(scope, batch, paint)
     const label = id === null ? layer.series : (getLabel?.(id, identityIndex) ?? String(id))
-    return tooltipMark(projection, batch, layer, messages, index, id, label,
+    return tooltipMark(projection, batch, layer, text, index, id, label,
       hit?.kind === 'aggregate' ? hit.representative : undefined, id === null ? undefined : getDetails?.(id), formatTick)
   }
   return undefined
@@ -462,7 +465,7 @@ export function resolveChartTooltip(
 export function createSharedChartTooltip(
   scope: Pick<ChartRootSlotProps, 'definition' | 'projection'>,
   groupValue?: ChartTooltipGroup,
-  messages: ChartTooltipMessages = chartMessages,
+  text: ChartTooltipText = defaultText,
   paint?: ChartTooltipPaint,
 ): SharedChartTooltip | undefined {
   const { projection } = scope
@@ -530,7 +533,7 @@ export function createSharedChartTooltip(
     }
     for (const [index, identityIndex] of batch.identityIndices.entries()) {
       const id = projection.identities[identityIndex]
-      if (id !== undefined) add(batch, tooltipMark(projection, batch, layer, messages, index, id, String(id)), id)
+      if (id !== undefined) add(batch, tooltipMark(projection, batch, layer, text, index, id, String(id)), id)
     }
   }
 
@@ -552,7 +555,7 @@ export function createSharedChartTooltip(
         const lower = yAxis.geometryScale.normalize(info.lower)
         const upper = yAxis.geometryScale.normalize(info.upper)
         if (lower === null || upper === null || x < plot.x - 0.5 || x > plot.x + plot.width + 0.5) continue
-        const mark = tooltipMark(projection, batch, layer, messages, triangle, id, String(id))
+        const mark = tooltipMark(projection, batch, layer, text, triangle, id, String(id))
         add(batch, mark && { ...mark, anchor: { x, y: (lower + upper) / 2 } }, id, [
           { x, y: clampToPlot(upper, plot.y, plot.height), layerIndex: batch.layerIndex },
           { x, y: clampToPlot(lower, plot.y, plot.height), layerIndex: batch.layerIndex },
@@ -582,7 +585,7 @@ export function createSharedChartTooltip(
       group: { ids: group.ids, position, horizontal, guide: group.guide, ...(group.markers.length ? { markers: group.markers } : {}) },
       datum: {
         ...group.first.datum,
-        title: displayValue(value, groupAxis) ?? String(value),
+        title: displayValue(text.formats, value, groupAxis) ?? String(value),
         items: [...group.items.values()].sort((a, b) => a.colorIndex - b.colorIndex),
       },
     }

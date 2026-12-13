@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { tryCreateChartRadarController, type ChartRadarDefinition } from '@sectile/chart/radar'
 import { computed, provide } from 'vue'
-import { chartRowLabel, type ChartID, type ChartTooltipSlots, type DataChartProps } from './chart-data'
+import { useChartRowLabel, type ChartID, type ChartTooltipSlots, type DataChartProps } from './chart-data'
 import { useChartDefinition } from './chart-definition'
 import UIChartLegend from './UIChartLegend.vue'
 import { chartSeriesIDsKey } from './chart.style'
@@ -20,9 +20,10 @@ const { chart, components, available } = useChartDefinition(
 )
 const legendItems = computed(() => props.data.series.map(series => ({ label: series.label ?? String(series.id), series: series.id, mark: 'line' as const })))
 provide(chartSeriesIDsKey, computed(() => props.data.series.map(series => series.id)))
+const rowLabel = useChartRowLabel()
 function labelDatum(id: ChartID) {
   const value = chart.value?.getDatum(id)
-  return value ? chartRowLabel(value.seriesLabel, value.spokeLabel, value.value) : String(id)
+  return value ? rowLabel(value.seriesLabel, value.spokeLabel, value.value) : String(id)
 }
 function tooltipDetails(id: ChartID) {
   const datum = chart.value?.getDatum(id)

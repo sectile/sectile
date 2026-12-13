@@ -3,7 +3,8 @@ import { tryResolveChartBoxSummary, type ChartBoxSummary } from '@sectile/chart/
 import { ChartBoxPlot, ChartCartesian, ChartXAxis, ChartYAxis } from '@sectile/vue/chart'
 import { useMessages } from '../shared/opus.messages'
 import type { ChartAxisOptions, ChartCategoryField, FieldOf } from './cartesian-series'
-import { chartCategory, chartFieldValue, chartRowLabel, useChartRows, type ChartRowsProps, type ChartTooltipSlots } from './chart-data'
+import { chartCategory, chartFieldValue, useChartRowLabel, useChartRows, type ChartRowsProps, type ChartTooltipSlots } from './chart-data'
+import { useChartFormats } from './chart-format'
 import { chartMessages } from './chart.messages'
 import UIDataChartFrame from './UIDataChartFrame.vue'
 
@@ -15,20 +16,22 @@ const props = withDefaults(defineProps<ChartRowsProps<Datum, 'box' | 'line' | 'p
 }>(), { tooltip: false })
 defineSlots<ChartTooltipSlots>()
 const messages = useMessages('chart', chartMessages)
+const formats = useChartFormats()
+const rowLabel = useChartRowLabel()
 
 const { rows, datumLabel } = useChartRows(props, row => {
   const category = chartFieldValue(row, props.category ?? 'category')
   const summary = tryResolveChartBoxSummary({ summary: chartFieldValue(row, props.summary ?? 'summary') })
   if (chartCategory(category) && summary.ok) return { category, summary: summary.value }
   return undefined
-}, ({ category, summary }) => chartRowLabel(category, ...summary))
+}, ({ category, summary }) => rowLabel(category, ...summary))
 
 // Rows run from the upper whisker down, in the order the box is drawn.
 const summaryRows = [4, 3, 2, 1, 0] as const
-const format = new Intl.NumberFormat(undefined, { maximumSignificantDigits: 6 })
 function summaryValue(value: number) {
   const unit = props.valueAxis?.unit
-  return unit ? `${format.format(value)} ${unit}` : format.format(value)
+  const text = formats.value.number('rounded').format(value)
+  return unit ? `${text} ${unit}` : text
 }
 </script>
 

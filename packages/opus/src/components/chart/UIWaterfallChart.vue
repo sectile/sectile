@@ -5,7 +5,7 @@ import { computed } from 'vue'
 import { useMessages } from '../shared/opus.messages'
 import type { ChartAxisOptions, ChartCategoryField, ChartValueField, FieldOf } from './cartesian-series'
 import { chartMessages } from './chart.messages'
-import { chartCategory, chartFieldValue, chartNumber, chartRowLabel, useChartRows, type ChartID, type ChartRowsProps, type ChartTooltipSlots } from './chart-data'
+import { chartCategory, chartFieldValue, chartNumber, useChartRowLabel, useChartRows, type ChartID, type ChartRowsProps, type ChartTooltipSlots } from './chart-data'
 import type { ChartGrid } from './chart-renderer'
 import UIChartLegend from './UIChartLegend.vue'
 import UIDataChartFrame from './UIDataChartFrame.vue'
@@ -25,6 +25,7 @@ const props = withDefaults(defineProps<ChartRowsProps<Datum, 'bar' | 'line'> & {
 defineSlots<ChartTooltipSlots>()
 
 const messages = useMessages('chart', chartMessages)
+const rowLabel = useChartRowLabel()
 const legendItems = computed(() => {
   const labels = [messages.value.increase, messages.value.decrease, messages.value.total]
   const colors = ['--opus-chart-rise', '--opus-chart-fall', '--opus-chart-total']
@@ -38,7 +39,7 @@ const { rows, datumLabel } = useChartRows(props, (row): { category: ChartID; rol
   if (role === 'subtotal' || role === 'total') return { category, role, delta: 0 }
   if (chartNumber(change)) return { category, role: 'change' as const, delta: change }
   return undefined
-}, ({ category, role, delta }) => role === 'change' ? chartRowLabel(category, delta) : String(category))
+}, ({ category, role, delta }) => role === 'change' ? rowLabel(category, delta) : String(category))
 </script>
 
 <template>

@@ -1,6 +1,7 @@
 import type { ChartAxisInputValue } from '@sectile/chart/contract'
 import type { ChartAxisProps, ChartRootProps } from '@sectile/vue/chart'
 import { computed } from 'vue'
+import { useChartFormats } from './chart-format'
 import type { ChartGrid, ChartTickFormatter } from './chart-renderer'
 import type { ChartTooltipGroup } from './chart-tooltip'
 import type { ChartAppearanceProps } from './chart.runtime'
@@ -78,9 +79,10 @@ export function useCartesianSeries<Datum extends object>(
     }),
   })))
 
+  const formats = useChartFormats()
   const labels = computed(() => {
-    const dates = new Intl.DateTimeFormat(undefined, { timeZone: 'UTC' })
-    const numbers = new Intl.NumberFormat()
+    const dates = formats.value.date('numeric')
+    const numbers = formats.value.number('plain')
     return new Map(layers.value.flatMap(layer => layer.data.flatMap(({ id, axis, value }) => value === null ? [] : [
       [id, `${axis instanceof Date ? dates.format(axis) : axis}, ${layer.label} ${numbers.format(value)}`] as const,
     ])))
