@@ -74,6 +74,7 @@ import {
   projectedGridDetails,
   projectedGridRows,
   projectedGridColumns,
+  gridEntryCell,
   gridRootAttributes,
   gridColumnHeaderAttributes,
   gridRowAttributes,
@@ -128,7 +129,8 @@ interface GridDOMEditorRegistration {
   draft: { readonly value: TabularWireValue; readonly invalid: string | null } | null
 }
 
-type GridDOMCellRegistration = readonly [key: string, element: HTMLElement, options: GridDOMCellOptions]
+/** The options are the latest the host gave this cell: `setCellAttributes` replaces them, so a change of `disabled` is read from here. */
+type GridDOMCellRegistration = [key: string, element: HTMLElement, options: GridDOMCellOptions]
 
 const NO_ROWS: ReadonlyMap<TabularRowID | TabularGroupID, GridDOMRowLookup> = new Map()
 const NO_COLUMNS: ReadonlyMap<TabularColumnID, number> = new Map()
@@ -368,7 +370,7 @@ export class DOMTabularGrid<
 
   /** Chooses the Tab stop again once the registrations and the projection of this render have settled; one pass serves a burst. */
   #queueEntry(): void {
-    if (this.#entryQueued || (this.#entryCell === undefined && this.getProjection().cursor.current !== null)) return
+    if (this.#entryQueued || (this.#entryCell === undefined && !this.#needsEntry())) return
     this.#entryQueued = true
     queueMicrotask(() => {
       this.#entryQueued = false
@@ -376,22 +378,37 @@ export class DOMTabularGrid<
     })
   }
 
+  /** Whether the grid has no mounted current cell or detail, so that an entry cell is its Tab stop. */
+  #needsEntry(): boolean {
+    const current = this.getProjection().cursor.current
+    return current === null || this.#cursorElement(current) === undefined
+  }
+
   /**
-   * While no cell is current, the first available cell is the grid's Tab stop and the root is not. The root comes
+   * While no mounted cell is current, an entry cell is the grid's Tab stop and the root is not. The root comes
    * before the controls the grid holds (the sort and filter triggers, the retry button of a failure notice) and
    * forwards its focus to a cell, so as the stop it would take forward Tab past all of them; a cell after them is
-   * reached in document order, and the controls keep their own place in it. Once a cell is current it is the stop.
-   * The root is the stop only where there is no cell to enter. The search runs only while no cell is current.
+   * reached in document order, and the controls keep their own place in it. Once a mounted cell is current it is the
+   * stop. The root is the stop only where there is no cell to enter and no cursor. The entry is the projection's
+   * (`gridEntryCell`, which server rendering and the rendered attributes share), and only a cell that is disabled or
+   * not mounted sends the search over the registered cells, so the common case costs one lookup.
    */
   #chooseEntry(): void {
     if (!this.#scope.active) return
     const current = this.getProjection().cursor.current
-    const entry = current === null ? this.#firstAvailableCell() : undefined
+    const entry = this.#needsEntry() ? this.#entryFor(this.getProjection()) : undefined
     const previous = this.#entryCell
     if (previous !== undefined && previous !== entry && previous !== this.#cursorElement(current)) previous.tabIndex = -1
     this.#entryCell = entry
     if (entry !== undefined) entry.tabIndex = 0
     this.#options.root.tabIndex = current === null && entry === undefined ? 0 : -1
+  }
+
+  /** The projection's entry cell when it is registered and enabled, otherwise the first available registered cell. */
+  #entryFor(projection: Projection): HTMLElement | undefined {
+    const target = gridEntryCell(projection)
+    const registration = target === null ? undefined : this.#cells.get(cellKey(target))
+    return registration !== undefined && registration[2].disabled !== true ? registration[1] : this.#firstAvailableCell()
   }
 
   public setColumnHeaderAttributes(element: HTMLElement, options: GridDOMColumnHeaderOptions): void {
@@ -430,6 +447,9 @@ export class DOMTabularGrid<
     this.#ensureProjectedRows(projection.rows)
     this.#ensureProjectedColumns(projection, this.#semanticSnapshot())
     this.#setCellAttributes(element, options, projection, this.#projectedRowsByID.get(options.cell.rowID), this.#projectedColumnIndexes.get(options.cell.columnID))
+    // A cell registered under this element keeps the options it was last given, so a cell that became disabled stops being the entry.
+    const registration = this.#cellOwners.get(element)
+    if (registration !== undefined && registration[0] === cellKey(options.cell) && this.#cells.get(registration[0]) === registration) registration[2] = options
     this.#queueEntry()
   }
 
@@ -525,7 +545,7 @@ export class DOMTabularGrid<
     const cells = this.#cellsByRow.get(options.cell.rowID)
     cells?.delete(registration)
     if (cells?.size === 0) this.#cellsByRow.delete(options.cell.rowID)
-    if (element === this.#entryCell) this.#queueEntry()
+    this.#queueEntry()
   }
 
   public setDetailRowAttributes(element: HTMLElement, options: GridDOMDetailRowOptions): void {
@@ -1308,7 +1328,7 @@ export class DOMTabularGrid<
     const row = this.#projectedRowsByID.get(cell.rowID)
     return row !== undefined && this.#projectedColumnIndexes.has(cell.columnID) && this.#rowHasCell(row[0], cell.columnID)
   }
-  /** The first enabled registered cell in projected row and column order; scanned only on root entry. */
+  /** The first enabled registered cell in projected row and column order; scanned only when the projection's entry cell is disabled or not mounted. */
   #firstAvailableCell(): HTMLElement | undefined {
     const projection = this.getProjection()
     this.#ensureProjectedRows(projection.rows)
@@ -1356,10 +1376,11 @@ export class DOMTabularGrid<
     return registration !== null && (registration[1] === target || this.#editors.get(registration[0])?.element === target)
   }
   #focusTarget(target: EventTarget | null): void {
-    // The root only forwards focus: Tab entry without a cursor lands on the
-    // first available cell, and a pointer focus on the root returns to the cursor.
+    // The root only forwards focus. Tab does not enter through it while a cell can be entered (the entry cell is
+    // the Tab stop); a pointer or script focus on it without a cursor lands on the entry cell, and with a cursor
+    // returns to the cursor.
     if (target === this.#options.root) {
-      if (this.getProjection().cursor.current === null) this.#firstAvailableCell()?.focus()
+      if (this.getProjection().cursor.current === null) this.#entryFor(this.getProjection())?.focus()
       else this.focusCurrent()
       return
     }

@@ -5,7 +5,7 @@ import { Window } from 'happy-dom'
 import { createClientTabularSource, resolveClientTabularRequest } from '@sectile/tabular/source'
 import { createDataTreeGridVirtualAdapter } from '@sectile/tabular/virtual'
 import { createDataTable, getDataTableCellAttributes, getDataTableHeaderCellAttributes } from '../.verification-dist/tabular/data-table.js'
-import { createDataGrid, getTabularGridColumnHeaderAttributes, tryCreateDataGrid } from '../.verification-dist/tabular/data-grid.js'
+import { createDataGrid, getTabularGridCellAttributes, getTabularGridColumnHeaderAttributes, getTabularGridRootAttributes, tryCreateDataGrid } from '../.verification-dist/tabular/data-grid.js'
 import { createDataTreeGrid } from '../.verification-dist/tabular/data-tree-grid.js'
 import manifest from '../package.json' with { type: 'json' }
 
@@ -890,6 +890,147 @@ test('DOM DataGrid stays the single Tab stop on its root while it has no cell to
     root.focus()
     assert.equal(document.activeElement, root)
     assert.equal(pressTab(document, root), sort, 'forward Tab from the root reaches the control inside it')
+  } finally {
+    connection.disconnect()
+    await window.happyDOM.close()
+  }
+})
+
+const tabStops = (cells) => Object.entries(cells).filter(([, cell]) => cell.getAttribute('tabindex') === '0').map(([key]) => key)
+
+for (const [name, create, response, profile, first] of [
+  ['DataGrid', createDataGrid, clientResponse, 'data-grid', { rowID: 'r1', columnID: 'name' }],
+  ['DataTreeGrid', createDataTreeGrid, treeResponse, 'data-tree-grid', { rowID: 'group:a', columnID: 'name' }],
+]) {
+  test(`DOM ${name} server attributes name the same single Tab stop its connection projects`, async () => {
+    const window = new Window()
+    const document = window.document
+    const root = document.createElement('div')
+    document.body.append(root)
+    const connection = create({ columns, root })
+    try {
+      const context = () => ({ profile, snapshot: connection.getSnapshot(), projection: connection.getProjection() })
+      assert.equal(getTabularGridRootAttributes(context())['tabindex'], 0, 'a grid without rows keeps the root as its stop')
+      assert.equal(connection.synchronizeView(response(connection.controller)).ok, true)
+      const addresses = connection.getProjection().rows.flatMap((row) => row.cells)
+      assert.ok(addresses.length >= 2)
+      const stops = (disabled = undefined) => addresses.filter((cell) => getTabularGridCellAttributes(context(), { cell, disabled: disabled?.(cell) })['tabindex'] === 0)
+      // Server rendering has no cursor: the root yields to exactly one cell, the first of the first row.
+      assert.equal(getTabularGridRootAttributes(context())['tabindex'], -1)
+      assert.deepEqual(stops(), [first])
+      assert.deepEqual(stops((cell) => cell.rowID === first.rowID && cell.columnID === first.columnID), [], 'a disabled entry cell claims no stop; the connection picks the next one')
+      // Hydration: registering the cells changes none of those attributes.
+      const cells = {}
+      for (const cell of addresses) {
+        const element = document.createElement('div')
+        root.append(element)
+        assert.equal(connection.registerCell(element, { cell }).ok, true)
+        cells[`${cell.rowID}:${cell.columnID}`] = element
+      }
+      await Promise.resolve()
+      assert.deepEqual(tabStops(cells), [`${first.rowID}:${first.columnID}`])
+      assert.equal(root.getAttribute('tabindex'), '-1')
+      assert.equal(root.getAttribute('tabindex'), String(getTabularGridRootAttributes(context())['tabindex']))
+      // A current cell takes the stop from the entry cell in the server attributes too.
+      const other = addresses.find((cell) => cell.rowID !== first.rowID || cell.columnID !== first.columnID)
+      assert.equal(connection.handleEvent({ type: 'focus-cell', cell: other }), true)
+      assert.deepEqual(stops(), [other])
+      await Promise.resolve()
+      assert.deepEqual(tabStops(cells), [`${other.rowID}:${other.columnID}`])
+    } finally {
+      connection.disconnect()
+      await window.happyDOM.close()
+    }
+  })
+}
+
+test('DOM DataGrid keeps exactly one Tab stop while cells leave, return, refresh and become disabled', async () => {
+  const window = new Window()
+  const document = window.document
+  const root = document.createElement('div')
+  document.body.append(root)
+  const connection = createDataGrid({ columns, root, controlled: { cursor: true, edit: true }, initialValues: { cursor: { current: null }, edit: { kind: 'navigation' } } })
+  const cursor = (current) => assert.equal(connection.syncControlledValues({ cursor: { current }, edit: { kind: 'navigation' } }).ok, true)
+  try {
+    assert.equal(connection.synchronizeView(clientResponse(connection.controller)).ok, true)
+    const cells = {}, releases = {}, options = {}
+    for (const [rowID, columnID] of [['r1', 'name'], ['r1', 'score'], ['r2', 'name'], ['r2', 'score']]) {
+      const element = document.createElement('div')
+      root.append(element)
+      options[`${rowID}:${columnID}`] = { cell: { rowID, columnID } }
+      const result = connection.registerCell(element, options[`${rowID}:${columnID}`])
+      assert.equal(result.ok, true)
+      cells[`${rowID}:${columnID}`] = element
+      releases[`${rowID}:${columnID}`] = result.value
+    }
+    await Promise.resolve()
+    assert.deepEqual(tabStops(cells), ['r1:name'])
+
+    // The entry cell leaves: the next cell in order is the stop.
+    releases['r1:name']()
+    delete cells['r1:name']
+    await Promise.resolve()
+    assert.deepEqual(tabStops(cells), ['r1:score'])
+
+    // A projection refresh writes every cell's tab index again.
+    connection.refresh(true)
+    await Promise.resolve()
+    assert.deepEqual(tabStops(cells), ['r1:score'])
+    assert.equal(root.getAttribute('tabindex'), '-1')
+
+    // A cell becomes current and takes the stop; when the cursor returns to null the entry cell comes back.
+    cursor({ rowID: 'r2', columnID: 'name' })
+    await Promise.resolve()
+    assert.deepEqual(tabStops(cells), ['r2:name'])
+    cursor(null)
+    await Promise.resolve()
+    assert.deepEqual(tabStops(cells), ['r1:score'])
+
+    // A cursor that points at a cell that is not mounted leaves the grid without a stop unless an entry cell stands in.
+    cursor({ rowID: 'r2', columnID: 'score' })
+    releases['r2:score']()
+    delete cells['r2:score']
+    await Promise.resolve()
+    assert.deepEqual(tabStops(cells), ['r1:score'])
+    assert.equal(root.getAttribute('tabindex'), '-1')
+
+    // A host that disables the entry cell through `setCellAttributes` moves the stop without registering it again.
+    connection.setCellAttributes(cells['r1:score'], { ...options['r1:score'], disabled: true })
+    await Promise.resolve()
+    assert.deepEqual(tabStops(cells), ['r2:name'])
+    connection.setCellAttributes(cells['r1:score'], { ...options['r1:score'], disabled: false })
+    await Promise.resolve()
+    assert.deepEqual(tabStops(cells), ['r1:score'])
+  } finally {
+    connection.disconnect()
+    await window.happyDOM.close()
+  }
+})
+
+test('DOM DataGrid with rows but no cell it can enter keeps the root as its Tab stop', async () => {
+  const window = new Window()
+  const document = window.document
+  const root = document.createElement('div')
+  document.body.append(root)
+  const connection = createDataGrid({ columns, root })
+  try {
+    assert.equal(connection.synchronizeView(clientResponse(connection.controller)).ok, true)
+    await Promise.resolve()
+    assert.equal(root.getAttribute('tabindex'), '0', 'rows without registered cells')
+    const cells = {}
+    for (const [rowID, columnID] of [['r1', 'name'], ['r1', 'score']]) {
+      const element = document.createElement('div')
+      root.append(element)
+      assert.equal(connection.registerCell(element, { cell: { rowID, columnID }, disabled: true }).ok, true)
+      cells[`${rowID}:${columnID}`] = element
+    }
+    await Promise.resolve()
+    assert.equal(root.getAttribute('tabindex'), '0', 'every registered cell is disabled')
+    assert.deepEqual(tabStops(cells), [])
+    connection.setCellAttributes(cells['r1:score'], { cell: { rowID: 'r1', columnID: 'score' }, disabled: false })
+    await Promise.resolve()
+    assert.equal(root.getAttribute('tabindex'), '-1')
+    assert.deepEqual(tabStops(cells), ['r1:score'])
   } finally {
     connection.disconnect()
     await window.happyDOM.close()

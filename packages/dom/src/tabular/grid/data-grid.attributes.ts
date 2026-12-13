@@ -154,6 +154,31 @@ function orderedColumnIDs(columns: GridDOMProjection['columns']): readonly Tabul
   return ordered
 }
 
+// The entry cell of an immutable rows array, valid for the column partitions it was found with.
+const entryCells = new WeakMap<readonly GridDOMRow[], { readonly columns: GridDOMProjection['columns']; readonly cell: TabularCellAddress | null }>()
+
+/**
+ * The cell a grid offers as its one Tab stop while no cell is current: the first cell, in column order, of the first
+ * row that has one. Server rendering, the rendered attributes and the connection read it from the projection alone,
+ * so all three agree; the connection moves the stop only for what it learns after the cells register (a disabled
+ * cell, or a first cell that is not mounted). A gap and a detail are not rows of cells. Null where no cell exists.
+ */
+export function gridEntryCell(projection: GridDOMProjection): TabularCellAddress | null {
+  const retained = entryCells.get(projection.rows)
+  if (retained !== undefined && retained.columns === projection.columns) return retained.cell
+  let cell: TabularCellAddress | null = null
+  const ordered = orderedColumnIDs(projection.columns)
+  for (const row of projection.rows) {
+    if (row.row.kind === 'gap' || row.row.kind === 'detail' || row.cells.length === 0) continue
+    const columns = row.cells.length === ordered.length ? null : new Set(row.cells.map((address) => address.columnID))
+    const columnID = columns === null ? ordered[0] : ordered.find((id) => columns.has(id))
+    if (columnID !== undefined) cell = { rowID: row.cells[0]!.rowID, columnID }
+    break
+  }
+  entryCells.set(projection.rows, { columns: projection.columns, cell })
+  return cell
+}
+
 /** The columns a column-spanned cell covers, itself first, from its one-based projected column index. */
 export function spannedColumnIDs(projection: GridDOMProjection, columnIndex: number, count: number): readonly TabularColumnID[] {
   const first = Math.abs(columnIndex) - 1
@@ -186,9 +211,9 @@ export function gridRootAttributes(snapshot: TabularSnapshot, projection: GridDO
     role: tree ? 'treegrid' : 'grid',
     'aria-rowcount': rowCountAttribute(snapshot),
     'aria-colcount': String(columns.start.length + columns.center.length + columns.end.length),
-    // The root is the Tab stop only while the grid has no cell to enter: the connection makes the first available
-    // cell the stop until a cell is current, so the controls before the cells stay in the Tab order.
-    tabindex: projection.cursor.current === null && projection.rows.length === 0 ? 0 : -1,
+    // The root is the Tab stop only while the grid has no cell to enter: until a cell is current, the entry cell is
+    // the stop (`gridEntryCell`), so the controls before the cells stay in the Tab order.
+    tabindex: projection.cursor.current === null && gridEntryCell(projection) === null ? 0 : -1,
     // Only a mode that holds several rows says so; `single` is the default of the role and `none` states nothing.
     'aria-multiselectable': projection.selection.mode === 'multiple' ? 'true' : undefined,
     ...loadStateAttributes(snapshot),
@@ -260,6 +285,8 @@ export function gridCellAttributes(
   const { columnIndex, disabled, headerRows } = details
   const current = projection.cursor.current
   const isCurrent = current !== null && !('kind' in current) && current.rowID === cell.rowID && current.columnID === cell.columnID
+  const entry = current === null && disabled !== true ? gridEntryCell(projection) : null
+  const isEntry = entry !== null && entry.rowID === cell.rowID && entry.columnID === cell.columnID
   // One comparison while no cell is merged.
   const span = getTabularCellSpan(projection.spans, cell)
   const covered = isTabularCellCovered(span, cell)
@@ -284,9 +311,10 @@ export function gridCellAttributes(
       : String(row?.row.kind === 'leaf' && rowSelected(projection.rowSelection, row.row.id)),
     'data-in-range': inRange ? '' : undefined,
     'aria-disabled': String(disabled === true),
-    // The current cell is the grid's only Tab stop; without one, the root is. `data-current` marks it
-    // whether or not focus is in the grid; position is otherwise conveyed by DOM focus alone.
-    tabindex: isCurrent ? 0 : -1,
+    // The current cell is the grid's only Tab stop; without one, the entry cell is, unless it is disabled (the
+    // connection then picks the next available cell). `data-current` marks the current cell whether or not
+    // focus is in the grid; position is otherwise conveyed by DOM focus alone.
+    tabindex: isCurrent || isEntry ? 0 : -1,
     'data-current': isCurrent ? '' : undefined,
     // A row-spanned cell stands for several records and is read-only.
     'aria-readonly': String(row?.row.kind !== 'leaf' || columnIndex === undefined || columnIndex < 0 || covered || (owned !== null && owned.rows > 1)),

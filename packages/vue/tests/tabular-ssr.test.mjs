@@ -3,7 +3,7 @@ import test from 'node:test'
 import { createTestWindow } from './happy-dom.mjs'
 const browserWindow = createTestWindow({ url: 'https://sectile.dev/' })
 Object.assign(globalThis, { window: browserWindow, document: browserWindow.document, Node: browserWindow.Node, Element: browserWindow.Element, HTMLElement: browserWindow.HTMLElement, HTMLTableElement: browserWindow.HTMLTableElement, HTMLTableCellElement: browserWindow.HTMLTableCellElement, HTMLInputElement: browserWindow.HTMLInputElement, HTMLSelectElement: browserWindow.HTMLSelectElement, HTMLTextAreaElement: browserWindow.HTMLTextAreaElement, SVGElement: browserWindow.SVGElement, Event: browserWindow.Event, MutationObserver: browserWindow.MutationObserver, ResizeObserver: browserWindow.ResizeObserver })
-const { createSSRApp, h, nextTick, shallowRef } = await import('vue')
+const { createApp, createSSRApp, h, nextTick, shallowRef } = await import('vue')
 const { renderToString } = await import('@vue/server-renderer')
 const { useDataTable, createDataTableComponents } = await import('../.verification-dist/tabular/data-table.js')
 
@@ -110,6 +110,75 @@ for (const [kind, name] of [['data-grid', 'DataGrid'], ['data-tree-grid', 'DataT
       assert.deepEqual(warnings, [])
       assert.deepEqual(semantics(host), server)
     } finally { client?.unmount(); host.remove(); for (const controller of controllers) controller.dispose() }
+  })
+}
+
+for (const [kind, name] of [['data-grid', 'DataGrid'], ['data-tree-grid', 'DataTreeGrid']]) {
+  const tree = kind === 'data-tree-grid'
+  const records = tree
+    ? [{ kind: 'group', id: 'team', parentGroupID: null, depth: 0, expanded: true, cells: { name: 'Team', role: 'Group' } }, { kind: 'leaf', id: 'ada', cells: { name: 'Ada', role: 'Lead' } }]
+    : [{ kind: 'leaf', id: 'ada', cells: { name: 'Ada', role: 'Lead' } }, { kind: 'leaf', id: 'grace', cells: { name: 'Grace', role: 'Dev' } }]
+  const first = tree ? 'team' : 'ada'
+  const setup = (api, controllers, options) => {
+    const controller = api[`use${name}`]({ ...options, ...(tree ? { defaultExpansion: ['team'] } : {}) })
+    controllers.push(controller); assert.equal(controller.requestView().ok, true)
+    const request = controller.getSnapshot().tabular.state.requestState.pendingRequest
+    assert.equal(controller.synchronizeView({ ...request, viewRevision: 1,
+      matchingLeafCount: { kind: 'known', value: tree ? 1 : 2 }, visibleRowCount: { kind: 'known', value: 2 }, rows: records,
+      columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'name' }, { id: 'role' }], headers: [] }, removedRowIDs: [],
+    }).ok, true)
+    const Members = api[`create${name}Components`](controller)
+    return () => h(Members.Provider, null, { default: () => h(Members.Root, { 'aria-label': 'Members' }, { default: () => [
+      h(Members.Header, null, { default: () => h(Members.HeaderRow, null, { default: () => [
+        h(Members.ColumnHeader, { column: 'name' }, { default: () => h(Members.SortTrigger, { column: 'name' }, () => 'Name') }),
+        h(Members.ColumnHeader, { column: 'role' }, { default: () => h(Members.SortTrigger, { column: 'role' }, () => 'Role') }),
+      ] }) }),
+      h(Members.Body, null, { default: ({ row }) => [
+        h(Members.Cell, { column: 'name' }, { default: () => row.cells.name }),
+        h(Members.Cell, { column: 'role' }, { default: () => row.cells.role }),
+      ] }),
+    ] }) })
+  }
+  // A stop is named by its role, its row and the position of the cell in the row (server HTML carries no column ID).
+  const stops = (host) => [...host.querySelectorAll('[tabindex="0"]')].map((element) => {
+    const row = element.closest('[role="row"]')
+    return row === null ? element.getAttribute('role') : `${element.getAttribute('role')}:${row.getAttribute('data-row-id')}/${['name', 'role'][[...row.querySelectorAll('[role="gridcell"]')].indexOf(element)]}`
+  })
+  const settle = async () => { for (let index = 0; index < 4; index += 1) { await nextTick(); await Promise.resolve() } }
+
+  test(`${name} server-renders exactly one Tab stop, the first cell, and hydration changes nothing`, async () => {
+    const api = await import(`../.verification-dist/tabular/${kind}.js`), controllers = []
+    const component = { setup: () => setup(api, controllers, {}) }
+    const semantics = (host) => [...host.querySelectorAll('[data-part]')].map((element) => Object.fromEntries([...element.attributes]
+      .filter(({ name: attribute }) => /^(role|aria-|tabindex$|id$|data-part$)/.test(attribute)).map(({ name: attribute, value }) => [attribute, value])))
+    const host = document.createElement('div'); let client
+    try {
+      host.innerHTML = await renderToString(createSSRApp(component)); document.body.append(host)
+      assert.deepEqual(stops(host), [`gridcell:${first}/name`], 'the server HTML has one stop inside the grid, on its first cell')
+      assert.equal(host.querySelector('[data-part="root"]').getAttribute('tabindex'), '-1')
+      const server = semantics(host)
+      const warnings = []; client = createSSRApp(component); client.config.warnHandler = (message) => warnings.push(message)
+      client.mount(host); await settle()
+      assert.deepEqual(warnings, [])
+      assert.deepEqual(semantics(host), server, 'hydration and the connection change no attribute')
+      assert.deepEqual(stops(host), [`gridcell:${first}/name`])
+    } finally { client?.unmount(); host.remove(); for (const controller of controllers) controller.dispose() }
+  })
+
+  test(`${name} keeps one Tab stop when a controlled cursor returns to null and the cells render again`, async () => {
+    const api = await import(`../.verification-dist/tabular/${kind}.js`), controllers = []
+    const cursor = shallowRef({ current: { rowID: tree ? 'ada' : 'grace', columnID: 'role' }, preferredColumnID: null })
+    const app = createApp({ setup: () => setup(api, controllers, { cursor }) })
+    const host = document.createElement('div'); document.body.append(host)
+    try {
+      app.mount(host); await settle()
+      assert.deepEqual(stops(host), [`gridcell:${tree ? 'ada' : 'grace'}/role`])
+      cursor.value = { current: null, preferredColumnID: null }; await settle()
+      assert.deepEqual(stops(host), [`gridcell:${first}/name`], 'the entry cell is the one stop, whichever cells Vue patched')
+      assert.equal(host.querySelector('[data-part="root"]').getAttribute('tabindex'), '-1')
+      cursor.value = { current: { rowID: tree ? 'ada' : 'grace', columnID: 'name' }, preferredColumnID: null }; await settle()
+      assert.deepEqual(stops(host), [`gridcell:${tree ? 'ada' : 'grace'}/name`])
+    } finally { app.unmount(); host.remove(); for (const controller of controllers) controller.dispose() }
   })
 }
 
