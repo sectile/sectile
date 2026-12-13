@@ -15,7 +15,7 @@ Object.assign(globalThis, {
   HTMLTableElement: window.HTMLTableElement, HTMLTableRowElement: window.HTMLTableRowElement,
   HTMLTableSectionElement: window.HTMLTableSectionElement, ResizeObserver: window.ResizeObserver,
 })
-const { createApp, h, ref } = await import('vue')
+const { createApp, h, isReactive, ref } = await import('vue')
 const { createDataGridComponents, createDataTableComponents, createDataTreeGridComponents, useDataGrid, useDataTable, useDataTreeGrid } = await import('@sectile/opus')
 
 const settle = (ms = 30) => new Promise(resolve => setTimeout(resolve, ms))
@@ -77,6 +77,14 @@ test('a styled Root hands a template ref exactly what the Vue Root of its profil
     assert.ok(names(vue.handle).length >= 2)
     assert.deepEqual(names(own.handle), names(vue.handle), `${profile} Root`)
   }
+})
+
+test('a deep ref keeps the handle of a styled Root raw, as it keeps the handle of the Vue Root', async t => {
+  const vue = await import('@sectile/vue/data-grid')
+  const own = await mountRoot(t, { use: useDataGrid, create: createDataGridComponents })
+  const raw = await mountRoot(t, { use: vue.useDataGrid, create: vue.createDataGridComponents })
+  assert.equal(isReactive(raw.handle.value), false)
+  assert.equal(isReactive(own.handle.value), false)
 })
 
 test('a styled DataTreeGrid Root also reveals a row, and a styled DataTable Root has no cursor to focus', async t => {

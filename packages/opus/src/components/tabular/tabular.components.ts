@@ -131,9 +131,10 @@ function warnAboutSpanHeights(root: unknown) {
 function styleRoot<Part extends Component>(Root: Part): Part {
   const reach = (root: { value: Record<string, unknown> | null }) => {
     const exposes = (name: string | symbol): name is string => typeof name === 'string' && root.value !== null && Object.keys(root.value).includes(name)
+    // A name the root does not expose is the target's own, such as the `__v_skip` that `markRaw` defines there.
     return new Proxy({} as Record<string, unknown>, {
-      get: (_, name) => exposes(name) ? root.value?.[name] : undefined,
-      has: (_, name) => exposes(name),
+      get: (target, name) => exposes(name) ? root.value?.[name] : Reflect.get(target, name),
+      has: (target, name) => exposes(name) || Reflect.has(target, name),
       ownKeys: () => root.value === null ? [] : Object.keys(root.value),
       getOwnPropertyDescriptor: (_, name) => exposes(name) ? { enumerable: true, configurable: true, get: () => root.value?.[name] } : undefined,
     })
