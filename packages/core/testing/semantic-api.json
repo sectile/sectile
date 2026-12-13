@@ -10,7 +10,7 @@
     "errorRemoved": "breaking"
   },
   "baseline": {
-    "publicSignatureFingerprint": "d547b4ca2889f5dad0b69ded73867f5f41dd530bb6bdcb5bd13822346892c979",
+    "publicSignatureFingerprint": "35cf070b514af5f80be2fa67e979322a76d922b29c895940ce468b5f4262ba2b",
     "subpaths": [
       ".",
       "./accordion",
@@ -565,6 +565,6 @@
   ],
   "acceptance": {
     "classification": "minor",
-    "reason": "Add the opt-in @sectile/core/tel-format subpath with koreaTelPolicies, and move the TelFieldPolicies type into @sectile/core/tel-text. Additions only; no existing export changes."
+    "reason": "Telephone text policies, the Korean policy set, and Arabic-Indic digit reading are additions"
   }
 }

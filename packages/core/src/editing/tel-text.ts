@@ -23,7 +23,7 @@ export interface TelFieldPolicies {
 
 /**
  * Normalize typed telephone text to its canonical form: an optional leading plus followed by ASCII digits.
- * ASCII, fullwidth, Arabic-Indic and Extended Arabic-Indic digits, a leading `+` or `＋`, and common separators with their fullwidth forms are accepted; the first violation in
+ * ASCII, fullwidth and Arabic-Indic digits, a leading `+` or `＋`, and common separators with their fullwidth forms are accepted; the first violation in
  * scan order is reported. The text is read once and never longer than `maxCodeUnits`. Country calling codes,
  * trunk prefixes and national grouping are not known here; a region-aware policy owns them.
  */

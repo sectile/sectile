@@ -336,7 +336,7 @@ export function gridDetailDisclosureAttributes(
 }
 
 export function gridRowDisclosureAttributes(projection: GridDOMProjection, rowID: TabularGroupID, disabled: boolean | undefined): GridDOMAttributeValues {
-  return { 'aria-expanded': String(expandedGroupIDs(projection.expansion.expandedRowIDs).has(rowID)), 'aria-disabled': String(disabled === true) }
+  return { 'aria-expanded': String(expandedGroupIDs(projection.expansion.expandedRowIDs).has(rowID)), 'aria-disabled': String(disabled === true), tabindex: -1 }
 }
 
 export function gridEditorAttributes(edit: GridDOMEditState, cell: TabularCellAddress, disabled: boolean | undefined): GridDOMAttributeValues {

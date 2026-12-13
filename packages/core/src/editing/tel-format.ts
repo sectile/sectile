@@ -24,7 +24,7 @@ function areaLength(national: string): number {
  * `format` returns any value that is not a canonical `+82` number of a supported class unchanged. Accepted: mobile 010, Seoul 02, regional 031 to 033, 041 to 044,
  * 051 to 055 and 061 to 064, and internet phone 070, typed with the trunk 0 or as `+82` (also `+82 (0)10`). The legacy
  * mobile prefixes 011 and 016 to 019, 050, 080 and service numbers such as 1588 are not supported and are rejected. Typed text is read by
- * `normalizeTelText` (digits, separators and fullwidth forms, one scan, rejected unread above 64 code units).
+ * `normalizeTelText` (one scan, rejected unread above 64 code units).
  */
 export const koreaTelPolicies: Required<TelFieldPolicies> = {
   parse(text) {
