@@ -3,6 +3,7 @@ export {
   createGridState,
   tryCreateGridState,
   type GridCommand,
+  type GridEdgeEvent,
   type GridEditMode,
   type GridEvent,
   type GridPolicies,
