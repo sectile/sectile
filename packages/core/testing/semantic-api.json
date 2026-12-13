@@ -10,7 +10,7 @@
     "errorRemoved": "breaking"
   },
   "baseline": {
-    "publicSignatureFingerprint": "6df671906b57064d7d7ba19d11b74a568cb02c025d29db8f81d9ab929dd9ae4d",
+    "publicSignatureFingerprint": "0ff070c243868a3f22431234197dd03ecc50672b8a0e936c049b7795c4803b8d",
     "subpaths": [
       ".",
       "./accordion",
@@ -564,6 +564,6 @@
   ],
   "acceptance": {
     "classification": "minor",
-    "reason": "Add the tel-text support subpath: region-agnostic telephone text normalization for the text field family."
+    "reason": "Accept the fullwidth separators a Japanese IME types in tel-text: the declaration text of normalizeTelText widens, no export, type or error code changes."
   }
 }
