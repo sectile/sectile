@@ -215,7 +215,7 @@ function createUnitTokens(units: ReadonlyMap<UnitID, NormalizedUnit>): Result<re
     }
   }
   return ok(Object.freeze([...tokens].map(([text, unit]) => Object.freeze({ text, unit }))
-    .sort((left, right) => right.text.length - left.text.length || left.text.localeCompare(right.text))))
+    .sort((left, right) => right.text.length - left.text.length)))
 }
 
 function containsUnitGrammar(token: string): boolean {
@@ -532,7 +532,8 @@ function normalizeDimension(dimension: Dimension): Result<{ readonly dimension: 
     }
     if (exponent !== 0) entries.push([name, exponent])
   }
-  entries.sort(([left], [right]) => left.localeCompare(right))
+  // UTF-16 code unit order: the key and the key order of `dimension` stay the same on every host.
+  entries.sort(([left], [right]) => left < right ? -1 : 1)
   const normalized = Object.freeze(Object.fromEntries(entries))
   return ok(Object.freeze({
     dimension: normalized,

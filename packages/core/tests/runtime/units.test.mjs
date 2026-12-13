@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import test from 'node:test'
 import { unwrap } from '../../.verification-dist/result.js'
 import {
@@ -77,6 +78,21 @@ test('unit expressions reject affine compounds, ambiguity, and incompatible targ
     { id: 'one', symbol: 'x', dimension: {}, scale: '1' },
     { id: 'two', symbol: 'x', dimension: {}, scale: '2' },
   ]).ok, false)
+})
+
+test('dimension names keep one order whatever the host default locale is', () => {
+  const script = `
+    import { createUnitRegistry } from ${JSON.stringify(new URL('../../.verification-dist/units.js', import.meta.url).href)}
+    const registry = createUnitRegistry([{ id: 'u', symbol: 'u', dimension: { ä: 1, z: 1, a: 1, B: 1 }, scale: '1' }])
+    console.log(JSON.stringify(Object.keys(registry.get('u').dimension)))
+  `
+  const order = (locale) => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', script], {
+    encoding: 'utf8', env: { ...process.env, LC_ALL: locale, LANG: locale, LANGUAGE: locale.split('.')[0] },
+  }).trim())
+  // Names order by UTF-16 code unit; Swedish collation would put `ä` after `z`, English before it.
+  const expected = ['B', 'a', 'z', 'ä']
+  assert.deepEqual(order('en_US.UTF-8'), expected)
+  assert.deepEqual(order('sv_SE.UTF-8'), expected)
 })
 
 test('standard unit systems select compatible metric and imperial display units', () => {
