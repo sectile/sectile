@@ -115,8 +115,9 @@ goal; only the sample data changes.
 
 - No native input types in examples or their copyable code: no `type="number"`,
   `date`, `time`, `datetime-local`, `range`, `color`, `checkbox`, `radio` or `file`
-  on a bare `<input>`, and no `native` on a date or time field. `UIInput` accepts
-  only text-like types (`text`, `search`, `email`, `url`, `tel`, `password`).
+  on a bare `<input>`, and no `native` on a date or time field. `UIInput` takes
+  no `type`: use `UIPasswordField`, `UIEmailField`, `UIUrlField`, `UITelField` and
+  `UISearchField` for those kinds of text.
   Numbers use `UINumberField`, `UISpinButton` or `UISlider`, dates and times use
   the temporal fields and calendar, choices use the Opus checkbox, radio, switch
   and select. A sample that needs a file picker uses `UIFileInput` or
@@ -182,7 +183,17 @@ const harness = createInternalPreviewHarness(
 - Create the harness in the preview's `<script setup>`, once per example, so
   scope disposal cleans it up. Do not create it in a module scope.
 - The footer `<output>` reports what the example shows for each state the
-  controls can reach (loading, ready, empty, failed), not only the happy path.
+  controls can reach (loading, ready, empty, failed, cancelled), not only the happy
+  path. Show Korean copy by outcome kind and never print an error's `name` or
+  English message. Commit failures of an editable example reach the footer through
+  `onCommitError`.
+- Leave the body's `#empty`, `#loading` and `#error` slots out and let the built-in
+  state row speak: it tells an empty source from a search with no matches and
+  keeps `aria-rowindex`. A copyable source carries no internal class such as
+  `opus-tabular-empty` or `opus-field-control`.
+- A preview-only control that repeats a harness setting, such as a button that
+  fails the next request, does not belong in the frame header: set the harness's
+  initial `settings` instead.
 - A harness is for examples. It is documentation code and never becomes a public
   Opus export.
 - `pnpm test:examples` fails a tabular example that adds a `setTimeout` of its
