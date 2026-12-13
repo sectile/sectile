@@ -2,7 +2,7 @@ import { createDataGridComponents } from '@sectile/vue/data-grid'
 import { createDataTableComponents } from '@sectile/vue/data-table'
 import { createDataTreeGridComponents } from '@sectile/vue/data-tree-grid'
 import { bindTabularOverflowReveal } from './tabular.connection'
-import { defineComponent, getCurrentInstance, h, mergeProps, onBeforeUnmount, onMounted, onUpdated, provide, useId, type Component, type PropType, type VNode } from 'vue'
+import { defineComponent, getCurrentInstance, h, mergeProps, onBeforeUnmount, onMounted, onUpdated, provide, shallowRef, useId, type Component, type PropType, type VNode } from 'vue'
 import UIButton from '../button/UIButton.vue'
 import { hasCustomControlContent, usesAsChild } from '../shared/control.attributes'
 import { useMessages } from '../shared/opus.messages'
@@ -124,8 +124,13 @@ function warnAboutSpanHeights(root: unknown) {
  * `data-opus-tabular-lines` (`columns`, `grid` or `none`; `rows` is the default), `-framed="false"`,
  * `-density="compact"`, `-striped` and `-overflow="wrap"` (cells and headers keep one line and cut off long
  * text with an ellipsis unless a table or a column asks to wrap).
+ *
+ * A template ref on the styled root reaches the methods of the root it styles: `handle` names the ones the profile
+ * exposes, and each reads the styled root's own value, so a table has no cursor methods to focus or reveal with.
  */
-function styleRoot<Part extends Component>(Root: Part): Part {
+function styleRoot<Part extends Component>(Root: Part, handle: readonly string[]): Part {
+  const reach = (root: { value: Record<string, unknown> | null }) =>
+    Object.defineProperties({}, Object.fromEntries(handle.map(name => [name, { enumerable: true, get: () => root.value?.[name] }])))
   return defineComponent({
     inheritAttrs: false,
     props: {
@@ -135,9 +140,11 @@ function styleRoot<Part extends Component>(Root: Part): Part {
       striped: { type: Boolean, default: undefined },
       overflow: String as PropType<'ellipsis' | 'wrap'>,
     },
-    setup(props, { attrs, slots }) {
+    setup(props, { attrs, expose, slots }) {
       const messages = useMessages('tabular', tabularMessages)
       const instance = getCurrentInstance()
+      const root = shallowRef<Record<string, unknown> | null>(null)
+      expose(reach(root))
       let unbindReveal: (() => void) | undefined
       onMounted(() => {
         const element = instance?.vnode.el
@@ -160,6 +167,7 @@ function styleRoot<Part extends Component>(Root: Part): Part {
       const announceCommitFailure = ({ count }: { readonly count: number }) => messages.value.commitFailed({ count })
       const announceEditReverted = () => messages.value.editReverted
       return () => h(Root, {
+        ref: root,
         announce, announceColumnMove, announceSelection, announceCommitFailure, announceEditReverted,
         ...props.lines === undefined || props.lines === 'rows' ? {} : { 'data-opus-tabular-lines': props.lines },
         ...props.framed === false ? { 'data-opus-tabular-framed': 'false' } : {},
@@ -258,6 +266,10 @@ function styleBody<Part extends Component>(Body: Part, table: boolean): Part {
 // The Vue factory returns one suite per controller, and its parts reject another
 // controller's Provider. Styling each suite once keeps the same identity per controller.
 const styledSuites = new WeakMap<object, object>()
+// What each profile's Root exposes: a table has no cursor, a grid adds the cursor methods, a tree grid also reveals a row.
+const ROOT_HANDLE = Object.freeze(['controller', 'refresh'])
+const GRID_ROOT_HANDLE = Object.freeze([...ROOT_HANDLE, 'focusCurrent', 'requestRevealCell'])
+const TREE_GRID_ROOT_HANDLE = Object.freeze([...GRID_ROOT_HANDLE, 'requestRevealRow'])
 function styled<Suite extends object, Styled extends object>(suite: Suite, style: () => Styled): Styled {
   const cached = styledSuites.get(suite)
   if (cached) return cached as Styled
@@ -273,7 +285,7 @@ export function createUIDataTableComponents<Leaf extends object, Group extends o
   return styled(parts, () => ({
     ...parts,
     Provider: provideEditorParts(parts.Provider, parts, 0),
-    Root: styleRoot(parts.Root),
+    Root: styleRoot(parts.Root, ROOT_HANDLE),
     Body: styleBody(parts.Body, true),
     SortTrigger: styleSortTrigger(parts.SortTrigger, controller),
     SelectionControl: styleSelectionControl(parts.SelectionControl, 'input'),
@@ -288,7 +300,7 @@ export function createUIDataGridComponents<Leaf extends object, Group extends ob
   return styled(parts, () => ({
     ...parts,
     Provider: provideEditorParts(parts.Provider, parts, -1),
-    Root: styleRoot(parts.Root),
+    Root: styleRoot(parts.Root, GRID_ROOT_HANDLE),
     Body: styleBody(parts.Body, false),
     SortTrigger: styleSortTrigger(parts.SortTrigger, controller),
     RowSelectionControl: styleSelectionControl(parts.RowSelectionControl, 'input'),
@@ -303,7 +315,7 @@ export function createUIDataTreeGridComponents<Leaf extends object, Group extend
   return styled(parts, () => ({
     ...parts,
     Provider: provideEditorParts(parts.Provider, parts, -1),
-    Root: styleRoot(parts.Root),
+    Root: styleRoot(parts.Root, TREE_GRID_ROOT_HANDLE),
     Body: styleBody(parts.Body, false),
     SortTrigger: styleSortTrigger(parts.SortTrigger, controller),
     RowSelectionControl: styleSelectionControl(parts.RowSelectionControl, 'input'),
