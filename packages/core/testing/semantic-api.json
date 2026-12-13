@@ -10,7 +10,7 @@
     "errorRemoved": "breaking"
   },
   "baseline": {
-    "publicSignatureFingerprint": "0ff070c243868a3f22431234197dd03ecc50672b8a0e936c049b7795c4803b8d",
+    "publicSignatureFingerprint": "d547b4ca2889f5dad0b69ded73867f5f41dd530bb6bdcb5bd13822346892c979",
     "subpaths": [
       ".",
       "./accordion",
@@ -70,6 +70,7 @@
       "./switch",
       "./tabs",
       "./tags-input",
+      "./tel-format",
       "./tel-text",
       "./text",
       "./text-match",
@@ -564,6 +565,6 @@
   ],
   "acceptance": {
     "classification": "minor",
-    "reason": "Accept the fullwidth separators a Japanese IME types in tel-text: the declaration text of normalizeTelText widens, no export, type or error code changes."
+    "reason": "Add the opt-in @sectile/core/tel-format subpath with koreaTelPolicies, and move the TelFieldPolicies type into @sectile/core/tel-text. Additions only; no existing export changes."
   }
 }

@@ -66,6 +66,10 @@
       "layer": "editing"
     },
     {
+      "path": "src/editing/tel-format.ts",
+      "layer": "editing"
+    },
+    {
       "path": "src/editing/tel-text.ts",
       "layer": "editing"
     },
@@ -846,6 +850,11 @@
     {
       "source": "src/editing/color-text.ts",
       "target": "src/structures/color.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/editing/tel-format.ts",
+      "target": "src/editing/tel-text.ts",
       "kind": "import"
     },
     {
@@ -3826,6 +3835,14 @@
       ]
     },
     {
+      "subpath": "./tel-format",
+      "source": "src/editing/tel-format.ts",
+      "layer": "editing",
+      "facadeTargets": [
+        "src/editing/tel-text.ts"
+      ]
+    },
+    {
       "subpath": "./tel-text",
       "source": "src/editing/tel-text.ts",
       "layer": "editing",
@@ -4152,10 +4169,21 @@
       ]
     },
     {
-      "module": "src/editing/tel-text.ts",
+      "module": "src/editing/tel-format.ts",
       "directDependents": [],
       "transitiveDependentCount": 0,
       "publicSubpaths": [
+        "./tel-format"
+      ]
+    },
+    {
+      "module": "src/editing/tel-text.ts",
+      "directDependents": [
+        "src/editing/tel-format.ts"
+      ],
+      "transitiveDependentCount": 1,
+      "publicSubpaths": [
+        "./tel-format",
         "./tel-text"
       ]
     },
@@ -4172,7 +4200,7 @@
         "src/shared.ts",
         "src/structures/json.ts"
       ],
-      "transitiveDependentCount": 122,
+      "transitiveDependentCount": 123,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -4231,6 +4259,7 @@
         "./switch",
         "./tabs",
         "./tags-input",
+        "./tel-format",
         "./tel-text",
         "./text",
         "./text-match",
@@ -5369,7 +5398,7 @@
         "src/tree-grid.ts",
         "src/units.ts"
       ],
-      "transitiveDependentCount": 120,
+      "transitiveDependentCount": 121,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5428,6 +5457,7 @@
         "./switch",
         "./tabs",
         "./tags-input",
+        "./tel-format",
         "./tel-text",
         "./text",
         "./text-match",
@@ -5581,7 +5611,7 @@
         "src/tree-grid.ts",
         "src/units.ts"
       ],
-      "transitiveDependentCount": 121,
+      "transitiveDependentCount": 122,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5640,6 +5670,7 @@
         "./switch",
         "./tabs",
         "./tags-input",
+        "./tel-format",
         "./tel-text",
         "./text",
         "./text-match",

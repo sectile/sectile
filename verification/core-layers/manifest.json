@@ -17,7 +17,8 @@
       "src/result.ts": "foundation",
       "src/shared.ts": "foundation",
       "src/editing/color-text.ts": "editing",
-      "src/editing/tel-text.ts": "editing"
+      "src/editing/tel-text.ts": "editing",
+      "src/editing/tel-format.ts": "editing"
     },
     "prefixes": [
       { "prefix": "src/internal/reference/", "layer": "reference" },
@@ -43,6 +44,7 @@
     "./color": { "source": "src/structures/color.ts" },
     "./color-text": { "source": "src/editing/color-text.ts" },
     "./tel-text": { "source": "src/editing/tel-text.ts" },
+    "./tel-format": { "source": "src/editing/tel-format.ts" },
     "./grid": { "source": "src/structures/grid.ts" },
     "./grid-control": { "source": "src/grid-control.ts" },
     "./tree": { "source": "src/structures/tree.ts" },

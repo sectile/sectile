@@ -3261,6 +3261,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./tel-format:koreaTelPolicies",
+      "package": "core",
+      "subpath": "./tel-format",
+      "exportName": "koreaTelPolicies",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./tel-text:normalizeTelText",
       "package": "core",
       "subpath": "./tel-text",
@@ -7352,6 +7361,15 @@
       "subpath": "./tel-field",
       "exportName": "connectTelField",
       "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./tel-field:koreaTelPolicies",
+      "package": "dom",
+      "subpath": "./tel-field",
+      "exportName": "koreaTelPolicies",
+      "kind": "object",
       "aliasOf": null,
       "inherits": "public-callable-v1"
     },
@@ -19690,6 +19708,15 @@
       "package": "vue",
       "subpath": "./tel-field",
       "exportName": "TelField",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./tel-field:koreaTelPolicies",
+      "package": "vue",
+      "subpath": "./tel-field",
+      "exportName": "koreaTelPolicies",
       "kind": "object",
       "aliasOf": null,
       "inherits": "public-callable-v1"

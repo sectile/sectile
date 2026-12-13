@@ -395,7 +395,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "b15595192c251fcf8d2900d57a4af6515dd8d3b3044b3c13d187fd582713ee19",
+  "fingerprint": "545abe32aa7b19345a95042aed19aa8a6a1e994a6b0d72c7cb149492b1b1823f",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -727,7 +727,7 @@
     },
     {
       "path": "dist/tel-field.d.ts",
-      "sha256": "4e588a89b892f533083d6c3d94238f16643b503643476fe31bf47e04c7579f67"
+      "sha256": "b117bd0eb6322e1676800cbaa0d3a48d560a106985e62399c554651f50e07082"
     },
     {
       "path": "dist/temporal/calendar.d.ts",

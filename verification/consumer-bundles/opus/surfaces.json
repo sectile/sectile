@@ -190,7 +190,6 @@
         "Image",
         "InView",
         "InfiniteScroll",
-        "Input",
         "IntervalActionButton",
         "IntervalChart",
         "Lightbox",
@@ -292,6 +291,7 @@
         "TagsInput",
         "TelField",
         "TemporalProvider",
+        "TextField",
         "ThemeProvider",
         "TimeField",
         "TimeRangeField",
@@ -390,6 +390,7 @@
         "importTabular",
         "isTabularFormulaText",
         "koMessages",
+        "koreaTelPolicies",
         "mapPasteRange",
         "neutralizeTabularFormula",
         "parseTabularCSV",
@@ -1387,7 +1388,6 @@
       "runtimeExports": [
         "Editable",
         "EmailField",
-        "Input",
         "NumberField",
         "PasswordField",
         "PinInput",
@@ -1395,17 +1395,19 @@
         "SearchField",
         "SpinButton",
         "TelField",
-        "UrlField"
+        "TextField",
+        "UrlField",
+        "koreaTelPolicies"
       ],
       "typeBearing": true,
       "optionalPeer": null,
       "rootEquivalentExport": "Editable",
       "namedExports": [
         "EmailField",
-        "Input",
         "PasswordField",
         "SearchField",
         "TelField",
+        "TextField",
         "UrlField"
       ],
       "fixtureModes": [

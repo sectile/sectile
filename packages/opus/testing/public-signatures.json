@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "7544580c3c11b7f79e4a774961f34bee5cb6ade115580ba6b9e0e71e82a4fc4e",
+  "fingerprint": "afcbf5b8afec226f0ad543449ab1024ad9c8f4e8d297998ad24b44f0b3a3c5ba",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -1174,10 +1174,6 @@
       "sha256": "cbb97e6fca0c56ec030169db771228dd9f125ec7997ed0b2a654887384e34dac"
     },
     {
-      "path": "dist/components/text-input/UIInput.vue.d.ts",
-      "sha256": "c26093499233c19acedb956c92192332dda7aeb8f72218b4c48abea4da23942d"
-    },
-    {
       "path": "dist/components/text-input/UINumberField.vue.d.ts",
       "sha256": "339a443b2d8b548f657f3d623c5e02e35473a7b44c850ec4fb75d7b46ba063be"
     },
@@ -1192,6 +1188,10 @@
     {
       "path": "dist/components/text-input/UITelField.vue.d.ts",
       "sha256": "ccfaf87cb3dd29fdff7dd556057e7b93d82109926cdccd5e18188e5bd7ff5cef"
+    },
+    {
+      "path": "dist/components/text-input/UITextField.vue.d.ts",
+      "sha256": "9e10a6b212044107858166404d12b4056b316eff0530a5b6d7e1c21700284324"
     },
     {
       "path": "dist/components/text-input/UIUrlField.vue.d.ts",
@@ -1215,7 +1215,7 @@
     },
     {
       "path": "dist/components/text-input/text-input.contracts.d.ts",
-      "sha256": "d2a23f91f8a70e86c4aecb94272e0974dba8c48ba8b1749fe74fad724b2eec43"
+      "sha256": "5ff7d6a99d889c96a22a38094cc31a2741dbd9d77980359eb3667217b64ac694"
     },
     {
       "path": "dist/components/text-input/text-input.messages.d.ts",
@@ -1395,7 +1395,7 @@
     },
     {
       "path": "dist/exports/text-input.d.ts",
-      "sha256": "54073d629977d861176d99371019251cc907bf2f21b8f5456dc880111c228434"
+      "sha256": "c3d4317f2697e55a5ef4f249cb2d502e60f9c9ffcc7f721296bf38d9854ca4c5"
     },
     {
       "path": "dist/exports/theme.d.ts",
@@ -1431,7 +1431,7 @@
     },
     {
       "path": "dist/public-registry.d.ts",
-      "sha256": "ebc87cd7463c647edba962d47f29fa22ad540485089435166adc3b7a85cdedd4"
+      "sha256": "cecf451041eeaeb0bf8e01c70d9e89ea33517d9f89f8b7aa6abbe55a330e32dc"
     },
     {
       "path": "dist/styles/style-check.d.ts",

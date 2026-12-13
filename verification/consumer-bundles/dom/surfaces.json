@@ -1286,7 +1286,8 @@
       "classification": "named-subpath",
       "platform": "browser",
       "runtimeExports": [
-        "connectTelField"
+        "connectTelField",
+        "koreaTelPolicies"
       ],
       "typeBearing": true,
       "optionalPeer": null,

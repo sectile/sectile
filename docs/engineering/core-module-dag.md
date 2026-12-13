@@ -2,14 +2,14 @@
 
 > Generated from `verification/core-layers/manifest.json` and Core source imports.
 
-Modules: 125; edges: 530; public subpaths: 74; cycles: 0; upward edges: 0.
+Modules: 126; edges: 531; public subpaths: 75; cycles: 0; upward edges: 0.
 
 ## Layers
 
 | Layer | Modules |
 |---|---:|
 | composites | 13 |
-| editing | 3 |
+| editing | 4 |
 | foundation | 3 |
 | kernel | 6 |
 | public | 59 |
@@ -22,9 +22,9 @@ Modules: 125; edges: 530; public subpaths: 74; cycles: 0; upward edges: 0.
 
 | Module | Transitive dependents | Public subpaths |
 |---|---:|---:|
-| `src/error-code.ts` | 122 | 73 |
-| `src/result.ts` | 120 | 73 |
-| `src/shared.ts` | 121 | 73 |
+| `src/error-code.ts` | 123 | 74 |
+| `src/result.ts` | 121 | 74 |
+| `src/shared.ts` | 122 | 74 |
 | `src/internal/kernel/foundation.ts` | 116 | 69 |
 | `src/internal/kernel/machine.ts` | 81 | 48 |
 | `src/internal/kernel/indexed-sequence.ts` | 59 | 31 |
@@ -105,6 +105,7 @@ Modules: 125; edges: 530; public subpaths: 74; cycles: 0; upward edges: 0.
 | `./switch` | `src/switch.ts` | public | `src/internal/state/checked.state.ts`, `src/result.ts`, `src/shared.ts` |
 | `./tabs` | `src/tabs.ts` | public | `src/internal/composites/linear-choice.composite.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/sequence.ts` |
 | `./tags-input` | `src/tags-input.ts` | public | `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/result.ts`, `src/shared.ts` |
+| `./tel-format` | `src/editing/tel-format.ts` | editing | `src/editing/tel-text.ts` |
 | `./tel-text` | `src/editing/tel-text.ts` | editing | `src/result.ts`, `src/shared.ts` |
 | `./text` | `src/text.ts` | public | `src/internal/editing/text.editing.ts`, `src/internal/editing/text.editing.ts`, `src/internal/editing/text.editing.ts` |
 | `./text-match` | `src/text-match.ts` | public | `src/internal/kernel/foundation.ts`, `src/result.ts`, `src/shared.ts` |

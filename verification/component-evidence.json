@@ -61,7 +61,7 @@
     },
     "tel-field": {
       "hostInputs": { "dom": ["keyboard", "focus", "ime", "text", "native-form"] },
-      "core": ["packages/core/tests/editing/tel-text.test.mjs"],
+      "core": ["packages/core/tests/editing/tel-text.test.mjs", "packages/core/tests/editing/tel-format.test.mjs"],
       "dom": ["packages/dom/tests/tel-field.test.mjs"],
       "vue": ["packages/vue/tests/text-fields.dom.test.mjs", "packages/vue/tests/text-fields.test.mjs"]
     },

@@ -231,6 +231,10 @@
       "types": "dist/tags-input.d.ts"
     },
     {
+      "subpath": "./tel-format",
+      "types": "dist/editing/tel-format.d.ts"
+    },
+    {
       "subpath": "./tel-text",
       "types": "dist/editing/tel-text.d.ts"
     },
@@ -295,7 +299,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "0ff070c243868a3f22431234197dd03ecc50672b8a0e936c049b7795c4803b8d",
+  "fingerprint": "d547b4ca2889f5dad0b69ded73867f5f41dd530bb6bdcb5bd13822346892c979",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -362,8 +366,12 @@
       "sha256": "d5c232c4b95bf24ba08aee7ad524ef9a3ab38ff25a7281d0138be1ee2001444d"
     },
     {
+      "path": "dist/editing/tel-format.d.ts",
+      "sha256": "85af002282e1af9b7a74902055ade634a81de43aa3cf3cef74ce75b57805c7db"
+    },
+    {
       "path": "dist/editing/tel-text.d.ts",
-      "sha256": "dc5027ad1dd9b0784378a95fc12a5d7c2b2c150be35ca03c04f5c2163c31fa11"
+      "sha256": "3c99b70e99fc40812c5cc640985c59c706292f3cd20920c447489a182cc81d3d"
     },
     {
       "path": "dist/error-code.d.ts",
