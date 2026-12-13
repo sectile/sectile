@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "b1ec3311254821b23d2e0b0c032bfe6b7c2e56d94e2224ff78d8680e6b3f9225",
+  "fingerprint": "599dc7cefe0171b7cb2d2425c7e2fb51396bda8b99c88e409f5c643ee8c68cfc",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -351,11 +351,15 @@
     },
     {
       "path": "dist/components/chart/chart-data.d.ts",
-      "sha256": "e89afc4efc39b891d673382747a35367aae885bc703b254451c5438fe553e6a8"
+      "sha256": "65909c65d2265082d2b774c27d43e361f68c433b393e28a697aacb0a9c663db1"
     },
     {
       "path": "dist/components/chart/chart-emphasis.d.ts",
       "sha256": "2477db6f95c87eef2574359e1da4e32ad7e7bcd33f24940fdde4320d98055612"
+    },
+    {
+      "path": "dist/components/chart/chart-format.d.ts",
+      "sha256": "130b65a45051673d59c81317569415ed663d4043aa063a70a470cb5a76aa0a9f"
     },
     {
       "path": "dist/components/chart/chart-pie.d.ts",
@@ -367,7 +371,7 @@
     },
     {
       "path": "dist/components/chart/chart-tooltip.d.ts",
-      "sha256": "0fbed401e53022c2122a89f98d16130c7efb5406f560921bbd39686e940ecf34"
+      "sha256": "7705e6e6452505b428568ed37f0c171778a5931536dd09ba742d57cc372dc048"
     },
     {
       "path": "dist/components/chart/chart.components.d.ts",

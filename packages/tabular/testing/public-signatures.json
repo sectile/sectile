@@ -43,7 +43,7 @@
       "types": "dist/virtual.d.ts"
     }
   ],
-  "fingerprint": "e71969d95a2de72586445d125625048dfbbbcb72ab633fdf7ae93fbf3f6d8045",
+  "fingerprint": "fd5724a446b417caa54f1746e26dcdd49c82e208af8e12e6039dc7257e4dae1a",
   "files": [
     {
       "path": "dist/index.d.ts",
@@ -87,7 +87,7 @@
     },
     {
       "path": "dist/model/display-status.d.ts",
-      "sha256": "c2c76f2ffbf2235c05fa7b9cd8c8612859a7014f7addf2be1ea7b72e6e94b06c"
+      "sha256": "3cb9d20831a74e969b4f158d51435f3a95bcd00413bda24248e3d181f86b58b7"
     },
     {
       "path": "dist/model/group-selection.d.ts",
@@ -111,7 +111,7 @@
     },
     {
       "path": "dist/policies.d.ts",
-      "sha256": "d7441f90a533221fa40fbcf1042791b31b04fe24144fcb5fcd0c50914d02d7a5"
+      "sha256": "6194949c5048d8e5e6e137b6a73e17cedaad7110269891a8e9e8739ef120c600"
     },
     {
       "path": "dist/profiles/data-grid.d.ts",
@@ -139,7 +139,7 @@
     },
     {
       "path": "dist/tabular.contracts.d.ts",
-      "sha256": "a94e351a813b00c2f0fe0c6f2b4c54f47a7047d0766bf29129dcc7f4d1231a6c"
+      "sha256": "a47bc41dbfa384126133c846eb4aca2950fc324b7ce4fac1825aa9ad78261692"
     },
     {
       "path": "dist/virtual.d.ts",

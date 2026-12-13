@@ -299,7 +299,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "35cf070b514af5f80be2fa67e979322a76d922b29c895940ce468b5f4262ba2b",
+  "fingerprint": "078f4e3a5782beeccbc075d421bf8b269f9dd40da282952d785de35f6b699d39",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -407,7 +407,7 @@
     },
     {
       "path": "dist/internal/composites/grid-control.composite.d.ts",
-      "sha256": "369e8acf4f309a77e9f863bb33605f7d734ec919fc083f9549b50e765030c006"
+      "sha256": "0f11c7c2c3d839ff152e7c4cc60002958d5faa5654531776eb7fcc2178a99dd0"
     },
     {
       "path": "dist/internal/composites/linear-action.composite.d.ts",
@@ -435,7 +435,7 @@
     },
     {
       "path": "dist/internal/composites/tree-grid.composite.d.ts",
-      "sha256": "ce1fc5336f5906670f4fdc94854b4a83987cf26372eadc6c733f690ffc3eb3e3"
+      "sha256": "e1afd46ba8389295b642e894b214ae19e1ab41eca13e381a8b9f50ac805e12cc"
     },
     {
       "path": "dist/internal/composites/tree-select.composite.d.ts",

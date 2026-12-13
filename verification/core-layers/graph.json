@@ -1339,6 +1339,11 @@
     },
     {
       "source": "src/internal/composites/tree-grid.composite.ts",
+      "target": "src/internal/composites/grid-control.composite.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/internal/composites/tree-grid.composite.ts",
       "target": "src/internal/kernel/foundation.ts",
       "kind": "import"
     },
@@ -4356,11 +4361,13 @@
       "module": "src/internal/composites/grid-control.composite.ts",
       "directDependents": [
         "src/grid-control.ts",
+        "src/internal/composites/tree-grid.composite.ts",
         "src/internal/reference/composites/grid-control.reference.ts"
       ],
-      "transitiveDependentCount": 2,
+      "transitiveDependentCount": 5,
       "publicSubpaths": [
-        "./grid-control"
+        "./grid-control",
+        "./tree-grid"
       ]
     },
     {

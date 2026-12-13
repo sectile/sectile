@@ -2,7 +2,7 @@
 
 > Generated from `verification/core-layers/manifest.json` and Core source imports.
 
-Modules: 126; edges: 531; public subpaths: 75; cycles: 0; upward edges: 0.
+Modules: 126; edges: 532; public subpaths: 75; cycles: 0; upward edges: 0.
 
 ## Layers
 
