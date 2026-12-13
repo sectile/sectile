@@ -18,7 +18,10 @@ function revealTarget(cell: Element): HTMLElement | null {
  * set of listeners on the table root finds the cell under the pointer or the keyboard focus, and after the
  * same pause `OverflowText` uses it measures that one element once. Text that fits costs that single
  * measurement and nothing else; text that does not scrolls into view with one scroll-position write per
- * frame on that one element, and a table has at most one revealing element. Cells that hold controls
+ * frame on that one element, and a table has at most one revealing element. Keyboard focus reveals the cells
+ * that take focus: a grid cell or a header through its buttons. A DataTable body cell is not
+ * a focus stop by design (a table has no cell cursor), so the keyboard path to its full text is the `wrap`
+ * overflow, which is Opus's default, or a DataGrid. Cells that hold controls
  * stay as they are, and where motion is reduced the whole text is offered as the title for as long as the
  * pointer or focus stays. Returns the disposer that removes every listener, timer and frame.
  */

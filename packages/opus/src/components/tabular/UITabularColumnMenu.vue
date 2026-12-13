@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, useTemplateRef } from 'vue'
 import { UIMenuButton } from '../menu/menu.composition'
 import { useMessages } from '../shared/opus.messages'
 import UITabularColumnAction from './UITabularColumnAction.vue'
@@ -16,7 +16,7 @@ interface ColumnMenuState {
   readonly pinnedEnd: readonly string[]
 }
 
-const { column, columnState, controller, filtered, filterID, groupable, grouped, label, sortable, sortComparator, unmountOnExit } = defineProps<{
+const { column, columnState, controller, filtered, filterID, groupable, grouped, label, sortable, unmountOnExit } = defineProps<{
   /** The column the menu acts on. */
   column: string
   /** The column state of the table, from the root's slot. */
@@ -27,8 +27,6 @@ const { column, columnState, controller, filtered, filterID, groupable, grouped,
   label?: string
   /** Offers "Sort ascending" and "Sort descending"; set it for a column that declares the `sort` capability. */
   sortable?: boolean
-  /** The comparator policy the menu's sort rule names; defaults to `text`. Set it to the column's `sortComparator`. */
-  sortComparator?: string
   /** Offers "Clear filter" while the column is filtered. */
   filtered?: boolean
   /** The id of the column's filter descriptor; defaults to the column. */
@@ -97,26 +95,55 @@ function invoke(id: string) {
   const pin = pins[id]
   if (target !== undefined) dispatch({ type: 'move-column', columnID: column, target })
   else if (pin !== undefined) dispatch({ type: 'pin-column', columnID: column, region: pin })
+  // Tabular builds the rule from the column's own comparator and cycle, so the menu only states the outcome.
   else if (id === 'sort-ascending' || id === 'sort-descending') {
     // An explicit direction replaces the other rules, as a plain activation of a sort trigger does.
-    const direction = id === 'sort-ascending' ? 'ascending' : 'descending'
-    dispatch({ type: 'set-sort', sort: [{ id: column, columnID: column, direction, comparator: sortComparator ?? 'text', nulls: 'last' }] })
-  } else if (id === 'clear-sort') dispatch({ type: 'set-sort', sort: sortRules.value.filter(rule => rule.columnID !== column) })
+    dispatch({ type: 'toggle-column-sort', columnID: column, mode: 'replace', direction: id === 'sort-ascending' ? 'ascending' : 'descending' })
+  } else if (id === 'clear-sort') dispatch({ type: 'toggle-column-sort', columnID: column, mode: 'append', direction: null })
   else if (id === 'clear-filter') dispatch({ type: 'remove-filter', id: filterID ?? column })
   else if (id === 'group') dispatch({ type: 'toggle-column-group', columnID: column })
-  else if (id === 'hide') dispatch({ type: 'set-column-visibility', columnID: column, visible: false })
+  else if (id === 'hide') void hide()
+}
+
+const anchor = useTemplateRef<HTMLElement>('anchor')
+
+/**
+ * The header leaves with its column, and focus with it, so focus moves on to the menu button of the
+ * neighbouring header, or to the table's scroll region when no other header is left.
+ */
+async function hide() {
+  const header = anchor.value?.closest('[data-part="column-header"]') ?? null
+  const region = anchor.value?.closest<HTMLElement>('[data-opus-tabular-scroll]') ?? null
+  const neighbours = [header?.nextElementSibling, header?.previousElementSibling]
+  dispatch({ type: 'set-column-visibility', columnID: column, visible: false })
+  await nextTick()
+  if (header?.isConnected !== false) return
+  const next = neighbours.find(candidate => candidate?.isConnected && candidate.matches('[data-part="column-header"]'))
+  const target = next?.querySelector<HTMLElement>('[aria-haspopup="menu"]') ?? next?.querySelector<HTMLElement>('button') ?? region
+  target?.focus()
 }
 </script>
 
 <template>
-  <UIMenuButton
-    :items="items"
-    :disabled-items="disabledItems"
-    :unmount-on-exit="unmountOnExit"
-    @invoke="invoke"
-  >
-    <template #trigger>
-      <UITabularColumnAction kind="menu" :label="messages.columnMenu(label ?? column)" />
-    </template>
-  </UIMenuButton>
+  <span ref="anchor" class="opus-tabular-column-menu">
+    <UIMenuButton
+      :items="items"
+      :disabled-items="disabledItems"
+      :unmount-on-exit="unmountOnExit"
+      @invoke="invoke"
+    >
+      <template #trigger>
+        <UITabularColumnAction kind="menu" :label="messages.columnMenu(label ?? column)" />
+      </template>
+    </UIMenuButton>
+  </span>
 </template>
+
+<style>
+@layer opus.sectile {
+  /* The wrapper only finds the header for the focus that hiding the column leaves behind. */
+  .opus-tabular-column-menu {
+    display: contents;
+  }
+}
+</style>

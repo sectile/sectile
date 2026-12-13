@@ -84,6 +84,27 @@ for (const [name, use] of [['table', useDataTable], ['grid', useDataGrid], ['tre
   })
 }
 
+test('a selection column does not count as a visible column, so the last data column stays', async t => {
+  const schema = [{ id: '$select' }, ...columns]
+  const row = { ...leaf, cells: { ...leaf.cells, $select: null } }
+  const response = request => ({ ...responseOf([row])(request), columnSchema: { revision: request.columnSchemaRevision, columns: schema, headers: [] } })
+  const controller = useDataTable({ source: response })
+  const synced = controller.synchronizeView(response(controller.getSnapshot().state.requestState.pendingRequest))
+  assert.equal(synced.ok, true, JSON.stringify(synced.error))
+  const container = mount(t, () => h(TabularColumnVisibility, { controller, columns: labels }))
+  container.querySelector('button').click()
+  await settle()
+  const item = text => [...document.querySelectorAll('[data-scope="checkbox-group"][data-part="item"]')].find(box => box.textContent.includes(text))
+  item('Team').click()
+  await settle()
+  item('Score').click()
+  await settle()
+  const { start, center, end } = controller.getProjection().columns
+  assert.deepEqual([...start, ...center, ...end].sort(), ['$select', 'name'], 'the selection column stays beside the one data column')
+  const last = item('Name')
+  assert.equal(last.getAttribute('aria-disabled') === 'true' || last.hasAttribute('disabled'), true, 'the last data column cannot be hidden')
+})
+
 test('the expand-all control opens and closes every loaded group of a tree grid', async t => {
   const controller = controllerOf(useDataTreeGrid, groups)
   const container = mount(t, () => h(TabularExpandAll, { controller }))

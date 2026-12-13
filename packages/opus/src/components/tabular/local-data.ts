@@ -1,5 +1,6 @@
 import { createTabularComparators, createTabularPredicates } from '@sectile/tabular/policies'
 import type { TabularCSVExportResult, TabularExportAdapter, TabularExportOptions, TabularExportScope, TabularRangeProjection } from '@sectile/tabular/interchange'
+import { getTabularPageNavigation } from '@sectile/tabular/model'
 import { createClientTabularSource } from '@sectile/tabular/source'
 import type { TabularAccessState, TabularCellRecord, TabularColumnDefinition, TabularRequest, TabularRowSelection, TabularWireValue } from '@sectile/tabular'
 import { exportDataGrid, useDataGrid, type DataGridCommand, type DataGridError } from '@sectile/vue/data-grid'
@@ -342,21 +343,31 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
   const page = computed(() => accessState.value.kind === 'page' ? accessState.value.page : 1)
   const total = computed(() => accessState.value.kind === 'page' && accessState.value.visibleRowCount !== null
     ? accessState.value.visibleRowCount : props.data.rows.length)
-  const pageCount = computed(() => Math.max(1, Math.ceil(total.value / pageSize.value)))
+  /** How many pages `count` rows make at `size` rows a page, which is the owner's rule for the pager. */
+  function pagesOf(count: number, size: number) {
+    const snapshot = view.snapshot.value
+    const { state } = 'tabular' in snapshot ? snapshot.tabular : snapshot
+    const accessState = { kind: 'page', page: 1, itemsPerPage: size, visibleRowCount: count, pagination: null } as const
+    return getTabularPageNavigation({ state: { ...state, accessState } })?.pageCount ?? 1
+  }
+  const pageCount = computed(() => pagesOf(total.value, pageSize.value))
   function showPage(next: number) {
     view.dispatch({ type: 'set-access', accessState: { kind: 'page', page: next, itemsPerPage: pageSize.value, visibleRowCount: null, pagination: null } })
   }
-  watch([pageSize, rowIDs, columnIDs], ([size], [previousSize]) => {
+  /**
+   * The owner rejects a page past the end, so every change of the rows moves the page back first, counting the
+   * rows the filters leave. A changed page size always shows a page, which loads it; otherwise the view reloads.
+   */
+  function settleRows(size: number, resized: boolean) {
     version += 1
-    // The owner rejects a page past the end, so removed rows move the page back first, counting the rows the filters leave.
-    const next = Math.min(page.value, Math.max(1, Math.ceil(matchingRowCount(size) / size)))
-    if (size !== previousSize || next !== page.value) showPage(next)
+    const next = Math.min(page.value, pagesOf(matchingRowCount(size), size))
+    if (resized || next !== page.value) showPage(next)
     else view.reload()
-  })
+  }
+  watch([pageSize, rowIDs, columnIDs], ([size], [previousSize]) => settleRows(size, size !== previousSize))
   watch(() => queried.value ? props.data.rows : undefined, (rows, previous) => {
     if (!rows || !previous) return
-    version += 1
-    view.reload()
+    settleRows(pageSize.value, false)
   }, { deep: true })
 
   const CellContent = defineComponent({
@@ -414,14 +425,14 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
     if (column.sortable !== false) actions.push(h(parts.SortTrigger as Component, { column: column.id, 'aria-label': messages.value.sort(column.label) }))
     if (props.filterPopover && column.filterable !== false) {
       actions.push(h(props.filterPopover, {
-        label: messages.value.filterColumn(column.label), controller, column: column.id, kind: filterKindOf(column),
+        label: messages.value.filterColumn(column.label), columnLabel: column.label, controller, column: column.id, kind: filterKindOf(column),
         ...column.filterOptions === undefined ? {} : { options: column.filterOptions },
       }))
     }
     if (props.columnMenu && columnState !== undefined) {
       actions.push(h(props.columnMenu, {
         column: column.id, label: column.label, columnState: columnState as never, controller,
-        sortable: column.sortable !== false, sortComparator: column.type ?? 'text',
+        sortable: column.sortable !== false,
         filtered: filters.some(filter => filter.id === column.id), filterID: column.id,
         groupable: false,
       }))
@@ -485,7 +496,8 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
           if (!row) return []
           return [
             selectable ? h(parts.Cell as Component, { key: SELECTION_COLUMN, column: SELECTION_COLUMN, 'data-opus-tabular-overflow': 'wrap' }, () => h(rowControl, {
-              rowID: row.id, name: 'row', value: row.id, 'aria-label': messages.value.selectRow({ name: rowName(row) }),
+              // A single selection's radios take the table's own group name from the DOM binding.
+              rowID: row.id, ...selectionMode === 'single' ? {} : { name: 'row' }, value: row.id, 'aria-label': messages.value.selectRow({ name: rowName(row) }),
             })) : null,
             ...shown.map(column => h(parts.Cell as Component, {
               key: column.id,

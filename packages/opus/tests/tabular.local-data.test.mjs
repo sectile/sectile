@@ -83,6 +83,54 @@ test('a selection column stays first while the data columns move', async t => {
   assert.deepEqual(headerTitles(container), ['Gamma', 'Alpha', 'Beta'])
 })
 
+test('the column menu states a direction and leaves the rule, the comparator and the cycle to Tabular', async t => {
+  const menuColumns = [
+    { id: 'rank', capabilities: ['sort'], sortRemovable: false, sortComparator: 'number' },
+    { id: 'name', capabilities: ['sort'] },
+  ]
+  const answer = request => ({
+    protocolVersion: 1, requestID: request.requestID, sourceGeneration: request.sourceGeneration, queryRevision: request.queryRevision,
+    expansionRevision: request.expansionRevision, viewRevision: request.requestID, access: request.access,
+    matchingLeafCount: { kind: 'known', value: 1 }, visibleRowCount: { kind: 'known', value: 1 },
+    rows: [{ kind: 'leaf', id: 'a', cells: { rank: 9, name: 'Ann' } }],
+    columnSchema: { revision: request.columnSchemaRevision, columns: menuColumns, headers: [] }, removedRowIDs: [],
+  })
+  const controller = useDataTable({ source: answer })
+  assert.equal(controller.synchronizeView(answer(controller.getSnapshot().state.requestState.pendingRequest)).ok, true)
+  const container = mount(t, () => h('div', menuColumns.map(({ id }) => h(TabularColumnMenu, {
+    column: id, columnState: controller.getSnapshot().state.columnState, controller, sortable: true,
+  }))))
+  const sorts = () => controller.getSnapshot().state.query.sort.map(rule => ({ ...rule }))
+  const choose = async (column, item) => {
+    await chooseFromMenu(container, column, item)
+    await settle()
+  }
+  await choose('rank', 'Sort descending')
+  assert.deepEqual(sorts(), [{ id: 'rank', columnID: 'rank', direction: 'descending', comparator: 'number', nulls: 'last' }], 'the column comparator, not text')
+  await choose('name', 'Sort ascending')
+  assert.deepEqual(sorts().map(rule => rule.columnID), ['name'], 'an explicit direction replaces the other rules')
+  await choose('rank', 'Sort ascending')
+  await choose('name', 'Sort descending')
+  await choose('rank', 'Sort ascending')
+  assert.deepEqual(sorts().map(rule => `${rule.columnID}:${rule.comparator}`), ['rank:number'])
+  // A column that cannot be removed keeps its rule when the menu clears the sort.
+  await choose('rank', 'Clear sort')
+  assert.deepEqual(sorts().map(rule => rule.columnID), ['rank'])
+})
+
+test('hiding a column from its menu leaves keyboard focus on a neighbouring header instead of the page', async t => {
+  const container = mount(t, () => h(DataTable, { data: people, label: 'People', columnMenu: TabularColumnMenu }))
+  await settle()
+  container.querySelector('button[aria-label="Beta column options"]').focus()
+  await chooseFromMenu(container, 'Beta', 'Hide column')
+  await settle()
+  assert.deepEqual(headerTitles(container), ['Alpha', 'Gamma'])
+  const active = document.activeElement
+  assert.notEqual(active, document.body, 'focus did not fall to the page')
+  assert.equal(container.contains(active), true)
+  assert.equal(active.closest('[data-part="column-header"]')?.textContent.includes('Gamma'), true, 'the header that took its place holds focus')
+})
+
 test('removing matching rows while a filter holds moves the page back to the last page that is left', async t => {
   const rows = Array.from({ length: 100 }, (_, index) => ({
     id: `row-${index}`, cells: { name: index % 4 === 0 ? `match ${index}` : `other ${index}` },
@@ -115,6 +163,56 @@ test('removing matching rows while a filter holds moves the page back to the las
   assert.deepEqual(errors, [])
   assert.equal(container.querySelector('nav [aria-current="page"]').textContent.trim(), '2', 'the page moves back to the second page')
   assert.deepEqual(names(), ['match 40', 'match 44', 'match 48', 'match 52', 'match 56'], 'the second page of the fifteen matches loaded')
+})
+
+/** A filtered table on its third page of three, which a change of the rows then leaves with only two pages. */
+async function mountFilteredThirdPage(t) {
+  const rows = Array.from({ length: 100 }, (_, index) => ({
+    id: `row-${index}`, cells: { name: index % 4 === 0 ? `match ${index}` : `other ${index}` },
+  }))
+  const state = reactive({ data: createTableData({ columns: [{ id: 'name', label: 'Name' }], rows }) })
+  const errors = []
+  const container = mount(t, () => h(DataTable, {
+    data: state.data, label: 'Rows', pageSize: 10, filterPopover: TabularFilterPopover, onError: error => errors.push(error),
+  }))
+  await settle()
+  container.querySelector('button[aria-label="Filter Name"]').click()
+  await settle()
+  const search = document.querySelector('input[type="search"]')
+  search.value = 'match'
+  search.dispatchEvent(new window.Event('input', { bubbles: true }))
+  await settle(400)
+  Array.from(container.querySelectorAll('nav button')).find(button => button.textContent.trim() === '3').click()
+  await settle()
+  const names = () => Array.from(container.querySelectorAll('[data-part="body"] [data-part="row"]')).map(row => row.textContent.trim())
+  assert.equal(names().length, 5, 'the third page holds the last five of the 25 matches')
+  return { rows, state, errors, container, names }
+}
+
+// The rows that match after the change: the first twelve of the 25.
+const stillMatching = id => Number(id.slice(4)) < 48
+
+test('a deep change of the cells under a filter moves the page back instead of requesting a page that is gone', async t => {
+  const { state, errors, container, names } = await mountFilteredThirdPage(t)
+  for (const row of state.data.rows) if (!stillMatching(row.id)) row.cells.name = `other ${row.id}`
+  await settle(100)
+  assert.deepEqual(errors, [])
+  assert.equal(container.querySelector('[data-state="error"]'), null, 'the table did not fail to load')
+  assert.equal(container.querySelector('nav [aria-current="page"]').textContent.trim(), '2', 'twelve matches make two pages')
+  assert.deepEqual(names(), ['match 40', 'match 44'], 'the second page of the twelve matches loaded')
+})
+
+test('replacing the rows with the same IDs and fewer matches moves the page back', async t => {
+  const { rows, state, errors, container, names } = await mountFilteredThirdPage(t)
+  state.data = createTableData({
+    columns: state.data.columns,
+    rows: rows.map(row => ({ id: row.id, cells: { name: stillMatching(row.id) && row.cells.name.startsWith('match') ? row.cells.name : `other ${row.id}` } })),
+  })
+  await settle(100)
+  assert.deepEqual(errors, [])
+  assert.equal(container.querySelector('[data-state="error"]'), null, 'the table did not fail to load')
+  assert.equal(container.querySelector('nav [aria-current="page"]').textContent.trim(), '2')
+  assert.deepEqual(names(), ['match 40', 'match 44'])
 })
 
 const summaryColumns = [{ id: 'name', capabilities: ['filter'] }, { id: 'team', capabilities: ['filter'] }, { id: 'score', capabilities: ['filter'] }]
@@ -164,6 +262,24 @@ test('removing the last chip moves focus to the clear button', async t => {
   assert.equal(document.activeElement, remaining[1], 'the clear button takes focus after the last chip')
 })
 
+test('the range inputs of a filter popover are named after the column, not after the popover button', async t => {
+  const data = createTableData({
+    columns: [{ id: 'score', label: 'Score', type: 'number' }, { id: 'due', label: 'Due date', type: 'date' }],
+    rows: [{ id: 'r1', cells: { score: 1, due: '2026-01-02' } }],
+  })
+  const container = mount(t, () => h(DataTable, { data, label: 'Tasks', filterPopover: TabularFilterPopover }))
+  await settle()
+  const inputNames = async column => {
+    container.querySelector(`button[aria-label="Filter ${column}"]`).click()
+    await settle()
+    const title = Array.from(document.querySelectorAll('[data-part="title"]')).find(node => node.textContent.trim() === `Filter ${column}`)
+    assert.notEqual(title, undefined, 'the panel keeps the button name as its title')
+    return Array.from(title.parentElement.querySelectorAll('input')).map(input => input.getAttribute('aria-label'))
+  }
+  assert.deepEqual(await inputNames('Score'), ['Score minimum', 'Score maximum'])
+  assert.deepEqual(await inputNames('Due date'), ['Due date start date', 'Due date end date'])
+})
+
 test('removing the only chip moves focus to the filter button of its column', async t => {
   const container = mount(t, () => h(DataTable, { data: people, label: 'People', filterPopover: TabularFilterPopover }))
   await settle()
@@ -179,6 +295,29 @@ test('removing the only chip moves focus to the filter button of its column', as
   await settle()
   assert.equal(container.querySelector('.opus-tabular-filter-summary'), null)
   assert.equal(document.activeElement?.getAttribute('data-opus-tabular-filter'), 'b')
+})
+
+test('removing the only chip moves focus to the filter button of its own table when two tables share a container', async t => {
+  const container = mount(t, () => h('div', [
+    h(DataTable, { data: people, label: 'First', filterPopover: TabularFilterPopover }),
+    h(DataTable, { data: people, label: 'Second', filterPopover: TabularFilterPopover }),
+  ]))
+  await settle()
+  const regions = Array.from(container.querySelectorAll('[data-opus-tabular-scroll]'))
+  assert.equal(regions.length, 2)
+  regions[1].querySelector('button[aria-label="Filter Beta"]').click()
+  await settle()
+  const search = document.querySelector('input[type="search"]')
+  search.value = 'b1'
+  search.dispatchEvent(new window.Event('input', { bubbles: true }))
+  await settle(400)
+  const summaries = container.querySelectorAll('.opus-tabular-filter-summary')
+  assert.equal(summaries.length, 1, 'only the second table is filtered')
+  summaries[0].querySelector('button').click()
+  await settle()
+  assert.equal(container.querySelector('.opus-tabular-filter-summary'), null)
+  assert.equal(document.activeElement?.getAttribute('data-opus-tabular-filter'), 'b')
+  assert.equal(regions[1].contains(document.activeElement), true, 'focus stays in the table whose chip was removed')
 })
 
 for (const [name, component] of [['table', DataTable], ['grid', DataGrid]]) {

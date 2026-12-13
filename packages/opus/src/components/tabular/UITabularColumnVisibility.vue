@@ -26,9 +26,10 @@ const messages = useMessages('tabular', tabularMessages)
 const name = computed(() => props.label ?? messages.value.columnVisibility)
 const shown = computed(() => readProjection(props.controller).columns)
 const options = computed(() => {
-  const visible = shown.value
-  // The last visible column stays: a table with none has nothing left to show or to bring a column back with.
-  const last = visible.length === 1 ? visible[0] : undefined
+  // The columns this list offers count, not the selection or action columns the projection also holds, so a
+  // table never ends up with only those: the last offered column that is visible stays.
+  const visible = props.columns.filter(({ id }) => shown.value.includes(id))
+  const last = visible.length === 1 ? visible[0]?.id : undefined
   return props.columns.map(({ id, label }) => ({ value: id, label, ...id === last ? { disabled: true } : {} }))
 })
 const model = computed(() => props.columns.filter(({ id }) => shown.value.includes(id)).map(({ id }) => id))

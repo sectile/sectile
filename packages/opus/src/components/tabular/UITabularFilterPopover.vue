@@ -14,6 +14,8 @@ const FilterSurface = withAnimatedOverlayPart(PopoverContent, { frame: true })
 const props = defineProps<{
   /** The name of the button and the panel, usually "Filter" with the column's name. */
   label: string
+  /** The column's own name, which names the controls in the panel ("Due date start date"); defaults to `label`. */
+  columnLabel?: string
   /** The Table, Grid or TreeGrid controller whose query holds the filter. */
   controller: TabularFilterController
   /** The column the filter applies to; it declares the `filter` capability. */
@@ -68,7 +70,7 @@ const clear = () => { filter.value = null }
         <div class="opus-tabular-filter-popover__body">
           <MountOnce :ready="state.open">
             <slot :value="filter" :set-value="setValue" :clear="clear" :active="active">
-              <UITabularFilterControl v-bind="{ controller, column, label, kind, options, ...predicate === undefined ? {} : { predicate }, ...id === undefined ? {} : { id } }" />
+              <UITabularFilterControl v-bind="{ controller, column, label: columnLabel ?? label, kind, options, ...predicate === undefined ? {} : { predicate }, ...id === undefined ? {} : { id } }" />
             </slot>
           </MountOnce>
         </div>
