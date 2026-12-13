@@ -9,8 +9,8 @@ Findings: 719; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | Classification | Count |
 |---|---:|
 | bounded-small | 59 |
-| migration-required | 170 |
-| result-proportional | 224 |
+| migration-required | 171 |
+| result-proportional | 223 |
 | reuse | 266 |
 
 ## Categories
@@ -146,7 +146,8 @@ Findings: 719; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/tabular.components.ts:69` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/tabular.components.ts:110` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/tabular.components.ts:112` | geometry-measurement |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/tabular.query.ts:62` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/tabular.components.ts:133` | linear-membership |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/tabular.query.ts:76` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/temporal/calendar-day.ts:18` | linear-membership |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/temporal/temporal-input-format.ts:41` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/temporal/temporal-input-format.ts:124` | raw-identity-lookup |
