@@ -23,7 +23,7 @@ export interface TelFieldPolicies {
 
 /**
  * Normalize typed telephone text to its canonical form: an optional leading plus followed by ASCII digits.
- * ASCII and fullwidth digits, a leading `+` or `＋`, and common separators with their fullwidth forms are accepted; the first violation in
+ * ASCII, fullwidth, Arabic-Indic and Extended Arabic-Indic digits, a leading `+` or `＋`, and common separators with their fullwidth forms are accepted; the first violation in
  * scan order is reported. The text is read once and never longer than `maxCodeUnits`. Country calling codes,
  * trunk prefixes and national grouping are not known here; a region-aware policy owns them.
  */
@@ -42,7 +42,7 @@ export function normalizeTelText(text: string, options: TelTextOptions = {}): Re
   let plus = false
   for (let index = 0; index < length; index++) {
     const unit = text.charCodeAt(index)
-    const digit = unit >= 48 && unit <= 57 ? unit - 48 : unit >= 0xff10 && unit <= 0xff19 ? unit - 0xff10 : -1
+    const digit = digitValue(unit)
     if (digit >= 0) {
       if (count === maxDigits) return failResult('construction', 'too-long', 'Telephone text has more digits than allowed.', { maxDigits })
       digits += digit
@@ -56,6 +56,14 @@ export function normalizeTelText(text: string, options: TelTextOptions = {}): Re
   }
   if (count < minDigits) return failResult('construction', 'too-short', 'Telephone text has fewer digits than required.', { minDigits })
   return okResult(plus ? `+${digits}` : digits)
+}
+
+/** The value of an ASCII, fullwidth, Arabic-Indic (U+0660) or Extended Arabic-Indic (U+06F0) digit, or -1. */
+function digitValue(unit: number): number {
+  return unit >= 48 && unit <= 57 ? unit - 48
+    : unit >= 0xff10 && unit <= 0xff19 ? unit - 0xff10
+    : unit >= 0x660 && unit <= 0x669 ? unit - 0x660
+    : unit >= 0x6f0 && unit <= 0x6f9 ? unit - 0x6f0 : -1
 }
 
 /** The separators a person types, and their fullwidth forms from a Japanese or Chinese IME: space, hyphens, dot, slash, parentheses and the prolonged sound mark. */

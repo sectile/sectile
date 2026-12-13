@@ -36,6 +36,8 @@ test('the same number parses from every typed form', () => {
     '01012345678', '010 1234 5678', '010.1234.5678', '(010) 1234-5678', '010/1234/5678', '  010-1234-5678  ',
     '+821012345678', '+82 10-1234-5678', '+82-10-1234-5678', '+82 (0)10 1234 5678', '+82 010 1234 5678', '＋８２ １０ １２３４ ５６７８',
     '０１０－１２３４－５６７８', '０１０ー１２３４ー５６７８', '（０１０）　１２３４　５６７８',
+    // Arabic-Indic and Extended Arabic-Indic digits are read as ASCII by the default normalization.
+    '٠١٠-١٢٣٤-٥٦٧٨', '۰۱۰ ۱۲۳۴ ۵۶۷۸',
   ]
   for (const typed of forms) assert.equal(parse(typed), '+821012345678', JSON.stringify(typed))
   assert.equal(parse('+82-2-312-3456'), '+8223123456')
@@ -57,7 +59,7 @@ test('text that is not a supported Korean number shape parses to null', () => {
     '+81 3 1234 5678', '+44 20 7946 0000', '+1 212 555 0100', '+8 10 1234 5678', '1012345678', '8210-1234-5678', '2-312-3456',
     '+82 0 0 10 1234 5678', '+82 00 10 1234 5678',
     // Letters and stray characters.
-    'abc', '010-1234-ext', '010-1234-5678 x1', '010+1234', '++8210', 'ＡＢＣ', '010-١٢٣٤-٥٦٧٨', '📞', '\ud83d010-1234-5678',
+    'abc', '010-1234-ext', '010-1234-5678 x1', '010+1234', '++8210', 'ＡＢＣ', '010-१२३४-५६७८', '📞', '\ud83d010-1234-5678',
     '010\n1234 5678',
   ]
   for (const typed of invalid) assert.equal(parse(typed), null, JSON.stringify(typed))

@@ -36,6 +36,13 @@ test('typed telephone text normalizes to a canonical digit string', () => {
     ['001', '001'],
     ['+123', '+123'],
     ['0'.repeat(15), '0'.repeat(15)],
+    // Arabic-Indic and Extended Arabic-Indic digits (Arabic, Persian and Urdu keyboards) map to ASCII, as libphonenumber does.
+    ['٠١٠-١٢٣٤-٥٦٧٨', '01012345678'],
+    ['٠١٢٣٤٥٦٧٨٩', '0123456789'],
+    ['۰۱۲۳۴۵۶۷۸۹', '0123456789'],
+    ['+۹۸ ۹۱۲ ۳۴۵ ۶۷۸۹', '+989123456789'],
+    ['＋٩٦٦ ٥٠ ١٢٣ ٤٥٦٧', '+966501234567'],
+    ['۰۹۱۲-123-۴۵۶۷', '09121234567'],
   ]
   for (const [text, expected] of table) assert.equal(canonical(text), expected, JSON.stringify(text))
 })
@@ -52,11 +59,20 @@ test('invalid telephone text reports the first violation in scan order', () => {
     ['82+', 'invalid-characters'],
     ['010\n1234', 'invalid-characters'],
     ['010\t1234', 'invalid-characters'],
-    // Other fullwidth forms and Arabic-Indic digits are not tolerated.
+    // Other fullwidth forms are not tolerated, nor are the neighbors of the Arabic digit ranges.
     ['０１０＿１２３４', 'invalid-characters'],
     ['０１０＃１２３４', 'invalid-characters'],
     ['010・1234', 'invalid-characters'],
-    ['010-١٢٣٤', 'invalid-characters'],
+    ['010-١٢٣٤٪', 'invalid-characters'],
+    ['010-١٢٣٤٫٥', 'invalid-characters'],
+    ['010-ٟ123', 'invalid-characters'],
+    ['010-٪123', 'invalid-characters'],
+    ['010-ۯ123', 'invalid-characters'],
+    ['010-ۺ123', 'invalid-characters'],
+    // Digits of other scripts stay outside the default policy (Devanagari, Bengali, Thai).
+    ['010-१२३४', 'invalid-characters'],
+    ['010-১২৩৪', 'invalid-characters'],
+    ['010-๑๒๓๔', 'invalid-characters'],
     ['📞010', 'invalid-characters'],
     ['010📞', 'invalid-characters'],
     ['\ud83d010', 'invalid-characters'],
