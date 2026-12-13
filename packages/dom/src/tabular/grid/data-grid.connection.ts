@@ -1560,14 +1560,16 @@ export class DOMTabularGrid<
    * How many rows a page key moves: the rows that fit fully in the scrolling ancestor, from the height of the
    * cursor row. Two layout reads and a walk up the ancestors; without layout the move is a fixed page.
    */
-  /** Brings the cell to the nearest edge of its scroll container, and out from under a sticky header. */
+  /** Brings the cell to the nearest edge of its scroll container, and out from under a sticky header and pinned columns. */
   #scrollIntoView(element: HTMLElement): void {
     if (typeof element.scrollIntoView !== 'function') return
     element.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     const root = this.#options.root
     const view = root.ownerDocument.defaultView
+    if (view === null) return
+    revealFromPins(view, element)
     const header = root.querySelector<HTMLElement>('[data-part="header"]')
-    if (view === null || header === null || view.getComputedStyle(header).position !== 'sticky') return
+    if (header === null || view.getComputedStyle(header).position !== 'sticky') return
     let scroller: HTMLElement | null = root
     while (scroller !== null && !scrollsVertically(view, scroller)) scroller = scroller.parentElement
     if (scroller === null) return
@@ -1611,6 +1613,43 @@ function isCellAction(target: EventTarget | null): boolean {
 }
 /** Rows a page key moves when the layout cannot say how many fit, as in a detached or unstyled tree. */
 const FALLBACK_PAGE_ROWS = 10
+
+/**
+ * A pinned column is sticky, so scrolling the cell to the nearest edge can leave it under that column. The
+ * covering pins are the row's other pinned cells, and the cell moves out from under them by the overlap.
+ * Layout is read only for a cell in a row that has a pin.
+ */
+function revealFromPins(view: Window, element: HTMLElement): void {
+  const row = element.parentElement
+  if (row === null || element.hasAttribute('data-pinned')) return
+  let pins: HTMLElement[] | undefined
+  for (const sibling of row.children) {
+    if (sibling.hasAttribute('data-pinned')) (pins ??= []).push(sibling as HTMLElement)
+  }
+  if (pins === undefined) return
+  let scroller: HTMLElement | null = row
+  while (scroller !== null && !scrollsHorizontally(view, scroller)) scroller = scroller.parentElement
+  if (scroller === null) return
+  const cell = element.getBoundingClientRect()
+  const port = scroller.getBoundingClientRect()
+  let before = 0
+  let after = 0
+  for (const pin of pins) {
+    const rect = pin.getBoundingClientRect()
+    if (rect.right <= cell.left || rect.left >= cell.right) continue
+    // A pin sits against the edge of the scroller it belongs to, so its side is the side of the scroller's middle.
+    if (rect.left + rect.right < port.left + port.right) before = Math.max(before, rect.right - cell.left)
+    else after = Math.max(after, cell.right - rect.left)
+  }
+  // A cell wider than the room between the pins cannot clear both.
+  if (before > 0 && after <= 0) scroller.scrollLeft -= before
+  else if (after > 0 && before <= 0) scroller.scrollLeft += after
+}
+
+function scrollsHorizontally(view: Window, element: HTMLElement): boolean {
+  const overflow = view.getComputedStyle(element).overflowX
+  return (overflow === 'auto' || overflow === 'scroll' || overflow === 'overlay') && element.scrollWidth > element.clientWidth
+}
 
 function scrollsVertically(view: Window, element: HTMLElement): boolean {
   const overflow = view.getComputedStyle(element).overflowY

@@ -417,3 +417,64 @@ test('DOM focusCurrent brings a rendered cell to the nearest edge of its scroll 
     assert.deepEqual(scrolled, [['r4:score', { block: 'nearest', inline: 'nearest' }]])
   } finally { void cleanup() }
 })
+
+const box = (left, right) => () => ({ left, right, top: 0, bottom: 40, x: left, y: 0, width: right - left, height: 40, toJSON() { return this } })
+
+function scrollRoot(root, scrollLeft) {
+  root.style.overflowX = 'auto'
+  Object.defineProperty(root, 'scrollWidth', { value: 600, configurable: true })
+  Object.defineProperty(root, 'clientWidth', { value: 300, configurable: true })
+  root.scrollLeft = scrollLeft
+  root.getBoundingClientRect = box(0, 300)
+}
+
+test('DOM focusCurrent scrolls a cell out from under a pinned start column', async () => {
+  const { connection, cells, root, cleanup } = mount()
+  try {
+    for (const element of cells.values()) element.scrollIntoView = () => {}
+    cells.get('r1:name').setAttribute('data-pinned', 'start')
+    cells.get('r1:name').getBoundingClientRect = box(0, 100)
+    cells.get('r1:score').getBoundingClientRect = box(60, 160)
+    scrollRoot(root, 80)
+    connection.handleEvent({ type: 'focus-cell', cell: at('r1', 'score') })
+    connection.focusCurrent()
+    await new Promise((resolve) => queueMicrotask(resolve))
+    assert.equal(root.scrollLeft, 40, 'the 40px the pinned column covers are scrolled back')
+    // The pinned cell itself is never moved out from under its own column.
+    connection.handleEvent({ type: 'focus-cell', cell: at('r1', 'name') })
+    connection.focusCurrent()
+    await new Promise((resolve) => queueMicrotask(resolve))
+    assert.equal(root.scrollLeft, 40)
+  } finally { void cleanup() }
+})
+
+test('DOM focusCurrent scrolls a cell that lies entirely under a pinned start column back to the right', async () => {
+  const { connection, cells, root, cleanup } = mount()
+  try {
+    for (const element of cells.values()) element.scrollIntoView = () => {}
+    cells.get('r1:name').setAttribute('data-pinned', 'start')
+    cells.get('r1:name').getBoundingClientRect = box(0, 100)
+    // The nearest edge leaves the cell exactly where the pin is, so the pin's middle is the cell's middle.
+    cells.get('r1:score').getBoundingClientRect = box(0, 100)
+    scrollRoot(root, 100)
+    connection.handleEvent({ type: 'focus-cell', cell: at('r1', 'score') })
+    connection.focusCurrent()
+    await new Promise((resolve) => queueMicrotask(resolve))
+    assert.equal(root.scrollLeft, 0, 'scrolled back by the whole cell, not forward')
+  } finally { void cleanup() }
+})
+
+test('DOM focusCurrent scrolls a cell out from under a pinned end column', async () => {
+  const { connection, cells, root, cleanup } = mount()
+  try {
+    for (const element of cells.values()) element.scrollIntoView = () => {}
+    cells.get('r1:rank').setAttribute('data-pinned', 'end')
+    cells.get('r1:rank').getBoundingClientRect = box(200, 300)
+    cells.get('r1:score').getBoundingClientRect = box(150, 250)
+    scrollRoot(root, 0)
+    connection.handleEvent({ type: 'focus-cell', cell: at('r1', 'score') })
+    connection.focusCurrent()
+    await new Promise((resolve) => queueMicrotask(resolve))
+    assert.equal(root.scrollLeft, 50, 'the 50px the pinned column covers are scrolled forward')
+  } finally { void cleanup() }
+})
