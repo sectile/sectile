@@ -5,6 +5,7 @@ import { createTabularViewResponse } from '@sectile/tabular/source'
 import {
   createDataTable,
   getDataTableCellAttributes,
+  getDataTableDisclosureAttributes,
   getDataTableRowAttributes,
   getTabularCellErrorElementID,
 } from '../.verification-dist/tabular/data-table.js'
@@ -135,6 +136,99 @@ test('DOM group status: a group row is loading while its children are requested 
   assert.deepEqual(groupOf(row), ['loading', 'true'], 'the retry is the same request-view')
   assert.equal(answer(connection, [{ ...group, expanded: true }, { kind: 'leaf', id: 'l1', cells: { name: 'Leaf' } }], treeColumns).ok, true)
   assert.equal(row.hasAttribute('data-state'), false)
+  connection.disconnect()
+})
+
+const treeRows = (expanded) => [
+  { kind: 'group', id: 'g1', parentGroupID: null, depth: 0, expanded, cells: { name: 'Group' } },
+  ...(expanded ? [{ kind: 'leaf', id: 'l1', cells: { name: 'Leaf' } }] : []),
+]
+
+test('DOM group status DataTreeGrid: a collapse the source fails leaves the row and its disclosure open, with an error that the disclosure retries', () => {
+  const window = new Window()
+  const { document } = window
+  const root = document.createElement('div')
+  document.body.append(root)
+  const treeColumns = [{ id: 'name' }]
+  const connection = createDataTreeGrid({ columns: treeColumns, root })
+  assert.equal(answer(connection, treeRows(false), treeColumns).ok, true)
+  const row = document.createElement('div')
+  const disclosure = document.createElement('button')
+  row.append(disclosure)
+  root.append(row)
+  assert.equal(connection.registerRow(row, { rowID: 'g1' }).ok, true)
+  connection.bindRowDisclosure(disclosure, { rowID: 'g1' })
+  const shown = () => [row.getAttribute('aria-expanded'), disclosure.getAttribute('aria-expanded')]
+  const expansion = () => [...connection.getSnapshot().tabular.state.expansion]
+
+  disclosure.click()
+  assert.deepEqual(shown(), ['false', 'false'], 'the request is pending and the view still shows the group collapsed')
+  assert.equal(answer(connection, treeRows(true), treeColumns).ok, true)
+  assert.deepEqual(shown(), ['true', 'true'])
+
+  disclosure.click()
+  assert.deepEqual(expansion(), [])
+  assert.deepEqual(shown(), ['true', 'true'], 'the pending collapse leaves both on the accepted view')
+  assert.deepEqual(groupOf(row), ['loading', 'true'])
+  assert.equal(connection.failRequest(pendingOf(connection).requestID, { error: 'unavailable' }).ok, true)
+  assert.deepEqual(shown(), ['true', 'true'], 'the failed collapse keeps the last good view in both')
+  assert.deepEqual(groupOf(row), ['error', null])
+
+  const cursorCell = document.createElement('div')
+  row.append(cursorCell)
+  assert.equal(connection.registerCell(cursorCell, { cell: { rowID: 'g1', columnID: 'name' } }).ok, true)
+  assert.equal(connection.handleEvent({ type: 'focus-cell', cell: { rowID: 'g1', columnID: 'name' } }), true)
+  const enter = new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+  cursorCell.dispatchEvent(enter)
+  assert.equal(enter.defaultPrevented, true)
+  assert.deepEqual(expansion(), [], 'Enter toggles what the row shows, so an open row collapses again')
+  assert.deepEqual(groupOf(row), ['loading', 'true'])
+  assert.equal(connection.failRequest(pendingOf(connection).requestID, { error: 'unavailable' }).ok, true)
+
+  disclosure.click()
+  assert.deepEqual(expansion(), [], 'the disclosure that reads open collapses again')
+  assert.notEqual(pendingOf(connection), null)
+  assert.deepEqual(groupOf(row), ['loading', 'true'])
+  assert.equal(answer(connection, treeRows(false), treeColumns).ok, true)
+  assert.deepEqual(shown(), ['false', 'false'])
+  assert.deepEqual(groupOf(row), [null, null])
+  connection.disconnect()
+})
+
+test('DOM group status DataTable: a collapse the source fails leaves the group row and its disclosure open, with an error that the disclosure retries', () => {
+  const window = new Window()
+  const { document } = window
+  const table = document.createElement('table')
+  document.body.append(table)
+  const treeColumns = [{ id: 'name' }]
+  const connection = createDataTable({ columns: treeColumns, table })
+  assert.equal(answer(connection, treeRows(false), treeColumns).ok, true)
+  const row = document.createElement('tr')
+  const disclosure = document.createElement('button')
+  row.append(disclosure)
+  table.append(row)
+  assert.equal(connection.registerRow(row, { rowID: 'g1' }).ok, true)
+  connection.bindDisclosure(disclosure, { rowID: 'g1' })
+  const shown = () => [row.getAttribute('aria-expanded'), disclosure.getAttribute('aria-expanded')]
+  const attributes = () => [getDataTableRowAttributes(connection.getSnapshot(), { rowID: 'g1' })['aria-expanded'], getDataTableDisclosureAttributes(connection.getSnapshot(), { rowID: 'g1' })['aria-expanded']]
+
+  disclosure.click()
+  assert.deepEqual(shown(), ['false', 'false'])
+  assert.deepEqual(attributes(), ['false', 'false'])
+  assert.equal(answer(connection, treeRows(true), treeColumns).ok, true)
+  disclosure.click()
+  assert.deepEqual(connection.getSnapshot().state.expansion, [])
+  assert.deepEqual(shown(), ['true', 'true'])
+  assert.deepEqual(attributes(), ['true', 'true'])
+  assert.equal(connection.failRequest(pendingOf(connection).requestID, { error: 'unavailable' }).ok, true)
+  assert.deepEqual(shown(), ['true', 'true'])
+  assert.deepEqual(attributes(), ['true', 'true'])
+  assert.deepEqual(groupOf(row), ['error', null])
+
+  disclosure.click()
+  assert.notEqual(pendingOf(connection), null)
+  assert.equal(answer(connection, treeRows(false), treeColumns).ok, true)
+  assert.deepEqual(shown(), ['false', 'false'])
   connection.disconnect()
 })
 

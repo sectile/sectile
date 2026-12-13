@@ -1217,7 +1217,7 @@ test('DOM DataTreeGrid projects hierarchy, disclosure, row reveal, and invalid-p
   const root = document.createElement('div')
   document.body.append(root)
   const commands = []
-  const connection = createDataTreeGrid({ columns, root, onCommand: (command) => commands.push(command) })
+  const connection = createDataTreeGrid({ columns, root, initialValues: { expansion: ['group:a'] }, onCommand: (command) => commands.push(command) })
   assert.equal(connection.synchronizeView(treeResponse(connection.controller)).ok, true)
 
   const groupRow = document.createElement('div')
@@ -1230,8 +1230,9 @@ test('DOM DataTreeGrid projects hierarchy, disclosure, row reveal, and invalid-p
   const disclosure = document.createElement('button')
   groupRow.append(disclosure)
   connection.bindRowDisclosure(disclosure, { rowID: 'group:a' })
+  assert.equal(disclosure.getAttribute('aria-expanded'), 'true', 'the disclosure reads what the row shows')
   disclosure.click()
-  assert.deepEqual(connection.getSnapshot().tabular.state.expansion, ['group:a'])
+  assert.deepEqual(connection.getSnapshot().tabular.state.expansion, [])
   assert.equal(commands.some((command) => command.type === 'request-view'), true)
   assert.equal(connection.requestRevealRow('r1'), true)
   assert.equal(commands.at(-1).type, 'request-reveal-row')

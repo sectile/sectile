@@ -335,7 +335,7 @@ test('DOM header keys never reach the grid keyboard map', () => {
 })
 
 const tree = [
-  { kind: 'group', id: 'group:a', parentGroupID: null, depth: 0, expanded: true, cells: { name: 'A', score: 1, rank: 1 } },
+  { kind: 'group', id: 'group:a', parentGroupID: null, depth: 0, expanded: false, cells: { name: 'A', score: 1, rank: 1 } },
   { kind: 'leaf', id: 'r1', cells: { name: 'Alpha', score: 1, rank: 1 } },
   { kind: 'leaf', id: 'r2', cells: { name: 'Beta', score: 2, rank: 2 } },
 ]

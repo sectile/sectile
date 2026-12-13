@@ -333,9 +333,20 @@ function tableRowAttributes(
   }
 }
 
+/**
+ * Whether a group row is open as the accepted view shows it, which is what the row's own `aria-expanded`
+ * states and what its disclosure toggles. The requested expansion leads only while the row is not loaded:
+ * a pending or failed request keeps the last good view, so the requested state would contradict the row.
+ */
+function tableGroupShownOpen(snapshot: TabularSnapshot, rowID: TabularGroupID): boolean {
+  const view = currentView(snapshot)
+  const row = view === null ? undefined : projectedTableRows(projectTabularRows(view, snapshot.state.detailExpansion), getTabularRowOffset(view)).get(rowID)?.[0]
+  return row?.kind === 'group' ? row.expanded : expandedGroupIDs(snapshot.state.expansion).has(rowID)
+}
+
 function tableDisclosureAttributes(snapshot: TabularSnapshot, options: DataTableDisclosureOptions): { 'aria-expanded': string; 'aria-disabled': string } {
   return {
-    'aria-expanded': String(expandedGroupIDs(snapshot.state.expansion).has(options.rowID)),
+    'aria-expanded': String(tableGroupShownOpen(snapshot, options.rowID)),
     'aria-disabled': String(options.disabled === true),
   }
 }
@@ -835,9 +846,10 @@ class DOMDataTable implements DataTableConnection {
     }
     const dispose = bindEvent(this.#scope, element, 'click', () => {
       if (options.disabled === true) return
-      const expansion = this.getSnapshot().state.expansion
-      const next = expansion.includes(options.rowID) ? expansion.filter((id) => id !== options.rowID) : [...expansion, options.rowID]
-      this.handleEvent({ type: 'set-expansion', expansion: next })
+      // The disclosure toggles what it states: the view's expansion, which a request still pending or failed has not changed.
+      const snapshot = this.getSnapshot()
+      const expansion = snapshot.state.expansion.filter((id) => id !== options.rowID)
+      this.handleEvent({ type: 'set-expansion', expansion: tableGroupShownOpen(snapshot, options.rowID) ? expansion : [...expansion, options.rowID] })
     })
     this.#refreshers.add(update)
     update()
