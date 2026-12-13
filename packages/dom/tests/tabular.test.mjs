@@ -1007,6 +1007,99 @@ test('DOM DataGrid keeps exactly one Tab stop while cells leave, return, refresh
   }
 })
 
+function mountedGrid(document, root, connection, addresses) {
+  const cells = {}, releases = {}
+  for (const [rowID, columnID] of addresses) {
+    const element = document.createElement('div')
+    root.append(element)
+    const result = connection.registerCell(element, { cell: { rowID, columnID } })
+    assert.equal(result.ok, true)
+    cells[`${rowID}:${columnID}`] = element
+    releases[`${rowID}:${columnID}`] = result.value
+  }
+  return { cells, releases }
+}
+const allAddresses = [['r1', 'name'], ['r1', 'score'], ['r2', 'name'], ['r2', 'score']]
+
+test('DOM DataGrid keeps one Tab stop when the cursor leaves an unmounted cell for a mounted one (a virtualized window)', async () => {
+  const window = new Window()
+  const document = window.document
+  const root = document.createElement('div')
+  document.body.append(root)
+  const connection = createDataGrid({ columns, root })
+  try {
+    assert.equal(connection.synchronizeView(clientResponse(connection.controller)).ok, true)
+    const { cells, releases } = mountedGrid(document, root, connection, allAddresses)
+    await Promise.resolve()
+    assert.equal(connection.handleEvent({ type: 'focus-cell', cell: { rowID: 'r2', columnID: 'score' } }), true)
+    // The window moves away from the cell that holds the cursor: the entry cell stands in as the stop.
+    releases['r2:score']()
+    delete cells['r2:score']
+    await Promise.resolve()
+    assert.deepEqual(tabStops(cells), ['r1:name'])
+    // A cell of the window becomes current: it is the stop, and the entry cell gives it up.
+    assert.equal(connection.handleEvent({ type: 'focus-cell', cell: { rowID: 'r2', columnID: 'name' } }), true)
+    await Promise.resolve()
+    assert.deepEqual(tabStops(cells), ['r2:name'])
+  } finally {
+    connection.disconnect()
+    await window.happyDOM.close()
+  }
+})
+
+test('DOM DataGrid keeps one Tab stop when a controlled cursor moves from a mounted cell to one that is not mounted', async () => {
+  const window = new Window()
+  const document = window.document
+  const root = document.createElement('div')
+  document.body.append(root)
+  const connection = createDataGrid({ columns, root, controlled: { cursor: true, edit: true }, initialValues: { cursor: { current: null }, edit: { kind: 'navigation' } } })
+  const cursor = (current) => assert.equal(connection.syncControlledValues({ cursor: { current }, edit: { kind: 'navigation' } }).ok, true)
+  try {
+    assert.equal(connection.synchronizeView(clientResponse(connection.controller)).ok, true)
+    const { cells } = mountedGrid(document, root, connection, allAddresses.filter(([rowID, columnID]) => `${rowID}:${columnID}` !== 'r2:score'))
+    cursor({ rowID: 'r2', columnID: 'name' })
+    await Promise.resolve()
+    assert.deepEqual(tabStops(cells), ['r2:name'])
+    cursor({ rowID: 'r2', columnID: 'score' })
+    await Promise.resolve()
+    assert.deepEqual(tabStops(cells), ['r1:name'], 'the entry cell stands in for the cursor cell that has no element')
+    assert.equal(root.getAttribute('tabindex'), '-1')
+  } finally {
+    connection.disconnect()
+    await window.happyDOM.close()
+  }
+})
+
+test('DOM DataGrid moves its entry cell with a reordered row set and a reordered column', async () => {
+  const window = new Window()
+  const document = window.document
+  const root = document.createElement('div')
+  document.body.append(root)
+  const connection = createDataGrid({ columns, root })
+  try {
+    assert.equal(connection.synchronizeView(clientResponse(connection.controller)).ok, true)
+    const { cells } = mountedGrid(document, root, connection, allAddresses)
+    await Promise.resolve()
+    assert.deepEqual(tabStops(cells), ['r1:name'])
+    assert.equal(connection.handleEvent({ type: 'move-column', columnID: 'score', target: 'start' }), true)
+    await Promise.resolve()
+    assert.deepEqual(tabStops(cells), ['r1:score'], 'the first column changed')
+    // The source answers a reload with the rows in another order.
+    const reload = connection.requestView()
+    assert.equal(reload.ok, true, JSON.stringify(reload.error))
+    const answered = connection.synchronizeView({ ...clientResponse(connection.controller, [{ id: 'r2', name: 'Beta', score: 2 }, { id: 'r1', name: 'Alpha', score: 1 }]), viewRevision: 2 })
+    assert.equal(answered.ok, true, JSON.stringify(answered.error))
+    await Promise.resolve()
+    assert.deepEqual(tabStops(cells), ['r2:score'], 'the first row changed')
+    connection.refresh(true)
+    await Promise.resolve()
+    assert.deepEqual(tabStops(cells), ['r2:score'])
+  } finally {
+    connection.disconnect()
+    await window.happyDOM.close()
+  }
+})
+
 test('DOM DataGrid with rows but no cell it can enter keeps the root as its Tab stop', async () => {
   const window = new Window()
   const document = window.document

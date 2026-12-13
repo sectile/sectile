@@ -182,6 +182,44 @@ for (const [kind, name] of [['data-grid', 'DataGrid'], ['data-tree-grid', 'DataT
   })
 }
 
+test('DataGrid keeps the Tab stop its connection chose when a cell renders again with a stale projected value', async () => {
+  const api = await import('../.verification-dist/tabular/data-grid.js'), controllers = []
+  const cursor = shallowRef({ current: { rowID: 'ada', columnID: 'role' }, preferredColumnID: null })
+  // The body slot reads `tick`, so changing it renders the body and every cell again, which patches each cell's attributes against its previous render.
+  const tick = shallowRef(0)
+  const stops = (host) => [...host.querySelectorAll('[role="gridcell"][tabindex="0"]')].map((element) => `${element.closest('[role="row"]').getAttribute('data-row-id')}/${element.getAttribute('data-column-id')}`)
+  const settle = async () => { for (let index = 0; index < 4; index += 1) { await nextTick(); await Promise.resolve() } }
+  const app = createApp({ setup() {
+    const controller = api.useDataGrid({ cursor }); controllers.push(controller)
+    assert.equal(controller.requestView().ok, true)
+    const request = controller.getSnapshot().tabular.state.requestState.pendingRequest
+    assert.equal(controller.synchronizeView({ ...request, viewRevision: 1,
+      matchingLeafCount: { kind: 'known', value: 2 }, visibleRowCount: { kind: 'known', value: 2 },
+      rows: [{ kind: 'leaf', id: 'ada', cells: { name: 'Ada', role: 'Lead' } }, { kind: 'leaf', id: 'grace', cells: { name: 'Grace', role: 'Dev' } }],
+      columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'name' }, { id: 'role' }], headers: [] }, removedRowIDs: [],
+    }).ok, true)
+    const Members = api.createDataGridComponents(controller)
+    // The first cell is disabled, which the projection cannot know, so the connection's fallback differs from the projection's entry.
+    return () => h(Members.Provider, null, { default: () => h(Members.Root, { 'aria-label': 'Members' }, { default: () => [
+      h(Members.Body, null, { default: ({ row }) => [
+        h(Members.Cell, { column: 'name', disabled: row.id === 'ada', 'data-tick': tick.value }, { default: () => row.cells.name }),
+        h(Members.Cell, { column: 'role', 'data-tick': tick.value }, { default: () => row.cells.role }),
+      ] }),
+    ] }) })
+  } })
+  const host = document.createElement('div'); document.body.append(host)
+  try {
+    app.mount(host); await settle()
+    assert.deepEqual(stops(host), ['ada/role'], 'the current cell')
+    tick.value += 1; await settle()
+    cursor.value = { current: null, preferredColumnID: null }; await settle()
+    assert.deepEqual(stops(host), ['ada/role'], 'the disabled first cell leaves the next cell as the stop')
+    tick.value += 1; await settle()
+    assert.deepEqual(stops(host), ['ada/role'], 'a cell that renders again keeps the stop the connection gave it')
+    assert.equal(host.querySelector('[data-part="root"]').getAttribute('tabindex'), '-1')
+  } finally { app.unmount(); host.remove(); for (const controller of controllers) controller.dispose() }
+})
+
 test('DataTable server-renders the header, hierarchy and control semantics its connection applies after hydration', async () => {
   const controllers = []
   const component = { setup() {

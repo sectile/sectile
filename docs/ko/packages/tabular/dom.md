@@ -130,7 +130,7 @@ column size는 DOM host 상태이고 semantic column order·hidden·pinning과 �
 
 ## focus와 reveal command
 
-DataGrid와 DataTreeGrid는 현재 cell만 tab stop으로 만들고(현재 cell이 없는 동안에는 첫 번째로 사용할 수 있는 cell이 유일한 tab stop이며 root는 stop이 아닙니다. 헤더 버튼과 실패 알림의 다시 시도 버튼은 문서 순서대로 Tab으로 먼저 닿습니다) 방향키, Home/End 계열 이동을 연결합니다. 이동 대상이 projection에는 있지만 mount되지 않았다면 connection은 `reveal-cell` command를 보냅니다. 응용 프로그램은 scroll/virtualizer로 cell을 표시한 뒤 `refresh()`를 호출합니다.
+DataGrid와 DataTreeGrid는 현재 cell만 tab stop으로 만들고(현재 cell이 없거나 현재 cell이 mount되지 않은 동안에는 projection의 첫 행에서 첫 번째 cell이 유일한 tab stop이며 root는 stop이 아닙니다. 그 cell이 disabled이거나 mount되지 않았다면 connection이 등록된 cell 가운데 첫 번째로 사용할 수 있는 cell로 stop을 옮깁니다. 서버가 렌더링한 HTML은 응용 프로그램의 cell별 disabled를 알 수 없고 가상화된 첫 행이나 첫 열은 렌더링하지 않을 수 있으므로, 이런 경우에는 hydration 전까지 grid 안에 tab stop이 없습니다. 헤더 버튼과 실패 알림의 다시 시도 버튼은 문서 순서대로 Tab으로 먼저 닿습니다) 방향키, Home/End 계열 이동을 연결합니다. 이동 대상이 projection에는 있지만 mount되지 않았다면 connection은 `reveal-cell` command를 보냅니다. 응용 프로그램은 scroll/virtualizer로 cell을 표시한 뒤 `refresh()`를 호출합니다.
 
 ## 정리
 

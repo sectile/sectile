@@ -398,7 +398,12 @@ export class DOMTabularGrid<
     const current = this.getProjection().cursor.current
     const entry = this.#needsEntry() ? this.#entryFor(this.getProjection()) : undefined
     const previous = this.#entryCell
-    if (previous !== undefined && previous !== entry && previous !== this.#cursorElement(current)) previous.tabIndex = -1
+    const cursorElement = this.#cursorElement(current)
+    if (previous !== undefined && previous !== entry && previous !== cursorElement) previous.tabIndex = -1
+    // A cell registered before this pass was written with the projection's entry, which a cursor that moved meanwhile has taken away.
+    const target = gridEntryCell(this.getProjection())
+    const projected = target === null ? undefined : this.#cells.get(cellKey(target))?.[1]
+    if (projected !== undefined && projected !== entry && projected !== cursorElement) projected.tabIndex = -1
     this.#entryCell = entry
     if (entry !== undefined) entry.tabIndex = 0
     this.#options.root.tabIndex = current === null && entry === undefined ? 0 : -1
@@ -1032,7 +1037,8 @@ export class DOMTabularGrid<
     this.#appliedGroupStatuses = groupStatuses
     // The Tab stop follows whether a current cell exists, and a render that projects the cells writes every tab index again.
     if (previous.cursor.current === null && projection.cursor.current !== null) this.#options.root.tabIndex = -1
-    if (projectCells || (previous.cursor.current === null) !== (projection.cursor.current === null)) this.#queueEntry()
+    // A cursor that moves onto or off a cell that is not mounted, or off the entry cell's stop, needs the entry chosen again.
+    if (projectCells || !sameCursorTarget(previous.cursor.current, projection.cursor.current)) this.#queueEntry()
     if (!force && !rowsChanged && previous.rowSelection !== projection.rowSelection) {
       this.#refreshSelection(previous.rowSelection, projection.rowSelection, !projectCells)
     }

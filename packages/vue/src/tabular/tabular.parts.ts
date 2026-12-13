@@ -435,6 +435,8 @@ export function createTabularParts<State, Event, Command, Source extends object>
       const readHost = hostAttributes?.(values, context)
       let release: (() => void) | undefined
       let element: HTMLElement | null = null
+      let seededTabindex = false
+      let firstTabindex: unknown
       const rebind = (): void => {
         release?.()
         release = undefined
@@ -474,8 +476,15 @@ export function createTabularParts<State, Event, Command, Source extends object>
         const profile = seedAttributes && (suffix === 'BulkSelectionControl' || suffix === 'Editor' || runtimeProps.as === 'input' && !runtimeProps.asChild)
           ? context.controller.getSnapshot() : undefined
         // A row-aware part without row identity reports its misuse when it binds.
-        const projected = projectedAttributes === undefined || (rowAware && (runtimeProps as Readonly<Record<string, unknown>>)['rowID'] === undefined && inheritedRow === null)
+        let projected = projectedAttributes === undefined || (rowAware && (runtimeProps as Readonly<Record<string, unknown>>)['rowID'] === undefined && inheritedRow === null)
           ? undefined : projectedAttributes(attributeSource(context.controller), values(), context.idPrefix)
+        // A cell's tab index is the connection's after the first render: it moves the stop for what only registration
+        // shows (a disabled entry cell, a cursor on an unmounted cell), so a later render must not patch it back to the projection.
+        // The first value is the server's and the hydrated one; the same value on every render leaves the attribute untouched.
+        if (part === 'cell' && projected !== undefined && 'tabindex' in projected) {
+          if (!seededTabindex) { seededTabindex = true; firstTabindex = projected['tabindex'] }
+          projected = { ...projected, tabindex: firstTabindex }
+        }
         // Read before the slot so a part re-renders when its own state changes and not on every snapshot.
         const extra = readSlotState?.()
         // A merged cell stands for the cells it covers, so the table or merged grid renders none of them.
