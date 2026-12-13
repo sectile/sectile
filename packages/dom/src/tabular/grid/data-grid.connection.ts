@@ -395,13 +395,14 @@ export class DOMTabularGrid<
    */
   #chooseEntry(): void {
     if (!this.#scope.active) return
-    const current = this.getProjection().cursor.current
-    const entry = this.#needsEntry() ? this.#entryFor(this.getProjection()) : undefined
+    const projection = this.getProjection()
+    const current = projection.cursor.current
+    const target = gridEntryCell(projection, true)
+    const entry = this.#needsEntry() ? this.#entryFor(target) : undefined
     const previous = this.#entryCell
     const cursorElement = this.#cursorElement(current)
     if (previous !== undefined && previous !== entry && previous !== cursorElement) previous.tabIndex = -1
     // A cell registered before this pass was written with the projection's entry, which a cursor that moved meanwhile has taken away.
-    const target = gridEntryCell(this.getProjection())
     const projected = target === null ? undefined : this.#cells.get(cellKey(target))?.[1]
     if (projected !== undefined && projected !== entry && projected !== cursorElement) projected.tabIndex = -1
     this.#entryCell = entry
@@ -409,10 +410,14 @@ export class DOMTabularGrid<
     this.#options.root.tabIndex = current === null && entry === undefined ? 0 : -1
   }
 
-  /** The projection's entry cell when it is registered and enabled, otherwise the first available registered cell. */
-  #entryFor(projection: Projection): HTMLElement | undefined {
-    const target = gridEntryCell(projection)
-    const registration = target === null ? undefined : this.#cells.get(cellKey(target))
+  /**
+   * The element of the entry cell Tabular names when it is registered and enabled, otherwise the first available
+   * registered cell (which honours the `disabled` option only, the one fact Tabular does not know). No entry cell
+   * means Tabular has no enabled cell, so no element stands in.
+   */
+  #entryFor(target: TabularCellAddress | null): HTMLElement | undefined {
+    if (target === null) return undefined
+    const registration = this.#cells.get(cellKey(target))
     return registration !== undefined && registration[2].disabled !== true ? registration[1] : this.#firstAvailableCell()
   }
 
@@ -584,6 +589,8 @@ export class DOMTabularGrid<
     this.#detailOwners.set(element, options.rowID)
     this.#setDetailCellAttributes(element, options)
     this.#leaveTabSequence(element)
+    // A detail is a cursor target, so its arrival or departure can decide whether a cell must be the stop.
+    this.#queueEntry()
     const now = projection.cursor.current
     if (this.#focusInside && now !== null && 'kind' in now && now.rowID === options.rowID) {
       // The detail that held focus has been rendered again; focus follows it unless something else took it.
@@ -594,6 +601,7 @@ export class DOMTabularGrid<
       if (this.#detailCells.get(options.rowID)?.element !== element) return
       this.#detailCells.delete(options.rowID)
       this.#detailOwners.delete(element)
+      this.#queueEntry()
       // A closed detail takes the focus inside its content with it; the current cell takes it back once the host has removed the element.
       if (this.#focusInside) queueMicrotask(() => { if (this.#scope.active) this.#restoreFocus() })
     }))
@@ -1386,7 +1394,7 @@ export class DOMTabularGrid<
     // the Tab stop); a pointer or script focus on it without a cursor lands on the entry cell, and with a cursor
     // returns to the cursor.
     if (target === this.#options.root) {
-      if (this.getProjection().cursor.current === null) this.#entryFor(this.getProjection())?.focus()
+      if (this.getProjection().cursor.current === null) this.#entryFor(gridEntryCell(this.getProjection(), true))?.focus()
       else this.focusCurrent()
       return
     }

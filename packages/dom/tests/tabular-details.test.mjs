@@ -446,3 +446,39 @@ test('DOM group trigger toggles the column group and reflects aria-pressed', () 
     assert.equal(button.getAttribute('aria-pressed'), 'false')
   } finally { connection.disconnect() }
 })
+
+test('DOM details: the Tab stop follows a detail cursor target that is unmounted and mounted again', async () => {
+  const env = mountGrid(createDataGrid, { initialValues: { detailExpansion: ['r2'] } })
+  const stops = () => [...env.cells].filter(([, cell]) => cell.getAttribute('tabindex') === '0').map(([key]) => key)
+  try {
+    await Promise.resolve()
+    assert.deepEqual(stops(), ['r1:name'])
+    const detail = mountDetail(env, 'r2')
+    env.connection.handleEvent({ type: 'focus-detail', rowID: 'r2' })
+    await Promise.resolve()
+    assert.deepEqual(env.connection.getProjection().cursor.current, { kind: 'detail', rowID: 'r2' })
+    assert.deepEqual(stops(), [], 'the mounted detail is the stop')
+    assert.equal(detail.cell.getAttribute('tabindex'), '0')
+    assert.equal(env.root.getAttribute('tabindex'), '-1')
+
+    // The detail leaves while the cursor stays on it, as when a virtual window moves past its row: an entry cell stands in.
+    detail.release()
+    detail.cell.remove()
+    await Promise.resolve()
+    assert.deepEqual(stops(), ['r1:name'])
+    assert.equal(env.root.getAttribute('tabindex'), '-1')
+
+    // The detail comes back while an entry cell is the stop: the detail takes it over and the entry cell gives it up.
+    const cell = env.document.createElement('div')
+    detail.row.append(cell)
+    const again = env.connection.registerDetailCell(cell, { rowID: 'r2' })
+    assert.equal(again.ok, true)
+    await Promise.resolve()
+    assert.equal(cell.getAttribute('tabindex'), '0')
+    assert.deepEqual(stops(), [])
+    again.value()
+    cell.remove()
+    await Promise.resolve()
+    assert.deepEqual(stops(), ['r1:name'])
+  } finally { void env.cleanup() }
+})

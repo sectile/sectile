@@ -95,6 +95,8 @@ export interface GridDOMProjection {
   readonly cellRange: GridDOMCellRangeProjection | null
   /** Whether a paste may write the cell. */
   canEditCell(cell: TabularCellAddress): boolean
+  /** The cell a grid without a cursor enters: the first enabled cell in grid order, or null. */
+  entryCell(): TabularCellAddress | null
   readonly rowSelection: TabularRowSelection
   /** How many rows can be selected and which can. */
   readonly selection: TabularSelectionRules

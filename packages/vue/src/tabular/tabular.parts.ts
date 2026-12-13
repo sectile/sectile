@@ -435,7 +435,7 @@ export function createTabularParts<State, Event, Command, Source extends object>
       const readHost = hostAttributes?.(values, context)
       let release: (() => void) | undefined
       let element: HTMLElement | null = null
-      let seededTabindex = false
+      // The first projected tab index of this cell (always a number, so undefined means none yet).
       let firstTabindex: unknown
       const rebind = (): void => {
         release?.()
@@ -482,8 +482,8 @@ export function createTabularParts<State, Event, Command, Source extends object>
         // shows (a disabled entry cell, a cursor on an unmounted cell), so a later render must not patch it back to the projection.
         // The first value is the server's and the hydrated one; the same value on every render leaves the attribute untouched.
         if (part === 'cell' && projected !== undefined && 'tabindex' in projected) {
-          if (!seededTabindex) { seededTabindex = true; firstTabindex = projected['tabindex'] }
-          projected = { ...projected, tabindex: firstTabindex }
+          firstTabindex ??= projected['tabindex']
+          if (projected['tabindex'] !== firstTabindex) projected = { ...projected, tabindex: firstTabindex }
         }
         // Read before the slot so a part re-renders when its own state changes and not on every snapshot.
         const extra = readSlotState?.()

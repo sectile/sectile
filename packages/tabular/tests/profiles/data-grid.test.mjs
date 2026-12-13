@@ -40,6 +40,19 @@ test('TAB-GRD-01: direct focus and axis movement skip disabled cells determinist
   assert.equal(controller.dispatch({ type: 'move-cell', direction: 'down' }).ok, true)
   assert.deepEqual(controller.getSnapshot().cursor.current, { rowID: 'r3', columnID: 'name' })
   assert.equal(controller.dispatch({ type: 'focus-cell', cell: { rowID: 'missing', columnID: 'name' } }).ok, false)
+
+  // The projection names the cell a grid without a cursor enters: the first enabled one, which `focus-cell` accepts.
+  assert.deepEqual(controller.getProjection().entryCell(), { rowID: 'r1', columnID: 'name' })
+  const blocked = new Set(['r1:name', 'r1:score'])
+  const second = createDataGrid({ columns, isCellDisabled: ({ rowID, columnID }) => blocked.has(`${rowID}:${columnID}`) })
+  assert.equal(second.synchronizeView(resolve(second)).ok, true)
+  const entry = second.getProjection().entryCell()
+  assert.deepEqual(entry, { rowID: 'r2', columnID: 'name' })
+  assert.equal(second.dispatch({ type: 'focus-cell', cell: entry }).ok, true)
+  assert.equal(second.dispatch({ type: 'focus-cell', cell: { rowID: 'r1', columnID: 'name' } }).ok, false)
+  const none = createDataGrid({ columns, isCellDisabled: () => true })
+  assert.equal(none.synchronizeView(resolve(none)).ok, true)
+  assert.equal(none.getProjection().entryCell(), null)
 })
 
 test('TAB-GRD-02: edit events emit exact semantic payloads without reveal or native-table commands', () => {

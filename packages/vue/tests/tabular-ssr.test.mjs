@@ -165,6 +165,21 @@ for (const [kind, name] of [['data-grid', 'DataGrid'], ['data-tree-grid', 'DataT
     } finally { client?.unmount(); host.remove(); for (const controller of controllers) controller.dispose() }
   })
 
+  test(`${name} server-renders the first cell its host's isCellDisabled leaves enabled as the one Tab stop`, async () => {
+    const api = await import(`../.verification-dist/tabular/${kind}.js`), controllers = []
+    const component = { setup: () => setup(api, controllers, { isCellDisabled: ({ rowID, columnID }) => rowID === first && columnID === 'name' }) }
+    const host = document.createElement('div'); let client
+    try {
+      host.innerHTML = await renderToString(createSSRApp(component)); document.body.append(host)
+      assert.deepEqual(stops(host), [`gridcell:${first}/role`], 'the cell the cursor can enter, not the one it refuses')
+      assert.equal(host.querySelector('[data-part="root"]').getAttribute('tabindex'), '-1')
+      const warnings = []; client = createSSRApp(component); client.config.warnHandler = (message) => warnings.push(message)
+      client.mount(host); await settle()
+      assert.deepEqual(warnings, [])
+      assert.deepEqual(stops(host), [`gridcell:${first}/role`])
+    } finally { client?.unmount(); host.remove(); for (const controller of controllers) controller.dispose() }
+  })
+
   test(`${name} keeps one Tab stop when a controlled cursor returns to null and the cells render again`, async () => {
     const api = await import(`../.verification-dist/tabular/${kind}.js`), controllers = []
     const cursor = shallowRef({ current: { rowID: tree ? 'ada' : 'grace', columnID: 'role' }, preferredColumnID: null })

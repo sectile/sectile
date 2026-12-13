@@ -158,23 +158,17 @@ function orderedColumnIDs(columns: GridDOMProjection['columns']): readonly Tabul
 const entryCells = new WeakMap<readonly GridDOMRow[], { readonly columns: GridDOMProjection['columns']; readonly cell: TabularCellAddress | null }>()
 
 /**
- * The cell a grid offers as its one Tab stop while no cell is current: the first cell, in column order, of the first
- * row that has one. Server rendering, the rendered attributes and the connection read it from the projection alone,
- * so all three agree; the connection moves the stop only for what it learns after the cells register (a disabled
- * cell, or a first cell that is not mounted). A gap and a detail are not rows of cells. Null where no cell exists.
+ * The cell a grid offers as its one Tab stop while no cell is current: the first enabled cell in grid order, which
+ * Tabular names (`entryCell`, the cell `move-cell` `first` takes, so the cursor can always enter it and the host's
+ * `isCellDisabled` is honoured). Server rendering, the rendered attributes and the connection read it from the
+ * projection, so all three agree; the connection moves the stop only for what it learns after the cells register (a
+ * cell disabled through the `disabled` option, or a first cell that is not mounted). Null where no cell is enabled.
+ * Attributes read one answer per rows array; the connection asks again (`fresh`), because a host predicate can change.
  */
-export function gridEntryCell(projection: GridDOMProjection): TabularCellAddress | null {
-  const retained = entryCells.get(projection.rows)
+export function gridEntryCell(projection: GridDOMProjection, fresh = false): TabularCellAddress | null {
+  const retained = fresh ? undefined : entryCells.get(projection.rows)
   if (retained !== undefined && retained.columns === projection.columns) return retained.cell
-  let cell: TabularCellAddress | null = null
-  const ordered = orderedColumnIDs(projection.columns)
-  for (const row of projection.rows) {
-    if (row.row.kind === 'gap' || row.row.kind === 'detail' || row.cells.length === 0) continue
-    const columns = row.cells.length === ordered.length ? null : new Set(row.cells.map((address) => address.columnID))
-    const columnID = columns === null ? ordered[0] : ordered.find((id) => columns.has(id))
-    if (columnID !== undefined) cell = { rowID: row.cells[0]!.rowID, columnID }
-    break
-  }
+  const cell = projection.entryCell()
   entryCells.set(projection.rows, { columns: projection.columns, cell })
   return cell
 }
