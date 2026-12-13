@@ -281,6 +281,23 @@ for (const [name, component] of [['table', DataTable], ['grid', DataGrid]]) {
   })
 }
 
+// The header floor is Opus's default for a column that declares no width of its own: a column that declares a
+// `maxSize` below it or a `size` below it keeps what it declared, and the table still builds its rows.
+for (const [name, component] of [['table', DataTable], ['grid', DataGrid]]) {
+  test(`a column of a local ${name} that declares a size or a maxSize below the header floor keeps it`, async t => {
+    const data = createTableData({
+      columns: [{ id: 'a', label: 'Alpha', pin: 'start', maxSize: 100 }, { id: 'b', label: 'Beta', pin: 'start', size: 90 }, { id: 'c', label: 'Gamma', pin: 'start' }],
+      rows: [{ id: 'r1', cells: { a: 'a1', b: 'b1', c: 'c1' } }],
+    })
+    const container = mount(t, () => h(component, { data, label: 'People', columnMenu: TabularColumnMenu, filterPopover: TabularFilterPopover }))
+    await settle()
+    assert.deepEqual(firstRowValues(container), ['a1', 'b1', 'c1'], 'the rows render')
+    const style = container.querySelector('[data-part="root"]').getAttribute('style') ?? ''
+    const sizes = Array.from(style.matchAll(/--sectile-column-size-\d+:\s*(\d+(?:\.\d+)?)px/g), match => Number(match[1]))
+    assert.deepEqual(sizes.slice(0, 3), [100, 90, 72 + 28 * 3 + 24], `the sizes are ${sizes} in "${style}"`)
+  })
+}
+
 test('an export lists the columns in the order the table displays them', async t => {
   const blobs = []
   const { createObjectURL, revokeObjectURL } = URL

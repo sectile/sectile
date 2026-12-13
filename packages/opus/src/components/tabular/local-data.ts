@@ -217,8 +217,11 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
   /** The buttons a header holds beside its title, which its minimum width has to leave room for. */
   const actionCount = (column: TableColumn<ID>) =>
     (column.sortable !== false ? 1 : 0) + (props.filterPopover && column.filterable !== false ? 1 : 0) + (props.columnMenu ? 1 : 0)
-  /** The least inline size a header keeps: 72 pixels for the title, 28 for each button and 24 of padding. */
-  const headerFloor = (column: TableColumn<ID>) => 72 + 28 * actionCount(column) + 24
+  /**
+   * The least inline size a header keeps: 72 pixels for the title, 28 for each button and 24 of padding. It is a
+   * default for a column that declares no width, so a `size` or a `maxSize` the column declares below it wins.
+   */
+  const headerFloor = (column: TableColumn<ID>) => Math.min(72 + 28 * actionCount(column) + 24, column.size ?? Infinity, column.maxSize ?? Infinity)
   /**
    * A grid lays every row out by the same column sizes, so a column without a size shares the free width
    * equally and never gets narrower than its title and buttons.
