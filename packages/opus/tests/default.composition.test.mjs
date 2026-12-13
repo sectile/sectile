@@ -11,7 +11,7 @@ import {
   DateRangeField as UIDateRangeField,
   DateTimeField as UIDateTimeField, DateTimeRangeField as UIDateTimeRangeField,
   Dialog, DialogContent, DialogDescription, DialogTitle,
-  Form as UIForm, FormField as UIFormField, Input as UIInput, Listbox as UIListbox, RangeCalendar as UIRangeCalendar, Rating as UIRating,
+  Form as UIForm, FormField as UIFormField, TextField as UITextField,Listbox as UIListbox, RangeCalendar as UIRangeCalendar, Rating as UIRating,
   Popover, PopoverContent, PopoverTitle,
   AngleScale, CanvasViewport, CoordinateAxes, PathScale, Ruler as UIRuler,
   Select as UISelect, Stepper as UIStepper, TemporalProvider as UITemporalProvider, TimeField as UITimeField, TimeRangeField as UITimeRangeField, ToggleButton as UIToggleButton, Toolbar as UIToolbar, ToolbarItem as UIToolbarItem,
@@ -592,7 +592,7 @@ test('labels and paired icons keep the regular button layout', async () => {
 })
 
 test('standalone inputs and selection controls expose their label', async () => {
-  const input = await render(UIInput, { label: 'Search', icon: Icon })
+  const input = await render(UITextField,{ label: 'Search', icon: Icon })
   assert.match(input, /<input[^>]+aria-label="Search"/)
   const listbox = await render(UIListbox, { label: 'Environment', options: [{ value: 'prod', label: 'Production' }] })
   assert.match(listbox, /<[^>]+role="listbox"[^>]*>/)

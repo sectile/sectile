@@ -87,7 +87,7 @@ function representativeNamedExport(packageName, subpath, surface) {
     ['chart:./projection', 'cloneChartProjection'],
     ['dom:./identity', 'stableIDElementToken'],
     ['dom:./checkbox-tree', 'createCheckboxTree'],
-    ['opus:./text-input', 'Input'],
+    ['opus:./text-input', 'TextField'],
     ['dom:./text', 'connectText'],
     ['dom:./password-field', 'connectPasswordField'],
     ['dom:./search-field', 'connectSearchField'],

@@ -6430,10 +6430,6 @@
           "role": "components",
           "kind": "owner"
         },
-        "src/components/text-input/UIInput.vue": {
-          "role": "components",
-          "kind": "owner"
-        },
         "src/components/text-input/UINumberField.vue": {
           "role": "components",
           "kind": "owner"
@@ -6447,6 +6443,10 @@
           "kind": "owner"
         },
         "src/components/text-input/UITelField.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/text-input/UITextField.vue": {
           "role": "components",
           "kind": "owner"
         },

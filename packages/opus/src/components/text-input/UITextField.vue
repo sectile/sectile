@@ -5,7 +5,7 @@ import { definedProps, useInputState, type FormControlProps } from '../shared/co
 import type { ClearableProps } from '../clear/clearable'
 import { fieldRecipe, type ControlSize } from '../shared/control.style'
 import { textElementIn, useFieldText } from './text-field.composition'
-import type { InputExpose } from './text-input.contracts'
+import type { TextFieldExpose } from './text-input.contracts'
 import UITextFieldFrame from './UITextFieldFrame.vue'
 
 defineOptions({ inheritAttrs: false })
@@ -39,7 +39,7 @@ const { canClear, element, focus, sync, clearFromButton } = useFieldText({
   clearable: () => clearable,
   editable: state.editable,
 })
-defineExpose<InputExpose>({
+defineExpose<TextFieldExpose>({
   control,
   get element() { return element() },
   focus,

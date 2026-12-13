@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { EmailField, Input, PasswordField, SearchField, TelField, UrlField, type ClearableInputFieldExpose, type InputFieldExpose } from '@sectile/opus/text-input'
+import { EmailField, PasswordField, SearchField, TelField, TextField, UrlField, type ClearableInputFieldExpose, type InputFieldExpose } from '@sectile/opus/text-input'
 
 const phone = ref<string | null>(null)
 const revealed = ref(false)
@@ -10,7 +10,7 @@ const reasons: string[] = []
 </script>
 
 <template>
-  <Input label="Name" />
+  <TextField label="Name" />
   <!-- @vue-expect-error The password field needs an explicit autocomplete. -->
   <PasswordField label="Password" />
   <!-- @vue-expect-error Only the two password tokens are accepted. -->

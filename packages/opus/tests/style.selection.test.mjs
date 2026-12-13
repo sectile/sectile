@@ -10,8 +10,8 @@ import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { renderedElements } from './rendered.markup.mjs'
 import {
-  Accordion, Button, Calendar, Carousel, DateField, DateFieldTrigger, DescriptionList, Form, FormField, Input, Listbox,
-  MultiThumbSlider, NavigationMenu, Rating, Select, Sheet, Slider, SheetContent, Tabs, ToggleButton, Toolbar, ToolbarItem, styleRoles,
+  Accordion, Button, Calendar, Carousel, DateField, DateFieldTrigger, DescriptionList, Form, FormField, Listbox,
+  MultiThumbSlider, NavigationMenu, Rating, Select, Sheet, Slider, SheetContent, Tabs, TextField, ToggleButton, Toolbar, ToolbarItem, styleRoles,
 } from '@sectile/opus'
 import sectileOpus from '@sectile/opus/vite'
 import { createStyleSelection } from '../dist/styles/style-selection.js'
@@ -75,8 +75,8 @@ test('unknown component names are rejected', () => {
 test('rendered markup only uses class names and data attributes its own selection keeps', async () => {
   const cases = [
     [['Button'], Button, { icon: Icon, label: 'Save', loading: true, block: true }],
-    [['Input'], Input, { label: 'Search', icon: Icon }],
-    [['Form', 'FormField', 'Input'], Form, {}, () => h(FormField, { label: 'Name' }, () => h(Input))],
+    [['TextField'], TextField, { label: 'Search', icon: Icon }],
+    [['Form', 'FormField', 'TextField'], Form, {}, () => h(FormField, { label: 'Name' }, () => h(TextField))],
     [['Listbox'], Listbox, { label: 'Environment', options: [{ value: 'prod', label: 'Production' }] }],
     [['Rating'], Rating, { label: 'Satisfaction', items: ['1', '2', '3'] }],
     [['Select'], Select, { label: 'Environment', options: [{ value: 'prod', label: 'Production' }] }],

@@ -150,7 +150,7 @@ function optionalPeer(packageName, subpath) {
 // Subpaths whose exports are separate components of one family. Each listed export also gets its own named fixture
 // (`<package>:<subpath>:named:<export>`), so a component's cost over its siblings stays measured.
 const perExportNamed = new Map([
-  ['opus:./text-input', ['EmailField', 'Input', 'PasswordField', 'SearchField', 'TelField', 'UrlField']],
+  ['opus:./text-input', ['EmailField', 'PasswordField', 'SearchField', 'TelField', 'TextField', 'UrlField']],
 ])
 
 function shouldMeasureNamed(packageName, subpath, classification) {

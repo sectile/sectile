@@ -3,19 +3,19 @@ import test from 'node:test'
 import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { renderedElements } from './rendered.markup.mjs'
-import { AppProvider, EmailField, Form, FormField, Input, PasswordField, SearchField, TelField, UrlField, koMessages } from '@sectile/opus'
+import { AppProvider, EmailField, Form, FormField, PasswordField, SearchField, TelField, TextField, UrlField, koMessages } from '@sectile/opus'
 
 const renderHTML = (component, props, slots) => renderToString(createSSRApp({ render: () => h(component, props, slots) }))
 const inputOf = html => renderedElements(html).find(element => element.tag === 'input' && element.attrs.get('type') !== 'hidden')
 
-test('Input is a plain text input and keeps no type handling', async () => {
+test('TextField is a plain text input and keeps no type handling', async () => {
   const warnings = []
   const warn = console.warn
   console.warn = (...args) => { warnings.push(args.join(' ')) }
   try {
-    const html = await renderHTML(Input, { label: 'Name' })
+    const html = await renderHTML(TextField, { label: 'Name' })
     assert.equal(inputOf(html)?.attrs.get('type'), 'text')
-    assert.equal('type' in Input.props, false, 'type is not a prop of Input')
+    assert.equal('type' in TextField.props, false, 'type is not a prop of TextField')
     assert.deepEqual(warnings, [])
   } finally {
     console.warn = warn

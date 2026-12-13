@@ -1,7 +1,8 @@
 import type { TextField } from '@sectile/vue/text'
 import type { TemplateRef } from 'vue'
 
-export interface InputExpose {
+/** What the text field exposes through its template ref. */
+export interface TextFieldExpose {
   control: TemplateRef<InstanceType<typeof TextField>>
   readonly element: HTMLInputElement | HTMLTextAreaElement | undefined
   focus(options?: FocusOptions): void

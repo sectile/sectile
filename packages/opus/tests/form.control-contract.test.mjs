@@ -6,7 +6,7 @@ import { renderedElements } from './rendered.markup.mjs'
 import {
   Calendar as UICalendar, CheckboxGroup as UICheckboxGroup, CheckboxTree as UICheckboxTree, Editable as UIEditable, Form as UIForm, FormControl as UIFormControl, FormField as UIFormField,
   Grid as UIGrid, GridCell as UIGridCell, GridEditor as UIGridEditor, GridRow as UIGridRow,
-  Input as UIInput, PinInput as UIPinInput, RangeCalendar as UIRangeCalendar, Select as UISelect, TagsInput as UITagsInput, ToggleButton as UIToggleButton, ToggleGroup as UIToggleGroup, TreeSelect as UITreeSelect,
+  TextField as UITextField,PinInput as UIPinInput, RangeCalendar as UIRangeCalendar, Select as UISelect, TagsInput as UITagsInput, ToggleButton as UIToggleButton, ToggleGroup as UIToggleGroup, TreeSelect as UITreeSelect,
 } from '@sectile/opus'
 
 const nodes = [{ id: 'design', parentID: null, label: 'Design' }]
@@ -96,7 +96,7 @@ test('search, inline and cell editors connect the visible or native control to f
   assert.ok(tree.some(({ tag, attrs }) => tag === 'select' && attrs.get('name') === 'selection' && attrs.has('required')))
   // A grid editor edits a cell, so it renders inside one.
   const GridEditorInCell = props => h(UIGrid, { rows: [['a']], label: 'Cells' }, () => h(UIGridRow, null, () => h(UIGridCell, { value: 'a' }, () => h(UIGridEditor, props))))
-  for (const [component, controlProps] of [[UIEditable, { defaultValue: 'Alpha' }], [GridEditorInCell, { modelValue: 'Alpha' }], [UIInput, { defaultValue: 'Alpha' }]]) {
+  for (const [component, controlProps] of [[UIEditable, { defaultValue: 'Alpha' }], [GridEditorInCell, { modelValue: 'Alpha' }], [UITextField, { defaultValue: 'Alpha' }]]) {
     const elements = await render(component, { ...controlProps, form: 'external' })
     const [input] = inputsNamed(elements)
     assert.ok(input.has('required'))

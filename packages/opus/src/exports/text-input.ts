@@ -1,5 +1,5 @@
-export { default as Input } from '../components/text-input/UIInput.vue'
-export type { ClearableInputFieldExpose, InputExpose, InputFieldExpose } from '../components/text-input/text-input.contracts'
+export { default as TextField } from '../components/text-input/UITextField.vue'
+export type { ClearableInputFieldExpose, InputFieldExpose, TextFieldExpose } from '../components/text-input/text-input.contracts'
 export { default as PasswordField } from '../components/text-input/UIPasswordField.vue'
 export { default as EmailField } from '../components/text-input/UIEmailField.vue'
 export { default as UrlField } from '../components/text-input/UIUrlField.vue'

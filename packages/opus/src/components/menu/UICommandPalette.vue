@@ -10,8 +10,8 @@ import type { ControlSize } from '../shared/control.style'
 import { useMessages } from '../shared/opus.messages'
 import { useShortcuts } from '../headless/keyboard-shortcuts'
 import UISpinner from '../progress/UISpinner.vue'
-import UIInput from '../text-input/UIInput.vue'
-import type { InputExpose } from '../text-input/text-input.contracts'
+import UITextField from '../text-input/UITextField.vue'
+import type { TextFieldExpose } from '../text-input/text-input.contracts'
 import CommandPaletteFrame from './CommandPaletteFrame.vue'
 import { CommandPaletteLink } from './command-palette-link'
 import { useCommandPalette, type CommandPaletteExpose, type CommandPaletteGroup, type CommandPaletteItem } from './command-palette'
@@ -58,7 +58,7 @@ const options = computed(() => results.value.flatMap(group => group.items.map(it
 const navigation = computed(() => createSequence(Array.from(options.value.keys()), { maxItems: Math.max(1, options.value.length) }))
 const activeOption = ref<string>()
 const palette = useTemplateRef<HTMLElement>('palette')
-const search = useTemplateRef<Pick<InputExpose, 'element' | 'focus'>>('search')
+const search = useTemplateRef<Pick<TextFieldExpose,'element' | 'focus'>>('search')
 const viewport = useTemplateRef<HTMLDivElement>('viewport')
 const inputElement = computed(() => {
   if (typeof HTMLInputElement === 'undefined') return
@@ -161,7 +161,7 @@ function retrySearch(retry?: () => unknown) {
   <CommandPaletteFrame :dialog :open :title="title ?? searchLabel" :input-element="dialog ? inputElement : undefined" @update:open="setOpen">
     <template v-if="$slots['trigger']" #trigger><slot name="trigger" :open /></template>
     <div ref="palette" v-bind="$attrs" class="opus-command-palette" :class="{ 'opus-command-palette--dialog': dialog }" :data-size="size">
-      <UIInput :id="`${prefix}-input`" ref="search" v-model="query" class="opus-command-palette__input" :label="searchLabel" :placeholder="placeholder"
+      <UITextField :id="`${prefix}-input`" ref="search" v-model="query" class="opus-command-palette__input" :label="searchLabel" :placeholder="placeholder"
         :icon="Search" variant="soft" :size="size" :clearable="clearable" :clear-label="clearLabel"
         role="combobox" aria-autocomplete="list"
         :aria-controls="list" :aria-expanded="active" :aria-activedescendant="selected?.id"
