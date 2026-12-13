@@ -14,7 +14,7 @@ const props = withDefaults(defineProps<{
   commitOn?: 'settle' | 'change'
 }>(), { commitOn: 'change' })
 
-const { Editor } = useTabularEditorParts('UITabularCheckboxEditor')
+const { Editor, editorTabIndex } = useTabularEditorParts('UITabularCheckboxEditor')
 const options = computed(() => ({
   column: props.column,
   ...(props.rowID === undefined ? {} : { rowID: props.rowID }),
@@ -27,7 +27,7 @@ const options = computed(() => ({
   <UICheckboxBox>
     <template #control>
       <component :is="Editor" v-bind="options" as-child>
-        <input class="opus-checkbox__control" type="checkbox" tabindex="-1" v-bind="$attrs">
+        <input class="opus-checkbox__control" type="checkbox" :tabindex="editorTabIndex" v-bind="$attrs">
       </component>
     </template>
   </UICheckboxBox>

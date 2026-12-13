@@ -7,6 +7,11 @@ import { inject, type Component, type InjectionKey } from 'vue'
 export interface TabularEditorParts {
   readonly Editor: Component
   readonly EditorError?: Component | undefined
+  /**
+   * The editor's tab index. A grid cursor moves focus into an editor, so its editor stays out of the Tab order
+   * (`-1`); a DataTable has no cursor and its editors are always visible controls, so each one is a Tab stop (`0`).
+   */
+  readonly editorTabIndex: 0 | -1
 }
 
 export const tabularEditorPartsKey: InjectionKey<TabularEditorParts> = Symbol('OpusTabularEditorParts')

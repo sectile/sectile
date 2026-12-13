@@ -26,7 +26,7 @@ const props = withDefaults(defineProps<{
   commitOn?: 'settle' | 'change'
 }>(), { commitOn: 'change' })
 
-const { Editor, EditorError } = useTabularEditorParts('UITabularSelectEditor')
+const { Editor, EditorError, editorTabIndex } = useTabularEditorParts('UITabularSelectEditor')
 const messages = useMessages('tabular', tabularMessages)
 const identity = computed(() => ({ column: props.column, ...(props.rowID === undefined ? {} : { rowID: props.rowID }) }))
 const policy = computed(() => ({ commitOn: props.commitOn, ...(props.blur === undefined ? {} : { blur: props.blur }) }))
@@ -39,7 +39,7 @@ const read = (element: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElemen
 
 <template>
   <component :is="Editor" v-bind="{ ...identity, ...policy }" :read-value="read" as-child>
-    <select class="opus-tabular-editor opus-tabular-editor--select" tabindex="-1" v-bind="$attrs">
+    <select class="opus-tabular-editor opus-tabular-editor--select" :tabindex="editorTabIndex" v-bind="$attrs">
       <option v-for="option in options" :key="String(option.value)" :value="String(option.value)" :disabled="option.disabled">
         {{ option.label }}
       </option>

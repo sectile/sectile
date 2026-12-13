@@ -59,6 +59,13 @@ test('the Opus editors render their native control and the error part inside a g
   assert.match(checkbox, /<input[^>]*type="checkbox"/)
 })
 
+test('a grid editor is not a tab stop, because the grid cursor moves focus into it', async () => {
+  const text = await render(useDataGrid, createDataGridComponents, TabularTextEditor, { column: 'name', 'aria-label': 'Name' })
+  assert.match(text, /<input[^>]*class="opus-tabular-editor"[^>]*tabindex="-1"/)
+  const checkbox = await render(useDataTreeGrid, createDataTreeGridComponents, TabularCheckboxEditor, { column: 'done' })
+  assert.match(checkbox, /<input[^>]*type="checkbox"[^>]*tabindex="-1"/)
+})
+
 test('an Opus editor outside a grid Provider reports its misuse', async () => {
   await assert.rejects(renderToString(createSSRApp({ render: () => h(TabularTextEditor, { column: 'name' }) })), /must be used inside a DataTable, DataGrid or DataTreeGrid Provider/)
 })

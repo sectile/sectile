@@ -118,3 +118,21 @@ test('the date editor of a DataTable commits an entered date', async t => {
   await nextTick()
   assert.deepEqual(committed.map(change => [change.cell.columnID, change.value]), [['due', '2026-02-03']])
 })
+
+test('every editor of a DataTable is a tab stop, because a table has no cursor that moves focus into it', async t => {
+  const options = [{ value: 'open', label: 'Open' }, { value: 'done', label: 'Done' }]
+  const cases = [
+    [TabularTextEditor, { column: 'name', 'aria-label': 'Name' }, 'input.opus-tabular-editor'],
+    [TabularNumberEditor, { column: 'score', 'aria-label': 'Score' }, 'input.opus-tabular-editor--number'],
+    [TabularSelectEditor, { column: 'status', 'aria-label': 'Status', options }, 'select.opus-tabular-editor--select'],
+    [TabularCheckboxEditor, { column: 'done', 'aria-label': 'Done' }, 'input[type="checkbox"]'],
+    [TabularDateEditor, { column: 'due', 'aria-label': 'Due' }, 'input.opus-tabular-editor--date'],
+  ]
+  for (const [editor, props, selector] of cases) {
+    const { container } = await mountEditor(t, editor, props)
+    for (const control of container.querySelectorAll(`${selector}, .opus-tabular-editor__picker`)) {
+      assert.notEqual(control.getAttribute('tabindex'), '-1', `${selector} must stay reachable with Tab`)
+    }
+    assert.notEqual(container.querySelector(selector), null)
+  }
+})

@@ -22,7 +22,7 @@ const props = defineProps<{
   parseValue?: (value: string) => TabularEditorParseResult
 }>()
 
-const { Editor, EditorError } = useTabularEditorParts('UITabularTextEditor')
+const { Editor, EditorError, editorTabIndex } = useTabularEditorParts('UITabularTextEditor')
 const messages = useMessages('tabular', tabularMessages)
 const identity = computed(() => ({ column: props.column, ...(props.rowID === undefined ? {} : { rowID: props.rowID }) }))
 const policy = computed(() => ({
@@ -37,7 +37,7 @@ const parse = (text: string): TabularEditorParseResult => {
 
 <template>
   <component :is="Editor" v-bind="{ ...identity, ...policy }" :parse-value="parse" as-child>
-    <input class="opus-tabular-editor" type="text" tabindex="-1" :placeholder="placeholder" v-bind="$attrs">
+    <input class="opus-tabular-editor" type="text" :tabindex="editorTabIndex" :placeholder="placeholder" v-bind="$attrs">
   </component>
   <component :is="EditorError" v-if="EditorError" v-bind="identity" class="opus-tabular-editor__error" v-slot="state">
     <slot v-bind="state as TabularEditorFeedback">{{ editErrorMessage(state.editError) }}</slot>

@@ -24,7 +24,7 @@ const props = withDefaults(defineProps<{
   step?: number | 'any'
 }>(), { step: 'any' })
 
-const { Editor, EditorError } = useTabularEditorParts('UITabularNumberEditor')
+const { Editor, EditorError, editorTabIndex } = useTabularEditorParts('UITabularNumberEditor')
 const messages = useMessages('tabular', tabularMessages)
 const identity = computed(() => ({ column: props.column, ...(props.rowID === undefined ? {} : { rowID: props.rowID }) }))
 const policy = computed(() => ({
@@ -61,7 +61,7 @@ function stepByKey(event: KeyboardEvent) {
 <template>
   <component :is="Editor" v-bind="{ ...identity, ...policy }" :parse-value="parse" as-child>
     <input
-      class="opus-tabular-editor opus-tabular-editor--number" type="text" inputmode="decimal" autocomplete="off" tabindex="-1"
+      class="opus-tabular-editor opus-tabular-editor--number" type="text" inputmode="decimal" autocomplete="off" :tabindex="editorTabIndex"
       v-bind="$attrs" @keydown="stepByKey"
     >
   </component>

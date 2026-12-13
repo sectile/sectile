@@ -16,7 +16,8 @@ import { tabularMessages, type TabularMessages } from './tabular.messages'
  * The Provider also hands the grid's editing parts to the Opus editors rendered under it, so an editor needs
  * no suite of its own: `UITabularTextEditor` and the others read them from here.
  */
-function provideEditorParts<Part extends Component>(Provider: Part, editing: TabularEditorParts): Part {
+function provideEditorParts<Part extends Component>(Provider: Part, suite: Pick<TabularEditorParts, 'Editor' | 'EditorError'>, editorTabIndex: TabularEditorParts['editorTabIndex']): Part {
+  const editing: TabularEditorParts = Object.freeze({ Editor: suite.Editor, EditorError: suite.EditorError, editorTabIndex })
   return defineComponent({
     inheritAttrs: false,
     setup(_, { attrs, slots }) {
@@ -271,7 +272,7 @@ export function createUIDataTableComponents<Leaf extends object, Group extends o
   const parts = createDataTableComponents(controller)
   return styled(parts, () => ({
     ...parts,
-    Provider: provideEditorParts(parts.Provider, parts),
+    Provider: provideEditorParts(parts.Provider, parts, 0),
     Root: styleRoot(parts.Root),
     Body: styleBody(parts.Body, true),
     SortTrigger: styleSortTrigger(parts.SortTrigger, controller),
@@ -286,7 +287,7 @@ export function createUIDataGridComponents<Leaf extends object, Group extends ob
   const parts = createDataGridComponents(controller)
   return styled(parts, () => ({
     ...parts,
-    Provider: provideEditorParts(parts.Provider, parts),
+    Provider: provideEditorParts(parts.Provider, parts, -1),
     Root: styleRoot(parts.Root),
     Body: styleBody(parts.Body, false),
     SortTrigger: styleSortTrigger(parts.SortTrigger, controller),
@@ -301,7 +302,7 @@ export function createUIDataTreeGridComponents<Leaf extends object, Group extend
   const parts = createDataTreeGridComponents(controller)
   return styled(parts, () => ({
     ...parts,
-    Provider: provideEditorParts(parts.Provider, parts),
+    Provider: provideEditorParts(parts.Provider, parts, -1),
     Root: styleRoot(parts.Root),
     Body: styleBody(parts.Body, false),
     SortTrigger: styleSortTrigger(parts.SortTrigger, controller),

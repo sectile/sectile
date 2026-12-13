@@ -29,7 +29,7 @@ const props = defineProps<{
 
 const CalendarSurface = withAnimatedOverlayPart(PopoverContent, { frame: true })
 
-const { Editor, EditorError } = useTabularEditorParts('UITabularDateEditor')
+const { Editor, EditorError, editorTabIndex } = useTabularEditorParts('UITabularDateEditor')
 const messages = useMessages('tabular', tabularMessages)
 const identity = computed(() => ({ column: props.column, ...(props.rowID === undefined ? {} : { rowID: props.rowID }) }))
 const policy = computed(() => ({
@@ -86,13 +86,13 @@ function pick(value: unknown) {
   >
     <input
       ref="field" class="opus-tabular-editor opus-tabular-editor--date" type="text" inputmode="numeric" autocomplete="off"
-      placeholder="YYYY-MM-DD" tabindex="-1" v-bind="$attrs"
+      placeholder="YYYY-MM-DD" :tabindex="editorTabIndex" v-bind="$attrs"
     >
   </component>
   <PopoverRoot v-model:open="open" side="bottom" align="end" :side-offset="6" strategy="fixed" auto-focus restore-focus>
     <PopoverTrigger as-child>
       <UIButton
-        class="opus-tabular-editor__picker" size="sm" variant="ghost" tabindex="-1"
+        class="opus-tabular-editor__picker" size="sm" variant="ghost" :tabindex="editorTabIndex"
         :label="messages.openCalendar" :title="messages.openCalendar"
       >
         <template #leading><CalendarDays /></template>
