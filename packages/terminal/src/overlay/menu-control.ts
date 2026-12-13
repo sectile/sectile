@@ -180,7 +180,7 @@ class TerminalMenuControl<ID extends StableID> implements MenuControl<ID> {
       : `${this.#typeaheadBuffer}${input.key}`
     this.#lastTypeaheadAt = now
     const normalize = config.normalize
-      ?? ((text: string) => text.normalize('NFKC').toLocaleLowerCase())
+      ?? ((text: string) => text.normalize('NFKC').toLowerCase())
     const current = this.getSnapshot().state.cursor.current
     const siblings = current === null || this.#tree.parentOf(current) === null
       ? this.#tree.roots.ids
