@@ -186,9 +186,9 @@ export function gridRootAttributes(snapshot: TabularSnapshot, projection: GridDO
     role: tree ? 'treegrid' : 'grid',
     'aria-rowcount': rowCountAttribute(snapshot),
     'aria-colcount': String(columns.start.length + columns.center.length + columns.end.length),
-    // Without a current cell the root is the grid's single Tab stop; the
-    // connection forwards that focus to the first available cell.
-    tabindex: projection.cursor.current === null ? 0 : -1,
+    // The root is the Tab stop only while the grid has no cell to enter: the connection makes the first available
+    // cell the stop until a cell is current, so the controls before the cells stay in the Tab order.
+    tabindex: projection.cursor.current === null && projection.rows.length === 0 ? 0 : -1,
     // Only a mode that holds several rows says so; `single` is the default of the role and `none` states nothing.
     'aria-multiselectable': projection.selection.mode === 'multiple' ? 'true' : undefined,
     ...loadStateAttributes(snapshot),

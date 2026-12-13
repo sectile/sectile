@@ -771,7 +771,7 @@ test('DOM DataGrid projects ARIA, emits one reveal, restores focus, and tears do
   assert.equal(root.hasAttribute('role'), false)
 })
 
-test('DOM DataGrid keeps one Tab stop on the root until a cell becomes current', async () => {
+test('DOM DataGrid makes the first available cell its one Tab stop until a cell becomes current', async () => {
   const window = new Window()
   const document = window.document
   const root = document.createElement('div')
@@ -787,10 +787,13 @@ test('DOM DataGrid keeps one Tab stop on the root until a cell becomes current',
       assert.equal(connection.registerCell(element, { cell: { rowID, columnID }, disabled }).ok, true)
       cells[`${rowID}:${columnID}`] = element
     }
+    await Promise.resolve()
     assert.equal(connection.getProjection().cursor.current, null)
-    assert.equal(root.getAttribute('tabindex'), '0')
-    assert.ok(Object.values(cells).every((cell) => cell.getAttribute('tabindex') === '-1'))
+    assert.equal(root.getAttribute('tabindex'), '-1')
+    assert.deepEqual(Object.entries(cells).map(([key, cell]) => [key, cell.getAttribute('tabindex')]),
+      [['r2:name', '-1'], ['r1:score', '0'], ['r1:name', '-1']])
 
+    // The root still forwards focus it receives, such as a pointer press on its padding, to that cell.
     root.focus()
     await Promise.resolve()
     assert.equal(document.activeElement, cells['r1:score'])
@@ -806,6 +809,89 @@ test('DOM DataGrid keeps one Tab stop on the root until a cell becomes current',
   } finally {
     connection.disconnect()
     assert.equal(root.hasAttribute('tabindex'), false)
+    await window.happyDOM.close()
+  }
+})
+
+// The element a Tab (or Shift+Tab) press focuses from `from`: the next element in document order that is a Tab stop,
+// with the focus events a browser fires, so a root that forwards its focus is followed to where it sends it.
+function pressTab(document, from, backwards = false) {
+  const stops = [...document.querySelectorAll('*')].filter((element) => {
+    const tabindex = element.getAttribute('tabindex')
+    return tabindex === null ? element.tagName === 'BUTTON' : Number(tabindex) >= 0
+  })
+  const index = stops.indexOf(from)
+  const next = stops[backwards ? index - 1 : index + 1]
+  if (next !== undefined) next.focus()
+  return next === undefined ? null : document.activeElement
+}
+
+for (const [name, create, response, cellAddresses, firstCell] of [
+  ['DataGrid', createDataGrid, clientResponse, [['r2', 'name'], ['r1', 'score'], ['r1', 'name', true]], 'r1:score'],
+  ['DataTreeGrid', createDataTreeGrid, treeResponse, [['r1', 'score'], ['group:a', 'name'], ['group:a', 'score']], 'group:a:name'],
+]) {
+  test(`DOM ${name} reaches every control before its cells by forward Tab and keeps one Tab stop for the cells`, async () => {
+    const window = new Window()
+    const document = window.document
+    const before = document.createElement('button')
+    const root = document.createElement('div')
+    const sort = document.createElement('button')
+    const notice = document.createElement('div')
+    const retry = document.createElement('button')
+    notice.append(retry)
+    root.append(sort, notice)
+    const after = document.createElement('button')
+    document.body.append(before, root, after)
+    const connection = create({ columns, root })
+    try {
+      assert.equal(connection.synchronizeView(response(connection.controller)).ok, true)
+      const cells = {}
+      for (const [rowID, columnID, disabled] of cellAddresses) {
+        const element = document.createElement('div')
+        root.append(element)
+        assert.equal(connection.registerCell(element, { cell: { rowID, columnID }, disabled }).ok, true)
+        cells[`${rowID}:${columnID}`] = element
+      }
+      await Promise.resolve()
+      assert.equal(connection.getProjection().cursor.current, null)
+      // One Tab stop for the cells, and it is not the root: the root would forward focus past the controls before the cells.
+      assert.equal(root.getAttribute('tabindex'), '-1')
+      assert.deepEqual(Object.entries(cells).filter(([, cell]) => cell.getAttribute('tabindex') === '0').map(([key]) => key), [firstCell])
+
+      before.focus()
+      const forward = [pressTab(document, before)]
+      while (forward.length < 6 && forward.at(-1) !== null && forward.at(-1) !== after) forward.push(pressTab(document, forward.at(-1)))
+      assert.deepEqual(forward, [sort, retry, cells[firstCell], after], 'forward Tab visits the controls in document order, then the cells, then leaves')
+      const backward = [pressTab(document, after, true)]
+      while (backward.length < 6 && backward.at(-1) !== before) backward.push(pressTab(document, backward.at(-1), true))
+      assert.deepEqual(backward, [cells[firstCell], retry, sort, before], 'Shift+Tab visits the same stops in reverse')
+      // The cell that took focus is the current cell, and the Tab stop stays on it.
+      assert.deepEqual(connection.getProjection().cursor.current, { rowID: firstCell.split(':').slice(0, -1).join(':'), columnID: firstCell.split(':').at(-1) })
+      assert.deepEqual(Object.entries(cells).filter(([, cell]) => cell.getAttribute('tabindex') === '0').map(([key]) => key), [firstCell])
+      assert.equal(root.getAttribute('tabindex'), '-1')
+    } finally {
+      connection.disconnect()
+      await window.happyDOM.close()
+    }
+  })
+}
+
+test('DOM DataGrid stays the single Tab stop on its root while it has no cell to enter', async () => {
+  const window = new Window()
+  const document = window.document
+  const root = document.createElement('div')
+  const sort = document.createElement('button')
+  root.append(sort)
+  document.body.append(root)
+  const connection = createDataGrid({ columns, root })
+  try {
+    await Promise.resolve()
+    assert.equal(root.getAttribute('tabindex'), '0', 'a grid without cells keeps its root focusable, and focus on it stays there')
+    root.focus()
+    assert.equal(document.activeElement, root)
+    assert.equal(pressTab(document, root), sort, 'forward Tab from the root reaches the control inside it')
+  } finally {
+    connection.disconnect()
     await window.happyDOM.close()
   }
 })

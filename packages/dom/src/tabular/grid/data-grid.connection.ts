@@ -190,6 +190,9 @@ export class DOMTabularGrid<
   #projectedColumnGeneration: number | null = null
   #projectedColumnSchemaRevision: number | null = null
   #pendingCell: GridRevealCellCommand | null = null
+  /** The cell that is the grid's Tab stop while no cell is current, and whether choosing it again is already queued. */
+  #entryCell: HTMLElement | undefined
+  #entryQueued = false
   #editingCell: string | null = null
   /** The cell whose edit the latest update began, until the next update or click. */
   #begunEdit: string | null = null
@@ -360,6 +363,35 @@ export class DOMTabularGrid<
     element.setAttribute('data-part', 'root')
     projectAttributes(element, attributes, ['aria-rowcount', 'aria-colcount', 'aria-multiselectable', 'tabindex', 'data-state', 'aria-busy'])
     this.#appliedLoadState = String(attributes['data-state'])
+    this.#queueEntry()
+  }
+
+  /** Chooses the Tab stop again once the registrations and the projection of this render have settled; one pass serves a burst. */
+  #queueEntry(): void {
+    if (this.#entryQueued || (this.#entryCell === undefined && this.getProjection().cursor.current !== null)) return
+    this.#entryQueued = true
+    queueMicrotask(() => {
+      this.#entryQueued = false
+      this.#chooseEntry()
+    })
+  }
+
+  /**
+   * While no cell is current, the first available cell is the grid's Tab stop and the root is not. The root comes
+   * before the controls the grid holds (the sort and filter triggers, the retry button of a failure notice) and
+   * forwards its focus to a cell, so as the stop it would take forward Tab past all of them; a cell after them is
+   * reached in document order, and the controls keep their own place in it. Once a cell is current it is the stop.
+   * The root is the stop only where there is no cell to enter. The search runs only while no cell is current.
+   */
+  #chooseEntry(): void {
+    if (!this.#scope.active) return
+    const current = this.getProjection().cursor.current
+    const entry = current === null ? this.#firstAvailableCell() : undefined
+    const previous = this.#entryCell
+    if (previous !== undefined && previous !== entry && previous !== this.#cursorElement(current)) previous.tabIndex = -1
+    this.#entryCell = entry
+    if (entry !== undefined) entry.tabIndex = 0
+    this.#options.root.tabIndex = current === null && entry === undefined ? 0 : -1
   }
 
   public setColumnHeaderAttributes(element: HTMLElement, options: GridDOMColumnHeaderOptions): void {
@@ -398,6 +430,7 @@ export class DOMTabularGrid<
     this.#ensureProjectedRows(projection.rows)
     this.#ensureProjectedColumns(projection, this.#semanticSnapshot())
     this.#setCellAttributes(element, options, projection, this.#projectedRowsByID.get(options.cell.rowID), this.#projectedColumnIndexes.get(options.cell.columnID))
+    this.#queueEntry()
   }
 
   public registerRow(element: HTMLElement, options: GridDOMRowOptions): TabularResult<() => void> {
@@ -440,6 +473,7 @@ export class DOMTabularGrid<
     this.#cellOwners.set(element, registration)
     this.#setCellAttributes(element, options, projection, row, columnIndex)
     this.#leaveTabSequence(element, this.#editors.get(key)?.element)
+    this.#queueEntry()
     const pending = this.#pendingCell
     if (pending !== null && cellKey(pending.cell) === key && pending.expectedProjectionGeneration === projection.generation) {
       this.#pendingCell = null
@@ -491,6 +525,7 @@ export class DOMTabularGrid<
     const cells = this.#cellsByRow.get(options.cell.rowID)
     cells?.delete(registration)
     if (cells?.size === 0) this.#cellsByRow.delete(options.cell.rowID)
+    if (element === this.#entryCell) this.#queueEntry()
   }
 
   public setDetailRowAttributes(element: HTMLElement, options: GridDOMDetailRowOptions): void {
@@ -975,10 +1010,9 @@ export class DOMTabularGrid<
     const groupStatuses = getTabularGroupStatuses(snapshot)
     if (!force && !rowsChanged && groupStatuses !== this.#appliedGroupStatuses) this.#refreshGroupStates(this.#appliedGroupStatuses, groupStatuses, projection)
     this.#appliedGroupStatuses = groupStatuses
-    // The root entry follows whether a current cell exists.
-    if ((previous.cursor.current === null) !== (projection.cursor.current === null)) {
-      this.#options.root.tabIndex = projection.cursor.current === null ? 0 : -1
-    }
+    // The Tab stop follows whether a current cell exists, and a render that projects the cells writes every tab index again.
+    if (previous.cursor.current === null && projection.cursor.current !== null) this.#options.root.tabIndex = -1
+    if (projectCells || (previous.cursor.current === null) !== (projection.cursor.current === null)) this.#queueEntry()
     if (!force && !rowsChanged && previous.rowSelection !== projection.rowSelection) {
       this.#refreshSelection(previous.rowSelection, projection.rowSelection, !projectCells)
     }
@@ -1050,6 +1084,7 @@ export class DOMTabularGrid<
     this.#detailRows.clear()
     this.#detailCells.clear()
     this.#tabStops.clear()
+    this.#entryCell = undefined
     this.#projectedRowsByID = NO_ROWS
     this.#projectedColumnIndexes = NO_COLUMNS
     this.#projectedRows = null
