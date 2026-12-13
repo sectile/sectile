@@ -281,7 +281,8 @@ function proposeDataTableEvent(
   }
   const revision = nextRevision(snapshot.revision)
   if (!revision.ok) return revision
-  const reduced = reduceDataTableEvent(model, snapshot.state, event)
+  // Every event path reports a rejected transition, whichever validator produced the failure.
+  const reduced = asTransitionRejection(reduceDataTableEvent(model, snapshot.state, event))
   if (!reduced.ok) return reduced
   return ok(Object.freeze({
     snapshot: Object.freeze({ revision: revision.value, state: reduced.value.state }),
@@ -765,7 +766,13 @@ function reduceDataTableEvent(
     if (!target.ok) return target
     if (target.value === null) return ok(Object.freeze({ state, commands: Object.freeze([]) }))
     const applied = applyColumnState(model, state, moveTabularColumn(state.columnState, event.columnID, target.value))
-    if (!applied.ok || sameColumnProjection(applied.value.state.columnState, state.columnState)) return applied
+    if (!applied.ok) {
+      // A move that breaks a header group is a move that cannot happen.
+      return applied.error.code === 'invalid-header-node'
+        ? fail('transition-rejection', 'invalid-column-move', applied.error.message, applied.error.details)
+        : applied
+    }
+    if (sameColumnProjection(applied.value.state.columnState, state.columnState)) return applied
     const partitions = projectTabularColumnPartitions(applied.value.state.columnState)
     const visible = [...partitions.start, ...partitions.center, ...partitions.end]
     return ok(Object.freeze({
@@ -992,7 +999,7 @@ function changeQuery(
   proposed: TabularResult<TabularQuery>,
 ): TabularResult<{ readonly state: TabularState; readonly commands: readonly DataTableCommand[] }> {
   if (!proposed.ok) return proposed
-  const query = asTransitionRejection(canonicalizeTabularStateQuery(model, proposed.value, state))
+  const query = canonicalizeTabularStateQuery(model, proposed.value, state)
   if (!query.ok) return query
   if (sameTabularQuery(state.query, query.value)) return ok(Object.freeze({ state, commands: Object.freeze([]) }))
   const revisions = nextQueryRevisions(state, query.value)

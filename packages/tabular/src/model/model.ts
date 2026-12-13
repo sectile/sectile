@@ -3,6 +3,7 @@ import { fail, ok, validateID } from '../foundation.js'
 import { canonicalizeTabularAccessState, EMPTY_PAGE_CURSORS } from './access.js'
 import { canonicalizeTabularColumnState } from './columns.js'
 export {
+  canMoveTabularColumn,
   clampTabularColumnSize,
   getTabularHeaderRowCount,
   getTabularPinOffsets,

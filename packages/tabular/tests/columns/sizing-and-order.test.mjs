@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createDataTable } from '../../.verification-dist/profiles/data-table.js'
-import { createTabularModel, tryCreateTabularModel, clampTabularColumnSize, getTabularPinOffsets, moveTabularColumn, resolveTabularColumnExtents, resolveTabularPinnedExtents } from '../../.verification-dist/model/model.js'
+import { canMoveTabularColumn, createTabularModel, tryCreateTabularModel, clampTabularColumnSize, getTabularPinOffsets, moveTabularColumn, resolveTabularColumnExtents, resolveTabularPinnedExtents } from '../../.verification-dist/model/model.js'
 import { createTabularColumnState, pinTabularColumn, setTabularColumnVisibility } from '../../.verification-dist/model/columns.js'
 
 const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} is not ${expected}`)
@@ -110,10 +110,20 @@ test('a pinned grower without a size or override takes the pinned fallback inste
   // The general resolver bases a grower on its minimum, which is what collapsed a pinned grower to 24px.
   assert.equal(resolveTabularColumnExtents(columns, {}, 0).extents[0], 24)
   const pinned = resolveTabularPinnedExtents(columns, { c: 60 })
-  assert.deepEqual(pinned.extents, [null, 80, 60, null])
-  assert.equal(pinned.total, 140)
+  assert.deepEqual(pinned.extents, [120, 80, 60, 120])
+  assert.equal(pinned.total, 380)
   assert.deepEqual(getTabularPinOffsets(pinned.extents, 'start').sizes, [120, 80, 60, 120])
   assert.deepEqual(resolveTabularPinnedExtents([{ id: 'e', size: 10, minSize: 50 }], {}).extents, [50])
+})
+
+test('a pinned column without a size holds the pinned fallback inside its own bounds', () => {
+  const columns = [{ id: 'a', minSize: 180, grow: 1 }, { id: 'b', maxSize: 80 }, { id: 'c', minSize: 200, maxSize: 150 }, { id: 'd', minSize: 24 }]
+  const pinned = resolveTabularPinnedExtents(columns, {})
+  // The fallback is clamp(120, minSize, maxSize); where min exceeds max the max wins, as for any other size.
+  assert.deepEqual(pinned.extents, [180, 80, 150, 120])
+  assert.equal(pinned.total, 530)
+  assert.deepEqual(getTabularPinOffsets(pinned.extents, 'start').sizes, [180, 80, 150, 120])
+  assert.deepEqual(getTabularPinOffsets(pinned.extents, 'end').offsets, [350, 270, 120, 0])
 })
 
 test('TAB-COL-11: a column moves next to a neighbour of its own pin region and otherwise fails', () => {
@@ -166,6 +176,52 @@ test('TAB-COL-13: move-column steps among visible siblings, announces the new po
   const outside = table.dispatch({ type: 'move-column', columnID: 'b', target: { after: 'd' } })
   assert.equal(outside.ok, false, 'a drop that would split the group is refused')
   assert.deepEqual(table.getSnapshot().state.columnState.order, ['b', 'a', 'c', 'd'])
+})
+
+test('canMoveTabularColumn judges every move target the way move-column does, before the first view too', () => {
+  const targets = ['previous', 'next', 'start', 'end', ...['a', 'b', 'c', 'd'].flatMap((id) => [{ before: id }, { after: id }])]
+  // The second layout pins the top-level column d to the end, so a drop beside it crosses a pin region.
+  const layouts = [[{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }], [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd', initialPin: 'end' }]]
+  let accepted = 0
+  let refused = 0
+  for (const columns of layouts) {
+    const fresh = () => createDataTable({ columns, headers })
+    for (const columnID of ['a', 'b', 'c', 'd']) {
+      for (const target of targets) {
+        const table = fresh()
+        assert.equal(table.getSnapshot().state.acceptedViewState.kind, 'none', 'no view has arrived')
+        const expected = table.dispatch({ type: 'move-column', columnID, target }).ok
+        assert.equal(canMoveTabularColumn(fresh().getSnapshot().state.columnState, { columnID, target }), expected, `${columnID} ${JSON.stringify(target)}`)
+        if (expected) accepted += 1
+        else refused += 1
+      }
+    }
+  }
+  assert.ok(accepted > 0 && refused > 0)
+  const fresh = () => createDataTable({ columns: layouts[0], headers })
+  // The declared header groups bind the judgement before any view: d may not enter the group between a and b.
+  assert.equal(canMoveTabularColumn(fresh().getSnapshot().state.columnState, { columnID: 'd', target: { before: 'b' } }), false)
+  // A state Tabular did not produce has no header groups to hold.
+  assert.equal(canMoveTabularColumn({ order: ['a', 'b', 'c', 'd'], hidden: [], pinnedStart: [], pinnedEnd: [] }, { columnID: 'd', target: { before: 'b' } }), true)
+})
+
+test('column event rejections are transition rejections and a header-breaking move names the move code', () => {
+  const table = grouped()
+  const split = table.dispatch({ type: 'move-column', columnID: 'd', target: { before: 'b' } })
+  assert.equal(split.ok, false)
+  assert.equal(split.error.class, 'transition-rejection')
+  assert.equal(split.error.code, 'invalid-column-move')
+  const leave = table.dispatch({ type: 'move-column', columnID: 'b', target: { after: 'd' } })
+  assert.deepEqual([leave.error.class, leave.error.code], ['transition-rejection', 'invalid-column-move'])
+  // Pinning a group member is a header-validation failure, which the ADR names `invalid-header-node`.
+  const pin = table.dispatch({ type: 'pin-column', columnID: 'a', region: 'start' })
+  assert.deepEqual([pin.error.class, pin.error.code], ['transition-rejection', 'invalid-header-node'])
+  const state = table.dispatch({ type: 'set-column-state', columnState: { order: ['a'], hidden: [], pinnedStart: [], pinnedEnd: [] } })
+  assert.deepEqual([state.error.class, state.error.code], ['transition-rejection', 'invalid-controlled-shape'])
+  const access = table.dispatch({ type: 'set-access', accessState: null })
+  assert.deepEqual([access.error.class, access.error.code], ['transition-rejection', 'invalid-controlled-shape'])
+  const detail = table.dispatch({ type: 'set-detail-expansion', detailExpansion: 'r1' })
+  assert.deepEqual([detail.error.class, detail.error.code], ['transition-rejection', 'invalid-controlled-shape'])
 })
 
 test('TAB-COL-14: a header group cannot straddle pin regions and must be pinned whole', () => {

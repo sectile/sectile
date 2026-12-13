@@ -358,9 +358,9 @@ export function resolveTabularColumnExtents(
 
 /**
  * Resolves the inline sizes of a pinned region, which never grows: an override or `size`, held inside
- * the column's bounds, and null for a column with neither, whatever its `grow`. `getTabularPinOffsets`
- * gives that column `TABULAR_PINNED_COLUMN_SIZE`, so the sticky offsets are known without measuring.
- * Time and allocation: O(P) over the region's P columns.
+ * the column's bounds. A column with neither takes `TABULAR_PINNED_COLUMN_SIZE` held inside the same
+ * bounds, whatever its `grow`, so the sticky offsets are known without measuring and no column is
+ * narrower than it declared. Time and allocation: O(P) over the region's P columns.
  */
 export function resolveTabularPinnedExtents(
   columns: readonly TabularColumnDefinition[],
@@ -371,11 +371,7 @@ export function resolveTabularPinnedExtents(
   for (let index = 0; index < columns.length; index += 1) {
     const column = columns[index]!
     const fixed = Object.hasOwn(overrides, column.id) ? overrides[column.id] : column.size
-    if (fixed === undefined) {
-      extents[index] = null
-      continue
-    }
-    const size = clampTabularColumnSize(column, fixed)
+    const size = clampTabularColumnSize(column, fixed ?? TABULAR_PINNED_COLUMN_SIZE)
     extents[index] = size
     total += size
   }
@@ -472,6 +468,19 @@ export function resolveTabularColumnMove(
   if (anchor === undefined) return fail('transition-rejection', 'invalid-column-move', 'The column is already at that edge of its group.', { columnID, target })
   if (anchor === columnID) return ok(null)
   return ok(target === 'start' || target === 'previous' ? { before: anchor } : { after: anchor })
+}
+
+/** Whether `move-column` with these details would be accepted, against the header groups the state was canonicalized with. O(C). */
+export function canMoveTabularColumn(
+  state: TabularColumnState,
+  move: { readonly columnID: TabularColumnID; readonly target: TabularColumnMoveTarget | 'previous' | 'next' },
+): boolean {
+  const headers = columnDomains.get(state)?.headers ?? []
+  const target = resolveTabularColumnMove(state, headers, move.columnID, move.target)
+  if (!target.ok) return false
+  if (target.value === null) return true
+  const moved = moveTabularColumn(state, move.columnID, target.value)
+  return moved.ok && validateTabularHeaderProjection(moved.value, headers).ok
 }
 
 export function projectTabularColumnPartitions(state: TabularColumnState): TabularColumnPartitions {
