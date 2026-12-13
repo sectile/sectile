@@ -27,10 +27,10 @@ const { bindings: form } = defineFormHandlers({
 <template>
   <UIForm v-bind="form" :validate="validate">
     <UIFormField label="새 비밀번호" name="password" required>
-      <UIPasswordField v-model="password" label="새 비밀번호" autocomplete="new-password" />
+      <UIPasswordField v-model="password" autocomplete="new-password" />
     </UIFormField>
     <UIFormField label="새 비밀번호 확인" name="confirmation" required>
-      <UIPasswordField v-model="confirmation" label="새 비밀번호 확인" autocomplete="new-password" />
+      <UIPasswordField v-model="confirmation" autocomplete="new-password" />
     </UIFormField>
     <UIButton style="justify-self: end" type="submit" size="sm">비밀번호 바꾸기</UIButton>
   </UIForm>

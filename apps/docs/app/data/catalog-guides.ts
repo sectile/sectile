@@ -998,7 +998,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     api: {
       'autocomplete': { description: '브라우저와 비밀번호 관리자가 채우고 제안하는 기준입니다. 로그인에는 `current-password`, 새 비밀번호를 정할 때는 `new-password`를 지정하며, 반드시 지정해야 합니다.', example: 'password-field-confirm' },
       'v-model': '입력한 비밀번호를 외부 상태와 연결합니다.',
-      'label': '입력의 접근성 이름입니다. 보기 버튼은 `label`에 이어 "표시"라고 읽습니다. 한 폼에 비밀번호 입력이 둘 이상이면 각각 다른 `label`을 지정해 보기 버튼을 구분합니다.',
+      'label': '입력의 접근성 이름입니다. 보기 버튼은 `label`에 이어 "표시"라고 읽습니다. `label`을 지정하지 않고 `UIFormField`의 `label` 안에 두면 그 필드의 레이블을 쓰므로, 한 폼에 비밀번호 입력이 둘 이상이어도 보기 버튼이 필드마다 구분됩니다.',
       'revealable': { description: '입력 끝에 비밀번호를 보거나 가리는 버튼을 둡니다. 끄면 버튼을 두지 않으며 브라우저가 따로 제공하는 보기 버튼은 그대로 남습니다.', default: 'true' },
       'v-model:revealed': '비밀번호가 보이는 중인지 외부 상태와 연결합니다. 제출, 초기화, 페이지를 떠날 때는 필드가 스스로 `false`로 돌립니다.',
       'default-revealed': '보임 상태를 외부에서 제어하지 않을 때 처음 상태를 정합니다.',
