@@ -225,8 +225,16 @@ test('remote group controls hydrate and keep a live native binding through aggre
       control.click()
       const intent = commands.find(command => command.type === 'request-bulk-selection').target.intent
       assert.equal(intent.selected, true)
-      assert.equal(control.disabled, true)
-      assert.equal(control.getAttribute('aria-busy'), 'true')
+      // A pending request refuses another gesture but must not disable the control it came from: a disabled
+      // element drops the keyboard focus the reader pressed Space on.
+      for (const settled of [false, true]) {
+        if (settled) await nextTick()
+        assert.equal(control.disabled, false)
+        assert.equal(control.getAttribute('aria-disabled'), 'true')
+        assert.equal(control.getAttribute('aria-busy'), 'true')
+      }
+      control.click()
+      assert.equal(commands.filter(command => command.type === 'request-bulk-selection').length, 1)
       assert.equal(controller.dispatch({ type: 'resolve-group-leaf-selection', requestID: intent.requestID, scope: intent.scope, changedRowIDs: ['b'] }).ok, true)
       await nextTick()
       assert.equal(control.dataset.state, 'unavailable')

@@ -82,17 +82,21 @@ function setBulkSelectionControlAttributes(
   state: TabularDOMBulkSelectionState | 'unavailable',
   disabled: boolean,
   pending: boolean,
+  focusable = false,
 ): void {
+  // A request in flight refuses another gesture (`aria-disabled`), but the control stays focusable: a natively
+  // disabled element drops the focus of the reader who pressed it.
+  const inert = disabled && !focusable
   if (element.tagName === 'INPUT') {
     const input = element as HTMLInputElement
     input.type = 'checkbox'
     input.checked = state === 'checked'
     input.indeterminate = state === 'indeterminate'
-    input.disabled = disabled
+    input.disabled = inert
   } else if (element.tagName === 'BUTTON') {
-    (element as HTMLButtonElement).disabled = disabled
+    (element as HTMLButtonElement).disabled = inert
   } else {
-    element.tabIndex = disabled ? -1 : 0
+    element.tabIndex = inert ? -1 : 0
   }
   element.setAttribute('role', 'checkbox')
   if (state === 'unavailable') element.removeAttribute('aria-checked')
@@ -130,7 +134,7 @@ export function prepareBulkSelectionBinding(
       setBulkSelectionControlAttributes(element, 'unchecked', disabled(), false)
     } else {
       const group = getGroupSelectionState(snapshot(), target.groupID, read())
-      setBulkSelectionControlAttributes(element, group.state, disabled() || group.disabled, group.pending)
+      setBulkSelectionControlAttributes(element, group.state, disabled() || group.disabled, group.pending, group.pending && !disabled())
     }
   }
   const activate = (): void => {
