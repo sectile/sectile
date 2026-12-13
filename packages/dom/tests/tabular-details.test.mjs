@@ -31,13 +31,16 @@ function mountGrid(create = createDataGrid, options = {}) {
   const connection = create({ columns, root, ...options })
   assert.equal(connection.synchronizeView(resolve(connection.controller)).ok, true)
   const cells = new Map()
+  const releases = new Map()
   for (const row of records) for (const column of columns) {
     const element = document.createElement('div')
     root.append(element)
-    assert.equal(connection.registerCell(element, { cell: { rowID: row.id, columnID: column.id } }).ok, true)
+    const registered = connection.registerCell(element, { cell: { rowID: row.id, columnID: column.id } })
+    assert.equal(registered.ok, true)
     cells.set(`${row.id}:${column.id}`, element)
+    releases.set(`${row.id}:${column.id}`, registered.value)
   }
-  return { window, document, root, connection, cells, cleanup: () => { connection.disconnect(); return window.happyDOM.close() } }
+  return { window, document, root, connection, cells, releases, cleanup: () => { connection.disconnect(); return window.happyDOM.close() } }
 }
 
 function mountDetail(env, rowID) {
@@ -261,6 +264,41 @@ test('DOM details: focus leaving for the page body without a removal stays there
     await Promise.resolve()
     await Promise.resolve()
     assert.equal(env.document.activeElement, env.document.body, 'a released detail does not take focus back after the user left')
+  } finally { await env.cleanup() }
+})
+
+// A virtualizing host unmounts the focused cell when its window moves away from it: the registration is released,
+// the element is removed and Chromium reports a focusout without a target while the element is still connected.
+// The viewport took the cell, so the grid neither restores focus, nor asks the host to reveal the cell, nor
+// scrolls anything, then or when the window reaches the cell again.
+test('DOM details: a window that moves away from the focused cell does not pull the viewport back to it', async () => {
+  const commands = []
+  const env = mountGrid(createDataGrid, { onCommand: (command) => commands.push(command) })
+  try {
+    env.connection.handleEvent({ type: 'focus-cell', cell: { rowID: 'r2', columnID: 'score' } })
+    const cell = env.cells.get('r2:score')
+    cell.focus()
+    await settle()
+    assert.equal(env.document.activeElement, cell)
+    const current = env.connection.getProjection().cursor.current
+    commands.length = 0
+    env.releases.get('r2:score')()
+    cell.dispatchEvent(new env.window.FocusEvent('focusout', { bubbles: true, relatedTarget: null }))
+    cell.remove()
+    await settle()
+    assert.deepEqual(commands.filter((command) => command.type.startsWith('request-reveal')), [], 'the grid asked for no reveal')
+    assert.equal(env.document.activeElement, env.document.body, 'focus was not restored')
+    assert.deepEqual(env.connection.getProjection().cursor.current, current, 'the cursor stays on its cell')
+    // The window reaches the cell again: focus is not taken back and the viewport is not moved to it.
+    const back = env.document.createElement('div')
+    let scrolled = 0
+    back.scrollIntoView = () => { scrolled += 1 }
+    env.root.append(back)
+    assert.equal(env.connection.registerCell(back, { cell: { rowID: 'r2', columnID: 'score' } }).ok, true)
+    await settle()
+    assert.equal(env.document.activeElement, env.document.body, 'a cell that comes back does not take focus')
+    assert.equal(scrolled, 0, 'a cell that comes back is not scrolled into view')
+    assert.deepEqual(commands.filter((command) => command.type.startsWith('request-reveal')), [], 'the grid still asked for no reveal')
   } finally { await env.cleanup() }
 })
 

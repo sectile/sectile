@@ -881,9 +881,9 @@ export class DOMTabularGrid<
           // virtualizes rows reveals through the command, so a rendered cell only needs the nearest edge.
           element.focus({ preventScroll: true })
           this.#scrollIntoView(element)
-        } else if (now !== null) this.requestRevealCell(now)
+        } else if (now !== null && !restoring) this.requestRevealCell(now)
       })
-    } else this.requestRevealCell(current)
+    } else if (!restoring) this.requestRevealCell(current)
   }
 
   public refresh(force = true): void {
@@ -1062,6 +1062,8 @@ export class DOMTabularGrid<
    * while the element is still connected, the same as a click on the page body, so a focus that left to
    * nowhere is told apart a microtask later: an element that is gone was removed, and focus goes back to
    * the current cell whenever the host got to it, however long after the release it removed the element.
+   * A virtualizing host removes the current cell the same way when its window moves away from it; the
+   * viewport took the cell, so focus stays gone and neither a restore nor a reveal follows.
    */
   #focusLeft(event: FocusEvent): void {
     const next = event.relatedTarget as Node | null
@@ -1073,7 +1075,11 @@ export class DOMTabularGrid<
     if (target?.isConnected !== true || !this.#options.root.ownerDocument.hasFocus()) return
     queueMicrotask(() => {
       if (!this.#scope.active) return
-      if (!target.isConnected) this.#restoreFocus()
+      if (!target.isConnected) {
+        const current = this.getProjection().cursor.current
+        if (current !== null && !('kind' in current) && !this.#cells.has(cellKey(current))) this.#focusInside = false
+        else this.#restoreFocus()
+      }
       // Focus that came back into the grid meanwhile, such as a host moving it to a neighbouring control, was recorded by its focusin.
       else if (!this.#options.root.contains(this.#options.root.ownerDocument.activeElement)) this.#focusInside = false
     })
@@ -1086,7 +1092,7 @@ export class DOMTabularGrid<
     return focused === null || focused === document.body || focused === document.documentElement
   }
 
-  /** Puts focus back on the current cell when a render took it from the grid, as the grid last had it. */
+  /** Puts focus back on the current cell when a render took it from the grid, as the grid last had it. A restore fills a gap and never scrolls or asks the host to reveal a cell. */
   #restoreFocus(): void {
     if (this.#focusInside && this.#focusDropped()) this.#focusCurrent(true)
   }
