@@ -43,7 +43,7 @@
       "types": "dist/virtual.d.ts"
     }
   ],
-  "fingerprint": "7e512f65a56d143e6af605fd6c6b59b0364433a5e9c0c76d0868c2ed1265d978",
+  "fingerprint": "314f782cac37aa6b537bbfc324825cbbf99d5c925647eb677105801efb5536db",
   "files": [
     {
       "path": "dist/index.d.ts",
@@ -127,7 +127,7 @@
     },
     {
       "path": "dist/profiles/grid.d.ts",
-      "sha256": "e291beebf1889ca7d29c9abc46e8d764c15284ed62c1f5576a01d2f3c37039c9"
+      "sha256": "c450913bb908eeea26416418dfab3c48b28f2760a81bab0b6d4d5e68a0995d8a"
     },
     {
       "path": "dist/source/query.d.ts",
