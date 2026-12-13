@@ -9,7 +9,9 @@ const failed = ref(0)
 const availableCounts: Readonly<Record<string, number>> = { central: 412, dongbaek: 138, hanbit: 96, soopsol: 74, mulbit: 121, saemal: 58 }
 
 // The harness answers each branch's count like a server; the first request fails once so a cell can show its retry.
-const harness = createInternalPreviewHarness<string, number>(libraryID => availableCounts[libraryID] ?? 0, { settings: { delayMs: 600, failure: 'next' }, empty: () => 0 })
+// The failure is armed here and not in the initial settings, so "설정 초기화" returns to normal answers.
+const harness = createInternalPreviewHarness<string, number>(libraryID => availableCounts[libraryID] ?? 0, { settings: { delayMs: 600 }, empty: () => 0 })
+harness.failNext()
 const readAvailable = (libraryID: string) => harness.read(libraryID)
 </script>
 

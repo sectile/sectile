@@ -193,7 +193,11 @@ const harness = createInternalPreviewHarness(
   `opus-tabular-empty` or `opus-field-control`.
 - A preview-only control that repeats a harness setting, such as a button that
   fails the next request, does not belong in the frame header: set the harness's
-  initial `settings` instead.
+  initial `settings` instead. A failure that should happen once at the start
+  (the first request fails so the table starts on its retry) is armed with
+  `harness.failNext()` right after creating the harness, not with an initial
+  `failure: 'next'`: `reset` restores the initial settings, so an initial
+  `'next'` would arm the failure again after "설정 초기화".
 - A harness is for examples. It is documentation code and never becomes a public
   Opus export.
 - `pnpm test:examples` fails a tabular example that adds a `setTimeout` of its

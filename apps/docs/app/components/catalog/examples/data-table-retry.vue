@@ -11,11 +11,13 @@ const branches: readonly BranchStatus[] = [
 ]
 
 // The preview harness owns the latency, the failures and the empty answer; the example only reads its answer.
-// The first request fails once, so the table starts on its retry.
+// The first request fails once, so the table starts on its retry. The failure is armed here and not in the
+// initial settings, so "설정 초기화" returns to normal answers instead of arming it again.
 const harness = createInternalPreviewHarness<undefined, readonly BranchStatus[]>(() => branches, {
-  settings: { delayMs: 600, failure: 'next' },
+  settings: { delayMs: 600 },
   empty: () => [],
 })
+harness.failNext()
 
 const readStatuses = (signal: AbortSignal) => harness.read(undefined, { signal })
 
