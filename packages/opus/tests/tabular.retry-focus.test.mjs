@@ -31,7 +31,7 @@ window.Node.prototype.removeChild = function (child) {
   }
   return removeChild.call(this, child)
 }
-const { createApp, h } = await import('vue')
+const { createApp, h, ref } = await import('vue')
 const { createDataTableComponents, createDataGridComponents, createDataTreeGridComponents, createTabularSource, useDataTable, useDataGrid, useDataTreeGrid } = await import('@sectile/opus')
 
 const settle = (ms = 40) => new Promise(resolve => setTimeout(resolve, ms))
@@ -72,6 +72,51 @@ const profiles = {
 // A body that renders only the window of a long extent is bound to the window's binding; the notice then sits
 // at the start of an extent that can be millions of pixels tall, so it is marked to follow the scrollport.
 const windowBinding = { window: { rows: [], tail: 0 }, columns: null, keyOf: () => '', registerRow: () => () => {}, leadOf: () => 0, spanOf: () => null }
+
+// A notice that stands follows the header with one observer, however often the body renders, and lets it go with the notice.
+for (const [kind, use, create] of [['table', useDataTable, createDataTableComponents], ['grid', useDataGrid, createDataGridComponents]]) {
+  test(`a windowed body of a ${kind} keeps one observer on the header of the notice that stands, and none after it goes`, async t => {
+    const observers = []
+    const NativeObserver = globalThis.ResizeObserver
+    globalThis.ResizeObserver = class {
+      constructor() { this.live = true; observers.push(this) }
+      observe() {}
+      unobserve() {}
+      disconnect() { this.live = false }
+    }
+    const container = document.createElement('div')
+    document.body.append(container)
+    const tick = ref(0)
+    const app = createApp({
+      setup() {
+        const Parts = create(use({ source: createTabularSource({ columns: [{ id: 'name' }], source: { read() { throw new Error('The service is down.') } } }), defaultAccessState: access }))
+        return () => h(Parts.Provider, null, () => h(Parts.Root, { 'aria-label': 'People' }, () => [
+          h(Parts.Header, null, () => h(Parts.HeaderRow, null, () => h(Parts.ColumnHeader, { column: 'name' }, () => 'Name'))),
+          h(Parts.Body, { virtual: windowBinding, 'data-tick': tick.value }, { default: ({ row }) => h(Parts.Cell, { column: 'name' }, () => row.cells.name) }),
+        ]))
+      },
+    })
+    app.mount(container)
+    let mounted = true
+    t.after(() => { if (mounted) app.unmount(); container.remove(); globalThis.ResizeObserver = NativeObserver })
+    await settle()
+    const notice = container.querySelector('[data-opus-tabular-status="error"]')
+    assert.ok(notice, 'the failed request shows its notice')
+    const live = () => observers.filter(observer => observer.live).length
+    assert.equal(observers.length, 1)
+    for (let index = 0; index < 5; index += 1) { tick.value += 1; await settle() }
+    assert.equal(container.querySelector('[data-opus-tabular-status="error"]'), notice, 'the notice element stays')
+    assert.equal(observers.length, 1, 'rendering again does not observe the header again')
+    for (let index = 0; index < 3; index += 1) {
+      container.querySelector('[data-opus-tabular-status="error"] button').click()
+      await settle()
+    }
+    assert.equal(live(), 1, 'one observer follows the notice that stands')
+    app.unmount()
+    mounted = false
+    assert.equal(live(), 0, 'every observer is let go with the body')
+  })
+}
 
 for (const [kind, parts] of Object.entries(profiles)) {
   for (const [name, attrs, marked] of [['a windowed body', { virtual: windowBinding }, true], ['a body that renders every row', null, false]]) {

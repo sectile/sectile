@@ -221,11 +221,11 @@ function headerColumnCount(row: Element): number | null {
 /**
  * Keeps the block size of the sticky header on a status row while it stands, so the row sticks right below a
  * header of several rows or wrapped titles instead of under it. The offset follows the header's size until the
- * returned function stops it.
+ * returned function stops it; null while the row has no header to follow.
  */
-function followHeader(element: HTMLElement): () => void {
+function followHeader(element: HTMLElement): (() => void) | null {
   const header = element.closest('[data-part="root"]')?.querySelector('[data-part="header"]')
-  if (!header) return () => {}
+  if (!header) return null
   const write = () => element.style.setProperty('--opus-tabular-notice-top', `${header.getBoundingClientRect().height}px`)
   write()
   if (typeof ResizeObserver === 'undefined') return () => {}
@@ -269,18 +269,33 @@ function styleBody<Part extends Component>(Body: Part, table: boolean): Part {
           }
         })
       }
+      // The ref of a status row is made once, so a render that keeps the row keeps its observer too: only a row
+      // that appears or goes starts or stops following the header.
+      const statusRef = (indexed: boolean) => {
+        let followed: HTMLElement | null = null
+        let stop: (() => void) | undefined
+        const release = () => { stop?.(); stop = undefined; followed = null }
+        return {
+          release,
+          ref: (element: unknown) => {
+            placeRow(element, indexed)
+            const next = attrs['virtual'] !== undefined && element instanceof HTMLElement ? element : null
+            if (next === followed) return
+            release()
+            // A row that finds no header yet looks again on its next render.
+            const started = next === null ? null : followHeader(next)
+            if (started !== null) { followed = next; stop = started }
+          },
+        }
+      }
+      const statusRefs = { indexed: statusRef(true), plain: statusRef(false) }
+      onBeforeUnmount(() => { statusRefs.indexed.release(); statusRefs.plain.release() })
       const row = (kind: string, content: string | (VNode | null)[], indexed = true) => {
         const inner = h('div', { class: 'opus-tabular-status__content' }, content)
         // A body bound to a window renders only the rows near the scroll position, and its notice stands at the start
         // of an extent that can be millions of pixels tall; the mark lets the notice follow the scrollport.
         const windowed = attrs['virtual'] === undefined ? {} : { 'data-opus-tabular-virtual': '' }
-        let stopFollowing: (() => void) | undefined
-        const ref = (element: unknown) => {
-          stopFollowing?.()
-          stopFollowing = undefined
-          placeRow(element, indexed)
-          if ('data-opus-tabular-virtual' in windowed && element instanceof HTMLElement) stopFollowing = followHeader(element)
-        }
+        const { ref } = indexed ? statusRefs.indexed : statusRefs.plain
         return table
           ? h('tr', { class: 'opus-tabular-status', 'data-opus-tabular-status': kind, ...windowed, ref }, h('td', { class: 'opus-tabular-status__cell', colspan: 1000 }, [inner]))
           : h('div', { class: 'opus-tabular-status', 'data-opus-tabular-status': kind, ...windowed, role: 'row', ref }, h('div', { class: 'opus-tabular-status__cell', role: 'gridcell' }, [inner]))
