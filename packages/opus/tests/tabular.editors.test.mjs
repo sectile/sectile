@@ -3,7 +3,7 @@ import test from 'node:test'
 import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import {
-  TabularCheckboxEditor, TabularDateEditor, TabularNumberEditor, TabularSelectEditor, TabularTextEditor,
+  AppProvider, TabularCheckboxEditor, TabularDateEditor, TabularNumberEditor, TabularSelectEditor, TabularTextEditor,
   createDataGridComponents, createDataTreeGridComponents, useDataGrid, useDataTreeGrid,
 } from '@sectile/opus'
 
@@ -22,18 +22,18 @@ const response = request => ({
   columnSchema: { revision: request.columnSchemaRevision, columns, headers: [] }, removedRowIDs: [],
 })
 
-function render(use, create, editor, props) {
+function render(use, create, editor, props, { wrap = (_, content) => content(), context } = {}) {
   return renderToString(createSSRApp({
     setup() {
       const grid = use({ source: response })
       const pending = grid.getSnapshot().tabular.state.requestState.pendingRequest
       assert.equal(grid.synchronizeView(response(pending)).ok, true)
       const Grid = create(grid)
-      return () => h(Grid.Provider, null, () => h(Grid.Root, { 'aria-label': 'Tasks' }, () => h(Grid.Body, null, {
+      return () => wrap(h, () => h(Grid.Provider, null, () => h(Grid.Root, { 'aria-label': 'Tasks' }, () => h(Grid.Body, null, {
         default: () => h(Grid.Cell, { column: props.column, rowID: 'a' }, () => h(editor, props)),
-      })))
+      }))))
     },
-  }))
+  }), context)
 }
 
 test('the Opus editors render their native control and the error part inside a grid cell', async () => {
@@ -57,6 +57,20 @@ test('the Opus editors render their native control and the error part inside a g
 
   const checkbox = await render(useDataTreeGrid, createDataTreeGridComponents, TabularCheckboxEditor, { column: 'done' })
   assert.match(checkbox, /<input[^>]*type="checkbox"/)
+})
+
+test('the calendar of the date editor takes its month label from the app locale, not from the server', async () => {
+  // The popup is teleported, so its markup is in the teleport buffer.
+  const label = async props => {
+    const context = {}
+    await render(useDataGrid, createDataGridComponents, TabularDateEditor, { column: 'due' }, {
+      context,
+      wrap: (h, content) => h(AppProvider, { ...props, temporal: { referenceDate: { year: 2026, month: 12, day: 13 } } }, content),
+    })
+    return /data-part="year-view-trigger"[^>]*>([^<]*)</.exec(context.teleports?.body ?? '')?.[1]
+  }
+  assert.equal(await label({ locale: 'ko-KR' }), '2026년 12월')
+  assert.equal(await label({}), 'December 2026')
 })
 
 test('a grid editor is not a tab stop, because the grid cursor moves focus into it', async () => {
