@@ -30,7 +30,7 @@ const compositionSupportSubpaths = {
   transfer: { core: 'transfer', dom: 'transfer', vue: 'transfer' },
   'password-field': { dom: 'password-field', vue: 'password-field' },
   'search-field': { dom: 'search-field', vue: 'search-field' },
-  'tel-field': { core: 'tel-text', dom: 'tel-field', vue: 'tel-field' },
+  'tel-field': { core: ['tel-text', 'tel-format'], dom: 'tel-field', vue: 'tel-field' },
   'email-field': { vue: 'email-field' },
   'url-field': { vue: 'url-field' },
   'time-picker': { temporal: 'time-picker', vue: 'temporal/time-picker' },
@@ -58,7 +58,7 @@ const migrationBaselineIDs = new Set([
 ])
 const isSupportSubpath = (host, subpath) => (
   supportSubpaths.has(subpath)
-  || Object.values(compositionSupportSubpaths).some(projections => projections[host] === subpath)
+  || Object.values(compositionSupportSubpaths).some(projections => [projections[host]].flat().includes(subpath))
   || subpath.startsWith('temporal/')
   || subpath.startsWith('virtual/')
 )
@@ -161,8 +161,9 @@ for (const [support, hosts] of Object.entries(supportHosts)) {
   if (Object.hasOwn(hostCapabilitySubpaths, support) || Object.hasOwn(compositionSupportSubpaths, support)) {
     for (const host of hosts) {
       const pkg = JSON.parse(await readFile(`packages/${host}/package.json`, 'utf8'))
-      const subpath = compositionSupportSubpaths[support]?.[host] ?? support
-      assert.ok(Object.hasOwn(pkg.exports, './' + subpath), `${support}: missing declared ${host} export ./${subpath}.`)
+      for (const subpath of [compositionSupportSubpaths[support]?.[host] ?? support].flat()) {
+        assert.ok(Object.hasOwn(pkg.exports, './' + subpath), `${support}: missing declared ${host} export ./${subpath}.`)
+      }
     }
   }
   const supportEvidence = evidence.support?.[support]
