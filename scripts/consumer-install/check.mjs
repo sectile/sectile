@@ -11,7 +11,9 @@ const absoluteCategoryCeilings = Object.freeze({
   // The explicit sort direction of `toggle-column-sort` brings them to 150,655 bytes (docs/decisions/tabular-async-first-budgets.md).
   // The review fixes of the access, policy, pinned width and capability paths (the pinned extents function and the
   // documentation of the date and cursor semantics) bring them to 152,018 bytes (docs/decisions/tabular-async-first-budgets.md).
-  tabular: { declarations: 152_400, sourceMaps: 260_000 },
+  // The group selection projection with the busy and blocked facts of one group and the documentation of the
+  // group status bring them to 152,595 bytes (docs/decisions/tabular-async-first-budgets.md).
+  tabular: { declarations: 152_700, sourceMaps: 260_000 },
   temporal: { declarations: 65_000, sourceMaps: 220_000 },
   virtual: { declarations: 59_000, sourceMaps: 175_000 },
 })

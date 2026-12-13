@@ -219,7 +219,7 @@ test('GROUP-01: a group is loading while a pending request expands it and failed
   tree.dispose()
 })
 
-test('GROUP-02: failed groups are bounded by the request expansion and a group list names only the groups whose state differs', () => {
+test('GROUP-02: failed groups are bounded by the rows of the view and a group list names only the groups whose state differs', () => {
   const treeColumns = [{ id: 'name' }]
   const groups = Array.from({ length: 20 }, (_, index) => ({ kind: 'group', id: `g${index}`, parentGroupID: null, depth: 0, expanded: index % 2 === 0, cells: { name: `G${index}` } }))
   const tree = createDataTreeGrid({ columns: treeColumns, initialValues: { expansion: groups.filter((group) => group.expanded).map((group) => group.id) } })
@@ -228,7 +228,13 @@ test('GROUP-02: failed groups are bounded by the request expansion and a group l
   assert.equal(tree.failRequest(pendingOf(tree).requestID, { error: 'x' }).ok, true)
   const failed = stateOf(tree).requestState.failedGroups
   assert.deepEqual(failed, groups.filter((group) => !group.expanded).map((group) => group.id), 'only groups the view shows collapsed, in view order')
-  assert.ok(failed.length <= stateOf(tree).expansion.length)
+  assert.ok(failed.length <= groups.length, 'bounded by the rows of the view')
+  assert.equal(tree.requestView().ok, true)
+  assert.equal(tree.synchronizeView(createTabularViewResponse(pendingOf(tree), { columns: treeColumns, rows: groups.map((group) => ({ ...group, expanded: true })) })).ok, true)
+  assert.equal(tree.dispatch({ type: 'set-expansion', expansion: [] }).ok, true)
+  assert.equal(tree.failRequest(pendingOf(tree).requestID, { error: 'x' }).ok, true)
+  assert.deepEqual(stateOf(tree).expansion, [])
+  assert.deepEqual(stateOf(tree).requestState.failedGroups, groups.map((group) => group.id), 'a failed collapse names groups the request expansion no longer holds')
   tree.dispose()
 })
 

@@ -169,8 +169,8 @@ const groupStatusesByRequestState = new WeakMap<object, { readonly view: Tabular
 /**
  * Group rows that are loading or failed, or null when none is. A group is loading while a pending
  * request opens or closes it and the accepted view still shows it otherwise; it is in error after
- * that request failed. Retrying is `request-view`. Built once per request state, so a projection reads
- * it per row in one lookup.
+ * that request failed, for the same query only. Retrying is `request-view`. Built once per request
+ * state, so a projection reads it per row in one lookup.
  */
 export function getTabularGroupStatuses(snapshot: Pick<TabularSnapshot, 'state'>): ReadonlyMap<TabularGroupID, TabularGroupStatus> | null {
   const { requestState, acceptedViewState } = snapshot.state
