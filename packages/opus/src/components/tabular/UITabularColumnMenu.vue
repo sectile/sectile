@@ -3,7 +3,7 @@ import { computed, nextTick, useTemplateRef } from 'vue'
 import { UIMenuButton } from '../menu/menu.composition'
 import { useMessages } from '../shared/opus.messages'
 import UITabularColumnAction from './UITabularColumnAction.vue'
-import { readSort } from './tabular.query'
+import { readSort, readSortRemovable } from './tabular.query'
 import { tabularMessages } from './tabular.messages'
 
 type ColumnMoveTarget = 'start' | 'end' | 'previous' | 'next'
@@ -52,7 +52,8 @@ const region = computed(() => {
 })
 
 const sortRules = computed(() => readSort(controller.snapshot?.value))
-const sorted = computed(() => sortRules.value.some(rule => rule.columnID === column))
+// A column that cannot be removed keeps its rule, so clearing it would offer an action that does nothing.
+const clearable = computed(() => sortRules.value.some(rule => rule.columnID === column) && readSortRemovable(controller.snapshot?.value, column))
 
 const items = computed(() => {
   const text = messages.value
@@ -61,7 +62,7 @@ const items = computed(() => {
     ...sortable ? [
       { id: 'sort-ascending', parentID: null, label: text.sortAscending },
       { id: 'sort-descending', parentID: null, label: text.sortDescending },
-      ...sorted.value ? [{ id: 'clear-sort', parentID: null, label: text.clearSort }] : [],
+      ...clearable.value ? [{ id: 'clear-sort', parentID: null, label: text.clearSort }] : [],
     ] : [],
     ...filtered ? [{ id: 'clear-filter', parentID: null, label: text.clearFilter }] : [],
     { id: 'move-start', parentID: null, label: text.moveToStart, ...leading ? { separatorBefore: true } : {} },

@@ -16,7 +16,8 @@ Object.assign(globalThis, {
   HTMLTableSectionElement: window.HTMLTableSectionElement, ResizeObserver: window.ResizeObserver,
 })
 const { createApp, h } = await import('vue')
-const { TabularColumnVisibility, TabularExpandAll, useDataTable, useDataGrid, useDataTreeGrid } = await import('@sectile/opus')
+const { TabularColumnVisibility, TabularExpandAll, TabularGroupPath, useDataTable, useDataGrid, useDataTreeGrid } = await import('@sectile/opus')
+const { reactive } = await import('vue')
 
 const columns = [{ id: 'name' }, { id: 'team' }, { id: 'score' }]
 const leaf = { kind: 'leaf', id: 'a', cells: { name: 'Ann', team: 'x', score: 1 } }
@@ -118,6 +119,56 @@ test('the expand-all control opens and closes every loaded group of a tree grid'
   await settle()
   assert.deepEqual(controller.getProjection().expansion.expandedRowIDs, [])
   assert.equal(button.textContent.trim(), 'Expand all')
+})
+
+test('the expand-all control finds the open rows by lookup, not by scanning the open list for each row', async t => {
+  const ids = Array.from({ length: 50 }, (_, index) => `row-${index}`)
+  const open = Object.assign([...ids], { includes() { throw new Error('the open list is scanned per row') } })
+  const controller = {
+    snapshot: { value: 0 },
+    getProjection: () => ({ rows: ids.map(id => ({ kind: 'leaf', id })), detailExpansion: open }),
+    dispatch() {},
+  }
+  const container = mount(t, () => h(TabularExpandAll, { controller, target: 'details' }))
+  await settle()
+  assert.equal(container.querySelector('button').textContent.trim(), 'Collapse all', 'every loaded row is open')
+})
+
+test('removing a group from the path moves focus to a neighbouring chip, and to the grid when the path empties', async t => {
+  const state = reactive({ groups: ['region', 'team', 'role'].map(columnID => ({ columnID })) })
+  const controller = {
+    dispatch(event) {
+      state.groups = event.type === 'set-groups' ? [] : state.groups.filter(group => group.columnID !== event.columnID)
+    },
+  }
+  const container = mount(t, () => h('div', [
+    h(TabularGroupPath, { groups: state.groups, controller }),
+    h('div', { 'data-scope': 'data-tree-grid', 'data-part': 'root', tabindex: '-1' }),
+  ]))
+  const buttons = () => Array.from(container.querySelectorAll('ol button'))
+  const press = async button => {
+    button.focus()
+    button.click()
+    await settle()
+  }
+  assert.equal(buttons().length, 4, 'three chips and the clear button')
+
+  await press(buttons()[1])
+  assert.deepEqual(state.groups.map(group => group.columnID), ['region', 'role'])
+  assert.equal(document.activeElement, buttons()[1], 'the chip that took its place holds focus')
+  assert.equal(document.activeElement.textContent.includes('role'), true)
+
+  await press(buttons()[1])
+  assert.equal(document.activeElement, buttons()[0], 'the last chip leaves focus on the one before it')
+
+  await press(buttons()[0])
+  assert.equal(container.querySelector('ol'), null, 'the path is gone with its last group')
+  assert.equal(document.activeElement, container.querySelector('[data-part="root"]'), 'focus moved to the grid, not the page')
+
+  state.groups = [{ columnID: 'region' }, { columnID: 'team' }]
+  await settle()
+  await press(buttons().at(-1))
+  assert.equal(document.activeElement, container.querySelector('[data-part="root"]'), 'clearing the groups moves focus to the grid')
 })
 
 test('the expand-all control opens the detail row of every loaded row', async t => {

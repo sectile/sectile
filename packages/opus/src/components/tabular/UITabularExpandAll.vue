@@ -18,7 +18,9 @@ const messages = useMessages('tabular', tabularMessages)
 const facts = computed(() => readProjection(props.controller))
 const rows = computed(() => props.target === 'groups' ? facts.value.groups : facts.value.leaves)
 const open = computed(() => props.target === 'groups' ? facts.value.expansion : facts.value.detailExpansion)
-const allOpen = computed(() => rows.value.length > 0 && rows.value.every(id => open.value.includes(id)))
+// A Set keeps the check linear in the rows and the open ids, which a long list would make quadratic.
+const openSet = computed(() => new Set(open.value))
+const allOpen = computed(() => rows.value.length > 0 && rows.value.every(id => openSet.value.has(id)))
 const nothing = computed(() => rows.value.length === 0 && open.value.length === 0)
 
 function toggle() {

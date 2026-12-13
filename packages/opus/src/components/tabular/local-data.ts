@@ -183,7 +183,10 @@ function filterKindOf(column: TableColumn): TabularFilterKind {
   }
 }
 
-const LOCAL_POLICIES = Object.freeze({ comparators: createTabularComparators(), predicates: createTabularPredicates() })
+/** How many rows one read of the matching set takes; it stays under the source's row ceiling. */
+const MATCHING_CHUNK = 10_000
+
+const LOCAL_POLICIES =Object.freeze({ comparators: createTabularComparators(), predicates: createTabularPredicates() })
 
 function formatValue(value: TabularWireValue) {
   if (value === null) return ''
@@ -300,6 +303,22 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
     const result = clientSource(request).resolve(request)
     return result.ok && result.value.visibleRowCount.kind === 'known' ? result.value.visibleRowCount.value ?? 0 : props.data.rows.length
   }
+  /**
+   * The ids of every row the current query matches, in the order the query gives them. The rows are all here,
+   * so a bulk selection reads them from the same source that answers the view, a chunk of a page at a time.
+   */
+  function matchingRowIDs(): string[] {
+    if (latest === undefined) return [...rowIDs.value]
+    const ids: string[] = []
+    for (let page = 1; ; page += 1) {
+      const request = { ...latest, access: { kind: 'page', page, itemsPerPage: MATCHING_CHUNK, cursor: null } } as const
+      const result = clientSource(request).resolve(request)
+      if (!result.ok) break
+      for (const row of result.value.rows) if (row.kind === 'leaf') ids.push(row.id)
+      if (result.value.rows.length < MATCHING_CHUNK) break
+    }
+    return ids
+  }
   function source(request: TabularRequest) {
     latest = request
     queried.value = Object.values(request.query).some(descriptors => descriptors.length > 0)
@@ -312,14 +331,21 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
     query: { sort: [], filters: [], groups: [], aggregates: [], pivots: [] }, expansion: [], access,
   }) : undefined
   // The mode is read once, when the component is made: it decides whether the selection column exists.
+  const isSelectable = (id: string) => {
+    const row = rowsByID.value.get(id)
+    return row !== undefined && (props.isRowSelectable?.(row) ?? true)
+  }
+  /** What a person chose as the list the owner reports: "all matching" is named as the selectable rows it covers now. */
+  function chosenRowIDs(next: TabularRowSelection): readonly string[] {
+    if (next.kind === 'explicit-rows') return next.rowIDs
+    const excluded = new Set(next.excludedRowIDs)
+    return matchingRowIDs().filter(id => !excluded.has(id) && isSelectable(id))
+  }
   const selection = {
     selectionMode,
     ...selectable ? {
-      onRowSelectionChange: (next: TabularRowSelection) => listeners['onUpdate:selected']?.(next.kind === 'explicit-rows' ? next.rowIDs : []),
-      isRowSelectable: (id: string) => {
-        const row = rowsByID.value.get(id)
-        return row !== undefined && (props.isRowSelectable?.(row) ?? true)
-      },
+      onRowSelectionChange: (next: TabularRowSelection) => listeners['onUpdate:selected']?.(chosenRowIDs(next)),
+      isRowSelectable: isSelectable,
     } : {},
     // Given a list, the table follows it and reports a person's choice; the caller applies it.
     ...selectable && props.selected !== undefined ? {

@@ -2,8 +2,9 @@ export interface TabularMessages {
   /** Sort button of a column header without its own label, named by the column. */
   readonly sort: (column: string) => string
   /**
-   * Description of a column that is not the first sort rule, such as "2nd sort, descending"; the sort trigger
-   * names it through `aria-describedby` only while two or more columns sort the rows.
+   * Description of a column that takes part in the sort, such as "1st sort, ascending" or "2nd sort, descending",
+   * the first rule included; the sort trigger names it through `aria-describedby` only while two or more columns
+   * sort the rows.
    */
   readonly sortDescription: (details: { readonly position: number; readonly direction: 'ascending' | 'descending' }) => string
   /** Column menu items that sort by the column, or take its sort away. */

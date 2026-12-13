@@ -113,9 +113,19 @@ test('the column menu states a direction and leaves the rule, the comparator and
   await choose('name', 'Sort descending')
   await choose('rank', 'Sort ascending')
   assert.deepEqual(sorts().map(rule => `${rule.columnID}:${rule.comparator}`), ['rank:number'])
-  // A column that cannot be removed keeps its rule when the menu clears the sort.
-  await choose('rank', 'Clear sort')
-  assert.deepEqual(sorts().map(rule => rule.columnID), ['rank'])
+  // A column that cannot be removed keeps its rule, so its menu does not offer to clear it.
+  const itemsOf = async column => {
+    const trigger = container.querySelector(`button[aria-label="${column} column options"]`)
+    trigger.click()
+    await settle()
+    const labels = Array.from(document.getElementById(trigger.getAttribute('aria-controls')).querySelectorAll('[role="menuitem"]')).map(node => node.textContent.trim())
+    trigger.click()
+    await settle()
+    return labels
+  }
+  assert.equal((await itemsOf('rank')).includes('Clear sort'), false)
+  await choose('name', 'Sort ascending')
+  assert.equal((await itemsOf('name')).includes('Clear sort'), true, 'a removable sorted column still offers it')
 })
 
 test('hiding a column from its menu leaves keyboard focus on a neighbouring header instead of the page', async t => {
@@ -129,6 +139,26 @@ test('hiding a column from its menu leaves keyboard focus on a neighbouring head
   assert.notEqual(active, document.body, 'focus did not fall to the page')
   assert.equal(container.contains(active), true)
   assert.equal(active.closest('[data-part="column-header"]')?.textContent.includes('Gamma'), true, 'the header that took its place holds focus')
+})
+
+test('Ctrl+A in a local grid reports the selectable rows it covers, so a controlled selection is not lost', async t => {
+  const data = createTableData({
+    columns: [{ id: 'a', label: 'Alpha' }],
+    rows: ['r1', 'r2', 'r3', 'r4', 'r5'].map(id => ({ id, cells: { a: id } })),
+  })
+  const state = reactive({ selected: ['r1'] })
+  const reported = []
+  const container = mount(t, () => h(DataGrid, {
+    data, label: 'Rows', selectionMode: 'multiple', pageSize: 2, selected: state.selected, isRowSelectable: row => row.id !== 'r3',
+    'onUpdate:selected': next => { reported.push(next); state.selected = [...next] },
+  }))
+  await settle()
+  const cell = container.querySelector('[data-part="body"] [data-part="cell"]:not([data-column-id="$select"])') ?? container.querySelector('[data-part="cell"]')
+  cell.focus()
+  cell.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'a', ctrlKey: true, bubbles: true, cancelable: true }))
+  await settle()
+  assert.deepEqual(reported.at(-1), ['r1', 'r2', 'r4', 'r5'], 'every selectable row of every page, not an empty list')
+  assert.deepEqual(state.selected, ['r1', 'r2', 'r4', 'r5'])
 })
 
 test('removing matching rows while a filter holds moves the page back to the last page that is left', async t => {

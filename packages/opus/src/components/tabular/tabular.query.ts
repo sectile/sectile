@@ -50,6 +50,18 @@ export function readSort(snapshot: unknown): readonly SortRule[] {
   return state?.query?.sort ?? []
 }
 
+/**
+ * Whether a column's sort cycle can end without a rule, from its definition in the accepted view of a snapshot,
+ * whichever profile it came from. A column the view does not describe yet counts as removable.
+ */
+export function readSortRemovable(snapshot: unknown, columnID: string): boolean {
+  type Definition = { readonly id: string; readonly sortRemovable?: boolean }
+  type State = { readonly acceptedViewState?: { readonly view?: { readonly columnSchema?: { readonly columns?: readonly Definition[] } } } }
+  const profile = snapshot as { readonly state?: State; readonly tabular?: unknown } | null | undefined
+  const state = profile?.tabular === undefined ? profile?.state : (profile.tabular as typeof profile).state
+  return state?.acceptedViewState?.view?.columnSchema?.columns?.find(column => column.id === columnID)?.sortRemovable !== false
+}
+
 /** A Table, Grid or TreeGrid controller as the column and expansion controls read it. */
 export interface TabularProjectionController {
   readonly snapshot?: { readonly value: unknown }
