@@ -62,8 +62,9 @@ const DataGrid = createDataGridComponents(grid)
         </DataGrid.Header>
         <DataGrid.Body v-slot="{ row }">
           <DataGrid.Cell column="title">
-            <!-- When the source's value changes while the editor is open, editConflict carries the new value and the person chooses. -->
-            <UITabularTextEditor v-slot="{ editConflict, commit: save, cancel }" column="title" :aria-label="`${row.cells.title} 새 곡명`">
+            <!-- When the source's value changes while the editor is open, editConflict carries the new value and the person chooses.
+                 `blur="keep"` leaves the edit open when focus moves to the button that changes the server value. -->
+            <UITabularTextEditor v-slot="{ editConflict, commit: save, cancel }" column="title" blur="keep" :aria-label="`${row.cells.title} 새 곡명`">
               <span v-if="editConflict" class="conflict-editor">
                 <span>서버 값이 {{ editConflict.sourceValue }}(으)로 바뀌었습니다.</span>
                 <UIButton size="sm" variant="outline" @click="save()">내 값으로 저장</UIButton>

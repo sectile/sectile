@@ -9,9 +9,11 @@ const message = ref('곡명 편집 버튼을 누른 뒤 서버 값을 바꿔 보
 
 // Another listener's edit reaches the service: the first track gets a new title there, then the grid reads again.
 const reloadRequest = ref(0)
+// Each press gives the title another edition, so every press is a change the open editor can conflict with.
+const editions = ['리마스터', '라이브', '어쿠스틱']
 function changeOnServer() {
   const first = rows[0] as { title: string }
-  first.title = `${first.title.replace(/ \(리마스터\)$/, '')} (리마스터)`
+  first.title = `${first.title.replace(/ \([^)]+\)$/, '')} (${editions[reloadRequest.value % editions.length]})`
   publish()
   reloadRequest.value += 1
 }
