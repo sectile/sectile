@@ -731,10 +731,9 @@ class DOMDataTable implements DataTableConnection {
       // An owner reachable by script only leaves the tab order again when focus leaves it.
       if (!owner.hasAttribute('tabindex')) {
         owner.setAttribute('tabindex', '-1')
-        const dispose = bindEvent(this.#scope, owner, 'blur', () => {
-          dispose()
-          owner.removeAttribute('tabindex')
-        })
+        // Leaving focus and ending the connection both put the owner back as it was.
+        const release = this.#scope.retain(() => { stop(); owner.removeAttribute('tabindex') })
+        const stop = bindEvent(this.#scope, owner, 'blur', release)
       }
       owner.focus({ preventScroll: true })
     })

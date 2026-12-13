@@ -63,6 +63,23 @@ test('DOM DataTable cell: focus on a control the host removes from its cell move
   connection.disconnect()
 })
 
+test('DOM DataTable cell: a connection that ends while the cell holds focus removes the tabindex it added', async () => {
+  const { connection, document, target, remove } = mount()
+  remove()
+  await settle()
+  assert.equal(holds(document, target), true)
+  assert.equal(target.getAttribute('tabindex'), '-1')
+  connection.disconnect()
+  assert.equal(target.hasAttribute('tabindex'), false, 'a disconnected table leaves no tabindex behind')
+  const { connection: other, document: otherDocument, target: otherTarget, remove: otherRemove } = mount()
+  otherTarget.setAttribute('tabindex', '0')
+  otherRemove()
+  await settle()
+  other.disconnect()
+  assert.equal(otherTarget.getAttribute('tabindex'), '0', 'a tabindex the host set stays')
+  assert.equal(otherDocument.body.contains(otherTarget), true)
+})
+
 test('DOM DataTable cell: a cell that was focusable keeps its tabindex', async () => {
   const { connection, document, target, remove } = mount()
   target.setAttribute('tabindex', '0')
