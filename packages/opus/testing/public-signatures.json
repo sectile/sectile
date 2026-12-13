@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "39079016ed4dc423e95ec674f24abd32309b41014d96e006ed7e65a5378e77b8",
+  "fingerprint": "b1ec3311254821b23d2e0b0c032bfe6b7c2e56d94e2224ff78d8680e6b3f9225",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -1035,7 +1035,7 @@
     },
     {
       "path": "dist/components/tabular/UITabularCopyButton.vue.d.ts",
-      "sha256": "c894716990f8d47df644f5d0ec39bf9597d4eec076d0966b10439732de47a9ea"
+      "sha256": "32414e4628aad3dddf96e2f6f1e9ea72aa2ecc18d4ba75e90ed1717b0ef5e764"
     },
     {
       "path": "dist/components/tabular/UITabularDateEditor.vue.d.ts",
@@ -1087,7 +1087,7 @@
     },
     {
       "path": "dist/components/tabular/local-data.d.ts",
-      "sha256": "13603c3e102f527a1ef01f36c4448d9e86dfa29071285cfee3e83dc1052e6fae"
+      "sha256": "b7a21a8c6266acdb618a58be67bf82cd01d554e9f2298c13655e1a73306e9e5e"
     },
     {
       "path": "dist/components/tabular/source.d.ts",
@@ -1103,7 +1103,7 @@
     },
     {
       "path": "dist/components/tabular/tabular.messages.d.ts",
-      "sha256": "e7ecceeed149ce1a983bfc33871d6ca686bf2365940ed9725c685ebaed5c5b41"
+      "sha256": "f8c4104232743c9f0d2e3a1d38b14f5606acb9490a1ed134b40c6376753d8faa"
     },
     {
       "path": "dist/components/tabular/tabular.query.d.ts",
