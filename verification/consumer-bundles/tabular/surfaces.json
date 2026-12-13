@@ -135,6 +135,7 @@
         "projectTabularSpans",
         "reconcileTabularState",
         "resolveTabularColumnExtents",
+        "resolveTabularPinnedExtents",
         "setTabularColumnVisibility",
         "tryCreateTabularModel",
         "tryCreateTabularState",

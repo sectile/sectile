@@ -10848,6 +10848,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "tabular:./model:resolveTabularPinnedExtents",
+      "package": "tabular",
+      "subpath": "./model",
+      "exportName": "resolveTabularPinnedExtents",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "tabular:./model:setTabularColumnVisibility",
       "package": "tabular",
       "subpath": "./model",

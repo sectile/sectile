@@ -7,7 +7,7 @@
     {
       "group": "model",
       "tests": 8,
-      "sha256": "fa19d090de9d8c73698c38c08e433cfa4403218fc312ba87a9c13033fd187a4b"
+      "sha256": "fab287bf1517e283e221284f1916648f6d7375b058d4973ea7aeff05239ccced"
     },
     {
       "group": "source",
@@ -17,7 +17,7 @@
     {
       "group": "columns",
       "tests": 14,
-      "sha256": "357d2043c18a28e24364932339f4d74058125c2ae7605e4f1ba9bdcd49fa6896"
+      "sha256": "3b3ad145f97c1d657f9c4fa6f72d64d99d24ab75fe4d4880656778074bd553a4"
     },
     {
       "group": "selection",
@@ -78,9 +78,9 @@
     }
   },
   "footprint": {
-    "javascriptBytes": 314181,
-    "declarationBytes": 150655,
-    "sourceMapBytes": 232003,
+    "javascriptBytes": 317908,
+    "declarationBytes": 152018,
+    "sourceMapBytes": 235084,
     "packedBytes": 167972,
     "declarationFiles": 29,
     "publicSubpaths": 11
