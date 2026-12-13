@@ -22,6 +22,11 @@ import { TextField, type TextFieldExpose } from '../text.js'
 
 export type TextFieldMessages = (issue: TextFieldIssue, details: TextIssueDetails) => string
 
+/**
+ * The attributes of a validated text field, for typing a consumer's props. `disabled`, `readonly`, `required`, `name`
+ * and `form` are listed here but the components do not declare them as props, so `$props` omits them: they reach the
+ * inner text field as attributes when written, which lets Form tell an authored value from an inherited default.
+ */
 export interface ValidatedTextFieldProps {
   readonly modelValue?: string | undefined
   readonly defaultValue?: string | undefined

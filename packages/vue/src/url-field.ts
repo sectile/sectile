@@ -8,6 +8,7 @@ import {
   type ValidatedTextFieldProps,
 } from './input/validated-text.js'
 
+/** The attributes of a URL field. `disabled`, `readonly`, `required`, `name` and `form` are attributes, not declared props (see `ValidatedTextFieldProps`). */
 export type UrlFieldProps = ValidatedTextFieldProps
 export type UrlFieldMessages = TextFieldMessages
 export type UrlFieldExpose = ValidatedTextFieldExpose

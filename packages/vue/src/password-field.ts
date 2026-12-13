@@ -25,6 +25,11 @@ export interface PasswordFieldRootProps {
   readonly asChild?: boolean
 }
 export interface PasswordFieldRootSlotProps { readonly revealed: boolean; readonly disabled: boolean; readonly: boolean }
+/**
+ * The attributes of the input part. `name`, `form` and `required` are listed for typing but the component does not
+ * declare them as props, so `$props` omits them: they reach the text input as attributes when written, which lets Form
+ * tell an authored value from an inherited default.
+ */
 export interface PasswordFieldInputProps {
   readonly modelValue?: string
   readonly defaultValue?: string

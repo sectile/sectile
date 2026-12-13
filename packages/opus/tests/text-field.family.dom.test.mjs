@@ -48,10 +48,11 @@ test('validity messages follow the provided language and the URL example follows
     h(AppProvider, { messages: koMessages }, () => h('form', [
       h(EmailField, { label: 'Mail', required: true }),
       h(UrlField, { label: 'Site', schemes: ['https'] }),
+      h(UrlField, { label: 'Contact', schemes: ['mailto'] }),
     ])),
     h(UrlField, { label: 'English site' }),
   ]))
-  const [email, url, english] = container.querySelectorAll('input')
+  const [email, url, contact, english] = container.querySelectorAll('input')
   assert.equal(email.validationMessage, '값을 입력하세요.')
   await type(email, 'nope')
   assert.equal(email.validationMessage, '이메일 주소 형식으로 입력하세요. 예: name@example.com')
@@ -61,6 +62,8 @@ test('validity messages follow the provided language and the URL example follows
   assert.equal(url.validationMessage, 'https://로 시작하는 전체 주소를 입력하세요. 예: https://example.com')
   await type(url, 'ftp://example.com/file')
   assert.equal(url.validationMessage, 'https 주소만 입력할 수 있습니다.')
+  await type(contact, 'example.com')
+  assert.equal(contact.validationMessage, 'mailto:로 시작하는 전체 주소를 입력하세요.', 'a scheme without a host is named, not shown as mailto://example.com')
   await type(english, 'ftp://example.com/file')
   assert.equal(english.validationMessage, 'Only http, https addresses are accepted.')
   assert.deepEqual(errors, [])

@@ -2,6 +2,11 @@ import { defineComponent, h, mergeProps, onBeforeUnmount, onMounted, shallowRef,
 import { connectSearchField, type SearchFieldConnection, type SearchReason } from '@sectile/dom/search-field'
 import { TextField, type TextFieldExpose } from './text.js'
 
+/**
+ * The attributes of a search field. `disabled`, `readonly`, `name` and `form` are listed for typing but the component
+ * does not declare them as props, so `$props` omits them: they reach the text input as attributes when written, which
+ * lets Form tell an authored value from an inherited default.
+ */
 export interface SearchFieldProps {
   readonly modelValue?: string
   readonly defaultValue?: string

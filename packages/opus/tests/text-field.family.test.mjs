@@ -84,12 +84,15 @@ test('the search field shows loading as a status without a busy state, and the t
 })
 
 test('inside a form field the fields take the label, the name and the field state without declaring them', async () => {
-  for (const [component, extra] of [[EmailField, {}], [UrlField, {}], [SearchField, {}], [PasswordField, { autocomplete: 'current-password' }]]) {
+  for (const [component, extra] of [[EmailField, {}], [UrlField, {}], [SearchField, {}], [TelField, {}], [PasswordField, { autocomplete: 'current-password' }]]) {
     const html = await renderHTML(Form, {}, {
       default: () => h(FormField, { name: 'value', label: 'Value', required: true, disabled: true }, { default: () => h(component, extra) }),
     })
     const input = inputOf(html)
-    assert.equal(input.attrs.get('name'), 'value')
+    // The tel field submits its canonical value through a hidden input, so the name sits there and not on the text input.
+    const named = component === TelField ? renderedElements(html).find(element => element.tag === 'input' && element.attrs.get('type') === 'hidden') : input
+    assert.equal(named.attrs.get('name'), 'value')
+    if (component === TelField) assert.ok(named.attrs.has('disabled'), 'the hidden input of the tel field is disabled with the field')
     assert.ok(input.attrs.has('required'), `${component.__name ?? 'field'} inherits required`)
     assert.ok(input.attrs.has('disabled'), `${component.__name ?? 'field'} inherits disabled`)
     assert.match(html, new RegExp(`for="${input.attrs.get('id')}"`))

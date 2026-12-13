@@ -8,6 +8,7 @@ import {
   type ValidatedTextFieldProps,
 } from './input/validated-text.js'
 
+/** The attributes of an email field. `disabled`, `readonly`, `required`, `name` and `form` are attributes, not declared props (see `ValidatedTextFieldProps`). */
 export type EmailFieldProps = Omit<ValidatedTextFieldProps, 'schemes'>
 export type EmailFieldMessages = TextFieldMessages
 export type EmailFieldExpose = ValidatedTextFieldExpose
