@@ -118,7 +118,11 @@ export interface InternalFlatViewOptions {
   readonly visible?: readonly string[]
   readonly overrides?: InternalColumnOverrides
   readonly access?: Parameters<ReturnType<typeof createInternalResolver>['initialView']>[0]['access']
-  readonly query?: typeof internalFlatQuery
+  /**
+   * The query the first view answers. A resolver remembers the rows of one query per query revision, so a view for
+   * another query has to come from this option; a second `initialView` call on the same resolver repeats the first answer.
+   */
+  readonly query?: Parameters<ReturnType<typeof createInternalResolver>['initialView']>[0]['query']
 }
 
 /** The resolver and the first view of a flat table or grid over a subject's records. */

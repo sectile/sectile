@@ -6,7 +6,7 @@ import { internalPlaylistColumns, internalPlaylistTrackCount } from './internal-
 import { internalStudioColumns } from './internal-subject-studio.ts'
 
 export { createInternalDriveTree, flattenInternalDriveTree, internalDriveColumns } from './internal-subject-drive.ts'
-export { createInternalLibraryTitles, internalLibraryColumns } from './internal-subject-library.ts'
+export { createInternalLibraryTitles, internalLibraryColumns, internalLibrarySnapshotDay } from './internal-subject-library.ts'
 export { createInternalLodgingRooms, internalLodgingColumns } from './internal-subject-lodging.ts'
 export { createInternalPlaylistTracks, internalPlaylistColumns } from './internal-subject-playlist.ts'
 export { createInternalStudioSchedule, internalStudioColumns } from './internal-subject-studio.ts'
