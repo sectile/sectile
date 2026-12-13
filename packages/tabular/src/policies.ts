@@ -9,7 +9,7 @@ import type {
 } from './tabular.contracts.js'
 
 export interface TabularComparatorOptions {
-  /** Collation locale. Pass it on both sides of a client and server pair so results agree. */
+  /** Collation locale; `en-US` unless set, never the host's, so both sides of a client and server pair agree. */
   readonly locale?: string | readonly string[]
   /** Replaces the default `Intl.Collator`; `locale` is then ignored. */
   readonly collator?: Intl.Collator
@@ -40,7 +40,7 @@ export type TabularPredicates = Readonly<Record<TabularPredicateKey, TabularBuil
  */
 export function createTabularComparators(options: TabularComparatorOptions = {}): TabularComparators {
   const collator = options.collator
-    ?? new Intl.Collator(options.locale as string | string[] | undefined, { numeric: true, sensitivity: 'variant' })
+    ?? new Intl.Collator((options.locale ?? 'en-US') as string | string[], { numeric: true, sensitivity: 'variant' })
   return Object.freeze({
     text: (left, right) => collator.compare(String(left), String(right)),
     number: (left, right) => order(toNumber(left), toNumber(right)),

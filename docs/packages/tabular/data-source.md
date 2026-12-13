@@ -117,7 +117,7 @@ A response may report the total (`known`), or leave it unknown. A block shorter 
 - `toTabularWireRequest(request)` returns a fresh copy with a fixed key order, so equal requests serialize to equal text.
 - `parseTabularWireRequest(input, limits)` admits a parsed body with the shape, identity and size checks of the client, using the server's own ceilings.
 - `validateTabularQuery(query, columnSchema, limits)` checks that every sorted, filtered, grouped, aggregated or pivoted column exists and declares the capability.
-- `resolveClientTabularRequest(source, request)` over `createClientTabularSource` with `createTabularPredicates()` and `createTabularComparators()` answers exactly as a client table would, which is how a server and a client stay in agreement. The collation locale is not part of a query: pass the same explicit `locale` to both factories on both sides.
+- `resolveClientTabularRequest(source, request)` over `createClientTabularSource` with `createTabularPredicates()` and `createTabularComparators()` answers exactly as a client table would, which is how a server and a client stay in agreement. The collation locale is not part of a query: both factories collate in `en-US` unless given a `locale`, never in the host's default locale, so pass the same explicit `locale` on both sides when you change it.
 
 ```ts
 const parsed = parseTabularWireRequest(JSON.parse(body), { maxRows: 1_000 })

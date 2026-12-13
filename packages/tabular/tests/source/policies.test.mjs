@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import test from 'node:test'
 import { createTabularComparators, createTabularPredicates } from '../../.verification-dist/policies.js'
 import { createClientTabularSource, resolveClientTabularRequest } from '../../.verification-dist/source/source.js'
@@ -20,6 +21,22 @@ test('Q5: text comparator collates numerically and honors the locale and collato
   const spread = { ...createTabularComparators(), text: () => 7 }
   assert.equal(spread.text('a', 'b'), 7)
   assert.equal(typeof spread.number, 'function')
+})
+
+test('Q5: the default text collation is the same whatever the host default locale is', () => {
+  const script = `
+    import { createTabularComparators } from ${JSON.stringify(new URL('../../.verification-dist/policies.js', import.meta.url).href)}
+    const { text } = createTabularComparators()
+    console.log(JSON.stringify(['z', 'ä', 'a', 'o', 'ö', 'item 10', 'item 2'].sort(text)))
+  `
+  const order = (locale) => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', script], {
+    encoding: 'utf8', env: { ...process.env, LC_ALL: locale, LANG: locale, LANGUAGE: locale.split('.')[0] },
+  }).trim())
+  const english = ['a', 'ä', 'item 2', 'item 10', 'o', 'ö', 'z']
+  assert.deepEqual(order('en_US.UTF-8'), english)
+  // Swedish collation would place `ä` and `ö` after `z`; the host default must not reach the server's order.
+  assert.deepEqual(order('sv_SE.UTF-8'), english)
+  assert.deepEqual(order('de_DE.UTF-8'), english)
 })
 
 test('Q5: blank strings are not numbers and keep their place after every number', () => {
