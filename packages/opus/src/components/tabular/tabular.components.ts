@@ -180,20 +180,6 @@ function styleRoot<Part extends Component>(Root: Part, handle: readonly string[]
   }) as unknown as Part
 }
 
-/**
- * The failure notice leaves as soon as the retry starts, and focus on its button would leave with it and fall to
- * the page. The retry hands focus to the root first, which is not a tab stop of its own, so the reader stays in the
- * table (a grid root puts it back on its current cell).
- */
-function retryFrom(event: Event, retry: () => void) {
-  const root = event.currentTarget instanceof Element ? event.currentTarget.closest<HTMLElement>('[data-part="root"]') : null
-  if (root !== null) {
-    if (!root.hasAttribute('tabindex')) root.tabIndex = -1
-    root.focus({ preventScroll: true })
-  }
-  retry()
-}
-
 type StatusScope = { readonly status: string, readonly error?: unknown, readonly retryable?: boolean, retry?: () => void }
 
 /**
@@ -267,7 +253,7 @@ function styleBody<Part extends Component>(Body: Part, table: boolean): Part {
         empty: ({ status }: StatusScope) => row(status, emptyText(status)),
         error: ({ retryable, retry, status }: StatusScope) => row('error', [
           h('span', { role: 'alert' }, messages.value.loadFailed),
-          retryable !== false && retry ? h(UIButton, { size: 'sm', variant: 'soft', onClick: (event: Event) => retryFrom(event, retry) }, () => messages.value.retry) : null,
+          retryable !== false && retry ? h(UIButton, { size: 'sm', variant: 'soft', onClick: retry }, () => messages.value.retry) : null,
         ], status !== 'error-refetch'),
         // One unloaded range of a window: placeholder rows that are as tall as the rows they stand for.
         gap: () => h('div', { class: 'opus-tabular-gap', 'aria-hidden': 'true' }),

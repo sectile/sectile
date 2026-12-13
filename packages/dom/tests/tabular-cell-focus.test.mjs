@@ -102,3 +102,32 @@ test('DOM DataTable cell: a cell removed with its control, or a disconnected tab
   await settle()
   assert.equal(holds(second.document, second.document.body), true, 'a disconnected table restores nothing')
 })
+
+// The failure notice of a body is a row outside every cell, and its retry button leaves with the notice the moment
+// the retry starts, so the table itself is the stable owner of the focus.
+test('DOM DataTable body notice: focus on a control the host removes from a notice row moves to the table', async () => {
+  const window = new Window()
+  const { document } = window
+  const table = document.createElement('table')
+  const body = document.createElement('tbody')
+  body.setAttribute('data-part', 'body')
+  table.append(body)
+  document.body.append(table)
+  const connection = createDataTable({ columns, table })
+  const row = document.createElement('tr')
+  const notice = document.createElement('td')
+  const control = document.createElement('button')
+  body.append(row)
+  row.append(notice)
+  notice.append(control)
+  control.focus()
+  assert.equal(holds(document, control), true)
+  control.dispatchEvent(new window.FocusEvent('focusout', { bubbles: true, relatedTarget: null }))
+  row.remove()
+  await settle()
+  assert.equal(holds(document, table), true, 'the table holds focus')
+  assert.equal(table.getAttribute('tabindex'), '-1', 'the table is focusable by script only while it holds focus')
+  table.blur()
+  assert.equal(table.hasAttribute('tabindex'), false, 'the table leaves the tab order again')
+  connection.disconnect()
+})

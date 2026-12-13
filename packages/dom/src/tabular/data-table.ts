@@ -708,28 +708,35 @@ class DOMDataTable implements DataTableConnection {
    * still connected, the same as a click on the page body, so a focus that left to nowhere is told apart a
    * microtask later: only an element that is gone was removed. A cell that left with its control, or focus the host
    * moved meanwhile, takes nothing.
+   *
+   * A control of a notice row of the body, such as the retry button of a failure notice, is in no cell and leaves
+   * with the notice as soon as the retry starts; the table is its stable owner, and a grid puts the focus on
+   * its current cell.
    */
   #focusLeft(event: FocusEvent): void {
     const target = event.target as Element | null
     const cell = target?.closest('[data-part="cell"]') as HTMLTableCellElement | null | undefined
-    if (event.relatedTarget !== null || cell == null || cell === target) return
-    const document = cell.ownerDocument
+    const owner = cell ?? (target?.closest('[data-part="body"]') == null ? null : this.#options.table)
+    if (event.relatedTarget !== null || owner == null || owner === target) return
+    const document = owner.ownerDocument
     if (!document.hasFocus()) return
     queueMicrotask(() => {
-      if (!this.#scope.active || target?.isConnected !== false || !cell.isConnected) return
+      if (!this.#scope.active || target?.isConnected !== false || !owner.isConnected) return
       const focused = document.activeElement
       if (focused !== null && focused !== document.body && focused !== document.documentElement) return
-      const address = { rowID: cell.getAttribute('data-row-id') ?? '', columnID: cell.getAttribute('data-column-id') ?? '' }
-      if (this.#cells.get(cellKey(address))?.element !== cell) return
-      // A cell reachable by script only leaves the tab order again when focus leaves it.
-      if (!cell.hasAttribute('tabindex')) {
-        cell.setAttribute('tabindex', '-1')
-        const dispose = bindEvent(this.#scope, cell, 'blur', () => {
+      if (cell != null) {
+        const address = { rowID: cell.getAttribute('data-row-id') ?? '', columnID: cell.getAttribute('data-column-id') ?? '' }
+        if (this.#cells.get(cellKey(address))?.element !== cell) return
+      }
+      // An owner reachable by script only leaves the tab order again when focus leaves it.
+      if (!owner.hasAttribute('tabindex')) {
+        owner.setAttribute('tabindex', '-1')
+        const dispose = bindEvent(this.#scope, owner, 'blur', () => {
           dispose()
-          cell.removeAttribute('tabindex')
+          owner.removeAttribute('tabindex')
         })
       }
-      cell.focus({ preventScroll: true })
+      owner.focus({ preventScroll: true })
     })
   }
 

@@ -21,6 +21,16 @@ if (!('rows' in window.HTMLTableSectionElement.prototype)) {
     get() { return Object.assign(Array.from(this.children).filter(child => child.localName === 'tr'), { item(index) { return this[index] ?? null } }) },
   })
 }
+// Chromium reports the removal of the focused element as a `focusout` without a related target while the element
+// is still connected; happy-dom reports nothing, so a removal says it the way the browser does.
+const removeChild = window.Node.prototype.removeChild
+window.Node.prototype.removeChild = function (child) {
+  const focused = document.activeElement
+  if (focused !== null && focused !== document.body && child.contains(focused)) {
+    focused.dispatchEvent(new window.FocusEvent('focusout', { bubbles: true, relatedTarget: null }))
+  }
+  return removeChild.call(this, child)
+}
 const { createApp, h } = await import('vue')
 const { createDataTableComponents, createDataGridComponents, createTabularSource, useDataTable, useDataGrid } = await import('@sectile/opus')
 
