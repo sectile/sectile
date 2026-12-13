@@ -81,6 +81,11 @@
       "import": "./dist/editing/tel-text.js",
       "default": "./dist/editing/tel-text.js"
     },
+    "./tel-format": {
+      "types": "./dist/editing/tel-format.d.ts",
+      "import": "./dist/editing/tel-format.js",
+      "default": "./dist/editing/tel-format.js"
+    },
     "./grid": {
       "types": "./dist/structures/grid.d.ts",
       "import": "./dist/structures/grid.js",
