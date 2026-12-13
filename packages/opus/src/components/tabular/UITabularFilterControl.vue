@@ -71,6 +71,9 @@ watch(filter, value => {
 function typeText(text: string | number) {
   draft.value = String(text)
   textWrite.push(draft.value)
+  // An emptied field, by the clear button, Escape or deleting the text, removes the filter at once. The search
+  // field requests only a query it requested before, and the pause here applies text the field never requested.
+  if (draft.value === '') textWrite.flush()
 }
 // A number field and a date field settle a value (on Enter, a blur, a step or a picked day), so the bound filters at once.
 function setBound(end: 'min' | 'max', text: string | null) {

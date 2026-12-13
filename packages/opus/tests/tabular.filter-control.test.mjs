@@ -100,6 +100,27 @@ test('the text filter is a search field that keeps the controller debounce, flus
   assert.deepEqual(filters(controller), [], 'clearing a settled search removes the filter at once')
 })
 
+test('clearing a query that the control applied after its own pause removes the filter at once', async t => {
+  const { controller, container } = mount(t, { column: 'score', kind: 'text', label: 'Score text', debounce: 200 })
+  const input = container.querySelector('input')
+  const drain = async () => { for (let turn = 0; turn < 6; turn++) await nextTick(); await new Promise(resolve => setTimeout(resolve, 0)) }
+  const typeAndWait = async text => {
+    input.focus(); input.value = text
+    input.dispatchEvent(new window.Event('input', { bubbles: true }))
+    await new Promise(resolve => setTimeout(resolve, 280))
+  }
+  await typeAndWait('abc')
+  assert.deepEqual(filters(controller), [{ id: 'score', predicate: 'contains', value: 'abc' }], 'the pause applied the query without Enter or blur')
+  container.querySelector('.opus-clear-button').click()
+  await drain()
+  assert.equal(input.value, ''); assert.deepEqual(filters(controller), [], 'the clear button does not wait for the pause')
+  await typeAndWait('xyz')
+  assert.equal(filters(controller)[0].value, 'xyz')
+  input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+  await drain()
+  assert.equal(input.value, ''); assert.deepEqual(filters(controller), [], 'Escape clears the filter at once too')
+})
+
 test('a typed date writes the ISO day the native date input did, and emptying it removes the bound', async t => {
   const { controller, container } = mount(t, { column: 'due', kind: 'date' })
   const [from] = container.querySelectorAll('input')
