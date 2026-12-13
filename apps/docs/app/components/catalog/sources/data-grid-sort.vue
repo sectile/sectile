@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { createDataGridComponents, useDataGrid } from '@sectile/opus'
-import { watchEffect } from 'vue'
+import { watch, watchEffect } from 'vue'
 
 type Options = NonNullable<Parameters<typeof useDataGrid>[0]>
 
@@ -13,6 +13,9 @@ const { resolve, initialView, query } = defineProps<{
 // The sort rules in priority order, for the application to show.
 const sort = defineModel<readonly { columnID: string; direction: 'ascending' | 'descending' }[]>('sort', { default: () => [] })
 
+// The grid's load status, for the application to show while a sort is on its way or has failed.
+const status = defineModel<ReturnType<typeof useDataGrid>['status']['value']>('status', { default: 'not-loaded' })
+
 const access = { kind: 'page', page: 1, itemsPerPage: 50, cursor: null } as const
 
 const grid = useDataGrid({
@@ -22,6 +25,8 @@ const grid = useDataGrid({
   defaultQuery: query,
 })
 const DataGrid = createDataGridComponents(grid)
+
+watch(grid.status, value => { status.value = value }, { immediate: true })
 
 watchEffect(() => {
   sort.value = grid.snapshot.value.tabular.state.query.sort.map(({ columnID, direction }) => ({ columnID, direction }))

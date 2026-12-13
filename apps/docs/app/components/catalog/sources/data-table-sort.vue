@@ -7,6 +7,7 @@ export interface SortRule {
 
 <script setup lang="ts">
 import { createDataTableComponents, useDataTable } from '@sectile/opus'
+import { watch } from 'vue'
 
 type Options = NonNullable<Parameters<typeof useDataTable>[0]>
 
@@ -25,6 +26,10 @@ const table = useDataTable({
   onQueryChange: query => { sort.value = query.sort },
 })
 const DataTable = createDataTableComponents(table)
+
+// The table's load status, for the application to show while a sort is on its way or has failed.
+const status = defineModel<typeof table.status.value>('status', { default: 'not-loaded' })
+watch(table.status, value => { status.value = value }, { immediate: true })
 </script>
 
 <template>
@@ -50,16 +55,14 @@ const DataTable = createDataTableComponents(table)
             </DataTable.ColumnHeader>
           </DataTable.HeaderRow>
         </DataTable.Header>
-        <DataTable.Body manual v-slot="{ rows }">
-          <UITabularRows>
-            <DataTable.Row v-for="row in rows" :key="row.id" :row-i-d="row.id">
-              <DataTable.Cell :row-i-d="row.id" column="callNumber" data-opus-tabular-numeric>{{ row.cells.callNumber }}</DataTable.Cell>
-              <DataTable.Cell :row-i-d="row.id" column="title" data-opus-tabular-primary>{{ row.cells.title }}</DataTable.Cell>
-              <DataTable.Cell :row-i-d="row.id" column="author">{{ row.cells.author }}</DataTable.Cell>
-              <DataTable.Cell :row-i-d="row.id" column="category">{{ row.cells.category }}</DataTable.Cell>
-              <DataTable.Cell :row-i-d="row.id" column="publishedYear" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ row.cells.publishedYear }}</DataTable.Cell>
-            </DataTable.Row>
-          </UITabularRows>
+        <DataTable.Body>
+          <template #default="{ row }">
+            <DataTable.Cell column="callNumber" data-opus-tabular-numeric>{{ row.cells.callNumber }}</DataTable.Cell>
+            <DataTable.Cell column="title" data-opus-tabular-primary>{{ row.cells.title }}</DataTable.Cell>
+            <DataTable.Cell column="author">{{ row.cells.author }}</DataTable.Cell>
+            <DataTable.Cell column="category">{{ row.cells.category }}</DataTable.Cell>
+            <DataTable.Cell column="publishedYear" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ row.cells.publishedYear }}</DataTable.Cell>
+          </template>
         </DataTable.Body>
       </DataTable.Root>
     </DataTable.Provider>

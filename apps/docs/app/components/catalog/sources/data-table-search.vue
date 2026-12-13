@@ -22,6 +22,10 @@ const table = useDataTable({
 })
 const DataTable = createDataTableComponents(table)
 
+// The table's load status, for the application to show while a search is on its way or has failed.
+const status = defineModel<typeof table.status.value>('status', { default: 'not-loaded' })
+watch(table.status, value => { status.value = value }, { immediate: true })
+
 // One global search filter looks for every word in the title and the author; a blank or disabled search removes it.
 watch(() => [search, enabled] as const, ([text, on]) => {
   if (on && text.trim() !== '') {

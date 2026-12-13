@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { createDataTableComponents, useDataTable } from '@sectile/opus'
-import { watchEffect } from 'vue'
+import { watch, watchEffect } from 'vue'
 
 type Options = NonNullable<Parameters<typeof useDataTable>[0]>
 
@@ -19,6 +19,11 @@ const table = useDataTable({
 const DataTable = createDataTableComponents(table)
 
 const matching = defineModel<number>('matching')
+
+// The table's load status, for the application to show while a filter is on its way or has failed.
+const status = defineModel<typeof table.status.value>('status', { default: 'not-loaded' })
+
+watch(table.status, value => { status.value = value }, { immediate: true })
 
 watchEffect(() => {
   const state = table.acceptedViewState.value

@@ -7,7 +7,7 @@ export interface SortRule {
 
 <script setup lang="ts">
 import { createDataTableComponents, useDataTable } from '@sectile/opus'
-import { watchEffect } from 'vue'
+import { watch, watchEffect } from 'vue'
 
 type Options = NonNullable<Parameters<typeof useDataTable>[0]>
 
@@ -28,6 +28,11 @@ const table = useDataTable({
   onQueryChange: query => { sort.value = query.sort },
 })
 const DataTable = createDataTableComponents(table)
+
+// The table's load status, for the application to show while a change is on its way or has failed.
+const status = defineModel<typeof table.status.value>('status', { default: 'not-loaded' })
+
+watch(table.status, value => { status.value = value }, { immediate: true })
 
 watchEffect(() => {
   const state = table.acceptedViewState.value
