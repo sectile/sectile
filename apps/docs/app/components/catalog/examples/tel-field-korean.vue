@@ -13,7 +13,7 @@ const issueLabels: Readonly<Record<string, string>> = {
 </script>
 
 <template>
-  <InternalExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }" preview-inline-size="26rem">
     <Example v-model:issue="issue" v-model:result="result" />
     <template #footer>
       <output>

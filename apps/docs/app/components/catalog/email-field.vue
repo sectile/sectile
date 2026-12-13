@@ -8,7 +8,7 @@ const result = ref('')
 </script>
 
 <template>
-  <InternalExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }" preview-inline-size="26rem">
     <template #header>
       <UISwitch variant="outline" v-model="clearable" size="sm" label="clearable" />
     </template>

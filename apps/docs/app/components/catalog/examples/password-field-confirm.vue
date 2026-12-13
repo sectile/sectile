@@ -6,7 +6,7 @@ const result = ref('')
 </script>
 
 <template>
-  <InternalExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }" preview-inline-size="26rem">
     <Example v-model:result="result" />
     <template #footer><output>{{ result || "제출 전" }}</output></template>
   </InternalExample>

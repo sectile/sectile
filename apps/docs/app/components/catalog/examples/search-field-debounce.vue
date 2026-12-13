@@ -32,7 +32,7 @@ const find = (query: string, { signal }: { signal: AbortSignal }) => harness.rea
 </script>
 
 <template>
-  <InternalExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }" preview-inline-size="26rem">
     <template #header>
       <InternalPreviewControls :harness />
     </template>

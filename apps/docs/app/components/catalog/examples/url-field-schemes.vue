@@ -26,7 +26,7 @@ const issueLabels: Readonly<Record<string, string>> = {
 </script>
 
 <template>
-  <InternalExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }" preview-inline-size="26rem">
     <template #header>
       <InternalExampleControl v-slot="{ labelId }" label="schemes">
         <UISelect v-model="choice" :options="choices" size="sm" :aria-labelledby="labelId" />

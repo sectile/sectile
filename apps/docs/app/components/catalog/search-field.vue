@@ -10,7 +10,7 @@ const reasons = { enter: 'Enter', debounce: '입력 멈춤', clear: '지우기' 
 </script>
 
 <template>
-  <InternalExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }" preview-inline-size="26rem">
     <Example v-model:search="search" />
     <template #footer>
       <output aria-live="polite">
