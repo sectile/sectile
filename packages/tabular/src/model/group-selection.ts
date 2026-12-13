@@ -25,11 +25,12 @@ function validAggregate(state: TabularState, groupID: TabularGroupID, aggregate:
 
 export function getGroupSelectionState(snapshot: TabularSnapshot, groupID: TabularGroupID, aggregate: TabularGroupSelectionAggregate | null): TabularGroupSelectionProjection {
   const state = snapshot.state
-  const pending = state.groupSelection.pending !== null
-  if (!validAggregate(state, groupID, aggregate)) return { state: 'unavailable', pending, disabled: true }
+  const intent = state.groupSelection.pending
+  const flags = { pending: intent?.scope.groupID === groupID, blocked: intent !== null }
+  if (!validAggregate(state, groupID, aggregate)) return { state: 'unavailable', ...flags, disabled: true }
   return {
     state: aggregate.selectedLeafCount === 0 ? 'unchecked' : aggregate.selectedLeafCount === aggregate.totalLeafCount ? 'checked' : 'indeterminate',
-    pending, disabled: pending || aggregate.totalLeafCount === 0,
+    ...flags, disabled: aggregate.totalLeafCount === 0,
   }
 }
 

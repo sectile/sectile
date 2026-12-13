@@ -174,6 +174,44 @@ test('DOM DataTable preserves native structure, form output, and disposable regi
   assert.equal(commands.some((command) => command.type === 'request-view'), false)
 })
 
+test('DOM group selection controls share a pending request but disable and show busy only by their own state', () => {
+  const window = new Window()
+  const document = window.document
+  const table = document.createElement('table')
+  document.body.append(table)
+  const commands = []
+  const connection = createDataTable({ columns, table, onCommand: (command) => commands.push(command) })
+  assert.equal(connection.synchronizeView(clientResponse(connection.controller)).ok, true)
+  const state = () => connection.getSnapshot().state
+  assert.equal(connection.handleEvent({ type: 'sync-group-membership-revision', sourceGeneration: state().sourceGeneration, matchRevision: state().matchRevision, membershipRevision: 1 }), true)
+  const aggregate = (groupID, totalLeafCount) => ({ totalLeafCount, selectedLeafCount: 0, scope: {
+    groupID, sourceGeneration: state().sourceGeneration, matchRevision: state().matchRevision,
+    membershipRevision: state().groupSelection.membershipRevision, rowSelectionRevision: state().rowSelectionRevision,
+  } })
+  const make = (tag, groupID, totalLeafCount) => {
+    const element = document.createElement(tag)
+    table.append(element)
+    connection.bindBulkSelectionControl(element, { target: { kind: 'group-leaves', groupID }, groupSelection: () => aggregate(groupID, totalLeafCount) })
+    return element
+  }
+  const pressed = make('input', 'a', 2)
+  const sibling = make('input', 'b', 2)
+  const empty = make('input', 'c', 0)
+  const custom = make('div', 'd', 2)
+  const emptyCustom = make('div', 'e', 0)
+  const flags = (element) => [element.disabled, element.getAttribute('aria-disabled'), element.getAttribute('aria-busy')]
+  assert.deepEqual([pressed, sibling, empty].map(flags), [[false, 'false', null], [false, 'false', null], [true, 'true', null]])
+  pressed.click()
+  assert.equal(commands.filter((command) => command.type === 'request-bulk-selection').length, 1)
+  assert.deepEqual([pressed, sibling, empty].map(flags), [[false, 'true', 'true'], [false, 'true', null], [true, 'true', null]],
+    'the pressed group is busy, every group refuses a gesture, and only a group with no leaves stays natively disabled')
+  assert.deepEqual([custom, emptyCustom].map((element) => [element.tabIndex, element.getAttribute('aria-disabled'), element.getAttribute('aria-busy')]),
+    [[0, 'true', null], [-1, 'true', null]], 'a role checkbox element stays in the tab order unless its own state disables it')
+  sibling.click()
+  assert.equal(commands.filter((command) => command.type === 'request-bulk-selection').length, 1, 'a blocked group starts nothing')
+  connection.disconnect()
+})
+
 test('DOM DataTable retains one projected-row index across registration refresh and cell registration', () => {
   for (const size of [100, 500, 1_000]) {
     const window = new Window()

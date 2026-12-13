@@ -141,7 +141,7 @@ Render `BulkSelectionControl` with `target` set to `{ kind: 'group-leaves', grou
 2. In `Root`'s `onCommand`, handle `request-bulk-selection` with a group target and `target.intent`. Use the intent's `rowSelection` and `selected` flag to resolve only the eligible leaf IDs whose membership in the selection changes. The intent provides `changedRowCount` for this response. Selection outside the group is preserved.
 3. Dispatch `resolve-group-leaf-selection` with the same `requestID` and `scope`, and `changedRowIDs`. On adapter failure, dispatch `fail-group-leaf-selection` with the same identity. Read `state.groupSelection.error` for a current failure. Refresh counts for the new `rowSelectionRevision` after applying a delta.
 
-Missing or stale counts disable the control. A request in progress sets `aria-busy`; an indeterminate control projects `aria-checked="mixed"`. A source, query, accepted selection, or membership change invalidates an in-flight reply. Paging and collapse leave a valid aggregate usable when its scope is current.
+Missing or stale counts, or a group with no leaves, disable the control. While a request is in progress every group control carries `aria-disabled` and stays in the tab order, and only the control whose request it is sets `aria-busy`; an indeterminate control projects `aria-checked="mixed"`. A source, query, accepted selection, or membership change invalidates an in-flight reply. Paging and collapse leave a valid aggregate usable when its scope is current.
 
 ## Rendering contracts
 

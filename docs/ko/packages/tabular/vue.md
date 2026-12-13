@@ -147,7 +147,7 @@ Root/Provider/part slot은 source와 interaction state를 함께 제공합니다
 2. `Root`의 `onCommand`에서 그룹 대상과 `target.intent`가 있는 `request-bulk-selection`을 처리합니다. `rowSelection`과 `selected`를 기준으로 선택 여부가 바뀌는 하위 행 ID만 구합니다. `changedRowCount`가 응답에 필요한 ID 수입니다. 그룹 밖의 선택은 유지됩니다.
 3. 같은 `requestID`와 `scope`에 `changedRowIDs`를 담아 `resolve-group-leaf-selection`을 전달합니다. 어댑터 요청이 실패하면 같은 식별자로 `fail-group-leaf-selection`을 전달합니다. 현재 실패는 `state.groupSelection.error`에서 읽습니다. 응답을 적용한 뒤 새 `rowSelectionRevision`으로 다시 집계합니다.
 
-집계가 없거나 버전이 맞지 않으면 컨트롤이 비활성화됩니다. 요청 중에는 `aria-busy`, 부분 선택 상태에서는 `aria-checked="mixed"`가 설정됩니다. 소스, 쿼리, 확정된 선택 또는 그룹 구성이 바뀌면 진행 중인 응답은 무효가 됩니다. 페이지를 바꾸거나 그룹을 접어도 집계의 `scope`가 현재 상태와 일치하면 계속 사용할 수 있습니다.
+집계가 없거나 버전이 맞지 않거나 그룹에 leaf가 없으면 컨트롤이 비활성화됩니다. 요청 중에는 모든 그룹 컨트롤이 `aria-disabled`를 갖되 탭 순서에 남고, 그 요청을 낸 컨트롤만 `aria-busy`를 설정합니다. 부분 선택 상태에서는 `aria-checked="mixed"`가 설정됩니다. 소스, 쿼리, 확정된 선택 또는 그룹 구성이 바뀌면 진행 중인 응답은 무효가 됩니다. 페이지를 바꾸거나 그룹을 접어도 집계의 `scope`가 현재 상태와 일치하면 계속 사용할 수 있습니다.
 
 ## 렌더링 계약
 

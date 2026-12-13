@@ -346,8 +346,12 @@ export interface TabularGroupSelectionIntent {
 
 export interface TabularGroupSelectionProjection {
   readonly state: TabularBulkSelectionState | 'unavailable'
+  /** Own reasons only: no current aggregate or no leaves. */
   readonly disabled: boolean
+  /** This group's request is in flight. */
   readonly pending: boolean
+  /** Any group's request is in flight. */
+  readonly blocked: boolean
 }
 
 export interface TabularGroupSelectionState {

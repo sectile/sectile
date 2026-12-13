@@ -137,6 +137,22 @@ test('remote group deltas keep outside selection and reject obsolete responses',
   }
 })
 
+test('a pending group request marks its own group busy and blocks the others without disabling them', () => {
+  const table = createDataTable({ columns })
+  try {
+    const { state, aggregate, request } = groupSelectionFixture(table)
+    const project = (groupID, value) => getGroupSelectionState(table.getSnapshot(), groupID, { ...value, scope: { ...value.scope, groupID } })
+    const other = aggregate(1)
+    const empty = aggregate(0, 0)
+    assert.deepEqual([project('h', other), project('z', empty)].map(({ pending, blocked, disabled }) => [pending, blocked, disabled]), [[false, false, false], [false, false, true]])
+    request(1)
+    assert.equal(state().groupSelection.pending.scope.groupID, 'g')
+    assert.deepEqual([project('g', aggregate(1)), project('h', other), project('z', empty)].map(({ pending, blocked, disabled }) => [pending, blocked, disabled]),
+      [[true, true, false], [false, true, false], [false, true, true]],
+      'the pressed group is busy, every group is blocked, and only a group with no leaves is disabled for its own reason')
+  } finally { table.dispose() }
+})
+
 test('remote group response admission cannot overwrite a newer membership revision', () => {
   const table = createDataTable({ columns })
   try {

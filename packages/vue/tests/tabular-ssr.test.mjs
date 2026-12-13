@@ -206,9 +206,14 @@ test('remote group controls hydrate and keep a live native binding through aggre
     const commands = []
     instances.push({ controller, aggregate, makeAggregate, commands })
     const Grid = createDataTreeGridComponents(controller)
-    return () => h(Grid.Provider, null, () => h(Grid.Root, { onCommand: command => commands.push(command) }, () => h(Grid.BulkSelectionControl, {
+    const other = (groupID, totalLeafCount) => ({ ...makeAggregate(0), totalLeafCount, scope: { ...makeAggregate(0).scope, groupID } })
+    const sibling = (groupID, totalLeafCount, id) => h(Grid.BulkSelectionControl, {
+      asChild: true, target: { kind: 'group-leaves', groupID }, groupSelection: other(groupID, totalLeafCount),
+    }, () => h('input', { type: 'checkbox', id }))
+    const custom = (groupID, totalLeafCount, id) => h(Grid.BulkSelectionControl, { as: 'div', id, target: { kind: 'group-leaves', groupID }, groupSelection: other(groupID, totalLeafCount) })
+    return () => h(Grid.Provider, null, () => h(Grid.Root, { onCommand: command => commands.push(command) }, () => [h(Grid.BulkSelectionControl, {
       asChild: true, target: { kind: 'group-leaves', groupID: 'g' }, groupSelection: aggregate.value,
-    }, () => h('input', { type: 'checkbox' }))))
+    }, () => h('input', { type: 'checkbox', id: 'pressed' })), sibling('h', 2, 'sibling'), sibling('z', 0, 'empty'), custom('y', 2, 'custom'), custom('x', 0, 'empty-custom')]))
   } }
   const host = document.createElement('div')
   try {
@@ -227,11 +232,15 @@ test('remote group controls hydrate and keep a live native binding through aggre
       assert.equal(intent.selected, true)
       // A pending request refuses another gesture but must not disable the control it came from: a disabled
       // element drops the keyboard focus the reader pressed Space on.
+      // Only the group whose request it is shows busy; every group refuses a gesture, and a group with no leaves stays disabled for that reason alone.
+      const flags = element => [element.disabled, element.getAttribute('aria-disabled'), element.getAttribute('aria-busy')]
       for (const settled of [false, true]) {
         if (settled) await nextTick()
-        assert.equal(control.disabled, false)
-        assert.equal(control.getAttribute('aria-disabled'), 'true')
-        assert.equal(control.getAttribute('aria-busy'), 'true')
+        assert.deepEqual(flags(control), [false, 'true', 'true'])
+        assert.deepEqual(flags(host.querySelector('#sibling')), [false, 'true', null])
+        assert.deepEqual(flags(host.querySelector('#empty')), [true, 'true', null])
+        assert.deepEqual(['#custom', '#empty-custom'].map(selector => [host.querySelector(selector).getAttribute('tabindex'), host.querySelector(selector).getAttribute('aria-disabled')]),
+          [['0', 'true'], ['-1', 'true']], 'a role checkbox element stays in the tab order unless its own state disables it')
       }
       control.click()
       assert.equal(commands.filter(command => command.type === 'request-bulk-selection').length, 1)
@@ -247,6 +256,38 @@ test('remote group controls hydrate and keep a live native binding through aggre
       assert.deepEqual(controller.getSnapshot().tabular.state.rowSelection.rowIDs, ['a', 'outside', 'b'])
     } finally { app.unmount() }
   } finally { host.remove(); for (const { controller } of instances) controller.dispose() }
+})
+
+test('server-rendered group controls under a pending request disable natively only by their own state', async () => {
+  const { useDataTreeGrid, createDataTreeGridComponents } = await import('../.verification-dist/tabular/data-tree-grid.js')
+  const controllers = []
+  const html = await renderToString(createSSRApp({ setup() {
+    const controller = useDataTreeGrid({})
+    controllers.push(controller)
+    controller.dispatch({ type: 'sync-group-membership-revision', sourceGeneration: 0, matchRevision: 0, membershipRevision: 1 })
+    const state = () => controller.getSnapshot().tabular.state
+    const aggregate = (groupID, totalLeafCount) => ({ totalLeafCount, selectedLeafCount: 0, scope: {
+      groupID, sourceGeneration: state().sourceGeneration, matchRevision: state().matchRevision,
+      rowSelectionRevision: state().rowSelectionRevision, membershipRevision: state().groupSelection.membershipRevision,
+    } })
+    assert.equal(controller.dispatch({ type: 'request-group-leaf-selection', groupID: 'g', aggregate: aggregate('g', 2) }).ok, true)
+    const Grid = createDataTreeGridComponents(controller)
+    const control = (groupID, totalLeafCount, as) => h(Grid.BulkSelectionControl, { as, id: groupID, target: { kind: 'group-leaves', groupID }, groupSelection: aggregate(groupID, totalLeafCount) })
+    return () => h(Grid.Provider, null, () => h(Grid.Root, null, () => [
+      control('g', 2, 'input'), control('h', 2, 'input'), control('z', 0, 'input'), control('c', 2, 'div'), control('e', 0, 'div'),
+    ]))
+  } }))
+  try {
+    const host = document.createElement('div')
+    host.innerHTML = html
+    const flags = (id) => {
+      const element = host.querySelector(`#${id}`)
+      return [element.hasAttribute('disabled'), element.getAttribute('tabindex'), element.getAttribute('aria-disabled'), element.getAttribute('aria-busy')]
+    }
+    assert.deepEqual(['g', 'h', 'z', 'c', 'e'].map(flags), [
+      [false, null, 'true', 'true'], [false, null, 'true', null], [true, null, 'true', null], [false, '0', 'true', null], [false, '-1', 'true', null],
+    ])
+  } finally { for (const controller of controllers) controller.dispose() }
 })
 
 test('native Tabular selection hydrates checked state without submitting form data', async () => {

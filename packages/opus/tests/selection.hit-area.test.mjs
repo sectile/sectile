@@ -29,9 +29,10 @@ test('the native control keeps the whole box as its hit area, so no decorative l
   }
 })
 
-test('a box whose control waits for a request dims like a disabled one, though the control stays focusable', () => {
-  // A group selection control is busy (aria-busy) and aria-disabled while its request runs, but not natively disabled.
+test('a box whose control refuses a gesture while a request runs dims like a disabled one, though the control stays focusable', () => {
+  // Every group selection control is aria-disabled while a request runs, and the one whose request it is is also busy; none is natively disabled for that.
+  const refusing = declarations(selector => selector.includes('[aria-disabled="true"]'))
+  assert.deepEqual(refusing.filter(([prop]) => prop === 'opacity'), [['opacity', '0.5']])
   const busy = declarations(selector => selector.includes('[aria-busy="true"]'))
-  assert.deepEqual(busy.filter(([prop]) => prop === 'opacity'), [['opacity', '0.5']])
   assert.ok(busy.some(([prop, value]) => prop === 'cursor' && value === 'progress'))
 })

@@ -133,8 +133,8 @@ const { mark } = choiceRecipe()
   cursor: not-allowed;
 }
 
-/* A control that waits for a request keeps the focus, so its box shows the wait the way a disabled one shows its state. */
-.opus-checkbox__box:has(> .opus-checkbox__control[aria-busy="true"]) {
+/* A control that refuses a gesture while a request runs keeps the focus, so its box shows the refusal the way a disabled one shows its state. */
+.opus-checkbox__box:has(> .opus-checkbox__control[aria-disabled="true"]) {
   opacity: 0.5;
 }
 

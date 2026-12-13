@@ -81,29 +81,29 @@ function setBulkSelectionControlAttributes(
   element: HTMLElement,
   state: TabularDOMBulkSelectionState | 'unavailable',
   disabled: boolean,
-  pending: boolean,
-  focusable = false,
+  blocked: boolean,
+  busy: boolean,
 ): void {
-  // A request in flight refuses another gesture (`aria-disabled`), but the control stays focusable: a natively
-  // disabled element drops the focus of the reader who pressed it.
-  const inert = disabled && !focusable
+  // A request in flight refuses another gesture (`aria-disabled`) but only the control's own state disables it
+  // natively: a disabled element drops the focus of the reader who pressed it, and one that was not disabled
+  // before the request would drop the focus of a reader who tabbed into it once the request ends.
   if (element.tagName === 'INPUT') {
     const input = element as HTMLInputElement
     input.type = 'checkbox'
     input.checked = state === 'checked'
     input.indeterminate = state === 'indeterminate'
-    input.disabled = inert
+    input.disabled = disabled
   } else if (element.tagName === 'BUTTON') {
-    (element as HTMLButtonElement).disabled = inert
+    (element as HTMLButtonElement).disabled = disabled
   } else {
-    element.tabIndex = inert ? -1 : 0
+    element.tabIndex = disabled ? -1 : 0
   }
   element.setAttribute('role', 'checkbox')
   if (state === 'unavailable') element.removeAttribute('aria-checked')
   else element.setAttribute('aria-checked', state === 'indeterminate' ? 'mixed' : String(state === 'checked'))
-  element.setAttribute('aria-disabled', String(disabled))
+  element.setAttribute('aria-disabled', String(disabled || blocked))
   element.setAttribute('data-state', state)
-  if (pending) element.setAttribute('aria-busy', 'true')
+  if (busy) element.setAttribute('aria-busy', 'true')
   else element.removeAttribute('aria-busy')
 }
 
@@ -127,14 +127,14 @@ export function prepareBulkSelectionBinding(
   const disabled = (): boolean => options.disabled === true || host.rules().mode !== 'multiple'
   const update = (): void => {
     if (target.kind === 'all-matching') {
-      setBulkSelectionControlAttributes(element, getAllMatchingSelectionState(snapshot()), disabled(), false)
+      setBulkSelectionControlAttributes(element, getAllMatchingSelectionState(snapshot()), disabled(), false, false)
     } else if (target.kind === 'visible-rows') {
-      setBulkSelectionControlAttributes(element, getVisibleRowsSelectionState(snapshot(), host.rules().isRowSelectable), disabled(), false)
+      setBulkSelectionControlAttributes(element, getVisibleRowsSelectionState(snapshot(), host.rules().isRowSelectable), disabled(), false, false)
     } else if (read === undefined) {
-      setBulkSelectionControlAttributes(element, 'unchecked', disabled(), false)
+      setBulkSelectionControlAttributes(element, 'unchecked', disabled(), false, false)
     } else {
       const group = getGroupSelectionState(snapshot(), target.groupID, read())
-      setBulkSelectionControlAttributes(element, group.state, disabled() || group.disabled, group.pending, group.pending && !disabled())
+      setBulkSelectionControlAttributes(element, group.state, disabled() || group.disabled, group.blocked, group.pending)
     }
   }
   const activate = (): void => {
@@ -148,7 +148,8 @@ export function prepareBulkSelectionBinding(
       return
     }
     const aggregate = read?.()
-    if (read !== undefined && (aggregate == null || getGroupSelectionState(snapshot(), target.groupID, aggregate).disabled)) { update(); return }
+    const group = aggregate == null ? null : getGroupSelectionState(snapshot(), target.groupID, aggregate)
+    if (read !== undefined && (group === null || group.disabled || group.blocked)) { update(); return }
     if (!dispatch({ type: 'request-group-leaf-selection', groupID: target.groupID, ...(aggregate == null ? {} : { aggregate }) })) update()
   }
   const disposers = bindCheckboxActivation(scope, element, activate)

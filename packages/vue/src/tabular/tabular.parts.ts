@@ -952,13 +952,12 @@ export function createTabularParts<State, Event, Command, Source extends object>
       : target.kind === 'visible-rows' ? getVisibleRowsSelectionState(snapshot, rules.isRowSelectable) : group?.state ?? 'unchecked'
     // A mode that holds one row or none has no bulk gesture.
     const disabled = props['disabled'] === true || group?.disabled === true || rules.mode !== 'multiple'
-    // A request in flight refuses another gesture (`aria-disabled`) but keeps the control focusable: a natively
-    // disabled element drops the focus of the reader who pressed it.
-    const inert = disabled && !(group?.pending === true && props['disabled'] !== true && rules.mode === 'multiple')
+    // A request in flight refuses another gesture (`aria-disabled`), but only the control's own state disables it
+    // natively: a disabled element drops the focus of the reader who pressed it or tabbed into it.
     return { role: 'checkbox', 'aria-checked': state === 'unavailable' ? undefined : state === 'indeterminate' ? 'mixed' : String(state === 'checked'),
-      'aria-disabled': String(disabled), 'aria-busy': group?.pending ? 'true' : undefined, 'data-state': state,
-      ...(as === 'input' ? { type: 'checkbox', checked: state === 'checked', indeterminate: state === 'indeterminate', disabled: inert }
-        : as === 'button' ? { type: 'button', disabled: inert } : as === undefined ? { disabled: inert } : { tabindex: inert ? -1 : 0 }),
+      'aria-disabled': String(disabled || group?.blocked === true), 'aria-busy': group?.pending ? 'true' : undefined, 'data-state': state,
+      ...(as === 'input' ? { type: 'checkbox', checked: state === 'checked', indeterminate: state === 'indeterminate', disabled }
+        : as === 'button' ? { type: 'button', disabled } : as === undefined ? { disabled } : { tabindex: disabled ? -1 : 0 }),
     }
   })
   const treeGrid = config.profile === 'data-tree-grid'
