@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "afcbf5b8afec226f0ad543449ab1024ad9c8f4e8d297998ad24b44f0b3a3c5ba",
+  "fingerprint": "89feada66acbf466d6b0706818aae318352fd469303922d10ffc862150138cac",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -1027,7 +1027,7 @@
     },
     {
       "path": "dist/components/tabular/UITabularColumnMenu.vue.d.ts",
-      "sha256": "f0640ffa1bf3d6a5b91d81a038c593274923ecd77b7f95468340d3b31fa713d4"
+      "sha256": "1e7b5f824faba30c9be59418abe7d239d54a8f2c2cd163d5494b91910d3cc523"
     },
     {
       "path": "dist/components/tabular/UITabularColumnVisibility.vue.d.ts",
@@ -1107,7 +1107,7 @@
     },
     {
       "path": "dist/components/tabular/tabular.query.d.ts",
-      "sha256": "9992e82f70fb940f62a99b9737e889f57759be9ba05238ce8bfa2c2bafa21bca"
+      "sha256": "6f300888edc1cca0aa61c732ba45433356a667a79a8ac9c19385635a3e79cc0f"
     },
     {
       "path": "dist/components/tabular/tabular.runtime.d.ts",

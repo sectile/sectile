@@ -110,6 +110,7 @@
         "TABULAR_PINNED_COLUMN_SIZE",
         "TABULAR_SPAN_DIAGNOSTIC_LIMIT",
         "applyTabularEvent",
+        "canMoveTabularColumn",
         "canonicalizeTabularStateQuery",
         "clampTabularColumnSize",
         "createTabularModel",

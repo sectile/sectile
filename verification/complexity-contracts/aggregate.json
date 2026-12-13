@@ -10641,6 +10641,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "tabular:./model:canMoveTabularColumn",
+      "package": "tabular",
+      "subpath": "./model",
+      "exportName": "canMoveTabularColumn",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "tabular:./model:canonicalizeTabularStateQuery",
       "package": "tabular",
       "subpath": "./model",

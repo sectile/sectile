@@ -43,7 +43,7 @@
       "types": "dist/virtual.d.ts"
     }
   ],
-  "fingerprint": "829d1e5a1b2a8733eba4099bb18a32885be9bfcfddde04a78721fb1cf683e31a",
+  "fingerprint": "e71969d95a2de72586445d125625048dfbbbcb72ab633fdf7ae93fbf3f6d8045",
   "files": [
     {
       "path": "dist/index.d.ts",
@@ -79,7 +79,7 @@
     },
     {
       "path": "dist/model/columns.d.ts",
-      "sha256": "34a9e40c89d8564262f92630f92064c2123061a4697a56951048be2ac87c5122"
+      "sha256": "6e3943531f4b4b191ce18885683c2ac7e4dfeec188965e6a801d4c83ea22c7e0"
     },
     {
       "path": "dist/model/commits.d.ts",
@@ -95,7 +95,7 @@
     },
     {
       "path": "dist/model/model.d.ts",
-      "sha256": "6f09b82ecea208aa0150ddb475a90404a4469486ffd98b02755a492acda2ce37"
+      "sha256": "6a37830629df3057a083c2d7cc200d252e84c0654b7837331d7a6bef8aeb8cae"
     },
     {
       "path": "dist/model/selection.d.ts",
