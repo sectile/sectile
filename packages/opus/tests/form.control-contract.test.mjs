@@ -6,7 +6,7 @@ import { renderedElements } from './rendered.markup.mjs'
 import {
   Calendar as UICalendar, CheckboxGroup as UICheckboxGroup, CheckboxTree as UICheckboxTree, Editable as UIEditable, Form as UIForm, FormControl as UIFormControl, FormField as UIFormField,
   Grid as UIGrid, GridCell as UIGridCell, GridEditor as UIGridEditor, GridRow as UIGridRow,
-  TextField as UITextField,PinInput as UIPinInput, RangeCalendar as UIRangeCalendar, Select as UISelect, TagsInput as UITagsInput, ToggleButton as UIToggleButton, ToggleGroup as UIToggleGroup, TreeSelect as UITreeSelect,
+  TextField as UITextField, PinInput as UIPinInput, RangeCalendar as UIRangeCalendar, Select as UISelect, TagsInput as UITagsInput, ToggleButton as UIToggleButton, ToggleGroup as UIToggleGroup, TreeSelect as UITreeSelect,
 } from '@sectile/opus'
 
 const nodes = [{ id: 'design', parentID: null, label: 'Design' }]

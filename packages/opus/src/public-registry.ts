@@ -297,7 +297,7 @@ export const publicComponents = {
   TelField: { kind: 'component', owner: 'TelField', style: 'field', features: ['form'] },
   TemporalProvider: { kind: 'provider', owner: 'TemporalProvider', style: 'none', features: ['host'] },
   TextField: { kind: 'component', owner: 'TextField', style: 'field', features: ['form'] },
-  ThemeProvider: { kind: 'provider',owner: 'ThemeProvider', style: 'local', features: ['host'] },
+  ThemeProvider: { kind: 'provider', owner: 'ThemeProvider', style: 'local', features: ['host'] },
   TimeField: { kind: 'component', owner: 'TimeField', style: 'local', features: ['form', 'overlay', 'presence'] },
   TimeRangeField: { kind: 'component', owner: 'TimeRangeField', style: 'local', features: ['form', 'overlay', 'presence'] },
   TimeRangeFieldEndInput: { kind: 'part', owner: 'TimeRangeField', style: 'local' },

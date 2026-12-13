@@ -58,7 +58,7 @@ const options = computed(() => results.value.flatMap(group => group.items.map(it
 const navigation = computed(() => createSequence(Array.from(options.value.keys()), { maxItems: Math.max(1, options.value.length) }))
 const activeOption = ref<string>()
 const palette = useTemplateRef<HTMLElement>('palette')
-const search = useTemplateRef<Pick<TextFieldExpose,'element' | 'focus'>>('search')
+const search = useTemplateRef<Pick<TextFieldExpose, 'element' | 'focus'>>('search')
 const viewport = useTemplateRef<HTMLDivElement>('viewport')
 const inputElement = computed(() => {
   if (typeof HTMLInputElement === 'undefined') return

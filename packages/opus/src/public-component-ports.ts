@@ -147,7 +147,7 @@ const directPorts = {
   TagsInput: { form: model },
   TemporalProvider: { host: ['prop:referenceDate', 'prop:formatting', 'prop:inputFormats'] },
   TextField: { form: [...model, 'expose:focus'] },
-  ThemeProvider: { host:['prop:theme', 'prop:asChild', 'slot:default'] },
+  ThemeProvider: { host: ['prop:theme', 'prop:asChild', 'slot:default'] },
   TimeField: { form: model, overlay: ['prop:picker', ...popup], presence },
   TimeRangeField: { form: model, overlay: ['prop:picker', ...popup], presence },
   Timer: { status: ['prop:onTick', 'prop:onComplete', 'slot:display'] },

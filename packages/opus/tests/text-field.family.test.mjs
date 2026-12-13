@@ -3,7 +3,8 @@ import test from 'node:test'
 import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { renderedElements } from './rendered.markup.mjs'
-import { AppProvider, EmailField, Form, FormField, PasswordField, SearchField, TelField, TextField, UrlField, koMessages } from '@sectile/opus'
+import { koreaTelPolicies as coreKoreaTelPolicies } from '@sectile/core/tel-format'
+import { AppProvider, EmailField, Form, FormField, PasswordField, SearchField, TelField, TextField, UrlField, koMessages, koreaTelPolicies } from '@sectile/opus'
 
 const renderHTML = (component, props, slots) => renderToString(createSSRApp({ render: () => h(component, props, slots) }))
 const inputOf = html => renderedElements(html).find(element => element.tag === 'input' && element.attrs.get('type') !== 'hidden')
@@ -108,4 +109,10 @@ test('the Korean text field messages cover every field message and call function
   assert.equal(messages.issueTooShort(8), '8자 이상 입력하세요.')
   assert.equal(messages.issueTooLong(20), '20자 이하로 입력하세요.')
   assert.equal(messages.showPassword.length <= 3 && messages.issueScheme.length <= 3, true)
+})
+
+test('the Korean tel policies are the one Core object and bind to the tel field', async () => {
+  assert.equal(koreaTelPolicies, coreKoreaTelPolicies)
+  const html = await renderHTML(TelField, { label: 'Phone', modelValue: '+821012345678', policies: koreaTelPolicies })
+  assert.equal(inputOf(html)?.attrs.get('value'), '010-1234-5678')
 })
