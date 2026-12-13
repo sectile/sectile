@@ -3,7 +3,7 @@ import {
   type ComponentPublicInstance, type PropType, type VNodeChild,
 } from 'vue'
 import { connectTelField, type TelFieldConnection, type TelFieldPolicies } from '@sectile/dom/tel-field'
-import type { TextFieldIssue } from '@sectile/dom/text'
+import type { TextFieldIssue, TextIssueDetails } from '@sectile/dom/text'
 import { visuallyHiddenInputStyle } from './input/native-input.js'
 import type { TextFieldMessages } from './input/validated-text.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
@@ -65,6 +65,8 @@ const TelFieldImplementation = defineComponent({
     const text = shallowRef(display(initial))
     const canonical = computed(() => controlled ? props.modelValue ?? null : own.value)
     let connection: TelFieldConnection | null = null
+    // Read the latest messages at the time an issue is localized.
+    const localize = (issue: TextFieldIssue, details: TextIssueDetails): string => props.messages?.(issue, details) ?? ''
     const connect = (): void => {
       connection?.disconnect()
       connection = null
@@ -75,7 +77,7 @@ const TelFieldImplementation = defineComponent({
         getText: () => field.value?.getTextSnapshot()?.text ?? null,
         setText: (next) => { text.value = next },
         ...(props.policies === undefined ? {} : { policies: props.policies }),
-        ...(props.messages === undefined ? {} : { message: (issue, details) => props.messages?.(issue, details) ?? '' }),
+        message: localize,
         value: canonical.value,
         onValueChange: (value) => {
           own.value = value
@@ -88,19 +90,25 @@ const TelFieldImplementation = defineComponent({
           })
         },
         onIssueChange: (issue) => emit('issue-change', issue),
+        onFormReset: restore,
       })
+    }
+    // A reset returns to the default, or to the owner's value when the field is controlled, and drops a kept draft.
+    const restore = (): void => {
+      const value = controlled ? props.modelValue ?? null : props.defaultValue
+      own.value = value
+      connection?.syncControlledValues({ value, discardDraft: true })
     }
     const submissionProps = useFormSubmissionProps({ element: hidden, capabilities: hiddenValueSubmissionCapabilities }, props)
     const participation = useCompositeFormControl({
       root: () => field.value?.$el instanceof HTMLInputElement ? field.value.$el : null,
       labelMode: 'for',
       submissions: [{ element: hidden, capabilities: hiddenValueSubmissionCapabilities }],
-      reset: () => {
-        queueMicrotask(() => {
-          const value = controlled ? props.modelValue ?? null : props.defaultValue
-          own.value = value
-          connection?.syncControlledValues({ value, discardDraft: true })
-        })
+      reset: () => { queueMicrotask(restore) },
+      prepareSubmission: () => {
+        // The hidden input is patched on the next render; the form reads it now.
+        if (connection?.prepareSubmission() === false) throw new TypeError('Complete the phone number before submitting.')
+        if (hidden.value !== null && connection !== null) hidden.value.value = connection.getValue() ?? ''
       },
     })
     provideFormControlOwner()
@@ -116,7 +124,9 @@ const TelFieldImplementation = defineComponent({
     // `required` and the text reach the element during this patch.
     onUpdated(() => connection?.refresh())
     watch(() => props.modelValue, (value) => { if (controlled && value !== undefined) connection?.syncControlledValues({ value }) })
-    watch([() => props.policies, () => props.messages], connect)
+    // Policies and messages change without a new connection: it keeps the draft, the committed value and the issue.
+    watch(() => props.policies, policies => connection?.configure({ policies }))
+    watch(() => props.messages, () => connection?.configure({ message: localize }))
     onBeforeUnmount(() => {
       connection?.disconnect()
       connection = null

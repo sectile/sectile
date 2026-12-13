@@ -90,6 +90,40 @@ test('injected parse and format replace the defaults', () => {
   connection.disconnect(); window.happyDOM.abort()
 })
 
+test('configure replaces the policies and the message function and keeps the draft, the value and the issue', () => {
+  const { window, input, connection, values, issues, type } = fixture({ connect: { message: (issue) => `ko:${issue}`, policies: { parse: () => null } } })
+  type('0212345678'); connection.commit(); assert.equal(connection.getIssue(), 'invalid-format'); assert.equal(input.value, '0212345678', 'the kept draft')
+  connection.configure({ message: (issue) => `en:${issue}` }); assert.equal(input.validationMessage, 'en:invalid-format'); assert.equal(connection.getIssue(), 'invalid-format')
+  assert.equal(input.validity.customError, true); assert.deepEqual(issues, ['invalid-format'], 'the standing issue is not reported again')
+  connection.configure({ policies: { format: (value) => `<${value}>` } }); assert.equal(input.value, '0212345678', 'the displayed text is not formatted again')
+  connection.commit(); assert.equal(connection.getValue(), '0212345678'); assert.equal(input.value, '<0212345678>'); assert.deepEqual(values, ['0212345678'])
+  connection.disconnect(); connection.configure({ message: () => 'late' }); assert.equal(input.validity.customError, false); window.happyDOM.abort()
+})
+
+test('prepareSubmission settles the pending draft and reports a draft that is not a number', () => {
+  const { window, input, connection, values, state, type } = fixture({ text: '0212345678', connect: { value: '0212345678' } })
+  assert.equal(connection.prepareSubmission(), true, 'nothing is pending'); assert.deepEqual(values, [])
+  type('010 1234 5678'); assert.equal(connection.prepareSubmission(), true); assert.deepEqual(values, ['01012345678']); assert.equal(connection.getValue(), '01012345678')
+  type('12ab'); assert.equal(connection.prepareSubmission(), false); assert.equal(connection.getIssue(), 'invalid-format'); assert.equal(input.value, '12ab')
+  state.composing = true; assert.equal(connection.prepareSubmission(), false, 'a composing field cannot settle')
+  connection.disconnect(); assert.equal(connection.prepareSubmission(), false); window.happyDOM.abort()
+})
+
+test('a native reset of the input form asks the owner to restore once, after the reset task, and leaves no resource behind', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const resets = []
+  const { window, input, connection } = fixture({ connect: { onFormReset: () => resets.push('reset') } })
+  const form = window.document.createElement('form'), other = window.document.createElement('form'); window.document.body.append(form, other); form.append(input)
+  other.dispatchEvent(new window.Event('reset', { bubbles: true, cancelable: true })); t.mock.timers.tick(5); assert.deepEqual(resets, [], 'another form does not restore this field')
+  form.dispatchEvent(new window.Event('reset', { bubbles: true, cancelable: true })); form.dispatchEvent(new window.Event('reset', { bubbles: true, cancelable: true }))
+  assert.deepEqual(resets, [], 'the restore waits until the native reset has been applied'); t.mock.timers.tick(0); assert.deepEqual(resets, ['reset'], 'one restore per task')
+  const prevented = new window.Event('reset', { bubbles: true, cancelable: true }); form.addEventListener('reset', (event) => event.preventDefault()); form.dispatchEvent(prevented)
+  t.mock.timers.tick(0); assert.deepEqual(resets, ['reset'], 'a cancelled reset restores nothing')
+  form.dispatchEvent(new window.Event('reset', { bubbles: true })); connection.disconnect(); t.mock.timers.tick(5)
+  assert.deepEqual(resets, ['reset'], 'disconnect cancels the pending restore'); form.dispatchEvent(new window.Event('reset', { bubbles: true })); t.mock.timers.tick(5)
+  assert.deepEqual(resets, ['reset'], 'and removes the listener'); window.happyDOM.abort()
+})
+
 test('disconnect removes every listener and the planted message, idempotently', () => {
   const { window, input, connection, listeners, type, key, values } = fixture()
   assert.deepEqual(open(listeners), ['blur', 'change', 'input', 'keydown'])

@@ -10,6 +10,9 @@ Object.assign(globalThis, {
   Element: browserWindow.Element,
   HTMLElement: browserWindow.HTMLElement,
   HTMLInputElement: browserWindow.HTMLInputElement,
+  HTMLFormElement: browserWindow.HTMLFormElement,
+  FormData: browserWindow.FormData,
+  SubmitEvent: browserWindow.SubmitEvent,
   HTMLTextAreaElement: browserWindow.HTMLTextAreaElement,
   SVGElement: browserWindow.SVGElement,
   Event: browserWindow.Event,
@@ -178,6 +181,70 @@ test('a controlled tel field returns to the owner value when the proposal is ref
     assert.equal(input.value, '0212345678'); await type(input, '0299998888'); await key(input, 'Enter')
     assert.deepEqual(values, ['0299998888']); assert.equal(hidden.value, '0212345678', 'the owner has not accepted')
     model.value = '0311112222'; await drain(); assert.equal(input.value, '0311112222'); assert.equal(hidden.value, '0311112222')
+    assert.deepEqual(errors, [])
+  } finally { await unmount() }
+})
+
+test('a tel field keeps its invalid draft and issue when inline policies and messages are new on every render', async () => {
+  const renders = ref(0), issues = [], values = [], registered = [], prototype = HTMLInputElement.prototype, original = prototype.addEventListener
+  prototype.addEventListener = function (name, ...rest) { registered.push(name); return original.call(this, name, ...rest) }
+  try {
+    const { host, errors, unmount } = await mount(() => h('form', {}, [h(TelField, {
+      name: 'phone', key: 'phone', 'data-render': renders.value, policies: { format: value => value }, messages: issue => `ko:${issue}`,
+      'onUpdate:modelValue': value => values.push(value), 'onIssue-change': issue => issues.push(issue),
+    })]))
+    try {
+      const input = host.querySelector('input[type="tel"]'), hidden = host.querySelector('input[type="hidden"]'), atMount = registered.length
+      await type(input, '12ab'); input.dispatchEvent(new FocusEvent('blur')); await drain()
+      assert.deepEqual(issues, ['invalid-format']); assert.equal(input.validationMessage, 'ko:invalid-format')
+      renders.value += 1; await drain(); renders.value += 1; await drain()
+      assert.equal(input.validity.customError, true, 'the kept invalid draft still blocks submission'); assert.equal(input.checkValidity(), false)
+      assert.equal(input.validationMessage, 'ko:invalid-format'); assert.equal(hidden.value, ''); assert.deepEqual(issues, ['invalid-format'], 'no spurious or lost notification')
+      assert.equal(registered.length, atMount, 'new options do not recreate the connection')
+      await type(input, '0212345678'); await key(input, 'Enter')
+      assert.deepEqual(values, ['0212345678']); assert.equal(input.checkValidity(), true); assert.deepEqual(issues, ['invalid-format', null]); assert.deepEqual(errors, [])
+    } finally { await unmount() }
+  } finally { prototype.addEventListener = original }
+})
+
+test('a Form submission settles the draft that is still being edited before it reads the hidden input', async () => {
+  const submissions = []
+  const { host, errors, unmount } = await mount(() => h(FormRoot, { onSubmit: event => { event.preventDefault(); submissions.push([...event.formData.entries()]) } }, {
+    default: () => h(FormField, { name: 'phone' }, { default: () => h(TelField, { defaultValue: '0212345678' }) }),
+  }))
+  try {
+    const input = host.querySelector('input[type="tel"]'), hidden = host.querySelector('input[type="hidden"]')
+    await type(input, '010 9999 8888'); assert.equal(hidden.value, '0212345678', 'typing does not commit')
+    host.querySelector('form').requestSubmit(); await drain()
+    assert.deepEqual(submissions, [[['phone', '01099998888']]], 'the form submits the edited number, not the previous value')
+    assert.equal(hidden.value, '01099998888'); assert.deepEqual(errors, [])
+  } finally { await unmount() }
+})
+
+test('a tel field in a plain form returns to its default, its hidden input and its validity on a native reset', async () => {
+  const values = [], issues = []
+  const { host, errors, unmount } = await mount(() => h('form', {}, [h(TelField, { name: 'phone', defaultValue: '0212345678', 'onUpdate:modelValue': value => values.push(value), 'onIssue-change': issue => issues.push(issue) })]))
+  try {
+    const form = host.querySelector('form'), input = host.querySelector('input[type="tel"]'), hidden = host.querySelector('input[type="hidden"]')
+    const settle = async () => { await new Promise(resolve => setTimeout(resolve, 10)); await drain() }
+    await type(input, '0299998888'); await key(input, 'Enter'); assert.equal(hidden.value, '0299998888')
+    form.reset(); await settle(); assert.equal(hidden.value, '0212345678', 'a stale value is never submitted after a reset'); assert.equal(input.value, '0212345678')
+    await type(input, '12ab'); input.dispatchEvent(new FocusEvent('blur')); await drain(); assert.equal(issues.at(-1), 'invalid-format'); assert.equal(input.checkValidity(), false)
+    form.reset(); await settle()
+    assert.equal(hidden.value, '0212345678'); assert.equal(input.value, '0212345678'); assert.equal(input.checkValidity(), true, 'the kept invalid draft is gone'); assert.equal(issues.at(-1), null)
+    assert.deepEqual(errors, [])
+  } finally { await unmount() }
+})
+
+test('a tel field applies new policies to the next commit and a new message function to the standing issue', async () => {
+  const policies = ref({ format: value => value }), messages = ref(issue => `ko:${issue}`)
+  const { host, errors, unmount } = await mount(() => h(TelField, { name: 'phone', policies: policies.value, messages: messages.value }))
+  try {
+    const input = host.querySelector('input[type="tel"]'), hidden = host.querySelector('input[type="hidden"]')
+    await type(input, '12ab'); input.dispatchEvent(new FocusEvent('blur')); await drain(); assert.equal(input.validationMessage, 'ko:invalid-format')
+    messages.value = issue => `en:${issue}`; await drain(); assert.equal(input.validationMessage, 'en:invalid-format')
+    policies.value = { parse: text => text.startsWith('x') ? text.slice(1) : null, format: value => `<${value}>` }; await drain()
+    await type(input, 'x777'); await key(input, 'Enter'); assert.equal(hidden.value, '777'); assert.equal(input.value, '<777>'); assert.equal(input.checkValidity(), true)
     assert.deepEqual(errors, [])
   } finally { await unmount() }
 })

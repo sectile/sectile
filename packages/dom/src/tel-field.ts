@@ -22,9 +22,20 @@ export interface TelFieldOptions {
   readonly message?: (issue: TextFieldIssue, details: TextIssueDetails) => string
   readonly onValueChange: (value: string | null) => void
   readonly onIssueChange?: (issue: TextFieldIssue | null) => void
+  /**
+   * Called after a native reset of the input's form was applied, for a field that no Form registered. The owner
+   * restores its default value and discards the draft; a form's own reset path may call the same restore.
+   */
+  readonly onFormReset?: () => void
 }
 
 export type TelFieldValueChangeHandler = TelFieldOptions['onValueChange']
+
+/** Options a connection accepts after it was created. A key that is present replaces the option; an absent key keeps it. */
+export interface TelFieldConfiguration {
+  readonly policies?: TelFieldPolicies | undefined
+  readonly message?: TelFieldOptions['message'] | undefined
+}
 
 export interface TelFieldControlledValues {
   readonly value: string | null
@@ -45,8 +56,18 @@ export interface TelFieldConnection {
   cancel(): void
   /** Take a value from the owner: a controlled update or a form reset. A value already proposed is not rewritten. */
   syncControlledValues(values: TelFieldControlledValues): void
+  /**
+   * Settle a pending draft before the form reads its values, as a programmatic submission does while the field is
+   * still being edited. False while the field is composing or when the draft is not a number.
+   */
+  prepareSubmission(): boolean
   /** Read the validity attributes again after `required` changed. */
   refresh(): void
+  /**
+   * Replace the policies or the message function without a new connection. The kept draft, the committed value and
+   * the issue stay as they are; the standing issue is localized again. The displayed text is not formatted again.
+   */
+  configure(configuration: TelFieldConfiguration): void
   disconnect(): void
 }
 
@@ -62,11 +83,14 @@ const parseTelText = (text: string): string | null => {
 class DOMTelField implements TelFieldConnection, EventListenerObject {
   readonly #options: TelFieldOptions
   readonly #validity: TextValidityConnection
+  #policies: TelFieldPolicies | undefined
   #value: string | null
+  #resetTimer: ReturnType<typeof setTimeout> | null = null
   #connected = true
 
   public constructor(options: TelFieldOptions) {
     this.#options = options
+    this.#policies = options.policies
     this.#value = options.value !== undefined ? options.value : options.defaultValue ?? null
     this.#validity = connectTextValidity({
       element: options.element,
@@ -76,6 +100,7 @@ class DOMTelField implements TelFieldConnection, EventListenerObject {
     options.element.addEventListener('keydown', this)
     options.element.addEventListener('change', this)
     options.element.addEventListener('blur', this)
+    if (options.onFormReset !== undefined) options.element.ownerDocument.addEventListener('reset', this, true)
   }
 
   public getValue(): string | null {
@@ -95,7 +120,7 @@ class DOMTelField implements TelFieldConnection, EventListenerObject {
       if (text.length > 0) this.#options.setText('')
       return true
     }
-    const value = (this.#options.policies?.parse ?? parseTelText)(text)
+    const value = (this.#policies?.parse ?? parseTelText)(text)
     if (value === null) {
       this.#propose(null)
       this.#validity.refresh('invalid-format')
@@ -125,6 +150,19 @@ class DOMTelField implements TelFieldConnection, EventListenerObject {
     if (this.#connected) this.#validity.refresh()
   }
 
+  public configure(configuration: TelFieldConfiguration): void {
+    if (!this.#connected) return
+    if ('policies' in configuration) this.#policies = configuration.policies
+    if ('message' in configuration) this.#validity.configure({ message: configuration.message })
+  }
+
+  public prepareSubmission(): boolean {
+    const text = this.#options.getText()
+    // A composing field has no settled draft to submit.
+    if (text === null || !this.#connected) return false
+    return text === this.#display(this.#value) || this.commit()
+  }
+
   public disconnect(): void {
     if (!this.#connected) return
     this.#connected = false
@@ -132,9 +170,23 @@ class DOMTelField implements TelFieldConnection, EventListenerObject {
     this.#options.element.removeEventListener('keydown', this)
     this.#options.element.removeEventListener('change', this)
     this.#options.element.removeEventListener('blur', this)
+    if (this.#options.onFormReset !== undefined) this.#options.element.ownerDocument.removeEventListener('reset', this, true)
+    if (this.#resetTimer !== null) clearTimeout(this.#resetTimer)
+    this.#resetTimer = null
   }
 
   public handleEvent(event: Event): void {
+    if (event.type === 'reset') {
+      // The capture listener sees every form of the document; only this input's form restores it. The native
+      // reset applies after the event, so the owner is asked once that task is over.
+      if (event.target === this.#options.element.form && this.#resetTimer === null) {
+        this.#resetTimer = setTimeout(() => {
+          this.#resetTimer = null
+          if (this.#connected && !event.defaultPrevented) this.#options.onFormReset?.()
+        }, 0)
+      }
+      return
+    }
     if (event.type !== 'keydown') {
       // Focus loss and autofill settle the draft; an invalid draft stays for the user to correct.
       this.commit()
@@ -153,7 +205,7 @@ class DOMTelField implements TelFieldConnection, EventListenerObject {
   }
 
   #display(value: string | null): string {
-    return value === null ? '' : (this.#options.policies?.format ?? identity)(value)
+    return value === null ? '' : (this.#policies?.format ?? identity)(value)
   }
 
   #propose(value: string | null): void {
