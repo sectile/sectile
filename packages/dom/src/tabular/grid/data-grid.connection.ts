@@ -141,12 +141,12 @@ const CELL_STATE_ATTRIBUTES_WITH_ERROR = ['data-state', 'aria-busy', 'aria-descr
 const DETAIL_ROW_ATTRIBUTES = ['id', 'aria-rowindex'] as const
 const DETAIL_CELL_ATTRIBUTES = ['aria-rowindex', 'aria-colindex', 'aria-colspan', 'tabindex', 'data-current'] as const
 /** What a registered detail cell takes from its projection: its tab index is the connection's. */
-const REGISTERED_DETAIL_CELL_ATTRIBUTES = DETAIL_CELL_ATTRIBUTES.filter((name) => name !== 'tabindex')
+const REGISTERED_DETAIL_CELL_ATTRIBUTES = ['aria-rowindex', 'aria-colindex', 'aria-colspan', 'data-current'] as const
 /** What a keyboard can focus inside a detail's content: the target of Enter or F2 on the detail row. */
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable]:not([contenteditable="false"])'
 const CELL_ATTRIBUTES = ['aria-rowindex', 'aria-colindex', 'aria-rowspan', 'aria-colspan', 'data-row-span', 'data-column-span', 'data-covered', 'aria-selected', 'aria-disabled', 'tabindex', 'data-current', 'aria-readonly', 'data-in-range'] as const
 /** What a registered cell takes from its projection: its tab index is the connection's. */
-const REGISTERED_CELL_ATTRIBUTES = CELL_ATTRIBUTES.filter((name) => name !== 'tabindex')
+const REGISTERED_CELL_ATTRIBUTES = ['aria-rowindex', 'aria-colindex', 'aria-rowspan', 'aria-colspan', 'data-row-span', 'data-column-span', 'data-covered', 'aria-selected', 'aria-disabled', 'data-current', 'aria-readonly', 'data-in-range'] as const
 const HEADER_ATTRIBUTES = ['role', 'data-header-node-id', 'id', 'aria-rowindex', 'aria-colindex', 'aria-colspan', 'aria-rowspan', 'aria-sort'] as const
 
 function projectAttributes(element: HTMLElement, attributes: Readonly<Record<string, string | number | undefined>>, names: readonly string[]): void {

@@ -176,4 +176,6 @@ Root/Provider/part slot은 source와 interaction state를 함께 제공합니다
 </DataGrid.Editor>
 ```
 
+`Root`의 `as`나 `asChild`가 mount 뒤에 바뀌어 다른 element로 렌더되면 connection을 새 element에 다시 연결하고 하위 part를 다시 등록합니다.
+
 `asChild`에는 element로 귀결되는 child 하나만 둘 수 있습니다. 구조 part의 native/ARIA 의미를 바꾸는 경우 결과 element가 해당 host 계약을 충족하는지 응용 프로그램이 책임집니다.

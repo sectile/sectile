@@ -539,6 +539,7 @@ export function createTabularParts<State, Event, Command, Source extends object>
     setup(props, { attrs, expose, slots }) {
       const context = usePrivate('Root')
       let element: HTMLElement | null = null
+      let mounted = false
       let applied: { readonly connection: HostConnection; readonly snapshot: State } | null = null
       // External controlled values and accepted source responses publish through
       // Vue; refresh registered DOM recipients after their render has committed.
@@ -582,7 +583,7 @@ export function createTabularParts<State, Event, Command, Source extends object>
           if (props.onError === undefined) throw error
         }
       }
-      onMounted(connect)
+      onMounted(() => { mounted = true; connect() })
       onBeforeUnmount(() => { applied = null; config.connectionChanged?.(context.controller, null); context.connection.value?.disconnect(); context.connection.value = null })
       // The DOM names, so a host reaches focus and reveal through the Root the way it would through a connection.
       expose({
@@ -609,7 +610,14 @@ export function createTabularParts<State, Event, Command, Source extends object>
           ...projected,
           as: props.as,
           asChild: props.asChild,
-          elementRef: (value: unknown) => { element = value instanceof HTMLElement ? value : null },
+          // A root that renders as another element (`as` or `asChild` changed) takes the connection with it, so the
+          // listeners and the registered parts follow the element the page shows.
+          elementRef: (value: unknown) => {
+            const next = value instanceof HTMLElement ? value : null
+            if (next === element) return
+            element = next
+            if (mounted && next !== null) connect()
+          },
           'data-scope': config.profile,
           'data-part': 'root',
           role: config.profile === 'data-grid' ? 'grid' : config.profile === 'data-tree-grid' ? 'treegrid' : undefined,

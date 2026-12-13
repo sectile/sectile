@@ -264,8 +264,43 @@ test('DataGrid keeps its root as the one stop when the rows arrive after the fir
     }).ok, true)
     await settle()
     assert.equal(host.querySelectorAll('[role="gridcell"]').length, 2)
+    assert.deepEqual(stops(), ['root'], 'the connection made the root the stop once the rows arrived')
     tick.value += 1; await settle()
     assert.deepEqual(stops(), ['root'], 'a root that renders again keeps the stop the connection gave it')
+  } finally { app.unmount(); host.remove(); for (const item of controllers) item.dispose() }
+})
+
+test('DataGrid connects again when its root renders as another element', async () => {
+  const api = await import('../.verification-dist/tabular/data-grid.js'), controllers = []
+  const tag = shallowRef('div'), off = shallowRef(false)
+  const settle = async () => { for (let index = 0; index < 4; index += 1) { await nextTick(); await Promise.resolve() } }
+  const app = createApp({ setup() {
+    const controller = api.useDataGrid({}); controllers.push(controller)
+    assert.equal(controller.requestView().ok, true)
+    const request = controller.getSnapshot().tabular.state.requestState.pendingRequest
+    assert.equal(controller.synchronizeView({ ...request, viewRevision: 1,
+      matchingLeafCount: { kind: 'known', value: 2 }, visibleRowCount: { kind: 'known', value: 2 },
+      rows: [{ kind: 'leaf', id: 'ada', cells: { name: 'Ada' } }, { kind: 'leaf', id: 'grace', cells: { name: 'Grace' } }],
+      columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'name' }], headers: [] }, removedRowIDs: [],
+    }).ok, true)
+    const Members = api.createDataGridComponents(controller)
+    return () => h(Members.Provider, null, { default: () => h(Members.Root, { as: tag.value, 'aria-label': 'Members' }, { default: () => [
+      h(Members.Body, null, { default: ({ row }) => [h(Members.Cell, { column: 'name', disabled: off.value }, { default: () => row.cells.name })] }),
+    ] }) })
+  } })
+  const host = document.createElement('div'); document.body.append(host)
+  const stops = () => [...host.querySelectorAll('[tabindex="0"]')].map((element) => element.getAttribute('data-part') === 'root' ? `root:${element.tagName}` : `${element.closest('[role="row"]').getAttribute('data-row-id')}`)
+  try {
+    app.mount(host); await settle()
+    assert.deepEqual(stops(), ['ada'])
+    tag.value = 'section'; await settle()
+    assert.equal(host.querySelector('[data-part="root"]').tagName, 'SECTION')
+    assert.deepEqual(stops(), ['ada'], 'one stop, on the first cell, and the new root is not another')
+    // The connection runs on the new element: when no cell can be the stop any more, it is the new root that takes it.
+    off.value = true; await settle()
+    assert.deepEqual(stops(), ['root:SECTION'])
+    off.value = false; await settle()
+    assert.deepEqual(stops(), ['ada'])
   } finally { app.unmount(); host.remove(); for (const item of controllers) item.dispose() }
 })
 
