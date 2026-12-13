@@ -70,7 +70,8 @@ test('Vue pagination SSR renders the connection availability and Tab stops', asy
     default: ({ items }) => items.map((item) => h(PaginationItem, { item }, { default: () => item.type })),
   }))
   const previous = html.match(/<button[^>]+aria-label="Previous page"[^>]*>/)?.[0]
-  assert.match(previous, /\sdisabled[\s>]/)
+  // A boundary control is not natively disabled: the browser would drop the focus of the reader who pressed it.
+  assert.doesNotMatch(previous, /\sdisabled[\s>]/)
   assert.match(previous, /aria-disabled="true"/)
   assert.match(previous, /tabindex="-1"/)
   assert.match(html.match(/<button[^>]+aria-label="Page 1"[^>]*>/)?.[0], /tabindex="0"/)

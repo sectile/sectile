@@ -191,7 +191,8 @@ export const PaginationItem = defineComponent({
         'data-scope': 'pagination', 'data-part': props.item.type,
         'data-selected': selected.value ? '' : undefined,
         ...projected,
-        disabled: props.as === 'button' ? projected['aria-disabled'] === 'true' : undefined,
+        // A boundary control reports `aria-disabled` and stays focusable; only a disabled pagination is natively disabled.
+        disabled: props.as === 'button' ? root.disabled.value : undefined,
       }), { default: () => slots['default']?.({ item: props.item, selected: selected.value, disabled: disabled.value }) ?? [] },
       () => root.itemLabel(props.item))
     }

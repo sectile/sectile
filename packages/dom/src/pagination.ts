@@ -291,7 +291,10 @@ class DOMPagination implements PaginationConnection {
     if (item.type === 'page') element.dataset['paginationPage'] = String(item.page)
     else element.dataset['paginationControl'] = item.control
     if (unavailable) element.dataset['paginationUnavailable'] = 'true'
-    if ('disabled' in element) (element as HTMLButtonElement).disabled = unavailable
+    // Only a disabled pagination is natively disabled. A boundary control that has nowhere to go (previous on the first
+    // page) stays focusable behind `aria-disabled`: the browser drops the focus of a button that becomes natively
+    // disabled, which would take it from the reader who pressed the control to reach that page.
+    if ('disabled' in element) (element as HTMLButtonElement).disabled = this.#options.disabled === true
   }
 
   public handleEvent(event: PaginationEvent): boolean {

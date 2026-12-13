@@ -150,9 +150,11 @@ test('DOM pagination owns item projection, delegated clicks, and boundary availa
   const firstControl = pagination.getItems().find((item) => item.type === 'control' && item.control === 'first-page')
   const firstButton = new FakeElement()
   pagination.setItemAttributes(firstButton, firstControl)
-  assert.equal(firstButton.disabled, true)
+  assert.equal(firstButton.disabled, false, 'a boundary control stays focusable; only a disabled pagination is natively disabled')
   assert.equal(firstButton.tabIndex, -1)
   assert.equal(firstButton.attributes.get('aria-disabled'), 'true')
+  root.emit('click', { target: firstButton })
+  assert.equal(pagination.getSnapshot().state.page, 1, 'a boundary control that is not natively disabled still ignores activation')
 
   const pageFive = { type: 'page', page: 5, selected: false }
   const pageButton = new FakeElement()
