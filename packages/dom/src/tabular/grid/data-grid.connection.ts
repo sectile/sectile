@@ -262,7 +262,8 @@ export class DOMTabularGrid<
       },
     }, options.clipboard)
     bindEvent(this.#scope, options.root, 'focusin', (event) => {
-      this.#focusInside = this.#ownsFocusTarget(event.target)
+      // Focus anywhere in the grid, such as on a button inside a detail or a cell widget, counts as inside; key ownership is narrower.
+      this.#focusInside = this.#options.root.contains(event.target as Node | null)
       this.#focusTarget(event.target)
     })
     bindEvent(this.#scope, options.root, 'focusout', (event) => this.#focusLeft(event))
@@ -497,6 +498,8 @@ export class DOMTabularGrid<
       if (this.#detailCells.get(options.rowID)?.element !== element) return
       this.#detailCells.delete(options.rowID)
       this.#detailOwners.delete(element)
+      // A closed detail takes the focus inside its content with it; the current cell takes it back once the host has removed the element.
+      if (this.#focusInside) queueMicrotask(() => { if (this.#scope.active) this.#restoreFocus() })
     }))
   }
 

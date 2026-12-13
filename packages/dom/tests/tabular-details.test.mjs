@@ -48,8 +48,9 @@ function mountDetail(env, rowID) {
   row.append(cell)
   env.root.append(row)
   assert.equal(env.connection.registerDetailRow(row, { rowID }).ok, true)
-  assert.equal(env.connection.registerDetailCell(cell, { rowID }).ok, true)
-  return { row, cell, button }
+  const registered = env.connection.registerDetailCell(cell, { rowID })
+  assert.equal(registered.ok, true)
+  return { row, cell, button, release: registered.value }
 }
 
 function press(window, target, key, init = {}) {
@@ -147,6 +148,26 @@ test('DOM details: focus inside the content puts the cursor on the detail', () =
     assert.deepEqual(env.connection.getProjection().cursor.current, { kind: 'detail', rowID: 'r4' })
     assert.equal(detail.cell.getAttribute('tabindex'), '0')
   } finally { return env.cleanup() }
+})
+
+test('DOM details: focus inside a closing detail returns to the current cell once the host removes it', async () => {
+  const env = mountGrid(createDataGrid, { initialValues: { detailExpansion: ['r4'] } })
+  try {
+    const detail = mountDetail(env, 'r4')
+    detail.button.focus()
+    assert.deepEqual(env.connection.getProjection().cursor.current, { kind: 'detail', rowID: 'r4' })
+    env.connection.handleEvent({ type: 'set-row-detail-expanded', rowID: 'r4', open: false })
+    // The host unregisters the detail and removes its element after the close.
+    detail.release()
+    detail.row.remove()
+    assert.equal(env.document.activeElement === env.document.body, true, 'removing the focused element drops focus')
+    await Promise.resolve()
+    await Promise.resolve()
+    const current = env.connection.getProjection().cursor.current
+    assert.ok(current !== null && !('kind' in current), 'the cursor is on a cell')
+    const focused = [...env.cells].find(([, element]) => element === env.document.activeElement)?.[0]
+    assert.equal(focused, `${current.rowID}:${current.columnID}`, 'focus is on the current cell')
+  } finally { await env.cleanup() }
 })
 
 test('DOM details: the tree grid keeps details out of the sibling positions', () => {
