@@ -6138,6 +6138,10 @@
           "role": "foundation",
           "kind": "owner"
         },
+        "src/components/shared/field-label.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
         "src/components/shared/ko-messages.ts": {
           "role": "components",
           "kind": "owner"
