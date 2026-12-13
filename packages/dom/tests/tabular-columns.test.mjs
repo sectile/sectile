@@ -219,6 +219,16 @@ test('DOM DataTable whose columns all have a size is exactly their sum wide', ()
   assert.equal(property(table, '--sectile-columns-size'), '')
 })
 
+test('DOM a pinned column that only grows measures the default size, not its minimum', () => {
+  const env = setup()
+  const columns = [{ id: 'a', label: 'Alpha', grow: 1 }, { id: 'b', label: 'Beta', size: 100 }, { id: 'c', label: 'Gamma', size: 80 }]
+  const columnState = { order: ['a', 'b', 'c'], hidden: [], pinnedStart: ['a', 'b'], pinnedEnd: [] }
+  const { root, cells } = mountGrid(env, { columns, initialValues: { columnState } })
+  const read = (columnID, name) => property(root, new RegExp(`var\\((--sectile-${name}-\\d+)\\)`).exec(cells.get(columnID).style.getPropertyValue(name === 'column-size' ? 'inline-size' : '--sectile-pin-offset'))[1])
+  assert.equal(read('a', 'column-size'), '120px', 'a pinned region never grows, so a grow-only column takes the default size')
+  assert.equal(read('b', 'column-offset'), '120px', 'the next pinned column sticks after the default size')
+})
+
 test('DOM column resize handle never reports a minimum above its maximum', () => {
   const env = setup()
   const columns = [{ id: 'a', label: 'Alpha', size: 16, maxSize: 16 }, { id: 'b', label: 'Beta', size: 100 }]

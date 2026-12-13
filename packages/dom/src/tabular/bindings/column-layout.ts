@@ -1,4 +1,4 @@
-import { getTabularPinOffsets, resolveTabularColumnExtents, TABULAR_PINNED_COLUMN_SIZE } from '@sectile/tabular/model'
+import { getTabularPinOffsets, resolveTabularColumnExtents, resolveTabularPinnedExtents, TABULAR_PINNED_COLUMN_SIZE } from '@sectile/tabular/model'
 import type { TabularColumnDefinition, TabularColumnID } from '@sectile/tabular'
 
 const SIZE_PROPERTY = '--sectile-column-size-'
@@ -215,8 +215,8 @@ export class ColumnLayout {
     const { partitions, sizes } = inputs
     const next = new Map<string, string>()
     // Pinned regions never grow, so their offsets follow from their own sizes alone.
-    const start = getTabularPinOffsets(resolveTabularColumnExtents(columns.start, sizes, 0).extents, 'start')
-    const end = getTabularPinOffsets(resolveTabularColumnExtents(columns.end, sizes, 0).extents, 'end')
+    const start = getTabularPinOffsets(resolveTabularPinnedExtents(columns.start, sizes).extents, 'start')
+    const end = getTabularPinOffsets(resolveTabularPinnedExtents(columns.end, sizes).extents, 'end')
     const center = resolveTabularColumnExtents(columns.center, sizes, this.#available - start.total - end.total)
     let sized = false
     let total = 0
