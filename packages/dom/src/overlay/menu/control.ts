@@ -864,7 +864,7 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
     if (config === undefined || event.altKey || event.ctrlKey || event.metaKey || event.key.length !== 1) return false
     const now = config.now?.() ?? Date.now(); const timeout = config.timeout ?? 500
     this.#typeaheadBuffer = now - this.#lastTypeaheadAt > timeout ? event.key : `${this.#typeaheadBuffer}${event.key}`; this.#lastTypeaheadAt = now
-    const normalize = config.normalize ?? ((text: string) => text.normalize('NFKC').toLocaleLowerCase())
+    const normalize = config.normalize ?? ((text: string) => text.normalize('NFKC').toLowerCase())
     const current = this.getSnapshot().state.cursor.current
     const siblings = current === null || this.#tree.parentOf(current) === null ? this.#tree.roots.ids : this.#tree.childrenOf(this.#tree.parentOf(current) as ID)?.ids ?? []
     if (siblings.length === 0) return true

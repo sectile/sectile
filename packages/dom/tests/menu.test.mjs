@@ -761,6 +761,29 @@ test('DOM menu button owns disabled, edge, typeahead, and controlled open state'
   assert.equal(menu.getSnapshot().state.open, true)
 })
 
+test('DOM menu typeahead folds case the same way on every host locale', () => {
+  const root = new FakeElement()
+  const trigger = new FakeElement()
+  const menu = createMenuButton({
+    root,
+    trigger,
+    items: [{ id: 'alpha', parentID: null }, { id: 'Iris', parentID: null }],
+    typeahead: { textValue: (id) => id },
+  })
+  // This engine ignores the process locale for no-argument case mapping, so a Turkish host is modeled
+  // by routing those calls to `tr`, where `I` lowercases to a dotless `ı`.
+  const original = String.prototype.toLocaleLowerCase
+  String.prototype.toLocaleLowerCase = function (locales) { return original.call(this, locales ?? 'tr') }
+  try {
+    menu.handleEvent('open-popup')
+    root.emit('keydown', { key: 'i', altKey: false, ctrlKey: false, metaKey: false, preventDefault() {} })
+    assert.equal(menu.getSnapshot().state.cursor.current, 'Iris')
+  } finally {
+    String.prototype.toLocaleLowerCase = original
+    menu.destroy()
+  }
+})
+
 test('DOM menu owns hidden submenu surfaces and collision-safe placement', async () => {
   const { window, root, trigger, file, child, submenu } = menuDOM(500, 300, {
     file: { left: 400, right: 480, top: 120, bottom: 160, width: 80, height: 40 },
