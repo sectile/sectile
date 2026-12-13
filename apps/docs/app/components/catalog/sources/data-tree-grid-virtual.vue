@@ -56,7 +56,12 @@ function scrollTarget(element: HTMLElement) {
   return (element.scrollHeight - element.clientHeight) * position.value / 100
 }
 
+// A scroll that moves the slider must not move the scroll again: the slider holds whole percents, which are
+// far apart in a list this long, so writing the rounded position back would pull the list away from the cursor.
+let following = false
+
 watch(position, () => {
+  if (following) { following = false; return }
   const element = scrollport.value
   if (element && Math.abs(element.scrollTop - scrollTarget(element)) > 2) element.scrollTop = scrollTarget(element)
 })
@@ -64,7 +69,11 @@ watch(position, () => {
 function follow(event: Event) {
   const element = event.currentTarget as HTMLElement
   const range = element.scrollHeight - element.clientHeight
-  if (range > 0 && Math.abs(element.scrollTop - scrollTarget(element)) > 2) position.value = Math.round(element.scrollTop / range * 100)
+  if (range <= 0 || Math.abs(element.scrollTop - scrollTarget(element)) <= 2) return
+  const next = Math.round(element.scrollTop / range * 100)
+  if (next === position.value) return
+  following = true
+  position.value = next
 }
 </script>
 
