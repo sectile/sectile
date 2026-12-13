@@ -12,6 +12,7 @@ import type { Tree } from '../../structures/tree.js'
 import { bindCanonicalState, fail, freezeArray, hasCanonicalState, isStableID, memoizeWeakPair, ok } from '../kernel/foundation.js'
 import { findEligibleFromEdge, IndexedSequence } from '../kernel/indexed-sequence.js'
 import { createMachineUpdate } from '../kernel/machine.js'
+import { findGridEdge, isGridEdgeEvent, type GridEdgeEvent } from './grid-control.composite.js'
 import { createCursorState, type CursorState } from '../state/cursor.state.js'
 import {
   createExpansionState,
@@ -32,6 +33,7 @@ export type TreeGridEvent<
   CellID extends StableID = StableID,
 > =
   | GridDirection
+  | GridEdgeEvent
   | 'expand'
   | 'collapse'
   | 'select'
@@ -372,7 +374,15 @@ export function applyTreeGridEvent<RowID extends StableID, CellID extends Stable
 
   const eligible = policies.eligible ?? (() => true)
   let target: CellID | null
-  if (current === null) {
+  if (isGridEdgeEvent(event)) {
+    const edge = findGridEdge(model.grid, visible, {
+      event,
+      current,
+      scan: { eligible, ...(policies.maxScan === undefined ? {} : { maxScan: policies.maxScan }) },
+    })
+    if (!edge.ok) return edge
+    target = edge.value === current ? null : edge.value
+  } else if (current === null) {
     const initial = findEligibleFromEdge(
       visible,
       event === 'right' || event === 'down' ? 1 : -1,
@@ -545,6 +555,7 @@ function isTreeGridEvent<RowID extends StableID, CellID extends StableID>(
       || value === 'right'
       || value === 'up'
       || value === 'down'
+      || isGridEdgeEvent(value)
       || value === 'expand'
       || value === 'collapse'
       || value === 'select'

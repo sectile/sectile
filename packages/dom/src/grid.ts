@@ -285,7 +285,12 @@ function gridIntent<ID extends StableID>(event: GridEvent<ID>): 'navigate' | 'mu
 }
 
 function toGridEvent(event: KeyboardEvent, editMode: GridEditMode): Extract<GridEvent, string> | null {
-  if (event.isComposing || event.ctrlKey || event.metaKey) return null
+  if (event.isComposing) return null
+  const jump = event.ctrlKey || event.metaKey
+  if (editMode === 'navigation' && !event.altKey && (event.key === 'Home' || event.key === 'End')) {
+    return event.key === 'Home' ? jump ? 'first' : 'row-start' : jump ? 'last' : 'row-end'
+  }
+  if (jump) return null
   if (editMode === 'editing') { if (event.key === 'Enter') return 'commit-edit'; if (event.key === 'Escape') return 'cancel-edit'; return null }
   if (event.altKey) return null; if (event.key === 'ArrowLeft') return 'left'; if (event.key === 'ArrowRight') return 'right'; if (event.key === 'ArrowUp') return 'up'; if (event.key === 'ArrowDown') return 'down'; if (event.key === ' ') return 'select'; if (event.key === 'Enter' || event.key === 'F2') return 'start-edit'; return null
 }

@@ -1,5 +1,5 @@
 import { unwrap } from '../../result.js'
-import type { AxisBoundaryPolicy, GridDirection, Result, StableID } from '../../shared.js'
+import type { AxisBoundaryPolicy, GridDirection, Result, ScanOptions, StableID } from '../../shared.js'
 import type { Grid } from '../../structures/grid.js'
 import type { Sequence } from '../../structures/sequence.js'
 import { bindCanonicalState, fail, hasCanonicalState, ok } from '../kernel/foundation.js'
@@ -9,7 +9,9 @@ import { createCursorState, type CursorState } from '../state/cursor.state.js'
 import { createSelectionState, selectOne, type SelectionState } from '../state/selection.state.js'
 
 export type GridEditMode = 'navigation' | 'editing'
-export type GridEvent<ID extends StableID = StableID> = GridDirection | 'select' | 'start-edit' | 'commit-edit' | 'cancel-edit' | { readonly type: 'focus' | 'select' | 'start-edit'; readonly id: ID }
+/** A cursor move beyond one step: the first or last eligible cell of the cursor row, or of the grid. */
+export type GridEdgeEvent = 'row-start' | 'row-end' | 'first' | 'last'
+export type GridEvent<ID extends StableID = StableID> = GridDirection | GridEdgeEvent | 'select' | 'start-edit' | 'commit-edit' | 'cancel-edit' | { readonly type: 'focus' | 'select' | 'start-edit'; readonly id: ID }
 export type GridCommand<ID extends StableID = StableID> = { readonly type: 'focus' | 'begin-edit' | 'commit-edit' | 'cancel-edit'; readonly id: ID }
 export interface GridState<ID extends StableID = StableID> { readonly cursor: CursorState<ID>; readonly selection: SelectionState<ID>; readonly editMode: GridEditMode }
 export interface GridStateInput<ID extends StableID = StableID> { readonly current?: ID | null; readonly selected?: readonly ID[]; readonly anchor?: ID | null; readonly editMode?: GridEditMode }
@@ -63,7 +65,11 @@ export function applyGridEvent<ID extends StableID>(grid: Grid<ID>, state: GridS
   }
   const eligible = policies.eligible ?? (() => true)
   let target: ID | null = null
-  if (current === null) {
+  if (isGridEdgeEvent(event)) {
+    const edge = findGridEdge(grid, domain, { event, current, scan: { eligible, ...(policies.maxScan === undefined ? {} : { maxScan: policies.maxScan }) } })
+    if (!edge.ok) return edge
+    target = edge.value === current ? null : edge.value
+  } else if (current === null) {
     const initial = findEligibleFromEdge(domain, event === 'right' || event === 'down' ? 1 : -1, { eligible, ...(policies.maxScan === undefined ? {} : { maxScan: policies.maxScan }) })
     if (!initial.ok) return initial
     target = initial.value
@@ -73,6 +79,25 @@ export function applyGridEvent<ID extends StableID>(grid: Grid<ID>, state: GridS
     target = movement.kind === 'found' ? movement.id : null
   }
   return target === null ? createMachineUpdate(state) : createMachineUpdate(gridState(grid, target, state.selection, 'navigation'), [{ type: 'focus', id: target }])
+}
+
+export function isGridEdgeEvent(value: unknown): value is GridEdgeEvent {
+  return value === 'row-start' || value === 'row-end' || value === 'first' || value === 'last'
+}
+
+/**
+ * The first or last eligible cell of the cursor row (`row-start`, `row-end`) or of `cells` (`first`, `last`). Without a
+ * cursor the row edges are the edges of `cells`. A target equal to the cursor is returned as it is.
+ */
+export function findGridEdge<ID extends StableID>(
+  grid: Grid<ID>,
+  cells: Sequence<ID>,
+  request: { readonly event: GridEdgeEvent; readonly current: ID | null; readonly scan: ScanOptions<ID> },
+): Result<ID | null> {
+  const { event, current, scan } = request
+  const position = current !== null && (event === 'row-start' || event === 'row-end') ? grid.positionOf(current) : null
+  const sequence = position === null ? cells : grid.row(position.row) ?? cells
+  return findEligibleFromEdge(sequence, event === 'row-start' || event === 'first' ? 1 : -1, scan)
 }
 
 function gridCells<ID extends StableID>(grid: Grid<ID>): Sequence<ID> {

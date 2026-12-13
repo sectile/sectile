@@ -36,7 +36,14 @@ export function applyReferenceGridEvent<ID extends StableID>(grid: Grid<ID>, sta
   if (event === 'start-edit') return current === null ? rejected('no-cursor') : accepted(stateOf(current, state.selection, 'editing'), [{ type: 'begin-edit', id: current }])
   if (event === 'select') return current === null ? rejected('no-cursor') : accepted(stateOf(current, referenceSelectOne(state.selection, current, domain(cells)), 'navigation'))
   const eligible = policies.eligible ?? (() => true); let target: ID | null = null
-  if (current === null) {
+  if (event === 'row-start' || event === 'row-end' || event === 'first' || event === 'last') {
+    const position = current === null ? null : grid.positionOf(current)
+    const rowEdge = event === 'row-start' || event === 'row-end'
+    const scope = rowEdge && position !== null ? cells.filter((id) => grid.positionOf(id)?.row === position.row) : cells
+    const ordered = event === 'row-start' || event === 'first' ? scope : [...scope].reverse()
+    const found = ordered.find(eligible) ?? null
+    target = found === current ? null : found
+  } else if (current === null) {
     const ordered = event === 'right' || event === 'down' ? cells : [...cells].reverse()
     target = ordered.find(eligible) ?? null
   } else {

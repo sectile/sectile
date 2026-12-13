@@ -331,7 +331,11 @@ export function toTreeGridEvent<
   editMode: TreeGridEditMode = 'navigation',
 ): TreeGridEvent<RowID, CellID> | null {
   if (input.isComposing === true) return null
-  if (input.ctrlKey === true || input.metaKey === true) return null
+  const jump = input.ctrlKey === true || input.metaKey === true
+  if (editMode === 'navigation' && input.altKey !== true && (input.key === 'Home' || input.key === 'End')) {
+    return input.key === 'Home' ? jump ? 'first' : 'row-start' : jump ? 'last' : 'row-end'
+  }
+  if (jump) return null
   if (editMode === 'editing') {
     if (input.altKey === true) return null
     if (input.key === 'Enter') return 'commit-edit'

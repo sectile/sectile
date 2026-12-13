@@ -20,6 +20,10 @@ const EVENTS = [
   'right',
   'up',
   'down',
+  'row-start',
+  'row-end',
+  'first',
+  'last',
   'expand',
   'collapse',
   'select',
@@ -124,7 +128,7 @@ test('tree-grid composition matches its independent reference across bounded row
     }
   }
   assert.equal(models, 5_881)
-  assert.equal(transitions, 276_720)
+  assert.equal(transitions, 387_408)
 })
 
 test('tree-grid keeps expansion, cell movement, selection, and editing distinct', () => {

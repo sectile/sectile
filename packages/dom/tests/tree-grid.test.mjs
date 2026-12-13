@@ -153,6 +153,17 @@ test('DOM keys map onto tree-grid navigation and edit modes', () => {
   assert.equal(toTreeGridEvent({ key: 'ArrowRight', ctrlKey: true }), null)
 })
 
+test('DOM Home and End map onto the row and grid edges of a tree grid and stay out of an edit', () => {
+  assert.equal(toTreeGridEvent({ key: 'Home' }), 'row-start')
+  assert.equal(toTreeGridEvent({ key: 'End' }), 'row-end')
+  assert.equal(toTreeGridEvent({ key: 'Home', ctrlKey: true }), 'first')
+  assert.equal(toTreeGridEvent({ key: 'End', metaKey: true }), 'last')
+  assert.equal(toTreeGridEvent({ key: 'Home', altKey: true }), null)
+  assert.equal(toTreeGridEvent({ key: 'Home', isComposing: true }), null)
+  assert.equal(toTreeGridEvent({ key: 'Home' }, 'editing'), null)
+  assert.equal(toTreeGridEvent({ key: 'End', ctrlKey: true }, 'editing'), null)
+})
+
 test('DOM tree-grid delegates disclosure, cell click, and double-click editing', () => {
   const root = new FakeElement()
   const connection = createTreeGrid({

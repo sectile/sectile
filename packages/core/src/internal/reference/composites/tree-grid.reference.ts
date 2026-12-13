@@ -175,7 +175,12 @@ export function applyReferenceTreeGridEvent<
 
   const eligible = policies.eligible ?? (() => true)
   let movement: ReferenceMovement<CellID>
-  if (current === null) {
+  if (event === 'row-start' || event === 'row-end' || event === 'first' || event === 'last') {
+    const row = current === null || event === 'first' || event === 'last' ? null : model.grid.positionOf(current)?.row
+    const scope = row === null || row === undefined ? visible : visible.filter((id) => model.grid.positionOf(id)?.row === row)
+    movement = referenceInitialMovement(scope, event === 'row-start' || event === 'first' ? 1 : -1, eligible, policies.maxScan)
+    if (movement.ok && movement.id === current) movement = { ok: true, id: null }
+  } else if (current === null) {
     movement = referenceInitialMovement(
       visible,
       event === 'right' || event === 'down' ? 1 : -1,
@@ -381,6 +386,10 @@ function referenceEvent<RowID extends StableID, CellID extends StableID>(
     'right',
     'up',
     'down',
+    'row-start',
+    'row-end',
+    'first',
+    'last',
     'expand',
     'collapse',
     'select',
