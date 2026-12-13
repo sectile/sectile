@@ -465,6 +465,15 @@
     min-inline-size: calc(var(--opus-tabular-actions, 1) * var(--opus-tabular-action-size) + 2 * var(--opus-tabular-cell-padding) + 4rem);
   }
 
+  /* A header built from parts holds its buttons beside the title text, and keeps the same room for one or two. */
+  :where([data-part="column-header"]):has(> .opus-tabular-column-action) {
+    min-inline-size: calc(1 * var(--opus-tabular-action-size) + 2 * var(--opus-tabular-cell-padding) + 4rem);
+  }
+
+  :where([data-part="column-header"]):has(> .opus-tabular-column-action ~ .opus-tabular-column-action) {
+    min-inline-size: calc(2 * var(--opus-tabular-action-size) + 2 * var(--opus-tabular-cell-padding) + 4rem);
+  }
+
   /*
    * The filter summary and the copy and export buttons above a local table. Nothing in it is cut off: the
    * summary and the actions wrap onto their own lines in a narrow frame, the actions wrap among themselves,

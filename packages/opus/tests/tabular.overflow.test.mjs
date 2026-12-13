@@ -120,3 +120,26 @@ test('an ellipsis column of an unsized table keeps a minimum inline size and a w
   assert.ok(ellipsis.some(rule => /overflow="?ellipsis/.test(rule.selector)), 'an ellipsis cell inside a wrapped root takes it back')
 })
 
+
+test('a header built from parts keeps room for the buttons it holds beside its title, one more for each', async t => {
+  const container = document.createElement('div')
+  document.body.append(container)
+  t.after(() => container.remove())
+  const header = buttons => {
+    const cell = document.createElement('th')
+    cell.setAttribute('data-part', 'column-header')
+    for (let index = 0; index < buttons; index += 1) {
+      const button = document.createElement('button')
+      button.className = 'opus-tabular-column-action'
+      cell.append(button)
+    }
+    container.append(cell)
+    return cell
+  }
+  const rooms = declared('min-inline-size').filter(rule => rule.nodes.some(node => node.prop === 'min-inline-size' && node.value.includes('--opus-tabular-action-size')))
+  const factorsOf = cell => rooms.filter(rule => cell.matches(rule.selector)).map(rule => /calc\(\s*(?:var\(--opus-tabular-actions,\s*)?(\d+)/.exec(rule.nodes.find(node => node.prop === 'min-inline-size').value)?.[1])
+  assert.deepEqual(factorsOf(header(0)), [], 'a header without buttons keeps only the floor of its column')
+  assert.ok(factorsOf(header(1)).includes('1'), 'one button')
+  assert.ok(factorsOf(header(2)).includes('2'), 'two buttons')
+  // happy-dom answers `~` inside `:has` loosely, so that one button does not take the room of two is measured in a browser.
+})
