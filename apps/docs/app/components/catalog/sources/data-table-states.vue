@@ -32,9 +32,10 @@ const table = useDataTable({
   timeoutMs: 1500,
   defaultAccessState: { kind: 'page', page: 1, itemsPerPage: 8, visibleRowCount: null, pagination: null },
   onSourceError(reason) {
-    // A rejected response is a Tabular error with a code; a failed or timed out request is an Error.
-    const { name, code, message } = reason as { name?: string; code?: string; message?: string }
-    error.value = `${name ?? code}: ${message}`
+    // A timed out request is a TimeoutError; a failure that `retryable: false` marks cannot be fixed by asking again.
+    const { name, retryable } = reason as { name?: string; retryable?: boolean }
+    error.value = name === 'TimeoutError' ? '응답이 늦어 요청을 멈췄습니다'
+      : retryable === false ? '다시 요청해도 같은 오류가 납니다' : '서버가 요청을 처리하지 못했습니다'
   },
 })
 

@@ -27,6 +27,8 @@ const grid = useDataGrid({
     message.value = `${changes.map(({ value }) => value).join(', ')}(으)로 저장했습니다.`
     grid.reload()
   },
+  // A rejected save leaves the old value in the cell; the message tells why.
+  onCommitError: (error: unknown) => { message.value = error instanceof Error ? error.message : '저장하지 못했습니다.' },
 })
 
 const DataGrid = createDataGridComponents(grid)

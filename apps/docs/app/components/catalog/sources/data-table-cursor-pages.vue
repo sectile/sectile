@@ -1,7 +1,6 @@
 <script lang="ts">
 export const pageSize = 6
 
-export const loadedPage = (page: number | undefined) => (page === undefined ? '불러오는 중' : `${page}페이지`)
 </script>
 
 <script setup lang="ts">
@@ -30,6 +29,11 @@ const DataTable = createDataTableComponents(table)
 const goTo = (next: number) => { table.dispatch({ type: 'set-access', accessState: pageAccess(next) }) }
 
 watch(() => pagination.value?.page, current => { page.value = current }, { immediate: true })
+
+// The application shows the table's load status next to the page.
+const status = defineModel<typeof table.status.value>('status', { default: 'not-loaded' })
+
+watch(table.status, value => { status.value = value }, { immediate: true })
 </script>
 
 <template>

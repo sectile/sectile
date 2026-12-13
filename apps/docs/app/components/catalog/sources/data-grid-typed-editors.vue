@@ -14,7 +14,8 @@ const { resolve, initialView, query, commit, genres } = defineProps<{
 const message = defineModel<string>('message', { default: '셀의 편집 버튼을 눌러 값을 바꿔 보세요.' })
 
 const access = { kind: 'page', page: 1, itemsPerPage: 50, cursor: null } as const
-const labels: Readonly<Record<string, string>> = { genre: '장르', releasedOn: '발매일', featured: '홈 노출' }
+// Each column name comes with the object particle that fits it.
+const labels: Readonly<Record<string, string>> = { genre: '장르를', releasedOn: '발매일을', featured: '홈 노출을' }
 
 const grid = useDataGrid({
   source: resolve,
@@ -24,11 +25,12 @@ const grid = useDataGrid({
   commitValue: async ({ changes }) => {
     for (const { cell, value } of changes) {
       await commit(cell.rowID, cell.columnID, value)
-      const label = labels[cell.columnID] ?? cell.columnID
-      message.value = typeof value === 'boolean' ? `${label}을(를) ${value ? '켜서' : '꺼서'} 저장했습니다.` : `${label}을(를) ${String(value)}(으)로 저장했습니다.`
+      const label = labels[cell.columnID] ?? `${cell.columnID} 열을`
+      message.value = typeof value === 'boolean' ? `${label} ${value ? '켜서' : '꺼서'} 저장했습니다.` : `${label} ${String(value)}(으)로 저장했습니다.`
     }
     grid.reload()
   },
+  onCommitError: (error: unknown) => { message.value = error instanceof Error ? error.message : '저장하지 못했습니다.' },
 })
 
 const DataGrid = createDataGridComponents(grid)

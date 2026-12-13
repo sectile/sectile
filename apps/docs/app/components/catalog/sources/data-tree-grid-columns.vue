@@ -1,5 +1,6 @@
 <script lang="ts">
-// The columns a person can show or hide, in the order the visibility list offers them. The tree column always stays.
+// The columns a person can show or hide, in the order the visibility list offers them. The tree column is not
+// listed and has no column menu, so it always stays.
 export const columns = [
   { id: 'nightlyRate', label: '1박 요금' },
   { id: 'capacity', label: '최대 인원' },
@@ -63,7 +64,8 @@ defineExpose({ tree })
             <DataTreeGrid.ColumnHeader v-for="id in visible" :key="id" :column="id" reorderable :data-opus-tabular-align="numeric.has(id) ? 'end' : undefined">
               <span class="columns__heading">
                 <span class="columns__label">{{ labels[id] }}</span>
-                <UITabularColumnMenu :column="id" :label="labels[id]!" :column-state="columnState" :controller="tree" />
+                <!-- The tree column has no menu: its hide item would remove the expand controls. -->
+                <UITabularColumnMenu v-if="id !== 'roomType'" :column="id":label="labels[id]!" :column-state="columnState" :controller="tree" />
               </span>
               <DataTreeGrid.ColumnResizeHandle :column="id" :aria-label="`${labels[id]} 열 너비 조절`" />
             </DataTreeGrid.ColumnHeader>

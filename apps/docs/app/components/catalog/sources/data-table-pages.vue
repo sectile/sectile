@@ -33,6 +33,11 @@ const DataTable = createDataTableComponents(table)
 
 const goTo = (page: number) => { table.dispatch({ type: 'set-access', accessState: pageAccess(page) }) }
 
+// The application shows the table's load status next to the page report.
+const status = defineModel<typeof table.status.value>('status', { default: 'not-loaded' })
+
+watch(table.status, value => { status.value = value }, { immediate: true })
+
 watch(pagination, current => {
   report.value = current ? { page: current.page, pageCount: current.pageCount, total: current.total } : undefined
 }, { immediate: true })

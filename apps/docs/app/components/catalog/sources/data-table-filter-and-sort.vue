@@ -1,6 +1,8 @@
 <script lang="ts">
-export const categories = ['문학', '역사', '사회과학', '자연과학', '기술과학', '예술'].map(value => ({ value, label: value }))
-export const statuses = ['대출 가능', '대출 중', '예약 있음', '정리 중'].map(value => ({ value, label: value }))
+export interface SortRule {
+  readonly columnID: string
+  readonly direction: 'ascending' | 'descending'
+}
 </script>
 
 <script setup lang="ts">
@@ -15,14 +17,17 @@ const { source, initialView } = defineProps<{
   initialView: Options['initialView']
 }>()
 
+const sort = defineModel<readonly SortRule[]>('sort', { default: () => [] })
+
+const rowCount = defineModel<number>('rowCount')
+
 const table = useDataTable({
   source,
   initialView,
   defaultAccessState: { kind: 'page', page: 1, itemsPerPage: 8, visibleRowCount: null, pagination: null },
+  onQueryChange: query => { sort.value = query.sort },
 })
 const DataTable = createDataTableComponents(table)
-
-const rowCount = defineModel<number>('rowCount')
 
 watchEffect(() => {
   const state = table.acceptedViewState.value
@@ -30,7 +35,8 @@ watchEffect(() => {
   rowCount.value = count?.kind === 'known' ? count.value : undefined
 })
 
-const asStrings = (value: unknown): string[] => Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string') : []
+const categories = ['총류', '철학', '종교', '사회과학', '자연과학', '기술과학', '예술', '언어', '문학', '역사'].map(value => ({ value, label: value }))
+const statuses = ['대출 가능', '대출 중', '예약 있음', '정리 중'].map(value => ({ value, label: value }))
 </script>
 
 <template>
@@ -42,25 +48,11 @@ const asStrings = (value: unknown): string[] => Array.isArray(value) ? value.fil
             <DataTable.ColumnHeader column="title">도서명</DataTable.ColumnHeader>
             <DataTable.ColumnHeader column="category">
               분류
-              <UITabularFilterPopover label="분류 필터" :controller="table" column="category" predicate="one-of" v-slot="{ value, setValue }">
-                <UICheckboxGroup
-                  :model-value="asStrings(value)"
-                  :options="categories"
-                  aria-label="분류 선택"
-                  @update:model-value="selected => setValue(selected.length ? selected : null)"
-                />
-              </UITabularFilterPopover>
+              <UITabularFilterPopover label="분류 필터" :controller="table" column="category" kind="multiple" :options="categories" />
             </DataTable.ColumnHeader>
             <DataTable.ColumnHeader column="status">
               대출 상태
-              <UITabularFilterPopover label="대출 상태 필터" :controller="table" column="status" predicate="equals" v-slot="{ value, setValue }">
-                <UIRadioGroup
-                  :model-value="typeof value === 'string' ? value : 'all'"
-                  :options="[{ value: 'all', label: '모든 상태' }, ...statuses]"
-                  aria-label="대출 상태 선택"
-                  @update:model-value="status => setValue(status === 'all' ? null : status)"
-                />
-              </UITabularFilterPopover>
+              <UITabularFilterPopover label="대출 상태 필터" :controller="table" column="status" kind="choice" :options="statuses" />
             </DataTable.ColumnHeader>
             <DataTable.ColumnHeader column="loanCount" data-opus-tabular-align="end">
               누적 대출
@@ -76,9 +68,6 @@ const asStrings = (value: unknown): string[] => Array.isArray(value) ? value.fil
               <UIBadge dot :tone="row.cells.status === '대출 가능' ? 'success' : row.cells.status === '정리 중' ? 'neutral' : 'warning'">{{ row.cells.status }}</UIBadge>
             </DataTable.Cell>
             <DataTable.Cell column="loanCount" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ row.cells.loanCount }}회</DataTable.Cell>
-          </template>
-          <template #empty>
-            <tr v-if="rowCount === 0"><td class="opus-tabular-empty" colspan="4">조건에 맞는 도서가 없습니다.</td></tr>
           </template>
         </DataTable.Body>
       </DataTable.Root>

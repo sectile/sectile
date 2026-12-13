@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { createInternalLibraryTitles } from '~/data/internal-subjects'
 import { createInternalPreviewHarness, internalLeafRows, type InternalPreviewTabularRequest } from '~/utils/internal-preview-harness'
+import { internalTabularStatusLabels } from '~/utils/internal-tabular-status'
 import Example, { batch, retained, type InfiniteReport, type TableStatus } from '../sources/data-table-infinite.vue'
 
 // One hundred titles, answered a window at a time. The answer never says how many there are.
@@ -35,7 +36,7 @@ const report = ref<InfiniteReport>({ end: 0, total: null, rows: 0 })
       <output aria-live="polite">
         {{ report.end }}번째 도서까지 요청했고,
         {{ report.total === null ? '전체 권수는 아직 모르며,' : `전체 ${report.total}권을 확인했고,` }}
-        메모리에 {{ report.rows }}행 (최대 {{ retained }}행)
+        메모리에 {{ report.rows }}행 (최대 {{ retained }}행). {{ internalTabularStatusLabels[status] }}
       </output>
     </template>
   </InternalExample>

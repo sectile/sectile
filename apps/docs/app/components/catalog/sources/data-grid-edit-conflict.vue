@@ -29,9 +29,15 @@ const grid = useDataGrid({
     }
     grid.reload()
   },
+  onCommitError: (error: unknown) => { message.value = error instanceof Error ? error.message : '저장하지 못했습니다.' },
 })
 
 watch(() => reloadRequest, () => grid.reload())
+
+// The edit session holds the source's new value while the person still has the editor open.
+watch(() => grid.snapshot.value.edit, edit => {
+  if (edit.kind === 'editing' && edit.conflict) message.value = `서버 값이 ${edit.conflict.sourceValue}(으)로 바뀌었습니다. 내 값으로 저장하거나 편집을 취소할 수 있습니다.`
+})
 
 const DataGrid = createDataGridComponents(grid)
 </script>

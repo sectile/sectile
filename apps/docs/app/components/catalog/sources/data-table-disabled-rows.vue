@@ -13,8 +13,9 @@ const isAvailable = (rowID: string) => rows.find(row => row.id === rowID)?.cells
 
 const table = useDataTable({
   isRowSelectable: isAvailable,
+  // The bulk control targets the visible rows only, so the selection is always the explicit rows.
   onRowSelectionChange(selection) {
-    selectedCount.value = selection.kind === 'explicit-rows' ? selection.rowIDs.length : rows.filter(row => isAvailable(row.id)).length - selection.excludedRowIDs.length
+    selectedCount.value = selection.kind === 'explicit-rows' ? selection.rowIDs.length : 0
   },
   source: (request) => ({
     ...request,

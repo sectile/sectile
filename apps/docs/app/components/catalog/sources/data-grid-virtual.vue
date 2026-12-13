@@ -2,23 +2,15 @@
 export const total = 100_000
 
 export const number = new Intl.NumberFormat('ko-KR')
-</script>
 
-<script setup lang="ts">
-import { ChevronRight } from '@lucide/vue'
-import { createDataGridComponents, useDataGrid, useTabularVirtual } from '@sectile/opus'
-import { useTemplateRef, watch } from 'vue'
+export type VirtualStatus = ReturnType<typeof import('@sectile/opus').useDataGrid>['status']['value']
 
-const genres = ['발라드', '인디', '힙합', 'R&B', '록', '재즈', '일렉트로닉', '어쿠스틱', '시티팝']
-const heads = ['새벽 두 시의', '여름밤의', '네가 없는', '우리가 걷던', '조용히 켜진', '비 오는 날의', '늦가을의', '마지막 계절의', '오래된 필름 속', '낯선 도시의']
-const tails = ['골목', '노래', '불빛', '편지', '바다', '라디오', '정류장', '기억', '하늘', '안부', '산책', '거리', '속삭임', '밤하늘']
-const notes = ['신규 발매 주간에 재생 수가 가장 높았습니다.', '계절 플레이리스트에 담긴 뒤 꾸준히 재생되고 있습니다.', '짧은 영상의 배경음악으로 쓰이며 주말 재생이 늘었습니다.']
+export const months = Array.from({ length: 24 }, (_, index) => `m${index + 1}`)
 
-const months = Array.from({ length: 24 }, (_, index) => `m${index + 1}`)
+export const years = [0, 1].map(index => ({ id: `y${index + 1}`, label: `${2025 + index}년`, months: months.slice(index * 12, index * 12 + 12) }))
 
-const years = [0, 1].map(index => ({ id: `y${index + 1}`, label: `${2025 + index}년`, months: months.slice(index * 12, index * 12 + 12) }))
-
-const columns = [
+// The columns and header groups the service declares for the playlist.
+export const columns = [
   { id: 'code', size: 160, initialPin: 'start' as const },
   { id: 'genre', size: 110, rowSpan: { kind: 'equal-adjacent' as const } },
   { id: 'title', size: 200, capabilities: ['edit' as const] },
@@ -26,7 +18,7 @@ const columns = [
   { id: 'sum', size: 120, initialPin: 'end' as const },
 ]
 
-const headers = [
+export const headers = [
   { kind: 'group' as const, id: 'identity', label: '식별', children: [{ kind: 'column' as const, id: 'code', columnID: 'code' }] },
   { kind: 'group' as const, id: 'place', label: '분류', children: [
     { kind: 'column' as const, id: 'genre', columnID: 'genre' },
@@ -38,53 +30,46 @@ const headers = [
   })),
   { kind: 'group' as const, id: 'totals', label: '합계', children: [{ kind: 'column' as const, id: 'sum', columnID: 'sum' }] },
 ]
+</script>
+
+<script setup lang="ts">
+import { ChevronRight } from '@lucide/vue'
+import { createDataGridComponents, useDataGrid, useTabularVirtual } from '@sectile/opus'
+import { useTemplateRef, watch } from 'vue'
+
+type Options = NonNullable<Parameters<typeof useDataGrid>[0]>
+
+// `source` answers the block of rows a window asks for; `save` keeps one edited title on the service.
+const { source, save } = defineProps<{
+  source: Options['source']
+  save: (rowID: string, title: string) => void
+}>()
+
+const notes = ['신규 발매 주간에 재생 수가 가장 높았습니다.', '계절 플레이리스트에 담긴 뒤 꾸준히 재생되고 있습니다.', '짧은 영상의 배경음악으로 쓰이며 주말 재생이 늘었습니다.']
 
 const access = (start: number, size: number) => ({
   kind: 'window' as const,
   window: { start, size, total, revision: 0, requestGeneration: 0, pending: null },
 })
 
-// Saved titles; the rest of the 100,000 tracks are made when a block is requested.
-const titles = new Map<string, string>()
-
 const grid = useDataGrid({
   // The window and everything it retains are small; the 100,000 rows are never held at once.
   limits: { maxRetainedWindowRows: 1_000 },
   commitValue: ({ changes }) => {
-    for (const { cell, value } of changes) titles.set(cell.rowID, String(value))
+    for (const { cell, value } of changes) save(cell.rowID, String(value))
     grid.reload()
   },
   defaultAccessState: access(0, 100),
   defaultDetailExpansion: ['3', '12', '40'],
-  source: request => {
-    const { start, count } = request.access.kind === 'window' ? request.access : { start: 0, count: 100 }
-    const rows = Array.from({ length: Math.max(0, Math.min(count, total - start)) }, (_, offset) => {
-      const index = start + offset
-      const cells: Record<string, string | number> = {
-        code: `TR-${String(index + 1).padStart(6, '0')}`,
-        genre: genres[Math.floor(index / 7) % genres.length]!,
-        title: titles.get(String(index)) ?? `${heads[index % heads.length]} ${tails[Math.floor(index / heads.length) % tails.length]}`,
-      }
-      let sum = 0
-      for (let month = 0; month < months.length; month += 1) {
-        const value = ((index + 1) * (month + 3)) % 997
-        cells[months[month]!] = value
-        sum += value
-      }
-      cells['sum'] = sum
-      return { kind: 'leaf' as const, id: String(index), cells }
-    })
-    return {
-      ...request, rows, viewRevision: request.requestID,
-      matchingLeafCount: { kind: 'known', value: total },
-      visibleRowCount: { kind: 'known', value: total },
-      columnSchema: { revision: request.columnSchemaRevision, columns, headers },
-      removedRowIDs: [],
-    }
-  },
+  source,
 })
 
 const DataGrid = createDataGridComponents(grid)
+
+// The application shows the grid's load status next to the rendered rows.
+const status = defineModel<VirtualStatus>('status', { default: 'not-loaded' })
+
+watch(grid.status, value => { status.value = value }, { immediate: true })
 
 const scrollport = useTemplateRef<HTMLElement>('scrollport')
 

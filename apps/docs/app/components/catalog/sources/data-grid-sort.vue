@@ -14,7 +14,6 @@ const { resolve, initialView, query } = defineProps<{
 const sort = defineModel<readonly { columnID: string; direction: 'ascending' | 'descending' }[]>('sort', { default: () => [] })
 
 const access = { kind: 'page', page: 1, itemsPerPage: 50, cursor: null } as const
-const number = new Intl.NumberFormat('ko-KR')
 
 const grid = useDataGrid({
   source: resolve,
@@ -35,21 +34,21 @@ watchEffect(() => {
       <DataGrid.Root aria-label="곡 정렬">
         <DataGrid.Header>
           <DataGrid.HeaderRow>
-            <DataGrid.ColumnHeader column="title">
-              곡명
-              <DataGrid.SortTrigger column="title" aria-label="곡명 정렬" />
+            <DataGrid.ColumnHeader column="title">곡명</DataGrid.ColumnHeader>
+            <DataGrid.ColumnHeader column="genre">
+              장르
+              <DataGrid.SortTrigger column="genre" aria-label="장르 정렬" />
             </DataGrid.ColumnHeader>
-            <DataGrid.ColumnHeader column="artist">아티스트</DataGrid.ColumnHeader>
-            <DataGrid.ColumnHeader column="plays" data-opus-tabular-align="end">
-              재생 수
-              <DataGrid.SortTrigger column="plays" aria-label="재생 수 정렬" />
+            <DataGrid.ColumnHeader column="bpm" data-opus-tabular-align="end">
+              템포
+              <DataGrid.SortTrigger column="bpm" aria-label="템포 정렬" />
             </DataGrid.ColumnHeader>
           </DataGrid.HeaderRow>
         </DataGrid.Header>
         <DataGrid.Body v-slot="{ row }">
           <DataGrid.Cell column="title">{{ row.cells.title }}</DataGrid.Cell>
-          <DataGrid.Cell column="artist">{{ row.cells.artist }}</DataGrid.Cell>
-          <DataGrid.Cell column="plays" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ number.format(Number(row.cells.plays)) }}</DataGrid.Cell>
+          <DataGrid.Cell column="genre">{{ row.cells.genre }}</DataGrid.Cell>
+          <DataGrid.Cell column="bpm" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ row.cells.bpm }}</DataGrid.Cell>
         </DataGrid.Body>
       </DataGrid.Root>
     </DataGrid.Provider>

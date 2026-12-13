@@ -3,7 +3,8 @@ import { createTabularSource } from '@sectile/opus'
 import { ref } from 'vue'
 import { createInternalLibraryTitles } from '~/data/internal-subjects'
 import { createInternalPreviewHarness, internalLeafRows, internalPreviewAccess } from '~/utils/internal-preview-harness'
-import Example, { loadedPage } from '../sources/data-table-cursor-pages.vue'
+import { internalTabularStatusLabels, type InternalTabularStatus } from '~/utils/internal-tabular-status'
+import Example from '../sources/data-table-cursor-pages.vue'
 
 const rows = internalLeafRows(createInternalLibraryTitles(47))
 
@@ -17,6 +18,7 @@ const source = createTabularSource({
 })
 
 const page = ref<number>()
+const status = ref<InternalTabularStatus>('not-loaded')
 </script>
 
 <template>
@@ -24,9 +26,9 @@ const page = ref<number>()
     <template #header>
       <InternalPreviewControls :harness />
     </template>
-    <Example v-model:page="page" :source />
+    <Example v-model:page="page" v-model:status="status" :source />
     <template #footer>
-      <output aria-live="polite">{{ loadedPage(page) }}, 전체 권수는 모름</output>
+      <output aria-live="polite">{{ page === undefined ? '아직 페이지 없음' : `${page}페이지` }}, 전체 권수는 모름. {{ internalTabularStatusLabels[status] }}</output>
     </template>
   </InternalExample>
 </template>

@@ -29,6 +29,7 @@ const grid = useDataGrid({
     }
     grid.reload()
   },
+  onCommitError: (error: unknown) => { message.value = error instanceof Error ? error.message : '저장하지 못했습니다.' },
 })
 
 const DataGrid = createDataGridComponents(grid)

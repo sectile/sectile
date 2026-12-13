@@ -31,7 +31,7 @@ async function search({ query: text, reason: why }: { query: string; reason: str
   pending = current
   status.value = 'loading'
   try {
-    const found = await props.find(trimmed,{ signal: current.signal })
+    const found = await props.find(trimmed, { signal: current.signal })
     stations.value = found
     status.value = found.length ? 'ready' : 'empty'
   } catch {

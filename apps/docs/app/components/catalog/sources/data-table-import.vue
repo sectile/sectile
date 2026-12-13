@@ -6,6 +6,8 @@ export interface ImportReport {
   readonly rejected: number
 }
 
+export type ImportState = 'idle' | 'running' | 'failed' | 'done'
+
 export const sampleCSV = [
   '청구기호,도서명,저자,분류,출판연도',
   '813.7-정21ㅂ,바람이 머무는 서점,정유진,문학,2024',
@@ -33,6 +35,9 @@ const { source, initialView, commit } = defineProps<{
 }>()
 
 const report = defineModel<ImportReport>('report')
+
+// Whether an import is running, failed or finished, for the application to show.
+const state = defineModel<ImportState>('state', { default: 'idle' })
 
 const table = useDataTable({
   source,
@@ -70,13 +75,16 @@ const adapter: typeof csv = {
 async function run() {
   running.value = true
   failed.value = false
+  state.value = 'running'
   issues.value = []
   try {
     const result = await importTabular(text.value, adapter, { commit })
     if (!result.ok) {
       failed.value = true
+      state.value = 'failed'
       return
     }
+    state.value = 'done'
     const { read, invalid, accepted, rejected, issues: found } = result.value
     report.value = { read, invalid, accepted, rejected }
     // A record that did not parse carries the adapter's own code; the validator's issues carry our messages.

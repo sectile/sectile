@@ -5,14 +5,13 @@ type ReadStatuses = (signal: AbortSignal) => Promise<readonly BranchStatus[]>
 export type TableStatus = ReturnType<typeof import('@sectile/opus').useDataTable>['status']['value']
 
 export const isLoading = (status: TableStatus) => status === 'loading-initial' || status === 'refetching'
-export const isFailed = (status: TableStatus) => status === 'error-initial' || status === 'error-refetch'
 </script>
 
 <script setup lang="ts">
 import { createDataTableComponents, createTabularSource, useActionBinding, useDataTable } from '@sectile/opus'
 import { ref, watch } from 'vue'
 
-const { readStatuses, reloadRequest = 0 } = defineProps<{ readStatuses: ReadStatuses; reloadRequest?: number }>()
+const { readStatuses } = defineProps<{ readStatuses: ReadStatuses }>()
 
 const requestStatus = defineModel<TableStatus>('status', { default: 'not-loaded' })
 
@@ -45,8 +44,6 @@ function reload() {
 }
 
 watch(table.status, status => { requestStatus.value = status }, { immediate: true })
-
-watch(() => reloadRequest, reload)
 
 const DataTable = createDataTableComponents(table)
 

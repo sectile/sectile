@@ -4,21 +4,17 @@ export const total = 100_000
 export const number = new Intl.NumberFormat('ko-KR')
 
 export type ScrollPosition = 'start' | 'near-start' | 'end'
-
-export interface CatalogTitle {
-  readonly callNumber: string
-  readonly title: string
-  readonly branch: string
-}
 </script>
 
 <script setup lang="ts">
 import { createDataTableComponents, useDataTable, useTabularVirtual } from '@sectile/opus'
 import { useTemplateRef, watch } from 'vue'
 
-// The catalog's titles repeat in the order they are listed; every further copy gets its own copy number.
-const { titles, position = 'start' } = defineProps<{
-  titles: readonly CatalogTitle[]
+type Options = NonNullable<Parameters<typeof useDataTable>[0]>
+
+// `source` answers the block of rows a window asks for. A block that has not arrived is shown as placeholder rows.
+const { source, position = 'start' } = defineProps<{
+  source: Options['source']
   position?: ScrollPosition
 }>()
 
@@ -31,27 +27,15 @@ const table = useDataTable({
   // Whole aligned blocks around the viewport stay loaded; the limit keeps a long scroll from keeping them all.
   limits: { maxRetainedWindowRows: 500 },
   defaultAccessState: access(0, 100),
-  source: request => {
-    const { start, count } = request.access.kind === 'window' ? request.access : { start: 0, count: 100 }
-    const rows = Array.from({ length: Math.max(0, Math.min(count, total - start)) }, (_, index) => {
-      const id = start + index
-      const base = titles[id % titles.length]!
-      return {
-        kind: 'leaf' as const, id: String(id),
-        cells: { callNumber: `${base.callNumber} c.${Math.floor(id / titles.length) + 1}`, title: base.title, branch: base.branch },
-      }
-    })
-    return {
-      ...request, rows, viewRevision: request.requestID,
-      matchingLeafCount: { kind: 'known', value: total },
-      visibleRowCount: { kind: 'known', value: total },
-      columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'callNumber', size: 200 }, { id: 'title', grow: 1, minSize: 200 }, { id: 'branch', size: 160 }], headers: [] },
-      removedRowIDs: [],
-    }
-  },
+  source,
 })
 
 const DataTable = createDataTableComponents(table)
+
+// The application shows the table's load status next to the rendered rows.
+const status = defineModel<typeof table.status.value>('status', { default: 'not-loaded' })
+
+watch(table.status, value => { status.value = value }, { immediate: true })
 
 const scrollport = useTemplateRef<HTMLElement>('scrollport')
 

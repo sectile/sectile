@@ -1,36 +1,36 @@
+<script lang="ts">
+export interface RankedBook {
+  readonly id: string
+  readonly title: string
+  readonly loans: number
+}
+</script>
+
 <script setup lang="ts">
 import { createDataTableComponents, useDataTable } from '@sectile/opus'
 import { watch } from 'vue'
 
-// Each change of `updateRequest` brings in a new count, like the next result of a service the page polls.
-const { updateRequest = 0 } = defineProps<{ updateRequest?: number }>()
-
-let rows = ['새벽의 도서관', '골목길 지도 읽기', '바다를 건너는 새', '느리게 걷는 계절', '달빛 아래의 수학', '처음 배우는 제빵'].map((title, index) => ({
-  // The rank column has no data of its own: the cell shows the row's position, so its value stays null.
-  id: title, kind: 'leaf' as const, cells: { rank: null, title, loans: 220 - index * 12 },
-}))
-
-const updateCount = defineModel<number>('updateCount', { default: 0 })
+// `ranking` is the latest result of the service the page polls, already ordered from the most loaned book.
+const { ranking } = defineProps<{ ranking: readonly RankedBook[] }>()
 
 const table = useDataTable({
-  source: request => ({
-    ...request, rows, viewRevision: request.requestID,
-    matchingLeafCount: { kind: 'known', value: rows.length },
-    visibleRowCount: { kind: 'known', value: rows.length },
-    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'rank' }, { id: 'title' }, { id: 'loans' }], headers: [] },
-    removedRowIDs: [],
-  }),
+  source: request => {
+    // The rank column has no data of its own: the cell shows the row's position, so its value stays null.
+    const rows = ranking.map(({ id, title, loans }) => ({ id, kind: 'leaf' as const, cells: { rank: null, title, loans } }))
+    return {
+      ...request, rows, viewRevision: request.requestID,
+      matchingLeafCount: { kind: 'known', value: rows.length },
+      visibleRowCount: { kind: 'known', value: rows.length },
+      columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'rank' }, { id: 'title' }, { id: 'loans' }], headers: [] },
+      removedRowIDs: [],
+    }
+  },
 })
 
 const DataTable = createDataTableComponents(table)
 
-watch(() => updateRequest, () => {
-  updateCount.value++
-  rows = rows.map((row, index) => ({
-    ...row, cells: { ...row.cells, loans: row.cells.loans + ((index * 29 + updateCount.value * 31) % 83) },
-  })).sort((a, b) => b.cells.loans - a.cells.loans)
-  table.reload()
-})
+// A row keeps its ID, so a book that changes place is the same row in its new position.
+watch(() => ranking, () => table.reload())
 </script>
 
 <template>

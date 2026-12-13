@@ -44,8 +44,7 @@ watchEffect(() => {
                   predicate="contains"
                   aria-label="도서명 검색"
                   placeholder="도서명 입력"
-                  class="opus-field-control"
-                  data-opus-control-size="sm"
+                  class="title-filter"
                 />
               </UITabularFilterPopover>
             </DataTable.ColumnHeader>
@@ -60,11 +59,19 @@ watchEffect(() => {
             <DataTable.Cell column="author">{{ row.cells.author }}</DataTable.Cell>
             <DataTable.Cell column="category">{{ row.cells.category }}</DataTable.Cell>
           </template>
-          <template #empty>
-            <tr><td class="opus-tabular-empty" colspan="4">일치하는 도서가 없습니다.</td></tr>
-          </template>
         </DataTable.Body>
       </DataTable.Root>
     </DataTable.Provider>
   </div>
 </template>
+
+<style scoped>
+.title-filter {
+  padding-inline: var(--opus-space-sm);
+  border: var(--opus-frame-border-width) solid var(--opus-color-border);
+  border-radius: var(--opus-radius-md);
+  background: var(--opus-color-surface);
+  color: var(--opus-color-text);
+  font: inherit;
+}
+</style>

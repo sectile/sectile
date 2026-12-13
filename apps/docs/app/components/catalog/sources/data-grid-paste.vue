@@ -51,12 +51,15 @@ const clipboard = {
             <DataGrid.ColumnHeader column="title">곡명</DataGrid.ColumnHeader>
             <DataGrid.ColumnHeader column="bpm" data-opus-tabular-align="end">템포</DataGrid.ColumnHeader>
             <DataGrid.ColumnHeader column="durationSeconds" data-opus-tabular-align="end">길이(초)</DataGrid.ColumnHeader>
+            <DataGrid.ColumnHeader column="plays" data-opus-tabular-align="end">재생 수</DataGrid.ColumnHeader>
           </DataGrid.HeaderRow>
         </DataGrid.Header>
         <DataGrid.Body v-slot="{ row }">
           <DataGrid.Cell column="title">{{ row.cells.title }}</DataGrid.Cell>
           <DataGrid.Cell column="bpm" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ row.cells.bpm }}</DataGrid.Cell>
           <DataGrid.Cell column="durationSeconds" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ row.cells.durationSeconds }}</DataGrid.Cell>
+          <!-- The plays column is not editable, so a paste skips it. -->
+          <DataGrid.Cell column="plays" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ row.cells.plays }}</DataGrid.Cell>
         </DataGrid.Body>
       </DataGrid.Root>
     </DataGrid.Provider>

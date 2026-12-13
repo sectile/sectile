@@ -4,10 +4,10 @@ import { createInternalPlaylistTracks, internalPlaylistColumns } from '~/data/in
 import { createInternalFlatView } from '~/utils/internal-subject-resolver'
 import Example from '../sources/data-grid-sort.vue'
 
-// Only the title and the plays are worth reordering a playlist by, so only they sort.
+// A playlist is grouped by genre and then ordered by tempo, so only those two columns sort.
 const { resolve, initialView, query } = createInternalFlatView(createInternalPlaylistTracks(), internalPlaylistColumns, {
-  visible: ['title', 'artist', 'plays'],
-  overrides: { artist: { capabilities: [] } },
+  visible: ['title', 'genre', 'bpm'],
+  overrides: { title: { capabilities: [] } },
 })
 
 const labels = new Map<string, string>(internalPlaylistColumns.map(column => [column.id, column.label]))

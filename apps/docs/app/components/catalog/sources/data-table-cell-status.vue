@@ -8,7 +8,7 @@ import { onMounted, reactive } from 'vue'
 
 const libraries = [
   { id: 'central', name: '중앙도서관' },
-  { id: 'baekdong', name: '동백분관' },
+  { id: 'dongbaek', name: '동백분관' },
   { id: 'hanbit', name: '한빛분관' },
   { id: 'soopsol', name: '솔숲어린이도서관' },
   { id: 'mulbit', name: '물빛분관' },
@@ -19,7 +19,12 @@ const { readAvailable } = defineProps<{ readAvailable: ReadAvailable }>()
 
 const measured = defineModel<number>('measured', { default: 0 })
 
+// How many cells show their failure and wait for a retry.
+const failed = defineModel<number>('failed', { default: 0 })
+
 const availableCounts = reactive<Record<string, number>>({})
+
+const failedIDs = new Set<string>()
 
 const table = useDataTable({
   source: createTabularSource({
@@ -39,11 +44,14 @@ async function measure(libraryID: string) {
   table.dispatch({ type: 'set-cell-status', cell, status: 'loading' })
   try {
     availableCounts[libraryID] = await readAvailable(libraryID)
+    failedIDs.delete(libraryID)
     table.dispatch({ type: 'clear-cell-status', cell })
   } catch (error) {
+    failedIDs.add(libraryID)
     table.dispatch({ type: 'set-cell-status', cell, status: 'error', error })
   }
   measured.value = Object.keys(availableCounts).length
+  failed.value = failedIDs.size
 }
 
 onMounted(() => { libraries.forEach(({ id }) => { void measure(id) }) })

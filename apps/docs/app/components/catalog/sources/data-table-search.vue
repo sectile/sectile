@@ -57,9 +57,6 @@ watchEffect(() => {
             <DataTable.Cell column="author">{{ row.cells.author }}</DataTable.Cell>
             <DataTable.Cell column="category">{{ row.cells.category }}</DataTable.Cell>
           </template>
-          <template #empty>
-            <tr><td class="opus-tabular-empty" colspan="4">검색어와 맞는 도서가 없습니다.</td></tr>
-          </template>
         </DataTable.Body>
       </DataTable.Root>
     </DataTable.Provider>

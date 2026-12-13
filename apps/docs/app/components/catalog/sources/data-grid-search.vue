@@ -16,6 +16,9 @@ const { resolve, initialView, query, search = '', enabled = true } = defineProps
 // How many rows match the search, for the application to show.
 const matching = defineModel<number>('matching')
 
+// The grid's load status, for the application to show while a search is on its way or has failed.
+const status = defineModel<ReturnType<typeof useDataGrid>['status']['value']>('status', { default: 'not-loaded' })
+
 const access = { kind: 'page', page: 1, itemsPerPage: 50, cursor: null } as const
 
 const grid = useDataGrid({
@@ -34,6 +37,8 @@ watch(() => [search, enabled] as const, ([text, on]) => {
     grid.dispatch({ type: 'remove-filter', id: 'search' })
   }
 })
+
+watch(grid.status, value => { status.value = value }, { immediate: true })
 
 watchEffect(() => {
   const state = grid.acceptedViewState.value
@@ -58,11 +63,6 @@ watchEffect(() => {
             <DataGrid.Cell column="title">{{ row.cells.title }}</DataGrid.Cell>
             <DataGrid.Cell column="artist">{{ row.cells.artist }}</DataGrid.Cell>
             <DataGrid.Cell column="genre">{{ row.cells.genre }}</DataGrid.Cell>
-          </template>
-          <template #empty>
-            <div role="row">
-              <div class="opus-tabular-empty" role="gridcell" aria-colspan="3">검색어와 맞는 곡이 없습니다.</div>
-            </div>
           </template>
         </DataGrid.Body>
       </DataGrid.Root>

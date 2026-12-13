@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { createDataGridComponents, useDataGrid } from '@sectile/opus'
-import { computed, watchEffect } from 'vue'
+import { computed, watch, watchEffect } from 'vue'
 
 type Options = NonNullable<Parameters<typeof useDataGrid>[0]>
 
@@ -14,6 +14,9 @@ const { resolve, initialView, query, genres } = defineProps<{
 
 // How many rows match the filters, for the application to show.
 const matching = defineModel<number>('matching')
+
+// The grid's load status, for the application to show while a filter is on its way or has failed.
+const status = defineModel<ReturnType<typeof useDataGrid>['status']['value']>('status', { default: 'not-loaded' })
 
 const filterID = 'genre-filter'
 const options = [{ value: 'all', label: '전체 장르' }, ...genres.map(genre => ({ value: genre, label: genre }))]
@@ -41,6 +44,8 @@ const genreFilter = computed({
     }
   },
 })
+
+watch(grid.status, value => { status.value = value }, { immediate: true })
 
 watchEffect(() => {
   const state = grid.acceptedViewState.value
@@ -70,11 +75,6 @@ watchEffect(() => {
             <DataGrid.Cell column="title">{{ row.cells.title }}</DataGrid.Cell>
             <DataGrid.Cell column="artist">{{ row.cells.artist }}</DataGrid.Cell>
             <DataGrid.Cell column="genre">{{ row.cells.genre }}</DataGrid.Cell>
-          </template>
-          <template #empty>
-            <div role="row">
-              <div class="opus-tabular-empty" role="gridcell" aria-colspan="3">일치하는 곡이 없습니다.</div>
-            </div>
           </template>
         </DataGrid.Body>
       </DataGrid.Root>

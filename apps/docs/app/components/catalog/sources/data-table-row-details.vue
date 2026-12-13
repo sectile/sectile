@@ -53,7 +53,7 @@ const DataTable = createDataTableComponents(table)
         <DataTable.Cell column="loanCount" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ number.format(row.cells.loanCount) }}회</DataTable.Cell>
         <DataTable.Cell column="note" data-opus-tabular-align="end">
           <UIToggleButton size="sm" variant="ghost" :icon="ArrowUpRight" :label="`${row.cells.name} 상세`"
-            :model-value="opened?.id === row.id" @update:model-value="opened = rows.find(item => item.id === row.id)" />
+            :model-value="opened?.id === row.id" @update:model-value="pressed => { opened = pressed ? rows.find(item => item.id === row.id) : undefined }" />
         </DataTable.Cell>
       </DataTable.Body>
     </DataTable.Root>

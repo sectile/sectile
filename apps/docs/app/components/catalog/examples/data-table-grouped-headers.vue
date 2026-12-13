@@ -3,7 +3,7 @@ import { createDataTableComponents, useDataTable } from '@sectile/opus'
 
 const rows = [
   { kind: 'leaf', id: 'central', cells: { branch: '중앙도서관', march: 6820, april: 7140, may: 9210, june: 9840 } },
-  { kind: 'leaf', id: 'baekdong', cells: { branch: '동백분관', march: 2430, april: 2528, may: 3110, june: 3360 } },
+  { kind: 'leaf', id: 'dongbaek', cells: { branch: '동백분관', march: 2430, april: 2528, may: 3110, june: 3360 } },
   { kind: 'leaf', id: 'hanbit', cells: { branch: '한빛분관', march: 2105, april: 2190, may: 2740, june: 2915 } },
   { kind: 'leaf', id: 'soopsol', cells: { branch: '솔숲어린이도서관', march: 1210, april: 1245, may: 1810, june: 2090 } },
   { kind: 'leaf', id: 'mulbit', cells: { branch: '물빛분관', march: 1620, april: 1655, may: 1970, june: 2210 } },

@@ -76,9 +76,6 @@ const statuses = ['대출 가능', '대출 중', '예약 있음', '정리 중'].
               <DataTable.Cell column="publishedYear" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ row.cells.publishedYear }}</DataTable.Cell>
               <DataTable.Cell column="dueDate" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ row.cells.dueDate ?? '서가에 있음' }}</DataTable.Cell>
             </template>
-            <template #empty>
-              <tr><td class="opus-tabular-empty" colspan="5">조건에 맞는 도서가 없습니다.</td></tr>
-            </template>
           </DataTable.Body>
         </DataTable.Root>
       </DataTable.Provider>

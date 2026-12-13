@@ -4,7 +4,7 @@ import { createDataTableComponents, useDataTable } from '@sectile/opus'
 const periods = ['1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월'] as const
 const rows = [
   { kind: 'leaf', id: 'central', cells: { branch: '중앙도서관', periods: [6320, 6720, 7850, 8970, 9010, 9120, 8080, 9150] } },
-  { kind: 'leaf', id: 'baekdong', cells: { branch: '동백분관', periods: [2410, 2490, 2530, 2600, 3010, 3160, 2810, 3140] } },
+  { kind: 'leaf', id: 'dongbaek', cells: { branch: '동백분관', periods: [2410, 2490, 2530, 2600, 3010, 3160, 2810, 3140] } },
   { kind: 'leaf', id: 'hanbit', cells: { branch: '한빛분관', periods: [1230, 1235, 1270, 1250, 1480, 1510, 1320, 1540] } },
 ] as const
 const table = useDataTable({

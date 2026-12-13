@@ -13,7 +13,7 @@ const { resolve, initialView, query, commit, defaultExpansion = [] } = definePro
   defaultExpansion?: readonly string[]
 }>()
 
-const saved = defineModel<string>('saved', { default: '' })
+const message = defineModel<string>('message', { default: '' })
 
 const access = { kind: 'page', page: 1, itemsPerPage: 50, cursor: null } as const
 
@@ -28,10 +28,12 @@ const tree = useDataTreeGrid({
     for (const { cell, value } of changes) {
       if (cell.columnID !== 'roomType') continue
       await commit(cell.rowID, String(value ?? ''))
-      saved.value = String(value ?? '')
+      message.value = `객실 이름을 ${String(value ?? '')}(으)로 저장했습니다.`
     }
     tree.reload()
   },
+  // A rejected save leaves the old name in the cell; the message tells why.
+  onCommitError: (error: unknown) => { message.value = error instanceof Error ? error.message : '저장하지 못했습니다.' },
 })
 
 const DataTreeGrid = createDataTreeGridComponents(tree)

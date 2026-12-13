@@ -34,7 +34,7 @@ const DataTable = createDataTableComponents(table)
       <strong>시간대별 대출 권수</strong>
     </div>
     <DataTable.Provider>
-      <DataTable.Root aria-label="시간대별 대출 권수":data-opus-tabular-striped="striped ? '' : undefined"
+      <DataTable.Root aria-label="시간대별 대출 권수" :data-opus-tabular-striped="striped ? '' : undefined"
         :data-opus-tabular-density="compact ? 'compact' : undefined"
         :data-opus-tabular-lines="lines === 'rows' ? undefined : lines"
         :data-opus-tabular-framed="framed ? undefined : 'false'">

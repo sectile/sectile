@@ -7,7 +7,7 @@ import Example, { statusLabels, type TableStatus } from '../sources/data-table-s
 
 const { resolve } = createInternalFlatView(createInternalLibraryTitles(), internalLibraryColumns, { visible: ['title', 'author', 'status'] })
 
-// The harness is the library's server. Its 6 second delay outlasts the table's 1.5 second timeout.
+// The harness is the library's server. Choose a 2 or 6 second response time to outlast the table's 1.5 second timeout.
 const harness = createInternalPreviewHarness(resolve, { settings: { delayMs: 600 }, empty: internalEmptyView })
 const status = ref<TableStatus>('not-loaded')
 const error = ref('')

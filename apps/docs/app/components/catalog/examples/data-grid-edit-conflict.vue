@@ -4,7 +4,7 @@ import { createInternalPlaylistTracks, internalPlaylistColumns } from '~/data/in
 import { createInternalEditableView } from '~/utils/internal-subject-resolver'
 import Example from '../sources/data-grid-edit-conflict.vue'
 
-const { rows, resolve, initialView, query, harness, commit, publish } =createInternalEditableView(createInternalPlaylistTracks(), internalPlaylistColumns, { visible: ['title', 'artist'] })
+const { rows, resolve, initialView, query, harness, commit, publish } = createInternalEditableView(createInternalPlaylistTracks(), internalPlaylistColumns, { visible: ['title', 'artist'] })
 const message = ref('곡명 편집 버튼을 누른 뒤 서버 값을 바꿔 보세요.')
 
 // Another listener's edit reaches the service: the first track gets a new title there, then the grid reads again.

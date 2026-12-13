@@ -15,14 +15,14 @@ const { resolve, publish, initialView, query, defaultExpansion } = createInterna
   overrides: { roomType: { capabilities: ['edit'] } },
 })
 
-const saved = ref('')
+const message = ref('객실 이름을 눌러 고쳐 보세요.')
 
 // The preview harness answers the save like a server: it can be slow or refuse.
 const harness = createInternalPreviewHarness<{ roomID: string; name: string }, void>(({ roomID, name }) => {
   const room = rooms.find(candidate => candidate.id === roomID)
   if (room) (room as { roomType: string }).roomType = name
   publish()
-},{ settings: { delayMs: 600 }, empty: () => undefined })
+}, { settings: { delayMs: 600 }, empty: () => undefined })
 const commit = (roomID: string, name: string) => harness.read({ roomID, name })
 </script>
 
@@ -31,9 +31,9 @@ const commit = (roomID: string, name: string) => harness.read({ roomID, name })
     <template #header>
       <InternalPreviewControls :harness />
     </template>
-    <Example v-model:saved="saved" :resolve :initial-view :query :default-expansion :commit />
+    <Example v-model:message="message" :resolve :initial-view :query :default-expansion :commit />
     <template #footer>
-      <output aria-live="polite">{{ saved ? `저장한 객실 이름 ${saved}` : '' }}</output>
+      <output aria-live="polite">{{ message }}</output>
     </template>
   </InternalExample>
 </template>

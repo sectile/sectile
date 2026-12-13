@@ -13,7 +13,8 @@ const { resolve, initialView, query, commit } = defineProps<{
 
 const message = defineModel<string>('message', { default: '' })
 
-const labels: Readonly<Record<string, string>> = { title: '곡명', artist: '아티스트' }
+// Each column name comes with the object particle that fits it.
+const labels: Readonly<Record<string, string>> = { title: '곡명을', artist: '아티스트를' }
 const access = { kind: 'page', page: 1, itemsPerPage: 50, cursor: null } as const
 
 const grid = useDataGrid({
@@ -26,10 +27,11 @@ const grid = useDataGrid({
   commitValue: async ({ changes }) => {
     for (const { cell, value } of changes) {
       await commit(cell.rowID, cell.columnID, value)
-      message.value = `${labels[cell.columnID]}을(를) ${String(value)}(으)로 저장했습니다.`
+      message.value = `${labels[cell.columnID]} ${String(value)}(으)로 저장했습니다.`
     }
     grid.reload()
   },
+  onCommitError: (error: unknown) => { message.value = error instanceof Error ? error.message : '저장하지 못했습니다.' },
 })
 const DataGrid = createDataGridComponents(grid)
 
@@ -49,7 +51,7 @@ function edit(rowID: string, columnID: string) {
         </DataGrid.HeaderRow>
       </DataGrid.Header>
       <DataGrid.Body v-slot="{ row }">
-        <!-- A genre cell merged over several rows is read-only, so Enter does not start an edit. -->
+        <!-- The genre column is not editable, so its merged cells have no editor. -->
         <DataGrid.Cell column="genre">{{ row.cells.genre }}</DataGrid.Cell>
         <!-- Editing a title that spans two columns changes the title column. -->
         <DataGrid.Cell column="title">

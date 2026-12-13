@@ -17,9 +17,10 @@ const table = useDataTable({
   },
 })
 
-const loaded = defineModel<boolean>('loaded', { default: false })
+// The application shows the table's load status, such as loading, ready, empty or failed.
+const status = defineModel<typeof table.status.value>('status', { default: 'not-loaded' })
 
-watch(table.status, status => { loaded.value = status === 'ready' }, { immediate: true })
+watch(table.status, value => { status.value = value }, { immediate: true })
 
 const DataTable = createDataTableComponents(table)
 
