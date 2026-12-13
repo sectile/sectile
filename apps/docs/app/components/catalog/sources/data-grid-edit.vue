@@ -11,7 +11,7 @@ const { resolve, initialView, query, commit } = defineProps<{
   commit: (rowID: string, columnID: string, value: unknown) => Promise<void>
 }>()
 
-const message = defineModel<string>('message', { default: '' })
+const message = defineModel<string>('message', { default: '곡명을 눌러 고쳐 보세요.' })
 
 const access = { kind: 'page', page: 1, itemsPerPage: 50, cursor: null } as const
 
@@ -28,7 +28,7 @@ const grid = useDataGrid({
     grid.reload()
   },
   // A rejected save leaves the old value in the cell; the message tells why.
-  onCommitError: (error: unknown) => { message.value = error instanceof Error ? error.message : '저장하지 못했습니다.' },
+  onCommitError: (error: unknown) => { message.value = `저장하지 못했습니다. ${error instanceof Error ? error.message : ''}`.trim() },
 })
 
 const DataGrid = createDataGridComponents(grid)

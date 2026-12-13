@@ -111,9 +111,11 @@ const defaultMessages: Readonly<Record<InternalPreviewFailureKind, string>> = {
 /** The Tabular source result of an empty answer; any other result is returned as it is. */
 export function internalEmptyRows<Result>(_request: unknown, result: Result): Result {
   if (typeof result !== 'object' || result === null || !Array.isArray((result as { rows?: unknown }).rows)) return result
-  const { pageInfo } = result as { pageInfo?: { hasNextPage: boolean } }
+  const { pageInfo, matchingLeafCount } = result as { pageInfo?: { hasNextPage: boolean }, matchingLeafCount?: unknown }
+  // A source that cannot count keeps saying so: a known total of zero would reject every page after the first.
+  const count = matchingLeafCount === 'unknown' ? 'unknown' : 0
   return {
-    ...result, rows: [], matchingLeafCount: 0, visibleRowCount: 0,
+    ...result, rows: [], matchingLeafCount: count, visibleRowCount: count,
     ...(pageInfo === undefined ? {} : { pageInfo: { hasNextPage: false } }),
   }
 }

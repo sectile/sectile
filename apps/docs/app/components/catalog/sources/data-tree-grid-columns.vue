@@ -65,7 +65,7 @@ defineExpose({ tree })
               <span class="columns__heading">
                 <span class="columns__label">{{ labels[id] }}</span>
                 <!-- The tree column has no menu: its hide item would remove the expand controls. -->
-                <UITabularColumnMenu v-if="id !== 'roomType'" :column="id":label="labels[id]!" :column-state="columnState" :controller="tree" />
+                <UITabularColumnMenu v-if="id !== 'roomType'" :column="id" :label="labels[id]!" :column-state="columnState" :controller="tree" />
               </span>
               <DataTreeGrid.ColumnResizeHandle :column="id" :aria-label="`${labels[id]} 열 너비 조절`" />
             </DataTreeGrid.ColumnHeader>

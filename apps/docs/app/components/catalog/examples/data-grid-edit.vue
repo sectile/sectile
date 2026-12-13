@@ -5,7 +5,7 @@ import { createInternalEditableView } from '~/utils/internal-subject-resolver'
 import Example from '../sources/data-grid-edit.vue'
 
 const { resolve, initialView, query, harness, commit } = createInternalEditableView(createInternalPlaylistTracks(), internalPlaylistColumns, { visible: ['title', 'artist'] })
-const message = ref('')
+const message = ref('곡명을 눌러 고쳐 보세요.')
 </script>
 
 <template>

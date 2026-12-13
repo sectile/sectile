@@ -62,16 +62,12 @@ const archiveHandlers = defineComponentHandlers('Button', {
             <DataTable.ColumnHeader column="branch">소장 도서관</DataTable.ColumnHeader>
           </DataTable.HeaderRow>
         </DataTable.Header>
-        <DataTable.Body manual v-slot="{ rows: currentRows }">
-          <UITabularRows>
-            <DataTable.Row v-for="row in currentRows" :key="row.id" :row-i-d="row.id">
-              <DataTable.Cell :row-i-d="row.id" column="select">
-                <DataTable.SelectionControl :row-i-d="row.id" name="books" :value="row.id" :aria-label="`${row.cells.title} 선택`" />
-              </DataTable.Cell>
-              <DataTable.Cell :row-i-d="row.id" column="title" data-opus-tabular-primary>{{ row.cells.title }}</DataTable.Cell>
-              <DataTable.Cell :row-i-d="row.id" column="branch">{{ row.cells.branch }}</DataTable.Cell>
-            </DataTable.Row>
-          </UITabularRows>
+        <DataTable.Body v-slot="{ row }">
+          <DataTable.Cell column="select">
+            <DataTable.SelectionControl name="books" :value="row.id" :aria-label="`${row.cells.title} 선택`" />
+          </DataTable.Cell>
+          <DataTable.Cell column="title" data-opus-tabular-primary>{{ row.cells.title }}</DataTable.Cell>
+          <DataTable.Cell column="branch">{{ row.cells.branch }}</DataTable.Cell>
         </DataTable.Body>
       </DataTable.Root>
     </DataTable.Provider>

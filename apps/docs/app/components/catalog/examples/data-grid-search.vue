@@ -10,7 +10,7 @@ const tracks = createInternalPlaylistTracks()
 const { resolve, initialView, query } = createInternalFlatView(tracks, internalPlaylistColumns, { visible: ['title', 'artist', 'genre'] })
 
 // The harness is the playlist service: it answers a search after its response time, fails or finds none.
-const harness = createInternalPreviewHarness((request: InternalPreviewTabularRequest) => resolve(request), { settings: { delayMs: 400 }, empty: internalEmptyView })
+const harness = createInternalPreviewHarness((request: InternalPreviewTabularRequest) => resolve(request), { settings: { delayMs: 600 }, empty: internalEmptyView })
 
 const search = ref('')
 const enabled = ref(true)

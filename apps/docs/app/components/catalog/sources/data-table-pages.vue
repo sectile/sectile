@@ -9,7 +9,7 @@ export const number = new Intl.NumberFormat('ko-KR')
 </script>
 
 <script setup lang="ts">
-import { watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { createDataTableComponents, useDataTable } from '@sectile/opus'
 
 type Options = NonNullable<Parameters<typeof useDataTable>[0]>
@@ -38,8 +38,16 @@ const status = defineModel<typeof table.status.value>('status', { default: 'not-
 
 watch(table.status, value => { status.value = value }, { immediate: true })
 
+// While a page loads or fails the table reports no total; the last one the source gave keeps the page controls usable.
+const lastTotal = ref<number | null>(null)
+const knownTotal = computed(() => pagination.value?.total ?? lastTotal.value)
+
 watch(pagination, current => {
-  report.value = current ? { page: current.page, pageCount: current.pageCount, total: current.total } : undefined
+  if (current?.total != null) lastTotal.value = current.total
+  const total = current?.total ?? lastTotal.value
+  report.value = current
+    ? { page: current.page, pageCount: current.pageCount ?? (total === null ? null : Math.ceil(total / pageSize)), total }
+    : undefined
 }, { immediate: true })
 </script>
 
@@ -59,7 +67,7 @@ watch(pagination, current => {
         <DataTable.Cell column="loanCount" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ number.format(Number(row.cells.loanCount)) }}회</DataTable.Cell>
       </DataTable.Body>
     </DataTable.Root>
-    <UIPagination v-if="pagination?.total" class="page-controls" :model-value="pagination.page" :total="pagination.total" :items-per-page="pageSize"
+    <UIPagination v-if="pagination && knownTotal" class="page-controls" :model-value="pagination.page" :total="knownTotal" :items-per-page="pageSize"
       label="소장 도서 페이지" @update:model-value="goTo" />
   </DataTable.Provider>
 </template>

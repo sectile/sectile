@@ -23,6 +23,7 @@ const grid = useDataGrid({
   defaultAccessState: { ...access, visibleRowCount: null, pagination: null },
   defaultQuery: query,
   commitValue: async ({ changes }) => {
+    message.value = '저장하는 중입니다.'
     for (const { cell, value } of changes) {
       await commit(cell.rowID, cell.columnID, value)
       const label = labels[cell.columnID] ?? `${cell.columnID} 열을`
@@ -30,7 +31,7 @@ const grid = useDataGrid({
     }
     grid.reload()
   },
-  onCommitError: (error: unknown) => { message.value = error instanceof Error ? error.message : '저장하지 못했습니다.' },
+  onCommitError: (error: unknown) => { message.value = `저장하지 못했습니다. ${error instanceof Error ? error.message : ''}`.trim() },
 })
 
 const DataGrid = createDataGridComponents(grid)

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { createDataGridComponents, useDataGrid } from '@sectile/opus'
-import { computed, watchEffect } from 'vue'
+import { computed, nextTick, useTemplateRef, watchEffect } from 'vue'
 
 type Options = NonNullable<Parameters<typeof useDataGrid>[0]>
 
@@ -28,6 +28,8 @@ const grid = useDataGrid({
 })
 const DataGrid = createDataGridComponents(grid)
 
+const region = useTemplateRef<HTMLElement>('region')
+
 const cursor = computed(() => {
   const current = grid.snapshot.value.cursor.current
   return current && 'columnID' in current ? current : null
@@ -44,11 +46,17 @@ function wrapAtRowEnd(event: KeyboardEvent) {
   event.preventDefault()
   event.stopPropagation()
   grid.dispatch({ type: 'move-cell', direction: left ? 'left' : 'right', boundary: 'wrap-axis' })
+  // The controller moved the cursor; the keyboard focus follows it to the new current cell.
+  void nextTick(() => {
+    const current = cursor.value
+    if (current === null) return
+    region.value?.querySelector<HTMLElement>(`[role="gridcell"][data-row-id="${CSS.escape(current.rowID)}"][data-column-id="${CSS.escape(current.columnID)}"]`)?.focus()
+  })
 }
 </script>
 
 <template>
-  <div class="playlist" role="region" aria-label="곡 목록 스크롤 영역" tabindex="0" @keydown.capture="wrapAtRowEnd">
+  <div ref="region" class="playlist" role="region" aria-label="곡 목록 스크롤 영역" tabindex="0" @keydown.capture="wrapAtRowEnd">
     <DataGrid.Provider>
       <DataGrid.Root aria-label="곡 목록">
         <DataGrid.Header>

@@ -2,7 +2,6 @@
 import { ref } from 'vue'
 import { createInternalLibraryTitles } from '~/data/internal-subjects'
 import { createInternalPreviewHarness, type InternalPreviewTabularRequest } from '~/utils/internal-preview-harness'
-import { internalEmptyView } from '~/utils/internal-subject-resolver'
 import { internalTabularStatusLabels, type InternalTabularStatus } from '~/utils/internal-tabular-status'
 import Example, { number, total, type ScrollPosition } from '../sources/data-table-virtual.vue'
 
@@ -32,7 +31,7 @@ const harness = createInternalPreviewHarness((request: InternalPreviewTabularReq
     columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'callNumber', size: 200 }, { id: 'title', grow: 1, minSize: 200 }, { id: 'branch', size: 160 }], headers: [] },
     removedRowIDs: [],
   }
-}, { settings: { delayMs: 600 }, empty: internalEmptyView })
+}, { settings: { delayMs: 600 } })
 
 const rowCount = ref(0)
 const position = ref<ScrollPosition>('start')
@@ -45,11 +44,11 @@ const status = ref<InternalTabularStatus>('not-loaded')
       <InternalExampleControl v-slot="{ labelId }" label="이동할 위치">
         <UISelect v-model="position" :options="positions" :aria-labelledby="labelId" size="sm" />
       </InternalExampleControl>
-      <InternalPreviewControls :harness />
+      <InternalPreviewControls :harness :empty="false" />
     </template>
     <Example v-model:row-count="rowCount" v-model:status="status" :source="harness.read" :position />
     <template #footer>
-      <output aria-live="polite">소장 자료 {{ number.format(total) }}건 중 {{ rowCount }}행 렌더링. {{ internalTabularStatusLabels[status] }}</output>
+      <output aria-live="polite">소장 자료 {{ number.format(total) }}건 중 {{ rowCount }}행 렌더링. {{ harness.counts.active > 0 ? '필요한 블록을 불러오는 중입니다' : internalTabularStatusLabels[status] }}</output>
     </template>
   </InternalExample>
 </template>

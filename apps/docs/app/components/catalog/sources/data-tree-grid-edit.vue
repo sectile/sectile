@@ -25,6 +25,7 @@ const tree = useDataTreeGrid({
   defaultExpansion,
   // A thrown error marks the cell `save-failed`; after a saved value the grid reads the source again.
   commitValue: async ({ changes }) => {
+    message.value = '저장하는 중입니다.'
     for (const { cell, value } of changes) {
       if (cell.columnID !== 'roomType') continue
       await commit(cell.rowID, String(value ?? ''))
@@ -33,7 +34,7 @@ const tree = useDataTreeGrid({
     tree.reload()
   },
   // A rejected save leaves the old name in the cell; the message tells why.
-  onCommitError: (error: unknown) => { message.value = error instanceof Error ? error.message : '저장하지 못했습니다.' },
+  onCommitError: (error: unknown) => { message.value = `저장하지 못했습니다. ${error instanceof Error ? error.message : ''}`.trim() },
 })
 
 const DataTreeGrid = createDataTreeGridComponents(tree)

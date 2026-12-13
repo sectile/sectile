@@ -17,7 +17,7 @@ const matching = ref<number>()
   <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model:matching="matching" :source="resolve" :initial-view />
     <template #footer>
-      <output aria-live="polite">{{ matching === undefined ? '도서를 찾는 중입니다' : `도서명에 맞는 도서 ${matching.toLocaleString('ko-KR')}권` }}</output>
+      <output aria-live="polite">{{ matching === undefined ? '도서를 찾는 중입니다' : `조건에 맞는 도서 ${matching.toLocaleString('ko-KR')}권` }}</output>
     </template>
   </InternalExample>
 </template>

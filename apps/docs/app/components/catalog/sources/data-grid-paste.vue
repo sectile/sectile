@@ -29,14 +29,19 @@ const grid = useDataGrid({
       message.value = '서버가 거절해 붙여 넣은 값을 하나도 저장하지 못했습니다.'
       throw error
     }
+    message.value = summary
     grid.reload()
   },
 })
 const DataGrid = createDataGridComponents(grid)
 
+// What the paste wrote, told once the service has saved it.
+let summary = ''
+
 const clipboard = {
   onPaste: ({ changed, skipped, clipped }: { changed: number; skipped: number; clipped: number }) => {
-    message.value = `${changed}칸을 붙여 넣었습니다. 쓸 수 없는 칸 ${skipped}개, 범위를 벗어난 칸 ${clipped}개는 건너뛰었습니다.`
+    summary = `${changed}칸을 붙여 넣었습니다. 쓸 수 없는 칸 ${skipped}개, 범위를 벗어난 칸 ${clipped}개는 건너뛰었습니다.`
+    message.value = changed > 0 ? '저장하는 중입니다.' : summary
   },
   onError: () => { message.value = '붙여 넣지 못했습니다.' },
 }

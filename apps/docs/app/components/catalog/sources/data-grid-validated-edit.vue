@@ -22,6 +22,7 @@ const grid = useDataGrid({
   defaultAccessState: { ...access, visibleRowCount: null, pagination: null },
   defaultQuery: query,
   commitValue: async ({ changes }) => {
+    message.value = '저장하는 중입니다.'
     for (const { cell, value } of changes) {
       await commit(cell.rowID, cell.columnID, value)
       message.value = `${value}bpm으로 저장했습니다.`
@@ -29,7 +30,7 @@ const grid = useDataGrid({
     grid.reload()
   },
   // A rejected save leaves the old value in the cell; the message tells why.
-  onCommitError: (error: unknown) => { message.value = error instanceof Error ? error.message : '저장하지 못했습니다.' },
+  onCommitError: (error: unknown) => { message.value = `저장하지 못했습니다. ${error instanceof Error ? error.message : ''}`.trim() },
 })
 
 const DataGrid = createDataGridComponents(grid)

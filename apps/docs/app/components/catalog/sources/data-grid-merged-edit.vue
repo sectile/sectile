@@ -25,13 +25,14 @@ const grid = useDataGrid({
   // A track whose artist is not known yet lets its title use the artist column as well.
   spanPolicies: { colSpan: { wide: row => row.cells['artist'] === null ? 2 : 1 } },
   commitValue: async ({ changes }) => {
+    message.value = '저장하는 중입니다.'
     for (const { cell, value } of changes) {
       await commit(cell.rowID, cell.columnID, value)
       message.value = `${labels[cell.columnID]} ${String(value)}(으)로 저장했습니다.`
     }
     grid.reload()
   },
-  onCommitError: (error: unknown) => { message.value = error instanceof Error ? error.message : '저장하지 못했습니다.' },
+  onCommitError: (error: unknown) => { message.value = `저장하지 못했습니다. ${error instanceof Error ? error.message : ''}`.trim() },
 })
 const DataGrid = createDataGridComponents(grid)
 

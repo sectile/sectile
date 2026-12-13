@@ -30,7 +30,7 @@ const order = ref<readonly string[]>([])
     </template>
     <Example ref="example" v-model:order="order" :resolve :initial-view :query :default-expansion />
     <template #footer>
-      <output aria-live="polite">열 순서: {{ order.map(id => labels.get(id)).join(', ') }}</output>
+      <output aria-live="polite">열 순서: {{ order.map(id => labels.get(id)).join(' > ') }}</output>
     </template>
   </InternalExample>
 </template>

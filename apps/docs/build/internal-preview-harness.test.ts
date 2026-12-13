@@ -164,6 +164,8 @@ test('the empty mode empties a Tabular source result and accepts a custom emptie
   assert.equal(internalEmptyRows(undefined, 'text'), 'text')
   assert.deepEqual(internalEmptyRows(undefined, { rows, pageInfo: { hasNextPage: true } }),
     { rows: [], matchingLeafCount: 0, visibleRowCount: 0, pageInfo: { hasNextPage: false } })
+  assert.deepEqual(internalEmptyRows(undefined, { rows, matchingLeafCount: 'unknown', visibleRowCount: 'unknown', pageInfo: { hasNextPage: true } }),
+    { rows: [], matchingLeafCount: 'unknown', visibleRowCount: 'unknown', pageInfo: { hasNextPage: false } })
 })
 
 test('reset restores the initial settings and zeroes the counters but not the waiting requests', async context => {

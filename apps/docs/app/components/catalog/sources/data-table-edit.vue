@@ -16,13 +16,14 @@ const table = useDataTable({
   defaultAccessState: { kind: 'page', page: 1, itemsPerPage: 8, visibleRowCount: null, pagination: null },
   // The table's editor asks to commit as soon as its value changes.
   commitValue: async ({ changes }) => {
+    message.value = '저장하는 중입니다.'
     for (const { cell, value } of changes) {
       await commit(cell.rowID, cell.columnID, value)
       message.value = `${value ? '예약을 받는 도서' : '예약을 받지 않는 도서'}로 저장했습니다.`
     }
     table.reload()
   },
-  onCommitError: (error: unknown) => { message.value = error instanceof Error ? error.message : '저장하지 못했습니다.' },
+  onCommitError: (error: unknown) => { message.value = `저장하지 못했습니다. ${error instanceof Error ? error.message : ''}`.trim() },
 })
 
 const DataTable = createDataTableComponents(table)

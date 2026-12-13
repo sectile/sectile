@@ -41,10 +41,12 @@ const table = useDataTable({
 
 async function measure(libraryID: string) {
   const cell = { rowID: libraryID, columnID: 'available' }
+  // A cell that loads again is no longer a failed one.
+  failedIDs.delete(libraryID)
+  failed.value = failedIDs.size
   table.dispatch({ type: 'set-cell-status', cell, status: 'loading' })
   try {
     availableCounts[libraryID] = await readAvailable(libraryID)
-    failedIDs.delete(libraryID)
     table.dispatch({ type: 'clear-cell-status', cell })
   } catch (error) {
     failedIDs.add(libraryID)

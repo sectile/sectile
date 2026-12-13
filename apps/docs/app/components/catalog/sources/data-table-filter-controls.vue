@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { createDataTableComponents, useDataTable } from '@sectile/opus'
-import { watchEffect } from 'vue'
+import { watch, watchEffect } from 'vue'
 
 type Options = NonNullable<Parameters<typeof useDataTable>[0]>
 
@@ -18,7 +18,10 @@ const table = useDataTable({
 const DataTable = createDataTableComponents(table)
 
 const matching = defineModel<number>('matching')
+// The application shows the table's load status next to the count of matching books.
+const status = defineModel<typeof table.status.value>('status', { default: 'not-loaded' })
 
+watch(table.status, value => { status.value = value }, { immediate: true })
 watchEffect(() => {
   const state = table.acceptedViewState.value
   const count = state.kind === 'none' ? undefined : state.view.matchingLeafCount

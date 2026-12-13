@@ -23,20 +23,28 @@ const grid = useDataGrid({
   defaultAccessState: { ...access, visibleRowCount: null, pagination: null },
   defaultQuery: query,
   commitValue: async ({ changes }) => {
+    message.value = '저장하는 중입니다.'
     for (const { cell, value } of changes) {
       await commit(cell.rowID, cell.columnID, value)
       message.value = `${value}(으)로 저장했습니다.`
     }
     grid.reload()
   },
-  onCommitError: (error: unknown) => { message.value = error instanceof Error ? error.message : '저장하지 못했습니다.' },
+  onCommitError: (error: unknown) => { message.value = `저장하지 못했습니다. ${error instanceof Error ? error.message : ''}`.trim() },
 })
 
 watch(() => reloadRequest, () => grid.reload())
 
 // The edit session holds the source's new value while the person still has the editor open.
+let conflictMessage = ''
 watch(() => grid.snapshot.value.edit, edit => {
-  if (edit.kind === 'editing' && edit.conflict) message.value = `서버 값이 ${edit.conflict.sourceValue}(으)로 바뀌었습니다. 내 값으로 저장하거나 편집을 취소할 수 있습니다.`
+  if (edit.kind === 'editing' && edit.conflict) {
+    conflictMessage = `서버 값이 ${edit.conflict.sourceValue}(으)로 바뀌었습니다. 내 값으로 저장하거나 편집을 취소할 수 있습니다.`
+    message.value = conflictMessage
+  } else if (edit.kind === 'navigation' && message.value === conflictMessage) {
+    // The session ended without a saved value, so the person canceled and the source keeps its own value.
+    message.value = '편집을 취소했습니다. 서버의 값을 그대로 둡니다.'
+  }
 })
 
 const DataGrid = createDataGridComponents(grid)

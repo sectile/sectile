@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { createInternalLibraryTitles, internalLibraryColumns } from '~/data/internal-subjects'
 import { createInternalPreviewHarness } from '~/utils/internal-preview-harness'
 import { createInternalFlatView, internalEmptyView } from '~/utils/internal-subject-resolver'
+import { internalTabularStatusLabels, type InternalTabularStatus } from '~/utils/internal-tabular-status'
 import Example from '../sources/data-table-filter-controls.vue'
 
 const { resolve, initialView } = createInternalFlatView(createInternalLibraryTitles(), internalLibraryColumns, {
@@ -14,6 +15,7 @@ const { resolve, initialView } = createInternalFlatView(createInternalLibraryTit
 const harness = createInternalPreviewHarness(resolve, { settings: { delayMs: 600 }, empty: internalEmptyView })
 
 const matching = ref<number>()
+const status = ref<InternalTabularStatus>('not-loaded')
 </script>
 
 <template>
@@ -21,9 +23,14 @@ const matching = ref<number>()
     <template #header>
       <InternalPreviewControls :harness />
     </template>
-    <Example v-model:matching="matching" :source="harness.read" :initial-view />
+    <Example v-model:matching="matching" v-model:status="status" :source="harness.read" :initial-view />
     <template #footer>
-      <output aria-live="polite">{{ harness.counts.active > 0 ? '조건에 맞는 도서를 찾는 중입니다' : matching === undefined ? '조건에 맞는 도서를 알 수 없습니다' : `조건에 맞는 도서 ${matching.toLocaleString('ko-KR')}권` }}</output>
+      <output aria-live="polite">
+        <template v-if="matching !== undefined && (status === 'ready' || status === 'refetching' || status === 'stale' || status === 'error-refetch')">
+          조건에 맞는 도서 {{ matching.toLocaleString('ko-KR') }}권,
+        </template>
+        {{ internalTabularStatusLabels[status] }}
+      </output>
     </template>
   </InternalExample>
 </template>

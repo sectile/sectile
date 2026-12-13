@@ -27,7 +27,11 @@ import type { InternalPreviewControlled, InternalPreviewFailure, InternalPreview
  * The controls a reader uses to slow down, fail or empty the answers of an example's preview harness.
  * Put it in the `#header` slot of `InternalExample`.
  */
-const { harness } = defineProps<{ harness: InternalPreviewControlled }>()
+const { harness, empty = true } = defineProps<{
+  harness: InternalPreviewControlled
+  /** Show the empty answer switch; a windowed source that rejects an empty block past its start turns it off. */
+  empty?: boolean
+}>()
 
 const delay = computed({
   get: () => String(harness.settings.delayMs),
@@ -54,7 +58,7 @@ const kind = computed({
     <InternalExampleControl v-slot="{ labelId }" label="오류 종류">
       <UISelect v-model="kind" :options="kinds" size="sm" :disabled="failure === 'off'" :aria-labelledby="labelId" />
     </InternalExampleControl>
-    <UISwitch v-model="harness.settings.empty" label="빈 응답" size="sm" variant="outline" />
+    <UISwitch v-if="empty" v-model="harness.settings.empty" label="빈 응답" size="sm" variant="outline" />
     <UIButton size="sm" variant="outline" @click="harness.reset()">설정 초기화</UIButton>
     <output class="internal-preview-controls__counts" aria-live="off">
       요청 {{ harness.counts.started }}회, 대기 {{ harness.counts.active }}회, 성공 {{ harness.counts.succeeded }}회,

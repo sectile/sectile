@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { createInternalPreviewHarness, type InternalPreviewTabularRequest } from '~/utils/internal-preview-harness'
-import { internalEmptyView } from '~/utils/internal-subject-resolver'
 import { internalTabularStatusLabels, type InternalTabularStatus } from '~/utils/internal-tabular-status'
 import Example, { columns, headers, months, number, total } from '../sources/data-grid-virtual.vue'
 
@@ -38,7 +37,7 @@ const harness = createInternalPreviewHarness((request: InternalPreviewTabularReq
     columnSchema: { revision: request.columnSchemaRevision, columns, headers },
     removedRowIDs: [],
   }
-}, { settings: { delayMs: 600 }, empty: internalEmptyView })
+}, { settings: { delayMs: 600 } })
 
 function save(rowID: string, title: string) {
   titles.set(rowID, title)
@@ -53,11 +52,11 @@ const status = ref<InternalTabularStatus>('not-loaded')
   <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
       <UISlider label="스크롤 위치" size="sm" min="0" max="100" step="1" :model-value="String(position)" @update:model-value="value => { position = Number(value) }" />
-      <InternalPreviewControls :harness />
+      <InternalPreviewControls :harness :empty="false" />
     </template>
     <Example v-model:row-count="rowCount" v-model:position="position" v-model:status="status" :source="harness.read" :save />
     <template #footer>
-      <output aria-live="polite">총 {{ number.format(total) }}행 중 {{ rowCount }}개 항목 렌더링, 스크롤 위치 {{ position }}%. {{ internalTabularStatusLabels[status] }}</output>
+      <output aria-live="polite">총 {{ number.format(total) }}행 중 {{ rowCount }}개 항목 렌더링, 스크롤 위치 {{ position }}%. {{ harness.counts.active > 0 ? '필요한 블록을 불러오는 중입니다' : internalTabularStatusLabels[status] }}</output>
     </template>
   </InternalExample>
 </template>
