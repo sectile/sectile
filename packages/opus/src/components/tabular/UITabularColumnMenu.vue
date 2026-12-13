@@ -3,26 +3,22 @@ import { computed, nextTick, useTemplateRef } from 'vue'
 import { UIMenuButton } from '../menu/menu.composition'
 import { useMessages } from '../shared/opus.messages'
 import UITabularColumnAction from './UITabularColumnAction.vue'
-import { readSort, readSortRemovable } from './tabular.query'
+import { readColumnPartitions, readSort, readSortRemovable, SELECTION_COLUMN, type TabularProjectionController } from './tabular.query'
 import { tabularMessages } from './tabular.messages'
 
 type ColumnMoveTarget = 'start' | 'end' | 'previous' | 'next'
 type ColumnPinRegion = 'start' | 'center' | 'end'
 
-interface ColumnMenuState {
-  readonly order: readonly string[]
-  readonly hidden: readonly string[]
-  readonly pinnedStart: readonly string[]
-  readonly pinnedEnd: readonly string[]
-}
-
-const { column, columnState, controller, filtered, filterID, groupable, grouped, label, sortable, unmountOnExit } = defineProps<{
+const { column, controller, filtered, filterID, groupable, grouped, label, sortable, unmountOnExit } = defineProps<{
   /** The column the menu acts on. */
   column: string
-  /** The column state of the table, from the root's slot. */
-  columnState: ColumnMenuState
+  /**
+   * Not read: the menu takes the order and the pin regions from the controller's projection, which is the order the
+   * table displays, so a state passed here no longer changes what the menu offers.
+   */
+  columnState?: unknown
   /** The Table, Grid or TreeGrid controller that receives the column events. */
-  controller: { readonly snapshot?: { readonly value: unknown }; dispatch(event: never): unknown }
+  controller: TabularProjectionController
   /** The column's name, used to label the button; defaults to its id. */
   label?: string
   /** Offers "Sort ascending" and "Sort descending"; set it for a column that declares the `sort` capability. */
@@ -40,15 +36,15 @@ const { column, columnState, controller, filtered, filterID, groupable, grouped,
 
 const messages = useMessages('tabular', tabularMessages)
 
-/** The columns of the visible region this one sits in, in their order. */
+/**
+ * The columns of the visible region this one sits in, in the order Tabular displays them. The selection column
+ * leads its region without taking part in a move, so it is neither an edge nor a neighbour: `led` says it is there.
+ */
 const region = computed(() => {
-  const { order, hidden, pinnedStart, pinnedEnd } = columnState
-  const visible = (ids: readonly string[]) => ids.filter(id => !hidden.includes(id))
-  const start = visible(pinnedStart)
-  const end = visible(pinnedEnd)
-  const center = visible(order).filter(id => !start.includes(id) && !end.includes(id))
-  const pinned = start.includes(column) ? 'start' : end.includes(column) ? 'end' : 'center'
-  return { pinned: pinned as ColumnPinRegion, ids: pinned === 'start' ? start : pinned === 'end' ? end : center }
+  const { start, center, end } = readColumnPartitions(controller)
+  const pinned: ColumnPinRegion = start.includes(column) ? 'start' : end.includes(column) ? 'end' : 'center'
+  const members = pinned === 'start' ? start : pinned === 'end' ? end : center
+  return { pinned, ids: members.filter(id => id !== SELECTION_COLUMN), led: members.includes(SELECTION_COLUMN) }
 })
 
 const sortRules = computed(() => readSort(controller.snapshot?.value))
@@ -91,10 +87,19 @@ const dispatch = (event: object) => (controller as { dispatch(event: object): un
 const moves: Readonly<Record<string, ColumnMoveTarget>> = { 'move-start': 'start', 'move-earlier': 'previous', 'move-later': 'next', 'move-end': 'end' }
 const pins: Readonly<Record<string, ColumnPinRegion>> = { 'pin-start': 'start', 'pin-end': 'end', 'unpin': 'center' }
 
+function move(target: ColumnMoveTarget) {
+  const { ids, led } = region.value
+  // Tabular's `start` reaches the first column of the region, which the selection column holds, so name the first data column.
+  if (target === 'start' && led) {
+    const first = ids[0]
+    if (first !== undefined && first !== column) dispatch({ type: 'move-column', columnID: column, target: { before: first } })
+  } else dispatch({ type: 'move-column', columnID: column, target })
+}
+
 function invoke(id: string) {
   const target = moves[id]
   const pin = pins[id]
-  if (target !== undefined) dispatch({ type: 'move-column', columnID: column, target })
+  if (target !== undefined) move(target)
   else if (pin !== undefined) dispatch({ type: 'pin-column', columnID: column, region: pin })
   // Tabular builds the rule from the column's own comparator and cycle, so the menu only states the outcome.
   else if (id === 'sort-ascending' || id === 'sort-descending') {

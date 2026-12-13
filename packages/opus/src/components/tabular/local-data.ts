@@ -9,7 +9,7 @@ import { computed, defineComponent, h, ref, watch, type Component, type PropType
 import UIPagination from '../navigation/UIPagination.vue'
 import { useMessages } from '../shared/opus.messages'
 import { createUIDataGridComponents, createUIDataTableComponents } from './tabular.components'
-import { readFilters, type TabularFilterController, type TabularFilterKind, type TabularFilterOption } from './tabular.query'
+import { readColumnPartitions, readFilters, SELECTION_COLUMN, type TabularFilterController, type TabularFilterKind, type TabularFilterOption, type TabularProjectionController } from './tabular.query'
 import { tabularMessages } from './tabular.messages'
 import UITabularFilterSummary from './UITabularFilterSummary.vue'
 
@@ -164,9 +164,6 @@ const SORT = Object.freeze(['sort'] as const)
 const FILTER = Object.freeze(['filter'] as const)
 const BOTH = Object.freeze(['sort', 'filter'] as const)
 const NEITHER = Object.freeze([] as const)
-
-/** The column Opus adds to hold the selection controls; it carries no data. */
-const SELECTION_COLUMN = '$select'
 
 function capabilitiesOf(column: { readonly sortable?: boolean | undefined; readonly filterable?: boolean | undefined }) {
   const sort = column.sortable !== false
@@ -341,14 +338,28 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
     const excluded = new Set(next.excludedRowIDs)
     return matchingRowIDs().filter(id => !excluded.has(id) && isSelectable(id))
   }
+  const controlled = props.selected !== undefined
+  /**
+   * An "all matching" proposal names every matching row, the unselectable ones too. A table that keeps its own
+   * selection records them as exclusions in the state it applies, so its checkboxes show what is reported.
+   */
+  function withoutUnselectable(next: TabularRowSelection): TabularRowSelection {
+    if (next.kind !== 'all-matching' || props.isRowSelectable === undefined) return next
+    const excluded = new Set(next.excludedRowIDs)
+    const unselectable = matchingRowIDs().filter(id => !excluded.has(id) && !isSelectable(id))
+    return unselectable.length === 0 ? next : { ...next, excludedRowIDs: [...next.excludedRowIDs, ...unselectable] }
+  }
+  function selectionChanged(next: TabularRowSelection) {
+    const settled = controlled ? next : withoutUnselectable(next)
+    // The corrected selection reaches this function again, and that is the one reported.
+    if (settled !== next && view.dispatch({ type: 'set-row-selection', selection: settled }).ok) return
+    listeners['onUpdate:selected']?.(chosenRowIDs(next))
+  }
   const selection = {
     selectionMode,
-    ...selectable ? {
-      onRowSelectionChange: (next: TabularRowSelection) => listeners['onUpdate:selected']?.(chosenRowIDs(next)),
-      isRowSelectable: isSelectable,
-    } : {},
+    ...selectable ? { onRowSelectionChange: selectionChanged, isRowSelectable: isSelectable } : {},
     // Given a list, the table follows it and reports a person's choice; the caller applies it.
-    ...selectable && props.selected !== undefined ? {
+    ...selectable && controlled ? {
       rowSelection: computed<TabularRowSelection>({ get: () => ({ kind: 'explicit-rows' as const, rowIDs: props.selected ?? [] }), set: (_next: TabularRowSelection) => {} }),
     } : {},
   }
@@ -426,12 +437,10 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
   })
   const alignOf = (column: TableColumn<ID>) => column.align ?? (column.type === 'number' ? 'end' : undefined)
 
-  /** The data columns a person can see, in display order; the selection column holds no data. */
+  /** The data columns a person can see, in the order Tabular displays them; the selection column holds no data. */
   function visibleColumnIDs(): string[] {
-    const snapshot = view.snapshot.value
-    const { order, hidden, pinnedStart, pinnedEnd } = ('tabular' in snapshot ? snapshot.tabular : snapshot).state.columnState
-    const pinned = new Set([...pinnedStart, ...pinnedEnd])
-    return [...pinnedStart, ...order.filter(id => !pinned.has(id)), ...pinnedEnd].filter(id => id !== SELECTION_COLUMN && !hidden.includes(id))
+    const { start, center, end } = readColumnPartitions(view as unknown as TabularProjectionController)
+    return [...start, ...center, ...end].filter(id => id !== SELECTION_COLUMN)
   }
   const selectionEmpty = () => {
     const snapshot = view.snapshot.value
@@ -457,7 +466,7 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
     }
     if (props.columnMenu && columnState !== undefined) {
       actions.push(h(props.columnMenu, {
-        column: column.id, label: column.label, columnState: columnState as never, controller,
+        column: column.id, label: column.label, controller,
         sortable: column.sortable !== false,
         filtered: filters.some(filter => filter.id === column.id), filterID: column.id,
         groupable: false,

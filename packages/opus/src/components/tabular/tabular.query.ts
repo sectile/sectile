@@ -82,6 +82,28 @@ export interface ProjectionFacts {
 
 const NO_FACTS: ProjectionFacts = Object.freeze({ columns: [], groups: [], leaves: [], expansion: [], detailExpansion: [] })
 
+/** The column a local table or grid adds to hold its selection controls; it carries no data and always leads the table. */
+export const SELECTION_COLUMN = '$select'
+
+/** The visible columns of each pin region in the order Tabular displays them. */
+export interface ColumnPartitions {
+  readonly start: readonly string[]
+  readonly center: readonly string[]
+  readonly end: readonly string[]
+}
+
+const NO_PARTITIONS: ColumnPartitions = Object.freeze({ start: [], center: [], end: [] })
+
+/**
+ * The column partitions Tabular projects, whichever profile the controller came from. They are the one answer to
+ * which columns are visible and in what order, so a control reads them instead of working it out from the column
+ * state. Calling it inside a computed tracks the snapshot, so the result follows the controller.
+ */
+export function readColumnPartitions(controller: TabularProjectionController): ColumnPartitions {
+  void controller.snapshot?.value
+  return (controller.getProjection?.() as { readonly columns?: ColumnPartitions } | undefined)?.columns ?? NO_PARTITIONS
+}
+
 /**
  * Reads the projection of a controller, which is the same shape for every profile. Calling it inside a computed
  * tracks the snapshot, so the result follows the controller.
@@ -92,7 +114,7 @@ export function readProjection(controller: TabularProjectionController): Project
   const projection = controller.getProjection?.() as {
     // A Table projects its rows as they are; a Grid or TreeGrid wraps each one with its place in the grid.
     readonly rows?: readonly (Row | { readonly row: Row })[]
-    readonly columns?: { readonly start: readonly string[]; readonly center: readonly string[]; readonly end: readonly string[] }
+    readonly columns?: ColumnPartitions
     // A TreeGrid names the open groups in an object.
     readonly expansion?: readonly string[] | { readonly expandedRowIDs: readonly string[] }
     readonly detailExpansion?: readonly string[]

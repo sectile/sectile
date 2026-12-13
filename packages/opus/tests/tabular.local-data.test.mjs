@@ -16,7 +16,7 @@ Object.assign(globalThis, {
   HTMLTableSectionElement: window.HTMLTableSectionElement, ResizeObserver: window.ResizeObserver,
 })
 const { createApp, h, nextTick, reactive } = await import('vue')
-const { DataTable, DataGrid, TabularColumnMenu, TabularFilterPopover, TabularFilterSummary, createTableData, useDataTable } = await import('@sectile/opus')
+const { DataTable, DataGrid, TabularColumnMenu, TabularExportMenu, TabularFilterPopover, TabularFilterSummary, createTableData, useDataTable } = await import('@sectile/opus')
 
 const settle = (ms = 30) => new Promise(resolve => setTimeout(resolve, ms))
 
@@ -159,6 +159,104 @@ test('Ctrl+A in a local grid reports the selectable rows it covers, so a control
   await settle()
   assert.deepEqual(reported.at(-1), ['r1', 'r2', 'r4', 'r5'], 'every selectable row of every page, not an empty list')
   assert.deepEqual(state.selected, ['r1', 'r2', 'r4', 'r5'])
+})
+
+/** A Table controller whose accepted view declares `columns`, as a source answers it. */
+function readyController(columns) {
+  const answer = request => ({
+    protocolVersion: 1, requestID: request.requestID, sourceGeneration: request.sourceGeneration, queryRevision: request.queryRevision,
+    expansionRevision: request.expansionRevision, viewRevision: request.requestID, access: request.access,
+    matchingLeafCount: { kind: 'known', value: 1 }, visibleRowCount: { kind: 'known', value: 1 },
+    rows: [{ kind: 'leaf', id: 'r1', cells: Object.fromEntries(columns.map(column => [column.id, column.id])) }],
+    columnSchema: { revision: request.columnSchemaRevision, columns, headers: [] }, removedRowIDs: [],
+  })
+  const controller = useDataTable({ source: answer })
+  const synchronized = controller.synchronizeView(answer(controller.getSnapshot().state.requestState.pendingRequest))
+  assert.equal(synchronized.ok, true, synchronized.ok ? '' : JSON.stringify(synchronized.error))
+  return controller
+}
+
+/** Which items the menu of `column` leaves disabled, by the id the menu gives them. */
+async function disabledMenuItems(container, column) {
+  const trigger = container.querySelector(`button[aria-label="${column} column options"]`)
+  trigger.click()
+  await settle()
+  const items = Array.from(document.getElementById(trigger.getAttribute('aria-controls')).querySelectorAll('[role="menuitem"]'))
+  const disabled = items.filter(node => node.getAttribute('aria-disabled') === 'true').map(node => node.getAttribute('data-sectile-menu-id'))
+  trigger.click()
+  await settle()
+  return disabled.filter(id => id.startsWith('move-'))
+}
+
+const menuOf = (column, controller) => h(TabularColumnMenu, { column, columnState: controller.getSnapshot().state.columnState, controller })
+
+test('the column menu follows the order Tabular displays a pin region in, not the order of the pin list', async t => {
+  const controller = readyController([{ id: 'a', initialPin: 'start' }, { id: 'b', initialPin: 'start' }, { id: 'c' }])
+  assert.equal(controller.dispatch({ type: 'move-column', columnID: 'b', target: 'start' }).ok, true)
+  assert.deepEqual(controller.getProjection().columns.start, ['b', 'a'], 'Tabular displays the moved column first')
+  const container = mount(t, () => h('div', ['a', 'b'].map(column => menuOf(column, controller))))
+  await settle()
+  assert.deepEqual(await disabledMenuItems(container, 'b'), ['move-start', 'move-earlier'], 'the first displayed column cannot move earlier')
+  assert.deepEqual(await disabledMenuItems(container, 'a'), ['move-later', 'move-end'], 'the last displayed column cannot move later')
+})
+
+test('the selection column is never a sibling of a data column: it neither blocks nor receives a move', async t => {
+  const controller = readyController([{ id: '$select', initialPin: 'start' }, { id: 'a', initialPin: 'start' }, { id: 'b', initialPin: 'start' }, { id: 'c' }])
+  const container = mount(t, () => h('div', ['a', 'b'].map(column => menuOf(column, controller))))
+  await settle()
+  assert.deepEqual(await disabledMenuItems(container, 'a'), ['move-start', 'move-earlier'], 'the first data column is already first')
+  await chooseFromMenu(container, 'b', 'Move to start')
+  assert.deepEqual(controller.getProjection().columns.start, ['$select', 'b', 'a'], 'the data column goes next to the selection column, not before it')
+  await chooseFromMenu(container, 'a', 'Move to start')
+  assert.deepEqual(controller.getProjection().columns.start, ['$select', 'a', 'b'])
+})
+
+test('an export lists the columns in the order the table displays them', async t => {
+  const blobs = []
+  const { createObjectURL, revokeObjectURL } = URL
+  const { createElement } = document
+  URL.createObjectURL = blob => { blobs.push(blob); return 'blob:test' }
+  URL.revokeObjectURL = () => {}
+  document.createElement = name => {
+    const element = createElement.call(document, name)
+    if (name === 'a') element.click = () => {}
+    return element
+  }
+  t.after(() => { URL.createObjectURL = createObjectURL; URL.revokeObjectURL = revokeObjectURL; document.createElement = createElement })
+  const data = createTableData({
+    columns: [{ id: 'a', label: 'Alpha', pin: 'start' }, { id: 'b', label: 'Beta', pin: 'start' }, { id: 'c', label: 'Gamma' }],
+    rows: [{ id: 'r1', cells: { a: 'a1', b: 'b1', c: 'c1' } }],
+  })
+  const container = mount(t, () => h(DataTable, { data, label: 'People', columnMenu: TabularColumnMenu, exportMenu: TabularExportMenu }))
+  await settle()
+  await chooseFromMenu(container, 'Beta', 'Move to start')
+  assert.deepEqual(headerTitles(container), ['Beta', 'Alpha', 'Gamma'])
+  container.querySelector('.opus-tabular-export button').click()
+  await settle()
+  document.querySelector('[role="menuitem"]').click()
+  await settle()
+  assert.equal(blobs.length, 1, 'the export produced one file')
+  assert.equal((await blobs[0].text()).split('\n')[0].trim(), 'Beta,Alpha,Gamma', 'the file lists the columns as the table shows them')
+})
+
+test('Ctrl+A in a local grid that keeps its own selection checks the selectable rows it reports and no others', async t => {
+  const data = createTableData({
+    columns: [{ id: 'a', label: 'Alpha' }],
+    rows: ['r1', 'r2', 'r3', 'r4', 'r5'].map(id => ({ id, cells: { a: id } })),
+  })
+  const reported = []
+  const container = mount(t, () => h(DataGrid, {
+    data, label: 'Rows', selectionMode: 'multiple', pageSize: 5, isRowSelectable: row => row.id !== 'r3',
+    'onUpdate:selected': next => { reported.push([...next]) },
+  }))
+  await settle()
+  container.querySelector('[data-part="body"] [data-part="cell"]:not([data-column-id="$select"])').focus()
+  document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'a', ctrlKey: true, bubbles: true, cancelable: true }))
+  await settle()
+  assert.deepEqual(reported, [['r1', 'r2', 'r4', 'r5']], 'one report of the selectable rows')
+  const checked = Array.from(container.querySelectorAll('[data-part="body"] [data-part="row"]')).map(row =>
+    `${row.textContent.trim()}:${row.querySelector('input[type="checkbox"]').checked}`)
+  assert.deepEqual(checked, ['r1:true', 'r2:true', 'r3:false', 'r4:true', 'r5:true'], 'the checkboxes show what was reported')
 })
 
 test('removing matching rows while a filter holds moves the page back to the last page that is left', async t => {
