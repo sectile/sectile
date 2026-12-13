@@ -59,6 +59,42 @@ test('Q1: replace on one of several rules makes it the only rule and advances it
   assert.deepEqual(toggle(controller, 'score', 'replace'), ['score:ascending'])
 })
 
+test('Q1: an explicit direction states the outcome with the column comparator and keeps the null placement', () => {
+  const controller = table()
+  const explicit = (columnID, mode, direction) => {
+    const update = controller.dispatch({ type: 'toggle-column-sort', columnID, mode, direction })
+    assert.equal(update.ok, true, update.ok ? '' : update.error.code)
+    return update.value.snapshot.state.query.sort.map((rule) => `${rule.columnID}:${rule.direction}`)
+  }
+  // The comparator comes from the column, so a caller that does not know it still sorts numbers as numbers.
+  assert.deepEqual(explicit('score', 'replace', 'ascending'), ['score:ascending'])
+  assert.equal(controller.getSnapshot().state.query.sort[0].comparator, 'number')
+  controller.dispatch({ type: 'set-sort', sort: [{ id: 'score', columnID: 'score', direction: 'ascending', comparator: 'number', nulls: 'first' }] })
+  assert.deepEqual(explicit('score', 'replace', 'descending'), ['score:descending'])
+  assert.equal(controller.getSnapshot().state.query.sort[0].nulls, 'first', 'the null placement the query holds is kept')
+  // Replace leaves only the column; append advances it in place.
+  assert.deepEqual(explicit('name', 'append', 'ascending'), ['score:descending', 'name:ascending'])
+  assert.deepEqual(explicit('score', 'replace', 'descending'), ['score:descending'])
+  assert.deepEqual(explicit('name', 'append', 'descending'), ['score:descending', 'name:descending'])
+  // Null removes only the column's rule.
+  assert.deepEqual(explicit('score', 'append', null), ['name:descending'])
+  const revision = controller.getSnapshot().state.queryRevision
+  assert.deepEqual(explicit('score', 'append', null), ['name:descending'], 'clearing a column without a rule changes nothing')
+  assert.equal(controller.getSnapshot().state.queryRevision, revision)
+  assert.deepEqual(controller.dispatch({ type: 'toggle-column-sort', columnID: 'name', mode: 'replace', direction: 'up' }).error.code, 'invalid-query-event')
+})
+
+test('Q2: clearing a column that is not removable keeps its rule', () => {
+  const controller = table()
+  controller.dispatch({ type: 'toggle-column-sort', columnID: 'rank', mode: 'replace', direction: 'descending' })
+  controller.dispatch({ type: 'toggle-column-sort', columnID: 'name', mode: 'append', direction: 'ascending' })
+  const revision = controller.getSnapshot().state.queryRevision
+  const update = controller.dispatch({ type: 'toggle-column-sort', columnID: 'rank', mode: 'append', direction: null })
+  assert.equal(update.ok, true)
+  assert.deepEqual(controller.getSnapshot().state.query.sort.map((rule) => `${rule.columnID}:${rule.direction}`), ['rank:descending', 'name:ascending'])
+  assert.equal(controller.getSnapshot().state.queryRevision, revision)
+})
+
 test('Q3: sortRuleLimit evicts the lowest-priority rule so the latest gesture wins', () => {
   const controller = table({ sortRuleLimit: 2 })
   toggle(controller, 'name', 'replace')

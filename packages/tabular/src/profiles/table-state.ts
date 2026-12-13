@@ -44,24 +44,34 @@ export function dataTableModelOf(controller: object): TabularModel {
 /**
  * Sort cycle: first direction, opposite, then cleared (or back to first when the column is not
  * removable). Replace leaves only this column; append advances it in place or adds it last,
- * evicting the lowest-priority rules beyond the limit.
+ * evicting the lowest-priority rules beyond the limit. An explicit `direction` states the outcome instead of
+ * advancing the cycle: a direction sorts the column that way, and null removes only its rule, which a column
+ * that is not removable keeps.
  */
 export function toggleColumnSort(
   sort: readonly TabularSort[],
   column: TabularColumnDefinition,
-  details: { readonly mode: 'replace' | 'append'; readonly limit: number },
+  details: { readonly mode: 'replace' | 'append'; readonly limit: number; readonly direction?: TabularSort['direction'] | null | undefined },
 ): TabularResult<readonly TabularSort[]> {
   if (details.mode !== 'replace' && details.mode !== 'append') {
     return fail('transition-rejection', 'invalid-query-event', 'Sort toggle mode must be replace or append.')
   }
+  const explicit = details.direction
+  if (explicit !== undefined && explicit !== null && explicit !== 'ascending' && explicit !== 'descending') {
+    return fail('transition-rejection', 'invalid-query-event', 'Sort toggle direction must be ascending, descending or null.')
+  }
   const first = column.sortFirstDirection ?? 'ascending'
   const index = sort.findIndex((rule) => rule.columnID === column.id)
   const previous = sort[index]
-  const direction = previous === undefined
-    ? first
-    : previous.direction === first
-      ? first === 'ascending' ? 'descending' : 'ascending'
-      : column.sortRemovable === false ? first : null
+  // Clearing a column without a rule changes nothing, and a column that cannot be removed keeps its rule.
+  if (explicit === null && (previous === undefined || column.sortRemovable === false)) return ok(sort)
+  const direction = explicit !== undefined
+    ? explicit
+    : previous === undefined
+      ? first
+      : previous.direction === first
+        ? first === 'ascending' ? 'descending' : 'ascending'
+        : column.sortRemovable === false ? first : null
   const rule: TabularSort | null = direction === null ? null : Object.freeze({
     id: column.id,
     columnID: column.id,

@@ -9,6 +9,7 @@ The **Code** tab switches the same UI between Vue compound components, DOM bindi
 Repeatedly activate a sort trigger to cycle ascending, descending, and off. A plain activation replaces the sort with that column; Shift, Ctrl, or Meta appends it as a further sort rule. Search and sort update one query and request a new view instead of mutating mounted DOM rows. The same UI therefore works with both in-memory and server-backed data.
 
 - `SortTrigger` dispatches `toggle-column-sort`; the column definition carries the comparator (`sortComparator`) and the sort cycle (`sortFirstDirection`, `sortRemovable`). Columns must declare the `sort` and `filter` capabilities for a query to be accepted.
+- A menu or button that states the outcome instead of cycling sends the same event with a `direction`: `ascending` or `descending` sorts that column, and `null` removes only its rule, which a column with `sortRemovable: false` keeps.
 - `FilterControl` records a global or column filter.
 - A client source evaluates that query locally; a remote source serializes it for HTTP or RPC.
 

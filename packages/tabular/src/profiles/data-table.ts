@@ -96,6 +96,7 @@ import type {
   TabularRowSelection,
   TabularSelectionRules,
   TabularSnapshot,
+  TabularSortDirection,
   TabularSpanProjection,
   TabularState,
   TabularValueChange,
@@ -130,7 +131,11 @@ export type DataTableQueryEvent = Exclude<TabularQueryEvent, { readonly type: 'r
 export type DataTableEvent =
   | { readonly type: 'set-query'; readonly query: TabularQuery }
   | DataTableQueryEvent
-  | { readonly type: 'toggle-column-sort'; readonly columnID: TabularColumnID; readonly mode: 'replace' | 'append' }
+  /**
+   * Advances the column through its sort cycle. An explicit `direction` states the outcome instead: the column
+   * sorts that way, and `null` removes only its rule, which a column with `sortRemovable: false` keeps.
+   */
+  | { readonly type: 'toggle-column-sort'; readonly columnID: TabularColumnID; readonly mode: 'replace' | 'append'; readonly direction?: TabularSortDirection | null }
   | { readonly type: 'set-row-selection'; readonly selection: TabularRowSelection }
   /** Selects the row, or clears it; in `single` mode the row replaces the selection. Records the row as the anchor. */
   | { readonly type: 'toggle-row-selection'; readonly rowID: TabularRowID }
@@ -778,7 +783,7 @@ function reduceDataTableEvent(
     if (column === undefined) {
       return fail('transition-rejection', 'invalid-query-descriptor', 'Sort column must exist in the Tabular model.', { columnID: event.columnID })
     }
-    const sort = toggleColumnSort(state.query.sort, column, { mode: event.mode, limit: model.sortRuleLimit })
+    const sort = toggleColumnSort(state.query.sort, column, { mode: event.mode, limit: model.sortRuleLimit, direction: event.direction })
     return sort.ok ? changeQuery(model, state, applyTabularQueryEvent(state.query, { type: 'set-sort', sort: sort.value }, model.limits)) : sort
   }
   if (event.type === 'toggle-column-group') {

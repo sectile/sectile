@@ -43,7 +43,7 @@
       "types": "dist/virtual.d.ts"
     }
   ],
-  "fingerprint": "c8552f8f7bb3ba94e3ba2555e8f1aa8549c57a9937b1e5a415a9a0804bdd0c80",
+  "fingerprint": "fae5389b393079df18ced283b61389f879a12f346678d7607e57ca920e90fcfd",
   "files": [
     {
       "path": "dist/index.d.ts",
@@ -119,7 +119,7 @@
     },
     {
       "path": "dist/profiles/data-table.d.ts",
-      "sha256": "a4ab4ed880a2af3bd994a176be536aee028fb3289e89fff9df66026dec78b7db"
+      "sha256": "e2aef9c6f8257a45445a8664cf62b8a3dd94cff1e6465e63cd5999f19d271dbc"
     },
     {
       "path": "dist/profiles/data-tree-grid.d.ts",
