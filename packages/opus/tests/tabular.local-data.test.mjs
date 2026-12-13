@@ -15,7 +15,7 @@ Object.assign(globalThis, {
   HTMLTableElement: window.HTMLTableElement, HTMLTableRowElement: window.HTMLTableRowElement,
   HTMLTableSectionElement: window.HTMLTableSectionElement, ResizeObserver: window.ResizeObserver,
 })
-const { createApp, h, nextTick, reactive } = await import('vue')
+const { createApp, h, nextTick, reactive, shallowRef } = await import('vue')
 const { DataTable, DataGrid, TabularColumnMenu, TabularExportMenu, TabularFilterPopover, TabularFilterSummary, createTableData, useDataTable } = await import('@sectile/opus')
 
 const settle = (ms = 30) => new Promise(resolve => setTimeout(resolve, ms))
@@ -524,6 +524,64 @@ test('two tables built from parts under one parent each return focus to their ow
   summaries[1].querySelector('button').click()
   await settle()
   assert.equal(document.activeElement?.getAttribute('aria-label'), 'Filter 1', 'the second table does not move focus into the first')
+})
+
+test('clearing the filters returns focus to the first filter button in document order, however the columns were moved', async t => {
+  const container = mount(t, () => h(DataTable, { data: people, label: 'People', filterPopover: TabularFilterPopover, columnMenu: TabularColumnMenu }))
+  await settle()
+  container.querySelector('button[aria-label="Filter Beta"]').click()
+  await settle()
+  const search = document.querySelector('input[type="search"]')
+  search.value = 'b1'
+  search.dispatchEvent(new window.Event('input', { bubbles: true }))
+  await settle(400)
+  await chooseFromMenu(container, 'Gamma', 'Move to start')
+  assert.deepEqual(headerTitles(container), ['Gamma', 'Alpha', 'Beta'])
+  const buttons = chipButtons(container)
+  buttons.at(-1).click()
+  await settle()
+  assert.equal(container.querySelector('.opus-tabular-filter-summary'), null)
+  assert.equal(document.activeElement?.getAttribute('data-opus-tabular-filter'), 'c', 'the first button of the header, not the first one mounted')
+})
+
+test('a filter component of the application that renders its own button still gets focus back from the summary', async t => {
+  const Custom = {
+    props: ['controller', 'column', 'label'],
+    setup: props => () => h('button', {
+      'data-opus-tabular-filter': props.column,
+      onClick: () => props.controller.dispatch({ type: 'set-filter', filter: { id: props.column, scope: 'column', columnID: props.column, predicate: 'contains', value: 'b1' } }),
+    }, props.label),
+  }
+  const container = mount(t, () => h(DataTable, { data: people, label: 'People', filterPopover: Custom }))
+  await settle()
+  container.querySelector('button[data-opus-tabular-filter="b"]').click()
+  await settle(400)
+  const remove = chipButtons(container)[0]
+  assert.notEqual(remove, undefined, 'the filter shows a chip')
+  remove.click()
+  await settle()
+  assert.equal(document.activeElement?.getAttribute('data-opus-tabular-filter'), 'b')
+})
+
+test('a filter popover that is given another controller after it mounted gives its button to that controller', async t => {
+  const make = () => {
+    const controller = useDataTable({ source: summaryResponse })
+    assert.equal(controller.synchronizeView(summaryResponse(controller.getSnapshot().state.requestState.pendingRequest)).ok, true)
+    controller.dispatch({ type: 'set-filter', filter: { id: 'name', scope: 'column', columnID: 'name', predicate: 'contains', value: 'an' } })
+    return controller
+  }
+  const [first, second] = [make(), make()]
+  const current = shallowRef(first)
+  const container = mount(t, () => h('div', [
+    h(TabularFilterSummary, { controller: second, labels: { name: 'Name' } }),
+    h(TabularFilterPopover, { controller: current.value, column: 'name', label: 'Filter name' }),
+  ]))
+  await settle()
+  current.value = second
+  await settle()
+  chipButtons(container)[0].click()
+  await settle()
+  assert.equal(document.activeElement?.getAttribute('aria-label'), 'Filter name')
 })
 
 test('the range inputs of a filter popover are named after the column, not after the popover button', async t => {

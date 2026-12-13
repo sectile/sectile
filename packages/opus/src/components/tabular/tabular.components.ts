@@ -9,7 +9,7 @@ import { useMessages } from '../shared/opus.messages'
 import UICheckboxBox from '../selection/UICheckboxBox.vue'
 import UITabularColumnAction from './UITabularColumnAction.vue'
 import { tabularEditorPartsKey, type TabularEditorParts } from './tabular.editing'
-import { readSort } from './tabular.query'
+import { readSort, registerFilterRoot, type TabularFilterController } from './tabular.query'
 import { tabularMessages, type TabularMessages } from './tabular.messages'
 
 /**
@@ -154,12 +154,18 @@ function styleRoot<Part extends Component>(Root: Part): Part {
       const root = shallowRef<Record<string, unknown> | null>(null)
       expose(reach(root))
       let unbindReveal: (() => void) | undefined
+      let unregisterRoot: (() => void) | undefined
       onMounted(() => {
         const element = instance?.vnode.el
         warnAboutSpanHeights(element)
-        if (element instanceof Element) unbindReveal = bindTabularOverflowReveal(element)
+        if (element instanceof Element) {
+          unbindReveal = bindTabularOverflowReveal(element)
+          // The filter summary finds the filter buttons of this table, whichever component renders them.
+          const controller = root.value?.['controller']
+          if (controller !== undefined && controller !== null) unregisterRoot = registerFilterRoot(controller as TabularFilterController, element)
+        }
       })
-      onBeforeUnmount(() => unbindReveal?.())
+      onBeforeUnmount(() => { unbindReveal?.(); unregisterRoot?.() })
       onUpdated(() => warnAboutSpanHeights(instance?.vnode.el))
       const announce = (announcement: Parameters<typeof announceLoad>[1]) => announceLoad(messages.value, announcement)
       const announceColumnMove = (announcement: { readonly label: string; readonly position: number; readonly count: number }) => messages.value.columnMoved(announcement)

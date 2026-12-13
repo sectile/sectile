@@ -12,18 +12,35 @@ export interface TabularFilterOption {
   readonly label: string
 }
 
-const filterButtons = new WeakMap<TabularFilterController, Set<HTMLElement>>()
+const filterButtons = new WeakMap<TabularFilterController, Set<Element>>()
+const filterRoots = new WeakMap<TabularFilterController, Set<Element>>()
 
-/** Records the button that opens a column's filter for its controller, in mount order, until the returned function runs. */
-export function registerFilterButton(controller: TabularFilterController, button: HTMLElement): () => void {
-  const buttons = filterButtons.get(controller) ?? new Set<HTMLElement>()
-  filterButtons.set(controller, buttons.add(button))
-  return () => { buttons.delete(button) }
+function register(registry: WeakMap<TabularFilterController, Set<Element>>, controller: TabularFilterController, element: Element): () => void {
+  const elements = registry.get(controller) ?? new Set<Element>()
+  registry.set(controller, elements.add(element))
+  return () => { elements.delete(element) }
 }
 
-/** The filter buttons of one controller's table, so the summary returns focus to its own table and no other. */
+/** Records the button that opens a column's filter for its controller until the returned function runs. */
+export function registerFilterButton(controller: TabularFilterController, button: HTMLElement): () => void {
+  return register(filterButtons, controller, button)
+}
+
+/** Records the root of a controller's table, whose own filter buttons a filter component of any kind may render. */
+export function registerFilterRoot(controller: TabularFilterController, root: Element): () => void {
+  return register(filterRoots, controller, root)
+}
+
+/**
+ * The filter buttons of one controller's table in document order, so the summary returns focus to its own table
+ * and no other: the buttons registered for it, and those marked `data-opus-tabular-filter` inside its root, which
+ * a filter component of the application renders without registering.
+ */
 export function filterButtonsOf(controller: TabularFilterController): readonly HTMLElement[] {
-  return [...filterButtons.get(controller) ?? []]
+  const found = new Set<Element>(filterButtons.get(controller))
+  for (const root of filterRoots.get(controller) ?? []) for (const button of root.querySelectorAll('[data-opus-tabular-filter]')) found.add(button)
+  return [...found].filter(element => element instanceof HTMLElement)
+    .sort((left, right) => left.compareDocumentPosition(right) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)
 }
 
 /** The predicate a default control writes when the caller names none. */

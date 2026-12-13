@@ -2,7 +2,7 @@
 import type { TabularQueryValue } from '@sectile/tabular'
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTitle, PopoverTrigger } from '@sectile/vue/popover'
 import { useColumnFilter } from '@sectile/vue/data-table'
-import { computed, onBeforeUnmount, onMounted, useTemplateRef, type ComponentPublicInstance } from 'vue'
+import { computed, useTemplateRef, watchEffect, type ComponentPublicInstance } from 'vue'
 import UITabularColumnAction from './UITabularColumnAction.vue'
 import UITabularFilterControl from './UITabularFilterControl.vue'
 import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
@@ -58,12 +58,11 @@ const clear = () => { filter.value = null }
 
 // The filter summary of the same controller returns focus here once its last chip is gone.
 const button = useTemplateRef<ComponentPublicInstance>('button')
-let unregister: (() => void) | undefined
-onMounted(() => {
+// It registers again for another controller, and leaves when the popover does.
+watchEffect(onCleanup => {
   const element = button.value?.$el
-  if (element instanceof HTMLElement) unregister = registerFilterButton(props.controller, element)
-})
-onBeforeUnmount(() => { unregister?.(); unregister = undefined })
+  if (element instanceof HTMLElement) onCleanup(registerFilterButton(props.controller, element))
+}, { flush: 'post' })
 </script>
 
 <template>
