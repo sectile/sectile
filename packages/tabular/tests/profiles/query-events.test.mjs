@@ -78,6 +78,9 @@ test('Q1: an explicit direction states the outcome with the column comparator an
   assert.deepEqual(explicit('name', 'append', 'descending'), ['score:descending', 'name:descending'])
   // Null removes only the column's rule.
   assert.deepEqual(explicit('score', 'append', null), ['name:descending'])
+  // Replace mode clears only the named column too: the other columns' rules stay.
+  assert.deepEqual(explicit('score', 'append', 'ascending'), ['name:descending', 'score:ascending'])
+  assert.deepEqual(explicit('score', 'replace', null), ['name:descending'])
   const revision = controller.getSnapshot().state.queryRevision
   assert.deepEqual(explicit('score', 'append', null), ['name:descending'], 'clearing a column without a rule changes nothing')
   assert.equal(controller.getSnapshot().state.queryRevision, revision)

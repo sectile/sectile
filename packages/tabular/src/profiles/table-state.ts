@@ -79,6 +79,8 @@ export function toggleColumnSort(
     comparator: column.sortComparator ?? 'text',
     nulls: previous?.nulls ?? 'last',
   })
+  // An explicit null names the outcome for this column alone, so it never discards the other columns' rules.
+  if (explicit === null) return ok(Object.freeze(sort.filter((_, position) => position !== index)))
   if (details.mode === 'replace') return ok(Object.freeze(rule === null ? [] : [rule]))
   const next = previous === undefined ? sort.slice(0, details.limit - 1) : [...sort]
   if (previous === undefined) next.push(rule!)
