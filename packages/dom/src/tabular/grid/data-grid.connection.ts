@@ -571,7 +571,8 @@ export class DOMTabularGrid<
     const activate = (shiftKey: boolean): void => {
       const { selection } = this.getProjection()
       if (rowSelectionDisabled(selection, options.rowID, options.disabled)) return
-      this.handleEvent(rowSelectionActivationEvent(selection, options.rowID, shiftKey) as Event)
+      // A refused toggle leaves the native checkbox flipped, so the projection is written back.
+      if (!this.handleEvent(rowSelectionActivationEvent(selection, options.rowID, shiftKey) as Event)) update()
     }
     const disposers = bindRowSelectionActivation(this.#scope, element, activate)
     this.#refreshers.add(update)
@@ -1313,7 +1314,8 @@ export class DOMTabularGrid<
   #keydown(event: KeyboardEvent): void {
     if (event.defaultPrevented || event.isComposing) return
     const arrow = ARROW_DIRECTIONS[event.key]
-    const modified = event.ctrlKey || event.metaKey || event.altKey
+    // Windows reports AltGr as Ctrl+Alt, so a printable key typed with AltGraph is the character itself, not a shortcut.
+    const modified = event.key.length === 1 && event.getModifierState?.('AltGraph') === true ? event.metaKey : event.ctrlKey || event.metaKey || event.altKey
     const ownsFocus = this.#ownsFocusTarget(event.target)
     const detail = this.#findDetail(event.target)
     if (detail !== null) {

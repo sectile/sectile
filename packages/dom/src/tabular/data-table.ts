@@ -773,7 +773,8 @@ class DOMDataTable implements DataTableConnection {
     const activate = (shiftKey: boolean): void => {
       const { selection } = this.getProjection()
       if (rowSelectionDisabled(selection, options.rowID, options.disabled)) return
-      this.handleEvent(rowSelectionActivationEvent(selection, options.rowID, shiftKey))
+      // A refused toggle leaves the native checkbox flipped, so the projection is written back.
+      if (!this.handleEvent(rowSelectionActivationEvent(selection, options.rowID, shiftKey))) update()
     }
     const disposers = bindRowSelectionActivation(this.#scope, element, activate)
     this.#refreshers.add(update)

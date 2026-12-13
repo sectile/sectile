@@ -424,6 +424,37 @@ test('DOM DataTable header metrics follow contiguous projected intervals after l
   connection.disconnect()
 })
 
+test('DOM Tabular row checkbox reverts when Tabular refuses the selection', () => {
+  const records = [{ id: 'r1', name: 'Alpha', score: 1 }, { id: 'r2', name: 'Beta', score: 2 }]
+  const window = new Window()
+  const mount = (connection, bind) => {
+    assert.equal(connection.synchronizeView(clientResponse(connection.controller, records)).ok, true)
+    return records.map((record) => {
+      const input = window.document.createElement('input')
+      input.type = 'checkbox'
+      bind(input, { rowID: record.id })
+      return input
+    })
+  }
+  const table = createDataTable({ columns, table: window.document.createElement('table'), limits: { maxSelectionIDs: 1 } })
+  const tableInputs = mount(table, (input, options) => table.bindSelectionControl(input, options))
+  tableInputs[0].click()
+  assert.equal(tableInputs[0].checked, true)
+  tableInputs[1].click()
+  assert.equal(tableInputs[1].checked, false, 'a refused selection puts the native value back')
+  assert.deepEqual(table.getSnapshot().state.rowSelection, { kind: 'explicit-rows', rowIDs: ['r1'] })
+  table.disconnect()
+
+  const grid = createDataGrid({ columns, root: window.document.createElement('div'), limits: { maxSelectionIDs: 1 } })
+  const gridInputs = mount(grid, (input, options) => grid.bindRowSelectionControl(input, options))
+  gridInputs[0].click()
+  assert.equal(gridInputs[0].checked, true)
+  gridInputs[1].click()
+  assert.equal(gridInputs[1].checked, false, 'a refused selection puts the native value back')
+  assert.deepEqual(grid.getSnapshot().tabular.state.rowSelection, { kind: 'explicit-rows', rowIDs: ['r1'] })
+  grid.disconnect()
+})
+
 test('DOM Tabular checkbox controls select and clear visible leaf ranges from one anchor', () => {
   const records = [
     { id: 'r1', name: 'Alpha', score: 1 },

@@ -86,6 +86,24 @@ test('DOM edit: Backspace and Delete start from nothing, Space and modified keys
   connection.disconnect()
 })
 
+test('DOM edit: a character typed with AltGr starts an edit, while Ctrl+Alt without AltGraph does not', () => {
+  const { window, root, connection, cells, editors } = grid()
+  connection.bindEditor(editors.get('r1'), { cell: cell('r1') })
+  cells.get('r1').focus()
+  // Windows reports AltGr as Ctrl+Alt together with the AltGraph modifier state.
+  const shortcut = key(window, { key: '@', ctrlKey: true, altKey: true })
+  // happy-dom answers AltGraph from altKey, which browsers do not.
+  Object.defineProperty(shortcut, 'getModifierState', { value: () => false })
+  root.dispatchEvent(shortcut)
+  assert.equal(connection.getSnapshot().edit.kind, 'navigation', 'Ctrl+Alt alone is a shortcut chord')
+  const altGr = key(window, { key: '@', ctrlKey: true, altKey: true })
+  Object.defineProperty(altGr, 'getModifierState', { value: (name) => name === 'AltGraph' })
+  root.dispatchEvent(altGr)
+  assert.equal(altGr.defaultPrevented, true)
+  assert.deepEqual([connection.getSnapshot().edit.kind, connection.getSnapshot().edit.draft], ['editing', '@'])
+  connection.disconnect()
+})
+
 test('DOM edit: a key that reaches the cell during an edit joins the draft, and typing in the editor is left alone', () => {
   const { window, root, connection, cells, editors } = grid()
   connection.bindEditor(editors.get('r1'), { cell: cell('r1') })
