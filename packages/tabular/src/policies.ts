@@ -53,10 +53,50 @@ export function createTabularComparators(options: TabularComparatorOptions = {})
   })
 }
 
-// Date-only or Z-terminated ISO shapes, whose equal-length values order like their instants.
+/**
+ * Calendar-valid, canonical UTC shapes: `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM[:SS[.f+]]Z`. Equal-length
+ * values of these shapes order like their instants, so they may compare as text. A string that only
+ * looks like one (month 00, day 31 of a 30-day month, hour 24) is not eligible: `Date.parse` would
+ * place it by another rule or reject it, and mixing both rules in one comparator is not transitive.
+ * Allocation-free, at most one pass over the string.
+ */
 function isUtcIso(value: string): boolean {
-  return value.charCodeAt(4) === 45 && value.charCodeAt(7) === 45
-    && (value.length === 10 || (value.charCodeAt(10) === 84 && value.charCodeAt(value.length - 1) === 90))
+  const length = value.length
+  if (length !== 10 && (length < 17 || value.charCodeAt(10) !== 84 || value.charCodeAt(length - 1) !== 90)) return false
+  if (value.charCodeAt(4) !== 45 || value.charCodeAt(7) !== 45) return false
+  const month = pair(value, 5)
+  const day = pair(value, 8)
+  if (pair(value, 0) < 0 || pair(value, 2) < 0 || month < 1 || month > 12 || day < 1) return false
+  // Only a day past the 28th depends on the month and, for February, on the year.
+  if (day > 28 && day > daysInMonth(pair(value, 0) * 100 + pair(value, 2), month)) return false
+  if (length === 10) return true
+  const hour = pair(value, 11)
+  const minute = pair(value, 14)
+  if (hour < 0 || hour > 23 || minute < 0 || minute > 59 || value.charCodeAt(13) !== 58) return false
+  if (length === 17) return true
+  if (value.charCodeAt(16) !== 58) return false
+  const second = pair(value, 17)
+  if (second < 0 || second > 59) return false
+  if (length === 20) return true
+  // A fraction needs a point and at least one digit before the Z.
+  if (length < 22 || value.charCodeAt(19) !== 46) return false
+  for (let index = 20; index < length - 1; index += 1) {
+    const code = value.charCodeAt(index)
+    if (code < 48 || code > 57) return false
+  }
+  return true
+}
+
+// The number the two characters at `from` spell, or -1 when one is not a digit.
+function pair(value: string, from: number): number {
+  const tens = value.charCodeAt(from) - 48
+  const ones = value.charCodeAt(from + 1) - 48
+  return tens < 0 || tens > 9 || ones < 0 || ones > 9 ? -1 : tens * 10 + ones
+}
+
+function daysInMonth(year: number, month: number): number {
+  if (month === 2) return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0) ? 29 : 28
+  return month === 4 || month === 6 || month === 9 || month === 11 ? 30 : 31
 }
 
 function order(left: number, right: number): number {
@@ -90,6 +130,24 @@ function ordinal(value: TabularWireValue | undefined): number | null {
   return instant === instant ? instant : null
 }
 
+const DATE_ONLY = /^\d{4}-\d\d-\d\d$/u
+// A date-time without an offset: its instant would depend on the time zone, so a range reads its date part.
+const LOCAL_DATE_TIME = /^(\d{4}-\d\d-\d\d)[T ]\d\d:\d\d(?::\d\d(?:\.\d+)?)?$/u
+const DAY_MILLISECONDS = 86_400_000
+
+/**
+ * What `between` compares a cell by: numbers and ISO dates as `ordinal` reads them (an offset cell is an
+ * instant, a date-only cell is its UTC midnight) and a local date-time by the midnight of its own date.
+ */
+function rangeOrdinal(value: TabularWireValue | undefined): number | null {
+  const at = ordinal(value)
+  if (at !== null || typeof value !== 'string') return at
+  const local = LOCAL_DATE_TIME.exec(value)
+  if (local === null) return null
+  const day = Date.parse(local[1]!)
+  return day === day ? day : null
+}
+
 function comparable(value: TabularWireValue | undefined): TabularWireValue {
   return ordinal(value) ?? value ?? null
 }
@@ -113,7 +171,9 @@ function invalid(kind: string): TypeError {
 
 /**
  * Built-in predicates. Text predicates compile their needle once per frozen descriptor, through the
- * Core text matcher, so tables, collection components and servers match text identically. Overrides
+ * Core text matcher, so tables, collection components and servers match text identically. `between`
+ * is inclusive; a date-only `max` names its whole day, a date-only `min` the start of its day, a cell
+ * with an offset is an instant and a local date-time cell is read by its own date. Overrides
  * are object spreads over the returned set.
  */
 export function createTabularPredicates(options: TabularPredicateOptions = {}): TabularPredicates {
@@ -194,9 +254,12 @@ function compileCell(
       const range = value as { readonly min?: TabularWireValue; readonly max?: TabularWireValue }
       const min = bound(range.min, kind)
       const max = bound(range.max, kind)
+      // A date-only upper bound names the whole day, so it admits everything before the next day starts.
+      const wholeDay = typeof range.max === 'string' && DATE_ONLY.test(range.max)
+      const ceiling = max === null ? null : wholeDay ? max + DAY_MILLISECONDS : max
       return (cell) => {
-        const at = ordinal(cell)
-        return at !== null && (min === null || at >= min) && (max === null || at <= max)
+        const at = rangeOrdinal(cell)
+        return at !== null && (min === null || at >= min) && (ceiling === null || (wholeDay ? at < ceiling : at <= ceiling))
       }
     }
     case 'empty': return isEmpty

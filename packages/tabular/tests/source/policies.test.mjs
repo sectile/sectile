@@ -34,6 +34,24 @@ test('Q5: a different date and time separator takes the instant path, not the le
   assert.equal(date('2024-01-01t05:00:00Z', '2024-01-01T01:00:00Z'), 1)
 })
 
+test('Q5: the date comparator is a total preorder when invalid and valid strings mix', () => {
+  const { date } = createTabularComparators()
+  const values = [
+    '0000-00-00', '2024-06-01', '2024-12-31T00:00+09:00', '2023-02-30', '2023-03-01', '2024-06-01T24:00:00Z', '2024-06-02T00:00:00Z',
+    '2024-06-01T00:00:00.5Z', '2024-06-01T00:00:00Z', 'not a date', 1_700_000_000_000, '2024-13-01', '2024-04-31', '2024-05-01',
+  ]
+  for (const a of values) {
+    for (const b of values) {
+      assert.equal(Math.sign(date(a, b)), Math.sign(-date(b, a)) + 0, `${a} against ${b} is antisymmetric`)
+      for (const c of values) {
+        if (date(a, b) <= 0 && date(b, c) <= 0) assert.ok(date(a, c) <= 0, `${a} <= ${b} <= ${c} is transitive`)
+      }
+    }
+  }
+  assert.equal(date('0000-00-00', '2024-06-01'), 1, 'an invalid date sorts after every valid one')
+  assert.equal(date('2024-06-01T24:00:00Z', '2024-06-02T00:00:00Z'), 0, 'the same instant is a tie')
+})
+
 test('Q5: one descriptor applied through two predicate kinds compiles each kind separately', () => {
   const predicates = createTabularPredicates()
   const descriptor = filter('x', 'ab', 'a')
@@ -90,6 +108,29 @@ test('Q5: equality, set and range predicates compare numbers and instants by val
   assert.equal(run(predicates, 'empty', null, 0), false)
   assert.equal(run(predicates, 'not-empty', null, 'x'), true)
   assert.equal(run(predicates, 'not-empty', null, undefined), false)
+})
+
+test('Q5: a date-only between bound names its whole day and offset cells compare as instants', () => {
+  const predicates = createTabularPredicates()
+  const upTo = { max: '2024-03-31' }
+  assert.equal(run(predicates, 'between', upTo, '2024-03-31'), true, 'a date-only cell on the last day')
+  assert.equal(run(predicates, 'between', upTo, '2024-03-31T10:00:00Z'), true, 'a cell later on the last day')
+  assert.equal(run(predicates, 'between', upTo, '2024-03-31T23:59:59.999Z'), true)
+  assert.equal(run(predicates, 'between', upTo, '2024-04-01T00:00:00Z'), false, 'the next day starts outside the range')
+  // 2024-03-31T15:30Z is an instant inside the day; 2024-04-01T09:00+09:00 is midnight UTC, the next day.
+  assert.equal(run(predicates, 'between', upTo, '2024-04-01T00:30:00+09:00'), true)
+  assert.equal(run(predicates, 'between', upTo, '2024-04-01T09:00:00+09:00'), false)
+  const from = { min: '2024-03-31' }
+  assert.equal(run(predicates, 'between', from, '2024-03-31'), true, 'a date-only lower bound is the day start')
+  assert.equal(run(predicates, 'between', from, '2024-03-30T23:59:59Z'), false)
+  // A date-time bound stays an inclusive instant.
+  assert.equal(run(predicates, 'between', { max: '2024-03-31T10:00:00Z' }, '2024-03-31T10:00:00Z'), true)
+  assert.equal(run(predicates, 'between', { max: '2024-03-31T10:00:00Z' }, '2024-03-31T10:00:01Z'), false)
+  // A local date-time has no instant; it is read by its own date, whatever the time zone.
+  assert.equal(run(predicates, 'between', { min: '2024-03-31', max: '2024-03-31' }, '2024-03-31T10:00:00'), true)
+  assert.equal(run(predicates, 'between', upTo, '2024-04-01T00:00'), false)
+  assert.equal(run(predicates, 'between', from, '2024-03-30 23:59'), false)
+  assert.equal(run(predicates, 'between', upTo, 'not a date'), false)
 })
 
 test('Q5: text predicates fold case and accents and match Korean through the Core matcher', () => {
