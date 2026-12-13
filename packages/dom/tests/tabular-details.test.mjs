@@ -466,6 +466,21 @@ test('DOM details: the root is the stop while a detail cursor target is not moun
   } finally { void env.cleanup() }
 })
 
+test('DOM details: the root seeded as the stop gives it up when the first pass chooses a detail', async () => {
+  // Every cell is refused by the host, so the server attributes seed the root as the stop; the cursor then goes to the detail before any pass.
+  const env = mountGrid(createDataGrid, { initialValues: { detailExpansion: ['r2'] }, isCellDisabled: () => true })
+  try {
+    assert.equal(env.root.getAttribute('tabindex'), '0')
+    const detail = mountDetail(env, 'r2')
+    env.connection.handleEvent({ type: 'focus-detail', rowID: 'r2' })
+    assert.equal(detail.cell.getAttribute('tabindex'), '0')
+    assert.equal(env.root.getAttribute('tabindex'), '-1', 'the root is not a second stop')
+    await Promise.resolve()
+    assert.equal(env.root.getAttribute('tabindex'), '-1')
+    assert.equal(detail.cell.getAttribute('tabindex'), '0')
+  } finally { void env.cleanup() }
+})
+
 test('DOM details: the Tab stop follows a detail cursor target that is unmounted and mounted again', async () => {
   const env = mountGrid(createDataGrid, { initialValues: { detailExpansion: ['r2'] } })
   const stops = () => [...env.cells].filter(([, cell]) => cell.getAttribute('tabindex') === '0').map(([key]) => key)

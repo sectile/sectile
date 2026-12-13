@@ -481,7 +481,7 @@ export function createTabularParts<State, Event, Command, Source extends object>
         // A cell's tab index is the connection's after the first render: it moves the stop for what only registration
         // shows (a disabled entry cell, a cursor on an unmounted cell), so a later render must not patch it back to the projection.
         // The first value is the server's and the hydrated one; the same value on every render leaves the attribute untouched.
-        if (part === 'cell' && projected !== undefined && 'tabindex' in projected) {
+        if ((part === 'cell' || part === 'detail') && projected !== undefined && 'tabindex' in projected) {
           firstTabindex ??= projected['tabindex']
           if (projected['tabindex'] !== firstTabindex) projected = { ...projected, tabindex: firstTabindex }
         }
@@ -595,9 +595,18 @@ export function createTabularParts<State, Event, Command, Source extends object>
         }),
         ...(config.profile === 'data-tree-grid' ? { requestRevealRow: (rowID: TabularRowID) => context.connection.value?.requestRevealRow?.(rowID) ?? false } : {}),
       })
+      // Like a cell, the root's tab index is the connection's after the first render (server and hydrated value): the
+      // connection makes the root the stop where no cell can be, which the projection cannot know, so a later render
+      // must not patch it back.
+      let rootTabindex: unknown
       return (): VNodeChild => {
+        let projected = projection.root?.(attributeSource(context.controller))
+        if (projected !== undefined && 'tabindex' in projected) {
+          rootTabindex ??= projected['tabindex']
+          if (projected['tabindex'] !== rootTabindex) projected = { ...projected, tabindex: rootTabindex }
+        }
         return h(Primitive, mergeProps(attrs, {
-          ...projection.root?.(attributeSource(context.controller)),
+          ...projected,
           as: props.as,
           asChild: props.asChild,
           elementRef: (value: unknown) => { element = value instanceof HTMLElement ? value : null },

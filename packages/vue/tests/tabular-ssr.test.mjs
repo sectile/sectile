@@ -235,6 +235,40 @@ test('DataGrid keeps the Tab stop its connection chose when a cell renders again
   } finally { app.unmount(); host.remove(); for (const controller of controllers) controller.dispose() }
 })
 
+test('DataGrid keeps its root as the one stop when the rows arrive after the first render and every cell is disabled', async () => {
+  const api = await import('../.verification-dist/tabular/data-grid.js'), controllers = []
+  const tick = shallowRef(0)
+  const settle = async () => { for (let index = 0; index < 4; index += 1) { await nextTick(); await Promise.resolve() } }
+  let controller
+  const app = createApp({ setup() {
+    controller = api.useDataGrid({}); controllers.push(controller)
+    assert.equal(controller.requestView().ok, true)
+    const Members = api.createDataGridComponents(controller)
+    // The root's first render has no rows, so its projected tab index is 0. Once rows arrive the projection names an entry cell (-1),
+    // but every cell is disabled through the part, which only the connection knows, so the root stays the stop.
+    return () => h(Members.Provider, null, { default: () => h(Members.Root, { 'aria-label': 'Members', 'data-tick': tick.value }, { default: () => [
+      h(Members.Body, null, { default: ({ row }) => [h(Members.Cell, { column: 'name', disabled: true }, { default: () => row.cells.name })] }),
+    ] }) })
+  } })
+  const host = document.createElement('div'); document.body.append(host)
+  const stops = () => [...host.querySelectorAll('[tabindex="0"]')].map((element) => element.getAttribute('data-part'))
+  try {
+    app.mount(host); await settle()
+    assert.deepEqual(stops(), ['root'])
+    controller.requestView()
+    const request = controller.getSnapshot().tabular.state.requestState.pendingRequest
+    assert.equal(controller.synchronizeView({ ...request, viewRevision: 1,
+      matchingLeafCount: { kind: 'known', value: 2 }, visibleRowCount: { kind: 'known', value: 2 },
+      rows: [{ kind: 'leaf', id: 'ada', cells: { name: 'Ada' } }, { kind: 'leaf', id: 'grace', cells: { name: 'Grace' } }],
+      columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'name' }], headers: [] }, removedRowIDs: [],
+    }).ok, true)
+    await settle()
+    assert.equal(host.querySelectorAll('[role="gridcell"]').length, 2)
+    tick.value += 1; await settle()
+    assert.deepEqual(stops(), ['root'], 'a root that renders again keeps the stop the connection gave it')
+  } finally { app.unmount(); host.remove(); for (const item of controllers) item.dispose() }
+})
+
 test('DataTable server-renders the header, hierarchy and control semantics its connection applies after hydration', async () => {
   const controllers = []
   const component = { setup() {

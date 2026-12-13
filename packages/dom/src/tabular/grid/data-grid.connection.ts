@@ -140,9 +140,13 @@ const CELL_STATE_ATTRIBUTES = ['data-state', 'aria-busy'] as const
 const CELL_STATE_ATTRIBUTES_WITH_ERROR = ['data-state', 'aria-busy', 'aria-describedby'] as const
 const DETAIL_ROW_ATTRIBUTES = ['id', 'aria-rowindex'] as const
 const DETAIL_CELL_ATTRIBUTES = ['aria-rowindex', 'aria-colindex', 'aria-colspan', 'tabindex', 'data-current'] as const
+/** What a registered detail cell takes from its projection: its tab index is the connection's. */
+const REGISTERED_DETAIL_CELL_ATTRIBUTES = DETAIL_CELL_ATTRIBUTES.filter((name) => name !== 'tabindex')
 /** What a keyboard can focus inside a detail's content: the target of Enter or F2 on the detail row. */
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable]:not([contenteditable="false"])'
 const CELL_ATTRIBUTES = ['aria-rowindex', 'aria-colindex', 'aria-rowspan', 'aria-colspan', 'data-row-span', 'data-column-span', 'data-covered', 'aria-selected', 'aria-disabled', 'tabindex', 'data-current', 'aria-readonly', 'data-in-range'] as const
+/** What a registered cell takes from its projection: its tab index is the connection's. */
+const REGISTERED_CELL_ATTRIBUTES = CELL_ATTRIBUTES.filter((name) => name !== 'tabindex')
 const HEADER_ATTRIBUTES = ['role', 'data-header-node-id', 'id', 'aria-rowindex', 'aria-colindex', 'aria-colspan', 'aria-rowspan', 'aria-sort'] as const
 
 function projectAttributes(element: HTMLElement, attributes: Readonly<Record<string, string | number | undefined>>, names: readonly string[]): void {
@@ -387,17 +391,19 @@ export class DOMTabularGrid<
    * button of a failure notice) and forwards its focus to a cell, so as the stop it would take forward Tab past all
    * of them; it is the stop only where no cell can be. Cells and the root are written as stop or not by identity
    * with `#stop` (their attributes seed the first render, which server rendering shares), so lowering the previous
-   * stop and raising the next one is all there is, and running it again changes nothing. Cost: O(1) while the cursor
-   * is mounted or the entry cell is registered; the stand-in search over the registered cells runs only otherwise.
+   * stop and raising the next one is all there is, and running it again changes nothing. Before the first pass the
+   * root stands for the previous stop, since its seeded attribute can be 0. Cost: O(1) while the cursor is mounted
+   * or the entry cell is registered and not part-disabled; the stand-in search over the registered cells runs only
+   * otherwise.
    */
   #applyStop(): void {
     if (!this.#scope.active) return
     const projection = this.getProjection()
     const next = this.#cursorElement(projection.cursor.current) ?? this.#entryFor(gridEntryCell(projection), projection) ?? this.#options.root
-    const previous = this.#stop
-    if (previous !== undefined && previous !== next) previous.tabIndex = -1
+    const previous = this.#stop ?? this.#options.root
+    if (previous !== next) previous.tabIndex = -1
     this.#stop = next
-    next.tabIndex = 0
+    if (next.getAttribute('tabindex') !== '0') next.tabIndex = 0
   }
 
   /**
@@ -628,8 +634,10 @@ export class DOMTabularGrid<
       element.setAttribute('data-part', 'detail')
       element.setAttribute('data-row-id', options.rowID)
     }
-    projectAttributes(element, attributes, DETAIL_CELL_ATTRIBUTES)
-    if (this.#detailOwners.has(element)) element.tabIndex = element === this.#stop ? 0 : -1
+    if (this.#detailOwners.has(element)) {
+      projectAttributes(element, attributes, REGISTERED_DETAIL_CELL_ATTRIBUTES)
+      element.tabIndex = element === this.#stop ? 0 : -1
+    } else projectAttributes(element, attributes, DETAIL_CELL_ATTRIBUTES)
   }
 
   readonly #queryHost = {
@@ -1240,9 +1248,11 @@ export class DOMTabularGrid<
       element.setAttribute('data-row-id', options.cell.rowID)
       element.setAttribute('data-column-id', options.cell.columnID)
     }
-    projectAttributes(element, attributes, CELL_ATTRIBUTES)
     // A registered cell is the stop by identity with `#stop`; its projected tab index only seeds the first render.
-    if (this.#cellOwners.has(element)) element.tabIndex = element === this.#stop ? 0 : -1
+    if (this.#cellOwners.has(element)) {
+      projectAttributes(element, attributes, REGISTERED_CELL_ATTRIBUTES)
+      element.tabIndex = element === this.#stop ? 0 : -1
+    } else projectAttributes(element, attributes, CELL_ATTRIBUTES)
     projectAttributes(element, attributes, options.errorDescriptionID === undefined ? CELL_STATE_ATTRIBUTES : CELL_STATE_ATTRIBUTES_WITH_ERROR)
     // A column-spanned cell is as wide as the columns it covers.
     const columnSpan = attributes['data-column-span']
@@ -1391,13 +1401,13 @@ export class DOMTabularGrid<
     return registration !== null && (registration[1] === target || this.#editors.get(registration[0])?.element === target)
   }
   #focusTarget(target: EventTarget | null): void {
-    // The root only forwards focus. Tab does not enter through it while a cell can be entered (the entry cell is
-    // the Tab stop); a pointer or script focus on it without a cursor lands on the entry cell, and with a cursor
-    // returns to the cursor.
+    // The root only forwards focus. Tab does not enter through it while a cell can be entered (the stop is a cell);
+    // a pointer or script focus on it without a cursor lands on the stop, and with a cursor returns to the cursor,
+    // which asks the host to reveal it when it is not mounted (the root keeps the focus until the host does).
     if (target === this.#options.root) {
-      const projection = this.getProjection()
-      if (projection.cursor.current === null) this.#entryFor(gridEntryCell(projection), projection)?.focus()
-      else this.focusCurrent()
+      if (this.getProjection().cursor.current !== null) { this.focusCurrent(); return }
+      this.#applyStop()
+      if (this.#stop !== this.#options.root) this.#stop?.focus()
       return
     }
     // A pointer or focus that lands anywhere inside a detail puts the cursor on that detail.
