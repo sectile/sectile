@@ -118,6 +118,125 @@ for (const [kind, use, create] of [['table', useDataTable, createDataTableCompon
   })
 }
 
+// A source that answers each read when the test says so: `answer(index, rows)` or `refuse(index)`.
+function scriptedSource() {
+  const reads = []
+  const source = createTabularSource({
+    columns: [{ id: 'name' }],
+    source: { read() { return new Promise((resolve, reject) => { reads.push({ resolve, reject }) }) } },
+  })
+  return {
+    source,
+    answer: (index, rows) => reads[index].resolve({ rows }),
+    refuse: index => reads[index].reject(new Error('The service is down.')),
+  }
+}
+
+/** Mounts a windowed body whose header and observers the test can watch; `headerKey` replaces the header element. */
+async function mountWatched(t, { use, create, source, header = true, nested = false }) {
+  const observers = []
+  const NativeObserver = globalThis.ResizeObserver
+  globalThis.ResizeObserver = class {
+    constructor() { this.live = true; this.target = null; observers.push(this) }
+    observe(target) { this.target = target }
+    unobserve() {}
+    disconnect() { this.live = false }
+  }
+  const container = document.createElement('div')
+  document.body.append(container)
+  const headerKey = ref(0)
+  let controller
+  const app = createApp({
+    setup() {
+      controller = use({ source, defaultAccessState: access })
+      const Parts = create(controller)
+      const Inner = nested ? create(use({ source: createTabularSource({ columns: [{ id: 'name' }], source: { read() { return new Promise(() => {}) } } }), defaultAccessState: access })) : null
+      return () => h(Parts.Provider, null, () => h(Parts.Root, { 'aria-label': 'People' }, () => [
+        // A table nested in a row of this one has a header of its own.
+        Inner === null ? null : h(Inner.Provider, null, () => h(Inner.Root, { 'aria-label': 'Nested' }, () => h(Inner.Header, null, () => h(Inner.HeaderRow, null, () => h(Inner.ColumnHeader, { column: 'name' }, () => 'Nested name'))))),
+        header ? h(Parts.Header, { key: headerKey.value }, () => h(Parts.HeaderRow, null, () => h(Parts.ColumnHeader, { column: 'name' }, () => 'Name'))) : null,
+        h(Parts.Body, { virtual: windowBinding }, { default: ({ row }) => h(Parts.Cell, { column: 'name' }, () => row.cells.name) }),
+      ]))
+    },
+  })
+  app.mount(container)
+  let mounted = true
+  t.after(() => { if (mounted) app.unmount(); container.remove(); globalThis.ResizeObserver = NativeObserver })
+  return {
+    container, observers, headerKey,
+    controller: () => controller,
+    live: () => observers.filter(observer => observer.live).length,
+    notice: () => container.querySelector('[data-opus-tabular-status]'),
+    unmount() { app.unmount(); mounted = false },
+  }
+}
+
+for (const [kind, use, create] of [['table', useDataTable, createDataTableComponents], ['grid', useDataGrid, createDataGridComponents]]) {
+  test(`one observer follows the status row of a windowed ${kind} through an indexed row, a plain notice and back, and none is left when it goes`, async t => {
+    const script = scriptedSource()
+    const watched = await mountWatched(t, { use, create, source: script.source })
+    await settle()
+    assert.equal(watched.notice().getAttribute('data-opus-tabular-status'), 'loading')
+    script.answer(0, [])
+    await settle()
+    assert.equal(watched.notice().getAttribute('data-opus-tabular-status'), 'empty-no-data')
+    assert.notEqual(watched.notice().getAttribute('aria-rowindex'), null, 'the empty row stands for the row after the header')
+    assert.equal(watched.live(), 1)
+    watched.controller().requestView()
+    await settle()
+    script.refuse(1)
+    await settle()
+    assert.equal(watched.notice().getAttribute('data-opus-tabular-status'), 'error', 'the failure keeps the accepted view and shows a notice above it')
+    assert.equal(watched.live(), 1, 'the notice does not add an observer to the one the row had')
+    assert.equal(watched.notice().getAttribute('aria-rowindex'), null, 'the notice above kept rows has no row index')
+    watched.controller().requestView()
+    await settle()
+    assert.equal(watched.notice().getAttribute('data-opus-tabular-status'), 'loading')
+    assert.equal(watched.live(), 1)
+    script.answer(2, [{ kind: 'leaf', id: 'ada', cells: { name: 'Ada' } }])
+    await settle()
+    assert.equal(watched.notice(), null, 'the rows arrived')
+    assert.equal(watched.live(), 0, `every observer is let go with the row (${watched.observers.length} created)`)
+    watched.unmount()
+    assert.equal(watched.live(), 0)
+  })
+
+  test(`the notice of a windowed ${kind} follows the header that stands, whether or not the header element is replaced`, async t => {
+    const script = scriptedSource()
+    const watched = await mountWatched(t, { use, create, source: script.source })
+    await settle()
+    script.refuse(0)
+    await settle()
+    assert.equal(watched.notice().getAttribute('data-opus-tabular-status'), 'error')
+    assert.equal(watched.live(), 1)
+    watched.headerKey.value += 1
+    await settle()
+    const following = watched.observers.filter(observer => observer.live)
+    assert.equal(following.length, 1, 'one observer')
+    assert.equal(following[0].target.isConnected, true, 'it observes the header that stands, not the one that was replaced')
+  })
+
+  test(`the status row of a windowed ${kind} follows its header after one render, once the table is in the page`, async t => {
+    const script = scriptedSource()
+    const watched = await mountWatched(t, { use, create, source: script.source })
+    await Promise.resolve()
+    await Promise.resolve()
+    assert.equal(watched.notice().getAttribute('data-opus-tabular-status'), 'loading')
+    assert.equal(watched.live(), 1)
+  })
+
+  test(`the status row of a windowed ${kind} follows the header of its own table, not one of a table nested in it`, async t => {
+    const script = scriptedSource()
+    const watched = await mountWatched(t, { use, create, source: script.source, header: false, nested: true })
+    await settle()
+    script.refuse(0)
+    await settle()
+    assert.equal(watched.notice().getAttribute('data-opus-tabular-status'), 'error')
+    assert.equal(watched.live(), 0, 'the table has no header to follow')
+    assert.equal(watched.notice().style.getPropertyValue('--opus-tabular-notice-top'), '')
+  })
+}
+
 for (const [kind, parts] of Object.entries(profiles)) {
   for (const [name, attrs, marked] of [['a windowed body', { virtual: windowBinding }, true], ['a body that renders every row', null, false]]) {
     test(`the failure notice of ${name} of a ${kind} ${marked ? 'is marked to follow the scrollport' : 'stays an ordinary row'}`, async t => {

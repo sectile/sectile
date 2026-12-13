@@ -218,14 +218,24 @@ function headerColumnCount(row: Element): number | null {
   return widest > 0 ? widest : null
 }
 
+const TABULAR_ROOT = '[data-part="root"][data-scope^="data-"]'
+
+/** The header of the table a status row stands in: not the header of a table nested in one of its rows. */
+function headerOf(element: Element): Element | null {
+  const root = element.closest(TABULAR_ROOT)
+  if (root === null) return null
+  for (const header of root.querySelectorAll('[data-part="header"][data-scope^="data-"]')) {
+    if (header.closest(TABULAR_ROOT) === root) return header
+  }
+  return null
+}
+
 /**
  * Keeps the block size of the sticky header on a status row while it stands, so the row sticks right below a
  * header of several rows or wrapped titles instead of under it. The offset follows the header's size until the
- * returned function stops it; null while the row has no header to follow.
+ * returned function stops it.
  */
-function followHeader(element: HTMLElement): (() => void) | null {
-  const header = element.closest('[data-part="root"]')?.querySelector('[data-part="header"]')
-  if (!header) return null
+function followHeader(element: HTMLElement, header: Element): () => void {
   const write = () => element.style.setProperty('--opus-tabular-notice-top', `${header.getBoundingClientRect().height}px`)
   write()
   if (typeof ResizeObserver === 'undefined') return () => {}
@@ -261,6 +271,9 @@ function styleBody<Part extends Component>(Body: Part, table: boolean): Part {
               headerRows = Math.max(headerRows, Number(header.getAttribute('aria-rowindex')) || headerRows + 1)
             }
             element.setAttribute('aria-rowindex', String(headerRows + 1))
+          } else {
+            // The element is reused between the kinds, and a notice above kept rows has no index of its own.
+            element.removeAttribute('aria-rowindex')
           }
           if (!table && cell !== null) {
             const columns = Number(root.getAttribute('aria-colcount'))
@@ -269,33 +282,35 @@ function styleBody<Part extends Component>(Body: Part, table: boolean): Part {
           }
         })
       }
-      // The ref of a status row is made once, so a render that keeps the row keeps its observer too: only a row
-      // that appears or goes starts or stops following the header.
-      const statusRef = (indexed: boolean) => {
-        let followed: HTMLElement | null = null
-        let stop: (() => void) | undefined
-        const release = () => { stop?.(); stop = undefined; followed = null }
-        return {
-          release,
-          ref: (element: unknown) => {
-            placeRow(element, indexed)
-            const next = attrs['virtual'] !== undefined && element instanceof HTMLElement ? element : null
-            if (next === followed) return
-            release()
-            // A row that finds no header yet looks again on its next render.
-            const started = next === null ? null : followHeader(next)
-            if (started !== null) { followed = next; stop = started }
-          },
-        }
+      // A body renders at most one status row, and the element is reused between its kinds, so one ref made once
+      // keeps one observer: a render that keeps the row and its header keeps the observer, and a row that goes, a
+      // header that is replaced or the body's unmount lets it go.
+      let statusIndexed = true
+      let followed: { readonly element: HTMLElement; readonly header: Element; readonly stop: () => void } | null = null
+      const release = () => { followed?.stop(); followed = null }
+      const follow = (element: HTMLElement) => {
+        const header = headerOf(element)
+        if (followed?.element === element && followed.header === header) return
+        release()
+        if (header !== null) followed = { element, header, stop: followHeader(element, header) }
       }
-      const statusRefs = { indexed: statusRef(true), plain: statusRef(false) }
-      onBeforeUnmount(() => { statusRefs.indexed.release(); statusRefs.plain.release() })
+      const statusRef = (element: unknown) => {
+        placeRow(element, statusIndexed)
+        if (attrs['virtual'] === undefined || !(element instanceof HTMLElement)) return release()
+        follow(element)
+        // The ref runs while the table is patched: the first time before it is in the page, and when the header is
+        // replaced before the new one stands. The header is looked up again once the patch is done.
+        queueMicrotask(() => { if (!unmounted && element.isConnected) follow(element) })
+      }
+      let unmounted = false
+      onBeforeUnmount(() => { unmounted = true; release() })
       const row = (kind: string, content: string | (VNode | null)[], indexed = true) => {
+        statusIndexed = indexed
         const inner = h('div', { class: 'opus-tabular-status__content' }, content)
         // A body bound to a window renders only the rows near the scroll position, and its notice stands at the start
         // of an extent that can be millions of pixels tall; the mark lets the notice follow the scrollport.
         const windowed = attrs['virtual'] === undefined ? {} : { 'data-opus-tabular-virtual': '' }
-        const { ref } = indexed ? statusRefs.indexed : statusRefs.plain
+        const ref = statusRef
         return table
           ? h('tr', { class: 'opus-tabular-status', 'data-opus-tabular-status': kind, ...windowed, ref }, h('td', { class: 'opus-tabular-status__cell', colspan: 1000 }, [inner]))
           : h('div', { class: 'opus-tabular-status', 'data-opus-tabular-status': kind, ...windowed, role: 'row', ref }, h('div', { class: 'opus-tabular-status__cell', role: 'gridcell' }, [inner]))
