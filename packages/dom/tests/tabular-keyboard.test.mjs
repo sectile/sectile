@@ -35,13 +35,16 @@ function mount(create = createDataGrid, options = {}, rows = records) {
   const connection = create({ columns, root, ...options })
   assert.equal(connection.synchronizeView(response(connection.controller, rows)).ok, true)
   const cells = new Map()
+  const releases = new Map()
   for (const row of rows) for (const column of columns) {
     const element = document.createElement('div')
     root.append(element)
-    assert.equal(connection.registerCell(element, { cell: { rowID: row.id, columnID: column.id } }).ok, true)
+    const registered = connection.registerCell(element, { cell: { rowID: row.id, columnID: column.id } })
+    assert.equal(registered.ok, true)
     cells.set(`${row.id}:${column.id}`, element)
+    releases.set(`${row.id}:${column.id}`, registered.value)
   }
-  return { window, document, root, connection, cells, cleanup: () => { connection.disconnect(); return window.happyDOM.close() } }
+  return { window, document, root, connection, cells, releases, cleanup: () => { connection.disconnect(); return window.happyDOM.close() } }
 }
 
 function press(window, target, key, init = {}) {
@@ -76,7 +79,7 @@ test('DOM keyboard map moves the cursor with Home, End, Ctrl+Home, Ctrl+End, Pag
     const alt = press(window, cells.get('r6:rank'), 'Home', { altKey: true })
     assert.equal(alt.defaultPrevented, false)
     assert.deepEqual(current(connection), at('r6', 'rank'))
-  } finally { return cleanup() }
+  } finally { void cleanup() }
 })
 
 test('DOM keyboard map marks the current cell with data-current and never writes aria-current', () => {
@@ -93,7 +96,7 @@ test('DOM keyboard map marks the current cell with data-current and never writes
     // A reprojection of every cell agrees with the incremental marker.
     connection.refresh(true)
     assert.deepEqual([...root.querySelectorAll('[data-current]')].map((cell) => cell.getAttribute('data-row-id') + ':' + cell.getAttribute('data-column-id')), ['r2:score'])
-  } finally { return cleanup() }
+  } finally { void cleanup() }
 })
 
 test('DOM keyboard map mirrors Left and Right in right-to-left text and keeps Home and End logical', () => {
@@ -107,7 +110,7 @@ test('DOM keyboard map mirrors Left and Right in right-to-left text and keeps Ho
     assert.deepEqual(current(connection), at('r1', 'score'))
     press(window, cells.get('r1:score'), 'Home')
     assert.deepEqual(current(connection), at('r1', 'name'))
-  } finally { return cleanup() }
+  } finally { void cleanup() }
 })
 
 test('DOM keyboard map selects with Space, Shift+Space, Shift+Arrow and Ctrl+A', () => {
@@ -124,7 +127,7 @@ test('DOM keyboard map selects with Space, Shift+Space, Shift+Arrow and Ctrl+A',
     // A range gives its rows the anchor row's state, so moving back toward a selected anchor keeps the row it left.
     assert.deepEqual(current(connection), at('r3', 'name'))
     assert.deepEqual(selected(connection), ['r2', 'r3', 'r4'])
-  } finally { return cleanup() }
+  } finally { void cleanup() }
 })
 
 test('DOM keyboard map: Shift+Space selects from the anchor to the current row and Ctrl+A selects all matching', () => {
@@ -140,7 +143,7 @@ test('DOM keyboard map: Shift+Space selects from the anchor to the current row a
     assert.equal(connection.getProjection().rowSelection.kind, 'all-matching')
     const mac = press(window, cells.get('r4:name'), 'A', { metaKey: true })
     assert.equal(mac.defaultPrevented, true)
-  } finally { return cleanup() }
+  } finally { void cleanup() }
 })
 
 test('DOM selection modes: single replaces on Space and ignores range and select-all keys, none ignores selection keys', () => {
@@ -222,7 +225,7 @@ test('DOM selection controls follow the selection rules and the bulk target sele
     page.click()
     assert.deepEqual(selected(connection), [])
     assert.equal(window.document, document)
-  } finally { return cleanup() }
+  } finally { void cleanup() }
 })
 
 test('DOM bulk controls are inert outside the multiple selection mode', () => {
@@ -233,7 +236,7 @@ test('DOM bulk controls are inert outside the multiple selection mode', () => {
     assert.equal(page.disabled, true)
     page.click()
     assert.deepEqual(selected(connection), [])
-  } finally { return cleanup() }
+  } finally { void cleanup() }
 })
 
 test('DOM DataTable selection controls honor the mode, selectable rows and project disabled rows and cells', () => {
@@ -283,18 +286,19 @@ test('DOM grid announces bulk selection through the live region and stays silent
     press(window, cells.get('r2:name'), 'a', { ctrlKey: true })
     await new Promise((resolve) => setTimeout(resolve, 5))
     assert.equal(region(), 'all-matching:6')
-  } finally { return cleanup() }
+  } finally { void cleanup() }
 })
 
 test('DOM grid puts focus back on the current cell when a render replaces the focused element', async () => {
-  const { document, root, connection, cells, cleanup } = mount()
+  const { document, root, connection, cells, releases, cleanup } = mount()
   try {
     connection.handleEvent({ type: 'focus-cell', cell: at('r2', 'score') })
     connection.focusCurrent()
     await Promise.resolve()
     const old = cells.get('r2:score')
     assert.equal(document.activeElement, old)
-    // A render swaps the element: the old one leaves the document and a new one registers for the same cell.
+    // A render swaps the element: the old one is released and leaves the document, and a new one registers for the same cell.
+    releases.get('r2:score')()
     old.remove()
     const registration = connection.getProjection()
     assert.notEqual(registration, null)
@@ -311,7 +315,7 @@ test('DOM grid puts focus back on the current cell when a render replaces the fo
     connection.refresh(true)
     await Promise.resolve()
     assert.equal(document.activeElement, outside)
-  } finally { return cleanup() }
+  } finally { void cleanup() }
 })
 
 test('DOM header keys never reach the grid keyboard map', () => {
@@ -327,7 +331,7 @@ test('DOM header keys never reach the grid keyboard map', () => {
     }
     assert.deepEqual(current(connection), at('r3', 'score'))
     assert.deepEqual(selected(connection), [])
-  } finally { return cleanup() }
+  } finally { void cleanup() }
 })
 
 const tree = [
@@ -390,7 +394,7 @@ test('DOM tree grid opens and closes the group row under the cursor with Alt+Arr
     assert.equal(press(window, cells.get('r1:name'), 'ArrowRight', { altKey: true }).defaultPrevented, false)
     press(window, cells.get('r1:name'), 'ArrowRight')
     assert.deepEqual(current(connection), at('r1', 'score'))
-  } finally { return cleanup() }
+  } finally { void cleanup() }
 })
 
 test('DOM DataGrid leaves Alt+Arrow and Enter on a read-only cell alone', () => {
@@ -399,7 +403,7 @@ test('DOM DataGrid leaves Alt+Arrow and Enter on a read-only cell alone', () => 
     connection.handleEvent({ type: 'focus-cell', cell: at('r1', 'score') })
     assert.equal(press(window, cells.get('r1:score'), 'ArrowRight', { altKey: true }).defaultPrevented, false)
     assert.equal(press(window, cells.get('r1:score'), 'Enter').defaultPrevented, false)
-  } finally { return cleanup() }
+  } finally { void cleanup() }
 })
 
 test('DOM focusCurrent brings a rendered cell to the nearest edge of its scroll container', async () => {
@@ -411,5 +415,5 @@ test('DOM focusCurrent brings a rendered cell to the nearest edge of its scroll 
     connection.focusCurrent()
     await new Promise((resolve) => queueMicrotask(resolve))
     assert.deepEqual(scrolled, [['r4:score', { block: 'nearest', inline: 'nearest' }]])
-  } finally { return cleanup() }
+  } finally { void cleanup() }
 })

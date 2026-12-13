@@ -173,6 +173,8 @@ export class DOMTabularGrid<
   readonly #detailRows = new Map<TabularRowID, { readonly element: HTMLElement; readonly options: GridDOMDetailRowOptions }>()
   readonly #detailCells = new Map<TabularRowID, { readonly element: HTMLElement; readonly options: GridDOMDetailCellOptions }>()
   readonly #detailOwners = new WeakMap<HTMLElement, TabularRowID>()
+  /** The controls a registered cell or detail holds and the tab index each had before the grid took it out of the Tab sequence. */
+  readonly #tabStops = new Map<HTMLElement, [HTMLElement, string | null][]>()
   readonly #sparseProjectedCellColumns = new WeakMap<GridDOMRow, ReadonlySet<TabularColumnID>>()
   readonly #refreshers = new Set<() => void>()
   readonly #unsubscribeCommands: () => void
@@ -437,6 +439,7 @@ export class DOMTabularGrid<
     rowCells.add(registration)
     this.#cellOwners.set(element, registration)
     this.#setCellAttributes(element, options, projection, row, columnIndex)
+    this.#leaveTabSequence(element, this.#editors.get(key)?.element)
     const pending = this.#pendingCell
     if (pending !== null && cellKey(pending.cell) === key && pending.expectedProjectionGeneration === projection.generation) {
       this.#pendingCell = null
@@ -450,11 +453,41 @@ export class DOMTabularGrid<
     }))
   }
 
+  /**
+   * A grid is one Tab stop and Enter or F2 reaches what a cell or a detail holds, so the controls it was rendered with
+   * leave the Tab sequence while it is registered, apart from the cell's own editor, which its edit state tabs.
+   * A cell without element children costs one read, which keeps a virtualizing window's registrations cheap.
+   */
+  #leaveTabSequence(container: HTMLElement, editor?: HTMLElement): void {
+    if (container.firstElementChild === null) return
+    let stops = this.#tabStops.get(container)
+    for (const element of container.querySelectorAll<HTMLElement>(FOCUSABLE)) {
+      if (element === editor || element.getAttribute('tabindex') === '-1') continue
+      if (stops === undefined) {
+        stops = []
+        this.#tabStops.set(container, stops)
+      }
+      stops.push([element, element.getAttribute('tabindex')])
+      element.setAttribute('tabindex', '-1')
+    }
+  }
+
+  #restoreTabSequence(container: HTMLElement): void {
+    const stops = this.#tabStops.get(container)
+    if (stops === undefined) return
+    this.#tabStops.delete(container)
+    for (const [element, tabindex] of stops) {
+      if (tabindex === null) element.removeAttribute('tabindex')
+      else element.setAttribute('tabindex', tabindex)
+    }
+  }
+
   #removeCell(registration: GridDOMCellRegistration): void {
     const [key, element, options] = registration
     if (this.#cells.get(key) !== registration) return
     this.#cells.delete(key)
     if (this.#cellOwners.get(element) === registration) this.#cellOwners.delete(element)
+    this.#restoreTabSequence(element)
     const cells = this.#cellsByRow.get(options.cell.rowID)
     cells?.delete(registration)
     if (cells?.size === 0) this.#cellsByRow.delete(options.cell.rowID)
@@ -490,12 +523,14 @@ export class DOMTabularGrid<
     this.#detailCells.set(options.rowID, { element, options })
     this.#detailOwners.set(element, options.rowID)
     this.#setDetailCellAttributes(element, options)
+    this.#leaveTabSequence(element)
     const now = projection.cursor.current
     if (this.#focusInside && now !== null && 'kind' in now && now.rowID === options.rowID) {
       // The detail that held focus has been rendered again; focus follows it unless something else took it.
       queueMicrotask(() => { if (this.#scope.active) this.#restoreFocus() })
     }
     return ok(this.#scope.retain(() => {
+      this.#restoreTabSequence(element)
       if (this.#detailCells.get(options.rowID)?.element !== element) return
       this.#detailCells.delete(options.rowID)
       this.#detailOwners.delete(element)
@@ -1014,6 +1049,7 @@ export class DOMTabularGrid<
     this.#editors.clear()
     this.#detailRows.clear()
     this.#detailCells.clear()
+    this.#tabStops.clear()
     this.#projectedRowsByID = NO_ROWS
     this.#projectedColumnIndexes = NO_COLUMNS
     this.#projectedRows = null

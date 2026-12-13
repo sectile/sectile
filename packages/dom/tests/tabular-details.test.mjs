@@ -84,7 +84,7 @@ test('DOM details: the grid counts details in aria-rowindex and aria-rowcount', 
     const fifth = env.document.createElement('div')
     env.connection.setRowAttributes(fifth, { rowID: 'r5' })
     assert.equal(fifth.getAttribute('aria-rowindex'), '8')
-  } finally { return env.cleanup() }
+  } finally { void env.cleanup() }
 })
 
 test('DOM details: a registration fails while the detail is not projected', () => {
@@ -95,7 +95,7 @@ test('DOM details: a registration fails while the detail is not projected', () =
     assert.equal(env.connection.registerDetailRow(row, { rowID: 'r2' }).ok, false)
     env.connection.handleEvent({ type: 'set-row-detail-expanded', rowID: 'r2', open: true })
     assert.equal(env.connection.registerDetailRow(row, { rowID: 'r2' }).ok, true)
-  } finally { return env.cleanup() }
+  } finally { void env.cleanup() }
 })
 
 test('DOM details: the disclosure carries aria-expanded and aria-controls and toggles on click', () => {
@@ -117,7 +117,7 @@ test('DOM details: the disclosure carries aria-expanded and aria-controls and to
     button.click()
     assert.equal(button.getAttribute('aria-expanded'), 'false')
     assert.deepEqual(env.connection.getProjection().detailExpansion, [])
-  } finally { return env.cleanup() }
+  } finally { void env.cleanup() }
 })
 
 test('DOM details: arrows reach the detail and Enter and Escape move focus in and out of its content', () => {
@@ -140,7 +140,7 @@ test('DOM details: arrows reach the detail and Enter and Escape move focus in an
     press(env.window, detail.cell, 'ArrowDown')
     assert.deepEqual(env.connection.getProjection().cursor.current, { rowID: 'r3', columnID: 'name' })
     assert.equal(detail.cell.getAttribute('tabindex'), '-1')
-  } finally { return env.cleanup() }
+  } finally { void env.cleanup() }
 })
 
 test('DOM details: focus inside the content puts the cursor on the detail', () => {
@@ -150,7 +150,7 @@ test('DOM details: focus inside the content puts the cursor on the detail', () =
     detail.button.focus()
     assert.deepEqual(env.connection.getProjection().cursor.current, { kind: 'detail', rowID: 'r4' })
     assert.equal(detail.cell.getAttribute('tabindex'), '0')
-  } finally { return env.cleanup() }
+  } finally { void env.cleanup() }
 })
 
 test('DOM details: focus inside a closing detail returns to the current cell once the host removes it', async () => {
@@ -315,7 +315,7 @@ test('DOM details: the tree grid keeps details out of the sibling positions', ()
     assert.equal(second.getAttribute('aria-posinset'), '2')
     assert.equal(second.getAttribute('aria-setsize'), '5')
     assert.equal(second.getAttribute('aria-rowindex'), '4')
-  } finally { return env.cleanup() }
+  } finally { void env.cleanup() }
 })
 
 test('DOM details: the grid helpers match what the connection projects', () => {
@@ -329,7 +329,7 @@ test('DOM details: the grid helpers match what the connection projects', () => {
     assert.equal(cell.role, 'gridcell')
     assert.equal(cell['aria-colspan'], '3')
     assert.equal(getTabularGridDetailRowAttributes(context, { rowID: 'r3' })['aria-rowindex'], undefined, 'a closed detail has no position')
-  } finally { return env.cleanup() }
+  } finally { void env.cleanup() }
 })
 
 function mountTable(options = {}) {
@@ -363,7 +363,46 @@ test('DOM details: the table detail row spans every column and counts as a row',
     const snapshot = env.connection.getSnapshot()
     assert.equal(getDataTableDetailRowAttributes(snapshot, { rowID: 'r2' })['aria-rowindex'], undefined)
     assert.equal(getDataTableDetailDisclosureAttributes(snapshot, { rowID: 'r2' })['aria-expanded'], 'false')
-  } finally { return env.cleanup() }
+  } finally { void env.cleanup() }
+})
+
+// A grid is one Tab stop: what a cell or a detail holds is reached with Enter or F2, so the controls that were
+// rendered with it leave the Tab sequence and come back when the connection lets go of them.
+test('DOM cell widget: the controls a cell and a detail hold are not Tab stops, and the tab index comes back on release', () => {
+  const env = mountGrid()
+  try {
+    const cell = env.document.createElement('div')
+    const button = env.document.createElement('button')
+    const field = env.document.createElement('input')
+    const span = env.document.createElement('span')
+    span.setAttribute('tabindex', '0')
+    const skipped = env.document.createElement('button')
+    skipped.setAttribute('tabindex', '-1')
+    const nested = env.document.createElement('div')
+    nested.append(env.document.createElement('a'))
+    nested.firstChild.setAttribute('href', '#')
+    cell.append(button, field, span, skipped, nested)
+    env.root.append(cell)
+    env.releases.get('r1:name')()
+    const registered = env.connection.registerCell(cell, { cell: { rowID: 'r1', columnID: 'name' } })
+    assert.equal(registered.ok, true)
+    for (const element of [button, field, span, skipped, nested.firstChild]) assert.equal(element.getAttribute('tabindex'), '-1')
+    // Enter still reaches the first control of the cell.
+    env.connection.handleEvent({ type: 'focus-cell', cell: { rowID: 'r1', columnID: 'name' } })
+    cell.focus()
+    assert.equal(press(env.window, cell, 'Enter').defaultPrevented, true)
+    assert.equal(env.document.activeElement, button)
+    env.connection.handleEvent({ type: 'set-row-detail-expanded', rowID: 'r2', open: true })
+    const detail = mountDetail(env, 'r2')
+    assert.equal(detail.button.getAttribute('tabindex'), '-1')
+    detail.release()
+    assert.equal(detail.button.hasAttribute('tabindex'), false, 'a control the host keeps gets its own tab index back')
+    registered.value()
+    assert.equal(button.hasAttribute('tabindex'), false)
+    assert.equal(field.hasAttribute('tabindex'), false)
+    assert.equal(span.getAttribute('tabindex'), '0')
+    assert.equal(skipped.getAttribute('tabindex'), '-1')
+  } finally { void env.cleanup() }
 })
 
 test('DOM cell widget: Enter or F2 moves focus into a cell action and Escape returns to the cell', () => {
@@ -384,7 +423,7 @@ test('DOM cell widget: Enter or F2 moves focus into a cell action and Escape ret
     const plain = env.cells.get('r3:score')
     env.connection.handleEvent({ type: 'focus-cell', cell: { rowID: 'r3', columnID: 'score' } })
     assert.equal(press(env.window, plain, 'Enter').defaultPrevented, false)
-  } finally { return env.cleanup() }
+  } finally { void env.cleanup() }
 })
 
 test('DOM group trigger toggles the column group and reflects aria-pressed', () => {
