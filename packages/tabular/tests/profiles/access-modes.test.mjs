@@ -65,6 +65,9 @@ test('page access with an unknown total pages by cursor and reports next-only na
     const next = table.dispatch({ type: 'set-access', accessState: pageAccess(2) })
     assert.equal(next.ok, true)
     assert.deepEqual(pending(table).access, { kind: 'page', page: 2, itemsPerPage: 2, cursor: 'c2' })
+    // The cursor of the page after a requested page arrives with that page, so none is offered until then.
+    const waiting = getTabularPageNavigation(table.getSnapshot())
+    assert.deepEqual([waiting.page, waiting.hasPrevious, waiting.hasNext], [2, true, false])
     const second = table.synchronizeView(createTabularViewResponse(pending(table), {
       columns, rows: makeRows(2, 2), visibleRowCount: 'unknown', pageInfo: { hasNextPage: false, previousCursor: 'c1' },
     }))
