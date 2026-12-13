@@ -63,6 +63,7 @@ import { createLoadAnnouncer, type TabularLoadAnnouncer } from './bindings/annou
 import type { TabularCommitCommand } from './tabular.contracts.js'
 import {
   columnDefinitions,
+  columnMoveAllowed,
   currentView,
   detailDisclosureAttributes,
   detailElementID,
@@ -492,6 +493,7 @@ class DOMDataTable implements DataTableConnection {
         partitions: () => this.getProjection().columns,
         cells: (columnID) => this.#cellsOfColumn(columnID),
         move: (columnID, target) => this.handleEvent({ type: 'move-column', columnID, target }),
+        allows: (columnID, target) => columnMoveAllowed(this.getSnapshot(), columnID, target),
         changed: () => this.#updated(),
       },
     })

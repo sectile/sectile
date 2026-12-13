@@ -15,7 +15,7 @@ import {
   ok,
 } from '../tabular.result.js'
 import { ColumnLayout, type ColumnPartitions } from './column-layout.js'
-import { ColumnReorder, type ColumnMoveRequest } from './column-reorder.js'
+import { ColumnReorder, type ColumnMoveRequest, type DropRequest } from './column-reorder.js'
 import {
   type BindingScope,
   bindEvent,
@@ -69,6 +69,8 @@ export interface ColumnSurfaceHost {
   cells(columnID: TabularColumnID): Iterable<HTMLElement>
   /** Dispatches the profile event `move-column`; true when Tabular accepted it. */
   move(columnID: TabularColumnID, target: ColumnMoveRequest): boolean
+  /** Whether Tabular would accept a pointer drop of the column at `target`; it changes nothing. */
+  allows(columnID: TabularColumnID, target: DropRequest): boolean
   /** A size proposal was made; the connection refreshes and reports the snapshot. */
   changed(): void
 }
@@ -101,6 +103,7 @@ export class TabularColumnSurface {
       scope: options.scope,
       partitions: () => options.host.partitions(),
       move: (columnID, target) => options.host.move(columnID, target),
+      allows: (columnID, target) => options.host.allows(columnID, target),
     })
     this.sync()
   }

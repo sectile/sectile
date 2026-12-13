@@ -4,6 +4,7 @@ import { Window } from 'happy-dom'
 import { createClientTabularSource, resolveClientTabularRequest } from '@sectile/tabular/source'
 import { createDataGrid } from '../.verification-dist/tabular/data-grid.js'
 import { createDataTable } from '../.verification-dist/tabular/data-table.js'
+import { columnMoveAllowed } from '../.verification-dist/tabular/projection.js'
 
 const schema = [
   { id: 'a', label: 'Alpha', capabilities: ['sort'], size: 100, minSize: 40, maxSize: 400, autoSize: true },
@@ -484,6 +485,53 @@ test('DOM column reorder drag marks the source, the gap and the root, and clears
   for (const dispose of release) dispose()
   connection.disconnect()
   assert.equal(root.hasAttribute('data-reorder-active'), false)
+})
+
+test('DOM column reorder drag marks a gap Tabular would refuse and leaves the order unchanged on drop', () => {
+  const env = setup()
+  const columnState = { order: ['a', 'b', 'c', 'd'], hidden: [], pinnedStart: ['a'], pinnedEnd: [] }
+  const { connection, headers, root } = mountGrid(env, { initialValues: { columnState } })
+  const release = []
+  let index = 0
+  for (const [columnID, header] of headers) {
+    const left = index++ * 100
+    header.getBoundingClientRect = () => ({ left, right: left + 100, top: 0, bottom: 40, width: 100, height: 40, x: left, y: 0, toJSON: () => ({}) })
+    release.push(connection.bindColumnReorder(header, { columnID }))
+  }
+  const center = () => [...connection.getProjection().columns.center].join('')
+  const pointer = (type, clientX) => (type === 'pointerdown' ? headers.get('d') : root).dispatchEvent(new env.window.PointerEvent(type, { button: 0, buttons: type === 'pointerup' ? 0 : 1, isPrimary: true, pointerId: 1, clientX, clientY: 10, bubbles: true, cancelable: true }))
+  pointer('pointerdown', 350)
+  pointer('pointermove', 10)
+  assert.equal(headers.get('a').getAttribute('data-reorder-drop'), 'before', 'the gap sits before the pinned column')
+  assert.equal(headers.get('a').getAttribute('data-reorder-drop-allowed'), 'false', 'a gap in an earlier pin region is marked as refused')
+  pointer('pointerup', 10)
+  assert.equal(center(), 'bcd', 'the refused drop moves nothing')
+  assert.equal([...headers.values()].some((header) => header.hasAttribute('data-reorder-drop') || header.hasAttribute('data-reorder-drop-allowed')), false)
+
+  pointer('pointerdown', 350)
+  pointer('pointermove', 110)
+  assert.equal(headers.get('b').getAttribute('data-reorder-drop'), 'before')
+  assert.equal(headers.get('b').hasAttribute('data-reorder-drop-allowed'), false, 'a gap inside its own region is allowed')
+  pointer('pointerup', 110)
+  assert.equal(center(), 'dbc', 'the allowed drop moves the column')
+  for (const dispose of release) dispose()
+  connection.disconnect()
+})
+
+test('DOM column drop admission keeps header groups contiguous and inside one pin region', () => {
+  const columns = ['a', 'b', 'c', 'd'].map((id) => ({ id }))
+  const headers = [
+    { kind: 'group', id: 'g', label: 'G', children: [{ kind: 'column', id: 'a', columnID: 'a' }, { kind: 'column', id: 'b', columnID: 'b' }] },
+    { kind: 'column', id: 'c', columnID: 'c' },
+    { kind: 'column', id: 'd', columnID: 'd' },
+  ]
+  const snapshot = (columnState) => ({ state: { columnState, acceptedViewState: { kind: 'ready', view: { columnSchema: { columns, headers } } } } })
+  const state = { order: ['a', 'b', 'c', 'd'], hidden: [], pinnedStart: [], pinnedEnd: [] }
+  assert.equal(columnMoveAllowed(snapshot(state), 'c', { before: 'd' }), true)
+  assert.equal(columnMoveAllowed(snapshot(state), 'c', { before: 'b' }), false, 'a gap inside a header group splits it')
+  assert.equal(columnMoveAllowed(snapshot(state), 'a', 'end'), true, 'the end of the group keeps the group')
+  assert.equal(columnMoveAllowed(snapshot({ ...state, pinnedStart: ['a'] }), 'b', { before: 'a' }), false, 'a header group does not straddle pin regions')
+  assert.equal(columnMoveAllowed(snapshot({ ...state, pinnedStart: ['c'] }), 'd', { before: 'c' }), false, 'a column does not enter another pin region')
 })
 
 test('DOM DataTable resizes and pins through the same layout without touching cells', () => {

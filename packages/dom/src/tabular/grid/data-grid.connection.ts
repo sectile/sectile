@@ -64,6 +64,7 @@ import {
   changedStatusRows,
   editorErrorElementID,
   columnDefinitions,
+  columnMoveAllowed,
   currentView,
   detailOpen,
   headerRowCount,
@@ -219,6 +220,7 @@ export class DOMTabularGrid<
         partitions: () => this.getProjection().columns,
         cells: (columnID) => this.#cellsOfColumn(columnID),
         move: (columnID, target) => this.handleEvent({ type: 'move-column', columnID, target } as Event),
+        allows: (columnID, target) => columnMoveAllowed(this.#semanticSnapshot(), columnID, target),
         changed: () => this.#updated(),
       },
     })

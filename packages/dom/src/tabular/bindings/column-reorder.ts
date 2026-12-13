@@ -12,7 +12,12 @@ export interface ColumnReorderHost {
   partitions(): ColumnPartitions
   /** Dispatches the profile event `move-column`; true when Tabular accepted it. */
   move(columnID: TabularColumnID, target: ColumnMoveRequest): boolean
+  /** Whether Tabular would accept a pointer drop of the column at `target`; it changes nothing. */
+  allows(columnID: TabularColumnID, target: DropRequest): boolean
 }
+
+/** A pointer drop in the column's own region: before a neighbour, or at the end of its sibling group. */
+export type DropRequest = 'end' | { readonly before: TabularColumnID }
 
 interface ReorderItem {
   readonly element: HTMLElement
@@ -51,6 +56,7 @@ export class ColumnReorder {
   #source: HTMLElement | null = null
   #target: HTMLElement | null = null
   #releaseCapture: (() => void) | null = null
+  #admitted: { readonly partitions: ColumnPartitions; readonly columnID: TabularColumnID; readonly beforeID: TabularColumnID | null; readonly allowed: boolean } | null = null
 
   public constructor(host: ColumnReorderHost) { this.#host = host }
 
@@ -155,7 +161,7 @@ export class ColumnReorder {
       this.#source?.removeAttribute('data-reorder-source')
       source?.setAttribute('data-reorder-source', 'pointer')
       this.#source = source
-      if (source === null) this.#host.root.removeAttribute('data-reorder-active')
+      if (source === null) { this.#admitted = null; this.#host.root.removeAttribute('data-reorder-active') }
       else this.#host.root.setAttribute('data-reorder-active', '')
     }
     if (this.#target !== target) {
@@ -184,19 +190,37 @@ export class ColumnReorder {
     const ids = this.#ids
     const anchor = before !== null ? before : ids[ids.length - 1] ?? null
     const element = anchor === null || anchor === interaction.sourceID ? null : this.#items.get(anchor)?.element ?? null
-    this.#mark(source, element, before !== null ? 'before' : 'after', interaction.allowed)
+    this.#mark(source, element, before !== null ? 'before' : 'after', interaction.allowed && this.#admits(interaction.sourceID!, before))
   }
 
-  /** A drop is a gap in the flat order; it means the column's own region only where the neighbour after the gap is in it. */
-  #drop(columnID: TabularColumnID, beforeID: TabularColumnID | null): void {
+  /**
+   * A drop is a gap in the flat order; it means the column's own region only where the neighbour after the gap is
+   * in it. A gap in an earlier region has no request.
+   */
+  #request(columnID: TabularColumnID, beforeID: TabularColumnID | null): DropRequest | null {
+    if (beforeID === null) return 'end'
     const { start, center, end } = this.#host.partitions()
     const regions = [start, center, end]
     const regionOf = (id: TabularColumnID): number => regions.findIndex((ids) => ids.includes(id))
     const own = regionOf(columnID)
-    if (beforeID === null) { this.#host.move(columnID, 'end'); return }
     const next = regionOf(beforeID)
-    if (next === own) this.#host.move(columnID, { before: beforeID })
-    else if (next > own) this.#host.move(columnID, 'end')
+    return next === own ? { before: beforeID } : next > own ? 'end' : null
+  }
+
+  /** Whether Tabular accepts the drop; it is asked once per gap and column order. */
+  #admits(columnID: TabularColumnID, beforeID: TabularColumnID | null): boolean {
+    const partitions = this.#host.partitions()
+    const held = this.#admitted
+    if (held !== null && held.partitions === partitions && held.columnID === columnID && held.beforeID === beforeID) return held.allowed
+    const request = this.#request(columnID, beforeID)
+    const allowed = request !== null && this.#host.allows(columnID, request)
+    this.#admitted = { partitions, columnID, beforeID, allowed }
+    return allowed
+  }
+
+  #drop(columnID: TabularColumnID, beforeID: TabularColumnID | null): void {
+    const request = this.#request(columnID, beforeID)
+    if (request !== null) this.#host.move(columnID, request)
   }
 
   #keydown(event: KeyboardEvent, element: HTMLElement, columnID: TabularColumnID): void {

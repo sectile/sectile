@@ -7,8 +7,10 @@ import type {
   TabularColumnCapability,
   TabularColumnDefinition,
   TabularColumnID,
+  TabularColumnMoveTarget,
   TabularGroupID,
   TabularGroupStatus,
+  TabularHeaderNode,
   TabularHeaderNodeID,
   TabularLoadStatus,
   TabularRowID,
@@ -21,6 +23,7 @@ import {
   getTabularLoadStatus,
   getTabularRowTotal,
   isTabularCellCovered,
+  moveTabularColumn,
   projectTabularDetails,
   projectTabularHeaders,
 } from '@sectile/tabular/model'
@@ -192,6 +195,81 @@ export function columnHasCapability(snapshot: TabularSnapshot, columnID: Tabular
 /** Whether an accepted schema exists and withholds the capability; before any view the answer is unknown, not no. */
 export function columnLacksCapability(snapshot: TabularSnapshot, columnID: TabularColumnID, capability: TabularColumnCapability): boolean {
   return currentView(snapshot) !== null && !columnHasCapability(snapshot, columnID, capability)
+}
+
+/**
+ * Whether Tabular would accept a pointer move of the column to the gap before `beforeID` or, for a
+ * request of `end`, to the end of its sibling group. It runs the model's own move on the accepted
+ * column state, then checks that every header group keeps one contiguous interval in one pin region.
+ */
+export function columnMoveAllowed(snapshot: TabularSnapshot, columnID: TabularColumnID, request: 'end' | { readonly before: TabularColumnID }): boolean {
+  const state = snapshot.state.columnState
+  const headers = currentView(snapshot)?.columnSchema.headers ?? []
+  let target: TabularColumnMoveTarget = request === 'end' ? 'end' : request
+  if (request === 'end' && headers.length > 0) {
+    const parents = new Map<TabularColumnID, string | null>()
+    const walk = (nodes: readonly TabularHeaderNode[], parent: string | null): void => {
+      for (const node of nodes) {
+        if (node.kind === 'column') parents.set(node.columnID, parent)
+        else walk(node.children, node.id)
+      }
+    }
+    walk(headers, null)
+    const hidden = new Set(state.hidden)
+    const regionOf = (id: TabularColumnID): number => state.pinnedStart.includes(id) ? 0 : state.pinnedEnd.includes(id) ? 2 : 1
+    const region = regionOf(columnID)
+    const parent = parents.get(columnID) ?? null
+    const siblings = state.order.filter((id) => !hidden.has(id) && regionOf(id) === region && (parents.get(id) ?? null) === parent)
+    const anchor = siblings[siblings.length - 1]
+    if (anchor === undefined || anchor === columnID) return siblings.includes(columnID)
+    target = { after: anchor }
+  }
+  const moved = moveTabularColumn(state, columnID, target)
+  if (!moved.ok) return false
+  return headers.length === 0 || headerGroupsHold(moved.value, headers)
+}
+
+/** Every visible header group is one interval of the visible order and does not straddle pin regions. */
+function headerGroupsHold(state: TabularSnapshot['state']['columnState'], headers: readonly TabularHeaderNode[]): boolean {
+  const hidden = new Set(state.hidden)
+  const start = new Set(state.pinnedStart)
+  const end = new Set(state.pinnedEnd)
+  const visible = state.order.filter((id) => !hidden.has(id))
+  const ordered = [
+    ...visible.filter((id) => start.has(id)),
+    ...visible.filter((id) => !start.has(id) && !end.has(id)),
+    ...visible.filter((id) => end.has(id)),
+  ]
+  const indexes = new Map<TabularColumnID, number>()
+  for (let index = 0; index < ordered.length; index += 1) indexes.set(ordered[index]!, index)
+  const centerStart = visible.filter((id) => start.has(id)).length
+  const endStart = ordered.length - visible.filter((id) => end.has(id)).length
+  // The pin region of a visible leaf as a bit, so a group's regions are the union of its children's.
+  const regionBit = (index: number): number => index < centerStart ? 1 : index < endStart ? 2 : 4
+  // Returns the interval of a node's visible leaves, null when it has none, and false when the node breaks the rule.
+  const visit = (node: TabularHeaderNode): { start: number; end: number; count: number; regions: number } | null | false => {
+    if (node.kind === 'column') {
+      const index = indexes.get(node.columnID)
+      return index === undefined ? null : { start: index, end: index, count: 1, regions: regionBit(index) }
+    }
+    let first = Number.MAX_SAFE_INTEGER
+    let last = -1
+    let count = 0
+    let regions = 0
+    for (const child of node.children) {
+      const interval = visit(child)
+      if (interval === false) return false
+      if (interval === null) continue
+      first = Math.min(first, interval.start)
+      last = Math.max(last, interval.end)
+      count += interval.count
+      regions |= interval.regions
+    }
+    if (count === 0) return null
+    if (last - first + 1 !== count || (regions & (regions - 1)) !== 0) return false
+    return { start: first, end: last, count, regions }
+  }
+  return headers.every((node) => visit(node) !== false)
 }
 
 export interface LoadStateAttributes {
