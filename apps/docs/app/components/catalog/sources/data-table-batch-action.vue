@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue'
 import { Archive } from '@lucide/vue'
-import { defineComponentHandlers, createDataTableComponents, useDataTable, type TabularSourceResult } from '@sectile/opus'
+import { createDataTableComponents, useActionBinding, useDataTable, type TabularSourceResult } from '@sectile/opus'
 
 type Row = Extract<TabularSourceResult['rows'][number], { readonly kind: 'leaf' }>
 
@@ -38,8 +38,11 @@ const selected = computed(() => {
 
 watch(() => selected.value.length, count => { selectedCount.value = count })
 
-const archiveHandlers = defineComponentHandlers('Button', {
-  click() {
+// With no book selected the button is unavailable but stays in the Tab order, so archiving the last selected book keeps focus on it.
+const archive = useActionBinding({
+  pending: () => false,
+  canInvoke: () => selected.value.length > 0,
+  invoke() {
     removedIDs.value = [...removedIDs.value, ...selected.value.map(row => row.id)]
     table.dispatch({ type: 'set-row-selection', selection: { kind: 'explicit-rows', rowIDs: [] } })
   },
@@ -48,7 +51,7 @@ const archiveHandlers = defineComponentHandlers('Button', {
 
 <template>
   <div class="batch-bar">
-    <UIButton :icon="Archive" size="sm" :disabled="!selected.length" v-bind="archiveHandlers">선택 도서 서고로 이관</UIButton>
+    <UIButton :icon="Archive" size="sm" :action="archive">선택 도서 서고로 이관</UIButton>
   </div>
   <div data-opus-tabular-scroll tabindex="0" role="region" aria-label="서고로 이관할 도서 스크롤 영역">
     <DataTable.Provider>

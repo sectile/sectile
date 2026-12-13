@@ -4,9 +4,9 @@ export const pageSize = 6
 </script>
 
 <script setup lang="ts">
-import { watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { ChevronLeft, ChevronRight } from '@lucide/vue'
-import { createDataTableComponents, useDataTable } from '@sectile/opus'
+import { createDataTableComponents, useActionBinding, useDataTable } from '@sectile/opus'
 
 type Options = NonNullable<Parameters<typeof useDataTable>[0]>
 
@@ -27,6 +27,31 @@ const pagination = table.pagination
 const DataTable = createDataTableComponents(table)
 
 const goTo = (next: number) => { table.dispatch({ type: 'set-access', accessState: pageAccess(next) }) }
+
+// A page reports its neighbors only once its own answer arrives, so while a page loads the table offers no
+// previous or next page. The buttons stay in the page and keep focus: the one that was pressed shows the wait,
+// and a button that cannot be used is unavailable, not removed from the Tab order.
+const loading = computed(() => table.requestState.value.pendingRequest !== null)
+const direction = ref<'previous' | 'next'>('next')
+
+const move = (target: 'previous' | 'next') => {
+  const current = pagination.value
+  if (!current) return
+  direction.value = target
+  goTo(target === 'next' ? current.page + 1 : current.page - 1)
+}
+
+const previousPage = useActionBinding({
+  pending: () => loading.value && direction.value === 'previous',
+  canInvoke: () => !loading.value && pagination.value?.hasPrevious === true,
+  invoke: () => move('previous'),
+})
+
+const nextPage = useActionBinding({
+  pending: () => loading.value && direction.value === 'next',
+  canInvoke: () => !loading.value && pagination.value?.hasNext === true,
+  invoke: () => move('next'),
+})
 
 watch(() => pagination.value?.page, current => { page.value = current }, { immediate: true })
 
@@ -51,10 +76,8 @@ watch(table.status, value => { status.value = value }, { immediate: true })
       </DataTable.Body>
     </DataTable.Root>
     <nav class="page-controls" aria-label="소장 도서 페이지">
-      <UIButton size="sm" variant="outline" :icon="ChevronLeft" label="이전 페이지" :disabled="!pagination?.hasPrevious"
-        @click="pagination && goTo(pagination.page - 1)" />
-      <UIButton size="sm" variant="outline" :icon="ChevronRight" label="다음 페이지" :disabled="!pagination?.hasNext"
-        @click="pagination && goTo(pagination.page + 1)" />
+      <UIButton size="sm" variant="outline" :icon="ChevronLeft" label="이전 페이지" :action="previousPage" />
+      <UIButton size="sm" variant="outline" :icon="ChevronRight" label="다음 페이지" :action="nextPage" />
     </nav>
   </DataTable.Provider>
 </template>

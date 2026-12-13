@@ -15,7 +15,7 @@ export const statusLabels: Readonly<Record<TableStatus, string>> = {
 </script>
 
 <script setup lang="ts">
-import { createDataTableComponents, useDataTable } from '@sectile/opus'
+import { createDataTableComponents, useActionBinding, useDataTable } from '@sectile/opus'
 import { computed, ref, watch } from 'vue'
 
 type Options = NonNullable<Parameters<typeof useDataTable>[0]>
@@ -40,6 +40,13 @@ const table = useDataTable({
 })
 
 const loading = computed(() => table.status.value === 'loading-initial' || table.status.value === 'refetching')
+
+// The button that cancels stays in the Tab order when there is nothing to cancel, so pressing it keeps focus.
+const cancelRequest = useActionBinding({
+  pending: () => false,
+  canInvoke: () => loading.value,
+  invoke() { table.cancel() },
+})
 const search = ref('')
 
 function applySearch() {
@@ -61,7 +68,7 @@ const DataTable = createDataTableComponents(table)
   <div class="states-controls">
     <UISearchField v-model="search" size="sm" label="도서명 검색" placeholder="도서명 검색" :debounce="250" @search="applySearch" />
     <UIButton size="sm" variant="outline" @click="table.reload()">다시 불러오기</UIButton>
-    <UIButton size="sm" variant="outline" :disabled="!loading" @click="table.cancel()">취소</UIButton>
+    <UIButton size="sm" variant="outline" :action="cancelRequest">취소</UIButton>
     <UIButton size="sm" variant="outline" @click="loadFromScratch">처음부터 불러오기</UIButton>
   </div>
   <DataTable.Provider>

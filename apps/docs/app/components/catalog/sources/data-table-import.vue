@@ -21,7 +21,7 @@ export const sampleCSV = [
 <script setup lang="ts">
 import { ref } from 'vue'
 import {
-  createDataTableComponents, createTabularCSVImportAdapter, importTabular, useDataTable,
+  createDataTableComponents, createTabularCSVImportAdapter, importTabular, useActionBinding, useDataTable,
   type TabularCSVImportRow,
 } from '@sectile/opus'
 
@@ -95,13 +95,20 @@ async function run() {
     running.value = false
   }
 }
+
+// The button shows the wait itself and stays focusable, so a running import does not drop the keyboard's place.
+const importBooks = useActionBinding({
+  pending: () => running.value,
+  canInvoke: () => !running.value,
+  invoke: run,
+})
 </script>
 
 <template>
   <div class="import">
     <UITextField v-model="text" multiline :rows="6" label="가져올 CSV" :spellcheck="false" />
     <div class="import__bar">
-      <UIButton size="sm" variant="outline" :disabled="running" @click="run">{{ running ? '가져오는 중' : '도서 가져오기' }}</UIButton>
+      <UIButton size="sm" variant="outline" :action="importBooks">도서 가져오기</UIButton>
       <UIButton size="sm" variant="ghost" :disabled="running" @click="text = sampleCSV">예시로 되돌리기</UIButton>
     </div>
     <p v-if="failed" role="alert">가져오지 못했습니다. 이미 받은 도서는 그대로 남습니다.</p>

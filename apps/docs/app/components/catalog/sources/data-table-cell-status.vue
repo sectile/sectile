@@ -26,6 +26,9 @@ const availableCounts = reactive<Record<string, number>>({})
 
 const failedIDs = new Set<string>()
 
+// A cell that failed once keeps its retry button while it loads again, so the button that was pressed keeps focus.
+const everFailed = reactive(new Set<string>())
+
 const table = useDataTable({
   source: createTabularSource({
     columns: [{ id: 'name' }, { id: 'available' }],
@@ -50,6 +53,7 @@ async function measure(libraryID: string) {
     table.dispatch({ type: 'clear-cell-status', cell })
   } catch (error) {
     failedIDs.add(libraryID)
+    everFailed.add(libraryID)
     table.dispatch({ type: 'set-cell-status', cell, status: 'error', error })
   }
   measured.value = Object.keys(availableCounts).length
@@ -73,10 +77,11 @@ const DataTable = createDataTableComponents(table)
       <DataTable.Body v-slot="{ row }">
         <DataTable.Cell column="name">{{ row.cells.name }}</DataTable.Cell>
         <DataTable.Cell v-slot="{ cellState, errorID, reload }" column="available" data-opus-tabular-align="end" data-opus-tabular-numeric>
-          <template v-if="cellState === 'loading'">집계 중…</template>
-          <template v-else-if="cellState === 'error'">
-            <span :id="errorID">집계하지 못했습니다.</span>
-            <UIButton size="sm" variant="soft" @click="reload">다시 집계</UIButton>
+          <template v-if="cellState === 'loading' && !everFailed.has(row.id)">집계 중…</template>
+          <template v-else-if="cellState === 'loading' || cellState === 'error'">
+            <span v-if="cellState === 'error'" :id="errorID">집계하지 못했습니다.</span>
+            <span v-else>집계 중…</span>
+            <UIButton size="sm" variant="soft" :loading="cellState === 'loading'" @click="reload">다시 집계</UIButton>
           </template>
           <template v-else>{{ availableCounts[row.id] }}권</template>
         </DataTable.Cell>

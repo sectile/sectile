@@ -118,8 +118,9 @@ const ReportResult = defineComponent(
       <UIInView v-if="scrollport && !finished" :root="scrollport" root-margin="0px 0px 384px 0px"
         aria-hidden="true" class="event-end" v-bind="sentinelHandlers" />
     </div>
-    <UIButton v-if="!finished" size="sm" variant="outline" :action="loadNext">
-      다음 도서 불러오기
+    <!-- The button stays after the last window so a focused button keeps focus; it just has nothing left to load. -->
+    <UIButton size="sm" variant="outline" :action="loadNext">
+      {{ finished ? '모든 도서를 불러왔습니다' : '다음 도서 불러오기' }}
     </UIButton>
     <ReportResult :rows="rows" />
   </DataTable.Provider>
