@@ -249,9 +249,12 @@ function styleBody<Part extends Component>(Body: Part, table: boolean): Part {
       const row = (kind: string, content: string | (VNode | null)[], indexed = true) => {
         const inner = h('div', { class: 'opus-tabular-status__content' }, content)
         const ref = (element: unknown) => placeRow(element, indexed)
+        // A body bound to a window renders only the rows near the scroll position, and its notice stands at the start
+        // of an extent that can be millions of pixels tall; the mark lets the notice follow the scrollport.
+        const windowed = attrs['virtual'] === undefined ? {} : { 'data-opus-tabular-virtual': '' }
         return table
-          ? h('tr', { class: 'opus-tabular-status', 'data-opus-tabular-status': kind, ref }, h('td', { class: 'opus-tabular-status__cell', colspan: 1000 }, [inner]))
-          : h('div', { class: 'opus-tabular-status', 'data-opus-tabular-status': kind, role: 'row', ref }, h('div', { class: 'opus-tabular-status__cell', role: 'gridcell' }, [inner]))
+          ? h('tr', { class: 'opus-tabular-status', 'data-opus-tabular-status': kind, ...windowed, ref }, h('td', { class: 'opus-tabular-status__cell', colspan: 1000 }, [inner]))
+          : h('div', { class: 'opus-tabular-status', 'data-opus-tabular-status': kind, ...windowed, role: 'row', ref }, h('div', { class: 'opus-tabular-status__cell', role: 'gridcell' }, [inner]))
       }
       const emptyText = (status: string) => status === 'empty-no-matches' ? messages.value.noMatches
         : status === 'not-loaded' ? messages.value.notLoaded : messages.value.noData

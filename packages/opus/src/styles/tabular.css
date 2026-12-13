@@ -293,6 +293,37 @@
     text-align: center;
   }
 
+  /*
+   * A status says its words inside the scrollport even when the table is wider than it: the content keeps
+   * its own width and both inline edges of the scrollport, so a retry button is never left out of sight.
+   */
+  :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])
+    :where(.opus-tabular-status__content) {
+    position: sticky;
+    inset-inline: var(--opus-tabular-cell-padding);
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    margin-inline: auto;
+  }
+
+  /*
+   * A windowed body keeps its status row at the start of an extent that can be millions of pixels tall, so the
+   * row follows the scrollport instead: at the top of it, or below the sticky header of a tabular scroll region.
+   */
+  :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])
+    :where([data-opus-tabular-status][data-opus-tabular-virtual]) {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 3;
+    background: var(--opus-color-surface);
+  }
+
+  :where([data-opus-tabular-scroll])
+    :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])
+    :where([data-opus-tabular-status][data-opus-tabular-virtual]) {
+    inset-block-start: var(--opus-tabular-header-height);
+  }
+
   :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])
     :where([data-opus-tabular-status="error"] .opus-tabular-status__content) {
     display: flex;

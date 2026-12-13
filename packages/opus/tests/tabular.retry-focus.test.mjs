@@ -69,7 +69,33 @@ const profiles = {
   },
 }
 
+// A body that renders only the window of a long extent is bound to the window's binding; the notice then sits
+// at the start of an extent that can be millions of pixels tall, so it is marked to follow the scrollport.
+const windowBinding = { window: { rows: [], tail: 0 }, columns: null, keyOf: () => '', registerRow: () => () => {}, leadOf: () => 0, spanOf: () => null }
+
 for (const [kind, parts] of Object.entries(profiles)) {
+  for (const [name, attrs, marked] of [['a windowed body', { virtual: windowBinding }, true], ['a body that renders every row', null, false]]) {
+    test(`the failure notice of ${name} of a ${kind} ${marked ? 'is marked to follow the scrollport' : 'stays an ordinary row'}`, async t => {
+      const container = document.createElement('div')
+      document.body.append(container)
+      const app = createApp({
+        setup() {
+          const Parts = parts()
+          return () => h(Parts.Provider, null, () => h(Parts.Root, { 'aria-label': 'People' }, () => [
+            h(Parts.Header, null, () => h(Parts.HeaderRow, null, () => h(Parts.ColumnHeader, { column: 'name' }, () => 'Name'))),
+            h(Parts.Body, attrs, { default: ({ row }) => h(Parts.Cell, { column: 'name' }, () => row.cells.name) }),
+          ]))
+        },
+      })
+      app.mount(container)
+      t.after(() => { app.unmount(); container.remove() })
+      await settle()
+      const notice = container.querySelector('[data-opus-tabular-status="error"]')
+      assert.ok(notice, 'the failed first request shows its notice')
+      assert.equal(notice.hasAttribute('data-opus-tabular-virtual'), marked)
+    })
+  }
+
   test(`pressing retry on the failure notice of a ${kind} keeps focus in the ${kind}`, async t => {
     const container = document.createElement('div')
     document.body.append(container)
