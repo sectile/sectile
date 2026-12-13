@@ -1,46 +1,99 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import test from 'node:test'
+import test, { after } from 'node:test'
+import { Window } from 'happy-dom'
 import { parse } from 'postcss'
 
-const root = parse(await readFile(new URL('../src/styles/tabular.css', import.meta.url), 'utf8'))
+globalThis.__VUE_DEVTOOLS_GLOBAL_HOOK__ ??= { emit() {} }
+const window = new Window({ url: 'https://sectile.test/table' })
+after(async () => {
+  await window.happyDOM.abort()
+  await window.happyDOM.close()
+})
+Object.assign(globalThis, {
+  window, document: window.document, Node: window.Node, Element: window.Element, HTMLElement: window.HTMLElement,
+  HTMLInputElement: window.HTMLInputElement, SVGElement: window.SVGElement, Event: window.Event, KeyboardEvent: window.KeyboardEvent,
+  MutationObserver: window.MutationObserver, HTMLTableCellElement: window.HTMLTableCellElement,
+  HTMLTableElement: window.HTMLTableElement, HTMLTableRowElement: window.HTMLTableRowElement,
+  HTMLTableSectionElement: window.HTMLTableSectionElement, ResizeObserver: window.ResizeObserver,
+})
+const { createApp, h, nextTick } = await import('vue')
+const { createDataTableComponents, useDataTable } = await import('@sectile/opus')
 
-// A nested rule's selector reads as its ancestors' selectors with its own after them, `&` resolved.
-function chain(rule) {
-  let selector = rule.selector
-  for (let node = rule.parent; node?.type === 'rule'; node = node.parent) {
-    selector = selector.includes('&') ? selector.replaceAll('&', node.selector) : `${node.selector} ${selector}`
-  }
-  return selector
-}
+// The stylesheet the package ships, so a selector that no real element matches fails here and not in a browser.
+// happy-dom does not read rules inside `@layer`, so the layers are unwrapped in their source order; the
+// selectors, their specificity and their order are what a browser would match.
+const sheet = parse(await readFile(new URL('../dist/styles.css', import.meta.url), 'utf8'))
+sheet.walkAtRules('layer', layer => {
+  if (layer.nodes) layer.replaceWith(layer.nodes)
+  else layer.remove()
+})
+const style = document.createElement('style')
+style.textContent = sheet.toString()
+document.head.append(style)
 
-function iconRules() {
-  const found = []
-  root.walkRules(rule => {
-    for (const selector of rule.selectors) {
-      if (selector.includes('sort-trigger') && /lucide-arrow-up|lucide-arrow-down/.test(selector)) {
-        const display = rule.nodes.find(node => node.prop === 'display')?.value
-        if (display) found.push({ selector: chain({ selector, parent: rule.parent }), display })
-      }
-    }
+const columns = [
+  { id: 'name', capabilities: ['sort'] }, { id: 'score', capabilities: ['sort'] }, { id: 'team', capabilities: ['sort'] },
+]
+const rows = [{ kind: 'leaf', id: 'a', cells: { name: 'Alpha', score: 1, team: 'x' } }]
+const response = request => ({
+  protocolVersion: 1, requestID: request.requestID, sourceGeneration: request.sourceGeneration, queryRevision: request.queryRevision,
+  expansionRevision: request.expansionRevision, viewRevision: request.requestID, access: request.access,
+  matchingLeafCount: { kind: 'known', value: 1 }, visibleRowCount: { kind: 'known', value: 1 }, rows,
+  columnSchema: { revision: request.columnSchemaRevision, columns, headers: [] }, removedRowIDs: [],
+})
+const rule = (columnID, direction) => ({ id: columnID, columnID, direction, comparator: 'text' })
+
+async function mountHeaders(t, sort) {
+  const controller = useDataTable({ source: response })
+  assert.equal(controller.synchronizeView(response(controller.getSnapshot().state.requestState.pendingRequest)).ok, true)
+  controller.dispatch({ type: 'set-sort', sort })
+  const T = createDataTableComponents(controller)
+  const container = document.createElement('div')
+  document.body.append(container)
+  const app = createApp({
+    render: () => h(T.Provider, null, () => h(T.Root, { 'aria-label': 'Rows' }, () => h(T.Header, null, () => h(T.HeaderRow, null, () =>
+      columns.map(({ id }) => h(T.ColumnHeader, { column: id }, () => h(T.SortTrigger, { column: id }))))))),
   })
-  return found
+  app.mount(container)
+  t.after(() => { app.unmount(); container.remove() })
+  await nextTick()
+  const shown = {}
+  const triggers = container.querySelectorAll('[data-part="column-header"] [data-part="sort-trigger"]')
+  assert.equal(triggers.length, columns.length)
+  for (const [index, { id }] of columns.entries()) {
+    const trigger = triggers[index]
+    const icon = name => trigger.querySelector(`.opus-tabular-column-action__${name}`)
+    shown[id] = ['unsorted', 'ascending', 'descending'].filter(name => window.getComputedStyle(icon(name)).display !== 'none')
+  }
+  return { container, shown }
 }
 
-test('a sort trigger shows its own rule direction, so a secondary rule is not left on the neutral icon', () => {
-  const shown = iconRules().filter(rule => rule.display === 'block')
-  assert.equal(shown.length, 2, 'one shown rule per direction')
-  assert.ok(shown.some(rule => rule.selector.includes('[data-sort-direction="ascending"]') && rule.selector.includes('.lucide-arrow-up')))
-  assert.ok(shown.some(rule => rule.selector.includes('[data-sort-direction="descending"]') && rule.selector.includes('.lucide-arrow-down')))
+test('the arrow icons are not direct children of the sort trigger, so the rules reach them through the button content', async t => {
+  const { container } = await mountHeaders(t, [rule('name', 'ascending')])
+  const arrow = container.querySelector('.opus-tabular-column-action__ascending')
+  assert.equal(arrow.matches('[data-part="sort-trigger"] > svg'), false)
+  assert.equal(arrow.matches('[data-part="sort-trigger"] svg'), true)
 })
 
-test('the direction icons do not depend on the header aria-sort, which only the primary rule carries', () => {
-  for (const { selector } of iconRules()) assert.doesNotMatch(selector, /aria-sort/)
+test('the primary rule shows its own direction on its trigger', async t => {
+  const ascending = await mountHeaders(t, [rule('name', 'ascending')])
+  assert.deepEqual(ascending.shown.name, ['ascending'])
+  const descending = await mountHeaders(t, [rule('name', 'descending')])
+  assert.deepEqual(descending.shown.name, ['descending'])
 })
 
-test('the neutral icon hides once the trigger has a direction', () => {
-  const hidden = iconRules().filter(rule => rule.display === 'none' && rule.selector.includes('.lucide-arrow-up-down'))
-  assert.equal(hidden.length, 1)
-  assert.match(hidden[0].selector, /\[data-sort-direction="ascending"\]/)
-  assert.match(hidden[0].selector, /\[data-sort-direction="descending"\]/)
+test('a secondary rule shows its own direction although aria-sort stays on the primary header', async t => {
+  const { container, shown } = await mountHeaders(t, [rule('name', 'descending'), rule('score', 'ascending'), rule('team', 'descending')])
+  assert.equal(container.querySelectorAll('[aria-sort]').length, 1, 'aria-sort belongs to the primary header only')
+  assert.deepEqual(shown.name, ['descending'])
+  assert.deepEqual(shown.score, ['ascending'])
+  assert.deepEqual(shown.team, ['descending'])
+})
+
+test('a column that no rule sorts keeps the neutral icon whatever the other rules say', async t => {
+  const { shown } = await mountHeaders(t, [rule('name', 'ascending'), rule('score', 'descending')])
+  assert.deepEqual(shown.team, ['unsorted'])
+  const none = await mountHeaders(t, [])
+  assert.deepEqual(none.shown, { name: ['unsorted'], score: ['unsorted'], team: ['unsorted'] })
 })

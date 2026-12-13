@@ -1028,31 +1028,20 @@
     color: var(--opus-color-text-muted);
   }
 
-  :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"]):where([data-part="column-header"]) {
-    /*
-     * The trigger carries its own rule's direction, for a secondary rule too; `aria-sort` stays on the
-     * primary header only, so the icon does not read it.
-     */
-    & :where([data-part="sort-trigger"]) > :where(.lucide-arrow-up, .lucide-arrow-down),
-    & :where([data-part="sort-trigger"][data-sort-direction="ascending"], [data-part="sort-trigger"][data-sort-direction="descending"]) > :where(.lucide-arrow-up-down) {
-      display: none;
-    }
-
-    & :where([data-part="sort-trigger"][data-sort-direction="ascending"]) > :where(.lucide-arrow-up),
-    & :where([data-part="sort-trigger"][data-sort-direction="descending"]) > :where(.lucide-arrow-down) {
-      display: block;
-    }
-  }
-
+  /*
+   * The trigger carries its own rule's direction, for a secondary rule too; `aria-sort` stays on the
+   * primary header only, so the icons do not read it. The arrows sit inside the button content, so they
+   * are matched by their own classes rather than as children of the trigger.
+   */
   .opus-tabular-column-action__ascending,
   .opus-tabular-column-action__descending,
-  :where([data-part="column-header"][aria-sort="ascending"], [data-part="column-header"][aria-sort="descending"])
+  :where([data-part="sort-trigger"][data-sort-direction="ascending"], [data-part="sort-trigger"][data-sort-direction="descending"])
     .opus-tabular-column-action__unsorted {
     display: none;
   }
 
-  :where([data-part="column-header"][aria-sort="ascending"]) .opus-tabular-column-action__ascending,
-  :where([data-part="column-header"][aria-sort="descending"]) .opus-tabular-column-action__descending {
+  :where([data-part="sort-trigger"][data-sort-direction="ascending"]) .opus-tabular-column-action__ascending,
+  :where([data-part="sort-trigger"][data-sort-direction="descending"]) .opus-tabular-column-action__descending {
     display: block;
   }
 
