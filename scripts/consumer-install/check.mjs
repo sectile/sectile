@@ -9,7 +9,9 @@ const absoluteCategoryCeilings = Object.freeze({
   // Declarations were 118,450 bytes before the virtual layouts and are 125,203 after them (docs/decisions/tabular-async-first-budgets.md).
   // The interchange subpath, the cell range and the rows access bring the declarations to 149,410 bytes (docs/decisions/tabular-async-first-budgets.md).
   // The explicit sort direction of `toggle-column-sort` brings them to 150,655 bytes (docs/decisions/tabular-async-first-budgets.md).
-  tabular: { declarations: 151_300, sourceMaps: 260_000 },
+  // The review fixes of the access, policy, pinned width and capability paths (the pinned extents function and the
+  // documentation of the date and cursor semantics) bring them to 152,018 bytes (docs/decisions/tabular-async-first-budgets.md).
+  tabular: { declarations: 152_400, sourceMaps: 260_000 },
   temporal: { declarations: 65_000, sourceMaps: 220_000 },
   virtual: { declarations: 59_000, sourceMaps: 175_000 },
 })

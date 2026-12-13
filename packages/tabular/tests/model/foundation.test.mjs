@@ -72,7 +72,7 @@ test('TAB-MOD-02: every resource limit is a positive safe integer', () => {
   }
 })
 
-test('TAB-MOD-02b: a cursor ceiling below the current and next page is rejected', () => {
+test('a cursor ceiling below the current and next page is rejected', () => {
   const rejected = tryCreateTabularModel({ columns: [], limits: { maxRetainedCursors: 1 } })
   assert.equal(rejected.ok, false)
   assert.equal(rejected.error.code, 'invalid-limit')

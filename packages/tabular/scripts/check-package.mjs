@@ -60,8 +60,11 @@ for (const path of await files('dist')) {
 // cell range with the rows access of the source (about 8,500 bytes) bring it to 311,244 bytes. The review
 // fixes (the grouped window gap projection with its total settlement and the commit comparison against the
 // latest pending commit, commits 3d9dadb9a and 304e35f9d) bring it to 313,800 bytes, and the sort direction
-// of the column menu event brings it to 314,181 bytes (docs/decisions/tabular-async-first-budgets.md).
-const javascriptByteCeiling = 314_400
+// of the column menu event brings it to 314,181 bytes. The integrated review fixes (window block shifts, request
+// counters across reset, the cursor ceiling, settling a failed append, the pinned width fallback, the total date
+// order, whole-day date bounds and the transition class of capability rejections) bring it to 317,908 bytes
+// (docs/decisions/tabular-async-first-budgets.md).
+const javascriptByteCeiling = 318_500
 assert.ok(javascriptBytes < javascriptByteCeiling, `JavaScript footprint ${javascriptBytes} exceeds the ${javascriptByteCeiling}-byte ceiling`)
 
 const evidence = {

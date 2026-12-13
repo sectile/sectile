@@ -38,55 +38,55 @@
       "id": "TAB-COL-06",
       "title": "TAB-COL-06: an override beats size, a column without size or grow keeps its content, and bounds clamp",
       "file": "tests/columns/sizing-and-order.test.mjs",
-      "sha256": "abdc5e2a94bff2508024b91a62edb587ac4be2eb15a970952d4931d7c8f92f0b"
+      "sha256": "fe9e8078034a661320cd1868e525fb9062dfa613ea2d9c6093570e5c673f197a"
     },
     {
       "id": "TAB-COL-07",
       "title": "TAB-COL-07: free space goes to growers by weight and a grower stops at its maximum",
       "file": "tests/columns/sizing-and-order.test.mjs",
-      "sha256": "abdc5e2a94bff2508024b91a62edb587ac4be2eb15a970952d4931d7c8f92f0b"
+      "sha256": "fe9e8078034a661320cd1868e525fb9062dfa613ea2d9c6093570e5c673f197a"
     },
     {
       "id": "TAB-COL-08",
       "title": "TAB-COL-08: the single-pass freeze equals the iterated flex algorithm on generated column sets",
       "file": "tests/columns/sizing-and-order.test.mjs",
-      "sha256": "abdc5e2a94bff2508024b91a62edb587ac4be2eb15a970952d4931d7c8f92f0b"
+      "sha256": "fe9e8078034a661320cd1868e525fb9062dfa613ea2d9c6093570e5c673f197a"
     },
     {
       "id": "TAB-COL-09",
       "title": "TAB-COL-09: resolving is linear in the column count and sorts only the growers that have a maximum",
       "file": "tests/columns/sizing-and-order.test.mjs",
-      "sha256": "abdc5e2a94bff2508024b91a62edb587ac4be2eb15a970952d4931d7c8f92f0b"
+      "sha256": "fe9e8078034a661320cd1868e525fb9062dfa613ea2d9c6093570e5c673f197a"
     },
     {
       "id": "TAB-COL-10",
       "title": "TAB-COL-10: pin offsets accumulate from the region edge in one pass over the pinned columns",
       "file": "tests/columns/sizing-and-order.test.mjs",
-      "sha256": "abdc5e2a94bff2508024b91a62edb587ac4be2eb15a970952d4931d7c8f92f0b"
+      "sha256": "fe9e8078034a661320cd1868e525fb9062dfa613ea2d9c6093570e5c673f197a"
     },
     {
       "id": "TAB-COL-11",
       "title": "TAB-COL-11: a column moves next to a neighbour of its own pin region and otherwise fails",
       "file": "tests/columns/sizing-and-order.test.mjs",
-      "sha256": "abdc5e2a94bff2508024b91a62edb587ac4be2eb15a970952d4931d7c8f92f0b"
+      "sha256": "fe9e8078034a661320cd1868e525fb9062dfa613ea2d9c6093570e5c673f197a"
     },
     {
       "id": "TAB-COL-12",
       "title": "TAB-COL-12: column definitions validate their sizing fields",
       "file": "tests/columns/sizing-and-order.test.mjs",
-      "sha256": "abdc5e2a94bff2508024b91a62edb587ac4be2eb15a970952d4931d7c8f92f0b"
+      "sha256": "fe9e8078034a661320cd1868e525fb9062dfa613ea2d9c6093570e5c673f197a"
     },
     {
       "id": "TAB-COL-13",
       "title": "TAB-COL-13: move-column steps among visible siblings, announces the new position and keeps a group together",
       "file": "tests/columns/sizing-and-order.test.mjs",
-      "sha256": "abdc5e2a94bff2508024b91a62edb587ac4be2eb15a970952d4931d7c8f92f0b"
+      "sha256": "fe9e8078034a661320cd1868e525fb9062dfa613ea2d9c6093570e5c673f197a"
     },
     {
       "id": "TAB-COL-14",
       "title": "TAB-COL-14: a header group cannot straddle pin regions and must be pinned whole",
       "file": "tests/columns/sizing-and-order.test.mjs",
-      "sha256": "abdc5e2a94bff2508024b91a62edb587ac4be2eb15a970952d4931d7c8f92f0b"
+      "sha256": "fe9e8078034a661320cd1868e525fb9062dfa613ea2d9c6093570e5c673f197a"
     }
   ],
   "expectedFailures": [

@@ -105,7 +105,7 @@ test('TAB-COL-10: pin offsets accumulate from the region edge in one pass over t
   assert.deepEqual(getTabularPinOffsets([], 'start'), { offsets: [], sizes: [], total: 0 })
 })
 
-test('TAB-COL-10b: a pinned grower without a size or override takes the pinned fallback instead of its minimum', () => {
+test('a pinned grower without a size or override takes the pinned fallback instead of its minimum', () => {
   const columns = [{ id: 'a', grow: 1 }, { id: 'b', grow: 2, size: 80 }, { id: 'c', grow: 1, maxSize: 100 }, { id: 'd' }]
   // The general resolver bases a grower on its minimum, which is what collapsed a pinned grower to 24px.
   assert.equal(resolveTabularColumnExtents(columns, {}, 0).extents[0], 24)
