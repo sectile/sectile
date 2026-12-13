@@ -15,7 +15,7 @@ export interface TelTextOptions {
 
 /**
  * Normalize typed telephone text to its canonical form: an optional leading plus followed by ASCII digits.
- * ASCII and fullwidth digits, a leading `+` or `＋`, and common separators are accepted; the first violation in
+ * ASCII and fullwidth digits, a leading `+` or `＋`, and common separators with their fullwidth forms are accepted; the first violation in
  * scan order is reported. The text is read once and never longer than `maxCodeUnits`. Country calling codes,
  * trunk prefixes and national grouping are not known here; a region-aware policy owns them.
  */
@@ -50,7 +50,10 @@ export function normalizeTelText(text: string, options: TelTextOptions = {}): Re
   return okResult(plus ? `+${digits}` : digits)
 }
 
+/** The separators a person types, and their fullwidth forms from a Japanese or Chinese IME: space, hyphens, dot, slash, parentheses and the prolonged sound mark. */
 function isSeparator(unit: number): boolean {
   return unit === 32 || unit === 160 || unit === 45 || unit === 46 || unit === 40 || unit === 41 || unit === 47
-    || unit >= 0x2010 && unit <= 0x2015 || unit === 0xff0d
+    || unit >= 0x2010 && unit <= 0x2015
+    || unit === 0x3000 || unit === 0x30fc
+    || unit >= 0xff08 && unit <= 0xff09 || unit === 0xff0d || unit === 0xff0e || unit === 0xff0f
 }

@@ -176,7 +176,7 @@ Summary: password reveal is the only purpose most peers model as its own compone
 
 **T1. Region-agnostic normalization (Q1).** `@sectile/core/tel-text` is a pure support module in the style of `@sectile/core/color-text`. Its `normalizeTelText(text, options?)` returns a `Result<string>` with the canonical value:
 
-- Accepted characters: ASCII digits, fullwidth digits U+FF10 to U+FF19 (typed in a Japanese or Chinese IME), a leading `+` or fullwidth `＋` U+FF0B, and tolerated separators: space, no-break space, hyphen-minus, U+2010 to U+2015, U+FF0D, `.`, `(`, `)`, `/`.
+- Accepted characters: ASCII digits, fullwidth digits U+FF10 to U+FF19 (typed in a Japanese or Chinese IME), a leading `+` or fullwidth `＋` U+FF0B, and tolerated separators: space, no-break space, hyphen-minus, U+2010 to U+2015, `.`, `(`, `)`, `/`, and the forms a Japanese or Chinese IME types for them: ideographic space U+3000, fullwidth hyphen-minus U+FF0D, fullwidth full stop U+FF0E, fullwidth solidus U+FF0F, fullwidth parentheses U+FF08 and U+FF09, and the katakana prolonged sound mark U+30FC (Japanese IMEs produce it for the hyphen). Arabic-Indic and other script digits are rejected (Open item 15).
 - Canonical form: `+` followed by digits when the text starts with a plus, otherwise the digits as typed (leading zeros kept). A plus anywhere else, a second plus, or any other character fails with `invalid-characters`.
 - Bounds: at most `maxDigits` digits (default 15, E.164's maximum as reported by the secondary source P1) and at least `minDigits` (default 3). Both defaults are proposals (Open item 6). Input longer than `maxCodeUnits` (default 64) is rejected before scanning. One pass, no regular expression, so there is no backtracking.
 - The module does not know country calling codes, trunk prefixes or national grouping. `+44 (0)20 7946 0000` therefore normalizes to `+4402079460000`, which is not E.164; a region-aware `parse` must handle trunk prefixes. This is a documented limit.
@@ -434,7 +434,7 @@ Direction follows the page. The toggle and clear button use logical placement, a
 ## IME
 
 - Composition is owned by the text connection; the new connections only read its state and defer their own actions (type swap, debounce, Enter) while composing.
-- Tel normalizes fullwidth digits and punctuation at commit, not per keystroke, so a Japanese or Chinese IME session is never rewritten.
+- Tel normalizes fullwidth digits and the fullwidth forms of its separators (T1 lists them, including the prolonged sound mark that a Japanese IME produces for the hyphen) at commit, not per keystroke, so a Japanese or Chinese IME session is never rewritten.
 - Whether the sanitization of `email`, `url` and `tel` interferes with a Korean or Japanese composition in each engine was not found in any source (F21). That is a human-only check (Open item 1), and the DOM binding's `acceptsReplacement` gate is the existing mitigation.
 
 ## Bundle budget targets
@@ -635,6 +635,7 @@ Each item states the evidence needed. None blocks the unit before the one named.
 12. **Per-export named fixtures for Opus.** Evidence: the surface derivation extension that lets one subpath declare several named exports, or an alternative of one subpath per Opus field. **Answered (U3): the surface derivation extension.** `perExportNamed` in `scripts/consumer-bundles/surfaces.mjs` lists the exports of a family subpath; `surfaces.json` stores them as `namedExports`; `bundle.mjs` derives `<package>:<subpath>:named:<Export>` fixtures. One subpath per field was not needed, and the five fields keep the single `./text-input` export that the plan chose. The measurements are in [Measured after U3](#measured-after-u3).
 13. **`customError` precedence.** Evidence: in each engine, whether `validationMessage` returns the custom message when a `typeMismatch` is also present (Chromium is reported to prefer it; not verified). **Answered for Chromium only (U2).** Chromium 158 returns the custom message from `validationMessage` when a `typeMismatch` is also present and when the field is also `valueMissing`; clearing the custom message restores the native text. The planted localized message therefore wins in Chromium. Firefox and WebKit were not probed.
 14. **Live Korean search while composing.** Tabular's filter matches composing Hangul on every input (its record); `SearchField` does not emit during composition. Evidence of demand for an opt-in before adding one.
+15. **Digits of other scripts.** `normalizeTelText` accepts ASCII and fullwidth digits only; Arabic-Indic digits (U+0660 to U+0669), Extended Arabic-Indic digits (U+06F0 to U+06F9) and the digits of other scripts fail with `invalid-characters`, so a person who types them gets the `invalid-format` issue instead of a value. Evidence needed to widen: demand from a locale that types such digits and a decision whether the canonical form maps them to ASCII (a lookup per script range, still one pass) or a regional `parse` policy owns them, as it can today.
 
 ## Sources
 

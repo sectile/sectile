@@ -23,6 +23,13 @@ test('typed telephone text normalizes to a canonical digit string', () => {
     ['010‐1234–5678―', '01012345678'],
     ['０１０－１２３４－５６７８', '01012345678'],
     ['＋８２ １０ １２３４ ５６７８', '+821012345678'],
+    // A Japanese or Chinese IME types the fullwidth forms of the separators.
+    ['（０３）　１２３４－５６７８', '0312345678'],
+    ['０９０ー１２３４ー５６７８', '09012345678'],
+    ['０９０．１２３４．５６７８', '09012345678'],
+    ['０５１／２１２／３４５６', '0512123456'],
+    ['　010', '010'],
+    ['＋（８１）　３－１２３４－５６７８', '+81312345678'],
     ['010-1234-5678', '01012345678'],
     // Trunk prefixes belong to a region-aware policy, so the default keeps the typed zero.
     ['+44 (0)20 7946 0000', '+4402079460000'],
@@ -45,7 +52,10 @@ test('invalid telephone text reports the first violation in scan order', () => {
     ['82+', 'invalid-characters'],
     ['010\n1234', 'invalid-characters'],
     ['010\t1234', 'invalid-characters'],
-    ['　010', 'invalid-characters'],
+    // Other fullwidth forms and Arabic-Indic digits are not tolerated.
+    ['０１０＿１２３４', 'invalid-characters'],
+    ['０１０＃１２３４', 'invalid-characters'],
+    ['010・1234', 'invalid-characters'],
     ['010-١٢٣٤', 'invalid-characters'],
     ['📞010', 'invalid-characters'],
     ['010📞', 'invalid-characters'],
