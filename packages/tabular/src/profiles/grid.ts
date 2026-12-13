@@ -184,8 +184,8 @@ export interface GridProfileProjection {
   readonly detailRowCount: number
   /** Whether a paste may write the cell: an enabled cell of a leaf row whose column can be edited and that no merge stands for. */
   canEditCell(cell: TabularCellAddress): boolean
-  /** The cell a grid without a cursor enters: the first enabled cell in grid order, the one `move-cell` `first` takes; null when no cell is enabled. Asks the host's `isCellDisabled` on each call. */
-  entryCell(): TabularCellAddress | null
+  /** Whether `focus-cell` takes it. */
+  canFocusCell(cell: TabularCellAddress): boolean
 }
 
 export type GridSpanSemantics = 'visual' | 'merged'
@@ -205,7 +205,7 @@ interface GridProfileDomain {
   readonly columnIndexByID: ReadonlyMap<TabularColumnID, number>
   readonly editableColumnIDs: ReadonlySet<TabularColumnID>
   readonly canEditCell: (cell: TabularCellAddress) => boolean
-  readonly entryCell: () => TabularCellAddress | null
+  readonly canFocusCell: (cell: TabularCellAddress) => boolean
 }
 
 /**
@@ -964,7 +964,7 @@ function projectDomain(
     detailExpansion: base.detailExpansion,
     detailRowCount: base.detailRowCount,
     canEditCell: domain.canEditCell,
-    entryCell: domain.entryCell,
+    canFocusCell: domain.canFocusCell,
   })
 }
 
@@ -1008,7 +1008,7 @@ function createProfileDomain(
     columnIndexByID,
     editableColumnIDs,
     canEditCell: (cell: TabularCellAddress): boolean => editableCell(kind, domain, cell, options),
-    entryCell: (): TabularCellAddress | null => edgeCell(domain, false, options)?.current as TabularCellAddress | null ?? null,
+    canFocusCell: (cell: TabularCellAddress): boolean => usableCell(domain, cell, options) !== null,
   })
   return domain
 }

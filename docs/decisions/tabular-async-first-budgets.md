@@ -451,6 +451,17 @@ Cause: `set-row-expanded` and `set-cursor-row-expanded` toggle, when `open` is o
 
 Cause: `set-expansion` returns an update without a command when a request is pending for the same expansion, and `set-row-expanded` validates `open` in the shared `#setRowExpanded` instead of only on the cursor event. The first version of the pending rule measured 318,594 B and exceeded the ceiling by 94 B; the saving came from one helper, `withoutCommands(state)`, that replaces nine copies of `ok(Object.freeze({ state, commands: Object.freeze([]) }))` in the data table reducer, so no ceiling moved. The sizes are the sums of the `.js` and `.d.ts` files of `packages/tabular/dist` after `pnpm run build`.
 
+## Tabular grid entry cell (`canFocusCell`)
+
+| Package and category | Previous ceiling | Before | Measured | Delta | New ceiling |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Tabular package JavaScript | 318,500 B | 318,347 B | 318,438 B | +91 B | 318,500 B (unchanged) |
+| Tabular package declarations (consumer install absolute ceiling) | 152,700 B | 152,595 B | 152,690 B | +95 B | 152,700 B (unchanged) |
+
+Cause: the grid profile projection answers `canFocusCell(cell)`, the test `focus-cell` applies (the cell, or the cell that covers it, is not disabled by the host's `isCellDisabled`), so that DOM names the one Tab stop of a grid without a cursor from a cell the cursor accepts and skips the cells it refuses (F1 follow-up 10). The first version, a method `entryCell()` with a long comment, measured 152,841 B of declarations and exceeded the ceiling by 141 B; it also scanned all cells on each call and allocated. Replacing it with the per-cell query removed the scan from Tabular (DOM scans its own rows, once per rows array, and reuses the projection's frozen addresses) and the short comment brought the declarations back under the ceiling without raising it. The public declaration change is one read-only method, `canFocusCell(cell: TabularCellAddress): boolean`, on `GridProfileProjection` (the matching one on `GridDOMProjection` is in `@sectile/dom`).
+
+Measurement: the sums of the `.js` and `.d.ts` files of `packages/tabular/dist` after `pnpm run build`, added by hand with the same rule as `scripts/consumer-install/check.mjs`. The margins are 62 B for JavaScript (318,438 of 318,500) and 10 B for declarations (152,690 of 152,700), so the next change that adds either must raise its ceiling in the same unit with a measured number.
+
 ## Integrated performance and memory evidence at HEAD
 
 Date 2026-12-13, commit `23f1c4bc4` (all Tabular implementation and review fixes committed; the working tree held only an unrelated uncommitted Core telephone-text edit). This measures the baselines that the entry-based virtual layouts unit (C6) and the value commit unit left stale: both were recorded before `3d9dadb9a` rewrote the access planner. Rigor is strict (virtualized windows at 100,000 rows, retained state), so the evidence is a Node benchmark, a retained-heap check and a Chromium scroll run. Ceilings were not changed.

@@ -389,16 +389,18 @@ export class DOMTabularGrid<
    * before the controls the grid holds (the sort and filter triggers, the retry button of a failure notice) and
    * forwards its focus to a cell, so as the stop it would take forward Tab past all of them; a cell after them is
    * reached in document order, and the controls keep their own place in it. Once a mounted cell is current it is the
-   * stop. The root is the stop only where there is no cell to enter and no cursor. The entry is the projection's
-   * (`gridEntryCell`, which server rendering and the rendered attributes share), and only a cell that is disabled or
-   * not mounted sends the search over the registered cells, so the common case costs one lookup.
+   * stop. The root is the stop only where no cell is the stop: there is no cell to enter and no cursor, or the cursor
+   * is on a cell that is not mounted and no registered cell can stand in. The entry is the projection's
+   * (`gridEntryCell`, which server rendering and the rendered attributes share and which is asked once per rows
+   * array and per forced refresh, not per pass), and only a cell that is disabled or not mounted sends the search
+   * over the registered cells, so the common case costs one lookup.
    */
   #chooseEntry(): void {
     if (!this.#scope.active) return
     const projection = this.getProjection()
     const current = projection.cursor.current
-    const target = gridEntryCell(projection, true)
-    const entry = this.#needsEntry() ? this.#entryFor(target) : undefined
+    const target = gridEntryCell(projection)
+    const entry = this.#needsEntry() ? this.#entryFor(target, projection) : undefined
     const previous = this.#entryCell
     const cursorElement = this.#cursorElement(current)
     if (previous !== undefined && previous !== entry && previous !== cursorElement) previous.tabIndex = -1
@@ -407,18 +409,18 @@ export class DOMTabularGrid<
     if (projected !== undefined && projected !== entry && projected !== cursorElement) projected.tabIndex = -1
     this.#entryCell = entry
     if (entry !== undefined) entry.tabIndex = 0
-    this.#options.root.tabIndex = current === null && entry === undefined ? 0 : -1
+    this.#options.root.tabIndex = entry === undefined && cursorElement === undefined ? 0 : -1
   }
 
   /**
-   * The element of the entry cell Tabular names when it is registered and enabled, otherwise the first available
-   * registered cell (which honours the `disabled` option only, the one fact Tabular does not know). No entry cell
-   * means Tabular has no enabled cell, so no element stands in.
+   * The element of the entry cell Tabular names when it is registered and enabled, otherwise the first registered
+   * cell that neither the `disabled` option nor Tabular's `isCellDisabled` rules out. No entry cell means Tabular has
+   * no enabled cell, so no element stands in.
    */
-  #entryFor(target: TabularCellAddress | null): HTMLElement | undefined {
+  #entryFor(target: TabularCellAddress | null, projection: Projection): HTMLElement | undefined {
     if (target === null) return undefined
     const registration = this.#cells.get(cellKey(target))
-    return registration !== undefined && registration[2].disabled !== true ? registration[1] : this.#firstAvailableCell()
+    return registration !== undefined && registration[2].disabled !== true ? registration[1] : this.#firstAvailableCell(projection)
   }
 
   public setColumnHeaderAttributes(element: HTMLElement, options: GridDOMColumnHeaderOptions): void {
@@ -993,6 +995,8 @@ export class DOMTabularGrid<
     if (!this.#scope.active) return
     const focusedBefore = this.#options.root.ownerDocument.activeElement
     const projection = this.getProjection()
+    // The boundary where a host predicate that changed its answers for the same rows is asked again; the cells projected below and the entry choice read this answer.
+    if (force) gridEntryCell(projection, true)
     const snapshot = this.#semanticSnapshot()
     const previous = this.#appliedProjection ?? projection
     const sizes = this.getColumnSizeState()
@@ -1342,9 +1346,13 @@ export class DOMTabularGrid<
     const row = this.#projectedRowsByID.get(cell.rowID)
     return row !== undefined && this.#projectedColumnIndexes.has(cell.columnID) && this.#rowHasCell(row[0], cell.columnID)
   }
-  /** The first enabled registered cell in projected row and column order; scanned only when the projection's entry cell is disabled or not mounted. */
-  #firstAvailableCell(): HTMLElement | undefined {
-    const projection = this.getProjection()
+  /**
+   * The first registered cell in projected row and column order that the `disabled` option and Tabular's
+   * `isCellDisabled` both leave enabled; scanned only when the projection's entry cell is disabled or not mounted.
+   * One pass over the registered cells; the host predicate is asked only for a cell that would become the first, so
+   * at most once per such cell.
+   */
+  #firstAvailableCell(projection: Projection): HTMLElement | undefined {
     this.#ensureProjectedRows(projection.rows)
     this.#ensureProjectedColumns(projection, this.#semanticSnapshot())
     let first: HTMLElement | undefined, firstRow = Infinity, firstColumn = Infinity
@@ -1354,7 +1362,7 @@ export class DOMTabularGrid<
       const column = this.#projectedColumnIndexes.get(options.cell.columnID)
       if (row === undefined || column === undefined) continue
       const columnOrder = Math.abs(column)
-      if (row < firstRow || (row === firstRow && columnOrder < firstColumn)) {
+      if ((row < firstRow || (row === firstRow && columnOrder < firstColumn)) && projection.canFocusCell(options.cell)) {
         first = element; firstRow = row; firstColumn = columnOrder
       }
     }
@@ -1394,7 +1402,8 @@ export class DOMTabularGrid<
     // the Tab stop); a pointer or script focus on it without a cursor lands on the entry cell, and with a cursor
     // returns to the cursor.
     if (target === this.#options.root) {
-      if (this.getProjection().cursor.current === null) this.#entryFor(gridEntryCell(this.getProjection(), true))?.focus()
+      const projection = this.getProjection()
+      if (projection.cursor.current === null) this.#entryFor(gridEntryCell(projection), projection)?.focus()
       else this.focusCurrent()
       return
     }

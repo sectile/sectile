@@ -41,18 +41,17 @@ test('TAB-GRD-01: direct focus and axis movement skip disabled cells determinist
   assert.deepEqual(controller.getSnapshot().cursor.current, { rowID: 'r3', columnID: 'name' })
   assert.equal(controller.dispatch({ type: 'focus-cell', cell: { rowID: 'missing', columnID: 'name' } }).ok, false)
 
-  // The projection names the cell a grid without a cursor enters: the first enabled one, which `focus-cell` accepts.
-  assert.deepEqual(controller.getProjection().entryCell(), { rowID: 'r1', columnID: 'name' })
-  const blocked = new Set(['r1:name', 'r1:score'])
-  const second = createDataGrid({ columns, isCellDisabled: ({ rowID, columnID }) => blocked.has(`${rowID}:${columnID}`) })
-  assert.equal(second.synchronizeView(resolve(second)).ok, true)
-  const entry = second.getProjection().entryCell()
-  assert.deepEqual(entry, { rowID: 'r2', columnID: 'name' })
-  assert.equal(second.dispatch({ type: 'focus-cell', cell: entry }).ok, true)
-  assert.equal(second.dispatch({ type: 'focus-cell', cell: { rowID: 'r1', columnID: 'name' } }).ok, false)
+  // The projection answers what `focus-cell` accepts, so a grid that enters at its first enabled cell can ask it cell by cell.
+  const projection = controller.getProjection()
+  for (const cell of projection.rows.flatMap((row) => row.cells)) {
+    const accepted = controller.dispatch({ type: 'focus-cell', cell }).ok
+    assert.equal(projection.canFocusCell(cell), accepted, `${cell.rowID}:${cell.columnID}`)
+  }
+  assert.equal(projection.canFocusCell({ rowID: 'r2', columnID: 'name' }), false)
+  assert.equal(projection.canFocusCell({ rowID: 'missing', columnID: 'name' }), false)
   const none = createDataGrid({ columns, isCellDisabled: () => true })
   assert.equal(none.synchronizeView(resolve(none)).ok, true)
-  assert.equal(none.getProjection().entryCell(), null)
+  assert.equal(none.getProjection().rows.flatMap((row) => row.cells).some((cell) => none.getProjection().canFocusCell(cell)), false)
 })
 
 test('TAB-GRD-02: edit events emit exact semantic payloads without reveal or native-table commands', () => {

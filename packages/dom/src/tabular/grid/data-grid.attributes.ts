@@ -158,17 +158,24 @@ function orderedColumnIDs(columns: GridDOMProjection['columns']): readonly Tabul
 const entryCells = new WeakMap<readonly GridDOMRow[], { readonly columns: GridDOMProjection['columns']; readonly cell: TabularCellAddress | null }>()
 
 /**
- * The cell a grid offers as its one Tab stop while no cell is current: the first enabled cell in grid order, which
- * Tabular names (`entryCell`, the cell `move-cell` `first` takes, so the cursor can always enter it and the host's
- * `isCellDisabled` is honoured). Server rendering, the rendered attributes and the connection read it from the
- * projection, so all three agree; the connection moves the stop only for what it learns after the cells register (a
- * cell disabled through the `disabled` option, or a first cell that is not mounted). Null where no cell is enabled.
- * Attributes read one answer per rows array; the connection asks again (`fresh`), because a host predicate can change.
+ * The cell a grid offers as its one Tab stop while no cell is current: the first cell, in grid order, that the
+ * cursor can enter (`canFocusCell`, the test `focus-cell` applies, so the host's `isCellDisabled` is honoured and
+ * the stop is never a cell the cursor refuses). Server rendering, the rendered attributes and the connection read
+ * this one answer, so all three agree; the connection moves the stop only for what it learns after the cells
+ * register (a cell disabled through the `disabled` option, or an entry cell that is not mounted). Null where no
+ * cell is enabled. The answer is kept per rows array, so the host predicate is asked for the cells before the entry
+ * once per generation (a cell, or none when the first is enabled), never per render or registration. A predicate
+ * whose results change while the rows stay the same takes effect at the next forced `refresh()`, which asks again
+ * (`fresh`). Gaps, details and rows without cells are skipped; the scan reuses the projection's frozen addresses.
  */
 export function gridEntryCell(projection: GridDOMProjection, fresh = false): TabularCellAddress | null {
   const retained = fresh ? undefined : entryCells.get(projection.rows)
   if (retained !== undefined && retained.columns === projection.columns) return retained.cell
-  const cell = projection.entryCell()
+  let cell: TabularCellAddress | null = null
+  scan: for (const row of projection.rows) {
+    if (row.row.kind === 'gap' || row.row.kind === 'detail') continue
+    for (const address of row.cells) if (projection.canFocusCell(address)) { cell = address; break scan }
+  }
   entryCells.set(projection.rows, { columns: projection.columns, cell })
   return cell
 }

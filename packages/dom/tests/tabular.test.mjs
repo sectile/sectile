@@ -1090,6 +1090,130 @@ function mountedGrid(document, root, connection, addresses) {
 }
 const allAddresses = [['r1', 'name'], ['r1', 'score'], ['r2', 'name'], ['r2', 'score']]
 
+test('DOM DataGrid stands in only a cell the cursor accepts when the entry cell is not mounted and the host disables a column', async () => {
+  const window = new Window()
+  const document = window.document
+  const root = document.createElement('div')
+  document.body.append(root)
+  const connection = createDataGrid({ columns, root, isCellDisabled: ({ columnID }) => columnID === 'name' })
+  try {
+    assert.equal(connection.synchronizeView(clientResponse(connection.controller)).ok, true)
+    // The window starts at r2: the entry cell, r1:score, has no element, and r2:name is the first cell in order that does.
+    const { cells } = mountedGrid(document, root, connection, [['r2', 'name'], ['r2', 'score']])
+    await Promise.resolve()
+    assert.deepEqual(tabStops(cells), ['r2:score'], 'the stand-in is a cell `focus-cell` takes, not the first cell in order')
+    assert.equal(root.getAttribute('tabindex'), '-1')
+    assert.equal(connection.handleEvent({ type: 'focus-cell', cell: { rowID: 'r2', columnID: 'name' } }), false)
+    // A pointer or script focus on the root lands on the same cell.
+    root.focus()
+    await Promise.resolve()
+    assert.equal(document.activeElement, cells['r2:score'])
+  } finally {
+    connection.disconnect()
+    await window.happyDOM.close()
+  }
+})
+
+test('DOM DataGrid keeps exactly one Tab stop when the host predicate changes its answers and the grid refreshes', async () => {
+  const window = new Window()
+  const document = window.document
+  const root = document.createElement('div')
+  document.body.append(root)
+  let blocked = null
+  const connection = createDataGrid({ columns, root, isCellDisabled: ({ rowID, columnID }) => blocked === `${rowID}:${columnID}` })
+  try {
+    assert.equal(connection.synchronizeView(clientResponse(connection.controller)).ok, true)
+    const { cells } = mountedGrid(document, root, connection, allAddresses)
+    // The host's answer changes after the cells wrote their attributes and before the first entry pass. The grid
+    // keeps the answer it has until it refreshes, so the stop never doubles.
+    blocked = 'r1:name'
+    await Promise.resolve()
+    assert.deepEqual(tabStops(cells), ['r1:name'])
+    connection.setCellAttributes(cells['r2:score'], { cell: { rowID: 'r2', columnID: 'score' } })
+    await Promise.resolve()
+    assert.deepEqual(tabStops(cells), ['r1:name'])
+    // A forced refresh asks again, and the old entry gives its stop up.
+    connection.refresh()
+    await Promise.resolve()
+    assert.deepEqual(tabStops(cells), ['r1:score'])
+    assert.equal(root.getAttribute('tabindex'), '-1')
+    blocked = null
+    connection.refresh()
+    await Promise.resolve()
+    assert.deepEqual(tabStops(cells), ['r1:name'])
+  } finally {
+    connection.disconnect()
+    await window.happyDOM.close()
+  }
+})
+
+test('DOM DataGrid asks the host predicate for the cells before its entry once per rows array and forced refresh, not per registration burst', async () => {
+  const window = new Window()
+  const document = window.document
+  const root = document.createElement('div')
+  document.body.append(root)
+  let asked = 0
+  const blocked = new Set(['r1:name', 'r1:score'])
+  const connection = createDataGrid({ columns, root, isCellDisabled: ({ rowID, columnID }) => { asked += 1; return blocked.has(`${rowID}:${columnID}`) } })
+  try {
+    assert.equal(connection.synchronizeView(clientResponse(connection.controller)).ok, true)
+    const context = () => ({ profile: 'data-grid', snapshot: connection.getSnapshot(), projection: connection.getProjection() })
+    const addresses = connection.getProjection().rows.flatMap((row) => row.cells)
+    // The grid's own attributes asked once at the first view: two disabled cells and the first enabled one. Every
+    // cell's attributes read that same answer.
+    assert.equal(asked, 3)
+    for (const cell of addresses) getTabularGridCellAttributes(context(), { cell })
+    getTabularGridRootAttributes(context())
+    assert.equal(asked, 3)
+    const { cells, releases } = mountedGrid(document, root, connection, allAddresses)
+    await Promise.resolve()
+    assert.deepEqual(tabStops(cells), ['r2:name'])
+    // Registration bursts, removals and attribute changes leave the answer alone.
+    const settled = asked
+    for (let round = 0; round < 5; round += 1) {
+      releases['r2:score']()
+      const element = document.createElement('div')
+      root.append(element)
+      releases['r2:score'] = connection.registerCell(element, { cell: { rowID: 'r2', columnID: 'score' } }).value
+      connection.setCellAttributes(element, { cell: { rowID: 'r2', columnID: 'score' }, disabled: round % 2 === 0 })
+      await Promise.resolve()
+    }
+    assert.equal(asked, settled, 'no host predicate call per burst')
+    // A forced refresh is the boundary that asks again: the same three cells.
+    connection.refresh()
+    await Promise.resolve()
+    assert.equal(asked - settled, 3)
+  } finally {
+    connection.disconnect()
+    await window.happyDOM.close()
+  }
+})
+
+test('DOM DataGrid makes the root the Tab stop when the cursor is on an unmounted cell and no registered cell can stand in', async () => {
+  const window = new Window()
+  const document = window.document
+  const root = document.createElement('div')
+  document.body.append(root)
+  const connection = createDataGrid({ columns, root })
+  try {
+    assert.equal(connection.synchronizeView(clientResponse(connection.controller)).ok, true)
+    const cells = {}
+    for (const [rowID, columnID] of [['r1', 'name'], ['r1', 'score']]) {
+      const element = document.createElement('div')
+      root.append(element)
+      assert.equal(connection.registerCell(element, { cell: { rowID, columnID }, disabled: true }).ok, true)
+      cells[`${rowID}:${columnID}`] = element
+    }
+    assert.equal(connection.handleEvent({ type: 'focus-cell', cell: { rowID: 'r2', columnID: 'score' } }), true)
+    await Promise.resolve()
+    assert.deepEqual(tabStops(cells), [])
+    assert.equal(root.getAttribute('tabindex'), '0', 'the grid keeps a stop instead of none')
+  } finally {
+    connection.disconnect()
+    await window.happyDOM.close()
+  }
+})
+
 test('DOM DataGrid keeps one Tab stop when the cursor leaves an unmounted cell for a mounted one (a virtualized window)', async () => {
   const window = new Window()
   const document = window.document
