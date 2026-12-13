@@ -94,6 +94,32 @@ const { mark } = choiceRecipe()
   scale: 1;
 }
 
+/*
+ * Forced colors replaces every background with Canvas, which would hide the dot, and draws the border the same
+ * checked or not. The ring takes system colors and the dot Highlight, as the radio group's ring does; the check
+ * and minus marks stroke with currentColor, which stays readable, so they need nothing.
+ */
+@media (forced-colors: active) {
+  .opus-checkbox__box:has(> .opus-checkbox__control:is([type="radio"], [role="radio"])) {
+    forced-color-adjust: none;
+    border-color: ButtonText;
+    background: Canvas;
+  }
+
+  .opus-checkbox__box:has(> .opus-checkbox__control:is([type="radio"], [role="radio"]))::after {
+    background: Highlight;
+  }
+
+  .opus-checkbox__box:has(> .opus-checkbox__control:is([type="radio"], [role="radio"]):is(:checked, [aria-checked="true"])) {
+    border-color: Highlight;
+    background: Canvas;
+  }
+
+  .opus-checkbox__box:has(> .opus-checkbox__control:is([type="radio"], [role="radio"]):focus-visible) {
+    outline-color: Highlight;
+  }
+}
+
 .opus-checkbox__box:has(> .opus-checkbox__control:focus-visible) {
   outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
   outline-offset: var(--opus-focus-ring-offset);
