@@ -8,55 +8,55 @@
       "id": "TAB-GRD-01",
       "title": "TAB-GRD-01: direct focus and axis movement skip disabled cells deterministically",
       "file": "tests/profiles/data-grid.test.mjs",
-      "sha256": "44c529118539826a2ce8ab8cf4964dd2e56957a7331799a674eeb6d321f6a8fe"
+      "sha256": "a58ccbd6b083e2cd8452cd81405f7bc7a72dbf098e7bf88999e5284709ea877f"
     },
     {
       "id": "TAB-GRD-02",
       "title": "TAB-GRD-02: edit events emit exact semantic payloads without reveal or native-table commands",
       "file": "tests/profiles/data-grid.test.mjs",
-      "sha256": "44c529118539826a2ce8ab8cf4964dd2e56957a7331799a674eeb6d321f6a8fe"
+      "sha256": "a58ccbd6b083e2cd8452cd81405f7bc7a72dbf098e7bf88999e5284709ea877f"
     },
     {
       "id": "TAB-GRD-03",
       "title": "TAB-GRD-03: hierarchical views reject before changing the flat profile state",
       "file": "tests/profiles/data-grid.test.mjs",
-      "sha256": "44c529118539826a2ce8ab8cf4964dd2e56957a7331799a674eeb6d321f6a8fe"
+      "sha256": "a58ccbd6b083e2cd8452cd81405f7bc7a72dbf098e7bf88999e5284709ea877f"
     },
     {
       "id": "TAB-GRD-04",
       "title": "TAB-GRD-04: removed edit targets cancel before cursor recovery and source reset",
       "file": "tests/profiles/data-grid.test.mjs",
-      "sha256": "44c529118539826a2ce8ab8cf4964dd2e56957a7331799a674eeb6d321f6a8fe"
+      "sha256": "a58ccbd6b083e2cd8452cd81405f7bc7a72dbf098e7bf88999e5284709ea877f"
     },
     {
       "id": "TAB-GRD-05",
       "title": "TAB-GRD-05: request execution remains single-owner and disposable",
       "file": "tests/profiles/data-grid.test.mjs",
-      "sha256": "44c529118539826a2ce8ab8cf4964dd2e56957a7331799a674eeb6d321f6a8fe"
+      "sha256": "a58ccbd6b083e2cd8452cd81405f7bc7a72dbf098e7bf88999e5284709ea877f"
     },
     {
       "id": "TAB-GRD-06",
       "title": "TAB-GRD-06: projection cells and indexes are retained across adjacent movement",
       "file": "tests/profiles/data-grid.test.mjs",
-      "sha256": "44c529118539826a2ce8ab8cf4964dd2e56957a7331799a674eeb6d321f6a8fe"
+      "sha256": "a58ccbd6b083e2cd8452cd81405f7bc7a72dbf098e7bf88999e5284709ea877f"
     },
     {
       "id": "TAB-GRD-07",
       "title": "TAB-GRD-07: controlled cursor and edit proposals wait for owner sync including null and navigation",
       "file": "tests/profiles/data-grid.test.mjs",
-      "sha256": "44c529118539826a2ce8ab8cf4964dd2e56957a7331799a674eeb6d321f6a8fe"
+      "sha256": "a58ccbd6b083e2cd8452cd81405f7bc7a72dbf098e7bf88999e5284709ea877f"
     },
     {
       "id": "TAB-GRD-08",
       "title": "TAB-GRD-08: async first-view default cursor is applied exactly once",
       "file": "tests/profiles/data-grid.test.mjs",
-      "sha256": "44c529118539826a2ce8ab8cf4964dd2e56957a7331799a674eeb6d321f6a8fe"
+      "sha256": "a58ccbd6b083e2cd8452cd81405f7bc7a72dbf098e7bf88999e5284709ea877f"
     },
     {
       "id": "TAB-GRD-09",
       "title": "TAB-GRD-09: grid profile revisions stop at the safe-integer ceiling",
       "file": "tests/profiles/data-grid.test.mjs",
-      "sha256": "44c529118539826a2ce8ab8cf4964dd2e56957a7331799a674eeb6d321f6a8fe"
+      "sha256": "a58ccbd6b083e2cd8452cd81405f7bc7a72dbf098e7bf88999e5284709ea877f"
     },
     {
       "id": "TAB-GWIN-01",
