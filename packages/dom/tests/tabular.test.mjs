@@ -1208,6 +1208,14 @@ test('DOM DataGrid makes the root the Tab stop when the cursor is on an unmounte
     await Promise.resolve()
     assert.deepEqual(tabStops(cells), [])
     assert.equal(root.getAttribute('tabindex'), '0', 'the grid keeps a stop instead of none')
+    // The cursor cell arrives: it is the stop and the root gives it up, so the controls before the cells stay reachable.
+    const element = document.createElement('div')
+    root.append(element)
+    assert.equal(connection.registerCell(element, { cell: { rowID: 'r2', columnID: 'score' } }).ok, true)
+    cells['r2:score'] = element
+    await Promise.resolve()
+    assert.deepEqual(tabStops(cells), ['r2:score'])
+    assert.equal(root.getAttribute('tabindex'), '-1')
   } finally {
     connection.disconnect()
     await window.happyDOM.close()

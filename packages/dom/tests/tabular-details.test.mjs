@@ -447,6 +447,25 @@ test('DOM group trigger toggles the column group and reflects aria-pressed', () 
   } finally { connection.disconnect() }
 })
 
+test('DOM details: the root is the stop while a detail cursor target is not mounted and no cell can stand in, and the detail takes it back', async () => {
+  const env = mountGrid(createDataGrid, { initialValues: { detailExpansion: ['r2'] } })
+  const stops = () => [...env.cells].filter(([, cell]) => cell.getAttribute('tabindex') === '0').map(([key]) => key)
+  try {
+    env.connection.handleEvent({ type: 'focus-detail', rowID: 'r2' })
+    for (const row of records) for (const column of columns) {
+      env.connection.setCellAttributes(env.cells.get(`${row.id}:${column.id}`), { cell: { rowID: row.id, columnID: column.id }, disabled: true })
+    }
+    await Promise.resolve()
+    assert.deepEqual(stops(), [])
+    assert.equal(env.root.getAttribute('tabindex'), '0')
+    const detail = mountDetail(env, 'r2')
+    await Promise.resolve()
+    assert.equal(detail.cell.getAttribute('tabindex'), '0')
+    assert.equal(env.root.getAttribute('tabindex'), '-1', 'the root is not a second stop')
+    assert.deepEqual(stops(), [])
+  } finally { void env.cleanup() }
+})
+
 test('DOM details: the Tab stop follows a detail cursor target that is unmounted and mounted again', async () => {
   const env = mountGrid(createDataGrid, { initialValues: { detailExpansion: ['r2'] } })
   const stops = () => [...env.cells].filter(([, cell]) => cell.getAttribute('tabindex') === '0').map(([key]) => key)

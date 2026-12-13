@@ -74,6 +74,7 @@ import {
   projectedGridDetails,
   projectedGridRows,
   projectedGridColumns,
+  forgetGridEntryCell,
   gridEntryCell,
   gridRootAttributes,
   gridColumnHeaderAttributes,
@@ -192,9 +193,9 @@ export class DOMTabularGrid<
   #projectedColumnGeneration: number | null = null
   #projectedColumnSchemaRevision: number | null = null
   #pendingCell: GridRevealCellCommand | null = null
-  /** The cell that is the grid's Tab stop while no cell is current, and whether choosing it again is already queued. */
-  #entryCell: HTMLElement | undefined
-  #entryQueued = false
+  /** The one element that is the grid's Tab stop (a cell, a detail cell or the root), and whether choosing it again is already queued. */
+  #stop: HTMLElement | undefined
+  #stopQueued = false
   #editingCell: string | null = null
   /** The cell whose edit the latest update began, until the next update or click. */
   #begunEdit: string | null = null
@@ -365,51 +366,38 @@ export class DOMTabularGrid<
     element.setAttribute('data-part', 'root')
     projectAttributes(element, attributes, ['aria-rowcount', 'aria-colcount', 'aria-multiselectable', 'tabindex', 'data-state', 'aria-busy'])
     this.#appliedLoadState = String(attributes['data-state'])
-    this.#queueEntry()
+    if (element === this.#options.root && this.#stop !== undefined) element.tabIndex = this.#stop === element ? 0 : -1
+    this.#queueStop()
   }
 
-  /** Chooses the Tab stop again once the registrations and the projection of this render have settled; one pass serves a burst. */
-  #queueEntry(): void {
-    if (this.#entryQueued || (this.#entryCell === undefined && !this.#needsEntry())) return
-    this.#entryQueued = true
+  /** Chooses the Tab stop again once the registrations and the projection of this render have settled; one pass serves a burst, and the check is one flag. */
+  #queueStop(): void {
+    if (this.#stopQueued) return
+    this.#stopQueued = true
     queueMicrotask(() => {
-      this.#entryQueued = false
-      this.#chooseEntry()
+      this.#stopQueued = false
+      this.#applyStop()
     })
   }
 
-  /** Whether the grid has no mounted current cell or detail, so that an entry cell is its Tab stop. */
-  #needsEntry(): boolean {
-    const current = this.getProjection().cursor.current
-    return current === null || this.#cursorElement(current) === undefined
-  }
-
   /**
-   * While no mounted cell is current, an entry cell is the grid's Tab stop and the root is not. The root comes
-   * before the controls the grid holds (the sort and filter triggers, the retry button of a failure notice) and
-   * forwards its focus to a cell, so as the stop it would take forward Tab past all of them; a cell after them is
-   * reached in document order, and the controls keep their own place in it. Once a mounted cell is current it is the
-   * stop. The root is the stop only where no cell is the stop: there is no cell to enter and no cursor, or the cursor
-   * is on a cell that is not mounted and no registered cell can stand in. The entry is the projection's
-   * (`gridEntryCell`, which server rendering and the rendered attributes share and which is asked once per rows
-   * array and per forced refresh, not per pass), and only a cell that is disabled or not mounted sends the search
-   * over the registered cells, so the common case costs one lookup.
+   * The grid is one Tab stop, and this is the only place that decides it after the registrations: the current cell
+   * (or detail) when it is mounted, otherwise the entry cell, otherwise a registered cell that stands in for it,
+   * otherwise the root. The root comes before the controls the grid holds (the sort and filter triggers, the retry
+   * button of a failure notice) and forwards its focus to a cell, so as the stop it would take forward Tab past all
+   * of them; it is the stop only where no cell can be. Cells and the root are written as stop or not by identity
+   * with `#stop` (their attributes seed the first render, which server rendering shares), so lowering the previous
+   * stop and raising the next one is all there is, and running it again changes nothing. Cost: O(1) while the cursor
+   * is mounted or the entry cell is registered; the stand-in search over the registered cells runs only otherwise.
    */
-  #chooseEntry(): void {
+  #applyStop(): void {
     if (!this.#scope.active) return
     const projection = this.getProjection()
-    const current = projection.cursor.current
-    const target = gridEntryCell(projection)
-    const entry = this.#needsEntry() ? this.#entryFor(target, projection) : undefined
-    const previous = this.#entryCell
-    const cursorElement = this.#cursorElement(current)
-    if (previous !== undefined && previous !== entry && previous !== cursorElement) previous.tabIndex = -1
-    // A cell registered before this pass was written with the projection's entry, which a cursor that moved meanwhile has taken away.
-    const projected = target === null ? undefined : this.#cells.get(cellKey(target))?.[1]
-    if (projected !== undefined && projected !== entry && projected !== cursorElement) projected.tabIndex = -1
-    this.#entryCell = entry
-    if (entry !== undefined) entry.tabIndex = 0
-    this.#options.root.tabIndex = entry === undefined && cursorElement === undefined ? 0 : -1
+    const next = this.#cursorElement(projection.cursor.current) ?? this.#entryFor(gridEntryCell(projection), projection) ?? this.#options.root
+    const previous = this.#stop
+    if (previous !== undefined && previous !== next) previous.tabIndex = -1
+    this.#stop = next
+    next.tabIndex = 0
   }
 
   /**
@@ -462,7 +450,7 @@ export class DOMTabularGrid<
     // A cell registered under this element keeps the options it was last given, so a cell that became disabled stops being the entry.
     const registration = this.#cellOwners.get(element)
     if (registration !== undefined && registration[0] === cellKey(options.cell) && this.#cells.get(registration[0]) === registration) registration[2] = options
-    this.#queueEntry()
+    this.#queueStop()
   }
 
   public registerRow(element: HTMLElement, options: GridDOMRowOptions): TabularResult<() => void> {
@@ -505,7 +493,10 @@ export class DOMTabularGrid<
     this.#cellOwners.set(element, registration)
     this.#setCellAttributes(element, options, projection, row, columnIndex)
     this.#leaveTabSequence(element, this.#editors.get(key)?.element)
-    this.#queueEntry()
+    // The current cell is the stop as soon as it exists; any other cell waits for the pass that serves the burst.
+    const now = projection.cursor.current
+    if (now !== null && !('kind' in now) && cellKey(now) === key) this.#applyStop()
+    else this.#queueStop()
     const pending = this.#pendingCell
     if (pending !== null && cellKey(pending.cell) === key && pending.expectedProjectionGeneration === projection.generation) {
       this.#pendingCell = null
@@ -557,7 +548,7 @@ export class DOMTabularGrid<
     const cells = this.#cellsByRow.get(options.cell.rowID)
     cells?.delete(registration)
     if (cells?.size === 0) this.#cellsByRow.delete(options.cell.rowID)
-    this.#queueEntry()
+    this.#queueStop()
   }
 
   public setDetailRowAttributes(element: HTMLElement, options: GridDOMDetailRowOptions): void {
@@ -591,9 +582,10 @@ export class DOMTabularGrid<
     this.#detailOwners.set(element, options.rowID)
     this.#setDetailCellAttributes(element, options)
     this.#leaveTabSequence(element)
-    // A detail is a cursor target, so its arrival or departure can decide whether a cell must be the stop.
-    this.#queueEntry()
+    // A detail is a cursor target, so its arrival or departure can decide where the stop is: it takes the stop at once when it is current.
     const now = projection.cursor.current
+    if (now !== null && 'kind' in now && now.rowID === options.rowID) this.#applyStop()
+    else this.#queueStop()
     if (this.#focusInside && now !== null && 'kind' in now && now.rowID === options.rowID) {
       // The detail that held focus has been rendered again; focus follows it unless something else took it.
       queueMicrotask(() => { if (this.#scope.active) this.#restoreFocus() })
@@ -603,7 +595,7 @@ export class DOMTabularGrid<
       if (this.#detailCells.get(options.rowID)?.element !== element) return
       this.#detailCells.delete(options.rowID)
       this.#detailOwners.delete(element)
-      this.#queueEntry()
+      this.#queueStop()
       // A closed detail takes the focus inside its content with it; the current cell takes it back once the host has removed the element.
       if (this.#focusInside) queueMicrotask(() => { if (this.#scope.active) this.#restoreFocus() })
     }))
@@ -637,6 +629,7 @@ export class DOMTabularGrid<
       element.setAttribute('data-row-id', options.rowID)
     }
     projectAttributes(element, attributes, DETAIL_CELL_ATTRIBUTES)
+    if (this.#detailOwners.has(element)) element.tabIndex = element === this.#stop ? 0 : -1
   }
 
   readonly #queryHost = {
@@ -995,8 +988,8 @@ export class DOMTabularGrid<
     if (!this.#scope.active) return
     const focusedBefore = this.#options.root.ownerDocument.activeElement
     const projection = this.getProjection()
-    // The boundary where a host predicate that changed its answers for the same rows is asked again; the cells projected below and the entry choice read this answer.
-    if (force) gridEntryCell(projection, true)
+    // The boundary where a host predicate that changed its answers for the same rows is asked again: the kept entry cell is dropped and the next read, if any, asks.
+    if (force) forgetGridEntryCell(projection)
     const snapshot = this.#semanticSnapshot()
     const previous = this.#appliedProjection ?? projection
     const sizes = this.getColumnSizeState()
@@ -1047,10 +1040,8 @@ export class DOMTabularGrid<
     const groupStatuses = getTabularGroupStatuses(snapshot)
     if (!force && !rowsChanged && groupStatuses !== this.#appliedGroupStatuses) this.#refreshGroupStates(this.#appliedGroupStatuses, groupStatuses, projection)
     this.#appliedGroupStatuses = groupStatuses
-    // The Tab stop follows whether a current cell exists, and a render that projects the cells writes every tab index again.
-    if (previous.cursor.current === null && projection.cursor.current !== null) this.#options.root.tabIndex = -1
-    // A cursor that moves onto or off a cell that is not mounted, or off the entry cell's stop, needs the entry chosen again.
-    if (projectCells || !sameCursorTarget(previous.cursor.current, projection.cursor.current)) this.#queueEntry()
+    // The stop follows the cursor at once, and a render that projects the cells writes every tab index again from `#stop`.
+    if (projectCells || !sameCursorTarget(previous.cursor.current, projection.cursor.current)) this.#applyStop()
     if (!force && !rowsChanged && previous.rowSelection !== projection.rowSelection) {
       this.#refreshSelection(previous.rowSelection, projection.rowSelection, !projectCells)
     }
@@ -1076,8 +1067,8 @@ export class DOMTabularGrid<
     if (previous === next || sameCursorTarget(previous, next)) return
     const before = this.#cursorElement(previous)
     const after = this.#cursorElement(next)
-    if (before !== undefined) { before.tabIndex = -1; before.removeAttribute('data-current') }
-    if (after !== undefined) { after.tabIndex = 0; after.setAttribute('data-current', '') }
+    if (before !== undefined) before.removeAttribute('data-current')
+    if (after !== undefined) after.setAttribute('data-current', '')
   }
 
   /** The element that holds the cursor target: a cell, or the detail cell of an open row. */
@@ -1122,7 +1113,7 @@ export class DOMTabularGrid<
     this.#detailRows.clear()
     this.#detailCells.clear()
     this.#tabStops.clear()
-    this.#entryCell = undefined
+    this.#stop = undefined
     this.#projectedRowsByID = NO_ROWS
     this.#projectedColumnIndexes = NO_COLUMNS
     this.#projectedRows = null
@@ -1250,6 +1241,8 @@ export class DOMTabularGrid<
       element.setAttribute('data-column-id', options.cell.columnID)
     }
     projectAttributes(element, attributes, CELL_ATTRIBUTES)
+    // A registered cell is the stop by identity with `#stop`; its projected tab index only seeds the first render.
+    if (this.#cellOwners.has(element)) element.tabIndex = element === this.#stop ? 0 : -1
     projectAttributes(element, attributes, options.errorDescriptionID === undefined ? CELL_STATE_ATTRIBUTES : CELL_STATE_ATTRIBUTES_WITH_ERROR)
     // A column-spanned cell is as wide as the columns it covers.
     const columnSpan = attributes['data-column-span']

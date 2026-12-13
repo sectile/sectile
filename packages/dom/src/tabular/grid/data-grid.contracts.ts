@@ -95,7 +95,7 @@ export interface GridDOMProjection {
   readonly cellRange: GridDOMCellRangeProjection | null
   /** Whether a paste may write the cell. */
   canEditCell(cell: TabularCellAddress): boolean
-  /** Whether the cursor can enter the cell: Tabular's `isCellDisabled` does not disable it or the cell that covers it. */
+  /** Whether `focus-cell` takes the cell: Tabular's `isCellDisabled` does not disable it or the cell that covers it. It judges the cell alone, not whether an open edit would settle. */
   canFocusCell(cell: TabularCellAddress): boolean
   readonly rowSelection: TabularRowSelection
   /** How many rows can be selected and which can. */

@@ -163,13 +163,14 @@ const entryCells = new WeakMap<readonly GridDOMRow[], { readonly columns: GridDO
  * the stop is never a cell the cursor refuses). Server rendering, the rendered attributes and the connection read
  * this one answer, so all three agree; the connection moves the stop only for what it learns after the cells
  * register (a cell disabled through the `disabled` option, or an entry cell that is not mounted). Null where no
- * cell is enabled. The answer is kept per rows array, so the host predicate is asked for the cells before the entry
- * once per generation (a cell, or none when the first is enabled), never per render or registration. A predicate
- * whose results change while the rows stay the same takes effect at the next forced `refresh()`, which asks again
- * (`fresh`). Gaps, details and rows without cells are skipped; the scan reuses the projection's frozen addresses.
+ * cell is enabled. The answer is kept per rows array: the first read asks the host predicate once for each cell up
+ * to the first enabled one (at least one call, the scan of a grid with n cells before its first enabled cell is
+ * O(n)), and no later read asks again. A predicate whose results change while the rows stay the same takes
+ * effect after `forgetGridEntryCell`, which the forced `refresh()` calls. Gaps and details are skipped; the scan
+ * reuses the projection's frozen addresses.
  */
-export function gridEntryCell(projection: GridDOMProjection, fresh = false): TabularCellAddress | null {
-  const retained = fresh ? undefined : entryCells.get(projection.rows)
+export function gridEntryCell(projection: GridDOMProjection): TabularCellAddress | null {
+  const retained = entryCells.get(projection.rows)
   if (retained !== undefined && retained.columns === projection.columns) return retained.cell
   let cell: TabularCellAddress | null = null
   scan: for (const row of projection.rows) {
@@ -178,6 +179,11 @@ export function gridEntryCell(projection: GridDOMProjection, fresh = false): Tab
   }
   entryCells.set(projection.rows, { columns: projection.columns, cell })
   return cell
+}
+
+/** Drops the entry cell kept for the projection's rows, so the next read asks the host predicate again; reading while the cursor is mounted costs nothing. */
+export function forgetGridEntryCell(projection: GridDOMProjection): void {
+  entryCells.delete(projection.rows)
 }
 
 /** The columns a column-spanned cell covers, itself first, from its one-based projected column index. */
