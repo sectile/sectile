@@ -25,6 +25,7 @@ export {
   type TextFieldIssue,
   type TextIssueChangeHandler,
   type TextIssueDetails,
+  type TextValidityConfiguration,
   type TextValidityConnection,
   type TextValidityOptions,
 } from './text/validity.js'

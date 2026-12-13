@@ -25,6 +25,7 @@ const { SearchField } = await import('../.verification-dist/search-field.js')
 const { EmailField } = await import('../.verification-dist/email-field.js')
 const { UrlField } = await import('../.verification-dist/url-field.js')
 const { TelField } = await import('../.verification-dist/tel-field.js')
+const { FormField, FormRoot } = await import('../.verification-dist/form.js')
 
 const drain = async () => { for (let turn = 0; turn < 6; turn++) await nextTick(); await new Promise(resolve => setTimeout(resolve, 0)) }
 async function mount(render) {
@@ -177,6 +178,54 @@ test('a controlled tel field returns to the owner value when the proposal is ref
     assert.equal(input.value, '0212345678'); await type(input, '0299998888'); await key(input, 'Enter')
     assert.deepEqual(values, ['0299998888']); assert.equal(hidden.value, '0212345678', 'the owner has not accepted')
     model.value = '0311112222'; await drain(); assert.equal(input.value, '0311112222'); assert.equal(hidden.value, '0311112222')
+    assert.deepEqual(errors, [])
+  } finally { await unmount() }
+})
+
+test('email and url fields follow the required flag that their Form field provides', async () => {
+  const required = ref(true), emailIssues = [], urlIssues = []
+  const { host, errors, unmount } = await mount(() => h(FormRoot, {}, { default: () => [
+    h(FormField, { name: 'email', required: required.value }, { default: () => h(EmailField, { messages: issue => `ko:${issue}`, 'onIssue-change': issue => emailIssues.push(issue) }) }),
+    h(FormField, { name: 'site', required: required.value }, { default: () => h(UrlField, { messages: issue => `ko:${issue}`, 'onIssue-change': issue => urlIssues.push(issue) }) }),
+  ] }))
+  try {
+    const [email, url] = host.querySelectorAll('input')
+    assert.equal(email.required, true); assert.equal(email.validationMessage, 'ko:missing'); assert.equal(url.validationMessage, 'ko:missing')
+    required.value = false; await drain()
+    assert.equal(email.required, false); assert.equal(email.checkValidity(), true, 'a stale missing message must not keep blocking submission')
+    assert.equal(url.checkValidity(), true); assert.deepEqual(emailIssues, [null]); assert.deepEqual(urlIssues, [null])
+    required.value = true; await drain()
+    assert.equal(email.validationMessage, 'ko:missing', 'the localized message returns, not the browser text'); assert.deepEqual(emailIssues, [null, 'missing']); assert.deepEqual(urlIssues, [null, 'missing'])
+    assert.deepEqual(errors, [])
+  } finally { await unmount() }
+})
+
+test('an inline schemes array that lists the same schemes keeps the validity connection', async () => {
+  const model = ref(''), issues = [], registered = [], prototype = HTMLInputElement.prototype, original = prototype.addEventListener
+  prototype.addEventListener = function (name, ...rest) { if (name === 'change') registered.push(name); return original.call(this, name, ...rest) }
+  try {
+    const { host, errors, unmount } = await mount(() => h(UrlField, {
+      schemes: ['https'], modelValue: model.value, 'onUpdate:modelValue': value => { model.value = value }, 'onIssue-change': issue => issues.push(issue),
+    }))
+    try {
+      const input = host.querySelector('input'), atMount = registered.length
+      await type(input, 'ftp://example.com/a'); await type(input, 'ftp://example.com/ab'); await type(input, 'ftp://example.com/abc')
+      assert.deepEqual(issues, ['scheme-not-allowed'])
+      assert.equal(registered.length, atMount, 'the parent rendered three times and the connection was not recreated'); assert.deepEqual(errors, [])
+    } finally { await unmount() }
+  } finally { prototype.addEventListener = original }
+})
+
+test('a controlled keystroke localizes an issue once, not once per input event and once per patch', async () => {
+  const model = ref(''), calls = [], swap = ref(null), messages = issue => { calls.push(issue); return `ko:${issue}` }
+  const { host, errors, unmount } = await mount(() => h(EmailField, {
+    modelValue: model.value, 'onUpdate:modelValue': value => { model.value = value }, messages: swap.value ?? messages,
+  }))
+  try {
+    const input = host.querySelector('input')
+    await type(input, 'a'); await type(input, 'ab'); await type(input, 'abc')
+    assert.equal(input.validationMessage, 'ko:type-mismatch'); assert.deepEqual(calls, ['type-mismatch'])
+    swap.value = issue => `en:${issue}`; await drain(); assert.equal(input.validationMessage, 'en:type-mismatch', 'a new message function localizes the standing issue again')
     assert.deepEqual(errors, [])
   } finally { await unmount() }
 })

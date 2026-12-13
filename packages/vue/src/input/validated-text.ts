@@ -15,8 +15,9 @@ import {
   type TextFieldIssue,
   type TextIssueDetails,
   type TextValidityConnection,
+  type TextValidityOptions,
 } from '@sectile/dom/text'
-import { provideFormControlReset } from '../form/control.js'
+import { provideFormControlReset, useFormFieldDefaults } from '../form/control.js'
 import { TextField, type TextFieldExpose } from '../text.js'
 
 export type TextFieldMessages = (issue: TextFieldIssue, details: TextIssueDetails) => string
@@ -77,7 +78,8 @@ export function useValidatedTextField(
 ): { readonly render: () => VNodeChild; readonly expose: ValidatedTextFieldExpose } {
   const field = shallowRef<(ComponentPublicInstance & TextFieldExpose) | null>(null)
   let validity: TextValidityConnection | null = null
-  let reported: TextFieldIssue | null = null
+  // Read the latest messages at the time an issue is localized, so a new function needs no new connection.
+  const localize: NonNullable<TextValidityOptions['message']> = (issue, details) => props.messages?.(issue, details) ?? ''
   const connect = (): void => {
     validity?.disconnect()
     validity = null
@@ -86,29 +88,26 @@ export function useValidatedTextField(
     validity = connectTextValidity({
       element,
       ...(props.schemes === undefined ? {} : { schemes: props.schemes }),
-      message: (issue, details) => props.messages?.(issue, details) ?? '',
-      onIssueChange: issue => {
-        reported = issue
-        emit.issue(issue)
-      },
+      message: localize,
+      onIssueChange: emit.issue,
     })
-  }
-  // A new allow-list can change the issue of the text that is already there; a new connection reads it silently.
-  const reconnect = (): void => {
-    connect()
-    const issue = validity?.getIssue() ?? null
-    if (issue !== reported) {
-      reported = issue
-      emit.issue(issue)
-    }
   }
   // A reset restores the native value after the text connection remounts, one microtask later.
   provideFormControlReset(() => queueMicrotask(() => queueMicrotask(() => validity?.refresh())))
   onMounted(connect)
   // The value, `required` and length attributes reach the element during this patch.
   onUpdated(() => validity?.refresh())
-  watch(() => props.schemes, reconnect)
-  watch(() => props.messages, () => validity?.refresh())
+  // A new allow-list or message function can change the issue of the text that is already there; the connection
+  // reports it. An inline array that lists the same schemes is not a change.
+  watch(() => props.schemes, (next, previous) => { if (!sameList(next, previous)) validity?.configure({ schemes: next }) })
+  watch(() => props.messages, () => validity?.configure({ message: localize }))
+  // `required`, `disabled` and `readonly` inherited from a Form field reach the inner text field without
+  // rendering this component, so its `onUpdated` does not see them. Read after the inner patch.
+  const inherited = useFormFieldDefaults()
+  watch(() => {
+    const flags = inherited?.value
+    return flags === undefined ? 0 : (flags.required ? 1 : 0) | (flags.disabled ? 2 : 0) | (flags.readonly ? 4 : 0)
+  }, () => validity?.refresh(), { flush: 'post' })
   onBeforeUnmount(() => {
     validity?.disconnect()
     validity = null
@@ -125,4 +124,12 @@ export function useValidatedTextField(
     })),
     expose: { clear: () => field.value?.clear() ?? false },
   }
+}
+
+/** Whether two short lists hold the same items in the same order; an inline array is a new identity on every render. */
+function sameList(a: readonly string[] | undefined, b: readonly string[] | undefined): boolean {
+  if (a === b) return true
+  if (a === undefined || b === undefined || a.length !== b.length) return false
+  for (let index = 0; index < a.length; index++) if (a[index] !== b[index]) return false
+  return true
 }
