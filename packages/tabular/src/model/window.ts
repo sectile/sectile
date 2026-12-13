@@ -121,8 +121,9 @@ function blockDistance(block: TabularWindowBlock, viewportStart: number, viewpor
 /**
  * Merges one accepted window block into the retained blocks and evicts the blocks farthest from the
  * viewport while more than `maxRetainedWindowRows` rows remain. `current` is the accepted view when
- * the request appended, null when it replaced the view. A removed row that is retained drops every
- * other block, because positions after it shifted. Time and allocation: O(retained rows) per
+ * the request appended, null when it replaced the view. A removed row that is retained, or a block
+ * that repeats a retained row, drops every other block, because positions shifted; a row repeated
+ * inside the incoming block stays a `duplicate-identity` rejection. Time and allocation: O(retained rows) per
  * accepted block, bounded by `maxRetainedWindowRows`; eviction adds O(B) per evicted block.
  */
 export function mergeTabularWindowBlock(
@@ -146,6 +147,17 @@ export function mergeTabularWindowBlock(
       kept.push({ block, offset })
     }
     offset += block.count
+  }
+  // A retained row the block repeats means the source shifted since that block loaded, which is
+  // not an invalid response: every retained position is stale, so only the incoming block stays.
+  if (current !== null && kept.length > 0 && incoming.rows.length > 0) {
+    const incomingIDs = new Set<TabularRowID>()
+    for (const row of incoming.rows) incomingIDs.add(row.id)
+    shifted: for (const entry of kept) {
+      for (let index = 0; index < entry.block.count; index += 1) {
+        if (incomingIDs.has(current.rows[entry.offset + index]!.id)) { kept.length = 0; break shifted }
+      }
+    }
   }
   let rowCount = incomingBlock.count
   for (const entry of kept) rowCount += entry.block.count

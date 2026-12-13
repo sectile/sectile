@@ -303,7 +303,14 @@ export function issueDataTableRequest(
   } else {
     const plan = planTabularWindowRequest(state, { blockSize: model.windowBlockSize, refresh: details.refresh === true, limits: model.limits })
     if (!plan.ok) return plan
-    if (plan.value === null) return ok(Object.freeze({ state, commands: Object.freeze([]) }))
+    if (plan.value === null) {
+      // Nothing is missing, so a failed append no longer matters: the retained blocks answer the viewport. A
+      // current accepted view means the failed request only appended; a failed replacement leaves it stale.
+      const settled = state.requestState.kind === 'failed' && state.acceptedViewState.kind === 'current'
+        ? Object.freeze({ ...state, requestState: Object.freeze({ kind: 'ready' as const, pendingRequest: null }) })
+        : state
+      return ok(Object.freeze({ state: settled, commands: Object.freeze([]) }))
+    }
     access = plan.value.access
     append = plan.value.append
   }

@@ -113,6 +113,23 @@ test('LOAD-05: a settled load is announced once per distinct outcome and every f
   table.dispose()
 })
 
+test('LOAD-12: a reset advances the source generation and keeps counting requests, so late answers are refused', () => {
+  const table = createDataTable({ columns })
+  const stale = pendingOf(table)
+  assert.notEqual(stale, null)
+  const generation = table.getSnapshot().state.sourceGeneration
+  const requestRevision = table.getSnapshot().state.requestRevision
+  assert.equal(table.dispatch({ type: 'reset' }).ok, true)
+  const state = table.getSnapshot().state
+  assert.ok(state.sourceGeneration > generation, 'the generation moves on')
+  assert.ok(state.requestRevision > requestRevision, 'request IDs are never reused')
+  assert.equal(table.synchronizeView(createTabularViewResponse(stale, { columns, rows })).ok, false, 'a response to a pre-reset request is refused')
+  const status = table.dispatch({ type: 'set-cell-status', cell: { rowID: 'a', columnID: 'name' }, status: 'loading', sourceGeneration: generation })
+  assert.equal(status.ok, false, 'a cell status from before the reset is stale')
+  assert.equal(status.error.code, 'stale-source-generation')
+  table.dispose()
+})
+
 test('LOAD-06: replacing the source announces the new first view again', () => {
   const table = createDataTable({ columns })
   const { announcements, stop } = observe(table)

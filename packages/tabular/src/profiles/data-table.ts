@@ -844,10 +844,18 @@ function reduceDataTableEvent(
   }
   if (event.type === 'reset') {
     const initial = tryCreateTabularState(model)
-    // Commit IDs keep counting, so an answer to a commit from before the reset can never match a later one.
-    return initial.ok
-      ? withCancelledCommits(state, requestAfter(model, Object.freeze({ ...initial.value, commitRevision: state.commitRevision })))
-      : initial
+    if (!initial.ok) return initial
+    // Commit and request IDs keep counting and the source generation advances, so an answer to a
+    // commit, a request or a cell status from before the reset can never match a later one.
+    const sourceGeneration = nextRevision(state.sourceGeneration)
+    if (!sourceGeneration.ok) return sourceGeneration
+    return withCancelledCommits(state, requestAfter(model, Object.freeze({
+      ...initial.value,
+      commitRevision: state.commitRevision,
+      requestRevision: state.requestRevision,
+      sourceGeneration: sourceGeneration.value,
+      rowSelection: reconcileRowSelectionBinding(initial.value.rowSelection, sourceGeneration.value, initial.value.matchRevision, false),
+    })))
   }
   if (event.type === 'request-view') return requestAfter(model, state, { refresh: true })
   return fail('transition-rejection', 'invalid-data-table-event', 'DataTable event type is not recognized.')

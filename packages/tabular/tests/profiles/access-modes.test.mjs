@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createDataTable } from '../../.verification-dist/profiles/data-table.js'
 import { createTabularViewResponse } from '../../.verification-dist/source/source.js'
-import { getTabularPageNavigation, getTabularRowOffset, getTabularRowTotal } from '../../.verification-dist/model/model.js'
+import { getTabularLoadStatus, getTabularPageNavigation, getTabularRowOffset, getTabularRowTotal } from '../../.verification-dist/model/model.js'
 
 const columns = [{ id: 'a', capabilities: ['sort', 'filter'] }]
 const makeRows = (start, count) => Array.from({ length: count }, (_, index) => ({ kind: 'leaf', id: `r${start + index}`, cells: { a: start + index } }))
@@ -199,6 +199,60 @@ test('a removed row that is retained drops the other blocks, whose positions shi
     })
     assert.equal(result.ok, true, JSON.stringify(result))
     assert.deepEqual(table.getSnapshot().state.acceptedViewState.view.windowBlocks, [{ start: 20, count: 10 }])
+  } finally {
+    table.dispose()
+  }
+})
+
+test('a block that repeats retained rows after a server-side shift drops the retained blocks and recovers', () => {
+  const table = windowTable(0, 10)
+  try {
+    serveWindow(table, 100)
+    assert.deepEqual(table.getSnapshot().state.acceptedViewState.view.windowBlocks, [{ start: 0, count: 10 }])
+    assert.equal(moveWindow(table, 10, 10).ok, true)
+    const request = pending(table)
+    assert.equal(request.access.start, 10)
+    // A row was inserted before the window, so the block starts with the row the retained block ended on.
+    const result = table.synchronizeView(createTabularViewResponse(request, { columns, rows: makeRows(9, 10), visibleRowCount: 101 }))
+    assert.equal(result.ok, true, JSON.stringify(result))
+    const view = table.getSnapshot().state.acceptedViewState.view
+    assert.deepEqual(view.windowBlocks, [{ start: 10, count: 10 }])
+    assert.deepEqual(view.rows.map((row) => row.id), makeRows(9, 10).map((row) => row.id))
+  } finally {
+    table.dispose()
+  }
+})
+
+test('a failed append settles when the viewport returns to retained blocks', () => {
+  const table = windowTable(0, 10)
+  try {
+    serveWindow(table, 100)
+    assert.equal(moveWindow(table, 10, 10).ok, true)
+    const failed = table.failRequest(pending(table).requestID, { error: new Error('offline') })
+    assert.equal(failed.ok, true, JSON.stringify(failed))
+    assert.equal(getTabularLoadStatus(table.getSnapshot()), 'error-refetch')
+    assert.equal(moveWindow(table, 0, 10).ok, true)
+    assert.equal(pending(table), null)
+    assert.equal(table.getSnapshot().state.requestState.kind, 'ready')
+    assert.equal(getTabularLoadStatus(table.getSnapshot()), 'ready')
+    // Scrolling to the missing block again still requests it.
+    assert.equal(moveWindow(table, 10, 10).ok, true)
+    assert.equal(pending(table).access.start, 10)
+  } finally {
+    table.dispose()
+  }
+})
+
+test('a block that repeats a row inside itself is still rejected', () => {
+  const table = windowTable(0, 10)
+  try {
+    serveWindow(table, 100)
+    assert.equal(moveWindow(table, 10, 10).ok, true)
+    const request = pending(table)
+    const rows = makeRows(10, 10)
+    rows[4] = rows[3]
+    const result = table.synchronizeView(createTabularViewResponse(request, { columns, rows, visibleRowCount: 100 }))
+    assert.equal(result.ok, false)
   } finally {
     table.dispose()
   }

@@ -444,8 +444,13 @@ function normalizeLimits(input: Partial<TabularLimits> | undefined): TabularResu
       return fail('construction', 'invalid-limit', 'Every Tabular limit must be a positive safe integer.', { key, value })
     }
   }
+  // Paging forward needs the current page's cursor and the next one's, so a single entry would stall at page 2.
+  if (result.maxRetainedCursors < MIN_RETAINED_CURSORS) {
+    return fail('construction', 'invalid-limit', `limits.maxRetainedCursors must be at least ${MIN_RETAINED_CURSORS}.`, { key: 'maxRetainedCursors', value: result.maxRetainedCursors })
+  }
   return ok(Object.freeze(result))
 }
+const MIN_RETAINED_CURSORS = 2
 
 function normalizeColumns(
   columns: readonly TabularColumnDefinition[],

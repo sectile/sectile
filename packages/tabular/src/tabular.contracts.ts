@@ -195,7 +195,7 @@ export interface TabularLimits {
   readonly maxQueryValueDepth: number
   readonly maxQueryValueCodeUnits: number
   readonly maxQueryValueNodes: number
-  /** Page-to-cursor entries kept for cursor pagination. Farthest from the current page are evicted. */
+  /** Page-to-cursor entries kept for cursor pagination, at least 2 (the current and the next page). Farthest from the current page are evicted. */
   readonly maxRetainedCursors: number
   /** Rows kept across window blocks. Blocks farthest from the viewport are evicted. Defaults to `maxRows`. */
   readonly maxRetainedWindowRows: number

@@ -72,6 +72,13 @@ test('TAB-MOD-02: every resource limit is a positive safe integer', () => {
   }
 })
 
+test('TAB-MOD-02b: a cursor ceiling below the current and next page is rejected', () => {
+  const rejected = tryCreateTabularModel({ columns: [], limits: { maxRetainedCursors: 1 } })
+  assert.equal(rejected.ok, false)
+  assert.equal(rejected.error.code, 'invalid-limit')
+  assert.equal(tryCreateTabularModel({ columns: [], limits: { maxRetainedCursors: 2 } }).ok, true)
+})
+
 test('ISSUE-077: model limit accessors fail through the typed construction boundary', () => {
   const limits = {}
   Object.defineProperty(limits, 'maxColumns', {
