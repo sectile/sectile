@@ -44,6 +44,35 @@ const type = (input, text) => {
   input.dispatchEvent(new window.Event('input', { bubbles: true }))
 }
 
+const choiceData = createTableData({
+  columns: [{ id: 'name', label: 'Name' }, { id: 'team', label: 'Team', filterOptions: [{ value: 'red', label: 'Red' }, { value: 'blue', label: 'Blue' }] }],
+  rows: data.rows,
+})
+
+for (const [kind, Component] of [['table', DataTable], ['grid', DataGrid]]) {
+  test(`a text popover and a choice popover of a ${kind} opened in one tick both show their controls and filter together`, async t => {
+    const container = mount(t, () => h(Component, { data: choiceData, label: 'Rows', filterPopover: TabularFilterPopover }))
+    await settle()
+    trigger(container, 'Name').click()
+    trigger(container, 'Team').click()
+    await settle()
+    assert.equal(trigger(container, 'Team').getAttribute('aria-expanded'), 'true')
+    const radios = Array.from(document.querySelectorAll('[role="dialog"][data-state="open"] [role="radio"]'))
+    assert.deepEqual(radios.map(radio => radio.textContent.trim()), ['Any', 'Red', 'Blue'], 'the open choice popover holds its radios')
+    type(document.querySelector('input[type="search"]'), 'an')
+    radios[1].click()
+    await settle(400)
+    trigger(container, 'Name').click()
+    trigger(container, 'Team').click()
+    await settle(400)
+    assert.equal(trigger(container, 'Name').getAttribute('aria-expanded'), 'false')
+    assert.equal(trigger(container, 'Team').getAttribute('aria-expanded'), 'false')
+    assert.equal(names(container).length, 1, 'only the row that matches both filters stays')
+    assert.match(names(container)[0], /^Ann/u)
+    assert.doesNotMatch(names(container)[0], /^Anna/u)
+  })
+}
+
 for (const [kind, Component] of [['table', DataTable], ['grid', DataGrid]]) {
   test(`two filter popovers toggled in one tick of a ${kind} each keep what was typed and filter together`, async t => {
     const container = mount(t, () => h(Component, { data, label: 'Rows', filterPopover: TabularFilterPopover }))

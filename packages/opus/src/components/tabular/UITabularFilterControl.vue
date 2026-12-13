@@ -83,9 +83,15 @@ function setBound(end: 'min' | 'max', text: string | null) {
   rangeWrite.flush()
 }
 
+// The radio group identifies each entry by a non-empty value, so Any is a value no option has instead of ''.
+const anyValue = computed(() => {
+  let value = 'any'
+  while (options.value.some(option => option.value === value)) value += '*'
+  return value
+})
 const choice = computed({
-  get: () => asText(filter.value),
-  set: (value: string) => { filter.value = value === '' ? null : value },
+  get: () => filter.value === null ? anyValue.value : asText(filter.value),
+  set: (value: string) => { filter.value = value === anyValue.value ? null : value },
 })
 const choices = computed({
   get: () => Array.isArray(filter.value) ? filter.value.filter((entry): entry is string => typeof entry === 'string') : [],
@@ -95,7 +101,7 @@ const toggled = computed({
   get: () => filter.value === true,
   set: (value: boolean) => { filter.value = value ? true : null },
 })
-const choiceOptions = computed(() => [{ value: '', label: messages.value.filterAny }, ...options.value])
+const choiceOptions = computed(() => [{ value: anyValue.value, label: messages.value.filterAny }, ...options.value])
 </script>
 
 <template>

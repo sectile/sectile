@@ -128,3 +128,22 @@ test('a typed date writes the ISO day the native date input did, and emptying it
   await settle()
   assert.deepEqual(filters(controller), [{ id: 'due', predicate: 'between', value: { min: '2026-02-03' } }])
 })
+
+test('the choice filter draws a radio for Any and for each option, writes the picked value and removes the filter on Any', async t => {
+  // Options named like the ways an Any entry could be spelled still pick themselves.
+  const options = [{ value: 'a', label: 'A' }, { value: 'any', label: 'Option any' }, { value: '*', label: 'Option star' }]
+  const { controller, container } = mount(t, { column: 'score', kind: 'choice', label: 'Score', options })
+  const radios = () => Array.from(container.querySelectorAll('[role="radio"]'))
+  assert.deepEqual(radios().map(radio => radio.textContent.trim()), ['Any', 'A', 'Option any', 'Option star'])
+  assert.deepEqual(radios().map(radio => radio.getAttribute('aria-checked')), ['true', 'false', 'false', 'false'], 'without a filter, Any is the picked entry')
+  for (const [index, value] of [[1, 'a'], [2, 'any'], [3, '*']]) {
+    radios()[index].click()
+    await settle()
+    assert.deepEqual(filters(controller), [{ id: 'score', predicate: 'equals', value }])
+    assert.deepEqual(radios().map(radio => radio.getAttribute('aria-checked')), radios().map((_, at) => String(at === index)))
+  }
+  radios()[0].click()
+  await settle()
+  assert.deepEqual(filters(controller), [], 'Any removes the filter')
+  assert.equal(radios()[0].getAttribute('aria-checked'), 'true')
+})
