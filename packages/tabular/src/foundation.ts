@@ -36,6 +36,15 @@ export function fail<T = never>(
   return failResult<T, TabularErrorCode>(errorClass, code, message, details)
 }
 
+/**
+ * An event that fails a construction-time check is a rejected transition, not a failed construction:
+ * the same code is reported as `transition-rejection`. Other classes, and successes, pass unchanged.
+ */
+export function asTransitionRejection<T>(result: TabularResult<T>): TabularResult<T> {
+  if (result.ok || result.error.class !== 'construction') return result
+  return fail('transition-rejection', result.error.code, result.error.message, result.error.details)
+}
+
 export function nextRevision(value: number): TabularResult<number> {
   const next = value + 1
   return value >= 0 && Number.isSafeInteger(next)

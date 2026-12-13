@@ -2,7 +2,7 @@ import { canonicalizeTabularAccessState, cursorForPage } from '../model/access.j
 import { canonicalizeTabularColumnState, projectTabularColumnPartitions, type TabularColumnPartitions } from '../model/columns.js'
 import { canonicalizeTabularExpansion } from '../model/expansion.js'
 import { overlayCommittedRows } from '../model/commits.js'
-import { fail, nextRevision, ok } from '../foundation.js'
+import { asTransitionRejection, fail, nextRevision, ok } from '../foundation.js'
 import { canonicalizeRowSelection, checkSelectionMode, reconcileRowSelectionBinding, rowSelectionScopeError, sameRowSelection } from '../model/selection.js'
 import { canonicalizeTabularStateQuery, getTabularLoadStatus, projectTabularSpans } from '../model/model.js'
 export { getTabularCellSpan, isTabularCellCovered } from '../model/model.js'
@@ -129,7 +129,16 @@ export function resetAccessForQuery(state: TabularAccessState): TabularAccessSta
       })
 }
 
+/** Applies the externally owned values. A value that fails its construction-time check is a rejected transition here. */
 export function prepareControlledDataTableState(
+  model: TabularModel,
+  current: TabularState,
+  values: TabularControlledValues,
+): TabularResult<{ readonly state: TabularState; readonly commands: readonly TabularCommand[] }> {
+  return asTransitionRejection(prepareControlledValues(model, current, values))
+}
+
+function prepareControlledValues(
   model: TabularModel,
   current: TabularState,
   values: TabularControlledValues,

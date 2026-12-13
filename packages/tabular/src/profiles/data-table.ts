@@ -34,7 +34,7 @@ import {
   sameTabularEditValue,
 } from '../model/commits.js'
 import { reconcileGroupSelection, requestGroupSelection, updateGroupSelection, type GroupSelectionEvent } from '../model/group-selection.js'
-import { fail, nextRevision, ok, validateID, visibleRowIndexOf } from '../foundation.js'
+import { asTransitionRejection, fail, nextRevision, ok, validateID, visibleRowIndexOf } from '../foundation.js'
 import {
   announceSettledLoad,
   EMPTY_DETAIL_EXPANSION,
@@ -992,7 +992,7 @@ function changeQuery(
   proposed: TabularResult<TabularQuery>,
 ): TabularResult<{ readonly state: TabularState; readonly commands: readonly DataTableCommand[] }> {
   if (!proposed.ok) return proposed
-  const query = canonicalizeTabularStateQuery(model, proposed.value, state)
+  const query = asTransitionRejection(canonicalizeTabularStateQuery(model, proposed.value, state))
   if (!query.ok) return query
   if (sameTabularQuery(state.query, query.value)) return ok(Object.freeze({ state, commands: Object.freeze([]) }))
   const revisions = nextQueryRevisions(state, query.value)

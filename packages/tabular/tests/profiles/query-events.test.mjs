@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createDataTable } from '../../.verification-dist/profiles/data-table.js'
+import { createDataTable, tryCreateDataTable } from '../../.verification-dist/profiles/data-table.js'
 import { createDataGrid } from '../../.verification-dist/profiles/data-grid.js'
 import { applyTabularQueryEvent } from '../../.verification-dist/source/query.js'
 import { createTabularModel } from '../../.verification-dist/model/model.js'
@@ -130,6 +130,29 @@ test('Q4: sort, filter and group descriptors require the column capability', () 
   const group = { id: 'g', columnID: 'name', policy: 'equality' }
   assert.equal(controller.dispatch({ type: 'set-query', query: { sort: [], filters: [], groups: [group], aggregates: [], pivots: [] } }).error.code, 'missing-column-capability')
   assert.equal(controller.getSnapshot().state.query.sort.length, 0)
+})
+
+test('Q4: a capability rejection from an event is a transition rejection, while construction reports construction', () => {
+  const controller = table()
+  const filter = { id: 'f', scope: 'column', columnID: 'rank', predicate: 'equals', value: 1 }
+  const group = { id: 'g', columnID: 'name', policy: 'equality' }
+  for (const result of [
+    controller.dispatch({ type: 'toggle-column-sort', columnID: 'note', mode: 'replace' }),
+    controller.dispatch({ type: 'set-filter', filter }),
+    controller.dispatch({ type: 'set-query', query: { sort: [], filters: [], groups: [group], aggregates: [], pivots: [] } }),
+  ]) {
+    assert.equal(result.ok, false)
+    assert.equal(result.error.code, 'missing-column-capability')
+    assert.equal(result.error.class, 'transition-rejection')
+  }
+  const query = { sort: [], filters: [filter], groups: [], aggregates: [], pivots: [] }
+  const controlled = createDataTable({ columns, controlled: { query: true }, initialValues: { query: { sort: [], filters: [], groups: [], aggregates: [], pivots: [] } } })
+  const synchronized = controlled.syncControlledValues({ query })
+  assert.equal(synchronized.ok, false)
+  assert.equal(synchronized.error.class, 'transition-rejection')
+  const created = tryCreateDataTable({ columns, initialValues: { query } })
+  assert.equal(created.ok, false)
+  assert.equal(created.error.class, 'construction')
 })
 
 test('Q6: set-filter upserts by id, remove-filter and clear-filters reduce the query', () => {
