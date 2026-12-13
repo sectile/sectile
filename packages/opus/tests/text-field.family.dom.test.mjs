@@ -15,7 +15,7 @@ Object.assign(globalThis, {
   MutationObserver: window.MutationObserver,
 })
 const { createApp, h, nextTick, ref } = await import('vue')
-const { AppProvider, EmailField, PasswordField, SearchField, TelField, UrlField, koMessages } = await import('@sectile/opus')
+const { AppProvider, EmailField, Form, FormField, PasswordField, SearchField, TelField, UrlField, koMessages } = await import('@sectile/opus')
 
 const drain = async () => { for (let turn = 0; turn < 6; turn++) await nextTick(); await new Promise(resolve => setTimeout(resolve, 0)) }
 
@@ -91,6 +91,19 @@ test('the password field reveals and conceals, keeps the value, and conceals on 
   assert.equal(input.type, 'password')
   assert.equal(toggle.getAttribute('aria-pressed'), 'false')
   assert.deepEqual(revealed, [[true, 'toggle'], [false, 'submit']])
+  assert.deepEqual(errors, [])
+})
+
+test('the password toggle is named after the label of its form field unless the field has its own label', async t => {
+  const { container, errors } = await mount(t, () => h(Form, {}, () => [
+    h(FormField, { name: 'next', label: 'New password' }, () => h(PasswordField, { autocomplete: 'new-password' })),
+    h(FormField, { name: 'again', label: 'Confirm password' }, () => h(PasswordField, { autocomplete: 'new-password' })),
+    h(FormField, { name: 'own', label: 'Ignored' }, () => h(PasswordField, { autocomplete: 'new-password', label: 'Own label' })),
+    h(FormField, { name: 'bare' }, () => h(PasswordField, { autocomplete: 'new-password' })),
+    h(PasswordField, { autocomplete: 'current-password' }),
+  ]))
+  const names = [...container.querySelectorAll('button[aria-pressed]')].map(button => button.getAttribute('aria-label'))
+  assert.deepEqual(names, ['Show New password', 'Show Confirm password', 'Show Own label', 'Show password', 'Show password'])
   assert.deepEqual(errors, [])
 })
 

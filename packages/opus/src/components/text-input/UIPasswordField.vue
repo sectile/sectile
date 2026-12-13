@@ -8,6 +8,7 @@ import { useTemplateRef, type Component } from 'vue'
 import UIButton from '../button/UIButton.vue'
 import { definedProps, useInputState, type FormControlProps } from '../shared/control.attributes'
 import type { ControlSize } from '../shared/control.style'
+import { useFormFieldLabel } from '../shared/field-label'
 import { useMessages } from '../shared/opus.messages'
 import { textElementIn } from './text-field.composition'
 import type { InputFieldExpose } from './text-input.contracts'
@@ -46,6 +47,8 @@ const emit = defineEmits<{
 }>()
 const frame = useTemplateRef<InstanceType<typeof UITextFieldFrame>>('frame')
 const messages = useMessages('textInput', textInputMessages)
+// Without its own `label` the toggle is named after the label of the enclosing form field, so two fields differ.
+const fieldLabel = useFormFieldLabel()
 const state = useInputState({ get disabled() { return disabled }, get readonly() { return readonly } })
 defineExpose<InputFieldExpose>({
   get element() { return textElementIn(frame.value?.$el) as HTMLInputElement | undefined },
@@ -84,7 +87,7 @@ function inputBindings(attrs: Record<string, unknown>) {
       <template v-if="$slots['leading']" #leading><slot name="leading" /></template>
       <PasswordFieldInput v-bind="inputBindings($attrs)" class="opus-input__control" />
       <template v-if="revealable" #trailing>
-        <PasswordFieldToggle v-slot="{ revealed: shown }" as-child :label="messages.showPassword(label)">
+        <PasswordFieldToggle v-slot="{ revealed: shown }" as-child :label="messages.showPassword(label ?? fieldLabel())">
           <UIButton layout="field-action" variant="ghost" size="sm" :icon="shown ? Eye : EyeOff" />
         </PasswordFieldToggle>
       </template>

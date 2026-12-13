@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { FormDescription, FormField, FormLabel, FormMessage, type FormFieldProps, type FormFieldSlotProps } from '@sectile/vue/form'
 import { definedProps } from '../shared/control.attributes'
+import { provideFormFieldLabel } from '../shared/field-label'
 import { useMessages } from '../shared/opus.messages'
 import { formMessages } from './form.messages'
 
@@ -8,6 +9,7 @@ const { label, description, ...fieldProps } = defineProps<FormFieldProps & {
   label?: string | undefined
   description?: string | undefined
 }>()
+provideFormFieldLabel(() => label || undefined)
 
 defineSlots<{
   default?(state: FormFieldSlotProps): unknown
