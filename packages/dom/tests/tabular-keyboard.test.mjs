@@ -170,6 +170,36 @@ test('DOM selection modes: single replaces on Space and ignores range and select
   } finally { void multiple.cleanup() }
 })
 
+test('DOM arrow keys on the radio of a row move the grid cursor and never the native radio group', () => {
+  const { window, document, connection, cells, cleanup } = mount(createDataGrid, { selectionMode: 'single' })
+  try {
+    const radios = ['r1', 'r2', 'r6'].map(rowID => {
+      const input = document.createElement('input')
+      cells.get(`${rowID}:name`).append(input)
+      connection.bindRowSelectionControl(input, { rowID })
+      return input
+    })
+    assert.equal(radios[0].type, 'radio')
+    connection.handleEvent({ type: 'focus-cell', cell: at('r1', 'name') })
+    const down = press(window, radios[0], 'ArrowDown')
+    assert.equal(down.defaultPrevented, true, 'the browser would check the next radio of the group')
+    assert.deepEqual(current(connection), at('r2', 'name'))
+    assert.deepEqual(selected(connection), [], 'moving never changes the selection')
+    assert.deepEqual(radios.map(input => input.checked), [false, false, false])
+    assert.equal(press(window, radios[1], 'ArrowRight').defaultPrevented, true)
+    assert.deepEqual(current(connection), at('r2', 'score'))
+    // At the last row the grid refuses the move, and the radio group still must not take the key.
+    connection.handleEvent({ type: 'focus-cell', cell: at('r6', 'name') })
+    assert.equal(press(window, radios[2], 'ArrowDown').defaultPrevented, true)
+    assert.deepEqual(current(connection), at('r6', 'name'))
+    // A radio that the host put in a cell by itself keeps its own arrow keys.
+    const own = document.createElement('input')
+    own.type = 'radio'
+    cells.get('r3:score').append(own)
+    assert.equal(press(window, own, 'ArrowDown').defaultPrevented, false)
+  } finally { void cleanup() }
+})
+
 test('DOM selection controls follow the selection rules and the bulk target selects the current page', () => {
   const blocked = new Set(['r2'])
   const { window, document, connection, cleanup } = mount(createDataGrid, { isRowSelectable: (rowID) => !blocked.has(rowID) })

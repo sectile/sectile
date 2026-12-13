@@ -107,6 +107,7 @@ import {
   prepareFilterControlBinding,
 } from '../bindings/query-controls.js'
 import {
+  createRowSelectionGroup,
   setRowSelectionControlAttributes,
   rowSelectionControlRole,
   rowSelected,
@@ -160,6 +161,7 @@ export class DOMTabularGrid<
   readonly #tree: boolean
   readonly #ownsController: boolean
   readonly #scope = new BindingScope()
+  readonly #selectionGroup = createRowSelectionGroup()
   readonly #columns: TabularColumnSurface
   readonly #rows = new Map<string, { readonly element: HTMLElement; readonly options: GridDOMRowOptions }>()
   readonly #cells = new Map<string, GridDOMCellRegistration>()
@@ -558,6 +560,7 @@ export class DOMTabularGrid<
         checked: rowSelected(rowSelection, options.rowID),
         disabled: rowSelectionDisabled(selection, options.rowID, options.disabled),
         role: rowSelectionControlRole(selection),
+        group: this.#selectionGroup,
       })
     }
     const activate = (shiftKey: boolean): void => {
@@ -1338,8 +1341,12 @@ export class DOMTabularGrid<
       return
     }
     // Cell actions retain native activation while arrow keys leave their action
-    // and return to grid navigation. Other embedded inputs own their keys.
-    if (!ownsFocus && (arrow === undefined || modified || (event.target as HTMLElement | null)?.tagName !== 'BUTTON')) return
+    // and return to grid navigation. A row's radio is an action too: its native arrow keys would move
+    // the checked row through the browser's radio group, which the grid's own selection owns. Other
+    // embedded inputs own their keys.
+    if (!ownsFocus && (arrow === undefined || modified || !isCellAction(event.target))) return
+    // Even a move the grid refuses, at an edge, must not fall through to the radio group.
+    if (!ownsFocus && (event.target as HTMLElement).tagName === 'INPUT') event.preventDefault()
     const edit = this.getSnapshot().edit
     if (edit.kind === 'editing') {
       if (modified) return
@@ -1517,6 +1524,12 @@ const KEEP_SETTLEMENT: DataGridEditSettlement = Object.freeze({ kind: 'keep' })
 const ARROW_DIRECTIONS: Readonly<Record<string, 'left' | 'right' | 'up' | 'down' | undefined>> = Object.freeze({
   ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down',
 })
+/** A button in a cell, or the row's own radio, lends the plain arrows to the grid. */
+function isCellAction(target: EventTarget | null): boolean {
+  const element = target as HTMLElement | null
+  return element?.tagName === 'BUTTON'
+    || (element?.tagName === 'INPUT' && (element as HTMLInputElement).type === 'radio' && element.getAttribute('data-part') === 'row-selection-control')
+}
 /** Rows a page key moves when the layout cannot say how many fit, as in a detached or unstyled tree. */
 const FALLBACK_PAGE_ROWS = 10
 

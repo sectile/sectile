@@ -44,14 +44,26 @@ export function rowSelectionControlRole(rules: TabularSelectionRules): 'radio' |
   return rules.mode === 'single' ? 'radio' : 'checkbox'
 }
 
+let nextRowSelectionGroup = 0
+
+/**
+ * A name for the radios of one table. The browser groups radios of a document by name, so a name shared by two
+ * tables would uncheck one table's radio when the other's is chosen and carry arrow keys across them.
+ */
+export function createRowSelectionGroup(): string {
+  return `sectile-row-selection-${nextRowSelectionGroup++}`
+}
+
 export function setRowSelectionControlAttributes(
   element: HTMLElement,
-  state: { readonly checked: boolean; readonly disabled: boolean; readonly role: 'radio' | 'checkbox' },
+  state: { readonly checked: boolean; readonly disabled: boolean; readonly role: 'radio' | 'checkbox'; readonly group: string },
 ): void {
-  const { checked, disabled, role } = state
+  const { checked, disabled, role, group } = state
   if (element.tagName === 'INPUT') {
     const input = element as HTMLInputElement
     if (input.type !== role) input.type = role
+    // The radios of a table are one group of their own; a checkbox keeps the name its host gave it.
+    if (role === 'radio' && input.name !== group) input.name = group
     input.checked = checked
     input.indeterminate = false
     input.disabled = disabled

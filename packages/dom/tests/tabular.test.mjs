@@ -509,6 +509,36 @@ test('DOM DataTable row controls of a single-row selection are radios and those 
   assert.deepEqual(roles('multiple'), { type: 'checkbox', checked: true, role: 'checkbox', aria: 'false' })
 })
 
+test('DOM Tabular names the radios of each table after the table so two tables never share a native radio group', () => {
+  const window = new Window()
+  const radios = (create, bind, options) => {
+    const connection = create({ columns, ...options })
+    assert.equal(connection.synchronizeView(clientResponse(connection.controller)).ok, true)
+    const inputs = ['r1', 'r2'].map(rowID => {
+      const input = window.document.createElement('input')
+      window.document.body.append(input)
+      connection[bind](input, { rowID })
+      return input
+    })
+    return { connection, inputs }
+  }
+  const first = radios(createDataTable, 'bindSelectionControl', { table: window.document.createElement('table'), selectionMode: 'single' })
+  const second = radios(createDataTable, 'bindSelectionControl', { table: window.document.createElement('table'), selectionMode: 'single' })
+  const grid = radios(createDataGrid, 'bindRowSelectionControl', { root: window.document.createElement('div'), selectionMode: 'single' })
+  const names = [first, second, grid].map(({ inputs }) => inputs.map(input => input.name))
+  for (const [one, two] of names) assert.equal(one, two, 'the radios of one table are one group')
+  assert.equal(new Set(names.map(([name]) => name)).size, 3, 'each table has a group of its own')
+  assert.notEqual(names[0][0], '')
+  // Choosing in one table leaves the other table's checked radio checked, as the browser groups by name.
+  first.connection.handleEvent({ type: 'toggle-row-selection', rowID: 'r1' })
+  second.connection.handleEvent({ type: 'toggle-row-selection', rowID: 'r2' })
+  assert.deepEqual([first.inputs[0].checked, second.inputs[1].checked], [true, true])
+
+  const multiple = radios(createDataTable, 'bindSelectionControl', { table: window.document.createElement('table'), selectionMode: 'multiple' })
+  assert.deepEqual(multiple.inputs.map(input => input.name), ['', ''], 'a checkbox keeps the name its host gives it')
+  for (const { connection } of [first, second, grid, multiple]) connection.disconnect()
+})
+
 test('DOM Tabular generic checkbox controls own Space while native controls keep one activation path', () => {
   const window = new Window()
   const table = createDataTable({ columns, table: window.document.createElement('table') })

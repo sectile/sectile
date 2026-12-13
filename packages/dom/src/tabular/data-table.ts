@@ -89,6 +89,7 @@ import {
   prepareFilterControlBinding,
 } from './bindings/query-controls.js'
 import {
+  createRowSelectionGroup,
   setRowSelectionControlAttributes,
   rowSelectionControlRole,
   rowSelected,
@@ -446,6 +447,7 @@ class DOMDataTable implements DataTableConnection {
   readonly #options: DataTableConnectionOptions
   readonly #ownsController: boolean
   readonly #scope = new BindingScope()
+  readonly #selectionGroup = createRowSelectionGroup()
   readonly #columns: TabularColumnSurface
   readonly #rows = new Map<string, { readonly element: HTMLTableRowElement; readonly options: DataTableRowOptions }>()
   readonly #cells = new Map<string, DataTableCellRegistration>()
@@ -763,6 +765,7 @@ class DOMDataTable implements DataTableConnection {
         checked: rowSelected(rowSelection, options.rowID),
         disabled: rowSelectionDisabled(selection, options.rowID, options.disabled),
         role: rowSelectionControlRole(selection),
+        group: this.#selectionGroup,
       })
     }
     const activate = (shiftKey: boolean): void => {

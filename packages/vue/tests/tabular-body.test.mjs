@@ -381,6 +381,17 @@ test('single mode, unselectable rows, the page control and the exposed cursor me
     const checkboxes = [...host.querySelectorAll('[data-part="selection-control"]')]
     assert.equal(checkboxes.length, 3)
     assert.deepEqual(checkboxes.map((box) => box.getAttribute('type')), ['radio', 'radio', 'radio'], 'a single selection renders radios')
+    const group = new Set(checkboxes.map((box) => box.getAttribute('name')))
+    assert.equal(group.size, 1, 'the radios of one table are one native group')
+    assert.notEqual([...group][0], null)
+    const otherHost = document.createElement('div'); document.body.append(otherHost)
+    const other = mount({ use: { selectionMode: 'single' } }, { kind: 'visible-rows' })
+    try {
+      other.app.mount(otherHost); await waitFor(() => other.controller().status.value, 'ready'); await nextTick()
+      const otherNames = new Set([...otherHost.querySelectorAll('[data-part="selection-control"]')].map((box) => box.getAttribute('name')))
+      assert.equal(otherNames.size, 1)
+      assert.notEqual([...otherNames][0], [...group][0], 'two tables on one page never share a radio group')
+    } finally { other.app.unmount(); otherHost.remove() }
     assert.deepEqual(checkboxes.map((box) => box.hasAttribute('disabled') || box.getAttribute('aria-disabled') === 'true'), [false, true, false], 'an unselectable row disables its control')
     const bulk = host.querySelector('[data-part="bulk-selection-control"]')
     assert.ok(bulk.hasAttribute('disabled') || bulk.getAttribute('aria-disabled') === 'true', 'single mode has no page gesture')
