@@ -217,19 +217,27 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
   /** The buttons a header holds beside its title, which its minimum width has to leave room for. */
   const actionCount = (column: TableColumn<ID>) =>
     (column.sortable !== false ? 1 : 0) + (props.filterPopover && column.filterable !== false ? 1 : 0) + (props.columnMenu ? 1 : 0)
+  /** The least inline size a header keeps: 72 pixels for the title, 28 for each button and 24 of padding. */
+  const headerFloor = (column: TableColumn<ID>) => 72 + 28 * actionCount(column) + 24
   /**
    * A grid lays every row out by the same column sizes, so a column without a size shares the free width
-   * equally and never gets narrower than its title and buttons: 72 pixels for the title plus 28 for each button.
+   * equally and never gets narrower than its title and buttons.
    */
   const gridSizing = (column: TableColumn<ID>) => mode === 'grid'
-    ? { minSize: 72 + 28 * actionCount(column) + 24, ...column.size === undefined ? { grow: 1 } : {} }
+    ? { minSize: headerFloor(column), ...column.size === undefined ? { grow: 1 } : {} }
     : {}
+  /**
+   * A pinned table column takes a fixed size so its offset is known, 120 pixels unless the column says otherwise
+   * (which is how a column pinned from the menu is sized too). The floor keeps that size from cutting its title
+   * between the header's buttons.
+   */
+  const tableSizing = (column: TableColumn<ID>) => mode === 'table' ? { minSize: headerFloor(column) } : {}
   /**
    * A table lays its columns out by one fixed layout, so without a floor a narrow frame squeezes every column
    * to nothing; the table keeps the width its columns need and its scroll region scrolls instead.
    */
   const tableFloor = computed(() => mode === 'table'
-    ? (selectable ? 48 : 0) + displayedColumns(visibleColumnIDs()).reduce((sum, column) => sum + Math.max(column.size ?? 0, 72 + 28 * actionCount(column) + 24), 0)
+    ? (selectable ? 48 : 0) + displayedColumns(visibleColumnIDs()).reduce((sum, column) => sum + Math.max(column.size ?? 0, headerFloor(column)), 0)
     : 0)
   const columns = computed<readonly TabularColumnDefinition[]>(() => [
     // The selection column leads the table, and it is pinned with any column that is pinned to the start so it stays first.
@@ -239,6 +247,7 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
     // The label names the column in an export's header row.
     label: column.label,
     ...gridSizing(column),
+    ...tableSizing(column),
     capabilities: capabilitiesOf(column),
     // Numbers and dates read best from the largest or latest value down, so their first sort goes that way.
     ...(column.type === undefined || column.type === 'text' ? {} : { sortComparator: column.type }),

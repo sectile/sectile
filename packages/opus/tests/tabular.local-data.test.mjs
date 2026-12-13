@@ -261,6 +261,26 @@ test('a local table pins its selection column with the first data column pinned 
   assert.deepEqual(pins(), ['$select:start', 'c:start', 'a:null', 'b:null'])
 })
 
+// A pinned column takes a fixed size so its sticky offset is known; the default of 120 pixels leaves a title of
+// a header with sort, filter and menu buttons almost no room, so a local table gives it the room those buttons need.
+for (const [name, component] of [['table', DataTable], ['grid', DataGrid]]) {
+  test(`a pinned column of a local ${name} is as wide as its title and header buttons need`, async t => {
+    const data = createTableData({
+      columns: [{ id: 'a', label: 'Alpha', pin: 'start' }, { id: 'b', label: 'Beta' }, { id: 'c', label: 'Gamma' }],
+      rows: [{ id: 'r1', cells: { a: 'a1', b: 'b1', c: 'c1' } }],
+    })
+    const container = mount(t, () => h(component, { data, label: 'People', columnMenu: TabularColumnMenu, filterPopover: TabularFilterPopover }))
+    await settle()
+    const root = container.querySelector('[data-part="root"]')
+    const style = root.getAttribute('style') ?? ''
+    // The sort, filter and column menu buttons: 72 pixels for the title, 28 for each button and 24 of padding.
+    const floor = 72 + 28 * 3 + 24
+    const sizes = Array.from(style.matchAll(/--sectile-column-size-\d+:\s*(\d+(?:\.\d+)?)px/g), match => Number(match[1]))
+    assert.ok(sizes.length > 0, `the layout writes the column sizes, style is "${style}"`)
+    assert.ok(sizes[0] >= floor, `the pinned column is ${sizes[0]} pixels wide, below the ${floor} its header needs`)
+  })
+}
+
 test('an export lists the columns in the order the table displays them', async t => {
   const blobs = []
   const { createObjectURL, revokeObjectURL } = URL
