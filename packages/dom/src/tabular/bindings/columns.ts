@@ -137,7 +137,8 @@ export class TabularColumnSurface {
     const columnID = options.columnID
     const step = options.step ?? 8
     const definition = () => host.definitions().get(columnID)
-    const minimum = (): number => definition()?.minSize ?? TABULAR_MIN_COLUMN_SIZE
+    // A declared maximum wins over the default and a declared minimum, as it does when a size is clamped.
+    const minimum = (): number => Math.min(definition()?.minSize ?? TABULAR_MIN_COLUMN_SIZE, definition()?.maxSize ?? Number.POSITIVE_INFINITY)
     const autoSize = (): boolean => options.autoSize ?? definition()?.autoSize === true
     const direction = (): 'ltr' | 'rtl' => element.ownerDocument.defaultView?.getComputedStyle(element).direction === 'rtl' ? 'rtl' : 'ltr'
     element.setAttribute('role', 'separator')

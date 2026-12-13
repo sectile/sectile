@@ -142,10 +142,22 @@ export function projectedGridColumns(projection: GridDOMProjection, snapshot: Ta
   return indexes
 }
 
+// The visible columns in grid order, built once per immutable partition object: spans ask for it once per cell.
+const orderedColumns = new WeakMap<GridDOMProjection['columns'], readonly TabularColumnID[]>()
+
+function orderedColumnIDs(columns: GridDOMProjection['columns']): readonly TabularColumnID[] {
+  let ordered = orderedColumns.get(columns)
+  if (ordered === undefined) {
+    ordered = [...columns.start, ...columns.center, ...columns.end]
+    orderedColumns.set(columns, ordered)
+  }
+  return ordered
+}
+
 /** The columns a column-spanned cell covers, itself first, from its one-based projected column index. */
 export function spannedColumnIDs(projection: GridDOMProjection, columnIndex: number, count: number): readonly TabularColumnID[] {
   const first = Math.abs(columnIndex) - 1
-  return [...projection.columns.start, ...projection.columns.center, ...projection.columns.end].slice(first, first + count)
+  return orderedColumnIDs(projection.columns).slice(first, first + count)
 }
 
 const NO_COLUMNS: readonly TabularColumnID[] = Object.freeze([])
@@ -158,7 +170,7 @@ const NO_COLUMNS: readonly TabularColumnID[] = Object.freeze([])
 export function omittedColumnIDsBefore(projection: GridDOMProjection, rowID: TabularRowID, columnIndex: number | undefined): readonly TabularColumnID[] {
   const covered = columnIndex === undefined || projection.spans.count === 0 ? undefined : projection.spans.cells.get(rowID)
   if (covered === undefined || columnIndex === undefined) return NO_COLUMNS
-  const ordered = [...projection.columns.start, ...projection.columns.center, ...projection.columns.end]
+  const ordered = orderedColumnIDs(projection.columns)
   const lead: TabularColumnID[] = []
   for (let index = Math.abs(columnIndex) - 2; index >= 0; index -= 1) {
     const span = covered.get(ordered[index]!)

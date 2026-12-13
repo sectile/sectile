@@ -5,6 +5,7 @@ import { createClientTabularSource, resolveClientTabularRequest } from '@sectile
 import { createDataGrid } from '../.verification-dist/tabular/data-grid.js'
 import { createDataTable } from '../.verification-dist/tabular/data-table.js'
 import { columnMoveAllowed } from '../.verification-dist/tabular/projection.js'
+import { omittedColumnIDsBefore, spannedColumnIDs } from '../.verification-dist/tabular/grid/data-grid.attributes.js'
 
 const schema = [
   { id: 'a', label: 'Alpha', capabilities: ['sort'], size: 100, minSize: 40, maxSize: 400, autoSize: true },
@@ -216,6 +217,18 @@ test('DOM DataTable whose columns all have a size is exactly their sum wide', ()
   assert.equal(property(table, '--sectile-columns-size'), '160px')
   connection.disconnect()
   assert.equal(property(table, '--sectile-columns-size'), '')
+})
+
+test('DOM column resize handle never reports a minimum above its maximum', () => {
+  const env = setup()
+  const columns = [{ id: 'a', label: 'Alpha', size: 16, maxSize: 16 }, { id: 'b', label: 'Beta', size: 100 }]
+  const { connection, headers } = mountGrid(env, { columns })
+  const handle = env.window.document.createElement('div')
+  headers.get('a').append(handle)
+  connection.bindColumnResizeHandle(handle, { columnID: 'a' })
+  assert.equal(handle.getAttribute('aria-valuemax'), '16')
+  assert.equal(handle.getAttribute('aria-valuemin'), '16', 'a maximum below the default minimum bounds the minimum')
+  connection.disconnect()
 })
 
 test('DOM column resize keys follow the ADR: arrows, Shift, Home, End and Escape', () => {
@@ -516,6 +529,19 @@ test('DOM column reorder drag marks a gap Tabular would refuse and leaves the or
   assert.equal(center(), 'dbc', 'the allowed drop moves the column')
   for (const dispose of release) dispose()
   connection.disconnect()
+})
+
+test('DOM span projection orders the visible columns once per partition object', () => {
+  let walks = 0
+  const counted = (ids) => Object.assign([...ids], { [Symbol.iterator]: function* () { walks += 1; yield* Array.prototype[Symbol.iterator].call(this) } })
+  const columns = { start: counted(['a']), center: counted(['b', 'c']), end: counted(['d']) }
+  const covered = new Map([['b', { owner: { rowID: 'r0' } }], ['c', { owner: { rowID: 'r0' } }]])
+  const projection = { columns, spans: { count: 1, cells: new Map([['r1', covered]]) } }
+  for (let call = 0; call < 5; call += 1) {
+    assert.deepEqual(spannedColumnIDs(projection, 2, 2), ['b', 'c'])
+    assert.deepEqual(omittedColumnIDsBefore(projection, 'r1', 4), ['c', 'b'])
+  }
+  assert.equal(walks, 3, 'each partition is walked once however many cells ask')
 })
 
 test('DOM column drop admission keeps header groups contiguous and inside one pin region', () => {
