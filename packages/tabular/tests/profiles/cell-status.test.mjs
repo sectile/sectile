@@ -253,6 +253,23 @@ test('GROUP-03: a collapse the source fails keeps the group expanded with an err
   tree.dispose()
 })
 
+test('GROUP-03b: a cursor row toggle without a stated state toggles what the view shows, so a failed collapse is retried', () => {
+  const treeColumns = [{ id: 'name', capabilities: ['group'] }]
+  const group = (id, expanded) => ({ kind: 'group', id, parentGroupID: null, depth: 0, expanded, cells: { name: id } })
+  const child = { kind: 'leaf', id: 'l1', cells: { name: 'Leaf' } }
+  const tree = createDataTreeGrid({ columns: treeColumns, initialValues: { expansion: ['g1', 'g2'] } })
+  const reply = (answered) => tree.synchronizeView(createTabularViewResponse(pendingOf(tree), { columns: treeColumns, rows: answered }))
+  assert.equal(reply([group('g1', true), child, group('g2', true)]).ok, true)
+  assert.equal(tree.dispatch({ type: 'focus-cell', cell: cell('g1', 'name') }).ok, true)
+  assert.equal(tree.dispatch({ type: 'set-expansion', expansion: ['g2'] }).ok, true)
+  assert.equal(tree.failRequest(pendingOf(tree).requestID, { error: new Error('collapse refused') }).ok, true)
+  assert.deepEqual([...stateOf(tree).expansion], ['g2'], 'the request left the group collapsed while the view shows it open')
+  assert.equal(tree.dispatch({ type: 'set-cursor-row-expanded' }).ok, true)
+  assert.deepEqual([...stateOf(tree).expansion], ['g2'], 'the toggle collapses the group the view shows open')
+  assert.deepEqual([...getTabularGroupStatuses(tree.getSnapshot().tabular)], [['g1', 'loading']])
+  tree.dispose()
+})
+
 test('GROUP-04: a request that changes the grouping does not mark the groups of the old grouping', () => {
   const treeColumns = [{ id: 'name', capabilities: ['group'] }, { id: 'team', capabilities: ['group'] }]
   const group = (id) => ({ kind: 'group', id, parentGroupID: null, depth: 0, expanded: true, cells: { name: id, team: null } })

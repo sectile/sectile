@@ -10,13 +10,13 @@ function leaves(count) {
   return Array.from({ length: count }, (_, index) => ({ kind: 'leaf', id: `r${index + 1}`, cells: { a: index, b: index, c: index } }))
 }
 
-function load(controller, rows, schemaColumns = columns) {
+function load(controller, rows, schemaColumns = columns, viewRevision = 1) {
   const request = controller.getSnapshot().tabular.state.requestState.pendingRequest
   assert.notEqual(request, null)
   const leafCount = rows.length
   assert.equal(controller.synchronizeView({
     ...request,
-    viewRevision: 1,
+    viewRevision,
     matchingLeafCount: { kind: 'known', value: leafCount },
     visibleRowCount: { kind: 'known', value: rows.length },
     rows,
@@ -189,6 +189,8 @@ test('KEY-10: set-cursor-row-expanded opens, closes and toggles the group row un
     },
   })
   load(controller, tree, [{ id: 'a', capabilities: ['group'] }, { id: 'b' }, { id: 'c' }])
+  focus(controller, 'r1', 'a')
+  assert.equal(controller.dispatch({ type: 'set-cursor-row-expanded', open: false }).ok, false, 'a leaf row has nothing to collapse')
   focus(controller, 'g1', 'a')
   const expansion = () => [...controller.getSnapshot().tabular.state.expansion]
   assert.equal(controller.dispatch({ type: 'set-cursor-row-expanded', open: true }).ok, true)
@@ -196,11 +198,10 @@ test('KEY-10: set-cursor-row-expanded opens, closes and toggles the group row un
   assert.equal(controller.dispatch({ type: 'set-cursor-row-expanded', open: true }).ok, true)
   assert.deepEqual(expansion(), ['g1'], 'opening an open row keeps one entry')
   assert.equal(controller.dispatch({ type: 'set-cursor-row-expanded' }).ok, true)
-  assert.deepEqual(expansion(), [], 'omitting open toggles')
+  assert.deepEqual(expansion(), [], 'omitting open toggles what the view shows')
+  load(controller, [{ ...tree[0], expanded: false }], [{ id: 'a', capabilities: ['group'] }, { id: 'b' }, { id: 'c' }], 2)
   assert.equal(controller.dispatch({ type: 'set-cursor-row-expanded' }).ok, true)
   assert.deepEqual(expansion(), ['g1'])
-  focus(controller, 'r1', 'a')
-  assert.equal(controller.dispatch({ type: 'set-cursor-row-expanded', open: false }).ok, false, 'a leaf row has nothing to collapse')
   controller.dispose()
 })
 

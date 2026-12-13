@@ -234,7 +234,7 @@ export type GridInteractionEvent =
   /** Settles the edit with `value`: it leaves editing at once and issues the commit, which the source answers later. */
   | { readonly type: 'commit-edit'; readonly value: TabularWireValue }
   | { readonly type: 'cancel-edit'; readonly reason: GridEditCancelReason }
-  | { readonly type: 'set-row-expanded'; readonly rowID: TabularGroupID; readonly open: boolean }
+  | { readonly type: 'set-row-expanded'; readonly rowID: TabularGroupID; readonly open?: boolean }
   /** DataTreeGrid only: opens, closes (`open`) or toggles (omitted) the group row the cursor is on. */
   | { readonly type: 'set-cursor-row-expanded'; readonly open?: boolean }
   /**
@@ -416,7 +416,7 @@ class GridProfileRuntime implements GridProfileController {
       if (rowID === undefined) return profileFailure('Expanding a row requires a cursor.')
       const open = event.open
       if (open !== undefined && typeof open !== 'boolean') return profileFailure('open must be a boolean when stated.')
-      return this.#setRowExpanded(rowID, open ?? !this.#snapshot.tabular.state.expansion.includes(rowID))
+      return this.#setRowExpanded(rowID, open)
     }
     if (isInteractionEvent(event)) return this.#dispatchInteraction(event)
 
@@ -663,13 +663,14 @@ class GridProfileRuntime implements GridProfileController {
     return freezeEditing(cursor, { entry: 'preserve', baseValue: change.baseValue, draft: change.value, error: record.error ?? FAILED_COMMIT_ERROR })
   }
 
-  #setRowExpanded(rowID: TabularGroupID, open: boolean): TabularResult<GridProfileUpdate> {
+  /** A stated `open` is requested as given; an omitted one toggles what the accepted view shows, not what a pending or failed request asked. */
+  #setRowExpanded(rowID: TabularGroupID, open: boolean | undefined): TabularResult<GridProfileUpdate> {
     if (this.#kind !== 'data-tree-grid') return profileFailure('DataGrid does not own hierarchical expansion.')
     const base = this.#base.getProjection()
     const row = this.#domainFor(this.#snapshot, base).rowByID.get(rowID)?.row
     if (row?.kind !== 'group') return profileFailure('Tree-grid expansion requires a projected group row.')
     const current = this.#snapshot.tabular.state.expansion
-    const next = open
+    const next = (open ?? !row.expanded)
       ? current.includes(rowID) ? current : Object.freeze([...current, rowID])
       : Object.freeze(current.filter((id) => id !== rowID))
     return this.dispatch({ type: 'set-expansion', expansion: next })

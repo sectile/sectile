@@ -337,10 +337,10 @@ export function gridDetailDisclosureAttributes(
 
 /**
  * Whether a group row is open as the accepted view shows it, which is what the row's own `aria-expanded`
- * states and what its disclosure toggles. The requested expansion leads only while the row is not loaded:
- * a pending or failed request keeps the last good view, so the requested state would contradict the row.
+ * states. The requested expansion leads only while the row is not loaded: a pending or failed request keeps
+ * the last good view, so the requested state would contradict the row.
  */
-export function gridGroupShownOpen(projection: GridDOMProjection, rowID: TabularGroupID): boolean {
+function gridGroupShownOpen(projection: GridDOMProjection, rowID: TabularGroupID): boolean {
   const row = projectedGridRows(projection.rows, true, projection.rowOffset).get(rowID)?.[0].row
   return row?.kind === 'group' ? row.expanded : expandedGroupIDs(projection.expansion.expandedRowIDs).has(rowID)
 }

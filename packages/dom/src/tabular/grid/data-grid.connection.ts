@@ -81,7 +81,6 @@ import {
   gridDetailCellAttributes,
   gridDetailDisclosureAttributes,
   gridDetailRowAttributes,
-  gridGroupShownOpen,
   gridRowDisclosureAttributes,
   gridEditorAttributes,
   omittedColumnIDsBefore,
@@ -636,8 +635,8 @@ export class DOMTabularGrid<
     }
     const dispose = bindEvent(this.#scope, element, 'click', () => {
       if (!this.#tree || options.disabled === true) return
-      // The disclosure toggles what it states: the view's expansion, which a request still pending or failed has not changed.
-      this.handleEvent({ type: 'set-row-expanded', rowID: options.rowID, open: !gridGroupShownOpen(this.getProjection(), options.rowID) } as Event)
+      // Tabular toggles what the view shows, which a request still pending or failed has not changed.
+      this.handleEvent({ type: 'set-row-expanded', rowID: options.rowID } as Event)
     })
     this.#refreshers.add(update)
     update()
@@ -1476,7 +1475,7 @@ export class DOMTabularGrid<
       // A row that cannot be edited opens or closes with Enter, when the grid has hierarchy.
       const cursor = projection.cursor.current
       if ((cursor !== null && !('kind' in cursor) && this.#hasEditor(cursor) && this.handleEvent({ type: 'begin-edit' } as Event))
-        || (key === 'Enter' && this.#tree && cursor !== null && this.handleEvent({ type: 'set-cursor-row-expanded', open: !gridGroupShownOpen(projection, cursor.rowID) } as Event))) event.preventDefault()
+        || (key === 'Enter' && this.#tree && cursor !== null && this.handleEvent({ type: 'set-cursor-row-expanded' } as Event))) event.preventDefault()
       // Otherwise the cell may hold a widget, such as a menu button; Enter or F2 moves focus into it.
       else if (this.#focusCellWidget()) event.preventDefault()
       return
