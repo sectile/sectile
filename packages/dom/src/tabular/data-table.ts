@@ -63,7 +63,6 @@ import { createLoadAnnouncer, type TabularLoadAnnouncer } from './bindings/annou
 import type { TabularCommitCommand } from './tabular.contracts.js'
 import {
   columnDefinitions,
-  columnMoveAllowed,
   currentView,
   detailDisclosureAttributes,
   detailElementID,
@@ -84,7 +83,7 @@ import {
   NO_TABLE_SPAN,
   tableCellSpanAttributes,
 } from './projection.js'
-import { getTabularCellCommit, getTabularCellDisplayState, getTabularGroupStatuses, getTabularLoadStatus, getTabularRowOffset, projectTabularRows } from '@sectile/tabular/model'
+import { canMoveTabularColumn, getTabularCellCommit, getTabularCellDisplayState, getTabularGroupStatuses, getTabularLoadStatus, getTabularRowOffset, projectTabularRows } from '@sectile/tabular/model'
 import {
   prepareSortTriggerBinding,
   prepareFilterControlBinding,
@@ -493,7 +492,7 @@ class DOMDataTable implements DataTableConnection {
         partitions: () => this.getProjection().columns,
         cells: (columnID) => this.#cellsOfColumn(columnID),
         move: (columnID, target) => this.handleEvent({ type: 'move-column', columnID, target }),
-        allows: (columnID, target) => columnMoveAllowed(this.getSnapshot(), columnID, target),
+        allows: (columnID, target) => canMoveTabularColumn(this.getSnapshot().state.columnState, { columnID, target }),
         changed: () => this.#updated(),
       },
     })

@@ -197,6 +197,57 @@ test('DOM details: focus returns to the current cell when the host removes the c
   } finally { await env.cleanup() }
 })
 
+const settle = async () => { for (let turn = 0; turn < 6; turn += 1) await Promise.resolve() }
+
+// A host that hides a column returns focus to the neighbouring header's button in a microtask after the header
+// went; the focusout of the removed button, the removal and that move run in this order.
+function mountHeaders(env) {
+  const headers = new Map()
+  for (const column of columns.slice(0, 2)) {
+    const header = env.document.createElement('div')
+    const button = env.document.createElement('button')
+    header.append(button)
+    env.root.append(header)
+    env.connection.setColumnHeaderAttributes(header, { columnID: column.id })
+    headers.set(column.id, { header, button })
+  }
+  return headers
+}
+
+test('DOM columns: hiding a column leaves focus on the neighbouring header button instead of the current cell', async () => {
+  const env = mountGrid(createDataGrid)
+  try {
+    const headers = mountHeaders(env)
+    env.connection.handleEvent({ type: 'focus-cell', cell: { rowID: 'r2', columnID: 'score' } })
+    const hidden = headers.get('name')
+    const neighbour = headers.get('score')
+    hidden.button.focus()
+    assert.equal(env.document.activeElement, hidden.button)
+    hidden.button.dispatchEvent(new env.window.FocusEvent('focusout', { bubbles: true, relatedTarget: null }))
+    hidden.header.remove()
+    queueMicrotask(() => neighbour.button.focus())
+    await settle()
+    assert.equal(env.document.activeElement === neighbour.button, true, 'the neighbour keeps focus')
+    assert.equal([...env.cells.values()].includes(env.document.activeElement), false, 'the current cell did not take it')
+  } finally { await env.cleanup() }
+})
+
+test('DOM details: a restore gives way to focus the host moved inside the grid before it ran', async () => {
+  const env = mountGrid(createDataGrid, { initialValues: { detailExpansion: ['r4'] } })
+  try {
+    const detail = mountDetail(env, 'r4')
+    const other = env.document.createElement('button')
+    env.root.append(other)
+    detail.button.focus()
+    env.connection.handleEvent({ type: 'set-row-detail-expanded', rowID: 'r4', open: false })
+    detail.release()
+    removeFocused(env, detail)
+    queueMicrotask(() => other.focus())
+    await settle()
+    assert.equal(env.document.activeElement === other, true, 'the control the host focused keeps focus')
+  } finally { await env.cleanup() }
+})
+
 test('DOM details: focus leaving for the page body without a removal stays there', async () => {
   const env = mountGrid(createDataGrid, { initialValues: { detailExpansion: ['r4'] } })
   try {

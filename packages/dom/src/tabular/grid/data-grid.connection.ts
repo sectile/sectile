@@ -10,7 +10,7 @@ import type {
 } from '../tabular.contracts.js'
 import { createLoadAnnouncer, type TabularLoadAnnouncer } from '../bindings/announcer.js'
 import type { TabularCommitCommand, TabularValueCommitRequest } from '../tabular.contracts.js'
-import { getTabularGroupStatuses, getTabularLoadStatus } from '@sectile/tabular/model'
+import { canMoveTabularColumn, getTabularGroupStatuses, getTabularLoadStatus } from '@sectile/tabular/model'
 import type {
   GridDOMEditorOptions,
   GridDOMCellOptions,
@@ -64,7 +64,6 @@ import {
   changedStatusRows,
   editorErrorElementID,
   columnDefinitions,
-  columnMoveAllowed,
   currentView,
   detailOpen,
   headerRowCount,
@@ -220,7 +219,7 @@ export class DOMTabularGrid<
         partitions: () => this.getProjection().columns,
         cells: (columnID) => this.#cellsOfColumn(columnID),
         move: (columnID, target) => this.handleEvent({ type: 'move-column', columnID, target } as Event),
-        allows: (columnID, target) => columnMoveAllowed(this.#semanticSnapshot(), columnID, target),
+        allows: (columnID, target) => canMoveTabularColumn(this.#semanticSnapshot().state.columnState, { columnID, target }),
         changed: () => this.#updated(),
       },
     })
@@ -262,8 +261,10 @@ export class DOMTabularGrid<
       },
     }, options.clipboard)
     bindEvent(this.#scope, options.root, 'focusin', (event) => {
-      // Focus anywhere in the grid, such as on a button inside a detail or a cell widget, counts as inside; key ownership is narrower.
-      this.#focusInside = this.#options.root.contains(event.target as Node | null)
+      // Focus on a button inside a detail or a cell widget counts as inside; key ownership is narrower. The controls of a
+      // column header belong to the host, which places focus itself when it removes them, so they do not.
+      const target = event.target as Element | null
+      this.#focusInside = this.#options.root.contains(target) && target?.closest('[data-part="column-header"]') == null
       this.#focusTarget(event.target)
     })
     bindEvent(this.#scope, options.root, 'focusout', (event) => this.#focusLeft(event))
@@ -823,7 +824,13 @@ export class DOMTabularGrid<
     return true
   }
 
-  public focusCurrent(): void {
+  public focusCurrent(): void { this.#focusCurrent(false) }
+
+  /**
+   * Moves focus to the current cell, detail or editor in a microtask. A restore only fills a gap, so it
+   * gives way when the host has put focus somewhere by the time the microtask runs.
+   */
+  #focusCurrent(restoring: boolean): void {
     if (!this.#scope.active) return
     const current = this.getProjection().cursor.current
     if (current === null) {
@@ -834,7 +841,7 @@ export class DOMTabularGrid<
       // A render queued by the same change may replace the detail's element first, so it is read when focus moves.
       this.#pendingCell = null
       queueMicrotask(() => {
-        if (!this.#scope.active) return
+        if (!this.#scope.active || (restoring && !this.#focusDropped())) return
         const now = this.getProjection().cursor.current
         const element = now !== null && 'kind' in now ? this.#detailCells.get(now.rowID)?.element : undefined
         if (element === undefined) return
@@ -848,7 +855,7 @@ export class DOMTabularGrid<
     const editor = editorRegistration?.options.disabled === true ? undefined : editorRegistration?.element
     if (editor !== undefined) {
       queueMicrotask(() => {
-        if (!this.#scope.active || this.getSnapshot().edit.kind !== 'editing') return
+        if (!this.#scope.active || this.getSnapshot().edit.kind !== 'editing' || (restoring && !this.#focusDropped())) return
         editor.focus({ preventScroll: true })
         const now = this.getSnapshot().edit
         if (now.kind === 'editing' && now.entry === 'replace' && 'setSelectionRange' in editor && 'value' in editor && editor.type !== 'checkbox') {
@@ -862,7 +869,7 @@ export class DOMTabularGrid<
       this.#pendingCell = null
       // A render queued by the same change may replace the cell's element first, so the element is read when focus moves.
       queueMicrotask(() => {
-        if (!this.#scope.active) return
+        if (!this.#scope.active || (restoring && !this.#focusDropped())) return
         // An edit begun meanwhile moves focus to its editor, and this cell is not where focus belongs.
         if (this.getSnapshot().edit.kind === 'editing') return
         const now = this.getProjection().cursor.current
@@ -1066,17 +1073,22 @@ export class DOMTabularGrid<
     if (target?.isConnected !== true || !this.#options.root.ownerDocument.hasFocus()) return
     queueMicrotask(() => {
       if (!this.#scope.active) return
-      if (target.isConnected) this.#focusInside = false
-      else this.#restoreFocus()
+      if (!target.isConnected) this.#restoreFocus()
+      // Focus that came back into the grid meanwhile, such as a host moving it to a neighbouring control, was recorded by its focusin.
+      else if (!this.#options.root.contains(this.#options.root.ownerDocument.activeElement)) this.#focusInside = false
     })
+  }
+
+  /** Whether no element holds focus, as after the focused one was removed. */
+  #focusDropped(): boolean {
+    const document = this.#options.root.ownerDocument
+    const focused = document.activeElement
+    return focused === null || focused === document.body || focused === document.documentElement
   }
 
   /** Puts focus back on the current cell when a render took it from the grid, as the grid last had it. */
   #restoreFocus(): void {
-    if (!this.#focusInside) return
-    const document = this.#options.root.ownerDocument
-    const focused = document.activeElement
-    if (focused === null || focused === document.body || focused === document.documentElement) this.focusCurrent()
+    if (this.#focusInside && this.#focusDropped()) this.#focusCurrent(true)
   }
 
   #setRowAttributes(

@@ -4,7 +4,6 @@ import { Window } from 'happy-dom'
 import { createClientTabularSource, resolveClientTabularRequest } from '@sectile/tabular/source'
 import { createDataGrid } from '../.verification-dist/tabular/data-grid.js'
 import { createDataTable } from '../.verification-dist/tabular/data-table.js'
-import { columnMoveAllowed } from '../.verification-dist/tabular/projection.js'
 import { omittedColumnIDsBefore, spannedColumnIDs } from '../.verification-dist/tabular/grid/data-grid.attributes.js'
 
 const schema = [
@@ -72,12 +71,13 @@ function mountGrid(env, options = {}) {
     root,
     viewport,
     initialValues: options.initialValues,
+    headers: options.headerNodes,
     columnSizes: options.columnSizes,
     defaultColumnSizes: options.defaultColumnSizes,
     onColumnSizesChange: options.onColumnSizesChange,
     liveRegion: options.liveRegion,
   })
-  assert.equal(connection.synchronizeView(response(connection.controller, options.columns ?? schema)).ok, true)
+  if (options.view !== false) assert.equal(connection.synchronizeView(response(connection.controller, options.columns ?? schema)).ok, true)
   const headers = new Map()
   const cells = new Map()
   for (const column of options.columns ?? schema) {
@@ -86,6 +86,7 @@ function mountGrid(env, options = {}) {
     root.append(header)
     connection.setColumnHeaderAttributes(header, { columnID: column.id })
     headers.set(column.id, header)
+    if (options.view === false) continue
     const cell = window.document.createElement('div')
     root.append(cell)
     assert.equal(connection.registerCell(cell, { cell: { rowID: 'r1', columnID: column.id } }).ok, true)
@@ -541,6 +542,33 @@ test('DOM column reorder drag marks a gap Tabular would refuse and leaves the or
   connection.disconnect()
 })
 
+test('DOM column reorder drag judges header groups declared at creation before the first view', () => {
+  const env = setup()
+  const headerNodes = [
+    { kind: 'group', id: 'g', label: 'G', children: [{ kind: 'column', id: 'a-h', columnID: 'a' }, { kind: 'column', id: 'b-h', columnID: 'b' }] },
+    { kind: 'column', id: 'c-h', columnID: 'c' },
+    { kind: 'column', id: 'd-h', columnID: 'd' },
+  ]
+  const { connection, headers, root } = mountGrid(env, { headerNodes, view: false })
+  assert.equal(connection.getSnapshot().tabular.state.acceptedViewState.kind, 'none', 'no view has arrived')
+  const release = []
+  let index = 0
+  for (const [columnID, header] of headers) {
+    const left = index++ * 100
+    header.getBoundingClientRect = () => ({ left, right: left + 100, top: 0, bottom: 40, width: 100, height: 40, x: left, y: 0, toJSON: () => ({}) })
+    release.push(connection.bindColumnReorder(header, { columnID }))
+  }
+  const pointer = (type, clientX) => (type === 'pointerdown' ? headers.get('d') : root).dispatchEvent(new env.window.PointerEvent(type, { button: 0, buttons: type === 'pointerup' ? 0 : 1, isPrimary: true, pointerId: 1, clientX, clientY: 10, bubbles: true, cancelable: true }))
+  pointer('pointerdown', 350)
+  pointer('pointermove', 110)
+  assert.equal(headers.get('b').getAttribute('data-reorder-drop'), 'before', 'the gap sits inside the group')
+  assert.equal(headers.get('b').getAttribute('data-reorder-drop-allowed'), 'false', 'Tabular refuses the drop, so the marker says so')
+  pointer('pointerup', 110)
+  assert.equal([...connection.getProjection().columns.center].join(''), 'abcd', 'the refused drop moves nothing')
+  for (const dispose of release) dispose()
+  connection.disconnect()
+})
+
 test('DOM span projection orders the visible columns once per partition object', () => {
   let walks = 0
   const counted = (ids) => Object.assign([...ids], { [Symbol.iterator]: function* () { walks += 1; yield* Array.prototype[Symbol.iterator].call(this) } })
@@ -552,22 +580,6 @@ test('DOM span projection orders the visible columns once per partition object',
     assert.deepEqual(omittedColumnIDsBefore(projection, 'r1', 4), ['c', 'b'])
   }
   assert.equal(walks, 3, 'each partition is walked once however many cells ask')
-})
-
-test('DOM column drop admission keeps header groups contiguous and inside one pin region', () => {
-  const columns = ['a', 'b', 'c', 'd'].map((id) => ({ id }))
-  const headers = [
-    { kind: 'group', id: 'g', label: 'G', children: [{ kind: 'column', id: 'a', columnID: 'a' }, { kind: 'column', id: 'b', columnID: 'b' }] },
-    { kind: 'column', id: 'c', columnID: 'c' },
-    { kind: 'column', id: 'd', columnID: 'd' },
-  ]
-  const snapshot = (columnState) => ({ state: { columnState, acceptedViewState: { kind: 'ready', view: { columnSchema: { columns, headers } } } } })
-  const state = { order: ['a', 'b', 'c', 'd'], hidden: [], pinnedStart: [], pinnedEnd: [] }
-  assert.equal(columnMoveAllowed(snapshot(state), 'c', { before: 'd' }), true)
-  assert.equal(columnMoveAllowed(snapshot(state), 'c', { before: 'b' }), false, 'a gap inside a header group splits it')
-  assert.equal(columnMoveAllowed(snapshot(state), 'a', 'end'), true, 'the end of the group keeps the group')
-  assert.equal(columnMoveAllowed(snapshot({ ...state, pinnedStart: ['a'] }), 'b', { before: 'a' }), false, 'a header group does not straddle pin regions')
-  assert.equal(columnMoveAllowed(snapshot({ ...state, pinnedStart: ['c'] }), 'd', { before: 'c' }), false, 'a column does not enter another pin region')
 })
 
 test('DOM DataTable resizes and pins through the same layout without touching cells', () => {
