@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "5dd1ffe09470bd1c7f3bfdd30bd74180ac8dbc4f2aa3bcd6dce61bdc0405e941",
+  "fingerprint": "4f8fec6c9bb1fdee736c2a3bb5d2ebdf1b849a1e1775c5623252b57fe3091d60",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -1027,7 +1027,7 @@
     },
     {
       "path": "dist/components/tabular/UITabularColumnMenu.vue.d.ts",
-      "sha256": "3c9c50e6d0080b9f8e7cef915de42215ac2cf08b79c05172f01d3721f2eed26d"
+      "sha256": "f0640ffa1bf3d6a5b91d81a038c593274923ecd77b7f95468340d3b31fa713d4"
     },
     {
       "path": "dist/components/tabular/UITabularColumnVisibility.vue.d.ts",
@@ -1059,7 +1059,7 @@
     },
     {
       "path": "dist/components/tabular/UITabularFilterPopover.vue.d.ts",
-      "sha256": "4b008ca02ccf1c41277a6471eff8f26fba2c587f61fa19d4bf66c302dd5bfb59"
+      "sha256": "a071b32c8bcba5a073675727854479d06afa28a1a081395023e2c17aec020d68"
     },
     {
       "path": "dist/components/tabular/UITabularFilterSummary.vue.d.ts",
@@ -1219,7 +1219,7 @@
     },
     {
       "path": "dist/components/text-input/text-input.messages.d.ts",
-      "sha256": "f0b8639988ec7bf923905573114cb97d3600b6d00083b0f67cc8ae8fbd515188"
+      "sha256": "1efab29fa31b65511f45613ca229f14f936221fcbc129b689cd6f4ab45721698"
     },
     {
       "path": "dist/components/virtual/virtual.components.d.ts",

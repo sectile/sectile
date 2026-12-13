@@ -375,7 +375,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "a54bef3835685815bf1a1b48e40f0782fa3680b8d8a50a945260a42da4df9f0b",
+  "fingerprint": "13e0a8b2b5d657e3139b40173edd9b5bbcf1f85554609ef6fb5ae6a44da465ef",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -659,7 +659,7 @@
     },
     {
       "path": "dist/password-field.d.ts",
-      "sha256": "e6da73536ab14a639b758ae637801e07c6e26bc98efed342f3bc92e334508465"
+      "sha256": "414b26ebf80379129fc7d9d11c8d42baaa6ad93b75e15bc0d3943018328bf311"
     },
     {
       "path": "dist/pin-input.d.ts",
@@ -703,7 +703,7 @@
     },
     {
       "path": "dist/search-field.d.ts",
-      "sha256": "9d4960f8d1c8f77b7b84759c5c69ac02e63eb0d04976a4d369ca2dad0285f5fc"
+      "sha256": "c30407ff0b47890b631edc4f8734ff82c3be36984bab29ccd57df8c326a62691"
     },
     {
       "path": "dist/select.d.ts",
@@ -739,7 +739,7 @@
     },
     {
       "path": "dist/tabular/bindings/selection.d.ts",
-      "sha256": "f0b0a5d2be49e6ce367742dbfab28a76841d35277ab0a48ced6fbcc1f27a5593"
+      "sha256": "f788f220c1248a17d79155e8a254d9daf05a2f563801a1350143f85733b7fad3"
     },
     {
       "path": "dist/tabular/data-grid.d.ts",
@@ -779,7 +779,7 @@
     },
     {
       "path": "dist/tel-field.d.ts",
-      "sha256": "0a3e5c4d5ca213b3884a3931a956910522ea55c67d07ef5e99fdcbe087ee956d"
+      "sha256": "b36f202b59a66e7ead9a6773395d5f0833046d9b93d8201b1c89bb10f1577739"
     },
     {
       "path": "dist/temporal/calendar.d.ts",
@@ -863,7 +863,7 @@
     },
     {
       "path": "dist/text.d.ts",
-      "sha256": "d8d700dd65249ad240d35299b17a039fe5f52aaba7f845a5fc798ce1734419d3"
+      "sha256": "ca297a95404e8f1e1bb33d64e568bf63a15e4d3f7fb185365e5f17e01031f8b3"
     },
     {
       "path": "dist/text/metrics.d.ts",
@@ -875,7 +875,7 @@
     },
     {
       "path": "dist/text/validity.d.ts",
-      "sha256": "196e9f96d7cbe8c593588c68ce982617b9ded0797049d80ecb52cb7f599ad5aa"
+      "sha256": "6969c000e0572d4cb7b7eeb93e28969517a9ed373f25436d2d5c6d90f08d5b0e"
     },
     {
       "path": "dist/timer.d.ts",
