@@ -440,6 +440,37 @@ test('removing the last chip moves focus to the clear button', async t => {
   assert.equal(document.activeElement, remaining[1], 'the clear button takes focus after the last chip')
 })
 
+// A table built from parts puts its summary wherever the page wants it, not inside the local-data toolbar.
+function mountPartsSummary(t, names) {
+  const controller = useDataTable({ source: summaryResponse })
+  assert.equal(controller.synchronizeView(summaryResponse(controller.getSnapshot().state.requestState.pendingRequest)).ok, true)
+  for (const column of names) {
+    controller.dispatch({ type: 'set-filter', filter: { id: column, scope: 'column', columnID: column, predicate: 'contains', value: 'x' } })
+  }
+  return mount(t, () => h('div', [
+    h(TabularFilterSummary, { controller, labels: { name: 'Name', team: 'Team' } }),
+    h('div', { 'data-opus-tabular-scroll': '' }, ['name', 'team'].map(column => h('button', { 'data-opus-tabular-filter': column }, `Filter ${column}`))),
+  ]))
+}
+
+test('removing the only chip of a summary outside the toolbar moves focus to the filter button of its column', async t => {
+  const container = mountPartsSummary(t, ['team'])
+  await settle()
+  chipButtons(container)[0].click()
+  await settle()
+  assert.equal(container.querySelector('.opus-tabular-filter-summary'), null)
+  assert.equal(document.activeElement?.getAttribute('data-opus-tabular-filter'), 'team')
+})
+
+test('clearing every chip of a summary outside the toolbar moves focus to a filter button beside it', async t => {
+  const container = mountPartsSummary(t, ['name', 'team'])
+  await settle()
+  chipButtons(container)[2].click()
+  await settle()
+  assert.equal(container.querySelector('.opus-tabular-filter-summary'), null)
+  assert.equal(document.activeElement?.getAttribute('data-opus-tabular-filter'), 'name')
+})
+
 test('the range inputs of a filter popover are named after the column, not after the popover button', async t => {
   const data = createTableData({
     columns: [{ id: 'score', label: 'Score', type: 'number' }, { id: 'due', label: 'Due date', type: 'date' }],

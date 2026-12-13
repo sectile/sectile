@@ -56,9 +56,10 @@ async function removeAt(index: number | null) {
   const chip = index === null ? undefined : chips.value[index]
   const toolbar = list.value?.closest('.opus-tabular-toolbar') ?? null
   // A table renders its toolbar right before its own scroll region, and the table may share its parent with
-  // others, so the filter buttons are looked up in that region; a toolbar of another layout keeps its parent.
+  // others, so the filter buttons are looked up in that region; a toolbar of another layout keeps its parent, and
+  // a summary a page placed beside a table built from parts, with no toolbar around it, looks in its own parent.
   const next = toolbar?.nextElementSibling ?? null
-  const scope = next?.hasAttribute('data-opus-tabular-scroll') ? next : toolbar?.parentElement ?? null
+  const scope = next?.hasAttribute('data-opus-tabular-scroll') ? next : (toolbar ?? list.value)?.parentElement ?? null
   dispatch(chip === undefined ? { type: 'clear-filters' } : { type: 'remove-filter', id: chip.id })
   await nextTick()
   const buttons = list.value?.querySelectorAll('button')
