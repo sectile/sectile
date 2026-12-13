@@ -59,21 +59,22 @@ function observe(wrap, text) {
   return chartLabels(wrap).then(labels => ({ labels, tooltip: tooltipTexts(text) }))
 }
 
-function expectedLabels(locale) {
+function expectedLabels(locale, timeZone = 'UTC') {
   const number = new Intl.NumberFormat(locale)
   const decimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 6 })
   const rounded = new Intl.NumberFormat(locale, { maximumSignificantDigits: 6 })
   const exact = new Intl.NumberFormat(locale, { maximumSignificantDigits: 12 })
-  const rowDate = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' })
+  const rowDate = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'short', day: 'numeric', timeZone })
   return {
     boxPlot: ['A', 1000.5, 2000.5, 3000.5, 4000.5, 5000.5].map(value => typeof value === 'number' ? number.format(value) : value).join(', '),
     pie: `A, ${number.format(1234.5)}`,
     histogram: `${exact.format(1000)}–${exact.format(2000)}, ${number.format(1)}`,
     candlestick: [
-      new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(day),
+      new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone }).format(day),
       ...[['Open', 1000.5], ['High', 3000.5], ['Low', 900.5], ['Close', 2000.5]].map(([name, value]) => `${name} ${decimal.format(value)}`),
     ].join(', '),
-    line: `${new Intl.DateTimeFormat(locale, { timeZone: 'UTC' }).format(day)}, Y ${number.format(1234.5)}`,
+    line: `${new Intl.DateTimeFormat(locale, { timeZone }).format(day)}, Y ${number.format(1234.5)}`,
+    tooltipDay: new Intl.DateTimeFormat(locale, { month: 'numeric', day: 'numeric', timeZone }).format(day),
     rowDate: rowDate.format(day),
     rounded: rounded.format(1234.5),
   }
@@ -105,12 +106,26 @@ if (probe) {
   test('chart text follows the temporal provider locale', async () => {
     const wrap = render => h(TemporalProvider, { formatting: { locale: 'de-DE' } }, { default: render })
     const { createChartFormats } = await import('../dist/components/chart/chart-format.js')
-    const { labels, tooltip } = await observe(wrap, { messages: { median: value => value, runningTotal: value => value }, formats: createChartFormats('de-DE') })
+    const { labels, tooltip } = await observe(wrap, { messages: { median: value => value, runningTotal: value => value }, formats: createChartFormats({ locale: 'de-DE', timeZone: 'UTC' }) })
     const german = expectedLabels('de-DE')
     assert.deepEqual(labels, {
       boxPlot: german.boxPlot, pie: german.pie, histogram: german.histogram, candlestick: german.candlestick, line: german.line,
     })
     assert.equal(tooltip.description, german.rounded)
     assert.equal(german.rounded, '1.234,5')
+  })
+
+  test('chart dates and axis labels follow the temporal provider time zone', async () => {
+    const formatting = { locale: 'en-US', timeZone: 'America/Los_Angeles' }
+    const wrap = render => h(TemporalProvider, { formatting }, { default: render })
+    const { createChartFormats } = await import('../dist/components/chart/chart-format.js')
+    const { labels, tooltip } = await observe(wrap, { messages: { median: value => value, runningTotal: value => value }, formats: createChartFormats(formatting) })
+    const zoned = expectedLabels('en-US', formatting.timeZone)
+    // The instant is 2024-01-05T00:00Z, so the same civil day as the axis labels is the 4th in Los Angeles.
+    assert.equal(zoned.tooltipDay, '1/4')
+    assert.equal(tooltip.title, zoned.tooltipDay)
+    assert.equal(tooltip.groupTitle, zoned.tooltipDay)
+    assert.equal(labels.candlestick, zoned.candlestick)
+    assert.equal(labels.line, zoned.line)
   })
 }

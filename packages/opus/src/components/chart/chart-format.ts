@@ -12,25 +12,28 @@ const numberOptions = {
 } as const satisfies Record<string, Intl.NumberFormatOptions | undefined>
 
 const dateOptions = {
-  numeric: { timeZone: 'UTC' },
-  row: { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' },
-  medium: { dateStyle: 'medium', timeZone: 'UTC' },
-  monthDay: { month: 'numeric', day: 'numeric', timeZone: 'UTC' },
-  clock: { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'UTC' },
+  numeric: {},
+  row: { year: 'numeric', month: 'short', day: 'numeric' },
+  medium: { dateStyle: 'medium' },
+  monthDay: { month: 'numeric', day: 'numeric' },
+  clock: { hour: '2-digit', minute: '2-digit', second: '2-digit' },
 } as const satisfies Record<string, Intl.DateTimeFormatOptions>
 
-/** Number and date formats of one locale, built on first use and kept for the life of this object. */
-export interface ChartFormats {
-  readonly locale: string
+/** The locale and time zone of all chart text; the axis labels read the same two values. */
+export interface ChartFormatting { readonly locale: string; readonly timeZone: string }
+
+/** Number and date formats of one locale and time zone, built on first use and kept for the life of this object. */
+export interface ChartFormats extends ChartFormatting {
   number(kind: keyof typeof numberOptions): Intl.NumberFormat
   date(kind: keyof typeof dateOptions): Intl.DateTimeFormat
 }
 
-export function createChartFormats(locale: string): ChartFormats {
+export function createChartFormats({ locale, timeZone }: ChartFormatting): ChartFormats {
   const numbers = new Map<string, Intl.NumberFormat>()
   const dates = new Map<string, Intl.DateTimeFormat>()
   return {
     locale,
+    timeZone,
     number(kind) {
       let format = numbers.get(kind)
       if (!format) numbers.set(kind, format = new Intl.NumberFormat(locale, numberOptions[kind]))
@@ -38,7 +41,7 @@ export function createChartFormats(locale: string): ChartFormats {
     },
     date(kind) {
       let format = dates.get(kind)
-      if (!format) dates.set(kind, format = new Intl.DateTimeFormat(locale, dateOptions[kind]))
+      if (!format) dates.set(kind, format = new Intl.DateTimeFormat(locale, { ...dateOptions[kind], timeZone }))
       return format
     },
   }
@@ -53,7 +56,10 @@ export function useChartLocale(): ComputedRef<string> {
   return computed(() => temporal.value?.locale ?? defaultTemporalFormatting.locale)
 }
 
+/** Instants render in the app's temporal time zone, as the axis labels do, or UTC; never the host's. */
 export function useChartFormats(): ComputedRef<ChartFormats> {
+  const temporal = useTemporalFormatter()
   const locale = useChartLocale()
-  return computed(() => createChartFormats(locale.value))
+  const timeZone = computed(() => temporal.value?.timeZone ?? defaultTemporalFormatting.timeZone)
+  return computed(() => createChartFormats({ locale: locale.value, timeZone: timeZone.value }))
 }

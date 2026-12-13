@@ -225,7 +225,7 @@ export function chartPolylineIdentities(projection: ChartProjection): ReadonlySe
   return ids
 }
 
-const defaultText: ChartTooltipText = { messages: chartMessages, formats: createChartFormats(defaultTemporalFormatting.locale) }
+const defaultText: ChartTooltipText = { messages: chartMessages, formats: createChartFormats(defaultTemporalFormatting) }
 
 function displayValue(formats: ChartFormats, value: AxisValue, axis?: ChartAxisLayout) {
   if (value === null) return null
