@@ -154,16 +154,13 @@ function checkCell(
   return ok(true)
 }
 
-/**
- * The groups a request expands that the view still shows collapsed: the ones whose children are on
- * their way. Cost: O(rows + request expansion), once per request.
- */
-export function groupsAwaitingChildren(request: Pick<TabularRequest, 'expansion'>, view: TabularView | null): readonly TabularGroupID[] {
-  if (view === null || request.expansion.length === 0) return EMPTY_GROUPS
+/** The groups the view shows opposite to the request, if the query is the same. Cost: O(rows) per request. */
+export function groupsAwaitingChange(request: Pick<TabularRequest, 'expansion' | 'queryRevision'>, view: TabularView | null): readonly TabularGroupID[] {
+  if (view === null || view.queryRevision !== request.queryRevision) return EMPTY_GROUPS
   const requested = new Set(request.expansion)
-  const collapsed = new Set<TabularGroupID>()
-  for (const row of view.rows) if (row.kind === 'group' && !row.expanded && requested.has(row.id)) collapsed.add(row.id)
-  return collapsed.size === 0 ? EMPTY_GROUPS : Object.freeze(request.expansion.filter((id) => collapsed.has(id)))
+  const changed: TabularGroupID[] = []
+  for (const row of view.rows) if (row.kind === 'group' && row.expanded !== requested.has(row.id)) changed.push(row.id)
+  return changed.length === 0 ? EMPTY_GROUPS : Object.freeze(changed)
 }
 
 const EMPTY_GROUPS: readonly TabularGroupID[] = Object.freeze([])
@@ -171,8 +168,8 @@ const groupStatusesByRequestState = new WeakMap<object, { readonly view: Tabular
 
 /**
  * Group rows that are loading or failed, or null when none is. A group is loading while a pending
- * request expands it and the accepted view still shows it collapsed; it is in error after that
- * request failed. Retrying is `request-view`. Built once per request state, so a projection reads
+ * request opens or closes it and the accepted view still shows it otherwise; it is in error after
+ * that request failed. Retrying is `request-view`. Built once per request state, so a projection reads
  * it per row in one lookup.
  */
 export function getTabularGroupStatuses(snapshot: Pick<TabularSnapshot, 'state'>): ReadonlyMap<TabularGroupID, TabularGroupStatus> | null {
@@ -184,7 +181,7 @@ export function getTabularGroupStatuses(snapshot: Pick<TabularSnapshot, 'state'>
   let statuses: Map<TabularGroupID, TabularGroupStatus> | null = null
   const groups = requestState.kind === 'failed'
     ? requestState.failedGroups
-    : groupsAwaitingChildren(requestState.pendingRequest, view)
+    : groupsAwaitingChange(requestState.pendingRequest, view)
   if (groups.length > 0) {
     statuses = new Map()
     for (const id of groups) statuses.set(id, requestState.kind === 'failed' ? 'error' : 'loading')

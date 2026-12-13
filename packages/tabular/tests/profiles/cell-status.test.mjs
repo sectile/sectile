@@ -219,7 +219,7 @@ test('GROUP-01: a group is loading while a pending request expands it and failed
   tree.dispose()
 })
 
-test('GROUP-02: failed groups are bounded by the request expansion and a group list names only collapsed groups', () => {
+test('GROUP-02: failed groups are bounded by the request expansion and a group list names only the groups whose state differs', () => {
   const treeColumns = [{ id: 'name' }]
   const groups = Array.from({ length: 20 }, (_, index) => ({ kind: 'group', id: `g${index}`, parentGroupID: null, depth: 0, expanded: index % 2 === 0, cells: { name: `G${index}` } }))
   const tree = createDataTreeGrid({ columns: treeColumns, initialValues: { expansion: groups.filter((group) => group.expanded).map((group) => group.id) } })
@@ -227,7 +227,41 @@ test('GROUP-02: failed groups are bounded by the request expansion and a group l
   assert.equal(tree.dispatch({ type: 'set-expansion', expansion: groups.map((group) => group.id) }).ok, true)
   assert.equal(tree.failRequest(pendingOf(tree).requestID, { error: 'x' }).ok, true)
   const failed = stateOf(tree).requestState.failedGroups
-  assert.deepEqual(failed, groups.filter((group) => !group.expanded).map((group) => group.id), 'only groups the view shows collapsed, in request order')
+  assert.deepEqual(failed, groups.filter((group) => !group.expanded).map((group) => group.id), 'only groups the view shows collapsed, in view order')
   assert.ok(failed.length <= stateOf(tree).expansion.length)
+  tree.dispose()
+})
+
+test('GROUP-03: a collapse the source fails keeps the group expanded with an error and a retry, as a failed expand does', () => {
+  const treeColumns = [{ id: 'name', capabilities: ['group'] }]
+  const group = (id, expanded) => ({ kind: 'group', id, parentGroupID: null, depth: 0, expanded, cells: { name: id } })
+  const child = { kind: 'leaf', id: 'l1', cells: { name: 'Leaf' } }
+  const tree = createDataTreeGrid({ columns: treeColumns, initialValues: { expansion: ['g1', 'g2'] } })
+  const reply = (answered) => tree.synchronizeView(createTabularViewResponse(pendingOf(tree), { columns: treeColumns, rows: answered }))
+  const statuses = () => getTabularGroupStatuses(tree.getSnapshot().tabular)
+  assert.equal(reply([group('g1', true), child, group('g2', true)]).ok, true)
+  assert.equal(statuses(), null)
+  assert.equal(tree.dispatch({ type: 'set-expansion', expansion: ['g2'] }).ok, true)
+  assert.deepEqual([...statuses()], [['g1', 'loading']], 'collapsed in the request, expanded in the accepted view')
+  assert.equal(tree.failRequest(pendingOf(tree).requestID, { error: new Error('collapse refused') }).ok, true)
+  assert.deepEqual(stateOf(tree).requestState.failedGroups, ['g1'])
+  assert.deepEqual([...statuses()], [['g1', 'error']])
+  assert.equal(tree.requestView().ok, true, 'retry is the same request-view')
+  assert.deepEqual([...statuses()], [['g1', 'loading']])
+  assert.equal(reply([group('g1', false), group('g2', true)]).ok, true)
+  assert.equal(statuses(), null, 'the accepted view now shows the group collapsed')
+  tree.dispose()
+})
+
+test('GROUP-04: a request that changes the grouping does not mark the groups of the old grouping', () => {
+  const treeColumns = [{ id: 'name', capabilities: ['group'] }, { id: 'team', capabilities: ['group'] }]
+  const group = (id) => ({ kind: 'group', id, parentGroupID: null, depth: 0, expanded: true, cells: { name: id, team: null } })
+  const tree = createDataTreeGrid({ columns: treeColumns, initialValues: { expansion: ['g1'] } })
+  assert.equal(tree.synchronizeView(createTabularViewResponse(pendingOf(tree), { columns: treeColumns, rows: [group('g1')] })).ok, true)
+  assert.equal(tree.dispatch({ type: 'toggle-column-group', columnID: 'team' }).ok, true)
+  assert.equal(pendingOf(tree).queryRevision !== stateOf(tree).acceptedViewState.view.queryRevision, true)
+  assert.equal(getTabularGroupStatuses(tree.getSnapshot().tabular), null, 'the old groups are replaced, not collapsed')
+  assert.equal(tree.failRequest(pendingOf(tree).requestID, { error: 'x' }).ok, true)
+  assert.deepEqual(stateOf(tree).requestState.failedGroups, [])
   tree.dispose()
 })

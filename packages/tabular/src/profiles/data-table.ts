@@ -16,7 +16,7 @@ import { canonicalizeTabularExpansion } from '../model/expansion.js'
 import {
   clearTabularCellStatus,
   EMPTY_CELL_STATUSES,
-  groupsAwaitingChildren,
+  groupsAwaitingChange,
   pruneTabularCellStatuses,
   requestTabularCellReload,
   setTabularCellStatus,
@@ -455,7 +455,7 @@ class DataTableRuntime implements DataTableController {
         failedRequest: pending,
         error: details.error,
         retryable: details.retryable !== false,
-        failedGroups: groupsAwaitingChildren(pending, state.acceptedViewState.kind === 'none' ? null : state.acceptedViewState.view),
+        failedGroups: groupsAwaitingChange(pending, state.acceptedViewState.kind === 'none' ? null : state.acceptedViewState.view),
       }),
     }), true))
   }

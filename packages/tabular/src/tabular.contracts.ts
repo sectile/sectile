@@ -410,8 +410,8 @@ export type TabularRequestState =
       readonly error: unknown
       readonly retryable: boolean
       /**
-       * Groups the failed request expanded that the accepted view still shows collapsed, in request
-       * order. They stay expanded; bounded by the request's expansion.
+       * Groups the failed request opened or closed that the accepted view still shows otherwise, in
+       * view order. They keep what the view shows; bounded by its rows.
        */
       readonly failedGroups: readonly TabularGroupID[]
     }
