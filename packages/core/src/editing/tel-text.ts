@@ -13,6 +13,14 @@ export interface TelTextOptions {
   readonly maxCodeUnits?: number
 }
 
+/** The two policies a telephone field accepts: how typed text becomes a canonical value and how a value is displayed. */
+export interface TelFieldPolicies {
+  /** The canonical value of typed text, or null when the text is not a number. Defaults to Core `normalizeTelText`. */
+  readonly parse?: (text: string) => string | null
+  /** The displayed text of a canonical value. Defaults to the value itself. */
+  readonly format?: (value: string) => string
+}
+
 /**
  * Normalize typed telephone text to its canonical form: an optional leading plus followed by ASCII digits.
  * ASCII and fullwidth digits, a leading `+` or `＋`, and common separators with their fullwidth forms are accepted; the first violation in

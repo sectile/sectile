@@ -6,7 +6,8 @@ import { PasswordFieldInput, PasswordFieldRoot, PasswordFieldToggle } from '../.
 import { SearchField } from '../.verification-dist/search-field.js'
 import { EmailField } from '../.verification-dist/email-field.js'
 import { UrlField } from '../.verification-dist/url-field.js'
-import { TelField } from '../.verification-dist/tel-field.js'
+import { koreaTelPolicies as coreKoreaTelPolicies } from '@sectile/core/tel-format'
+import { TelField, koreaTelPolicies } from '../.verification-dist/tel-field.js'
 
 const render = (component, props = {}, slots) => renderToString(createSSRApp({ render: () => h(component, props, slots) }))
 const passwordField = (rootProps, inputProps) => render(PasswordFieldRoot, rootProps, {
@@ -59,6 +60,12 @@ test('email and url fields render their native type, with email defaulting to au
   assert.match(await render(EmailField, { autocomplete: 'username' }), /autocomplete="username"/)
   const url = await render(UrlField, { defaultValue: 'https://example.com', name: 'site' })
   assert.match(url, /type="url"/); assert.doesNotMatch(url, /autocomplete/); assert.match(url, /value="https:\/\/example\.com"/)
+})
+
+test('the tel-field subpath offers the Core Korean preset itself, and the field shows its national display', async () => {
+  assert.equal(koreaTelPolicies, coreKoreaTelPolicies, 'one object, owned by Core')
+  const html = await render(TelField, { defaultValue: '+821012345678', name: 'phone', policies: koreaTelPolicies })
+  assert.match(html, /value="010-1234-5678"/); assert.match(/<input[^>]*type="hidden"[^>]*>/.exec(html)?.[0] ?? '', /value="\+821012345678"/)
 })
 
 test('tel field renders the formatted text on a tel input and the canonical value in a hidden input under the name', async () => {

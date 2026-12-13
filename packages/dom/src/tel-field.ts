@@ -1,13 +1,10 @@
-import { normalizeTelText } from '@sectile/core/tel-text'
+import { normalizeTelText, type TelFieldPolicies } from '@sectile/core/tel-text'
 import { connectTextValidity, type TextFieldIssue, type TextIssueDetails, type TextValidityConnection } from './text/validity.js'
 import { cancelDraftOnEscape } from './text/draft-settlement.js'
 
-export interface TelFieldPolicies {
-  /** The canonical value of typed text, or null when the text is not a number. Defaults to Core `normalizeTelText`. */
-  readonly parse?: (text: string) => string | null
-  /** The displayed text of a canonical value. Defaults to the value itself. */
-  readonly format?: (value: string) => string
-}
+export type { TelFieldPolicies } from '@sectile/core/tel-text'
+// The Korean preset is owned by Core; it is offered here so a field and its preset share one subpath.
+export { koreaTelPolicies } from '@sectile/core/tel-format'
 
 export interface TelFieldOptions {
   readonly element: HTMLInputElement

@@ -1,12 +1,4 @@
-import { normalizeTelText } from './tel-text.js'
-
-/** The two policies a telephone field accepts. Structurally the `policies` of the DOM and Vue tel field, which depend on Core and so cannot be imported here. */
-export interface KoreaTelPolicies {
-  /** The canonical `+82` value of typed text, or null when the text is not a South Korean number of a supported class. */
-  readonly parse: (text: string) => string | null
-  /** The national display of a canonical `+82` value, `010-1234-5678` or `02-312-3456`; any other value is returned unchanged. */
-  readonly format: (value: string) => string
-}
+import { normalizeTelText, type TelFieldPolicies } from './tel-text.js'
 
 /** Area codes without the trunk 0 that carry two digits: mobile 010, regional 031 to 033, 041 to 044, 051 to 055, 061 to 064 and internet phone 070. Seoul, 02, is the one-digit code. */
 const AREA_CODES = ' 10 31 32 33 41 42 43 44 51 52 53 54 55 61 62 63 64 70 '
@@ -28,12 +20,13 @@ function areaLength(national: string): number {
 
 /**
  * Ready-made South Korean policies for a telephone field: canonical form `+82` and the national digits without the
- * trunk 0 (`+821012345678`), display `010-1234-5678`. Accepted: mobile 010, Seoul 02, regional 031 to 033, 041 to 044,
+ * trunk 0 (`+821012345678`), display `010-1234-5678`. `parse` returns null for text that is not a South Korean number of a supported class;
+ * `format` returns any value that is not a canonical `+82` number of a supported class unchanged. Accepted: mobile 010, Seoul 02, regional 031 to 033, 041 to 044,
  * 051 to 055 and 061 to 064, and internet phone 070, typed with the trunk 0 or as `+82` (also `+82 (0)10`). The legacy
  * mobile prefixes 011 and 016 to 019, 050, 080 and service numbers such as 1588 are not supported and are rejected. Typed text is read by
  * `normalizeTelText` (digits, separators and fullwidth forms, one scan, rejected unread above 64 code units).
  */
-export const koreaTelPolicies: KoreaTelPolicies = {
+export const koreaTelPolicies: Required<TelFieldPolicies> = {
   parse(text) {
     const result = normalizeTelText(text)
     if (!result.ok) return null

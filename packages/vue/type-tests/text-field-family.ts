@@ -3,8 +3,9 @@ import { PasswordFieldInput, PasswordFieldRoot, PasswordFieldToggle, type Passwo
 import { SearchField, type SearchFieldExpose, type SearchFieldSearchDetails } from '@sectile/vue/search-field'
 import { EmailField } from '@sectile/vue/email-field'
 import { UrlField } from '@sectile/vue/url-field'
-import { TelField, type TelFieldPolicies } from '@sectile/vue/tel-field'
+import { TelField, koreaTelPolicies, type TelFieldPolicies } from '@sectile/vue/tel-field'
 import type { TelFieldPolicies as RootTelFieldPolicies } from '@sectile/vue'
+import type { TelFieldPolicies as CoreTelFieldPolicies } from '@sectile/core/tel-text'
 
 type Equal<Left, Right> = (<Value>() => Value extends Left ? 1 : 2) extends (<Value>() => Value extends Right ? 1 : 2) ? true : false
 type Assert<Condition extends true> = Condition
@@ -59,6 +60,13 @@ h(TelField, { modelValue: null, 'onUpdate:modelValue': (value: string | null) =>
 const policies: TelFieldPolicies = { parse: (text: string) => text.length > 0 ? text : null, format: (value: string) => value }
 const rootPolicies: RootTelFieldPolicies = policies
 h(TelField, { policies: rootPolicies })
+// The policies type is Core's, and the Korean preset is that type with both members present, offered from the field's subpath.
+export type TelPoliciesAreCore = Assert<Equal<TelFieldPolicies, CoreTelFieldPolicies>>
+export type RootTelPoliciesAreCore = Assert<Equal<RootTelFieldPolicies, CoreTelFieldPolicies>>
+export type KoreaPresetIsCompletePolicies = Assert<Equal<typeof koreaTelPolicies, Required<TelFieldPolicies>>>
+const koreaPolicies: TelFieldPolicies = koreaTelPolicies
+h(TelField, { policies: koreaTelPolicies })
+void koreaPolicies
 // @ts-expect-error a policy that takes two arguments is not a public policy.
 const widePolicy: TelFieldPolicies = { format: (value: string, extra: string) => value + extra }
 void widePolicy

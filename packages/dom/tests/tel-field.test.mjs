@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Window } from 'happy-dom'
-import { connectTelField } from '../.verification-dist/tel-field.js'
+import { koreaTelPolicies as coreKoreaTelPolicies } from '@sectile/core/tel-format'
+import { connectTelField, koreaTelPolicies } from '../.verification-dist/tel-field.js'
 
 function fixture(options = {}) {
   const window = new Window({ url: 'http://localhost/' }), document = window.document, input = document.createElement('input')
@@ -38,6 +39,15 @@ test('Enter, change and blur commit the canonical value and show the formatted t
   type('+82 (2) 555-0100'); input.dispatchEvent(new window.Event('change')); assert.equal(connection.getValue(), '+8225550100')
   type('02-777-8888'); input.dispatchEvent(new window.FocusEvent('blur')); assert.equal(connection.getValue(), '027778888')
   assert.equal(input.value, '027-778888'); assert.deepEqual(values, ['01012345678', '+8225550100', '027778888'])
+  connection.disconnect(); window.happyDOM.abort()
+})
+
+test('the tel-field subpath offers the Core Korean preset itself, and a connection accepts it as its policies', () => {
+  assert.equal(koreaTelPolicies, coreKoreaTelPolicies, 'one object, owned by Core')
+  const { window, input, connection, values, type, key } = fixture({ connect: { policies: koreaTelPolicies } })
+  type('010-1234-5678'); key('Enter')
+  assert.deepEqual(values, ['+821012345678']); assert.equal(input.value, '010-1234-5678')
+  type('1588-1234'); key('Enter'); assert.equal(connection.getValue(), null); assert.equal(connection.getIssue(), 'invalid-format')
   connection.disconnect(); window.happyDOM.abort()
 })
 

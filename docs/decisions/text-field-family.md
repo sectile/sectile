@@ -190,7 +190,7 @@ Summary: password reveal is the only purpose most peers model as its own compone
 
 **T5. Pluggable policy.** `policies.parse(text)` returns the canonical string or `null`; `policies.format(value)` returns the display text. Both default to the Core normalization (identity display). A consumer plugs `libphonenumber-js` or a regional function without Sectile bundling either, or imports a ready-made policy object from a region subpath (T6). Callbacks take one parameter each.
 
-**T6. Korean policies are an opt-in subpath, not default metadata.** Hand-writing `parse` and `format` with regular expressions for the most common case (010-1234-5678 stored as +821012345678) in every consumer is poor, so `@sectile/core/tel-format` exports one named constant, `koreaTelPolicies: KoreaTelPolicies`, with the `parse(text) -> string | null` and `format(value) -> string` pair the `policies` prop accepts (structurally the DOM and Vue `TelFieldPolicies`; Core cannot import that type, as DOM and Vue depend on Core). A named constant per region rather than a function taking a region string lets a bundler drop every region the application does not import, and the default `TelField` never imports it, so its closure is unchanged. Rules, derived from P6:
+**T6. Korean policies are an opt-in subpath, not default metadata.** Hand-writing `parse` and `format` with regular expressions for the most common case (010-1234-5678 stored as +821012345678) in every consumer is poor, so `@sectile/core/tel-format` exports one named constant, `koreaTelPolicies: Required<TelFieldPolicies>`, with the `parse(text) -> string | null` and `format(value) -> string` pair the `policies` prop accepts. `TelFieldPolicies` is defined once, in Core `@sectile/core/tel-text` next to the parsing it overrides, as every other field family defines its `Policies` interface in Core (`NumberFieldPolicies`, `QuantityFieldPolicies`, `EditablePolicies`); `@sectile/dom/tel-field` and `@sectile/vue/tel-field` re-export that type, and there is no separate Korean policies interface. The same two subpaths also re-export `koreaTelPolicies`, the one object owned by Core, so a consumer imports a field and its preset from one subpath (the Opus `text-input` subpath re-exports it too). A named constant per region rather than a function taking a region string lets a bundler drop every region the application does not import, and the default `TelField` never imports it, so its closure is unchanged. Naming rule for presets: a preset that takes arguments is a factory named `create<Standard>…Policies(args)` (`createStandardQuantityPolicies(canonicalUnit, unitSystem)`), and a parameterless preset is a constant named `<region><Field>Policies` (`koreaTelPolicies`); a factory with no parameters would add nothing over a constant and could not be dropped by a bundler as one export. Rules, derived from P6:
 
 - Canonical form is `+82` plus the national digits without the trunk 0 (`+821012345678`). Typed text is read by `normalizeTelText` (digits, fullwidth digits, separators, one scan, rejected unread above 64 code units); the text must then start with the trunk 0 or `+82`, and a 0 written after `+82` (`+82 (0)10`) is dropped.
 - Accepted classes: mobile 010, Seoul 02, regional 031 to 033, 041 to 044, 051 to 055 and 061 to 064, and internet phone 070. The area code of every class except Seoul has two digits after the trunk 0; the subscriber part has 7 or 8 digits and does not start with 0 (which keeps `020-...` from reading as Seoul). Mobile 010 therefore accepts 10 and 11 digits (010-234-5678 and 010-1234-5678), a deliberate leniency over the 11 digit rule of the earlier documentation example, because P6 gives both groupings for 0XX numbers and does not state the mobile length.
@@ -333,12 +333,14 @@ export function connectSearchField(options: SearchFieldOptions): SearchFieldConn
 ```
 
 ```ts
-// @sectile/dom/tel-field
+// @sectile/core/tel-text, re-exported by @sectile/dom/tel-field and @sectile/vue/tel-field
 export interface TelFieldPolicies {
   readonly parse?: (text: string) => string | null
   readonly format?: (value: string) => string
-  readonly required?: boolean
 }
+// @sectile/core/tel-format, re-exported by @sectile/dom/tel-field and @sectile/vue/tel-field
+export const koreaTelPolicies: Required<TelFieldPolicies>
+// @sectile/dom/tel-field
 // connectTelField composes the text owner instead of creating a text connection: element, getText, setText,
 // policies, value, defaultValue, message, onValueChange, onIssueChange, onFormReset. `disabled`, `readOnly` and
 // `required` belong to the text owner (Vue's TextField), which projects them on the element; the connection reads

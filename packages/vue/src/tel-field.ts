@@ -27,6 +27,7 @@ export interface TelFieldProps {
   readonly autocomplete?: string
 }
 export type { TelFieldPolicies }
+export { koreaTelPolicies } from '@sectile/dom/tel-field'
 export type TelFieldIssue = TextFieldIssue
 export interface TelFieldExpose {
   /** Empty the field and commit the empty value; false while it is disabled, read-only or unavailable. */
