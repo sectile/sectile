@@ -170,6 +170,49 @@ test('DOM details: focus inside a closing detail returns to the current cell onc
   } finally { await env.cleanup() }
 })
 
+// Chromium reports the removal of the focused element as a `focusout` without a related target, while the
+// element is still connected and the document still has focus; the active element is the body only after.
+function removeFocused(env, detail) {
+  detail.button.dispatchEvent(new env.window.FocusEvent('focusout', { bubbles: true, relatedTarget: null }))
+  detail.row.remove()
+}
+
+test('DOM details: focus returns to the current cell when the host removes the closed detail in a later task than the release', async () => {
+  const env = mountGrid(createDataGrid, { initialValues: { detailExpansion: ['r4'] } })
+  try {
+    const detail = mountDetail(env, 'r4')
+    detail.button.focus()
+    env.connection.handleEvent({ type: 'set-row-detail-expanded', rowID: 'r4', open: false })
+    // The host releases the detail before it removes the element, as a leave transition or a later flush does.
+    detail.release()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    assert.equal(env.document.activeElement, detail.button, 'the control still holds focus when the release has run')
+    removeFocused(env, detail)
+    await Promise.resolve()
+    await Promise.resolve()
+    const current = env.connection.getProjection().cursor.current
+    assert.ok(current !== null && !('kind' in current), 'the cursor is on a cell')
+    const focused = [...env.cells].find(([, element]) => element === env.document.activeElement)?.[0]
+    assert.equal(focused, `${current.rowID}:${current.columnID}`, 'focus is on the current cell')
+  } finally { await env.cleanup() }
+})
+
+test('DOM details: focus leaving for the page body without a removal stays there', async () => {
+  const env = mountGrid(createDataGrid, { initialValues: { detailExpansion: ['r4'] } })
+  try {
+    const detail = mountDetail(env, 'r4')
+    detail.button.focus()
+    detail.button.blur()
+    await Promise.resolve()
+    await Promise.resolve()
+    assert.equal(env.document.activeElement, env.document.body)
+    detail.release()
+    await Promise.resolve()
+    await Promise.resolve()
+    assert.equal(env.document.activeElement, env.document.body, 'a released detail does not take focus back after the user left')
+  } finally { await env.cleanup() }
+})
+
 test('DOM details: the tree grid keeps details out of the sibling positions', () => {
   const env = mountGrid(createDataTreeGrid, { initialValues: { detailExpansion: ['r1'] } })
   try {

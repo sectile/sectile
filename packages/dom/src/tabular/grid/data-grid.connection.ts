@@ -1051,7 +1051,10 @@ export class DOMTabularGrid<
   /**
    * Focus that left the grid for good stops counting as inside. A removed or moved element drops focus
    * without a target, and a render can do that to the focused cell, so it keeps counting until the
-   * document or another element takes focus.
+   * document or another element takes focus. Chromium reports a removal as a `focusout` without a target
+   * while the element is still connected, the same as a click on the page body, so a focus that left to
+   * nowhere is told apart a microtask later: an element that is gone was removed, and focus goes back to
+   * the current cell whenever the host got to it, however long after the release it removed the element.
    */
   #focusLeft(event: FocusEvent): void {
     const next = event.relatedTarget as Node | null
@@ -1060,7 +1063,12 @@ export class DOMTabularGrid<
       return
     }
     const target = event.target as Node | null
-    if (target?.isConnected === true && this.#options.root.ownerDocument.hasFocus()) this.#focusInside = false
+    if (target?.isConnected !== true || !this.#options.root.ownerDocument.hasFocus()) return
+    queueMicrotask(() => {
+      if (!this.#scope.active) return
+      if (target.isConnected) this.#focusInside = false
+      else this.#restoreFocus()
+    })
   }
 
   /** Puts focus back on the current cell when a render took it from the grid, as the grid last had it. */
