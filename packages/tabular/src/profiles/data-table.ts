@@ -723,7 +723,7 @@ function reduceDataTableEvent(
   if (event.type === 'commit-values') return commitValues(model, state, event.changes)
   if (event.type === 'resolve-value-commit') {
     const next = resolveTabularCommit(state, event.requestID)
-    return next.ok ? ok(Object.freeze({ state: next.value, commands: Object.freeze([]) })) : next
+    return next.ok ? withoutCommands(next.value) : next
   }
   if (event.type === 'fail-value-commit') {
     const failed = failTabularCommit(state, event)
@@ -733,15 +733,15 @@ function reduceDataTableEvent(
   }
   if (event.type === 'clear-value-commit') {
     const checked = checkEditCell(state, event.cell, model.limits)
-    return checked.ok ? ok(Object.freeze({ state: clearTabularCommit(state, event.cell), commands: Object.freeze([]) })) : checked
+    return checked.ok ? withoutCommands(clearTabularCommit(state, event.cell)) : checked
   }
   if (event.type === 'set-cell-status') {
     const next = setTabularCellStatus(state, event, model.limits)
-    return next.ok ? ok(Object.freeze({ state: next.value, commands: Object.freeze([]) })) : next
+    return next.ok ? withoutCommands(next.value) : next
   }
   if (event.type === 'clear-cell-status') {
     const next = clearTabularCellStatus(state, event, model.limits)
-    return next.ok ? ok(Object.freeze({ state: next.value, commands: Object.freeze([]) })) : next
+    return next.ok ? withoutCommands(next.value) : next
   }
   if (event.type === 'request-cell-reload') {
     const command = requestTabularCellReload(state, event.cell, model.limits)
@@ -756,7 +756,7 @@ function reduceDataTableEvent(
     return target.ok ? ok(Object.freeze({ state, commands: Object.freeze([{ type: 'request-bulk-selection' as const, target: target.value }]) })) : target
   }
   if (event.type === 'sync-group-membership-revision' || event.type === 'resolve-group-leaf-selection' || event.type === 'fail-group-leaf-selection') {
-    return ok(Object.freeze({ state: updateGroupSelection(state, event, model.limits), commands: Object.freeze([]) }))
+    return withoutCommands(updateGroupSelection(state, event, model.limits))
   }
   if (event.type === 'set-column-state') return applyColumnState(model, state, ok(event.columnState))
   if (event.type === 'set-column-visibility') return applyColumnState(model, state, ok(setTabularColumnVisibility(state.columnState, event.columnID, event.visible)))
@@ -764,7 +764,7 @@ function reduceDataTableEvent(
   if (event.type === 'move-column') {
     const target = resolveTabularColumnMove(state.columnState, activeColumnSchema(model, state).headers, event.columnID, event.target)
     if (!target.ok) return target
-    if (target.value === null) return ok(Object.freeze({ state, commands: Object.freeze([]) }))
+    if (target.value === null) return withoutCommands(state)
     const applied = applyColumnState(model, state, moveTabularColumn(state.columnState, event.columnID, target.value))
     if (!applied.ok) {
       // A move that breaks a header group is a move that cannot happen.
@@ -810,6 +810,8 @@ function reduceDataTableEvent(
   if (event.type === 'set-expansion') {
     const expansion = canonicalizeTabularExpansion(event.expansion, model.limits)
     if (!expansion.ok) return expansion
+    // A pending request already asks for this expansion; a failed one is retried by asking again.
+    if (state.requestState.pendingRequest !== null && sameIDs(expansion.value, state.expansion)) return withoutCommands(state)
     const expansionRevision = nextRevision(state.expansionRevision)
     return expansionRevision.ok
       ? requestAfter(model, Object.freeze({ ...state, expansion: expansion.value, expansionRevision: expansionRevision.value }))
@@ -826,7 +828,7 @@ function reduceDataTableEvent(
       return fail('transition-rejection', 'invalid-data-table-event', 'Only a leaf row can have a detail.', { rowID: event.rowID })
     }
     const open = event.open ?? !state.detailExpansion.includes(event.rowID)
-    if (open === state.detailExpansion.includes(event.rowID)) return ok(Object.freeze({ state, commands: Object.freeze([]) }))
+    if (open === state.detailExpansion.includes(event.rowID)) return withoutCommands(state)
     const next = open ? [...state.detailExpansion, event.rowID] : state.detailExpansion.filter((id) => id !== event.rowID)
     const detailExpansion = canonicalizeTabularExpansion(next, model.limits)
     return detailExpansion.ok ? replaceDetailExpansion(state, detailExpansion.value) : detailExpansion
@@ -934,7 +936,7 @@ function commitValues(model: TabularModel, state: TabularState, inputs: readonly
       mode: column.commit ?? 'pessimistic' as const,
     }))
   }
-  if (changes.length === 0) return ok(Object.freeze({ state, commands: Object.freeze([]) }))
+  if (changes.length === 0) return withoutCommands(state)
   const requested = requestTabularCommit(state, Object.freeze(changes), model.limits)
   if (!requested.ok) return requested
   return ok(Object.freeze({
@@ -1001,7 +1003,7 @@ function changeQuery(
   if (!proposed.ok) return proposed
   const query = canonicalizeTabularStateQuery(model, proposed.value, state)
   if (!query.ok) return query
-  if (sameTabularQuery(state.query, query.value)) return ok(Object.freeze({ state, commands: Object.freeze([]) }))
+  if (sameTabularQuery(state.query, query.value)) return withoutCommands(state)
   const revisions = nextQueryRevisions(state, query.value)
   if (!revisions.ok) return revisions
   return requestAfter(model, Object.freeze({
@@ -1017,6 +1019,11 @@ function activeColumnSchema(model: TabularModel, state: TabularState): Pick<Tabu
   return state.acceptedViewState.kind === 'none'
     ? model
     : state.acceptedViewState.view.columnSchema
+}
+
+/** An update that issues no command: a change a request does not follow, or none at all. */
+function withoutCommands(state: TabularState): TabularResult<{ readonly state: TabularState; readonly commands: readonly DataTableCommand[] }> {
+  return ok(Object.freeze({ state, commands: Object.freeze([]) }))
 }
 
 function requestAfter(

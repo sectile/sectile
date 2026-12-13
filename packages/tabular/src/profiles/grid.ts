@@ -414,9 +414,7 @@ class GridProfileRuntime implements GridProfileController {
     if (event.type === 'set-cursor-row-expanded') {
       const rowID = this.#snapshot.cursor.current?.rowID
       if (rowID === undefined) return profileFailure('Expanding a row requires a cursor.')
-      const open = event.open
-      if (open !== undefined && typeof open !== 'boolean') return profileFailure('open must be a boolean when stated.')
-      return this.#setRowExpanded(rowID, open)
+      return this.#setRowExpanded(rowID, event.open)
     }
     if (isInteractionEvent(event)) return this.#dispatchInteraction(event)
 
@@ -665,6 +663,7 @@ class GridProfileRuntime implements GridProfileController {
 
   /** A stated `open` is requested as given; an omitted one toggles what the accepted view shows, not what a pending or failed request asked. */
   #setRowExpanded(rowID: TabularGroupID, open: boolean | undefined): TabularResult<GridProfileUpdate> {
+    if (open !== undefined && typeof open !== 'boolean') return profileFailure('open must be a boolean when stated.')
     if (this.#kind !== 'data-tree-grid') return profileFailure('DataGrid does not own hierarchical expansion.')
     const base = this.#base.getProjection()
     const row = this.#domainFor(this.#snapshot, base).rowByID.get(rowID)?.row

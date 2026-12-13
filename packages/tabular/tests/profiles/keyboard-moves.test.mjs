@@ -205,6 +205,52 @@ test('KEY-10: set-cursor-row-expanded opens, closes and toggles the group row un
   controller.dispose()
 })
 
+test('KEY-10b: toggling a row to the expansion a pending request already asks for sends no second request', () => {
+  const treeColumns = [{ id: 'a', capabilities: ['group'] }, { id: 'b' }, { id: 'c' }]
+  const controller = createDataTreeGrid({
+    columns: treeColumns,
+    initialValues: {
+      query: { sort: [], filters: [], groups: [{ id: 'by-a', columnID: 'a', policy: 'group' }], aggregates: [], pivots: [] },
+      accessState: { kind: 'window', window: { revision: 0, requestGeneration: 0, start: 0, size: 3, total: null, pending: null } },
+    },
+  })
+  load(controller, [{ ...tree[0], expanded: false }, tree[1], tree[2]], treeColumns)
+  const requestID = () => controller.getSnapshot().tabular.state.requestState.pendingRequest?.requestID
+  const opened = controller.dispatch({ type: 'set-row-expanded', rowID: 'g1', open: true })
+  assert.equal(opened.ok, true)
+  const pending = requestID()
+  assert.notEqual(pending, undefined)
+  for (const event of [{ type: 'set-row-expanded', rowID: 'g1' }, { type: 'set-row-expanded', rowID: 'g1', open: true }]) {
+    const again = controller.dispatch(event)
+    assert.equal(again.ok, true)
+    assert.equal(again.value.commands.length, 0, 'the pending request already asks for this expansion')
+    assert.equal(requestID(), pending)
+  }
+  assert.equal(controller.failRequest(pending, { error: 'down' }).ok, true)
+  assert.equal(controller.dispatch({ type: 'set-row-expanded', rowID: 'g1', open: true }).ok, true)
+  assert.notEqual(requestID(), pending, 'after a failure the same toggle asks again')
+  controller.dispose()
+})
+
+test('KEY-10c: a stated open that is not a boolean is rejected by both expansion events', () => {
+  const treeColumns = [{ id: 'a', capabilities: ['group'] }, { id: 'b' }, { id: 'c' }]
+  const controller = createDataTreeGrid({
+    columns: treeColumns,
+    initialValues: {
+      query: { sort: [], filters: [], groups: [{ id: 'by-a', columnID: 'a', policy: 'group' }], aggregates: [], pivots: [] },
+      accessState: { kind: 'window', window: { revision: 0, requestGeneration: 0, start: 0, size: 3, total: null, pending: null } },
+    },
+  })
+  load(controller, tree, treeColumns)
+  focus(controller, 'g1', 'a')
+  for (const open of ['yes', 1, null]) {
+    assert.equal(controller.dispatch({ type: 'set-row-expanded', rowID: 'g1', open }).ok, false, `set-row-expanded rejects ${String(open)}`)
+    assert.equal(controller.dispatch({ type: 'set-cursor-row-expanded', open }).ok, false, `set-cursor-row-expanded rejects ${String(open)}`)
+  }
+  assert.deepEqual([...controller.getSnapshot().tabular.state.expansion], [])
+  controller.dispose()
+})
+
 test('KEY-11: DataGrid owns no expansion', () => {
   const controller = grid(3)
   focus(controller, 'r1', 'a')

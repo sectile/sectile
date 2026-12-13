@@ -39,6 +39,25 @@ test('controlled selection updates preserve an equivalent query and reject obsol
   } finally { table.dispose() }
 })
 
+test('an expansion a pending request already asks for is not requested again, and a failed request is retried by asking again', () => {
+  const table = createDataTable({ columns })
+  try {
+    const first = table.dispatch({ type: 'set-expansion', expansion: ['g1'] })
+    assert.equal(first.ok, true)
+    assert.equal(first.value.commands.length, 1)
+    const pending = table.getSnapshot().state.requestState.pendingRequest
+    const again = table.dispatch({ type: 'set-expansion', expansion: ['g1'] })
+    assert.equal(again.ok, true)
+    assert.equal(again.value.commands.length, 0, 'the pending request already asks for this expansion')
+    assert.equal(table.getSnapshot().state.requestState.pendingRequest, pending)
+    assert.equal(table.failRequest(pending.requestID, { error: 'down' }).ok, true)
+    const retried = table.dispatch({ type: 'set-expansion', expansion: ['g1'] })
+    assert.equal(retried.ok, true)
+    assert.equal(retried.value.commands.length, 1, 'a failed request is retried by asking again')
+    assert.notEqual(table.getSnapshot().state.requestState.pendingRequest.requestID, pending.requestID)
+  } finally { table.dispose() }
+})
+
 test('new all-matching scope ignores a retained zero count from the prior query', () => {
   const table = createDataTable({ columns })
   try {
