@@ -167,6 +167,7 @@ function shouldMeasureNamed(packageName, subpath, classification) {
     'core:./color',
     'core:./color-text',
     'core:./tel-text',
+    'core:./tel-format',
     'core:./json',
     'core:./transfer',
     'chart:./candlestick',

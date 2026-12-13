@@ -4,6 +4,7 @@ export { default as PasswordField } from '../components/text-input/UIPasswordFie
 export { default as EmailField } from '../components/text-input/UIEmailField.vue'
 export { default as UrlField } from '../components/text-input/UIUrlField.vue'
 export { default as TelField } from '../components/text-input/UITelField.vue'
+export { koreaTelPolicies } from '@sectile/core/tel-format'
 export { default as SearchField } from '../components/text-input/UISearchField.vue'
 export { UIQuantityField as QuantityField } from '../components/text-input/quantity-field'
 export { UIEditable as Editable } from '../components/text-input/editable'

@@ -435,6 +435,7 @@ export const utilityNames = [
   'importTabular',
   'isTabularFormulaText',
   'koMessages',
+  'koreaTelPolicies',
   'mapPasteRange',
   'neutralizeTabularFormula',
   'parseTabularCSV',

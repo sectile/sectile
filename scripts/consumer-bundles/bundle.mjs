@@ -83,6 +83,7 @@ function representativeNamedExport(packageName, subpath, surface) {
     ['core:./color', 'srgbToOklch'],
     ['core:./color-text', 'parseColorText'],
     ['core:./tel-text', 'normalizeTelText'],
+    ['core:./tel-format', 'koreaTelPolicies'],
     ['core:./range', 'createExactRatio'],
     ['chart:./projection', 'cloneChartProjection'],
     ['dom:./identity', 'stableIDElementToken'],
