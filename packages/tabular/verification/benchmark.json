@@ -43,11 +43,11 @@
         }
       },
       "timingsMs": {
-        "construct": 1.648,
-        "resolve": 5.256,
-        "warm": 0.101,
-        "queryInvalidation": 3.006,
-        "total": 10.011
+        "construct": 2.143,
+        "resolve": 5.866,
+        "warm": 0.113,
+        "queryInvalidation": 3.046,
+        "total": 11.169
       }
     },
     {
@@ -83,11 +83,11 @@
         }
       },
       "timingsMs": {
-        "construct": 0.262,
-        "resolve": 14.624,
-        "warm": 0.154,
-        "queryInvalidation": 5.917,
-        "total": 20.957
+        "construct": 0.248,
+        "resolve": 17.119,
+        "warm": 0.163,
+        "queryInvalidation": 6.974,
+        "total": 24.503
       }
     },
     {
@@ -123,11 +123,11 @@
         }
       },
       "timingsMs": {
-        "construct": 1.396,
-        "resolve": 132.981,
-        "warm": 0.101,
-        "queryInvalidation": 69.233,
-        "total": 203.71
+        "construct": 1.557,
+        "resolve": 165.85,
+        "warm": 0.14,
+        "queryInvalidation": 122.458,
+        "total": 290.004
       }
     }
   ],
@@ -143,7 +143,7 @@
         "aggregateElements": 0,
         "pivotElements": 0
       },
-      "durationMs": 1.082
+      "durationMs": 1.597
     },
     {
       "axis": "filter",
@@ -156,7 +156,7 @@
         "aggregateElements": 0,
         "pivotElements": 0
       },
-      "durationMs": 1.166
+      "durationMs": 1.563
     },
     {
       "axis": "sort",
@@ -169,7 +169,7 @@
         "aggregateElements": 0,
         "pivotElements": 0
       },
-      "durationMs": 1.198
+      "durationMs": 1.419
     },
     {
       "axis": "sort",
@@ -182,7 +182,7 @@
         "aggregateElements": 0,
         "pivotElements": 0
       },
-      "durationMs": 0.737
+      "durationMs": 1.142
     },
     {
       "axis": "group",
@@ -195,7 +195,7 @@
         "aggregateElements": 0,
         "pivotElements": 0
       },
-      "durationMs": 1.032
+      "durationMs": 1.178
     },
     {
       "axis": "group",
@@ -208,7 +208,7 @@
         "aggregateElements": 0,
         "pivotElements": 0
       },
-      "durationMs": 1.401
+      "durationMs": 1.732
     },
     {
       "axis": "aggregate",
@@ -221,7 +221,7 @@
         "aggregateElements": 1000,
         "pivotElements": 0
       },
-      "durationMs": 0.532
+      "durationMs": 0.593
     },
     {
       "axis": "aggregate",
@@ -234,7 +234,7 @@
         "aggregateElements": 8000,
         "pivotElements": 0
       },
-      "durationMs": 1.155
+      "durationMs": 0.363
     },
     {
       "axis": "pivot",
@@ -247,7 +247,7 @@
         "aggregateElements": 1000,
         "pivotElements": 1000
       },
-      "durationMs": 0.731
+      "durationMs": 1.925
     },
     {
       "axis": "pivot",
@@ -260,7 +260,7 @@
         "aggregateElements": 1000,
         "pivotElements": 8000
       },
-      "durationMs": 0.712
+      "durationMs": 0.872
     }
   ],
   "generationChurn": {
@@ -268,11 +268,11 @@
     "recordsPerGeneration": 64,
     "retainedStages": 1,
     "heapUsedBytes": {
-      "before": 43244880,
-      "middle": 43226144,
-      "after": 43235664
+      "before": 43252072,
+      "middle": 43237128,
+      "after": 43242488
     },
-    "tailGrowthBytes": 9520,
+    "tailGrowthBytes": 5360,
     "ceilingBytes": 8388608,
     "status": "passed"
   },
@@ -282,31 +282,31 @@
       "scenarios": [
         {
           "name": "reverse",
-          "durationMs": 1.624,
+          "durationMs": 1.778,
           "mutationCount": 1,
           "extentCallbackCount": 0,
-          "retainedHeapDeltaBytes": 76992
+          "retainedHeapDeltaBytes": 77160
         },
         {
           "name": "rotation",
-          "durationMs": 0.375,
+          "durationMs": 0.409,
           "mutationCount": 1,
           "extentCallbackCount": 0,
           "retainedHeapDeltaBytes": 0
         },
         {
           "name": "large-filter",
-          "durationMs": 0.302,
+          "durationMs": 0.336,
           "mutationCount": 1,
           "extentCallbackCount": 0,
           "retainedHeapDeltaBytes": 0
         },
         {
           "name": "mixed",
-          "durationMs": 0.76,
+          "durationMs": 0.518,
           "mutationCount": 1,
           "extentCallbackCount": 2,
-          "retainedHeapDeltaBytes": 0
+          "retainedHeapDeltaBytes": 33328
         }
       ]
     },
@@ -315,31 +315,31 @@
       "scenarios": [
         {
           "name": "reverse",
-          "durationMs": 6.606,
+          "durationMs": 6.791,
           "mutationCount": 1,
           "extentCallbackCount": 0,
-          "retainedHeapDeltaBytes": 683376
+          "retainedHeapDeltaBytes": 681648
         },
         {
           "name": "rotation",
-          "durationMs": 1.566,
+          "durationMs": 1.679,
           "mutationCount": 1,
           "extentCallbackCount": 0,
           "retainedHeapDeltaBytes": 0
         },
         {
           "name": "large-filter",
-          "durationMs": 2.112,
+          "durationMs": 1.815,
           "mutationCount": 1,
           "extentCallbackCount": 0,
           "retainedHeapDeltaBytes": 0
         },
         {
           "name": "mixed",
-          "durationMs": 4.954,
+          "durationMs": 5.219,
           "mutationCount": 1,
           "extentCallbackCount": 2,
-          "retainedHeapDeltaBytes": 400920
+          "retainedHeapDeltaBytes": 400840
         }
       ]
     },
@@ -348,31 +348,31 @@
       "scenarios": [
         {
           "name": "reverse",
-          "durationMs": 95.682,
+          "durationMs": 101.161,
           "mutationCount": 1,
           "extentCallbackCount": 0,
-          "retainedHeapDeltaBytes": 4710160
+          "retainedHeapDeltaBytes": 4777960
         },
         {
           "name": "rotation",
-          "durationMs": 19.174,
+          "durationMs": 22.14,
           "mutationCount": 1,
           "extentCallbackCount": 0,
           "retainedHeapDeltaBytes": 0
         },
         {
           "name": "large-filter",
-          "durationMs": 25.095,
+          "durationMs": 26.864,
           "mutationCount": 1,
           "extentCallbackCount": 0,
           "retainedHeapDeltaBytes": 0
         },
         {
           "name": "mixed",
-          "durationMs": 79.021,
+          "durationMs": 87.69,
           "mutationCount": 1,
           "extentCallbackCount": 2,
-          "retainedHeapDeltaBytes": 3094064
+          "retainedHeapDeltaBytes": 3087856
         }
       ]
     }
@@ -389,10 +389,10 @@
     "frames": 1000,
     "maxRenderedRows": 35,
     "maxRenderedCenterColumns": 18,
-    "retainedHeapBytes": 9762216,
+    "retainedHeapBytes": 9742272,
     "timingsMs": {
-      "createAdapter": 26.505,
-      "planFrameMean": 1.703
+      "createAdapter": 31.129,
+      "planFrameMean": 0.121
     },
     "status": "passed"
   },
@@ -404,8 +404,20 @@
     "maxRetainedRows": 2000,
     "maxProjectedEntries": 2002,
     "timingsMs": {
-      "total": 2124.231,
-      "perBlock": 0.425
+      "total": 2603.814,
+      "perBlock": 0.521
+    },
+    "status": "passed"
+  },
+  "groupedWindows": {
+    "sourceRows": 1000000,
+    "viewport": 120,
+    "moves": 5000,
+    "requests": 5000,
+    "maxProjectedEntries": 123,
+    "timingsMs": {
+      "total": 621.026,
+      "perMove": 0.124
     },
     "status": "passed"
   },
@@ -415,16 +427,16 @@
     "populatedRows": 905,
     "emptyFrame": {
       "shown": 0,
-      "perFrameMicroseconds": 6.744
+      "perFrameMicroseconds": 7.781
     },
     "populatedFrame": {
       "shown": 120,
-      "perFrameMicroseconds": 59.626
+      "perFrameMicroseconds": 68.5
     },
-    "retainedHeapBytes": 365464,
+    "retainedHeapBytes": 348064,
     "timingsMs": {
-      "fillToCeiling": 17.694,
-      "perWriteAtCeiling": 0.009
+      "fillToCeiling": 17.82,
+      "perWriteAtCeiling": 0.011
     },
     "status": "passed"
   },
@@ -433,18 +445,18 @@
     "rowsWithCommits": 5000,
     "emptyFrame": {
       "shown": 0,
-      "perFrameMicroseconds": 17.34
+      "perFrameMicroseconds": 17.754
     },
     "populatedFrame": {
       "shown": 60,
-      "perFrameMicroseconds": 69.764
+      "perFrameMicroseconds": 68.931
     },
-    "retainedHeapBytes": 3386744,
+    "retainedHeapBytes": 3394328,
     "timingsMs": {
-      "fillToCeiling": 1097.77,
-      "perRequestNearCeiling": 0.22,
-      "perAnswerNearCeiling": 0.581,
-      "overlayOf200Rows": 1.151
+      "fillToCeiling": 1128.783,
+      "perRequestNearCeiling": 0.226,
+      "perAnswerNearCeiling": 0.598,
+      "overlayOf200Rows": 1.89
     },
     "status": "passed"
   },
@@ -459,10 +471,10 @@
           "resolverCalls": 200,
           "writes": 200,
           "characters": 0,
-          "peakHeapGrowthBytesAfterGc": 313360,
+          "peakHeapGrowthBytesAfterGc": 318568,
           "timingsMs": {
-            "total": 393.112,
-            "perChunk": 1.966
+            "total": 360.27,
+            "perChunk": 1.801
           }
         },
         {
@@ -473,40 +485,40 @@
           "resolverCalls": 200,
           "writes": 201,
           "characters": 47604629,
-          "peakHeapGrowthBytesAfterGc": 592112,
+          "peakHeapGrowthBytesAfterGc": 602216,
           "timingsMs": {
-            "total": 587.813,
-            "perChunk": 2.924
+            "total": 572.905,
+            "perChunk": 2.85
           }
         }
       ],
-      "retainedAllRowsBytes": 49988192
+      "retainedAllRowsBytes": 50000848
     },
     "paste": {
       "cells": 1000000,
       "textCharacters": 9244499,
-      "gridConstructionMs": 364.924,
+      "gridConstructionMs": 379.465,
       "timingsMs": {
-        "parse": 31.658,
-        "map": 106.277,
-        "commitRequest": 460.374,
-        "wholeFailureAtCeiling": 260.269
+        "parse": 31.526,
+        "map": 101.911,
+        "commitRequest": 446.208,
+        "wholeFailureAtCeiling": 295.245
       },
-      "retainedHeapBytesWithOnePendingRequest": 316642360,
+      "retainedHeapBytesWithOnePendingRequest": 316640280,
       "status": "passed"
     },
     "range": {
       "rangeCells": 1000000,
       "renderedCells": 1800,
       "timingsMs": {
-        "setRangeOverAllCells": 0.129,
+        "setRangeOverAllCells": 0.126,
         "perExtend": 0.01,
-        "readAllCells": 12.846,
-        "serializeAllCells": 32.175
+        "readAllCells": 12.413,
+        "serializeAllCells": 30.916
       },
       "perFrameMicroseconds": {
-        "containsOverRenderedCells": 28.386,
-        "projectionLookupWhileUnchanged": 0.301
+        "containsOverRenderedCells": 24.636,
+        "projectionLookupWhileUnchanged": 0.28
       },
       "copiedCharacters": 5448619,
       "status": "passed"
