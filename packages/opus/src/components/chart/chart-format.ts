@@ -19,7 +19,7 @@ const dateOptions = {
   clock: { hour: '2-digit', minute: '2-digit', second: '2-digit' },
 } as const satisfies Record<string, Intl.DateTimeFormatOptions>
 
-/** The locale and time zone of all chart text; the axis labels read the same two values. */
+/** The locale and time zone of all chart text, taken from the temporal provider rather than the Opus locale; the axis labels read the same two values. */
 export interface ChartFormatting { readonly locale: string; readonly timeZone: string }
 
 /** Number and date formats of one locale and time zone, built on first use and kept for the life of this object. */

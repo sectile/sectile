@@ -4,7 +4,7 @@ import { X } from '@lucide/vue'
 import { computed, nextTick, ref } from 'vue'
 import UIButton from '../button/UIButton.vue'
 import { useMessages } from '../shared/opus.messages'
-import { readFilters, type ActiveFilter, type TabularFilterController } from './tabular.query'
+import { filterButtonsOf, readFilters, type ActiveFilter, type TabularFilterController } from './tabular.query'
 import { tabularMessages } from './tabular.messages'
 
 const props = defineProps<{
@@ -50,16 +50,10 @@ const list = ref<HTMLElement | null>(null)
 /**
  * The button that took focus leaves with its chip, so focus moves on: to the chip that took its place, to the
  * clear button after the last chip, and, once no filter is left, to the filter button of the column it removed
- * (or the first one), which sits in the same table. Without a filter button nothing else is left to focus.
+ * (or the first one) of the same controller. Without a filter button nothing else is left to focus.
  */
 async function removeAt(index: number | null) {
   const chip = index === null ? undefined : chips.value[index]
-  const toolbar = list.value?.closest('.opus-tabular-toolbar') ?? null
-  // A table renders its toolbar right before its own scroll region, and the table may share its parent with
-  // others, so the filter buttons are looked up in that region; a toolbar of another layout keeps its parent, and
-  // a summary a page placed beside a table built from parts, with no toolbar around it, looks in its own parent.
-  const next = toolbar?.nextElementSibling ?? null
-  const scope = next?.hasAttribute('data-opus-tabular-scroll') ? next : (toolbar ?? list.value)?.parentElement ?? null
   dispatch(chip === undefined ? { type: 'clear-filters' } : { type: 'remove-filter', id: chip.id })
   await nextTick()
   const buttons = list.value?.querySelectorAll('button')
@@ -67,7 +61,8 @@ async function removeAt(index: number | null) {
     buttons.item(Math.min(index ?? 0, buttons.length - 1)).focus()
     return
   }
-  const triggers = Array.from(scope?.querySelectorAll('[data-opus-tabular-filter]') ?? [])
+  // Only the filter buttons registered for this controller: the page may place the summary anywhere and hold other tables.
+  const triggers = filterButtonsOf(props.controller)
   const target = triggers.find(trigger => chip?.columnID != null && trigger.getAttribute('data-opus-tabular-filter') === chip.columnID) ?? triggers[0]
   if (target instanceof HTMLElement) target.focus()
 }

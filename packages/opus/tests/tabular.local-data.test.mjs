@@ -449,7 +449,7 @@ function mountPartsSummary(t, names) {
   }
   return mount(t, () => h('div', [
     h(TabularFilterSummary, { controller, labels: { name: 'Name', team: 'Team' } }),
-    h('div', { 'data-opus-tabular-scroll': '' }, ['name', 'team'].map(column => h('button', { 'data-opus-tabular-filter': column }, `Filter ${column}`))),
+    h('div', { 'data-opus-tabular-scroll': '' }, ['name', 'team'].map(column => h(TabularFilterPopover, { controller, column, label: `Filter ${column}` }))),
   ]))
 }
 
@@ -469,6 +469,24 @@ test('clearing every chip of a summary outside the toolbar moves focus to a filt
   await settle()
   assert.equal(container.querySelector('.opus-tabular-filter-summary'), null)
   assert.equal(document.activeElement?.getAttribute('data-opus-tabular-filter'), 'name')
+})
+
+test('two tables built from parts under one parent each return focus to their own filter button', async t => {
+  const tables = [0, 1].map(() => {
+    const controller = useDataTable({ source: summaryResponse })
+    assert.equal(controller.synchronizeView(summaryResponse(controller.getSnapshot().state.requestState.pendingRequest)).ok, true)
+    controller.dispatch({ type: 'set-filter', filter: { id: 'name', scope: 'column', columnID: 'name', predicate: 'contains', value: 'an' } })
+    return controller
+  })
+  const container = mount(t, () => h('div', tables.flatMap((controller, index) => [
+    h(TabularFilterSummary, { controller, labels: { name: 'Name' } }),
+    h(TabularFilterPopover, { controller, column: 'name', label: `Filter ${index}` }),
+  ])))
+  await settle()
+  const summaries = container.querySelectorAll('.opus-tabular-filter-summary')
+  summaries[1].querySelector('button').click()
+  await settle()
+  assert.equal(document.activeElement?.getAttribute('aria-label'), 'Filter 1', 'the second table does not move focus into the first')
 })
 
 test('the range inputs of a filter popover are named after the column, not after the popover button', async t => {

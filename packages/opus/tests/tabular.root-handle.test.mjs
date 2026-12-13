@@ -61,6 +61,24 @@ test('a styled DataGrid Root hands a template ref the cursor methods of the Root
   assert.equal(document.activeElement, container.querySelector('[data-part="cell"][data-current]'), 'focus lands on the cursor cell')
 })
 
+test('a styled Root hands a template ref exactly what the Vue Root of its profile exposes', async t => {
+  const raw = {
+    table: await import('@sectile/vue/data-table'), grid: await import('@sectile/vue/data-grid'), tree: await import('@sectile/vue/data-tree-grid'),
+  }
+  const styled = {
+    table: [useDataTable, createDataTableComponents, 'useDataTable', 'createDataTableComponents'],
+    grid: [useDataGrid, createDataGridComponents, 'useDataGrid', 'createDataGridComponents'],
+    tree: [useDataTreeGrid, createDataTreeGridComponents, 'useDataTreeGrid', 'createDataTreeGridComponents'],
+  }
+  const names = handle => Object.keys(handle.value).sort()
+  for (const [profile, [use, create, useName, createName]] of Object.entries(styled)) {
+    const own = await mountRoot(t, { use, create })
+    const vue = await mountRoot(t, { use: raw[profile][useName], create: raw[profile][createName] })
+    assert.ok(names(vue.handle).length >= 2)
+    assert.deepEqual(names(own.handle), names(vue.handle), `${profile} Root`)
+  }
+})
+
 test('a styled DataTreeGrid Root also reveals a row, and a styled DataTable Root has no cursor to focus', async t => {
   const tree = await mountRoot(t, { use: useDataTreeGrid, create: createDataTreeGridComponents })
   assert.equal(typeof tree.handle.value.focusCurrent, 'function')

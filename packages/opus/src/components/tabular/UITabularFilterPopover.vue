@@ -2,12 +2,12 @@
 import type { TabularQueryValue } from '@sectile/tabular'
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTitle, PopoverTrigger } from '@sectile/vue/popover'
 import { useColumnFilter } from '@sectile/vue/data-table'
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, useTemplateRef, type ComponentPublicInstance } from 'vue'
 import UITabularColumnAction from './UITabularColumnAction.vue'
 import UITabularFilterControl from './UITabularFilterControl.vue'
 import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
 import MountOnce from '../disclosure/MountOnce.vue'
-import { defaultFilterPredicate, type TabularFilterController, type TabularFilterKind, type TabularFilterOption } from './tabular.query'
+import { defaultFilterPredicate, registerFilterButton, type TabularFilterController, type TabularFilterKind, type TabularFilterOption } from './tabular.query'
 
 const FilterSurface = withAnimatedOverlayPart(PopoverContent, { frame: true })
 
@@ -55,6 +55,15 @@ const filter = useColumnFilter(props.controller, {
 const active = computed(() => filter.value !== null)
 const setValue = (value: TabularQueryValue | null) => { filter.value = value }
 const clear = () => { filter.value = null }
+
+// The filter summary of the same controller returns focus here once its last chip is gone.
+const button = useTemplateRef<ComponentPublicInstance>('button')
+let unregister: (() => void) | undefined
+onMounted(() => {
+  const element = button.value?.$el
+  if (element instanceof HTMLElement) unregister = registerFilterButton(props.controller, element)
+})
+onBeforeUnmount(() => { unregister?.(); unregister = undefined })
 </script>
 
 <template>
@@ -62,7 +71,7 @@ const clear = () => { filter.value = null }
     v-slot="state" auto-focus restore-focus :unmount-on-exit="unmountOnExit"
   >
     <PopoverTrigger as-child>
-      <UITabularColumnAction kind="filter" :label="label" :active="active" :data-opus-tabular-filter="column" />
+      <UITabularColumnAction ref="button" kind="filter" :label="label" :active="active" :data-opus-tabular-filter="column" />
     </PopoverTrigger>
     <PopoverPortal>
       <FilterSurface class="opus-tabular-filter-popover">

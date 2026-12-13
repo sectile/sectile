@@ -32,7 +32,7 @@ window.Node.prototype.removeChild = function (child) {
   return removeChild.call(this, child)
 }
 const { createApp, h } = await import('vue')
-const { createDataTableComponents, createDataGridComponents, createTabularSource, useDataTable, useDataGrid } = await import('@sectile/opus')
+const { createDataTableComponents, createDataGridComponents, createDataTreeGridComponents, createTabularSource, useDataTable, useDataGrid, useDataTreeGrid } = await import('@sectile/opus')
 
 const settle = (ms = 40) => new Promise(resolve => setTimeout(resolve, ms))
 
@@ -62,6 +62,10 @@ const profiles = {
   grid: () => {
     const controller = useDataGrid({ source: failingOnce(), defaultAccessState: access })
     return createDataGridComponents(controller)
+  },
+  'tree grid': () => {
+    const controller = useDataTreeGrid({ source: failingOnce(), defaultAccessState: access })
+    return createDataTreeGridComponents(controller)
   },
 }
 

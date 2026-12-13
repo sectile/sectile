@@ -12,6 +12,20 @@ export interface TabularFilterOption {
   readonly label: string
 }
 
+const filterButtons = new WeakMap<TabularFilterController, Set<HTMLElement>>()
+
+/** Records the button that opens a column's filter for its controller, in mount order, until the returned function runs. */
+export function registerFilterButton(controller: TabularFilterController, button: HTMLElement): () => void {
+  const buttons = filterButtons.get(controller) ?? new Set<HTMLElement>()
+  filterButtons.set(controller, buttons.add(button))
+  return () => { buttons.delete(button) }
+}
+
+/** The filter buttons of one controller's table, so the summary returns focus to its own table and no other. */
+export function filterButtonsOf(controller: TabularFilterController): readonly HTMLElement[] {
+  return [...filterButtons.get(controller) ?? []]
+}
+
 /** The predicate a default control writes when the caller names none. */
 export const defaultFilterPredicate: Readonly<Record<TabularFilterKind, string>> = Object.freeze({
   text: 'contains',

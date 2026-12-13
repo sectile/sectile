@@ -125,12 +125,19 @@ function warnAboutSpanHeights(root: unknown) {
  * `-density="compact"`, `-striped` and `-overflow="wrap"` (cells and headers keep one line and cut off long
  * text with an ellipsis unless a table or a column asks to wrap).
  *
- * A template ref on the styled root reaches the methods of the root it styles: `handle` names the ones the profile
- * exposes, and each reads the styled root's own value, so a table has no cursor methods to focus or reveal with.
+ * A template ref on the styled root reaches exactly what the root it styles exposes, read from that root as it
+ * stands, so a table has no cursor methods to focus or reveal with and the two cannot drift apart.
  */
-function styleRoot<Part extends Component>(Root: Part, handle: readonly string[]): Part {
-  const reach = (root: { value: Record<string, unknown> | null }) =>
-    Object.defineProperties({}, Object.fromEntries(handle.map(name => [name, { enumerable: true, get: () => root.value?.[name] }])))
+function styleRoot<Part extends Component>(Root: Part): Part {
+  const reach = (root: { value: Record<string, unknown> | null }) => {
+    const exposes = (name: string | symbol): name is string => typeof name === 'string' && root.value !== null && Object.keys(root.value).includes(name)
+    return new Proxy({} as Record<string, unknown>, {
+      get: (_, name) => exposes(name) ? root.value?.[name] : undefined,
+      has: (_, name) => exposes(name),
+      ownKeys: () => root.value === null ? [] : Object.keys(root.value),
+      getOwnPropertyDescriptor: (_, name) => exposes(name) ? { enumerable: true, configurable: true, get: () => root.value?.[name] } : undefined,
+    })
+  }
   return defineComponent({
     inheritAttrs: false,
     props: {
@@ -266,10 +273,6 @@ function styleBody<Part extends Component>(Body: Part, table: boolean): Part {
 // The Vue factory returns one suite per controller, and its parts reject another
 // controller's Provider. Styling each suite once keeps the same identity per controller.
 const styledSuites = new WeakMap<object, object>()
-// What each profile's Root exposes: a table has no cursor, a grid adds the cursor methods, a tree grid also reveals a row.
-const ROOT_HANDLE = Object.freeze(['controller', 'refresh'])
-const GRID_ROOT_HANDLE = Object.freeze([...ROOT_HANDLE, 'focusCurrent', 'requestRevealCell'])
-const TREE_GRID_ROOT_HANDLE = Object.freeze([...GRID_ROOT_HANDLE, 'requestRevealRow'])
 function styled<Suite extends object, Styled extends object>(suite: Suite, style: () => Styled): Styled {
   const cached = styledSuites.get(suite)
   if (cached) return cached as Styled
@@ -285,7 +288,7 @@ export function createUIDataTableComponents<Leaf extends object, Group extends o
   return styled(parts, () => ({
     ...parts,
     Provider: provideEditorParts(parts.Provider, parts, 0),
-    Root: styleRoot(parts.Root, ROOT_HANDLE),
+    Root: styleRoot(parts.Root),
     Body: styleBody(parts.Body, true),
     SortTrigger: styleSortTrigger(parts.SortTrigger, controller),
     SelectionControl: styleSelectionControl(parts.SelectionControl, 'input'),
@@ -300,7 +303,7 @@ export function createUIDataGridComponents<Leaf extends object, Group extends ob
   return styled(parts, () => ({
     ...parts,
     Provider: provideEditorParts(parts.Provider, parts, -1),
-    Root: styleRoot(parts.Root, GRID_ROOT_HANDLE),
+    Root: styleRoot(parts.Root),
     Body: styleBody(parts.Body, false),
     SortTrigger: styleSortTrigger(parts.SortTrigger, controller),
     RowSelectionControl: styleSelectionControl(parts.RowSelectionControl, 'input'),
@@ -315,7 +318,7 @@ export function createUIDataTreeGridComponents<Leaf extends object, Group extend
   return styled(parts, () => ({
     ...parts,
     Provider: provideEditorParts(parts.Provider, parts, -1),
-    Root: styleRoot(parts.Root, TREE_GRID_ROOT_HANDLE),
+    Root: styleRoot(parts.Root),
     Body: styleBody(parts.Body, false),
     SortTrigger: styleSortTrigger(parts.SortTrigger, controller),
     RowSelectionControl: styleSelectionControl(parts.RowSelectionControl, 'input'),
