@@ -77,6 +77,51 @@ test('a controlled reveal state waits for the owner and a disabled root conceals
   } finally { await unmount() }
 })
 
+test('a revealed password field that becomes disabled conceals, announces it and stays concealed when enabled again', async () => {
+  const disabled = ref(false), revealed = []
+  const { host, errors, unmount } = await mount(() => h(PasswordFieldRoot, { disabled: disabled.value, 'onUpdate:revealed': (value, details) => revealed.push([value, details.trigger]) }, {
+    default: () => [h(PasswordFieldInput, { autocomplete: 'current-password' }), h(PasswordFieldToggle, { label: 'Show' })],
+  }))
+  try {
+    const input = host.querySelector('input'), button = host.querySelector('button')
+    button.click(); await drain(); assert.equal(input.type, 'text')
+    disabled.value = true; await drain(); assert.equal(input.type, 'password'); assert.deepEqual(revealed, [[true, 'toggle'], [false, 'disabled']])
+    disabled.value = false; await drain(); assert.equal(input.type, 'password', 'the revealed state is not silently restored'); assert.equal(button.getAttribute('aria-pressed'), 'false')
+    assert.deepEqual(revealed.length, 2); assert.deepEqual(errors, [])
+  } finally { await unmount() }
+})
+
+test('a controlled password field proposes concealing when disabled and follows the owner', async () => {
+  const state = ref({ revealed: true, disabled: false }), proposals = []
+  const { host, errors, unmount } = await mount(() => h(PasswordFieldRoot, { ...state.value, 'onUpdate:revealed': (value, details) => proposals.push([value, details.trigger]) }, {
+    default: () => [h(PasswordFieldInput, { autocomplete: 'new-password' }), h(PasswordFieldToggle, { label: 'Show' })],
+  }))
+  try {
+    const input = host.querySelector('input'); assert.equal(input.type, 'text')
+    state.value = { revealed: true, disabled: true }; await drain(); assert.equal(input.type, 'password'); assert.deepEqual(proposals, [[false, 'disabled']])
+    state.value = { revealed: false, disabled: true }; await drain(); state.value = { revealed: false, disabled: false }; await drain()
+    assert.equal(input.type, 'password'); assert.deepEqual(errors, [])
+  } finally { await unmount() }
+})
+
+test('new inline conceal triggers on every render neither reconnect nor cut an IME composition', async () => {
+  const renders = ref(0), registered = []
+  const documentAdd = document.addEventListener.bind(document)
+  document.addEventListener = (name, ...rest) => { registered.push(name); return documentAdd(name, ...rest) }
+  try {
+    const { host, errors, unmount } = await mount(() => h(PasswordFieldRoot, { concealOn: ['submit', 'reset'], 'data-render': renders.value }, {
+      default: () => [h(PasswordFieldInput, { autocomplete: 'current-password' }), h(PasswordFieldToggle, { label: 'Show' })],
+    }))
+    try {
+      const input = host.querySelector('input'), button = host.querySelector('button'), atMount = registered.length
+      input.dispatchEvent(new CompositionEvent('compositionstart')); button.click(); await drain(); assert.equal(input.type, 'password', 'the swap waits for the composition')
+      renders.value += 1; await drain(); renders.value += 1; await drain()
+      assert.equal(registered.length, atMount, 'no new document listener'); assert.equal(input.type, 'password', 'a render does not end the composition')
+      input.dispatchEvent(new CompositionEvent('compositionend')); await drain(); assert.equal(input.type, 'text'); assert.deepEqual(errors, [])
+    } finally { await unmount() }
+  } finally { document.addEventListener = documentAdd }
+})
+
 test('password field unmount removes its document and window listeners', async () => {
   const counts = new Map()
   const track = (owner, label) => {

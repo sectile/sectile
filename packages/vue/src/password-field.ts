@@ -100,7 +100,9 @@ export const PasswordFieldRoot = defineComponent({
       toggle: () => { connection?.toggle() },
     })
     watch(() => props.revealed, (revealed) => { if (controlled && revealed !== undefined) connection?.syncControlledValues({ revealed }) })
-    watch([() => flags.value.disabled, () => props.concealOn], connect)
+    // A new `disabled` or `concealOn` keeps the connection, so a composition and the reveal state are never cut.
+    watch(() => flags.value.disabled, disabled => connection?.configure({ disabled }))
+    watch(() => props.concealOn, concealOn => connection?.configure({ concealOn }))
     onBeforeUnmount(() => {
       connection?.disconnect()
       connection = null

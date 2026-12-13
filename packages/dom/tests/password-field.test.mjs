@@ -143,6 +143,43 @@ test('a disabled field is always concealed and refuses to reveal', () => {
   connection.disconnect(); window.happyDOM.abort()
 })
 
+test('a field that becomes disabled while revealed conceals, announces it and stays concealed when enabled again', () => {
+  const { window, input } = fixture(), changes = []
+  const connection = connectPasswordField({ input, onRevealedChange: (revealed, details) => changes.push([revealed, details.trigger]) })
+  connection.toggle(); assert.equal(input.type, 'text')
+  connection.configure({ disabled: true }); assert.equal(input.type, 'password'); assert.equal(connection.getRevealed(), false)
+  assert.deepEqual(changes, [[true, 'toggle'], [false, 'disabled']])
+  connection.configure({ disabled: true }); assert.equal(changes.length, 2, 'an unchanged flag announces nothing')
+  connection.configure({ disabled: false }); assert.equal(input.type, 'password', 'the reveal state is not restored'); assert.equal(connection.getRevealed(), false)
+  assert.equal(changes.length, 2); assert.equal(connection.toggle(), true); assert.equal(input.type, 'text')
+  connection.disconnect(); window.happyDOM.abort()
+})
+
+test('a controlled field that becomes disabled proposes concealing and the owner decides', () => {
+  const { window, input } = fixture(), changes = []
+  const connection = connectPasswordField({ input, revealed: true, onRevealedChange: (revealed, details) => changes.push([revealed, details.trigger]) })
+  assert.equal(input.type, 'text')
+  connection.configure({ disabled: true }); assert.equal(input.type, 'password'); assert.deepEqual(changes, [[false, 'disabled']])
+  connection.configure({ disabled: false }); assert.equal(input.type, 'text', 'the owner kept revealed, so the field is revealed again')
+  connection.configure({ disabled: true }); connection.syncControlledValues({ revealed: false }); connection.configure({ disabled: false })
+  assert.equal(input.type, 'password'); assert.equal(connection.getRevealed(), false)
+  connection.disconnect(); window.happyDOM.abort()
+})
+
+test('configure moves the conceal listeners without a new connection and never cuts a composition', async () => {
+  const { window, input, listeners, form } = fixture()
+  const connection = connectPasswordField({ input, defaultRevealed: true })
+  assert.deepEqual(open(listeners), ['document:reset', 'document:submit', 'input:compositionend', 'input:compositionstart', 'window:pagehide'])
+  input.dispatchEvent(new window.CompositionEvent('compositionstart'))
+  connection.configure({ concealOn: ['submit', 'reset', 'pagehide'] }); connection.configure({ concealOn: ['blur'] })
+  assert.deepEqual(open(listeners), ['input:blur', 'input:compositionend', 'input:compositionstart'])
+  form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })); assert.equal(connection.getRevealed(), true, 'submit no longer conceals')
+  input.dispatchEvent(new window.FocusEvent('blur')); assert.equal(connection.getRevealed(), false); assert.equal(input.type, 'text', 'the swap waits for the open composition')
+  input.dispatchEvent(new window.CompositionEvent('compositionend')); await flush(); assert.equal(input.type, 'password')
+  connection.configure({ concealOn: undefined }); assert.deepEqual(open(listeners), ['document:reset', 'document:submit', 'input:compositionend', 'input:compositionstart', 'window:pagehide'], 'absent means the defaults')
+  connection.disconnect(); connection.configure({ concealOn: ['blur'] }); assert.deepEqual(open(listeners), []); window.happyDOM.abort()
+})
+
 test('attribute projections match the connection', () => {
   assert.deepEqual({ ...getPasswordFieldInputAttributes() }, { type: 'password', spellcheck: 'false', autocapitalize: 'off', autocorrect: 'off' })
   assert.equal(getPasswordFieldInputAttributes({ revealed: true }).type, 'text')

@@ -1,5 +1,6 @@
 export type PasswordConcealTrigger = 'submit' | 'reset' | 'pagehide' | 'blur'
-export type PasswordRevealTrigger = 'toggle' | PasswordConcealTrigger | 'controlled'
+/** `disabled` reports a field that became disabled while it was revealed: a disabled field is concealed. */
+export type PasswordRevealTrigger = 'toggle' | PasswordConcealTrigger | 'controlled' | 'disabled'
 
 export interface PasswordFieldRevealDetails {
   readonly trigger: PasswordRevealTrigger
@@ -22,6 +23,12 @@ export interface PasswordFieldControlledValues {
   readonly revealed: boolean
 }
 
+/** Options a connection accepts after it was created. A key that is present replaces the option; an absent key keeps it. */
+export interface PasswordFieldConfiguration {
+  readonly disabled?: boolean | undefined
+  readonly concealOn?: readonly PasswordConcealTrigger[] | undefined
+}
+
 export interface PasswordFieldConnection {
   /** The displayed state: a disabled field is always concealed. */
   getRevealed(): boolean
@@ -29,6 +36,12 @@ export interface PasswordFieldConnection {
   setRevealed(revealed: boolean): boolean
   toggle(): boolean
   syncControlledValues(values: PasswordFieldControlledValues): void
+  /**
+   * Replace `disabled` or `concealOn` without a new connection, so an IME session or the reveal state is never cut.
+   * A field that becomes disabled while revealed conceals and reports the change with the trigger `disabled`; the
+   * reveal state is not restored when it is enabled again. A controlled owner receives the proposal and decides.
+   */
+  configure(configuration: PasswordFieldConfiguration): void
   disconnect(): void
 }
 
@@ -44,6 +57,7 @@ export interface PasswordFieldToggleAttributesOptions {
 type PasswordFieldAttributeRecord = Readonly<Record<string, string | undefined>>
 
 const defaultConcealTriggers: readonly PasswordConcealTrigger[] = Object.freeze(['submit', 'reset', 'pagehide'])
+const concealTriggers: readonly PasswordConcealTrigger[] = Object.freeze(['submit', 'reset', 'pagehide', 'blur'])
 
 /** Attributes the connection projects on the input, for server rendering and hydration. */
 export function getPasswordFieldInputAttributes(options: PasswordFieldInputAttributesOptions = {}): PasswordFieldAttributeRecord {
@@ -77,10 +91,12 @@ class DOMPasswordField implements PasswordFieldConnection, EventListenerObject {
   readonly #input: HTMLInputElement
   readonly #options: PasswordFieldOptions
   readonly #controlled: boolean
-  readonly #triggers: ReadonlySet<PasswordConcealTrigger>
   readonly #document: Document
   readonly #window: Window | null
   readonly #original: string
+  // The conceal triggers that currently have a listener.
+  #triggers: ReadonlySet<PasswordConcealTrigger> = new Set()
+  #disabled: boolean
   #revealed: boolean
   #composing = false
   #connected = true
@@ -91,8 +107,8 @@ class DOMPasswordField implements PasswordFieldConnection, EventListenerObject {
     this.#options = options
     this.#controlled = options.revealed !== undefined
     this.#revealed = options.revealed ?? options.defaultRevealed ?? false
-    if (options.disabled === true && !this.#controlled) this.#revealed = false
-    this.#triggers = new Set(options.concealOn ?? defaultConcealTriggers)
+    this.#disabled = options.disabled === true
+    if (this.#disabled && !this.#controlled) this.#revealed = false
     this.#document = input.ownerDocument
     this.#window = this.#document.defaultView
     this.#original = input.type
@@ -101,15 +117,22 @@ class DOMPasswordField implements PasswordFieldConnection, EventListenerObject {
     input.setAttribute('autocorrect', 'off')
     input.addEventListener('compositionstart', this)
     input.addEventListener('compositionend', this)
-    if (this.#triggers.has('blur')) input.addEventListener('blur', this)
-    if (this.#triggers.has('submit')) this.#document.addEventListener('submit', this, true)
-    if (this.#triggers.has('reset')) this.#document.addEventListener('reset', this, true)
-    if (this.#triggers.has('pagehide')) this.#window?.addEventListener('pagehide', this)
+    this.#listenTo(options.concealOn ?? defaultConcealTriggers)
     this.#apply()
   }
 
   public getRevealed(): boolean {
-    return this.#revealed && this.#options.disabled !== true
+    return this.#revealed && !this.#disabled
+  }
+
+  public configure(configuration: PasswordFieldConfiguration): void {
+    if (!this.#connected) return
+    if ('concealOn' in configuration) this.#listenTo(configuration.concealOn ?? defaultConcealTriggers)
+    if (!('disabled' in configuration) || (configuration.disabled === true) === this.#disabled) return
+    this.#disabled = configuration.disabled === true
+    // A disabled field is concealed; the change is announced and not undone when the field is enabled again.
+    if (this.#disabled) this.#conceal('disabled')
+    this.#apply()
   }
 
   public setRevealed(revealed: boolean): boolean {
@@ -132,10 +155,7 @@ class DOMPasswordField implements PasswordFieldConnection, EventListenerObject {
     const input = this.#input
     input.removeEventListener('compositionstart', this)
     input.removeEventListener('compositionend', this)
-    input.removeEventListener('blur', this)
-    this.#document.removeEventListener('submit', this, true)
-    this.#document.removeEventListener('reset', this, true)
-    this.#window?.removeEventListener('pagehide', this)
+    this.#listenTo([])
     this.#composing = false
     this.#setType(this.#original)
   }
@@ -156,7 +176,7 @@ class DOMPasswordField implements PasswordFieldConnection, EventListenerObject {
   }
 
   #request(next: boolean, trigger: PasswordRevealTrigger): boolean {
-    if (!this.#connected || next && this.#options.disabled === true) return false
+    if (!this.#connected || next && this.#disabled) return false
     if (next === this.#revealed) return true
     if (!this.#controlled) {
       this.#revealed = next
@@ -166,8 +186,22 @@ class DOMPasswordField implements PasswordFieldConnection, EventListenerObject {
     return true
   }
 
-  #conceal(trigger: PasswordConcealTrigger): void {
+  #conceal(trigger: PasswordConcealTrigger | 'disabled'): void {
     if (this.#revealed) this.#request(false, trigger)
+  }
+
+  /** Install the listeners of the wanted triggers and remove those of the others. */
+  #listenTo(wanted: readonly PasswordConcealTrigger[]): void {
+    const next = new Set(wanted)
+    for (const trigger of concealTriggers) {
+      if (next.has(trigger) === this.#triggers.has(trigger)) continue
+      // Form events are seen in the capture phase of the document; blur and pagehide have one target each.
+      const target: EventTarget | null = trigger === 'blur' ? this.#input : trigger === 'pagehide' ? this.#window : this.#document
+      const capture = trigger === 'submit' || trigger === 'reset'
+      if (next.has(trigger)) target?.addEventListener(trigger, this, capture)
+      else target?.removeEventListener(trigger, this, capture)
+    }
+    this.#triggers = next
   }
 
   #apply(): void {
