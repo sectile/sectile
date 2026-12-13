@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { Button, IconButton } from '@sectile/opus'
+import { Button, IconButton, useActionBinding } from '@sectile/opus'
 import { createSSRApp, defineComponent, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { renderedElements } from './rendered.markup.mjs'
@@ -40,6 +40,20 @@ test('icon buttons render loading feedback and keep native link attributes', asy
   assert.equal(link.attrs.get('href'), '/report.csv')
   assert.equal(link.attrs.get('download'), 'report.csv')
   assert.equal(link.attrs.get('aria-label'), 'Download report')
+})
+
+test('a pending or action-unavailable button stays focusable while only the disabled prop is native', async () => {
+  const waiting = useActionBinding({ pending: () => true, canInvoke: () => false, invoke() {} })
+  const unavailable = useActionBinding({ pending: () => false, canInvoke: () => false, invoke() {} })
+  for (const component of [Button, IconButton]) {
+    for (const props of [{ loading: true }, { action: waiting }, { action: unavailable }]) {
+      const [button] = await render(component, props)
+      assert.equal(button.attrs.get('aria-disabled'), 'true')
+      assert.equal(button.attrs.has('disabled'), false, 'a native disabled attribute would drop keyboard focus to the page body')
+    }
+    const [disabled] = await render(component, { disabled: true })
+    assert.equal(disabled.attrs.has('disabled'), true)
+  }
 })
 
 test('icon buttons preserve router prefetch defaults and explicit overrides', async () => {
