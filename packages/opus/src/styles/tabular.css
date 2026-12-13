@@ -33,6 +33,16 @@
     line-height: var(--opus-line-height-body);
   }
 
+  /*
+   * Grid columns have definite sizes, so a root narrower than its columns would clip the cell the cursor moves
+   * to with no way to scroll it into view. The root scrolls its own inline axis instead. A scroll region
+   * below takes this over, so the rule stays before it and keeps the same specificity.
+   */
+  :where([data-scope="data-grid"], [data-scope="data-tree-grid"]):where([data-part="root"]) {
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+  }
+
   :where([data-part="root"]:dir(rtl)) {
     --opus-tabular-direction: -1;
   }
