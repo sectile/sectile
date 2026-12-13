@@ -162,13 +162,13 @@ test('Ctrl+A in a local grid reports the selectable rows it covers, so a control
 })
 
 /** A Table controller whose accepted view declares `columns`, as a source answers it. */
-function readyController(columns) {
+function readyController(columns, headers = []) {
   const answer = request => ({
     protocolVersion: 1, requestID: request.requestID, sourceGeneration: request.sourceGeneration, queryRevision: request.queryRevision,
     expansionRevision: request.expansionRevision, viewRevision: request.requestID, access: request.access,
     matchingLeafCount: { kind: 'known', value: 1 }, visibleRowCount: { kind: 'known', value: 1 },
     rows: [{ kind: 'leaf', id: 'r1', cells: Object.fromEntries(columns.map(column => [column.id, column.id])) }],
-    columnSchema: { revision: request.columnSchemaRevision, columns, headers: [] }, removedRowIDs: [],
+    columnSchema: { revision: request.columnSchemaRevision, columns, headers }, removedRowIDs: [],
   })
   const controller = useDataTable({ source: answer })
   const synchronized = controller.synchronizeView(answer(controller.getSnapshot().state.requestState.pendingRequest))
@@ -209,6 +209,56 @@ test('the selection column is never a sibling of a data column: it neither block
   assert.deepEqual(controller.getProjection().columns.start, ['$select', 'b', 'a'], 'the data column goes next to the selection column, not before it')
   await chooseFromMenu(container, 'a', 'Move to start')
   assert.deepEqual(controller.getProjection().columns.start, ['$select', 'a', 'b'])
+})
+
+test('the column menu offers only the moves Tabular accepts when the header groups bind a column', async t => {
+  const headers = [
+    { kind: 'group', id: 'team', children: [{ kind: 'column', id: 'a-h', columnID: 'a' }, { kind: 'column', id: 'b-h', columnID: 'b' }, { kind: 'column', id: 'c-h', columnID: 'c' }] },
+    { kind: 'column', id: 'd-h', columnID: 'd' },
+  ]
+  const columns = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }]
+  const controller = readyController(columns, headers)
+  const container = mount(t, () => h('div', ['a', 'b', 'c', 'd'].map(column => menuOf(column, controller))))
+  await settle()
+  // A group keeps its members together, so its first and last member stop at its edges and d, the only top-level column, has no sibling to pass.
+  assert.deepEqual(await disabledMenuItems(container, 'a'), ['move-start', 'move-earlier'])
+  assert.deepEqual(await disabledMenuItems(container, 'b'), [])
+  assert.deepEqual(await disabledMenuItems(container, 'c'), ['move-later', 'move-end'])
+  assert.deepEqual(await disabledMenuItems(container, 'd'), ['move-start', 'move-earlier', 'move-later', 'move-end'])
+  // Every item the menu leaves enabled is a move Tabular accepts.
+  const moves = { 'move-start': 'start', 'move-earlier': 'previous', 'move-later': 'next', 'move-end': 'end' }
+  for (const column of ['a', 'b', 'c', 'd']) {
+    const disabled = await disabledMenuItems(container, column)
+    for (const [item, target] of Object.entries(moves)) {
+      if (disabled.includes(item)) continue
+      assert.equal(readyController(columns, headers).dispatch({ type: 'move-column', columnID: column, target }).ok, true, `${column} offers "${item}", which Tabular rejects`)
+    }
+  }
+})
+
+test('pinning a data column to the start keeps the selection column ahead of it in the same region', async t => {
+  const controller = readyController([{ id: '$select' }, { id: 'a' }, { id: 'b' }, { id: 'c' }])
+  assert.deepEqual(controller.getProjection().columns.start, [], 'nothing is pinned yet, so the selection column sits in the centre')
+  const container = mount(t, () => h('div', ['a', 'b'].map(column => menuOf(column, controller))))
+  await settle()
+  await chooseFromMenu(container, 'b', 'Pin to start')
+  assert.deepEqual(controller.getProjection().columns.start, ['$select', 'b'], 'the selection column is pinned with the column, so it stays first')
+  assert.deepEqual(controller.getProjection().columns.center, ['a', 'c'])
+  await chooseFromMenu(container, 'a', 'Pin to start')
+  assert.deepEqual(controller.getProjection().columns.start, ['$select', 'a', 'b'])
+  await chooseFromMenu(container, 'a', 'Unpin')
+  await chooseFromMenu(container, 'b', 'Unpin')
+  assert.deepEqual(controller.getProjection().columns.start, [], 'the last pinned data column takes the selection column back to the centre')
+  assert.deepEqual(controller.getProjection().columns.center, ['$select', 'a', 'b', 'c'])
+})
+
+test('a local table pins its selection column with the first data column pinned from a menu', async t => {
+  const container = mount(t, () => h(DataTable, { data: people, label: 'People', columnMenu: TabularColumnMenu, selectionMode: 'multiple' }))
+  await settle()
+  const pins = () => Array.from(container.querySelectorAll('[data-part="column-header"]')).map(node => `${node.getAttribute('data-header-node-id')}:${node.getAttribute('data-pinned')}`)
+  assert.deepEqual(pins(), ['$select:null', 'a:null', 'b:null', 'c:null'])
+  await chooseFromMenu(container, 'Gamma', 'Pin to start')
+  assert.deepEqual(pins(), ['$select:start', 'c:start', 'a:null', 'b:null'])
 })
 
 test('an export lists the columns in the order the table displays them', async t => {

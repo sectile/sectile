@@ -1,4 +1,4 @@
-import type { TabularQueryValue } from '@sectile/tabular'
+import type { TabularColumnState, TabularQueryValue } from '@sectile/tabular'
 import type { ColumnFilterController } from '@sectile/vue/data-table'
 import { onScopeDispose } from 'vue'
 
@@ -60,6 +60,16 @@ export function readSortRemovable(snapshot: unknown, columnID: string): boolean 
   const profile = snapshot as { readonly state?: State; readonly tabular?: unknown } | null | undefined
   const state = profile?.tabular === undefined ? profile?.state : (profile.tabular as typeof profile).state
   return state?.acceptedViewState?.view?.columnSchema?.columns?.find(column => column.id === columnID)?.sortRemovable !== false
+}
+
+/**
+ * The column state of a snapshot, whichever profile it came from. It is the object Tabular produced, which carries the
+ * header groups `canMoveTabularColumn` judges a move against, so it is read and passed on without a copy.
+ */
+export function readColumnState(snapshot: unknown): TabularColumnState | undefined {
+  const profile = snapshot as { readonly state?: { readonly columnState?: TabularColumnState }; readonly tabular?: unknown } | null | undefined
+  const state = profile?.tabular === undefined ? profile?.state : (profile.tabular as typeof profile).state
+  return state?.columnState
 }
 
 /** A Table, Grid or TreeGrid controller as the column and expansion controls read it. */

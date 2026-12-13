@@ -1,12 +1,13 @@
 <script setup lang="ts">
+import { canMoveTabularColumn } from '@sectile/tabular/model'
 import { computed, nextTick, useTemplateRef } from 'vue'
 import { UIMenuButton } from '../menu/menu.composition'
 import { useMessages } from '../shared/opus.messages'
 import UITabularColumnAction from './UITabularColumnAction.vue'
-import { readColumnPartitions, readSort, readSortRemovable, SELECTION_COLUMN, type TabularProjectionController } from './tabular.query'
+import { readColumnPartitions, readColumnState, readSort, readSortRemovable, SELECTION_COLUMN, type TabularProjectionController } from './tabular.query'
 import { tabularMessages } from './tabular.messages'
 
-type ColumnMoveTarget = 'start' | 'end' | 'previous' | 'next'
+type ColumnMoveTarget = 'start' | 'end' | 'previous' | 'next' | { readonly before: string }
 type ColumnPinRegion = 'start' | 'center' | 'end'
 
 const { column, controller, filtered, filterID, groupable, grouped, label, sortable, unmountOnExit } = defineProps<{
@@ -73,34 +74,55 @@ const items = computed(() => {
   ]
 })
 
+/** Whether the column is the first data column of a region the selection column leads, where it has no earlier place to go. */
+const atLead = computed(() => region.value.led && region.value.ids[0] === column)
+
+/**
+ * What each move item asks Tabular for. The selection column leads its region without being a sibling, so "to start"
+ * names the first data column instead of Tabular's `start`, which reaches the selection column.
+ */
+const moveTargets = computed<Readonly<Record<string, ColumnMoveTarget>>>(() => {
+  const { ids, led } = region.value
+  return { 'move-start': led && ids[0] !== undefined ? { before: ids[0] } : 'start', 'move-earlier': 'previous', 'move-later': 'next', 'move-end': 'end' }
+})
+
+// Tabular judges a move against the header groups, the pin region and the edges, so the menu asks it instead of
+// counting positions; a move that would change nothing (the column is already at that edge) stays disabled.
 const disabledItems = computed(() => {
-  const { ids } = region.value
-  const index = ids.indexOf(column)
+  const state = readColumnState(controller.snapshot?.value)
+  const targets = moveTargets.value
+  const can = (item: string) => state !== undefined && canMoveTabularColumn(state, { columnID: column, target: targets[item]! })
+  const earlier = !atLead.value && can('move-earlier')
+  const later = can('move-later')
   return [
-    ...index <= 0 ? ['move-start', 'move-earlier'] : [],
-    ...index < 0 || index === ids.length - 1 ? ['move-later', 'move-end'] : [],
+    ...earlier && can('move-start') ? [] : ['move-start'],
+    ...earlier ? [] : ['move-earlier'],
+    ...later ? [] : ['move-later'],
+    ...later && can('move-end') ? [] : ['move-end'],
   ]
 })
 
 const dispatch = (event: object) => (controller as { dispatch(event: object): unknown }).dispatch(event)
 
-const moves: Readonly<Record<string, ColumnMoveTarget>> = { 'move-start': 'start', 'move-earlier': 'previous', 'move-later': 'next', 'move-end': 'end' }
 const pins: Readonly<Record<string, ColumnPinRegion>> = { 'pin-start': 'start', 'pin-end': 'end', 'unpin': 'center' }
 
-function move(target: ColumnMoveTarget) {
-  const { ids, led } = region.value
-  // Tabular's `start` reaches the first column of the region, which the selection column holds, so name the first data column.
-  if (target === 'start' && led) {
-    const first = ids[0]
-    if (first !== undefined && first !== column) dispatch({ type: 'move-column', columnID: column, target: { before: first } })
-  } else dispatch({ type: 'move-column', columnID: column, target })
+/**
+ * The selection column leads the table, and a pinned region sticks to the edge, so it is pinned with the first column
+ * pinned to the start and goes back to the centre with the last one; otherwise a pinned data column would sit before it.
+ */
+function pin(target: ColumnPinRegion) {
+  const result = dispatch({ type: 'pin-column', columnID: column, region: target }) as { readonly ok?: boolean }
+  if (result.ok === false) return
+  const { start, center } = readColumnPartitions(controller)
+  if (target === 'start' && center.includes(SELECTION_COLUMN)) dispatch({ type: 'pin-column', columnID: SELECTION_COLUMN, region: 'start' })
+  else if (target !== 'start' && start.length > 0 && start.every(id => id === SELECTION_COLUMN)) dispatch({ type: 'pin-column', columnID: SELECTION_COLUMN, region: 'center' })
 }
 
 function invoke(id: string) {
-  const target = moves[id]
-  const pin = pins[id]
-  if (target !== undefined) move(target)
-  else if (pin !== undefined) dispatch({ type: 'pin-column', columnID: column, region: pin })
+  const target = moveTargets.value[id]
+  const pinRegion = pins[id]
+  if (target !== undefined) dispatch({ type: 'move-column', columnID: column, target })
+  else if (pinRegion !== undefined) pin(pinRegion)
   // Tabular builds the rule from the column's own comparator and cycle, so the menu only states the outcome.
   else if (id === 'sort-ascending' || id === 'sort-descending') {
     // An explicit direction replaces the other rules, as a plain activation of a sort trigger does.
