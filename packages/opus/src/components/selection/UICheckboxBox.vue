@@ -133,6 +133,15 @@ const { mark } = choiceRecipe()
   cursor: not-allowed;
 }
 
+/* A control that waits for a request keeps the focus, so its box shows the wait the way a disabled one shows its state. */
+.opus-checkbox__box:has(> .opus-checkbox__control[aria-busy="true"]) {
+  opacity: 0.5;
+}
+
+.opus-checkbox__box > :slotted(.opus-checkbox__control[aria-busy="true"]) {
+  cursor: progress;
+}
+
 .opus-checkbox__marks {
   display: grid;
   place-items: center;

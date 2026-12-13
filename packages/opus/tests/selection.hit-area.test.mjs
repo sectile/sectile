@@ -28,3 +28,10 @@ test('the native control keeps the whole box as its hit area, so no decorative l
     assert.ok(found.some(([prop, value]) => prop === 'pointer-events' && value === 'none'), `${name} ignores the pointer`)
   }
 })
+
+test('a box whose control waits for a request dims like a disabled one, though the control stays focusable', () => {
+  // A group selection control is busy (aria-busy) and aria-disabled while its request runs, but not natively disabled.
+  const busy = declarations(selector => selector.includes('[aria-busy="true"]'))
+  assert.deepEqual(busy.filter(([prop]) => prop === 'opacity'), [['opacity', '0.5']])
+  assert.ok(busy.some(([prop, value]) => prop === 'cursor' && value === 'progress'))
+})
