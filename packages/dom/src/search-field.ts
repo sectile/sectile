@@ -19,11 +19,22 @@ export interface SearchFieldOptions {
 
 export type SearchFieldSearchHandler = SearchFieldOptions['onSearch']
 
+/** Options a connection accepts after it was created. A key that is present replaces the option; an absent key keeps it. */
+export interface SearchFieldConfiguration {
+  /** Milliseconds of quiet before a debounced request; absent turns debounced requests off. */
+  readonly debounce?: number | undefined
+}
+
 export interface SearchFieldConnection {
   /** Request a search for the settled text now; false while the field is composing. */
   submit(): boolean
   /** Empty the field and request the empty query when a different query was last requested. */
   clear(): boolean
+  /**
+   * Replace the debounce without a new connection. The last requested query stays, and a pending request keeps
+   * its place unless debounced requests are turned off.
+   */
+  configure(configuration: SearchFieldConfiguration): void
   disconnect(): void
 }
 
@@ -33,19 +44,28 @@ export function connectSearchField(options: SearchFieldOptions): SearchFieldConn
 
 class DOMSearchField implements SearchFieldConnection, EventListenerObject {
   readonly #options: SearchFieldOptions
-  readonly #delay: number | undefined
+  #delay: number | undefined
   #last: string
   #timer: ReturnType<typeof setTimeout> | null = null
   #connected = true
 
   public constructor(options: SearchFieldOptions) {
     this.#options = options
-    this.#delay = options.debounce !== undefined && options.debounce >= 0 ? options.debounce : undefined
+    this.#delay = validDelay(options.debounce)
     this.#last = options.getText() ?? options.element.value
     options.element.addEventListener('keydown', this)
-    if (this.#delay !== undefined) {
-      options.element.addEventListener('input', this)
-      options.element.addEventListener('compositionend', this)
+    if (this.#delay !== undefined) this.#listenToInput(true)
+  }
+
+  public configure(configuration: SearchFieldConfiguration): void {
+    if (!this.#connected || !('debounce' in configuration)) return
+    const next = validDelay(configuration.debounce)
+    const previous = this.#delay
+    this.#delay = next
+    if (previous === undefined && next !== undefined) this.#listenToInput(true)
+    else if (previous !== undefined && next === undefined) {
+      this.#cancel()
+      this.#listenToInput(false)
     }
   }
 
@@ -82,7 +102,11 @@ class DOMSearchField implements SearchFieldConnection, EventListenerObject {
       if (key.defaultPrevented || key.isComposing) return
       // Enter keeps its native submission of an enclosing form.
       if (key.key === 'Enter') this.submit()
-      else if (key.key === 'Escape') cancelDraftOnEscape(key, this.#options.element.value.length > 0, () => this.clear())
+      else if (key.key === 'Escape') {
+        // A field that cannot be emptied leaves Escape to the enclosing layer.
+        const element = this.#options.element
+        cancelDraftOnEscape(key, element.value.length > 0 && !element.readOnly && !element.disabled, () => this.clear())
+      }
       return
     }
     this.#cancel()
@@ -96,6 +120,17 @@ class DOMSearchField implements SearchFieldConnection, EventListenerObject {
     if (text !== null && text !== this.#last) this.#emit(text, 'debounce')
   }
 
+  #listenToInput(on: boolean): void {
+    const element = this.#options.element
+    if (on) {
+      element.addEventListener('input', this)
+      element.addEventListener('compositionend', this)
+    } else {
+      element.removeEventListener('input', this)
+      element.removeEventListener('compositionend', this)
+    }
+  }
+
   #emit(query: string, reason: SearchReason): void {
     this.#last = query
     this.#options.onSearch(query, Object.freeze({ reason }))
@@ -106,4 +141,8 @@ class DOMSearchField implements SearchFieldConnection, EventListenerObject {
     clearTimeout(this.#timer)
     this.#timer = null
   }
+}
+
+function validDelay(debounce: number | undefined): number | undefined {
+  return debounce !== undefined && debounce >= 0 ? debounce : undefined
 }

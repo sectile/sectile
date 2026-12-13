@@ -85,6 +85,28 @@ test('Escape clears a non-empty field and yields to the enclosing layer when it 
   connection.disconnect(); window.happyDOM.abort()
 })
 
+test('Escape in a read-only or disabled field is left to the enclosing layer', (t) => {
+  const { input, searches, key, window, connection } = fixture(t, { initial: 'seoul' })
+  input.readOnly = true
+  const readOnly = key('Escape'); assert.equal(readOnly.defaultPrevented, false, 'nothing was cleared, so Escape is not swallowed'); assert.equal(input.value, 'seoul')
+  input.readOnly = false; input.disabled = true
+  const disabled = key('Escape'); assert.equal(disabled.defaultPrevented, false); assert.deepEqual(searches, [])
+  connection.disconnect(); window.happyDOM.abort()
+})
+
+test('configure changes the debounce and keeps the last query and a pending request', (t) => {
+  const { input, connection, searches, listeners, type, tick, window } = fixture(t, { debounce: 100 })
+  type('seoul'); tick(100); assert.deepEqual(searches, [['seoul', 'debounce']])
+  type('seou'); connection.configure({ debounce: 300 }); tick(100); assert.deepEqual(searches.at(-1), ['seou', 'debounce'], 'the pending request is not lost')
+  type('seoul'); tick(299); assert.equal(searches.length, 2, 'the next request waits for the new delay'); tick(1); assert.deepEqual(searches.at(-1), ['seoul', 'debounce'])
+  connection.configure({ debounce: 50 }); type('busan'); tick(50); assert.deepEqual(searches.at(-1), ['busan', 'debounce'])
+  assert.equal(connection.clear(), true); assert.deepEqual(searches.at(-1), ['', 'clear'], 'the last query survived every configure')
+  type('daegu'); connection.configure({ debounce: undefined }); tick(1000); assert.equal(searches.length, 5, 'turning debounce off drops the pending request')
+  assert.deepEqual(open(listeners), ['keydown']); connection.configure({ debounce: 20 }); assert.deepEqual(open(listeners), ['compositionend', 'input', 'keydown'])
+  type('jeju'); tick(20); assert.deepEqual(searches.at(-1), ['jeju', 'debounce']); assert.ok(input)
+  connection.disconnect(); connection.configure({ debounce: 5 }); assert.deepEqual(open(listeners), []); window.happyDOM.abort()
+})
+
 test('disconnect cancels the timer and removes every listener, idempotently', (t) => {
   const { connection, searches, listeners, type, key, tick, window } = fixture(t, { debounce: 100 })
   assert.deepEqual(open(listeners), ['compositionend', 'input', 'keydown'])

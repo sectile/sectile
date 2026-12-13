@@ -137,6 +137,20 @@ test('search field requests by reason, stays silent while composing and releases
   } finally { host.remove() }
 })
 
+test('a changed debounce keeps the pending request and the last requested query of a search field', async () => {
+  const debounce = ref(30), searches = [], wait = ms => new Promise(resolve => setTimeout(resolve, ms))
+  let field
+  const { host, errors, unmount } = await mount(() => h(SearchField, { ref: instance => { field = instance }, debounce: debounce.value, onSearch: details => searches.push([details.query, details.reason]) }))
+  try {
+    const input = host.querySelector('input')
+    await type(input, 'a'); await wait(60); assert.deepEqual(searches, [['a', 'debounce']])
+    await type(input, 'ab'); debounce.value = 60; await drain()
+    await wait(120); assert.deepEqual(searches.at(-1), ['ab', 'debounce'], 'the pending request survives the new debounce')
+    assert.equal(field.clear(), true); await drain(); assert.deepEqual(searches.at(-1), ['', 'clear'], 'the clear is requested because the last query was not empty')
+    assert.deepEqual(errors, [])
+  } finally { await unmount() }
+})
+
 test('tel field commits a canonical value, submits it through a hidden input and keeps an invalid draft', async () => {
   const values = [], issues = [], policies = { format: (value) => value.replace(/^(\d{3})(\d+)$/, '$1-$2') }
   const { host, errors, unmount } = await mount(() => h('form', {}, [h(TelField, { name: 'phone', policies, required: true, messages: (issue) => `ko:${issue}`,

@@ -57,7 +57,8 @@ const SearchFieldImplementation = defineComponent({
       })
     }
     onMounted(connect)
-    watch(() => props.debounce, connect)
+    // A new debounce keeps the connection: the last requested query and a pending request are its state.
+    watch(() => props.debounce, debounce => connection?.configure({ debounce }))
     onBeforeUnmount(() => {
       connection?.disconnect()
       connection = null
