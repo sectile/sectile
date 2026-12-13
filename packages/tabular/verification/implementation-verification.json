@@ -73,7 +73,7 @@
     "generationChurn": {
       "generations": 10000,
       "retainedStages": 1,
-      "tailGrowthBytes": 9520,
+      "tailGrowthBytes": 5360,
       "ceilingBytes": 8388608
     }
   },

@@ -299,7 +299,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "d547b4ca2889f5dad0b69ded73867f5f41dd530bb6bdcb5bd13822346892c979",
+  "fingerprint": "2c7da7b57af9915627a56870468eccc0affded2240c61d06c26a1d40bf9c2b87",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -371,7 +371,7 @@
     },
     {
       "path": "dist/editing/tel-text.d.ts",
-      "sha256": "3c99b70e99fc40812c5cc640985c59c706292f3cd20920c447489a182cc81d3d"
+      "sha256": "3aaf85840cb2ae686aeb6435678b6b4b93248ff73b4034117224ddf798faa142"
     },
     {
       "path": "dist/error-code.d.ts",
