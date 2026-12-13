@@ -21,6 +21,8 @@
     --opus-tabular-white-space: nowrap;
     --opus-tabular-text-overflow: ellipsis;
     --opus-tabular-cell-max: 0;
+    /* An ellipsis column of a table that sizes its own columns keeps this much; set `--opus-tabular-ellipsis-min` to change it. */
+    --opus-tabular-cell-min: var(--opus-tabular-ellipsis-min, 6rem);
 
     box-sizing: border-box;
     inline-size: 100%;
@@ -52,12 +54,14 @@
     --opus-tabular-white-space: normal;
     --opus-tabular-text-overflow: clip;
     --opus-tabular-cell-max: none;
+    --opus-tabular-cell-min: 0;
   }
 
   :where([data-part="cell"], [data-part="column-header"])[data-opus-tabular-overflow="ellipsis"] {
     --opus-tabular-white-space: nowrap;
     --opus-tabular-text-overflow: ellipsis;
     --opus-tabular-cell-max: 0;
+    --opus-tabular-cell-min: var(--opus-tabular-ellipsis-min, 6rem);
   }
 
   :where([data-opus-tabular-density="compact"][data-part="root"]) {
@@ -519,6 +523,16 @@
 
   :where([data-scope="data-table"]):where([data-part="cell"], [data-part="column-header"]) {
     max-inline-size: var(--opus-tabular-cell-max);
+  }
+
+  /*
+   * A cell that may shrink to nothing receives only the width the other columns leave, so a column that wraps and
+   * claims the width it needs first would leave every ellipsis column a sliver. Each keeps a floor and the shared
+   * width goes to the rest; a table that scrolls shows the columns in full. A table with sized columns lays them
+   * out by those sizes, which a floor would only widen.
+   */
+  :where([data-scope="data-table"][data-part="root"]:not([data-column-sizing])) :where([data-scope="data-table"]):where([data-part="cell"], [data-part="column-header"]) {
+    min-inline-size: var(--opus-tabular-cell-min);
   }
 
   /* A grid cell is a block of text, so the ellipsis applies to it; a cell of controls stays a line of boxes. */

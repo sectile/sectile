@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import test, { after } from 'node:test'
 import { Window } from 'happy-dom'
+import { parse } from 'postcss'
 
 globalThis.__VUE_DEVTOOLS_GLOBAL_HOOK__ ??= { emit() {} }
 const window = new Window({ url: 'https://sectile.test/table' })
@@ -76,3 +78,45 @@ for (const [name, component] of [['table', DataTable], ['grid', DataGrid]]) {
     cell.dispatchEvent(new window.PointerEvent('pointerout', { bubbles: true, pointerType: 'mouse' }))
   })
 }
+
+// A table cell that takes `max-inline-size: 0` receives only the width the other columns leave, so a column that
+// wraps beside ellipsis columns would leave them nothing. The shipped stylesheet gives an ellipsis cell a floor.
+const sheet = parse(await readFile(new URL('../dist/styles.css', import.meta.url), 'utf8'))
+sheet.walkAtRules('layer', layer => {
+  if (layer.nodes) layer.replaceWith(layer.nodes)
+  else layer.remove()
+})
+
+function declared(property, value) {
+  const found = []
+  sheet.walkRules(rule => {
+    if (rule.nodes.some(node => node.type === 'decl' && node.prop === property && (value === undefined || node.value === value))) found.push(rule)
+  })
+  return found
+}
+
+const floorValue = 'var(--opus-tabular-ellipsis-min,6rem)'
+
+test('an ellipsis column of an unsized table keeps a minimum inline size and a wrapped one does not', async t => {
+  const container = mount(t, DataTable, {})
+  await nextTick()
+  const root = container.querySelector('[data-part="root"]')
+  const [header] = root.querySelectorAll('thead th')
+  const [name, note] = root.querySelectorAll('tbody td')
+  const floors = declared('min-inline-size', 'var(--opus-tabular-cell-min)')
+  assert.equal(floors.length, 1, 'one rule applies the minimum')
+  for (const cell of [header, name]) assert.equal(cell.matches(floors[0].selector), true, `${cell.tagName} takes the minimum`)
+  // A table with sized columns lays out by those sizes, so a floor would only widen a column that was sized smaller.
+  // A second table, because happy-dom keeps the first answer of `matches` for an element and a selector.
+  const sized = mount(t, DataTable, {})
+  await nextTick()
+  sized.querySelector('[data-part="root"]').setAttribute('data-column-sizing', '')
+  for (const cell of sized.querySelectorAll('thead th, tbody td')) assert.equal(cell.matches(floors[0].selector), false, `${cell.tagName} of a sized table`)
+  assert.equal(note.getAttribute('data-opus-tabular-overflow'), 'wrap')
+  const wrap = declared('--opus-tabular-cell-min', '0').filter(rule => /overflow="?wrap/.test(rule.selector))
+  assert.equal(wrap.length, 1, 'wrapping drops the minimum')
+  const ellipsis = declared('--opus-tabular-cell-min', floorValue)
+  assert.ok(ellipsis.some(rule => /data-part="?root/.test(rule.selector)), 'the root states the minimum')
+  assert.ok(ellipsis.some(rule => /overflow="?ellipsis/.test(rule.selector)), 'an ellipsis cell inside a wrapped root takes it back')
+})
+
