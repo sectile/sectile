@@ -1348,7 +1348,16 @@ export class DOMTabularGrid<
     const registration = this.#findCell(target)
     if (registration === null || registration[2].disabled === true) return
     if (target !== registration[1] && target?.closest('a[href], button, input, select, textarea, [contenteditable]') != null) return
-    if (this.handleEvent({ type: 'begin-edit', cell: registration[2].cell } as Event)) event.preventDefault()
+    if (this.#hasEditor(registration[2].cell) && this.handleEvent({ type: 'begin-edit', cell: registration[2].cell } as Event)) event.preventDefault()
+  }
+
+  /**
+   * Whether `cell` has an editor that can take the edit. An edit with no editor to hold it has nothing to focus and
+   * nothing to settle, yet it keeps the arrow keys, so a cell the host gave no editor never begins one.
+   */
+  #hasEditor(cell: TabularCellAddress): boolean {
+    const registration = this.#editors.get(cellKey(cell))
+    return registration !== undefined && registration.options.disabled !== true
   }
 
   /**
@@ -1464,7 +1473,8 @@ export class DOMTabularGrid<
     if (key === 'Enter' || key === 'F2') {
       if (modified) return
       // A row that cannot be edited opens or closes with Enter, when the grid has hierarchy.
-      if (this.handleEvent({ type: 'begin-edit' } as Event)
+      const cursor = projection.cursor.current
+      if ((cursor !== null && !('kind' in cursor) && this.#hasEditor(cursor) && this.handleEvent({ type: 'begin-edit' } as Event))
         || (key === 'Enter' && this.#tree && this.handleEvent({ type: 'set-cursor-row-expanded' } as Event))) event.preventDefault()
       // Otherwise the cell may hold a widget, such as a menu button; Enter or F2 moves focus into it.
       else if (this.#focusCellWidget()) event.preventDefault()

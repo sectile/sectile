@@ -242,7 +242,8 @@ async function controlledContractScenario() {
           default: () => [
             h(DataGrid.ColumnResizeHandle, { column: 'name' }),
             h(DataGrid.RowSelectionControl, { as: 'div', rowID: 'r0' }),
-            h(DataGrid.Cell, { rowID: 'r0', column: 'name' }, () => 'Row 0'),
+            // Enter begins an edit only in a cell that holds an editor.
+            h(DataGrid.Cell, { rowID: 'r0', column: 'name' }, () => ['Row 0', h(DataGrid.Editor, { rowID: 'r0', column: 'name', 'aria-label': 'Edit r0' })]),
           ],
         }),
       })

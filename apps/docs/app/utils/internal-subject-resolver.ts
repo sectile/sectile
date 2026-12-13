@@ -119,22 +119,16 @@ export interface InternalFlatViewOptions {
   readonly overrides?: InternalColumnOverrides
   readonly access?: Parameters<ReturnType<typeof createInternalResolver>['initialView']>[0]['access']
   readonly query?: typeof internalFlatQuery
-  /**
-   * Keeps the `edit` capability the subject declares. A grid begins an edit on Enter in any column that declares it
-   * and holds the arrow keys until the edit ends, so an example that mounts no editor must not declare it.
-   */
-  readonly editable?: boolean
 }
 
 /** The resolver and the first view of a flat table or grid over a subject's records. */
 export function createInternalFlatView<Item extends { readonly id: string }>(
   records: readonly Item[],
   columns: readonly InternalSubjectColumn[],
-  { visible, overrides, access = internalPageAccess, query = internalFlatQuery, editable = false }: InternalFlatViewOptions = {},
+  { visible, overrides, access = internalPageAccess, query = internalFlatQuery }: InternalFlatViewOptions = {},
 ) {
   const hidden = visible === undefined ? {} : Object.fromEntries(columns.filter(column => !visible.includes(column.id)).map(column => [column.id, { initialVisible: false }]))
-  const declared = editable ? columns : columns.map(column => column.capabilities?.includes('edit') === true ? { ...column, capabilities: column.capabilities.filter(capability => capability !== 'edit') } : column)
-  const resolve = createInternalResolver(records, declared, { ...hidden, ...overrides })
+  const resolve = createInternalResolver(records, columns, { ...hidden, ...overrides })
   return { resolve, query, initialView: resolve.initialView({ access, query }) }
 }
 
@@ -159,9 +153,8 @@ export interface InternalEditableOptions extends InternalFlatViewOptions {
 export function createInternalEditableView<Item extends { readonly id: string }>(
   records: readonly Item[],
   columns: readonly InternalSubjectColumn[],
-  { delayMs = 600, refuse, ...options }: InternalEditableOptions = {},
+  { delayMs = 600, refuse, ...view }: InternalEditableOptions = {},
 ) {
-  const view = { ...options, editable: true }
   const rows = records.map(record => ({ ...record })) as Record<string, unknown>[]
   const flat = createInternalFlatView(rows as unknown as readonly Item[], columns, view)
   let current = flat.resolve

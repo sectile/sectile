@@ -150,6 +150,27 @@ test('DOM edit: a select and a checkbox are not started by typing, and a double 
   connection.disconnect()
 })
 
+test('DOM edit: a cell with no editor to hold the edit does not begin one, so the arrow keys keep moving the cursor', async () => {
+  const { window, root, connection, cells, editors } = grid()
+  editors.get('r1').remove()
+  cells.get('r1').focus()
+  for (const trigger of ['Enter', 'F2']) {
+    const pressed = key(window, { key: trigger })
+    root.dispatchEvent(pressed)
+    assert.equal(pressed.defaultPrevented, false, `${trigger} has nothing to edit`)
+    assert.equal(connection.getSnapshot().edit.kind, 'navigation')
+  }
+  cells.get('r1').dispatchEvent(new window.MouseEvent('dblclick', { bubbles: true, cancelable: true }))
+  assert.equal(connection.getSnapshot().edit.kind, 'navigation')
+  root.dispatchEvent(key(window, { key: 'ArrowDown' }))
+  assert.equal(connection.getProjection().cursor.current.rowID, 'r2')
+  // A disabled editor cannot take focus either.
+  connection.bindEditor(editors.get('r2'), { cell: cell('r2'), disabled: true })
+  root.dispatchEvent(key(window, { key: 'Enter' }))
+  assert.equal(connection.getSnapshot().edit.kind, 'navigation')
+  connection.disconnect()
+})
+
 test('DOM edit: Enter commits one request and releases navigation, and the editor gives its text back', async () => {
   const { window, root, connection, commands, cells, editors } = grid()
   connection.bindEditor(editors.get('r1'), { cell: cell('r1') })
