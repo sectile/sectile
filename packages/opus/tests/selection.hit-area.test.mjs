@@ -33,6 +33,7 @@ test('a box whose control refuses a gesture while a request runs dims like a dis
   // Every group selection control is aria-disabled while a request runs, and the one whose request it is is also busy; none is natively disabled for that.
   const refusing = declarations(selector => selector.includes('[aria-disabled="true"]'))
   assert.deepEqual(refusing.filter(([prop]) => prop === 'opacity'), [['opacity', '0.5']])
+  assert.ok(refusing.some(([prop, value]) => prop === 'cursor' && value === 'not-allowed'), 'a refused control shows the refusing cursor')
   const busy = declarations(selector => selector.includes('[aria-busy="true"]'))
   assert.ok(busy.some(([prop, value]) => prop === 'cursor' && value === 'progress'))
 })

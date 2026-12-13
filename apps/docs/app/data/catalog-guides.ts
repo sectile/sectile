@@ -1996,7 +1996,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     ],
     examples: [
       { id: 'pagination-siblings', section: 'usage-options', title: '인접 페이지 수 조절', description: '현재 페이지와 함께 표시할 인접 페이지 수를 정합니다. 멀리 떨어진 페이지 범위는 생략 부호로 표시합니다.' },
-      { id: 'pagination-edges', section: 'usage-options', title: '첫 페이지와 마지막 페이지로 이동', description: '범위의 양 끝으로 곧바로 이동합니다. 이미 도착한 방향의 버튼은 비활성화됩니다.', parts: ['PaginationFirst', 'PaginationLast'] },
+      { id: 'pagination-edges', section: 'usage-options', title: '첫 페이지와 마지막 페이지로 이동', description: '범위의 양 끝으로 곧바로 이동합니다. 이미 도착한 방향의 버튼은 `aria-disabled`로 비활성화되며 포커스를 유지합니다. 이 버튼에 직접 붙인 리스너도 실행되므로 `aria-disabled`를 확인한 뒤 동작하세요.', parts: ['PaginationFirst', 'PaginationLast'] },
       { id: 'pagination-empty', section: 'usage-options', title: '데이터가 없을 때', description: '전체 항목이 0개이면 현재 페이지를 1로 표시하고 이동 버튼을 비활성화합니다.' },
       { id: 'pagination-page-size', sourceFile: 'pagination-page-size', section: 'examples-2', framed: true, title: '페이지당 항목 수 바꾸기', description: '페이지 크기를 변경하면 전체 페이지 수가 다시 계산됩니다. 이 구성에서는 페이지도 첫 페이지로 되돌립니다.' },
     ],

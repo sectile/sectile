@@ -138,6 +138,11 @@ const { mark } = choiceRecipe()
   opacity: 0.5;
 }
 
+.opus-checkbox__box > :slotted(.opus-checkbox__control[aria-disabled="true"]) {
+  cursor: not-allowed;
+}
+
+/* The control whose request runs is refused too, and shows that it waits; this rule follows the one above. */
 .opus-checkbox__box > :slotted(.opus-checkbox__control[aria-busy="true"]) {
   cursor: progress;
 }
