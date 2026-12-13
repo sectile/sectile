@@ -1067,7 +1067,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     description: '공백, 하이픈, 괄호를 걷어 낸 숫자만 값으로 두고, 앞의 `+`는 유지합니다. 번호가 아닌 글자를 입력하면 값은 `null`이 되고 입력한 글은 그대로 남아 안내를 받습니다.',
     api: {
       'v-model': '정리한 번호를 외부 상태와 연결합니다. 입력이 비었거나 번호가 아니면 `null`입니다. 폼에는 이 값이 제출됩니다.',
-      'policies': { description: '`parse`는 입력한 글을 정리한 값으로, `format`은 값을 화면에 보일 글로 바꿉니다. 기본 `parse`는 나라를 가리지 않고 숫자와 앞의 `+`만 남기며, 나라별 규칙은 이 속성으로 더합니다.', example: 'tel-field-korean' },
+      'policies': { description: '`parse`는 입력한 글을 정리한 값으로, `format`은 값을 화면에 보일 글로 바꿉니다. 기본 `parse`는 나라를 가리지 않고 숫자와 앞의 `+`만 남기며, 나라별 규칙은 이 속성으로 더하며, 한국 번호는 `koreaTelPolicies`가 준비되어 있습니다.', example: 'tel-field-korean' },
       '@issue-change': { description: '입력의 문제가 바뀌면 `invalid-format` 같은 문제 이름을 전달하고(`too-short`는 `minlength`를 지정한 경우에만 나옵니다) 문제가 풀리면 `null`을 받습니다.', example: 'tel-field-korean' },
       'clear()': '인스턴스에서 입력을 비우고 값을 `null`로 확정합니다. 비활성이거나 읽기 전용이면 `false`를 반환합니다.',
     },
@@ -1075,7 +1075,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { section: 'format' },
     ],
     examples: [
-      { id: 'tel-field-korean', sourceFile: 'tel-field-korean', section: 'format', framed: true, title: '휴대전화 번호를 010 형식으로 보이기', description: '`+821012345678`로 저장하고 `010-1234-5678`로 보입니다. 이 규칙은 예제가 `policies`로 넘기는 코드이며 필드에는 나라 정보가 없습니다. 형식에 맞지 않는 글을 입력하면 글은 그대로 두고 값이 `null`이 되므로 제출이 막힙니다.' },
+      { id: 'tel-field-korean', sourceFile: 'tel-field-korean', section: 'format', framed: true, title: '휴대전화 번호를 010 형식으로 보이기', description: '`+821012345678`로 저장하고 `010-1234-5678`로 보입니다. 한국 번호 규칙은 `koreaTelPolicies`를 `policies`에 넘기면 됩니다. 필드 자체에는 나라 정보가 없어서 쓰지 않는 앱의 번들에는 들어가지 않습니다. 형식에 맞지 않는 글을 입력하면 글은 그대로 두고 값이 `null`이 되므로 제출이 막힙니다.' },
     ],
   },
   'search-field': {
