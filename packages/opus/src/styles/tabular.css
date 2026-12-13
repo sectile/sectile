@@ -122,17 +122,22 @@
     outline-offset: var(--opus-space-2xs);
   }
 
+  /*
+   * Layers, lowest first: a merged cell (1), a pinned cell (2), a detail row (3), the sticky header (4).
+   * A cell that scrolls under a pin must not cover it, and nothing scrolls over the header, whether or
+   * not a column is pinned.
+   */
   :where([data-opus-tabular-scroll]) [data-part="header"] {
     position: sticky;
     inset-block-start: 0;
-    z-index: 1;
+    z-index: 4;
     box-shadow: 0 1px var(--opus-tabular-line-strong);
   }
 
   /* Pinned columns stay at their offset while the rest scrolls; Sectile writes the offset per column. */
   :where([data-part="root"]) :where([data-pinned]) {
     position: sticky;
-    z-index: 1;
+    z-index: 2;
   }
 
   :where([data-part="root"]) :where([data-pinned="start"]) {
@@ -163,10 +168,6 @@
 
   :where([data-part="root"][data-scrolled-end]) :where([data-pin-edge="end"]) {
     box-shadow: calc(var(--opus-tabular-direction) * -6px) 0 8px -6px var(--opus-tabular-pin-shadow-color);
-  }
-
-  :where([data-opus-tabular-scroll], [data-opus-tabular-scroll-content]):has([data-pinned]) [data-part="header"] {
-    z-index: 2;
   }
 
   :where([data-opus-tabular-numeric]) {
@@ -918,7 +919,7 @@
     display: flex;
     /* A merged cell above the row paints over the rows it covers; the detail between them stays on top. */
     position: relative;
-    z-index: 2;
+    z-index: 3;
   }
 
   :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])[data-part="detail"] {
@@ -1028,13 +1029,17 @@
   }
 
   :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"]):where([data-part="column-header"]) {
+    /*
+     * The trigger carries its own rule's direction, for a secondary rule too; `aria-sort` stays on the
+     * primary header only, so the icon does not read it.
+     */
     & :where([data-part="sort-trigger"]) > :where(.lucide-arrow-up, .lucide-arrow-down),
-    &:where([aria-sort="ascending"], [aria-sort="descending"]) :where([data-part="sort-trigger"]) > :where(.lucide-arrow-up-down) {
+    & :where([data-part="sort-trigger"][data-sort-direction="ascending"], [data-part="sort-trigger"][data-sort-direction="descending"]) > :where(.lucide-arrow-up-down) {
       display: none;
     }
 
-    &:where([aria-sort="ascending"]) :where([data-part="sort-trigger"]) > :where(.lucide-arrow-up),
-    &:where([aria-sort="descending"]) :where([data-part="sort-trigger"]) > :where(.lucide-arrow-down) {
+    & :where([data-part="sort-trigger"][data-sort-direction="ascending"]) > :where(.lucide-arrow-up),
+    & :where([data-part="sort-trigger"][data-sort-direction="descending"]) > :where(.lucide-arrow-down) {
       display: block;
     }
   }
@@ -1077,7 +1082,6 @@
   :where([data-scope="data-grid"], [data-scope="data-tree-grid"]):where([data-part="cell"])[data-row-span] {
     /* The span is read from the attribute's digits below, so it needs no typed `attr()` and holds up to 64 rows. */
     --opus-tabular-row-span: calc(var(--opus-tabular-span-tens, 0) * 10 + var(--opus-tabular-span-units, 1));
-    z-index: 1;
     align-self: flex-start;
     block-size: calc(var(--opus-tabular-cell-height) * var(--opus-tabular-row-span));
     /* The rows below keep their own height; the owner only paints over them. */
@@ -1086,9 +1090,13 @@
     border-inline-start: 1px solid var(--opus-tabular-line);
   }
 
-  /* A pinned merged cell is positioned by its pin, so only the others take `relative`. */
+  /*
+   * A pinned merged cell is positioned and layered by its pin, so only the others take `relative` and the
+   * merged layer, which sits under every pinned cell.
+   */
   :where([data-scope="data-grid"], [data-scope="data-tree-grid"]):where([data-part="cell"])[data-row-span]:where(:not([data-pinned])) {
     position: relative;
+    z-index: 1;
   }
 
   /*
