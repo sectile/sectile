@@ -36,8 +36,8 @@
     },
     {
       "group": "virtual",
-      "tests": 12,
-      "sha256": "75e834115a5ed9f93cc93adf789105286f8adeca6773c4c8520eacd032f49084"
+      "tests": 14,
+      "sha256": "bc8914d6bf239ef3596ebf5a38dcf49330493660b9580216af8ab4c4fd9a0ef9"
     },
     {
       "group": "virtual-witnesses",

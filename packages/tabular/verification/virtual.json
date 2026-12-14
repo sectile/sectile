@@ -8,73 +8,85 @@
       "id": "TAB-VIR-01",
       "title": "TAB-VIR-01: DataTable reconciliation preserves measured stable identities across insert remove and reorder",
       "file": "tests/virtual/adapter.test.mjs",
-      "sha256": "ead56652fb661497eae08fe67c76fbb13cfdef597a47a96b62636c2c72282a71"
+      "sha256": "eaf7766b751420526b95817e9e56417f981559a0c7562fd14ef6575dd6d3d2b1"
     },
     {
       "id": "TAB-VIR-02",
       "title": "TAB-VIR-02: reconciliation rejects stale unrelated Virtual state without conflating projection generation",
       "file": "tests/virtual/adapter.test.mjs",
-      "sha256": "ead56652fb661497eae08fe67c76fbb13cfdef597a47a96b62636c2c72282a71"
+      "sha256": "eaf7766b751420526b95817e9e56417f981559a0c7562fd14ef6575dd6d3d2b1"
     },
     {
       "id": "TAB-VIR-03",
       "title": "TAB-VIR-03: a gap is one entry of its rows, a detail is a measured row, and a gap that changes its count is replaced",
       "file": "tests/virtual/adapter.test.mjs",
-      "sha256": "ead56652fb661497eae08fe67c76fbb13cfdef597a47a96b62636c2c72282a71"
+      "sha256": "eaf7766b751420526b95817e9e56417f981559a0c7562fd14ef6575dd6d3d2b1"
     },
     {
       "id": "TAB-VIR-04",
       "title": "TAB-VIR-04: a grid is a row layout and a column layout, and a covered cell is located at its owner",
       "file": "tests/virtual/adapter.test.mjs",
-      "sha256": "ead56652fb661497eae08fe67c76fbb13cfdef597a47a96b62636c2c72282a71"
+      "sha256": "eaf7766b751420526b95817e9e56417f981559a0c7562fd14ef6575dd6d3d2b1"
     },
     {
       "id": "TAB-VIR-05",
       "title": "TAB-VIR-05: ceilings reject on lengths before a row, a column or an extent is read",
       "file": "tests/virtual/adapter.test.mjs",
-      "sha256": "ead56652fb661497eae08fe67c76fbb13cfdef597a47a96b62636c2c72282a71"
+      "sha256": "eaf7766b751420526b95817e9e56417f981559a0c7562fd14ef6575dd6d3d2b1"
     },
     {
       "id": "TAB-VIR-06",
       "title": "TAB-VIR-06: by-id extent callbacks fail through a typed coordinate boundary",
       "file": "tests/virtual/adapter.test.mjs",
-      "sha256": "ead56652fb661497eae08fe67c76fbb13cfdef597a47a96b62636c2c72282a71"
+      "sha256": "eaf7766b751420526b95817e9e56417f981559a0c7562fd14ef6575dd6d3d2b1"
     },
     {
       "id": "TAB-VIR-07",
       "title": "TAB-VIR-07: sparse repair is bounded and bulk replacement reuses stable measurements",
       "file": "tests/virtual/adapter.test.mjs",
-      "sha256": "ead56652fb661497eae08fe67c76fbb13cfdef597a47a96b62636c2c72282a71"
+      "sha256": "eaf7766b751420526b95817e9e56417f981559a0c7562fd14ef6575dd6d3d2b1"
     },
     {
       "id": "TAB-VIR-08",
       "title": "TAB-VIR-08: locators reuse production indexes without array scans",
       "file": "tests/virtual/adapter.test.mjs",
-      "sha256": "ead56652fb661497eae08fe67c76fbb13cfdef597a47a96b62636c2c72282a71"
+      "sha256": "eaf7766b751420526b95817e9e56417f981559a0c7562fd14ef6575dd6d3d2b1"
     },
     {
       "id": "TAB-VIR-09",
       "title": "TAB-VIR-09: the window renders the plan, the retained rows and the owners of merged cells, with the room around them",
       "file": "tests/virtual/adapter.test.mjs",
-      "sha256": "ead56652fb661497eae08fe67c76fbb13cfdef597a47a96b62636c2c72282a71"
+      "sha256": "eaf7766b751420526b95817e9e56417f981559a0c7562fd14ef6575dd6d3d2b1"
     },
     {
       "id": "TAB-VIR-10",
       "title": "TAB-VIR-10: a gap maps to the rows of its extent and the access is aligned to blocks",
       "file": "tests/virtual/adapter.test.mjs",
-      "sha256": "ead56652fb661497eae08fe67c76fbb13cfdef597a47a96b62636c2c72282a71"
+      "sha256": "eaf7766b751420526b95817e9e56417f981559a0c7562fd14ef6575dd6d3d2b1"
     },
     {
       "id": "TAB-VIR-11",
       "title": "TAB-VIR-11: a merged cell takes the extents of the rows and details it covers, and the other axis never hides a plan",
       "file": "tests/virtual/adapter.test.mjs",
-      "sha256": "ead56652fb661497eae08fe67c76fbb13cfdef597a47a96b62636c2c72282a71"
+      "sha256": "eaf7766b751420526b95817e9e56417f981559a0c7562fd14ef6575dd6d3d2b1"
     },
     {
       "id": "TAB-VIR-12",
       "title": "TAB-VIR-12: a grouped window projects its gaps, so the layout is as tall as the total and any block can be asked for",
       "file": "tests/virtual/adapter.test.mjs",
-      "sha256": "ead56652fb661497eae08fe67c76fbb13cfdef597a47a96b62636c2c72282a71"
+      "sha256": "eaf7766b751420526b95817e9e56417f981559a0c7562fd14ef6575dd6d3d2b1"
+    },
+    {
+      "id": "TAB-VIR-13",
+      "title": "TAB-VIR-13: a block that replaces a gap is one splice, whatever number of rows it brings",
+      "file": "tests/virtual/adapter.test.mjs",
+      "sha256": "eaf7766b751420526b95817e9e56417f981559a0c7562fd14ef6575dd6d3d2b1"
+    },
+    {
+      "id": "TAB-VIR-14",
+      "title": "TAB-VIR-14: the patches of any reconciliation turn the old entries into the new ones and stay immutable",
+      "file": "tests/virtual/adapter.test.mjs",
+      "sha256": "eaf7766b751420526b95817e9e56417f981559a0c7562fd14ef6575dd6d3d2b1"
     }
   ],
   "expectedFailures": [

@@ -307,7 +307,7 @@ test('TAB-VIR-07: sparse repair is bounded and bulk replacement reuses stable me
   assert.deepEqual(bulk.value.state.extents.extentAt(target.indexOf('r64')), exact(77))
 })
 
-test('TAB-VIR-07: a block that replaces a gap is one splice, whatever number of rows it brings', () => {
+test('TAB-VIR-13: a block that replaces a gap is one splice, whatever number of rows it brings', () => {
   const extents = { kind: 'entries', row: estimated(40), detail: estimated(96), gapRow: estimated(40) }
   const projection = (rows, generation) => ({ ...tableProjection([]), generation, rows })
   const adapter = createDataTableVirtualAdapter({
@@ -330,7 +330,7 @@ test('TAB-VIR-07: a block that replaces a gap is one splice, whatever number of 
   assert.deepEqual(spread.value.state.domain.ids, ['new-top', 'gap:0:500', 'r501', 'gap:502:498', 'new-end'])
 })
 
-test('TAB-VIR-07: the patches of any reconciliation turn the old entries into the new ones and stay immutable', () => {
+test('TAB-VIR-14: the patches of any reconciliation turn the old entries into the new ones and stay immutable', () => {
   let seed = 20_261_214
   const random = (bound) => {
     seed = (seed + 0x6d2b79f5) | 0
