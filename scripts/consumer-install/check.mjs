@@ -13,7 +13,7 @@ const absoluteCategoryCeilings = Object.freeze({
   // documentation of the date and cursor semantics) bring them to 152,018 bytes (docs/decisions/tabular-async-first-budgets.md).
   // The group selection projection with the busy and blocked facts of one group and the documentation of the
   // group status bring them to 152,595 bytes (docs/decisions/tabular-async-first-budgets.md).
-  // The window block cache keeping the block of the cursor and edit rows of a grid brings them to 152,834 bytes.
+  // The window block cache keeping the block of the cursor and edit rows of a grid brings them to 152,891 bytes.
   tabular: { declarations: 152_900, sourceMaps: 260_000 },
   temporal: { declarations: 65_000, sourceMaps: 220_000 },
   virtual: { declarations: 59_000, sourceMaps: 175_000 },

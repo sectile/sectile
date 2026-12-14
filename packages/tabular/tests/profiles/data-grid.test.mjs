@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createDataGrid } from '../../.verification-dist/profiles/data-grid.js'
+import { createDataTreeGrid } from '../../.verification-dist/profiles/data-tree-grid.js'
 import { nextRevision } from '../../.verification-dist/foundation.js'
 import { createClientTabularSource, createTabularViewResponse, resolveClientTabularRequest } from '../../.verification-dist/source/source.js'
 
@@ -403,40 +404,148 @@ test('TAB-GRD-08: async first-view default cursor is applied exactly once', () =
   assert.deepEqual(controller.getSnapshot().cursor.current, replacement)
 })
 
-test('a window block that arrives keeps the block of the cursor row and the cursor stays on its cell', () => {
-  const controller = createDataGrid({
+// A flat window over 100 rows in blocks of 10. `serve` answers every pending request and counts them by block start,
+// so a block that is requested again and again (a livelock) fails instead of ending the loop quietly.
+function windowGrid(create, limit, size = 10, options = {}) {
+  const controller = create({
     columns,
     windowBlockSize: 10,
-    limits: { maxRetainedWindowRows: 30 },
-    initialValues: { accessState: { kind: 'window', window: { revision: 0, requestGeneration: 0, start: 0, size: 10, total: null, pending: null } } },
+    limits: { maxRetainedWindowRows: limit },
+    ...options,
+    initialValues: { ...options.initialValues, accessState: { kind: 'window', window: { revision: 0, requestGeneration: 0, start: 0, size, total: null, pending: null } } },
   })
   const pending = () => controller.getSnapshot().tabular.state.requestState.pendingRequest
+  const requested = []
   const serve = () => {
-    for (let guard = 0; guard < 16 && pending() !== null; guard += 1) {
+    const starts = []
+    while (pending() !== null) {
       const { access } = pending()
+      assert.ok(starts.length < 12, `requests do not settle: ${starts.join(',')}`)
+      starts.push(access.start)
+      requested.push(access.start)
       const count = Math.max(0, Math.min(access.count, 100 - access.start))
       const rows = Array.from({ length: count }, (_, index) => ({ kind: 'leaf', id: `r${access.start + index}`, cells: { name: 'n', score: access.start + index } }))
       assert.equal(controller.synchronizeView(createTabularViewResponse(pending(), { columns, rows, visibleRowCount: 100 })).ok, true)
     }
+    assert.equal(new Set(starts).size, starts.length, `a block was requested again: ${starts.join(',')}`)
+    return starts
   }
-  const moveWindow = (start) => controller.dispatch({
+  const moveWindow = (start, length = size) => controller.dispatch({
     type: 'set-access',
-    accessState: { kind: 'window', window: { ...controller.getSnapshot().tabular.state.accessState.window, start, size: 10 } },
+    accessState: { kind: 'window', window: { ...controller.getSnapshot().tabular.state.accessState.window, start, size: length } },
   })
+  const blocks = () => controller.getSnapshot().tabular.state.acceptedViewState.view.windowBlocks.map((block) => block.start)
+  return { controller, pending, requested, serve, moveWindow, blocks }
+}
+
+const cursorCell = { rowID: 'r85', columnID: 'score' }
+
+test('a window block that arrives keeps the block of the cursor row and the cursor stays on its cell', () => {
+  const { controller, serve, moveWindow, blocks } = windowGrid(createDataGrid, 30)
   serve()
   assert.equal(moveWindow(80).ok, true)
   serve()
-  const cell = { rowID: 'r85', columnID: 'score' }
-  assert.equal(controller.dispatch({ type: 'focus-cell', cell }).ok, true)
+  assert.equal(controller.dispatch({ type: 'focus-cell', cell: cursorCell }).ok, true)
   // The viewport goes back to the top and the blocks near it load, which is more rows than the ceiling keeps.
+  for (const start of [0, 10, 20]) {
+    assert.equal(moveWindow(start).ok, true)
+    serve()
+  }
+  assert.deepEqual(controller.getSnapshot().cursor.current, cursorCell, 'the cursor does not move to another row because a block was dropped')
+  // The ceiling bounds the rows that are not kept; the block of the cursor row comes on top of it.
+  assert.deepEqual(blocks(), [0, 10, 20, 80])
+})
+
+test('a viewport that fills the ceiling next to the block of the cursor settles without asking again', () => {
+  // Blocks 10, 20 and 30 are the viewport and fill the ceiling; block 80 holds the cursor and does not count against it.
+  const { controller, pending, serve, moveWindow, blocks } = windowGrid(createDataGrid, 30)
+  serve()
+  assert.equal(moveWindow(80).ok, true)
+  serve()
+  assert.equal(controller.dispatch({ type: 'focus-cell', cell: cursorCell }).ok, true)
+  assert.equal(moveWindow(15, 20).ok, true)
+  assert.deepEqual(serve(), [10, 20, 30])
+  assert.equal(pending(), null)
+  assert.deepEqual(blocks(), [10, 20, 30, 80])
+  assert.deepEqual(controller.getSnapshot().cursor.current, cursorCell)
+})
+
+test('a ceiling of one block still retains the viewport block next to the block of the cursor', () => {
+  const { controller, pending, serve, moveWindow, blocks } = windowGrid(createDataGrid, 10, 5)
+  serve()
+  assert.equal(moveWindow(80, 10).ok, true)
+  serve()
+  assert.equal(controller.dispatch({ type: 'focus-cell', cell: cursorCell }).ok, true)
+  assert.equal(moveWindow(0, 5).ok, true)
+  assert.deepEqual(serve(), [0])
+  assert.equal(pending(), null)
+  assert.deepEqual(blocks(), [0, 80])
+  assert.deepEqual(controller.getSnapshot().cursor.current, cursorCell)
+})
+
+test('a grid without a cursor keeps evicting the blocks farthest from the viewport', () => {
+  const { controller, serve, moveWindow, blocks } = windowGrid(createDataGrid, 30)
+  serve()
+  assert.equal(moveWindow(80).ok, true)
+  serve()
+  for (const start of [0, 10, 20]) {
+    assert.equal(moveWindow(start).ok, true)
+    serve()
+  }
+  assert.equal(controller.getSnapshot().cursor.current, null)
+  assert.deepEqual(blocks(), [0, 10, 20])
+})
+
+test('the edited row keeps its block as the cursor row does', () => {
+  const { controller, serve, moveWindow, blocks } = windowGrid(createDataGrid, 30)
+  serve()
+  assert.equal(moveWindow(80).ok, true)
+  serve()
+  assert.equal(controller.dispatch({ type: 'focus-cell', cell: { rowID: 'r85', columnID: 'name' } }).ok, true)
+  assert.equal(controller.dispatch({ type: 'begin-edit' }).ok, true)
+  assert.equal(controller.getSnapshot().edit.kind, 'editing')
+  for (const start of [0, 10, 20]) {
+    assert.equal(moveWindow(start).ok, true)
+    serve()
+  }
+  assert.equal(controller.getSnapshot().edit.kind, 'editing')
+  assert.deepEqual(controller.getSnapshot().edit.cell, { rowID: 'r85', columnID: 'name' })
+  assert.ok(blocks().includes(80))
+})
+
+test('a query change drops the kept block with the rest, so no stale block stays pinned', () => {
+  const { controller, serve, moveWindow, blocks } = windowGrid(createDataGrid, 30)
+  serve()
+  assert.equal(moveWindow(80).ok, true)
+  serve()
+  assert.equal(controller.dispatch({ type: 'focus-cell', cell: cursorCell }).ok, true)
   assert.equal(moveWindow(0).ok, true)
   serve()
-  assert.equal(moveWindow(10).ok, true)
+  assert.ok(blocks().includes(80))
+  // A sort replaces the view: the blocks of the old order are stale, and so is the pin on one of them.
+  const sorted = controller.dispatch({ type: 'set-query', query: { sort: [{ id: 'score', columnID: 'score', direction: 'descending', comparator: 'number', nulls: 'last' }], filters: [], groups: [], aggregates: [], pivots: [] } })
+  assert.equal(sorted.ok, true, JSON.stringify(sorted))
   serve()
-  assert.equal(moveWindow(20).ok, true)
+  assert.deepEqual(blocks(), [0])
+  // The cursor went to a loaded cell of block 0, so block 0 is the one that stays; block 80 is gone with its pin.
+  assert.match(controller.getSnapshot().cursor.current.rowID, /^r[0-9]$/)
+  for (const start of [10, 20, 30]) {
+    assert.equal(moveWindow(start).ok, true)
+    serve()
+  }
+  assert.deepEqual(blocks(), [0, 10, 20, 30])
+})
+
+test('DataTreeGrid keeps the block of its cursor row in a flat window too', () => {
+  const { controller, serve, moveWindow, blocks } = windowGrid(createDataTreeGrid, 30)
   serve()
-  assert.deepEqual(controller.getSnapshot().cursor.current, cell, 'the cursor does not move to another row because a block was dropped')
-  const { windowBlocks } = controller.getSnapshot().tabular.state.acceptedViewState.view
-  assert.ok(windowBlocks.some((block) => block.start <= 85 && block.start + block.count > 85), 'the cursor row stays loaded')
-  assert.ok(windowBlocks.reduce((sum, block) => sum + block.count, 0) <= 40, 'the ceiling still bounds the rows, plus at most the block that holds the cursor')
+  assert.equal(moveWindow(80).ok, true)
+  serve()
+  assert.equal(controller.dispatch({ type: 'focus-cell', cell: cursorCell }).ok, true)
+  for (const start of [0, 10, 20]) {
+    assert.equal(moveWindow(start).ok, true)
+    serve()
+  }
+  assert.deepEqual(controller.getSnapshot().cursor.current, cursorCell)
+  assert.ok(blocks().includes(80))
 })

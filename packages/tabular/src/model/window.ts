@@ -120,7 +120,7 @@ function blockDistance(block: TabularWindowBlock, viewportStart: number, viewpor
 
 /**
  * Merges one accepted window block into the retained blocks and evicts the blocks farthest from the
- * viewport while more than `maxRetainedWindowRows` rows remain. `current` is the accepted view when
+ * viewport while more than `maxRetainedWindowRows` rows remain, sparing blocks of `keep` rows (not counted). `current` is the accepted view when
  * the request appended, null when it replaced the view. A removed row that is retained, or a block
  * that repeats a retained row, drops every other block, because positions shifted; a row repeated
  * inside the incoming block stays a `duplicate-identity` rejection. Time and allocation: O(retained rows) per
@@ -130,7 +130,7 @@ export function mergeTabularWindowBlock(
   current: TabularView | null,
   incoming: TabularView,
   removedRowIDs: readonly TabularRowID[],
-  details: { readonly viewportStart: number; readonly viewportEnd: number; readonly maxRetainedWindowRows: number; readonly keep: readonly (TabularRowID | null)[] },
+  details: { readonly viewportStart: number; readonly viewportEnd: number; readonly maxRetainedWindowRows: number; readonly keep: readonly (TabularRowID | null)[] | undefined },
 ): TabularResult<{ readonly view: TabularView; readonly indexes: ReadonlyMap<TabularRowID, number> }> {
   const access = incoming.access
   if (access.kind !== 'window') return fail('transition-rejection', 'response-envelope-mismatch', 'Window merging requires window access.')
@@ -164,26 +164,26 @@ export function mergeTabularWindowBlock(
   const incomingEntry = { block: incomingBlock, offset: -1 }
   if (incomingBlock.count > 0) kept.push(incomingEntry)
   kept.sort((left, right) => left.block.start - right.block.start)
-  // A block that holds a `keep` row (a grid's cursor or edit row) is not evicted, so the ceiling may be exceeded
-  // by those blocks: dropping one would hand the cursor to another row.
+  // A block that holds a `keep` row (a grid's cursor or edit row) is never evicted, since dropping it would hand the
+  // cursor to another row, and its rows do not count against the ceiling: the other blocks keep the room they had.
   const pinned = new Set<TabularWindowBlock>()
-  if (current !== null) {
+  if (current !== null && details.keep !== undefined) {
     const indexes = visibleRowIndexOf(current).indexes
     for (const rowID of details.keep) {
       const position = rowID === null ? undefined : indexes.get(rowID)
       if (position === undefined) continue
       for (const entry of kept) if (entry !== incomingEntry && position >= entry.offset && position < entry.offset + entry.block.count) pinned.add(entry.block)
     }
+    for (const block of pinned) rowCount -= block.count
   }
   while (rowCount > details.maxRetainedWindowRows && kept.length > 0) {
-    let farthest = -1
+    let farthest = 0
     let farthestDistance = -1
     for (let index = 0; index < kept.length; index += 1) {
       if (pinned.has(kept[index]!.block)) continue
       const distance = blockDistance(kept[index]!.block, details.viewportStart, details.viewportEnd)
       if (distance >= farthestDistance) { farthest = index; farthestDistance = distance }
     }
-    if (farthest < 0) break
     rowCount -= kept[farthest]!.block.count
     kept.splice(farthest, 1)
   }

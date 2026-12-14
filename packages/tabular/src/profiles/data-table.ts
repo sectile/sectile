@@ -439,7 +439,7 @@ class DataTableRuntime implements DataTableController {
       viewportStart: viewport?.start ?? 0,
       viewportEnd: (viewport?.start ?? 0) + (viewport?.size ?? 0),
       maxRetainedWindowRows: this.#model.limits.maxRetainedWindowRows,
-      keep: windowKeeps.get(this)?.() ?? [],
+      keep: windowKeeps.get(this)?.(),
     })
     return merged.ok ? ok(retainRemovedRowIDs(merged.value.view, removed, merged.value.indexes)) : merged
   }
