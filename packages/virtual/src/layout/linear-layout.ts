@@ -464,7 +464,7 @@ function survivingLinearAnchor<ID extends StableID>(
   const id = replaced ? previous.flow === 'forward' ? before : after : after ?? before
   if (id === null) return null
   // The survivor sits where it did before the patch, so its offset in the viewport follows from the anchor's.
-  const from = anchorRect(previous, anchor)
+  const from = rectAt(previous, anchorIndex)
   const to = rectAt(previous, previous.domain.indexOf(id)!)
   return Object.freeze({ id, viewportOffset: from === null || to === null ? anchor.viewportOffset
     : Object.freeze({ x: anchor.viewportOffset.x + to.x - from.x, y: anchor.viewportOffset.y + to.y - from.y }) })

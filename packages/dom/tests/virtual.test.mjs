@@ -406,7 +406,7 @@ test('a mutation that leaves no entry to follow ends the pending correction like
   const steps = [
     splice(0, 0, ['new'], 30), // r5 stays the anchor and moves 30 down: the correction waits for the surface
     splice(0, 7, ['x'], 10), // the new row and r0..r5 give way to one row: nothing above the slot survives
-    splice(7, 0, ['y'], 20), // a row above r12, far below the viewport
+    splice(7, 0, ['y'], 20), // a row above r12 and below r10, the entry the physical viewport starts at
   ]
   const stepped = connectFollowing(state, { scrollTop: 50, clientHeight: 30 })
   assert.equal(stepped.connection.getPlan().anchor.id, 'r5')
@@ -423,6 +423,35 @@ test('a mutation that leaves no entry to follow ends the pending correction like
   assert.equal(stepped.scrollport.scrollTop, 50, 'the same change in three patches gives the same position')
   stepped.connection.disconnect()
   whole.connection.disconnect()
+})
+
+test('with no entry to follow, the next mutation of the unsettled viewport keeps following none, above or below the entry it starts at', () => {
+  const ids = Array.from({ length: 100 }, (_, index) => `r${index}`)
+  const cases = [
+    // The row lands above r10, which the physical viewport starts at once r0..r5 are replaced by one row.
+    ['above', { index: 3, id: 'd', extent: 96 }, [['x', ...ids.slice(6, 8), 'd', ...ids.slice(8)], (id) => id === 'd' ? 96 : 10]],
+    ['below', { index: 8, id: 'd', extent: 96 }, [['x', ...ids.slice(6, 13), 'd', ...ids.slice(13)], (id) => id === 'd' ? 96 : 10]],
+  ]
+  for (const [name, second, [target, extentOf]] of cases) {
+    const make = () => connectFollowing(
+      createLinearLayout(createSequence(ids), createExtentIndex(exactExtents(ids)), { crossExtent: 100 }),
+      { scrollTop: 50, clientHeight: 30 })
+    const run = make()
+    assert.equal(run.connection.getPlan().anchor.id, 'r5')
+    assert.equal(run.connection.mutate(splice(0, 6, ['x'], 10)).ok, true)
+    assert.equal(run.connection.mutate(splice(second.index, 0, [second.id], second.extent)).ok, true)
+    run.settle()
+    const whole = make()
+    assert.equal(whole.connection.mutate({
+      patch: { type: 'splice', index: 0, deleteCount: 100, inserted: target },
+      insertedExtents: target.map((id) => ({ kind: 'exact', value: extentOf(id) })),
+    }).ok, true)
+    whole.settle()
+    assert.equal(whole.scrollport.scrollTop, 50, `${name}: one replacement does not correct at the physical top end`)
+    assert.equal(run.scrollport.scrollTop, 50, `${name}: the two patches of the run end where the replacement does`)
+    run.connection.disconnect()
+    whole.connection.disconnect()
+  }
 })
 
 test('a replaced anchor keeps the viewport in a reverse flow, a horizontal layout and a second replacement of the same frame', () => {

@@ -556,6 +556,8 @@ test('VRT-04: a horizontal layout keeps its offset from the entry before a repla
     insertedExtents: [estimated(15), estimated(15)],
   }, plan.anchor)
   assert.deepEqual(changed.scrollDelta, { x: 0, y: 0 })
+  assert.equal(changed.anchor.id, 'item-4')
+  assert.deepEqual(changed.anchor.viewportOffset, { x: -10, y: 0 }, 'the survivor carries its own offset along the axis')
 })
 
 test('VRT-04: removals between the entry above and the anchor are not told apart from the replacement', () => {

@@ -60,6 +60,8 @@ interface ScrollCorrection<ID extends StableID> {
   readonly anchor: VirtualAnchor<ID> | null
   readonly target: VirtualPoint
   readonly measurementRepair?: VirtualMeasurementRepair | undefined
+  /** A mutation left no entry to follow: the anchor of this unsettled viewport is none, not the one the plan names. */
+  readonly none?: true
 }
 
 interface FinishFrameOptions {
@@ -425,7 +427,7 @@ class DOMVirtualizer<
       combined.value,
       this.#overscan,
       this.#viewportInsets,
-      { measureItems: options?.measureItems, measurementRepair: measured.value?.measurementRepair, anchor: mutated.value.anchor },
+      { measureItems: options?.measureItems, measurementRepair: measured.value?.measurementRepair, anchor: anchor.value === null ? null : mutated.value.anchor },
     )
     if (!finished.ok) return finished
     return mutated
@@ -703,7 +705,7 @@ class DOMVirtualizer<
     const selection = prepared[4]
     if (selection.anchor !== undefined) return { ok: true, value: selection.anchor }
     if (sameScrollPoint(this.#physicalViewport, prepared[2])) {
-      selection.anchor = this.#correction?.anchor ?? this.#plan.anchor
+      selection.anchor = this.#correction?.none === true ? null : this.#correction?.anchor ?? this.#plan.anchor
     } else if (this.#strategy.tryAnchor !== undefined) {
       const viewport = this.#tryVirtual(() => toVirtualViewport(prepared[2], prepared[0]))
       if (!viewport.ok) return viewport
@@ -845,7 +847,9 @@ class DOMVirtualizer<
     } else if (this.#scrollTarget === retainedTarget) {
       this.#scrollTarget = null
     }
-    this.#correction = correction
+    this.#correction = options.anchor === null
+      ? { anchor: null, target: correction?.target ?? settledViewport, measurementRepair, none: true }
+      : correction
     if (measureItems !== undefined) {
       this.#cancelScheduled()
       this.#configureItemMeasurements(measureItems)
