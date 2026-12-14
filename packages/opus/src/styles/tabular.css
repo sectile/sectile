@@ -622,7 +622,8 @@
      * The reason a value is refused floats under the cell, so showing it never makes the row taller. A cell
      * that shows one stops clipping and rises above the rows after it.
      */
-    &:where(.opus-tabular-editor__error) {
+    &:where(.opus-tabular-editor__error),
+    &:where([data-part="cell"]) > :where(.opus-tabular-edit-trigger__error) {
       position: absolute;
       inset-block-start: 100%;
       inset-inline: 0;
@@ -637,6 +638,39 @@
       font-size: var(--opus-font-size-metadata);
       white-space: normal;
       pointer-events: none;
+    }
+
+    /* The reason a save failed stays out of sight until the cell is pointed at, focused or the cursor's. */
+    &:where([data-part="cell"]) > :where(.opus-tabular-edit-trigger__error) {
+      display: none;
+    }
+
+    &:where([data-part="cell"][data-state="save-failed"]:is(:focus-within, [data-current]):not([data-pinned])) {
+      position: relative;
+    }
+
+    &:where([data-part="cell"][data-state="save-failed"]:is(:focus-within, [data-current])) {
+      z-index: 6;
+      overflow: visible;
+
+      > :where(.opus-tabular-edit-trigger__error) {
+        display: block;
+      }
+    }
+
+    @media (hover: hover) {
+      &:where([data-part="cell"][data-state="save-failed"]:hover:not([data-pinned])) {
+        position: relative;
+      }
+
+      &:where([data-part="cell"][data-state="save-failed"]:hover) {
+        z-index: 6;
+        overflow: visible;
+
+        > :where(.opus-tabular-edit-trigger__error) {
+          display: block;
+        }
+      }
     }
 
     &:where([data-part="cell"]):has(> :where(.opus-tabular-editor__error:not([hidden]))) {

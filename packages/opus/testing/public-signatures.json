@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "cb093416777298dc2998b15bb954b3918d59741df09f62b2f181b6ab0192a2f9",
+  "fingerprint": "fa89acdbe1151f5a6c3436b825bb812f9c35c416ba8e7fb955798aeee79908f8",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -1047,7 +1047,7 @@
     },
     {
       "path": "dist/components/tabular/UITabularEditTrigger.vue.d.ts",
-      "sha256": "ee988ba18e801b76db2e465ec3371ac921352dfcb86b063b279ad2423153e730"
+      "sha256": "a5fe679850550f2ea62f0b112b542dca2bd646f2f6bc6224662dbefce43ef58b"
     },
     {
       "path": "dist/components/tabular/UITabularExpandAll.vue.d.ts",
