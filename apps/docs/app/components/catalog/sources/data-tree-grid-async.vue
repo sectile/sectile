@@ -47,7 +47,7 @@ const won = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 })
 </script>
 
 <template>
-  <div class="regions" role="region" aria-label="지역별 숙소 스크롤 영역" tabindex="0">
+  <div class="regions" data-opus-tabular-scroll role="region" aria-label="지역별 숙소 스크롤 영역" tabindex="0">
     <DataTreeGrid.Provider>
       <DataTreeGrid.Root aria-label="지역별 숙소">
         <DataTreeGrid.Header>
@@ -78,6 +78,5 @@ const won = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 })
 <style scoped>
 .regions {
   block-size: 22rem;
-  overflow: auto;
 }
 </style>

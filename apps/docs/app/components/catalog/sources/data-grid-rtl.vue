@@ -32,7 +32,7 @@ watchEffect(() => {
 <template>
   <!-- In a right to left host the first column sits at the right and ← moves to the next column. -->
   <UIHostProvider direction="rtl">
-    <div class="playlist" dir="rtl" role="region" aria-label="곡 목록 스크롤 영역" tabindex="0">
+    <div class="playlist" dir="rtl" data-opus-tabular-scroll role="region" aria-label="곡 목록 스크롤 영역" tabindex="0">
       <DataGrid.Provider>
         <DataGrid.Root aria-label="오른쪽에서 왼쪽으로 표시한 곡 목록">
           <DataGrid.Header>
@@ -56,6 +56,5 @@ watchEffect(() => {
 <style scoped>
 .playlist {
   block-size: 16rem;
-  overflow: auto;
 }
 </style>

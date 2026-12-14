@@ -55,7 +55,7 @@ watchEffect(() => {
 </script>
 
 <template>
-  <div class="playlist" role="region" aria-label="곡 목록 스크롤 영역" tabindex="0">
+  <div class="playlist" data-opus-tabular-scroll role="region" aria-label="곡 목록 스크롤 영역" tabindex="0">
     <DataGrid.Provider>
       <DataGrid.Root aria-label="장르 필터">
         <DataGrid.Header>
@@ -85,6 +85,5 @@ watchEffect(() => {
 <style scoped>
 .playlist {
   block-size: 18rem;
-  overflow: auto;
 }
 </style>

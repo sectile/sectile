@@ -38,7 +38,7 @@ const CursorReporter = defineComponent({
 </script>
 
 <template>
-  <div class="playlist" role="region" aria-label="곡 목록 스크롤 영역" tabindex="0">
+  <div class="playlist" data-opus-tabular-scroll role="region" aria-label="곡 목록 스크롤 영역" tabindex="0">
     <DataGrid.Provider>
       <DataGrid.Root aria-label="현재 셀 관찰">
         <DataGrid.Header>
@@ -62,6 +62,5 @@ const CursorReporter = defineComponent({
 <style scoped>
 .playlist {
   block-size: 18rem;
-  overflow: auto;
 }
 </style>

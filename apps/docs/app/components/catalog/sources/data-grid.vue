@@ -24,7 +24,7 @@ const length = (seconds: number) => `${Math.floor(seconds / 60)}:${String(second
 </script>
 
 <template>
-  <div class="playlist" role="region" aria-label="플레이리스트 스크롤 영역" tabindex="0">
+  <div class="playlist" data-opus-tabular-scroll role="region" aria-label="플레이리스트 스크롤 영역" tabindex="0">
     <DataGrid.Provider>
       <DataGrid.Root aria-label="이달의 플레이리스트">
         <DataGrid.Header>
@@ -60,6 +60,5 @@ const length = (seconds: number) => `${Math.floor(seconds / 60)}:${String(second
 <style scoped>
 .playlist {
   block-size: 24rem;
-  overflow: auto;
 }
 </style>

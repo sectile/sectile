@@ -29,7 +29,7 @@ const stars = new Intl.NumberFormat('ko-KR', { minimumFractionDigits: 1, maximum
 </script>
 
 <template>
-  <div class="inventory" role="region" aria-label="숙소 재고 스크롤 영역" tabindex="0">
+  <div class="inventory" data-opus-tabular-scroll role="region" aria-label="숙소 재고 스크롤 영역" tabindex="0">
     <DataTreeGrid.Provider v-slot="{ query: current }">
       <DataTreeGrid.Root aria-label="지역별 숙소와 객실">
         <DataTreeGrid.Header>
@@ -61,6 +61,5 @@ const stars = new Intl.NumberFormat('ko-KR', { minimumFractionDigits: 1, maximum
 <style scoped>
 .inventory {
   block-size: 22rem;
-  overflow: auto;
 }
 </style>

@@ -48,7 +48,7 @@ const clipboard = {
 </script>
 
 <template>
-  <div class="tracks" role="region" aria-label="곡 목록 스크롤 영역" tabindex="0">
+  <div class="tracks" data-opus-tabular-scroll role="region" aria-label="곡 목록 스크롤 영역" tabindex="0">
     <DataGrid.Provider>
       <DataGrid.Root aria-label="붙여 넣을 수 있는 곡 목록" :clipboard>
         <DataGrid.Header>
@@ -74,6 +74,5 @@ const clipboard = {
 <style scoped>
 .tracks {
   block-size: 18rem;
-  overflow: auto;
 }
 </style>

@@ -56,7 +56,7 @@ defineExpose({ tree })
 </script>
 
 <template>
-  <div class="columns" role="region" aria-label="열 구성 스크롤 영역" tabindex="0">
+  <div class="columns" data-opus-tabular-scroll role="region" aria-label="열 구성 스크롤 영역" tabindex="0">
     <DataTreeGrid.Provider v-slot="{ columnState }">
       <DataTreeGrid.Root aria-label="숙소 재고 열 구성" v-slot="{ columns: visible }">
         <DataTreeGrid.Header>
@@ -95,7 +95,6 @@ defineExpose({ tree })
 <style scoped>
 .columns {
   block-size: 22rem;
-  overflow: auto;
 }
 
 .columns__heading {

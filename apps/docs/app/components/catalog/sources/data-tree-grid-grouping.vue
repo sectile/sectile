@@ -34,7 +34,7 @@ defineExpose({ tree })
 </script>
 
 <template>
-  <div class="grouping" role="region" aria-label="숙소 묶기 스크롤 영역" tabindex="0">
+  <div class="grouping" data-opus-tabular-scroll role="region" aria-label="숙소 묶기 스크롤 영역" tabindex="0">
     <DataTreeGrid.Provider v-slot="{ query: current }">
       <DataTreeGrid.Root aria-label="숙소 재고" v-slot="{ columns: visible }">
         <DataTreeGrid.Header>
@@ -77,7 +77,6 @@ defineExpose({ tree })
 <style scoped>
 .grouping {
   block-size: 24rem;
-  overflow: auto;
 }
 
 .grouping__heading {

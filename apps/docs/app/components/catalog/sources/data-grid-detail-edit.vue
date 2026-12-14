@@ -37,7 +37,7 @@ const DataGrid = createDataGridComponents(grid)
 </script>
 
 <template>
-  <div class="tracks" role="region" aria-label="곡 템포 상세 스크롤 영역" tabindex="0">
+  <div class="tracks" data-opus-tabular-scroll role="region" aria-label="곡 템포 상세 스크롤 영역" tabindex="0">
     <DataGrid.Provider>
       <DataGrid.Root aria-label="곡 템포">
         <DataGrid.Header>
@@ -75,6 +75,5 @@ const DataGrid = createDataGridComponents(grid)
 <style scoped>
 .tracks {
   block-size: 22rem;
-  overflow: auto;
 }
 </style>

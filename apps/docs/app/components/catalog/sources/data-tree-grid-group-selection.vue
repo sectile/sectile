@@ -69,7 +69,7 @@ const won = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 })
 </script>
 
 <template>
-  <div class="group-selection" role="region" aria-label="지역별 객실 선택 스크롤 영역" tabindex="0">
+  <div class="group-selection" data-opus-tabular-scroll role="region" aria-label="지역별 객실 선택 스크롤 영역" tabindex="0">
     <DataTreeGrid.Provider v-slot="{ query: current }">
       <DataTreeGrid.Root aria-label="지역별 객실" v-bind="handlers">
         <DataTreeGrid.Header>
@@ -108,6 +108,5 @@ const won = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 })
 <style scoped>
 .group-selection {
   block-size: 24rem;
-  overflow: auto;
 }
 </style>

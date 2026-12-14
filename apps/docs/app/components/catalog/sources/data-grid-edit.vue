@@ -39,7 +39,7 @@ function editTitle(rowID: string) {
 </script>
 
 <template>
-  <div class="tracks" role="region" aria-label="곡명 편집 스크롤 영역" tabindex="0">
+  <div class="tracks" data-opus-tabular-scroll role="region" aria-label="곡명 편집 스크롤 영역" tabindex="0">
     <DataGrid.Provider>
       <DataGrid.Root aria-label="곡 목록">
         <DataGrid.Header>
@@ -65,6 +65,5 @@ function editTitle(rowID: string) {
 <style scoped>
 .tracks {
   block-size: 20rem;
-  overflow: auto;
 }
 </style>

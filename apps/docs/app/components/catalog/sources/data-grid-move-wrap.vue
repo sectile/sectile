@@ -56,7 +56,7 @@ function wrapAtRowEnd(event: KeyboardEvent) {
 </script>
 
 <template>
-  <div ref="region" class="playlist" role="region" aria-label="곡 목록 스크롤 영역" tabindex="0" @keydown.capture="wrapAtRowEnd">
+  <div ref="region" class="playlist" data-opus-tabular-scroll role="region" aria-label="곡 목록 스크롤 영역" tabindex="0" @keydown.capture="wrapAtRowEnd">
     <DataGrid.Provider>
       <DataGrid.Root aria-label="곡 목록">
         <DataGrid.Header>
@@ -82,6 +82,5 @@ function wrapAtRowEnd(event: KeyboardEvent) {
 <style scoped>
 .playlist {
   block-size: 18rem;
-  overflow: auto;
 }
 </style>

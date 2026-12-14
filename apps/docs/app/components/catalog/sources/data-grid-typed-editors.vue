@@ -44,7 +44,7 @@ function edit(rowID: string, columnID: string) {
 </script>
 
 <template>
-  <div class="tracks" role="region" aria-label="곡 정보 편집 스크롤 영역" tabindex="0">
+  <div class="tracks" data-opus-tabular-scroll role="region" aria-label="곡 정보 편집 스크롤 영역" tabindex="0">
     <DataGrid.Provider>
       <DataGrid.Root aria-label="곡 정보">
         <DataGrid.Header>
@@ -79,6 +79,5 @@ function edit(rowID: string, columnID: string) {
 <style scoped>
 .tracks {
   block-size: 20rem;
-  overflow: auto;
 }
 </style>

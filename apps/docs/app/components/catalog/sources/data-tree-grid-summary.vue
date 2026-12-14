@@ -36,7 +36,7 @@ const decimal = new Intl.NumberFormat('ko-KR', { minimumFractionDigits: 1, maxim
 </script>
 
 <template>
-  <div class="summary" role="region" aria-label="지역별 요약 스크롤 영역" tabindex="0">
+  <div class="summary" data-opus-tabular-scroll role="region" aria-label="지역별 요약 스크롤 영역" tabindex="0">
     <DataTreeGrid.Provider>
       <DataTreeGrid.Root aria-label="지역별 객실 요약">
         <DataTreeGrid.Header>
@@ -68,6 +68,5 @@ const decimal = new Intl.NumberFormat('ko-KR', { minimumFractionDigits: 1, maxim
 <style scoped>
 .summary {
   block-size: 22rem;
-  overflow: auto;
 }
 </style>
