@@ -60,7 +60,7 @@ const stars = new Intl.NumberFormat('ko-KR', { minimumFractionDigits: 1, maximum
 
 <style scoped>
 .inventory {
-  max-block-size: 22rem;
+  block-size: 22rem;
   overflow: auto;
 }
 </style>

@@ -144,6 +144,6 @@ async function run() {
 }
 
 .catalog {
-  max-block-size: 16rem;
+  block-size: 16rem;
 }
 </style>

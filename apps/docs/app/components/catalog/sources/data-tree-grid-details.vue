@@ -59,8 +59,10 @@ const won = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 })
             <DataTreeGrid.Cell column="availableRooms" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ row.cells.availableRooms }}실</DataTreeGrid.Cell>
           </template>
           <template #detail="{ row }">
-            <span>최대 {{ row.cells.capacity }}명, 앞으로 30일 예약률 {{ row.cells.occupancy }}%, 평점 {{ row.cells.rating }}</span>
-            <UIButton size="sm" variant="outline" @click="emit('reserve', row.id)">예약 문의</UIButton>
+            <div class="room-detail">
+              <span>최대 {{ row.cells.capacity }}명, 앞으로 30일 예약률 {{ row.cells.occupancy }}%, 평점 {{ row.cells.rating }}</span>
+              <UIButton size="sm" variant="outline" @click="emit('reserve', row.id)">예약 문의</UIButton>
+            </div>
           </template>
         </DataTreeGrid.Body>
       </DataTreeGrid.Root>
@@ -70,7 +72,14 @@ const won = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 })
 
 <style scoped>
 .details {
-  max-block-size: 22rem;
+  block-size: 22rem;
   overflow: auto;
+}
+
+.room-detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--opus-space-sm) var(--opus-space-md);
 }
 </style>

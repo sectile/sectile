@@ -71,7 +71,7 @@ const won = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 })
 
 <style scoped>
 .keys {
-  max-block-size: 20rem;
+  block-size: 20rem;
   overflow: auto;
 }
 </style>

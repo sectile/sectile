@@ -48,8 +48,10 @@ defineExpose({ grid })
             <DataGrid.Cell column="artist">{{ row.cells.artist }}</DataGrid.Cell>
           </template>
           <template #detail="{ row }">
-            <span>{{ row.cells.releasedOn }} 발매, 템포 {{ row.cells.bpm }}bpm</span>
-            <UIButton size="sm" variant="outline" @click="emit('queue', row.id)">다음에 재생</UIButton>
+            <div class="track-detail">
+              <span>{{ row.cells.releasedOn }} 발매, 템포 {{ row.cells.bpm }}bpm</span>
+              <UIButton size="sm" variant="outline" @click="emit('queue', row.id)">다음에 재생</UIButton>
+            </div>
           </template>
         </DataGrid.Body>
       </DataGrid.Root>
@@ -59,7 +61,14 @@ defineExpose({ grid })
 
 <style scoped>
 .playlist {
-  max-block-size: 18rem;
+  block-size: 18rem;
   overflow: auto;
+}
+
+.track-detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--opus-space-sm) var(--opus-space-md);
 }
 </style>

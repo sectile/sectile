@@ -81,7 +81,7 @@ defineExpose({ grid })
 
 <style scoped>
 .playlist {
-  max-block-size: 18rem;
+  block-size: 18rem;
   overflow: auto;
 }
 </style>

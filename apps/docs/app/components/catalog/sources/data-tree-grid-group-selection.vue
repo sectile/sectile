@@ -107,7 +107,7 @@ const won = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 })
 
 <style scoped>
 .group-selection {
-  max-block-size: 24rem;
+  block-size: 24rem;
   overflow: auto;
 }
 </style>

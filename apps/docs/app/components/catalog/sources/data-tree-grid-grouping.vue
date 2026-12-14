@@ -76,7 +76,7 @@ defineExpose({ tree })
 
 <style scoped>
 .grouping {
-  max-block-size: 24rem;
+  block-size: 24rem;
   overflow: auto;
 }
 

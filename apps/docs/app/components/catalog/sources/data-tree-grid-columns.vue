@@ -94,7 +94,7 @@ defineExpose({ tree })
 
 <style scoped>
 .columns {
-  max-block-size: 22rem;
+  block-size: 22rem;
   overflow: auto;
 }
 

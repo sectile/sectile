@@ -56,7 +56,7 @@ watchEffect(() => { selection.value = grid.snapshot.value.tabular.state.rowSelec
 
 <style scoped>
 .playlist {
-  max-block-size: 18rem;
+  block-size: 18rem;
   overflow: auto;
 }
 </style>

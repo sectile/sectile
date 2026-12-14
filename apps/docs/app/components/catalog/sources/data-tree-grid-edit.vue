@@ -81,7 +81,7 @@ const won = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 })
 
 <style scoped>
 .rename {
-  max-block-size: 22rem;
+  block-size: 22rem;
   overflow: auto;
 }
 </style>

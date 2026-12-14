@@ -73,7 +73,7 @@ const clipboard = {
 
 <style scoped>
 .tracks {
-  max-block-size: 18rem;
+  block-size: 18rem;
   overflow: auto;
 }
 </style>

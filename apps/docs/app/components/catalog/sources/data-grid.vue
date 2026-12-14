@@ -59,7 +59,7 @@ const length = (seconds: number) => `${Math.floor(seconds / 60)}:${String(second
 
 <style scoped>
 .playlist {
-  max-block-size: 24rem;
+  block-size: 24rem;
   overflow: auto;
 }
 </style>

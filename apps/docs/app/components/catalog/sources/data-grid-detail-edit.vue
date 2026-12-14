@@ -74,7 +74,7 @@ const DataGrid = createDataGridComponents(grid)
 
 <style scoped>
 .tracks {
-  max-block-size: 22rem;
+  block-size: 22rem;
   overflow: auto;
 }
 </style>

@@ -64,7 +64,7 @@ const decimal = new Intl.NumberFormat('ko-KR', { minimumFractionDigits: 1, maxim
 
 <style scoped>
 .regions {
-  max-block-size: 22rem;
+  block-size: 22rem;
   overflow: auto;
 }
 </style>

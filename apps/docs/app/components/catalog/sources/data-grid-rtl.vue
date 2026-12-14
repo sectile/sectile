@@ -55,7 +55,7 @@ watchEffect(() => {
 
 <style scoped>
 .playlist {
-  max-block-size: 16rem;
+  block-size: 16rem;
   overflow: auto;
 }
 </style>

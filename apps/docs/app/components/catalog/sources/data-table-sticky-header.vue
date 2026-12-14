@@ -42,6 +42,6 @@ const DataTable = createDataTableComponents(table)
 
 <style scoped>
 .book-scroll {
-  max-block-size: 15rem;
+  block-size: 15rem;
 }
 </style>
