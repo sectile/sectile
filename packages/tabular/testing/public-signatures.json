@@ -43,7 +43,7 @@
       "types": "dist/virtual.d.ts"
     }
   ],
-  "fingerprint": "eea2f5366060676dfa57d472a3acb8b97c65ba618b8bc7dcf680afa4449200d7",
+  "fingerprint": "40f69ab9f93774d60bd01134d041243f9ff76f48b79f41aea3d25ae52dd1b14d",
   "files": [
     {
       "path": "dist/index.d.ts",
@@ -107,7 +107,7 @@
     },
     {
       "path": "dist/model/window.d.ts",
-      "sha256": "8f1800915eba3811759d24f604406c74f1ebe78cb8d753fefd10646d14d2bd4e"
+      "sha256": "fb7f05f5dd9782ba1ed9ca314e81606703ed72dd7bf659ff17f5c4809561ed59"
     },
     {
       "path": "dist/policies.d.ts",

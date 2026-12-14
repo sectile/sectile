@@ -43,7 +43,7 @@
       "types": "dist/layout/grid/track-grid-layout.d.ts"
     }
   ],
-  "fingerprint": "07006485a39e099f3f4f94f99a8e047f6dc4d89d6bbb02c693f94ddbf1027cf8",
+  "fingerprint": "dae11e8b6123cbaced59279d8f1630a2becc1dcbc0805dccdfec05690dbcf2d8",
   "files": [
     {
       "path": "dist/collection.d.ts",
@@ -83,7 +83,7 @@
     },
     {
       "path": "dist/layout/layout.d.ts",
-      "sha256": "373e40cc8c0e34e1ae7cdb87410934f8d44db6154153e0f1008f5b8bd6c1d188"
+      "sha256": "f06d0f2b8cd2689ed5c9ee091e0fe88c2f3e11d48f72ea6fd7a76ed1890a8f85"
     },
     {
       "path": "dist/layout/linear-layout.d.ts",
