@@ -133,7 +133,7 @@ import { createDateFieldFormat } from '@sectile/temporal/date-field'
 import { createDateTimeFieldFormat } from '@sectile/temporal/date-time-field'
 import { createTimeFieldFormat } from '@sectile/temporal/time-field'
 
-const time = createTimeFieldFormat({ precision: 'minute', literals: ['', '·', ''] })
+const time = createTimeFieldFormat({ precision: 'minute', literals: ['', '.', ''] })
 const format = createDateTimeFieldFormat({
   date: createDateFieldFormat({ order: ['year', 'month', 'day'] }),
   time,

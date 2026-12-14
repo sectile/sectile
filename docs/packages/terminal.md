@@ -80,7 +80,7 @@ function render() {
       terminalText(`› [${mark}] Include analytics`, {
         style: checked ? 'selected' : 'default',
       }),
-      terminalText('Space/Enter toggles · q quits', { style: 'muted' }),
+      terminalText('Space/Enter toggles, q quits', { style: 'muted' }),
     ], { gap: 1, width: 'fill', height: 'fill' }),
     { title: 'Settings', padding: 1, width: 'fill', height: 'fill' },
   )

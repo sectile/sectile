@@ -80,7 +80,7 @@ function render() {
       terminalText(`› [${mark}] 분석 기능 포함`, {
         style: checked ? 'selected' : 'default',
       }),
-      terminalText('Space/Enter: 변경 · q: 종료', { style: 'muted' }),
+      terminalText('Space/Enter: 변경, q: 종료', { style: 'muted' }),
     ], { gap: 1, width: 'fill', height: 'fill' }),
     { title: '설정', padding: 1, width: 'fill', height: 'fill' },
   )
