@@ -42,7 +42,7 @@ const styles = computed(() => panelRecipe({
 </script>
 
 <template>
-  <component :is="as" v-bind="styles.root">
+  <component :is="as" v-bind="styles.root" :data-sidebar="$slots['sidebar'] ? '' : undefined">
     <header v-if="$slots['header'] || $slots['toolbar']" v-bind="styles.header">
       <slot name="header" />
       <slot name="toolbar" />
@@ -100,7 +100,7 @@ const styles = computed(() => panelRecipe({
   }
 }
 
-.opus-dashboard-panel:has(> .opus-dashboard-panel__sidebar) {
+.opus-dashboard-panel[data-sidebar] {
   container: opus-dashboard-panel opus-dashboard / inline-size;
   display: grid;
   grid-template-columns: min(var(--opus-dashboard-panel-sidebar-width, 14rem), 34%) minmax(0, 1fr);
@@ -125,7 +125,7 @@ const styles = computed(() => panelRecipe({
 
 @container opus-dashboard-panel (inline-size <= 42rem) {
   .opus-dashboard-panel__sidebar { grid-area: 2 / 1 / 3 / -1; }
-  .opus-dashboard-panel:has(> .opus-dashboard-panel__sidebar) > .opus-dashboard-panel__body { grid-column: 1 / -1; }
+  .opus-dashboard-panel[data-sidebar] > .opus-dashboard-panel__body { grid-column: 1 / -1; }
 }
 
 .opus-dashboard-panel__header,

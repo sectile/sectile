@@ -320,7 +320,7 @@ body {
 }
 
 @container opus-dashboard-panel (inline-size > 42rem) {
-  .internal-main.opus-dashboard-panel:has(> .opus-dashboard-panel__sidebar) {
+  .internal-main.opus-dashboard-panel[data-sidebar] {
     > .opus-dashboard-panel__header[data-sticky] { grid-column: 2; }
 
     > .opus-dashboard-panel__sidebar { grid-row: 1 / 4; }
