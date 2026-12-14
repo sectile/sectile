@@ -590,30 +590,58 @@
     text-overflow: clip;
   }
 
-  /* The editors Opus renders in a cell: one box that fills the cell, red while its value is refused. */
+  /*
+   * The editors Opus renders in a cell edit the value where it is shown: no box of their own, the cell's
+   * cursor background stays behind them, and a refused value is underlined in red.
+   */
   :where([data-scope="data-grid"], [data-scope="data-tree-grid"]) {
-    &:where(.opus-tabular-editor) {
+    &.opus-tabular-editor {
       box-sizing: border-box;
       inline-size: 100%;
       min-inline-size: 0;
-      border: 1px solid var(--opus-color-divider);
-      border-radius: var(--opus-radius-sm);
-      background: var(--opus-input-state-surface, var(--opus-color-surface));
+      border: 0;
+      border-radius: 0;
+      background: transparent;
       color: var(--opus-input-state-ink, var(--opus-color-text));
       font: inherit;
+      outline: 0;
+      box-shadow: inset 0 -1px 0 var(--opus-color-focus);
+
+      @media (forced-colors: active) { box-shadow: none; outline: 1px solid Highlight; }
     }
 
     &:where(.opus-tabular-editor[hidden], .opus-tabular-editor__error[hidden]) {
       display: none;
     }
 
-    &:where(.opus-tabular-editor[aria-invalid="true"]) {
-      border-color: var(--opus-color-danger);
+    &.opus-tabular-editor[aria-invalid="true"] {
+      box-shadow: inset 0 -2px 0 var(--opus-color-danger);
     }
 
+    /*
+     * The reason a value is refused floats under the cell, so showing it never makes the row taller. A cell
+     * that shows one stops clipping and rises above the rows after it.
+     */
     &:where(.opus-tabular-editor__error) {
+      position: absolute;
+      inset-block-start: 100%;
+      inset-inline: 0;
+      z-index: 6;
+      box-sizing: border-box;
+      padding: var(--opus-space-xs) var(--opus-tabular-cell-padding);
+      border: 1px solid var(--opus-color-danger);
+      border-radius: var(--opus-radius-sm);
+      background: var(--opus-color-surface);
+      box-shadow: var(--opus-shadow-sm, 0 2px 6px rgb(0 0 0 / 12%));
       color: var(--opus-color-danger);
       font-size: var(--opus-font-size-metadata);
+      white-space: normal;
+      pointer-events: none;
+    }
+
+    &:where([data-part="cell"]):has(> :where(.opus-tabular-editor__error:not([hidden]))) {
+      z-index: 6;
+      overflow: visible;
     }
   }
 
@@ -822,14 +850,11 @@
       min-inline-size: 0;
       min-block-size: 0;
       margin: 0;
-      padding: 0 var(--opus-space-sm);
+      padding: 0;
     }
 
     &[data-part="editor"]:focus {
-      outline: 1px solid var(--opus-color-focus);
-      outline-offset: -1px;
-
-      @media (forced-colors: active) { outline-color: Highlight; }
+      outline: 0;
     }
 
     &:where([data-part="cell"]):has(> :where([data-part="editor"]:not([hidden]))) {
