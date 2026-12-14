@@ -2479,11 +2479,11 @@
         },
         "tabular-grid-connection": {
           "reason": "Single shared Grid and TreeGrid browser connection with retained registration and projection indexes.",
-          "allows": ["tabular-contracts", "tabular-grid-contracts", "tabular-result", "tabular-projection", "tabular-query", "tabular-scope", "tabular-columns", "tabular-editor", "tabular-selection", "tabular-announcer", "tabular-clipboard", "tabular-grid-attributes", "tabular-grid-connection"]
+          "allows": ["tabular-contracts", "tabular-grid-contracts", "tabular-result", "tabular-projection", "tabular-query", "tabular-scope", "tabular-columns", "tabular-editor", "tabular-selection", "tabular-span-groups", "tabular-announcer", "tabular-clipboard", "tabular-grid-attributes", "tabular-grid-connection"]
         },
         "tabular-table": {
           "reason": "Native table connection and creation over lower Tabular host support.",
-          "allows": ["tabular-contracts", "tabular-result", "tabular-projection", "tabular-query", "tabular-scope", "tabular-columns", "tabular-editor", "tabular-selection", "tabular-announcer", "tabular-table"]
+          "allows": ["tabular-contracts", "tabular-result", "tabular-projection", "tabular-query", "tabular-scope", "tabular-columns", "tabular-editor", "tabular-selection", "tabular-span-groups", "tabular-announcer", "tabular-table"]
         },
         "tabular-grid": {
           "reason": "Grid and TreeGrid creation adapting the shared connection to each domain profile.",
@@ -2491,7 +2491,11 @@
         },
         "tabular-grid-attributes": {
           "reason": "Pure Grid and TreeGrid accessibility projection shared by the DOM connection and server-rendering hosts.",
-          "allows": ["tabular-contracts", "tabular-grid-contracts", "tabular-projection", "tabular-selection", "tabular-grid-attributes"]
+          "allows": ["tabular-contracts", "tabular-grid-contracts", "tabular-projection", "tabular-selection", "tabular-span-groups", "tabular-column-layout", "tabular-grid-attributes"]
+        },
+        "tabular-span-groups": {
+          "reason": "The rows of a merged group that hold the cursor or a selected row, marked in O(span) per change and stated alike for server rendering.",
+          "allows": ["tabular-span-groups"]
         },
         "tabular-api": {
           "reason": "Existing optional Tabular aggregate exposing its three host profiles.",
@@ -3221,6 +3225,10 @@
         },
         "src/tabular/bindings/selection.ts": {
           "role": "tabular-selection",
+          "kind": "owner"
+        },
+        "src/tabular/bindings/span-groups.ts": {
+          "role": "tabular-span-groups",
           "kind": "owner"
         },
         "src/tabular/tabular.contracts.ts": {
