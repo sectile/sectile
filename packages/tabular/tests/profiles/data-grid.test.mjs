@@ -483,6 +483,19 @@ test('a ceiling of one block still retains the viewport block next to the block 
   assert.deepEqual(controller.getSnapshot().cursor.current, cursorCell)
 })
 
+test('an empty viewport on a block boundary asks for its block once and keeps it', () => {
+  // The planner asks for the block at `start` even when the viewport has no rows, so the merge must treat that block as the
+  // viewport too: it is as near as the block before it, and the later one must not be the one that goes.
+  const { controller, pending, serve, moveWindow, blocks } = windowGrid(createDataGrid, 10, 5)
+  serve()
+  assert.deepEqual(blocks(), [0])
+  assert.equal(moveWindow(10, 0).ok, true, 'a viewport of no rows is a valid access')
+  assert.deepEqual(serve(), [10])
+  assert.equal(pending(), null)
+  assert.deepEqual(blocks(), [10])
+  assert.equal(controller.getSnapshot().tabular.state.acceptedViewState.view.rows.length, 10)
+})
+
 test('a grid without a cursor keeps evicting the blocks farthest from the viewport', () => {
   const { controller, serve, moveWindow, blocks } = windowGrid(createDataGrid, 30)
   serve()
@@ -504,13 +517,25 @@ test('the edited row keeps its block as the cursor row does', () => {
   assert.equal(controller.dispatch({ type: 'focus-cell', cell: { rowID: 'r85', columnID: 'name' } }).ok, true)
   assert.equal(controller.dispatch({ type: 'begin-edit' }).ok, true)
   assert.equal(controller.getSnapshot().edit.kind, 'editing')
-  for (const start of [0, 10, 20]) {
+  for (const start of [0, 10, 20, 30]) {
     assert.equal(moveWindow(start).ok, true)
     serve()
   }
   assert.equal(controller.getSnapshot().edit.kind, 'editing')
   assert.deepEqual(controller.getSnapshot().edit.cell, { rowID: 'r85', columnID: 'name' })
-  assert.ok(blocks().includes(80))
+  // The cursor and the edit share one cell, so one block is kept and counted once: the other blocks fill the ceiling.
+  assert.deepEqual(blocks(), [10, 20, 30, 80])
+})
+
+test('an edit on another cell than the cursor is refused, so a grid keeps one block at most', () => {
+  const grid = windowGrid(createDataGrid, 30, 10, { controlled: { cursor: true, edit: true }, initialValues: { cursor: { current: null }, edit: { kind: 'navigation' } } })
+  grid.serve()
+  assert.equal(grid.moveWindow(80).ok, true)
+  grid.serve()
+  const edit = { kind: 'editing', cell: { rowID: 'r5', columnID: 'name' }, entry: 'preserve', baseValue: 'n', draft: 'n', error: null, conflict: null }
+  const refused = grid.controller.syncControlledValues({ cursor: { current: cursorCell }, edit })
+  assert.equal(refused.ok, false)
+  assert.equal(refused.error.code, 'invalid-edit-target')
 })
 
 test('a query change drops the kept block with the rest, so no stale block stays pinned', () => {
@@ -548,4 +573,9 @@ test('DataTreeGrid keeps the block of its cursor row in a flat window too', () =
   }
   assert.deepEqual(controller.getSnapshot().cursor.current, cursorCell)
   assert.ok(blocks().includes(80))
+  // An expansion change asks for the view again: the blocks of the old expansion are stale, and so is the pin.
+  assert.equal(controller.dispatch({ type: 'set-expansion', expansion: ['g1'] }).ok, true)
+  serve()
+  assert.ok(!blocks().includes(80))
+  assert.ok(blocks().includes(20), 'the viewport block is loaded again')
 })

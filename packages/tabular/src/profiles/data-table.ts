@@ -437,7 +437,7 @@ class DataTableRuntime implements DataTableController {
     const removed = removedRowIDsOf(view)
     const merged = mergeTabularWindowBlock(windowBlocksAreCurrent(state), view, removed, {
       viewportStart: viewport?.start ?? 0,
-      viewportEnd: (viewport?.start ?? 0) + (viewport?.size ?? 0),
+      viewportSize: viewport?.size ?? 0,
       maxRetainedWindowRows: this.#model.limits.maxRetainedWindowRows,
       keep: windowKeeps.get(this)?.(),
     })

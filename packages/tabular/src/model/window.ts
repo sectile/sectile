@@ -89,7 +89,7 @@ export function planTabularWindowRequest(
   const knownTotal = current === null ? null : total
   if (knownTotal === 0) return ok(null)
   const lastBlock = knownTotal === null ? Number.MAX_SAFE_INTEGER : Math.floor((knownTotal - 1) / blockSize)
-  const end = Math.max(start + size, start + 1)
+  const end = windowEnd(start, size)
   const last = Math.min(Math.floor((end - 1) / blockSize), lastBlock)
   const first = Math.min(Math.floor(start / blockSize), last)
   if ((last - first + 1) * blockSize > details.limits.maxRetainedWindowRows) {
@@ -111,6 +111,11 @@ export function planTabularWindowRequest(
   }))
 }
 
+// A viewport of no rows still stands on the row at `start`: the planner asks for its block and the merge keeps it.
+function windowEnd(start: number, size: number): number {
+  return Math.max(start + size, start + 1)
+}
+
 function blockDistance(block: TabularWindowBlock, viewportStart: number, viewportEnd: number): number {
   const end = block.start + block.count
   if (end <= viewportStart) return viewportStart - end + 1
@@ -120,8 +125,8 @@ function blockDistance(block: TabularWindowBlock, viewportStart: number, viewpor
 
 /**
  * Merges one accepted window block into the retained blocks and evicts the blocks farthest from the
- * viewport while more than `maxRetainedWindowRows` rows remain, sparing blocks of `keep` rows (not counted). `current` is the accepted view when
- * the request appended, null when it replaced the view. A removed row that is retained, or a block
+ * viewport while more than `maxRetainedWindowRows` rows remain, sparing blocks of `keep` rows (not
+ * counted). `current` is the accepted view when the request appended, null when it replaced the view. A removed row that is retained, or a block
  * that repeats a retained row, drops every other block, because positions shifted; a row repeated
  * inside the incoming block stays a `duplicate-identity` rejection. Time and allocation: O(retained rows) per
  * accepted block, bounded by `maxRetainedWindowRows`; eviction adds O(B) per evicted block.
@@ -130,7 +135,7 @@ export function mergeTabularWindowBlock(
   current: TabularView | null,
   incoming: TabularView,
   removedRowIDs: readonly TabularRowID[],
-  details: { readonly viewportStart: number; readonly viewportEnd: number; readonly maxRetainedWindowRows: number; readonly keep: readonly (TabularRowID | null)[] | undefined },
+  details: { readonly viewportStart: number; readonly viewportSize: number; readonly maxRetainedWindowRows: number; readonly keep: readonly (TabularRowID | null)[] | undefined },
 ): TabularResult<{ readonly view: TabularView; readonly indexes: ReadonlyMap<TabularRowID, number> }> {
   const access = incoming.access
   if (access.kind !== 'window') return fail('transition-rejection', 'response-envelope-mismatch', 'Window merging requires window access.')
@@ -166,22 +171,23 @@ export function mergeTabularWindowBlock(
   kept.sort((left, right) => left.block.start - right.block.start)
   // A block that holds a `keep` row (a grid's cursor or edit row) is never evicted, since dropping it would hand the
   // cursor to another row, and its rows do not count against the ceiling: the other blocks keep the room they had.
-  const pinned = new Set<TabularWindowBlock>()
+  let pinned: Set<TabularWindowBlock> | null = null
   if (current !== null && details.keep !== undefined) {
     const indexes = visibleRowIndexOf(current).indexes
     for (const rowID of details.keep) {
       const position = rowID === null ? undefined : indexes.get(rowID)
       if (position === undefined) continue
-      for (const entry of kept) if (entry !== incomingEntry && position >= entry.offset && position < entry.offset + entry.block.count) pinned.add(entry.block)
+      for (const entry of kept) if (entry !== incomingEntry && position >= entry.offset && position < entry.offset + entry.block.count) (pinned ??= new Set()).add(entry.block)
     }
-    for (const block of pinned) rowCount -= block.count
+    if (pinned !== null) for (const block of pinned) rowCount -= block.count
   }
+  const viewportEnd = windowEnd(details.viewportStart, details.viewportSize)
   while (rowCount > details.maxRetainedWindowRows && kept.length > 0) {
     let farthest = 0
     let farthestDistance = -1
     for (let index = 0; index < kept.length; index += 1) {
-      if (pinned.has(kept[index]!.block)) continue
-      const distance = blockDistance(kept[index]!.block, details.viewportStart, details.viewportEnd)
+      if (pinned?.has(kept[index]!.block) === true) continue
+      const distance = blockDistance(kept[index]!.block, details.viewportStart, viewportEnd)
       if (distance >= farthestDistance) { farthest = index; farthestDistance = distance }
     }
     rowCount -= kept[farthest]!.block.count
