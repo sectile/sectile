@@ -518,7 +518,32 @@ test('VRT-04: a reverse flow follows the entry that lies physically above the re
   assert.deepEqual(top.changed.scrollDelta, { x: 0, y: 0 }, 'with no entry above the slot nothing is corrected')
   const removed = applyLinearPatch(state, { patch: { type: 'splice', index: 4, deleteCount: 1, inserted: [] } }, middle.plan.anchor)
   assert.deepEqual(removed.scrollDelta, { x: 0, y: 0 }, 'a plain removal keeps following the entry after the anchor, which is above it')
-  assert.equal(removed.state.domain.at(4), 'item-5')
+  assert.equal(removed.anchor.id, 'item-5', 'the result names the entry the delta was measured against')
+  assert.equal(middle.changed.anchor.id, 'item-5', 'a replacement names the entry above its slot')
+  assert.equal(top.changed.anchor, null, 'with no entry above the slot there is none to name')
+  const removedAbove = applyLinearPatch(state, {
+    patch: { type: 'splice', index: 4, deleteCount: 3, inserted: ['x'] }, insertedExtents: [exact(10)],
+  }, middle.plan.anchor)
+  assert.deepEqual(removedAbove.scrollDelta, { x: 0, y: 0 }, 'removals above the anchor in the same splice are not told apart from the replacement')
+  const horizontal = createLinearLayout(domain(10), createExtentIndex(Array(10).fill(exact(10))), { crossExtent: 100, axis: 'horizontal', flow: 'reverse' })
+  const sideways = queryLinearLayout(horizontal, { viewport: { x: 50, y: 0, width: 30, height: 100 } })
+  assert.equal(sideways.anchor.id, 'item-4')
+  assert.deepEqual(applyLinearPatch(horizontal, {
+    patch: { type: 'splice', index: 4, deleteCount: 1, inserted: ['new-a', 'new-b'] },
+    insertedExtents: [estimated(15), estimated(15)],
+  }, sideways.anchor).scrollDelta, { x: 0, y: 0 })
+})
+
+test('VRT-04: a patch names the anchor only when it replaced the one it was given', () => {
+  const state = createLinearLayout(domain(10), createExtentIndex(Array(10).fill(exact(10))), { crossExtent: 100 })
+  const plan = queryLinearLayout(state, { viewport: { x: 0, y: 50, width: 100, height: 30 } })
+  const kept = applyLinearPatch(state, { patch: { type: 'splice', index: 0, deleteCount: 0, inserted: ['new'] }, insertedExtents: [exact(10)] }, plan.anchor)
+  assert.equal('anchor' in kept, false)
+  const replaced = applyLinearPatch(state, { patch: { type: 'splice', index: 5, deleteCount: 1, inserted: ['new'] }, insertedExtents: [exact(10)] }, plan.anchor)
+  assert.equal(replaced.anchor.id, 'item-4')
+  assert.equal(replaced.anchor.viewportOffset, plan.anchor.viewportOffset)
+  const unanchored = applyLinearPatch(state, { patch: { type: 'splice', index: 5, deleteCount: 1, inserted: ['new'] }, insertedExtents: [exact(10)] })
+  assert.equal('anchor' in unanchored, false)
 })
 
 test('VRT-04: a horizontal layout keeps its offset from the entry before a replaced anchor', () => {

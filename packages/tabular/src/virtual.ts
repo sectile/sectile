@@ -476,6 +476,8 @@ function sparseLinearPatches<ID extends string>(current: readonly ID[], target: 
   if (sameIDs(current, target)) return Object.freeze([])
   const rotation = rotationPatch(current, target)
   if (rotation !== null) return Object.freeze([rotation])
+  const runs = runPatches(current, target)
+  if (runs !== undefined) return runs
   const working = [...current]
   const targetSet = new Set(target)
   const patches: SequencePatch<ID>[] = []
@@ -497,6 +499,20 @@ function sparseLinearPatches<ID extends string>(current: readonly ID[], target: 
     else working.splice(index, 0, target[index]!)
   }
   return Object.freeze(patches)
+}
+
+// One splice per run of removed and added IDs while the shared IDs keep their order: a block that replaces a gap is one patch.
+function runPatches<ID extends string>(current: readonly ID[], target: readonly ID[]): readonly SequencePatch<ID>[] | null | undefined {
+  const kept = new Set(target), present = new Set(current), patches: SequencePatch<ID>[] = []
+  for (let from = 0, to = 0; from < current.length || to < target.length;) {
+    if (current[from] === target[to]) { from++; to++; continue }
+    const removed = from, added = to
+    while (from < current.length && !kept.has(current[from]!)) from++
+    while (to < target.length && !present.has(target[to]!)) to++
+    if (from === removed && to === added) return undefined
+    if (patches.push({ type: 'splice', index: added, deleteCount: from - removed, inserted: target.slice(added, to) }) > SPARSE_PATCH_BUDGET) return null
+  }
+  return patches
 }
 
 function rotationPatch<ID extends string>(current: readonly ID[], target: readonly ID[]): SequencePatch<ID> | null {

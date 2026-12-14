@@ -68,6 +68,8 @@ interface FinishFrameOptions {
   readonly settleCorrection?: boolean
   readonly measureItems?: boolean | undefined
   readonly measurementRepair?: VirtualMeasurementRepair | undefined
+  /** The anchor a mutation measured its delta against when it replaced the selected one; undefined when it stayed. */
+  readonly anchor?: VirtualAnchor | null | undefined
 }
 
 type ItemRegistration<ID extends StableID> = readonly [
@@ -423,7 +425,7 @@ class DOMVirtualizer<
       combined.value,
       this.#overscan,
       this.#viewportInsets,
-      { measureItems: options?.measureItems, measurementRepair: measured.value?.measurementRepair },
+      { measureItems: options?.measureItems, measurementRepair: measured.value?.measurementRepair, anchor: mutated.value.anchor },
     )
     if (!finished.ok) return finished
     return mutated
@@ -751,10 +753,13 @@ class DOMVirtualizer<
         }
       }
     }
-    if (pending?.anchor != null && stateChanged) {
+    // A mutation that replaced the anchor measured its delta against the entry that survived, and later patches of
+    // the same correction continue from that entry; the removed one no longer says anything about the pending target.
+    const carried = options.anchor === undefined ? pending?.anchor : options.anchor as VirtualAnchor<ID> | null
+    if (pending !== null && carried != null && stateChanged) {
       const viewport = this.#tryVirtual(() => toVirtualViewport(physical, prepared[1]))
       if (!viewport.ok) return viewport
-      const requested = this.#strategy.tryScrollTarget(state, pending.anchor.id, viewport.value)
+      const requested = this.#strategy.tryScrollTarget(state, carried.id, viewport.value)
       if (!requested.ok) {
         if (requested.error.code !== 'virtual-layout-scroll-target-invalid') return this.#report(requested)
         pending = null
@@ -787,7 +792,7 @@ class DOMVirtualizer<
       if (sizeChanged || (pending !== null && !settleCorrection)) {
         plan = candidate ?? this.#query(state, overscan, prepared[1], physical, measurementRepair)
         if (!plan.ok) return plan
-        correction = { anchor: pending?.anchor ?? anchor, target: destination.value, measurementRepair }
+        correction = { anchor: options.anchor === undefined ? pending?.anchor ?? anchor : carried ?? null, target: destination.value, measurementRepair }
       } else {
         const scrolled = this.#queryAfterScroll(state, overscan, prepared[1], physical, destination.value, measurementRepair)
         if (!scrolled.ok) {

@@ -302,7 +302,8 @@ test('rows that replace the unloaded range under the viewport keep the first row
     ['detail:row-3', 96], ['row-4', rowExtent], ['row-5', rowExtent], ['gap:6:994', 994 * rowExtent],
     ...tail.map((id) => [id, rowExtent]),
   ]
-  for (const [sparse, scrollTop] of [[false, 0], [false, 20], [true, 0], [true, 20]]) {
+  for (const [mode, scrollTop] of [['whole', 0], ['whole', 20], ['run', 0], ['run', 20], ['sparse', 0], ['sparse', 20]]) {
+    const sparse = mode === 'sparse'
     const fixture = createFixture({ scrollTop, clientHeight: 300 })
     const { scrollport } = fixture
     let connection
@@ -316,7 +317,8 @@ test('rows that replace the unloaded range under the viewport keep the first row
     assert.equal(connection.getPlan().anchor.id, 'gap:0:1000')
     fixture.resetEvidence()
     if (sparse) {
-      // Within the patch budget the gap goes first and the new entries come in one by one.
+      // Patch by patch the connection keeps following the first surviving entry (row-1000) through the removal
+      // and the insertions, so it ends up where the entries that were added beyond the gap's own extent put it.
       assert.equal(connection.mutate({ patch: { type: 'splice', index: 0, deleteCount: 1, inserted: [] } }).ok, true)
       entries.slice(0, entries.length - tail.length).forEach(([id, extent], index) => {
         assert.equal(connection.mutate({
@@ -324,14 +326,54 @@ test('rows that replace the unloaded range under the viewport keep the first row
         }).ok, true)
       })
     } else {
+      // 'run' is what the Tabular adapter emits for a block: the gap is replaced in one splice and the loaded rows stay.
+      const replaced = mode === 'run' ? entries.slice(0, entries.length - tail.length) : entries
       assert.equal(connection.mutate({
-        patch: { type: 'splice', index: 0, deleteCount: 1 + tail.length, inserted: entries.map(([id]) => id) },
-        insertedExtents: entries.map(([, extent]) => estimated(extent)),
+        patch: { type: 'splice', index: 0, deleteCount: mode === 'run' ? 1 : 1 + tail.length, inserted: replaced.map(([id]) => id) },
+        insertedExtents: replaced.map(([, extent]) => estimated(extent)),
       }).ok, true)
     }
     while (fixture.pendingFrames() > 0) fixture.runFrame()
-    assert.equal(scrollport.scrollTop, scrollTop, `the viewport at ${scrollTop} stays where the person left it${sparse ? ' (sparse patches)' : ''}`)
-    assert.equal(connection.getPlan().viewport.y, scrollTop)
+    const expected = sparse ? scrollTop + 2 * 96 : scrollTop
+    assert.equal(scrollport.scrollTop, expected, `the viewport at ${scrollTop} ends at ${expected}${sparse ? ' (sparse patches)' : ''}`)
+    assert.equal(connection.getPlan().viewport.y, expected)
+    connection.disconnect()
+  }
+})
+
+test('a removed anchor does not drop the correction of the patches that follow it', () => {
+  const ids = Array.from({ length: 10 }, (_, index) => `r${index}`)
+  const state = createLinearLayout(createSequence(ids), createExtentIndex(ids.map(() => ({ kind: 'exact', value: 10 }))), { crossExtent: 100 })
+  // The row under the top of the viewport (r5) goes and a row of 30 comes in above it: r6 moves down by 20.
+  const target = ['new', 'r0', 'r1', 'r2', 'r3', 'r4', 'r6', 'r7', 'r8', 'r9']
+  const patches = {
+    'one replacement': [{
+      patch: { type: 'splice', index: 0, deleteCount: 10, inserted: target },
+      insertedExtents: target.map((id) => ({ kind: 'exact', value: id === 'new' ? 30 : 10 })),
+    }],
+    'removal first': [
+      { patch: { type: 'splice', index: 5, deleteCount: 1, inserted: [] } },
+      { patch: { type: 'splice', index: 0, deleteCount: 0, inserted: ['new'] }, insertedExtents: [{ kind: 'exact', value: 30 }] },
+    ],
+    'insertion first': [
+      { patch: { type: 'splice', index: 0, deleteCount: 0, inserted: ['new'] }, insertedExtents: [{ kind: 'exact', value: 30 }] },
+      { patch: { type: 'splice', index: 6, deleteCount: 1, inserted: [] } },
+    ],
+  }
+  for (const [name, list] of Object.entries(patches)) {
+    const fixture = createFixture({ scrollTop: 50, clientHeight: 30 })
+    const { scrollport } = fixture
+    let connection
+    Object.defineProperty(scrollport, 'scrollHeight', { get: () => connection.getPlan().contentSize.height })
+    scrollport.scrollTo = ({ left, top }) => {
+      scrollport.scrollLeft = left
+      scrollport.scrollTop = Math.min(Math.max(0, top), scrollport.scrollHeight - scrollport.clientHeight)
+    }
+    connection = createVirtualizer({ ...fixture.options, state, strategy: linearLayoutStrategy })
+    assert.equal(connection.getPlan().anchor.id, 'r5')
+    for (const mutation of list) assert.equal(connection.mutate(mutation).ok, true)
+    while (fixture.pendingFrames() > 0) fixture.runFrame()
+    assert.equal(scrollport.scrollTop, 70, `${name}: r6 stays where it was on the screen`)
     connection.disconnect()
   }
 })

@@ -374,6 +374,7 @@ export function tryApplyLinearPatch<ID extends StableID>(state: LinearLayoutStat
       anchorRect(state, activeAnchor),
       anchorRect(next, activeAnchor),
     ),
+    ...(activeAnchor === anchor ? {} : { anchor: activeAnchor }),
   }))
 }
 

@@ -307,6 +307,29 @@ test('TAB-VIR-07: sparse repair is bounded and bulk replacement reuses stable me
   assert.deepEqual(bulk.value.state.extents.extentAt(target.indexOf('r64')), exact(77))
 })
 
+test('TAB-VIR-07: a block that replaces a gap is one splice, whatever number of rows it brings', () => {
+  const extents = { kind: 'entries', row: estimated(40), detail: estimated(96), gapRow: estimated(40) }
+  const projection = (rows, generation) => ({ ...tableProjection([]), generation, rows })
+  const adapter = createDataTableVirtualAdapter({
+    projection: projection([gap(0, 500), row('r500'), row('r501'), gap(502, 498)], 1),
+    rowExtents: extents,
+    crossExtent: 320,
+  })
+  const block = Array.from({ length: 100 }, (_, index) => row(`r${index}`))
+  const arrived = reconcileDataTableVirtualAdapter(adapter, adapter.state, projection([...block, detail('r3'), gap(100, 400), row('r500'), row('r501'), gap(502, 498)], 2))
+  assert.equal(arrived.ok, true)
+  assert.equal(arrived.value.mutations.length, 1, 'removing the gap and adding the rows is one replacement')
+  assert.deepEqual(
+    [arrived.value.mutations[0].patch.index, arrived.value.mutations[0].patch.deleteCount, arrived.value.mutations[0].patch.inserted.length],
+    [0, 1, 102],
+  )
+  // Separate runs stay separate patches, in order, each at its place after the earlier ones were applied.
+  const spread = reconcileDataTableVirtualAdapter(adapter, adapter.state, projection([row('new-top'), gap(0, 500), row('r501'), gap(502, 498), row('new-end')], 3))
+  assert.equal(spread.ok, true)
+  assert.deepEqual(spread.value.mutations.map(({ patch }) => [patch.index, patch.deleteCount, patch.inserted.join()]), [[0, 0, 'new-top'], [2, 1, ''], [4, 0, 'new-end']])
+  assert.deepEqual(spread.value.state.domain.ids, ['new-top', 'gap:0:500', 'r501', 'gap:502:498', 'new-end'])
+})
+
 test('TAB-VIR-08: locators reuse production indexes without array scans', () => {
   const ids = Array.from({ length: 256 }, (_, index) => `r${index}`)
   const table = createDataTableVirtualAdapter({ projection: tableProjection(ids), rowExtents: { kind: 'uniform', extent: exact(20) }, crossExtent: 320 })
