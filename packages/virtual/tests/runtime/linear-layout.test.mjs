@@ -485,15 +485,61 @@ test('VRT-04: entries that replace the active anchor leave the viewport at its o
   // Replacing the whole domain: the survivors keep their identity, the entry above moves, and that is compensated.
   const ids = [...state.domain.ids]
   const rebuilt = applyLinearPatch(state, {
-    patch: { type: 'splice', index: 0, deleteCount: 10, inserted: [...ids.slice(0, 5), 'above', ...ids.slice(5)] },
+    patch: { type: 'splice', index: 0, deleteCount: 10, inserted: [...ids.slice(0, 5), 'added-before-anchor', ...ids.slice(5)] },
     insertedExtents: [...Array(5).fill(exact(10)), exact(30), ...Array(5).fill(exact(10))],
   }, plan.anchor)
   assert.deepEqual(rebuilt.scrollDelta, { x: 0, y: 30 }, 'content inserted above the anchor still moves the viewport')
   const dissolved = applyLinearPatch(state, {
-    patch: { type: 'splice', index: 0, deleteCount: 10, inserted: [...ids.slice(0, 4), 'above', 'new-a', ...ids.slice(6)] },
+    patch: { type: 'splice', index: 0, deleteCount: 10, inserted: [...ids.slice(0, 4), 'new-b', 'new-a', ...ids.slice(6)] },
     insertedExtents: [...Array(4).fill(exact(10)), exact(30), exact(25), ...Array(4).fill(exact(10))],
   }, plan.anchor)
   assert.deepEqual(dissolved.scrollDelta, { x: 0, y: 0 }, 'a replaced anchor follows the entry above, which did not move')
+})
+
+test('VRT-04: a reverse flow follows the entry that lies physically above the replaced anchor', () => {
+  const state = createLinearLayout(domain(10), createExtentIndex(Array(10).fill(exact(10))), { crossExtent: 100, flow: 'reverse' })
+  const replace = (viewport, index, deleteCount = 1) => {
+    const plan = queryLinearLayout(state, { viewport: { x: 0, width: 100, height: 30, ...viewport } })
+    const inserted = ['new-a', 'new-b']
+    return { plan, changed: applyLinearPatch(state, {
+      patch: { type: 'splice', index, deleteCount, inserted },
+      insertedExtents: [estimated(15), estimated(15)],
+    }, plan.anchor) }
+  }
+  // Item 0 is the bottom entry, so the entry above a slot has the higher index and the anchor is the topmost one.
+  const middle = replace({ y: 50 }, 4)
+  assert.equal(middle.plan.anchor.id, 'item-4')
+  assert.deepEqual(middle.changed.scrollDelta, { x: 0, y: 0 }, 'the entry above the slot stays')
+  const bottom = replace({ y: 90, height: 10 }, 0)
+  assert.equal(bottom.plan.anchor.id, 'item-0')
+  assert.deepEqual(bottom.changed.scrollDelta, { x: 0, y: 0 })
+  const top = replace({ y: 0 }, 9)
+  assert.equal(top.plan.anchor.id, 'item-9')
+  assert.deepEqual(top.changed.scrollDelta, { x: 0, y: 0 }, 'with no entry above the slot nothing is corrected')
+  const removed = applyLinearPatch(state, { patch: { type: 'splice', index: 4, deleteCount: 1, inserted: [] } }, middle.plan.anchor)
+  assert.deepEqual(removed.scrollDelta, { x: 0, y: 0 }, 'a plain removal keeps following the entry after the anchor, which is above it')
+  assert.equal(removed.state.domain.at(4), 'item-5')
+})
+
+test('VRT-04: a horizontal layout keeps its offset from the entry before a replaced anchor', () => {
+  const state = createLinearLayout(domain(10), createExtentIndex(Array(10).fill(exact(10))), { crossExtent: 100, axis: 'horizontal' })
+  const plan = queryLinearLayout(state, { viewport: { x: 50, y: 0, width: 30, height: 100 } })
+  assert.equal(plan.anchor.id, 'item-5')
+  const changed = applyLinearPatch(state, {
+    patch: { type: 'splice', index: 5, deleteCount: 1, inserted: ['new-a', 'new-b'] },
+    insertedExtents: [estimated(15), estimated(15)],
+  }, plan.anchor)
+  assert.deepEqual(changed.scrollDelta, { x: 0, y: 0 })
+})
+
+test('VRT-04: removals between the entry above and the anchor are not told apart from the replacement', () => {
+  const state = createLinearLayout(domain(10), createExtentIndex(Array(10).fill(exact(10))), { crossExtent: 100 })
+  const plan = queryLinearLayout(state, { viewport: { x: 0, y: 50, width: 100, height: 30 } })
+  const changed = applyLinearPatch(state, {
+    patch: { type: 'splice', index: 3, deleteCount: 3, inserted: ['x'] },
+    insertedExtents: [exact(10)],
+  }, plan.anchor)
+  assert.deepEqual(changed.scrollDelta, { x: 0, y: 0 }, 'the list below the slot moves up into the viewport')
 })
 
 test('VRT-05: target scrolling returns an explicit two-dimensional offset', () => {

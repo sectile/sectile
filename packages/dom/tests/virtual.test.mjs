@@ -302,7 +302,7 @@ test('rows that replace the unloaded range under the viewport keep the first row
     ['detail:row-3', 96], ['row-4', rowExtent], ['row-5', rowExtent], ['gap:6:994', 994 * rowExtent],
     ...tail.map((id) => [id, rowExtent]),
   ]
-  for (const scrollTop of [0, 20]) {
+  for (const [sparse, scrollTop] of [[false, 0], [false, 20], [true, 0], [true, 20]]) {
     const fixture = createFixture({ scrollTop, clientHeight: 300 })
     const { scrollport } = fixture
     let connection
@@ -315,12 +315,22 @@ test('rows that replace the unloaded range under the viewport keep the first row
     connection = createVirtualizer({ ...fixture.options, state, strategy: linearLayoutStrategy })
     assert.equal(connection.getPlan().anchor.id, 'gap:0:1000')
     fixture.resetEvidence()
-    assert.equal(connection.mutate({
-      patch: { type: 'splice', index: 0, deleteCount: 1 + tail.length, inserted: entries.map(([id]) => id) },
-      insertedExtents: entries.map(([, extent]) => estimated(extent)),
-    }).ok, true)
+    if (sparse) {
+      // Within the patch budget the gap goes first and the new entries come in one by one.
+      assert.equal(connection.mutate({ patch: { type: 'splice', index: 0, deleteCount: 1, inserted: [] } }).ok, true)
+      entries.slice(0, entries.length - tail.length).forEach(([id, extent], index) => {
+        assert.equal(connection.mutate({
+          patch: { type: 'splice', index, deleteCount: 0, inserted: [id] }, insertedExtents: [estimated(extent)],
+        }).ok, true)
+      })
+    } else {
+      assert.equal(connection.mutate({
+        patch: { type: 'splice', index: 0, deleteCount: 1 + tail.length, inserted: entries.map(([id]) => id) },
+        insertedExtents: entries.map(([, extent]) => estimated(extent)),
+      }).ok, true)
+    }
     while (fixture.pendingFrames() > 0) fixture.runFrame()
-    assert.equal(scrollport.scrollTop, scrollTop, `the viewport at ${scrollTop} stays where the person left it`)
+    assert.equal(scrollport.scrollTop, scrollTop, `the viewport at ${scrollTop} stays where the person left it${sparse ? ' (sparse patches)' : ''}`)
     assert.equal(connection.getPlan().viewport.y, scrollTop)
     connection.disconnect()
   }

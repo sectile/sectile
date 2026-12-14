@@ -453,13 +453,14 @@ function survivingLinearAnchor<ID extends StableID>(
   const anchorIndex = previous.domain.indexOf(anchor.id)
   if (anchorIndex === null) return null
   const after = nearestSurvivor(previous, next, anchorIndex, 1)
-  const afterIndex = after === null ? null : next.domain.indexOf(after)
+  const afterIndex = after === null ? next.domain.size : next.domain.indexOf(after)!
   const before = afterIndex === 0 ? null : nearestSurvivor(previous, next, anchorIndex, -1)
   // Entries that now stand between the surviving neighbours replaced the anchor where it stood. Content that
-  // arrives at the viewport is not content before it, so the viewport keeps its offset from the entry above
-  // (or from the start of the layout) instead of following the entry below, which the new entries push away.
-  const replaced = afterIndex !== null && afterIndex - (before === null ? -1 : next.domain.indexOf(before)!) > 1
-  const id = replaced ? before : after ?? before
+  // arrives at the viewport is not content before it, so the viewport keeps its offset from the surviving entry
+  // that lies physically above the slot (the lower index going forward, the higher index in a reverse flow),
+  // and with none there it is not corrected. A plain removal keeps following the entry after the anchor.
+  const replaced = afterIndex - (before === null ? -1 : next.domain.indexOf(before)!) > 1
+  const id = replaced ? previous.flow === 'forward' ? before : after : after ?? before
   return id === null ? null : Object.freeze({ id, viewportOffset: anchor.viewportOffset })
 }
 
