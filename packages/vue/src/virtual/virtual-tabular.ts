@@ -166,7 +166,11 @@ export function useTabularVirtual(options: UseTabularVirtualOptions): TabularVir
 
   const rowStrategy = (gridAdapter?.rowStrategy ?? tableAdapter!.strategy) as DataTableVirtualAdapter['strategy']
   let pendingAccess: string | null = null
+  // The plans between the patches of one reconciliation describe layouts that never stand, so they request no window.
+  let applying = false
+  let accessSkipped = false
   const requestAccess = (plan: Parameters<typeof planTabularVirtualAccess>[2]): void => {
+    if (applying) { accessSkipped = true; return }
     const access = stateOf(controller.snapshot.value).accessState
     if (access.kind !== 'window') return
     const projection = projectionRef.value
@@ -278,8 +282,19 @@ export function useTabularVirtual(options: UseTabularVirtualOptions): TabularVir
       target.value = state
       return true
     }
-    for (const mutation of mutations) if (!connection.mutate(mutation).ok) return false
-    return true
+    let ok = true
+    applying = true
+    try {
+      for (const mutation of mutations) if (!connection.mutate(mutation).ok) { ok = false; break }
+    } finally {
+      applying = false
+    }
+    // Only the plan the last patch left is asked about; a refused mutation is rebuilt by the caller.
+    if (accessSkipped) {
+      accessSkipped = false
+      if (ok && rowPlan.value !== null) requestAccess(rowPlan.value)
+    }
+    return ok
   }
   /** A resized column measures its new inline size, so the room before and after the window follows it. */
   function syncColumnWidths(projection: Projection): void {
