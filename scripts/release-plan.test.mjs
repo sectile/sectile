@@ -132,7 +132,7 @@ test('release metadata seals the template preview and independent versions again
   assert.ok(sealed.startsWith('## Packages\n\n| Package | Version | Details |'))
   assert.ok(sealed.includes('0.14.1 → **0.14.2**'))
   assert.ok(sealed.endsWith(notes), 'the Releaseway template body must retain its exact bytes')
-  assert.equal(readFileSync(output, 'utf8'), `commit=${commit}\ntitle=1 packages · 2026-09-04\n`)
+  assert.equal(readFileSync(output, 'utf8'), `commit=${commit}\ntitle=1 packages - 2026-09-04\n`)
   assert.notEqual(invoke(commit).status, 0, 'existing sealed release notes must not be overwritten')
 })
 

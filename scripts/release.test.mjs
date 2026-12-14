@@ -260,14 +260,14 @@ test('formats GitHub release titles with package count and release date', () => 
   assert.equal(formatReleaseTitle({
     releaseTag: 'release-2026-09-04.1',
     packages: [{ name: '@sectile/dom', version: '0.14.2' }],
-  }), '1 packages · 2026-09-04')
+  }), '1 packages - 2026-09-04')
   assert.equal(formatReleaseTitle({
     releaseTag: 'release-2026-09-04.2',
     packages: [
       { name: '@sectile/dom', version: '0.14.2' },
       { name: '@sectile/vue', version: '0.15.0' },
     ],
-  }), '2 packages · 2026-09-04')
+  }), '2 packages - 2026-09-04')
   assert.equal(formatReleaseTitle({
     releaseTag: 'release-2026-09-04.3',
     packages: [
@@ -275,7 +275,7 @@ test('formats GitHub release titles with package count and release date', () => 
       { name: '@sectile/dom', version: '0.14.2' },
       { name: '@sectile/vue', version: '0.15.0' },
     ],
-  }), '3 packages · 2026-09-04')
+  }), '3 packages - 2026-09-04')
   assert.equal(formatReleaseTitle({
     releaseTag: 'release-20260904070050',
     packages: [
@@ -283,7 +283,7 @@ test('formats GitHub release titles with package count and release date', () => 
       { name: '@sectile/dom', version: '0.14.2' },
       { name: '@sectile/vue', version: '0.15.0' },
     ],
-  }), '3 packages · 2026-09-04')
+  }), '3 packages - 2026-09-04')
 })
 
 test('uses pre-1 caret compatibility to isolate patches and propagate minors', () => {

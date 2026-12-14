@@ -50,7 +50,7 @@ export function formatReleaseTitle(manifest) {
     assert.match(name, /^@sectile\/[a-z0-9-]+$/u, `invalid package name: ${name}`)
     parseStableVersion(version)
   }
-  return `${manifest.packages.length} packages · ${releaseSetDate(manifest.releaseTag)}`
+  return `${manifest.packages.length} packages - ${releaseSetDate(manifest.releaseTag)}`
 }
 
 export function createPackageTag(packageName, version) {
