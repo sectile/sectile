@@ -21,6 +21,6 @@ Vue와 DOM 환경에서는 mount된 요소를 측정해 extent를 보정할 수 
 
 ## 항목 변경
 
-배열에 항목을 넣거나 삭제하거나 옮길 때 안정적인 ID를 유지합니다. Sectile은 남아 있는 ID의 측정값을 이어 쓰고, viewport 앞쪽에서 생긴 변화만큼 anchor 위치를 보정합니다.
+배열에 항목을 넣거나 삭제하거나 옮길 때 안정적인 ID를 유지합니다. Sectile은 남아 있는 ID의 측정값을 이어 쓰고, viewport 앞쪽에서 생긴 변화만큼 anchor 위치를 보정합니다. anchor 자체가 다른 항목으로 바뀌는 경우, 예를 들어 자리 표시 범위를 불러온 블록이 대신하는 경우에는 viewport가 위쪽 항목에서 떨어진 거리를 유지하고, 새 항목이 더한 크기만큼 움직이지 않습니다.
 
 원하는 item으로 이동할 때는 Vue의 `scrollToID()`, DOM 연결의 `scrollTo()`, Core의 `linearScrollTarget()`을 사용합니다.

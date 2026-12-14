@@ -452,17 +452,21 @@ function survivingLinearAnchor<ID extends StableID>(
   if (next.domain.indexOf(anchor.id) !== null) return anchor
   const anchorIndex = previous.domain.indexOf(anchor.id)
   if (anchorIndex === null) return null
-  for (let index = anchorIndex + 1; index < previous.domain.size; index += 1) {
+  const after = nearestSurvivor(previous, next, anchorIndex, 1)
+  const afterIndex = after === null ? null : next.domain.indexOf(after)
+  const before = afterIndex === 0 ? null : nearestSurvivor(previous, next, anchorIndex, -1)
+  // Entries that now stand between the surviving neighbours replaced the anchor where it stood. Content that
+  // arrives at the viewport is not content before it, so the viewport keeps its offset from the entry above
+  // (or from the start of the layout) instead of following the entry below, which the new entries push away.
+  const replaced = afterIndex !== null && afterIndex - (before === null ? -1 : next.domain.indexOf(before)!) > 1
+  const id = replaced ? before : after ?? before
+  return id === null ? null : Object.freeze({ id, viewportOffset: anchor.viewportOffset })
+}
+
+function nearestSurvivor<ID extends StableID>(previous: LinearLayoutState<ID>, next: LinearLayoutState<ID>, from: number, step: 1 | -1): ID | null {
+  for (let index = from + step; index >= 0 && index < previous.domain.size; index += step) {
     const id = previous.domain.at(index)
-    if (id !== null && next.domain.indexOf(id) !== null) {
-      return Object.freeze({ id, viewportOffset: anchor.viewportOffset })
-    }
-  }
-  for (let index = anchorIndex - 1; index >= 0; index -= 1) {
-    const id = previous.domain.at(index)
-    if (id !== null && next.domain.indexOf(id) !== null) {
-      return Object.freeze({ id, viewportOffset: anchor.viewportOffset })
-    }
+    if (id !== null && next.domain.indexOf(id) !== null) return id
   }
   return null
 }

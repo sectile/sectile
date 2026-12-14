@@ -466,6 +466,36 @@ test('VRT-04: deleting the active anchor preserves the next surviving row', () =
   assert.equal(changed.state.domain.at(5), 'item-6')
 })
 
+test('VRT-04: entries that replace the active anchor leave the viewport at its offset from the entry above', () => {
+  const state = createLinearLayout(domain(10), createExtentIndex(Array(10).fill(exact(10))), { crossExtent: 100 })
+  const plan = queryLinearLayout(state, { viewport: { x: 0, y: 50, width: 100, height: 30 } })
+  assert.equal(plan.anchor.id, 'item-5')
+  const replaced = applyLinearPatch(state, {
+    patch: { type: 'splice', index: 5, deleteCount: 1, inserted: ['new-a', 'new-b'] },
+    insertedExtents: [estimated(15), estimated(15)],
+  }, plan.anchor)
+  assert.deepEqual(replaced.scrollDelta, { x: 0, y: 0 }, 'content that fills the anchor slot is not content before the viewport')
+  const first = queryLinearLayout(state, { viewport: { x: 0, y: 0, width: 100, height: 30 } })
+  assert.equal(first.anchor.id, 'item-0')
+  const atStart = applyLinearPatch(state, {
+    patch: { type: 'splice', index: 0, deleteCount: 2, inserted: ['new-a', 'new-b', 'new-c'] },
+    insertedExtents: [estimated(40), estimated(40), estimated(40)],
+  }, first.anchor)
+  assert.deepEqual(atStart.scrollDelta, { x: 0, y: 0 }, 'a viewport at the start stays there')
+  // Replacing the whole domain: the survivors keep their identity, the entry above moves, and that is compensated.
+  const ids = [...state.domain.ids]
+  const rebuilt = applyLinearPatch(state, {
+    patch: { type: 'splice', index: 0, deleteCount: 10, inserted: [...ids.slice(0, 5), 'above', ...ids.slice(5)] },
+    insertedExtents: [...Array(5).fill(exact(10)), exact(30), ...Array(5).fill(exact(10))],
+  }, plan.anchor)
+  assert.deepEqual(rebuilt.scrollDelta, { x: 0, y: 30 }, 'content inserted above the anchor still moves the viewport')
+  const dissolved = applyLinearPatch(state, {
+    patch: { type: 'splice', index: 0, deleteCount: 10, inserted: [...ids.slice(0, 4), 'above', 'new-a', ...ids.slice(6)] },
+    insertedExtents: [...Array(4).fill(exact(10)), exact(30), exact(25), ...Array(4).fill(exact(10))],
+  }, plan.anchor)
+  assert.deepEqual(dissolved.scrollDelta, { x: 0, y: 0 }, 'a replaced anchor follows the entry above, which did not move')
+})
+
 test('VRT-05: target scrolling returns an explicit two-dimensional offset', () => {
   const state = createLinearLayout(domain(20), createExtentIndex(Array(20).fill(exact(10))), { crossExtent: 100 })
   assert.deepEqual(linearScrollTarget(state, 'item-15', { x: 0, y: 0, width: 100, height: 50 }, 'center'), { x: 0, y: 130 })

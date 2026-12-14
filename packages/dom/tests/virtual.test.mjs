@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createSequence } from '@sectile/core/sequence'
-import { createUniformExtentIndex } from '@sectile/virtual/extent-index'
+import { createExtentIndex, createUniformExtentIndex } from '@sectile/virtual/extent-index'
 import { createLinearLayout, linearLayoutStrategy } from '@sectile/virtual/linear-layout'
 import {
   createAxisMeasurementResolver,
@@ -287,6 +287,43 @@ test('measurement anchors the current viewport and applies consecutive correctio
   assert.deepEqual(interrupted.fixture.scrollport.writes, [])
   assert.equal(interrupted.connection.getPlan().viewport.y, 650)
   interrupted.connection.disconnect()
+})
+
+test('rows that replace the unloaded range under the viewport keep the first row where the viewport starts', () => {
+  const rowExtent = 40
+  const estimated = (value) => ({ kind: 'estimated', value })
+  const tail = ['row-1000', 'row-1001', 'row-1002', 'row-1003']
+  const state = createLinearLayout(createSequence(['gap:0:1000', ...tail]),
+    createExtentIndex([estimated(1_000 * rowExtent), ...tail.map(() => estimated(rowExtent))]), { crossExtent: 100 })
+  // A window block arrives as one replacement of the layout (a sparse patch list would pass the patch budget):
+  // the loaded rows, two open details and the shorter gap take the place of the gap, and the loaded rows stay.
+  const entries = [
+    ['row-0', rowExtent], ['row-1', rowExtent], ['detail:row-1', 96], ['row-2', rowExtent], ['row-3', rowExtent],
+    ['detail:row-3', 96], ['row-4', rowExtent], ['row-5', rowExtent], ['gap:6:994', 994 * rowExtent],
+    ...tail.map((id) => [id, rowExtent]),
+  ]
+  for (const scrollTop of [0, 20]) {
+    const fixture = createFixture({ scrollTop, clientHeight: 300 })
+    const { scrollport } = fixture
+    let connection
+    Object.defineProperty(scrollport, 'scrollHeight', { get: () => connection.getPlan().contentSize.height })
+    scrollport.scrollTo = ({ left, top }) => {
+      scrollport.scrollLeft = left
+      scrollport.scrollTop = Math.min(Math.max(0, top), scrollport.scrollHeight - scrollport.clientHeight)
+      scrollport.writes.push({ x: left, y: scrollport.scrollTop })
+    }
+    connection = createVirtualizer({ ...fixture.options, state, strategy: linearLayoutStrategy })
+    assert.equal(connection.getPlan().anchor.id, 'gap:0:1000')
+    fixture.resetEvidence()
+    assert.equal(connection.mutate({
+      patch: { type: 'splice', index: 0, deleteCount: 1 + tail.length, inserted: entries.map(([id]) => id) },
+      insertedExtents: entries.map(([, extent]) => estimated(extent)),
+    }).ok, true)
+    while (fixture.pendingFrames() > 0) fixture.runFrame()
+    assert.equal(scrollport.scrollTop, scrollTop, `the viewport at ${scrollTop} stays where the person left it`)
+    assert.equal(connection.getPlan().viewport.y, scrollTop)
+    connection.disconnect()
+  }
 })
 
 test('signed scroll direction changes rebase the surface once without overriding native scroll', () => {

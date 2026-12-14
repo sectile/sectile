@@ -21,6 +21,6 @@ For the low-level DOM connection, pass `createAxisMeasurementResolver('vertical'
 
 ## Collection changes
 
-Keep stable IDs when inserting, removing, or moving items. Sectile retains measurements for IDs that remain and corrects the anchor position by the amount that changed before the viewport.
+Keep stable IDs when inserting, removing, or moving items. Sectile retains measurements for IDs that remain and corrects the anchor position by the amount that changed before the viewport. When the anchor itself is replaced, for example a placeholder range that a loaded block takes over, the viewport keeps its offset from the entry above and is not moved by what the new entries add.
 
 Use Vue's `scrollToID()`, the DOM connection's `scrollTo()`, or Core's `linearScrollTarget()` to move to an item by ID.
