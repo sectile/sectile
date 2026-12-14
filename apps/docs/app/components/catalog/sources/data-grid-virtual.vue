@@ -73,7 +73,10 @@ watch(grid.status, value => { status.value = value }, { immediate: true })
 
 const scrollport = useTemplateRef<HTMLElement>('scrollport')
 
-const virtual = useTabularVirtual({ controller: grid, scrollport, rowExtent: 40, detailExtent: 96, overscan: 6 })
+// The declared row extent and the height the cells render share one value, so a row is as tall as the virtual list expects before it is measured.
+const rowHeight = 48
+
+const virtual = useTabularVirtual({ controller: grid, scrollport, rowExtent: rowHeight, detailExtent: 96, overscan: 6 })
 
 const rowCount = defineModel<number>('rowCount', { default: 0 })
 
@@ -110,7 +113,7 @@ function follow(event: Event) {
 <template>
   <div ref="scrollport" class="virtual-scroll" data-opus-tabular-scroll role="region" tabindex="0" aria-label="곡별 재생 수 스크롤" @scroll.passive="follow">
     <DataGrid.Provider>
-      <DataGrid.Root aria-label="곡별 월간 재생 수" :on-command="virtual.onCommand">
+      <DataGrid.Root aria-label="곡별 월간 재생 수" :on-command="virtual.onCommand" :style="{ '--opus-tabular-cell-height': rowHeight + 'px' }">
         <DataGrid.Header>
           <DataGrid.HeaderRow>
             <DataGrid.ColumnHeader header="identity">식별</DataGrid.ColumnHeader>

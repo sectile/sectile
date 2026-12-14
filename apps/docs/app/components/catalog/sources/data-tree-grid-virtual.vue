@@ -45,7 +45,10 @@ const DataTreeGrid = createDataTreeGridComponents(tree)
 
 const scrollport = useTemplateRef<HTMLElement>('scrollport')
 
-const virtual = useTabularVirtual({ controller: tree, scrollport, rowExtent: 40, overscan: 6, columns: false })
+// The declared row extent and the height the cells render share one value, so a row is as tall as the virtual list expects before it is measured.
+const rowHeight = 48
+
+const virtual = useTabularVirtual({ controller: tree, scrollport, rowExtent: rowHeight, overscan: 6, columns: false })
 
 watch(virtual.rowCount, count => { rowCount.value = count }, { immediate: true })
 
@@ -80,7 +83,7 @@ function follow(event: Event) {
 <template>
   <div ref="scrollport" class="virtual-scroll" data-opus-tabular-scroll role="region" tabindex="0" aria-label="숙소와 객실 스크롤" @scroll.passive="follow">
     <DataTreeGrid.Provider>
-      <DataTreeGrid.Root aria-label="숙소와 객실" :on-command="virtual.onCommand">
+      <DataTreeGrid.Root aria-label="숙소와 객실" :on-command="virtual.onCommand" :style="{ '--opus-tabular-cell-height': rowHeight + 'px' }">
         <DataTreeGrid.Header>
           <DataTreeGrid.HeaderRow>
             <DataTreeGrid.ColumnHeader column="name">숙소와 객실</DataTreeGrid.ColumnHeader>
