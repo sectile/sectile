@@ -61,7 +61,7 @@ export interface VirtualLayoutMutation<State> {
   readonly state: State
   readonly scrollDelta: VirtualPoint
   readonly measurementRepair?: VirtualMeasurementRepair
-  /** The anchor `scrollDelta` was measured against when a patch replaced the given anchor (null when none survives); omitted when it stayed. */
+  /** The anchor `scrollDelta` was measured against when a patch replaced the given anchor: the surviving entry and its own offset in the viewport (null when none survives); omitted when the given anchor stayed. */
   readonly anchor?: VirtualAnchor | null
 }
 export type VirtualScrollAlignment = 'start' | 'center' | 'end' | 'nearest'

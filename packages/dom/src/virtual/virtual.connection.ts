@@ -755,8 +755,10 @@ class DOMVirtualizer<
     }
     // A mutation that replaced the anchor measured its delta against the entry that survived, and later patches of
     // the same correction continue from that entry; the removed one no longer says anything about the pending target.
+    // With no entry left to follow (the physical top end) the pending target ends, as in one replacement.
     const carried = options.anchor === undefined ? pending?.anchor : options.anchor as VirtualAnchor<ID> | null
-    if (pending !== null && carried != null && stateChanged) {
+    if (options.anchor === null) pending = null
+    else if (pending !== null && carried != null && stateChanged) {
       const viewport = this.#tryVirtual(() => toVirtualViewport(physical, prepared[1]))
       if (!viewport.ok) return viewport
       const requested = this.#strategy.tryScrollTarget(state, carried.id, viewport.value)

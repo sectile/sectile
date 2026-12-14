@@ -295,8 +295,8 @@ test('rows that replace the unloaded range under the viewport keep the first row
   const tail = ['row-1000', 'row-1001', 'row-1002', 'row-1003']
   const state = createLinearLayout(createSequence(['gap:0:1000', ...tail]),
     createExtentIndex([estimated(1_000 * rowExtent), ...tail.map(() => estimated(rowExtent))]), { crossExtent: 100 })
-  // A window block arrives as one replacement of the layout (a sparse patch list would pass the patch budget):
-  // the loaded rows, two open details and the shorter gap take the place of the gap, and the loaded rows stay.
+  // A window block replaces the gap with the loaded rows, two open details and the shorter gap, in one
+  // replacement of the whole layout, in one splice of the gap, or patch by patch.
   const entries = [
     ['row-0', rowExtent], ['row-1', rowExtent], ['detail:row-1', 96], ['row-2', rowExtent], ['row-3', rowExtent],
     ['detail:row-3', 96], ['row-4', rowExtent], ['row-5', rowExtent], ['gap:6:994', 994 * rowExtent],
@@ -376,6 +376,82 @@ test('a removed anchor does not drop the correction of the patches that follow i
     assert.equal(scrollport.scrollTop, 70, `${name}: r6 stays where it was on the screen`)
     connection.disconnect()
   }
+})
+
+// A connection over a layout whose scroll extent follows the layout, as a browser's does, with scrolling clamped to it.
+function connectFollowing(state, options) {
+  const fixture = createFixture(options)
+  const { scrollport } = fixture
+  let connection
+  Object.defineProperty(scrollport, 'scrollHeight', { get: () => connection.getPlan().contentSize.height })
+  Object.defineProperty(scrollport, 'scrollWidth', { get: () => connection.getPlan().contentSize.width })
+  scrollport.scrollTo = ({ left, top }) => {
+    scrollport.scrollLeft = Math.min(Math.max(0, left), scrollport.scrollWidth - scrollport.clientWidth)
+    scrollport.scrollTop = Math.min(Math.max(0, top), scrollport.scrollHeight - scrollport.clientHeight)
+  }
+  connection = createVirtualizer({ ...fixture.options, state, strategy: linearLayoutStrategy })
+  const settle = () => { while (fixture.pendingFrames() > 0) fixture.runFrame() }
+  return { scrollport, connection, settle }
+}
+
+const exactExtents = (ids, extent = 10) => ids.map(() => ({ kind: 'exact', value: extent }))
+const splice = (index, deleteCount, inserted, extent) => ({
+  patch: { type: 'splice', index, deleteCount, inserted },
+  ...(extent === undefined ? {} : { insertedExtents: inserted.map(() => ({ kind: 'exact', value: extent })) }),
+})
+
+test('a mutation that leaves no entry to follow ends the pending correction like one replacement of the layout', () => {
+  const ids = Array.from({ length: 100 }, (_, index) => `r${index}`)
+  const state = createLinearLayout(createSequence(ids), createExtentIndex(exactExtents(ids)), { crossExtent: 100 })
+  const steps = [
+    splice(0, 0, ['new'], 30), // r5 stays the anchor and moves 30 down: the correction waits for the surface
+    splice(0, 7, ['x'], 10), // the new row and r0..r5 give way to one row: nothing above the slot survives
+    splice(7, 0, ['y'], 20), // a row above r12, far below the viewport
+  ]
+  const stepped = connectFollowing(state, { scrollTop: 50, clientHeight: 30 })
+  assert.equal(stepped.connection.getPlan().anchor.id, 'r5')
+  for (const step of steps) assert.equal(stepped.connection.mutate(step).ok, true)
+  stepped.settle()
+  const target = ['x', ...ids.slice(6, 12), 'y', ...ids.slice(12)]
+  const whole = connectFollowing(state, { scrollTop: 50, clientHeight: 30 })
+  assert.equal(whole.connection.mutate({
+    patch: { type: 'splice', index: 0, deleteCount: 100, inserted: target },
+    insertedExtents: target.map((id) => ({ kind: 'exact', value: id === 'y' ? 20 : 10 })),
+  }).ok, true)
+  whole.settle()
+  assert.equal(whole.scrollport.scrollTop, 50, 'one replacement does not correct at the physical top end')
+  assert.equal(stepped.scrollport.scrollTop, 50, 'the same change in three patches gives the same position')
+  stepped.connection.disconnect()
+  whole.connection.disconnect()
+})
+
+test('a replaced anchor keeps the viewport in a reverse flow, a horizontal layout and a second replacement of the same frame', () => {
+  const ids = Array.from({ length: 10 }, (_, index) => `r${index}`)
+  const reverse = connectFollowing(
+    createLinearLayout(createSequence(ids), createExtentIndex(exactExtents(ids)), { crossExtent: 100, flow: 'reverse' }),
+    { scrollTop: 50, clientHeight: 30 })
+  assert.equal(reverse.connection.getPlan().anchor.id, 'r4', 'the topmost entry of a reverse flow has the lowest visible index')
+  assert.equal(reverse.connection.mutate(splice(4, 1, ['a', 'b'], 15)).ok, true)
+  reverse.settle()
+  assert.equal(reverse.scrollport.scrollTop, 50, 'the entry above the slot has the higher index and stays')
+  reverse.connection.disconnect()
+
+  const sideways = connectFollowing(
+    createLinearLayout(createSequence(ids), createExtentIndex(exactExtents(ids)), { crossExtent: 100, axis: 'horizontal' }),
+    { scrollLeft: 50, clientWidth: 30, clientHeight: 100 })
+  assert.equal(sideways.connection.getPlan().anchor.id, 'r5')
+  assert.equal(sideways.connection.mutate(splice(5, 1, ['a', 'b'], 15)).ok, true)
+  sideways.settle()
+  assert.equal(sideways.scrollport.scrollLeft, 50)
+  sideways.connection.disconnect()
+
+  const twice = connectFollowing(createLinearLayout(createSequence(ids), createExtentIndex(exactExtents(ids)), { crossExtent: 100 }), { scrollTop: 50, clientHeight: 30 })
+  assert.equal(twice.connection.mutate(splice(5, 1, ['a'], 20)).ok, true)
+  assert.equal(twice.connection.getPlan().anchor.id, 'a')
+  assert.equal(twice.connection.mutate(splice(5, 1, ['c'], 25)).ok, true)
+  twice.settle()
+  assert.equal(twice.scrollport.scrollTop, 50, 'the second replacement follows the entry above again')
+  twice.connection.disconnect()
 })
 
 test('signed scroll direction changes rebase the surface once without overriding native scroll', () => {

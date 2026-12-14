@@ -448,7 +448,7 @@ function reconcileLinear<ID extends string>(
   extentOf: (id: ID, index: number) => TabularVirtualResult<Extent>,
   axis: 'row' | 'column',
 ): TabularVirtualResult<{ readonly mutations: readonly LinearPatch<ID>[]; readonly state: LinearLayoutState<ID> }> {
-  const patches = sparseLinearPatches(state.domain.ids, target)
+  const patches = sparseLinearPatches(state.domain, target)
   if (patches === null) return replaceLinear(state, target, extentOf, axis)
   const mutations: LinearPatch<ID>[] = []
   let current = state
@@ -472,14 +472,15 @@ function reconcileLinear<ID extends string>(
   return success(Object.freeze({ mutations: Object.freeze(mutations), state: current }))
 }
 
-function sparseLinearPatches<ID extends string>(current: readonly ID[], target: readonly ID[]): readonly SequencePatch<ID>[] | null {
+function sparseLinearPatches<ID extends string>(domain: LinearLayoutState<ID>['domain'], target: readonly ID[]): readonly SequencePatch<ID>[] | null {
+  const current = domain.ids
   if (sameIDs(current, target)) return Object.freeze([])
   const rotation = rotationPatch(current, target)
   if (rotation !== null) return Object.freeze([rotation])
-  const runs = runPatches(current, target)
+  const targetSet = new Set(target)
+  const runs = runPatches(current, target, targetSet, domain)
   if (runs !== undefined) return runs
   const working = [...current]
-  const targetSet = new Set(target)
   const patches: SequencePatch<ID>[] = []
   for (let index = working.length - 1; index >= 0; index -= 1) {
     if (targetSet.has(working[index]!)) continue
@@ -502,15 +503,15 @@ function sparseLinearPatches<ID extends string>(current: readonly ID[], target: 
 }
 
 // One splice per run of removed and added IDs while the shared IDs keep their order: a block that replaces a gap is one patch.
-function runPatches<ID extends string>(current: readonly ID[], target: readonly ID[]): readonly SequencePatch<ID>[] | null | undefined {
-  const kept = new Set(target), present = new Set(current), patches: SequencePatch<ID>[] = []
+function runPatches<ID extends string>(current: readonly ID[], target: readonly ID[], kept: ReadonlySet<ID>, domain: LinearLayoutState<ID>['domain']): readonly SequencePatch<ID>[] | null | undefined {
+  const patches: SequencePatch<ID>[] = []
   for (let from = 0, to = 0; from < current.length || to < target.length;) {
     if (current[from] === target[to]) { from++; to++; continue }
     const removed = from, added = to
     while (from < current.length && !kept.has(current[from]!)) from++
-    while (to < target.length && !present.has(target[to]!)) to++
+    while (to < target.length && domain.indexOf(target[to]!) === null) to++
     if (from === removed && to === added) return undefined
-    if (patches.push({ type: 'splice', index: added, deleteCount: from - removed, inserted: target.slice(added, to) }) > SPARSE_PATCH_BUDGET) return null
+    if (patches.push({ type: 'splice', index: added, deleteCount: from - removed, inserted: Object.freeze(target.slice(added, to)) }) > SPARSE_PATCH_BUDGET) return null
   }
   return patches
 }

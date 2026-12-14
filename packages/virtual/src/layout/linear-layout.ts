@@ -462,7 +462,12 @@ function survivingLinearAnchor<ID extends StableID>(
   // and with none there it is not corrected. A plain removal keeps following the entry after the anchor.
   const replaced = afterIndex - (before === null ? -1 : next.domain.indexOf(before)!) > 1
   const id = replaced ? previous.flow === 'forward' ? before : after : after ?? before
-  return id === null ? null : Object.freeze({ id, viewportOffset: anchor.viewportOffset })
+  if (id === null) return null
+  // The survivor sits where it did before the patch, so its offset in the viewport follows from the anchor's.
+  const from = anchorRect(previous, anchor)
+  const to = rectAt(previous, previous.domain.indexOf(id)!)
+  return Object.freeze({ id, viewportOffset: from === null || to === null ? anchor.viewportOffset
+    : Object.freeze({ x: anchor.viewportOffset.x + to.x - from.x, y: anchor.viewportOffset.y + to.y - from.y }) })
 }
 
 function nearestSurvivor<ID extends StableID>(previous: LinearLayoutState<ID>, next: LinearLayoutState<ID>, from: number, step: 1 | -1): ID | null {

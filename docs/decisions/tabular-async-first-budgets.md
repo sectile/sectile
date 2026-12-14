@@ -475,10 +475,27 @@ Cause: the window block cache evicted the block farthest from the viewport even 
 
 | Package and category | Previous ceiling | Before | Measured | Delta | New ceiling |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Tabular package JavaScript | 319,400 B | 319,272 B | 319,884 B | +612 B | 319,900 B |
+| Tabular package JavaScript | 319,400 B | 319,272 B | 319,911 B | +639 B | 319,950 B |
 | Tabular package declarations (consumer install absolute ceiling) | 152,900 B | 152,892 B | 152,892 B | 0 B | 152,900 B |
+| Virtual package JavaScript | 189,000 B | 188,444 B | 188,663 B | +219 B | 189,000 B |
+| Virtual package declarations | 59,000 B | 58,412 B | 58,412 B | 0 B | 59,000 B |
 
-Cause: `sparseLinearPatches` removed every entry that left the layout first and then added the new ones one at a time, so a block that replaced a gap reached the host as a removal followed by insertions (or, past 32 patches, as one replacement of the whole layout). The viewport anchor cannot tell a removal and an insertion at the same place from a replacement, so the sparse path scrolled the list by what the new entries added beyond the gap (the open details at their estimated size) while the whole-layout path did not. `runPatches` now emits one splice for each run of removed and added entries when the entries both lists share keep their order (a gap that a block replaces is one splice, whatever number of rows it brings), and the earlier algorithm stays for moves. The sparse path and the whole-layout replacement then end at the same scroll position for the same entries. The measure is `pnpm run build` in `packages/tabular`, summing the `.js` and `.d.ts` files of `dist`; the +612 B is the new function (two sets and one pass) with its comment.
+Cause: `sparseLinearPatches` removed every entry that left the layout first and then added the new ones one at a time, so a block that replaced a gap reached the host as a removal followed by insertions (or, past 32 patches, as one replacement of the whole layout). Separate patches lose the information that the removal and the insertion are one replacement: each patch moves the viewport anchor on its own, so the sparse path scrolled the list by what the new entries added beyond the gap (the open details at their estimated size) while the whole-layout path did not. `runPatches` now emits one splice for each run of removed and added entries when the entries both lists share keep their order (a gap that a block replaces is one splice, whatever number of rows it brings), and the earlier algorithm stays for moves. The sparse path and the whole-layout replacement then end at the same scroll position for the same entries. Reconciles that contain moves (a sort change) still use the removal-then-insert fallback and may end at a different position than the whole result.
+
+Bytes. The measure is `pnpm run build` in each package, summing the `.js` and `.d.ts` files of `dist`. The dist strips comments, so the +639 B is code only: the run function (about 480 B of body), its extra parameters and the call sites in `sparseLinearPatches`, and the freezing that keeps the public patches immutable. The Virtual +219 B is the survivor's own viewport offset. The remaining Tabular JavaScript headroom is 39 B (it was 16 B before this change); the 319,950 B ceiling is the measured size plus that margin.
+
+Behavior change. A run of patches that mixes removals and additions at the same position and contains the anchor now follows the surviving entry before the run, like one replacement of the whole layout, where the sparse patches used to follow the entry after it. Example: replacing r3..r5 by one 10 px row, with the anchor on r5 and a scroll offset of 50, now stays at 50; it used to move to 30. Consecutive mutations of one frame carry the anchor the previous one named, and a mutation that leaves no entry to follow ends the pending correction, as one replacement does at the physical top end.
+
+Cost. Reconcile of the table adapter at 100,000 rows (Node v24, `--expose-gc`), three builds of Tabular run interleaved in rotating order: 15 measured rounds after 3 warm-up rounds, median with min to max in parentheses; the heap is the `heapUsed` growth of one reconcile after a collection. `previous` is `85cd7feca` (before this unit), `first run` is the run function with two sets (`2d88dc3ed`), and `now` hands the target set on and asks the layout's index.
+
+| Scenario | previous | first run | now |
+| --- | ---: | ---: | ---: |
+| Block replaces a gap (one patch) | 51.3 ms (50.7 to 53.6), 63.5 MB | 14.7 ms (14.4 to 15.5), 14.6 MB | 9.0 ms (8.9 to 9.5), 5.8 MB |
+| Block appended at the end (one patch) | 47.7 ms (46.9 to 49.2), 63.5 MB | 14.4 ms (14.3 to 14.7), 14.6 MB | 8.9 ms (8.8 to 9.3), 5.8 MB |
+| One row inserted in the middle | 11.5 ms (11.4 to 11.9), 7.7 MB | 14.6 ms (14.3 to 15.3), 14.6 MB | 8.9 ms (8.7 to 10.4), 5.8 MB |
+| Sort change, all rows reversed (fallback) | 50.4 ms (49.5 to 51.3), 62.4 MB | 60.8 ms (59.4 to 61.9), 76.1 MB | 50.3 ms (49.7 to 52.4), 62.4 MB |
+
+The first run made the fallback pay two extra 100,000-entry sets (+10 ms, +14 MB); handing the target set on removes them, so the fallback is back at the previous cost and every scenario that takes the run path is at or below the previous time and heap. The benchmark script is a scratch file of the work session, not part of the repository.
 
 ## Integrated performance and memory evidence at HEAD
 

@@ -22,3 +22,5 @@ DOM-dependent sizes such as wrapped text, image ratios, and expanded content bec
 The anchor contains a stable ID and its relative viewport position. If a row before the viewport changes size or a new item is inserted, Sectile compares that ID's old and new coordinates. The difference becomes `scrollDelta`, which the DOM connection applies to the actual scroll position.
 
 Vue's `VirtualList`, `VirtualGrid`, `VirtualMasonry`, and `VirtualSpatial` include this flow. With the low-level API, process `measure()` and the returned state and `scrollDelta` in the same visual update.
+
+A low-level caller that applies patches one after another carries the returned `anchor` into the next call. When a patch replaces the anchor with an entry that survives, `scrollDelta` is measured against that entry and the result's `anchor` is that entry (its `id` and its own position in the viewport). When the result has no `anchor`, the one passed in stayed; `null` means no entry survived, so there is nothing to correct against.

@@ -21,4 +21,6 @@ description: 실제 크기를 반영하고, 최신 측정만 받아들이며, �
 
 anchor는 viewport 안에서 기준이 되는 안정적인 ID와 상대 위치입니다. 목록 앞쪽의 행 높이가 바뀌거나 항목이 추가되면 같은 ID의 이전 좌표와 새 좌표를 비교합니다. 그 차이가 `scrollDelta`이며 DOM 연결이 실제 스크롤 값에 적용합니다.
 
-Vue의 `VirtualList`, `VirtualGrid`, `VirtualMasonry`, `VirtualSpatial`은 이 흐름을 포함합니다. 낮은 수준 API에서는 `measure()`와 반환된 상태·`scrollDelta`를 같은 화면 갱신 안에서 처리합니다.
+Vue의 `VirtualList`, `VirtualGrid`, `VirtualMasonry`, `VirtualSpatial`은 이 흐름을 포함합니다. 낮은 수준 API에서는 `measure()`와 반환된 상태와 `scrollDelta`를 같은 화면 갱신 안에서 처리합니다.
+
+연이어 패치를 적용하는 낮은 수준 호출자는 결과에 `anchor`가 있으면 다음 호출의 기준으로 넘겨야 합니다. 패치가 anchor를 대신한 항목으로 바꾸면 `scrollDelta`는 그 항목을 기준으로 잰 값이고, 결과의 `anchor`가 그 항목(`id`와 viewport 안의 자기 위치)입니다. `anchor`가 없으면 넘겨 준 anchor가 그대로 남은 것이고, 살아남은 항목이 없으면 `null`이며 보정할 기준이 없다는 뜻입니다.

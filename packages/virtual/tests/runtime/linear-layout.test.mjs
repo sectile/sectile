@@ -520,6 +520,7 @@ test('VRT-04: a reverse flow follows the entry that lies physically above the re
   assert.deepEqual(removed.scrollDelta, { x: 0, y: 0 }, 'a plain removal keeps following the entry after the anchor, which is above it')
   assert.equal(removed.anchor.id, 'item-5', 'the result names the entry the delta was measured against')
   assert.equal(middle.changed.anchor.id, 'item-5', 'a replacement names the entry above its slot')
+  assert.deepEqual(middle.changed.anchor.viewportOffset, { x: 0, y: -10 }, 'with its own offset in the viewport')
   assert.equal(top.changed.anchor, null, 'with no entry above the slot there is none to name')
   const removedAbove = applyLinearPatch(state, {
     patch: { type: 'splice', index: 4, deleteCount: 3, inserted: ['x'] }, insertedExtents: [exact(10)],
@@ -541,7 +542,7 @@ test('VRT-04: a patch names the anchor only when it replaced the one it was give
   assert.equal('anchor' in kept, false)
   const replaced = applyLinearPatch(state, { patch: { type: 'splice', index: 5, deleteCount: 1, inserted: ['new'] }, insertedExtents: [exact(10)] }, plan.anchor)
   assert.equal(replaced.anchor.id, 'item-4')
-  assert.equal(replaced.anchor.viewportOffset, plan.anchor.viewportOffset)
+  assert.deepEqual(replaced.anchor.viewportOffset, { x: 0, y: -10 }, 'the survivor carries its own offset in the viewport, not the replaced anchor\'s')
   const unanchored = applyLinearPatch(state, { patch: { type: 'splice', index: 5, deleteCount: 1, inserted: ['new'] }, insertedExtents: [exact(10)] })
   assert.equal('anchor' in unanchored, false)
 })

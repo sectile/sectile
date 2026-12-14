@@ -330,6 +330,39 @@ test('TAB-VIR-07: a block that replaces a gap is one splice, whatever number of 
   assert.deepEqual(spread.value.state.domain.ids, ['new-top', 'gap:0:500', 'r501', 'gap:502:498', 'new-end'])
 })
 
+test('TAB-VIR-07: the patches of any reconciliation turn the old entries into the new ones and stay immutable', () => {
+  let seed = 20_261_214
+  const random = (bound) => {
+    seed = (seed + 0x6d2b79f5) | 0
+    let mixed = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed
+    return (((mixed ^ (mixed >>> 14)) >>> 0) % bound)
+  }
+  const projection = (ids, generation) => ({ ...tableProjection(ids), generation })
+  for (let round = 0; round < 300; round += 1) {
+    const size = 1 + random(60)
+    const ids = Array.from({ length: size }, (_, index) => `r${index}`)
+    const target = ids.filter(() => random(5) !== 0)
+    for (let additions = random(12), serial = 0; additions > 0; additions -= 1, serial += 1) {
+      target.splice(random(target.length + 1), 0, `n${serial}`)
+    }
+    if (random(4) === 0 && target.length > 1) { const from = random(target.length); target.splice(random(target.length), 0, ...target.splice(from, 1)) }
+    const adapter = createDataTableVirtualAdapter({ projection: projection(ids, 1), rowExtents: { kind: 'uniform', extent: exact(20) }, crossExtent: 320 })
+    const next = reconcileDataTableVirtualAdapter(adapter, adapter.state, projection(target, 2))
+    assert.equal(next.ok, true, `round ${round}`)
+    const applied = [...ids]
+    for (const { patch } of next.value.mutations) {
+      assert.equal(Object.isFrozen(patch), true)
+      if (patch.type === 'splice') {
+        assert.equal(Object.isFrozen(patch.inserted), true)
+        applied.splice(patch.index, patch.deleteCount, ...patch.inserted)
+      } else applied.splice(patch.to, 0, ...applied.splice(patch.from, patch.count))
+    }
+    assert.deepEqual(applied, target, `round ${round}: the patches apply to the target`)
+    assert.deepEqual(next.value.state.domain.ids, target, `round ${round}: the state follows the target`)
+  }
+})
+
 test('TAB-VIR-08: locators reuse production indexes without array scans', () => {
   const ids = Array.from({ length: 256 }, (_, index) => `r${index}`)
   const table = createDataTableVirtualAdapter({ projection: tableProjection(ids), rowExtents: { kind: 'uniform', extent: exact(20) }, crossExtent: 320 })
