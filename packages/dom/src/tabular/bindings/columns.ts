@@ -48,9 +48,18 @@ export class ColumnSizeStore {
 
   /** Proposes one column's size, or with `undefined` returns the column to its declared size. */
   public propose(columnID: TabularColumnID, size: number | undefined): TabularResult<TabularDOMColumnSizeState> {
-    if (size !== undefined && (!Number.isFinite(size) || size <= 0)) return domFailure('invalid-column-definition', 'Column size must be a positive finite number.', { columnID, size })
-    const { [columnID]: _removed, ...rest } = this.#state.values
-    const next = freezeColumnSizes(this.#state.revision + 1, size === undefined ? rest : { ...rest, [columnID]: size })
+    return this.proposeAll({ [columnID]: size })
+  }
+
+  /** Proposes the sizes of several columns as one change; `undefined` returns a column to its declared size. */
+  public proposeAll(sizes: Readonly<Record<TabularColumnID, number | undefined>>): TabularResult<TabularDOMColumnSizeState> {
+    const values: Record<TabularColumnID, number> = { ...this.#state.values }
+    for (const [columnID, size] of Object.entries(sizes)) {
+      if (size === undefined) { delete values[columnID]; continue }
+      if (!Number.isFinite(size) || size <= 0) return domFailure('invalid-column-definition', 'Column size must be a positive finite number.', { columnID, size })
+      values[columnID] = size
+    }
+    const next = freezeColumnSizes(this.#state.revision + 1, values)
     this.#onChange?.(next)
     if (!this.#controlled) this.#state = next
     return ok(this.#controlled ? this.#state : next)
@@ -167,9 +176,24 @@ export class TabularColumnSurface {
       element.setAttribute('aria-valuemax', String(Math.round(maximum())))
       element.setAttribute('aria-valuenow', String(Math.round(currentSize())))
     }
-    const propose = (size: number | undefined): void => {
+    /**
+     * Resizing changes the column it is done on and no other: the columns that share the free width are held at the
+     * width they have now, so the table gets wider or narrower and scrolls instead of taking the change from them.
+     */
+    const growers = (): Record<TabularColumnID, number | undefined> => {
+      const held: Record<TabularColumnID, number | undefined> = {}
+      const declared = this.sizes.getState().values
+      for (const id of host.partitions().center) {
+        const other = host.definitions().get(id)
+        if (id === columnID || other === undefined || (other.grow ?? 0) <= 0 || Object.hasOwn(declared, id)) continue
+        const extent = this.layout.extentOf(id)
+        if (extent !== undefined) held[id] = clampTabularColumnSize(other, extent)
+      }
+      return held
+    }
+    const propose = (size: number | undefined, held: Record<TabularColumnID, number | undefined> = growers()): void => {
       const bounded = size === undefined ? undefined : clampTabularColumnSize(definition(), size)
-      if (this.sizes.propose(columnID, bounded).ok) host.changed()
+      if (this.sizes.proposeAll({ ...held, [columnID]: bounded }).ok) host.changed()
     }
     let releaseDrag: (() => void) | undefined
     let cancelDrag: (() => void) | undefined
@@ -217,12 +241,13 @@ export class TabularColumnSurface {
       const pointerID = event.pointerId
       const initial = currentSize(true)
       const declared = this.sizes.getState().values[columnID]
+      const held = growers()
       const sign = direction() === 'rtl' ? -1 : 1
       refresh()
       const view = element.ownerDocument.defaultView
       if (view === null) return
       const move = (next: PointerEvent): void => {
-        if (next.pointerId === pointerID) propose(initial + sign * (next.clientX - start))
+        if (next.pointerId === pointerID) propose(initial + sign * (next.clientX - start), held)
       }
       const end = (next: PointerEvent): void => { if (next.pointerId === pointerID) release() }
       const release = scope.retain(() => {
@@ -234,7 +259,10 @@ export class TabularColumnSurface {
       })
       releaseDrag = release
       // Escape puts the column back where the drag began, to its declared size when it had no override.
-      cancelDrag = () => { release(); propose(declared) }
+      cancelDrag = () => {
+        release()
+        if (this.sizes.proposeAll({ ...Object.fromEntries(Object.keys(held).map((id) => [id, undefined])), [columnID]: declared }).ok) host.changed()
+      }
       element.setAttribute('data-dragging', '')
       view.addEventListener('pointermove', move)
       view.addEventListener('pointerup', end)

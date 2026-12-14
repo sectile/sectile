@@ -122,10 +122,27 @@ test('DOM DataGrid writes column sizes as root custom properties and points cell
   handle.dispatchEvent(new env.window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
   assert.equal(connection.getColumnSizeState().values.a, 110)
   assert.equal(cellWrites.length, 0, 'a resize writes no cell')
-  assert.deepEqual(rootWrites.map(([name]) => name).sort(), [slot('a'), slot('c')].sort(), 'only the resized column and the grower that absorbs it change')
-  assert.equal(property(root, slot('c')), `${800 - 110 - 120 - 90}px`)
+  assert.deepEqual(rootWrites.map(([name]) => name).sort(), [slot('a')], 'only the resized column changes')
+  assert.equal(property(root, slot('c')), `${800 - 100 - 120 - 90}px`, 'the grower keeps the width it had and does not absorb the change')
+  assert.deepEqual(connection.getColumnSizeState().values, { a: 110, c: 800 - 100 - 120 - 90 }, 'the grower is held at that width')
   connection.disconnect()
   assert.equal(root.getAttribute('style') ?? '', '', 'disconnect removes every property the layout wrote')
+})
+
+test('DOM DataGrid pointer resize holds the growers for the drag and Escape gives the declared sizes back', () => {
+  const env = setup()
+  const { connection, headers } = mountGrid(env)
+  const handle = env.window.document.createElement('div')
+  headers.get('a').append(handle)
+  connection.bindColumnResizeHandle(handle, { columnID: 'a' })
+  const view = env.window
+  const press = (type, clientX) => (type === 'pointerdown' ? handle : view).dispatchEvent(new view.PointerEvent(type, { button: 0, buttons: 1, isPrimary: true, pointerId: 3, clientX, clientY: 5, bubbles: true, cancelable: true }))
+  press('pointerdown', 100)
+  press('pointermove', 130)
+  assert.deepEqual(connection.getColumnSizeState().values, { a: 130, c: 490 }, 'the resized column follows the pointer and the grower stays')
+  handle.dispatchEvent(new view.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  assert.deepEqual(connection.getColumnSizeState().values, {}, 'Escape returns both to what the schema declares')
+  connection.disconnect()
 })
 
 test('DOM DataGrid columns that declare neither a size nor a weight share the remaining width', () => {
