@@ -39,6 +39,95 @@ interface ColumnEntry {
   seen: number
 }
 
+interface ColumnDefinitions {
+  readonly start: readonly TabularColumnDefinition[]
+  readonly center: readonly TabularColumnDefinition[]
+  readonly end: readonly TabularColumnDefinition[]
+}
+
+/** The definitions of the visible columns by pin region; a grid has no content to size a column by, so one that declares neither a size nor a weight shares what is left. */
+function defineColumns(inputs: ColumnLayoutInputs, intrinsic: 'content' | 'default'): ColumnDefinitions {
+  const { partitions, definitions } = inputs
+  const define = (ids: readonly TabularColumnID[], fill: boolean): readonly TabularColumnDefinition[] => ids.map((id) => {
+    const definition = definitions.get(id) ?? { id }
+    return fill && definition.size === undefined && definition.grow === undefined
+      ? { ...definition, grow: 1, minSize: definition.minSize ?? TABULAR_PINNED_COLUMN_SIZE } : definition
+  })
+  const fill = intrinsic === 'default'
+  return { start: define(partitions.start, false), center: define(partitions.center, fill), end: define(partitions.end, false) }
+}
+
+// A client's first layout numbers the visible columns in order (start, center, end), so a server render names the same slots.
+const slots = new WeakMap<ColumnPartitions, ReadonlyMap<TabularColumnID, number>>()
+
+function columnSlots(partitions: ColumnPartitions): ReadonlyMap<TabularColumnID, number> {
+  let found = slots.get(partitions)
+  if (found === undefined) {
+    found = new Map([...partitions.start, ...partitions.center, ...partitions.end].map((id, slot) => [id, slot]))
+    slots.set(partitions, found)
+  }
+  return found
+}
+
+/**
+ * The inline size, and the margin that skips omitted columns, of one header or body cell, as
+ * `ColumnLayout.projectCell` writes them once a client mounts. A cell that spans columns lists them.
+ */
+export function serverColumnCellStyle(
+  partitions: ColumnPartitions,
+  columnID: TabularColumnID,
+  spanned?: readonly TabularColumnID[],
+  lead?: readonly TabularColumnID[],
+): string {
+  const known = columnSlots(partitions)
+  const size = (ids: readonly TabularColumnID[]): string => `calc(${ids.map((id) => `var(${SIZE_PROPERTY}${known.get(id) ?? -1})`).join(' + ')})`
+  const margin = lead === undefined || lead.length === 0 ? '' : `margin-inline-start:${size(lead)};`
+  return `inline-size:${spanned === undefined || spanned.length < 2 ? `var(${SIZE_PROPERTY}${known.get(columnID) ?? -1})` : size(spanned)};${margin}`
+}
+
+/**
+ * The root's layout as a server render states it: the custom properties and `data-column-sizing` that
+ * `ColumnLayout` writes once a client measures the area. A column that grows is stated relative to the
+ * width of the row it sits in, so the first frame divides the room as the measured one does, except where
+ * a `maxSize` redistributes what a capped column leaves.
+ */
+export function serverColumnLayout(inputs: ColumnLayoutInputs, intrinsic: 'content' | 'default'): { readonly sized: boolean; readonly style: string } {
+  const columns = defineColumns(inputs, intrinsic)
+  const { partitions, sizes } = inputs
+  const known = columnSlots(partitions)
+  const start = getTabularPinOffsets(resolveTabularPinnedExtents(columns.start, sizes).extents, 'start')
+  const end = getTabularPinOffsets(resolveTabularPinnedExtents(columns.end, sizes).extents, 'end')
+  // With nothing to share the extents are the bases, and their total is what the growers leave out of the row.
+  const center = resolveTabularColumnExtents(columns.center, sizes, 0)
+  const occupied = start.total + end.total + center.total
+  let weight = 0
+  columns.center.forEach((column) => { if (!Object.hasOwn(sizes, column.id)) weight += column.grow ?? 0 })
+  const declarations: string[] = []
+  let sized = false
+  let complete = weight === 0
+  const emit = (id: TabularColumnID, size: string | null, offset?: number): void => {
+    const slot = known.get(id)!
+    if (size === null) complete = false
+    else { sized = true; declarations.push(`${SIZE_PROPERTY}${slot}:${size}`) }
+    if (offset !== undefined) declarations.push(`${OFFSET_PROPERTY}${slot}:${offset}px`)
+  }
+  let total = 0
+  partitions.start.forEach((id, index) => { total += start.sizes[index]!; emit(id, `${start.sizes[index]}px`, start.offsets[index]!) })
+  columns.center.forEach((column, index) => {
+    const base = center.extents[index]
+    const grow = Object.hasOwn(sizes, column.id) ? 0 : column.grow ?? 0
+    if (base === null || base === undefined) { emit(column.id, null); return }
+    total += base
+    if (grow === 0 || weight === 0) { emit(column.id, `${base}px`); return }
+    // Never narrower than its base, never wider than its `maxSize`; the free room is shared by weight.
+    const grown = `max(${base}px, calc(${base}px + (100% - ${occupied}px) * ${Number((grow / weight).toFixed(6))}))`
+    emit(column.id, column.maxSize === undefined ? grown : `min(${column.maxSize}px, ${grown})`)
+  })
+  partitions.end.forEach((id, index) => { total += end.sizes[index]!; emit(id, `${end.sizes[index]}px`, end.offsets[index]!) })
+  if (sized && complete) declarations.push(`${TOTAL_PROPERTY}:${total}px`)
+  return { sized, style: declarations.length === 0 ? '' : `${declarations.join(';')};` }
+}
+
 /**
  * Column inline sizes and pinned offsets as custom properties on the root, one pair per column slot.
  * A cell points its `inline-size` and sticky offset at its slot once; a resize then writes only the
@@ -181,14 +270,7 @@ export class ColumnLayout {
     const { partitions, definitions } = inputs
     this.#partitions = partitions
     this.#definitions = definitions
-    const define = (ids: readonly TabularColumnID[], fill: boolean): readonly TabularColumnDefinition[] => ids.map((id) => {
-      const definition = definitions.get(id) ?? { id }
-      // A grid has no content to size a column by, so a column that declares neither a size nor a weight shares what is left.
-      return fill && definition.size === undefined && definition.grow === undefined
-        ? { ...definition, grow: 1, minSize: definition.minSize ?? TABULAR_PINNED_COLUMN_SIZE } : definition
-    })
-    const fill = this.#intrinsic === 'default'
-    const columns = { start: define(partitions.start, false), center: define(partitions.center, fill), end: define(partitions.end, false) }
+    const columns = defineColumns(inputs, this.#intrinsic)
     this.#columns = columns
     const generation = ++this.#generation
     const visit = (ids: readonly TabularColumnID[], region: 'start' | 'end' | null): void => {

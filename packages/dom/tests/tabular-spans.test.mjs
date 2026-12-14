@@ -3,7 +3,7 @@ import test from 'node:test'
 import { Window } from 'happy-dom'
 import { createTabularViewResponse } from '@sectile/tabular/source'
 import { createDataTable, getDataTableCellAttributes, getDataTableRowAttributes } from '../.verification-dist/tabular/data-table.js'
-import { createDataGrid, getTabularGridCellAttributes, getTabularGridRowAttributes } from '../.verification-dist/tabular/data-grid.js'
+import { createDataGrid, getTabularGridCellAttributes, getTabularGridRootAttributes, getTabularGridRowAttributes } from '../.verification-dist/tabular/data-grid.js'
 
 const columns = [
   { id: 'group', rowSpan: { kind: 'equal-adjacent' } },
@@ -137,6 +137,20 @@ test('DOM spans DataTable: the rows of a merged group are marked while a row of 
   connection.handleEvent({ type: 'toggle-row-selection', rowID: 'b' })
   assert.deepEqual(marked(cells), [])
   connection.disconnect()
+})
+
+test('DOM DataGrid: server rendering states the column layout a client writes once it mounts', () => {
+  const grid = mount(createDataGrid, { spanSemantics: 'merged' })
+  const context = { profile: 'data-grid', snapshot: grid.connection.getSnapshot(), projection: grid.connection.getProjection() }
+  const root = getTabularGridRootAttributes(context)
+  assert.equal(root['data-column-sizing'], '', 'a grid with columns that share the row states that it is sized')
+  for (const slot of [0, 1, 2]) assert.match(root.style, new RegExp(`--sectile-column-size-${slot}:max\\(120px, calc\\(120px \\+ \\(100% - 360px\\) \\* 0\\.33333`), 'a column without a size shares the room of the row by its weight')
+  for (const [rowID, columnID] of [['a', 'group'], ['a', 'name'], ['b', 'name'], ['b', 'score'], ['c', 'score']]) {
+    const server = getTabularGridCellAttributes(context, { cell: { rowID, columnID } }).style
+    const client = grid.cells.get(`${rowID}:${columnID}`).style
+    assert.equal(server, `inline-size:${client.getPropertyValue('inline-size')};${client.getPropertyValue('margin-inline-start') === '' ? '' : `margin-inline-start:${client.getPropertyValue('margin-inline-start')};`}`, `${rowID}:${columnID} takes the size and margin the connection writes`)
+  }
+  grid.connection.disconnect()
 })
 
 test('DOM spans: server rendering and hydration state the same group marker', () => {

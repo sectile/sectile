@@ -437,6 +437,7 @@ export function createTabularParts<State, Event, Command, Source extends object>
       let element: HTMLElement | null = null
       // The first projected tab index of this cell (always a number, so undefined means none yet).
       let firstTabindex: unknown
+      let firstStyle: { readonly value: unknown } | undefined
       const rebind = (): void => {
         release?.()
         release = undefined
@@ -485,15 +486,24 @@ export function createTabularParts<State, Event, Command, Source extends object>
           firstTabindex ??= projected['tabindex']
           if (projected['tabindex'] !== firstTabindex) projected = { ...projected, tabindex: firstTabindex }
         }
+        // The layout style is the server's and the hydrated one. Once mounted the connection owns it (measured sizes and
+        // resizes), so a later render must not patch it back to the server's statement.
+        if (projected !== undefined && 'style' in projected) {
+          firstStyle ??= { value: projected['style'] }
+          if (projected['style'] !== firstStyle.value) projected = { ...projected, style: firstStyle.value }
+        }
         // Read before the slot so a part re-renders when its own state changes and not on every snapshot.
         const extra = readSlotState?.()
         // A merged cell stands for the cells it covers, so the table or merged grid renders none of them.
         if (extra !== undefined && (extra as Readonly<Record<symbol, boolean>>)[OMITTED_CELL] === true) return null
+        const host = readHost?.()
         return h(Primitive, mergeProps(attrs, {
           ...(seedAttributes && profile !== undefined
             ? seedAttributes(values(), snapshotOf(profile), runtimeProps.asChild ? undefined : runtimeProps.as, selectionRulesOf(context.controller)) : undefined),
           ...projected,
-          ...readHost?.(),
+          ...host,
+          // A host that states a style (a virtualized cell's offsets) keeps the server's layout beside its own.
+          ...(host?.['style'] !== undefined && projected?.['style'] !== undefined ? { style: [projected['style'], host['style']] } : undefined),
           as: runtimeProps.as,
           asChild: runtimeProps.asChild,
           elementRef,

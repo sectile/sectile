@@ -27,6 +27,7 @@ import type { ResolvedTabularHeaderReference, TabularDOMElementIDOptions } from 
 import {
   type CellStateAttributes,
   cellStateAttributes,
+  columnDefinitions,
   currentView,
   detailDisclosureAttributes,
   detailElementID,
@@ -41,6 +42,7 @@ import {
   rowCountAttribute,
   sortTriggerAttributes,
 } from '../projection.js'
+import { serverColumnCellStyle, serverColumnLayout } from '../bindings/column-layout.js'
 import { rowSelected } from '../bindings/selection.js'
 import { type SpanGroupRows, spanGroupActive } from '../bindings/span-groups.js'
 
@@ -194,6 +196,7 @@ export function spannedColumnIDs(projection: GridDOMProjection, columnIndex: num
 }
 
 const NO_COLUMNS: readonly TabularColumnID[] = Object.freeze([])
+const NO_SIZES: Readonly<Record<TabularColumnID, number>> = Object.freeze({})
 
 /**
  * The columns immediately before a cell that a merged cell from an earlier row covers. A merged grid
@@ -405,13 +408,30 @@ export function gridEditorAttributes(edit: GridDOMEditState, cell: TabularCellAd
 
 /** Grid or tree-grid root attributes the connection projects, for server rendering and hydration. */
 export function getTabularGridRootAttributes(context: TabularGridAttributeContext): TabularGridAttributes {
-  return Object.freeze(gridRootAttributes(context.snapshot.tabular, context.projection, context.profile === 'data-tree-grid'))
+  const snapshot = context.snapshot.tabular
+  const layout = serverColumnLayout({ partitions: context.projection.columns, definitions: columnDefinitions(snapshot), sizes: NO_SIZES }, 'default')
+  // The column sizes a client writes once it mounts, so the first paint divides the row as the hydrated one does.
+  return Object.freeze({
+    ...gridRootAttributes(snapshot, context.projection, context.profile === 'data-tree-grid'),
+    'data-column-sizing': layout.sized ? '' : undefined,
+    style: layout.style === '' ? undefined : layout.style,
+  })
 }
 
 /** Column header attributes the connection projects, for server rendering and hydration. */
 export function getTabularGridColumnHeaderAttributes(context: TabularGridAttributeContext, reference: GridDOMColumnHeaderAttributeOptions): TabularGridAttributes {
   const snapshot = context.snapshot.tabular
-  return Object.freeze(gridColumnHeaderAttributes(snapshot, resolveHeaderReference(snapshot, reference), reference.idPrefix))
+  const resolved = resolveHeaderReference(snapshot, reference)
+  const metric = resolved.metric
+  const { start, center, end } = context.projection.columns
+  const partitions = context.projection.columns
+  const ids = [...start, ...center, ...end]
+  const span = metric === undefined || metric.columnID !== null ? undefined : ids.slice(metric.columnIndex - 1, metric.columnIndex + metric.colSpan - 1)
+  const columnID = metric?.columnID ?? span?.[0]
+  return Object.freeze({
+    ...gridColumnHeaderAttributes(snapshot, resolved, reference.idPrefix),
+    style: columnID === undefined ? undefined : serverColumnCellStyle(partitions, columnID, span),
+  })
 }
 
 /** Row attributes the connection projects, for server rendering and hydration. */
@@ -431,12 +451,22 @@ export function getTabularGridCellAttributes(context: TabularGridAttributeContex
   const projection = context.projection
   const lookup = projectedGridRows(projection.rows, context.profile === 'data-tree-grid', projection.rowOffset).get(options.cell.rowID)
   const columnIndex = projectedGridColumns(projection, context.snapshot.tabular).get(options.cell.columnID)
-  return Object.freeze(gridCellAttributes(projection, options.cell, lookup, {
+  const attributes = gridCellAttributes(projection, options.cell, lookup, {
     columnIndex,
     disabled: options.disabled,
     headerRows: headerRowCount(context.snapshot.tabular),
     state: cellStateAttributes(context.snapshot.tabular, options.cell, options.errorDescriptionID),
-  }))
+  })
+  const columnSpan = attributes['data-column-span']
+  return Object.freeze({
+    ...attributes,
+    style: serverColumnCellStyle(
+      projection.columns,
+      options.cell.columnID,
+      columnSpan === undefined || columnIndex === undefined ? undefined : spannedColumnIDs(projection, columnIndex, Number(columnSpan)),
+      projection.spanSemantics === 'merged' ? omittedColumnIDsBefore(projection, options.cell.rowID, columnIndex) : undefined,
+    ),
+  })
 }
 
 /** Sort trigger attributes the connection projects, for server rendering and hydration. */
