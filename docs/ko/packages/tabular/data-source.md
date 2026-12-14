@@ -1,18 +1,18 @@
 # 비동기 source
 
-Tabular의 정렬·필터·페이지 변경은 현재 DOM 행을 재배열하는 명령이 아니라 **새 view를 요청하는 query 변경**입니다. source는 그 request를 메모리에서 계산할 수도 있고 서버로 보낼 수도 있습니다.
+Tabular의 정렬, 필터, 페이지 변경은 현재 DOM 행을 재배열하는 명령이 아니라 **새 view를 요청하는 query 변경**입니다. source는 그 request를 메모리에서 계산할 수도 있고 서버로 보낼 수도 있습니다.
 
-검색하거나 정렬하고, 다음 페이지로 이동한 뒤 실패도 발생시켜 보세요. 화면은 마지막으로 승인된 결과를 유지하면서 별도의 loading/error 상태를 보여주고, 오래 도착한 응답은 거부합니다. 코드 탭에서는 같은 흐름을 Vue·DOM·Core로 전환할 수 있습니다.
+검색하거나 정렬하고, 다음 페이지로 이동한 뒤 실패도 발생시켜 보세요. 화면은 마지막으로 승인된 결과를 유지하면서 별도의 loading/error 상태를 보여주고, 오래 도착한 응답은 거부합니다. 코드 탭에서는 같은 흐름을 Vue, DOM, Core로 전환할 수 있습니다.
 
 ## 한 요청이 처리되는 순서
 
 1. 사용자가 정렬, 필터, expansion 또는 page/window를 바꿉니다.
-2. controller가 고유한 request ID와 현재 query·access·revision을 담은 request를 만듭니다.
+2. controller가 고유한 request ID와 현재 query, access, revision을 담은 request를 만듭니다.
 3. source가 로컬 배열을 계산하거나 HTTP/RPC를 실행합니다.
 4. 응답이 현재 pending request와 같은 계약인지 검사합니다.
 5. 일치하면 view 전체를 승인하고, 오래됐거나 잘못된 응답이면 기존 view를 그대로 둡니다.
 
-선택·cursor·column 상태는 이 과정과 독립적으로 유지되며, 새 view에서 사라진 대상만 각 프로필의 복구 규칙으로 정리됩니다.
+선택, cursor, column 상태는 이 과정과 독립적으로 유지되며, 새 view에서 사라진 대상만 각 프로필의 복구 규칙으로 정리됩니다.
 
 ## request를 서버 규격으로 옮기기
 
@@ -97,9 +97,9 @@ Page는 번호가 있는 화면과 전체 개수가 필요한 목록에 적합�
 ## 응용 프로그램이 소유하는 것
 
 - fetch/RPC client, 인증, cache와 retry 정책
-- loading·empty·error의 문구와 시각 디자인
+- loading, empty, error의 문구와 시각 디자인
 - optimistic update와 저장 충돌 해결
-- comparator·predicate의 서버 의미
+- comparator와 predicate의 서버 의미
 - SSR에서 사용할 initial accepted view
 
 Tabular가 소유하는 것은 request 생성, revision 비교, stale 응답 거부, 승인된 view와 typed command입니다. 전체 상태의 의미는 [공통 계약](./contracts.md)에서 확인할 수 있습니다.

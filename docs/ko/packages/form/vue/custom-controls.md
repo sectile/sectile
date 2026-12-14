@@ -27,7 +27,7 @@ const participation = useNativeInputFormControl(input)
 
 고정된 네이티브 template ref에는 Vue 3.5의 `useTemplateRef()`를 사용하세요. 얕은 DOM 참조를 만들고 요소 타입을 템플릿 가까이에 유지합니다.
 
-## Callback·동적·외부 ref
+## Callback, 동적, 외부 ref
 
 Callback ref로 요소를 받거나, 요소 타입이 바뀌거나, collection에 속하거나, 다른 컴포넌트가 DOM을 전달한다면 `shallowRef()`를 사용합니다.
 

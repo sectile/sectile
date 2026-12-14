@@ -38,7 +38,7 @@ description: 네이티브 입력, Sectile Vue 컴포넌트, 그룹, 중첩 이�
 </FormRoot>
 ```
 
-Sectile 컨트롤은 기존의 제어·비제어 API를 그대로 유지합니다. `FormField`로 감싸면 폼 메타데이터와 오류 표시가 추가되지만 `v-model`이나 `defaultValue`를 대체하지 않습니다.
+Sectile 컨트롤은 기존의 제어와 비제어 API를 그대로 유지합니다. `FormField`로 감싸면 폼 메타데이터와 오류 표시가 추가되지만 `v-model`이나 `defaultValue`를 대체하지 않습니다.
 
 ## 필드별 변경 상태
 
@@ -103,11 +103,11 @@ Checkbox 그룹도 같은 구조를 사용합니다. 특정 선택지를 반드�
 </FormRoot>
 ```
 
-연결된 레이블·설명·오류, 필드 상태, 첫 오류 포커스가 필요하면 `FormField`를 사용하세요. `FormField` 없이 이름만 지정한 컨트롤도 `FormData`에는 들어가지만 Form이 필드로 추적하지 않으므로 `dirty`와 `touched` 계산에는 포함되지 않습니다.
+연결된 레이블, 설명, 오류, 필드 상태, 첫 오류 포커스가 필요하면 `FormField`를 사용하세요. `FormField` 없이 이름만 지정한 컨트롤도 `FormData`에는 들어가지만 Form이 필드로 추적하지 않으므로 `dirty`와 `touched` 계산에는 포함되지 않습니다.
 
 ## Form 요소 밖의 컨트롤
 
-`FormRoot`에 `id`를 지정하고 다른 위치에 렌더링한 컨트롤에는 네이티브 `form` 속성을 사용합니다. Vue Teleport는 Form context를 유지하므로 teleported Sectile·사용자 정의 컨트롤에도 같은 방법을 적용할 수 있습니다.
+`FormRoot`에 `id`를 지정하고 다른 위치에 렌더링한 컨트롤에는 네이티브 `form` 속성을 사용합니다. Vue Teleport는 Form context를 유지하므로 teleported Sectile 및 사용자 정의 컨트롤에도 같은 방법을 적용할 수 있습니다.
 
 ```vue
 <FormRoot id="settings-form" v-bind="submission">…</FormRoot>

@@ -126,7 +126,7 @@ connection.syncControlledValues({
 })
 ```
 
-column size는 DOM host 상태이고 semantic column order·hidden·pinning과 분리됩니다. controlled 여부는 connection 수명 동안 바뀌지 않습니다.
+column size는 DOM host 상태이고 semantic column order, hidden, pinning과 분리됩니다. controlled 여부는 connection 수명 동안 바뀌지 않습니다.
 
 ## focus와 reveal command
 

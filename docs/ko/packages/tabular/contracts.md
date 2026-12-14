@@ -6,7 +6,7 @@ DataTable, DataGrid, DataTreeGrid는 화면의 상호작용 밀도는 다르지�
 
 ## ID는 화면이 아니라 데이터의 정체성입니다
 
-행·열·셀·group·header에는 안정된 ID가 필요합니다. 정렬이나 page 이동으로 위치가 바뀌어도 같은 데이터는 같은 ID를 가져야 선택과 cursor가 유지됩니다. 한 view 안의 중복 ID는 어떤 행을 가리키는지 결정할 수 없으므로 전체 응답이 거부됩니다.
+행, 열, 셀, group, header에는 안정된 ID가 필요합니다. 정렬이나 page 이동으로 위치가 바뀌어도 같은 데이터는 같은 ID를 가져야 선택과 cursor가 유지됩니다. 한 view 안의 중복 ID는 어떤 행을 가리키는지 결정할 수 없으므로 전체 응답이 거부됩니다.
 
 ## query는 “어떤 결과가 필요한가”를 설명합니다
 
@@ -30,7 +30,7 @@ Page는 페이지 번호와 전체 개수를, window는 offset과 필요한 범�
 
 ## 열 state와 host state를 나눕니다
 
-열 순서·숨김·pinning은 플랫폼과 무관한 `columnState`입니다. 픽셀 너비, DOM 측정, scroll 위치는 host state입니다. 전자는 Core에서 계산하고 저장할 수 있으며 후자는 DOM/Vue가 실제 element에 적용합니다.
+열 순서, 숨김, pinning은 플랫폼과 무관한 `columnState`입니다. 픽셀 너비, DOM 측정, scroll 위치는 host state입니다. 전자는 Core에서 계산하고 저장할 수 있으며 후자는 DOM/Vue가 실제 element에 적용합니다.
 
 ## controlled와 uncontrolled 소유권
 
@@ -38,7 +38,7 @@ query, selection, column, access, expansion은 내부 기본값으로 사용할 
 
 ## revision은 늦은 응답을 막습니다
 
-각 request와 view는 source·query·access·expansion revision을 포함합니다. 응답이 현재 pending request와 맞지 않으면 부분 반영하지 않고 통째로 거부합니다. 그래서 빠르게 filter를 바꾸거나 page를 이동해도 늦게 도착한 이전 결과가 화면을 되돌리지 않습니다.
+각 request와 view는 source, query, access, expansion revision을 포함합니다. 응답이 현재 pending request와 맞지 않으면 부분 반영하지 않고 통째로 거부합니다. 그래서 빠르게 filter를 바꾸거나 page를 이동해도 늦게 도착한 이전 결과가 화면을 되돌리지 않습니다.
 
 구조화된 실패는 원인을 구분합니다.
 
@@ -48,14 +48,14 @@ query, selection, column, access, expansion은 내부 기본값으로 사용할 
 | duplicate ID | 하나의 view에 같은 정체성이 두 번 존재함 |
 | profile mismatch | table request에 grid view가 도착함 |
 | schema/revision mismatch | 요청한 열 또는 상태 기준과 응답이 다름 |
-| limit violation | 합의한 행·열·depth 한도를 초과함 |
+| limit violation | 합의한 행, 열, depth 한도를 초과함 |
 
 ## profile 선택
 
 | 필요한 상호작용 | 선택 |
 | --- | --- |
-| native table, 행 읽기·정렬·선택 | [DataTable](./data-table.md) |
+| native table, 행 읽기, 정렬, 선택 | [DataTable](./data-table.md) |
 | 2차원 cursor와 셀 편집 | [DataGrid](./data-grid.md) |
-| grid 탐색과 부모·자식 행 | [DataTreeGrid](./data-tree-grid.md) |
+| grid 탐색과 부모와 자식 행 | [DataTreeGrid](./data-tree-grid.md) |
 
-loading·empty·error의 시각 표현, transport, cache, optimistic update, DOM 측정과 가상화는 응용 프로그램/host 책임입니다. Tabular는 그 화면을 만들 수 있는 상태와 결정적인 명령을 제공합니다.
+loading, empty, error의 시각 표현, transport, cache, optimistic update, DOM 측정과 가상화는 응용 프로그램/host 책임입니다. Tabular는 그 화면을 만들 수 있는 상태와 결정적인 명령을 제공합니다.

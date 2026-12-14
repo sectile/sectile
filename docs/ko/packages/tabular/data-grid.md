@@ -6,7 +6,7 @@ DataGrid는 셀이 작업 대상인 2차원 작업 공간입니다. 방향키 �
 
 한 번에 한 셀만 tab 순서에 들어갑니다. 방향키는 cursor를 이동하고, Home/End는 행 경계로, PageUp/PageDown은 access window 기준으로 이동합니다. 화면 밖 셀로 이동할 때 Core는 focus를 직접 실행하지 않고 reveal/focus command를 host에 보냅니다.
 
-현재 행이나 열이 새 view에서 사라지면 cursor는 같은 열의 가까운 행, 같은 행의 가까운 열, 첫 focusable cell 순으로 복구됩니다. 이 규칙은 Core·DOM·Vue에서 같습니다.
+현재 행이나 열이 새 view에서 사라지면 cursor는 같은 열의 가까운 행, 같은 행의 가까운 열, 첫 focusable cell 순으로 복구됩니다. 이 규칙은 Core, DOM, Vue에서 같습니다.
 
 ## 편집하고 확정하거나 취소하기
 
@@ -31,7 +31,7 @@ DataGrid도 DataTable과 같은 query와 source 계약을 사용합니다. 정�
 
 ## 열과 큰 데이터
 
-열 순서·숨김·pinning은 controller state이고 픽셀 크기와 scroll은 host state입니다. 보통 규모의 grid에는 가상화가 필요하지 않습니다. 정말 큰 화면에서만 소비자가 설치한 `@sectile/virtual`을 [별도로 조합](./virtual.md)합니다.
+열 순서, 숨김, pinning은 controller state이고 픽셀 크기와 scroll은 host state입니다. 보통 규모의 grid에는 가상화가 필요하지 않습니다. 정말 큰 화면에서만 소비자가 설치한 `@sectile/virtual`을 [별도로 조합](./virtual.md)합니다.
 
 ## 공개 part 빠르게 찾기
 

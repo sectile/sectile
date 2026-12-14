@@ -5,7 +5,7 @@ description: Vue Form API로 네이티브 입력과 Sectile 컴포넌트를 함�
 
 # Vue 폼
 
-Form과 Vue·DOM 패키지를 함께 설치합니다.
+Form과 Vue와 DOM 패키지를 함께 설치합니다.
 
 ```sh
 pnpm add @sectile/core @sectile/form @sectile/dom @sectile/vue vue

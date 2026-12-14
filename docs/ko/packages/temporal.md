@@ -73,7 +73,7 @@ if (!result.ok) {
 
 ## 달력 단위로 날짜 계산하기
 
-날짜 계산은 경과한 밀리초가 아니라 달력의 일·월·연 단위를 따릅니다. 예를 들어 1월 31일에서 한 달 뒤로 이동하면 2월에 존재하는 마지막 날짜로 맞춰집니다.
+날짜 계산은 경과한 밀리초가 아니라 달력의 일, 월, 연 단위를 따릅니다. 예를 들어 1월 31일에서 한 달 뒤로 이동하면 2월에 존재하는 마지막 날짜로 맞춰집니다.
 
 ```ts
 import {
@@ -90,7 +90,7 @@ if (!next.ok) throw new Error(next.error.message)
 console.log(formatDateValue(next.value)) // "2026-02-28"
 ```
 
-같은 날짜 모듈에서 일·연 단위 이동, 비교, 범위, 요일 확인, 범위 포함 여부를 다룰 수 있습니다. 하루 안의 시각을 계산할 때는 `@sectile/temporal/time-field`의 시간 연산을 사용합니다.
+같은 날짜 모듈에서 일과 연 단위 이동, 비교, 범위, 요일 확인, 범위 포함 여부를 다룰 수 있습니다. 하루 안의 시각을 계산할 때는 `@sectile/temporal/time-field`의 시간 연산을 사용합니다.
 
 ## 선택할 수 없는 날짜를 건너뛰기
 
@@ -159,7 +159,7 @@ console.log(state.view) // { year: 2026, month: 9 }
 
 ## 작업별 다음 문서
 
-- [값과 입력란](temporal/values.md) — 날짜·시각 값, 파싱, 입력란, 범위.
+- [값과 입력란](temporal/values.md) — 날짜와 시각 값, 파싱, 입력란, 범위.
 - [달력과 선택기](temporal/calendars.md) — 달력 표시, 탐색, 선택 가능 여부, 선택기 구성.
 - [결정적인 화면 생성](temporal/determinism.md) — `referenceDate`, 서버 렌더링, 브라우저 연결, 실행 환경 기본값.
 - [`@sectile/vue`](vue.md), [`@sectile/dom`](dom.md), [`@sectile/terminal`](terminal.md) — 화면 출력과 플랫폼 연결.

@@ -6,7 +6,7 @@ DataTable은 행을 읽고 비교하는 표입니다. 디렉터리, 검색 결�
 
 ## 검색하고 정렬하기
 
-정렬 버튼을 반복해서 누르면 오름차순, 내림차순, 정렬 해제를 순환합니다. 그냥 누르면 해당 열만 정렬 기준이 되고, Shift·Ctrl·Meta 키를 함께 누르면 정렬 기준을 추가합니다. 검색어와 정렬 상태는 현재 DOM을 직접 바꾸는 대신 하나의 query를 만들고 source에 새 view를 요청합니다. 따라서 같은 UI를 메모리 배열과 서버 데이터에 모두 사용할 수 있습니다.
+정렬 버튼을 반복해서 누르면 오름차순, 내림차순, 정렬 해제를 순환합니다. 그냥 누르면 해당 열만 정렬 기준이 되고, Shift, Ctrl, Meta 키를 함께 누르면 정렬 기준을 추가합니다. 검색어와 정렬 상태는 현재 DOM을 직접 바꾸는 대신 하나의 query를 만들고 source에 새 view를 요청합니다. 따라서 같은 UI를 메모리 배열과 서버 데이터에 모두 사용할 수 있습니다.
 
 - `SortTrigger`는 `toggle-column-sort` 이벤트를 보냅니다. 비교 규칙은 열 정의의 `sortComparator`, 순환 순서는 `sortFirstDirection`과 `sortRemovable`이 정합니다. query가 받아들여지려면 열이 `sort`와 `filter` capability를 선언해야 합니다.
 - 순환하는 대신 결과를 직접 정하는 메뉴나 버튼은 같은 이벤트에 `direction`을 담아 보냅니다. `ascending`이나 `descending`은 그 열을 해당 방향으로 정렬하고, `null`은 그 열의 규칙만 지웁니다. `sortRemovable: false`인 열은 규칙이 남습니다.
@@ -25,11 +25,11 @@ DataTable은 행을 읽고 비교하는 표입니다. 디렉터리, 검색 결�
 
 Header row에 `depth`를 직접 지정하지 않습니다. leaf header는 `column`, 여러 열을 묶는 header만 `header`로 schema node를 연결합니다. Tabular가 depth, colspan, rowspan과 접근성 metadata를 계산합니다.
 
-`Editor`는 값을 저장하지 않습니다. native input에서 commit 의도를 typed command로 전달하며, 검증·저장·optimistic update는 응용 프로그램이 결정합니다. 셀 cursor와 edit mode가 중심이면 DataGrid가 더 적합합니다.
+`Editor`는 값을 저장하지 않습니다. native input에서 commit 의도를 typed command로 전달하며, 검증, 저장, optimistic update는 응용 프로그램이 결정합니다. 셀 cursor와 edit mode가 중심이면 DataGrid가 더 적합합니다.
 
 ## 열 표시, 고정과 크기
 
-열 순서·숨김·start/end pinning은 공유할 수 있는 semantic state입니다. 픽셀 너비는 DOM/Vue host 상태입니다. 이 구분 덕분에 Core는 플랫폼에 종속되지 않으면서도 각 화면은 실제 측정값을 사용할 수 있습니다.
+열 순서, 숨김, start/end pinning은 공유할 수 있는 semantic state입니다. 픽셀 너비는 DOM/Vue host 상태입니다. 이 구분 덕분에 Core는 플랫폼에 종속되지 않으면서도 각 화면은 실제 측정값을 사용할 수 있습니다.
 
 열 너비는 열 정의의 `size`, `minSize`, `maxSize`, `grow`, `autoSize`에서 정합니다. `ColumnResizeHandle`은 pointer와 keyboard 입력(방향키, Shift+방향키, Home, End, Enter 또는 더블 클릭으로 내용에 맞춤, 끄는 도중 Escape로 취소)을 모두 받고 열 정의의 한도를 지킵니다. 조절한 너비는 `columnSizes`에 담기며 `columnSizeState`로 저장하거나 controlled state로 소유할 수 있습니다. 열 표시, 순서, 고정도 controller의 `columnState`를 변경하므로 저장하거나 controlled state로 소유할 수 있습니다. `reorderable` 열 제목은 Alt+방향키, Alt+Home, Alt+End 또는 pointer 끌기로 옮기고 결과를 안내합니다. 열은 고정 영역(시작, 가운데, 끝) 안에서만 움직이고, 열 제목 그룹은 영역에 걸칠 수 없습니다.
 

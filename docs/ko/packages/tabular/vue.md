@@ -48,13 +48,13 @@ Provider를 중첩하면 각 part가 가장 가까운 matching Provider를 사�
 
 ## 프로필별 공개 API
 
-| 프로필 | 생성·context | 구조 | 조작·편집 |
+| 프로필 | 생성과 context | 구조 | 조작과 편집 |
 | --- | --- | --- | --- |
 | DataTable | `useDataTable`, `createDataTableComponents`, `useDataTableContext` | `DataTable.Caption`, `Header`, `HeaderRow`, `ColumnHeader`, `Body`, `Row`, `Cell` | `SortTrigger`, `FilterControl`, `SelectionControl`, `BulkSelectionControl`, `Disclosure`, `ColumnResizeHandle`, `Editor` |
 | DataGrid | `useDataGrid`, `createDataGridComponents`, `useDataGridContext` | `DataGrid.Header`, `HeaderRow`, `ColumnHeader`, `Body`, `Row`, `Cell` | `SortTrigger`, `FilterControl`, `RowSelectionControl`, `BulkSelectionControl`, `ColumnResizeHandle`, `Editor` |
 | DataTreeGrid | `useDataTreeGrid`, `createDataTreeGridComponents`, `useDataTreeGridContext` | `DataTreeGrid.Header`, `HeaderRow`, `ColumnHeader`, `Body`, `Row`, `Cell` | `SortTrigger`, `FilterControl`, `RowSelectionControl`, `BulkSelectionControl`, `RowDisclosure`, `ColumnResizeHandle`, `Editor` |
 
-각 프로필 진입점은 자체 part, `Props`, `SlotProps`, controller·source 계약과 helper를 내보냅니다. Vue package root에서는 이 API를 내보내지 않습니다.
+각 프로필 진입점은 자체 part, `Props`, `SlotProps`, controller와 source 계약과 helper를 내보냅니다. Vue package root에서는 이 API를 내보내지 않습니다.
 
 ## source 실행과 UI 상태
 
@@ -62,7 +62,7 @@ Provider를 중첩하면 각 part가 가장 가까운 matching Provider를 사�
 
 SSR에서는 resolver를 실행하지 않습니다. hydration은 같은 accepted view에서 시작해야 합니다. `sourceKey`는 semantic source generation을 교체하고 `replaceResolver`는 controller를 바꾸지 않은 채 transport logic만 바꿉니다.
 
-[비동기 source](./data-source.md) 페이지에는 정렬·검색·페이지 이동이 실제 resolver request로 전달되는 예제와 loading, stale, error, retry 구성이 있습니다.
+[비동기 source](./data-source.md) 페이지에는 정렬, 검색, 페이지 이동이 실제 resolver request로 전달되는 예제와 loading, stale, error, retry 구성이 있습니다.
 
 ## type 추론
 
@@ -164,7 +164,7 @@ Root/Provider/part slot은 source와 interaction state를 함께 제공합니다
 
 ## `as`와 `asChild`
 
-`as`는 기본 element를 바꾸고, `asChild`는 유효한 단일 child에 part의 속성·event·ref를 합칩니다. 기존 input, button, design-system component를 다시 만들지 않고 Tabular binding만 채택할 때 사용합니다.
+`as`는 기본 element를 바꾸고, `asChild`는 유효한 단일 child에 part의 속성, event, ref를 합칩니다. 기존 input, button, design-system component를 다시 만들지 않고 Tabular binding만 채택할 때 사용합니다.
 
 ```vue
 <DataTable.FilterControl as-child scope="column" column="name" id="name-search" predicate="contains">

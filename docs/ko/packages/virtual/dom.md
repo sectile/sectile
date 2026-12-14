@@ -82,7 +82,7 @@ const virtualizer = createVirtualizer({
 
 하나의 virtualizer는 하나의 물리 scrollport를 선택합니다. 중첩된 조상 스크롤 영역을 자동으로 찾아 조합하지는 않습니다.
 
-## 고정·sticky 영역만큼 viewport 줄이기
+## 고정 또는 sticky 영역만큼 viewport 줄이기
 
 고정 헤더나 sticky 영역이 layout viewport 일부를 계속 가린다면 `viewportInsets`로 가려지는 크기를 명시합니다.
 
@@ -120,9 +120,9 @@ virtualizer.refresh()
 
 일반적인 `Document` 스크롤에서는 저장해 둔 surface frame을 다시 사용합니다. 물리 viewport를 읽고 Virtual 조회를 실행하지만 매 스크롤마다 요소의 사각형을 다시 측정하지 않습니다. 짧은 시간에 여러 스크롤 이벤트가 들어와도 frame 단위로 합쳐 처리합니다.
 
-`Document`를 사용하는 virtualizer도 각각 독립된 연결입니다. 한 페이지에 활성 연결이 여러 개라면 전체 작업량은 연결 수와 각 연결이 조회·렌더하는 placement 수에 따라 늘어납니다. 이를 숨기기 위해 문서 전체 `MutationObserver`나 위치·크기를 계속 확인하는 polling을 추가하지 않습니다.
+`Document`를 사용하는 virtualizer도 각각 독립된 연결입니다. 한 페이지에 활성 연결이 여러 개라면 전체 작업량은 연결 수와 각 연결이 조회하고 렌더하는 placement 수에 따라 늘어납니다. 이를 숨기기 위해 문서 전체 `MutationObserver`나 위치와 크기를 계속 확인하는 polling을 추가하지 않습니다.
 
-크기 측정과 앵커 보정은 선택한 스크롤 호스트를 기준으로 한 번에 처리됩니다. CSS `scroll-behavior`, 브라우저의 범위 보정(clamp)·snap, 기본 scroll anchoring 같은 효과가 개입할 수 있지만, 이를 보상하려고 애플리케이션에서 두 번째 페이지 스크롤·앵커 보정 계층을 추가할 필요는 없습니다.
+크기 측정과 앵커 보정은 선택한 스크롤 호스트를 기준으로 한 번에 처리됩니다. CSS `scroll-behavior`, 브라우저의 범위 보정(clamp), snap, 기본 scroll anchoring 같은 효과가 개입할 수 있지만, 이를 보상하려고 애플리케이션에서 두 번째 페이지 스크롤 및 앵커 보정 계층을 추가할 필요는 없습니다.
 
 Document 모드는 layout viewport를 기준으로 합니다. `VisualViewport`, pinch zoom, 가상 키보드에 따른 viewport 변화까지 같은 계약으로 보장하지는 않습니다.
 
@@ -133,7 +133,7 @@ Document 모드는 layout viewport를 기준으로 합니다. `VisualViewport`, 
 | `registerFrame(element)` | item domain 바깥의 제한된 frame region 관찰 |
 | `registerItem(element, id)` | DOM 요소를 placement ID와 연결 |
 | `measure(batch)` | 애플리케이션이 준비한 measurement 적용 |
-| `mutate(change)` | item·track·좌표 변경 적용 |
+| `mutate(change)` | item, track, 좌표 변경 적용 |
 | `scrollTo(id, alignment)` | ID를 기준으로 항목으로 이동 |
 | `setOverscan(value)` | 화면 밖 준비 거리 변경 |
 | `setViewportInsets(value)` | 지속적으로 가려지는 viewport 영역 변경 |

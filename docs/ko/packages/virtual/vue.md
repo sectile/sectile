@@ -1,11 +1,11 @@
 ---
 title: Vue 연결
-description: Vue 컴포넌트에서 목록·격자·벽돌형·자유 좌표 화면을 root, 문서, 외부 스크롤 영역에 연결합니다.
+description: Vue 컴포넌트에서 목록, 격자, 벽돌형, 자유 좌표 화면을 root, 문서, 외부 스크롤 영역에 연결합니다.
 ---
 
 # Vue 연결
 
-선언형 Virtual 컴포넌트는 항목 목록과 안정적인 `getID`, 명시적인 크기 정책을 입력으로 받습니다. `VirtualList`, `VirtualGrid`, `VirtualMasonry`, `VirtualSpatial`은 컴포넌트 root뿐 아니라 현재 문서나 외부 요소·문서를 실제 scrollport로 사용할 수 있습니다. 어떤 대상을 골라도 배치 좌표는 Virtual surface 안의 좌표로 유지됩니다.
+선언형 Virtual 컴포넌트는 항목 목록과 안정적인 `getID`, 명시적인 크기 정책을 입력으로 받습니다. `VirtualList`, `VirtualGrid`, `VirtualMasonry`, `VirtualSpatial`은 컴포넌트 root뿐 아니라 현재 문서나 외부 요소나 문서를 실제 scrollport로 사용할 수 있습니다. 어떤 대상을 골라도 배치 좌표는 Virtual surface 안의 좌표로 유지됩니다.
 
 ## 설치
 
@@ -67,7 +67,7 @@ const rows = Array.from({ length: 50_000 }, (_, index) => ({
 </VirtualMasonry>
 ```
 
-위 예제의 `viewportInsets.top`은 페이지 위쪽을 64px 가리는 고정 또는 sticky 헤더를 나타냅니다. Sectile은 CSS를 조사해 가려진 영역을 자동으로 찾지 않습니다. 네 컴포넌트 모두 문서·외부 요소·명시적인 `null` 모드에서는 root에 기본 overflow 스타일을 적용하지 않습니다.
+위 예제의 `viewportInsets.top`은 페이지 위쪽을 64px 가리는 고정 또는 sticky 헤더를 나타냅니다. Sectile은 CSS를 조사해 가려진 영역을 자동으로 찾지 않습니다. 네 컴포넌트 모두 문서, 외부 요소, 명시적인 `null` 모드에서는 root에 기본 overflow 스타일을 적용하지 않습니다.
 
 선택한 문서 자체의 브라우저 realm을 사용하므로 iframe이 소유한 `Document`도 같은 낮은 수준 계약으로 처리할 수 있습니다.
 
@@ -109,7 +109,7 @@ const panel = useTemplateRef<HTMLElement>('panel')
 
 | 컴포넌트 | 화면 | 배치별 주요 입력 |
 | --- | --- | --- |
-| `VirtualList` | 세로·가로 목록 | `sizePolicy`, `axis`, `gap` |
+| `VirtualList` | 세로와 가로 목록 | `sizePolicy`, `axis`, `gap` |
 | `VirtualGrid` | 촘촘하게 채워지는 세로 흐름 격자 | `sizePolicy`, `lanePolicy`, `rowGap` |
 | `VirtualMasonry` | 높이가 다른 벽돌형 카드 | `sizePolicy`, `lanePolicy`, `itemGap`, `placementPolicy` |
 | `VirtualSpatial` | 앱이 좌표를 정하는 캔버스 | `getRect`, `getZIndex`, `sizeOwnership` |

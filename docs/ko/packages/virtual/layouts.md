@@ -1,9 +1,9 @@
 ---
-title: 격자·벽돌형·자유 좌표
+title: 격자, 벽돌형, 자유 좌표
 description: 가로와 세로가 큰 격자, 높이가 다른 카드, 넓은 좌표 공간을 가상화합니다.
 ---
 
-# 격자·벽돌형·자유 좌표
+# 격자, 벽돌형, 자유 좌표
 
 배치 방식은 화면이 가진 구조에 맞춰 고릅니다.
 
@@ -23,9 +23,9 @@ description: 가로와 세로가 큰 격자, 높이가 다른 카드, 넓은 좌
 
 ## 자유 좌표
 
-다이어그램과 편집기처럼 앱이 각 항목의 x·y 좌표와 크기를 이미 가지고 있을 때 사용합니다. 행·열 규칙이나 고정된 노드 크기 없이, 가로와 세로 어느 방향으로 이동해도 viewport와 겹치는 노드만 조회합니다.
+다이어그램과 편집기처럼 앱이 각 항목의 x, y 좌표와 크기를 이미 가지고 있을 때 사용합니다. 행과 열 규칙이나 고정된 노드 크기 없이, 가로와 세로 어느 방향으로 이동해도 viewport와 겹치는 노드만 조회합니다.
 
-`VirtualSpatial`에는 `getRect`로 x, y, 너비, 높이를 전달합니다. 그 크기를 계속 앱이 소유하면 `sizeOwnership: 'declared'`, x·y는 앱이 소유하되 mount된 DOM 크기로 width·height를 바꾸려면 `'mounted'`를 사용합니다. surface가 이동하는 것만으로 application rectangle을 다시 쓰지는 않습니다.
+`VirtualSpatial`에는 `getRect`로 x, y, 너비, 높이를 전달합니다. 그 크기를 계속 앱이 소유하면 `sizeOwnership: 'declared'`, x와 y는 앱이 소유하되 mount된 DOM 크기로 width와 height를 바꾸려면 `'mounted'`를 사용합니다. surface가 이동하는 것만으로 application rectangle을 다시 쓰지는 않습니다.
 
 ## 선택 기준
 
@@ -34,4 +34,4 @@ description: 가로와 세로가 큰 격자, 높이가 다른 카드, 넓은 좌
 | 순서와 항목 크기 | [선형](linear.md) |
 | 독립적인 행과 열 | 트랙 격자 |
 | 순서와 서로 다른 카드 높이 | 벽돌형 |
-| 이미 정해진 x·y 사각형 | 자유 좌표 |
+| 이미 정해진 x, y 사각형 | 자유 좌표 |

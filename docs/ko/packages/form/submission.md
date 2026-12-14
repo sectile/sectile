@@ -1,6 +1,6 @@
 ---
 title: 제출과 값 기준 관리
-description: 네이티브·관리형 제출, 파일, 실패, reset, 새 값 기준선을 처리합니다.
+description: 네이티브와 관리형 제출, 파일, 실패, reset, 새 값 기준선을 처리합니다.
 ---
 
 # 제출과 값 기준 관리
@@ -11,7 +11,7 @@ Form은 브라우저의 기본 제출 의미를 유지하고, JavaScript가 저�
 
 `onSubmit`을 생략하면 `action`, `method`, `enctype`, `target`, 제출 버튼의 덮어쓰기 속성을 브라우저가 그대로 처리합니다. 비동기 저장이 필요하면 `onSubmit`을 제공합니다. 관리형 callback은 네이티브 `FormData`, 누른 submitter, schema가 변환한 구조화 값을 받습니다.
 
-파일, 반복 name, checkbox·radio의 생략, submitter 값에는 `FormData`를 우선하세요. 애플리케이션에 검증된 타입 객체가 필요하면 schema 출력을 사용합니다.
+파일, 반복 name, checkbox와 radio의 생략, submitter 값에는 `FormData`를 우선하세요. 애플리케이션에 검증된 타입 객체가 필요하면 schema 출력을 사용합니다.
 
 Form은 submitting, succeeded, failed 결과를 기록합니다. 요청이 실패하면 기존 dirty 기준선을 유지합니다. 성공한 handler에서 `reinitialize()`를 요청하면 현재 화면의 값을 새 저장 기준으로 채택합니다.
 

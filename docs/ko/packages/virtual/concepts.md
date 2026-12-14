@@ -9,7 +9,7 @@ Sectile Virtual은 네 가지 값으로 화면을 계산합니다.
 
 | 값 | 의미 |
 | --- | --- |
-| `viewport` | 사용자가 지금 보는 x·y 위치와 너비·높이 |
+| `viewport` | 사용자가 지금 보는 x, y 위치와 너비, 높이 |
 | `overscan` | viewport 밖에서 미리 준비할 거리 |
 | `placement` | 화면에 만들 항목의 ID와 사각형 좌표 |
 | `anchor` | 변경 전후에 화면 위치를 유지할 기준 항목 |

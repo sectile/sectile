@@ -33,10 +33,10 @@ Spatial layout의 application rectangle은 Virtual owner가 보유합니다. Sur
 
 High-level Vue 컴포넌트는 하나의 공통 collection host를 사용하고 native 또는 consumer item element를 직접 투영합니다. Placement마다 Sectile component instance를 하나씩 만들지 않습니다. 따라서 render 작업은 실제로 emit된 placement 수에 비례하고, 보유하는 item registration은 mount된 identity 수에 비례합니다.
 
-공통 공개 계약은 `StableID`, `getID`, named frame/item slot, 명시적인 size/lane policy, 그리고 bootstrap·ready·empty 사이에서도 유지되는 scrollport/surface anatomy를 사용합니다.
+공통 공개 계약은 `StableID`, `getID`, named frame/item slot, 명시적인 size/lane policy, 그리고 bootstrap, ready, empty 사이에서도 유지되는 scrollport/surface anatomy를 사용합니다.
 
 ## 남은 브라우저 한계
 
 논리 layout 크기를 브라우저의 물리 scroll 범위에 맞춰 clamp하지 않습니다. 매우 큰 logical extent는 하나의 물리 scroll element가 표현할 수 있는 범위를 넘을 수 있습니다. 이 경우에는 별도의 logical-to-physical scroll-range mapping이 필요하며, 논리 extent를 줄이거나 정확성 검사를 완화하는 방식은 경계를 숨길 뿐 해결하지 못합니다.
 
-Timing certification은 이런 결정적인 복잡도·자원 계약과 별도로 관리합니다. Release나 특정 성능 의사결정에서 실제 지연 시간이 필요할 때 같은 환경의 timing evidence를 사용합니다.
+Timing certification은 이런 결정적인 복잡도와 자원 계약과 별도로 관리합니다. Release나 특정 성능 의사결정에서 실제 지연 시간이 필요할 때 같은 환경의 timing evidence를 사용합니다.
