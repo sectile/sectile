@@ -25,6 +25,7 @@ import type {
   TabularQuery,
   TabularRequestFailure,
   TabularSpanProjection,
+  TabularRowSelection,
 } from '@sectile/tabular'
 import type {
   TabularDOMColumnSizeState,
@@ -97,7 +98,9 @@ import {
   rowSelectionDisabled,
   bindRowSelectionActivation,
   prepareBulkSelectionBinding,
+  selectionDelta,
 } from './bindings/selection.js'
+import { type SpanGroupRows, projectSpanGroups, spanGroupActive, writeSpanGroupMarker } from './bindings/span-groups.js'
 import type { BulkSelectionBindingOptions } from './tabular.contracts.js'
 import {
   cellKey,
@@ -254,7 +257,7 @@ interface DataTableCellRegistration {
 }
 
 /** A projected row and its absolute zero-based body position. */
-type TableRowLookup = readonly [row: TabularRow, position: number]
+type TableRowLookup = readonly [row: TabularRow, position: number, index: number]
 
 const NO_TABLE_ROWS: ReadonlyMap<string, TableRowLookup> = new Map()
 const NO_TABLE_DETAILS: ReadonlyMap<TabularRowID, number> = new Map()
@@ -273,10 +276,11 @@ function projectedTableRows(rows: readonly TabularProjectedRow[], offset: number
     const lookups = new Map<string, TableRowLookup>()
     let details: Map<TabularRowID, number> | null = null
     let position = offset
-    for (const row of rows) {
+    for (let index = 0; index < rows.length; index += 1) {
+      const row = rows[index]!
       if (row.kind === 'gap') position += row.count ?? 0
       else if (row.kind === 'detail') (details ??= new Map()).set(row.parentRowID, position++)
-      else lookups.set(row.id, [row, position++])
+      else lookups.set(row.id, [row, position++, index])
     }
     index = lookups
     tableRowIndexes.set(rows, index)
@@ -307,11 +311,23 @@ function tableHeaderCellAttributes(
   }
 }
 
+/** The rows a merged group reads: the projection's rows in order, and a selected row as active. */
+function tableSpanGroupRows(rows: readonly TabularProjectedRow[], spans: TabularSpanProjection, selection: TabularRowSelection): SpanGroupRows {
+  return {
+    spans,
+    rowIDAt: index => {
+      const row = rows[index]
+      return row === undefined || row.kind === 'gap' || row.kind === 'detail' ? undefined : row.id
+    },
+    active: rowID => rowSelected(selection, rowID),
+  }
+}
+
 function tableRowAttributes(
   lookup: TableRowLookup | undefined,
   headerRows: number,
   groupStatuses: ReadonlyMap<TabularGroupID, TabularGroupStatus> | null,
-  disabled: boolean | undefined,
+  details: { readonly disabled: boolean | undefined; readonly selected: boolean; readonly spanActive: boolean },
 ): {
   'aria-level': string | undefined
   'aria-expanded': string | undefined
@@ -319,12 +335,18 @@ function tableRowAttributes(
   'aria-disabled': 'true' | undefined
   'data-state': string | undefined
   'aria-busy': 'true' | undefined
+  'data-selected': '' | undefined
+  'data-span-active': '' | undefined
 } {
   const row = lookup?.[0]
   const group = row?.kind === 'group' ? groupStateAttributes(groupStatuses, row.id) : undefined
   return {
     'aria-rowindex': lookup === undefined ? undefined : String(headerRows + lookup[1] + 1),
-    'aria-disabled': disabled === true ? 'true' : undefined,
+    'aria-disabled': details.disabled === true ? 'true' : undefined,
+    // A native table row has no `aria-selected`, so a selected row states it for the stylesheet, which reads no checkbox.
+    'data-selected': details.selected ? '' : undefined,
+    // A row of a merged group states when the group holds a selected row, for the stylesheet to paint it.
+    'data-span-active': details.spanActive ? '' : undefined,
     'data-state': group?.['data-state'],
     'aria-busy': group?.['aria-busy'],
     ...(row?.kind === 'group'
@@ -369,10 +391,21 @@ export function getDataTableHeaderCellAttributes(
 }
 
 /** Row hierarchy attributes the connection projects, for server rendering and hydration. */
-export function getDataTableRowAttributes(snapshot: TabularSnapshot, options: Pick<DataTableRowOptions, 'rowID' | 'disabled'>): DataTableAttributes {
+export function getDataTableRowAttributes(
+  snapshot: TabularSnapshot,
+  options: Pick<DataTableRowOptions, 'rowID' | 'disabled'> & {
+    /** The projection's merged cells, so a row of a merged group that holds a selected row is marked. */
+    readonly spans?: TabularSpanProjection
+  },
+): DataTableAttributes {
   const view = currentView(snapshot)
-  const lookup = view === null ? undefined : projectedTableRows(projectTabularRows(view, snapshot.state.detailExpansion), getTabularRowOffset(view)).get(options.rowID)
-  return Object.freeze(tableRowAttributes(lookup, headerRowCount(snapshot), getTabularGroupStatuses(snapshot), options.disabled))
+  const rows = view === null ? null : projectTabularRows(view, snapshot.state.detailExpansion)
+  const lookup = view === null || rows === null ? undefined : projectedTableRows(rows, getTabularRowOffset(view)).get(options.rowID)
+  const spans = options.spans
+  const spanActive = rows !== null && lookup !== undefined && spans !== undefined && spans.count > 0
+    && spanGroupActive(tableSpanGroupRows(rows, spans, snapshot.state.rowSelection), options.rowID, lookup[2])
+  const selected = lookup?.[0].kind === 'leaf' && rowSelected(snapshot.state.rowSelection, options.rowID)
+  return Object.freeze(tableRowAttributes(lookup, headerRowCount(snapshot), getTabularGroupStatuses(snapshot), { disabled: options.disabled, selected, spanActive }))
 }
 
 /**
@@ -1025,10 +1058,49 @@ class DOMDataTable implements DataTableConnection {
       }
     }
     this.#appliedGroupStatuses = groupStatuses
+    if (!force && previous.rows === projection.rows) this.#refreshRowStates(previous, projection)
     this.#appliedProjection = projection
     this.#appliedColumnSizes = sizes
     this.#appliedSchemaRevision = schemaRevision
     for (const refresh of this.#refreshers) refresh()
+  }
+
+  /**
+   * Rows written again with the rows already carry their state. Otherwise a change of selection writes the rows
+   * whose selected state changed and marks their merged groups, and a change of the merged cells marks every
+   * mounted row again. Cost: O(selection delta * group size); O(1) while nothing changed.
+   */
+  #refreshRowStates(previous: DataTableProjection, projection: DataTableProjection): void {
+    const selectionChanged = previous.rowSelection !== projection.rowSelection
+    if (this.#rows.size === 0 || (!selectionChanged && previous.spans === projection.spans)) return
+    this.#ensureProjectedRows(projection)
+    const rows = tableSpanGroupRows(projection.rows, projection.spans, projection.rowSelection)
+    const changed: TabularRowID[] = []
+    if (selectionChanged) {
+      const delta = selectionDelta(previous.rowSelection, projection.rowSelection)
+      const write = (rowID: TabularRowID): void => {
+        const registration = this.#rows.get(rowID)
+        if (registration === undefined || this.#projectedRowsByID.get(rowID)?.[0].kind !== 'leaf') return
+        const selected = rowSelected(projection.rowSelection, rowID)
+        if (selected === rowSelected(previous.rowSelection, rowID)) return
+        setOptionalAttribute(registration.element, 'data-selected', selected ? '' : undefined)
+        changed.push(rowID)
+      }
+      if (delta === null) for (const rowID of this.#rows.keys()) write(rowID)
+      else for (const ids of delta) for (const rowID of ids) write(rowID)
+    }
+    if (previous.spans !== projection.spans) {
+      for (const [rowID, registration] of this.#rows) {
+        const index = this.#projectedRowsByID.get(rowID)?.[2]
+        writeSpanGroupMarker(registration.element, index !== undefined && projection.spans.count > 0 && spanGroupActive(rows, rowID, index))
+      }
+    } else if (projection.spans.count > 0) {
+      projectSpanGroups({
+        ...rows,
+        indexOf: rowID => this.#projectedRowsByID.get(rowID)?.[2],
+        write: (rowID, marked) => writeSpanGroupMarker(this.#rows.get(rowID)?.element, marked),
+      }, changed)
+    }
   }
 
   #setCellState(element: HTMLTableCellElement, options: DataTableCellOptions, snapshot: TabularSnapshot): void {
@@ -1077,7 +1149,13 @@ class DOMDataTable implements DataTableConnection {
       element.setAttribute('data-row-id', options.rowID)
     }
     const snapshot = this.getSnapshot()
-    const attributes = tableRowAttributes(row, headerRowCount(snapshot), getTabularGroupStatuses(snapshot), options.disabled)
+    const projection = this.getProjection()
+    const spanActive = row !== undefined && projection.spans.count > 0
+      && spanGroupActive(tableSpanGroupRows(projection.rows, projection.spans, projection.rowSelection), options.rowID, row[2])
+    const selected = row?.[0].kind === 'leaf' && rowSelected(projection.rowSelection, options.rowID)
+    const attributes = tableRowAttributes(row, headerRowCount(snapshot), getTabularGroupStatuses(snapshot), { disabled: options.disabled, selected, spanActive })
+    setOptionalAttribute(element, 'data-selected', attributes['data-selected'])
+    setOptionalAttribute(element, 'data-span-active', attributes['data-span-active'])
     setOptionalAttribute(element, 'aria-rowindex', attributes['aria-rowindex'])
     setOptionalAttribute(element, 'aria-disabled', attributes['aria-disabled'])
     setOptionalAttribute(element, 'data-state', attributes['data-state'])

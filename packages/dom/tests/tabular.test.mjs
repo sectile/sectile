@@ -249,7 +249,7 @@ test('DOM DataTable retains one projected-row index across registration refresh 
       })
     }
     Map.prototype.set = function(key, value) {
-      if (Array.isArray(value) && value.length === 2 && value[0]?.id === key && typeof value[1] === 'number') {
+      if (Array.isArray(value) && value.length === 3 && value[0]?.id === key && typeof value[1] === 'number') {
         projectedRowIndexWrites += 1
       }
       return originalSet.call(this, key, value)
@@ -279,7 +279,7 @@ test('DOM DataTable retains one projected-row index across registration refresh 
     })
     let replacementIndexWrites = 0
     Map.prototype.set = function(key, value) {
-      if (Array.isArray(value) && value.length === 2 && value[0]?.id === key && typeof value[1] === 'number') {
+      if (Array.isArray(value) && value.length === 3 && value[0]?.id === key && typeof value[1] === 'number') {
         replacementIndexWrites += 1
       }
       return originalSet.call(this, key, value)

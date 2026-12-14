@@ -219,8 +219,9 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
   }
 }
 
-.opus-dashboard-nav-item__entry:not(:--opus-feedback-suppressed):has(> :is(.opus-dashboard-nav-item__action, .opus-dashboard-nav-item__expander):active),
-.opus-dashboard-nav-item__row:has(> :is(a, button):active:not(:--opus-feedback-suppressed)) {
+/* A press on a control lies inside its row, so the row is active too; no `:has()` is needed to reach it. */
+.opus-dashboard-nav-item__entry:active:not(:--opus-feedback-suppressed),
+.opus-dashboard-nav-item__row:active:not(:--opus-feedback-suppressed) {
   background-color: var(--opus-dashboard-nav-press-background, var(--opus-color-surface-active));
 }
 

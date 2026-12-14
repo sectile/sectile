@@ -296,7 +296,7 @@ export function dataTablePartAttributes(): TabularPartAttributes<TabularTableAtt
     root: (table) => getDataTableRootAttributes(table.snapshot),
     // The connection projects table header semantics only on native header cells.
     header: (table, reference, nativeHeader, idPrefix) => nativeHeader ? getDataTableHeaderCellAttributes(table.snapshot, { ...reference, idPrefix }) : undefined,
-    row: (table, options) => getDataTableRowAttributes(table.snapshot, options),
+    row: (table, options) => getDataTableRowAttributes(table.snapshot, { ...options, spans: table.spans }),
     cell: (table, { cell, disabled, idPrefix }) => getDataTableCellAttributes(table.snapshot, { cell, disabled, idPrefix, spans: table.spans, errorDescriptionID: getTabularCellErrorElementID(cell, idPrefix) }),
     cellSpan: (table, cell) => getTabularCellSpan(table.spans, cell),
     omitsCovered: () => true,

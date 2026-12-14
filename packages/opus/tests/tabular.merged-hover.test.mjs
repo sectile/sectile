@@ -11,7 +11,7 @@ const section = css.slice(start, end)
 const hoverStart = section.indexOf('@media (hover: hover)')
 const selectedStart = section.lastIndexOf(':where(:is([data-scope="data-table"]')
 const families = {
-  focus: section.slice(0, hoverStart),
+  focus: section.slice(section.indexOf('*/'), hoverStart),
   hover: section.slice(hoverStart, selectedStart),
   selected: section.slice(selectedStart),
 }
@@ -19,11 +19,11 @@ const rules = source => Array.from(source.matchAll(/:where\(&:has\(> :is\(\[rows
   span: Number(match[1]), reach: match[2], paint: match[3],
 }))
 
-test('a merged group takes one state when any row it covers is focused, hovered, selected or holds the cursor', () => {
+test('a merged group takes one state when any row it covers is focused or hovered', () => {
   assert.ok(start > 0 && end > start, 'the group rules are in the merged cell section')
-  const expected = { focus: ':focus-within', hover: ':hover', selected: '[aria-selected="true"]' }
-  for (const [name, source] of Object.entries(families)) {
-    const found = rules(source)
+  const expected = { focus: ':focus-within', hover: ':hover' }
+  for (const name of ['focus', 'hover']) {
+    const found = rules(families[name])
     assert.deepEqual(found.map(rule => rule.span), [2, 3, 4, 5, 6], `${name} has a rule per span`)
     for (const { span, reach, paint } of found) {
       // The owner row and each of the N - 1 rows after it count, and each of them is painted with the merged cell.
@@ -33,11 +33,12 @@ test('a merged group takes one state when any row it covers is focused, hovered,
   }
 })
 
-test('only the selected family looks at selection controls and the keyboard cursor, and it comes last so it wins', () => {
-  assert.doesNotMatch(families.focus + families.hover, /selection-control|data-current|aria-selected/)
-  assert.match(families.selected, /:has\(\[data-part\$="selection-control"\]:checked\)/)
-  assert.match(families.selected, /:has\(> \[data-current\]\)/)
-  assert.ok(section.indexOf(families.selected) > section.indexOf(families.hover))
+test('a row the connection marks paints its merged group for any span, without a :has() of selection or cursor state', () => {
+  assert.match(families.selected, /&\[data-span-active\]/)
+  assert.match(families.selected, /& > :is\(\[rowspan\], \[data-row-span\]\)\[data-part="cell"\] \{ background: var\(--opus-color-accent-soft\)/)
+  assert.doesNotMatch(css, /:has\([^)]*(?:data-current|aria-selected|data-selected|:checked)/)
+  assert.doesNotMatch(families.focus + families.hover, /selection-control|data-current|aria-selected|data-span-active/)
+  assert.ok(section.indexOf(families.selected) > section.indexOf(families.hover), 'selected comes last so it wins')
   assert.match(families.hover, /^@media \(hover: hover\)/)
   assert.doesNotMatch(families.focus + families.selected, /@media/)
 })

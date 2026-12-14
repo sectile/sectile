@@ -208,13 +208,13 @@
       }
     }
 
-    &:where([aria-selected="true"], :has(> [data-part="cell"] input:checked[data-part$="selection-control"])) {
+    &:where([aria-selected="true"], [data-selected]) {
       background: var(--opus-color-accent-soft);
     }
   }
 
   :where([data-opus-tabular-striped]) :where([data-part="row"]:nth-child(even):not(
-    [aria-selected="true"], :has(input:checked[data-part$="selection-control"])
+    [aria-selected="true"], [data-selected]
   ):is([data-scope="grid"], :not(:focus-within))) {
     background: var(--opus-color-surface-readonly);
   }
@@ -1180,10 +1180,15 @@
    * The group of a merged cell takes one state. The owner row of a cell that spans N rows (`rowspan="N"` in
    * a table, `data-row-span="N"` in a grid) paints itself, the N - 1 rows after it and the merged cell when
    * it, or any of those rows, is focused (`:focus-within`), hovered, selected or holds the keyboard cursor.
-   * A selector cannot count rows, so each span from 2 to 6 has its own rule that reaches N rows from the
-   * owner; a cell that spans more rows keeps the state of its own row only. Only rows with a span match, the
-   * work is plain style matching and no script runs. Selected comes last so it wins over hover and focus,
-   * as it does for a single row. Hover sits in the media query that keeps touch devices from sticking to it.
+   * Focus and hover are page state that the browser owns, so a selector reaches them: a selector cannot count
+   * rows, so each span from 2 to 6 has its own rule that reaches N rows from the owner, and a cell that spans
+   * more rows keeps the focus and hover state of its own row only. Selected and current are state the
+   * connection owns: it marks every row of such a group with `data-span-active` when a row of the group is
+   * selected, checked or holds the keyboard cursor, so the rule is one attribute selector for any span. The
+   * stylesheet reads no `:has()` of an attribute that changes at selection or cursor rate, because the browser
+   * then checks a large part of the document after each change. Selected comes last so it wins over hover
+   * and focus, as it does for a single row. Hover sits in the media query that keeps touch devices from
+   * sticking to it.
    */
   :where(:is([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])[data-part="row"]) {
     :where(&:has(> :is([rowspan="2"], [data-row-span="2"])):is(:focus-within, :has(+ *:focus-within))) {
@@ -1224,20 +1229,8 @@
   }
 
   :where(:is([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])[data-part="row"]) {
-    :where(&:has(> :is([rowspan="2"], [data-row-span="2"])):is([aria-selected="true"], :has([data-part$="selection-control"]:checked), :has(> [data-current]), :has(+ *[aria-selected="true"]), :has(+ * [data-part$="selection-control"]:checked), :has(+ * > [data-current]))) {
-      &, & + *, & > :is([rowspan], [data-row-span])[data-part="cell"] { background: var(--opus-color-accent-soft); }
-    }
-    :where(&:has(> :is([rowspan="3"], [data-row-span="3"])):is([aria-selected="true"], :has([data-part$="selection-control"]:checked), :has(> [data-current]), :has(+ *[aria-selected="true"]), :has(+ * [data-part$="selection-control"]:checked), :has(+ * > [data-current]), :has(+ * + *[aria-selected="true"]), :has(+ * + * [data-part$="selection-control"]:checked), :has(+ * + * > [data-current]))) {
-      &, & + *, & + * + *, & > :is([rowspan], [data-row-span])[data-part="cell"] { background: var(--opus-color-accent-soft); }
-    }
-    :where(&:has(> :is([rowspan="4"], [data-row-span="4"])):is([aria-selected="true"], :has([data-part$="selection-control"]:checked), :has(> [data-current]), :has(+ *[aria-selected="true"]), :has(+ * [data-part$="selection-control"]:checked), :has(+ * > [data-current]), :has(+ * + *[aria-selected="true"]), :has(+ * + * [data-part$="selection-control"]:checked), :has(+ * + * > [data-current]), :has(+ * + * + *[aria-selected="true"]), :has(+ * + * + * [data-part$="selection-control"]:checked), :has(+ * + * + * > [data-current]))) {
-      &, & + *, & + * + *, & + * + * + *, & > :is([rowspan], [data-row-span])[data-part="cell"] { background: var(--opus-color-accent-soft); }
-    }
-    :where(&:has(> :is([rowspan="5"], [data-row-span="5"])):is([aria-selected="true"], :has([data-part$="selection-control"]:checked), :has(> [data-current]), :has(+ *[aria-selected="true"]), :has(+ * [data-part$="selection-control"]:checked), :has(+ * > [data-current]), :has(+ * + *[aria-selected="true"]), :has(+ * + * [data-part$="selection-control"]:checked), :has(+ * + * > [data-current]), :has(+ * + * + *[aria-selected="true"]), :has(+ * + * + * [data-part$="selection-control"]:checked), :has(+ * + * + * > [data-current]), :has(+ * + * + * + *[aria-selected="true"]), :has(+ * + * + * + * [data-part$="selection-control"]:checked), :has(+ * + * + * + * > [data-current]))) {
-      &, & + *, & + * + *, & + * + * + *, & + * + * + * + *, & > :is([rowspan], [data-row-span])[data-part="cell"] { background: var(--opus-color-accent-soft); }
-    }
-    :where(&:has(> :is([rowspan="6"], [data-row-span="6"])):is([aria-selected="true"], :has([data-part$="selection-control"]:checked), :has(> [data-current]), :has(+ *[aria-selected="true"]), :has(+ * [data-part$="selection-control"]:checked), :has(+ * > [data-current]), :has(+ * + *[aria-selected="true"]), :has(+ * + * [data-part$="selection-control"]:checked), :has(+ * + * > [data-current]), :has(+ * + * + *[aria-selected="true"]), :has(+ * + * + * [data-part$="selection-control"]:checked), :has(+ * + * + * > [data-current]), :has(+ * + * + * + *[aria-selected="true"]), :has(+ * + * + * + * [data-part$="selection-control"]:checked), :has(+ * + * + * + * > [data-current]), :has(+ * + * + * + * + *[aria-selected="true"]), :has(+ * + * + * + * + * [data-part$="selection-control"]:checked), :has(+ * + * + * + * + * > [data-current]))) {
-      &, & + *, & + * + *, & + * + * + *, & + * + * + * + *, & + * + * + * + * + *, & > :is([rowspan], [data-row-span])[data-part="cell"] { background: var(--opus-color-accent-soft); }
+    :where(&[data-span-active]) {
+      &, & > :is([rowspan], [data-row-span])[data-part="cell"] { background: var(--opus-color-accent-soft); }
     }
   }
 

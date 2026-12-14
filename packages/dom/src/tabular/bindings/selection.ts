@@ -25,6 +25,18 @@ export function rowSelected(selection: TabularRowSelection, rowID: TabularRowID)
 }
 
 /**
+ * The rows whose selected state can differ between two selections of the same kind: the rows each one names, which
+ * is every row that can have changed, or null when the kind changed and any row can have.
+ */
+export function selectionDelta(previous: TabularRowSelection, next: TabularRowSelection): readonly [before: readonly TabularRowID[], after: readonly TabularRowID[]] | null {
+  if (previous.kind !== next.kind) return null
+  return [
+    previous.kind === 'explicit-rows' ? previous.rowIDs : previous.excludedRowIDs,
+    next.kind === 'explicit-rows' ? next.rowIDs : next.excludedRowIDs,
+  ]
+}
+
+/**
  * The event one row activation sends: Shift extends the range from Tabular's anchor, which only a mode
  * that holds many rows accepts, and any other activation toggles the row.
  */

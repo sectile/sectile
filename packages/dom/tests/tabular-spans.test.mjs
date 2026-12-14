@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Window } from 'happy-dom'
 import { createTabularViewResponse } from '@sectile/tabular/source'
-import { createDataTable, getDataTableCellAttributes } from '../.verification-dist/tabular/data-table.js'
-import { createDataGrid, getTabularGridCellAttributes } from '../.verification-dist/tabular/data-grid.js'
+import { createDataTable, getDataTableCellAttributes, getDataTableRowAttributes } from '../.verification-dist/tabular/data-table.js'
+import { createDataGrid, getTabularGridCellAttributes, getTabularGridRowAttributes } from '../.verification-dist/tabular/data-grid.js'
 
 const columns = [
   { id: 'group', rowSpan: { kind: 'equal-adjacent' } },
@@ -19,7 +19,7 @@ const rows = [
 const ids = ['group', 'name', 'score']
 const pendingOf = (connection) => (connection.getSnapshot().tabular ?? connection.getSnapshot()).state.requestState.pendingRequest
 
-function mount(create, options = {}) {
+function mount(create, options = {}, data = rows) {
   const window = new Window()
   const { document } = window
   const table = create === createDataTable
@@ -28,9 +28,9 @@ function mount(create, options = {}) {
   const connection = table
     ? create({ columns, spanPolicies, table: root, ...options })
     : create({ columns, spanPolicies, root, ...options })
-  assert.equal(connection.synchronizeView(createTabularViewResponse(pendingOf(connection), { columns, rows })).ok, true)
+  assert.equal(connection.synchronizeView(createTabularViewResponse(pendingOf(connection), { columns, rows: data })).ok, true)
   const cells = new Map()
-  for (const rowID of ['a', 'b', 'c']) {
+  for (const { id: rowID } of data) {
     const row = document.createElement(table ? 'tr' : 'div')
     root.append(row)
     assert.equal(connection.registerRow(row, { rowID }).ok, true)
@@ -99,4 +99,59 @@ test('DOM spans: a grid without a span declaration writes no span attribute', ()
   assert.equal(connection.registerCell(element, { cell: { rowID: 'r', columnID: 'a' } }).ok, true)
   for (const name of ['aria-rowspan', 'aria-colspan', 'data-row-span', 'data-column-span', 'data-covered']) assert.equal(element.hasAttribute(name), false)
   connection.disconnect()
+})
+
+// Rows a, b and c merge in `group`, row d stands alone.
+const grouped = [
+  { kind: 'leaf', id: 'a', cells: { group: 'G', name: 'Alpha', score: 1 } },
+  { kind: 'leaf', id: 'b', cells: { group: 'G', name: 'Beta', score: 2 } },
+  { kind: 'leaf', id: 'c', cells: { group: 'G', name: 'Gamma', score: 3 } },
+  { kind: 'leaf', id: 'd', cells: { group: 'H', name: 'Delta', score: 4 } },
+]
+const marked = (cells) => ['a', 'b', 'c', 'd'].filter((id) => cells.get(`${id}:group`).parentElement.hasAttribute('data-span-active'))
+
+test('DOM spans DataGrid: the rows of a merged group are marked while the cursor or a selected row is in the group', () => {
+  const { connection, cells } = mount(createDataGrid, { selectionMode: 'multiple' }, grouped)
+  assert.deepEqual(marked(cells), [], 'a group at rest marks nothing')
+  connection.handleEvent({ type: 'focus-cell', cell: { rowID: 'b', columnID: 'name' } })
+  assert.deepEqual(marked(cells), ['a', 'b', 'c'], 'the cursor on a covered row marks the owner, the covered rows, and no other row')
+  connection.handleEvent({ type: 'focus-cell', cell: { rowID: 'd', columnID: 'name' } })
+  assert.deepEqual(marked(cells), [], 'the cursor leaving the group clears it')
+  connection.handleEvent({ type: 'toggle-row-selection', rowID: 'c' })
+  assert.deepEqual(marked(cells), ['a', 'b', 'c'], 'a selected row of the group marks the group')
+  connection.handleEvent({ type: 'toggle-row-selection', rowID: 'd' })
+  assert.deepEqual(marked(cells), ['a', 'b', 'c'], 'a selected row outside the group marks nothing more')
+  connection.handleEvent({ type: 'toggle-row-selection', rowID: 'c' })
+  assert.deepEqual(marked(cells), [], 'deselecting the last selected row of the group clears it')
+  connection.disconnect()
+})
+
+test('DOM spans DataTable: the rows of a merged group are marked while a row of the group is selected', () => {
+  const { connection, cells } = mount(createDataTable, { selectionMode: 'multiple' }, grouped)
+  assert.deepEqual(marked(cells), [])
+  connection.handleEvent({ type: 'toggle-row-selection', rowID: 'b' })
+  assert.deepEqual(marked(cells), ['a', 'b', 'c'])
+  assert.deepEqual(['a', 'b', 'c', 'd'].map((id) => cells.get(`${id}:group`).parentElement.hasAttribute('data-selected')), [false, true, false, false], 'a native table row states its selection, which has no aria-selected')
+  connection.handleEvent({ type: 'toggle-row-selection', rowID: 'd' })
+  assert.deepEqual(marked(cells), ['a', 'b', 'c'])
+  connection.handleEvent({ type: 'toggle-row-selection', rowID: 'b' })
+  assert.deepEqual(marked(cells), [])
+  connection.disconnect()
+})
+
+test('DOM spans: server rendering and hydration state the same group marker', () => {
+  const grid = mount(createDataGrid, { selectionMode: 'multiple' }, grouped)
+  grid.connection.handleEvent({ type: 'toggle-row-selection', rowID: 'b' })
+  const context = { profile: 'data-grid', snapshot: grid.connection.getSnapshot(), projection: grid.connection.getProjection() }
+  assert.deepEqual(['a', 'b', 'c', 'd'].map((rowID) => getTabularGridRowAttributes(context, { rowID })['data-span-active']), ['', '', '', undefined])
+  assert.deepEqual(marked(grid.cells), ['a', 'b', 'c'], 'the connection writes what the attributes state')
+  const table = mount(createDataTable, { selectionMode: 'multiple' }, grouped)
+  table.connection.handleEvent({ type: 'toggle-row-selection', rowID: 'c' })
+  const snapshot = table.connection.getSnapshot()
+  const spans = table.connection.getProjection().spans
+  assert.deepEqual(['a', 'b', 'c', 'd'].map((rowID) => getDataTableRowAttributes(snapshot, { rowID, spans })['data-span-active']), ['', '', '', undefined])
+  assert.equal(getDataTableRowAttributes(snapshot, { rowID: 'a' })['data-span-active'], undefined, 'without the merged cells no row is in a group')
+  assert.deepEqual(marked(table.cells), ['a', 'b', 'c'])
+  grid.connection.disconnect()
+  table.connection.disconnect()
 })

@@ -79,6 +79,7 @@ import {
   gridRootAttributes,
   gridColumnHeaderAttributes,
   gridRowAttributes,
+  gridSpanGroupRows,
   gridCellAttributes,
   gridDetailCellAttributes,
   gridDetailDisclosureAttributes,
@@ -117,7 +118,9 @@ import {
   rowSelectionDisabled,
   bindRowSelectionActivation,
   prepareBulkSelectionBinding,
+  selectionDelta,
 } from '../bindings/selection.js'
+import { type SpanGroupHost, projectSpanGroups, spanGroupActive, writeSpanGroupMarker } from '../bindings/span-groups.js'
 
 interface GridDOMEditorRegistration {
   readonly element: TabularDOMEditorElement
@@ -135,7 +138,7 @@ type GridDOMCellRegistration = [key: string, element: HTMLElement, options: Grid
 
 const NO_ROWS: ReadonlyMap<TabularRowID | TabularGroupID, GridDOMRowLookup> = new Map()
 const NO_COLUMNS: ReadonlyMap<TabularColumnID, number> = new Map()
-const ROW_ATTRIBUTES = ['aria-rowindex', 'aria-disabled', 'aria-selected', 'aria-level', 'aria-expanded', 'aria-posinset', 'aria-setsize', 'data-state', 'aria-busy'] as const
+const ROW_ATTRIBUTES = ['aria-rowindex', 'aria-disabled', 'aria-selected', 'data-span-active', 'aria-level', 'aria-expanded', 'aria-posinset', 'aria-setsize', 'data-state', 'aria-busy'] as const
 const CELL_STATE_ATTRIBUTES = ['data-state', 'aria-busy'] as const
 const CELL_STATE_ATTRIBUTES_WITH_ERROR = ['data-state', 'aria-busy', 'aria-describedby'] as const
 const DETAIL_ROW_ATTRIBUTES = ['id', 'aria-rowindex'] as const
@@ -1049,10 +1052,19 @@ export class DOMTabularGrid<
     if (!force && !rowsChanged && groupStatuses !== this.#appliedGroupStatuses) this.#refreshGroupStates(this.#appliedGroupStatuses, groupStatuses, projection)
     this.#appliedGroupStatuses = groupStatuses
     // The stop follows the cursor at once, and a render that projects the cells writes every tab index again from `#stop`.
-    if (projectCells || !sameCursorTarget(previous.cursor.current, projection.cursor.current)) this.#applyStop()
-    if (!force && !rowsChanged && previous.rowSelection !== projection.rowSelection) {
-      this.#refreshSelection(previous.rowSelection, projection.rowSelection, !projectCells)
+    const cursorMoved = !sameCursorTarget(previous.cursor.current, projection.cursor.current)
+    if (projectCells || cursorMoved) this.#applyStop()
+    // Rows of a merged group state that it holds the cursor or a selected row. Rows written above already carry the
+    // current marker; otherwise only the groups of the rows whose state changed are marked again.
+    const spanRows: TabularRowID[] | null = projection.spans.count > 0 && !force && !rowsChanged && previous.spans === projection.spans ? [] : null
+    if (spanRows !== null && cursorMoved) {
+      for (const target of [previous.cursor.current, projection.cursor.current]) if (target !== null && !('kind' in target)) spanRows.push(target.rowID)
     }
+    if (!force && !rowsChanged && previous.rowSelection !== projection.rowSelection) {
+      this.#refreshSelection(previous.rowSelection, projection.rowSelection, !projectCells, spanRows)
+    }
+    if (spanRows !== null) projectSpanGroups(this.#spanGroupHost(projection), spanRows)
+    else if (!force && !rowsChanged && previous.spans !== projection.spans) this.#refreshSpanMarkers(projection)
     this.#appliedProjection = projection
     this.#appliedColumnSizes = sizes
     this.#appliedView = view
@@ -1085,11 +1097,30 @@ export class DOMTabularGrid<
     return 'kind' in target ? this.#detailCells.get(target.rowID)?.element : this.#cells.get(cellKey(target))?.[1]
   }
 
-  #refreshSelection(previous: TabularRowSelection, next: TabularRowSelection, updateCells: boolean): void {
+  #spanGroupHost(projection: Projection): SpanGroupHost {
+    return {
+      ...gridSpanGroupRows(projection),
+      indexOf: rowID => this.#projectedRowsByID.get(rowID)?.[1],
+      write: (rowID, marked) => writeSpanGroupMarker(this.#rows.get(rowID)?.element, marked),
+    }
+  }
+
+  /** Marks every mounted row again after the merged cells changed, which can move a row in or out of a group. */
+  #refreshSpanMarkers(projection: Projection): void {
+    const rows = gridSpanGroupRows(projection)
+    for (const [rowID, registration] of this.#rows) {
+      const index = this.#projectedRowsByID.get(rowID)?.[1]
+      writeSpanGroupMarker(registration.element, index !== undefined && projection.spans.count > 0 && spanGroupActive(rows, rowID, index))
+    }
+  }
+
+  /** `changed` receives each row whose selected state changed, for the groups it belongs to. */
+  #refreshSelection(previous: TabularRowSelection, next: TabularRowSelection, updateCells: boolean, changed: TabularRowID[] | null): void {
     const update = (rowID: TabularRowID): void => {
       if (this.#projectedRowsByID.get(rowID)?.[0].row.kind !== 'leaf') return
       const selected = rowSelected(next, rowID)
       if (selected === rowSelected(previous, rowID)) return
+      changed?.push(rowID)
       const value = String(selected)
       this.#rows.get(rowID)?.element.setAttribute('aria-selected', value)
       const cells = this.#cellsByRow.get(rowID)
@@ -1097,15 +1128,14 @@ export class DOMTabularGrid<
         for (const registration of cells) registration[1].setAttribute('aria-selected', value)
       }
     }
-    if (previous.kind !== next.kind) {
+    const delta = selectionDelta(previous, next)
+    if (delta === null) {
       for (const id of this.#rows.keys()) update(id)
       if (updateCells) for (const id of this.#cellsByRow.keys()) if (!this.#rows.has(id)) update(id)
       return
     }
-    const before = previous.kind === 'explicit-rows' ? previous.rowIDs : previous.excludedRowIDs
-    const after = next.kind === 'explicit-rows' ? next.rowIDs : next.excludedRowIDs
-    for (const id of before) update(id)
-    for (const id of after) update(id)
+    for (const id of delta[0]) update(id)
+    for (const id of delta[1]) update(id)
   }
 
   public disconnect(): void {

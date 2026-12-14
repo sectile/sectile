@@ -213,8 +213,10 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
               onClose: onClose as ((value: string) => void) | undefined,
               onReorder: onReorder as ((values: readonly string[]) => void) | undefined,
             }, { actions: slots.actions }) : h(parts.list, { label, ...(props.size && controlRecipe({ size: props.size }).root) }, () => [
-              ...items.map(item => h(parts.trigger, {
+              ...items.map((item, index) => h(parts.trigger, {
                 key: item.value, value: item.value, 'data-opus-segment': parts.thumb ? item.value : undefined,
+                // A step before the selected one is complete; the stylesheet reads this marker instead of looking ahead to the selected sibling.
+                'data-opus-complete': parts.actions && index < values.indexOf(state.value) ? '' : undefined,
                 ...interactionStyleAttributes({ selected: state.value === item.value, readonly: state.readonly, disabled: state.disabled }),
               }, () => parts.thumb ? renderSegmentLabel(item) : item.icon
                 ? h('span', { class: 'opus-tabbed-item__label' }, [h(UIItemIcon, { icon: item.icon }), item.label]) : item.label)),

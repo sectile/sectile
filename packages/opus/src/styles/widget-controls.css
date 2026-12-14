@@ -264,7 +264,7 @@
   color: var(--opus-color-on-accent);
 }
 
-:where(.opus-stepper__list) > :where([role="tab"]:has(~ [aria-selected="true"]))::before {
+:where(.opus-stepper__list) > :where([role="tab"][data-opus-complete])::before {
   border-color: var(--opus-color-accent);
   background: var(--opus-color-accent-soft);
   color: var(--opus-color-accent);

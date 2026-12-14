@@ -42,6 +42,7 @@ import {
   sortTriggerAttributes,
 } from '../projection.js'
 import { rowSelected } from '../bindings/selection.js'
+import { type SpanGroupRows, spanGroupActive } from '../bindings/span-groups.js'
 
 /** A projected row, its index in the projection, its place among siblings, and its absolute zero-based body position. */
 export type GridDOMRowLookup = readonly [row: GridDOMRow, index: number, positionInSet: number, setSize: number, position: number]
@@ -246,6 +247,17 @@ export function gridColumnHeaderAttributes(
   }
 }
 
+/** The rows a merged group reads: the projection's rows in order, and the cursor's row or a selected row as active. */
+export function gridSpanGroupRows(projection: GridDOMProjection): SpanGroupRows {
+  const current = projection.cursor.current
+  const cursorRowID = current !== null && !('kind' in current) ? current.rowID : null
+  return {
+    spans: projection.spans,
+    rowIDAt: index => projection.rows[index]?.rowID,
+    active: rowID => rowID === cursorRowID || rowSelected(projection.rowSelection, rowID),
+  }
+}
+
 export function gridRowAttributes(
   projection: GridDOMProjection,
   lookup: GridDOMRowLookup | undefined,
@@ -269,6 +281,8 @@ export function gridRowAttributes(
     'aria-disabled': String(disabled === true),
     // A grid that cannot select states no selection.
     'aria-selected': row?.row.kind === 'leaf' && projection.selection.mode !== 'none' ? String(rowSelected(projection.rowSelection, row.row.id)) : undefined,
+    // A row of a merged group states when the group holds the cursor or a selected row, for the stylesheet to paint it.
+    'data-span-active': lookup !== undefined && projection.spans.count > 0 && lookup[0].row.kind === 'leaf' && spanGroupActive(gridSpanGroupRows(projection), lookup[0].rowID, lookup[1]) ? '' : undefined,
     'aria-level': hierarchy ? String(lookup[0].depth + 1) : undefined,
     'aria-expanded': hierarchy && lookup[0].row.kind === 'group' ? String(lookup[0].row.expanded) : undefined,
     'aria-posinset': hierarchy ? String(lookup[2]) : undefined,
