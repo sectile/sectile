@@ -6,12 +6,16 @@ import { pathToFileURL } from 'node:url'
 
 // Opus user-facing copy separates titles, states, and values with structure, not a middle dot.
 export const copyScopes = ['packages/opus', 'apps/docs']
-// The documentation tree is prose: only Markdown outside fenced blocks and inline code is checked, because a literal
-// in code (a unit separator, a format literal, a sample string) is behavior, not copy.
+// The documentation tree is checked in every Markdown line, code samples included. A line that must keep the
+// character, such as one that names a parser token, is exempted by a standalone comment on the line above it that
+// states why:
+//   <!-- check-copy-ignore-next-line: <reason> -->
+// A directive with no reason, a directive that is not exactly that standalone line, and a directive whose next line
+// is not flagged are failures themselves, so an exemption cannot rot.
 export const proseScopes = ['docs']
 const markdownFile = /\.mdx?$/iu
-const fenceLine = /^ {0,3}(`{3,}|~{3,})/u
-const inlineCode = /(`+)(?!`).*?(?<!`)\1(?!`)/gu
+const ignoreMarker = 'check-copy-ignore-next-line'
+const ignoreDirective = /^<!-- check-copy-ignore-next-line: (\S(?:.*\S)?) -->$/u
 const textFile = /\.(?:[cm]?[jt]sx?|vue|mdx?|mdc|html?|css|svg|jsonc?|ya?ml|toml|txt)$/iu
 const middleDot = String.fromCodePoint(0x00b7)
 const encodedMiddleDot = /&(?:middot|centerdot);|&#(?:0*183(?!\d)|x0*b7(?![\da-f]));?|\\(?:u(?:00b7|\{0*b7\})|xb7)/iu
@@ -27,21 +31,18 @@ export function middleDotLines(path, content) {
   return lines
 }
 
-/** Return the 1-based lines of one Markdown file whose prose, outside fenced blocks and inline code, contains a middle dot. */
+/**
+ * Return the 1-based lines of one Markdown file that fail the docs check: a middle dot that no directive exempts, or a
+ * directive that is malformed, has no reason, or exempts nothing.
+ */
 export function proseMiddleDotLines(path, content) {
   if (!markdownFile.test(path)) return []
-  let fence
-  const prose = content.split('\n').map((line) => {
-    const marker = fenceLine.exec(line)?.[1]
-    if (fence === undefined) {
-      if (marker === undefined) return line.replace(inlineCode, '')
-      fence = marker
-      return ''
-    }
-    if (marker !== undefined && marker[0] === fence[0] && marker.length >= fence.length && line.trim() === marker) fence = undefined
-    return ''
-  })
-  return middleDotLines(path, prose.join('\n'))
+  const failures = new Set(middleDotLines(path, content))
+  for (const [index, line] of content.split('\n').entries()) {
+    if (!line.includes(ignoreMarker)) continue
+    if (!ignoreDirective.test(line) || !failures.delete(index + 2)) failures.add(index + 1)
+  }
+  return [...failures].sort((a, b) => a - b)
 }
 
 function trackedPaths(root, scopes) {
@@ -67,7 +68,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     }
   }
   if (failures.length > 0) {
-    process.stderr.write(`${failures.join('\n')}\nMiddle dots (U+00B7) blur the hierarchy of titles, states, and values. Split distinct information into titles, badges, or lists; within a sentence, use conjunctions or commas.\n`)
+    process.stderr.write(`${failures.join('\n')}\nMiddle dots (U+00B7) blur the hierarchy of titles, states, and values. Split distinct information into titles, badges, or lists; within a sentence, use conjunctions or commas. In docs prose, only a standalone "<!-- check-copy-ignore-next-line: reason -->" line with a reason above a flagged line exempts it.\n`)
     process.exitCode = 1
   }
 }

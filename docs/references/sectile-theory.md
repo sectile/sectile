@@ -3826,6 +3826,7 @@ target = (canonical - target.offset) / target.scale
 
 표준 catalog는 길이, 넓이, 부피, 질량, 시간, 온도, 속도, 가속도, information 단위를 제공한다. `createMetricUnitSystem`과 `createImperialUnitSystem`은 각 차원의 기본 표시 단위와 selector 순서를 정하는 preference profile이다. profile은 입력을 제한하는 allowlist가 아니다. 사용자가 profile 밖의 호환 단위를 명시하면 그 선택을 보존한다.
 
+<!-- check-copy-ignore-next-line: the unit expression grammar accepts U+00B7 as the multiplication separator (packages/core/src/units.ts), so the sentence must name it -->
 단위 표현 parser는 whitespace, `*`, `·`, `/`, `^n`, Unicode superscript를 합성한다. 예를 들어 `kg·m²/s^2`, `m/s²`를 같은 차원 algebra로 정규화한다. offset이 있는 affine 단위는 `°C`처럼 단독 지수 1일 때만 허용하며 compound에 들어가면 실패한다. 모든 단위 token과 alias는 registry 안에서 모호하지 않아야 한다.
 
 표시 단위 변경은 물리량을 바꾸지 않고 input text만 새 단위로 다시 투영한다. commit은 `150cm`, `100-20% cm`, `9.8 m/s²`처럼 숫자 또는 계산식 뒤에 붙은 단위 표현을 읽어 canonical unit으로 정규화한다. suffix가 없으면 현재 표시 단위를 사용한다. `min`과 `max`도 canonical unit 기준이다. DOM은 profile에 따른 unit option과 native text/IME binding을 소유하고, terminal은 동일한 reducer에 caret 편집과 단위 순환을 투영한다.
