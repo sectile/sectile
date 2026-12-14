@@ -124,6 +124,12 @@ export interface SequenceReorderOptions<ID extends StableID = StableID>
    * travels this far across the axis is released to scrolling.
    */
   readonly activationDistance?: number
+  /**
+   * Where an item sits for choosing the drop gap, in viewport coordinates; defaults to its bounding rectangle. A host
+   * that moves items while a drag is in progress returns their places before the move, so the gap the pointer
+   * chooses does not depend on the movement it causes.
+   */
+  readonly itemRect?: (element: HTMLElement) => { readonly left: number; readonly top: number; readonly width: number; readonly height: number }
   readonly onOrderChange?: (ids: readonly ID[]) => void
 }
 
@@ -351,6 +357,10 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
   protected readonly presentational: boolean
   #drag: { readonly id: ID; readonly pointerID: number; readonly revision: number } | null = null
   readonly #activationDistance: number
+  readonly #itemRect: SequenceReorderOptions['itemRect']
+  protected rectOf(element: HTMLElement): { readonly left: number; readonly top: number; readonly width: number; readonly height: number } {
+    return this.#itemRect?.(element) ?? element.getBoundingClientRect()
+  }
   /** A press waiting to travel the activation distance; the platform still owns it. */
   #pending: { readonly id: ID; readonly item: HTMLElement; readonly origin: HTMLElement; readonly pointerID: number; readonly x: number; readonly y: number } | undefined
   #target: DropTarget<ID> | null = null
@@ -376,7 +386,7 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
   protected get interactionDisabled(): boolean { return this.#disabled }
 
   protected constructor(
-    options: ReorderHostOptions<ID> & Pick<SequenceReorderOptions<ID>, 'semantics' | 'activationDistance'>,
+    options: ReorderHostOptions<ID> & Pick<SequenceReorderOptions<ID>, 'semantics' | 'activationDistance' | 'itemRect'>,
     runtime: SemanticController<State, Event, unknown>,
     managed = false,
     readOnly?: boolean,
@@ -392,6 +402,7 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
     this.#keyboardMode = options.keyboardMode ?? 'immediate'
     this.presentational = options.semantics === 'none'
     this.#activationDistance = options.activationDistance ?? 0
+    this.#itemRect = options.itemRect
     this.#onInteractionChange = options.onInteractionChange
     this.#getSourceIDs = options.getSourceIDs
     this.#onSelectionToggle = options.onSelectionToggle
@@ -762,7 +773,7 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
     return id === null ? null : this.itemTarget(id, event)
   }
   protected itemTarget(id: ID, event: PointerLocation, axis = this.orientation, element = this.elements.get(id)): ItemTarget<ID> | null {
-    if (!element) return null; const rect = element.getBoundingClientRect()
+    if (!element) return null; const rect = this.rectOf(element)
     return { kind: 'item', id, before: axis === 'horizontal' ? event.clientX < rect.left + rect.width / 2 : event.clientY < rect.top + rect.height / 2 }
   }
   protected invalidateTarget(target: DropTarget<ID>): void { if (this.#target === target) this.clearDrag() }
@@ -791,7 +802,7 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
     const coordinate = this.orientation === 'horizontal' ? event.clientX : event.clientY
     let nearest: { readonly id: ID; readonly distance: number } | null = null
     for (const [id, element] of this.elements) {
-      const rect = element.getBoundingClientRect()
+      const rect = this.rectOf(element)
       const midpoint = this.orientation === 'horizontal'
         ? rect.left + rect.width / 2
         : rect.top + rect.height / 2

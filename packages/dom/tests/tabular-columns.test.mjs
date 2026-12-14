@@ -542,6 +542,42 @@ test('DOM column reorder drag marks a gap Tabular would refuse and leaves the or
   connection.disconnect()
 })
 
+test('DOM column reorder drag lifts the column, opens the gap by moving the passed columns aside, and releases after the drop is rendered', () => {
+  const env = setup()
+  const { connection, headers, cells, root } = mountGrid(env)
+  root.getBoundingClientRect = () => ({ left: 0, right: 400, top: 0, bottom: 200, width: 400, height: 200, x: 0, y: 0, toJSON: () => ({}) })
+  const release = []
+  let index = 0
+  for (const [columnID, header] of headers) {
+    const left = index++ * 100
+    header.getBoundingClientRect = () => ({ left, right: left + 100, top: 0, bottom: 40, width: 100, height: 40, x: left, y: 0, toJSON: () => ({}) })
+    release.push(connection.bindColumnReorder(header, { columnID }))
+  }
+  const pointer = (type, clientX) => (type === 'pointerdown' ? headers.get('a') : root).dispatchEvent(new env.window.PointerEvent(type, { button: 0, buttons: type === 'pointerup' ? 0 : 1, isPrimary: true, pointerId: 1, clientX, clientY: 10, bubbles: true, cancelable: true }))
+  const shifts = () => ['a', 'b', 'c', 'd'].map((id) => headers.get(id).getAttribute('data-reorder-shift') ?? '-').join('')
+  const none = '----'
+  pointer('pointerdown', 50)
+  pointer('pointermove', 260)
+  assert.equal(headers.get('a').hasAttribute('data-reorder-lifted'), true, 'the header is lifted')
+  assert.equal(cells.get('a').hasAttribute('data-reorder-lifted'), true, 'so are the cells of its column')
+  assert.equal(property(root, '--sectile-reorder-size'), '100px')
+  assert.equal(property(root, '--sectile-reorder-dx'), '210px', 'the column follows the pointer from where it was pressed')
+  assert.equal(shifts(), '-leftleft-', 'the columns the gap passes move toward the start')
+  assert.equal(cells.get('b').getAttribute('data-reorder-shift'), 'left', 'and so do their cells')
+  pointer('pointermove', 2000)
+  assert.equal(property(root, '--sectile-reorder-dx'), '300px', 'the lift stays inside the table')
+  pointer('pointermove', 10)
+  assert.equal(shifts(), none, 'a gap at the column itself moves nothing')
+  pointer('pointermove', 260)
+  pointer('pointerup', 260)
+  assert.equal(headers.get('a').hasAttribute('data-reorder-lifted'), true, 'the lift stays until the new order is rendered')
+  env.flush()
+  assert.equal([...headers.values(), ...cells.values()].some((element) => element.hasAttribute('data-reorder-lifted') || element.hasAttribute('data-reorder-shift')), false)
+  assert.equal(property(root, '--sectile-reorder-dx'), '')
+  for (const dispose of release) dispose()
+  connection.disconnect()
+})
+
 test('DOM column reorder drag judges header groups declared at creation before the first view', () => {
   const env = setup()
   const headerNodes = [

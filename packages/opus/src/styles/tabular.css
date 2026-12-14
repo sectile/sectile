@@ -732,10 +732,42 @@
     }
 
     &:where([data-part="column-header"][data-reorder-source="pointer"]) {
-      outline: 1px dashed var(--opus-color-border-hover);
-      outline-offset: -1px;
-      opacity: 0.34;
       cursor: grabbing;
+    }
+
+    /*
+     * The column being dragged is lifted: its header and cells follow the pointer (`--sectile-reorder-dx`, written
+     * on the root) over the others, and the columns the gap passes slide aside by its width. The marks come from
+     * the DOM connection and are removed once the new order is rendered, so a drop does not move anything twice.
+     */
+    &:where([data-reorder-lifted]) {
+      position: relative;
+      z-index: 5;
+      transform: translateX(var(--sectile-reorder-dx, 0px));
+      background-color: var(--opus-color-surface);
+      box-shadow: var(--opus-shadow-elevated);
+      cursor: grabbing;
+      transition: none;
+    }
+
+    &:where([data-pinned][data-reorder-lifted]) {
+      position: sticky;
+    }
+
+    &:where([data-reorder-shift]) {
+      transition: transform var(--opus-motion-standard) var(--opus-ease-out);
+    }
+
+    &:where([data-reorder-shift="left"]) {
+      transform: translateX(calc(-1 * var(--sectile-reorder-size, 0px)));
+    }
+
+    &:where([data-reorder-shift="right"]) {
+      transform: translateX(var(--sectile-reorder-size, 0px));
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      &:where([data-reorder-shift]) { transition: none; }
     }
 
     &:where([data-part="column-header"][data-reorder-source="keyboard"]) {
@@ -744,7 +776,8 @@
       box-shadow: var(--opus-shadow-elevated);
     }
 
-    &:where([data-part="column-header"][data-reorder-drop])::before {
+    /* A gap that is open shows by the columns moving aside; the line remains for a gap Tabular would refuse. */
+    &:where([data-part="column-header"][data-reorder-drop][data-reorder-drop-allowed="false"])::before {
       content: "";
       position: absolute;
       inset-block: 0;

@@ -19,11 +19,19 @@ test('the whole table stays unselectable and grabbing while a drag is in progres
   assert.match(body, /cursor: grabbing;/)
 })
 
-test('the dragged header is the dashed, faded source of Opus Reorder and the gap line turns danger when blocked', () => {
-  // The numbers come from the Reorder source rule, so the two stay one look.
-  assert.match(rule(reorder, ':where([data-opus-reorder-source="pointer"])'), /opacity: 0\.34;/)
-  const source = rule(css, '&:where([data-part="column-header"][data-reorder-source="pointer"])')
-  assert.match(source, /outline: 1px dashed/)
-  assert.match(source, /opacity: 0\.34;/)
+test('the dragged column is lifted over the others and the columns the gap passes slide aside by its width', () => {
+  const lifted = rule(css, '&:where([data-reorder-lifted])')
+  assert.match(lifted, /transform: translateX\(var\(--sectile-reorder-dx, 0px\)\);/)
+  assert.match(lifted, /z-index: 5;/)
+  assert.match(lifted, /transition: none;/)
+  assert.match(rule(css, '&:where([data-reorder-shift])'), /transition: transform var\(--opus-motion-standard\)/)
+  assert.match(rule(css, '&:where([data-reorder-shift="left"])'), /translateX\(calc\(-1 \* var\(--sectile-reorder-size, 0px\)\)\)/)
+  assert.match(rule(css, '&:where([data-reorder-shift="right"])'), /translateX\(var\(--sectile-reorder-size, 0px\)\)/)
+  assert.match(rule(css, '&:where([data-pinned][data-reorder-lifted])'), /position: sticky;/)
+})
+
+test('an open gap shows by the columns moving aside and the gap line remains, in the danger colour, for a refused move', () => {
+  assert.match(reorder, /data-opus-reorder-source="pointer"/)
+  assert.match(rule(css, '&:where([data-part="column-header"][data-reorder-drop][data-reorder-drop-allowed="false"])::before'), /content: "";/)
   assert.match(rule(css, '&:where([data-part="column-header"][data-reorder-drop-allowed="false"])::before'), /var\(--opus-color-danger\)/)
 })

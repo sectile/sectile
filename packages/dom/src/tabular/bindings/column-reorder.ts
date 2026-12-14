@@ -42,6 +42,23 @@ function headingText(header: HTMLElement): string {
 const TEXT_ENTRY ='input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="textbox"]'
 
 /**
+ * The lifted column of a pointer drag. Its header and cells follow the pointer through `--sectile-reorder-dx` on the
+ * root and are marked `data-reorder-lifted`; the columns the gap passes are marked `data-reorder-shift` with the
+ * physical side they move to, by `--sectile-reorder-size`, the lifted column's width. The marks are the whole
+ * projection: a style sheet turns them into movement, and one root property carries the pointer.
+ */
+interface Lift {
+  readonly sourceID: TabularColumnID
+  readonly size: number
+  readonly minimum: number
+  readonly maximum: number
+  originX: number | null
+  gap: string
+  marked: HTMLElement[]
+  shifted: HTMLElement[]
+}
+
+/**
  * Pointer and keyboard reordering of column headers. The pointer drag is the Sequence reorder
  * connection in its controlled form, so it only proposes: Tabular decides, and the order it accepts is
  * written back with `sync`. The keyboard is a header listener, so a move never leaves the header the
@@ -56,6 +73,9 @@ export class ColumnReorder {
   #source: HTMLElement | null = null
   #target: HTMLElement | null = null
   #releaseCapture: (() => void) | null = null
+  #lift: Lift | null = null
+  #places: Map<HTMLElement, { readonly left: number; readonly top: number; readonly width: number; readonly height: number }> | null = null
+  #clearing = 0
   #admitted: { readonly partitions: ColumnPartitions; readonly columnID: TabularColumnID; readonly beforeID: TabularColumnID | null; readonly allowed: boolean } | null = null
 
   public constructor(host: ColumnReorderHost) { this.#host = host }
@@ -129,6 +149,8 @@ export class ColumnReorder {
       controlled: true,
       semantics: 'none',
       activationDistance: 4,
+      // The columns move while one is dragged; the gap is chosen against where they sat when it was lifted.
+      itemRect: (element) => this.#places?.get(element) ?? element.getBoundingClientRect(),
       onInteractionChange: (change) => this.#interaction(change),
     })
     for (const [columnID, item] of this.#items) this.#connection.setItemAttributes(item.element, columnID)
@@ -145,6 +167,7 @@ export class ColumnReorder {
 
   #closeConnection(): void {
     this.#mark(null, null)
+    this.#clearLift()
     this.#releaseCapture?.()
     this.#releaseCapture = null
     this.#connection?.disconnect()
@@ -182,15 +205,104 @@ export class ColumnReorder {
       this.#mark(null, null)
       // The header listener owns the keyboard, so only a pointer drop becomes a move here.
       if (interaction.input === 'pointer' && interaction.sourceID !== null && interaction.allowed) this.#drop(interaction.sourceID, interaction.target?.beforeID ?? null)
+      this.#releaseLift()
       return
     }
-    if (change.type === 'cancel' || change.type === 'end' || source === null) { this.#mark(null, null); return }
-    if (change.type === 'start') { this.#mark(source, null); return }
+    if (change.type === 'cancel' || change.type === 'end' || source === null) { this.#mark(null, null); this.#releaseLift(); return }
+    if (change.type === 'start') {
+      this.#mark(source, null)
+      this.#clearLift()
+      if (interaction.input === 'pointer') this.#raise(interaction.sourceID!, interaction.clientPoint, source)
+      return
+    }
     const before = interaction.target?.beforeID ?? null
     const ids = this.#ids
     const anchor = before !== null ? before : ids[ids.length - 1] ?? null
     const element = anchor === null || anchor === interaction.sourceID ? null : this.#items.get(anchor)?.element ?? null
-    this.#mark(source, element, before !== null ? 'before' : 'after', interaction.allowed && this.#admits(interaction.sourceID!, before))
+    const allowed = interaction.allowed && this.#admits(interaction.sourceID!, before)
+    this.#mark(source, element, before !== null ? 'before' : 'after', allowed)
+    if (interaction.input === 'pointer') {
+      this.#raise(interaction.sourceID!, interaction.clientPoint, source)
+      this.#shift(interaction.sourceID!, before, allowed)
+    }
+  }
+
+  #columnElements(columnID: TabularColumnID): HTMLElement[] {
+    const header = this.#items.get(columnID)?.element
+    const cells = this.#host.root.querySelectorAll<HTMLElement>(`[data-part="cell"][data-column-id="${columnID.replace(/["\\]/g, '\\$&')}"]`)
+    return header === undefined ? Array.from(cells) : [header, ...Array.from(cells)]
+  }
+
+  /** Lifts the dragged column: it follows the pointer, kept inside the root. */
+  #raise(columnID: TabularColumnID, point: { readonly x: number } | null, header: HTMLElement): void {
+    const { root } = this.#host
+    let lift = this.#lift
+    if (lift === null) {
+      const rect = header.getBoundingClientRect()
+      const bounds = root.getBoundingClientRect()
+      this.#places = new Map()
+      for (const { element } of this.#items.values()) {
+        const place = element.getBoundingClientRect()
+        this.#places.set(element, { left: place.left, top: place.top, width: place.width, height: place.height })
+      }
+      lift = { sourceID: columnID, size: rect.width, minimum: bounds.left - rect.left, maximum: bounds.right - rect.right, originX: null, gap: '', marked: this.#columnElements(columnID), shifted: [] }
+      for (const element of lift.marked) element.setAttribute('data-reorder-lifted', '')
+      root.style.setProperty('--sectile-reorder-size', `${rect.width}px`)
+      root.style.setProperty('--sectile-reorder-dx', '0px')
+      this.#lift = lift
+    }
+    if (point === null) return
+    lift.originX ??= point.x
+    const offset = Math.min(Math.max(point.x - lift.originX, lift.minimum), lift.maximum)
+    root.style.setProperty('--sectile-reorder-dx', `${offset}px`)
+  }
+
+  /** Opens the gap: the columns between the lifted one and the gap move aside by its width. */
+  #shift(columnID: TabularColumnID, beforeID: TabularColumnID | null, allowed: boolean): void {
+    const lift = this.#lift
+    if (lift === null) return
+    const ids = this.#ids
+    const from = ids.indexOf(columnID)
+    const to = beforeID === null ? ids.length : ids.indexOf(beforeID)
+    const key = allowed && from >= 0 && to >= 0 ? `${from}:${to}` : ''
+    if (key === lift.gap) return
+    lift.gap = key
+    for (const element of lift.shifted) element.removeAttribute('data-reorder-shift')
+    lift.shifted = []
+    if (key === '') return
+    const rtl = this.#direction === 'rtl'
+    const mark = (index: number, side: 'left' | 'right'): void => {
+      for (const element of this.#columnElements(ids[index]!)) {
+        element.setAttribute('data-reorder-shift', side)
+        lift.shifted.push(element)
+      }
+    }
+    if (to > from + 1) for (let index = from + 1; index < to; index += 1) mark(index, rtl ? 'right' : 'left')
+    else if (to < from) for (let index = to; index < from; index += 1) mark(index, rtl ? 'left' : 'right')
+  }
+
+  /** Removes the lift at once. */
+  #clearLift(): void {
+    const lift = this.#lift
+    if (this.#clearing !== 0) { this.#host.root.ownerDocument.defaultView?.cancelAnimationFrame(this.#clearing); this.#clearing = 0 }
+    this.#places = null
+    if (lift === null) return
+    this.#lift = null
+    for (const element of lift.marked) element.removeAttribute('data-reorder-lifted')
+    for (const element of lift.shifted) element.removeAttribute('data-reorder-shift')
+    this.#host.root.style.removeProperty('--sectile-reorder-size')
+    this.#host.root.style.removeProperty('--sectile-reorder-dx')
+  }
+
+  /**
+   * Removes the lift after the drop is rendered: the accepted order is in the document by the next frame, so the
+   * columns go from their moved places to their new ones without being painted at the old ones in between.
+   */
+  #releaseLift(): void {
+    if (this.#lift === null || this.#clearing !== 0) return
+    const view = this.#host.root.ownerDocument.defaultView
+    if (view === null) { this.#clearLift(); return }
+    this.#clearing = view.requestAnimationFrame(() => { this.#clearing = 0; this.#clearLift() })
   }
 
   /**
