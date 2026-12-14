@@ -21,7 +21,7 @@ applyEvent : State × Event
 명령은 실행 환경에 요청할 작업을 데이터로 설명합니다.
 
 ```text
-focus · scroll · announce · activate · request · clipboard
+focus, scroll, announce, activate, request, clipboard
 ```
 
 브라우저 패키지는 포커스 요청을 DOM 포커스로, 터미널 패키지는 터미널의 현재 위치 이동으로 해석합니다. 실제 작업은 달라도 의미상 같은 결과를 유지할 수 있습니다.
