@@ -1,5 +1,6 @@
 import { ContextMenuContent, ContextMenuRoot, ContextMenuTrigger, MenuButtonContent, MenuButtonRoot, MenuRoot, MenuSeparator, MenuSubContent, MenubarRoot, type MenuRootProps, type MenuRootSlotProps } from '@sectile/vue/menu'
 import type { ContextMenuOpenOptions, ContextMenuRootExpose } from '@sectile/vue/context-menu'
+import { HostPortal } from '@sectile/vue/host-provider'
 import { computed, defineComponent, h, mergeProps, provide, shallowRef, type Component, type ComponentPublicInstance, type InjectionKey, type PropType, type VNodeChild } from 'vue'
 import { hasCustomControlContent } from '../shared/control.attributes'
 import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
@@ -125,7 +126,8 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
               ...(parts.trigger === UIMenuButtonTrigger ? { size: props.size } : {}),
               ...(props.triggerIcon ? { icon: props.triggerIcon } : {}),
             }, () => slots['trigger']?.(state) ?? props.triggerLabel ?? String(attrs['label'] ?? messages.value.menu)),
-            h(parts.content, null, () => renderMenu(state)),
+            // A popup menu leaves its trigger's container, like a popover: a trigger in a clipped cell or scroller keeps its full menu.
+            h(HostPortal, null, () => h(parts.content!, null, () => renderMenu(state))),
           ] : renderMenu(state),
         })
       }
