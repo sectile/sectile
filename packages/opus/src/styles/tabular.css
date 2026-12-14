@@ -374,14 +374,15 @@
   }
 
   /*
-   * A refused edit keeps its frame and tint until the person corrects it or the cell is saved again. The mark is
-   * an outline, not a shadow or border, so it never fights a pin edge's shadow or moves the cell's content.
+   * A refused edit keeps a light tint and a thin line at the cell's edge until the person corrects it or the cell
+   * is saved again. The line is an outline, not a shadow or border, so it never fights a pin edge's shadow or moves
+   * the cell's content.
    */
   :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])
     :where([data-part="cell"]):where([data-state="save-failed"]) {
-    background-color: color-mix(in srgb, var(--opus-color-danger) 8%, var(--opus-color-surface));
-    outline: 2px solid var(--opus-color-danger);
-    outline-offset: -2px;
+    background-color: color-mix(in srgb, var(--opus-color-danger) 6%, var(--opus-color-surface));
+    outline: 1px solid color-mix(in srgb, var(--opus-color-danger) 55%, transparent);
+    outline-offset: -1px;
   }
 
   /*
@@ -630,9 +631,9 @@
       z-index: 6;
       box-sizing: border-box;
       padding: var(--opus-space-xs) var(--opus-tabular-cell-padding);
-      border: 1px solid var(--opus-color-danger);
+      border: 0;
       border-radius: var(--opus-radius-sm);
-      background: var(--opus-color-surface);
+      background: color-mix(in srgb, var(--opus-color-danger) 8%, var(--opus-color-surface));
       box-shadow: var(--opus-shadow-sm, 0 2px 6px rgb(0 0 0 / 12%));
       color: var(--opus-color-danger);
       font-size: var(--opus-font-size-metadata);
