@@ -14,15 +14,15 @@ scope: "finite 또는 명시적으로 resource-bounded인 deterministic logical 
 
 **Renderer-neutral interaction structure, state, text, transition의 결정 폐쇄 명세**
 
-이 문서는 기존 package와 구현을 출발점으로 삼지 않는다. 기존 코드는 이후에 이 명세를 만족하는 candidate model, 회귀 corpus, 성능 비교 대상으로만 사용한다. 이 문서의 목적은 구현 전에 남아 있던 구조적·이론적 의사결정을 모두 닫고, 이후 작업을 **연구가 아니라 구현과 refinement 검증**으로 전환하는 것이다.
+이 문서는 기존 package와 구현을 출발점으로 삼지 않는다. 기존 코드는 이후에 이 명세를 만족하는 candidate model, 회귀 corpus, 성능 비교 대상으로만 사용한다. 이 문서의 목적은 구현 전에 남아 있던 구조적, 이론적 의사결정을 모두 닫고, 이후 작업을 **연구가 아니라 구현과 refinement 검증**으로 전환하는 것이다.
 
 ---
 
 ## 초록
 
-Sectile은 renderer와 host platform에 종속되지 않는 interaction primitive를 제공하려 한다. 초기 후보였던 `sequence`, `range`, `grid`, `tree`가 수학적으로 가장 작은 기저인지, 더 일반적인 `space`나 `graph`로 줄일 수 있는지, selection·text·IME composition·상태 전이가 같은 층의 primitive인지가 핵심 문제였다.
+Sectile은 renderer와 host platform에 종속되지 않는 interaction primitive를 제공하려 한다. 초기 후보였던 `sequence`, `range`, `grid`, `tree`가 수학적으로 가장 작은 기저인지, 더 일반적인 `space`나 `graph`로 줄일 수 있는지, selection, text, IME composition, 상태 전이가 같은 층의 primitive인지가 핵심 문제였다.
 
-조사와 검증 결과, package 수로 표현되는 전역적·유일한 최소 기저는 적절한 목표가 아니라는 결론을 얻었다. 같은 semantic theory는 서로 다른 signature와 sort로 나타낼 수 있고, 모든 유한 구조는 bytes, graph, relation, universal machine으로 encode할 수 있다. 이때 target-specific coordinate, sibling order, numeric metric, text offset law를 parameter나 callback으로 다시 주입하면 package 수만 줄었을 뿐 의미는 제거되지 않는다. 따라서 **encoding 가능성은 public semantic derivation의 증거가 아니다**.[R1][R2][R3][R4]
+조사와 검증 결과, package 수로 표현되는 전역적이고 유일한 최소 기저는 적절한 목표가 아니라는 결론을 얻었다. 같은 semantic theory는 서로 다른 signature와 sort로 나타낼 수 있고, 모든 유한 구조는 bytes, graph, relation, universal machine으로 encode할 수 있다. 이때 target-specific coordinate, sibling order, numeric metric, text offset law를 parameter나 callback으로 다시 주입하면 package 수만 줄었을 뿐 의미는 제거되지 않는다. 따라서 **encoding 가능성은 public semantic derivation의 증거가 아니다**.[R1][R2][R3][R4]
 
 `sequence`, `range`, `grid`, `tree`는 환원 불가능한 수학적 원자가 아니다. `sequence`는 one-row `grid`, flat `tree`, 또는 indexable ordinal로 표현할 수 있고, finite quantized `range`는 finite ordinal과 affine interpretation의 조합과 동형이다. `grid`는 nested sequence와 occupancy로, `tree`는 preorder-depth sequence로 encode할 수 있다. 그럼에도 이 네 구조는 현재 target domain에서 반복적으로 나타나는 canonical observation, law, error, complexity를 가장 직접적으로 드러낸다. 따라서 이들을 **canonical public structures**로 확정한다.
 
@@ -43,14 +43,14 @@ State × SemanticInput
 
 다음 문장을 본 연구의 최종 판정으로 채택한다.
 
-> Sectile은 최소 package 목록을 주장하지 않는다. Sectile은 형식 명세 계산 위에 `sequence`, `range`, `grid`, `tree`를 canonical public structures로 제공하고, 독립적인 state·text theory를 결정적이고 원자적인 transition으로 조합한다.
+> Sectile은 최소 package 목록을 주장하지 않는다. Sectile은 형식 명세 계산 위에 `sequence`, `range`, `grid`, `tree`를 canonical public structures로 제공하고, 독립적인 state와 text theory를 결정적이고 원자적인 transition으로 조합한다.
 
 이 문서가 말하는 **완료**는 다음 뜻이다.
 
 ```text
 완료:
   현재 선언된 scope에서 public boundary와 theory를 결정하는 데
-  더 필요한 조사·문헌 검토·countermodel 탐색이 없음
+  더 필요한 조사, 문헌 검토, countermodel 탐색이 없음
 
 미완료가 아님:
   TypeScript production 구현
@@ -88,27 +88,27 @@ machine             public data primitive가 아니라 transition 계산임
 
 ```text
 Specification calculus
-  sorts · operations · observations · laws · errors · costs
-  product · sum · refinement · projection · parameterization
-  deterministic transition · revision · transaction
+  sorts, operations, observations, laws, errors, costs
+  product, sum, refinement, projection, parameterization
+  deterministic transition, revision, transaction
 
 Canonical public structures
-  sequence · range · grid · tree
+  sequence, range, grid, tree
 
 Independent state/data theories
-  cursor · selection · expansion · text
+  cursor, selection, expansion, text
 
 Policies
-  eligibility · boundary · activation · filtering · parsing · validation
+  eligibility, boundary, activation, filtering, parsing, validation
 
 Commands
-  focus · scroll · announce · request · clipboard · host popup
+  focus, scroll, announce, request, clipboard, host popup
 
 Composite behaviors
-  listbox · slider · calendar · tree view · combobox · treegrid
+  listbox, slider, calendar, tree view, combobox, treegrid
 
 Adapters
-  DOM · terminal · native · framework binding
+  DOM, terminal, native, framework binding
 ```
 
 ### 0.4 구현 전 동결 결정
@@ -123,10 +123,10 @@ Adapters
 6. Text는 sequence나 collection의 특수화가 아니라 독립 data/editing theory다.
 7. Text offset은 명시적인 UTF-16 code-unit offset이며 surrogate pair를 분리하지 않는다.
 8. Plain-text editing 중 implicit Unicode normalization을 수행하지 않는다.
-9. Grapheme 이동·삭제는 versioned segmentation capability가 준비되기 전 public core operation으로 만들지 않는다.[R19]
+9. Grapheme 이동과 삭제는 versioned segmentation capability가 준비되기 전 public core operation으로 만들지 않는다.[R19]
 10. Raw DOM, native, terminal event는 adapter에서 semantic input으로 변환한다.
 11. 첫 구현은 stateful service가 아니라 immutable model과 pure transition이다.
-12. Accepted input은 revision을 정확히 한 번 전진시키고, stale·invalid input은 state와 command를 모두 변경하지 않는다.
+12. Accepted input은 revision을 정확히 한 번 전진시키고, stale이거나 invalid인 input은 state와 command를 모두 변경하지 않는다.
 13. 구조 construction error, query absence, transition rejection, resource rejection, internal bug를 서로 다른 failure class로 구분한다.
 14. Canonical ID는 opaque equality를 갖는 stable identity다. TypeScript v1은 non-empty well-formed string을 사용하며 normalization하지 않는다.
 15. Geometry, arbitrary graph/DAG, rich text, CRDT, distributed consensus는 현재 scope 밖이다.
@@ -139,12 +139,12 @@ Adapters
 
 | 기준 | 완료 조건 | 상태 |
 |---|---|---|
-| Scope | 포함·제외 범위와 확장 trigger가 명시됨 | 완료 |
+| Scope | 포함과 제외 범위와 확장 trigger가 명시됨 | 완료 |
 | Signature | sort, carrier, kernel observation이 명시됨 | 완료 |
 | Laws | identity, order, projection, transition law가 명시됨 | 완료 |
 | Authority | structure/state/policy/command의 소유권이 중복되지 않음 | 완료 |
 | Failure | construction/query/transition/resource/bug가 구분됨 | 완료 |
-| Cost | 시간·공간 상한과 scan ceiling이 명시됨 | 완료 |
+| Cost | 시간과 공간 상한과 scan ceiling이 명시됨 | 완료 |
 | Reduction | 더 작은 후보와의 구성적 환원 검토 | 완료 |
 | Countermodel | `space`, relation-only grid, parent-only tree 가설 반증 | 완료 |
 | Reference model | 독립적인 실행 가능 model 존재 | 완료 |
@@ -247,7 +247,7 @@ composition.cancel
 
 ### 3.1 Signature 크기는 semantic invariant가 아니다
 
-Abstract data type은 representation이 아니라 observable operation과 law로 정의된다.[R1] Structured specification은 작은 theory를 결합해 큰 theory를 만들 수 있지만, 같은 의미도 서로 다른 sort와 operation presentation으로 나타낼 수 있다.[R2][R3] Definitional·Morita equivalence는 signature 모양이나 sort 수가 달라도 theory의 의미가 대응할 수 있음을 보여 준다.[R4]
+Abstract data type은 representation이 아니라 observable operation과 law로 정의된다.[R1] Structured specification은 작은 theory를 결합해 큰 theory를 만들 수 있지만, 같은 의미도 서로 다른 sort와 operation presentation으로 나타낼 수 있다.[R2][R3] Definitional equivalence와 Morita equivalence는 signature 모양이나 sort 수가 달라도 theory의 의미가 대응할 수 있음을 보여 준다.[R4]
 
 따라서 다음 값은 semantic minimality의 안정적인 척도가 아니다.
 
@@ -318,7 +318,7 @@ T = <Sorts, Models, Operations, Observations, Laws, Errors, Costs>
 - **Observations**: public에서 구분 가능한 결과
 - **Laws**: 모든 valid model에 성립해야 하는 식
 - **Errors**: invalid input과 absence의 의미
-- **Costs**: 시간·공간·resource ceiling
+- **Costs**: 시간, 공간, resource ceiling
 
 두 representation은 모든 lawful public experiment가 같을 때 관찰상 동등하다.
 
@@ -769,7 +769,7 @@ scroll container
 focus/selection/edit mode
 ```
 
-Merged cell이 두 독립 consumer에서 필요하고 region intersection·navigation law가 반복되면 `region-grid` refinement를 연구한다. Base `grid`를 처음부터 일반 region algebra로 만들지 않는다.
+Merged cell이 두 독립 consumer에서 필요하고 region intersection과 navigation law가 반복되면 `region-grid` refinement를 연구한다. Base `grid`를 처음부터 일반 region algebra로 만들지 않는다.
 
 ### 8.6 Cost
 
@@ -1571,10 +1571,10 @@ resource/cost contract가 없음
 
 | Theory | 형식 지위 | Public 지위 |
 |---|---|---|
-| `sequence` | 완료 | 즉시 구현·rename 가능 |
+| `sequence` | 완료 | 즉시 구현과 rename 가능 |
 | `range` | 완료 | 즉시 구현 가능 |
-| `grid` | 완료 | 즉시 구현·rename 가능 |
-| `tree` | 완료 | 즉시 구현·rename 가능 |
+| `grid` | 완료 | 즉시 구현과 rename 가능 |
+| `tree` | 완료 | 즉시 구현과 rename 가능 |
 | `cursor` | 완료 | internal first |
 | `selection` | 완료 | implementation 가능, export는 usage evidence 후 |
 | `expansion` | 완료 | tree composite internal first |
@@ -1741,11 +1741,11 @@ sequence / range / grid / tree가 절대 최소 기저인가?
 ```text
 Specification calculus
         ↓
-sequence · range · grid · tree
+sequence, range, grid, tree
         +
-cursor · selection · expansion · text
+cursor, selection, expansion, text
         +
-explicit policies · ordered commands
+explicit policies, ordered commands
         ↓
 deterministic revisioned transaction
         ↓
@@ -3805,7 +3805,7 @@ NumberField는 quantized range가 아니라 exact decimal text 위에 놓인 edi
 
 기본 evaluator는 decimal literal만 허용한다. `createCalculatorExpression`을 정책으로 합성하면 `+`, `-`, `*`, `/`, `%`, `^`, 괄호를 exact decimal 연산으로 평가한다. 소수는 binary floating-point로 변환하지 않고 decimal string과 정수 계수로 계산한다. 따라서 `0.1+0.2 = 0.3`을 보존한다. `+`와 `-`의 우변 percent는 calculator 문맥을 따르므로 `50-20% = 40`이다. `^`는 오른쪽 결합이며 정수 지수만 허용한다.
 
-commit은 `inputState.snapshot.text`를 평가해 canonical `value`와 canonical text를 함께 만든다. cancel은 input state를 마지막 committed value로 복원한다. DOM과 terminal은 이 의미를 바꾸지 않는다. DOM은 native selection과 IME lifecycle을 기존 Text binding에 연결하고, terminal은 기존 Text reducer에 caret 이동·삽입·삭제를 투영한다. disabled와 read-only도 host adapter가 공통 interaction gate로 적용한다.
+commit은 `inputState.snapshot.text`를 평가해 canonical `value`와 canonical text를 함께 만든다. cancel은 input state를 마지막 committed value로 복원한다. DOM과 terminal은 이 의미를 바꾸지 않는다. DOM은 native selection과 IME lifecycle을 기존 Text binding에 연결하고, terminal은 기존 Text reducer에 caret 이동, 삽입, 삭제를 투영한다. disabled와 read-only도 host adapter가 공통 interaction gate로 적용한다.
 
 ## QuantityField
 
@@ -3830,13 +3830,13 @@ target = (canonical - target.offset) / target.scale
 
 표시 단위 변경은 물리량을 바꾸지 않고 input text만 새 단위로 다시 투영한다. commit은 `150cm`, `100-20% cm`, `9.8 m/s²`처럼 숫자 또는 계산식 뒤에 붙은 단위 표현을 읽어 canonical unit으로 정규화한다. suffix가 없으면 현재 표시 단위를 사용한다. `min`과 `max`도 canonical unit 기준이다. DOM은 profile에 따른 unit option과 native text/IME binding을 소유하고, terminal은 동일한 reducer에 caret 편집과 단위 순환을 투영한다.
 
-이 primitive는 exact linear/affine conversion만 소유한다. 환율처럼 시간에 따라 바뀌는 conversion source, 로그·비선형 단위, locale 문장 formatting, 값의 크기에 따른 자동 단위 전환은 범위 밖이다.
+이 primitive는 exact linear/affine conversion만 소유한다. 환율처럼 시간에 따라 바뀌는 conversion source, 로그와 비선형 단위, locale 문장 formatting, 값의 크기에 따른 자동 단위 전환은 범위 밖이다.
 
 ---
 
 ## Date and Time Value
 
-`DateValue`, `TimeValue`, `DateTimeValue`는 instant가 아닌 달력·벽시계 값이다. `DateValue`는 ISO 8601 proleptic Gregorian의 `year/month/day`, `TimeValue`는 24시간제 하루 안의 `hour/minute/second/millisecond`만 소유한다. `DateTimeValue`는 둘의 product이며 time zone, UTC offset, locale, daylight-saving transition을 저장하지 않는다. 이 분리는 Temporal의 `PlainDate`·`PlainTime`·`PlainDateTime`과 같은 의미 경계다.[R27]
+`DateValue`, `TimeValue`, `DateTimeValue`는 instant가 아닌 달력과 벽시계 값이다. `DateValue`는 ISO 8601 proleptic Gregorian의 `year/month/day`, `TimeValue`는 24시간제 하루 안의 `hour/minute/second/millisecond`만 소유한다. `DateTimeValue`는 둘의 product이며 time zone, UTC offset, locale, daylight-saving transition을 저장하지 않는다. 이 분리는 Temporal의 `PlainDate`, `PlainTime`, `PlainDateTime`과 같은 의미 경계다.[R27]
 
 ```text
 DateValue = year × month × day
@@ -3845,19 +3845,19 @@ DateTimeValue = DateValue × TimeValue
 DateRange = { start, end } where start ≤ end
 ```
 
-날짜 비교와 증감은 host `Date` 객체 없이 정수 Gregorian 연산으로 결정한다. 월·연도 증감에서 대상 월에 같은 day가 없으면 그 달의 마지막 날로 clamp한다. day 증감은 달과 연도 경계를 넘는다. 독립 `TimeValue` 증감은 24시간 안에서 wrap하지만, `DateTimeValue`의 시간 segment 증감은 자정 경계를 날짜로 carry한다. 달력 날짜를 instant로 바꾸거나 time zone을 적용하는 일은 정책 또는 상위 application 책임이다.
+날짜 비교와 증감은 host `Date` 객체 없이 정수 Gregorian 연산으로 결정한다. 월과 연도 증감에서 대상 월에 같은 day가 없으면 그 달의 마지막 날로 clamp한다. day 증감은 달과 연도 경계를 넘는다. 독립 `TimeValue` 증감은 24시간 안에서 wrap하지만, `DateTimeValue`의 시간 segment 증감은 자정 경계를 날짜로 carry한다. 달력 날짜를 instant로 바꾸거나 time zone을 적용하는 일은 정책 또는 상위 application 책임이다.
 
-DateField, TimeField, DateTimeField는 committed value와 `TextEditingState`를 분리한다. 입력 중 draft, selection, caret, IME composition은 Text theory를 그대로 사용한다. commit만 strict ISO text를 값으로 바꾸며 실패 시 기존 값과 command를 보존한다. DateTimeField의 canonical text는 `YYYY-MM-DDTHH:mm`이고 필요한 경우 seconds와 milliseconds를 보존한다. 위·아래 입력은 완전하게 parse 가능한 draft에서만 caret이 속한 segment를 증감한다. 일반 text editing key는 가로채지 않는다.
+DateField, TimeField, DateTimeField는 committed value와 `TextEditingState`를 분리한다. 입력 중 draft, selection, caret, IME composition은 Text theory를 그대로 사용한다. commit만 strict ISO text를 값으로 바꾸며 실패 시 기존 값과 command를 보존한다. DateTimeField의 canonical text는 `YYYY-MM-DDTHH:mm`이고 필요한 경우 seconds와 milliseconds를 보존한다. 위쪽과 아래쪽 입력은 완전하게 parse 가능한 draft에서만 caret이 속한 segment를 증감한다. 일반 text editing key는 가로채지 않는다.
 
 DatePicker는 date value, highlighted date, visible month, popup open state를 합성한다. Calendar grid는 보이는 날짜와 logical focus만 투영한다. 선택값은 현재 월 밖에도 존재할 수 있으므로 Calendar의 visible ID selection에 저장하지 않는다. DateRangePicker는 첫 선택을 anchor로, 두 번째 선택을 inclusive range로 commit하며 역방향 선택은 정방향 range로 정규화한다. 키보드 의미와 dialog focus 복원은 APG date picker dialog 계약을 따른다.[R28]
 
-locale별 숫자·월 이름 formatting, 비-Gregorian calendar, time zone conversion, recurrence는 현재 core 범위 밖이다.
+locale별 숫자와 월 이름 formatting, 비-Gregorian calendar, time zone conversion, recurrence는 현재 core 범위 밖이다.
 
 ## Cascade List
 
 Cascade List는 `Tree + cursor + single selection + expansion path`를 화면에 계속 보이는 열로 표현한다. 현재 가지의 형제 항목이 한 열을 이루고, 가지를 고르면 그 자식 항목이 다음 열에 나타난다. 마지막 항목을 고를 때 최종 값이 확정된다.
 
-각 열은 독립된 listbox이며 위·아래 키는 현재 열의 항목 사이를 이동한다. 오른쪽 키는 현재 가지의 자식 열로, 왼쪽 키는 부모 열로 이동한다. 사용할 수 없는 항목은 계층 안에 남아 있으면서 포커스와 선택 순서에서 빠진다. 열은 페이지 배치에 계속 참여하므로 필터 패널, 설정 탐색, 조건 구성 화면처럼 앞에서 고른 경로와 다음 선택지를 함께 보여 주는 데 적합하다.
+각 열은 독립된 listbox이며 위쪽과 아래쪽 키는 현재 열의 항목 사이를 이동한다. 오른쪽 키는 현재 가지의 자식 열로, 왼쪽 키는 부모 열로 이동한다. 사용할 수 없는 항목은 계층 안에 남아 있으면서 포커스와 선택 순서에서 빠진다. 열은 페이지 배치에 계속 참여하므로 필터 패널, 설정 탐색, 조건 구성 화면처럼 앞에서 고른 경로와 다음 선택지를 함께 보여 주는 데 적합하다.
 
 Core의 트리 검증, 이동, 선택 규칙은 Cascade Select와 공유한다. DOM과 Vue는 같은 상태를 항상 보이는 여러 열로 투영하고, terminal은 같은 reducer를 키 입력과 열 출력으로 연결한다.
 
@@ -3876,19 +3876,19 @@ valuePath(tree, leaf) = ancestors(leaf) ++ [leaf]
 
 Color Picker는 네 개의 유한 정수 range와 text editing의 합성이다. 저장 상태는 `{ red, green, blue, alpha } ∈ [0,255]⁴`이며 CSS 문자열이나 host 색상 객체를 canonical 값으로 사용하지 않는다. 이 표현은 RGB와 alpha 채널의 폐쇄성, 순서, bounded stepping을 그대로 보존하고 binary floating-point opacity 오차를 피한다.
 
-hex·rgb·rgba text는 draft로 유지하다 commit 시에만 canonical RGBA로 바뀐다. invalid draft는 기존 값을 변경하지 않는다. `format`은 값이 아니라 관찰 projection이므로 hex와 rgb 전환은 색상을 바꾸지 않는다. `allowAlpha=false` 정책은 alpha를 255로 고정하며 alpha focus와 mutation을 거부한다.
+hex, rgb, rgba text는 draft로 유지하다 commit 시에만 canonical RGBA로 바뀐다. invalid draft는 기존 값을 변경하지 않는다. `format`은 값이 아니라 관찰 projection이므로 hex와 rgb 전환은 색상을 바꾸지 않는다. `allowAlpha=false` 정책은 alpha를 255로 고정하며 alpha focus와 mutation을 거부한다.
 
-DOM은 native `input[type=color]`, text input, range input과 form submission을 소유한다. native color input이 alpha를 표현하지 못하므로 alpha는 독립 range로 투영한다. terminal은 같은 channel cursor와 reducer를 방향키·text input에 투영한다. 색 공간 변환, gamut mapping, eye-dropper permission, 화면상 2차원 geometry는 host 또는 상위 정책 책임이다.
+DOM은 native `input[type=color]`, text input, range input과 form submission을 소유한다. native color input이 alpha를 표현하지 못하므로 alpha는 독립 range로 투영한다. terminal은 같은 channel cursor와 reducer를 방향키와 text input에 투영한다. 색 공간 변환, gamut mapping, eye-dropper permission, 화면상 2차원 geometry는 host 또는 상위 정책 책임이다.
 
 ## Progress
 
 Progress는 최솟값을 0으로 고정한 읽기 전용 bounded scalar projection이다. `value`가 있으면 `0 ≤ value ≤ max`와 exact ratio를 보존하고, `value`가 없으면 ratio 자체가 없는 불확정 상태로 둔다. 이 구분은 0%와 진행량을 알 수 없음이 같은 상태로 합쳐지는 것을 막는다. 현재 값이 `max`와 정확히 같을 때만 완료 상태다.
 
-DOM의 `progressbar` role은 불확정 상태에서 `aria-valuenow`와 값에서 파생된 `aria-valuetext`를 생략한다. native `<progress>` projection도 같은 상태에서 `value`를 생략한다. root가 native `<progress>`나 `<meter>`이면 DOM은 `value`·`max`(meter는 `min`·`low`·`high`·`optimum`까지)를 element 속성으로 투영하고, 암시적 role과 범위는 element에 맡겨 `role`·`aria-valuemin`·`aria-valuemax`를 쓰지 않는다. Vue는 `as`로 native 요소를 받을 때 같은 DOM projection을 쓰며, native root는 자식을 렌더링하지 않으므로 그 안에 Track·Indicator·ValueText를 두지 않는다. Meter Group의 항목은 native 요소가 아니다. Terminal은 애니메이션 시간축을 소유하지 않고, 불확정 상태와 폭만 포함하는 안정적인 render plan을 반환한다. 진행 애니메이션, 색상, glyph, 갱신 주기는 host 책임이다.[R29][R30]
+DOM의 `progressbar` role은 불확정 상태에서 `aria-valuenow`와 값에서 파생된 `aria-valuetext`를 생략한다. native `<progress>` projection도 같은 상태에서 `value`를 생략한다. root가 native `<progress>`나 `<meter>`이면 DOM은 `value`와 `max`(meter는 `min`, `low`, `high`, `optimum`까지)를 element 속성으로 투영하고, 암시적 role과 범위는 element에 맡겨 `role`, `aria-valuemin`, `aria-valuemax`를 쓰지 않는다. Vue는 `as`로 native 요소를 받을 때 같은 DOM projection을 쓰며, native root는 자식을 렌더링하지 않으므로 그 안에 Track, Indicator, ValueText를 두지 않는다. Meter Group의 항목은 native 요소가 아니다. Terminal은 애니메이션 시간축을 소유하지 않고, 불확정 상태와 폭만 포함하는 안정적인 render plan을 반환한다. 진행 애니메이션, 색상, glyph, 갱신 주기는 host 책임이다.[R29][R30]
 
 ## Meter Group
 
-Meter Group은 하나의 양을 여러 독립 범위로 바꾸는 제어가 아니라, 양수인 공용 최대치에 대해 순서가 있는 비음수 측정값을 정확히 분할한 읽기 전용 projection이다. Core는 입력 순서를 유지하면서 각 항목의 누적 시작·끝, 개별 비율, 전체 합계, 잔여 용량을 exact decimal로 계산한다. 합계가 최대치를 넘으면 비율을 다시 맞추거나 값을 자르지 않고 구성을 거부한다. 값이 0인 항목은 정체성과 순서를 유지하지만 길이는 차지하지 않는다.
+Meter Group은 하나의 양을 여러 독립 범위로 바꾸는 제어가 아니라, 양수인 공용 최대치에 대해 순서가 있는 비음수 측정값을 정확히 분할한 읽기 전용 projection이다. Core는 입력 순서를 유지하면서 각 항목의 누적 시작과 끝, 개별 비율, 전체 합계, 잔여 용량을 exact decimal로 계산한다. 합계가 최대치를 넘으면 비율을 다시 맞추거나 값을 자르지 않고 구성을 거부한다. 값이 0인 항목은 정체성과 순서를 유지하지만 길이는 차지하지 않는다.
 
 DOM은 이름이 있는 `group` 안에 항목마다 이름이 있는 `meter`를 둔다. 그룹 자체를 또 하나의 meter나 live region으로 만들지 않으므로 같은 값을 집계와 항목 수준에서 중복 안내하지 않는다. 트랙과 범례 표시는 presentational이며, 각 meter의 DOM 순서는 Core의 항목 순서를 따른다.[R31]
 
@@ -3900,7 +3900,7 @@ Editable은 확정된 `value`, 편집 중인 `draft`, `editing` 여부로 이루
 
 `commit`은 `draft`를 정규화한 뒤 빈 값 정책과 검증 정책을 차례로 적용한다. 통과하면 값이 바뀌지 않았더라도 `commit` 명령과 preview focus를 내보낸다. 실패하면 편집 상태와 draft를 그대로 둔다. 제어 모드에서는 `value`가 owner에게 속하므로 편집이 끝나면 draft를 owner가 준 값으로 되돌린다.
 
-DOM은 preview, input, trigger 표시와 Escape·Enter·blur 번역, 실패한 commit의 `aria-invalid`를 소유한다. Terminal은 같은 사건을 Enter·Escape와 text input으로 번역한다. 정규화와 검증 규칙의 내용은 host 정책이다.
+DOM은 preview, input, trigger 표시와 Escape, Enter, blur 번역, 실패한 commit의 `aria-invalid`를 소유한다. Terminal은 같은 사건을 Enter, Escape와 text input으로 번역한다. 정규화와 검증 규칙의 내용은 host 정책이다.
 
 ## Pin Input
 
@@ -3916,7 +3916,7 @@ Tags Input은 확정된 tag 목록, 아직 tag가 아닌 text `draft`, 현재 ta
 
 `add`는 draft를 정규화(기본값은 trim)한 뒤 빈 값, 중복(정확히 같은 문자열, `allowDuplicate`로 해제), 최대 개수를 이 순서로 검사한다. 통과하면 tag를 덧붙이고 draft를 비우고 추가 안내 명령을 내보낸다. 제거는 해당 tag를 빼고 현재 위치를 남은 범위 안으로 옮긴 뒤 제거 안내와 focus 명령을 내보낸다. tag 사이의 이동은 마지막 tag 다음을 input으로, input 이전을 마지막 tag로 잇는다.
 
-DOM은 roving tabindex를 갖는 tag button, Enter·쉼표 추가, Backspace·Delete 제거, 읽기 방향에 따른 화살표, IME 처리를 소유한다. 추가·제거 안내를 어떤 live region으로 읽을지는 host가 정한다. Terminal은 같은 사건을 text input, Enter·쉼표, Backspace, 좌우 방향키로 번역한다. 제어 모드에서 tag 목록과 draft는 독립적으로 제어된다.
+DOM은 roving tabindex를 갖는 tag button, Enter와 쉼표 추가, Backspace와 Delete 제거, 읽기 방향에 따른 화살표, IME 처리를 소유한다. 추가와 제거 안내를 어떤 live region으로 읽을지는 host가 정한다. Terminal은 같은 사건을 text input, Enter와 쉼표, Backspace, 좌우 방향키로 번역한다. 제어 모드에서 tag 목록과 draft는 독립적으로 제어된다.
 
 ## Pagination
 
@@ -3924,15 +3924,15 @@ Pagination의 상태는 1부터 시작하는 `page`와 `itemsPerPage`뿐이다. 
 
 경계 이동은 clamp하므로 첫 page의 `previous-page`와 마지막 page의 `next-page`는 아무것도 바꾸지 않는다. 범위 밖 page로 이동하는 사건은 거부한다. `itemsPerPage`를 바꾸면 현재 page의 첫 항목이 계속 보이도록 `⌊(page − 1) × old / new⌋ + 1`로 page를 다시 계산한다. 두 값이 함께 바뀌면 `items-per-page-changed`를 `page-changed`보다 먼저 내보낸다.
 
-표시 항목은 control, page와 ellipsis, control 순서다. edge를 표시하지 않으면 `2 × siblings + 1`개 page 창이 끝에서 미끄러진다. edge를 표시하면 첫 page, ellipsis, 창, ellipsis, 마지막 page 순서로 최대 `2 × siblings + 5`개다. DOM은 `navigation` landmark, `aria-current="page"`, 사용할 수 없는 control의 비활성 투영을 소유한다. 제어 모드에서는 page와 `itemsPerPage`를 함께 제어해야 한다. Terminal은 좌우·Home·End를 이전·다음·처음·마지막으로 번역한다.
+표시 항목은 control, page와 ellipsis, control 순서다. edge를 표시하지 않으면 `2 × siblings + 1`개 page 창이 끝에서 미끄러진다. edge를 표시하면 첫 page, ellipsis, 창, ellipsis, 마지막 page 순서로 최대 `2 × siblings + 5`개다. DOM은 `navigation` landmark, `aria-current="page"`, 사용할 수 없는 control의 비활성 투영을 소유한다. 제어 모드에서는 page와 `itemsPerPage`를 함께 제어해야 한다. Terminal은 좌우, Home, End를 각각 이전, 다음, 처음, 마지막으로 번역한다.
 
 ## Timer
 
 Timer의 상태는 현재 값 `valueMs`, `running`, `completed`다. 방향, 시작값, 목표값은 상태가 아니라 정책이다. countdown은 목표값 기본이 0이고, 증가 timer는 목표값이 없으면 끝이 없다. 값은 유한한 음이 아닌 millisecond이며 목표값을 지나칠 수 없다. countdown은 목표값 아래로, 증가 timer는 목표값 위로 갈 수 없다. 완료된 timer는 실행 중일 수 없다.
 
-시간의 출처는 Core가 아니다. host가 경과 시간을 `tick`으로 전달하고, Core는 실행 중일 때만 값을 옮기며 목표값에서 멈춘다. 완료로 넘어가는 순간에만 `timer-completed` 명령을 한 번 내보낸다. `reset`은 멈춘 채 시작값으로, `restart`는 시작값에서 다시 실행한다. 완료된 뒤의 `start`·`resume`·`toggle`은 아무것도 바꾸지 않는다. 표시용 일·시·분·초·millisecond 분해와 진행률은 상태에서 파생한다. 목표값이 없으면 진행률도 없다.
+시간의 출처는 Core가 아니다. host가 경과 시간을 `tick`으로 전달하고, Core는 실행 중일 때만 값을 옮기며 목표값에서 멈춘다. 완료로 넘어가는 순간에만 `timer-completed` 명령을 한 번 내보낸다. `reset`은 멈춘 채 시작값으로, `restart`는 시작값에서 다시 실행한다. 완료된 뒤의 `start`, `resume`, `toggle`은 아무것도 바꾸지 않는다. 표시용 일, 시, 분, 초, millisecond 분해와 진행률은 상태에서 파생한다. 목표값이 없으면 진행률도 없다.
 
-DOM은 `role="timer"`와 `aria-live="off"`, 상태에 따른 action button 비활성, `Date.now()` 차이로 tick을 만드는 interval clock을 소유한다. Terminal은 clock을 갖지 않고 host가 tick을 전달하며, Space·`r`·Escape를 toggle·restart·reset으로 번역한다.
+DOM은 `role="timer"`와 `aria-live="off"`, 상태에 따른 action button 비활성, `Date.now()` 차이로 tick을 만드는 interval clock을 소유한다. Terminal은 clock을 갖지 않고 host가 tick을 전달하며, Space, `r`, Escape를 각각 toggle, restart, reset으로 번역한다.
 
 ## Toast
 
@@ -3940,7 +3940,7 @@ Toast의 상태는 순서 있는 알림 목록과 전체 `paused` 여부다. 알
 
 `push`는 알림을 뒤에 덧붙인다. 표시 한도를 넘으면 가장 오래된 알림부터 `overflow` 사유로 닫은 뒤 새 알림의 안내 명령을 내보낸다. `tick`은 paused가 아닐 때 모든 시간 제한 알림의 남은 시간을 함께 줄이고, 0에 이른 알림을 목록 순서대로 `timeout` 사유로 닫는다. 수동 닫기는 `manual` 사유다. `update`는 내용을 바꾸고 남은 시간을 새 지속 시간으로 되돌린다.
 
-제어 모드에서 목록과 내용은 owner에게 속한다. Core는 제안에서 countdown 진행과 paused 여부만 받아들이고, 같은 id와 지속 시간을 가진 알림의 경과 시간은 외부 목록이 바뀌어도 유지한다. DOM은 viewport 하나를 `aria-live="polite"` region으로 두고, hover·focus·창 blur 동안 멈추며, F8 hotkey, Escape 닫기, swipe 닫기, 닫힌 알림의 focus 복구, interval clock을 소유한다. viewport는 top-layer 위에 그려지도록 layer region으로 등록된다. Terminal은 clock 없이 host tick을 받고 안내와 닫기를 callback으로 내보낸다.
+제어 모드에서 목록과 내용은 owner에게 속한다. Core는 제안에서 countdown 진행과 paused 여부만 받아들이고, 같은 id와 지속 시간을 가진 알림의 경과 시간은 외부 목록이 바뀌어도 유지한다. DOM은 viewport 하나를 `aria-live="polite"` region으로 두고, hover, focus, 창 blur 동안 멈추며, F8 hotkey, Escape 닫기, swipe 닫기, 닫힌 알림의 focus 복구, interval clock을 소유한다. viewport는 top-layer 위에 그려지도록 layer region으로 등록된다. Terminal은 clock 없이 host tick을 받고 안내와 닫기를 callback으로 내보낸다.
 
 ## 참고문헌
 

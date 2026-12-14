@@ -21,7 +21,7 @@ applyEvent : State × Event
 Commands describe required host work without executing it inside core state.
 
 ```text
-focus · scroll · announce · activate · request · clipboard
+focus, scroll, announce, activate, request, clipboard
 ```
 
 An adapter interprets those commands for its environment. This keeps a DOM focus request and a terminal cursor request observably equivalent at the semantic layer while allowing different host operations.
