@@ -2,7 +2,7 @@ import { type DataTableController, type DataTableEvent, type DataTableOptions, t
 import { synchronizeTabularView } from '../source/source.js'
 import { scanGridAxis } from '@sectile/core/grid'
 import { fail, nextRevision, ok, visibleRowIndexOf } from '../foundation.js'
-import { dataTableModelOf, getTabularCellSpan, isTabularCellCovered, prepareControlledDataTableState, projectDataTableState } from './table-state.js'
+import { dataTableModelOf, getTabularCellSpan, isTabularCellCovered, prepareControlledDataTableState, projectDataTableState, windowKeeps } from './table-state.js'
 import { createPreparedViewResponse } from '../source/source.view.js'
 import { getTabularCellCommit, isTabularEditValue, sameTabularEditValue } from '../model/commits.js'
 import type {
@@ -386,6 +386,8 @@ class GridProfileRuntime implements GridProfileController {
     const initialCursor = interaction.controlledCursor ? interaction.cursor ?? freezeCursor(null) : freezeCursor(null)
     const initialEdit = interaction.controlledEdit ? interaction.edit ?? freezeNavigation() : freezeNavigation()
     this.#snapshot = freezeState(0, base.getSnapshot(), initialCursor, initialEdit, null)
+    // A window that loads more blocks keeps the blocks of the cursor and edit rows, so the cursor stays where the person put it.
+    windowKeeps.set(base, () => [this.#snapshot.cursor.current?.rowID ?? null, this.#snapshot.edit.kind === 'editing' ? this.#snapshot.edit.cell.rowID : null])
     this.#unsubscribeBase = base.subscribeCommands((command) => {
       if (this.#baseCommandSuppressionDepth === 0) this.#emit(command)
     })

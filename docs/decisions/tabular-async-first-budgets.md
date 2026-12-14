@@ -462,6 +462,15 @@ Cause: the grid profile projection answers `canFocusCell(cell)`, the test `focus
 
 Measurement: the sums of the `.js` and `.d.ts` files of `packages/tabular/dist` after `pnpm run build`, added by hand with the same rule as `scripts/consumer-install/check.mjs`. The margins are 62 B for JavaScript (318,438 of 318,500) and 10 B for declarations (152,690 of 152,700), so the next change that adds either must raise its ceiling in the same unit with a measured number.
 
+## Tabular window cache keeps the cursor block
+
+| Package and category | Previous ceiling | Before | Measured | Delta | New ceiling |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Tabular package JavaScript | 318,500 B | 318,438 B | 319,093 B | +655 B | 319,200 B |
+| Tabular package declarations (consumer install absolute ceiling) | 152,700 B | 152,690 B | 152,834 B | +144 B | 152,900 B |
+
+Cause: the window block cache evicted the block farthest from the viewport even when it held the cursor row of a grid, so a block that arrived after a long scroll dropped the cursor's row, `fallbackCell` handed the cursor to the nearest loaded cell, and focus and scroll followed it (the scroll jump of the virtual DataGrid). `mergeTabularWindowBlock` now takes the row IDs to keep (`details.keep`), looks each up in the accepted view's row index and does not evict the block that holds it; the grid profile registers the cursor and edit rows through the internal `windowKeeps` map of `table-state.ts`, which the table reads when it merges. The kept blocks may exceed `maxRetainedWindowRows` by at most two blocks (the cursor block and the edit block), and a grid without a cursor, and every DataTable, evicts as before. Cost: O(k) index lookups for k kept rows (at most 2) and O(k times retained blocks) to mark them, inside the merge that is already O(retained rows). The public surface does not change: `windowKeeps` is exported from an internal module only, and the declaration growth is that module's declaration and the extra detail of the internal merge function. The sizes are the sums of the `.js` and `.d.ts` files of `packages/tabular/dist` after `pnpm run build`. The margins are 107 B for JavaScript (319,093 of 319,200) and 66 B for declarations (152,834 of 152,900).
+
 ## Integrated performance and memory evidence at HEAD
 
 Date 2026-12-13, commit `23f1c4bc4` (all Tabular implementation and review fixes committed; the working tree held only an unrelated uncommitted Core telephone-text edit). This measures the baselines that the entry-based virtual layouts unit (C6) and the value commit unit left stale: both were recorded before `3d9dadb9a` rewrote the access planner. Rigor is strict (virtualized windows at 100,000 rows, retained state), so the evidence is a Node benchmark, a retained-heap check and a Chromium scroll run. Ceilings were not changed.

@@ -35,6 +35,9 @@ export function retainDataTableModel(controller: object, model: TabularModel): v
   models.set(controller, model)
 }
 
+// A profile built on a table names the rows its window blocks keep loaded, as the grid's cursor and edit rows.
+export const windowKeeps: WeakMap<object, () => readonly (TabularRowID | null)[]> = new WeakMap()
+
 export function dataTableModelOf(controller: object): TabularModel {
   const model = models.get(controller)
   if (model === undefined) throw new Error('DataTable controller model is unavailable.')

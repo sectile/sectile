@@ -130,7 +130,7 @@ export function mergeTabularWindowBlock(
   current: TabularView | null,
   incoming: TabularView,
   removedRowIDs: readonly TabularRowID[],
-  details: { readonly viewportStart: number; readonly viewportEnd: number; readonly maxRetainedWindowRows: number },
+  details: { readonly viewportStart: number; readonly viewportEnd: number; readonly maxRetainedWindowRows: number; readonly keep: readonly (TabularRowID | null)[] },
 ): TabularResult<{ readonly view: TabularView; readonly indexes: ReadonlyMap<TabularRowID, number> }> {
   const access = incoming.access
   if (access.kind !== 'window') return fail('transition-rejection', 'response-envelope-mismatch', 'Window merging requires window access.')
@@ -164,13 +164,26 @@ export function mergeTabularWindowBlock(
   const incomingEntry = { block: incomingBlock, offset: -1 }
   if (incomingBlock.count > 0) kept.push(incomingEntry)
   kept.sort((left, right) => left.block.start - right.block.start)
+  // A block that holds a `keep` row (a grid's cursor or edit row) is not evicted, so the ceiling may be exceeded
+  // by those blocks: dropping one would hand the cursor to another row.
+  const pinned = new Set<TabularWindowBlock>()
+  if (current !== null) {
+    const indexes = visibleRowIndexOf(current).indexes
+    for (const rowID of details.keep) {
+      const position = rowID === null ? undefined : indexes.get(rowID)
+      if (position === undefined) continue
+      for (const entry of kept) if (entry !== incomingEntry && position >= entry.offset && position < entry.offset + entry.block.count) pinned.add(entry.block)
+    }
+  }
   while (rowCount > details.maxRetainedWindowRows && kept.length > 0) {
-    let farthest = 0
+    let farthest = -1
     let farthestDistance = -1
     for (let index = 0; index < kept.length; index += 1) {
+      if (pinned.has(kept[index]!.block)) continue
       const distance = blockDistance(kept[index]!.block, details.viewportStart, details.viewportEnd)
       if (distance >= farthestDistance) { farthest = index; farthestDistance = distance }
     }
+    if (farthest < 0) break
     rowCount -= kept[farthest]!.block.count
     kept.splice(farthest, 1)
   }

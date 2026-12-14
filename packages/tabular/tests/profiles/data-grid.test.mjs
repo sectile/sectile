@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createDataGrid } from '../../.verification-dist/profiles/data-grid.js'
 import { nextRevision } from '../../.verification-dist/foundation.js'
-import { createClientTabularSource, resolveClientTabularRequest } from '../../.verification-dist/source/source.js'
+import { createClientTabularSource, createTabularViewResponse, resolveClientTabularRequest } from '../../.verification-dist/source/source.js'
 
 const columns = [
   { id: 'name', capabilities: ['sort', 'filter', 'group', 'edit'] },
@@ -401,4 +401,42 @@ test('TAB-GRD-08: async first-view default cursor is applied exactly once', () =
   assert.equal(controller.requestView().ok, true)
   assert.equal(controller.synchronizeView({ ...resolve(controller), viewRevision: 2 }).ok, true)
   assert.deepEqual(controller.getSnapshot().cursor.current, replacement)
+})
+
+test('a window block that arrives keeps the block of the cursor row and the cursor stays on its cell', () => {
+  const controller = createDataGrid({
+    columns,
+    windowBlockSize: 10,
+    limits: { maxRetainedWindowRows: 30 },
+    initialValues: { accessState: { kind: 'window', window: { revision: 0, requestGeneration: 0, start: 0, size: 10, total: null, pending: null } } },
+  })
+  const pending = () => controller.getSnapshot().tabular.state.requestState.pendingRequest
+  const serve = () => {
+    for (let guard = 0; guard < 16 && pending() !== null; guard += 1) {
+      const { access } = pending()
+      const count = Math.max(0, Math.min(access.count, 100 - access.start))
+      const rows = Array.from({ length: count }, (_, index) => ({ kind: 'leaf', id: `r${access.start + index}`, cells: { name: 'n', score: access.start + index } }))
+      assert.equal(controller.synchronizeView(createTabularViewResponse(pending(), { columns, rows, visibleRowCount: 100 })).ok, true)
+    }
+  }
+  const moveWindow = (start) => controller.dispatch({
+    type: 'set-access',
+    accessState: { kind: 'window', window: { ...controller.getSnapshot().tabular.state.accessState.window, start, size: 10 } },
+  })
+  serve()
+  assert.equal(moveWindow(80).ok, true)
+  serve()
+  const cell = { rowID: 'r85', columnID: 'score' }
+  assert.equal(controller.dispatch({ type: 'focus-cell', cell }).ok, true)
+  // The viewport goes back to the top and the blocks near it load, which is more rows than the ceiling keeps.
+  assert.equal(moveWindow(0).ok, true)
+  serve()
+  assert.equal(moveWindow(10).ok, true)
+  serve()
+  assert.equal(moveWindow(20).ok, true)
+  serve()
+  assert.deepEqual(controller.getSnapshot().cursor.current, cell, 'the cursor does not move to another row because a block was dropped')
+  const { windowBlocks } = controller.getSnapshot().tabular.state.acceptedViewState.view
+  assert.ok(windowBlocks.some((block) => block.start <= 85 && block.start + block.count > 85), 'the cursor row stays loaded')
+  assert.ok(windowBlocks.reduce((sum, block) => sum + block.count, 0) <= 40, 'the ceiling still bounds the rows, plus at most the block that holds the cursor')
 })
