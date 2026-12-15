@@ -67,6 +67,14 @@
       "types": "dist/fields/time-range-field.d.ts"
     },
     {
+      "subpath": "./week-picker",
+      "types": "dist/pickers/period/week-picker.d.ts"
+    },
+    {
+      "subpath": "./week-range-picker",
+      "types": "dist/pickers/period/week-range-picker.d.ts"
+    },
+    {
       "subpath": "./year-picker",
       "types": "dist/pickers/period/year-picker.d.ts"
     },
@@ -75,11 +83,11 @@
       "types": "dist/pickers/period/year-range-picker.d.ts"
     }
   ],
-  "fingerprint": "2373b4faef871f3ded4cf5c08b780a602cf0896d15d452862610768dff84cba6",
+  "fingerprint": "e09be45a327cf35c7a8b7971504ef1345b777d27ea19b01213dcebca4ca1a59a",
   "files": [
     {
       "path": "dist/calendar.d.ts",
-      "sha256": "251177fa5ad155187ce7c96f959a1977f5234d94dcfa876a6da328337fbe4d70"
+      "sha256": "facab8b1596ece211ba0857aaf53e3d860afed44a0e924fc84733d6a91042fd5"
     },
     {
       "path": "dist/error.d.ts",
@@ -123,7 +131,7 @@
     },
     {
       "path": "dist/index.d.ts",
-      "sha256": "3adae51ebad8dcce6176e29fac62cef73ebcf7b5a80a906a5878aae9dd716810"
+      "sha256": "36708368b4366c8e31cd5c9a5dabd5378518c9576370bc10798830137433b3e0"
     },
     {
       "path": "dist/internal/field-format.d.ts",
@@ -147,23 +155,31 @@
     },
     {
       "path": "dist/pickers/period/month-picker.d.ts",
-      "sha256": "e5e0f8329755be93533ecb68267be2331572582da78c206afc701074867f20ad"
+      "sha256": "ff575010d4bbbe0170de5bf5f8f03901ed016ae1c8304fc5b84efcdc4e5b14b8"
     },
     {
       "path": "dist/pickers/period/month-range-picker.d.ts",
-      "sha256": "2093e082ece7b6189a82b298f2edd57479e973218bf47406ed99ee37c7dde7d8"
+      "sha256": "47e030ff2a1cdce28bcaa20d47ada85c43e2ce084a7607ed9e0f4874df585bfc"
     },
     {
       "path": "dist/pickers/period/period.navigation.d.ts",
       "sha256": "37f971cea644ee7233db145c1b119b5f7434e2280d3bebaaa2f1fdaaeac0c737"
     },
     {
+      "path": "dist/pickers/period/week-picker.d.ts",
+      "sha256": "c107d4edb1b663e6fb8b419195ff6bd19a07a35f20f808da394cdd6098c0f987"
+    },
+    {
+      "path": "dist/pickers/period/week-range-picker.d.ts",
+      "sha256": "3a7f42f6c4146f32625bc6a4df2056429e0dfdf0f9fa17781be4dd7a755a71b0"
+    },
+    {
       "path": "dist/pickers/period/year-picker.d.ts",
-      "sha256": "8dcd28e69295e2f9061d628282376b0c14c3e2b2a71de237d7e49c2091a4f901"
+      "sha256": "84d6888ff885e7bbda95c355869a59a057d72e251218d68ad86538f0988db934"
     },
     {
       "path": "dist/pickers/period/year-range-picker.d.ts",
-      "sha256": "c3b7b72eb6379764d5fe0f753254660fb8df4e611c2be78fbf73d7a25a93215d"
+      "sha256": "626a96e10512f8c903ddea965c2b71ab8b6d0d508f575c3024a9968fe86da3aa"
     },
     {
       "path": "dist/pickers/range-calendar.d.ts",

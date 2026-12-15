@@ -236,7 +236,9 @@ test('period navigation checks canonical availability within maxScan', () => {
   const event = { type: 'navigate-period', unit: 'month', direction: 'next' }
   const next = applyMonthPickerEvent(state, event, { min: date(2026, 9, 15) })
   assert.equal(next.ok, true)
-  assert.deepEqual(next.value.state.highlighted, date(2026, 10, 1))
+  assert.deepEqual(next.value.state.highlighted, date(2026, 9, 1), 'September overlaps a minimum inside it')
+  const skipped = applyMonthPickerEvent(state, event, { min: date(2026, 9, 15), unavailable: value => value.month === 9 })
+  assert.deepEqual(skipped.value.state.highlighted, date(2026, 10, 1))
   let calls = 0
   const exhausted = applyMonthPickerEvent(state, event, { maxScan: 3, unavailable: () => { calls += 1; return true } })
   assert.equal(exhausted.ok, false)
@@ -269,12 +271,14 @@ test('period navigation validates calendar policies before evaluating candidates
 })
 
 test('period canonical values govern exact and mid-period availability boundaries', () => {
-  for (const [create, apply, event, canonical, mid] of [
-    [createMonthPickerState, applyMonthPickerEvent, { type: 'select-month', value: { year: 2026, month: 9 } }, date(2026, 9, 1), date(2026, 9, 15)],
-    [createYearPickerState, applyYearPickerEvent, { type: 'select-year', value: { year: 2026 } }, date(2026, 1, 1), date(2026, 7, 1)],
+  for (const [create, apply, event, canonical, mid, after] of [
+    [createMonthPickerState, applyMonthPickerEvent, { type: 'select-month', value: { year: 2026, month: 9 } }, date(2026, 9, 1), date(2026, 9, 15), date(2026, 10, 1)],
+    [createYearPickerState, applyYearPickerEvent, { type: 'select-year', value: { year: 2026 } }, date(2026, 1, 1), date(2026, 7, 1), date(2027, 1, 1)],
   ]) {
     const state = create({ highlighted: date(2026, 8, 15) })
-    assert.equal(apply(state, event, { min: mid }).ok, false)
+    // A period is selectable when it overlaps the bounds, so a minimum inside it still admits it.
+    assert.equal(apply(state, event, { min: mid }).ok, true)
+    assert.equal(apply(state, event, { min: after }).ok, false)
     assert.equal(apply(state, event, { unavailable: (value) => value.day === 1 }).ok, false)
     const accepted = apply(state, event, { min: canonical, max: mid })
     assert.equal(accepted.ok, true)

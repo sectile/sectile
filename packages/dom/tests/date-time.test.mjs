@@ -890,7 +890,8 @@ test('DOM period cell values project canonical availability and period keyboard 
     const value = unit === 'month' ? { year: 2026, month: 9 } : { year: 2026 }
     const picker = create({ root: new FakeElement(), trigger: new FakeElement(), grid,
       defaultHighlightedValue: createDateValue(2026, 8, 15), defaultOpen: true,
-      policies: { min: createDateValue(2026, 9, 15) },
+      // A period is available when it overlaps the bounds, so the minimum sits inside the first period that is not.
+      policies: { min: unit === 'month' ? createDateValue(2026, 10, 15) : createDateValue(2027, 3, 15) },
     })
     try {
       const cell = new FakeElement()

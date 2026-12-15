@@ -5,6 +5,7 @@ export type {
   PeriodPickerNavigationEvent,
 } from './period.navigation.js'
 import type { DateRange } from '../../values/date.js'
+import { createCalendarPeriodPolicies } from '../../calendar.js'
 import {
   applyDateRangePickerEvent,
   tryCreateDateRangePickerState,
@@ -43,7 +44,8 @@ export function tryCreateYearRangePickerState(input: YearRangePickerStateInput =
   return tryCreateDateRangePickerState({ ...input, ...(value === undefined ? {} : { value }), ...(anchor === undefined ? {} : { anchor }) })
 }
 
-export function applyYearRangePickerEvent(state: YearRangePickerState, event: YearRangePickerEvent, policies: DatePickerPolicies = {}): TemporalResult<YearRangePickerUpdate> {
+export function applyYearRangePickerEvent(state: YearRangePickerState, event: YearRangePickerEvent, requested: DatePickerPolicies = {}): TemporalResult<YearRangePickerUpdate> {
+  const policies = createCalendarPeriodPolicies(requested, { unit: 'year' })
   const valid = tryCreateYearRangePickerState(state)
   if (!valid.ok) return { ok: false, error: { ...valid.error, class: 'transition-rejection' } }
   if (typeof event === 'object' && event.type === 'navigate-period') return applyPeriodRangePickerNavigation(valid.value, event, policies)

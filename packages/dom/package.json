@@ -461,6 +461,16 @@
       "import": "./dist/temporal/month-picker.js",
       "default": "./dist/temporal/month-picker.js"
     },
+    "./temporal/week-picker": {
+      "types": "./dist/temporal/week-picker.d.ts",
+      "import": "./dist/temporal/week-picker.js",
+      "default": "./dist/temporal/week-picker.js"
+    },
+    "./temporal/week-range-picker": {
+      "types": "./dist/temporal/week-range-picker.d.ts",
+      "import": "./dist/temporal/week-range-picker.js",
+      "default": "./dist/temporal/week-range-picker.js"
+    },
     "./temporal/month-range-picker": {
       "types": "./dist/temporal/month-range-picker.d.ts",
       "import": "./dist/temporal/month-range-picker.js",

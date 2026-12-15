@@ -101,6 +101,16 @@
       "import": "./dist/pickers/period/year-range-picker.js",
       "default": "./dist/pickers/period/year-range-picker.js"
     },
+    "./week-picker": {
+      "types": "./dist/pickers/period/week-picker.d.ts",
+      "import": "./dist/pickers/period/week-picker.js",
+      "default": "./dist/pickers/period/week-picker.js"
+    },
+    "./week-range-picker": {
+      "types": "./dist/pickers/period/week-range-picker.d.ts",
+      "import": "./dist/pickers/period/week-range-picker.js",
+      "default": "./dist/pickers/period/week-range-picker.js"
+    },
     "./date-time-picker": {
       "types": "./dist/pickers/date-time-picker.d.ts",
       "import": "./dist/pickers/date-time-picker.js",

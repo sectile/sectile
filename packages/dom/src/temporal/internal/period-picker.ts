@@ -1,10 +1,10 @@
 import type { PeriodPickerNavigationEvent, MonthPickerEvent } from '@sectile/temporal/month-picker'
 import { compareDateValues, dateRangeContains, type DateValue } from '@sectile/temporal/date-field'
-import { calendarID, isCalendarValueAvailable } from '@sectile/temporal/calendar'
+import { calendarID, isCalendarPeriodAvailable, isCalendarValueAvailable, tryCreateDatePeriodRange, tryCreateDatePeriodStart } from '@sectile/temporal/calendar'
 import type { DatePickerPolicies, DatePickerState } from '@sectile/temporal/date-picker'
 import type { DateRangePickerState } from '@sectile/temporal/date-range-picker'
 import type { DOMTemporalResult } from './temporal.result.js'
-import { setDatePickerCellAvailability } from './date-picker-cell.js'
+import { setDatePickerCellAttributes, setDatePickerCellAvailability } from './date-picker-cell.js'
 
 /** Private host capabilities supplied only by period entrypoints. */
 export interface PeriodPickerHost<State> {
@@ -35,11 +35,42 @@ export function createPeriodPickerHost(
         ? (state.value !== null && dateRangeContains(state.value, canonical.value))
           || (state.anchor !== null && compareDateValues(state.anchor, canonical.value) === 0)
         : state.value !== null && compareDateValues(state.value, canonical.value) === 0
-      const available = isCalendarValueAvailable(canonical.value, policies)
+      const available = isCalendarPeriodAvailable(canonical.value, { unit, ...policies === undefined ? {} : { policies } })
       element.dataset['datePickerId'] = calendarID(canonical.value)
       element.setAttribute('aria-selected', String(selected))
       setDatePickerCellAvailability(element, available)
       element.tabIndex = available && highlighted.ok && compareDateValues(highlighted.value, canonical.value) === 0 ? 0 : -1
+    },
+  }
+}
+
+/**
+ * Private host capability of the week entrypoints: day cells keep the day grid and its keys, and every cell of a
+ * selected week (or of the weeks of a range) is selected. Temporal owns week normalization and availability.
+ */
+export function createWeekPickerHost(): Pick<PeriodPickerHost<DatePickerState | DateRangePickerState>, 'projectCell'> {
+  return {
+    projectCell: (element, value, state, policies) => {
+      const weekStartsOn = policies?.weekStartsOn ?? 1
+      const details = { unit: 'week', weekStartsOn } as const
+      const range = 'calendar' in state
+      const calendar = range ? state.calendar : state
+      const start = tryCreateDatePeriodStart(value, details)
+      let selected = false
+      if (start.ok) {
+        if (range) {
+          const covered = state.value === null ? null : tryCreateDatePeriodRange(state.value, details)
+          selected = (covered !== null && covered.ok && dateRangeContains(covered.value, value))
+            || (state.anchor !== null && compareDateValues(state.anchor, start.value) === 0)
+        } else {
+          selected = state.value !== null && compareDateValues(state.value, start.value) === 0
+        }
+      }
+      element.dataset['datePickerId'] = calendarID(value)
+      setDatePickerCellAttributes(element, {
+        selected, highlighted: compareDateValues(calendar.highlighted, value) === 0,
+        available: isCalendarPeriodAvailable(value, { ...details, ...policies === undefined ? {} : { policies } }), rootDisabled: undefined,
+      })
     },
   }
 }

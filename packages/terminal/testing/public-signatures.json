@@ -267,6 +267,14 @@
       "types": "dist/tree-view.d.ts"
     },
     {
+      "subpath": "./week-picker",
+      "types": "dist/temporal/week-picker.d.ts"
+    },
+    {
+      "subpath": "./week-range-picker",
+      "types": "dist/temporal/week-range-picker.d.ts"
+    },
+    {
       "subpath": "./window-splitter",
       "types": "dist/window-splitter.d.ts"
     },
@@ -279,7 +287,7 @@
       "types": "dist/temporal/year-range-picker.d.ts"
     }
   ],
-  "fingerprint": "3318635a0269daf7768d3866a568a62b5489882ae1b53f289befec7d34777aa4",
+  "fingerprint": "4b4b07b6f6a82234177911188ebbfd1295b915bb21eda21eb1389ff2837b0d05",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -347,7 +355,7 @@
     },
     {
       "path": "dist/index.d.ts",
-      "sha256": "9e6e8d7cba5df1b194f8e873bece490944f4666c71b1ed6c9fa3ef0fece2f2f2"
+      "sha256": "407ee5e93e10d8404d33c68d0bb3b501501eadc1bddde4768428a99ae539fe4c"
     },
     {
       "path": "dist/keyboard.d.ts",
@@ -528,6 +536,14 @@
     {
       "path": "dist/temporal/time-range-field.d.ts",
       "sha256": "83b0dea16e238682b9ddc9990d0333c440d8758f08f566c7aa283a39eefeaa5a"
+    },
+    {
+      "path": "dist/temporal/week-picker.d.ts",
+      "sha256": "b3e522f939dd6946b8a60164ed19053dddf81be98958f0174baef70ca8879950"
+    },
+    {
+      "path": "dist/temporal/week-range-picker.d.ts",
+      "sha256": "abd133e7c5c8ff1190f68dfcd00862ddd778dd2d2cf124d2ee680a302f2f0a72"
     },
     {
       "path": "dist/temporal/year-picker.d.ts",

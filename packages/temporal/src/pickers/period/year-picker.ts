@@ -6,6 +6,7 @@ export type {
 } from './period.navigation.js'
 import { createDateValue, tryCreateDateValue, type DateValue } from '../../values/date.js'
 import { fail, freezeArray, ok } from '../../internal/foundation.js'
+import { createCalendarPeriodPolicies } from '../../calendar.js'
 import {
   applyDatePickerEvent,
   tryCreateDatePickerState,
@@ -76,7 +77,8 @@ export function tryCreateYearPickerState(input: YearPickerStateInput = {}): Temp
   return value.ok ? tryCreateDatePickerState({ ...input, value: value.value }) : value
 }
 
-export function applyYearPickerEvent(state: YearPickerState, event: YearPickerEvent, policies: YearPickerPolicies = {}): TemporalResult<YearPickerUpdate> {
+export function applyYearPickerEvent(state: YearPickerState, event: YearPickerEvent, requested: YearPickerPolicies = {}): TemporalResult<YearPickerUpdate> {
+  const policies = createCalendarPeriodPolicies(requested, { unit: 'year' })
   const valid = tryCreateYearPickerState(state)
   if (!valid.ok) return { ok: false, error: { ...valid.error, class: 'transition-rejection' } }
   if (typeof event === 'object' && event.type === 'navigate-period') return applyPeriodPickerNavigation(valid.value, event, policies)

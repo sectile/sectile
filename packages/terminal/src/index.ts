@@ -228,6 +228,8 @@ export { createMonthPicker, tryCreateMonthPicker, toMonthPickerEvent, type Month
 export { createMonthRangePicker, tryCreateMonthRangePicker, type MonthRangePickerConnection, type MonthRangePickerControlledValues, type MonthRangePickerOptions } from './temporal/month-range-picker.js'
 export { createYearPicker, tryCreateYearPicker, toYearPickerEvent, type YearPickerConnection, type YearPickerControlledValues, type YearPickerOptions } from './temporal/year-picker.js'
 export { createYearRangePicker, tryCreateYearRangePicker, type YearRangePickerConnection, type YearRangePickerControlledValues, type YearRangePickerOptions } from './temporal/year-range-picker.js'
+export { createWeekPicker, tryCreateWeekPicker, type WeekPickerConnection, type WeekPickerControlledValues, type WeekPickerOptions } from './temporal/week-picker.js'
+export { createWeekRangePicker, tryCreateWeekRangePicker, type WeekRangePickerConnection, type WeekRangePickerControlledValues, type WeekRangePickerOptions } from './temporal/week-range-picker.js'
 export { createDateTimePicker, tryCreateDateTimePicker, type DateTimePickerConnection, type DateTimePickerControlledValues, type DateTimePickerOptions } from './temporal/date-time-picker.js'
 export { createDateTimeRangePicker, tryCreateDateTimeRangePicker, type DateTimeRangePickerConnection, type DateTimeRangePickerControlledValues, type DateTimeRangePickerOptions } from './temporal/date-time-range-picker.js'
 
