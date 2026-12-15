@@ -1,26 +1,18 @@
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
-import { basename, dirname, extname, relative, resolve } from 'node:path'
+import { basename, dirname, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import type { VitePlugin } from 'nuxt/schema'
 import { catalogGuides, catalogPrimaryPreview } from '../app/data/catalog-guides.ts'
 import type { ExampleSourceFile } from '../app/utils/example-source-file.ts'
 import { prepareInternalCodeHighlight, type InternalCodeHighlight } from '../app/utils/internal-code-highlight.ts'
-import type { CodeLanguage } from '../app/utils/syntax-highlighting.ts'
+import { codeLanguageOf } from '../app/utils/syntax-highlighting.ts'
 import { formatInternalCode, formatVueExample } from './docs-code-formatting.ts'
 
 const docsRoot = fileURLToPath(new URL('../', import.meta.url))
 const catalogRoot = 'app/components/catalog'
 const exampleQuery = /\?example-(code|files|source)&raw$/
-
-const sourceLanguages = new Map<string, CodeLanguage>([
-  ['.css', 'css'],
-  ['.json', 'json'],
-  ['.sh', 'shellscript'],
-  ['.ts', 'typescript'],
-  ['.vue', 'vue'],
-])
 
 const previewFiles = new Set(Object.entries(catalogGuides).flatMap(([slug, guide]) => [
   ...(guide.framed || guide.sourceFile ? [`${catalogRoot}/${catalogPrimaryPreview(slug, guide)}`] : []),
@@ -36,7 +28,7 @@ const exampleFiles: Readonly<Record<string, readonly string[]>> = {
 }
 
 async function readHighlight(filename: string, gutter: boolean) {
-  const language = sourceLanguages.get(extname(filename))
+  const language = codeLanguageOf(filename)
   if (!language) throw new Error(`Unsupported example source: ${filename}`)
   const source = await readFile(filename, 'utf8')
   const code = language === 'vue' ? await formatVueExample(source, filename)

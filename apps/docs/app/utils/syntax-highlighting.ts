@@ -15,6 +15,20 @@ const grammars = {
 
 export type CodeLanguage = keyof typeof grammars
 
+const extensionLanguages: Readonly<Record<string, CodeLanguage>> = {
+  css: 'css',
+  json: 'json',
+  sh: 'shellscript',
+  ts: 'typescript',
+  vue: 'vue',
+}
+
+/** The grammar a file name's extension selects, or undefined for an extension without one. */
+export function codeLanguageOf(filename: string): CodeLanguage | undefined {
+  const dot = filename.lastIndexOf('.')
+  return dot < 0 ? undefined : extensionLanguages[filename.slice(dot + 1)]
+}
+
 let highlighter: ReturnType<typeof createHighlighterCore> | undefined
 const languageLoads = new Map<CodeLanguage, Promise<void>>()
 

@@ -59,14 +59,14 @@ const icons = `<UIAppProvider :icons="{ close: MyClose, next: MyChevronRight, se
     <section aria-labelledby="theming-accent">
       <h2 id="theming-accent" data-internal-heading tabindex="-1">기준색 바꾸기</h2>
       <p>색은 의미로 정합니다. 강조색, 상태색(성공, 경고, 위험), 표면, 글자색이 기준이고, hover와 눌림, 연한 배경, 선택, 테두리 같은 나머지 색은 기준색에서 계산됩니다.</p>
-      <InternalCodeBlock class="internal-guide__code" filename="theme.ts" language="typescript" :code="accent" />
+      <InternalCodeBlock class="internal-guide__code" filename="theme.ts" :code="accent" />
       <p>밝은 브랜드색은 그 위에 얹는 글자색(<code>on</code>)이 읽히는지 직접 확인하세요. <code>on</code> 색은 계산하지 않습니다.</p>
     </section>
 
     <section aria-labelledby="theming-steps">
       <h2 id="theming-steps" data-internal-heading tabindex="-1">단계를 직접 지정하기</h2>
       <p><code>tokens</code>는 <code>color</code>, <code>fontSize</code>, <code>radius</code>, <code>space</code>처럼 묶어서 씁니다. 색 역할은 문자열이면 기준색이고, 객체이면 <code>base</code>와 <code>hover</code>, <code>active</code>, <code>soft</code>, <code>on</code> 중 필요한 것만 지정합니다. 값에는 <code>var(--brand-500)</code> 같은 앱의 변수도 쓸 수 있습니다.</p>
-      <InternalCodeBlock class="internal-guide__code" filename="theme.ts" language="typescript" :code="steps" />
+      <InternalCodeBlock class="internal-guide__code" filename="theme.ts" :code="steps" />
       <p>중첩한 <code>ThemeProvider</code>는 바깥 테마를 이어받고, 안쪽이 지정한 값만 바꿉니다.</p>
     </section>
 
@@ -82,7 +82,7 @@ const icons = `<UIAppProvider :icons="{ close: MyClose, next: MyChevronRight, se
       <p><code>useColorScheme</code>은 선택을 저장하고 문서에 적용합니다. 마운트되기 전에는 <code>system</code>이어서 서버와 브라우저의 첫 화면이 같습니다.</p>
       <InternalCodeBlock class="internal-guide__code" filename="ColorSchemeToggle.vue" :code="toggle" />
       <p>Nuxt 모듈과 Vite 플러그인은 저장된 값을 첫 화면 전에 복원합니다.</p>
-      <InternalCodeBlock class="internal-guide__code" filename="nuxt.config.ts" language="typescript" :code="restore" />
+      <InternalCodeBlock class="internal-guide__code" filename="nuxt.config.ts" :code="restore" />
     </section>
 
     <section aria-labelledby="theming-tone">

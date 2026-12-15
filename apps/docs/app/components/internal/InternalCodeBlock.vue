@@ -2,7 +2,7 @@
 import { Check, Copy } from '@lucide/vue'
 import { computed, ref, useId, useTemplateRef, watch } from 'vue'
 import { codeLanguages } from '~/data/code-languages'
-import type { CodeLanguage } from '~/utils/syntax-highlighting'
+import { codeLanguageOf, type CodeLanguage } from '~/utils/syntax-highlighting'
 import { prepareInternalCodeHighlight, rememberInternalCodeHighlight, type InternalCodeHighlight } from '~/utils/internal-code-highlight'
 import { trimTrailingCodeLines } from '~/utils/code-line-normalization'
 
@@ -112,7 +112,8 @@ function resizeWithKeyboard(event: KeyboardEvent) {
 }
 
 const requestedCode = computed(() => props.code ?? props.prepared?.code)
-const requestedLanguage = computed(() => props.language ?? props.prepared?.language ?? 'vue')
+const requestedLanguage = computed(() => props.language ?? props.prepared?.language
+  ?? (props.filename === undefined ? undefined : codeLanguageOf(props.filename)) ?? 'vue')
 const readyHighlight = computed(() => {
   const highlight = props.prepared
   return highlight?.code === requestedCode.value && highlight?.language === requestedLanguage.value
