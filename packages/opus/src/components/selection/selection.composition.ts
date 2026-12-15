@@ -1,4 +1,4 @@
-import { Check } from '@lucide/vue'
+import { SelectedIcon } from '../shared/icons'
 import { CheckboxGroupItem, CheckboxGroupRoot } from '@sectile/vue/checkbox-group'
 import { inheritFormComponentMetadata } from '@sectile/vue/form-boundary'
 import { ListboxItem, ListboxItemIndicator, ListboxItemText, ListboxRoot } from '@sectile/vue/listbox'
@@ -113,7 +113,7 @@ export const ToggleGroupComposition = withOptions(ToggleGroupRoot, option =>
   },
     () => renderSegmentLabel(option)))
 
-export const ListboxComposition = withOptions(ListboxRoot, ({ value, label, disabled, icon }, indicatorIcon = Check) =>
+export const ListboxComposition = withOptions(ListboxRoot, ({ value, label, disabled, icon }, indicatorIcon = SelectedIcon) =>
   h(ListboxItem, { key: value, value, ...(disabled === undefined ? {} : { disabled }) }, () => [
     icon && h(UIItemIcon, { icon }),
     h(ListboxItemText, null, () => label),

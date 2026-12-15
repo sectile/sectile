@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Move } from '@lucide/vue'
+import { MoveDownIcon, MoveEndIcon, MoveIcon, MoveStartIcon, MoveUpIcon } from '../shared/icons'
 import { ref, useId, useTemplateRef } from 'vue'
 import { defineComponentHandlers } from '../../component-handlers'
 import UIButton from '../button/UIButton.vue'
@@ -19,10 +19,10 @@ const id = useId()
 const controls = useTemplateRef<HTMLElement>('controls')
 const move = useMovableOverlay(() => props.layout, () => expanded.value ? controls.value : null, props.takeOffset, () => props.savedPosition)
 const steps = [
-  { x: -16, y: 0, icon: ArrowLeft, message: 'moveLeft' },
-  { x: 16, y: 0, icon: ArrowRight, message: 'moveRight' },
-  { x: 0, y: -16, icon: ArrowUp, message: 'moveUp' },
-  { x: 0, y: 16, icon: ArrowDown, message: 'moveDown' },
+  { x: -16, y: 0, icon: MoveStartIcon, message: 'moveLeft' },
+  { x: 16, y: 0, icon: MoveEndIcon, message: 'moveRight' },
+  { x: 0, y: -16, icon: MoveUpIcon, message: 'moveUp' },
+  { x: 0, y: 16, icon: MoveDownIcon, message: 'moveDown' },
 ] as const
 
 const toggleHandlers = defineComponentHandlers(UIButton, {
@@ -48,7 +48,7 @@ function leaveControls(event: FocusEvent) {
   <div ref="controls" class="opus-overlay-move-controls" @keydown.esc="closeControls" @focusout="leaveControls">
     <span ref="handle">
       <UIButton
-        class="opus-overlay-move-handle" :label="label ?? messages.move" :icon="Move" variant="ghost" size="sm"
+        class="opus-overlay-move-handle" :label="label ?? messages.move" :icon="MoveIcon" variant="ghost" size="sm"
         :aria-expanded="expanded" :aria-controls="expanded ? id : undefined"
         v-bind="toggleHandlers" @pointerdown="move.down" @pointermove="move.pointerMove"
         @pointerup="move.finish($event)" @pointercancel="move.finish($event, true)" @lostpointercapture="move.finish($event, true)"

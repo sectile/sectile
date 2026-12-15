@@ -5,10 +5,10 @@ import {
 import { applyCarouselEvent, createCarouselState, resolveCarouselSwipe, resolveCarouselSwipeEnd } from '@sectile/core/carousel'
 import { tryCreateSequence } from '@sectile/core/sequence'
 import { useMediaGesture } from '@sectile/vue/media-gesture'
-import { ChevronLeft, ChevronRight, Download, X } from '@lucide/vue'
 import { computed, nextTick, ref, shallowRef, useTemplateRef, watch, type CSSProperties } from 'vue'
 import { defineComponentHandlers } from '../../component-handlers'
 import UIButton from '../button/UIButton.vue'
+import { CloseIcon, DownloadIcon, NextIcon, PreviousIcon } from '../shared/icons'
 import { useMessages } from '../shared/opus.messages'
 import { actionElement } from '../headless/action-source'
 import UIScrollArea from '../scroll/UIScrollArea.vue'
@@ -412,9 +412,9 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { 'update:open': onDi
             <div class="opus-lightbox__controls">
               <slot name="actions" :item="current" :index="selectedIndex" :total="items.length" />
               <UIButton v-if="downloadHref" class="opus-lightbox__action" :href="downloadHref" download
-                :icon="Download" :label="labels?.download ?? messages.download" variant="ghost" size="sm" />
+                :icon="DownloadIcon" :label="labels?.download ?? messages.download" variant="ghost" size="sm" />
               <DialogClose as-child>
-                <UIButton ref="closeButton" class="opus-lightbox__action" :icon="X" :label="labels?.close ?? messages.close"
+                <UIButton ref="closeButton" class="opus-lightbox__action" :icon="CloseIcon" :label="labels?.close ?? messages.close"
                   variant="ghost" size="sm" />
               </DialogClose>
             </div>
@@ -456,12 +456,12 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { 'update:open': onDi
                   <UIButton class="opus-lightbox__arrow" variant="ghost"
                     :label="labels?.previous ?? messages.previous" :aria-disabled="!canGoBack"
                     :tabindex="canGoBack ? 0 : -1" @click="move(-1)">
-                    <template #leading><ChevronLeft class="opus-lightbox__direction" /></template>
+                    <template #leading><PreviousIcon class="opus-lightbox__direction" /></template>
                   </UIButton>
                   <UIButton class="opus-lightbox__arrow" variant="ghost"
                     :label="labels?.next ?? messages.next" :aria-disabled="!canGoForward"
                     :tabindex="canGoForward ? 0 : -1" @click="move(1)">
-                    <template #leading><ChevronRight class="opus-lightbox__direction" /></template>
+                    <template #leading><NextIcon class="opus-lightbox__direction" /></template>
                   </UIButton>
                 </div>
               </div>

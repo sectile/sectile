@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Eye, EyeOff } from '@lucide/vue'
+import { HideIcon, ShowIcon } from '../shared/icons'
 import {
   PasswordFieldInput, PasswordFieldRoot, PasswordFieldToggle,
   type PasswordFieldAutocomplete, type PasswordFieldRevealChange, type PasswordFieldRootProps,
@@ -88,7 +88,7 @@ function inputBindings(attrs: Record<string, unknown>) {
       <PasswordFieldInput v-bind="inputBindings($attrs)" class="opus-input__control" />
       <template v-if="revealable" #trailing>
         <PasswordFieldToggle v-slot="{ revealed: shown }" as-child :label="messages.showPassword(label ?? fieldLabel())">
-          <UIButton layout="field-action" variant="ghost" size="sm" :icon="shown ? Eye : EyeOff" />
+          <UIButton layout="field-action" variant="ghost" size="sm" :icon="shown ? ShowIcon : HideIcon" />
         </PasswordFieldToggle>
       </template>
     </UITextFieldFrame>

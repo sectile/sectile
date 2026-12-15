@@ -1,5 +1,4 @@
 <script setup lang="ts" generic="Item extends FileListItem = FileListItem">
-import { Download, File as FileIcon } from '@lucide/vue'
 import { useTemporalFormatter } from '@sectile/vue/temporal/temporal-provider'
 import { computed, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import UIButton from '../button/UIButton.vue'
@@ -14,6 +13,7 @@ import { defaultTemporalFormatting } from '../temporal/temporal-display'
 import { useFileSizeFormat } from './file-size'
 import { fileMessages } from './file.messages'
 import UIImage from '../image/UIImage.vue'
+import { DownloadIcon, FileIcon } from '../shared/icons'
 import { useMessages } from '../shared/opus.messages'
 
 const { items, layout = 'list', label, emptyLabel } = defineProps<{
@@ -150,7 +150,7 @@ const { keepVisible, pinLeavingRow } = useFileListMotion(() => frame.value, () =
               </div>
 
               <div v-if="row.item.downloadUrl || $slots['actions']" class="opus-file-list__actions">
-                <UIButton v-if="row.item.downloadUrl" variant="ghost" size="sm" layout="neutral-icon" :icon="Download"
+                <UIButton v-if="row.item.downloadUrl" variant="ghost" size="sm" layout="neutral-icon" :icon="DownloadIcon"
                   :href="row.item.downloadUrl" :download="row.name" external
                   :label="messages.downloadFile(row.name)" :title="messages.download" />
                 <slot name="actions" :item="row.item" />
@@ -159,7 +159,7 @@ const { keepVisible, pinLeavingRow } = useFileListMotion(() => frame.value, () =
           </TransitionGroup>
         </template>
         <template #actions="{ item }">
-          <UIButton v-if="item.downloadSrc" variant="ghost" size="sm" :icon="Download"
+          <UIButton v-if="item.downloadSrc" variant="ghost" size="sm" :icon="DownloadIcon"
             :href="item.downloadSrc" :download="item.label" external :label="messages.downloadFile(item.label)" />
         </template>
       </UILightbox>

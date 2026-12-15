@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight } from '@lucide/vue'
+import { BranchIcon, OpenIcon } from '../shared/icons'
 import {
   NavigationMenuItem,
   NavigationMenuList,
@@ -99,7 +99,7 @@ export const UINavigationMenu: NavigationMenuComponent = defineComponent({
         type: link ? undefined : 'button',
       }, () => [
         !topLevel && entry.description ? h('span', [entry.label, h('small', entry.description)]) : entry.label,
-        branch ? h(topLevel ? ChevronDown : ChevronRight, {
+        branch ? h(topLevel ? OpenIcon : BranchIcon, {
           'data-opus-navigation-chevron': topLevel ? 'down' : 'right',
           'aria-hidden': 'true',
         }) : undefined,

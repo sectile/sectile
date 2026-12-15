@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { GripVertical, X } from '@lucide/vue'
+import { DragHandleIcon, RemoveIcon } from '../shared/icons'
 import { computed, nextTick } from 'vue'
 import { defineComponentHandlers } from '../../component-handlers'
 import { SequenceReorderHandle as UISequenceReorderHandle } from '@sectile/vue/reorder'
@@ -88,29 +88,29 @@ const reorderHandlers = defineComponentHandlers(UISequenceReorder, {
         <UITagChip :index="tag.index" :readonly="readonly" class="opus-tags-input__chip-content">
           <template #leading>
             <UISequenceReorderHandle :label="messages.move(tag.text)" class="opus-tags-input__handle">
-              <GripVertical aria-hidden="true" />
+              <DragHandleIcon aria-hidden="true" />
             </UISequenceReorderHandle>
           </template>
           <template v-if="$slots['icon']" #icon><slot name="icon" :tag="tag.text" /></template>
         </UITagChip>
       </UISequenceReorderItem>
-      <template #preview-handle><GripVertical class="opus-tags-input__icon" /></template>
+      <template #preview-handle><DragHandleIcon class="opus-tags-input__icon" /></template>
       <template #preview="{ id }">
         <span v-if="$slots['icon'] && textById.has(id)" class="opus-tags-input__tag-icon" aria-hidden="true">
           <slot name="icon" :tag="textById.get(id) ?? ''" />
         </span>
         <span class="opus-tags-input__text">{{ textById.get(id) }}</span>
-        <span class="opus-tags-input__delete-visual"><X class="opus-tags-input__icon" /></span>
+        <span class="opus-tags-input__delete-visual"><RemoveIcon class="opus-tags-input__icon" /></span>
       </template>
     </UIReorderGroup>
     <UIReorderFeedback :interaction="interaction" lift-class="opus-tags-input__chip">
-      <template #lift-handle><GripVertical class="opus-tags-input__icon" /></template>
+      <template #lift-handle><DragHandleIcon class="opus-tags-input__icon" /></template>
       <template #lift="{ id }">
         <span v-if="$slots['icon'] && textById.has(id)" class="opus-tags-input__tag-icon" aria-hidden="true">
           <slot name="icon" :tag="textById.get(id) ?? ''" />
         </span>
         <span class="opus-tags-input__text">{{ textById.get(id) }}</span>
-        <span class="opus-tags-input__delete-visual"><X class="opus-tags-input__icon" /></span>
+        <span class="opus-tags-input__delete-visual"><RemoveIcon class="opus-tags-input__icon" /></span>
       </template>
     </UIReorderFeedback>
   </UISequenceReorder>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronLeft, ChevronRight, X } from '@lucide/vue'
+import { CloseIcon, NextIcon, PreviousIcon } from '../shared/icons'
 import { useHostDirection } from '@sectile/vue/host-provider'
 import { TabsList, TabsTrigger } from '@sectile/vue/tabs'
 import { computed, defineComponent, h, nextTick, ref, shallowRef, useTemplateRef, watch, watchEffect, type Component, type PropType, type VNodeChild } from 'vue'
@@ -53,7 +53,7 @@ const TabPreview = defineComponent({
           item.icon && h(UIItemIcon, { icon: item.icon }),
           h(UIOverflowText, { class: 'opus-document-tabs__label', text: item.label, disabled: true }),
         ]),
-        props.closable && item.closeLabel && h('span', { class: 'opus-document-tabs__control' }, [h(X)]),
+        props.closable && item.closeLabel && h('span', { class: 'opus-document-tabs__control' }, [h(CloseIcon)]),
       ]
     }
   },
@@ -190,7 +190,7 @@ watch([() => props.active, values, viewport], async ([active, ids, area], [previ
     <div ref="navigation" class="opus-document-tabs__navigation">
       <button v-if="overflowing" type="button" class="opus-document-tabs__control opus-document-tabs__navigator"
         :aria-label="messages.previousTab" :aria-disabled="!canGoBack"
-        @click="showNextTab(-1)"><ChevronLeft aria-hidden="true" /></button>
+        @click="showNextTab(-1)"><PreviousIcon aria-hidden="true" /></button>
       <div ref="viewport" class="opus-document-tabs__viewport" @scroll.passive="measureNavigation">
         <!-- Tabs owns the roles; the reorder adds only movement and keeps focus on the tab handles. -->
         <UISequenceReorder semantics="none" :items="values" :direction="direction" :disabled="!canReorder" controlled handle-only
@@ -214,7 +214,7 @@ watch([() => props.active, values, viewport], async ([active, ids, area], [previ
                 </component>
                 <button v-if="item.closeLabel && onClose" type="button" class="opus-document-tabs__control opus-document-tabs__close"
                   :aria-label="item.closeLabel" :disabled="locked || disabledItems.has(item.value)" tabindex="-1" @click="onClose(item.value)">
-                  <X aria-hidden="true" />
+                  <CloseIcon aria-hidden="true" />
                 </button>
               </UISequenceReorderItem>
               <template #preview="{ id }">
@@ -232,7 +232,7 @@ watch([() => props.active, values, viewport], async ([active, ids, area], [previ
       </div>
       <button v-if="overflowing" type="button" class="opus-document-tabs__control opus-document-tabs__navigator"
         :aria-label="messages.nextTab" :aria-disabled="!canGoForward"
-        @click="showNextTab(1)"><ChevronRight aria-hidden="true" /></button>
+        @click="showNextTab(1)"><NextIcon aria-hidden="true" /></button>
     </div>
     <div v-if="$slots['actions']" class="opus-document-tabs__actions">
       <slot name="actions" :disabled="disabled" :readonly="readonly" />

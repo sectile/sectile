@@ -1,11 +1,11 @@
 <script setup lang="ts" generic="Receipt = unknown">
-import { ChevronRight, FileUp, RotateCcw, X } from '@lucide/vue'
 import { FileInputInput } from '@sectile/vue/form/file-input'
 import type { FileUploadAdapter, UseFileUploadReturn } from '@sectile/vue/form/file-upload'
 import { computed, shallowRef, useTemplateRef, watch, type ShallowUnwrapRef } from 'vue'
 import UIButton from '../button/UIButton.vue'
 import { useInputState } from '../shared/control.attributes'
 import type { ControlSize } from '../shared/control.style'
+import { CancelIcon, NextIcon, RetryIcon, UploadIcon } from '../shared/icons'
 import { useMessages } from '../shared/opus.messages'
 import UIProgress from '../progress/UIProgress.vue'
 import UIFileInput from './UIFileInput.vue'
@@ -75,7 +75,7 @@ defineSlots<{
       <FileInputInput hidden tabindex="-1" />
     </UIFileInput>
     <FileUploadAttempt v-if="file" :key="attemptKey!" ref="attempt" :file="file" :adapter="adapter" :auto-start="autoStart && editable" />
-    <template v-if="!file" #icon><FileUp /></template>
+    <template v-if="!file" #icon><UploadIcon /></template>
     <template v-if="$slots['name']" #name>
       <slot name="name">{{ file?.name ?? (readonly || (props.file !== undefined && !$slots['picker']) ? messages.noFileSelected : messages.chooseFile) }}</slot>
     </template>
@@ -91,7 +91,7 @@ defineSlots<{
           :disabled="disabled"
           @click="editable && fileInput?.open()"
         >
-          <template #leading><ChevronRight /></template>
+          <template #leading><NextIcon /></template>
       </UIButton>
     </template>
     <template #metadata>
@@ -111,7 +111,7 @@ defineSlots<{
         :disabled="disabled"
         @click="editable && attempt?.cancel()"
       >
-        <template v-if="$slots['picker'] && !$slots['cancel']" #leading><X /></template>
+        <template v-if="$slots['picker'] && !$slots['cancel']" #leading><CancelIcon /></template>
         <slot v-if="!$slots['picker'] || $slots['cancel']" name="cancel">{{ messages.cancel }}</slot>
       </UIButton>
       <UIButton
@@ -122,7 +122,7 @@ defineSlots<{
         :disabled="disabled || !attempt?.ready"
         @click="editable && attempt?.start()"
       >
-        <template v-if="$slots['picker'] && !$slots['upload']" #leading><RotateCcw /></template>
+        <template v-if="$slots['picker'] && !$slots['upload']" #leading><RetryIcon /></template>
         <slot v-if="!$slots['picker'] || $slots['upload']" name="upload" :status="state?.status">{{ state?.status === 'failed' ? messages.retry : messages.upload }}</slot>
       </UIButton>
     </template>

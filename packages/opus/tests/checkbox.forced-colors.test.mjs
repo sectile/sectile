@@ -37,6 +37,6 @@ test('check and minus marks stroke with the current color, which forced colors k
   const marks = style.nodes.filter(node => node.type === 'rule' && node.selector.includes('.opus-checkbox__mark'))
   assert.ok(marks.length > 0)
   for (const rule of marks) assert.equal(declared(rule, 'background'), undefined)
-  assert.match(source, /<Check v-bind="mark"/u)
+  assert.match(source, /<CheckedIcon v-bind="mark"/u)
   assert.equal(forced.some(rule => declared(rule, 'forced-color-adjust') === 'none' && !rule.selector.includes('[type="radio"]')), false, 'the checkbox itself is left to forced colors')
 })

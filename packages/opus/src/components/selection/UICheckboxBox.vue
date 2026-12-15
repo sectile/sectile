@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, Minus } from '@lucide/vue'
+import { CheckedIcon, IndeterminateIcon } from '../shared/icons'
 import { choiceRecipe } from '../shared/control.style'
 
 const { mark } = choiceRecipe()
@@ -10,8 +10,8 @@ const { mark } = choiceRecipe()
     <slot name="control" />
     <span class="opus-checkbox__marks" aria-hidden="true">
       <slot>
-        <Check v-bind="mark" class="opus-checkbox__mark opus-checkbox__mark--checked" :stroke-width="3" />
-        <Minus v-bind="mark" class="opus-checkbox__mark opus-checkbox__mark--mixed" :stroke-width="3" />
+        <CheckedIcon v-bind="mark" class="opus-checkbox__mark opus-checkbox__mark--checked" :stroke-width="3" />
+        <IndeterminateIcon v-bind="mark" class="opus-checkbox__mark opus-checkbox__mark--mixed" :stroke-width="3" />
       </slot>
     </span>
   </span>

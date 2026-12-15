@@ -1,4 +1,4 @@
-import { Check, X } from '@lucide/vue'
+import { CancelIcon, ConfirmIcon } from '../shared/icons'
 import {
   EditableArea,
   EditableCancelTrigger,
@@ -29,8 +29,8 @@ type EditableCompositionInstance = new () => Omit<EditableInstance, '$props' | '
   }
 }
 
-const SaveButton = iconButtonPart(EditableSubmitTrigger, Check, messageText('textInput', textInputMessages, 'saveEdit'), { variant: 'ghost' })
-const CancelButton = iconButtonPart(EditableCancelTrigger, X, messageText('textInput', textInputMessages, 'cancelEdit'), { variant: 'ghost' })
+const SaveButton = iconButtonPart(EditableSubmitTrigger, ConfirmIcon, messageText('textInput', textInputMessages, 'saveEdit'), { variant: 'ghost' })
+const CancelButton = iconButtonPart(EditableCancelTrigger, CancelIcon, messageText('textInput', textInputMessages, 'cancelEdit'), { variant: 'ghost' })
 
 const EditableComposition = defineComponent({
   inheritAttrs: false,

@@ -1,4 +1,4 @@
-import { Check } from '@lucide/vue'
+import { SelectedIcon } from '../shared/icons'
 import { provideFormControlReset } from '@sectile/vue/form-boundary'
 import {
   ComboboxContent, ComboboxEditor, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxResults, ComboboxRoot,
@@ -102,7 +102,7 @@ export const ComboboxComposition = defineComponent({
                     default: ({ selected }: ComboboxItemSlotProps) => [
                       icon && h(UIItemIcon, { icon }), label,
                       h('span', { class: 'opus-inset-icon opus-option-indicator', 'aria-hidden': 'true' },
-                        selected ? [h(Check)] : []),
+                        selected ? [h(SelectedIcon)] : []),
                     ],
                   })
                 }),

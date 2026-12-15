@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, Minus, Plus } from '@lucide/vue'
+import { DecreaseIcon, DownIcon, IncreaseIcon, UpIcon } from '../shared/icons'
 import { SpinButtonDecrement, SpinButtonIncrement, SpinButtonInput, SpinButtonRoot } from '@sectile/vue/spin-button'
 import { defineComponent, h, type Component, type PropType } from 'vue'
 import { definedProps, hasCustomControlContent } from '../shared/control.attributes'
@@ -54,9 +54,9 @@ const SpinButtonComposition = defineComponent({
             unit ? h('span', { class: 'opus-numeric-unit', 'aria-hidden': 'true' }, unit) : null,
           ])
           const increase = h(SpinButtonIncrement, { label: messages.value.increase(label) },
-            () => h(field ? ChevronUp : Plus, { 'aria-hidden': 'true' }))
+            () => h(field ? UpIcon : IncreaseIcon, { 'aria-hidden': 'true' }))
           const decrease = h(SpinButtonDecrement, { label: messages.value.decrease(label) },
-            () => h(field ? ChevronDown : Minus, { 'aria-hidden': 'true' }))
+            () => h(field ? DownIcon : DecreaseIcon, { 'aria-hidden': 'true' }))
           return field ? [input, increase, decrease] : [decrease, input, increase]
         },
       })

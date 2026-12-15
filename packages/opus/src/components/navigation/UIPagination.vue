@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Ellipsis } from '@lucide/vue'
+import { MoreIcon } from '../shared/icons'
 import { PaginationItem, PaginationRoot, type PaginationControlLabelResolver, type PaginationRootProps, type PaginationRootSlotProps } from '@sectile/vue/pagination'
 import { computed } from 'vue'
 import { interactionStyleAttributes } from '../../styles/interaction.state'
@@ -64,7 +64,7 @@ defineSlots<{ default?(state: PaginationRootSlotProps): unknown }>()
           </PaginationItem>
           <span v-else-if="item.type === 'ellipsis'" v-bind="controlRecipe({ size }).root" :data-opus-pagination-gap="item.side"
             class="opus-pagination__ellipsis" aria-hidden="true">
-            <Ellipsis focusable="false" />
+            <MoreIcon focusable="false" />
           </span>
         </template>
         <UIPaginationNext v-if="showControls" :size="size" :aria-label="rootProps.getControlLabel('next-page')" />

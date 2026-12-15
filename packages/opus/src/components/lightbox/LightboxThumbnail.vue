@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Image, Play } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
+import { ImageIcon, PlayIcon } from '../shared/icons'
 import type { LightboxItem } from './lightbox.contracts'
 
 const { item } = defineProps<{ item: LightboxItem }>()
@@ -12,8 +12,8 @@ watch(source, () => { failed.value = false })
 <template>
   <span class="opus-lightbox-thumbnail" aria-hidden="true">
     <img v-if="source && !failed" :src="source" alt="" loading="lazy" decoding="async" @error="failed = true" />
-    <Image v-else-if="item.kind === 'image'" />
-    <span v-if="item.kind === 'video'" class="opus-lightbox-thumbnail__play"><Play /></span>
+    <ImageIcon v-else-if="item.kind === 'image'" />
+    <span v-if="item.kind === 'video'" class="opus-lightbox-thumbnail__play"><PlayIcon /></span>
   </span>
 </template>
 

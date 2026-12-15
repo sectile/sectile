@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Minus, Plus, RotateCcw } from '@lucide/vue'
 import { DEFAULT_CHART_PLOT_INSETS } from '@sectile/chart/layout'
 import { ChartPanControl, ChartResetView, ChartViewControls, ChartZoomControl } from '@sectile/vue/chart'
 import { computed } from 'vue'
+import { DownIcon, NextIcon, PreviousIcon, ResetIcon, UpIcon, ZoomInIcon, ZoomOutIcon } from '../shared/icons'
 import { useMessages } from '../shared/opus.messages'
 import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
 import { chartMessages, type ChartMessages } from './chart.messages'
@@ -30,12 +30,12 @@ const actionMessages = {
 } as const satisfies Record<ViewAction, keyof ChartMessages>
 const panControls = {
   x: [
-    { direction: 'backward', icon: ChevronLeft },
-    { direction: 'forward', icon: ChevronRight },
+    { direction: 'backward', icon: PreviousIcon },
+    { direction: 'forward', icon: NextIcon },
   ],
   y: [
-    { direction: 'forward', icon: ChevronUp },
-    { direction: 'backward', icon: ChevronDown },
+    { direction: 'forward', icon: UpIcon },
+    { direction: 'backward', icon: DownIcon },
   ],
 } as const
 
@@ -69,13 +69,13 @@ function actionLabel(axis: string, action: ViewAction) {
           <component :is="icon" aria-hidden="true" />
         </ChartPanControl>
         <ChartZoomControl direction="in" :label="actionLabel(axis.label, 'zoomIn')" :title="actionLabel(axis.label, 'zoomIn')">
-          <Plus aria-hidden="true" />
+          <ZoomInIcon aria-hidden="true" />
         </ChartZoomControl>
         <ChartZoomControl direction="out" :label="actionLabel(axis.label, 'zoomOut')" :title="actionLabel(axis.label, 'zoomOut')">
-          <Minus aria-hidden="true" />
+          <ZoomOutIcon aria-hidden="true" />
         </ChartZoomControl>
         <ChartResetView :label="actionLabel(axis.label, 'reset')" :title="actionLabel(axis.label, 'reset')">
-          <RotateCcw aria-hidden="true" />
+          <ResetIcon aria-hidden="true" />
         </ChartResetView>
       </ChartViewControls>
     </div>

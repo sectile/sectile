@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronLeft, ChevronRight } from '@lucide/vue'
+import { NextIcon, PreviousIcon } from '../shared/icons'
 import type { DateValue } from '@sectile/temporal/date-field'
 import { nextTick } from 'vue'
 import { captureFocus } from '../../utils/focus-restoration'
@@ -31,7 +31,7 @@ async function navigate(event: MouseEvent) {
 <template>
   <button v-if="target" :data-scope="scope" :data-part="`${direction < 0 ? 'previous' : 'next'}-${unit}`"
     :aria-label="label" type="button" @click="navigate">
-    <ChevronLeft v-if="direction < 0" aria-hidden="true" />
-    <ChevronRight v-else aria-hidden="true" />
+    <PreviousIcon v-if="direction < 0" aria-hidden="true" />
+    <NextIcon v-else aria-hidden="true" />
   </button>
 </template>

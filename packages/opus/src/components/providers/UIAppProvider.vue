@@ -5,6 +5,7 @@ import type { ThemeDefinition } from '../../styles/theme.runtime'
 import type { ToastPosition } from '../overlay/UIToastViewport.vue'
 import type { TemporalProviderProps } from '../temporal/temporal-provider'
 import type { ConfirmOptions } from '../headless/confirm'
+import type { IconOverrides } from '../shared/icons'
 import type { OpusMessageOverrides } from '../shared/opus.messages'
 
 export interface AppProviderToastOptions {
@@ -26,6 +27,8 @@ export interface AppProviderProps {
   locale?: string
   /** Built-in text in another language, such as `koMessages`, or individual replacements. English is the default and the fallback. */
   messages?: OpusMessageOverrides
+  /** Replacements for the icons Opus draws itself, named by purpose such as `close` or `next`. An icon left out keeps its default. */
+  icons?: IconOverrides
   temporal?: TemporalProviderProps
   toast?: AppProviderToastOptions
   confirm?: AppProviderConfirmOptions
@@ -35,13 +38,14 @@ export interface AppProviderProps {
 <script setup lang="ts">
 import { HostProvider } from '@sectile/vue/host-provider'
 import { ToastPortal, ToastProvider } from '@sectile/vue/toast'
-import { computed } from 'vue'
+import { computed, inject, provide } from 'vue'
 import UIThemeProvider from './UIThemeProvider.vue'
 import UIButton from '../button/UIButton.vue'
 import { UIAlertDialog } from '../overlay/overlay-panel.composition'
 import { UITemporalProvider } from '../temporal/temporal-provider'
 import { UIToast } from '../overlay/toast.composition'
 import UIToastViewport from '../overlay/UIToastViewport.vue'
+import { iconOverrides } from '../shared/icons'
 import { provideMessages, useMessages } from '../shared/opus.messages'
 import { confirmMessages } from './providers.messages'
 import UIConfirmProvider from '../headless/UIConfirmProvider.vue'
@@ -51,6 +55,8 @@ const props = defineProps<AppProviderProps>()
 const configuredLocale = computed(() => props.locale?.trim() || undefined)
 const messages = provideMessages(computed(() => props.messages), configuredLocale)
 const confirmLabels = useMessages('confirm', confirmMessages, messages)
+const enclosingIcons = inject(iconOverrides, undefined)
+provide(iconOverrides, computed(() => enclosingIcons?.value || props.icons ? { ...enclosingIcons?.value, ...props.icons } : undefined))
 const temporalOptions = computed(() => {
   const locale = configuredLocale.value
   const temporal = props.temporal

@@ -1,4 +1,4 @@
-import { CircleCheck, X } from '@lucide/vue'
+import { CloseIcon, SuccessIcon } from '../shared/icons'
 import { ToastClose, ToastDescription, ToastRoot, ToastTitle, type ToastRootSlotProps } from '@sectile/vue/toast'
 import { defineComponent, h, type Component, type PropType } from 'vue'
 import UIButton from '../button/UIButton.vue'
@@ -17,10 +17,10 @@ export const UIToast = defineComponent({
       ? slots
       : { default: ({ toast }: ToastRootSlotProps) => [
         (props.icon || toast?.kind === 'success') &&
-          h(UIItemIcon, { icon: props.icon ?? CircleCheck, class: 'opus-toast__status-icon' }),
+          h(UIItemIcon, { icon: props.icon ?? SuccessIcon, class: 'opus-toast__status-icon' }),
         h(ToastTitle),
         toast?.description && h(ToastDescription),
-        h(ToastClose as Component, { asChild: true }, () => h(UIButton, { size: 'sm', variant: 'ghost', icon: X })),
+        h(ToastClose as Component, { asChild: true }, () => h(UIButton, { size: 'sm', variant: 'ghost', icon: CloseIcon })),
       ] })
   },
 }) as unknown as { new(): InstanceType<typeof ToastRoot> & { $props: { icon?: Component } } }

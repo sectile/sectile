@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Download } from '@lucide/vue'
+import { DownloadIcon } from '../shared/icons'
 import { createTabularCSVExportAdapter, type TabularCSVExportResult, type TabularExportAdapter, type TabularExportOptions, type TabularExportScope } from '@sectile/tabular/interchange'
 import type { TabularResult } from '@sectile/tabular'
 import { computed, onScopeDispose, ref } from 'vue'
@@ -87,7 +87,7 @@ async function run(id: string) {
       <template #trigger>
         <UIButton size="sm" variant="outline" :aria-busy="busy || undefined">
           <template #leading>
-            <Download />
+            <DownloadIcon />
           </template>
           {{ messages.exportRows }}
         </UIButton>

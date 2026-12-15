@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronRight } from '@lucide/vue'
+import { BranchIcon } from '../shared/icons'
 import type { MenuItemProps, MenuItemSlotProps } from '@sectile/vue/menu'
 import { useTemplateRef, type Component, type ComponentPublicInstance } from 'vue'
 import type { LinkDestination, LinkPrefetchProps } from '../shared/link-component'
@@ -61,7 +61,7 @@ defineSlots<{
       <slot name="trailing" v-bind="state">
         <UISpinner v-if="action?.pending.value" aria-hidden="true" />
         <span v-else-if="state.branch" class="opus-inset-icon opus-menu-item__chevron" aria-hidden="true">
-          <ChevronRight />
+          <BranchIcon />
         </span>
       </slot>
     </template>

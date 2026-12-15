@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronLeft, ChevronRight, Clock } from '@lucide/vue'
+import { CalendarIcon, NextIcon, PreviousIcon, TimeIcon } from '../shared/icons'
 import {
   DatePickerTrigger, DatePickerPreviousWeek, DatePickerNextWeek,
   DatePickerPreviousMonth, DatePickerNextMonth, DatePickerPreviousYear,
@@ -49,18 +49,18 @@ const moveLabels = {
 } as const
 
 function moveButton<Part extends Component>(part: Part, direction: 'previous' | 'next', period: keyof typeof moveLabels) {
-  return temporalButton(part, direction === 'previous' ? ChevronLeft : ChevronRight, moveLabels[period][direction])
+  return temporalButton(part, direction === 'previous' ? PreviousIcon : NextIcon, moveLabels[period][direction])
 }
 
 // Each part only wraps a part of Vue in a new component, so the calls are pure and an unused one is dropped.
-export const UIDatePickerTrigger: WithLabel<typeof DatePickerTrigger> = /* @__PURE__ */ temporalButton(DatePickerTrigger, CalendarDays, 'openDatePicker', true)
+export const UIDatePickerTrigger: WithLabel<typeof DatePickerTrigger> = /* @__PURE__ */ temporalButton(DatePickerTrigger, CalendarIcon, 'openDatePicker', true)
 export const UIDatePickerPreviousWeek: WithLabel<typeof DatePickerPreviousWeek> = /* @__PURE__ */ moveButton(DatePickerPreviousWeek, 'previous', 'week')
 export const UIDatePickerNextWeek: WithLabel<typeof DatePickerNextWeek> = /* @__PURE__ */ moveButton(DatePickerNextWeek, 'next', 'week')
 export const UIDatePickerPreviousMonth: WithLabel<typeof DatePickerPreviousMonth> = /* @__PURE__ */ moveButton(DatePickerPreviousMonth, 'previous', 'month')
 export const UIDatePickerNextMonth: WithLabel<typeof DatePickerNextMonth> = /* @__PURE__ */ moveButton(DatePickerNextMonth, 'next', 'month')
 export const UIDatePickerPreviousYear: WithLabel<typeof DatePickerPreviousYear> = /* @__PURE__ */ moveButton(DatePickerPreviousYear, 'previous', 'year')
 export const UIDatePickerNextYear: WithLabel<typeof DatePickerNextYear> = /* @__PURE__ */ moveButton(DatePickerNextYear, 'next', 'year')
-export const UIDateRangePickerTrigger: WithLabel<typeof DateRangePickerTrigger> = /* @__PURE__ */ temporalButton(DateRangePickerTrigger, CalendarDays, 'openDateRangePicker', true)
+export const UIDateRangePickerTrigger: WithLabel<typeof DateRangePickerTrigger> = /* @__PURE__ */ temporalButton(DateRangePickerTrigger, CalendarIcon, 'openDateRangePicker', true)
 export const UIDateRangePickerPreviousWeek: WithLabel<typeof DateRangePickerPreviousWeek> = /* @__PURE__ */ moveButton(DateRangePickerPreviousWeek, 'previous', 'week')
 export const UIDateRangePickerNextWeek: WithLabel<typeof DateRangePickerNextWeek> = /* @__PURE__ */ moveButton(DateRangePickerNextWeek, 'next', 'week')
 export const UIDateRangePickerPreviousMonth: WithLabel<typeof DateRangePickerPreviousMonth> = /* @__PURE__ */ moveButton(DateRangePickerPreviousMonth, 'previous', 'month')
@@ -69,7 +69,7 @@ export const UIDateRangePickerPreviousYear: WithLabel<typeof DateRangePickerPrev
 export const UIDateRangePickerNextYear: WithLabel<typeof DateRangePickerNextYear> = /* @__PURE__ */ moveButton(DateRangePickerNextYear, 'next', 'year')
 
 export function withTimePickerTrigger<Part extends Component>(part: Part, range = false) {
-  return temporalButton(part, Clock, range ? 'openTimeRangePicker' : 'openTimePicker', true)
+  return temporalButton(part, TimeIcon, range ? 'openTimeRangePicker' : 'openTimePicker', true)
 }
 
 export function withTemporalPickerAnchor<Part extends Component>(part: Part): Part {

@@ -1,4 +1,4 @@
-import { Star } from '@lucide/vue'
+import { StarIcon } from '../shared/icons'
 import { RadioGroupItem, RadioGroupRoot } from '@sectile/vue/radio-group'
 import { defineComponent, h, type Component, type PropType } from 'vue'
 import { controlFlag, useInputState } from '../shared/control.attributes'
@@ -37,7 +37,7 @@ export const UIRating = defineComponent({
       }, {
         default: () => items.map(value =>
           h(RadioGroupItem, { key: value, value, class: 'opus-rating__item', 'aria-label': value }, () =>
-            h(props.icon ?? Star, { 'aria-hidden': 'true', focusable: 'false' }))),
+            h(props.icon ?? StarIcon, { 'aria-hidden': 'true', focusable: 'false' }))),
       })
     }
   },

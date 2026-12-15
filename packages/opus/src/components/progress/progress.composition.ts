@@ -1,4 +1,4 @@
-import { Pause, Play, RotateCcw } from '@lucide/vue'
+import { PauseIcon, PlayIcon, ResetIcon } from '../shared/icons'
 import { MeterIndicator, MeterRoot, MeterTrack, MeterValueText, type MeterRootProps, type MeterRootSlotProps } from '@sectile/vue/meter'
 import {
   MeterGroupIndicator, MeterGroupItem, MeterGroupItemIndicator, MeterGroupItemLabel, MeterGroupItemValue,
@@ -69,9 +69,9 @@ function renderTimer(state: TimerSlotProps, attrs: Record<string, unknown>, slot
   const startMs = Number(attrs['startMs'] ?? attrs['start-ms'] ?? 0)
   const atStart = state.valueMs === startMs
   const text = messages.value
-  const [action, label, icon] = state.running ? ['pause', text.pause, Pause] as const
-    : state.completed ? ['restart', text.restart, Play] as const
-      : atStart ? ['start', text.start, Play] as const : ['resume', text.resume, Play] as const
+  const [action, label, icon] = state.running ? ['pause', text.pause, PauseIcon] as const
+    : state.completed ? ['restart', text.restart, PlayIcon] as const
+      : atStart ? ['start', text.start, PlayIcon] as const : ['resume', text.resume, PlayIcon] as const
   return [
     h(TimerArea, null, () => slots.display?.(state) ?? [
       state.parts.hours > 0 && h(TimerItem, { type: 'hours' }),
@@ -83,7 +83,7 @@ function renderTimer(state: TimerSlotProps, attrs: Record<string, unknown>, slot
     h(TimerControl, null, () => slots.controls?.(state) ?? [
       h(TimerActionTrigger, { action }, () => [h(icon, { 'aria-hidden': 'true' }), label]),
       h(TimerActionTrigger, { action: 'reset', disabled: atStart && !state.running && !state.completed }, () => [
-        h(RotateCcw, { 'aria-hidden': 'true' }), text.reset,
+        h(ResetIcon, { 'aria-hidden': 'true' }), text.reset,
       ]),
     ]),
     slots.footer?.(state),

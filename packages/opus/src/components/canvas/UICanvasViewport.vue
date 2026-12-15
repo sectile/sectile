@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Minus, Plus, Scan } from '@lucide/vue'
 import { computed, useId, useTemplateRef } from 'vue'
 import UIIconButton from '../button/UIIconButton.vue'
+import { FitIcon, ZoomInIcon, ZoomOutIcon } from '../shared/icons'
 import { useMessages } from '../shared/opus.messages'
 import RulerAxis from './RulerAxis.vue'
 import { canvasMessages } from './canvas.messages'
@@ -111,12 +111,12 @@ const sheetStyle = computed(() => {
       <div class="opus-canvas-viewport__sheet" :data-grid="grid && ready || undefined" :style="sheetStyle"><slot /></div>
     </div>
     <div v-if="interactive && controls" class="opus-canvas-viewport__controls" role="group" :aria-label="messages.zoomControls">
-      <UIIconButton shape="circle" :icon="Minus" :label="messages.zoomOut" :title="messages.zoomOut" size="sm" variant="ghost"
+      <UIIconButton shape="circle" :icon="ZoomOutIcon" :label="messages.zoomOut" :title="messages.zoomOut" size="sm" variant="ghost"
         :disabled="zoom <= limits.min" @click="zoomBy(-25)" />
       <span class="opus-canvas-viewport__zoom">{{ Math.round(zoom) }}%</span>
-      <UIIconButton shape="circle" :icon="Plus" :label="messages.zoomIn" :title="messages.zoomIn" size="sm" variant="ghost"
+      <UIIconButton shape="circle" :icon="ZoomInIcon" :label="messages.zoomIn" :title="messages.zoomIn" size="sm" variant="ghost"
         :disabled="zoom >= limits.max" @click="zoomBy(25)" />
-      <UIIconButton shape="circle" :icon="Scan" :label="messages.fit" :title="messages.fit" size="sm" variant="ghost" @click="fit" />
+      <UIIconButton shape="circle" :icon="FitIcon" :label="messages.fit" :title="messages.fit" size="sm" variant="ghost" @click="fit" />
     </div>
   </div>
 </template>

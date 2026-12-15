@@ -1,4 +1,3 @@
-import { Check, ChevronRight } from '@lucide/vue'
 import {
   CascadeListColumn, CascadeListItem, CascadeListItemChevron, CascadeListItemIndicator, CascadeListRoot, CascadeListValue,
   type CascadeListColumnSlotProps, type CascadeListRootProps, type CascadeListRootSlotProps,
@@ -14,6 +13,7 @@ import UIFieldClear from '../clear/UIFieldClear.vue'
 import { useFieldClear } from '../clear/clearable'
 import { controlFlag, inputStateAttrs, useInputState } from '../shared/control.attributes'
 import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
+import { BranchIcon, SelectedIcon } from '../shared/icons'
 import { useMessages } from '../shared/opus.messages'
 import { hierarchicalMessages } from './hierarchical.messages'
 import UICascadeSelectTrigger from './UICascadeSelectTrigger.vue'
@@ -46,8 +46,8 @@ function renderCascadeColumns(
       return [
         icons.has(id) && h(UIItemIcon, icon === undefined ? {} : { icon }),
         textValue(id),
-        h(parts.chevron, null, () => h(ChevronRight, { 'aria-hidden': 'true' })),
-        h(parts.indicator, null, () => h(Check, { 'aria-hidden': 'true' })),
+        h(parts.chevron, null, () => h(BranchIcon, { 'aria-hidden': 'true' })),
+        h(parts.indicator, null, () => h(SelectedIcon, { 'aria-hidden': 'true' })),
       ]
     })),
   }))

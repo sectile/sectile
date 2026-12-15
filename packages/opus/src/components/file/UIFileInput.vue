@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { ArrowDownToLine, ChevronRight, CircleAlert, CircleCheck, Paperclip } from '@lucide/vue'
 import {
   FileInputClear,
   FileInputDropzone,
@@ -16,6 +15,7 @@ import UIClearButton from '../clear/UIClearButton.vue'
 import type { ClearableProps } from '../clear/clearable'
 import { definedProps, inputStateAttrs } from '../shared/control.attributes'
 import { controlRecipe, type ControlSize } from '../shared/control.style'
+import { AttachIcon, DropIcon, ErrorIcon, NextIcon, SuccessIcon } from '../shared/icons'
 import { useMessages } from '../shared/opus.messages'
 import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
 import type { FileInputEvents, FileInputExpose } from './file-input.contracts'
@@ -168,7 +168,7 @@ defineExpose<FileInputExpose>({
           v-bind="inputStateAttrs(state.disabled, state.readonly)"
           :aria-invalid="state.error ? 'true' : undefined"
         >
-          <template v-if="!state.files.length" #icon><Paperclip /></template>
+          <template v-if="!state.files.length" #icon><AttachIcon /></template>
           <template v-if="$slots['file-name'] && state.files[0]" #name>
             <slot name="file-name" :file="state.files[0]" />
           </template>
@@ -181,7 +181,7 @@ defineExpose<FileInputExpose>({
               :aria-describedby="[hint && `${id}-hint`, state.error && `${id}-error`].filter(Boolean).join(' ') || undefined"
             >
               <UIButton size="sm" variant="ghost" v-bind="fileInputRecipe({ action: state.files[0] ? 'replace' : undefined }).action">
-                <template v-if="!state.files[0]" #leading><ChevronRight /></template>
+                <template v-if="!state.files[0]" #leading><NextIcon /></template>
               </UIButton>
             </FileInputTrigger>
           </template>
@@ -217,9 +217,9 @@ defineExpose<FileInputExpose>({
             :aria-invalid="state.error ? 'true' : undefined"
           />
           <div class="opus-file-input__card-copy">
-            <ArrowDownToLine v-if="state.dragging" class="opus-file-input__mark" aria-hidden="true" />
-            <CircleCheck v-else-if="state.files.length && !state.error" class="opus-file-input__mark" aria-hidden="true" />
-            <Paperclip v-else class="opus-file-input__mark" aria-hidden="true" />
+            <DropIcon v-if="state.dragging" class="opus-file-input__mark" aria-hidden="true" />
+            <SuccessIcon v-else-if="state.files.length && !state.error" class="opus-file-input__mark" aria-hidden="true" />
+            <AttachIcon v-else class="opus-file-input__mark" aria-hidden="true" />
             <strong :id="`${id}-picker-label`">{{ state.dragging ? messages.dropFiles : pickerLabel ?? (state.files.length ? messages.chooseAgain : messages.chooseFile) }}</strong>
             <span :id="`${id}-instructions`" class="opus-file-input__hint">
               {{ state.disabled ? messages.pickerDisabled : state.files.length ? messages.selectedCount(state.files.length) : messages.dropOrPaste }}
@@ -241,12 +241,12 @@ defineExpose<FileInputExpose>({
                 :aria-invalid="state.error ? 'true' : undefined"
               >
                 <UIButton :size="size" variant="outline">
-                  <template #leading><Paperclip /></template>
+                  <template #leading><AttachIcon /></template>
                   {{ pickerLabel ?? (state.files.length ? messages.chooseAgain : messages.chooseFile) }}
                 </UIButton>
               </FileInputTrigger>
               <span class="opus-file-input__status" role="status">
-                <CircleCheck v-if="state.files.length && !state.error" aria-hidden="true" />
+                <SuccessIcon v-if="state.files.length && !state.error" aria-hidden="true" />
                 {{ state.files.length ? messages.selectedCount(state.files.length) : messages.noFileSelected }}
               </span>
             </template>
@@ -258,13 +258,13 @@ defineExpose<FileInputExpose>({
         </div>
       </template>
       <span v-if="variant === 'compact' && !$slots['picker'] && state.dragging" class="opus-file-input__drop-feedback" aria-hidden="true">
-        <ArrowDownToLine />
+        <DropIcon />
         {{ messages.dropFiles }}
       </span>
       <div class="opus-file-input__section" :data-open="!!state.error || undefined">
         <Transition name="opus-file-section" @before-leave="hideLeavingSection">
           <p v-if="state.error" :id="`${id}-error`" class="opus-file-input__error" role="alert">
-            <CircleAlert aria-hidden="true" />
+            <ErrorIconaria-hidden="true" />
             <span>{{ errorText(state.error.code) }}</span>
           </p>
         </Transition>

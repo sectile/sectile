@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { PanelLeftClose, PanelLeftOpen } from '@lucide/vue'
 import { DisclosureRoot, DisclosureTrigger } from '@sectile/vue/disclosure'
 import { useLayoutBasis } from '@sectile/vue/layout-basis'
 import { computed, nextTick, ref, shallowRef, useId, useTemplateRef, watch } from 'vue'
@@ -7,6 +6,7 @@ import UIOpeningIcon from '../shared/UIOpeningIcon.vue'
 import UIButton from '../button/UIButton.vue'
 import UIDisclosureContent from '../disclosure/UIDisclosureContent.vue'
 import UIScrollArea from '../scroll/UIScrollArea.vue'
+import { SidebarCollapseIcon, SidebarExpandIcon } from '../shared/icons'
 import { useMessages } from '../shared/opus.messages'
 import { defineRecipe } from '../shared/recipe-variants'
 import { useDashboardSidebar } from './dashboard-sidebar.context'
@@ -128,7 +128,7 @@ function onNavigationClick(event: MouseEvent) {
       <Teleport v-if="collapsible" :to="toggleTarget ?? 'body'" :disabled="!toggleTarget">
         <UIButton ref="collapseToggle" class="opus-dashboard-sidebar__collapse"
           :size="toggleButtonStyle?.size" :variant="toggleButtonStyle?.variant ?? 'ghost'" layout="neutral-icon"
-          :icon="collapsed ? PanelLeftOpen : PanelLeftClose" :label="collapseLabel" :title="collapseLabel"
+          :icon="collapsed ? SidebarExpandIcon : SidebarCollapseIcon" :label="collapseLabel" :title="collapseLabel"
           :aria-expanded="!collapsed" :aria-controls="navigationId" @click="sidebar?.setCollapsed(!collapsed)" />
       </Teleport>
       <DisclosureTrigger as-child>

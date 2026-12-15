@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { TabularQueryValue } from '@sectile/tabular'
-import { X } from '@lucide/vue'
+import { RemoveIcon } from '../shared/icons'
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from '@sectile/vue/popover'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import UIButton from '../button/UIButton.vue'
@@ -118,7 +118,7 @@ async function removeAt(index: number | null) {
       >
         {{ messages.filterSummary({ label: chip.label, value: chip.text }) }}
         <template #trailing>
-          <X />
+          <RemoveIcon />
         </template>
       </UIButton>
     </li>
@@ -139,7 +139,7 @@ async function removeAt(index: number | null) {
                 >
                   {{ messages.filterSummary({ label: chip.label, value: chip.text }) }}
                   <template #trailing>
-                    <X />
+                    <RemoveIcon />
                   </template>
                 </UIButton>
               </li>

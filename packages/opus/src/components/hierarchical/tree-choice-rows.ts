@@ -1,6 +1,6 @@
-import { ChevronRight } from '@lucide/vue'
 import { h, type Component, type VNode, type VNodeChild } from 'vue'
 import UIItemIcon from '../shared/UIItemIcon.vue'
+import { BranchIcon } from '../shared/icons'
 
 export type LabeledTreeNode<ID extends string = string> = {
   readonly id: ID
@@ -30,7 +30,7 @@ export function renderTreeChoiceRows<ID extends string>(options: {
     const branch = options.isBranch?.(id) ?? options.children(id).length > 0
     const row = h(options.item, { key: `item:${id}`, value: id, 'aria-label': label }, () => [
       branch ? h(options.disclosure, { for: id, as: 'button', 'aria-label': options.disclosureLabel(label) },
-        () => h(ChevronRight, { 'aria-hidden': 'true' }))
+        () => h(BranchIcon, { 'aria-hidden': 'true' }))
         : h('span', { class: 'opus-inset-icon opus-tree-item__leaf', 'data-leaf-dot': icon ? undefined : '', 'aria-hidden': 'true' },
           icon ? [h(UIItemIcon, { icon })] : []),
       options.beforeLabel?.(id),

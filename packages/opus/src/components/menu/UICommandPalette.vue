@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="Item extends CommandPaletteItem">
-import { Search } from '@lucide/vue'
+import { SearchIcon } from '../shared/icons'
 import { createSequence } from '@sectile/core/sequence'
 import { computed, ref, useId, useTemplateRef, watch, type HTMLAttributes } from 'vue'
 import { isCompositionKey } from '../../utils/composition-key'
@@ -162,7 +162,7 @@ function retrySearch(retry?: () => unknown) {
     <template v-if="$slots['trigger']" #trigger><slot name="trigger" :open /></template>
     <div ref="palette" v-bind="$attrs" class="opus-command-palette" :class="{ 'opus-command-palette--dialog': dialog }" :data-size="size">
       <UITextField :id="`${prefix}-input`" ref="search" v-model="query" class="opus-command-palette__input" :label="searchLabel" :placeholder="placeholder"
-        :icon="Search" variant="soft" :size="size" :clearable="clearable" :clear-label="clearLabel"
+        :icon="SearchIcon" variant="soft" :size="size" :clearable="clearable" :clear-label="clearLabel"
         role="combobox" aria-autocomplete="list"
         :aria-controls="list" :aria-expanded="active" :aria-activedescendant="selected?.id"
         autocomplete="off" @keydown.down="move($event, 1)" @keydown.up="move($event, -1)" @keydown.enter="choose" />

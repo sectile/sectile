@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { X } from '@lucide/vue'
 import UIButton from '../button/UIButton.vue'
+import { ClearIcon } from '../shared/icons'
 import { useMessages } from '../shared/opus.messages'
 import { clearMessages } from './clear.messages'
 import { clearRecipe } from './clear.style'
@@ -25,7 +25,7 @@ const messages = useMessages('clear', clearMessages)
     @keydown.space.stop
     @click.stop="emit('click', $event)"
   >
-    <template #leading><X /></template>
+    <template #leading><ClearIcon /></template>
     <template v-if="text" #default>{{ label ?? messages.button }}</template>
   </UIButton>
 </template>

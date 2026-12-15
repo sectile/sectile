@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check } from '@lucide/vue'
+import { SelectedIcon } from '../shared/icons'
 import { SelectItem, SelectItemIndicator, SelectItemText } from '@sectile/vue/select'
 import { useId, type Component } from 'vue'
 import { defineStyleRecipe } from '../../styles/style-recipe'
@@ -33,7 +33,7 @@ const { readonly } = useSelectContext()
         <span v-if="description" :id="id" v-bind="roleAttributes('choice-row', 'description')">{{ description }}</span>
       </span>
       <SelectItemIndicator v-bind="roleAttributes('choice-row', 'indicator')" force-present>
-        <Check aria-hidden="true" />
+        <SelectedIcon aria-hidden="true" />
       </SelectItemIndicator>
     </div>
   </SelectItem>

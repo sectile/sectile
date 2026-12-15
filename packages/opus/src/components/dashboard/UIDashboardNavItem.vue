@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { ChevronRight } from '@lucide/vue'
 import { DisclosureTrigger } from '@sectile/vue/disclosure'
 import { Primitive } from '@sectile/vue/primitive'
 import { TooltipArrow, TooltipContent, TooltipPortal, TooltipTrigger } from '@sectile/vue/tooltip'
@@ -12,6 +11,7 @@ import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
 import UIDisclosure from '../disclosure/UIDisclosure.vue'
 import UIDisclosureContent from '../disclosure/UIDisclosureContent.vue'
 import UIOverflowText from '../overflow-text/UIOverflowText.vue'
+import { BranchIcon } from '../shared/icons'
 import type { LinkDestination } from '../shared/link-component'
 import { useMessages } from '../shared/opus.messages'
 import { useDashboardSidebar } from './dashboard-sidebar.context'
@@ -138,7 +138,7 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
               <UIOverflowText v-if="description" :id="descriptionId" class="opus-dashboard-nav-item__description"
                 :text="description" :trigger="entry" :disabled="collapsed" />
             </span>
-            <ChevronRight v-if="!isLink && $slots['children']" class="opus-dashboard-nav-item__chevron" aria-hidden="true" />
+            <BranchIcon v-if="!isLink && $slots['children']" class="opus-dashboard-nav-item__chevron" aria-hidden="true" />
           </UIButton>
           </component>
         </TooltipTrigger>
@@ -153,7 +153,7 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
       <DisclosureTrigger v-if="isLink && $slots['children']" as-child>
         <UIButton class="opus-dashboard-nav-item__expander" variant="ghost" size="sm" layout="neutral-icon"
           :data-opus-button-active="isCurrent ? '' : undefined"
-          :icon="ChevronRight" :label="disclosureLabel ?? messages.submenu(label ?? '')" v-bind="toggleHandlers" />
+          :icon="BranchIcon" :label="disclosureLabel ?? messages.submenu(label ?? '')" v-bind="toggleHandlers" />
       </DisclosureTrigger>
     </div>
     <UIDisclosureContent v-if="$slots['children']" class="opus-dashboard-nav-item__child-content">
@@ -176,7 +176,7 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
           size="sm"
           :label="disclosureLabel"
         >
-          <template #leading><ChevronRight /></template>
+          <template #leading><BranchIcon /></template>
         </UIButton>
       </DisclosureTrigger>
       <slot />

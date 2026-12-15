@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CalendarDays } from '@lucide/vue'
+import { CalendarIcon } from '../shared/icons'
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from '@sectile/vue/popover'
 import { computed, ref, watch } from 'vue'
 import UIButton from '../button/UIButton.vue'
@@ -95,7 +95,7 @@ function pick(value: unknown) {
         class="opus-tabular-editor__picker" size="sm" variant="ghost" :tabindex="editorTabIndex"
         :label="messages.openCalendar" :title="messages.openCalendar"
       >
-        <template #leading><CalendarDays /></template>
+        <template #leading><CalendarIcon /></template>
       </UIButton>
     </PopoverTrigger>
     <PopoverPortal>

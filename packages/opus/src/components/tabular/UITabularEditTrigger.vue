@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Pencil } from '@lucide/vue'
+import { EditIcon } from '../shared/icons'
 import { computed } from 'vue'
 import { defineComponentHandlers } from '../../component-handlers'
 import UIButton from '../button/UIButton.vue'
@@ -33,7 +33,7 @@ const activateHandlers = defineComponentHandlers(UIButton, {
     @keydown.space.stop
   >
     <span class="opus-tabular-edit-trigger__value"><slot /></span>
-    <template #trailing><Pencil /></template>
+    <template #trailing><EditIcon /></template>
   </UIButton>
   <span v-if="message !== ''" :id="errorId" class="opus-tabular-edit-trigger__error">{{ message }}</span>
 </template>

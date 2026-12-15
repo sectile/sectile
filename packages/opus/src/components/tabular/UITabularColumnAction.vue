@@ -1,15 +1,16 @@
 <script setup lang="ts">
-import {
-  ArrowDown, ArrowDown01, ArrowDownAZ, ArrowUp, ArrowUp01, ArrowUpAZ, ArrowUpDown, CalendarArrowDown, CalendarArrowUp, Ellipsis, Funnel,
-} from '@lucide/vue'
 import UIButton from '../button/UIButton.vue'
+import {
+  FilterIcon, MoreIcon, SortAscendingIcon, SortDateAscendingIcon, SortDateDescendingIcon, SortDescendingIcon,
+  SortNumberAscendingIcon, SortNumberDescendingIcon, SortTextAscendingIcon, SortTextDescendingIcon, UnsortedIcon,
+} from '../shared/icons'
 
 // A sort arrow says what the order means for the column's values: letters, numbers or dates.
 const orders = {
-  text: { ascending: ArrowUpAZ, descending: ArrowDownAZ },
-  number: { ascending: ArrowUp01, descending: ArrowDown01 },
-  date: { ascending: CalendarArrowUp, descending: CalendarArrowDown },
-  other: { ascending: ArrowUp, descending: ArrowDown },
+  text: { ascending: SortTextAscendingIcon, descending: SortTextDescendingIcon },
+  number: { ascending: SortNumberAscendingIcon, descending: SortNumberDescendingIcon },
+  date: { ascending: SortDateAscendingIcon, descending: SortDateDescendingIcon },
+  other: { ascending: SortAscendingIcon, descending: SortDescendingIcon },
 } as const
 
 const { valueKind = 'other' } = defineProps<{
@@ -37,12 +38,12 @@ const { valueKind = 'other' } = defineProps<{
   >
     <template #leading>
       <template v-if="kind === 'sort'">
-        <ArrowUpDown class="opus-tabular-column-action__unsorted" />
+        <UnsortedIcon class="opus-tabular-column-action__unsorted" />
         <component :is="orders[valueKind].ascending" class="opus-tabular-column-action__ascending" />
         <component :is="orders[valueKind].descending" class="opus-tabular-column-action__descending" />
       </template>
-      <Ellipsis v-else-if="kind === 'menu'" />
-      <Funnel v-else :class="{ 'opus-tabular-column-action__filtered': active }" />
+      <MoreIcon v-else-if="kind === 'menu'" />
+      <FilterIcon v-else:class="{ 'opus-tabular-column-action__filtered': active }" />
     </template>
     <template v-if="priority || description" #trailing>
       <span v-if="priority" class="opus-tabular-column-action__priority" aria-hidden="true">{{ priority }}</span>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { X } from '@lucide/vue'
+import { CloseIcon } from '../shared/icons'
 import type { Component } from 'vue'
 import UIButton from '../button/UIButton.vue'
 import { useMessages } from '../shared/opus.messages'
@@ -12,7 +12,7 @@ const messages = useMessages('overlay', overlayMessages)
 <template>
   <component :is="part" as-child>
     <UIButton class="opus-dialog__close" size="sm" variant="ghost" layout="surface" :label="label ?? messages.close" :disabled="disabled">
-      <template #leading><X /></template>
+      <template #leading><CloseIcon /></template>
     </UIButton>
   </component>
 </template>

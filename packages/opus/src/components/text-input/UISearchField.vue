@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Search } from '@lucide/vue'
+import { SearchIcon } from '../shared/icons'
 import { SearchField, type SearchFieldProps, type SearchFieldSearchDetails } from '@sectile/vue/search-field'
 import { useTemplateRef, type Component } from 'vue'
 import type { ClearableProps } from '../clear/clearable'
@@ -71,7 +71,7 @@ function fieldBindings(attrs: Record<string, unknown>) {
     ref="frame"
     :size="size"
     :variant="variant"
-    :icon="icon ?? Search"
+    :icon="icon ?? SearchIcon"
     :disabled="state.disabled.value"
     :readonly="state.readonly.value"
     :clearable="clearable"

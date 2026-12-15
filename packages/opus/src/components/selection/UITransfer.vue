@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="ID extends string = string">
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from '@lucide/vue'
+import { FirstIcon, LastIcon, NextIcon, PreviousIcon } from '../shared/icons'
 import {
   TransferItem,
   TransferList,
@@ -66,12 +66,12 @@ const sideLabels = computed(() => ({
 }))
 const sides = ['source', 'target'] as const
 const actions = [
-  { from: 'source', message: 'moveSelectedRight', icon: ChevronRight },
-  { from: 'target', message: 'moveSelectedLeft', icon: ChevronLeft },
+  { from: 'source', message: 'moveSelectedRight', icon: NextIcon },
+  { from: 'target', message: 'moveSelectedLeft', icon: PreviousIcon },
 ] as const
 const bulkActions = [
-  { from: 'source', message: 'moveAllRight', icon: ChevronsRight },
-  { from: 'target', message: 'moveAllLeft', icon: ChevronsLeft },
+  { from: 'source', message: 'moveAllRight', icon: LastIcon },
+  { from: 'target', message: 'moveAllLeft', icon: FirstIcon },
 ] as const
 
 defineExpose({

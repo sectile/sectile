@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ChevronDown } from '@lucide/vue'
+import { OpenIcon } from './icons'
 </script>
 
 <template>
   <span class="opus-inset-icon" aria-hidden="true">
-    <slot><ChevronDown class="opus-opening-chevron" /></slot>
+    <slot><OpenIcon class="opus-opening-chevron" /></slot>
   </span>
 </template>

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Check, ChevronDown, ChevronUp, Copy, Download, TextWrap } from '@lucide/vue'
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { isCompositionKey } from '../../utils/composition-key'
 import UIButton from '../button/UIButton.vue'
@@ -11,6 +10,7 @@ import { fileListTextPreviewBytes, findFileListTextMatches, readFileListText } f
 import { fileMessages } from './file.messages'
 import { OverlayPanelToolbar } from '../overlay/OverlayPanelSections.vue'
 import { UIDialog } from '../overlay/overlay-panel.composition'
+import { CopiedIcon, CopyIcon, DownIcon, DownloadIcon, UpIcon, WrapLinesIcon } from '../shared/icons'
 import { useMessages } from '../shared/opus.messages'
 
 const { fileId, name, url, downloadUrl, opener } = defineProps<{
@@ -75,9 +75,9 @@ function searchKey(event: KeyboardEvent) {
               <output class="opus-file-list-text-preview__match-count" :aria-label="messages.searchResults">
                 {{ matches.length ? `${matchIndex + 1} / ${matches.length}` : messages.noMatches }}
               </output>
-              <UIButton :label="messages.previousResult" :title="messages.previousResult" :icon="ChevronUp" variant="ghost" size="sm"
+              <UIButton :label="messages.previousResult" :title="messages.previousResult" :icon="UpIcon" variant="ghost" size="sm"
                 :disabled="matches.length < 2" @click="moveMatch(-1)" />
-              <UIButton :label="messages.nextResult" :title="messages.nextResult" :icon="ChevronDown" variant="ghost" size="sm"
+              <UIButton :label="messages.nextResult" :title="messages.nextResult" :icon="DownIcon" variant="ghost" size="sm"
                 :disabled="matches.length < 2" @click="moveMatch(1)" />
             </template>
           </UISearchField>
@@ -99,16 +99,16 @@ function searchKey(event: KeyboardEvent) {
       </template>
     </template>
     <template #footer-leading>
-      <UIToggleButton v-model="wrap" variant="outline" size="sm" :icon="TextWrap">{{ messages.wrapLines }}</UIToggleButton>
+      <UIToggleButton v-model="wrap" variant="outline" size="sm" :icon="WrapLinesIcon">{{ messages.wrapLines }}</UIToggleButton>
     </template>
     <template #actions>
       <UICopyToClipboard :value="text" v-slot="{ action, copied, status }">
-        <UIButton variant="outline" size="sm" :icon="copied ? Check : Copy" :action="action"
+        <UIButton variant="outline" size="sm" :icon="copied ? CopiedIcon : CopyIcon" :action="action"
           :disabled="!text" :title="messages.copyPreviewText">
           <span aria-live="polite">{{ copied ? messages.copied : status === "failed" ? messages.copyAgain : messages.copy }}</span>
         </UIButton>
       </UICopyToClipboard>
-      <UIButton v-if="downloadUrl" variant="outline" size="sm" :icon="Download" :href="downloadUrl" :download="name" external>{{ messages.download }}</UIButton>
+      <UIButton v-if="downloadUrl" variant="outline" size="sm" :icon="DownloadIcon" :href="downloadUrl" :download="name" external>{{ messages.download }}</UIButton>
     </template>
   </UIDialog>
 </template>

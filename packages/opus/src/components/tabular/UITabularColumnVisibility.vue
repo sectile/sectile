@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Columns3 } from '@lucide/vue'
+import { ColumnsIcon } from '../shared/icons'
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTitle, PopoverTrigger } from '@sectile/vue/popover'
 import { computed } from 'vue'
 import UIButton from '../button/UIButton.vue'
@@ -51,7 +51,7 @@ function update(next: readonly string[] | undefined) {
     <PopoverTrigger as-child>
       <UIButton size="sm" variant="outline">
         <template #leading>
-          <Columns3 />
+          <ColumnsIcon />
         </template>
         {{ name }}
       </UIButton>

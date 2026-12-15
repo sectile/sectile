@@ -1,7 +1,6 @@
 <script setup lang="ts" generic="ID extends string = string">
 import { defineComponentHandlers } from '../../component-handlers'
 import { createTextMatcher } from '@sectile/core/text-match'
-import { Check } from '@lucide/vue'
 import { useFormFieldDefaults } from '@sectile/vue/form-boundary'
 import {
   TreeSelectContent,
@@ -19,6 +18,7 @@ import { provideClearable, type ClearableProps } from '../clear/clearable'
 import { useControlValue } from '../shared/control-model'
 import { definedProps, useInputState } from '../shared/control.attributes'
 import type { ControlSize } from '../shared/control.style'
+import { SelectedIcon } from '../shared/icons'
 import { useMessages } from '../shared/opus.messages'
 import { defineRecipe } from '../shared/recipe-variants'
 import { hierarchicalMessages } from './hierarchical.messages'
@@ -187,7 +187,7 @@ function Rows({ state }: { state: TreeSelectRootSlotProps<ID> }) {
     children: state.getChildren,
     isBranch: state.isBranch,
     afterLabel: id => h('span', { class: 'opus-inset-icon opus-option-indicator', 'aria-hidden': 'true' },
-      state.value.includes(id) ? [h(Check)] : []),
+      state.value.includes(id) ? [h(SelectedIcon)] : []),
   })
 }
 

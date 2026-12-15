@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { X } from '@lucide/vue'
+import { RemoveIcon } from '../shared/icons'
 import { nextTick, useTemplateRef } from 'vue'
 import UIButton from '../button/UIButton.vue'
 import { useMessages } from '../shared/opus.messages'
@@ -58,7 +58,7 @@ async function change(event: Event, grouping: object) {
       >
         {{ nameOf(group.columnID) }}
         <template #trailing>
-          <X />
+          <RemoveIcon />
         </template>
       </UIButton>
     </li>

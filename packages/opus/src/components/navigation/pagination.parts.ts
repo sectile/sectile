@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from '@lucide/vue'
+import { FirstIcon, LastIcon, NextIcon, PreviousIcon } from '../shared/icons'
 import { PaginationFirst, PaginationLast, PaginationNext, PaginationPrevious, type PaginationControlLabelResolver } from '@sectile/vue/pagination'
 import type { UIButtonProps } from '../button/UIButton.vue'
 import { messageText } from '../shared/opus.messages'
@@ -15,7 +15,7 @@ export const paginationControlMessages = {
 
 const appearance = { variant: 'ghost', layout: 'neutral-icon' } satisfies Pick<UIButtonProps, 'variant' | 'layout'>
 
-export const UIPaginationFirst: WithControlSize<typeof PaginationFirst> = iconButtonPart(PaginationFirst, ChevronsLeft, messageText('navigation', navigationMessages, 'firstPage'), appearance)
-export const UIPaginationPrevious: WithControlSize<typeof PaginationPrevious> = iconButtonPart(PaginationPrevious, ChevronLeft, messageText('navigation', navigationMessages, 'previousPage'), appearance)
-export const UIPaginationNext: WithControlSize<typeof PaginationNext> = iconButtonPart(PaginationNext, ChevronRight, messageText('navigation', navigationMessages, 'nextPage'), appearance)
-export const UIPaginationLast: WithControlSize<typeof PaginationLast> = iconButtonPart(PaginationLast, ChevronsRight, messageText('navigation', navigationMessages, 'lastPage'), appearance)
+export const UIPaginationFirst: WithControlSize<typeof PaginationFirst> = iconButtonPart(PaginationFirst, FirstIcon, messageText('navigation', navigationMessages, 'firstPage'), appearance)
+export const UIPaginationPrevious: WithControlSize<typeof PaginationPrevious> = iconButtonPart(PaginationPrevious, PreviousIcon, messageText('navigation', navigationMessages, 'previousPage'), appearance)
+export const UIPaginationNext: WithControlSize<typeof PaginationNext> = iconButtonPart(PaginationNext, NextIcon, messageText('navigation', navigationMessages, 'nextPage'), appearance)
+export const UIPaginationLast: WithControlSize<typeof PaginationLast> = iconButtonPart(PaginationLast, LastIcon, messageText('navigation', navigationMessages, 'lastPage'), appearance)

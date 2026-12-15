@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronsDownUp, ChevronsUpDown } from '@lucide/vue'
+import { CollapseAllIcon, ExpandAllIcon } from '../shared/icons'
 import { computed } from 'vue'
 import UIButton from '../button/UIButton.vue'
 import { useMessages } from '../shared/opus.messages'
@@ -37,8 +37,8 @@ function toggle() {
     @click="toggle"
   >
     <template #leading>
-      <ChevronsDownUp v-if="allOpen" />
-      <ChevronsUpDown v-else />
+      <CollapseAllIcon v-if="allOpen" />
+      <ExpandAllIcon v-else />
     </template>
     {{ allOpen ? messages.collapseAll : messages.expandAll }}
   </UIButton>

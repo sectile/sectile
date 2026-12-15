@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="ID extends string">
-import { Ban } from '@lucide/vue'
+import { BlockedIcon } from '../shared/icons'
 import { HostPortal } from '@sectile/vue/host-provider'
 import { onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch, type CSSProperties } from 'vue'
 import type { ReorderInteractionSnapshot as ReorderInteraction } from '@sectile/vue/reorder'
@@ -141,7 +141,7 @@ onBeforeUnmount(() => {
         :style="blocked"
         aria-hidden="true"
       >
-        <Ban />
+        <BlockedIcon />
       </div>
     </Transition>
     <Transition name="opus-reorder-feedback">

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { FileText } from '@lucide/vue'
 import { computed, onMounted, ref, useTemplateRef, watchEffect } from 'vue'
 import { controlRecipe, type ControlSize } from '../shared/control.style'
+import { TextFileIcon } from '../shared/icons'
 import { useMessages } from '../shared/opus.messages'
 import { defineRecipe } from '../shared/recipe-variants'
 import UIOverflowText from '../overflow-text/UIOverflowText.vue'
@@ -46,7 +46,7 @@ watchEffect((onCleanup) => {
   >
     <span class="opus-file-row__preview" aria-hidden="true">
       <img v-if="image" :src="image" alt="" @error="image = ''">
-      <slot v-else name="icon"><FileText /></slot>
+      <slot v-else name="icon"><TextFileIcon /></slot>
     </span>
     <div class="opus-file-row__details">
       <strong :title="file?.name">

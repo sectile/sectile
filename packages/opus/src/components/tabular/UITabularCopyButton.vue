@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Copy } from '@lucide/vue'
+import { CopyIcon } from '../shared/icons'
 import { getTabularRangeValues, serializeTabularHTMLTable, serializeTabularTSV, type TabularRangeProjection } from '@sectile/tabular/interchange'
 import { ref } from 'vue'
 import UIButton from '../button/UIButton.vue'
@@ -63,7 +63,7 @@ function fail(error: unknown, reason: 'no-cell' | 'clipboard') {
   <span class="opus-tabular-copy">
     <UIButton size="sm" variant="outline" :data-state="outcome?.kind" @click="copy">
       <template #leading>
-        <Copy />
+        <CopyIcon />
       </template>
       {{ messages.copyRange }}
     </UIButton>
