@@ -19,13 +19,21 @@ const steps = `defineTheme({
   },
 })`
 
-const scheme = `<!-- 앱 전체: 아무것도 지정하지 않으면 운영체제 설정을 따릅니다. -->
-<html data-opus-color-scheme="dark">
+const appScheme = `export default defineNuxtConfig({
+  // 앱 전체를 고정합니다. 지정하지 않으면 운영체제 설정을 따릅니다.
+  app: { head: { htmlAttrs: { 'data-opus-color-scheme': 'dark' } } },
+})`
 
-<!-- 일부 영역만 -->
-<UIThemeProvider :theme="defineTheme({ colorScheme: 'light' })">
-  <Receipt />
-</UIThemeProvider>`
+const scheme = `<script setup lang="ts">
+const light = defineTheme({ colorScheme: 'light' })
+<\/script>
+
+<template>
+  <!-- 일부 영역만 고정합니다. -->
+  <UIThemeProvider :theme="light">
+    <Receipt />
+  </UIThemeProvider>
+</template>`
 
 const toggle = `<script setup lang="ts">
 const scheme = useColorScheme() // 'light' | 'dark' | 'system'
@@ -44,14 +52,22 @@ const restore = `export default defineNuxtConfig({
   sectileOpus: { colorScheme: false },
 })`
 
-const tone = `<UIButton>저장</UIButton>
-<UIButton tone="danger">삭제</UIButton>
-<UIButton tone="danger" variant="soft">삭제 요청</UIButton>
-<UIButton tone="neutral" variant="outline">취소</UIButton>`
+const tone = `<template>
+  <UIButton>저장</UIButton>
+  <UIButton tone="danger">삭제</UIButton>
+  <UIButton tone="danger" variant="soft">삭제 요청</UIButton>
+  <UIButton tone="neutral" variant="outline">취소</UIButton>
+</template>`
 
-const icons = `<UIAppProvider :icons="{ close: MyClose, next: MyChevronRight, search: MySearch }">
-  <App />
-</UIAppProvider>`
+const icons = `<script setup lang="ts">
+import { MyChevronRight, MyClose, MySearch } from './icons'
+<\/script>
+
+<template>
+  <UIAppProvider :icons="{ close: MyClose, next: MyChevronRight, search: MySearch }">
+    <App />
+  </UIAppProvider>
+</template>`
 </script>
 
 <template>
@@ -73,7 +89,9 @@ const icons = `<UIAppProvider :icons="{ close: MyClose, next: MyChevronRight, se
     <section aria-labelledby="theming-scheme">
       <h2 id="theming-scheme" data-internal-heading tabindex="-1">밝게, 어둡게, 시스템</h2>
       <p>다크 팔레트가 들어 있습니다. 아무것도 지정하지 않으면 운영체제 설정을 따르고, <code>light</code>나 <code>dark</code>로 고정할 수도 있습니다. 설정을 따르는 동작은 CSS로 처리되어 화면이 깜빡이지 않습니다.</p>
-      <InternalCodeBlock class="internal-guide__code" filename="App.vue" :code="scheme" />
+      <InternalCodeBlock class="internal-guide__code" filename="nuxt.config.ts" :code="appScheme" />
+      <p>일부 영역만 고정하려면 <code>ThemeProvider</code>에 <code>colorScheme</code>을 지정한 테마를 넘깁니다.</p>
+      <InternalCodeBlock class="internal-guide__code" filename="Receipt.vue" :code="scheme" />
       <p>테마의 <code>tokens</code>는 라이트와 다크에 똑같이 적용됩니다. 모드별로 다른 값이 필요하면 모드를 고정한 테마를 따로 만듭니다.</p>
     </section>
 
