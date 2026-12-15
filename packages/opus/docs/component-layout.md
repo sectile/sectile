@@ -84,7 +84,27 @@ Documentation examples change the public theme through `defineTheme` and
 (`pnpm build` in `packages/opus`) so the documentation picks up the change.
 
 `defineTheme` and `ThemeProvider` set color and density per scope. A portal uses
-the settings of its nearest theme scope. Shared motion handles the position and
+the settings of its nearest theme scope.
+
+Theme tokens are nested groups (`color`, `fontSize`, `radius`, `space`, `control`,
+`frame`, `shadow`); the CSS variables keep their flat `--opus-*` names. A color
+role is a base (`accent`, `success`, `warning`, `danger`, `text`, `surface`) whose
+steps (`hover`, `active`, `soft`, `on`, `muted`, `border` and so on) derive from it
+with `color-mix()` and are declared again on every theme scope, so a scope that
+changes a base recomputes its steps. A step given in the theme wins over the
+derivation. The foreground on a filled role (`on`) is a plain value, not computed.
+
+Color schemes are `light`, `dark` and `system`, and `system` is the default. The
+generated token stylesheet keeps the dark base colors in `style-metadata.ts`
+beside the light ones and applies them by `data-opus-color-scheme` or, for
+`system`, by `prefers-color-scheme`; it does not use `light-dark()`, which is above
+the stylesheet's browser target and is not understood by canvas drawing. A chart
+rereads its colors when its scope, the system preference or `useColorScheme`
+changes.
+
+Icons that Opus draws itself are components from `components/shared/icons.ts`, one
+export per purpose, and read replacements from `UIAppProvider`'s `icons`. Components
+do not import `@lucide/vue` directly. Shared motion handles the position and
 size of an open overlay, and a surface composed by hand uses
 `OverlayMotionSurface`.
 
