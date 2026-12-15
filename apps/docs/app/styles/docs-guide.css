@@ -42,33 +42,51 @@
   margin-block-start: var(--opus-space-sm);
 }
 
-/* The term column is as wide as its longest term, up to 46%, and shared by every row, so a call such as
-   useComponentEvent("FileInput", "dragChange") stays on one line when it fits. */
+/* A term and its explanation per row. The term column is as wide as the longest term (up to 46%) and shared by
+   every row, so a call such as useComponentEvent("FileInput", "dragChange") stays on one line when it fits. Rows
+   are separated by hairlines and compact, so a long list can be scanned down the term column. */
 .internal-guide-facts {
   display: grid;
   grid-template-columns: fit-content(46%) minmax(0, 1fr);
-  column-gap: var(--opus-space-lg);
+  column-gap: var(--opus-space-xl);
   margin: var(--opus-space-md) 0 0;
+  border-block-end: 1px solid var(--opus-color-divider);
+  font-size: 0.9375rem;
+  line-height: 1.6;
 }
 
 .internal-guide-facts > div {
   display: grid;
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
-  gap: var(--opus-space-2xs) var(--opus-space-lg);
-  padding-block: var(--opus-space-md);
+  align-items: baseline;
+  gap: var(--opus-space-2xs) var(--opus-space-xl);
+  padding-block: var(--opus-space-sm);
+  border-block-start: 1px solid var(--opus-color-divider);
 }
 
 .internal-guide-facts dt {
-  font-weight: 700;
+  font-weight: 600;
   overflow-wrap: normal;
 }
 
-.internal-guide-facts code { font-size: var(--opus-font-size-metadata); }
+.internal-guide-facts dt a {
+  font-weight: inherit;
+  text-decoration: none;
+}
+
+.internal-guide-facts dt a:hover { text-decoration: underline; }
+
+.internal-guide-facts code {
+  padding: 0.0625rem 0.3125rem;
+  border-radius: var(--opus-radius-sm);
+  background: var(--opus-color-surface-muted);
+  font-size: 0.8125rem;
+  font-weight: inherit;
+}
 
 .internal-guide-facts dd {
   margin: 0;
-  color: var(--opus-color-text-muted);
   overflow-wrap: anywhere;
   word-break: keep-all;
 }
