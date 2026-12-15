@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue'
 import { createInternalLodgingTree } from '~/utils/internal-subject-resolver'
-import Example, { labels } from '../sources/data-tree-grid-grouping.vue'
+import { labels } from '../sources/data-tree-grid-grouping.vue'
+import Example from '../sources/data-tree-grid-grouping.host.vue'
 
 // The inventory starts grouped by property type, with the free rooms summed on each group row.
 const { resolve, initialView, query, defaultExpansion } = createInternalLodgingTree({
@@ -17,18 +18,11 @@ const { resolve, initialView, query, defaultExpansion } = createInternalLodgingT
 })
 
 const example = useTemplateRef('example')
-const groups = computed(() => example.value?.tree.snapshot.value.tabular.state.query.groups ?? [])
-
-// Every column has a menu with a hide item, so the toolbar lists them all to bring a hidden one back.
-const columns = Object.entries(labels).map(([id, label]) => ({ id, label }))
+const groups = computed(() => example.value?.groups ?? [])
 </script>
 
 <template>
   <InternalExample v-bind="$attrs as { id: string; title: string }">
-    <template #header>
-      <UITabularGroupPath v-if="example?.tree" :groups :controller="example.tree" :labels />
-      <UITabularColumnVisibility v-if="example?.tree" :controller="example.tree" :columns />
-    </template>
     <Example ref="example" :resolve :initial-view :query :default-expansion />
     <template #footer>
       <output aria-live="polite">{{ groups.length ? `묶은 열: ${groups.map(group => (labels as Record<string, string>)[group.columnID]).join(', ')}` : '묶은 열이 없습니다' }}</output>

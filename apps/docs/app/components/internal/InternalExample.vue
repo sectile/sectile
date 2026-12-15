@@ -35,10 +35,11 @@ const route = useRoute()
 const codeKey = `${route.path}#${props.id}`
 const initiallyOpen = isPrimaryExample.value
 const codeOpen = computed(() => codePreferences.value[codeKey] ?? initiallyOpen)
-type Preparation = { load: Exclude<ExampleSource, string>; html: string }
+type Preparation = { load: Exclude<ExampleSource, string>; html: string | readonly ExampleSourceFile[] }
 const prepared = shallowRef<Preparation>()
-const resolvedSource = computed(() => prepared.value && prepared.value.load === props.source
-  ? prepared.value.html : props.source)
+const loaded = computed(() => prepared.value && prepared.value.load === props.source ? prepared.value.html : undefined)
+const resolvedSource = computed(() => typeof loaded.value === 'string' ? loaded.value : typeof props.source === 'string' ? props.source : undefined)
+const shownFiles = computed(() => props.sources?.length ? props.sources : typeof loaded.value === 'object' ? loaded.value : undefined)
 const { state, run: prepare, cancel } = useAsyncAction(async (): Promise<Preparation> => {
   const load = props.source
   const html = typeof load === 'function' ? await load() : undefined
@@ -50,7 +51,7 @@ const codeLabel = computed(() => codeOpen.value ? '코드 접기' : state.value.
 
 const sourceDisclosureHandlers = defineComponentHandlers('Disclosure', {
   async 'update:modelValue'(open: boolean) {
-    if (!open || props.sources?.length || typeof resolvedSource.value === 'string') {
+    if (!open || props.sources?.length || loaded.value !== undefined || typeof props.source === 'string') {
       cancel()
       codePreferences.value[codeKey] = open
       return
@@ -110,7 +111,7 @@ onMounted(() => watch(() => route.query.code, id => {
         </UIDisclosureTrigger>
         <UIDisclosureContent divided flush lazy-mount role="region" :aria-label="`${title} Vue 코드`">
           <div class="internal-example__source">
-            <InternalSourceFiles v-if="sources?.length" :files="sources" />
+            <InternalSourceFiles v-if="shownFiles?.length" :files="shownFiles" />
             <InternalCodeBlock v-else :source="resolvedSource" gutter resizable />
           </div>
         </UIDisclosureContent>

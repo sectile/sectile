@@ -26,7 +26,7 @@ const tree = useDataTreeGrid({
 })
 const DataTreeGrid = createDataTreeGridComponents(tree)
 
-// The page binds `<UITabularExpandAll :controller="tree" />` in its toolbar.
+// The host component binds the toolbar's expand button to this controller.
 defineExpose({ tree })
 
 const won = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 })

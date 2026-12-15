@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref, useTemplateRef } from 'vue'
+import { ref } from 'vue'
 import { createInternalLodgingTree, internalRegionQuery } from '~/utils/internal-subject-resolver'
-import Example, { columns } from '../sources/data-tree-grid-columns.vue'
+import { columns } from '../sources/data-tree-grid-columns.vue'
+import Example from '../sources/data-tree-grid-columns.host.vue'
 
 // The schema sizes the columns: the room column is pinned and fits its content on request, the rating column takes the free space.
 const { resolve, initialView, query, defaultExpansion } = createInternalLodgingTree({
@@ -18,17 +19,13 @@ const { resolve, initialView, query, defaultExpansion } = createInternalLodgingT
   },
 })
 
-const example = useTemplateRef('example')
 const labels = new Map<string, string>([['roomType', '지역, 숙소, 객실'], ...columns.map(({ id, label }): [string, string] => [id, label])])
 const order = ref<readonly string[]>([])
 </script>
 
 <template>
   <InternalExample v-bind="$attrs as { id: string; title: string }">
-    <template #header>
-      <UITabularColumnVisibility v-if="example?.tree" :controller="example.tree" :columns />
-    </template>
-    <Example ref="example" v-model:order="order" :resolve :initial-view :query :default-expansion />
+    <Example v-model:order="order" :resolve :initial-view :query :default-expansion />
     <template #footer>
       <output aria-live="polite">열 순서: {{ order.map(id => labels.get(id)).join(' > ') }}</output>
     </template>

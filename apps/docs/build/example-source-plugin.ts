@@ -1,5 +1,6 @@
+import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
-import { dirname, extname, relative, resolve } from 'node:path'
+import { basename, dirname, extname, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import type { VitePlugin } from 'nuxt/schema'
@@ -90,6 +91,13 @@ export function highlightExamples() {
       if (query[1] === 'source') return emitExampleModule(await readHighlight(filename, false), compress)
 
       if (previewFiles.has(key)) return 'export default undefined;'
+      // A source that exposes its controller is shown with the component that binds the toolbar to it.
+      const host = filename.replace(/\.vue$/, '.host.vue')
+      if (query[1] === 'code' && !filename.endsWith('.host.vue') && existsSync(host)) {
+        this.addWatchFile(host)
+        const files = await Promise.all([host, filename].map(async target => ({ path: target === host ? 'Host.vue' : basename(target), ...await readHighlight(target, true) })))
+        return emitExampleModule(files, compress)
+      }
       const { html } = await readHighlight(filename, true)
       return emitExampleModule(html, compress)
     },

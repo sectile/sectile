@@ -24,7 +24,7 @@ const table = useDataTable({
 
 const DataTable = createDataTableComponents(table)
 
-// The page binds `<UITabularColumnVisibility :controller="table" :columns />` in its toolbar to bring back a hidden column.
+// The host component binds the toolbar's visibility list to this controller to bring back a hidden column.
 defineExpose({ table })
 </script>
 

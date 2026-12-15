@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile, readdir } from 'node:fs/promises'
 import test from 'node:test'
-import { posix } from 'node:path'
+import { basename, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseHTML } from 'linkedom'
 import ts from 'typescript'
@@ -349,7 +349,8 @@ test('published example sources follow the copy and preview frame rules', async 
       modules.set(`${path}?example-code&raw`, sourceFile !== undefined)
       if (sourceFile) {
         const frame = await readFile(new URL(preview, directory), 'utf8')
-        assert.ok(frame.includes(`/sources/${sourceFile}.vue`), `${preview} renders its copyable Vue source`)
+        // A source that exposes its controller is rendered through the host that binds the toolbar to it.
+        assert.ok(frame.includes(`/sources/${sourceFile}.vue`) || frame.includes(`/sources/${sourceFile}.host.vue`), `${preview} renders its copyable Vue source`)
       }
     }
   }
@@ -388,9 +389,21 @@ test('published example sources follow the copy and preview frame rules', async 
       const filename = module.slice(0, module.indexOf('?'))
       const source = await readFile(filename, 'utf8')
       checkCopyableVue(filename, source)
-      const html = JSON.parse(output.slice('export default '.length, -1))
-      assert.equal(parseHTML(html).document.querySelector('pre code')?.textContent,
-        await formatVueExample(source, filename), module)
+      const shown = JSON.parse(output.slice('export default '.length, -1))
+      if (Array.isArray(shown)) {
+        // A source that exposes its controller is shown with its host, the component that binds the toolbar to it.
+        const host = filename.replace(/\.vue$/, '.host.vue')
+        assert.deepEqual(shown.map(file => file.path), ['Host.vue', basename(filename)], module)
+        const hostSource = await readFile(host, 'utf8')
+        checkCopyableVue(host, hostSource)
+        assert.doesNotMatch(hostSource, /<InternalExample\b|\bInternal[A-Z]\w*/, host)
+        for (const [file, text, name] of [[shown[0], hostSource, host], [shown[1], source, filename]] as const) {
+          assert.equal(parseHTML(file.html).document.querySelector('pre code')?.textContent, await formatVueExample(text, name), module)
+        }
+      } else {
+        assert.equal(parseHTML(shown).document.querySelector('pre code')?.textContent,
+          await formatVueExample(source, filename), module)
+      }
       assert.doesNotMatch(source, /<InternalExample\b|\bas UI\w+\b[^}]*\}\s*from\s*["']@sectile\/opus["']/, module)
       assert.doesNotMatch(source, /\bfrom\s*["']#components["']/, module)
     }

@@ -23,7 +23,7 @@ const grid = useDataGrid({
 })
 const DataGrid = createDataGridComponents(grid)
 
-// The page binds `<UITabularExpandAll :controller="grid" target="details" />` in its toolbar.
+// The host component binds the toolbar's expand button to this controller.
 defineExpose({ grid })
 </script>
 

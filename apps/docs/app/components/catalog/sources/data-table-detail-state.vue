@@ -31,7 +31,7 @@ const table = useDataTable({
 
 const DataTable = createDataTableComponents(table)
 
-// The page binds `<UITabularExpandAll :controller="table" target="details" />` in its toolbar.
+// The host component binds the toolbar's expand button to this controller.
 defineExpose({ table })
 </script>
 

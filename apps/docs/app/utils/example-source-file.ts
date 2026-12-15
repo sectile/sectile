@@ -1,6 +1,7 @@
 import type { InternalCodeHighlight } from './internal-code-highlight'
 
-export type ExampleSource = string | (() => Promise<string | undefined>)
+/** The code of an example: one highlighted file, or the files it is shown with, loaded when the code is opened. */
+export type ExampleSource = string | (() => Promise<string | readonly ExampleSourceFile[] | undefined>)
 
 export interface ExamplePresentation {
   id: string

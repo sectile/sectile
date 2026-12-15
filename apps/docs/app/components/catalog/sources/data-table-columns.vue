@@ -45,7 +45,7 @@ const visibleCount = defineModel<number>('visibleCount', { default: 0 })
 
 watch(() => shown.value.length, count => { visibleCount.value = count }, { immediate: true })
 
-// The page binds `<UITabularColumnVisibility :controller="table" :columns />` in its toolbar.
+// The host component binds the toolbar's visibility list to this controller.
 defineExpose({ table })
 </script>
 

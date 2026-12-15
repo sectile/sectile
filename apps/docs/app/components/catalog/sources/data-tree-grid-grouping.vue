@@ -29,7 +29,7 @@ const tree = useDataTreeGrid({
 
 const DataTreeGrid = createDataTreeGridComponents(tree)
 
-// The page binds `<UITabularGroupPath :groups :controller="tree" :labels />` in its toolbar.
+// The host component binds the toolbar's group path and visibility list to this controller.
 defineExpose({ tree })
 </script>
 

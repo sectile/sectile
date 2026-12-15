@@ -51,7 +51,7 @@ const shown = computed(() => {
 })
 watchEffect(() => { order.value = shown.value })
 
-// The page binds `<UITabularColumnVisibility :controller="tree" :columns />` in its toolbar.
+// The host component binds the toolbar's visibility list to this controller.
 defineExpose({ tree })
 </script>
 
