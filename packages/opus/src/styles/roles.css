@@ -3,11 +3,16 @@
 }
 
 [data-opus-style-role="button"][data-opus-style-slot="root"] {
-  --opus-button-fill: var(--opus-color-accent);
-  --opus-button-ink: var(--opus-color-on-accent);
+  --opus-button-tone: var(--opus-color-accent);
+  --opus-button-tone-on: var(--opus-color-on-accent);
+  --opus-button-tone-hover: var(--opus-color-accent-hover);
+  --opus-button-tone-active: var(--opus-color-accent-active);
+  --opus-button-tone-soft: var(--opus-color-accent-soft);
+  --opus-button-fill: var(--opus-button-tone);
+  --opus-button-ink: var(--opus-button-tone-on);
   --opus-button-border: transparent;
-  --opus-button-hover: var(--opus-color-accent-hover);
-  --opus-button-pressed: var(--opus-color-accent-active);
+  --opus-button-hover: var(--opus-button-tone-hover);
+  --opus-button-pressed: var(--opus-button-tone-active);
 
   box-sizing: border-box;
   display: inline-flex;
@@ -24,6 +29,38 @@
   overflow-wrap: anywhere;
   cursor: pointer;
   transition: background-color var(--opus-motion-fast) var(--opus-ease-out);
+}
+
+[data-opus-style-role="button"][data-opus-style-slot="root"][data-tone="neutral"] {
+  --opus-button-tone: var(--opus-color-text);
+  --opus-button-tone-on: var(--opus-color-surface);
+  --opus-button-tone-hover: color-mix(in srgb, var(--opus-color-text) 86%, var(--opus-color-surface));
+  --opus-button-tone-active: color-mix(in srgb, var(--opus-color-text) 72%, var(--opus-color-surface));
+  --opus-button-tone-soft: var(--opus-color-surface-muted);
+}
+
+[data-opus-style-role="button"][data-opus-style-slot="root"][data-tone="success"] {
+  --opus-button-tone: var(--opus-color-success);
+  --opus-button-tone-on: var(--opus-color-on-success);
+  --opus-button-tone-hover: var(--opus-color-success-hover);
+  --opus-button-tone-active: var(--opus-color-success-active);
+  --opus-button-tone-soft: var(--opus-color-success-soft);
+}
+
+[data-opus-style-role="button"][data-opus-style-slot="root"][data-tone="warning"] {
+  --opus-button-tone: var(--opus-color-warning);
+  --opus-button-tone-on: var(--opus-color-on-warning);
+  --opus-button-tone-hover: var(--opus-color-warning-hover);
+  --opus-button-tone-active: var(--opus-color-warning-active);
+  --opus-button-tone-soft: var(--opus-color-warning-soft);
+}
+
+[data-opus-style-role="button"][data-opus-style-slot="root"][data-tone="danger"] {
+  --opus-button-tone: var(--opus-color-danger);
+  --opus-button-tone-on: var(--opus-color-on-danger);
+  --opus-button-tone-hover: var(--opus-color-danger-hover);
+  --opus-button-tone-active: var(--opus-color-danger-active);
+  --opus-button-tone-soft: var(--opus-color-danger-soft);
 }
 
 [data-opus-style-role="button"][data-opus-style-slot="root"][data-block="true"] {
@@ -57,10 +94,21 @@
 }
 
 [data-opus-style-role="button"][data-opus-style-slot="root"][data-variant="soft"] {
-  --opus-button-ink: var(--opus-color-accent);
-  --opus-button-fill: var(--opus-color-accent-soft);
-  --opus-button-hover: color-mix(in srgb, var(--opus-color-accent) 17%, var(--opus-color-surface));
-  --opus-button-pressed: color-mix(in srgb, var(--opus-color-accent) 24%, var(--opus-color-surface));
+  --opus-button-ink: var(--opus-button-tone);
+  --opus-button-fill: var(--opus-button-tone-soft);
+  --opus-button-hover: color-mix(in srgb, var(--opus-button-tone) 17%, var(--opus-color-surface));
+  --opus-button-pressed: color-mix(in srgb, var(--opus-button-tone) 24%, var(--opus-color-surface));
+}
+
+/* A tone given to an outline or ghost button colors its ink, and its hover and pressed fills follow it. */
+[data-opus-style-role="button"][data-opus-style-slot="root"][data-tone]:is([data-variant="outline"], [data-variant="ghost"]) {
+  --opus-button-ink: var(--opus-button-tone);
+  --opus-button-hover: color-mix(in srgb, var(--opus-button-tone) 10%, var(--opus-color-surface));
+  --opus-button-pressed: color-mix(in srgb, var(--opus-button-tone) 16%, var(--opus-color-surface));
+}
+
+[data-opus-style-role="button"][data-opus-style-slot="root"][data-tone][data-variant="outline"] {
+  --opus-button-border: color-mix(in srgb, var(--opus-button-tone) 45%, var(--opus-color-surface));
 }
 
 [data-opus-style-role="button"][data-opus-style-slot="root"][data-variant="outline"] {
@@ -94,7 +142,7 @@
 }
 
 [data-opus-style-role="button"][data-opus-style-slot="root"][data-variant="solid"]:not(:disabled, [data-disabled], [aria-disabled="true"]:not([data-loading]), [data-readonly], [aria-readonly="true"]):focus-visible {
-  outline-color: var(--opus-color-on-accent);
+  outline-color: var(--opus-button-tone-on);
 }
 
 /* A disabled button keeps its variant's fill, border and ink; input-state.css fades it with other disabled controls. */

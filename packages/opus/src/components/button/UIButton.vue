@@ -19,6 +19,8 @@ export interface UIButtonProps extends LinkPrefetchProps {
   icon?: Component | undefined
   trailingIcon?: Component | undefined
   variant?: 'solid' | 'soft' | 'outline' | 'ghost'
+  /** The color role. Without one, solid and soft buttons use the accent and outline and ghost buttons use the text color. */
+  tone?: 'accent' | 'neutral' | 'success' | 'warning' | 'danger' | undefined
   size?: ControlSize
   layout?: ButtonLayout | undefined
   href?: string | undefined
@@ -50,6 +52,7 @@ export default defineComponent({
     icon: [Object, Function] as PropType<Component | undefined>,
     trailingIcon: [Object, Function] as PropType<Component | undefined>,
     variant: { type: String as PropType<UIButtonProps['variant']>, default: 'solid' },
+    tone: String as PropType<UIButtonProps['tone']>,
     size: { type: String as PropType<UIButtonProps['size']>, default: 'md' },
     layout: String as PropType<ButtonLayout | undefined>,
     href: linkProps.href,
@@ -162,6 +165,7 @@ export default defineComponent({
         activity: pending.value ? 'loading' : undefined,
         width: props.block && !iconOnly ? 'block' : undefined,
         appearance: props.variant,
+        tone: props.tone,
         size: props.size,
         layout: props.layout,
         shape: iconOnly ? 'square' : undefined,
