@@ -6,6 +6,17 @@ export const brand = defineTheme({
   tokens: { color: { accent: '#6748a2' } },
 })`
 
+const apply = `<script setup lang="ts">
+import { brand } from './theme'
+<\/script>
+
+<template>
+  <!-- 이 안의 모든 컴포넌트가 brand 테마를 씁니다. -->
+  <UIAppProvider :theme="brand">
+    <RouterView />
+  </UIAppProvider>
+</template>`
+
 const steps = `defineTheme({
   tokens: {
     color: {
@@ -74,44 +85,63 @@ import { MyChevronRight, MyClose, MySearch } from './icons'
   <div class="internal-guide">
     <section aria-labelledby="theming-accent">
       <h2 id="theming-accent" data-internal-heading tabindex="-1">기준색 바꾸기</h2>
-      <p>색은 의미로 정합니다. 강조색, 상태색(성공, 경고, 위험), 표면, 글자색이 기준이고, hover와 눌림, 연한 배경, 선택, 테두리 같은 나머지 색은 기준색에서 계산됩니다.</p>
+      <p>Opus의 색은 모양이 아니라 의미로 정해져 있습니다. 앱의 성격을 정하는 강조색, 성공·경고·오류를 알리는 상태색, 화면 바탕과 글자색이 그 기준입니다. 브랜드 색을 입히려면 <code>defineTheme</code>으로 바꿀 기준색만 적고, 그 테마를 앱의 <code>UIAppProvider</code>에 넘깁니다. 두 단계면 끝납니다.</p>
+      <h3>1. 테마 만들기</h3>
+      <p>아래는 강조색만 바꾼 테마입니다. 적지 않은 색은 기본값 그대로입니다.</p>
       <InternalCodeBlock class="internal-guide__code" filename="theme.ts" :code="accent" />
-      <p>밝은 브랜드색은 그 위에 얹는 글자색(<code>on</code>)이 읽히는지 직접 확인하세요. <code>on</code> 색은 계산하지 않습니다.</p>
+      <h3>2. 앱에 적용하기</h3>
+      <p>앱의 가장 바깥에 있는 <code>UIAppProvider</code>에 <code>theme</code>으로 넘기면 그 안의 모든 컴포넌트에 적용됩니다. 한 번 감싸면 컴포넌트마다 따로 지정할 필요가 없습니다.</p>
+      <InternalCodeBlock class="internal-guide__code" filename="App.vue" :code="apply" />
+      <h3>기준색에서 따라오는 색</h3>
+      <p>강조색 하나를 바꾸면 그 색에서 아래 색이 계산됩니다. 상태색(성공, 경고, 오류)도 같은 방식입니다. 계산된 값은 <UIAnchor to="/design-system#design-colors">디자인 토큰의 색상</UIAnchor>에서 밝게와 어둡게로 나란히 볼 수 있습니다.</p>
+      <dl class="internal-guide-facts">
+        <div><dt><code>hover</code>, <code>active</code></dt><dd>포인터를 올렸을 때와 누르고 있을 때의 색입니다.</dd></div>
+        <div><dt><code>soft</code></dt><dd>연한 버튼이나 안내 영역처럼 기준색을 옅게 깐 배경입니다.</dd></div>
+        <div><dt><code>on</code></dt><dd>기준색 배경 위에 올리는 글자색입니다. 계산하지 않고 기본값을 씁니다.</dd></div>
+      </dl>
+      <p>밝은 노란색처럼 연한 브랜드색은 흰 글자가 읽히지 않습니다. 이럴 때는 <code>on</code>을 어두운 색으로 직접 지정하세요. 아래에서 방법을 설명합니다.</p>
     </section>
 
     <section aria-labelledby="theming-steps">
       <h2 id="theming-steps" data-internal-heading tabindex="-1">단계를 직접 지정하기</h2>
-      <p><code>tokens</code>는 <code>color</code>, <code>fontSize</code>, <code>radius</code>, <code>space</code>처럼 묶어서 씁니다. 색 역할은 문자열이면 기준색이고, 객체이면 <code>base</code>와 <code>hover</code>, <code>active</code>, <code>soft</code>, <code>on</code> 중 필요한 것만 지정합니다. 값에는 <code>var(--brand-500)</code> 같은 앱의 변수도 쓸 수 있습니다.</p>
+      <p>계산된 색이 마음에 들지 않으면 그 단계만 직접 정합니다. 색 역할을 문자열로 쓰면 기준색이고, 객체로 쓰면 <code>base</code>, <code>hover</code>, <code>active</code>, <code>soft</code>, <code>on</code> 중 필요한 것만 지정합니다. 지정하지 않은 단계는 기준색에서 계산됩니다.</p>
       <InternalCodeBlock class="internal-guide__code" filename="theme.ts" :code="steps" />
-      <p>중첩한 <code>ThemeProvider</code>는 바깥 테마를 이어받고, 안쪽이 지정한 값만 바꿉니다.</p>
+      <p>색 말고도 <code>radius</code>(모서리), <code>space</code>(간격), <code>fontSize</code>(글자 크기), <code>control.height</code>(컨트롤 높이)처럼 같은 방식으로 묶어서 바꿀 수 있는 값이 있습니다. 바꿀 수 있는 이름과 기본값은 <UIAnchor to="/design-system#design-tokens">전체 토큰</UIAnchor>의 <code>defineTheme</code> 경로 열에서 찾습니다. 값에는 <code>var(--brand-500)</code> 같은 앱의 CSS 변수도 쓸 수 있습니다.</p>
+      <p>일부 영역에만 다른 테마를 쓰고 싶으면 그 영역을 <code>UIThemeProvider</code>로 감쌉니다. 안쪽은 바깥 테마를 이어받고, 안쪽에서 지정한 값만 바뀝니다.</p>
     </section>
 
     <section aria-labelledby="theming-scheme">
       <h2 id="theming-scheme" data-internal-heading tabindex="-1">밝게, 어둡게, 시스템</h2>
-      <p>다크 팔레트가 들어 있습니다. 아무것도 지정하지 않으면 운영체제 설정을 따르고, <code>light</code>나 <code>dark</code>로 고정할 수도 있습니다. 설정을 따르는 동작은 CSS로 처리되어 화면이 깜빡이지 않습니다.</p>
+      <p>Opus에는 밝은 팔레트와 어두운 팔레트가 모두 들어 있어서, 따로 만들지 않아도 다크 모드가 동작합니다. 모드는 세 가지입니다.</p>
+      <dl class="internal-guide-facts">
+        <div><dt><code>system</code></dt><dd>기본값입니다. 운영체제의 밝게·어둡게 설정을 따라갑니다. CSS로 처리되므로 화면이 깜빡이지 않습니다.</dd></div>
+        <div><dt><code>light</code></dt><dd>항상 밝게 보입니다.</dd></div>
+        <div><dt><code>dark</code></dt><dd>항상 어둡게 보입니다.</dd></div>
+      </dl>
+      <p>앱 전체를 한 모드로 고정하려면 <code>html</code> 요소에 속성을 붙입니다. Nuxt에서는 설정 파일에서 지정합니다.</p>
       <InternalCodeBlock class="internal-guide__code" filename="nuxt.config.ts" :code="appScheme" />
-      <p>일부 영역만 고정하려면 <code>ThemeProvider</code>에 <code>colorScheme</code>을 지정한 테마를 넘깁니다.</p>
+      <p>영수증처럼 일부 영역만 항상 밝게 두고 싶다면 <code>colorScheme</code>을 지정한 테마를 만들어 <code>UIThemeProvider</code>에 넘깁니다.</p>
       <InternalCodeBlock class="internal-guide__code" filename="Receipt.vue" :code="scheme" />
-      <p>테마의 <code>tokens</code>는 라이트와 다크에 똑같이 적용됩니다. 모드별로 다른 값이 필요하면 모드를 고정한 테마를 따로 만듭니다.</p>
+      <p>주의할 점이 있습니다. 테마의 <code>tokens</code>에 적은 색은 밝게와 어둡게에 똑같이 적용됩니다. 그래서 어두운 배경에서 읽기 어려운 색을 기준색으로 정하면 다크 모드에서도 그대로입니다. 모드마다 다른 색이 필요하면 <code>colorScheme</code>을 고정한 테마를 모드별로 따로 만들어 쓰세요.</p>
     </section>
 
     <section aria-labelledby="theming-toggle">
       <h2 id="theming-toggle" data-internal-heading tabindex="-1">사용자가 모드 고르기</h2>
-      <p><code>useColorScheme</code>은 선택을 저장하고 문서에 적용합니다. 마운트되기 전에는 <code>system</code>이어서 서버와 브라우저의 첫 화면이 같습니다.</p>
+      <p>사용자가 밝게, 어둡게, 시스템 중에서 직접 고르게 하려면 <code>useColorScheme</code>을 씁니다. 값을 바꾸면 선택이 브라우저에 저장되고 문서에 바로 적용됩니다. 페이지가 마운트되기 전에는 항상 <code>system</code>이라서 서버가 그린 화면과 브라우저의 첫 화면이 같습니다.</p>
       <InternalCodeBlock class="internal-guide__code" filename="ColorSchemeToggle.vue" :code="toggle" />
-      <p>Nuxt 모듈과 Vite 플러그인은 저장된 값을 첫 화면 전에 복원합니다.</p>
+      <p>저장된 선택은 새로고침 뒤에도 남아야 하므로, 화면이 그려지기 전에 복원해야 깜빡임이 없습니다. Nuxt 모듈과 Vite 플러그인이 이 복원을 자동으로 넣어 줍니다. 아래 설정은 복원을 끄는 방법이며, 인라인 스크립트를 막는 CSP를 쓸 때만 필요합니다.</p>
       <InternalCodeBlock class="internal-guide__code" filename="nuxt.config.ts" :code="restore" />
     </section>
 
     <section aria-labelledby="theming-tone">
       <h2 id="theming-tone" data-internal-heading tabindex="-1">버튼의 색 역할</h2>
-      <p><code>tone</code>은 <code>variant</code>와 따로 고릅니다. 지정하지 않으면 채운 버튼과 연한 버튼은 강조색, 윤곽선과 고스트 버튼은 본문 글자색을 씁니다.</p>
+      <p>버튼은 모양(<code>variant</code>)과 색 역할(<code>tone</code>)을 따로 고릅니다. 삭제처럼 위험한 동작은 <code>tone="danger"</code>로, 눈에 덜 띄어야 하는 취소는 <code>tone="neutral"</code>로 표시합니다. <code>tone</code>을 지정하지 않으면 채운 버튼과 연한 버튼은 강조색, 윤곽선과 고스트 버튼은 본문 글자색을 씁니다.</p>
       <InternalCodeBlock class="internal-guide__code" filename="Actions.vue" :code="tone" />
     </section>
 
     <section aria-labelledby="theming-icons">
       <h2 id="theming-icons" data-internal-heading tabindex="-1">아이콘 바꾸기</h2>
-      <p>Opus가 직접 그리는 아이콘은 모양이 아니라 용도로 이름이 붙어 있습니다. <code>UIAppProvider</code>의 <code>icons</code>에 바꿀 용도만 컴포넌트로 넘기면 모든 사용처가 바뀌고, 나머지는 기본 아이콘 그대로입니다.</p>
+      <p>Opus가 컴포넌트 안에서 직접 그리는 아이콘(닫기 버튼의 ×, 페이지 이동 화살표, 검색 돋보기 등)은 모양이 아니라 용도로 이름이 붙어 있습니다. 어떤 아이콘 라이브러리든 상관없이, 아이콘을 그리는 Vue 컴포넌트를 <code>UIAppProvider</code>의 <code>icons</code>에 용도별로 넘기면 됩니다. 한 번 지정하면 그 용도를 쓰는 모든 컴포넌트가 바뀌고, 넘기지 않은 용도는 기본 아이콘 그대로입니다.</p>
       <InternalCodeBlock class="internal-guide__code" filename="App.vue" :code="icons" />
       <p>용도 이름은 <code>IconPurpose</code> 타입에서 확인합니다. <code>previous</code>, <code>next</code>처럼 읽는 방향을 따르는 이름은 앱의 글쓰기 방향에 맞는 모양을 고르면 됩니다.</p>
     </section>
