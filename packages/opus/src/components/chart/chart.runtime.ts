@@ -10,6 +10,7 @@ import UIChartPlot from './UIChartPlot.vue'
 import UIChartSelectionPreview from './UIChartSelectionPreview.vue'
 import UIChartTooltip from './UIChartTooltip.vue'
 import type { ChartTooltipDatum, ChartTooltipGroup } from './chart-tooltip'
+import { observeColorScheme } from '../../styles/color-scheme.runtime'
 import { useThemeScope } from '../../styles/theme.runtime'
 import { chartSeriesIDsKey, chartStylePresentation, chartStylesKey, type ChartStyles } from './chart.style'
 import type { ChartID } from './chart-data'
@@ -128,6 +129,7 @@ function themedRoot(
         return null
       }
       const theme = useThemeScope()
+      const colorScheme = observeColorScheme()
       const useTheme = props.dom?.renderer === undefined && props.dom?.renderStyle === undefined
       const overlay = { ...chartOverlayDefaults, ...props.dom?.overlay }
       const animateUpdates = () => props.animate?.update === true
@@ -198,7 +200,7 @@ function themedRoot(
       })
       watch(
         [animateUpdates, enterDelay, animateLeave, animationThreshold,
-          () => props.grid, () => props.formatTick, () => props.tooltip, () => theme?.style.value,
+          () => props.grid, () => props.formatTick, () => props.tooltip, () => theme?.style.value, () => theme?.scheme.value, colorScheme,
           () => temporal.value?.locale, () => temporal.value?.timeZone],
         () => renderer?.refreshAppearance(),
         { flush: 'post' },

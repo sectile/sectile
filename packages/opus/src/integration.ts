@@ -19,6 +19,11 @@ export interface AutoImportOptions extends ComponentOptions {
   utilities?: boolean
   /** Load the stylesheet. Name components to load only the rules they need. */
   css?: boolean | StyleSelectionOptions
+  /**
+   * Restore the color scheme saved by `useColorScheme` before the first paint, with a small inline
+   * script in the document head. Turn it off under a content security policy that forbids inline scripts.
+   */
+  colorScheme?: boolean
 }
 
 export const defaultComponentOptions = { prefix: 'UI', components: true } as const
@@ -27,6 +32,7 @@ export const defaultAutoImportOptions = {
   composables: true,
   utilities: true,
   css: true,
+  colorScheme: true,
 } as const
 
 export function resolveAutoImports({

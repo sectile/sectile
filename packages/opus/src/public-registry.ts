@@ -369,6 +369,7 @@ export const composableNames = [
   'useChartContext',
   'useChartLayerSelector',
   'useChartSelector',
+  'useColorScheme',
   'useColumnFilter',
   'useComponentEvent',
   'useCommandPalette',

@@ -1,5 +1,6 @@
 import { addComponent, addImports, addPluginTemplate, addVitePlugin, defineNuxtModule } from 'nuxt/kit'
 import type { NuxtModule } from 'nuxt/schema'
+import { colorSchemeScript } from './color-scheme-restore'
 import { linkComponentKey } from './components/shared/link-component'
 import { defaultAutoImportOptions, packageName, resolveAutoImports, stylesheet, type AutoImportOptions } from './integration'
 import { styleSelectionPlugin } from './style-selection-plugin'
@@ -25,6 +26,11 @@ const sectileOpus: NuxtModule<SectileOpusOptions> = defineNuxtModule<SectileOpus
     // The plugin uses only hooks shared by Vite 7 and 8. Nuxt types it against
     // whichever Vite its schema resolves, which need not be the one Opus builds with.
     if (typeof options.css === 'object') addVitePlugin(styleSelectionPlugin(options.css) as Parameters<typeof addVitePlugin>[0])
+
+    if (options.colorScheme) {
+      const head = nuxt.options.app.head
+      head.script = [...head.script ?? [], { innerHTML: colorSchemeScript, tagPosition: 'head' }]
+    }
 
     if (options.nuxtLink) {
       addPluginTemplate({

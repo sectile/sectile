@@ -7,8 +7,8 @@ import { parse } from 'postcss'
 import { renderedElements } from './rendered.markup.mjs'
 
 test('nested themes preserve their effective styles when sharing an SSR portal target', async () => {
-  const outer = defineTheme({ colorScheme: 'dark', tokens: { 'color-surface': '#19232b', 'space-md': '1rem' } })
-  const inner = defineTheme({ tokens: { 'color-surface': '#26344a' } })
+  const outer = defineTheme({ colorScheme: 'dark', tokens: { color: { surface: '#19232b' }, space: { md: '1rem' } } })
+  const inner = defineTheme({ tokens: { color: { surface: '#26344a' } } })
   const app = createSSRApp({
     render: () => h(HostProvider, { portalTarget: '#fixtures' }, {
       default: () => h(ThemeProvider, { theme: outer }, () => [
@@ -25,6 +25,8 @@ test('nested themes preserve their effective styles when sharing an SSR portal t
     assert.ok(paragraph, `${text} portal content`)
     const inherited = new Map()
     for (let element = paragraph; element; element = element.parent) {
+      const scheme = element.attrs.get('data-opus-color-scheme')
+      if (scheme && !inherited.has('scheme')) inherited.set('scheme', scheme)
       const style = element.attrs.get('style')
       if (!style) continue
       const declarations = new Map()
@@ -33,6 +35,16 @@ test('nested themes preserve their effective styles when sharing an SSR portal t
     }
     assert.equal(inherited.get('--opus-color-surface'), surface)
     assert.equal(inherited.get('--opus-space-md'), '1rem')
-    assert.equal(inherited.get('color-scheme'), 'dark')
+    assert.equal(inherited.get('scheme'), 'dark')
   }
+})
+
+test('defineTheme accepts nested groups, freezes them and rejects tokens that are not configurable', () => {
+  const input = { color: { accent: { base: '#123456', soft: '#abcdef' }, danger: '#aa0000' }, radius: { md: '0.5rem' } }
+  const theme = defineTheme({ tokens: input })
+  assert.deepEqual(theme.tokens, input)
+  assert.notEqual(theme.tokens, input)
+  assert.ok(Object.isFrozen(theme.tokens.color.accent))
+  assert.throws(() => defineTheme({ tokens: { color: { sparkle: '#fff' } } }), /not configurable/)
+  assert.throws(() => defineTheme({ tokens: { motion: { fast: '1s' } } }), /not configurable/)
 })

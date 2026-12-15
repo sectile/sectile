@@ -1,118 +1,164 @@
-type TokenTuple = readonly [kind: string, defaultValue: string, theme: boolean]
+// A token is [kind, light value, theme-configurable, nested theme path, dark value]. The path names the
+// token in `defineTheme` (`color.accent.hover`); a token that is not configurable has none. A dark
+// value marks a base token that changes with the color scheme; every other color derives from them.
+type TokenTuple = readonly [kind: string, defaultValue: string, theme: boolean, path?: string, dark?: string]
+
+const mix = (color: string, share: number, base: string) => `color-mix(in srgb, var(--opus-color-${color}) ${share}%, var(--opus-color-${base}))`
+const status = (name: string) => [
+  mix(name, 86, 'text'),
+  mix(name, 72, 'text'),
+  mix(name, 10, 'surface'),
+] as const
+const [accentHover, accentActive, accentSoft] = status('accent')
+const [successHover, successActive, successSoft] = status('success')
+const [warningHover, warningActive, warningSoft] = status('warning')
+const [dangerHover, dangerActive, dangerSoft] = status('danger')
 
 const definitions = {
-  'font-sans': ['font', '"Pretendard Variable", Pretendard, "Noto Sans KR", ui-sans-serif, system-ui, sans-serif', true],
-  'font-mono': ['font', '"Fira Code Variable", "Fira Code", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, "Pretendard Variable", Pretendard, "Noto Sans KR", monospace', true],
-  'font-size-caption': ['length', '0.75rem', true],
-  'font-size-metadata': ['length', '0.8125rem', true],
-  'font-size-body-sm': ['length', '0.875rem', true],
-  'font-size-body': ['length', '0.9375rem', true],
-  'font-size-lg': ['length', '1.125rem', true],
-  'line-height-body': ['number', '1.5', true],
-  'color-accent': ['color', '#245b73', true],
-  'color-accent-hover': ['color', '#19465c', true],
-  'color-accent-active': ['color', '#103346', true],
-  'color-accent-soft': ['color', '#e9f1f4', true],
-  'color-on-accent': ['color', '#fff', true],
-  'color-text': ['color', '#171a1c', true],
-  'color-text-muted': ['color', '#62686c', true],
-  'color-placeholder': ['color', '#686e72', true],
-  'color-disabled': ['color', '#90969a', true],
-  'color-surface': ['color', '#F9FAFB', true],
-  'color-surface-muted': ['color', '#eef1f3', true],
-  'color-surface-floating': ['color', 'color-mix(in srgb, var(--opus-color-surface-muted) 80%, transparent)', false],
+  'font-sans': ['font', '"Pretendard Variable", Pretendard, "Noto Sans KR", ui-sans-serif, system-ui, sans-serif', true, 'font.sans'],
+  'font-mono': ['font', '"Fira Code Variable", "Fira Code", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, "Pretendard Variable", Pretendard, "Noto Sans KR", monospace', true, 'font.mono'],
+  'font-size-caption': ['length', '0.75rem', true, 'fontSize.caption'],
+  'font-size-metadata': ['length', '0.8125rem', true, 'fontSize.metadata'],
+  'font-size-body-sm': ['length', '0.875rem', true, 'fontSize.bodySm'],
+  'font-size-body': ['length', '0.9375rem', true, 'fontSize.body'],
+  'font-size-lg': ['length', '1.125rem', true, 'fontSize.lg'],
+  'line-height-body': ['number', '1.5', true, 'lineHeight.body'],
+  'color-accent': ['color', '#245b73', true, 'color.accent', '#98c9df'],
+  'color-accent-hover': ['color', accentHover, true, 'color.accent.hover'],
+  'color-accent-active': ['color', accentActive, true, 'color.accent.active'],
+  'color-accent-soft': ['color', accentSoft, true, 'color.accent.soft'],
+  'color-on-accent': ['color', '#fff', true, 'color.accent.on', '#132030'],
+  'color-text': ['color', '#171a1c', true, 'color.text', '#edf2f6'],
+  'color-text-muted': ['color', mix('text', 66, 'surface'), true, 'color.text.muted'],
+  'color-placeholder': ['color', mix('text', 62, 'surface'), true, 'color.text.placeholder'],
+  'color-disabled': ['color', mix('text', 45, 'surface'), true, 'color.text.disabled'],
+  'color-surface': ['color', '#F9FAFB', true, 'color.surface', '#151b22'],
+  'color-surface-muted': ['color', mix('text', 5, 'surface'), true, 'color.surface.muted'],
+  'color-surface-floating': ['color', 'color-mix(in srgb, var(--opus-color-surface-muted) 80%, transparent)', true, 'color.surface.floating'],
   'floating-surface-filter': ['filter', 'blur(0.75rem)', false],
-  'color-surface-readonly': ['color', 'color-mix(in srgb, var(--opus-color-surface-muted) 45%, var(--opus-color-surface))', false],
-  'color-surface-hover': ['color', '#edf1f3', true],
-  'color-surface-active': ['color', '#e8eef1', true],
-  'color-hover-shade': ['color', 'color-mix(in srgb, var(--opus-color-accent) 5%, transparent)', false],
-  'color-press-shade': ['color', 'color-mix(in srgb, var(--opus-color-accent) 8%, transparent)', false],
-  'color-selected': ['color', 'var(--opus-color-accent-soft)', false],
-  'color-selected-hover': ['color', 'color-mix(in srgb, var(--opus-color-accent) 12%, var(--opus-color-surface))', false],
-  'color-selected-active': ['color', 'color-mix(in srgb, var(--opus-color-accent) 15%, var(--opus-color-surface))', false],
-  'color-border': ['color', '#d8dde1', true],
-  'color-border-hover': ['color', '#a3abb0', true],
-  'color-border-strong': ['color', '#7b8287', true],
+  'color-surface-readonly': ['color', 'color-mix(in srgb, var(--opus-color-surface-muted) 45%, var(--opus-color-surface))', true, 'color.surface.readonly'],
+  'color-surface-hover': ['color', mix('text', 6, 'surface'), true, 'color.surface.hover'],
+  'color-surface-active': ['color', mix('text', 8, 'surface'), true, 'color.surface.active'],
+  'color-hover-shade': ['color', 'color-mix(in srgb, var(--opus-color-accent) 5%, transparent)', true, 'color.shade.hover'],
+  'color-press-shade': ['color', 'color-mix(in srgb, var(--opus-color-accent) 8%, transparent)', true, 'color.shade.press'],
+  'color-selected': ['color', 'var(--opus-color-accent-soft)', true, 'color.selected'],
+  'color-selected-hover': ['color', mix('accent', 12, 'surface'), true, 'color.selected.hover'],
+  'color-selected-active': ['color', mix('accent', 15, 'surface'), true, 'color.selected.active'],
+  'color-border': ['color', mix('text', 14, 'surface'), true, 'color.border'],
+  'color-border-hover': ['color', mix('text', 38, 'surface'), true, 'color.border.hover'],
+  'color-border-strong': ['color', mix('text', 56, 'surface'), true, 'color.border.strong'],
   'scrollbar-thumb': ['color', 'var(--opus-color-border-strong)', false],
   'scrollbar-track': ['color', 'transparent', false],
   'scrollbar-size': ['length', '0.375rem', false],
-  'color-divider': ['color', 'var(--opus-color-border)', false],
-  'color-focus': ['color', '#688495', true],
-  'color-success': ['color', '#20654d', true],
-  'color-warning': ['color', '#845417', true],
-  'color-danger': ['color', '#b53a3a', true],
+  'color-divider': ['color', 'var(--opus-color-border)', true, 'color.divider'],
+  'color-focus': ['color', mix('accent', 70, 'surface'), true, 'color.focus'],
+  'color-success': ['color', '#20654d', true, 'color.success', '#82d5b2'],
+  'color-success-hover': ['color', successHover, true, 'color.success.hover'],
+  'color-success-active': ['color', successActive, true, 'color.success.active'],
+  'color-success-soft': ['color', successSoft, true, 'color.success.soft'],
+  'color-on-success': ['color', '#fff', true, 'color.success.on', '#132030'],
+  'color-warning': ['color', '#845417', true, 'color.warning', '#f1c988'],
+  'color-warning-hover': ['color', warningHover, true, 'color.warning.hover'],
+  'color-warning-active': ['color', warningActive, true, 'color.warning.active'],
+  'color-warning-soft': ['color', warningSoft, true, 'color.warning.soft'],
+  'color-on-warning': ['color', '#fff', true, 'color.warning.on', '#132030'],
+  'color-danger': ['color', '#b53a3a', true, 'color.danger', '#ff9b9d'],
+  'color-danger-hover': ['color', dangerHover, true, 'color.danger.hover'],
+  'color-danger-active': ['color', dangerActive, true, 'color.danger.active'],
+  'color-danger-soft': ['color', dangerSoft, true, 'color.danger.soft'],
+  'color-on-danger': ['color', '#fff', true, 'color.danger.on', '#132030'],
   'focus-ring-width': ['length', '2px', false],
   'focus-ring-offset': ['length', 'calc(-1 * var(--opus-focus-ring-width) - var(--opus-space-2xs))', false],
   'focus-ring': ['shadow', 'inset 0 0 0 1px var(--opus-color-focus)', false],
   'focus-ring-danger': ['shadow', 'inset 0 0 0 var(--opus-focus-ring-width) color-mix(in srgb, var(--opus-color-danger) 45%, transparent)', false],
-  'shadow-elevated': ['shadow', '0 0 0 1px rgb(32 32 31 / 2%), 0 0.125rem 0.375rem rgb(32 32 31 / 4%), 0 0.5rem 1.5rem rgb(32 32 31 / 12%)', true],
+  'shadow-elevated': ['shadow', '0 0 0 1px rgb(32 32 31 / 2%), 0 0.125rem 0.375rem rgb(32 32 31 / 4%), 0 0.5rem 1.5rem rgb(32 32 31 / 12%)', true, 'shadow.elevated', '0 0.5rem 1.5rem rgb(0 0 0 / 35%)'],
   'layer-floating': ['number', '200', false],
-  'radius-2xs': ['length', '0.125rem', true],
-  'radius-xs': ['length', '0.25rem', true],
-  'radius-sm': ['length', '0.5rem', true],
-  'radius-md': ['length', '0.75rem', true],
-  'radius-lg': ['length', '1rem', true],
-  'radius-full': ['length', '999px', true],
-  'panel-radius': ['length', '1.25rem', true],
-  'control-height': ['length', '3rem', true],
-  'control-height-small': ['length', '2.25rem', true],
-  'control-height-large': ['length', '3.5rem', true],
+  'radius-2xs': ['length', '0.125rem', true, 'radius.2xs'],
+  'radius-xs': ['length', '0.25rem', true, 'radius.xs'],
+  'radius-sm': ['length', '0.5rem', true, 'radius.sm'],
+  'radius-md': ['length', '0.75rem', true, 'radius.md'],
+  'radius-lg': ['length', '1rem', true, 'radius.lg'],
+  'radius-full': ['length', '999px', true, 'radius.full'],
+  'panel-radius': ['length', '1.25rem', true, 'radius.panel'],
+  'control-height': ['length', '3rem', true, 'control.height'],
+  'control-height-small': ['length', '2.25rem', true, 'control.heightSmall'],
+  'control-height-large': ['length', '3.5rem', true, 'control.heightLarge'],
   'control-radius': ['length', 'var(--opus-radius-sm)', false],
   'control-padding-inline': ['length', 'var(--opus-space-md)', false],
-  'space-2xs': ['length', '0.125rem', true],
-  'space-xs': ['length', '0.25rem', true],
-  'space-sm': ['length', '0.5rem', true],
-  'space-md': ['length', '0.75rem', true],
-  'space-lg': ['length', '1rem', true],
-  'space-xl': ['length', '1.25rem', true],
-  'space-2xl': ['length', '1.5rem', true],
-  'space-3xl': ['length', '2rem', true],
-  'frame-border-width': ['length', '1px', true],
+  'space-2xs': ['length', '0.125rem', true, 'space.2xs'],
+  'space-xs': ['length', '0.25rem', true, 'space.xs'],
+  'space-sm': ['length', '0.5rem', true, 'space.sm'],
+  'space-md': ['length', '0.75rem', true, 'space.md'],
+  'space-lg': ['length', '1rem', true, 'space.lg'],
+  'space-xl': ['length', '1.25rem', true, 'space.xl'],
+  'space-2xl': ['length', '1.5rem', true, 'space.2xl'],
+  'space-3xl': ['length', '2rem', true, 'space.3xl'],
+  'frame-border-width': ['length', '1px', true, 'frame.borderWidth'],
   'frame-padding': ['length', 'var(--opus-space-xs)', false],
   'tree-leaf-marker': ['image', 'radial-gradient(circle 1.5px, currentColor 95%, transparent)', false],
   'motion-fast': ['time', '140ms', false],
   'motion-standard': ['time', '220ms', false],
   'ease-out': ['easing', 'cubic-bezier(0.2, 0.8, 0.2, 1)', false],
   // A categorical order whose neighbors stay apart in hue, lightness and for color-vision deficiencies.
-  'color-chart-series-1': ['color', '#2b6cb0', true],
-  'color-chart-series-2': ['color', '#c8682f', true],
-  'color-chart-series-3': ['color', '#2a8f6f', true],
-  'color-chart-series-4': ['color', '#8457c2', true],
-  'color-chart-series-5': ['color', '#c2487a', true],
-  'color-chart-series-6': ['color', '#9a7b14', true],
-  'color-chart-rise': ['color', '#268275', true],
-  'color-meter-secondary': ['color', '#5979a7', true],
-  'color-meter-tertiary': ['color', '#7e6492', true],
-  'color-media-overlay': ['color', 'rgb(18 23 27 / 82%)', true],
-  'color-on-media-overlay': ['color', '#fff', true],
+  'color-chart-series-1': ['color', '#2b6cb0', true, 'color.chart.series1'],
+  'color-chart-series-2': ['color', '#c8682f', true, 'color.chart.series2'],
+  'color-chart-series-3': ['color', '#2a8f6f', true, 'color.chart.series3'],
+  'color-chart-series-4': ['color', '#8457c2', true, 'color.chart.series4'],
+  'color-chart-series-5': ['color', '#c2487a', true, 'color.chart.series5'],
+  'color-chart-series-6': ['color', '#9a7b14', true, 'color.chart.series6'],
+  'color-chart-rise': ['color', '#268275', true, 'color.chart.rise'],
+  'color-meter-secondary': ['color', '#5979a7', true, 'color.meter.secondary'],
+  'color-meter-tertiary': ['color', '#7e6492', true, 'color.meter.tertiary'],
+  'color-media-overlay': ['color', 'rgb(18 23 27 / 82%)', true, 'color.mediaOverlay'],
+  'color-on-media-overlay': ['color', '#fff', true, 'color.mediaOverlay.on'],
 } as const satisfies Record<string, TokenTuple>
 
 type Definitions = typeof definitions
 export type StyleTokenName = keyof Definitions
 export type StyleTokenKind = Definitions[StyleTokenName][0]
 export type ThemeTokenName = { [Key in StyleTokenName]: Definitions[Key][2] extends true ? Key : never }[StyleTokenName]
+type TokenPath<Key extends StyleTokenName> = Definitions[Key] extends readonly [string, string, boolean, infer Path extends string, ...unknown[]] ? Path : undefined
 type StyleTokens = {
   readonly [Key in StyleTokenName]: Readonly<{
     kind: Definitions[Key][0]
     defaultValue: Definitions[Key][1]
     theme: Definitions[Key][2]
+    path: TokenPath<Key>
     variable: `--opus-${Key}`
     reference: `var(--opus-${Key})`
   }>;
 }
 
-export const styleTokens = Object.fromEntries(Object.entries(definitions).map(([name, [kind, defaultValue, theme]]) => {
+/** The nested theme paths and the kind of value each one takes. */
+export type ThemePathKinds = { [Key in ThemeTokenName as Extract<TokenPath<Key>, string>]: Definitions[Key][0] }
+
+export const styleTokens = Object.fromEntries(Object.entries(definitions as Record<string, TokenTuple>).map(([name, [kind, defaultValue, theme, path]]) => {
   const variable = `--opus-${name}`
-  return [name, { kind, defaultValue, theme, variable, reference: `var(${variable})` }]
-})) as StyleTokens
+  return [name, { kind, defaultValue, theme, path, variable, reference: `var(${variable})` }]
+})) as unknown as StyleTokens
 
 export type StyleToken<Kind extends StyleTokenKind> = {
   [Key in StyleTokenName]: Definitions[Key][0] extends Kind ? StyleTokens[Key]['reference'] : never;
 }[StyleTokenName]
 
+/**
+ * The generated token stylesheet. The light palette is the default; dark values follow the operating
+ * system unless a scope pins `data-opus-color-scheme`. Derived colors are declared again on every scope
+ * so they recompute from the base colors that scope sets. Every rule has one class of specificity, so
+ * a later rule wins and the application's own `:root` declarations can follow it.
+ */
 export function styleTokenCss() {
-  const tokens = Object.values(styleTokens)
-  const declarations = (tokens: readonly StyleTokens[StyleTokenName][]) =>
-    tokens.map(({ variable, defaultValue }) => `  ${variable}: ${defaultValue};`).join('\n')
-  return `:root {\n${declarations(tokens)}\n}\n[data-opus-theme] {\n${declarations(tokens.filter(token => token.defaultValue.includes('var(')))}\n}\n`
+  const entries = Object.entries(definitions as Record<string, TokenTuple>)
+  const block = (selector: string, lines: readonly string[]) => `${selector} {\n${lines.map(line => `  ${line};`).join('\n')}\n}\n`
+  const declare = (list: typeof entries, value: (tuple: TokenTuple) => string | undefined) =>
+    list.flatMap(([name, tuple]) => value(tuple) === undefined ? [] : [`--opus-${name}: ${value(tuple)}`])
+  const based = entries.filter(([, tuple]) => tuple[4] !== undefined)
+  const light = declare(based, tuple => tuple[1])
+  const dark = declare(based, tuple => tuple[4])
+  const derived = declare(entries, tuple => tuple[1].includes('var(') ? tuple[1] : undefined)
+  return block(':root', [...declare(entries, tuple => tuple[1]), 'color-scheme: light dark'])
+    + block('[data-opus-theme], [data-opus-color-scheme]', derived)
+    + block('[data-opus-color-scheme="light"], [data-opus-color-scheme="system"]', [...light, 'color-scheme: light'])
+    + `@media (prefers-color-scheme: dark) {\n${block(':root:where(:not([data-opus-color-scheme="light"])), [data-opus-color-scheme="system"]', [...dark, 'color-scheme: dark'])}}\n`
+    + block('[data-opus-color-scheme="dark"]', [...dark, 'color-scheme: dark'])
 }

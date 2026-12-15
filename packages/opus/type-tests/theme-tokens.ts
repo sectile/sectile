@@ -1,0 +1,37 @@
+import { defineTheme, type ThemeOverrides } from '@sectile/opus'
+
+defineTheme({
+  colorScheme: 'system',
+  tokens: {
+    color: {
+      accent: '#6748a2',
+      danger: { base: '#b53a3a', soft: 'var(--brand-soft)', on: '#fff' },
+      text: { muted: 'oklch(0.5 0 0)' },
+      surface: { base: '#fff', hover: 'color-mix(in srgb, #000 6%, #fff)' },
+      chart: { series1: '#2b6cb0' },
+      mediaOverlay: { base: 'rgb(0 0 0 / 80%)', on: '#fff' },
+    },
+    radius: { sm: '0.25rem', '2xs': '1px', panel: '1rem' },
+    space: { md: '0.625rem' },
+    fontSize: { bodySm: '0.8rem' },
+    control: { heightSmall: '2rem' },
+  },
+})
+
+const empty: ThemeOverrides = {}
+defineTheme({ tokens: empty })
+
+// @ts-expect-error an unknown group
+defineTheme({ tokens: { colour: {} } })
+// @ts-expect-error an unknown step of a color role
+defineTheme({ tokens: { color: { accent: { hover2: '#fff' } } } })
+// @ts-expect-error a group takes no value of its own
+defineTheme({ tokens: { color: '#fff' } })
+// @ts-expect-error a length token rejects a color
+defineTheme({ tokens: { radius: { sm: '#fff' } } })
+// @ts-expect-error a color token rejects a color name
+defineTheme({ tokens: { color: { accent: 'red' } } })
+// @ts-expect-error a token without a theme path
+defineTheme({ tokens: { motion: { fast: '1ms' } } })
+// @ts-expect-error an unknown color scheme
+defineTheme({ colorScheme: 'auto' })

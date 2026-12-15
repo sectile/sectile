@@ -529,7 +529,7 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { 'update:open': onDi
 }
 
 .opus-lightbox__overlay {
-  background: rgb(9 17 22 / 72%);
+  background: color-mix(in srgb, var(--opus-color-media-overlay) 88%, transparent);
 }
 
 .opus-lightbox__panel {

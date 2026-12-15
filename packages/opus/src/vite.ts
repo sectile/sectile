@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import type { PluginOption } from 'vite'
+import { colorSchemeScript } from './color-scheme-restore'
 import { defaultAutoImportOptions, packageName, resolveAutoImports, stylesheet, type AutoImportOptions } from './integration'
 import { styleSelectionPlugin } from './style-selection-plugin'
 
@@ -9,7 +10,7 @@ export interface SectileOpusViteOptions extends AutoImportOptions {
 }
 
 export default async function sectileOpus(options: SectileOpusViteOptions = {}): Promise<PluginOption[]> {
-  const { prefix = defaultAutoImportOptions.prefix, css = defaultAutoImportOptions.css, dts = 'sectile-opus.d.ts' } = options
+  const { prefix = defaultAutoImportOptions.prefix, css = defaultAutoImportOptions.css, colorScheme = defaultAutoImportOptions.colorScheme, dts = 'sectile-opus.d.ts' } = options
   const names = resolveAutoImports(options)
   const componentNames = new Map(names.components.map(
     name => [`${prefix}${name}`, name] as const,
@@ -45,14 +46,17 @@ export default async function sectileOpus(options: SectileOpusViteOptions = {}):
           await writeFile(output, content, 'utf8')
         }
       },
-      transformIndexHtml: css ? {
+      transformIndexHtml: css || colorScheme ? {
         order: 'pre',
-        handler: () => [{
-          tag: 'script',
-          attrs: { type: 'module' },
-          children: `import "${stylesheet}";`,
-          injectTo: 'head-prepend',
-        }],
+        handler: () => [
+          ...colorScheme ? [{ tag: 'script', children: colorSchemeScript, injectTo: 'head-prepend' as const }] : [],
+          ...css ? [{
+            tag: 'script',
+            attrs: { type: 'module' },
+            children: `import "${stylesheet}";`,
+            injectTo: 'head-prepend' as const,
+          }] : [],
+        ],
       } : undefined,
     },
     componentNames.size > 0 && (await import('unplugin-vue-components/vite')).default({

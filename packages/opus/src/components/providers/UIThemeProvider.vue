@@ -10,7 +10,7 @@ const ThemePortalBoundary = defineComponent({
     const scope = useThemeScope()
     const direction = useHostDirection()
     return () => scope
-      ? h('div', { class: 'opus-theme-portal', 'data-opus-theme': scope.id, dir: direction.value, style: scope.style.value }, slots['default']?.())
+      ? h('div', { class: 'opus-theme-portal', 'data-opus-theme': scope.id, 'data-opus-color-scheme': scope.scheme.value, dir: direction.value, style: scope.style.value }, slots['default']?.())
       : slots['default']?.()
   },
 })
@@ -30,17 +30,14 @@ const props = withDefaults(defineProps<{
 defineSlots<{ default?(): unknown }>()
 const parent = useThemeScope()
 const id = useId()
-const theme = computed(() => ({
-  colorScheme: props.theme?.colorScheme ?? parent?.theme.value.colorScheme,
-  tokens: { ...parent?.theme.value.tokens, ...props.theme?.tokens },
-}))
-const style = computed(() => themeStyle(theme.value))
-provide(themeScope, { id, theme, style })
+const scheme = computed(() => props.theme?.colorScheme ?? parent?.scheme.value)
+const style = computed(() => ({ ...parent?.style.value, ...themeStyle(props.theme) }))
+provide(themeScope, { id, scheme, style })
 provideHostPortal(ThemePortalBoundary)
 </script>
 
 <template>
-  <Primitive :as="as" :as-child="asChild" :data-opus-theme="id" :style="style"><slot /></Primitive>
+  <Primitive :as="as" :as-child="asChild" :data-opus-theme="id" :data-opus-color-scheme="props.theme?.colorScheme" :style="style"><slot /></Primitive>
 </template>
 
 <style>
