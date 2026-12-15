@@ -12,7 +12,7 @@ export interface SectileOpusOptions extends AutoImportOptions {
 const sectileOpus: NuxtModule<SectileOpusOptions> = defineNuxtModule<SectileOpusOptions>({
   meta: {
     name: packageName,
-    configKey: 'sectileOpus',
+    configKey: 'sectile',
     compatibility: { nuxt: '^4.5.0' },
   },
   defaults: {

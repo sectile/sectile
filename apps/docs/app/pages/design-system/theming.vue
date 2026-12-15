@@ -69,7 +69,7 @@ const restore = `export default defineNuxtConfig({
   modules: ['@sectile/opus/nuxt'],
   // 저장된 선택을 첫 화면이 그려지기 전에 복원하는 작은 스크립트를 넣습니다.
   // 인라인 스크립트를 막는 CSP에서는 끕니다.
-  sectileOpus: { colorScheme: false },
+  sectile: { colorScheme: false },
 })`
 
 const tone = `<template>
@@ -94,7 +94,7 @@ import { MyChevronRight, MyClose, MySearch } from './icons'
   <div class="internal-guide">
     <section aria-labelledby="theming-accent">
       <h2 id="theming-accent" data-internal-heading tabindex="-1">기준색 바꾸기</h2>
-      <p>Opus의 색은 모양이 아니라 의미로 정해져 있습니다. 앱의 성격을 정하는 강조색, 성공·경고·오류를 알리는 상태색, 화면 바탕과 글자색이 그 기준입니다. 브랜드 색을 입히려면 <code>defineTheme</code>으로 바꿀 기준색만 적고, 그 테마를 앱의 <code>UIAppProvider</code>에 넘깁니다. 두 단계면 끝납니다.</p>
+      <p>Opus의 색은 모양이 아니라 의미로 정해져 있습니다. 앱의 성격을 정하는 강조색, 성공, 경고, 오류를 알리는 상태색, 화면 바탕과 글자색이 그 기준입니다. 브랜드 색을 입히려면 <code>defineTheme</code>으로 바꿀 기준색만 적고, 그 테마를 앱의 <code>UIAppProvider</code>에 넘깁니다. 두 단계면 끝납니다.</p>
       <h3>1. 테마 만들기</h3>
       <p>아래는 강조색만 바꾼 테마입니다. 적지 않은 색은 기본값 그대로입니다.</p>
       <InternalCodeBlock class="internal-guide__code" filename="theme.ts" :code="accent" />
@@ -123,7 +123,7 @@ import { MyChevronRight, MyClose, MySearch } from './icons'
       <h2 id="theming-scheme" data-internal-heading tabindex="-1">밝게, 어둡게, 시스템</h2>
       <p>Opus에는 밝은 팔레트와 어두운 팔레트가 모두 들어 있어서, 따로 만들지 않아도 다크 모드가 동작합니다. 모드는 세 가지입니다.</p>
       <dl class="internal-guide-facts">
-        <div><dt><code>system</code></dt><dd>기본값입니다. 운영체제의 밝게·어둡게 설정을 따라갑니다. CSS로 처리되므로 화면이 깜빡이지 않습니다.</dd></div>
+        <div><dt><code>system</code></dt><dd>기본값입니다. 운영체제의 밝게 또는 어둡게 설정을 따라갑니다. CSS로 처리되므로 화면이 깜빡이지 않습니다.</dd></div>
         <div><dt><code>light</code></dt><dd>항상 밝게 보입니다.</dd></div>
         <div><dt><code>dark</code></dt><dd>항상 어둡게 보입니다.</dd></div>
       </dl>
