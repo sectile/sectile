@@ -48,7 +48,7 @@ export async function mountChartNavigationFixture() {
     hit() {
       const box = canvas.getBoundingClientRect()
       for (let y = 1; y < box.height; y += 1) for (let x = 24; x < box.width - 24; x += 1) {
-        const hit = hitTestChartProjection(slot.projection, { x, y, radius: 0, maximumHits: 1 })[0]
+        const hit = hitTestChartProjection(slot.projection, { x, y, radius: 2, maximumHits: 1 })[0]
         if (hit?.kind === 'datum') return { x: box.left + x, y: box.top + y, id: hit.id }
       }
       throw new Error('Chart fixture expected a selectable datum')
