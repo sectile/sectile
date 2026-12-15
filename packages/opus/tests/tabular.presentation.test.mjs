@@ -94,7 +94,8 @@ test('the active filter summary lists each filter with a remove button and one c
   assert.match(html, /Name: al/)
   assert.match(html, /Score: 1 to 5|Score: 1[^<]*5/)
   assert.match(html, /Clear all filters/)
-  assert.equal((html.match(/<li /g) ?? []).length, 3)
+  // A chip each, the unseen button of the filters that do not fit, and the clear button.
+  assert.equal((html.match(/<li /g) ?? []).length, 4)
 })
 
 test('the summary renders nothing without an active filter', async () => {

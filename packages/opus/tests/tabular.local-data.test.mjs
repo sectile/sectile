@@ -451,7 +451,7 @@ function mountSummary(t, names) {
   return { controller, container }
 }
 
-const chipButtons = container => Array.from(container.querySelectorAll('.opus-tabular-filter-summary button'))
+const chipButtons = container => Array.from(container.querySelectorAll('.opus-tabular-filter-summary li:not([data-overflow]) button'))
 
 test('a filter chip names its text and its action, and removing it keeps focus on the chip that takes its place', async t => {
   const { container } = mountSummary(t, ['name', 'team'])

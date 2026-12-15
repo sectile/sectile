@@ -511,15 +511,17 @@
   }
 
   /*
-   * The filter summary and the copy and export buttons above a local table. Nothing in it is cut off: the
-   * summary and the actions wrap onto their own lines in a narrow frame, the actions wrap among themselves,
-   * and the outcome text of a copy or export breaks rather than overflow.
+   * The filter summary and the copy and export buttons above a local table. The summary keeps one line and lists
+   * the filters that do not fit behind a button, so applying a filter never moves the table; the actions wrap
+   * among themselves, and the outcome text of a copy or export breaks rather than overflow.
    */
   .opus-tabular-toolbar {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     justify-content: space-between;
+    /* The row keeps its height with no filter, so applying one does not move the table. */
+    min-block-size: var(--opus-control-height-small);
     gap: var(--opus-space-sm);
     min-inline-size: 0;
     max-inline-size: 100%;

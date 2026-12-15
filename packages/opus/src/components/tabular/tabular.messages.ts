@@ -86,6 +86,8 @@ export interface TabularMessages {
   readonly activeFilters: string
   readonly removeFilter: (details: { readonly label: string; readonly value: string }) => string
   readonly clearFilters: string
+  /** The button that lists the filters that do not fit the summary's row, with how many they are. */
+  readonly moreFilters: (count: number) => string
   /** One active filter as its chip reads: the column and what it keeps, for example "Status: Open". */
   readonly filterSummary: (details: { readonly label: string; readonly value: string }) => string
   /** What a range filter keeps; either end can be missing. */
@@ -187,6 +189,7 @@ export const tabularMessages: TabularMessages = {
   activeFilters: 'Active filters',
   removeFilter: ({ label, value }) => `${label}: ${value}, remove filter`,
   clearFilters: 'Clear all filters',
+  moreFilters: count => `${count} more filters`,
   filterSummary: ({ label, value }) => `${label}: ${value}`,
   filterRange: ({ minimum, maximum }) => minimum !== null && maximum !== null ? `${minimum} to ${maximum}`
     : minimum !== null ? `${minimum} or more` : `${maximum ?? ''} or less`,
@@ -266,6 +269,7 @@ export const tabularMessagesKo: TabularMessages = {
   activeFilters: '적용 중인 필터',
   removeFilter: ({ label, value }) => `${label}: ${value}, 필터 해제`,
   clearFilters: '필터 모두 해제',
+  moreFilters: count => `필터 ${count}개 더 보기`,
   filterSummary: ({ label, value }) => `${label}: ${value}`,
   filterRange: ({ minimum, maximum }) => minimum !== null && maximum !== null ? `${minimum}부터 ${maximum}까지`
     : minimum !== null ? `${minimum} 이상` : `${maximum ?? ''} 이하`,
