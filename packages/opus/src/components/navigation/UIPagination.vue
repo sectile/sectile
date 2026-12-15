@@ -21,7 +21,7 @@ const paginationRecipe = defineRecipe({
   },
 })
 
-const props = withDefaults(defineProps<PaginationRootProps & { size?: ControlSize }>(), {
+const props = withDefaults(defineProps<PaginationRootProps & { size?: Extract<ControlSize, 'sm' | 'md' | 'lg'> }>(), {
   size: 'sm',
   siblingCount: 1,
   showControls: true,

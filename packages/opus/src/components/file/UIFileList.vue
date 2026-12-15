@@ -214,7 +214,7 @@ const { keepVisible, pinLeavingRow } = useFileListMotion(() => frame.value, () =
   display: grid;
   align-self: start;
   place-items: center;
-  inline-size: var(--opus-control-height);
+  inline-size: var(--opus-control-height-md);
   aspect-ratio: 1;
   overflow: hidden;
   border-radius: var(--opus-inset-radius);

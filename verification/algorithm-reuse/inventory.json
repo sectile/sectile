@@ -5253,7 +5253,7 @@
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
       "path": "packages/opus/src/styles/style-metadata.ts",
-      "line": 158,
+      "line": 160,
       "evidence": ".includes(",
       "rule": "opus-build-bounded",
       "classification": "bounded-small",

@@ -221,7 +221,7 @@
 }
 
 .opus-temporal-picker__with-time .opus-temporal-picker__time {
-  grid-template-rows: minmax(var(--opus-control-height-small), auto) minmax(0, 1fr);
+  grid-template-rows: minmax(var(--opus-control-height-sm), auto) minmax(0, 1fr);
 
   > .opus-field-label { align-self: center; }
 }

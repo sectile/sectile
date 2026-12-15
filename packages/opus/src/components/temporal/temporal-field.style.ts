@@ -13,9 +13,11 @@ const temporalFieldRecipe = defineStyleRecipe({
       framed: { frame: { layout: 'temporal' } },
     },
     size: {
+      xs: { frame: { size: 'xs' } },
       sm: { frame: { size: 'sm' } },
       md: { frame: { size: 'md' } },
       lg: { frame: { size: 'lg' } },
+      xl: { frame: { size: 'xl' } },
     },
     trigger: { inset: { trigger: { shape: 'square', appearance: 'ghost', buttonLayout: 'field-action' } } },
   },

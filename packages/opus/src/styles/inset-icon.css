@@ -86,7 +86,7 @@
 }
 
 .opus-opening-trigger:has(.opus-inset-icon) {
-  --opus-icon-frame-size: calc(var(--opus-control-size-height, var(--opus-control-height-small)) -
+  --opus-icon-frame-size: calc(var(--opus-control-size-height, var(--opus-control-height-sm)) -
     2 * (var(--opus-frame-padding) + var(--opus-opening-trigger-border, var(--opus-frame-border-width))));
 
   padding-block: var(--opus-frame-padding);

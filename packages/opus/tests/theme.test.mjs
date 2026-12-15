@@ -48,3 +48,17 @@ test('defineTheme accepts nested groups, freezes them and rejects tokens that ar
   assert.throws(() => defineTheme({ tokens: { color: { sparkle: '#fff' } } }), /not configurable/)
   assert.throws(() => defineTheme({ tokens: { motion: { fast: '1s' } } }), /not configurable/)
 })
+
+test('control heights are one scale of five sizes, each themable and each with its own geometry', async () => {
+  const { styleTokens } = await import('@sectile/opus')
+  const sizes = ['xs', 'sm', 'md', 'lg', 'xl']
+  const heights = sizes.map(size => styleTokens[`control-height-${size}`])
+  assert.deepEqual(heights.map(token => token.path), sizes.map(size => `control.height.${size}`))
+  const rem = value => Number.parseFloat(value)
+  for (let index = 1; index < heights.length; index++) {
+    assert.ok(rem(heights[index].defaultValue) > rem(heights[index - 1].defaultValue), `${sizes[index]} is taller than ${sizes[index - 1]}`)
+  }
+  const theme = defineTheme({ tokens: { control: { height: { xs: '1.5rem', xl: '4.5rem' } } } })
+  assert.deepEqual(theme.tokens.control.height, { xs: '1.5rem', xl: '4.5rem' })
+  assert.throws(() => defineTheme({ tokens: { control: { heightSmall: '2rem' } } }), /not configurable/)
+})

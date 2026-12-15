@@ -119,7 +119,7 @@ function update(next: readonly string[] | undefined) {
     > [data-scope="checkbox-group"][data-part="item"] {
       justify-content: flex-start;
       inline-size: 100%;
-      min-block-size: var(--opus-control-height-small);
+      min-block-size: var(--opus-control-height-sm);
       padding-block: var(--opus-space-xs);
       padding-inline: var(--opus-space-sm) var(--opus-space-lg);
       border-radius: var(--opus-radius-sm);

@@ -116,7 +116,7 @@ function pick(value: unknown) {
 @layer opus.sectile {
   /* The picker button sits over the end of the editor, which leaves room for it. */
   .opus-tabular-editor__picker {
-    --opus-control-size-height: var(--opus-tabular-action-size, var(--opus-control-height-small));
+    --opus-control-size-height: var(--opus-tabular-action-size, var(--opus-control-height-sm));
     --opus-control-size-padding-block: 0px;
     --opus-control-size-radius: var(--opus-radius-sm);
 

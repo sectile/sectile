@@ -58,7 +58,7 @@
     }
 
     &:where([data-part^="previous-"], [data-part^="next-"], [data-part$="-view-trigger"]) {
-      min-inline-size: var(--opus-control-height-small);
+      min-inline-size: var(--opus-control-height-sm);
       padding-inline: var(--opus-space-sm);
       border-color: transparent;
     }

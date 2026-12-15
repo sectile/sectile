@@ -201,7 +201,7 @@
 
   @media (pointer: coarse) {
     :where(.opus-chart-view-toolbar) {
-      --opus-chart-view-button-size: var(--opus-control-height-small);
+      --opus-chart-view-button-size: var(--opus-control-height-sm);
     }
   }
 

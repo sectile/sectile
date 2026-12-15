@@ -2,7 +2,7 @@ import type { PropType } from 'vue'
 import { attributeVariants, defineRecipe } from './recipe-variants'
 import { fieldLayoutClasses, roleAttributes } from '../../styles/style-roles'
 
-const sizes = ['sm', 'md', 'lg'] as const
+const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const
 export type ControlSize = (typeof sizes)[number]
 export type WithControlSize<Control> = Control extends abstract new (...args: never[]) => infer Instance
   ? Instance extends { $props: infer Props }

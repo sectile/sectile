@@ -2,9 +2,9 @@
   :where([data-scope="grid"], [data-scope="tree-grid"], [data-scope="data-table"],
     [data-scope="data-grid"], [data-scope="data-tree-grid"]):where([data-part="root"]) {
     --opus-tabular-cell-padding: var(--opus-control-padding-inline);
-    --opus-tabular-cell-height: var(--opus-control-height);
+    --opus-tabular-cell-height: var(--opus-control-height-md);
     --opus-tabular-cell-padding-block: var(--opus-space-sm);
-    --opus-tabular-header-height: var(--opus-control-height-small);
+    --opus-tabular-header-height: var(--opus-control-height-sm);
     --opus-tabular-action-size: 1.75rem;
     --opus-tabular-line: color-mix(in srgb, var(--opus-color-divider) 65%, var(--opus-color-surface));
     /* Pin edges and the sticky header edge, which must stay readable over scrolled content. */
@@ -65,7 +65,7 @@
   }
 
   :where([data-opus-tabular-density="compact"][data-part="root"]) {
-    --opus-tabular-cell-height: var(--opus-control-height-small);
+    --opus-tabular-cell-height: var(--opus-control-height-sm);
     --opus-tabular-cell-padding: var(--opus-space-sm);
     --opus-tabular-cell-padding-block: var(--opus-space-xs);
   }
@@ -521,7 +521,7 @@
     align-items: center;
     justify-content: space-between;
     /* The row keeps its height with no filter, so applying one does not move the table. */
-    min-block-size: var(--opus-control-height-small);
+    min-block-size: var(--opus-control-height-sm);
     gap: var(--opus-space-sm);
     min-inline-size: 0;
     max-inline-size: 100%;
@@ -647,7 +647,7 @@
 
     /* Actions offered with a message, such as keeping one's own value after a conflict, are as small as the message's text. */
     &:where(.opus-tabular-editor__error) :where(.opus-button) {
-      --opus-control-size-height: var(--opus-tabular-action-size, var(--opus-control-height-small));
+      --opus-control-size-height: var(--opus-tabular-action-size, var(--opus-control-height-sm));
       --opus-control-size-padding-block: 0px;
       --opus-control-size-font: var(--opus-font-size-metadata);
     }
@@ -913,7 +913,7 @@
       display: block;
       inline-size: 100%;
       min-inline-size: 0;
-      min-block-size: var(--opus-control-height-small);
+      min-block-size: var(--opus-control-height-sm);
     }
 
     &:where([data-scope="data-table"]):where(input[data-part="filter-control"]) {

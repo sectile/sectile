@@ -5,8 +5,8 @@
   gap: var(--opus-space-sm);
   inline-size: fit-content;
   max-inline-size: 100%;
-  min-inline-size: var(--opus-control-size-height, var(--opus-control-height));
-  min-block-size: var(--opus-control-size-height, var(--opus-control-height));
+  min-inline-size: var(--opus-control-size-height, var(--opus-control-height-md));
+  min-block-size: var(--opus-control-size-height, var(--opus-control-height-md));
   border: 1px solid transparent;
   border-radius: var(--opus-control-radius);
   background: transparent;
@@ -97,7 +97,7 @@
   justify-content: start;
   gap: var(--opus-space-sm);
   min-inline-size: 0;
-  min-block-size: var(--opus-control-size-height, var(--opus-control-height-small));
+  min-block-size: var(--opus-control-size-height, var(--opus-control-height-sm));
   padding: var(--opus-space-xs) var(--opus-space-sm);
   border: 0;
   border-radius: var(--opus-radius-sm);

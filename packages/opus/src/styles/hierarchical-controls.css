@@ -17,18 +17,18 @@
   align-items: center;
   gap: var(--opus-space-sm);
   min-inline-size: 0;
-  min-block-size: var(--opus-control-size-height, var(--opus-control-height-small));
+  min-block-size: var(--opus-control-size-height, var(--opus-control-height-sm));
   padding: var(--opus-frame-padding);
   border-radius: var(--opus-radius-sm);
   overflow-wrap: normal;
 }
 
 :where([data-scope="tree-view"])[data-part="item"] {
-  padding-inline-end: max(var(--opus-frame-padding), calc((var(--opus-control-size-height, var(--opus-control-height-small)) - var(--opus-icon-size, 1rem)) / 2));
+  padding-inline-end: max(var(--opus-frame-padding), calc((var(--opus-control-size-height, var(--opus-control-height-sm)) - var(--opus-icon-size, 1rem)) / 2));
 }
 
 :where([data-scope="tree-view"], [data-scope="checkbox-tree"], [data-scope="tree-select"])[data-part="item"] {
-  --opus-tree-leading-size: calc(var(--opus-control-size-height, var(--opus-control-height-small)) - 2 * var(--opus-frame-padding));
+  --opus-tree-leading-size: calc(var(--opus-control-size-height, var(--opus-control-height-sm)) - 2 * var(--opus-frame-padding));
 }
 
 :where([data-scope="tree-select"])[data-part="item"] {

@@ -92,8 +92,8 @@ const motion = useAppearanceMotion(() => unmountOnExit || !forcePresent)
 [data-scope="carousel"][data-part="indicator"]:empty {
   display: grid;
   place-items: center;
-  inline-size: var(--opus-control-height-small);
-  block-size: var(--opus-control-height-small);
+  inline-size: var(--opus-control-height-sm);
+  block-size: var(--opus-control-height-sm);
   min-inline-size: 0;
   padding: 0;
   border: 0;

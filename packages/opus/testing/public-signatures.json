@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "e647e6bb941bbcb075101a4e8f87bd804436e74418ba89df3f054d36e57fed99",
+  "fingerprint": "096506c8eb47f9ad1ff4590f3a9a444b746d87705e6a0ad6faebbbf978c43795",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -203,7 +203,7 @@
     },
     {
       "path": "dist/components/button/UIButton.vue.d.ts",
-      "sha256": "1373f67f12d1a9a5dcf94765b8729729232355479616e8022b845dc2d078dcf7"
+      "sha256": "10c9f2cdc19df9b2aba23bef4725cb3b73e3ddf084d82fccf2f18310227037a6"
     },
     {
       "path": "dist/components/button/UIIconButton.vue.d.ts",
@@ -503,7 +503,7 @@
     },
     {
       "path": "dist/components/file/UIFileInput.vue.d.ts",
-      "sha256": "adfc7e02d58843a353637d3a564b2d956a05482896dac5a8245a90b73aa2ccf2"
+      "sha256": "8a24f7b283fcfd2ec7d0fa3e4a190b62bb04fb11bf75d3fb740e57c1f05df005"
     },
     {
       "path": "dist/components/file/UIFileList.vue.d.ts",
@@ -687,7 +687,7 @@
     },
     {
       "path": "dist/components/menu/UIMenuButtonTrigger.vue.d.ts",
-      "sha256": "1a0aa77e0d8b1f72e4eb0f132ecf414997b429173235bc82f90b4ad294edfb55"
+      "sha256": "82c3021b49435ef6284a3af87c6103d604ae42c45b663ef85075dc11c1be6715"
     },
     {
       "path": "dist/components/menu/UIMenuItem.vue.d.ts",
@@ -711,7 +711,7 @@
     },
     {
       "path": "dist/components/navigation/UIPagination.vue.d.ts",
-      "sha256": "82c16e85d9f30511941f44fdd23622e358d439569b901a268bd83cef39202d95"
+      "sha256": "f2f290bd185245f58ecae4356451195ad694622963130cc55c81b26a6e9857c8"
     },
     {
       "path": "dist/components/navigation/anchor.d.ts",
@@ -895,7 +895,7 @@
     },
     {
       "path": "dist/components/select/UISelect.vue.d.ts",
-      "sha256": "4b4aedba1bb6778292a29a1dabd8acc4447d419335980e63ae10b553a76b5922"
+      "sha256": "fbde6e27c809ded3380a673979bed8a6521cee3d9dde7b8a1576299949e01826"
     },
     {
       "path": "dist/components/select/combobox.composition.d.ts",
@@ -923,7 +923,7 @@
     },
     {
       "path": "dist/components/selection/UISwitch.vue.d.ts",
-      "sha256": "bfceb0ce911d7238792cb53f4243241a68f858d36b00dfe7d3f08e90ead0615e"
+      "sha256": "b48eb58ef8cfb02c06d7b60d190943f711a999959d4ad2284e74e08e199e8448"
     },
     {
       "path": "dist/components/selection/UITransfer.vue.d.ts",
@@ -955,7 +955,7 @@
     },
     {
       "path": "dist/components/shared/control.style.d.ts",
-      "sha256": "c1661941c2db038a20ab1fdc4daf849ffc581d7633469b74cab5c144217bb30d"
+      "sha256": "1596e5d3dfad092d8c5e77d94999641476a8a1a712bb5fa3e606df8492f042e6"
     },
     {
       "path": "dist/components/shared/icons.d.ts",
@@ -1123,7 +1123,7 @@
     },
     {
       "path": "dist/components/tags-input/UITagsInput.vue.d.ts",
-      "sha256": "e4f9b080e8e693cc79d195736b52bbfd5b41ed0e43974728afc4d71c90ea5af3"
+      "sha256": "b64a9065794f072419bc6ec7baa4b4be2a3d5cf2bedb84209718bba9be9ad871"
     },
     {
       "path": "dist/components/tags-input/tags-input.messages.d.ts",
@@ -1179,7 +1179,7 @@
     },
     {
       "path": "dist/components/text-input/UIEmailField.vue.d.ts",
-      "sha256": "cbb97e6fca0c56ec030169db771228dd9f125ec7997ed0b2a654887384e34dac"
+      "sha256": "f8bd0cc168d307d8954faada5bcca3db513d58e0ce068fa91101fb277252cdd5"
     },
     {
       "path": "dist/components/text-input/UINumberField.vue.d.ts",
@@ -1187,15 +1187,15 @@
     },
     {
       "path": "dist/components/text-input/UIPasswordField.vue.d.ts",
-      "sha256": "7964df7be39c475771b0353eecc53f26f3aaccfb2b01a40bcd86639c054b625f"
+      "sha256": "e6c4ce1da5c0eece3615f8b33175b7c3c0759c100e8877f3323e6534b25214fc"
     },
     {
       "path": "dist/components/text-input/UISearchField.vue.d.ts",
-      "sha256": "43959bd91d6bd7f30717a59fe85627bf9902fa43179f2eff3b183c87c4e3cf52"
+      "sha256": "eec11ae510f63a1e10b1016c4886bb939e3f5c9dc410e0175e4fc43cc338f70d"
     },
     {
       "path": "dist/components/text-input/UITelField.vue.d.ts",
-      "sha256": "ccfaf87cb3dd29fdff7dd556057e7b93d82109926cdccd5e18188e5bd7ff5cef"
+      "sha256": "e874ac60771346362de6dcd65e2f81ee7e8935c4f4ca359d5209b04f0867c699"
     },
     {
       "path": "dist/components/text-input/UITextField.vue.d.ts",
@@ -1203,7 +1203,7 @@
     },
     {
       "path": "dist/components/text-input/UIUrlField.vue.d.ts",
-      "sha256": "840e95d6e40b4d0ef8a1591fd6ef1ac8f72f612b7ee8e0c638fa1d2afe30c9d2"
+      "sha256": "d9bbf13b2a1cc5740bf54278efc31888334994e124fc7f65bf4eae1c08b6bac6"
     },
     {
       "path": "dist/components/text-input/editable.d.ts",
@@ -1211,7 +1211,7 @@
     },
     {
       "path": "dist/components/text-input/pin-input.d.ts",
-      "sha256": "51a723d1901be12d05623b06f7b2b54df838baf2e97b441b7d55d281b908a034"
+      "sha256": "707bcad1b9c67c647278058ef3e45fcba43a3d5fb2f7c4bc03eb808bd7bdd843"
     },
     {
       "path": "dist/components/text-input/quantity-field.d.ts",
@@ -1451,11 +1451,11 @@
     },
     {
       "path": "dist/styles/style-metadata.d.ts",
-      "sha256": "70bed6b65ae449b5f0d52ac56b2dab69b77fe0e790b53def16d7025990962cfa"
+      "sha256": "fb5d03f2da618af5bb285f0ec155e2556f5d862159d2afd49fd9387050856d7c"
     },
     {
       "path": "dist/styles/style-recipe.d.ts",
-      "sha256": "54de0f779b3eb5db18c34d3c177fac9be277f6c691bd2e1551292c9a90e17719"
+      "sha256": "9a5ad7ee2a9d6731d7a5aa12f1caf61de766c533bdc123e8f090da36e418f6c1"
     },
     {
       "path": "dist/styles/style-roles.d.ts",

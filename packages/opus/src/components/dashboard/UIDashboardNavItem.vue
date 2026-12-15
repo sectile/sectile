@@ -199,7 +199,7 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
 }
 
 .opus-dashboard-nav-item__entry {
-  --opus-dashboard-nav-media-size: calc(var(--opus-control-height-small) * 2 / 3);
+  --opus-dashboard-nav-media-size: calc(var(--opus-control-height-sm) * 2 / 3);
 
   display: flex;
   align-items: center;
@@ -377,7 +377,7 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
   box-sizing: border-box;
   align-items: center;
   gap: 0.625rem;
-  min-block-size: var(--opus-dashboard-nav-item-height, var(--opus-control-height));
+  min-block-size: var(--opus-dashboard-nav-item-height, var(--opus-control-height-md));
   inline-size: 100%;
   padding: var(--opus-dashboard-nav-item-padding-block, var(--opus-space-sm)) var(--opus-control-padding-inline);
   border: 0;
@@ -424,7 +424,7 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
 }
 
 .opus-dashboard-nav-item__children {
-  --opus-dashboard-nav-item-height: var(--opus-control-height-small);
+  --opus-dashboard-nav-item-height: var(--opus-control-height-sm);
   --opus-dashboard-nav-item-padding-block: var(--opus-space-xs);
   --opus-dashboard-nav-item-font-size: var(--opus-font-size-body-sm);
 

@@ -183,8 +183,8 @@ defineExpose({
 
 .opus-transfer__list {
   flex: 1;
-  min-block-size: calc(5 * var(--opus-control-size-height, var(--opus-control-height-small)));
-  max-block-size: calc(7 * var(--opus-control-size-height, var(--opus-control-height-small)));
+  min-block-size: calc(5 * var(--opus-control-size-height, var(--opus-control-height-sm)));
+  max-block-size: calc(7 * var(--opus-control-size-height, var(--opus-control-height-sm)));
   overflow: auto;
   border-radius: max(0px, calc(var(--opus-transfer-pane-radius) - var(--opus-transfer-pane-padding) - 1px));
 }
@@ -196,7 +196,7 @@ defineExpose({
 
 .opus-transfer__item {
   box-sizing: border-box;
-  min-block-size: var(--opus-control-size-height, var(--opus-control-height-small));
+  min-block-size: var(--opus-control-size-height, var(--opus-control-height-sm));
   padding: var(--opus-space-sm);
   border-radius: inherit;
   font-size: var(--opus-font-size-body-sm);

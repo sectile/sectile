@@ -98,7 +98,7 @@ export default /* @__PURE__ */ defineComponent({
 }
 
 .opus-overlay-panel-sections__heading > :first-child {
-  min-block-size: var(--opus-control-height-small);
+  min-block-size: var(--opus-control-height-sm);
   align-content: center;
 }
 

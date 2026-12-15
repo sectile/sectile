@@ -11,7 +11,7 @@
   input[data-scope="combobox"][data-part="input"],
   input[data-scope="tree-select"][data-part="input"]
 ) {
-  --opus-control-size-height: var(--opus-control-height);
+  --opus-control-size-height: var(--opus-control-height-md);
   --opus-control-size-padding-block: 0.375rem;
   --opus-control-size-padding-inline: 1.125rem;
   --opus-control-size-font: var(--opus-font-size-body);
@@ -21,8 +21,17 @@
   padding: var(--opus-control-size-padding-block) var(--opus-control-size-padding-inline);
 }
 
+:where([data-opus-control-size="xs"]) {
+  --opus-control-size-height: var(--opus-control-height-xs);
+  --opus-control-size-padding-block: var(--opus-space-2xs);
+  --opus-control-size-padding-inline: var(--opus-space-sm);
+  --opus-control-size-font: var(--opus-font-size-metadata);
+  --opus-control-size-icon: 0.875rem;
+  --opus-control-size-radius: var(--opus-radius-sm);
+}
+
 :where([data-opus-control-size="sm"]) {
-  --opus-control-size-height: var(--opus-control-height-small);
+  --opus-control-size-height: var(--opus-control-height-sm);
   --opus-control-size-padding-inline: var(--opus-space-md);
   --opus-control-size-font: var(--opus-font-size-body-sm);
   --opus-control-size-icon: 1rem;
@@ -30,10 +39,18 @@
 }
 
 :where([data-opus-control-size="lg"]) {
-  --opus-control-size-height: var(--opus-control-height-large);
+  --opus-control-size-height: var(--opus-control-height-lg);
   --opus-control-size-padding-inline: var(--opus-space-xl);
   --opus-control-size-font: 1rem;
   --opus-control-size-icon: 1.25rem;
+}
+
+:where([data-opus-control-size="xl"]) {
+  --opus-control-size-height: var(--opus-control-height-xl);
+  --opus-control-size-padding-block: var(--opus-space-md);
+  --opus-control-size-padding-inline: var(--opus-space-2xl);
+  --opus-control-size-font: var(--opus-font-size-lg);
+  --opus-control-size-icon: 1.5rem;
 }
 
 :where([data-opus-control-shape="square"]) {
@@ -58,7 +75,7 @@
   :is([data-scope="slider"], [data-scope="multi-thumb-slider"])[data-part="root"]
 ) {
   --opus-inset-distance: calc(var(--opus-frame-padding) + var(--opus-frame-border-width));
-  --opus-inset-size: calc(var(--opus-control-size-height, var(--opus-control-height)) - 2 * var(--opus-inset-distance));
+  --opus-inset-size: calc(var(--opus-control-size-height, var(--opus-control-height-md)) - 2 * var(--opus-inset-distance));
   --opus-inset-radius: max(0px, calc(var(--opus-frame-radius, var(--opus-control-size-radius, var(--opus-radius-lg))) - var(--opus-inset-distance)));
 }
 

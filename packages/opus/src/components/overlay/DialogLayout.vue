@@ -105,12 +105,12 @@ const motion = useOverlayLayoutMotion(() => surface.value?.parentElement, () => 
 .opus-dialog-panel--with-close {
   --opus-frame-padding: var(--opus-space-sm);
   --opus-frame-radius: var(--opus-panel-radius);
-  --opus-dialog-close-edge: calc(var(--opus-frame-padding) + var(--opus-control-height-small));
+  --opus-dialog-close-edge: calc(var(--opus-frame-padding) + var(--opus-control-height-sm));
 }
 
 .opus-dialog__surface--movable {
   --opus-dialog-move-inset: var(--opus-space-sm);
-  --opus-dialog-title-end: calc(var(--opus-dialog-move-inset) + var(--opus-control-height-small));
+  --opus-dialog-title-end: calc(var(--opus-dialog-move-inset) + var(--opus-control-height-sm));
 }
 
 .opus-dialog-panel--with-close > .opus-dialog__surface--movable {
@@ -140,13 +140,13 @@ const motion = useOverlayLayoutMotion(() => surface.value?.parentElement, () => 
 
 .opus-dialog-panel:is(.opus-dialog-panel--with-close, :has(> .opus-dialog__surface--movable)):not([data-presentation="inline"]) .opus-overlay-panel-sections__header > [data-part="title"]:first-child {
   box-sizing: border-box;
-  min-block-size: max(0px, calc(var(--opus-space-sm) + var(--opus-control-height-small) - var(--opus-dialog-padding)));
+  min-block-size: max(0px, calc(var(--opus-space-sm) + var(--opus-control-height-sm) - var(--opus-dialog-padding)));
   padding-inline-end: max(0px, calc(var(--opus-dialog-title-end, var(--opus-dialog-close-edge)) + var(--opus-space-sm) - var(--opus-dialog-padding)));
   overflow-wrap: anywhere;
 }
 
 .opus-dialog-panel:is(.opus-dialog-panel--with-close, :has(> .opus-dialog__surface--movable)):not([data-presentation="inline"]) .opus-overlay-panel-sections:not(:has(.opus-overlay-panel-sections__header > [data-part="title"]:first-child)) .opus-overlay-panel-sections__body {
-  padding-block-start: calc(2 * var(--opus-space-sm) + var(--opus-control-height-small));
+  padding-block-start: calc(2 * var(--opus-space-sm) + var(--opus-control-height-sm));
 }
 
 .opus-dialog-panel .opus-dialog__close {

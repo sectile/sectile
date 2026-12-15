@@ -19,7 +19,7 @@ type LocalStyle = Readonly<{
   boxShadow?: StyleToken<'shadow'>
 }>
 type Settings = {
-  size?: 'sm' | 'md' | 'lg'
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl'
   appearance?: 'solid' | 'soft' | 'outline' | 'ghost'
   layout?: 'popup' | 'input' | 'inset' | 'temporal'
   buttonLayout?: ButtonLayout

@@ -1,7 +1,7 @@
 @layer opus.sectile {
   :where([data-scope$="-reorder"][data-part="root"], .opus-reorder-group, .opus-reorder-lift) {
     --opus-reorder-border-width: 1px;
-    --opus-reorder-row-height: calc(var(--opus-control-height-small) + 2 * (var(--opus-space-xs) + var(--opus-reorder-border-width)));
+    --opus-reorder-row-height: calc(var(--opus-control-height-sm) + 2 * (var(--opus-space-xs) + var(--opus-reorder-border-width)));
     --opus-reorder-gap: var(--opus-space-sm);
   }
 
@@ -99,8 +99,8 @@
 
   :where([data-scope$="-reorder"][data-part="handle"]) {
     flex: none;
-    min-inline-size: var(--opus-control-height-small);
-    min-block-size: var(--opus-control-height-small);
+    min-inline-size: var(--opus-control-height-sm);
+    min-block-size: var(--opus-control-height-sm);
     padding: 0;
     border: 0;
     border-radius: var(--opus-reorder-handle-radius);
@@ -212,8 +212,8 @@
   display: grid;
   flex: none;
   place-items: center;
-  min-inline-size: var(--opus-control-height-small);
-  min-block-size: var(--opus-control-height-small);
+  min-inline-size: var(--opus-control-height-sm);
+  min-block-size: var(--opus-control-height-sm);
   color: var(--opus-color-text-muted);
 }
 

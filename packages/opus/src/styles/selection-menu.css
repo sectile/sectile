@@ -327,7 +327,7 @@
   display: flex;
   flex: none;
   align-items: center;
-  min-block-size: var(--opus-control-size-height, var(--opus-control-height-small));
+  min-block-size: var(--opus-control-size-height, var(--opus-control-height-sm));
   max-inline-size: 14rem;
   padding: 0 var(--opus-space-2xs);
   border: 0;
@@ -526,7 +526,7 @@
   justify-content: center;
   gap: var(--opus-space-xs);
   min-inline-size: 0;
-  min-block-size: var(--opus-segment-height, var(--opus-control-height-small));
+  min-block-size: var(--opus-segment-height, var(--opus-control-height-sm));
   padding: var(--opus-space-xs) var(--opus-control-padding-inline);
   border: 0;
   border-radius: calc(var(--opus-segmented-radius) - var(--opus-segmented-padding));
@@ -653,7 +653,7 @@
 :where([data-scope="menubar"][data-part="root"] > [data-part="item"]) {
   display: inline-flex;
   align-items: center;
-  min-block-size: var(--opus-control-size-height, var(--opus-control-height-small));
+  min-block-size: var(--opus-control-size-height, var(--opus-control-height-sm));
   padding: var(--opus-space-xs) var(--opus-control-padding-inline);
   border: 0;
   background: transparent;
@@ -719,7 +719,7 @@
   box-sizing: border-box;
   display: grid;
   place-items: center;
-  min-block-size: var(--opus-control-height);
+  min-block-size: var(--opus-control-height-md);
   padding: var(--opus-space-md);
   border: 1px dashed var(--opus-color-border-strong);
   border-radius: var(--opus-radius-lg);

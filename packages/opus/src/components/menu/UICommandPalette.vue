@@ -215,7 +215,7 @@ function retrySearch(retry?: () => unknown) {
 <style scoped>
 .opus-command-palette {
   --opus-command-palette-icon-size: 1.25rem;
-  --opus-command-palette-row-height: var(--opus-control-height);
+  --opus-command-palette-row-height: var(--opus-control-height-md);
 
   display: grid;
   gap: var(--opus-command-palette-gap, var(--opus-space-md));
@@ -230,9 +230,9 @@ function retrySearch(retry?: () => unknown) {
   min-block-size: 0;
 }
 
-.opus-command-palette[data-size="sm"] {
+.opus-command-palette:is([data-size="xs"], [data-size="sm"]) {
   --opus-command-palette-icon-size: 1rem;
-  --opus-command-palette-row-height: var(--opus-control-height-small);
+  --opus-command-palette-row-height: var(--opus-control-height-sm);
 }
 
 .opus-command-palette__input {
@@ -356,7 +356,7 @@ function retrySearch(retry?: () => unknown) {
 }
 
 .opus-command-palette__action {
-  --opus-control-size-height: calc(var(--opus-control-height-small) - 3 * var(--opus-space-2xs));
+  --opus-control-size-height: calc(var(--opus-control-height-sm) - 3 * var(--opus-space-2xs));
   --opus-control-size-radius: var(--opus-radius-full);
   --opus-control-size-padding-block: 0;
   --opus-control-size-padding-inline: var(--opus-space-sm);

@@ -80,7 +80,7 @@ const listRecipe = defineRecipe({
 
 <style scoped>
 .opus-description-list {
-  --opus-description-density-height: var(--opus-control-height);
+  --opus-description-density-height: var(--opus-control-height-md);
   --opus-description-density-spacing: var(--opus-space-xs);
   --opus-description-default-divider-width: 0px;
   --opus-description-prop-columns: initial;

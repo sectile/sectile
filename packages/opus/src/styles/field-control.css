@@ -18,7 +18,7 @@
   --opus-field-outline: none;
 
   box-sizing: border-box;
-  min-block-size: var(--opus-control-size-height, var(--opus-control-height));
+  min-block-size: var(--opus-control-size-height, var(--opus-control-height-md));
   color: var(--opus-color-text);
   font: 500 var(--opus-control-size-font, var(--opus-font-size-body))/1.35 var(--opus-font-sans);
 
@@ -173,7 +173,7 @@ input.opus-temporal-input:where(:not(.opus-temporal-field input, .opus-field-con
   .opus-number-control,
   .opus-quantity-control
 ) {
-  --opus-number-extent: var(--opus-control-size-height, var(--opus-control-height));
+  --opus-number-extent: var(--opus-control-size-height, var(--opus-control-height-md));
   --opus-number-inset: var(--opus-control-size-padding-inline, 1.125rem);
 
   box-sizing: border-box;

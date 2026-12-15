@@ -70,7 +70,7 @@ function focusFromFrame(event: MouseEvent) {
   align-items: flex-start;
 }
 
-.opus-input--with-slots[data-size="sm"] {
+.opus-input--with-slots:is([data-size="xs"], [data-size="sm"]) {
   padding-inline: var(--opus-space-sm);
 }
 

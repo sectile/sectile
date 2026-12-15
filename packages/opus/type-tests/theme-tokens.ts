@@ -14,7 +14,7 @@ defineTheme({
     radius: { sm: '0.25rem', '2xs': '1px', panel: '1rem' },
     space: { md: '0.625rem' },
     fontSize: { bodySm: '0.8rem' },
-    control: { heightSmall: '2rem' },
+    control: { height: { sm: '2rem' } },
   },
 })
 

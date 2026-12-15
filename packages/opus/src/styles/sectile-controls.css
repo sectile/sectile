@@ -11,8 +11,8 @@
     align-items: center;
     justify-content: center;
     gap: var(--opus-space-xs);
-    min-block-size: var(--opus-control-height-small);
-    min-inline-size: var(--opus-control-height-small);
+    min-block-size: var(--opus-control-height-sm);
+    min-inline-size: var(--opus-control-height-sm);
     padding: var(--opus-space-xs) var(--opus-control-padding-inline);
     border: 1px solid var(--opus-color-border);
     border-radius: var(--opus-radius-md);
@@ -57,7 +57,7 @@
 
   :where(input[data-scope][data-part]:not([type="file"], [type="hidden"], [type="range"]), textarea[data-scope][data-part]) {
     box-sizing: border-box;
-    min-block-size: var(--opus-control-height);
+    min-block-size: var(--opus-control-height-md);
     max-inline-size: 100%;
     padding: var(--opus-space-xs) var(--opus-control-padding-inline);
     border: 1px solid var(--opus-color-border);
@@ -89,7 +89,7 @@
   }
 
   :where([data-scope="pin-input"][data-part="input"]) {
-    inline-size: var(--opus-control-size-height, var(--opus-control-height));
+    inline-size: var(--opus-control-size-height, var(--opus-control-height-md));
     padding-inline: 0;
     text-align: center;
     font-variant-numeric: tabular-nums;

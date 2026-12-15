@@ -35,7 +35,7 @@
     [data-scope="cascade-list"], [data-scope="transfer"], [data-scope="checkbox-tree"]
   ):where([data-part="item"], [data-part="branch"], [data-part="option"], [role="option"], [role="menuitem"], [role="treeitem"]) {
     box-sizing: border-box;
-    min-block-size: var(--opus-control-height-small);
+    min-block-size: var(--opus-control-height-sm);
     padding: var(--opus-space-sm) var(--opus-control-padding-inline);
     border-radius: var(--opus-control-radius);
     overflow-wrap: anywhere;

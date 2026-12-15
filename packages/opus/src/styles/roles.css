@@ -229,7 +229,7 @@
 }
 
 [data-opus-style-role="button"][data-opus-style-slot="root"][data-opus-button-layout="navigation"] {
-  min-block-size: var(--opus-dashboard-nav-item-height, var(--opus-control-height));
+  min-block-size: var(--opus-dashboard-nav-item-height, var(--opus-control-height-md));
   padding: var(--opus-dashboard-nav-item-padding-block, var(--opus-space-sm)) var(--opus-control-padding-inline);
   border: 0;
   border-radius: var(--opus-control-radius);

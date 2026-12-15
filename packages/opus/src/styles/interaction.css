@@ -18,7 +18,7 @@
 }
 
 :where([data-scope="slider"], [data-scope="multi-thumb-slider"])[data-part="root"] {
-  --opus-slider-track-size: var(--opus-control-size-height, var(--opus-control-height));
+  --opus-slider-track-size: var(--opus-control-size-height, var(--opus-control-height-md));
   --opus-slider-edge: calc(var(--opus-inset-size) / 2 + var(--opus-inset-distance));
   display: grid;
   align-content: center;
