@@ -641,6 +641,13 @@
       pointer-events: none;
     }
 
+    /* Actions offered with a message, such as keeping one's own value after a conflict, are as small as the message's text. */
+    &:where(.opus-tabular-editor__error) :where(.opus-button) {
+      --opus-control-size-height: var(--opus-tabular-action-size, var(--opus-control-height-small));
+      --opus-control-size-padding-block: 0px;
+      --opus-control-size-font: var(--opus-font-size-metadata);
+    }
+
     /* The reason a save failed stays out of sight until the cell is pointed at, focused or the cursor's. */
     &:where([data-part="cell"]) > :where(.opus-tabular-edit-trigger__error) {
       display: none;

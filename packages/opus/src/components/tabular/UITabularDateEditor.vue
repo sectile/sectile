@@ -129,6 +129,11 @@ function pick(value: unknown) {
     color: var(--opus-color-text-muted);
   }
 
+  /* The calendar belongs to the open editor; while the cell only shows its value the button is not there. */
+  .opus-tabular-editor--date[hidden] ~ .opus-tabular-editor__picker.opus-tabular-editor__picker {
+    display: none !important;
+  }
+
   .opus-tabular-editor.opus-tabular-editor--date[data-part="editor"] {
     padding-inline-end: calc(var(--opus-tabular-action-size, 1.75rem) + var(--opus-space-xs));
   }
