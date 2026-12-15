@@ -47,13 +47,22 @@ const light = defineTheme({ colorScheme: 'light' })
 </template>`
 
 const toggle = `<script setup lang="ts">
-const scheme = useColorScheme() // 'light' | 'dark' | 'system'
+import { useColorScheme } from '@sectile/opus'
+
+// scheme은 'light' | 'dark' | 'system' 중 하나이며, 값을 바꾸면 곧바로 화면이 바뀝니다.
+const scheme = useColorScheme()
+
+const options = [
+  { value: 'light', label: '밝게' },
+  { value: 'dark', label: '어둡게' },
+  { value: 'system', label: '시스템' },
+]
 <\/script>
 
 <template>
-  <UIToggleGroup label="화면 모드" :model-value="[scheme]" :multiple="false" :deselectable="false"
-    :options="[{ value: 'light', label: '밝게' }, { value: 'dark', label: '어둡게' }, { value: 'system', label: '시스템' }]"
-    @update:model-value="scheme = $event[0]" />
+  <!-- 설정 화면에 두는 "밝게 / 어둡게 / 시스템" 선택 버튼 묶음 -->
+  <UIToggleGroup label="화면 모드" :options="options" :multiple="false" :deselectable="false"
+    :model-value="[scheme]" @update:model-value="scheme = $event[0]" />
 </template>`
 
 const restore = `export default defineNuxtConfig({
@@ -127,7 +136,7 @@ import { MyChevronRight, MyClose, MySearch } from './icons'
 
     <section aria-labelledby="theming-toggle">
       <h2 id="theming-toggle" data-internal-heading tabindex="-1">사용자가 모드 고르기</h2>
-      <p>사용자가 밝게, 어둡게, 시스템 중에서 직접 고르게 하려면 <code>useColorScheme</code>을 씁니다. 값을 바꾸면 선택이 브라우저에 저장되고 문서에 바로 적용됩니다. 페이지가 마운트되기 전에는 항상 <code>system</code>이라서 서버가 그린 화면과 브라우저의 첫 화면이 같습니다.</p>
+      <p>사용자가 밝게, 어둡게, 시스템 중에서 직접 고르게 하려면 <code>useColorScheme</code>을 씁니다. 값을 바꾸면 선택이 브라우저에 저장되고 문서에 바로 적용됩니다. 아래는 이 값을 설정 화면의 선택 버튼 묶음에 연결한 예입니다. 페이지가 마운트되기 전에는 항상 <code>system</code>이라서 서버가 그린 화면과 브라우저의 첫 화면이 같습니다.</p>
       <InternalCodeBlock class="internal-guide__code" filename="ColorSchemeToggle.vue" :code="toggle" />
       <p>저장된 선택은 새로고침 뒤에도 남아야 하므로, 화면이 그려지기 전에 복원해야 깜빡임이 없습니다. Nuxt 모듈과 Vite 플러그인이 이 복원을 자동으로 넣어 줍니다. 아래 설정은 복원을 끄는 방법이며, 인라인 스크립트를 막는 CSP를 쓸 때만 필요합니다.</p>
       <InternalCodeBlock class="internal-guide__code" filename="nuxt.config.ts" :code="restore" />
