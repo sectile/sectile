@@ -42,18 +42,27 @@
   margin-block-start: var(--opus-space-sm);
 }
 
+/* The term column is as wide as its longest term, up to 46%, and shared by every row, so a call such as
+   useComponentEvent("FileInput", "dragChange") stays on one line when it fits. */
 .internal-guide-facts {
+  display: grid;
+  grid-template-columns: fit-content(46%) minmax(0, 1fr);
+  column-gap: var(--opus-space-lg);
   margin: var(--opus-space-md) 0 0;
 }
 
 .internal-guide-facts > div {
   display: grid;
-  grid-template-columns: minmax(10rem, 23%) minmax(0, 1fr);
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   gap: var(--opus-space-2xs) var(--opus-space-lg);
   padding-block: var(--opus-space-md);
 }
 
-.internal-guide-facts dt { font-weight: 700; }
+.internal-guide-facts dt {
+  font-weight: 700;
+  overflow-wrap: normal;
+}
 
 .internal-guide-facts code { font-size: var(--opus-font-size-metadata); }
 
@@ -65,6 +74,7 @@
 }
 
 @media (max-width: 40rem) {
+  .internal-guide-facts,
   .internal-guide-facts > div { grid-template-columns: minmax(0, 1fr); }
 }
 
