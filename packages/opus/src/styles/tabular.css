@@ -96,6 +96,8 @@
   }
 
   :where([data-opus-tabular-scroll]) {
+    /* The layers inside (pins, header, notices) stay inside the region, so a page's sticky bar draws above a scrolled header. */
+    isolation: isolate;
     overflow: auto;
     max-inline-size: 100%;
     border: 1px solid var(--opus-color-divider);
