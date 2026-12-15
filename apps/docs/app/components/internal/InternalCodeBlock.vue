@@ -113,7 +113,7 @@ function resizeWithKeyboard(event: KeyboardEvent) {
 
 const requestedCode = computed(() => props.code ?? props.prepared?.code)
 const requestedLanguage = computed(() => props.language ?? props.prepared?.language
-  ?? (props.filename === undefined ? undefined : codeLanguageOf(props.filename)) ?? 'vue')
+  ?? (props.filename === undefined ? undefined : codeLanguageOf(props.filename)))
 const readyHighlight = computed(() => {
   const highlight = props.prepared
   return highlight?.code === requestedCode.value && highlight?.language === requestedLanguage.value
@@ -128,7 +128,9 @@ const highlightData = useAsyncData(
     const { source, gutter } = props
     const code = requestedCode.value
     if (code !== undefined) {
-      const highlight = readyHighlight.value ?? await prepareInternalCodeHighlight(code, requestedLanguage.value, gutter)
+      const language = requestedLanguage.value
+      if (language === undefined) throw new Error(`Cannot tell the language of a code block${props.filename ? ` named ${props.filename}` : ''}: pass language or a file name with a known extension`)
+      const highlight = readyHighlight.value ?? await prepareInternalCodeHighlight(code, language, gutter)
       return { html: undefined, highlight }
     }
     return { html: typeof source === 'function' ? await source() : source, highlight: undefined }
@@ -158,8 +160,9 @@ const renderedHTML = computed(() => {
   return typeof props.source === 'string' ? props.source : highlighted.value?.html
 })
 const displayedCode = computed(() => requestedCode.value === undefined ? undefined : displayedHighlight.value?.code ?? requestedCode.value)
+// Highlighted markup passed as `source` comes from Vue examples, so its label is Vue's.
 const displayedLanguage = computed(() => codeLanguages[
-  displayedCode.value === undefined ? requestedLanguage.value : displayedHighlight.value?.language ?? requestedLanguage.value
+  (displayedCode.value === undefined ? requestedLanguage.value : displayedHighlight.value?.language ?? requestedLanguage.value) ?? 'vue'
 ])
 const copySource = computed(() => displayedCode.value ?? getSource)
 // Before the first measurement, on the server and through hydration, the body height follows from its line count and
