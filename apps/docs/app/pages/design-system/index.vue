@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { PanelsTopLeft, PanelTop, Workflow } from '@lucide/vue'
+import { Palette, PanelsTopLeft, PanelTop, Workflow } from '@lucide/vue'
 import { onMounted, onUnmounted, shallowRef, useTemplateRef } from 'vue'
 import { styleTokens } from '@sectile/opus'
 import { docsTopics } from '~/data/docs-navigation'
 
 const systemGuides = [
+  { ...docsTopics.theming, icon: Palette },
   { ...docsTopics.baseStyles, title: '브라우저 기본 스타일 확인하기', icon: PanelTop },
   { ...docsTopics.componentEvents, icon: Workflow },
   { ...docsTopics.sharedOverlay, icon: PanelsTopLeft },

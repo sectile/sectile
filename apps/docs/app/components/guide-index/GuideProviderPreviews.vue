@@ -7,8 +7,8 @@ import GuidePreviewExamples from './GuidePreviewExamples.vue'
 defineProps<{ slug: string }>()
 
 const target = useId()
-const baseTheme = defineTheme({ tokens: { 'color-accent': '#195a45', 'color-on-accent': '#fff' } })
-const editorTheme = defineTheme({ tokens: { 'color-accent': '#553390' } })
+const baseTheme = defineTheme({ tokens: { color: { accent: '#195a45' } } })
+const editorTheme = defineTheme({ tokens: { color: { accent: '#553390' } } })
 </script>
 
 <template>
