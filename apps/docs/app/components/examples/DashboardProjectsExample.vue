@@ -163,8 +163,8 @@ const addProjectHandlers = defineComponentHandlers('Button', {
 }
 .project-collection[data-layout="list"] { grid-template-columns: minmax(0, 1fr); gap: var(--opus-space-sm); }
 .project-collection[data-layout="list"] .project-card {
-  grid-template-columns: var(--opus-control-height-small) minmax(0, 1fr) auto;
-  min-block-size: var(--opus-control-height-large);
+  grid-template-columns: var(--opus-control-height-sm) minmax(0, 1fr) auto;
+  min-block-size: var(--opus-control-height-lg);
 }
 .project-collection[data-layout="list"] .project-thumbnail {
   grid-column: auto;

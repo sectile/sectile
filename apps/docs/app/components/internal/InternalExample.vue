@@ -195,7 +195,7 @@ onMounted(() => watch(() => route.query.code, id => {
   align-content: center;
   align-items: baseline;
   box-sizing: border-box;
-  min-block-size: var(--opus-control-height);
+  min-block-size: var(--opus-control-height-md);
   background: var(--opus-color-accent-soft);
 }
 

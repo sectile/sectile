@@ -238,7 +238,7 @@ const compact = computed(() => !props.filename && !props.resizable && displayedC
 <style scoped>
 .internal-code-block {
   min-inline-size: 0;
-  min-block-size: calc(var(--opus-control-height-small) + 2 * var(--opus-space-xs));
+  min-block-size: calc(var(--opus-control-height-sm) + 2 * var(--opus-space-xs));
   align-content: center;
   overflow: clip;
   background: var(--internal-code-surface);

@@ -35,8 +35,8 @@ const corners = {
 
 const densities = {
   default: {},
-  compact: { control: { heightSmall: '2rem', height: '2.625rem', heightLarge: '3.125rem' }, space: { sm: '0.375rem', md: '0.625rem' } },
-  roomy: { control: { heightSmall: '2.5rem', height: '3.25rem', heightLarge: '3.75rem' }, space: { sm: '0.625rem', md: '0.875rem' } },
+  compact: { control: { height: { xs: '1.5rem', sm: '2rem', md: '2.625rem', lg: '3.125rem', xl: '3.5rem' } }, space: { sm: '0.375rem', md: '0.625rem' } },
+  roomy: { control: { height: { xs: '2rem', sm: '2.5rem', md: '3.25rem', lg: '3.75rem', xl: '4.25rem' } }, space: { sm: '0.625rem', md: '0.875rem' } },
 } as const satisfies Record<InternalAppearance['density'], ThemeOverrides>
 
 export function docsTheme({ theme, accent, corners: radius, density }: InternalAppearance) {

@@ -59,7 +59,7 @@ function toggleFromRow(event: MouseEvent) {
 .internal-reference-row--expandable {
   position: relative;
   box-sizing: border-box;
-  min-block-size: calc(var(--opus-control-height-small) + 2 * var(--opus-space-sm));
+  min-block-size: calc(var(--opus-control-height-sm) + 2 * var(--opus-space-sm));
   cursor: pointer;
 }
 
@@ -68,7 +68,7 @@ function toggleFromRow(event: MouseEvent) {
 }
 
 .internal-reference-row--expandable > :is(dt, dd:not(.internal-reference-row__type)) {
-  padding-inline-end: calc(var(--opus-control-height-small) + var(--opus-space-xs));
+  padding-inline-end: calc(var(--opus-control-height-sm) + var(--opus-space-xs));
 }
 
 .internal-reference-row__trigger {

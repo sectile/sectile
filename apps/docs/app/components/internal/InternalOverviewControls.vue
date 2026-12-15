@@ -2,14 +2,16 @@
 import type { ControlSize } from '@sectile/opus'
 import { onMounted, reactive, shallowRef, useTemplateRef } from 'vue'
 
-const sizes = ['sm', 'md', 'lg'] as const satisfies readonly ControlSize[]
+const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const satisfies readonly ControlSize[]
 
 const samples = useTemplateRef<HTMLElement>('samples')
 const metrics = shallowRef<Partial<Record<ControlSize, { height: string; radius: string }>>>({})
 const controls = reactive({
+  xs: { text: '', enabled: false },
   sm: { text: '', enabled: false },
   md: { text: '', enabled: false },
   lg: { text: '', enabled: false },
+  xl: { text: '', enabled: false },
 })
 
 function reset(size: ControlSize) {
@@ -35,7 +37,7 @@ onMounted(() => {
 <template>
   <section aria-labelledby="design-controls">
     <h2 id="design-controls" data-internal-heading tabindex="-1">컨트롤 크기</h2>
-    <p>한 줄에 놓는 버튼과 입력창에는 같은 <code>size</code>를 지정하세요. 같은 테마에서 <code>sm</code>, <code>md</code>, <code>lg</code> 각각의 최소 높이가 일치합니다. 선택 목록은 각 항목에 크기를 적용하며, 여러 줄의 내용은 공간에 맞춰 늘어납니다.</p>
+    <p>한 줄에 놓는 버튼과 입력창에는 같은 <code>size</code>를 지정하세요. 같은 테마에서 <code>xs</code>, <code>sm</code>, <code>md</code>, <code>lg</code>, <code>xl</code> 각각의 최소 높이가 일치합니다. 표 행과 툴바처럼 촘촘한 곳에는 <code>xs</code>, 화면의 주요 동작에는 <code>xl</code>을 씁니다. 선택 목록은 각 항목에 크기를 적용하며, 여러 줄의 내용은 공간에 맞춰 늘어납니다.</p>
     <div ref="samples" class="design-controls">
       <div
         v-for="size in sizes"

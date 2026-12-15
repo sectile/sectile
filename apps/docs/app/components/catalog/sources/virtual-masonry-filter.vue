@@ -98,7 +98,7 @@ watch(shown, notes => { visibleCount.value = notes.length })
   align-items: center;
   justify-content: space-between;
   gap: var(--opus-space-sm) var(--opus-space-md);
-  min-block-size: var(--opus-control-height-small);
+  min-block-size: var(--opus-control-height-sm);
   padding-inline: var(--opus-space-xs);
   font-size: var(--opus-font-size-body-sm);
 }

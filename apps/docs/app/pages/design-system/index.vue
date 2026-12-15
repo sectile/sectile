@@ -216,7 +216,7 @@ onUnmounted(() => {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
   gap: var(--opus-space-md);
-  min-block-size: var(--opus-control-height);
+  min-block-size: var(--opus-control-height-md);
   border-block-start: 1px solid var(--opus-color-divider);
 }
 

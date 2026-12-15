@@ -225,9 +225,9 @@ onMounted(() => { mounted.value = true })
 <style>
 html,
 .internal-dashboard {
-  --internal-navbar-size: max(3.5rem, calc(var(--opus-control-height-small) + 2 * var(--opus-space-sm)));
+  --internal-navbar-size: max(3.5rem, calc(var(--opus-control-height-sm) + 2 * var(--opus-space-sm)));
   --internal-header-size: calc(var(--internal-navbar-size) + var(--opus-frame-border-width));
-  --internal-section-bar-size: calc(var(--opus-control-height) + 2 * var(--opus-space-md) + var(--opus-frame-border-width));
+  --internal-section-bar-size: calc(var(--opus-control-height-md) + 2 * var(--opus-space-md) + var(--opus-frame-border-width));
 }
 
 html {
@@ -273,7 +273,7 @@ body {
   align-items: center;
   gap: var(--opus-space-sm);
   max-inline-size: 100%;
-  min-block-size: var(--opus-control-height);
+  min-block-size: var(--opus-control-height-md);
   color: var(--opus-color-text);
   text-decoration: none;
 }
@@ -289,7 +289,7 @@ body {
 
 .internal-brand--compact {
   justify-content: center;
-  inline-size: var(--opus-control-height);
+  inline-size: var(--opus-control-height-md);
 }
 
 .internal-skip:focus-visible {
@@ -320,7 +320,7 @@ body {
 .internal-sidebar-toggle {
   display: inline-grid;
   place-items: center;
-  min-inline-size: var(--opus-control-height-small);
+  min-inline-size: var(--opus-control-height-sm);
 }
 
 @container opus-dashboard-panel (inline-size > 42rem) {

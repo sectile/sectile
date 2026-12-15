@@ -36,7 +36,7 @@ const atEnd = ref(false)
   grid-template-columns: minmax(0, max-content) minmax(1rem, 1fr) 3.5rem;
   align-items: center;
   gap: var(--opus-space-sm);
-  min-block-size: var(--opus-control-height);
+  min-block-size: var(--opus-control-height-md);
   border-block-start: 1px solid var(--opus-color-divider);
   font-size: var(--opus-font-size-metadata);
 }
