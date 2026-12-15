@@ -5110,6 +5110,10 @@
           "role": "library",
           "kind": "facade"
         },
+        "src/color-scheme-restore.ts": {
+          "role": "styles",
+          "kind": "owner"
+        },
         "src/component-handlers.ts": {
           "role": "foundation",
           "kind": "owner"
@@ -6206,6 +6210,10 @@
           "role": "foundation",
           "kind": "owner"
         },
+        "src/components/shared/icons.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
         "src/components/shared/ko-messages.ts": {
           "role": "components",
           "kind": "owner"
@@ -6768,6 +6776,10 @@
         },
         "src/style-selection-plugin.ts": {
           "role": "integrations",
+          "kind": "owner"
+        },
+        "src/styles/color-scheme.runtime.ts": {
+          "role": "styles",
           "kind": "owner"
         },
         "src/styles/css-duration.ts": {
