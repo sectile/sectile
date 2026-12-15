@@ -63,7 +63,7 @@ const statuses = ['대출 가능', '대출 중', '예약 있음', '정리 중'].
               </DataTable.ColumnHeader>
               <DataTable.ColumnHeader column="publishedYear" data-opus-tabular-align="end">
                 {{ labels.publishedYear }}
-                <UITabularFilterPopover :label="`${labels.publishedYear} 필터`" :controller="table" column="publishedYear" kind="number" />
+                <UITabularFilterPopover :label="`${labels.publishedYear} 필터`" :controller="table" column="publishedYear" kind="number" granularity="year" />
               </DataTable.ColumnHeader>
               <DataTable.ColumnHeader column="dueDate" data-opus-tabular-align="end">
                 {{ labels.dueDate }}

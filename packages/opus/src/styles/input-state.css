@@ -42,7 +42,7 @@
   [data-scope="color-picker"][data-part="native-input"], [data-scope="editable"][data-part="preview"],
   [data-scope="slider"][data-part="track"], [data-scope="multi-thumb-slider"][data-part="track"],
   :is([data-scope="calendar"], [data-scope="range-calendar"], [data-scope^="date"],
-    [data-scope^="month-"], [data-scope^="year-"]):is([data-part="cell"], [data-part="month-cell"], [data-part="year-cell"])
+    [data-scope^="week-"], [data-scope^="month-"], [data-scope^="year-"]):is([data-part="cell"], [data-part="month-cell"], [data-part="year-cell"])
 ) {
   cursor: var(--opus-input-state-cursor, pointer);
 }

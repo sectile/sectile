@@ -11,6 +11,8 @@ import { defaultFilterPredicate, registerFilterButton, type TabularFilterControl
 
 const FilterSurface = withAnimatedOverlayPart(PopoverContent, { frame: true })
 
+import type { CalendarGranularity } from '../temporal/temporal.runtime'
+
 const props = defineProps<{
   /** The name of the button and the panel, usually "Filter" with the column's name. */
   label: string
@@ -26,6 +28,8 @@ const props = defineProps<{
   id?: string
   /** The default control the panel shows when no slot is given. */
   kind?: TabularFilterKind
+  /** The unit a `date` calendar picks, or `year` for a `number` column of years; a day when absent. */
+  granularity?: CalendarGranularity
   /** The choices of the `choice` and `multiple` controls. */
   options?: readonly TabularFilterOption[]
   unmountOnExit?: boolean
@@ -73,12 +77,12 @@ watchEffect(onCleanup => {
       <UITabularColumnAction ref="button" kind="filter" :label="label" :active="active" :data-opus-tabular-filter="column" />
     </PopoverTrigger>
     <PopoverPortal>
-      <FilterSurface class="opus-tabular-filter-popover" :data-kind="kind">
+      <FilterSurface class="opus-tabular-filter-popover" :data-kind="kind" :data-granularity="granularity">
         <PopoverTitle class="opus-tabular-filter-popover__title">{{ label }}</PopoverTitle>
         <div class="opus-tabular-filter-popover__body">
           <MountOnce :ready="state.open">
             <slot :value="filter" :set-value="setValue" :clear="clear" :active="active">
-              <UITabularFilterControl v-bind="{ controller, column, label: columnLabel ?? label, kind, options, ...predicate === undefined ? {} : { predicate }, ...id === undefined ? {} : { id } }" />
+              <UITabularFilterControl v-bind="{ controller, column, label: columnLabel ?? label, kind, options, ...granularity === undefined ? {} : { granularity }, ...predicate === undefined ? {} : { predicate }, ...id === undefined ? {} : { id } }" />
             </slot>
           </MountOnce>
         </div>
@@ -102,7 +106,7 @@ watchEffect(onCleanup => {
 }
 
 /* A date filter is a calendar, which needs its own width and the height of its weeks. */
-.opus-tabular-filter-popover[data-kind="date"] {
+.opus-tabular-filter-popover:is([data-kind="date"], [data-kind="number"][data-granularity]) {
   inline-size: fit-content;
   min-inline-size: 18rem;
   max-block-size: min(32rem, 90dvh, var(--sectile-position-available-height, 100dvh));

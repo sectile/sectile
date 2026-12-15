@@ -28,6 +28,7 @@ export {
   UIDateRangePickerAnchor as DateRangeFieldAnchor,
   UIDateRangePickerContent as DateRangeFieldContent,
   UICalendar as Calendar,
+  type CalendarGranularity,
   type DateValue,
   type TimeValue,
   type DateTimeValue,

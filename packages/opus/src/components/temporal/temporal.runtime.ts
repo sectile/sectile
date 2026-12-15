@@ -7,6 +7,8 @@ import { TemporalProvider, useTemporalEditingFormatter } from '@sectile/vue/temp
 import { provideFormBoundary } from '@sectile/vue/form-boundary'
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger, type PopoverRootSlotProps } from '@sectile/vue/popover'
 import { CalendarContent, CalendarInput, CalendarRoot } from '@sectile/vue/temporal/calendar'
+import { WeekCalendarContent, WeekCalendarInput, WeekCalendarRoot } from '@sectile/vue/temporal/week-calendar'
+import { WeekRangeCalendarContent, WeekRangeCalendarEndInput, WeekRangeCalendarRoot, WeekRangeCalendarStartInput } from '@sectile/vue/temporal/week-range-calendar'
 import { DatePickerRoot, DatePickerAnchor, DatePickerContent, DatePickerInput } from '@sectile/vue/temporal/date-picker'
 import {
   DateTimePickerRoot, DateTimePickerAnchor, DateTimePickerDateTimeInput, DateTimePickerDateInput, DateTimePickerTimeInput,
@@ -471,9 +473,9 @@ const TimeRangeFieldComposition = /* @__PURE__ */ defineComponent({
 export const UITimeRangeField: ClearablePolicyComponent<TimeRangeWithPicker, typeof timePolicyProps> =
   /* @__PURE__ */ withClearableModel(/* @__PURE__ */ withPolicyProps(TimeRangeFieldComposition, timePolicyProps), null, { message: 'range' })
 
-export const UICalendar: WithPolicyProps<ComposedCalendarComponent<typeof CalendarRoot, CalendarTimeModels>, typeof calendarPolicyProps> = /* @__PURE__ */ withControlModel(/* @__PURE__ */ withPolicyProps(/* @__PURE__ */ withCalendarDefaults<typeof CalendarRoot, CalendarTimeModels>(CalendarRoot, {
+const DayCalendar = /* @__PURE__ */ withCalendarDefaults<typeof CalendarRoot, CalendarTimeModels>(CalendarRoot, {
   content: CalendarContent, inputs: [CalendarInput], timePicker: UITimeField, inlineTime: 'single',
-}) as ComposedCalendarComponent<typeof CalendarRoot, CalendarTimeModels>, calendarPolicyProps), null)
+}) as ComposedCalendarComponent<typeof CalendarRoot, CalendarTimeModels>
 
 export const UIDateTimeRangeField: ClearablePolicyComponent<CalendarFormComponent<typeof DateTimeRangePicker, RangeDateTimePickerOptions>, typeof dateTimeRangePickerPolicyProps> = /* @__PURE__ */ withClearableModel(/* @__PURE__ */ withPolicyProps(/* @__PURE__ */ withCalendarDefaults<typeof DateTimeRangePicker, RangeDateTimePickerOptions>(DateTimeRangePicker, {
   kind: 'date-time-range', anchor: UIDateTimeRangePickerAnchor, content: UIDateTimeRangePickerContent,
@@ -522,6 +524,39 @@ export const UIDateRangeField: ClearablePolicyComponent<typeof DayRangeField, ty
   /* @__PURE__ */ withDateGranularity(DayRangeField, MonthRangeField, YearRangeField), calendarPolicyProps,
 ), null, { message: 'range' })
 
+/** The unit a calendar selects: a day, a whole week, a month or a year. */
+export type CalendarGranularity = 'day' | 'week' | 'month' | 'year'
+export interface CalendarGranularityProps {
+  /**
+   * What a pick selects. A week, a month and a year are named by their first day, and a range ends at the first day of
+   * its last period, which it includes whole. Read once: a calendar does not change its unit while it is mounted.
+   */
+  granularity?: CalendarGranularity | undefined
+}
+
+// Month and year calendars are the period pickers drawn in place, so they take the `inline` option the pickers declare.
+function withCalendarGranularity<Day extends Component>(day: Day, week: Component, month: Component, year: Component): Day {
+  return defineComponent({
+    inheritAttrs: false,
+    __sectileFormLabelMode: 'labelledby',
+    props: { granularity: String as PropType<CalendarGranularity> },
+    setup(props, { attrs, slots }) {
+      const granularity = props.granularity ?? 'day'
+      const calendar = { day, week, month, year }[granularity]
+      return () => h(calendar, granularity === 'month' || granularity === 'year' ? { ...attrs, inline: true } : attrs, slots)
+    },
+  }) as unknown as Day
+}
+
+const WeekCalendar = /* @__PURE__ */ withCalendarDefaults(WeekCalendarRoot, {
+  content: WeekCalendarContent, inputs: [WeekCalendarInput], scope: 'week-calendar',
+})
+const MonthCalendar = /* @__PURE__ */ withCalendarDefaults(MonthPickerRoot, { kind: 'month', inputs: [UIMonthPickerInput] })
+const YearCalendar = /* @__PURE__ */ withCalendarDefaults(YearPickerRoot, { kind: 'year', inputs: [UIYearPickerInput] })
+export const UICalendar: WithPolicyProps<ComposedCalendarComponent<typeof CalendarRoot, CalendarTimeModels & CalendarGranularityProps>, typeof calendarPolicyProps> = /* @__PURE__ */ withControlModel(/* @__PURE__ */ withPolicyProps(
+  /* @__PURE__ */ withCalendarGranularity(DayCalendar, WeekCalendar, MonthCalendar, YearCalendar), calendarPolicyProps,
+) as unknown as ComposedCalendarComponent<typeof CalendarRoot, CalendarTimeModels & CalendarGranularityProps>, null)
+
 export type { DateValue } from '@sectile/vue/temporal/calendar'
 export type { TimeValue } from '@sectile/temporal/time-field'
 export type { DateTimeValue, DateTimeRange } from '@sectile/temporal/date-time-field'
@@ -544,11 +579,34 @@ const InlineRangeCalendar = /* @__PURE__ */ defineComponent({
   },
 }) as typeof RangeCalendarRoot
 const InlineRangeCalendarContent: typeof RangeCalendarContent = /* @__PURE__ */ withRangeContentPresentation(RangeCalendarContent)
-export const UIRangeCalendar: WithPolicyProps<ComposedCalendarComponent<typeof RangeCalendarRoot, RangeCalendarTimeModels>, typeof calendarPolicyProps> = /* @__PURE__ */ withControlModel(/* @__PURE__ */ withPolicyProps(/* @__PURE__ */ withCalendarDefaults<typeof RangeCalendarRoot, RangeCalendarTimeModels>(InlineRangeCalendar, {
+const DayRangeCalendar = /* @__PURE__ */ withCalendarDefaults<typeof RangeCalendarRoot, RangeCalendarTimeModels>(InlineRangeCalendar, {
   content: InlineRangeCalendarContent, inputs: [RangeCalendarStartInput, RangeCalendarEndInput],
   grid: InlineRangeGrid, cell: InlineRangeCell, monthCell: InlineRangeMonthCell,
   timePicker: UITimeField, inlineTime: 'range',
-}) as ComposedCalendarComponent<typeof RangeCalendarRoot, RangeCalendarTimeModels>, calendarPolicyProps), null)
+}) as ComposedCalendarComponent<typeof RangeCalendarRoot, RangeCalendarTimeModels>
+const InlineWeekRangeCalendar = /* @__PURE__ */ defineComponent({
+  name: 'UIWeekRangeCalendar',
+  inheritAttrs: false,
+  __sectileFormLabelMode: 'labelledby',
+  setup(_, { attrs, slots }) {
+    return () => h(WeekRangeCalendarRoot, { position: false, ...attrs }, slots)
+  },
+}) as typeof WeekRangeCalendarRoot
+const WeekRangeCalendar = /* @__PURE__ */ withCalendarDefaults(InlineWeekRangeCalendar, {
+  content: /* @__PURE__ */ withRangeContentPresentation(WeekRangeCalendarContent), inputs: [WeekRangeCalendarStartInput, WeekRangeCalendarEndInput],
+  grid: InlineRangeGrid, cell: InlineRangeCell, monthCell: InlineRangeMonthCell, scope: 'week-range-calendar',
+})
+const MonthRangeCalendar = /* @__PURE__ */ withCalendarDefaults(MonthRangePickerRoot, {
+  kind: 'month', content: UIMonthRangePickerContent, inputs: [UIMonthRangePickerStartInput, UIMonthRangePickerEndInput],
+  grid: UIMonthRangePickerGrid, monthCell: UIMonthRangePickerCell,
+})
+const YearRangeCalendar = /* @__PURE__ */ withCalendarDefaults(YearRangePickerRoot, {
+  kind: 'year', content: UIYearRangePickerContent, inputs: [UIYearRangePickerStartInput, UIYearRangePickerEndInput],
+  grid: UIYearRangePickerGrid, yearCell: UIYearRangePickerCell,
+})
+export const UIRangeCalendar: WithPolicyProps<ComposedCalendarComponent<typeof RangeCalendarRoot, RangeCalendarTimeModels & CalendarGranularityProps>, typeof calendarPolicyProps> = /* @__PURE__ */ withControlModel(/* @__PURE__ */ withPolicyProps(
+  /* @__PURE__ */ withCalendarGranularity(DayRangeCalendar, WeekRangeCalendar, MonthRangeCalendar, YearRangeCalendar), calendarPolicyProps,
+) as unknown as ComposedCalendarComponent<typeof RangeCalendarRoot, RangeCalendarTimeModels & CalendarGranularityProps>, null)
 export {
   DatePickerPortal as UIDatePickerPortal,
   DatePickerGrid as UIDatePickerGrid,

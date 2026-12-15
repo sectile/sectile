@@ -153,7 +153,7 @@
 .opus-temporal-field:where([data-scope="date-time-range"]):has(> .opus-date-time-range-value[data-layout="inline"]) { --opus-temporal-width: 25rem; }
 .opus-temporal-field:where([data-scope="date-time-range"]):has(> .opus-date-time-range-value[data-layout="stacked"]) { --opus-temporal-width: 16rem; }
 
-:where([data-scope="range-calendar"], [data-scope="date-range"], [data-scope="date-time-range"],
+:where([data-scope="range-calendar"], [data-scope="week-range-calendar"], [data-scope="date-range"], [data-scope="date-time-range"],
   [data-scope="month-range-picker"], [data-scope="year-range-picker"])[data-part="content"] {
   text-align: center;
 

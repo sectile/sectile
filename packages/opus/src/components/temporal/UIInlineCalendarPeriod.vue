@@ -17,7 +17,7 @@ import { temporalMessages } from './temporal.messages'
 
 const { highlighted, disabled, min, max, week, scope } = defineProps<{
   highlighted: DateValue
-  scope: 'calendar' | 'range-calendar'
+  scope: string
   week?: boolean | undefined
   disabled: boolean
   min?: DateValue | undefined

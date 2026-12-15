@@ -134,7 +134,7 @@ watch([yearOpen, () => choosingMonth], async ([showYears], _, onCleanup) => {
     container-type: inline-size;
   }
 
-  .opus-calendar-period[data-year-first]:has(> :is([data-scope="range-calendar"], [data-scope="date-range"], [data-scope="date-time-range"])[data-part="grid"]) {
+  .opus-calendar-period[data-year-first]:has(> :is([data-scope="range-calendar"], [data-scope="week-calendar"], [data-scope="week-range-calendar"], [data-scope="date-range"], [data-scope="date-time-range"])[data-part="grid"]) {
     --opus-calendar-day-column-gap: 0px;
   }
 

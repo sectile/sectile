@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "fa89acdbe1151f5a6c3436b825bb812f9c35c416ba8e7fb955798aeee79908f8",
+  "fingerprint": "60354616dd4bb6dcb1169150356ff0bdd286fad0c27686131e78cf4f778d7bc6",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -1059,11 +1059,11 @@
     },
     {
       "path": "dist/components/tabular/UITabularFilterControl.vue.d.ts",
-      "sha256": "2c5b7f9439e4e308dc72c652369c467908424f70b49eefb9a5ea5adca77079e7"
+      "sha256": "3fa4f0aea42b7d1700ed4f33355f57983f5da22e00b425fc090735c0b0af1469"
     },
     {
       "path": "dist/components/tabular/UITabularFilterPopover.vue.d.ts",
-      "sha256": "a071b32c8bcba5a073675727854479d06afa28a1a081395023e2c17aec020d68"
+      "sha256": "c4979182ec229a5fd908b1f66e7a6782fddcd4f5d9ff96dc5f239a8b3fce5211"
     },
     {
       "path": "dist/components/tabular/UITabularFilterSummary.vue.d.ts",
@@ -1091,7 +1091,7 @@
     },
     {
       "path": "dist/components/tabular/local-data.d.ts",
-      "sha256": "566294131d0642aef211fd9ec08f9d601286e46db1c31b6d1c3be270200722ea"
+      "sha256": "68e9fd968702f9e7c251b30a2ea754c8590b2533c2b7a1a5100acbf182bfff35"
     },
     {
       "path": "dist/components/tabular/source.d.ts",
@@ -1155,7 +1155,7 @@
     },
     {
       "path": "dist/components/temporal/temporal.composition.d.ts",
-      "sha256": "604992475a6b33fdcded93e238f9a085a7d4fb4e80c7c600a80944eb0fbb0242"
+      "sha256": "6aced6aec03d7eb7ab9765a57b459bbd5a51427f50cb6a5f937b662df12b4a6f"
     },
     {
       "path": "dist/components/temporal/temporal.messages.d.ts",
@@ -1167,7 +1167,7 @@
     },
     {
       "path": "dist/components/temporal/temporal.runtime.d.ts",
-      "sha256": "d06dcdd717eb8704e255e8cdb617b41942fc620200c8567ac3c30b92b1af86c6"
+      "sha256": "16664296a99b7f7d84b68ab028502740dae0d96821f5fc9834508766c1e63b9d"
     },
     {
       "path": "dist/components/text-input/QuantityFieldComposition.vue.d.ts",
@@ -1395,7 +1395,7 @@
     },
     {
       "path": "dist/exports/temporal.d.ts",
-      "sha256": "473f9d156ed0ef32f67ac88fc30da4ee713040c59ade24763dc523ad35cf4245"
+      "sha256": "7f899927d170b006c19785ef849c6f67a66a3f6cb9ade5de6b38008d774853e3"
     },
     {
       "path": "dist/exports/text-input.d.ts",

@@ -12,6 +12,7 @@ import { createUIDataGridComponents, createUIDataTableComponents } from './tabul
 import { readColumnPartitions, readFilters, SELECTION_COLUMN, type TabularFilterController, type TabularFilterKind, type TabularFilterOption, type TabularProjectionController } from './tabular.query'
 import { tabularMessages } from './tabular.messages'
 import UITabularFilterSummary from './UITabularFilterSummary.vue'
+import type { CalendarGranularity } from '../temporal/temporal.runtime'
 
 export interface TableColumn<ID extends string = string> {
   id: ID
@@ -31,6 +32,12 @@ export interface TableColumn<ID extends string = string> {
   filterOptions?: readonly TabularFilterOption[]
   /** With `filterOptions`, lets the filter keep several values at once. */
   filterMultiple?: boolean
+  /**
+   * What the range calendar of a `date` column picks: a `day` (the default), `week`, `month` or `year`; the
+   * range then covers every day of its first to last period. A `number` column accepts only `year`, for a
+   * column that holds years.
+   */
+  filterGranularity?: CalendarGranularity
   /**
    * `ellipsis` (the default) keeps a value and the header on one line and cuts off what does not fit, showing
    * the whole text when the pointer or keyboard focus rests on the cell; `wrap` lets this column use more lines.
@@ -476,6 +483,7 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
       actions.push(h(props.filterPopover, {
         label: messages.value.filterColumn(column.label), columnLabel: column.label, controller, column: column.id, kind: filterKindOf(column),
         ...column.filterOptions === undefined ? {} : { options: column.filterOptions },
+        ...column.filterGranularity === undefined ? {} : { granularity: column.filterGranularity },
       }))
     }
     if (props.columnMenu && columnState !== undefined) {

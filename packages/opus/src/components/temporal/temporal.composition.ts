@@ -50,6 +50,8 @@ interface CalendarComposition {
   timePicker?: Component
   timeChoices?: Component
   inlineTime?: 'single' | 'range'
+  /** The `data-scope` of the root when it is not the one the kind implies, such as a week calendar's. */
+  scope?: string
 }
 
 type CalendarTimeProps = {
@@ -120,7 +122,7 @@ const CalendarTimeControl = /* @__PURE__ */ defineComponent({
 export const UIDatePickerCell = /* @__PURE__ */ withCalendarDayLabel(DatePickerCell)
 
 export function withCalendarDefaults<Root extends Component, Extra = object>(root: Root, options: CalendarComposition): CalendarFormComponent<Root, Extra> {
-  const { kind = 'day', anchor, content = DatePickerContent, inputs = [], alternateInputs, grid = DatePickerGrid, cell = UIDatePickerCell, monthCell, yearCell, timePicker, timeChoices, inlineTime } = options
+  const { kind = 'day', anchor, content = DatePickerContent, inputs = [], alternateInputs, grid = DatePickerGrid, cell = UIDatePickerCell, monthCell, yearCell, timePicker, timeChoices, inlineTime, scope: rootScope } = options
   const range = inputs.length === 2 && kind !== 'date-time'
   const periodPicker = kind === 'month' || kind === 'year'
   const dateTimePicker = kind === 'date-time' || kind === 'date-time-range'
@@ -187,8 +189,8 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
         const week = !choosingYear && !choosingMonth && state.viewMode === 'week'
         const readonlyRange = inlineTime === 'range' && state.readonly
         const granularity = kind === 'month' || kind === 'year' ? kind : 'day'
-        const scope = periodPicker ? `${kind}${range ? '-range' : ''}-picker` : inlineTime === 'range' ? 'range-calendar'
-          : inlineTime ? 'calendar' : kind === 'day' ? range ? 'date-range' : 'date' : kind
+        const scope = rootScope ?? (periodPicker ? `${kind}${range ? '-range' : ''}-picker` : inlineTime === 'range' ? 'range-calendar'
+          : inlineTime ? 'calendar' : kind === 'day' ? range ? 'date-range' : 'date' : kind)
         const { min, max } = datePolicies.value ?? {}
         const unit = choosingYear ? 'page' : choosingMonth ? 'year' : week ? 'week' : 'month'
         const [previous, next] = choosingYear ? [labels.previousYears, labels.nextYears]
@@ -233,7 +235,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
           return h(UIInlineCalendarPeriod, {
             class: 'opus-temporal-picker__calendar',
             highlighted: state.highlightedValue, disabled: state.disabled, min, max, week, onNavigate: navigate,
-            scope: inlineTime === 'range' ? 'range-calendar' : 'calendar',
+            scope: rootScope ?? (inlineTime === 'range' ? 'range-calendar' : 'calendar'),
           }, slots)
         }
         return h(UICalendarPeriodHeader, {
@@ -288,7 +290,8 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
             hidden: summary || !anchor || undefined,
             'aria-label': label,
           })
-          if (!periodPicker || summary) return control
+          // An always-presented calendar draws no editable summary of its value, so its inputs are only for submission.
+          if (!periodPicker || summary || !anchor) return control
           return h('span', { class: 'opus-temporal-period-input' }, [
             control,
             date && h('span', { class: 'opus-temporal-period-input__value', 'aria-hidden': true },

@@ -11,6 +11,7 @@ import { useMessages } from '../shared/opus.messages'
 import { defaultFilterPredicate, useDebouncedWrite, type TabularFilterController, type TabularFilterKind, type TabularFilterOption } from './tabular.query'
 import { tabularMessages } from './tabular.messages'
 import UITabularFilterDateRange from './UITabularFilterDateRange.vue'
+import type { CalendarGranularity } from '../temporal/temporal.runtime'
 
 const props = defineProps<{
   /** The Table, Grid or TreeGrid controller whose query holds the filter. */
@@ -21,6 +22,11 @@ const props = defineProps<{
   label: string
   /** Which control to show: text, single or multiple choice, number range, date range or toggle. */
   kind?: TabularFilterKind
+  /**
+   * What a `date` range calendar picks: a day (the default), a week, a month or a year. A `number` column of
+   * years takes `year` and filters by whole years. The control reads it once, like `kind`.
+   */
+  granularity?: CalendarGranularity
   /** The predicate of the descriptor; defaults to the one that fits the control. */
   predicate?: string
   /** The descriptor's id; defaults to the column, so one control per column shares its filter. */
@@ -126,6 +132,8 @@ const choiceOptions = computed(() => [{ value: anyValue.value, label: messages.v
     <UIRadioGroup v-else-if="kind === 'choice'" v-model="choice" :options="choiceOptions" :aria-label="label" />
     <UICheckboxGroup v-else-if="kind === 'multiple'" v-model="choices" :options="options" :aria-label="label" />
     <UISwitch v-else-if="kind === 'toggle'" v-model="toggled" :label="label" />
+    <UITabularFilterDateRange v-else-if="kind === 'number' && granularity === 'year'" :label="label" years granularity="year"
+      :min="range.min" :max="range.max" @range="setRange" />
     <div v-else-if="kind === 'number'" class="opus-tabular-filter-control__range">
       <UINumberField
         size="sm" clearable
@@ -140,7 +148,7 @@ const choiceOptions = computed(() => [{ value: anyValue.value, label: messages.v
         @update:model-value="setBound('max', $event)"
       />
     </div>
-    <UITabularFilterDateRange v-else :label="label" :min="range.min" :max="range.max" @range="setRange" />
+    <UITabularFilterDateRange v-else :label="label" :granularity="granularity" :min="range.min" :max="range.max" @range="setRange" />
   </div>
 </template>
 

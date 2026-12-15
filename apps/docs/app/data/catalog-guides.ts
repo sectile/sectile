@@ -2766,7 +2766,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     title: '월간 달력에서 날짜 선택',
     exampleLinks: {
       'v-model': 'calendar-with-time', 'v-model:time': 'calendar-with-time',
-      'unavailable': 'calendar-unavailable', 'default-view': 'calendar-week', 'name': 'calendar-input',
+      'unavailable': 'calendar-unavailable', 'default-view': 'calendar-week', 'granularity': 'calendar-granularity', 'name': 'calendar-input',
       'readonly': 'basic-example',
     },
     description: '상단의 연도와 월이 표시된 제목을 눌러 다른 연도와 월로 이동합니다. 날짜를 누르면 v-model에 반영됩니다.',
@@ -2778,6 +2778,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'max-time': '시간 목록에서 선택할 수 있는 가장 늦은 시각입니다.',
       unavailable: '날짜를 받아 선택을 막을지 판단하는 함수입니다.',
       'default-view': '처음 표시할 달력 보기 단위입니다.',
+      granularity: '선택 단위입니다. `day`(기본값), `week`, `month`, `year` 중 하나이며, 마운트할 때 한 번 읽습니다.',
       name: '선택한 날짜를 폼에 제출할 때 필드 이름으로 사용합니다.',
     },
     sections: [
@@ -2786,6 +2787,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     ],
     examples: [
       { id: 'calendar-with-time', sourceFile: 'calendar-with-time', section: 'usage-options', framed: true, title: '날짜와 시간 함께 고르기', description: '달력에서 날짜를 고르고 시와 분을 선택합니다. 선택한 시간은 `v-model:time`으로 연결합니다.' },
+      { id: 'calendar-granularity', section: 'usage-options', title: '주, 월, 연 단위 선택', description: '`granularity`로 일, 주, 월, 연 중 선택 단위를 고릅니다. 주, 월, 연은 선택한 기간의 첫 날을 값으로 가집니다.' },
       { id: 'calendar-week', section: 'usage-options', title: '주 단위 보기', description: '`default-view`를 `week`로 지정합니다. 앞뒤 주로 이동하거나 제목에서 연도와 월을 선택합니다.' },
       { id: 'calendar-unavailable', section: 'usage-options', title: '선택을 제한한 날짜', description: '선택할 수 없는 날짜를 지정하면 달력에 비활성으로 표시합니다.' },
       { id: 'calendar-input', sourceFile: 'calendar-input', framed: true, section: 'examples-2', title: '입력과 달력의 날짜 제출', description: '날짜 입력과 달력을 같은 값에 연결합니다. 달력에 name을 지정하면 제출값을 해당 필드 이름으로 읽습니다.' },
@@ -2800,6 +2802,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     ],
     examples: [
       { id: 'range-calendar-with-time', sourceFile: 'range-calendar-with-time', section: 'usage-options', framed: true, title: '시작과 종료 날짜 및 시간 선택', description: '시작 시각과 종료 시각에 모델을 각각 연결합니다. 두 시각은 날짜 범위와 독립적으로 바꿀 수 있습니다.' },
+      { id: 'range-calendar-granularity', section: 'usage-options', title: '주, 월, 연 단위 범위', description: '`granularity`로 선택 단위를 고릅니다. 값의 시작과 끝은 각 기간의 첫 날이며, 끝 기간은 통째로 포함됩니다.' },
       { id: 'range-calendar-week', section: 'usage-options', title: '주 단위 범위', description: '이전과 다음 버튼으로 주를 이동하거나 제목에서 다른 연도와 월로 건너뛴 뒤 기간을 고릅니다.' },
       { id: 'range-calendar-bounds', sourceFile: 'range-calendar-bounds', section: 'usage-options', framed: true, title: '범위 선택의 최소 및 최대 날짜', description: '최소 날짜와 최대 날짜를 지정하면 시작일과 종료일을 그 안에서 선택할 수 있습니다.' },
       { id: 'range-calendar-inputs', sourceFile: 'range-calendar-inputs', framed: true, section: 'examples-2', title: '선택한 기간 제출', description: '달력에 name을 지정하면 해당 필드의 start와 end에서 각 날짜를 읽습니다.' },
@@ -2807,13 +2810,14 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     title: '달력에서 시작일과 종료일 고르기',
     exampleLinks: {
       'v-model:start-time': 'range-calendar-with-time', 'v-model:end-time': 'range-calendar-with-time',
-      'name': 'range-calendar-inputs', 'readonly': 'basic-example',
+      'granularity': 'range-calendar-granularity', 'name': 'range-calendar-inputs', 'readonly': 'basic-example',
     },
     description: '시작일과 종료일을 고릅니다. 제목에서 연도와 월을 바꿀 수 있습니다.',
     api: {
       'default-value': '시작일과 종료일로 구성한 초기 날짜 범위입니다.',
       'v-model:start-time': { description: '시작 시간 목록을 표시하고 선택값을 연결합니다.', example: 'range-calendar-with-time' },
       'v-model:end-time': { description: '종료 시간 목록을 표시하고 선택값을 연결합니다.', example: 'range-calendar-with-time' },
+      granularity: '선택 단위입니다. `day`(기본값), `week`, `month`, `year` 중 하나이며, 마운트할 때 한 번 읽습니다.',
       'time-precision': '양쪽 시간 목록에 사용할 정밀도를 지정합니다.',
       'min-time': '양쪽 시간 목록에서 선택할 수 있는 가장 이른 시각입니다.',
       'max-time': '양쪽 시간 목록에서 선택할 수 있는 가장 늦은 시각입니다.',

@@ -32,3 +32,18 @@ test('the number range filter is two number fields and the date range filter a r
   assert.equal(renderedElements(date).filter(element => element.tag === 'input' && element.attrs.get('type') === 'text').length, 0, 'a date range has no field to type into')
   assert.equal((date.match(/aria-haspopup="dialog"/g) ?? []).length, 0, 'the calendar is drawn in place, not behind a button')
 })
+
+test('a filter draws a calendar of the granularity it is given, and a number column of years too', async () => {
+  const control = props => renderToString(createSSRApp({
+    setup() {
+      const controller = useDataTable({ source: response })
+      assert.equal(controller.synchronizeView(response(controller.getSnapshot().state.requestState.pendingRequest)).ok, true)
+      return () => h(TabularFilterControl, { controller, label: 'Range', ...props })
+    },
+  }))
+  assert.match(await control({ column: 'due', kind: 'date', granularity: 'month' }), /data-scope="month-range-picker"/)
+  assert.match(await control({ column: 'due', kind: 'date', granularity: 'week' }), /data-scope="week-range-calendar"/)
+  const years = await control({ column: 'score', kind: 'number', granularity: 'year' })
+  assert.match(years, /data-scope="year-range-picker"/)
+  assert.equal(renderedElements(years).filter(element => element.tag === 'input' && element.attrs.get('type') === 'text' && !element.attrs.has('hidden')).length, 0, 'whole years are picked, not typed')
+})
