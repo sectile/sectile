@@ -297,6 +297,16 @@ function onNavigationClick(event: MouseEvent) {
   .opus-dashboard-sidebar[data-collapsible] .opus-dashboard-sidebar__header:not([data-has-collapsed-header]) > .opus-dashboard-sidebar__slot {
     grid-template-rows: 1fr;
   }
+
+  /* The expanded and collapsed headers share one cell and only cross-fade, so neither one slides in from below. */
+  .opus-dashboard-sidebar[data-collapsible] .opus-dashboard-sidebar__header[data-has-collapsed-header] {
+    display: grid;
+  }
+
+  .opus-dashboard-sidebar[data-collapsible] .opus-dashboard-sidebar__header[data-has-collapsed-header] > .opus-dashboard-sidebar__slot {
+    grid-area: 1 / 1;
+    grid-template-rows: 1fr;
+  }
 }
 
 @container opus-dashboard (inline-size <= 42rem) {
