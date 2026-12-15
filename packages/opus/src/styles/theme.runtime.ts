@@ -34,10 +34,17 @@ export interface ThemeDefinition {
   readonly tokens?: ThemeOverrides | undefined
 }
 
-const pathNames = new Map<string, StyleTokenName>()
-for (const name of Object.keys(styleTokens) as StyleTokenName[]) {
-  const { theme, path } = styleTokens[name]
-  if (theme && path) pathNames.set(path, name)
+// Built on first use, so a module that only reads the theme scope does not pull the token table into its bundle.
+let pathNames: Map<string, StyleTokenName> | undefined
+function tokenForPath(path: string) {
+  if (!pathNames) {
+    pathNames = new Map()
+    for (const name of Object.keys(styleTokens) as StyleTokenName[]) {
+      const { theme, path: tokenPath } = styleTokens[name]
+      if (theme && tokenPath) pathNames.set(tokenPath, name)
+    }
+  }
+  return pathNames.get(path)
 }
 
 function flatten(node: unknown, prefix: string, into: Record<`--opus-${string}`, string>, strict: boolean) {
@@ -49,7 +56,7 @@ function flatten(node: unknown, prefix: string, into: Record<`--opus-${string}`,
       flatten(value, path, into, strict)
       continue
     }
-    const name = pathNames.get(path)
+    const name = tokenForPath(path)
     if (typeof value === 'string' && name) into[styleTokens[name].variable] = value
     else if (strict) throw new TypeError(`Theme token is not configurable: ${path}`)
   }
