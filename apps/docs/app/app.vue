@@ -250,6 +250,9 @@ body {
   color: var(--opus-color-text);
   font-family: var(--opus-font-sans);
   line-height: var(--opus-line-height-body);
+  /* Korean breaks between words, not inside them; a word too long for its box still wraps. */
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
 .internal-skip {
