@@ -1142,7 +1142,8 @@ test('Vue period cells expose the availability of their canonical scalar and ran
     const canonical = { year: 2026, month: unit === 'month' ? 9 : 1, day: 1 }
     const midpoint = { year: 2026, month: unit === 'month' ? 9 : 7, day: 15 }
     for (const [policies, available] of [
-      [{ min: midpoint }, false],
+      [{ min: midpoint }, true],
+      [{ min: { year: unit === 'month' ? 2026 : 2027, month: unit === 'month' ? 10 : 1, day: 1 } }, false],
       [{ unavailable: (value) => value.day === 1 }, false],
       [{ max: { year: 2025, month: 12, day: 31 } }, false],
       [{ min: canonical, max: midpoint }, true],
@@ -1795,4 +1796,46 @@ test('Vue date-time range picker selects a month-view range after changing views
 
   app.unmount()
   host.remove()
+})
+
+test('a week calendar selects a whole week and submits its first day, and an inline month picker stays open after a pick', async () => {
+  const { WeekCalendarCell, WeekCalendarContent, WeekCalendarGrid, WeekCalendarInput, WeekCalendarRoot } = await import('../.verification-dist/temporal/week-calendar.js')
+  const { MonthPickerCell, MonthPickerContent, MonthPickerGrid, MonthPickerRoot } = await import('../.verification-dist/temporal/month-picker.js')
+  const host = document.createElement('div')
+  document.body.append(host)
+  const updates = []
+  const app = createApp({
+    render: () => h('div', [
+      h(WeekCalendarRoot, { defaultHighlightedValue: { year: 2026, month: 12, day: 16 }, 'onUpdate:modelValue': next => updates.push(next) }, {
+        default: ({ dates }) => h(WeekCalendarContent, null, { default: () => [
+          h(WeekCalendarInput, { name: 'week' }),
+          h(WeekCalendarGrid, null, { default: () => dates.flat().map(value => h(WeekCalendarCell, {
+            key: `${value.year}-${value.month}-${value.day}`, value,
+          }, () => String(value.day))) }),
+        ] }),
+      }),
+      h(MonthPickerRoot, { inline: true, defaultHighlightedValue: { year: 2026, month: 5, day: 1 } }, {
+        default: ({ months }) => h(MonthPickerContent, null, { default: () => h(MonthPickerGrid, null, { default: () => months.flat().map(value => h(MonthPickerCell, {
+          key: value.month, value,
+        }, () => String(value.month))) }) }),
+      }),
+    ]),
+  })
+  try {
+    app.mount(host)
+    await settle()
+    const day = [...host.querySelectorAll('[data-scope="week-calendar"][role="gridcell"]')].find(cell => cell.textContent === '16')
+    assert.ok(day, 'the cell of the 16th is drawn')
+    day.click()
+    await settle()
+    assert.deepEqual(updates, [{ year: 2026, month: 12, day: 14 }])
+    assert.equal(host.querySelector('[data-scope="week-calendar"][data-part="input"]')?.value, '2026-12-14')
+    assert.equal(host.querySelectorAll('[data-scope="week-calendar"][aria-selected="true"]').length, 7)
+    const month = host.querySelector('[data-scope="month-picker"][data-part="content"]')
+    assert.equal(month?.getAttribute('data-state'), 'open')
+    assert.equal(month?.getAttribute('role'), 'group')
+  } finally {
+    app.unmount()
+    host.remove()
+  }
 })

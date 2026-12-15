@@ -311,6 +311,22 @@
       "types": "dist/temporal/time-range-field.d.ts"
     },
     {
+      "subpath": "./temporal/week-calendar",
+      "types": "dist/temporal/week-calendar.d.ts"
+    },
+    {
+      "subpath": "./temporal/week-picker",
+      "types": "dist/temporal/week-picker.d.ts"
+    },
+    {
+      "subpath": "./temporal/week-range-calendar",
+      "types": "dist/temporal/week-range-calendar.d.ts"
+    },
+    {
+      "subpath": "./temporal/week-range-picker",
+      "types": "dist/temporal/week-range-picker.d.ts"
+    },
+    {
       "subpath": "./temporal/year-picker",
       "types": "dist/temporal/year-picker.d.ts"
     },
@@ -395,7 +411,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "602466278c938944ece36936e87d0b460c002bfd6443843aa6130b55b7afbcd5",
+  "fingerprint": "b53b223c69aa4354742fc5920f894eae5615b67311ee593b8d43028de938731f",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -775,15 +791,15 @@
     },
     {
       "path": "dist/temporal/month-picker.d.ts",
-      "sha256": "8ab785187728090654d1d369691c051bda7d45e32d161897f6ad0664c14a1a37"
+      "sha256": "a12b1b78e4ab039fdeef29f5f707f3f4171fe5cd9759f052dac0f050910d58ce"
     },
     {
       "path": "dist/temporal/month-range-picker.d.ts",
-      "sha256": "9e5d72b9d7f0a9a9cc9ed264e2007692471b0f6f981a205caf9ff1937b921461"
+      "sha256": "2730f4aa698336e0964a0ae897724d68f9a6633dc51fbb393954a43bbe06f397"
     },
     {
       "path": "dist/temporal/picker.d.ts",
-      "sha256": "2b40e189bb81caab15a366a7e66ab755c84ace18db4b298f3c5866da3844d26a"
+      "sha256": "8012e1e3b32f182a037256a258d16e0a5d041d408cbce7de630b269b732b3607"
     },
     {
       "path": "dist/temporal/range-calendar.d.ts",
@@ -810,12 +826,28 @@
       "sha256": "db17f02a195a4449bc48b40325e79c3f868ecf90eda7866df672ca486da4e8a6"
     },
     {
+      "path": "dist/temporal/week-calendar.d.ts",
+      "sha256": "cfcf76e11022728f2af6d35b745ccba44a56ac4ddaf77465c74e180d4f3563e8"
+    },
+    {
+      "path": "dist/temporal/week-picker.d.ts",
+      "sha256": "bb407cc37803b242e2959ccaccad7a9f0fd1d32ad47a712e66951d7bb92de6b6"
+    },
+    {
+      "path": "dist/temporal/week-range-calendar.d.ts",
+      "sha256": "715c9f3edddde97ce7d533210f2e5ee6909baf1491eb569958e217a5916be174"
+    },
+    {
+      "path": "dist/temporal/week-range-picker.d.ts",
+      "sha256": "7c080af72cea85128d5addcfddc8692b4c83f16d4042eb6438087410fd9ec477"
+    },
+    {
       "path": "dist/temporal/year-picker.d.ts",
-      "sha256": "71e7e372e13c85cd226b6d76ccb30493bf3edd89bdc3b7002ebf40dc89fedf1f"
+      "sha256": "814ddad1ff50b917760e292e3d6890d9bb0f49cb2b043f74cbbb15f942779a1b"
     },
     {
       "path": "dist/temporal/year-range-picker.d.ts",
-      "sha256": "d7fbd65bfa9407d495a7ce8bf3e3a6a17ebeb49f89f11d009ffda30d9e007d39"
+      "sha256": "35f998f03f1378ab3d2c488bced9cc136dd6e8b1842cb3ce22735e73d84ad95f"
     },
     {
       "path": "dist/text.d.ts",
