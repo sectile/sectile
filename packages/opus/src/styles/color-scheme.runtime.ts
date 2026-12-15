@@ -2,8 +2,7 @@ import { computed, onBeforeUnmount, onMounted, shallowRef, type Ref, type Writab
 import { colorSchemeAttribute, colorSchemeStorageKey } from '../color-scheme-restore'
 import type { ColorScheme } from './theme.runtime'
 
-const schemes: readonly string[] = ['light', 'dark', 'system']
-const isScheme = (value: unknown): value is ColorScheme => typeof value === 'string' && schemes.includes(value)
+const isScheme = (value: unknown): value is ColorScheme => value === 'light' || value === 'dark' || value === 'system'
 
 const epoch = shallowRef(0)
 let observers = 0
