@@ -11,7 +11,7 @@ const table = useTemplateRef('table')
 <template>
   <div class="host">
     <UITabularColumnVisibility v-if="table?.table" :controller="table.table" :columns />
-    <Table ref="table" v-bind="$attrs" />
+    <Table ref="table" v-bind="$attrs as unknown as InstanceType<typeof Table>['$props']" />
   </div>
 </template>
 

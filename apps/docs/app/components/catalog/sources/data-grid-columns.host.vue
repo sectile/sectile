@@ -11,7 +11,7 @@ const grid = useTemplateRef('grid')
 <template>
   <div class="host">
     <UITabularColumnVisibility v-if="grid?.grid" :controller="grid.grid" :columns />
-    <Grid ref="grid" v-bind="$attrs" />
+    <Grid ref="grid" v-bind="$attrs as unknown as InstanceType<typeof Grid>['$props']" />
   </div>
 </template>
 

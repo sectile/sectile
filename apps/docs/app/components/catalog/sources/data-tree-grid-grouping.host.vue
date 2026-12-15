@@ -20,7 +20,7 @@ defineExpose({ groups })
       <UITabularGroupPath v-if="tree?.tree" :groups :controller="tree.tree" :labels />
       <UITabularColumnVisibility v-if="tree?.tree" :controller="tree.tree" :columns />
     </div>
-    <Tree ref="tree" v-bind="$attrs" />
+    <Tree ref="tree" v-bind="$attrs as unknown as InstanceType<typeof Tree>['$props']" />
   </div>
 </template>
 

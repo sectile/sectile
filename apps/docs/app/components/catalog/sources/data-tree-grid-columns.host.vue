@@ -11,7 +11,7 @@ const tree = useTemplateRef('tree')
 <template>
   <div class="host">
     <UITabularColumnVisibility v-if="tree?.tree" :controller="tree.tree" :columns />
-    <Tree ref="tree" v-bind="$attrs" />
+    <Tree ref="tree" v-bind="$attrs as unknown as InstanceType<typeof Tree>['$props']" />
   </div>
 </template>
 

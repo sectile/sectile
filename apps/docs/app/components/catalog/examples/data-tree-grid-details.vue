@@ -18,7 +18,7 @@ const asked = ref('')
 
 <template>
   <InternalExample v-bind="$attrs as { id: string; title: string }">
-    <Example :resolve :initial-view :query :default-expansion :default-details="[second.id]" @reserve="id => { asked = rooms.find(room => room.id === id)?.roomType ?? '' }" />
+    <Example :resolve :initial-view :query :default-expansion :default-details="[second.id]" @reserve="(id: string) => { asked = rooms.find(room => room.id === id)?.roomType ?? '' }" />
     <template #footer>
       <output aria-live="polite">{{ asked ? `${asked} 예약 문의를 접수했습니다` : '객실의 상세 행에서 예약 문의를 눌러 보세요' }}</output>
     </template>

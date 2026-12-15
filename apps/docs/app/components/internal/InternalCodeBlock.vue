@@ -2,14 +2,13 @@
 import { Check, Copy } from '@lucide/vue'
 import { computed, ref, useId, useTemplateRef, watch } from 'vue'
 import { codeLanguages } from '~/data/code-languages'
-import type { ExampleSource } from '~/utils/example-source-file'
 import type { CodeLanguage } from '~/utils/syntax-highlighting'
 import { prepareInternalCodeHighlight, rememberInternalCodeHighlight, type InternalCodeHighlight } from '~/utils/internal-code-highlight'
 import { trimTrailingCodeLines } from '~/utils/code-line-normalization'
 
 const props = defineProps<{
   code?: string
-  source?: ExampleSource
+  source?: string | (() => Promise<string | undefined>)
   prepared?: InternalCodeHighlight
   language?: CodeLanguage
   label?: string

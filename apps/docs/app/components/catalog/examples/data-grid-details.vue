@@ -13,7 +13,7 @@ const queued = ref<readonly string[]>([])
 
 <template>
   <InternalExample v-bind="$attrs as { id: string; title: string }">
-    <Example :resolve :initial-view :query @queue="id => { if (!queued.includes(id)) queued = [...queued, id] }" />
+    <Example :resolve :initial-view :query @queue="(id: string) => { if (!queued.includes(id)) queued = [...queued, id] }" />
     <template #footer>
       <output aria-live="polite">{{ queued.length ? `다음에 재생할 곡: ${queued.map(id => titles.get(id)).join(', ')}` : '아직 대기열에 담은 곡이 없습니다.' }}</output>
     </template>
