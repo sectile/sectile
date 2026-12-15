@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {
-  ArrowDown, ArrowDown01, ArrowDownAZ, ArrowUp, ArrowUp01, ArrowUpAZ, ArrowUpDown, CalendarArrowDown, CalendarArrowUp, Ellipsis, Funnel, ListFilter,
+  ArrowDown, ArrowDown01, ArrowDownAZ, ArrowUp, ArrowUp01, ArrowUpAZ, ArrowUpDown, CalendarArrowDown, CalendarArrowUp, Ellipsis, Funnel,
 } from '@lucide/vue'
 import UIButton from '../button/UIButton.vue'
 
@@ -42,8 +42,7 @@ const { valueKind = 'other' } = defineProps<{
         <component :is="orders[valueKind].descending" class="opus-tabular-column-action__descending" />
       </template>
       <Ellipsis v-else-if="kind === 'menu'" />
-      <Funnel v-else-if="active" class="opus-tabular-column-action__filtered" />
-      <ListFilter v-else />
+      <Funnel v-else :class="{ 'opus-tabular-column-action__filtered': active }" />
     </template>
     <template v-if="priority || description" #trailing>
       <span v-if="priority" class="opus-tabular-column-action__priority" aria-hidden="true">{{ priority }}</span>
