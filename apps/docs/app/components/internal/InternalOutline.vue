@@ -21,25 +21,14 @@ const rail = shallowRef<{
   length: number
   segments: Map<string, { start: number; end: number }>
 }>()
-const { activeId, headings: sections, visibleRange, markTarget } = useScrollSpy({ content: () => props.content, selector: headingSelector, trackHash: true })
-// The indicator covers the part of the rail whose sections are on screen, from the viewport's top to its bottom.
+const { activeId, markTarget } = useScrollSpy({ content: () => props.content, selector: headingSelector, trackHash: true })
+// The indicator sits beside the current section's entry, the one whose text is highlighted.
 const indicatorStyle = computed(() => {
-  const range = visibleRange.value
-  if (!rail.value || !range) return
-  const { length, segments } = rail.value
-  const count = sections.value.length
-  const railPosition = (row: number) => {
-    const clamped = Math.min(Math.max(row, 0), count)
-    const index = Math.min(Math.floor(clamped), count - 1)
-    const segment = segments.get(sections.value[index]?.id ?? '')
-    return segment ? segment.start + (segment.end - segment.start) * (clamped - index) : undefined
-  }
-  const start = railPosition(range.start)
-  const end = railPosition(range.end)
-  if (start === undefined || end === undefined || end <= start) return
+  const segment = activeId.value ? rail.value?.segments.get(activeId.value) : undefined
+  if (!rail.value || !segment || segment.end <= segment.start) return
   return {
-    strokeDasharray: `${end - start} ${length}`,
-    strokeDashoffset: -start,
+    strokeDasharray: `${segment.end - segment.start} ${rail.value.length}`,
+    strokeDashoffset: -segment.start,
   }
 })
 
