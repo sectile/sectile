@@ -23,7 +23,7 @@ const definitions = {
   'font-size-body': ['length', '0.9375rem', true, 'fontSize.body'],
   'font-size-lg': ['length', '1.125rem', true, 'fontSize.lg'],
   'line-height-body': ['number', '1.5', true, 'lineHeight.body'],
-  'color-accent': ['color', '#245b73', true, 'color.accent', '#98c9df'],
+  'color-accent': ['color', '#5046fa', true, 'color.accent', '#a8a3ff'],
   'color-accent-hover': ['color', accentHover, true, 'color.accent.hover'],
   'color-accent-active': ['color', accentActive, true, 'color.accent.active'],
   'color-accent-soft': ['color', accentSoft, true, 'color.accent.soft'],
