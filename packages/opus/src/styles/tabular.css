@@ -104,30 +104,6 @@
     overscroll-behavior-inline: contain;
   }
 
-  /*
-   * In engines that draw the scrollbar from pseudo-elements, the vertical track starts below the sticky header so the
-   * scrollbar does not run over it. Other engines keep their own scrollbar.
-   */
-  :where([data-opus-tabular-scroll])::-webkit-scrollbar {
-    inline-size: 0.75rem;
-    block-size: 0.75rem;
-  }
-
-  :where([data-opus-tabular-scroll])::-webkit-scrollbar-track {
-    background: transparent;
-    margin-block-start: var(--opus-tabular-header-height);
-  }
-
-  :where([data-opus-tabular-scroll])::-webkit-scrollbar-thumb {
-    border: 3px solid transparent;
-    border-radius: 999px;
-    background: var(--opus-color-border) padding-box;
-  }
-
-  :where([data-opus-tabular-scroll])::-webkit-scrollbar-corner {
-    background: transparent;
-  }
-
   :where([data-opus-tabular-scroll]):has(> [data-opus-tabular-framed="false"]) {
     border: 0;
     border-radius: 0;
