@@ -15,7 +15,9 @@ const absoluteCategoryCeilings = Object.freeze({
   // group status bring them to 152,595 bytes (docs/decisions/tabular-async-first-budgets.md).
   // The window block cache keeping the block of the cursor and edit rows of a grid brings them to 152,892 bytes.
   tabular: { declarations: 152_900, sourceMaps: 260_000 },
-  temporal: { declarations: 65_000, sourceMaps: 220_000 },
+  // The week pickers and the calendar period helpers (`createDatePeriodRange`, `createCalendarPeriodPolicies`) bring the
+  // declarations from 64,861 to 69,673 bytes.
+  temporal: { declarations: 72_000, sourceMaps: 220_000 },
   virtual: { declarations: 59_000, sourceMaps: 175_000 },
 })
 

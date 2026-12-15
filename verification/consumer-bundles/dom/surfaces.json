@@ -1559,6 +1559,38 @@
       ]
     },
     {
+      "subpath": "./temporal/week-picker",
+      "classification": "optional-domain",
+      "platform": "browser",
+      "runtimeExports": [
+        "createWeekPicker",
+        "tryCreateWeekPicker"
+      ],
+      "typeBearing": true,
+      "optionalPeer": "@sectile/temporal",
+      "rootEquivalentExport": null,
+      "fixtureModes": [
+        "side-effect",
+        "named"
+      ]
+    },
+    {
+      "subpath": "./temporal/week-range-picker",
+      "classification": "optional-domain",
+      "platform": "browser",
+      "runtimeExports": [
+        "createWeekRangePicker",
+        "tryCreateWeekRangePicker"
+      ],
+      "typeBearing": true,
+      "optionalPeer": "@sectile/temporal",
+      "rootEquivalentExport": null,
+      "fixtureModes": [
+        "side-effect",
+        "named"
+      ]
+    },
+    {
       "subpath": "./temporal/year-picker",
       "classification": "optional-domain",
       "platform": "browser",

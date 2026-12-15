@@ -22,15 +22,21 @@
         "applyCalendarEvent",
         "calendarID",
         "createCalendarMonth",
+        "createCalendarPeriodPolicies",
         "createCalendarState",
         "createCalendarWeek",
         "createCalendarYear",
+        "createDatePeriodRange",
+        "createDatePeriodStart",
         "findCalendarPeriodTarget",
+        "isCalendarPeriodAvailable",
         "isCalendarValueAvailable",
         "tryCreateCalendarMonth",
         "tryCreateCalendarState",
         "tryCreateCalendarWeek",
-        "tryCreateCalendarYear"
+        "tryCreateCalendarYear",
+        "tryCreateDatePeriodRange",
+        "tryCreateDatePeriodStart"
       ],
       "typeBearing": true,
       "optionalPeer": null,
@@ -341,6 +347,40 @@
         "reformatTimeRangeFieldState",
         "tryCreateTimeRange",
         "tryCreateTimeRangeFieldState"
+      ],
+      "typeBearing": true,
+      "optionalPeer": null,
+      "rootEquivalentExport": null,
+      "fixtureModes": [
+        "side-effect"
+      ]
+    },
+    {
+      "subpath": "./week-picker",
+      "classification": "named-subpath",
+      "platform": "browser",
+      "runtimeExports": [
+        "applyWeekPickerEvent",
+        "createWeekPickerState",
+        "createWeekPickerValue",
+        "tryCreateWeekPickerState",
+        "tryCreateWeekPickerValue"
+      ],
+      "typeBearing": true,
+      "optionalPeer": null,
+      "rootEquivalentExport": null,
+      "fixtureModes": [
+        "side-effect"
+      ]
+    },
+    {
+      "subpath": "./week-range-picker",
+      "classification": "named-subpath",
+      "platform": "browser",
+      "runtimeExports": [
+        "applyWeekRangePickerEvent",
+        "createWeekRangePickerState",
+        "tryCreateWeekRangePickerState"
       ],
       "typeBearing": true,
       "optionalPeer": null,

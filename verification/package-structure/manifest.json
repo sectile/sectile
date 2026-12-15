@@ -1841,6 +1841,14 @@
           "role": "period-picker",
           "kind": "owner"
         },
+        "src/pickers/period/week-picker.ts": {
+          "role": "period-picker",
+          "kind": "owner"
+        },
+        "src/pickers/period/week-range-picker.ts": {
+          "role": "period-range",
+          "kind": "owner"
+        },
         "src/pickers/period/month-range-picker.ts": {
           "role": "period-range",
           "kind": "owner"
@@ -3344,6 +3352,14 @@
           "role": "temporal-period",
           "kind": "owner"
         },
+        "src/temporal/week-picker.ts": {
+          "role": "temporal-period",
+          "kind": "owner"
+        },
+        "src/temporal/week-range-picker.ts": {
+          "role": "temporal-period",
+          "kind": "owner"
+        },
         "src/temporal/month-range-picker.ts": {
           "role": "temporal-period",
           "kind": "owner"
@@ -3784,6 +3800,14 @@
           "kind": "owner"
         },
         "src/temporal/month-picker.ts": {
+          "role": "temporal-pickers",
+          "kind": "owner"
+        },
+        "src/temporal/week-picker.ts": {
+          "role": "temporal-pickers",
+          "kind": "owner"
+        },
+        "src/temporal/week-range-picker.ts": {
           "role": "temporal-pickers",
           "kind": "owner"
         },
@@ -4588,6 +4612,14 @@
           "role": "temporal-capabilities",
           "kind": "owner"
         },
+        "src/temporal/capabilities/week-picker.capability.ts": {
+          "role": "temporal-capabilities",
+          "kind": "owner"
+        },
+        "src/temporal/capabilities/week-range-picker.capability.ts": {
+          "role": "temporal-capabilities",
+          "kind": "owner"
+        },
         "src/temporal/capabilities/month-range-picker.capability.ts": {
           "role": "temporal-capabilities",
           "kind": "owner"
@@ -4693,6 +4725,22 @@
           "kind": "owner"
         },
         "src/temporal/month-picker.ts": {
+          "role": "temporal-profiles",
+          "kind": "owner"
+        },
+        "src/temporal/week-picker.ts": {
+          "role": "temporal-profiles",
+          "kind": "owner"
+        },
+        "src/temporal/week-range-picker.ts": {
+          "role": "temporal-profiles",
+          "kind": "owner"
+        },
+        "src/temporal/week-calendar.ts": {
+          "role": "temporal-profiles",
+          "kind": "owner"
+        },
+        "src/temporal/week-range-calendar.ts": {
           "role": "temporal-profiles",
           "kind": "owner"
         },

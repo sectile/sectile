@@ -1828,6 +1828,126 @@
       ]
     },
     {
+      "subpath": "./temporal/week-calendar",
+      "classification": "optional-domain",
+      "platform": "browser",
+      "runtimeExports": [
+        "WeekCalendarCell",
+        "WeekCalendarContent",
+        "WeekCalendarGrid",
+        "WeekCalendarInput",
+        "WeekCalendarMonthCell",
+        "WeekCalendarMonthViewTrigger",
+        "WeekCalendarNextMonth",
+        "WeekCalendarNextWeek",
+        "WeekCalendarNextYear",
+        "WeekCalendarPreviousMonth",
+        "WeekCalendarPreviousWeek",
+        "WeekCalendarPreviousYear",
+        "WeekCalendarRoot",
+        "WeekCalendarYearViewTrigger"
+      ],
+      "typeBearing": true,
+      "optionalPeer": "@sectile/temporal",
+      "rootEquivalentExport": null,
+      "fixtureModes": [
+        "side-effect",
+        "named"
+      ]
+    },
+    {
+      "subpath": "./temporal/week-picker",
+      "classification": "optional-domain",
+      "platform": "browser",
+      "runtimeExports": [
+        "WeekPickerAnchor",
+        "WeekPickerCell",
+        "WeekPickerContent",
+        "WeekPickerGrid",
+        "WeekPickerInput",
+        "WeekPickerMonthCell",
+        "WeekPickerMonthViewTrigger",
+        "WeekPickerNextMonth",
+        "WeekPickerNextWeek",
+        "WeekPickerNextYear",
+        "WeekPickerPortal",
+        "WeekPickerPreviousMonth",
+        "WeekPickerPreviousWeek",
+        "WeekPickerPreviousYear",
+        "WeekPickerRoot",
+        "WeekPickerTrigger",
+        "WeekPickerYearViewTrigger"
+      ],
+      "typeBearing": true,
+      "optionalPeer": "@sectile/temporal",
+      "rootEquivalentExport": null,
+      "fixtureModes": [
+        "side-effect",
+        "named"
+      ]
+    },
+    {
+      "subpath": "./temporal/week-range-calendar",
+      "classification": "optional-domain",
+      "platform": "browser",
+      "runtimeExports": [
+        "WeekRangeCalendarCell",
+        "WeekRangeCalendarContent",
+        "WeekRangeCalendarEndInput",
+        "WeekRangeCalendarGrid",
+        "WeekRangeCalendarMonthCell",
+        "WeekRangeCalendarMonthViewTrigger",
+        "WeekRangeCalendarNextMonth",
+        "WeekRangeCalendarNextWeek",
+        "WeekRangeCalendarNextYear",
+        "WeekRangeCalendarPreviousMonth",
+        "WeekRangeCalendarPreviousWeek",
+        "WeekRangeCalendarPreviousYear",
+        "WeekRangeCalendarRoot",
+        "WeekRangeCalendarStartInput",
+        "WeekRangeCalendarYearViewTrigger"
+      ],
+      "typeBearing": true,
+      "optionalPeer": "@sectile/temporal",
+      "rootEquivalentExport": null,
+      "fixtureModes": [
+        "side-effect",
+        "named"
+      ]
+    },
+    {
+      "subpath": "./temporal/week-range-picker",
+      "classification": "optional-domain",
+      "platform": "browser",
+      "runtimeExports": [
+        "WeekRangePickerAnchor",
+        "WeekRangePickerCell",
+        "WeekRangePickerContent",
+        "WeekRangePickerEndInput",
+        "WeekRangePickerGrid",
+        "WeekRangePickerMonthCell",
+        "WeekRangePickerMonthViewTrigger",
+        "WeekRangePickerNextMonth",
+        "WeekRangePickerNextWeek",
+        "WeekRangePickerNextYear",
+        "WeekRangePickerPortal",
+        "WeekRangePickerPreviousMonth",
+        "WeekRangePickerPreviousWeek",
+        "WeekRangePickerPreviousYear",
+        "WeekRangePickerRoot",
+        "WeekRangePickerStartInput",
+        "WeekRangePickerTrigger",
+        "WeekRangePickerYearViewTrigger"
+      ],
+      "typeBearing": true,
+      "optionalPeer": "@sectile/temporal",
+      "rootEquivalentExport": null,
+      "fixtureModes": [
+        "side-effect",
+        "named"
+      ]
+    },
+    {
       "subpath": "./temporal/year-picker",
       "classification": "optional-domain",
       "platform": "browser",

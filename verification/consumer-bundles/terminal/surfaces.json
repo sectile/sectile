@@ -79,6 +79,8 @@
         "createTreeGridController",
         "createTreeView",
         "createTreeViewController",
+        "createWeekPicker",
+        "createWeekRangePicker",
         "createWindowSplitter",
         "createYearPicker",
         "createYearRangePicker",
@@ -165,6 +167,8 @@
         "tryCreateTooltip",
         "tryCreateTreeGrid",
         "tryCreateTreeView",
+        "tryCreateWeekPicker",
+        "tryCreateWeekRangePicker",
         "tryCreateWindowSplitter",
         "tryCreateYearPicker",
         "tryCreateYearRangePicker"
@@ -1200,6 +1204,36 @@
       "typeBearing": true,
       "optionalPeer": null,
       "rootEquivalentExport": "connectTreeView",
+      "fixtureModes": [
+        "side-effect"
+      ]
+    },
+    {
+      "subpath": "./week-picker",
+      "classification": "named-subpath",
+      "platform": "browser",
+      "runtimeExports": [
+        "createWeekPicker",
+        "tryCreateWeekPicker"
+      ],
+      "typeBearing": true,
+      "optionalPeer": null,
+      "rootEquivalentExport": "createWeekPicker",
+      "fixtureModes": [
+        "side-effect"
+      ]
+    },
+    {
+      "subpath": "./week-range-picker",
+      "classification": "named-subpath",
+      "platform": "browser",
+      "runtimeExports": [
+        "createWeekRangePicker",
+        "tryCreateWeekRangePicker"
+      ],
+      "typeBearing": true,
+      "optionalPeer": null,
+      "rootEquivalentExport": "createWeekRangePicker",
       "fixtureModes": [
         "side-effect"
       ]
