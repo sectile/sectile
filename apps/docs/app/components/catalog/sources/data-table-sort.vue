@@ -42,16 +42,16 @@ watch(table.status, value => { status.value = value }, { immediate: true })
             <!-- Only the columns worth reordering carry a sort trigger. -->
             <DataTable.ColumnHeader column="title">
               도서명
-              <DataTable.SortTrigger column="title" aria-label="도서명 정렬" />
+              <DataTable.SortTrigger column="title" value-kind="text" aria-label="도서명 정렬" />
             </DataTable.ColumnHeader>
             <DataTable.ColumnHeader column="author">
               저자
-              <DataTable.SortTrigger column="author" aria-label="저자 정렬" />
+              <DataTable.SortTrigger column="author" value-kind="text" aria-label="저자 정렬" />
             </DataTable.ColumnHeader>
             <DataTable.ColumnHeader column="category">분류</DataTable.ColumnHeader>
             <DataTable.ColumnHeader column="publishedYear" data-opus-tabular-align="end">
               출판연도
-              <DataTable.SortTrigger column="publishedYear" aria-label="출판연도 정렬" />
+              <DataTable.SortTrigger column="publishedYear" value-kind="number" aria-label="출판연도 정렬" />
             </DataTable.ColumnHeader>
           </DataTable.HeaderRow>
         </DataTable.Header>

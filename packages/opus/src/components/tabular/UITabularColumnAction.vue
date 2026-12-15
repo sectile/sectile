@@ -1,10 +1,22 @@
 <script setup lang="ts">
-import { ArrowDown, ArrowUp, ArrowUpDown, Ellipsis, ListFilter } from '@lucide/vue'
+import {
+  ArrowDown, ArrowDown01, ArrowDownAZ, ArrowUp, ArrowUp01, ArrowUpAZ, ArrowUpDown, CalendarArrowDown, CalendarArrowUp, Ellipsis, Funnel, ListFilter,
+} from '@lucide/vue'
 import UIButton from '../button/UIButton.vue'
 
-defineProps<{
+// A sort arrow says what the order means for the column's values: letters, numbers or dates.
+const orders = {
+  text: { ascending: ArrowUpAZ, descending: ArrowDownAZ },
+  number: { ascending: ArrowUp01, descending: ArrowDown01 },
+  date: { ascending: CalendarArrowUp, descending: CalendarArrowDown },
+  other: { ascending: ArrowUp, descending: ArrowDown },
+} as const
+
+const { valueKind = 'other' } = defineProps<{
   kind: 'sort' | 'filter' | 'menu'
   label: string
+  /** What the column holds, which picks the sort arrows; a column of another kind gets plain arrows. */
+  valueKind?: 'text' | 'number' | 'date' | 'other'
   active?: boolean
   /** Place of a sort rule among the rules, shown beside the arrow while two or more columns sort the rows. */
   priority?: number | null
@@ -26,10 +38,11 @@ defineProps<{
     <template #leading>
       <template v-if="kind === 'sort'">
         <ArrowUpDown class="opus-tabular-column-action__unsorted" />
-        <ArrowUp class="opus-tabular-column-action__ascending" />
-        <ArrowDown class="opus-tabular-column-action__descending" />
+        <component :is="orders[valueKind].ascending" class="opus-tabular-column-action__ascending" />
+        <component :is="orders[valueKind].descending" class="opus-tabular-column-action__descending" />
       </template>
       <Ellipsis v-else-if="kind === 'menu'" />
+      <Funnel v-else-if="active" class="opus-tabular-column-action__filtered" />
       <ListFilter v-else />
     </template>
     <template v-if="priority || description" #trailing>
@@ -45,9 +58,22 @@ defineProps<{
   --opus-control-size-padding-block: 0px;
   --opus-control-size-radius: var(--opus-radius-sm);
 
+  /* The glyph is about the size of the title beside it; the button keeps its room for a pointer. */
+  --opus-control-size-icon: 0.875rem;
+
   flex: none;
   min-inline-size: var(--opus-control-size-height);
   color: var(--opus-color-text-muted);
+}
+
+/* Hangul and Latin glyphs sit below the middle of their line box, so the arrow drops a little to share the title's middle. */
+.opus-tabular-column-action .opus-button__icon {
+  translate: 0 1px;
+}
+
+/* A filtered column shows a solid funnel, so the state does not rest on the colour alone. */
+.opus-tabular-column-action__filtered {
+  fill: currentColor;
 }
 
 .opus-tabular-column-action__priority {

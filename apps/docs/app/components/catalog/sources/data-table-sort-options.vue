@@ -44,19 +44,19 @@ watch(table.status, value => { status.value = value }, { immediate: true })
           <DataTable.HeaderRow>
             <DataTable.ColumnHeader column="title">
               도서명
-              <DataTable.SortTrigger column="title" aria-label="도서명 정렬" />
+              <DataTable.SortTrigger column="title" value-kind="text" aria-label="도서명 정렬" />
             </DataTable.ColumnHeader>
             <DataTable.ColumnHeader column="publishedYear" data-opus-tabular-align="end">
               출판연도
-              <DataTable.SortTrigger column="publishedYear" aria-label="출판연도 정렬" />
+              <DataTable.SortTrigger column="publishedYear" value-kind="number" aria-label="출판연도 정렬" />
             </DataTable.ColumnHeader>
             <DataTable.ColumnHeader column="dueDate" data-opus-tabular-align="end">
               반납 예정일
-              <DataTable.SortTrigger column="dueDate" aria-label="반납 예정일 정렬" />
+              <DataTable.SortTrigger column="dueDate" value-kind="date" aria-label="반납 예정일 정렬" />
             </DataTable.ColumnHeader>
             <DataTable.ColumnHeader column="loanCount" data-opus-tabular-align="end">
               누적 대출
-              <DataTable.SortTrigger column="loanCount" aria-label="누적 대출 정렬" />
+              <DataTable.SortTrigger column="loanCount" value-kind="number" aria-label="누적 대출 정렬" />
             </DataTable.ColumnHeader>
           </DataTable.HeaderRow>
         </DataTable.Header>

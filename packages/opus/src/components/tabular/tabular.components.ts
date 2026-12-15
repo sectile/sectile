@@ -61,8 +61,10 @@ function styleSortTrigger<Part extends Component>(Trigger: Part, controller: { r
       const messages = useMessages('tabular', tabularMessages)
       const descriptionID = useId()
       return () => {
+        const { valueKind: camel, 'value-kind': kebab, ...triggerAttrs } = attrs
+        const valueKind = camel ?? kebab
         if (hasCustomControlContent(attrs, slots) || (attrs['as'] != null && attrs['as'] !== 'button')) {
-          return h(Trigger, attrs, slots)
+          return h(Trigger, triggerAttrs, slots)
         }
         const label = String(attrs['aria-label'] ?? attrs['title'] ?? messages.value.sort(String(attrs['column'])))
         const rules = readSort(controller.snapshot.value)
@@ -70,8 +72,8 @@ function styleSortTrigger<Part extends Component>(Trigger: Part, controller: { r
         const rule = index < 0 ? null : rules[index]!
         const description = rule === null ? null : { id: descriptionID, text: messages.value.sortDescription({ position: index + 1, direction: rule.direction }) }
         const describedBy = [attrs['aria-describedby'], description?.id].filter(Boolean).join(' ')
-        return h(Trigger, { ...attrs, ...describedBy === '' ? {} : { 'aria-describedby': describedBy }, asChild: true },
-          () => h(UITabularColumnAction, { kind: 'sort', label, priority: rule === null ? null : index + 1, description }))
+        return h(Trigger, { ...triggerAttrs, ...describedBy === '' ? {} : { 'aria-describedby': describedBy }, asChild: true },
+          () => h(UITabularColumnAction, { kind: 'sort', label, ...valueKind === undefined ? {} : { valueKind: valueKind as 'text' | 'number' | 'date' }, priority: rule === null ? null : index + 1, description }))
       }
     },
   }) as unknown as Part

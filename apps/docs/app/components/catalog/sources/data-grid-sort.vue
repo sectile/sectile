@@ -42,11 +42,11 @@ watchEffect(() => {
             <DataGrid.ColumnHeader column="title">곡명</DataGrid.ColumnHeader>
             <DataGrid.ColumnHeader column="genre">
               장르
-              <DataGrid.SortTrigger column="genre" aria-label="장르 정렬" />
+              <DataGrid.SortTrigger column="genre" value-kind="text" aria-label="장르 정렬" />
             </DataGrid.ColumnHeader>
             <DataGrid.ColumnHeader column="bpm" data-opus-tabular-align="end">
               템포
-              <DataGrid.SortTrigger column="bpm" aria-label="템포 정렬" />
+              <DataGrid.SortTrigger column="bpm" value-kind="number" aria-label="템포 정렬" />
             </DataGrid.ColumnHeader>
           </DataGrid.HeaderRow>
         </DataGrid.Header>
