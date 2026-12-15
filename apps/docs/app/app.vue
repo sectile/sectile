@@ -290,8 +290,14 @@ body {
   white-space: nowrap;
 }
 
+/* Both logos sit at the rail's icon column, so the mark stays put while the sidebar folds. */
+.internal-brand:not(.internal-brand--compact) {
+  padding-inline-start: var(--opus-space-md);
+}
+
 .internal-brand--compact {
   justify-content: center;
+  justify-self: start;
   inline-size: var(--opus-control-height-md);
 }
 
@@ -308,6 +314,18 @@ body {
 
 .internal-sidebar-link {
   min-inline-size: 0;
+}
+
+/* A visitor who saved a collapsed sidebar receives expanded markup; until the saved state is applied, keep the
+   collapsed column width and hide the sidebar body so the page does not jump when it hydrates. */
+@container opus-dashboard (inline-size > 42rem) {
+  html[data-docs-sidebar-pending] .internal-dashboard .opus-dashboard__layout--with-sidebar {
+    grid-template-columns: var(--opus-dashboard-sidebar-rail-width) minmax(0, 1fr);
+  }
+}
+
+html[data-docs-sidebar-pending] .internal-section-sidebar > * {
+  visibility: hidden;
 }
 
 .internal-main {
