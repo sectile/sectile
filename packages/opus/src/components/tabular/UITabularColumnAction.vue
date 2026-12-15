@@ -67,11 +67,6 @@ const { valueKind = 'other' } = defineProps<{
   color: var(--opus-color-text-muted);
 }
 
-/* Hangul and Latin glyphs sit below the middle of their line box, so the arrow drops a little to share the title's middle. */
-.opus-tabular-column-action .opus-button__icon {
-  translate: 0 1px;
-}
-
 /* A filtered column shows a solid funnel, so the state does not rest on the colour alone. */
 .opus-tabular-column-action__filtered {
   fill: currentColor;
