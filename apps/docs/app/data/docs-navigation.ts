@@ -19,7 +19,7 @@ export const docsTopics = {
   vue: { path: '/integrations/vue', title: 'Plain Vue', description: 'Vue 앱에서 app.use()로 플러그인을 등록하거나 필요한 컴포넌트를 직접 가져옵니다.' },
   webview: { path: '/integrations/webview', title: '브라우저와 WebView', description: '같은 Vue 화면을 브라우저와 Tauri 데스크톱에서 실행합니다.' },
   design: { path: '/design-system', title: '디자인 토큰', description: '공통 토큰이 실제 화면과 컴포넌트에 어떻게 적용되는지 살펴봅니다.' },
-  theming: { path: '/design-system/theming', title: '색상과 아이콘 바꾸기', description: '기준색에서 나머지 색을 계산하고, 밝게·어둡게·시스템 모드와 아이콘을 앱에 맞춥니다.', relatedApi: ['defineTheme', 'ThemeProvider', 'useColorScheme', 'AppProvider'] },
+  theming: { path: '/design-system/theming', title: '색상과 아이콘 바꾸기', description: '기준색에서 나머지 색을 계산하고, 밝게, 어둡게, 시스템 모드와 아이콘을 앱에 맞춥니다.', relatedApi: ['defineTheme', 'ThemeProvider', 'useColorScheme', 'AppProvider'] },
   baseStyles: { path: '/design-system/base-styles', title: '브라우저 기본 스타일', description: '앱에 기본으로 적용되는 CSS와 필요한 값을 덮어쓰는 방법을 확인합니다.' },
   componentEvents: {
     path: '/design-system/component-events',
