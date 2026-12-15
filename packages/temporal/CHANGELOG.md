@@ -1,5 +1,13 @@
 # @sectile/temporal
 
+## 0.19.0
+
+### Changes
+
+- feat(temporal): pick whole weeks and admit periods that overlap the bounds (a644594f0)
+- docs: describe each package with highlights and entry points (04a7f22d1)
+- docs: give every README the same short layout (a872459e4)
+
 ## 0.18.0
 
 ### Changes

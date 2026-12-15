@@ -1,5 +1,18 @@
 # @sectile/virtual
 
+## 0.16.8
+
+### Changes
+
+- chore(verification): record the evidence and baselines after the window and anchor fixes (dfbd11636)
+- fix(dom): keep following no anchor across the mutations of an unsettled viewport (2bfd5b141)
+- fix(virtual): end the pending correction when a mutation leaves no anchor to follow (61088c9c0)
+- fix(virtual): keep the correction of consecutive patches when one of them removes the anchor (2d88dc3ed)
+- fix(virtual): follow the physically upper neighbour of a replaced anchor in a reverse flow (85cd7feca)
+- fix(virtual): keep the viewport at its offset when entries replace the active anchor (6b15a1a02)
+- docs: describe each package with highlights and entry points (04a7f22d1)
+- docs: give every README the same short layout (a872459e4)
+
 ## 0.16.7
 
 ### Changes

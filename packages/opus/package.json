@@ -1,6 +1,6 @@
 {
   "name": "@sectile/opus",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Styled Vue components and composables with Nuxt and Vite integrations.",
   "license": "MIT",
   "repository": {
@@ -265,13 +265,13 @@
   },
   "dependencies": {
     "@lucide/vue": "1.89.0",
-    "@sectile/chart": "workspace:^0.20.0",
-    "@sectile/core": "workspace:^0.18.0",
+    "@sectile/chart": "workspace:^0.21.0",
+    "@sectile/core": "workspace:^0.19.0",
     "@sectile/form": "workspace:^0.15.5",
-    "@sectile/tabular": "workspace:^0.19.0",
-    "@sectile/temporal": "workspace:^0.18.0",
+    "@sectile/tabular": "workspace:^0.20.0",
+    "@sectile/temporal": "workspace:^0.19.0",
     "@sectile/virtual": "workspace:^0.16.6",
-    "@sectile/vue": "workspace:^0.31.0",
+    "@sectile/vue": "workspace:^0.32.0",
     "postcss": "8.5.34",
     "postcss-value-parser": "4.2.0",
     "unimport": "7.0.3",

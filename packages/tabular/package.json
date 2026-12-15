@@ -1,6 +1,6 @@
 {
   "name": "@sectile/tabular",
-  "version": "0.19.0",
+  "version": "0.20.0",
   "description": "Renderer-neutral tabular data and interaction semantics for Sectile.",
   "license": "MIT",
   "type": "module",
@@ -94,7 +94,7 @@
     "benchmark": "pnpm --silent run build && node --expose-gc benchmarks/tabular.mjs"
   },
   "dependencies": {
-    "@sectile/core": "workspace:^0.18.0"
+    "@sectile/core": "workspace:^0.19.0"
   },
   "peerDependencies": {
     "@sectile/virtual": "workspace:^0.16.1"

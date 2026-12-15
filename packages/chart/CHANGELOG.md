@@ -1,5 +1,15 @@
 # @sectile/chart
 
+## 0.21.0
+
+### Changes
+
+- chore(chart): raise the runtime footprint ceiling to 336,000 bytes (bcb34898d)
+- feat(chart): expose each placed bar layer's category slot (7c88d947e)
+- feat(chart): round automatic linear domains and ticks (a61a25b8b)
+- docs: describe each package with highlights and entry points (04a7f22d1)
+- docs: give every README the same short layout (a872459e4)
+
 ## 0.20.0
 
 ### Changes

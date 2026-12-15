@@ -1,5 +1,12 @@
 # @sectile/form
 
+## 0.15.7
+
+### Changes
+
+- docs: describe each package with highlights and entry points (04a7f22d1)
+- docs: give every README the same short layout (a872459e4)
+
 ## 0.15.6
 
 ### Changes

@@ -1,5 +1,14 @@
 # @sectile/terminal
 
+## 0.17.0
+
+### Changes
+
+- feat(temporal): pick whole weeks and admit periods that overlap the bounds (a644594f0)
+- fix(terminal): fold menu typeahead text without the host default locale (294f5f5c3)
+- docs: describe each package with highlights and entry points (04a7f22d1)
+- docs: give every README the same short layout (a872459e4)
+
 ## 0.16.0
 
 ### Changes

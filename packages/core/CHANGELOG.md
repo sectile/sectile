@@ -1,5 +1,33 @@
 # @sectile/core
 
+## 0.19.0
+
+### Changes
+
+- chore(verification): record the signatures and baselines after the review fixes (c0dfd0b0a)
+- feat(core): export GridEdgeEvent from the grid control subpath (adf4a5ab6)
+- chore(verification): classify the static grid edge events and the chart format module (52e6dd6f0)
+- chore(verification): record the signatures and baselines after the locale and example fixes (a3cfe6154)
+- fix(core): order unit dimension names by code unit, not the host locale (1a72f92af)
+- feat(grid): move to the row and grid edges with Home, End, Ctrl+Home and Ctrl+End (2642aa1d9)
+- fix(dom): render the tab index of a tree grid row disclosure on the server (4425ef8a7)
+- chore(verification): record the signatures and baselines after the review rounds (3f645f5e9)
+- feat(core): read Arabic-Indic digits in telephone text (8a4b76b56)
+- chore(verification): record the tel-format and text field rename surfaces (fba7cc825)
+- refactor(core): define the tel policies type once in Core (40dbd6c73)
+- feat(core): add tel-format, opt-in South Korean telephone policies (c0fe06699)
+- chore(core): classify the tel-text declaration change as minor (0e63aee19)
+- chore(verification): regenerate the public signatures and the algorithm reuse record after the review fixes (f6e85ebb0)
+- fix(core): accept the fullwidth separators that a Japanese IME types in telephone text (99c7189e8)
+- feat(core): add tel-text, region-agnostic telephone text normalization (0b36ea58c)
+- fix(core): compose a Hangul query whose only jamo is the last character after other text (2bada51fb)
+- chore(tabular): record the policy inventories and the footprint budget (90aeec51f)
+- chore(core): refresh the public signature record for the text matcher (3c422bd9e)
+- fix(core): fold only combining diacritics in the text matcher (ea7a1ae23)
+- feat(core): add a text matcher shared by every search surface (b8489bb94)
+- docs: describe each package with highlights and entry points (04a7f22d1)
+- docs: give every README the same short layout (a872459e4)
+
 ## 0.18.0
 
 ### Changes
