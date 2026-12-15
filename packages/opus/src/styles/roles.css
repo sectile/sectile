@@ -362,14 +362,15 @@
   border-end-end-radius: 0;
 }
 
-:is(.opus-expandable-heading, .opus-disclosure[data-variant="outline"] > .opus-disclosure-trigger)
+/* A heading or trigger stretched across its row keeps its label at the start and its chevron at the end. */
+:is(.opus-expandable-heading, .opus-disclosure-trigger)
   [data-opus-style-role="button"][data-opus-style-slot="content"] {
   inline-size: 100%;
   justify-content: flex-start;
   text-align: start;
 }
 
-:is(.opus-expandable-heading, .opus-disclosure[data-variant="outline"] > .opus-disclosure-trigger)
+:is(.opus-expandable-heading, .opus-disclosure-trigger)
   [data-opus-style-role="button"][data-opus-style-slot="content"] > [data-opus-style-role="button"][data-opus-style-slot="icon"]:last-child {
   margin-inline-start: auto;
 }
