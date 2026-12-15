@@ -613,15 +613,19 @@ test('the range inputs of a filter popover are named after the column, not after
   })
   const container = mount(t, () => h(DataTable, { data, label: 'Tasks', filterPopover: TabularFilterPopover }))
   await settle()
-  const inputNames = async column => {
+  const panel = async column => {
     container.querySelector(`button[aria-label="Filter ${column}"]`).click()
     await settle()
     const title = Array.from(document.querySelectorAll('[data-part="title"]')).find(node => node.textContent.trim() === `Filter ${column}`)
     assert.notEqual(title, undefined, 'the panel keeps the button name as its title')
-    return Array.from(title.parentElement.querySelectorAll('input')).map(input => input.getAttribute('aria-label'))
+    return title.parentElement
   }
+  const inputNames = async column => Array.from((await panel(column)).querySelectorAll('input')).map(input => input.getAttribute('aria-label'))
   assert.deepEqual(await inputNames('Score'), ['Score minimum', 'Score maximum'])
-  assert.deepEqual(await inputNames('Due date'), ['Due date start date', 'Due date end date'])
+  // The date filter is a calendar, named after the column and not after the popover button.
+  const grid = (await panel('Due date')).querySelector('[data-scope="range-calendar"][role="grid"]')
+  assert.notEqual(grid, null)
+  assert.equal(grid.getAttribute('aria-label'), 'Due date')
 })
 
 test('removing the only chip moves focus to the filter button of its column', async t => {

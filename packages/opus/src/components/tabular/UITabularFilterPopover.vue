@@ -73,7 +73,7 @@ watchEffect(onCleanup => {
       <UITabularColumnAction ref="button" kind="filter" :label="label" :active="active" :data-opus-tabular-filter="column" />
     </PopoverTrigger>
     <PopoverPortal>
-      <FilterSurface class="opus-tabular-filter-popover">
+      <FilterSurface class="opus-tabular-filter-popover" :data-kind="kind">
         <PopoverTitle class="opus-tabular-filter-popover__title">{{ label }}</PopoverTitle>
         <div class="opus-tabular-filter-popover__body">
           <MountOnce :ready="state.open">
@@ -99,6 +99,13 @@ watchEffect(onCleanup => {
   inline-size: 16rem;
   max-inline-size: min(calc(100vw - 2rem), var(--sectile-position-available-width, 100vw));
   max-block-size: min(18rem, 70dvh, var(--sectile-position-available-height, 100dvh));
+}
+
+/* A date filter is a calendar, which needs its own width and the height of its weeks. */
+.opus-tabular-filter-popover[data-kind="date"] {
+  inline-size: fit-content;
+  min-inline-size: 18rem;
+  max-block-size: min(32rem, 90dvh, var(--sectile-position-available-height, 100dvh));
 }
 
 .opus-tabular-filter-popover:not([hidden]) > .opus-overlay-part-frame {

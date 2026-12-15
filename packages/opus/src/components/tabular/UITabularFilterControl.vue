@@ -83,6 +83,13 @@ function setBound(end: 'min' | 'max', text: string | null) {
   rangeWrite.flush()
 }
 
+// A calendar settles both ends at once, so the range filters with one write.
+function setRange({ min, max }: { min: string | null; max: string | null }) {
+  range.value = { ...(min === null ? {} : { min }), ...(max === null ? {} : { max }) }
+  rangeWrite.push(range.value)
+  rangeWrite.flush()
+}
+
 // The radio group identifies each entry by a non-empty value, so Any is a value no option has instead of ''.
 const anyValue = computed(() => {
   let value = 'any'
@@ -133,7 +140,7 @@ const choiceOptions = computed(() => [{ value: anyValue.value, label: messages.v
         @update:model-value="setBound('max', $event)"
       />
     </div>
-    <UITabularFilterDateRange v-else :label="label" :min="range.min" :max="range.max" @bound="setBound" />
+    <UITabularFilterDateRange v-else :label="label" :min="range.min" :max="range.max" @range="setRange" />
   </div>
 </template>
 

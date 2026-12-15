@@ -70,8 +70,11 @@ test('the number range controls write the same between values the native inputs 
 test('the bounds of a number range and a date range are named by their column, not by a placeholder', async t => {
   const number = mount(t, { column: 'score', kind: 'number', label: 'Score' })
   assert.deepEqual(Array.from(number.container.querySelectorAll('input')).map(input => input.getAttribute('aria-label')), ['Score minimum', 'Score maximum'])
+  // A date range is a calendar named after the column, and it has no field to type into.
   const date = mount(t, { column: 'due', kind: 'date', label: 'Due date' })
-  assert.deepEqual(Array.from(date.container.querySelectorAll('input')).map(input => input.getAttribute('aria-label')), ['Due date start date', 'Due date end date'])
+  assert.equal(date.container.querySelectorAll('input[type="text"]').length, 0)
+  assert.ok(date.container.querySelector('[data-scope="range-calendar"]'), 'the date filter draws a range calendar')
+  assert.equal(date.container.querySelector('[data-scope="range-calendar"][role="grid"]').getAttribute('aria-label'), 'Due date')
 })
 
 test('the text filter is a search field that keeps the controller debounce, flushes on Enter and clears through its button', async t => {
@@ -121,12 +124,19 @@ test('clearing a query that the control applied after its own pause removes the 
   assert.equal(input.value, ''); assert.deepEqual(filters(controller), [], 'Escape clears the filter at once too')
 })
 
-test('a typed date writes the ISO day the native date input did, and emptying it removes the bound', async t => {
+test('two picked days of the calendar write the ISO days the native date inputs did', async t => {
   const { controller, container } = mount(t, { column: 'due', kind: 'date' })
-  const [from] = container.querySelectorAll('input')
-  type(from, '2026-02-03')
+  const days = Array.from(container.querySelectorAll('[data-scope="range-calendar"] [data-part="cell"]:not([data-outside-month]):not([aria-disabled="true"])'))
+  assert.ok(days.length >= 28, 'the calendar draws the days of a month')
+  days[2].click()
+  days[4].click()
   await settle()
-  assert.deepEqual(filters(controller), [{ id: 'due', predicate: 'between', value: { min: '2026-02-03' } }])
+  const [only] = filters(controller)
+  assert.equal(only.id, 'due')
+  assert.equal(only.predicate, 'between')
+  assert.match(only.value.min, /^\d{4}-\d{2}-\d{2}$/)
+  assert.match(only.value.max, /^\d{4}-\d{2}-\d{2}$/)
+  assert.ok(only.value.min < only.value.max)
 })
 
 test('the choice filter draws a radio for Any and for each option, writes the picked value and removes the filter on Any', async t => {

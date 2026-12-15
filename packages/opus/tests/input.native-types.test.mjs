@@ -15,7 +15,7 @@ const response = request => ({
   columnSchema: { revision: request.columnSchemaRevision, columns, headers: [] }, removedRowIDs: [],
 })
 
-test('the number range filter is two number fields and the date range filter two date fields with a calendar button', async () => {
+test('the number range filter is two number fields and the date range filter a range calendar', async () => {
   const control = props => renderToString(createSSRApp({
     setup() {
       const controller = useDataTable({ source: response })
@@ -28,6 +28,7 @@ test('the number range filter is two number fields and the date range filter two
   assert.deepEqual(renderedElements(number).filter(element => element.tag === 'input').map(element => element.attrs.get('type')), ['text', 'text'])
 
   const date = await control({ column: 'due', kind: 'date' })
-  assert.deepEqual(renderedElements(date).filter(element => element.tag === 'input').map(element => element.attrs.get('type')), ['text', 'text'])
-  assert.equal((date.match(/aria-haspopup="dialog"/g) ?? []).length, 2, 'each date field opens its own calendar')
+  assert.match(date, /data-scope="range-calendar"/)
+  assert.equal(renderedElements(date).filter(element => element.tag === 'input' && element.attrs.get('type') === 'text').length, 0, 'a date range has no field to type into')
+  assert.equal((date.match(/aria-haspopup="dialog"/g) ?? []).length, 0, 'the calendar is drawn in place, not behind a button')
 })
