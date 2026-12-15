@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { Palette, PanelsTopLeft, PanelTop, Workflow } from '@lucide/vue'
-import { onMounted, onUnmounted, shallowRef, useTemplateRef } from 'vue'
-import { styleTokens } from '@sectile/opus'
+import { nextTick, onMounted, onUnmounted, shallowRef, useTemplateRef } from 'vue'
+import { defineTheme } from '@sectile/opus'
 import { docsTopics } from '~/data/docs-navigation'
+import { derivation, tokenInfos } from '~/data/docs-tokens'
+import { readTokenValues } from '~/utils/token-values'
 
 const systemGuides = [
   { ...docsTopics.theming, icon: Palette },
@@ -11,37 +13,44 @@ const systemGuides = [
   { ...docsTopics.sharedOverlay, icon: PanelsTopLeft },
 ]
 
-const colors = [
-  { label: '강조', token: '--opus-color-accent' },
-  { label: '본문', token: '--opus-color-text' },
-  { label: '보조 텍스트', token: '--opus-color-text-muted' },
-  { label: '보조 표면', token: '--opus-color-surface-muted' },
-  { label: '테두리', token: '--opus-color-border' },
-  { label: '오류', token: '--opus-color-danger' },
-]
-
 const typeScale = [
+  { label: '큰 본문', token: '--opus-font-size-lg' },
   { label: '본문', token: '--opus-font-size-body' },
   { label: '작은 본문', token: '--opus-font-size-body-sm' },
   { label: '메타데이터', token: '--opus-font-size-metadata' },
+  { label: '캡션', token: '--opus-font-size-caption' },
 ]
 
-const tokenValues = shallowRef<Record<string, string>>({})
+const themable = tokenInfos.filter(({ theme }) => theme)
+const derived = themable.filter(({ kind, defaultValue }) => kind === 'color' && derivation(defaultValue))
+const summary = [
+  { count: themable.length - derived.length, label: '기준 토큰', text: 'defineTheme으로 바꾸는 값입니다. 기준 색상, 글꼴, 간격, 모서리와 크기가 여기에 속합니다.' },
+  { count: derived.length, label: '계산되는 색', text: 'hover, 눌림, 선택, 테두리처럼 기준색을 섞어 만듭니다. 기준색을 바꾸면 함께 따라 바뀌고, 직접 덮어쓸 수도 있습니다.' },
+  { count: tokenInfos.length - themable.length, label: '고정 토큰', text: '포커스 링, 스크롤바, 모션처럼 일관성이 앞서는 값입니다. 테마로 바꾸지 않습니다.' },
+]
+
+const lightScheme = defineTheme({ colorScheme: 'light' })
+const darkScheme = defineTheme({ colorScheme: 'dark' })
+const lightProbe = useTemplateRef<{ $el: HTMLElement }>('lightProbe')
+const darkProbe = useTemplateRef<{ $el: HTMLElement }>('darkProbe')
+const lightValues = shallowRef<Record<string, string>>({})
+const darkValues = shallowRef<Record<string, string>>({})
+const tokenValues = lightValues
 const preview = useTemplateRef<HTMLElement>('preview')
 let reducedMotion: MediaQueryList | undefined
 let observer: MutationObserver | undefined
 
 function readTokens() {
-  const element = preview.value
-  if (!element) return
-  const style = getComputedStyle(element)
-  tokenValues.value = Object.fromEntries(
-    Object.values(styleTokens).map(({ variable }) => [variable, style.getPropertyValue(variable).trim()]),
-  )
+  if (!lightProbe.value || !darkProbe.value) return
+  lightValues.value = readTokenValues(lightProbe.value.$el)
+  darkValues.value = readTokenValues(darkProbe.value.$el)
 }
 
-onMounted(() => {
+onMounted(async () => {
   readTokens()
+  // The color board and the table fill in after the tokens are read, so a link to a section waits for them.
+  await nextTick()
+  if (location.hash.startsWith('#design-')) document.getElementById(location.hash.slice(1))?.scrollIntoView()
   reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
   reducedMotion.addEventListener('change', readTokens)
   const scope = preview.value?.closest('[data-opus-theme]')
@@ -59,19 +68,27 @@ onUnmounted(() => {
 
 <template>
   <div ref="preview" class="design-overview">
+    <UIThemeProvider ref="lightProbe" :theme="lightScheme" class="design-overview__probe" hidden aria-hidden="true" />
+    <UIThemeProvider ref="darkProbe" :theme="darkScheme" class="design-overview__probe" hidden aria-hidden="true" />
+
+    <section aria-labelledby="design-structure">
+      <h2 id="design-structure" data-internal-heading tabindex="-1">토큰이 정해지는 방식</h2>
+      <p class="design-overview__lead">
+        모든 값은 <code>--opus-</code> CSS 변수입니다. 컴포넌트는 변수만 읽으므로, 값을 바꾸면 화면 전체가 함께 바뀝니다.
+        <UIAnchor to="/design-system/theming">색상과 아이콘 바꾸기</UIAnchor>
+      </p>
+      <dl class="design-structure">
+        <div v-for="item in summary" :key="item.label">
+          <dt><span class="design-structure__count">{{ item.count }}</span> {{ item.label }}</dt>
+          <dd>{{ item.text }}</dd>
+        </div>
+      </dl>
+    </section>
+
     <section aria-labelledby="design-colors">
       <h2 id="design-colors" data-internal-heading tabindex="-1">색상</h2>
-      <ul class="design-palette" role="list">
-        <li v-for="color in colors" :key="color.token" :title="color.token">
-          <span
-            class="design-palette__swatch"
-            :style="{ backgroundColor: `var(${color.token})` }"
-            aria-hidden="true"
-          ></span>
-          <span class="design-palette__label">{{ color.label }}</span>
-          <code class="design-palette__value">{{ tokenValues[color.token] }}</code>
-        </li>
-      </ul>
+      <p class="design-overview__lead">밝게와 어둡게 값을 나란히 봅니다. 왼쪽이 밝게, 오른쪽이 어둡게입니다. 시스템 모드는 운영체제 설정에 따라 둘 중 하나를 씁니다.</p>
+      <InternalTokenColors :light="lightValues" :dark="darkValues" />
     </section>
 
     <div class="design-overview__comparison">
@@ -99,7 +116,11 @@ onUnmounted(() => {
     </section>
     <InternalOverviewControls />
     <InternalOverviewStates />
-    <InternalOverviewTokens :token-values="tokenValues" />
+    <section aria-labelledby="design-tokens">
+      <h2 id="design-tokens" data-internal-heading tabindex="-1">전체 토큰</h2>
+      <p class="design-overview__lead">종류별로 거르거나 이름으로 찾습니다. 경로가 있는 토큰은 <code>defineTheme</code>의 <code>tokens</code>에 그대로 쓸 수 있습니다.</p>
+      <InternalTokenReference :light="lightValues" :dark="darkValues" />
+    </section>
     <section aria-labelledby="design-app-setup">
       <h2 id="design-app-setup" data-internal-heading tabindex="-1">앱에 기본 설정 적용하기</h2>
       <InternalGuideLinks :items="systemGuides" />
@@ -110,6 +131,7 @@ onUnmounted(() => {
 <style scoped>
 .design-overview {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: clamp(calc(var(--opus-space-md) * 6), 10vw, calc(var(--opus-space-md) * 8));
   padding-block-end: var(--opus-space-3xl);
 }
@@ -142,43 +164,47 @@ onUnmounted(() => {
   line-height: 1.25;
 }
 
-.design-palette {
+.design-overview__lead {
+  max-inline-size: 44rem;
+  margin: 0 0 var(--opus-space-xl);
+  color: var(--opus-color-text-muted);
+}
+
+.design-overview__probe {
+  display: none;
+}
+
+.design-structure {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr));
-  gap: var(--opus-space-lg) var(--opus-space-sm);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--opus-space-xl) var(--opus-space-3xl);
   margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
-.design-palette__swatch {
-  display: block;
-  block-size: clamp(3rem, 7vw, 5rem);
-  border-radius: var(--opus-radius-md);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--opus-color-text) 8%, transparent);
+.design-structure > div {
+  padding-block-start: var(--opus-space-md);
+  border-block-start: 2px solid var(--opus-color-accent);
 }
 
-.design-palette__label,
-.design-palette__value {
-  display: block;
-  overflow-wrap: anywhere;
+.design-structure dt {
+  font-size: var(--opus-font-size-lg);
+  font-weight: 700;
 }
 
-.design-palette__label {
-  margin-block-start: var(--opus-space-sm);
+.design-structure__count {
+  color: var(--opus-color-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.design-structure dd {
+  margin: var(--opus-space-xs) 0 0;
+  color: var(--opus-color-text-muted);
   font-size: var(--opus-font-size-body-sm);
-  font-weight: 650;
 }
 
-.design-palette__value,
 .design-type-scale code {
   color: var(--opus-color-text-muted);
   font: var(--opus-font-size-metadata)/var(--opus-line-height-body) var(--opus-font-mono);
-}
-
-.design-palette__value {
-  min-block-size: 1lh;
-  text-transform: uppercase;
 }
 
 .design-type-scale {
