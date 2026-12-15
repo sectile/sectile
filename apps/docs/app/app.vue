@@ -21,7 +21,7 @@ import { items as publicApiItems } from '#build/docs-public-api.js'
 
 const route = useRoute()
 const { app: { baseURL }, public: { siteUrl } } = useRuntimeConfig()
-const brandMark = `${baseURL}opus-icon.svg`
+const brandMark = `${baseURL}android-chrome-192x192.png`
 const documentContent = useTemplateRef<HTMLElement>('documentContent')
 const sidebar = useTemplateRef<InstanceType<typeof UIDashboardSidebar>>('sidebar')
 const navbar = useTemplateRef<InstanceType<typeof UIDashboardNavbar>>('navbar')
@@ -105,7 +105,10 @@ useHead(() => ({
   title: title.value ? `${title.value} | Sectile Opus` : 'Sectile Opus',
   style: [{ id: 'docs-document-layout', textContent: documentLayout }],
   link: [
-    { rel: 'icon', type: 'image/svg+xml', sizes: 'any', href: brandMark },
+    { rel: 'icon', href: `${baseURL}favicon.ico`, sizes: 'any' },
+    { rel: 'icon', type: 'image/png', href: `${baseURL}favicon-32x32.png`, sizes: '32x32' },
+    { rel: 'icon', type: 'image/png', href: `${baseURL}favicon-16x16.png`, sizes: '16x16' },
+    { rel: 'apple-touch-icon', href: `${baseURL}apple-touch-icon.png`, sizes: '180x180' },
     ...(canonical.value ? [{ rel: 'canonical' as const, href: canonical.value }] : []),
   ],
   htmlAttrs: {
