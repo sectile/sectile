@@ -40,6 +40,7 @@ const fileSelectionHandlers = defineComponentHandlers('TreeView', {
       <UITreeView
         label="예제 파일"
         selection-mode="single"
+        flush
         :nodes="tree.nodes"
         :default-expanded-values="tree.folders"
         :model-value="[selectedFile.path]"

@@ -4549,7 +4549,7 @@
       "detector": "derived-index-construction",
       "category": "discarded-canonical-index",
       "path": "packages/opus/src/components/hierarchical/tree-choice.composition.ts",
-      "line": 39,
+      "line": 45,
       "evidence": "new Map(nodes().map(",
       "rule": "opus-audit-migration",
       "classification": "migration-required",

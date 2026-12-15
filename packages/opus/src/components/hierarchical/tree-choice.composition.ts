@@ -15,7 +15,13 @@ import { UICheckboxTreeGroup, UITreeViewGroup } from './tree-groups'
 type LabeledTreeRoot<Root> = Root extends abstract new (...args: never[]) => infer Instance
   ? Instance extends { $props: infer Props }
     ? new () => Omit<Instance, '$props' | '$slots'> & {
-      $props: Omit<Props, 'asChild'> & { nodes: readonly LabeledTreeNode[]; size?: ControlSize; unmountOnExit?: boolean } &
+      $props: Omit<Props, 'asChild'> & {
+        nodes: readonly LabeledTreeNode[]
+        size?: ControlSize
+        /** 단독 상자 모양의 테두리와 모서리를 없애, 패널이나 열 안에 맞춰 넣을 때 씁니다. */
+        flush?: boolean
+        unmountOnExit?: boolean
+      } &
         (Root extends typeof CheckboxTreeRoot ? FormControlProps : object)
       $slots: { item?(state: { id: string; label: string }): VNodeChild }
     }
@@ -31,7 +37,7 @@ function createTreeChoice<Root extends typeof CheckboxTreeRoot | typeof TreeView
     name,
     inheritAttrs: false,
     __sectileFormLabelMode: root === CheckboxTreeRoot ? 'labelledby' : undefined,
-    props: { size: controlSizeProp, unmountOnExit: Boolean },
+    props: { size: controlSizeProp, flush: Boolean, unmountOnExit: Boolean },
     setup(props, { attrs, slots, expose }) {
       const handle = shallowRef<{ element?: HTMLElement | null; focus?(options?: FocusOptions): void }>()
       const messages = useMessages('hierarchical', hierarchicalMessages)
@@ -62,7 +68,7 @@ function createTreeChoice<Root extends typeof CheckboxTreeRoot | typeof TreeView
           children: state.getChildren,
           isBranch: state.isBranch,
         }) }
-        const sizeAttrs = props.size && controlRecipe({ size: props.size }).root
+        const sizeAttrs = { ...props.size && controlRecipe({ size: props.size }).root, ...props.flush && { 'data-flush': '' } }
         if (!renderForm) return h(root as Component, { ...attrs, ...sizeAttrs, asChild: false, ref: handle }, content)
         const { name: _name, form: _form, required: _required, ...visual } = attrs
         return renderForm(metadata => h(root as Component, {
