@@ -271,10 +271,7 @@
 }
 
 [data-opus-button-context="column-action"][data-opus-style-role="button"][data-opus-style-slot="root"]:is([data-active], [aria-expanded="true"], [aria-pressed="true"]) {
-  --opus-button-fill: var(--opus-color-accent-soft);
   --opus-button-ink: var(--opus-color-accent);
-  --opus-button-hover: var(--opus-button-fill);
-  --opus-button-pressed: var(--opus-button-fill);
 }
 
 [data-opus-button-context="inset"] [data-opus-style-role="button"][data-opus-style-slot="root"]:not(.opus-clear-button) {

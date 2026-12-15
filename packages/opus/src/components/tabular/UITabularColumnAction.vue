@@ -53,7 +53,8 @@ const { valueKind = 'other' } = defineProps<{
 
 <style>
 .opus-tabular-column-action {
-  --opus-control-size-height: var(--opus-tabular-action-size, var(--opus-control-height-small));
+  /* No taller than the title's line, so a header with actions is as high as one without. */
+  --opus-control-size-height: 1.125rem;
   --opus-control-size-padding-block: 0px;
   --opus-control-size-radius: var(--opus-radius-sm);
 
@@ -61,6 +62,7 @@ const { valueKind = 'other' } = defineProps<{
   --opus-control-size-icon: 0.875rem;
 
   flex: none;
+  vertical-align: middle;
   min-inline-size: var(--opus-control-size-height);
   color: var(--opus-color-text-muted);
 }
