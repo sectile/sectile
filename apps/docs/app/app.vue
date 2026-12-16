@@ -311,27 +311,6 @@ body {
   min-inline-size: 0;
 }
 
-/* A visitor who saved a collapsed sidebar receives expanded markup; until the saved state is applied, keep the
-   collapsed column width and hide the sidebar body so the page does not jump when it hydrates. */
-@container opus-dashboard (inline-size > 42rem) {
-  html[data-docs-sidebar-pending] .internal-dashboard .opus-dashboard__layout--with-sidebar {
-    grid-template-columns: var(--opus-dashboard-sidebar-rail-width) minmax(0, 1fr);
-  }
-}
-
-html[data-docs-sidebar-pending] .internal-section-sidebar :is(.internal-brand__wordmark, .opus-dashboard-nav-item__label, .opus-dashboard-nav-group__heading, .opus-dashboard-sidebar__toggle, .opus-dashboard-sidebar__bottom) {
-  visibility: hidden;
-}
-
-html[data-docs-sidebar-pending] .internal-section-sidebar .opus-dashboard-nav-item > .opus-dashboard-nav-item__entry > .opus-dashboard-nav-item__action {
-  padding-inline: max(0px, calc((var(--opus-dashboard-sidebar-rail-width) - 2 * var(--opus-space-md) - var(--opus-frame-border-width) - var(--opus-dashboard-nav-media-size)) / 2)) 0;
-}
-
-/* The saved collapsed state is applied while the sidebar is hidden, so its collapse transitions must not play on reveal. */
-html[data-docs-sidebar-pending] .internal-dashboard :is(.opus-dashboard__layout, .internal-section-sidebar, .internal-section-sidebar *) {
-  transition: none !important;
-}
-
 /* A visitor who saved another appearance sees nothing until it is applied, instead of the default one for a moment. */
 html[data-docs-appearance-pending] body {
   visibility: hidden;

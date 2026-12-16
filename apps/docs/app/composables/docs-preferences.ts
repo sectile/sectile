@@ -1,3 +1,4 @@
+import { sidebarCollapsedRestoreAttribute } from '@sectile/opus'
 import { computed, nextTick, ref } from 'vue'
 import { defaultInternalAppearance, docsAppearanceOptions, type InternalAppearance } from '~/data/docs-appearance'
 
@@ -38,12 +39,12 @@ export function useInternalPreferences(path: string) {
   const useSavedSidebar = ref(false)
   const useSavedAppearance = ref(false)
   // Static pages are generated without the cookie, so they always arrive expanded and with the default appearance.
-  // Before the first paint, a visitor who saved a collapsed sidebar gets the collapsed column width and a hidden
-  // sidebar body, and one who saved another appearance gets the saved color scheme and a hidden page (see the app
+  // Before the first paint, a visitor who saved a collapsed sidebar gets the restore marker the dashboard renders
+  // collapsed, and one who saved another appearance gets the saved color scheme and a hidden page (see the app
   // styles). The markers are removed once the saved state is applied.
   useHead({
     script: [{
-      innerHTML: `try{var m=document.cookie.match(/(?:^|; )docs-preferences=([^;]*)/);if(m){var c=JSON.parse(decodeURIComponent(m[1])),r=document.documentElement,a=c.appearance,d=${JSON.stringify(defaultInternalAppearance)};if(c.sidebarCollapsed===true)r.setAttribute('data-docs-sidebar-pending','');if(a){if(a.theme==='dark')r.setAttribute('data-internal-theme','dark');for(var k in d)if(a[k]&&a[k]!==d[k]){r.setAttribute('data-docs-appearance-pending','');break}}}}catch(e){}`,
+      innerHTML: `try{var m=document.cookie.match(/(?:^|; )docs-preferences=([^;]*)/);if(m){var c=JSON.parse(decodeURIComponent(m[1])),r=document.documentElement,a=c.appearance,d=${JSON.stringify(defaultInternalAppearance)};if(c.sidebarCollapsed===true)r.setAttribute('${sidebarCollapsedRestoreAttribute}','');if(a){if(a.theme==='dark')r.setAttribute('data-internal-theme','dark');for(var k in d)if(a[k]&&a[k]!==d[k]){r.setAttribute('data-docs-appearance-pending','');break}}}}catch(e){}`,
       tagPosition: 'head',
     }],
   })
@@ -52,7 +53,7 @@ export function useInternalPreferences(path: string) {
     useSavedAppearance.value = true
     // The saved state is rendered and painted once with transitions off, so no collapse transition starts on reveal.
     void nextTick(() => requestAnimationFrame(() => requestAnimationFrame(() => {
-      document.documentElement.removeAttribute('data-docs-sidebar-pending')
+      document.documentElement.removeAttribute(sidebarCollapsedRestoreAttribute)
       document.documentElement.removeAttribute('data-docs-appearance-pending')
     })))
   })
