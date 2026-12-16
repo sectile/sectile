@@ -240,7 +240,9 @@ async function checkStaticAssets() {
 }
 
 function checkDocumentShell(path: string, html: string) {
-  if (!/<button\b[^>]*\saria-controls="internal-section-sidebar"/.test(html) || !html.includes('id="internal-section-sidebar"')) {
+  const toggle = /<button\b[^>]*\bopus-dashboard-sidebar__collapse\b[^>]*>/.exec(html)?.[0]
+  const navigation = toggle && /\saria-controls="([^"]+)"/.exec(toggle)?.[1]
+  if (!navigation || !html.includes(`id="${navigation}"`)) {
     failures.push(`${path} has no initial sidebar toggle with a navigation target`)
   }
 

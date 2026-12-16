@@ -5,7 +5,7 @@ import {
   koMessages,
   OverflowText,
 } from '@sectile/opus'
-import { Blocks, BookOpen, Braces, LayoutDashboard, MonitorPlay, Palette, PanelLeftClose, PanelLeftOpen } from '@lucide/vue'
+import { Blocks, BookOpen, Braces, LayoutDashboard, MonitorPlay, Palette } from '@lucide/vue'
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { catalogBySlug } from '~/data/catalog'
 import { relatedComponents } from '~/data/catalog-navigation'
@@ -25,10 +25,8 @@ const brandMark = `${baseURL}logo.svg`
 const documentContent = useTemplateRef<HTMLElement>('documentContent')
 const sidebar = useTemplateRef<InstanceType<typeof UIDashboardSidebar>>('sidebar')
 const navbar = useTemplateRef<InstanceType<typeof UIDashboardNavbar>>('navbar')
-const sidebarToggleTarget = useTemplateRef<HTMLSpanElement>('sidebarToggleTarget')
 const { sidebarCollapsed, appearance, documentTheme } = useInternalPreferences(baseURL)
 const theme = computed(() => docsTheme(appearance.value))
-const sidebarToggleLabel = computed(() => sidebarCollapsed.value ? '문서 탐색 펼치기' : '문서 탐색 접기')
 const sidebarHeight = ref<number>()
 const measuredScrollPadding = ref<number>()
 const mounted = ref(false)
@@ -134,7 +132,7 @@ onMounted(() => { mounted.value = true })
     :style="sidebarHeight === undefined ? undefined : { '--internal-sidebar-height': `${sidebarHeight}px` }">
     <template #sidebar>
       <UIDashboardSidebar id="internal-section-sidebar" ref="sidebar" label="문서 탐색" class="internal-section-sidebar"
-        :toggle-target="sidebarToggleTarget" :toggle-button-style="docsHeaderButton">
+        toggle-placement="bottom" :toggle-button-style="docsHeaderButton">
         <template #header>
           <UIAnchor class="internal-brand" to="/">
             <img :src="brandMark" alt="" width="24" height="24" />
@@ -156,13 +154,6 @@ onMounted(() => { mounted.value = true })
     <UIDashboardPanel as="main" class="internal-main" sticky-header>
       <template #header>
         <UIDashboardNavbar ref="navbar" class="internal-navbar">
-          <template #leading>
-            <span ref="sidebarToggleTarget" class="internal-sidebar-toggle">
-              <UIButton v-if="!sidebarToggleTarget" v-bind="docsHeaderButton" layout="neutral-icon"
-                :icon="sidebarCollapsed ? PanelLeftOpen : PanelLeftClose" :label="sidebarToggleLabel" :title="sidebarToggleLabel"
-                :aria-expanded="!sidebarCollapsed" aria-controls="internal-section-sidebar" />
-            </span>
-          </template>
           <nav aria-label="현재 위치" class="internal-location opus-control-text" data-opus-control-size="sm">
             <UIAnchor v-if="route.path !== section.path" :to="section.path">{{ section.title }}</UIAnchor>
             <span v-else>{{ section.title }}</span>
@@ -343,16 +334,6 @@ html[data-docs-appearance-pending] body {
   min-block-size: 100%;
 }
 
-.opus-dashboard__sidebar > .internal-section-sidebar .opus-dashboard-sidebar__collapse {
-  display: none;
-}
-
-.internal-sidebar-toggle {
-  display: inline-grid;
-  place-items: center;
-  min-inline-size: var(--opus-control-height-sm);
-}
-
 @container opus-dashboard-panel (inline-size > 42rem) {
   .internal-main.opus-dashboard-panel[data-sidebar] {
     > .opus-dashboard-panel__header[data-sticky] { grid-column: 2; }
@@ -364,6 +345,11 @@ html[data-docs-appearance-pending] body {
     position: sticky;
     inset-block-start: var(--opus-dashboard-frame-offset, 0px);
     block-size: var(--opus-dashboard-available-height);
+  }
+
+  /* The navigation column starts at the frame's top corner here, so it follows the frame's radius like it does at the bottom. */
+  .internal-main > .opus-dashboard-panel__sidebar {
+    --opus-dashboard-panel-sidebar-start-corner: var(--opus-radius-lg);
   }
 }
 
@@ -455,12 +441,6 @@ html[data-docs-appearance-pending] body {
 .internal-document [data-internal-heading]:focus-visible {
   outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
   outline-offset: var(--opus-space-2xs);
-}
-
-@container opus-dashboard (inline-size <= 42rem) {
-  .internal-navbar > .opus-dashboard-navbar__leading {
-    display: none;
-  }
 }
 
 @media (width <= 42rem) {
