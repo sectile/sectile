@@ -195,6 +195,26 @@ test('closeAfter resolves at once when the overlay has no exit to wait for', asy
   detach()
 })
 
+test('a synchronous pending subscriber cannot start new work while close cancels closeAfter', async () => {
+  const { runs, work } = deferredWork()
+  const { controller, runtime, port, detach } = await openedController()
+  const restarts = []
+  const stop = watch(controller.pending, pending => {
+    if (!pending) restarts.push(controller.closeAfter(work))
+  }, { flush: 'sync' })
+
+  const saving = controller.closeAfter(work)
+  assert.equal(runs[0].input, undefined)
+  const closing = controller.close()
+  assert.deepEqual(await saving, { status: 'canceled' })
+  assert.equal(runs.length, 1)
+  assert.deepEqual(await Promise.all(restarts), [{ status: 'busy' }])
+  runtime.afterClose(port)
+  await closing
+  stop()
+  detach()
+})
+
 test('a failed closeAfter stays open with its error and a later attempt clears it', async () => {
   const { runs, work } = deferredWork()
   const { controller, runtime, port, detach } = await openedController()

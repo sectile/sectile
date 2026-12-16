@@ -12,7 +12,7 @@
         <div><dt><code>requestOpen(input)</code></dt><dd>스크립트에서 같은 준비 절차를 시작합니다. 결과로 <code>accepted</code>(열림), <code>failed</code>, <code>canceled</code>, <code>busy</code>(다른 데이터로 열려 있거나 닫는 중), <code>unavailable</code>(연결한 오버레이를 표시할 수 없음) 중 하나를 받습니다.</dd></div>
         <div><dt><code>key</code></dt><dd>같은 키의 요청은 진행 중인 준비 하나로 합칩니다. 다른 키로 요청하면 이전 준비를 취소합니다.</dd></div>
         <div><dt><code>triggerInput</code></dt><dd><code>trigger-label</code>이나 <code>#trigger</code> 슬롯의 기본 트리거로 열 때 <code>load</code>에 전달할 값을 읽습니다.</dd></div>
-        <div><dt><code>pending</code>, <code>error</code></dt><dd>준비 중인지와 마지막 실패 원인을 읽습니다.</dd></div>
+        <div><dt><code>pending</code>, <code>error</code></dt><dd>준비하거나 <code>closeAfter</code> 작업을 처리하는 중인지와, 마지막 실패 원인을 읽습니다.</dd></div>
       </dl>
       <ul class="internal-guide-list">
         <li>연결한 버튼이 화면에 보이지 않으면 화면 아래쪽 끝에 진행 안내와 취소 버튼을 표시합니다. <code>messages</code>로 안내 문구를 바꿀 수 있습니다.</li>
@@ -35,9 +35,9 @@
         <div><dt>작업하는 동안</dt><dd><code>pending</code>이 <code>true</code>입니다. <kbd>Escape</kbd>, 바깥 클릭, 밀어서 닫기, 기본 닫기 버튼으로는 닫히지 않으며 기본 닫기 버튼은 비활성화됩니다.</dd></div>
         <div><dt>성공하면</dt><dd>닫는 애니메이션까지 마친 뒤 <code>accepted</code>와 작업 결과 <code>data</code>를 반환합니다. 닫는 동안에는 <code>pending</code>이 유지되고, 다시 열거나 <code>closeAfter</code>를 호출하면 <code>busy</code>를 받습니다. 동작 줄이기 설정에서는 애니메이션 없이 바로 닫습니다.</dd></div>
         <div><dt>실패하면</dt><dd>창을 연 채로 <code>failed</code>를 반환하고 <code>error</code>에 원인을 남깁니다. 다음 <code>closeAfter</code>를 호출하면 <code>error</code>를 비웁니다.</dd></div>
-        <div><dt>취소하면</dt><dd>작업 중에 <code>close()</code>나 슬롯의 <code>close</code>를 호출하거나 오버레이가 사라지면 작업의 <code>signal</code>을 중단하고 <code>canceled</code>를 반환합니다.</dd></div>
+        <div><dt>취소하면</dt><dd>작업 중에 <code>close()</code>, 슬롯의 <code>close</code>, 컴포넌트 ref의 <code>requestClose()</code>를 호출하거나, 바깥 오버레이가 닫히거나, 오버레이가 사라지면 작업의 <code>signal</code>을 중단하고 <code>canceled</code>를 반환합니다.</dd></div>
       </dl>
-      <p>창이 열려 있지 않으면 <code>unavailable</code>을, 이미 다른 작업을 실행하고 있으면 <code>busy</code>를 받습니다. <UIAnchor to="/components/dialog#dialog-async">대화상자 예제</UIAnchor>에서 저장이 끝난 뒤 닫히는 흐름을 확인할 수 있습니다.</p>
+      <p>다른 작업을 실행하거나, 열 데이터를 준비하거나, 닫는 중이면 <code>busy</code>를 받습니다. 그 밖에 창이 열려 있지 않으면 <code>unavailable</code>을 받습니다. 입력이 필요 없는 작업은 <code>closeAfter(work)</code>처럼 입력을 생략할 수 있습니다. <UIAnchor to="/components/dialog#dialog-async">대화상자 예제</UIAnchor>에서 저장이 끝난 뒤 닫히는 흐름을 확인할 수 있습니다.</p>
     </section>
 
     <section aria-labelledby="panel-overlays">

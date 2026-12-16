@@ -121,6 +121,7 @@ function withPanelComposition<Props>(root: Component, parts: {
         return hover
       }
       let admitted = false
+      let closeReason: string | undefined
       let beforeOpen: HTMLElement | undefined
       let rootKey = 0
       const preparationAnchor = shallowRef<HTMLElement>()
@@ -181,6 +182,8 @@ function withPanelComposition<Props>(root: Component, parts: {
       expose({ requestClose: () => { void close() } })
 
       function requestChange(value: boolean) {
+        const reason = closeReason
+        closeReason = undefined
         if (!props.controller) {
           if (popoverOpen) return popoverOpen.set(value)
           return emit('update:open', value)
@@ -188,8 +191,9 @@ function withPanelComposition<Props>(root: Component, parts: {
         const current = runtime.value
         if (!current) return
         if (value) return current.trigger.invoke(trigger.claimTrigger() ?? trigger.defaultTrigger())
-        // Escape, outside interaction, close buttons and swipes wait for `closeAfter` work to settle.
-        if (!current.settling.value) return close()
+        // Escape, outside interaction, close buttons, swipes and trigger toggles (reported as `programmatic`)
+        // wait for `closeAfter` work to settle; a closing ancestor layer cancels the work instead.
+        if (!current.settling.value || reason === 'ancestor-closed') return close()
       }
 
       return () => {
@@ -234,6 +238,8 @@ function withPanelComposition<Props>(root: Component, parts: {
           ref: handle,
           key: rootKey,
           'onUpdate:open': requestChange,
+          // The root reports the reason synchronously before the `update:open` it belongs to.
+          onCloseRequest(reason: string) { closeReason = reason },
           onAfterClose() {
             admitted = false
             current?.afterClose(port)

@@ -12,6 +12,9 @@ export type OverlayOpenOutcome<Data> =
 /** Outcome of `closeAfter`: `accepted` carries the work result once the overlay finished closing. */
 export type OverlayCloseOutcome<Result> = OverlayOpenOutcome<Result>
 
+// Work that accepts `undefined` (or takes no input) can be passed without an input.
+type CloseAfterInput<WorkInput> = undefined extends WorkInput ? [input?: WorkInput] : [input: WorkInput]
+
 export type OverlayView<Data> =
   | { readonly open: false; readonly ready: false; readonly data: undefined }
   | { readonly open: boolean; readonly ready: true; readonly data: Data; readonly source?: ActionSource | undefined }
@@ -77,7 +80,7 @@ export interface OverlayController<Input, Data> {
    * Runs `work` while the open overlay refuses user dismissal, then closes it through its exit motion.
    * A failure keeps the overlay open and sets `error`; `close()` or unmounting cancels the work.
    */
-  closeAfter<WorkInput, Result>(work: AsyncWork<WorkInput, Result>, input: WorkInput): Promise<OverlayCloseOutcome<Awaited<Result>>>
+  closeAfter<WorkInput, Result>(work: AsyncWork<WorkInput, Result>, ...input: CloseAfterInput<WorkInput>): Promise<OverlayCloseOutcome<Awaited<Result>>>
   close(): Promise<void>
   readonly [overlayRuntime]: OverlayRuntime<Data>
 }
@@ -116,7 +119,6 @@ export function useOverlay<Input, Data>(options: OverlayOptions<Input, Data>): O
   function close(): Promise<void> {
     if (closing.value) return closing.value.outcome
     const settle = settles.take()
-    if (settle) settling.value = undefined
     const request = requests.take()
     const current = view.value
     const port = display.value
@@ -126,6 +128,8 @@ export function useOverlay<Input, Data>(options: OverlayOptions<Input, Data>): O
     feedback.value = undefined
     error.value = undefined
     if (current.ready) view.value = { ...current, open: false }
+    // Cleared after `closing` is set, so a synchronous `pending` subscriber cannot start new work here.
+    if (settle) settling.value = undefined
     settle?.cancel()
     request?.cancel()
     if (!current.ready || !port?.available() || !port.presented()) finishClose()
@@ -213,8 +217,9 @@ export function useOverlay<Input, Data>(options: OverlayOptions<Input, Data>): O
     return outcome
   }
 
-  function closeAfter<WorkInput, Result>(work: AsyncWork<WorkInput, Result>, input: WorkInput): Promise<OverlayCloseOutcome<Awaited<Result>>> {
+  function closeAfter<WorkInput, Result>(work: AsyncWork<WorkInput, Result>, ...args: CloseAfterInput<WorkInput>): Promise<OverlayCloseOutcome<Awaited<Result>>> {
     type Outcome = OverlayCloseOutcome<Awaited<Result>>
+    const input = args[0] as WorkInput
     if (disposed || !display.value) return Promise.resolve({ status: 'unavailable' })
     if (closing.value || settling.value || requests.current) return Promise.resolve({ status: 'busy' })
     if (!view.value.open) return Promise.resolve({ status: 'unavailable' })
@@ -227,8 +232,8 @@ export function useOverlay<Input, Data>(options: OverlayOptions<Input, Data>): O
       // A canceled request already resolved its outcome from `close()`.
       if (!request.release()) return
       if (result.status !== 'succeeded') {
-        settling.value = undefined
         if (result.status === 'failed') error.value = result.error
+        settling.value = undefined
         finish(result.status === 'failed' ? result : { status: 'canceled' })
         return
       }
