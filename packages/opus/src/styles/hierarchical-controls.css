@@ -31,10 +31,6 @@
   --opus-tree-leading-size: calc(var(--opus-control-size-height, var(--opus-control-height-sm)) - 2 * var(--opus-frame-padding));
 }
 
-:where([data-scope="tree-select"])[data-part="item"] {
-  --opus-tree-leading-size: var(--opus-icon-frame-size);
-}
-
 .opus-tree-item__leaf {
   --opus-icon-frame-size: var(--opus-tree-leading-size);
   color: var(--opus-color-text-muted);
@@ -48,15 +44,9 @@
   color: var(--opus-color-text-muted);
 }
 
-/* A tree view leaf keeps the slot that aligns its label with its siblings' but draws no marker; a tree select keeps its dot. */
-:where([data-scope="tree-select"])[data-part="item"] > .opus-tree-item__leaf[data-leaf-dot],
-:where([data-scope="tree-select"])[data-part="item"]:not(:has(> :is([data-part="disclosure"], .opus-tree-item__leaf)))::before {
-  background-image: var(--opus-tree-leaf-marker);
-}
-
-/* A tree view leaf without an icon is a short tick from its group's guide line to the label. A leaf outside any group has
-   nothing to connect to and takes no space. */
-:where([data-scope="tree-view"])[data-part="item"] > .opus-tree-item__leaf[data-leaf-dot] {
+/* A leaf without an icon is a short tick from its group's guide line to the label, in a tree view and a tree select alike.
+   A leaf outside any group has nothing to connect to and takes no space. */
+:where([data-scope="tree-view"], [data-scope="tree-select"])[data-part="item"] > .opus-tree-item__leaf[data-leaf-dot] {
   inline-size: 0;
   block-size: 0;
   min-inline-size: 0;
@@ -64,7 +54,7 @@
   margin-inline-end: calc(-1 * var(--opus-space-sm));
 }
 
-:where([data-scope="tree-view"])[data-part="group"] :where([data-scope="tree-view"])[data-part="item"] > .opus-tree-item__leaf[data-leaf-dot] {
+:where([data-scope="tree-view"], [data-scope="tree-select"])[data-part="group"] :where([data-scope="tree-view"], [data-scope="tree-select"])[data-part="item"] > .opus-tree-item__leaf[data-leaf-dot] {
   inline-size: 0.75rem;
   align-self: center;
   margin-inline: calc(-1 * (var(--opus-space-xs) + var(--opus-frame-padding))) 0;
@@ -72,7 +62,7 @@
 }
 
 /* The branch toggle and the leaf slot hug the icon, so nested rows indent by less. */
-:where([data-scope="tree-view"])[data-part="item"] {
+:where([data-scope="tree-view"], [data-scope="tree-select"])[data-part="item"] {
   --opus-tree-leading-size: calc(var(--opus-control-size-icon, 1rem) + 2 * var(--opus-space-xs));
 }
 
