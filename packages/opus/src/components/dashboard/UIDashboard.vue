@@ -240,6 +240,20 @@ const dashboardRecipe = defineRecipe({
     border-start-start-radius: var(--opus-dashboard-panel-sidebar-start-corner, 0);
     border-end-start-radius: var(--opus-radius-lg);
   }
+
+  /* A navigation component paints its own surface, so the wrapper's must not show behind its rounded corners. */
+  .opus-dashboard[data-variant="inset"] > .opus-dashboard__layout > .opus-dashboard__content > .opus-dashboard__primary >
+    :deep(.opus-dashboard-panel[data-sidebar] > .opus-dashboard-panel__sidebar:has(> .opus-dashboard-sidebar)) {
+    background: none;
+  }
+
+  /* A sticky navigation stays at the frame while the panel scrolls, so its own surface needs the corners too. */
+  .opus-dashboard[data-variant="inset"] > .opus-dashboard__layout > .opus-dashboard__content > .opus-dashboard__primary >
+    :deep(.opus-dashboard-panel[data-sidebar] > .opus-dashboard-panel__sidebar > .opus-dashboard-sidebar) {
+    overflow: clip;
+    border-start-start-radius: var(--opus-dashboard-panel-sidebar-start-corner, 0);
+    border-end-start-radius: var(--opus-radius-lg);
+  }
 }
 
 @container opus-dashboard (inline-size <= 42rem) {
