@@ -50,10 +50,11 @@ export function useInternalPreferences(path: string) {
   onNuxtReady(() => {
     useSavedSidebar.value = true
     useSavedAppearance.value = true
-    void nextTick(() => {
+    // The saved state is rendered and painted once with transitions off, so no collapse transition starts on reveal.
+    void nextTick(() => requestAnimationFrame(() => requestAnimationFrame(() => {
       document.documentElement.removeAttribute('data-docs-sidebar-pending')
       document.documentElement.removeAttribute('data-docs-appearance-pending')
-    })
+    })))
   })
   const sidebarCollapsed = computed({
     get: () => useSavedSidebar.value ? savedSidebarCollapsed.value : initialSidebarCollapsed.value,

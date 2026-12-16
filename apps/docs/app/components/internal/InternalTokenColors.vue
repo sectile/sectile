@@ -22,8 +22,9 @@ const rows = (names: readonly string[]) => names.map((name) => {
       <ul role="list" class="token-colors__rows">
         <li v-for="row in rows(group.names)" :key="row.variable">
           <div class="token-colors__chips" aria-hidden="true">
-            <span class="token-colors__chip token-colors__chip--light" :style="{ backgroundColor: light[row.variable] }"></span>
-            <span class="token-colors__chip token-colors__chip--dark" :style="{ backgroundColor: dark[row.variable] }"></span>
+            <!-- A pinned color scheme resolves the token in the stylesheet, so the chips paint before the values are read. -->
+            <span class="token-colors__chip token-colors__chip--light" data-opus-color-scheme="light" :style="{ backgroundColor: `var(${row.variable})` }"></span>
+            <span class="token-colors__chip token-colors__chip--dark" data-opus-color-scheme="dark" :style="{ backgroundColor: `var(${row.variable})` }"></span>
           </div>
           <div class="token-colors__meta">
             <code class="token-colors__name">{{ row.path }}</code>
