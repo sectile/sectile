@@ -290,11 +290,11 @@
   color: var(--opus-color-text-muted);
 }
 
-/* The previous and next actions share one row below the panel body, at its end. */
+/* The previous and next actions share one row below the panel body: previous at the start, next at the end. */
 :where(.opus-stepper__actions) {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: var(--opus-space-sm);
   margin-block-start: var(--opus-space-md);
 }
