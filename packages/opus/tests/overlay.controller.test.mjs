@@ -137,6 +137,34 @@ test('disposing the overlay while resolving a key prevents the load', async () =
   assert.equal(controller.pending.value, false)
 })
 
+test('an overlay without load opens with its input as data, and its trigger needs no input', async () => {
+  const warn = console.warn
+  const warnings = []
+  console.warn = message => warnings.push(message)
+  try {
+    const controller = useOverlay()
+    const runtime = controller[overlayRuntime]
+    const port = { available: () => true, presented: () => false }
+    const detach = runtime.attach(port)
+    assert.deepEqual(await controller.requestOpen('note'), { status: 'accepted', data: 'note' })
+    assert.deepEqual(runtime.view.value.data, 'note')
+    await controller.close()
+    assert.deepEqual(await runtime.trigger.invoke(), { status: 'accepted', data: undefined })
+    assert.equal(controller.open.value, true)
+    detach()
+
+    for (const options of [{ load: id => id }, { key: id => id }]) {
+      const typed = useOverlay(options)
+      const detachTyped = typed[overlayRuntime].attach(port)
+      assert.deepEqual(await typed[overlayRuntime].trigger.invoke(), { status: 'unavailable' })
+      detachTyped()
+    }
+    assert.equal(warnings.length, 2, 'overlays that read an input still ask for triggerInput')
+  } finally {
+    console.warn = warn
+  }
+})
+
 function deferredWork() {
   const runs = []
   const work = (input, { signal }) => new Promise((resolve, reject) => runs.push({ input, signal, resolve, reject }))

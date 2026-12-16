@@ -47,11 +47,18 @@ export interface OverlayMessages {
 }
 
 export interface OverlayOptions<Input, Data> {
+  /** Prepares the data before the overlay opens. */
   readonly load: AsyncWork<Input, Data>
   readonly triggerInput?: () => Input
   readonly key?: (input: Input) => string | number
   readonly messages?: OverlayMessages
 }
+
+/** Options of an overlay that opens without `load`: its data is the input it opens with. */
+type OverlayInputOptions<Input> = { readonly load?: undefined; readonly messages?: OverlayMessages } & (
+  | { readonly triggerInput: () => Input; readonly key?: (input: Input) => string | number }
+  | { readonly triggerInput?: () => Input; readonly key: (input: Input) => string | number }
+)
 
 interface OverlayRuntime<Data> {
   readonly view: Readonly<Ref<OverlayView<Data>>>
@@ -74,7 +81,7 @@ export interface OverlayController<Input, Data> {
   readonly open: Readonly<Ref<boolean>>
   readonly pending: Readonly<Ref<boolean>>
   readonly error: Readonly<Ref<unknown>>
-  requestOpen(input: Input, source?: ActionSource): Promise<OverlayOpenOutcome<Data>>
+  requestOpen(...args: undefined extends Input ? [input?: Input, source?: ActionSource] : [input: Input, source?: ActionSource]): Promise<OverlayOpenOutcome<Data>>
   bind(readInput: () => Input): ActionBinding
   /**
    * Runs `work` while the open overlay refuses user dismissal, then closes it through its exit motion.
@@ -94,8 +101,20 @@ interface OpenRequestDetails<Data> {
 
 const closed = { open: false, ready: false, data: undefined } as const
 
-export function useOverlay<Input, Data>(options: OverlayOptions<Input, Data>): OverlayController<Input, Awaited<Data>> {
+/** Opens without input or preparation, for an overlay that only needs `closeAfter`. */
+export function useOverlay(options?: { readonly load?: undefined; readonly messages?: OverlayMessages }): OverlayController<undefined, undefined>
+/** Opens without preparation; the data is the input from `triggerInput`, `bind` or `requestOpen`. */
+export function useOverlay<Input>(options: OverlayInputOptions<Input>): OverlayController<Input, Awaited<Input>>
+/** Runs `load` with the input and opens with its result. */
+export function useOverlay<Input, Data>(options: OverlayOptions<Input, Data>): OverlayController<Input, Awaited<Data>>
+export function useOverlay(options: object = {}): unknown {
+  // The overloads pin each option shape to its data type; the shared implementation reads them uniformly.
+  return createOverlay(options as Partial<OverlayOptions<unknown, unknown>>)
+}
+
+function createOverlay<Input, Data>(options: Partial<OverlayOptions<Input, Data>>): OverlayController<Input, Awaited<Data>> {
   type Payload = Awaited<Data>
+  const load = options.load ?? ((input: Input) => input as unknown as Data)
   const view = shallowRef<OverlayView<Payload>>(closed)
   const display = shallowRef<OverlayPort>()
   const feedback = shallowRef<OverlayFeedback>()
@@ -183,7 +202,7 @@ export function useOverlay<Input, Data>(options: OverlayOptions<Input, Data>): O
     }
     previous?.cancel()
 
-    void startAsyncWork({ work: options.load, input, signal: request.signal }).outcome.then(async result => {
+    void startAsyncWork({ work: load, input, signal: request.signal }).outcome.then(async result => {
       if (!request.isCurrent()) return
       const available = display.value === port && port.available()
       if (!request.isCurrent()) return
@@ -260,8 +279,10 @@ export function useOverlay<Input, Data>(options: OverlayOptions<Input, Data>): O
     })
   }
 
-  const trigger = options.triggerInput
-    ? bind(options.triggerInput)
+  // Only `useOverlay()` without `load` or `key` takes no input, so only its built-in trigger opens with `undefined`.
+  const triggerInput = options.triggerInput ?? (options.load || options.key ? undefined : () => undefined as Input)
+  const trigger = triggerInput
+    ? bind(triggerInput)
     : useActionBinding({
       pending: false,
       invoke() {
@@ -311,7 +332,7 @@ export function useOverlay<Input, Data>(options: OverlayOptions<Input, Data>): O
     open: computed(() => view.value.open),
     pending: computed(() => feedback.value?.status === 'pending' || settling.value !== undefined),
     error: computed(() => error.value),
-    requestOpen: start,
+    requestOpen: (...args) => start(args[0] as Input, args[1]),
     bind,
     closeAfter,
     close,

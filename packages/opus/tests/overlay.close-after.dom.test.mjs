@@ -15,7 +15,9 @@ Object.assign(globalThis, {
   requestAnimationFrame: window.requestAnimationFrame.bind(window), cancelAnimationFrame: window.cancelAnimationFrame.bind(window),
 })
 const { createApp, h, ref } = await import('vue')
-const { AlertDialog, Dialog, Drawer, Popover, Sheet, useOverlay } = await import('@sectile/opus')
+const {
+  AlertDialog, AlertDialogClose, AlertDialogContent, AlertDialogTitle, AlertDialogTrigger, Dialog, Drawer, Popover, Sheet, useOverlay,
+} = await import('@sectile/opus')
 
 const settle = (ms = 30) => new Promise(resolve => setTimeout(resolve, ms))
 
@@ -25,7 +27,8 @@ function mount(t, overlay) {
   let controller
   const app = createApp({
     setup() {
-      controller = useOverlay({ load: input => input })
+      // Without `load` the overlay opens at once with its input as data.
+      controller = useOverlay()
       return () => h(overlay, { controller, title: 'Edit note' }, { body: ({ data }) => h('p', { class: 'note' }, data) })
     },
   })
@@ -190,6 +193,39 @@ test('a Popover refuses its trigger toggle and Escape while closeAfter work runs
   runs[0].resolve('saved')
   assert.deepEqual(await saving, { status: 'accepted', data: 'saved' })
   assert.equal(popover.open.value, false)
+})
+
+test('an AlertDialog composed from parts opens from its trigger part and refuses its close part while work runs', async t => {
+  const { runs, work } = deferredWork()
+  const container = document.createElement('div')
+  document.body.append(container)
+  let dialog
+  const app = createApp({
+    setup() {
+      dialog = useOverlay()
+      return () => h(AlertDialog, { controller: dialog }, () => [
+        h(AlertDialogTrigger, null, () => 'Mark reviewed'),
+        h(AlertDialogContent, null, {
+          default: () => [h(AlertDialogTitle, null, () => 'Mark as reviewed?')],
+          actions: () => h(AlertDialogClose, { class: 'cancel' }, () => 'Cancel'),
+        }),
+      ])
+    },
+  })
+  app.mount(container)
+  t.after(() => { if (app._container) app.unmount(); container.remove() })
+  await settle()
+  container.querySelector('[data-part="trigger"]').click()
+  await settle()
+  assert.equal(dialog.open.value, true, 'the trigger part opens a load-less controller')
+  const saving = dialog.closeAfter(work)
+  document.querySelector('.cancel').click()
+  pressEscape()
+  await settle()
+  assert.equal(dialog.open.value, true)
+  runs[0].resolve()
+  assert.deepEqual(await saving, { status: 'accepted', data: undefined })
+  assert.equal(dialog.open.value, false)
 })
 
 test('unmounting a Dialog cancels closeAfter work', async t => {
