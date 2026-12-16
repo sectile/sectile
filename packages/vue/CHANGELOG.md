@@ -1,5 +1,15 @@
 # @sectile/vue
 
+## 0.32.1
+
+### Changes
+
+- fix(dom): close a selection popup when Tab moves focus away (395cecb41)
+- test(vue): cover the caller disabled state on input, select and chart control parts (1a7e73ac9)
+- fix(vue): keep a caller disabled state on triggers and buttons that merged the root state over it (a7cb62d36)
+- fix(vue): keep a popup trigger's own disabled state (9aff5a249)
+- test(browser): hit the chart fixture's datum with a one-pixel-wide pointer tolerance (f8f0791d8)
+
 ## 0.32.0
 
 ### Changes

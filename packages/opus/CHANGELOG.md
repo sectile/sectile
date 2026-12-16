@@ -1,5 +1,37 @@
 # @sectile/opus
 
+## 0.3.0
+
+### Changes
+
+- fix(opus): draw a tree select leaf like a tree view leaf (221ffe674)
+- feat(opus): let defineTheme set the motion and scrollbar tokens (849df6d0c)
+- feat(opus): render a saved collapsed sidebar before hydration (15ccdd7a8)
+- feat(opus): expose the dark default of a base style token (b4c1e29f7)
+- fix(opus): round a sticky panel navigation at the frame corners (a84e86456)
+- feat(opus): place the dashboard sidebar toggle at the bottom of the rail (a2dce8f87)
+- feat(opus)!: open an overlay controller without load (eeee22d1e)
+- fix(opus): let closeAfter skip its input and cancel on an ancestor close (7e1daf6ae)
+- feat(opus): close a panel overlay after async work with OverlayController.closeAfter (f55496e78)
+- style(opus): stack a stepper panel title, body and actions on one gap (06519d6c7)
+- style(opus): place the stepper previous action at the start and next at the end (b26f5a444)
+- fix(opus): put the stepper actions in their own row at the end of the panel (8392eb06e)
+- feat(opus): connect an icon-less tree view leaf to its guide line with a tick (890687439)
+- feat(opus): add flush to TreeView and CheckboxTree and drop the tree view leaf dot (3c06257c1)
+- fix(opus): align a stretched disclosure trigger to the start wherever it sits (bbf77c732)
+- fix(opus): cross-fade the expanded and collapsed sidebar headers in place (34340ee91)
+- feat(opus)!: configure the Nuxt module under the sectile key (b0adc36ea)
+- feat(opus)!: name control heights control.height.xs to xl and add the xs and xl sizes (758c9cb14)
+- chore: record the public signature of the new default accent (76137db79)
+- feat(opus): make the default accent the Sectile logo indigo (5481a6558)
+- refactor(opus): write the scheme restore script and scheme check without serialization or membership scans (ca4c94445)
+- perf(opus): build the theme path table on first use so a theme-scope reader skips the token table (08c1ed3f7)
+- chore: record the theme, color scheme and icon surfaces and module ownership (e093b61bd)
+- docs(opus): describe nested theme tokens, color schemes and icon replacement (be9739a99)
+- feat(opus): replace the icons Opus draws by purpose through AppProvider (6c172346e)
+- feat(opus): choose a button's color role with tone, independent of its variant (cc519d864)
+- feat(opus): derive color steps from base colors and add light, dark and system schemes (65391b65b)
+
 ## 0.2.0
 
 ### Changes

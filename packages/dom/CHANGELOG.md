@@ -1,5 +1,11 @@
 # @sectile/dom
 
+## 0.30.1
+
+### Changes
+
+- fix(dom): close a selection popup when Tab moves focus away (395cecb41)
+
 ## 0.30.0
 
 ### Changes
