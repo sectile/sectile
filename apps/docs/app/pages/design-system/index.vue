@@ -27,7 +27,7 @@ const derived = themable.filter(({ kind, defaultValue }) => kind === 'color' && 
 const summary = [
   { count: themable.length - derived.length, label: '기준 토큰', text: 'defineTheme으로 바꾸는 값입니다. 기준 색상, 글꼴, 간격, 모서리와 크기가 여기에 속합니다.' },
   { count: derived.length, label: '계산되는 색', text: 'hover, 눌림, 선택, 테두리처럼 기준색을 섞어 만듭니다. 기준색을 바꾸면 함께 따라 바뀌고, 직접 덮어쓸 수도 있습니다.' },
-  { count: tokenInfos.length - themable.length, label: '고정 토큰', text: '포커스 링, 스크롤바, 모션처럼 일관성이 앞서는 값입니다. 테마로 바꾸지 않습니다.' },
+  { count: tokenInfos.length - themable.length, label: '고정 토큰', text: '포커스 링, 겹침 순서처럼 접근성과 일관성이 앞서는 값입니다. 테마로 바꾸지 않습니다.' },
 ]
 
 const lightScheme = defineTheme({ colorScheme: 'light' })
