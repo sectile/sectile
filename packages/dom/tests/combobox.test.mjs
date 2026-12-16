@@ -236,7 +236,8 @@ test('native Combobox pauses input resources without replacing accepted state an
         connection.suspend(); connection.render()
         assert.equal(connection.getSnapshot().state.popupOpen, true)
         connection.resume()
-        for (const listeners of input.listeners.values()) assert.equal(listeners.size, 1)
+        // A popup layer adds its own Tab keydown and focusout listeners beside the input's keydown.
+        for (const [type, listeners] of input.listeners) assert.equal(listeners.size, popup && type === 'keydown' ? 2 : 1)
       }
       assert.deepEqual(requests, [])
       if (popup) {

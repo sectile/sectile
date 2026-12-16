@@ -18,8 +18,11 @@ export interface DOMLayerBindingOptions {
   readonly mode?: LayerMode
   readonly dismissOnEscape?: boolean
   readonly dismissOnInteractOutside?: boolean
+  /** Also dismisses as an outside interaction when Tab moves focus out of the surface and its owner. */
+  readonly dismissOnTabAway?: boolean
   readonly readOpen: () => boolean
-  readonly close: (reason: LayerDismissReason | 'ancestor-closed') => void
+  /** `inputMethod` is present when the keyboard, not a pointer, caused an outside interaction. */
+  readonly close: (reason: LayerDismissReason | 'ancestor-closed', inputMethod?: 'keyboard') => void
   /** Releases or restores the owner's additional native work. */
   readonly presentation: { suspend(): void; resume(): void }
 }
@@ -46,6 +49,25 @@ class ManagedDOMLayerBinding implements DOMLayerBinding {
   readonly #id = createDOMLayerID()
   readonly #manager: DOMLayerManager
   readonly #pointerdown: (event: PointerEvent) => void
+  /** The Tab press whose focus move has not arrived; any other input replaces or clears it. */
+  #tab: KeyboardEvent | undefined
+  #tabbedAway = false
+  readonly #keydown = (event: Event): void => {
+    const key = event as KeyboardEvent
+    this.#tab = key.key === 'Tab' && !key.altKey && !key.ctrlKey && !key.metaKey ? key : undefined
+  }
+  readonly #focusout = (event: Event): void => {
+    const tab = this.#tab
+    this.#tab = undefined
+    if (tab === undefined || tab.defaultPrevented || !this.#options.readOpen()) return
+    // No related target means Tab left the last focusable element of the document.
+    const next = (event as FocusEvent).relatedTarget
+    const { surface, owner } = this.#options
+    if (contains(surface, next) || (owner !== undefined && contains(owner, next))) return
+    this.#tabbedAway = true
+    try { this.#manager.dismiss(this.#id, 'interact-outside') }
+    finally { this.#tabbedAway = false }
+  }
   #registered = false
   #dismissed = false
   #suspended = false
@@ -57,7 +79,8 @@ class ManagedDOMLayerBinding implements DOMLayerBinding {
     this.#manager = getDOMLayerManager(options.surface)
     this.#manager.assertWritable()
     this.#pointerdown = (event): void => {
-      if (options.readOpen() && this.#manager.ownsOutsidePointer(this.#id, event) && !contains(options.surface, event.target)
+      this.#tab = undefined
+      if(options.readOpen() && this.#manager.ownsOutsidePointer(this.#id, event) && !contains(options.surface, event.target)
         && (options.owner === undefined || !contains(options.owner, event.target))) this.#manager.dismiss(this.#id, 'interact-outside', event)
     }
     this.#bind()
@@ -107,7 +130,7 @@ class ManagedDOMLayerBinding implements DOMLayerBinding {
       suspend: () => { this.#suspendFromLayer() },
       requestDismiss: (reason: LayerDismissReason) => {
         let failed = false, failure: unknown
-        try { this.#options.close(reason) }
+        try { this.#options.close(reason, this.#tabbedAway ? 'keyboard' : undefined) }
         catch (error) { failed = true; failure = error }
         try { if (!this.#options.readOpen() && this.#manager.getOrder(this.#id) !== null) this.#manager.close(this.#id) }
         catch (error) { if (!failed) { failed = true; failure = error } }
@@ -185,10 +208,26 @@ class ManagedDOMLayerBinding implements DOMLayerBinding {
 
   #bind(): void {
     this.#manager.setOutsidePointerObserver(this.#pointerdown, this.#options.dismissOnInteractOutside === true)
+    if (this.#options.dismissOnTabAway !== true) return
+    for (const element of this.#tabElements()) {
+      element.addEventListener('keydown', this.#keydown)
+      element.addEventListener('focusout', this.#focusout)
+    }
   }
 
   #unbind(): void {
     this.#manager.setOutsidePointerObserver(this.#pointerdown, false)
+    this.#tab = undefined
+    if (this.#options.dismissOnTabAway !== true) return
+    for (const element of this.#tabElements()) {
+      element.removeEventListener('keydown', this.#keydown)
+      element.removeEventListener('focusout', this.#focusout)
+    }
+  }
+
+  #tabElements(): readonly HTMLElement[] {
+    const { surface, owner } = this.#options
+    return owner === undefined || owner === surface ? [surface] : [surface, owner]
   }
 }
 

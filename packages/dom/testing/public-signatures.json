@@ -383,7 +383,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "856e634b5fa6e2df220199d3f28ea6e17262009fe8d5553a73f48f310bdd95aa",
+  "fingerprint": "f8a8bd4710e0152fad2e8b80d561b55a93f2404c4883a2cf9c60f5efca659637",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -611,7 +611,7 @@
     },
     {
       "path": "dist/overlay/layer/binding.d.ts",
-      "sha256": "bb78b35c6df4031e3f83e18dd130bb7870355e66d358039507289859b40a11c3"
+      "sha256": "d5961638bce6efdea85c0d988aea77e50e47318a4c94b478f49680cc8296cd2f"
     },
     {
       "path": "dist/overlay/layer/manager.d.ts",
@@ -627,7 +627,7 @@
     },
     {
       "path": "dist/overlay/open-change.d.ts",
-      "sha256": "667cd89ddc49f0279d235d4c89b8727c42af36d1a834556e45e5a015e810c3b4"
+      "sha256": "cdbad0d31f464d344894fea256c94c881c8f7fbc456375f1080d9ee54e444bd9"
     },
     {
       "path": "dist/overlay/popover-hover.d.ts",

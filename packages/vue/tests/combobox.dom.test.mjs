@@ -27,6 +27,26 @@ const { PopoverContent, PopoverPortal, PopoverRoot } = await import('../.verific
 const { createPopover } = await import('@sectile/dom/popover')
 const { DialogRoot, DialogContent } = await import('../.verification-dist/overlay/dialog.js')
 
+test('Combobox closes when Tab moves focus away, and not on other focus moves', async () => {
+  const host = document.createElement('div'); document.body.append(host)
+  const reasons = []
+  const app = createApp({ render: () => [h(ComboboxRoot, { items: [{ id: 'a', label: 'A' }], position: false, label: 'Pick', onCloseRequest: reason => reasons.push(reason) },
+    { default: () => [h(ComboboxInput), h(ComboboxContent, null, { default: () => h(ComboboxItem, { value: 'a' }, () => 'A') })] }), h('button', { id: 'after' })] })
+  const drain = async () => { for (let turn = 0; turn < 5; turn++) await nextTick() }
+  try {
+    app.mount(host); await drain()
+    const input = host.querySelector('input'), after = host.querySelector('#after')
+    const press = key => input.dispatchEvent(new browserWindow.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+    input.focus(); press('ArrowDown'); await drain()
+    assert.equal(input.getAttribute('aria-expanded'), 'true')
+    after.focus(); await drain()
+    assert.equal(input.getAttribute('aria-expanded'), 'true')
+    input.focus(); press('Tab'); after.focus(); await drain()
+    assert.equal(input.getAttribute('aria-expanded'), 'false')
+    assert.deepEqual(reasons, ['interact-outside'])
+  } finally { app.unmount(); host.remove() }
+})
+
 for (const [multiline, accept] of [[false, true], [true, true], [false, false]]) test(`ComboboxEditor inserts a candidate through its one TextField owner (${multiline}/${accept})`, async () => {
   const host = document.createElement('div'); document.body.append(host)
   const value = shallowRef('Hi @Ad'), mode = shallowRef(multiline), query = shallowRef(null), changes = [], accepted = [], errors = []; let field, pending

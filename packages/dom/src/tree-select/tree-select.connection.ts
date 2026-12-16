@@ -171,7 +171,8 @@ class DOMTreeSelectConnection<ID extends StableID> implements TreeSelectConnecti
     try {
       layer = createDOMLayerBinding({ surface: options.popup, owner: options.input,
         ...(options.layerHost === undefined ? {} : { layerHost: options.layerHost }), dismissOnInteractOutside: true,
-        readOpen: () => this.#scope?.controller.getSnapshot().state.open ?? false, close: (reason) => { this.#cause.runLayerClose(reason, () => this.handleEvent('close')) },
+        dismissOnTabAway: true,
+        readOpen: () => this.#scope?.controller.getSnapshot().state.open ?? false, close: (reason, inputMethod) => { this.#cause.runLayerClose(reason, () => this.handleEvent('close'), inputMethod) },
         presentation: { suspend: () => this.#suspend(), resume: () => this.#resume() } })
       position = options.position === false ? manualPositionConnection : createPosition({ root: options.popup, reference: options.input,
         side: options.side, align: options.align, sideOffset: options.sideOffset, collisionPadding: options.collisionPadding,

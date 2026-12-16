@@ -166,7 +166,7 @@ test('borrowed TreeSelect detach and suspension release native work without reti
   const input = new Element(), popup = new Element(); popup.id = 'borrowed'
   let connection = connectTreeSelect({ controller: owner, input, popup, position: false })
   assert.equal(searches.length, 1); connection.suspend(); assert.equal(input.count(), 0); assert.equal(popup.count(), 0)
-  connection.resume(); assert.equal(input.count(), 4); assert.equal(popup.count(), 3); assert.equal(searches.length, 1)
+  connection.resume(); assert.equal(input.count(), 6); assert.equal(popup.count(), 5); assert.equal(searches.length, 1)
   connection.disconnect(); assert.equal(owner.getActive(), true); assert.equal(input.count(), 0)
   connection = connectTreeSelect({ controller: owner, input, popup, position: false }); assert.equal(searches.length, 1)
   owner.syncInteraction({ disabled: true, readOnly: true }); connection.render()

@@ -44,9 +44,9 @@ export class OpenChangeCause {
     try { return action() }
     finally { this.#inputMethod = previousMethod; this.#reason = previousReason }
   }
-  /** Runs a close a layer requested; Escape is keyboard input and an outside interaction is pointer input. */
-  runLayerClose<T>(reason: LayerDismissReason | 'ancestor-closed', action: () => T): T {
-    return this.run(reason === 'escape' ? 'keyboard' : reason === 'interact-outside' ? 'pointer' : 'programmatic', reason, action)
+  /** Runs a close a layer requested; Escape is keyboard input and an outside interaction is pointer input unless the layer says otherwise. */
+  runLayerClose<T>(reason: LayerDismissReason | 'ancestor-closed', action: () => T, inputMethod?: 'keyboard'): T {
+    return this.run(inputMethod ?? (reason === 'escape' ? 'keyboard' : reason === 'interact-outside' ? 'pointer' : 'programmatic'), reason, action)
   }
   details(open: boolean): PopupOpenChangeDetails {
     return getPopupOpenChangeDetails(this.#inputMethod ?? 'programmatic', open ? undefined : this.#reason ?? 'programmatic')

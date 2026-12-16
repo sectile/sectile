@@ -98,7 +98,8 @@ class DOMSelectConnection<ID extends StableID> implements SelectConnection<ID> {
     this.#domain = domain; this.#runtime = runtime; this.#disabled = disabled; this.#controlled = controlled; this.#cause = cause
     this.#layer = createDOMLayerBinding({ surface: options.popup, owner: options.trigger, dismissOnInteractOutside: true,
       ...(options.layerHost === undefined ? {} : { layerHost: options.layerHost }),
-      readOpen: () => this.#runtime.getSnapshot().state.open, close: reason => { this.#cause.runLayerClose(reason, () => { this.#close(reason === 'escape') }) },
+      dismissOnTabAway: true,
+      readOpen: () => this.#runtime.getSnapshot().state.open, close: (reason, inputMethod) => { this.#cause.runLayerClose(reason, () => { this.#close(reason === 'escape') }, inputMethod) },
       presentation: { suspend: () => { this.#suspendResources() }, resume: () => { this.#bindNative(); this.#render() } },
     })
     this.#position = options.position === false ? manualPositionConnection : createPosition({ root: options.popup, reference: options.trigger,

@@ -200,7 +200,7 @@ test('TreeSelect KeepAlive and Host release Native work without restarting its a
   const active = shallowRef(true), visible = shallowRef(true), requests = []
   const listeners = new Map(), add = HTMLElement.prototype.addEventListener, remove = HTMLElement.prototype.removeEventListener
   HTMLElement.prototype.addEventListener = function(type, listener, ...rest) {
-    if (this.dataset.scope === 'tree-select' && ['input','content'].includes(this.dataset.part) && ['keydown','input','compositionstart','compositionend','click','pointerdown'].includes(type)) {
+    if (this.dataset.scope === 'tree-select' && ['input','content'].includes(this.dataset.part) && ['keydown','focusout','input','compositionstart','compositionend','click','pointerdown'].includes(type)) {
       const owned = listeners.get(this) ?? new Set(); owned.add(listener); listeners.set(this, owned)
     }
     return add.call(this, type, listener, ...rest)
@@ -211,14 +211,33 @@ test('TreeSelect KeepAlive and Host release Native work without restarting its a
   try {
     mounted = mount(() => h(HostProvider, { active: active.value }, () => h(KeepAlive, null, { default: () => visible.value ? h(Root, { nodes, defaultQuery: 'delivery', position: false,
       onSearch: request => requests.push(request) }, { default: parts }) : null })))
-    await drain(); assert.equal(count(), 7); assert.equal(requests.length, 1)
+    await drain(); assert.equal(count(), 11); assert.equal(requests.length, 1)
     active.value = false; await drain(); assert.equal(count(), 0)
-    active.value = true; await drain(); assert.equal(count(), 7); assert.equal(requests.length, 1)
+    active.value = true; await drain(); assert.equal(count(), 11); assert.equal(requests.length, 1)
     visible.value = false; await drain(); assert.equal(count(), 0)
-    visible.value = true; await drain(); assert.equal(count(), 7); assert.equal(requests.length, 1)
+    visible.value = true; await drain(); assert.equal(count(), 11); assert.equal(requests.length, 1)
     mounted.close(); mounted = undefined; assert.equal(count(), 0)
   } finally { mounted?.close(); HTMLElement.prototype.addEventListener = add; HTMLElement.prototype.removeEventListener = remove }
 })
+test('TreeSelect closes when Tab moves focus away, and not on other focus moves', async () => {
+  const changes = []
+  const mounted = mount(() => [h(Root, { nodes, position: false, onCloseRequest: reason => changes.push(reason) }, { default: parts }),
+    h('button', { id: 'after' })])
+  try {
+    await drain()
+    const input = mounted.host.querySelector('input'), after = mounted.host.querySelector('#after')
+    const press = (node, key) => node.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+    input.focus(); press(input, 'ArrowDown'); await drain()
+    assert.equal(input.getAttribute('aria-expanded'), 'true')
+    after.focus(); await drain()
+    assert.equal(input.getAttribute('aria-expanded'), 'true')
+    input.focus(); press(input, 'Tab'); after.focus(); await drain()
+    assert.equal(input.getAttribute('aria-expanded'), 'false')
+    assert.deepEqual(changes, ['interact-outside'])
+    assert.equal(document.activeElement, after)
+  } finally { mounted.close() }
+})
+
 test('TreeSelect participates once in Form labels, selected ID submission, defaults and reset', async () => {
   let state
   const mounted = mount(() => h(FormRoot, null, { default: () => h(FormField, { name: 'delivery', required: true }, { default: () => [h(FormLabel, null, () => 'Delivery'),

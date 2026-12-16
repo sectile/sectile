@@ -179,7 +179,8 @@ class DOMCascadeSelectConnection<ID extends StableID> implements CascadeSelectCo
     this.#options = options; this.tree = tree; this.#runtime = runtime; this.#controlled = controlled; this.#visibility = manageVisibility === false ? undefined : createHiddenBinding(options.popup)
     this.#layer = createDOMLayerBinding({ surface: options.popup, owner: options.trigger, dismissOnInteractOutside: true,
       ...(options.layerHost === undefined ? {} : { layerHost: options.layerHost }),
-      readOpen: () => this.getSnapshot().state.open, close: (reason) => { this.#restoreFocusOnClose = reason === 'escape'; this.#cause.runLayerClose(reason, () => this.handleEvent('close')) },
+      dismissOnTabAway: true,
+      readOpen: () => this.getSnapshot().state.open, close: (reason, inputMethod) => { this.#restoreFocusOnClose = reason === 'escape'; this.#cause.runLayerClose(reason, () => this.handleEvent('close'), inputMethod) },
       presentation: { suspend: () => { this.#suspendResources() }, resume: () => {
         this.#choice.resume(); options.trigger.addEventListener('click', this.#triggerClick); this.#render()
       } },

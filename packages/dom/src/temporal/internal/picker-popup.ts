@@ -116,9 +116,9 @@ export class PickerPopup {
       surface.layer = createDOMLayerBinding({
         surface: root, owner: trigger,
         ...(this.#options.layerHost === undefined ? {} : { layerHost: this.#options.layerHost }),
-        dismissOnInteractOutside: true, readOpen: this.#owner.readOpen,
+        dismissOnInteractOutside: true, dismissOnTabAway: true, readOpen: this.#owner.readOpen,
         // Each close request decides focus return afresh, dropping one an owner refused earlier.
-        close: reason => { if (this.#surface === surface) { this.#focusTriggerOnClose = false; this.#owner.cause.runLayerClose(reason, () => { this.#owner.close(reason === 'escape') }) } },
+        close: (reason, inputMethod) => { if (this.#surface === surface) { this.#focusTriggerOnClose = false; this.#owner.cause.runLayerClose(reason, () => { this.#owner.close(reason === 'escape') }, inputMethod) } },
         presentation: {
           suspend: () => {
             if (this.#surface !== surface) return

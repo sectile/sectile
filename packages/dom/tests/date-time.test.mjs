@@ -282,21 +282,21 @@ test('date picker suspends its editable field, rejects stale focus and drains pr
     referenceDate: createDateValue(2026, 1, 1), onUpdate: () => { if (failUpdate) throw failure } })
   const listeners = () => [grid, trigger, input].reduce((sum, element) => sum + [...element.listeners.values()].reduce((total, values) => total + values.size, 0), 0)
   try {
-    assert.equal(listeners(), 12)
+    assert.equal(listeners(), 14)
     picker.handleEvent('next-month'); const snapshot = picker.getSnapshot()
     picker.suspend(); picker.resume(); await Promise.resolve(); assert.equal(focuses, 0, 'previous activation focus cannot replay')
     for (let cycle = 0; cycle < 3; cycle++) {
       picker.suspend(); picker.suspend(); assert.equal(listeners(), 0); assert.equal(picker.getActive(), false)
       replaceInput(input, 'unobserved'); trigger.emit('click'); grid.emit('keydown', keyboard('ArrowRight'))
       picker.refresh(); assert.equal(picker.getSnapshot(), snapshot); assert.equal(root.hidden, true)
-      picker.resume(); picker.resume(); assert.equal(listeners(), 12); assert.equal(picker.getActive(), true); assert.equal(root.hidden, false)
+      picker.resume(); picker.resume(); assert.equal(listeners(), 14); assert.equal(picker.getActive(), true); assert.equal(root.hidden, false)
     }
     input.setSelectionRange(0, input.value.length); input.emit('compositionstart'); compositionInput(input, '2026-03-18', 10)
     picker.suspend(); replaceInput(input, 'unobserved'); picker.resume(); assert.equal(input.value, '2026-03-18')
     input.emit('keydown', keyboard('Enter')); assert.equal(formatDateValue(picker.getSnapshot().state.value), '2026-03-18')
     failUpdate = true; assert.throws(() => picker.suspend(), error => error === failure); assert.equal(listeners(), 0)
     assert.throws(() => picker.resume(), error => error === failure); assert.equal(listeners(), 0); assert.equal(picker.getActive(), false)
-    failUpdate = false; picker.resume(); assert.equal(listeners(), 12)
+    failUpdate = false; picker.resume(); assert.equal(listeners(), 14)
     failUpdate = true; assert.throws(() => picker.disconnect(), error => error === failure)
     picker.resume(); picker.refresh(); assert.equal(picker.getActive(), false); assert.equal(listeners(), 0)
   } finally { failUpdate = false; picker.disconnect() }
@@ -316,14 +316,14 @@ test('date range picker retains its incomplete endpoint anchor while native obse
     for (let cycle = 0; cycle < 3; cycle++) {
       picker.suspend(); picker.suspend(); assert.equal(listeners(), 0); assert.equal(picker.getActive(), false)
       trigger.emit('click'); grid.emit('keydown', keyboard('ArrowRight')); picker.refresh(); assert.equal(picker.getSnapshot(), snapshot)
-      picker.resume(); picker.resume(); assert.equal(listeners(), 3); assert.equal(picker.getActive(), true); assert.equal(root.hidden, false)
+      picker.resume(); picker.resume(); assert.equal(listeners(), 5); assert.equal(picker.getActive(), true); assert.equal(root.hidden, false)
     }
     picker.handleEvent({ type: 'select', value: createDateValue(2026, 3, 20) })
     assert.equal(formatDateValue(picker.getSnapshot().state.value.start), '2026-03-18')
     assert.equal(formatDateValue(picker.getSnapshot().state.value.end), '2026-03-20')
     failUpdate = true; assert.throws(() => picker.suspend(), error => error === failure); assert.equal(listeners(), 0)
     assert.throws(() => picker.resume(), error => error === failure); assert.equal(listeners(), 0)
-    failUpdate = false; picker.resume(); assert.equal(listeners(), 3)
+    failUpdate = false; picker.resume(); assert.equal(listeners(), 5)
     failUpdate = true; assert.throws(() => picker.disconnect(), error => error === failure)
     picker.resume(); picker.refresh(); assert.equal(listeners(), 0); assert.equal(picker.getActive(), false)
   } finally { failUpdate = false; picker.disconnect() }
@@ -342,7 +342,7 @@ test('compound date-time pickers suspend every field and roll back partial nativ
     const picker = create({ root, grid, trigger, ...fields, position: false, defaultOpen: true,
       defaultValue: range ? createDateTimeRange(start, end) : start,
       onUpdate: () => { if (failUpdate) throw failure } })
-    const inputs = Object.values(fields), peak = 3 + 9 * inputs.length
+    const inputs = Object.values(fields), peak = 5 + 9 * inputs.length
     const listeners = () => [grid, trigger, ...inputs].reduce((sum, element) => sum + [...element.listeners.values()].reduce((total, values) => total + values.size, 0), 0)
     try {
       assert.equal(listeners(), peak); picker.handleEvent('next-day'); const snapshot = picker.getSnapshot()

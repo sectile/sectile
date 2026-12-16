@@ -505,9 +505,8 @@ async function runPlaywright(url) {
       if (id.startsWith('tree-select')) assert.equal((await page.evaluate(() => window.sectileProbe.nativeState())).value, expected)
       if (id === 'tree-select-uncontrolled') {
         assert.equal(await page.locator(`#${id}`).getAttribute('data-display'), 'query')
-        // The typed query opened the popup, and the idle label returns only once it is closed.
-        await page.locator(`#${id}`).press('Escape')
-        await page.locator(`#${id}`).blur()
+        // Tabbing away closes the popup the typed query opened, and the idle label returns.
+        await page.locator(`#${id}`).press('Tab')
         assert.equal(await page.locator('[data-scope=tree-select][data-part=value]').textContent(), 'Selected root')
         assert.equal(await page.locator('[data-scope=tree-select][data-part=value]').isVisible(), true)
         await page.locator(`#${id}`).focus()

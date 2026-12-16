@@ -377,8 +377,9 @@ class DOMComboboxConnection<ID extends StableID> implements ComboboxConnection<I
       owner: this.#input,
       ...(options.layerHost === undefined ? {} : { layerHost: options.layerHost }),
       dismissOnInteractOutside: true,
+      dismissOnTabAway: true,
       readOpen: () => this.#controller.getSnapshot().state.popupOpen,
-      close: (reason) => { this.#cause.runLayerClose(reason, () => this.handleEvent('close')) },
+      close: (reason, inputMethod) => { this.#cause.runLayerClose(reason, () => this.handleEvent('close'), inputMethod) },
       presentation: { suspend: () => this.#suspendResources(), resume: () => this.#resumeResources() },
     })
     this.#position = this.#popup === undefined || presentation === 'inline' || options.position === false
