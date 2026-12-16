@@ -11,6 +11,7 @@ import LocalEventsExample from '../../../examples/component-events/LocalEventsEx
 import localSources from '../../../examples/component-events/LocalEventsExample.vue?example-files&raw'
 import projectChoiceSource from '../../../examples/component-events/ProjectChoice.vue?example-source&raw'
 import registrationSource from '../../../examples/component-events/register-project-choice.ts?example-source&raw'
+import RegisteredEventsExample from '../../../examples/component-events/RegisteredEventsExample.vue'
 import registeredSource from '../../../examples/component-events/RegisteredEventsExample.vue?example-source&raw'
 import WatchActionEventsExample from '../../../examples/component-events/WatchActionEventsExample.vue'
 import watchActionSource from '../../../examples/component-events/WatchActionEventsExample.vue?example-code&raw'
@@ -81,7 +82,11 @@ const failPreparation = ref(false)
       <p id="registered-component-events">
         <UIAnchor to="#local-component-events">프로젝트 선택 예제</UIAnchor>의 컴포넌트를 전역 등록하면 <code>defineComponentHandlers("ProjectChoice", …)</code>처럼 이름으로 연결할 수 있습니다.
       </p>
-      <InternalSourceFiles :files="registeredSources" />
+      <ComponentEventFlow id="registered-component-event-flow" title="등록한 이름으로 이벤트 받기"
+        description="목록을 열고 항목을 골라 보세요. 전역 이름으로 만든 핸들러와 `v-model`이 함께 동작합니다."
+        :sources="registeredSources" :paths="projectEventPaths" v-slot="{ record }">
+        <RegisteredEventsExample @trace="record" />
+      </ComponentEventFlow>
       <ul class="internal-guide-list">
         <li><code>GlobalComponents</code>에 등록된 이름으로 핸들러를 만듭니다.</li>
         <li>직접 등록할 때는 앱 마운트 전에 <code>registerProjectChoice(app)</code>를 호출합니다.</li>
