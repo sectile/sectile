@@ -278,7 +278,11 @@
   text-align: start;
 }
 
+/* A panel stacks its title, body and actions on one gap, so slotted content needs no margins of its own. */
 :where(.opus-stepper__content:not([hidden])) {
+  display: grid;
+  gap: var(--opus-space-sm);
+  align-content: start;
   padding: var(--opus-space-md);
   border: 1px solid var(--opus-color-divider);
   border-radius: var(--opus-control-radius);
@@ -286,7 +290,7 @@
 }
 
 :where(.opus-stepper__content) > :where(p) {
-  margin-block: var(--opus-space-xs) var(--opus-space-md);
+  margin: 0;
   color: var(--opus-color-text-muted);
 }
 
@@ -296,7 +300,7 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--opus-space-sm);
-  margin-block-start: var(--opus-space-md);
+  margin-block-start: var(--opus-space-xs);
 }
 
 :where([data-scope="color-picker"][data-part="root"]) {
