@@ -1,6 +1,6 @@
 import { styleTokens } from '@sectile/opus'
 
-type TokenInfo = { readonly kind: string, readonly defaultValue: string, readonly theme: boolean, readonly path?: string | undefined, readonly variable: string }
+type TokenInfo = { readonly kind: string, readonly defaultValue: string, readonly darkValue?: string | undefined, readonly theme: boolean, readonly path?: string | undefined, readonly variable: string }
 
 export const tokenInfos = Object.entries(styleTokens as Record<string, TokenInfo>).map(([name, info]) => ({ name, ...info }))
 export const tokenInfoByVariable = new Map(tokenInfos.map(info => [info.variable, info]))

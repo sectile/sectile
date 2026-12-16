@@ -4,7 +4,7 @@ import { nextTick, onMounted, onUnmounted, shallowRef, useTemplateRef } from 'vu
 import { defineTheme } from '@sectile/opus'
 import { docsTopics } from '~/data/docs-navigation'
 import { derivation, tokenInfos } from '~/data/docs-tokens'
-import { readTokenValues } from '~/utils/token-values'
+import { defaultTokenValues, readTokenValues } from '~/utils/token-values'
 
 const systemGuides = [
   { ...docsTopics.theming, icon: Palette },
@@ -34,8 +34,8 @@ const lightScheme = defineTheme({ colorScheme: 'light' })
 const darkScheme = defineTheme({ colorScheme: 'dark' })
 const lightProbe = useTemplateRef<{ $el: HTMLElement }>('lightProbe')
 const darkProbe = useTemplateRef<{ $el: HTMLElement }>('darkProbe')
-const lightValues = shallowRef<Record<string, string>>({})
-const darkValues = shallowRef<Record<string, string>>({})
+const lightValues = shallowRef(defaultTokenValues('light'))
+const darkValues = shallowRef(defaultTokenValues('dark'))
 const tokenValues = lightValues
 const preview = useTemplateRef<HTMLElement>('preview')
 let reducedMotion: MediaQueryList | undefined
