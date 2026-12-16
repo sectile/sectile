@@ -9,7 +9,7 @@ import { Blocks, BookOpen, Braces, LayoutDashboard, MonitorPlay, Palette, PanelL
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { catalogBySlug } from '~/data/catalog'
 import { relatedComponents } from '~/data/catalog-navigation'
-import { defaultInternalAppearance, docsHeaderButton, docsTheme, type InternalAppearance } from '~/data/docs-appearance'
+import { docsHeaderButton, docsTheme } from '~/data/docs-appearance'
 import { docsSection, docsSections, docsTopicNavigation, docsTopicPages } from '~/data/docs-navigation'
 import { apiGroups } from '~/data/public-api'
 import '@fontsource-variable/fira-code'
@@ -26,9 +26,8 @@ const documentContent = useTemplateRef<HTMLElement>('documentContent')
 const sidebar = useTemplateRef<InstanceType<typeof UIDashboardSidebar>>('sidebar')
 const navbar = useTemplateRef<InstanceType<typeof UIDashboardNavbar>>('navbar')
 const sidebarToggleTarget = useTemplateRef<HTMLSpanElement>('sidebarToggleTarget')
-const appearance = ref<InternalAppearance>({ ...defaultInternalAppearance })
+const { sidebarCollapsed, appearance, documentTheme } = useInternalPreferences(baseURL)
 const theme = computed(() => docsTheme(appearance.value))
-const { sidebarCollapsed } = useInternalPreferences(baseURL)
 const sidebarToggleLabel = computed(() => sidebarCollapsed.value ? '문서 탐색 펼치기' : '문서 탐색 접기')
 const sidebarHeight = ref<number>()
 const measuredScrollPadding = ref<number>()
@@ -114,7 +113,7 @@ useHead(() => ({
   ],
   htmlAttrs: {
     lang: 'ko',
-    'data-internal-theme': appearance.value.theme,
+    'data-internal-theme': documentTheme.value,
     style: measuredScrollPadding.value !== undefined
       ? `--internal-scroll-padding: ${measuredScrollPadding.value}px;`
       : undefined,
@@ -230,6 +229,11 @@ html,
   --internal-section-bar-size: calc(var(--opus-control-height-md) + 2 * var(--opus-space-md) + var(--opus-frame-border-width));
 }
 
+/* The bar's side padding equals the space above and below its buttons, so all four sides match. */
+.internal-navbar {
+  --opus-dashboard-bar-padding-inline: calc((var(--internal-navbar-size) - var(--opus-control-height-sm)) / 2);
+}
+
 html {
   --internal-section-title-size: clamp(1.375rem, 1.15rem + 0.8vw, 1.625rem);
   --internal-section-title-weight: 750;
@@ -325,6 +329,11 @@ body {
 }
 
 html[data-docs-sidebar-pending] .internal-section-sidebar > * {
+  visibility: hidden;
+}
+
+/* A visitor who saved another appearance sees nothing until it is applied, instead of the default one for a moment. */
+html[data-docs-appearance-pending] body {
   visibility: hidden;
 }
 
