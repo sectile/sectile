@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import test from 'node:test'
+import { fileURLToPath } from 'node:url'
 import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { HostPortal, HostProvider, ThemeProvider, defineTheme } from '@sectile/opus'
@@ -46,7 +48,14 @@ test('defineTheme accepts nested groups, freezes them and rejects tokens that ar
   assert.notEqual(theme.tokens, input)
   assert.ok(Object.isFrozen(theme.tokens.color.accent))
   assert.throws(() => defineTheme({ tokens: { color: { sparkle: '#fff' } } }), /not configurable/)
-  assert.throws(() => defineTheme({ tokens: { motion: { fast: '1s' } } }), /not configurable/)
+  assert.throws(() => defineTheme({ tokens: { layer: { floating: '1' } } }), /not configurable/)
+  assert.ok(defineTheme({ tokens: { motion: { fast: '1s', easeOut: 'linear' }, scrollbar: { size: '0.5rem', thumb: '#aa0000' } } }))
+})
+
+test('the reduced-motion durations outrank the inline variables of a theme scope', async () => {
+  const css = await readFile(fileURLToPath(import.meta.resolve('@sectile/opus/styles.css')), 'utf8')
+  assert.match(css, /--opus-motion-fast:\s*0(?:ms|s)?\s*!important/)
+  assert.match(css, /--opus-motion-standard:\s*0(?:ms|s)?\s*!important/)
 })
 
 test('control heights are one scale of five sizes, each themable and each with its own geometry', async () => {

@@ -79,9 +79,10 @@
   --opus-inset-radius: max(0px, calc(var(--opus-frame-radius, var(--opus-control-size-radius, var(--opus-radius-lg))) - var(--opus-inset-distance)));
 }
 
+/* A theme sets its tokens inline on the scope, so only an important declaration keeps the user's preference. */
 @media (prefers-reduced-motion: reduce) {
   :root, [data-opus-theme] {
-    --opus-motion-fast: 0ms;
-    --opus-motion-standard: 0ms;
+    --opus-motion-fast: 0ms !important;
+    --opus-motion-standard: 0ms !important;
   }
 }
