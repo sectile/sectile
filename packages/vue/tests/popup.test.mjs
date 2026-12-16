@@ -10,7 +10,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '../.verification-dist/overlay/dialog.js'
-import { AlertDialogContent, AlertDialogRoot, AlertDialogTitle } from '../.verification-dist/overlay/alert-dialog.js'
+import { AlertDialogContent, AlertDialogRoot, AlertDialogTitle, AlertDialogTrigger } from '../.verification-dist/overlay/alert-dialog.js'
 import {
   DrawerClose,
   DrawerContent,
@@ -145,6 +145,33 @@ test('Tooltip SSR composes caller descriptions without inventing dialog title or
   const trigger = adopted.match(/<button[^>]*>/u)[0]
   assert.match(trigger, /type="submit"/u); assert.match(trigger, / disabled/u)
   assert.match(trigger, /aria-haspopup="menu"/u); assert.match(trigger, /aria-expanded="false"/u); assert.match(trigger, /aria-controls="menu-panel"/u)
+})
+
+test('every popup Trigger keeps its caller disabled state and adds the root disabled state', async () => {
+  const scopes = [
+    ['dialog', DialogRoot, DialogTrigger],
+    ['alert-dialog', AlertDialogRoot, AlertDialogTrigger],
+    ['drawer', DrawerRoot, DrawerTrigger],
+    ['popover', PopoverRoot, PopoverTrigger],
+    ['tooltip', TooltipRoot, TooltipTrigger],
+  ]
+  for (const [scope, Root, Trigger] of scopes) {
+    for (const asChild of [false, true]) {
+      for (const caller of [true, false, undefined]) {
+        for (const rootDisabled of [true, false]) {
+          const own = caller === undefined ? {} : { disabled: caller }
+          const trigger = asChild
+            ? h(Trigger, { asChild: true }, { default: () => h('button', { type: 'button', ...own }, 'Open') })
+            : h(Trigger, own, { default: () => 'Open' })
+          const html = await renderToString(createSSRApp({ render: () => h(Root, { disabled: rootDisabled }, { default: () => [trigger] }) }))
+          const element = html.match(/<button[^>]*data-part="trigger"[^>]*>/u)?.[0]
+          assert.ok(element, `${scope} renders its trigger`)
+          assert.equal(/ disabled(?=[\s>=])/u.test(element), rootDisabled || caller === true,
+            `${scope} asChild=${asChild} caller=${caller} root=${rootDisabled}`)
+        }
+      }
+    }
+  }
 })
 
 test('Vue popover exposes non-modal anchored compound parts', async () => {

@@ -670,7 +670,8 @@ export function createPopupComponents(config: PopupComponentConfig): PopupCompon
             ? { onClick: root.activateTrigger }
             : { onFocus: root.activateTrigger, onBlur: root.deactivateTrigger, onMouseenter: root.activateTrigger, onMouseleave: root.deactivateTrigger }),
           ...(config.role === 'tooltip' && props.asChild ? {} : { type: props.as === 'button' ? 'button' : undefined }),
-          ...(config.role === 'tooltip' && props.asChild && !root.disabled.value ? {} : { disabled: root.disabled.value }),
+          // A disabled root disables the trigger; otherwise the caller's or adopted child's own `disabled` stays in effect.
+          ...(root.disabled.value ? { disabled: true } : {}),
           ...(config.role === 'tooltip' ? {} : {
             'aria-haspopup': root.inline.value ? undefined : 'dialog',
             'aria-expanded': config.triggerMode === 'click' ? String(root.open.value) : undefined,
