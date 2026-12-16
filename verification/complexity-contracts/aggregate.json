@@ -7833,6 +7833,42 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./temporal/week-picker:createWeekPicker",
+      "package": "dom",
+      "subpath": "./temporal/week-picker",
+      "exportName": "createWeekPicker",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./temporal/week-picker:tryCreateWeekPicker",
+      "package": "dom",
+      "subpath": "./temporal/week-picker",
+      "exportName": "tryCreateWeekPicker",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./temporal/week-range-picker:createWeekRangePicker",
+      "package": "dom",
+      "subpath": "./temporal/week-range-picker",
+      "exportName": "createWeekRangePicker",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./temporal/week-range-picker:tryCreateWeekRangePicker",
+      "package": "dom",
+      "subpath": "./temporal/week-range-picker",
+      "exportName": "tryCreateWeekRangePicker",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./temporal/year-picker:createYearPicker",
       "package": "dom",
       "subpath": "./temporal/year-picker",
@@ -11226,6 +11262,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "temporal:./calendar:createCalendarPeriodPolicies",
+      "package": "temporal",
+      "subpath": "./calendar",
+      "exportName": "createCalendarPeriodPolicies",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "temporal:./calendar:createCalendarState",
       "package": "temporal",
       "subpath": "./calendar",
@@ -11253,10 +11298,37 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "temporal:./calendar:createDatePeriodRange",
+      "package": "temporal",
+      "subpath": "./calendar",
+      "exportName": "createDatePeriodRange",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "temporal:./calendar:createDatePeriodStart",
+      "package": "temporal",
+      "subpath": "./calendar",
+      "exportName": "createDatePeriodStart",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "temporal:./calendar:findCalendarPeriodTarget",
       "package": "temporal",
       "subpath": "./calendar",
       "exportName": "findCalendarPeriodTarget",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "temporal:./calendar:isCalendarPeriodAvailable",
+      "package": "temporal",
+      "subpath": "./calendar",
+      "exportName": "isCalendarPeriodAvailable",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -11302,6 +11374,24 @@
       "package": "temporal",
       "subpath": "./calendar",
       "exportName": "tryCreateCalendarYear",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "temporal:./calendar:tryCreateDatePeriodRange",
+      "package": "temporal",
+      "subpath": "./calendar",
+      "exportName": "tryCreateDatePeriodRange",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "temporal:./calendar:tryCreateDatePeriodStart",
+      "package": "temporal",
+      "subpath": "./calendar",
+      "exportName": "tryCreateDatePeriodStart",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -12373,6 +12463,78 @@
       "package": "temporal",
       "subpath": "./time-range-field",
       "exportName": "tryCreateTimeRangeFieldState",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "temporal:./week-picker:applyWeekPickerEvent",
+      "package": "temporal",
+      "subpath": "./week-picker",
+      "exportName": "applyWeekPickerEvent",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "temporal:./week-picker:createWeekPickerState",
+      "package": "temporal",
+      "subpath": "./week-picker",
+      "exportName": "createWeekPickerState",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "temporal:./week-picker:createWeekPickerValue",
+      "package": "temporal",
+      "subpath": "./week-picker",
+      "exportName": "createWeekPickerValue",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "temporal:./week-picker:tryCreateWeekPickerState",
+      "package": "temporal",
+      "subpath": "./week-picker",
+      "exportName": "tryCreateWeekPickerState",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "temporal:./week-picker:tryCreateWeekPickerValue",
+      "package": "temporal",
+      "subpath": "./week-picker",
+      "exportName": "tryCreateWeekPickerValue",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "temporal:./week-range-picker:applyWeekRangePickerEvent",
+      "package": "temporal",
+      "subpath": "./week-range-picker",
+      "exportName": "applyWeekRangePickerEvent",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "temporal:./week-range-picker:createWeekRangePickerState",
+      "package": "temporal",
+      "subpath": "./week-range-picker",
+      "exportName": "createWeekRangePickerState",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "temporal:./week-range-picker:tryCreateWeekRangePickerState",
+      "package": "temporal",
+      "subpath": "./week-range-picker",
+      "exportName": "tryCreateWeekRangePickerState",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -14034,6 +14196,42 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "terminal:./week-picker:createWeekPicker",
+      "package": "terminal",
+      "subpath": "./week-picker",
+      "exportName": "createWeekPicker",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "terminal:./week-picker:tryCreateWeekPicker",
+      "package": "terminal",
+      "subpath": "./week-picker",
+      "exportName": "tryCreateWeekPicker",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "terminal:./week-range-picker:createWeekRangePicker",
+      "package": "terminal",
+      "subpath": "./week-range-picker",
+      "exportName": "createWeekRangePicker",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "terminal:./week-range-picker:tryCreateWeekRangePicker",
+      "package": "terminal",
+      "subpath": "./week-range-picker",
+      "exportName": "tryCreateWeekRangePicker",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "terminal:./window-splitter:createWindowSplitter",
       "package": "terminal",
       "subpath": "./window-splitter",
@@ -14742,6 +14940,24 @@
       "exportName": "createTreeViewController",
       "kind": "function",
       "aliasOf": "terminal:./tree-view:createTreeViewController",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "terminal:.:createWeekPicker",
+      "package": "terminal",
+      "subpath": ".",
+      "exportName": "createWeekPicker",
+      "kind": "function",
+      "aliasOf": "terminal:./week-picker:createWeekPicker",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "terminal:.:createWeekRangePicker",
+      "package": "terminal",
+      "subpath": ".",
+      "exportName": "createWeekRangePicker",
+      "kind": "function",
+      "aliasOf": "terminal:./week-range-picker:createWeekRangePicker",
       "inherits": "public-callable-v1"
     },
     {
@@ -15516,6 +15732,24 @@
       "exportName": "tryCreateTreeView",
       "kind": "function",
       "aliasOf": "terminal:./tree-view:tryCreateTreeView",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "terminal:.:tryCreateWeekPicker",
+      "package": "terminal",
+      "subpath": ".",
+      "exportName": "tryCreateWeekPicker",
+      "kind": "function",
+      "aliasOf": "terminal:./week-picker:tryCreateWeekPicker",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "terminal:.:tryCreateWeekRangePicker",
+      "package": "terminal",
+      "subpath": ".",
+      "exportName": "tryCreateWeekRangePicker",
+      "kind": "function",
+      "aliasOf": "terminal:./week-range-picker:tryCreateWeekRangePicker",
       "inherits": "public-callable-v1"
     },
     {
@@ -21184,6 +21418,582 @@
       "package": "vue",
       "subpath": "./temporal/time-range-field",
       "exportName": "TimeRangeFieldStartInput",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-calendar:WeekCalendarCell",
+      "package": "vue",
+      "subpath": "./temporal/week-calendar",
+      "exportName": "WeekCalendarCell",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/calendar:CalendarCell",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-calendar:WeekCalendarContent",
+      "package": "vue",
+      "subpath": "./temporal/week-calendar",
+      "exportName": "WeekCalendarContent",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/calendar:CalendarContent",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-calendar:WeekCalendarGrid",
+      "package": "vue",
+      "subpath": "./temporal/week-calendar",
+      "exportName": "WeekCalendarGrid",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/calendar:CalendarGrid",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-calendar:WeekCalendarInput",
+      "package": "vue",
+      "subpath": "./temporal/week-calendar",
+      "exportName": "WeekCalendarInput",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-calendar:WeekCalendarMonthCell",
+      "package": "vue",
+      "subpath": "./temporal/week-calendar",
+      "exportName": "WeekCalendarMonthCell",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/calendar:CalendarMonthCell",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-calendar:WeekCalendarMonthViewTrigger",
+      "package": "vue",
+      "subpath": "./temporal/week-calendar",
+      "exportName": "WeekCalendarMonthViewTrigger",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-calendar:WeekCalendarNextMonth",
+      "package": "vue",
+      "subpath": "./temporal/week-calendar",
+      "exportName": "WeekCalendarNextMonth",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-calendar:WeekCalendarNextWeek",
+      "package": "vue",
+      "subpath": "./temporal/week-calendar",
+      "exportName": "WeekCalendarNextWeek",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-calendar:WeekCalendarNextYear",
+      "package": "vue",
+      "subpath": "./temporal/week-calendar",
+      "exportName": "WeekCalendarNextYear",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-calendar:WeekCalendarPreviousMonth",
+      "package": "vue",
+      "subpath": "./temporal/week-calendar",
+      "exportName": "WeekCalendarPreviousMonth",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-calendar:WeekCalendarPreviousWeek",
+      "package": "vue",
+      "subpath": "./temporal/week-calendar",
+      "exportName": "WeekCalendarPreviousWeek",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-calendar:WeekCalendarPreviousYear",
+      "package": "vue",
+      "subpath": "./temporal/week-calendar",
+      "exportName": "WeekCalendarPreviousYear",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-calendar:WeekCalendarRoot",
+      "package": "vue",
+      "subpath": "./temporal/week-calendar",
+      "exportName": "WeekCalendarRoot",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-calendar:WeekCalendarYearViewTrigger",
+      "package": "vue",
+      "subpath": "./temporal/week-calendar",
+      "exportName": "WeekCalendarYearViewTrigger",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-picker:WeekPickerAnchor",
+      "package": "vue",
+      "subpath": "./temporal/week-picker",
+      "exportName": "WeekPickerAnchor",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/date-picker:DatePickerAnchor",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-picker:WeekPickerCell",
+      "package": "vue",
+      "subpath": "./temporal/week-picker",
+      "exportName": "WeekPickerCell",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/calendar:CalendarCell",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-picker:WeekPickerContent",
+      "package": "vue",
+      "subpath": "./temporal/week-picker",
+      "exportName": "WeekPickerContent",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/calendar:CalendarContent",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-picker:WeekPickerGrid",
+      "package": "vue",
+      "subpath": "./temporal/week-picker",
+      "exportName": "WeekPickerGrid",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/calendar:CalendarGrid",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-picker:WeekPickerInput",
+      "package": "vue",
+      "subpath": "./temporal/week-picker",
+      "exportName": "WeekPickerInput",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-picker:WeekPickerMonthCell",
+      "package": "vue",
+      "subpath": "./temporal/week-picker",
+      "exportName": "WeekPickerMonthCell",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/calendar:CalendarMonthCell",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-picker:WeekPickerMonthViewTrigger",
+      "package": "vue",
+      "subpath": "./temporal/week-picker",
+      "exportName": "WeekPickerMonthViewTrigger",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-picker:WeekPickerNextMonth",
+      "package": "vue",
+      "subpath": "./temporal/week-picker",
+      "exportName": "WeekPickerNextMonth",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-picker:WeekPickerNextWeek",
+      "package": "vue",
+      "subpath": "./temporal/week-picker",
+      "exportName": "WeekPickerNextWeek",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-picker:WeekPickerNextYear",
+      "package": "vue",
+      "subpath": "./temporal/week-picker",
+      "exportName": "WeekPickerNextYear",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-picker:WeekPickerPortal",
+      "package": "vue",
+      "subpath": "./temporal/week-picker",
+      "exportName": "WeekPickerPortal",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/date-picker:DatePickerPortal",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-picker:WeekPickerPreviousMonth",
+      "package": "vue",
+      "subpath": "./temporal/week-picker",
+      "exportName": "WeekPickerPreviousMonth",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-picker:WeekPickerPreviousWeek",
+      "package": "vue",
+      "subpath": "./temporal/week-picker",
+      "exportName": "WeekPickerPreviousWeek",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-picker:WeekPickerPreviousYear",
+      "package": "vue",
+      "subpath": "./temporal/week-picker",
+      "exportName": "WeekPickerPreviousYear",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-picker:WeekPickerRoot",
+      "package": "vue",
+      "subpath": "./temporal/week-picker",
+      "exportName": "WeekPickerRoot",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-picker:WeekPickerTrigger",
+      "package": "vue",
+      "subpath": "./temporal/week-picker",
+      "exportName": "WeekPickerTrigger",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/date-picker:DatePickerTrigger",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-picker:WeekPickerYearViewTrigger",
+      "package": "vue",
+      "subpath": "./temporal/week-picker",
+      "exportName": "WeekPickerYearViewTrigger",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-range-calendar:WeekRangeCalendarCell",
+      "package": "vue",
+      "subpath": "./temporal/week-range-calendar",
+      "exportName": "WeekRangeCalendarCell",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/calendar:CalendarCell",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-range-calendar:WeekRangeCalendarContent",
+      "package": "vue",
+      "subpath": "./temporal/week-range-calendar",
+      "exportName": "WeekRangeCalendarContent",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/calendar:CalendarContent",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-range-calendar:WeekRangeCalendarEndInput",
+      "package": "vue",
+      "subpath": "./temporal/week-range-calendar",
+      "exportName": "WeekRangeCalendarEndInput",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-range-calendar:WeekRangeCalendarGrid",
+      "package": "vue",
+      "subpath": "./temporal/week-range-calendar",
+      "exportName": "WeekRangeCalendarGrid",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/calendar:CalendarGrid",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-range-calendar:WeekRangeCalendarMonthCell",
+      "package": "vue",
+      "subpath": "./temporal/week-range-calendar",
+      "exportName": "WeekRangeCalendarMonthCell",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/calendar:CalendarMonthCell",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-range-calendar:WeekRangeCalendarMonthViewTrigger",
+      "package": "vue",
+      "subpath": "./temporal/week-range-calendar",
+      "exportName": "WeekRangeCalendarMonthViewTrigger",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-range-calendar:WeekRangeCalendarNextMonth",
+      "package": "vue",
+      "subpath": "./temporal/week-range-calendar",
+      "exportName": "WeekRangeCalendarNextMonth",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-range-calendar:WeekRangeCalendarNextWeek",
+      "package": "vue",
+      "subpath": "./temporal/week-range-calendar",
+      "exportName": "WeekRangeCalendarNextWeek",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-range-calendar:WeekRangeCalendarNextYear",
+      "package": "vue",
+      "subpath": "./temporal/week-range-calendar",
+      "exportName": "WeekRangeCalendarNextYear",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-range-calendar:WeekRangeCalendarPreviousMonth",
+      "package": "vue",
+      "subpath": "./temporal/week-range-calendar",
+      "exportName": "WeekRangeCalendarPreviousMonth",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-range-calendar:WeekRangeCalendarPreviousWeek",
+      "package": "vue",
+      "subpath": "./temporal/week-range-calendar",
+      "exportName": "WeekRangeCalendarPreviousWeek",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-range-calendar:WeekRangeCalendarPreviousYear",
+      "package": "vue",
+      "subpath": "./temporal/week-range-calendar",
+      "exportName": "WeekRangeCalendarPreviousYear",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-range-calendar:WeekRangeCalendarRoot",
+      "package": "vue",
+      "subpath": "./temporal/week-range-calendar",
+      "exportName": "WeekRangeCalendarRoot",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-range-calendar:WeekRangeCalendarStartInput",
+      "package": "vue",
+      "subpath": "./temporal/week-range-calendar",
+      "exportName": "WeekRangeCalendarStartInput",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-range-calendar:WeekRangeCalendarYearViewTrigger",
+      "package": "vue",
+      "subpath": "./temporal/week-range-calendar",
+      "exportName": "WeekRangeCalendarYearViewTrigger",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-range-picker:WeekRangePickerAnchor",
+      "package": "vue",
+      "subpath": "./temporal/week-range-picker",
+      "exportName": "WeekRangePickerAnchor",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/date-picker:DatePickerAnchor",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-range-picker:WeekRangePickerCell",
+      "package": "vue",
+      "subpath": "./temporal/week-range-picker",
+      "exportName": "WeekRangePickerCell",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/calendar:CalendarCell",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-range-picker:WeekRangePickerContent",
+      "package": "vue",
+      "subpath": "./temporal/week-range-picker",
+      "exportName": "WeekRangePickerContent",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/calendar:CalendarContent",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-range-picker:WeekRangePickerEndInput",
+      "package": "vue",
+      "subpath": "./temporal/week-range-picker",
+      "exportName": "WeekRangePickerEndInput",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-range-picker:WeekRangePickerGrid",
+      "package": "vue",
+      "subpath": "./temporal/week-range-picker",
+      "exportName": "WeekRangePickerGrid",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/calendar:CalendarGrid",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-range-picker:WeekRangePickerMonthCell",
+      "package": "vue",
+      "subpath": "./temporal/week-range-picker",
+      "exportName": "WeekRangePickerMonthCell",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/calendar:CalendarMonthCell",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-range-picker:WeekRangePickerMonthViewTrigger",
+      "package": "vue",
+      "subpath": "./temporal/week-range-picker",
+      "exportName": "WeekRangePickerMonthViewTrigger",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-range-picker:WeekRangePickerNextMonth",
+      "package": "vue",
+      "subpath": "./temporal/week-range-picker",
+      "exportName": "WeekRangePickerNextMonth",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-range-picker:WeekRangePickerNextWeek",
+      "package": "vue",
+      "subpath": "./temporal/week-range-picker",
+      "exportName": "WeekRangePickerNextWeek",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-range-picker:WeekRangePickerNextYear",
+      "package": "vue",
+      "subpath": "./temporal/week-range-picker",
+      "exportName": "WeekRangePickerNextYear",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-range-picker:WeekRangePickerPortal",
+      "package": "vue",
+      "subpath": "./temporal/week-range-picker",
+      "exportName": "WeekRangePickerPortal",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/date-picker:DatePickerPortal",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-range-picker:WeekRangePickerPreviousMonth",
+      "package": "vue",
+      "subpath": "./temporal/week-range-picker",
+      "exportName": "WeekRangePickerPreviousMonth",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-range-picker:WeekRangePickerPreviousWeek",
+      "package": "vue",
+      "subpath": "./temporal/week-range-picker",
+      "exportName": "WeekRangePickerPreviousWeek",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-range-picker:WeekRangePickerPreviousYear",
+      "package": "vue",
+      "subpath": "./temporal/week-range-picker",
+      "exportName": "WeekRangePickerPreviousYear",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-range-picker:WeekRangePickerRoot",
+      "package": "vue",
+      "subpath": "./temporal/week-range-picker",
+      "exportName": "WeekRangePickerRoot",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-range-picker:WeekRangePickerStartInput",
+      "package": "vue",
+      "subpath": "./temporal/week-range-picker",
+      "exportName": "WeekRangePickerStartInput",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-range-picker:WeekRangePickerTrigger",
+      "package": "vue",
+      "subpath": "./temporal/week-range-picker",
+      "exportName": "WeekRangePickerTrigger",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/date-picker:DatePickerTrigger",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-range-picker:WeekRangePickerYearViewTrigger",
+      "package": "vue",
+      "subpath": "./temporal/week-range-picker",
+      "exportName": "WeekRangePickerYearViewTrigger",
       "kind": "object",
       "aliasOf": null,
       "inherits": "public-callable-v1"
