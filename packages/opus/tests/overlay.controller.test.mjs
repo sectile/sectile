@@ -136,3 +136,117 @@ test('disposing the overlay while resolving a key prevents the load', async () =
   assert.equal(loads, 0)
   assert.equal(controller.pending.value, false)
 })
+
+function deferredWork() {
+  const runs = []
+  const work = (input, { signal }) => new Promise((resolve, reject) => runs.push({ input, signal, resolve, reject }))
+  return { runs, work }
+}
+
+async function openedController(scope, presented = true) {
+  const controller = (scope ?? effectScope()).run(() => useOverlay({ load: input => input }))
+  const runtime = controller[overlayRuntime]
+  const port = { available: () => true, presented: () => presented }
+  const detach = runtime.attach(port)
+  assert.deepEqual(await controller.requestOpen('draft'), { status: 'accepted', data: 'draft' })
+  return { controller, runtime, port, detach }
+}
+
+const flush = () => new Promise(resolve => setTimeout(resolve, 0))
+
+test('closeAfter keeps the overlay open while work runs and resolves after the exit finishes', async () => {
+  const { runs, work } = deferredWork()
+  const { controller, runtime, port, detach } = await openedController()
+
+  assert.deepEqual(await useOverlay({ load: () => 1 }).closeAfter(work, 'none'), { status: 'unavailable' })
+  const saving = controller.closeAfter(work, 'saved text')
+  assert.equal(runs[0].input, 'saved text')
+  assert.equal(controller.pending.value, true)
+  assert.equal(runtime.settling.value, true)
+  assert.equal(controller.open.value, true)
+  assert.deepEqual(await controller.closeAfter(work, 'again'), { status: 'busy' })
+  assert.deepEqual(await controller.requestOpen('other'), { status: 'busy' })
+
+  let settled = false
+  void saving.then(() => { settled = true })
+  runs[0].resolve('stored')
+  await flush()
+  // The exit motion is running: dismissal is no longer refused, but the work is still pending.
+  assert.equal(controller.open.value, false)
+  assert.equal(runtime.settling.value, false)
+  assert.equal(controller.pending.value, true)
+  assert.equal(settled, false)
+  assert.deepEqual(await controller.requestOpen('draft'), { status: 'busy' })
+  assert.deepEqual(await controller.closeAfter(work, 'during exit'), { status: 'busy' })
+  const closing = controller.close()
+  runtime.afterClose(port)
+  await closing
+  assert.deepEqual(await saving, { status: 'accepted', data: 'stored' })
+  assert.equal(controller.pending.value, false)
+  assert.equal(runtime.view.value.ready, false)
+  detach()
+})
+
+test('closeAfter resolves at once when the overlay has no exit to wait for', async () => {
+  const { controller, detach } = await openedController(undefined, false)
+  assert.deepEqual(await controller.closeAfter(input => input.toUpperCase(), 'done'), { status: 'accepted', data: 'DONE' })
+  assert.equal(controller.open.value, false)
+  assert.equal(controller.pending.value, false)
+  detach()
+})
+
+test('a failed closeAfter stays open with its error and a later attempt clears it', async () => {
+  const { runs, work } = deferredWork()
+  const { controller, runtime, port, detach } = await openedController()
+  const cause = new Error('save failed')
+
+  const failing = controller.closeAfter(work, 'first')
+  runs[0].reject(cause)
+  assert.deepEqual(await failing, { status: 'failed', error: cause })
+  assert.equal(controller.open.value, true)
+  assert.equal(controller.error.value, cause)
+  assert.equal(controller.pending.value, false)
+  assert.equal(runtime.settling.value, false)
+  assert.equal(runtime.feedback.value, undefined)
+
+  const retry = controller.closeAfter(work, 'second')
+  assert.equal(controller.error.value, undefined)
+  runs[1].resolve('ok')
+  await flush()
+  assert.equal(controller.open.value, false)
+  runtime.afterClose(port)
+  assert.deepEqual(await retry, { status: 'accepted', data: 'ok' })
+  detach()
+})
+
+test('close and disposal cancel closeAfter work, and disposal during the exit still accepts', async () => {
+  const { runs, work } = deferredWork()
+  const { controller, runtime, port } = await openedController()
+
+  const canceled = controller.closeAfter(work, 'draft')
+  const closing = controller.close()
+  assert.equal(runs[0].signal.aborted, true)
+  assert.deepEqual(await canceled, { status: 'canceled' })
+  assert.equal(controller.pending.value, false)
+  runs[0].resolve('too late')
+  runtime.afterClose(port)
+  await closing
+
+  const scope = effectScope()
+  const disposed = await openedController(scope)
+  const removed = disposed.controller.closeAfter(work, 'draft')
+  scope.stop()
+  assert.equal(runs[1].signal.aborted, true)
+  assert.deepEqual(await removed, { status: 'canceled' })
+  assert.equal(disposed.controller.open.value, false)
+
+  const exiting = effectScope()
+  const unmounted = await openedController(exiting)
+  const saving = unmounted.controller.closeAfter(work, 'draft')
+  runs[2].resolve('stored')
+  await flush()
+  assert.equal(unmounted.controller.open.value, false)
+  exiting.stop()
+  assert.deepEqual(await saving, { status: 'accepted', data: 'stored' })
+  assert.equal(unmounted.controller.pending.value, false)
+})

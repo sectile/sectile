@@ -1,4 +1,4 @@
-import { computed, getCurrentScope, nextTick, onScopeDispose, shallowRef, type Ref } from 'vue'
+import { computed, getCurrentScope, nextTick, onScopeDispose, shallowRef, type InjectionKey, type Ref } from 'vue'
 import { useActionBinding, type ActionBinding, type ActionSource } from '../headless/action-binding'
 import { startAsyncWork, type AsyncWork } from '../headless/actions'
 import { createAsyncRequestOwner } from '../headless/async-request-owner'
@@ -8,6 +8,9 @@ export type OverlayOpenOutcome<Data> =
   | { readonly status: 'accepted'; readonly data: Data }
   | { readonly status: 'failed'; readonly error: unknown }
   | { readonly status: 'canceled' | 'busy' | 'unavailable' }
+
+/** Outcome of `closeAfter`: `accepted` carries the work result once the overlay finished closing. */
+export type OverlayCloseOutcome<Result> = OverlayOpenOutcome<Result>
 
 export type OverlayView<Data> =
   | { readonly open: false; readonly ready: false; readonly data: undefined }
@@ -52,6 +55,8 @@ interface OverlayRuntime<Data> {
   readonly feedback: Readonly<Ref<OverlayFeedback | undefined>>
   readonly messages: OverlayMessages
   readonly trigger: ActionBinding
+  /** True while `closeAfter` work runs; the attached root refuses user dismissal. */
+  readonly settling: Readonly<Ref<boolean>>
   attach(port: OverlayPort): (() => void) | undefined
   afterClose(port: OverlayPort): void
   availabilityChanged(port: OverlayPort): void
@@ -59,12 +64,20 @@ interface OverlayRuntime<Data> {
 
 export const overlayRuntime = Symbol('OverlayRuntime')
 
+/** Provided by each panel overlay root: built-in close buttons render disabled while it is true. */
+export const overlayCloseBlocked: InjectionKey<Readonly<Ref<boolean>>> = Symbol('OverlayCloseBlocked')
+
 export interface OverlayController<Input, Data> {
   readonly open: Readonly<Ref<boolean>>
   readonly pending: Readonly<Ref<boolean>>
   readonly error: Readonly<Ref<unknown>>
   requestOpen(input: Input, source?: ActionSource): Promise<OverlayOpenOutcome<Data>>
   bind(readInput: () => Input): ActionBinding
+  /**
+   * Runs `work` while the open overlay refuses user dismissal, then closes it through its exit motion.
+   * A failure keeps the overlay open and sets `error`; `close()` or unmounting cancels the work.
+   */
+  closeAfter<WorkInput, Result>(work: AsyncWork<WorkInput, Result>, input: WorkInput): Promise<OverlayCloseOutcome<Awaited<Result>>>
   close(): Promise<void>
   readonly [overlayRuntime]: OverlayRuntime<Data>
 }
@@ -87,6 +100,9 @@ export function useOverlay<Input, Data>(options: OverlayOptions<Input, Data>): O
   const closing = shallowRef<{ outcome: Promise<void>; finish: () => void }>()
   const messages = options.messages ?? {}
   const requests = createAsyncRequestOwner<OpenRequestDetails<Payload>>(details => details.finish({ status: 'canceled' }))
+  // `working` refuses user dismissal; `closing` keeps `pending` through the exit motion after success.
+  const settling = shallowRef<'working' | 'closing'>()
+  const settles = createAsyncRequestOwner<() => void>(cancel => cancel())
   let shownKey: unknown
   let disposed = false
 
@@ -99,6 +115,8 @@ export function useOverlay<Input, Data>(options: OverlayOptions<Input, Data>): O
 
   function close(): Promise<void> {
     if (closing.value) return closing.value.outcome
+    const settle = settles.take()
+    if (settle) settling.value = undefined
     const request = requests.take()
     const current = view.value
     const port = display.value
@@ -108,6 +126,7 @@ export function useOverlay<Input, Data>(options: OverlayOptions<Input, Data>): O
     feedback.value = undefined
     error.value = undefined
     if (current.ready) view.value = { ...current, open: false }
+    settle?.cancel()
     request?.cancel()
     if (!current.ready || !port?.available() || !port.presented()) finishClose()
     return outcome
@@ -194,6 +213,33 @@ export function useOverlay<Input, Data>(options: OverlayOptions<Input, Data>): O
     return outcome
   }
 
+  function closeAfter<WorkInput, Result>(work: AsyncWork<WorkInput, Result>, input: WorkInput): Promise<OverlayCloseOutcome<Awaited<Result>>> {
+    type Outcome = OverlayCloseOutcome<Awaited<Result>>
+    if (disposed || !display.value) return Promise.resolve({ status: 'unavailable' })
+    if (closing.value || settling.value || requests.current) return Promise.resolve({ status: 'busy' })
+    if (!view.value.open) return Promise.resolve({ status: 'unavailable' })
+    let finish!: (outcome: Outcome) => void
+    const outcome = new Promise<Outcome>(resolve => { finish = resolve })
+    const { request } = settles.reserve(() => finish({ status: 'canceled' }))
+    settling.value = 'working'
+    error.value = undefined
+    void startAsyncWork({ work, input, signal: request.signal }).outcome.then(async result => {
+      // A canceled request already resolved its outcome from `close()`.
+      if (!request.release()) return
+      if (result.status !== 'succeeded') {
+        settling.value = undefined
+        if (result.status === 'failed') error.value = result.error
+        finish(result.status === 'failed' ? result : { status: 'canceled' })
+        return
+      }
+      settling.value = 'closing'
+      await close()
+      if (settling.value === 'closing') settling.value = undefined
+      finish({ status: 'accepted', data: result.result })
+    })
+    return outcome
+  }
+
   function bind(readInput: () => Input): ActionBinding {
     const id = Symbol()
     return useActionBinding({
@@ -236,6 +282,7 @@ export function useOverlay<Input, Data>(options: OverlayOptions<Input, Data>): O
     feedback: computed(() => feedback.value),
     messages,
     trigger,
+    settling: computed(() => settling.value === 'working'),
     attach(port) {
       if (display.value) {
         console.warn('An overlay controller can only be attached to one root.')
@@ -257,10 +304,11 @@ export function useOverlay<Input, Data>(options: OverlayOptions<Input, Data>): O
 
   return {
     open: computed(() => view.value.open),
-    pending: computed(() => feedback.value?.status === 'pending'),
+    pending: computed(() => feedback.value?.status === 'pending' || settling.value !== undefined),
     error: computed(() => error.value),
     requestOpen: start,
     bind,
+    closeAfter,
     close,
     [overlayRuntime]: runtime,
   }

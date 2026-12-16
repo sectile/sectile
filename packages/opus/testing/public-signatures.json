@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "7338c6d6dfbf4c0f5cbfe924b415f38f4bdac48c236e5e6d973524b0a9117770",
+  "fingerprint": "b1a1ac1e2fc2d2bef9317335d398b3ec08c9ba3f418239f3b515577626ef48af",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -779,7 +779,7 @@
     },
     {
       "path": "dist/components/overlay/overlay.controller.d.ts",
-      "sha256": "90022a6887ccc5ffee4da6ca6b535510c52a3a3eb290846103c461a12a3f5871"
+      "sha256": "a1639db03b919e703fdb172ec14c952e2450cdde4295c821671a3b0d880e9888"
     },
     {
       "path": "dist/components/overlay/overlay.events.d.ts",
@@ -1351,7 +1351,7 @@
     },
     {
       "path": "dist/exports/overlay.d.ts",
-      "sha256": "719ac3b185368b73dd8bcd543964f3afb4ec0c263a548030b6cea29fc9884c94"
+      "sha256": "c7594a4bf6d22035f665d55306d1735feb6bac54a3fc0a9dd4a62b36b4424cdd"
     },
     {
       "path": "dist/exports/progress.d.ts",

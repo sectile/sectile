@@ -3,7 +3,7 @@ import { DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle
 import { DrawerDescription, DrawerHandle, DrawerOverlay, DrawerPortal, DrawerRoot, DrawerTitle, DrawerTrigger, type DrawerRootProps } from '@sectile/vue/drawer'
 import { createPopoverHover, PopoverArrow, PopoverDescription, PopoverPortal, PopoverRoot, PopoverTitle, PopoverTrigger, type PopoverHover, type PopoverRootProps } from '@sectile/vue/popover'
 import { useHostActive } from '@sectile/vue/host-provider'
-import { computed, defineComponent, h, mergeProps, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Component, type PropType, type VNodeChild } from 'vue'
+import { computed, defineComponent, h, mergeProps, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch, type Component, type PropType, type VNodeChild } from 'vue'
 import UIButton from '../button/UIButton.vue'
 import { controlFlag } from '../shared/control.attributes'
 import { useControlValue } from '../shared/control-model'
@@ -18,7 +18,7 @@ import { OverlayLayerScope, withOverlayLayerPart } from './overlay-layer.style'
 import type { OverlayListeners } from './overlay.events'
 import { PopoverPanel, type PopoverPanelOptions } from './popover-panel'
 import { provideOverlayTriggerScope, withOverlayTrigger } from './overlay-trigger'
-import { overlayRuntime, type OverlayController, type OverlayFeedbackState } from './overlay.controller'
+import { overlayCloseBlocked, overlayRuntime, type OverlayController, type OverlayFeedbackState } from './overlay.controller'
 import { overlayMessages } from './overlay.messages'
 
 type PanelOptions = { title?: string; description?: string; triggerLabel?: string; triggerIcon?: Component; panelClass?: string }
@@ -108,6 +108,8 @@ function withPanelComposition<Props>(root: Component, parts: {
       const hostActive = useHostActive()
       const messages = useMessages('overlay', overlayMessages)
       const runtime = computed(() => controller.value?.[overlayRuntime])
+      // Always provided, so a nested overlay's close buttons never read an outer overlay's state.
+      provide(overlayCloseBlocked, computed(() => runtime.value?.settling.value === true))
       const popover = parts.content === PopoverPanel
       const popoverOpen = popover ? useControlValue(() => controlFlag(attrs['open']),
         controlFlag(attrs['defaultOpen'] ?? attrs['default-open']) ?? false, value => emit('update:open', value)) : undefined
@@ -185,7 +187,9 @@ function withPanelComposition<Props>(root: Component, parts: {
         }
         const current = runtime.value
         if (!current) return
-        return value ? current.trigger.invoke(trigger.claimTrigger() ?? trigger.defaultTrigger()) : close()
+        if (value) return current.trigger.invoke(trigger.claimTrigger() ?? trigger.defaultTrigger())
+        // Escape, outside interaction, close buttons and swipes wait for `closeAfter` work to settle.
+        if (!current.settling.value) return close()
       }
 
       return () => {

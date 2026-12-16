@@ -1,5 +1,5 @@
 export { useToast } from '@sectile/vue/toast'
-export { useOverlay, type OverlayController, type OverlayFeedbackState, type OverlayMessages, type OverlayOpenOutcome, type OverlayOptions } from '../components/overlay/overlay.controller'
+export { useOverlay, type OverlayCloseOutcome, type OverlayController, type OverlayFeedbackState, type OverlayMessages, type OverlayOpenOutcome, type OverlayOptions } from '../components/overlay/overlay.controller'
 export { useSharedOverlay, type SharedOverlayController, type SharedOverlayTarget } from '../components/overlay/shared-overlay'
 export { default as OverlayMotionSurface } from '../components/overlay/UIOverlayMotionSurface.vue'
 export {
