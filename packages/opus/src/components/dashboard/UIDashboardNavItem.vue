@@ -344,19 +344,24 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
     white-space: nowrap;
   }
 
-  .opus-dashboard-nav-item[data-collapsed] > .opus-dashboard-nav-item__entry .opus-dashboard-nav-item__action {
+  .opus-dashboard-nav-item[data-collapsed] > .opus-dashboard-nav-item__entry .opus-dashboard-nav-item__action,
+  [data-opus-sidebar-collapsed] .opus-dashboard-sidebar[data-collapsible] .opus-dashboard-nav-item > .opus-dashboard-nav-item__entry .opus-dashboard-nav-item__action {
     padding-inline-start: max(0px, calc((var(--opus-dashboard-sidebar-rail-width) - 2 * var(--opus-space-md)
       - var(--opus-frame-border-width) - var(--opus-dashboard-nav-media-size)) / 2));
     padding-inline-end: 0;
   }
 
-  .opus-dashboard-nav-item[data-collapsed] > .opus-dashboard-nav-item__entry .opus-dashboard-nav-item__label {
+  .opus-dashboard-nav-item[data-collapsed] > .opus-dashboard-nav-item__entry .opus-dashboard-nav-item__label,
+  [data-opus-sidebar-collapsed] .opus-dashboard-sidebar[data-collapsible] .opus-dashboard-nav-item > .opus-dashboard-nav-item__entry .opus-dashboard-nav-item__label {
     visibility: hidden;
   }
 
   .opus-dashboard-nav-item[data-collapsed] > .opus-dashboard-nav-item__entry :is(.opus-dashboard-nav-item__chevron, .opus-dashboard-nav-item__expander),
   .opus-dashboard-nav-item[data-collapsed] > .opus-dashboard-nav-item__children,
-  .opus-dashboard-nav-item[data-collapsed] > .opus-dashboard-nav-item__row > .opus-dashboard-nav-item__toggle {
+  .opus-dashboard-nav-item[data-collapsed] > .opus-dashboard-nav-item__row > .opus-dashboard-nav-item__toggle,
+  [data-opus-sidebar-collapsed] .opus-dashboard-sidebar[data-collapsible] .opus-dashboard-nav-item > .opus-dashboard-nav-item__entry :is(.opus-dashboard-nav-item__chevron, .opus-dashboard-nav-item__expander),
+  [data-opus-sidebar-collapsed] .opus-dashboard-sidebar[data-collapsible] .opus-dashboard-nav-item > .opus-dashboard-nav-item__children,
+  [data-opus-sidebar-collapsed] .opus-dashboard-sidebar[data-collapsible] .opus-dashboard-nav-item > .opus-dashboard-nav-item__row > .opus-dashboard-nav-item__toggle {
     display: none;
   }
 }

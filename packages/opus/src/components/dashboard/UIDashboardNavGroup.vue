@@ -45,7 +45,8 @@ const collapsed = computed(() => sidebar?.collapsed.value ?? false)
     overflow: hidden;
   }
 
-  .opus-dashboard-nav-group__heading[data-collapsed] {
+  .opus-dashboard-nav-group__heading[data-collapsed],
+  [data-opus-sidebar-collapsed] .opus-dashboard-sidebar[data-collapsible] .opus-dashboard-nav-group__heading {
     grid-template-rows: 0fr;
     opacity: 0;
   }

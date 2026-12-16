@@ -400,6 +400,7 @@
         "serializeTabularCSVRecord",
         "serializeTabularHTMLTable",
         "serializeTabularTSV",
+        "sidebarCollapsedRestoreAttribute",
         "startAsyncWork",
         "styleColorPairs",
         "styleRoles",
@@ -1423,6 +1424,7 @@
       "runtimeExports": [
         "defineStyleRecipe",
         "defineTheme",
+        "sidebarCollapsedRestoreAttribute",
         "styleColorPairs",
         "styleRoles",
         "styleTokens",

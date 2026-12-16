@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "912e59f77290f7104c15e4d1619e9658d545b9c53be3cd6263ee1623562de0aa",
+  "fingerprint": "d38cb2809298b5ce6056f05f55fae07b98855ffdf368f8fb6573ccd16f72b4a2",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -1262,6 +1262,10 @@
       "sha256": "5f1aedf4516c8ccbd88b8fad5e555bcc2e3f85ffd04292c108a27b75e7539ef5"
     },
     {
+      "path": "dist/dashboard-sidebar-restore.d.ts",
+      "sha256": "609b8fa897bbc73a964e97416f28c031e1e6bca97da7415a35c123512932a915"
+    },
+    {
       "path": "dist/exports/badge.d.ts",
       "sha256": "d5c88e733594cd28b0e7cb9702ce9cf9e8c4bc3e4f9d4ff2ecbc32d425522290"
     },
@@ -1407,7 +1411,7 @@
     },
     {
       "path": "dist/exports/theme.d.ts",
-      "sha256": "7c77c83c9c0b1e5089caa8809986dc84c18ee906e34d2870ff87c0781319852a"
+      "sha256": "0e25b41e8b7d18261677b8c0209594ae9c408221cd06bdcf3dc1e9f3e8a8f44e"
     },
     {
       "path": "dist/exports/utils.d.ts",
@@ -1439,7 +1443,7 @@
     },
     {
       "path": "dist/public-registry.d.ts",
-      "sha256": "38e2c0e6913fd358fd534bda99c3dff2a40b37e86eaf942edf1a810ffb44e7e0"
+      "sha256": "c991f68556ee3dea28a6c6b2a773593ebaad71104995f4bd5717eac9ada62865"
     },
     {
       "path": "dist/styles/color-scheme.runtime.d.ts",

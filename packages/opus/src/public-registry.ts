@@ -446,6 +446,7 @@ export const utilityNames = [
   'serializeTabularCSVRecord',
   'serializeTabularHTMLTable',
   'serializeTabularTSV',
+  'sidebarCollapsedRestoreAttribute',
   'startAsyncWork',
   'styleColorPairs',
   'styleRoles',

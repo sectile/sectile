@@ -114,8 +114,16 @@ const dashboardRecipe = defineRecipe({
     transition: grid-template-columns var(--opus-motion-standard) var(--opus-ease-out);
   }
 
-  .opus-dashboard__layout--with-sidebar[data-sidebar-collapsed] {
+  .opus-dashboard__layout--with-sidebar[data-sidebar-collapsed],
+  [data-opus-sidebar-collapsed] .opus-dashboard__layout--with-sidebar[data-sidebar-collapsible] {
     grid-template-columns: var(--opus-dashboard-sidebar-rail-width) minmax(0, 1fr);
+  }
+
+  /* The restored state takes over without animating from the expanded markup it replaces. */
+  [data-opus-sidebar-collapsed] .opus-dashboard__layout,
+  [data-opus-sidebar-collapsed] .opus-dashboard__layout :deep(.opus-dashboard-sidebar),
+  [data-opus-sidebar-collapsed] .opus-dashboard__layout :deep(.opus-dashboard-sidebar *) {
+    transition: none !important;
   }
 }
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { DisclosureRoot, DisclosureTrigger } from '@sectile/vue/disclosure'
 import { useLayoutBasis } from '@sectile/vue/layout-basis'
-import { computed, nextTick, ref, shallowRef, useId, useTemplateRef, watch } from 'vue'
+import { computed, h, nextTick, ref, shallowRef, useId, useTemplateRef, watch, type FunctionalComponent } from 'vue'
 import UIOpeningIcon from '../shared/UIOpeningIcon.vue'
 import UIButton from '../button/UIButton.vue'
 import UIDisclosureContent from '../disclosure/UIDisclosureContent.vue'
@@ -34,6 +34,12 @@ const collapsed = computed(() => sidebar?.collapsed.value ?? false)
 const collapsible = computed(() => sidebar?.collapsible.value ?? false)
 const messages = useMessages('dashboard', dashboardMessages)
 const toggleAtBottom = computed(() => togglePlacement === 'bottom' && !toggleTarget)
+// Both directions are rendered and the styles pick one, so a restored collapsed state shows the right arrow before hydration.
+const ToggleIcon: FunctionalComponent = props => [
+  h(SidebarCollapseIcon, { ...props, class: 'opus-dashboard-sidebar__collapse-icon' }),
+  h(SidebarExpandIcon, { ...props, class: 'opus-dashboard-sidebar__expand-icon' }),
+]
+ToggleIcon.inheritAttrs = false
 const collapseLabel = computed(() => collapsed.value ? messages.value.expand(label) : messages.value.collapse(label))
 const navigationId = useId()
 const open = ref(false)
@@ -132,7 +138,7 @@ function onNavigationClick(event: MouseEvent) {
       <Teleport v-if="collapsible && !toggleAtBottom" :to="toggleTarget ?? 'body'" :disabled="!toggleTarget">
         <UIButton ref="collapseToggle" class="opus-dashboard-sidebar__collapse"
           :size="toggleButtonStyle?.size" :variant="toggleButtonStyle?.variant ?? 'ghost'" layout="neutral-icon"
-          :icon="collapsed ? SidebarExpandIcon : SidebarCollapseIcon" :label="collapseLabel" :title="collapseLabel"
+          :icon="ToggleIcon" :data-collapsed="collapsed || undefined" :label="collapseLabel" :title="collapseLabel"
           :aria-expanded="!collapsed" :aria-controls="navigationId" @click="sidebar?.setCollapsed(!collapsed)" />
       </Teleport>
       <DisclosureTrigger as-child>
@@ -164,7 +170,7 @@ function onNavigationClick(event: MouseEvent) {
     <div v-if="collapsible && toggleAtBottom" class="opus-dashboard-sidebar__bottom">
       <UIButton ref="collapseToggle" class="opus-dashboard-sidebar__collapse"
         :size="toggleButtonStyle?.size" :variant="toggleButtonStyle?.variant ?? 'ghost'" layout="neutral-icon"
-        :icon="collapsed ? SidebarExpandIcon : SidebarCollapseIcon" :label="collapseLabel" :title="collapseLabel"
+        :icon="ToggleIcon" :data-collapsed="collapsed || undefined" :label="collapseLabel" :title="collapseLabel"
         :aria-expanded="!collapsed" :aria-controls="navigationId" @click="sidebar?.setCollapsed(!collapsed)" />
     </div>
   </DisclosureRoot>
@@ -343,6 +349,51 @@ function onNavigationClick(event: MouseEvent) {
   .opus-dashboard-sidebar[data-collapsible] .opus-dashboard-sidebar__header[data-has-collapsed-header] > .opus-dashboard-sidebar__slot {
     grid-area: 1 / 1;
     grid-template-rows: 1fr;
+  }
+
+  /* A restored collapsed state (see sidebarCollapsedRestoreAttribute) looks like [data-collapsed] before the component holds it. */
+  [data-opus-sidebar-collapsed] .opus-dashboard-sidebar[data-collapsible] .opus-dashboard-sidebar__slot:not(.opus-dashboard-sidebar__compact-header) {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  [data-opus-sidebar-collapsed] .opus-dashboard-sidebar[data-collapsible] .opus-dashboard-sidebar__header:not([data-has-collapsed-header]) > .opus-dashboard-sidebar__slot {
+    grid-template-rows: 1fr;
+  }
+
+  [data-opus-sidebar-collapsed] .opus-dashboard-sidebar[data-collapsible] .opus-dashboard-sidebar__header > .opus-dashboard-sidebar__compact-header {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    visibility: visible;
+  }
+
+  [data-opus-sidebar-collapsed] .opus-dashboard-sidebar[data-collapsible] .opus-dashboard-sidebar__bottom {
+    justify-content: center;
+  }
+
+  [data-opus-sidebar-collapsed] .opus-dashboard-sidebar[data-collapsible] .opus-dashboard-sidebar__bottom > .opus-dashboard-sidebar__collapse {
+    flex: 1;
+    min-block-size: var(--opus-dashboard-nav-item-height, var(--opus-control-height-md));
+  }
+}
+
+.opus-dashboard-sidebar__collapse :deep(.opus-dashboard-sidebar__expand-icon),
+.opus-dashboard-sidebar__collapse[data-collapsed] :deep(.opus-dashboard-sidebar__collapse-icon) {
+  display: none;
+}
+
+.opus-dashboard-sidebar__collapse[data-collapsed] :deep(.opus-dashboard-sidebar__expand-icon) {
+  display: block;
+}
+
+@container opus-dashboard (inline-size > 42rem) {
+  [data-opus-sidebar-collapsed] .opus-dashboard-sidebar__collapse :deep(.opus-dashboard-sidebar__collapse-icon) {
+    display: none;
+  }
+
+  [data-opus-sidebar-collapsed] .opus-dashboard-sidebar__collapse :deep(.opus-dashboard-sidebar__expand-icon) {
+    display: block;
   }
 }
 

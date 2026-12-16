@@ -5126,6 +5126,10 @@
           "role": "foundation",
           "kind": "owner"
         },
+        "src/dashboard-sidebar-restore.ts": {
+          "role": "styles",
+          "kind": "owner"
+        },
         "src/components/badge/UIBadge.vue": {
           "role": "components",
           "kind": "owner"
