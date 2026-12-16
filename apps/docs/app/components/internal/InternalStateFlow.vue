@@ -1,0 +1,133 @@
+<script setup lang="ts">
+import { computed, shallowRef, useId } from 'vue'
+import type { EventFlow, FlowEdge, FlowEvent, FlowState } from '~/data/component-event-flows'
+
+defineOptions({ inheritAttrs: false })
+
+const { flow } = defineProps<{ flow: EventFlow }>()
+
+interface Entry {
+  readonly sequence: number
+  readonly id: string
+  readonly detail: string
+}
+
+const labelId = useId()
+const entries = shallowRef<readonly Entry[]>([])
+/** The transitions of the last move, through any passing states, and the payloads received on them. */
+const position = shallowRef<{ readonly taken: readonly FlowEdge[]; readonly received: ReadonlyMap<string, string> }>({
+  taken: [],
+  received: new Map(),
+})
+const transitions = computed(() => {
+  const found: { from: FlowState; edge: FlowEdge }[] = []
+  const visit = (from: FlowState) => {
+    for (const edge of from.next ?? []) {
+      found.push({ from, edge })
+      visit(edge.to)
+    }
+  }
+  visit(flow.start)
+  return found
+})
+const names = computed(() => new Map(
+  [...transitions.value.flatMap(({ edge }) => edge.events), ...flow.others ?? []].map((event: FlowEvent) => [event.id, event.name]),
+))
+let sequence = 0
+
+function record(id: string, detail: string) {
+  entries.value = [...entries.value.slice(-11), { sequence: ++sequence, id, detail }]
+  const { taken, received } = position.value
+  const last = taken.at(-1)
+  if (last?.events.some(event => event.id === id) && !received.has(id)) {
+    position.value = { taken, received: new Map(received).set(id, detail) }
+    return
+  }
+  const matches = transitions.value.filter(({ edge }) => edge.events.some(event => event.id === id))
+  // The same event can leave several states, so the current one decides.
+  const next = matches.find(({ from }) => from.state === last?.to.state) ?? matches[0]
+  if (!next) return
+  const continues = next.from === last?.to && next.from.passing
+  position.value = {
+    taken: continues ? [...taken, next.edge] : [next.edge],
+    received: new Map(continues ? received : []).set(id, detail),
+  }
+}
+
+function clear() {
+  entries.value = []
+  position.value = { taken: [], received: new Map() }
+}
+</script>
+
+<template>
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
+    <template v-if="$slots.header" #header><slot name="header" /></template>
+    <slot :record="record" :clear="clear" />
+    <section class="internal-state-flow" :aria-labelledby="labelId">
+      <strong :id="labelId">상태 전이도</strong>
+      <p class="internal-state-flow__muted">둥근 칸은 상태, 화살표는 그 상태를 바꿀 때 받는 이벤트입니다.</p>
+      <slot name="summary" />
+      <InternalStateNode :node="flow.start" :taken="position.taken" :received="position.received" />
+      <div class="internal-state-flow__history">
+        <div class="internal-state-flow__history-header">
+          <strong>받은 순서</strong>
+          <UIButton size="sm" variant="ghost" :disabled="!entries.length" @click="clear">기록 지우기</UIButton>
+        </div>
+        <p v-if="!entries.length" class="internal-state-flow__muted">아직 받은 이벤트 없음</p>
+        <ol v-else class="internal-state-flow__entries" aria-label="최근 이벤트" tabindex="0" reversed>
+          <li v-for="entry in entries.toReversed()" :key="entry.sequence" :value="entry.sequence">
+            <code>{{ names.get(entry.id) }}</code>
+            <span class="internal-state-flow__muted">{{ entry.detail }}</span>
+          </li>
+        </ol>
+      </div>
+    </section>
+  </InternalExample>
+</template>
+
+<style scoped>
+.internal-state-flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--opus-space-sm);
+  min-inline-size: 0;
+  inline-size: min(100%, 46rem);
+  box-sizing: border-box;
+  margin-inline: auto;
+  padding: var(--opus-space-md);
+  border: 1px solid var(--opus-color-border);
+  border-radius: var(--opus-radius-md);
+  background: var(--opus-color-surface-muted);
+  font-size: var(--opus-font-size-body-sm);
+}
+
+.internal-state-flow__muted {
+  margin: 0;
+  color: var(--opus-color-text-muted);
+}
+
+.internal-state-flow__history { border-block-start: 1px solid var(--opus-color-divider); }
+
+.internal-state-flow__history-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--opus-space-sm);
+}
+
+.internal-state-flow__entries {
+  max-block-size: 10rem;
+  margin: 0;
+  padding-inline-start: 0;
+  overflow: auto;
+  list-style-position: inside;
+}
+
+.internal-state-flow__entries code { margin-inline-end: var(--opus-space-xs); }
+
+.internal-state-flow__entries:focus-visible {
+  outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
+  outline-offset: var(--opus-focus-ring-offset);
+}
+</style>

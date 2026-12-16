@@ -1,61 +1,129 @@
-export const actionEventPaths = [
-  {
-    label: '보고서 준비',
-    rows: [
-      [{ id: 'start', name: 'status', detail: '실행을 시작해 pending으로 전환' }],
-      [
-        { id: 'succeeded', name: 'status', detail: '성공하면 detail.result에 파일명 전달' },
-        { id: 'failed', name: 'status', detail: '실패하면 detail.error 전달' },
-        { id: 'canceled', name: 'status', detail: '취소하면 idle로 돌아감' },
-      ],
-    ],
-  },
-  {
-    label: '구독할 보고서 바꾸기',
-    rows: [[{ id: 'target', name: 'update:modelValue', detail: '새 작업에 연결하고 결과 표시를 비움' }]],
-  },
-]
+export interface FlowEvent {
+  /** The id an example traces for this event. */
+  readonly id: string
+  readonly name: string
+  readonly hint?: string
+}
 
-export const dialogEventPaths = [
-  {
-    label: '대화상자 열고 닫기',
-    rows: [
-      [{ id: 'open', name: 'update:open', detail: 'true를 받아 대화상자 열기' }],
-      [{ id: 'request', name: 'closeRequest', detail: '닫기를 요청한 이유 전달' }],
-      [{ id: 'close', name: 'update:open', detail: 'false를 받아 닫힘 상태로 갱신' }],
-      [{ id: 'complete', name: 'afterClose', detail: '닫기 전환이 끝난 뒤 전달' }],
-    ],
-  },
-  {
-    label: '대화상자 바깥 누르기',
-    rows: [[{ id: 'outside', name: 'interactOutside', detail: '바깥을 누른 이벤트를 전달한 뒤 닫기 요청' }]],
-  },
-]
+export interface FlowEdge {
+  readonly events: readonly FlowEvent[]
+  readonly to: FlowState
+}
 
-export const projectEventPaths = [
-  {
-    label: '목록을 열고 프로젝트 선택',
-    rows: [
-      [{ id: 'expanded', name: 'update:expanded', detail: '열림 여부를 boolean으로 전달' }],
-      [{ id: 'project', name: 'select', detail: 'value에 프로젝트 이름을 받아 목록 닫기' }],
-    ],
-  },
-]
+export interface FlowState {
+  readonly state: string
+  readonly label: string
+  /** The component leaves this state on its own, so the way into it stays marked. */
+  readonly passing?: boolean
+  readonly next?: readonly FlowEdge[]
+}
 
-export const formEventPaths = [
-  {
-    label: '스키마로 입력값 검증',
-    rows: [
-      [{ id: 'native', name: '@submit', detail: '제출이 시작되면 네이티브 SubmitEvent 받기' }],
-      [{ id: 'state', name: 'state', detail: '검증과 제출의 이전 상태 및 현재 상태 전달' }],
-      [
-        { id: 'submit', name: ':submit', detail: 'values.quantity에 검증한 숫자 전달' },
-        { id: 'invalid', name: 'state', detail: 'validation.status → invalid' },
-      ],
-    ],
+export interface EventFlow {
+  readonly start: FlowState
+  /** Events an example traces that change no state. */
+  readonly others?: readonly FlowEvent[]
+}
+
+const status = 'status-change'
+
+export const actionEventFlow: EventFlow = {
+  start: {
+    state: 'idle',
+    label: '대기',
+    next: [{
+      events: [{ id: 'start', name: status, hint: '완료나 실패에서 다시 준비할 때도 발생' }],
+      to: {
+        state: 'pending',
+        label: '준비 중',
+        passing: true,
+        next: [
+          { events: [{ id: 'succeeded', name: status, hint: 'detail.result' }], to: { state: 'succeeded', label: '완료' } },
+          { events: [{ id: 'failed', name: status, hint: 'detail.error' }], to: { state: 'failed', label: '실패' } },
+          { events: [{ id: 'canceled', name: status, hint: '취소' }], to: { state: 'idle', label: '대기' } },
+        ],
+      },
+    }],
   },
-  {
-    label: '폼 초기화',
-    rows: [[{ id: 'reset', name: 'reset', detail: '입력값과 제출 결과를 초기화' }]],
+  others: [{ id: 'target', name: 'update:modelValue' }],
+}
+
+export const dialogEventFlow: EventFlow = {
+  start: {
+    state: 'closed',
+    label: '닫힘',
+    next: [{
+      events: [{ id: 'open', name: 'update:open', hint: 'true' }],
+      to: {
+        state: 'open',
+        label: '열림',
+        next: [{
+          events: [
+            { id: 'outside', name: 'interactOutside', hint: '바깥을 누른 경우' },
+            { id: 'request', name: 'closeRequest', hint: '닫으려는 이유' },
+            { id: 'close', name: 'update:open', hint: 'false' },
+          ],
+          to: {
+            state: 'closing',
+            label: '닫히는 중',
+            passing: true,
+            next: [{ events: [{ id: 'complete', name: 'afterClose' }], to: { state: 'closed', label: '닫힘' } }],
+          },
+        }],
+      },
+    }],
   },
-]
+}
+
+export const projectEventFlow: EventFlow = {
+  start: {
+    state: 'collapsed',
+    label: '접힘',
+    next: [{
+      events: [{ id: 'expand', name: 'update:expanded', hint: 'true' }],
+      to: {
+        state: 'expanded',
+        label: '펼침',
+        next: [
+          { events: [{ id: 'project', name: 'select', hint: '프로젝트 선택' }], to: { state: 'collapsed', label: '접힘' } },
+          { events: [{ id: 'collapse', name: 'update:expanded', hint: 'false' }], to: { state: 'collapsed', label: '접힘' } },
+        ],
+      },
+    }],
+  },
+}
+
+const reset: FlowEvent = { id: 'reset', name: 'reset' }
+
+export const formEventFlow: EventFlow = {
+  start: {
+    state: 'editing',
+    label: '입력 중',
+    next: [{
+      events: [{ id: 'native', name: '@submit' }],
+      to: {
+        state: 'validating',
+        label: '검증 중',
+        passing: true,
+        next: [
+          {
+            events: [{ id: 'invalid', name: 'stateChange', hint: 'validation: invalid' }],
+            to: { state: 'invalid', label: '검증 실패', next: [{ events: [reset], to: { state: 'editing', label: '입력 중' } }] },
+          },
+          {
+            events: [{ id: 'send', name: 'stateChange', hint: 'submission: submitting' }],
+            to: {
+              state: 'submitting',
+              label: '제출 중',
+              passing: true,
+              next: [{
+                events: [{ id: 'submit', name: 'submit()', hint: '검증한 values' }, { id: 'done', name: 'stateChange', hint: 'submission: succeeded' }],
+                to: { state: 'succeeded', label: '제출 완료', next: [{ events: [reset], to: { state: 'editing', label: '입력 중' } }] },
+              }],
+            },
+          },
+        ],
+      },
+    }],
+  },
+  others: [{ id: 'validate', name: 'stateChange' }, { id: 'edit', name: 'stateChange' }],
+}

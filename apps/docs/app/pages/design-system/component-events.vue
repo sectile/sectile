@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, useTemplateRef } from 'vue'
-import { actionEventPaths, dialogEventPaths, formEventPaths, projectEventPaths } from '~/data/component-event-flows'
+import { actionEventFlow, dialogEventFlow, formEventFlow, projectEventFlow } from '~/data/component-event-flows'
 import { publicApiPath } from '~/data/public-api'
 import { componentEvents } from '#build/docs-public-api-events.js'
 import DialogEventsExample from '../../../examples/component-events/DialogEventsExample.vue'
@@ -41,9 +41,9 @@ const failPreparation = ref(false)
 
     <section aria-labelledby="switch-event-source">
       <h2 id="switch-event-source" data-internal-heading tabindex="-1">구독할 인스턴스 바꾸기</h2>
-      <ComponentEventFlow id="watch-action-events" title="선택한 보고서의 상태 변경과 파일명 읽기"
+      <InternalStateFlow id="watch-action-events" title="선택한 보고서의 상태 변경과 파일명 읽기"
         description="보고서를 준비하면 실행과 결과가 전이도에 표시됩니다. 준비를 취소하거나 실패를 재현하고, 구독 대상도 바꿔 보세요."
-        :source="watchActionSource" :paths="actionEventPaths">
+        :source="watchActionSource" :flow="actionEventFlow">
         <template #header>
           <UISwitch v-model="failPreparation" variant="outline" size="sm" label="준비 실패 재현" />
         </template>
@@ -53,27 +53,27 @@ const failPreparation = ref(false)
         <template #summary>
           <output aria-label="구독한 작업의 결과">{{ actionExample?.report ?? "준비된 보고서 없음" }}</output>
         </template>
-      </ComponentEventFlow>
+      </InternalStateFlow>
       <p>두 작업의 <code>@status-change</code> 중 선택한 작업의 변경만 기록합니다. 작업을 바꾸면 다음 변경이 올 때까지 결과 표시를 비웁니다.</p>
     </section>
 
     <section aria-labelledby="built-in-events">
       <h2 id="built-in-events" data-internal-heading tabindex="-1">내장 컴포넌트에 이벤트 연결하기</h2>
-      <ComponentEventFlow id="dialog-events" title="열림 갱신과 닫기 완료 처리하기"
+      <InternalStateFlow id="dialog-events" title="열림 갱신과 닫기 완료 처리하기"
         description="대화상자를 열고 `Esc`를 누르거나 바깥을 누르면, 닫기 요청에서 전환 완료까지 발생한 이벤트를 볼 수 있습니다."
-        :source="dialogSource" :paths="dialogEventPaths" v-slot="{ record }">
+        :source="dialogSource" :flow="dialogEventFlow" v-slot="{ record }">
         <DialogEventsExample @trace="record" />
-      </ComponentEventFlow>
+      </InternalStateFlow>
       <p><code>defineComponentHandlers()</code>에 공개 이름 <code>"Dialog"</code>와 <code>"update:open"</code> 같은 이벤트 이름을 전달하고, 반환 객체를 <code>v-bind</code>로 연결합니다. <UIAnchor to="/api/define-component-handlers">핸들러 API</UIAnchor></p>
     </section>
 
     <section aria-labelledby="local-events">
       <h2 id="local-events" data-internal-heading tabindex="-1">로컬 컴포넌트의 이벤트 타입 가져오기</h2>
-      <ComponentEventFlow id="local-component-events" title="로컬 이벤트와 모델 갱신 받기"
+      <InternalStateFlow id="local-component-events" title="로컬 이벤트와 모델 갱신 받기"
         description="목록을 열면 모델 갱신이, 항목을 고르면 로컬 컴포넌트의 선택 이벤트가 표시됩니다."
-        :sources="localSources" :paths="projectEventPaths" v-slot="{ record }">
+        :sources="localSources" :flow="projectEventFlow" v-slot="{ record }">
         <LocalEventsExample @trace="record" />
-      </ComponentEventFlow>
+      </InternalStateFlow>
       <p>별도로 선언한 객체는 <code>satisfies ComponentHandlers&lt;typeof ProjectChoice&gt;</code>로 검사합니다. <UIAnchor to="/api/component-handlers">핸들러 타입</UIAnchor></p>
     </section>
 
@@ -82,11 +82,11 @@ const failPreparation = ref(false)
       <p id="registered-component-events">
         <UIAnchor to="#local-component-events">프로젝트 선택 예제</UIAnchor>의 컴포넌트를 전역 등록하면 <code>defineComponentHandlers("ProjectChoice", …)</code>처럼 이름으로 연결할 수 있습니다.
       </p>
-      <ComponentEventFlow id="registered-component-event-flow" title="등록한 이름으로 이벤트 받기"
+      <InternalStateFlow id="registered-component-event-flow" title="등록한 이름으로 이벤트 받기"
         description="목록을 열고 항목을 골라 보세요. 전역 이름으로 만든 핸들러와 `v-model`이 함께 동작합니다."
-        :sources="registeredSources" :paths="projectEventPaths" v-slot="{ record }">
+        :sources="registeredSources" :flow="projectEventFlow" v-slot="{ record }">
         <RegisteredEventsExample @trace="record" />
-      </ComponentEventFlow>
+      </InternalStateFlow>
       <ul class="internal-guide-list">
         <li><code>GlobalComponents</code>에 등록된 이름으로 핸들러를 만듭니다.</li>
         <li>직접 등록할 때는 앱 마운트 전에 <code>registerProjectChoice(app)</code>를 호출합니다.</li>
@@ -96,11 +96,11 @@ const failPreparation = ref(false)
 
     <section aria-labelledby="form-events">
       <h2 id="form-events" data-internal-heading tabindex="-1">스키마에서 제출값의 타입 추론하기</h2>
-      <ComponentEventFlow id="schema-form-events" title="검증한 값을 변환해서 제출하기"
+      <InternalStateFlow id="schema-form-events" title="검증한 값을 변환해서 제출하기"
         description="100과 12를 각각 제출해 보세요. 검증 결과에 따라 전이도가 바뀌고, 제출에 성공하면 문자열이 숫자로 변환되어 전달됩니다."
-        :source="formSource" :paths="formEventPaths" v-slot="{ record }">
+        :source="formSource" :flow="formEventFlow" v-slot="{ record }">
         <FormEventsExample @trace="record" />
-      </ComponentEventFlow>
+      </InternalStateFlow>
       <p><UIAnchor to="/api/define-form-handlers"><code>defineFormHandlers</code></UIAnchor>를 호출해 스키마와 제출 처리를 정의합니다. <code>submit</code>은 스키마가 검증한 <code>values</code>를 받고, <code>events.submit</code>은 브라우저의 <code>SubmitEvent</code>를 받습니다. 반환된 <code>schema</code>와 <code>bindings</code>를 각각 <code>:schema</code>와 <code>v-bind</code>로 연결합니다. <UIAnchor to="/components/form#form-submit">Form 제출 예제</UIAnchor></p>
     </section>
 

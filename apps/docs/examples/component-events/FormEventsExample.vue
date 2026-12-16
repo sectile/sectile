@@ -2,7 +2,9 @@
 import { defineFormHandlers, type FormState } from '@sectile/opus'
 import { maxValue, object, pipe, regex, string, transform } from 'valibot'
 
-const emit = defineEmits<{ trace: [step: 'native' | 'state' | 'submit' | 'invalid' | 'reset', detail: string, summary?: string] }>()
+type Step = 'native' | 'validate' | 'invalid' | 'send' | 'submit' | 'done' | 'edit' | 'reset'
+
+const emit = defineEmits<{ trace: [step: Step, detail: string] }>()
 let previous: FormState | undefined
 const { schema, bindings: formHandlers } = defineFormHandlers({
   schema: object({
@@ -27,12 +29,18 @@ const { schema, bindings: formHandlers } = defineFormHandlers({
       const from = previous ? `${previous.validation.status} / ${previous.submission.status}` : '폼 초기화 전'
       const to = `${current.validation.status} / ${current.submission.status}`
       previous = current
-      const step = current.validation.status === 'invalid' ? 'invalid' : 'state'
       const summary = `${from} → ${to}`
-      emit('trace', step, current.dirty ? `${summary} / 입력 변경됨` : summary, summary)
+      emit('trace', stepOf(current), current.dirty ? `${summary} / 입력 변경됨` : summary)
     },
   },
 })
+
+function stepOf({ validation, submission }: FormState): Step {
+  if (validation.status === 'validating') return 'validate'
+  if (validation.status === 'invalid') return 'invalid'
+  if (submission.status === 'submitting') return 'send'
+  return submission.status === 'succeeded' ? 'done' : 'edit'
+}
 </script>
 
 <template>
