@@ -216,7 +216,7 @@ export const QuantityFieldUnitSelect = defineComponent({
     const root = useRoot('QuantityFieldUnitSelect')
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
       as: props.as, asChild: props.asChild, elementRef: (node: unknown) => root.registerUnitSelect(node instanceof HTMLSelectElement ? node : undefined),
-      disabled: root.unitState.value.disabled,
+      ...(root.unitState.value.disabled ? { disabled: true } : {}),
       ...getQuantityFieldUnitSelectAttributes({
         disabled: root.unitState.value.disabled, readOnly: root.unitState.value.readonly,
         ...(root.label.value === undefined ? {} : { label: root.label.value }),

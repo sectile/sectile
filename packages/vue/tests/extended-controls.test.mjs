@@ -8,7 +8,12 @@ import { PaginationItem, PaginationRoot } from '../.verification-dist/pagination
 import { PinInputInput, PinInputRoot } from '../.verification-dist/pin-input.js'
 import { TagsInputInput, TagsInputItem, TagsInputItemDelete, TagsInputItemText, TagsInputRoot } from '../.verification-dist/tags-input.js'
 import { WindowSplitterHandle, WindowSplitterPane, WindowSplitterRoot } from '../.verification-dist/window-splitter.js'
-import { MenuRoot, MenuItem } from '../.verification-dist/menu.js'
+import { MenuRoot, MenuItem, MenuButtonRoot, MenuButtonTrigger } from '../.verification-dist/menu.js'
+import { SelectRoot, SelectTrigger } from '../.verification-dist/select.js'
+import { CascadeSelectRoot, CascadeSelectTrigger } from '../.verification-dist/cascade-select.js'
+import { ColorPickerRoot, ColorPickerFormatTrigger } from '../.verification-dist/color-picker.js'
+import { SpinButtonIncrement, SpinButtonRoot } from '../.verification-dist/spin-button.js'
+import { TagsInputClear } from '../.verification-dist/tags-input.js'
 
 test('Vue menu SSR projects branch metadata from its shared canonical model', async () => {
   let model
@@ -145,4 +150,27 @@ test('Vue multi-thumb slider and window splitter project structural sizing hooks
   assert.equal((splitter.match(/data-scope="window-splitter"/g) ?? []).length, 5)
   assert.match(splitter, /data-part="handle"/)
   assert.doesNotMatch(splitter, /data-scope="slider"|data-part="thumb"/)
+})
+
+test('a trigger or button part keeps the caller disabled state and adds the root disabled state', async () => {
+  const nodes = [{ id: 'asia', parentID: null, label: 'Asia' }]
+  const cases = [
+    ['select trigger', 'select', (rootDisabled, own) => h(SelectRoot, { items: ['a'], disabled: rootDisabled }, { default: () => h(SelectTrigger, own, { default: () => 'Pick' }) })],
+    ['menu button trigger', 'menu-button', (rootDisabled, own) => h(MenuButtonRoot, { items: [], disabled: rootDisabled }, { default: () => h(MenuButtonTrigger, own, { default: () => 'Actions' }) })],
+    ['cascade select trigger', 'cascade-select', (rootDisabled, own) => h(CascadeSelectRoot, { nodes, disabled: rootDisabled }, { default: () => h(CascadeSelectTrigger, own, { default: () => 'City' }) })],
+    ['color picker format trigger', 'color-picker', (rootDisabled, own) => h(ColorPickerRoot, { defaultValue: '#336699', disabled: rootDisabled }, { default: () => h(ColorPickerFormatTrigger, { format: 'hex', ...own }, { default: () => 'Hex' }) })],
+    ['tags input clear', 'tags-input', (rootDisabled, own) => h(TagsInputRoot, { defaultValue: ['a'], disabled: rootDisabled }, { default: () => h(TagsInputClear, own, { default: () => 'Clear' }) })],
+    ['spin button increment', 'spin-button', (rootDisabled, own) => h(SpinButtonRoot, { defaultValue: '1', min: 0, max: 9, disabled: rootDisabled }, { default: () => h(SpinButtonIncrement, own, { default: () => '+' }) })],
+  ]
+  for (const [name, scope, render] of cases) {
+    for (const caller of [true, false, undefined]) {
+      for (const rootDisabled of [true, false]) {
+        const html = await renderToString(createSSRApp({ render: () => render(rootDisabled, caller === undefined ? {} : { disabled: caller }) }))
+        const element = html.match(new RegExp(`<button[^>]*data-scope="${scope}"[^>]*>`, 'u'))?.[0]
+          ?? html.match(new RegExp(`<button[^>]*>`, 'u'))?.[0]
+        assert.ok(element, `${name} renders a button`)
+        assert.equal(/ disabled(?=[\s>=])/u.test(element), rootDisabled || caller === true, `${name} caller=${caller} root=${rootDisabled}: ${element}`)
+      }
+    }
+  }
 })

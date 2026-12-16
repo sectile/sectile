@@ -296,7 +296,7 @@ export const TagsInputInput = defineComponent({
       elementRef: (node: unknown) => root.registerInput(node instanceof HTMLInputElement ? node : undefined),
       type: 'text',
       ...(renderServerValue ? { value: root.state.value.inputValue } : {}),
-      disabled: root.state.value.disabled,
+      ...(root.state.value.disabled ? { disabled: true } : {}),
       readonly: root.state.value.readonly, ...(root.label.value === undefined ? {} : { 'aria-label': root.label.value }),
       onCompositionstart: () => root.setInputComposing(true),
       onCompositionend: () => root.setInputComposing(false),
@@ -313,7 +313,7 @@ export const TagsInputClear = defineComponent({
     const root = useRoot('TagsInputClear')
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
       as: props.as, asChild: props.asChild, type: props.as === 'button' ? 'button' : undefined,
-      disabled: root.state.value.disabled || root.state.value.readonly || root.state.value.value.length === 0,
+      ...(root.state.value.disabled || root.state.value.readonly || root.state.value.value.length === 0 ? { disabled: true } : {}),
       onClick: root.clear, 'data-scope': 'tags-input', 'data-part': 'clear',
     }), { default: () => slots['default']?.(root.state.value) })
   },

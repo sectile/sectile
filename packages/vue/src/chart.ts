@@ -1218,8 +1218,8 @@ export const ChartPanControl = defineComponent({
     const inheritedAxis = inject(chartControlAxisKey, inject(chartAxisKey, undefined))
     const axis = (): StableID => requiredControlAxis(props.axis, inheritedAxis?.value)
     return (): VNodeChild => h('button', {
-      ...attrs, type: 'button', disabled: context.controller.value === null,
-      'aria-label': props.label ?? `Pan ${String(axis())} ${props.direction}`,
+      ...attrs, type: 'button', ...(context.controller.value === null ? { disabled: true } : {}),
+      'aria-label': props.label ?? `Pan${String(axis())} ${props.direction}`,
       'data-scope': 'chart', 'data-part': 'pan-control',
       'aria-disabled': context.isAxisPointerOwned(axis()) ? 'true' : attrs['aria-disabled'],
       onClick: () => context.dispatchViewControl({ type: 'pan-axis-view', axisID: axis(), fraction: props.direction === 'backward' ? -props.step : props.step, phase: 'settled' }),
@@ -1235,8 +1235,8 @@ export const ChartZoomControl = defineComponent({
     const inheritedAxis = inject(chartControlAxisKey, inject(chartAxisKey, undefined))
     const axis = (): StableID => requiredControlAxis(props.axis, inheritedAxis?.value)
     return (): VNodeChild => h('button', {
-      ...attrs, type: 'button', disabled: context.controller.value === null,
-      'aria-label': props.label ?? `Zoom ${String(axis())} ${props.direction}`,
+      ...attrs, type: 'button', ...(context.controller.value === null ? { disabled: true } : {}),
+      'aria-label': props.label ?? `Zoom${String(axis())} ${props.direction}`,
       'data-scope': 'chart', 'data-part': 'zoom-control',
       'aria-disabled': context.isAxisPointerOwned(axis()) ? 'true' : attrs['aria-disabled'],
       onClick: () => context.dispatchViewControl({ type: 'zoom-axis-view', axisID: axis(), factor: props.direction === 'in' ? props.factor : 1 / props.factor, anchor: 0.5, phase: 'settled' }),
@@ -1252,8 +1252,8 @@ export const ChartResetView = defineComponent({
     const inheritedAxis = inject(chartControlAxisKey, inject(chartAxisKey, undefined))
     const axis = (): StableID => requiredControlAxis(props.axis, inheritedAxis?.value)
     return (): VNodeChild => h('button', {
-      ...attrs, type: 'button', disabled: context.controller.value === null,
-      'aria-label': props.label ?? `Reset ${String(axis())} view`,
+      ...attrs, type: 'button', ...(context.controller.value === null ? { disabled: true } : {}),
+      'aria-label': props.label ?? `Reset${String(axis())} view`,
       'data-scope': 'chart', 'data-part': 'reset-view',
       'aria-disabled': context.isAxisPointerOwned(axis()) ? 'true' : attrs['aria-disabled'],
       onClick: () => context.dispatchViewControl({ type: 'reset-axis-view', axisID: axis(), to: props.to, phase: 'settled' }),

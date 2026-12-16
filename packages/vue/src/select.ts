@@ -355,7 +355,7 @@ export const SelectTrigger = defineComponent({
     return (): VNodeChild => h(Primitive, mergeProps(participation.controlProps.value, attrs, {
     as: props.as, asChild: props.asChild, elementRef: (node: unknown) => root.registerTrigger(node instanceof HTMLButtonElement ? node : undefined),
     onClick: root.activateTrigger,
-    type: props.as === 'button' ? 'button' : undefined, disabled: root.state.value.disabled,
+    type: props.as === 'button' ? 'button' : undefined, ...(root.state.value.disabled ? { disabled: true } : {}),
     'aria-haspopup': 'listbox', 'aria-expanded': String(root.state.value.open), 'aria-controls': root.contentID,
     ...(root.label.value === undefined ? {} : { 'aria-label': root.label.value }),
     'data-scope': 'select', 'data-part': 'trigger', 'data-state': root.state.value.open ? 'open' : 'closed',

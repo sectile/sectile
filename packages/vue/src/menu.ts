@@ -464,7 +464,7 @@ function createPopupTrigger(scope: 'menu-button' | 'context-menu') { return defi
     if (borrowed && !root.label.value?.trim()) throw new TypeError('ContextMenuRoot requires a nonempty label when its trigger borrows a child.')
     return h(Primitive, mergeProps(attrs, {
     as: props.as, asChild: props.asChild, elementRef: (node: unknown) => root.registerTrigger(node instanceof HTMLElement ? node : undefined),
-    ...(borrowed ? {} : { type: props.as === 'button' ? 'button' : undefined, disabled: root.state.disabled,
+    ...(borrowed ? {} : { type: props.as === 'button' ? 'button' : undefined, ...(root.state.disabled ? { disabled: true } : {}),
     id: root.triggerID,
     // The context-menu connection leaves its trigger's interaction state to the author.
     ...getMenuTriggerAttributes({ open: root.state.open, disabled: scope === 'menu-button' && root.state.disabled }),
