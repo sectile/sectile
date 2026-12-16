@@ -319,8 +319,12 @@ body {
   }
 }
 
-html[data-docs-sidebar-pending] .internal-section-sidebar > * {
+html[data-docs-sidebar-pending] .internal-section-sidebar :is(.internal-brand__wordmark, .opus-dashboard-nav-item__label, .opus-dashboard-nav-group__heading, .opus-dashboard-sidebar__toggle, .opus-dashboard-sidebar__bottom) {
   visibility: hidden;
+}
+
+html[data-docs-sidebar-pending] .internal-section-sidebar .opus-dashboard-nav-item > .opus-dashboard-nav-item__entry > .opus-dashboard-nav-item__action {
+  padding-inline: max(0px, calc((var(--opus-dashboard-sidebar-rail-width) - 2 * var(--opus-space-md) - var(--opus-frame-border-width) - var(--opus-dashboard-nav-media-size)) / 2)) 0;
 }
 
 /* The saved collapsed state is applied while the sidebar is hidden, so its collapse transitions must not play on reveal. */
