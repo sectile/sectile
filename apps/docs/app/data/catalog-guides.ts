@@ -50,6 +50,8 @@ const treeReorderBoardExamples = [
 
 const itemIconDescription = '이름 앞에 표시할 Vue 아이콘 컴포넌트입니다.'
 const triggerIconDescription = '기본 열기 버튼의 텍스트 앞에 표시할 아이콘입니다.'
+const overlayAsyncGuide = '[비동기 작업으로 오버레이 열고 닫기](/design-system/overlay-async)'
+const overlayControllerDescription = `\`useOverlay()\`가 반환한 컨트롤러를 연결합니다. \`load\`가 성공한 뒤에 준비한 데이터로 엽니다. ${overlayAsyncGuide}`
 const listTypeaheadDescription = '목록에 포커스를 두고 항목의 영문 이름을 입력하면 해당 항목으로 이동합니다.'
 
 const chartStylesApi = {
@@ -352,7 +354,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: 'async-action-bindings', section: 'usage-options', framed: true, title: '버튼과 단축키로 같은 작업 실행하기', description: '같은 ActionBinding을 버튼과 편집기 단축키에 연결합니다. 두 경로에서 실행 가능 여부와 진행 상태를 공유합니다.', parts: ['useActionBinding', 'useShortcuts'] },
     ],
     api: {
-      work: '입력과 AbortSignal을 받는 AsyncWork 함수입니다. 네트워크 요청처럼 중단할 수 있는 작업에 signal을 전달합니다.',
+      work: `입력과 AbortSignal을 받는 AsyncWork 함수입니다. 네트워크 요청처럼 중단할 수 있는 작업에 signal을 전달합니다. 같은 함수로 오버레이를 열기 전에 데이터를 준비할 수도 있습니다. ${overlayAsyncGuide}`,
       useAsyncAction: '스크립트에서 단일 실행의 상태와 결과를 관리합니다. 이미 실행 중이면 새 요청에 busy를 반환합니다.',
       startAsyncWork: 'work와 input을 전달해 독립적인 실행 한 건을 시작합니다. signal로 외부 취소를 연결하고, 반환된 outcome과 cancel로 해당 실행을 관리합니다.',
       useActionBinding: '같은 작업 상태와 호출을 Button의 action이나 임의의 조작부에 연결합니다.',
@@ -642,6 +644,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     description: '확인창에서 확인을 누를 때만 동작이 실행됩니다. 취소하면 이전 값이 유지됩니다.',
     api: {
       'v-model:open': '확인 창의 열린 상태를 외부 상태와 연결합니다.',
+      controller: overlayControllerDescription,
       label: '제목에서 이름을 제공하기 어려울 때 사용할 접근성 이름입니다.',
       'trigger-label': '확인 창을 여는 버튼의 라벨입니다.',
       title: '확인 창의 제목입니다.',
@@ -677,7 +680,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       title: '대화상자의 제목입니다.',
       description: '대화상자의 목적이나 다음 동작을 안내하는 문구입니다.',
       'trigger-icon': { description: triggerIconDescription, example: 'basic-example' },
-      controller: { description: 'useOverlay로 요청을 준비한 뒤 창을 엽니다. 준비하는 동안 연결한 버튼에 로딩이 표시됩니다.', example: 'dialog-prepare' },
+      controller: { description: overlayControllerDescription, example: 'dialog-prepare' },
       '#body': '제목과 설명 아래에 상세 내용이나 입력을 배치합니다. 이 슬롯을 사용하면 배경과 본문을 포털에 자동 배치합니다. 기본 슬롯으로 조립할 때는 DialogPortal에 배경과 DialogContent를 함께 넣습니다.',
       'show-close': '기본 닫기 버튼의 표시 여부를 지정합니다. 기본값은 `true`입니다.',
       movable: '이동 버튼을 추가합니다. 버튼을 끌거나 눌러서 연 방향 버튼으로 대화상자를 옮길 수 있습니다.',
@@ -728,6 +731,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'panel-class': '패널에 CSS 클래스를 적용합니다.',
       'trigger-icon': { description: triggerIconDescription, example: 'basic-example' },
       'v-model:open': '패널이 열린 상태를 외부에 연결합니다.',
+      controller: overlayControllerDescription,
       'Content show-close': partApiNote('DrawerContent', 'show-close', '오른쪽 위의 기본 닫기 버튼을 표시합니다. 기본값은 `true`입니다.'),
       'Content close-label': partApiNote('DrawerContent', 'close-label', '기본 닫기 버튼의 접근성 이름입니다.'),
       '#body': '패널 본문을 구성합니다. 슬롯에서 `close`로 패널을 닫을 수 있습니다.',
@@ -763,6 +767,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'Content block': partApiNote('SheetContent', 'block', { description: '시트 본문을 직접 구성할 때 가용 너비를 채웁니다.', example: 'sheet-width' }),
       '--opus-sheet-width': guideTopic({ description: 'CSS로 시트의 너비를 지정합니다. 화면이 좁아지면 가용 너비에 맞춰 줄어듭니다.', example: 'sheet-width' }),
       'v-model:open': '시트가 열린 상태를 외부에 연결합니다.',
+      controller: overlayControllerDescription,
       '#body': '시트 본문을 구성합니다. 슬롯에서 `close`로 시트를 닫을 수 있습니다.',
       '#actions': '시트 하단에 적용이나 확인 버튼을 배치합니다.',
     },
@@ -795,6 +800,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       mode: { description: '`click`은 트리거를 누르면 엽니다. `hover`는 포인터를 올려도 열리며, 트리거와 본문을 벗어나면 닫힙니다.', default: '"click"', example: 'popover-mode' },
       'open-delay': { description: '`hover` 모드에서 포인터를 올린 뒤 열리기까지의 대기 시간(ms)입니다.', default: '0', example: 'popover-mode' },
       'close-delay': { description: '`hover`로 열린 팝오버에서 포인터가 트리거와 본문을 벗어난 뒤 닫히기까지의 대기 시간(ms)입니다.', default: '180', example: 'popover-mode' },
+      controller: { description: overlayControllerDescription, example: 'popover-prepare' },
       dismissible: { description: '바깥 클릭과 Escape로 닫을 수 있게 합니다. 닫기 버튼은 별도로 동작합니다.', default: 'true', example: 'popover-stay-open' },
       'close-on-interact-outside': '바깥 클릭만 따로 설정합니다. 지정하면 `dismissible`보다 우선합니다.',
       'close-on-escape': 'Escape만 따로 설정합니다. 지정하면 `dismissible`보다 우선합니다.',

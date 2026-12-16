@@ -33,6 +33,12 @@ export const docsTopics = {
     description: '커스텀 오버레이에서 같은 패널의 내용, 위치, 크기를 전환합니다.',
     relatedApi: ['useSharedOverlay', 'SharedOverlayController', 'SharedOverlayTarget', 'OverlayMotionSurface'],
   },
+  overlayAsync: {
+    path: '/design-system/overlay-async',
+    title: '비동기 작업으로 오버레이 열고 닫기',
+    description: '데이터를 준비한 뒤 대화상자, 드로어, 시트, 팝오버를 엽니다.',
+    relatedApi: ['useOverlay', 'OverlayController', 'OverlayOptions', 'OverlayOpenOutcome', 'OverlayMessages', 'OverlayFeedbackState'],
+  },
 } as const
 
 type InternalSectionId = (typeof docsSections)[number]['id']
@@ -44,7 +50,7 @@ export const docsTopicNavigation: Partial<Record<InternalSectionId, readonly { t
   ],
   design: [
     { title: '스타일', items: [docsTopics.design, docsTopics.theming, docsTopics.baseStyles] },
-    { title: '상태와 동작', items: [docsTopics.componentEvents, docsTopics.sharedOverlay] },
+    { title: '상태와 동작', items: [docsTopics.componentEvents, docsTopics.sharedOverlay, docsTopics.overlayAsync] },
   ],
 }
 export const docsTopicPages = Object.values(docsTopics)
