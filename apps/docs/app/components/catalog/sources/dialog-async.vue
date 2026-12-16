@@ -1,23 +1,13 @@
 <script setup lang="ts">
 import { defineFormHandlers, useOverlay, type AsyncWork } from '@sectile/opus'
-import { computed, ref, useId } from 'vue'
+import { useId } from 'vue'
 
 const saved = defineModel<string>('saved', { default: '12월 5일에 지급 예정액을 확인해 주세요.' })
 
-const draft = ref(saved.value)
-
 const formId = useId()
 
-const dialog = useOverlay({
-  triggerInput: () => saved.value,
-  load(message: string) {
-    draft.value = message
-  },
-})
-
-const saving = computed(() => dialog.pending.value)
-
-const canSave = computed(() => Boolean(draft.value.trim()) && draft.value.trim() !== saved.value)
+// 열 때마다 저장된 문구를 본문의 data로 전달합니다.
+const dialog = useOverlay({ triggerInput: () => saved.value })
 
 const save: AsyncWork<string, string> = async (message, { signal }) => {
   // 예제에서는 저장 요청을 흉내 냅니다.
@@ -27,9 +17,10 @@ const save: AsyncWork<string, string> = async (message, { signal }) => {
 }
 
 const { bindings: form } = defineFormHandlers({
-  async submit() {
-    if (saving.value || !canSave.value) return
-    const outcome = await dialog.closeAfter(save, draft.value.trim())
+  async submit({ values }) {
+    const message = String(values['message'] ?? '').trim()
+    if (!message || dialog.pending.value) return
+    const outcome = await dialog.closeAfter(save, message)
     if (outcome.status === 'accepted') saved.value = outcome.data
   },
 })
@@ -38,14 +29,14 @@ const { bindings: form } = defineFormHandlers({
 <template>
   <UIDialog :controller="dialog" trigger-label="알림 문구 편집" title="지급 예정 알림 편집"
     description="정산팀에 매월 지급 전에 표시할 안내 문구입니다.">
-    <template #body>
+    <template #body="{ data }">
       <UIForm v-bind="form" :id="formId">
-        <UITextField v-model="draft" name="message" label="안내 문구" :readonly="saving" multiline :rows="3" maxlength="120" />
+        <UITextField name="message" label="안내 문구" :default-value="data" :readonly="dialog.pending.value" required
+          multiline :rows="3" maxlength="120" />
       </UIForm>
     </template>
     <template #actions>
-      <UIButton type="submit" :form="formId" label="알림 문구 저장" :disabled="!saving && !canSave"
-        :loading="saving">저장</UIButton>
+      <UIButton type="submit" :form="formId" label="알림 문구 저장" :loading="dialog.pending.value">저장</UIButton>
     </template>
   </UIDialog>
 </template>

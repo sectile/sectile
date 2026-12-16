@@ -51,7 +51,7 @@ const treeReorderBoardExamples = [
 const itemIconDescription = '이름 앞에 표시할 Vue 아이콘 컴포넌트입니다.'
 const triggerIconDescription = '기본 열기 버튼의 텍스트 앞에 표시할 아이콘입니다.'
 const overlayAsyncGuide = '[비동기 작업으로 오버레이 열고 닫기](/design-system/overlay-async)'
-const overlayControllerDescription = `\`useOverlay()\`가 반환한 컨트롤러를 연결합니다. \`load\`가 성공한 뒤에 준비한 데이터로 열고, \`closeAfter()\`로 작업을 마친 뒤에 닫습니다. ${overlayAsyncGuide}`
+const overlayControllerDescription = `\`useOverlay()\`가 반환한 컨트롤러를 연결합니다. \`load\`를 지정하면 준비가 끝난 뒤에 열고, \`closeAfter()\`로 작업을 마친 뒤에 닫습니다. ${overlayAsyncGuide}`
 const listTypeaheadDescription = '목록에 포커스를 두고 항목의 영문 이름을 입력하면 해당 항목으로 이동합니다.'
 
 const chartStylesApi = {
@@ -628,7 +628,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { section: 'examples-2', phase: 'composition' },
     ],
     examples: [
-      { id: 'alert-dialog-pending', sourceFile: 'alert-dialog-pending', section: 'workflows', framed: true, title: '확인 처리 중 동작과 닫기 잠그기', description: '확정 작업을 실행하면 완료될 때까지 확인, 취소, <kbd>Escape</kbd> 닫기를 제한합니다.' },
+      { id: 'alert-dialog-pending', sourceFile: 'alert-dialog-pending', section: 'workflows', framed: true, title: '확인 처리 중 동작과 닫기 잠그기', description: '`closeAfter()`로 확정 작업을 실행하면 끝날 때까지 취소와 <kbd>Escape</kbd>로 닫히지 않고, 끝나면 확인 창을 닫습니다.' },
       { id: 'alert-dialog-portal', sourceFile: 'alert-dialog-portal', section: 'examples-2', framed: true, title: '확인 창을 포털에 배치하기', description: 'AlertDialogPortal로 확인창을 지정한 포털 대상에 렌더링합니다.', parts: ['AlertDialogPortal'] },
     ],
     title: '동작 실행 전에 확인 받기',
@@ -636,7 +636,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'AlertDialogTrigger': 'alert-dialog-pending', 'AlertDialogPortal': 'alert-dialog-portal',
       'AlertDialogOverlay': 'alert-dialog-pending', 'AlertDialogContent': 'alert-dialog-pending',
       'AlertDialogTitle': 'alert-dialog-pending', 'AlertDialogDescription': 'alert-dialog-pending',
-      'AlertDialogClose': 'alert-dialog-pending', 'v-model:open': 'alert-dialog-pending',
+      'AlertDialogClose': 'alert-dialog-pending', 'controller': 'alert-dialog-pending',
       'trigger-label': 'basic-example', 'title': 'basic-example',
       'description': 'basic-example', 'trigger-icon': 'basic-example',
       '#actions': 'basic-example',
