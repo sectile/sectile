@@ -51,7 +51,7 @@ const treeReorderBoardExamples = [
 const itemIconDescription = '이름 앞에 표시할 Vue 아이콘 컴포넌트입니다.'
 const triggerIconDescription = '기본 열기 버튼의 텍스트 앞에 표시할 아이콘입니다.'
 const overlayAsyncGuide = '[비동기 작업으로 오버레이 열고 닫기](/design-system/overlay-async)'
-const overlayControllerDescription = `\`useOverlay()\`가 반환한 컨트롤러를 연결합니다. \`load\`가 성공한 뒤에 준비한 데이터로 엽니다. ${overlayAsyncGuide}`
+const overlayControllerDescription = `\`useOverlay()\`가 반환한 컨트롤러를 연결합니다. \`load\`가 성공한 뒤에 준비한 데이터로 열고, \`closeAfter()\`로 작업을 마친 뒤에 닫습니다. ${overlayAsyncGuide}`
 const listTypeaheadDescription = '목록에 포커스를 두고 항목의 영문 이름을 입력하면 해당 항목으로 이동합니다.'
 
 const chartStylesApi = {
@@ -687,7 +687,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'remember-position': 'movable과 함께 사용하면 같은 대화상자를 다시 열 때 마지막으로 옮긴 위치를 복원합니다. 가운데로 이동하면 기억한 위치도 초기화됩니다.',
       'Content remember-position': partApiNote('DialogContent', 'remember-position', 'DialogContent에서 이동을 직접 설정할 때 같은 본문 인스턴스가 위치를 기억하도록 지정합니다.'),
       'Content close-label': partApiNote('DialogContent', 'close-label', '기본 닫기 버튼의 접근성 이름입니다.'),
-      'Content close-disabled': partApiNote('DialogContent', 'close-disabled', { description: '기본 닫기 버튼을 표시한 채 비활성화합니다.', example: 'dialog-async' }),
+      'Content close-disabled': partApiNote('DialogContent', 'close-disabled', '기본 닫기 버튼을 표시한 채 비활성화합니다. `controller`의 `closeAfter()`가 작업하는 동안에는 자동으로 비활성화됩니다.'),
       'Content #actions': partApiNote('DialogContent', '#actions', '오른쪽 아래에 저장 등 작업 버튼을 배치합니다.'),
       'Content #footer-leading': partApiNote('DialogContent', '#footer-leading', '하단 왼쪽에 상태나 보조 콘텐츠를 배치합니다.'),
     },
@@ -695,7 +695,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: 'dialog-form', sourceFile: 'dialog-form', framed: true, section: 'workflows', title: '대화상자에서 폼을 검증하고 제출하기', description: 'actions의 버튼을 본문 폼에 연결합니다. 오류 필드로 포커스를 옮기고, 제출 성공 시 창을 닫습니다.' },
       { id: 'dialog-discard', sourceFile: 'dialog-discard', framed: true, section: 'workflows', title: '닫기 전에 저장하지 않은 변경 확인하기', description: 'update:open에서 닫기 요청을 받고, 저장하지 않은 변경은 AlertDialog로 확인합니다.' },
       { id: 'dialog-steps', sourceFile: 'dialog-steps', framed: true, section: 'workflows', title: '열린 대화상자에서 단계 바꾸기', description: '대화상자를 열어 둔 채 단계 상태에 따라 제목, 본문, 하단 버튼을 바꿉니다. 단계가 바뀌면 새 제목에 포커스를 둡니다.' },
-      { id: 'dialog-async', sourceFile: 'dialog-async', framed: true, section: 'workflows', title: '비동기 작업 완료 후 닫기', description: '`useAsyncAction()`으로 처리 중에는 닫기를 막습니다. 예제의 모의 저장이 끝나면 창을 닫고 수정한 메모를 표시합니다.' },
+      { id: 'dialog-async', sourceFile: 'dialog-async', framed: true, section: 'workflows', title: '비동기 작업 완료 후 닫기', description: '`closeAfter()`로 저장하는 동안 <kbd>Escape</kbd>, 바깥 클릭, 닫기 버튼으로 창이 닫히지 않게 합니다. 예제의 모의 저장이 끝나면 창을 닫고 수정한 문구를 표시합니다.' },
       { id: 'dialog-prepare', sourceFile: 'dialog-prepare', section: 'workflows', title: '데이터 준비 후 열기', description: '오프라인 매장 보고서는 예제의 첫 조회에 실패합니다. 같은 버튼을 다시 누르면 준비한 데이터로 창을 엽니다. 복사한 코드에는 `readReport`를 연결합니다.' },
       { id: 'dialog-initial-focus', sourceFile: 'dialog-initial-focus', framed: true, section: 'behavior', title: '열릴 때 포커스 위치 지정하기', description: 'initial-focus에 요소를 전달하면 대화상자가 열릴 때 그 요소로 포커스가 이동합니다.' },
       { id: 'dialog-scroll', section: 'behavior', title: '긴 본문 스크롤', description: '제목과 하단 동작을 고정하고 본문만 스크롤합니다. 페이드로 스크롤할 방향을 표시합니다.' },

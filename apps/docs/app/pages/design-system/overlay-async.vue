@@ -25,9 +25,24 @@
       </p>
     </section>
 
+    <section aria-labelledby="close-after-work">
+      <h2 id="close-after-work" data-internal-heading tabindex="-1">작업을 마친 뒤 오버레이 닫기</h2>
+      <p>
+        저장처럼 끝난 뒤에 창을 닫아야 하는 작업은 <code>closeAfter(work, input)</code>로 실행합니다.
+        <code>update:open</code>에서 닫기를 막거나 닫는 중인지 따로 기록할 필요가 없습니다.
+      </p>
+      <dl class="internal-guide-facts">
+        <div><dt>작업하는 동안</dt><dd><code>pending</code>이 <code>true</code>입니다. <kbd>Escape</kbd>, 바깥 클릭, 밀어서 닫기, 기본 닫기 버튼으로는 닫히지 않으며 기본 닫기 버튼은 비활성화됩니다.</dd></div>
+        <div><dt>성공하면</dt><dd>닫는 애니메이션까지 마친 뒤 <code>accepted</code>와 작업 결과 <code>data</code>를 반환합니다. 닫는 동안에는 <code>pending</code>이 유지되고, 다시 열거나 <code>closeAfter</code>를 호출하면 <code>busy</code>를 받습니다. 동작 줄이기 설정에서는 애니메이션 없이 바로 닫습니다.</dd></div>
+        <div><dt>실패하면</dt><dd>창을 연 채로 <code>failed</code>를 반환하고 <code>error</code>에 원인을 남깁니다. 다음 <code>closeAfter</code>를 호출하면 <code>error</code>를 비웁니다.</dd></div>
+        <div><dt>취소하면</dt><dd>작업 중에 <code>close()</code>나 슬롯의 <code>close</code>를 호출하거나 오버레이가 사라지면 작업의 <code>signal</code>을 중단하고 <code>canceled</code>를 반환합니다.</dd></div>
+      </dl>
+      <p>창이 열려 있지 않으면 <code>unavailable</code>을, 이미 다른 작업을 실행하고 있으면 <code>busy</code>를 받습니다. <UIAnchor to="/components/dialog#dialog-async">대화상자 예제</UIAnchor>에서 저장이 끝난 뒤 닫히는 흐름을 확인할 수 있습니다.</p>
+    </section>
+
     <section aria-labelledby="panel-overlays">
       <h2 id="panel-overlays" data-internal-heading tabindex="-1">controller를 받는 오버레이</h2>
-      <p>다음 오버레이는 같은 <code>controller</code> 속성과 같은 준비 절차를 사용합니다.</p>
+      <p>다음 오버레이는 같은 <code>controller</code> 속성으로 열고 닫는 절차를 공유합니다.</p>
       <ul class="internal-guide-list">
         <li><UIAnchor to="/components/dialog">Dialog</UIAnchor></li>
         <li><UIAnchor to="/components/alert-dialog">AlertDialog</UIAnchor></li>
@@ -44,7 +59,7 @@
     <section aria-labelledby="async-work">
       <h2 id="async-work" data-internal-heading tabindex="-1">AsyncAction과 같은 작업 함수</h2>
       <p>
-        <code>load</code>는 <UIAnchor to="/components/async-action">AsyncAction</UIAnchor>의 <code>work</code>와 같은 <code>AsyncWork</code> 함수입니다.
+        <code>load</code>와 <code>closeAfter</code>의 <code>work</code>는 <UIAnchor to="/components/async-action">AsyncAction</UIAnchor>의 <code>work</code>와 같은 <code>AsyncWork</code> 함수입니다.
         입력과 <code>{ signal }</code>을 받고 값이나 Promise를 반환하므로, 같은 요청 함수를 화면의 작업 버튼과 오버레이 준비에 함께 사용할 수 있습니다.
         <code>signal</code>을 요청에 전달하면 취소할 때 진행 중인 요청도 중단됩니다.
       </p>
