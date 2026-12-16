@@ -12,7 +12,8 @@ import { MenuRoot, MenuItem, MenuButtonRoot, MenuButtonTrigger } from '../.verif
 import { SelectRoot, SelectTrigger } from '../.verification-dist/select.js'
 import { CascadeSelectRoot, CascadeSelectTrigger } from '../.verification-dist/cascade-select.js'
 import { ColorPickerRoot, ColorPickerFormatTrigger } from '../.verification-dist/color-picker.js'
-import { SpinButtonIncrement, SpinButtonRoot } from '../.verification-dist/spin-button.js'
+import { SpinButtonIncrement, SpinButtonInput, SpinButtonRoot } from '../.verification-dist/spin-button.js'
+import { QuantityFieldRoot, QuantityFieldUnitSelect, createStandardQuantityPolicies } from '../.verification-dist/quantity-field.js'
 import { TagsInputClear } from '../.verification-dist/tags-input.js'
 
 test('Vue menu SSR projects branch metadata from its shared canonical model', async () => {
@@ -150,6 +151,24 @@ test('Vue multi-thumb slider and window splitter project structural sizing hooks
   assert.equal((splitter.match(/data-scope="window-splitter"/g) ?? []).length, 5)
   assert.match(splitter, /data-part="handle"/)
   assert.doesNotMatch(splitter, /data-scope="slider"|data-part="thumb"/)
+})
+
+test('an input or select part keeps the caller disabled state and adds the root disabled state', async () => {
+  const cases = [
+    ['tags input', 'input', (rootDisabled, own) => h(TagsInputRoot, { defaultValue: [], disabled: rootDisabled }, { default: () => h(TagsInputInput, own) })],
+    ['spin button input', 'input', (rootDisabled, own) => h(SpinButtonRoot, { defaultValue: '1', min: 0, max: 9, disabled: rootDisabled }, { default: () => h(SpinButtonInput, own) })],
+    ['quantity unit select', 'select', (rootDisabled, own) => h(QuantityFieldRoot, { policies: createStandardQuantityPolicies('metre'), disabled: rootDisabled }, { default: () => h(QuantityFieldUnitSelect, own) })],
+  ]
+  for (const [name, tag, render] of cases) {
+    for (const caller of [true, false, undefined]) {
+      for (const rootDisabled of [true, false]) {
+        const html = await renderToString(createSSRApp({ render: () => render(rootDisabled, caller === undefined ? {} : { disabled: caller }) }))
+        const element = html.match(new RegExp(`<${tag}\\b[^>]*>`, 'u'))?.[0]
+        assert.ok(element, `${name} renders ${tag}`)
+        assert.equal(/ disabled(?=[\s>=])/u.test(element), rootDisabled || caller === true, `${name} caller=${caller} root=${rootDisabled}: ${element}`)
+      }
+    }
+  }
 })
 
 test('a trigger or button part keeps the caller disabled state and adds the root disabled state', async () => {

@@ -138,6 +138,41 @@ test('declarative ChartRoot batches layer replacement and inherits axis scope fo
   app.unmount(); host.remove()
 })
 
+test('chart view controls keep the caller disabled state once the controller is ready', async () => {
+  for (const callerDisabled of [true, false]) {
+    const host = document.createElement('div')
+    document.body.append(host)
+    const own = { disabled: callerDisabled }
+    const app = createApp({
+      render: () => h(ChartRoot, { dom: { renderer: mockRenderer([]) } }, {
+        default: () => [
+          h(ChartCartesian, null, () => [
+            h(ChartXAxis, { id: 7, scale: 'temporal', field: 'month' }, () => [
+              h(ChartAxisView, { update: 'follow-end' }),
+              h(ChartViewControls, null, () => [
+                h(ChartPanControl, { direction: 'backward', ...own }, () => 'Earlier'),
+                h(ChartZoomControl, { direction: 'in', ...own }, () => 'Zoom in'),
+                h(ChartResetView, { to: 'latest', ...own }, () => 'Latest'),
+              ]),
+            ]),
+            h(ChartYAxis, { id: 'revenue', field: 'revenue' }),
+            h(ChartLine, { id: 'sales', data: initial, xAxis: 7, yAxis: 'revenue' }),
+          ]),
+          h(ChartPlot, null, () => h(ChartRenderer)),
+        ],
+      }),
+    })
+    app.mount(host)
+    await nextTick(); await nextTick()
+    for (const part of ['pan-control', 'zoom-control', 'reset-view']) {
+      const button = host.querySelector(`[data-part="${part}"]`)
+      assert.ok(button, part)
+      assert.equal(button.disabled, callerDisabled, `${part} caller disabled=${callerDisabled}`)
+    }
+    app.unmount(); host.remove()
+  }
+})
+
 test('ChartRoot publishes shallow render styles without rebuilding data or projections', async () => {
   const prior = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'getContext')
   let draws = 0, exposed, queries = 0; const errors = [], style = shallowRef({ color: [1, 0, 0, 1], lineWidth: 3 })
