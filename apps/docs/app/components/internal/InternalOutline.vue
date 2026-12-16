@@ -22,22 +22,24 @@ const rail = shallowRef<{
   segments: Map<string, { start: number; end: number }>
 }>()
 const { activeId, headings: sections, visibleRange, markTarget } = useScrollSpy({ content: () => props.content, selector: headingSelector, trackHash: true })
-// The indicator is one entry long and slides with the viewport's top edge: it crosses a long section slowly and a
-// short one quickly, so it moves continuously and never skips an entry however uneven the sections are.
+// The indicator fills the part of the rail whose sections are on screen, from the viewport's top edge to its bottom one.
 const indicatorStyle = computed(() => {
   const range = visibleRange.value
   if (!rail.value || !range) return
   const { length, segments } = rail.value
   const count = sections.value.length
-  const row = Math.min(Math.max(range.start, 0), count)
-  const index = Math.min(Math.floor(row), count - 1)
-  const segment = segments.get(sections.value[index]?.id ?? '')
-  if (!segment || segment.end <= segment.start) return
-  const size = segment.end - segment.start
-  const start = Math.min(segment.start + size * (row - index), length - size)
+  const railPosition = (row: number) => {
+    const clamped = Math.min(Math.max(row, 0), count)
+    const index = Math.min(Math.floor(clamped), count - 1)
+    const segment = segments.get(sections.value[index]?.id ?? '')
+    return segment ? segment.start + (segment.end - segment.start) * (clamped - index) : undefined
+  }
+  const start = railPosition(range.start)
+  const end = railPosition(range.end)
+  if (start === undefined || end === undefined || end <= start) return
   return {
-    strokeDasharray: `${size} ${length}`,
-    strokeDashoffset: -Math.max(start, 0),
+    strokeDasharray: `${end - start} ${length}`,
+    strokeDashoffset: -start,
   }
 })
 
