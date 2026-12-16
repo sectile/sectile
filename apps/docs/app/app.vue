@@ -323,6 +323,11 @@ html[data-docs-sidebar-pending] .internal-section-sidebar > * {
   visibility: hidden;
 }
 
+/* The saved collapsed state is applied while the sidebar is hidden, so its collapse transitions must not play on reveal. */
+html[data-docs-sidebar-pending] .internal-dashboard :is(.opus-dashboard__layout, .internal-section-sidebar, .internal-section-sidebar *) {
+  transition: none !important;
+}
+
 /* A visitor who saved another appearance sees nothing until it is applied, instead of the default one for a moment. */
 html[data-docs-appearance-pending] body {
   visibility: hidden;
