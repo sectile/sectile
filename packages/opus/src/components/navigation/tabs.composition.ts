@@ -228,10 +228,12 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
               part: parts.content, unmountOnExit: props.unmountOnExit,
             }, () => [
               slots.panel ? slots.panel({ item }) : item.description && h('p', item.description),
-              parts.actions && h(StepperAction, { direction: -1, size: props.size ?? 'sm', variant: 'ghost' }, () => messages.value.previousStep),
-              parts.actions && h(StepperAction, { direction: 1, size: props.size ?? 'sm' }, {
-                default: ({ targetValue }: StepperActionSlotProps) => slots['next-label']?.({ targetValue }) ?? messages.value.nextStep,
-              }),
+              parts.actions && h('div', { class: 'opus-stepper__actions' }, [
+                h(StepperAction, { direction: -1, size: props.size ?? 'sm', variant: 'ghost' }, () => messages.value.previousStep),
+                h(StepperAction, { direction: 1, size: props.size ?? 'sm' }, {
+                  default: ({ targetValue }: StepperActionSlotProps) => slots['next-label']?.({ targetValue }) ?? messages.value.nextStep,
+                }),
+              ]),
             ])),
           ],
         })

@@ -290,8 +290,13 @@
   color: var(--opus-color-text-muted);
 }
 
-:where(.opus-stepper__content) > :where(button + button) {
-  margin-inline-start: var(--opus-space-xs);
+/* The previous and next actions share one row below the panel body, at its end. */
+:where(.opus-stepper__actions) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--opus-space-sm);
+  margin-block-start: var(--opus-space-md);
 }
 
 :where([data-scope="color-picker"][data-part="root"]) {
