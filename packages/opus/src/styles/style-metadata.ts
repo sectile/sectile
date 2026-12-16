@@ -124,6 +124,8 @@ type StyleTokens = {
   readonly [Key in StyleTokenName]: Readonly<{
     kind: Definitions[Key][0]
     defaultValue: Definitions[Key][1]
+    /** The dark default of a base token; other tokens keep `defaultValue` and derive from the base ones. */
+    darkValue: Definitions[Key] extends readonly [string, string, boolean, unknown, infer Dark extends string] ? Dark : undefined
     theme: Definitions[Key][2]
     path: TokenPath<Key>
     variable: `--opus-${Key}`
@@ -134,9 +136,9 @@ type StyleTokens = {
 /** The nested theme paths and the kind of value each one takes. */
 export type ThemePathKinds = { [Key in ThemeTokenName as Extract<TokenPath<Key>, string>]: Definitions[Key][0] }
 
-export const styleTokens = Object.fromEntries(Object.entries(definitions as Record<string, TokenTuple>).map(([name, [kind, defaultValue, theme, path]]) => {
+export const styleTokens = Object.fromEntries(Object.entries(definitions as Record<string, TokenTuple>).map(([name, [kind, defaultValue, theme, path, darkValue]]) => {
   const variable = `--opus-${name}`
-  return [name, { kind, defaultValue, theme, path, variable, reference: `var(${variable})` }]
+  return [name, { kind, defaultValue, darkValue, theme, path, variable, reference: `var(${variable})` }]
 })) as unknown as StyleTokens
 
 export type StyleToken<Kind extends StyleTokenKind> = {
