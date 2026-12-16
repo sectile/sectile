@@ -15,7 +15,7 @@ export type InternalAppearance = {
 }
 
 export const defaultInternalAppearance: Readonly<InternalAppearance> = {
-  dashboard: 'flush',
+  dashboard: 'inset',
   theme: 'light',
   accent: 'default',
   corners: 'default',
