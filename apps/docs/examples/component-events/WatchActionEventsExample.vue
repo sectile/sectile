@@ -8,10 +8,11 @@ const emit = defineEmits<{
   'trace-reset': []
 }>()
 
-const options = [
+const reports = [
   { value: 'summary', label: '요약 보고서' },
   { value: 'detail', label: '상세 보고서' },
 ]
+const statuses = { idle: '대기', pending: '준비 중', succeeded: '완료', failed: '실패' }
 
 const selected = ref('summary')
 const latest = shallowRef<AsyncActionStatusChange<string>>()
@@ -49,18 +50,22 @@ async function prepareReport(title: string, { signal }: { signal: AbortSignal })
 
 <template>
   <div class="opus-field action-events">
-    <UIRadioGroup :model-value="selected" :options="options" label="구독할 작업" orientation="horizontal" @update:model-value="selectTarget" />
-    <div class="opus-field">
-      <UIAsyncAction :work="prepareReport" @status-change="change => observe('summary', change)" v-slot="{ state, run, cancel }">
-        <div class="action-events__buttons">
-          <UIButton size="sm" variant="outline" :loading="state.status === 'pending'" @click="run('요약 보고서')">요약 준비</UIButton>
-          <UIButton size="sm" variant="ghost" :disabled="state.status !== 'pending'" @click="cancel()">요약 취소</UIButton>
-        </div>
-      </UIAsyncAction>
-      <UIAsyncAction :work="prepareReport" @status-change="change => observe('detail', change)" v-slot="{ state, run, cancel }">
-        <div class="action-events__buttons">
-          <UIButton size="sm" variant="outline" :loading="state.status === 'pending'" @click="run('상세 보고서')">상세 준비</UIButton>
-          <UIButton size="sm" variant="ghost" :disabled="state.status !== 'pending'" @click="cancel()">상세 취소</UIButton>
+    <UIRadioGroup :model-value="selected" :options="reports" label="이벤트를 받을 보고서" orientation="horizontal" @update:model-value="selectTarget" />
+    <div class="action-events__reports">
+      <UIAsyncAction v-for="report in reports" :key="report.value" :work="prepareReport"
+        @status-change="change => observe(report.value, change)" v-slot="{ state, run, cancel }">
+        <div class="action-events__report" role="group" :aria-label="report.label" :data-selected="selected === report.value || undefined">
+          <div class="action-events__title">
+            <strong>{{ report.label }}</strong>
+            <UIBadge :tone="selected === report.value ? 'accent' : 'neutral'">
+              {{ selected === report.value ? '이벤트 받는 중' : '받지 않음' }}
+            </UIBadge>
+          </div>
+          <span>상태: {{ statuses[state.status] }}</span>
+          <div class="action-events__buttons">
+            <UIButton size="sm" variant="outline" :loading="state.status === 'pending'" @click="run(report.label)">준비</UIButton>
+            <UIButton size="sm" variant="ghost" :disabled="state.status !== 'pending'" @click="cancel()">취소</UIButton>
+          </div>
         </div>
       </UIAsyncAction>
     </div>
@@ -68,11 +73,31 @@ async function prepareReport(title: string, { signal }: { signal: AbortSignal })
 </template>
 
 <style scoped>
-.action-events { inline-size: min(100%, 26rem); }
+.action-events { inline-size: min(100%, 32rem); }
 
+.action-events__reports {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--opus-space-sm);
+}
+
+.action-events__report {
+  display: grid;
+  gap: var(--opus-space-xs);
+  padding: var(--opus-space-sm);
+  border: 1px solid var(--opus-color-border);
+  border-radius: var(--opus-radius-md);
+}
+
+.action-events__report[data-selected] { border-color: var(--opus-color-accent); }
+
+.action-events__title,
 .action-events__buttons {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--opus-space-xs);
 }
+
+.action-events__title { justify-content: space-between; }
 </style>
