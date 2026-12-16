@@ -505,11 +505,15 @@ async function runPlaywright(url) {
       if (id.startsWith('tree-select')) assert.equal((await page.evaluate(() => window.sectileProbe.nativeState())).value, expected)
       if (id === 'tree-select-uncontrolled') {
         assert.equal(await page.locator(`#${id}`).getAttribute('data-display'), 'query')
-        // Tabbing away closes the popup the typed query opened, and the idle label returns.
+        // Tabbing away closes the popup the typed query opened, and the idle label returns. Tab needs a next control
+        // in the page: without one the native keyboard leaves for the browser chrome and later keys never arrive.
+        await page.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<button type="button" id="after-field">After</button>'))
         await page.locator(`#${id}`).press('Tab')
+        assert.equal(await page.evaluate(() => document.activeElement.id), 'after-field', `${id}: Tab target`)
         assert.equal(await page.locator('[data-scope=tree-select][data-part=value]').textContent(), 'Selected root')
         assert.equal(await page.locator('[data-scope=tree-select][data-part=value]').isVisible(), true)
         await page.locator(`#${id}`).focus()
+        await page.locator('#after-field').evaluate(element => element.remove())
       }
       if (family === 'tags') {
         // OS setup must not hide a same-input continuation defect. Match
