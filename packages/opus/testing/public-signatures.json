@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "cabe01c4039c57ccddefb90966368a4450802e92a92d9adb1aa3c770933864de",
+  "fingerprint": "310fce5a469d3227e6380284df86f2172594d2b260961b4dd75feeccf3f9f604",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -467,7 +467,7 @@
     },
     {
       "path": "dist/components/dashboard/UIDashboardSidebar.vue.d.ts",
-      "sha256": "a20f3ac3510db9724872c1e7cda59d7bad80fd4fa6ad39a66086b8f0eb7a2741"
+      "sha256": "8a659ae574b88fb1372f3faa77260bc791a5036da8781a84564058c5f6983bc0"
     },
     {
       "path": "dist/components/dashboard/UIDashboardToolbar.vue.d.ts",

@@ -19,17 +19,21 @@ const sidebarRecipe = defineRecipe({
   },
 })
 
-const { label, fade, toggleTarget, toggleButtonStyle } = defineProps<{
+const { label, fade, toggleTarget, toggleButtonStyle, togglePlacement = 'top' } = defineProps<{
   label: string
   fade?: boolean
+  /** 접기 버튼을 사이드바 밖의 이 요소로 옮깁니다. 지정하면 `togglePlacement`보다 우선합니다. */
   toggleTarget?: HTMLElement | null
   toggleButtonStyle?: Pick<InstanceType<typeof UIButton>['$props'], 'size' | 'variant'>
+  /** 접기 버튼을 머리글 옆(`top`)이나 사이드바 맨 아래(`bottom`)에 둡니다. 접힌 상태에서도 맨 아래에 계속 보입니다. */
+  togglePlacement?: 'top' | 'bottom'
 }>()
 
 const sidebar = useDashboardSidebar()
 const collapsed = computed(() => sidebar?.collapsed.value ?? false)
 const collapsible = computed(() => sidebar?.collapsible.value ?? false)
 const messages = useMessages('dashboard', dashboardMessages)
+const toggleAtBottom = computed(() => togglePlacement === 'bottom' && !toggleTarget)
 const collapseLabel = computed(() => collapsed.value ? messages.value.expand(label) : messages.value.collapse(label))
 const navigationId = useId()
 const open = ref(false)
@@ -125,7 +129,7 @@ function onNavigationClick(event: MouseEvent) {
           <div class="opus-dashboard-sidebar__slot-clip"><slot name="collapsed-header" /></div>
         </div>
       </div>
-      <Teleport v-if="collapsible" :to="toggleTarget ?? 'body'" :disabled="!toggleTarget">
+      <Teleport v-if="collapsible && !toggleAtBottom" :to="toggleTarget ?? 'body'" :disabled="!toggleTarget">
         <UIButton ref="collapseToggle" class="opus-dashboard-sidebar__collapse"
           :size="toggleButtonStyle?.size" :variant="toggleButtonStyle?.variant ?? 'ghost'" layout="neutral-icon"
           :icon="collapsed ? SidebarExpandIcon : SidebarCollapseIcon" :label="collapseLabel" :title="collapseLabel"
@@ -157,6 +161,12 @@ function onNavigationClick(event: MouseEvent) {
         </div>
       </div>
     </UIDisclosureContent>
+    <div v-if="collapsible && toggleAtBottom" class="opus-dashboard-sidebar__bottom">
+      <UIButton ref="collapseToggle" class="opus-dashboard-sidebar__collapse"
+        :size="toggleButtonStyle?.size" :variant="toggleButtonStyle?.variant ?? 'ghost'" layout="neutral-icon"
+        :icon="collapsed ? SidebarExpandIcon : SidebarCollapseIcon" :label="collapseLabel" :title="collapseLabel"
+        :aria-expanded="!collapsed" :aria-controls="navigationId" @click="sidebar?.setCollapsed(!collapsed)" />
+    </div>
   </DisclosureRoot>
 </template>
 
@@ -243,6 +253,11 @@ function onNavigationClick(event: MouseEvent) {
   display: none;
 }
 
+/* The bottom toggle row only exists beside the rail; a stacked sidebar opens and closes through its disclosure. */
+.opus-dashboard-sidebar__bottom {
+  display: none;
+}
+
 @container opus-dashboard (inline-size > 42rem) {
   .opus-dashboard-sidebar > .opus-dashboard-sidebar__content,
   .opus-dashboard-sidebar__content > :deep(.opus-expandable-clip) {
@@ -266,6 +281,28 @@ function onNavigationClick(event: MouseEvent) {
   .opus-dashboard-sidebar .opus-dashboard-sidebar__collapse {
     flex: none;
     margin-inline-start: auto;
+  }
+
+  .opus-dashboard-sidebar__bottom {
+    display: flex;
+    flex: none;
+    justify-content: flex-end;
+    padding: var(--opus-space-sm) var(--opus-space-md);
+  }
+
+  /* On the rail the toggle takes the footprint of a navigation item, so its gaps to the rail edges match the items' and the header's. */
+  .opus-dashboard-sidebar[data-collapsed] .opus-dashboard-sidebar__bottom {
+    justify-content: center;
+  }
+
+  .opus-dashboard-sidebar[data-collapsed] .opus-dashboard-sidebar__bottom > .opus-dashboard-sidebar__collapse {
+    flex: 1;
+    min-block-size: var(--opus-dashboard-nav-item-height, var(--opus-control-height-md));
+  }
+
+  /* The row aligns its button itself, so the header row's push to the end must not apply here. */
+  .opus-dashboard-sidebar .opus-dashboard-sidebar__bottom > .opus-dashboard-sidebar__collapse {
+    margin-inline-start: 0;
   }
 
   .opus-dashboard-sidebar[data-collapsible] .opus-dashboard-sidebar__slot {

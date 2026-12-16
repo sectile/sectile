@@ -230,6 +230,18 @@ const dashboardRecipe = defineRecipe({
   }
 }
 
+/* A panel navigation along the frame's start edge ends at the frame's bottom corner, so it and its own surface follow
+   the frame's radius instead of showing a square corner outside it. A navigation that also starts at the frame's top
+   corner (beside the header instead of below it) opts in to that corner with --opus-dashboard-panel-sidebar-start-corner. */
+@container opus-dashboard-panel (inline-size > 42rem) {
+  .opus-dashboard[data-variant="inset"] > .opus-dashboard__layout > .opus-dashboard__content > .opus-dashboard__primary >
+    :deep(.opus-dashboard-panel[data-sidebar] > .opus-dashboard-panel__sidebar) {
+    overflow: clip;
+    border-start-start-radius: var(--opus-dashboard-panel-sidebar-start-corner, 0);
+    border-end-start-radius: var(--opus-radius-lg);
+  }
+}
+
 @container opus-dashboard (inline-size <= 42rem) {
   .opus-dashboard__layout--with-sidebar {
     --opus-dashboard-stacked: 1;
