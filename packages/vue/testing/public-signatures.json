@@ -411,7 +411,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "68946d56ef7a033a2d519d4c2adfaf74c18641af3e2a8a7b97c2dec26e52f92d",
+  "fingerprint": "747c3e9784f587e3bf91cc8ecc5c97893f7c6edc44a65c1364c299dca44a4a95",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -451,7 +451,7 @@
     },
     {
       "path": "dist/combobox.d.ts",
-      "sha256": "b7cb40ae37ed1a53b0168f41385cebd12447a10c6fe58ae819cc915f1347bdb5"
+      "sha256": "7fbdede9b680f734c61d524fc977df07790c495900e6cb8b5adf899bb1fb6e20"
     },
     {
       "path": "dist/component-handle.d.ts",

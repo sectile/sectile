@@ -51,7 +51,11 @@ export interface ComboboxRootProps extends Omit<PositionOptions, 'arrowPadding'>
 export interface ComboboxRootSlotProps { readonly value: string | null; readonly inputValue: string; readonly highlightedValue: string | null; readonly open: boolean; readonly disabled: boolean; readonly: boolean }
 export interface ComboboxItemProps { readonly value: string; readonly disabled?: boolean; readonly as?: PrimitiveAs; readonly asChild?: boolean }
 export interface ComboboxItemSlotProps { readonly value: string; readonly selected: boolean; readonly highlighted: boolean; readonly disabled: boolean }
-export interface ComboboxResultsSlotProps extends ComboboxRootSlotProps { readonly items: readonly ComboboxItemDefinition<string>[]; readonly active: boolean }
+export interface ComboboxResultsSlotProps extends ComboboxRootSlotProps {
+  /** The items that match the input while the popup is open; while it is closed, the items it last showed open. */
+  readonly items: readonly ComboboxItemDefinition<string>[]
+  readonly active: boolean
+}
 export interface ComboboxPartProps { readonly as?: PrimitiveAs; readonly asChild?: boolean }
 export interface ComboboxEmptyProps extends ComboboxPartProps, ConditionalPresenceProps {}
 
