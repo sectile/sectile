@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useHostDirection } from '@sectile/vue/host-provider'
 import { SequenceReorderHandle as UISequenceReorderHandle } from '@sectile/vue/reorder'
-import { computed, defineComponent, h, onMounted, shallowRef, useTemplateRef, type Component, type VNodeChild } from 'vue'
+import { computed, defineComponent, h, onMounted, shallowRef, useSlots, useTemplateRef, type Component, type VNodeChild } from 'vue'
 import { defineComponentHandlers } from '../../component-handlers'
 import UIItemIcon from '../shared/UIItemIcon.vue'
 import UIOverflowText from '../overflow-text/UIOverflowText.vue'
@@ -63,14 +63,19 @@ const handlers = defineComponentHandlers(UISequenceReorder, {
   },
 })
 
+const slots = useSlots()
+
 const TabPreview = defineComponent({
   props: { item: Object as () => Tab | undefined },
   setup(preview) {
-    // Shaped like a tab trigger, so the lifted copy reads as the tab itself.
-    return () => preview.item && h('span', { 'data-scope': 'tabs', 'data-part': 'trigger', class: 'opus-tabs__preview' }, [
-      preview.item.icon && h(UIItemIcon, { icon: preview.item.icon }),
-      h(UIOverflowText, { text: preview.item.label, disabled: true }),
-    ])
+    // The lifted copy is the whole item: a trigger-shaped label and the content beside it, none of it operable.
+    return () => preview.item && [
+      h('span', { 'data-scope': 'tabs', 'data-part': 'trigger', class: 'opus-tabs__preview' }, [
+        preview.item.icon && h(UIItemIcon, { icon: preview.item.icon }),
+        h(UIOverflowText, { text: preview.item.label, disabled: true }),
+      ]),
+      slots['end'] && h('span', { class: 'opus-tabs__item-end', inert: true, 'aria-hidden': 'true' }, slots['end']({ item: preview.item })),
+    ]
   },
 })
 </script>
@@ -88,7 +93,7 @@ const TabPreview = defineComponent({
           <component :is="canReorder ? UISequenceReorderHandle : DirectTrigger" as-child :label="item.label" :disabled="disabled.has(item.value)">
             <slot name="trigger" :item="item" />
           </component>
-          <slot name="end" :item="item" />
+          <span v-if="$slots['end']" class="opus-tabs__item-end"><slot name="end" :item="item" /></span>
         </UISequenceReorderItem>
         <template #preview="{ id }"><TabPreview :item="tabsById.get(id)" /></template>
       </UIReorderGroup>

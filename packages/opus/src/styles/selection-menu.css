@@ -584,6 +584,18 @@
 
 .opus-tabs__preview { pointer-events: none; }
 
+/* Content beside a tab (a close button) hugs the label: the tab gives up its end padding to it and the item keeps one small margin. */
+.opus-tabs__item-end {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  padding-inline-end: var(--opus-space-xs);
+}
+
+:is(.opus-tabs__item > [role="tab"], .opus-tabs__preview):has(+ .opus-tabs__item-end) {
+  padding-inline-end: var(--opus-space-2xs);
+}
+
 /* Shown in place of the bar's panels when no tab is open. */
 .opus-tabs__empty { min-inline-size: 0; color: inherit; }
 

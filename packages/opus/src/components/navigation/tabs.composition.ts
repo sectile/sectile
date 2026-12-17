@@ -259,7 +259,7 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
                 ...(slots['tab-end'] ? { end: ({ item }: { item: TabbedItem }) => tabEnd(item) } : {}),
               }) : null
               : h(parts.list, listProps, () => items.flatMap(item => [
-                itemized ? h('div', { key: item.value, class: 'opus-tabs__item' }, [trigger(item), tabEnd(item)]) : trigger(item),
+                itemized ? h('div', { key: item.value, class: 'opus-tabs__item' }, [trigger(item), slots['tab-end'] ? h('span', { class: 'opus-tabs__item-end' }, [tabEnd(item)]) : null]) : trigger(item),
                 ...(rowBreaks ? [h('span', { key: `${item.value}:break`, class: 'opus-tabs__break', 'aria-hidden': 'true' })] : []),
               ]))
             const bar: BarState = { disabled: state.disabled, readonly: state.readonly }
