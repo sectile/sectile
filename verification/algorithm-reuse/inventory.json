@@ -2918,11 +2918,11 @@
       "rationale": "DOM registries and geometry reads are host-owned projection, lifecycle, or changed-entry measurement work."
     },
     {
-      "detector": "derived-index-construction",
-      "category": "discarded-canonical-index",
+      "detector": "linear-membership",
+      "category": "raw-full-domain-scan",
       "path": "packages/dom/src/overlay/presence/presence.motion.ts",
-      "line": 60,
-      "evidence": "new Set(cssList(value).map(",
+      "line": 61,
+      "evidence": ".includes(",
       "rule": "dom-host-authority",
       "classification": "reuse",
       "owner": null,

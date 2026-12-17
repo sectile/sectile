@@ -47,29 +47,18 @@ export function motionWait(element: HTMLElement): MotionWait {
   return { waitMs, now: clock(view) }
 }
 
-/**
- * Transitions an element declares for something other than leaving, such as hover feedback, are not waited for when
- * the stylesheet lists their properties in `--sectile-presence-ignore`. Nothing changes them when the element closes,
- * so no transition would end and the element would stay until the fallback timer.
- */
-const IGNORE_PROPERTY = '--sectile-presence-ignore'
-
-function ignoredProperties(style: CSSStyleDeclaration): ReadonlySet<string> | undefined {
-  const value = typeof style.getPropertyValue === 'function' ? style.getPropertyValue(IGNORE_PROPERTY) : ''
-  if (!value.trim()) return undefined
-  return new Set(cssList(value).map(property => property.toLowerCase()))
-}
-
 function transitionWait(style: CSSStyleDeclaration): number {
   const properties = cssList(style.transitionProperty)
   if (properties.length === 0) return 0
   const durations = timeList(style.transitionDuration)
   const delays = timeList(style.transitionDelay)
-  const ignored = ignoredProperties(style)
+  // Transitions declared for something other than leaving, such as hover feedback, are listed by the stylesheet in
+  // `--sectile-presence-ignore`. Nothing changes them when the element closes, so waiting would only hold the element.
+  const ignored = cssList(style.getPropertyValue?.('--sectile-presence-ignore') ?? '').map(property => property.toLowerCase())
   let maximum = 0
   for (let index = 0; index < properties.length; index += 1) {
     const property = properties[index]?.trim().toLowerCase()
-    if (property === 'none' || (property !== undefined && ignored?.has(property))) continue
+    if (property === 'none' || (property !== undefined && ignored.includes(property))) continue
     const duration = Math.max(0, cycle(durations, index, 0))
     const delay = cycle(delays, index, 0)
     maximum = Math.max(maximum, Math.max(0, duration + delay))
