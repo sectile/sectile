@@ -335,7 +335,8 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, 'dragenter'>) {
   position: relative;
   display: grid;
   align-items: center;
-  min-block-size: var(--opus-space-md);
+  /* Long enough for the arrowhead to keep a stem. */
+  min-block-size: 2rem;
   color: var(--file-input-event-edge);
   font-size: var(--opus-font-size-metadata);
 }

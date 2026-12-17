@@ -113,8 +113,9 @@ defineProps<{
   display: grid;
   justify-items: center;
   justify-self: stretch;
-  gap: var(--opus-space-2xs);
-  padding-block: var(--opus-space-sm);
+  gap: 0.875rem;
+  /* The line shows above and below the events, and more below so the arrowhead keeps a stem. */
+  padding-block: 0.875rem 1.75rem;
   color: var(--opus-color-text-muted);
   text-align: center;
 }
