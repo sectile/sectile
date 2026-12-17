@@ -32,6 +32,9 @@ const exactRequested = rawArguments.includes('--exact')
 const listUnitsRequested = rawArguments.includes('--list-units')
 const unitOptionIndex = rawArguments.indexOf('--unit')
 const baseOption = rawArguments.find((argument) => argument.startsWith('--base='))
+// Verify what changed after a revision plus the working tree, for a commit that is about to be made. The default
+// compares against the upstream branch, which re-verifies every unpushed commit.
+const sinceOption = rawArguments.find((argument) => argument.startsWith('--since='))
 const prepared = rawArguments.includes('--prepared')
 const unitRequested = unitOptionIndex === -1 ? null : rawArguments[unitOptionIndex + 1]
 if (unitOptionIndex !== -1 && (unitRequested === undefined || unitRequested.startsWith('--'))) {
@@ -42,7 +45,8 @@ const parsedArguments = unitOptionIndex === -1
   : rawArguments.filter((_, index) => index !== unitOptionIndex && index !== unitOptionIndex + 1)
 const targetArguments = parsedArguments.filter((argument) => !argument.startsWith('--'))
 const knownFlags = new Set(['--quiet', '--verbose', '--compat', '--full', '--release', '--explain', '--continue', '--exact', '--list-units', '--prepared'])
-const unknownFlags = parsedArguments.filter((argument) => argument.startsWith('--') && !knownFlags.has(argument) && argument !== baseOption)
+const unknownFlags = parsedArguments.filter((argument) => argument.startsWith('--') && !knownFlags.has(argument) && argument !== baseOption && argument !== sinceOption)
+if (baseOption !== undefined && sinceOption !== undefined) throw new Error('--base and --since cannot be combined')
 if (unknownFlags.length > 0) throw new Error(`unexpected verification flags: ${unknownFlags.join(', ')}`)
 if (quietRequested && verbose) throw new Error('verification cannot be both quiet and verbose')
 if (fullRequested && releaseRequested) throw new Error('verification cannot be both full and release certification')
@@ -642,11 +646,18 @@ function collectChangedFiles() {
     if (!/^[0-9a-f]{40}$/u.test(requested)) throw new Error('--base requires a full commit SHA')
     return (gitOutput(['diff', '--name-only', '--diff-filter=ACDMRTUXB', `${requested}...HEAD`], false) ?? '').split(/\r?\n/u).filter(Boolean)
   }
-  const upstream = gitOutput(['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{upstream}'], true)
   let base = 'HEAD'
-  if (upstream !== null) {
-    const mergeBase = gitOutput(['merge-base', 'HEAD', upstream], true)
-    if (mergeBase !== null) base = mergeBase
+  if (sinceOption !== undefined) {
+    const requested = sinceOption.slice('--since='.length)
+    const resolved = requested === '' ? null : gitOutput(['rev-parse', '--verify', '--quiet', `${requested}^{commit}`], true)
+    if (resolved === null || resolved === '') throw new Error(`--since requires a revision that names a commit: ${requested}`)
+    base = resolved
+  } else {
+    const upstream = gitOutput(['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{upstream}'], true)
+    if (upstream !== null) {
+      const mergeBase = gitOutput(['merge-base', 'HEAD', upstream], true)
+      if (mergeBase !== null) base = mergeBase
+    }
   }
   const tracked = gitOutput(['diff', '--name-only', '--diff-filter=ACDMRTUXB', base], false) ?? ''
   const untracked = gitOutput(['ls-files', '--others', '--exclude-standard'], false) ?? ''

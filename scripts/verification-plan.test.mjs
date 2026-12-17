@@ -212,6 +212,22 @@ test('verification unit CLI lists stable units and rejects unknown IDs', () => {
   assert.match(unknown.stderr, /unknown verification unit: missing:unit/u)
 })
 
+test('--since verifies the working tree and what changed after a revision, not every unpushed commit', () => {
+  const git = (...arguments_) => spawnSync('git', arguments_, { encoding: 'utf8' }).stdout.trim().split(/\r?\n/u).filter(Boolean)
+  const expected = [...new Set([
+    ...git('diff', '--name-only', '--diff-filter=ACDMRTUXB', 'HEAD'),
+    ...git('ls-files', '--others', '--exclude-standard'),
+  ])].sort()
+  assert.deepEqual(explain(['--since=HEAD']).changedFiles, expected)
+
+  const unknownRevision = spawnSync(process.execPath, ['scripts/verify.mjs', '--since=no-such-revision', '--explain'], { encoding: 'utf8' })
+  assert.notEqual(unknownRevision.status, 0)
+  assert.match(unknownRevision.stderr, /--since requires a revision that names a commit/u)
+  const both = spawnSync(process.execPath, ['scripts/verify.mjs', `--base=${'0'.repeat(40)}`, '--since=HEAD', '--explain'], { encoding: 'utf8' })
+  assert.notEqual(both.status, 0)
+  assert.match(both.stderr, /--base and --since cannot be combined/u)
+})
+
 function explain(arguments_) {
   const result = spawnSync(process.execPath, ['scripts/verify.mjs', ...arguments_, '--explain'], { encoding: 'utf8' })
   assert.equal(result.status, 0, result.stderr)

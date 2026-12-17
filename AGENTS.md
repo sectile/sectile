@@ -87,6 +87,13 @@ production builds own implementation typechecking. Defer running tests,
 performance and heap measurements, bundle and install gates, browser checks,
 generated inventories and docs, and baseline recording to close.
 
+Close once per commit, not once per edit. Gather the related changes, then run
+`pnpm verify -- --since=HEAD` for them and the install gate only when a
+package's public surface changed; run the upstream-wide `pnpm verify` before a
+push or release. Do not edit sources, build, or stop a gate while it runs: the
+gate rebuilds `dist` in place, and an interrupted run leaves packages without it
+(`docs/agents/rules/validation.md` describes the recovery).
+
 ### Source style
 
 TypeScript, JavaScript, and Vue script blocks use single quotes and no
