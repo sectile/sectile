@@ -1,7 +1,7 @@
 export interface NavigationMessages {
-  /** Scrolls an overflowing document tab strip back by one tab. */
+  /** Scrolls an overflowing tab strip back toward its start. */
   readonly previousTab: string
-  /** Scrolls an overflowing document tab strip forward by one tab. */
+  /** Scrolls an overflowing tab strip forward toward its end. */
   readonly nextTab: string
   /** Name of the pagination landmark. */
   readonly pagination: string

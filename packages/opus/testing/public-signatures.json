@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "79d421826a230d16ae92a10bec0c65c38b1f22dfee7b736092429e425fad7477",
+  "fingerprint": "8743cee8778a0454c44347ccdb79f971777a351435eee7547a17bbc981f3525f",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -711,7 +711,7 @@
     },
     {
       "path": "dist/components/navigation/TabStrip.vue.d.ts",
-      "sha256": "222f8b25ff0223053b1c22fab40ac703c1b1f01e247815e8a68dcd1b5baf2404"
+      "sha256": "14902badeb2355f0545ad95bec872f6ebe122ce02ee3024f222171eec7d8e213"
     },
     {
       "path": "dist/components/navigation/UIPagination.vue.d.ts",
@@ -731,7 +731,7 @@
     },
     {
       "path": "dist/components/navigation/navigation.messages.d.ts",
-      "sha256": "03760677097be6dabbbc29ff719207cebdea3fbecff952b781e2f19a4a7a8eae"
+      "sha256": "431457fd462e883d55f485a73bce3809523cd0a70f3931ed80b54cdc2d2b8a6f"
     },
     {
       "path": "dist/components/navigation/pagination.parts.d.ts",

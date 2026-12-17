@@ -2,26 +2,26 @@
 
 > Generated from `verification/algorithm-reuse/manifest.json` and all 10 package source trees.
 
-Findings: 727; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
+Findings: 730; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 
 ## Classifications
 
 | Classification | Count |
 |---|---:|
-| bounded-small | 61 |
+| bounded-small | 63 |
 | migration-required | 173 |
 | result-proportional | 223 |
-| reuse | 270 |
+| reuse | 271 |
 
 ## Categories
 
 | Category | Count |
 |---|---:|
 | controller-connection-rebuild | 43 |
-| discarded-canonical-index | 87 |
+| discarded-canonical-index | 88 |
 | measurement-authority | 77 |
 | private-algorithm-bypass | 13 |
-| raw-full-domain-scan | 454 |
+| raw-full-domain-scan | 456 |
 | repeated-immutable-view | 13 |
 | whole-domain-validation | 40 |
 
@@ -114,8 +114,8 @@ Findings: 727; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/pagination.motion.ts:33` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/tabs.composition.ts:52` | linear-membership |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/tabs.composition.ts:52` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/tabs.composition.ts:224` | derived-index-construction |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/tabs.composition.ts:239` | linear-membership |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/tabs.composition.ts:225` | derived-index-construction |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/tabs.composition.ts:240` | linear-membership |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-drag-position.ts:22` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-drag-position.ts:30` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-layout.motion.ts:120` | linear-membership |

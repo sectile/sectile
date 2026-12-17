@@ -21,8 +21,8 @@ const props = defineProps<{
   scrollButtons: boolean
   /** Value of the selected tab, which the strip keeps in view. */
   active: string
-  /** Number of tabs, so the strip arranges rows again when tabs come or go. */
-  count: number
+  /** The tab values in order, joined, so the strip arranges and marks again when tabs come, go or move. */
+  order: string
   size?: ControlSize | undefined
 }>()
 defineSlots<{ default(): VNodeChild; start?(): VNodeChild; end?(): VNodeChild }>()
@@ -49,15 +49,37 @@ const atBottom = computed(() => area.state.value.atEdge.bottom)
 const canGoBack = computed(() => overflowing.value && !(vertical.value ? atTop.value : rtl.value ? atRight.value : atLeft.value))
 const canGoForward = computed(() => overflowing.value && !(vertical.value ? atBottom.value : rtl.value ? atLeft.value : atRight.value))
 
+const strip = useTemplateRef<HTMLDivElement>('strip')
+
+/** Brings the selected tab, with the content beside it, into view and clear of the faded edge and any scroll button over it. */
 function reveal() {
-  const selected = viewport.value?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
-  area.scrollToElement(selected ?? null, { axis: props.orientation })
+  const node = viewport.value
+  const tab = node?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+  const selected = tab?.closest<HTMLElement>('.opus-tabs__item') ?? tab
+  if (!node || !selected) return
+  area.scrollToElement(selected, { axis: props.orientation })
+  if (!overflowing.value) return
+  const button = strip.value?.querySelector<HTMLElement>('.opus-tabs__navigator')
+  const style = getComputedStyle(node)
+  const padding = Number.parseFloat(vertical.value ? style.scrollPaddingTop : style.scrollPaddingLeft) || 0
+  const inset = Math.max(padding, button ? (vertical.value ? button.offsetHeight : button.offsetWidth) : 0)
+  if (!inset) return
+  const frame = node.getBoundingClientRect()
+  const box = selected.getBoundingClientRect()
+  const [start, end, low, high] = vertical.value
+    ? [box.top, box.bottom, frame.top + inset, frame.bottom - inset]
+    : [box.left, box.right, frame.left + inset, frame.right - inset]
+  // The item is never larger than the room between the buttons in practice; if it is, its start stays in view.
+  const shift = start < low ? start - low : end > high ? Math.min(end - high, start - low) : 0
+  if (shift) area.scrollBy(vertical.value ? { top: shift } : { left: shift })
 }
 
 function showMore(step: -1 | 1) {
   const { width, height } = area.state.value
-  if (vertical.value) area.scrollBy({ top: step * height * 0.75, behavior: 'smooth' })
-  else area.scrollBy({ left: step * (rtl.value ? -1 : 1) * width * 0.75, behavior: 'smooth' })
+  // A reader who asks for less motion gets the jump without the glide.
+  const behavior = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+  if (vertical.value) area.scrollBy({ top: step * height * 0.75, behavior })
+  else area.scrollBy({ left: step * (rtl.value ? -1 : 1) * width * 0.75, behavior })
 }
 
 // A mouse wheel moves a strip that only scrolls sideways, until the strip reaches its edge. A vertical strip already scrolls with it.
@@ -95,7 +117,9 @@ function arrange() {
     line?.style.removeProperty('order')
     if (line) delete line.dataset['break']
   }
-  if (!wraps.value) return
+  // Without breaks, moved rows would flow into each other. Reorderable tabs have none, since every child of their list
+  // is a tab that can move, so their rows keep the natural order.
+  if (!wraps.value || !list.querySelector(':scope > .opus-tabs__break')) return
   // A row of a horizontal strip is a column of a vertical one; the selected one goes last, next to the panel.
   const rows: HTMLElement[][] = []
   let line = Number.NaN
@@ -160,44 +184,75 @@ onMounted(() => {
   // The first placement must not slide in from nowhere.
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { animated.value = true })
 })
-onBeforeUnmount(resize.disconnect)
 watch(() => props.active, update, { flush: 'post' })
 
-// A tab that goes away (a close button beside it removes it) takes focus with it; the selected tab receives it instead.
+/*
+ * A tab that goes away (a close button beside it removes it) takes focus with it; the selected tab receives it instead.
+ * Browsers differ on removal: some blur the element first, others drop focus to the body silently. So while focus is on
+ * a tab or what sits beside one, the bar is watched for that element leaving with nothing else focused.
+ */
 const bar = useTemplateRef<HTMLDivElement>('bar')
-function onFocusOut(event: FocusEvent) {
-  const gone = event.target
-  // Only a tab or what sits beside one is recovered; a scroll button that vanishes at the end of the strip is not.
-  if (event.relatedTarget || !(gone instanceof Element) || !gone.closest('[role="tab"], .opus-tabs__item')) return
-  // An element on its way out blurs before it leaves the DOM. If it then leaves and nothing took the focus, the selected
-  // tab does. A click on empty page also blurs, but leaves the element in place, so nothing moves.
+let focused: Element | null = null
+let watcher: MutationObserver | null = null
+let expiry: ReturnType<typeof setTimeout> | undefined
+
+function stopWatching() {
+  watcher?.disconnect()
+  watcher = null
+  clearTimeout(expiry)
+  expiry = undefined
+  focused = null
+}
+
+function onFocusIn(event: FocusEvent) {
+  stopWatching()
+  const target = event.target
   const frame = bar.value
-  if (!frame) return
-  const watcher = new MutationObserver(() => {
-    if (gone.isConnected) return
-    watcher.disconnect()
-    clearTimeout(timer)
-    if (gone.ownerDocument.activeElement === gone.ownerDocument.body) {
-      frame.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus()
-    }
+  // A scroll button that vanishes at the end of the strip is not recovered, only a tab or what sits beside one.
+  if (!frame || typeof MutationObserver === 'undefined' || !(target instanceof Element) || !target.closest('[role="tab"], .opus-tabs__item')) return
+  focused = target
+  watcher = new MutationObserver(() => {
+    const gone = focused
+    if (!gone || gone.isConnected) return
+    const active = gone.ownerDocument.activeElement
+    stopWatching()
+    if (active === null || active === gone.ownerDocument.body) frame.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus()
   })
-  const timer = setTimeout(() => watcher.disconnect(), 1000)
   watcher.observe(frame, { childList: true, subtree: true })
 }
-// Distribution moves the tabs without resizing them, so no size observer would notice it.
-watch([() => props.orientation, () => props.overflow, () => props.distribute, () => props.count, () => area.state.value.width], () => {
+
+function onFocusOut(event: FocusEvent) {
+  if (!watcher) return
+  if (event.relatedTarget) {
+    stopWatching()
+    return
+  }
+  // Focus went nowhere: the element is about to leave, or the reader clicked an empty part of the page. A removal
+  // follows at once; a click leaves the element in place, and the watch ends.
+  clearTimeout(expiry)
+  expiry = setTimeout(stopWatching, 1000)
+}
+
+onBeforeUnmount(() => {
+  resize.disconnect()
+  stopWatching()
+})
+
+// Distribution and a new order move the tabs without resizing them, so no size observer would notice either.
+watch([() => props.orientation, () => props.overflow, () => props.distribute, () => props.order, () => area.state.value.width], () => {
   arrange()
   place()
 }, { flush: 'post' })
 </script>
 
 <template>
-  <div ref="bar" class="opus-tabs__bar" @focusout="onFocusOut" :data-orientation="orientation" :data-overflow="overflow" :data-distribute="distribute"
+  <div ref="bar" class="opus-tabs__bar" @focusin="onFocusIn" @focusout="onFocusOut" :data-orientation="orientation" :data-overflow="overflow" :data-distribute="distribute"
     :data-variant="variant" :data-indicator="mark ? '' : undefined" :dir="direction" v-bind="size && controlRecipe({ size }).root">
     <div v-if="$slots['start']" class="opus-tabs__start"><slot name="start" /></div>
-    <div class="opus-tabs__strip">
+    <div ref="strip" class="opus-tabs__strip">
+      <!-- A scroll button never takes focus, so its leaving at the strip's edge cannot drop focus to the page. -->
       <button v-if="scrollButtons && canGoBack" type="button" class="opus-tabs__navigator" data-edge="start"
-        :aria-label="messages.previousTab" tabindex="-1" @click="showMore(-1)">
+        :aria-label="messages.previousTab" tabindex="-1" @mousedown.prevent @click="showMore(-1)">
         <UpIcon v-if="vertical" aria-hidden="true" />
         <PreviousIcon v-else aria-hidden="true" />
       </button>
@@ -211,7 +266,7 @@ watch([() => props.orientation, () => props.overflow, () => props.distribute, ()
             : { left: `${mark.left}px`, top: `${mark.top}px`, width: `${mark.width}px` }" />
       </div>
       <button v-if="scrollButtons && canGoForward" type="button" class="opus-tabs__navigator" data-edge="end"
-        :aria-label="messages.nextTab" tabindex="-1" @click="showMore(1)">
+        :aria-label="messages.nextTab" tabindex="-1" @mousedown.prevent @click="showMore(1)">
         <DownIcon v-if="vertical" aria-hidden="true" />
         <NextIcon v-else aria-hidden="true" />
       </button>

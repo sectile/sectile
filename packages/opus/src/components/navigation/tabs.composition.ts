@@ -197,7 +197,8 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
   list: Component
   trigger: Component
   content: Component
-  document?: boolean
+  /** Draws the tabs in a bar with overflow, distribution, side content and reordering. */
+  bar?: boolean
   actions?: boolean
 }): ComposedTabs<Root> {
   return defineComponent({
@@ -231,7 +232,7 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
         }, {
           default: (state: TabsRootSlotProps) => {
             // Tabs in either orientation are drawn by one bar; the orientation only sets the axis it runs along.
-            const barred = parts.document
+            const barred = parts.bar
             const orientation = bindings['orientation'] === 'vertical' ? 'vertical' : 'horizontal'
             // Wrapped rows are held apart by a break after each tab, which the strip switches on where a row ends.
             const rowBreaks = barred && props.overflow === 'wrap'
@@ -246,16 +247,19 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
               ? slots.tab(tabState(item))
               : item.icon
                 ? h('span', { class: 'opus-tabbed-item__label' }, [h(UIItemIcon, { icon: item.icon }), item.label]) : item.label)
+            // The lifted copy of a reordered tab shows what the tab shows.
+            const tabContent = slots.tab ? { content: ({ item }: { item: TabbedItem }) => slots.tab?.(tabState(item)) } : {}
             const tabEnd = (item: TabbedItem) => slots['tab-end']?.(tabState(item))
             const listProps = { label, ...(props.size && controlRecipe({ size: props.size }).root) }
             // A tab with content beside it, or one that can move, sits in an item that holds both.
             const itemized = barred && (props.reorderable || !!slots['tab-end'])
             const tabList = () => barred && props.reorderable
               ? items.length ? h(ReorderableTabs, {
-                list: parts.list, listProps, items, orientation, disabledItems, locked: state.disabled || state.readonly,
+                list: parts.list, listProps, items, active: state.value, orientation, disabledItems, locked: state.disabled || state.readonly,
                 onReorder: onReorder as ((values: readonly string[]) => void) | undefined,
               }, {
                 trigger: ({ item }: { item: TabbedItem }) => trigger(item),
+                ...tabContent,
                 ...(slots['tab-end'] ? { end: ({ item }: { item: TabbedItem }) => tabEnd(item) } : {}),
               }) : null
               : h(parts.list, listProps, () => items.flatMap(item => [
@@ -266,7 +270,7 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
             return [
             barred ? h(TabStrip, {
               orientation, overflow: props.overflow, distribute: props.distribute, scrollButtons: props.scrollButtons,
-              variant: props.variant, active: state.value, count: items.length, size: props.size,
+              variant: props.variant, active: state.value, order: values.join('\u0000'), size: props.size,
             }, {
               default: tabList,
               ...(slots.start ? { start: () => slots.start?.(bar) } : {}),
@@ -297,7 +301,7 @@ export const UITabs = withTabbedComposition(TabsRoot, {
   list: TabsList,
   trigger: TabsTrigger,
   content: TabsContent,
-  document: true,
+  bar: true,
 })
 
 export const UIStepper = withTabbedComposition(StepperRoot, {

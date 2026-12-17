@@ -16,6 +16,8 @@ const props = defineProps<{
   list: Component
   listProps: Record<string, unknown>
   items: readonly Tab[]
+  /** The selected tab, which its moving copy marks while the tabs are reordered. */
+  active: string
   orientation: 'horizontal' | 'vertical'
   disabledItems: readonly string[]
   /** A disabled or read-only tabs keeps its order. */
@@ -25,6 +27,8 @@ const props = defineProps<{
 defineSlots<{
   /** The tab trigger of one item. */
   trigger(state: { item: Tab }): VNodeChild
+  /** What the trigger shows, for the moving copy of a tab. Without it the copy shows the icon and label. */
+  content?(state: { item: Tab }): VNodeChild
   /** Content beside the trigger, such as a close button. */
   end?(state: { item: Tab }): VNodeChild
 }>()
@@ -70,7 +74,10 @@ const TabPreview = defineComponent({
   setup(preview) {
     // The lifted copy is the whole item: a trigger-shaped label and the content beside it, none of it operable.
     return () => preview.item && [
-      h('span', { 'data-scope': 'tabs', 'data-part': 'trigger', class: 'opus-tabs__preview' }, [
+      h('span', {
+        'data-scope': 'tabs', 'data-part': 'trigger', class: 'opus-tabs__preview',
+        'data-selected': preview.item.value === props.active ? '' : undefined,
+      }, slots['content'] ? slots['content']({ item: preview.item }) : [
         preview.item.icon && h(UIItemIcon, { icon: preview.item.icon }),
         h(UIOverflowText, { text: preview.item.label, disabled: true }),
       ]),
@@ -86,7 +93,9 @@ const TabPreview = defineComponent({
     :activation-distance="5" :orientation="orientation" class="opus-tabs__reorder" v-bind="handlers"
     v-slot="{ interaction, getPreviewState, refreshDropTarget }">
     <component :is="list" v-bind="listProps" as-child>
-      <UIReorderGroup :layout="orientation === 'vertical' ? 'list' : 'horizontal'" class="opus-tabs__list" preview-item-class="opus-tabs__item"
+      <!-- The moving copy of the list takes only its classes, so the axis is a class as well as the list's orientation. -->
+      <UIReorderGroup :layout="orientation === 'vertical' ? 'list' : 'horizontal'" preview-item-class="opus-tabs__item"
+        :class="['opus-tabs__list', orientation === 'vertical' && 'opus-tabs__list--vertical']"
         :interaction="interaction" :get-preview-state="getPreviewState">
         <UISequenceReorderItem v-for="item in items" :key="item.value" :value="item.value"
           :disabled="disabled.has(item.value)" class="opus-tabs__item">
