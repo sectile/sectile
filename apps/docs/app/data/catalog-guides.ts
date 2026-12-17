@@ -1719,7 +1719,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       '@reorder-request': '드래그 또는 <kbd>Alt</kbd>+<kbd>방향키</kbd>가 요청한 `value` 순서를 전달합니다. 사용하는 화면에서 `items`에 새 순서를 반영합니다.',
       overflow: '가로 탭이 한 줄에 다 들어가지 않을 때의 동작입니다. `scroll`(기본)은 가장자리를 흐리게 하며 스크롤하고, `wrap`은 여러 줄로 나눕니다. 여러 줄일 때는 선택한 탭이 있는 줄이 패널 쪽(맨 아래)에 놓입니다. 스크롤에서는 선택한 탭이 항상 보이는 위치로 옮겨집니다.',
       'scroll-buttons': '스크롤하는 탭 목록의 양끝에 이전과 다음 버튼을 더합니다. 버튼이 있어도 목록은 휠과 터치로 스크롤되고 가장자리도 흐려집니다. 끝에 닿으면 그쪽 버튼이 사라집니다.',
-      distribute: '탭이 너비를 나누는 방식입니다. `start`(기본), `center`, `end`, `between`, `around`, `evenly`는 CSS `justify-content`처럼 동작합니다. `equal`은 모든 탭을 같은 너비로, `grow`는 글자 너비에 비례해 남는 너비를 채웁니다.',
+      distribute: '탭이 너비를 나누는 방식입니다. `start`(기본), `center`, `end`는 탭을 글자 너비 그대로 한쪽에 모읍니다. `equal`은 모든 탭을 같은 너비로, `grow`는 글자 너비에 비례해 탭 자체를 늘려 너비를 채웁니다.',
       '#start': '탭 목록 앞(글자 방향의 시작 쪽)에 제목이나 버튼처럼 목록과 함께 보일 내용을 놓습니다. `document` 탭에서는 쓰지 않습니다.',
       '#end': '탭 목록 뒤(글자 방향의 끝 쪽)에 목록 전체에 적용되는 동작을 놓습니다. `document` 탭에서는 `#actions`가 같은 위치에 놓입니다.',
       '#actions': '`document` 탭에서 새 탭 버튼처럼 목록 끝에 놓을 동작입니다. 다른 탭에서는 `#end`와 같습니다.',
@@ -1732,7 +1732,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     examples: [
       { id: 'tabs-icons', section: 'usage-options', title: '탭 이름 앞 아이콘', description: 'items의 icon으로 각 탭 이름 앞에 표시할 아이콘을 지정합니다.' },
       { id: 'tabs-actions', sourceFile: 'tabs-actions', framed: true, section: 'usage-options', title: '탭 양옆에 동작 두기', description: '`#start`에 전체 보기 버튼을, `#end`에 공유와 새 문서 버튼을 놓습니다. 탭 목록은 둘 사이에 놓입니다.' },
-      { id: 'tabs-distribute', sourceFile: 'tabs-distribute', framed: true, section: 'usage-options', title: '탭이 너비를 나누는 방식', description: '`distribute`로 탭을 한쪽에 모으거나, 간격을 나누거나, 너비를 꽉 채웁니다.' },
+      { id: 'tabs-distribute', sourceFile: 'tabs-distribute', framed: true, section: 'usage-options', title: '탭이 너비를 나누는 방식', description: '`distribute`로 탭을 한쪽에 모으거나, 탭 자체를 늘려 너비를 꽉 채웁니다.' },
       { id: 'tabs-overflow', sourceFile: 'tabs-overflow', framed: true, section: 'usage-options', title: '탭이 넘칠 때의 동작', description: '`overflow`로 넘치는 탭을 스크롤하거나 여러 줄로 나눕니다. `scroll-buttons`는 스크롤에 이전과 다음 버튼을 더합니다.' },
       { id: 'tabs-custom', sourceFile: 'tabs-custom', framed: true, section: 'usage-options', title: '탭 버튼 직접 그리기', description: '`#tab`에서 탭 버튼 안을 직접 구성합니다. 안 읽은 메일 수를 배지로 보여 줍니다.' },
       { id: 'tabs-vertical', section: 'usage-options', title: '세로 탭', description: '<kbd>↑</kbd> 또는 <kbd>↓</kbd>로 탭 사이를 이동합니다.' },

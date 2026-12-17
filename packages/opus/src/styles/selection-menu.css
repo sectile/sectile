@@ -667,12 +667,9 @@
   max-inline-size: none;
 }
 
-/* Distribution works as justify-content does; equal and grow make the tabs fill the width. */
+/* Start, center and end place tabs of their own width; equal and grow make the tabs themselves fill the width. */
 .opus-tabs__bar[data-distribute="center"] .opus-tabs__viewport > [data-part="list"] { justify-content: safe center; }
 .opus-tabs__bar[data-distribute="end"] .opus-tabs__viewport > [data-part="list"] { justify-content: safe flex-end; }
-.opus-tabs__bar[data-distribute="between"] .opus-tabs__viewport > [data-part="list"] { justify-content: space-between; }
-.opus-tabs__bar[data-distribute="around"] .opus-tabs__viewport > [data-part="list"] { justify-content: space-around; }
-.opus-tabs__bar[data-distribute="evenly"] .opus-tabs__viewport > [data-part="list"] { justify-content: space-evenly; }
 
 .opus-tabs__bar[data-distribute="equal"] .opus-tabs__viewport > [data-part="list"] > [role="tab"] {
   flex: 1 1 0;

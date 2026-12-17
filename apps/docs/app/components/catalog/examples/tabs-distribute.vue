@@ -6,9 +6,6 @@ const options = [
   { value: 'start', label: '앞쪽' },
   { value: 'center', label: '가운데' },
   { value: 'end', label: '뒤쪽' },
-  { value: 'between', label: '사이를 균등하게' },
-  { value: 'around', label: '둘레를 균등하게' },
-  { value: 'evenly', label: '간격을 모두 균등하게' },
   { value: 'equal', label: '너비를 똑같이 채우기' },
   { value: 'grow', label: '글자 너비에 맞춰 채우기' },
 ] as const

@@ -9,7 +9,7 @@ import { useMessages } from '../shared/opus.messages'
 import { navigationMessages } from './navigation.messages'
 
 export type TabsOverflow = 'scroll' | 'wrap'
-export type TabsDistribute = 'start' | 'center' | 'end' | 'between' | 'around' | 'evenly' | 'equal' | 'grow'
+export type TabsDistribute = 'start' | 'center' | 'end' | 'equal' | 'grow'
 
 const props = defineProps<{
   overflow: TabsOverflow
@@ -138,7 +138,8 @@ onMounted(() => {
 })
 onBeforeUnmount(resize.disconnect)
 watch(() => props.active, update, { flush: 'post' })
-watch([() => props.overflow, () => props.count, () => area.state.value.width], () => {
+// Distribution moves the tabs without resizing them, so no size observer would notice it.
+watch([() => props.overflow, () => props.distribute, () => props.count, () => area.state.value.width], () => {
   arrange()
   place()
 }, { flush: 'post' })
