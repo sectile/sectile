@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { Ellipsis } from '@lucide/vue'
-import { createDataGridComponents, useDataGrid } from '@sectile/opus'
+import { createDataGridComponents, MoreIcon, useDataGrid } from '@sectile/opus'
 
 type Options = NonNullable<Parameters<typeof useDataGrid>[0]>
 
@@ -50,7 +49,7 @@ const DataGrid = createDataGridComponents(grid)
           <DataGrid.Cell column="actions" data-opus-tabular-align="end">
             <UIMenuButton :items="actions" @invoke="id => emit('action', row.id, id)">
               <template #trigger>
-                <UIIconButton size="sm" variant="ghost" :icon="Ellipsis" :label="`${row.cells.title} 작업`" />
+                <UIIconButton size="sm" variant="ghost" :icon="MoreIcon" :label="`${row.cells.title} 작업`" />
               </template>
             </UIMenuButton>
           </DataGrid.Cell>

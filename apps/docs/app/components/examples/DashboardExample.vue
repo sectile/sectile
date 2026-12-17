@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { useScrollSpy } from '@sectile/opus'
-import { Check, FileText, LayoutGrid, Link2 } from '@lucide/vue'
+import { CopiedIcon, useScrollSpy } from '@sectile/opus'
+import { FileText, LayoutGrid, Link2 } from '@lucide/vue'
 import { computed, useTemplateRef } from 'vue'
 
 const sections = [
@@ -52,7 +52,7 @@ function sectionLink() {
                   {{ copied ? "링크 복사됨" : "링크 복사 실패" }}
                 </span>
               </span>
-              <UIIconButton :icon="copied ? Check : Link2" label="현재 섹션 링크 복사" title="현재 섹션 링크 복사"
+              <UIIconButton :icon="copied ? CopiedIcon : Link2" label="현재 섹션 링크 복사" title="현재 섹션 링크 복사"
                 size="sm" variant="ghost" :action="action" />
             </UICopyToClipboard>
           </template>

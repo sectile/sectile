@@ -4,7 +4,7 @@ type ExampleResult = { status: 'idle' | 'pending' | 'copied' | 'failed'; copied:
 
 <script setup lang="ts">
 import { defineComponent, watch } from 'vue'
-import { Check, Copy } from '@lucide/vue'
+import { CopiedIcon, CopyIcon } from '@sectile/opus'
 
 const result = defineModel<ExampleResult>('result')
 
@@ -27,7 +27,7 @@ const ReportResult = defineComponent(
   <UICopyToClipboard :value="orderNumber" v-slot="{ action, copied, status }">
       <div class="example-actions">
           <code>{{ orderNumber }}</code>
-          <UIIconButton label="주문번호 복사" :icon="copied ? Check : Copy" variant="ghost" :action="action" />
+          <UIIconButton label="주문번호 복사" :icon="copied ? CopiedIcon : CopyIcon" variant="ghost" :action="action" />
         </div>
         <ReportResult :status="status" :copied="copied" />
     </UICopyToClipboard>

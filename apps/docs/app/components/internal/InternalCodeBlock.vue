@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, Copy } from '@lucide/vue'
+import { CopiedIcon, CopyIcon } from '@sectile/opus'
 import { computed, ref, useId, useTemplateRef, watch } from 'vue'
 import { codeLanguages } from '~/data/code-languages'
 import { codeLanguageOf, type CodeLanguage } from '~/utils/syntax-highlighting'
@@ -200,7 +200,7 @@ const compact = computed(() => !props.filename && !props.resizable && displayedC
             class="internal-code-block__copy-button"
             :label="filename ? `${filename} 코드 복사` : '코드 복사'"
             :title="filename ? `${filename} 코드 복사` : '코드 복사'"
-            :icon="copied ? Check : Copy"
+            :icon="copied ? CopiedIcon : CopyIcon"
             size="sm"
             variant="ghost"
             :action="action"

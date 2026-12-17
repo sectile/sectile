@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "47970db92606d32348c2436328c074fcec23d4d92537447bd2eb8878fd604b0e",
+  "fingerprint": "ea0cd692a20f55c5abe024e87cbb234cc478f11683cc96c597061cfa1e104d82",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -1367,7 +1367,7 @@
     },
     {
       "path": "dist/exports/providers.d.ts",
-      "sha256": "a03423e164aec0e6de0ad96810688af8714c9089f0991871d8462dd5c14f3f5c"
+      "sha256": "e487372741478668489c39b637b4a28934ef3013a45727d857548cd3ca5bc822"
     },
     {
       "path": "dist/exports/reorder.d.ts",
@@ -1447,7 +1447,7 @@
     },
     {
       "path": "dist/public-registry.d.ts",
-      "sha256": "c991f68556ee3dea28a6c6b2a773593ebaad71104995f4bd5717eac9ada62865"
+      "sha256": "cb42c738781d941ab7935eb260cb05b4b48fea3670ba543dc34c1a3573d50afb"
     },
     {
       "path": "dist/styles/color-scheme.runtime.d.ts",

@@ -10,8 +10,10 @@ import {
   WorkspaceInspector as UIWorkspaceInspector,
   WorkspaceStage as UIWorkspaceStage,
   WorkspaceToolRail as UIWorkspaceToolRail,
+  ZoomInIcon,
+  ZoomOutIcon,
 } from '@sectile/opus'
-import { Eye, Frame, Hand, Minus, MousePointer2, Plus, Redo2, Ruler, SlidersHorizontal, Undo2 } from '@lucide/vue'
+import { Eye, Frame, Hand, MousePointer2, Redo2, Ruler, SlidersHorizontal, Undo2 } from '@lucide/vue'
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import WorkspaceCanvas from '../examples/compositions/WorkspaceCanvas.vue'
 import type { PosterContent, PosterElement } from './poster-studio-data'
@@ -164,9 +166,9 @@ function moveHistory(from: 'undo' | 'redo', to: 'undo' | 'redo') {
           <template #trailing>
             <UIStatusBarToggle v-model="showRulers" :icon="Ruler" label="눈금자 표시">눈금자</UIStatusBarToggle>
             <div class="studio-zoom" aria-label="캔버스 배율" role="group">
-              <UIStatusBarButton :icon="Minus" label="축소" :disabled="zoom <= zoomLimits.min" @click="canvasView?.zoomBy(-10)" />
+              <UIStatusBarButton :icon="ZoomOutIcon" label="축소" :disabled="zoom <= zoomLimits.min" @click="canvasView?.zoomBy(-10)" />
               <UIStatusBarText :text="`${Math.round(zoom)}%`" />
-              <UIStatusBarButton :icon="Plus" label="확대" :disabled="zoom >= zoomLimits.max" @click="canvasView?.zoomBy(10)" />
+              <UIStatusBarButton :icon="ZoomInIcon" label="확대" :disabled="zoom >= zoomLimits.max" @click="canvasView?.zoomBy(10)" />
             </div>
           </template>
         </UIStatusBar>

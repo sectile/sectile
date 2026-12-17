@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ListFilter, RotateCcw } from '@lucide/vue'
+import { ResetIcon } from '@sectile/opus'
+import { ListFilter } from '@lucide/vue'
 import { computed, ref } from 'vue'
 
 const active = ref(false)
@@ -17,7 +18,7 @@ const visible = computed(() => active.value ? tasks.filter(task => !task.reviewe
       <template #header>
         <UIDashboardNavbar>
           <span class="opus-control-text" data-opus-control-size="sm">문서 검토</span>
-          <template #trailing><UIIconButton :icon="RotateCcw" label="필터 초기화" size="sm" variant="ghost" :disabled="!active" @click="active = false" /></template>
+          <template #trailing><UIIconButton :icon="ResetIcon" label="필터 초기화" size="sm" variant="ghost" :disabled="!active" @click="active = false" /></template>
         </UIDashboardNavbar>
       </template>
       <template #toolbar>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { defineComponentHandlers, type CanvasViewportView } from '@sectile/opus'
-import { Grid2X2, Minus, PanelRight, Plus, Scan, X } from '@lucide/vue'
+import { CloseIcon, defineComponentHandlers, FitIcon, ZoomInIcon, ZoomOutIcon, type CanvasViewportView } from '@sectile/opus'
+import { Grid2X2, PanelRight, Plus } from '@lucide/vue'
 import { computed, ref, useId, useTemplateRef, watch } from 'vue'
 import WorkspaceCanvas from './compositions/WorkspaceCanvas.vue'
 import WorkspaceLayout from './compositions/WorkspaceLayout.vue'
@@ -124,13 +124,13 @@ function editDimension(field: Dimension, text: string) {
 
     <template #tools>
       <UIToggleButton v-model="showGrid" :icon="Grid2X2" label="격자 표시" size="sm" variant="ghost" />
-      <UIIconButton :icon="Scan" label="캔버스 맞춤" size="sm" variant="ghost" :disabled="!activeDocument" @click="preview?.fit()" />
+      <UIIconButton :icon="FitIcon" label="캔버스 맞춤" size="sm" variant="ghost" :disabled="!activeDocument" @click="preview?.fit()" />
     </template>
 
     <UITabs v-model="activeId" class="workspace-tabs" variant="soft" reorderable activation-mode="manual" :items="tabItems"
       label="열린 작업" v-bind="documentHandlers">
       <template #tab-end="{ item, disabled }">
-        <UIIconButton :icon="X" :label="`${item.label} 닫기`" size="sm" variant="ghost" :disabled="disabled" @click="closeDocument(item.value)" />
+        <UIIconButton :icon="CloseIcon" :label="`${item.label} 닫기`" size="sm" variant="ghost" :disabled="disabled" @click="closeDocument(item.value)" />
       </template>
       <template #end>
         <UIIconButton :icon="Plus" label="새 작업 탭" size="sm" variant="ghost" v-bind="addDocumentHandlers" />
@@ -166,9 +166,9 @@ function editDimension(field: Dimension, text: string) {
         </template>
         <template #trailing>
           <div class="workspace-zoom" role="group" aria-label="캔버스 배율">
-            <UIStatusBarButton :icon="Minus" label="축소" :disabled="zoom <= zoomLimits.min" @click="preview?.zoomBy(-10)" />
+            <UIStatusBarButton :icon="ZoomOutIcon" label="축소" :disabled="zoom <= zoomLimits.min" @click="preview?.zoomBy(-10)" />
             <UIStatusBarText :text="`${Math.round(zoom)}%`" />
-            <UIStatusBarButton :icon="Plus" label="확대" :disabled="zoom >= zoomLimits.max" @click="preview?.zoomBy(10)" />
+            <UIStatusBarButton :icon="ZoomInIcon" label="확대" :disabled="zoom >= zoomLimits.max" @click="preview?.zoomBy(10)" />
           </div>
         </template>
       </UIStatusBar>

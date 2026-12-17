@@ -5,8 +5,7 @@ export const pageSize = 6
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { ChevronLeft, ChevronRight } from '@lucide/vue'
-import { createDataTableComponents, useActionBinding, useDataTable } from '@sectile/opus'
+import { createDataTableComponents, NextIcon, PreviousIcon, useActionBinding, useDataTable } from '@sectile/opus'
 
 type Options = NonNullable<Parameters<typeof useDataTable>[0]>
 
@@ -76,8 +75,8 @@ watch(table.status, value => { status.value = value }, { immediate: true })
       </DataTable.Body>
     </DataTable.Root>
     <nav class="page-controls" aria-label="소장 도서 페이지">
-      <UIIconButton size="sm" variant="outline" :icon="ChevronLeft" label="이전 페이지" :action="previousPage" />
-      <UIIconButton size="sm" variant="outline" :icon="ChevronRight" label="다음 페이지" :action="nextPage" />
+      <UIIconButton size="sm" variant="outline" :icon="PreviousIcon" label="이전 페이지" :action="previousPage" />
+      <UIIconButton size="sm" variant="outline" :icon="NextIcon" label="다음 페이지" :action="nextPage" />
     </nav>
   </DataTable.Provider>
 </template>

@@ -401,6 +401,15 @@ export const composableNames = [
 ] as const
 
 export const utilityNames = [
+  'AttachIcon', 'BlockedIcon', 'BranchIcon', 'CalendarIcon', 'CancelIcon', 'CheckedIcon', 'ClearIcon', 'CloseIcon',
+  'CollapseAllIcon', 'ColumnsIcon', 'ConfirmIcon', 'CopiedIcon', 'CopyIcon', 'DecreaseIcon', 'DownIcon', 'DownloadIcon',
+  'DragHandleIcon', 'DropIcon', 'EditIcon', 'ErrorIcon', 'ExpandAllIcon', 'FileIcon', 'FilterIcon', 'FirstIcon', 'FitIcon',
+  'HideIcon', 'ImageIcon', 'IncreaseIcon', 'IndeterminateIcon', 'LastIcon', 'MoreIcon', 'MoveDownIcon', 'MoveEndIcon', 'MoveIcon',
+  'MoveStartIcon', 'MoveUpIcon', 'NextIcon', 'OpenIcon', 'PauseIcon', 'PlayIcon', 'PreviousIcon', 'RemoveIcon', 'ResetIcon',
+  'RetryIcon', 'SearchIcon', 'SelectedIcon', 'ShowIcon', 'SidebarCollapseIcon', 'SidebarExpandIcon', 'SortAscendingIcon',
+  'SortDateAscendingIcon', 'SortDateDescendingIcon', 'SortDescendingIcon', 'SortNumberAscendingIcon', 'SortNumberDescendingIcon',
+  'SortTextAscendingIcon', 'SortTextDescendingIcon', 'StarIcon', 'SuccessIcon', 'TextFileIcon', 'TimeIcon', 'UnsortedIcon',
+  'UpIcon', 'UploadIcon', 'WrapLinesIcon', 'ZoomInIcon', 'ZoomOutIcon',
   'createChartData',
   'createChartFlowController',
   'createChartHierarchyController',

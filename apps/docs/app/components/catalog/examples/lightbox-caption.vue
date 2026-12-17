@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import type { LightboxItem } from '@sectile/opus'
-import { Check, Copy } from '@lucide/vue'
+import { CopiedIcon, CopyIcon, type LightboxItem } from '@sectile/opus'
 const flowering = {
   'id': 'flowering',
   'kind': 'video',
@@ -49,7 +48,7 @@ function captionText({ label, description }: LightboxItem) {
         </div>
         <UICopyToClipboard :value="captionText(item)" v-slot="{ action, copied, status }">
           <div class="media-caption__actions">
-            <UIButton :action="action" :icon="copied ? Check : Copy" variant="outline" size="sm">
+            <UIButton :action="action" :icon="copied ? CopiedIcon : CopyIcon" variant="outline" size="sm">
               {{ copied ? '복사 완료' : '캡션 복사' }}
             </UIButton>
             <small v-if="status === 'failed'">캡션을 복사하지 못했습니다.</small>
