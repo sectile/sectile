@@ -90,8 +90,8 @@ defineProps<{
   margin-inline: auto;
 }
 
+/* The bar lies where the branch lines start, at the end of the stem from the state above. */
 .internal-state-node__branches[data-branch] > .internal-state-node__branch::before {
-  inset-block-start: var(--opus-space-sm);
   inset-inline: 0;
   block-size: 2px;
 }
