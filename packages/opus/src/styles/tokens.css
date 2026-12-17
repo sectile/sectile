@@ -73,7 +73,7 @@
 :where(.opus-inset-frame, .opus-clearable-control, .opus-tree-select-field, .opus-popup-trigger,
   .opus-tags-input__chip, .opus-number-control, .opus-quantity-control, .opus-color-sample,
   [data-scope="editable"][data-part="area"],
-  [data-scope="toggle-group"][data-part="root"], [data-scope="tabs"][data-part="list"]:not(.opus-stepper__list),
+  [data-scope="toggle-group"][data-part="root"], .opus-tabs__bar[data-variant="soft"] .opus-tabs__strip,
   .opus-select-content, .opus-navigation-popover,
   :is([data-scope="menu-button"], [data-scope="context-menu"], [data-scope="combobox"], [data-scope="tree-select"], [data-scope="cascade-select"])[data-part="content"],
   :is([data-scope="navigation-menu"], [data-scope="menu"])[data-part="sub-content"],

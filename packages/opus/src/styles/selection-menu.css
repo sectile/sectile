@@ -365,6 +365,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--opus-space-xs);
+  padding: 0;
   box-sizing: border-box;
   max-inline-size: 100%;
 
@@ -387,7 +388,8 @@
   min-block-size: var(--opus-control-size-height, var(--opus-control-height-sm));
   padding: var(--opus-space-xs) var(--opus-control-padding-inline);
   border: 0 solid transparent;
-  border-radius: var(--opus-inset-radius);
+  /* A tab sits in no frame, so it takes one radius wherever it is; the soft tray, which is a frame, insets it. */
+  border-radius: var(--opus-radius-sm);
   background: transparent;
   color: var(--opus-color-text-muted);
   font: 600 var(--opus-font-size-body-sm)/1.35 var(--opus-font-sans);
@@ -431,6 +433,11 @@
     }
   }
 
+  /* Pressed like the other choice controls; after the hover rule, which has the same weight. */
+  &:active:not(:--opus-feedback-suppressed) {
+    background: var(--opus-color-surface-active);
+  }
+
   @media (forced-colors: active) {
     &[aria-selected="true"] {
       forced-color-adjust: none;
@@ -448,10 +455,12 @@
   align-items: stretch;
   inline-size: 100%;
   min-inline-size: 0;
+  /* A size gives the bar and its list the control size tokens for the tabs, not a control's padding. */
+  padding: 0;
   box-sizing: border-box;
 }
 
-/* The rule runs under the tabs only, so start and end content can fill the bar height. */
+/* Content before and after the tabs stays its own width and centres on the bar. */
 .opus-tabs__start,
 .opus-tabs__end {
   display: flex;
@@ -624,9 +633,14 @@
 /* Soft: the tabs sit in one rounded muted tray, and the selected tab is a rounded chip of the surface colour inside it. There is
    no rule, as soft fields and buttons have no outline either. */
 .opus-tabs__bar[data-variant="soft"] {
+  /* The tray is a frame: the chips inside take its radius less its padding. */
   .opus-tabs__strip {
-    padding: var(--opus-space-2xs);
-    border-radius: var(--opus-radius-md);
+    --opus-frame-radius: var(--opus-radius-md);
+    --opus-frame-padding: var(--opus-space-2xs);
+    --opus-frame-border-width: 0px;
+
+    padding: var(--opus-frame-padding);
+    border-radius: var(--opus-frame-radius);
     background: var(--opus-color-surface-muted);
     box-shadow: none;
 
@@ -646,7 +660,7 @@
 
   [data-scope="tabs"][data-part="trigger"] {
     border-width: 0;
-    border-radius: var(--opus-radius-sm);
+    border-radius: var(--opus-inset-radius);
   }
 
   :is([data-scope="tabs"][data-part="trigger"][aria-selected="true"], .opus-tabs__preview[data-selected]) {

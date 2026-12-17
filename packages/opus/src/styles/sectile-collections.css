@@ -11,11 +11,6 @@
     color: var(--opus-color-text-muted);
   }
 
-  :where([data-scope="tabs"][data-part="trigger"]:not(.opus-stepper__step)) {
-    border-color: transparent;
-    background: transparent;
-  }
-
   :where([data-scope="tree-view"][data-part="root"], [data-scope="checkbox-tree"][data-part="root"],
     [data-scope="transfer"][data-part="root"], [data-scope="cascade-list"][data-part="root"]) {
     display: grid;
