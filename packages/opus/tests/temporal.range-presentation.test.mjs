@@ -46,7 +46,7 @@ test('period ranges mark their actual endpoints in the initial calendar', async 
   }
 })
 
-test('range calendars expose navigation only toward periods with selectable dates', async () => {
+test('range calendars enable navigation only toward periods with selectable dates', async () => {
   const april = { year: 2026, month: 4, day: 1 }
   const examples = [
     { granularity: 'month', min: april, max: { ...april, month: 9 }, previous: false, next: false },
@@ -60,7 +60,11 @@ test('range calendars expose navigation only toward periods with selectable date
       }),
     }))
     const part = granularity === 'month' ? 'year' : 'page'
-    assert.equal(html.includes(`data-part="previous-${part}"`), previous, granularity)
-    assert.equal(html.includes(`data-part="next-${part}"`), next, granularity)
+    // Both buttons stay in place; the one without selectable dates beyond it is disabled.
+    const enabled = direction => new RegExp(`<button(?![^>]*\\sdisabled[ >=])[^>]*data-part="${direction}-${part}"`).test(html)
+    assert.match(html, new RegExp(`data-part="previous-${part}"`))
+    assert.match(html, new RegExp(`data-part="next-${part}"`))
+    assert.equal(enabled('previous'), previous, granularity)
+    assert.equal(enabled('next'), next, granularity)
   }
 })

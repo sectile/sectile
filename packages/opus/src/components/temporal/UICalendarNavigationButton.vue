@@ -20,7 +20,8 @@ async function navigate(event: MouseEvent) {
   const focus = captureFocus(button)
   emit('navigate', target)
   await nextTick()
-  if (focus?.element === button && !button.isConnected && focus.status !== 'moved') {
+  // A period at the bound disables this button and a view change replaces it; either way focus goes to the grid.
+  if (focus?.element === button && (!button.isConnected || button.disabled) && focus.status !== 'moved') {
     const grid = container?.querySelector<HTMLElement>(':scope > [data-part="grid"]')
     const cell = grid?.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]')
     ;(cell ?? grid)?.focus({ preventScroll: true })
@@ -29,8 +30,8 @@ async function navigate(event: MouseEvent) {
 </script>
 
 <template>
-  <button v-if="target" :data-scope="scope" :data-part="`${direction < 0 ? 'previous' : 'next'}-${unit}`"
-    :aria-label="label" type="button" @click="navigate">
+  <button :data-scope="scope" :data-part="`${direction < 0 ? 'previous' : 'next'}-${unit}`"
+    :aria-label="label" :disabled="!target" type="button" @click="navigate">
     <PreviousIcon v-if="direction < 0" aria-hidden="true" />
     <NextIcon v-else aria-hidden="true" />
   </button>

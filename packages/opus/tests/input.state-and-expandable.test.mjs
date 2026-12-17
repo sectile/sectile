@@ -111,7 +111,10 @@ test('read-only calendars expose a readable grid and keep the month navigation u
 
   const disabled = await render(Calendar, { disabled: true, readonly: true })
   assert.match(grid(disabled), /aria-disabled="true"/)
-  assert.doesNotMatch(disabled, /data-part="(?:previous|next)-month"/)
+  // The navigation keeps its place and reports that it cannot move.
+  for (const part of ['previous-month', 'next-month']) {
+    assert.match(disabled, new RegExp(`<button(?=[^>]*\\sdisabled[ >=])[^>]*data-part="${part}"`))
+  }
 })
 
 test('initially open disclosures and checkbox branches expose visible content before hydration', async () => {

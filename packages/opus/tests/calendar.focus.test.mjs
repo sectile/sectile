@@ -3,7 +3,7 @@ import test from 'node:test'
 import { createRenderer, h, shallowRef } from 'vue'
 import CalendarNavigationButton from '../dist/components/temporal/UICalendarNavigationButton.vue.js'
 
-test('removing a calendar navigation button restores lost focus and respects a focus transfer', async () => {
+test('a calendar navigation button disabled at the bound restores lost focus and respects a focus transfer', async () => {
   for (const transferFocus of [false, true]) {
     const body = {}
     const external = {}
@@ -30,7 +30,14 @@ test('removing a calendar navigation button restores lost focus and respects a f
       },
       parentNode: child => child.parentElement,
       nextSibling: () => null,
-      patchProp(node, key, _previous, value) { node.props[key] = value },
+      patchProp(node, key, _previous, value) {
+        node.props[key] = value
+        if (key === 'disabled') {
+          node.disabled = Boolean(value)
+          // A browser blurs a control that becomes disabled.
+          if (node.disabled && document.activeElement === node) document.activeElement = body
+        }
+      },
     })
     const app = renderer.createApp({
       render: () => h(CalendarNavigationButton, {
@@ -45,7 +52,9 @@ test('removing a calendar navigation button restores lost focus and respects a f
     try {
       document.activeElement = button
       await button.props.onClick({ currentTarget: button })
-      assert.equal(button.isConnected, false)
+      // The button keeps its place and reports that it cannot move further.
+      assert.equal(button.isConnected, true)
+      assert.equal(button.disabled, true)
       assert.equal(document.activeElement, transferFocus ? external : cell)
     } finally {
       app.unmount()
