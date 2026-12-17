@@ -198,9 +198,16 @@ export const FormField = defineComponent({
       if (capabilities.readonly === true && readonly) assign('readonly', true)
       else if (labelMode.value !== 'for' && readonly) assign('aria-readonly', 'true')
       if (labelMode.value !== 'for') {
+        // A custom control may change its value on click or keydown without a
+        // native input event. Publish it as an input interaction; targets are
+        // re-observed only when that interaction actually replaced one.
         const refreshValue = (): void => {
           const generation = activityGeneration
-          queueMicrotask(() => { if (!disposed && active.value && generation === activityGeneration) formContext.connection.value?.refreshParticipant(id.value) })
+          queueMicrotask(() => {
+            if (disposed || !active.value || generation !== activityGeneration) return
+            formContext.connection.value?.refreshParticipant(id.value, 'value')
+            refreshParticipantTargets()
+          })
         }
         attributes['onClick'] = refreshValue
         attributes['onKeydown'] = refreshValue

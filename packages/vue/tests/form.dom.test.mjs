@@ -2037,6 +2037,55 @@ test('an unregistered picker blocks submitting and the root supplies a safe fall
   } finally { app.unmount(); host.remove() }
 })
 
+test('custom control keystrokes refresh only that field value as an input interaction', async () => {
+  const host = document.createElement('div')
+  document.body.append(host)
+  const contexts = []
+  let state
+  const Stepper = defineComponent({
+    setup() {
+      const button = shallowRef(null)
+      const count = shallowRef(0)
+      const participation = useCompositeFormControl({ root: button, getValue: () => count.value })
+      return () => h('button', mergeProps(participation.controlProps.value, {
+        ref: button, type: 'button', onKeydown: () => { count.value += 1 },
+      }), String(count.value))
+    },
+  })
+  const app = createApp({ render: () => h(FormRoot, {
+    validateOn: ['input'],
+    validate: (_values, context) => { contexts.push(context); return { issues: [] } },
+    onStateChange: (next) => { state = next },
+  }, { default: () => [
+    ...Array.from({ length: 20 }, (_, index) => h(FormField, { id: `native-${index}`, name: `native${index}` }, {
+      default: () => h('input', { defaultValue: String(index) }),
+    })),
+    h(FormField, { id: 'stepper', name: 'stepper' }, { default: () => [h(FormLabel, {}, () => 'Quantity'), h(Stepper)] }),
+  ] }) })
+  const drain = async () => { for (let turn = 0; turn < 6; turn++) await nextTick() }
+  try {
+    app.mount(host)
+    await drain()
+    const form = host.querySelector('form')
+    const stepper = host.querySelector('button')
+    assert.equal(state.fields.length, 21)
+    // Every target-observation pass checks each target against the form root;
+    // a value refresh observes no targets and does no ordering work.
+    let targetChecks = 0
+    form.contains = function contains(node) { targetChecks += 1; return Node.prototype.contains.call(this, node) }
+    for (let key = 0; key < 5; key += 1) {
+      stepper.dispatchEvent(new browserWindow.KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }))
+      await drain()
+    }
+    assert.equal(targetChecks, 0)
+    assert.equal(stepper.textContent, '5')
+    assert.equal(state.fields.at(-1).dirty, true)
+    assert.deepEqual(state.fields.map(({ id }) => id), [...Array.from({ length: 20 }, (_, index) => `native-${index}`), 'stepper'])
+    assert.deepEqual(contexts.map(({ trigger, intent, changedFieldId }) => [trigger, intent, changedFieldId]),
+      Array.from({ length: 5 }, () => ['input', 'interaction', 'stepper']))
+  } finally { delete host.querySelector('form')?.contains; app.unmount(); host.remove() }
+})
+
 test('configured descendant issues use the longest FormField path and summary fallback', async () => {
   const host = document.createElement('div')
   document.body.append(host)
