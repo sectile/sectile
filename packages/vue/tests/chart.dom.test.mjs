@@ -164,11 +164,58 @@ test('chart view controls keep the caller disabled state once the controller is 
     })
     app.mount(host)
     await nextTick(); await nextTick()
+    // The whole series is in view, so only zooming in would change it; panning and resetting are at their bound.
     for (const part of ['pan-control', 'zoom-control', 'reset-view']) {
       const button = host.querySelector(`[data-part="${part}"]`)
       assert.ok(button, part)
-      assert.equal(button.disabled, callerDisabled, `${part} caller disabled=${callerDisabled}`)
+      assert.equal(button.disabled, callerDisabled || part !== 'zoom-control', `${part} caller disabled=${callerDisabled}`)
     }
+    app.unmount(); host.remove()
+  }
+})
+
+test('chart view controls disable at the view bounds and keep keyboard focus inside the group', async () => {
+  const host = document.createElement('div')
+  document.body.append(host)
+  const app = createApp({
+    render: () => h(ChartRoot, { dom: { renderer: mockRenderer([]) } }, {
+      default: () => [
+        h(ChartCartesian, null, () => [
+          h(ChartXAxis, { id: 7, scale: 'temporal', field: 'month' }, () => [
+            h(ChartAxisView),
+            h(ChartViewControls, null, () => [
+              h(ChartPanControl, { direction: 'backward' }, () => 'Earlier'),
+              h(ChartZoomControl, { direction: 'in', factor: 4 }, () => 'Zoom in'),
+              h(ChartZoomControl, { direction: 'out', factor: 4 }, () => 'Zoom out'),
+              h(ChartResetView, null, () => 'Reset'),
+            ]),
+          ]),
+          h(ChartYAxis, { id: 'revenue', field: 'revenue' }),
+          h(ChartLine, { id: 'sales', data: initial, xAxis: 7, yAxis: 'revenue' }),
+        ]),
+        h(ChartPlot, null, () => h(ChartRenderer)),
+      ],
+    }),
+  })
+  try {
+    app.mount(host)
+    await nextTick(); await nextTick()
+    const [pan, zoomIn, zoomOut, reset] = [...host.querySelectorAll('[data-scope="chart"][data-part$="-control"], [data-part="reset-view"]')]
+    assert.deepEqual([pan, zoomIn, zoomOut, reset].map(button => button.disabled), [true, false, true, true])
+
+    zoomIn.focus()
+    zoomIn.click()
+    await nextTick(); await nextTick()
+    assert.deepEqual([pan.disabled, zoomIn.disabled, zoomOut.disabled, reset.disabled], [false, false, false, false])
+    assert.equal(document.activeElement, zoomIn, 'a press that leaves room keeps focus')
+
+    // Zooming back out to the whole series reaches the bound: the control disables and focus moves on.
+    zoomOut.focus()
+    zoomOut.click()
+    await nextTick(); await nextTick()
+    assert.deepEqual([pan.disabled, zoomIn.disabled, zoomOut.disabled, reset.disabled], [true, false, true, true])
+    assert.equal(document.activeElement, zoomIn, 'focus moves to the opposite zoom control')
+  } finally {
     app.unmount(); host.remove()
   }
 })

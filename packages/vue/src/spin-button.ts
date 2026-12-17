@@ -68,6 +68,8 @@ interface SpinButtonContext {
   reset(): void
   setInputComposing(composing: boolean): void
   step(event: 'increment' | 'decrement'): void
+  canStep(event: 'increment' | 'decrement'): boolean
+  focusInput(): void
 }
 
 const spinButtonKey = Symbol('SectileSpinButtonRoot')
@@ -227,6 +229,14 @@ export const SpinButtonRoot = defineComponent({
       step: (event) => {
         if (connection.value?.handleEvent(event)) update()
       },
+      // A step is available until the value reaches the bound in its direction.
+      canStep: (event) => {
+        const range = connection.value?.range
+        if (range === undefined) return Number(value.value) !== Number(event === 'increment' ? props.max : props.min)
+        const tick = range.tickOf(value.value)
+        return tick === null || (event === 'increment' ? tick < range.count : tick > 0)
+      },
+      focusInput: () => inputElement.value?.focus({ preventScroll: true }),
     })
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
       as: props.as,
@@ -304,12 +314,22 @@ function createTrigger(name: string, event: 'increment' | 'decrement') {
         as: props.as,
         asChild: props.asChild,
         type: props.as === 'button' ? 'button' : undefined,
-        ...(root.state.value.disabled || root.state.value.readonly ? { disabled: true } : {}),
+        ...(root.state.value.disabled || root.state.value.readonly || !root.canStep(event) ? { disabled: true } : {}),
         'aria-label': props.label ?? attrs['aria-label'] ?? name,
         'data-scope': 'spin-button',
         'data-part': event,
         onClick: (click: MouseEvent) => {
-          if (!click.defaultPrevented) root.step(event)
+          if (click.defaultPrevented) return
+          const control = click.currentTarget as HTMLButtonElement | null
+          const focused = control?.ownerDocument.activeElement === control
+          root.step(event)
+          // The press that reaches the bound disables this control, so focus moves to the value it changed.
+          // A controlled value settles after the owner renders, so the check waits for the render.
+          if (!control || !focused) return
+          void nextTick(() => {
+            const active = control.ownerDocument.activeElement
+            if (control.disabled && (active === control || active === control.ownerDocument.body)) root.focusInput()
+          })
         },
       }), { default: () => slots['default']?.(root.state.value) })
     },

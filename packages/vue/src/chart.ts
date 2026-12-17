@@ -36,7 +36,7 @@ import type { ChartLimits, ChartModel, ChartPatch } from '@sectile/chart/model'
 import type { ChartProjection } from '@sectile/chart/projection'
 import type { ChartError, ChartResult } from '@sectile/chart/result'
 import type { ChartScaleKind } from '@sectile/chart/scale'
-import type { ChartAxisViewCapability } from '@sectile/chart/view'
+import { reduceChartViewAction, type ChartAxisViewCapability, type ChartViewAction } from '@sectile/chart/view'
 import type { ResolvedChartAxis } from '@sectile/chart/layout'
 import {
   createDOMChart,
@@ -50,6 +50,7 @@ import {
 } from '@sectile/dom/chart'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
 import {
+  computed,
   defineComponent,
   getCurrentScope,
   h,
@@ -68,6 +69,7 @@ import {
   type MaybeRefOrGetter,
   type PropType,
   type ShallowRef,
+  type VNode,
   type VNodeChild,
   type VNodeProps,
 } from 'vue'
@@ -333,6 +335,8 @@ interface InternalChartContext<ID extends StableID> {
   readonly controller: ShallowRef<ChartController<ID> | null>
   readonly canvas: ShallowRef<HTMLCanvasElement | null>
   isAxisPointerOwned(axis: ID): boolean
+  /** Whether the action would change the current view; a control whose action would not is disabled. */
+  changesView(action: ChartViewAction<ID>): boolean
   dispatchViewControl(event: Extract<ChartEvent<ID>, { axisID: ID }>): void
 }
 
@@ -600,11 +604,19 @@ const ChartRootRuntime = /* @__PURE__ */ defineComponent({
       try { publishDefinition(next) } catch (error) { report(error) }
     }, !ownsController)
     const isAxisPointerOwned = (axis: StableID): boolean => pointerNavigation.value?.axes.includes(axis) === true
+    // Controls follow the view alone, not every pointer or cursor change in the snapshot.
+    const viewState = computed(() => snapshot.value?.state.view ?? null)
     const context: InternalChartContext<StableID> = Object.freeze({
       declarations,
       controller,
       canvas,
       isAxisPointerOwned,
+      changesView(action: ChartViewAction<StableID>): boolean {
+        const view = viewState.value
+        if (view === null) return false
+        const result = reduceChartViewAction(view, action)
+        return result.ok && result.value.changed
+      },
       dispatchViewControl(event: Extract<ChartEvent<StableID>, { axisID: StableID }>): void {
         if (isAxisPointerOwned(event.axisID)) return
         const result = controller.value?.dispatch(event)
@@ -1210,20 +1222,54 @@ const axisControlProps = {
   label: { type: String, default: undefined },
 }
 
+/**
+ * Render one view control: disabled while its action would leave the view unchanged, such as a pan at
+ * the data's edge or a zoom at its span limit. A press that reaches such a bound hands focus to another
+ * control of the same group, the opposite direction first, so keyboard users keep their place.
+ */
+function useViewControl(part: string, read: (axis: StableID) => ChartViewAction<StableID>, axisProp: () => StableID | undefined) {
+  const context = useInternalChart()
+  const inheritedAxis = inject(chartControlAxisKey, inject(chartAxisKey, undefined))
+  const axis = (): StableID => requiredControlAxis(axisProp(), inheritedAxis?.value)
+  const idle = computed(() => context.controller.value === null || !context.changesView(read(axis())))
+  const press = (event: MouseEvent): void => {
+    const control = event.currentTarget as HTMLButtonElement | null
+    context.dispatchViewControl(read(axis()) as Extract<ChartEvent<StableID>, { axisID: StableID }>)
+    if (!control || control.ownerDocument.activeElement !== control) return
+    void nextTick(() => {
+      if (!control.disabled) return
+      const group = control.closest('[data-scope="chart"][data-part="view-controls"]') ?? control.parentElement
+      const available = [...group?.querySelectorAll<HTMLButtonElement>('button[data-scope="chart"]:not(:disabled)') ?? []]
+      ;(available.find(button => button.dataset['part'] === part) ?? available[0])?.focus({ preventScroll: true })
+    })
+  }
+  return { context, axis, idle, press, part }
+}
+
+function renderViewControl(
+  control: ReturnType<typeof useViewControl>,
+  attrs: Record<string, unknown>,
+  details: { readonly label: string; readonly content: VNode[] | string },
+): VNodeChild {
+  return h('button', {
+    ...attrs, type: 'button', ...(control.idle.value ? { disabled: true } : {}),
+    'aria-label': details.label,
+    'data-scope': 'chart', 'data-part': control.part,
+    'aria-disabled': control.context.isAxisPointerOwned(control.axis()) ? 'true' : attrs['aria-disabled'],
+    onClick: control.press,
+  }, details.content)
+}
+
 export const ChartPanControl = defineComponent({
   name: 'SectileChartPanControl', inheritAttrs: false,
   props: { ...axisControlProps, direction: { type: String as PropType<'backward' | 'forward'>, required: true }, step: { type: Number, default: 0.1 } },
   setup(props, { attrs, slots }) {
-    const context = useInternalChart()
-    const inheritedAxis = inject(chartControlAxisKey, inject(chartAxisKey, undefined))
-    const axis = (): StableID => requiredControlAxis(props.axis, inheritedAxis?.value)
-    return (): VNodeChild => h('button', {
-      ...attrs, type: 'button', ...(context.controller.value === null ? { disabled: true } : {}),
-      'aria-label': props.label ?? `Pan${String(axis())} ${props.direction}`,
-      'data-scope': 'chart', 'data-part': 'pan-control',
-      'aria-disabled': context.isAxisPointerOwned(axis()) ? 'true' : attrs['aria-disabled'],
-      onClick: () => context.dispatchViewControl({ type: 'pan-axis-view', axisID: axis(), fraction: props.direction === 'backward' ? -props.step : props.step, phase: 'settled' }),
-    }, slots['default']?.() ?? props.direction)
+    const control = useViewControl('pan-control', axisID => ({
+      type: 'pan-axis-view', axisID, fraction: props.direction === 'backward' ? -props.step : props.step, phase: 'settled',
+    }), () => props.axis)
+    return (): VNodeChild => renderViewControl(control, attrs, {
+      label: props.label ?? `Pan${String(control.axis())} ${props.direction}`, content: slots['default']?.() ?? props.direction,
+    })
   },
 })
 
@@ -1231,16 +1277,12 @@ export const ChartZoomControl = defineComponent({
   name: 'SectileChartZoomControl', inheritAttrs: false,
   props: { ...axisControlProps, direction: { type: String as PropType<'in' | 'out'>, required: true }, factor: { type: Number, default: 1.25 } },
   setup(props, { attrs, slots }) {
-    const context = useInternalChart()
-    const inheritedAxis = inject(chartControlAxisKey, inject(chartAxisKey, undefined))
-    const axis = (): StableID => requiredControlAxis(props.axis, inheritedAxis?.value)
-    return (): VNodeChild => h('button', {
-      ...attrs, type: 'button', ...(context.controller.value === null ? { disabled: true } : {}),
-      'aria-label': props.label ?? `Zoom${String(axis())} ${props.direction}`,
-      'data-scope': 'chart', 'data-part': 'zoom-control',
-      'aria-disabled': context.isAxisPointerOwned(axis()) ? 'true' : attrs['aria-disabled'],
-      onClick: () => context.dispatchViewControl({ type: 'zoom-axis-view', axisID: axis(), factor: props.direction === 'in' ? props.factor : 1 / props.factor, anchor: 0.5, phase: 'settled' }),
-    }, slots['default']?.() ?? props.direction)
+    const control = useViewControl('zoom-control', axisID => ({
+      type: 'zoom-axis-view', axisID, factor: props.direction === 'in' ? props.factor : 1 / props.factor, anchor: 0.5, phase: 'settled',
+    }), () => props.axis)
+    return (): VNodeChild => renderViewControl(control, attrs, {
+      label: props.label ?? `Zoom${String(control.axis())} ${props.direction}`, content: slots['default']?.() ?? props.direction,
+    })
   },
 })
 
@@ -1248,16 +1290,10 @@ export const ChartResetView = defineComponent({
   name: 'SectileChartResetView', inheritAttrs: false,
   props: { ...axisControlProps, to: { type: String as PropType<'initial' | 'latest'>, default: 'initial' } },
   setup(props, { attrs, slots }) {
-    const context = useInternalChart()
-    const inheritedAxis = inject(chartControlAxisKey, inject(chartAxisKey, undefined))
-    const axis = (): StableID => requiredControlAxis(props.axis, inheritedAxis?.value)
-    return (): VNodeChild => h('button', {
-      ...attrs, type: 'button', ...(context.controller.value === null ? { disabled: true } : {}),
-      'aria-label': props.label ?? `Reset${String(axis())} view`,
-      'data-scope': 'chart', 'data-part': 'reset-view',
-      'aria-disabled': context.isAxisPointerOwned(axis()) ? 'true' : attrs['aria-disabled'],
-      onClick: () => context.dispatchViewControl({ type: 'reset-axis-view', axisID: axis(), to: props.to, phase: 'settled' }),
-    }, slots['default']?.() ?? 'Reset')
+    const control = useViewControl('reset-view', axisID => ({ type: 'reset-axis-view', axisID, to: props.to, phase: 'settled' }), () => props.axis)
+    return (): VNodeChild => renderViewControl(control, attrs, {
+      label: props.label ?? `Reset${String(control.axis())} view`, content: slots['default']?.() ?? 'Reset',
+    })
   },
 })
 

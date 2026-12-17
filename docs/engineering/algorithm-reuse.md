@@ -2,7 +2,7 @@
 
 > Generated from `verification/algorithm-reuse/manifest.json` and all 10 package source trees.
 
-Findings: 730; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
+Findings: 731; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 
 ## Classifications
 
@@ -11,7 +11,7 @@ Findings: 730; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | bounded-small | 63 |
 | migration-required | 173 |
 | result-proportional | 223 |
-| reuse | 271 |
+| reuse | 272 |
 
 ## Categories
 
@@ -21,7 +21,7 @@ Findings: 730; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | discarded-canonical-index | 87 |
 | measurement-authority | 77 |
 | private-algorithm-bypass | 13 |
-| raw-full-domain-scan | 457 |
+| raw-full-domain-scan | 458 |
 | repeated-immutable-view | 13 |
 | whole-domain-validation | 40 |
 
@@ -187,7 +187,7 @@ Findings: 730; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/reorder.ts:330` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/reorder.ts:600` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/slider.ts:275` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/spin-button.ts:218` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/spin-button.ts:220` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/switch.ts:133` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/tabs.ts:145` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/tabular/source.ts:62` | controller-rebuild |

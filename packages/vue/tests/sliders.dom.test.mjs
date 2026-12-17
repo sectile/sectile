@@ -9,8 +9,10 @@ Object.assign(globalThis, {
   Node: browserWindow.Node,
   Element: browserWindow.Element,
   HTMLElement: browserWindow.HTMLElement,
+  HTMLInputElement: browserWindow.HTMLInputElement,
   SVGElement: browserWindow.SVGElement,
   Event: browserWindow.Event,
+  InputEvent: browserWindow.InputEvent,
   MouseEvent: browserWindow.MouseEvent,
   PointerEvent: browserWindow.PointerEvent,
   KeyboardEvent: browserWindow.KeyboardEvent,
@@ -19,6 +21,7 @@ Object.assign(globalThis, {
 })
 
 const { createApp, h, nextTick, ref, shallowRef } = await import('vue')
+const { SpinButtonDecrement, SpinButtonIncrement, SpinButtonInput, SpinButtonRoot } = await import('../.verification-dist/spin-button.js')
 const {
   SliderRange,
   SliderRoot,
@@ -415,4 +418,43 @@ test('Vue window splitter keeps the visual separator inside min and max pane per
 
   app.unmount()
   host.remove()
+})
+
+for (const controlled of [false, true]) test(`the spin button press that reaches a bound disables its control and moves focus to the value (controlled: ${controlled})`, async () => {
+  const host = document.createElement('div')
+  document.body.append(host)
+  const value = ref('1')
+  const app = createApp({
+    render: () => h(SpinButtonRoot, {
+      min: 0, max: 2, label: 'Quantity',
+      ...(controlled ? { modelValue: value.value, 'onUpdate:modelValue': (next) => { value.value = next } } : { defaultValue: 1 }),
+    }, {
+      default: () => [h(SpinButtonDecrement), h(SpinButtonInput), h(SpinButtonIncrement)],
+    }),
+  })
+  try {
+    app.mount(host)
+    await nextTick()
+    const input = host.querySelector('input')
+    const increment = host.querySelector('[data-part="increment"]')
+    const decrement = host.querySelector('[data-part="decrement"]')
+    assert.equal(increment.disabled, false)
+    increment.focus()
+    increment.click()
+    await nextTick()
+    assert.equal(input.value, '2')
+    assert.equal(increment.disabled, true)
+    assert.equal(decrement.disabled, false)
+    assert.equal(document.activeElement, input)
+
+    // A press that leaves room in its direction keeps focus on the control.
+    decrement.focus()
+    decrement.click()
+    await nextTick()
+    assert.equal(increment.disabled, false)
+    assert.equal(document.activeElement, decrement)
+  } finally {
+    app.unmount()
+    host.remove()
+  }
 })

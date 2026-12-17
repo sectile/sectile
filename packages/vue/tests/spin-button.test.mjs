@@ -53,6 +53,20 @@ test('Vue spin button renders a native input and optional compound controls', as
   assert.match(html, /aria-label="늘리기"/)
 })
 
+test('Vue spin button disables the step control whose bound the value has reached', async () => {
+  const render = async (defaultValue) => renderToString(createSSRApp({
+    render: () => h(SpinButtonRoot, { min: '0', max: '2', step: '0.5', defaultValue, label: 'Opacity' }, {
+      default: () => [h(SpinButtonDecrement), h(SpinButtonInput), h(SpinButtonIncrement)],
+    }),
+  }))
+  const disabled = (html, part) => new RegExp(`<button(?=[^>]*\\sdisabled[ >=])[^>]*data-part="${part}"`).test(html)
+  for (const [value, decrement, increment] of [['0', true, false], ['1', false, false], ['2.0', false, true]]) {
+    const html = await render(value)
+    assert.equal(disabled(html, 'decrement'), decrement, `decrement at ${value}`)
+    assert.equal(disabled(html, 'increment'), increment, `increment at ${value}`)
+  }
+})
+
 test('Vue spin button forwards its host input before connecting the DOM adapter', () => {
   const previousHTMLInputElement = globalThis.HTMLInputElement
   globalThis.HTMLInputElement = TestHTMLInputElement
