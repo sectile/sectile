@@ -458,9 +458,7 @@
   border-block-start: 1px solid var(--opus-color-divider);
 }
 
-:where([data-scope="menubar"][data-part="root"], [data-scope="tabs"][data-part="list"]:not(.opus-document-tabs__list, .opus-stepper__list),
-  [data-scope="toggle-group"][data-part="root"]
-) {
+:where([data-scope="menubar"][data-part="root"], [data-scope="toggle-group"][data-part="root"]) {
   --opus-segmented-radius: var(--opus-radius-md);
   --opus-segmented-padding: var(--opus-space-xs);
 
@@ -472,7 +470,7 @@
   background: var(--opus-color-surface-muted);
 }
 
-:where([data-scope="toggle-group"][data-part="root"], [data-scope="tabs"][data-part="list"]:not(.opus-document-tabs__list, .opus-stepper__list)) {
+:where([data-scope="toggle-group"][data-part="root"]) {
   --opus-frame-radius: var(--opus-segmented-radius);
   --opus-segmented-padding: var(--opus-frame-padding);
   position: relative;
@@ -508,20 +506,89 @@
   }
 }
 
+/* Tabs read as a row of labels over a rule, with the selected one underlined, so they do not look like a toggle group. */
 :where([data-scope="tabs"][data-part="list"]:not(.opus-document-tabs__list, .opus-stepper__list)) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--opus-space-xs);
+  box-sizing: border-box;
+  max-inline-size: 100%;
+
   &[aria-orientation="horizontal"] {
-    box-sizing: border-box;
-    inline-size: fit-content;
-    max-inline-size: 100%;
+    inline-size: 100%;
+    border-block-end: 1px solid var(--opus-color-divider);
   }
 
   &[aria-orientation="vertical"] {
     flex-direction: column;
     flex-wrap: nowrap;
+    border-inline-end: 1px solid var(--opus-color-divider);
   }
 }
 
-:where([data-scope="tabs"][data-part="trigger"]:not(.opus-document-tabs__trigger, .opus-stepper__step), [data-scope="toggle-group"][data-part="item"]) {
+:where([data-scope="tabs"][data-part="trigger"]:not(.opus-document-tabs__trigger, .opus-stepper__step)) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--opus-space-xs);
+  min-inline-size: 0;
+  min-block-size: var(--opus-control-size-height, var(--opus-control-height-sm));
+  padding: var(--opus-space-xs) var(--opus-control-padding-inline);
+  border: 0 solid transparent;
+  border-radius: var(--opus-inset-radius);
+  background: transparent;
+  color: var(--opus-color-text-muted);
+  font: 600 var(--opus-font-size-body-sm)/1.35 var(--opus-font-sans);
+  overflow-wrap: anywhere;
+  cursor: var(--opus-input-state-cursor, pointer);
+  transition: color var(--opus-motion-fast) var(--opus-ease-out), border-color var(--opus-motion-fast) var(--opus-ease-out);
+
+  [aria-orientation="horizontal"] > & {
+    border-block-end-width: 2px;
+    margin-block-end: -1px;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  [aria-orientation="vertical"] > & {
+    justify-content: flex-start;
+    border-inline-end-width: 2px;
+    margin-inline-end: -1px;
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  &[aria-selected="true"] {
+    border-color: var(--opus-color-accent);
+    color: var(--opus-color-accent);
+  }
+
+  &:focus-visible {
+    outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
+    outline-offset: var(--opus-focus-ring-offset);
+  }
+
+  &:is(:disabled, [aria-disabled="true"]):not([aria-selected="true"]) {
+    cursor: not-allowed;
+  }
+
+  @media (hover: hover) {
+    &:hover:not(:--opus-feedback-suppressed) {
+      background: var(--opus-color-surface-hover);
+      color: var(--opus-color-text);
+    }
+  }
+
+  @media (forced-colors: active) {
+    &[aria-selected="true"] {
+      forced-color-adjust: none;
+      border-color: Highlight;
+      color: Highlight;
+    }
+  }
+}
+
+:where([data-scope="toggle-group"][data-part="item"]) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -577,7 +644,7 @@
 }
 
 @media (forced-colors: none) {
-  :where([data-scope="toggle-group"][data-part="item"], [data-scope="tabs"][data-part="trigger"]:not(.opus-document-tabs__trigger, .opus-stepper__step)) {
+  :where([data-scope="toggle-group"][data-part="item"]) {
     border-radius: var(--opus-inset-radius);
     transition: background-color var(--opus-motion-fast) var(--opus-ease-out);
 
@@ -588,7 +655,7 @@
     }
   }
 
-  :where([data-scope="toggle-group"][data-part="item"], [data-scope="tabs"][data-part="trigger"]:not(.opus-document-tabs__trigger, .opus-stepper__step)):active:not(:--opus-feedback-suppressed) {
+  :where([data-scope="toggle-group"][data-part="item"]):active:not(:--opus-feedback-suppressed) {
     background: var(--opus-color-surface-active);
   }
 

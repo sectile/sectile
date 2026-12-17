@@ -10,7 +10,6 @@ import UIButton from '../button/UIButton.vue'
 import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
 import { useMessages } from '../shared/opus.messages'
 import UIItemIcon from '../shared/UIItemIcon.vue'
-import { renderSegmentLabel, UISelectionThumb } from '../selection/selection-thumb'
 import DocumentTabList from './DocumentTabList.vue'
 import { navigationMessages } from './navigation.messages'
 
@@ -177,7 +176,7 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
   list: Component
   trigger: Component
   content: Component
-  thumb?: boolean
+  document?: boolean
   actions?: boolean
 }): ComposedTabs<Root> {
   return defineComponent({
@@ -193,7 +192,7 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
       return () => {
         // The root's highlight event stays in the bindings and reaches the author unchanged.
         const { label, variant, onCloseRequest: onClose, onReorderRequest: onReorder, ...bindings } = attrs
-        const documentTabs = parts.thumb && variant === 'document'
+        const documentTabs = parts.document && variant === 'document'
         const items = props.items.map(item => typeof item === 'string' ? { value: item, label: item } : item)
         const values = items.map(item => item.value)
         const disabled = (bindings['disabledItems'] ?? bindings['disabled-items']) as readonly string[] | undefined
@@ -214,13 +213,12 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
               onReorder: onReorder as ((values: readonly string[]) => void) | undefined,
             }, { actions: slots.actions }) : h(parts.list, { label, ...(props.size && controlRecipe({ size: props.size }).root) }, () => [
               ...items.map((item, index) => h(parts.trigger, {
-                key: item.value, value: item.value, 'data-opus-segment': parts.thumb ? item.value : undefined,
+                key: item.value, value: item.value,
                 // A step before the selected one is complete; the stylesheet reads this marker instead of looking ahead to the selected sibling.
                 'data-opus-complete': parts.actions && index < values.indexOf(state.value) ? '' : undefined,
                 ...interactionStyleAttributes({ selected: state.value === item.value, readonly: state.readonly, disabled: state.disabled }),
-              }, () => parts.thumb ? renderSegmentLabel(item) : item.icon
+              }, () => item.icon
                 ? h('span', { class: 'opus-tabbed-item__label' }, [h(UIItemIcon, { icon: item.icon }), item.label]) : item.label)),
-              parts.thumb && h(UISelectionThumb, { items, value: state.value }),
             ]),
             ...(documentTabs && !items.length ? [h('div', { class: 'opus-document-tabs__empty' }, [slots.empty?.()])] : []),
             ...items.map(item => h(TabbedPanel, {
@@ -246,7 +244,7 @@ export const UITabs = withTabbedComposition(TabsRoot, {
   list: TabsList,
   trigger: TabsTrigger,
   content: TabsContent,
-  thumb: true,
+  document: true,
 })
 
 export const UIStepper = withTabbedComposition(StepperRoot, {
