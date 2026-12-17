@@ -112,9 +112,9 @@ Findings: 726; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/pagination.motion.ts:19` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/pagination.motion.ts:24` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/pagination.motion.ts:33` | geometry-measurement |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/tabs.composition.ts:51` | linear-membership |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/tabs.composition.ts:51` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/tabs.composition.ts:199` | derived-index-construction |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/tabs.composition.ts:52` | linear-membership |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/tabs.composition.ts:52` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/tabs.composition.ts:208` | derived-index-construction |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-drag-position.ts:22` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-drag-position.ts:30` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-layout.motion.ts:120` | linear-membership |

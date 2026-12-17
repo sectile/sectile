@@ -514,10 +514,8 @@
   box-sizing: border-box;
   max-inline-size: 100%;
 
-  &[aria-orientation="horizontal"] {
-    inline-size: 100%;
-    border-block-end: 1px solid var(--opus-color-divider);
-  }
+  /* A horizontal list sits in the tab bar, which draws the rule under it. */
+  &[aria-orientation="horizontal"] { flex-wrap: nowrap; }
 
   &[aria-orientation="vertical"] {
     flex-direction: column;
@@ -545,7 +543,6 @@
 
   [aria-orientation="horizontal"] > & {
     border-block-end-width: 2px;
-    margin-block-end: -1px;
     border-end-start-radius: 0;
     border-end-end-radius: 0;
   }
@@ -563,9 +560,10 @@
     color: var(--opus-color-accent);
   }
 
+  /* The ring stays inside the tab so a scrolling strip does not clip it. */
   &:focus-visible {
     outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
-    outline-offset: var(--opus-focus-ring-offset);
+    outline-offset: calc(-1 * var(--opus-focus-ring-width));
   }
 
   &:is(:disabled, [aria-disabled="true"]):not([aria-selected="true"]) {
@@ -584,6 +582,102 @@
       forced-color-adjust: none;
       border-color: Highlight;
       color: Highlight;
+    }
+  }
+}
+
+/* The tab bar holds the tab list between the start content and the actions. */
+.opus-tabs__bar {
+  --opus-tabs-fade-size: 2rem;
+
+  display: flex;
+  align-items: stretch;
+  inline-size: 100%;
+  min-inline-size: 0;
+  box-sizing: border-box;
+  /* Painted under the tabs, so the selected underline covers it. */
+  box-shadow: inset 0 -1px 0 var(--opus-color-divider);
+}
+
+.opus-tabs__start,
+.opus-tabs__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--opus-space-xs);
+}
+
+.opus-tabs__start { padding-inline-end: var(--opus-space-sm); }
+.opus-tabs__actions { padding-inline-start: var(--opus-space-sm); margin-inline-start: auto; }
+
+.opus-tabs__strip {
+  display: flex;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.opus-tabs__viewport {
+  --opus-tabs-fade-left: 0px;
+  --opus-tabs-fade-right: 0px;
+
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to right, transparent, #000 var(--opus-tabs-fade-left),
+    #000 calc(100% - var(--opus-tabs-fade-right)), transparent);
+
+  &::-webkit-scrollbar { display: none; }
+  &[data-fade-left] { --opus-tabs-fade-left: var(--opus-tabs-fade-size); }
+  &[data-fade-right] { --opus-tabs-fade-right: var(--opus-tabs-fade-size); }
+}
+
+.opus-tabs__viewport > [data-scope="tabs"][data-part="list"] {
+  inline-size: max-content;
+  min-inline-size: 100%;
+  max-inline-size: none;
+}
+
+.opus-tabs__bar[data-align="center"] .opus-tabs__viewport > [data-part="list"] { justify-content: safe center; }
+.opus-tabs__bar[data-align="end"] .opus-tabs__viewport > [data-part="list"] { justify-content: safe flex-end; }
+
+/* Wrapping shows every tab in rows, so nothing scrolls and nothing fades. */
+.opus-tabs__bar[data-overflow="wrap"] .opus-tabs__viewport {
+  overflow: visible;
+  mask-image: none;
+}
+
+.opus-tabs__bar[data-overflow="wrap"] .opus-tabs__viewport > [data-part="list"] {
+  flex-wrap: wrap;
+  inline-size: auto;
+  max-inline-size: 100%;
+}
+
+.opus-tabs__navigator {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--opus-control-size-height, var(--opus-control-height-sm));
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--opus-color-text-muted);
+  cursor: pointer;
+
+  & > svg { inline-size: 0.875rem; block-size: 0.875rem; }
+  &:dir(rtl) > svg { scale: -1 1; }
+  &[aria-disabled="true"] { opacity: 0.4; cursor: var(--opus-input-state-cursor, not-allowed); }
+
+  &:focus-visible {
+    outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
+    outline-offset: calc(-1 * var(--opus-focus-ring-width));
+  }
+
+  @media (hover: hover) {
+    &:not([aria-disabled="true"]):hover {
+      background: var(--opus-color-surface-hover);
+      color: var(--opus-color-text);
     }
   }
 }
