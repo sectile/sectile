@@ -52,7 +52,7 @@ function sectionLink() {
                   {{ copied ? "링크 복사됨" : "링크 복사 실패" }}
                 </span>
               </span>
-              <UIButton :icon="copied ? Check : Link2" label="현재 섹션 링크 복사" title="현재 섹션 링크 복사"
+              <UIIconButton :icon="copied ? Check : Link2" label="현재 섹션 링크 복사" title="현재 섹션 링크 복사"
                 size="sm" variant="ghost" :action="action" />
             </UICopyToClipboard>
           </template>

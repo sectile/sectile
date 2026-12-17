@@ -11,7 +11,7 @@ const tools = [
 <template>
   <UISharedTooltip v-slot="{ trigger }">
     <div class="document-tools">
-      <UIButton v-for="tool in tools" :key="tool.label" v-bind="trigger(tool.help)" :icon="tool.icon" :label="tool.label" variant="outline" />
+      <UIIconButton v-for="tool in tools" :key="tool.label" v-bind="trigger(tool.help)" :icon="tool.icon" :label="tool.label" variant="outline" />
     </div>
   </UISharedTooltip>
 </template>

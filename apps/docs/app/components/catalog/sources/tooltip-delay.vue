@@ -17,7 +17,7 @@ const grouped = defineModel<boolean>('grouped', { default: true })
   <div class="tool-row">
     <UITooltip v-for="tool in tools" :key="tool.label" :group="grouped ? group : undefined" :open-delay="650" side="top">
       <UITooltipTrigger as-child>
-        <UIButton variant="outline" :icon="tool.icon" :label="tool.label" />
+        <UIIconButton variant="outline" :icon="tool.icon" :label="tool.label" />
       </UITooltipTrigger>
       <UITooltipContent>{{ tool.description }}</UITooltipContent>
     </UITooltip>

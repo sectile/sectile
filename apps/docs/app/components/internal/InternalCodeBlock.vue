@@ -196,7 +196,7 @@ const compact = computed(() => !props.filename && !props.resizable && displayedC
       <div v-if="renderedHTML || requestedCode !== undefined" class="internal-code-block__actions">
         <UICopyToClipboard :value="copySource" v-slot="{ action, status, copied }">
           <span class="internal-code-block__copy-status" role="status">{{ copied ? "복사됨" : status === "failed" ? "복사 실패" : "" }}</span>
-          <UIButton
+          <UIIconButton
             class="internal-code-block__copy-button"
             :label="filename ? `${filename} 코드 복사` : '코드 복사'"
             :title="filename ? `${filename} 코드 복사` : '코드 복사'"

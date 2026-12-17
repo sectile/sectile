@@ -102,9 +102,9 @@ function moveHistory(from: 'undo' | 'redo', to: 'undo' | 'redo') {
         <UIWorkspaceHeader title="밤의 정원 공연">
           <template #trailing>
             <div class="studio-history" role="group" aria-label="편집 이력">
-              <UIButton :icon="Undo2" label="실행 취소" title="실행 취소" size="sm" variant="ghost"
+              <UIIconButton :icon="Undo2" label="실행 취소" title="실행 취소" size="sm" variant="ghost"
                 :disabled="!active.undo.length" @click="moveHistory('undo', 'redo')" />
-              <UIButton :icon="Redo2" label="다시 실행" title="다시 실행" size="sm" variant="ghost"
+              <UIIconButton :icon="Redo2" label="다시 실행" title="다시 실행" size="sm" variant="ghost"
                 :disabled="!active.redo.length" @click="moveHistory('redo', 'undo')" />
             </div>
             <div class="studio-mobile-properties">

@@ -27,7 +27,7 @@ const ReportResult = defineComponent(
   <UICopyToClipboard :value="orderNumber" v-slot="{ action, copied, status }">
       <div class="example-actions">
           <code>{{ orderNumber }}</code>
-          <UIButton label="주문번호 복사" :icon="copied ? Check : Copy" variant="ghost" :action="action" />
+          <UIIconButton label="주문번호 복사" :icon="copied ? Check : Copy" variant="ghost" :action="action" />
         </div>
         <ReportResult :status="status" :copied="copied" />
     </UICopyToClipboard>

@@ -91,10 +91,10 @@ const resetHandlers = defineComponentHandlers('Button', { click: reset })
     <header class="gesture-preview__header">
       <strong>{{ purpleFlowers.label }}</strong>
       <div class="gesture-preview__controls" role="group" aria-label="확대 배율">
-        <UIButton size="sm" variant="ghost" :icon="Minus" label="축소"
+        <UIIconButton size="sm" variant="ghost" :icon="Minus" label="축소"
           :disabled="view.scale <= 1" @click="zoomBy(-0.25)" />
         <span class="gesture-preview__zoom">{{ Math.round(view.scale * 100) }}%</span>
-        <UIButton size="sm" variant="ghost" :icon="Plus" label="확대"
+        <UIIconButton size="sm" variant="ghost" :icon="Plus" label="확대"
           :disabled="view.scale >= maxScale" @click="zoomBy(0.25)" />
         <UIButton size="sm" variant="ghost" :icon="RotateCcw" :disabled="view.scale === 1" v-bind="resetHandlers">
           화면에 맞추기

@@ -66,7 +66,7 @@ const addProjectHandlers = defineComponentHandlers('Button', {
     <template #title>
       <strong class="project-heading">{{ viewTitle }}</strong>
     </template>
-    <template #actions><UIButton :icon="Plus" label="프로젝트 추가" size="sm" v-bind="addProjectHandlers" /></template>
+    <template #actions><UIIconButton :icon="Plus" label="프로젝트 추가" size="sm" v-bind="addProjectHandlers" /></template>
     <template #filters><UITextField v-model="query" :icon="Search" label="프로젝트 검색" placeholder="프로젝트 검색" size="sm" clearable /></template>
     <template #view>
       <UIToggleButton v-model="reverseOrder" :icon="ArrowDownUp" label="정렬 순서 뒤집기" size="sm" variant="ghost" />
@@ -88,7 +88,7 @@ const addProjectHandlers = defineComponentHandlers('Button', {
             :label="`${projectLabel(project.number)} 즐겨찾기`" size="sm" variant="ghost">
             <template #leading><Star :fill="project.favorite ? 'currentColor' : 'none'" /></template>
           </UIToggleButton>
-          <UIButton :icon="project.archived ? ArchiveRestore : Archive" size="sm" variant="ghost"
+          <UIIconButton :icon="project.archived ? ArchiveRestore : Archive" size="sm" variant="ghost"
             :label="`${projectLabel(project.number)} ${project.archived ? '복원' : '보관'}`" @click="project.archived = !project.archived" />
         </div>
       </li>

@@ -76,8 +76,8 @@ watch(table.status, value => { status.value = value }, { immediate: true })
       </DataTable.Body>
     </DataTable.Root>
     <nav class="page-controls" aria-label="소장 도서 페이지">
-      <UIButton size="sm" variant="outline" :icon="ChevronLeft" label="이전 페이지" :action="previousPage" />
-      <UIButton size="sm" variant="outline" :icon="ChevronRight" label="다음 페이지" :action="nextPage" />
+      <UIIconButton size="sm" variant="outline" :icon="ChevronLeft" label="이전 페이지" :action="previousPage" />
+      <UIIconButton size="sm" variant="outline" :icon="ChevronRight" label="다음 페이지" :action="nextPage" />
     </nav>
   </DataTable.Provider>
 </template>

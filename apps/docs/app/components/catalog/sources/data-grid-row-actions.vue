@@ -50,7 +50,7 @@ const DataGrid = createDataGridComponents(grid)
           <DataGrid.Cell column="actions" data-opus-tabular-align="end">
             <UIMenuButton :items="actions" @invoke="id => emit('action', row.id, id)">
               <template #trigger>
-                <UIButton size="sm" variant="ghost" :icon="Ellipsis" :label="`${row.cells.title} 작업`" />
+                <UIIconButton size="sm" variant="ghost" :icon="Ellipsis" :label="`${row.cells.title} 작업`" />
               </template>
             </UIMenuButton>
           </DataGrid.Cell>

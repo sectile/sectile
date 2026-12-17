@@ -118,13 +118,13 @@ function editDimension(field: Dimension, text: string) {
     :inspector-id="`${layoutId}-inspector`">
     <template #header>
       <strong class="workspace-title">레이아웃 초안</strong>
-      <UIButton :icon="PanelRight" label="속성 패널" size="sm" variant="outline" :aria-expanded="showProperties"
+      <UIIconButton :icon="PanelRight" label="속성 패널" size="sm" variant="outline" :aria-expanded="showProperties"
         :aria-controls="showProperties ? `${layoutId}-inspector` : undefined" @click="showProperties = !showProperties" />
     </template>
 
     <template #tools>
       <UIToggleButton v-model="showGrid" :icon="Grid2X2" label="격자 표시" size="sm" variant="ghost" />
-      <UIButton :icon="Scan" label="캔버스 맞춤" size="sm" variant="ghost" :disabled="!activeDocument" @click="preview?.fit()" />
+      <UIIconButton :icon="Scan" label="캔버스 맞춤" size="sm" variant="ghost" :disabled="!activeDocument" @click="preview?.fit()" />
     </template>
 
     <UITabs v-model="activeId" class="workspace-tabs" variant="soft" reorderable activation-mode="manual" :items="tabItems"
