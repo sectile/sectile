@@ -130,10 +130,10 @@ function editDimension(field: Dimension, text: string) {
     <UITabs v-model="activeId" class="workspace-tabs" variant="soft" reorderable activation-mode="manual" :items="tabItems"
       label="열린 작업" v-bind="documentHandlers">
       <template #tab-end="{ item, disabled }">
-        <UIButton :icon="X" :label="`${item.label} 닫기`" size="sm" variant="ghost" :disabled="disabled" @click="closeDocument(item.value)" />
+        <UIIconButton :icon="X" :label="`${item.label} 닫기`" size="sm" variant="ghost" :disabled="disabled" @click="closeDocument(item.value)" />
       </template>
       <template #end>
-        <UIButton :icon="Plus" label="새 작업 탭" size="sm" variant="ghost" v-bind="addDocumentHandlers" />
+        <UIIconButton :icon="Plus" label="새 작업 탭" size="sm" variant="ghost" v-bind="addDocumentHandlers" />
       </template>
       <template #panel="{ item }">
         <WorkspaceCanvas v-if="activeDocument?.value === item.value" ref="preview" v-model:view="activeDocument.view"

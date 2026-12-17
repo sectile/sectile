@@ -32,7 +32,7 @@ function reopen() {
 <template>
   <UITabs v-model="tab" :items reorderable label="열린 보고서" @reorder-request="open = [...$event]">
     <template #tab-end="{ item, disabled }">
-      <UIButton :icon="X" :label="`${item.label} 닫기`" size="sm" variant="ghost" :disabled @click="close(item.value)" />
+      <UIIconButton :icon="X" :label="`${item.label} 닫기`" size="sm" variant="ghost" :disabled @click="close(item.value)" />
     </template>
     <template #end>
       <UIButton size="sm" variant="outline" :disabled="!closed.length" @click="reopen">닫은 탭 열기</UIButton>
