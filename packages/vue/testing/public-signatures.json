@@ -411,7 +411,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "b53b223c69aa4354742fc5920f894eae5615b67311ee593b8d43028de938731f",
+  "fingerprint": "68946d56ef7a033a2d519d4c2adfaf74c18641af3e2a8a7b97c2dec26e52f92d",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -427,7 +427,7 @@
     },
     {
       "path": "dist/cascade-select.d.ts",
-      "sha256": "94f7b382e7650d7cd0e22db49784702f398339dc4d2e74ce1e660995bb69c3e7"
+      "sha256": "f6231ecfcafbd2f20c9519e63efb72e4f0230ad8cbebd9ee8992cbac7edb5058"
     },
     {
       "path": "dist/chart.d.ts",
@@ -451,7 +451,7 @@
     },
     {
       "path": "dist/combobox.d.ts",
-      "sha256": "ee6465c463264c5d368847cb6abd6831ba3337f509ab826ce64797b61cc2bf88"
+      "sha256": "b7cb40ae37ed1a53b0168f41385cebd12447a10c6fe58ae819cc915f1347bdb5"
     },
     {
       "path": "dist/component-handle.d.ts",
@@ -583,7 +583,7 @@
     },
     {
       "path": "dist/menu.d.ts",
-      "sha256": "0f972bbcc96a29e74b09b63cb2223b5747d1cd626dc13e4beb6ecd2cfaa51981"
+      "sha256": "b40776c4725412167bea6f7520c090fdcfec32da0a7c6edfcaf4602e0386993e"
     },
     {
       "path": "dist/menubar.d.ts",
@@ -683,7 +683,7 @@
     },
     {
       "path": "dist/select.d.ts",
-      "sha256": "f7d8421fe9616555eb25b66d34df8da9ff6193127bcde04586e1bc2105dd4dda"
+      "sha256": "d8a0d771c056929e3d7305e7213153bb4a1c996859f2b115a07d0608ae3f3e38"
     },
     {
       "path": "dist/slider.d.ts",

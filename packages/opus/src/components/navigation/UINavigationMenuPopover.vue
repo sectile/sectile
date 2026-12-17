@@ -145,7 +145,6 @@ const popoverHandlers = defineComponentHandlers(PopoverRoot, {
     align="start"
     strategy="fixed"
     tracking="animation-frame"
-    :side-offset="6"
     close-on-interact-outside
     v-bind="popoverHandlers"
   >

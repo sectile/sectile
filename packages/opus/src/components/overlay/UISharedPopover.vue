@@ -5,7 +5,7 @@ import { actionElement } from '../headless/action-source'
 import { UIPopover, UIPopoverContent, UIPopoverPortal } from './overlay.runtime'
 import { useSharedOverlayTriggers, type SharedOverlayPosition, type SharedOverlaySlots } from './shared-overlay-triggers'
 
-withDefaults(defineProps<SharedOverlayPosition & { label: string; unmountOnExit?: boolean }>(), { side: 'bottom', sideOffset: 8 })
+withDefaults(defineProps<SharedOverlayPosition & { label: string; unmountOnExit?: boolean }>(), { side: 'bottom' })
 defineSlots<SharedOverlaySlots>()
 
 const panel = useTemplateRef<InstanceType<typeof UIPopoverContent>>('panel')
@@ -26,12 +26,12 @@ const handlers = defineComponentHandlers(UIPopover, {
     :open="open"
     :label="label"
     :side="side"
-    :side-offset="sideOffset"
     :auto-focus="false"
     :unmount-on-exit="unmountOnExit"
     v-bind="{
       ...(anchor === undefined ? {} : { anchor, restoreFocusTarget: anchor }),
       ...(align === undefined ? {} : { align }),
+      ...(sideOffset === undefined ? {} : { sideOffset }),
       ...handlers,
     }"
   >

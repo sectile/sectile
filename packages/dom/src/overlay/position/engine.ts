@@ -12,6 +12,9 @@ import {
   type RectSide,
 } from '@sectile/core/geometry'
 
+/** The one distance a popup opens from its anchor unless a caller names another. */
+const defaultSideOffset = 8
+
 export type PositionRoute = 'css-anchor' | 'javascript'
 export type PositionStrategy = 'absolute' | 'fixed'
 export type PositionTracking = 'events' | 'animation-frame'
@@ -353,7 +356,7 @@ export function createPositionEngine(
       boundary: measurement.boundary,
       ...(options.side === undefined ? {} : { side: options.side }),
       ...(options.align === undefined ? {} : { align: options.align }),
-      offset: options.sideOffset ?? 8,
+      offset: options.sideOffset ?? defaultSideOffset,
       padding: options.collisionPadding ?? 8,
       flip: request.flip,
       shift: request.shift,
@@ -560,7 +563,7 @@ export function assertPositionOptions(options: Omit<PositionEngineOptions, 'root
   for (const key of ['avoidCollisions', 'flip', 'shift'] as const) {
     if (options[key] !== undefined && typeof options[key] !== 'boolean') throw new TypeError(`Position ${key} must be boolean.`)
   }
-  if (!Number.isFinite(options.sideOffset ?? 8)) throw new TypeError('Position sideOffset must be finite.')
+  if (!Number.isFinite(options.sideOffset ?? defaultSideOffset)) throw new TypeError('Position sideOffset must be finite.')
   if (!Number.isFinite(options.arrowPadding ?? 8) || (options.arrowPadding ?? 8) < 0) throw new TypeError('Position arrowPadding must be a non-negative finite number.')
   assertPadding(options.collisionPadding)
   if (options.side !== undefined && options.side !== 'top' && options.side !== 'right' && options.side !== 'bottom' && options.side !== 'left') throw new TypeError('Position side is invalid.')
@@ -852,11 +855,11 @@ function projectCSS(
   writeStyle(styles, options.root, 'position-visibility', (options.hideWhenDetached ?? false) ? cssAnchorVisibility : '', diagnostics)
   // Zeroed margins precede the side margin so the offset wins.
   projectTopLayerInsets(styles, options.root, topLayer, cssTopLayerInsets, diagnostics)
-  writeStyle(styles, options.root, sideMargin(side), `${options.sideOffset ?? 8}px`, diagnostics)
+  writeStyle(styles, options.root, sideMargin(side), `${options.sideOffset ?? defaultSideOffset}px`, diagnostics)
   writeStyle(styles, options.root, '--sectile-position-anchor-width', 'anchor-size(width)', diagnostics)
   writeStyle(styles, options.root, '--sectile-position-anchor-height', 'anchor-size(height)', diagnostics)
   const padding = cssPadding(options.collisionPadding)
-  const offset = options.sideOffset ?? 8
+  const offset = options.sideOffset ?? defaultSideOffset
   // Percentages resolve against the selected position area. anchor() itself is
   // invalid in max-width/max-height, including when substituted through var().
   const availableWidth = `max(0px, calc(100% - ${side === 'left' ? padding.left + offset

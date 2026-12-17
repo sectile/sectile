@@ -89,7 +89,7 @@ function pick(value: unknown) {
       placeholder="YYYY-MM-DD" :tabindex="editorTabIndex" v-bind="$attrs"
     >
   </component>
-  <PopoverRoot v-model:open="open" side="bottom" align="end" :side-offset="6" strategy="fixed" auto-focus restore-focus>
+  <PopoverRoot v-model:open="open" side="bottom" align="end" strategy="fixed" auto-focus restore-focus>
     <PopoverTrigger as-child>
       <UIButton
         class="opus-tabular-editor__picker" size="sm" variant="ghost" :tabindex="editorTabIndex"

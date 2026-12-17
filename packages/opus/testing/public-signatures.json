@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "752adadb4c3f77d9d19179d1683046c6d88a96a34ab6422a5d2a6b1334e1e077",
+  "fingerprint": "b4d1a138f29665e7a2d7562da61c17436a758dbfbb15a09279c858824333692d",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -759,7 +759,7 @@
     },
     {
       "path": "dist/components/overlay/UISharedPopover.vue.d.ts",
-      "sha256": "f980659ee6347e0a28aa63dc1ebf7e373b1007d446e014165c37a0b8d5826743"
+      "sha256": "b43107b213501555df76a34e4dfa741fda1496b67b1a637c33161937647edb56"
     },
     {
       "path": "dist/components/overlay/UISharedTooltip.vue.d.ts",

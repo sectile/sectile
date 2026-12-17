@@ -123,7 +123,7 @@ async function removeAt(index: number | null) {
       </UIButton>
     </li>
     <li class="opus-tabular-filter-summary__item" data-more :data-overflow="hidden.length === 0 ? '' : undefined">
-      <PopoverRoot side="bottom" align="start" :side-offset="6" strategy="fixed" auto-focus restore-focus>
+      <PopoverRoot side="bottom" align="start" strategy="fixed" auto-focus restore-focus>
         <PopoverTrigger as-child>
           <UIButton size="sm" variant="soft" :label="messages.moreFilters(hidden.length)">+{{ hidden.length }}</UIButton>
         </PopoverTrigger>

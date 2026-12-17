@@ -855,7 +855,6 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
       onPositioned: () => this.#focusPending(),
       side: opensFromMenubar ? 'bottom' : this.#options.direction === 'rtl' ? 'left' : 'right',
       align: opensFromMenubar && this.#options.direction === 'rtl' ? 'end' : 'start',
-      sideOffset: 8,
     })
     this.#submenuPositions.set(parentID, position)
   }

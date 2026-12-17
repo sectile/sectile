@@ -45,7 +45,7 @@ function update(next: readonly string[] | undefined) {
 </script>
 
 <template>
-  <PopoverRoot class="opus-tabular-visibility-root" side="bottom" align="end" :side-offset="6" strategy="fixed"
+  <PopoverRoot class="opus-tabular-visibility-root" side="bottom" align="end" strategy="fixed"
     v-slot="state" auto-focus restore-focus :unmount-on-exit="unmountOnExit"
   >
     <PopoverTrigger as-child>

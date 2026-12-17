@@ -70,7 +70,7 @@ watchEffect(onCleanup => {
 </script>
 
 <template>
-  <PopoverRoot class="opus-tabular-filter-root" side="bottom" align="center" :side-offset="6" strategy="fixed"
+  <PopoverRoot class="opus-tabular-filter-root" side="bottom" align="center" strategy="fixed"
     v-slot="state" auto-focus restore-focus :unmount-on-exit="unmountOnExit"
   >
     <PopoverTrigger as-child>

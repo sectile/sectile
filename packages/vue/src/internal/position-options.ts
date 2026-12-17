@@ -7,7 +7,8 @@ export const positionProps = {
   position: { type: Boolean, default: true },
   side: { type: String as PropType<PositionSide>, default: 'bottom' },
   align: { type: String as PropType<PositionAlign>, default: 'center' },
-  sideOffset: { type: Number, default: 8 },
+  // Left unset so the position engine's default applies.
+  sideOffset: { type: Number, default: undefined },
   collisionPadding: { type: [Number, Object] as PropType<PositionPadding>, default: 8 },
   collisionBoundary: { type: [String, Object] as PropType<PositionBoundary>, default: undefined },
   avoidCollisions: { type: Boolean, default: true },
