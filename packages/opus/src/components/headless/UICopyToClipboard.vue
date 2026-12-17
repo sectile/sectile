@@ -51,8 +51,12 @@ function copyBySelection(text: string) {
   field.readOnly = true
   field.setAttribute('aria-hidden', 'true')
   field.style.cssText = 'position:fixed;inset:0 auto auto 0;opacity:0;pointer-events:none'
-  // Beside the focused element, so a modal that makes the rest of the page inert still allows the selection.
-  const host = active?.parentElement ?? doc.body
+  // Beside the focused element, so a modal that makes the rest of the page inert still allows the selection. With
+  // nothing focused the active element is the body, and the field goes inside it.
+  const host = active && active !== doc.body && active !== doc.documentElement ? active.parentElement ?? doc.body : doc.body
+  // Selecting the field replaces the reader's own selection, which comes back afterwards.
+  const selection = doc.getSelection?.() ?? null
+  const ranges = selection ? Array.from({ length: selection.rangeCount }, (_, index) => selection.getRangeAt(index)) : []
   host.append(field)
   try {
     field.select()
@@ -61,6 +65,10 @@ function copyBySelection(text: string) {
   } finally {
     field.remove()
     active?.focus?.({ preventScroll: true })
+    if (selection && ranges.length) {
+      selection.removeAllRanges()
+      for (const range of ranges) selection.addRange(range)
+    }
   }
 }
 

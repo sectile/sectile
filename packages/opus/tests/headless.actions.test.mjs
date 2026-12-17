@@ -111,29 +111,40 @@ test('a page without the Clipboard API copies through a selection and says when 
   const focused = []
   const active = { parentElement: null, focus: options => focused.push(options) }
   const appended = []
-  const body = { append: field => appended.push(field) }
-  const parent = { append: field => appended.push(field) }
+  const hosts = []
+  const body = { append: field => { hosts.push('body'); appended.push(field) } }
+  const parent = { append: field => { hosts.push('parent'); appended.push(field) } }
   active.parentElement = parent
-  Object.defineProperty(globalThis, 'document', {
-    configurable: true,
-    value: {
-      body,
-      activeElement: active,
-      createElement: () => {
-        const field = {
-          style: {}, setAttribute() {}, select() {}, setSelectionRange() {},
-          remove() { appended.splice(appended.indexOf(field), 1) },
-        }
-        return field
-      },
-      execCommand(command) {
-        assert.equal(command, 'copy')
-        assert.equal(appended.length, 1)
-        copied.push(appended[0].value)
-        return accepted
-      },
+  // The reader's own selection, which the copy replaces and then puts back.
+  const readerRange = { reader: true }
+  let ranges = [readerRange]
+  const selection = {
+    get rangeCount() { return ranges.length },
+    getRangeAt: index => ranges[index],
+    removeAllRanges() { ranges = [] },
+    addRange(range) { ranges.push(range) },
+  }
+  const doc = {
+    body,
+    documentElement: {},
+    activeElement: active,
+    getSelection: () => selection,
+    createElement: () => {
+      const field = {
+        style: {}, setAttribute() {}, setSelectionRange() {},
+        select() { ranges = [{ field: true }] },
+        remove() { appended.splice(appended.indexOf(field), 1) },
+      }
+      return field
     },
-  })
+    execCommand(command) {
+      assert.equal(command, 'copy')
+      assert.equal(appended.length, 1)
+      copied.push(appended[0].value)
+      return accepted
+    },
+  }
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: doc })
   t.after(() => {
     if (original) Object.defineProperty(navigator, 'clipboard', original)
     if (originalDocument) Object.defineProperty(globalThis, 'document', originalDocument)
@@ -149,10 +160,21 @@ test('a page without the Clipboard API copies through a selection and says when 
   assert.equal(await feedback.copy(), true)
   assert.deepEqual(copied, ['npm i @sectile/opus'])
   assert.equal(appended.length, 0)
+  assert.deepEqual(hosts, ['parent'], 'the field goes beside the focused element')
   assert.deepEqual(focused, [{ preventScroll: true }])
+  assert.deepEqual(ranges, [readerRange], 'the reader selection comes back')
   accepted = false
   assert.equal(await feedback.copy(), false)
   assert.equal(appended.length, 0)
+  assert.deepEqual(ranges, [readerRange])
+
+  // With nothing focused the active element is the body, and the field goes inside it rather than beside it.
+  doc.activeElement = body
+  body.parentElement = doc.documentElement
+  accepted = true
+  hosts.length = 0
+  assert.equal(await feedback.copy(), true)
+  assert.deepEqual(hosts, ['body'])
 })
 
 test('a host clipboard writer owns the copy result and keeps its failure visible', async t => {
