@@ -41,7 +41,7 @@ defineSlots<{
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--opus-space-md);
-  inline-size: var(--opus-form-max-inline-size, 100%);
+  inline-size: 100%;
   max-inline-size: 100%;
   min-inline-size: 0;
   margin: 0;

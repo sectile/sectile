@@ -585,7 +585,7 @@ Replacement sites, for the Opus unit and the docs unit:
 
 ## Documentation and examples plan
 
-Following `.agents/skills/opus-docs-examples/SKILL.md`: Korean copy only, no middle dot, imports only from `@sectile/opus`, realistic data from distinct services (not only admin screens), the preview harness for any asynchronous answer, `InternalExample` frames, no native input types. Registration touches `apps/docs/app/data/catalog-guides.ts`, `catalog-navigation.ts`, `catalog.ts`, `catalog-reference.ts`, `api-component-notes.ts`, `guide-previews.ts`, `app/components/guide-index/GuideInputPreviews.vue`, `build/check-catalog-references.ts`, with copyable sources under `app/components/catalog/sources/` and previews under `catalog/examples/`.
+Following `.agents/skills/opus-docs-examples/SKILL.md`: Korean copy only, no middle dot, imports only from `@sectile/opus`, realistic data from distinct services (not only admin screens), the preview harness for any asynchronous answer, `InternalExample` frames, no native input types. Registration touches `apps/docs/app/data/catalog-guides.ts`, `catalog-navigation.ts`, `catalog.ts`, `catalog-reference.ts`, `api-component-notes.ts`, `guide-previews.ts`, `build/check-catalog-references.ts`, with copyable sources under `app/components/catalog/sources/` and previews under `catalog/examples/`.
 
 | Page | Examples (each goal confirmable in one frame, each inside a form where it submits) |
 | --- | --- |
