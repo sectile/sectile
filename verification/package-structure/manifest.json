@@ -5458,6 +5458,10 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/color-picker/color-picker.parts.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/color-picker/color-picker.runtime.ts": {
           "role": "components",
           "kind": "owner"
@@ -5554,6 +5558,10 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/file/file-upload.composition.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/file/UIFileList.vue": {
           "role": "components",
           "kind": "owner"
@@ -5599,6 +5607,10 @@
           "kind": "owner"
         },
         "src/components/form/UIForm.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/form/UIFormActions.vue": {
           "role": "components",
           "kind": "owner"
         },
@@ -6067,6 +6079,10 @@
           "kind": "owner"
         },
         "src/components/reorder/UITreeReorder.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/reorder/UITreeReorderIndent.vue": {
           "role": "components",
           "kind": "owner"
         },

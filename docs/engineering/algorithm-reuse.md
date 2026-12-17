@@ -2,26 +2,26 @@
 
 > Generated from `verification/algorithm-reuse/manifest.json` and all 10 package source trees.
 
-Findings: 731; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
+Findings: 729; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 
 ## Classifications
 
 | Classification | Count |
 |---|---:|
 | bounded-small | 63 |
-| migration-required | 173 |
-| result-proportional | 223 |
-| reuse | 272 |
+| migration-required | 175 |
+| result-proportional | 222 |
+| reuse | 269 |
 
 ## Categories
 
 | Category | Count |
 |---|---:|
 | controller-connection-rebuild | 43 |
-| discarded-canonical-index | 87 |
+| discarded-canonical-index | 88 |
 | measurement-authority | 77 |
 | private-algorithm-bypass | 13 |
-| raw-full-domain-scan | 458 |
+| raw-full-domain-scan | 455 |
 | repeated-immutable-view | 13 |
 | whole-domain-validation | 40 |
 
@@ -42,21 +42,23 @@ Findings: 731; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | WI-027 | form-indexed-field-state | `packages/form/src/internal/state/create.ts:226` | raw-identity-lookup |
 | WI-027 | form-indexed-field-state | `packages/form/src/internal/state/projection.ts:12` | derived-index-construction |
 | WI-027 | form-indexed-field-state | `packages/form/src/internal/state/projection.ts:39` | derived-index-construction |
+| WI-027 | form-indexed-field-state | `packages/form/src/internal/state/projection.ts:94` | linear-membership |
+| WI-027 | form-indexed-field-state | `packages/form/src/internal/state/projection.ts:116` | derived-index-construction |
 | WI-027 | form-indexed-field-state | `packages/form/src/internal/state/state.query.ts:26` | raw-identity-lookup |
 | WI-027 | form-indexed-field-state | `packages/form/src/internal/state/state.query.ts:120` | raw-identity-lookup |
-| WI-027 | form-indexed-field-state | `packages/form/src/internal/state/storage/fields.ts:187` | raw-identity-lookup |
-| WI-027 | form-indexed-field-state | `packages/form/src/internal/state/storage/fields.ts:188` | raw-identity-lookup |
-| WI-027 | form-indexed-field-state | `packages/form/src/internal/state/storage/issues.ts:111` | derived-index-construction |
-| WI-027 | form-indexed-field-state | `packages/form/src/internal/state/storage/issues.ts:129` | raw-identity-lookup |
-| WI-027 | form-indexed-field-state | `packages/form/src/internal/state/storage/issues.ts:136` | raw-identity-lookup |
-| WI-027 | form-indexed-field-state | `packages/form/src/internal/state/transitions.ts:262` | raw-identity-lookup |
-| WI-027 | form-indexed-field-state | `packages/form/src/internal/state/transitions.ts:271` | raw-identity-lookup |
-| WI-027 | form-indexed-field-state | `packages/form/src/internal/state/transitions.ts:271` | raw-identity-lookup |
-| WI-027 | form-indexed-field-state | `packages/form/src/internal/state/transitions.ts:296` | raw-identity-lookup |
-| WI-027 | form-indexed-field-state | `packages/form/src/internal/state/transitions.ts:327` | raw-identity-lookup |
-| WI-027 | form-indexed-field-state | `packages/form/src/internal/state/transitions.ts:415` | raw-identity-lookup |
-| WI-027 | form-indexed-field-state | `packages/form/src/internal/state/transitions.ts:697` | raw-identity-lookup |
-| WI-027 | form-indexed-field-state | `packages/form/src/internal/state/transitions.ts:882` | raw-identity-lookup |
+| WI-027 | form-indexed-field-state | `packages/form/src/internal/state/storage/fields.ts:312` | raw-identity-lookup |
+| WI-027 | form-indexed-field-state | `packages/form/src/internal/state/storage/fields.ts:313` | raw-identity-lookup |
+| WI-027 | form-indexed-field-state | `packages/form/src/internal/state/storage/issues.ts:120` | derived-index-construction |
+| WI-027 | form-indexed-field-state | `packages/form/src/internal/state/storage/issues.ts:150` | raw-identity-lookup |
+| WI-027 | form-indexed-field-state | `packages/form/src/internal/state/storage/issues.ts:156` | raw-identity-lookup |
+| WI-027 | form-indexed-field-state | `packages/form/src/internal/state/transitions.ts:267` | raw-identity-lookup |
+| WI-027 | form-indexed-field-state | `packages/form/src/internal/state/transitions.ts:276` | raw-identity-lookup |
+| WI-027 | form-indexed-field-state | `packages/form/src/internal/state/transitions.ts:276` | raw-identity-lookup |
+| WI-027 | form-indexed-field-state | `packages/form/src/internal/state/transitions.ts:301` | raw-identity-lookup |
+| WI-027 | form-indexed-field-state | `packages/form/src/internal/state/transitions.ts:332` | raw-identity-lookup |
+| WI-027 | form-indexed-field-state | `packages/form/src/internal/state/transitions.ts:425` | raw-identity-lookup |
+| WI-027 | form-indexed-field-state | `packages/form/src/internal/state/transitions.ts:707` | raw-identity-lookup |
+| WI-027 | form-indexed-field-state | `packages/form/src/internal/state/transitions.ts:892` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/canvas/ruler-labels.ts:22` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/canvas/ruler-labels.ts:26` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/canvas/ruler-labels.ts:35` | raw-identity-lookup |
@@ -144,11 +146,11 @@ Findings: 731; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/local-data.ts:342` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/local-data.ts:453` | derived-index-construction |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/local-data.ts:493` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/tabular.components.ts:71` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/tabular.components.ts:112` | geometry-measurement |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/tabular.components.ts:114` | geometry-measurement |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/tabular.components.ts:135` | linear-membership |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/tabular.components.ts:244` | geometry-measurement |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/tabular.components.ts:98` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/tabular.components.ts:139` | geometry-measurement |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/tabular.components.ts:141` | geometry-measurement |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/tabular.components.ts:161` | linear-membership |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/tabular.components.ts:270` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/tabular.query.ts:98` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/temporal/calendar-day.ts:18` | linear-membership |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/temporal/temporal-input-format.ts:41` | raw-identity-lookup |
@@ -189,7 +191,7 @@ Findings: 731; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/slider.ts:275` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/spin-button.ts:220` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/switch.ts:133` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/tabs.ts:145` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/tabs.ts:163` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/tabular/source.ts:62` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/tags-input.ts:214` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/temporal/picker.ts:736` | controller-rebuild |

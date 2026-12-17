@@ -612,6 +612,77 @@
       }
     },
     {
+      "id": "form.participant-order",
+      "inherits": "linear-v1",
+      "source": "packages/dom/src/form/participants.ts",
+      "benchmarkIDs": [
+        "dom:form-registration-and-interaction"
+      ],
+      "specificationCeiling": "O(nParticipant log nParticipant + mRemoved)",
+      "contract": {
+        "variables": [
+          {
+            "name": "nParticipant",
+            "meaning": "live registered Form participants placed by one post-construction registration or 'all'-scope refresh",
+            "ceiling": "Form field/participant ceiling"
+          },
+          {
+            "name": "mRemoved",
+            "meaning": "nodes and element descendants of subtrees removed inside the form while the order proof is trusted, recorded since the previous proof check",
+            "ceiling": "removed form subtree size"
+          }
+        ],
+        "time": {
+          "bound": "O(nParticipant log nParticipant + mRemoved)",
+          "kind": "worst-case",
+          "runtimeState": "connected"
+        },
+        "space": {
+          "auxiliary": "O(nParticipant)",
+          "output": "O(nParticipant)",
+          "retained": "O(nParticipant)"
+        },
+        "resources": {
+          "allocations": "O(nParticipant)",
+          "cacheEntries": "O(nParticipant)",
+          "listeners": "0",
+          "observers": "1 lazy form-scoped childList/subtree MutationObserver per observing connection; 0 after suspend or destroy",
+          "timers": "0",
+          "subscriptions": "0"
+        },
+        "assumptions": [
+          "Map and Set lookups are expected O(1); one compareDocumentPosition call is one platform ordering comparison.",
+          "The form-scoped MutationObserver reports every childList removal inside the form; an insertion cannot change the relative order of existing nodes, so only a removal of a verified element or one of its ancestors invalidates the proof.",
+          "The reorder-fields projection is owned and bounded by the portable Form owner and is emitted only when the placed order differs from state.fields."
+        ],
+        "ceilings": [
+          "An unchanged verified order performs nParticipant identity reads, zero document-position comparisons, and no transition.",
+          "Exactly one new or retargeted participant performs at most ceil(log2 nParticipant) document-position comparisons and at most one reorder-fields transition.",
+          "Proof invalidation, two or more changed participants, a reused or out-of-form element, an unobserved connection, or a host without MutationObserver performs one stable full document-order sort."
+        ],
+        "evidence": [
+          "packages/dom/tests/form.test.mjs",
+          "packages/dom/benchmarks/form-initialization.mjs"
+        ],
+        "benchmarkIDs": [
+          "dom:form-registration-and-interaction"
+        ],
+        "deterministicWork": [
+          "64 sequential registrations of document-ordered rows use at most 64*log2(64) document-position comparisons and keep exactly one observing MutationObserver; refreshing all 64 unchanged participants uses zero comparisons.",
+          "16 registrations inserted between verified rows use at most 16*ceil(log2(80)) comparisons; a verified row moved to the end and rows re-parented into a prepended wrapper still equal document order through the full-sort fallback.",
+          "suspend and destroy leave zero observing MutationObservers, and resume re-creates one only on the next observing reorder.",
+          "The dom:form-registration-and-interaction target-refresh workload performs 0 comparisons at 20/50/100/200 participants, registration performs 54/193/480/1153, row-insertion 38/135/316/727, and moved-target-refresh keeps the full-sort fallback count."
+        ],
+        "resourceRationale": "The first observing reorder lazily creates one childList/subtree MutationObserver on the form; stop disconnects it on suspend and destroy. verifiedByID and verifiedElements retain one entry per live verified participant; unregister forgets that entry, and fallback or stop clears both, so neither retains a detached participant element.",
+        "proof": "reorder drains pending observer records first. While the proof is trusted, one pass over state.fields reads each live participant element and compares it by identity with its verified element. No changed element returns without a transition; exactly one unverified element still inside the form is placed by binary search over the other verified elements in field order and publishes at most one reorder-fields with nParticipant IDs. Any other case clears the proof and runs one stable full sort, which observes the form before sorting and re-verifies every placed element. The observer callback inspects removed nodes, and element descendants only for removed subtrees, while the proof is trusted and stops at the first removed verified element.",
+        "adversarialWitness": "A verified row moved to the end of the form, a verified row and a new row re-parented into a prepended wrapper, every participant refreshed after its own move, insertions between verified rows, and suspend, resume, and destroy between proofs.",
+        "fullScan": {
+          "allowed": true,
+          "rationale": "Confirming the verified order needs one identity read per live participant; document-position comparisons stay logarithmic until a removal invalidates the proof, when one stable full sort re-establishes it."
+        }
+      }
+    },
+    {
       "id": "form.subscribe",
       "inherits": "lifecycle-v1",
       "source": "packages/dom/src/form/form.ts",
@@ -1527,28 +1598,30 @@
       "inherits": "linear-v1",
       "source": "packages/dom/src/scroll-spy.ts",
       "benchmarkIDs": ["dom:scroll-spy-native-resources"],
-      "specificationCeiling": "O(m + n + a + L) discovery; O(n + a) geometry invalidation; O(j * h) native mutation filtering",
+      "specificationCeiling": "O(m + a) connection observation; O(n + A + a + L) discovery; O(n + a) geometry invalidation; O(j * h + t) native mutation maintenance",
       "contract": {
         "variables": [
           { "name": "m", "meaning": "content flow elements", "ceiling": "explicit content subtree" },
           { "name": "n", "meaning": "observed heading candidates", "ceiling": "existing Virtual extent-index item capacity" },
+          { "name": "A", "meaning": "distinct content ancestors of labelled heading candidates", "ceiling": "A <= m; the union of candidate ancestor paths inside content" },
           { "name": "a", "meaning": "content ancestor chain", "ceiling": "actual native ancestry" },
           { "name": "j", "meaning": "delivered native mutation records", "ceiling": "native changed-record batch" },
           { "name": "h", "meaning": "native exclusion ownership-check depth", "ceiling": "actual content subtree depth" },
+          { "name": "t", "meaning": "elements in subtrees that delivered childList records add or remove", "ceiling": "t <= m per record node; native changed subtrees" },
           { "name": "L", "meaning": "consumed heading labels and identities", "ceiling": "authored native text and generated scoped IDs" }
         ],
-        "time": { "bound": "O(m + n + a + L + j * h)", "kind": "expected", "runtimeState": "connected" },
-        "space": { "auxiliary": "O(m + n + a + L)", "output": "O(n + L)", "retained": "O(m + n + a + L)" },
-        "resources": { "allocations": "O(m + n + a + L)", "cacheEntries": "one owner-local extent index and scoped native heading/observer targets", "listeners": "at most 7", "observers": "2", "timers": "0 timers; at most 1 pending animation frame", "subscriptions": "at most 2 borrowed callbacks" },
+        "time": { "bound": "O(m + n + A + a + L + j * h + t)", "kind": "expected", "runtimeState": "connected" },
+        "space": { "auxiliary": "O(n + A + a + L + t)", "output": "O(n + L)", "retained": "O(m + n + a + L)" },
+        "resources": { "allocations": "O(n + A + a + L + t)", "cacheEntries": "one owner-local extent index and scoped native heading/observer targets", "listeners": "at most 7", "observers": "2", "timers": "0 timers; at most 1 pending animation frame", "subscriptions": "at most 2 borrowed callbacks" },
         "assumptions": ["Headings use normal block-flow order in one explicit content element and scroll root; native ID lookup and Set access are expected constant time. Native selector, style and rectangle costs remain browser-owned."],
         "ceilings": ["Heading count is admitted by the existing extent owner; no global document heading scan or global registry. Fixed heading levels bound the hierarchy stack by six."],
         "benchmarkIDs": ["dom:scroll-spy-native-resources"],
-        "deterministicWork": ["One ResizeObserver and one MutationObserver per connection. Churn cancels the single frame, disconnects every target, compare-restores generated IDs and releases the content graph while public handles/snapshots/native callbacks remain retained."],
-        "resourceRationale": "Content flow boxes must be observed because sibling redistribution can move headings without changing aggregate article height. One excluded presentation subtree keeps only its root flow box observed; its child boxes and internal mutations cannot feed back into heading discovery. All targets remain scoped to content and ancestors; disconnect clears target references, generated-ID ownership and borrowed callbacks.",
-        "proof": "One native subtree collection propagates hidden-ancestor facts once rather than walking ancestry per heading. Geometry-only delivery measures headings and clipping ancestors without rebuilding heading metadata. Core owns rectangle intersection and Virtual owns extent construction/query.",
-        "adversarialWitness": "Nested inner/outer clipping, dynamic labels and membership, CSS-hidden headings, same-height sibling redistribution, invalid geometry and recovery, initial throwing subscribers and held native callbacks after repeated disconnect.",
+        "deterministicWork": ["One ResizeObserver and one MutationObserver per connection. Churn cancels the single frame, disconnects every target, compare-restores generated IDs and releases the content graph while public handles/snapshots/native callbacks remain retained.", "On a 4096-element flow with native mutation records, an attribute change makes zero ResizeObserver target calls, an added three-element subtree makes three, and moving a four-element block into the presentation subtree plus removing that subtree makes seven; generated IDs schedule no further discovery."],
+        "resourceRationale": "Content flow boxes must be observed because sibling redistribution can move headings without changing aggregate article height. They are observed once at connection; childList records then observe or release only the subtrees they add or remove, placed by where each subtree is when the records are read. One excluded presentation subtree keeps only its root flow box observed; its child boxes and internal mutations cannot feed back into heading discovery. All targets remain scoped to content and ancestors; disconnect clears target references, generated-ID ownership and borrowed callbacks.",
+        "proof": "Discovery reads the native candidate selector and resolves hidden-ancestor facts through a per-discovery memo over candidate ancestor paths, so each distinct ancestor is checked once and no content-wide collection is made. Observation changes follow childList record subtrees; discovery drains pending records, including its own generated-ID feedback, before reconnecting only a changed ancestor chain. Geometry-only delivery measures headings and clipping ancestors without rebuilding heading metadata. Core owns rectangle intersection and Virtual owns extent construction/query.",
+        "adversarialWitness": "Nested inner/outer clipping, dynamic labels and membership, CSS-hidden headings, headings under a shared aria-hidden ancestor, a block moved into the presentation subtree, same-height sibling redistribution, invalid geometry and recovery, initial throwing subscribers and held native callbacks after repeated disconnect.",
         "evidence": ["packages/dom/tests/scroll-spy.test.mjs"],
-        "fullScan": { "allowed": true, "rationale": "Structural native discovery and invalidated flow layout can change every subsequent heading coordinate; the explicit content subtree is visited only at that boundary, not on ordinary own-root scrolling." }
+        "fullScan": { "allowed": true, "rationale": "The explicit content subtree is walked once at connection to observe its flow boxes. Later discovery and mutation delivery visit candidates, their ancestor paths and changed subtrees, never the whole content subtree." }
       }
     },
     {

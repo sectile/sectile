@@ -33399,6 +33399,79 @@
     {
       "package": "dom",
       "surface": "hot",
+      "id": "form.participant-order",
+      "source": "packages/dom/src/form/participants.ts",
+      "benchmarkIDs": [
+        "dom:form-registration-and-interaction"
+      ],
+      "specificationCeiling": "O(nParticipant log nParticipant + mRemoved)",
+      "reviewedWeakening": null,
+      "contract": {
+        "variables": [
+          {
+            "name": "nParticipant",
+            "meaning": "live registered Form participants placed by one post-construction registration or 'all'-scope refresh",
+            "ceiling": "Form field/participant ceiling"
+          },
+          {
+            "name": "mRemoved",
+            "meaning": "nodes and element descendants of subtrees removed inside the form while the order proof is trusted, recorded since the previous proof check",
+            "ceiling": "removed form subtree size"
+          }
+        ],
+        "time": {
+          "bound": "O(nParticipant log nParticipant + mRemoved)",
+          "kind": "worst-case",
+          "runtimeState": "connected"
+        },
+        "space": {
+          "auxiliary": "O(nParticipant)",
+          "output": "O(nParticipant)",
+          "retained": "O(nParticipant)"
+        },
+        "resources": {
+          "allocations": "O(nParticipant)",
+          "cacheEntries": "O(nParticipant)",
+          "listeners": "0",
+          "observers": "1 lazy form-scoped childList/subtree MutationObserver per observing connection; 0 after suspend or destroy",
+          "timers": "0",
+          "subscriptions": "0"
+        },
+        "assumptions": [
+          "Map and Set lookups are expected O(1); one compareDocumentPosition call is one platform ordering comparison.",
+          "The form-scoped MutationObserver reports every childList removal inside the form; an insertion cannot change the relative order of existing nodes, so only a removal of a verified element or one of its ancestors invalidates the proof.",
+          "The reorder-fields projection is owned and bounded by the portable Form owner and is emitted only when the placed order differs from state.fields."
+        ],
+        "ceilings": [
+          "An unchanged verified order performs nParticipant identity reads, zero document-position comparisons, and no transition.",
+          "Exactly one new or retargeted participant performs at most ceil(log2 nParticipant) document-position comparisons and at most one reorder-fields transition.",
+          "Proof invalidation, two or more changed participants, a reused or out-of-form element, an unobserved connection, or a host without MutationObserver performs one stable full document-order sort."
+        ],
+        "benchmarkIDs": [
+          "dom:form-registration-and-interaction"
+        ],
+        "deterministicWork": [
+          "64 sequential registrations of document-ordered rows use at most 64*log2(64) document-position comparisons and keep exactly one observing MutationObserver; refreshing all 64 unchanged participants uses zero comparisons.",
+          "16 registrations inserted between verified rows use at most 16*ceil(log2(80)) comparisons; a verified row moved to the end and rows re-parented into a prepended wrapper still equal document order through the full-sort fallback.",
+          "suspend and destroy leave zero observing MutationObservers, and resume re-creates one only on the next observing reorder.",
+          "The dom:form-registration-and-interaction target-refresh workload performs 0 comparisons at 20/50/100/200 participants, registration performs 54/193/480/1153, row-insertion 38/135/316/727, and moved-target-refresh keeps the full-sort fallback count."
+        ],
+        "resourceRationale": "The first observing reorder lazily creates one childList/subtree MutationObserver on the form; stop disconnects it on suspend and destroy. verifiedByID and verifiedElements retain one entry per live verified participant; unregister forgets that entry, and fallback or stop clears both, so neither retains a detached participant element.",
+        "proof": "reorder drains pending observer records first. While the proof is trusted, one pass over state.fields reads each live participant element and compares it by identity with its verified element. No changed element returns without a transition; exactly one unverified element still inside the form is placed by binary search over the other verified elements in field order and publishes at most one reorder-fields with nParticipant IDs. Any other case clears the proof and runs one stable full sort, which observes the form before sorting and re-verifies every placed element. The observer callback inspects removed nodes, and element descendants only for removed subtrees, while the proof is trusted and stops at the first removed verified element.",
+        "adversarialWitness": "A verified row moved to the end of the form, a verified row and a new row re-parented into a prepended wrapper, every participant refreshed after its own move, insertions between verified rows, and suspend, resume, and destroy between proofs.",
+        "evidence": [
+          "packages/dom/tests/form.test.mjs",
+          "packages/dom/benchmarks/form-initialization.mjs"
+        ],
+        "fullScan": {
+          "allowed": true,
+          "rationale": "Confirming the verified order needs one identity read per live participant; document-position comparisons stay logarithmic until a removal invalidates the proof, when one stable full sort re-establishes it."
+        }
+      }
+    },
+    {
+      "package": "dom",
+      "surface": "hot",
       "id": "form.subscribe",
       "source": "packages/dom/src/form/form.ts",
       "benchmarkIDs": [
@@ -35362,7 +35435,7 @@
       "benchmarkIDs": [
         "dom:scroll-spy-native-resources"
       ],
-      "specificationCeiling": "O(m + n + a + L) discovery; O(n + a) geometry invalidation; O(j * h) native mutation filtering",
+      "specificationCeiling": "O(m + a) connection observation; O(n + A + a + L) discovery; O(n + a) geometry invalidation; O(j * h + t) native mutation maintenance",
       "reviewedWeakening": null,
       "contract": {
         "variables": [
@@ -35375,6 +35448,11 @@
             "name": "n",
             "meaning": "observed heading candidates",
             "ceiling": "existing Virtual extent-index item capacity"
+          },
+          {
+            "name": "A",
+            "meaning": "distinct content ancestors of labelled heading candidates",
+            "ceiling": "A <= m; the union of candidate ancestor paths inside content"
           },
           {
             "name": "a",
@@ -35392,23 +35470,28 @@
             "ceiling": "actual content subtree depth"
           },
           {
+            "name": "t",
+            "meaning": "elements in subtrees that delivered childList records add or remove",
+            "ceiling": "t <= m per record node; native changed subtrees"
+          },
+          {
             "name": "L",
             "meaning": "consumed heading labels and identities",
             "ceiling": "authored native text and generated scoped IDs"
           }
         ],
         "time": {
-          "bound": "O(m + n + a + L + j * h)",
+          "bound": "O(m + n + A + a + L + j * h + t)",
           "kind": "expected",
           "runtimeState": "connected"
         },
         "space": {
-          "auxiliary": "O(m + n + a + L)",
+          "auxiliary": "O(n + A + a + L + t)",
           "output": "O(n + L)",
           "retained": "O(m + n + a + L)"
         },
         "resources": {
-          "allocations": "O(m + n + a + L)",
+          "allocations": "O(n + A + a + L + t)",
           "cacheEntries": "one owner-local extent index and scoped native heading/observer targets",
           "listeners": "at most 7",
           "observers": "2",
@@ -35425,17 +35508,18 @@
           "dom:scroll-spy-native-resources"
         ],
         "deterministicWork": [
-          "One ResizeObserver and one MutationObserver per connection. Churn cancels the single frame, disconnects every target, compare-restores generated IDs and releases the content graph while public handles/snapshots/native callbacks remain retained."
+          "One ResizeObserver and one MutationObserver per connection. Churn cancels the single frame, disconnects every target, compare-restores generated IDs and releases the content graph while public handles/snapshots/native callbacks remain retained.",
+          "On a 4096-element flow with native mutation records, an attribute change makes zero ResizeObserver target calls, an added three-element subtree makes three, and moving a four-element block into the presentation subtree plus removing that subtree makes seven; generated IDs schedule no further discovery."
         ],
-        "resourceRationale": "Content flow boxes must be observed because sibling redistribution can move headings without changing aggregate article height. One excluded presentation subtree keeps only its root flow box observed; its child boxes and internal mutations cannot feed back into heading discovery. All targets remain scoped to content and ancestors; disconnect clears target references, generated-ID ownership and borrowed callbacks.",
-        "proof": "One native subtree collection propagates hidden-ancestor facts once rather than walking ancestry per heading. Geometry-only delivery measures headings and clipping ancestors without rebuilding heading metadata. Core owns rectangle intersection and Virtual owns extent construction/query.",
-        "adversarialWitness": "Nested inner/outer clipping, dynamic labels and membership, CSS-hidden headings, same-height sibling redistribution, invalid geometry and recovery, initial throwing subscribers and held native callbacks after repeated disconnect.",
+        "resourceRationale": "Content flow boxes must be observed because sibling redistribution can move headings without changing aggregate article height. They are observed once at connection; childList records then observe or release only the subtrees they add or remove, placed by where each subtree is when the records are read. One excluded presentation subtree keeps only its root flow box observed; its child boxes and internal mutations cannot feed back into heading discovery. All targets remain scoped to content and ancestors; disconnect clears target references, generated-ID ownership and borrowed callbacks.",
+        "proof": "Discovery reads the native candidate selector and resolves hidden-ancestor facts through a per-discovery memo over candidate ancestor paths, so each distinct ancestor is checked once and no content-wide collection is made. Observation changes follow childList record subtrees; discovery drains pending records, including its own generated-ID feedback, before reconnecting only a changed ancestor chain. Geometry-only delivery measures headings and clipping ancestors without rebuilding heading metadata. Core owns rectangle intersection and Virtual owns extent construction/query.",
+        "adversarialWitness": "Nested inner/outer clipping, dynamic labels and membership, CSS-hidden headings, headings under a shared aria-hidden ancestor, a block moved into the presentation subtree, same-height sibling redistribution, invalid geometry and recovery, initial throwing subscribers and held native callbacks after repeated disconnect.",
         "evidence": [
           "packages/dom/tests/scroll-spy.test.mjs"
         ],
         "fullScan": {
           "allowed": true,
-          "rationale": "Structural native discovery and invalidated flow layout can change every subsequent heading coordinate; the explicit content subtree is visited only at that boundary, not on ordinary own-root scrolling."
+          "rationale": "The explicit content subtree is walked once at connection to observe its flow boxes. Later discovery and mutation delivery visit candidates, their ancestor paths and changed subtrees, never the whole content subtree."
         }
       }
     },
@@ -37125,6 +37209,243 @@
     {
       "package": "form",
       "surface": "hot",
+      "id": "field.register",
+      "source": "packages/form/src/internal/state/projection.ts",
+      "benchmarkIDs": [
+        "form:field-register-work"
+      ],
+      "specificationCeiling": "O(iIssue + rRelation + fField/64 + cRebuild*(fField + iIssue + rRelation))",
+      "reviewedWeakening": null,
+      "contract": {
+        "variables": [
+          {
+            "name": "fField",
+            "meaning": "registered field count retained by the form",
+            "ceiling": "maxFields"
+          },
+          {
+            "name": "iIssue",
+            "meaning": "all retained form issues",
+            "ceiling": "maxIssues"
+          },
+          {
+            "name": "rRelation",
+            "meaning": "all retained primary and related issue-to-field references",
+            "ceiling": "canonical state's maxOutputNodes (default 200000), shared with field and issue records"
+          },
+          {
+            "name": "cRebuild",
+            "meaning": "1 when the registered ID already exists, the previous generation's issue order is not canonical (after an incremental issue replacement), the new field owns, adopts, or is related to an issue, or the ID was already placed in the shared position map (re-registration after removal or in another branch, which starts a fresh map from the live slots); otherwise 0",
+            "ceiling": "cRebuild <= 1"
+          }
+        ],
+        "time": {
+          "bound": "O(iIssue + rRelation + fField/64 + cRebuild*(fField + iIssue + rRelation))",
+          "kind": "expected",
+          "runtimeState": "trusted"
+        },
+        "space": {
+          "auxiliary": "O(fField/64 + cRebuild*(fField + iIssue + rRelation))",
+          "output": "O(fField/64 + cRebuild*(fField + iIssue))",
+          "retained": "O(fField + iIssue + rRelation)"
+        },
+        "resources": {
+          "allocations": "O(fField/64 + cRebuild*(fField + iIssue + rRelation))",
+          "cacheEntries": "O(fField + iIssue + rRelation)",
+          "listeners": "0",
+          "observers": "0",
+          "timers": "0",
+          "subscriptions": "0"
+        },
+        "assumptions": [
+          "Canonical immutable Form generations; expected Map operations.",
+          "Generations derived by appending and removing share one position map whose entries are never overwritten; a slot belongs to an ID only while that generation's chunks hold the ID there."
+        ],
+        "ceilings": [
+          "Field, issue, and relation counts are bounded by the canonical state's maxOutputNodes."
+        ],
+        "benchmarkIDs": [
+          "form:field-register-work"
+        ],
+        "deterministicWork": [
+          "Registering 250 and 1,000 fields one at a time into a form with an unrelated invalid field writes at most two field-position entries per registration; a registration branched from an earlier generation leaves later generations and their path owners unchanged."
+        ],
+        "resourceRationale": "An append copies the outer chunk vector and the 64-entry tail chunk and adds one position to the lineage map. Field records and the whole issue store are shared; earlier generations retain at most the later positions of their own lineage, never later field records.",
+        "proof": "The issue output is canonical when field issues precede global issues in field order and every related-issue list and source-owner set follows that order. A new field that owns, adopts, and relates to no issue leaves that projection unchanged, so the generation shares the issue store and appends one field record; one scan of retained issues proves the field takes part in none. Any other registration rebuilds the full projection once, which makes the next generation canonical.",
+        "adversarialWitness": "Mounting 1,000 fields one at a time into a form with an unrelated invalid field performs one position write per field without revisiting existing field records, and a branch from the middle generation copies only its prefix.",
+        "evidence": [
+          "packages/form/tests/state/form.test.mjs"
+        ],
+        "fullScan": {
+          "allowed": true,
+          "rationale": "Only cRebuild registrations project all fields; issue-free appends to a canonical generation visit no existing field record outside the tail chunk."
+        }
+      }
+    },
+    {
+      "package": "form",
+      "surface": "hot",
+      "id": "field.reorder",
+      "source": "packages/form/src/internal/state/projection.ts",
+      "benchmarkIDs": [
+        "form:field-reorder-work"
+      ],
+      "specificationCeiling": "O(fField + iIssue + rRelation)",
+      "reviewedWeakening": null,
+      "contract": {
+        "variables": [
+          {
+            "name": "fField",
+            "meaning": "registered field count, equal to the requested order length",
+            "ceiling": "maxFields"
+          },
+          {
+            "name": "iIssue",
+            "meaning": "all retained form issues",
+            "ceiling": "maxIssues"
+          },
+          {
+            "name": "rRelation",
+            "meaning": "all retained primary and related issue-to-field references",
+            "ceiling": "canonical state's maxOutputNodes (default 200000), shared with field and issue records"
+          }
+        ],
+        "time": {
+          "bound": "O(fField + iIssue + rRelation)",
+          "kind": "expected",
+          "runtimeState": "trusted"
+        },
+        "space": {
+          "auxiliary": "O(fField + iIssue + rRelation)",
+          "output": "O(fField + iIssue)",
+          "retained": "O(fField + iIssue + rRelation)"
+        },
+        "resources": {
+          "allocations": "O(fField + iIssue + rRelation)",
+          "cacheEntries": "O(fField + iIssue + rRelation)",
+          "listeners": "0",
+          "observers": "0",
+          "timers": "0",
+          "subscriptions": "0"
+        },
+        "assumptions": [
+          "Canonical immutable Form generations; expected Map operations."
+        ],
+        "ceilings": [
+          "The requested order names every registered field exactly once."
+        ],
+        "benchmarkIDs": [
+          "form:field-reorder-work"
+        ],
+        "deterministicWork": [
+          "Reordering fields with own, adopted, and related issues rebuilds allIssues, related-issue lists, and source-owner order in the new field order while reusing every field record whose projection is unchanged; an unchanged order returns the same state."
+        ],
+        "resourceRationale": "Field records and issue records are reused. The chunk vector, position index, allIssues output, and relation index are rebuilt once because every position may change.",
+        "proof": "Field membership is unchanged, so issue ownership, adoption, and source membership are reused. One pass concatenates field issues in the requested order before global issues, one relation index pass derives related-issue lists, and only fields with related issues are compared against their previous projection.",
+        "adversarialWitness": "Reversing a form whose fields carry own, adopted, and related issues reorders every issue output while leaving fields without related issues identical.",
+        "evidence": [
+          "packages/form/tests/state/form.test.mjs"
+        ],
+        "fullScan": {
+          "allowed": true,
+          "rationale": "The requested order contains every registered field, so the operation has a linear lower bound in fField."
+        }
+      }
+    },
+    {
+      "package": "form",
+      "surface": "hot",
+      "id": "field.unregister",
+      "source": "packages/form/src/internal/state/projection.ts",
+      "benchmarkIDs": [
+        "form:field-unregister-work"
+      ],
+      "specificationCeiling": "O(fField/64 + 64 + aField*(fField/64 + 64 + iFieldIssue) + cIssue*(iIssue + rRelation) + cRebuild*(fField + iIssue + rRelation))",
+      "reviewedWeakening": null,
+      "contract": {
+        "variables": [
+          {
+            "name": "fField",
+            "meaning": "registered field count retained by the form",
+            "ceiling": "maxFields"
+          },
+          {
+            "name": "iIssue",
+            "meaning": "all retained form issues",
+            "ceiling": "maxIssues"
+          },
+          {
+            "name": "rRelation",
+            "meaning": "all retained primary and related issue-to-field references",
+            "ceiling": "canonical state's maxOutputNodes (default 200000), shared with field and issue records"
+          },
+          {
+            "name": "iFieldIssue",
+            "meaning": "issues owned by one affected field",
+            "ceiling": "maxIssues"
+          },
+          {
+            "name": "aField",
+            "meaning": "registered fields related to an issue owned by the removed field",
+            "ceiling": "aField <= fField"
+          },
+          {
+            "name": "cIssue",
+            "meaning": "1 when the removed field owns an issue or an issue relates to it, otherwise 0",
+            "ceiling": "cIssue <= 1"
+          },
+          {
+            "name": "cRebuild",
+            "meaning": "1 when the previous generation's issue order is not canonical (after an incremental issue replacement), otherwise 0",
+            "ceiling": "cRebuild <= 1"
+          }
+        ],
+        "time": {
+          "bound": "O(fField/64 + 64 + aField*(fField/64 + 64 + iFieldIssue) + cIssue*(iIssue + rRelation) + cRebuild*(fField + iIssue + rRelation))",
+          "kind": "amortized",
+          "runtimeState": "trusted"
+        },
+        "space": {
+          "auxiliary": "O(fField/64 + 64 + aField + cIssue*(iIssue + rRelation) + cRebuild*(fField + iIssue + rRelation))",
+          "output": "O(fField/64 + 64 + cIssue*iIssue + cRebuild*(fField + iIssue))",
+          "retained": "O(fField + iIssue + rRelation)"
+        },
+        "resources": {
+          "allocations": "O(fField/64 + 64 + aField + cIssue*(iIssue + rRelation) + cRebuild*(fField + iIssue + rRelation))",
+          "cacheEntries": "O(fField + iIssue + rRelation)",
+          "listeners": "0",
+          "observers": "0",
+          "timers": "0",
+          "subscriptions": "0"
+        },
+        "assumptions": [
+          "Canonical immutable Form generations; expected Map operations.",
+          "Removal empties the field's slot; the store compacts in field order once empty slots outnumber fields, so compaction is amortized over at least as many removals as remaining fields."
+        ],
+        "ceilings": [
+          "Empty slots never exceed registered fields after a removal, so slots stay within twice the registered field count."
+        ],
+        "benchmarkIDs": [
+          "form:field-unregister-work"
+        ],
+        "deterministicWork": [
+          "Unregistering 250 and 1,000 fields one at a time from a form with an unrelated invalid field writes at most two field-position entries per removed field across all compactions; earlier generations keep their fields, order, and path owners, and a branch can re-register a removed ID at the end."
+        ],
+        "resourceRationale": "A removal copies the outer chunk vector and the removed field's chunk and shares the position map. Removing owned issues filters the explicit allIssues output and its source list once and copies the relation indexes. Earlier generations retain only their own chunks; the position map keeps removed IDs until the next compaction.",
+        "proof": "In a canonical projection, removing a field's issues keeps the relative order of every remaining issue, so allIssues, source lists, related-issue lists, and source-owner sets are filtered in place. Only fields related to the removed issues change their related-issue projection; a field that owns no issue and has none relating to it shares the issue store. A non-canonical order rebuilds the full projection once, which makes the next generation canonical.",
+        "adversarialWitness": "Unmounting 1,000 fields one at a time in mount order, where every removal precedes all remaining fields, performs no per-removal reindexing; compactions at half occupancy rewrite fewer than two positions per removed field in total.",
+        "evidence": [
+          "packages/form/tests/state/form.test.mjs"
+        ],
+        "fullScan": {
+          "allowed": true,
+          "rationale": "Only cRebuild generations and amortized compactions visit all fields; other removals visit the removed field's chunk and affected relations."
+        }
+      }
+    },
+    {
+      "package": "form",
+      "surface": "hot",
       "id": "field.update",
       "source": "packages/form/src/internal/state/transitions.ts",
       "benchmarkIDs": [
@@ -37601,7 +37922,7 @@
           "emitted and retained entries do not exceed the declared output cardinality"
         ],
         "resourceRationale": "Linear construction/projection may allocate one bounded entry per visited or emitted item.",
-        "proof": "Construction validates each bounded entry and path once and allocates every output node once. Structural branches and repeated-leaf wrappers have separate ownership roles: wrappers remain leaves during collision checks and are frozen explicitly once, then structural branches are frozen with an iterative stack without traversing opaque caller values.",
+        "proof": "Construction normalizes its limits once, then validates each bounded entry and path once against them and allocates every output node once. Structural branches and repeated-leaf wrappers have separate ownership roles recorded in construction-local sets: wrappers remain leaves during collision checks, and each wrapper and structural branch is frozen exactly once after construction without traversing opaque caller values.",
         "adversarialWitness": "A maximum-depth path and maximum entry set reaches every declared ceiling without recursive traversal or freezing caller-owned leaf containers.",
         "evidence": [
           "packages/form/tests/state/form.test.mjs",
@@ -40892,6 +41213,83 @@
     {
       "package": "virtual",
       "surface": "hot",
+      "id": "masonry.mutation.items.indexed",
+      "source": "packages/virtual/src/layout/masonry/lanes.ts",
+      "benchmarkIDs": [
+        "virtual:masonry-preserved-items-work"
+      ],
+      "specificationCeiling": "O(n + L log n + d log n + j log n)",
+      "reviewedWeakening": null,
+      "contract": {
+        "variables": [
+          {
+            "name": "n",
+            "meaning": "card count before the patch",
+            "ceiling": "maxItems"
+          },
+          {
+            "name": "d",
+            "meaning": "removed or moved cards",
+            "ceiling": "d <= n"
+          },
+          {
+            "name": "j",
+            "meaning": "inserted or moved cards",
+            "ceiling": "j <= maxItems"
+          },
+          {
+            "name": "L",
+            "meaning": "lane count",
+            "ceiling": "maxLanes"
+          }
+        ],
+        "time": {
+          "bound": "O(n + L log n + d log n + j log n)",
+          "kind": "worst-case",
+          "runtimeState": "trusted"
+        },
+        "space": {
+          "auxiliary": "O(L + j)",
+          "output": "O(n)",
+          "retained": "O(n + L)"
+        },
+        "resources": {
+          "allocations": "O(L log n + j log n)",
+          "cacheEntries": "O(n + L)",
+          "listeners": "0",
+          "observers": "0",
+          "timers": "0",
+          "subscriptions": "0"
+        },
+        "assumptions": [
+          "hash lookup is expected O(1)",
+          "external input is validated exactly once at its boundary"
+        ],
+        "ceilings": [
+          "operation item and output ceilings"
+        ],
+        "benchmarkIDs": [
+          "VAL-017:linear-work"
+        ],
+        "deterministicWork": [
+          "packages/virtual/tests/runtime/masonry-layout.test.mjs"
+        ],
+        "resourceRationale": "Linear construction/projection may allocate one bounded entry per visited or emitted item.",
+        "proof": "A splice locates each lane's affected rank range by binary search, splices only the lanes that lose or gain cards with structural sharing, and chooses lanes for new cards from lane totals. Card-wide work is two typed-array copies: the lane per card and the shifted indexes of lanes with cards after the splice point. A move is one removal and one re-insertion with known lanes.",
+        "adversarialWitness": "A one-card append to a 100k-card preserved layout rewrites one index entry; a prepend shifts every later index once without per-card objects or identity lookups.",
+        "evidence": [
+          "packages/virtual/tests/runtime/masonry-layout.test.mjs",
+          "packages/virtual/benchmarks/virtualization.mjs"
+        ],
+        "fullScan": {
+          "allowed": true,
+          "rationale": "Lane assignments and shifted lane indexes are copied as typed arrays; no card-wide identity lookup, extent rebuild, or object allocation remains."
+        }
+      }
+    },
+    {
+      "package": "virtual",
+      "surface": "hot",
       "id": "masonry.query",
       "source": "packages/virtual/src/layout/masonry/masonry-layout.ts",
       "benchmarkIDs": [
@@ -43271,8 +43669,8 @@
           "disconnect leaves every resource counter at zero"
         ],
         "resourceRationale": "Only connection-owned ancestors, affected targets, and one bounded scheduler/observer set may be retained.",
-        "proof": "The shared Vue projector visits each emitted placement once, creates the native item VNode directly, and retains one element, registration disposer, and stable function ref per mounted identity. DOM owns item observation and measurement batching.",
-        "adversarialWitness": "A maximum render window mounts kPlacement distinct identities, then replaces the window so every cached registration is released and replaced without creating per-placement Sectile component instances.",
+        "proof": "The shared Vue projector visits each emitted placement once, reuses the previous placement object when its index, visibility, rect, and layout fields are unchanged, and renders each mounted identity through one keyed item component whose props skip render and patch for unchanged placements. It retains one element, item component, registration disposer, stable function ref, and reused placement per mounted identity. DOM owns item observation and measurement batching.",
+        "adversarialWitness": "A maximum render window mounts kPlacement distinct identities, then replaces the window so every cached registration, item component, and reused placement is released and replaced; a small scroll step renders only the entering or changed identities.",
         "evidence": [
           "scripts/complexity-contracts.test.mjs",
           "scripts/complexity-witnesses.test.mjs"

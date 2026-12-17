@@ -524,8 +524,8 @@
           "timers": "0",
           "subscriptions": "0"
         },
-        "proof": "The shared Vue projector visits each emitted placement once, creates the native item VNode directly, and retains one element, registration disposer, and stable function ref per mounted identity. DOM owns item observation and measurement batching.",
-        "adversarialWitness": "A maximum render window mounts kPlacement distinct identities, then replaces the window so every cached registration is released and replaced without creating per-placement Sectile component instances.",
+        "proof": "The shared Vue projector visits each emitted placement once, reuses the previous placement object when its index, visibility, rect, and layout fields are unchanged, and renders each mounted identity through one keyed item component whose props skip render and patch for unchanged placements. It retains one element, item component, registration disposer, stable function ref, and reused placement per mounted identity. DOM owns item observation and measurement batching.",
+        "adversarialWitness": "A maximum render window mounts kPlacement distinct identities, then replaces the window so every cached registration, item component, and reused placement is released and replaced; a small scroll step renders only the entering or changed identities.",
         "fullScan": {
           "allowed": false,
           "rationale": "Projection work is bounded by emitted placements and may not traverse unmounted collection items."

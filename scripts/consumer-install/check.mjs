@@ -18,7 +18,9 @@ const absoluteCategoryCeilings = Object.freeze({
   // The week pickers and the calendar period helpers (`createDatePeriodRange`, `createCalendarPeriodPolicies`) bring the
   // declarations from 64,861 to 69,673 bytes.
   temporal: { declarations: 72_000, sourceMaps: 220_000 },
-  virtual: { declarations: 59_000, sourceMaps: 175_000 },
+  // The incremental preserve-lanes masonry splice (`spliceMasonryLanes` and its packed lane assignments) brings the
+  // declarations to 59,750 bytes.
+  virtual: { declarations: 60_000, sourceMaps: 175_000 },
 })
 
 const payloadCategories = Object.freeze(['runtimeJS', 'declarations', 'sourceMaps'])

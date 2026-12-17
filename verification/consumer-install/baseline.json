@@ -2,13 +2,13 @@
   "schemaVersion": 2,
   "packages": {
     "core": {
-      "tarballBytes": 235285,
-      "unpackedBytes": 1061882,
+      "tarballBytes": 235793,
+      "unpackedBytes": 1063517,
       "unpackedFiles": 309,
       "categories": {
         "runtimeJS": {
           "files": 102,
-          "bytes": 484598
+          "bytes": 485520
         },
         "declarations": {
           "files": 102,
@@ -16,7 +16,7 @@
         },
         "sourceMaps": {
           "files": 102,
-          "bytes": 360591
+          "bytes": 361304
         },
         "other": {
           "files": 3,
@@ -25,21 +25,21 @@
       }
     },
     "chart": {
-      "tarballBytes": 152566,
-      "unpackedBytes": 691881,
+      "tarballBytes": 153927,
+      "unpackedBytes": 698400,
       "unpackedFiles": 126,
       "categories": {
         "runtimeJS": {
           "files": 41,
-          "bytes": 335304
+          "bytes": 338923
         },
         "declarations": {
           "files": 41,
-          "bytes": 90308
+          "bytes": 90383
         },
         "sourceMaps": {
           "files": 41,
-          "bytes": 259794
+          "bytes": 262619
         },
         "other": {
           "files": 3,
@@ -48,21 +48,21 @@
       }
     },
     "form": {
-      "tarballBytes": 42623,
-      "unpackedBytes": 178073,
+      "tarballBytes": 45757,
+      "unpackedBytes": 191814,
       "unpackedFiles": 72,
       "categories": {
         "runtimeJS": {
           "files": 23,
-          "bytes": 83598
+          "bytes": 89394
         },
         "declarations": {
           "files": 23,
-          "bytes": 28799
+          "bytes": 32240
         },
         "sourceMaps": {
           "files": 23,
-          "bytes": 60979
+          "bytes": 65483
         },
         "other": {
           "files": 3,
@@ -71,13 +71,13 @@
       }
     },
     "tabular": {
-      "tarballBytes": 171182,
-      "unpackedBytes": 715463,
+      "tarballBytes": 172779,
+      "unpackedBytes": 721972,
       "unpackedFiles": 90,
       "categories": {
         "runtimeJS": {
           "files": 29,
-          "bytes": 319911
+          "bytes": 323305
         },
         "declarations": {
           "files": 29,
@@ -85,7 +85,7 @@
         },
         "sourceMaps": {
           "files": 29,
-          "bytes": 236433
+          "bytes": 239548
         },
         "other": {
           "files": 3,
@@ -117,21 +117,21 @@
       }
     },
     "virtual": {
-      "tarballBytes": 86071,
-      "unpackedBytes": 397211,
+      "tarballBytes": 89785,
+      "unpackedBytes": 405822,
       "unpackedFiles": 72,
       "categories": {
         "runtimeJS": {
           "files": 23,
-          "bytes": 188664
+          "bytes": 191692
         },
         "declarations": {
           "files": 23,
-          "bytes": 58598
+          "bytes": 59750
         },
         "sourceMaps": {
           "files": 23,
-          "bytes": 144294
+          "bytes": 148725
         },
         "other": {
           "files": 3,
@@ -140,21 +140,21 @@
       }
     },
     "dom": {
-      "tarballBytes": 669738,
-      "unpackedBytes": 2901470,
+      "tarballBytes": 674313,
+      "unpackedBytes": 2918244,
       "unpackedFiles": 591,
       "categories": {
         "runtimeJS": {
           "files": 196,
-          "bytes": 1329216
+          "bytes": 1337440
         },
         "declarations": {
           "files": 196,
-          "bytes": 529771
+          "bytes": 531327
         },
         "sourceMaps": {
           "files": 196,
-          "bytes": 1022903
+          "bytes": 1029897
         },
         "other": {
           "files": 3,
@@ -163,7 +163,7 @@
       }
     },
     "terminal": {
-      "tarballBytes": 113029,
+      "tarballBytes": 113028,
       "unpackedBytes": 623997,
       "unpackedFiles": 246,
       "categories": {
@@ -186,21 +186,21 @@
       }
     },
     "vue": {
-      "tarballBytes": 537174,
-      "unpackedBytes": 2782147,
+      "tarballBytes": 541774,
+      "unpackedBytes": 2795276,
       "unpackedFiles": 489,
       "categories": {
         "runtimeJS": {
           "files": 162,
-          "bytes": 981465
+          "bytes": 987437
         },
         "declarations": {
           "files": 162,
-          "bytes": 964782
+          "bytes": 965892
         },
         "sourceMaps": {
           "files": 162,
-          "bytes": 814111
+          "bytes": 820158
         },
         "other": {
           "files": 3,
@@ -209,25 +209,25 @@
       }
     },
     "opus": {
-      "tarballBytes": 839692,
-      "unpackedBytes": 3652239,
-      "unpackedFiles": 1428,
+      "tarballBytes": 870003,
+      "unpackedBytes": 3782152,
+      "unpackedFiles": 1459,
       "categories": {
         "runtimeJS": {
-          "files": 611,
-          "bytes": 1348322
+          "files": 624,
+          "bytes": 1392904
         },
         "declarations": {
-          "files": 433,
-          "bytes": 646258
+          "files": 442,
+          "bytes": 675159
         },
         "sourceMaps": {
-          "files": 377,
-          "bytes": 914632
+          "files": 386,
+          "bytes": 939354
         },
         "other": {
           "files": 7,
-          "bytes": 743027
+          "bytes": 774735
         }
       }
     }
@@ -235,8 +235,8 @@
   "installs": [
     {
       "packageManager": "npm",
-      "installedBytes": 23931560,
-      "installedPayloadBytes": 23729511,
+      "installedBytes": 23969217,
+      "installedPayloadBytes": 23767066,
       "installedFiles": 1988,
       "dependencyNames": [
         "@babel/helper-string-parser",
@@ -275,12 +275,12 @@
       "dependencyTree": [
         {
           "name": "@sectile/core",
-          "version": "0.18.0",
+          "version": "0.19.0",
           "dependencies": []
         },
         {
           "name": "@sectile/dom",
-          "version": "0.29.0",
+          "version": "0.30.1",
           "dependencies": [
             {
               "name": "@sectile/chart",
@@ -289,7 +289,7 @@
             },
             {
               "name": "@sectile/core",
-              "version": "0.18.0",
+              "version": "0.19.0",
               "dependencies": []
             },
             {
@@ -316,7 +316,7 @@
         },
         {
           "name": "@sectile/vue",
-          "version": "0.31.0",
+          "version": "0.32.1",
           "dependencies": [
             {
               "name": "@sectile/chart",
@@ -325,12 +325,12 @@
             },
             {
               "name": "@sectile/core",
-              "version": "0.18.0",
+              "version": "0.19.0",
               "dependencies": []
             },
             {
               "name": "@sectile/dom",
-              "version": "0.29.0",
+              "version": "0.30.1",
               "dependencies": []
             },
             {
@@ -374,7 +374,7 @@
                   "dependencies": [
                     {
                       "name": "@babel/parser",
-                      "version": "7.29.19",
+                      "version": "7.29.20",
                       "dependencies": []
                     },
                     {
@@ -412,20 +412,20 @@
               "dependencies": [
                 {
                   "name": "@babel/parser",
-                  "version": "7.29.19",
+                  "version": "7.29.20",
                   "dependencies": [
                     {
                       "name": "@babel/types",
-                      "version": "7.29.18",
+                      "version": "7.29.20",
                       "dependencies": [
                         {
                           "name": "@babel/helper-string-parser",
-                          "version": "7.29.17",
+                          "version": "7.29.20",
                           "dependencies": []
                         },
                         {
                           "name": "@babel/helper-validator-identifier",
-                          "version": "7.29.17",
+                          "version": "7.29.20",
                           "dependencies": []
                         }
                       ]
@@ -588,8 +588,8 @@
     },
     {
       "packageManager": "pnpm",
-      "installedBytes": 23965414,
-      "installedPayloadBytes": 23763365,
+      "installedBytes": 24003071,
+      "installedPayloadBytes": 23800920,
       "installedFiles": 1997,
       "dependencyNames": [
         "@babel/helper-string-parser",
@@ -622,32 +622,32 @@
       "dependencyTree": [
         {
           "name": "@sectile/core",
-          "version": "0.18.0",
+          "version": "0.19.0",
           "dependencies": []
         },
         {
           "name": "@sectile/dom",
-          "version": "0.29.0",
+          "version": "0.30.1",
           "dependencies": [
             {
               "name": "@sectile/core",
-              "version": "0.18.0",
+              "version": "0.19.0",
               "dependencies": []
             }
           ]
         },
         {
           "name": "@sectile/vue",
-          "version": "0.31.0",
+          "version": "0.32.1",
           "dependencies": [
             {
               "name": "@sectile/core",
-              "version": "0.18.0",
+              "version": "0.19.0",
               "dependencies": []
             },
             {
               "name": "@sectile/dom",
-              "version": "0.29.0",
+              "version": "0.30.1",
               "dependencies": []
             },
             {
@@ -664,20 +664,20 @@
                       "dependencies": [
                         {
                           "name": "@babel/parser",
-                          "version": "7.29.19",
+                          "version": "7.29.20",
                           "dependencies": [
                             {
                               "name": "@babel/types",
-                              "version": "7.29.18",
+                              "version": "7.29.20",
                               "dependencies": [
                                 {
                                   "name": "@babel/helper-string-parser",
-                                  "version": "7.29.17",
+                                  "version": "7.29.20",
                                   "dependencies": []
                                 },
                                 {
                                   "name": "@babel/helper-validator-identifier",
-                                  "version": "7.29.17",
+                                  "version": "7.29.20",
                                   "dependencies": []
                                 }
                               ]
@@ -719,7 +719,7 @@
                   "dependencies": [
                     {
                       "name": "@babel/parser",
-                      "version": "7.29.19",
+                      "version": "7.29.20",
                       "dependencies": []
                     },
                     {
@@ -882,9 +882,9 @@
   "opusInstalls": [
     {
       "packageManager": "npm",
-      "installedBytes": 60836475,
-      "installedPayloadBytes": 60210713,
-      "installedFiles": 8757,
+      "installedBytes": 61059769,
+      "installedPayloadBytes": 60433777,
+      "installedFiles": 8788,
       "dependencyNames": [
         "@babel/helper-string-parser",
         "@babel/helper-validator-identifier",
@@ -968,9 +968,9 @@
     },
     {
       "packageManager": "pnpm",
-      "installedBytes": 60606218,
-      "installedPayloadBytes": 59994777,
-      "installedFiles": 8798,
+      "installedBytes": 60830179,
+      "installedPayloadBytes": 60218475,
+      "installedFiles": 8829,
       "dependencyNames": [
         "@babel/helper-string-parser",
         "@babel/helper-validator-identifier",

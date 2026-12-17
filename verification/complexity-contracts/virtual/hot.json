@@ -1067,6 +1067,36 @@
       }
     },
     {
+      "id": "masonry.mutation.items.indexed",
+      "inherits": "linear-v1",
+      "source": "packages/virtual/src/layout/masonry/lanes.ts",
+      "benchmarkIDs": ["virtual:masonry-preserved-items-work"],
+      "specificationCeiling": "O(n + L log n + d log n + j log n)",
+      "contract": {
+        "variables": [
+          { "name": "n", "meaning": "card count before the patch", "ceiling": "maxItems" },
+          { "name": "d", "meaning": "removed or moved cards", "ceiling": "d <= n" },
+          { "name": "j", "meaning": "inserted or moved cards", "ceiling": "j <= maxItems" },
+          { "name": "L", "meaning": "lane count", "ceiling": "maxLanes" }
+        ],
+        "time": { "bound": "O(n + L log n + d log n + j log n)", "kind": "worst-case", "runtimeState": "trusted" },
+        "space": { "auxiliary": "O(L + j)", "output": "O(n)", "retained": "O(n + L)" },
+        "resources": {
+          "allocations": "O(L log n + j log n)",
+          "cacheEntries": "O(n + L)",
+          "listeners": "0",
+          "observers": "0",
+          "timers": "0",
+          "subscriptions": "0"
+        },
+        "proof": "A splice locates each lane's affected rank range by binary search, splices only the lanes that lose or gain cards with structural sharing, and chooses lanes for new cards from lane totals. Card-wide work is two typed-array copies: the lane per card and the shifted indexes of lanes with cards after the splice point. A move is one removal and one re-insertion with known lanes.",
+        "adversarialWitness": "A one-card append to a 100k-card preserved layout rewrites one index entry; a prepend shifts every later index once without per-card objects or identity lookups.",
+        "deterministicWork": ["packages/virtual/tests/runtime/masonry-layout.test.mjs"],
+        "evidence": ["packages/virtual/tests/runtime/masonry-layout.test.mjs", "packages/virtual/benchmarks/virtualization.mjs"],
+        "fullScan": { "allowed": true, "rationale": "Lane assignments and shifted lane indexes are copied as typed arrays; no card-wide identity lookup, extent rebuild, or object allocation remains." }
+      }
+    },
+    {
       "id": "masonry.query",
       "inherits": "linear-v1",
       "source": "packages/virtual/src/layout/masonry/masonry-layout.ts",

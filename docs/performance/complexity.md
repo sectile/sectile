@@ -10,12 +10,12 @@ Every runtime ESM export inherits an explicit package public contract. Hot inter
 |---|---:|---:|---:|
 | core | 422 | 26 | 93 |
 | chart | 97 | 0 | 16 |
-| dom | 571 | 175 | 63 |
-| form | 27 | 0 | 9 |
+| dom | 571 | 175 | 64 |
+| form | 27 | 0 | 12 |
 | tabular | 100 | 0 | 12 |
 | temporal | 158 | 14 | 5 |
 | terminal | 347 | 167 | 9 |
-| virtual | 115 | 0 | 37 |
+| virtual | 115 | 0 | 38 |
 | vue | 919 | 365 | 18 |
 
 ## Variables
@@ -152,6 +152,7 @@ Every runtime ESM export inherits an explicit package public contract. Hot inter
 | dom:focus-visibility.reveal | connected | `O(a)` worst-case | `O(1)` | `O(1)` | `O(1)` | forbidden | packages/dom/tests/focus-visibility.test.mjs |
 | dom:form.initial-participants | external | `O(nParticipant + uParticipant log uParticipant + iIssue + rIssue + tTarget*aMax)` worst-case | `O(nParticipant + uParticipant + iIssue + rIssue + tTarget)` | `O(uParticipant + iIssue + rIssue)` | `O(uParticipant + iIssue + rIssue + tTarget)` | allowed | packages/dom/tests/form.test.mjs, packages/dom/benchmarks/form-initialization.mjs |
 | dom:form.participant-event-target | connected | `O(hTarget)` expected | `O(1)` | `O(1)` | `O(tTarget)` | forbidden | packages/dom/tests/form.test.mjs |
+| dom:form.participant-order | connected | `O(nParticipant log nParticipant + mRemoved)` worst-case | `O(nParticipant)` | `O(nParticipant)` | `O(nParticipant)` | allowed | packages/dom/tests/form.test.mjs, packages/dom/benchmarks/form-initialization.mjs |
 | dom:form.subscribe | connected | `O(1)` expected | `O(1)` | `O(1)` | `O(1)` | forbidden | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | dom:form.subscription-dispatch | connected | `O(sForm + uSource + sAffected)` worst-case | `O(sForm + uSource + sAffected)` | `O(1)` | `O(sForm + sField)` | forbidden | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | dom:form.unsubscribe | connected | `O(1)` expected | `O(1)` | `O(1)` | `O(1)` | forbidden | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
@@ -181,7 +182,7 @@ Every runtime ESM export inherits an explicit package public contract. Hot inter
 | dom:reorder.interaction-preview | connected | `O(n+m+h)` worst-case | `O(n)` | `O(n)` | `O(n+m)` | allowed | packages/dom/tests/reorder.test.mjs, packages/vue/tests/dynamic-collections.dom.test.mjs, scripts/browser-verification.mjs |
 | dom:reorder.item-projection | connected | `O(n + k + z)` amortized | `O(1)` | `O(k)` | `O(n + k + z)` | allowed | packages/dom/tests/reorder.test.mjs |
 | dom:reorder.target-routing | connected | `O(h)` expected | `O(1)` | `O(1)` | `O(k + z)` | forbidden | packages/dom/tests/reorder.test.mjs |
-| dom:scroll-spy.measure | connected | `O(m + n + a + L + j * h)` expected | `O(m + n + a + L)` | `O(n + L)` | `O(m + n + a + L)` | allowed | packages/dom/tests/scroll-spy.test.mjs |
+| dom:scroll-spy.measure | connected | `O(m + n + A + a + L + j * h + t)` expected | `O(n + A + a + L + t)` | `O(n + L)` | `O(m + n + a + L)` | allowed | packages/dom/tests/scroll-spy.test.mjs |
 | dom:scroll-spy.project | connected | `O(log(n + 1))` worst-case | `O(1)` | `O(1)` | `O(1)` | forbidden | packages/dom/tests/scroll-spy.test.mjs, packages/virtual/src/indexes/extent-index.ts |
 | dom:tabular.cell-header-indexed-projection | connected | `O(c + h + qCell + qHeader)` worst-case | `O(c + h)` | `O(1)` | `O(c + h)` | allowed | packages/dom/tests/tabular.test.mjs |
 | dom:tabular.grid-event-target | connected | `O(hTarget)` worst-case | `O(1)` | `O(1)` | `O(kCell)` | forbidden | packages/dom/tests/tabular.test.mjs |
@@ -205,6 +206,9 @@ Every runtime ESM export inherits an explicit package public contract. Hot inter
 | form:field.batch-path-owner | trusted | `O(fField*lPath + nNameCodeUnits + pPath*lPath)` expected | `O(lPath + nNameCodeUnits + fField)` | `O(1)` | `O(nNameCodeUnits + fField)` | allowed | packages/form/tests/state/form.test.mjs, packages/dom/tests/form.test.mjs, docs/decisions/form-path-owner-index.md |
 | form:field.get | trusted | `O(1)` expected | `O(1)` | `O(1)` | `O(fField)` | forbidden | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | form:field.ids-by-issue-source | trusted | `O(uSource)` worst-case | `O(uSource)` | `O(uSource)` | `O(fField + iIssue)` | forbidden | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
+| form:field.register | trusted | `O(iIssue + rRelation + fField/64 + cRebuild*(fField + iIssue + rRelation))` expected | `O(fField/64 + cRebuild*(fField + iIssue + rRelation))` | `O(fField/64 + cRebuild*(fField + iIssue))` | `O(fField + iIssue + rRelation)` | allowed | packages/form/tests/state/form.test.mjs |
+| form:field.reorder | trusted | `O(fField + iIssue + rRelation)` expected | `O(fField + iIssue + rRelation)` | `O(fField + iIssue)` | `O(fField + iIssue + rRelation)` | allowed | packages/form/tests/state/form.test.mjs |
+| form:field.unregister | trusted | `O(fField/64 + 64 + aField*(fField/64 + 64 + iFieldIssue) + cIssue*(iIssue + rRelation) + cRebuild*(fField + iIssue + rRelation))` amortized | `O(fField/64 + 64 + aField + cIssue*(iIssue + rRelation) + cRebuild*(fField + iIssue + rRelation))` | `O(fField/64 + 64 + cIssue*iIssue + cRebuild*(fField + iIssue))` | `O(fField + iIssue + rRelation)` | allowed | packages/form/tests/state/form.test.mjs |
 | form:field.update | trusted | `O(iIssue + rAffected + aField*(fField/64 + 64 + iFieldIssue))` worst-case | `O(iIssue + rAffected + aField + fField/64 + iFieldIssue)` | `O(iIssue)` | `O(fField + iIssue + rRelation)` | forbidden | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | form:issues.clear-related-server | trusted | `O(iIssue + rAffected + aField*(fField/64 + 64 + iFieldIssue))` worst-case | `O(iIssue + rAffected + aField + fField/64)` | `O(iIssue)` | `O(fField + iIssue + rRelation)` | allowed | packages/form/tests/state/form.test.mjs |
 | form:issues.output-budget | external | `O(1 + iInput + iRemoved)` worst-case | `O(1)` | `O(1)` | `O(1)` | allowed | packages/form/tests/state/form.test.mjs, docs/decisions/form-path-and-output-bounds.md |
@@ -257,6 +261,7 @@ Every runtime ESM export inherits an explicit package public contract. Hot inter
 | virtual:masonry.measure.indexed | trusted | `O(j log j + j log n + q log L)` worst-case | `O(j log n + q log L)` | `O(1)` | `O(n + L)` | forbidden | packages/virtual/tests/runtime/masonry-layout.test.mjs |
 | virtual:masonry.mutation.geometry.rebuild | external | `O(nItem log lLane)` worst-case | `O(nItem)` | `O(1)` | `O(nItem)` | allowed | packages/virtual/tests/runtime/masonry-layout.test.mjs |
 | virtual:masonry.mutation.geometry.reuse | external | `O(1)` worst-case | `O(1)` | `O(1)` | `O(1)` | forbidden | packages/virtual/tests/runtime/masonry-layout.test.mjs |
+| virtual:masonry.mutation.items.indexed | trusted | `O(n + L log n + d log n + j log n)` worst-case | `O(L + j)` | `O(n)` | `O(n + L)` | allowed | packages/virtual/tests/runtime/masonry-layout.test.mjs, packages/virtual/benchmarks/virtualization.mjs |
 | virtual:masonry.query | trusted | `O(vLane (log nItem + log lLane) + kPlacement log kPlacement)` worst-case | `O(kPlacement)` | `O(kPlacement)` | `O(1)` | forbidden | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs, packages/vue/tests/browser/high-level-document-virtual-fixture.mjs |
 | virtual:partitioned.measure.incremental | trusted | `O(jChanged log nTrack + rRepair)` worst-case | `O(jChanged + rRepair)` | `O(1)` | `O(rRepair)` | forbidden | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | virtual:partitioned.measure.rebuild | trusted | `O(nTrack + nRegion log nRegion)` worst-case | `O(nTrack + nRegion)` | `O(nTrack + nRegion)` | `O(nTrack + nRegion)` | allowed | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
