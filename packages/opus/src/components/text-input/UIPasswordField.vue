@@ -5,7 +5,7 @@ import {
   type PasswordFieldAutocomplete, type PasswordFieldRevealChange, type PasswordFieldRootProps,
 } from '@sectile/vue/password-field'
 import { useTemplateRef, type Component } from 'vue'
-import UIButton from '../button/UIButton.vue'
+import UIIconButton from '../button/UIIconButton.vue'
 import { definedProps, useInputState, type FormControlProps } from '../shared/control.attributes'
 import type { ControlSize } from '../shared/control.style'
 import { useFormFieldLabel } from '../shared/field-label'
@@ -88,7 +88,8 @@ function inputBindings(attrs: Record<string, unknown>) {
       <PasswordFieldInput v-bind="inputBindings($attrs)" class="opus-input__control" />
       <template v-if="revealable" #trailing>
         <PasswordFieldToggle v-slot="{ revealed: shown }" as-child :label="messages.showPassword(label ?? fieldLabel())">
-          <UIButton layout="field-action" variant="ghost" size="sm" :icon="shown ? ShowIcon : HideIcon" />
+          <UIIconButton layout="field-action" variant="ghost" size="sm" :icon="shown ? ShowIcon : HideIcon"
+            :label="messages.showPassword(label ?? fieldLabel())" />
         </PasswordFieldToggle>
       </template>
     </UITextFieldFrame>
