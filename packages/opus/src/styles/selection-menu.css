@@ -595,10 +595,9 @@
   inline-size: 100%;
   min-inline-size: 0;
   box-sizing: border-box;
-  /* Painted under the tabs, so the selected underline covers it. */
-  box-shadow: inset 0 -1px 0 var(--opus-color-divider);
 }
 
+/* The rule runs under the tabs only, so start and end content can fill the bar height. */
 .opus-tabs__start,
 .opus-tabs__end {
   display: flex;
@@ -618,6 +617,8 @@
   display: flex;
   flex: 1 1 auto;
   min-inline-size: 0;
+  /* Painted under the tabs, so the selected underline covers it. */
+  box-shadow: inset 0 -1px 0 var(--opus-color-divider);
 }
 
 .opus-tabs__viewport {
@@ -678,11 +679,12 @@
 
 .opus-tabs__navigator {
   position: absolute;
-  inset-block: 0;
+  /* A square: the width follows the height the block insets leave. */
+  inset-block: 0.25rem;
+  aspect-ratio: 1;
   z-index: 1;
   display: inline-grid;
   place-items: center;
-  inline-size: 1.75rem;
   margin: 0;
   padding: 0;
   border: 0;
@@ -690,15 +692,14 @@
   color: var(--opus-color-text-muted);
   cursor: pointer;
 
-  &[data-edge="start"] { inset-inline-start: 0; }
-  &[data-edge="end"] { inset-inline-end: 0; }
+  &[data-edge="start"] { inset-inline-start: 0.125rem; }
+  &[data-edge="end"] { inset-inline-end: 0.125rem; }
 
   /* The chip is drawn behind the arrow, so the tabs underneath fade out instead of showing through. */
   &::before {
     content: "";
     position: absolute;
-    inset-block: 0.25rem;
-    inset-inline: 0.125rem;
+    inset: 0;
     border-radius: var(--opus-radius-sm);
     background: var(--opus-color-surface);
     box-shadow: 0 0 0.75rem 0.5rem var(--opus-color-surface);
