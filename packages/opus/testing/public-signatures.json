@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "ea0cd692a20f55c5abe024e87cbb234cc478f11683cc96c597061cfa1e104d82",
+  "fingerprint": "79d421826a230d16ae92a10bec0c65c38b1f22dfee7b736092429e425fad7477",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -963,7 +963,7 @@
     },
     {
       "path": "dist/components/shared/icons.d.ts",
-      "sha256": "780da09b1bdbfe2a4f72afff5941040e5e15e812bebef77a91cfdec02ac48181"
+      "sha256": "a9d1bddb83c48e896a481181d63d017e3b16d1ad6873e3936437104765cc51de"
     },
     {
       "path": "dist/components/shared/ko-messages.d.ts",
@@ -1367,7 +1367,7 @@
     },
     {
       "path": "dist/exports/providers.d.ts",
-      "sha256": "e487372741478668489c39b637b4a28934ef3013a45727d857548cd3ca5bc822"
+      "sha256": "42a167db718958da52485f41702eec319ffc2648f5b8e2bebc70abf5562b6523"
     },
     {
       "path": "dist/exports/reorder.d.ts",
@@ -1447,7 +1447,7 @@
     },
     {
       "path": "dist/public-registry.d.ts",
-      "sha256": "cb42c738781d941ab7935eb260cb05b4b48fea3670ba543dc34c1a3573d50afb"
+      "sha256": "bf61e17c9a89f2dae0b9815ab616cf9da7409bc2b2645538648f9010d4c30f2e"
     },
     {
       "path": "dist/styles/color-scheme.runtime.d.ts",

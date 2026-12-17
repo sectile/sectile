@@ -292,14 +292,15 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     title: '앱에 확인창과 알림 연결하기',
     sections: [{ section: 'usage-options' }],
     examples: [
-      { id: 'app-provider-icons', sourceFile: 'app-provider-icons', framed: true, section: 'usage-options', title: '앱의 아이콘 교체하기', description: 'Opus가 제공하는 용도별 아이콘을 import해 쓰면 icons로 바꾼 아이콘이 함께 적용됩니다. 스위치를 켜면 복사, 내려받기, 닫기 아이콘이 바뀝니다.', parts: ['IconButton'] },
+      { id: 'app-provider-icons', sourceFile: 'app-provider-icons', framed: true, section: 'usage-options', title: '앱의 아이콘 교체하기', description: 'Opus가 제공하는 용도별 아이콘과 defineIcon으로 선언한 앱의 아이콘은 icons로 함께 바꿀 수 있습니다. 스위치를 켜면 복사, 내려받기, 공유, 닫기 아이콘이 바뀝니다.', parts: ['IconButton'] },
     ],
     exampleLinks: {
-      icons: 'app-provider-icons',
+      icons: 'app-provider-icons', defineIcon: 'app-provider-icons',
     },
     description: 'AppProvider 아래에서 확인 결과를 기다린 뒤 useToast()로 알림을 표시합니다.',
     api: {
-      icons: 'Opus가 직접 그리는 아이콘을 용도별로 바꿉니다. 지정하지 않은 용도는 기본 아이콘을 쓰고, `CloseIcon`, `CopyIcon` 같은 용도별 아이콘 컴포넌트는 같은 교체를 따릅니다.',
+      icons: '아이콘을 이름별로 바꿉니다. 지정하지 않은 이름은 기본 아이콘을 씁니다. Opus 내부 아이콘, `CloseIcon`과 `CopyIcon` 같은 용도별 아이콘, defineIcon으로 선언한 앱의 아이콘이 모두 이 교체를 따릅니다.',
+      defineIcon: '이름과 기본 아이콘을 받아 icons의 교체를 따르는 아이콘 컴포넌트를 만듭니다. 앱의 이름은 `IconNames` 인터페이스를 확장해 추가하며, 선언하지 않은 이름은 타입 오류가 됩니다.',
       host: '하위 컴포넌트의 포털 대상, 방향, 호스트 설정을 지정합니다. Nuxt 앱에서는 `portalTarget`에 `#teleports`를 전달할 수 있습니다.',
       theme: '테마 토큰을 앱과 포털에 적용합니다.',
       locale: '날짜, 시간, 숫자 형식의 로캘을 지정합니다. 내장 문구의 언어는 바꾸지 않습니다. `temporal.formatting.locale`이 우선합니다.',

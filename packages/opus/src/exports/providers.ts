@@ -1,6 +1,7 @@
 export { default as AppProvider, type AppProviderProps, type AppProviderToastOptions, type AppProviderConfirmOptions } from '../components/providers/UIAppProvider.vue'
-export type { IconOverrides, IconPurpose } from '../components/shared/icons'
+export type { IconName, IconNames, IconOverrides, IconPurpose } from '../components/shared/icons'
 export {
+  defineIcon,
   AttachIcon, BlockedIcon, BranchIcon, CalendarIcon, CancelIcon, CheckedIcon, ClearIcon, CloseIcon, CollapseAllIcon, ColumnsIcon,
   ConfirmIcon, CopiedIcon, CopyIcon, DecreaseIcon, DownIcon, DownloadIcon, DragHandleIcon, DropIcon, EditIcon, ErrorIcon,
   ExpandAllIcon, FileIcon, FilterIcon, FirstIcon, FitIcon, HideIcon, ImageIcon, IncreaseIcon, IndeterminateIcon, LastIcon,

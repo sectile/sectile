@@ -23,14 +23,25 @@ export type IconPurpose =
   | 'unsorted' | 'sortAscending' | 'sortDescending' | 'sortTextAscending' | 'sortTextDescending'
   | 'sortNumberAscending' | 'sortNumberDescending' | 'sortDateAscending' | 'sortDateDescending'
 
-/** Replacements by purpose; a purpose left out keeps its default icon. */
-export type IconOverrides = { readonly [Purpose in IconPurpose]?: Component | undefined }
+/**
+ * The names an icon can be replaced by. It holds every Opus purpose; an application adds its own names by
+ * augmenting this interface, so `defineIcon` and `icons` check them too.
+ */
+export interface IconNames extends Record<IconPurpose, true> {}
+
+export type IconName = keyof IconNames & string
+
+/** Replacements by name; a name left out keeps its default icon. */
+export type IconOverrides = { readonly [Name in IconName]?: Component | undefined }
 
 export const iconOverrides: InjectionKey<Readonly<Ref<IconOverrides | undefined>>> = Symbol('SectileOpusIcons')
 
-// Each purpose is its own export so a build keeps only the default icons of the components it uses.
-function defineIcon(purpose: IconPurpose, fallback: Component): FunctionalComponent {
-  const Icon: FunctionalComponent = props => h(inject(iconOverrides, undefined)?.value?.[purpose] ?? fallback, props)
+/**
+ * Declares an icon that draws the `icons` replacement for its name from the nearest `AppProvider`, or `fallback`.
+ * Each icon is its own export so a build keeps only the default icons it uses.
+ */
+export function defineIcon(name: IconName, fallback: Component): FunctionalComponent {
+  const Icon: FunctionalComponent = props => h(inject(iconOverrides, undefined)?.value?.[name] ?? fallback, props)
   Icon.inheritAttrs = false
   return Icon
 }

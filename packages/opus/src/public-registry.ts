@@ -435,6 +435,7 @@ export const utilityNames = [
   'createUniformExtentIndex',
   'defineComponentHandlers',
   'defineFormHandlers',
+  'defineIcon',
   'defineStyleRecipe',
   'defineTheme',
   'exportDataGrid',
