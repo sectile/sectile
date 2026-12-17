@@ -7,6 +7,7 @@ import {
   resolveClientTabularRequest,
 } from '../dist/source/source.js'
 import { createDataTable } from '../dist/profiles/data-table.js'
+import { createTabularComparators, createTabularPredicates } from '../dist/policies.js'
 import { createDataGrid } from '../dist/profiles/data-grid.js'
 import { getTabularCellDisplayState } from '../dist/model/model.js'
 import {
@@ -145,6 +146,7 @@ const windowBlocks = measureWindowBlocks()
 const groupedWindows = measureGroupedWindows()
 const cellStatuses = measureCellStatuses()
 const valueCommits = measureValueCommits()
+const builtinPolicies = measureBuiltinPolicies()
 const interchange = await measureInterchange()
 
 const evidence = {
@@ -163,6 +165,7 @@ const evidence = {
   groupedWindows,
   cellStatuses,
   valueCommits,
+  builtinPolicies,
   interchange,
 }
 await writeFile('verification/benchmark.json', `${JSON.stringify(evidence, null, 2)}\n`)
@@ -549,6 +552,108 @@ function measureValueCommits() {
     timingsMs: { fillToCeiling: round(fillMs), perRequestNearCeiling: round(fillMs / ceiling), perAnswerNearCeiling: round(answerMs / answers), overlayOf200Rows: round(overlayMs) },
     status: 'passed',
   }
+}
+
+/**
+ * A local catalog through the built-in policies, as a table that owns its rows queries it: a Korean search typed
+ * one key at a time (composing syllables, then a second term), an initial-consonant search, and one sort per
+ * column kind. Each sort counts its comparator calls and matches a pairwise reference order: a repeating column
+ * compares its distinct values, a mostly distinct one compares record pairs. Each search matches the predicate
+ * applied record by record.
+ */
+function measureBuiltinPolicies() {
+  const recordCount = 20_000
+  let state = 0x5EC711E
+  const random = () => {
+    state = (state + 0x6D2B79F5) | 0
+    let value = Math.imul(state ^ (state >>> 15), 1 | state)
+    value = (value + Math.imul(value ^ (value >>> 7), 61 | value)) ^ value
+    return ((value ^ (value >>> 14)) >>> 0) / 4_294_967_296
+  }
+  const pick = (list) => list[Math.floor(random() * list.length)]
+  const syllables = [...'가나다라마바사아자차카타파하한국문학역사과학철학예술사회기술언어서울부산미래우리세계시간바다하늘사랑']
+  const word = () => Array.from({ length: 2 + Math.floor(random() * 3) }, () => pick(syllables)).join('')
+  const categories = ['총류', '철학', '종교', '사회과학', '자연과학', '기술과학', '예술', '언어', '문학', '역사']
+  const records = Array.from({ length: recordCount }, (_, index) => Object.freeze({
+    id: `book-${index}`,
+    cells: Object.freeze({
+      title: `${word()} ${word()}${random() < 0.3 ? ` Data ${Math.floor(random() * 100)}` : ''}`,
+      author: `${pick([...'김이박최정강조윤장임'])}${pick(syllables)}${pick(syllables)}`,
+      category: pick(categories),
+      dueDate: random() < 0.2 ? null : `2026-${String(1 + Math.floor(random() * 12)).padStart(2, '0')}-${String(1 + Math.floor(random() * 28)).padStart(2, '0')}`,
+      loanCount: Math.floor(random() * 5_000),
+    }),
+  }))
+  const builtins = createTabularComparators()
+  const predicates = createTabularPredicates()
+  let comparatorCalls = 0
+  const comparators = Object.fromEntries(Object.entries(builtins).map(([key, compare]) => [key, (left, right, descriptor) => {
+    comparatorCalls += 1
+    return compare(left, right, descriptor)
+  }]))
+  const getValue = (record, columnID) => Object.hasOwn(record.cells, columnID) ? record.cells[columnID] ?? null : null
+  const source = createClientTabularSource({
+    records,
+    columnSchema: { revision: 0, columns: ['title', 'author', 'category', 'dueDate', 'loanCount'].map((id) => ({ id })), headers: [] },
+    getRowID: (record) => record.id,
+    getValue,
+    cellMaterialization: 'access-range',
+    policies: { comparators, predicates },
+  })
+  let queryRevision = 0
+  const resolve = (query, itemsPerPage = 20) => {
+    queryRevision += 1
+    const result = resolveClientTabularRequest(source, {
+      protocolVersion: 1, requestID: queryRevision, sourceGeneration: 0, queryRevision, expansionRevision: 0, columnSchemaRevision: 0,
+      query: { sort: [], filters: [], groups: [], aggregates: [], pivots: [], ...query }, expansion: [],
+      access: { kind: 'page', page: 1, itemsPerPage, cursor: null },
+    })
+    assert.equal(result.ok, true, JSON.stringify(result))
+    return result.value
+  }
+  const search = (text) => Object.freeze({ id: 'search', scope: 'global', predicate: 'search', value: Object.freeze({ text, columnIDs: Object.freeze(['title', 'author']) }) })
+  const typeSearch = (keystrokes) => {
+    let elapsed = 0
+    const matching = []
+    for (const text of keystrokes) {
+      const filter = search(text)
+      const started = performance.now()
+      const view = resolve({ filters: [filter] })
+      elapsed += performance.now() - started
+      const expected = records.reduce((total, record) => total + (predicates.search(record, filter, getValue) ? 1 : 0), 0)
+      assert.equal(view.matchingLeafCount.value, expected, `search ${text}`)
+      matching.push(expected)
+    }
+    return { keystrokes: keystrokes.length, matching, timingsMs: { total: round(elapsed), perKeystroke: round(elapsed / keystrokes.length) } }
+  }
+  const composing = typeSearch(['ㅎ', '하', '한', '한ㄱ', '한구', '한국', '한국 ', '한국 ㅁ', '한국 무', '한국 문', '한국 문ㅎ', '한국 문하', '한국 문학'])
+  const initials = typeSearch(['ㅎ', 'ㅎㄱ', 'ㅎㄱㅁ', 'ㅎㄱㅁㅎ'])
+  const sorts = []
+  for (const [columnID, comparator, direction] of [['category', 'text', 'ascending'], ['dueDate', 'date', 'descending'], ['loanCount', 'number', 'descending'], ['title', 'text', 'ascending']]) {
+    comparatorCalls = 0
+    const started = performance.now()
+    const view = resolve({ sort: [{ id: columnID, columnID, direction, comparator }] }, recordCount)
+    const elapsed = performance.now() - started
+    const calls = comparatorCalls
+    // Nulls last whatever the direction, then the comparator, then input order, comparing record pairs.
+    let pairwiseCalls = 0
+    const expected = records.map((record, index) => ({ value: getValue(record, columnID), index, id: record.id })).sort((left, right) => {
+      const leftNull = left.value === null
+      if (leftNull !== (right.value === null)) return leftNull ? 1 : -1
+      if (!leftNull) pairwiseCalls += 1
+      const compared = leftNull ? 0 : builtins[comparator](left.value, right.value)
+      return (direction === 'ascending' ? compared : -compared) || left.index - right.index
+    }).map((entry) => entry.id)
+    assert.deepEqual(view.rows.map((row) => row.id), expected, `sort ${columnID}`)
+    const distinctValues = new Set(records.map((record) => getValue(record, columnID)).filter((value) => value !== null)).size
+    // A column whose values repeat sorts its u distinct values once and checks u - 1 neighbors.
+    if (distinctValues * 2 <= recordCount) {
+      const bound = distinctValues * (Math.ceil(Math.log2(distinctValues)) + 2)
+      assert.ok(calls <= bound, `${columnID} sort made ${calls} comparator calls over ${distinctValues} distinct values`)
+    }
+    sorts.push({ columnID, comparator, distinctValues, comparatorCalls: calls, pairwiseComparatorCalls: pairwiseCalls, timingsMs: { sortAndReadAllRows: round(elapsed) } })
+  }
+  return { recordCount, search: { composing, initials }, sorts, status: 'passed' }
 }
 
 /**

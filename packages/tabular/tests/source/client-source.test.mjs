@@ -158,6 +158,28 @@ test('range materialization preflights bounds and preserves eager error discover
   assert.equal(reads, 0)
 })
 
+test('leaf cells are frozen own data properties in column order, including keys Object.prototype holds', () => {
+  // `__proto__`, `constructor` and `toString` name columns like any other key: no inherited setter runs.
+  const ids = ['constructor', '__proto__', 'toString', ...Array.from({ length: 40 }, (_, index) => `c${index}`)]
+  const record = Object.fromEntries([['id', 'r1'], ...ids.map((id, index) => [id, index])])
+  for (const cellMaterialization of ['eager', 'access-range']) {
+    const client = createClientTabularSource({
+      records: [record],
+      columnSchema: { revision: 0, columns: ids.map((id) => ({ id })), headers: [] },
+      getRowID: (item) => item.id,
+      getValue: (item, column) => item[column],
+      cellMaterialization,
+    })
+    const { cells } = client.resolve(request()).value.rows[0]
+    assert.equal(Object.getPrototypeOf(cells), Object.prototype)
+    assert.equal(Object.isFrozen(cells), true)
+    assert.deepEqual(Reflect.ownKeys(cells), ids)
+    ids.forEach((id, index) => assert.deepEqual(Object.getOwnPropertyDescriptor(cells, id), {
+      value: index, writable: false, enumerable: true, configurable: false,
+    }))
+  }
+})
+
 test('ISSUE-121: request getter failures stay typed and accepted fields are read once', () => {
   const stable = request()
   const accepted = resolveClientTabularRequest(source(), stable).value

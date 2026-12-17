@@ -639,16 +639,12 @@ function filterAndSortClientRecords<RecordValue>(
     filtered = next
   }
   if (query.sort.length === 0) return ok(filtered)
-  // Decorate, sort, undecorate: each sort value is read once per record and descriptor, and null
-  // placement is decided before the comparator runs, outside the direction negation.
+  // Each sort value is read once per record and descriptor. When the first descriptor's values repeat, they
+  // are ranked among their distinct values, so its comparator runs O(u log u) times instead of over record
+  // pairs. Later descriptors keep comparing the values of records the earlier ones tie, so their comparators
+  // see the same values as a pairwise sort. Null placement is decided outside the direction negation.
   const count = filtered.length
-  const rules: {
-    readonly descriptor: TabularSort
-    readonly policy: TabularComparisonPolicy
-    readonly values: TabularWireValue[]
-    readonly sign: 1 | -1
-    readonly nullsFirst: boolean
-  }[] = []
+  const rules: ClientSortRule[] = []
   for (const descriptor of query.sort) {
     const policy = getOwnPolicy(source.options.policies?.comparators, descriptor.comparator)
     if (policy === undefined) return fail('construction', 'missing-policy-key', 'Sort comparator policy is not registered.', { policy: descriptor.comparator })
@@ -658,20 +654,156 @@ function filterAndSortClientRecords<RecordValue>(
     } catch (error) {
       return policyFailure('getValue', error)
     }
-    rules.push({
-      descriptor,
-      policy,
-      values,
-      sign: descriptor.direction === 'ascending' ? 1 : -1,
-      nullsFirst: descriptor.nulls === 'first',
-    })
+    const rule = rules.length === 0 ? rankedSortRule(values, policy, descriptor) : ok(directSortRule(values, policy, descriptor))
+    if (!rule.ok) return rule
+    rules.push(rule.value)
+  }
+  const order = orderClientRecords(rules, count)
+  if (!order.ok) return order
+  const sorted = new Array<ClientRecordItem<RecordValue>>(count)
+  for (let index = 0; index < count; index += 1) sorted[index] = filtered[order.value[index]!]!
+  return ok(Object.freeze(sorted))
+}
+
+/** One sort descriptor over the filtered records: ascending ranks per record, or its values and comparator. */
+type ClientSortRule =
+  | { readonly ranks: Int32Array; readonly span: number }
+  | {
+      readonly ranks: null
+      readonly values: readonly TabularWireValue[]
+      readonly policy: TabularComparisonPolicy
+      readonly descriptor: TabularSort
+      readonly sign: 1 | -1
+      readonly nullsFirst: boolean
+    }
+
+function directSortRule(
+  values: readonly TabularWireValue[],
+  policy: TabularComparisonPolicy,
+  descriptor: TabularSort,
+): ClientSortRule {
+  return { ranks: null, values, policy, descriptor, sign: descriptor.direction === 'ascending' ? 1 : -1, nullsFirst: descriptor.nulls === 'first' }
+}
+
+// -0 keys apart from 0, so a comparator that tells them apart still sees both.
+const NEGATIVE_ZERO = Symbol('-0')
+// Ranking pays for one map operation per record; past this share of distinct values the comparator calls it
+// saves no longer outweigh it, and a column whose first values are all distinct stops early.
+const RANKED_DISTINCT_SHARE = 0.5
+const RANKED_PROBE = 1_024
+
+/**
+ * Ranks one descriptor's values: distinct non-null values (by SameValueZero, -0 apart) are sorted once with
+ * the comparator, values it calls equal share a rank, the direction reverses the ranks of non-null values,
+ * and nulls take the rank before or after all of them. Like a pairwise sort, the comparator meets every
+ * non-null value once two records hold one. O(n) reads and map operations plus O(u log u) comparator calls
+ * for u distinct values, O(n + u) space. Mostly distinct values return the direct rule instead.
+ */
+function rankedSortRule(
+  values: readonly TabularWireValue[],
+  policy: TabularComparisonPolicy,
+  descriptor: TabularSort,
+): TabularResult<ClientSortRule> {
+  const count = values.length
+  const ceiling = count * RANKED_DISTINCT_SHARE
+  const probe = count >= 4 * RANKED_PROBE ? RANKED_PROBE : -1
+  const slots = new Int32Array(count)
+  const distinct: TabularWireValue[] = []
+  const slotOf = new Map<unknown, number>()
+  let present = 0
+  for (let index = 0; index < count; index += 1) {
+    const value = values[index]
+    if (value === null || value === undefined) {
+      slots[index] = -1
+      continue
+    }
+    present += 1
+    const key = value === 0 && 1 / value < 0 ? NEGATIVE_ZERO : value
+    let slot = slotOf.get(key)
+    if (slot === undefined) {
+      slot = distinct.length
+      if (slot >= ceiling || (index === probe && slot === probe)) return ok(directSortRule(values, policy, descriptor))
+      slotOf.set(key, slot)
+      distinct.push(value)
+    }
+    slots[index] = slot
+  }
+  let failure: TabularResult<never> | null = null
+  const compare = (left: number, right: number): number => {
+    if (failure !== null) return 0
+    const value = comparePolicy(policy, distinct[left]!, distinct[right]!, descriptor)
+    if (typeof value === 'number') return value
+    failure = value
+    return 0
+  }
+  const unique = distinct.length
+  const byValue = new Array<number>(unique)
+  for (let slot = 0; slot < unique; slot += 1) byValue[slot] = slot
+  byValue.sort(compare)
+  const rankOfSlot = new Int32Array(unique)
+  let rank = unique === 0 ? 0 : 1
+  if (unique !== 0) rankOfSlot[byValue[0]!] = 1
+  for (let position = 1; position < unique; position += 1) {
+    if (compare(byValue[position - 1]!, byValue[position]!) !== 0) rank += 1
+    rankOfSlot[byValue[position]!] = rank
+  }
+  // One distinct value held by several records: a pairwise sort compares it with itself.
+  if (unique === 1 && present > 1) compare(0, 0)
+  if (failure !== null) return failure
+  // Ascending ranks run 1..rank; nulls take 0 or rank + 1 whatever the direction.
+  const descending = descriptor.direction !== 'ascending'
+  const nullRank = descriptor.nulls === 'first' ? 0 : rank + 1
+  const ranks = new Int32Array(count)
+  for (let index = 0; index < count; index += 1) {
+    const slot = slots[index]!
+    ranks[index] = slot < 0 ? nullRank : descending ? rank + 1 - rankOfSlot[slot]! : rankOfSlot[slot]!
+  }
+  return ok({ ranks, span: rank + 2 })
+}
+
+/** The comparator's finite result, or the failure its call or result is. */
+function comparePolicy(
+  policy: TabularComparisonPolicy,
+  left: TabularWireValue,
+  right: TabularWireValue,
+  descriptor: TabularSort,
+): number | TabularResult<never> {
+  let value: number
+  try {
+    value = policy(left, right, descriptor)
+  } catch (error) {
+    return policyFailure(descriptor.comparator, error)
+  }
+  return Number.isFinite(value) ? value : fail('transition-rejection', 'source-policy-failed', 'Comparator policies must return finite numbers.')
+}
+
+/**
+ * Record order by the rules, ties in input order. A single ranked rule whose rank and index fit one safe
+ * integer sorts those keys natively as numbers; otherwise the rules compare per pair, later rules only
+ * for records the earlier ones tie.
+ */
+function orderClientRecords(rules: readonly ClientSortRule[], count: number): TabularResult<ArrayLike<number>> {
+  const only = rules.length === 1 ? rules[0]! : null
+  if (only !== null && only.ranks !== null && only.span * count <= Number.MAX_SAFE_INTEGER) {
+    const ranks = only.ranks
+    const keys = new Float64Array(count)
+    for (let index = 0; index < count; index += 1) keys[index] = ranks[index]! * count + index
+    keys.sort()
+    const order = new Uint32Array(count)
+    for (let index = 0; index < count; index += 1) order[index] = keys[index]! % count
+    return ok(order)
   }
   const order = new Array<number>(count)
   for (let index = 0; index < count; index += 1) order[index] = index
-  let comparisonFailure: TabularResult<never> | null = null
+  let failure: TabularResult<never> | null = null
   order.sort((left, right) => {
-    if (comparisonFailure !== null) return 0
+    if (failure !== null) return 0
     for (const rule of rules) {
+      if (rule.ranks !== null) {
+        const difference = rule.ranks[left]! - rule.ranks[right]!
+        if (difference !== 0) return difference
+        continue
+      }
       const leftValue = rule.values[left]
       const rightValue = rule.values[right]
       const leftNull = leftValue === null || leftValue === undefined
@@ -679,25 +811,16 @@ function filterAndSortClientRecords<RecordValue>(
         if (leftNull && (rightValue === null || rightValue === undefined)) continue
         return leftNull === rule.nullsFirst ? -1 : 1
       }
-      let value: number
-      try {
-        value = rule.policy(leftValue, rightValue, rule.descriptor)
-      } catch (error) {
-        comparisonFailure = policyFailure(rule.descriptor.comparator, error)
-        return 0
-      }
-      if (!Number.isFinite(value)) {
-        comparisonFailure = fail('transition-rejection', 'source-policy-failed', 'Comparator policies must return finite numbers.')
+      const value = comparePolicy(rule.policy, leftValue, rightValue, rule.descriptor)
+      if (typeof value !== 'number') {
+        failure = value
         return 0
       }
       if (value !== 0) return rule.sign * Math.sign(value)
     }
     return left - right
   })
-  if (comparisonFailure !== null) return comparisonFailure
-  const sorted = new Array<ClientRecordItem<RecordValue>>(count)
-  for (let index = 0; index < count; index += 1) sorted[index] = filtered[order[index]!]!
-  return ok(Object.freeze(sorted))
+  return failure ?? ok(order)
 }
 
 interface ClientRecordItem<RecordValue> {
@@ -1079,7 +1202,7 @@ function createClientLeafRow<RecordValue>(
   item: ClientRecordItem<RecordValue>,
   columns: readonly TabularColumnDefinition[],
 ): TabularResult<TabularResolvedRow> {
-  const cells: Record<string, TabularWireValue> = {}
+  const cells: Record<string, TabularWireValue> = { ...leafCellTemplate(columns) }
   for (const column of columns) {
     let value: TabularWireValue
     if (!source.staticColumnIDs.has(column.id)) value = null
@@ -1090,13 +1213,29 @@ function createClientLeafRow<RecordValue>(
       }
     const normalized = normalizeWireValue(value, source.limits)
     if (!normalized.ok) return normalized
-    defineCell(cells, column.id, normalized.value)
+    cells[column.id] = normalized.value
   }
   return ok(Object.freeze({ kind: 'leaf', id: item.rowID, cells: Object.freeze(cells) }))
 }
 
 function defineCell(cells: Record<string, TabularWireValue>, id: string, value: TabularWireValue): void {
   Object.defineProperty(cells, id, { value, enumerable: true, configurable: true })
+}
+
+// One template per column list holds every key as an own null data property. A leaf record copies it and
+// assigns values to keys it already owns, which never reaches an inherited setter (`__proto__` included) and
+// keeps fast properties at any column count, then freezes to the descriptors a definition per key leaves.
+const leafCellTemplates = new WeakMap<readonly TabularColumnDefinition[], Readonly<Record<string, TabularWireValue>>>()
+
+function leafCellTemplate(columns: readonly TabularColumnDefinition[]): Readonly<Record<string, TabularWireValue>> {
+  let template = leafCellTemplates.get(columns)
+  if (template === undefined) {
+    const cells: Record<string, TabularWireValue> = {}
+    for (const column of columns) Object.defineProperty(cells, column.id, { value: null, writable: true, enumerable: true, configurable: true })
+    template = cells
+    leafCellTemplates.set(columns, template)
+  }
+  return template
 }
 
 function normalizeRequest(request: TabularRequest, limits: TabularLimits): TabularResult<TabularRequest> {
@@ -1281,6 +1420,11 @@ function hasCellValue(
 }
 
 function normalizeWireValue(value: unknown, limits: TabularLimits): TabularResult<TabularWireValue> {
+  // A scalar within the ceilings is its own normal form; only structured values need the traversal state.
+  if (limits.maxQueryValueNodes >= 1 && limits.maxQueryValueDepth >= 0) {
+    if (value === null || typeof value === 'boolean' || (typeof value === 'number' && Number.isFinite(value))) return ok(value)
+    if (typeof value === 'string' && value.length <= limits.maxQueryValueCodeUnits) return ok(value)
+  }
   let nodes = 0
   let codeUnits = 0
   const stack = new WeakSet<object>()

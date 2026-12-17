@@ -296,6 +296,40 @@ test('Q5: comparator and value-read failures stay typed and a non-finite result 
   assert.equal(missing.error.code, 'missing-policy-key')
 })
 
+test('Q5: a repeating first sort descriptor compares its distinct values, not every record pair', () => {
+  // 4,000 records over five distinct names and nulls; -0 and 0 stay apart for a comparator that tells them apart.
+  const names = ['b', null, 'a', 'c', 'a', 'b', 0, -0]
+  const records = Array.from({ length: 4_000 }, (_, index) => ({ id: `r${index}`, name: names[index % names.length], score: (index * 7) % 11 }))
+  const order = { a: 1, b: 2, c: 3 }
+  const key = (value) => typeof value === 'number' ? (Object.is(value, -0) ? 4 : 5) : order[value]
+  let calls = 0
+  const comparators = { ...createTabularComparators({ locale: 'en' }), probe: (left, right) => { calls += 1; return key(left) - key(right) } }
+  const source = sortSource(records, { count: 0 }, comparators)
+  const request = sortRequest([rule('name', 'descending', 'probe'), rule('score', 'ascending', 'number')], {
+    access: { kind: 'page', page: 1, itemsPerPage: records.length },
+  })
+  const response = resolveClientTabularRequest(source, request)
+  assert.equal(response.ok, true)
+  // A pairwise reference: nulls last whatever the direction, names descending, scores ascending, then input order.
+  const expected = records.map((record, index) => ({ record, index })).sort((left, right) => {
+    const leftNull = left.record.name === null
+    if (leftNull !== (right.record.name === null)) return leftNull ? 1 : -1
+    return (leftNull ? 0 : key(right.record.name) - key(left.record.name))
+      || left.record.score - right.record.score
+      || left.index - right.index
+  }).map(({ record }) => record.id)
+  assert.deepEqual(ids(response), expected)
+  // Five distinct values: a sort of five plus four neighbor checks, far below one call per record.
+  assert.ok(calls > 0 && calls <= 20, `${calls} comparator calls`)
+
+  // A single distinct value held by several records still meets the comparator, as a pairwise sort compares it.
+  const same = records.map((record) => ({ ...record, name: 'x' }))
+  const throwing = { ...comparators, probe: () => { throw new Error('boom') } }
+  assert.equal(resolveClientTabularRequest(sortSource(same, { count: 0 }, throwing), sortRequest([rule('name', 'ascending', 'probe')])).error.code, 'source-policy-failed')
+  const absent = records.map((record) => ({ ...record, name: null }))
+  assert.equal(resolveClientTabularRequest(sortSource(absent, { count: 0 }, throwing), sortRequest([rule('name', 'ascending', 'probe')])).ok, true)
+})
+
 test('Q5: built-in predicates drive a client filter end to end', () => {
   const source = createClientTabularSource({
     records: sortRecords,

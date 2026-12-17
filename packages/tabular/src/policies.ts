@@ -215,8 +215,21 @@ function compile(
     if (query === null || typeof query !== 'object' || typeof query.text !== 'string' || !Array.isArray(query.columnIDs)) throw invalid(kind)
     const columnIDs = query.columnIDs as readonly string[]
     const matchers = query.text.split(/\s+/u).filter(Boolean).map((term) => createTextMatcher(term, matchOptions))
-    // Every term must match some listed column.
-    return (record, getValue) => matchers.every((matcher) => columnIDs.some((columnID) => matches(matcher, getValue(record, columnID))))
+    // Every term must match some listed column. Plain loops keep the per-record test free of closures;
+    // like `some`, the column loop skips the holes of a sparse list.
+    return (record, getValue) => {
+      for (const matcher of matchers) {
+        let found = false
+        for (let index = 0; index < columnIDs.length; index += 1) {
+          if (index in columnIDs && matches(matcher, getValue(record, columnIDs[index]!))) {
+            found = true
+            break
+          }
+        }
+        if (!found) return false
+      }
+      return true
+    }
   }
   const columnID = descriptor.columnID
   if (columnID === undefined) throw invalid(kind)

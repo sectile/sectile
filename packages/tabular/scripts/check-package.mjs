@@ -66,7 +66,9 @@ for (const path of await files('dist')) {
 // (docs/decisions/tabular-async-first-budgets.md). The window block cache keeping the block of the cursor and
 // edit rows of a grid, and the empty viewport that keeps the block it asks for, bring it to 319,272 bytes, and the
 // splice that replaces a gap with the rows of a block (one patch for each run of removed and added entries) to 319,911.
-const javascriptByteCeiling = 319_950
+// The rank-based client sort (unique values compared once, then native ordering of packed rank keys), the leaf cell
+// templates and the closure-free search predicate bring it to 323,305 bytes.
+const javascriptByteCeiling = 323_400
 assert.ok(javascriptBytes < javascriptByteCeiling, `JavaScript footprint ${javascriptBytes} exceeds the ${javascriptByteCeiling}-byte ceiling`)
 
 const evidence = {
