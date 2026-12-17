@@ -6,6 +6,8 @@ type Step = 'native' | 'validate' | 'invalid' | 'send' | 'submit' | 'done' | 'ed
 
 const emit = defineEmits<{ trace: [step: Step, detail: string] }>()
 let previous: FormState | undefined
+// Set by the native submit, so the statuses that follow read as the steps of that submission.
+let attempting = false
 const { schema, bindings: formHandlers } = defineFormHandlers({
   schema: object({
     quantity: pipe(
@@ -20,26 +22,41 @@ const { schema, bindings: formHandlers } = defineFormHandlers({
   },
   events: {
     submit(event) {
+      attempting = true
       emit('trace', 'native', `${event.type} / ${event.submitter?.textContent?.trim() ?? '제출'}`)
     },
     reset() {
+      attempting = false
       emit('trace', 'reset', '입력값과 검증 상태를 초기화함')
     },
     stateChange(current) {
       const from = previous ? `${previous.validation.status} / ${previous.submission.status}` : '폼 초기화 전'
       const to = `${current.validation.status} / ${current.submission.status}`
+      const step = stepOf(current, previous)
       previous = current
       const summary = `${from} → ${to}`
-      emit('trace', stepOf(current), current.dirty ? `${summary} / 입력 변경됨` : summary)
+      emit('trace', step, current.dirty ? `${summary} / 입력 변경됨` : summary)
     },
   },
 })
 
-function stepOf({ validation, submission }: FormState): Step {
-  if (validation.status === 'validating') return 'validate'
-  if (validation.status === 'invalid') return 'invalid'
-  if (submission.status === 'submitting') return 'send'
-  return submission.status === 'succeeded' ? 'done' : 'edit'
+// Typing changes the state too, and revalidates as it goes. Only a status that changed during a submit attempt is a step
+// of the submission; everything else is editing.
+function stepOf({ validation, submission }: FormState, before: FormState | undefined): Step {
+  if (!attempting) return 'edit'
+  const validationChanged = validation.status !== before?.validation.status
+  const submissionChanged = submission.status !== before?.submission.status
+  if (validationChanged && validation.status === 'validating') return 'validate'
+  if (validationChanged && validation.status === 'invalid') {
+    attempting = false
+    return 'invalid'
+  }
+  if (submissionChanged && submission.status === 'submitting') return 'send'
+  if (submissionChanged && submission.status !== 'idle') {
+    attempting = false
+    return submission.status === 'succeeded' ? 'done' : 'edit'
+  }
+  return 'edit'
 }
 </script>
 

@@ -41,8 +41,18 @@ function selectTarget(value: string) {
 
 async function prepareReport(title: string, { signal }: { signal: AbortSignal }) {
   const fail = props.failPreparation
-  await new Promise(resolve => setTimeout(resolve, 1500))
-  signal.throwIfAborted()
+  await new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', abort)
+      resolve()
+    }, 1500)
+    function abort() {
+      clearTimeout(timer)
+      reject(signal.reason)
+    }
+    if (signal.aborted) abort()
+    else signal.addEventListener('abort', abort, { once: true })
+  })
   if (fail) throw new Error('보고서 준비에 실패했습니다.')
   return `${title}.txt`
 }

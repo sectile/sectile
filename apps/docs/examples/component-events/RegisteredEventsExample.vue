@@ -12,7 +12,7 @@ const projectHandlers = defineComponentHandlers('ProjectChoice', {
 })
 
 function traceExpanded(open: boolean) {
-  emit('trace', open ? 'expand' : 'collapse',`${open} / ${open ? '목록 열림' : '목록 닫힘'}`)
+  emit('trace', open ? 'expand' : 'collapse', `${open} / ${open ? '목록 열림' : '목록 닫힘'}`)
 }
 </script>
 

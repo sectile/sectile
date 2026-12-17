@@ -24,7 +24,7 @@ export interface EventFlow {
   readonly others?: readonly FlowEvent[]
 }
 
-const status = 'status-change'
+const status = 'statusChange'
 
 export const actionEventFlow: EventFlow = {
   start: {
@@ -99,7 +99,7 @@ export const formEventFlow: EventFlow = {
     state: 'editing',
     label: '입력 중',
     next: [{
-      events: [{ id: 'native', name: '@submit' }],
+      events: [{ id: 'native', name: 'submit', hint: 'events.submit, 브라우저 submit' }],
       to: {
         state: 'validating',
         label: '검증 중',
@@ -116,7 +116,7 @@ export const formEventFlow: EventFlow = {
               label: '제출 중',
               passing: true,
               next: [{
-                events: [{ id: 'submit', name: 'submit()', hint: '검증한 values' }, { id: 'done', name: 'stateChange', hint: 'submission: succeeded' }],
+                events: [{ id: 'submit', name: 'submit', hint: '콜백, 검증한 values' }, { id: 'done', name: 'stateChange', hint: 'submission: succeeded' }],
                 to: { state: 'succeeded', label: '제출 완료', next: [{ events: [reset], to: { state: 'editing', label: '입력 중' } }] },
               }],
             },

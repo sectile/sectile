@@ -39,7 +39,8 @@ function record(id: string, detail: string) {
   entries.value = [...entries.value.slice(-11), { sequence: ++sequence, id, detail }]
   const { taken, received } = position.value
   const last = taken.at(-1)
-  if (last?.events.some(event => event.id === id) && !received.has(id)) {
+  // An event the current transition already received only updates its payload; it does not start the path again.
+  if (last?.events.some(event => event.id === id)) {
     position.value = { taken, received: new Map(received).set(id, detail) }
     return
   }
