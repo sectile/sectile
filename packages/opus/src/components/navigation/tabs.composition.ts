@@ -11,7 +11,7 @@ import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/cont
 import { useMessages } from '../shared/opus.messages'
 import UIItemIcon from '../shared/UIItemIcon.vue'
 import DocumentTabList from './DocumentTabList.vue'
-import TabStrip, { type TabsAlign, type TabsOverflow } from './TabStrip.vue'
+import TabStrip, { type TabsDistribute, type TabsOverflow } from './TabStrip.vue'
 import { navigationMessages } from './navigation.messages'
 
 type StepperActionSlotProps = { readonly targetValue: string | null }
@@ -145,14 +145,22 @@ type TabbedRoot = typeof TabsRoot | typeof StepperRoot
 type PanelSlots = { panel?(state: { item: TabbedItem }): VNodeChild }
 type NextLabelSlot = { 'next-label'?(state: Pick<StepperActionSlotProps, 'targetValue'>): VNodeChild }
 type BarState = Pick<TabsRootSlotProps, 'disabled' | 'readonly'>
-// `start` belongs to the horizontal tab bar; the document variant has only `actions`.
-type DocumentSlots = { start?(state: BarState): VNodeChild; actions?(state: BarState): VNodeChild; empty?(): VNodeChild }
+type TabSlot = { tab?(state: { item: TabbedItem; selected: boolean; disabled: boolean }): VNodeChild }
+// `start` and `end` belong to the horizontal tab bar; `actions` is the document variant's end slot and an alias of `end`.
+type DocumentSlots = {
+  start?(state: BarState): VNodeChild
+  end?(state: BarState): VNodeChild
+  actions?(state: BarState): VNodeChild
+  empty?(): VNodeChild
+}
 type DocumentProps = {
   variant?: 'segmented' | 'document'
-  /** What a horizontal tab list does when its tabs do not fit: scroll with faded edges, scroll with buttons, or wrap into rows. */
+  /** What a horizontal tab list does when its tabs do not fit: scroll with faded edges, or wrap into rows (the row of the selected tab last). */
   overflow?: TabsOverflow
-  /** Where the tabs sit between the `start` and `actions` slots. */
-  align?: TabsAlign
+  /** Adds previous and next buttons to a scrolling tab list; the list still scrolls and fades. */
+  scrollButtons?: boolean
+  /** How the tabs share the width, as `justify-content` does, or `equal` and `grow` to fill it. */
+  distribute?: TabsDistribute
 }
 // The document tab strip is Opus presentation, so these two requests are Opus events.
 type DocumentEvents = {
@@ -166,7 +174,7 @@ type ComposedTabs<Root extends TabbedRoot> = new () => Omit<InstanceType<Root>, 
     size?: ControlSize
     unmountOnExit?: boolean
   } & (Root extends typeof StepperRoot ? object : DocumentProps)
-  $slots: PanelSlots & (Root extends typeof StepperRoot ? NextLabelSlot : DocumentSlots)
+  $slots: PanelSlots & (Root extends typeof StepperRoot ? NextLabelSlot : DocumentSlots & TabSlot)
 }
 
 const TabbedPanel = defineComponent({
@@ -193,9 +201,10 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
       size: controlSizeProp,
       unmountOnExit: Boolean,
       overflow: { type: String as PropType<TabsOverflow>, default: 'scroll' },
-      align: { type: String as PropType<TabsAlign>, default: 'start' },
+      scrollButtons: Boolean,
+      distribute: { type: String as PropType<TabsDistribute>, default: 'start' },
     },
-    slots: Object as SlotsType<PanelSlots & NextLabelSlot & DocumentSlots>,
+    slots: Object as SlotsType<PanelSlots & TabSlot & NextLabelSlot & DocumentSlots>,
     setup(props, { attrs, slots }) {
       const messages = useMessages('navigation', navigationMessages)
       return () => {
@@ -215,18 +224,23 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
           disabledItems,
         }, {
           default: (state: TabsRootSlotProps) => {
-            const tabList = () => h(parts.list, { label, ...(props.size && controlRecipe({ size: props.size }).root) }, () => [
-              ...items.map((item, index) => h(parts.trigger, {
+            // A vertical list has no bar: its tabs stack beside the panel.
+            const barred = parts.document && bindings['orientation'] !== 'vertical'
+            // Wrapped rows are held apart by a break after each tab, which the strip switches on where a row ends.
+            const rowBreaks = barred && props.overflow === 'wrap'
+            const tabList = () => h(parts.list, { label, ...(props.size && controlRecipe({ size: props.size }).root) }, () => items.flatMap((item, index) => [
+              h(parts.trigger, {
                 key: item.value, value: item.value,
                 // A step before the selected one is complete; the stylesheet reads this marker instead of looking ahead to the selected sibling.
                 'data-opus-complete': parts.actions && index < values.indexOf(state.value) ? '' : undefined,
                 ...interactionStyleAttributes({ selected: state.value === item.value, readonly: state.readonly, disabled: state.disabled }),
-              }, () => item.icon
-                ? h('span', { class: 'opus-tabbed-item__label' }, [h(UIItemIcon, { icon: item.icon }), item.label]) : item.label)),
-            ])
+              }, () => slots.tab
+                ? slots.tab({ item, selected: state.value === item.value, disabled: state.disabled || disabledItems.includes(item.value) })
+                : item.icon
+                  ? h('span', { class: 'opus-tabbed-item__label' }, [h(UIItemIcon, { icon: item.icon }), item.label]) : item.label),
+              ...(rowBreaks ? [h('span', { key: `${item.value}:break`, class: 'opus-tabs__break', 'aria-hidden': 'true' })] : []),
+            ]))
             const bar: BarState = { disabled: state.disabled, readonly: state.readonly }
-            // A vertical list has no bar: its tabs stack beside the panel.
-            const barred = parts.document && bindings['orientation'] !== 'vertical'
             return [
             documentTabs ? h(DocumentTabList, {
               items, active: state.value, label: label as string | undefined, disabledItems, size: props.size,
@@ -234,11 +248,12 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
               onClose: onClose as ((value: string) => void) | undefined,
               onReorder: onReorder as ((values: readonly string[]) => void) | undefined,
             }, { actions: slots.actions }) : barred ? h(TabStrip, {
-              overflow: props.overflow, align: props.align, active: state.value, size: props.size,
+              overflow: props.overflow, distribute: props.distribute, scrollButtons: props.scrollButtons,
+              active: state.value, count: items.length, size: props.size,
             }, {
               default: tabList,
               ...(slots.start ? { start: () => slots.start?.(bar) } : {}),
-              ...(slots.actions ? { actions: () => slots.actions?.(bar) } : {}),
+              ...(slots.end || slots.actions ? { end: () => (slots.end ?? slots.actions)?.(bar) } : {}),
             }) : tabList(),
             ...(documentTabs && !items.length ? [h('div', { class: 'opus-document-tabs__empty' }, [slots.empty?.()])] : []),
             ...items.map(item => h(TabbedPanel, {

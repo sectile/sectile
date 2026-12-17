@@ -586,7 +586,7 @@
   }
 }
 
-/* The tab bar holds the tab list between the start content and the actions. */
+/* The tab bar holds the tab list between the start content and the end content. */
 .opus-tabs__bar {
   --opus-tabs-fade-size: 2rem;
 
@@ -600,7 +600,7 @@
 }
 
 .opus-tabs__start,
-.opus-tabs__actions {
+.opus-tabs__end {
   display: flex;
   flex: none;
   align-items: center;
@@ -608,7 +608,11 @@
 }
 
 .opus-tabs__start { padding-inline-end: var(--opus-space-sm); }
-.opus-tabs__actions { padding-inline-start: var(--opus-space-sm); margin-inline-start: auto; }
+.opus-tabs__end { padding-inline-start: var(--opus-space-sm); }
+
+/* A break only holds a wrapped row apart; the strip switches it on where a row ends. */
+.opus-tabs__break { display: none; }
+.opus-tabs__break[data-break] { display: block; flex: 0 0 100%; block-size: 0; }
 
 .opus-tabs__strip {
   display: flex;
@@ -639,8 +643,23 @@
   max-inline-size: none;
 }
 
-.opus-tabs__bar[data-align="center"] .opus-tabs__viewport > [data-part="list"] { justify-content: safe center; }
-.opus-tabs__bar[data-align="end"] .opus-tabs__viewport > [data-part="list"] { justify-content: safe flex-end; }
+/* Distribution works as justify-content does; equal and grow make the tabs fill the width. */
+.opus-tabs__bar[data-distribute="center"] .opus-tabs__viewport > [data-part="list"] { justify-content: safe center; }
+.opus-tabs__bar[data-distribute="end"] .opus-tabs__viewport > [data-part="list"] { justify-content: safe flex-end; }
+.opus-tabs__bar[data-distribute="between"] .opus-tabs__viewport > [data-part="list"] { justify-content: space-between; }
+.opus-tabs__bar[data-distribute="around"] .opus-tabs__viewport > [data-part="list"] { justify-content: space-around; }
+.opus-tabs__bar[data-distribute="evenly"] .opus-tabs__viewport > [data-part="list"] { justify-content: space-evenly; }
+
+.opus-tabs__bar[data-distribute="equal"] .opus-tabs__viewport > [data-part="list"] > [role="tab"] {
+  flex: 1 1 0;
+  min-inline-size: max-content;
+  justify-content: center;
+}
+
+.opus-tabs__bar[data-distribute="grow"] .opus-tabs__viewport > [data-part="list"] > [role="tab"] {
+  flex: 1 0 auto;
+  justify-content: center;
+}
 
 /* Wrapping shows every tab in rows, so nothing scrolls and nothing fades. */
 .opus-tabs__bar[data-overflow="wrap"] .opus-tabs__viewport {
@@ -654,20 +673,44 @@
   max-inline-size: 100%;
 }
 
+/* Scroll buttons sit at the strip edges, over the faded part, and keep the strip scrollable. */
+.opus-tabs__strip { position: relative; }
+
 .opus-tabs__navigator {
+  position: absolute;
+  inset-block: 0;
+  z-index: 1;
   display: inline-grid;
-  flex: none;
   place-items: center;
-  inline-size: var(--opus-control-size-height, var(--opus-control-height-sm));
+  inline-size: 1.75rem;
+  margin: 0;
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--opus-color-text-muted);
   cursor: pointer;
 
-  & > svg { inline-size: 0.875rem; block-size: 0.875rem; }
+  &[data-edge="start"] { inset-inline-start: 0; }
+  &[data-edge="end"] { inset-inline-end: 0; }
+
+  /* The chip is drawn behind the arrow, so the tabs underneath fade out instead of showing through. */
+  &::before {
+    content: "";
+    position: absolute;
+    inset-block: 0.25rem;
+    inset-inline: 0.125rem;
+    border-radius: var(--opus-radius-sm);
+    background: var(--opus-color-surface);
+    box-shadow: 0 0 0.75rem 0.5rem var(--opus-color-surface);
+  }
+
+  & > svg {
+    position: relative;
+    inline-size: 0.875rem;
+    block-size: 0.875rem;
+  }
+
   &:dir(rtl) > svg { scale: -1 1; }
-  &[aria-disabled="true"] { opacity: 0.4; cursor: var(--opus-input-state-cursor, not-allowed); }
 
   &:focus-visible {
     outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
@@ -675,13 +718,10 @@
   }
 
   @media (hover: hover) {
-    &:not([aria-disabled="true"]):hover {
-      background: var(--opus-color-surface-hover);
-      color: var(--opus-color-text);
-    }
+    &:hover { color: var(--opus-color-text); }
+    &:hover::before { background: var(--opus-color-surface-hover); }
   }
 }
-
 :where([data-scope="toggle-group"][data-part="item"]) {
   display: inline-flex;
   align-items: center;

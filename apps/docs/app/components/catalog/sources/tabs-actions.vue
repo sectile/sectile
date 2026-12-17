@@ -12,9 +12,9 @@ const documents = [
 <template>
   <UITabs v-model="tab" :items="documents" label="문서 상태">
     <template #start>
-      <strong>제품 소개</strong>
+      <UIButton size="sm" variant="ghost">전체 보기</UIButton>
     </template>
-    <template #actions>
+    <template #end>
       <UIButton size="sm" variant="outline">공유</UIButton>
       <UIButton size="sm">새 문서</UIButton>
     </template>

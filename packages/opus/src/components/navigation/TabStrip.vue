@@ -7,17 +7,20 @@ import { NextIcon, PreviousIcon } from '../shared/icons'
 import { useMessages } from '../shared/opus.messages'
 import { navigationMessages } from './navigation.messages'
 
-export type TabsOverflow = 'scroll' | 'buttons' | 'wrap'
-export type TabsAlign = 'start' | 'center' | 'end'
+export type TabsOverflow = 'scroll' | 'wrap'
+export type TabsDistribute = 'start' | 'center' | 'end' | 'between' | 'around' | 'evenly' | 'equal' | 'grow'
 
 const props = defineProps<{
   overflow: TabsOverflow
-  align: TabsAlign
+  distribute: TabsDistribute
+  scrollButtons: boolean
   /** Value of the selected tab, which the strip keeps in view. */
   active: string
+  /** Number of tabs, so the strip arranges rows again when tabs come or go. */
+  count: number
   size?: ControlSize | undefined
 }>()
-defineSlots<{ default(): VNodeChild; start?(): VNodeChild; actions?(): VNodeChild }>()
+defineSlots<{ default(): VNodeChild; start?(): VNodeChild; end?(): VNodeChild }>()
 
 const direction = useHostDirection()
 const messages = useMessages('navigation', navigationMessages)
@@ -26,21 +29,18 @@ const viewportRef = useTemplateRef<HTMLDivElement>('viewport')
 const viewport = computed(() => typeof HTMLElement !== 'undefined' && viewportRef.value instanceof HTMLElement ? viewportRef.value : null)
 const area = useScrollArea(viewport)
 const rtl = computed(() => direction.value === 'rtl')
-const scrolls = computed(() => props.overflow !== 'wrap')
-const overflowing = computed(() => scrolls.value && area.state.value.scrollWidth - area.state.value.width > 1)
+const wraps = computed(() => props.overflow === 'wrap')
+const overflowing = computed(() => !wraps.value && area.state.value.scrollWidth - area.state.value.width > 1)
 // Physical edges: x is measured from the visual left in both directions.
-const atStart = computed(() => area.state.value.atEdge[rtl.value ? 'right' : 'left'])
-const atEnd = computed(() => area.state.value.atEdge[rtl.value ? 'left' : 'right'])
-const fadeLeft = computed(() => props.overflow === 'scroll' && overflowing.value && !area.state.value.atEdge.left)
-const fadeRight = computed(() => props.overflow === 'scroll' && overflowing.value && !area.state.value.atEdge.right)
+const atLeft = computed(() => area.state.value.atEdge.left)
+const atRight = computed(() => area.state.value.atEdge.right)
+const canGoBack = computed(() => overflowing.value && !(rtl.value ? atRight.value : atLeft.value))
+const canGoForward = computed(() => overflowing.value && !(rtl.value ? atLeft.value : atRight.value))
 
 function reveal() {
   const selected = viewport.value?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
   area.scrollToElement(selected ?? null, { axis: 'horizontal' })
 }
-
-onMounted(reveal)
-watch(() => props.active, reveal, { flush: 'post' })
 
 function showMore(step: -1 | 1) {
   const { width } = area.state.value
@@ -50,32 +50,87 @@ function showMore(step: -1 | 1) {
 // A mouse wheel moves a strip that only scrolls sideways, until the strip reaches its edge.
 function onWheel(event: WheelEvent) {
   if (!overflowing.value || event.ctrlKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return
-  const { atEdge } = area.state.value
   // Wheel down moves toward the end of the strip, which is the left in right-to-left text.
   const left = event.deltaY * (rtl.value ? -1 : 1)
-  if (left > 0 ? atEdge.right : atEdge.left) return
+  if (left > 0 ? atRight.value : atLeft.value) return
   event.preventDefault()
   area.scrollBy({ left })
 }
+
+/**
+ * Wrapped tabs form rows. The row holding the selected tab goes last, next to the panel, and each row keeps its tabs:
+ * the rows are measured in their natural order, then `order` and a forced break after every row but the last hold them.
+ */
+function arrange() {
+  const list = viewport.value?.firstElementChild
+  // `viewport` is a DOM element only where a DOM exists, so its child is one too.
+  if (!list) return
+  const tabs = Array.from(list.querySelectorAll<HTMLElement>(':scope > [role="tab"]'))
+  const breakAfter = (tab: HTMLElement) => {
+    const next = tab.nextElementSibling
+    return next instanceof HTMLElement && next.classList.contains('opus-tabs__break') ? next : null
+  }
+  // Back to the natural order, so the rows are measured as the tabs flow.
+  for (const tab of tabs) {
+    tab.style.removeProperty('order')
+    const line = breakAfter(tab)
+    line?.style.removeProperty('order')
+    if (line) delete line.dataset['break']
+  }
+  if (!wraps.value) return
+  const rows: HTMLElement[][] = []
+  let top = Number.NaN
+  for (const tab of tabs) {
+    if (tab.offsetTop !== top) {
+      rows.push([])
+      top = tab.offsetTop
+    }
+    rows[rows.length - 1]?.push(tab)
+  }
+  const selected = rows.findIndex(row => row.some(tab => tab.getAttribute('aria-selected') === 'true'))
+  const last = selected < 0 ? rows.length - 1 : selected
+  rows.forEach((row, index) => {
+    const order = String(index === selected ? rows.length : index)
+    row.forEach((tab, position) => {
+      tab.style.order = order
+      const line = breakAfter(tab)
+      if (!line) return
+      line.style.order = order
+      if (position === row.length - 1 && index !== last) line.dataset['break'] = ''
+      else delete line.dataset['break']
+    })
+  })
+}
+
+onMounted(() => {
+  reveal()
+  arrange()
+})
+watch(() => props.active, () => {
+  reveal()
+  arrange()
+}, { flush: 'post' })
+watch([() => props.overflow, () => props.count, () => area.state.value.width], arrange, { flush: 'post' })
 </script>
 
 <template>
-  <div class="opus-tabs__bar" :data-overflow="overflow" :data-align="align" :dir="direction" v-bind="size && controlRecipe({ size }).root">
+  <div class="opus-tabs__bar" :data-overflow="overflow" :data-distribute="distribute" :dir="direction"
+    v-bind="size && controlRecipe({ size }).root">
     <div v-if="$slots['start']" class="opus-tabs__start"><slot name="start" /></div>
     <div class="opus-tabs__strip">
-      <button v-if="overflow === 'buttons' && overflowing" type="button" class="opus-tabs__navigator"
-        :aria-label="messages.previousTab" :aria-disabled="atStart" tabindex="-1" @click="atStart || showMore(-1)">
+      <button v-if="scrollButtons && canGoBack" type="button" class="opus-tabs__navigator" data-edge="start"
+        :aria-label="messages.previousTab" tabindex="-1" @click="showMore(-1)">
         <PreviousIcon aria-hidden="true" />
       </button>
-      <div ref="viewport" class="opus-tabs__viewport" :data-fade-left="fadeLeft || undefined" :data-fade-right="fadeRight || undefined"
-        @wheel="onWheel">
+      <div ref="viewport" class="opus-tabs__viewport" :data-fade-left="(overflowing && !atLeft) || undefined"
+        :data-fade-right="(overflowing && !atRight) || undefined" @wheel="onWheel">
         <slot />
       </div>
-      <button v-if="overflow === 'buttons' && overflowing" type="button" class="opus-tabs__navigator"
-        :aria-label="messages.nextTab" :aria-disabled="atEnd" tabindex="-1" @click="atEnd || showMore(1)">
+      <button v-if="scrollButtons && canGoForward" type="button" class="opus-tabs__navigator" data-edge="end"
+        :aria-label="messages.nextTab" tabindex="-1" @click="showMore(1)">
         <NextIcon aria-hidden="true" />
       </button>
     </div>
-    <div v-if="$slots['actions']" class="opus-tabs__actions"><slot name="actions" /></div>
+    <div v-if="$slots['end']" class="opus-tabs__end"><slot name="end" /></div>
   </div>
 </template>

@@ -1,5 +1,7 @@
 <script setup lang="ts">
-const { align = 'start' } = defineProps<{ align?: 'start' | 'center' | 'end' }>()
+type Distribute = 'start' | 'center' | 'end' | 'between' | 'around' | 'evenly' | 'equal' | 'grow'
+
+const { distribute = 'start' } = defineProps<{ distribute?: Distribute }>()
 const tab = defineModel<string>({ default: 'daily' })
 
 const periods = [
@@ -10,7 +12,7 @@ const periods = [
 </script>
 
 <template>
-  <UITabs v-model="tab" :items="periods" :align label="집계 기간">
+  <UITabs v-model="tab" :items="periods" :distribute label="집계 기간">
     <template #panel>
       <!-- 선택한 기간의 집계를 이곳에 둡니다. -->
       <WireframePlaceholder block size="sm" />
