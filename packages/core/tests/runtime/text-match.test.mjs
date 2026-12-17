@@ -81,6 +81,34 @@ test('standalone jamo before a syllable never extend across syllable boundaries'
   assert.equal(matches('ㅏ', 'ㅏ'), true)
 })
 
+test('text compared without normalization matches exactly as fully folded text does', () => {
+  // U+FFFF folds to itself and appears in no query, but sends the text through every normalization step.
+  const folded = text => `${text}￿`
+  const sensitivities = ['base', 'accent', 'case', 'variant']
+  for (let code = 0; code < 0x10000; code++) {
+    if (!(code < 0xC0 || (code >= 0x3131 && code <= 0x318E) || (code >= 0xAC00 && code <= 0xD7A3))) continue
+    const unit = String.fromCharCode(code)
+    for (const sensitivity of sensitivities) {
+      const matcher = createTextMatcher(unit, { sensitivity })
+      for (const text of [unit, `A${unit}b`]) assert.equal(matcher.test(text), matcher.test(folded(text)), `${code} ${sensitivity}`)
+    }
+  }
+  const letters = 'aZ09 - µ가강남맛집읽ㄱㄴㅁㅈㄳㅏㅘㆎ'
+  let state = 7
+  const next = limit => (state = (state * 48271) % 0x7fffffff) % limit
+  const sample = length => Array.from({ length }, () => letters[next(letters.length)]).join('')
+  for (let round = 0; round < 2_000; round++) {
+    const query = sample(1 + next(3))
+    const text = sample(next(10))
+    for (const sensitivity of sensitivities) {
+      for (const anchor of ['anywhere', 'start']) {
+        const matcher = createTextMatcher(query, { sensitivity, anchor })
+        assert.equal(matcher.test(text), matcher.test(folded(text)), JSON.stringify({ query, text, sensitivity, anchor }))
+      }
+    }
+  }
+})
+
 test('rejects malformed queries and options', () => {
   assert.equal(tryCreateTextMatcher(1).ok, false)
   assert.equal(tryCreateTextMatcher('a', null).ok, false)

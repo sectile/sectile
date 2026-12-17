@@ -253,7 +253,10 @@ function verifyTree(rng, iteration) {
     assert.equal(optimized.depthOf(id), reference.depthOf(id))
   }
   for (let probe = 0; probe < 10; probe += 1) {
-    const requested = ids.filter(() => rng.bool())
+    // Unordered requests, few or many, reach both the sorted and the preorder-sweep normalization.
+    const requested = rng.shuffle(probe % 2 === 0
+      ? ids.filter(() => rng.bool())
+      : Array.from({ length: rng.int(0, 4) }, () => rng.pick([...ids, `missing-${iteration}`])))
     const optimizedExpansion = optimized.normalizeExpansion(requested)
     const referenceExpansion = reference.normalizeExpansion(requested)
     assert.deepEqual(optimizedExpansion.ids, referenceExpansion.ids)

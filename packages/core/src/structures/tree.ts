@@ -56,8 +56,9 @@ class NormalizedExpansion<ID extends StableID> implements Expansion<ID> {
   public readonly ids: readonly ID[]
   readonly #set: ReadonlySet<ID>
 
-  public constructor(ids: readonly ID[]) {
-    this.ids = freezeArray(ids)
+  /** Takes ownership of `ids`, which only normalization constructs. */
+  public constructor(ids: ID[]) {
+    this.ids = Object.freeze(ids)
     this.#set = new Set(ids)
     Object.freeze(this)
   }
@@ -102,10 +103,11 @@ class IndexedTree<ID extends StableID> implements Tree<ID> {
     this.#parent = parent
     this.#children = children
     this.#depth = depth
-    this.#preorder = freezeArray(preorder)
-    this.#postorder = freezeArray(postorder)
+    // Construction hands over arrays it alone holds, so freezing them in place retains no copy.
+    this.#preorder = Object.freeze(preorder)
+    this.#postorder = Object.freeze(postorder)
     this.#preorderIndex = preorderIndex
-    this.#subtreeEnds = freezeArray(subtreeEnds)
+    this.#subtreeEnds = Object.freeze(subtreeEnds)
     this.#preorderView = new IndexedSequence(
       this.#preorder,
       maxItems,
@@ -175,11 +177,20 @@ class IndexedTree<ID extends StableID> implements Tree<ID> {
   }
 
   public normalizeExpansion(expanded: Iterable<ID>): Expansion<ID> {
-    const requested = new Set(expanded)
-    const normalized = this.#preorder.filter(
-      (id) => requested.has(id) && (this.#children.get(id)?.length ?? 0) > 0,
-    )
-    return new NormalizedExpansion(normalized)
+    // Admitted branches are ordered by their preorder positions: sorting costs O(m log m) for m
+    // admitted branches, and a preorder sweep caps the worst case at O(n) once that is cheaper.
+    const positions: number[] = []
+    for (const id of new Set(expanded)) {
+      const position = this.#preorderIndex.get(id)
+      if (position !== undefined && this.#children.get(id)!.length > 0) positions.push(position)
+    }
+    const preorder = this.#preorder
+    if (positions.length * Math.log2(positions.length + 1) <= preorder.length) {
+      return new NormalizedExpansion(positions.sort((left, right) => left - right).map((position) => preorder[position]!))
+    }
+    const admitted = new Uint8Array(preorder.length)
+    for (const position of positions) admitted[position] = 1
+    return new NormalizedExpansion(preorder.filter((_, position) => admitted[position] === 1))
   }
 
   public visible(expansion: Expansion<ID> | Iterable<ID>): Sequence<ID> {
@@ -206,11 +217,7 @@ class IndexedTree<ID extends StableID> implements Tree<ID> {
   }
 }
 
-interface TraversalFrame<ID extends StableID> {
-  readonly id: ID
-  readonly depth: number
-  nextChild: number
-}
+const noChildren: readonly never[] = Object.freeze([])
 
 export function createTree<ID extends StableID>(
   nodes: readonly TreeNodeInput<ID>[],
@@ -247,6 +254,7 @@ export function tryCreateTree<ID extends StableID>(
 
   const parent = new Map<ID, ID | null>()
   const ids: ID[] = []
+  const parentIDs: (ID | null)[] = []
   for (let index = 0; index < nodeCount; index += 1) {
     const node = nodes[index]
     if (node === undefined) {
@@ -256,7 +264,10 @@ export function tryCreateTree<ID extends StableID>(
     const parentID = node.parentID
     const idError = validateStableID(id, maxIDCodeUnits)
     if (idError !== null) return { ok: false, error: idError }
-    if (parent.has(id)) {
+    // An unchanged size after `set` reveals a duplicate; failure discards the map.
+    const admitted = parent.size
+    parent.set(id, parentID)
+    if (parent.size === admitted) {
       return fail('construction', 'duplicate-id', 'Tree identities must be unique.', {
         id,
         index,
@@ -267,12 +278,24 @@ export function tryCreateTree<ID extends StableID>(
         id,
       })
     }
-    parent.set(id, parentID)
     ids.push(id)
+    parentIDs.push(parentID)
   }
-  for (const id of ids) {
-    const parentID = parent.get(id) ?? null
-    if (parentID !== null && !parent.has(parentID)) {
+
+  // Branches get their child lists here, in input order; leaves get the shared empty list on visit.
+  const children = new Map<ID, readonly ID[]>()
+  const roots: ID[] = []
+  for (let index = 0; index < nodeCount; index += 1) {
+    const id = ids[index]!
+    const parentID = parentIDs[index] ?? null
+    if (parentID === null) {
+      roots.push(id)
+      continue
+    }
+    const siblings = children.get(parentID) as ID[] | undefined
+    if (siblings !== undefined) siblings.push(id)
+    else if (parent.has(parentID)) children.set(parentID, [id])
+    else {
       return fail('construction', 'missing-parent', 'Every non-root parent must exist.', {
         id,
         parentID,
@@ -280,82 +303,62 @@ export function tryCreateTree<ID extends StableID>(
     }
   }
 
-  const childrenMutable = new Map<ID, ID[]>()
-  for (const id of ids) childrenMutable.set(id, [])
-  const roots: ID[] = []
-  for (const id of ids) {
-    const parentID = parent.get(id) ?? null
-    if (parentID === null) roots.push(id)
-    else childrenMutable.get(parentID)?.push(id)
-  }
-
-  const marks = new Map<ID, 0 | 1 | 2>()
+  // Every node has one parent, so a traversal from the roots reaches each node at most once.
+  // Stack slot `top` is the depth of the frame walking `stackChildren[top]`.
   const depth = new Map<ID, number>()
   const preorder: ID[] = []
   const postorder: ID[] = []
   const preorderIndex = new Map<ID, number>()
   const subtreeEnds: number[] = []
+  const stackID: ID[] = []
+  const stackChildren: (readonly ID[])[] = []
+  const stackNext: number[] = []
+  const stackStart: number[] = []
   for (const root of roots) {
-    const stack: TraversalFrame<ID>[] = [{ id: root, depth: 0, nextChild: 0 }]
-    while (stack.length > 0) {
-      const frame = stack[stack.length - 1]
-      if (frame === undefined) break
-      if (frame.nextChild === 0) {
-        const mark = marks.get(frame.id) ?? 0
-        if (mark === 1) {
-          return fail('construction', 'cycle', 'Tree parent relation must be acyclic.', {
-            id: frame.id,
-          })
-        }
-        if (mark === 2) {
-          stack.pop()
-          continue
-        }
-        if (frame.depth > maxDepth) {
+    let top = -1
+    let next: ID | undefined = root
+    for (;;) {
+      if (next !== undefined) {
+        top += 1
+        if (top > maxDepth) {
           return fail('resource-rejection', 'depth-ceiling-exceeded', 'Tree exceeds maxDepth.', {
-            id: frame.id,
-            depth: frame.depth,
+            id: next,
+            depth: top,
             maxDepth,
           })
         }
-        marks.set(frame.id, 1)
-        depth.set(frame.id, frame.depth)
-        preorderIndex.set(frame.id, preorder.length)
-        preorder.push(frame.id)
+        let list = children.get(next)
+        if (list === undefined) children.set(next, list = noChildren)
+        else Object.freeze(list)
+        depth.set(next, top)
+        preorderIndex.set(next, preorder.length)
+        stackID[top] = next
+        stackChildren[top] = list
+        stackNext[top] = 0
+        stackStart[top] = preorder.length
+        preorder.push(next)
       }
-
-      const children = childrenMutable.get(frame.id) ?? []
-      const child = children[frame.nextChild]
-      if (child !== undefined) {
-        frame.nextChild += 1
-        const childMark = marks.get(child) ?? 0
-        if (childMark === 1) {
-          return fail('construction', 'cycle', 'Tree parent relation must be acyclic.', {
-            id: child,
-          })
-        }
-        if (childMark === 0) {
-          stack.push({ id: child, depth: frame.depth + 1, nextChild: 0 })
-        }
+      const list = stackChildren[top]!
+      const child = stackNext[top]!
+      if (child < list.length) {
+        stackNext[top] = child + 1
+        next = list[child]
         continue
       }
-
-      marks.set(frame.id, 2)
-      postorder.push(frame.id)
-      subtreeEnds[preorderIndex.get(frame.id)!] = preorder.length
-      stack.pop()
+      postorder.push(stackID[top]!)
+      subtreeEnds[stackStart[top]!] = preorder.length
+      next = undefined
+      if (--top < 0) break
     }
   }
 
-  if (preorder.length !== ids.length) {
-    const unvisited = ids.find((id) => (marks.get(id) ?? 0) !== 2)
+  if (preorder.length !== nodeCount) {
+    const unvisited = ids.find((id) => !preorderIndex.has(id))
     return fail('construction', 'cycle', 'Every tree node must be reachable from a root.', {
       ...(unvisited === undefined ? {} : { id: unvisited }),
     })
   }
 
-  const children = new Map<ID, readonly ID[]>()
-  for (const [id, values] of childrenMutable) children.set(id, freezeArray(values))
   return ok(new IndexedTree(
     roots,
     parent,

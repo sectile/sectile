@@ -100,14 +100,18 @@ test('tree construction rejects duplicate, missing, cyclic, self-parent, and dep
   assert.equal(tryCreateTree([{ id: 'a', parentID: 'missing' }]).error.code, 'missing-parent')
   assert.equal(tryCreateTree([{ id: 'a', parentID: 'a' }]).error.code, 'self-parent')
   assert.equal(tryCreateTree([{ id: 'a', parentID: 'b' }, { id: 'b', parentID: 'a' }]).error.code, 'cycle')
-  assert.equal(
-    tryCreateTree([
-      { id: 'a', parentID: null },
-      { id: 'b', parentID: 'a' },
-      { id: 'c', parentID: 'b' },
-    ], { maxDepth: 1 }).error.code,
-    'depth-ceiling-exceeded',
+  // The first unreachable node in input order names the cycle.
+  assert.deepEqual(
+    tryCreateTree([{ id: 'r', parentID: null }, { id: 'a', parentID: 'b' }, { id: 'b', parentID: 'a' }]).error.details,
+    { id: 'a' },
   )
+  const tooDeep = tryCreateTree([
+    { id: 'a', parentID: null },
+    { id: 'b', parentID: 'a' },
+    { id: 'c', parentID: 'b' },
+  ], { maxDepth: 1 }).error
+  assert.equal(tooDeep.code, 'depth-ceiling-exceeded')
+  assert.deepEqual(tooDeep.details, { id: 'c', depth: 2, maxDepth: 1 })
   const tree = createTree([
     { id: 'right', parentID: 'root' },
     { id: 'root', parentID: null },
