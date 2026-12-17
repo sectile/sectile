@@ -2,6 +2,7 @@
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { isCompositionKey } from '../../utils/composition-key'
 import UIButton from '../button/UIButton.vue'
+import UIIconButton from '../button/UIIconButton.vue'
 import UIToggleButton from '../button/UIToggleButton.vue'
 import { useAsyncAction } from '../headless/async-action.controller'
 import UICopyToClipboard from '../headless/UICopyToClipboard.vue'
@@ -75,9 +76,9 @@ function searchKey(event: KeyboardEvent) {
               <output class="opus-file-list-text-preview__match-count" :aria-label="messages.searchResults">
                 {{ matches.length ? `${matchIndex + 1} / ${matches.length}` : messages.noMatches }}
               </output>
-              <UIButton :label="messages.previousResult" :title="messages.previousResult" :icon="UpIcon" variant="ghost" size="sm"
+              <UIIconButton :label="messages.previousResult" :title="messages.previousResult" :icon="UpIcon" variant="ghost" size="sm"
                 :disabled="matches.length < 2" @click="moveMatch(-1)" />
-              <UIButton :label="messages.nextResult" :title="messages.nextResult" :icon="DownIcon" variant="ghost" size="sm"
+              <UIIconButton :label="messages.nextResult" :title="messages.nextResult" :icon="DownIcon" variant="ghost" size="sm"
                 :disabled="matches.length < 2" @click="moveMatch(1)" />
             </template>
           </UISearchField>

@@ -6,6 +6,7 @@ import { computed, ref, useId, useTemplateRef, watch, type AriaAttributes, type 
 import { defineComponentHandlers } from '../../component-handlers'
 import { interactionStyleAttributes } from '../../styles/interaction.state'
 import UIButton from '../button/UIButton.vue'
+import UIIconButton from '../button/UIIconButton.vue'
 import { UITooltip } from '../overlay/tooltip'
 import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
 import UIDisclosure from '../disclosure/UIDisclosure.vue'
@@ -151,7 +152,7 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
         </TooltipPortal>
       </UITooltip>
       <DisclosureTrigger v-if="isLink && $slots['children']" as-child>
-        <UIButton class="opus-dashboard-nav-item__expander" variant="ghost" size="sm" layout="neutral-icon"
+        <UIIconButton class="opus-dashboard-nav-item__expander" variant="ghost" size="sm" layout="neutral-icon"
           :data-opus-button-active="isCurrent ? '' : undefined"
           :icon="BranchIcon" :label="disclosureLabel ?? messages.submenu(label ?? '')" v-bind="toggleHandlers" />
       </DisclosureTrigger>

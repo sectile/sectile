@@ -3,6 +3,7 @@ import { MoveDownIcon, MoveEndIcon, MoveIcon, MoveStartIcon, MoveUpIcon } from '
 import { ref, useId, useTemplateRef } from 'vue'
 import { defineComponentHandlers } from '../../component-handlers'
 import UIButton from '../button/UIButton.vue'
+import UIIconButton from '../button/UIIconButton.vue'
 import { useMessages } from '../shared/opus.messages'
 import { useMovableOverlay, type OverlayMovePoint } from './overlay-drag-position'
 import { overlayMessages } from './overlay.messages'
@@ -47,7 +48,7 @@ function leaveControls(event: FocusEvent) {
 <template>
   <div ref="controls" class="opus-overlay-move-controls" @keydown.esc="closeControls" @focusout="leaveControls">
     <span ref="handle">
-      <UIButton
+      <UIIconButton
         class="opus-overlay-move-handle" :label="label ?? messages.move" :icon="MoveIcon" variant="ghost" size="sm"
         :aria-expanded="expanded" :aria-controls="expanded ? id : undefined"
         v-bind="toggleHandlers" @pointerdown="move.down" @pointermove="move.pointerMove"
@@ -55,7 +56,7 @@ function leaveControls(event: FocusEvent) {
       />
     </span>
     <div v-if="expanded" :id="id" role="group" :aria-label="label ?? messages.move" class="opus-overlay-move-options">
-      <UIButton v-for="step in steps" :key="step.message" :label="messages[step.message]" :icon="step.icon"
+      <UIIconButton v-for="step in steps" :key="step.message" :label="messages[step.message]" :icon="step.icon"
         variant="ghost" size="sm" @click="move.nudge(step.x, step.y)" />
       <UIButton variant="ghost" size="sm" @click="move.center()">{{ messages.moveToCenter }}</UIButton>
     </div>

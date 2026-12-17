@@ -8,6 +8,7 @@ import { useMediaGesture } from '@sectile/vue/media-gesture'
 import { computed, nextTick, ref, shallowRef, useTemplateRef, watch, type CSSProperties } from 'vue'
 import { defineComponentHandlers } from '../../component-handlers'
 import UIButton from '../button/UIButton.vue'
+import UIIconButton from '../button/UIIconButton.vue'
 import { CloseIcon, DownloadIcon, NextIcon, PreviousIcon } from '../shared/icons'
 import { useMessages } from '../shared/opus.messages'
 import { actionElement } from '../headless/action-source'
@@ -62,7 +63,7 @@ defineSlots<{
 const gallery = useTemplateRef<HTMLElement>('gallery')
 const overlay = useTemplateRef<HTMLElement>('overlay')
 const panel = useTemplateRef<HTMLElement>('panel')
-const closeButton = useTemplateRef<InstanceType<typeof UIButton>>('closeButton')
+const closeButton = useTemplateRef<InstanceType<typeof UIIconButton>>('closeButton')
 const visual = useTemplateRef<HTMLElement>('visual')
 const photo = useTemplateRef<HTMLImageElement>('photo')
 const video = useTemplateRef<HTMLVideoElement>('video')
@@ -411,10 +412,10 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { 'update:open': onDi
             </div>
             <div class="opus-lightbox__controls">
               <slot name="actions" :item="current" :index="selectedIndex" :total="items.length" />
-              <UIButton v-if="downloadHref" class="opus-lightbox__action" :href="downloadHref" download
+              <UIIconButton v-if="downloadHref" class="opus-lightbox__action" :href="downloadHref" download
                 :icon="DownloadIcon" :label="labels?.download ?? messages.download" variant="ghost" size="sm" />
               <DialogClose as-child>
-                <UIButton ref="closeButton" class="opus-lightbox__action" :icon="CloseIcon" :label="labels?.close ?? messages.close"
+                <UIIconButton ref="closeButton" class="opus-lightbox__action" :icon="CloseIcon" :label="labels?.close ?? messages.close"
                   variant="ghost" size="sm" />
               </DialogClose>
             </div>

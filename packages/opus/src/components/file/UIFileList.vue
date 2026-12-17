@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="Item extends FileListItem = FileListItem">
 import { useTemporalFormatter } from '@sectile/vue/temporal/temporal-provider'
 import { computed, ref, shallowRef, useTemplateRef, watch } from 'vue'
-import UIButton from '../button/UIButton.vue'
+import UIIconButton from '../button/UIIconButton.vue'
 import UILightbox from '../lightbox/UILightbox.vue'
 import type { LightboxItem } from '../lightbox/lightbox.contracts'
 import UIOverflowText from '../overflow-text/UIOverflowText.vue'
@@ -150,7 +150,7 @@ const { keepVisible, pinLeavingRow } = useFileListMotion(() => frame.value, () =
               </div>
 
               <div v-if="row.item.downloadUrl || $slots['actions']" class="opus-file-list__actions">
-                <UIButton v-if="row.item.downloadUrl" variant="ghost" size="sm" layout="neutral-icon" :icon="DownloadIcon"
+                <UIIconButton v-if="row.item.downloadUrl" variant="ghost" size="sm" layout="neutral-icon" :icon="DownloadIcon"
                   :href="row.item.downloadUrl" :download="row.name" external
                   :label="messages.downloadFile(row.name)" :title="messages.download" />
                 <slot name="actions" :item="row.item" />
@@ -159,7 +159,7 @@ const { keepVisible, pinLeavingRow } = useFileListMotion(() => frame.value, () =
           </TransitionGroup>
         </template>
         <template #actions="{ item }">
-          <UIButton v-if="item.downloadSrc" variant="ghost" size="sm" :icon="DownloadIcon"
+          <UIIconButton v-if="item.downloadSrc" variant="ghost" size="sm" :icon="DownloadIcon"
             :href="item.downloadSrc" :download="item.label" external :label="messages.downloadFile(item.label)" />
         </template>
       </UILightbox>

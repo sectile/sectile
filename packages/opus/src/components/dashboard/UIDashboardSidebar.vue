@@ -4,6 +4,7 @@ import { useLayoutBasis } from '@sectile/vue/layout-basis'
 import { computed, h, nextTick, ref, shallowRef, useId, useTemplateRef, watch, type FunctionalComponent } from 'vue'
 import UIOpeningIcon from '../shared/UIOpeningIcon.vue'
 import UIButton from '../button/UIButton.vue'
+import UIIconButton from '../button/UIIconButton.vue'
 import UIDisclosureContent from '../disclosure/UIDisclosureContent.vue'
 import UIScrollArea from '../scroll/UIScrollArea.vue'
 import { SidebarCollapseIcon, SidebarExpandIcon } from '../shared/icons'
@@ -45,7 +46,7 @@ const navigationId = useId()
 const open = ref(false)
 const root = useTemplateRef<InstanceType<typeof DisclosureRoot>>('root')
 const toggle = useTemplateRef<InstanceType<typeof UIButton>>('toggle')
-const collapseToggle = useTemplateRef<InstanceType<typeof UIButton>>('collapseToggle')
+const collapseToggle = useTemplateRef<InstanceType<typeof UIIconButton>>('collapseToggle')
 const navigation = useTemplateRef<HTMLElement>('navigation')
 const navigationScroll = useTemplateRef<InstanceType<typeof UIScrollArea>>('navigationScroll')
 const currentDestination = shallowRef<HTMLElement>()
@@ -136,8 +137,8 @@ function onNavigationClick(event: MouseEvent) {
         </div>
       </div>
       <Teleport v-if="collapsible && !toggleAtBottom" :to="toggleTarget ?? 'body'" :disabled="!toggleTarget">
-        <UIButton ref="collapseToggle" class="opus-dashboard-sidebar__collapse"
-          :size="toggleButtonStyle?.size" :variant="toggleButtonStyle?.variant ?? 'ghost'" layout="neutral-icon"
+        <UIIconButton ref="collapseToggle" class="opus-dashboard-sidebar__collapse"
+          :size="toggleButtonStyle?.size ?? 'md'" :variant="toggleButtonStyle?.variant ?? 'ghost'" layout="neutral-icon"
           :icon="ToggleIcon" :data-collapsed="collapsed || undefined" :label="collapseLabel" :title="collapseLabel"
           :aria-expanded="!collapsed" :aria-controls="navigationId" @click="sidebar?.setCollapsed(!collapsed)" />
       </Teleport>
@@ -168,8 +169,8 @@ function onNavigationClick(event: MouseEvent) {
       </div>
     </UIDisclosureContent>
     <div v-if="collapsible && toggleAtBottom" class="opus-dashboard-sidebar__bottom">
-      <UIButton ref="collapseToggle" class="opus-dashboard-sidebar__collapse"
-        :size="toggleButtonStyle?.size" :variant="toggleButtonStyle?.variant ?? 'ghost'" layout="neutral-icon"
+      <UIIconButton ref="collapseToggle" class="opus-dashboard-sidebar__collapse"
+        :size="toggleButtonStyle?.size ?? 'md'" :variant="toggleButtonStyle?.variant ?? 'ghost'" layout="neutral-icon"
         :icon="ToggleIcon" :data-collapsed="collapsed || undefined" :label="collapseLabel" :title="collapseLabel"
         :aria-expanded="!collapsed" :aria-controls="navigationId" @click="sidebar?.setCollapsed(!collapsed)" />
     </div>
