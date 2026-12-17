@@ -1,8 +1,8 @@
 import type { Field, Issue, State } from './state.contracts.js'
 import { fieldWithIssues, sameIssues } from './records.js'
-import { createFieldStore, getStoredField, replaceStoredFields } from './storage/fields.js'
-import { createIssueStore } from './storage/issues.js'
-import { deriveState, fieldStoreOf, type StateChanges } from './storage/snapshot.js'
+import { appendStoredField, createFieldStore, type FieldStore, getStoredField, removeStoredField, replaceStoredFields } from './storage/fields.js'
+import { createIssueStore, type IssueStore, removeIssues } from './storage/issues.js'
+import { deriveState, fieldStoreOf, issueStoreOf, type StateChanges } from './storage/snapshot.js'
 import type { StableID } from '@sectile/core'
 
 export function projectRelatedIssues<ID extends StableID>(
@@ -73,23 +73,114 @@ export function deriveWithIncrementalIssueProjection<ID extends StableID>(
   allIssues: readonly Issue<ID>[],
   affectedFieldIDs: ReadonlySet<ID>,
 ): State<ID> {
-  let fields = replaceStoredFields(fieldStoreOf(state), directReplacements)
+  const fields = replaceStoredFields(fieldStoreOf(state), directReplacements)
   const issues = createIssueStore(globalIssues, fields, allIssues)
-  const relatedReplacements = new Map<ID, Field<ID>>()
-  for (const id of affectedFieldIDs) {
+  return deriveState(state, {}, replaceStoredFields(fields, relatedReplacements(fields, issues, affectedFieldIDs)), issues)
+}
+
+/**
+ * Appends a new field that neither owns, adopts, nor is related to an issue.
+ * The canonical issue projection is then unchanged and shared. Returns null
+ * when the projection must be rebuilt: its issue order is not canonical, or
+ * the field takes part in an issue.
+ */
+export function deriveWithAppendedField<ID extends StableID>(
+  state: State<ID>,
+  field: Field<ID>,
+): State<ID> | null {
+  const issues = issueStoreOf(state)
+  if (field.issues.length > 0 || (!issues.canonical && issues.allValues.length > 0)) return null
+  for (const issue of issues.allValues) {
+    if (issue.fieldId === field.id || issue.relatedFieldIds?.includes(field.id) === true) return null
+  }
+  return deriveState(state, {}, appendStoredField(fieldStoreOf(state), field))
+}
+
+/**
+ * Removes a registered field from a canonical projection. Removing its issues
+ * keeps the relative order of every remaining issue, so only fields related to
+ * those issues change. Returns null when the issue order is not canonical.
+ */
+export function deriveWithoutField<ID extends StableID>(
+  state: State<ID>,
+  field: Field<ID>,
+): State<ID> | null {
+  const issueStore = issueStoreOf(state)
+  if (!issueStore.canonical && issueStore.allValues.length > 0) return null
+  const fields = removeStoredField(fieldStoreOf(state), field)
+  if (
+    field.issues.length === 0
+    && !issueStore.relatedIssueIDsByField.has(field.id)
+    && !issueStore.serverIssueIDsByField.has(field.id)
+  ) return deriveState(state, {}, fields)
+  const removed = new Set(field.issues.map((issue) => issue.id))
+  const replacements = new Map<ID, Field<ID>>()
+  for (const id of collectIssueFieldIDs(field.issues)) {
+    const current = getStoredField(fields, id)
+    if (current === undefined) continue
+    const next = fieldWithIssues(
+      current,
+      current.issues,
+      Object.freeze(current.relatedIssues.filter((issue) => !removed.has(issue.id))),
+    )
+    if (next !== current) replacements.set(id, next)
+  }
+  return deriveState(
+    state,
+    {},
+    replaceStoredFields(fields, replacements),
+    removeIssues(issueStore, removed, issueStore.values, field.id),
+  )
+}
+
+/**
+ * Projects a new order of the same registered fields. Membership is unchanged,
+ * so issue ownership is reused and only order-dependent outputs are rebuilt.
+ */
+export function deriveWithFieldOrder<ID extends StableID>(
+  state: State<ID>,
+  ordered: readonly Field<ID>[],
+): State<ID> {
+  const issueStore = issueStoreOf(state)
+  const allIssues: Issue<ID>[] = []
+  for (const field of ordered) {
+    for (const issue of field.issues) allIssues.push(issue)
+  }
+  for (const issue of issueStore.values) allIssues.push(issue)
+  const issues = createIssueStore(issueStore.values, fieldStoreOf(state), Object.freeze(allIssues), true)
+  const fields = ordered.map((field) => {
+    const relatedIDs = issues.relatedIssueIDsByField.get(field.id)
+    if (relatedIDs === undefined && field.relatedIssues.length === 0) return field
+    return fieldWithIssues(field, field.issues, relatedIssuesOf(issues, relatedIDs))
+  })
+  return deriveState(state, {}, createFieldStore(fields), issues)
+}
+
+function relatedIssuesOf<ID extends StableID>(
+  issues: IssueStore<ID>,
+  relatedIDs: readonly StableID[] | undefined,
+): readonly Issue<ID>[] {
+  const related: Issue<ID>[] = []
+  for (const issueID of relatedIDs ?? []) {
+    const issue = issues.allByID.get(issueID)
+    if (issue !== undefined) related.push(issue)
+  }
+  return Object.freeze(related)
+}
+
+function relatedReplacements<ID extends StableID>(
+  fields: FieldStore<ID>,
+  issues: IssueStore<ID>,
+  affected: ReadonlySet<ID>,
+): Map<ID, Field<ID>> {
+  const replacements = new Map<ID, Field<ID>>()
+  for (const id of affected) {
     const field = getStoredField(fields, id)
     if (field === undefined) continue
-    const relatedIssues = Object.freeze(
-      (issues.relatedIssueIDsByField.get(id) ?? []).flatMap((issueID) => {
-        const issue = issues.allByID.get(issueID)
-        return issue === undefined ? [] : [issue]
-      }),
-    )
-    const next = fieldWithIssues(field, field.issues, relatedIssues)
-    if (next !== field) relatedReplacements.set(id, next)
+    const next = fieldWithIssues(field, field.issues, relatedIssuesOf(issues, issues.relatedIssueIDsByField.get(id)))
+    if (next !== field) replacements.set(id, next)
   }
-  fields = replaceStoredFields(fields, relatedReplacements)
-  return deriveState(state, {}, fields, issues)
+  return replacements
 }
 
 export function collectIssueFieldIDs<ID extends StableID>(

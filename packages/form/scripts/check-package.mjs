@@ -42,7 +42,11 @@ for (const path of await files('dist')) {
   }
 }
 // The Form state includes the owner-managed configuration issue and submit generation check.
-assert.ok(javascriptBytes - filePolicyBytes - uploadStateBytes < 75_284, `Incumbent JavaScript footprint ${javascriptBytes - filePolicyBytes - uploadStateBytes} exceeds ceiling`)
+// Raised from 75_284 (75_200 bytes measured) to 81_080 (80_996 bytes measured, +5_796): field
+// slots shared through an append-only position index with empty-slot compaction, incremental
+// registration and unregistration, order-only reprojection, and limits normalized once per value
+// construction remove per-field and per-path linear work from mounting, unmounting, and typing.
+assert.ok(javascriptBytes - filePolicyBytes - uploadStateBytes < 81_080, `Incumbent JavaScript footprint ${javascriptBytes - filePolicyBytes - uploadStateBytes} exceeds ceiling`)
 // E5 adds an isolated file-field policy leaf; unchanged consumers keep their incumbent bound.
 assert.ok(filePolicyBytes > 0 && filePolicyBytes <= 8192, `File policy footprint ${filePolicyBytes} exceeds its 8KiB ceiling`)
 // The separately imported upload owner uses the same isolated file-leaf bound.

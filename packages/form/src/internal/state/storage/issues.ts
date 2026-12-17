@@ -7,6 +7,12 @@ import type { StableID } from '@sectile/core'
 export const emptyIssues = Object.freeze([]) as readonly Issue<StableID>[]
 
 export interface IssueStore<ID extends StableID> {
+  /**
+   * Whether `allValues` lists field issues in field order before global issues,
+   * and every field's related issues and source-owner set follow that order.
+   * Field-order operations may then repair the projection incrementally.
+   */
+  readonly canonical: boolean
   readonly outputNodes: number
   readonly values: readonly Issue<ID>[]
   readonly byID: ReadonlyMap<StableID, Issue<ID>>
@@ -22,6 +28,7 @@ export function createIssueStore<ID extends StableID>(
   issues: readonly Issue<ID>[],
   fields: FieldStore<ID>,
   inputAllIssues?: readonly Issue<ID>[],
+  canonical: boolean = inputAllIssues === undefined,
 ): IssueStore<ID> {
   const values = Object.freeze([...issues])
   const byID = new Map<StableID, Issue<ID>>()
@@ -86,6 +93,7 @@ export function createIssueStore<ID extends StableID>(
     serverIssueIDsByField.set(id, Object.freeze(issueIDs))
   }
   return Object.freeze({
+    canonical,
     outputNodes: issueOutputNodes(allValues),
     values,
     byID,
@@ -102,6 +110,7 @@ export function removeIssues<ID extends StableID>(
   previous: IssueStore<ID>,
   removed: ReadonlySet<StableID>,
   globalIssues: readonly Issue<ID>[],
+  unregistered?: ID,
 ): IssueStore<ID> {
   const values = globalIssues === previous.values
     ? previous.values
@@ -118,28 +127,41 @@ export function removeIssues<ID extends StableID>(
   const allByIDChanges = new Map<StableID, typeof deleted>()
   for (const id of removed) allByIDChanges.set(id, deleted)
   const allBySource = new Map(previous.allBySource)
-  const serverIssues = previous.allBySource.get('server')
-  if (serverIssues !== undefined) {
-    const remaining = Object.freeze(serverIssues.filter((issue) => !removed.has(issue.id)))
-    if (remaining.length === 0) allBySource.delete('server')
-    else allBySource.set('server', remaining)
+  const removedSources = new Set<IssueSource>()
+  let outputNodes = previous.outputNodes
+  for (const id of removed) {
+    const issue = previous.allByID.get(id)
+    if (issue === undefined) continue
+    removedSources.add(issue.source)
+    outputNodes -= 1 + (issue.relatedFieldIds?.length ?? 0)
+  }
+  for (const source of removedSources) {
+    const remaining = Object.freeze(previous.allBySource.get(source)!.filter((issue) => !removed.has(issue.id)))
+    if (remaining.length === 0) allBySource.delete(source)
+    else allBySource.set(source, remaining)
   }
   const serverIssueIDsByField = new Map(previous.serverIssueIDsByField)
+  const relatedIssueIDsByField = new Map(previous.relatedIssueIDsByField)
+  if (unregistered !== undefined) {
+    serverIssueIDsByField.delete(unregistered)
+    relatedIssueIDsByField.delete(unregistered)
+  }
   for (const [id, issueIDs] of previous.serverIssueIDsByField) {
-    if (!issueIDs.some((issueID) => removed.has(issueID))) continue
+    if (id === unregistered || !issueIDs.some((issueID) => removed.has(issueID))) continue
     const remaining = Object.freeze(issueIDs.filter((issueID) => !removed.has(issueID)))
     if (remaining.length === 0) serverIssueIDsByField.delete(id)
     else serverIssueIDsByField.set(id, remaining)
   }
-  const relatedIssueIDsByField = new Map(previous.relatedIssueIDsByField)
   for (const [id, issueIDs] of previous.relatedIssueIDsByField) {
-    if (!issueIDs.some((issueID) => removed.has(issueID))) continue
+    if (id === unregistered || !issueIDs.some((issueID) => removed.has(issueID))) continue
     const remaining = Object.freeze(issueIDs.filter((issueID) => !removed.has(issueID)))
     if (remaining.length === 0) relatedIssueIDsByField.delete(id)
     else relatedIssueIDsByField.set(id, remaining)
   }
   return Object.freeze({
-    outputNodes: issueOutputNodes(allValues),
+    // Removal preserves the relative order of every remaining issue.
+    canonical: previous.canonical,
+    outputNodes,
     values,
     byID,
     bySource,

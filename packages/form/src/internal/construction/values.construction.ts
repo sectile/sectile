@@ -1,6 +1,6 @@
 import type { FormResult as Result } from '../../error.js'
 import { fail, ok, unwrap } from '../form.result.js'
-import { tryCreateFormFieldPath, encodeSegments, type Path, type Segment } from './path.construction.js'
+import { encodedSegmentsLength, encodeSegments, normalizePathWithLimits, type Path, type Segment } from './path.construction.js'
 import { normalizeLimits, exceeded, type Limits } from './construction.limits.js'
 
 export interface FormValueEntry<Value = unknown> {
@@ -30,8 +30,9 @@ export function tryCreateFormValues<Value = unknown>(
     return exceeded('form-entry-ceiling-exceeded', entries.length, limits.value.maxEntries)
   }
   const root: Record<string, unknown> = Object.create(null) as Record<string, unknown>
-  const branches = new WeakSet<object>()
-  const repeated = new Map<string, unknown[]>()
+  // Owned structural branches; each is created once and frozen once after construction.
+  const branches = new Set<object>()
+  const repeated = new Set<unknown[]>()
   branches.add(root)
   let outputNodes = 1
   let pathCodeUnits = 0
@@ -47,25 +48,24 @@ export function tryCreateFormValues<Value = unknown>(
     if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) {
       return fail('construction', 'form-value-entry-invalid', 'Every Form value entry must be an object.')
     }
-    const descriptors = Object.getOwnPropertyDescriptors(entry)
-    if (descriptors['path'] === undefined || !('value' in descriptors['path'])
-      || descriptors['value'] === undefined || !('value' in descriptors['value'])) {
+    const pathDescriptor = Object.getOwnPropertyDescriptor(entry, 'path')
+    const valueDescriptor = Object.getOwnPropertyDescriptor(entry, 'value')
+    if (pathDescriptor === undefined || !('value' in pathDescriptor)
+      || valueDescriptor === undefined || !('value' in valueDescriptor)) {
       return fail('construction', 'form-value-entry-invalid', 'Form value entries require data path and value properties.')
     }
-    const path = tryCreateFormFieldPath(descriptors['path'].value as Path, limits.value)
+    const path = normalizePathWithLimits(pathDescriptor.value as Path, true, limits.value)
     if (!path.ok) return path
-    const canonical = encodeSegments(path.value)
-    pathCodeUnits += canonical.length
+    pathCodeUnits += encodedSegmentsLength(path.value)
     if (pathCodeUnits > limits.value.maxPathCodeUnits) {
       return exceeded('form-path-code-unit-ceiling-exceeded', pathCodeUnits, limits.value.maxPathCodeUnits)
     }
-    const entryValue = descriptors['value'].value as Value
+    const entryValue = valueDescriptor.value as Value
     let container: Record<string, unknown> | unknown[] = root
 
     for (let index = 0; index < path.value.length - 1; index += 1) {
       const segment = path.value[index]!
       const nextSegment = path.value[index + 1]!
-      const existing = readValue(container, segment)
       const needsArray = typeof nextSegment === 'number'
 
       if (!hasValue(container, segment)) {
@@ -79,54 +79,55 @@ export function tryCreateFormValues<Value = unknown>(
         container = branch
         continue
       }
+      const existing = readValue(container, segment)
       if (
         typeof existing !== 'object'
         || existing === null
         || !branches.has(existing)
         || Array.isArray(existing) !== needsArray
       ) {
-        return collision(canonical)
+        return collision(path.value)
       }
       container = existing as Record<string, unknown> | unknown[]
     }
 
     const leaf = path.value[path.value.length - 1]!
-    const existing = readValue(container, leaf)
     if (!hasValue(container, leaf)) {
       const reserved = reserveNodes(1)
       if (reserved !== null) return reserved
       writeValue(container, leaf, entryValue)
       continue
     }
+    const existing = readValue(container, leaf)
     if (typeof existing === 'object' && existing !== null && branches.has(existing)) {
-      return collision(canonical)
+      return collision(path.value)
     }
-    const values = repeated.get(canonical)
-    if (values === undefined) {
+    // A container slot has exactly one canonical path, so an owned wrapper identifies its repeated leaf.
+    if (Array.isArray(existing) && repeated.has(existing)) {
+      const reserved = reserveNodes(1)
+      if (reserved !== null) return reserved
+      existing.push(entryValue)
+    } else {
       const reserved = reserveNodes(2)
       if (reserved !== null) return reserved
       const next = [existing, entryValue]
-      repeated.set(canonical, next)
+      repeated.add(next)
       writeValue(container, leaf, next)
-    } else {
-      const reserved = reserveNodes(1)
-      if (reserved !== null) return reserved
-      values.push(entryValue)
     }
   }
 
   // Repeated leaves are owned wrappers, not traversable structural branches.
-  for (const values of repeated.values()) Object.freeze(values)
-  freezeBranches(root, branches)
+  for (const values of repeated) Object.freeze(values)
+  for (const branch of branches) Object.freeze(branch)
   return ok(root)
 }
 
-function collision(path: string): Result<FormValues> {
+function collision(segments: readonly Segment[]): Result<FormValues> {
   return fail(
     'construction',
     'form-value-path-collision',
     'A Form value path cannot be both a leaf and a container.',
-    { path },
+    { path: encodeSegments(segments) },
   )
 }
 
@@ -153,20 +154,4 @@ function writeValue(
 ): void {
   if (Array.isArray(container)) container[segment as number] = value
   else container[String(segment)] = value
-}
-
-function freezeBranches(value: object, branches: WeakSet<object>): void {
-  const pending = [value]
-  const visited = new WeakSet<object>()
-  while (pending.length > 0) {
-    const current = pending.pop()!
-    if (visited.has(current)) continue
-    visited.add(current)
-    for (const child of Object.values(current)) {
-      if (typeof child === 'object' && child !== null && branches.has(child)) {
-        pending.push(child)
-      }
-    }
-    Object.freeze(current)
-  }
 }

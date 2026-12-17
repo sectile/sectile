@@ -18,10 +18,14 @@ export const DEFAULT_LIMITS: Limits = Object.freeze({
   maxPathCodeUnits: 1_048_576,
 })
 
+// Omitted limits are the common case; the frozen defaults need no per-call validation.
+const DEFAULT_LIMITS_RESULT: Result<Limits> = Object.freeze(ok(DEFAULT_LIMITS))
+
 export function normalizeLimits(
   input: Partial<Limits> | undefined,
 ): Result<Limits> {
-  if (input !== undefined && (input === null || typeof input !== 'object' || Array.isArray(input))) {
+  if (input === undefined) return DEFAULT_LIMITS_RESULT
+  if (input === null || typeof input !== 'object' || Array.isArray(input)) {
     return fail('construction', 'form-limit-invalid', 'Form construction limits must be an object.')
   }
   const limits = { ...DEFAULT_LIMITS, ...input }

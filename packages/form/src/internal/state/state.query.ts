@@ -57,11 +57,11 @@ export function getFormFieldIDByPath<ID extends StableID>(
   return owner
 }
 
-function createPathOwnerIndex<ID extends StableID>(chunks: readonly (readonly Field<ID>[])[]): PathOwnerNode<ID> {
+function createPathOwnerIndex<ID extends StableID>(chunks: readonly (readonly (Field<ID> | undefined)[])[]): PathOwnerNode<ID> {
   const root: PathOwnerNode<ID> = { owner: null, children: null }
   for (const fields of chunks) {
     for (const field of fields) {
-      if (field.name === null) continue
+      if (field === undefined || field.name === null) continue
       let node = root
       for (let start = 0; start < field.name.length;) {
         const end = pathOwnerTokenEnd(field.name, start)
@@ -87,11 +87,11 @@ function pathOwnerTokenEnd(name: string, start: number): number {
   return end
 }
 
-function scanPathOwner<ID extends StableID>(chunks: readonly (readonly Field<ID>[])[], issueName: string): ID | null {
+function scanPathOwner<ID extends StableID>(chunks: readonly (readonly (Field<ID> | undefined)[])[], issueName: string): ID | null {
   let owner: Field<ID> | undefined
   for (const fields of chunks) {
     for (const candidate of fields) {
-      if (candidate.name === null || !ownsIssuePath(candidate.name, issueName)) continue
+      if (candidate === undefined || candidate.name === null || !ownsIssuePath(candidate.name, issueName)) continue
       if (owner === undefined || candidate.name.length > (owner.name?.length ?? 0)) owner = candidate
     }
   }
@@ -132,7 +132,7 @@ function firstInvalidField<ID extends StableID>(
   store: FieldStore<ID>,
 ): Field<ID> | undefined {
   for (const chunk of store.chunks) {
-    for (const field of chunk) if (!field.valid) return field
+    for (const field of chunk) if (field !== undefined && !field.valid) return field
   }
   return undefined
 }

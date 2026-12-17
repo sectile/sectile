@@ -35,7 +35,7 @@
       "types": "dist/values.d.ts"
     }
   ],
-  "fingerprint": "4060089cbfa4d886133d45c6a25d923673324bd4adca0f750f491a67975fb93e",
+  "fingerprint": "8a42d80f6b57192852e520005b86d1d880da5fca9d13ef8edd6e909b0cba0724",
   "files": [
     {
       "path": "dist/error.d.ts",
@@ -55,7 +55,7 @@
     },
     {
       "path": "dist/internal/construction/path.construction.d.ts",
-      "sha256": "ace83468cf818cb8ec91bc1ec60003bcf21521422f758089a2e7af80d89cb81a"
+      "sha256": "fd9fea60bfeb173c9bd7cf6204ff5c808342f310283bbde823e4cfcb04318569"
     },
     {
       "path": "dist/internal/construction/values.construction.d.ts",
@@ -79,7 +79,7 @@
     },
     {
       "path": "dist/internal/state/storage/fields.d.ts",
-      "sha256": "a2969dbeadf29a379e2cb4771d618e1a12eac7c42a3375d6fb97c7115422b815"
+      "sha256": "59110c10de2824d5c36f26a9b7ae51196a4c72b2d8a7677130d66ba5d39b3a10"
     },
     {
       "path": "dist/internal/state/transitions.d.ts",

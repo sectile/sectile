@@ -666,6 +666,177 @@ test('ISSUE-039: proportional path batches have linear owner work and reuse meta
   assert.ok(totals[2] <= totals[1] * 2.1)
 })
 
+test('one-by-one registration indexes each new field once and leaves earlier generations unchanged', () => {
+  const countFieldIndexWrites = (action) => {
+    const set = Map.prototype.set
+    let writes = 0
+    Map.prototype.set = function(key, value) {
+      if (typeof key === 'string' && key.startsWith('mounted-')) writes += 1
+      return set.call(this, key, value)
+    }
+    try { return { value: action(), writes } }
+    finally { Map.prototype.set = set }
+  }
+  const register = (state, id, name = id) => {
+    const result = applyFormEvent(state, { type: 'register-field', field: { id, name } })
+    assert.equal(result.ok, true)
+    return result.value.state
+  }
+  for (const size of [250, 1_000]) {
+    // An invalid unrelated field keeps the issue projection non-empty but untouched by mounting.
+    const initial = createFormState({ fields: [{ id: 'other', issues: [{ id: 'other-required', source: 'native', message: 'Required.' }] }] })
+    const generations = [initial]
+    const mounted = countFieldIndexWrites(() => {
+      let state = initial
+      for (let index = 0; index < size; index += 1) {
+        state = register(state, `mounted-${index}`, index % 2 === 0 ? `field${index}` : null)
+        generations.push(state)
+      }
+      return state
+    })
+    assert.ok(mounted.writes <= size * 2, `${size} registrations wrote ${mounted.writes} field index entries`)
+    assert.equal(mounted.value.fields.length, size + 1)
+    assert.equal(mounted.value.fields[size].id, `mounted-${size - 1}`)
+    assert.equal(getFormField(mounted.value, 'other'), getFormField(initial, 'other'))
+    assert.deepEqual(mounted.value.allIssues.map((issue) => issue.id), ['other-required'])
+
+    // A branch from an earlier generation sees neither the later fields nor the branch's own field elsewhere.
+    const middle = generations[size >> 1]
+    const branch = register(middle, 'mounted-branch')
+    assert.equal(branch.fields.length, (size >> 1) + 2)
+    assert.equal(getFormField(branch, `mounted-${size >> 1}`), null)
+    assert.equal(getFormField(mounted.value, 'mounted-branch'), null)
+    assert.equal(getFormField(middle, 'mounted-branch'), null)
+    assert.equal(getFormFieldIDByPath(branch, `field${size - 2}.value`), null)
+    assert.equal(getFormFieldIDByPath(mounted.value, `field${size - 2}.value`), `mounted-${size - 2}`)
+    const rejoined = register(branch, `mounted-${size >> 1}`)
+    assert.deepEqual(rejoined.fields.slice(-2).map((field) => field.id), ['mounted-branch', `mounted-${size >> 1}`])
+    assert.equal(generations[size].fields.length, size + 1)
+  }
+})
+
+test('one-by-one unregistration compacts empty slots rather than reindexing every remaining field', () => {
+  const unregister = (state, id) => {
+    const result = applyFormEvent(state, { type: 'unregister-field', id })
+    assert.equal(result.ok, true)
+    return result.value.state
+  }
+  for (const size of [250, 1_000]) {
+    const ids = Array.from({ length: size }, (_, index) => `unmounted-${index}`)
+    const initial = createFormState({ fields: [
+      ...ids.map((id, index) => ({ id, name: `field${index}` })),
+      { id: 'other', issues: [{ id: 'other-required', source: 'native', message: 'Required.' }] },
+    ] })
+    const set = Map.prototype.set
+    let writes = 0
+    Map.prototype.set = function(key, value) {
+      if (typeof key === 'string' && key.startsWith('unmounted-')) writes += 1
+      return set.call(this, key, value)
+    }
+    const generations = [initial]
+    try {
+      for (const id of ids) generations.push(unregister(generations.at(-1), id))
+    } finally { Map.prototype.set = set }
+    assert.ok(writes <= size * 2, `${size} unregistrations wrote ${writes} field index entries`)
+    const last = generations.at(-1)
+    assert.deepEqual(last.fields.map((field) => field.id), ['other'])
+    assert.equal(getFormField(last, 'other'), getFormField(initial, 'other'))
+    assert.deepEqual(last.allIssues.map((issue) => issue.id), ['other-required'])
+
+    // Earlier generations keep their fields, order, path owners, and focus target.
+    const middle = generations[size >> 1]
+    assert.equal(middle.fields.length, size - (size >> 1) + 1)
+    assert.equal(middle.fields[0].id, `unmounted-${size >> 1}`)
+    assert.equal(getFormField(middle, `unmounted-${(size >> 1) - 1}`), null)
+    assert.equal(getFormFieldIDByPath(middle, `field${size - 1}.value`), `unmounted-${size - 1}`)
+    assert.equal(getFormFieldIDByPath(last, `field${size - 1}.value`), null)
+
+    // Branches re-register a removed ID at the end and reorder around the remaining slots.
+    let branch = applyFormEvent(middle, { type: 'register-field', field: { id: 'unmounted-0', name: 'field0' } }).value.state
+    assert.equal(branch.fields.at(-1).id, 'unmounted-0')
+    assert.equal(getFormFieldIDByPath(branch, 'field0'), 'unmounted-0')
+    assert.equal(getFormField(middle, 'unmounted-0'), null)
+    const order = branch.fields.map((field) => field.id)
+    assert.equal(applyFormEvent(branch, { type: 'reorder-fields', ids: order }).value.state, branch)
+    branch = applyFormEvent(branch, { type: 'reorder-fields', ids: [order.at(-1), ...order.slice(0, -1)] }).value.state
+    assert.equal(branch.fields[0].id, 'unmounted-0')
+  }
+})
+
+test('unregistration removes owned issues and their relations in place', () => {
+  let state = createFormState({ fields: [
+    { id: 'first', issues: [{ id: 'first-required', source: 'native', message: 'Required.' }] },
+    { id: 'password', issues: [{ id: 'weak', source: 'field', message: 'Too weak.', relatedFieldIds: ['confirm', 'first'] }] },
+    { id: 'confirm', issues: [{ id: 'confirm-server', source: 'server', message: 'Rejected.', relatedFieldIds: ['password'] }] },
+  ], issues: [{ id: 'summary', source: 'form', message: 'Check the form.', relatedFieldIds: ['confirm'] }] })
+  const first = getFormField(state, 'first')
+  state = applyFormEvent(state, { type: 'unregister-field', id: 'password' }).value.state
+  assert.deepEqual(state.allIssues.map((issue) => issue.id), ['first-required', 'confirm-server', 'summary'])
+  assert.deepEqual(getFormField(state, 'confirm').relatedIssues.map((issue) => issue.id), ['summary'])
+  assert.deepEqual(getFormField(state, 'first').relatedIssues, [])
+  assert.notEqual(getFormField(state, 'first'), first)
+  assert.deepEqual(getFormIssuesBySource(state, 'field'), [])
+  assert.deepEqual(getFormFieldIDsByIssueSource(state, 'field'), [])
+  assert.deepEqual(getFormFieldIDsByIssueSource(state, 'server'), ['confirm'])
+  state = applyFormEvent(state, { type: 'unregister-field', id: 'confirm' }).value.state
+  assert.deepEqual(state.allIssues.map((issue) => issue.id), ['first-required', 'summary'])
+  assert.deepEqual(getFormIssuesBySource(state, 'server'), [])
+  assert.deepEqual(state.fields.map((field) => field.id), ['first'])
+})
+
+test('registration and reorder project issues in field order and keep unaffected field identity', () => {
+  let state = createFormState({
+    fields: [
+      { id: 'email', issues: [{ id: 'email-format', source: 'field', message: 'Use an email.', relatedFieldIds: ['confirm'] }] },
+      { id: 'confirm' },
+    ],
+    issues: [{ id: 'mismatch', source: 'validate', message: 'Values differ.', fieldId: 'pending', relatedFieldIds: ['confirm'] }],
+  })
+  const confirm = getFormField(state, 'confirm')
+  const step = (event) => {
+    const result = applyFormEvent(state, event)
+    assert.equal(result.ok, true, JSON.stringify(result))
+    state = result.value.state
+  }
+  step({ type: 'register-field', field: { id: 'notes' } })
+  assert.equal(getFormField(state, 'confirm'), confirm)
+
+  // The registered field adopts its global issue, which then follows field-ordered issues.
+  step({ type: 'register-field', field: { id: 'pending', issues: [{ id: 'pending-required', source: 'native', message: 'Required.' }] } })
+  assert.deepEqual(state.allIssues.map((issue) => issue.id), ['email-format', 'pending-required', 'mismatch'])
+  assert.deepEqual(state.issues, [])
+  assert.deepEqual(getFormField(state, 'pending').issues.map((issue) => issue.id), ['pending-required', 'mismatch'])
+  assert.deepEqual(getFormField(state, 'confirm').relatedIssues.map((issue) => issue.id), ['email-format', 'mismatch'])
+  assert.deepEqual(getFormFieldIDsByIssueSource(state, 'validate'), ['confirm', 'pending'])
+
+  const reordered = getFormField(state, 'email')
+  step({ type: 'reorder-fields', ids: ['pending', 'notes', 'confirm', 'email'] })
+  assert.deepEqual(state.allIssues.map((issue) => issue.id), ['pending-required', 'mismatch', 'email-format'])
+  assert.deepEqual(getFormField(state, 'confirm').relatedIssues.map((issue) => issue.id), ['mismatch', 'email-format'])
+  assert.deepEqual(getFormFieldIDsByIssueSource(state, 'validate'), ['pending', 'confirm'])
+  assert.equal(getFormField(state, 'email'), reordered)
+  assert.equal(state.fields[0], getFormField(state, 'pending'))
+})
+
+test('value construction validates its limits once rather than once per path', () => {
+  const entries = Array.from({ length: 200 }, (_, index) => ({
+    path: index < 100 ? `rows[${index >> 2}].cell${index % 4}` : 'tags',
+    value: `v${index}`,
+  }))
+  const objectEntries = Object.entries
+  let limitScans = 0
+  Object.entries = function(value) { limitScans += 1; return objectEntries(value) }
+  let values
+  try { values = createFormValues(entries, { maxEntries: 500 }) }
+  finally { Object.entries = objectEntries }
+  assert.equal(limitScans, 1)
+  assert.equal(values.rows.length, 25)
+  assert.deepEqual({ ...values.rows[24] }, { cell0: 'v96', cell1: 'v97', cell2: 'v98', cell3: 'v99' })
+  assert.equal(values.tags.length, 100)
+  assert.equal(Object.isFrozen(values.rows[3]), true)
+  assert.equal(Object.isFrozen(values.tags), true)
+})
+
 test('deep path ownership hashes disjoint tokens rather than repeated full prefixes', () => {
   for (const depth of [128, 256, 512, 1024]) {
     const paths = Array.from({ length: 50 }, (_, path) => ['root', ...Array.from({ length: depth - 1 }, (_, index) => `segment${index}payload${path}`)])

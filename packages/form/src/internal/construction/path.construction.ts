@@ -85,7 +85,7 @@ function validateSegments(
       )
     }
   }
-  const codeUnits = encodeSegments(segments).length
+  const codeUnits = encodedSegmentsLength(segments)
   if (codeUnits > limits.maxPathCodeUnits) {
     return exceeded('form-path-code-unit-ceiling-exceeded', codeUnits, limits.maxPathCodeUnits)
   }
@@ -189,13 +189,33 @@ export function encodeSegments(segments: readonly Segment[]): string {
   )).join('')
 }
 
+/** The `encodeSegments` length without building the encoded string. */
+export function encodedSegmentsLength(segments: readonly Segment[]): number {
+  let length = 0
+  for (let index = 0; index < segments.length; index += 1) {
+    const segment = segments[index]!
+    length += typeof segment === 'number'
+      ? String(segment).length + 2
+      : index === 0 ? segment.length : segment.length + 1
+  }
+  return length
+}
+
 function normalizePath(
   path: Path | RelativePath,
   stringRoot: boolean,
   limitsInput: Partial<Limits> | undefined,
 ): Result<readonly Segment[]> {
   const limits = normalizeLimits(limitsInput)
-  if (!limits.ok) return limits
+  return limits.ok ? normalizePathWithLimits(path, stringRoot, limits.value) : limits
+}
+
+/** Normalizes a path against limits that the caller already normalized. */
+export function normalizePathWithLimits(
+  path: Path | RelativePath,
+  stringRoot: boolean,
+  limits: Limits,
+): Result<readonly Segment[]> {
   if (stringRoot
     ? typeof path !== 'string' && !Array.isArray(path)
     : typeof path !== 'string' && typeof path !== 'number' && !Array.isArray(path)) return fail(
@@ -205,20 +225,20 @@ function normalizePath(
       ? 'A Form field path must be a string or segment array.'
       : 'A relative Form path must be a segment or segment array.',
   )
-  const ceiling = preflight(path, limits.value)
+  const ceiling = preflight(path, limits)
   if (ceiling !== null) return ceiling
   let segments: Result<readonly Segment[]>
-  if (typeof path === 'string') segments = parsePath(path, limits.value)
+  if (typeof path === 'string') segments = parsePath(path, limits)
   else if (typeof path === 'number') segments = ok([path])
   else {
     const count = path.length
-    if (!Number.isSafeInteger(count) || count < 0 || count > limits.value.maxPathSegments) return exceeded(
-      'form-path-segment-ceiling-exceeded', count, limits.value.maxPathSegments,
+    if (!Number.isSafeInteger(count) || count < 0 || count > limits.maxPathSegments) return exceeded(
+      'form-path-segment-ceiling-exceeded', count, limits.maxPathSegments,
     )
     const captured: Segment[] = new Array(count)
     for (let index = 0; index < count; index += 1) captured[index] = path[index]!
     segments = ok(captured)
   }
   if (!segments.ok) return segments
-  return validateSegments(segments.value, stringRoot, limits.value)
+  return validateSegments(segments.value, stringRoot, limits)
 }

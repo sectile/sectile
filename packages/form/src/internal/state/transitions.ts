@@ -3,7 +3,7 @@ import { exceeded } from '../construction/construction.limits.js'
 import { fail, ok } from '../form.result.js'
 import type { Command, Event, Field, FieldInput, FieldMeta, Issue, IssueSource, ReinitializeOptions, State, SubmissionFailure, Update, ValidationIntent, ValidationTrigger } from './state.contracts.js'
 import { tryCreateFormState } from './create.js'
-import { collectIssueFieldIDs, deriveWithIncrementalIssueProjection, deriveWithIssueProjection, projectRelatedIssues } from './projection.js'
+import { collectIssueFieldIDs, deriveWithAppendedField, deriveWithFieldOrder, deriveWithIncrementalIssueProjection, deriveWithIssueProjection, deriveWithoutField, projectRelatedIssues } from './projection.js'
 import { firstIssueFocusField, isFormSubmissionRequested, orderedIssues } from './state.query.js'
 import { fieldWithIssues, issueOutputNodes, normalizeField, normalizeIssues, reserveIssueRelations, sameField, sameIssues, snapshotFieldInput, snapshotIssueInputs } from './records.js'
 import { createSubmissionState, createValidationState, normalizeSubmissionFailure, requireSubmissionGeneration, requireValidationGeneration } from './status.js'
@@ -172,6 +172,10 @@ function registerField<ID extends StableID>(
   const ownership = validateFieldIssueOwnership(state, normalized.value, fieldInput.id)
   if (!ownership.ok) return ownership
   if (current !== undefined && sameField(current, normalized.value)) return update(state)
+  if (current === undefined) {
+    const appended = deriveWithAppendedField(state, normalized.value)
+    if (appended !== null) return invalidateValidation(afterIssueMutation(state, appended))
+  }
   const currentFields = materializeFields(store)
   if (current !== undefined) {
     const next = deriveWithIssueProjection(
@@ -194,16 +198,17 @@ function unregisterField<ID extends StableID>(
   id: ID,
 ): Result<Update<ID>> {
   const store = fieldStoreOf(state)
-  if (!store.indexByID.has(id)) {
+  const field = getStoredField(store, id)
+  if (field === undefined) {
     return fail(
       'transition-rejection',
       'form-field-id-missing',
       'The Form field to unregister does not exist.',
     )
   }
-  const next = deriveWithIssueProjection(
+  const next = deriveWithoutField(state, field) ?? deriveWithIssueProjection(
     state,
-    materializeFields(store).filter((field) => field.id !== id),
+    materializeFields(store).filter((candidate) => candidate !== field),
     state.issues,
   )
   return invalidateValidation(afterIssueMutation(state, next))
@@ -384,14 +389,19 @@ function reorderFields<ID extends StableID>(
   const normalized = tryNormalizeStableIDs(ids)
   if (!normalized.ok) return invalidFieldOrder()
   const fields: Field<ID>[] = []
+  let moved = false
+  let previousSlot = -1
   for (const id of normalized.value) {
     const field = getStoredField(store, id)
     if (field === undefined) return invalidFieldOrder()
+    // Slots ascend in field order, so a permutation keeps the order exactly when they still ascend.
+    const slot = store.indexByID.get(id)!
+    if (slot < previousSlot) moved = true
+    previousSlot = slot
     fields.push(field)
   }
-  const current = materializeFields(store)
-  if (current.every((field, index) => field.id === fields[index]!.id)) return update(state)
-  return update(deriveWithIssueProjection(state, fields, state.issues))
+  if (!moved) return update(state)
+  return update(deriveWithFieldOrder(state, fields))
 }
 
 function replaceIssues<ID extends StableID>(
