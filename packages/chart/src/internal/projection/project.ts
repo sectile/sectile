@@ -1279,14 +1279,31 @@ function buildDataGeometry<ID extends StableID>(
   return Object.freeze({ type: 'arc', arcs })
 }
 
+const keyFloat = new Float64Array(1)
+
+const keyWords = new Uint32Array(keyFloat.buffer)
+
+/** Folds both 32-bit halves of a float64 into an FNV-1a hash without formatting the number. */
+function hashFloat(hash: number, value: number): number {
+  keyFloat[0] = value
+  return Math.imul(Math.imul(hash ^ (keyWords[0] as number), 16_777_619) ^ (keyWords[1] as number), 16_777_619)
+}
+
+/** A cache key only; `sameDataGeometrySelection` confirms every hit exactly. */
 function dataGeometryKey(batch: ChartProjectionBatch, revision: ChartBatchRevision): string {
   let hash = 2_166_136_261
-  for (const index of batch.identityIndices) { hash ^= index; hash = Math.imul(hash, 16_777_619) }
-  for (const representative of batch.representatives ?? []) {
-    if (representative.kind !== 'aggregate') continue
-    for (const value of [representative.bounds.minimumX, representative.bounds.maximumX, representative.bounds.minimumY, representative.bounds.maximumY]) {
-      const text = String(value)
-      for (let index = 0; index < text.length; index += 1) { hash ^= text.charCodeAt(index); hash = Math.imul(hash, 16_777_619) }
+  const identityIndices = batch.identityIndices
+  for (let index = 0; index < identityIndices.length; index += 1) {
+    hash ^= identityIndices[index] as number
+    hash = Math.imul(hash, 16_777_619)
+  }
+  const representatives = batch.representatives
+  if (representatives !== undefined) {
+    for (let index = 0; index < representatives.length; index += 1) {
+      const representative = representatives[index] as ChartRepresentative
+      if (representative.kind !== 'aggregate') continue
+      const bounds = representative.bounds
+      hash = hashFloat(hashFloat(hashFloat(hashFloat(hash, bounds.minimumX), bounds.maximumX), bounds.minimumY), bounds.maximumY)
     }
   }
   return `${batch.type}:${batch.part ?? 0}:${revision.level}:${batch.identityIndices.length}:${hash >>> 0}`
@@ -1325,10 +1342,12 @@ function decorateExactBatch<ID extends StableID, Batch extends ChartProjectionBa
   revision: ChartBatchRevision,
   selection: object,
 ): Batch {
-  const representatives = Object.freeze([...batch.identityIndices].map((index) => Object.freeze({
-    kind: 'datum' as const,
-    id: model.identityAt(index) as ID,
-  })))
+  const identityIndices = batch.identityIndices
+  const datums: ChartRepresentative<ID>[] = []
+  for (let index = 0; index < identityIndices.length; index += 1) {
+    datums.push(Object.freeze({ kind: 'datum' as const, id: model.identityAt(identityIndices[index] as number) as ID }))
+  }
+  const representatives = Object.freeze(datums)
   return Object.freeze(Object.assign({}, batch, {
     representatives,
     revision,

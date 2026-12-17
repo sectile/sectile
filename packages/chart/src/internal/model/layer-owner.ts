@@ -463,46 +463,48 @@ export function selectPackedAggregateFrontier(
 ): PackedAggregateSelection {
   if (owner.size === 0) return Object.freeze({ entries: Object.freeze([]), visitedNodes: 0, visibleDatums: 0, overflow: false })
   const hierarchy = owner.index.hierarchy
-  const lookup = new Map<number, Float64Array>()
   if (maximumRepresentatives <= 0 && bounds === undefined) {
     return Object.freeze({ entries: Object.freeze([]), visitedNodes: 1, visibleDatums: owner.size, overflow: true })
   }
   const visible = bounds === undefined
     ? { nodes: [1], visitedNodes: 1, visibleDatums: owner.size, overflow: false }
-    : collectVisibleHierarchyNodes(owner, bounds, maximumRepresentatives, lookup)
+    : collectVisibleHierarchyNodes(owner, bounds, maximumRepresentatives)
   if (visible.overflow) return Object.freeze({
     entries: Object.freeze([]), visitedNodes: visible.visitedNodes, visibleDatums: visible.visibleDatums, overflow: true,
   })
-  const heap: number[] = []
-  for (const node of visible.nodes) pushHierarchyNode(heap, node, hierarchy, lookup)
+  const heap: HierarchyHeap = { nodes: [], counts: [], leafCount: hierarchy.leafCount }
+  for (const node of visible.nodes) pushHierarchyNode(heap, node, hierarchyField(hierarchy, node, 7))
   let visitedNodes = visible.visitedNodes
-  while (heap.length < maximumRepresentatives) {
-    const node = popLargestHierarchyNode(heap, hierarchy, lookup)
+  while (heap.nodes.length < maximumRepresentatives) {
+    const count = heap.counts[0]
+    const node = popLargestHierarchyNode(heap)
     if (node === null) break
-    if (node >= hierarchy.leafCount) { pushHierarchyNode(heap, node, hierarchy, lookup); break }
+    if (node >= hierarchy.leafCount) { pushHierarchyNode(heap, node, count as number); break }
     const left = node * 2
     const right = left + 1
-    const leftValues = hierarchyNode(hierarchy, lookup, left)
-    const rightValues = hierarchyNode(hierarchy, lookup, right)
     visitedNodes += 2
-    if ((leftValues[7] as number) > 0) pushHierarchyNode(heap, left, hierarchy, lookup)
-    if ((rightValues[7] as number) > 0) pushHierarchyNode(heap, right, hierarchy, lookup)
+    const leftCount = hierarchyField(hierarchy, left, 7)
+    const rightCount = hierarchyField(hierarchy, right, 7)
+    if (leftCount > 0) pushHierarchyNode(heap, left, leftCount)
+    if (rightCount > 0) pushHierarchyNode(heap, right, rightCount)
   }
-  heap.sort((left, right) => (hierarchyNode(hierarchy, lookup, left)[8] as number) - (hierarchyNode(hierarchy, lookup, right)[8] as number))
-  const entries = heap.map((node): PackedAggregateSelectionEntry => {
-    const values = hierarchyNode(hierarchy, lookup, node)
+  const entries = heap.nodes.map((node): PackedAggregateSelectionEntry => {
+    const values = hierarchyStore(hierarchy, node)
+    const offset = hierarchyOffset(values, node)
     return Object.freeze({
-      minimumX: values[0] as number,
-      maximumX: values[1] as number,
-      minimumY: values[2] as number,
-      maximumY: values[3] as number,
-      minimumValue: values[4] as number,
-      maximumValue: values[5] as number,
-      sum: values[6] as number,
-      count: values[7] as number,
-      firstIndex: values[8] as number,
+      minimumX: values[offset] as number,
+      maximumX: values[offset + 1] as number,
+      minimumY: values[offset + 2] as number,
+      maximumY: values[offset + 3] as number,
+      minimumValue: values[offset + 4] as number,
+      maximumValue: values[offset + 5] as number,
+      sum: values[offset + 6] as number,
+      count: values[offset + 7] as number,
+      firstIndex: values[offset + 8] as number,
     })
   })
+  // Sorting the stable heap-ordered entries keeps the previous node-sort order exactly.
+  entries.sort((left, right) => left.firstIndex - right.firstIndex)
   return Object.freeze({ entries: Object.freeze(entries), visitedNodes, visibleDatums: visible.visibleDatums, overflow: false })
 }
 
@@ -516,7 +518,6 @@ export function selectPackedVisibleIndices(
     return Object.freeze({ indices: new Uint32Array(0), visitedNodes: 0, visibleDatums: 0, overflow: false })
   }
   const hierarchy = owner.index.hierarchy
-  const lookup = new Map<number, Float64Array>()
   const stack = [1]
   const indices: number[] = []
   let visitedNodes = 0
@@ -524,20 +525,22 @@ export function selectPackedVisibleIndices(
   let overflow = false
   while (stack.length > 0) {
     const node = stack.pop() as number
-    const values = hierarchyNode(hierarchy, lookup, node)
+    const values = hierarchyStore(hierarchy, node)
+    const offset = hierarchyOffset(values, node)
     visitedNodes += 1
-    const count = values[7] as number
-    if (count === 0 || !intersectsSelection(owner.profile, values, bounds)) continue
-    if (accept === undefined && containedBySelection(owner.profile, values, bounds)) {
+    const count = values[offset + 7] as number
+    if (count === 0 || !intersectsSelection(owner.profile, values, offset, bounds)) continue
+    if (accept === undefined && containedBySelection(values, offset, bounds)) {
       visibleDatums += count
       if (indices.length + count > maximumRepresentatives) { overflow = true; continue }
-      visitedNodes += appendHierarchyLeaves(hierarchy, lookup, node, indices)
+      visitedNodes += appendHierarchyLeaves(hierarchy, node, indices)
       continue
     }
     if (node >= hierarchy.leafCount) {
-      if (accept !== undefined && !accept(values[8] as number)) continue
+      const datumIndex = values[offset + 8] as number
+      if (accept !== undefined && !accept(datumIndex)) continue
       visibleDatums += 1
-      if (indices.length < maximumRepresentatives) indices.push(values[8] as number)
+      if (indices.length < maximumRepresentatives) indices.push(datumIndex)
       else overflow = true
       continue
     }
@@ -552,17 +555,17 @@ export function measurePackedVisibleDemand(
 ): PackedVisibleDemand {
   if (owner.size === 0) return Object.freeze({ visibleDatums: 0, visitedNodes: 0 })
   const hierarchy = owner.index.hierarchy
-  const lookup = new Map<number, Float64Array>()
   const stack = [1]
   let visitedNodes = 0
   let visibleDatums = 0
   while (stack.length > 0) {
     const node = stack.pop() as number
-    const values = hierarchyNode(hierarchy, lookup, node)
+    const values = hierarchyStore(hierarchy, node)
+    const offset = hierarchyOffset(values, node)
     visitedNodes += 1
-    const count = values[7] as number
-    if (count === 0 || !intersectsSelection(owner.profile, values, bounds)) continue
-    if (containedBySelection(owner.profile, values, bounds) || node >= hierarchy.leafCount) {
+    const count = values[offset + 7] as number
+    if (count === 0 || !intersectsSelection(owner.profile, values, offset, bounds)) continue
+    if (containedBySelection(values, offset, bounds) || node >= hierarchy.leafCount) {
       visibleDatums += count
       continue
     }
@@ -845,7 +848,11 @@ function repairHierarchy(
         const datumIndex = order?.[leafPosition] ?? leafPosition
         writeLeaf(data, 0, profile, values, datumIndex)
       } else {
-        mergeNodeValues(data, 0, hierarchyNode(previous, overrides, node * 2), hierarchyNode(previous, overrides, node * 2 + 1))
+        const left = node * 2
+        const right = left + 1
+        const leftStore = overrides.get(left) ?? hierarchyStore(previous, left)
+        const rightStore = overrides.get(right) ?? hierarchyStore(previous, right)
+        mergeNodeValuesAt(data, 0, leftStore, hierarchyOffset(leftStore, left), rightStore, hierarchyOffset(rightStore, right))
       }
       overrides.set(node, data)
     }
@@ -864,21 +871,31 @@ function repairHierarchy(
   }
 }
 
-function hierarchyNode(
-  hierarchy: PackedAggregateHierarchy,
-  local: ReadonlyMap<number, Float64Array>,
-  node: number,
-): Float64Array {
-  const current = local.get(node)
-  if (current !== undefined) return current
+/**
+ * Returns the array that stores `node` without allocating a view. A patched node owns a
+ * `HIERARCHY_STRIDE` array; a base node lives at `node * HIERARCHY_STRIDE` in a base of at
+ * least two nodes, so `hierarchyOffset` tells the two apart.
+ */
+function hierarchyStore(hierarchy: PackedAggregateHierarchy, node: number): Float64Array {
   let owner: PackedAggregateHierarchy | null = hierarchy
   while (owner !== null) {
-    const override = owner.overrides.get(node)
-    if (override !== undefined) return override
-    if (owner.base !== null) return owner.base.subarray(node * HIERARCHY_STRIDE, (node + 1) * HIERARCHY_STRIDE)
+    if (owner.overrides.size !== 0) {
+      const override = owner.overrides.get(node)
+      if (override !== undefined) return override
+    }
+    if (owner.base !== null) return owner.base
     owner = owner.parent
   }
   throw new Error('Chart hierarchy node is unavailable.')
+}
+
+function hierarchyOffset(store: Float64Array, node: number): number {
+  return store.length === HIERARCHY_STRIDE ? 0 : node * HIERARCHY_STRIDE
+}
+
+function hierarchyField(hierarchy: PackedAggregateHierarchy, node: number, field: number): number {
+  const store = hierarchyStore(hierarchy, node)
+  return store[hierarchyOffset(store, node) + field] as number
 }
 
 interface HierarchyRangeResult {
@@ -903,17 +920,17 @@ function queryHierarchyRange(
   let minimumValue = Number.POSITIVE_INFINITY
   let maximumValue = Number.NEGATIVE_INFINITY
   let visitedNodes = 0
-  const overrides = new Map<number, Float64Array>()
   const visit = (node: number, nodeStart: number, nodeEnd: number): void => {
     visitedNodes += 1
     if (nodeEnd <= start || nodeStart >= end) return
     if (start <= nodeStart && nodeEnd <= end) {
-      const values = hierarchyNode(hierarchy, overrides, node)
-      if ((values[7] as number) === 0) return
-      if (first < 0) first = values[8] as number
-      last = values[9] as number
-      if ((values[4] as number) < minimumValue) { minimumValue = values[4] as number; minimum = values[10] as number }
-      if ((values[5] as number) > maximumValue) { maximumValue = values[5] as number; maximum = values[11] as number }
+      const values = hierarchyStore(hierarchy, node)
+      const offset = hierarchyOffset(values, node)
+      if ((values[offset + 7] as number) === 0) return
+      if (first < 0) first = values[offset + 8] as number
+      last = values[offset + 9] as number
+      if ((values[offset + 4] as number) < minimumValue) { minimumValue = values[offset + 4] as number; minimum = values[offset + 10] as number }
+      if ((values[offset + 5] as number) > maximumValue) { maximumValue = values[offset + 5] as number; maximum = values[offset + 11] as number }
       return
     }
     const middle = (nodeStart + nodeEnd) >>> 1
@@ -950,7 +967,6 @@ function collectVisibleHierarchyNodes(
   owner: PackedChartLayerOwner,
   bounds: PackedSelectionBounds,
   maximumNodes: number,
-  lookup: ReadonlyMap<number, Float64Array>,
 ): { readonly nodes: number[]; readonly visitedNodes: number; readonly visibleDatums: number; readonly overflow: boolean } {
   const hierarchy = owner.index.hierarchy
   const stack = [1]
@@ -960,11 +976,12 @@ function collectVisibleHierarchyNodes(
   let overflow = false
   while (stack.length > 0) {
     const node = stack.pop() as number
-    const values = hierarchyNode(hierarchy, lookup, node)
+    const values = hierarchyStore(hierarchy, node)
+    const offset = hierarchyOffset(values, node)
     visitedNodes += 1
-    const count = values[7] as number
-    if (count === 0 || !intersectsSelection(owner.profile, values, bounds)) continue
-    if (containedBySelection(owner.profile, values, bounds) || node >= hierarchy.leafCount) {
+    const count = values[offset + 7] as number
+    if (count === 0 || !intersectsSelection(owner.profile, values, offset, bounds)) continue
+    if (containedBySelection(values, offset, bounds) || node >= hierarchy.leafCount) {
       visibleDatums += count
       if (nodes.length < maximumNodes) nodes.push(node)
       else overflow = true
@@ -978,30 +995,30 @@ function collectVisibleHierarchyNodes(
 function intersectsSelection(
   profile: ChartProfile,
   values: Float64Array,
+  offset: number,
   bounds: PackedSelectionBounds,
 ): boolean {
   if (profile === 'point') {
-    return (values[1] as number) >= bounds.minimumX && (values[0] as number) <= bounds.maximumX
-      && (values[3] as number) >= bounds.minimumY && (values[2] as number) <= bounds.maximumY
+    return (values[offset + 1] as number) >= bounds.minimumX && (values[offset] as number) <= bounds.maximumX
+      && (values[offset + 3] as number) >= bounds.minimumY && (values[offset + 2] as number) <= bounds.maximumY
   }
-  return (values[1] as number) > bounds.minimumX && (values[0] as number) < bounds.maximumX
-    && (values[3] as number) > bounds.minimumY && (values[2] as number) < bounds.maximumY
+  return (values[offset + 1] as number) > bounds.minimumX && (values[offset] as number) < bounds.maximumX
+    && (values[offset + 3] as number) > bounds.minimumY && (values[offset + 2] as number) < bounds.maximumY
 }
 
 function containedBySelection(
-  _profile: ChartProfile,
   values: Float64Array,
+  offset: number,
   bounds: PackedSelectionBounds,
 ): boolean {
-  return (values[0] as number) >= bounds.minimumX
-    && (values[1] as number) <= bounds.maximumX
-    && (values[2] as number) >= bounds.minimumY
-    && (values[3] as number) <= bounds.maximumY
+  return (values[offset] as number) >= bounds.minimumX
+    && (values[offset + 1] as number) <= bounds.maximumX
+    && (values[offset + 2] as number) >= bounds.minimumY
+    && (values[offset + 3] as number) <= bounds.maximumY
 }
 
 function appendHierarchyLeaves(
   hierarchy: PackedAggregateHierarchy,
-  lookup: ReadonlyMap<number, Float64Array>,
   root: number,
   output: number[],
 ): number {
@@ -1009,74 +1026,93 @@ function appendHierarchyLeaves(
   let visitedNodes = 0
   while (stack.length > 0) {
     const node = stack.pop() as number
-    const values = hierarchyNode(hierarchy, lookup, node)
+    const values = hierarchyStore(hierarchy, node)
+    const offset = hierarchyOffset(values, node)
     visitedNodes += 1
-    if ((values[7] as number) === 0) continue
-    if (node >= hierarchy.leafCount) output.push(values[8] as number)
+    if ((values[offset + 7] as number) === 0) continue
+    if (node >= hierarchy.leafCount) output.push(values[offset + 8] as number)
     else stack.push(node * 2 + 1, node * 2)
   }
   return visitedNodes
 }
 
-function pushHierarchyNode(
-  heap: number[],
-  node: number,
-  hierarchy: PackedAggregateHierarchy,
-  lookup: ReadonlyMap<number, Float64Array>,
-): void {
-  heap.push(node)
-  let index = heap.length - 1
-  while (index > 0) {
-    const parent = (index - 1) >>> 1
-    if (compareHierarchyPriority(heap[parent] as number, node, hierarchy, lookup) >= 0) break
-    heap[index] = heap[parent] as number
-    index = parent
-  }
-  heap[index] = node
+/** A max-heap of hierarchy nodes with each node's datum count kept beside it. */
+interface HierarchyHeap {
+  readonly nodes: number[]
+  readonly counts: number[]
+  readonly leafCount: number
 }
 
-function popLargestHierarchyNode(
-  heap: number[],
-  hierarchy: PackedAggregateHierarchy,
-  lookup: ReadonlyMap<number, Float64Array>,
-): number | null {
-  if (heap.length === 0) return null
-  const root = heap[0] as number
-  const tail = heap.pop() as number
-  if (heap.length > 0) {
+function pushHierarchyNode(heap: HierarchyHeap, node: number, count: number): void {
+  const { nodes, counts } = heap
+  nodes.push(node)
+  counts.push(count)
+  let index = nodes.length - 1
+  while (index > 0) {
+    const parent = (index - 1) >>> 1
+    if (compareHierarchyPriority(heap, counts[parent] as number, nodes[parent] as number, count, node) >= 0) break
+    nodes[index] = nodes[parent] as number
+    counts[index] = counts[parent] as number
+    index = parent
+  }
+  nodes[index] = node
+  counts[index] = count
+}
+
+function popLargestHierarchyNode(heap: HierarchyHeap): number | null {
+  const { nodes, counts } = heap
+  if (nodes.length === 0) return null
+  const root = nodes[0] as number
+  const tail = nodes.pop() as number
+  const tailCount = counts.pop() as number
+  if (nodes.length > 0) {
     let index = 0
     while (true) {
       const left = index * 2 + 1
-      if (left >= heap.length) break
+      if (left >= nodes.length) break
       const right = left + 1
-      const child = right < heap.length
-        && compareHierarchyPriority(heap[right] as number, heap[left] as number, hierarchy, lookup) > 0 ? right : left
-      if (compareHierarchyPriority(tail, heap[child] as number, hierarchy, lookup) >= 0) break
-      heap[index] = heap[child] as number
+      const child = right < nodes.length && compareHierarchyPriority(
+        heap, counts[right] as number, nodes[right] as number, counts[left] as number, nodes[left] as number,
+      ) > 0 ? right : left
+      if (compareHierarchyPriority(heap, tailCount, tail, counts[child] as number, nodes[child] as number) >= 0) break
+      nodes[index] = nodes[child] as number
+      counts[index] = counts[child] as number
       index = child
     }
-    heap[index] = tail
+    nodes[index] = tail
+    counts[index] = tailCount
   }
   return root
 }
 
 function compareHierarchyPriority(
+  heap: HierarchyHeap,
+  leftCount: number,
   left: number,
+  rightCount: number,
   right: number,
-  hierarchy: PackedAggregateHierarchy,
-  lookup: ReadonlyMap<number, Float64Array>,
 ): number {
-  const leftCount = hierarchyNode(hierarchy, lookup, left)[7] as number
-  const rightCount = hierarchyNode(hierarchy, lookup, right)[7] as number
   return leftCount - rightCount
-    || Number(left < hierarchy.leafCount) - Number(right < hierarchy.leafCount)
+    || Number(left < heap.leafCount) - Number(right < heap.leafCount)
     || right - left
 }
 
 function materializeHierarchy(hierarchy: PackedAggregateHierarchy): PackedAggregateHierarchy {
   const data = new Float64Array(hierarchy.leafCount * 2 * HIERARCHY_STRIDE)
-  const overrides = new Map<number, Float64Array>()
-  for (let node = 0; node < hierarchy.leafCount * 2; node += 1) data.set(hierarchyNode(hierarchy, overrides, node), node * HIERARCHY_STRIDE)
+  // Copy the base once, then apply overrides from the oldest owner to the newest so newer nodes win.
+  const owners: PackedAggregateHierarchy[] = []
+  let owner: PackedAggregateHierarchy | null = hierarchy
+  while (owner !== null) {
+    owners.push(owner)
+    if (owner.base !== null) break
+    owner = owner.parent
+  }
+  const baseOwner = owners[owners.length - 1] as PackedAggregateHierarchy
+  if (baseOwner.base === null) throw new Error('Chart hierarchy node is unavailable.')
+  data.set(baseOwner.base)
+  for (let index = owners.length - 1; index >= 0; index -= 1) {
+    for (const [node, values] of (owners[index] as PackedAggregateHierarchy).overrides) data.set(values, node * HIERARCHY_STRIDE)
+  }
   return Object.freeze({ size: hierarchy.size, leafCount: hierarchy.leafCount, depth: 0, base: data, parent: null, overrides: new Map<number, Float64Array>() })
 }
 
@@ -1191,31 +1227,36 @@ function writeLeaf(
 }
 
 function mergeNodes(target: Float64Array, targetNode: number, left: Float64Array, leftNode: number, right: Float64Array, rightNode: number): void {
-  mergeNodeValues(
-    target,
-    targetNode * HIERARCHY_STRIDE,
-    left.subarray(leftNode * HIERARCHY_STRIDE, (leftNode + 1) * HIERARCHY_STRIDE),
-    right.subarray(rightNode * HIERARCHY_STRIDE, (rightNode + 1) * HIERARCHY_STRIDE),
-  )
+  mergeNodeValuesAt(target, targetNode * HIERARCHY_STRIDE, left, leftNode * HIERARCHY_STRIDE, right, rightNode * HIERARCHY_STRIDE)
 }
 
-function mergeNodeValues(target: Float64Array, offset: number, left: Float64Array, right: Float64Array): void {
-  const leftCount = left[7] as number
-  const rightCount = right[7] as number
-  if (leftCount === 0) { target.set(right, offset); return }
-  if (rightCount === 0) { target.set(left, offset); return }
-  target[offset] = Math.min(left[0] as number, right[0] as number)
-  target[offset + 1] = Math.max(left[1] as number, right[1] as number)
-  target[offset + 2] = Math.min(left[2] as number, right[2] as number)
-  target[offset + 3] = Math.max(left[3] as number, right[3] as number)
-  target[offset + 4] = Math.min(left[4] as number, right[4] as number)
-  target[offset + 5] = Math.max(left[5] as number, right[5] as number)
-  target[offset + 6] = (left[6] as number) + (right[6] as number)
+function mergeNodeValuesAt(
+  target: Float64Array, offset: number,
+  left: Float64Array, leftOffset: number,
+  right: Float64Array, rightOffset: number,
+): void {
+  const leftCount = left[leftOffset + 7] as number
+  const rightCount = right[rightOffset + 7] as number
+  if (leftCount === 0 || rightCount === 0) {
+    const source = leftCount === 0 ? right : left
+    const sourceOffset = leftCount === 0 ? rightOffset : leftOffset
+    for (let field = 0; field < HIERARCHY_STRIDE; field += 1) target[offset + field] = source[sourceOffset + field] as number
+    return
+  }
+  target[offset] = Math.min(left[leftOffset] as number, right[rightOffset] as number)
+  target[offset + 1] = Math.max(left[leftOffset + 1] as number, right[rightOffset + 1] as number)
+  target[offset + 2] = Math.min(left[leftOffset + 2] as number, right[rightOffset + 2] as number)
+  target[offset + 3] = Math.max(left[leftOffset + 3] as number, right[rightOffset + 3] as number)
+  target[offset + 4] = Math.min(left[leftOffset + 4] as number, right[rightOffset + 4] as number)
+  target[offset + 5] = Math.max(left[leftOffset + 5] as number, right[rightOffset + 5] as number)
+  target[offset + 6] = (left[leftOffset + 6] as number) + (right[rightOffset + 6] as number)
   target[offset + 7] = leftCount + rightCount
-  target[offset + 8] = left[8] as number
-  target[offset + 9] = right[9] as number
-  target[offset + 10] = (left[4] as number) <= (right[4] as number) ? left[10] as number : right[10] as number
-  target[offset + 11] = (left[5] as number) >= (right[5] as number) ? left[11] as number : right[11] as number
+  target[offset + 8] = left[leftOffset + 8] as number
+  target[offset + 9] = right[rightOffset + 9] as number
+  target[offset + 10] = (left[leftOffset + 4] as number) <= (right[rightOffset + 4] as number)
+    ? left[leftOffset + 10] as number : right[rightOffset + 10] as number
+  target[offset + 11] = (left[leftOffset + 5] as number) >= (right[rightOffset + 5] as number)
+    ? left[leftOffset + 11] as number : right[rightOffset + 11] as number
 }
 
 function fillEmptyNodes(data: Float64Array): void {
@@ -1238,13 +1279,14 @@ function fillEmptyNode(data: Float64Array, offset: number): void {
 }
 
 function boundsForIndex(index: ChartProfileIndex): ChartLayerBounds {
-  const root = hierarchyNode(index.hierarchy, new Map(), 1)
+  const root = hierarchyStore(index.hierarchy, 1)
+  const offset = hierarchyOffset(root, 1)
   return Object.freeze({
-    hasValues: (root[7] as number) > 0 && index.kind !== 'radial',
-    minimumX: root[0] as number,
-    maximumX: root[1] as number,
-    minimumY: root[2] as number,
-    maximumY: root[3] as number,
+    hasValues: (root[offset + 7] as number) > 0 && index.kind !== 'radial',
+    minimumX: root[offset] as number,
+    maximumX: root[offset + 1] as number,
+    minimumY: root[offset + 2] as number,
+    maximumY: root[offset + 3] as number,
   })
 }
 

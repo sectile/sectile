@@ -2,7 +2,7 @@ import type { ChartAggregateRepresentative } from '../../contract.js'
 import type { ChartResult } from '../../result.js'
 import { chartFail, chartOK } from '../chart.result.js'
 import type { ChartProjection, ChartProjectionBatch } from './project.js'
-import { projectionQueryIndex, type ProjectionQueryIndex, type QueryNode } from './query-index.js'
+import { projectionQueryIndex, type ProjectionQueryIndex } from './query-index.js'
 import type { StableID } from '@sectile/core'
 import { unwrap } from '@sectile/core/result'
 
@@ -160,15 +160,18 @@ function queryNode<ID extends StableID>(
   x: number, y: number, radius: number, acceptedKinds: number,
   hits: HitCollector<ID>, diagnostics: MutableDiagnostics | null, radialKnotsOnly = false,
 ): void {
-  const node = index.nodes[nodeIndex] as QueryNode
   if (diagnostics !== null) diagnostics.visitedIndexNodes += 1
-  if ((node.kindMask & acceptedKinds) === 0 || !intersects(node, x, y, radius)) return
-  if (node.left >= 0) {
-    queryNode(projection, index, node.left, x, y, radius, acceptedKinds, hits, diagnostics, radialKnotsOnly)
-    queryNode(projection, index, node.right, x, y, radius, acceptedKinds, hits, diagnostics, radialKnotsOnly)
+  if (((index.nodeKinds[nodeIndex] as number) & acceptedKinds) === 0
+    || !intersectsBounds(index.nodeBounds, nodeIndex * 4, x, y, radius)) return
+  const left = index.nodeChildren[nodeIndex * 2] as number
+  if (left >= 0) {
+    queryNode(projection, index, left, x, y, radius, acceptedKinds, hits, diagnostics, radialKnotsOnly)
+    queryNode(projection, index, index.nodeChildren[nodeIndex * 2 + 1] as number, x, y, radius, acceptedKinds, hits, diagnostics, radialKnotsOnly)
     return
   }
-  for (let position = node.start; position < node.start + node.count; position += 1) {
+  const start = index.nodeRanges[nodeIndex * 2] as number
+  const end = start + (index.nodeRanges[nodeIndex * 2 + 1] as number)
+  for (let position = start; position < end; position += 1) {
     const record = index.order[position] as number
     if ((acceptedKinds & (1 << (index.kinds[record] as number))) === 0) continue
     const boundsOffset = record * 4
@@ -193,7 +196,7 @@ function automaticHits<ID extends StableID>(
   if (!insidePlot(projection, x, y)) return Object.freeze([])
 
   const hits = createHitCollector(projection, maximumHits, diagnostics)
-  const kindMask = index.nodes[index.root]?.kindMask ?? 0
+  const kindMask = index.root < 0 ? 0 : index.nodeKinds[index.root] as number
   if ((kindMask & RADIAL_SEGMENT_KIND_MASK) !== 0) {
     queryNode(projection, index, index.root, Math.fround(x), Math.fround(y), 0, RADIAL_SEGMENT_KIND_MASK, hits, diagnostics, true)
     if (hits.candidates.length > 0) return finalizeHits(hits)
@@ -632,11 +635,6 @@ function hitRepresentativeIndex(batch: ChartProjectionBatch, primitive: number, 
   return batch.type === 'polyline'
     ? batch.draw?.endpoints[primitive * 2 + endpoint] ?? Math.min(batch.identityIndices.length - 1, primitive + endpoint)
     : primitive
-}
-
-function intersects(node: QueryNode, x: number, y: number, radius: number): boolean {
-  return node.minimumX <= x + radius && node.maximumX >= x - radius
-    && node.minimumY <= y + radius && node.maximumY >= y - radius
 }
 
 function intersectsBounds(bounds: Float32Array, offset: number, x: number, y: number, radius: number): boolean {

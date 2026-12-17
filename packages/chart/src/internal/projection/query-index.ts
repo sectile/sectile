@@ -8,25 +8,22 @@ export interface ProjectionQueryIndex {
   readonly kinds: Uint8Array
   readonly verticalBarOrder: Uint32Array
   readonly horizontalBarOrder: Uint32Array
-  readonly nodes: readonly QueryNode[]
+  /** Packed hierarchy: four bounds per node as minimum X, minimum Y, maximum X, maximum Y. */
+  readonly nodeBounds: Float32Array
+  /** Two child node indices per node; a leaf stores -1 for both. */
+  readonly nodeChildren: Int32Array
+  /** Two order positions per leaf node as start and count; an inner node stores zeros. */
+  readonly nodeRanges: Uint32Array
+  readonly nodeKinds: Uint16Array
   readonly root: number
-}
-
-export interface QueryNode {
-  readonly minimumX: number
-  readonly minimumY: number
-  readonly maximumX: number
-  readonly maximumY: number
-  readonly left: number
-  readonly right: number
-  readonly start: number
-  readonly count: number
-  readonly kindMask: number
 }
 
 const indexes = new WeakMap<object, ProjectionQueryIndex>()
 
 const LEAF_SIZE = 8
+
+/** Morton code and record index share one exact float64 sort key below this record count. */
+const MORTON_KEY_RECORDS = 2 ** 21
 
 export function projectionQueryIndex(projection: ChartProjection): ProjectionQueryIndex {
   const retained = indexes.get(projection)
@@ -49,11 +46,12 @@ function buildProjectionQueryIndex(projection: ChartProjection): ProjectionQuery
     const batch = projection.batches[batchIndex] as ChartProjectionBatch
     const batchCount = batchPrimitiveCount(batch)
     const barAxis = batch.type === 'rectangle' ? batch.hit : undefined
+    const kind = kindOf(batch)
     const append = (primitiveIndex: number): void => {
       writePrimitiveBounds(batch, primitiveIndex, bounds, cursor * 4)
       batchIndices[cursor] = batchIndex
       primitiveIndices[cursor] = primitiveIndex
-      kinds[cursor] = kindOf(batch)
+      kinds[cursor] = kind
       if (barAxis === 'category-x') verticalBars.push(cursor)
       else if (barAxis === 'category-y') horizontalBars.push(cursor)
       cursor += 1
@@ -67,21 +65,52 @@ function buildProjectionQueryIndex(projection: ChartProjection): ProjectionQuery
       for (let primitive = 0; primitive < batchCount; primitive++) append(primitive)
     }
   }
-  const sortable = Array.from({ length: count }, (_, index) => index)
-  const width = projection.viewport.width
-  const height = projection.viewport.height
-  sortable.sort((left, right) => mortonFor(bounds, left, width, height) - mortonFor(bounds, right, width, height))
-  const order = Uint32Array.from(sortable)
-  const nodes: QueryNode[] = []
-  const root = count === 0 ? -1 : buildNode(order, bounds, kinds, nodes, 0, count)
+  const order = mortonOrder(bounds, count, projection.viewport.width, projection.viewport.height)
+  const nodeCount = count === 0 ? 0 : hierarchyNodeCount(count)
+  const hierarchy: QueryHierarchyBuild = {
+    order, bounds, kinds,
+    nodeBounds: new Float32Array(nodeCount * 4),
+    nodeChildren: new Int32Array(nodeCount * 2),
+    nodeRanges: new Uint32Array(nodeCount * 2),
+    nodeKinds: new Uint16Array(nodeCount),
+    next: 0,
+  }
+  const root = count === 0 ? -1 : buildNode(hierarchy, 0, count)
   verticalBars.sort((left, right) => center(bounds, left, 0) - center(bounds, right, 0) || left - right)
   horizontalBars.sort((left, right) => center(bounds, left, 1) - center(bounds, right, 1) || left - right)
   return {
     order, bounds, batchIndices, primitiveIndices, kinds,
     verticalBarOrder: Uint32Array.from(verticalBars),
     horizontalBarOrder: Uint32Array.from(horizontalBars),
-    nodes: Object.freeze(nodes), root,
+    nodeBounds: hierarchy.nodeBounds,
+    nodeChildren: hierarchy.nodeChildren,
+    nodeRanges: hierarchy.nodeRanges,
+    nodeKinds: hierarchy.nodeKinds,
+    root,
   }
+}
+
+/** Orders records by ascending Morton code, ties by ascending record index. */
+function mortonOrder(bounds: Float32Array, count: number, width: number, height: number): Uint32Array {
+  const order = new Uint32Array(count)
+  if (count <= MORTON_KEY_RECORDS) {
+    // A signed 32-bit code times 2^21 plus an index below 2^21 stays an exact float64 integer.
+    const keys = new Float64Array(count)
+    for (let record = 0; record < count; record += 1) keys[record] = mortonFor(bounds, record, width, height) * MORTON_KEY_RECORDS + record
+    keys.sort()
+    for (let position = 0; position < count; position += 1) {
+      const remainder = (keys[position] as number) % MORTON_KEY_RECORDS
+      order[position] = remainder < 0 ? remainder + MORTON_KEY_RECORDS : remainder
+    }
+    return order
+  }
+  const codes = new Int32Array(count)
+  for (let record = 0; record < count; record += 1) {
+    codes[record] = mortonFor(bounds, record, width, height)
+    order[record] = record
+  }
+  order.sort((left, right) => (codes[left] as number) - (codes[right] as number) || left - right)
+  return order
 }
 
 function center(bounds: Float32Array, record: number, axisOffset: 0 | 1): number {
@@ -89,10 +118,45 @@ function center(bounds: Float32Array, record: number, axisOffset: 0 | 1): number
   return ((bounds[offset] as number) + (bounds[offset + 2] as number)) * 0.5
 }
 
-function buildNode(
-  order: Uint32Array, bounds: Float32Array, kinds: Uint8Array,
-  nodes: QueryNode[], start: number, count: number,
-): number {
+interface QueryHierarchyBuild {
+  readonly order: Uint32Array
+  readonly bounds: Float32Array
+  readonly kinds: Uint8Array
+  readonly nodeBounds: Float32Array
+  readonly nodeChildren: Int32Array
+  readonly nodeRanges: Uint32Array
+  readonly nodeKinds: Uint16Array
+  next: number
+}
+
+function hierarchyNodeCount(count: number): number {
+  if (count <= LEAF_SIZE) return 1
+  const leftCount = count >>> 1
+  return 1 + hierarchyNodeCount(leftCount) + hierarchyNodeCount(count - leftCount)
+}
+
+/** Numbers nodes in pre-order and merges inner bounds from their children, so each record is scanned once. */
+function buildNode(build: QueryHierarchyBuild, start: number, count: number): number {
+  const nodeIndex = build.next
+  build.next += 1
+  const target = nodeIndex * 4
+  const nodeBounds = build.nodeBounds
+  if (count > LEAF_SIZE) {
+    const leftCount = count >>> 1
+    const left = buildNode(build, start, leftCount)
+    const right = buildNode(build, start + leftCount, count - leftCount)
+    const leftOffset = left * 4
+    const rightOffset = right * 4
+    nodeBounds[target] = Math.min(nodeBounds[leftOffset] as number, nodeBounds[rightOffset] as number)
+    nodeBounds[target + 1] = Math.min(nodeBounds[leftOffset + 1] as number, nodeBounds[rightOffset + 1] as number)
+    nodeBounds[target + 2] = Math.max(nodeBounds[leftOffset + 2] as number, nodeBounds[rightOffset + 2] as number)
+    nodeBounds[target + 3] = Math.max(nodeBounds[leftOffset + 3] as number, nodeBounds[rightOffset + 3] as number)
+    build.nodeKinds[nodeIndex] = (build.nodeKinds[left] as number) | (build.nodeKinds[right] as number)
+    build.nodeChildren[nodeIndex * 2] = left
+    build.nodeChildren[nodeIndex * 2 + 1] = right
+    return nodeIndex
+  }
+  const { order, bounds, kinds } = build
   let minimumX = Number.POSITIVE_INFINITY
   let minimumY = Number.POSITIVE_INFINITY
   let maximumX = Number.NEGATIVE_INFINITY
@@ -107,14 +171,15 @@ function buildNode(
     maximumY = Math.max(maximumY, bounds[offset + 3] as number)
     kindMask |= 1 << (kinds[record] as number)
   }
-  const nodeIndex = nodes.length
-  nodes.push({ minimumX, minimumY, maximumX, maximumY, left: -1, right: -1, start, count, kindMask })
-  if (count > LEAF_SIZE) {
-    const leftCount = count >>> 1
-    const left = buildNode(order, bounds, kinds, nodes, start, leftCount)
-    const right = buildNode(order, bounds, kinds, nodes, start + leftCount, count - leftCount)
-    nodes[nodeIndex] = { minimumX, minimumY, maximumX, maximumY, left, right, start: 0, count: 0, kindMask }
-  }
+  nodeBounds[target] = minimumX
+  nodeBounds[target + 1] = minimumY
+  nodeBounds[target + 2] = maximumX
+  nodeBounds[target + 3] = maximumY
+  build.nodeKinds[nodeIndex] = kindMask
+  build.nodeChildren[nodeIndex * 2] = -1
+  build.nodeChildren[nodeIndex * 2 + 1] = -1
+  build.nodeRanges[nodeIndex * 2] = start
+  build.nodeRanges[nodeIndex * 2 + 1] = count
   return nodeIndex
 }
 

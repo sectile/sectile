@@ -174,6 +174,43 @@ test('scatter queries use bounded two-dimensional nearest regions', () => {
   assert.ok(inspected.diagnostics.testedPrimitives <= 2)
 })
 
+test('spatial point queries match a full scan while testing only primitives inside the query square', () => {
+  const size = 4_000
+  let seed = 17
+  const random = () => { seed = (Math.imul(seed, 1_103_515_245) + 12_345) >>> 0; return seed / 2 ** 32 }
+  // Rounded coordinates repeat, so equal distances exercise the primitive-order tie-break.
+  const data = Array.from({ length: size }, (_, id) => ({ id, x: Math.round(random() * 200), y: Math.round(random() * 200) }))
+  const projection = createChartProjection(
+    createChartModel({ layers: [{ id: 'points', profile: 'point', data }] }, { maxDatums: size }),
+    { viewport: { width: 400, height: 300 }, maximumRepresentatives: size },
+  )
+  const { positions } = projection.batches[0]
+  for (let query = 0; query < 64; query += 1) {
+    const x = random() * 400
+    const y = random() * 300
+    const radius = 2 + (query % 4) * 3
+    const maximumHits = query % 2 === 0 ? 1 : 256
+    const inside = []
+    let insideSquare = 0
+    for (let primitive = 0; primitive < size; primitive += 1) {
+      const px = positions[primitive * 2]
+      const py = positions[primitive * 2 + 1]
+      if (px <= x + radius && px >= x - radius && py <= y + radius && py >= y - radius) insideSquare += 1
+      const distanceSquared = (x - px) * (x - px) + (y - py) * (y - py)
+      if (distanceSquared <= radius * radius) inside.push({ primitive, distanceSquared })
+    }
+    inside.sort((left, right) => left.distanceSquared - right.distanceSquared || left.primitive - right.primitive)
+    const inspected = inspectChartProjectionHitTest(projection, { x, y, radius, maximumHits })
+    assert.deepEqual(
+      inspected.hits.map((hit) => hit.id),
+      inside.slice(0, maximumHits).map(({ primitive }) => projection.identities[projection.batches[0].identityIndices[primitive]]),
+    )
+    assert.equal(inspected.diagnostics.testedPrimitives, insideSquare)
+    // A full traversal visits at least one leaf per eight records.
+    assert.ok(inspected.diagnostics.visitedIndexNodes < size / 8)
+  }
+})
+
 test('vertical and horizontal bars use their categorical axis regions', () => {
   const vertical = projectDefinition({ kind: 'cartesian', axes: [
     { id: 'category', orientation: 'x', scale: 'categorical', field: 'category' },
