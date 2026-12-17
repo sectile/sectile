@@ -1,5 +1,9 @@
 <script setup lang="ts">
-const { overflow = 'scroll', scrollButtons = false } = defineProps<{ overflow?: 'scroll' | 'wrap'; scrollButtons?: boolean }>()
+const { overflow = 'scroll', scrollButtons = false, orientation = 'horizontal' } = defineProps<{
+  overflow?: 'scroll' | 'wrap'
+  scrollButtons?: boolean
+  orientation?: 'horizontal' | 'vertical'
+}>()
 const tab = defineModel<string>({ default: 'overview' })
 
 const sections = [
@@ -20,7 +24,7 @@ const sections = [
 </script>
 
 <template>
-  <UITabs v-model="tab" :items="sections" :overflow :scroll-buttons label="프로젝트 섹션">
+  <UITabs v-model="tab" :items="sections" :overflow :scroll-buttons :orientation label="프로젝트 섹션">
     <template #panel>
       <!-- 선택한 섹션의 본문을 이곳에 둡니다. -->
       <WireframePlaceholder block size="lg" />

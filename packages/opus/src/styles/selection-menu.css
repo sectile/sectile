@@ -344,7 +344,11 @@
   &:has(> .opus-tabs__bar[data-orientation="vertical"]) {
     display: grid;
     grid-template-columns: fit-content(max(7rem, 45%)) minmax(0, 1fr);
-    align-items: start;
+    grid-template-rows: minmax(0, 1fr);
+    min-block-size: 0;
+
+    /* The bar takes the height of the row, so a given height bounds the list and the list scrolls. */
+    > [data-part="content"], > .opus-tabs__empty { min-block-size: 0; }
   }
 
   /* A horizontal bar over a panel: where the tabs are given a height, the panel takes what the bar leaves. */
