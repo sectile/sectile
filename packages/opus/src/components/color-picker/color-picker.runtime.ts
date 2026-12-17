@@ -8,6 +8,7 @@ import { controlFlag, hasCustomControlContent } from '../shared/control.attribut
 import { controlRecipe, controlSizeProp, type WithControlSize } from '../shared/control.style'
 import { useMessages } from '../shared/opus.messages'
 import { colorPickerMessages } from './color-picker.messages'
+import { UIColorPickerSample } from './color-picker.parts'
 
 export const UIColorPicker = defineComponent({
   name: 'UIColorPicker',
@@ -26,7 +27,7 @@ export const UIColorPicker = defineComponent({
             h(ColorPickerArea, { 'aria-label': text.area }, () => h(ColorPickerAreaThumb)),
             h(ColorPickerHueSlider, { 'aria-label': text.hue }),
             controlFlag(attrs['allowAlpha'] ?? attrs['allow-alpha']) && h(ColorPickerAlphaSlider, { 'aria-label': text.alpha }),
-            h('div', { class: 'opus-color-sample' }, [
+            h(UIColorPickerSample, null, () => [
               h(ColorPickerSwatch, { role: 'img' }),
               h(ColorPickerTextInput, { 'aria-label': text.value, placeholder: example.ok ? text.example(example.value) : undefined }),
             ]),

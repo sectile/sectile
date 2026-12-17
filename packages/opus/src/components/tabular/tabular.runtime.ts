@@ -1,10 +1,35 @@
 import { GridRoot } from '@sectile/vue/grid'
 import { TreeGridRoot } from '@sectile/vue/tree-grid'
+import { inheritFormComponentMetadata } from '@sectile/vue/form-boundary'
+import { defineComponent, getCurrentInstance, h, onBeforeUnmount, onMounted, type Component } from 'vue'
 import { gridBoundary, withPolicyProps, type WithPolicyProps } from '../shared/policy-props'
+import { bindTabularOverflowReveal } from './tabular.connection'
+
+/**
+ * A grid cuts long cell text with an ellipsis as the other tabular roots do (`tabular.css`), so its root reveals
+ * the cell under the pointer or keyboard focus with the same one set of root listeners. The wrapper adds no
+ * expose of its own, so a template ref reaches the same instance it did before.
+ */
+function withOverflowReveal<Root extends Component>(root: Root): Root {
+  return defineComponent({
+    inheritAttrs: false,
+    ...inheritFormComponentMetadata(root),
+    setup(_, { attrs, slots }) {
+      const instance = getCurrentInstance()
+      let unbind: (() => void) | undefined
+      onMounted(() => {
+        const element = instance?.vnode.el
+        if (element instanceof Element) unbind = bindTabularOverflowReveal(element)
+      })
+      onBeforeUnmount(() => { unbind?.(); unbind = undefined })
+      return () => h(root, attrs, slots)
+    },
+  }) as unknown as Root
+}
 
 const navigationPolicyProps = { eligible: true, boundary: gridBoundary, maxScan: true } as const
 // The grid root's editStart, editCommit and editCancel events reach the author unchanged.
-export const UIGrid: WithPolicyProps<typeof GridRoot, typeof navigationPolicyProps> = withPolicyProps(GridRoot, navigationPolicyProps)
+export const UIGrid: WithPolicyProps<typeof GridRoot, typeof navigationPolicyProps> = withOverflowReveal(withPolicyProps(GridRoot, navigationPolicyProps))
 export const UITreeGrid: WithPolicyProps<typeof TreeGridRoot, typeof navigationPolicyProps> = withPolicyProps(TreeGridRoot, navigationPolicyProps)
 
 export {

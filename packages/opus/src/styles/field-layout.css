@@ -10,6 +10,8 @@
 .opus-field,
 :where(.opus-field-layout) :where(label:has(> :is(input, textarea, select, .opus-field-control))) {
   display: grid;
+  /* One column no wider than the field, so a control with a preferred width shrinks instead of widening the field. */
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--opus-space-sm);
   min-inline-size: 0;
@@ -38,7 +40,33 @@
   contain-intrinsic-inline-size: 36rem;
 }
 
+/* A form's own buttons keep their width and sit under the fields they act on, not across the form. */
+:where(.opus-form) > :where(.opus-button) {
+  justify-self: start;
+}
+
+/* Several actions share one row from the start edge and wrap when the form is narrow. */
+.opus-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--opus-space-sm) var(--opus-space-md);
+  min-inline-size: 0;
+}
+
 @container opus-form (inline-size >= 36rem) {
+  /* With a label column, the buttons and action rows line up with the controls. */
+  :where(.opus-form[data-layout="horizontal"]) > :where(.opus-button, .opus-form-actions) {
+    margin-inline-start: calc(var(--opus-form-label-width, 14rem) + var(--opus-space-md));
+  }
+
+  /* A block button fills the control column only; its full width plus the margin would overflow the form. */
+  .opus-form[data-layout="horizontal"] > .opus-button[data-block="true"] {
+    justify-self: stretch;
+    inline-size: auto;
+  }
+
   .opus-form-field:has(> .opus-form-field__label:not(legend)) {
     grid-template-columns: var(--opus-form-label-width, 14rem) minmax(0, 1fr);
     align-items: start;

@@ -12,7 +12,10 @@ import UIFileInput from './UIFileInput.vue'
 import UIFileRow from './UIFileRow.vue'
 import FileUploadAttempt from './FileUploadAttempt.vue'
 import { createUploadStatusObserver, type FileUploadFileChange, type FileUploadStatusChange } from './file-upload.events'
+import { useFileUploadField } from './file-upload.composition'
 import { fileMessages } from './file.messages'
+
+defineOptions({ __sectileFormLabelMode: 'labelledby' })
 
 const props = withDefaults(defineProps<{
   file?: File | null
@@ -30,6 +33,8 @@ const emit = defineEmits<{
 
 const { disabled, readonly, editable, attrs: stateAttrs } = useInputState(props)
 const messages = useMessages('file', fileMessages)
+const row = useTemplateRef<InstanceType<typeof UIFileRow>>('row')
+const field = useFileUploadField(() => row.value?.$el ?? null)
 
 const files = shallowRef<readonly File[]>([])
 const fileInput = useTemplateRef<InstanceType<typeof UIFileInput>>('fileInput')
@@ -67,7 +72,7 @@ defineSlots<{
 </script>
 
 <template>
-  <UIFileRow class="opus-file-upload" v-bind="stateAttrs" :file="file" :size="size" preview
+  <UIFileRow ref="row" class="opus-file-upload" v-bind="{ ...field, ...stateAttrs }" :file="file" :size="size" preview
     :placeholder="readonly || (props.file !== undefined && !$slots['picker']) ? messages.noFileSelected : messages.chooseFile"
     role="group" :aria-label="messages.fileUpload" :aria-disabled="disabled || undefined"
     :aria-description="readonly ? messages.readOnly : undefined" :tabindex="readonly ? 0 : undefined">

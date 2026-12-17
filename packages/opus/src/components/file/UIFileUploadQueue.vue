@@ -1,6 +1,6 @@
 <script setup lang="ts" generic="ID extends string = string, Receipt = unknown">
 import { useFileUploadGroup, type FileUploadAdapter, type FileUploadItem } from '@sectile/vue/form/file-upload'
-import { computed, toRef } from 'vue'
+import { computed, toRef, useTemplateRef } from 'vue'
 import UIButton from '../button/UIButton.vue'
 import { useInputState } from '../shared/control.attributes'
 import type { ControlSize } from '../shared/control.style'
@@ -8,7 +8,10 @@ import { useMessages } from '../shared/opus.messages'
 import FileUploadQueueRow from './FileUploadQueueRow.vue'
 import { useActionBinding } from '../headless/action-binding'
 import type { FileUploadQueueItemStatusChange } from './file-upload.events'
+import { useFileUploadField } from './file-upload.composition'
 import { fileMessages } from './file.messages'
+
+defineOptions({ __sectileFormLabelMode: 'labelledby' })
 
 const props = withDefaults(defineProps<{
   items: readonly FileUploadItem<ID, File>[]
@@ -24,7 +27,9 @@ const emit = defineEmits<{ itemStatusChange: [change: FileUploadQueueItemStatusC
 
 const { disabled, readonly, editable, attrs: stateAttrs } = useInputState(props)
 const messages = useMessages('file', fileMessages)
-const queue = useFileUploadGroup({ items: toRef(props, 'items'), adapter: toRef(props, 'adapter'), concurrency: () => props.concurrency ?? 3 })
+const root = useTemplateRef<HTMLDivElement>('root')
+const field = useFileUploadField(() => root.value)
+const queue =useFileUploadGroup({ items: toRef(props, 'items'), adapter: toRef(props, 'adapter'), concurrency: () => props.concurrency ?? 3 })
 const { snapshot, ready, error, useItem } = queue
 const busy = computed(() => Boolean(snapshot.value?.state.active || snapshot.value?.state.pending))
 const canStart = computed(() => editable.value && ready.value && !error.value)
@@ -68,7 +73,7 @@ defineExpose<{
 </script>
 
 <template>
-  <div class="opus-file-upload-queue" v-bind="stateAttrs" role="group" :aria-label="label ?? messages.queue"
+  <div ref="root" class="opus-file-upload-queue" v-bind="{ ...field, ...stateAttrs }" role="group" :aria-label="label ?? messages.queue"
     :aria-disabled="disabled || undefined" :aria-description="readonly ? messages.readOnly : undefined" :tabindex="readonly ? 0 : undefined">
     <ul class="opus-file-upload-queue__items">
       <FileUploadQueueRow v-for="item in items" :key="item.id" :item="item" :observe="useItem"

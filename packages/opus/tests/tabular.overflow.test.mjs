@@ -18,7 +18,7 @@ Object.assign(globalThis, {
   HTMLTableSectionElement: window.HTMLTableSectionElement, ResizeObserver: window.ResizeObserver,
 })
 const { createApp, h, nextTick } = await import('vue')
-const { DataTable, DataGrid, TabularFilterPopover, createTableData } = await import('@sectile/opus')
+const { DataTable, DataGrid, Grid, GridCell, GridRow, TabularFilterPopover, createTableData } = await import('@sectile/opus')
 
 const data = createTableData({
   columns: [{ id: 'name', label: 'Name' }, { id: 'note', label: 'Note', overflow: 'wrap' }],
@@ -78,6 +78,44 @@ for (const [name, component] of [['table', DataTable], ['grid', DataGrid]]) {
     cell.dispatchEvent(new window.PointerEvent('pointerout', { bubbles: true, pointerType: 'mouse' }))
   })
 }
+
+// A `Grid` cell cuts its text with the same ellipsis, so its root reveals the cell the same way and stops on unmount.
+test('a Grid root listens once for the reveal and removes its listeners when it unmounts', async t => {
+  const container = document.createElement('div')
+  document.body.append(container)
+  t.after(() => container.remove())
+  const app = createApp({
+    render: () => h(Grid, { rows: [['mon', 'tue']], label: 'Classes' }, () => h(GridRow, null, () => [
+      h(GridCell, { value: 'mon' }, () => 'Morning flow'),
+      h(GridCell, { value: 'tue' }, () => 'Posture correction pilates'),
+    ])),
+  })
+  app.mount(container)
+  await nextTick()
+  const cell = container.querySelector('[data-scope="grid"][data-part="cell"]')
+  assert.equal(cell.getAttribute('title'), null)
+  const hover = () => {
+    const timers = []
+    const original = window.setTimeout
+    globalThis.setTimeout = window.setTimeout = (callback, delay, ...rest) => {
+      timers.push(delay)
+      return original.call(window, callback, delay, ...rest)
+    }
+    try {
+      cell.dispatchEvent(new window.PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }))
+    } finally {
+      globalThis.setTimeout = window.setTimeout = original
+    }
+    cell.dispatchEvent(new window.PointerEvent('pointerout', { bubbles: true, pointerType: 'mouse' }))
+    return timers
+  }
+  assert.deepEqual(hover(), [300])
+  // The detached root still contains the cell, so an event would reach a listener left behind.
+  const root = container.querySelector('[data-scope="grid"][data-part="root"]')
+  app.unmount()
+  assert.equal(root.contains(cell), true)
+  assert.deepEqual(hover(), [])
+})
 
 // A table cell that takes `max-inline-size: 0` receives only the width the other columns leave, so a column that
 // wraps beside ellipsis columns would leave them nothing. The shipped stylesheet gives an ellipsis cell a floor.

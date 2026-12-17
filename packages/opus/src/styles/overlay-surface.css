@@ -4,7 +4,7 @@
   ):where([data-part="content"], [data-part="popup"]) {
     z-index: calc(var(--opus-layer-floating) + var(--opus-overlay-layer-offset, 0) + 2);
     max-inline-size: calc(100vw - 2rem);
-    max-block-size: min(25rem, 70dvh);
+    max-block-size: min(25rem, var(--sectile-position-available-height, 70dvh));
     padding: var(--opus-space-md);
   }
 

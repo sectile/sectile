@@ -2,6 +2,7 @@ export { TreeReorderDropTarget, SequenceReorderHandle, TreeReorderHandle } from 
 export { UISequenceReorderItem as SequenceReorderItem, UITreeReorderItem as TreeReorderItem } from '../components/reorder/reorder-item'
 export { default as SequenceReorder } from '../components/reorder/UISequenceReorder.vue'
 export { default as TreeReorder } from '../components/reorder/UITreeReorder.vue'
+export { default as TreeReorderIndent } from '../components/reorder/UITreeReorderIndent.vue'
 export type { ReorderInteractionSnapshot as ReorderInteraction, ReorderInteractionChange } from '@sectile/vue/reorder'
 export { default as ReorderFeedback } from '../components/reorder/UIReorderFeedback.vue'
 export { default as ReorderGroup } from '../components/reorder/UIReorderGroup.vue'

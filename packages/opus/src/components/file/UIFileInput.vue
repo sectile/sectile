@@ -264,7 +264,7 @@ defineExpose<FileInputExpose>({
       <div class="opus-file-input__section" :data-open="!!state.error || undefined">
         <Transition name="opus-file-section" @before-leave="hideLeavingSection">
           <p v-if="state.error" :id="`${id}-error`" class="opus-file-input__error" role="alert">
-            <ErrorIconaria-hidden="true" />
+            <ErrorIcon aria-hidden="true" />
             <span>{{ errorText(state.error.code) }}</span>
           </p>
         </Transition>

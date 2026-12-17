@@ -4,7 +4,7 @@ import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { renderedElements } from './rendered.markup.mjs'
 import {
-  Calendar as UICalendar, CheckboxGroup as UICheckboxGroup, CheckboxTree as UICheckboxTree, Editable as UIEditable, Form as UIForm, FormControl as UIFormControl, FormField as UIFormField,
+  Calendar as UICalendar, CheckboxGroup as UICheckboxGroup, CheckboxTree as UICheckboxTree, Editable as UIEditable, FileUpload as UIFileUpload, FileUploadQueue as UIFileUploadQueue, Form as UIForm, FormControl as UIFormControl, FormField as UIFormField,
   Grid as UIGrid, GridCell as UIGridCell, GridEditor as UIGridEditor, GridRow as UIGridRow,
   TextField as UITextField, PinInput as UIPinInput, RangeCalendar as UIRangeCalendar, Select as UISelect, TagsInput as UITagsInput, ToggleButton as UIToggleButton, ToggleGroup as UIToggleGroup, TreeSelect as UITreeSelect,
 } from '@sectile/opus'
@@ -73,6 +73,20 @@ test('pressed toggle group items and toggle buttons are command state and submit
   assert.deepEqual(inputsNamed(pressed), [])
   assert.ok(!pressed.some(({ tag, attrs }) => tag === 'select' && attrs.has('required')))
   assert.equal(pressed.find(({ tag }) => tag === 'button')?.attrs.get('aria-pressed'), 'true')
+})
+
+test('uploads take the field name and help text on their group before hydration and submit nothing', async () => {
+  const file = new File(['memo'], 'memo.txt')
+  const adapter = () => ({ result: Promise.resolve() })
+  for (const [component, props] of [[UIFileUpload, { file, adapter }], [UIFileUpload, { adapter }], [UIFileUploadQueue, { items: [{ id: 'memo', file }], adapter }]]) {
+    const elements = await render(component, props, undefined, { required: false })
+    assert.ok(elements.some(({ tag, attrs }) => tag === 'span' && attrs.get('id') === 'audit-label'))
+    assert.ok(!elements.some(({ tag }) => tag === 'label'))
+    const group = elements.find(({ attrs }) => attrs.get('role') === 'group')
+    assert.equal(group?.attrs.get('aria-labelledby'), 'audit-label')
+    assert.deepEqual(new Set(group.attrs.get('aria-describedby').split(/\s+/)), new Set(['audit-description', 'audit-message']))
+    assert.deepEqual(inputsNamed(elements), [])
+  }
 })
 
 test('readonly composite values remain successful controls and disabled values are omitted', async () => {

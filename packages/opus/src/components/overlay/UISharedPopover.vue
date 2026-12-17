@@ -6,7 +6,10 @@ import { UIPopover, UIPopoverContent, UIPopoverPortal } from './overlay.runtime'
 import { useSharedOverlayTriggers, type SharedOverlayPosition, type SharedOverlaySlots } from './shared-overlay-triggers'
 
 withDefaults(defineProps<SharedOverlayPosition & { label: string; unmountOnExit?: boolean }>(), { side: 'bottom' })
-defineSlots<SharedOverlaySlots>()
+defineSlots<SharedOverlaySlots & {
+  /** Actions row at the end of the panel for the active trigger value, laid out like the popover content's actions. */
+  actions?(state: { value: string; close(): void }): unknown
+}>()
 
 const panel = useTemplateRef<InstanceType<typeof UIPopoverContent>>('panel')
 const { active, anchor, open, close, trigger, isTriggerEvent } = useSharedOverlayTriggers(() => actionElement(panel.value))
@@ -39,6 +42,9 @@ const handlers = defineComponentHandlers(UIPopover, {
     <UIPopoverPortal>
       <UIPopoverContent ref="panel" tabindex="-1">
         <slot v-if="active" name="content" :value="active.value" :close="close" />
+        <template v-if="$slots['actions'] && active" #actions>
+          <slot name="actions" :value="active.value" :close="close" />
+        </template>
       </UIPopoverContent>
     </UIPopoverPortal>
   </UIPopover>

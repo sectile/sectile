@@ -4,7 +4,7 @@ import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { renderedElements } from './rendered.markup.mjs'
 import {
-  CascadeSelect, CheckboxGroup as UICheckboxGroup, ColorPicker as UIColorPicker, Combobox as UICombobox, Editable as UIEditable, FileUpload as UIFileUpload, Listbox as UIListbox, NumberField as UINumberField,
+  CascadeSelect, CheckboxGroup as UICheckboxGroup, ColorPicker as UIColorPicker, ColorPickerChannel, ColorPickerChannels, ColorPickerCoordinateInput, Combobox as UICombobox, Editable as UIEditable, FileUpload as UIFileUpload, Listbox as UIListbox, NumberField as UINumberField,
   PinInput as UIPinInput, QuantityField as UIQuantityField, Rating as UIRating, SpinButton as UISpinButton, TagsInput as UITagsInput, ToggleGroup as UIToggleGroup, TreeSelect as UITreeSelect,
 } from '@sectile/opus'
 
@@ -184,6 +184,23 @@ test('composed editors pass placeholders to their inputs without using them as v
   }
   const color = await render(UIColorPicker, { defaultValue: '#4168be', defaultFormat: 'hex', draft: '' })
   assert.match(color, /<input[^>]+placeholder="e\.g\. #4168be"/i)
+})
+
+test('a color channel input name starts with its visible label', async () => {
+  const channel = (label, coordinate, attrs) => h(ColorPickerChannel, { label }, () => h(ColorPickerCoordinateInput, { format: 'rgb', coordinate, ...attrs }))
+  const elements = renderedElements(await render(UIColorPicker, { defaultValue: '#4168be' }, () => h(ColorPickerChannels, null, () => [
+    channel('R', 'red', { 'aria-label': '빨강' }), channel('G', 'green'), channel('B', 'blue', { 'aria-labelledby': 'custom-blue' }),
+  ])))
+  const byId = new Map(elements.filter(({ attrs }) => attrs.has('id')).map(element => [element.attrs.get('id'), element]))
+  // Follows aria-labelledby, reading a self reference by its aria-label as the accessible name computation does.
+  const nameOf = input => input.attrs.get('aria-labelledby').split(' ')
+    .map(id => byId.get(id) === input ? input.attrs.get('aria-label') : byId.get(id).text).join(' ')
+  const [red, green, blue] = elements.filter(({ attrs }) => attrs.get('data-part') === 'coordinate-input')
+  assert.equal(red.parent.tag, 'label')
+  assert.equal(nameOf(red), 'R 빨강')
+  assert.equal(nameOf(green), 'G')
+  assert.equal(green.attrs.has('aria-label'), false)
+  assert.equal(blue.attrs.get('aria-labelledby'), 'custom-blue')
 })
 
 test('empty search fields have a default prompt and accept an explicit override', async () => {

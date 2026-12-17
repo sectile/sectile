@@ -5,7 +5,7 @@ import { renderToString } from 'vue/server-renderer'
 import { renderedElements } from './rendered.markup.mjs'
 import { retainChartColorSlots } from '../dist/components/chart/chart-data.js'
 import {
-  Accordion, AppProvider, Carousel, DashboardNavItem, Disclosure, DisclosureContent, HostProvider, NavigationMenu, Pagination, Tabs,
+  Accordion, AppProvider, Carousel, DashboardNavbar, DashboardNavItem, Disclosure, DisclosureContent, HostProvider, NavigationMenu, Pagination, Tabs,
   Button as UIButton, Calendar as UICalendar, Combobox as UICombobox, DateField as UIDateField, DateFieldCell as UIDateFieldCell, DateFieldContent as UIDateFieldContent, DateFieldGrid as UIDateFieldGrid, DateFieldTrigger as UIDateFieldTrigger, DescriptionList as UIDescriptionList,
   BandChart, CalendarHeatmap, IntervalChart, PieChart, ScatterChart, Chart, ChartAxisView, ChartCartesian, ChartScatter, ChartViewToolbar, ChartXAxis, ChartYAxis,
   DateRangeField as UIDateRangeField,
@@ -170,6 +170,20 @@ test('dashboard nav items expose their children through the disclosure trigger',
   }
   const leaf = renderedElements(await render(DashboardNavItem, { label: 'Home', href: '/' }))
   assert.ok(leaf.every(({ attrs }) => !attrs.has('aria-expanded') && !attrs.has('aria-controls')))
+})
+
+test('a dashboard navbar title takes the small control frame from its prop or slot and is omitted without either', async () => {
+  const titleOf = elements => elements.find(({ attrs }) => attrs.get('class')?.split(' ').includes('opus-dashboard-navbar__title'))
+  const fromProp = titleOf(renderedElements(await render(DashboardNavbar, { title: 'Weekly plan' }, { trailing: () => h('button', 'Copy') })))
+  assert.equal(fromProp?.text, 'Weekly plan')
+  assert.ok(fromProp.attrs.get('class').split(' ').includes('opus-control-text'))
+  assert.equal(fromProp.attrs.get('data-opus-control-size'), 'sm')
+
+  const fromSlot = titleOf(renderedElements(await render(DashboardNavbar, { title: 'Ignored' }, { title: () => h('h2', 'Recent files') })))
+  assert.equal(fromSlot?.text, 'Recent files')
+  assert.equal(fromSlot.parent?.attrs.get('class')?.includes('opus-dashboard-navbar'), true)
+
+  assert.equal(titleOf(renderedElements(await render(DashboardNavbar, null, () => 'Content'))), undefined)
 })
 
 function chartWithToolbar(props) {

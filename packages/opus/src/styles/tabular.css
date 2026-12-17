@@ -560,8 +560,9 @@
    * Cut-off text is the cell's own, so a large table holds no element, observer or listener for it; the table root
    * reveals the one cell under the pointer or focus (`bindTabularOverflowReveal`). A table cell may shrink below
    * its text only with `max-inline-size: 0`, which lets the table's width, not the longest value, size a column.
+   * A `Grid` cell already takes an equal share of its row, so it cuts its text the same way instead of overflowing.
    */
-  :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"]):where([data-part="cell"], [data-part="column-header"]) {
+  :where([data-scope="grid"], [data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"]):where([data-part="cell"], [data-part="column-header"]) {
     overflow: hidden;
     text-overflow: var(--opus-tabular-text-overflow);
     white-space: var(--opus-tabular-white-space);
@@ -582,7 +583,7 @@
   }
 
   /* A grid cell is a block of text, so the ellipsis applies to it; a cell of controls stays a line of boxes. */
-  :where([data-scope="data-grid"], [data-scope="data-tree-grid"])[data-part="cell"]:where(
+  :where([data-scope="grid"], [data-scope="data-grid"], [data-scope="data-tree-grid"])[data-part="cell"]:where(
     :not([data-opus-tree-column], :has(> :is([data-part$="selection-control"], .opus-checkbox__box, [data-part="row-disclosure"], [data-part="detail-disclosure"], [data-part="group-trigger"])))
   ) {
     display: block;
@@ -901,8 +902,12 @@
       outline: 0;
     }
 
+    /*
+     * The value an open editor covers is hidden rather than removed, so the cell keeps its size. The editor's own
+     * parts, which float over the cell or under it, stay visible.
+     */
     &:where([data-part="cell"]):has(> :where([data-part="editor"]:not([hidden]))) {
-      > :where(.opus-tabular-edit-trigger) {
+      > :where(:not([data-part="editor"], .opus-tabular-editor__error, .opus-tabular-editor__picker, .opus-tabular-edit-trigger__error)) {
         visibility: hidden;
       }
     }

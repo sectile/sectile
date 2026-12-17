@@ -43,14 +43,18 @@
   --opus-temporal-text-padding: var(--opus-space-xs);
   --opus-temporal-icon-size: var(--opus-control-size-icon);
   --opus-temporal-action-extent: calc(var(--opus-inset-size) + var(--opus-temporal-gap));
+  --opus-temporal-frame-width: calc(var(--opus-temporal-width) + var(--opus-temporal-clear-width, 0px));
 
   display: grid;
   grid-template-columns: var(--opus-temporal-editors) var(--opus-temporal-picker-track,) var(--opus-temporal-clear-track,);
   align-items: center;
   gap: var(--opus-temporal-gap);
-  inline-size: calc(var(--opus-temporal-width) + var(--opus-temporal-clear-width, 0px));
+  /* Like a native field: the frame width when sized by content, and whatever narrower width its container offers. */
+  inline-size: min(100%, var(--opus-temporal-frame-width));
   min-inline-size: 0;
   max-inline-size: 100%;
+  contain: inline-size;
+  contain-intrinsic-inline-size: calc(var(--opus-temporal-frame-width) - 2 * var(--opus-inset-distance));
 
   > :not([hidden], [data-opus-overlay-positioner], output) { grid-row: 1; }
 
@@ -62,6 +66,7 @@
   &:has(> .opus-temporal-input--fit, > :is(label, [role="group"]) > .opus-temporal-input--fit) {
     --opus-temporal-track: minmax(0, max-content);
     inline-size: max-content;
+    contain: none;
   }
 
   &:has(> .opus-clear-button--hidden) {
@@ -278,17 +283,23 @@
   }
 }
 
+/* A standalone inline time picker starts at its field's edge like an inline calendar, in line with its label and buttons. */
 [data-scope="time-picker"][data-part="root"]:has(> .opus-time-picker-column) {
   display: flex;
   flex-wrap: wrap;
   align-items: stretch;
-  justify-content: center;
+  justify-content: start;
   gap: var(--opus-space-xs);
   inline-size: auto;
   min-block-size: 0;
   padding: 0;
   border: 0;
   background: transparent;
+}
+
+/* Inside a calendar with time the columns stay centered under their centered label, also when they wrap. */
+.opus-temporal-picker__time > [data-scope="time-picker"][data-part="root"]:has(> .opus-time-picker-column) {
+  justify-content: center;
 }
 
 .opus-time-picker-column {

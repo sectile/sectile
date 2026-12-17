@@ -1,4 +1,5 @@
 export { default as Form } from '../components/form/UIForm.vue'
+export { default as FormActions } from '../components/form/UIFormActions.vue'
 export { default as FormControl } from '../components/form/UIFormControl.vue'
 export {
   useFormControl,

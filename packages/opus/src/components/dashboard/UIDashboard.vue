@@ -74,6 +74,14 @@ const dashboardRecipe = defineRecipe({
 </template>
 
 <style scoped>
+/* The measured sidebar height is written on the layout and read only there. It does not inherit, so a new measurement
+   restyles the layout instead of every element in the dashboard. */
+@property --opus-dashboard-frame-sidebar-height {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
 .opus-dashboard {
   --opus-dashboard-rail-surface: color-mix(in srgb, var(--opus-color-surface-muted) 94%, var(--opus-color-text));
 

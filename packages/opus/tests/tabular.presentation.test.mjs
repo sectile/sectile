@@ -4,7 +4,7 @@ import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import {
   DataGrid, DataTable, TabularColumnMenu, TabularCopyButton, TabularExportMenu, TabularFilterPopover, TabularFilterSummary,
-  createDataTableComponents, createTableData, useDataGrid, useDataTable,
+  createDataGridComponents, createDataTableComponents, createDataTreeGridComponents, createTableData, useDataGrid, useDataTable, useDataTreeGrid,
 } from '@sectile/opus'
 
 const data = createTableData({
@@ -148,3 +148,50 @@ test('the export menu renders a trigger and the copy button renders its live reg
   assert.match(copy, /class="opus-tabular-copy"/)
   assert.match(copy, /<span class="opus-tabular-copy__outcome" role="status">/)
 })
+
+/** The Opus attributes of each element of a part, in document order, as `name=value` lists. */
+function presentation(html, part) {
+  return Array.from(html.matchAll(new RegExp(`<[a-z]+ [^>]*data-part="${part}"[^>]*>`, 'g')), ([tag]) =>
+    Array.from(tag.matchAll(/(data-opus-(?:tabular-[a-z]+|tree-column))(?:="([^"]*)")?/g), ([, name, value]) => `${name}=${value ?? ''}`))
+}
+
+const vueSuites = {
+  DataTable: (await import('@sectile/vue/data-table')).createDataTableComponents,
+  DataGrid: (await import('@sectile/vue/data-grid')).createDataGridComponents,
+  DataTreeGrid: (await import('@sectile/vue/data-tree-grid')).createDataTreeGridComponents,
+}
+
+for (const [name, use, create] of [
+  ['DataTable', useDataTable, createDataTableComponents],
+  ['DataGrid', useDataGrid, createDataGridComponents],
+  ['DataTreeGrid', useDataTreeGrid, createDataTreeGridComponents],
+]) {
+  test(`${name} projects its root props and keeps headers and cells the parts themselves, which carry the presentation attributes`, async () => {
+    const cellAttributes = [
+      { 'data-opus-tabular-align': 'end', 'data-opus-tabular-numeric': '', 'data-opus-tabular-overflow': 'wrap' },
+      { 'data-opus-tabular-align': 'center', 'data-opus-tabular-primary': '', 'data-opus-tree-column': '' },
+    ]
+    const html = await renderToString(createSSRApp({
+      setup() {
+        const controller = use({ source: response })
+        assert.equal(controller.synchronizeView(response(controller.requestState.value.pendingRequest)).ok, true)
+        const T = create(controller)
+        // A table renders thousands of headers and cells, so Opus puts no component of its own around one.
+        const parts = vueSuites[name](controller)
+        assert.equal(T.Cell, parts.Cell)
+        assert.equal(T.ColumnHeader, parts.ColumnHeader)
+        return () => h(T.Provider, null, () => h(T.Root, { 'aria-label': 'Rows', lines: 'grid', framed: false, density: 'compact', striped: true, overflow: 'wrap' }, () => [
+          h(T.Header, null, () => h(T.HeaderRow, null, () => cellAttributes.map((attributes, index) => h(T.ColumnHeader, { key: index, column: index ? 'score' : 'name', ...attributes })))),
+          h(T.Body, null, { default: ({ row }) => cellAttributes.map((attributes, index) => h(T.Cell, { key: index, column: index ? 'score' : 'name', ...attributes }, () => row.cells.name)) }),
+        ]))
+      },
+    }))
+    const expected = cellAttributes.map(attributes => Object.entries(attributes).map(([key, value]) => `${key}=${value}`))
+    assert.deepEqual(presentation(html, 'column-header'), expected)
+    assert.deepEqual(presentation(html, 'cell'), expected)
+    assert.deepEqual(presentation(html, 'root')[0]?.sort(), [
+      'data-opus-tabular-density=compact', 'data-opus-tabular-framed=false', 'data-opus-tabular-lines=grid', 'data-opus-tabular-overflow=wrap', 'data-opus-tabular-striped=',
+    ])
+    assert.doesNotMatch(html, / (lines|framed|density|striped|overflow)=/, 'the root props do not reach the element as attributes of their own')
+  })
+}

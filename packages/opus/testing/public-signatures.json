@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "8743cee8778a0454c44347ccdb79f971777a351435eee7547a17bbc981f3525f",
+  "fingerprint": "7f17eedda4967ecabb09a4862ff6feb058489b34ba786d498396fe2099c88c25",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -442,6 +442,10 @@
       "sha256": "19ff97749f7ba6e86e5bd5e95119a302263124db493762a904fd6d30841d99df"
     },
     {
+      "path": "dist/components/color-picker/color-picker.parts.d.ts",
+      "sha256": "984077a77621d4d665723de55dfa27ba6fa5bf548993f561c8b4fab7d6be390a"
+    },
+    {
       "path": "dist/components/color-picker/color-picker.runtime.d.ts",
       "sha256": "275ab5fe5381d7da51aaa037d2e2be002348aae78f33de14b6a05e8cc1a3b2f0"
     },
@@ -459,7 +463,7 @@
     },
     {
       "path": "dist/components/dashboard/UIDashboardNavbar.vue.d.ts",
-      "sha256": "59c2ca49305eea428ae359226ddfaaf24af1e1e53426699f9d40ae62aef53e0e"
+      "sha256": "ed29b6e0f6460927907d7b803764755f56bef445c308e9d369c7186c4663e8e8"
     },
     {
       "path": "dist/components/dashboard/UIDashboardPanel.vue.d.ts",
@@ -532,6 +536,10 @@
     {
       "path": "dist/components/form/UIForm.vue.d.ts",
       "sha256": "66e4dc2c61fe01b9c64ddd843a75589ec1ec82b9272f30a36c12dd3d6765cfd2"
+    },
+    {
+      "path": "dist/components/form/UIFormActions.vue.d.ts",
+      "sha256": "bb765681c23c705c42501e9b645d7a09281a61e672b41122a4133df218c1ae5d"
     },
     {
       "path": "dist/components/form/UIFormControl.vue.d.ts",
@@ -763,7 +771,7 @@
     },
     {
       "path": "dist/components/overlay/UISharedPopover.vue.d.ts",
-      "sha256": "b43107b213501555df76a34e4dfa741fda1496b67b1a637c33161937647edb56"
+      "sha256": "209377e363a18602e0ed11987617e7e0166b7a979434ee5728566234a484afee"
     },
     {
       "path": "dist/components/overlay/UISharedTooltip.vue.d.ts",
@@ -864,6 +872,10 @@
     {
       "path": "dist/components/reorder/UITreeReorder.vue.d.ts",
       "sha256": "4d084975c728e0707152bc713bf8231078714258b34ef565a320a5a181d45447"
+    },
+    {
+      "path": "dist/components/reorder/UITreeReorderIndent.vue.d.ts",
+      "sha256": "dfd7184b6b61fb5c1ab9b79a21ce226350392386843491a35ec12924e5f2acef"
     },
     {
       "path": "dist/components/reorder/reorder-item.d.ts",
@@ -1107,7 +1119,7 @@
     },
     {
       "path": "dist/components/tabular/tabular.components.d.ts",
-      "sha256": "1f83b3c47ce5705a09141eacb24fec17e39b26c63a9ca33d3b4055674348f5b7"
+      "sha256": "f4ed428e3d5da70e1f7471dd6ed569ba6fdd44c69e2584680b74df8ae2546b32"
     },
     {
       "path": "dist/components/tabular/tabular.editing.d.ts",
@@ -1299,7 +1311,7 @@
     },
     {
       "path": "dist/exports/color-picker.d.ts",
-      "sha256": "8c65c77421f0cb789d0780a05e97be0f5ff1500da8e256dd03bbecab2671ff2a"
+      "sha256": "a64ad2c87fdb7ae8f2608efdba98f419024bec90fc07b1b09dbbd3eada7e2a14"
     },
     {
       "path": "dist/exports/component.d.ts",
@@ -1323,7 +1335,7 @@
     },
     {
       "path": "dist/exports/form.d.ts",
-      "sha256": "2f0e7dae8d8f1cfcb465b9e5962cdff3fc9cf4c64685c2066f95a7b336c86b38"
+      "sha256": "cf6bd91aaee98b9b36293483b236118f9846f2b7b7557acb78f76ac25bbb74e1"
     },
     {
       "path": "dist/exports/headless.d.ts",
@@ -1371,7 +1383,7 @@
     },
     {
       "path": "dist/exports/reorder.d.ts",
-      "sha256": "554b9b58510e63f154c5e7bf05f7214178e60f792a51dd9f8eb0791f00ac314f"
+      "sha256": "82c8b1ea32bf60cdad77c9bd4bba0dd2c7963723aa64e3d5a65464eb7cfaf03e"
     },
     {
       "path": "dist/exports/scroll.d.ts",
@@ -1447,7 +1459,7 @@
     },
     {
       "path": "dist/public-registry.d.ts",
-      "sha256": "bf61e17c9a89f2dae0b9815ab616cf9da7409bc2b2645538648f9010d4c30f2e"
+      "sha256": "7445beee36144cd516aadbc52c8e1458bab1cf50821931651bc8e309d1e7e030"
     },
     {
       "path": "dist/styles/color-scheme.runtime.d.ts",

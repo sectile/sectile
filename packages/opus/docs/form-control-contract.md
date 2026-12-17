@@ -37,7 +37,7 @@ items. After clearing, keyboard focus returns to the control.
 | `UISlider`, `UIMultiThumbSlider`, `UIRating`, `UIColorPicker` | Sliders and the color picker start with a defined value. Rating can start unrated and supports `required` while it is editable. |
 | `UICalendar`, `UIRangeCalendar` | They submit a single date, or a start and an end date. While read-only they keep year and month navigation and their submission. Times added to a calendar are managed with `v-model:time`, or `v-model:start-time` and `v-model:end-time`. |
 | `UIDateField`, `UIDateRangeField`, `UIDateTimeField`, `UIDateTimeRangeField`, `UITimeField`, `UITimeRangeField` | Values are typed as text, and fields that support it open a picker with `picker`. The `granularity` of `UIDateField` and `UIDateRangeField` selects day, month, or year input. Hints and the committed format follow the `UITemporalProvider` settings. |
-| `UIFileInput`, `UIFileUpload`, `UIFileUploadQueue` | File submission uses the native file field of `UIFileInput`. Upload and the queue provide transfer state and execution. Use `picker-label` and `hint` for file selection guidance. |
+| `UIFileInput`, `UIFileUpload`, `UIFileUploadQueue` | File submission uses the native file field of `UIFileInput`. Upload and the queue provide transfer state and execution and submit no form value. Inside `UIFormField` their group takes the field's label, help text, error, and input state, and the file picker inside Upload never becomes the field's control. Use `picker-label` and `hint` for file selection guidance. |
 
 ## Submission keys for dates and times
 

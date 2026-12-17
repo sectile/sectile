@@ -11,6 +11,33 @@ import UITabularColumnAction from './UITabularColumnAction.vue'
 import { tabularEditorPartsKey, type TabularEditorParts } from './tabular.editing'
 import { readSort, registerFilterRoot, type TabularFilterController } from './tabular.query'
 import { tabularMessages, type TabularMessages } from './tabular.messages'
+/**
+ * The presentation props of a styled root: `lines` draws the lines between `rows` (the default), `columns`, both
+ * (`grid`) or `none`; `framed` set to false removes the outer border; `density` `compact` tightens the cells;
+ * `striped` shades every other row; `overflow` `wrap` lets every cell wrap its text.
+ */
+interface TabularRootPresentationProps {
+  readonly lines?: 'rows' | 'columns' | 'grid' | 'none' | undefined
+  readonly framed?: boolean | undefined
+  readonly density?: 'comfortable' | 'compact' | undefined
+  readonly striped?: boolean | undefined
+  readonly overflow?: 'ellipsis' | 'wrap' | undefined
+}
+
+// Use this alias explicitly on public exports to retain the original part declaration in the generated types.
+type WithRootPresentation<Root> = Root extends abstract new (...args: never[]) => infer Instance
+  ? Instance extends { $props: infer Props }
+    ? new () => Omit<Instance, '$props'> & { $props: Props & TabularRootPresentationProps }
+    : Root
+  : Root
+
+/**
+ * A suite whose root takes the Opus presentation props. Column headers and cells stay the parts themselves, with
+ * no component of Opus around each one: a table renders thousands of them, so they take the presentation
+ * attributes directly (`data-opus-tabular-align`, `-numeric`, `-primary`, `-overflow` and, on a DataTreeGrid
+ * cell, `data-opus-tree-column`).
+ */
+type PresentedSuite<Suite extends { readonly Root: unknown }> = Omit<Suite, 'Root'> & { readonly Root: WithRootPresentation<Suite['Root']> }
 
 /**
  * The Provider also hands the grid's editing parts to the Opus editors rendered under it, so an editor needs
@@ -122,15 +149,14 @@ function warnAboutSpanHeights(root: unknown) {
 
 /**
  * The root keeps a polite live region unless the author supplies their own `announce`. It also projects the
- * presentation props to attributes, so a table built from parts sets the same attributes by hand:
- * `data-opus-tabular-lines` (`columns`, `grid` or `none`; `rows` is the default), `-framed="false"`,
- * `-density="compact"`, `-striped` and `-overflow="wrap"` (cells and headers keep one line and cut off long
- * text with an ellipsis unless a table or a column asks to wrap).
+ * presentation props to attributes: `data-opus-tabular-lines` (`columns`, `grid` or `none`; `rows` is the
+ * default), `-framed="false"`, `-density="compact"`, `-striped` and `-overflow="wrap"` (cells and headers keep
+ * one line and cut off long text with an ellipsis unless a table or a column asks to wrap).
  *
  * A template ref on the styled root reaches exactly what the root it styles exposes, read from that root as it
  * stands, so a table has no cursor methods to focus or reveal with and the two cannot drift apart.
  */
-function styleRoot<Part extends Component>(Root: Part): Part {
+function styleRoot<Part extends Component>(Root: Part): WithRootPresentation<Part> {
   const reach = (root: { value: Record<string, unknown> | null }) => {
     const exposes = (name: string | symbol): name is string => typeof name === 'string' && root.value !== null && Object.keys(root.value).includes(name)
     // A name the root does not expose is the target's own, such as the `__v_skip` that `markRaw` defines there.
@@ -193,7 +219,7 @@ function styleRoot<Part extends Component>(Root: Part): Part {
         ...attrs,
       }, slots)
     },
-  }) as unknown as Part
+  }) as unknown as WithRootPresentation<Part>
 }
 
 type StatusScope = { readonly status: string, readonly error?: unknown, readonly retryable?: boolean, retry?: () => void }
@@ -357,7 +383,7 @@ function styled<Suite extends object, Styled extends object>(suite: Suite, style
 
 export function createUIDataTableComponents<Leaf extends object, Group extends object>(
   controller: Parameters<typeof createDataTableComponents<Leaf, Group>>[0],
-): ReturnType<typeof createDataTableComponents<Leaf, Group>> {
+): PresentedSuite<ReturnType<typeof createDataTableComponents<Leaf, Group>>> {
   const parts = createDataTableComponents(controller)
   return styled(parts, () => ({
     ...parts,
@@ -372,7 +398,7 @@ export function createUIDataTableComponents<Leaf extends object, Group extends o
 
 export function createUIDataGridComponents<Leaf extends object, Group extends object>(
   controller: Parameters<typeof createDataGridComponents<Leaf, Group>>[0],
-): ReturnType<typeof createDataGridComponents<Leaf, Group>> {
+): PresentedSuite<ReturnType<typeof createDataGridComponents<Leaf, Group>>> {
   const parts = createDataGridComponents(controller)
   return styled(parts, () => ({
     ...parts,
@@ -387,7 +413,7 @@ export function createUIDataGridComponents<Leaf extends object, Group extends ob
 
 export function createUIDataTreeGridComponents<Leaf extends object, Group extends object>(
   controller: Parameters<typeof createDataTreeGridComponents<Leaf, Group>>[0],
-): ReturnType<typeof createDataTreeGridComponents<Leaf, Group>> {
+): PresentedSuite<ReturnType<typeof createDataTreeGridComponents<Leaf, Group>>> {
   const parts = createDataTreeGridComponents(controller)
   return styled(parts, () => ({
     ...parts,
