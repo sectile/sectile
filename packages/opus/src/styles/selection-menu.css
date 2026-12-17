@@ -235,7 +235,8 @@
   --opus-popup-width: 100%;
   --opus-popup-min-width: 0px;
   position: absolute;
-  inset-block-start: calc(100% + var(--opus-space-xs));
+  /* The same 8px the position engine leaves between every other field and its popup. */
+  inset-block-start: calc(100% + var(--opus-space-sm));
   inset-inline-start: 0;
 }
 
@@ -251,7 +252,7 @@
   :where([data-opus-tree-select-positioned]) [data-scope="tree-select"][data-part="content"] {
     --opus-popup-width: min(anchor-size(width), var(--opus-popup-available-width), var(--opus-popup-max-width, 25rem));
     position: fixed;
-    inset-block-start: calc(anchor(end) + var(--opus-space-xs));
+    inset-block-start: calc(anchor(end) + var(--opus-space-sm));
     inset-inline-start: clamp(var(--opus-space-xs), anchor(start), calc(100dvi - var(--opus-popup-width) - var(--opus-space-xs)));
     position-anchor: --opus-tree-select;
     position-try-fallbacks: flip-block;

@@ -122,7 +122,7 @@ const textValue = computed(() => {
 const positioning = computed(() => {
   const { side, align, sideOffset, collisionPadding, collisionBoundary, avoidCollisions, flip, shift,
     hideWhenDetached, strategy, tracking, position } = props
-  return definedProps({ side, align, sideOffset: sideOffset ?? 6, collisionPadding, collisionBoundary,
+  return definedProps({ side, align, sideOffset, collisionPadding, collisionBoundary,
     avoidCollisions, flip, shift, hideWhenDetached, strategy: strategy ?? 'fixed', tracking, position })
 })
 
