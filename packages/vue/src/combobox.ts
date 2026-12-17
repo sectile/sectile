@@ -154,21 +154,29 @@ export const ComboboxRoot = /* @__PURE__ */ defineComponent({
           ? text.snapshot.text
           : text.composition.baseline.text
     })
+    // The popup shows the live results while open and keeps what it last rendered open while it closes,
+    // so an exit animation never shows results for the text an accepted item wrote into the input.
+    // The record is taken after rendering: props update one at a time and the result slot reads them
+    // synchronously, so the items can change while the open prop has not yet turned false.
+    const liveView = computed(() => ({ labels: itemLabels.value, items: props.items, query: matchingQuery.value, matches: props.policies?.matches }))
+    let shownView: typeof liveView.value | undefined
+    watch(() => state.value.open ? liveView.value : undefined, (shown) => { if (shown !== undefined) shownView = shown }, { flush: 'post', immediate: true })
+    const view = computed(() => state.value.open || shownView === undefined ? liveView.value : shownView)
     const matchesItem = (id: string): boolean => {
-      const label = itemLabels.value.get(id)
+      const { labels, query, matches } = view.value
+      const label = labels.get(id)
       if (label === undefined) return false
-      const matches = props.policies?.matches
-      return matches === undefined || matches(label, matchingQuery.value, id)
+      return matches === undefined || matches(label, query, id)
     }
     const hasMatches = (): boolean => {
-      for (const item of props.items) {
+      for (const item of view.value.items) {
         if (matchesItem(item.id)) return true
       }
       return false
     }
-    const matchingItems = computed<readonly ComboboxItemDefinition<string>[]>(() => props.policies?.matches === undefined
-      ? props.items
-      : Object.freeze(props.items.filter(item => matchesItem(item.id))))
+    const matchingItems = computed<readonly ComboboxItemDefinition<string>[]>(() => view.value.matches === undefined
+      ? view.value.items
+      : Object.freeze(view.value.items.filter(item => matchesItem(item.id))))
     const refresh = (): void => {
       const snapshot = connection.value?.getSnapshot().state; if (snapshot === undefined) return
       matchingText.value = snapshot.text

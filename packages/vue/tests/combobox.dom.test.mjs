@@ -20,7 +20,7 @@ Object.assign(globalThis, {
 })
 
 const { KeepAlive, Teleport, createApp, defineComponent, h, nextTick, ref, shallowRef } = await import('vue')
-const { ComboboxContent, ComboboxEditor, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxRoot } = await import('../.verification-dist/combobox.js')
+const { ComboboxContent, ComboboxEditor, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxResults, ComboboxRoot } = await import('../.verification-dist/combobox.js')
 const { TextField } = await import('../.verification-dist/text.js')
 const { FormRoot, FormField } = await import('../.verification-dist/form.js')
 const { PopoverContent, PopoverPortal, PopoverRoot } = await import('../.verification-dist/overlay/popover.js')
@@ -276,6 +276,63 @@ test('Vue combobox projects filter policy into option and empty visibility', asy
   await nextTick()
   assert.equal(options.every((option) => option.hidden), true)
   assert.equal(empty.hidden, false)
+
+  app.unmount()
+  host.remove()
+})
+
+test('a closing Vue combobox keeps the results it showed while open', async () => {
+  const host = document.createElement('div')
+  document.body.append(host)
+  const items = shallowRef([{ id: 'alpha', label: 'Alpha' }, { id: 'beta', label: 'Beta' }])
+  const open = ref(true)
+  const query = ref('')
+  const app = createApp({
+    render: () => h(ComboboxRoot, {
+      items: items.value,
+      open: open.value,
+      'onUpdate:open': (next) => { open.value = next },
+      inputValue: query.value,
+      'onUpdate:inputValue': (next) => { query.value = next },
+      position: false,
+      policies: { matches: (label, text) => label.toLowerCase().startsWith(text.toLowerCase()) },
+    }, {
+      default: () => [
+        h(ComboboxInput),
+        h(ComboboxContent, null, {
+          default: () => [
+            h(ComboboxResults, null, {
+              default: ({ items: results }) => results.map((item) => h(ComboboxItem, { key: item.id, value: item.id }, { default: () => item.label })),
+            }),
+            h(ComboboxEmpty, null, { default: () => 'No matches' }),
+          ],
+        }),
+      ],
+    }),
+  })
+  const shown = () => [...host.querySelectorAll('[data-scope="combobox"][data-part="item"]')].filter((option) => !option.hidden).map((option) => option.textContent)
+  const empty = () => host.querySelector('[data-scope="combobox"][data-part="empty"]').hidden
+
+  app.mount(host)
+  await nextTick()
+  assert.deepEqual(shown(), ['Alpha', 'Beta'])
+
+  // Accepting an item closes the popup and writes its label; the application then searches again,
+  // first with no results and then with new ones, while the popup still plays its exit. The items
+  // prop comes before open, so the results change while the open prop is still true.
+  open.value = false
+  query.value = 'Beta'
+  items.value = []
+  await nextTick()
+  assert.deepEqual(shown(), ['Alpha', 'Beta'])
+  assert.equal(empty(), true, 'the empty state of the new search stays out of the closing popup')
+  items.value = [{ id: 'beta', label: 'Beta' }, { id: 'alpha', label: 'Alpha' }]
+  await nextTick()
+  assert.deepEqual(shown(), ['Alpha', 'Beta'])
+
+  open.value = true
+  await nextTick()
+  assert.deepEqual(shown(), ['Beta'], 'reopening shows the live results')
 
   app.unmount()
   host.remove()
