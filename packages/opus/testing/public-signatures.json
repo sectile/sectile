@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "d6372d50fd39d565ad32c6be6fc0e7eb2ef5b32d97e292bcc8001c5573f8b6c5",
+  "fingerprint": "408d973014edb59f2e1e6a84644309d215272bbdc3f70ab962d360935cb86a9c",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -583,7 +583,7 @@
     },
     {
       "path": "dist/components/headless/UICopyToClipboard.vue.d.ts",
-      "sha256": "b5c2438f335e6f1588f230c465c09f4de32661cd7cdf2e3e5555951e0f101082"
+      "sha256": "2723e13bf53f77a105c0c98a3382bacd59d30f6cf784ea55177de3291b49ae88"
     },
     {
       "path": "dist/components/headless/UIFullscreen.vue.d.ts",

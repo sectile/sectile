@@ -102,6 +102,59 @@ test('the copy slot reads the current text and reports when no value is availabl
   }
 })
 
+test('a page without the Clipboard API copies through a selection and says when the browser refuses', async t => {
+  const original = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
+  const originalDocument = Object.getOwnPropertyDescriptor(globalThis, 'document')
+  delete navigator.clipboard
+  const copied = []
+  let accepted = true
+  const focused = []
+  const active = { parentElement: null, focus: options => focused.push(options) }
+  const appended = []
+  const body = { append: field => appended.push(field) }
+  const parent = { append: field => appended.push(field) }
+  active.parentElement = parent
+  Object.defineProperty(globalThis, 'document', {
+    configurable: true,
+    value: {
+      body,
+      activeElement: active,
+      createElement: () => {
+        const field = {
+          style: {}, setAttribute() {}, select() {}, setSelectionRange() {},
+          remove() { appended.splice(appended.indexOf(field), 1) },
+        }
+        return field
+      },
+      execCommand(command) {
+        assert.equal(command, 'copy')
+        assert.equal(appended.length, 1)
+        copied.push(appended[0].value)
+        return accepted
+      },
+    },
+  })
+  t.after(() => {
+    if (original) Object.defineProperty(navigator, 'clipboard', original)
+    if (originalDocument) Object.defineProperty(globalThis, 'document', originalDocument)
+    else delete globalThis.document
+  })
+
+  let feedback
+  await renderToString(createSSRApp({
+    render: () => h(CopyToClipboard, { value: 'npm i @sectile/opus', copiedDuration: 0 }, {
+      default: state => { feedback = state },
+    }),
+  }))
+  assert.equal(await feedback.copy(), true)
+  assert.deepEqual(copied, ['npm i @sectile/opus'])
+  assert.equal(appended.length, 0)
+  assert.deepEqual(focused, [{ preventScroll: true }])
+  accepted = false
+  assert.equal(await feedback.copy(), false)
+  assert.equal(appended.length, 0)
+})
+
 test('a host clipboard writer owns the copy result and keeps its failure visible', async t => {
   const original = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
   const browserWrite = t.mock.fn()

@@ -6,7 +6,7 @@ import type { CopyToClipboardStatusChange } from './host-transition.contracts'
 const props = withDefaults(defineProps<{
   value: string | (() => string | null | undefined)
   copiedDuration?: number
-  /** Use a host-supplied writer in place of the browser clipboard. */
+  /** Use a host-supplied writer in place of the browser clipboard. Without one, a page that has no Clipboard API copies through a selection. */
   writeText?: (text: string) => void | Promise<void>
 }>(), { copiedDuration: 1500 })
 
@@ -37,6 +37,33 @@ function reset(reason: 'expired' | 'value-change') {
   setStatus('idle', reason)
 }
 
+/**
+ * The Clipboard API exists only on a secure page, so a page served over plain HTTP, such as a development server
+ * opened by address, has none. Copy through a selection instead. This must run in the click's own stack, before any
+ * await, which is where `copy` calls it.
+ */
+function copyBySelection(text: string) {
+  const doc = globalThis.document
+  if (typeof doc?.execCommand !== 'function') throw new Error('Clipboard writing is unavailable.')
+  const active = doc.activeElement as HTMLElement | null
+  const field = doc.createElement('textarea')
+  field.value = text
+  field.readOnly = true
+  field.setAttribute('aria-hidden', 'true')
+  field.style.cssText = 'position:fixed;inset:0 auto auto 0;opacity:0;pointer-events:none'
+  // Beside the focused element, so a modal that makes the rest of the page inert still allows the selection.
+  const host = active?.parentElement ?? doc.body
+  host.append(field)
+  try {
+    field.select()
+    field.setSelectionRange(0, text.length)
+    if (!doc.execCommand('copy')) throw new Error('Clipboard writing is unavailable.')
+  } finally {
+    field.remove()
+    active?.focus?.({ preventScroll: true })
+  }
+}
+
 async function copy() {
   if (status.value === 'pending') return false
   clearTimeout(timer)
@@ -50,8 +77,8 @@ async function copy() {
       await props.writeText(text)
     } else {
       const clipboard = globalThis.navigator?.clipboard
-      if (!clipboard?.writeText) throw new Error('Clipboard writing is unavailable.')
-      await clipboard.writeText(text)
+      if (clipboard?.writeText) await clipboard.writeText(text)
+      else copyBySelection(text)
     }
     if (attempt !== revision) return false
     timer = setTimeout(() => reset('expired'), props.copiedDuration)
