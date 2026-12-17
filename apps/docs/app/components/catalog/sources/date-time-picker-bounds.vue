@@ -20,14 +20,14 @@ const min = { date, time: { ...time, hour: 9 } }
 
 const max = { date: { ...date, day: 24 }, time: { ...time, hour: 17 } }
 
-const unit = defineModel<(typeof units)[number]['value'] | null>('unit', { default: 'minute' })
+const { unit = 'minute' } = defineProps<{ unit?: (typeof units)[number]['value'] | null }>()
 
 const timeOptions = computed(() => ({
-  precision: unit.value === 'second' ? 'second' as const : 'minute' as const,
-  timeChoices: unit.value === 'hour' ? 'hour' as const : undefined,
+  precision: unit === 'second' ? 'second' as const : 'minute' as const,
+  timeChoices: unit === 'hour' ? 'hour' as const : undefined,
 }))
 
-watch(unit, selected => {
+watch(() => unit, selected => {
   if (!appointment.value || selected === 'second') return
   const { date, time } = appointment.value
   const minute = selected === 'hour' ? 0 : time.minute

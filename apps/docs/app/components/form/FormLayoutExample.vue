@@ -1,11 +1,23 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import Example, { controlSizes } from './FormLayoutExampleDemo.vue'
 import source from './FormLayoutExampleDemo.vue?example-code&raw'
+
+// The preview narrows the copied form from the outside; the form itself only fills the width it is given.
+const stage = useTemplateRef<HTMLDivElement>('stage')
 
 const availableWidth = ref(0)
 
 const requestedWidth = ref<number>()
+
+watch(stage, (element, _, onCleanup) => {
+  if (!element) return
+  const measure = () => { availableWidth.value = Math.floor(element.getBoundingClientRect().width) }
+  const observer = new ResizeObserver(measure)
+  observer.observe(element)
+  measure()
+  onCleanup(() => observer.disconnect())
+}, { flush: 'post' })
 
 const width = computed({
   get: () => String(Math.min(requestedWidth.value ?? availableWidth.value, availableWidth.value)),
@@ -62,7 +74,10 @@ const submitted = ref('')
         <span aria-hidden="true">{{ formatWidth(width) }}</span>
       </InternalExampleControl>
     </template>
-    <Example v-model:group="group" v-model:selected-size="selectedSize" v-model:submitted="submitted" v-model:available-width="availableWidth" :requested-width="requestedWidth" />
+    <div ref="stage" class="form-layout-example">
+      <Example :group :selected-size v-model:submitted="submitted"
+        :style="{ inlineSize: availableWidth ? `${width}px` : undefined }" />
+    </div>
     <template v-if="group === 'text'" #footer>
       <output>{{ submitted }}</output>
     </template>
@@ -70,6 +85,11 @@ const submitted = ref('')
 </template>
 
 <style scoped>
+.form-layout-example {
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
 .form-layout-example__width {
   flex: 1 1 18rem;
   font-size: var(--opus-font-size-metadata);

@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { defineFormHandlers, useAsyncAction } from '@sectile/opus'
 
-const saveWork = useAsyncAction(async (_: void, { signal }) => {
-  await new Promise(resolve => setTimeout(resolve, 900))
-  signal.throwIfAborted()
-})
+const { save } = defineProps<{ save: (options: { signal: AbortSignal }) => Promise<void> }>()
+
+const saveWork = useAsyncAction((_: void, { signal }) => save({ signal }))
 
 const succeeded = defineModel<boolean>('succeeded', { default: false })
 
@@ -20,24 +19,8 @@ const { bindings: form } = defineFormHandlers({
 
 <template>
   <UIForm v-bind="form" @state-change="state => succeeded = state.submission.status === 'succeeded'">
-    <div class="example-actions example-actions--column-gap-md">
-      <UIFormSubmit v-slot="{ submitting }" size="sm">
-        {{ submitting ? "저장 중" : "저장" }}
-      </UIFormSubmit>
-    </div>
+    <UIFormSubmit v-slot="{ submitting }" size="sm">
+      {{ submitting ? "저장 중" : "저장" }}
+    </UIFormSubmit>
   </UIForm>
 </template>
-
-<style scoped>
-.example-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--opus-space-sm);
-}
-
-.example-actions--column-gap-md {
-  column-gap: var(--opus-space-md);
-}
-</style>

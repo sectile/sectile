@@ -10,6 +10,6 @@ const expand = ref(false)
     <template #header>
       <UISwitch v-model="expand" variant="outline" size="sm" label="항상 펼치기" />
     </template>
-    <Example v-model:expand="expand" />
+    <Example :expand />
   </InternalExample>
 </template>

@@ -12,6 +12,6 @@ const selected = ref<string | null>('right')
         <UISelect v-model="selected" :options="directions" size="sm" :aria-labelledby="labelId" />
       </InternalExampleControl>
     </template>
-    <Example v-model:selected="selected" />
+    <Example :selected />
   </InternalExample>
 </template>

@@ -10,9 +10,9 @@ export const directions = [
 <script setup lang="ts">
 import { computed } from 'vue'
 
-const selected = defineModel<string | null>('selected', { default: 'right' })
+const { selected = 'right' } = defineProps<{ selected?: string | null }>()
 
-const side = computed(() => directions.find(direction => direction.value === selected.value)?.value ?? 'right')
+const side = computed(() => directions.find(direction => direction.value === selected)?.value ?? 'right')
 </script>
 
 <template>

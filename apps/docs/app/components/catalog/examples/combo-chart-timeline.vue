@@ -5,13 +5,13 @@ import { computed, watchEffect } from 'vue'
 const { step = 0 } = defineProps<{ step?: number }>()
 const label = defineModel<string>('label')
 
-// 9시부터 한 시간마다 집계합니다. 문서 앱은 시각을 한국 시간으로 표시하므로 상태 문구도 같은 시간대로 맞춥니다.
+// Counted every hour from 09:00 Korea Standard Time.
 const start = Date.UTC(2026, 7, 12, 0)
 const clock = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Seoul' })
 const features = ['검색', '결제', '알림']
 const capacity = [165, 140, 115]
 
-// 낮에는 부하가 오르고 밤에는 내려갑니다. 부하가 높을수록 오류율이 가파르게 오릅니다.
+// Load rises during the day and falls at night; the error rate climbs steeply with load.
 const chart = computed(() => {
   const hour = (9 + step) % 24
   const load = 0.3 + 0.7 * Math.max(0, Math.sin(Math.PI * (hour - 7) / 15))

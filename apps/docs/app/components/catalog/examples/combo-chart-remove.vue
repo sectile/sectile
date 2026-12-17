@@ -7,8 +7,8 @@ const label = defineModel<string>('label')
 
 const services = ['결제', '주문', '프로필', '검색', '메시지', '알림', '쿠폰', '리뷰', '배송 조회', '장바구니']
 const service = (index: number) => services[index % services.length]!
-// i번째 서비스는 i - 4 단계에 비교 대상이 되고, 출시 순서를 네 개씩 섞은 순서로 중단됩니다.
-// 그래서 매 단계 한 서비스가 두 계열에서 함께 빠지고 새 서비스 하나가 들어옵니다.
+// Service i joins the comparison at step i - 4 and is retired in launch order shuffled in groups of four,
+// so each step one service leaves both series together while one new service joins.
 const retiredAt = (index: number) => index + 1 + [2, -1, 1, -2][index % 4]!
 
 const running = computed(() => Array.from({ length: 7 }, (_, offset) => step - 2 + offset)

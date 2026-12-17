@@ -77,7 +77,7 @@ const { state } = scroll
 <template>
   <div class="activity-scroll">
     <div class="activity-scroll__frame">
-      <div ref="viewport" class="activity-scroll__viewport opus-scrollbar" role="region"
+      <div ref="viewport" class="activity-scroll__viewport" role="region"
         aria-label="최근 활동" tabindex="0" :aria-busy="loading">
         <UIScrollFade :viewport="viewport" :state="state" :edges="['bottom']">
           <ul ref="content">
@@ -106,7 +106,14 @@ const { state } = scroll
 <style scoped>
 .activity-scroll { inline-size: 100%; }
 .activity-scroll__frame { position: relative; overflow: clip; border: 1px solid var(--opus-color-border); border-radius: var(--opus-radius-lg); }
-.activity-scroll__viewport { max-block-size: clamp(23rem, 53dvh, 34rem); overflow: auto; border-radius: calc(var(--opus-radius-lg) - 1px); }
+.activity-scroll__viewport {
+  max-block-size: clamp(23rem, 53dvh, 34rem);
+  overflow: auto;
+  border-radius: calc(var(--opus-radius-lg) - 1px);
+  scrollbar-width: thin;
+  scrollbar-color: var(--opus-scrollbar-thumb) var(--opus-scrollbar-track);
+  scrollbar-gutter: stable;
+}
 .activity-scroll__viewport:focus-visible { outline: none; }
 .activity-scroll__frame:has(> .activity-scroll__viewport:focus-visible) {
   outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);

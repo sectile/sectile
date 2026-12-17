@@ -78,7 +78,6 @@ const requestAgain = useActionBinding({
 <style scoped>
 .table-actions {
   display: flex;
-  justify-content: end;
   margin-block-start: var(--opus-space-sm);
 }
 </style>

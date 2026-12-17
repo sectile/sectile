@@ -2,7 +2,10 @@
 import { type CheckboxValue } from '@sectile/opus'
 import { computed, reactive } from 'vue'
 
-const regions = ['서울', '도쿄', '싱가포르', '시드니', '프랑크푸르트', '런던', '버지니아', '오리건', '상파울루']
+const regions = [
+  '서울', '도쿄', '오사카', '싱가포르', '뭄바이', '시드니', '프랑크푸르트', '런던',
+  '파리', '스톡홀름', '버지니아', '오하이오', '오리건', '캘리포니아', '캐나다 중부', '상파울루',
+]
 const checkedRegions = reactive<Record<string, CheckboxValue>>(
   Object.fromEntries(regions.map(region => [region, region === '서울'])),
 )
@@ -13,7 +16,7 @@ const selectedCount = computed(() => regions.filter(region => checkedRegions[reg
   <UIPopover :side-offset="10">
     <UIPopoverTrigger as-child><UIButton variant="outline">배포 리전 ({{ selectedCount }}개)</UIButton></UIPopoverTrigger>
     <UIPopoverPortal>
-      <UIPopoverContent class="region-panel">
+      <UIPopoverContent panel-width="16rem">
         <UIPopoverArrow />
         <UIPopoverTitle>배포 리전 선택</UIPopoverTitle>
         <div class="region-list" role="group" aria-label="배포 리전">
@@ -30,11 +33,6 @@ const selectedCount = computed(() => regions.filter(region => checkedRegions[reg
 </template>
 
 <style scoped>
-.region-panel:not([hidden]) {
-  inline-size: min(16rem, calc(100vw - 2rem));
-  max-block-size: min(17rem, var(--sectile-position-available-height, 70dvh));
-}
-
 .region-list {
   display: grid;
   gap: var(--opus-space-xs);

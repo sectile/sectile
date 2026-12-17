@@ -16,7 +16,7 @@ const purpleFlowers = {
   alt: '작은 보랏빛 꽃 여러 송이가 화면 안에 모여 있는 모습',
 } as const
 
-const viewTransition = defineModel<boolean>('viewTransition', { default: false })
+const { viewTransition = false } = defineProps<{ viewTransition?: boolean }>()
 </script>
 
 <template>

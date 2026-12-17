@@ -1,23 +1,29 @@
 <script lang="ts">
-export const drafts = ['첫 번째 항목', '두 번째 항목']
+export const drafts = [
+  { id: 'jeju-course', title: '봄맞이 제주 동쪽 여행 코스' },
+  { id: 'home-workout', title: '초보자를 위한 20분 홈트레이닝' },
+  { id: 'camping-checklist', title: '겨울 캠핑 장비 점검표' },
+]
 </script>
 
 <script setup lang="ts">
 import { createConfirmAction } from '@sectile/opus'
 import { computed } from 'vue'
 
+type Draft = typeof drafts[number]
+
 const removedIDs = defineModel<readonly string[]>('removedIDs', { default: () => [] })
 
-const rows = computed(() => drafts.filter(draft => !removedIDs.value.includes(draft)))
+const rows = computed(() => drafts.filter(draft => !removedIDs.value.includes(draft.id)))
 
-const remove = createConfirmAction<{ row: string; event: MouseEvent }>({
+const remove = createConfirmAction<{ row: Draft; event: MouseEvent }>({
   createRequest: ({ row, event }) => ({
-    title: '항목을 삭제할까요?',
-    description: `${row} 항목이 목록에서 사라집니다.`,
+    title: '임시 저장 글을 삭제할까요?',
+    description: `"${row.title}" 글이 임시 저장 목록에서 사라집니다.`,
     trigger: event.currentTarget instanceof HTMLElement ? event.currentTarget : null,
   }),
   execute({ row }) {
-    removedIDs.value = [...removedIDs.value, row]
+    removedIDs.value = [...removedIDs.value, row.id]
   },
 })
 </script>
@@ -25,13 +31,13 @@ const remove = createConfirmAction<{ row: string; event: MouseEvent }>({
 <template>
   <UIConfirmProvider>
     <template #default="{ confirm }">
-      <ul v-if="rows.length">
-        <li v-for="row in rows" :key="row" class="example-actions">
-          {{ row }}
-          <UIButton size="sm" variant="outline" :label="`${row} 삭제`" @click="remove(confirm, { row, event: $event })">삭제</UIButton>
+      <ul v-if="rows.length" class="draft-list" aria-label="임시 저장 글">
+        <li v-for="row in rows" :key="row.id" class="draft-list__row">
+          <span>{{ row.title }}</span>
+          <UIButton size="sm" variant="outline" :label="`${row.title} 삭제`" @click="remove(confirm, { row, event: $event })">삭제</UIButton>
         </li>
       </ul>
-      <p v-else>남은 항목이 없습니다.</p>
+      <p v-else>임시 저장한 글이 없습니다.</p>
     </template>
     <template #dialog="{ open, request, accept, cancel }">
       <UIAlertDialog :open="open" :title="request.title" :description="request.description"
@@ -46,11 +52,21 @@ const remove = createConfirmAction<{ row: string; event: MouseEvent }>({
 </template>
 
 <style scoped>
-.example-actions {
-  display: flex;
-  flex-wrap: wrap;
+.draft-list {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) auto;
   align-items: center;
-  justify-content: flex-end;
-  gap: var(--opus-space-sm);
+  gap: var(--opus-space-sm) var(--opus-space-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Each row joins the list's columns, so the delete buttons line up after the longest title. */
+.draft-list__row {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  align-items: center;
 }
 </style>

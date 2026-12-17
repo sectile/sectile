@@ -63,19 +63,11 @@ function stepOf({ validation, submission }: FormState, before: FormState | undef
 <template>
   <UIForm v-bind="formHandlers" :schema>
     <UIFormField label="수량" name="quantity">
-      <UITextField inputmode="numeric" placeholder="1–99" />
+      <UINumberField placeholder="1–99" />
     </UIFormField>
-    <div class="form-events__actions">
+    <UIFormActions>
       <UIFormSubmit size="sm">제출</UIFormSubmit>
       <UIFormReset size="sm" variant="outline">초기화</UIFormReset>
-    </div>
+    </UIFormActions>
   </UIForm>
 </template>
-
-<style scoped>
-.form-events__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--opus-space-xs);
-}
-</style>

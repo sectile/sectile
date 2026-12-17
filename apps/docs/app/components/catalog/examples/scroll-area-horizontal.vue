@@ -49,5 +49,5 @@ const reservations = [
   border-radius: var(--opus-radius-md);
 }
 .reservation-scroll__list li div { display: flex; gap: var(--opus-space-sm); color: var(--opus-color-text-muted); font-size: var(--opus-font-size-metadata); }
-.reservation-scroll__actions { display: flex; justify-content: end; gap: var(--opus-space-sm); margin-block-start: var(--opus-space-sm); }
+.reservation-scroll__actions { display: flex; gap: var(--opus-space-sm); margin-block-start: var(--opus-space-sm); }
 </style>

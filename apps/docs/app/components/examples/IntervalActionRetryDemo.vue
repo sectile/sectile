@@ -2,13 +2,14 @@
 import { computed } from 'vue'
 import type { IntervalActionTrigger } from '@sectile/opus'
 
+const { connectServer } = defineProps<{ connectServer: () => Promise<unknown> }>()
+
 const recoveredBy = defineModel<IntervalActionTrigger>()
 const error = defineModel<string>('error', { default: '' })
 const paused = computed(() => !error.value || Boolean(recoveredBy.value))
 
 async function connect(trigger: IntervalActionTrigger) {
-  await new Promise(resolve => setTimeout(resolve, 1100))
-  if (!error.value && !recoveredBy.value) throw new Error('서버에 연결할 수 없습니다.')
+  await connectServer()
   error.value = ''
   recoveredBy.value = trigger
 }

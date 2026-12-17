@@ -24,7 +24,7 @@ const disabled = ref(false)
       <UISwitch v-model="readonly" size="sm" label="readonly" />
       <UISwitch v-model="disabled" size="sm" label="disabled" />
     </template>
-    <Example v-model:size="size" v-model:readonly="readonly" v-model:disabled="disabled" v-model:receive-comment-notifications="receiveCommentNotifications" />
+    <Example :size :readonly :disabled v-model:receive-comment-notifications="receiveCommentNotifications" />
     <template #footer>
       <output>{{ receiveCommentNotifications ? '새 댓글 알림을 받습니다.' : '새 댓글 알림을 받지 않습니다.' }}</output>
     </template>

@@ -91,7 +91,11 @@ onMounted(() => watch(() => route.query.code, id => {
         ref="preview"
         class="internal-example__preview opus-field-layout"
         :data-visual-state-source="(primaryExample?.visualStates && isPrimaryExample) || undefined"
-        :class="{ 'internal-example__preview--wide': wide, 'internal-example__preview--inline': inline }"
+        :class="{
+          'internal-example__preview--wide': wide,
+          'internal-example__preview--inline': inline,
+          'internal-example__preview--sized': previewInlineSize && !inline,
+        }"
         :style="previewInlineSize ? { '--internal-preview-inline-size': previewInlineSize } : undefined"
       >
         <slot />
@@ -145,9 +149,19 @@ onMounted(() => watch(() => route.query.code, id => {
   padding: calc(var(--opus-space-md) + var(--opus-space-sm)) var(--opus-space-md);
 }
 
-:where(.internal-example__preview--wide) > :deep(*) {
+:where(.internal-example__preview--wide) > :deep(:not(button, .opus-button)) {
   inline-size: 100%;
   inline-size: stretch;
+}
+
+/* A button keeps its own width and sits at the start of the content it acts on. */
+:where(.internal-example__preview--wide, .internal-example__preview--sized) > :deep(:is(button, .opus-button)) {
+  justify-self: start;
+}
+
+/* A preview given a width lays its content out across that width, as a page column of that size would. */
+.internal-example__preview--sized {
+  justify-items: stretch;
 }
 
 .internal-example__preview--inline {

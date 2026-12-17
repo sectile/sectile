@@ -25,10 +25,10 @@ const rows = [
   { id: 'b5', cells: { callNumber: '814.6-윤08ㄱ', title: '골목길 지도 읽기', branch: '물빛분관', category: '문학', status: '대출 가능', dueDate: '', loanCount: 233 } },
 ]
 
-const view = defineModel<string>('view', { default: 'shelf' })
+const { view = 'shelf' } = defineProps<{ view?: string }>()
 
 const data = computed(() => createTableData({
-  columns: view.value === 'loan' ? loanColumns : shelfColumns,
+  columns: view === 'loan' ? loanColumns : shelfColumns,
   rows,
 }))
 </script>
@@ -67,7 +67,6 @@ const data = computed(() => createTableData({
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: var(--opus-space-sm) var(--opus-space-md);
   min-block-size: var(--opus-control-height-sm);
   padding-inline: var(--opus-space-xs);

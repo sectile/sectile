@@ -5,7 +5,7 @@ import { computed, watchEffect } from 'vue'
 const { step = 0 } = defineProps<{ step?: number }>()
 const label = defineModel<string>('label')
 
-// 검색과 직접 방문은 늘 있고, 새로 잡힌 유입 경로가 한 단계마다 하나씩 들어옵니다.
+// Search and direct visits are always there; each step one newly detected referral source arrives.
 const sources = ['추천', '캠페인', '뉴스레터', '소셜 광고', '제휴 블로그', '앱 푸시', '가격 비교', '동영상 광고', '커뮤니티', '오프라인 QR']
 const recent = 4
 function visits(index: number) {
@@ -13,7 +13,7 @@ function visits(index: number) {
 }
 
 const chart = computed(() => {
-  // 최근 경로 4개까지 보여 주고, 더 들어오면 가장 먼저 잡힌 경로를 내립니다.
+  // Show up to four recent sources; when more arrive, the first detected one leaves.
   const first = Math.max(0, step - recent)
   return createChartData('pie', {
     data: [

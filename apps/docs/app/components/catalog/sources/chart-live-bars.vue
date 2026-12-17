@@ -17,13 +17,12 @@ export function hourlyRequests(step: number) {
 </script>
 
 <script setup lang="ts">
-import { computed, onMounted, watch } from 'vue'
+import { computed } from 'vue'
 
-const { running = true, playbackRate = 1 } = defineProps<{ running?: boolean; playbackRate?: number }>()
+// Each step adds one partial count; the current hour completes after three steps.
+const { step = 0 } = defineProps<{ step?: number }>()
 
-const step = defineModel<number>('step', { default: 0 })
-
-const requests = computed(() => hourlyRequests(step.value))
+const requests = computed(() => hourlyRequests(step))
 
 const countDomain = computed(() => ({
   kind: 'numeric' as const,
@@ -38,14 +37,6 @@ const dom = {
     return row ? `${row.hour} 주문 ${row.count}건` : String(id)
   },
 }
-
-onMounted(() => {
-  watch([() => running, () => playbackRate], ([active, rate], _, onCleanup) => {
-    if (!active) return
-    const timer = setInterval(() => { step.value++ }, 700 / rate)
-    onCleanup(() => clearInterval(timer))
-  }, { immediate: true })
-})
 </script>
 
 <template>

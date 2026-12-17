@@ -17,7 +17,7 @@ const closed = computed(() => reports.filter(report => !open.value.includes(repo
 function close(value: string) {
   const index = open.value.indexOf(value)
   open.value = open.value.filter(id => id !== value)
-  // 선택한 탭을 닫으면 이웃한 탭을 선택합니다.
+  // Closing the selected tab selects a neighboring tab.
   if (tab.value === value) tab.value = open.value[index] ?? open.value[index - 1] ?? ''
 }
 
@@ -38,7 +38,7 @@ function reopen() {
       <UIButton size="sm" variant="outline" :disabled="!closed.length" @click="reopen">닫은 탭 열기</UIButton>
     </template>
     <template #panel>
-      <!-- 선택한 보고서의 본문을 이곳에 둡니다. -->
+      <!-- Place the selected report's content here. -->
       <WireframePlaceholder block size="lg" />
     </template>
     <template #empty>

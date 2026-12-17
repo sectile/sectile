@@ -1,11 +1,14 @@
 <script setup lang="ts">
+import type { FileInput } from '@sectile/opus'
 import { shallowRef } from 'vue'
 import Example from '../sources/file-input-count.vue'
 
-const attachments = shallowRef<InstanceType<typeof import('#components').UIFileInput> | null>(null)
+const attachments = shallowRef<InstanceType<typeof FileInput> | null>(null)
+
+const names = ['견적서.txt', '계약서 초안.txt', '현장 사진 목록.txt']
 
 function choose(count: number) {
-  const files = Array.from({ length: count }, (_, index) => new File(['첨부'], `자료 ${index + 1}.txt`, { type: 'text/plain' }))
+  const files = names.slice(0, count).map(name => new File(['인테리어 공사 자료'], name, { type: 'text/plain' }))
   attachments.value?.selectFiles(files)
 }
 </script>

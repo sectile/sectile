@@ -13,6 +13,9 @@ export const clientPreviewSlugs: ReadonlySet<string> = new Set([
 const fullWidthPreviews = new Set([
   'ruler', 'lightbox', 'scroll-area', 'tree-reorder', 'file-list', 'transfer', 'window-splitter',
   'grid', 'data-table', 'data-grid', 'data-tree-grid', 'tree-grid', 'reorder', 'status-bar',
+  // Text-like fields, tracks and bars fill the width a page column gives them.
+  'text-field', 'password-field', 'email-field', 'url-field', 'tel-field', 'search-field', 'editable', 'tags-input',
+  'slider', 'file-input', 'file-upload', 'form', 'command-palette', 'progress', 'meter', 'description-list',
 ])
 
 export function componentGuidePreviewFraming(slug: string): 'wide' | 'chart' | 'calendar' | undefined {

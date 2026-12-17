@@ -1,3 +1,12 @@
+<script lang="ts">
+// Six zones of ten aisles with 100 shelves each; the code reads zone, aisle and shelf.
+export function binCode(id: number) {
+  const index = id - 1
+  const line = Math.floor(index / 100)
+  return `${'ABCDEF'[Math.floor(line / 10)]}${String(line % 10 + 1).padStart(2, '0')}-${String(index % 100 + 1).padStart(3, '0')}`
+}
+</script>
+
 <script setup lang="ts">
 import { useTemplateRef } from 'vue'
 
@@ -23,11 +32,11 @@ function locate(id: number) {
   <UIVirtualSpatial ref="map" :items="bins" :get-i-d="bin => bin.id" :get-rect="bin => bin"
     :item-attributes="bin => ({ 'data-opus-virtual-current': bin.id === current || undefined })"
     size-ownership="declared" aria-label="창고 선반 좌표">
-    <template #item="{ id }">선반 {{ id }}</template>
+    <template #item="{ id }">{{ binCode(Number(id)) }}</template>
   </UIVirtualSpatial>
   <div class="map-shortcuts" role="group" aria-label="창고 위치 바로가기">
     <UIButton size="sm" variant="outline" @click="locate(1)">입구</UIButton>
-    <UIButton size="sm" variant="outline" @click="locate(4785)">선반 4785</UIButton>
+    <UIButton size="sm" variant="outline" @click="locate(4785)">선반 {{ binCode(4785) }}</UIButton>
   </div>
 </template>
 
@@ -35,7 +44,6 @@ function locate(id: number) {
 .map-shortcuts {
   display: flex;
   flex-wrap: wrap;
-  justify-content: end;
   gap: var(--opus-space-sm);
   margin-block-start: var(--opus-space-sm);
 }

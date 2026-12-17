@@ -6,7 +6,7 @@ const { step = 0 } = defineProps<{ step?: number }>()
 const label = defineModel<string>('label')
 
 const visible = 6
-// 지점은 이 순서대로 문을 엽니다. 목록을 한 바퀴 돌면 같은 지역에 2호점, 3호점이 생깁니다.
+// Branches open in this order; after a full round the same areas get a second and third branch.
 const areas = ['종로', '성수', '마포', '강남', '잠실', '홍대', '여의도', '판교', '분당', '일산', '수원', '송도']
 function branch(index: number) {
   const round = Math.floor(index / areas.length)
@@ -16,7 +16,7 @@ const orders = (index: number) => Math.round(92 + 28 * Math.sin(index * 1.9) + 1
 
 const last = computed(() => 1 + step)
 const first = computed(() => Math.max(0, last.value - visible + 1))
-// 최근 개점한 여섯 지점을 보여 줍니다. 새 지점이 오른쪽에 붙으면 가장 먼저 연 지점이 빠집니다.
+// Show the six most recently opened branches; when a new one joins on the right, the earliest leaves.
 const chart = computed(() => createChartData('bar', {
   data: Array.from({ length: last.value - first.value + 1 }, (_, offset) => {
     const index = first.value + offset

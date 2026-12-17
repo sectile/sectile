@@ -19,7 +19,7 @@ const columns = [
   { id: 'product', label: '주문 품목' },
   { id: 'date', label: '접수일' },
   { id: 'status', label: '배송 상태' },
-  { id: 'total', label: '합계', align: 'end' },
+  { id: 'total', label: '합계', type: 'number' },
 ] as const
 const currency = new Intl.NumberFormat('ko-KR', { style: 'currency', currency: 'KRW' })
 const orders = ref(sampleOrders.map(order => ({ ...order })))
@@ -200,7 +200,7 @@ const resetSearchHandlers = defineComponentHandlers('Button', {
                   <template #trailing><ArrowUpRight aria-hidden="true" /></template>
                 </UIButton>
                 <UIBadge v-else-if="columnID === 'status'" :tone="orderStatus[value].tone" dot>{{ orderStatus[value].label }}</UIBadge>
-                <span v-else-if="columnID === 'total'" data-opus-tabular-numeric>{{ currency.format(value) }}</span>
+                <span v-else-if="columnID === 'total'">{{ currency.format(value) }}</span>
                 <template v-else>{{ value }}</template>
               </template>
             </UIDataTable>

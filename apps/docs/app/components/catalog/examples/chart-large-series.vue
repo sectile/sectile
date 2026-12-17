@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import type { Chart } from '@sectile/opus'
 import { shallowRef } from 'vue'
 import Example, { sampleCount, format } from '../sources/chart-large-series.vue'
 
 const projection = shallowRef<ExampleResult['projection']>()
 
-type ExampleResult = Pick<Parameters<NonNullable<InstanceType<typeof import('#components')['UIChart']>['$slots']['default']>>[0], 'projection'>
+type ExampleResult = Pick<Parameters<NonNullable<InstanceType<typeof Chart>['$slots']['default']>>[0], 'projection'>
 
 defineOptions({ inheritAttrs: false })
 </script>

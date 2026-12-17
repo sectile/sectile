@@ -6,7 +6,7 @@ const { step = 0 } = defineProps<{ step?: number }>()
 const label = defineModel<string>('label')
 
 const areas = ['호스팅', '고객 지원', '제품', '연구']
-// 분기마다 부문별 예산(억 원)을 다시 배분합니다. 같은 분기는 언제나 같은 배분을 냅니다.
+// The budget per division (in 100 million won) is reallocated every quarter; the same quarter always gives the same allocation.
 const budgets = computed(() => areas.map((_, index) =>
   Math.round(25 + 14 * Math.sin(step * 0.8 + index * 1.6) + 6 * Math.sin(step * 1.9 + index * 2.7))))
 const chart = computed(() => createChartData('hierarchy', {

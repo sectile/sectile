@@ -1,99 +1,86 @@
 <script setup lang="ts">
 import { createDenseTrackGridLayout, createUniformExtentIndex, trackGridLayoutStrategy } from '@sectile/opus'
+import { rowCount } from '../catalog/sources/virtual-list.vue'
+import { nodeCount } from '../catalog/sources/virtual-spatial.vue'
+import { count } from '../catalog/sources/virtualizer.vue'
 
 defineProps<{ slug: string }>()
 
-const viewport = { x: 0, y: 0, width: 400, height: 148 }
-const viewportStyle = { '--opus-virtual-height': `${viewport.height + 2}px` }
-const rowHeight = 37
-const activities = [
-  { name: '정산 보고서 검토 완료', time: '14:32' },
-  { name: '검토 담당자 변경', time: '14:18' },
-  { name: '배송 일정 게시', time: '13:54' },
-  { name: '월간 보고서 등록', time: '13:26' },
-]
-const rows = Array.from({ length: 240 }, (_, index) => ({ id: index + 1, ...activities[index % activities.length]! }))
+// The thumbnails show the first screen of each representative example with the same records. A server render has
+// no measured viewport, so each one starts from this fixed viewport instead.
+const viewport = { x: 0, y: 0, width: 400, height: 144 }
 
-const zone = [
-  { name: '입고', x: 12, y: 12, width: 120, height: 52 },
-  { name: '검수', x: 146, y: 12, width: 92, height: 52 },
-  { name: '출고', x: 290, y: 12, width: 98, height: 52 },
-  { name: '보관 A', x: 12, y: 82, width: 144, height: 54 },
-  { name: '보관 B', x: 171, y: 82, width: 104, height: 54 },
-  { name: '포장', x: 290, y: 82, width: 98, height: 54 },
-]
-const areas = Array.from({ length: 16 }, (_, index) => zone.map((area, areaIndex) => ({
-  ...area,
-  id: index * zone.length + areaIndex,
-  x: area.x + (index % 4) * viewport.width,
-  y: area.y + Math.floor(index / 4) * viewport.height,
-}))).flat()
+const rows = Array.from({ length: rowCount }, (_, index) => index + 1)
+const documents = ['주간 회의록', '배포 체크리스트', '요금 정책', '온보딩 안내', '장애 보고서', '디자인 가이드', '분기 계획']
+const changes = ['게시', '담당자 변경', '검토 완료', '일정 등록', '수정']
+const editors = ['김서연', '이준호', '박지민', '최유진', '정민수', '한지우']
+function activityOf(id: number) {
+  const time = new Date(Date.UTC(2026, 11, 14, 18) - (id - 1) * 7 * 60_000)
+  const minutes = String(time.getUTCMinutes()).padStart(2, '0')
+  return {
+    title: `${documents[id % documents.length]} ${changes[id % changes.length]}`,
+    detail: `${editors[id * 5 % editors.length]}, ${time.getUTCMonth() + 1}월 ${time.getUTCDate()}일 ${time.getUTCHours()}:${minutes}`,
+  }
+}
 
-const sheetSize = 24
-const tracks = sheetSize + 1
-const columnWidth = 80
-const cells = Array.from({ length: tracks * tracks }, (_, id) => {
-  const row = Math.floor(id / tracks)
-  const column = id % tracks
-  const heading = row === 0 || column === 0
-  const label = row === 0 ? (column === 0 ? '' : String.fromCharCode(64 + column))
-    : column === 0 ? row : 24 + (row * 17 + column * 29) % 150
-  return { id, heading, label }
+const shelves = Array.from({ length: nodeCount }, (_, index) => ({
+  id: `${'ABCD'[Math.floor(index / 18 / 14)]}${String(Math.floor(index / 18) % 14 + 1).padStart(2, '0')}-${String(index % 18 + 1).padStart(2, '0')}`,
+  x: 12 + (index % 18) * 132 + Math.floor(index % 18 / 3) * 18,
+  y: 12 + Math.floor(index / 18) * 76,
+  width: 120,
+  height: 64,
+  checked: index % 5 !== 0,
+}))
+
+const cells = createDenseTrackGridLayout({
+  rows: createUniformExtentIndex(count, { kind: 'exact', value: 36 }),
+  columns: createUniformExtentIndex(count, { kind: 'exact', value: 96 }),
+  ids: Array.from({ length: count * count }, (_, index) => `${Math.floor(index / count) + 1}행 ${index % count + 1}열`),
 })
-const worksheet = createDenseTrackGridLayout({
-  rows: createUniformExtentIndex(tracks, { kind: 'exact', value: rowHeight }),
-  columns: createUniformExtentIndex(tracks, { kind: 'exact', value: columnWidth }),
-  ids: cells.map(cell => cell.id),
-})
-
-const visibleRows = viewport.height / rowHeight
-const visibleCells = (visibleRows - 1) * (viewport.width / columnWidth - 1)
 </script>
 
 <template>
-  <div class="guide-virtual-preview" :style="{
-    '--preview-viewport-width': `${viewport.width + 2}px`,
-  }">
-    <template v-if="slug === 'virtual-list'">
-      <div class="guide-virtual-preview__heading"><strong>변경 기록</strong><small>전체 {{ rows.length }}건</small></div>
-      <UIVirtualList :items="rows" :get-i-d="item => item.id" :item-size="rowHeight" :initial-viewport="viewport" :overscan="0" :style="viewportStyle">
-        <template #item="{ value }">
-          <div class="guide-virtual-preview__log-entry"><span>{{ value.name }}</span><small>{{ value.time }}</small></div>
-        </template>
-      </UIVirtualList>
-      <small>처음 {{ visibleRows }}행 렌더링</small>
-    </template>
-    <template v-else-if="slug === 'virtual-spatial'">
-      <div class="guide-virtual-preview__heading"><strong>물류 센터 배치도</strong><small>전체 {{ areas.length }}곳</small></div>
-      <UIVirtualSpatial :items="areas" :get-i-d="item => item.id" :get-rect="item => item"
-        size-ownership="declared" :initial-viewport="viewport" :overscan="0" :style="viewportStyle">
-        <template #item="{ value }">{{ value.name }}</template>
-      </UIVirtualSpatial>
-      <small>첫 화면에 {{ zone.length }}곳 렌더링</small>
-    </template>
-    <template v-else-if="slug === 'virtualizer'">
-      <div class="guide-virtual-preview__heading"><strong>워크시트</strong><small>전체 {{ sheetSize }}행 × {{ sheetSize }}열</small></div>
-      <UIVirtualizer :initial-viewport="viewport" :default-state="worksheet" :strategy="trackGridLayoutStrategy" :overscan="0"
-        :style="viewportStyle" v-slot="{ placements }">
-        <UIVirtualizerSurface>
-          <UIVirtualizerItem v-for="item in placements" :key="item.id" :placement="item" size="both">
-            <strong v-if="cells[Number(item.id)]?.heading">{{ cells[Number(item.id)]?.label }}</strong>
-            <template v-else>{{ cells[Number(item.id)]?.label }}</template>
-          </UIVirtualizerItem>
-        </UIVirtualizerSurface>
-      </UIVirtualizer>
-      <small>데이터 셀 {{ visibleCells }}개 렌더링</small>
-    </template>
+  <div class="guide-virtual-preview">
+    <UIVirtualList v-if="slug === 'virtual-list'" class="guide-virtual-preview__viewport" :items="rows" :get-i-d="id => id"
+      :item-size="48" :initial-viewport="viewport" :overscan="0">
+      <template #item="{ value }">
+        <span class="guide-virtual-preview__activity">
+          <strong>{{ activityOf(value).title }}</strong>
+          <span>{{ activityOf(value).detail }}</span>
+        </span>
+      </template>
+    </UIVirtualList>
+    <UIVirtualSpatial v-else-if="slug === 'virtual-spatial'" class="guide-virtual-preview__viewport" :items="shelves"
+      :get-i-d="(node: typeof shelves[number]) => node.id" :get-rect="node => node" size-ownership="declared"
+      :initial-viewport="viewport" :overscan="0">
+      <template #item="{ value: node }">
+        <strong>{{ node.id }}</strong>
+        <UIBadge dot :tone="node.checked ? 'success' : 'warning'">{{ node.checked ? '점검 완료' : '점검 대기' }}</UIBadge>
+      </template>
+    </UIVirtualSpatial>
+    <UIVirtualizer v-else-if="slug === 'virtualizer'" class="guide-virtual-preview__viewport" :initial-viewport="viewport"
+      :default-state="cells" :strategy="trackGridLayoutStrategy" :overscan="0" v-slot="{ placements }">
+      <UIVirtualizerSurface>
+        <UIVirtualizerItem v-for="item in placements" :key="item.id" :placement="item" size="both">{{ item.id }}</UIVirtualizerItem>
+      </UIVirtualizerSurface>
+    </UIVirtualizer>
   </div>
 </template>
 
 <style scoped>
 .guide-virtual-preview {
+  /* The fixed viewport, the scrollport border, the padding and this frame's border. */
+  --preview-viewport-width: calc(400px + 2 * var(--opus-space-sm) + 4px);
+
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--opus-space-md);
   inline-size: min(100%, var(--preview-viewport-width));
   min-inline-size: 0;
+  padding: var(--opus-space-sm);
+  box-sizing: border-box;
+  border: 1px solid var(--opus-color-divider);
+  border-radius: var(--opus-radius-lg);
+  background: var(--opus-color-surface-readonly);
 }
 
 @supports (zoom: calc(1px / 1px)) {
@@ -103,23 +90,20 @@ const visibleCells = (visibleRows - 1) * (viewport.width / columnWidth - 1)
   }
 }
 
-.guide-virtual-preview__heading {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--opus-space-xs) var(--opus-space-sm);
+.guide-virtual-preview :deep(.guide-virtual-preview__viewport) {
+  block-size: 146px;
 }
 
-.guide-virtual-preview small { color: var(--opus-color-text-muted); }
-
-.guide-virtual-preview__log-entry {
+.guide-virtual-preview__activity {
   display: flex;
   flex: 1;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--opus-space-md);
+  gap: var(--opus-space-sm);
 }
 
-.guide-virtual-preview__log-entry small { font-variant-numeric: tabular-nums; }
-
+.guide-virtual-preview__activity > span {
+  color: var(--opus-color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
 </style>

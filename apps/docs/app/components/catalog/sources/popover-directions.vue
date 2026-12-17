@@ -10,9 +10,9 @@ export const placements = [
 <script setup lang="ts">
 import { computed } from 'vue'
 
-const selected = defineModel<string | null>('selected', { default: 'bottom' })
+const { selected = 'bottom' } = defineProps<{ selected?: string | null }>()
 
-const side = computed(() => placements.find(placement => placement.value === selected.value)?.value ?? 'bottom')
+const side = computed(() => placements.find(placement => placement.value === selected)?.value ?? 'bottom')
 </script>
 
 <template>

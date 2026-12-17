@@ -17,7 +17,7 @@ const reasons: Readonly<Record<string, string>> = { enter: 'Enter', debounce: '�
 const statusLabels = {
   idle: '검색 전',
   loading: '찾는 중',
-  ready: '결과를 표시함',
+  ready: '결과 표시',
   empty: '결과 없음',
   failed: '요청 실패',
 }

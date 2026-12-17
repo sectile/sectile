@@ -10,7 +10,7 @@ const stages = [
   { id: 'result', nodes: [{ id: '가입' }, { id: '이탈' }] },
 ]
 const routes = [['검색', '가입'], ['검색', '이탈'], ['추천', '가입'], ['추천', '이탈'], ['캠페인', '가입'], ['캠페인', '이탈']] as const
-// 주마다 경로별 인원이 바뀝니다. 가입 흐름이 이탈 흐름보다 크게 움직이고, 같은 주차는 언제나 같은 값을 냅니다.
+// People per path change every week. Sign-up flows move more than drop-off flows; the same week always gives the same values.
 function people(week: number, route: number) {
   const [base, swing, ripple] = route % 2 === 0 ? [42, 22, 8] : [18, 8, 4]
   return Math.round(base + swing * Math.sin(week * 0.9 + route * 1.7) + ripple * Math.sin(week * 2.1 + route))

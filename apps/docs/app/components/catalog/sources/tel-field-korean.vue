@@ -20,6 +20,6 @@ const { bindings: form } = defineFormHandlers({
     <UIFormField label="휴대전화 번호" name="phone" required>
       <UITelField v-model="phone" :policies="koreaTelPolicies" autocomplete="tel" @issue-change="issue = $event" />
     </UIFormField>
-    <UIButton style="justify-self: end" type="submit" size="sm">번호 저장</UIButton>
+    <UIButton type="submit" size="sm">번호 저장</UIButton>
   </UIForm>
 </template>

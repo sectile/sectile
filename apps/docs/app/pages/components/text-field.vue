@@ -39,7 +39,8 @@ definePageMeta({
         <TextFieldStatesExample />
       </InternalExample>
       <InternalExample id="text-field-long" title="긴 입력에서 아이콘과 지우기 버튼 배치"
-        description="입력값이 가로로 스크롤되어도 아이콘과 지우기 버튼은 제자리에 남습니다." :source="TextFieldLongValueExampleSource">
+        description="입력값이 가로로 스크롤되어도 아이콘과 지우기 버튼은 제자리에 남습니다." :source="TextFieldLongValueExampleSource"
+        preview-inline-size="15rem">
         <TextFieldLongValueExample />
       </InternalExample>
     </InternalExampleSection>

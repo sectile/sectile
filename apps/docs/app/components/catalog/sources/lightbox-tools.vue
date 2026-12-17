@@ -20,9 +20,7 @@ const pinkFlower = {
   alt: '넓고 연분홍빛을 띠는 꽃잎 여러 장이 겹쳐 있는 모습',
 } as const
 
-const downloadable = defineModel<boolean>('downloadable', { default: true })
-
-const fullscreen = defineModel<boolean>('fullscreen', { default: true })
+const { downloadable = true, fullscreen = true } = defineProps<{ downloadable?: boolean; fullscreen?: boolean }>()
 </script>
 
 <template>

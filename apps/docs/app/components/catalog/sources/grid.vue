@@ -30,7 +30,8 @@ const rows = computed(() => [
 </script>
 
 <template>
-  <div class="timetable" role="region" aria-label="요가와 필라테스 주간 시간표 스크롤 영역" tabindex="0">
+  <!-- A week of stacked class cards stays a two-axis table, so it scrolls inline rather than squeezing seven days. -->
+  <div data-opus-tabular-scroll role="region" aria-label="요가와 필라테스 주간 시간표 스크롤 영역" tabindex="0">
     <UIGrid :rows label="주간 수업 시간표" class="timetable__grid">
       <UIGridRow>
         <UIGridCell value="day:time"><strong>시작</strong></UIGridCell>
@@ -56,11 +57,6 @@ const rows = computed(() => [
 </template>
 
 <style scoped>
-.timetable {
-  overflow-x: auto;
-  border-radius: var(--opus-radius-md);
-}
-
 .timetable__grid {
   min-inline-size: 56rem;
 }

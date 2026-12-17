@@ -56,7 +56,6 @@ const goToTargetHandlers = defineComponentHandlers('Button', {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: var(--opus-space-sm) var(--opus-space-md);
   min-block-size: var(--opus-control-height-sm);
   padding-inline: var(--opus-space-xs);

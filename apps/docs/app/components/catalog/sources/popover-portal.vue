@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const portal = defineModel<boolean>('portal', { default: true })
+const { portal = true } = defineProps<{ portal?: boolean }>()
 </script>
 
 <template>

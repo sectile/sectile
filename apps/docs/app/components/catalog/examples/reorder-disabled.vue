@@ -10,6 +10,6 @@ const locked = ref(true)
     <template #header>
       <UISwitch v-model="locked" variant="outline" size="sm" label="순서 잠금" />
     </template>
-    <Example v-model:locked="locked" />
+    <Example :locked />
   </InternalExample>
 </template>

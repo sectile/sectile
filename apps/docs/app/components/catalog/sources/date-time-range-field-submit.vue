@@ -1,16 +1,14 @@
 <script setup lang="ts">
-import { defineFormHandlers } from '@sectile/opus'
+import { type DateTimeRange, defineFormHandlers } from '@sectile/opus'
 import { object, optional, string } from 'valibot'
 import { ref } from 'vue'
 
-type Range = NonNullable<InstanceType<typeof import('#components').UIDateTimeRangeField>['$props']['modelValue']>
-
-const initialRange: Range = {
+const initialRange: DateTimeRange = {
   start: { date: { year: 2026, month: 8, day: 22 }, time: { hour: 9, minute: 0, second: 0, millisecond: 0 } },
   end: { date: { year: 2026, month: 8, day: 22 }, time: { hour: 18, minute: 0, second: 0, millisecond: 0 } },
 }
 
-const range = ref<Range | null>(initialRange)
+const range = ref<DateTimeRange | null>(initialRange)
 
 const submitted = defineModel<string>('submitted', { default: '' })
 
@@ -30,6 +28,6 @@ const { schema, bindings: form } = defineFormHandlers({
 <template>
   <UIForm v-bind="form" :schema>
     <UIDateTimeRangeField v-model="range" name="period" label="예약 기간" precision="minute" />
-    <UIFormSubmit style="justify-self: end">제출</UIFormSubmit>
+    <UIFormSubmit>제출</UIFormSubmit>
   </UIForm>
 </template>

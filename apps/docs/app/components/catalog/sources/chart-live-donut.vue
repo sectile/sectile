@@ -5,14 +5,13 @@ export const cycleLength = 20
 </script>
 
 <script setup lang="ts">
-import { computed, onMounted, watch } from 'vue'
+import { computed } from 'vue'
 
-const { running = true, playbackRate = 1 } = defineProps<{ running?: boolean; playbackRate?: number }>()
-
-const step = defineModel<number>('step', { default: 0 })
+// Each step processes more jobs; a new batch starts every `cycleLength` steps.
+const { step = 0 } = defineProps<{ step?: number }>()
 
 const states = computed(() => {
-  const progress = step.value % cycleLength
+  const progress = step % cycleLength
   const failures = 4 + Math.floor(progress / 4)
   const completed = Math.min(total - failures - 2, 120 + progress * 25)
   const processing = Math.min(total - failures - completed - 1, 38 + (progress % 4) * 5)
@@ -33,14 +32,6 @@ const dom = {
     return state ? `${state.label} ${state.count}건` : String(id)
   },
 }
-
-onMounted(() => {
-  watch([() => running, () => playbackRate], ([active, rate], _, onCleanup) => {
-    if (!active) return
-    const timer = setInterval(() => { step.value++ }, 750 / rate)
-    onCleanup(() => clearInterval(timer))
-  }, { immediate: true })
-})
 </script>
 
 <template>

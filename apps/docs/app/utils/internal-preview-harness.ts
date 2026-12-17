@@ -28,8 +28,9 @@ export interface InternalPreviewSettings {
   /** Milliseconds each request waits before it answers; 0 answers on the next microtask. */
   delayMs: number
   /**
-   * `off` never fails, `next` fails the next request only and returns to `off`, `every` fails every
-   * `failureEvery`th request, and `always` fails every request.
+   * `off` never fails, `next` fails the next request only and returns to `off` when that request fails,
+   * `every` fails every `failureEvery`th request, and `always` fails every request. A `next` request that
+   * is aborted before it answers leaves the failure for the request after it.
    */
   failure: InternalPreviewFailure
   /** A `retryable` failure may succeed when asked again; a `permanent` one carries `retryable: false`. */
@@ -88,7 +89,7 @@ export interface InternalPreviewHarness<Request, Result> {
   readonly counts: Readonly<InternalPreviewCounts>
   /** The answer function an example receives: `(request, { signal })`. */
   read(request: Request, context?: InternalPreviewContext): Promise<Result>
-  /** Fail the next request only. */
+  /** Fail the next request that answers; an aborted request does not use the failure up. */
   failNext(kind?: InternalPreviewFailureKind): void
   /** Restore the initial settings and zero the counters. Requests still waiting keep waiting. */
   reset(): void
@@ -131,6 +132,9 @@ export function createInternalPreviewHarness<Request, Result>(
   const counts = reactive<InternalPreviewCounts>({ started: 0, active: 0, succeeded: 0, failed: 0, aborted: 0 })
   const waiting = new Set<(reason: unknown) => void>()
   let disposed = false
+  // The waiting request that holds the one-shot `next` failure. Later requests answer normally while it
+  // waits; the failure returns to `off` when the holder fails and stays armed when the holder is aborted.
+  let nextHolder: object | undefined
 
   function read(request: Request, context: InternalPreviewContext = {}): Promise<Result> {
     const { signal } = context
@@ -140,9 +144,12 @@ export function createInternalPreviewHarness<Request, Result>(
     const empty = settings.empty
     const kind = settings.failureKind
     let fail = false
+    let holder: object | undefined
     if (settings.failure === 'next') {
-      fail = true
-      settings.failure = 'off'
+      if (nextHolder === undefined) {
+        nextHolder = holder = {}
+        fail = true
+      }
     } else if (settings.failure === 'always') {
       fail = true
     } else if (settings.failure === 'every') {
@@ -160,6 +167,10 @@ export function createInternalPreviewHarness<Request, Result>(
         waiting.delete(cancel)
         counts.active -= 1
         counts[outcome] += 1
+        if (holder !== undefined && holder === nextHolder) {
+          nextHolder = undefined
+          if (outcome === 'failed' && settings.failure === 'next') settings.failure = 'off'
+        }
         finish()
       }
       const cancel = (reason: unknown) => settle('aborted', () => reject(reason))
@@ -199,9 +210,12 @@ export function createInternalPreviewHarness<Request, Result>(
     read,
     failNext(kind) {
       if (kind !== undefined) settings.failureKind = kind
+      // Arm a new failure: a request still holding an earlier one fails without using this one up.
+      nextHolder = undefined
       settings.failure = 'next'
     },
     reset() {
+      nextHolder = undefined
       Object.assign(settings, initial)
       Object.assign(counts, { started: 0, active: waiting.size, succeeded: 0, failed: 0, aborted: 0 })
     },

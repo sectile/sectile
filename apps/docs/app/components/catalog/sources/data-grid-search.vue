@@ -4,14 +4,16 @@ import { watch, watchEffect } from 'vue'
 
 type Options = NonNullable<Parameters<typeof useDataGrid>[0]>
 
-// `resolve` applies the filters of the query. While `enabled` is false the search text stays but filters nothing.
-const { resolve, initialView, query, search = '', enabled = true } = defineProps<{
+// `resolve` applies the filters of the query.
+const { resolve, initialView, query } = defineProps<{
   resolve: Options['source']
   initialView: Options['initialView']
   query: Options['defaultQuery']
-  search?: string
-  enabled?: boolean
 }>()
+
+// While `enabled` is false the search text stays but filters nothing.
+const search = defineModel<string>('search', { default: '' })
+const enabled = defineModel<boolean>('enabled', { default: true })
 
 // How many rows match the search, for the application to show.
 const matching = defineModel<number>('matching')
@@ -30,7 +32,7 @@ const grid = useDataGrid({
 const DataGrid = createDataGridComponents(grid)
 
 // One global search filter looks for every word in the title and the artist; a blank or disabled search removes it.
-watch(() => [search, enabled] as const, ([text, on]) => {
+watch(() => [search.value, enabled.value] as const, ([text, on]) => {
   if (on && text.trim() !== '') {
     grid.dispatch({ type: 'set-filter', filter: { id: 'search', scope: 'global', predicate: 'search', value: { text, columnIDs: ['title', 'artist'] } } })
   } else {
@@ -48,6 +50,10 @@ watchEffect(() => {
 </script>
 
 <template>
+  <div class="playlist-toolbar">
+    <UISearchField v-model="search" class="playlist-toolbar__search" label="곡 검색" size="sm" placeholder="곡명이나 아티스트" />
+    <UISwitch v-model="enabled" label="검색 적용" size="sm" />
+  </div>
   <div class="playlist" data-opus-tabular-scroll role="region" aria-label="곡 검색 스크롤 영역" tabindex="0">
     <DataGrid.Provider>
       <DataGrid.Root aria-label="곡 검색">
@@ -71,6 +77,19 @@ watchEffect(() => {
 </template>
 
 <style scoped>
+.playlist-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--opus-space-sm) var(--opus-space-md);
+  margin-block-end: var(--opus-space-sm);
+}
+
+.playlist-toolbar__search {
+  flex: 1 1 12rem;
+  max-inline-size: 20rem;
+}
+
 .playlist {
   block-size: 18rem;
 }

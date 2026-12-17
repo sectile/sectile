@@ -8,12 +8,12 @@ const label = defineModel<string>('label')
 const visible = 8
 const shifts = ['오전', '점심', '오후', '야간']
 const volume = [75, 105, 190, 85]
-// 2026년 8월 12일부터 하루 네 교대조가 차례로 마감합니다.
+// From August 12, 2026, four shifts close in turn each day.
 function shift(index: number) {
   const date = new Date(Date.UTC(2026, 7, 12 + Math.floor(index / 4)))
   return `${date.getUTCMonth() + 1}/${date.getUTCDate()} ${shifts[index % 4]}`
 }
-// 교대조마다 물량이 다르고 날마다 조금씩 달라집니다. 처리량이 많을수록 오류율이 오릅니다.
+// Volume differs by shift and varies a little by day; the error rate rises with volume.
 function closing(index: number) {
   const throughput = Math.round(volume[index % 4]! * (0.85 + 0.15 * Math.sin(Math.floor(index / 4) * 1.7)) + 10 * Math.sin(index * 2.3))
   const errors = 0.25 + 2 * (throughput / 220) ** 2 + 0.2 * Math.sin(index * 1.1)
@@ -22,7 +22,7 @@ function closing(index: number) {
 
 const last = computed(() => 1 + step)
 const first = computed(() => Math.max(0, last.value - visible + 1))
-// 최근 이틀치 교대조를 보여 주고, 새 교대조가 오른쪽에 붙으면 가장 오래된 교대조가 빠집니다.
+// Show the shifts of the last two days; when a new shift joins on the right, the oldest leaves.
 const chart = computed(() => createChartData('combo', {
   data: Array.from({ length: last.value - first.value + 1 }, (_, offset) => closing(first.value + offset)),
   series: [

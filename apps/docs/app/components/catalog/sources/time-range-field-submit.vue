@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { defineFormHandlers } from '@sectile/opus'
+import { type TimeValue, defineFormHandlers } from '@sectile/opus'
 import { object, optional, string } from 'valibot'
 import { computed, ref } from 'vue'
 
-type Range = NonNullable<InstanceType<typeof import('#components').UITimeRangeField>['$props']['modelValue']>
+type Range = { start: TimeValue; end: TimeValue }
 
 const initialRange: Range = {
   start: { hour: 9, minute: 0, second: 0, millisecond: 0 },
@@ -36,6 +36,6 @@ const { schema, bindings: form } = defineFormHandlers({
         <UITimeRangeFieldEndInput :name="field('end').name" />
       </UITimeRangeField>
     </UIFormFieldGroup>
-    <UIFormSubmit style="justify-self: end">제출</UIFormSubmit>
+    <UIFormSubmit>제출</UIFormSubmit>
   </UIForm>
 </template>

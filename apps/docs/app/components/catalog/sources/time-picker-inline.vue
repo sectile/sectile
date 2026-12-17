@@ -18,6 +18,6 @@ const { bindings: form } = defineFormHandlers({
     <UIFormField name="arrival" label="도착 시간" label-mode="labelledby" required>
       <UITimeField picker v-model="time" inline />
     </UIFormField>
-    <UIFormSubmit style="justify-self: end">시간 확정</UIFormSubmit>
+    <UIFormSubmit>시간 확정</UIFormSubmit>
   </UIForm>
 </template>

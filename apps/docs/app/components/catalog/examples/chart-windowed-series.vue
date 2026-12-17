@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type ComponentHandlers } from '@sectile/opus'
+import type { Chart, ComponentHandlers } from '@sectile/opus'
 import { computed, ref, shallowRef } from 'vue'
 import Example, { minutesPerDay, number, time, timeWindow } from '../sources/chart-windowed-series.vue'
 
@@ -11,7 +11,7 @@ const state = computed(() => result.value?.state ?? null)
 
 type ViewState = Parameters<NonNullable<ComponentHandlers<'Chart'>['update:view']>>[0]
 
-type ExampleResult = Pick<Parameters<NonNullable<InstanceType<typeof import('#components')['UIChart']>['$slots']['default']>>[0], 'projection' | 'state'>
+type ExampleResult = Pick<Parameters<NonNullable<InstanceType<typeof Chart>['$slots']['default']>>[0], 'projection' | 'state'>
 
 const sampleCount = ref(0)
 

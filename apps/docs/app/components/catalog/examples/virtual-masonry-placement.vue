@@ -10,7 +10,7 @@ const sequential = ref(false)
     <template #header>
       <UISwitch v-model="sequential" variant="outline" size="sm" label="열을 번갈아 사용" />
     </template>
-    <Example v-model:sequential="sequential" />
+    <Example :sequential />
     <template #footer>
       <output>{{ sequential ? '열을 번갈아 사용' : '가장 짧은 열부터 사용' }}</output>
     </template>

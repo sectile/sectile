@@ -1,49 +1,57 @@
 <script lang="ts">
-const closes = [102, 101, 106, 110, 107, 114, 116, 113, 117, 120, 119, 123, 121, 124, 129, 125, 123, 128, 132, 131]
-
-const initialPrices = closes.map((close, index) => {
-  const open = closes[index - 1] ?? 100
-  return {
-    date: Date.UTC(2026, 6, index + 1),
-    open,
-    close,
-    high: Math.max(open, close) + 1 + index % 3,
-    low: Math.min(open, close) - 1 - (index + 1) % 3,
-  }
-})
-
-export const initialLatest = initialPrices.at(-1)!
-
-export const format = new Intl.DateTimeFormat('ko-KR', { month: 'numeric', day: 'numeric', timeZone: 'UTC' })
-</script>
-
-<script setup lang="ts">
-import { computed, onMounted, shallowRef, watch } from 'vue'
-
-const { running = true, playbackRate = 1 } = defineProps<{ running?: boolean; playbackRate?: number }>()
-
-const prices = shallowRef(initialPrices)
-
-const latest = computed(() => prices.value.at(-1)!)
-
-const latestReading = defineModel<typeof initialLatest>('latestReading', { default: () => initialLatest })
-
-watch(latest, reading => { latestReading.value = reading })
-
 const day = 86_400_000
 
 const visibleCandles = 20
 
+export const tradesPerCandle = 4
+
+// Step 0 starts with 19 closed days and two trades of the current day; every step adds one trade.
+const initialTrades = (visibleCandles - 1) * tradesPerCandle + 2
+
+// The same trade index always gives the same price.
+function tradePrice(index: number) {
+  return Math.round(118 + 12 * Math.sin(index / 37) + 6 * Math.sin(index / 9.3) + 3 * Math.sin(index * 1.7))
+}
+
+/** Trades in the latest candle, from 1 to `tradesPerCandle`. */
+export function tradesToday(step: number) {
+  return (initialTrades + step - 1) % tradesPerCandle + 1
+}
+
+export function candlesAt(step: number) {
+  const trades = initialTrades + step
+  const last = Math.ceil(trades / tradesPerCandle) - 1
+  const first = Math.max(0, last - visibleCandles + 1)
+  return Array.from({ length: last - first + 1 }, (_, offset) => {
+    const candle = first + offset
+    const count = Math.min(tradesPerCandle, trades - candle * tradesPerCandle)
+    const prices = Array.from({ length: count }, (_, index) => tradePrice(candle * tradesPerCandle + index))
+    return {
+      date: Date.UTC(2026, 6, candle + 1),
+      open: prices[0]!,
+      high: Math.max(...prices),
+      low: Math.min(...prices),
+      close: prices.at(-1)!,
+    }
+  })
+}
+
+export const format = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', timeZone: 'UTC' })
+</script>
+
+<script setup lang="ts">
+import { computed } from 'vue'
+
+const { step = 0 } = defineProps<{ step?: number }>()
+
+const prices = computed(() => candlesAt(step))
+
 const recentWindow = { kind: 'duration', milliseconds: 12 * day } as const
-
-const tickInterval = 750
-
-const ticksPerCandle = 4
 
 const timeDomain = computed(() => ({
   kind: 'temporal' as const,
   minimum: prices.value[0]!.date - day / 2,
-  maximum: latest.value.date + day / 2,
+  maximum: prices.value.at(-1)!.date + day / 2,
 }))
 
 const priceDomain = computed(() => ({
@@ -65,56 +73,6 @@ const legend = [
   { label: '상승', color: 'var(--opus-chart-rise)' },
   { label: '하락', color: 'var(--opus-chart-fall)' },
 ]
-
-let updatesInCandle = 0
-
-let priceUpdates = 0
-
-let seed = 16377
-
-function priceMove(close: number) {
-  const index = priceUpdates++
-  if (index < 2) return index + 3
-  seed = (Math.imul(seed, 1_664_525) + 1_013_904_223) >>> 0
-  const noise = seed / 2 ** 32 - 0.5
-  const baseline = 132 + 9 * Math.sin(index / 31)
-  const volatility = 4 + 5 * (0.5 + 0.5 * Math.sin(index / 12))
-  return Math.round((baseline - close) * 0.1 + noise * volatility)
-}
-
-function updateCandle() {
-  const current = latest.value
-  const close = Math.max(1, current.close + priceMove(current.close))
-  prices.value = [...prices.value.slice(0, -1), {
-    ...current,
-    close,
-    high: Math.max(current.high, close),
-    low: Math.min(current.low, close),
-  }]
-  updatesInCandle++
-}
-
-function appendCandle() {
-  const { date, close } = latest.value
-  const next = { date: date + day, open: close, high: close, low: close, close }
-  prices.value = [...prices.value, next].slice(-visibleCandles)
-  updatesInCandle = 0
-}
-
-function tick() {
-  if (updatesInCandle >= ticksPerCandle - 1) appendCandle()
-  else updateCandle()
-}
-
-defineExpose({ updateCandle, appendCandle })
-
-onMounted(() => {
-  watch([() => running, () => playbackRate], ([active, rate], _, onCleanup) => {
-    if (!active) return
-    const timer = setInterval(tick, tickInterval / rate)
-    onCleanup(() => clearInterval(timer))
-  }, { immediate: true })
-})
 
 function accessiblePriceLabel(id: string | number) {
   return priceLabels.value.get(String(id)) ?? String(id)

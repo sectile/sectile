@@ -90,7 +90,6 @@ const selectionEmpty = computed(() => {
 
 .export__bar {
   display: flex;
-  justify-content: end;
 }
 
 .heading {

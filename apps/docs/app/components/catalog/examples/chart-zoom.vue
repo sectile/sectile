@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import type { Chart } from '@sectile/opus'
 import { ref, shallowRef } from 'vue'
 import Example, { axes } from '../sources/chart-zoom.vue'
 
 const state = shallowRef<ExampleResult['state']>()
 const always = ref(false)
 
-type ExampleResult = Pick<Parameters<NonNullable<InstanceType<typeof import('#components')['UIChart']>['$slots']['default']>>[0], 'state'>
+type ExampleResult = Pick<Parameters<NonNullable<InstanceType<typeof Chart>['$slots']['default']>>[0], 'state'>
 
 defineOptions({ inheritAttrs: false })
 </script>

@@ -8,7 +8,7 @@ const label = defineModel<string>('label')
 const channels = ['전화', '이메일', '웹', '채팅', '앱']
 const resolutions = ['온라인 지원', '방문 지원', '원격 지원']
 
-// 접수 경로와 처리 방법의 조합 15개를 차례로 운영합니다. 같은 경로 번호는 언제나 같은 조합과 건수를 냅니다.
+// Fifteen pairs of intake channel and handling method run in turn; the same path number always gives the same pair and count.
 function route(index: number) {
   const cycle = index % 15
   return {
@@ -17,7 +17,7 @@ function route(index: number) {
   }
 }
 
-// 단계마다 가장 오래된 경로가 중단되고, 세 단계마다 새 경로 3개가 열립니다. 남은 경로의 건수는 그대로입니다.
+// Each step stops the oldest path; every third step opens three new paths. The remaining paths keep their counts.
 const batch = computed(() => 3 * Math.floor(step / 3))
 const links = computed(() => Array.from({ length: batch.value + 5 - step }, (_, offset) => route(step + offset)))
 const chart = computed(() => createChartData('sankey', {

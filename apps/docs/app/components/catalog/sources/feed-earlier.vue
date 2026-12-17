@@ -85,7 +85,7 @@ const feedHandlers = defineComponentHandlers('Feed', {
           {{ pending === "before" ? "이전 기록 불러오는 중…" : failed ? "이전 기록 다시 시도" : "이전 상담 기록 불러오기" }}
         </UIButton>
       </UIFeedLoadEarlier>
-      <div ref="scrollport" class="feed-demo__scroll" style="max-block-size: 21rem; overflow: auto">
+      <div ref="scrollport" class="feed-demo__scroll">
         <UIFeedItem
           v-for="event in visible" :key="event.id" :value="event.id"
           :aria-labelledby="`${prefix}-${event.id}`" :aria-setsize="total" class="feed-demo__entry"
@@ -132,6 +132,8 @@ const feedHandlers = defineComponentHandlers('Feed', {
 
 .feed-demo__scroll {
   display: grid;
+  max-block-size: 21rem;
+  overflow: auto;
   gap: var(--opus-space-sm);
   overscroll-behavior: contain;
   scrollbar-gutter: stable;

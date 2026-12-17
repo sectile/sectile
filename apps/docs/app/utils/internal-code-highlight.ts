@@ -1,4 +1,4 @@
-import type { CodeLanguage } from './syntax-highlighting.ts'
+import type { CodeLanguage } from './code-language.ts'
 
 export interface InternalCodeHighlight {
   code: string

@@ -5,7 +5,7 @@ import { computed, watchEffect } from 'vue'
 const { step = 0 } = defineProps<{ step?: number }>()
 const label = defineModel<string>('label')
 
-// 한 단계마다 응답 시간 기록이 한 묶음씩 들어옵니다. 같은 묶음은 언제나 같은 값을 냅니다.
+// Each step brings one batch of response time records; the same batch always gives the same values.
 const sizes = [8, 6, 5, 7]
 function batch(index: number) {
   const center = 58 + 6 * Math.sin(index * 0.9) + 4 * Math.sin(index * 2.3)
@@ -13,7 +13,7 @@ function batch(index: number) {
     Math.round(center + 14 * Math.sin(sample * 2.4 + index * 1.1) + 6 * Math.sin(sample * 1.3 + index * 0.5)))
 }
 
-// 최근 세 묶음을 합산하고, 새 묶음이 들어오면 가장 오래된 묶음을 내립니다.
+// Sum the latest three batches; when a new batch arrives, the oldest leaves.
 const recent = 3
 const first = computed(() => Math.max(0, step - recent + 1))
 const chart = computed(() => createChartData('histogram', {

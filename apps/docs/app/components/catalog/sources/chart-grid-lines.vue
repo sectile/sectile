@@ -1,5 +1,7 @@
 <script lang="ts">
-type ExampleResult = Pick<Parameters<NonNullable<InstanceType<typeof import('#components')['UIChart']>['$slots']['default']>>[0], 'projection'>
+import type { Chart } from '@sectile/opus'
+
+type ExampleResult = Pick<Parameters<NonNullable<InstanceType<typeof Chart>['$slots']['default']>>[0], 'projection'>
 </script>
 
 <script setup lang="ts">
@@ -20,17 +22,17 @@ const readings = [
   { id: 'j', load: 57, latency: 172 },
 ]
 
-const vertical = defineModel<boolean>('vertical', { default: true })
+const { vertical = true, horizontal = true, dense = false } = defineProps<{
+  vertical?: boolean
+  horizontal?: boolean
+  dense?: boolean
+}>()
 
-const horizontal = defineModel<boolean>('horizontal', { default: true })
+const grid = computed(() => vertical
+  ? (horizontal ? 'both' : 'x')
+  : (horizontal ? 'y' : 'none'))
 
-const dense = defineModel<boolean>('dense', { default: false })
-
-const grid = computed(() => vertical.value
-  ? (horizontal.value ? 'both' : 'x')
-  : (horizontal.value ? 'y' : 'none'))
-
-const ticks = computed(() => dense.value ? 7 : 4)
+const ticks = computed(() => dense ? 7 : 4)
 
 const loadDomain = { kind: 'numeric', minimum: 0, maximum: 60 } as const
 

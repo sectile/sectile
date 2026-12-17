@@ -1,19 +1,17 @@
 <script setup lang="ts">
-import { useOverlay, type AsyncWork } from '@sectile/opus'
+import { useOverlay } from '@sectile/opus'
 import { ref } from 'vue'
+
+// Connect the request that stores the review state; it resolves with the saved state.
+const { saveReview } = defineProps<{
+  saveReview: (reviewed: boolean, context: { signal: AbortSignal }) => Promise<boolean>
+}>()
 
 const dialog = useOverlay()
 
 const reviewed = ref(false)
 
-const saveReview: AsyncWork<boolean, boolean> = async (next, { signal }) => {
-  // 예제에서는 저장 요청을 흉내 냅니다.
-  await new Promise<void>(resolve => setTimeout(resolve, 700))
-  signal.throwIfAborted()
-  return next
-}
-
-// 트리거를 비활성으로 두면 창이 닫힌 뒤 돌려받을 포커스가 사라지므로, 같은 트리거로 상태를 되돌릴 수 있게 둡니다.
+// A disabled trigger could not take focus back after the dialog closes, so the same trigger reverts the state.
 async function confirm() {
   const outcome = await dialog.closeAfter(saveReview, !reviewed.value)
   if (outcome.status === 'accepted') reviewed.value = outcome.data

@@ -14,6 +14,6 @@ const disabled = ref(false)
       <UISwitch variant="outline" v-model="readonly" size="sm" label="readonly" />
       <UISwitch variant="outline" v-model="disabled" size="sm" label="disabled" />
     </template>
-    <Example v-model:readonly="readonly" v-model:disabled="disabled" />
+    <Example :readonly :disabled />
   </InternalExample>
 </template>

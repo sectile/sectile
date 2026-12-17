@@ -54,7 +54,7 @@ function toggleNote() {
       <UIButton size="sm" variant="ghost" @click="toggleNote">{{ visible ? "메모 제거" : "메모 복원" }}</UIButton>
     </div>
     <section v-show="open" :id="panelId" ref="panel" class="lifecycle-example__panel" tabindex="-1" aria-label="검토 메모">
-      <div class="opus-field">
+      <div class="lifecycle-example__details">
         <strong>검토 메모</strong>
         <WireframePlaceholder block size="sm" />
         <UIButton size="sm" variant="ghost" @click="closePanel">메모 패널 닫기</UIButton>
@@ -81,6 +81,12 @@ function toggleNote() {
   border: 1px solid var(--opus-color-border);
   border-radius: var(--opus-radius-md);
   background: var(--opus-color-surface);
+}
+
+.lifecycle-example__details {
+  display: grid;
+  justify-items: start;
+  gap: var(--opus-space-xs);
 }
 
 .lifecycle-example__panel:focus-visible {

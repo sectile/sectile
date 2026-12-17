@@ -6,11 +6,11 @@ const source = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAACACAMAAABqWp
 <template>
   <div class="image-previews">
     <figure>
-      <UIImage class="image" :src="source" alt="호수와 산" style="aspect-ratio: 1" />
+      <UIImage class="image image--square" :src="source" alt="호수와 산" />
       <figcaption>정사각형</figcaption>
     </figure>
     <figure>
-      <UIImage class="image" :src="source" alt="호수와 산" style="aspect-ratio: 16 / 9" />
+      <UIImage class="image image--wide" :src="source" alt="호수와 산" />
       <figcaption>가로형</figcaption>
     </figure>
   </div>
@@ -29,5 +29,13 @@ const source = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAACACAMAAABqWp
 
 .image {
   inline-size: 9rem;
+}
+
+.image--square {
+  aspect-ratio: 1;
+}
+
+.image--wide {
+  aspect-ratio: 16 / 9;
 }
 </style>

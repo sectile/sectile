@@ -47,7 +47,7 @@ const variant = ref<string | null>('spoke')
         <SpinnerStatusExample />
       </InternalExample>
       <SpinnerAsyncExample id="spinner-async" title="목록을 새로 고칠 때 로딩 표시하기"
-        description="새로 고침을 누르면 이전 목록을 유지하면서 스피너를 표시합니다. 모의 조회가 끝나면 목록을 새 항목으로 갱신합니다."
+        description="새로 고침을 누르면 이전 목록을 유지하면서 스피너를 표시합니다. 모의 조회가 끝나면 목록을 새 항목으로 갱신합니다. 복사한 코드에는 `loadActivity`를 연결합니다."
         :source="SpinnerAsyncExampleSource" />
     </InternalExampleSection>
   </div>

@@ -10,6 +10,6 @@ const dismissible = ref(false)
     <template #header>
       <UISwitch v-model="dismissible" variant="outline" size="sm" label="바깥 클릭과 Escape로 닫기" />
     </template>
-    <Example v-model:dismissible="dismissible" />
+    <Example :dismissible />
   </InternalExample>
 </template>

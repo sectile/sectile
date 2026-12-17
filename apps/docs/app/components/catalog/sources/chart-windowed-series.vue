@@ -1,10 +1,10 @@
 <script lang="ts">
-import type { ComponentHandlers } from '@sectile/opus'
+import type { Chart, ComponentHandlers } from '@sectile/opus'
 
 type Sample = { id: number; time: number; count: number }
 type TimeWindow = { minimum: number; maximum: number }
 type ViewState = Parameters<NonNullable<ComponentHandlers<'Chart'>['update:view']>>[0]
-type ChartInstance = InstanceType<typeof import('#components').UIChart>
+type ChartInstance = InstanceType<typeof Chart>
 type ExampleResult = Pick<Parameters<NonNullable<ChartInstance['$slots']['default']>>[0], 'projection' | 'state'>
 
 export const minutesPerDay = 24 * 60
@@ -148,7 +148,7 @@ const ReportResult = defineComponent(
           <UIChartYAxis id="count" scale="linear" field="count" :domain="countDomain" :ticks="5" label="분당 요청 수 (건)" />
           <UIChartLine v-bind="line" :data="samples" :get-id="sampleId" />
           <UIChartNavigation :axes="navigationAxes" drag="pan" wheel="zoom" wheel-modifier="control" pinch keyboard />
-        </UIChartCartesian><UIChartPlot data-opus-chart-pan>
+        </UIChartCartesian><UIChartPlot>
           <UIChartRenderer />
           <template #controls>
             <UIChartViewToolbar :axes="toolbarAxes" label="시간축 조작" :labels="controlLabels" />

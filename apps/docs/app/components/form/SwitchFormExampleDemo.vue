@@ -15,6 +15,6 @@ const { bindings: form } = defineFormHandlers({
     <UIFormField name="description">
       <UISwitch label="설명 표시" />
     </UIFormField>
-    <UIButton style="justify-self: end" type="submit" size="sm">제출</UIButton>
+    <UIButton type="submit" size="sm">제출</UIButton>
   </UIForm>
 </template>

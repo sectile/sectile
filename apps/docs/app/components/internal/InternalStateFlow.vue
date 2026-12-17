@@ -85,7 +85,6 @@ function clearHistory() {
       <div class="internal-state-flow__body">
         <div class="internal-state-flow__stage">
           <slot :record="record" :clear="clear" />
-          <slot name="summary" />
         </div>
         <section class="internal-state-flow" :aria-labelledby="labelId">
           <strong :id="labelId">상태 전이도</strong>
@@ -108,6 +107,7 @@ function clearHistory() {
         </section>
       </div>
     </div>
+    <template v-if="$slots.footer" #footer><slot name="footer" /></template>
   </InternalExample>
 </template>
 

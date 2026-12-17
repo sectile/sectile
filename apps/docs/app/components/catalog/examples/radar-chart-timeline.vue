@@ -7,7 +7,7 @@ const label = defineModel<string>('label')
 
 const spokes = ['속도', '정확성', '안정성', '사용성', '응답성'].map(name => ({ id: name, label: name }))
 const target = 80
-// 주마다 지표별 점수를 다시 측정합니다. 같은 주차는 언제나 같은 점수를 냅니다.
+// Scores per metric are measured again every week; the same week always gives the same scores.
 const scores = computed(() => spokes.map((_, index) =>
   Math.round(70 + 15 * Math.sin(step * 0.6 + index * 1.4) + 8 * Math.sin(step * 1.7 + index * 2.3))))
 const chart = computed(() => createChartData('radar', {

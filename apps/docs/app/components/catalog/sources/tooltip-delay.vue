@@ -10,7 +10,7 @@ const tools = [
   { label: '링크', icon: Link, description: '이 문서를 열 수 있는 링크입니다.' },
 ]
 
-const grouped = defineModel<boolean>('grouped', { default: true })
+const { grouped = true } = defineProps<{ grouped?: boolean }>()
 </script>
 
 <template>

@@ -13,9 +13,9 @@ export const positions = [
 import type { ToastProviderSlotProps } from '@sectile/opus'
 import { computed } from 'vue'
 
-const selected = defineModel<string | null>('selected', { default: 'bottom-end' })
+const { selected = 'bottom-end' } = defineProps<{ selected?: string | null }>()
 
-const position = computed(() => positions.find(option => option.value === selected.value)?.value ?? 'bottom-end')
+const position = computed(() => positions.find(option => option.value === selected)?.value ?? 'bottom-end')
 
 let sequence = 0
 

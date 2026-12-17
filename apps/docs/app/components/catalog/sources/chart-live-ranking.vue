@@ -17,13 +17,12 @@ export function trafficAt(hour: number) {
 </script>
 
 <script setup lang="ts">
-import { computed, onMounted, watch } from 'vue'
+import { computed } from 'vue'
 
-const { running = true, playbackRate = 1 } = defineProps<{ running?: boolean; playbackRate?: number }>()
+// Hours since 08:00; the traffic pattern repeats every 16 hours.
+const { hour = 0 } = defineProps<{ hour?: number }>()
 
-const hour = defineModel<number>('hour', { default: 0 })
-
-const traffic = computed(() => trafficAt(hour.value))
+const traffic = computed(() => trafficAt(hour))
 
 const rank = computed(() => traffic.value.toSorted((a, b) => a.users - b.users))
 
@@ -42,14 +41,6 @@ const countDomain = computed(() => ({
   minimum: 0,
   maximum: Math.ceil((leader.value.users + 5) / 20) * 20,
 }))
-
-onMounted(() => {
-  watch([() => running, () => playbackRate], ([active, rate], _, onCleanup) => {
-    if (!active) return
-    const timer = setInterval(() => { hour.value++ }, 900 / rate)
-    onCleanup(() => clearInterval(timer))
-  }, { immediate: true })
-})
 </script>
 
 <template>

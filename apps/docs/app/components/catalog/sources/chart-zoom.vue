@@ -1,5 +1,7 @@
 <script lang="ts">
-type ExampleResult = Pick<Parameters<NonNullable<InstanceType<typeof import('#components')['UIChart']>['$slots']['default']>>[0], 'state'>
+import type { Chart } from '@sectile/opus'
+
+type ExampleResult = Pick<Parameters<NonNullable<InstanceType<typeof Chart>['$slots']['default']>>[0], 'state'>
 
 export const axes = [{ id: 'load', label: 'X축', orientation: 'x' }, { id: 'latency', label: 'Y축', orientation: 'y' }] as const
 </script>
@@ -60,15 +62,23 @@ const ReportResult = defineComponent(
           </UIChartYAxis>
           <UIChartScatter id="requests" :data="samples" x-axis="load" y-axis="latency" label="응답 시간" />
           <UIChartNavigation :axes="axisIds" drag="pan" wheel="zoom" wheel-modifier="control" pinch keyboard />
-        </UIChartCartesian><UIChartPlot :controls data-opus-chart-pan>
+        </UIChartCartesian><UIChartPlot :controls>
           <UIChartRenderer />
           <template #controls>
             <UIChartViewToolbar :axes="axes" label="축 조작" :labels="controlLabels" />
           </template>
-        </UIChartPlot><p :id="instructionsId" class="opus-chart-view-hint">
+        </UIChartPlot><p :id="instructionsId" class="zoom-hint">
           드래그로 이동하고 <kbd>Ctrl</kbd>을 누른 채 휠을 굴리거나 두 손가락을 오므리고 벌려 확대하거나 축소합니다.
           각 축 가까이에 있는 버튼으로 한 축씩 조절할 수 있습니다.
         </p>
         <ReportResult :state="state" />
     </UIChart>
 </template>
+
+<style scoped>
+.zoom-hint {
+  margin: 0;
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-body-sm);
+}
+</style>

@@ -5,33 +5,33 @@ const seconds = 1000
 
 const baseTime = Date.UTC(2026, 10, 21, 3)
 
-function sample(id: number) {
+// The request count of one second once every late request has arrived.
+function finalCount(id: number) {
   return Math.round(58 + 22 * Math.sin(id / 29) + 12 * Math.sin(id / 3) + 8 * Math.sin(id))
 }
 
-const initialSamples = Array.from({ length: windowSize }, (_, id) => ({
-  id,
-  time: baseTime + id * seconds,
-  count: sample(id),
-}))
-
-export const initialLatest = initialSamples.at(-1)!
+// An even step adds a new second with a preliminary count; the next odd step corrects it to its final count.
+export function requestSamples(step: number) {
+  const latestId = windowSize - 1 + Math.floor(step / 2)
+  const corrected = step % 2 === 1
+  // Keep one extra observation so the line can cross the moving left edge.
+  const first = Math.max(0, latestId - windowSize)
+  return Array.from({ length: latestId - first + 1 }, (_, offset) => {
+    const id = first + offset
+    const count = finalCount(id)
+    return { id, time: baseTime + id * seconds, count: id === latestId && !corrected ? count - 8 : count }
+  })
+}
 </script>
 
 <script setup lang="ts">
-import { computed, onMounted, shallowRef, watch } from 'vue'
+import { computed } from 'vue'
 
-const { running = true, playbackRate = 1 } = defineProps<{ running?: boolean; playbackRate?: number }>()
+const { step = 0 } = defineProps<{ step?: number }>()
 
-const samples = shallowRef(initialSamples)
+const samples = computed(() => requestSamples(step))
 
 const latest = computed(() => samples.value.at(-1)!)
-
-const latestReading = defineModel<typeof initialLatest>('latestReading', { default: () => initialLatest })
-
-watch(latest, reading => { latestReading.value = reading })
-
-const updateLabel = defineModel<string>('updateLabel', { default: '초기 관측' })
 
 const timeDomain = computed(() => ({
   kind: 'temporal' as const,
@@ -46,41 +46,6 @@ const countDomain = computed(() => {
     minimum: Math.floor((Math.min(...counts) - 4) / 10) * 10,
     maximum: Math.ceil((Math.max(...counts) + 4) / 10) * 10,
   }
-})
-
-let appendNext = false
-
-function reviseLatest() {
-  const current = latest.value
-  const baseline = sample(current.id)
-  const count = baseline + (current.count > baseline ? -8 : 8)
-  samples.value = [...samples.value.slice(0, -1), { ...current, count }]
-  updateLabel.value = '최근 값 수정'
-  appendNext = true
-}
-
-function appendSample() {
-  const current = latest.value
-  const id = current.id + 1
-  // Keep one extra observation so the line can cross the moving left edge.
-  samples.value = [...samples.value, { id, time: current.time + seconds, count: sample(id) }].slice(-(windowSize + 1))
-  updateLabel.value = '새 관측 추가'
-  appendNext = false
-}
-
-function tick() {
-  if (appendNext) appendSample()
-  else reviseLatest()
-}
-
-defineExpose({ reviseLatest, appendSample })
-
-onMounted(() => {
-  watch([() => running, () => playbackRate], ([active, rate], _, onCleanup) => {
-    if (!active) return
-    const timer = setInterval(tick, seconds / (2 * rate))
-    onCleanup(() => clearInterval(timer))
-  }, { immediate: true })
 })
 </script>
 

@@ -10,7 +10,17 @@ const notes = [
   { title: '시안 검토', text: '상태를 구분할 수 있도록 이름과 색을 함께 표시한다. 배경이 밝아지는 경우에도 보조 텍스트의 대비를 확인한다.' },
 ]
 
-const cards = Array.from({ length: cardCount }, (_, index) => ({ id: index + 1, ...notes[index % notes.length]! }))
+const researchers = ['김서연', '이준호', '박지민']
+
+// Research notes, five a day, counting back from December 14, 2026.
+const cards = Array.from({ length: cardCount }, (_, index) => {
+  const day = new Date(Date.UTC(2026, 11, 14) - Math.floor(index / 5) * 86_400_000)
+  return {
+    id: index + 1,
+    ...notes[index % notes.length]!,
+    detail: `${researchers[index % researchers.length]}, ${day.getUTCMonth() + 1}월 ${day.getUTCDate()}일`,
+  }
+})
 </script>
 
 <template>
@@ -30,7 +40,7 @@ const cards = Array.from({ length: cardCount }, (_, index) => ({ id: index + 1, 
           <span class="example-label">
             <span class="example-label__text">
               <strong>{{ card.title }}</strong>
-              <span class="example-label__detail">{{ `메모 ${card.id}` }}</span>
+              <span class="example-label__detail">{{ card.detail }}</span>
             </span>
           </span>
           <p class="note-text">{{ card.text }}</p>

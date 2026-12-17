@@ -7,12 +7,12 @@ const label = defineModel<string>('label')
 
 const visible = 7
 const weekdays = ['일', '월', '화', '수', '목', '금', '토']
-// 2026년 8월 10일(월)부터 하루씩 측정이 끝납니다.
+// One day of measurement finishes per step, starting Monday, August 10, 2026.
 function day(index: number) {
   const date = new Date(Date.UTC(2026, 7, 10 + index))
   return `${date.getUTCMonth() + 1}/${date.getUTCDate()}(${weekdays[date.getUTCDay()]})`
 }
-// 주말에는 트래픽이 줄어 응답이 빨라집니다. 같은 날은 언제나 같은 값을 냅니다.
+// Traffic drops on weekends, so responses get faster; the same day always gives the same value.
 function latency(index: number) {
   const weekend = index % 7 >= 5 ? 35 : 0
   return Math.round(140 + 45 * Math.sin(index * 0.9) + 22 * Math.sin(index * 2.3) - weekend)
@@ -20,7 +20,7 @@ function latency(index: number) {
 
 const last = computed(() => 1 + step)
 const first = computed(() => Math.max(0, last.value - visible + 1))
-// 최근 일주일만 보여 주고, 새 측정이 선 끝에 이어지면 가장 오래된 날이 빠집니다.
+// Show only the latest week; when a new measurement extends the line, the oldest day leaves.
 const chart = computed(() => createChartData('line', {
   data: Array.from({ length: last.value - first.value + 1 }, (_, offset) => {
     const index = first.value + offset

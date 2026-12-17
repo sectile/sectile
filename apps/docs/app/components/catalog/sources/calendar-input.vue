@@ -17,6 +17,6 @@ const { bindings: form } = defineFormHandlers({
   <UIForm v-bind="form">
     <UIDateField v-model="selected" label="배포 날짜" />
     <UICalendar v-model="selected" name="releaseDate" label="배포 달력" />
-    <UIFormSubmit style="justify-self: end">제출</UIFormSubmit>
+    <UIFormSubmit>제출</UIFormSubmit>
   </UIForm>
 </template>

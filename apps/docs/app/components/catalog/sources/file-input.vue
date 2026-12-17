@@ -8,14 +8,12 @@ import { computed } from 'vue'
 
 const files = defineModel<readonly File[]>('files', { default: () => [sampleFile] })
 
-const variant = defineModel<string | null>('variant', { default: 'compact' })
-
-const clearable = defineModel<boolean>('clearable', { default: true })
+const { variant = 'compact', clearable = true } = defineProps<{ variant?: string | null; clearable?: boolean }>()
 
 const attributes = computed(() => ({
   label: '첨부 파일',
-  variant: variants.find(value => value === variant.value),
-  clearable: clearable.value ? undefined : false,
+  variant: variants.find(value => value === variant),
+  clearable: clearable ? undefined : false,
 }))
 </script>
 

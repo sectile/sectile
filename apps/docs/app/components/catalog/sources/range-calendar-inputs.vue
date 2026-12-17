@@ -22,6 +22,6 @@ const { schema, bindings: form } = defineFormHandlers({
 <template>
   <UIForm v-bind="form" :schema>
     <UIRangeCalendar v-model="stay" name="stay" label="숙박 기간" />
-    <UIFormSubmit style="justify-self: end">제출</UIFormSubmit>
+    <UIFormSubmit>제출</UIFormSubmit>
   </UIForm>
 </template>

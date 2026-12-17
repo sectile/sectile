@@ -1,5 +1,7 @@
 <script lang="ts">
-type ExampleResult = Pick<Parameters<NonNullable<InstanceType<typeof import('#components')['UIChart']>['$slots']['default']>>[0], 'projection'>
+import type { Chart } from '@sectile/opus'
+
+type ExampleResult = Pick<Parameters<NonNullable<InstanceType<typeof Chart>['$slots']['default']>>[0], 'projection'>
 
 export const sampleCount = 100_000
 
@@ -57,7 +59,7 @@ const ReportResult = defineComponent(
           <UIChartYAxis id="count" scale="linear" field="count" :domain="countDomain" :ticks="5" label="분당 요청 수 (건)" />
           <UIChartLine id="requests" :data="samples" x-axis="time" y-axis="count" label="분당 요청 수 (건)" />
           <UIChartNavigation :axes="timeAxis" drag="pan" wheel="zoom" wheel-modifier="control" pinch keyboard />
-        </UIChartCartesian><UIChartPlot data-opus-chart-pan>
+        </UIChartCartesian><UIChartPlot>
           <UIChartRenderer />
           <template #controls>
             <UIChartViewToolbar :axes="axes" label="시간축 조작" :labels="controlLabels" />

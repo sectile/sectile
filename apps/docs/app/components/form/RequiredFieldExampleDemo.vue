@@ -23,6 +23,6 @@ const { bindings: form } = defineFormHandlers({
     <UIFormField label="언어" name="language" required>
       <UISelect v-model="language" :options="options" placeholder="언어를 선택하세요" />
     </UIFormField>
-    <UIButton style="justify-self: end" type="submit" size="sm">제출</UIButton>
+    <UIButton type="submit" size="sm">제출</UIButton>
   </UIForm>
 </template>

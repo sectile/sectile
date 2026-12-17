@@ -1,5 +1,7 @@
 <script lang="ts">
 export const itemCount = 320
+
+export const codeOf = (id: number) => `SKU-${String(id).padStart(4, '0')}`
 </script>
 
 <script setup lang="ts">
@@ -8,7 +10,7 @@ import { computed, ref } from 'vue'
 import { Package } from '@lucide/vue'
 
 const initial = Array.from({ length: itemCount }, (_, index) => ({
-  id: index + 1, name: ['라벨 롤', '유리 물병', '접이식 박스', '휴대용 조명'][index % 4]!,
+  id: index + 1, name: ['라벨 롤', '유리 물병', '접이식 박스', '휴대용 조명', '수납 바구니', '책상 매트', '종이 노트', '보온 텀블러'][index % 8]!,
   stock: 6 + (17 * index) % 89,
 }))
 
@@ -32,7 +34,7 @@ const receiveShipmentHandlers = defineComponentHandlers('Button', {
 </script>
 
 <template>
-  <div class="example-surface__bar">
+  <div class="stock-bar">
     <strong>재고가 적은 품목부터</strong>
     <UIButton size="sm" variant="outline" v-bind="receiveShipmentHandlers">첫 품목에 18개 입고</UIButton>
   </div>
@@ -46,7 +48,7 @@ const receiveShipmentHandlers = defineComponentHandlers('Button', {
         <span class="example-label__icon" aria-hidden="true"><Package /></span>
         <span class="example-label__text">
           <strong>{{ value.name }}</strong>
-          <span class="example-label__detail">{{ `품목 #${value.id}` }}</span>
+          <span class="example-label__detail">{{ codeOf(value.id) }}</span>
         </span>
       </span>
       <div><UIBadge :tone="value.stock < 12 ? 'warning' : 'success'">{{ value.stock }}개</UIBadge></div>
@@ -96,12 +98,11 @@ const receiveShipmentHandlers = defineComponentHandlers('Button', {
 </style>
 
 <style scoped>
-.example-surface__bar {
+.stock-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--opus-space-sm) var(--opus-space-md);
+  gap: var(--opus-space-sm);
   min-block-size: var(--opus-control-height-sm);
   padding-inline: var(--opus-space-xs);
   font-size: var(--opus-font-size-body-sm);

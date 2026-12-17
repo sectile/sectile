@@ -20,7 +20,12 @@ const layout = ref<'grid' | 'list'>('grid')
 const query = ref('')
 const reverseOrder = ref(false)
 const selectedProject = ref<number | undefined>(1)
-const projectLabel = (number: number) => `프로젝트 ${number}`
+const projectNames = [
+  '봄 시즌 캠페인', '모바일 앱 리뉴얼', '고객센터 챗봇', '사내 위키 정리', '결제 화면 개선', '브랜드 가이드 개정',
+  '신규 입사자 온보딩', '물류 대시보드', '연말 행사 준비', '회원 등급 개편', '검색 품질 개선', '파트너 포털', '2025 연간 보고서',
+]
+// Projects added in the example get a default name until they are renamed.
+const projectLabel = (number: number) => projectNames[number - 1] ?? `새 프로젝트 ${number - projectNames.length}`
 const projectId = (number: number) => `${id}-project-${number}`
 
 const visibleProjects = computed(() => {

@@ -10,6 +10,6 @@ const closeOnOutside = ref(false)
     <template #header>
       <UISwitch v-model="closeOnOutside" variant="outline" size="sm" label="바깥 클릭으로 닫기" />
     </template>
-    <Example v-model:close-on-outside="closeOnOutside" />
+    <Example :close-on-outside />
   </InternalExample>
 </template>

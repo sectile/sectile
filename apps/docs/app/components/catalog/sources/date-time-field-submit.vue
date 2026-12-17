@@ -18,6 +18,6 @@ const { bindings: form } = defineFormHandlers({
     <UIFormField label="약속 일시" name="appointment" required>
       <UIDateTimeField v-model="initial" precision="minute" />
     </UIFormField>
-    <UIFormSubmit style="justify-self: end">제출</UIFormSubmit>
+    <UIFormSubmit>제출</UIFormSubmit>
   </UIForm>
 </template>

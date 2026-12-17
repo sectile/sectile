@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { defineFormHandlers } from '@sectile/opus'
+import { type DateValue, defineFormHandlers } from '@sectile/opus'
 import { object, optional, string } from 'valibot'
 import { ref } from 'vue'
 
-type Range = NonNullable<InstanceType<typeof import('#components').UIDateRangeField>['$props']['modelValue']>
+type Range = { start: DateValue; end: DateValue }
 
 const initialRange: Range = { start: { year: 2026, month: 8, day: 22 }, end: { year: 2026, month: 8, day: 25 } }
 
@@ -23,6 +23,6 @@ const { schema, bindings: form } = defineFormHandlers({
 <template>
   <UIForm v-bind="form" :schema>
     <UIDateRangeField v-model="range" name="period" label="서비스 적용 기간" />
-    <UIFormSubmit style="justify-self: end">제출</UIFormSubmit>
+    <UIFormSubmit>제출</UIFormSubmit>
   </UIForm>
 </template>

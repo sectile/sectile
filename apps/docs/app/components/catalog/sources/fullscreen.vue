@@ -28,7 +28,7 @@ async function toggle(active: boolean, enter: () => Promise<{ ok: boolean }>, ex
         </UIButton>
       </header>
       <div class="fullscreen-preview__stage">
-        <WireframePlaceholder block size="lg" style="block-size: auto" />
+        <WireframePlaceholder class="fullscreen-preview__placeholder" block />
       </div>
       <p v-if="feedback || (snapshot && !snapshot.available)" class="fullscreen-preview__feedback" role="status">
         {{ feedback || '현재 환경에서는 전체 화면을 사용할 수 없습니다.' }}
@@ -62,6 +62,11 @@ async function toggle(active: boolean, enter: () => Promise<{ ok: boolean }>, ex
   min-block-size: min(14rem, 45dvh);
   padding: var(--opus-space-md);
   overflow: hidden;
+}
+
+/* The stage sets the height, so the placeholder fills it instead of keeping its own shape. */
+.fullscreen-preview__stage > .fullscreen-preview__placeholder {
+  aspect-ratio: auto;
 }
 
 .fullscreen-preview__feedback {

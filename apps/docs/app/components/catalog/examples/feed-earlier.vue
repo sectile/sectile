@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { createInternalPreviewHarness } from '~/utils/internal-preview-harness'
 import FeedDemo from '../sources/feed-earlier.vue'
 
 const history = [
@@ -12,17 +13,18 @@ const history = [
   { id: 'closed', title: '배송지 정정 완료', actor: '박유진', time: '09:54', detail: '고객이 변경된 주소를 확인했습니다. 이후 배송은 새 송장 번호로 추적할 수 있습니다.' },
 ]
 const initialHistory = history.slice(4)
-let rejectNext = true
-async function readEarlier(before: string, signal: AbortSignal) {
-  const offset = history.findIndex(event => event.id === before)
-  await new Promise<void>(resolve => setTimeout(resolve, 600))
-  signal.throwIfAborted()
-  if (offset === 2 && rejectNext) {
-    rejectNext = false
-    throw new Error('이전 기록을 불러오지 못했습니다.')
-  }
-  return offset <= 0 ? [] : history.slice(Math.max(0, offset - 2), offset)
-}
+
+// The preview harness owns the latency and the failure; the first request fails once so the retry shows.
+const harness = createInternalPreviewHarness<string, typeof history>(
+  before => {
+    const offset = history.findIndex(event => event.id === before)
+    return offset <= 0 ? [] : history.slice(Math.max(0, offset - 2), offset)
+  },
+  { settings: { delayMs: 600 }, empty: () => [] },
+)
+harness.failNext()
+
+const readEarlier = (before: string, signal: AbortSignal) => harness.read(before, { signal })
 
 const failed = ref(false)
 const status = ref('')

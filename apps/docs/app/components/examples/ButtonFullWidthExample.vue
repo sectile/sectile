@@ -11,6 +11,6 @@ const block = ref(true)
     <template #header>
       <UISwitch variant="outline" v-model="block" label="block" size="sm" />
     </template>
-    <Example v-model:block="block" />
+    <Example :block />
   </InternalExample>
 </template>

@@ -8,7 +8,7 @@ declare module '@sectile/opus' {
   }
 }
 
-// 앱의 아이콘도 이름을 붙여 선언하면 icons로 함께 바꿀 수 있습니다.
+// Declare the app's own icons by name too, and icons can swap them together.
 const ShareIcon = defineIcon('share', Share2)
 </script>
 

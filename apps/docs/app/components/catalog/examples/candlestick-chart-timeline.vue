@@ -5,12 +5,12 @@ import { computed, watchEffect } from 'vue'
 const { step = 0 } = defineProps<{ step?: number }>()
 const label = defineModel<string>('label')
 
-// 09:00부터 15:30까지 30분마다 체결가를 받습니다. 같은 체결 차수는 언제나 같은 가격을 냅니다.
+// A trade price arrives every 30 minutes from 09:00 to 15:30; the same trade index always gives the same price.
 const ticks = 14
 const visible = 5
 const date = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', timeZone: 'UTC' })
 const price = (tick: number) => Math.round(108 + 12 * Math.sin(tick / 23) + 6 * Math.sin(tick / 7.3) + 3 * Math.sin(tick * 1.1))
-// 8월 10일 월요일부터 주말을 건너뛴 거래일입니다.
+// Trading days from Monday, August 10, skipping weekends.
 const tradingDate = (day: number) => Date.UTC(2026, 7, 10 + Math.floor(day / 5) * 7 + day % 5)
 function candle(day: number, count: number) {
   const prices = Array.from({ length: count }, (_, tick) => price(day * ticks + tick))
@@ -19,7 +19,7 @@ function candle(day: number, count: number) {
 
 const today = computed(() => 4 + Math.floor(step / ticks))
 const tick = computed(() => step % ticks)
-// 마감된 봉은 그대로 두고 오늘 봉의 고가, 저가, 종가만 체결가에 따라 갱신합니다. 장이 끝나면 다음 거래일 봉이 열립니다.
+// Closed candles stay as they are; only today's high, low and close follow the trades. After the close, the next day's candle opens.
 const chart = computed(() => createChartData('candlestick', {
   data: Array.from({ length: visible }, (_, offset) => {
     const day = today.value - visible + 1 + offset

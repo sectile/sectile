@@ -1,3 +1,19 @@
+<script lang="ts">
+const aisles = 'ABCDEFGHJKLMNPQR'
+
+const parts = ['볼트', '너트', '와셔', '리벳', '스프링', '베어링', '패킹', '퓨즈']
+
+// Sixteen aisles of 25 racks with four levels each; a bin code reads aisle, rack and level.
+export function binOf(id: number) {
+  const index = id - 1
+  const rack = String(Math.floor(index / 4) % 25 + 1).padStart(2, '0')
+  return {
+    code: `${aisles[Math.floor(index / 100)]}${rack}-${index % 4 + 1}`,
+    part: parts[(index * 5 + Math.floor(index / 4)) % parts.length]!,
+  }
+}
+</script>
+
 <script setup lang="ts">
 import { useTemplateRef } from 'vue'
 
@@ -17,10 +33,12 @@ const grid = useTemplateRef('grid')
     :item-size="52"
     :item-attributes="id => ({ 'data-opus-virtual-current': id === selected || undefined })"
     :row-gap="8"
-    aria-label="부품 상자"
+    aria-label="부품 보관함"
   >
     <template #item="{ id }">
-      <UIToggleButton size="sm" variant="ghost" :model-value="selected === id" @update:model-value="selected = Number(id)">상자 {{ id }}</UIToggleButton>
+      <UIToggleButton size="sm" variant="ghost" :model-value="selected === id" @update:model-value="selected = Number(id)">
+        {{ binOf(Number(id)).code }} {{ binOf(Number(id)).part }}
+      </UIToggleButton>
     </template>
   </UIVirtualGrid>
   <div class="selection-actions">
@@ -31,7 +49,6 @@ const grid = useTemplateRef('grid')
 <style scoped>
 .selection-actions {
   display: flex;
-  justify-content: end;
   margin-block-start: var(--opus-space-sm);
 }
 </style>

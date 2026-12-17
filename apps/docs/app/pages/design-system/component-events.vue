@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { actionEventFlow, dialogEventFlow, formEventFlow, projectEventFlow } from '~/data/component-event-flows'
 import { publicApiPath } from '~/data/public-api'
 import { createInternalPreviewHarness } from '~/utils/internal-preview-harness'
@@ -27,6 +27,15 @@ const registeredSources = [
 // The preview harness owns the latency and the failures; the example only receives the request function.
 const harness = createInternalPreviewHarness<string, string>(title => `${title}.txt`, { settings: { delayMs: 2000 } })
 const fileName = ref<string>()
+const reportStatus = ref<'pending' | 'succeeded' | 'failed' | 'canceled'>()
+const reportResult = computed(() => {
+  switch (reportStatus.value) {
+    case 'pending': return '보고서를 준비하는 중입니다.'
+    case 'failed': return '보고서를 준비하지 못했습니다.'
+    case 'canceled': return '준비를 취소했습니다.'
+    default: return fileName.value ?? '준비된 보고서 없음'
+  }
+})
 </script>
 
 <template>
@@ -52,10 +61,11 @@ const fileName = ref<string>()
           <InternalPreviewControls :harness :empty="false" />
         </template>
         <template #default="{ record, clear }">
-          <WatchActionEventsExample v-model:file-name="fileName" :prepare="harness.read" @trace="record" @trace-reset="clear" />
+          <WatchActionEventsExample v-model:file-name="fileName" v-model:status="reportStatus" :prepare="harness.read"
+            @trace="record" @trace-reset="clear" />
         </template>
-        <template #summary>
-          <output aria-label="구독한 작업의 결과">{{ fileName ?? "준비된 보고서 없음" }}</output>
+        <template #footer>
+          <output>{{ reportResult }}</output>
         </template>
       </InternalStateFlow>
       <p>두 작업의 <code>@status-change</code> 중 선택한 작업의 변경만 기록합니다. 작업을 바꾸면 다음 변경이 올 때까지 결과 표시를 비웁니다.</p>

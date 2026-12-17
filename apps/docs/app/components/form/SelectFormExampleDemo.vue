@@ -31,23 +31,9 @@ const { bindings: form } = defineFormHandlers({
     <UIFormField label="화면 밀도" name="density" description="항목 사이의 간격을 고릅니다.">
       <UISelect v-model="density" :options="options" clearable />
     </UIFormField>
-    <div class="example-actions example-actions--column-gap-md">
+    <UIFormActions>
       <UIButton type="submit" size="sm">제출</UIButton>
       <UIFormReset size="sm">초기화</UIFormReset>
-    </div>
+    </UIFormActions>
   </UIForm>
 </template>
-
-<style scoped>
-.example-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--opus-space-sm);
-}
-
-.example-actions--column-gap-md {
-  column-gap: var(--opus-space-md);
-}
-</style>

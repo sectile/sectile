@@ -10,6 +10,6 @@ const outsideOptimum = ref(false)
     <template #header>
       <UISwitch v-model="outsideOptimum" variant="outline" size="sm" label="권장 범위 밖 측정값" />
     </template>
-    <Example v-model:outside-optimum="outsideOptimum" />
+    <Example :outside-optimum />
   </InternalExample>
 </template>

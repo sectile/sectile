@@ -11,11 +11,9 @@ export const directions = [
 import type { ToastProviderSlotProps } from '@sectile/opus'
 import { computed } from 'vue'
 
-const selected = defineModel<string | null>('selected', { default: 'right' })
+const { selected = 'right', longerSwipe = false } = defineProps<{ selected?: string | null; longerSwipe?: boolean }>()
 
-const direction = computed(() => directions.find(({ value }) => value === selected.value) ?? directions[1])
-
-const longerSwipe = defineModel<boolean>('longerSwipe', { default: false })
+const direction = computed(() => directions.find(({ value }) => value === selected) ?? directions[1])
 
 let nextID = 0
 
@@ -34,7 +32,7 @@ function showSwipeNotice(toast: ToastProviderSlotProps['toast']) {
     v-slot="{ toasts, toast }"
   >
     <UIButton @click="showSwipeNotice(toast)">스와이프 알림 표시</UIButton>
-    <UIToastViewport position="bottom-center" style="--opus-toast-block-offset: 5rem" label="스와이프 알림">
+    <UIToastViewport class="swipe-viewport" position="bottom-center" label="스와이프 알림">
       <UIToast v-for="item in toasts" :key="item.id" :value="item.id">
         <div>
           <UIToastTitle />
@@ -45,3 +43,9 @@ function showSwipeNotice(toast: ToastProviderSlotProps['toast']) {
     </UIToastViewport>
   </UIToastProvider>
 </template>
+
+<style scoped>
+.swipe-viewport {
+  --opus-toast-block-offset: 5rem;
+}
+</style>

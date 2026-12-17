@@ -6,15 +6,15 @@ const { step = 0 } = defineProps<{ step?: number }>()
 const label = defineModel<string>('label')
 
 const weekdays = ['일', '월', '화', '수', '목', '금', '토']
-// 2026년 8월 10일(월)부터 하루씩 측정이 끝납니다.
+// One day of measurement finishes per step, starting Monday, August 10, 2026.
 function day(index: number) {
   const date = new Date(Date.UTC(2026, 7, 10 + index))
   return `${date.getUTCMonth() + 1}/${date.getUTCDate()}(${weekdays[date.getUTCDay()]})`
 }
 const usage = (index: number) => 42 + 10 * Math.sin(index * 0.9)
 
-// 최근 나흘의 실측과 사흘 뒤까지의 예측을 함께 봅니다.
-// 측정이 끝난 날은 상한과 하한 예측값을 빼고, 가까운 날일수록 예측 범위가 좁아집니다.
+// Show the last four days of measurements with forecasts up to three days ahead.
+// A measured day drops its upper and lower forecasts, and the forecast range narrows for nearer days.
 const measured = computed(() => 3 + step)
 const chart = computed(() => createChartData('line', {
   data: Array.from({ length: 7 }, (_, offset) => {

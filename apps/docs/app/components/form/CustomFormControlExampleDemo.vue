@@ -6,9 +6,7 @@ const initial = 'OPS-2026'
 
 const reference = ref(initial)
 
-const readonly = defineModel<boolean>('readonly', { default: false })
-
-const disabled = defineModel<boolean>('disabled', { default: false })
+const { readonly = false, disabled = false } = defineProps<{ readonly?: boolean, disabled?: boolean }>()
 
 const message = defineModel<string>('message', { default: '' })
 
@@ -48,24 +46,10 @@ const { bindings: form } = defineFormHandlers({
             @input="updateReference" @compositionend="updateReference" />
         </UIFormControl>
       </UIFormField>
-      <div class="example-actions example-actions--column-gap-md">
+      <UIFormActions>
         <UIFormReset size="sm">초기화</UIFormReset>
         <UIFormSubmit size="sm">참조 번호 제출</UIFormSubmit>
-      </div>
+      </UIFormActions>
     </UIForm>
   </div>
 </template>
-
-<style scoped>
-.example-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--opus-space-sm);
-}
-
-.example-actions--column-gap-md {
-  column-gap: var(--opus-space-md);
-}
-</style>

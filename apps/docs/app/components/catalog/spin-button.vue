@@ -23,7 +23,7 @@ const step = ref<string | null>('1')
         <UISelect v-model="step" :options="steps" size="sm" :aria-labelledby="labelId" />
       </InternalExampleControl>
     </template>
-    <Example v-model:layout="layout" v-model:step="step" v-model:count="count" />
+    <Example :layout :step v-model:count="count" />
     <template #footer><output>주문 수량 <strong>{{ count }}개</strong></output></template>
   </InternalExample>
 </template>

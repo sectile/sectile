@@ -27,6 +27,6 @@ const { schema, bindings: form } = defineFormHandlers({
     <UIFormField name="channels" label="알림 채널">
       <UICheckboxGroup :items="channels" />
     </UIFormField>
-    <UIFormSubmit style="justify-self: end">제출</UIFormSubmit>
+    <UIFormSubmit>제출</UIFormSubmit>
   </UIForm>
 </template>

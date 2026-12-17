@@ -12,6 +12,6 @@ const unit = ref<(typeof units)[number]['value'] | null>('minute')
         <UISelect v-model="unit" :options="units" size="sm" :aria-labelledby="labelId" />
       </InternalExampleControl>
     </template>
-    <Example v-model:unit="unit" />
+    <Example :unit />
   </InternalExample>
 </template>

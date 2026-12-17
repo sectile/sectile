@@ -10,8 +10,8 @@ const statuses = [
   { value: 'complete', label: '완료' },
 ]
 
-const readonlyText = ref('이름')
-const disabledText = ref('이름')
+const readonlyText = ref('김민지')
+const disabledText = ref('김민지')
 const selected = ref<string | null>('active')
 </script>
 

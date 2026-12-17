@@ -57,12 +57,16 @@ const options = [
   { value: 'dark', label: '어둡게' },
   { value: 'system', label: '시스템' },
 ]
+
+function select([value]: readonly string[]) {
+  if (value === 'light' || value === 'dark' || value === 'system') scheme.value = value
+}
 <\/script>
 
 <template>
   <!-- 설정 화면에 두는 "밝게 / 어둡게 / 시스템" 선택 버튼 묶음 -->
   <UIToggleGroup label="화면 모드" :options="options" :multiple="false" :deselectable="false"
-    :model-value="[scheme]" @update:model-value="scheme = $event[0]" />
+    :model-value="[scheme]" @update:model-value="select" />
 </template>`
 
 const restore = `export default defineNuxtConfig({

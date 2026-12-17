@@ -3,7 +3,7 @@ import { ArrowLeft, Code2 } from '@lucide/vue'
 import { defineAsyncComponent } from 'vue'
 import InternalAppWindow from '~/components/internal/InternalAppWindow.vue'
 import LayoutExamplePreview from '~/components/examples/LayoutExamplePreview.vue'
-import { layoutExampleById } from '~/data/layout-examples'
+import { layoutExampleById, type LayoutExample } from '~/data/layout-examples'
 
 definePageMeta({ layoutPreview: true, key: route => route.path })
 
@@ -13,13 +13,15 @@ if (!example) throw createError({ statusCode: 404, statusMessage: 'Layout exampl
 
 const Preview = defineAsyncComponent(example.load)
 const guide = `/components/${example.layout}`
+// The section of each layout guide that holds its gallery of full-screen examples.
+const gallerySection = { dashboard: 'examples', workspace: 'usage' } as const satisfies Record<LayoutExample['layout'], string>
 useSeoMeta({ title: `${example.title} | Sectile Opus`, description: example.summary })
 </script>
 
 <template>
   <main class="layout-preview-page">
     <header class="layout-preview-page__header">
-      <UIAnchor :to="{ path: guide, hash: '#usage' }" :icon="ArrowLeft">예제 목록</UIAnchor>
+      <UIAnchor :to="{ path: guide, hash: `#${gallerySection[example.layout]}` }" :icon="ArrowLeft">예제 목록</UIAnchor>
       <h1>{{ example.title }}</h1>
       <UIAnchor :to="{ path: guide, query: { code: example.id }, hash: `#${example.id}` }" :icon="Code2">예제 코드</UIAnchor>
     </header>

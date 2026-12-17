@@ -8,8 +8,8 @@ const label = defineModel<string>('label')
 const products = ['머그컵', '유리병', '접시', '트레이', '샐러드볼', '텀블러', '도마', '찻잔', '밀폐용기', '주전자', '와인잔', '식탁 매트']
 const product = (index: number) => products[index % products.length]!
 const orders = (index: number) => Math.round(90 + 30 * Math.sin(index * 2.1) + 12 * Math.sin(index * 0.9))
-// i번째 상품은 i - 5 단계에 입고되고, 입고 순서를 네 개씩 섞은 순서로 품절됩니다.
-// 그래서 매 단계 한 상품이 품절되어 빠지고 새 상품 하나가 들어옵니다.
+// Product i arrives at step i - 5 and sells out in arrival order shuffled in groups of four,
+// so each step one product sells out and leaves while one new product arrives.
 const soldOutAt = (index: number) => index + 1 + [2, -1, 1, -2][index % 4]!
 
 const stocked = computed(() => Array.from({ length: 8 }, (_, offset) => step - 2 + offset)

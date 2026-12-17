@@ -5,11 +5,11 @@ import { computed, watchEffect } from 'vue'
 const { step = 0 } = defineProps<{ step?: number }>()
 const label = defineModel<string>('label')
 
-// 8월 3일 월요일부터 5주 동안의 완료 작업입니다.
+// Completed work over 5 weeks, starting Monday, August 3.
 const start = Date.UTC(2026, 7, 3)
 const weekday = new Intl.DateTimeFormat('ko-KR', { weekday: 'long', timeZone: 'UTC' })
 
-// 늦게 들어온 기록과 정정이 반영될 때마다 같은 날짜의 건수가 바뀝니다. 같은 집계 차수는 언제나 같은 값을 냅니다.
+// The count for the same date changes whenever a late record or a correction is applied. The same tally round always yields the same value.
 function completed(day: number) {
   const weekend = day % 7 >= 5 ? 0.35 : 1
   return Math.round(weekend * (24 + 6 * Math.sin(day * 0.9) + 7 * Math.sin(step * 0.8 + day * 0.45) + 4 * Math.sin(step * 1.9 + day * 1.7)))

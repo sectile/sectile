@@ -25,7 +25,7 @@ const approveHandlers = defineComponentHandlers('Button', {
 </script>
 
 <template>
-  <div class="opus-field">
+  <div class="channel-transfer">
     <UITransfer
       controlled
       :nodes="nodes"
@@ -35,6 +35,18 @@ const approveHandlers = defineComponentHandlers('Button', {
       target-label="선택한 채널"
       v-bind="transferHandlers"
     />
-    <UIButton size="sm" style="justify-self: end" :disabled="!proposal" v-bind="approveHandlers">이동 승인</UIButton>
+    <UIButton class="channel-transfer__approve" size="sm" :disabled="!proposal" v-bind="approveHandlers">이동 승인</UIButton>
   </div>
 </template>
+
+<style scoped>
+.channel-transfer {
+  display: grid;
+  gap: var(--opus-space-sm);
+  min-inline-size: 0;
+}
+
+.channel-transfer__approve {
+  justify-self: start;
+}
+</style>

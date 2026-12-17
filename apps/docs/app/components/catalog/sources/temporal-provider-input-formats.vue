@@ -8,7 +8,7 @@ const inputFormats: TemporalInputFormats = {
   dateTime: { order: ['time', 'date'], separator: ', ' },
 }
 
-const custom = defineModel<boolean>('custom', { default: true })
+const { custom = true } = defineProps<{ custom?: boolean }>()
 
 const date = ref({ year: 2026, month: 8, day: 22 })
 

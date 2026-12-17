@@ -18,6 +18,8 @@ const calls = centers.flatMap(([centerX, centerY, count, spread], cluster) => Ar
 const drawn = defineModel<Partial<Record<'raw' | 'density', number>>>('drawn', { default: () => ({}) })
 
 const rows = new Map(calls.map(call => [call.id, call]))
+// Both panels report in the same tick, before the model reflects the first report, so merge here.
+const counts: Partial<Record<'raw' | 'density', number>> = {}
 
 const panels = ([
   { id: 'raw', label: '개별 관측', maximum: calls.length },
@@ -31,7 +33,9 @@ const panels = ([
     renderPolicy: { type: 'fixed' as const, maximumRepresentatives: maximum },
     onProjectionChange(projection: { diagnostics: { emittedPrimitives: number } }) {
       const count = projection.diagnostics.emittedPrimitives
-      if (drawn.value[id] !== count) drawn.value = { ...drawn.value, [id]: count }
+      if (counts[id] === count) return
+      counts[id] = count
+      drawn.value = { ...counts }
     },
     getAccessibleDatumLabel(id: string | number) {
       const row = rows.get(String(id))

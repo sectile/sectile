@@ -6,7 +6,7 @@ const { step = 0 } = defineProps<{ step?: number }>()
 const label = defineModel<string>('label')
 
 const visible = 14
-// 일곱 건에 세 번꼴로 고온이나 저전압 환경에서 성공률이 크게 떨어진 이상치가 들어옵니다.
+// About three in seven runs are outliers whose success rate dropped sharply under high heat or low voltage.
 const outlier = (index: number) => index * 3 % 7 < 3
 const kind = (index: number) => index % 2 ? '고온' : '저전압'
 function run(index: number) {
@@ -18,7 +18,7 @@ function run(index: number) {
 const last = computed(() => 6 + step)
 const first = computed(() => Math.max(0, last.value - visible + 1))
 const chart = computed(() => createChartData('scatter', {
-  // 이상치가 확인되면 다음 시험부터 분포에서 뺍니다. 좌표축은 그대로입니다.
+  // Once confirmed, an outlier leaves the distribution from the next run; the axes stay as they are.
   data: Array.from({ length: last.value - first.value + 1 }, (_, offset) => first.value + offset)
     .filter(index => !outlier(index) || index === last.value)
     .map(index => ({ id: `run-${index}`, ...run(index) })),

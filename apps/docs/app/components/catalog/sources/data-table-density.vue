@@ -3,7 +3,7 @@ import { createDataTableComponents, useDataTable } from '@sectile/opus'
 
 type Lines = 'rows' | 'columns' | 'grid' | 'none'
 
-// The root's attributes carry the presentation: they restyle the same rows without a new request.
+// The root's props carry the presentation: they restyle the same rows without a new request.
 const { compact = false, lines = 'rows', framed = true, striped = true } = defineProps<{
   compact?: boolean
   lines?: Lines
@@ -34,10 +34,7 @@ const DataTable = createDataTableComponents(table)
       <strong>시간대별 대출 권수</strong>
     </div>
     <DataTable.Provider>
-      <DataTable.Root aria-label="시간대별 대출 권수" :data-opus-tabular-striped="striped ? '' : undefined"
-        :data-opus-tabular-density="compact ? 'compact' : undefined"
-        :data-opus-tabular-lines="lines === 'rows' ? undefined : lines"
-        :data-opus-tabular-framed="framed ? undefined : 'false'">
+      <DataTable.Root aria-label="시간대별 대출 권수" :striped :density="compact ? 'compact' : 'comfortable'" :lines :framed>
         <DataTable.Header>
           <DataTable.HeaderRow>
             <DataTable.ColumnHeader column="hour">시간</DataTable.ColumnHeader>
@@ -72,7 +69,6 @@ const DataTable = createDataTableComponents(table)
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: var(--opus-space-sm) var(--opus-space-md);
   min-block-size: var(--opus-control-height-sm);
   padding-inline: var(--opus-space-xs);

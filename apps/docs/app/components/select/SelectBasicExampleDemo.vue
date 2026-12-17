@@ -10,15 +10,13 @@ import { computed } from 'vue'
 
 const density = defineModel<string | null>('density', { default: 'comfortable' })
 
-const clearable = defineModel<boolean>('clearable', { default: true })
-
-const readonly = defineModel<boolean>('readonly', { default: false })
+const { clearable = true, readonly = false } = defineProps<{ clearable?: boolean; readonly?: boolean }>()
 
 const attributes = computed(() => ({
   'aria-label': '화면 밀도',
   placeholder: '밀도 선택',
-  clearable: clearable.value || undefined,
-  readonly: readonly.value || undefined,
+  clearable: clearable || undefined,
+  readonly: readonly || undefined,
 }))
 </script>
 

@@ -10,6 +10,6 @@ const showWeekday = ref(false)
     <template #header>
       <UISwitch v-model="showWeekday" variant="outline" size="sm" label="요일 표시" />
     </template>
-    <Example v-model:show-weekday="showWeekday" />
+    <Example :show-weekday />
   </InternalExample>
 </template>

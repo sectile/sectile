@@ -24,6 +24,6 @@ const { schema, bindings: form } = defineFormHandlers({
     <UIFormField label="수량" name="quantity">
       <UITextField inputmode="numeric" placeholder="1–99" />
     </UIFormField>
-    <UIButton style="justify-self: end" type="submit" size="sm">제출</UIButton>
+    <UIButton type="submit" size="sm">제출</UIButton>
   </UIForm>
 </template>

@@ -12,7 +12,7 @@ const readonly = ref(false)
     <template #header>
       <UISwitch variant="outline" v-model="readonly" size="sm" label="readonly" />
     </template>
-    <Example v-model:readonly="readonly" v-model:rating="rating" />
+    <Example :readonly v-model:rating="rating" />
     <template #footer><output>{{ rating ? `${rating}점` : "미평가" }}</output></template>
   </InternalExample>
 </template>

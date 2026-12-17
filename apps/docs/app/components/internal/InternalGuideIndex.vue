@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { getIslandHash, serializeIslandProps, type NuxtIslandResponse } from '#app'
+import { getIslandHash, serializeIslandProps, type NuxtApp, type NuxtIslandResponse } from '#app'
 import { computed, defineAsyncComponent, hydrateOnVisible, onScopeDispose, useTemplateRef } from 'vue'
 import { clientPreviewSlugs, componentGuidePreviewFraming } from '~/data/guide-preview-framing'
 import { guidePreview } from '~/data/guide-previews'
@@ -38,14 +38,34 @@ async function loadThumbnails(signal: AbortSignal, initial?: true) {
     thumbnail => [thumbnail.dataset.guideThumbnail!, thumbnail.innerHTML]))
   return { previews, head }
 }
+type GuideThumbnails = Awaited<ReturnType<typeof loadThumbnails>>
 
-// Static navigation already receives this batch in the route payload.
+// The rendered page already holds every thumbnail, so the payload keeps only their head tags and hydration reads the
+// markup back from the page. Repeating it in the payload doubled the index download. Client navigation fetches the
+// island response instead.
+if (import.meta.server) {
+  nuxt.hooks.hookOnce('app:rendered', () => {
+    for (const key of [previewKey, `${previewKey}:initial`]) {
+      const batch = nuxt.payload.data[key] as GuideThumbnails | undefined
+      if (batch) nuxt.payload.data[key] = { head: batch.head } satisfies Pick<GuideThumbnails, 'head'>
+    }
+  })
+}
+function renderedThumbnails(key: string, nuxtApp: NuxtApp, { cause }: { cause: string }): GuideThumbnails | undefined {
+  if (!nuxtApp.isHydrating || cause !== 'initial' || !Object.hasOwn(nuxtApp.payload.data, key)) return
+  const { head } = nuxtApp.payload.data[key] as Pick<GuideThumbnails, 'head'>
+  const previews = Object.fromEntries(Array.from(document.querySelectorAll<HTMLElement>('[data-guide-preview] .internal-guide-thumbnail__body'),
+    body => [body.closest<HTMLElement>('[data-guide-preview]')!.dataset.guidePreview!, body.innerHTML]))
+  return { previews, head }
+}
+
 const { data, refresh } = useLazyAsyncData(previewKey, (_, { signal }) => loadThumbnails(signal), {
   server: !import.meta.dev,
+  getCachedData: renderedThumbnails,
 })
 // Live SSR can send the first cards while the browser requests the full batch.
 const initial = import.meta.dev && (import.meta.server || (nuxt.isHydrating && nuxt.payload.serverRendered))
-  ? useAsyncData(`${previewKey}:initial`, (_, { signal }) => loadThumbnails(signal, true))
+  ? useAsyncData(`${previewKey}:initial`, (_, { signal }) => loadThumbnails(signal, true), { getCachedData: renderedThumbnails })
   : undefined
 const thumbnails = computed(() => data.value ?? initial?.data.value)
 useHead(() => thumbnails.value?.head ?? {})

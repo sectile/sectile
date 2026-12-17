@@ -14,11 +14,11 @@ const nodes = defineModel<readonly { id: string; parentID: string | null }[]>('n
       <UIReorderGroup framed :tree-nodes="currentNodes" :interaction="interaction" :get-preview-state="getPreviewState">
         <template #default="{ items }">
           <UITreeReorderItem v-for="{ id, level } in items" :key="id" :value="id">
-            <span data-opus-reorder-indent :style="{ '--opus-reorder-depth': level - 1 }">{{ id }}</span>
+            <UITreeReorderIndent :level>{{ id }}</UITreeReorderIndent>
           </UITreeReorderItem>
         </template>
         <template #preview="{ id, level }">
-          <span data-opus-reorder-indent :style="{ '--opus-reorder-depth': level - 1 }">{{ id }}</span>
+          <UITreeReorderIndent :level>{{ id }}</UITreeReorderIndent>
         </template>
       </UIReorderGroup>
       <UIReorderFeedback :interaction="interaction" />

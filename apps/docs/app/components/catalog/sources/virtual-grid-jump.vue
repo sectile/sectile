@@ -6,13 +6,23 @@ const grid = ref<{ scrollToID(id: number, alignment: 'start'): unknown } | null>
 
 const narrow = ref(false)
 
-const titles = Array.from({ length: 100 }, (_, index) => index + 1)
+const names = ['휴대용 조명', '유리 물병', '수납 바구니', '책상 매트', '종이 노트', '보온 텀블러', '라벨 롤', '접이식 박스']
 
-const firstVisible = defineModel<string | number>('firstVisible')
+const products = Array.from({ length: 100 }, (_, index) => ({
+  id: index + 1,
+  name: names[index % names.length]!,
+  code: `SKU-${String(index + 1).padStart(4, '0')}`,
+}))
+
+const target = products[74]!
+
+// The code of the first product on screen, for the application to show.
+const firstVisible = defineModel<string>('firstVisible')
 
 const gridHandlers = defineComponentHandlers('VirtualGrid', {
   planChange({ placements }) {
-    firstVisible.value = placements.find(item => item.visible)?.id
+    const first = placements.find(item => item.visible)
+    firstVisible.value = first === undefined ? undefined : products[Number(first.id) - 1]?.code
   },
 })
 
@@ -20,25 +30,30 @@ const showItemHandlers = defineComponentHandlers('Button', {
   async click() {
     narrow.value = true
     await nextTick()
-    grid.value?.scrollToID(75, 'start')
+    grid.value?.scrollToID(target.id, 'start')
   },
 })
 </script>
 
 <template>
   <div class="jump-to-item">
-    <UIButton class="jump-to-item__action" size="sm" variant="outline" v-bind="showItemHandlers">두 열에서 75번으로 이동</UIButton>
+    <UIButton class="jump-to-item__action" size="sm" variant="outline" v-bind="showItemHandlers">2열로 바꾸고 {{ target.code }}로 이동</UIButton>
     <UIVirtualGrid
       ref="grid"
-      :items="titles"
-      :get-i-d="id => id"
+      :items="products"
+      :get-i-d="product => product.id"
       :lanes="narrow ? 2 : 4" :lane-gap="8"
-      :item-size="44"
+      :item-size="60"
       :row-gap="8"
-      aria-label="샘플 목록"
+      aria-label="품목 목록"
       v-bind="gridHandlers"
     >
-      <template #item="{ value }">샘플 {{ value }}</template>
+      <template #item="{ value }">
+        <span class="product">
+          <strong class="product__name">{{ value.name }}</strong>
+          <span class="product__code">{{ value.code }}</span>
+        </span>
+      </template>
     </UIVirtualGrid>
   </div>
 </template>
@@ -51,6 +66,23 @@ const showItemHandlers = defineComponentHandlers('Button', {
 }
 
 .jump-to-item__action {
-  justify-self: end;
+  justify-self: start;
+}
+
+.product {
+  display: grid;
+  min-inline-size: 0;
+}
+
+.product__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.product__code {
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-metadata);
+  font-variant-numeric: tabular-nums;
 }
 </style>

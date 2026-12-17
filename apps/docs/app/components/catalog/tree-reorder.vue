@@ -26,17 +26,17 @@ const canMove = ({ parentID }: { parentID: string | null }) => parentID === null
     <UIReorderGroup framed :tree-nodes="currentNodes" :interaction="interaction" :get-preview-state="getPreviewState">
       <template #default="{ items }">
         <UITreeReorderItem v-for="{ id, level } in items" :key="id" :value="id">
-          <span class="asset-tree__entry" data-opus-reorder-indent :style="{ '--opus-reorder-depth': level - 1 }">
+          <UITreeReorderIndent class="asset-tree__entry" :level>
             <component :is="folders.includes(id) ? Folder : FileText" aria-hidden="true" />
             {{ id }}
-          </span>
+          </UITreeReorderIndent>
         </UITreeReorderItem>
       </template>
       <template #preview="{ id, level }">
-        <span class="asset-tree__entry" data-opus-reorder-indent :style="{ '--opus-reorder-depth': level - 1 }">
+        <UITreeReorderIndent class="asset-tree__entry" :level>
           <component :is="folders.includes(id) ? Folder : FileText" aria-hidden="true" />
           {{ id }}
-        </span>
+        </UITreeReorderIndent>
       </template>
     </UIReorderGroup>
     <UIReorderFeedback :interaction="interaction">

@@ -9,7 +9,7 @@ const options = [
 
 const city = ref<string | null>('seoul')
 
-const matchTrigger = defineModel<boolean>('matchTrigger', { default: false })
+const { matchTrigger = false } = defineProps<{ matchTrigger?: boolean }>()
 </script>
 
 <template>

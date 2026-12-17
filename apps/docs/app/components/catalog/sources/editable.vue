@@ -7,15 +7,13 @@ import { computed } from 'vue'
 
 const text = defineModel<string>('text', { default: initialValue })
 
-const readonly = defineModel<boolean>('readonly', { default: false })
-
-const submitOnBlur = defineModel<boolean>('submitOnBlur', { default: false })
+const { readonly = false, submitOnBlur = false } = defineProps<{ readonly?: boolean; submitOnBlur?: boolean }>()
 
 const attributes = computed(() => ({
   label: '이름',
   placeholder: '이름 입력',
-  readonly: readonly.value || undefined,
-  submitOnBlur: submitOnBlur.value || undefined,
+  readonly: readonly || undefined,
+  submitOnBlur: submitOnBlur || undefined,
 }))
 </script>
 

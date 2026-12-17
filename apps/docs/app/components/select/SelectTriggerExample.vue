@@ -11,6 +11,6 @@ const soft = ref(false)
     <template #header>
       <UISwitch v-model="soft" variant="outline" size="sm" label="채워진 배경" />
     </template>
-    <Example v-model:soft="soft" />
+    <Example :soft />
   </InternalExample>
 </template>

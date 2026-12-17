@@ -25,7 +25,7 @@ const display = useTemporalDisplay()
       <UIDateRangeFieldTrigger label="날짜 범위 선택 열기" />
     </UIDateRangeFieldAnchor>
     <UIDateRangeFieldContent>
-      <div class="opus-field">
+      <header class="calendar-header">
         <div>
           <UIDateRangeFieldPreviousWeek v-if="viewMode === 'week'" aria-label="이전 주"><ChevronLeft aria-hidden="true" /></UIDateRangeFieldPreviousWeek>
           <UIDateRangeFieldPreviousMonth v-else-if="viewMode === 'month'" aria-label="이전 달"><ChevronLeft aria-hidden="true" /></UIDateRangeFieldPreviousMonth>
@@ -40,7 +40,7 @@ const display = useTemporalDisplay()
           <UIDateRangeFieldMonthViewTrigger>월</UIDateRangeFieldMonthViewTrigger>
           <UIDateRangeFieldYearViewTrigger>연도</UIDateRangeFieldYearViewTrigger>
         </div>
-      </div>
+      </header>
 
       <UIDateRangeFieldGrid v-if="viewMode !== 'year'" :data-view="viewMode">
         <div v-for="(week, index) in dates" :key="index" role="row">
@@ -59,3 +59,10 @@ const display = useTemporalDisplay()
     </UIDateRangeFieldContent>
   </UIDateRangeField>
 </template>
+
+<style scoped>
+.calendar-header {
+  display: grid;
+  gap: var(--opus-space-sm);
+}
+</style>

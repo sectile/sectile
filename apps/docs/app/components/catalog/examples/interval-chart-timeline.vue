@@ -1,22 +1,26 @@
 <script setup lang="ts">
-import { createChartData } from '@sectile/opus'
+import { createChartData, useTemporalFormatter } from '@sectile/opus'
 import { computed, watchEffect } from 'vue'
 
 const { step = 0 } = defineProps<{ step?: number }>()
 const label = defineModel<string>('label')
 
 const lanes = ['원인 분석', '복구 작업', '회복 확인']
-// 문서 앱은 차트 시각을 한국 시간으로 표시합니다. 18:00에 시작한 장애 대응입니다.
+// An incident response that started at 09:00 UTC (18:00 in Seoul).
 const origin = Date.UTC(2026, 7, 12, 9)
-const clock = new Intl.DateTimeFormat('ko-KR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Seoul' })
+// Show times in the zone the chart axis uses: the app's temporal provider, or UTC without one.
+const temporal = useTemporalFormatter()
+const clock = computed(() => new Intl.DateTimeFormat('ko-KR', {
+  hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: temporal.value?.timeZone ?? 'UTC',
+}))
 
-// 일정을 조정할 때마다 작업별 예상 소요 시간(분)이 달라집니다. 같은 조정 차수는 언제나 같은 일정을 냅니다.
+// Each schedule revision changes the expected minutes per task; the same revision always gives the same schedule.
 function minutes(lane: number) {
   const wave = 0.6 * Math.sin(step * 0.9 + lane * 2.1) + 0.4 * Math.sin(step * 2.3 + lane)
   return Math.round([20, 30, 18][lane]! + [8, 12, 6][lane]! * wave)
 }
 
-// 작업은 앞 작업이 끝나고 2분 뒤에 이어서 시작합니다.
+// Each task starts two minutes after the previous one ends.
 const chart = computed(() => {
   let end = -2
   return createChartData('interval', {
@@ -29,7 +33,7 @@ const chart = computed(() => {
 })
 
 watchEffect(() => {
-  label.value = `${step + 1}차 조정, 회복 확인 ${clock.format(chart.value.data.at(-1)!.end)} 종료 예정`
+  label.value = `${step + 1}차 조정, 회복 확인 ${clock.value.format(chart.value.data.at(-1)!.end)} 종료 예정`
 })
 </script>
 

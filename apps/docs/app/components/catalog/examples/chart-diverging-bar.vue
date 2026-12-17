@@ -6,7 +6,7 @@ const changes = [
   { id: 'compute', area: '연산', change: 28 },
   { id: 'monitoring', area: '모니터링', change: 5 },
 ]
-// 비용이 늘어난 항목은 따뜻한 색, 줄어든 항목은 기본 계열색으로 구분합니다.
+// Items whose cost rose use a warm color; items whose cost fell keep the default series color.
 const styles = {
   byId: new Map(changes.filter(({ change }) => change > 0)
     .map(({ id }) => [id, { bar: { fill: 'var(--opus-color-chart-series-2)' } }])),

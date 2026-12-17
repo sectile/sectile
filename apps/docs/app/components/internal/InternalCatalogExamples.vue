@@ -1,29 +1,48 @@
 <script setup lang="ts">
 import { computed, type Component } from 'vue'
+import { catalogExampleSets } from '#build/docs-catalog-examples.js'
 import type { ArrangedCatalogSection } from '~/data/catalog-example-sections'
-import { catalogExampleSourcePath } from '~/data/catalog-example-paths'
 
 const { sections, wide } = defineProps<{
   sections: readonly ArrangedCatalogSection[]
   wide?: boolean
 }>()
 
-const previews = import.meta.glob<Component>('../catalog/examples/*.vue', { import: 'default' })
-const sources = import.meta.glob<string | undefined>(['../catalog/examples/*.vue', '../catalog/sources/*.vue'], {
-  import: 'default', query: '?example-code&raw',
-})
+// Only the component guide page lists these examples, so its route names the guide whose loaders it needs.
+const guide = String(useRoute().params.name)
+const exampleSet = catalogExampleSets[guide]
+if (!exampleSet && sections.length) throw new Error(`Missing catalog examples for ${guide}`)
+
+// One pair per example keeps each loader the same function when the sections are arranged again.
+const loaders = new Map<string, { preview: () => Promise<Component>; source: () => Promise<string | undefined> }>()
+function exampleLoaders(id: string) {
+  let entry = loaders.get(id)
+  if (!entry) {
+    const load = async () => {
+      const set = await exampleSet!()
+      if (!set.previews[id] || !set.sources[id]) throw new Error(`Missing catalog example: ${guide} / ${id}`)
+      return set
+    }
+    entry = {
+      preview: () => load().then(set => set.previews[id]!()),
+      source: () => load().then(set => set.sources[id]!()),
+    }
+    loaders.set(id, entry)
+  }
+  return entry
+}
 
 const chapters = computed(() => sections.map(section => ({
   ...section,
   examples: section.examples.map(example => {
-    const path = `../catalog/examples/${example.id}.vue`
-    const sourcePath = `../catalog/${catalogExampleSourcePath(`examples/${example.id}.vue`, example.sourceFile)}`
-    return { ...example, load: previews[path]!, presentation: {
+    const { preview, source } = exampleLoaders(example.id)
+    return { ...example, load: preview, presentation: {
       id: example.id,
       title: example.title,
       description: example.description,
-      source: sources[sourcePath]!,
+      source,
       wide,
+      previewInlineSize: example.previewInlineSize,
       timeline: example.timeline,
     } }
   }),

@@ -17,7 +17,7 @@ const grid = ref(true)
       <UISwitch v-model="rulersVisible" label="눈금자 표시" size="sm" variant="outline" />
       <UISwitch v-model="grid" label="격자 표시" size="sm" variant="outline" />
     </template>
-    <Example v-model:rulers-visible="rulersVisible" v-model:grid="grid" v-model:view="view" />
+    <Example :rulers-visible :grid v-model:view="view" />
     <template #footer>
       <output>작업물 이동 X {{ Math.round(view?.x ?? 0) }} px, Y {{ Math.round(view?.y ?? 0) }} px</output>
     </template>

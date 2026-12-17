@@ -1,9 +1,15 @@
 <script setup lang="ts">
-import { ResetIcon } from '@sectile/opus'
+import { ResetIcon, useActionBinding } from '@sectile/opus'
 import { ListFilter } from '@lucide/vue'
 import { computed, ref } from 'vue'
 
 const active = ref(false)
+// Resetting makes the button unavailable; it stays focusable instead of dropping keyboard focus.
+const resetFilter = useActionBinding({
+  pending: false,
+  canInvoke: active,
+  invoke: () => { active.value = false },
+})
 const tasks = [
   { title: '사용자 안내 문서', reviewed: false },
   { title: '배포 체크리스트', reviewed: true },
@@ -16,9 +22,8 @@ const visible = computed(() => active.value ? tasks.filter(task => !task.reviewe
   <UIDashboard variant="inset">
     <UIDashboardPanel floating-footer>
       <template #header>
-        <UIDashboardNavbar>
-          <span class="opus-control-text" data-opus-control-size="sm">문서 검토</span>
-          <template #trailing><UIIconButton :icon="ResetIcon" label="필터 초기화" size="sm" variant="ghost" :disabled="!active" @click="active = false" /></template>
+        <UIDashboardNavbar title="문서 검토">
+          <template #trailing><UIIconButton :icon="ResetIcon" label="필터 초기화" size="sm" variant="ghost" :action="resetFilter" /></template>
         </UIDashboardNavbar>
       </template>
       <template #toolbar>

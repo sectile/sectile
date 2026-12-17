@@ -7,13 +7,12 @@ const nodes = [
 </script>
 
 <template>
-  <UIVirtualSpatial :get-z-index="node => node.z"
+  <UIVirtualSpatial class="spatial-layers" :get-z-index="node => node.z"
     :items="nodes"
     :get-i-d="(node: typeof nodes[number]) => node.id"
     :get-rect="node => node"
     size-ownership="declared"
     aria-label="겹쳐 배치된 지점"
-    style="--opus-virtual-height: 7rem"
   >
     <template #item="{ value: node }">
       <span class="spatial-layer-label">{{ node.id }} <code>z={{ node.z }}</code></span>
@@ -22,6 +21,10 @@ const nodes = [
 </template>
 
 <style scoped>
+.spatial-layers {
+  block-size: 7rem;
+}
+
 .spatial-layer-label {
   display: block;
   text-align: end;

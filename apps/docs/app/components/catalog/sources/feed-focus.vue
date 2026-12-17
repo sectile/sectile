@@ -1,17 +1,23 @@
+<script lang="ts">
+export type ReviewComment = { id: string; title: string; time: string; message: string }
+</script>
+
 <script setup lang="ts">
 import { defineComponentHandlers } from '@sectile/opus'
-import { MessageSquare } from '@lucide/vue'
-import { computed, onBeforeUnmount, ref, useId } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 
 const prefix = useId()
 
-const comments = ref([
+const { subscribe } = defineProps<{
+  // Connects to the comment channel; returns the function that disconnects.
+  subscribe: (receive: (comment: ReviewComment) => void) => () => void
+}>()
+
+const comments = ref<ReviewComment[]>([
   { id: 'mobile', title: '모바일 확인', time: '15:40', message: '모바일에서 결제를 완료했습니다.' },
   { id: 'alerts', title: '알림 확인', time: '15:22', message: '오류 알림이 정상적으로 도착했습니다.' },
   { id: 'rollout', title: '테스트 시작', time: '15:06', message: '검토 환경에 변경 사항을 적용했습니다.' },
 ])
-
-const incoming = { id: 'confirmed', title: '최종 확인', time: '15:48', message: '테스트를 모두 마쳤습니다.' }
 
 const items = computed(() => comments.value.map(({ id }) => id))
 
@@ -21,28 +27,21 @@ const revision = ref(0)
 
 const requestGeneration = ref<number>()
 
-const receiving = ref(false)
-
-const received = ref(false)
-
 const status = defineModel<string>('status', { default: '' })
 
-let timer: ReturnType<typeof setTimeout> | undefined
+// A comment that arrives on its own is a new revision no window request asked for.
+function receive(comment: ReviewComment) {
+  comments.value = [comment, ...comments.value]
+  requestGeneration.value = undefined
+  revision.value++
+  status.value = '새 댓글 1개가 맨 위에 추가됐습니다.'
+}
 
-const simulateIncomingCommentHandlers = defineComponentHandlers('Button', {
-  click() {
-    receiving.value = true
-    status.value = '새 댓글이 도착할 예정입니다.'
-    timer = setTimeout(() => {
-      comments.value = [incoming, ...comments.value]
-      requestGeneration.value = undefined
-      revision.value++
-      receiving.value = false
-      received.value = true
-      status.value = '새 댓글 1개가 맨 위에 추가됐습니다.'
-    }, 3000)
-  },
-})
+let disconnect: (() => void) | undefined
+
+onMounted(() => { disconnect = subscribe(receive) })
+
+onBeforeUnmount(() => disconnect?.())
 
 const feedHandlers = defineComponentHandlers('Feed', {
   'requestWindow'(_direction, _anchor, fromRevision, generation) {
@@ -50,17 +49,12 @@ const feedHandlers = defineComponentHandlers('Feed', {
     revision.value = fromRevision + 1
   },
 })
-
-onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
   <div class="feed-demo">
     <header class="feed-demo__header">
       <strong>검토 댓글</strong>
-      <UIButton :icon="MessageSquare" size="sm" variant="outline" :disabled="receiving || received" v-bind="simulateIncomingCommentHandlers">
-        {{ received ? "댓글 도착 완료" : receiving ? "댓글 도착 대기 중…" : "3초 뒤 댓글 받기" }}
-      </UIButton>
     </header>
     <UIFeed
       v-slot="{ highlightedValue }" :items="items" :revision="revision" :request-generation="requestGeneration"

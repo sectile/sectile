@@ -45,9 +45,12 @@ export function catalogPage(slug: string) {
     title: guide?.title ?? entry.title,
     description: guide?.description,
     framed: guide?.framed,
+    previewInlineSize: guide?.previewInlineSize,
     restore: guide?.restore,
     chartGuides,
-    exampleSections: arrangeCatalogExamples(guide?.examples ?? [], guide?.sections),
+    // An example takes the guide's preview width unless it names its own; a framed preview's own frame setting wins.
+    exampleSections: arrangeCatalogExamples((guide?.examples ?? []).map(example => example.previewInlineSize || !guide?.previewInlineSize
+      ? example : { ...example, previewInlineSize: guide.previewInlineSize }), guide?.sections),
     parts: withExampleLinks(slug, parts),
     api: withExampleLinks(slug, api),
   }

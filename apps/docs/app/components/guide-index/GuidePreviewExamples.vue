@@ -28,25 +28,9 @@ defineProps<{ fit?: boolean }>()
   min-inline-size: 0;
 }
 
-.guide-preview-examples :deep(.guide-preview-row) {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: var(--guide-preview-row-align, space-between);
-  gap: var(--opus-space-xs) var(--opus-space-sm);
-  min-inline-size: 0;
-}
-
 .guide-preview-examples :deep(.guide-preview-label) {
   color: var(--opus-color-text-muted);
   font-size: var(--opus-font-size-body-sm);
   font-weight: 600;
-}
-
-.guide-preview-examples :deep(.guide-preview-panel) {
-  padding: var(--opus-space-md);
-  border: var(--opus-frame-border-width) solid var(--opus-color-divider);
-  border-radius: var(--opus-radius-md);
-  background: var(--opus-color-surface);
 }
 </style>

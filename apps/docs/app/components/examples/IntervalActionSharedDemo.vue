@@ -3,6 +3,8 @@ import { RefreshCw } from '@lucide/vue'
 import { useActionBinding } from '@sectile/opus'
 import { ref } from 'vue'
 
+const { countUnread } = defineProps<{ countUnread: () => Promise<number> }>()
+
 const unread = defineModel<number>({ default: 3 })
 const pending = ref(false)
 const refresh = useActionBinding({
@@ -11,8 +13,7 @@ const refresh = useActionBinding({
   async invoke() {
     pending.value = true
     try {
-      await new Promise(resolve => setTimeout(resolve, 1200))
-      unread.value += 1
+      unread.value = await countUnread()
     } finally {
       pending.value = false
     }

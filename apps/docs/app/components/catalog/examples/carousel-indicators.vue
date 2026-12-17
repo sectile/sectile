@@ -2,18 +2,18 @@
 import { ref } from 'vue'
 
 const slides = [
-  { id: 'first', title: '첫 번째' },
-  { id: 'second', title: '두 번째' },
-  { id: 'third', title: '세 번째' },
+  { id: 'frame', title: '틀의 구조' },
+  { id: 'assembly', title: '조립 순서' },
+  { id: 'review', title: '조립 확인' },
 ]
 
-const activeSlide = ref<string | null>('first')
+const activeSlide = ref<string | null>('frame')
 </script>
 
 <template>
-  <UICarousel v-model="activeSlide" :slides="slides" label="슬라이드 둘러보기">
+  <UICarousel v-model="activeSlide" :slides="slides" label="조립 안내">
     <template #slide="{ slide }">
-      <strong>{{ slide.title }} 슬라이드</strong>
+      <strong>{{ slide.title }}</strong>
       <WireframePlaceholder block size="lg" />
     </template>
     <template #controls>

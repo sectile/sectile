@@ -1,7 +1,7 @@
 <script setup lang="ts">
-type DateValue = InstanceType<typeof import('#components').UIDateField>['$props']['modelValue']
+import { type DateValue } from '@sectile/opus'
 
-const value = defineModel<DateValue>('value', { default: () => ({ year: 2026, month: 8, day: 22 }) })
+const value = defineModel<DateValue | null>('value', { default: () => ({ year: 2026, month: 8, day: 22 }) })
 </script>
 
 <template>

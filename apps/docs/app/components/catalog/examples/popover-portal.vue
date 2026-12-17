@@ -10,6 +10,6 @@ const portal = ref(true)
     <template #header>
       <UISwitch v-model="portal" variant="outline" size="sm" label="페이지 포털 사용" />
     </template>
-    <Example v-model:portal="portal" />
+    <Example :portal />
   </InternalExample>
 </template>

@@ -3,11 +3,10 @@ export type Observation = { phase: number; points: number; maximumLoad: number; 
 </script>
 
 <script setup lang="ts">
-import { computed, onMounted, watch, watchEffect } from 'vue'
+import { computed, watchEffect } from 'vue'
 
-const { running = true, playbackRate = 1 } = defineProps<{ running?: boolean; playbackRate?: number }>()
-
-const phase = defineModel<number>('phase', { default: 0 })
+// The observation round; demand and latency follow it, so the same phase always gives the same points.
+const { phase = 0 } = defineProps<{ phase?: number }>()
 
 const routes = [
   { id: 'read', label: '조회', load: 22, latency: 60 },
@@ -16,7 +15,7 @@ const routes = [
 ]
 
 const cohorts = computed(() => {
-  const demand = 1.2 + 0.7 * Math.sin(phase.value / 5)
+  const demand = 1.2 + 0.7 * Math.sin(phase / 5)
   return routes.map(route => ({
     ...route,
     data: Array.from({ length: 12 }, (_, index) => {
@@ -24,7 +23,7 @@ const cohorts = computed(() => {
       return {
         id: `${route.id}-${index}`,
         load,
-        latency: Math.round(route.latency + load * 1.3 + 25 * Math.sin(index * 2 + phase.value / 3)),
+        latency: Math.round(route.latency + load * 1.3 + 25 * Math.sin(index * 2 + phase / 3)),
       }
     }),
   }))
@@ -46,19 +45,11 @@ const observation = defineModel<Observation>('observation')
 
 watchEffect(() => {
   observation.value = {
-    phase: phase.value,
+    phase,
     points: sample.value.length,
     maximumLoad: loadDomain.value.maximum,
     maximumLatency: latencyDomain.value.maximum,
   }
-})
-
-onMounted(() => {
-  watch([() => running, () => playbackRate], ([active, rate], _, onCleanup) => {
-    if (!active) return
-    const timer = setInterval(() => { phase.value++ }, 760 / rate)
-    onCleanup(() => clearInterval(timer))
-  }, { immediate: true })
 })
 </script>
 

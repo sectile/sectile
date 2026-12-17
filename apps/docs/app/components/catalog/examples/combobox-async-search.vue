@@ -1,30 +1,25 @@
 <script setup lang="ts">
-import { createTextMatcher } from '@sectile/opus'
-import { ref, shallowRef, watch } from 'vue'
+import { ref } from 'vue'
+import { createInternalPreviewHarness } from '~/utils/internal-preview-harness'
+import Example from '../sources/combobox-async-search.vue'
 
-const allCities = ['서울', '세종', '부산', '수원', '광주']
-const query = ref('')
-const loading = ref(false)
-const items = shallowRef<{ id: string; label: string }[]>([])
+const cities = ['서울', '세종', '부산', '수원', '광주']
+const status = ref<'loading' | 'ready' | 'empty' | 'failed'>('loading')
+const statusLabels = { loading: '찾는 중', ready: '결과 표시', empty: '결과 없음', failed: '요청 실패' }
 
-watch(query, (value, _, onCleanup) => {
-  loading.value = true
-  const timer = setTimeout(() => {
-    const matcher = createTextMatcher(value)
-    items.value = allCities.filter(name => matcher.test(name)).map(name => ({ id: name, label: name }))
-    loading.value = false
-  }, 350)
-  onCleanup(() => clearTimeout(timer))
-}, { immediate: true })
+// The preview harness owns the latency, the failures and the empty answer; the example only reads its answer.
+const harness = createInternalPreviewHarness<string, readonly string[]>(() => cities, { settings: { delayMs: 350 }, empty: () => [] })
 </script>
 
 <template>
-  <UICombobox
-    v-model:input-value="query"
-    :items="loading ? [] : items"
-    :matches="false"
-    label="도시 검색"
-    placeholder="도시 입력"
-    :empty-label="loading ? '도시를 찾는 중' : '해당 도시는 없습니다.'"
-  />
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
+      <InternalPreviewControls :harness />
+    </template>
+    <Example v-model:status="status" :load-cities="harness.read" />
+    <template #footer>
+      <!-- The combobox announces its own results, so the status changing on every keystroke stays silent. -->
+      <output aria-live="off">상태 <strong>{{ statusLabels[status] }}</strong></output>
+    </template>
+  </InternalExample>
 </template>

@@ -6,12 +6,10 @@ export const calibratedUnit = 'mm'
 <script setup lang="ts">
 import { computed } from 'vue'
 
-const { calibrated = true } = defineProps<{ calibrated?: boolean }>()
+const { calibrated = true, cut = 'arch' } = defineProps<{ calibrated?: boolean; cut?: string | null }>()
 const unit = computed(() => calibrated ? calibratedUnit : undefined)
 
-const cut = defineModel<string | null>('cut', { default: 'arch' })
-
-const path = computed(() => cut.value === 'curved'
+const path = computed(() => cut === 'curved'
   ? 'M 12 110 C 58 110 58 22 122 22 S 194 128 268 68'
   : 'M 12 116 H 84 Q 106 116 106 94 V 56 Q 106 24 138 24 H 268')
 </script>

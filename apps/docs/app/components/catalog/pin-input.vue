@@ -30,7 +30,7 @@ const disabled = ref(false)
       <UISwitch variant="outline" v-model="readonly" size="sm" label="readonly" />
       <UISwitch variant="outline" v-model="disabled" size="sm" label="disabled" />
     </template>
-    <Example v-model:mask="mask" v-model:readonly="readonly" v-model:disabled="disabled" v-model:completed="completed" v-model:code="code" :length />
+    <Example :mask :readonly :disabled v-model:completed="completed" v-model:code="code" :length />
     <template #footer><output>{{ completed ? "입력 완료" : `${code.length} / ${length}자리 입력` }}</output></template>
   </InternalExample>
 </template>

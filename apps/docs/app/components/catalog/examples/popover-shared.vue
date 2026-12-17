@@ -23,11 +23,13 @@ const columns = [
         <UIButton v-bind="trigger('columns')" :icon="Columns3" variant="outline">표시할 열</UIButton>
       </div>
     </template>
-    <template #content="{ value, close }">
+    <template #content="{ value }">
       <UIPopoverTitle>{{ value === 'density' ? '행 간격' : '표시할 열' }}</UIPopoverTitle>
       <UIRadioGroup v-if="value === 'density'" v-model="density" :options="densities" aria-label="행 간격" />
       <UICheckboxGroup v-else v-model="visibleColumns" :options="columns" label="표시할 열" />
-      <UIButton class="view-controls__done" variant="ghost" size="sm" @click="close">완료</UIButton>
+    </template>
+    <template #actions="{ close }">
+      <UIButton variant="ghost" size="sm" @click="close">완료</UIButton>
     </template>
   </UISharedPopover>
 </template>
@@ -37,11 +39,5 @@ const columns = [
   display: flex;
   flex-wrap: wrap;
   gap: var(--opus-space-sm);
-}
-
-.view-controls__done {
-  display: flex;
-  margin-block-start: var(--opus-space-sm);
-  margin-inline-start: auto;
 }
 </style>

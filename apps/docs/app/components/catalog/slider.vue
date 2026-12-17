@@ -22,7 +22,7 @@ const rightToLeft = ref(false)
       <UISwitch variant="outline" v-model="readonly" size="sm" label="readonly" />
       <UISwitch v-model="rightToLeft" variant="outline" size="sm" label="오른쪽에서 왼쪽" />
     </template>
-    <Example v-model:orientation="orientation" v-model:readonly="readonly" v-model:right-to-left="rightToLeft" v-model:value="value" />
+    <Example :orientation :readonly :right-to-left v-model:value="value" />
     <template #footer><output>밝기 <strong>{{ value }}%</strong></output></template>
   </InternalExample>
 </template>

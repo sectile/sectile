@@ -66,7 +66,7 @@ const DataTable = createDataTableComponents(table)
 
 <template>
   <div class="states-controls">
-    <UISearchField v-model="search" size="sm" label="도서명 검색" placeholder="도서명 검색" :debounce="250" @search="applySearch" />
+    <UISearchField v-model="search" class="states-search" size="sm" label="도서명 검색" placeholder="도서명 검색" :debounce="250" @search="applySearch" />
     <UIButton size="sm" variant="outline" @click="table.reload()">다시 불러오기</UIButton>
     <UIButton size="sm" variant="outline" :action="cancelRequest">취소</UIButton>
     <UIButton size="sm" variant="outline" @click="loadFromScratch">처음부터 불러오기</UIButton>
@@ -96,5 +96,10 @@ const DataTable = createDataTableComponents(table)
   gap: var(--opus-space-xs);
   align-items: center;
   margin-block-end: var(--opus-space-sm);
+}
+
+.states-search {
+  flex: 1 1 12rem;
+  max-inline-size: 20rem;
 }
 </style>

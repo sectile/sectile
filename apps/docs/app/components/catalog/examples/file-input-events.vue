@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import type { FileInput } from '@sectile/opus'
 import { computed, ref, shallowRef, useId, watch } from 'vue'
 import Example, { type DragChange, type TraceEntry } from '../sources/file-input-events.vue'
 
-const input = shallowRef<InstanceType<typeof import('#components').UIFileInput> | null>(null)
+const input = shallowRef<InstanceType<typeof FileInput> | null>(null)
 const latest = shallowRef<DragChange>()
 
 type EventName = TraceEntry['name']
@@ -99,7 +100,7 @@ function sampleFile() {
 }
 
 function selectLargeSample() {
-  input.value?.selectFiles([new File(['x'.repeat(128)], '용량 초과.txt', { type: 'text/plain' })])
+  input.value?.selectFiles([new File(['x'.repeat(128)], '회의록 전문.txt', { type: 'text/plain' })])
 }
 
 function dispatchSampleDrag(type: SampleDragEvent, dataTransfer: DataTransfer) {
@@ -142,7 +143,7 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, 'dragenter'>) {
       </InternalExampleControl>
       <UISwitch v-model="disabled" variant="outline" size="sm" label="입력 비활성화" :disabled="!input" />
     </template>
-    <Example v-model:disabled="disabled" v-model:trace="trace" v-model:input="input" v-model:drag-change="latest" />
+    <Example :disabled v-model:trace="trace" v-model:input="input" v-model:drag-change="latest" />
     <section class="file-input-events__diagram" :aria-labelledby="diagramId">
       <strong :id="diagramId">이벤트 전이도</strong>
       <p v-if="sampleUnavailable" role="status">샘플 드래그를 시작하지 못했습니다. 컴퓨터의 파일을 끌어 놓아 보세요.</p>
@@ -457,7 +458,8 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, 'dragenter'>) {
 
 .file-input-events__node-label { min-inline-size: max-content; }
 
-.file-input-events__history-header { flex-wrap: wrap; }
+/* The clear action sits at the start edge, next to the log title. */
+.file-input-events__history-header { flex-wrap: wrap; justify-content: start; }
 
 .file-input-events__node-label code { font-weight: 680; }
 

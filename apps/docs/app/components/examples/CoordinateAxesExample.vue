@@ -18,7 +18,7 @@ const viewpoint = ref<string | null>('diagonal')
       <UISelect v-model="projection" label="투영 방식" :options="projections" size="sm" :clearable="false" />
       <UISelect v-model="viewpoint" label="시점" :options="viewpoints" size="sm" :clearable="false" />
     </template>
-    <Example v-model:projection="projection" v-model:viewpoint="viewpoint" />
+    <Example :projection :viewpoint />
     <template #footer>
       <output>X {{ size.x }}, Y {{ size.y }}, Z {{ size.z }} ({{ unit }})</output>
     </template>

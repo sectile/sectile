@@ -19,12 +19,12 @@ const nodes = ref<readonly { id: string; parentID: string | null }[]>([
       <template #default="{ items }">
         <UITreeReorderItem v-for="{ id, level } in items" :key="id" :value="id">
           <UITreeReorderHandle :label="`${id} 이동`"><GripVertical aria-hidden="true" /></UITreeReorderHandle>
-          <span data-opus-reorder-indent :style="{ '--opus-reorder-depth': level - 1 }">{{ id }}</span>
+          <UITreeReorderIndent :level>{{ id }}</UITreeReorderIndent>
         </UITreeReorderItem>
       </template>
       <template #preview-handle><GripVertical /></template>
       <template #preview="{ id, level }">
-        <span data-opus-reorder-indent :style="{ '--opus-reorder-depth': level - 1 }">{{ id }}</span>
+        <UITreeReorderIndent :level>{{ id }}</UITreeReorderIndent>
       </template>
     </UIReorderGroup>
     <UIReorderFeedback :interaction="interaction">

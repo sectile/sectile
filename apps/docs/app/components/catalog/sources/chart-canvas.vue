@@ -1,5 +1,7 @@
 <script lang="ts">
-type ChartInstance = InstanceType<typeof import('#components').UIChart>
+import type { Chart } from '@sectile/opus'
+
+type ChartInstance = InstanceType<typeof Chart>
 type Projection = NonNullable<Parameters<NonNullable<ChartInstance['$slots']['default']>>[0]['projection']>
 type Viewport = Projection['viewport']
 type Plot = NonNullable<Projection['layout']>['plot']

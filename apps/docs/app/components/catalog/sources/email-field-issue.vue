@@ -20,6 +20,6 @@ const { bindings: form } = defineFormHandlers({
     <UIFormField label="알림을 받을 이메일" name="email" required>
       <UIEmailField v-model="email" autocomplete="email" @issue-change="issue = $event" />
     </UIFormField>
-    <UIButton style="justify-self: end" type="submit" size="sm">알림 켜기</UIButton>
+    <UIButton type="submit" size="sm">알림 켜기</UIButton>
   </UIForm>
 </template>

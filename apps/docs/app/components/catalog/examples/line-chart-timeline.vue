@@ -6,7 +6,7 @@ const { step = 0 } = defineProps<{ step?: number }>()
 const label = defineModel<string>('label')
 
 const months = ['4월', '5월', '6월', '7월', '8월']
-// 전망은 갱신될 때마다 수요와 계약 상황에 따라 조금씩 움직입니다. 같은 갱신 차수는 언제나 같은 값을 냅니다.
+// Each forecast update shifts a little with demand and contracts; the same update always gives the same values.
 function forecast(month: number) {
   return Math.round(52 + month * 6 + 14 * Math.sin(step * 0.7 + month * 1.3) + 6 * Math.sin(step * 1.9 + month))
 }

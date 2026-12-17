@@ -18,6 +18,6 @@ const { bindings: form } = defineFormHandlers({
     <UIFormSummary />
     <UIFormField name="email"><UICheckbox label="이메일 알림" /></UIFormField>
     <UIFormField name="app"><UICheckbox label="앱 알림" /></UIFormField>
-    <UIFormSubmit style="justify-self: end" size="sm">알림 설정 저장</UIFormSubmit>
+    <UIFormSubmit size="sm">알림 설정 저장</UIFormSubmit>
   </UIForm>
 </template>

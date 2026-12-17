@@ -32,6 +32,6 @@ const { bindings: form } = defineFormHandlers({
     <UIFormField label="새 비밀번호 확인" name="confirmation" required>
       <UIPasswordField v-model="confirmation" autocomplete="new-password" />
     </UIFormField>
-    <UIButton style="justify-self: end" type="submit" size="sm">비밀번호 바꾸기</UIButton>
+    <UIButton type="submit" size="sm">비밀번호 바꾸기</UIButton>
   </UIForm>
 </template>

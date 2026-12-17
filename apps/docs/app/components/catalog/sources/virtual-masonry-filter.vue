@@ -17,9 +17,20 @@ const notes = [
   '변경 전에 저장한 값을 복구했다. 스크롤을 다시 올리지 않고 다음 기록을 읽을 수 있었다.',
 ]
 
+const researchers = ['김서연', '박도윤', '이하은', '최민준']
+
 const items = Array.from({ length: noteCount }, (_, index) => ({
   id: index + 1, kind: kinds[index % kinds.length]!, note: notes[index % notes.length]!,
+  detail: `${researchers[index % researchers.length]}, 12월 ${1 + Math.floor(index / 8) % 28}일`,
 }))
+
+// One choice at a time; `전체` clears the filter.
+const filters = ['전체', ...kinds]
+
+const filter = computed<string[]>({
+  get: () => [selected.value ?? '전체'],
+  set: ([value]) => { selected.value = kinds.find(kind => kind === value) },
+})
 
 const shown = computed(() => selected.value ? items.filter(item => item.kind === selected.value) : items)
 
@@ -29,9 +40,8 @@ watch(shown, notes => { visibleCount.value = notes.length })
 </script>
 
 <template>
-  <div class="example-surface__bar">
-    <UIToggleButton size="sm" variant="ghost" :model-value="selected === undefined" @update:model-value="selected = undefined">전체</UIToggleButton>
-    <UIToggleButton v-for="kind in kinds" :key="kind" size="sm" variant="ghost" :model-value="selected === kind" @update:model-value="selected = kind">{{ kind }}</UIToggleButton>
+  <div class="note-filter">
+    <UIToggleGroup v-model="filter" :items="filters" label="메모 분류" size="sm" />
   </div>
   <UIVirtualMasonry :items="shown" :get-i-d="item => item.id"
     :initial-viewport="{ x: 0, y: 0, width: 400, height: 288 }"
@@ -42,7 +52,7 @@ watch(shown, notes => { visibleCount.value = notes.length })
         <span class="example-label__icon" aria-hidden="true"><NotebookPen /></span>
         <span class="example-label__text">
           <strong>{{ value.kind }}</strong>
-          <span class="example-label__detail">{{ `메모 #${value.id}` }}</span>
+          <span class="example-label__detail">{{ value.detail }}</span>
         </span>
       </span>
       <p>{{ value.note }}</p>
@@ -92,14 +102,7 @@ watch(shown, notes => { visibleCount.value = notes.length })
 </style>
 
 <style scoped>
-.example-surface__bar {
+.note-filter {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--opus-space-sm) var(--opus-space-md);
-  min-block-size: var(--opus-control-height-sm);
-  padding-inline: var(--opus-space-xs);
-  font-size: var(--opus-font-size-body-sm);
 }
 </style>

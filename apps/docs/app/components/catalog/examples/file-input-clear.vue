@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import type { FileInput } from '@sectile/opus'
 import { shallowRef } from 'vue'
 import Example from '../sources/file-input-clear.vue'
 
-const attachment = shallowRef<InstanceType<typeof import('#components').UIFileInput> | null>(null)
+const attachment = shallowRef<InstanceType<typeof FileInput> | null>(null)
 
 const sample = new File(['신규 문서 검토'], '검토 메모.txt', { type: 'text/plain' })
 </script>

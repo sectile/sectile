@@ -18,7 +18,7 @@ const readonly = ref(false)
       <UISwitch variant="outline" v-model="disabled" size="sm" label="disabled" />
       <UISwitch variant="outline" v-model="readonly" size="sm" label="readonly" />
     </template>
-    <Example v-model:disabled="disabled" v-model:readonly="readonly" v-model:checked="checked" />
+    <Example :disabled :readonly v-model:checked="checked" />
     <template #footer><output>{{ checked ? "알림 켜짐" : "알림 꺼짐" }}</output></template>
   </InternalExample>
 </template>

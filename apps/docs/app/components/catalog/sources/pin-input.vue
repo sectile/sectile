@@ -1,16 +1,15 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue'
 
-const { length = 6 } = defineProps<{ length?: number }>()
+const { length = 6, mask = false, readonly = false, disabled = false } = defineProps<{
+  length?: number
+  mask?: boolean
+  readonly?: boolean
+  disabled?: boolean
+}>()
 const code = defineModel<string>('code', { default: '123' })
 
 const completed = defineModel<boolean>('completed', { default: false })
-
-const mask = defineModel<boolean>('mask', { default: false })
-
-const readonly = defineModel<boolean>('readonly', { default: false })
-
-const disabled = defineModel<boolean>('disabled', { default: false })
 
 watch(() => length, count => { code.value = code.value.slice(0, count) })
 
@@ -19,9 +18,9 @@ watch(code, value => { if (Array.from(value).length < length) completed.value = 
 const attributes = computed(() => ({
   label: '인증 코드',
   length,
-  mask: mask.value || undefined,
-  readonly: readonly.value || undefined,
-  disabled: disabled.value || undefined,
+  mask: mask || undefined,
+  readonly: readonly || undefined,
+  disabled: disabled || undefined,
 }))
 </script>
 

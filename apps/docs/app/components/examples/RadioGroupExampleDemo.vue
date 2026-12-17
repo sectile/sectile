@@ -10,17 +10,17 @@ import { computed } from 'vue'
 
 const density = defineModel<string>({ default: 'compact' })
 
-const horizontal = defineModel<boolean>('horizontal', { default: false })
-
-const readonly = defineModel<boolean>('readonly', { default: false })
-
-const disabled = defineModel<boolean>('disabled', { default: false })
+const { horizontal = false, readonly = false, disabled = false } = defineProps<{
+  horizontal?: boolean
+  readonly?: boolean
+  disabled?: boolean
+}>()
 
 const attributes = computed(() => ({
   label: '화면 밀도',
-  orientation: horizontal.value ? 'horizontal' as const : undefined,
-  readonly: readonly.value || undefined,
-  disabled: disabled.value || undefined,
+  orientation: horizontal ? 'horizontal' as const : undefined,
+  readonly: readonly || undefined,
+  disabled: disabled || undefined,
 }))
 </script>
 

@@ -9,6 +9,8 @@ export interface ExamplePresentation {
   description?: string
   source?: ExampleSource
   wide?: boolean
+  /** The widest the preview content may grow, for content that would otherwise stretch across the frame. */
+  previewInlineSize?: string
   /** The example takes a `step` that playback advances without end and reports its state through `v-model:label`. */
   timeline?: boolean
 }

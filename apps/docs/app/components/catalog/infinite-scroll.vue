@@ -1,26 +1,32 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { createInternalDriveTree, flattenInternalDriveTree } from '~/data/internal-subjects'
+import { createInternalPreviewHarness } from '~/utils/internal-preview-harness'
 import InfiniteScrollDemo, { type Activity } from './sources/infinite-scroll.vue'
 
-const total = 36
-const records = Array.from({ length: total }, (_, index) => ({
-  id: index + 1,
-  label: `검토 기록 ${index + 1}번`,
-}))
-const initialRecords = records.slice(0, 8)
+const pageSize = 8
+
+// The drive's files, newest change first, read as the drive's activity log.
+const records: readonly Activity[] = flattenInternalDriveTree(createInternalDriveTree())
+  .filter(file => file.kind !== '폴더')
+  .toSorted((first, second) => second.modifiedAt.localeCompare(first.modifiedAt))
+  .map((file, index) => {
+    const [, month, day] = file.modifiedAt.slice(0, 10).split('-').map(Number)
+    return { id: index + 1, label: `${month}월 ${day}일, ${file.owner} 님이 ${file.name} 파일을 수정했습니다` }
+  })
+const total = records.length
+const initialRecords = records.slice(0, pageSize)
 const loaded = ref(initialRecords.length)
 const failed = ref(false)
-let rejectNext = true
 
-async function readPage(offset: number, signal: AbortSignal): Promise<readonly Activity[]> {
-  await new Promise<void>(resolve => setTimeout(resolve, 350))
-  signal.throwIfAborted()
-  if (rejectNext) {
-    rejectNext = false
-    throw new Error('기록을 불러오지 못했습니다.')
-  }
-  return records.slice(offset, offset + 8)
-}
+// The preview harness owns the latency and the failure; the first request fails so the retry shows.
+const harness = createInternalPreviewHarness<number, readonly Activity[]>(
+  offset => records.slice(offset, offset + pageSize),
+  { settings: { delayMs: 350 }, empty: () => [] },
+)
+harness.failNext()
+
+const readPage = (offset: number, signal: AbortSignal) => harness.read(offset, { signal })
 </script>
 
 <template>

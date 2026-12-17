@@ -4,7 +4,7 @@ import flowerPoster from '~/assets/guide-thumbnails/flower-poster.webp?inline'
 import pinkPhoto from '~/assets/guide-thumbnails/pink-flower.webp?inline'
 import purplePhoto from '~/assets/guide-thumbnails/purple-flowers.webp?inline'
 import { fileListFiles } from '~/data/file-list-files'
-import { bees, flowering, pinkFlower } from '~/data/lightbox-media'
+import { bees, flowering, pinkFlower, purpleFlowers } from '~/data/lightbox-media'
 
 defineProps<{ slug: string }>()
 
@@ -14,6 +14,7 @@ const media = [
   { ...pinkFlower, thumbnail: pinkPhoto },
   { ...flowering, thumbnail: flowerPoster },
   { ...bees, thumbnail: beePhoto },
+  { ...purpleFlowers, thumbnail: purplePhoto },
 ]
 </script>
 

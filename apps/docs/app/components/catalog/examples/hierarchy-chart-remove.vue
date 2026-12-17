@@ -11,19 +11,19 @@ const plans = [
   ['operations', '인프라'], ['research', '실험'], ['projects', '전시'], ['projects', '설명회'], ['operations', '보안 점검'], ['research', '사용자 테스트'],
 ] as const
 
-// 같은 항목 번호는 언제나 같은 부문과 금액(억 원)을 냅니다.
+// The same item number always gives the same division and amount (in 100 million won).
 function item(index: number) {
   const [parentID, name] = plans[index % plans.length]!
   return { id: `item-${index}`, parentID, label: name, weight: Math.round(22 + 9 * Math.sin(index * 1.4) + 4 * Math.sin(index * 2.6)) }
 }
 
-// 단계마다 가장 오래된 항목을 예산에서 빼고, 세 단계마다 새 항목 3건을 반영합니다.
+// Each step drops the oldest item from the budget; every third step adds three new items.
 const batch = computed(() => 3 * Math.floor(step / 3))
 const items = computed(() => Array.from({ length: batch.value + 6 - step }, (_, offset) => item(step + offset)))
 const chart = computed(() => createChartData('hierarchy', {
   data: [
     { id: 'budget', parentID: null, label: '예산' },
-    // 남은 항목이 없는 부문은 함께 빠집니다.
+    // A division with no items left leaves as well.
     ...Object.entries(departments).filter(([id]) => items.value.some(({ parentID }) => parentID === id))
       .map(([id, name]) => ({ id, parentID: 'budget', label: name })),
     ...items.value,

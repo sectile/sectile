@@ -24,10 +24,22 @@ const sections = [
 </script>
 
 <template>
-  <UITabs v-model="tab" :items="sections" :overflow :scroll-buttons :orientation label="프로젝트 섹션">
+  <UITabs class="project-tabs" :class="{ 'project-tabs--vertical': orientation === 'vertical' }" v-model="tab" :items="sections" :overflow :scroll-buttons :orientation label="프로젝트 섹션">
     <template #panel>
-      <!-- 선택한 섹션의 본문을 이곳에 둡니다. -->
+      <!-- The selected section's content goes here. -->
       <WireframePlaceholder block size="lg" />
     </template>
   </UITabs>
 </template>
+
+<style scoped>
+/* Narrower than the thirteen tabs, so they overflow. */
+.project-tabs {
+  inline-size: 28rem;
+  max-inline-size: 100%;
+}
+
+.project-tabs--vertical {
+  block-size: 14rem;
+}
+</style>

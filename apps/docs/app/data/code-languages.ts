@@ -1,6 +1,6 @@
 import { Terminal } from '@lucide/vue'
 import { h, type Component } from 'vue'
-import type { CodeLanguage } from '~/utils/syntax-highlighting'
+import type { CodeLanguage } from '~/utils/code-language'
 import { cssLogo, jsonLogo, typescriptLogo, vueLogo } from './technology-logos'
 
 function logoIcon(src: string) {

@@ -10,6 +10,6 @@ const byName = ref(false)
     <template #header>
       <UISwitch v-model="byName" variant="outline" size="sm" label="이름순 정렬" />
     </template>
-    <Example v-model:by-name="byName" />
+    <Example :by-name />
   </InternalExample>
 </template>

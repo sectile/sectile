@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const expand = defineModel<boolean>('expand', { default: false })
+const { expand = false } = defineProps<{ expand?: boolean }>()
 
 let sequence = 0
 

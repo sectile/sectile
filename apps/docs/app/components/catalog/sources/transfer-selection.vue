@@ -12,14 +12,12 @@ const sourceValue = defineModel<readonly string[]>('sourceValue', { default: () 
 </script>
 
 <template>
-  <div class="opus-field">
-    <UITransfer
-      v-model:source-value="sourceValue"
-      :nodes="nodes"
-      source-id="available"
-      target-id="chosen"
-      source-label="사용 가능한 채널"
-      target-label="선택한 채널"
-    />
-  </div>
+  <UITransfer
+    v-model:source-value="sourceValue"
+    :nodes="nodes"
+    source-id="available"
+    target-id="chosen"
+    source-label="사용 가능한 채널"
+    target-label="선택한 채널"
+  />
 </template>

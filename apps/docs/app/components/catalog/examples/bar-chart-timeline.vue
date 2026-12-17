@@ -5,13 +5,12 @@ import { computed, watchEffect } from 'vue'
 const { step = 0 } = defineProps<{ step?: number }>()
 const label = defineModel<string>('label')
 
-// 11시부터 22시까지 한 시간씩 집계하고, 다음 날 11시부터 다시 집계합니다.
-// 문서 앱은 시각을 한국 시간으로 표시하므로 상태 문구도 같은 시간대로 맞춥니다.
+// Orders are counted hourly from 11:00 to 22:00 Korea Standard Time, then again from 11:00 the next day.
 const start = Date.UTC(2026, 7, 12, 2)
 const hours = 12
 const clock = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Seoul' })
 
-// 점심과 저녁에 주문이 몰리고 늦은 시간에는 배달 주문이 늘어납니다. 날마다 지점이 붐비는 정도가 다릅니다.
+// Orders peak at lunch and dinner, and delivery grows late at night. How busy a branch is varies by day.
 const chart = computed(() => {
   const day = Math.floor(step / hours)
   const hour = 11 + step % hours

@@ -4,7 +4,7 @@ import { ref } from 'vue'
 
 const { saveDraft } = defineProps<{ saveDraft: (title: string) => Promise<void> }>()
 const draft = ref('다음 주 회의 안건')
-const saved = ref('')
+const saved = defineModel<string>('saved', { default: '' })
 const pending = ref(false)
 const failed = ref(false)
 
@@ -33,11 +33,11 @@ const saveHandlers = defineComponentHandlers('Button', {
       {{ failed ? "다시 저장" : "초안 저장" }}
     </UIButton>
     <p v-if="failed" role="alert">초안을 저장하지 못했습니다.</p>
-    <p v-if="saved"><strong>저장한 초안</strong> {{ saved }}</p>
   </div>
 </template>
 
 <style scoped>
-.draft-editor { display: grid; justify-items: start; gap: var(--opus-space-sm); inline-size: min(100%, 22rem); }
+.draft-editor { display: grid; gap: var(--opus-space-sm); }
+.draft-editor > button { justify-self: start; }
 .draft-editor p { margin: 0; }
 </style>

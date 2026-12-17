@@ -18,6 +18,6 @@ const { bindings: form } = defineFormHandlers({
     <UIFormField label="수량" name="quantity" required>
       <UINumberField v-model="value" unit="개" />
     </UIFormField>
-    <UIButton style="justify-self: end" type="submit" size="sm">제출</UIButton>
+    <UIButton type="submit" size="sm">제출</UIButton>
   </UIForm>
 </template>

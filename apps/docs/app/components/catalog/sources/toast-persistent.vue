@@ -10,9 +10,9 @@ export const durations = [
 import type { ToastProviderSlotProps } from '@sectile/opus'
 import { computed } from 'vue'
 
-const selected = defineModel<string | null>('selected', { default: 'short' })
+const { selected = 'short' } = defineProps<{ selected?: string | null }>()
 
-const duration = computed(() => durations.find(option => option.value === selected.value) ?? durations[0])
+const duration = computed(() => durations.find(option => option.value === selected) ?? durations[0])
 
 let sequence = 0
 

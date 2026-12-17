@@ -21,6 +21,6 @@ const { schema, bindings: form } = defineFormHandlers({
       <label>이름 <UITextField v-bind="field('firstName')" autocomplete="given-name" /></label>
       <label>성 <UITextField v-bind="field('lastName')" autocomplete="family-name" /></label>
     </UIFormFieldGroup>
-    <UIButton style="justify-self: end" type="submit" size="sm">제출</UIButton>
+    <UIButton type="submit" size="sm">제출</UIButton>
   </UIForm>
 </template>

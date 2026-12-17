@@ -5,19 +5,19 @@ import { computed, watchEffect } from 'vue'
 const { step = 0 } = defineProps<{ step?: number }>()
 const label = defineModel<string>('label')
 
-// 한 단계마다 요청 한 묶음이 들어옵니다. 같은 묶음은 언제나 같은 값을 냅니다.
+// Each step brings one batch of requests; the same batch always gives the same values.
 function valid(index: number) {
   const center = 40 + 5 * Math.sin(index * 0.8)
   return Array.from({ length: 5 }, (_, sample) =>
     Math.round(center + 13 * Math.sin(sample * 2.4 + index * 1.3) + 5 * Math.sin(sample * 1.1 + index * 0.4)))
 }
-// 묶음마다 재시도(80ms 안팎)와 타임아웃(110ms 이상)이 섞여 들어옵니다.
+// Every batch mixes in retries (around 80 ms) and timeouts (110 ms or more).
 function slow(index: number) {
   return Array.from({ length: 1 + index % 3 }, (_, sample) =>
     Math.round((sample % 2 ? 114 : 80) + 6 * Math.sin(sample * 2.1 + index * 1.7)))
 }
 
-// 최근 세 묶음을 보여 주고, 느린 관측은 확인을 마친 다음 단계에 집계에서 뺍니다.
+// Show the latest three batches; slow observations leave the count one step after they are confirmed.
 const first = computed(() => Math.max(0, step - 2))
 const chart = computed(() => createChartData('histogram', {
   data: [...Array.from({ length: step - first.value + 1 }, (_, offset) => valid(first.value + offset)).flat(), ...slow(step)],

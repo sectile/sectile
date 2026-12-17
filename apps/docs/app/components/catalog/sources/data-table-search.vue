@@ -4,13 +4,15 @@ import { watch, watchEffect } from 'vue'
 
 type Options = NonNullable<Parameters<typeof useDataTable>[0]>
 
-// `source` applies the filters of the query. While `enabled` is false the search text stays but filters nothing.
-const { source, initialView, search = '', enabled = true } = defineProps<{
+// `source` applies the filters of the query.
+const { source, initialView } = defineProps<{
   source: Options['source']
   initialView: Options['initialView']
-  search?: string
-  enabled?: boolean
 }>()
+
+// While `enabled` is false the search text stays but filters nothing.
+const search = defineModel<string>('search', { default: '' })
+const enabled = defineModel<boolean>('enabled', { default: true })
 
 // How many titles match the search, for the application to show.
 const matching = defineModel<number>('matching')
@@ -27,7 +29,7 @@ const status = defineModel<typeof table.status.value>('status', { default: 'not-
 watch(table.status, value => { status.value = value }, { immediate: true })
 
 // One global search filter looks for every word in the title and the author; a blank or disabled search removes it.
-watch(() => [search, enabled] as const, ([text, on]) => {
+watch(() => [search.value, enabled.value] as const, ([text, on]) => {
   if (on && text.trim() !== '') {
     table.dispatch({ type: 'set-filter', filter: { id: 'search', scope: 'global', predicate: 'search', value: { text, columnIDs: ['title', 'author'] } } })
   } else {
@@ -43,6 +45,10 @@ watchEffect(() => {
 </script>
 
 <template>
+  <div class="catalog-toolbar">
+    <UISearchField v-model="search" class="catalog-toolbar__search" label="도서 검색" size="sm" placeholder="도서명이나 저자" />
+    <UISwitch v-model="enabled" label="검색 적용" size="sm" />
+  </div>
   <div class="catalog" data-opus-tabular-scroll role="region" aria-label="검색한 도서 스크롤 영역" tabindex="0">
     <DataTable.Provider>
       <DataTable.Root aria-label="도서 검색">
@@ -66,3 +72,18 @@ watchEffect(() => {
     </DataTable.Provider>
   </div>
 </template>
+
+<style scoped>
+.catalog-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--opus-space-sm) var(--opus-space-md);
+  margin-block-end: var(--opus-space-sm);
+}
+
+.catalog-toolbar__search {
+  flex: 1 1 12rem;
+  max-inline-size: 20rem;
+}
+</style>

@@ -7,17 +7,17 @@ import { computed } from 'vue'
 
 const receiveCommentNotifications = defineModel<boolean>('receiveCommentNotifications', { default: true })
 
-const size = defineModel<string | null>('size', { default: 'md' })
-
-const readonly = defineModel<boolean>('readonly', { default: false })
-
-const disabled = defineModel<boolean>('disabled', { default: false })
+const { size = 'md', readonly = false, disabled = false } = defineProps<{
+  size?: string | null
+  readonly?: boolean
+  disabled?: boolean
+}>()
 
 const attributes = computed(() => ({
   label: '댓글 알림',
-  size: sizes.find(value => value === size.value),
-  readonly: readonly.value || undefined,
-  disabled: disabled.value || undefined,
+  size: sizes.find(value => value === size),
+  readonly: readonly || undefined,
+  disabled: disabled || undefined,
 }))
 </script>
 

@@ -2,7 +2,7 @@
 import { CopiedIcon, CopyIcon } from '@sectile/opus'
 import { computed, ref, useId, useTemplateRef, watch } from 'vue'
 import { codeLanguages } from '~/data/code-languages'
-import { codeLanguageOf, type CodeLanguage } from '~/utils/syntax-highlighting'
+import { codeLanguageOf, type CodeLanguage } from '~/utils/code-language'
 import { prepareInternalCodeHighlight, rememberInternalCodeHighlight, type InternalCodeHighlight } from '~/utils/internal-code-highlight'
 import { trimTrailingCodeLines } from '~/utils/code-line-normalization'
 

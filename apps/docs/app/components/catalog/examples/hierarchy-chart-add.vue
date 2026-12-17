@@ -13,12 +13,12 @@ const requests = [
 ] as const
 const visible = 8
 
-// 예산 요청이 차례로 승인됩니다. 같은 승인 번호는 언제나 같은 부문과 금액(억 원)을 냅니다.
+// Budget requests are approved in turn; the same approval number always gives the same division and amount (in 100 million won).
 function item(index: number) {
   const [parentID, name] = requests[index % requests.length]!
   return { id: `item-${index}`, parentID, label: name, weight: Math.round(24 + 10 * Math.sin(index * 1.3) + 5 * Math.sin(index * 2.9)) }
 }
-// 최근 승인 8건을 보여 주고, 새 항목이 들어오면 가장 오래된 항목이 빠집니다.
+// Show the latest eight approvals; when a new item arrives, the oldest leaves.
 function approved(last: number) {
   const first = Math.max(0, last - visible + 1)
   return Array.from({ length: last - first + 1 }, (_, offset) => item(first + offset))
@@ -28,7 +28,7 @@ const items = computed(() => approved(step + 3))
 const chart = computed(() => createChartData('hierarchy', {
   data: [
     { id: 'budget', parentID: null, label: '예산' },
-    // 승인된 항목이 있는 부문만 상자로 나타납니다.
+    // Only divisions with approved items appear as boxes.
     ...Object.entries(departments).filter(([id]) => items.value.some(({ parentID }) => parentID === id))
       .map(([id, name]) => ({ id, parentID: 'budget', label: name })),
     ...items.value,

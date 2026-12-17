@@ -81,8 +81,7 @@ function captionText({ label, description }: LightboxItem) {
 
 .media-caption__actions {
   display: grid;
-  justify-items: end;
+  justify-items: start;
   gap: var(--opus-space-2xs);
-  margin-inline-start: auto;
 }
 </style>

@@ -31,7 +31,7 @@ function closeDetails() {
       </UIButton>
     </div>
     <section v-show="open" :id="panelId" class="format-example__panel" :aria-label="active?.value.name">
-      <div v-if="active" class="opus-field">
+      <div v-if="active" class="format-example__details">
         <strong>{{ active.value.name }}</strong>
         <span>{{ active.value.detail }}</span>
         <UIButton variant="ghost" size="sm" @click="closeDetails">형식 정보 닫기</UIButton>
@@ -58,5 +58,11 @@ function closeDetails() {
   border: 1px solid var(--opus-color-border);
   border-radius: var(--opus-radius-md);
   background: var(--opus-color-surface);
+}
+
+.format-example__details {
+  display: grid;
+  justify-items: start;
+  gap: var(--opus-space-xs);
 }
 </style>

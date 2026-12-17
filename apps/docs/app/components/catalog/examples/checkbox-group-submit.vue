@@ -2,12 +2,15 @@
 import { ref } from 'vue'
 import Example from '../sources/checkbox-group-submit.vue'
 
-const result = ref<string[]>([])
+// null until the first submission, so an empty submission reads differently from none.
+const submitted = ref<string[] | null>(null)
 </script>
 
 <template>
-  <InternalExample v-bind="$attrs as { id: string; title: string }">
-    <Example v-model:result="result" />
-    <template #footer><output>{{ result.join(", ") }}</output></template>
+  <InternalExample v-bind="$attrs as { id: string; title: string }" preview-inline-size="26rem">
+    <Example @update:result="submitted = $event" />
+    <template #footer>
+      <output>{{ submitted === null ? '' : submitted.length ? submitted.join(', ') : '선택 없음' }}</output>
+    </template>
   </InternalExample>
 </template>

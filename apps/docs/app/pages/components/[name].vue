@@ -1,26 +1,21 @@
 <script setup lang="ts">
 import { catalogBySlug } from '~/data/catalog'
-import { catalogExamplePreview, catalogPreviewFiles } from '~/data/guide-previews'
+import { catalogExamplePreview, catalogExampleSource } from '~/data/guide-previews'
 
 definePageMeta({
   key: (route) => String(route.params.name),
   validate: (route) => catalogBySlug.has(String(route.params.name)),
 })
 
-const sources = import.meta.glob<{ default?: string }>(
-  ['../../components/catalog/*.vue', '../../components/catalog/sources/*.vue', '../../components/catalog/examples/*.vue'],
-  { query: '?example-code&raw' },
-)
 const route = useRoute()
 const entry = catalogBySlug.get(String(route.params.name))!
-const sourcePath = `../../components/catalog/${catalogPreviewFiles(entry.slug).source}`
-const [{ data: page, error }, { default: Preview }, { default: source }] = await Promise.all([
+const [{ data: page, error }, { default: Preview }, source] = await Promise.all([
   useAsyncData(`catalog-page:${entry.slug}`, () => import('~/data/catalog-page').then(({ catalogPage }) => catalogPage(entry.slug))),
   catalogExamplePreview(entry.slug)(),
-  sources[sourcePath]!(),
+  catalogExampleSource(entry.slug),
 ])
 if (!page.value) throw createError({ statusCode: 500, message: `Missing component guide: ${entry.slug}`, cause: error.value })
-const { title, description, framed, restore, chartGuides, exampleSections, parts, api } = page.value
+const { title, description, framed, previewInlineSize, restore, chartGuides, exampleSections, parts, api } = page.value
 if (chartGuides.length) {
   onMounted(() => watch(() => route.hash, async hash => {
     const id = hash.slice(1)
@@ -48,6 +43,7 @@ if (chartGuides.length) {
           description,
           source,
           wide: entry.wide,
+          previewInlineSize,
         }"
         :framed
         :restore

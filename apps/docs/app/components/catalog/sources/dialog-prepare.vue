@@ -6,12 +6,12 @@ type Report = { id: string; name: string }
 type ReportDetail = { id: string; label: string; value: string }
 const { reports, readReport } = defineProps<{
   reports: readonly Report[]
-  readReport: (id: string, signal: AbortSignal) => Promise<readonly ReportDetail[]>
+  readReport: (id: string, context: { signal: AbortSignal }) => Promise<readonly ReportDetail[]>
 }>()
 const dialog = useOverlay({
   key: (report: Report) => report.id,
   async load(report: Report, { signal }) {
-    return { name: report.name, details: await readReport(report.id, signal) }
+    return { name: report.name, details: await readReport(report.id, { signal }) }
   },
   messages: { loading: '정산 보고서를 불러오는 중…', error: '보고서를 아직 열 수 없습니다. 잠시 후 다시 시도하세요.' },
 })
@@ -31,7 +31,7 @@ const rows = computed(() => reports.map(report => ({ ...report, action: dialog.b
   </ul>
   <UIDialog :controller="dialog" title="11월 정산 보고서">
     <template #body="{ data }">
-      <div class="opus-field">
+      <div class="report-summary">
         <strong>{{ data.name }}</strong>
         <UIDescriptionList :items="data.details" density="compact" />
       </div>
@@ -75,21 +75,17 @@ const rows = computed(() => reports.map(report => ({ ...report, action: dialog.b
   overflow-wrap: anywhere;
 }
 
-.example-surface__context :is(strong, small, output) {
+.example-surface__context :is(strong, small) {
   display: block;
 }
 
-.example-surface__context :is(small, output) {
+.example-surface__context small {
   color: var(--opus-color-text-muted);
   font-size: var(--opus-font-size-body-sm);
 }
 
-.example-surface__context output {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font-weight: inherit;
+.report-summary {
+  display: grid;
+  gap: var(--opus-space-sm);
 }
-
 </style>

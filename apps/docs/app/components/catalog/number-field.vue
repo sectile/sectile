@@ -22,7 +22,7 @@ const readonly = ref(false)
       <UISwitch variant="outline" v-model="clearable" size="sm" label="clearable" />
       <UISwitch variant="outline" v-model="readonly" size="sm" label="readonly" />
     </template>
-    <Example v-model:unit="unit" v-model:clearable="clearable" v-model:readonly="readonly" v-model:length="length" />
+    <Example :unit :clearable :readonly v-model:length="length" />
     <template #footer><output>확정한 숫자 <strong>{{ length ?? "없음" }}</strong></output></template>
   </InternalExample>
 </template>

@@ -17,6 +17,6 @@ const rightToLeft = ref(false)
       </InternalExampleControl>
       <UISwitch v-model="rightToLeft" variant="outline" size="sm" label="오른쪽에서 왼쪽" />
     </template>
-    <Example v-model:orientation="orientation" v-model:right-to-left="rightToLeft" />
+    <Example :orientation :right-to-left />
   </InternalExample>
 </template>

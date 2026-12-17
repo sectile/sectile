@@ -1,39 +1,44 @@
 <script setup lang="ts">
-import { File, Folder } from '@lucide/vue'
-import { ref } from 'vue'
+import { FileSpreadsheet, FileText, Folder } from '@lucide/vue'
+import { computed, ref } from 'vue'
 
-const items = [{ id: 'file', label: '파일', icon: File }, { id: 'folder', label: '폴더', icon: Folder }]
-const selection = ref('file')
+const files = [
+  { id: 'checklist', label: '출시 점검표.pdf', icon: FileText, kind: 'PDF 문서', size: '1.2MB', modified: '12월 16일 14:20', owner: '김서연' },
+  { id: 'budget', label: '1분기 마케팅 예산.xlsx', icon: FileSpreadsheet, kind: '스프레드시트', size: '348KB', modified: '12월 15일 09:42', owner: '이도윤' },
+  { id: 'assets', label: '홍보 이미지', icon: Folder, kind: '폴더', size: '파일 18개', modified: '12월 12일 17:05', owner: '김서연' },
+]
+const selection = ref('checklist')
+const selected = computed(() => files.find(file => file.id === selection.value)!)
 </script>
 
 <template>
   <UIDashboard variant="inset">
     <UIDashboardPanel>
       <template #header>
-        <UIDashboardNavbar>
-          <span class="opus-control-text" data-opus-control-size="sm"><slot name="title">항목 목록</slot></span>
-        </UIDashboardNavbar>
+        <UIDashboardNavbar title="최근 파일" />
       </template>
-      <ul class="dashboard-aside__items" role="list" aria-label="항목 목록">
-        <li v-for="item in items" :key="item.id">
-          <UIToggleButton :icon="item.icon" :label="item.label" size="lg" layout="inline" block
-            :variant="selection === item.id ? 'soft' : 'outline'"
-            :model-value="selection === item.id" @update:model-value="selection = item.id">
-            <slot name="item" :item="item">{{ item.label }}</slot>
+      <ul class="dashboard-aside__items" role="list" aria-label="최근 파일">
+        <li v-for="file in files" :key="file.id">
+          <UIToggleButton :icon="file.icon" :label="file.label" size="lg" layout="inline" block
+            :variant="selection === file.id ? 'soft' : 'outline'"
+            :model-value="selection === file.id" @update:model-value="selection = file.id">
+            {{ file.label }}
           </UIToggleButton>
         </li>
       </ul>
     </UIDashboardPanel>
     <template #aside>
-      <UIDashboardPanel as="aside" aria-label="선택한 항목">
+      <UIDashboardPanel as="aside" aria-label="파일 정보">
         <template #header>
-          <UIDashboardNavbar>
-            <span class="opus-control-text" data-opus-control-size="sm"><slot name="detail-title">항목 상세</slot></span>
-          </UIDashboardNavbar>
+          <UIDashboardNavbar title="파일 정보" />
         </template>
-        <slot name="detail" :selection="selection">
-          <p>{{ selection === "file" ? "검토 체크리스트.pdf" : "배포 자료 폴더" }}</p>
-        </slot>
+        <dl class="dashboard-aside__details">
+          <dt>이름</dt><dd>{{ selected.label }}</dd>
+          <dt>종류</dt><dd>{{ selected.kind }}</dd>
+          <dt>크기</dt><dd>{{ selected.size }}</dd>
+          <dt>수정한 시각</dt><dd>{{ selected.modified }}</dd>
+          <dt>소유자</dt><dd>{{ selected.owner }}</dd>
+        </dl>
       </UIDashboardPanel>
     </template>
   </UIDashboard>
@@ -46,5 +51,21 @@ const selection = ref('file')
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.dashboard-aside__details {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--opus-space-xs) var(--opus-space-md);
+  margin: 0;
+}
+
+.dashboard-aside__details dt {
+  color: var(--opus-color-text-muted);
+}
+
+.dashboard-aside__details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 </style>

@@ -5,15 +5,15 @@ import { computed, watchEffect } from 'vue'
 const { step = 0 } = defineProps<{ step?: number }>()
 const label = defineModel<string>('label')
 
-// 아래 수염, 1사분위수, 중앙값, 3사분위수, 위 수염입니다.
+// Lower whisker, first quartile, median, third quartile and upper whisker.
 type Summary = readonly [number, number, number, number, number]
-// 결제는 개선 전 분포에서 안정된 분포로 주마다 좁아지고, 목록 조회와 검색은 평소 수준을 유지합니다.
+// Checkout narrows week by week from its pre-fix distribution to a stable one; listing and search stay at their usual level.
 const apis = [
   { id: 'list', category: '목록 조회', before: [38, 52, 61, 74, 96], settled: [38, 52, 61, 74, 96] },
   { id: 'search', category: '검색', before: [70, 102, 118, 136, 168], settled: [70, 102, 118, 136, 168] },
   { id: 'checkout', category: '결제', before: [64, 88, 121, 214, 352], settled: [54, 76, 96, 114, 150] },
 ] as const
-// 주마다 트래픽에 따라 조금씩 흔들립니다. 같은 주차는 언제나 같은 값을 냅니다.
+// Weekly traffic shifts the values a little; the same week always gives the same values.
 function weekly(before: Summary, settled: Summary, api: number) {
   const remaining = 0.6 ** step
   const scale = 1 + 0.03 * Math.sin(step * 1.1 + api * 2)

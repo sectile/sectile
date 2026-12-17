@@ -59,12 +59,9 @@ function columnMenuHandlers(key: Column) {
           <th scope="col">제품</th>
           <th v-for="column in visible" :key="column.key" scope="col" :aria-sort="sort?.key === column.key ? sort.direction : undefined">
             <UIContextMenu :items="commands" :label="`${column.label} 열 작업`" v-bind="columnMenuHandlers(column.key)">
-              <UIContextMenuTrigger
-                as="button"
-                type="button"
-                class="inventory-example__header"
-                @click="toggleSort(column.key)"
-              >{{ column.label }}</UIContextMenuTrigger>
+              <UIContextMenuTrigger as-child>
+                <UIButton size="sm" variant="ghost" @click="toggleSort(column.key)">{{ column.label }}</UIButton>
+              </UIContextMenuTrigger>
               <UIContextMenuContent>
                 <UIMenuItem value="asc" :icon="ArrowUpNarrowWide">오름차순 정렬</UIMenuItem>
                 <UIMenuItem value="desc" :icon="ArrowDownWideNarrow">내림차순 정렬</UIMenuItem>
@@ -104,15 +101,5 @@ function columnMenuHandlers(key: Column) {
   padding: var(--opus-space-xs) var(--opus-space-sm);
   border-block-end: 1px solid var(--opus-color-divider);
   text-align: start;
-}
-
-.inventory-example__header {
-  padding: var(--opus-space-2xs) var(--opus-space-xs);
-  border: 0;
-  border-radius: var(--opus-radius-xs);
-  background: var(--opus-color-surface-muted);
-  color: inherit;
-  font: inherit;
-  cursor: context-menu;
 }
 </style>

@@ -2,8 +2,10 @@
 import { useTemplateRef } from 'vue'
 
 const scrollport = useTemplateRef<HTMLElement>('scrollport')
+// Twelve rows of 20 seats, named the way a ticket shows them.
+const rowNames = 'ABCDEFGHJKLM'
 const places = Array.from({ length: 240 }, (_, index) => ({
-  id: `좌석 ${index + 1}`,
+  id: `${rowNames[Math.floor(index / 20)]}열 ${index % 20 + 1}번`,
   x: (index % 20) * 108,
   y: Math.floor(index / 20) * 56,
   width: 96,

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { IntervalActionTrigger } from '@sectile/opus'
 import { ref } from 'vue'
+import { createInternalPreviewHarness } from '~/utils/internal-preview-harness'
 import AppearanceDemo from '~/components/examples/IntervalActionAppearanceDemo.vue'
 import appearanceSource from '~/components/examples/IntervalActionAppearanceDemo.vue?example-code&raw'
 import IntervalActionButtonDemo from '~/components/examples/IntervalActionButtonDemo.vue'
@@ -33,6 +34,15 @@ const recoveredBy = ref<IntervalActionTrigger>()
 const connectionError = ref('')
 const resent = ref(0)
 const unreadNotifications = ref(3)
+// The preview harness owns the latency and the first failed connection; the examples only call it.
+const connection = createInternalPreviewHarness(() => undefined, {
+  settings: { delayMs: 1100 },
+  messages: { retryable: '서버에 연결할 수 없습니다.' },
+})
+connection.failNext()
+const connectServer = () => connection.read(undefined)
+const notifications = createInternalPreviewHarness(() => unreadNotifications.value + 1, { settings: { delayMs: 1200 } })
+const countUnread = () => notifications.read(undefined)
 const paused = ref(false)
 const disabled = ref(false)
 const lineOnly = ref(false)
@@ -161,7 +171,7 @@ const variant = ref<string | null>('soft')
       <InternalExample id="interval-action-retry" title="연결 실패 후 자동으로 재시도하기"
         description="첫 연결 요청은 실패하도록 설정되어 있습니다. 오류가 표시되면 5초 후 자동 재시도를 기다리거나 버튼을 다시 누르세요. 연결되면 재시도가 끝납니다."
         :source="retrySource">
-        <RetryDemo v-model="recoveredBy" v-model:error="connectionError" />
+        <RetryDemo v-model="recoveredBy" v-model:error="connectionError" :connect-server />
         <template #footer>
           <output v-if="connectionError" role="alert">{{ connectionError }}</output>
           <output v-else>
@@ -173,9 +183,9 @@ const variant = ref<string | null>('soft')
 
     <InternalExampleSection id="composition-and-extension" title="조합과 확장">
       <InternalExample id="interval-action-shared" title="두 버튼에서 실행과 로딩 상태 공유하기"
-        description="두 버튼에 같은 액션을 연결합니다. 어느 쪽에서 실행해도 두 버튼에 로딩이 표시되고 요청을 한 번만 처리합니다."
+        description="두 버튼에 같은 액션을 연결합니다. 어느 쪽에서 실행해도 두 버튼에 로딩이 표시되고 요청을 한 번만 처리합니다. 복사한 코드에는 `countUnread`를 연결합니다."
         :source="sharedSource">
-        <SharedDemo v-model="unreadNotifications" />
+        <SharedDemo v-model="unreadNotifications" :count-unread />
         <template #footer><output aria-live="off">읽지 않은 알림 {{ unreadNotifications }}개</output></template>
       </InternalExample>
     </InternalExampleSection>

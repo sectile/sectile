@@ -83,6 +83,12 @@ const chart: Readonly<Record<string, string>> = {
 }
 
 const tabular: Readonly<Record<string, string>> = {
+  // The presentation props of a styled Root; they change only how the rows look.
+  overflow: '`wrap`을 지정하면 모든 셀과 열 제목이 긴 글을 줄바꿈해 모두 보여 줍니다. 기본값 `ellipsis`는 한 줄로 두고 말줄임표로 줄입니다.',
+  lines: '셀 사이의 구분선을 행 사이(`rows`, 기본값), 열 사이(`columns`), 모든 셀 사이(`grid`), 없음(`none`) 중에서 고릅니다.',
+  framed: '`false`를 지정하면 바깥 테두리를 그리지 않습니다.',
+  density: '`compact`를 지정하면 같은 열과 행을 더 좁은 간격으로 표시합니다.',
+  striped: '행 배경을 번갈아 다르게 표시합니다.',
   'page-size': '한 페이지에서 요청하거나 표시할 행의 개수를 지정합니다.',
   '#cell': '현재 셀의 행과 열 정보를 받아 셀 내용을 렌더링합니다.',
   '@click': '편집 트리거의 클릭 이벤트를 전달합니다.',

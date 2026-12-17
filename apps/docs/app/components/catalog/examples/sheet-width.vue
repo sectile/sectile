@@ -10,6 +10,6 @@ const block = ref(true)
     <template #header>
       <UISwitch v-model="block" variant="outline" size="sm" label="화면 너비 채우기" />
     </template>
-    <Example v-model:block="block" />
+    <Example :block />
   </InternalExample>
 </template>

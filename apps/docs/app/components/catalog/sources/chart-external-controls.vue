@@ -1,5 +1,7 @@
 <script lang="ts">
-type ExampleResult = Pick<Parameters<NonNullable<InstanceType<typeof import('#components')['UIChart']>['$slots']['default']>>[0], 'state'>
+import type { Chart } from '@sectile/opus'
+
+type ExampleResult = Pick<Parameters<NonNullable<InstanceType<typeof Chart>['$slots']['default']>>[0], 'state'>
 </script>
 
 <script setup lang="ts">
@@ -39,7 +41,7 @@ const ReportResult = defineComponent(
           <UIChartExternalViewControls />
         </UIChartCartesian><UIChartPlot><UIChartRenderer /></UIChartPlot><UIChartViewControls axis="date">
           <UIChartZoomControl direction="in" label="확대">확대</UIChartZoomControl>
-          <UIChartPanControl direction="forward" label="다음 구간">다음 구간</UIChartPanControl>
+          <UIChartPanControl direction="forward" :step="1" label="다음 구간">다음 구간</UIChartPanControl>
           <UIChartResetView label="초기화">초기화</UIChartResetView>
         </UIChartViewControls>
         <ReportResult :state="state" />

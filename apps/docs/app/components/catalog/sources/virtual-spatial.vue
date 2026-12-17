@@ -3,8 +3,9 @@ export const nodeCount = 1000
 </script>
 
 <script setup lang="ts">
+// Warehouse shelves: each line of 18 shelves is one aisle, in zones A to D; the code reads zone, aisle and shelf.
 const nodes = Array.from({ length: nodeCount }, (_, index) => ({
-  id: `선반 ${index + 1}`,
+  id: `${'ABCD'[Math.floor(index / 18 / 14)]}${String(Math.floor(index / 18) % 14 + 1).padStart(2, '0')}-${String(index % 18 + 1).padStart(2, '0')}`,
   x: 12 + (index % 18) * 132 + Math.floor(index % 18 / 3) * 18,
   y: 12 + Math.floor(index / 18) * 76,
   width: 120,
@@ -22,7 +23,7 @@ const nodes = Array.from({ length: nodeCount }, (_, index) => ({
       size-ownership="declared"
       role="region"
       tabindex="0"
-      aria-label="좌표로 배치된 지점"
+      aria-label="창고 선반 배치도"
     >
       <template #item="{ value: node }">
         <strong class="example-label__name">{{ node.id }}</strong>

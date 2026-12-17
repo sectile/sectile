@@ -155,17 +155,12 @@ function checkGuidePreviews(path: string, html: string, destinations: readonly s
   }
 }
 
-async function checkGuideIndexPayload(path: string, expected: readonly string[]) {
+// The thumbnails are already in the page HTML, and client navigation loads them from the exported island batches
+// that `checkGuideIndexThumbnails` verifies. The navigation payload must not carry the same markup a second time.
+async function checkGuideIndexPayload(path: string) {
   const payload: unknown[] = JSON.parse(await readFile(exportedFile(`${path}/_payload.json`), 'utf8'))
-  const key = `docs-guide-thumbnails:${path.slice(1)}`
-  const data = payload.find(entry => entry && typeof entry === 'object' && Object.hasOwn(entry, key)) as Record<string, number> | undefined
-  const batch = data && payload[data[key]!] as { previews: number } | undefined
-  const previews = batch && payload[batch.previews] as Record<string, number> | undefined
-  for (const slug of expected) {
-    const html = previews && payload[previews[slug]!]
-    if (typeof html !== 'string' || !html.trim() || html.includes('미리 보기를 불러오지 못했습니다.')) {
-      failures.push(`${path} navigation payload omits the ${slug} preview`)
-    }
+  if (payload.some(entry => typeof entry === 'string' && entry.includes('internal-guide-thumbnail__scene'))) {
+    failures.push(`${path} navigation payload repeats the thumbnail markup of the page`)
   }
 }
 
@@ -545,7 +540,7 @@ async function checkIndexes() {
         failures.push(`${section.path} rendered cards differ from the guide index`)
       }
       checkGuidePreviews(path, html, expected.map(slug => `${componentPath}${slug}`))
-      await checkGuideIndexPayload(path, section.id === 'components' ? componentBatchOrder : layoutOrder)
+      await checkGuideIndexPayload(path)
     }
     if (section.id === 'showcase') checkGuidePreviews(path, html, showcaseApps.map(app => `/showcase/${app.id}`))
     if (section.id === 'api') {

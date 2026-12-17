@@ -19,7 +19,7 @@ const clearable = ref(true)
       </InternalExampleControl>
       <UISwitch variant="outline" v-model="clearable" size="sm" label="clearable" />
     </template>
-    <Example v-model:variant="variant" v-model:clearable="clearable" v-model:files="files" />
+    <Example :variant :clearable v-model:files="files" />
     <template #footer><output>{{ files.length ? files.map(file => file.name).join(", ") : "선택한 파일 없음" }}</output></template>
   </InternalExample>
 </template>

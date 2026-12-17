@@ -50,7 +50,7 @@ const ChannelShare = defineComponent({
 </script>
 
 <template>
-  <div class="opus-field">
+  <div class="channel-chart">
     <Chart.Provider>
       <UIToggleGroup
         v-model="selectedChannels"
@@ -77,3 +77,11 @@ const ChannelShare = defineComponent({
     </Chart.Provider>
   </div>
 </template>
+
+<style scoped>
+.channel-chart {
+  display: grid;
+  gap: var(--opus-space-sm);
+  min-inline-size: 0;
+}
+</style>

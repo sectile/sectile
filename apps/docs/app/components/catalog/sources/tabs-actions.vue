@@ -19,7 +19,7 @@ const documents = [
       <UIButton size="sm">새 문서</UIButton>
     </template>
     <template #panel>
-      <!-- 선택한 상태의 문서 목록을 이곳에 둡니다. -->
+      <!-- Place the selected status's document list here. -->
       <WireframePlaceholder block size="lg" />
     </template>
   </UITabs>

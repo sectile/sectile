@@ -18,6 +18,6 @@ function validate(values: Record<string, unknown>) {
     <UIFormField label="제목" name="title">
       <UITextField v-model="title" />
     </UIFormField>
-    <UIFormSubmit style="justify-self: end">저장</UIFormSubmit>
+    <UIFormSubmit>저장</UIFormSubmit>
   </UIForm>
 </template>

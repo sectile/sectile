@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import type { FileInput } from '@sectile/opus'
 import { shallowRef } from 'vue'
 import Example from '../sources/file-input-total.vue'
 
-const attachments = shallowRef<InstanceType<typeof import('#components').UIFileInput> | null>(null)
+const attachments = shallowRef<InstanceType<typeof FileInput> | null>(null)
 
 function choose(each: number) {
   const files = ['원고.txt', '수정 사항.txt'].map((name) => new File(['a'.repeat(each)], name, { type: 'text/plain' }))

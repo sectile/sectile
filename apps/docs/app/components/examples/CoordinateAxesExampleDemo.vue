@@ -5,9 +5,7 @@ export const unit = 'mm'
 </script>
 
 <script setup lang="ts">
-const projection = defineModel<string | null>('projection', { default: 'orthographic' })
-
-const viewpoint = defineModel<string | null>('viewpoint', { default: 'diagonal' })
+const { projection = 'orthographic', viewpoint = 'diagonal' } = defineProps<{ projection?: string | null; viewpoint?: string | null }>()
 </script>
 
 <template>

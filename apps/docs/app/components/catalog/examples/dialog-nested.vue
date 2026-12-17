@@ -1,32 +1,32 @@
 <template>
   <UIDialog>
     <UIDialogTrigger as-child>
-      <UIButton variant="outline">첫 번째 창 열기</UIButton>
+      <UIButton variant="outline">프로젝트 설정</UIButton>
     </UIDialogTrigger>
     <UIDialogPortal>
       <UIDialogOverlay />
       <UIDialogContent class="outer-dialog">
-        <UIDialogTitle>첫 번째 대화상자</UIDialogTitle>
+        <UIDialogTitle>프로젝트 설정</UIDialogTitle>
         <WireframePlaceholder block size="lg" />
         <template #actions>
           <UIDialog>
             <UIDialogTrigger as-child>
-              <UIButton variant="outline">두 번째 창 열기</UIButton>
+              <UIButton variant="outline">멤버 초대</UIButton>
             </UIDialogTrigger>
             <UIDialogPortal>
               <UIDialogOverlay />
               <UIDialogContent class="middle-dialog">
-                <UIDialogTitle>두 번째 대화상자</UIDialogTitle>
+                <UIDialogTitle>멤버 초대</UIDialogTitle>
                 <WireframePlaceholder block size="lg" />
                 <template #actions>
                   <UIDialog>
                     <UIDialogTrigger as-child>
-                      <UIButton variant="outline">세 번째 창 열기</UIButton>
+                      <UIButton variant="outline">역할별 권한 보기</UIButton>
                     </UIDialogTrigger>
                     <UIDialogPortal>
                       <UIDialogOverlay />
                       <UIDialogContent class="inner-dialog">
-                        <UIDialogTitle>세 번째 대화상자</UIDialogTitle>
+                        <UIDialogTitle>역할별 권한</UIDialogTitle>
                         <WireframePlaceholder block size="lg" />
                       </UIDialogContent>
                     </UIDialogPortal>

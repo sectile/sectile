@@ -4,7 +4,7 @@ import Example from '../sources/tabs-overflow.vue'
 
 const selected = ref<string | null>('scroll')
 const vertical = ref(false)
-// 세로 탭은 줄바꿈 없이 스크롤만 합니다.
+// Vertical tabs only scroll; they never wrap.
 const overflow = computed(() => selected.value === 'wrap' && !vertical.value ? 'wrap' : 'scroll')
 const orientation = computed(() => vertical.value ? 'vertical' : 'horizontal')
 const scrollButtons = ref(false)
@@ -22,8 +22,6 @@ const tab = ref('overview')
       <UISwitch v-model="scrollButtons" label="스크롤 버튼" size="sm" variant="outline" :disabled="overflow === 'wrap'" />
       <UISwitch v-model="vertical" label="세로 탭" size="sm" variant="outline" />
     </template>
-    <div :style="vertical ? 'inline-size: 28rem; max-inline-size: 100%; block-size: 14rem' : 'inline-size: 28rem; max-inline-size: 100%'">
-      <Example v-model="tab" :overflow :scroll-buttons :orientation :style="vertical ? 'block-size: 100%' : undefined" />
-    </div>
+    <Example v-model="tab" :overflow :scroll-buttons :orientation />
   </InternalExample>
 </template>

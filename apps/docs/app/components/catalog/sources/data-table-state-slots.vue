@@ -36,7 +36,7 @@ function clearSearch() {
 
 <template>
   <div class="catalog-search">
-    <UISearchField v-model="search" size="sm" label="도서명 검색" placeholder="도서명 검색" :debounce="250" :disabled="!searchable" @search="applySearch" />
+    <UISearchField v-model="search" class="catalog-search__field" size="sm" label="도서명 검색" placeholder="도서명 검색" :debounce="250" :disabled="!searchable" @search="applySearch" />
   </div>
   <div class="catalog" data-opus-tabular-scroll role="region" aria-label="도서 스크롤 영역" tabindex="0">
     <DataTable.Provider>
@@ -89,6 +89,10 @@ function clearSearch() {
 <style scoped>
 .catalog-search {
   margin-block-end: var(--opus-space-sm);
+}
+
+.catalog-search__field {
+  max-inline-size: 20rem;
 }
 
 .notice {

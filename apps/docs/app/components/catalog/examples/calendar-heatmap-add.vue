@@ -5,13 +5,13 @@ import { computed, watchEffect } from 'vue'
 const { step = 0 } = defineProps<{ step?: number }>()
 const label = defineModel<string>('label')
 
-// 8월 3일 월요일부터 한 주씩 마감되는 검토 기록입니다.
+// Review records that close one week at a time, starting Monday, August 3.
 const start = Date.UTC(2026, 7, 3)
 const day = 86_400_000
 const visible = 6
 const date = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', timeZone: 'UTC' })
 
-// 주말에는 검토가 드뭅니다. 같은 날짜는 언제나 같은 값을 냅니다.
+// Reviews are rare on weekends. The same date always yields the same value.
 function reviews(index: number) {
   return index % 7 >= 5 ? index % 3 : Math.round(7 + 3 * Math.sin(index / 5) + 3 * Math.sin(index * 1.7))
 }
@@ -19,7 +19,7 @@ function reviews(index: number) {
 const last = computed(() => 1 + step)
 const first = computed(() => Math.max(0, last.value - visible + 1))
 const chart = computed(() => createChartData('calendar-heatmap', {
-  // 한 주가 마감되면 7일치가 새 주차 열로 붙고, 최근 6주를 넘으면 가장 오래된 주가 빠집니다.
+  // When a week closes, its 7 days attach as a new week column, and the oldest week drops once more than 6 recent weeks are shown.
   data: Array.from({ length: (last.value - first.value + 1) * 7 }, (_, offset) => {
     const index = first.value * 7 + offset
     return { date: start + index * day, value: reviews(index) }

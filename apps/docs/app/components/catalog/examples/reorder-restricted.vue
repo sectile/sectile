@@ -23,7 +23,7 @@ const canMove = ({ id, parentID }: { id: string; parentID: string | null }) => p
     keyboard-mode="preview"
     v-slot="{ getChildren, interaction, getPreviewState }"
   >
-    <div role="presentation" class="reorder-board" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr))">
+    <div role="presentation" class="reorder-board">
       <UITreeReorderDropTarget v-for="column in columns" :key="column" :parentID="column" :label="column" role="listitem" class="reorder-board__lane">
         <header class="reorder-board__heading">
           <strong>{{ column }}</strong>
@@ -53,6 +53,8 @@ const canMove = ({ id, parentID }: { id: string; parentID: string | null }) => p
 
 <style scoped>
 .reorder-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr));
   align-items: start;
   gap: var(--opus-space-md);
 }

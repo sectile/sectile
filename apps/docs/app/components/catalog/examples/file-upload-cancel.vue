@@ -1,23 +1,13 @@
 <script setup lang="ts">
-import { type FileUploadAdapter } from '@sectile/opus'
+import { createInternalPreviewHarness } from '~/utils/internal-preview-harness'
+import Example from '../sources/file-upload-cancel.vue'
 
-const file = new File(['로컬 예제 파일'], '회의록.txt', { type: 'text/plain' })
-const adapter: FileUploadAdapter<File, string> = ({ file }) => {
-  let timer: ReturnType<typeof setTimeout>
-  const result = new Promise<string>(resolve => {
-    timer = setTimeout(() => resolve(file.name), 5000)
-  })
-  return { result, dispose: () => clearTimeout(timer) }
-}
+// A slow mock upload leaves time to cancel it; the harness stops waiting when the request's signal aborts.
+const harness = createInternalPreviewHarness((file: File) => file.name, { settings: { delayMs: 5000 } })
 </script>
 
 <template>
-  <UIFileUpload :file="file" :adapter="adapter">
-    <template #upload>전송 시작</template>
-    <template #cancel>취소</template>
-    <template #status="{ status }">
-      <span v-if="status === 'canceled'" role="status">취소됨</span>
-      <span v-else-if="status === 'succeeded'" role="status">완료</span>
-    </template>
-  </UIFileUpload>
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
+    <Example :send="harness.read" />
+  </InternalExample>
 </template>

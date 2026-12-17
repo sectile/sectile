@@ -20,6 +20,6 @@ const { bindings: form } = defineFormHandlers({
     <UIFormField label="비밀번호" name="password" required>
       <UIPasswordField v-model="password" v-model:revealed="revealed" autocomplete="current-password" />
     </UIFormField>
-    <UIButton style="justify-self: end" type="submit" size="sm">로그인</UIButton>
+    <UIButton type="submit" size="sm">로그인</UIButton>
   </UIForm>
 </template>

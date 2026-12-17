@@ -13,7 +13,7 @@ const sections = [
 <template>
   <UITabs v-model="tab" :items="sections" :variant label="프로젝트 섹션">
     <template #panel>
-      <!-- 선택한 섹션의 본문을 이곳에 둡니다. -->
+      <!-- Place the selected section's content here. -->
       <WireframePlaceholder block size="lg" />
     </template>
   </UITabs>

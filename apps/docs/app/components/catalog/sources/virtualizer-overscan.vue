@@ -9,6 +9,7 @@ const virtualizerHandlers = defineComponentHandlers('Virtualizer', {
   },
 })
 
+// A hall of 120 rows with 24 seats each, labelled the way a ticket shows a seat.
 const columns = 24
 
 const rows = 120
@@ -21,15 +22,15 @@ const state = createDenseTrackGridLayout({
   ids,
 })
 
-const overscan = defineModel<boolean>('overscan', { default: false })
+const { overscan = false } = defineProps<{ overscan?: boolean }>()
 </script>
 
 <template>
   <UIVirtualizer :default-state="state" :strategy="trackGridLayoutStrategy"
-    :overscan="overscan ? 160 : 0" aria-label="버퍼 범위를 비교하는 좌석 배치" v-bind="virtualizerHandlers" v-slot="{ placements }">
+    :overscan="overscan ? 160 : 0" aria-label="공연장 좌석 배치" v-bind="virtualizerHandlers" v-slot="{ placements }">
     <UIVirtualizerSurface>
       <UIVirtualizerItem v-for="item in placements" :key="item.id" :placement="item" size="both">
-        R{{ Math.floor(Number(item.id) / columns) + 1 }} C{{ Number(item.id) % columns + 1 }}
+        {{ Math.floor(Number(item.id) / columns) + 1 }}열 {{ Number(item.id) % columns + 1 }}번
       </UIVirtualizerItem>
     </UIVirtualizerSurface>
   </UIVirtualizer>

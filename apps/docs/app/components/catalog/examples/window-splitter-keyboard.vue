@@ -5,7 +5,7 @@ const size = ref('34')
 </script>
 
 <template>
-  <UIWindowSplitter v-model="size" :page-step="5" label="두 패널의 너비 조정" style="min-block-size: 12rem">
+  <UIWindowSplitter class="example" v-model="size" :page-step="5" label="두 패널의 너비 조정">
     <template #before>
       <WireframePlaceholder block size="lg" />
     </template>
@@ -14,3 +14,9 @@ const size = ref('34')
     </template>
   </UIWindowSplitter>
 </template>
+
+<style scoped>
+.example {
+  min-block-size: 12rem;
+}
+</style>

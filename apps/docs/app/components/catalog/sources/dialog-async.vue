@@ -1,20 +1,18 @@
 <script setup lang="ts">
-import { defineFormHandlers, useOverlay, type AsyncWork } from '@sectile/opus'
+import { defineFormHandlers, useOverlay } from '@sectile/opus'
 import { useId } from 'vue'
+
+// Connect the request that stores the notice; it resolves with the saved message.
+const { save } = defineProps<{
+  save: (message: string, context: { signal: AbortSignal }) => Promise<string>
+}>()
 
 const saved = defineModel<string>('saved', { default: '12월 5일에 지급 예정액을 확인해 주세요.' })
 
 const formId = useId()
 
-// 열 때마다 저장된 문구를 본문의 data로 전달합니다.
+// Each opening passes the saved message to the body as its data.
 const dialog = useOverlay({ triggerInput: () => saved.value })
-
-const save: AsyncWork<string, string> = async (message, { signal }) => {
-  // 예제에서는 저장 요청을 흉내 냅니다.
-  await new Promise<void>(resolve => setTimeout(resolve, 900))
-  signal.throwIfAborted()
-  return message
-}
 
 const { bindings: form } = defineFormHandlers({
   async submit({ values }) {

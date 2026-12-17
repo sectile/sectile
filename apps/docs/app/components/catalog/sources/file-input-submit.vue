@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { defineFormHandlers } from '@sectile/opus'
+import { defineFormHandlers, type FileInput } from '@sectile/opus'
 
-const input = defineModel<InstanceType<typeof import('#components').UIFileInput> | null>('input', { default: null })
+const input = defineModel<InstanceType<typeof FileInput> | null>('input', { default: null })
 
 const submitted = defineModel<string>('submitted', { default: '' })
 

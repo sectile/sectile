@@ -18,6 +18,6 @@ const { bindings: form } = defineFormHandlers({
     <UIFormField label="포트폴리오 주소" name="link" required>
       <UIUrlField v-model="link" placeholder="https://example.com/portfolio" />
     </UIFormField>
-    <UIButton style="justify-self: end" type="submit" size="sm">프로필에 추가</UIButton>
+    <UIButton type="submit" size="sm">프로필에 추가</UIButton>
   </UIForm>
 </template>

@@ -3,6 +3,7 @@ import { createJavaScriptRegexEngine } from 'shiki/engine/javascript'
 import githubLight from 'shiki/themes/github-light-high-contrast.mjs'
 import githubDark from 'shiki/themes/github-dark-high-contrast.mjs'
 import type { ShikiTransformer } from 'shiki/types'
+import type { CodeLanguage } from './code-language.ts'
 import { trimTrailingCodeLines } from './code-line-normalization.ts'
 
 const grammars = {
@@ -11,24 +12,7 @@ const grammars = {
   shellscript: () => import('shiki/langs/shellscript.mjs'),
   typescript: () => import('shiki/langs/typescript.mjs'),
   vue: () => import('shiki/langs/vue.mjs'),
-}
-
-export type CodeLanguage = keyof typeof grammars
-
-const extensionLanguages: Readonly<Record<string, CodeLanguage>> = {
-  css: 'css',
-  json: 'json',
-  sh: 'shellscript',
-  ts: 'typescript',
-  vue: 'vue',
-}
-
-/** The grammar a file name's extension selects, or undefined for an extension without one. */
-export function codeLanguageOf(filename: string): CodeLanguage | undefined {
-  const dot = filename.lastIndexOf('.')
-  return dot < 0 ? undefined : extensionLanguages[filename.slice(dot + 1)]
-}
-
+} satisfies Record<CodeLanguage, () => Promise<unknown>>
 let highlighter: ReturnType<typeof createHighlighterCore> | undefined
 const languageLoads = new Map<CodeLanguage, Promise<void>>()
 

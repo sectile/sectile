@@ -13,6 +13,6 @@ const fullscreen = ref(true)
       <UISwitch v-model="downloadable" variant="outline" size="sm" label="다운로드" />
       <UISwitch v-model="fullscreen" variant="outline" size="sm" label="화면 채우기" />
     </template>
-    <Example v-model:downloadable="downloadable" v-model:fullscreen="fullscreen" />
+    <Example :downloadable :fullscreen />
   </InternalExample>
 </template>

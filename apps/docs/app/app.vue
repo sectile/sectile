@@ -113,7 +113,7 @@ useHead(() => ({
     lang: 'ko',
     'data-internal-theme': documentTheme.value,
     style: measuredScrollPadding.value !== undefined
-      ? `--internal-scroll-padding: ${measuredScrollPadding.value}px;`
+      ? `--internal-measured-scroll-padding: ${measuredScrollPadding.value}px;`
       : undefined,
   },
 }))
@@ -128,8 +128,7 @@ onMounted(() => { mounted.value = true })
   <template v-else>
   <a class="internal-skip" href="#internal-content">본문으로 건너뛰기</a>
   <UIDashboard v-model:sidebar-collapsed="sidebarCollapsed" collapsible-sidebar :variant="appearance.dashboard"
-    class="internal-dashboard"
-    :style="sidebarHeight === undefined ? undefined : { '--internal-sidebar-height': `${sidebarHeight}px` }">
+    class="internal-dashboard">
     <template #sidebar>
       <UIDashboardSidebar id="internal-section-sidebar" ref="sidebar" label="문서 탐색" class="internal-section-sidebar"
         toggle-placement="bottom" :toggle-button-style="docsHeaderButton">
@@ -151,7 +150,8 @@ onMounted(() => { mounted.value = true })
         </UIDashboardNavGroup>
       </UIDashboardSidebar>
     </template>
-    <UIDashboardPanel as="main" class="internal-main" sticky-header>
+    <UIDashboardPanel as="main" class="internal-main" sticky-header
+      :style="sidebarHeight === undefined ? undefined : { '--internal-sidebar-height': `${sidebarHeight}px` }">
       <template #header>
         <UIDashboardNavbar ref="navbar" class="internal-navbar">
           <nav aria-label="현재 위치" class="internal-location opus-control-text" data-opus-control-size="sm">
@@ -225,13 +225,32 @@ html,
   --opus-dashboard-bar-padding-inline: calc((var(--internal-navbar-size) - var(--opus-control-height-sm)) / 2);
 }
 
+/* The shell writes its measurements on the element that reads them. They do not inherit, so a new value restyles that
+   element instead of every element in the document, which took over a second on the largest pages. Chrome still restyled
+   the whole document when the measured padding replaced the stylesheet's estimate, but not when a measurement that both
+   values always take part in changed. The measurement covers the header's offset, so it is never below the estimate. */
+@property --internal-scroll-padding {
+  syntax: '*';
+  inherits: false;
+}
+
+@property --internal-measured-scroll-padding {
+  syntax: '*';
+  inherits: false;
+}
+
+@property --internal-sidebar-height {
+  syntax: '*';
+  inherits: false;
+}
+
 html {
   --internal-section-title-size: clamp(1.375rem, 1.15rem + 0.8vw, 1.625rem);
   --internal-section-title-weight: 750;
   --internal-section-title-tracking: -0.025em;
   --internal-example-title-size: var(--opus-font-size-lg);
   --internal-scroll-padding: var(--internal-header-size);
-  scroll-padding-block-start: var(--internal-scroll-padding);
+  scroll-padding-block-start: max(var(--internal-scroll-padding), var(--internal-measured-scroll-padding, 0px));
   scroll-padding-block-end: var(--opus-space-sm);
 }
 

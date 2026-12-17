@@ -6,6 +6,8 @@ import { ref } from 'vue'
 const { prepare } = defineProps<{ prepare: AsyncWork<string, string> }>()
 /** The file name of the selected report's last successful preparation. */
 const fileName = defineModel<string>('fileName')
+/** The selected report's last status, or undefined until it changes. */
+const status = defineModel<'pending' | 'succeeded' | 'failed' | 'canceled'>('status')
 const emit = defineEmits<{
   trace: [step: 'start' | 'succeeded' | 'failed' | 'canceled' | 'target', detail: string]
   'trace-reset': []
@@ -21,15 +23,17 @@ const selected = ref('summary')
 
 function observe(target: string, change: AsyncActionStatusChange<string>) {
   if (target !== selected.value) return
+  status.value = change.current === 'idle' ? 'canceled' : change.current
   fileName.value = change.current === 'succeeded' ? change.detail.result : undefined
-  const status = `${change.previous} → ${change.current} (${change.reason})`
-  if (change.current === 'succeeded') emit('trace', change.reason, `${status} / ${change.detail.result}`)
-  else if (change.current === 'failed') emit('trace', change.reason, `${status} / 보고서를 준비하지 못함`)
-  else emit('trace', change.reason, status)
+  const transition = `${change.previous} → ${change.current} (${change.reason})`
+  if (change.current === 'succeeded') emit('trace', change.reason, `${transition} / ${change.detail.result}`)
+  else if (change.current === 'failed') emit('trace', change.reason, `${transition} / 보고서를 준비하지 못함`)
+  else emit('trace', change.reason, transition)
 }
 
 function selectTarget(value: string) {
   if (value === selected.value) return
+  status.value = undefined
   fileName.value = undefined
   selected.value = value
   emit('trace-reset')
@@ -38,7 +42,7 @@ function selectTarget(value: string) {
 </script>
 
 <template>
-  <div class="opus-field action-events">
+  <div class="action-events">
     <UIRadioGroup :model-value="selected" :options="reports" label="이벤트를 받을 보고서" orientation="horizontal" @update:model-value="selectTarget" />
     <div class="action-events__reports">
       <UIAsyncAction v-for="report in reports" :key="report.value" :work="prepare"
@@ -62,7 +66,11 @@ function selectTarget(value: string) {
 </template>
 
 <style scoped>
-.action-events { inline-size: min(100%, 32rem); }
+.action-events {
+  display: grid;
+  gap: var(--opus-space-sm);
+  inline-size: min(100%, 32rem);
+}
 
 .action-events__reports {
   display: grid;

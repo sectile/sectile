@@ -61,5 +61,5 @@ const source: DataSource<InfiniteScrollRequest, void> = {
   background: var(--opus-color-surface);
 }
 .activity-log li { padding-block: var(--opus-space-xs); }
-.activity-actions { display: flex; justify-content: flex-end; }
+.activity-actions { display: flex; }
 </style>

@@ -11,6 +11,6 @@ const matchTrigger = ref(false)
     <template #header>
       <UISwitch v-model="matchTrigger" variant="outline" size="sm" label="트리거와 같은 폭" />
     </template>
-    <Example v-model:match-trigger="matchTrigger" />
+    <Example :match-trigger />
   </InternalExample>
 </template>

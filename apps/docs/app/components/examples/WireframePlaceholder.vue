@@ -26,7 +26,8 @@ defineProps<{ block?: boolean; size?: 'sm' | 'lg' }>()
   block-size: auto;
   aspect-ratio: 16 / 9;
   border: 1px solid var(--opus-color-divider);
-  border-radius: var(--opus-radius-sm);
+  /* Inside a card, follow the card's inner corner. */
+  border-radius: var(--opus-card-inner-radius, var(--opus-radius-sm));
   background-color: var(--opus-color-surface-muted);
   background-image: repeating-linear-gradient(
     135deg,

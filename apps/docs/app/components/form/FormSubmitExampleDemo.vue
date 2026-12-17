@@ -22,23 +22,9 @@ const { schema, bindings: form } = defineFormHandlers({
     <UIFormField name="name" label="이름" required>
       <UITextField />
     </UIFormField>
-    <div class="example-actions example-actions--column-gap-md">
+    <UIFormActions>
       <UIFormReset size="sm">초기화</UIFormReset>
       <UIFormSubmit size="sm">제출</UIFormSubmit>
-    </div>
+    </UIFormActions>
   </UIForm>
 </template>
-
-<style scoped>
-.example-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--opus-space-sm);
-}
-
-.example-actions--column-gap-md {
-  column-gap: var(--opus-space-md);
-}
-</style>

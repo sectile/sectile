@@ -5,8 +5,8 @@ import { computed, watchEffect } from 'vue'
 const { step = 0 } = defineProps<{ step?: number }>()
 const label = defineModel<string>('label')
 
-// 운영 시간(09:00–17:00) 동안 매시 집계하는 좌석 구역 이용자입니다.
-// 붐비는 지점이 좌석 배치 위를 천천히 옮겨 다니고, 같은 집계 차수는 언제나 같은 값을 냅니다.
+// Visitors per seating zone, counted hourly during opening hours (09:00 to 17:00).
+// The busy spot drifts slowly across the seating plan; the same count always gives the same values.
 const chart = computed(() => {
   const column = 1.5 + 1.6 * Math.sin(step * 0.9)
   const row = 1 + 1.1 * Math.sin(step * 0.55 + 1)

@@ -1,5 +1,5 @@
 <script lang="ts">
-export const original = 'Design system release'
+export const original = 'Haru Note 2.4 업데이트 안내'
 </script>
 
 <script setup lang="ts">

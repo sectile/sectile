@@ -5,13 +5,13 @@ import { computed, watchEffect } from 'vue'
 const { step = 0 } = defineProps<{ step?: number }>()
 const label = defineModel<string>('label')
 
-// 8월 3일 월요일부터 하루씩 들어오는 작업 기록입니다.
+// Work records that arrive one day at a time, starting Monday, August 3.
 const start = Date.UTC(2026, 7, 3)
 const day = 86_400_000
 const visible = 35
 const date = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', timeZone: 'UTC' })
 
-// 여덟 날에 세 번꼴로 같은 작업이 두 번 집계되어 평소의 두 배로 들어옵니다.
+// About three days in eight, the same work is counted twice and comes in at double the usual amount.
 const duplicated = (index: number) => index * 3 % 8 < 3
 function completed(index: number) {
   const count = index % 7 >= 5 ? 3 + index % 4 : Math.round(12 + 4 * Math.sin(index / 4) + 3 * Math.sin(index * 1.3))
@@ -21,7 +21,7 @@ function completed(index: number) {
 const last = computed(() => 20 + step)
 const first = computed(() => Math.max(0, last.value - visible + 1))
 const chart = computed(() => createChartData('calendar-heatmap', {
-  // 중복이 확인되면 다음 기록부터 그날을 비웁니다. 남은 날짜는 같은 요일과 주차에 머뭅니다.
+  // Once a duplicate is confirmed, that day is cleared from the next record on. Remaining dates stay in the same weekday and week.
   data: Array.from({ length: last.value - first.value + 1 }, (_, offset) => first.value + offset)
     .filter(index => !duplicated(index) || index === last.value)
     .map(index => ({ date: start + index * day, value: completed(index) })),

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-type TimeValue = InstanceType<typeof import('#components').UITimeField>['$props']['modelValue']
+import { type TimeValue } from '@sectile/opus'
 
-const value = defineModel<TimeValue>('value', { default: () => ({ hour: 14, minute: 30, second: 0, millisecond: 0 }) })
+const value = defineModel<TimeValue | null>('value', { default: () => ({ hour: 14, minute: 30, second: 0, millisecond: 0 }) })
 </script>
 
 <template>

@@ -24,9 +24,9 @@ watch([step, running], ([value, playing], _, onCleanup) => {
   <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
       <UIButton size="sm" variant="outline" :disabled="running" @click="step++">집계 추가</UIButton>
-      <InternalChartPlayback v-model:running="running" v-model:rate="playbackRate" />
+      <InternalChartPlayback v-model:running="running" v-model:rate="playbackRate" :interval="700" @tick="step++" />
     </template>
-    <Example v-model:step="step" :running :playback-rate="playbackRate" />
+    <Example :step />
     <template #footer>
       <output :aria-live="running ? 'off' : 'polite'">{{ latest.hour }}에 {{ latest.count }}건 집계 중</output>
     </template>

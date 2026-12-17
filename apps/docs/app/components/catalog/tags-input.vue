@@ -12,7 +12,7 @@ const reorderable = ref(false)
     <template #header>
       <UISwitch variant="outline" v-model="reorderable" size="sm" label="순서 바꾸기" />
     </template>
-    <Example v-model:reorderable="reorderable" v-model:tags="tags" />
+    <Example :reorderable v-model:tags="tags" />
     <template #footer><output>{{ tags.length ? `태그 ${tags.length}개 (${tags.join(", ")})` : "등록한 태그 없음" }}</output></template>
   </InternalExample>
 </template>

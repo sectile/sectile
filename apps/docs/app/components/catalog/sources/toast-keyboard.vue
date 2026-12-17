@@ -2,7 +2,7 @@
 import type { ToastProviderSlotProps } from '@sectile/opus'
 import { X } from '@lucide/vue'
 
-const closeOnEscape = defineModel<boolean>('closeOnEscape', { default: true })
+const { closeOnEscape = true } = defineProps<{ closeOnEscape?: boolean }>()
 
 let nextID = 0
 

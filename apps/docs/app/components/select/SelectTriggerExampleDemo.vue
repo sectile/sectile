@@ -8,7 +8,7 @@ const options = [
 
 const order = ref<string | null>('recent')
 
-const soft = defineModel<boolean>('soft', { default: false })
+const { soft = false } = defineProps<{ soft?: boolean }>()
 </script>
 
 <template>

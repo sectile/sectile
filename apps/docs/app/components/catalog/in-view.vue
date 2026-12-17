@@ -7,7 +7,7 @@ const photos = [
 </script>
 
 <template>
-  <section class="photo-story opus-scrollbar" aria-label="봄꽃 사진 모음" tabindex="0">
+  <section class="photo-story" aria-label="봄꽃 사진 모음" tabindex="0">
     <header class="photo-story__intro">
       <strong>봄꽃 가까이 보기</strong>
     </header>
@@ -28,6 +28,9 @@ const photos = [
   inline-size: min(100%, 26rem);
   block-size: 16rem;
   overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--opus-scrollbar-thumb) var(--opus-scrollbar-track);
+  scrollbar-gutter: stable;
   border: 1px solid var(--opus-color-border);
   border-radius: var(--opus-radius-md);
   background-color: var(--opus-color-surface);

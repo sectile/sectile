@@ -6,7 +6,7 @@ const selectedColor = ref('#4168be')
 
 <template>
   <UIColorPicker label="강조 색상" v-model="selectedColor" allow-alpha>
-    <div class="opus-color-sample"><UIColorPickerSwatch role="img" /><UIColorPickerValueText /></div>
+    <UIColorPickerSample><UIColorPickerSwatch role="img" /><UIColorPickerValueText /></UIColorPickerSample>
     <UIColorPickerAlphaSlider aria-label="불투명도" />
   </UIColorPicker>
 </template>

@@ -24,17 +24,20 @@ export default defineNuxtConfig({
   ],
   // Set NUXT_PUBLIC_SITE_URL where the site is deployed; without it, pages have no canonical URL or sitemap.
   runtimeConfig: { public: { siteUrl: '' } },
+  // Links prefetch a page's payload and scripts when pointed at or focused. Prefetching every visible link made each page
+  // fetch about twenty payloads after load, among them the component index's thumbnails of about 800 kB.
+  experimental: { defaults: { nuxtLink: { prefetchOn: { visibility: false, interaction: true } } } },
   hooks: {
     'build:manifest'(manifest) {
       for (const [id, asset] of Object.entries(manifest)) {
+        // A prerendered page would otherwise hint every chunk its modules can import later. The example registries reach
+        // about a thousand chunks, which the browser fetched after every component page loaded. Chunks load when imported.
+        asset.prefetch = false
         if (!asset.isDynamicEntry || !asset.module) continue
         const catalogExample = id.startsWith('components/catalog/examples/')
         const formExample = id.startsWith('components/form/') && !id.startsWith('components/form/FormSubmitExample.vue')
-        if (catalogExample || formExample) {
-          // Keep the styles for prerendered markup and fetch the script when the example loads.
-          asset.preload = false
-          asset.prefetch = false
-        }
+        // Keep the styles for prerendered markup and fetch the script when the example loads.
+        if (catalogExample || formExample) asset.preload = false
       }
     },
   },

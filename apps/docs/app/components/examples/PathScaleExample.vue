@@ -16,7 +16,7 @@ const cut = ref<string | null>('arch')
       <UISelect v-model="cut" label="재단 경로" :options="cuts" size="sm" :clearable="false" />
       <UISwitch v-model="calibrated" :label="`${calibratedLength} ${calibratedUnit}로 환산`" size="sm" variant="outline" />
     </template>
-    <Example v-model:cut="cut" :calibrated />
+    <Example :cut :calibrated />
     <template #footer>
       <output>{{ calibrated ? `0–${calibratedLength} ${calibratedUnit}` : "시작 0, SVG 좌표 단위" }}</output>
     </template>

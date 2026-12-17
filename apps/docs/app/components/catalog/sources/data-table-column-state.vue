@@ -23,6 +23,20 @@ const { rows } = defineProps<{ rows: readonly Row[] }>()
 const columnState = defineModel<ColumnState>('columnState', { default: () => structuredClone(initialState) })
 const columnSizeState = defineModel<Record<string, number>>('columnSizeState', { default: () => ({ ...initialSizes }) })
 
+// What the application saved, as it would keep it in storage; null until the first save.
+const saved = defineModel<string | null>('saved', { default: null })
+
+function save() {
+  saved.value = JSON.stringify({ state: columnState.value, sizes: columnSizeState.value })
+}
+
+function restore() {
+  if (saved.value === null) return
+  const next = JSON.parse(saved.value) as { state: ColumnState; sizes: Record<string, number> }
+  columnState.value = next.state
+  columnSizeState.value = next.sizes
+}
+
 const schema = { columns: [{ id: 'title', minSize: 120, maxSize: 320 }, { id: 'author', size: 120 }, { id: 'branch', size: 160 }] }
 const access = { kind: 'page', page: 1, itemsPerPage: 25, cursor: null } as const
 const result = { rows, matchingLeafCount: rows.length }
@@ -42,6 +56,10 @@ const DataTable = createDataTableComponents(table)
 </script>
 
 <template>
+  <div class="column-state-actions">
+    <UIButton size="sm" variant="outline" @click="save">현재 열 상태 저장</UIButton>
+    <UIButton size="sm" variant="outline" :disabled="saved === null" @click="restore">저장한 상태로 복원</UIButton>
+  </div>
   <div data-opus-tabular-scroll tabindex="0" role="region" aria-label="열 상태 표 스크롤 영역">
     <DataTable.Provider>
       <DataTable.Root aria-label="열 상태" v-slot="{ columns }">
@@ -60,3 +78,12 @@ const DataTable = createDataTableComponents(table)
     </DataTable.Provider>
   </div>
 </template>
+
+<style scoped>
+.column-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--opus-space-sm);
+  margin-block-end: var(--opus-space-sm);
+}
+</style>

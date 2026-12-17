@@ -11,9 +11,9 @@ const formats = {
   digital: { width: 420, height: 300, unit: 'px', pixelsPerUnit: 1, step: 10 },
 }
 const starterObjects = [
-  { id: 'block', name: '블록 1', x: 60, y: 54, width: 120, height: 68 },
-  { id: 'circle', name: '블록 2', x: 250, y: 62, width: 88, height: 88 },
-  { id: 'bar', name: '블록 3', x: 118, y: 184, width: 172, height: 62 },
+  { id: 'block', name: '공연 제목', x: 60, y: 54, width: 120, height: 68 },
+  { id: 'circle', name: '극단 로고', x: 250, y: 62, width: 88, height: 88 },
+  { id: 'bar', name: '예매 안내', x: 118, y: 184, width: 172, height: 62 },
 ]
 const zoomLimits = { min: 25, max: 160 }
 

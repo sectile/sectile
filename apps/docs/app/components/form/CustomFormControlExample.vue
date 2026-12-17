@@ -16,7 +16,7 @@ const message = ref('')
       <UISwitch v-model="readonly" label="읽기 전용" size="sm" variant="outline" />
       <UISwitch v-model="disabled" label="비활성" size="sm" variant="outline" />
     </template>
-    <Example v-model:readonly="readonly" v-model:disabled="disabled" v-model:message="message" />
+    <Example :readonly :disabled v-model:message="message" />
     <template #footer><output>{{ message }}</output></template>
   </InternalExample>
 </template>

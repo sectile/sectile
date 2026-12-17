@@ -16,7 +16,7 @@ const readonly = ref(false)
       <UISwitch variant="outline" v-model="clearable" size="sm" label="clearable" />
       <UISwitch variant="outline" v-model="readonly" size="sm" label="readonly" />
     </template>
-    <Example v-model:clearable="clearable" v-model:readonly="readonly" v-model:density="density" />
+    <Example :clearable :readonly v-model:density="density" />
     <template #footer><output>{{ options.find(option => option.value === density)?.label ?? "선택 없음" }}</output></template>
   </InternalExample>
 </template>

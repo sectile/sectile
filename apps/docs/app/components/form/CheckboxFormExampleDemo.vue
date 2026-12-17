@@ -15,6 +15,6 @@ const { bindings: form } = defineFormHandlers({
     <UIFormField name="notifications">
       <UICheckbox label="이메일 알림" />
     </UIFormField>
-    <UIButton style="justify-self: end" type="submit" size="sm">제출</UIButton>
+    <UIButton type="submit" size="sm">제출</UIButton>
   </UIForm>
 </template>

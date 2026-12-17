@@ -8,14 +8,13 @@ export function formatMinute(time: number) {
 </script>
 
 <script setup lang="ts">
-import { computed, onMounted, watch } from 'vue'
+import { computed } from 'vue'
 
-const { running = true, playbackRate = 1 } = defineProps<{ running?: boolean; playbackRate?: number }>()
-
-const minute = defineModel<number>('minute', { default: 0 })
+// Minutes since 09:00 of the oldest column; the window moves one column per minute.
+const { minute = 0 } = defineProps<{ minute?: number }>()
 
 const columns = computed(() => Array.from({ length: windowSize }, (_, offset) => {
-  const time = minute.value + offset
+  const time = minute + offset
   return { time, label: formatMinute(time) }
 }))
 
@@ -26,15 +25,6 @@ const readings = computed(() => regions.flatMap((region, index) => columns.value
   const burst = 53 * Math.exp(-((time % 28 - 9 - index * 2) ** 2) / 12)
   return { id: `${region}-${time}`, region, label, retries: Math.round(3 + wave + burst) }
 })))
-
-
-onMounted(() => {
-  watch([() => running, () => playbackRate], ([active, rate], _, onCleanup) => {
-    if (!active) return
-    const timer = setInterval(() => { minute.value++ }, 800 / rate)
-    onCleanup(() => clearInterval(timer))
-  }, { immediate: true })
-})
 </script>
 
 <template>

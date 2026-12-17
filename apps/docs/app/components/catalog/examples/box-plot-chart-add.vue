@@ -5,7 +5,7 @@ import { computed, watchEffect } from 'vue'
 const { step = 0 } = defineProps<{ step?: number }>()
 const label = defineModel<string>('label')
 
-// 한 단계마다 시험 환경 하나의 측정이 끝납니다. 같은 환경은 언제나 같은 분포를 냅니다.
+// Each step finishes measuring one test environment; the same environment always gives the same distribution.
 const environments = ['데스크톱', '휴대전화', '태블릿', '키오스크', '스마트 TV', '저사양 노트북', '구형 휴대전화', '차량 디스플레이', '사내 단말', '전자책 단말']
 function summary(index: number) {
   const median = Math.round(45 + 18 * Math.sin(index * 1.9) + 8 * Math.sin(index * 0.7))
@@ -16,7 +16,7 @@ function summary(index: number) {
   ] as const
 }
 
-// 최근 다섯 환경을 비교하고, 더 들어오면 가장 먼저 측정한 환경을 내립니다.
+// Compare the latest five environments; when more arrive, the first measured one leaves.
 const recent = 5
 const last = computed(() => step + 1)
 const first = computed(() => Math.max(0, last.value - recent + 1))

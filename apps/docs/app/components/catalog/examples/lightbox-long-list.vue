@@ -44,10 +44,11 @@ const observationMedia = [
   }
 ] as const
 
+// The same four subjects recorded every day for twenty days from April 1.
 const items = Array.from({ length: 20 }, (_, batch) =>
   observationMedia.map((item, index) => {
     const position = batch * observationMedia.length + index + 1
-    return { ...item, id: `${item.id}-${position}`, label: `${item.label} ${position}` }
+    return { ...item, id: `${item.id}-${position}`, label: `${item.label}, 4월 ${batch + 1}일` }
   }),
 ).flat()
 </script>

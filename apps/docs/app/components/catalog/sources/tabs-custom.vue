@@ -18,7 +18,7 @@ const unread: Record<string, number> = { inbox: 12, drafts: 3 }
       <UIBadge v-if="unread[item.value]" tone="accent">{{ unread[item.value] }}</UIBadge>
     </template>
     <template #panel>
-      <!-- 선택한 편지함의 메일 목록을 이곳에 둡니다. -->
+      <!-- Place the selected mailbox's message list here. -->
       <WireframePlaceholder block size="lg" />
     </template>
   </UITabs>

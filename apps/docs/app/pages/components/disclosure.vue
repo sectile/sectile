@@ -17,6 +17,7 @@ definePageMeta({
 })
 
 const unmountOnExit = ref(false)
+const rendered = ref(false)
 </script>
 
 <template>
@@ -37,7 +38,8 @@ const unmountOnExit = ref(false)
         <template #header>
           <UISwitch v-model="unmountOnExit" label="접힌 뒤 본문 제거" size="sm" variant="outline" />
         </template>
-        <DisclosureContentExample :unmount-on-exit="unmountOnExit" />
+        <DisclosureContentExample v-model:rendered="rendered" :unmount-on-exit="unmountOnExit" />
+        <template #footer><output>본문 {{ rendered ? "렌더링됨" : "렌더링되지 않음" }}</output></template>
       </InternalExample>
     </InternalExampleSection>
     <InternalExampleSection id="composition-and-extension" title="조합과 확장">

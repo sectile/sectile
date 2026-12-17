@@ -17,7 +17,7 @@ const view = ref('shelf')
         <UISelect v-model="view" :options="views" :aria-labelledby="labelId" size="sm" />
       </InternalExampleControl>
     </template>
-    <Example v-model:view="view" />
+    <Example :view />
     <template #footer>
       <output aria-live="polite">{{ view === 'shelf' ? '서가 위치 프리셋: 청구기호, 도서명, 분류, 소장 도서관' : '대출 현황 프리셋: 도서명, 대출 상태, 반납 예정일, 누적 대출' }}</output>
     </template>

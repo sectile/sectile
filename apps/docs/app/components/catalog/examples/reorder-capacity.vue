@@ -18,7 +18,7 @@ const nodes = ref<readonly { id: string; parentID: string | null }[]>([
     label="정원이 있는 검토 보드" keyboard-mode="preview"
     v-slot="{ getChildren, interaction, getPreviewState }"
   >
-    <div role="presentation" class="reorder-board" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr))">
+    <div role="presentation" class="reorder-board">
       <UITreeReorderDropTarget v-for="lane in lanes" :key="lane" :parentID="lane" :label="lane" role="listitem" class="reorder-board__lane">
         <header class="reorder-board__heading">
           <strong>{{ lane }}</strong>
@@ -41,6 +41,8 @@ const nodes = ref<readonly { id: string; parentID: string | null }[]>([
 
 <style scoped>
 .reorder-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr));
   align-items: start;
   gap: var(--opus-space-md);
 }

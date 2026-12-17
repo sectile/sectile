@@ -84,8 +84,7 @@ const number = new Intl.NumberFormat('ko-KR')
 .example-surface__bar {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
+  align-items: baseline;
   gap: var(--opus-space-sm) var(--opus-space-md);
   min-block-size: var(--opus-control-height-sm);
   padding-inline: var(--opus-space-xs);

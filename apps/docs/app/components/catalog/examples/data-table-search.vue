@@ -24,11 +24,9 @@ const status = ref<InternalTabularStatus>('not-loaded')
 <template>
   <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
-      <UISearchField v-model="search" label="도서 검색" size="sm" placeholder="도서명이나 저자" />
-      <UISwitch v-model="enabled" label="검색 적용" size="sm" variant="outline" />
       <InternalPreviewControls :harness />
     </template>
-    <Example v-model:matching="matching" v-model:status="status" :source="harness.read" :initial-view :search :enabled />
+    <Example v-model:search="search" v-model:enabled="enabled" v-model:matching="matching" v-model:status="status" :source="harness.read" :initial-view />
     <template #footer>
       <output aria-live="polite">{{ status === 'ready' && matching !== undefined ? (search.trim() && enabled ? `${titles.length.toLocaleString('ko-KR')}권 중 ${matching.toLocaleString('ko-KR')}권이 검색어와 맞습니다` : `${titles.length.toLocaleString('ko-KR')}권 모두 표시합니다`) : internalTabularStatusLabels[status] }}</output>
     </template>

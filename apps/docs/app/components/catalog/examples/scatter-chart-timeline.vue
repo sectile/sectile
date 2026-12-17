@@ -6,7 +6,7 @@ const { step = 0 } = defineProps<{ step?: number }>()
 const label = defineModel<string>('label')
 
 const services = ['검색', '결제', '주문', '알림']
-// 서비스마다 부하가 다른 주기로 오르내립니다. 부하가 높을수록 요청이 많고 응답이 느려지며 가용성이 떨어집니다.
+// Each service's load rises and falls on its own cycle. Higher load means more requests, slower responses and lower availability.
 function load(service: number) {
   return 0.5 + 0.32 * Math.sin(step * 0.7 + service * 1.6) + 0.15 * Math.sin(step * 1.9 + service)
 }

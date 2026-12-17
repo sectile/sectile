@@ -11,7 +11,8 @@ const layers = [
     scene: 'foundation',
     items: [
       { title: '디자인 토큰 살펴보기', path: docsTopics.design.path, icon: Palette, description: '색상, 여백, 글꼴 같은 공통 스타일을 정합니다.' },
-      { title: '앱 Provider 연결하기', path: '/components/app-provider', icon: Layers, description: '테마, 포털, 알림과 확인창을 앱에 연결합니다.' },    ],
+      { title: '앱 Provider 연결하기', path: '/components/app-provider', icon: Layers, description: '테마, 포털, 알림과 확인창을 앱에 연결합니다.' },
+    ],
   },
   {
     title: '화면 구성',

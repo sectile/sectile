@@ -8,8 +8,8 @@ const label = defineModel<string>('label')
 const visible = 6
 const incomes = ['상품 매출', '보너스', '광고 수익', '구독료', '제휴 수익', '이자 수익']
 const expenses = ['수수료', '운송비', '포장비', '광고비', '반품 처리', '보관료']
-// 잔액이 일정 범위 안에서 오르내리도록 정산마다 반영 후 잔액을 먼저 정하고, 직전 잔액과의 차이를 증감으로 씁니다.
-// 잔액의 홀짝을 번갈아 두어 증감이 0인 정산은 생기지 않습니다.
+// To keep the balance within a range, each settlement picks its resulting balance first and uses the difference from the previous one as its change.
+// Balances alternate between odd and even, so no settlement has a zero change.
 const balance = (index: number) => 2 * Math.round(30 + 12 * Math.sin(index * 0.8) + 6 * Math.sin(index * 2.1)) + Math.abs(index % 2)
 function settlement(index: number) {
   const delta = balance(index) - balance(index - 1)
@@ -18,7 +18,7 @@ function settlement(index: number) {
 
 const last = computed(() => 1 + step)
 const first = computed(() => Math.max(0, last.value - visible + 1))
-// 최근 여섯 건만 보여 주고, 화면에서 빠진 정산은 시작 잔액으로 이월합니다.
+// Show only the latest six settlements; the ones that leave carry over into the opening balance.
 const opening = computed(() => balance(first.value - 1))
 const chart = computed(() => createChartData('waterfall', {
   data: [

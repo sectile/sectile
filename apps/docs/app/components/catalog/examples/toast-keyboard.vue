@@ -12,6 +12,6 @@ const closeOnEscape = ref(true)
         <template #label><kbd>Escape</kbd>로 닫기</template>
       </UISwitch>
     </template>
-    <Example v-model:close-on-escape="closeOnEscape" />
+    <Example :close-on-escape />
   </InternalExample>
 </template>

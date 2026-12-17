@@ -9,17 +9,15 @@ const thumbs = ['시작값', '끝값']
 
 const values = ref(['120', '340'])
 
-const orientation = defineModel<string | null>('orientation', { default: 'horizontal' })
-
-const rightToLeft = defineModel<boolean>('rightToLeft', { default: false })
+const { orientation = 'horizontal', rightToLeft = false } = defineProps<{ orientation?: string | null; rightToLeft?: boolean }>()
 
 const attributes = computed(() => ({
   min: '50',
   max: '500',
   step: '10',
   label: '선택 범위',
-  orientation: orientations.find(value => value === orientation.value),
-  direction: rightToLeft.value ? 'rtl' as const : undefined,
+  orientation: orientations.find(value => value === orientation),
+  direction: rightToLeft ? 'rtl' as const : undefined,
 }))
 </script>
 

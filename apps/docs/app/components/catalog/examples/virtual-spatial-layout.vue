@@ -10,9 +10,9 @@ const compact = ref(false)
     <template #header>
       <UISwitch v-model="compact" variant="outline" size="sm" label="4열로 배치" />
     </template>
-    <Example v-model:compact="compact" />
+    <Example :compact />
     <template #footer>
-      <output>{{ compact ? '4열 배치' : '8열 배치' }} (구역 {{ stationCount }}개)</output>
+      <output>{{ compact ? '4열 배치' : '8열 배치' }} (점검할 곳 {{ stationCount }}곳)</output>
     </template>
   </InternalExample>
 </template>

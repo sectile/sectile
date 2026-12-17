@@ -1,5 +1,5 @@
 import type { Component } from 'vue'
-import { catalogPreviews } from '#build/docs-catalog-previews.js'
+import { catalogExampleSets, type CatalogExampleSet } from '#build/docs-catalog-examples.js'
 import { componentGuidePreviewFraming, type GuidePreviewFraming } from './guide-preview-framing'
 import { layoutExamples, type LayoutExample } from './layout-examples'
 
@@ -9,35 +9,16 @@ export type GuidePreview = { load: PreviewLoader } & (
   | { framing?: Exclude<GuidePreviewFraming, 'layout'>; previewProps?: { slug: string } }
 )
 
-const catalogExamplePreviews = import.meta.glob<{ default: Component }>([
-  '../components/catalog/*.vue', '../components/catalog/examples/*.vue', '../components/catalog/sources/*.vue',
-])
+// Groups draw a static scene where a prerendered thumbnail cannot show the representative example as it is, such as
+// an open popup or a measured viewport. Every other thumbnail renders the representative example itself.
 const guidePreviewGroups: readonly { slugs: readonly string[]; load: PreviewLoader }[] = [
   {
-    slugs: ['button', 'icon-button', 'interval-action-button', 'toggle-button', 'anchor', 'copy-to-clipboard', 'async-action', 'primitive'],
-    load: () => import('../components/guide-index/GuideActionPreviews.vue'),
-  },
-  {
-    slugs: ['text-field', 'password-field', 'email-field', 'url-field', 'tel-field', 'search-field',
-      'editable', 'pin-input', 'tags-input', 'number-field', 'spin-button', 'quantity-field',
-      'slider', 'multi-thumb-slider', 'file-input', 'file-upload', 'form'],
-    load: () => import('../components/guide-index/GuideInputPreviews.vue'),
-  },
-  {
-    slugs: ['checkbox', 'switch', 'select', 'rating', 'combobox', 'cascade-select', 'tree-select'],
+    slugs: ['combobox', 'cascade-select', 'tree-select'],
     load: () => import('../components/guide-index/GuideSelectionPreviews.vue'),
-  },
-  {
-    slugs: ['date-field', 'date-range-field', 'time-range-field', 'date-time-field', 'date-time-range-field'],
-    load: () => import('../components/guide-index/GuideDateTimePreviews.vue'),
   },
   {
     slugs: ['menu', 'menu-button', 'menubar', 'context-menu', 'dialog', 'alert-dialog', 'drawer', 'sheet', 'confirm-provider'],
     load: () => import('../components/guide-index/GuideOverlayPreviews.vue'),
-  },
-  {
-    slugs: ['spinner', 'progress', 'meter', 'timer'],
-    load: () => import('../components/guide-index/GuideStatusPreviews.vue'),
   },
   {
     slugs: ['virtual-list', 'virtual-spatial', 'virtualizer'],
@@ -51,12 +32,22 @@ const guidePreviewGroups: readonly { slugs: readonly string[]; load: PreviewLoad
     slugs: ['file-list', 'lightbox'],
     load: () => import('../components/guide-index/GuideMediaPreviews.vue'),
   },
-  {
-    slugs: ['toolbar', 'description-list'],
-    load: () => import('../components/guide-index/GuideContentPreviews.vue'),
-  },
 ]
+// Pages outside the catalog name their representative example here, as do catalog pages whose thumbnail shows it open.
+// Other catalog pages resolve theirs by slug.
 const guideExampleOverrides: Readonly<Partial<Record<string, PreviewLoader>>> = {
+  button: () => import('../components/examples/ButtonExampleDemo.vue'),
+  'icon-button': () => import('../components/examples/IconButtonShapes.vue'),
+  'interval-action-button': () => import('../components/examples/IntervalActionButtonDemo.vue'),
+  'toggle-button': () => import('../components/examples/ButtonToggleExampleDemo.vue'),
+  'text-field': () => import('../components/examples/TextFieldExample.vue'),
+  form: () => import('../components/form/FormSubmitExample.vue'),
+  checkbox: () => import('../components/examples/CheckboxExample.vue'),
+  switch: () => import('../components/examples/SwitchExample.vue'),
+  select: () => import('../components/select/SelectBasicExample.vue'),
+  spinner: () => import('../components/examples/SpinnerExample.vue'),
+  progress: () => import('../components/examples/ProgressExample.vue'),
+  'description-list': () => import('../components/examples/DescriptionListExample.vue'),
   disclosure: () => import('../components/examples/DisclosureExample.vue'),
   'radio-group': () => import('../components/examples/RadioGroupExample.vue'),
   ruler: () => import('../components/examples/RulerScaleExampleDemo.vue'),
@@ -65,7 +56,6 @@ const guideExampleOverrides: Readonly<Partial<Record<string, PreviewLoader>>> = 
   'path-scale': () => import('../components/examples/PathScaleExampleDemo.vue'),
   'coordinate-axes': () => import('../components/examples/CoordinateAxesExampleDemo.vue'),
   'status-bar': () => import('../components/examples/StatusBarTextExample.vue'),
-  'command-palette': () => import('../components/guide-index/GuideCommandPalettePreview.vue'),
   'time-field': () => import('../components/guide-index/GuideTimePickerPreview.vue'),
   toast: () => import('../components/guide-index/GuideToastPreview.vue'),
 }
@@ -74,15 +64,29 @@ export function layoutGuidePreview({ load, previewProps }: LayoutExample): Guide
   return { load, framing: 'layout', previewProps }
 }
 
-export function catalogPreviewFiles(slug: string) {
-  return catalogPreviews[slug] ?? { preview: `${slug}.vue`, source: `${slug}.vue` }
+function catalogExampleSet(slug: string) {
+  const load = catalogExampleSets[slug]
+  if (!load) throw new Error(`Missing catalog example: ${slug}`)
+  return load
+}
+
+function catalogComponent(slug: string, select: (set: CatalogExampleSet) => (() => Promise<Component>) | undefined): PreviewLoader {
+  const loadSet = catalogExampleSet(slug)
+  return async () => {
+    const load = select(await loadSet())
+    if (!load) throw new Error(`Missing catalog example: ${slug}`)
+    return { default: await load() }
+  }
 }
 
 export function catalogExamplePreview(slug: string): PreviewLoader {
   if (slug === 'window-splitter') return () => import('../components/examples/WindowSplitterCodeExample.vue')
-  const load = catalogExamplePreviews[`../components/catalog/${catalogPreviewFiles(slug).preview}`]
-  if (!load) throw new Error(`Missing catalog example: ${slug}`)
-  return load
+  return catalogComponent(slug, set => set.preview)
+}
+
+/** Loads the copyable source of a component guide's representative example. */
+export async function catalogExampleSource(slug: string) {
+  return (await catalogExampleSet(slug)()).source()
 }
 
 export function guidePreview(slug: string): GuidePreview {
@@ -90,9 +94,7 @@ export function guidePreview(slug: string): GuidePreview {
   if (layout) return layoutGuidePreview(layout)
 
   const framing = componentGuidePreviewFraming(slug)
-  if (framing === 'chart') {
-    return { load: catalogExamplePreviews[`../components/catalog/${catalogPreviewFiles(slug).source}`]!, framing }
-  }
+  if (framing === 'chart') return { load: catalogComponent(slug, set => set.thumbnail), framing }
   const group = guidePreviewGroups.find(previews => previews.slugs.includes(slug))
   if (group) return { load: group.load, framing, previewProps: { slug } }
 

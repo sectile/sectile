@@ -28,6 +28,6 @@ const { bindings: handlers } = defineFormHandlers({
       <UITextField v-model="text" />
     </UIFormField>
     <UIFormSummary />
-    <UIFormSubmit style="justify-self: end">저장</UIFormSubmit>
+    <UIFormSubmit>저장</UIFormSubmit>
   </UIForm>
 </template>

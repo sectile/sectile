@@ -1,21 +1,26 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import Example from '../sources/time-picker-portal.vue'
 
-const time = ref({ hour: 9, minute: 30, second: 0, millisecond: 0 })
 const portal = ref(false)
 </script>
 
 <template>
-  <div class="opus-field">
-    <UISwitch v-model="portal" label="포털 사용" />
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
+      <UISwitch v-model="portal" variant="outline" size="sm" label="포털 사용" />
+    </template>
+    <!-- The dashed boundary clips its content, so only a portaled popup escapes it. -->
     <div class="portal-boundary">
-      <UITimeField picker v-model="time" label="시작 시간" precision="minute" :portal />
+      <Example :portal />
     </div>
-  </div>
+  </InternalExample>
 </template>
 
 <style scoped>
 .portal-boundary {
+  box-sizing: border-box;
+  max-inline-size: 100%;
   clip-path: inset(0 round var(--opus-control-radius));
   padding: var(--opus-space-md);
   padding-block-end: calc(var(--opus-space-md) + 3rem);

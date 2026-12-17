@@ -1,25 +1,26 @@
 <script setup lang="ts">
-import { type DateTimeValue } from '@sectile/opus'
 import { ref } from 'vue'
+import Example from '../sources/date-time-picker-portal.vue'
 
-const appointment = ref<DateTimeValue | null>({
-  date: { year: 2026, month: 8, day: 22 },
-  time: { hour: 9, minute: 30, second: 0, millisecond: 0 },
-})
 const portal = ref(false)
 </script>
 
 <template>
-  <div class="opus-field">
-    <UISwitch v-model="portal" label="포털 사용" />
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
+      <UISwitch v-model="portal" variant="outline" size="sm" label="포털 사용" />
+    </template>
+    <!-- The dashed boundary clips its content, so only a portaled popup escapes it. -->
     <div class="portal-boundary">
-      <UIDateTimeField picker v-model="appointment" label="예약 일시" :portal />
+      <Example :portal />
     </div>
-  </div>
+  </InternalExample>
 </template>
 
 <style scoped>
 .portal-boundary {
+  box-sizing: border-box;
+  max-inline-size: 100%;
   clip-path: inset(0 round var(--opus-control-radius));
   padding: var(--opus-space-md);
   padding-block-end: calc(var(--opus-space-md) + 3rem);

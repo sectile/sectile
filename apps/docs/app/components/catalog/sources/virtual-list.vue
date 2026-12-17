@@ -1,7 +1,5 @@
 <script lang="ts">
 export const rowCount = 50_000
-
-export const number = new Intl.NumberFormat('ko-KR')
 </script>
 
 <script setup lang="ts">
@@ -13,7 +11,21 @@ const visible = defineModel<{ first: number; last: number; rendered: number }>('
   default: () => ({ first: 1, last: 1, rendered: 0 }),
 })
 
-const changes = ['문서 게시', '담당자 변경', '검토 완료', '일정 등록']
+const documents = ['주간 회의록', '배포 체크리스트', '요금 정책', '온보딩 안내', '장애 보고서', '디자인 가이드', '분기 계획']
+
+const changes = ['게시', '담당자 변경', '검토 완료', '일정 등록', '수정']
+
+const editors = ['김서연', '이준호', '박지민', '최유진', '정민수', '한지우']
+
+// Newest first: change 1 happened at 18:00 on December 14, 2026, and each older one 7 minutes before.
+function activityOf(id: number) {
+  const time = new Date(Date.UTC(2026, 11, 14, 18) - (id - 1) * 7 * 60_000)
+  const minutes = String(time.getUTCMinutes()).padStart(2, '0')
+  return {
+    title: `${documents[id % documents.length]} ${changes[id % changes.length]}`,
+    detail: `${editors[id * 5 % editors.length]}, ${time.getUTCMonth() + 1}월 ${time.getUTCDate()}일 ${time.getUTCHours()}:${minutes}`,
+  }
+}
 
 const listHandlers = defineComponentHandlers('VirtualList', {
   planChange({ placements }) {
@@ -42,8 +54,8 @@ const listHandlers = defineComponentHandlers('VirtualList', {
     >
       <template #item="{ value }">
         <span class="activity-row">
-          <strong class="example-label__name">{{ changes[(value - 1) % changes.length]! }}</strong>
-          <span class="activity-row__number">#{{ number.format(value) }}</span>
+          <strong class="example-label__name">{{ activityOf(value).title }}</strong>
+          <span class="activity-row__detail">{{ activityOf(value).detail }}</span>
         </span>
       </template>
     </UIVirtualList>
@@ -59,7 +71,7 @@ const listHandlers = defineComponentHandlers('VirtualList', {
   gap: var(--opus-space-sm);
 }
 
-.activity-row__number {
+.activity-row__detail {
   color: var(--opus-color-text-muted);
   font-variant-numeric: tabular-nums;
 }

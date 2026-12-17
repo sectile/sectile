@@ -6,7 +6,7 @@ const { step = 0 } = defineProps<{ step?: number }>()
 const label = defineModel<string>('label')
 
 const names = ['속도', '정확성', '가용성', '비용', '설치', '보안', '확장성', '지원', '문서화']
-// 같은 지표 번호는 언제나 같은 측정 점수와 목표를 냅니다.
+// The same metric number always gives the same measured score and target.
 function measure(index: number) {
   return {
     id: `measure-${index}`, label: names[index % names.length]!,
@@ -14,7 +14,7 @@ function measure(index: number) {
   }
 }
 
-// 단계마다 가장 오래된 지표를 평가에서 빼고, 세 단계마다 새 지표 3개를 반영합니다. 지표는 4–6개를 오갑니다.
+// Each step drops the oldest metric from the review; every third step adds three new metrics, so four to six metrics show.
 const batch = computed(() => 3 * Math.floor(step / 3))
 const chart = computed(() => {
   const measures = Array.from({ length: batch.value + 6 - step }, (_, offset) => measure(step + offset))

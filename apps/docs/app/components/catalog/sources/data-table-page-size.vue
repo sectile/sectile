@@ -5,14 +5,22 @@ export type VisibleRange = readonly [first: number, last: number]
 
 <script setup lang="ts">
 import { createDataTableComponents, createTabularSource, useDataTable, type TabularSourceResult } from '@sectile/opus'
-import { watch } from 'vue'
+import { computed, useId, watch } from 'vue'
 
 type Row = Extract<TabularSourceResult['rows'][number], { readonly kind: 'leaf' }>
 
-const { rows: books, pageSize = 4 } = defineProps<{
-  rows: readonly Row[]
-  pageSize?: number
-}>()
+const { rows: books } = defineProps<{ rows: readonly Row[] }>()
+
+const pageSize = defineModel<number>('pageSize', { default: 4 })
+
+const sizes = [4, 8, 12].map(size => ({ value: String(size), label: `${size}행` }))
+
+const size = computed({
+  get: () => String(pageSize.value),
+  set: value => { pageSize.value = Number(value ?? 4) },
+})
+
+const sizeLabel = useId()
 
 const visibleRange = defineModel<VisibleRange>('visibleRange')
 
@@ -26,7 +34,7 @@ const source = createTabularSource({
   columns: [{ id: 'callNumber' }, { id: 'title' }],
   source: {
     read(request) {
-      const { page, itemsPerPage } = request.access.kind === 'page' ? request.access : pageAccess(1, pageSize)
+      const { page, itemsPerPage } = request.access.kind === 'page' ? request.access : pageAccess(1, pageSize.value)
       const start = (page - 1) * itemsPerPage
       return { rows: books.slice(start, start + itemsPerPage), matchingLeafCount: total, visibleRowCount: total }
     },
@@ -34,16 +42,16 @@ const source = createTabularSource({
 })
 
 // The table starts on the third page of the first size.
-const table = useDataTable({ source, defaultAccessState: pageAccess(3, pageSize) })
+const table = useDataTable({ source, defaultAccessState: pageAccess(3, pageSize.value) })
 
 const DataTable = createDataTableComponents(table)
 
 // A new page size asks for the page that holds the row the person was reading, not the same page number.
-watch(() => pageSize, (size, previous) => {
+watch(pageSize, (next, previous) => {
   const current = table.pagination.value
   if (!current) return
   const first = (current.page - 1) * previous
-  table.dispatch({ type: 'set-access', accessState: pageAccess(Math.floor(first / size) + 1, size) })
+  table.dispatch({ type: 'set-access', accessState: pageAccess(Math.floor(first / next) + 1, next) })
 })
 
 watch(() => table.pagination.value, current => {
@@ -52,6 +60,10 @@ watch(() => table.pagination.value, current => {
 </script>
 
 <template>
+  <div class="page-size">
+    <span :id="sizeLabel" class="page-size__label">페이지당 행</span>
+    <UISelect v-model="size" :options="sizes" :aria-labelledby="sizeLabel" size="sm" />
+  </div>
   <div data-opus-tabular-scroll tabindex="0" role="region" aria-label="신착 도서 스크롤 영역">
     <DataTable.Provider>
       <DataTable.Root aria-label="신착 도서">
@@ -69,3 +81,18 @@ watch(() => table.pagination.value, current => {
     </DataTable.Provider>
   </div>
 </template>
+
+<style scoped>
+.page-size {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--opus-space-sm);
+  margin-block-end: var(--opus-space-sm);
+}
+
+.page-size__label {
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-body-sm);
+}
+</style>

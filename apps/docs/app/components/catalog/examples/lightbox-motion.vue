@@ -10,6 +10,6 @@ const viewTransition = ref(false)
     <template #header>
       <UISwitch v-model="viewTransition" variant="outline" size="sm" label="View Transition" />
     </template>
-    <Example v-model:view-transition="viewTransition" />
+    <Example :view-transition />
   </InternalExample>
 </template>

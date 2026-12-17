@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { defineComponentHandlers, useSharedOverlay } from '@sectile/opus'
+import type { OverlayMotionSurface } from '@sectile/opus'
 import { Frame, Type, X } from '@lucide/vue'
 import { computed, useId, useTemplateRef } from 'vue'
 
@@ -23,7 +24,7 @@ const targets = [
 ] as const
 
 const { active, anchor, open, activate, close, focusPanel } = useSharedOverlay<(typeof targets)[number]>()
-const panel = useTemplateRef<InstanceType<typeof import('#components').UIOverlayMotionSurface>>('panel')
+const panel = useTemplateRef<InstanceType<typeof OverlayMotionSurface>>('panel')
 const panelID = useId()
 const titleID = useId()
 

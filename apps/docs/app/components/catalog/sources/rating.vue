@@ -5,11 +5,11 @@ const items = ['1', '2', '3', '4', '5']
 
 const rating = defineModel<string>('rating', { default: '4' })
 
-const readonly = defineModel<boolean>('readonly', { default: false })
+const { readonly = false } = defineProps<{ readonly?: boolean }>()
 
 const attributes = computed(() => ({
   label: '만족도',
-  readonly: readonly.value || undefined,
+  readonly: readonly || undefined,
 }))
 </script>
 

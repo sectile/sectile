@@ -4,15 +4,16 @@ import { Check, Save } from '@lucide/vue'
 import { computed, createApp, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef, type App } from 'vue'
 import DraftEditor from './editor/DraftEditor.vue'
 
+// `saveTitle` is the app's save request; it stops when its signal aborts.
+const { saveTitle } = defineProps<{ saveTitle: (title: string, options: { signal: AbortSignal }) => Promise<void> }>()
+
 const savedTitle = ref('11월 배송 일정 안내')
 const draft = reactive({ title: savedTitle.value })
 const title = computed(() => draft.title.trim())
 const changed = computed(() => title.value !== savedTitle.value)
 
 const { state, run } = useAsyncAction(async (title: string, { signal }) => {
-  // 예제에서는 저장 요청을 흉내 내고 마지막으로 저장한 제목을 메모리에 보관합니다.
-  await new Promise<void>(resolve => setTimeout(resolve, 900))
-  signal.throwIfAborted()
+  await saveTitle(title, { signal })
   savedTitle.value = title
 })
 const pending = computed(() => state.value.status === 'pending')

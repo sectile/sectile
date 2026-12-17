@@ -9,22 +9,11 @@ const formats: TemporalDisplayFormats = {
   yearMonth: { year: 'numeric', month: '2-digit' },
 }
 
-const showWeekday = defineModel<boolean>('showWeekday', { default: false })
+const { showWeekday = false } = defineProps<{ showWeekday?: boolean }>()
 </script>
 
 <template>
-  <div class="formatting-example">
-    <UITemporalProvider :formats="showWeekday ? formats : undefined">
-      <UIDateRangeField picker v-model="range" input-layout="summary" label="표기 예제의 날짜 범위" />
-    </UITemporalProvider>
-  </div>
+  <UITemporalProvider :formats="showWeekday ? formats : undefined">
+    <UIDateRangeField picker v-model="range" input-layout="summary" label="표기 예제의 날짜 범위" />
+  </UITemporalProvider>
 </template>
-
-<style scoped>
-.formatting-example {
-  display: grid;
-  justify-items: start;
-  gap: var(--opus-space-sm);
-  inline-size: min(100%, 22rem);
-}
-</style>

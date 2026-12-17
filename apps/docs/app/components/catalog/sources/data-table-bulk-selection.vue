@@ -56,7 +56,7 @@ function applySearch() {
 
 <template>
   <div class="bulk">
-    <UISearchField v-model="query" size="sm" label="도서 검색" placeholder="도서명이나 저자" :debounce="250" @search="applySearch" />
+    <UISearchField v-model="query" class="bulk__search" size="sm" label="도서 검색" placeholder="도서명이나 저자" :debounce="250" @search="applySearch" />
     <div class="catalog" data-opus-tabular-scroll tabindex="0" role="region" aria-label="검색한 도서 스크롤 영역">
       <DataTable.Provider>
         <DataTable.Root aria-label="검색한 도서">
@@ -92,6 +92,10 @@ function applySearch() {
 .bulk {
   display: grid;
   gap: var(--opus-space-sm);
+}
+
+.bulk__search {
+  max-inline-size: 20rem;
 }
 
 .heading {

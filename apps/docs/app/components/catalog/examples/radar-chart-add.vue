@@ -8,18 +8,21 @@ const label = defineModel<string>('label')
 const spokes = ['속도', '화질', '소음', '사용성', '절전'].map(name => ({ id: name, label: name }))
 const visible = 4
 
-// 시험을 마친 후보가 차례로 들어옵니다. 같은 후보 번호는 언제나 같은 시험 결과를 냅니다.
+const models = ['루미 P3', '노바 빔', '아우라 미니', '스텔라 홈', '포커스 S7', '오르빗 라이트', '비바 큐브', '하이라 4K']
+
+// Projector candidates arrive as they finish testing; the same model always gives the same results.
 function candidate(index: number) {
+  const model = index % models.length
   const id = `candidate-${index}`
   return {
-    id, label: `후보 ${index + 1}`, fill: true,
+    id, label: models[model]!, fill: true,
     values: spokes.map(({ id: spokeID }, spoke) => ({
-      id: `${id}-${spokeID}`, spokeID, value: Math.round(68 + 18 * Math.sin(index * 2.1 + spoke * 1.3) + 8 * Math.sin(index * 0.7 + spoke * 2.9)),
+      id: `${id}-${spokeID}`, spokeID, value: Math.round(68 + 18 * Math.sin(model * 2.1 + spoke * 1.3) + 8 * Math.sin(model * 0.7 + spoke * 2.9)),
     })),
   }
 }
 
-// 최근 후보 4개를 비교합니다. 새 후보는 빠진 후보의 순서를 이어받아 남은 후보의 색이 바뀌지 않습니다.
+// Compare the four latest candidates. A new candidate takes the slot of the one that left, so the others keep their colors.
 const first = computed(() => Math.max(0, step - visible + 1))
 const chart = computed(() => createChartData('radar', {
   data: {
@@ -30,10 +33,10 @@ const chart = computed(() => createChartData('radar', {
 }))
 
 watchEffect(() => {
-  label.value = `후보 ${step + 1} 추가, 후보 ${step - first.value + 1}개 비교`
+  label.value = `${models[step % models.length]} 추가, 프로젝터 ${step - first.value + 1}대 비교`
 })
 </script>
 
 <template>
-  <UIRadarChart v-bind="chart" label="제품 후보별 시험 결과" :animate="{ update: true }" />
+  <UIRadarChart v-bind="chart" label="프로젝터 후보별 시험 결과" :animate="{ update: true }" />
 </template>

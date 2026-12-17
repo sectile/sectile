@@ -1,17 +1,15 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { createInternalPreviewHarness } from '~/utils/internal-preview-harness'
 import Example from '../sources/reorder-save.vue'
 
 const state = ref<'ready' | 'saving' | 'failed' | 'saved'>('ready')
-let rejectNext = true
 
-async function saveOrder() {
-  await new Promise<void>(resolve => setTimeout(resolve, 1000))
-  if (rejectNext) {
-    rejectNext = false
-    throw new Error('문서 순서를 저장하지 못했습니다.')
-  }
-}
+// The preview harness owns the latency and the failure; the first save fails once so the restore shows.
+const harness = createInternalPreviewHarness<readonly string[], void>(() => undefined, { settings: { delayMs: 1000 } })
+harness.failNext()
+
+const saveOrder = (order: readonly string[]) => harness.read(order)
 
 const messages = {
   ready: '',

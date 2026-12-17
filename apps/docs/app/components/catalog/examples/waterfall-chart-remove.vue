@@ -10,8 +10,8 @@ const sponsorship = 55
 const expenses = ['대관료', '외주비', '행사비', '인쇄비', '다과비', '장비 대여', '교통비', '홍보비']
 const expense = (index: number) => expenses[index % expenses.length]!
 const amount = (index: number) => -Math.round(15 + 6 * Math.sin(index * 1.9) + 2 * Math.sin(index * 0.7))
-// i번째 지출은 i - 3 단계에 예정되고, 예정 순서를 네 개씩 섞은 순서로 취소됩니다.
-// 그래서 매 단계 지출 한 건이 취소되어 빠지고 새 지출 한 건이 예정됩니다.
+// Expense i is scheduled at step i - 3 and canceled in schedule order shuffled in groups of four,
+// so each step one expense is canceled and leaves while one new expense is scheduled.
 const cancelledAt = (index: number) => index + 1 + [2, -1, 1, -2][index % 4]!
 
 const planned = computed(() => Array.from({ length: 6 }, (_, offset) => step - 2 + offset)

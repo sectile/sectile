@@ -1,16 +1,15 @@
 <script setup lang="ts">
+import { createInternalPreviewHarness } from '~/utils/internal-preview-harness'
 import ToastDemo from '../sources/toast-update.vue'
 
-let firstRequest = true
-async function createReport(signal: AbortSignal) {
-  await new Promise<void>(resolve => setTimeout(resolve, 900))
-  signal.throwIfAborted()
-  if (firstRequest) {
-    firstRequest = false
-    throw new Error('보고서 서버 응답이 지연됐습니다.')
-  }
-  return [{ channel: '온라인', count: 96 }, { channel: '매장', count: 32 }]
-}
+// The preview harness owns the latency and the failure; the first request fails once so the retry shows.
+const harness = createInternalPreviewHarness<void, readonly { channel: string; count: number }[]>(
+  () => [{ channel: '온라인', count: 96 }, { channel: '매장', count: 32 }],
+  { settings: { delayMs: 900 } },
+)
+harness.failNext()
+
+const createReport = (signal: AbortSignal) => harness.read(undefined, { signal })
 </script>
 
 <template>

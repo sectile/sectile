@@ -1,13 +1,11 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 
-const readonly = defineModel<boolean>('readonly', { default: false })
-
-const disabled = defineModel<boolean>('disabled', { default: false })
+const { readonly = false, disabled = false } = defineProps<{ readonly?: boolean; disabled?: boolean }>()
 
 const variants = ['solid', 'soft', 'outline', 'ghost'] as const
 
-// 켜진 버튼과 꺼진 버튼을 함께 보여 주도록 variant마다 고정 상태를 따로 둡니다.
+// Keep a fixed state per variant so both on and off buttons are shown together.
 const pinned = ref<Record<(typeof variants)[number], boolean>>({ solid: true, soft: false, outline: true, ghost: false })
 </script>
 

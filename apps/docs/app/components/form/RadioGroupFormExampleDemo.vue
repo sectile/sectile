@@ -23,6 +23,6 @@ const { bindings: form } = defineFormHandlers({
     <UIFormField name="density">
       <UIRadioGroup label="화면 밀도" :options="options" v-model="selected" />
     </UIFormField>
-    <UIButton style="justify-self: end" type="submit" size="sm">제출</UIButton>
+    <UIButton type="submit" size="sm">제출</UIButton>
   </UIForm>
 </template>

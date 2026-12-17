@@ -8,7 +8,7 @@ const options = [
 
 const selected = ref<string | null>('compact')
 
-const portal = defineModel<boolean>('portal', { default: true })
+const { portal = true } = defineProps<{ portal?: boolean }>()
 </script>
 
 <template>

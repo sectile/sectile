@@ -3,7 +3,7 @@ import { defineComponentHandlers } from '@sectile/opus'
 import { Star } from '@lucide/vue'
 import { ref } from 'vue'
 
-const items = ['첫 번째 항목', '두 번째 항목']
+const items = ['3월 독서 모임 발제문', '제주 여행 일정표']
 
 const commands = [{ id: 'mark', parentID: null }]
 const marked = ref(new Set<string>())
@@ -22,7 +22,7 @@ function itemHandlers(item: string) {
 </script>
 
 <template>
-  <ul class="context-targets" aria-label="컨텍스트 메뉴 대상">
+  <ul class="context-targets" aria-label="메모">
     <li v-for="item in items" :key="item">
       <UIContextMenu :items="commands" :label="`${item} 메뉴`" v-bind="itemHandlers(item)">
         <UIContextMenuTrigger as-child>

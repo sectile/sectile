@@ -6,7 +6,7 @@ const { step = 0 } = defineProps<{ step?: number }>()
 const label = defineModel<string>('label')
 
 const channels = ['검색', '추천', '직접 방문', '캠페인']
-// 경로마다 오르내리는 주기가 달라서 전체 방문이 늘어도 비중은 제각각 움직입니다. 같은 달은 언제나 같은 값을 냅니다.
+// Each source rises and falls on its own cycle, so shares move independently even as total visits grow. The same month always gives the same values.
 function visits(channel: number) {
   return Math.round(80 + 45 * Math.sin(step * 0.9 + channel * 1.7) + 20 * Math.sin(step * 0.37 + channel * 2.9))
 }

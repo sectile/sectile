@@ -12,7 +12,7 @@ const activeTab = ref('overview')
 <template>
   <UITabs v-model="activeTab" :items="tabs" label="내용 전환">
     <template #panel="{ item }">
-      <!-- items에 지정한 value로 각 탭의 본문을 구분합니다. -->
+      <!-- Each tab's content is matched by the value set in items. -->
       <template v-if="item.value === 'overview'">
         <p><strong>제품 소개 페이지 개편</strong></p>
         <p>첫 화면에 들어갈 문구와 제품 사진을 검토 중입니다.</p>

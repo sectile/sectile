@@ -5,7 +5,7 @@ const loans = createTableData({
   columns: [
     { id: 'title', label: '도서', sortable: false },
     { id: 'status', label: '대출 상태', sortable: false },
-    { id: 'loanCount', label: '누적 대출', align: 'end', sortable: false },
+    { id: 'loanCount', label: '누적 대출', type: 'number', sortable: false },
     { id: 'dueDate', label: '반납 예정일', align: 'end', sortable: false },
   ],
   rows: [
@@ -26,7 +26,7 @@ const date = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeZone: '
 
 <template>
   <div data-opus-tabular-scroll tabindex="0" role="region" aria-label="도서 대출 현황 표 스크롤 영역">
-    <UIDataTable :data="loans" class="loans" label="도서 대출 현황" data-opus-tabular-striped>
+    <UIDataTable :data="loans" class="loans" label="도서 대출 현황" striped>
       <template #cell="{ columnID, row, value }">
         <span v-if="columnID === 'title'" class="example-label">
           <span class="example-label__text">
@@ -37,7 +37,7 @@ const date = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeZone: '
         <UIBadge dot v-else-if="columnID === 'status'" :tone="status[value].tone">
           {{ status[value].label }}
         </UIBadge>
-        <span v-else-if="columnID === 'loanCount'" data-opus-tabular-numeric>
+        <span v-else-if="columnID === 'loanCount'">
           {{ number.format(value) }}회
         </span>
         <time v-else-if="value !== null" :datetime="value">

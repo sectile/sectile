@@ -1,11 +1,11 @@
 <script lang="ts">
-import type { FileInputDragCause } from '@sectile/opus'
+import type { FileInput, FileInputDragCause } from '@sectile/opus'
 
 type EventName = 'dragChange' | 'update:modelValue' | 'change' | 'reject'
 export type TraceEntry = { sequence: number; name: EventName; detail: string }
 export type DragChange = { dragging: boolean; cause: FileInputDragCause }
 
-type FileInputInstance = InstanceType<typeof import('#components').UIFileInput>
+type FileInputInstance = InstanceType<typeof FileInput>
 </script>
 
 <script setup lang="ts">
@@ -14,7 +14,7 @@ import { defineComponentHandlers } from '@sectile/opus'
 const input = defineModel<FileInputInstance | null>('input', { default: null })
 const dragChange = defineModel<DragChange>('dragChange')
 
-const disabled = defineModel<boolean>('disabled', { default: false })
+const { disabled = false } = defineProps<{ disabled?: boolean }>()
 
 const trace = defineModel<TraceEntry[]>('trace', { default: () => [] })
 
@@ -26,7 +26,7 @@ function describeFiles(files: readonly File[]) {
   return files.map(file => `${file.name} (${file.size} B)`).join(', ') || '선택한 파일 없음'
 }
 
-const handlers = defineComponentHandlers('UIFileInput', {
+const handlers = defineComponentHandlers('FileInput', {
   'dragChange': (dragging, cause) => {
     dragChange.value = { dragging, cause }
     record('dragChange', `${dragging} (${cause})`)

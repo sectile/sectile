@@ -18,6 +18,13 @@ const { rows } = defineProps<{ rows: readonly DriveRow[] }>()
 // The open folders belong to the application, so a toolbar can open or close them all.
 const expanded = defineModel<readonly string[]>('expanded', { default: () => [] })
 
+const folders = computed(() => rows.filter(row => row.kind === '폴더').map(row => row.id))
+
+const allOpen = computed({
+  get: () => folders.value.every(id => expanded.value.includes(id)),
+  set: open => { expanded.value = open ? folders.value : [] },
+})
+
 const icons: Readonly<Record<string, typeof File>> = {
   폴더: Folder, 'PDF 문서': FileText, 문서: FileText, 스프레드시트: Table2, 이미지: FileImage, 동영상: Video, 오디오: Music,
 }
@@ -39,6 +46,9 @@ function shown(row: DriveRow, open: readonly string[]) {
 </script>
 
 <template>
+  <div class="drive-toolbar">
+    <UISwitch v-model="allOpen" label="모든 폴더 펼치기" size="sm" />
+  </div>
   <UITreeGrid
     v-model:expanded-value="expanded" :rows="treeRows" :headers="['이름', '수정일']" readonly aria-label="드라이브 폴더"
     :get-cell-value="id => values.get(id) ?? ''" :set-cell-value="() => {}"
@@ -68,6 +78,11 @@ function shown(row: DriveRow, open: readonly string[]) {
 </template>
 
 <style scoped>
+.drive-toolbar {
+  display: flex;
+  margin-block-end: var(--opus-space-sm);
+}
+
 .drive-name {
   display: inline-flex;
   align-items: center;

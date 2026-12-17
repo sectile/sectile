@@ -6,7 +6,7 @@ const submitted = ref('')
 </script>
 
 <template>
-  <InternalExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }" preview-inline-size="22rem">
     <Example v-model:submitted="submitted" />
     <template #footer><output>{{ submitted }}</output></template>
   </InternalExample>

@@ -11,6 +11,7 @@ definePageMeta({
   componentParts: [
     'FormField',
     'FormFieldGroup',
+    'FormActions',
     'FormSubmit',
     'FormReset',
     'FormSummary',
@@ -68,8 +69,8 @@ const settings = [
     description: 'UISelect는 하위 UIFormField에 이름을 연결하고 bindModel로 같은 그룹 객체에 값을 반영합니다.', framed: true,
   }),
   detail('FormActionsExample', {
-    id: 'form-actions', title: '제출과 초기화 버튼 배치하기',
-    description: '초기화와 제출 버튼을 폼의 동작 영역에 함께 배치합니다.', framed: true,
+    id: 'FormActions', title: '제출과 초기화 버튼 배치하기',
+    description: 'FormActions로 초기화와 제출 버튼을 필드 아래 한 줄에 함께 배치합니다.', framed: true,
   }),
   detail('FormSubmitStateExample', {
     id: 'FormSubmit', title: '제출 중 로딩을 표시하고 재제출 막기',
@@ -115,7 +116,7 @@ const customControl = detail('CustomFormControlExample', {
 
 const diagnostics = detail('FormDiagnosticsExample', {
   id: 'form-composition-diagnostics', title: '연결되지 않은 필드 찾기',
-  description: '제목 입력 연결을 끄면 diagnostics-change로 해당 필드의 진단 코드가 전달됩니다. 연결을 켜면 진단이 사라집니다.',
+  description: '제목 입력 연결을 끄면 diagnostics-change로 해당 필드의 진단 코드가 전달됩니다. 연결을 켜면 진단이 사라집니다.', framed: true,
 })
 
 const selectors = [
