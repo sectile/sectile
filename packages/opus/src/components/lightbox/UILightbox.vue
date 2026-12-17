@@ -412,11 +412,12 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { 'update:open': onDi
             </div>
             <div class="opus-lightbox__controls">
               <slot name="actions" :item="current" :index="selectedIndex" :total="items.length" />
+              <!-- Round like the arrows, so the viewer's controls share one shape. -->
               <UIIconButton v-if="downloadHref" class="opus-lightbox__action" :href="downloadHref" download
-                :icon="DownloadIcon" :label="labels?.download ?? messages.download" variant="ghost" size="sm" />
+                :icon="DownloadIcon" :label="labels?.download ?? messages.download" variant="ghost" size="sm" shape="circle" />
               <DialogClose as-child>
                 <UIIconButton ref="closeButton" class="opus-lightbox__action" :icon="CloseIcon" :label="labels?.close ?? messages.close"
-                  variant="ghost" size="sm" />
+                  variant="ghost" size="sm" shape="circle" />
               </DialogClose>
             </div>
           </header>

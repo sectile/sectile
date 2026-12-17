@@ -71,8 +71,9 @@
   border-radius: var(--opus-button-icon-radius, 50%);
 }
 
+/* A place that sets the icon button radius, such as a field's inset actions, sets it for a square icon button too. */
 [data-opus-style-role="button"][data-opus-style-slot="root"][data-opus-icon-button-shape="square"] {
-  border-radius: var(--opus-control-size-radius);
+  border-radius: var(--opus-button-icon-radius, var(--opus-control-size-radius));
 }
 
 [data-opus-style-role="button"][data-opus-style-slot="root"][data-opus-icon-button-shape="circle"] {
