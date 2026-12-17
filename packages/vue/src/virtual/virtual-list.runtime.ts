@@ -27,6 +27,7 @@ import {
   type VirtualCollectionExpose,
   type VirtualCollectionIDResolver,
   type VirtualCollectionItemAttributes,
+  type VirtualCollectionItemRenderer,
   type VirtualCollectionItemSlotProps,
 } from './virtual-collection.js'
 
@@ -73,7 +74,8 @@ export interface VirtualListComponent {
   } & ShallowUnwrapRef<VirtualListExpose<ID>>
 }
 
-
+const renderVirtualListItem: VirtualCollectionItemRenderer = (slot, { value, placement }) =>
+  slot?.({ value, id: placement.id, index: placement.index, placement })
 
 const VirtualListRuntime = /* @__PURE__ */ defineComponent({
   name: 'SectileVirtualList',
@@ -440,12 +442,8 @@ const VirtualListRuntime = /* @__PURE__ */ defineComponent({
                 props.itemAs,
                 props.itemAttributes,
                 linearItemSize(axis, sizePolicy),
-                (value, id, index, placement) => slots['item']?.({
-                  value,
-                  id,
-                  index,
-                  placement,
-                }),
+                renderVirtualListItem,
+                slots['item'],
                 slots['empty'],
               )
           },

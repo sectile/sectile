@@ -17,7 +17,7 @@ import { createExtentIndex, createUniformExtentIndex, type ExtentIndex } from '@
 import { createMasonryLayout, masonryLayoutStrategy, type MasonryLayoutState, type MasonryMeasurement, type MasonryMeasurementPolicy, type MasonryMutation, type MasonryPlacement, type MasonryPlacementPolicy } from '@sectile/virtual/masonry-layout'
 import { createAxisMeasurementResolver, type VirtualInsets, type VirtualLayoutPlan, type VirtualLayoutMutation, type VirtualLayoutStrategy, type VirtualMeasurementResolver, type VirtualRect, type VirtualizerErrorHandler } from '@sectile/dom/virtual'
 import { virtualizerNotConnected, VirtualizerFooter, VirtualizerHeader, VirtualizerRoot, VirtualizerSurface, type VirtualizerOperationResult, type VirtualizerRootExpose, type VirtualizerRootSlotProps } from './virtual-core.runtime.js'
-import { constrainPreparedVirtualCollection, createVirtualCollectionExpose, nearlyEqual, prepareVirtualCollection, renderCollectionBootstrapItems, renderHighLevelItems, updatePreparedVirtualCollection, useVirtualCollectionBootstrap, useVirtualCollectionSizing, virtualCollectionRootStyle, type PreparedVirtualCollection, type VirtualCollectionBaseProps, type VirtualCollectionIDResolver, type VirtualCollectionItemAttributes, type VirtualCollectionItemSlotProps } from './virtual-collection.js'
+import { constrainPreparedVirtualCollection, createVirtualCollectionExpose, nearlyEqual, prepareVirtualCollection, renderCollectionBootstrapItems, renderHighLevelItems, updatePreparedVirtualCollection, useVirtualCollectionBootstrap, useVirtualCollectionSizing, virtualCollectionRootStyle, type PreparedVirtualCollection, type VirtualCollectionBaseProps, type VirtualCollectionIDResolver, type VirtualCollectionItemAttributes, type VirtualCollectionItemRenderer, type VirtualCollectionItemSlotProps } from './virtual-collection.js'
 
 export interface VirtualMasonryProps<Value = unknown, ID extends StableID = StableID>
   extends VirtualCollectionBaseProps<Value, ID> {
@@ -58,6 +58,10 @@ export interface VirtualMasonryComponent {
   } & ShallowUnwrapRef<import('./virtual-collection.js').VirtualCollectionExpose<MasonryLayoutState<ID>, ID>>
 }
 
+const renderVirtualMasonryItem: VirtualCollectionItemRenderer<VirtualMasonrySlotProps> = (slot, { value, placement }) => {
+  const masonryPlacement = placement as MasonryPlacement<StableID>
+  return slot?.({ value, id: placement.id, index: placement.index, placement: masonryPlacement, lane: masonryPlacement.lane })
+}
 
 const VirtualMasonryRuntime = /* @__PURE__ */ defineComponent({
   name: 'SectileVirtualMasonry',
@@ -363,16 +367,8 @@ const VirtualMasonryRuntime = /* @__PURE__ */ defineComponent({
               props.itemAs,
               props.itemAttributes,
               policy.value.kind === 'fixed' ? 'both' : 'width',
-              (value, id, index, placement) => {
-                const masonryPlacement = placement as MasonryPlacement<StableID>
-                return slots['item']?.({
-                  value,
-                  id,
-                  index,
-                  placement: masonryPlacement,
-                  lane: masonryPlacement.lane,
-                })
-              },
+              renderVirtualMasonryItem,
+              slots['item'],
               slots['empty'],
             )
             return samples.length === 0 ? visible : [...visible, ...samples]

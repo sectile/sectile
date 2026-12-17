@@ -411,7 +411,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "747c3e9784f587e3bf91cc8ecc5c97893f7c6edc44a65c1364c299dca44a4a95",
+  "fingerprint": "e486782ea18fea3f3ad96a17fd0da5a832ee188ff41b571409433e7d70fc1e1f",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -431,7 +431,7 @@
     },
     {
       "path": "dist/chart.d.ts",
-      "sha256": "8e74044394cbc26aa21c0525db6a974fa9ebb05dc7c152cde8a93e7f3b0be9ac"
+      "sha256": "7afae0b7e489ff6b496ddce7a0070b4df7ccb16f497b9bfc45ea18cdae49af6c"
     },
     {
       "path": "dist/checkbox-group.d.ts",
@@ -903,7 +903,7 @@
     },
     {
       "path": "dist/virtual/virtual-collection.d.ts",
-      "sha256": "0c08c1aba70c7f3e5e0360d6a2683274a96000fcf86490ad895fd68fdf82cd09"
+      "sha256": "c084ec28633bcdade5b9d4785bb0f8b5a1f436131e6b8d29563ed1455cf2cd4d"
     },
     {
       "path": "dist/virtual/virtual-core.runtime.d.ts",

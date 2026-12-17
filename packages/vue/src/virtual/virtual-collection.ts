@@ -354,6 +354,86 @@ export function constrainPreparedVirtualCollection<
   return constrainVirtualCollectionDomain(prepared, maxItems)
 }
 
+/** The item-local inputs a layout adapter turns into its public item slot props. */
+export interface VirtualCollectionItemInput {
+  readonly value: unknown
+  readonly placement: VirtualPlacement<StableID>
+  readonly row: number
+  readonly column: number
+}
+
+export type VirtualCollectionItemSlot<
+  Props = VirtualCollectionItemSlotProps<unknown, StableID>,
+> = {
+  bivarianceHack(props: Props): VNodeChild
+}['bivarianceHack']
+
+/** Module-level per layout, so its identity never invalidates a mounted item. */
+export type VirtualCollectionItemRenderer<
+  Props = VirtualCollectionItemSlotProps<unknown, StableID>,
+> = {
+  bivarianceHack(
+    slot: VirtualCollectionItemSlot<Props> | undefined,
+    item: VirtualCollectionItemInput,
+  ): VNodeChild
+}['bivarianceHack']
+
+export type VirtualCollectionCellResolver = (
+  index: number,
+) => { readonly row: number; readonly column: number } | undefined
+
+const itemSizings: Readonly<Record<VirtualizerItemSize, VirtualItemStyleOptions>> = Object.freeze({
+  none: Object.freeze({ width: false, height: false }),
+  width: Object.freeze({ width: true, height: false }),
+  height: Object.freeze({ width: false, height: true }),
+  both: Object.freeze({ width: true, height: true }),
+})
+
+/**
+ * One instance per rendered identity is the update boundary: a scroll frame that
+ * keeps an identity's placement, value, attributes, slot, and collection leaves it
+ * unpatched, and reactive reads made by its slot invalidate only that item.
+ */
+const VirtualCollectionItemRuntime = /* @__PURE__ */ defineComponent({
+  name: 'SectileVirtualCollectionItem',
+  inheritAttrs: false,
+  props: {
+    scope: { type: String, required: true },
+    itemAs: { type: String, required: true },
+    sizing: { type: Object as PropType<VirtualItemStyleOptions>, required: true },
+    // Optional inputs stay as keys holding `undefined`, so no per-item spread is allocated.
+    itemAttributes: {
+      type: Function as PropType<VirtualCollectionItemAttributes<unknown> | undefined>,
+      default: undefined,
+    },
+    itemRef: { type: Function as PropType<(value: unknown) => void>, required: true },
+    renderItem: { type: Function as PropType<VirtualCollectionItemRenderer>, required: true },
+    itemSlot: { type: Function as PropType<VirtualCollectionItemSlot | undefined>, default: undefined },
+    placement: { type: Object as PropType<VirtualPlacement<StableID>>, required: true },
+    value: { type: null as unknown as PropType<unknown>, required: true },
+    // A replaced collection renders every identity again, because an object may have changed in place.
+    source: { type: null as unknown as PropType<readonly unknown[]>, required: true },
+    row: { type: Number, default: 0 },
+    column: { type: Number, default: 0 },
+  },
+  setup(props) {
+    return (): VNodeChild => {
+      const placement = props.placement
+      const attributes = props.itemAttributes?.(props.value, placement.index) ?? {}
+      return h(props.itemAs, {
+        ...attributes,
+        ref: props.itemRef,
+        style: [attributes['style'], virtualItemStyle(placement, props.sizing)],
+        'data-scope': props.scope,
+        'data-virtual-layout': props.scope,
+        'data-part': 'item',
+        'data-index': placement.index,
+        'data-visible': placement.visible ? '' : undefined,
+      }, props.renderItem(props.itemSlot, props) as VNodeArrayChildren)
+    }
+  },
+})
+
 const VirtualCollectionProjectionRuntime = /* @__PURE__ */ defineComponent({
   name: 'SectileVirtualCollectionProjection',
   inheritAttrs: false,
@@ -377,13 +457,17 @@ const VirtualCollectionProjectionRuntime = /* @__PURE__ */ defineComponent({
       default: undefined,
     },
     size: { type: String as PropType<VirtualizerItemSize>, required: true },
+    renderItem: { type: Function as PropType<VirtualCollectionItemRenderer>, required: true },
+    itemSlot: { type: Function as PropType<VirtualCollectionItemSlot>, default: undefined },
+    cell: { type: Function as PropType<VirtualCollectionCellResolver>, default: undefined },
   },
-  slots: Object as SlotsType<{
-    default: (props: VirtualCollectionItemSlotProps<unknown, StableID>) => VNodeArrayChildren
-  }>,
-  setup(props, { slots }) {
+  setup(props) {
     const surface = useVirtualizerSurfaceRegistration('VirtualCollectionProjection')
     const refs = new Map<StableID, (value: unknown) => void>()
+    // Each plan allocates fresh placements; the previous frame's equal placement
+    // keeps its identity so an unchanged item's props compare equal.
+    let retained = new Map<StableID, VirtualPlacement<StableID>>()
+    let spare = new Map<StableID, VirtualPlacement<StableID>>()
 
     const itemRef = (id: StableID): ((value: unknown) => void) => {
       const existing = refs.get(id)
@@ -409,41 +493,67 @@ const VirtualCollectionProjectionRuntime = /* @__PURE__ */ defineComponent({
     onBeforeUnmount(() => {
       for (const callback of refs.values()) callback(null)
       refs.clear()
+      retained.clear()
+      spare.clear()
     })
 
     return (): VNodeArrayChildren => {
-      const sizing = itemSizing(props.size)
+      const sizing = itemSizings[props.size]
+      const { cell, items, prepared } = props
       const children: VNodeArrayChildren = []
-      for (const placement of props.placements) {
-        const index = placement.index
-        if (
-          index >= props.items.length
-          || props.prepared.domain.at(index) !== placement.id
-        ) continue
-        const value = props.items[index]
-        const attributes = props.itemAttributes?.(value, index) ?? {}
-        const rendered = slots['default']?.({
-          value,
-          id: placement.id,
-          index,
+      const next = spare
+      for (const current of props.placements) {
+        const index = current.index
+        const id = current.id
+        if (index >= items.length || prepared.domain.at(index) !== id) continue
+        const previous = retained.get(id)
+        const placement = previous !== undefined && samePlacement(previous, current) ? previous : current
+        next.set(id, placement)
+        const region = cell?.(index)
+        children.push(h(VirtualCollectionItemRuntime, {
+          key: id,
+          scope: props.scope,
+          itemAs: props.itemAs,
+          sizing,
+          itemAttributes: props.itemAttributes,
+          itemRef: itemRef(id),
+          renderItem: props.renderItem,
+          itemSlot: props.itemSlot,
           placement,
-        })
-        children.push(h(props.itemAs, {
-          ...attributes,
-          key: placement.id,
-          ref: itemRef(placement.id),
-          style: [attributes['style'], virtualItemStyle(placement, sizing)],
-          'data-scope': props.scope,
-          'data-virtual-layout': props.scope,
-          'data-part': 'item',
-          'data-index': placement.index,
-          'data-visible': placement.visible ? '' : undefined,
-        }, rendered))
+          value: items[index],
+          source: items,
+          row: region?.row ?? 0,
+          column: region?.column ?? 0,
+        }))
       }
+      retained.clear()
+      spare = retained
+      retained = next
       return children
     }
   },
 })
+
+function samePlacement(
+  left: VirtualPlacement<StableID>,
+  right: VirtualPlacement<StableID>,
+): boolean {
+  if (left.index !== right.index || left.visible !== right.visible) return false
+  const a = left.rect
+  const b = right.rect
+  if (a.x !== b.x || a.y !== b.y || a.width !== b.width || a.height !== b.height) return false
+  // Layout-specific fields such as a masonry lane or a spatial z-index.
+  let keys = 0
+  for (const key in right) {
+    keys += 1
+    if (key !== 'rect' && !Object.is(
+      (left as unknown as Record<string, unknown>)[key],
+      (right as unknown as Record<string, unknown>)[key],
+    )) return false
+  }
+  for (const _key in left) keys -= 1
+  return keys === 0
+}
 
 const VirtualCollectionBootstrapProjectionRuntime = /* @__PURE__ */ defineComponent({
   name: 'SectileVirtualCollectionBootstrapProjection',
@@ -539,13 +649,10 @@ export function renderHighLevelItems(
   itemAs: string,
   itemAttributes: VirtualCollectionItemAttributes<unknown> | undefined,
   size: VirtualizerItemSize,
-  render: (
-    value: unknown,
-    id: StableID,
-    index: number,
-    placement: VirtualPlacement<StableID>,
-  ) => VNodeChild,
+  renderItem: VirtualCollectionItemRenderer,
+  itemSlot: VirtualCollectionItemSlot | undefined,
   empty: (() => VNodeChild) | undefined,
+  cell?: VirtualCollectionCellResolver,
 ): VNodeArrayChildren {
   if (prepared.domain.size === 0) {
     const child = empty?.()
@@ -559,9 +666,9 @@ export function renderHighLevelItems(
     itemAs,
     ...(itemAttributes === undefined ? {} : { itemAttributes }),
     size,
-  }, {
-    default: ({ value, id, index, placement }: VirtualCollectionItemSlotProps<unknown, StableID>) =>
-      render(value, id, index, placement),
+    renderItem,
+    ...(itemSlot === undefined ? {} : { itemSlot }),
+    ...(cell === undefined ? {} : { cell }),
   })]
 }
 
@@ -621,11 +728,4 @@ export function createVirtualCollectionExpose<State>(
 
 export function nearlyEqual(left: number, right: number): boolean {
   return Math.abs(left - right) < 0.01
-}
-
-function itemSizing(size: VirtualizerItemSize): VirtualItemStyleOptions {
-  return Object.freeze({
-    width: size === 'width' || size === 'both',
-    height: size === 'height' || size === 'both',
-  })
 }

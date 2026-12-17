@@ -15,7 +15,7 @@ import { createExtentIndex, createUniformExtentIndex, type Extent, type ExtentIn
 import { createDenseTrackGridLayout, trackGridLayoutStrategy, type GridTrackMeasurement, type TrackGridLayoutState, type TrackGridMutation } from '@sectile/virtual/track-grid-layout'
 import { type VirtualInsets, type VirtualLayoutPlan, type VirtualLayoutStrategy, type VirtualMeasurementBatchResolver, type VirtualRect, type VirtualizerErrorHandler } from '@sectile/dom/virtual'
 import { VirtualizerFooter, VirtualizerHeader, VirtualizerRoot, VirtualizerSurface, type VirtualizerRootExpose, type VirtualizerRootSlotProps } from './virtual-core.runtime.js'
-import { createVirtualCollectionExpose, nearlyEqual, prepareVirtualCollection, renderCollectionBootstrapItems, renderHighLevelItems, updatePreparedVirtualCollection, useVirtualCollectionBootstrap, useVirtualCollectionInitialization, useVirtualCollectionSizing, virtualCollectionRootStyle, type PreparedVirtualCollection, type VirtualCollectionBaseProps, type VirtualCollectionIDResolver, type VirtualCollectionItemAttributes, type VirtualCollectionItemSlotProps } from './virtual-collection.js'
+import { createVirtualCollectionExpose, nearlyEqual, prepareVirtualCollection, renderCollectionBootstrapItems, renderHighLevelItems, updatePreparedVirtualCollection, useVirtualCollectionBootstrap, useVirtualCollectionInitialization, useVirtualCollectionSizing, virtualCollectionRootStyle, type PreparedVirtualCollection, type VirtualCollectionBaseProps, type VirtualCollectionIDResolver, type VirtualCollectionCellResolver, type VirtualCollectionItemAttributes, type VirtualCollectionItemRenderer, type VirtualCollectionItemSlotProps } from './virtual-collection.js'
 
 export interface VirtualGridProps<Value = unknown, ID extends StableID = StableID>
   extends VirtualCollectionBaseProps<Value, ID> {
@@ -55,6 +55,10 @@ export interface VirtualGridComponent {
   } & ShallowUnwrapRef<import('./virtual-collection.js').VirtualCollectionExpose<TrackGridLayoutState<ID>, ID>>
 }
 
+const renderVirtualGridItem: VirtualCollectionItemRenderer<VirtualGridSlotProps> = (slot, item) => {
+  const { value, placement } = item
+  return slot?.({ value, id: placement.id, index: placement.index, placement, row: item.row, column: item.column })
+}
 
 const VirtualGridRuntime = /* @__PURE__ */ defineComponent({
   name: 'SectileVirtualGrid',
@@ -103,6 +107,8 @@ const VirtualGridRuntime = /* @__PURE__ */ defineComponent({
       },
     )
     const root = shallowRef<VirtualizerRootExpose>()
+    const cell: VirtualCollectionCellResolver = (index) =>
+      (root.value?.state as TrackGridLayoutState<StableID> | undefined)?.regions.at(index)
     const viewportWidth = shallowRef(initialViewport?.width ?? 0)
     let measuredHeights = new Map<StableID, number>()
     const hasItems = (): boolean => prepared.value.domain.size > 0
@@ -321,19 +327,10 @@ const VirtualGridRuntime = /* @__PURE__ */ defineComponent({
                 props.itemAs,
                 props.itemAttributes,
                 policy.value.kind === 'fixed' ? 'both' : 'width',
-                (value, id, index, placement) => {
-                  const grid = root.value?.state as TrackGridLayoutState<StableID> | undefined
-                  const region = grid?.regions.at(placement.index)
-                  return slots['item']?.({
-                    value,
-                    id,
-                    index,
-                    placement,
-                    row: region?.row ?? 0,
-                    column: region?.column ?? 0,
-                  })
-                },
+                renderVirtualGridItem,
+                slots['item'],
                 slots['empty'],
+                cell,
               )
             return samples.length === 0 ? visible : [...visible, ...samples]
           },

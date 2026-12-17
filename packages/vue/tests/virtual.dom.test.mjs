@@ -1777,6 +1777,138 @@ test('declarative virtual collections resolve only the changed keyed window', as
   }
 })
 
+test('high-level virtual collections render only entering or changed items on scroll', async () => {
+  const descriptors = Object.fromEntries(['clientHeight', 'clientWidth', 'scrollHeight']
+    .map((name) => [name, Object.getOwnPropertyDescriptor(HTMLElement.prototype, name)]))
+  Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: true, get() { return 100 } })
+  Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get() { return 100 } })
+  Object.defineProperty(HTMLElement.prototype, 'scrollHeight', { configurable: true, get() { return 100_000 } })
+  const items = Object.freeze(Array.from({ length: 1_000 }, (_, id) => Object.freeze({ id })))
+  const layouts = [
+    [VirtualList, { sizePolicy: { kind: 'fixed', extent: 20 } }],
+    [VirtualGrid, { sizePolicy: { kind: 'fixed', extent: 20 }, lanePolicy: { kind: 'fixed', count: 4 } }],
+    [VirtualMasonry, { sizePolicy: { kind: 'fixed', extent: 20 }, lanePolicy: { kind: 'fixed', count: 4 } }],
+    [VirtualSpatial, { sizeOwnership: 'declared',
+      getRect: (value) => ({ x: (value.id % 4) * 25, y: Math.floor(value.id / 4) * 20, width: 25, height: 20 }) }],
+  ]
+  const signature = (placement) => [placement.index, placement.visible, placement.rect.x, placement.rect.y,
+    placement.rect.width, placement.rect.height, placement.lane, placement.zIndex].join()
+
+  const byID = (left, right) => left - right
+  const scrollAndCollect = async (component, options) => {
+    const host = document.createElement('div')
+    document.body.append(host)
+    const exposed = ref()
+    const suffix = ref('')
+    const label = ref('item')
+    const renders = new Map()
+    const Probe = {
+      props: { value: Object, placement: Object, label: String, suffix: String },
+      setup(props) {
+        return () => {
+          renders.set(props.value.id, (renders.get(props.value.id) ?? 0) + 1)
+          return `${props.label}-${props.value.id}${props.suffix}`
+        }
+      },
+    }
+    const app = createApp({
+      render: () => {
+        // The parent render captures a non-reactive value in a new slot closure.
+        const current = suffix.value
+        return h(component, { ref: exposed, items, getID: (value) => value.id, overscan: 0,
+          initialViewport: { x: 0, y: 0, width: 100, height: 100 }, ...options }, {
+          // The slot itself reads reactive state.
+          item: ({ value, placement }) => h(Probe, { value, placement, label: label.value, suffix: current }),
+        })
+      },
+    })
+    try {
+      app.mount(host)
+      await settle()
+      const root = host.querySelector('[data-virtual-layout][data-part="root"]')
+      root.scrollTo = ({ left = root.scrollLeft, top = root.scrollTop }) => {
+        root.scrollLeft = left
+        root.scrollTop = top
+      }
+      for (let frame = 0; frame < 4; frame += 1) {
+        const before = new Map(exposed.value.plan.placements.map((placement) => [placement.id, signature(placement)]))
+        renders.clear()
+        root.scrollTop += 8
+        exposed.value.flush()
+        await settle()
+        const after = exposed.value.plan.placements
+        const changed = after.filter((placement) => before.get(placement.id) !== signature(placement))
+          .map((placement) => placement.id)
+        assert.ok(changed.length < after.length, `${component.name} keeps unchanged items in the window`)
+        assert.deepEqual([...renders.keys()].sort(byID), changed.sort(byID), component.name)
+        assert.ok([...renders.values()].every((count) => count === 1), component.name)
+      }
+      const texts = () => [...host.querySelectorAll('[data-part="item"]')].map((element) => element.textContent)
+      const windowSize = exposed.value.plan.placements.length
+
+      renders.clear()
+      label.value = 'row'
+      await settle()
+      assert.equal(renders.size, windowSize, `${component.name} keeps slot reactivity`)
+      assert.ok(texts().every((text) => text.startsWith('row-')))
+
+      renders.clear()
+      suffix.value = '!'
+      await settle()
+      assert.equal(renders.size, windowSize, `${component.name} applies a replaced slot`)
+      assert.ok(texts().every((text) => text.endsWith('!')))
+    } finally {
+      app.unmount()
+      host.remove()
+    }
+  }
+
+  try {
+    for (const [component, options] of layouts) await scrollAndCollect(component, options)
+  } finally {
+    for (const [name, descriptor] of Object.entries(descriptors)) {
+      if (descriptor === undefined) delete HTMLElement.prototype[name]
+      else Object.defineProperty(HTMLElement.prototype, name, descriptor)
+    }
+  }
+})
+
+test('a replaced items array renders items again that were edited in place', async () => {
+  const descriptors = Object.fromEntries(['clientHeight', 'clientWidth', 'scrollHeight']
+    .map((name) => [name, Object.getOwnPropertyDescriptor(HTMLElement.prototype, name)]))
+  Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: true, get() { return 100 } })
+  Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get() { return 100 } })
+  Object.defineProperty(HTMLElement.prototype, 'scrollHeight', { configurable: true, get() { return 10_000 } })
+  const host = document.createElement('div')
+  document.body.append(host)
+  // Plain objects the slot reads without tracking: only a new array tells the list that one changed.
+  const items = shallowRef(Array.from({ length: 100 }, (_, id) => ({ id, text: `item-${id}` })))
+  const app = createApp({
+    render: () => h(VirtualList, {
+      items: items.value, getID: (value) => value.id, overscan: 0, sizePolicy: { kind: 'fixed', extent: 20 },
+      initialViewport: { x: 0, y: 0, width: 100, height: 100 },
+    }, { item: ({ value }) => h('span', value.text) }),
+  })
+  try {
+    app.mount(host)
+    await settle()
+    const texts = () => [...host.querySelectorAll('[data-part="item"]')].map((element) => element.textContent)
+    assert.equal(texts()[0], 'item-0')
+
+    items.value[0].text = 'edited'
+    items.value = [...items.value]
+    await settle()
+    assert.equal(texts()[0], 'edited')
+  } finally {
+    app.unmount()
+    host.remove()
+    for (const [name, descriptor] of Object.entries(descriptors)) {
+      if (descriptor === undefined) delete HTMLElement.prototype[name]
+      else Object.defineProperty(HTMLElement.prototype, name, descriptor)
+    }
+  }
+})
+
 test('useVirtualizer returns controlled not-connected results until both host elements mount', () => {
   const scope = effectScope()
   let virtualizer

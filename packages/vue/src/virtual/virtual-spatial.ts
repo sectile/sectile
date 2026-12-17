@@ -4,7 +4,7 @@ import type { VirtualCollectionPartAttributes } from './virtual-collection.js'
 import { createSpatialLayout, spatialLayoutStrategy, type SpatialItem, type SpatialLayoutState, type SpatialMeasurement, type SpatialMutation, type SpatialPlacement } from '@sectile/virtual/spatial-layout'
 import { type VirtualInsets, type VirtualLayoutPlan, type VirtualLayoutStrategy, type VirtualMeasurementResolver, type VirtualRect, type VirtualizerErrorHandler } from '@sectile/dom/virtual'
 import { VirtualizerFooter, VirtualizerHeader, VirtualizerRoot, VirtualizerSurface, type VirtualizerRootExpose, type VirtualizerRootSlotProps } from './virtual-core.runtime.js'
-import { createVirtualCollectionExpose, renderHighLevelItems, updatePreparedVirtualCollection, useVirtualCollectionInitialization, virtualCollectionRootStyle, type PreparedVirtualCollection, type VirtualCollectionBaseProps, type VirtualCollectionIDResolver, type VirtualCollectionItemAttributes, type VirtualCollectionItemSlotProps } from './virtual-collection.js'
+import { createVirtualCollectionExpose, renderHighLevelItems, updatePreparedVirtualCollection, useVirtualCollectionInitialization, virtualCollectionRootStyle, type PreparedVirtualCollection, type VirtualCollectionBaseProps, type VirtualCollectionIDResolver, type VirtualCollectionItemAttributes, type VirtualCollectionItemRenderer, type VirtualCollectionItemSlotProps } from './virtual-collection.js'
 
 export type VirtualSpatialRectResolver<Value> = {
   bivarianceHack(value: Value, index: number): VirtualRect
@@ -52,6 +52,10 @@ export interface VirtualSpatialComponent {
   } & ShallowUnwrapRef<import('./virtual-collection.js').VirtualCollectionExpose<SpatialLayoutState<ID>, ID>>
 }
 
+const renderVirtualSpatialItem: VirtualCollectionItemRenderer<VirtualSpatialSlotProps> = (slot, { value, placement }) => {
+  const spatialPlacement = placement as SpatialPlacement<StableID>
+  return slot?.({ value, id: placement.id, index: placement.index, placement: spatialPlacement, zIndex: spatialPlacement.zIndex })
+}
 
 const VirtualSpatialRuntime = /* @__PURE__ */ defineComponent({
   name: 'SectileVirtualSpatial',
@@ -230,16 +234,8 @@ const VirtualSpatialRuntime = /* @__PURE__ */ defineComponent({
               props.itemAs,
               props.itemAttributes,
               sizeOwnership === 'mounted' ? 'none' : 'both',
-              (value, id, index, placement) => {
-                const spatialPlacement = placement as SpatialPlacement<StableID>
-                return slots['item']?.({
-                  value,
-                  id,
-                  index,
-                  placement: spatialPlacement,
-                  zIndex: spatialPlacement.zIndex,
-                })
-              },
+              renderVirtualSpatialItem,
+              slots['item'],
               slots['empty'],
             )
           },
