@@ -40,7 +40,6 @@
       text-decoration: none;
       overflow-wrap: anywhere;
       cursor: pointer;
-      transition: var(--opus-transition-feedback);
     }
 
     @media (hover: hover) {

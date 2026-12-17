@@ -138,6 +138,17 @@ export function checkStyleSource(source: string, file: string, options: StyleChe
           if (named && !shared) {
             at('feedback-transition', 'Fill, ink, border and shadow fade from the base rule in interaction.css. Remove this, or add var(--opus-transition-feedback) to the list when the element also needs its own transition.')
           }
+          // The shared definition alone repeats the base rule. An important one overrides other transitions on purpose,
+          // and a part the base rule cannot reach (another pseudo-element, a slotted or deep child) still needs it.
+          const alone = nodes.filter(node => node.type !== 'space' && node.type !== 'comment').length === 1 && shared
+          const unreached = /::(?!before\b|after\b)|:(?:deep|slotted|global)\(/i.test(selector)
+          // Only an element the base rule selects repeats it; an application's own element uses the definition rightly.
+          const parent = declaration.parent?.type === 'rule' ? declaration.parent as Rule : undefined
+          const covered = parent?.selectors.map(selectorSubject).every(subject =>
+            /\.opus-|\[(?:data-scope|data-part|data-opus-style-role|role|tabindex)\b|(?:^|[\s>+~(,])(?:a|button|summary|input|select|textarea)(?=$|[^\w-])/i.test(subject)) ?? false
+          if (alone && covered && !declaration.important && !unreached) {
+            at('redundant-feedback-transition', 'The base rule in interaction.css already fades fill, ink, border and shadow here. Remove this declaration.')
+          }
         }
         const slots = ownership(selector)
         const owner = typeof options.roleOwner === 'function'

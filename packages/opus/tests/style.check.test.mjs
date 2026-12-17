@@ -47,7 +47,7 @@ test('interaction feedback transitions come from one shared definition', () => {
   const issues = checkStyleSource(`.a { transition: background-color var(--opus-motion-fast) var(--opus-ease-out); }
   .b { transition: color 100ms, border-color 100ms; }
   .c { transition-property: box-shadow; }
-  .d { transition: var(--opus-transition-feedback); }
+  .opus-d { transition: var(--opus-transition-feedback); }
   .e { transition: transform var(--opus-motion-standard) var(--opus-ease-out); }
   .f { transition: background-color 100ms, rotate 100ms; }
   .g { transition: none; }
@@ -55,6 +55,20 @@ test('interaction feedback transitions come from one shared definition', () => {
   .i { transition: rotate 100ms, var(--opus-transition-feedback); }`, 'part.css', { library: true })
   // A mixed list or a reordered shorthand still names a feedback property; a list with the shared definition does not.
   assert.deepEqual(issues.filter(issue => issue.rule === 'feedback-transition').map(({ line }) => line), [1, 2, 3, 6, 8])
+  assert.deepEqual(issues.filter(issue => issue.rule === 'redundant-feedback-transition').map(({ line }) => line), [4])
+})
+
+test('the shared feedback transition alone is redundant unless it overrides or reaches what the base rule cannot', () => {
+  const issues = checkStyleSource(`.opus-a { transition: var(--opus-transition-feedback); }
+  .opus-b { transition: var(--opus-transition-feedback) !important; }
+  .opus-c::placeholder { transition: var(--opus-transition-feedback); }
+  :deep(.opus-d) { transition: var(--opus-transition-feedback); }
+  [data-scope="e"][data-part="f"]::before { transition: var(--opus-transition-feedback); }
+  .opus-f { transition: rotate 100ms, var(--opus-transition-feedback); }
+  .card .card__arrow { transition: var(--opus-transition-feedback); }
+  .card:hover button { transition: var(--opus-transition-feedback); }`, 'part.css', { library: true })
+  // An element without an Opus class, part or role is not reached by the base rule, so it keeps the declaration.
+  assert.deepEqual(issues.filter(issue => issue.rule === 'redundant-feedback-transition').map(({ line }) => line), [1, 5, 8])
 })
 
 test('component-local layout and semantic token expressions remain available', () => {

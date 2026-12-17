@@ -120,7 +120,6 @@
   background: transparent;
   color: var(--opus-color-text-muted);
   font: inherit;
-  transition: var(--opus-transition-feedback);
 }
 
 .opus-tags-input [data-part="item-delete"] {

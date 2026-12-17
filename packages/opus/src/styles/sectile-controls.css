@@ -20,7 +20,6 @@
     color: var(--opus-color-text);
     font: 600 var(--opus-font-size-body-sm)/1.35 var(--opus-font-sans);
     cursor: pointer;
-    transition: var(--opus-transition-feedback);
 
     &:where([data-opus-control-size]) {
       min-block-size: var(--opus-control-size-height);

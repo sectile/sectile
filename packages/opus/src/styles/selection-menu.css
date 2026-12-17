@@ -112,7 +112,6 @@
   text-decoration: none;
   overflow-wrap: anywhere;
   cursor: var(--opus-input-state-cursor, pointer);
-  transition: var(--opus-transition-feedback);
 
   &:where(.opus-select-item, [data-scope="combobox"], [data-scope="cascade-select"], [data-scope="listbox"]) {
     column-gap: var(--opus-space-sm);
@@ -394,7 +393,6 @@
   font: 600 var(--opus-font-size-body-sm)/1.35 var(--opus-font-sans);
   overflow-wrap: anywhere;
   cursor: var(--opus-input-state-cursor, pointer);
-  transition: var(--opus-transition-feedback);
 
   /* A tab may sit in an item with content beside it. */
   :is([aria-orientation="horizontal"], [aria-orientation="horizontal"] > .opus-tabs__item,
@@ -837,7 +835,9 @@
   font: 600 var(--opus-font-size-body-sm)/1.35 var(--opus-font-sans);
   overflow-wrap: anywhere;
   cursor: var(--opus-input-state-cursor, pointer);
-  transition: none;
+
+  /* Forced colours draw the pressed state at once. */
+  @media (forced-colors: active) { transition: none; }
 
   &:where([data-scope="toggle-group"]) {
     column-gap: var(--opus-space-sm);
@@ -880,7 +880,6 @@
 @media (forced-colors: none) {
   :where([data-scope="toggle-group"][data-part="item"]) {
     border-radius: var(--opus-inset-radius);
-    transition: var(--opus-transition-feedback);
 
     &:is([aria-pressed="true"], [aria-selected="true"]) {
       background: var(--opus-segmented-item-fill, var(--opus-color-selected));
@@ -962,7 +961,6 @@
   color: var(--opus-color-text);
   font: 600 var(--opus-font-size-body-sm)/1.35 var(--opus-font-sans);
   cursor: pointer;
-  transition: var(--opus-transition-feedback);
 
   &[aria-expanded="true"]:not([aria-disabled="true"]) {
     background: var(--opus-color-surface-hover);

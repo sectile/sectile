@@ -14,7 +14,6 @@
   font: inherit;
   text-align: start;
   cursor: var(--opus-input-state-cursor, pointer);
-  transition: var(--opus-transition-feedback);
 }
 
 .opus-choice[data-variant="card"]:where([role="radio"], [role="switch"]) {
