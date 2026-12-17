@@ -51,6 +51,7 @@ export class ChartNavigationAdapter<ID extends StableID> {
   readonly #getProjection: () => ChartProjection<ID> | null
   readonly #onPointerNavigationChange: (value: DOMChartPointerNavigation<ID> | null) => void
   readonly #touchAction: string
+  readonly #drag: string | null
   readonly #pointers = new Map<number, PointerPosition>()
   #navigation: NormalizedDOMChartNavigation<ID>
   #gesture: ActiveGesture<ID> | null = null
@@ -58,7 +59,9 @@ export class ChartNavigationAdapter<ID extends StableID> {
   #wheelTimer = 0
   #listeners = 0
   #active = true
+  // The surface keeps its touch action and drag mode until the active gesture ends.
   #pendingTouchAction: string | null = null
+  #pendingDrag: string | null = null
   #suppressClick: readonly [number, number?] | null = null
 
   public constructor(
@@ -78,6 +81,7 @@ export class ChartNavigationAdapter<ID extends StableID> {
     this.#getProjection = getProjection
     this.#onPointerNavigationChange = onPointerNavigationChange
     this.#touchAction = canvas.style.touchAction
+    this.#drag = canvas.getAttribute('data-drag')
     this.#install()
   }
 
@@ -115,10 +119,13 @@ export class ChartNavigationAdapter<ID extends StableID> {
     const axes = this.#axes(projection)
     if (this.#gesture !== null) this.#refreshGestureAxes(this.#gesture, axes)
     const next = touchAction(this.#navigation, axes) ?? this.#touchAction
-    if (this.#gesture === null) {
-      if (this.#canvas.style.touchAction !== next) this.#canvas.style.touchAction = next
+    // Names the drag mode only while an axis can follow it, so a cursor never promises a gesture that does nothing.
+    const drag = this.#navigation.drag === 'none' || axes.length === 0 ? this.#drag : this.#navigation.drag
+    if (this.#gesture === null) this.#applySurface(next, drag)
+    else {
+      this.#pendingTouchAction = next
+      this.#pendingDrag = drag
     }
-    else this.#pendingTouchAction = next
   }
 
   public handleKeyDown(event: KeyboardEvent): boolean {
@@ -155,7 +162,17 @@ export class ChartNavigationAdapter<ID extends StableID> {
     if (!this.#active) return
     this.#active = false
     try { this.#uninstall() }
-    finally { this.#canvas.style.touchAction = this.#touchAction }
+    finally {
+      this.#pendingTouchAction = null
+      this.#applySurface(this.#touchAction, this.#drag)
+    }
+  }
+
+  #applySurface(action: string, drag: string | null): void {
+    if (this.#canvas.style.touchAction !== action) this.#canvas.style.touchAction = action
+    if (this.#canvas.getAttribute('data-drag') === drag) return
+    if (drag === null) this.#canvas.removeAttribute('data-drag')
+    else this.#canvas.setAttribute('data-drag', drag)
   }
 
   #install(): void {
@@ -377,8 +394,9 @@ export class ChartNavigationAdapter<ID extends StableID> {
     this.#pointers.clear()
     for (const pointerID of pointerIDs) this.#releasePointer(pointerID)
     if (this.#pendingTouchAction !== null) {
-      this.#canvas.style.touchAction = this.#pendingTouchAction
+      const action = this.#pendingTouchAction
       this.#pendingTouchAction = null
+      this.#applySurface(action, this.#pendingDrag)
     }
     let failure: readonly [unknown] | undefined
     try { if (gesture !== null && settled) this.#phase(gesture.axes, 'settled') }

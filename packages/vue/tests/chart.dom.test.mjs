@@ -116,6 +116,7 @@ test('declarative ChartRoot batches layer replacement and inherits axis scope fo
   assert.equal(controller.getDefinition().axes[0].id, 7)
   assert.equal(controller.getSnapshot().state.view.axes[0].axisID, 7)
   assert.ok(host.querySelector('canvas') instanceof HTMLCanvasElement)
+  assert.equal(host.querySelector('canvas').getAttribute('data-drag'), 'pan')
   assert.equal(host.querySelector('[data-part="root"]').getAttribute('aria-label'), 'Revenue chart')
   assert.ok(host.querySelector('[data-chart-overlay="axes"]'))
   const priorGeneration = controller.getModel().generation
@@ -135,6 +136,7 @@ test('declarative ChartRoot batches layer replacement and inherits axis scope fo
   accessibilityLabel.value = 'Quarterly revenue chart'
   await nextTick()
   assert.equal(host.querySelector('[data-part="root"]').getAttribute('aria-label'), 'Quarterly revenue chart')
+  assert.equal(host.querySelector('canvas').getAttribute('data-drag'), 'pan', 'a rerender keeps the projected drag mode')
   app.unmount(); host.remove()
 })
 
@@ -164,6 +166,7 @@ test('chart view controls keep the caller disabled state once the controller is 
     })
     app.mount(host)
     await nextTick(); await nextTick()
+    assert.equal(host.querySelector('canvas').hasAttribute('data-drag'), false, 'no drag without ChartNavigation')
     // The whole series is in view, so only zooming in would change it; panning and resetting are at their bound.
     for (const part of ['pan-control', 'zoom-control', 'reset-view']) {
       const button = host.querySelector(`[data-part="${part}"]`)

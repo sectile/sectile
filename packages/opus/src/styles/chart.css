@@ -117,11 +117,11 @@
     font: 500 var(--opus-chart-tick-size) / 1 var(--opus-font-sans);
   }
 
-  :where([data-opus-chart-pan] [data-scope="chart"][data-part="renderer"]) {
+  :where([data-scope="chart"][data-part="renderer"][data-drag="pan"]) {
     cursor: grab;
   }
 
-  :where([data-opus-chart-pan] [data-scope="chart"][data-part="renderer"]:active) {
+  :where([data-scope="chart"][data-part="renderer"][data-drag="pan"]:active) {
     cursor: grabbing;
   }
 

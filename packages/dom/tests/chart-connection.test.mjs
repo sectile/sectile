@@ -1185,6 +1185,28 @@ test('navigation normalization, construction and reconfiguration share rejection
   assert.deepEqual(connection.getLifecycleDiagnostics(), before)
 })
 
+test('the renderer names its drag mode only while a declared drag can move an axis', () => {
+  const value = navigableFixture()
+  value.canvas.setPointerCapture = () => {}
+  const connection = createDOMChart({ root: value.root, canvas: value.canvas, controller: value.controller, renderer: value.renderer })
+  assert.equal(value.canvas.hasAttribute('data-drag'), false)
+  assert.equal(connection.setNavigation({ axes: ['x'], wheel: 'zoom', keyboard: true }).ok, true)
+  assert.equal(value.canvas.hasAttribute('data-drag'), false)
+  assert.equal(connection.setNavigation({ axes: ['x'], drag: 'pan', controlAlternative: 'external' }).ok, true)
+  assert.equal(value.canvas.getAttribute('data-drag'), 'pan')
+  assert.equal(connection.setNavigation({ axes: ['absent'], drag: 'pan', controlAlternative: 'external' }).ok, true)
+  assert.equal(value.canvas.hasAttribute('data-drag'), false)
+  assert.equal(connection.setNavigation({ axes: ['x'], drag: 'zoom-region', controlAlternative: 'external' }).ok, true)
+  assert.equal(value.canvas.getAttribute('data-drag'), 'zoom-region')
+  assert.equal(connection.setNavigation({ axes: ['x'], drag: 'pan', controlAlternative: 'external' }).ok, true)
+  value.canvas.dispatchEvent(new value.window.PointerEvent('pointerdown', { pointerId: 1, button: 0, clientX: 40, clientY: 50 }))
+  value.canvas.dispatchEvent(new value.window.PointerEvent('pointermove', { pointerId: 1, clientX: 60, clientY: 50 }))
+  assert.equal(value.canvas.getAttribute('data-drag'), 'pan')
+  value.canvas.dispatchEvent(new value.window.PointerEvent('pointerup', { pointerId: 1, button: 0, clientX: 60, clientY: 50 }))
+  connection.disconnect()
+  assert.equal(value.canvas.hasAttribute('data-drag'), false)
+})
+
 test('direct gestures require a declared single-pointer control alternative', () => {
   const value = navigableFixture()
   const result = tryCreateDOMChart({
