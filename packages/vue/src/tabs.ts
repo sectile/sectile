@@ -20,7 +20,7 @@ import {
   type TabsRootContext,
 } from './internal/tabs-context.js'
 import { useHostDirection, useHostId } from './host-provider.js'
-import { reconcileCollectionState } from './internal/collection.js'
+import { reconcileCollectionState, sameIDs } from './internal/collection.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
 import { useNextTickTask } from './internal/scheduled-task.js'
 import {
@@ -77,63 +77,81 @@ export const TabsRoot = defineComponent({
     const instanceID = useHostId()
     const direction = useHostDirection()
     const rootElement = shallowRef<HTMLElement | null>(null)
+    // A wrapper that builds its props in each render passes equal arrays; only a changed list makes a new collection.
+    const items = computed<readonly string[]>((previous) => stableList(previous, props.items))
+    const disabledList = computed<readonly string[]>((previous) => stableList(previous, props.disabledItems))
     const domain = computed(() => {
-      const result = tryCreateSequence(props.items)
+      const result = tryCreateSequence(items.value)
       if (!result.ok) throw new TypeError(result.error.message)
       return result.value
     })
     const identities = createTabsIDCache(instanceID, () => domain.value)
-    const disabledItems = computed<ReadonlySet<string>>(() => new Set(props.disabledItems))
-    let alive = true, deliveringFocus = false, pendingFocusRoot: HTMLElement | null = null
+    const disabledItems = computed<ReadonlySet<string>>(() => new Set(disabledList.value))
+    // The trigger of a tab this instance no longer has, recognised by the IDs this instance gave it.
+    const removedTrigger = (trigger: HTMLElement): boolean => {
+      const token = trigger.dataset['tabsId'] ?? '', id = token.slice(2)
+      return stableIDToken(id) === token && identities.get(id).trigger === trigger.id && !domain.value.contains(id)
+    }
+    let alive = true, deliveringFocus = false, pendingFocusRoot: HTMLElement | null = null, departedFocus: Element | null = null
     const focusTask = useNextTickTask(() => {
-      const root = pendingFocusRoot; pendingFocusRoot = null
+      const root = pendingFocusRoot, departed = departedFocus; pendingFocusRoot = null; departedFocus = null
       if (!alive || props.disabled || root === null || !root.isConnected) return
+      // Recovery moves focus only when the change took it from the element that held it.
+      if (departed !== null && !focusLost(departed, removedTrigger)) return
+      const state = controller.value.getSnapshot().state
       deliveringFocus = true
-      try { focusTrigger(root, controller.value.getSnapshot().state.cursor.current) }
+      // A recovered focus lands on the selected tab, so automatic activation never selects another one.
+      try { focusTrigger(root, departed === null ? state.cursor.current : state.selection.selected[0] ?? state.cursor.current) }
       finally { deliveringFocus = false }
     })
-    const scheduleFocus = (root: HTMLElement | null | undefined): void => {
+    const scheduleFocus = (root: HTMLElement | null | undefined, departed: Element | null = null): void => {
       if (!alive || root == null) return
-      pendingFocusRoot = root; focusTask.schedule()
+      pendingFocusRoot = root; departedFocus = departed; focusTask.schedule()
     }
-    onBeforeUnmount(() => { alive = false; pendingFocusRoot = null; rootElement.value = null; focusTask.cancel(); identities.dispose() })
+    onBeforeUnmount(() => { alive = false; pendingFocusRoot = null; departedFocus = null; rootElement.value = null; focusTask.cancel(); identities.dispose() })
     const followsFocus = (): boolean => props.activationMode === 'automatic' && !props.readonly
     const makeController = (value: string, highlightedValue = value || null): ListboxController<string> => {
       const selected = value === '' ? [] : [value]
       const result = createListboxController({
         domain: domain.value,
         selectionMode: 'single',
-        disabledItems: props.disabledItems,
+        disabledItems: disabledList.value,
         disabled: props.disabled,
         readOnly: props.readonly,
         orientation: props.orientation,
         direction: direction.value,
         policies: { selectionFollowsFocus: followsFocus() },
         ...(controlled ? { value: selected } : { defaultValue: selected }),
-        defaultHighlightedValue: highlightedValue ?? props.items.find((id) => !disabledItems.value.has(id)) ?? null,
+        defaultHighlightedValue: highlightedValue ?? items.value.find((id) => !disabledItems.value.has(id)) ?? null,
         onValueChange: ({ value: next }) => emit('update:modelValue', next[0] ?? ''),
         onHighlightedValueChange: ({ value: next }) => emit('highlight', next),
       })
       if (!result.ok) throw new TypeError(result.error.message)
       return result.value
     }
-    const initial = controlled ? props.modelValue as string : props.defaultValue || props.items.find((id) => !disabledItems.value.has(id)) || ''
+    const initial = controlled ? props.modelValue as string : props.defaultValue || items.value.find((id) => !disabledItems.value.has(id)) || ''
     const controller = shallowRef(makeController(initial))
     const snapshot = shallowRef(controller.value.getSnapshot())
     const rebuild = (): void => {
-      pendingFocusRoot = null; focusTask.cancel()
+      // A navigation that has yet to move focus keeps it; the tab the rebuilt cursor rests on receives it.
+      const navigating = pendingFocusRoot !== null && departedFocus === null
+      // Runs before the tabs render again, so focus is still where the reader left it, unless an earlier change took it.
+      const departed = navigating ? null : focusWithin(rootElement.value) ?? departedFocus
+      if (!navigating) { pendingFocusRoot = null; departedFocus = null; focusTask.cancel() }
       const requested = controlled ? props.modelValue as string : snapshot.value.state.selection.selected[0] ?? ''
       const reconciled = reconcileCollectionState(
-        props.items,
+        items.value,
         requested === '' ? [] : [requested],
         snapshot.value.state.cursor.current,
-        props.disabledItems,
+        disabledList.value,
         'single',
       )
       const current = reconciled.selected[0] ?? reconciled.current ?? ''
       controller.value = makeController(current, reconciled.current)
       snapshot.value = controller.value.getSnapshot()
       identities.reconcile()
+      // A removed tab, or content beside it such as a close button, takes focus with it; the selected tab receives it.
+      if (departed !== null) scheduleFocus(rootElement.value, departed)
       if (controlled && current !== requested) emit('update:modelValue', current)
     }
     watch(() => props.modelValue, (next) => {
@@ -142,8 +160,15 @@ export const TabsRoot = defineComponent({
       if (!result.ok) throw new TypeError(result.error.message)
       snapshot.value = result.value
     })
-    watch([() => props.items, () => props.disabledItems, () => props.disabled, () => props.readonly, () => props.orientation, () => props.activationMode, direction], rebuild)
+    watch([items, disabledList, () => props.disabled, () => props.readonly, () => props.orientation, () => props.activationMode, direction], rebuild)
     const value = computed(() => snapshot.value.state.selection.selected[0] ?? '')
+    watch(value, (_next, previous) => {
+      // A navigation that has yet to move focus already gives it to a tab.
+      if (pendingFocusRoot !== null && departedFocus === null) return
+      // Runs before the panels render again: a selection made from inside the panel it hides takes focus with it.
+      const departed = focusInPanel(rootElement.value, previous === '' ? null : identities.get(previous).content)
+      if (departed !== null) scheduleFocus(rootElement.value, departed)
+    })
     const highlighted = computed(() => snapshot.value.state.cursor.current)
     const disabled = computed(() => props.disabled)
     const readonly = computed(() => props.readonly)
@@ -165,7 +190,7 @@ export const TabsRoot = defineComponent({
     const part = usePartContract('tabs', 'root')
     provide<TabsRootContext>(tabsRootContextKey, {
       value, highlighted, disabled, readonly, orientation, direction, disabledItems, domain,
-      items: computed(() => props.items), partContract: part, ids: identities.get,
+      items, partContract: part, ids: identities.get,
       select: (id, target) => { if (alive) apply(controller.value.handleEvent({ type: 'activate', id }), target.closest<HTMLElement>('[role="tablist"]') ?? undefined) },
       focus: (id) => {
         if (alive && (highlighted.value !== id || followsFocus() && value.value !== id && !deliveringFocus)) {
@@ -318,6 +343,43 @@ export const TabsIndicator = defineComponent({
 
 function applyEffects(effects: readonly ListboxEffect<string>[], emit: (event: 'activate', value: string) => void): void {
   for (const effect of effects) if (effect.type === 'dispatch-activation') emit('activate', effect.id)
+}
+function focusWithin(root: HTMLElement | null): Element | null {
+  // A custom renderer's nodes have no document, and no focus to keep.
+  const active = root?.ownerDocument?.activeElement ?? null
+  return active !== null && active !== root && root?.contains(active) === true ? active : null
+}
+/** The focused element inside this instance's panel with the given ID; another instance's panels have other IDs. */
+function focusInPanel(root: HTMLElement | null, panelID: string | null): Element | null {
+  const active = focusWithin(root)
+  const panel = active === null || panelID === null ? null : active.ownerDocument.getElementById(panelID)
+  return panel !== null && panel.contains(active) ? active : null
+}
+function stableList(previous: readonly string[] | undefined, next: readonly string[]): readonly string[] {
+  return previous !== undefined && (previous === next || sameIDs(previous, next)) ? previous : next
+}
+/**
+ * Browsers differ on a focused element that leaves or hides: some move focus to the body at once, others keep it on the
+ * element while it is hidden, made inert, or still rendered by a leave transition fading in full view. Either way the
+ * reader has lost their place, and so has a reader still on a part of a removed tab; focus moved elsewhere has not.
+ */
+function focusLost(element: Element, removed: (trigger: HTMLElement) => boolean): boolean {
+  const active = element.ownerDocument.activeElement
+  if (active !== element) return active === null || active === element.ownerDocument.body
+  if (!element.isConnected || element.closest('[inert]') !== null) return true
+  if (typeof element.checkVisibility === 'function' && !element.checkVisibility({ visibilityProperty: true })) return true
+  const trigger = itemTrigger(element)
+  return trigger !== null && removed(trigger)
+}
+/** The trigger an element in a tab list belongs to: itself, the one inside it, or the only one in an item around it. */
+function itemTrigger(element: Element): HTMLElement | null {
+  const list = element.closest('[role="tablist"]')
+  for (let node: Element | null = element; list !== null && node !== null && node !== list; node = node.parentElement) {
+    if (node.matches('[data-tabs-id]')) return node as HTMLElement
+    const triggers = node.querySelectorAll<HTMLElement>('[data-tabs-id]')
+    if (triggers.length !== 0) return triggers.length === 1 ? triggers[0] ?? null : null
+  }
+  return null
 }
 function focusTrigger(root: HTMLElement, id: string | null): void {
   if (id === null) return
