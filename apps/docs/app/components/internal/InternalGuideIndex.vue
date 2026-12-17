@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { getIslandHash, serializeIslandProps, type NuxtIslandResponse } from '#app'
 import { computed, defineAsyncComponent, hydrateOnVisible, onScopeDispose, useTemplateRef } from 'vue'
-import { chartGuideSlugs } from '~/data/chart-catalog'
-import { componentGuidePreviewFraming } from '~/data/guide-preview-framing'
+import { clientPreviewSlugs, componentGuidePreviewFraming } from '~/data/guide-preview-framing'
 import { guidePreview } from '~/data/guide-previews'
 import InternalGuideCard from '../guide-index/InternalGuideCard.vue'
 import InternalGuideThumbnail from '../guide-index/InternalGuideThumbnail.vue'
 
-const chartThumbnails = new Map(['chart', ...chartGuideSlugs].map(slug => [slug, defineAsyncComponent({
+const clientThumbnails = new Map([...clientPreviewSlugs].map(slug => [slug, defineAsyncComponent({
   loader: async () => (await guidePreview(slug).load()).default,
   hydrate: hydrateOnVisible(),
 })]))
@@ -69,7 +68,7 @@ if (import.meta.hot) {
             <template #thumbnail>
               <InternalGuideThumbnail :framing="section === 'layouts' ? 'layout' : componentGuidePreviewFraming(item.slug)"
                 :data-guide-preview="item.slug" :fit="false">
-                <component v-if="section === 'components' && chartThumbnails.has(item.slug)" :is="chartThumbnails.get(item.slug)" />
+                <component v-if="section === 'components' && clientThumbnails.has(item.slug)" :is="clientThumbnails.get(item.slug)" />
                 <div v-else-if="thumbnails?.previews[item.slug]" class="internal-guide-thumbnail__body"
                   v-html="thumbnails.previews[item.slug]"></div>
               </InternalGuideThumbnail>

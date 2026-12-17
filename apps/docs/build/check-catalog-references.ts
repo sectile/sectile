@@ -5,7 +5,7 @@ import { catalogExampleSourcePath } from '../app/data/catalog-example-paths.ts'
 import { catalogGuides, catalogPrimaryPreview } from '../app/data/catalog-guides.ts'
 import { catalogNavigation, relatedComponents } from '../app/data/catalog-navigation.ts'
 import { componentNavigation, docsPagePaths, docsSection, docsSections, docsTopicNavigation, docsTopicPages, layoutNavigation } from '../app/data/docs-navigation.ts'
-import { componentGuidePreviewFraming } from '../app/data/guide-preview-framing.ts'
+import { clientPreviewSlugs, componentGuidePreviewFraming } from '../app/data/guide-preview-framing.ts'
 import { layoutExamples } from '../app/data/layout-examples.ts'
 import { bunnyExcerpt, flowering } from '../app/data/lightbox-media.ts'
 import { apiGroups, publicApiManifestFile, publicApiPath, publicApiSlug, type PublicApiDetail, type PublicApiItem, type PublicApiManifest } from '../app/data/public-api.ts'
@@ -92,7 +92,7 @@ let checkedGuidePreviews = 0
 let checkedDetailedExamples = 0
 let checkedDeclaredMembers = 0
 const componentOrder = componentNavigation.flatMap(group => [...group.slugs])
-const componentBatchOrder = componentOrder.filter(slug => componentGuidePreviewFraming(slug) !== 'chart')
+const componentBatchOrder = componentOrder.filter(slug => !clientPreviewSlugs.has(slug))
 const layoutOrder = layoutNavigation.flatMap(group => [...group.slugs])
 
 function hasDescriptionText(html: string) {

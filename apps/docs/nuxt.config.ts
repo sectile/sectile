@@ -22,10 +22,6 @@ export default defineNuxtConfig({
     catalogPreviewModule,
     interactionStyleAssets(),
   ],
-  // A prerendered page that inlines a component's styles also adds that stylesheet as a disabled link, so a later route that needs
-  // the same stylesheet finds the link and skips loading it, then loses the inlined copy once the first page is left. Linked
-  // stylesheets load for every route and stay.
-  features: { inlineStyles: false },
   // Set NUXT_PUBLIC_SITE_URL where the site is deployed; without it, pages have no canonical URL or sitemap.
   runtimeConfig: { public: { siteUrl: '' } },
   hooks: {
