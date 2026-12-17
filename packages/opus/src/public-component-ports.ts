@@ -139,7 +139,7 @@ const directPorts = {
   Spinner: { status: ['prop:label', 'prop:variant'] },
   Stepper: { collection: ['prop:items', 'prop:modelValue', 'prop:onActivate', 'slot:panel'], presence },
   Switch: { form: model },
-  Tabs: { collection: ['prop:items', 'prop:modelValue', 'prop:onActivate', 'prop:variant', 'prop:onCloseRequest', 'prop:onReorderRequest', 'slot:panel', 'slot:actions', 'slot:empty'], presence },
+  Tabs: { collection: ['prop:items', 'prop:modelValue', 'prop:onActivate', 'prop:variant', 'prop:reorderable', 'prop:onReorderRequest', 'slot:panel', 'slot:tab-end', 'slot:empty'], presence },
   TabularColumnMenu: { presence },
   TabularColumnVisibility: { presence },
   TabularExportMenu: { presence },
