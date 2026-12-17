@@ -140,6 +140,51 @@ test('fail-next, fail-every-n and permanent failure produce retryable and non-re
   assert.deepEqual({ ...harness.counts }, { started: 8, active: 0, succeeded: 4, failed: 4, aborted: 0 })
 })
 
+test('a fail-next request aborted before it answers leaves the failure for the next request', async context => {
+  context.after(() => mock.timers.reset())
+  mock.timers.enable({ apis: ['setTimeout'] })
+  const harness = createInternalPreviewHarness(() => 'ok', { settings: { delayMs: 500 } })
+  harness.failNext()
+  const controller = new AbortController()
+  const canceled = outcome(harness.read(1, { signal: controller.signal }))
+  // A request that starts while the first one holds the failure answers normally.
+  const meanwhile = outcome(harness.read(2))
+  controller.abort()
+  mock.timers.tick(500)
+  await settle()
+  assert.equal(canceled.status, 'rejected')
+  assert.equal(meanwhile.status, 'resolved')
+  assert.equal(harness.settings.failure, 'next')
+
+  const failing = outcome(harness.read(3))
+  mock.timers.tick(500)
+  await settle()
+  assert.equal(failing.status, 'rejected')
+  assert.ok(failing.value instanceof InternalPreviewError)
+  assert.equal(harness.settings.failure, 'off')
+
+  const normal = outcome(harness.read(4))
+  mock.timers.tick(500)
+  await settle()
+  assert.deepEqual([normal.status, normal.value], ['resolved', 'ok'])
+  assert.deepEqual({ ...harness.counts }, { started: 4, active: 0, succeeded: 2, failed: 1, aborted: 1 })
+})
+
+test('fail-next armed again while an earlier holder waits fails one more request', async context => {
+  context.after(() => mock.timers.reset())
+  mock.timers.enable({ apis: ['setTimeout'] })
+  const harness = createInternalPreviewHarness(() => 'ok', { settings: { delayMs: 500 } })
+  harness.failNext()
+  const first = outcome(harness.read(1))
+  harness.failNext()
+  const second = outcome(harness.read(2))
+  const third = outcome(harness.read(3))
+  mock.timers.tick(500)
+  await settle()
+  assert.deepEqual([first.status, second.status, third.status], ['rejected', 'rejected', 'resolved'])
+  assert.equal(harness.settings.failure, 'off')
+})
+
 test('an error thrown by the work is counted as a failure and passed through', async () => {
   const harness = createInternalPreviewHarness(() => { throw new Error('저장소 오류') })
   const pending = outcome(harness.read(1))

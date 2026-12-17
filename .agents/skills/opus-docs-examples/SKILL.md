@@ -237,6 +237,12 @@ A text-like field (`UITextField`, `UIPasswordField`, `UIEmailField`, `UIUrlField
 page. Controls with their own default width (numbers, dates, selects) need no
 such setting.
 
+| Width concern | Rule | Typical case |
+| --- | --- | --- |
+| Content that fills its width | Give the frame a width instead of sizing the content with an inline `style`. A frame with `preview-inline-size` lays its direct children across that width; buttons keep their own width. An unframed catalog example sets `previewInlineSize` on its guide entry, and a guide-level `previewInlineSize` applies to every example of the page. | Cards, tag inputs and vertical reorder lists use `previewInlineSize: '26rem'`; a horizontal list overrides it with `'100%'`. |
+| Actions | An action sits at the start edge of the content it acts on. A `UIForm` places its direct buttons under the fields at their own width, so a form needs no `justify-self` or `flex-end` row; two or more form buttons go in one `UIFormActions`. Only pagination may stay at the end of a table. | A calendar form's submit button sits under the calendar, not at the far edge of the frame. |
+| Results | A result the reader confirms goes to the frame footer `<output>`, never into the body. An unframed example with a result becomes a framed example with a `sourceFile`. | A calendar granularity example shows the picked period in the footer, worded for its unit. |
+
 When a label must sit apart from its input, use `InternalExampleControl` as in
 the [TextField example](../../../apps/docs/app/components/examples/TextFieldExample.vue).
 When there is no preview setting to change, as in the

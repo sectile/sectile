@@ -3,6 +3,7 @@ import { readFile, readdir } from 'node:fs/promises'
 import test from 'node:test'
 import { basename, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { styleTokens } from '@sectile/opus/theme'
 import { parseHTML } from 'linkedom'
 import ts from 'typescript'
 import { parse, type SFCDescriptor } from 'vue/compiler-sfc'
@@ -10,6 +11,7 @@ import { catalog } from '../app/data/catalog.ts'
 import { catalogExampleSourcePath } from '../app/data/catalog-example-paths.ts'
 import { catalogGuides, catalogPrimaryPreview } from '../app/data/catalog-guides.ts'
 import { createInternalSearch } from '../app/data/docs-search.ts'
+import { standaloneApi } from '../app/data/standalone-references.ts'
 import type { ExampleSourceFile } from '../app/utils/example-source-file.ts'
 import { highlightExampleCode } from '../app/utils/syntax-highlighting.ts'
 import { prepareInternalCodeHighlight, rememberInternalCodeHighlight } from '../app/utils/internal-code-highlight.ts'
@@ -60,6 +62,117 @@ function setupOnlyImports(descriptor: SFCDescriptor, filename: string): string[]
   return names.filter(name => !moduleNames.has(name) && setupNames.has(name))
 }
 
+// Copyable files whose timer is the demonstrated subject rather than a stand-in for a service.
+const demonstratedTimers = new Set<string>([])
+
+// Opus hooks an example may set: the style tokens Opus publishes and the variables and attributes the API reference documents.
+const documentedHooks = JSON.stringify([catalogGuides, standaloneApi]).match(/(?:--|data-)opus-[a-z0-9-]*[a-z0-9]/g) ?? []
+const publicOpusHooks = new Set<string>([...Object.values(styleTokens).map(token => token.variable), ...documentedHooks])
+const isInternalOpusAttribute = (name: string) => name.startsWith('data-opus-') && !publicOpusHooks.has(name)
+const internalOpusClass = /(?:^|\s)opus-[a-z]/
+const sizingProperty = /^(?:(?:min|max)-)?(?:width|height|inline-size|block-size)$/
+const literalLength = /(?:^|[\s(,])-?(?:\d+\.?\d*|\.\d+)(?:px|r?em|%|ch|ex|lh|[sdl]?v(?:w|h|i|b|min|max)|cq(?:w|h|i|b|min|max)|cm|mm|in|pt|pc)\b/
+
+function* descendants(root: ts.Node): Generator<ts.Node> {
+  const pending: ts.Node[] = [root]
+  for (let node = pending.pop(); node; node = pending.pop()) {
+    yield node
+    pending.push(...node.getChildren())
+  }
+}
+
+function expressionNodes(expression: string): Generator<ts.Node> {
+  return descendants(ts.createSourceFile('binding.ts', `(${expression})`, ts.ScriptTarget.Latest, true))
+}
+
+function literalText(node: ts.Node): string | undefined {
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return node.text
+  if (ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) return node.text
+  return undefined
+}
+
+function propertyName(name: ts.PropertyName): string | undefined {
+  if (ts.isIdentifier(name)) return name.text.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)
+  return ts.isStringLiteral(name) || ts.isNoSubstitutionTemplateLiteral(name) ? name.text : undefined
+}
+
+/** Keys of a bound style that set an internal Opus variable or patch a size with a fixed length. */
+function styleBindingProblems(expression: string, line: number): string[] {
+  const problems = []
+  for (const node of expressionNodes(expression)) {
+    if (!ts.isPropertyAssignment(node)) continue
+    const name = propertyName(node.name)
+    if (name?.startsWith('--opus-') && !publicOpusHooks.has(name)) {
+      problems.push(`Replace the internal Opus variable ${name} at line ${line} with a public prop or style token.`)
+    }
+    // Lengths computed from state stay; a fixed length is a width patch.
+    if (name && sizingProperty.test(name) && [...descendants(node.initializer)]
+      .some(child => (ts.isStringLiteral(child) || ts.isNoSubstitutionTemplateLiteral(child))
+        && literalLength.test(child.text) && !child.text.includes('var('))) {
+      problems.push(`Move the fixed ${name} at line ${line} into a scoped class or give the frame a width.`)
+    }
+  }
+  return problems
+}
+
+function copyableTemplateProblems(templateElements: readonly TemplateElement[], script: string, filename: string): string[] {
+  const problems = []
+  for (const node of templateElements) {
+    for (const prop of node.props) {
+      const line = prop.loc.start.line
+      if (prop.type === 6) {
+        if (prop.name === 'style') problems.push(`Move the inline style at line ${line} into a scoped class or give the frame a width.`)
+        if (prop.name === 'class' && internalOpusClass.test(prop.value?.content ?? '')) {
+          problems.push(`Replace the internal Opus class at line ${line} with a public component or an example class.`)
+        }
+        if (isInternalOpusAttribute(prop.name)) problems.push(`Replace the internal Opus attribute ${prop.name} at line ${line} with a public prop.`)
+        continue
+      }
+      if (prop.name !== 'bind' || prop.arg?.type !== 4) continue
+      const attribute = prop.arg.content
+      const expression = prop.exp?.type === 4 ? prop.exp.content : ''
+      if (isInternalOpusAttribute(attribute)) problems.push(`Replace the internal Opus attribute ${attribute} at line ${line} with a public prop.`)
+      if (attribute === 'class' && [...expressionNodes(expression)].some(child => internalOpusClass.test(literalText(child) ?? ''))) {
+        problems.push(`Replace the internal Opus class at line ${line} with a public component or an example class.`)
+      }
+      if (attribute === 'style') problems.push(...styleBindingProblems(expression, line))
+    }
+  }
+  for (const [, name] of script.matchAll(/["'`](--opus-[\w-]+)["'`]\s*:/g)) {
+    if (!publicOpusHooks.has(name!)) problems.push(`Replace the internal Opus variable ${name} in the script with a public prop or style token.`)
+  }
+  if (/\bimport\(\s*["']#components["']\s*\)/.test(script)) {
+    problems.push('Type components through the @sectile/opus exports; copied code has no Nuxt #components module.')
+  }
+  if (/\b(?:setTimeout|setInterval)\s*\(/.test(script) && !demonstratedTimers.has(basename(filename))) {
+    problems.push('Take the request as a prop and let the preview harness own the delay.')
+  }
+  return problems
+}
+
+const mutatingMethods = 'push|pop|shift|unshift|splice|set|delete|clear|add|sort|reverse|fill'
+
+/** Models the file never writes: a read-only setting belongs in a prop. */
+function readOnlyModels(source: string): string[] {
+  const unwritten = []
+  for (const declaration of source.matchAll(/\bconst\s+(\w+)\s*=\s*defineModel\b/g)) {
+    const name = declaration[1]!
+    const rest = source.slice(0, declaration.index) + source.slice(declaration.index + declaration[0].length)
+    const assignment = String.raw`(?:=(?![=>])|\+\+|--|\+=|-=)`
+    const writes = [
+      new RegExp(String.raw`\b${name}\.value(?:\[[^\]]*\])*\s*${assignment}`),
+      new RegExp(String.raw`(?:\+\+|--)\s*${name}\.value\b`),
+      new RegExp(String.raw`\b${name}\.value\.(?:${mutatingMethods})\s*\(`),
+      new RegExp(String.raw`\bv-model(?::[\w-]+)?(?:\.\w+)*="${name}"`),
+      // A template assignment such as @click="open = true"; attribute names such as :open= or data-open= do not count.
+      new RegExp(String.raw`(?:^|[^.\w:@\-\s])\s*${name}\s*${assignment}`, 'm'),
+      new RegExp(String.raw`\bref="${name}"`),
+    ]
+    if (!writes.some(write => write.test(rest))) unwritten.push(name)
+  }
+  return unwritten
+}
+
 function copyableVueProblems(source: string, filename: string, bundledStyles?: ReadonlySet<string>): string[] {
   const { descriptor } = parse(source, { filename, sourceMap: false })
   const template = descriptor.template
@@ -67,6 +180,11 @@ function copyableVueProblems(source: string, filename: string, bundledStyles?: R
   const usedNames = new Set(`${template?.content ?? ''}\n${script}`.match(/[\w-]+/g))
   const problems = []
   const templateElements = [...elements(template?.ast?.children ?? [])]
+  problems.push(...copyableTemplateProblems(templateElements, script, filename))
+  const models = readOnlyModels(source)
+  if (models.length) {
+    problems.push(`Pass a read-only setting as a prop; keep defineModel for state the example changes: ${models.join(', ')}.`)
+  }
   const imports = setupOnlyImports(descriptor, filename)
   if (imports.length) problems.push(`Move imports used only by the demo into script setup: ${imports.join(', ')}.`)
   if (templateElements.some(node => node.tag === 'InternalExample' || node.tag === 'InternalExampleControl')) {
@@ -93,6 +211,9 @@ function copyableVueProblems(source: string, filename: string, bundledStyles?: R
     if (/\[\s*data-(?:part|scope|opus-tabular-scroll)(?![\w-])/.test(style.content)) {
       problems.push('Use authored classes or public style tokens for example styling.')
     }
+    for (const [, name] of style.content.matchAll(/(?<![\w-])(--opus-[\w-]+)\s*:/g)) {
+      if (!publicOpusHooks.has(name!)) problems.push(`Replace the internal Opus variable ${name} in the styles with a public prop or style token.`)
+    }
     if (!style.scoped) continue
     const scaffoldClass = /\.(example-(?:surface|label|actions)[\w-]*|feed-demo__[\w-]+)/g
     const absent = new Set([...style.content.matchAll(scaffoldClass)].map(([, name]) => name!).filter(name => !usedNames.has(name)))
@@ -117,6 +238,8 @@ function previewFooterProblems(source: string, filename: string): string[] {
       if (slot.type !== 1 || !slot.props.some(prop => prop.type === 7 && prop.name === 'slot'
         && prop.arg?.type === 4 && prop.arg.content === 'footer')) continue
       const footerElements = [...elements(slot.children)]
+      // A wrapper that forwards its caller's footer leaves the output check to that caller.
+      if (footerElements.length === 1 && footerElements[0]!.tag === 'slot') continue
       if (!footerElements.some(node => node.tag === 'output') || footerElements.some(node => previewControlTags.has(node.tag))) {
         problems.push('Use the footer for an output and keep interactive content in the preview body.')
       }
@@ -214,6 +337,59 @@ test('example checks catch copied preview controls, internal styles, and unconne
   assert.match(copyProblems, /preview frame/)
   assert.match(copyProblems, /authored classes or public style tokens/)
   assert.match(copyProblems, /script setup: ref/)
+
+  const patched = [
+    '<script setup lang="ts">',
+    'type Field = InstanceType<typeof import("#components").UITextField>',
+    'setTimeout(() => {}, 500)',
+    '</script>',
+    '<template><div class="opus-field"><UIButton style="justify-self: end">저장</UIButton></div></template>',
+  ].join('\n')
+  const patchProblems = copyableVueProblems(patched, 'SaveDemo.vue').join('\n')
+  assert.match(patchProblems, /inline style at line/)
+  assert.match(patchProblems, /internal Opus class/)
+  assert.match(patchProblems, /Nuxt #components/)
+  assert.match(patchProblems, /preview harness own the delay/)
+
+  const internals = [
+    '<template>',
+    '<div :style="{ maxInlineSize: narrow ? \'12rem\' : undefined }" :class="[\'opus-card\', { active }]" />',
+    '<span data-opus-reorder-indent :style="{ \'--opus-reorder-depth\': level - 1 }" />',
+    '<span :data-opus-tabular-status="status" />',
+    '</template>',
+    '<style scoped>.list { --opus-virtual-height: 5rem; }</style>',
+  ].join('\n')
+  const internalProblems = copyableVueProblems(internals, 'InternalDemo.vue').join('\n')
+  assert.match(internalProblems, /fixed max-inline-size at line 2/)
+  assert.match(internalProblems, /internal Opus class at line 2/)
+  assert.match(internalProblems, /attribute data-opus-reorder-indent at line 3/)
+  assert.match(internalProblems, /variable --opus-reorder-depth at line 3/)
+  assert.match(internalProblems, /attribute data-opus-tabular-status at line 4/)
+  assert.match(internalProblems, /variable --opus-virtual-height in the styles/)
+  // Geometry computed from state, theme token overrides, and authored classes stay allowed.
+  const allowed = [
+    '<template>',
+    '<div :style="{ transform: `translateX(${offset}px)`, inlineSize: `${width}px`, \'--opus-space-sm\': gap, \'--bar-size\': \'2rem\' }"',
+    '  :class="{ \'example-row--active\': active }" />',
+    '<div :style="{ blockSize: `calc(100% - ${inset}px)`, minInlineSize: \'var(--opus-control-height-sm)\' }" />',
+    '</template>',
+    '<style scoped>.row { --opus-color-accent: var(--opus-color-success); }</style>',
+  ].join('\n')
+  assert.deepEqual(copyableVueProblems(allowed, 'AllowedDemo.vue'), [])
+
+  const models = [
+    '<script setup lang="ts">',
+    'const disabled = defineModel<boolean>("disabled")',
+    'const count = defineModel<number>("count", { default: 0 })',
+    'const items = defineModel<string[]>("items", { default: () => [] })',
+    'const open = defineModel<boolean>("open")',
+    'const query = defineModel<string>("query")',
+    'items.value.push("새 항목")',
+    '</script>',
+    '<template><UIButton :disabled="disabled" @click="count++; open = true">추가</UIButton><UITextField v-model="query" /></template>',
+  ].join('\n')
+  assert.deepEqual(copyableVueProblems(models, 'ModelDemo.vue'),
+    ['Pass a read-only setting as a prop; keep defineModel for state the example changes: disabled.'])
 
   const preview = [
     '<script setup lang="ts">', 'const count = ref(0);', '</script>',

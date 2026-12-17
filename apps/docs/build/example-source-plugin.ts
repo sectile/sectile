@@ -7,7 +7,7 @@ import type { VitePlugin } from 'nuxt/schema'
 import { catalogGuides, catalogPrimaryPreview } from '../app/data/catalog-guides.ts'
 import type { ExampleSourceFile } from '../app/utils/example-source-file.ts'
 import { prepareInternalCodeHighlight, type InternalCodeHighlight } from '../app/utils/internal-code-highlight.ts'
-import { codeLanguageOf } from '../app/utils/syntax-highlighting.ts'
+import { codeLanguageOf } from '../app/utils/code-language.ts'
 import { formatInternalCode, formatVueExample } from './docs-code-formatting.ts'
 
 const docsRoot = fileURLToPath(new URL('../', import.meta.url))
