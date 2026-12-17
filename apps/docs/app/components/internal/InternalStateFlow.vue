@@ -63,30 +63,60 @@ function clear() {
 <template>
   <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template v-if="$slots.header" #header><slot name="header" /></template>
-    <slot :record="record" :clear="clear" />
-    <section class="internal-state-flow" :aria-labelledby="labelId">
-      <strong :id="labelId">상태 전이도</strong>
-      <p class="internal-state-flow__muted">둥근 칸은 상태, 화살표는 그 상태를 바꿀 때 받는 이벤트입니다.</p>
-      <slot name="summary" />
-      <InternalStateNode :node="flow.start" :taken="position.taken" :received="position.received" />
-      <div class="internal-state-flow__history">
-        <div class="internal-state-flow__history-header">
-          <strong>받은 순서</strong>
-          <UIButton size="sm" variant="ghost" :disabled="!entries.length" @click="clear">기록 지우기</UIButton>
+    <div class="internal-state-flow__layout">
+      <div class="internal-state-flow__body">
+        <div class="internal-state-flow__stage">
+          <slot :record="record" :clear="clear" />
+          <slot name="summary" />
         </div>
-        <p v-if="!entries.length" class="internal-state-flow__muted">아직 받은 이벤트 없음</p>
-        <ol v-else class="internal-state-flow__entries" aria-label="최근 이벤트" tabindex="0" reversed>
-          <li v-for="entry in entries.toReversed()" :key="entry.sequence" :value="entry.sequence">
-            <code>{{ names.get(entry.id) }}</code>
-            <span class="internal-state-flow__muted">{{ entry.detail }}</span>
-          </li>
-        </ol>
+        <section class="internal-state-flow" :aria-labelledby="labelId">
+          <strong :id="labelId">상태 전이도</strong>
+          <p class="internal-state-flow__muted">둥근 칸은 상태, 화살표는 그 상태를 바꿀 때 받는 이벤트입니다.</p>
+          <InternalStateNode :node="flow.start" :taken="position.taken" :received="position.received" />
+          <div class="internal-state-flow__history">
+            <div class="internal-state-flow__history-header">
+              <strong>받은 순서</strong>
+              <UIButton size="sm" variant="ghost" :disabled="!entries.length" @click="clear">기록 지우기</UIButton>
+            </div>
+            <p v-if="!entries.length" class="internal-state-flow__muted">아직 받은 이벤트 없음</p>
+            <ol v-else class="internal-state-flow__entries" aria-label="최근 이벤트" tabindex="0" reversed>
+              <li v-for="entry in entries.toReversed()" :key="entry.sequence" :value="entry.sequence">
+                <code>{{ names.get(entry.id) }}</code>
+                <span class="internal-state-flow__muted">{{ entry.detail }}</span>
+              </li>
+            </ol>
+          </div>
+        </section>
       </div>
-    </section>
+    </div>
   </InternalExample>
 </template>
 
 <style scoped>
+.internal-state-flow__layout {
+  container: internal-state-flow / inline-size;
+  inline-size: 100%;
+}
+
+.internal-state-flow__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--opus-space-md);
+  align-items: start;
+}
+
+.internal-state-flow__stage {
+  display: grid;
+  justify-items: center;
+  min-inline-size: 0;
+}
+
+/* Side by side, an example that grows, such as an opened list, never moves the diagram. */
+@container internal-state-flow (width >= 46rem) {
+  .internal-state-flow__body { grid-template-columns: fit-content(22rem) minmax(0, 1fr); }
+  .internal-state-flow__stage { justify-items: start; }
+}
+
 .internal-state-flow {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
