@@ -23,7 +23,7 @@ const sections = [
   <UITabs v-model="tab" :items="sections" :overflow :scroll-buttons label="프로젝트 섹션">
     <template #panel>
       <!-- 선택한 섹션의 본문을 이곳에 둡니다. -->
-      <WireframePlaceholder block size="sm" />
+      <WireframePlaceholder block size="lg" />
     </template>
   </UITabs>
 </template>

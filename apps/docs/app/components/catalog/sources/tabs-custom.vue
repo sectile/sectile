@@ -19,7 +19,7 @@ const unread: Record<string, number> = { inbox: 12, drafts: 3 }
     </template>
     <template #panel>
       <!-- 선택한 편지함의 메일 목록을 이곳에 둡니다. -->
-      <WireframePlaceholder block size="sm" />
+      <WireframePlaceholder block size="lg" />
     </template>
   </UITabs>
 </template>

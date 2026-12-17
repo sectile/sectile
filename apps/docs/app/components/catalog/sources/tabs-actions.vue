@@ -20,7 +20,7 @@ const documents = [
     </template>
     <template #panel>
       <!-- 선택한 상태의 문서 목록을 이곳에 둡니다. -->
-      <WireframePlaceholder block size="sm" />
+      <WireframePlaceholder block size="lg" />
     </template>
   </UITabs>
 </template>

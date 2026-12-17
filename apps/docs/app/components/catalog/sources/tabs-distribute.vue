@@ -15,7 +15,7 @@ const periods = [
   <UITabs v-model="tab" :items="periods" :distribute label="집계 기간">
     <template #panel>
       <!-- 선택한 기간의 집계를 이곳에 둡니다. -->
-      <WireframePlaceholder block size="sm" />
+      <WireframePlaceholder block size="lg" />
     </template>
   </UITabs>
 </template>
