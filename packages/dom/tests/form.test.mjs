@@ -718,6 +718,39 @@ test('DOM Form clears one canonical multi-field server issue on related input', 
   }
 })
 
+test('DOM Form notifies the subscribers of related fields when the owner of an issue unregisters', async () => {
+  const dom = installDOM()
+  try {
+    const { document } = dom.window
+    const formElement = document.createElement('form')
+    const owner = document.createElement('input')
+    const related = document.createElement('input')
+    formElement.append(owner, related)
+    document.body.append(formElement)
+    const form = createForm({
+      form: formElement,
+      participants: [{ id: 'related', element: related }],
+      onSubmit: () => ({
+        ok: false,
+        issues: [{ id: 'conflict', message: 'Conflict.', source: 'server', fieldId: 'owner', relatedFieldIds: ['related'] }],
+      }),
+    })
+    const unregisterOwner = form.registerParticipant({ id: 'owner', element: owner })
+    const valid = []
+    form.subscribeField('related', (field) => field?.valid, (selected, previous) => valid.push([previous, selected]))
+
+    formElement.requestSubmit()
+    await Promise.resolve()
+    assert.deepEqual(valid, [[true, false]])
+
+    unregisterOwner()
+    assert.equal(form.state.fields.find((field) => field.id === 'related').valid, true)
+    assert.deepEqual(valid, [[true, false], [false, true]])
+  } finally {
+    dom.restore()
+  }
+})
+
 test('DOM Form ignores managed submission completion after reset or destroy', async () => {
   const dom = installDOM()
   try {

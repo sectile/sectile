@@ -351,6 +351,24 @@ export function tryCreateForm<
       }
     }
   }
+  // A field's valid state also reads issues that name it as a related field, so changing the issues of one
+  // field (or removing it) changes every field those issues point at, on both sides of the transition.
+  const withIssueRelatedFieldIDs = (id: ID, previous: FormState<ID>, next: FormState<ID>): Iterable<ID> => {
+    let ids: Set<ID> | undefined
+    for (const state of [previous, next]) {
+      const field = getFormField(state, id)
+      if (field === null || field === undefined) continue
+      for (const issues of [field.issues, field.relatedIssues]) {
+        for (const issue of issues) {
+          if (issue.fieldId === undefined && issue.relatedFieldIds === undefined) continue
+          ids ??= new Set<ID>([id])
+          if (issue.fieldId !== undefined) ids.add(issue.fieldId)
+          for (const related of issue.relatedFieldIds ?? []) ids.add(related)
+        }
+      }
+    }
+    return ids ?? [id]
+  }
   const affectedFieldIDs = (
     event: FormEvent<ID>,
     previous: FormState<ID>,
@@ -360,15 +378,15 @@ export function tryCreateForm<
       return null
     }
     if (typeof event === 'string') return []
+    if (event.type === 'register-field') return [event.field.id]
+    if (event.type === 'set-field-meta') return [event.id]
     if (
-      event.type === 'register-field'
-      || event.type === 'unregister-field'
-      || event.type === 'set-field-meta'
+      event.type === 'unregister-field'
       || event.type === 'replace-field-issues'
       || event.type === 'upsert-field-issue'
       || event.type === 'remove-field-issue'
       || event.type === 'clear-field-issues'
-    ) return [event.type === 'register-field' ? event.field.id : event.id]
+    ) return withIssueRelatedFieldIDs(event.id, previous, next)
     const source = event.type === 'replace-issues'
       ? event.source
       : event.type === 'field-value-changed'
