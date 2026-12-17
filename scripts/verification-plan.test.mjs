@@ -215,7 +215,7 @@ test('verification unit CLI lists stable units and rejects unknown IDs', () => {
 test('--since verifies the working tree and what changed after a revision, not every unpushed commit', () => {
   const git = (...arguments_) => spawnSync('git', arguments_, { encoding: 'utf8' }).stdout.trim().split(/\r?\n/u).filter(Boolean)
   const expected = [...new Set([
-    ...git('diff', '--name-only', '--diff-filter=ACDMRTUXB', 'HEAD'),
+    ...git('diff', '--name-only', '--no-renames', '--diff-filter=ACDMRTUXB', 'HEAD'),
     ...git('ls-files', '--others', '--exclude-standard'),
   ])].sort()
   assert.deepEqual(explain(['--since=HEAD']).changedFiles, expected)

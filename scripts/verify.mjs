@@ -644,7 +644,7 @@ function collectChangedFiles() {
   if (baseOption !== undefined) {
     const requested = baseOption.slice('--base='.length)
     if (!/^[0-9a-f]{40}$/u.test(requested)) throw new Error('--base requires a full commit SHA')
-    return (gitOutput(['diff', '--name-only', '--diff-filter=ACDMRTUXB', `${requested}...HEAD`], false) ?? '').split(/\r?\n/u).filter(Boolean)
+    return (gitOutput(['diff', '--name-only', '--no-renames', '--diff-filter=ACDMRTUXB', `${requested}...HEAD`], false) ?? '').split(/\r?\n/u).filter(Boolean)
   }
   let base = 'HEAD'
   if (sinceOption !== undefined) {
@@ -659,7 +659,7 @@ function collectChangedFiles() {
       if (mergeBase !== null) base = mergeBase
     }
   }
-  const tracked = gitOutput(['diff', '--name-only', '--diff-filter=ACDMRTUXB', base], false) ?? ''
+  const tracked = gitOutput(['diff', '--name-only', '--no-renames', '--diff-filter=ACDMRTUXB', base], false) ?? ''
   const untracked = gitOutput(['ls-files', '--others', '--exclude-standard'], false) ?? ''
   return [...new Set(`${tracked}\n${untracked}`.split(/\r?\n/u).map((line) => line.trim()).filter(Boolean))].sort()
 }
