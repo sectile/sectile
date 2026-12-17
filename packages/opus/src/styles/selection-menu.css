@@ -518,10 +518,34 @@
   &[aria-orientation="horizontal"] { flex-wrap: nowrap; }
 
   &[aria-orientation="vertical"] {
+    position: relative;
     flex-direction: column;
     flex-wrap: nowrap;
     border-inline-end: 1px solid var(--opus-color-divider);
   }
+}
+
+/* The selected tab's rule in a vertical list is one mark that slides, over the list's divider as the tab's own rule is. */
+.opus-tabs__rail-indicator {
+  display: none;
+  position: absolute;
+  z-index: 1;
+  inset-inline-end: -1px;
+  inline-size: 2px;
+  background: var(--opus-color-accent);
+  pointer-events: none;
+
+  &[data-ready] { display: block; }
+
+  &[data-animated] {
+    transition: top var(--opus-motion-standard) var(--opus-ease-out), block-size var(--opus-motion-standard) var(--opus-ease-out);
+  }
+
+  @media (forced-colors: active) { background: Highlight; }
+}
+
+[data-scope="tabs"][data-part="list"]:has(> .opus-tabs__rail-indicator[data-ready]) > [role="tab"][aria-selected="true"] {
+  border-color: transparent;
 }
 
 :where([data-scope="tabs"][data-part="trigger"]:not(.opus-document-tabs__trigger, .opus-stepper__step)) {
