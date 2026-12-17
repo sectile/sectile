@@ -301,8 +301,11 @@ function onNavigationClick(event: MouseEvent) {
     justify-content: center;
   }
 
+  /* A fixed square, not the row's width: the collapsed state applies at once while the rail is still wide, and a button that
+   * fills the row would swell to the old width before shrinking with the rail. */
   .opus-dashboard-sidebar[data-collapsed] .opus-dashboard-sidebar__bottom > .opus-dashboard-sidebar__collapse {
-    flex: 1;
+    flex: none;
+    inline-size: var(--opus-dashboard-nav-item-height, var(--opus-control-height-md));
     min-block-size: var(--opus-dashboard-nav-item-height, var(--opus-control-height-md));
   }
 
