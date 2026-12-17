@@ -320,8 +320,11 @@ function collectExtents(node: Node, nodeStart: number, start: number, end: numbe
     return
   }
   if (node.kind === 'leaf') {
-    const entries = node.entries.slice(Math.max(0, start - nodeStart), Math.min(node.size, end - nodeStart))
-    output.push(...(provisional ? entries.map(asEstimate) : entries))
+    const entries = node.entries
+    const last = Math.min(node.size, end - nodeStart)
+    for (let index = Math.max(0, start - nodeStart); index < last; index += 1) {
+      output.push(provisional ? asEstimate(entries[index]!) : entries[index]!)
+    }
     return
   }
   const downgraded = provisional || node.provisional === true

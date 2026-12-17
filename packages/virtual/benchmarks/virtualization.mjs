@@ -325,6 +325,41 @@ for (const itemCount of [1_000, 10_000, 100_000]) {
     type: 'geometry', laneExtent: 161 + sample,
   }).state.generation)
 }
+// Vue and Opus default to preserved lanes; streaming feeds append and prepend cards one page at a time.
+const preservedMasonryDomain = createSequence(strategyDomain.ids,{ maxItems: strategySize + 1_024 })
+const preservedMasonryState = createMasonryLayout(preservedMasonryDomain, strategyExtents, {
+  laneCount: 8, laneExtent: 160, laneGap: 12, itemGap: 12, measurementPolicy: 'preserve-lanes',
+})
+const preservedMasonryQueryUs = measure(20_000, (iteration) => {
+  const plan = queryMasonryLayout(preservedMasonryState, {
+    viewport: { x: 0, y: (iteration * 977) % 800_000, width: 1_364, height: 800 },
+    overscan: 320,
+  })
+  sink += plan.placements.length
+})
+const preservedMasonryBuildMs = measureColdMilliseconds(() => createMasonryLayout(strategyDomain, strategyExtents, {
+  laneCount: 8, laneExtent: 160, laneGap: 12, itemGap: 12, measurementPolicy: 'preserve-lanes',
+}).generation)
+const preservedMasonryMeasurement32Ms = measureColdMilliseconds((sample) => applyMasonryMeasurements(preservedMasonryState, {
+  generation: preservedMasonryState.generation,
+  measurements: masonryMeasurements32.map(({ index, extent }) => ({ index, extent: exact(extent.value + sample + 1) })),
+}).state.generation)
+const preservedMasonryPage = (sample) => Array.from({ length: 24 }, (_, index) => `masonry-page-${sample}-${index}`)
+const preservedMasonryPageExtents = Array.from({ length: 24 }, (_, index) => estimated(40 + index * 3))
+const preservedMasonryAppend24Ms = measureColdMilliseconds((sample) => applyMasonryMutation(preservedMasonryState, {
+  type: 'items',
+  patch: { type: 'splice', index: strategySize, deleteCount: 0, inserted: preservedMasonryPage(sample) },
+  insertedExtents: preservedMasonryPageExtents,
+}).state.generation)
+const preservedMasonryPrepend24Ms = measureColdMilliseconds((sample) => applyMasonryMutation(preservedMasonryState, {
+  type: 'items',
+  patch: { type: 'splice', index: 0, deleteCount: 0, inserted: preservedMasonryPage(sample) },
+  insertedExtents: preservedMasonryPageExtents,
+}).state.generation)
+const preservedMasonryMove32Ms = measureColdMilliseconds(() => applyMasonryMutation(preservedMasonryState, {
+  type: 'items',
+  patch: { type: 'move', from: strategySize >>> 2, to: strategySize >>> 1, count: 32 },
+}).state.generation)
 const uniformMasonryExtent = exact(44)
 const uniformMasonryState = createMasonryLayout(
   strategyDomain,
@@ -470,6 +505,14 @@ const result = {
     insertLateMs: masonryInsertLateMs,
     geometryNoopByItemsMs: masonryGeometryNoopByItemsMs,
     projectionOnlyByItemsMs: masonryProjectionByItemsMs,
+    preserved: {
+      queryUs: preservedMasonryQueryUs,
+      buildMs: preservedMasonryBuildMs,
+      changedMeasurement32Ms: preservedMasonryMeasurement32Ms,
+      append24Ms: preservedMasonryAppend24Ms,
+      prepend24Ms: preservedMasonryPrepend24Ms,
+      move32Ms: preservedMasonryMove32Ms,
+    },
     uniform: {
       queryUs: uniformMasonryQueryUs,
       buildMs: uniformMasonryBuildMs,

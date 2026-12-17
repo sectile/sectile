@@ -299,6 +299,110 @@ test('preserved Masonry repairs only changed lanes and round-trips typed placeme
   assert.notDeepEqual(ids.map((id) => masonryRectAt(repacked, id).x), before.map((rect) => rect.x))
 })
 
+function preservedLaneModel(ids, sizes, lanes, input) {
+  const { laneCount, laneExtent, laneGap = 0, itemGap = 0 } = input
+  const ends = Array(laneCount).fill(0)
+  const rects = new Map()
+  ids.forEach((id, index) => {
+    const lane = lanes[index]
+    rects.set(id, { x: lane * (laneExtent + laneGap), y: ends[lane], width: laneExtent, height: sizes[index] })
+    ends[lane] += sizes[index] + itemGap
+  })
+  return { rects, height: Math.max(0, ...ends.map((end) => end === 0 ? 0 : end - itemGap)) }
+}
+
+function applyPreservedLanePatch(model, patch, insertedSizes, input) {
+  const { ids, sizes, lanes } = model
+  const next = { ids: [...ids], sizes: [...sizes], lanes: [...lanes] }
+  if (patch.type === 'move') {
+    for (const key of ['ids', 'sizes', 'lanes']) {
+      const moved = next[key].splice(patch.from, patch.count)
+      next[key].splice(patch.to, 0, ...moved)
+    }
+    return next
+  }
+  const prior = new Map(ids.map((id, index) => [id, lanes[index]]))
+  next.ids.splice(patch.index, patch.deleteCount, ...patch.inserted)
+  next.sizes.splice(patch.index, patch.deleteCount, ...insertedSizes)
+  next.lanes.splice(patch.index, patch.deleteCount, ...patch.inserted.map((id) => prior.get(id) ?? null))
+  const ends = Array(input.laneCount).fill(0)
+  next.lanes.forEach((lane, index) => { if (lane !== null) ends[lane] += next.sizes[index] + input.itemGap })
+  next.lanes = next.lanes.map((lane, index) => {
+    if (lane !== null) return lane
+    if (input.placementPolicy === 'round-robin') return index % input.laneCount
+    const selected = ends.indexOf(Math.min(...ends))
+    ends[selected] += next.sizes[index] + input.itemGap
+    return selected
+  })
+  return next
+}
+
+test('preserved Masonry item patches keep surviving lanes and place new cards without a card-wide rebuild', () => {
+  for (const [placementPolicy, uniform] of [['shortest', false], ['shortest', true], ['round-robin', false]]) {
+    const input = { laneCount: 5, laneExtent: 40, laneGap: 3, itemGap: 4, placementPolicy, measurementPolicy: 'preserve-lanes' }
+    const size = 203
+    const ids = Array.from({ length: size }, (_, index) => `item-${index}`)
+    const sizes = ids.map((_, index) => uniform ? 30 : 11 + ((index * 37) % 71))
+    let state = createMasonryLayout(
+      createSequence(ids, { maxItems: 400 }),
+      uniform ? createUniformExtentIndex(size, exact(30), { maxItems: 400 }) : createExtentIndex(sizes.map(exact), { maxItems: 400 }),
+      input,
+    )
+    let model = { ids, sizes, lanes: ids.map((id) => (masonryRectAt(state, id).x / 43)) }
+    const steps = [
+      { patch: { type: 'splice', index: size, deleteCount: 0, inserted: ['tail-0', 'tail-1', 'tail-2'] }, sizes: [52, 9, 77], indexed: 3 },
+      { patch: { type: 'splice', index: 0, deleteCount: 0, inserted: ['head-0', 'head-1'] }, sizes: [41, 18] },
+      { patch: { type: 'splice', index: 60, deleteCount: 10, inserted: ['item-60', 'mid-0', 'item-64', 'mid-1'] }, sizes: [64, 23, 35, 48] },
+      { patch: { type: 'splice', index: 100, deleteCount: 7, inserted: [] }, sizes: [] },
+      { patch: { type: 'move', from: 40, to: 120, count: 5 } },
+      { patch: { type: 'move', from: 150, to: 3, count: 4 } },
+    ]
+    for (const step of steps) {
+      const insertedExtents = step.sizes?.map(exact) ?? []
+      state = applyMasonryMutation(state, {
+        type: 'items', patch: step.patch, ...(step.patch.type === 'splice' ? { insertedExtents } : {}),
+      }).state
+      model = applyPreservedLanePatch(model, step.patch, step.sizes ?? [], input)
+      const expected = preservedLaneModel(model.ids, model.sizes, model.lanes, input)
+      for (const id of model.ids) assert.deepEqual(masonryRectAt(state, id), expected.rects.get(id), `${placementPolicy} ${id}`)
+      const plan = queryMasonryLayout(state, { viewport: { x: 0, y: 0, width: 1_000, height: 100_000 } })
+      assert.equal(plan.contentSize.height, expected.height)
+      assert.deepEqual(plan.placements.map(({ id }) => id), model.ids)
+      if (step.indexed !== undefined) assert.equal(masonryLayoutWork(state).indexedItems, step.indexed)
+    }
+    const measured = applyMasonryMeasurements(state, {
+      generation: state.generation, measurements: [{ index: 7, extent: exact(90) }],
+    }).state
+    model.sizes[7] = 90
+    const expected = preservedLaneModel(model.ids, model.sizes, model.lanes, input)
+    for (const id of model.ids) assert.deepEqual(masonryRectAt(measured, id), expected.rects.get(id))
+    const viewport = { x: 0, y: 200, width: 220, height: 300 }
+    assert.deepEqual(queryMasonryLayout(restoreMasonryLayout(snapshotMasonryLayout(measured)), { viewport }), queryMasonryLayout(measured, { viewport }))
+  }
+})
+
+test('preserved Masonry breaks ties between lane ends that rounding error separates', () => {
+  // Three cards of 0.1 end at 0.30000000000000004 in one lane; removing one leaves 0.2 against 0.2 in the other.
+  const input = { laneCount: 2, laneExtent: 40, laneGap: 0, itemGap: 0, placementPolicy: 'shortest', measurementPolicy: 'preserve-lanes' }
+  const ids = Array.from({ length: 5 }, (_, index) => `item-${index}`)
+  const sizes = ids.map(() => 0.1)
+  let state = createMasonryLayout(createSequence(ids, { maxItems: 16 }), createExtentIndex(sizes.map(exact), { maxItems: 16 }), input)
+  let model = { ids, sizes, lanes: ids.map((id) => masonryRectAt(state, id).x / 40) }
+  const steps = [
+    { patch: { type: 'splice', index: 2, deleteCount: 1, inserted: [] }, sizes: [] },
+    { patch: { type: 'splice', index: 4, deleteCount: 0, inserted: ['tail-0'] }, sizes: [0.1] },
+  ]
+  for (const step of steps) {
+    state = applyMasonryMutation(state, {
+      type: 'items', patch: step.patch, ...(step.patch.inserted.length > 0 ? { insertedExtents: step.sizes.map(exact) } : {}),
+    }).state
+    model = applyPreservedLanePatch(model, step.patch, step.sizes, input)
+    const expected = preservedLaneModel(model.ids, model.sizes, model.lanes, input)
+    for (const id of model.ids) assert.deepEqual(masonryRectAt(state, id), expected.rects.get(id), id)
+  }
+  assert.equal(masonryRectAt(state, 'tail-0').x, 0, 'the tied lanes resolve to the first lane')
+})
+
 test('uniform sizing replacement keeps arithmetic lanes without rebuilding placements', () => {
   const size = 100_000
   const previous = createMasonryLayout(domain(size), createUniformExtentIndex(size, exact(20)),

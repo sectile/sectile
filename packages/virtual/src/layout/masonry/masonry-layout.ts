@@ -7,8 +7,8 @@ import { fail, noOp, ok } from '../../foundation.js'
 import { uniformExtentMetadata } from '../../indexes/extent-metadata.js'
 import { masonryInternals, registerMasonryInternals } from './internals.js'
 import {
-  createMasonryLanes, indexedMasonryPlacement, masonryLaneAt, uniformMasonryLanes,
-  updateMasonryLanes, visitMasonryLane, type MasonryLanes,
+  createMasonryLanes, indexedMasonryPlacement, masonryLaneAt, spliceMasonryLanes, uniformMasonryLanes,
+  updateMasonryLanes, visitMasonryLane, type MasonryLaneChooser, type MasonryLanes,
 } from './lanes.js'
 import { extentValue } from '../track.js'
 import type { LinearAxis, LinearFlow } from '../track.js'
@@ -431,13 +431,18 @@ export function tryApplyMasonryMutation<ID extends StableID>(state: MasonryLayou
   const nextState = { ...partial, generation: generation.value }
   let next: MasonryLayoutState<ID>
   if (data !== null && preserveAssignments && recomputeStart !== -1) {
-    if (mutation.type === 'replace-extents' && (data.value.kind === 'uniform'
+    if (mutation.type === 'items' && data.value.kind !== 'packed') {
+      next = createState(nextState, undefined, spliceAssignedLanes(state, nextState, data.value, mutation.patch))
+    } else if (mutation.type === 'replace-extents' && (data.value.kind === 'uniform'
       || (data.value.kind === 'indexed' && data.value.assignments === null))) {
       // All assignments are still arithmetic, so a uniform replacement needs no lane rebuild.
       next = uniformNumericExtent(nextState.extents) !== null ? createState(nextState)
         : createState(nextState, undefined, buildIndexed(nextState, (index) => index % nextState.laneCount, true))
     } else {
-      next = createState(nextState, undefined, rebuildAssignedLanes(state, nextState, data.value))
+      // Size and gap changes keep the domain, so every card keeps its lane.
+      const lanes = data.value
+      next = createState(nextState, undefined, buildIndexed(nextState, (index) =>
+        lanes.kind === 'indexed' ? masonryLaneAt(lanes, index) : index % nextState.laneCount))
     }
   } else {
     next = createState(nextState, data === null ? undefined : {
@@ -546,11 +551,13 @@ function buildInternals<ID extends StableID>(
   }
   let contentMain = 0
   for (const end of laneEnds) contentMain = Math.max(contentMain, end === 0 ? 0 : end - state.itemGap)
+  // The arrays never leave this owner and are only read or prefix-copied by the next repair.
+  // They stay unfrozen because engines copy a slice of a frozen array on a much slower path.
   return Object.freeze({
     kind: 'packed',
     extent: null,
-    placements: Object.freeze(placements),
-    lanes: Object.freeze(lanes.map((lane) => Object.freeze(lane))),
+    placements,
+    lanes,
     contentMain,
     recomputeStart,
   })
@@ -588,31 +595,39 @@ function buildGreedyIndexes(state: MasonryLayoutState): MasonryLanes {
   return buildIndexed(state, (index) => chooseLane(extentValue(sizes[index]!)))
 }
 
-function rebuildAssignedLanes<ID extends StableID>(
+/**
+ * Item patches keep every surviving card in its lane: a re-inserted identity keeps its prior lane and a
+ * new card takes the lane the placement policy picks in index order after every kept card is counted.
+ * A move is a removal followed by the re-insertion of the same cards.
+ */
+function spliceAssignedLanes<ID extends StableID>(
   previous: MasonryLayoutState<ID>,
   state: MasonryLayoutStateData<ID>,
-  data: MasonryInternals<ID>,
+  data: MasonryLanes | UniformMasonryInternals,
+  patch: SequencePatch<ID>,
 ): MasonryLanes {
-  const assignments = new Array<number | null>(state.domain.size)
-  const laneEnds = Array<number>(state.laneCount).fill(0)
-  const sizes = state.extents.slice(0, state.extents.size)!
-  for (let index = 0; index < assignments.length; index += 1) {
-    const prior = previous.domain.indexOf(state.domain.at(index)!)
-    if (prior === null) {
-      assignments[index] = null
-      continue
-    }
-    const lane = data.kind === 'indexed' ? masonryLaneAt(data, prior) : prior % previous.laneCount
-    assignments[index] = lane
-    laneEnds[lane] = laneEnds[lane]! + extentValue(sizes[index]!) + state.itemGap
+  const lanes = data.kind === 'uniform'
+    ? uniformMasonryLanes(previous.domain.size, previous.laneCount, previous.itemGap, data.extent)
+    : data
+  const choose: MasonryLaneChooser = (ends) => state.placementPolicy === 'round-robin'
+    ? (_extent, index) => index % state.laneCount
+    : shortestIndexes(ends, state.itemGap)
+  const values = (start: number, count: number): number[] => state.extents.slice(start, start + count)!.map(extentValue)
+  if (patch.type !== 'move') {
+    return spliceMasonryLanes(lanes, {
+      start: patch.index,
+      deleteCount: patch.deleteCount,
+      lanes: patch.inserted.map((id) => {
+        const prior = previous.domain.indexOf(id)
+        return prior === null ? null : masonryLaneAt(lanes, prior)
+      }),
+      values: values(patch.index, patch.inserted.length),
+    }, choose)
   }
-  const chooseLane = shortestIndexes(laneEnds, state.itemGap)
-  return buildIndexed(state, (index) => {
-    const lane = assignments[index]!
-    return lane ?? (state.placementPolicy === 'round-robin'
-      ? index % state.laneCount
-      : chooseLane(extentValue(sizes[index]!)))
-  })
+  const moved = Array.from({ length: patch.count }, (_, offset) => masonryLaneAt(lanes, patch.from + offset))
+  const removed = spliceMasonryLanes(lanes, { start: patch.from, deleteCount: patch.count, lanes: [], values: [] }, choose)
+  const restored = spliceMasonryLanes(removed, { start: patch.to, deleteCount: 0, lanes: moved, values: values(patch.to, patch.count) }, choose)
+  return { ...restored, indexedItems: removed.indexedItems! + restored.indexedItems! }
 }
 
 function shortestIndexes(ends: number[], gap: number): (extent: number) => number {
@@ -740,9 +755,22 @@ function firstEndingAfter<ID extends StableID>(lane: readonly LogicalPlacement<I
   return low
 }
 
+// Lane ends that are mathematically equal can differ by rounding error, because a full build adds the cards in
+// order while a splice subtracts the removed extents from the lane total. Ties are decided on a power-of-two grid
+// (about a millionth of a pixel), so both paths pick the same lane.
+const laneEndGrid = 1_048_576
+const endKey = (end: number): number => Math.round(end * laneEndGrid)
+
 function shortestLane(laneEnds: readonly number[]): number {
   let selected = 0
-  for (let lane = 1; lane < laneEnds.length; lane += 1) if (laneEnds[lane]! < laneEnds[selected]!) selected = lane
+  let shortest = endKey(laneEnds[0]!)
+  for (let lane = 1; lane < laneEnds.length; lane += 1) {
+    const key = endKey(laneEnds[lane]!)
+    if (key < shortest) {
+      selected = lane
+      shortest = key
+    }
+  }
   return selected
 }
 
@@ -759,7 +787,7 @@ function restoreHeap(heap: { lane: number; end: number }[]): void {
   }
 }
 
-function compareLane(left: { lane: number; end: number }, right: { lane: number; end: number }): number { return left.end - right.end || left.lane - right.lane }
+function compareLane(left: { lane: number; end: number }, right: { lane: number; end: number }): number { return endKey(left.end) - endKey(right.end) || left.lane - right.lane }
 
 function anchorRect<ID extends StableID>(state: MasonryLayoutState<ID>, anchor: VirtualAnchor<ID> | null | undefined): VirtualRect | null {
   return anchor == null ? null : masonryRectAt(state, anchor.id)
