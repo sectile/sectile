@@ -128,13 +128,14 @@ export function checkStyleSource(source: string, file: string, options: StyleChe
           at('feedback-state', 'Use :--opus-feedback-suppressed for selection state in hover and active surface styles.')
         }
         if (options.library && (prop === 'transition' || prop === 'transition-property')
-          && !(file.endsWith('styles/interaction.css') && selector.startsWith(':where(a[href]'))) {
-          const properties = parseValue(value).nodes.reduce<string[][]>((groups, node) => {
-            if (node.type === 'div' && node.value === ',') groups.push([])
-            else if (node.type === 'word') groups[groups.length - 1]?.push(node.value.toLowerCase())
-            return groups
-          }, [[]]).map(group => group[0])
-          if (properties.length && properties.every(name => name !== undefined && feedbackProperties.has(name))) {
+          && !(file.replaceAll('\\', '/').endsWith('styles/interaction.css') && selector.startsWith(':where(a[href]'))) {
+          const nodes = parseValue(value).nodes
+          const shared = nodes.some(node => node.type === 'function' && node.value.toLowerCase() === 'var'
+            && node.nodes[0]?.value.toLowerCase() === '--opus-transition-feedback')
+          // A shorthand may name its property anywhere among its words. Any own transition replaces the base one, so a
+          // list that names a feedback property without the shared definition drops the fade of the others.
+          const named = nodes.some(node => node.type === 'word' && feedbackProperties.has(node.value.toLowerCase()))
+          if (named && !shared) {
             at('feedback-transition', 'Fill, ink, border and shadow fade from the base rule in interaction.css. Remove this, or add var(--opus-transition-feedback) to the list when the element also needs its own transition.')
           }
         }

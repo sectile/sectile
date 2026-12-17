@@ -51,11 +51,13 @@ test('suspended presence cancels work without closure and resumes current state 
   }
 })
 
-test('presence does not hold an element for colour feedback transitions', () => {
+test('presence does not hold an element for transitions the stylesheet marks as not leaving', () => {
+  const ignore = ' Background-Color, color ,border-color, box-shadow'
   const feedback = style({
     transitionProperty: 'background-color, color, border-color, box-shadow',
     transitionDuration: '140ms',
     transitionDelay: '0ms',
+    getPropertyValue: name => name === '--sectile-presence-ignore' ? ignore : '',
   })
   const plain = new FakeElement(new FakeView(feedback))
   const changes = []
@@ -64,10 +66,21 @@ test('presence does not hold an element for colour feedback transitions', () => 
   assert.equal(plain.listenerCount(), 0)
   assert.deepEqual(changes, [false])
 
+  // Without the list, the same colour transitions are exit motion like any other.
+  const unmarked = new FakeElement(new FakeView(style({
+    transitionProperty: 'background-color, color',
+    transitionDuration: '140ms',
+    transitionDelay: '0ms',
+  })))
+  const holding = createPresence({ open: true, element: unmarked })
+  assert.equal(holding.update(false, unmarked), true)
+  holding.disconnect()
+
   const view = new FakeView(style({
     transitionProperty: 'background-color, opacity',
     transitionDuration: '140ms, 40ms',
     transitionDelay: '0ms',
+    getPropertyValue: name => name === '--sectile-presence-ignore' ? ignore : '',
   }))
   const fading = new FakeElement(view)
   const leaving = createPresence({ open: true, element: fading })

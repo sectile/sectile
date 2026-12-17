@@ -168,8 +168,8 @@
   max-inline-size: 100%;
   overflow: visible;
   fill: transparent;
-  transition: fill var(--opus-motion-standard) var(--opus-ease-out),
-    color var(--opus-motion-fast) var(--opus-ease-out), scale var(--opus-motion-fast) var(--opus-ease-out);
+  transition: var(--opus-transition-feedback), fill var(--opus-motion-standard) var(--opus-ease-out),
+    scale var(--opus-motion-fast) var(--opus-ease-out);
 }
 
 :where(.opus-rating__item:is([aria-checked="true"], :has(~ [aria-checked="true"]))) > svg {

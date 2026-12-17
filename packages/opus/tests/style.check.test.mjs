@@ -50,8 +50,11 @@ test('interaction feedback transitions come from one shared definition', () => {
   .d { transition: var(--opus-transition-feedback); }
   .e { transition: transform var(--opus-motion-standard) var(--opus-ease-out); }
   .f { transition: background-color 100ms, rotate 100ms; }
-  .g { transition: none; }`, 'part.css', { library: true })
-  assert.deepEqual(issues.filter(issue => issue.rule === 'feedback-transition').map(({ line }) => line), [1, 2, 3])
+  .g { transition: none; }
+  .h { transition: 150ms ease color; }
+  .i { transition: rotate 100ms, var(--opus-transition-feedback); }`, 'part.css', { library: true })
+  // A mixed list or a reordered shorthand still names a feedback property; a list with the shared definition does not.
+  assert.deepEqual(issues.filter(issue => issue.rule === 'feedback-transition').map(({ line }) => line), [1, 2, 3, 6, 8])
 })
 
 test('component-local layout and semantic token expressions remain available', () => {

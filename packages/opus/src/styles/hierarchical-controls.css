@@ -148,9 +148,7 @@
    for the closing transition while the group's inert state blocks interaction. */
 :where([data-scope="tree-select"].opus-expandable-content[data-part="group"][data-state="closed"]:not([hidden]))
   [data-scope="tree-select"][data-part="item"][hidden] {
-  transition:
-    background-color var(--opus-motion-fast) var(--opus-ease-out),
-    display var(--opus-motion-standard) allow-discrete;
+  transition: var(--opus-transition-feedback), display var(--opus-motion-standard) allow-discrete;
 }
 
 :where([data-scope="checkbox-tree"])[data-part="item"][aria-checked] {

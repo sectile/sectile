@@ -4,14 +4,25 @@
 /*
  * The one owner of how interaction feedback changes. Anything that can be hovered, pressed, selected or disabled fades
  * its fill, ink, border and shadow with the same time and curve, so a component does not declare these again; it
- * declares a transition only for something else, such as motion of a part or a different time. The selector has no
- * specificity, so such a declaration always wins.
+ * declares a transition only for something else, such as motion of a part or a different time. The rule sits in the
+ * lowest Opus layer with no specificity, so a component's transition wins whether it is layered or not.
  */
-:where(a[href], button, summary, input, select, textarea, [role], [tabindex], [data-scope][data-part], [data-opus-style-role],
-  [class^="opus-"], [class*=" opus-"]),
-:where([data-scope][data-part], [class^="opus-"], [class*=" opus-"])::before,
-:where([data-scope][data-part], [class^="opus-"], [class*=" opus-"])::after {
-  transition: var(--opus-transition-feedback);
+/* Feedback is never how something leaves, so a closing part is not held for it. The list does not inherit, so it stays on
+   the elements that carry the feedback. */
+@property --sectile-presence-ignore {
+  syntax: "*";
+  inherits: false;
+}
+
+@layer opus.base {
+  :where(a[href], button, summary, input, select, textarea, [role], [tabindex], [data-scope][data-part], [data-opus-style-role],
+    [class^="opus-"], [class*=" opus-"]),
+  :where([data-scope][data-part], [class^="opus-"], [class*=" opus-"])::before,
+  :where([data-scope][data-part], [class^="opus-"], [class*=" opus-"])::after {
+    --sectile-presence-ignore: background-color, color, border-color, box-shadow;
+
+    transition: var(--opus-transition-feedback);
+  }
 }
 
 /* Generic feedback applies to unselected parts without a component-owned press surface. */
