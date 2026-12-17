@@ -499,7 +499,7 @@
   inline-size: 100%;
   min-inline-size: 0;
 
-  &:has(> [role="tablist"][aria-orientation="vertical"]) {
+  &:has(> .opus-tabs__bar[data-orientation="vertical"]) {
     display: grid;
     grid-template-columns: fit-content(max(7rem, 45%)) minmax(0, 1fr);
     align-items: start;
@@ -517,35 +517,11 @@
   /* A horizontal list sits in the tab bar, which draws the rule under it. */
   &[aria-orientation="horizontal"] { flex-wrap: nowrap; }
 
+  /* A vertical list sits in the tab bar, which draws the rule beside it. */
   &[aria-orientation="vertical"] {
-    position: relative;
     flex-direction: column;
     flex-wrap: nowrap;
-    border-inline-end: 1px solid var(--opus-color-divider);
   }
-}
-
-/* The selected tab's rule in a vertical list is one mark that slides, over the list's divider as the tab's own rule is. */
-.opus-tabs__rail-indicator {
-  display: none;
-  position: absolute;
-  z-index: 1;
-  inset-inline-end: -1px;
-  inline-size: 2px;
-  background: var(--opus-color-accent);
-  pointer-events: none;
-
-  &[data-ready] { display: block; }
-
-  &[data-animated] {
-    transition: top var(--opus-motion-standard) var(--opus-ease-out), block-size var(--opus-motion-standard) var(--opus-ease-out);
-  }
-
-  @media (forced-colors: active) { background: Highlight; }
-}
-
-[data-scope="tabs"][data-part="list"]:has(> .opus-tabs__rail-indicator[data-ready]) > [role="tab"][aria-selected="true"] {
-  border-color: transparent;
 }
 
 :where([data-scope="tabs"][data-part="trigger"]:not(.opus-document-tabs__trigger, .opus-stepper__step)) {
@@ -574,7 +550,6 @@
   [aria-orientation="vertical"] > & {
     justify-content: flex-start;
     border-inline-end-width: 2px;
-    margin-inline-end: -1px;
     border-start-end-radius: 0;
     border-end-end-radius: 0;
   }
@@ -682,7 +657,7 @@
 }
 
 .opus-tabs__bar[data-indicator] [data-scope="tabs"][data-part="trigger"][aria-selected="true"] {
-  border-block-end-color: transparent;
+  border-color: transparent;
 }
 
 .opus-tabs__viewport > [data-scope="tabs"][data-part="list"] {
@@ -716,6 +691,82 @@
   flex-wrap: wrap;
   inline-size: auto;
   max-inline-size: 100%;
+}
+
+/* A vertical bar is the same parts along the block axis: start and end content stack above and below the tabs, the rule runs
+   on the inline end, and the selected mark slides down the list. Nothing here adds a feature a horizontal bar lacks. */
+.opus-tabs__bar[data-orientation="vertical"] {
+  flex-direction: column;
+  min-block-size: 0;
+
+  .opus-tabs__start,
+  .opus-tabs__end { flex-direction: column; align-items: stretch; }
+  .opus-tabs__start { padding-inline-end: 0; padding-block-end: var(--opus-space-sm); }
+  .opus-tabs__end { padding-inline-start: 0; padding-block-start: var(--opus-space-sm); }
+
+  .opus-tabs__strip {
+    flex-direction: column;
+    min-inline-size: auto;
+    min-block-size: 0;
+    box-shadow: inset -1px 0 0 var(--opus-color-divider);
+
+    &:dir(rtl) { box-shadow: inset 1px 0 0 var(--opus-color-divider); }
+  }
+
+  .opus-tabs__viewport {
+    --opus-tabs-fade-top: 0px;
+    --opus-tabs-fade-bottom: 0px;
+
+    min-inline-size: auto;
+    min-block-size: 0;
+    overflow: hidden auto;
+    overscroll-behavior-y: contain;
+    mask-image: linear-gradient(to bottom, transparent, #000 var(--opus-tabs-fade-top),
+      #000 calc(100% - var(--opus-tabs-fade-bottom)), transparent);
+
+    &[data-fade-top] { --opus-tabs-fade-top: var(--opus-tabs-fade-size); }
+    &[data-fade-bottom] { --opus-tabs-fade-bottom: var(--opus-tabs-fade-size); }
+  }
+
+  .opus-tabs__indicator {
+    inset-inline-end: 0;
+    inline-size: 2px;
+    margin-block-start: 0;
+
+    &[data-animated] {
+      transition: top var(--opus-motion-standard) var(--opus-ease-out), block-size var(--opus-motion-standard) var(--opus-ease-out);
+    }
+  }
+
+  .opus-tabs__viewport > [data-scope="tabs"][data-part="list"] {
+    inline-size: auto;
+    min-inline-size: 0;
+    block-size: max-content;
+    min-block-size: 100%;
+    max-block-size: none;
+  }
+
+  &[data-distribute="equal"] .opus-tabs__viewport > [data-part="list"] > [role="tab"],
+  &[data-distribute="grow"] .opus-tabs__viewport > [data-part="list"] > [role="tab"] {
+    min-inline-size: 0;
+    min-block-size: max-content;
+    justify-content: flex-start;
+  }
+
+  &[data-overflow="wrap"] .opus-tabs__viewport > [data-part="list"] {
+    block-size: auto;
+    max-block-size: 100%;
+  }
+
+  .opus-tabs__break[data-break] { inline-size: 0; block-size: auto; }
+
+  .opus-tabs__navigator {
+    inset-block: auto;
+    inset-inline: 0.25rem;
+
+    &[data-edge="start"] { inset-block-start: 0.125rem; }
+    &[data-edge="end"] { inset-block-end: 0.125rem; }
+  }
 }
 
 /* Scroll buttons sit at the strip edges, over the faded part, and keep the strip scrollable. */

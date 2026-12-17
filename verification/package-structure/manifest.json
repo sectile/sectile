@@ -5834,10 +5834,6 @@
           "role": "components",
           "kind": "owner"
         },
-        "src/components/navigation/TabRailIndicator.vue": {
-          "role": "components",
-          "kind": "owner"
-        },
         "src/components/navigation/TabStrip.vue": {
           "role": "components",
           "kind": "owner"

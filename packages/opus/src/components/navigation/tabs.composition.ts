@@ -11,7 +11,6 @@ import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/cont
 import { useMessages } from '../shared/opus.messages'
 import UIItemIcon from '../shared/UIItemIcon.vue'
 import DocumentTabList from './DocumentTabList.vue'
-import TabRailIndicator from './TabRailIndicator.vue'
 import TabStrip, { type TabsDistribute, type TabsOverflow } from './TabStrip.vue'
 import { navigationMessages } from './navigation.messages'
 
@@ -225,13 +224,12 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
           disabledItems,
         }, {
           default: (state: TabsRootSlotProps) => {
-            // A vertical list has no bar: its tabs stack beside the panel.
-            const barred = parts.document && bindings['orientation'] !== 'vertical'
+            // Tabs in either orientation are drawn by one bar; the orientation only sets the axis it runs along.
+            const barred = parts.document
+            const orientation = bindings['orientation'] === 'vertical' ? 'vertical' : 'horizontal'
             // Wrapped rows are held apart by a break after each tab, which the strip switches on where a row ends.
             const rowBreaks = barred && props.overflow === 'wrap'
-            // A vertical list marks its selected tab with one rule that slides, as the horizontal bar's underline does.
-            const rail = parts.document && bindings['orientation'] === 'vertical'
-            const tabList = () => h(parts.list, { label, ...(props.size && controlRecipe({ size: props.size }).root) }, () => [...items.flatMap((item, index) => [
+            const tabList = () => h(parts.list, { label, ...(props.size && controlRecipe({ size: props.size }).root) }, () => items.flatMap((item, index) => [
               h(parts.trigger, {
                 key: item.value, value: item.value,
                 // A step before the selected one is complete; the stylesheet reads this marker instead of looking ahead to the selected sibling.
@@ -242,7 +240,7 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
                 : item.icon
                   ? h('span', { class: 'opus-tabbed-item__label' }, [h(UIItemIcon, { icon: item.icon }), item.label]) : item.label),
               ...(rowBreaks ? [h('span', { key: `${item.value}:break`, class: 'opus-tabs__break', 'aria-hidden': 'true' })] : []),
-            ]), ...(rail ? [h(TabRailIndicator, { key: 'rail-indicator', active: state.value })] : [])])
+            ]))
             const bar: BarState = { disabled: state.disabled, readonly: state.readonly }
             return [
             documentTabs ? h(DocumentTabList, {
@@ -251,7 +249,7 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
               onClose: onClose as ((value: string) => void) | undefined,
               onReorder: onReorder as ((values: readonly string[]) => void) | undefined,
             }, { actions: slots.actions }) : barred ? h(TabStrip, {
-              overflow: props.overflow, distribute: props.distribute, scrollButtons: props.scrollButtons,
+              orientation, overflow: props.overflow, distribute: props.distribute, scrollButtons: props.scrollButtons,
               active: state.value, count: items.length, size: props.size,
             }, {
               default: tabList,
