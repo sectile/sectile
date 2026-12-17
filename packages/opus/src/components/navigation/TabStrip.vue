@@ -167,7 +167,8 @@ watch(() => props.active, update, { flush: 'post' })
 const bar = useTemplateRef<HTMLDivElement>('bar')
 function onFocusOut(event: FocusEvent) {
   const gone = event.target
-  if (event.relatedTarget || !(gone instanceof Element)) return
+  // Only a tab or what sits beside one is recovered; a scroll button that vanishes at the end of the strip is not.
+  if (event.relatedTarget || !(gone instanceof Element) || !gone.closest('[role="tab"], .opus-tabs__item')) return
   // An element on its way out blurs before it leaves the DOM. If it then leaves and nothing took the focus, the selected
   // tab does. A click on empty page also blurs, but leaves the element in place, so nothing moves.
   const frame = bar.value

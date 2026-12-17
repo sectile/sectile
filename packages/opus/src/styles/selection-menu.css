@@ -544,6 +544,13 @@
   flex: none;
   align-items: stretch;
   min-inline-size: 0;
+  min-block-size: 0;
+  /* A reorder item draws a framed row; a tab item is not framed, the tab and the bar draw it. */
+  gap: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 
   > [role="tab"] { flex: 1 1 auto; }
 }
@@ -580,12 +587,30 @@
 /* Shown in place of the bar's panels when no tab is open. */
 .opus-tabs__empty { min-inline-size: 0; color: inherit; }
 
-/* Soft: tabs sit on a muted surface and the selected tab rises to the surface colour, as soft fields and buttons do. */
+/* Soft: the tabs sit in one rounded muted tray, and the selected tab is a rounded chip of the surface colour inside it. There is
+   no rule, as soft fields and buttons have no outline either. */
 .opus-tabs__bar[data-variant="soft"] {
-  .opus-tabs__strip { background: var(--opus-color-surface-muted); }
+  .opus-tabs__strip {
+    padding: var(--opus-space-2xs);
+    border-radius: var(--opus-radius-md);
+    background: var(--opus-color-surface-muted);
+    box-shadow: none;
+  }
+
+  .opus-tabs__indicator { display: none; }
+
+  [data-scope="tabs"][data-part="trigger"] {
+    border-width: 0;
+    border-radius: var(--opus-radius-sm);
+  }
 
   [data-scope="tabs"][data-part="trigger"][aria-selected="true"] {
     background: var(--opus-color-surface);
+  }
+
+  .opus-tabs__navigator::before {
+    background: var(--opus-color-surface-muted);
+    box-shadow: 0 0 0.75rem 0.5rem var(--opus-color-surface-muted);
   }
 }
 
@@ -672,10 +697,18 @@
     inset-block: auto;
     inset-inline: 0.25rem;
 
+    /* The horizontal square is as tall as the strip; here the strip is as wide as its widest tab, so the height is its own. */
+    aspect-ratio: auto;
+    block-size: 1.75rem;
+
     &[data-edge="start"] { inset-block-start: 0.125rem; }
     &[data-edge="end"] { inset-block-end: 0.125rem; }
   }
 }
+
+/* The soft tray has no rule beside it, in either axis, so it comes after the vertical bar's own rule. */
+.opus-tabs__bar[data-variant="soft"][data-orientation] .opus-tabs__strip,
+.opus-tabs__bar[data-variant="soft"][data-orientation] .opus-tabs__strip:dir(rtl) { box-shadow: none; }
 
 /* Scroll buttons sit at the strip edges, over the faded part, and keep the strip scrollable. */
 .opus-tabs__strip { position: relative; }
