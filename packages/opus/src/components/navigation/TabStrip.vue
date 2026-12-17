@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useHostDirection } from '@sectile/vue/host-provider'
-import { computed, onMounted, useTemplateRef, watch, type VNodeChild } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch, type VNodeChild } from 'vue'
+import { createResizeTargets } from '../../utils/element-resize'
 import { useScrollArea } from '../scroll/scroll-area.controller'
 import { controlRecipe, type ControlSize } from '../shared/control.style'
 import { NextIcon, PreviousIcon } from '../shared/icons'
@@ -102,20 +103,50 @@ function arrange() {
   })
 }
 
+/**
+ * The selected tab's underline is one mark inside the scrolling viewport, so it slides between tabs and scrolls with them.
+ * Until it is measured, the selected tab draws its own underline.
+ */
+const mark = shallowRef<{ left: number; top: number; width: number } | null>(null)
+const animated = ref(false)
+const resize = createResizeTargets(place)
+
+function place() {
+  const list = viewport.value?.firstElementChild
+  const selected = list?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+  if (!viewport.value || !list || !selected) {
+    mark.value = null
+    resize.disconnect()
+    return
+  }
+  resize.setTargets([viewport.value, list, selected])
+  const next = { left: selected.offsetLeft, top: selected.offsetTop + selected.offsetHeight, width: selected.offsetWidth }
+  const current = mark.value
+  if (!current || current.left !== next.left || current.top !== next.top || current.width !== next.width) mark.value = next
+}
+
+function update() {
+  reveal()
+  arrange()
+  place()
+}
+
 onMounted(() => {
-  reveal()
-  arrange()
+  update()
+  // The first placement must not slide in from nowhere.
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { animated.value = true })
 })
-watch(() => props.active, () => {
-  reveal()
+onBeforeUnmount(resize.disconnect)
+watch(() => props.active, update, { flush: 'post' })
+watch([() => props.overflow, () => props.count, () => area.state.value.width], () => {
   arrange()
+  place()
 }, { flush: 'post' })
-watch([() => props.overflow, () => props.count, () => area.state.value.width], arrange, { flush: 'post' })
 </script>
 
 <template>
-  <div class="opus-tabs__bar" :data-overflow="overflow" :data-distribute="distribute" :dir="direction"
-    v-bind="size && controlRecipe({ size }).root">
+  <div class="opus-tabs__bar" :data-overflow="overflow" :data-distribute="distribute" :data-indicator="mark ? '' : undefined"
+    :dir="direction" v-bind="size && controlRecipe({ size }).root">
     <div v-if="$slots['start']" class="opus-tabs__start"><slot name="start" /></div>
     <div class="opus-tabs__strip">
       <button v-if="scrollButtons && canGoBack" type="button" class="opus-tabs__navigator" data-edge="start"
@@ -125,6 +156,8 @@ watch([() => props.overflow, () => props.count, () => area.state.value.width], a
       <div ref="viewport" class="opus-tabs__viewport" :data-fade-left="(overflowing && !atLeft) || undefined"
         :data-fade-right="(overflowing && !atRight) || undefined" @wheel="onWheel">
         <slot />
+        <span v-if="mark" class="opus-tabs__indicator" :data-animated="animated || undefined" aria-hidden="true"
+          :style="{ left: `${mark.left}px`, top: `${mark.top}px`, width: `${mark.width}px` }" />
       </div>
       <button v-if="scrollButtons && canGoForward" type="button" class="opus-tabs__navigator" data-edge="end"
         :aria-label="messages.nextTab" tabindex="-1" @click="showMore(1)">

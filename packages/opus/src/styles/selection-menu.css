@@ -638,6 +638,29 @@
   &[data-fade-right] { --opus-tabs-fade-right: var(--opus-tabs-fade-size); }
 }
 
+/* One mark under the selected tab slides between tabs. It sits on the tab's own 2px underline, which it replaces once placed. */
+.opus-tabs__viewport { position: relative; }
+
+.opus-tabs__indicator {
+  position: absolute;
+  z-index: 1;
+  block-size: 2px;
+  margin-block-start: -2px;
+  background: var(--opus-color-accent);
+  pointer-events: none;
+
+  &[data-animated] {
+    transition: left var(--opus-motion-standard) var(--opus-ease-out), top var(--opus-motion-standard) var(--opus-ease-out),
+      width var(--opus-motion-standard) var(--opus-ease-out);
+  }
+
+  @media (forced-colors: active) { background: Highlight; }
+}
+
+.opus-tabs__bar[data-indicator] [data-scope="tabs"][data-part="trigger"][aria-selected="true"] {
+  border-block-end-color: transparent;
+}
+
 .opus-tabs__viewport > [data-scope="tabs"][data-part="list"] {
   inline-size: max-content;
   min-inline-size: 100%;
