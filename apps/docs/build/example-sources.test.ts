@@ -502,7 +502,7 @@ test('numbered Vue code preserves source lines and nested folds while trimming t
   assert.equal(text?.replaceAll('\r\n', '\n'), source.join('\n'))
 })
 
-test('tabular examples simulate latency with the preview harness, not with ad hoc timers', async () => {
+test('tabular and component event examples simulate latency with the preview harness, not with ad hoc timers', async () => {
   const catalog = new URL('../app/components/catalog/', import.meta.url)
   const timed = new Set<string>()
   for (const folder of ['examples', 'sources']) {
@@ -511,6 +511,11 @@ test('tabular examples simulate latency with the preview harness, not with ad ho
       const source = await readFile(new URL(`${folder}/${file}`, catalog), 'utf8')
       if (/\b(?:setTimeout|setInterval)\s*\(/.test(source)) timed.add(`${folder}/${file}`)
     }
+  }
+  const events = new URL('../examples/component-events/', import.meta.url)
+  for (const file of await readdir(events)) {
+    const source = await readFile(new URL(file, events), 'utf8')
+    if (/\b(?:setTimeout|setInterval)\s*\(/.test(source)) timed.add(`component-events/${file}`)
   }
   assert.deepEqual([...timed].sort(), [],
     'Give the preview a createInternalPreviewHarness instead of a timer (see the opus-docs-examples rules).')

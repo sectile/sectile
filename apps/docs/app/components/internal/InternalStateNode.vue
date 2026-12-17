@@ -3,6 +3,8 @@ import type { FlowEdge, FlowState } from '~/data/component-event-flows'
 
 defineProps<{
   node: FlowState
+  /** The state the flow is in: the end of the last move, or the start before any. */
+  current: FlowState
   /** The transitions of the last move. */
   taken: readonly FlowEdge[]
   /** The payloads of the events received on them. */
@@ -12,20 +14,22 @@ defineProps<{
 
 <template>
   <div class="internal-state-node">
-    <div class="internal-state-node__state" :aria-current="taken.at(-1)?.to === node ? 'true' : undefined">
+    <div class="internal-state-node__state" :aria-current="current === node ? 'true' : undefined">
       <strong>{{ node.label }}</strong>
-      <span v-if="taken.at(-1)?.to === node" class="internal-state-node__now">현재</span>
+      <span v-if="current === node" class="internal-state-node__tag">현재</span>
     </div>
     <ul v-if="node.next" class="internal-state-node__branches" :data-branch="node.next.length > 1 || undefined">
       <li v-for="edge in node.next" :key="edge.events[0]?.id" class="internal-state-node__branch">
         <div class="internal-state-node__edge" :data-taken="taken.includes(edge) || undefined">
+          <span v-if="taken.includes(edge)" class="visually-hidden">지나온 경로</span>
           <div v-for="event in edge.events" :key="event.id" class="internal-state-node__event"
             :data-received="(taken.includes(edge) && received.has(event.id)) || undefined">
             <code>{{ event.name }}</code>
             <span>{{ (taken.includes(edge) && received.get(event.id)) || event.hint }}</span>
+            <span v-if="taken.includes(edge) && received.has(event.id)" class="internal-state-node__tag">받음</span>
           </div>
         </div>
-        <InternalStateNode :node="edge.to" :taken="taken" :received="received" />
+        <InternalStateNode :node="edge.to" :current="current" :taken="taken" :received="received" />
       </li>
     </ul>
   </div>
@@ -57,7 +61,16 @@ defineProps<{
   color: var(--opus-color-on-accent);
 }
 
-.internal-state-node__now { font-size: 0.75em; }
+.internal-state-node__tag { font-size: 0.75em; }
+
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
 
 /* Branches always sit side by side: stacked, they would read as one sequence. */
 .internal-state-node__branches {
@@ -142,8 +155,17 @@ defineProps<{
   content: "";
 }
 
-.internal-state-node__edge[data-taken]::before,
-.internal-state-node__edge[data-taken]::after { background: var(--opus-color-accent); }
+/* The path the last move took is thicker as well as accented, so it does not rely on color alone. */
+.internal-state-node__edge[data-taken]::before {
+  inline-size: 4px;
+  background: var(--opus-color-accent);
+}
+
+.internal-state-node__edge[data-taken]::after {
+  inline-size: 0.875rem;
+  block-size: 0.625rem;
+  background: var(--opus-color-accent);
+}
 
 .internal-state-node__event {
   position: relative;
@@ -165,5 +187,31 @@ defineProps<{
 .internal-state-node__event[data-received] {
   border-color: var(--opus-color-accent);
   background: var(--opus-color-accent-soft);
+}
+
+.internal-state-node__event .internal-state-node__tag {
+  display: block;
+  color: var(--opus-color-text);
+  font-weight: 600;
+}
+
+/* Lines, bars and arrowheads are drawn with backgrounds, which forced colors would remove. */
+@media (forced-colors: active) {
+  .internal-state-node__branches[data-branch]::before,
+  .internal-state-node__branches[data-branch] > .internal-state-node__branch::before,
+  .internal-state-node__edge::before,
+  .internal-state-node__edge::after {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
+  .internal-state-node__edge[data-taken]::before,
+  .internal-state-node__edge[data-taken]::after { background: Highlight; }
+
+  .internal-state-node__state[aria-current] { border-color: Highlight; }
+
+  .internal-state-node__event[data-received] {
+    border: 2px solid Highlight;
+  }
 }
 </style>

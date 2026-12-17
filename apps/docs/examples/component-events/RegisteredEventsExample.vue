@@ -2,20 +2,17 @@
 import { defineComponentHandlers } from '@sectile/opus'
 import { ref } from 'vue'
 
-const emit = defineEmits<{ trace: [step: 'expand' | 'collapse' | 'project', detail: string] }>()
 const expanded = ref(false)
+const selected = ref<string>()
 const projectHandlers = defineComponentHandlers('ProjectChoice', {
   'select'({ value: project }) {
+    selected.value = project
     expanded.value = false
-    emit('trace', 'project', `value: ${project} / 목록 닫힘`)
   },
 })
-
-function traceExpanded(open: boolean) {
-  emit('trace', open ? 'expand' : 'collapse', `${open} / ${open ? '목록 열림' : '목록 닫힘'}`)
-}
 </script>
 
 <template>
-  <ProjectChoice v-model:expanded="expanded" v-bind="projectHandlers" @update:expanded="traceExpanded" />
+  <ProjectChoice v-model:expanded="expanded" v-bind="projectHandlers" />
+  <output>{{ selected ?? '선택한 프로젝트 없음' }}</output>
 </template>

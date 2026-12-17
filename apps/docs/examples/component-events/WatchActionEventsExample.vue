@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import type { AsyncActionStatusChange } from '@sectile/opus'
-import { computed, ref, shallowRef } from 'vue'
+import type { AsyncActionStatusChange, AsyncWork } from '@sectile/opus'
+import { ref } from 'vue'
 
-const props = defineProps<{ failPreparation?: boolean }>()
+/** Prepares a report and resolves with its file name. */
+const { prepare } = defineProps<{ prepare: AsyncWork<string, string> }>()
+/** The file name of the selected report's last successful preparation. */
+const fileName = defineModel<string>('fileName')
 const emit = defineEmits<{
   trace: [step: 'start' | 'succeeded' | 'failed' | 'canceled' | 'target', detail: string]
   'trace-reset': []
@@ -15,46 +18,22 @@ const reports = [
 const statuses = { idle: '대기', pending: '준비 중', succeeded: '완료', failed: '실패' }
 
 const selected = ref('summary')
-const latest = shallowRef<AsyncActionStatusChange<string>>()
-const report = computed(() => {
-  const change = latest.value
-  if (change?.current === 'succeeded') return change.detail.result
-})
-defineExpose({ report })
 
 function observe(target: string, change: AsyncActionStatusChange<string>) {
   if (target !== selected.value) return
-  latest.value = change
+  fileName.value = change.current === 'succeeded' ? change.detail.result : undefined
   const status = `${change.previous} → ${change.current} (${change.reason})`
   if (change.current === 'succeeded') emit('trace', change.reason, `${status} / ${change.detail.result}`)
-  else if (change.current === 'failed') emit('trace', change.reason, `${status} / ${String(change.detail.error)}`)
+  else if (change.current === 'failed') emit('trace', change.reason, `${status} / 보고서를 준비하지 못함`)
   else emit('trace', change.reason, status)
 }
 
 function selectTarget(value: string) {
   if (value === selected.value) return
-  latest.value = undefined
+  fileName.value = undefined
   selected.value = value
   emit('trace-reset')
   emit('trace', 'target', `${value} / 이벤트 기록과 결과 표시를 비움`)
-}
-
-async function prepareReport(title: string, { signal }: { signal: AbortSignal }) {
-  const fail = props.failPreparation
-  await new Promise<void>((resolve, reject) => {
-    const timer = setTimeout(() => {
-      signal.removeEventListener('abort', abort)
-      resolve()
-    }, 1500)
-    function abort() {
-      clearTimeout(timer)
-      reject(signal.reason)
-    }
-    if (signal.aborted) abort()
-    else signal.addEventListener('abort', abort, { once: true })
-  })
-  if (fail) throw new Error('보고서 준비에 실패했습니다.')
-  return `${title}.txt`
 }
 </script>
 
@@ -62,7 +41,7 @@ async function prepareReport(title: string, { signal }: { signal: AbortSignal })
   <div class="opus-field action-events">
     <UIRadioGroup :model-value="selected" :options="reports" label="이벤트를 받을 보고서" orientation="horizontal" @update:model-value="selectTarget" />
     <div class="action-events__reports">
-      <UIAsyncAction v-for="report in reports" :key="report.value" :work="prepareReport"
+      <UIAsyncAction v-for="report in reports" :key="report.value" :work="prepare"
         @status-change="change => observe(report.value, change)" v-slot="{ state, run, cancel }">
         <div class="action-events__report" role="group" :aria-label="report.label" :data-selected="selected === report.value || undefined">
           <div class="action-events__title">

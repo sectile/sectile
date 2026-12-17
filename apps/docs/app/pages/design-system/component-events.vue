@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref, useTemplateRef } from 'vue'
+import { ref } from 'vue'
 import { actionEventFlow, dialogEventFlow, formEventFlow, projectEventFlow } from '~/data/component-event-flows'
 import { publicApiPath } from '~/data/public-api'
+import { createInternalPreviewHarness } from '~/utils/internal-preview-harness'
 import { componentEvents } from '#build/docs-public-api-events.js'
 import DialogEventsExample from '../../../examples/component-events/DialogEventsExample.vue'
 import dialogSource from '../../../examples/component-events/DialogEventsExample.vue?example-code&raw'
@@ -11,7 +12,9 @@ import LocalEventsExample from '../../../examples/component-events/LocalEventsEx
 import localSources from '../../../examples/component-events/LocalEventsExample.vue?example-files&raw'
 import projectChoiceSource from '../../../examples/component-events/ProjectChoice.vue?example-source&raw'
 import registrationSource from '../../../examples/component-events/register-project-choice.ts?example-source&raw'
-import RegisteredEventsExample from '../../../examples/component-events/RegisteredEventsExample.vue'
+// The registered example is shown as source only; these type imports keep it and its registration type checked.
+import type RegisteredEventsExample from '../../../examples/component-events/RegisteredEventsExample.vue'
+import type { registerProjectChoice } from '../../../examples/component-events/register-project-choice'
 import registeredSource from '../../../examples/component-events/RegisteredEventsExample.vue?example-source&raw'
 import WatchActionEventsExample from '../../../examples/component-events/WatchActionEventsExample.vue'
 import watchActionSource from '../../../examples/component-events/WatchActionEventsExample.vue?example-code&raw'
@@ -21,8 +24,9 @@ const registeredSources = [
   { path: 'ProjectChoice.vue', ...projectChoiceSource },
   { path: 'register-project-choice.ts', ...registrationSource },
 ]
-const actionExample = useTemplateRef('actionExample')
-const failPreparation = ref(false)
+// The preview harness owns the latency and the failures; the example only receives the request function.
+const harness = createInternalPreviewHarness<string, string>(title => `${title}.txt`, { settings: { delayMs: 2000 } })
+const fileName = ref<string>()
 </script>
 
 <template>
@@ -42,16 +46,16 @@ const failPreparation = ref(false)
     <section aria-labelledby="switch-event-source">
       <h2 id="switch-event-source" data-internal-heading tabindex="-1">구독할 인스턴스 바꾸기</h2>
       <InternalStateFlow id="watch-action-events" title="선택한 보고서의 상태 변경과 파일명 읽기"
-        description="보고서를 준비하면 실행과 결과가 전이도에 표시됩니다. 준비를 취소하거나 실패를 재현하고, 구독 대상도 바꿔 보세요."
+        description="보고서를 준비하면 실행과 결과가 전이도에 표시됩니다. 준비 요청은 2초 뒤 파일명을 돌려줍니다. 준비를 취소하거나 실패 설정으로 실패를 재현하고, 구독 대상도 바꿔 보세요."
         :source="watchActionSource" :flow="actionEventFlow">
         <template #header>
-          <UISwitch v-model="failPreparation" variant="outline" size="sm" label="준비 실패 재현" />
+          <InternalPreviewControls :harness :empty="false" />
         </template>
         <template #default="{ record, clear }">
-          <WatchActionEventsExample ref="actionExample" :fail-preparation="failPreparation" @trace="record" @trace-reset="clear" />
+          <WatchActionEventsExample v-model:file-name="fileName" :prepare="harness.read" @trace="record" @trace-reset="clear" />
         </template>
         <template #summary>
-          <output aria-label="구독한 작업의 결과">{{ actionExample?.report ?? "준비된 보고서 없음" }}</output>
+          <output aria-label="구독한 작업의 결과">{{ fileName ?? "준비된 보고서 없음" }}</output>
         </template>
       </InternalStateFlow>
       <p>두 작업의 <code>@status-change</code> 중 선택한 작업의 변경만 기록합니다. 작업을 바꾸면 다음 변경이 올 때까지 결과 표시를 비웁니다.</p>
@@ -82,11 +86,7 @@ const failPreparation = ref(false)
       <p id="registered-component-events">
         <UIAnchor to="#local-component-events">프로젝트 선택 예제</UIAnchor>의 컴포넌트를 전역 등록하면 <code>defineComponentHandlers("ProjectChoice", …)</code>처럼 이름으로 연결할 수 있습니다.
       </p>
-      <InternalStateFlow id="registered-component-event-flow" title="등록한 이름으로 이벤트 받기"
-        description="목록을 열고 항목을 골라 보세요. 전역 이름으로 만든 핸들러와 `v-model`이 함께 동작합니다."
-        :sources="registeredSources" :flow="projectEventFlow" v-slot="{ record }">
-        <RegisteredEventsExample @trace="record" />
-      </InternalStateFlow>
+      <InternalSourceFiles :files="registeredSources" />
       <ul class="internal-guide-list">
         <li><code>GlobalComponents</code>에 등록된 이름으로 핸들러를 만듭니다.</li>
         <li>직접 등록할 때는 앱 마운트 전에 <code>registerProjectChoice(app)</code>를 호출합니다.</li>

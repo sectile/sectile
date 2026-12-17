@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, shallowRef, useId } from 'vue'
+import { computed, shallowRef, useId, useTemplateRef } from 'vue'
 import type { EventFlow, FlowEdge, FlowEvent, FlowState } from '~/data/component-event-flows'
 
 defineOptions({ inheritAttrs: false })
@@ -33,10 +33,20 @@ const transitions = computed(() => {
 const names = computed(() => new Map(
   [...transitions.value.flatMap(({ edge }) => edge.events), ...flow.others ?? []].map((event: FlowEvent) => [event.id, event.name]),
 ))
+/** Before any move, and after clearing, the flow is in its start state. */
+const current = computed(() => position.value.taken.at(-1)?.to ?? flow.start)
+/** What the status region reads out after each received event. */
+const announcement = shallowRef('')
+const historyHeading = useTemplateRef('historyHeading')
 let sequence = 0
 
 function record(id: string, detail: string) {
   entries.value = [...entries.value.slice(-11), { sequence: ++sequence, id, detail }]
+  advance(id, detail)
+  announcement.value = `현재 상태 ${current.value.label}, 받은 이벤트 ${names.value.get(id) ?? id}`
+}
+
+function advance(id: string, detail: string) {
   const { taken, received } = position.value
   const last = taken.at(-1)
   // An event the current transition already received only updates its payload; it does not start the path again.
@@ -58,6 +68,13 @@ function record(id: string, detail: string) {
 function clear() {
   entries.value = []
   position.value = { taken: [], received: new Map() }
+  announcement.value = ''
+}
+
+// The button disables itself once the history is empty, so focus moves to the history heading instead of the page.
+function clearHistory() {
+  clear()
+  historyHeading.value?.focus()
 }
 </script>
 
@@ -72,12 +89,13 @@ function clear() {
         </div>
         <section class="internal-state-flow" :aria-labelledby="labelId">
           <strong :id="labelId">상태 전이도</strong>
-          <p class="internal-state-flow__muted">둥근 칸은 상태, 화살표는 그 상태를 바꿀 때 받는 이벤트입니다.</p>
-          <InternalStateNode :node="flow.start" :taken="position.taken" :received="position.received" />
+          <p class="internal-state-flow__muted">둥근 칸은 상태, 화살표는 그 상태를 바꿀 때 받는 이벤트입니다. 굵게 강조된 화살표는 마지막 동작이 지나온 경로입니다.</p>
+          <InternalStateNode :node="flow.start" :current :taken="position.taken" :received="position.received" />
+          <p class="visually-hidden" role="status">{{ announcement }}</p>
           <div class="internal-state-flow__history">
             <div class="internal-state-flow__history-header">
-              <strong>받은 순서</strong>
-              <UIButton size="sm" variant="ghost" :disabled="!entries.length" @click="clear">기록 지우기</UIButton>
+              <strong ref="historyHeading" class="internal-state-flow__history-heading" tabindex="-1">받은 순서</strong>
+              <UIButton size="sm" variant="ghost" :disabled="!entries.length" @click="clearHistory">기록 지우기</UIButton>
             </div>
             <p v-if="!entries.length" class="internal-state-flow__muted">아직 받은 이벤트 없음</p>
             <ol v-else class="internal-state-flow__entries" aria-label="최근 이벤트" tabindex="0" reversed>
@@ -157,8 +175,18 @@ function clear() {
 
 .internal-state-flow__entries code { margin-inline-end: var(--opus-space-xs); }
 
-.internal-state-flow__entries:focus-visible {
+.internal-state-flow__entries:focus-visible,
+.internal-state-flow__history-heading:focus-visible {
   outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
   outline-offset: var(--opus-focus-ring-offset);
+}
+
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
 }
 </style>
