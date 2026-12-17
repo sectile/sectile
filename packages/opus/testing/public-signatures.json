@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "b588f80eb4fab7cc3f59313f3c060c83682916f99d3f5dc3aab753e259150a7f",
+  "fingerprint": "47970db92606d32348c2436328c074fcec23d4d92537447bd2eb8878fd604b0e",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -711,7 +711,7 @@
     },
     {
       "path": "dist/components/navigation/TabStrip.vue.d.ts",
-      "sha256": "5403544c09c75c133e09785a4306eea67d4d46595c79fd6b9cb805114f4edcc2"
+      "sha256": "222f8b25ff0223053b1c22fab40ac703c1b1f01e247815e8a68dcd1b5baf2404"
     },
     {
       "path": "dist/components/navigation/UIPagination.vue.d.ts",
@@ -739,7 +739,7 @@
     },
     {
       "path": "dist/components/navigation/tabs.composition.d.ts",
-      "sha256": "29ff6012a183e2e9ecfcd74753ed7d3a24fddec81d3c69e0c5fbc08799ee1218"
+      "sha256": "02d7db5bb4d3f04b621c01653efbaa0813a091e712cc4c51183ec495c261ccfa"
     },
     {
       "path": "dist/components/overflow-text/UIOverflowText.vue.d.ts",

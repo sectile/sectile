@@ -16,10 +16,11 @@ and its editing tools.
 - Put the application's global navigation in the outer sidebar, and navigation
   within the page in the `sidebar` slot of `UIDashboardPanel`.
 - Bind the open documents and the selected ID to the `items` and `v-model` of
-  `UITabs variant="document"`. Put the editor in `#panel` and the new-tab button
-  in `#actions`.
-- Apply the ID order received from `@reorder-request`. Apply the application's
-  save and close policy to the document received from `@close-request`.
+  `UITabs reorderable`. Put the editor in `#panel`, the new-tab button in
+  `#end`, and a close button in `#tab-end`.
+- Apply the ID order received from `@reorder-request`. Tabs do not close
+  themselves: the close button's handler applies the application's save and
+  close policy and chooses the next selected tab.
 - Pass the artwork's `width` and `height` to `UICanvasViewport` and place the
   content in its slot. For rulers, set the unit and per-axis options in
   `rulers`. To keep zoom and position per tab, bind `v-model:view` to the

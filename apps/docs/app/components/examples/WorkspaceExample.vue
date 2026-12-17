@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { defineComponentHandlers, type CanvasViewportView } from '@sectile/opus'
-import { Grid2X2, Minus, PanelRight, Plus, Scan } from '@lucide/vue'
+import { Grid2X2, Minus, PanelRight, Plus, Scan, X } from '@lucide/vue'
 import { computed, ref, useId, useTemplateRef, watch } from 'vue'
 import WorkspaceCanvas from './compositions/WorkspaceCanvas.vue'
 import WorkspaceLayout from './compositions/WorkspaceLayout.vue'
@@ -33,7 +33,7 @@ const documents = ref(initialDocuments)
 const activeId = ref('print')
 let nextDocument = 1
 const activeDocument = computed(() => documents.value.find(document => document.value === activeId.value))
-const tabItems = computed(() => documents.value.map(({ value, label }) => ({ value, label, closeLabel: `${label} 닫기` })))
+const tabItems = computed(() => documents.value.map(({ value, label }) => ({ value, label })))
 const canvas = computed(() => activeDocument.value?.canvas ?? formats.print)
 const selected = computed(() => activeDocument.value?.objects.find(object => object.id === activeDocument.value?.selectedId))
 const showGrid = ref(true)
@@ -73,13 +73,14 @@ const addDocumentHandlers = defineComponentHandlers('Button', {
   },
 })
 
+function closeDocument(value: string) {
+  const index = documents.value.findIndex(document => document.value === value)
+  if (index === -1) return
+  documents.value = documents.value.filter(document => document.value !== value)
+  if (activeId.value === value) activeId.value = (documents.value[index] ?? documents.value[index - 1])?.value ?? ''
+}
+
 const documentHandlers = defineComponentHandlers('Tabs', {
-  'closeRequest'(value) {
-    const index = documents.value.findIndex(document => document.value === value)
-    if (index === -1) return
-    documents.value = documents.value.filter(document => document.value !== value)
-    if (activeId.value === value) activeId.value = (documents.value[index] ?? documents.value[index - 1])?.value ?? ''
-  },
   'reorderRequest'(values) {
     const documentsById = new Map(documents.value.map(document => [document.value, document]))
     const ordered = values.map(value => documentsById.get(value))
@@ -126,9 +127,12 @@ function editDimension(field: Dimension, text: string) {
       <UIButton :icon="Scan" label="캔버스 맞춤" size="sm" variant="ghost" :disabled="!activeDocument" @click="preview?.fit()" />
     </template>
 
-    <UITabs v-model="activeId" class="workspace-tabs" variant="document" activation-mode="manual" :items="tabItems"
+    <UITabs v-model="activeId" class="workspace-tabs" variant="soft" reorderable activation-mode="manual" :items="tabItems"
       label="열린 작업" v-bind="documentHandlers">
-      <template #actions>
+      <template #tab-end="{ item, disabled }">
+        <UIButton :icon="X" :label="`${item.label} 닫기`" size="sm" variant="ghost" :disabled="disabled" @click="closeDocument(item.value)" />
+      </template>
+      <template #end>
         <UIButton :icon="Plus" label="새 작업 탭" size="sm" variant="ghost" v-bind="addDocumentHandlers" />
       </template>
       <template #panel="{ item }">

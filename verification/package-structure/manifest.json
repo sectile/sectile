@@ -5830,7 +5830,7 @@
           "role": "components",
           "kind": "owner"
         },
-        "src/components/navigation/DocumentTabList.vue": {
+        "src/components/navigation/ReorderableTabs.vue": {
           "role": "components",
           "kind": "owner"
         },

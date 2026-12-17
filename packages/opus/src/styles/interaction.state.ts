@@ -25,7 +25,7 @@ export const interactionStateSelectors = {
   // A styled control or part that is disabled. A loading button is aria-disabled but still shows progress.
   ':--opus-disabled-control': `:is(
     :where([data-opus-style-role], [data-scope][data-part], [data-opus-input-state], .opus-field-control,
-      .opus-input__control, .opus-anchor, .opus-document-tabs__control, .opus-choice
+      .opus-input__control, .opus-anchor, .opus-choice
     ):is(:disabled, [aria-disabled="true"]:not([data-loading]), [data-disabled], [data-opus-input-state="disabled"]),
     :is(.opus-field-control, .opus-number-control, .opus-quantity-control):has(
       > :is(input, textarea):disabled, > [data-part="trigger"]:disabled

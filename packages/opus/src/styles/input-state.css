@@ -1,6 +1,6 @@
 /* Resolve state on styled controls and preserve inheritance within composed widgets. */
 :where([data-opus-style-role], [data-scope][data-part], [data-opus-input-state], [data-opus-readonly],
-  .opus-field-control, .opus-input__control, .opus-anchor, .opus-document-tabs__control
+  .opus-field-control, .opus-input__control, .opus-anchor
 ):where([readonly], [aria-readonly="true"], [data-readonly], [data-opus-readonly], [data-opus-input-state="readonly"]) {
   --opus-input-state-surface: var(--opus-color-surface-readonly);
   --opus-input-state-cursor: default;
@@ -11,7 +11,7 @@
 }
 
 :where([data-opus-style-role], [data-scope][data-part], [data-opus-input-state], [data-opus-readonly],
-  .opus-field-control, .opus-input__control, .opus-anchor, .opus-document-tabs__control
+  .opus-field-control, .opus-input__control, .opus-anchor
 ):where(:disabled, [aria-disabled="true"], [data-disabled], [data-opus-input-state="disabled"]) {
   --opus-input-state-cursor: not-allowed;
 }
@@ -25,7 +25,7 @@
 }
 
 :where([data-opus-style-role], [data-scope][data-part], [data-opus-input-state], [data-opus-readonly],
-  .opus-field-control, .opus-input__control, .opus-anchor, .opus-document-tabs__control
+  .opus-field-control, .opus-input__control, .opus-anchor
 ):is(:disabled, [aria-disabled="true"], [data-disabled], [data-opus-input-state], [aria-readonly="true"], [data-readonly], [data-opus-readonly], [readonly]) {
   cursor: var(--opus-input-state-cursor);
 }

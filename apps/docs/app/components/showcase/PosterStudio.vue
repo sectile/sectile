@@ -138,7 +138,7 @@ function moveHistory(from: 'undo' | 'redo', to: 'undo' | 'redo') {
       </template>
 
       <UIWorkspaceStage>
-        <UITabs v-model="selected" class="studio-tabs" variant="document" :items="tabItems" label="작업 시안">
+        <UITabs v-model="selected" class="studio-tabs" variant="soft" :items="tabItems" label="작업 시안">
           <template #panel="{ item }">
             <WorkspaceCanvas v-if="item.value === active.id" ref="canvasView" :canvas="active" :zoom-limits="zoomLimits"
               :hide-rulers="!showRulers" v-model:view="active.view" @keydown.esc="selectElement(null)">

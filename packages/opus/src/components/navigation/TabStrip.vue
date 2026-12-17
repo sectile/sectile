@@ -10,12 +10,14 @@ import { navigationMessages } from './navigation.messages'
 
 export type TabsOverflow = 'scroll' | 'wrap'
 export type TabsDistribute = 'start' | 'center' | 'end' | 'equal' | 'grow'
+export type TabsVariant = 'underline' | 'soft'
 
 const props = defineProps<{
   /** The axis the tabs run along. Everything else about the strip is the same in both. */
   orientation: 'horizontal' | 'vertical'
   overflow: TabsOverflow
   distribute: TabsDistribute
+  variant: TabsVariant
   scrollButtons: boolean
   /** Value of the selected tab, which the strip keeps in view. */
   active: string
@@ -68,15 +70,20 @@ function onWheel(event: WheelEvent) {
   area.scrollBy({ left })
 }
 
+// `viewport` is a DOM element only where a DOM exists, so the list is one too. A reorder wrapper may sit between them.
+function tabList() {
+  return viewport.value?.querySelector<HTMLElement>('[data-part="list"]') ?? null
+}
+
 /**
  * Wrapped tabs form rows. The row holding the selected tab goes last, next to the panel, and each row keeps its tabs:
  * the rows are measured in their natural order, then `order` and a forced break after every row but the last hold them.
  */
 function arrange() {
-  const list = viewport.value?.firstElementChild
-  // `viewport` is a DOM element only where a DOM exists, so its child is one too.
+  const list = tabList()
   if (!list) return
-  const tabs = Array.from(list.querySelectorAll<HTMLElement>(':scope > [role="tab"]'))
+  // A tab with content beside it (a close button) sits in an item, and the item is what flows and wraps.
+  const tabs = Array.from(list.querySelectorAll<HTMLElement>(':scope > [role="tab"], :scope > .opus-tabs__item'))
   const breakAfter = (tab: HTMLElement) => {
     const next = tab.nextElementSibling
     return next instanceof HTMLElement && next.classList.contains('opus-tabs__break') ? next : null
@@ -100,7 +107,7 @@ function arrange() {
     }
     rows[rows.length - 1]?.push(tab)
   }
-  const selected = rows.findIndex(row => row.some(tab => tab.getAttribute('aria-selected') === 'true'))
+  const selected = rows.findIndex(row => row.some(tab => tab.matches('[aria-selected="true"]') || tab.querySelector('[aria-selected="true"]')))
   const last = selected < 0 ? rows.length - 1 : selected
   rows.forEach((row, index) => {
     const order = String(index === selected ? rows.length : index)
@@ -124,8 +131,10 @@ const animated = ref(false)
 const resize = createResizeTargets(place)
 
 function place() {
-  const list = viewport.value?.firstElementChild
-  const selected = list?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+  const list = tabList()
+  const tab = list?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+  // The rule spans the whole item, so content beside the tab (a close button) sits over the rule too.
+  const selected = tab?.closest<HTMLElement>('.opus-tabs__item') ?? tab
   if (!viewport.value || !list || !selected) {
     mark.value = null
     resize.disconnect()
@@ -153,6 +162,27 @@ onMounted(() => {
 })
 onBeforeUnmount(resize.disconnect)
 watch(() => props.active, update, { flush: 'post' })
+
+// A tab that goes away (a close button beside it removes it) takes focus with it; the selected tab receives it instead.
+const bar = useTemplateRef<HTMLDivElement>('bar')
+function onFocusOut(event: FocusEvent) {
+  const gone = event.target
+  if (event.relatedTarget || !(gone instanceof Element)) return
+  // An element on its way out blurs before it leaves the DOM. If it then leaves and nothing took the focus, the selected
+  // tab does. A click on empty page also blurs, but leaves the element in place, so nothing moves.
+  const frame = bar.value
+  if (!frame) return
+  const watcher = new MutationObserver(() => {
+    if (gone.isConnected) return
+    watcher.disconnect()
+    clearTimeout(timer)
+    if (gone.ownerDocument.activeElement === gone.ownerDocument.body) {
+      frame.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus()
+    }
+  })
+  const timer = setTimeout(() => watcher.disconnect(), 1000)
+  watcher.observe(frame, { childList: true, subtree: true })
+}
 // Distribution moves the tabs without resizing them, so no size observer would notice it.
 watch([() => props.orientation, () => props.overflow, () => props.distribute, () => props.count, () => area.state.value.width], () => {
   arrange()
@@ -161,8 +191,8 @@ watch([() => props.orientation, () => props.overflow, () => props.distribute, ()
 </script>
 
 <template>
-  <div class="opus-tabs__bar" :data-orientation="orientation" :data-overflow="overflow" :data-distribute="distribute"
-    :data-indicator="mark ? '' : undefined" :dir="direction" v-bind="size && controlRecipe({ size }).root">
+  <div ref="bar" class="opus-tabs__bar" @focusout="onFocusOut" :data-orientation="orientation" :data-overflow="overflow" :data-distribute="distribute"
+    :data-variant="variant" :data-indicator="mark ? '' : undefined" :dir="direction" v-bind="size && controlRecipe({ size }).root">
     <div v-if="$slots['start']" class="opus-tabs__start"><slot name="start" /></div>
     <div class="opus-tabs__strip">
       <button v-if="scrollButtons && canGoBack" type="button" class="opus-tabs__navigator" data-edge="start"

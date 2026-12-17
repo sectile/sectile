@@ -4648,7 +4648,7 @@
       "detector": "derived-index-construction",
       "category": "discarded-canonical-index",
       "path": "packages/opus/src/components/navigation/tabs.composition.ts",
-      "line": 217,
+      "line": 224,
       "evidence": "new Set([...(disabled ?? []), ...items.filter(item => item.disabled).map(",
       "rule": "opus-audit-migration",
       "classification": "migration-required",

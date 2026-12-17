@@ -10,8 +10,8 @@ import UIButton from '../button/UIButton.vue'
 import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
 import { useMessages } from '../shared/opus.messages'
 import UIItemIcon from '../shared/UIItemIcon.vue'
-import DocumentTabList from './DocumentTabList.vue'
-import TabStrip, { type TabsDistribute, type TabsOverflow } from './TabStrip.vue'
+import ReorderableTabs from './ReorderableTabs.vue'
+import TabStrip, { type TabsDistribute, type TabsOverflow, type TabsVariant } from './TabStrip.vue'
 import { navigationMessages } from './navigation.messages'
 
 type StepperActionSlotProps = { readonly targetValue: string | null }
@@ -140,21 +140,28 @@ function stepperPart(part: Component, className: string): Component {
   })
 }
 
-type TabbedItem = { value: string; label: string; description?: string; disabled?: boolean; icon?: Component; closeLabel?: string }
+type TabbedItem = { value: string; label: string; description?: string; disabled?: boolean; icon?: Component }
 type TabbedRoot = typeof TabsRoot | typeof StepperRoot
 type PanelSlots = { panel?(state: { item: TabbedItem }): VNodeChild }
 type NextLabelSlot = { 'next-label'?(state: Pick<StepperActionSlotProps, 'targetValue'>): VNodeChild }
 type BarState = Pick<TabsRootSlotProps, 'disabled' | 'readonly'>
-type TabSlot = { tab?(state: { item: TabbedItem; selected: boolean; disabled: boolean }): VNodeChild }
-// `start` and `end` belong to the horizontal tab bar; `actions` is the document variant's end slot and an alias of `end`.
-type DocumentSlots = {
+type TabState = { item: TabbedItem; selected: boolean; disabled: boolean }
+type TabSlot = {
+  tab?(state: TabState): VNodeChild
+  /** Content beside a tab, outside its trigger: a close button, a badge, a menu. The tab does not close itself; the application decides. */
+  'tab-end'?(state: TabState): VNodeChild
+}
+// The bar's own slots: content before and after the tabs, and what shows when there are no tabs.
+type BarSlots = {
   start?(state: BarState): VNodeChild
   end?(state: BarState): VNodeChild
-  actions?(state: BarState): VNodeChild
   empty?(): VNodeChild
 }
-type DocumentProps = {
-  variant?: 'segmented' | 'document'
+type BarProps = {
+  /** The look of the bar: an underline under the selected tab, or tabs on a soft surface. */
+  variant?: TabsVariant
+  /** Lets the user drag a tab, or move it with the keyboard, to a new place. The new order arrives as `reorder-request`; the application applies it. */
+  reorderable?: boolean
   /** What a horizontal tab list does when its tabs do not fit: scroll with faded edges, or wrap into rows (the row of the selected tab last). */
   overflow?: TabsOverflow
   /** Adds previous and next buttons to a scrolling tab list; the list still scrolls and fades. */
@@ -162,19 +169,18 @@ type DocumentProps = {
   /** How the tabs share the width, as `justify-content` does, or `equal` and `grow` to fill it. */
   distribute?: TabsDistribute
 }
-// The document tab strip is Opus presentation, so these two requests are Opus events.
-type DocumentEvents = {
-  onCloseRequest?: (value: string) => void
+// Reordering is Opus presentation, so its request is an Opus event.
+type BarEvents = {
   onReorderRequest?: (values: readonly string[]) => void
 }
 type ComposedTabs<Root extends TabbedRoot> = new () => Omit<InstanceType<Root>, '$props' | '$slots'> & {
-  $props: Omit<InstanceType<Root>['$props'], 'items' | 'asChild'> & (Root extends typeof StepperRoot ? object : DocumentEvents) & {
+  $props: Omit<InstanceType<Root>['$props'], 'items' | 'asChild'> & (Root extends typeof StepperRoot ? object : BarEvents) & {
     items: readonly (string | TabbedItem)[]
     label?: string
     size?: ControlSize
     unmountOnExit?: boolean
-  } & (Root extends typeof StepperRoot ? object : DocumentProps)
-  $slots: PanelSlots & (Root extends typeof StepperRoot ? NextLabelSlot : DocumentSlots & TabSlot)
+  } & (Root extends typeof StepperRoot ? object : BarProps)
+  $slots: PanelSlots & (Root extends typeof StepperRoot ? NextLabelSlot : BarSlots & TabSlot)
 }
 
 const TabbedPanel = defineComponent({
@@ -203,14 +209,15 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
       overflow: { type: String as PropType<TabsOverflow>, default: 'scroll' },
       scrollButtons: Boolean,
       distribute: { type: String as PropType<TabsDistribute>, default: 'start' },
+      variant: { type: String as PropType<TabsVariant>, default: 'underline' },
+      reorderable: Boolean,
     },
-    slots: Object as SlotsType<PanelSlots & TabSlot & NextLabelSlot & DocumentSlots>,
+    slots: Object as SlotsType<PanelSlots & TabSlot & NextLabelSlot & BarSlots>,
     setup(props, { attrs, slots }) {
       const messages = useMessages('navigation', navigationMessages)
       return () => {
         // The root's highlight event stays in the bindings and reaches the author unchanged.
-        const { label, variant, onCloseRequest: onClose, onReorderRequest: onReorder, ...bindings } = attrs
-        const documentTabs = parts.document && variant === 'document'
+        const { label, onReorderRequest: onReorder, ...bindings } = attrs
         const items = props.items.map(item => typeof item === 'string' ? { value: item, label: item } : item)
         const values = items.map(item => item.value)
         const disabled = (bindings['disabledItems'] ?? bindings['disabled-items']) as readonly string[] | undefined
@@ -218,7 +225,6 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
         delete bindings['disabled-items']
         return h(root as Component, {
           ...bindings,
-          ...(documentTabs ? { class: [bindings['class'], 'opus-document-tabs'], orientation: 'horizontal' } : {}),
           asChild: false,
           items: values,
           disabledItems,
@@ -229,36 +235,46 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
             const orientation = bindings['orientation'] === 'vertical' ? 'vertical' : 'horizontal'
             // Wrapped rows are held apart by a break after each tab, which the strip switches on where a row ends.
             const rowBreaks = barred && props.overflow === 'wrap'
-            const tabList = () => h(parts.list, { label, ...(props.size && controlRecipe({ size: props.size }).root) }, () => items.flatMap((item, index) => [
-              h(parts.trigger, {
-                key: item.value, value: item.value,
-                // A step before the selected one is complete; the stylesheet reads this marker instead of looking ahead to the selected sibling.
-                'data-opus-complete': parts.actions && index < values.indexOf(state.value) ? '' : undefined,
-                ...interactionStyleAttributes({ selected: state.value === item.value, readonly: state.readonly, disabled: state.disabled }),
-              }, () => slots.tab
-                ? slots.tab({ item, selected: state.value === item.value, disabled: state.disabled || disabledItems.includes(item.value) })
-                : item.icon
-                  ? h('span', { class: 'opus-tabbed-item__label' }, [h(UIItemIcon, { icon: item.icon }), item.label]) : item.label),
-              ...(rowBreaks ? [h('span', { key: `${item.value}:break`, class: 'opus-tabs__break', 'aria-hidden': 'true' })] : []),
-            ]))
+            const tabState = (item: TabbedItem): TabState =>
+              ({ item, selected: state.value === item.value, disabled: state.disabled || disabledItems.includes(item.value) })
+            const trigger = (item: TabbedItem) => h(parts.trigger, {
+              key: item.value, value: item.value,
+              // A step before the selected one is complete; the stylesheet reads this marker instead of looking ahead to the selected sibling.
+              'data-opus-complete': parts.actions && values.indexOf(item.value) < values.indexOf(state.value) ? '' : undefined,
+              ...interactionStyleAttributes({ selected: state.value === item.value, readonly: state.readonly, disabled: state.disabled }),
+            }, () => slots.tab
+              ? slots.tab(tabState(item))
+              : item.icon
+                ? h('span', { class: 'opus-tabbed-item__label' }, [h(UIItemIcon, { icon: item.icon }), item.label]) : item.label)
+            const tabEnd = (item: TabbedItem) => slots['tab-end']?.(tabState(item))
+            const listProps = { label, ...(props.size && controlRecipe({ size: props.size }).root) }
+            // A tab with content beside it, or one that can move, sits in an item that holds both.
+            const itemized = barred && (props.reorderable || !!slots['tab-end'])
+            const tabList = () => barred && props.reorderable
+              ? items.length ? h(ReorderableTabs, {
+                list: parts.list, listProps, items, orientation, disabledItems, locked: state.disabled || state.readonly,
+                onReorder: onReorder as ((values: readonly string[]) => void) | undefined,
+              }, {
+                trigger: ({ item }: { item: TabbedItem }) => trigger(item),
+                ...(slots['tab-end'] ? { end: ({ item }: { item: TabbedItem }) => tabEnd(item) } : {}),
+              }) : null
+              : h(parts.list, listProps, () => items.flatMap(item => [
+                itemized ? h('div', { key: item.value, class: 'opus-tabs__item' }, [trigger(item), tabEnd(item)]) : trigger(item),
+                ...(rowBreaks ? [h('span', { key: `${item.value}:break`, class: 'opus-tabs__break', 'aria-hidden': 'true' })] : []),
+              ]))
             const bar: BarState = { disabled: state.disabled, readonly: state.readonly }
             return [
-            documentTabs ? h(DocumentTabList, {
-              items, active: state.value, label: label as string | undefined, disabledItems, size: props.size,
-              disabled: state.disabled, readonly: state.readonly,
-              onClose: onClose as ((value: string) => void) | undefined,
-              onReorder: onReorder as ((values: readonly string[]) => void) | undefined,
-            }, { actions: slots.actions }) : barred ? h(TabStrip, {
+            barred ? h(TabStrip, {
               orientation, overflow: props.overflow, distribute: props.distribute, scrollButtons: props.scrollButtons,
-              active: state.value, count: items.length, size: props.size,
+              variant: props.variant, active: state.value, count: items.length, size: props.size,
             }, {
               default: tabList,
               ...(slots.start ? { start: () => slots.start?.(bar) } : {}),
-              ...(slots.end || slots.actions ? { end: () => (slots.end ?? slots.actions)?.(bar) } : {}),
+              ...(slots.end ? { end: () => slots.end?.(bar) } : {}),
             }) : tabList(),
-            ...(documentTabs && !items.length ? [h('div', { class: 'opus-document-tabs__empty' }, [slots.empty?.()])] : []),
+            ...(barred && !items.length && slots.empty ? [h('div', { class: 'opus-tabs__empty' }, [slots.empty()])] : []),
             ...items.map(item => h(TabbedPanel, {
-              key: item.value, value: item.value, class: documentTabs ? 'opus-document-tabs__panel' : undefined,
+              key: item.value, value: item.value,
               part: parts.content, unmountOnExit: props.unmountOnExit,
             }, () => [
               slots.panel ? slots.panel({ item }) : item.description && h('p', item.description),
