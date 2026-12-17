@@ -57,45 +57,241 @@ export function participantTargets<ID extends StableID>(
   ].filter((element): element is HTMLElement => element !== undefined))]
 }
 
-export function validationTargets<ID extends StableID>(
+/**
+ * Returns the first native-invalid control in validation-target order, or null.
+ * Targets are visited as validation, semantic, then submission controls, falling
+ * back to the participant element; revisiting a duplicate reads the same validity.
+ */
+export function invalidValidationTarget<ID extends StableID>(
   participant: FormParticipant<ID>,
-): readonly HTMLElement[] {
-  if (participant.active === false) return []
-  const semantic = participant.semanticControl
+): HTMLElement | null {
+  if (participant.active === false) return null
   const validation = participant.validationTarget
-  const submissions = participant.submissionElements ?? []
-  const targets = [...new Set([validation, semantic, ...submissions].filter(
-    (element): element is HTMLElement => element !== undefined,
-  ))]
-  return targets.length > 0 ? targets : [participant.element]
+  const semantic = participant.semanticControl
+  const submissions = participant.submissionElements
+  let visited = false
+  if (validation !== undefined) {
+    visited = true
+    if (isNativeInvalid(validation)) return validation
+  }
+  if (semantic !== undefined) {
+    visited = true
+    if (isNativeInvalid(semantic)) return semantic
+  }
+  if (submissions !== undefined) {
+    for (let index = 0; index < submissions.length; index += 1) {
+      const submission = submissions[index]
+      if (submission === undefined) continue
+      visited = true
+      if (isNativeInvalid(submission)) return submission
+    }
+  }
+  if (visited) return null
+  return isNativeInvalid(participant.element) ? participant.element : null
+}
+
+interface OrderedEntry<ID extends StableID> {
+  readonly participant: FormParticipant<ID>
+  readonly element: HTMLElement
+  readonly index: number
+}
+
+function orderedEntries<ID extends StableID>(
+  participants: ReadonlyMap<ID, FormParticipant<ID>>,
+): readonly OrderedEntry<ID>[] {
+  const entries: OrderedEntry<ID>[] = []
+  for (const participant of participants.values()) {
+    entries.push({ participant, element: participant.element, index: entries.length })
+  }
+  return entries.sort((left, right) => {
+    const position = left.element.compareDocumentPosition(right.element)
+    if ((position & Node.DOCUMENT_POSITION_FOLLOWING) !== 0) return -1
+    if ((position & Node.DOCUMENT_POSITION_PRECEDING) !== 0) return 1
+    return left.index - right.index
+  })
 }
 
 export function orderedParticipants<ID extends StableID>(
   participants: ReadonlyMap<ID, FormParticipant<ID>>,
 ): readonly FormParticipant<ID>[] {
-  const byRegistration = [...participants.values()]
-  const registrationIndex = new Map<ID, number>()
-  for (let index = 0; index < byRegistration.length; index += 1) {
-    registrationIndex.set(byRegistration[index]!.id, index)
-  }
-  return [...byRegistration].sort((left, right) => {
-    const position = left.element.compareDocumentPosition(right.element)
-    if ((position & Node.DOCUMENT_POSITION_FOLLOWING) !== 0) return -1
-    if ((position & Node.DOCUMENT_POSITION_PRECEDING) !== 0) return 1
-    return registrationIndex.get(left.id)! - registrationIndex.get(right.id)!
-  })
+  return orderedEntries(participants).map((entry) => entry.participant)
 }
 
-export function reorderParticipants<ID extends StableID>(
+export interface ParticipantOrder<ID extends StableID> {
+  /** Re-discovers document order and projects it through `reorder-fields`. */
+  readonly reorder: (state: () => FormState<ID>, observing: boolean) => void
+  /** Releases the verified element of an unregistered participant. */
+  readonly forget: (id: ID) => void
+  /** Disconnects change detection and drops every verified element. */
+  readonly stop: () => void
+}
+
+/**
+ * Keeps Form field order equal to the stable document-order sort of registered
+ * participants. After one full sort, a form-scoped MutationObserver proves
+ * whether verified participant elements kept their relative order: insertions
+ * cannot reorder existing nodes, so only a removal of a verified element or of
+ * one of its ancestors invalidates the proof. While the proof holds, a single
+ * new or retargeted participant is placed by binary search; anything else falls
+ * back to the full sort.
+ */
+export function createParticipantOrder<ID extends StableID>(
+  form: HTMLFormElement,
   participants: ReadonlyMap<ID, FormParticipant<ID>>,
-  state: FormState<ID>,
   transition: (event: FormEvent<ID>) => readonly FormCommand<ID>[] | null,
-): void {
-  const ids = orderedParticipants(participants).map((participant) => participant.id)
-  if (
-    ids.length === state.fields.length
-    && ids.some((id, index) => state.fields[index]?.id !== id)
-  ) transition({ type: 'reorder-fields', ids })
+): ParticipantOrder<ID> {
+  const verifiedByID = new Map<ID, HTMLElement>()
+  const verifiedElements = new Set<Node>()
+  let observer: MutationObserver | null = null
+  let trusted = false
+
+  const removesVerifiedElement = (node: Node): boolean => {
+    if (verifiedElements.has(node)) return true
+    if (node.nodeType !== Node.ELEMENT_NODE || (node as Element).firstElementChild === null) return false
+    const descendants = (node as Element).getElementsByTagName('*')
+    for (let index = 0; index < descendants.length; index += 1) {
+      if (verifiedElements.has(descendants[index]!)) return true
+    }
+    return false
+  }
+  const consume = (records: readonly MutationRecord[]): void => {
+    for (let record = 0; trusted && record < records.length; record += 1) {
+      const removed = records[record]!.removedNodes
+      for (let index = 0; index < removed.length; index += 1) {
+        if (removesVerifiedElement(removed[index]!)) {
+          trusted = false
+          return
+        }
+      }
+    }
+  }
+  const observe = (): boolean => {
+    if (observer !== null) return true
+    const Observer = form.ownerDocument.defaultView?.MutationObserver
+    if (Observer === undefined) return false
+    observer = new Observer(consume)
+    observer.observe(form, { childList: true, subtree: true })
+    return true
+  }
+  const distrust = (): void => {
+    trusted = false
+    verifiedByID.clear()
+    verifiedElements.clear()
+  }
+  const apply = (state: FormState<ID>, ids: readonly ID[]): boolean => {
+    const fields = state.fields
+    if (ids.length !== fields.length) return false
+    for (let index = 0; index < ids.length; index += 1) {
+      if (fields[index]!.id !== ids[index]) {
+        return transition({ type: 'reorder-fields', ids }) !== null
+      }
+    }
+    return true
+  }
+
+  /** Returns false when the verified order cannot place the current participants. */
+  const reorderVerified = (read: () => FormState<ID>): boolean => {
+    if (!trusted || observer === null) return false
+    consume(observer.takeRecords())
+    if (!trusted) return false
+    const state = read()
+    const fields = state.fields
+    if (fields.length !== participants.size) return false
+    let moving: FormParticipant<ID> | undefined
+    let movingElement: HTMLElement | undefined
+    let movingIndex = -1
+    for (let index = 0; index < fields.length; index += 1) {
+      const participant = participants.get(fields[index]!.id)
+      if (participant === undefined) return false
+      const element = participant.element
+      if (verifiedByID.get(participant.id) === element) continue
+      if (moving !== undefined) return false
+      moving = participant
+      movingElement = element
+      movingIndex = index
+    }
+    if (moving === undefined || movingElement === undefined) return true
+    if (verifiedElements.has(movingElement) || !form.contains(movingElement)) return false
+    let low = 0
+    let high = fields.length - 1
+    while (low < high) {
+      const middle = (low + high) >>> 1
+      const other = verifiedByID.get(fields[middle < movingIndex ? middle : middle + 1]!.id)!
+      const position = movingElement.compareDocumentPosition(other)
+      if ((position & Node.DOCUMENT_POSITION_FOLLOWING) !== 0) high = middle
+      else if ((position & Node.DOCUMENT_POSITION_PRECEDING) !== 0) low = middle + 1
+      else return false
+    }
+    const previous = verifiedByID.get(moving.id)
+    if (previous !== undefined) verifiedElements.delete(previous)
+    verifiedByID.set(moving.id, movingElement)
+    verifiedElements.add(movingElement)
+    if (low === movingIndex) return true
+    const ids: ID[] = []
+    for (let index = 0; index < fields.length; index += 1) {
+      if (index === movingIndex) continue
+      if (ids.length === low) ids.push(moving.id)
+      ids.push(fields[index]!.id)
+    }
+    if (ids.length === low) ids.push(moving.id)
+    if (!apply(state, ids)) distrust()
+    return true
+  }
+
+  const reorderFully = (read: () => FormState<ID>, observing: boolean): void => {
+    distrust()
+    // Observe before sorting so mutations made by notification listeners after
+    // the sort remain visible to the proof established below.
+    const observed = observing && observe()
+    if (observed) observer!.takeRecords()
+    const entries = orderedEntries(participants)
+    const ids = entries.map((entry) => entry.participant.id)
+    if (!apply(read(), ids) || !observed || observer === null) return
+    const fields = read().fields
+    if (fields.length !== entries.length) return
+    for (let index = 0; index < entries.length; index += 1) {
+      const entry = entries[index]!
+      if (
+        fields[index]!.id !== entry.participant.id
+        || participants.get(entry.participant.id) !== entry.participant
+        || verifiedElements.has(entry.element)
+        || !form.contains(entry.element)
+      ) {
+        distrust()
+        return
+      }
+      verifiedByID.set(entry.participant.id, entry.element)
+      verifiedElements.add(entry.element)
+    }
+    trusted = true
+    consume(observer.takeRecords())
+  }
+
+  return {
+    reorder(read, observing) {
+      if (observing && reorderVerified(read)) return
+      reorderFully(read, observing)
+    },
+    forget(id) {
+      const element = verifiedByID.get(id)
+      if (element === undefined) return
+      verifiedByID.delete(id)
+      verifiedElements.delete(element)
+    },
+    stop() {
+      observer?.disconnect()
+      observer = null
+      distrust()
+    },
+  }
+}
+
+function isNativeInvalid(control: HTMLElement): boolean {
+  const candidate = control as HTMLElement & {
+    readonly validity?: ValidityState
+    readonly willValidate?: boolean
+  }
+  return candidate.willValidate !== false && candidate.validity?.valid === false
 }
 
 function readParticipantValue<ID extends StableID>(

@@ -290,23 +290,54 @@ test('ScrollSpy excludes its presentation subtree without observing mutation fee
   const plain = connectScrollSpy({ id: 'plain', content: f.content, onChange() {} }); assert.equal(plain.ok, true)
   try { assert.equal(plain.value.getSnapshot().headings.length, 4) } finally { plain.value.disconnect() }
 })
+test('ScrollSpy keeps flow observation current with work proportional to the subtrees native records change', async () => {
+  const f = fixture({ nativeMutations: true }), document = f.view.document, settle = () => new Promise(resolve => setTimeout(resolve, 0))
+  const element = (tag, parent, text) => { const node = document.createElement(tag); if (text) node.textContent = text; parent.append(node); return node }
+  // A page-sized flow of 4096 elements after the three headings.
+  for (let i = 0; i < 1024; i++) { const block = element('div', f.content); element('p', block, 'Body'); element('span', element('p', block), 'Note') }
+  const muted = element('section', element('div', f.content)); muted.parentElement.setAttribute('aria-hidden', 'true')
+  for (const label of ['Muted', 'Muted too']) element('h3', muted, label).getClientRects = () => [box(280, 10)]
+  const nav = element('nav', f.content); element('a', element('li', nav), 'Link')
+  const blocks = f.content.querySelectorAll('div'), labels = c => c.getSnapshot().headings.map(row => row.label)
+  const expected = () => new Set([f.content, f.root, f.wrapper, document.body, document.documentElement,
+    ...[...f.content.querySelectorAll('*')].filter(node => node === nav || !nav.contains(node))])
+  const same = (actual, wanted) => actual.size === wanted.size && [...wanted].every(node => actual.has(node))
+  const r = connectScrollSpy({ id: 'records', content: f.content, exclude: nav, onChange() {} }); assert.equal(r.ok, true)
+  const c = r.value, resize = f.observers[0]
+  try {
+    assert.deepEqual(labels(c), ['First', 'Second', 'Third']); assert.ok(same(resize.targets, expected()))
+    resize.work = 0; blocks[10].className = 'changed'; await settle(); assert.equal(f.frames.size, 1); f.run()
+    assert.equal(resize.work, 0, 'an attribute change rediscovers headings without revisiting flow observation')
+    const added = document.createElement('section'), heading = element('h2', added, 'Added'); element('p', added, 'Body')
+    heading.getClientRects = () => [box(250, 20)]; heading.getBoundingClientRect = () => box(250, 20)
+    resize.work = 0; f.headings[2].after(added); await settle(); f.run()
+    assert.equal(resize.work, 3); assert.deepEqual(labels(c), ['First', 'Second', 'Third', 'Added'])
+    await settle(); assert.equal(f.frames.size, 0, 'generated heading IDs do not schedule another discovery')
+    resize.work = 0; nav.append(blocks[20]); added.remove(); await settle(); f.run()
+    assert.equal(resize.work, 4 + 3); assert.ok(same(resize.targets, expected())); assert.deepEqual(labels(c), ['First', 'Second', 'Third'])
+  } finally { c.disconnect() }
+  assert.equal(resize.targets.size, 0)
+})
 // A native observer constructor does not close over the fixture's DOM graph.
 // Keep this class outside fixture() so retaining an observer tests the provider,
 // not an artificial constructor closure retaining that entire fixture.
 let observerCollector
 class Observer {
-  constructor(callback) { this.callback = callback; this.targets = new Set(); observerCollector?.push(this) }
-  observe(target) { this.targets.add(target) }
+  constructor(callback) { this.callback = callback; this.targets = new Set(); this.work = 0; observerCollector?.push(this) }
+  observe(target) { this.work++; this.targets.add(target) }
+  unobserve(target) { this.work++; this.targets.delete(target) }
+  takeRecords() { return [] }
   disconnect() { this.targets.clear() }
 }
-function fixture({ count = 3, nested = false } = {}) {
+function fixture({ count = 3, nested = false, nativeMutations = false } = {}) {
   const view = new Window(), document = view.document, frames = new Map(), observers = []
   let nextFrame = 0, scrollY = 0, geometryReads = 0
   Object.defineProperty(view, 'scrollY', { get: () => scrollY })
   Object.defineProperties(document.documentElement, { clientWidth: { get: () => 200 }, clientHeight: { get: () => 100 }, scrollHeight: { get: () => count * 100 } })
   view.requestAnimationFrame = callback => { frames.set(++nextFrame, callback); return nextFrame }; view.cancelAnimationFrame = id => frames.delete(id)
   observerCollector = observers
-  view.ResizeObserver = Observer; view.MutationObserver = Observer
+  view.ResizeObserver = Observer
+  if (!nativeMutations) view.MutationObserver = Observer
   const wrapper = document.createElement('div'), root = document.createElement('div'), content = document.createElement('article')
   document.body.append(wrapper); wrapper.append(root); root.append(content)
   const headings = [], positions = [], visible = [], f = { view, wrapper, root, content, headings, positions, visible, frames, observers, rootTop: 50, wrapperTop: 0, wrapperHeight: count * 100,

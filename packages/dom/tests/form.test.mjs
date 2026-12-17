@@ -2287,3 +2287,124 @@ test('DOM Form reset invalidates async validation and prevents native resumption
     dom.restore()
   }
 })
+
+test('registration and target refresh place participants from a verified document order', () => {
+  const dom = installDOM()
+  const { document } = dom.window
+  const NativeMutationObserver = dom.window.MutationObserver
+  const observing = new Set()
+  Object.defineProperty(dom.window, 'MutationObserver', {
+    configurable: true,
+    value: class CountingMutationObserver extends NativeMutationObserver {
+      observe(...args) { observing.add(this); return super.observe(...args) }
+      disconnect() { observing.delete(this); return super.disconnect() }
+    },
+  })
+  const originalCompareDocumentPosition = dom.window.Node.prototype.compareDocumentPosition
+  let comparisons = 0
+  dom.window.Node.prototype.compareDocumentPosition = function compareDocumentPosition(other) {
+    comparisons += 1
+    return originalCompareDocumentPosition.call(this, other)
+  }
+  let form
+  try {
+    const root = document.createElement('form')
+    document.body.append(root)
+    const row = (id) => {
+      const element = document.createElement('div')
+      element.dataset.id = id
+      return { id, element }
+    }
+    const documentOrder = () => [...root.querySelectorAll('[data-id]')].map((element) => element.dataset.id)
+    const fieldOrder = () => form.state.fields.map((field) => field.id)
+    const size = 64
+    const rows = Array.from({ length: size }, (_unused, index) => row(`row-${index}`))
+    root.append(...rows.map((participant) => participant.element))
+    form = createForm({ form: root })
+
+    for (const participant of rows) form.registerParticipant(participant)
+    assert.deepEqual(fieldOrder(), documentOrder())
+    assert.ok(comparisons <= size * Math.log2(size), `${size} registrations used ${comparisons} document comparisons`)
+    assert.equal(observing.size, 1)
+
+    comparisons = 0
+    for (const participant of rows) form.refreshParticipant(participant.id)
+    assert.equal(comparisons, 0)
+    assert.deepEqual(fieldOrder(), documentOrder())
+
+    comparisons = 0
+    for (let index = 0; index < 16; index += 1) {
+      const inserted = row(`inserted-${index}`)
+      root.insertBefore(inserted.element, rows[index * 4].element)
+      form.registerParticipant(inserted)
+    }
+    assert.deepEqual(fieldOrder(), documentOrder())
+    assert.ok(comparisons <= 16 * Math.ceil(Math.log2(size + 16)), `16 insertions used ${comparisons} document comparisons`)
+
+    root.append(rows[0].element)
+    form.refreshParticipant(rows[0].id)
+    assert.deepEqual(fieldOrder(), documentOrder())
+    const wrapper = document.createElement('section')
+    root.prepend(wrapper)
+    const late = row('late')
+    wrapper.append(rows[40].element, late.element, rows[3].element)
+    form.registerParticipant(late)
+    assert.deepEqual(fieldOrder(), documentOrder())
+
+    form.suspend()
+    assert.equal(observing.size, 0)
+    form.resume()
+    form.refreshParticipant(rows[1].id)
+    assert.equal(observing.size, 1)
+    form.destroy()
+    assert.equal(observing.size, 0)
+  } finally {
+    form?.destroy()
+    dom.window.Node.prototype.compareDocumentPosition = originalCompareDocumentPosition
+    dom.restore()
+  }
+})
+
+test('form summary keeps its rendering until the summarized issues change', async () => {
+  const dom = installDOM()
+  const { document, Event } = dom.window
+  const observer = new dom.window.MutationObserver(() => {})
+  let form
+  try {
+    const root = document.createElement('form')
+    const input = document.createElement('input')
+    const summary = document.createElement('div')
+    input.name = 'name'
+    input.required = true
+    root.append(input)
+    document.body.append(root, summary)
+    form = createForm({
+      form: root,
+      summary,
+      participants: [{ id: 'name', element: input }],
+      validate: (values) => ({ issues: values.name === 'taken' ? [{ path: 'name', message: 'Name is taken.' }] : [] }),
+    })
+    root.requestSubmit()
+    await Promise.resolve()
+    await Promise.resolve()
+    assert.equal(form.state.validation.status, 'invalid')
+    assert.notEqual(summary.textContent, '')
+    const rendered = summary.firstChild
+    observer.observe(summary, { childList: true, attributes: true, characterData: true, subtree: true })
+
+    form.setFieldMeta('name', { touched: false })
+    form.setFieldMeta('name', { touched: true })
+    input.dispatchEvent(new Event('blur'))
+    assert.ok(summary.firstChild === rendered, 'the rendered summary text node must stay in place')
+    assert.equal(observer.takeRecords().length, 0)
+
+    input.value = 'taken'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    assert.equal(summary.textContent, 'Name is taken.')
+    assert.equal(summary.hidden, false)
+  } finally {
+    observer.disconnect()
+    form?.destroy()
+    dom.restore()
+  }
+})

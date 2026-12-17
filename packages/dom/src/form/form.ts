@@ -44,12 +44,12 @@ import type {
 } from './form.contracts.js'
 export * from './form.contracts.js'
 import {
+  createParticipantOrder,
   formParticipantValuesEqual,
   orderedParticipants,
   participantTargets,
   readFormParticipantValue,
   readParticipantName,
-  reorderParticipants,
 } from './participants.js'
 import {
   collectNativeIssues,
@@ -185,6 +185,8 @@ export function tryCreateForm<
     readonly content: readonly ChildNode[]
     renderedNode: ChildNode | null | undefined
     renderedText: string | null
+    renderedIssues: FormState<ID>['allIssues'] | null
+    renderedFailure: FormSubmissionFailure | null
     hidden: string | null | undefined
   } | null = null
 
@@ -223,21 +225,40 @@ export function tryCreateForm<
       element.replaceChildren(...owner.content)
     }
   }
+  // The summary already shows these exact issue and failure records when the
+  // last rendered text node is still its only, unmodified content.
+  const summaryShows = (
+    owner: NonNullable<typeof summaryOwner>,
+    issues: FormState<ID>['allIssues'],
+    failure: FormSubmissionFailure | null,
+  ): boolean => {
+    if (owner.renderedIssues !== issues || owner.renderedFailure !== failure) return false
+    const node = owner.renderedNode
+    if (node === undefined || owner.element.firstChild !== node) return false
+    return node === null || (node.nextSibling === null && node.nodeValue === owner.renderedText)
+  }
   const syncSummary = (
     issues: FormState<ID>['allIssues'] = state.allIssues,
     failure: FormSubmissionFailure | null = state.submission.failure,
   ): void => {
     const owner = summaryOwner
     if (owner === null) return
-    if (renderSummaryContent) {
+    if (renderSummaryContent && !summaryShows(owner, issues, failure)) {
       const text = summaryMessage(issues, failure)
       owner.element.textContent = text
       owner.renderedText = text
       owner.renderedNode = owner.element.firstChild
+      owner.renderedIssues = issues
+      owner.renderedFailure = failure
     }
     if (manageSummaryVisibility) {
-      owner.element.hidden = issues.length === 0 && failure === null
-      owner.hidden = owner.element.getAttribute('hidden')
+      const hidden = issues.length === 0 && failure === null
+      const current = owner.element.getAttribute('hidden')
+      if (current === (hidden ? '' : null)) owner.hidden = current
+      else {
+        owner.element.hidden = hidden
+        owner.hidden = owner.element.getAttribute('hidden')
+      }
     }
   }
   const configureSummary = (element: HTMLElement | undefined): void => {
@@ -249,6 +270,8 @@ export function tryCreateForm<
       content: Array.from(element.childNodes),
       renderedNode: undefined,
       renderedText: null,
+      renderedIssues: null,
+      renderedFailure: null,
       hidden: undefined,
     }
     for (const [name, value] of summaryAttributes) element.setAttribute(name, value)
@@ -332,7 +355,7 @@ export function tryCreateForm<
     event: FormEvent<ID>,
     previous: FormState<ID>,
     next: FormState<ID>,
-  ): readonly ID[] | null => {
+  ): Iterable<ID> | null => {
     if (event === 'reset' || (typeof event !== 'string' && event.type === 'reinitialize')) {
       return null
     }
@@ -354,10 +377,14 @@ export function tryCreateForm<
         ? 'server'
         : null
     if (source === null) return []
-    return [...new Set([
-      ...getFormFieldIDsByIssueSource(previous, source),
-      ...getFormFieldIDsByIssueSource(next, source),
-    ])]
+    // Each owner index lists unique IDs; merge them in previous-then-next order.
+    const previousIDs = getFormFieldIDsByIssueSource(previous, source)
+    const nextIDs = getFormFieldIDsByIssueSource(next, source)
+    if (previousIDs.length === 0) return nextIDs
+    if (nextIDs.length === 0) return previousIDs
+    const ids = new Set(previousIDs)
+    for (const id of nextIDs) ids.add(id)
+    return ids
   }
   const notify = (event: FormEvent<ID>, previous: FormState<ID>): void => {
     revision += 1
@@ -421,6 +448,8 @@ export function tryCreateForm<
     }
     return result.value.commands
   }
+  const readState = (): FormState<ID> => state
+  const order = createParticipantOrder(options.form, participants, (event) => transition(event))
   const field = (id: ID): FormFieldState<ID> | undefined => (
     getFormField(state, id) ?? undefined
   )
@@ -496,8 +525,12 @@ export function tryCreateForm<
     return false
   }
   const announce = (issueIds: readonly StableID[]): void => {
-    const issues = orderedIssues(state).filter((issue) => issueIds.includes(issue.id))
-    syncSummary(issues)
+    const all = orderedIssues(state)
+    const wanted = new Set(issueIds)
+    const issues = all.filter((issue) => wanted.has(issue.id))
+    // A filtered list that kept every issue equals the canonical list, so the
+    // summary can reuse the rendering it already holds for that list.
+    syncSummary(issues.length === all.length ? all : issues)
     announceSummaryHandler?.(issues, state.submission.failure)
   }
   const announceFailure = (): void => {
@@ -703,9 +736,9 @@ export function tryCreateForm<
       throw error
     }
     if (!active || !observing || sequence !== validationSequence) { event?.preventDefault(); return }
-    const values = tryCreateFormValues(
-      [...formData.entries()].map(([path, value]) => ({ path, value })),
-    )
+    const entries: Array<{ readonly path: string; readonly value: FormDataEntryValue }> = []
+    for (const [path, value] of formData.entries()) entries.push({ path, value })
+    const values = tryCreateFormValues(entries)
     if (!values.ok) {
       if (intent === 'submission') {
         transition({
@@ -1057,12 +1090,13 @@ export function tryCreateForm<
         },
       }, true)
     }
-    reorderParticipants(participants, state, transition)
+    order.reorder(readState, observing)
     return (): void => {
       if (participants.get(participant.id) !== participant) return
       participantObservers.get(participant.id)?.()
       participantObservers.delete(participant.id)
       participants.delete(participant.id)
+      order.forget(participant.id)
       participantBaselines.delete(participant.id)
       participantValues.delete(participant.id)
       transition(
@@ -1140,6 +1174,7 @@ export function tryCreateForm<
     options.form.removeEventListener('reset', onReset)
     for (const disconnect of participantObservers.values()) disconnect()
     participantObservers.clear()
+    order.stop()
   }
   const suspend = (): void => {
     if (!active || !observing) return
@@ -1201,7 +1236,7 @@ export function tryCreateForm<
       if (valueChanged || scope === 'baseline') {
         updateParticipant(participant, { dirty: !valuesEqual(participant, current, baseline) })
       }
-      if (scope === 'all') reorderParticipants(participants, state, transition)
+      if (scope === 'all') order.reorder(readState, observing)
       if (!valueChanged) return true
       const previousIntent = state.validation.status === 'invalid'
         ? state.validation.intent

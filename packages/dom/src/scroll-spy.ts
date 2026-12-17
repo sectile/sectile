@@ -218,25 +218,59 @@ function connect(initial: Host, prefix: string, selector: string, explicitOffset
     }
     resize()
   })
+  /** Observe or release the flow boxes of one subtree. The presentation subtree keeps only its root box observed. */
+  const track = (element: Element, observe: boolean): void => {
+    const exclude = host!.exclude, pending = [element]
+    for (let next = pending.pop(); next; next = pending.pop()) {
+      if (observe) observer.observe(next); else observer.unobserve(next)
+      if (next !== exclude) for (let child = next.lastElementChild; child; child = child.previousElementSibling) pending.push(child)
+    }
+  }
+  /** Match the observed boxes of a changed subtree to where it is now, whatever order its records arrived in. */
+  const place = (node: Node): void => {
+    if (node.nodeType !== 1) return
+    const h = host!, element = node as Element
+    track(element, element !== h.content && h.content.contains(element) && !(h.exclude && h.exclude !== element && h.exclude.contains(element)))
+  }
+  /** Keep flow observation current from changed subtrees only; returns whether a record concerns article content. */
+  const apply = (records: readonly MutationRecord[]): boolean => {
+    const h = host!; let changed = false
+    for (const record of records) {
+      if (h.exclude?.contains(record.target)) continue
+      changed = true
+      if (record.type !== 'childList') continue
+      for (const node of record.removedNodes) place(node)
+      for (const node of record.addedNodes) place(node)
+    }
+    return changed
+  }
   const mutations = new initial.view.MutationObserver(records => {
-    const h = host; if (!h) return
-    if (!records.length || records.some(record => !h.exclude?.contains(record.target))) { collect = true; resize() }
+    if (!host) return
+    if (apply(records) || !records.length) { collect = true; resize() }
   })
   const discover = (): Result<readonly ScrollSpyHeading[], ScrollSpyErrorCode> => {
     const h = host!, nodes = h.content.querySelectorAll<HTMLElement>(selector)
     if (nodes.length > capacity) return invalid('ScrollSpy exceeds the canonical extent capacity')
-    const flow = Array.from(h.content.querySelectorAll<HTMLElement>('*')), excluded = new Set<Element>(), presentation = new Set<Element>()
-    const contentExcluded = h.content.closest('[hidden],[inert],[aria-hidden="true"]') !== null
-    for (const element of flow) {
-      if (element === h.exclude || element.parentElement && presentation.has(element.parentElement)) presentation.add(element)
-      if (contentExcluded || presentation.has(element) || element.parentElement && excluded.has(element.parentElement)
-        || element.hasAttribute('hidden') || element.hasAttribute('inert') || element.getAttribute('aria-hidden') === 'true') excluded.add(element)
+    // Hidden-ancestor facts are resolved once per ancestor shared by the candidates, not for the whole content subtree.
+    const contentExcluded = h.content.closest('[hidden],[inert],[aria-hidden="true"]') !== null, exclusion = new Map<Element, boolean>(), path: Element[] = []
+    const excluded = (element: Element): boolean => {
+      let state = contentExcluded
+      for (let node: Element | null = element; node && node !== h.content; node = node.parentElement) {
+        const known = exclusion.get(node)
+        if (known !== undefined) { state = known; break }
+        path.push(node)
+      }
+      for (let node = path.pop(); node; node = path.pop()) {
+        state ||= node === h.exclude || node.hasAttribute('hidden') || node.hasAttribute('inert') || node.getAttribute('aria-hidden') === 'true'
+        exclusion.set(node, state)
+      }
+      return state
     }
     const next: HTMLElement[] = [], metadata: ScrollSpyHeading[] = [], ids = new Set<string>(), keep = new Set<HTMLElement>(), assign = new Map<HTMLElement, string>(), stack: number[] = []
     const sections: HTMLElement[] = []
     for (const element of nodes) {
       const label = sectionLabel(element)
-      if (!label || excluded.has(element) || !element.getClientRects().length) continue
+      if (!label || excluded(element) || !element.getClientRects().length) continue
       if (!isWellFormedPlainText(label)) return invalid('Heading labels require well-formed plain text')
       let id = element.id
       if (!id) {
@@ -260,17 +294,26 @@ function connect(initial: Host, prefix: string, selector: string, explicitOffset
     if (focusTarget && !keep.has(focusTarget)) restoreFocusTarget()
     for (const [element, id] of owned) if (!keep.has(element) || element.id !== id) { restore(element, id); owned.delete(element) }
     for (const [element, id] of assign) { element.id = id; owned.set(element, id) }
-    headings = next; visibleHeadings = keep; ancestors = []
-    const root = h.root === h.document ? undefined : h.root as HTMLElement
-    for (let element = h.content.parentElement; element; element = element.parentElement) if (element !== root) ancestors.push(element)
-    observer.disconnect(); observer.observe(h.content)
-    for (const element of flow) if (!presentation.has(element) || element === h.exclude) observer.observe(element)
-    for (const element of ancestors) observer.observe(element)
-    if (root && root !== h.content) observer.observe(root)
-    mutations.disconnect()
+    headings = next; visibleHeadings = keep
+    // Pending records were read by this discovery, and generated IDs are its own feedback; only their subtrees remain to place.
+    apply(mutations.takeRecords())
+    const root = h.root === h.document ? undefined : h.root
+    let depth = 0, moved = false
+    for (let element = h.content.parentElement; element && !moved; element = element.parentElement) {
+      if (element !== root) moved = ancestors[depth++] !== element
+    }
+    if (moved || depth !== ancestors.length) attach()
+    return okResult(Object.freeze(metadata))
+  }
+  /** Observe the current ancestor chain; a former ancestor keeps its box observed only when it now belongs to the content flow. */
+  const attach = (): void => {
+    const h = host!, root = h.root === h.document ? undefined : h.root
+    for (const element of ancestors) if (!element.contains(h.content)) { if (h.content.contains(element)) place(element); else observer.unobserve(element) }
+    ancestors = []
+    for (let element = h.content.parentElement; element; element = element.parentElement) if (element !== root) { ancestors.push(element); observer.observe(element) }
+    apply(mutations.takeRecords()); mutations.disconnect()
     mutations.observe(h.content, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['id', 'hidden', 'inert', 'aria-hidden', 'class', 'style'] })
     for (const element of ancestors) mutations.observe(element, { attributes: true, attributeFilter: ['class', 'style', 'hidden', 'inert', 'aria-hidden'] })
-    return okResult(Object.freeze(metadata))
   }
   const project = (edge: number): number => {
     if (!index || edge < origin) return 0
@@ -399,6 +442,9 @@ function connect(initial: Host, prefix: string, selector: string, explicitOffset
   if (initial.root !== initial.document) initial.root.addEventListener('scroll', onScroll, { passive: true })
   initial.view.visualViewport?.addEventListener('resize', viewport, { passive: true }); initial.view.visualViewport?.addEventListener('scroll', viewport, { passive: true })
   initial.document.fonts?.addEventListener('loadingdone', resize); initial.document.fonts?.addEventListener('loadingerror', resize)
+  // Every content flow box is observed once; mutation records then add and release only the subtrees they change.
+  track(initial.content, true); attach()
+  if (initial.root !== initial.document && initial.root !== initial.content) observer.observe(initial.root as HTMLElement)
   let first: Result<ScrollSpySnapshot, ScrollSpyErrorCode>
   try { first = flush() } catch (error) { disconnect(); throw error }
   if (!first.ok) { disconnect(); return first }

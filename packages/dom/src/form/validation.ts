@@ -3,29 +3,26 @@ import type { FormFieldPath } from '@sectile/form/path'
 import type { StandardSchemaV1 } from '@sectile/form/schema'
 import type { StableID } from '@sectile/core'
 import type { FormParticipant, FormValidationIssue, FormValidationResult } from './form.contracts.js'
-import { readParticipantName, validationTargets } from './participants.js'
+import { invalidValidationTarget, readParticipantName } from './participants.js'
+
+const noFieldIDs: readonly StableID[] = Object.freeze([])
 
 export function collectNativeIssues<ID extends StableID>(
   participants: ReadonlyMap<ID, FormParticipant<ID>>,
 ): readonly FormIssue<ID>[] {
   const issues: FormIssue<ID>[] = []
   for (const participant of participants.values()) {
-    for (const control of validationTargets(participant)) {
-      const candidate = control as HTMLElement & {
-        readonly validity?: ValidityState
-        readonly validationMessage?: string
-        readonly willValidate?: boolean
-      }
-      if (candidate.willValidate === false || candidate.validity?.valid !== false) continue
-      issues.push(Object.freeze({
-        id: `${participant.id}:native`,
-        fieldId: participant.id,
-        message: candidate.validationMessage?.trim()
-          || `${readParticipantName(participant) ?? participant.id} is invalid.`,
-        source: 'native',
-      }))
-      break
-    }
+    const control = invalidValidationTarget(participant) as (HTMLElement & {
+      readonly validationMessage?: string
+    }) | null
+    if (control === null) continue
+    issues.push(Object.freeze({
+      id: `${participant.id}:native`,
+      fieldId: participant.id,
+      message: control.validationMessage?.trim()
+        || `${readParticipantName(participant) ?? participant.id} is invalid.`,
+      source: 'native',
+    }))
   }
   return Object.freeze(issues)
 }
@@ -53,6 +50,7 @@ export function resolveRelatedFieldIDs<ID extends StableID>(
   paths: readonly FormFieldPath[],
   owner: ID | null,
 ): readonly ID[] {
+  if (paths.length === 0) return noFieldIDs as readonly ID[]
   const ids = new Set<ID>()
   for (const path of paths) {
     const id = getFormFieldIDByPath(state, path)
