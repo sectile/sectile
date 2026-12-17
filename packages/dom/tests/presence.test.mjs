@@ -51,6 +51,32 @@ test('suspended presence cancels work without closure and resumes current state 
   }
 })
 
+test('presence does not hold an element for colour feedback transitions', () => {
+  const feedback = style({
+    transitionProperty: 'background-color, color, border-color, box-shadow',
+    transitionDuration: '140ms',
+    transitionDelay: '0ms',
+  })
+  const plain = new FakeElement(new FakeView(feedback))
+  const changes = []
+  const closing = createPresence({ open: true, element: plain, onPresentChange: (present) => changes.push(present) })
+  assert.equal(closing.update(false, plain), false)
+  assert.equal(plain.listenerCount(), 0)
+  assert.deepEqual(changes, [false])
+
+  const view = new FakeView(style({
+    transitionProperty: 'background-color, opacity',
+    transitionDuration: '140ms, 40ms',
+    transitionDelay: '0ms',
+  }))
+  const fading = new FakeElement(view)
+  const leaving = createPresence({ open: true, element: fading })
+  assert.equal(leaving.update(false, fading), true)
+  view.now = 40
+  fading.emit('transitionend')
+  assert.equal(leaving.getPresent(), false)
+})
+
 test('presence waits for the longest transition on the owner element', () => {
   const view = new FakeView(style({
     transitionProperty: 'opacity, transform',

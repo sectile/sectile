@@ -47,6 +47,12 @@ export function motionWait(element: HTMLElement): MotionWait {
   return { waitMs, now: clock(view) }
 }
 
+/**
+ * Colour feedback on fill, ink, border and shadow fades while a control is hovered or pressed. It is never how
+ * something leaves, and nothing changes it when the element closes, so waiting for it would only hold the element.
+ */
+const FEEDBACK_ONLY = new Set(['background-color', 'color', 'border-color', 'box-shadow'])
+
 function transitionWait(style: CSSStyleDeclaration): number {
   const properties = cssList(style.transitionProperty)
   if (properties.length === 0) return 0
@@ -54,7 +60,8 @@ function transitionWait(style: CSSStyleDeclaration): number {
   const delays = timeList(style.transitionDelay)
   let maximum = 0
   for (let index = 0; index < properties.length; index += 1) {
-    if (properties[index]?.trim().toLowerCase() === 'none') continue
+    const property = properties[index]?.trim().toLowerCase()
+    if (property === 'none' || (property !== undefined && FEEDBACK_ONLY.has(property))) continue
     const duration = Math.max(0, cycle(durations, index, 0))
     const delay = cycle(delays, index, 0)
     maximum = Math.max(maximum, Math.max(0, duration + delay))
