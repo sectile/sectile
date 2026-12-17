@@ -1,5 +1,13 @@
 @opus-style-tokens;
 
+/* How interaction feedback changes: defined once, so every control fades its fill, ink, border and shadow the same way.
+   Declared in the scopes that set the motion tokens, so it follows their time. */
+:root, [data-opus-theme] {
+  --opus-transition-feedback: background-color var(--opus-motion-fast) var(--opus-ease-out),
+    color var(--opus-motion-fast) var(--opus-ease-out), border-color var(--opus-motion-fast) var(--opus-ease-out),
+    box-shadow var(--opus-motion-fast) var(--opus-ease-out);
+}
+
 @media (prefers-reduced-transparency: reduce) {
   :root, [data-opus-theme] {
     --opus-color-surface-floating: var(--opus-color-surface-muted);

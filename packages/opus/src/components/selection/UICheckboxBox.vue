@@ -31,9 +31,7 @@ const { mark } = choiceRecipe()
   background: var(--opus-color-surface);
   color: var(--opus-color-on-accent);
   vertical-align: middle;
-  transition:
-    background-color var(--opus-motion-fast) var(--opus-ease-out),
-    border-color var(--opus-motion-fast) var(--opus-ease-out);
+  transition: var(--opus-transition-feedback);
 }
 
 :is(.opus-checkbox, [data-scope="checkbox-group"][data-part="item"], [data-scope="checkbox-tree"][data-part="item"]):is([aria-checked="true"], [aria-checked="mixed"]) .opus-checkbox__box,

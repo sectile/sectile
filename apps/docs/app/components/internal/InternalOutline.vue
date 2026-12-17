@@ -239,7 +239,7 @@ watch(activeId, () => {
   text-decoration: none;
   word-break: keep-all;
   overflow-wrap: anywhere;
-  transition: color var(--opus-motion-fast) var(--opus-ease-out);
+  transition: var(--opus-transition-feedback);
 }
 
 .internal-outline :deep(a:is(:hover, [aria-current])) {

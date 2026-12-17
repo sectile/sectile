@@ -33,6 +33,9 @@ const roleClass = new Map(roleSlots.flatMap(slot => slot.class.split(' ').filter
 const appearanceProperty = /^(?:background|border|box-shadow|color|fill|filter|font|letter-spacing|line-height|opacity|outline|stroke|text-decoration)(?:-|$)/
 const appearanceVariable = /^--opus-(?:color-|radius-|shadow-|font-|control-size-|[\w-]+-(?:background|border|divider|ink|radius|shadow|color|font)(?:-|$))/
 
+/** What the base rule in interaction.css fades, so a component declares none of it again. */
+const feedbackProperties = new Set(['background-color', 'color', 'border-color', 'box-shadow'])
+
 function selectorSubject(selector: string) {
   const source = selector.replace(/:deep\(([^()]*)\)/g, ' $1').trim()
   let depth = 0
@@ -123,6 +126,17 @@ export function checkStyleSource(source: string, file: string, options: StyleChe
           && /\[(?:aria-(?:checked|current|pressed|selected)|data-(?:opus-)?selected)\b/.test(selector)
           && /^(?:background(?:-|$)|border(?:-|$)|box-shadow$|color$)/.test(prop)) {
           at('feedback-state', 'Use :--opus-feedback-suppressed for selection state in hover and active surface styles.')
+        }
+        if (options.library && (prop === 'transition' || prop === 'transition-property')
+          && !(file.endsWith('styles/interaction.css') && selector.startsWith(':where(a[href]'))) {
+          const properties = parseValue(value).nodes.reduce<string[][]>((groups, node) => {
+            if (node.type === 'div' && node.value === ',') groups.push([])
+            else if (node.type === 'word') groups[groups.length - 1]?.push(node.value.toLowerCase())
+            return groups
+          }, [[]]).map(group => group[0])
+          if (properties.length && properties.every(name => name !== undefined && feedbackProperties.has(name))) {
+            at('feedback-transition', 'Use var(--opus-transition-feedback) for fill, ink, border and shadow, or leave it to the base rule in interaction.css.')
+          }
         }
         const slots = ownership(selector)
         const owner = typeof options.roleOwner === 'function'

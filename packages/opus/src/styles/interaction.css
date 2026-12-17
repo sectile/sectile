@@ -1,6 +1,16 @@
 @import "./widget-controls.css";
 @import "./hierarchical-controls.css";
 
+/*
+ * The one owner of how interaction feedback changes. Anything that can be hovered, pressed, selected or disabled fades
+ * its fill, ink, border and shadow with the same time and curve, so a component does not declare these again; it
+ * declares a transition only for something else, such as motion of a part or a different time. The selector has no
+ * specificity, so such a declaration always wins.
+ */
+:where(a[href], button, summary, input, select, textarea, [role], [tabindex], [data-scope][data-part], [data-opus-style-role]) {
+  transition: var(--opus-transition-feedback);
+}
+
 /* Generic feedback applies to unselected parts without a component-owned press surface. */
 :where(
   button[data-scope][data-part]:not(.opus-button, .opus-popup-trigger, .opus-select-trigger, .opus-choice, .opus-document-tabs__trigger,
@@ -110,8 +120,7 @@
     outline-offset: var(--opus-focus-ring-offset);
   }
 
-  transition: background-color var(--opus-motion-fast) var(--opus-ease-out),
-    box-shadow var(--opus-motion-fast) var(--opus-ease-out);
+  transition: var(--opus-transition-feedback);
 
   &:not(:where([aria-disabled="true"], [aria-readonly="true"], [data-disabled] *, [data-readonly] *)) {
     cursor: grab;
@@ -185,7 +194,7 @@
 }
 
 :where([data-scope="color-picker"])[data-part="area-thumb"] {
-  transition: box-shadow var(--opus-motion-fast) var(--opus-ease-out);
+  transition: var(--opus-transition-feedback);
 }
 
 @media (hover: hover) {

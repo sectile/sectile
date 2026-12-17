@@ -43,8 +43,7 @@ const badgeRecipe = defineRecipe({
   font-size: var(--opus-font-size-metadata);
   font-weight: 600;
   line-height: var(--opus-line-height-body);
-  transition: background-color var(--opus-motion-fast) var(--opus-ease-out),
-    color var(--opus-motion-fast) var(--opus-ease-out);
+  transition: var(--opus-transition-feedback);
 }
 
 .opus-badge__icon {

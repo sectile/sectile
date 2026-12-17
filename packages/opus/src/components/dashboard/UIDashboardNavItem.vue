@@ -210,7 +210,7 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
 .opus-dashboard-nav-item__row {
   border-radius: var(--opus-control-radius);
   background-color: transparent;
-  transition: background-color var(--opus-motion-fast) var(--opus-ease-out);
+  transition: var(--opus-transition-feedback);
 }
 
 @media (hover: hover) {
@@ -245,7 +245,7 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
   inline-size: var(--opus-dashboard-nav-media-size);
   aspect-ratio: 1;
   color: var(--opus-color-text-muted);
-  transition: color var(--opus-motion-fast) var(--opus-ease-out);
+  transition: var(--opus-transition-feedback);
 }
 
 .opus-dashboard-nav-item__action:is([data-opus-button-active], :focus-visible, :active) .opus-dashboard-nav-item__media {

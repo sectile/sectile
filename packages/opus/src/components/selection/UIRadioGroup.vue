@@ -131,7 +131,7 @@ const { values, disabledValues } = useSelectionOptions(() => options)
   border: var(--opus-frame-border-width) solid var(--opus-radio-ring-color);
   border-radius: 50%;
   background-color: var(--opus-color-surface);
-  transition: border-color var(--opus-motion-fast) var(--opus-ease-out);
+  transition: var(--opus-transition-feedback);
 }
 
 .opus-radio-group__dot {

@@ -112,7 +112,7 @@
   text-decoration: none;
   overflow-wrap: anywhere;
   cursor: var(--opus-input-state-cursor, pointer);
-  transition: background-color var(--opus-motion-fast) var(--opus-ease-out);
+  transition: var(--opus-transition-feedback);
 
   &:where(.opus-select-item, [data-scope="combobox"], [data-scope="cascade-select"], [data-scope="listbox"]) {
     column-gap: var(--opus-space-sm);
@@ -539,7 +539,7 @@
   font: 600 var(--opus-font-size-body-sm)/1.35 var(--opus-font-sans);
   overflow-wrap: anywhere;
   cursor: var(--opus-input-state-cursor, pointer);
-  transition: color var(--opus-motion-fast) var(--opus-ease-out), border-color var(--opus-motion-fast) var(--opus-ease-out);
+  transition: var(--opus-transition-feedback);
 
   [aria-orientation="horizontal"] > & {
     border-block-end-width: 2px;
@@ -804,7 +804,7 @@
 @media (forced-colors: none) {
   :where([data-scope="toggle-group"][data-part="item"]) {
     border-radius: var(--opus-inset-radius);
-    transition: background-color var(--opus-motion-fast) var(--opus-ease-out);
+    transition: var(--opus-transition-feedback);
 
     &:is([aria-pressed="true"], [aria-selected="true"]) {
       background: var(--opus-segmented-item-fill, var(--opus-color-selected));
@@ -886,7 +886,7 @@
   color: var(--opus-color-text);
   font: 600 var(--opus-font-size-body-sm)/1.35 var(--opus-font-sans);
   cursor: pointer;
-  transition: background-color var(--opus-motion-fast) var(--opus-ease-out);
+  transition: var(--opus-transition-feedback);
 
   &[aria-expanded="true"]:not([aria-disabled="true"]) {
     background: var(--opus-color-surface-hover);

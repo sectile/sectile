@@ -31,10 +31,7 @@
     box-shadow: var(--opus-field-shadow);
     outline: var(--opus-field-outline);
     outline-offset: var(--opus-focus-ring-offset);
-    transition:
-      background-color var(--opus-motion-fast) var(--opus-ease-out),
-      border-color var(--opus-motion-fast) var(--opus-ease-out),
-      box-shadow var(--opus-motion-fast) var(--opus-ease-out);
+    transition: var(--opus-transition-feedback);
   }
 
   &[data-variant="soft"] {
@@ -188,7 +185,7 @@ input.opus-temporal-input:where(:not(.opus-temporal-field input, .opus-field-con
   background: var(--opus-color-surface);
   color: var(--opus-color-text);
   font: 500 var(--opus-control-size-font, var(--opus-font-size-body))/1.35 var(--opus-font-sans);
-  transition: border-color var(--opus-motion-fast) var(--opus-ease-out);
+  transition: var(--opus-transition-feedback);
 
   &:has(:focus-visible) {
     border-color: var(--opus-color-focus);
@@ -296,7 +293,7 @@ input.opus-temporal-input:where(:not(.opus-temporal-field input, .opus-field-con
     min-block-size: 0;
     padding: 0;
     border-radius: var(--opus-inset-radius);
-    transition: background-color var(--opus-motion-fast) var(--opus-ease-out);
+    transition: var(--opus-transition-feedback);
 
     @media (hover: hover) {
       &:hover:enabled:not([aria-disabled="true"]) {

@@ -104,9 +104,7 @@ const state = useInputState({ get disabled() { return disabled }, get readonly()
   border: 1px solid var(--opus-color-border-strong);
   border-radius: var(--opus-switch-track-radius);
   background: var(--opus-color-surface-muted);
-  transition:
-    border-color var(--opus-motion-fast) var(--opus-ease-out),
-    background-color var(--opus-motion-fast) var(--opus-ease-out);
+  transition: var(--opus-transition-feedback);
 }
 
 .opus-switch[data-variant="outline"] .opus-switch__track {

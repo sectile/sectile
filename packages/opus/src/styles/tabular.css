@@ -198,7 +198,7 @@
   :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"],
     [data-scope="grid"], [data-scope="tree-grid"]):where([data-part="row"]) {
     background: var(--opus-color-surface);
-    transition: background-color var(--opus-motion-fast) var(--opus-ease-out);
+    transition: var(--opus-transition-feedback);
 
     &:where(:not([data-scope="grid"]):focus-within) {
       background: var(--opus-color-surface-hover);
@@ -752,7 +752,7 @@
       inline-size: 1px;
       block-size: 50%;
       background: var(--opus-color-border);
-      transition: background-color var(--opus-motion-fast) var(--opus-ease-out);
+      transition: var(--opus-transition-feedback);
     }
 
     &:where([data-part="column-resize-handle"]):where(:focus-visible, [data-dragging])::after {

@@ -28,7 +28,6 @@
   text-decoration: none;
   overflow-wrap: anywhere;
   cursor: pointer;
-  transition: background-color var(--opus-motion-fast) var(--opus-ease-out);
 }
 
 [data-opus-style-role="button"][data-opus-style-slot="root"][data-tone="neutral"] {
@@ -86,11 +85,6 @@
   --opus-button-ink: var(--opus-color-text);
   --opus-button-hover: var(--opus-color-surface-hover);
   --opus-button-pressed: var(--opus-color-surface-active);
-}
-
-[data-opus-style-role="button"][data-opus-style-slot="root"][data-variant="solid"] {
-  /* Change the contrasting foreground and fill together when availability changes. */
-  transition-property: none;
 }
 
 [data-opus-style-role="button"][data-opus-style-slot="root"][data-variant="soft"] {

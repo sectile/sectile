@@ -40,7 +40,7 @@
       text-decoration: none;
       overflow-wrap: anywhere;
       cursor: pointer;
-      transition: background-color var(--opus-motion-fast) var(--opus-ease-out);
+      transition: var(--opus-transition-feedback);
     }
 
     @media (hover: hover) {

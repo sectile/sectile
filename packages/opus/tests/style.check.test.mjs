@@ -43,6 +43,17 @@ test('selection-dependent hover or press fills use the shared feedback state', (
   assert.deepEqual(issues.map(({ rule, line }) => [rule, line]), [['feedback-state', 2], ['feedback-state', 7]])
 })
 
+test('interaction feedback transitions come from one shared definition', () => {
+  const issues = checkStyleSource(`.a { transition: background-color var(--opus-motion-fast) var(--opus-ease-out); }
+  .b { transition: color 100ms, border-color 100ms; }
+  .c { transition-property: box-shadow; }
+  .d { transition: var(--opus-transition-feedback); }
+  .e { transition: transform var(--opus-motion-standard) var(--opus-ease-out); }
+  .f { transition: background-color 100ms, rotate 100ms; }
+  .g { transition: none; }`, 'part.css', { library: true })
+  assert.deepEqual(issues.filter(issue => issue.rule === 'feedback-transition').map(({ line }) => line), [1, 2, 3])
+})
+
 test('component-local layout and semantic token expressions remain available', () => {
   const issues = checkStyleSource(`.picker-layout {
     display: grid;
