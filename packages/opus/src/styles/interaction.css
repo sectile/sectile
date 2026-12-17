@@ -7,7 +7,10 @@
  * declares a transition only for something else, such as motion of a part or a different time. The selector has no
  * specificity, so such a declaration always wins.
  */
-:where(a[href], button, summary, input, select, textarea, [role], [tabindex], [data-scope][data-part], [data-opus-style-role]) {
+:where(a[href], button, summary, input, select, textarea, [role], [tabindex], [data-scope][data-part], [data-opus-style-role],
+  [class^="opus-"], [class*=" opus-"]),
+:where([data-scope][data-part], [class^="opus-"], [class*=" opus-"])::before,
+:where([data-scope][data-part], [class^="opus-"], [class*=" opus-"])::after {
   transition: var(--opus-transition-feedback);
 }
 

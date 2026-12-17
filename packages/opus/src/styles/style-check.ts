@@ -135,7 +135,7 @@ export function checkStyleSource(source: string, file: string, options: StyleChe
             return groups
           }, [[]]).map(group => group[0])
           if (properties.length && properties.every(name => name !== undefined && feedbackProperties.has(name))) {
-            at('feedback-transition', 'Use var(--opus-transition-feedback) for fill, ink, border and shadow, or leave it to the base rule in interaction.css.')
+            at('feedback-transition', 'Fill, ink, border and shadow fade from the base rule in interaction.css. Remove this, or add var(--opus-transition-feedback) to the list when the element also needs its own transition.')
           }
         }
         const slots = ownership(selector)

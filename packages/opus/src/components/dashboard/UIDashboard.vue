@@ -119,11 +119,15 @@ const dashboardRecipe = defineRecipe({
     grid-template-columns: var(--opus-dashboard-sidebar-rail-width) minmax(0, 1fr);
   }
 
-  /* The restored state takes over without animating from the expanded markup it replaces. */
+  /* The restored state takes over without animating from the expanded markup it replaces. The attribute stays while the
+   * rail is collapsed, so the sidebar's parts keep the feedback fade and drop only their movement. */
   [data-opus-sidebar-collapsed] .opus-dashboard__layout,
-  [data-opus-sidebar-collapsed] .opus-dashboard__layout :deep(.opus-dashboard-sidebar),
-  [data-opus-sidebar-collapsed] .opus-dashboard__layout :deep(.opus-dashboard-sidebar *) {
+  [data-opus-sidebar-collapsed] .opus-dashboard__layout :deep(.opus-dashboard-sidebar) {
     transition: none !important;
+  }
+
+  [data-opus-sidebar-collapsed] .opus-dashboard__layout :deep(.opus-dashboard-sidebar *) {
+    transition: var(--opus-transition-feedback) !important;
   }
 }
 

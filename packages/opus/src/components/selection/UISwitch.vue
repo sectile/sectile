@@ -146,9 +146,10 @@ const state = useInputState({ get disabled() { return disabled }, get readonly()
   border-radius: max(0px, calc(var(--opus-switch-track-radius) - var(--opus-switch-track-padding) - 1px));
   background: var(--opus-switch-thumb-fill);
   box-shadow: 0 1px 2px color-mix(in srgb, var(--opus-color-text) 24%, transparent);
+  /* An own transition replaces the base one, so it lists the feedback properties again. */
   transition:
     inset-inline-start var(--opus-motion-standard) var(--opus-ease-out),
-    background-color var(--opus-motion-fast) var(--opus-ease-out);
+    var(--opus-transition-feedback);
 }
 
 .opus-switch[aria-checked="true"] .opus-switch__thumb {

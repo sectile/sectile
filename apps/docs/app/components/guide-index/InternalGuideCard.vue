@@ -104,6 +104,7 @@ defineProps<{ preview?: GuidePreview; path: string; title: string; description?:
 
 .internal-guide-card__arrow {
   color: var(--opus-color-text-muted);
+  transition: var(--opus-transition-feedback);
 }
 
 .internal-guide-card:hover .internal-guide-card__link,
