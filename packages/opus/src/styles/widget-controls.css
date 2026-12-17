@@ -132,8 +132,7 @@
   opacity: 1;
 }
 
-:where(.opus-rating__item,
-  .opus-stepper__step,
+:where(.opus-stepper__step,
   [data-scope="color-picker"] input,
   input[data-scope="color-picker"]
 ):focus-visible {
@@ -157,11 +156,18 @@
   align-self: center;
   min-inline-size: 0;
   min-block-size: var(--opus-control-size-height, var(--opus-control-height-sm));
+  aspect-ratio: 1;
   padding: var(--opus-space-xs);
   border: 0;
-  border-radius: var(--opus-radius-sm);
+  border-radius: 50%;
   background: transparent;
   color: var(--opus-color-text-muted);
+
+  /* A round ring around the star, drawn inside the item so it never touches the next star. */
+  &:focus-visible {
+    outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
+    outline-offset: calc(-1 * var(--opus-focus-ring-width));
+  }
 }
 
 :where(.opus-rating__item) > svg {
