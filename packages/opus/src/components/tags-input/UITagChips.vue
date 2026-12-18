@@ -16,6 +16,7 @@ const props = defineProps<{
   value: readonly string[]
   readonly: boolean
   reorderable: boolean
+  overflow: 'wrap' | 'scroll'
 }>()
 const messages = useMessages('tagsInput', tagsInputMessages)
 const emit = defineEmits<{ reorder: [value: readonly string[]] }>()
@@ -79,7 +80,7 @@ const reorderHandlers = defineComponentHandlers(UISequenceReorder, {
     v-bind="reorderHandlers"
   >
     <UIReorderGroup
-      layout="wrap"
+      :layout="overflow === 'scroll' ? 'horizontal' : 'wrap'"
       :interaction="interaction"
       :get-preview-state="getPreviewState"
       preview-item-class="opus-tags-input__chip"

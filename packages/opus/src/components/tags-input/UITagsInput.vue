@@ -4,7 +4,7 @@ import {
   TagsInputRoot,
   type TagsInputRootProps,
 } from '@sectile/vue/tags-input'
-import { computed, mergeProps, ref, type SetupContext } from 'vue'
+import { computed, mergeProps, nextTick, ref, watch, type SetupContext } from 'vue'
 import { defineComponentHandlers } from '../../component-handlers'
 import { useControlValue } from '../shared/control-model'
 import { definedProps } from '../shared/control.attributes'
@@ -23,10 +23,12 @@ const props = withDefaults(defineProps<Omit<TagsInputRootProps, 'asChild' | 'pol
   variant?: 'outline' | 'soft'
   placeholder?: string
   reorderable?: boolean
+  /** How tags past one row are shown: `wrap` onto more rows, or `scroll` along a single row. */
+  overflow?: 'wrap' | 'scroll'
   maxTags?: number
   normalize?: (value: string) => string
   allowDuplicate?: boolean | undefined
-}>(), { size: 'md', variant: 'outline', disabled: undefined, readonly: undefined, required: undefined, allowDuplicate: undefined })
+}>(), { size: 'md', variant: 'outline', overflow: 'wrap', disabled: undefined, readonly: undefined, required: undefined, allowDuplicate: undefined })
 const emit = defineEmits<{
   'update:modelValue': [value: readonly string[]]
   'update:inputValue': [value: string]
@@ -39,7 +41,7 @@ defineSlots<{
 const messages = useMessages('tagsInput', tagsInputMessages)
 const policies = computed(() => definedProps({ maxTags: props.maxTags, normalize: props.normalize, allowDuplicate: props.allowDuplicate }))
 const rootProps = computed(() => {
-  const { size, variant, placeholder, reorderable, name, form, required, maxTags, normalize, allowDuplicate, ...nativeProps } = props
+  const { size, variant, placeholder, reorderable, overflow, name, form, required, maxTags, normalize, allowDuplicate, ...nativeProps } = props
   return definedProps({
     ...nativeProps,
     removeLabel: nativeProps.removeLabel ?? messages.value.remove,
@@ -47,6 +49,17 @@ const rootProps = computed(() => {
 })
 const notice = ref('')
 const tags = useControlValue(() => props.modelValue, props.defaultValue ?? [], value => emit('update:modelValue', value))
+// The limit itself is the headless policy's; this only draws the input as closed once no tag fits.
+const full = computed(() => props.maxTags !== undefined && tags.value.value.length >= props.maxTags)
+const rootRef = ref<{ $el?: Element | null } | null>(null)
+
+// A single row grows to the right, so the new tag and the input follow it into view.
+watch(() => tags.value.value.length, async (count, previous) => {
+  if (props.overflow !== 'scroll' || count <= previous) return
+  await nextTick()
+  const element = rootRef.value?.$el
+  if (element instanceof HTMLElement) element.scrollLeft = element.scrollWidth
+})
 const draft = useControlValue(() => props.inputValue, props.defaultInputValue ?? '', value => emit('update:inputValue', value))
 const renderForm = useCompositeValueForm(props, {
   values: () => tags.value.value,
@@ -80,8 +93,11 @@ function paste(added: readonly string[], skipped: readonly string[]) {
 <template>
   <FormValue v-slot="bindings">
     <TagsInputRoot
+      ref="rootRef"
       v-bind="mergeProps({ ...rootProps, ...bindings, ...$attrs, policies, disabled: bindings.disabled, readonly: bindings.readonly }, fieldRecipe({ layout: 'tags', size, appearance: variant }).root, inputHandlers)"
       v-slot="state"
+      :data-overflow="overflow"
+      :data-full="full || undefined"
       :as-child="false"
       :model-value="tags.value.value"
       :input-value="draft.value.value"
@@ -92,6 +108,7 @@ function paste(added: readonly string[], skipped: readonly string[]) {
         :value="state.value"
         :readonly="state.readonly"
         :reorderable="!!reorderable && !state.readonly && !state.disabled && state.value.length > 1"
+        :overflow="overflow"
         v-bind="chipHandlers"
       >
         <template v-if="$slots['tag-icon']" #icon="{ tag }">
@@ -103,7 +120,10 @@ function paste(added: readonly string[], skipped: readonly string[]) {
         :aria-labelledby="$attrs['aria-labelledby'] ?? bindings['aria-labelledby']"
         :aria-describedby="$attrs['aria-describedby'] ?? bindings['aria-describedby']"
         :aria-invalid="$attrs['aria-invalid'] ?? bindings['aria-invalid']"
+        :aria-disabled="full || undefined"
+        @beforeinput="(event: InputEvent) => full && event.preventDefault()"
       />
+      <span v-if="full && !state.readonly && !state.disabled" class="opus-tags-input__limit" aria-hidden="true">{{ state.value.length }} / {{ maxTags }}</span>
       <span v-if="splitPaste" class="opus-tags-input__announcement" role="status">{{ notice }}</span>
     </TagsInputRoot>
   </FormValue>

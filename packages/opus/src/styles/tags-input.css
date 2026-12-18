@@ -28,6 +28,38 @@
   display: none;
 }
 
+/* One row: the whole box scrolls, so the chips and the input stay in a line and keep their size. */
+.opus-tags-input[data-overflow="scroll"] {
+  flex-wrap: nowrap;
+  overflow: auto hidden;
+  scrollbar-width: thin;
+}
+
+.opus-tags-input[data-overflow="scroll"] :is(.opus-tags-input__chips, .opus-tags-input__sorter, .opus-reorder-group-shell) {
+  flex: none;
+  max-inline-size: none;
+  overflow: visible;
+}
+
+.opus-tags-input[data-overflow="scroll"] .opus-reorder-group-shell {
+  grid-template-columns: max-content;
+}
+
+.opus-tags-input[data-overflow="scroll"] .opus-tags-input__chips {
+  flex-wrap: nowrap;
+}
+
+.opus-tags-input[data-overflow="scroll"] .opus-tags-input__chip {
+  flex: none;
+  max-inline-size: none;
+  white-space: nowrap;
+}
+
+.opus-tags-input[data-overflow="scroll"] [data-scope="tags-input"][data-part="input"] {
+  flex: none;
+  inline-size: 8rem;
+}
+
 .opus-tags-input__sorter {
   min-inline-size: 0;
   max-inline-size: 100%;
@@ -160,14 +192,31 @@
   color: var(--opus-color-accent);
 }
 
-.opus-tags-input__announcement {
-  flex-basis: 100%;
-  padding: var(--opus-space-2xs) var(--opus-space-sm);
-  color: var(--opus-color-text-muted);
-  font-size: var(--opus-font-size-metadata);
+/* Once no tag fits, the input closes and the count takes its place. */
+.opus-tags-input[data-full] [data-scope="tags-input"][data-part="input"] {
+  flex: none;
+  inline-size: 0;
+  min-inline-size: 0;
+  padding: 0;
+  opacity: 0;
 }
 
-.opus-tags-input__announcement:empty {
+.opus-tags-input__limit {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-block-size: var(--opus-tag-height);
+  padding-inline: var(--opus-space-sm);
+  border-radius: var(--opus-tag-radius);
+  background: var(--opus-color-accent-soft);
+  color: var(--opus-color-accent);
+  font: 600 var(--opus-font-size-body-sm)/1.35 var(--opus-font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The paste result is announced to assistive technology; the page shows no text for it. */
+.opus-tags-input__announcement {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;

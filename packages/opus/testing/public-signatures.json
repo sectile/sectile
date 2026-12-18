@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "7f17eedda4967ecabb09a4862ff6feb058489b34ba786d498396fe2099c88c25",
+  "fingerprint": "1bf10d2cbcb1efaa34821296c1a87ff33924d94b3daffc8f1a6dd7fa770aa27a",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -1139,7 +1139,7 @@
     },
     {
       "path": "dist/components/tags-input/UITagsInput.vue.d.ts",
-      "sha256": "b64a9065794f072419bc6ec7baa4b4be2a3d5cf2bedb84209718bba9be9ad871"
+      "sha256": "b7bf361c2f9377607a92e8ebfad672236e97792d06b3abd18fc5b2f95bd553aa"
     },
     {
       "path": "dist/components/tags-input/tags-input.messages.d.ts",
