@@ -4879,7 +4879,7 @@
       "detector": "geometry-measurement",
       "category": "measurement-authority",
       "path": "packages/opus/src/components/shared/ordered-transition-group.ts",
-      "line": 61,
+      "line": 63,
       "evidence": "getBoundingClientRect(",
       "rule": "opus-audit-migration",
       "classification": "migration-required",

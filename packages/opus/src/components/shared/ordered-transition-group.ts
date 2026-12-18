@@ -24,7 +24,9 @@ function scan(children: VNodeArrayChildren, state: KeyScan): void {
   }
 }
 
-type Box = Pick<CSSStyleDeclaration, 'top' | 'left' | 'width' | 'height'>
+// The box is explicit, so a percentage maximum must not apply: the group shrinks around the items that
+// stay (to nothing when the last one leaves), and 100% of that would squeeze the leaving item.
+type Box = Pick<CSSStyleDeclaration, 'top' | 'left' | 'width' | 'height' | 'maxWidth' | 'maxHeight'>
 
 /**
  * A TransitionGroup that moves its items only for a change of the items themselves.
@@ -59,7 +61,9 @@ export const OrderedTransitionGroup = defineComponent({
         if (!frame) return
         departingBoxes = new Map(Array.from(group.children, child => {
           const { x, y, width, height } = clientRectToLocal(frame, child.getBoundingClientRect())
-          return [child, { top: `${y}px`, left: `${x}px`, width: `${width}px`, height: `${height}px` }]
+          return [child, {
+            top: `${y}px`, left: `${x}px`, width: `${width}px`, height: `${height}px`, maxWidth: 'none', maxHeight: 'none',
+          }]
         }))
         queueMicrotask(() => { departingBoxes = undefined })
       }

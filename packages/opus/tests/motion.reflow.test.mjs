@@ -87,6 +87,8 @@ test('a removed chip is pinned where it was, so the chips after it can move at o
   assert.notEqual(leaving.style.left, '')
   assert.notEqual(leaving.style.top, '')
   assert.notEqual(leaving.style.width, '')
+  // The group shrinks to nothing when the last chip leaves; 100% of that must not squeeze the chip.
+  assert.equal(leaving.style.maxWidth, 'none')
 })
 
 test('only the ordered group measures moves in the Opus components', async () => {
