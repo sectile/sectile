@@ -14,8 +14,7 @@
   "bin": {
     "sectile-build": "./build.mjs",
     "sectile-check-build": "./reproducible-build.mjs",
-    "sectile-check-signatures": "./public-signatures.mjs",
-    "sectile-typecheck-sfc": "./typecheck-sfc.mjs"
+    "sectile-check-signatures": "./public-signatures.mjs"
   },
   "dependencies": {
     "esbuild": "0.28.2",

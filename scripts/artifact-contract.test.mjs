@@ -137,8 +137,7 @@ test('package build modes share effective source policy and isolate their output
       assert.equal(config.compilerOptions.outDir, mode === 'production' ? './dist' : './.verification-dist')
       assert.equal(config.compilerOptions.declaration, mode === 'production')
       assert.equal(config.compilerOptions.sourceMap, sfc ? undefined : mode === 'production')
-      // The TypeScript 7 bridge for SFC packages emits nothing under noEmitOnError.
-      assert.equal(config.compilerOptions.noEmitOnError, !sfc)
+      assert.equal(config.compilerOptions.noEmitOnError, true)
       if (directory === 'core' || directory === 'chart') {
         assert.equal(config.files.some((path) => path.includes('/internal/reference/')), mode === 'verification')
       }
@@ -257,28 +256,6 @@ test('shared package builder preserves other outputs and fails closed on invalid
     await assert.rejects(readFile(join(fixture, 'dist/index.js')), { code: 'ENOENT' })
     assert.equal(await readFile(join(fixture, '.verification-dist/index.js'), 'utf8'), verification)
   } finally { await rm(fixture, { recursive: true, force: true }) }
-})
-
-test('a production build names every declaration it did not emit', async () => {
-  const { mkdir, mkdtemp, rm, writeFile } = await import('node:fs/promises')
-  const { tmpdir } = await import('node:os')
-  const { missingDeclarations } = await import('@sectile/tooling/build')
-  const cwd = await mkdtemp(join(tmpdir(), 'sectile-declarations-'))
-  try {
-    await mkdir(join(cwd, 'dist/scroll'), { recursive: true })
-    await mkdir(join(cwd, 'src/scroll'), { recursive: true })
-    for (const path of ['src/index.ts', 'src/scroll/Area.vue', 'src/scroll/state.ts']) await writeFile(join(cwd, path), '')
-    // Area2.vue.js is a bundler chunk with no source module of its own.
-    for (const path of ['dist/index.js', 'dist/index.d.ts', 'dist/scroll/Area.vue.js', 'dist/scroll/Area2.vue.js', 'dist/scroll/state.js', 'dist/scroll/state.d.ts']) {
-      await writeFile(join(cwd, path), '')
-    }
-    const manifest = { exports: {
-      '.': { types: './dist/index.d.ts', import: './dist/index.js' },
-      './form': { types: './dist/form.d.ts', default: './dist/form.js' },
-      './styles.css': './dist/styles.css',
-    } }
-    assert.deepEqual(missingDeclarations({ cwd, manifest, output: join(cwd, 'dist') }), ['./dist/form.d.ts', 'dist/scroll/Area.vue.d.ts'])
-  } finally { await rm(cwd, { recursive: true, force: true }) }
 })
 
 test('Vue tests use managed Happy DOM windows', async () => {

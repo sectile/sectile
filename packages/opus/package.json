@@ -258,7 +258,7 @@
   },
   "scripts": {
     "build": "sectile-build production",
-    "typecheck": "sectile-typecheck-sfc --noEmit",
+    "typecheck": "vue-tsc --noEmit",
     "check:styles": "node scripts/check.styles.ts",
     "test": "pnpm --silent run build && pnpm --silent run test:prepared",
     "test:prepared": "node --test --test-concurrency=4 tests/*.test.mjs"
