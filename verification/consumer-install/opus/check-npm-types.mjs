@@ -13,14 +13,13 @@ const opusManifest = await readManifest('packages/opus/package.json')
 const documentationManifest = await readManifest('apps/docs/package.json')
 const coreManifest = await readManifest('packages/core/package.json')
 
-// Compilers follow the workspace: TypeScript 6 and the SFC bridge come from the
-// Opus development toolchain and TypeScript 7 from the semantic packages. 5.9 is
-// the oldest supported consumer compiler and has no workspace owner.
+// Compilers follow the workspace: TypeScript 6 comes from the Opus development
+// toolchain and TypeScript 7 from the semantic packages. 5.9 is the oldest
+// supported consumer compiler and has no workspace owner.
 const compilers = new Map([
   ['5.9', '5.9.3'],
   ['6', workspaceVersion(opusManifest, 'typescript', /^6\./u)],
   ['7', workspaceVersion(coreManifest, 'typescript', /^7\./u)],
-  ['7-vue', workspaceVersion(opusManifest, 'typescript-sfc', /^npm:typescript-native-bridge@/u)],
 ])
 export const opusTypeCompilers = Object.freeze([...compilers.keys()])
 
@@ -68,10 +67,7 @@ export async function verifyOpusConsumerTypes({ root, compiler, tarballs, npmCac
       ...(checkVue ? vueTools : {}),
     },
     // Opus's Sectile dependencies resolve to the packed candidates, never to the registry.
-    overrides: {
-      ...dependencies,
-      ...(compiler === '7-vue' ? { typescript: '$typescript' } : {}),
-    },
+    overrides: dependencies,
   }, null, 2)}\n`)
 
   await run('npm', [

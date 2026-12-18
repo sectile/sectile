@@ -181,10 +181,6 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
-overrides:
-  '@volar/typescript>typescript:peer': <8
-  '@volar/language-service>typescript:peer': <8
-
 packageExtensionsChecksum: sha256-DemFMSwRT1ckeapU1veAk4aNOU9XTx4DGNh3WlwnqNc=
 
 importers:
@@ -470,9 +466,6 @@ importers:
       typescript:
         specifier: 6.0.3
         version: 6.0.3
-      typescript-sfc:
-        specifier: npm:typescript-native-bridge@6.0.3-bridge.23.tsgo.7.0.2
-        version: typescript-native-bridge@6.0.3-bridge.23.tsgo.7.0.2
       vite:
         specifier: 8.4.4
         version: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)
@@ -581,20 +574,17 @@ importers:
         specifier: ^21.0.4
         version: 21.0.4
       typescript:
-        specifier: 7.0.2
-        version: 7.0.2
-      typescript-sfc:
-        specifier: npm:typescript-native-bridge@6.0.3-bridge.23.tsgo.7.0.2
-        version: typescript-native-bridge@6.0.3-bridge.23.tsgo.7.0.2
+        specifier: 6.0.3
+        version: 6.0.3
       vite:
         specifier: 8.4.4
         version: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)
       vue:
         specifier: 3.5.47
-        version: 3.5.47(typescript@7.0.2)
+        version: 3.5.47(typescript@6.0.3)
       vue-tsc:
         specifier: 3.4.2
-        version: 3.4.2(typescript@7.0.2)
+        version: 3.4.2(typescript@6.0.3)
 
   tools/tooling:
     dependencies:
@@ -1679,41 +1669,6 @@ packages:
   '@types/ws@8.18.2':
     resolution: {integrity: sha512-67MQl+fpWKVTT1NYdnmo3U4sc/xPo/zQBncVnI74qmQa0z/b+1g6iYqNmGCPbxO+zz2aklb08a0oHfegiVd0/w==}
 
-  '@typescript-native-bridge/darwin-arm64@6.0.3-bridge.23.tsgo.7.0.2':
-    resolution: {integrity: sha512-pmYRq7oQ4NY2yQ7tNViQ+Ke74mwFfrNW62BULpveCT9eFea+hrQcpPjUsrNyG1OGVligwxEAG/x339wTHblcUw==}
-    cpu: [arm64]
-    os: [darwin]
-
-  '@typescript-native-bridge/darwin-x64@6.0.3-bridge.23.tsgo.7.0.2':
-    resolution: {integrity: sha512-ranZ6K3gwrJzXcsCQq3Qfy18AyQ4bxANjef1QMcVD+Zl2OZiIN7sWRa1UTjhLmq6MzCtSqliKm9xpQByyF/9Cw==}
-    cpu: [x64]
-    os: [darwin]
-
-  '@typescript-native-bridge/linux-arm64@6.0.3-bridge.23.tsgo.7.0.2':
-    resolution: {integrity: sha512-jMkYNFHLeuO66dp4u0ZESeQDdvF+cfvitQdM9bW9+tE74GGASB6j3Mwwvc+BZEbe7x3gRfFBBMTCafMi6kJABQ==}
-    cpu: [arm64]
-    os: [linux]
-
-  '@typescript-native-bridge/linux-arm@6.0.3-bridge.23.tsgo.7.0.2':
-    resolution: {integrity: sha512-LceKUS4bfpbw4/mdyikt2W74J6H5CpXO7CW40NMVBl1umLFCA2E4F0rKSLoJVZp7KwAEkjQ+nzv3K5oCzeIMbA==}
-    cpu: [arm]
-    os: [linux]
-
-  '@typescript-native-bridge/linux-x64@6.0.3-bridge.23.tsgo.7.0.2':
-    resolution: {integrity: sha512-c+/BQdjx3LtBk5mmWgPsJNfxk8fiMOIdpxMkvBHP3AoQgAMEjNc0P/YaEAeW0XDVmOu3TucHrDJAj2gUrqgHOw==}
-    cpu: [x64]
-    os: [linux]
-
-  '@typescript-native-bridge/win32-arm64@6.0.3-bridge.23.tsgo.7.0.2':
-    resolution: {integrity: sha512-HjemxES84e98c6k/dEtaG1Yxj1BhvosmAWQz6E+uyHxrCuNDZzLr3Lo8THsZXX+vHylTe004Ij7qt0ogcDhFMQ==}
-    cpu: [arm64]
-    os: [win32]
-
-  '@typescript-native-bridge/win32-x64@6.0.3-bridge.23.tsgo.7.0.2':
-    resolution: {integrity: sha512-nJA1jviOyUk05IZYKav62wURKUXOWd241DJ9OF2KZZS5ZVj0YOWwF2NULO8HFkVT0N2TTHQHlewbjXCa0NfuGA==}
-    cpu: [x64]
-    os: [win32]
-
   '@typescript/typescript-aix-ppc64@7.0.2':
     resolution: {integrity: sha512-MTKKkWB7p/0E9xi1d1tHtZ5PiLkGEMIq88pK2CubZjOsLtYTLqhgIgi6zepFa+9GHZ6h05NMCkQxGKiPXMxXtQ==}
     engines: {node: '>=16.20.0'}
@@ -1904,7 +1859,7 @@ packages:
   '@volar/language-service@2.4.33':
     resolution: {integrity: sha512-efPlcF4VtcrPtj7XhhnNSF0eXfdowo2Kw/vLMD9Hn71dQzaWi/hNsLQ9vChZyMV7dK74jnL2jU9vtD/vkDslBw==}
     peerDependencies:
-      typescript: <8
+      typescript: <7
     peerDependenciesMeta:
       typescript:
         optional: true
@@ -1915,7 +1870,7 @@ packages:
   '@volar/typescript@2.4.33':
     resolution: {integrity: sha512-SIcmP2yg3JHT5E+D1CfXVbC1yZM0l+Hg+KJKPg11Otlh8rjVwZbB3jqCY38l9hA/HacFkdt/6txLGfnewC+dNw==}
     peerDependencies:
-      typescript: <8
+      typescript: <7
     peerDependenciesMeta:
       typescript:
         optional: true
@@ -3506,11 +3461,6 @@ packages:
   type-fest@5.10.0:
     resolution: {integrity: sha512-NoSdpq/WEiAg5sjmBkmV/hfxv6HJH4NqPNrqjtSO5CwRmpsDfaf4begxW34KdJykH/l1yHtwBWQkCRdoXO8mPA==}
     engines: {node: '>=20'}
-
-  typescript-native-bridge@6.0.3-bridge.23.tsgo.7.0.2:
-    resolution: {integrity: sha512-xd7YbXtl9CT3OlEUJHjcnuVIwEIRmEMRRek0prB5X26u/dbwM2DPOZ6dRq2vFp+lYmeBZfNm0s9UlVq5tYs5Dw==}
-    engines: {node: '>=20.19'}
-    hasBin: true
 
   typescript@6.0.3:
     resolution: {integrity: sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==}
@@ -5167,27 +5117,6 @@ snapshots:
     dependencies:
       '@types/node': 26.6.12
 
-  '@typescript-native-bridge/darwin-arm64@6.0.3-bridge.23.tsgo.7.0.2':
-    optional: true
-
-  '@typescript-native-bridge/darwin-x64@6.0.3-bridge.23.tsgo.7.0.2':
-    optional: true
-
-  '@typescript-native-bridge/linux-arm64@6.0.3-bridge.23.tsgo.7.0.2':
-    optional: true
-
-  '@typescript-native-bridge/linux-arm@6.0.3-bridge.23.tsgo.7.0.2':
-    optional: true
-
-  '@typescript-native-bridge/linux-x64@6.0.3-bridge.23.tsgo.7.0.2':
-    optional: true
-
-  '@typescript-native-bridge/win32-arm64@6.0.3-bridge.23.tsgo.7.0.2':
-    optional: true
-
-  '@typescript-native-bridge/win32-x64@6.0.3-bridge.23.tsgo.7.0.2':
-    optional: true
-
   '@typescript/typescript-aix-ppc64@7.0.2':
     optional: true
 
@@ -5386,15 +5315,6 @@ snapshots:
     optionalDependencies:
       typescript: 6.0.3
 
-  '@volar/language-service@2.4.33(typescript@7.0.2)':
-    dependencies:
-      '@volar/language-core': 2.4.33
-      vscode-languageserver-protocol: 3.18.7
-      vscode-languageserver-textdocument: 1.0.16
-      vscode-uri: 3.2.0
-    optionalDependencies:
-      typescript: 7.0.2
-
   '@volar/source-map@2.4.33': {}
 
   '@volar/typescript@2.4.33(typescript@6.0.3)':
@@ -5405,15 +5325,6 @@ snapshots:
       vscode-uri: 3.2.0
     optionalDependencies:
       typescript: 6.0.3
-
-  '@volar/typescript@2.4.33(typescript@7.0.2)':
-    dependencies:
-      '@volar/language-core': 2.4.33
-      '@volar/language-service': 2.4.33(typescript@7.0.2)
-      path-browserify: 1.0.1
-      vscode-uri: 3.2.0
-    optionalDependencies:
-      typescript: 7.0.2
 
   '@vue-macros/common@3.1.4(vue@3.5.47(typescript@6.0.3))':
     dependencies:
@@ -5507,17 +5418,6 @@ snapshots:
       path-browserify: 1.0.1
       picomatch: 4.0.7
       typescript: 6.0.3
-
-  '@vue/language-core@3.4.2(typescript@7.0.2)':
-    dependencies:
-      '@volar/language-core': 2.4.33
-      '@vue/compiler-dom': 3.5.47
-      '@vue/shared': 3.5.47
-      alien-signals: 3.2.1
-      muggle-string: 0.4.1
-      path-browserify: 1.0.1
-      picomatch: 4.0.7
-      typescript: 7.0.2
 
   '@vue/reactivity@3.5.47':
     dependencies:
@@ -7279,16 +7179,6 @@ snapshots:
     dependencies:
       tagged-tag: 1.0.0
 
-  typescript-native-bridge@6.0.3-bridge.23.tsgo.7.0.2:
-    optionalDependencies:
-      '@typescript-native-bridge/darwin-arm64': 6.0.3-bridge.23.tsgo.7.0.2
-      '@typescript-native-bridge/darwin-x64': 6.0.3-bridge.23.tsgo.7.0.2
-      '@typescript-native-bridge/linux-arm': 6.0.3-bridge.23.tsgo.7.0.2
-      '@typescript-native-bridge/linux-arm64': 6.0.3-bridge.23.tsgo.7.0.2
-      '@typescript-native-bridge/linux-x64': 6.0.3-bridge.23.tsgo.7.0.2
-      '@typescript-native-bridge/win32-arm64': 6.0.3-bridge.23.tsgo.7.0.2
-      '@typescript-native-bridge/win32-x64': 6.0.3-bridge.23.tsgo.7.0.2
-
   typescript@6.0.3: {}
 
   typescript@7.0.2:
@@ -7712,12 +7602,6 @@ snapshots:
       '@volar/typescript': 2.4.33(typescript@6.0.3)
       '@vue/language-core': 3.4.2(typescript@6.0.3)
       typescript: 6.0.3
-
-  vue-tsc@3.4.2(typescript@7.0.2):
-    dependencies:
-      '@volar/typescript': 2.4.33(typescript@7.0.2)
-      '@vue/language-core': 3.4.2(typescript@7.0.2)
-      typescript: 7.0.2
 
   vue-virtual-scroller@3.0.5(vue@3.5.47(typescript@7.0.2)):
     dependencies:

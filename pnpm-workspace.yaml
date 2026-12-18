@@ -12,8 +12,3 @@ packageExtensions:
   '@vue/language-core@3':
     peerDependencies:
       typescript: '*'
-# Volar still declares typescript <7, but the packages on TypeScript 7 compile SFCs through the
-# typescript-sfc bridge that sectile-typecheck-sfc hands to vue-tsc, which their type tests exercise.
-overrides:
-  '@volar/typescript>typescript:peer': '<8'
-  '@volar/language-service>typescript:peer': '<8'
