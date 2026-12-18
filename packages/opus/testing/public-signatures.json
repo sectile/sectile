@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "1bf10d2cbcb1efaa34821296c1a87ff33924d94b3daffc8f1a6dd7fa770aa27a",
+  "fingerprint": "5824603c0bffcc62d13a5ae78403588f788c1a42624328a79ce8934de40ed880",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -227,7 +227,7 @@
     },
     {
       "path": "dist/components/canvas/UICanvasViewport.vue.d.ts",
-      "sha256": "98749399f2052601a1d41cac9e77e5f0f56e90296c0e2146bc1f8f5e77542ac6"
+      "sha256": "8c17a6e095462e4d9d1794bfa49a21dc64dcf47437de9cef104a1ecbd0a7f73c"
     },
     {
       "path": "dist/components/canvas/UICoordinateAxes.vue.d.ts",
@@ -451,7 +451,7 @@
     },
     {
       "path": "dist/components/dashboard/UIDashboard.vue.d.ts",
-      "sha256": "42923c33275c1333ca2e89cb3e86d13b62b9cfea5f116c6b9b0edda8aa66f33e"
+      "sha256": "a99fa5bee90f54df8976cbf3a5929cfc358be2fbfc7c7dbabaf262a745e396bb"
     },
     {
       "path": "dist/components/dashboard/UIDashboardNavGroup.vue.d.ts",
@@ -459,7 +459,7 @@
     },
     {
       "path": "dist/components/dashboard/UIDashboardNavItem.vue.d.ts",
-      "sha256": "2bda809b647de63017e5545b79e601e3851f759b80c3ddfc0398116fc3ec6c03"
+      "sha256": "1b40220c4ace70ffcd1fbf604a29fb03b050d476c682b714aa2ea51445ee0ac4"
     },
     {
       "path": "dist/components/dashboard/UIDashboardNavbar.vue.d.ts",
@@ -551,7 +551,7 @@
     },
     {
       "path": "dist/components/form/UIFormFieldGroup.vue.d.ts",
-      "sha256": "0176af92419ed0ddd9f5f0791df6a25714b0657ba6feb9bfde0a5bd79aaf190c"
+      "sha256": "f4489cec2d7d33811c7647667cc6a8200e2f09c3da6d0c4e987d28be3c21ab70"
     },
     {
       "path": "dist/components/form/UIFormReset.vue.d.ts",
@@ -679,7 +679,7 @@
     },
     {
       "path": "dist/components/lightbox/UILightbox.vue.d.ts",
-      "sha256": "becd0cd2cd4f2472ed33a9a55f318296365adc5cc3ab981b7b7d23cc3c102e75"
+      "sha256": "91bf100f587b73163230b78de531c5dfe1ec53bf4101892439d6218c0ab4388f"
     },
     {
       "path": "dist/components/lightbox/lightbox.contracts.d.ts",
@@ -691,7 +691,7 @@
     },
     {
       "path": "dist/components/menu/UICommandPalette.vue.d.ts",
-      "sha256": "07c6e7bd891e6045c036f1f93a559fb4bc2c288cbb3b61176f6b9e69170c5623"
+      "sha256": "590d10e174c95540a0015e3e387563271a2a0a5e81bc261c238c99a55b7605c3"
     },
     {
       "path": "dist/components/menu/UIMenuButtonTrigger.vue.d.ts",
@@ -867,11 +867,11 @@
     },
     {
       "path": "dist/components/reorder/UISequenceReorder.vue.d.ts",
-      "sha256": "39df37e163f2d570f8699277334f13309b1f4dbf992d9e2d13470d68c8d4d093"
+      "sha256": "71f4d9c71c26e173aee2c2d3246f707c5c8a70dcbb4c44355cf5badf2c987641"
     },
     {
       "path": "dist/components/reorder/UITreeReorder.vue.d.ts",
-      "sha256": "4d084975c728e0707152bc713bf8231078714258b34ef565a320a5a181d45447"
+      "sha256": "a29ac8a819e2ce36b56114fbc3b3cf1ad840a0dc08d4de52f183f17b20688c37"
     },
     {
       "path": "dist/components/reorder/UITreeReorderIndent.vue.d.ts",
@@ -1031,7 +1031,7 @@
     },
     {
       "path": "dist/components/status-bar/UIStatusBarToggle.vue.d.ts",
-      "sha256": "1aa17baa6fd1e0bb1e4fadd79f55d5bb4d62c5a1aff98b22a010358b79fe6aba"
+      "sha256": "a0b6db67a5a6679b73e214f7f62696947d8d639762b4e2bfb1279159536a4630"
     },
     {
       "path": "dist/components/tabular/UIDataGrid.vue.d.ts",
@@ -1043,7 +1043,7 @@
     },
     {
       "path": "dist/components/tabular/UIGridEditor.vue.d.ts",
-      "sha256": "a32e6a813606518381792546bf58f0cb20f4c3db264285584b36a180e59fa327"
+      "sha256": "16b7250f4f5c136ca254e684edb2ae0972450008f1a1f13e4041b04dacc2db58"
     },
     {
       "path": "dist/components/tabular/UITabularCheckboxEditor.vue.d.ts",
