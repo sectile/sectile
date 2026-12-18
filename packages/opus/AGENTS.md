@@ -51,3 +51,9 @@ CSS variables that only the documentation app uses start with `Internal`
 names; `Internal*` components in other folders are imported explicitly. Public
 Opus names never carry
 `Internal`, `Playground` or `Docs`.
+
+## Type checking
+
+`tsconfig.json` keeps `skipLibCheck` on because the `@nuxt/schema` declarations
+import the webpack and rsbuild builders, which Opus does not install. Drop it
+when `vue-tsc` passes without it.
