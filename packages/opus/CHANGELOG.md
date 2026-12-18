@@ -1,5 +1,56 @@
 # @sectile/opus
 
+## 0.4.0
+
+### Changes
+
+- build(deps): drop skipLibCheck where nothing needs it (d0dec47b7)
+- refactor(tooling): call vue-tsc directly and drop the bridge workarounds (04b63ed83)
+- build(deps): check Vue packages with TypeScript 6 and drop the SFC bridge (450254ed6)
+- chore(deps): refresh the pinned minor and patch versions (dd377043d)
+- fix(vue): keep a reorder drag when the host renders the same order again (b83ec86a1)
+- refactor(opus): make the refused-input nudge a shared feature (5ab96320f)
+- fix(opus): nudge a full tags input instead of drawing a count (4b1890c51)
+- feat(opus): close the tags input at its limit and choose how tags overflow (d6516d94f)
+- fix(opus): read no scale from a fractional layout size (70eb973d0)
+- fix(opus): keep a pinned leaving item at its own size (5d3ad1677)
+- fix(opus): take a removed tag out of the flow so the others move at once (8e836ff53)
+- fix(opus): animate list moves only when the items changed, not on a reflow (0d38cbc27)
+- fix(opus): drop the undocumented form max-inline-size variable (73ffc90f3)
+- feat(opus): add form actions and fix form, picker and grid layout (1ade0e62d)
+- fix(dom): expose the chart drag mode so a stylesheet can show its cursor (32d73d075)
+- fix(opus): keep calendar navigation in place and disabled at a bound (4f9449f35)
+- fix(opus): give tabs one radius, a press state and no control padding (7c989f24a)
+- refactor(opus): drop feedback transitions the base rule already sets (f4bba5690)
+- fix(opus): draw the rating focus ring as a circle inside the star (53a010046)
+- fix(opus): keep the tab strip in step with moved, closed and scrolled tabs (46398ed5b)
+- fix(opus): restore the reader selection after a fallback copy (c668a5e86)
+- fix(opus): keep the radius a place sets for a square icon button (69c97973b)
+- fix(opus): let component transitions win over the shared feedback fade (ce228819e)
+- feat(opus): let applications declare icons that follow the icons replacement (4e018fbb9)
+- fix(opus): list the current Tabs members in its catalog ports (b41b4b429)
+- feat(opus): export the purpose icons and use them in examples (468341a01)
+- refactor(opus): build the password reveal toggle on IconButton (0ab40be92)
+- refactor(opus): build icon-only controls on IconButton (0f256f401)
+- fix(opus): keep a tab-end beside its tab and in the lifted copy (fbed23507)
+- fix(opus): redraw the soft Tabs variant and fix two Tabs strip faults (541cc9690)
+- docs(opus): show Tabs variants, reordering and vertical overflow (35cd6aa0e)
+- fix(opus): keep the collapsed sidebar toggle a fixed square (b5318e322)
+- feat(opus): give Tabs reordering, a tab-end slot and a soft variant (9a11e7035)
+- refactor(opus): draw vertical Tabs with the same bar as horizontal Tabs (560b84e1f)
+- feat(opus): slide the vertical Tabs rule to the selected tab (ec4eb6ebc)
+- fix(opus): keep the Tabs underline on the tab when distribution changes (c1d7d3665)
+- feat(opus): copy through a selection when the Clipboard API is missing (bd6e2f037)
+- fix(opus): fade feedback on every Opus part without naming the variable (6cfce4160)
+- refactor(opus): define interaction feedback transitions once (634d7c0ac)
+- feat(opus): slide the Tabs underline to the selected tab (f71ed334f)
+- fix(opus): draw the Tabs rule under the tabs only and make scroll buttons square (186599cf2)
+- feat(opus): rework Tabs overflow, distribution and side content, and let tabs be drawn (b2d23497b)
+- feat(opus): let Tabs hold start and action content, align, and handle overflow (c41a4b766)
+- feat(opus): draw Tabs as underlined labels instead of a segmented pill (65b37497f)
+- refactor(dom): state the popup distance once in the position engine (e61bdfad0)
+- fix(opus): open every field popup the same distance below its field (c1d081bf3)
+
 ## 0.3.0
 
 ### Changes

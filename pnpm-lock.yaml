@@ -349,7 +349,7 @@ importers:
   packages/chart:
     dependencies:
       '@sectile/core':
-        specifier: workspace:^0.19.0
+        specifier: workspace:^0.20.0
         version: link:../core
     devDependencies:
       '@sectile/tooling':
@@ -371,7 +371,7 @@ importers:
   packages/dom:
     dependencies:
       '@sectile/core':
-        specifier: workspace:^0.19.0
+        specifier: workspace:^0.20.0
         version: link:../core
     devDependencies:
       '@sectile/chart':
@@ -402,7 +402,7 @@ importers:
   packages/form:
     dependencies:
       '@sectile/core':
-        specifier: workspace:^0.19.0
+        specifier: workspace:^0.20.0
         version: link:../core
     devDependencies:
       '@sectile/tooling':
@@ -421,7 +421,7 @@ importers:
         specifier: workspace:^0.21.0
         version: link:../chart
       '@sectile/core':
-        specifier: workspace:^0.19.0
+        specifier: workspace:^0.20.0
         version: link:../core
       '@sectile/form':
         specifier: workspace:^0.15.5
@@ -479,7 +479,7 @@ importers:
   packages/tabular:
     dependencies:
       '@sectile/core':
-        specifier: workspace:^0.19.0
+        specifier: workspace:^0.20.0
         version: link:../core
     devDependencies:
       '@sectile/tooling':
@@ -495,7 +495,7 @@ importers:
   packages/temporal:
     dependencies:
       '@sectile/core':
-        specifier: workspace:^0.19.0
+        specifier: workspace:^0.20.0
         version: link:../core
     devDependencies:
       '@sectile/tooling':
@@ -508,7 +508,7 @@ importers:
   packages/terminal:
     dependencies:
       '@sectile/core':
-        specifier: workspace:^0.19.0
+        specifier: workspace:^0.20.0
         version: link:../core
       '@sectile/temporal':
         specifier: workspace:^0.19.0
@@ -527,7 +527,7 @@ importers:
   packages/virtual:
     dependencies:
       '@sectile/core':
-        specifier: workspace:^0.19.0
+        specifier: workspace:^0.20.0
         version: link:../core
     devDependencies:
       '@chenglou/pretext':
@@ -543,10 +543,10 @@ importers:
   packages/vue:
     dependencies:
       '@sectile/core':
-        specifier: workspace:^0.19.0
+        specifier: workspace:^0.20.0
         version: link:../core
       '@sectile/dom':
-        specifier: workspace:^0.30.0
+        specifier: workspace:^0.31.0
         version: link:../dom
     devDependencies:
       '@sectile/chart':

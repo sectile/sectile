@@ -1,5 +1,12 @@
 # @sectile/core
 
+## 0.20.0
+
+### Changes
+
+- feat(core): remove the last tag with Backspace in an empty tags input (3848ba33d)
+- perf(core): expand trees and match text with less repeated work (dacaf92e7)
+
 ## 0.19.0
 
 ### Changes

@@ -1,5 +1,12 @@
 # @sectile/terminal
 
+## 0.18.0
+
+### Changes
+
+- chore(deps): refresh the pinned minor and patch versions (dd377043d)
+- feat(core): remove the last tag with Backspace in an empty tags input (3848ba33d)
+
 ## 0.17.0
 
 ### Changes

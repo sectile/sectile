@@ -1,5 +1,11 @@
 # @sectile/temporal
 
+## 0.19.1
+
+### Changes
+
+- chore: record the week picker and overlay complexity and size budget (5a8e1a663)
+
 ## 0.19.0
 
 ### Changes

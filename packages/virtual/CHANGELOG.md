@@ -1,5 +1,11 @@
 # @sectile/virtual
 
+## 0.16.9
+
+### Changes
+
+- perf(virtual): splice masonry lanes in place and break ties on a fixed grid (c96df6cbb)
+
 ## 0.16.8
 
 ### Changes

@@ -1,5 +1,19 @@
 # @sectile/dom
 
+## 0.31.0
+
+### Changes
+
+- fix(dom): place a reorder drop by the pointer line when items wrap (404ca35cd)
+- feat(core): remove the last tag with Backspace in an empty tags input (3848ba33d)
+- fix(dom): notify the subscribers of fields that an issue points at (84562e295)
+- perf(dom): keep form participant order and scroll-spy targets incrementally (ec35334d0)
+- fix(dom): expose the chart drag mode so a stylesheet can show its cursor (32d73d075)
+- perf(dom): read the presence ignore list without a set (170784c19)
+- fix(opus): let component transitions win over the shared feedback fade (ce228819e)
+- fix(dom): do not hold a closing element for colour feedback transitions (e0dddf30c)
+- refactor(dom): state the popup distance once in the position engine (e61bdfad0)
+
 ## 0.30.1
 
 ### Changes

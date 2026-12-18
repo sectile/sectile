@@ -1,5 +1,11 @@
 # @sectile/form
 
+## 0.15.8
+
+### Changes
+
+- perf(form): register, reorder and unregister fields incrementally (7bb8a3869)
+
 ## 0.15.7
 
 ### Changes

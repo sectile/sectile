@@ -1,5 +1,11 @@
 # @sectile/chart
 
+## 0.21.1
+
+### Changes
+
+- perf(chart): read layers and query a packed hierarchy without allocating (4a254e271)
+
 ## 0.21.0
 
 ### Changes

@@ -1,5 +1,11 @@
 # @sectile/tabular
 
+## 0.20.1
+
+### Changes
+
+- perf(tabular): sort by packed ranks and keep predicate loops closure-free (7261b4912)
+
 ## 0.20.0
 
 ### Changes

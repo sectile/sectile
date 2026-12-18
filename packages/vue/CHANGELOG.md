@@ -1,5 +1,23 @@
 # @sectile/vue
 
+## 0.32.2
+
+### Changes
+
+- refactor(tooling): call vue-tsc directly and drop the bridge workarounds (04b63ed83)
+- build(deps): check Vue packages with TypeScript 6 and drop the SFC bridge (450254ed6)
+- chore(deps): refresh the pinned minor and patch versions (dd377043d)
+- fix(vue): fill the container in a vertical list until its width is observed (b4b297400)
+- fix(vue): keep a reorder drag when the host renders the same order again (b83ec86a1)
+- fix(vue): refresh only the value after a click or keydown on a form control (2ea2c5373)
+- fix(vue): keep tabs stable and move focus when a tab or panel goes away (a2428fe13)
+- perf(vue): render virtual collection items as keyed components (ff4541680)
+- fix(dom): expose the chart drag mode so a stylesheet can show its cursor (32d73d075)
+- fix(vue): disable step and view controls at their bounds (b5d2c780f)
+- docs(vue): say which items a closed combobox gives its results slot (ff67fb168)
+- fix(vue): keep the results a closing combobox showed while open (312f20004)
+- refactor(dom): state the popup distance once in the position engine (e61bdfad0)
+
 ## 0.32.1
 
 ### Changes
