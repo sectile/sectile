@@ -21,6 +21,9 @@ const cards = Array.from({ length: cardCount }, (_, index) => {
     detail: `${researchers[index % researchers.length]}, ${day.getUTCMonth() + 1}월 ${day.getUTCDate()}일`,
   }
 })
+
+// The height a card is laid out with before it is measured: the heading, then about 23 characters to a line.
+const estimateHeight = (card: typeof cards[number]) => 67 + Math.ceil(card.text.length / 23) * 21
 </script>
 
 <template>
@@ -28,8 +31,9 @@ const cards = Array.from({ length: cardCount }, (_, index) => {
     <UIVirtualMasonry
       :items="cards"
       :get-i-d="(card: typeof cards[number]) => card.id"
-      :initial-viewport="{ x: 0, y: 0, width: 360, height: 272 }"
+      :initial-viewport="{ x: 0, y: 0, width: 690, height: 270 }"
       :min-lane-size="174" :max-lanes="4" :lane-gap="8"
+      :estimate-item-size="estimateHeight"
       :item-gap="8"
       role="region"
       tabindex="0"

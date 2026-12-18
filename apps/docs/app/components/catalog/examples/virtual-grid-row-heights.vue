@@ -17,7 +17,7 @@ const tiles = Array.from({ length: 200 }, (_, index) => ({
     :items="tiles"
     :get-i-d="tile => tile.id"
     :lanes="3" :lane-gap="8"
-    :initial-viewport="{ x: 0, y: 0, width: 360, height: 272 }"
+    :initial-viewport="{ x: 0, y: 0, width: 708, height: 270 }"
     :row-gap="8"
     aria-label="높이가 다른 사진 메모"
   >

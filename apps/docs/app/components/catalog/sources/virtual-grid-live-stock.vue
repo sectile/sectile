@@ -41,7 +41,7 @@ const receiveShipmentHandlers = defineComponentHandlers('Button', {
   <UIVirtualGrid :items="ordered" :get-i-d="item => item.id"
     :min-lane-size="139" :max-lanes="5" :lane-gap="8"
     :item-size="96" :row-gap="8"
-    :initial-viewport="{ x: 0, y: 0, width: 720, height: 224 }"
+    :initial-viewport="{ x: 0, y: 0, width: 708, height: 270 }"
     :item-attributes="itemAttributes"
     data-opus-virtual-layout-motion aria-label="재고 순으로 정렬한 품목">
     <template #item="{ value }">
