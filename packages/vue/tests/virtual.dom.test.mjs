@@ -865,6 +865,67 @@ test('VirtualList projects horizontal cross geometry from the surface viewport',
   }
 })
 
+test('a vertical VirtualList fills its container until the width is observed, then uses the measured width', async () => {
+  const items = Array.from({ length: 4 }, (_unused, index) => ({ id: index }))
+  const props = (extra) => ({
+    items,
+    getID: (value) => value.id,
+    sizePolicy: { kind: 'fixed', extent: 20 },
+    overscan: 0,
+    initialViewport: { x: 0, y: 0, width: 80, height: 60 },
+    ...extra,
+  })
+  const slots = { item: ({ id }) => String(id) }
+  const render = async (extra) => {
+    const host = document.createElement('div')
+    host.innerHTML = await renderToString(h(VirtualList, props(extra), slots))
+    return host
+  }
+
+  const vertical = await render({})
+  const surface = vertical.querySelector('[data-part="surface"]')
+  const rows = [...surface.querySelectorAll('[data-part="item"]')]
+  assert.equal(surface.style.width, '100%', 'the server markup does not fix the guessed width')
+  assert.equal(surface.style.height, '80px')
+  assert.ok(rows.length > 0)
+  for (const row of rows) assert.equal(row.style.width, '100%')
+
+  const horizontal = await render({ axis: 'horizontal' })
+  const strip = horizontal.querySelector('[data-part="surface"]')
+  assert.equal(strip.style.height, '60px')
+  assert.equal(strip.firstElementChild.style.height, '60px')
+  assert.notEqual(strip.style.width, '100%')
+
+  const grid = document.createElement('div')
+  grid.innerHTML = await renderToString(h(VirtualGrid, {
+    items, getID: (value) => value.id, sizePolicy: { kind: 'fixed', extent: 20 }, lanePolicy: { kind: 'fixed', count: 2 },
+    initialViewport: { x: 0, y: 0, width: 80, height: 60 },
+  }, slots))
+  assert.notEqual(grid.querySelector('[data-part="surface"]').style.width, '100%')
+
+  const widthDescriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth')
+  const heightDescriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientHeight')
+  Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get() { return 100 } })
+  Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: true, get() { return 60 } })
+  const host = document.createElement('div')
+  document.body.append(host)
+  const app = createApp({ render: () => h(VirtualList, props({}), slots) })
+  try {
+    app.mount(host)
+    await settle()
+    const live = host.querySelector('[data-part="surface"]')
+    assert.equal(live.style.width, '100px')
+    for (const row of live.querySelectorAll('[data-part="item"]')) assert.equal(row.style.width, '100px')
+  } finally {
+    app.unmount()
+    host.remove()
+    if (widthDescriptor === undefined) delete HTMLElement.prototype.clientWidth
+    else Object.defineProperty(HTMLElement.prototype, 'clientWidth', widthDescriptor)
+    if (heightDescriptor === undefined) delete HTMLElement.prototype.clientHeight
+    else Object.defineProperty(HTMLElement.prototype, 'clientHeight', heightDescriptor)
+  }
+})
+
 test('VirtualList preserves measured bootstrap state when same-identity values arrive before child publication', async () => {
   const bounds = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'getBoundingClientRect')
   const height = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientHeight'), width = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth')

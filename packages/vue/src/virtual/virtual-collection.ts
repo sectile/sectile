@@ -382,6 +382,9 @@ export type VirtualCollectionCellResolver = (
   index: number,
 ) => { readonly row: number; readonly column: number } | undefined
 
+// An item placed by an unobserved width fills its container instead of the guessed width.
+const fluidItemWidth = Object.freeze({ width: '100%' })
+
 const itemSizings: Readonly<Record<VirtualizerItemSize, VirtualItemStyleOptions>> = Object.freeze({
   none: Object.freeze({ width: false, height: false }),
   width: Object.freeze({ width: true, height: false }),
@@ -415,6 +418,7 @@ const VirtualCollectionItemRuntime = /* @__PURE__ */ defineComponent({
     source: { type: null as unknown as PropType<readonly unknown[]>, required: true },
     row: { type: Number, default: 0 },
     column: { type: Number, default: 0 },
+    fluid: { type: Boolean, default: false },
   },
   setup(props) {
     return (): VNodeChild => {
@@ -423,7 +427,7 @@ const VirtualCollectionItemRuntime = /* @__PURE__ */ defineComponent({
       return h(props.itemAs, {
         ...attributes,
         ref: props.itemRef,
-        style: [attributes['style'], virtualItemStyle(placement, props.sizing)],
+        style: [attributes['style'], virtualItemStyle(placement, props.sizing), props.fluid ? fluidItemWidth : undefined],
         'data-scope': props.scope,
         'data-virtual-layout': props.scope,
         'data-part': 'item',
@@ -499,6 +503,7 @@ const VirtualCollectionProjectionRuntime = /* @__PURE__ */ defineComponent({
 
     return (): VNodeArrayChildren => {
       const sizing = itemSizings[props.size]
+      const fluid = sizing.width === true && surface.fluidWidth()
       const { cell, items, prepared } = props
       const children: VNodeArrayChildren = []
       const next = spare
@@ -524,6 +529,7 @@ const VirtualCollectionProjectionRuntime = /* @__PURE__ */ defineComponent({
           source: items,
           row: region?.row ?? 0,
           column: region?.column ?? 0,
+          fluid,
         }))
       }
       retained.clear()

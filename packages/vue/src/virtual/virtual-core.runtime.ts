@@ -13,6 +13,7 @@ import {
   toValue,
   watch,
   type MaybeRefOrGetter,
+  type InjectionKey,
   type PropType,
   type Ref,
   type ShallowRef,
@@ -182,11 +183,21 @@ interface DesiredItem<ID extends StableID> {
 interface VirtualizerContext {
   readonly plan: Readonly<ShallowRef<VirtualLayoutPlan<StableID> | null>>
   readonly surface: ShallowRef<HTMLElement | null | undefined>
+  /** False while the plan still comes from the initial viewport, as in a server render. */
+  readonly connected: Readonly<Ref<boolean>>
   registerFrame(element: HTMLElement): () => void
   registerItem(element: HTMLElement, id: StableID): () => void
 }
 
+/**
+ * A vertical list provides this so that, until the viewport is observed, its surface and
+ * items fill the width the host gives them instead of the guessed initial width.
+ */
+export const virtualizerFluidWidthKey: InjectionKey<boolean> = Symbol('SectileVirtualizerFluidWidth')
+
 export interface VirtualizerSurfaceRegistration {
+  /** Whether the width is still unobserved and the content should fill its container. */
+  fluidWidth(): boolean
   registerItem(element: HTMLElement, id: StableID): () => void
 }
 
@@ -565,6 +576,7 @@ export const VirtualizerRoot = /* @__PURE__ */ defineComponent({
     )
     provide<VirtualizerContext>(virtualizerContextKey, {
       plan: virtualizer.plan,
+      connected: computed(() => virtualizer.connection.value !== undefined),
       surface: virtualizer.surface,
       registerFrame: virtualizer.registerFrame,
       registerItem: virtualizer.registerItem,
@@ -667,14 +679,19 @@ export const VirtualizerSurface = /* @__PURE__ */ defineComponent({
   }>,
   setup(props, { attrs, slots }) {
     const root = useVirtualizerRoot('VirtualizerSurface')
+    const fluidRequested = inject(virtualizerFluidWidthKey, false)
+    const fluidWidth = (): boolean => fluidRequested && !root.connected.value
     provide<VirtualizerSurfaceContext>(virtualizerSurfaceContextKey, {
+      fluidWidth,
       registerItem: root.registerItem,
     })
     let element: HTMLElement | null = null
     const style = computed(() =>
       root.plan.value === null
         ? Object.freeze({ position: 'relative' })
-        : virtualSurfaceStyle(root.plan.value),
+        : fluidWidth()
+          ? Object.freeze({ ...virtualSurfaceStyle(root.plan.value), width: '100%' })
+          : virtualSurfaceStyle(root.plan.value),
     )
     const setElement = (value: unknown): void => {
       const next = asHTMLElement(value)

@@ -1,4 +1,4 @@
-import { defineComponent, h, nextTick, onBeforeUnmount, onMounted, shallowRef, watch, type AllowedComponentProps, type Component, type ComponentCustomProps, type PropType, type ShallowUnwrapRef, type SlotsType, type VNodeArrayChildren, type VNodeChild, type VNodeProps } from 'vue'
+import { defineComponent, h, nextTick, onBeforeUnmount, onMounted, provide, shallowRef, watch, type AllowedComponentProps, type Component, type ComponentCustomProps, type PropType, type ShallowUnwrapRef, type SlotsType, type VNodeArrayChildren, type VNodeChild, type VNodeProps } from 'vue'
 import type { StableID } from '@sectile/core'
 import { createSequence } from '@sectile/core/sequence'
 import {
@@ -12,7 +12,7 @@ import {
 import { createExtentIndex, createUniformExtentIndex, type ExtentIndex } from '@sectile/virtual/extent-index'
 import { createLinearLayout, linearLayoutStrategyFor, setLinearCrossExtent, tryApplyLinearMeasurements, tryApplyLinearPatch, type LinearAxis, type LinearLayoutState, type LinearMeasurement } from '@sectile/virtual/linear-layout'
 import { type VirtualInsets, type VirtualLayoutPlan, type VirtualMeasurementResolver, type VirtualRect, type VirtualizerErrorHandler } from '@sectile/dom/virtual'
-import { asHTMLElement, VirtualizerFooter, VirtualizerHeader, VirtualizerRoot, VirtualizerSurface, type VirtualizerItemSize, type VirtualizerRootExpose, type VirtualizerRootProps, type VirtualizerRootSlotProps } from './virtual-core.runtime.js'
+import { asHTMLElement, virtualizerFluidWidthKey, VirtualizerFooter, VirtualizerHeader, VirtualizerRoot, VirtualizerSurface, type VirtualizerItemSize, type VirtualizerRootExpose, type VirtualizerRootProps, type VirtualizerRootSlotProps } from './virtual-core.runtime.js'
 import {
   constrainPreparedVirtualCollection,
   createVirtualCollectionExpose,
@@ -134,6 +134,8 @@ const VirtualListRuntime = /* @__PURE__ */ defineComponent({
   }>,
   setup(props, { attrs, emit, expose, slots }) {
     const axis = props.axis
+    // Before the width is observed, a vertical list fills its container instead of the initial viewport's width.
+    provide(virtualizerFluidWidthKey, axis === 'vertical')
     const gap = props.gap
     const maxItems = props.maxItems
     const sizePolicy = props.sizePolicy
