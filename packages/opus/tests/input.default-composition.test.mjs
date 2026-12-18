@@ -57,16 +57,16 @@ test('simple choice roots render their options and preserve disabled choices', a
     assert.match(html, /aria-disabled="true"| disabled/)
     assert.match(html, /aria-checked="true"|aria-selected="true"|aria-pressed="true"|\schecked[\s>]/)
   }
-  const combo = await render(UICombobox, { items: [{ id: 'email', label: '이메일' }], defaultOpen: true, placeholder: '알림 검색' })
+  const combo = await render(UICombobox, { options: [{ value: 'email', label: '이메일' }], defaultOpen: true, placeholder: '알림 검색' })
   assert.match(combo, /placeholder="알림 검색"/)
   assert.match(combo, /이메일/)
-  const rating = await render(UIRating, { items: ['1', '2', '3'] })
+  const rating = await render(UIRating, { options: ['1', '2', '3'].map(value => ({ value, label: value })) })
   assert.equal([...rating.matchAll(/role="radio"/g)].length, 3)
 })
 
 test('a custom combobox editor still has the default results and accessible input', async () => {
   const html = await render(UICombobox, {
-    items: [{ id: 'design', label: '디자인' }],
+    options: [{ value: 'design', label: '디자인' }],
     label: '팀 검색',
     defaultOpen: true,
   }, { editor: () => h('input', { placeholder: '팀 이름' }) })
@@ -76,7 +76,7 @@ test('a custom combobox editor still has the default results and accessible inpu
 
 test('an open combobox shows alternatives alongside the selected label and filters by default', async () => {
   const props = {
-    items: [{ id: 'production', label: '운영' }, { id: 'staging', label: '검증' }],
+    options: [{ value: 'production', label: '운영' }, { value: 'staging', label: '검증' }],
     modelValue: 'production',
     open: true,
   }
@@ -91,7 +91,7 @@ test('an open combobox shows alternatives alongside the selected label and filte
 
 test('combobox accepts a custom search rule or results filtered externally', async () => {
   const props = {
-    items: [{ id: 'production', label: '운영' }, { id: 'staging', label: '검증' }],
+    options: [{ value: 'production', label: '운영' }, { value: 'staging', label: '검증' }],
     inputValue: 'staging',
     defaultOpen: true,
   }
@@ -205,7 +205,7 @@ test('a color channel input name starts with its visible label', async () => {
 
 test('empty search fields have a default prompt and accept an explicit override', async () => {
   for (const [component, props] of [
-    [UICombobox, { items: [{ id: 'a', label: '디자인' }] }],
+    [UICombobox, { options: [{ value: 'a', label: '디자인' }] }],
     [UITreeSelect, { nodes: [{ id: 'a', parentID: null, label: '디자인' }] }],
   ]) {
     assert.match(await render(component, props), /<input[^>]+placeholder="Search or select"/)

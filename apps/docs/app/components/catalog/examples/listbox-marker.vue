@@ -2,11 +2,11 @@
 import { CircleCheck } from '@lucide/vue'
 import { ref } from 'vue'
 
-const items = ['최근 수정', '이름', '생성일']
+const options = ['최근 수정', '이름', '생성일'].map(value => ({ value, label: value }))
 
 const selected = ref('최근 수정')
 </script>
 
 <template>
-  <UIListbox v-model="selected" :items="items" :indicator-icon="CircleCheck" label="정렬 기준" />
+  <UIListbox v-model="selected" :options="options" :indicator-icon="CircleCheck" label="정렬 기준" />
 </template>

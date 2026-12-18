@@ -78,7 +78,7 @@ test('rendered markup only uses class names and data attributes its own selectio
     [['TextField'], TextField, { label: 'Search', icon: Icon }],
     [['Form', 'FormField', 'TextField'], Form, {}, () => h(FormField, { label: 'Name' }, () => h(TextField))],
     [['Listbox'], Listbox, { label: 'Environment', options: [{ value: 'prod', label: 'Production' }] }],
-    [['Rating'], Rating, { label: 'Satisfaction', items: ['1', '2', '3'] }],
+    [['Rating'], Rating, { label: 'Satisfaction', options: ['1', '2', '3'].map(value => ({ value, label: value })) }],
     [['Select'], Select, { label: 'Environment', options: [{ value: 'prod', label: 'Production' }] }],
     [['Tabs'], Tabs, { items, defaultValue: 'first' }, { panel: ({ item }) => item.value }],
     [['Accordion'], Accordion, { items, defaultValue: ['first'] }, { panel: ({ item }) => item.value }],

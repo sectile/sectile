@@ -13,7 +13,7 @@ defineProps<{ slug: string }>()
   <GuidePreviewExamples :fit="slug === 'combobox' || slug === 'cascade-select'"
     :class="{ 'guide-search-preview': slug === 'tree-select' }">
     <div v-if="slug === 'combobox'">
-      <UICombobox label="실행 환경" :items="environments" model-value="production"
+      <UICombobox label="실행 환경" :options="environments" model-value="production"
         placeholder="이름으로 검색" clearable :position="false" open size="sm" />
     </div>
     <div v-else-if="slug === 'cascade-select'">

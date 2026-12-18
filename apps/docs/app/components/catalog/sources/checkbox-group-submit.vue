@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { defineFormHandlers } from '@sectile/opus'
 
-const channels = ['메일', '문자', '앱']
+const options = ['메일', '문자', '앱'].map(value => ({ value, label: value }))
 
 const result = defineModel<string[]>('result', { default: () => [] })
 
@@ -16,7 +16,7 @@ const { bindings: form } = defineFormHandlers({
 <template>
   <UIForm v-bind="form">
     <UIFormField label="알림 채널" name="channels">
-      <UICheckboxGroup :items="channels" />
+      <UICheckboxGroup :options="options" />
     </UIFormField>
     <UIFormSubmit>제출</UIFormSubmit>
   </UIForm>

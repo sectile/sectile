@@ -28,7 +28,7 @@ const { size = 'md', variant = 'outline', disabled = undefined, readonly = undef
 
 const emit = defineEmits<{
   'update:modelValue': [value: string | null]
-  'issue-change': [issue: TelFieldIssue | null]
+  issueChange: [issue: TelFieldIssue | null]
 }>()
 const control = useTemplateRef<InstanceType<typeof TelField>>('control')
 const frame = useTemplateRef<InstanceType<typeof UITextFieldFrame>>('frame')
@@ -61,7 +61,7 @@ function fieldBindings(attrs: Record<string, unknown>) {
     ...definedProps({ ...fieldProps, disabled, readonly, required }),
     'messages': messages.value,
     'onUpdate:modelValue': (next: string | null) => emit('update:modelValue', next),
-    'onIssueChange': (issue: TelFieldIssue | null) => emit('issue-change', issue),
+    'onIssueChange': (issue: TelFieldIssue | null) => emit('issueChange', issue),
   }
 }
 </script>

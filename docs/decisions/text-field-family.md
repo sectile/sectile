@@ -380,9 +380,9 @@ All exported from `@sectile/opus/text-input` as `PasswordField`, `EmailField`, `
 | Component | Props beyond the shared `FormControlProps`, `size`, `variant`, `label`, `placeholder`, `icon` | Events | Slots |
 | --- | --- | --- | --- |
 | `UIPasswordField` | `autocomplete` (required), `revealed` (`v-model:revealed`), `defaultRevealed`, `revealable` (default true), `concealOn` | `update:modelValue`, `update:revealed` | `leading` |
-| `UIEmailField` | `autocomplete`, `clearable`, `clearLabel` | `update:modelValue`, `issue-change` | `leading`, `trailing` |
-| `UIUrlField` | `autocomplete`, `schemes`, `clearable`, `clearLabel` | `update:modelValue`, `issue-change` | `leading`, `trailing` |
-| `UITelField` | `policies`, `autocomplete`, `clearable`, `clearLabel` | `update:modelValue` (`string \| null`), `issue-change` | `leading`, `trailing` |
+| `UIEmailField` | `autocomplete`, `clearable`, `clearLabel` | `update:modelValue`, `issueChange` | `leading`, `trailing` |
+| `UIUrlField` | `autocomplete`, `schemes`, `clearable`, `clearLabel` | `update:modelValue`, `issueChange` | `leading`, `trailing` |
+| `UITelField` | `policies`, `autocomplete`, `clearable`, `clearLabel` | `update:modelValue` (`string \| null`), `issueChange` | `leading`, `trailing` |
 | `UISearchField` | `debounce`, `loading`, `clearable` (default true), `clearLabel` | `update:modelValue`, `search` | `leading` (default search icon), `trailing` |
 
 `UITextField` keeps `modelValue`, `defaultValue`, `multiline`, `rows`, `clearable`, slots and attribute pass-through (`autocomplete`, `inputmode`, `enterkeyhint`, `maxlength`).

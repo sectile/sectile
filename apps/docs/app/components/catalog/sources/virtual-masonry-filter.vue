@@ -25,7 +25,7 @@ const items = Array.from({ length: noteCount }, (_, index) => ({
 }))
 
 // One choice at a time; `전체` clears the filter.
-const filters = ['전체', ...kinds]
+const filters = ['전체', ...kinds].map(value => ({ value, label: value }))
 
 const filter = computed<string[]>({
   get: () => [selected.value ?? '전체'],
@@ -41,7 +41,7 @@ watch(shown, notes => { visibleCount.value = notes.length })
 
 <template>
   <div class="note-filter">
-    <UIToggleGroup v-model="filter" :items="filters" label="메모 분류" size="sm" />
+    <UIToggleGroup v-model="filter" :options="filters" label="메모 분류" size="sm" />
   </div>
   <UIVirtualMasonry :items="shown" :get-i-d="item => item.id"
     :initial-viewport="{ x: 0, y: 0, width: 708, height: 270 }"

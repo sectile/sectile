@@ -1,15 +1,15 @@
 <script setup lang="ts">
 
 const teams = [
-  { id: 'design', label: '디자인' },
-  { id: 'frontend', label: '프런트엔드' },
-  { id: 'backend', label: '백엔드' },
+  { value: 'design', label: '디자인' },
+  { value: 'frontend', label: '프런트엔드' },
+  { value: 'backend', label: '백엔드' },
 ]
 </script>
 
 <template>
   <UICombobox
-    :items="teams"
+    :options="teams"
     label="팀 이름"
     placeholder="팀 이름 검색"
     default-input-value="마케팅"

@@ -611,12 +611,25 @@ test('standalone inputs and selection controls expose their label', async () => 
   const listbox = await render(UIListbox, { label: 'Environment', options: [{ value: 'prod', label: 'Production' }] })
   assert.match(listbox, /<[^>]+role="listbox"[^>]*>/)
   assert.match(listbox, /aria-label="Environment"/)
-  const rating = await render(UIRating, { label: 'Satisfaction', items: ['1', '2', '3'] })
+  const rating = await render(UIRating, { label: 'Satisfaction', options: ['1', '2', '3'].map(value => ({ value, label: value })) })
   assert.match(rating, /aria-label="Satisfaction"/)
 })
 
+test('every control that picks a value takes its choices as required options, never items', async () => {
+  const { CheckboxGroup, RadioGroup, ToggleGroup } = await import('@sectile/opus')
+  const choiceControls = { CheckboxGroup, Combobox: UICombobox, Listbox: UIListbox, RadioGroup, Rating: UIRating, Select: UISelect, ToggleGroup }
+  const common = { label: 'Choice', open: true, defaultOpen: true }
+  for (const [name, component] of Object.entries(choiceControls)) {
+    const withOptions = await render(component, { ...common, options: [{ value: 'alpha', label: 'Alpha label' }] })
+    assert.match(withOptions, name === 'Rating' ? /aria-label="Alpha label"/ : /Alpha label/, `${name} renders its options`)
+    // The string-array form has no meaning any more: it renders nothing or fails, never a choice.
+    const withItems = await render(component, { ...common, items: ['beta'] }).catch(() => '')
+    assert.doesNotMatch(withItems, /beta/, `${name} ignores items`)
+  }
+})
+
 test('composed fields size the visible input and its clear-button frame together', async () => {
-  const combobox = renderedElements(await render(UICombobox, { id: 'environment', items: [], clearable: true, size: 'sm' }))
+  const combobox = renderedElements(await render(UICombobox, { id: 'environment', options: [], clearable: true, size: 'sm' }))
   const search = combobox.find(({ tag, attrs }) => tag === 'input' && attrs.get('id') === 'environment')
   assert.equal(search?.attrs.get('data-opus-control-size'), 'sm')
   assert.equal(search.parent?.attrs.get('data-opus-control-size'), 'sm')

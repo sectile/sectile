@@ -10,7 +10,7 @@ const { loadCities } = defineProps<{
 const status = defineModel<'loading' | 'ready' | 'empty' | 'failed'>('status', { default: 'loading' })
 
 const query = ref('')
-const items = shallowRef<{ id: string; label: string }[]>([])
+const options = shallowRef<{ value: string; label: string }[]>([])
 
 // A newer query aborts the request still waiting, so only the last answer is shown.
 watch(query, async (value, _, onCleanup) => {
@@ -20,11 +20,11 @@ watch(query, async (value, _, onCleanup) => {
   try {
     const cities = await loadCities(value, { signal: controller.signal })
     const matcher = createTextMatcher(value)
-    items.value = cities.filter(name => matcher.test(name)).map(name => ({ id: name, label: name }))
-    status.value = items.value.length ? 'ready' : 'empty'
+    options.value = cities.filter(name => matcher.test(name)).map(name => ({ value: name, label: name }))
+    status.value = options.value.length ? 'ready' : 'empty'
   } catch {
     if (controller.signal.aborted) return
-    items.value = []
+    options.value = []
     status.value = 'failed'
   }
 }, { immediate: true })
@@ -33,7 +33,7 @@ watch(query, async (value, _, onCleanup) => {
 <template>
   <UICombobox
     v-model:input-value="query"
-    :items="status === 'ready' ? items : []"
+    :options="status === 'ready' ? options : []"
     :matches="false"
     label="도시 검색"
     placeholder="도시 입력"

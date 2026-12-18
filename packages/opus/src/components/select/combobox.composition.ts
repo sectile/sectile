@@ -14,6 +14,7 @@ import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/cont
 import { useMessages } from '../shared/opus.messages'
 import UIItemIcon from '../shared/UIItemIcon.vue'
 import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
+import type { SelectionOption } from '../selection/selection-options'
 import { selectMessages } from './select.messages'
 
 const SearchInput = withClearableControl(ComboboxInput, 'input')
@@ -21,20 +22,20 @@ const CustomEditor = withClearableControl(ComboboxEditor, 'input')
 const Suggestions = withAnimatedOverlayPart(ComboboxContent)
 
 type Instance = InstanceType<typeof ComboboxRoot>
-type ComboboxItemOption = ComboboxRootProps['items'][number] & { readonly icon?: Component }
+type ComboboxOption = Pick<SelectionOption, 'value' | 'label' | 'icon'>
 type ComboboxMatches = boolean | NonNullable<NonNullable<ComboboxRootProps['policies']>['matches']>
 type DefaultProps = { id?: string; name?: string; form?: string; required?: boolean; placeholder?: string; emptyLabel?: string; size?: ControlSize; matches?: ComboboxMatches; unmountOnExit?: boolean }
 type ComboboxSlots = { editor?(state: { size: ControlSize }): VNodeChild }
 type ComboboxWithDefaults = new () => Omit<Instance, '$props' | '$slots'> & {
   $props: Omit<Instance['$props'], 'items' | 'asChild'>
-    & DefaultProps & { items: readonly ComboboxItemOption[] }
+    & DefaultProps & { options: readonly ComboboxOption[] }
   $slots: ComboboxSlots
 }
 
 export const ComboboxComposition = defineComponent({
   inheritAttrs: false,
   props: {
-    items: { type: Array as PropType<readonly ComboboxItemOption[]>, required: true },
+    options: { type: Array as PropType<readonly ComboboxOption[]>, required: true },
     id: String, name: String, form: String, required: { type: Boolean, default: undefined },
     placeholder: String, emptyLabel: String,
     matches: { type: [Boolean, Function] as PropType<ComboboxMatches>, default: true },
@@ -49,7 +50,8 @@ export const ComboboxComposition = defineComponent({
   slots: Object as SlotsType<ComboboxSlots>,
   setup(props, { attrs, emit, slots }) {
     const messages = useMessages('select', selectMessages)
-    const itemsByID = computed(() => new Map(props.items.map(item => [item.id, item])))
+    const optionsByValue = computed(() => new Map(props.options.map(option => [option.value, option])))
+    const items = computed(() => props.options.map(({ value, label }) => ({ id: value, label })))
     const popup = useControlValue(() => props.open, props.defaultOpen, value => emit('update:open', value))
     const clear = useFieldClear()
     provideFormControlReset(() => {
@@ -63,7 +65,7 @@ export const ComboboxComposition = defineComponent({
       return {
         ...props.policies,
         matches(label: string, query: string, id: string) {
-          const selectedLabel = slots.editor || props.modelValue == null ? undefined : itemsByID.value.get(props.modelValue)?.label
+          const selectedLabel = slots.editor || props.modelValue == null ? undefined : optionsByValue.value.get(props.modelValue)?.label
           return matches(label, query === selectedLabel ? '' : query, id)
         },
       }
@@ -82,7 +84,7 @@ export const ComboboxComposition = defineComponent({
         open: popup.value.value,
         'onUpdate:open': popup.set,
         asChild: false,
-        items: props.items,
+        items: items.value,
       }, {
         default: (state: ComboboxRootSlotProps) => {
           const editorAttrs = {
@@ -97,7 +99,7 @@ export const ComboboxComposition = defineComponent({
             h(Suggestions, { unmountOnExit: props.unmountOnExit, contentOpen: state.open }, () => [
               h(ComboboxResults, null, {
                 default: ({ items }: ComboboxResultsSlotProps) => items.map(({ id, label }) => {
-                  const icon = itemsByID.value.get(id)?.icon
+                  const icon = optionsByValue.value.get(id)?.icon
                   return h(ComboboxItem, { key: id, value: id }, {
                     default: ({ selected }: ComboboxItemSlotProps) => [
                       icon && h(UIItemIcon, { icon }), label,

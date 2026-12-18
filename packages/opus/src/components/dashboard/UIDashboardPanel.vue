@@ -9,7 +9,7 @@ const panelRecipe = defineRecipe({
     footer: { class: 'opus-dashboard-panel__footer' },
   },
   variants: {
-    surface: attributeVariants('root', ['data-variant'], ['plain', 'outlined', 'subtle']),
+    surface: attributeVariants('root', ['data-variant'], ['plain', 'outline', 'subtle']),
     header: { sticky: { header: { 'data-sticky': 'true' } } },
     footer: { floating: { footer: { 'data-floating': '' } } },
     scrolling: { body: { root: { 'data-scroll': 'body' } } },
@@ -19,7 +19,7 @@ const panelRecipe = defineRecipe({
 const props = withDefaults(
   defineProps<{
     as?: 'div' | 'main' | 'section' | 'article' | 'aside'
-    variant?: 'plain' | 'outlined' | 'subtle'
+    variant?: 'plain' | 'outline' | 'subtle'
     stickyHeader?: boolean
     floatingFooter?: boolean
     scrollLabel?: string
@@ -68,7 +68,7 @@ const styles = computed(() => panelRecipe({
   background: var(--opus-dashboard-panel-background, var(--opus-dashboard-panel-surface));
 }
 
-.opus-dashboard-panel[data-variant="outlined"] {
+.opus-dashboard-panel[data-variant="outline"] {
   border: 1px solid var(--opus-color-divider);
   border-radius: var(--opus-panel-radius);
 }

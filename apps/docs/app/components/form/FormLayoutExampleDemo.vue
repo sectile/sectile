@@ -17,7 +17,7 @@ const fieldSize = computed(() => controlSizes.find(size => size === selectedSize
 
 const channels = [{ value: 'email', label: '이메일' }, { value: 'chat', label: '채팅' }]
 
-const channelItems = channels.map(({ value, label }) => ({ id: value, label }))
+const ratings = ['1', '2', '3', '4', '5'].map(value => ({ value, label: `${value}점` }))
 
 const locations = [
   { id: 'kr', parentID: null, label: '대한민국' },
@@ -118,7 +118,7 @@ const { bindings: textForm } = defineFormHandlers({
           :thumbs="['최솟값', '최댓값']" :get-thumb-label="thumb => thumb" />
       </UIFormField>
       <UIFormField name="rating" label="만족도">
-        <UIRating :size="fieldSize" :items="['1', '2', '3', '4', '5']" />
+        <UIRating :size="fieldSize" :options="ratings" />
       </UIFormField>
     </template>
 
@@ -151,7 +151,7 @@ const { bindings: textForm } = defineFormHandlers({
         <UIListbox :size="fieldSize" :options="channels" />
       </UIFormField>
       <UIFormField name="searchChannel" label="채널 검색">
-        <UICombobox :size="fieldSize" :items="channelItems" placeholder="이름으로 검색" clearable />
+        <UICombobox :size="fieldSize" :options="channels" placeholder="이름으로 검색" clearable />
       </UIFormField>
       <UIFormField name="baseRegion" label="목록에서 지역 선택">
         <UICascadeSelect inline :size="fieldSize" :nodes="locations" default-value="seoul" :column-labels="['국가', '도시']" />

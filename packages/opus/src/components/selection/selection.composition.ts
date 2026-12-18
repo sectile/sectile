@@ -16,8 +16,7 @@ type Option = Pick<SelectionOption, 'value' | 'label' | 'icon' | 'disabled'>
 type SelectionRoot = typeof CheckboxGroupRoot | typeof ListboxRoot | typeof ToggleGroupRoot
 type WithOptions<Root extends SelectionRoot> = new () => Omit<InstanceType<Root>, '$props' | '$slots'> & {
   $props: Omit<InstanceType<Root>['$props'], 'items' | 'asChild'> & {
-    items?: readonly string[]
-    options?: readonly Option[]
+    options: readonly Option[]
     label?: string
     size?: ControlSize
   } & (Root extends typeof ListboxRoot ? { indicatorIcon?: Component } : object)
@@ -31,7 +30,7 @@ function withOptions<Root extends SelectionRoot>(
     inheritAttrs: false,
     ...inheritFormComponentMetadata(root),
     props: {
-      options: Array as PropType<readonly Option[]>,
+      options: { type: Array as PropType<readonly Option[]>, required: true },
       label: String,
       size: controlSizeProp,
       indicatorIcon: [Object, Function] as PropType<Component>,
@@ -53,9 +52,8 @@ function withOptions<Root extends SelectionRoot>(
         focus: 'button:not(:disabled), [tabindex="0"]',
       }) : undefined
       return () => {
-        const suppliedItems = attrs['items'] as readonly string[] | undefined
-        const options = props.options ?? suppliedItems?.map(value => ({ value, label: value })) ?? []
-        const items = props.options?.map(option => option.value) ?? suppliedItems ?? []
+        const options = props.options
+        const items = options.map(option => option.value)
         // The root's highlight event reaches the author unchanged.
         const bindings: Record<string, unknown> = {
           ...attrs,
@@ -82,15 +80,15 @@ function withOptions<Root extends SelectionRoot>(
           },
         }
 
-        if (props.options && root !== CheckboxGroupRoot) {
+        if (root !== CheckboxGroupRoot) {
           const disabled = (attrs['disabledItems'] ?? attrs['disabled-items']) as readonly string[] | undefined
-          const disabledOptions = props.options.filter(option => option.disabled).map(option => option.value)
+          const disabledOptions = options.filter(option => option.disabled).map(option => option.value)
           delete bindings['disabled-items']
           Object.assign(bindings, {
             disabledItems: [...new Set([...(disabled ?? []), ...disabledOptions])],
           })
         }
-        if (props.options && root === ListboxRoot && !attrs['textValue'] && !attrs['text-value']) {
+        if (root === ListboxRoot && !attrs['textValue'] && !attrs['text-value']) {
           Object.assign(bindings, { textValue: (value: string) => labels.get(value)?.label ?? value })
         }
 

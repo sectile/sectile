@@ -1,7 +1,7 @@
 <script setup lang="ts">
-const items = ['왼쪽', '가운데', '오른쪽']
+const options = ['왼쪽', '가운데', '오른쪽'].map(value => ({ value, label: value }))
 </script>
 
 <template>
-  <UIToggleGroup orientation="vertical" :items="items" label="텍스트 정렬" />
+  <UIToggleGroup orientation="vertical" :options="options" label="텍스트 정렬" />
 </template>
