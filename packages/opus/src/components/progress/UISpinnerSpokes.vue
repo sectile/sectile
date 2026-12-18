@@ -29,33 +29,35 @@
   border-radius: var(--opus-radius-sm);
   background: currentColor;
   content: "";
-  opacity: 0.55;
   translate: -50% 0;
-  scale: 1 0.45;
   transform-origin: center bottom;
-  animation: opus-spinner-spoke-pulse 960ms var(--opus-spinner-ease) infinite;
+
+  /* The still form, shown when `--opus-motion-standard` is 0s: the pulse has no length and does not run. */
+  opacity: 0.72;
+  scale: 1 0.55;
+
+  /* 960ms at the default 220ms standard motion. */
+  animation: opus-spinner-spoke-pulse calc(var(--opus-motion-standard) * 960 / 220) var(--opus-spinner-ease) infinite;
   animation-delay: calc((var(--opus-spinner-segment) - 7) * var(--opus-spinner-stagger));
 }
 
-@keyframes opus-spinner-spoke-pulse {
-  50% {
-    opacity: 1;
-    scale: 1;
-  }
+.opus-spinner-spokes__segment:nth-child(odd)::before {
+  scale: 1 0.75;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .opus-spinner-spokes__segment::before {
-    opacity: 0.72;
-    scale: 1 0.55;
-    animation: none;
+.opus-spinner-spokes__segment:is(:nth-child(3), :nth-child(7))::before {
+  scale: 1;
+}
+
+@keyframes opus-spinner-spoke-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    scale: 1 0.45;
   }
 
-  .opus-spinner-spokes__segment:nth-child(odd)::before {
-    scale: 1 0.75;
-  }
-
-  .opus-spinner-spokes__segment:is(:nth-child(3), :nth-child(7))::before {
+  50% {
+    opacity: 1;
     scale: 1;
   }
 }

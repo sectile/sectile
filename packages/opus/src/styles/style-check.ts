@@ -72,6 +72,37 @@ function groupOf(property: string): StyleTokenKind | undefined {
   return undefined
 }
 
+const timeUnits = new Set(['s', 'ms'])
+const timeFunctions = new Set(['calc', 'min', 'max', 'clamp'])
+
+function isMotionToken(node: ReturnType<typeof parseValue>['nodes'][number]) {
+  return node.type === 'function' && node.value.toLowerCase() === 'var'
+    && Boolean(node.nodes[0]?.value.startsWith('--opus-motion-'))
+}
+
+/**
+ * The first non-zero time written without `--opus-motion-*` in the duration of a transition or animation. Setting both
+ * motion tokens to 0s must stop every Opus animation, so a length of time comes from them. A shorthand names its
+ * duration first and its delay second; the delay is not a length of motion.
+ */
+function findMotionLiteral(nodes: ReturnType<typeof parseValue>['nodes'], longhand: boolean) {
+  let durationSeen = false
+  for (const node of nodes) {
+    if (node.type === 'div' && node.value === ',') { durationSeen = false; continue }
+    if (isMotionToken(node)) { durationSeen = true; continue }
+    const unit = node.type === 'word' ? parseValue.unit(node.value) : false
+    const literal = unit !== false && timeUnits.has(unit.unit.toLowerCase())
+    const derived = node.type === 'function' && timeFunctions.has(node.value.toLowerCase())
+    if (!literal && !derived) continue
+    if (durationSeen && !longhand) continue
+    durationSeen = true
+    if (derived) {
+      if (!parseValue.stringify(node).includes('--opus-motion-') && /\d(?:ms|s)\b/i.test(parseValue.stringify(node))) return node
+    } else if (Number.parseFloat(node.value) !== 0) return node
+  }
+  return undefined
+}
+
 function ownership(selector: string) {
   const targets = selector.replace(/:(?:has|not)\((?:[^()]|\([^()]*\))*\)/gi, '')
   const attrs = [...targets.matchAll(/\[data-opus-style-role\s*=\s*["']?([\w-]+)/gi)].map(match => match[1])
@@ -148,6 +179,12 @@ export function checkStyleSource(source: string, file: string, options: StyleChe
             /\.opus-|\[(?:data-scope|data-part|data-opus-style-role|role|tabindex)\b|(?:^|[\s>+~(,])(?:a|button|summary|input|select|textarea)(?=$|[^\w-])/i.test(subject)) ?? false
           if (alone && covered && !declaration.important && !unreached) {
             at('redundant-feedback-transition', 'The base rule in interaction.css already fades fill, ink, border and shadow here. Remove this declaration.')
+          }
+        }
+        if (options.library && /^(?:transition|animation)(?:-duration)?$/.test(prop)) {
+          const literal = findMotionLiteral(parseValue(value).nodes, prop.endsWith('-duration'))
+          if (literal) {
+            at('motion-duration', `${parseValue.stringify(literal)} is a fixed length of motion. Take it from var(--opus-motion-standard) or var(--opus-motion-fast), for example calc(var(--opus-motion-standard) * 4), so that setting them to 0s stops it.`)
           }
         }
         const slots = ownership(selector)

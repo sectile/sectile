@@ -58,6 +58,20 @@ test('interaction feedback transitions come from one shared definition', () => {
   assert.deepEqual(issues.filter(issue => issue.rule === 'redundant-feedback-transition').map(({ line }) => line), [4])
 })
 
+test('a transition or animation takes its length from the motion tokens', () => {
+  const issues = checkStyleSource(`.a { animation: spin 1.4s linear infinite; }
+  .b { animation: spin calc(var(--opus-motion-standard) * 1400 / 220) linear infinite; }
+  .c { transition: opacity var(--opus-motion-fast) ease 300ms; }
+  .d { transition-duration: 0s; }
+  .e { animation-duration: 500ms; }
+  .f { animation: spin calc(100ms * 3) linear; }
+  .g { transition: color var(--opus-motion-fast), opacity 2s; }
+  .h { --opus-chart-enter-duration: 720ms; }`, 'motion.css', { library: true })
+  // A delay, a zero length and a length read by script are not lengths of motion.
+  assert.deepEqual(issues.filter(issue => issue.rule === 'motion-duration').map(({ line }) => line), [1, 5, 6, 7])
+  assert.equal(checkStyleSource('.a { animation: spin 1.4s linear infinite; }', 'motion.css').length, 0)
+})
+
 test('the shared feedback transition alone is redundant unless it overrides or reaches what the base rule cannot', () => {
   const issues = checkStyleSource(`.opus-a { transition: var(--opus-transition-feedback); }
   .opus-b { transition: var(--opus-transition-feedback) !important; }

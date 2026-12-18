@@ -16,8 +16,9 @@
 }
 
 .opus-spinner-arc {
-  --opus-spinner-arc-start: 0deg;
-  --opus-spinner-arc-sweep: 52deg;
+  /* The still form, shown when `--opus-motion-standard` is 0s: the animations have no length and do not run. */
+  --opus-spinner-arc-start: 35deg;
+  --opus-spinner-arc-sweep: 112deg;
 
   border-radius: 50%;
   background: conic-gradient(
@@ -26,9 +27,10 @@
     transparent 0
   );
   mask: radial-gradient(farthest-side, transparent 80%, #000 89%);
+  /* 1.1s and 1.8s at the default 220ms standard motion. */
   animation:
-    opus-spinner-arc-spin 1.1s linear infinite,
-    opus-spinner-arc-trim 1.8s var(--opus-spinner-ease) infinite;
+    opus-spinner-arc-spin calc(var(--opus-motion-standard) * 1100 / 220) linear infinite,
+    opus-spinner-arc-trim calc(var(--opus-motion-standard) * 1800 / 220) var(--opus-spinner-ease) infinite;
 }
 
 @keyframes opus-spinner-arc-spin {
@@ -38,6 +40,11 @@
 }
 
 @keyframes opus-spinner-arc-trim {
+  0% {
+    --opus-spinner-arc-start: 0deg;
+    --opus-spinner-arc-sweep: 52deg;
+  }
+
   50% {
     --opus-spinner-arc-start: 82deg;
     --opus-spinner-arc-sweep: 278deg;
@@ -46,15 +53,6 @@
   to {
     --opus-spinner-arc-start: 360deg;
     --opus-spinner-arc-sweep: 52deg;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .opus-spinner-arc {
-    --opus-spinner-arc-start: 35deg;
-    --opus-spinner-arc-sweep: 112deg;
-
-    animation: none;
   }
 }
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useHostDirection } from '@sectile/vue/host-provider'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch, type VNodeChild } from 'vue'
+import { isMotionEnabled } from '../../styles/css-duration'
 import { createResizeTargets } from '../../utils/element-resize'
 import { useScrollArea } from '../scroll/scroll-area.controller'
 import { controlRecipe, type ControlSize } from '../shared/control.style'
@@ -76,8 +77,8 @@ function reveal() {
 
 function showMore(step: -1 | 1) {
   const { width, height } = area.state.value
-  // A reader who asks for less motion gets the jump without the glide.
-  const behavior = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+  // Less motion, from the reader or the author, gets the jump without the glide.
+  const behavior = strip.value && !isMotionEnabled(strip.value) ? 'instant' : 'smooth'
   if (vertical.value) area.scrollBy({ top: step * height * 0.75, behavior })
   else area.scrollBy({ left: step * (rtl.value ? -1 : 1) * width * 0.75, behavior })
 }

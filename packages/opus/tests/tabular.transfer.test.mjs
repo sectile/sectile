@@ -14,6 +14,7 @@ Object.assign(globalThis, {
   MutationObserver: window.MutationObserver, HTMLTableCellElement: window.HTMLTableCellElement,
   HTMLTableElement: window.HTMLTableElement, HTMLTableRowElement: window.HTMLTableRowElement,
   HTMLTableSectionElement: window.HTMLTableSectionElement, ResizeObserver: window.ResizeObserver,
+  getComputedStyle: window.getComputedStyle.bind(window),
 })
 const downloads = []
 URL.createObjectURL = () => 'blob:test'
@@ -106,6 +107,21 @@ test('the copy button reports its outcome and hides its text on request', async 
   assert.equal(errors[0].reason, 'no-cell', 'the reason says that no cell was chosen')
   assert.equal(container.querySelector('[role="status"]').classList.contains('opus-tabular-visually-hidden'), true)
   assert.equal(container.querySelector('[role="status"]').textContent, 'Choose a cell to copy first.')
+})
+
+test('an outcome is marked still when the motion token is 0s, because a zero-length fade would end hidden', async t => {
+  const original = globalThis.getComputedStyle
+  let token = '0s'
+  globalThis.getComputedStyle = () => ({ getPropertyValue: name => name === '--opus-motion-standard' ? token : '' })
+  t.after(() => { globalThis.getComputedStyle = original })
+  const container = mount(t, () => h(TabularCopyButton, { controller: { getProjection: () => ({ cellRange: null, cursor: { current: null } }) } }))
+  container.querySelector('button').click()
+  await settle()
+  assert.equal(container.querySelector('[data-kind]').hasAttribute('data-still'), true)
+  token = '220ms'
+  container.querySelector('button').click()
+  await settle()
+  assert.equal(container.querySelector('[data-kind]').hasAttribute('data-still'), false)
 })
 
 test('a copy the browser refuses reports the clipboard as its reason', async t => {

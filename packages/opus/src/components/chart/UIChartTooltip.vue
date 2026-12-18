@@ -18,7 +18,7 @@ import { chartEmphasisKey } from './chart-emphasis'
 import { chartMessages } from './chart.messages'
 import { useChartFormats } from './chart-format'
 import { useMessages } from '../shared/opus.messages'
-import { prefersReducedMotion } from '../../utils/reduced-motion'
+import { isMotionEnabled } from '../../styles/css-duration'
 
 const props = defineProps<{
   scope: ChartRootSlotProps
@@ -275,7 +275,7 @@ function positionTooltip() {
   // Keep the scale pivot steady through an interrupted entrance or exit.
   if (!continuing) transformOrigin = origin
   const next = { x: left + x, y: top + y, width, height }
-  if (!continuing || !presented || prefersReducedMotion(host.ownerDocument)) {
+  if (!continuing || !presented || !isMotionEnabled(host)) {
     stopFollow()
     presented = followTarget = next
     presentGeometry()

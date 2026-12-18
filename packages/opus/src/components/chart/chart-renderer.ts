@@ -12,7 +12,7 @@ import {
   type ChartRadialGuideLayout,
 } from '@sectile/chart/projection'
 import type { ChartRootProps, ChartRootSlotProps } from '@sectile/vue/chart'
-import { readCssDuration } from '../../styles/css-duration'
+import { isMotionEnabled, readCssDuration } from '../../styles/css-duration'
 import { observeElementIntersection } from '../../utils/element-intersection'
 import { observeReducedMotion, prefersReducedMotion } from '../../utils/reduced-motion'
 import {
@@ -201,6 +201,7 @@ function readChartPaintStyle(canvas: HTMLCanvasElement, projection: ChartPaintFr
   const ink = (value: string | undefined, fallback: string) => (value && inks.get(value)) || fallback
   const options = configuration?.options
   const textHeight = chartStyleNumber(options?.axis?.fontSize, Number.parseFloat(css.fontSize))
+  const motion = readCssDuration(css, '--opus-motion-standard') !== 0
   return {
     kind: canvas.closest('[data-scope="chart"][data-part="root"]')?.getAttribute('data-opus-chart-kind'),
     palette,
@@ -229,11 +230,13 @@ function readChartPaintStyle(canvas: HTMLCanvasElement, projection: ChartPaintFr
     histogram: read('--opus-chart-adjoining-bars') === '1',
     rise: read('--opus-chart-rise'),
     fall: read('--opus-chart-fall'),
+    // `--opus-motion-standard` at 0s turns every chart animation off, as it does for the rest of Opus.
+    motion,
     duration: {
-      '--opus-chart-enter-duration': readCssDuration(css, '--opus-chart-enter-duration'),
-      '--opus-chart-update-duration': readCssDuration(css, '--opus-chart-update-duration'),
-      '--opus-chart-leave-duration': readCssDuration(css, '--opus-chart-leave-duration'),
-      '--opus-chart-category-duration': readCssDuration(css, '--opus-chart-category-duration'),
+      '--opus-chart-enter-duration': motion ? readCssDuration(css, '--opus-chart-enter-duration') : 0,
+      '--opus-chart-update-duration': motion ? readCssDuration(css, '--opus-chart-update-duration') : 0,
+      '--opus-chart-leave-duration': motion ? readCssDuration(css, '--opus-chart-leave-duration') : 0,
+      '--opus-chart-category-duration': motion ? readCssDuration(css, '--opus-chart-category-duration') : 0,
     },
   }
 }
@@ -1205,7 +1208,7 @@ export function createUIChartRenderer(
   function advanceBand(target: ChartEmphasisBand | undefined, now: number) {
     const elapsed = Math.min(64, Math.max(0, now - bandTime))
     bandTime = now
-    const reduced = !canvas || prefersReducedMotion(canvas.ownerDocument)
+    const reduced = !canvas || prefersReducedMotion(canvas.ownerDocument) || style?.motion === false
     let settled = true
     if (target) {
       if (!band || bandOpacity <= 0 || reduced) band = target
@@ -1343,7 +1346,7 @@ export function createUIChartRenderer(
     const focusSeries = paintedSeries.length < 2 ? undefined
       : pointedSeries !== undefined && paintedSeries.includes(pointedSeries) ? pointedSeries
         : chartDatumSeries(projection, focusedDatum)
-    if (recede.set(focusSeries, paintedSeries, now, !prefersReducedMotion(canvas.ownerDocument))) {
+    if (recede.set(focusSeries, paintedSeries, now, !prefersReducedMotion(canvas.ownerDocument) && style?.motion !== false)) {
       emphasis?.onFocusChange?.(focusSeries)
       scheduleRecede()
     }
@@ -1772,7 +1775,7 @@ export function createUIChartRenderer(
     }
     if (paintMarkMotion(projection, appearanceChanged)) return
     const view = canvas.ownerDocument.defaultView
-    const animate = shouldAnimate() && view && !prefersReducedMotion(canvas.ownerDocument)
+    const animate = shouldAnimate() && view && isMotionEnabled(canvas)
 
     // An axis-only change can keep Sectile's data generation unchanged.
     const geometryChanged = animate && !directViewChange && (previousTarget?.generation !== projection.generation

@@ -6,6 +6,7 @@ import { effectScope } from 'vue'
 test('scrolling to a descendant uses layout pixels in scaled and RTL scrollports', t => {
   const calls = []
   const motion = { matches: false }
+  let standardMotion = ''
   const document = { defaultView: { matchMedia: () => motion } }
   let direction = 'ltr'
   const scroller = Object.assign(new EventTarget(), {
@@ -25,7 +26,11 @@ test('scrolling to a descendant uses layout pixels in scaled and RTL scrollports
     observe() {}
     disconnect() {}
   }
-  const globals = { ResizeObserver: Observer, MutationObserver: Observer, getComputedStyle: () => ({ direction }) }
+  const globals = {
+    ResizeObserver: Observer,
+    MutationObserver: Observer,
+    getComputedStyle: () => ({ direction, getPropertyValue: name => name === '--opus-motion-standard' ? standardMotion : '' }),
+  }
   const descriptors = new Map(Object.keys(globals).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]))
   const scope = effectScope()
   t.after(() => {
@@ -46,4 +51,14 @@ test('scrolling to a descendant uses layout pixels in scaled and RTL scrollports
   motion.matches = true
   scroll.scrollToElement(target, { axis: 'horizontal', behavior: 'smooth' })
   assert.deepEqual(calls[1], { left: -60, top: 80, behavior: 'instant' })
+
+  // An author who sets the motion token to 0s gets the same jump as a reader who asks for less motion.
+  motion.matches = false
+  standardMotion = '0s'
+  scroll.scrollToElement(target, { axis: 'horizontal', behavior: 'smooth' })
+  assert.deepEqual(calls[2], { left: -60, top: 80, behavior: 'instant' })
+
+  standardMotion = '220ms'
+  scroll.scrollToElement(target, { axis: 'horizontal', behavior: 'smooth' })
+  assert.deepEqual(calls[3], { left: -60, top: 80, behavior: 'smooth' })
 })

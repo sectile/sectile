@@ -14,6 +14,7 @@ Object.assign(globalThis, {
   MutationObserver: window.MutationObserver, HTMLTableCellElement: window.HTMLTableCellElement,
   HTMLTableElement: window.HTMLTableElement, HTMLTableRowElement: window.HTMLTableRowElement,
   HTMLTableSectionElement: window.HTMLTableSectionElement, ResizeObserver: window.ResizeObserver,
+  getComputedStyle: window.getComputedStyle.bind(window),
 })
 const { createApp, h, nextTick, reactive, shallowRef } = await import('vue')
 const { DataTable, DataGrid, TabularColumnMenu, TabularExportMenu, TabularFilterPopover, TabularFilterSummary, createDataTableComponents, createTableData, useDataTable } = await import('@sectile/opus')

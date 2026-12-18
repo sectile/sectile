@@ -2,7 +2,8 @@
 import { DownloadIcon } from '../shared/icons'
 import { createTabularCSVExportAdapter, type TabularCSVExportResult, type TabularExportAdapter, type TabularExportOptions, type TabularExportScope } from '@sectile/tabular/interchange'
 import type { TabularResult } from '@sectile/tabular'
-import { computed, onScopeDispose, ref } from 'vue'
+import { computed, onScopeDispose, ref, useTemplateRef } from 'vue'
+import { isMotionEnabled } from '../../styles/css-duration'
 import UIButton from '../button/UIButton.vue'
 import { UIMenuButton } from '../menu/menu.composition'
 import { useMessages } from '../shared/opus.messages'
@@ -39,7 +40,8 @@ const emit = defineEmits<{
 const messages = useMessages('tabular', tabularMessages)
 const busy = ref(false)
 // Counts outcomes so the text appears anew, and replays its fade, on every export.
-const outcome = ref<{ readonly count: number; readonly text: string; readonly failed: boolean } | null>(null)
+const outcome = ref<{ readonly count: number; readonly text: string; readonly failed: boolean; readonly still: boolean } | null>(null)
+const outcomeHost = useTemplateRef('outcomeHost')
 let controller: AbortController | null = null
 let lastCount = 0
 // Leaving the page or removing the menu stops an export that is still reading rows.
@@ -61,7 +63,10 @@ async function run(id: string) {
   controller = new AbortController()
   busy.value = true
   outcome.value = null
-  const report = (text: string, failed: boolean) => { outcome.value = { count: (lastCount += 1), text, failed } }
+  // Without motion the result stays instead of fading out: a zero-length fade would end hidden.
+  const report = (text: string, failed: boolean) => {
+    outcome.value = { count: (lastCount += 1), text, failed, still: outcomeHost.value !== null && !isMotionEnabled(outcomeHost.value) }
+  }
   try {
     const result = await props.exporter(createTabularCSVExportAdapter(), { scope, signal: controller.signal })
     if (!result.ok) {
@@ -93,8 +98,8 @@ async function run(id: string) {
         </UIButton>
       </template>
     </UIMenuButton>
-    <span class="opus-tabular-export__outcome" :class="{ 'opus-tabular-visually-hidden': status === 'hidden' }" role="status">
-      <span v-if="outcome" :key="outcome.count" :data-kind="outcome.failed ? 'failed' : 'done'">{{ outcome.text }}</span>
+    <span ref="outcomeHost" class="opus-tabular-export__outcome" :class="{ 'opus-tabular-visually-hidden': status === 'hidden' }" role="status">
+      <span v-if="outcome" :key="outcome.count" :data-kind="outcome.failed ? 'failed' : 'done'" :data-still="outcome.still || undefined">{{ outcome.text }}</span>
     </span>
   </span>
 </template>
@@ -122,10 +127,9 @@ async function run(id: string) {
     color: var(--opus-color-danger);
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .opus-tabular-export__outcome > [data-kind="done"] {
-      animation: opus-tabular-outcome-fade 2.4s var(--opus-ease-out) forwards;
-    }
+  /* 2.4s at the default 220ms standard motion. Without motion the component marks the result `data-still`, which stays. */
+  .opus-tabular-export__outcome > [data-kind="done"]:not([data-still]) {
+    animation: opus-tabular-outcome-fade calc(var(--opus-motion-standard) * 2400 / 220) var(--opus-ease-out) forwards;
   }
 }
 </style>

@@ -1,4 +1,5 @@
-import { prefersReducedMotion } from '../../utils/reduced-motion'
+import { isMotionEnabled } from '../../styles/css-duration'
+import { observeReducedMotion } from '../../utils/reduced-motion'
 import { OVERFLOW_REVEAL_DELAY, overflowRevealDuration } from '../overflow-text/overflow-reveal'
 
 const CELL = '[data-part="cell"], [data-part="column-header"], [data-part="headerCell"]'
@@ -58,7 +59,7 @@ export function bindTabularOverflowReveal(root: Element): () => void {
     if (target === null || !cell.isConnected || target.querySelector(CONTROLS) !== null) return
     const hidden = target.scrollWidth - target.clientWidth
     if (hidden <= 1) return
-    if (prefersReducedMotion(root.ownerDocument)) {
+    if (!isMotionEnabled(target)) {
       const text = target.textContent?.trim() ?? ''
       if (text !== '' && !cell.hasAttribute('title')) {
         cell.setAttribute('title', text)
@@ -115,6 +116,11 @@ export function bindTabularOverflowReveal(root: Element): () => void {
     }
   }
 
+  // A zero-length fade that fills forwards ends hidden, so the saved outline needs to know the motion is off.
+  const markStill = (): void => { root.toggleAttribute('data-still', !isMotionEnabled(root)) }
+  markStill()
+  const unobserveMotion = observeReducedMotion(root.ownerDocument, markStill)
+
   const options = { passive: true } as const
   root.addEventListener('pointerover', over as EventListener, options)
   root.addEventListener('pointerout', out as EventListener, options)
@@ -122,6 +128,8 @@ export function bindTabularOverflowReveal(root: Element): () => void {
   root.addEventListener('focusout', focusOut as EventListener, options)
   return () => {
     stop()
+    unobserveMotion?.()
+    root.removeAttribute('data-still')
     root.removeEventListener('pointerover', over as EventListener)
     root.removeEventListener('pointerout', out as EventListener)
     root.removeEventListener('focusin', focusIn as EventListener)

@@ -21,30 +21,32 @@
   block-size: 80%;
   border-radius: var(--opus-radius-sm);
   background: currentColor;
-  opacity: 0.55;
+  /* The still form, shown when `--opus-motion-standard` is 0s: the pulse has no length and does not run. */
+  opacity: 0.72;
   scale: 1 0.35;
-  animation: opus-spinner-wave-pulse 900ms var(--opus-spinner-ease) infinite;
+
+  /* 900ms at the default 220ms standard motion. */
+  animation: opus-spinner-wave-pulse calc(var(--opus-motion-standard) * 900 / 220) var(--opus-spinner-ease) infinite;
   animation-delay: calc((var(--opus-spinner-bar) - 4) * var(--opus-spinner-stagger));
 }
 
-@keyframes opus-spinner-wave-pulse {
-  50% {
-    opacity: 1;
-    scale: 1;
-  }
+.opus-spinner-wave__bar:nth-child(even) {
+  scale: 1 0.65;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .opus-spinner-wave__bar {
-    opacity: 0.72;
-    animation: none;
+.opus-spinner-wave__bar:nth-child(3) {
+  scale: 1;
+}
+
+@keyframes opus-spinner-wave-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    scale: 1 0.35;
   }
 
-  .opus-spinner-wave__bar:nth-child(even) {
-    scale: 1 0.65;
-  }
-
-  .opus-spinner-wave__bar:nth-child(3) {
+  50% {
+    opacity: 1;
     scale: 1;
   }
 }

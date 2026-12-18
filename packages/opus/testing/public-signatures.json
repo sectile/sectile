@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "ae0af0cfaa05a3158b69a000a032b1e2aa343d9abafadac23ed39bd53ae415b1",
+  "fingerprint": "2ded676bb4f811dc493ade7dc5e5890b3c308057580c4f5c8f0205f41d2985b8",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -451,7 +451,7 @@
     },
     {
       "path": "dist/components/dashboard/UIDashboard.vue.d.ts",
-      "sha256": "9a4b2abf8fc7ee75d345fff9e924de0e2faf6042ec7ea958357a78c4e2c681dc"
+      "sha256": "4856b18981fb0e4f3523a897172cc6c1a4204f5f1e8419d3a00533c1f41eebf6"
     },
     {
       "path": "dist/components/dashboard/UIDashboardNavGroup.vue.d.ts",
@@ -911,7 +911,7 @@
     },
     {
       "path": "dist/components/select/UISelect.vue.d.ts",
-      "sha256": "4cea0988daf49f5720d7b3ae26025cef8401b8e46f9791081a8e587dbe995a11"
+      "sha256": "67d5e4e75fecd3f07cdb0eaef371ee07edf5a24270b948e50ae37b27b095dc18"
     },
     {
       "path": "dist/components/select/combobox.composition.d.ts",
@@ -971,7 +971,7 @@
     },
     {
       "path": "dist/components/shared/control.style.d.ts",
-      "sha256": "7222461491264883787786c1e42911e8e20718cda5f4cdd41bc8e91617e7160b"
+      "sha256": "978e93c72ad2b0af41ba49c0f19fdbbcbfd2d076eb7ff6aa2c567e6b8cd678fc"
     },
     {
       "path": "dist/components/shared/icons.d.ts",
@@ -1139,7 +1139,7 @@
     },
     {
       "path": "dist/components/tags-input/UITagsInput.vue.d.ts",
-      "sha256": "90abac9d9309ab988ec9a1eb8a4d5806214abdcc13c251e4ab751a9a6d9116f0"
+      "sha256": "ead9dee7343ed20eee373640f3a6a76e7f94dd63cfc906a271675924ef4d1c66"
     },
     {
       "path": "dist/components/tags-input/tags-input.messages.d.ts",

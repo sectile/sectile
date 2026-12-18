@@ -108,6 +108,23 @@ do not import `@lucide/vue` directly. Shared motion handles the position and
 size of an open overlay, and a surface composed by hand uses
 `OverlayMotionSurface`.
 
+Motion has one switch: `--opus-motion-standard`. Setting it and `--opus-motion-fast`
+to `0s` stops every Opus animation, transition and smooth scroll, and the
+operating system's reduced-motion preference does the same by zeroing both in the
+stylesheet. A transition or animation takes its length from them. A length written
+in a stylesheet is a multiple of `--opus-motion-standard`, in milliseconds at its
+default of 220ms, as in `calc(var(--opus-motion-standard) * 900 / 220)`; the style
+check rejects a fixed length. Code that animates reads the switch with
+`isMotionEnabled` from `styles/css-duration.ts` when the motion starts, never in a
+frame loop. At `0s` an indicator shows its still form from its base rule. A
+zero-length animation that fills `forwards` ends in its last keyframe, so a
+confirmation that fades out must not run it: the copy and export outcomes read the
+switch when they appear and mark themselves `data-still`, and then stay. A table
+reads it when it connects and when the reader's preference changes, marks its root
+`data-still`, and the saved outline of a cell stays. A countdown, a hold time and a debounce are not
+motion. Because the multiples follow the token, slowing `--opus-motion-standard`
+slows the indicators and fades with it.
+
 A field that refuses what was typed or pasted, such as a full tags input, does not
 draw a message for it. It calls `useNudge` from `components/shared/nudge.ts` and
 spreads the returned `attributes` onto the element that moves. The shared

@@ -46,29 +46,28 @@ defineSlots<{ value?(state: ProgressRootSlotProps): unknown }>()
   transition: inline-size var(--opus-motion-standard) var(--opus-ease-out);
 }
 
+/*
+ * The fill rests centered, which is its still form when `--opus-motion-standard` is 0s and the sweep has no length.
+ * The sweep runs from one side of the track to the other, measured from that centered position.
+ */
 .opus-progress__fill[data-status="indeterminate"] {
-  --opus-progress-from: -100%;
-  --opus-progress-to: 300%;
+  --opus-progress-from: -200%;
+  --opus-progress-to: 200%;
 
   inline-size: 33.333%;
-  animation: opus-progress-sweep 1.4s var(--opus-ease-out) infinite;
+  margin-inline: auto;
+  /* 1.4s at the default 220ms standard motion. */
+  animation: opus-progress-sweep calc(var(--opus-motion-standard) * 1400 / 220) var(--opus-ease-out) infinite;
 }
 
 .opus-progress__fill[data-status="indeterminate"]:dir(rtl) {
-  --opus-progress-from: 100%;
-  --opus-progress-to: -300%;
+  --opus-progress-from: 200%;
+  --opus-progress-to: -200%;
 }
 
 @keyframes opus-progress-sweep {
   from { transform: translateX(var(--opus-progress-from)); }
   to { transform: translateX(var(--opus-progress-to)); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .opus-progress__fill[data-status="indeterminate"] {
-    animation: none;
-    margin-inline: auto;
-  }
 }
 
 @media (forced-colors: active) {

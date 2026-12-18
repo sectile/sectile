@@ -397,28 +397,36 @@
     outline-offset: -2px;
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])
-      :where([data-part="cell"]):where([data-state="saved"]) {
-      animation: opus-tabular-saved-fade 2.4s var(--opus-ease-out) forwards;
-    }
+  /*
+   * The animations below take their length from `--opus-motion-standard`, written here in ms at its default of
+   * 220ms. At 0s, which is also what the reader's reduced-motion preference sets, the pulse and the shimmer do not
+   * run and a waiting value rests at its pending opacity. The saved outline fades with `forwards`, and a zero-length fade
+   * ends transparent, so the table marks its root `data-still` when motion is off and the outline then stays.
+   */
+  :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])
+    :where([data-part="cell"]):where([data-state="saved"]) {
+    animation: opus-tabular-saved-fade calc(var(--opus-motion-standard) * 2400 / 220) var(--opus-ease-out) forwards;
+  }
 
-    /* A value on its way breathes, which says "waiting" without a spinner in every cell. */
-    :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])
-      :where([data-part="cell"], [data-part="row"]):where([data-state="loading"], [data-state="saving"]) {
-      animation: opus-tabular-pulse 1.1s ease-in-out infinite alternate;
-    }
+  [data-still] :where([data-part="cell"]):where([data-state="saved"]) {
+    animation: none;
+  }
 
-    /* A pinned cell is opaque so scrolled cells never show through it; it breathes in its text, not its opacity. */
-    :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])
-      :where([data-part="cell"])[data-pinned]:where([data-state="loading"], [data-state="saving"]) {
-      animation-name: opus-tabular-pulse-text;
-    }
+  /* A value on its way breathes, which says "waiting" without a spinner in every cell. */
+  :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])
+    :where([data-part="cell"], [data-part="row"]):where([data-state="loading"], [data-state="saving"]) {
+    animation: opus-tabular-pulse calc(var(--opus-motion-standard) * 1100 / 220) ease-in-out infinite alternate;
+  }
 
-    :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])
-      :where([data-part="root"][data-state="refetching"]) :where([data-part="body"]) {
-      animation: opus-tabular-pulse 1.1s ease-in-out infinite alternate;
-    }
+  /* A pinned cell is opaque so scrolled cells never show through it; it breathes in its text, not its opacity. */
+  :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])
+    :where([data-part="cell"])[data-pinned]:where([data-state="loading"], [data-state="saving"]) {
+    animation-name: opus-tabular-pulse-text;
+  }
+
+  :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])
+    :where([data-part="root"][data-state="refetching"]) :where([data-part="body"]) {
+    animation: opus-tabular-pulse calc(var(--opus-motion-standard) * 1100 / 220) ease-in-out infinite alternate;
   }
 
   @keyframes opus-tabular-saved-fade {
@@ -445,10 +453,9 @@
     background: linear-gradient(90deg, var(--opus-color-surface-readonly), var(--opus-color-surface-hover), var(--opus-color-surface-readonly)) 0 0 / 200% 100%;
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .opus-tabular-gap {
-      animation: opus-tabular-shimmer 1.4s linear infinite;
-    }
+  .opus-tabular-gap {
+    /* 1.4s at the default 220ms standard motion; still at 0s. */
+    animation: opus-tabular-shimmer calc(var(--opus-motion-standard) * 1400 / 220) linear infinite;
   }
 
   @keyframes opus-tabular-shimmer {

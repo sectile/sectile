@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef, watch } from 'vue'
-import { observeReducedMotion, prefersReducedMotion } from '../../utils/reduced-motion'
+import { isMotionEnabled } from '../../styles/css-duration'
+import { observeReducedMotion } from '../../utils/reduced-motion'
 import { OVERFLOW_REVEAL_DELAY, overflowRevealDuration } from './overflow-reveal'
 
 const props = defineProps<{
@@ -64,7 +65,7 @@ watch([root, viewport, track, () => props.trigger, () => props.disabled], ([elem
   }
 
   const sync = () => {
-    const next = (hovered || focused) && !prefersReducedMotion(element.ownerDocument)
+    const next = (hovered || focused) && isMotionEnabled(element)
     if (active === next) return
 
     active = next

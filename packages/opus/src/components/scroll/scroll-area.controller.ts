@@ -1,6 +1,6 @@
 import { computed, readonly, ref, shallowRef, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import { clientRectToLocal, elementViewportFrame } from '../../utils/element-geometry'
-import { prefersReducedMotion } from '../../utils/reduced-motion'
+import { isMotionEnabled } from '../../styles/css-duration'
 
 export const scrollEdges = ['top', 'right', 'bottom', 'left'] as const
 export type ScrollEdge = typeof scrollEdges[number]
@@ -128,7 +128,7 @@ export function useScrollArea(target: ScrollElement, options: ScrollAreaOptions 
     const rtl = getComputedStyle(node).direction === 'rtl'
     const x = clampOffset(left ?? current.x, maxX) - (rtl ? maxX : 0)
     const y = clampOffset(top ?? current.y, current.scrollHeight - current.height)
-    const resolved = prefersReducedMotion(node.ownerDocument) ? 'instant' : behavior
+    const resolved = isMotionEnabled(node) ? behavior : 'instant'
     node.scrollTo({ left: x, top: y, ...(resolved === undefined ? {} : { behavior: resolved }) })
   }
 
