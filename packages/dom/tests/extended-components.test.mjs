@@ -228,6 +228,32 @@ test('DOM structured input facades expose complete state transitions', async () 
   assert.deepEqual(tags.getSnapshot().state.tags, ['terminal'])
 })
 
+test('DOM tags input removes the last tag at once for Backspace in the empty text input', () => {
+  const root = new FakeElement()
+  const input = new FakeElement()
+  const tags = createTagsInput({ root, input, defaultValue: ['dom', 'terminal'] })
+  let prevented = 0
+  const backspace = () => root.emit('keydown', { key: 'Backspace', target: input, preventDefault() { prevented += 1 } })
+
+  input.value = 'x'
+  input.emit('input', {})
+  backspace()
+  assert.deepEqual(tags.getSnapshot().state.tags, ['dom', 'terminal'])
+  assert.equal(prevented, 0)
+
+  input.value = ''
+  input.emit('input', {})
+  backspace()
+  assert.deepEqual(tags.getSnapshot().state.tags, ['dom'])
+  assert.equal(tags.getSnapshot().state.current, null)
+  backspace()
+  assert.deepEqual(tags.getSnapshot().state.tags, [])
+  const before = prevented
+  backspace()
+  assert.equal(prevented, before)
+  tags.disconnect()
+})
+
 test('DOM PIN input turns a paste into one fill of every cell from the focused one', async () => {
   const inputs = [new FakeElement(), new FakeElement(), new FakeElement(), new FakeElement()]
   const values = [], completed = []

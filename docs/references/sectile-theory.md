@@ -3915,7 +3915,7 @@ DOM은 셀마다 하나의 native input과 `maxLength=1`, `inputMode="numeric"` 
 
 Tags Input은 확정된 tag 목록, 아직 tag가 아닌 text `draft`, 현재 tag 위치로 이루어진다. 현재 위치가 `null`이면 text input이 focus를 가진다. tag는 비어 있지 않은 문자열이어야 한다. 중복과 최대 개수는 구성 단계가 아니라 추가할 때 검사한다.
 
-`add`는 draft를 정규화(기본값은 trim)한 뒤 빈 값, 중복(정확히 같은 문자열, `allowDuplicate`로 해제), 최대 개수를 이 순서로 검사한다. 통과하면 tag를 덧붙이고 draft를 비우고 추가 안내 명령을 내보낸다. 제거는 해당 tag를 빼고 현재 위치를 남은 범위 안으로 옮긴 뒤 제거 안내와 focus 명령을 내보낸다. tag 사이의 이동은 마지막 tag 다음을 input으로, input 이전을 마지막 tag로 잇는다.
+`add`는 draft를 정규화(기본값은 trim)한 뒤 빈 값, 중복(정확히 같은 문자열, `allowDuplicate`로 해제), 최대 개수를 이 순서로 검사한다. 통과하면 tag를 덧붙이고 draft를 비우고 추가 안내 명령을 내보낸다. 제거는 해당 tag를 빼고 현재 위치를 남은 범위 안으로 옮긴 뒤 제거 안내와 focus 명령을 내보낸다. 비어 있는 text input의 Backspace는 `remove-last`로, 마지막 tag를 바로 빼고 focus를 input에 둔 채 제거 안내만 내보낸다. tag가 하나도 없으면 거부한다. tag 사이의 이동은 마지막 tag 다음을 input으로, input 이전을 마지막 tag로 잇는다.
 
 DOM은 roving tabindex를 갖는 tag button, Enter와 쉼표 추가, Backspace와 Delete 제거, 읽기 방향에 따른 화살표, IME 처리를 소유한다. 추가와 제거 안내를 어떤 live region으로 읽을지는 host가 정한다. Terminal은 같은 사건을 text input, Enter와 쉼표, Backspace, 좌우 방향키로 번역한다. 제어 모드에서 tag 목록과 draft는 독립적으로 제어된다.
 

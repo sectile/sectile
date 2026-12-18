@@ -80,7 +80,7 @@ class TerminalTagsInputConnection implements TagsInputConnection {
       : input.key === 'backspace'
         ? state.draft.length > 0
           ? { type: 'input', value: state.draft.slice(0, -1) }
-          : state.current === null ? 'previous' : 'remove-current'
+          : state.current !== null ? 'remove-current' : state.tags.length > 0 ? 'remove-last' : null
         : input.key === 'left'
           ? 'previous'
           : input.key === 'right'

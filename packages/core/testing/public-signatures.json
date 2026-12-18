@@ -299,7 +299,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "5c0b2edc1207e451519004b8bfac50c3140ab37c03717b7641f9cdf0867a15f2",
+  "fingerprint": "0f9685c15c37d5d08f49a5c2a69cd4a365c5fca2ed8fac98d6ec16e29e0a93fb",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -643,7 +643,7 @@
     },
     {
       "path": "dist/tags-input.d.ts",
-      "sha256": "f5d5675f56cb4fc7bdc633c486a23ac03ff43ff80664e7d0e6cd2e827e7e81c5"
+      "sha256": "5e100418eac5c13f12eaa18be0f022664447db85cb7fb60a82bf52688f7ec969"
     },
     {
       "path": "dist/text-match.d.ts",

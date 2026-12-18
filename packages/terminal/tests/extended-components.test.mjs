@@ -104,8 +104,10 @@ test('terminal pin and tags inputs handle text, deletion, and completion', () =>
   tags.handleKeyboardInput({ key: 'enter' })
   assert.deepEqual(tags.getSnapshot().state.tags, ['dom', 'tui'])
   tags.handleKeyboardInput({ key: 'backspace' })
-  tags.handleKeyboardInput({ key: 'backspace' })
   assert.deepEqual(tags.getSnapshot().state.tags, ['dom'])
+  tags.handleKeyboardInput({ key: 'backspace' })
+  assert.deepEqual(tags.getSnapshot().state.tags, [])
+  assert.equal(tags.handleKeyboardInput({ key: 'backspace' }), false)
 })
 
 test('terminal extended facades keep navigation but reject read-only mutation', () => {

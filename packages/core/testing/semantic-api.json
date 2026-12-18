@@ -10,7 +10,7 @@
     "errorRemoved": "breaking"
   },
   "baseline": {
-    "publicSignatureFingerprint": "5c0b2edc1207e451519004b8bfac50c3140ab37c03717b7641f9cdf0867a15f2",
+    "publicSignatureFingerprint": "0f9685c15c37d5d08f49a5c2a69cd4a365c5fca2ed8fac98d6ec16e29e0a93fb",
     "subpaths": [
       ".",
       "./accordion",
@@ -564,7 +564,7 @@
     }
   ],
   "acceptance": {
-    "classification": "minor",
-    "reason": "The GridEdgeEvent type is exported from the grid-control subpath"
+    "classification": "type-change-reviewed",
+    "reason": "TagsInputEvent gains remove-last, which Backspace in the empty text input sends to remove the last tag and keep the focus in the input; the DOM and Terminal key mappings use it, and existing events are unchanged."
   }
 }

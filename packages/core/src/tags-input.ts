@@ -8,7 +8,7 @@ export interface TagsInputState { readonly tags: readonly string[]; readonly dra
  * `add-all` adds, in order, every value a single `add` would accept and skips the rest, so one
  * refused value does not block the others. The draft clears only when a value was added.
  */
-export type TagsInputEvent = { readonly type: 'input'; readonly value: string } | { readonly type: 'add'; readonly value?: string } | { readonly type: 'add-all'; readonly values: readonly string[] } | { readonly type: 'remove'; readonly index: number } | 'remove-current' | 'next' | 'previous' | 'focus-input' | { readonly type: 'focus-tag'; readonly index: number }
+export type TagsInputEvent = { readonly type: 'input'; readonly value: string } | { readonly type: 'add'; readonly value?: string } | { readonly type: 'add-all'; readonly values: readonly string[] } | { readonly type: 'remove'; readonly index: number } | 'remove-current' | 'remove-last' | 'next' | 'previous' | 'focus-input' | { readonly type: 'focus-tag'; readonly index: number }
 export type TagsInputCommand = { readonly type: 'focus-tag'; readonly index: number } | { readonly type: 'focus-input' } | { readonly type: 'announce-tag'; readonly action: 'added' | 'removed'; readonly value: string }
   | { readonly type: 'announce-tags'; readonly added: readonly string[]; readonly skipped: readonly string[] }
 export interface TagsInputPolicies { readonly maxTags?: number; readonly normalize?: (value: string) => string; readonly allowDuplicate?: boolean }
@@ -35,6 +35,12 @@ export function applyTagsInputEvent(state: TagsInputState, event: TagsInputEvent
   if (typeof event === 'object' && event.type === 'input') return typeof event.value === 'string' ? createMachineUpdate(Object.freeze({ tags: state.tags, draft: event.value, current: null })) : fail('transition-rejection', 'invalid-tags-input-draft', 'Tags input draft must be text.')
   if (typeof event === 'object' && event.type === 'add-all') return addAll(state, event.values, policies)
   if (typeof event === 'object' && event.type === 'add') { const normalize = policies.normalize ?? ((value: string) => value.trim()); const value = normalize(event.value ?? state.draft); if (value.length === 0) return fail('transition-rejection', 'empty-tag', 'Tags input cannot add an empty tag.'); if (policies.allowDuplicate !== true && state.tags.includes(value)) return fail('transition-rejection', 'duplicate-tag', 'Tags input does not allow duplicate tags by default.', { value }); if (policies.maxTags !== undefined && state.tags.length >= policies.maxTags) return fail('resource-rejection', 'max-tags-exceeded', 'Tags input reached its configured tag ceiling.', { maxTags: policies.maxTags }); return createMachineUpdate(Object.freeze({ tags: freezeArray([...state.tags, value]), draft: '', current: null }), [{ type: 'announce-tag', action: 'added', value }]) }
+  // `remove-last` is Backspace in the empty text input: it takes the last tag and leaves the focus in the input.
+  if (event === 'remove-last') {
+    if (state.tags.length === 0) return fail('transition-rejection', 'tags-input-index-outside-domain', 'Tags input removal requires an existing tag.')
+    const value = state.tags[state.tags.length - 1] ?? ''
+    return createMachineUpdate(Object.freeze({ tags: freezeArray(state.tags.slice(0, -1)), draft: state.draft, current: null }), [{ type: 'announce-tag', action: 'removed', value }])
+  }
   const index = event === 'remove-current' ? state.current : typeof event === 'object' && event.type === 'remove' ? event.index : null
   if (index === null || index < 0 || index >= state.tags.length) return fail('transition-rejection', 'tags-input-index-outside-domain', 'Tags input removal requires an existing tag.')
   const value = state.tags[index] ?? ''; const tags = state.tags.filter((_, candidate) => candidate !== index); const current = tags.length === 0 ? null : Math.min(index, tags.length - 1)
