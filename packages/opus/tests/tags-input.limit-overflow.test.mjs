@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import test, { after } from 'node:test'
 import { Window } from 'happy-dom'
 
@@ -31,29 +32,39 @@ async function mount(t, props) {
   return { tags, root: container.querySelector('.opus-tags-input'), container }
 }
 
-test('a full tags input closes its input and shows the count in its place', async t => {
+test('a full tags input closes its input and nudges the field when typing is refused', async t => {
   const { tags, root, container } = await mount(t, { maxTags: 2 })
   assert.equal(root.hasAttribute('data-full'), false)
+  // No count or other text is drawn for the limit.
   assert.equal(container.querySelector('.opus-tags-input__limit'), null)
 
   tags.value = ['alpha', 'beta']
   await drain()
   assert.equal(root.hasAttribute('data-full'), true)
-  assert.equal(container.querySelector('.opus-tags-input__limit')?.textContent, '2 / 2')
+  assert.equal(container.querySelector('.opus-tags-input__limit'), null)
+  assert.equal(root.hasAttribute('data-limit-hit'), false)
 
   const input = container.querySelector('[data-scope="tags-input"][data-part="input"]')
   assert.equal(input.getAttribute('aria-disabled'), 'true')
   const typing = new window.Event('beforeinput', { cancelable: true, bubbles: true })
   input.dispatchEvent(typing)
   assert.equal(typing.defaultPrevented, true)
+  await drain()
+  assert.equal(root.hasAttribute('data-limit-hit'), true)
+
+  // The nudge ends with its animation and can be triggered again.
+  root.dispatchEvent(new window.Event('animationend'))
+  await drain()
+  assert.equal(root.hasAttribute('data-limit-hit'), false)
 
   tags.value = ['alpha']
   await drain()
   assert.equal(root.hasAttribute('data-full'), false)
-  assert.equal(container.querySelector('.opus-tags-input__limit'), null)
   const open = new window.Event('beforeinput', { cancelable: true, bubbles: true })
   input.dispatchEvent(open)
   assert.equal(open.defaultPrevented, false)
+  await drain()
+  assert.equal(root.hasAttribute('data-limit-hit'), false)
 })
 
 test('overflow chooses between wrapping and a single scrolling row', async t => {
@@ -63,8 +74,9 @@ test('overflow chooses between wrapping and a single scrolling row', async t => 
   assert.equal(scrolled.root.getAttribute('data-overflow'), 'scroll')
 })
 
-test('a read-only full input shows no count', async t => {
-  const { root, container } = await mount(t, { maxTags: 1, readonly: true })
-  assert.equal(root.hasAttribute('data-full'), true)
-  assert.equal(container.querySelector('.opus-tags-input__limit'), null)
+test('the paste result is announced to assistive technology without drawing a line', async () => {
+  const css = await readFile(new URL('../src/styles/tags-input.css', import.meta.url), 'utf8')
+  const rule = css.match(/\.opus-tags-input__announcement\s*\{([^}]*)\}/)?.[1] ?? ''
+  assert.match(rule, /clip-path:\s*inset\(50%\)/)
+  assert.doesNotMatch(css, /\.opus-tags-input__announcement:empty/)
 })

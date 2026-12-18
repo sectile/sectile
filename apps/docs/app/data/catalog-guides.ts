@@ -1700,7 +1700,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       reorderable: '칩의 이동 손잡이를 표시합니다.',
       overflow: { default: 'wrap', description: '태그가 한 줄을 넘을 때 `wrap`은 여러 줄로 나누고, `scroll`은 한 줄에 두고 가로로 스크롤합니다.', example: 'tags-input-overflow' },
       '#tag-icon': 'tag를 받아 칩 이름 앞에 장식 아이콘을 표시합니다.',
-      'max-tags': '한 번에 등록할 수 있는 태그 수를 제한합니다. 한도에 닿으면 입력창이 닫히고 `2 / 2` 같은 개수가 대신 표시됩니다.',
+      'max-tags': '한 번에 등록할 수 있는 태그 수를 제한합니다. 한도에 닿으면 입력창이 닫히고, 더 입력하거나 붙여넣으면 입력칸이 살짝 흔들립니다.',
       normalize: '추가할 태그에 적용할 정규화 함수입니다.',
     },
     sections: [
@@ -1713,7 +1713,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: 'tags-input-paste', sourceFile: 'tags-input-paste', framed: true, title: '여러 태그 붙여넣기', description: 'split-paste는 쉼표나 줄바꿈으로 태그를 나누고 이미 있는 값은 건너뜁니다.', section: 'editing' },
       { id: 'tags-input-reorder', sourceFile: 'tags-input-reorder', framed: true, title: '태그 순서 바꾸기', description: 'reorderable로 손잡이를 끌거나 손잡이에서 Alt+방향키로 태그 순서를 바꿉니다.', section: 'editing' },
       { id: 'tags-input-normalize', title: '태그 정규화', description: 'normalize로 태그를 저장하기 전에 공백이나 대소문자 같은 표기를 정리합니다.', section: 'restrictions' },
-      { id: 'tags-input-limit', sourceFile: 'tags-input-limit', framed: true, title: '태그 개수 제한', description: 'max-tags로 한 입력에 등록할 수 있는 태그 수를 제한합니다. 한도에 닿으면 입력창 대신 개수가 표시됩니다.', section: 'restrictions' },
+      { id: 'tags-input-limit', sourceFile: 'tags-input-limit', framed: true, title: '태그 개수 제한', description: 'max-tags로 한 입력에 등록할 수 있는 태그 수를 제한합니다. 한도에 닿으면 입력창이 닫힙니다.', section: 'restrictions' },
       { id: 'tags-input-overflow', sourceFile: 'tags-input-overflow', framed: true, title: '넘치는 태그 표시 방식', description: 'overflow로 한 줄을 넘는 태그를 여러 줄로 나누거나 한 줄에서 가로로 스크롤합니다.', section: 'restrictions' },
       { id: 'tags-input-readonly', title: '긴 태그를 읽기 전용으로 표시', description: 'readonly로 태그 추가와 삭제를 잠급니다. 긴 태그는 너비에 맞춰 줄바꿈됩니다.', section: 'restrictions' },
       { id: 'tags-input-composition', title: '태그에 사용자 지정 아이콘 표시', description: 'tag-icon 슬롯에서 현재 태그를 받아 태그 이름에 표시할 아이콘을 정합니다.', section: 'composition' },

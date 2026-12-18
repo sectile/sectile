@@ -192,27 +192,13 @@
   color: var(--opus-color-accent);
 }
 
-/* Once no tag fits, the input closes and the count takes its place. */
+/* Once no tag fits, the input closes: there is nothing left to type into. */
 .opus-tags-input[data-full] [data-scope="tags-input"][data-part="input"] {
   flex: none;
   inline-size: 0;
   min-inline-size: 0;
   padding: 0;
   opacity: 0;
-}
-
-.opus-tags-input__limit {
-  box-sizing: border-box;
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  min-block-size: var(--opus-tag-height);
-  padding-inline: var(--opus-space-sm);
-  border-radius: var(--opus-tag-radius);
-  background: var(--opus-color-accent-soft);
-  color: var(--opus-color-accent);
-  font: 600 var(--opus-font-size-body-sm)/1.35 var(--opus-font-sans);
-  font-variant-numeric: tabular-nums;
 }
 
 /* The paste result is announced to assistive technology; the page shows no text for it. */
@@ -224,7 +210,26 @@
   clip-path: inset(50%);
 }
 
+/* Typing or pasting at the limit nudges the field; without motion it flashes the border instead. */
+@keyframes opus-tags-input-nudge {
+  20% { transform: translateX(-3px); }
+  45% { transform: translateX(3px); }
+  70% { transform: translateX(-2px); }
+}
+
+@keyframes opus-tags-input-flash {
+  30%, 60% { border-color: var(--opus-color-danger); }
+}
+
+.opus-tags-input[data-limit-hit] {
+  animation: opus-tags-input-flash var(--opus-motion-standard) var(--opus-ease-out);
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  .opus-tags-input[data-limit-hit] {
+    animation-name: opus-tags-input-nudge, opus-tags-input-flash;
+  }
+
   .opus-tag-enter-active,
   .opus-tag-leave-active,
   .opus-tag-move {

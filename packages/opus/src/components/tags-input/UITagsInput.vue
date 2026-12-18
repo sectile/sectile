@@ -53,6 +53,15 @@ const tags = useControlValue(() => props.modelValue, props.defaultValue ?? [], v
 const full = computed(() => props.maxTags !== undefined && tags.value.value.length >= props.maxTags)
 const rootRef = ref<{ $el?: Element | null } | null>(null)
 
+// Typing or pasting past the limit is refused with a short nudge of the field instead of any text.
+const limitHit = ref(false)
+function refuse(event: Event) {
+  if (!full.value) return
+  event.preventDefault()
+  limitHit.value = false
+  void nextTick(() => { limitHit.value = true })
+}
+
 // A single row grows to the right, so the new tag and the input follow it into view.
 watch(() => tags.value.value.length, async (count, previous) => {
   if (props.overflow !== 'scroll' || count <= previous) return
@@ -98,6 +107,8 @@ function paste(added: readonly string[], skipped: readonly string[]) {
       v-slot="state"
       :data-overflow="overflow"
       :data-full="full || undefined"
+      :data-limit-hit="limitHit || undefined"
+      @animationend="(event: AnimationEvent) => event.target === event.currentTarget && (limitHit = false)"
       :as-child="false"
       :model-value="tags.value.value"
       :input-value="draft.value.value"
@@ -121,9 +132,9 @@ function paste(added: readonly string[], skipped: readonly string[]) {
         :aria-describedby="$attrs['aria-describedby'] ?? bindings['aria-describedby']"
         :aria-invalid="$attrs['aria-invalid'] ?? bindings['aria-invalid']"
         :aria-disabled="full || undefined"
-        @beforeinput="(event: InputEvent) => full && event.preventDefault()"
+        @beforeinput="refuse"
+        @paste="refuse"
       />
-      <span v-if="full && !state.readonly && !state.disabled" class="opus-tags-input__limit" aria-hidden="true">{{ state.value.length }} / {{ maxTags }}</span>
       <span v-if="splitPaste" class="opus-tags-input__announcement" role="status">{{ notice }}</span>
     </TagsInputRoot>
   </FormValue>
