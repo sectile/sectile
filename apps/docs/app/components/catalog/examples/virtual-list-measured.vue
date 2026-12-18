@@ -25,6 +25,7 @@ const rows = Array.from({ length: 1000 }, (_, index) => {
     :get-i-d="(row: typeof rows[number]) => row.id"
     :estimate-item-size="row => row.detail ? 72 : 40"
     :overscan="576"
+    :initial-viewport="{ x: 0, y: 0, width: 724, height: 286 }"
     aria-label="도서관 공지"
   >
     <template #item="{ value: row }">

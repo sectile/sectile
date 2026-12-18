@@ -18,6 +18,7 @@ const rows = Array.from({ length: 1000 }, (_, index) => {
     :items="rows"
     :get-i-d="(row: typeof rows[number]) => row.id"
     :item-size="140"
+    :initial-viewport="{ x: 0, y: 0, width: 724, height: 78 }"
     aria-label="날짜별 걸음 수 기록"
   >
     <template #item="{ value: row }">

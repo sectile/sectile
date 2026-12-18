@@ -69,7 +69,7 @@ const showLatestHandlers = defineComponentHandlers('Button', { click: showLatest
     <strong>배송 문의 상담</strong>
     <UIButton size="sm" variant="outline" v-bind="receiveHandlers">새 메시지 받기</UIButton>
   </div>
-  <UIVirtualList ref="list" :items="messages" :get-i-d="id => id" :item-size="58"
+  <UIVirtualList ref="list" :items="messages" :get-i-d="id => id" :item-size="58" :initial-viewport="{ x: 0, y: 0, width: 724, height: 286 }"
     aria-label="배송 문의 상담 메시지" v-bind="listHandlers">
     <template #item="{ value }">
       <span class="example-label">

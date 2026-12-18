@@ -38,7 +38,7 @@ watch(matches, results => { matchCount.value = results.length })
 <template>
   <div class="virtual-filter">
     <UISearchField v-model="search" size="sm" label="물류 지점 검색" placeholder="도시나 지역 이름" />
-    <UIVirtualList :items="matches" :get-i-d="item => item.id" :item-size="42" aria-label="물류 지점 검색 결과">
+    <UIVirtualList :items="matches" :get-i-d="item => item.id" :item-size="42" :initial-viewport="{ x: 0, y: 0, width: 724, height: 286 }" aria-label="물류 지점 검색 결과">
       <template #item="{ value }">{{ value.name }}</template>
       <template #empty><p class="virtual-filter__empty">일치하는 물류 지점이 없습니다.</p></template>
     </UIVirtualList>

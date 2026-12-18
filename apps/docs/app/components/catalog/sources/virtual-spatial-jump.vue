@@ -30,6 +30,7 @@ function locate(id: number) {
 
 <template>
   <UIVirtualSpatial ref="map" :items="bins" :get-i-d="bin => bin.id" :get-rect="bin => bin"
+    :initial-viewport="{ x: 0, y: 0, width: 724, height: 286 }"
     :item-attributes="bin => ({ 'data-opus-virtual-current': bin.id === current || undefined })"
     size-ownership="declared" aria-label="창고 선반 좌표">
     <template #item="{ id }">{{ binCode(Number(id)) }}</template>

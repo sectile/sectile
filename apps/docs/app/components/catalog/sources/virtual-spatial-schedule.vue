@@ -23,6 +23,7 @@ const rect = computed(() => {
 
 <template>
   <UIVirtualSpatial :items="jobs" :get-i-d="job => job.id" :get-rect="rect" size-ownership="declared"
+    :initial-viewport="{ x: 0, y: 0, width: 724, height: 286 }"
     :item-attributes="job => ({ 'data-opus-virtual-current': job.lane === 1 || undefined })"
     data-opus-virtual-layout-motion aria-label="작업 시작 시각과 지속 시간">
     <template #item="{ value }">

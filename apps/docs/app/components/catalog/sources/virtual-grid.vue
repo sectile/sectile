@@ -18,6 +18,7 @@ const items = Array.from({ length: itemCount }, (_, index) => ({
       :get-i-d="(item: typeof items[number]) => item.id"
       :min-lane-size="146" :max-lanes="4" :lane-gap="8"
       :item-size="93"
+      :initial-viewport="{ x: 0, y: 0, width: 690, height: 270 }"
       :row-gap="8"
       role="region"
       tabindex="0"

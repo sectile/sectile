@@ -11,6 +11,7 @@ const nodes = [
     :items="nodes"
     :get-i-d="(node: typeof nodes[number]) => node.id"
     :get-rect="node => node"
+    :initial-viewport="{ x: 0, y: 0, width: 724, height: 110 }"
     size-ownership="declared"
     aria-label="겹쳐 배치된 지점"
   >

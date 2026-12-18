@@ -38,6 +38,7 @@ const listHandlers = defineComponentHandlers('VirtualList', {
       :items="rows"
       :get-i-d="id => id"
       :item-size="40"
+      :initial-viewport="{ x: 0, y: 0, width: 724, height: 286 }"
       aria-label="시간순 변경 기록"
       v-bind="listHandlers"
     >

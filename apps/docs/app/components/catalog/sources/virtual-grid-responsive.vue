@@ -15,6 +15,7 @@ const items = Array.from({ length: 1000 }, (_, index) => ({
     :get-i-d="(item: typeof items[number]) => item.id"
     :min-lane-size="104" :max-lanes="4" :lane-gap="8"
     :item-size="60"
+    :initial-viewport="{ x: 0, y: 0, width: 446, height: 270 }"
     :row-gap="8"
     aria-label="품목 목록"
   >
