@@ -329,6 +329,9 @@ const SequenceRootImplementation = /* @__PURE__ */ defineComponent({
       try { previous?.disconnect() } finally { root.value = undefined; registrations.clear() } })
     watch([active, () => props.keyboardMode, () => props.orientation, () => props.disabled, () => props.controlled, () => props.handleOnly, () => props.label, () => props.roleDescription, direction, () => props.semantics, () => props.activationDistance, () => props.multiple], connect)
     watch(() => props.items, (items) => {
+      // A host that renders again often passes a new array of the order it already has; replacing the state would end a drag in progress.
+      const ids = current.value.ids
+      if (connection.value !== undefined && items.length === ids.length && items.every((id, index) => id === ids[index])) return
       current.value = connection.value === undefined
         ? createSequenceReorderState(items)
         : unwrap(connection.value.syncOrder(items)).state

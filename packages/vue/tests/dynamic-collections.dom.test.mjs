@@ -185,6 +185,32 @@ test('Vue sequence reorder forwards the activation distance to the DOM owner', a
     pointer('pointercancel', 16)
   } finally { unmount(fixture.app, fixture.host) }
 })
+test('Vue sequence reorder keeps a drag when its host renders again with the same order', async () => {
+  const changes = [], items = ref(['a', 'b', 'c'])
+  const fixture = mount(() => h(SequenceReorderRoot, { items: items.value, orientation: 'horizontal', activationDistance: 5,
+    onInteractionChange: change => changes.push(change.type) }, {
+    default: () => items.value.map(value => h(SequenceReorderItem, { key: value, value })),
+  }))
+  try {
+    await settle()
+    const root = fixture.host.querySelector('[data-part="root"]'), item = fixture.host.querySelector('[data-value="a"]')
+    const pointer = (type, clientX, target = root) => target.dispatchEvent(new window.PointerEvent(type, {
+      pointerId: 4, button: 0, buttons: 1, isPrimary: true, clientX, clientY: 5, bubbles: true, cancelable: true }))
+    pointer('pointerdown', 10, item)
+    pointer('pointermove', 16)
+    assert.equal(changes[0], 'start')
+    // A new array of the same order is not a change of order.
+    items.value = [...items.value]
+    await settle()
+    assert.equal(changes.includes('cancel'), false)
+    pointer('pointermove', 30)
+    assert.equal(changes.at(-1), 'preview')
+    // A different order replaces the state and ends the drag.
+    items.value = ['b', 'a', 'c']
+    await settle()
+    assert.equal(changes.includes('cancel'), true)
+  } finally { unmount(fixture.app, fixture.host) }
+})
 test('Vue reorder roots keep a multiple move selection and move it together', async () => {
   const updates = [], changes = [], slots = {}
   const fixture = mount(() => h(SequenceReorderRoot, { items: ['a', 'b', 'c'], multiple: true,
