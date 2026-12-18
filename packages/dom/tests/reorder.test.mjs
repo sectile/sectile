@@ -120,6 +120,34 @@ test('DOM sequence reorder leaves a press to the platform until it travels the a
   for (const activationDistance of [-1, Number.NaN, '5']) assert.throws(() => createReorder({ root: new FakeElement(), ids, activationDistance }))
 })
 
+test('DOM sequence reorder chooses the drop place by the pointer line when items wrap', () => {
+  const root = new FakeElement()
+  const ids = ['a', 'b', 'c', 'd']
+  // Three items on the first line, one on the second.
+  const places = [[0, 0], [100, 0], [200, 0], [0, 30]]
+  const elements = ids.map((_, index) => {
+    const element = new FakeElement()
+    const [left, top] = places[index]
+    element.getBoundingClientRect = () => ({ left, right: left + 100, top, bottom: top + 20, width: 100, height: 20 })
+    return element
+  })
+  const reorder = createReorder({ root, ids, orientation: 'horizontal' })
+  elements.forEach((element, index) => reorder.setItemAttributes(element, ids[index]))
+  const at = (target, clientX, clientY) => ({ target, pointerId: 1, clientX, clientY, button: 0, buttons: 1, defaultPrevented: false, preventDefault() {} })
+  // A captured pointer reports the root, so the place comes from the pointer position alone.
+  // The right half of the lone item on the second line is after it, though the first item is as near along the axis.
+  root.emit('pointerdown', at(elements[0], 50, 10))
+  root.emit('pointermove', at(root, 75, 40))
+  root.emit('pointerup', at(root, 75, 40))
+  assert.deepEqual(reorder.getSnapshot().state.ids, ['b', 'c', 'd', 'a'])
+  // A pointer on the first line places among the first line's items, after b when it is right of b's middle.
+  root.emit('pointerdown', at(elements[3], 50, 40))
+  root.emit('pointermove', at(root, 175, 10))
+  root.emit('pointerup', at(root, 175, 10))
+  assert.deepEqual(reorder.getSnapshot().state.ids, ['b', 'd', 'c', 'a'])
+  reorder.disconnect()
+})
+
 test('DOM tree reorder supports sibling movement, indent, and outdent', () => {
   const root = new FakeElement()
   const a = new FakeElement(0)

@@ -799,15 +799,17 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
   }
 
   private nearest(event: PointerLocation): ID | null {
-    const coordinate = this.orientation === 'horizontal' ? event.clientX : event.clientY
-    let nearest: { readonly id: ID; readonly distance: number } | null = null
+    const horizontal = this.orientation === 'horizontal'
+    const along = horizontal ? event.clientX : event.clientY, across = horizontal ? event.clientY : event.clientX
+    // Items that wrap onto several lines share an axis but not a line: the pointer's line decides first, then the place along it.
+    let nearest: { readonly id: ID; readonly lane: number; readonly distance: number } | null = null
     for (const [id, element] of this.elements) {
       const rect = this.rectOf(element)
-      const midpoint = this.orientation === 'horizontal'
-        ? rect.left + rect.width / 2
-        : rect.top + rect.height / 2
-      const distance = Math.abs(coordinate - midpoint)
-      if (nearest === null || distance < nearest.distance) nearest = { id, distance }
+      const start = horizontal ? rect.top : rect.left, size = horizontal ? rect.height : rect.width
+      const lane = Math.max(start - across, across - (start + size), 0)
+      const midpoint = horizontal ? rect.left + rect.width / 2 : rect.top + rect.height / 2
+      const distance = Math.abs(along - midpoint)
+      if (nearest === null || lane < nearest.lane - 0.5 || (lane <= nearest.lane + 0.5 && distance < nearest.distance)) nearest = { id, lane, distance }
     }
     return nearest?.id ?? null
   }
