@@ -22,8 +22,8 @@ const cards = Array.from({ length: cardCount }, (_, index) => {
   }
 })
 
-// The height a card is laid out with before it is measured: the heading, then about 23 characters to a line.
-const estimateHeight = (card: typeof cards[number]) => 67 + Math.ceil(card.text.length / 23) * 21
+// The height a card is laid out with before it is measured: the heading, then about 18 characters to a line.
+const estimateHeight = (card: typeof cards[number]) => 67 + Math.ceil(card.text.length / 18) * 21
 </script>
 
 <template>

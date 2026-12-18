@@ -46,7 +46,7 @@ watch(shown, notes => { visibleCount.value = notes.length })
   <UIVirtualMasonry :items="shown" :get-i-d="item => item.id"
     :initial-viewport="{ x: 0, y: 0, width: 708, height: 270 }"
     :min-lane-size="165" :max-lanes="4" :lane-gap="8" :item-gap="8"
-    :estimate-item-size="item => 87 + Math.ceil(item.note.length / 17) * 21"
+    :estimate-item-size="item => 87 + Math.ceil(item.note.length / 14) * 21"
     aria-label="분류별 조사 메모">
     <template #item="{ value }">
       <span class="example-label">

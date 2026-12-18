@@ -21,7 +21,7 @@ const notes = Array.from({ length: 120 }, (_, index) => ({ id: index + 1, ...mem
       :get-i-d="note => note.id"
       :initial-viewport="{ x: 0, y: 0, width: 708, height: 270 }"
       :lanes="2" :lane-gap="8"
-      :estimate-item-size="note => 36 + note.lines.length * 20"
+      :estimate-item-size="note => 39 + note.lines.length * 21"
       :placement="sequential ? 'round-robin' : 'shortest'"
       :item-gap="8"
       aria-label="메모 카드"

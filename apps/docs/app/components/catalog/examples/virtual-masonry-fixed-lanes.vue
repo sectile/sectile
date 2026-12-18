@@ -22,7 +22,7 @@ const cards = Array.from({ length: 1000 }, (_, index) => {
     :get-i-d="(card: typeof cards[number]) => card.id"
     :initial-viewport="{ x: 0, y: 0, width: 708, height: 270 }"
     :lanes="3" :lane-gap="8"
-    :estimate-item-size="card => 44 + card.steps.length * 21"
+    :estimate-item-size="card => 39 + card.steps.length * 21"
     :item-gap="8"
     aria-label="레시피 카드"
   >

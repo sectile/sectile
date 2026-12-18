@@ -18,7 +18,7 @@ const expanded = defineModel<number>('expanded')
     :get-i-d="note => note.id"
     :initial-viewport="{ x: 0, y: 0, width: 708, height: 270 }"
     :min-lane-size="128" :max-lanes="3" :lane-gap="8"
-    :estimate-item-size="() => 54"
+    :estimate-item-size="note => note.title.length > 16 ? 66 : 54"
     :item-gap="8"
     aria-label="검토 메모"
   >
