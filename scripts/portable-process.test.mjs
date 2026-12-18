@@ -45,6 +45,21 @@ test('active package-manager CLIs are reused without relying on PATH', () => {
   }
 })
 
+test('a native package-manager executable is started directly', () => {
+  const cli = '/cache/pnpm/12.29.0/pnpm-native'
+  assert.deepEqual(resolvePortableCommand('pnpm', ['verify'], {
+    env: {
+      npm_config_user_agent: 'pnpm/12.29.0 npm/? node/v24.22.1 linux x64',
+      npm_execpath: cli,
+      npm_node_execpath: '/runtime/node',
+    },
+    platform: 'linux',
+  }), {
+    command: cli,
+    args: ['verify'],
+  })
+})
+
 test('commands without an active package-manager CLI remain direct', () => {
   assert.deepEqual(resolvePortableCommand('pnpm', ['verify'], { platform: 'darwin', env: {} }), {
     command: 'pnpm',

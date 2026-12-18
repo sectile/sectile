@@ -8,6 +8,7 @@ import { win32 } from 'node:path'
 import { promisify } from 'node:util'
 
 const execFileAsync = promisify(execFileCallback)
+const javascriptEntry = /\.[cm]?js$/u
 const packageManagerCLIPaths = Object.freeze({
   npm: Object.freeze(['node_modules/npm/bin/npm-cli.js']),
   pnpm: Object.freeze([
@@ -29,7 +30,10 @@ export function resolvePortableCommand(command, args = [], options = {}) {
   const activeManager = environment.npm_config_user_agent?.split('/')[0]
   const activeCLI = activeManager === command ? environment.npm_execpath : undefined
   if (activeCLI !== undefined) {
-    return Object.freeze({ command: node, args: Object.freeze([activeCLI, ...args]) })
+    // pnpm 12 runs as a native executable; node can only start a JavaScript entry.
+    return javascriptEntry.test(activeCLI)
+      ? Object.freeze({ command: node, args: Object.freeze([activeCLI, ...args]) })
+      : Object.freeze({ command: activeCLI, args: Object.freeze([...args]) })
   }
   if (platform !== 'win32') {
     return Object.freeze({ command, args: Object.freeze([...args]) })
