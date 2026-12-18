@@ -91,6 +91,17 @@ test('a removed chip is pinned where it was, so the chips after it can move at o
   assert.equal(leaving.style.maxWidth, 'none')
 })
 
+test('a fractional layout size is no scale, so a pinned box keeps its measured size', async () => {
+  const { readElementScale, clientRectToLocal } = await import('../src/utils/element-geometry.ts')
+  // offsetWidth rounds 154.4 down to 154; the box must not be resized by 154.4 / 154.
+  const scale = readElementScale({ offsetWidth: 154, offsetHeight: 38 }, { width: 154.4, height: 38 })
+  assert.deepEqual(scale, { x: 1, y: 1 })
+  const local = clientRectToLocal({ left: 0, top: 0, scale }, { left: 87.5, top: 0, width: 66.8125, height: 38 })
+  assert.equal(local.width, 66.8125)
+  // A real scale stays a scale.
+  assert.deepEqual(readElementScale({ offsetWidth: 200, offsetHeight: 100 }, { width: 100, height: 50 }), { x: 0.5, y: 0.5 })
+})
+
 test('only the ordered group measures moves in the Opus components', async () => {
   const root = new URL('../src/', import.meta.url)
   const offenders = []

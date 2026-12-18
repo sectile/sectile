@@ -8,8 +8,18 @@ function clientScale(bounds: Size, layout: Size): Scale | undefined {
   return { x: bounds.width / layout.width, y: bounds.height / layout.height }
 }
 
+// offsetWidth and offsetHeight are rounded to whole pixels, so a fractional layout size (a flexible width)
+// reads as a scale a little off 1 and would shrink or grow every box taken through the frame. A difference
+// within that rounding is no scale.
+function snapToLayout(scale: number, bounds: number, layout: number) {
+  return Math.abs(bounds - layout) < 1 ? 1 : scale
+}
+
 export function readElementScale(element: HTMLElement, bounds: Size) {
-  return clientScale(bounds, { width: element.offsetWidth, height: element.offsetHeight })
+  const layout = { width: element.offsetWidth, height: element.offsetHeight }
+  const scale = clientScale(bounds, layout)
+  if (!scale) return
+  return { x: snapToLayout(scale.x, bounds.width, layout.width), y: snapToLayout(scale.y, bounds.height, layout.height) }
 }
 
 export function viewportClientFrame(bounds: Bounds, viewport: Size): ClientFrame | undefined {

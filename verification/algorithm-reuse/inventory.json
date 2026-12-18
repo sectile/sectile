@@ -5330,7 +5330,7 @@
       "detector": "geometry-measurement",
       "category": "measurement-authority",
       "path": "packages/opus/src/utils/element-geometry.ts",
-      "line": 23,
+      "line": 33,
       "evidence": "getBoundingClientRect(",
       "rule": "opus-audit-migration",
       "classification": "migration-required",
