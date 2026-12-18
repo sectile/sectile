@@ -73,6 +73,22 @@ test('chips that a removal moved still animate', async t => {
   assert.ok(view.moved() > 0)
 })
 
+test('a removed chip is pinned where it was, so the chips after it can move at once', async t => {
+  // Pinning reads each box through the element scale, which needs a layout size.
+  for (const property of ['offsetWidth', 'offsetHeight']) {
+    Object.defineProperty(window.HTMLElement.prototype, property, { configurable: true, get: () => 10 })
+  }
+  const view = await mount(t)
+  view.tags.value = ['alpha', 'gamma']
+  await drain()
+  const leaving = document.querySelector('.opus-tag-leave-active')
+  assert.ok(leaving)
+  assert.equal(leaving.textContent.includes('beta'), true)
+  assert.notEqual(leaving.style.left, '')
+  assert.notEqual(leaving.style.top, '')
+  assert.notEqual(leaving.style.width, '')
+})
+
 test('only the ordered group measures moves in the Opus components', async () => {
   const root = new URL('../src/', import.meta.url)
   const offenders = []

@@ -1,6 +1,5 @@
 import { nextTick, onScopeDispose, ref, watch } from 'vue'
 import { readCssDuration } from '../../styles/css-duration'
-import { clientRectToLocal, elementPositioningFrame } from '../../utils/element-geometry'
 import { observeReducedMotion, prefersReducedMotion } from '../../utils/reduced-motion'
 
 export function useFileListMotion(
@@ -52,29 +51,5 @@ export function useFileListMotion(
   })
   onScopeDispose(() => resize?.cancel())
 
-  let departingBoxes: Map<Element, Pick<CSSStyleDeclaration, 'top' | 'left' | 'width' | 'height'>> | undefined
-  function pinLeavingRow(element: Element) {
-    element.setAttribute('inert', '')
-    const list = element.parentElement
-    if (!list || !element.ownerDocument.defaultView || prefersReducedMotion(element.ownerDocument)) return
-
-    if (!departingBoxes) {
-      // Read all positions before the first exit changes the grid layout.
-      const frame = elementPositioningFrame(list)
-      if (!frame) return
-      departingBoxes = new Map(Array.from(list.children, row => {
-        const { x, y, width, height } = clientRectToLocal(frame, row.getBoundingClientRect())
-        return [row, {
-          top: `${y}px`,
-          left: `${x}px`,
-          width: `${width}px`,
-          height: `${height}px`,
-        }]
-      }))
-      queueMicrotask(() => { departingBoxes = undefined })
-    }
-    Object.assign((element as HTMLElement).style, departingBoxes.get(element))
-  }
-
-  return { keepVisible, pinLeavingRow }
+  return { keepVisible }
 }

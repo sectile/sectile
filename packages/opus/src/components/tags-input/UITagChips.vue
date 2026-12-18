@@ -115,7 +115,7 @@ const reorderHandlers = defineComponentHandlers(UISequenceReorder, {
       </template>
     </UIReorderFeedback>
   </UISequenceReorder>
-  <OrderedTransitionGroup v-else tag="div" name="opus-tag" class="opus-tags-input__chips"
+  <OrderedTransitionGroup v-else tag="div" name="opus-tag" pin class="opus-tags-input__chips"
     @before-leave="(element: Element) => element.setAttribute('inert', '')">
     <UITagChip
       v-for="tag in tags"

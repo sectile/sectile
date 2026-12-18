@@ -112,7 +112,7 @@ function openTextPreview(id: string, event: Event) {
 }
 
 const frame = useTemplateRef<HTMLDivElement>('frame')
-const { keepVisible, pinLeavingRow } = useFileListMotion(() => frame.value, () => items.length)
+const { keepVisible } = useFileListMotion(() => frame.value, () => items.length)
 </script>
 
 <template>
@@ -121,8 +121,9 @@ const { keepVisible, pinLeavingRow } = useFileListMotion(() => frame.value, () =
     <div class="opus-file-list__content">
       <UILightbox v-model:open="previewOpen" v-model:index="previewIndex" :items="display.previews" :label="messages.previews">
         <template #default="{ openAt }">
-          <OrderedTransitionGroup tag="ul" name="opus-file-list-row" class="opus-file-list__items"
-            role="list" :aria-label="label ?? messages.list" :aria-hidden="!display.rows.length || undefined" @before-leave="pinLeavingRow">
+          <OrderedTransitionGroup tag="ul" name="opus-file-list-row" pin class="opus-file-list__items"
+            role="list" :aria-label="label ?? messages.list" :aria-hidden="!display.rows.length || undefined"
+            @before-leave="(element: Element) => element.setAttribute('inert', '')">
             <li v-for="row in display.rows" :key="row.item.id" class="opus-file-list__item opus-inset-frame">
               <component :is="row.thumbnailTag" class="opus-file-list__thumbnail"
                 :type="row.thumbnailTag === 'button' ? 'button' : undefined"

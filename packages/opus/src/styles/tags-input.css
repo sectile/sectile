@@ -14,6 +14,8 @@
 
 .opus-tags-input__chips {
   --opus-reorder-gap: var(--opus-tag-inset);
+  /* A leaving chip is pinned inside this box so the others can move at once. */
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -179,6 +181,11 @@
   .opus-tag-move {
     transition: opacity var(--opus-motion-fast) var(--opus-ease-out),
       transform var(--opus-motion-standard) var(--opus-ease-out);
+  }
+
+  .opus-tag-leave-active {
+    position: absolute;
+    pointer-events: none;
   }
 
   .opus-tag-enter-from,

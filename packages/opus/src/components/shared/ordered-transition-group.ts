@@ -1,4 +1,6 @@
 import { Fragment, TransitionGroup, defineComponent, h, type VNode, type VNodeArrayChildren } from 'vue'
+import { clientRectToLocal, elementPositioningFrame } from '../../utils/element-geometry'
+import { prefersReducedMotion } from '../../utils/reduced-motion'
 
 interface KeyScan {
   keys: unknown[]
@@ -22,21 +24,54 @@ function scan(children: VNodeArrayChildren, state: KeyScan): void {
   }
 }
 
+type Box = Pick<CSSStyleDeclaration, 'top' | 'left' | 'width' | 'height'>
+
 /**
- * A TransitionGroup that animates a move only after the keyed sequence changed.
+ * A TransitionGroup that moves its items only for a change of the items themselves.
  *
  * Vue measures every child on every update and plays the move transition for any child whose position
  * differs, so a reflow (a resized container, a row that wraps, content above that grew) plays as a move
  * and items fly in from their old screen position. Here an update that keeps the same keys in the same
  * order asks for a move class that no stylesheet defines, which Vue skips; adding, removing or reordering
- * keeps the `<name>-move` transition. The rest of the API is TransitionGroup's.
+ * keeps the `<name>-move` transition.
+ *
+ * A removed item stays in the flow until its leave transition ends, so the items after it would jump into
+ * place at that moment, after the move had a chance to play. With `pin` the leaving item is taken out of
+ * the flow at the position it had, and the others start to move at once. The container must be positioned,
+ * and the leave-active class must give the item `position: absolute`. The rest of the API is TransitionGroup's.
  */
 export const OrderedTransitionGroup = defineComponent({
   name: 'OrderedTransitionGroup',
   inheritAttrs: false,
-  props: { name: { type: String, required: true } },
+  props: {
+    name: { type: String, required: true },
+    pin: { type: Boolean, default: false },
+  },
   setup(props, { attrs, slots }) {
     const keys: unknown[] = []
+    let departingBoxes: Map<Element, Box> | undefined
+    function pinLeaving(element: Element) {
+      const group = element.parentElement
+      if (!group || !element.ownerDocument.defaultView || prefersReducedMotion(element.ownerDocument)) return
+      if (!departingBoxes) {
+        // Read every position before the first exit changes the layout of the others.
+        const frame = elementPositioningFrame(group)
+        if (!frame) return
+        departingBoxes = new Map(Array.from(group.children, child => {
+          const { x, y, width, height } = clientRectToLocal(frame, child.getBoundingClientRect())
+          return [child, { top: `${y}px`, left: `${x}px`, width: `${width}px`, height: `${height}px` }]
+        }))
+        queueMicrotask(() => { departingBoxes = undefined })
+      }
+      Object.assign((element as HTMLElement).style, departingBoxes.get(element))
+    }
+    function beforeLeave(element: Element) {
+      const listener = attrs['onBeforeLeave']
+      for (const call of Array.isArray(listener) ? listener : [listener]) {
+        if (typeof call === 'function') call(element)
+      }
+      if (props.pin) pinLeaving(element)
+    }
     return () => {
       const children = slots['default']?.() ?? []
       const state: KeyScan = { keys, index: 0, changed: false }
@@ -47,7 +82,12 @@ export const OrderedTransitionGroup = defineComponent({
       }
       return h(
         TransitionGroup,
-        { ...attrs, name: props.name, ...(state.changed ? {} : { moveClass: `${props.name}-reflow` }) },
+        {
+          ...attrs,
+          name: props.name,
+          ...(state.changed ? {} : { moveClass: `${props.name}-reflow` }),
+          onBeforeLeave: beforeLeave,
+        },
         { default: () => children },
       )
     }

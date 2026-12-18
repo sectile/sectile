@@ -4491,17 +4491,6 @@
       "rationale": "Imported UI logic that ui-consolidation-audit.md assigns to Sectile owners or to presentation-only Opus; each audit group reclassifies its findings when it lands."
     },
     {
-      "detector": "geometry-measurement",
-      "category": "measurement-authority",
-      "path": "packages/opus/src/components/file/file-list.motion.ts",
-      "line": 66,
-      "evidence": "getBoundingClientRect(",
-      "rule": "opus-audit-migration",
-      "classification": "migration-required",
-      "owner": "UI-AUDIT",
-      "rationale": "Imported UI logic that ui-consolidation-audit.md assigns to Sectile owners or to presentation-only Opus; each audit group reclassifies its findings when it lands."
-    },
-    {
       "detector": "derived-index-construction",
       "category": "discarded-canonical-index",
       "path": "packages/opus/src/components/headless/keyboard-shortcuts.ts",
@@ -4881,6 +4870,17 @@
       "path": "packages/opus/src/components/shared/link-component.ts",
       "line": 77,
       "evidence": ".some(",
+      "rule": "opus-audit-migration",
+      "classification": "migration-required",
+      "owner": "UI-AUDIT",
+      "rationale": "Imported UI logic that ui-consolidation-audit.md assigns to Sectile owners or to presentation-only Opus; each audit group reclassifies its findings when it lands."
+    },
+    {
+      "detector": "geometry-measurement",
+      "category": "measurement-authority",
+      "path": "packages/opus/src/components/shared/ordered-transition-group.ts",
+      "line": 61,
+      "evidence": "getBoundingClientRect(",
       "rule": "opus-audit-migration",
       "classification": "migration-required",
       "owner": "UI-AUDIT",
