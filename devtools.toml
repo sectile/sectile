@@ -2,7 +2,7 @@ profile = "sectile"
 
 [tools]
 node = { version = "24" }
-pnpm = { version = "11" }
+pnpm = { version = "12" }
 
 [defaults]
 tools = ["node", "pnpm"]
@@ -36,6 +36,35 @@ exec = ["pnpm", "verify"]
 
 [commands."verify:full"]
 exec = ["pnpm", "verify:full"]
+
+[commands."build:docs"]
+exec = ["pnpm", "build:docs"]
+
+# Install gate for package public surfaces; `verify` skips it, so run it after a surface change.
+[commands."check:consumer-install"]
+exec = ["pnpm", "check:consumer-install"]
+
+[commands."record:consumer-install"]
+exec = ["pnpm", "record:consumer-install"]
+
+[commands."check:package-structure"]
+exec = ["pnpm", "check:package-structure"]
+
+[commands."check:boundaries"]
+exec = ["pnpm", "check:boundaries"]
+
+# Explicit refresh of generated records when a public surface or an algorithm owner changes.
+[commands."update:signatures"]
+exec = ["pnpm", "update:signatures"]
+
+[commands."update:algorithm-reuse"]
+exec = ["pnpm", "update:algorithm-reuse"]
+
+[commands."record:consumer-bundles"]
+exec = ["pnpm", "record:consumer-bundles"]
+
+[commands."record:source-maps"]
+exec = ["pnpm", "record:source-maps"]
 
 # Previews the next release set without changing files, tags, or the registry.
 [commands."release:plan"]
