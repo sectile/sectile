@@ -1,7 +1,11 @@
+<script setup lang="ts">
+import { OrderedTransitionGroup } from '../shared/ordered-transition-group'
+</script>
+
 <template>
-  <TransitionGroup name="opus-tabular-rows">
+  <OrderedTransitionGroup name="opus-tabular-rows">
     <slot />
-  </TransitionGroup>
+  </OrderedTransitionGroup>
 </template>
 
 <style>

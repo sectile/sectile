@@ -8,6 +8,7 @@ import UIReorderGroup from '../reorder/UIReorderGroup.vue'
 import UISequenceReorder from '../reorder/UISequenceReorder.vue'
 import { UISequenceReorderItem } from '../reorder/reorder-item'
 import { useMessages } from '../shared/opus.messages'
+import { OrderedTransitionGroup } from '../shared/ordered-transition-group'
 import { tagsInputMessages } from './tags-input.messages'
 import UITagChip from './UITagChip.vue'
 
@@ -114,8 +115,8 @@ const reorderHandlers = defineComponentHandlers(UISequenceReorder, {
       </template>
     </UIReorderFeedback>
   </UISequenceReorder>
-  <TransitionGroup v-else tag="div" name="opus-tag" class="opus-tags-input__chips"
-    @before-leave="element => element.setAttribute('inert', '')">
+  <OrderedTransitionGroup v-else tag="div" name="opus-tag" class="opus-tags-input__chips"
+    @before-leave="(element: Element) => element.setAttribute('inert', '')">
     <UITagChip
       v-for="tag in tags"
       :key="tag.id"
@@ -125,5 +126,5 @@ const reorderHandlers = defineComponentHandlers(UISequenceReorder, {
     >
       <template v-if="$slots['icon']" #icon><slot name="icon" :tag="tag.text" /></template>
     </UITagChip>
-  </TransitionGroup>
+  </OrderedTransitionGroup>
 </template>

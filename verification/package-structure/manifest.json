@@ -6250,6 +6250,10 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/shared/ordered-transition-group.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
         "src/components/shared/policy-props.ts": {
           "role": "components",
           "kind": "owner"

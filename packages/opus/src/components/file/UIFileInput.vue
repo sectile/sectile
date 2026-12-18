@@ -17,6 +17,7 @@ import { definedProps, inputStateAttrs } from '../shared/control.attributes'
 import { controlRecipe, type ControlSize } from '../shared/control.style'
 import { AttachIcon, DropIcon, ErrorIcon, NextIcon, SuccessIcon } from '../shared/icons'
 import { useMessages } from '../shared/opus.messages'
+import { OrderedTransitionGroup } from '../shared/ordered-transition-group'
 import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
 import type { FileInputEvents, FileInputExpose } from './file-input.contracts'
 import { fileMessages, type FileMessages } from './file.messages'
@@ -271,7 +272,7 @@ defineExpose<FileInputExpose>({
       </div>
       <div v-if="!hasInlineFile()" class="opus-file-input__section" :data-open="state.files.length > 0 || undefined">
         <Transition name="opus-file-section" @before-leave="hideLeavingSection">
-          <TransitionGroup v-if="state.files.length" tag="ul" name="opus-file" class="opus-file-input__files" :aria-label="messages.selectedFiles">
+          <OrderedTransitionGroup v-if="state.files.length" tag="ul" name="opus-file" class="opus-file-input__files" :aria-label="messages.selectedFiles">
             <li v-for="({ file, key }, index) in fileRows(state.files)" :key="key">
               <UIFileRow :file="file" :size="size" :preview="preview" v-bind="inputStateAttrs(state.disabled, state.readonly)">
                 <template v-if="$slots['file-name']" #name><slot name="file-name" :file="file" /></template>
@@ -280,7 +281,7 @@ defineExpose<FileInputExpose>({
                 </template>
               </UIFileRow>
             </li>
-          </TransitionGroup>
+          </OrderedTransitionGroup>
         </Transition>
       </div>
     </FileInputDropzone>

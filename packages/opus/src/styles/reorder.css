@@ -204,10 +204,6 @@
   opacity: 0;
 }
 
-.opus-reorder-group-shell[data-preview] > .opus-reorder-group--registered > .opus-reorder-move {
-  transition: none;
-}
-
 .opus-reorder-handle-visual {
   display: grid;
   flex: none;
@@ -261,7 +257,9 @@
   content: "";
 }
 
-.opus-reorder-move {
+/* Only the preview that follows a drag animates its items to a new position. The registered items would also
+   animate any move that Vue measures, and a reflow (a resized container, a row that wraps) is measured as one. */
+.opus-reorder-group--projection > .opus-reorder-move {
   transition: transform var(--opus-motion-standard) var(--opus-ease-out);
 }
 

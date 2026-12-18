@@ -35,3 +35,10 @@ test('an open gap shows by the columns moving aside and the gap line remains, in
   assert.match(rule(css, '&:where([data-part="column-header"][data-reorder-drop][data-reorder-drop-allowed="false"])::before'), /content: "";/)
   assert.match(rule(css, '&:where([data-part="column-header"][data-reorder-drop-allowed="false"])::before'), /var\(--opus-color-danger\)/)
 })
+
+test('reordered items animate to a new position only in the drag preview, never when a reflow moves them', () => {
+  const moveRules = [...reorder.matchAll(/([^{}]*\.opus-reorder-move)\s*\{([^}]*)\}/g)]
+    .filter(([, , body]) => /transition:\s*transform/.test(body))
+  assert.equal(moveRules.length, 1)
+  assert.match(moveRules[0][1], /\.opus-reorder-group--projection\s*>\s*\.opus-reorder-move/)
+})

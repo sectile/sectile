@@ -10,6 +10,7 @@ import { useFileListMotion } from './file-list.motion'
 import { isFileListText } from './file-list-text'
 import type { FileListItem } from './file-list.contracts'
 import { defaultTemporalFormatting } from '../temporal/temporal-display'
+import { OrderedTransitionGroup } from '../shared/ordered-transition-group'
 import { useFileSizeFormat } from './file-size'
 import { fileMessages } from './file.messages'
 import UIImage from '../image/UIImage.vue'
@@ -120,7 +121,7 @@ const { keepVisible, pinLeavingRow } = useFileListMotion(() => frame.value, () =
     <div class="opus-file-list__content">
       <UILightbox v-model:open="previewOpen" v-model:index="previewIndex" :items="display.previews" :label="messages.previews">
         <template #default="{ openAt }">
-          <TransitionGroup tag="ul" name="opus-file-list-row" class="opus-file-list__items"
+          <OrderedTransitionGroup tag="ul" name="opus-file-list-row" class="opus-file-list__items"
             role="list" :aria-label="label ?? messages.list" :aria-hidden="!display.rows.length || undefined" @before-leave="pinLeavingRow">
             <li v-for="row in display.rows" :key="row.item.id" class="opus-file-list__item opus-inset-frame">
               <component :is="row.thumbnailTag" class="opus-file-list__thumbnail"
@@ -156,7 +157,7 @@ const { keepVisible, pinLeavingRow } = useFileListMotion(() => frame.value, () =
                 <slot name="actions" :item="row.item" />
               </div>
             </li>
-          </TransitionGroup>
+          </OrderedTransitionGroup>
         </template>
         <template #actions="{ item }">
           <UIIconButton v-if="item.downloadSrc" variant="ghost" size="sm" :icon="DownloadIcon"
