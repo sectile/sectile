@@ -210,26 +210,7 @@
   clip-path: inset(50%);
 }
 
-/* Typing or pasting at the limit nudges the field; without motion it flashes the border instead. */
-@keyframes opus-tags-input-nudge {
-  20% { transform: translateX(-3px); }
-  45% { transform: translateX(3px); }
-  70% { transform: translateX(-2px); }
-}
-
-@keyframes opus-tags-input-flash {
-  30%, 60% { border-color: var(--opus-color-danger); }
-}
-
-.opus-tags-input[data-limit-hit] {
-  animation: opus-tags-input-flash var(--opus-motion-standard) var(--opus-ease-out);
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  .opus-tags-input[data-limit-hit] {
-    animation-name: opus-tags-input-nudge, opus-tags-input-flash;
-  }
-
   .opus-tag-enter-active,
   .opus-tag-leave-active,
   .opus-tag-move {

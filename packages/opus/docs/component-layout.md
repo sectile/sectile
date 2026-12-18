@@ -108,6 +108,12 @@ do not import `@lucide/vue` directly. Shared motion handles the position and
 size of an open overlay, and a surface composed by hand uses
 `OverlayMotionSurface`.
 
+A field that refuses what was typed or pasted, such as a full tags input, does not
+draw a message for it. It calls `useNudge` from `components/shared/nudge.ts` and
+spreads the returned `attributes` onto the element that moves. The shared
+`[data-opus-nudge]` rule in `styles/interaction.css` nudges the element sideways and
+flashes its border, and with reduced motion keeps only the flash.
+
 ## Clearing values
 
 A field that supports `clearable` has a button that empties its current value,

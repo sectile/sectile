@@ -42,7 +42,7 @@ test('a full tags input closes its input and nudges the field when typing is ref
   await drain()
   assert.equal(root.hasAttribute('data-full'), true)
   assert.equal(container.querySelector('.opus-tags-input__limit'), null)
-  assert.equal(root.hasAttribute('data-limit-hit'), false)
+  assert.equal(root.hasAttribute('data-opus-nudge'), false)
 
   const input = container.querySelector('[data-scope="tags-input"][data-part="input"]')
   assert.equal(input.getAttribute('aria-disabled'), 'true')
@@ -50,12 +50,12 @@ test('a full tags input closes its input and nudges the field when typing is ref
   input.dispatchEvent(typing)
   assert.equal(typing.defaultPrevented, true)
   await drain()
-  assert.equal(root.hasAttribute('data-limit-hit'), true)
+  assert.equal(root.hasAttribute('data-opus-nudge'), true)
 
   // The nudge ends with its animation and can be triggered again.
   root.dispatchEvent(new window.Event('animationend'))
   await drain()
-  assert.equal(root.hasAttribute('data-limit-hit'), false)
+  assert.equal(root.hasAttribute('data-opus-nudge'), false)
 
   tags.value = ['alpha']
   await drain()
@@ -64,7 +64,15 @@ test('a full tags input closes its input and nudges the field when typing is ref
   input.dispatchEvent(open)
   assert.equal(open.defaultPrevented, false)
   await drain()
-  assert.equal(root.hasAttribute('data-limit-hit'), false)
+  assert.equal(root.hasAttribute('data-opus-nudge'), false)
+})
+
+test('the nudge motion is one shared rule, not a component style', async () => {
+  const shared = await readFile(new URL('../src/styles/interaction.css', import.meta.url), 'utf8')
+  assert.match(shared, /\[data-opus-nudge\]\s*\{/)
+  assert.match(shared, /@keyframes opus-nudge\b/)
+  const tags = await readFile(new URL('../src/styles/tags-input.css', import.meta.url), 'utf8')
+  assert.doesNotMatch(tags, /nudge/)
 })
 
 test('overflow chooses between wrapping and a single scrolling row', async t => {

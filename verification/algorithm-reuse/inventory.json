@@ -1755,7 +1755,7 @@
       "detector": "raw-identity-lookup",
       "category": "raw-full-domain-scan",
       "path": "packages/core/src/tags-input.ts",
-      "line": 44,
+      "line": 50,
       "evidence": ".some(",
       "rule": "core-residual-reviewed",
       "classification": "result-proportional",

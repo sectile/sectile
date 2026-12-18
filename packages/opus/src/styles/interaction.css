@@ -231,3 +231,27 @@
 :where([data-scope="color-picker"])[data-part="area"]:active:not([aria-disabled="true"]) > [data-part="area-thumb"] {
   box-shadow: 0 0 0 4px var(--opus-color-accent-active);
 }
+
+/*
+ * A field that refused what was typed or pasted nudges sideways and flashes its border, with no text. Without motion the
+ * border flash stays and the nudge goes. useNudge sets `data-opus-nudge` and removes it when the animation ends.
+ */
+@keyframes opus-nudge {
+  20% { transform: translateX(-3px); }
+  45% { transform: translateX(3px); }
+  70% { transform: translateX(-2px); }
+}
+
+@keyframes opus-nudge-flash {
+  30%, 60% { border-color: var(--opus-color-danger); }
+}
+
+[data-opus-nudge] {
+  animation: opus-nudge-flash var(--opus-motion-standard) var(--opus-ease-out);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-opus-nudge] {
+    animation-name: opus-nudge, opus-nudge-flash;
+  }
+}

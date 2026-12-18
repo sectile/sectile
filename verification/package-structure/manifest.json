@@ -6246,6 +6246,10 @@
           "role": "foundation",
           "kind": "owner"
         },
+        "src/components/shared/nudge.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
         "src/components/shared/opus.messages.ts": {
           "role": "components",
           "kind": "owner"

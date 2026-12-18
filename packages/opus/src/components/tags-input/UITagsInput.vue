@@ -10,6 +10,7 @@ import { useControlValue } from '../shared/control-model'
 import { definedProps } from '../shared/control.attributes'
 import { fieldRecipe, type ControlSize } from '../shared/control.style'
 import { useCompositeValueForm } from '../form/composite-value'
+import { useNudge } from '../shared/nudge'
 import { useMessages } from '../shared/opus.messages'
 import { tagsInputMessages } from './tags-input.messages'
 import UITagChips from './UITagChips.vue'
@@ -54,12 +55,11 @@ const full = computed(() => props.maxTags !== undefined && tags.value.value.leng
 const rootRef = ref<{ $el?: Element | null } | null>(null)
 
 // Typing or pasting past the limit is refused with a short nudge of the field instead of any text.
-const limitHit = ref(false)
+const { nudge, attributes: nudgeAttributes } = useNudge()
 function refuse(event: Event) {
   if (!full.value) return
   event.preventDefault()
-  limitHit.value = false
-  void nextTick(() => { limitHit.value = true })
+  nudge()
 }
 
 // A single row grows to the right, so the new tag and the input follow it into view.
@@ -103,12 +103,10 @@ function paste(added: readonly string[], skipped: readonly string[]) {
   <FormValue v-slot="bindings">
     <TagsInputRoot
       ref="rootRef"
-      v-bind="mergeProps({ ...rootProps, ...bindings, ...$attrs, policies, disabled: bindings.disabled, readonly: bindings.readonly }, fieldRecipe({ layout: 'tags', size, appearance: variant }).root, inputHandlers)"
+      v-bind="mergeProps({ ...rootProps, ...bindings, ...$attrs, policies, disabled: bindings.disabled, readonly: bindings.readonly }, fieldRecipe({ layout: 'tags', size, appearance: variant }).root, inputHandlers, nudgeAttributes())"
       v-slot="state"
       :data-overflow="overflow"
       :data-full="full || undefined"
-      :data-limit-hit="limitHit || undefined"
-      @animationend="(event: AnimationEvent) => event.target === event.currentTarget && (limitHit = false)"
       :as-child="false"
       :model-value="tags.value.value"
       :input-value="draft.value.value"
