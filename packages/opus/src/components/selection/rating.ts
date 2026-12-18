@@ -24,16 +24,18 @@ export const UIRating = defineComponent({
       get disabled() { return controlFlag(attrs['disabled']) },
       get readonly() { return controlFlag(attrs['readonly']) },
     })
-    // Stable while the options and the supplied disabled values are the same arrays, so a value change does not rebuild the controller.
+    // Stable while the options are the same array, so a value change does not rebuild the controller.
     const values = computed(() => props.options.map(option => option.value))
     const disabledByOption = computed(() => props.options.filter(option => option.disabled).map(option => option.value))
     return () => {
-      const { clearable: _clearable, clearLabel: _clearLabel, 'clear-label': _clearLabelAttr, 'disabled-items': _disabledItems, ...rootAttrs } = attrs
+      const {
+        clearable: _clearable, clearLabel: _clearLabel, 'clear-label': _clearLabelAttr,
+        'disabled-items': _disabledKebab, disabledItems: _disabledCamel, ...rootAttrs
+      } = attrs
       const options = props.options
-      const supplied = (attrs['disabledItems'] ?? attrs['disabled-items']) as readonly string[] | undefined
       return h(RadioGroupRoot, {
         ...rootAttrs,
-        disabledItems: supplied ? [...new Set([...supplied, ...disabledByOption.value])] : disabledByOption.value,
+        disabledItems: disabledByOption.value,
         ...(props.size && controlRecipe({ size: props.size }).root),
         class: [rootAttrs.class, 'opus-rating'],
         asChild: false,
@@ -50,6 +52,6 @@ export const UIRating = defineComponent({
     }
   },
 }) as unknown as new () => Omit<RatingInstance, '$props' | '$slots'> & {
-  $props: Omit<RatingInstance['$props'], 'items' | 'asChild' | 'orientation' | 'onHighlight'>
+  $props: Omit<RatingInstance['$props'], 'items' | 'disabledItems' | 'asChild' | 'orientation' | 'onHighlight'>
     & { options: readonly RatingOption[]; label?: string; icon?: Component; size?: ControlSize }
 }

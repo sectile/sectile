@@ -15,7 +15,7 @@ import UIItemIcon from '../shared/UIItemIcon.vue'
 type Option = Pick<SelectionOption, 'value' | 'label' | 'icon' | 'disabled'>
 type SelectionRoot = typeof CheckboxGroupRoot | typeof ListboxRoot | typeof ToggleGroupRoot
 type WithOptions<Root extends SelectionRoot> = new () => Omit<InstanceType<Root>, '$props' | '$slots'> & {
-  $props: Omit<InstanceType<Root>['$props'], 'items' | 'asChild'> & {
+  $props: Omit<InstanceType<Root>['$props'], 'items' | 'disabledItems' | 'asChild'> & {
     options: readonly Option[]
     label?: string
     size?: ControlSize
@@ -81,12 +81,9 @@ function withOptions<Root extends SelectionRoot>(
         }
 
         if (root !== CheckboxGroupRoot) {
-          const disabled = (attrs['disabledItems'] ?? attrs['disabled-items']) as readonly string[] | undefined
-          const disabledOptions = options.filter(option => option.disabled).map(option => option.value)
+          // `options[].disabled` is the only way to disable a choice.
           delete bindings['disabled-items']
-          Object.assign(bindings, {
-            disabledItems: [...new Set([...(disabled ?? []), ...disabledOptions])],
-          })
+          bindings['disabledItems'] = options.filter(option => option.disabled).map(option => option.value)
         }
         if (root === ListboxRoot && !attrs['textValue'] && !attrs['text-value']) {
           Object.assign(bindings, { textValue: (value: string) => labels.get(value)?.label ?? value })

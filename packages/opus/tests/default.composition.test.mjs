@@ -615,7 +615,7 @@ test('standalone inputs and selection controls expose their label', async () => 
   assert.match(rating, /aria-label="Satisfaction"/)
 })
 
-test('every control that picks a value takes its choices as required options, never items', async () => {
+test('every control that picks a value takes its choices as options, never items', async () => {
   const { CheckboxGroup, RadioGroup, ToggleGroup } = await import('@sectile/opus')
   const choiceControls = { CheckboxGroup, Combobox: UICombobox, Listbox: UIListbox, RadioGroup, Rating: UIRating, Select: UISelect, ToggleGroup }
   const common = { label: 'Choice', open: true, defaultOpen: true }
