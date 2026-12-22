@@ -411,7 +411,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "0fc7d4de53e1d26b90ef3d34f103f2362639d54eb40088e04cea784e1dd189db",
+  "fingerprint": "8f68b94d0819e19f21c7778014cc7859d19e23ab278a851738fbf4486b525a17",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -615,15 +615,15 @@
     },
     {
       "path": "dist/overlay/alert-dialog.d.ts",
-      "sha256": "85b88cf12a5f30ea66b8543a6909e1d90f3c190a8b735ee3c18615c3a2aeaa47"
+      "sha256": "d8a4c90e06ca17f6b13dc220b53c86e3851fe519b24747105e5adcb432cce6e2"
     },
     {
       "path": "dist/overlay/dialog.d.ts",
-      "sha256": "92bfe1fee945fd209f12c6bcb6b2970c2f1f193a0dbe8e47c61b90cf8ff0e03c"
+      "sha256": "be6ddb43b9dc14b5ed5792e1a91ae2b20ce3119deb3b1432bd1d7b4bd11a56cf"
     },
     {
       "path": "dist/overlay/drawer.d.ts",
-      "sha256": "0873b3ed35ba98685a07b348e05b6d16bd04a3aa20dd05c6f02377a4415f7ac8"
+      "sha256": "c01a940403ef9d07eb6cf40f04094aea7d2ff667d988a10cce8cb4509d38c7b7"
     },
     {
       "path": "dist/overlay/overlay-root.d.ts",

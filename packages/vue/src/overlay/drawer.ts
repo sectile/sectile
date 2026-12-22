@@ -1,6 +1,7 @@
 import { createDrawer, type DrawerConnection, type DrawerOptions, type DrawerSide } from '@sectile/dom/drawer'
 import type { DefineSetupFnComponent, EmitsToProps, PublicProps, SlotsType, VNodeChild } from 'vue'
 export type { LayerCloseReason, PopupOpenChangeRequestDetails } from './popup.js'
+import type { PositionOptions } from '@sectile/dom/position'
 import {
   createPopupComponents,
   type PopupOpenChangeRequestHandler,
@@ -41,10 +42,7 @@ export const DrawerClose = parts.Close
 export type DrawerOpenChangeHandler = PopupFactoryOptions['onOpenChange']
 export type DrawerOpenChangeRequestHandler = PopupOpenChangeRequestHandler
 export type DrawerRootProps = Omit<PopupRootProps,
-  'align' | 'sideOffset' | 'collisionPadding' | 'collisionBoundary' | 'avoidCollisions' | 'flip' | 'shift' |
-  'arrowPadding' | 'hideWhenDetached' | 'position' | 'strategy' | 'tracking' |
-  'open' | 'defaultOpen' | 'unmountOnExit'
-> & {
+  keyof PositionOptions | 'position' | 'anchor' | 'open' | 'defaultOpen' | 'unmountOnExit'> & {
   readonly side?: DrawerSide
   readonly swipeToDismiss?: boolean
   readonly swipeThreshold?: number

@@ -52,7 +52,19 @@ const pickerPosition: DatePickerRootProps = { ...independentPosition }
 const invalidFlip: PopoverRootProps = { flip: 'never' }
 // @ts-expect-error Drawer presentation does not own anchored collision policy.
 const positionedDrawer: DrawerRootProps = { flip: false }
+// @ts-expect-error A dialog is not placed against an element.
+const anchoredDialog: DialogRootProps = { side: 'top' }
+// @ts-expect-error A dialog has no anchor.
+const anchorDialog: DialogRootProps = { anchor: null }
+// @ts-expect-error An alert dialog is not placed against an element.
+const anchoredAlert: import('@sectile/vue/alert-dialog').AlertDialogRootProps = { sideOffset: 4 }
+// @ts-expect-error An alert dialog is always modal.
+const modelessAlert: import('@sectile/vue/alert-dialog').AlertDialogRootProps = { modal: false }
+declare const dialogRoot: InstanceType<typeof import('@sectile/vue/dialog').DialogRoot>
+// @ts-expect-error The component props carry no anchored option either.
+const anchoredDialogProps: typeof dialogRoot.$props = { align: 'start' }
 void [selectPosition, comboboxPosition, cascadePosition, menuPosition, pickerPosition, invalidFlip, positionedDrawer]
+void [anchoredDialog, anchorDialog, anchoredAlert, modelessAlert, anchoredDialogProps]
 import { DatePickerContent, type DatePickerContentSlotProps, type DateValue } from '@sectile/vue/temporal/date-picker'
 import type { DateRangePickerContentSlotProps, DateRange } from '@sectile/vue/temporal/date-range-picker'
 import type { DateTimePickerContentSlotProps, DateTimeValue } from '@sectile/vue/temporal/date-time-picker'

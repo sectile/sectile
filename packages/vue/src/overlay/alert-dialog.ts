@@ -6,10 +6,11 @@ import {
   type PopupFactoryOptions,
   type PopupPartProps,
   type PopupPortalProps,
-  type PopupRootProps,
   type PopupRootComponent,
+  type PopupRootProps,
   type PopupRootSlotProps,
 } from './popup.js'
+import type { PositionOptions } from '@sectile/dom/position'
 
 const parts = createPopupComponents({
   scope: 'alert-dialog', role: 'alertdialog', modal: true, triggerMode: 'click',
@@ -29,7 +30,9 @@ export const AlertDialogContent = parts.Content
 export const AlertDialogTitle = parts.Title
 export const AlertDialogDescription = parts.Description
 export const AlertDialogClose = parts.Close
-export type AlertDialogRootProps = Omit<PopupRootProps, 'modal' | 'position' | 'closeOnFocusLeave'>
+/** An alert dialog is always modal and is not placed against an element. */
+export interface AlertDialogRootProps extends Omit<PopupRootProps,
+  keyof PositionOptions | 'position' | 'anchor' | 'modal' | 'closeOnFocusLeave'> {}
 export type AlertDialogRootSlotProps = PopupRootSlotProps
 export type AlertDialogPartProps = PopupPartProps
 export type AlertDialogPortalProps = PopupPortalProps
