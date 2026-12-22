@@ -25,7 +25,7 @@ export type DateRangeFieldStartInputStateChangeHandler = NonNullable<DateRangeFi
 export type DateRangeFieldEndInputStateChangeHandler = NonNullable<DateRangeFieldOptions['onEndInputStateChange']>
 export type DateRangeFieldUpdateHandler = NonNullable<DateRangeFieldOptions['onUpdate']>
 export interface DateRangeFieldControlledValues { readonly value?: DateRange | null; readonly startInputState?: TextEditingState; readonly endInputState?: TextEditingState }
-export interface DateRangeFieldConnection { getSnapshot(): RevisionSnapshot<DateRangeFieldState>; getValue(): DateRange | null; syncControlledValues(values: DateRangeFieldControlledValues): DOMTemporalResult<RevisionSnapshot<DateRangeFieldState>>; handleEvent(event: DateRangeFieldEvent): boolean; refresh(): void; disconnect(): void }
+export interface DateRangeFieldConnection { getSnapshot(): RevisionSnapshot<DateRangeFieldState>; getValue(): DateRange | null; syncControlledValues(values: DateRangeFieldControlledValues): DOMTemporalResult<RevisionSnapshot<DateRangeFieldState>>; handleEvent(event: DateRangeFieldEvent): boolean; prepareSubmission(): boolean; refresh(): void; disconnect(): void }
 
 export function createDateRangeField(options: DateRangeFieldOptions): FacadeConnection<DateRangeFieldConnection> {
   return unwrap(tryCreateDateRangeField(options))

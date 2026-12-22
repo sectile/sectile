@@ -10,6 +10,7 @@ import { switchablePlacement, type AnchoredPopupHost } from '../../overlay/host/
 import type { PlacementSwitchable } from '../../overlay/host/capability.contracts.js'
 import type { LayerCloseReason, PopupEventCause, PopupOpenChangeRequestHandler } from '../../overlay/open-change.js'
 import { getDatePickerEntry } from './date-picker-cell.js'
+import { gridHasFocus, movesGridFocus } from './calendar-grid-input.js'
 import type { DOMTemporalResult } from './temporal.result.js'
 
 type PickerEvent = string | { readonly type: string }
@@ -63,6 +64,8 @@ export type PickerHostFactory = typeof createChoicePopupHost
 
 interface PickerOwner extends Omit<ChoicePopupFamily, 'disabled'> {
   readonly createHost: PickerHostFactory | undefined
+  /** Several cells of the grid can be selected at once. */
+  readonly multiselectable?: boolean | undefined
   keydown(event: KeyboardEvent): void
   click(event: MouseEvent): void
   toggle(): void
@@ -105,6 +108,7 @@ export class PickerPopup {
   #generation = 0
   #focusPending = false
   #focusQueued = false
+  #gridInput = false
   readonly #options: PopupOptions
   readonly #state: PickerOpenState
   readonly #owner: PickerOwner
@@ -112,14 +116,14 @@ export class PickerPopup {
   // The host owns Escape for the whole popup, and an inline calendar has nothing to close.
   readonly #keydown = (event: KeyboardEvent): void => {
     if (event.defaultPrevented || event.isComposing || event.key === 'Escape') return
-    this.#state.input(event, 'keyboard', undefined, () => { this.#owner.keydown(event) })
+    this.#state.input(event, 'keyboard', undefined, () => { this.#fromGrid(() => { this.#owner.keydown(event) }) })
   }
   // Keyboard activation of a button or cell reports a click without a pointer detail.
   readonly #trigger = (event: MouseEvent): void => {
     this.#state.input(event, event.detail > 0 ? 'pointer' : 'keyboard', 'trigger', () => { this.#owner.toggle() })
   }
   readonly #click = (event: MouseEvent): void => {
-    this.#state.input(event, event.detail > 0 ? 'pointer' : 'keyboard', undefined, () => { this.#owner.click(event) })
+    this.#state.input(event, event.detail > 0 ? 'pointer' : 'keyboard', undefined, () => { this.#fromGrid(() => { this.#owner.click(event) }) })
   }
 
   constructor(options: PopupOptions, state: PickerOpenState, owner: PickerOwner) {
@@ -143,6 +147,11 @@ export class PickerPopup {
   }
 
   get elements(): PickerSurfaceElements | null { return this.#surface?.elements ?? null }
+  /** Whether the grid holds focus, or the event being handled came from it. */
+  get #gridFocused(): boolean {
+    const grid = this.#surface?.elements.grid
+    return this.#gridInput || (grid !== undefined && gridHasFocus(grid))
+  }
   getActive(): boolean { return !this.#disposed && this.#active && (this.#surface?.host?.getActive() ?? true) }
 
   /** The methods the picker connection offers for its popup. */
@@ -166,16 +175,18 @@ export class PickerPopup {
     const chosen = pickerCloseReason(event)
     return this.#state.cause.run(cause?.inputMethod, cause?.reason ?? chosen, () => {
       const run = (): boolean => {
+        const gridFocused = this.#gridFocused
         const result = apply()
         if (!result.ok) return false
         project()
         const { commands } = result
         if (this.getActive() && (commands.some(command => command.type === 'open-changed' && command.open === true)
-          || calendarFocusEvent(event) && commands.some(command => command.type === 'highlight-changed'))) this.focusGrid()
+          || movesGridFocus(event, { highlightChanged: commands.some(command => command.type === 'highlight-changed'), gridFocused }))) this.focusGrid()
         return true
       }
       const { inline, disabled, readOnly } = this.#options
-      if (inline === true || disabled === true || readOnly === true
+      // A read-only picker opens and closes like any other, and refuses to choose.
+      if (inline === true || disabled === true || (readOnly === true && chosen !== undefined)
         || (chosen === undefined && event !== 'open' && event !== 'close' && event !== 'toggle')) return run()
       const open = openAfter()
       return open === undefined || open === this.#owner.readOpen() ? run()
@@ -196,12 +207,14 @@ export class PickerPopup {
     const surface: Surface = { elements, host: undefined, open: this.#readOpen(), bound: false }
     this.#surface = surface
     try {
-      grid.setAttribute('role', 'grid')
-      setInteractionAttributes(grid, this.#options)
-      if (this.#options.label !== undefined) grid.setAttribute('aria-label', this.#options.label)
+      this.#projectGrid(grid)
       if (!inline && trigger !== undefined) {
         root.setAttribute('role', 'dialog')
         root.setAttribute('aria-modal', 'false')
+        // A dialog needs a name; one its author gave stays.
+        if (this.#options.label !== undefined && !root.hasAttribute?.('aria-labelledby') && !root.hasAttribute?.('aria-label')) {
+          root.setAttribute('aria-label', this.#options.label)
+        }
         setInteractionAttributes(trigger, this.#options, true)
         this.#state.trigger = trigger
         this.#connect(surface, trigger, options)
@@ -337,7 +350,21 @@ export class PickerPopup {
     this.#generation++
     this.#focusQueued = false
     this.#unbind(old)
+    old.elements.trigger?.setAttribute('aria-expanded', 'false')
     old.host?.disconnect()
+  }
+
+  #fromGrid(run: () => void): void {
+    const previous = this.#gridInput
+    this.#gridInput = true
+    try { run() } finally { this.#gridInput = previous }
+  }
+
+  #projectGrid(grid: HTMLElement): void {
+    grid.setAttribute('role', 'grid')
+    setInteractionAttributes(grid, this.#options, false, true)
+    if (this.#owner.multiselectable === true) grid.setAttribute('aria-multiselectable', 'true')
+    if (this.#options.label !== undefined) grid.setAttribute('aria-label', this.#options.label)
   }
 
   #bind(surface: Surface): void {
@@ -369,13 +396,4 @@ export function pickerPopupElements(options: Partial<PickerPopupElements>): Pick
 export function pickerSurfaceElements(options: Partial<PickerPopupElements> & { readonly inline?: boolean }): PickerSurfaceElements | null {
   const { root, grid } = options
   return options.inline !== true ? pickerPopupElements(options) : root === undefined || grid === undefined ? null : { root, grid }
-}
-
-function calendarFocusEvent(event: PickerEvent): boolean {
-  if (typeof event !== 'string') {
-    return event.type === 'select' || event.type === 'select-date' || event.type === 'select-month'
-      || event.type === 'select-year' || event.type === 'navigate-period'
-  }
-  return event.startsWith('next-') || event.startsWith('previous-') || event === 'start-of-week'
-    || event === 'end-of-week' || event === 'select-highlighted'
 }

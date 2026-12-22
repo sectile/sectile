@@ -162,10 +162,8 @@ export function tryCreateDateTimePickerState(
   const calendar = tryCreateDatePickerState({
     value: null,
     ...(input.referenceDate === undefined ? {} : { referenceDate: input.referenceDate }),
-    ...(input.calendar?.highlighted === undefined && fallback !== undefined
-      ? { highlighted: fallback }
-      : {}),
     ...input.calendar,
+    ...(input.calendar?.highlighted === undefined && fallback !== undefined ? { highlighted: fallback } : {}),
   })
   if (!calendar.ok) return calendar
   return ok(Object.freeze({ value: validValue.value, time: time.value, calendar: calendar.value }))
@@ -308,6 +306,10 @@ function validatePolicies(policies: DateTimePickerPolicies): TemporalResult<true
   if (policies.defaultTime !== undefined) {
     const time = validateTime(policies.defaultTime, policies.time)
     if (!time.ok) return time
+  }
+  for (const bound of [policies.min, policies.max]) {
+    const valid = bound === undefined ? undefined : tryCreateDateTimeValue(bound.date, bound.time)
+    if (valid?.ok === false) return valid
   }
   if (policies.min !== undefined && policies.max !== undefined && compareDateTimeValues(policies.min, policies.max) > 0) {
     return fail('construction', 'inverted-date-time-picker-bounds', 'Date-time picker minimum must not follow its maximum.')

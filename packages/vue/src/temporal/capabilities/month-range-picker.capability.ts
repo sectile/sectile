@@ -12,6 +12,6 @@ export const monthRangePickerCapability = definePickerFamilyCapability({
 })
 
 function formatPeriod(value: DateValue, granularity: PickerCapabilityGranularity): string {
-  return granularity === 'year' ? String(value.year) : granularity === 'month'
+  return granularity === 'year' ? String(value.year).padStart(4, '0') : granularity === 'month'
     ? `${String(value.year).padStart(4, '0')}-${String(value.month).padStart(2, '0')}` : formatDateValue(value)
 }

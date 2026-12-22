@@ -41,6 +41,9 @@ export function applyPeriodPickerNavigation(state: DatePickerState, event: Perio
   const canonical = tryCreateDateValue(state.highlighted.year, month ? state.highlighted.month : 1, 1)
   if (!canonical.ok) return canonical
   const add = month ? addDateMonths : addDateYears
+  // A row of years can reach past the supported ones; its edge is then the last supported year.
+  if (!month && event.direction === 'start') delta = Math.max(delta, 1 - state.highlighted.year)
+  if (!month && event.direction === 'end') delta = Math.min(delta, 9_999 - state.highlighted.year)
   let candidate = add(canonical.value, delta)
   if (!candidate.ok) return candidate
   const direction = event.direction === 'start' ? 1 : event.direction === 'end' ? -1 : delta < 0 ? -1 : 1

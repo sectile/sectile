@@ -8,6 +8,7 @@ import { nativeFieldSelectionEvent, synchronizeControlledFieldInput, synchronize
 import { toTextEvent, type TextInput } from '../../text.js'
 import { createDOMTemporalController, type DOMTemporalController, type DOMTemporalResult } from './temporal.result.js'
 import { optionalInputState, rangeFormats } from './range-field-options.js'
+import { bindTemporalSubmit } from './submit.js'
 
 type Endpoint = 'start' | 'end'
 interface RangeValue<Value> { readonly start: Value; readonly end: Value }
@@ -82,6 +83,7 @@ interface Connection<Value, Range, State> {
   getValue(): Range | null
   syncControlledValues(values: ControlledValues<Range>): DOMTemporalResult<RevisionSnapshot<State>>
   handleEvent(event: RangeEvent<Value>): boolean
+  prepareSubmission(): boolean
   refresh(): void
   disconnect(): void
 }
@@ -134,6 +136,8 @@ class DOMRangeField<Value, Range extends RangeValue<Value>, State extends RangeS
   readonly #keydown: Record<Endpoint, (event: Event) => void>
   readonly #blur: Record<Endpoint, () => void>
   readonly #focus: Record<Endpoint, () => void>
+  readonly #startSubmission = bindTemporalSubmit(() => this.prepareSubmission())
+  readonly #endSubmission = bindTemporalSubmit(() => this.prepareSubmission())
   #active = true
 
   constructor(adapter: RangeFieldAdapter<Value, Range, State, Format, Policies>, options: FieldOptions<Range, State, Format, Policies>,
@@ -199,6 +203,8 @@ class DOMRangeField<Value, Range extends RangeValue<Value>, State extends RangeS
     if (!this.#active) return false
     const result = this.#runtime.handle(event)
     if (typeof event === 'object' && event.type === 'field') setFieldValidity(this.#input(event.endpoint), result)
+    // Cancelling returns both endpoints to their committed values.
+    else if (event === 'cancel' && result.ok) for (const endpoint of ['start', 'end'] as const) setFieldValidity(this.#input(endpoint), result)
     if (result.ok) {
       for (const command of result.commands) {
         if (command.type === 'range-committed') this.#options.onValueChange?.(command.value)
@@ -207,6 +213,17 @@ class DOMRangeField<Value, Range extends RangeValue<Value>, State extends RangeS
       this.refresh(); this.#options.onUpdate?.()
     }
     return result.ok
+  }
+  /** Commits pending text; false keeps a form from sending text the range has not accepted, or one endpoint alone. */
+  prepareSubmission(): boolean {
+    const { startInput, endInput } = this.#options
+    if (!this.#active || !this.#editable || !startInput.name && !endInput.name) return true
+    for (const endpoint of ['start', 'end'] as const) {
+      if (this.#bindings[endpoint]?.isComposing) return false
+      if (this.#hasDraft(endpoint) && !this.handleEvent({ type: 'field', endpoint, event: 'commit' })) return false
+    }
+    const { start, end } = this.getSnapshot().state
+    return (start.value === null) === (end.value === null)
   }
   refresh(): void {
     if (!this.#active) return
@@ -222,10 +239,15 @@ class DOMRangeField<Value, Range extends RangeValue<Value>, State extends RangeS
       if (label !== undefined) input.setAttribute('aria-label', label)
       this.#bindings[endpoint]?.render()
     }
+    if (!this.#editable) return
+    const start = this.#options.startInput.form, end = this.#options.endInput.form
+    this.#startSubmission(start)
+    this.#endSubmission(end === start ? null : end)
   }
   disconnect(): void {
     if (!this.#active) return
     this.#active = false
+    this.#startSubmission(); this.#endSubmission()
     for (const endpoint of ['start', 'end'] as const) {
       const input = this.#input(endpoint)
       this.#bindings[endpoint]?.disconnect()

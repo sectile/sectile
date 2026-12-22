@@ -7,13 +7,14 @@ import { createDOMTemporalController, createDOMTemporalFacadeConnection, type DO
 import type { RevisionSnapshot } from '@sectile/core/revision'
 import { compareDateValues, dateRangeContains, formatDateValue, parseDateFieldValue, reformatDateFieldState, tryCreateDateFieldState, type DateFieldFormat, type DateFieldGranularity, type DateFieldState, type DateRange, type DateValue } from '@sectile/temporal/date-field'
 import { calendarID, createCalendarMonth, createCalendarWeek, createCalendarYear, isCalendarValueAvailable, type CalendarMonthValue } from '@sectile/temporal/calendar'
-import type { DatePickerEvent, DatePickerPolicies } from '@sectile/temporal/date-picker'
+import type { DatePickerPolicies } from '@sectile/temporal/date-picker'
 import { applyDateRangePickerEvent, tryCreateDateRangePickerState, type DateRangePickerCommand, type DateRangePickerEvent, type DateRangePickerState, type DateRangePickerStateInput } from '@sectile/temporal/date-range-picker'
 import { type FacadeConnection } from '@sectile/core/adapter-runtime'
 import {
   setDatePickerCellAttributes,
   setDatePickerGridFocusEntry,
 } from './date-picker-cell.js'
+import { getCalendarGridKey, pickerInteractionIntent, toPickerGridEvent } from './calendar-grid-input.js'
 import { currentReferenceDate } from './reference-date.js'
 import type { PeriodPickerHost, PeriodPickerEvent } from './period-picker.js'
 import { createDateField, type DateFieldConnection } from '../date-field.js'
@@ -79,7 +80,7 @@ function construct(options: DateRangePickerOptions, createHost: PickerHostFactor
     (previous, proposed) => { if (rangeKey(previous.value) !== rangeKey(proposed.value)) options.onValueChange?.(proposed.value) },
     (previous, proposed) => { if (compareDateValues(previous.calendar.highlighted, proposed.calendar.highlighted) !== 0) options.onHighlightedValueChange?.(proposed.calendar.highlighted) },
     (previous, proposed) => { if (previous.calendar.open !== proposed.calendar.open && !popup.held) options.onOpenChange?.(proposed.calendar.open, popup.cause.details(proposed.calendar.open)) },
-  ], toEffect: (command) => command, interaction: options })
+  ], toEffect: (command) => command, interaction: options, interactionIntent: pickerInteractionIntent })
   if (!runtime.ok) return runtime
   const picker = new DOMDateRangePicker(options, runtime.value, { controls, stateFactory, reduce, popup, createHost })
   return { ok: true, value: Object.assign(picker, picker.layer()) }
@@ -104,20 +105,21 @@ class DOMDateRangePicker implements Omit<DateRangePickerConnection, keyof Return
   readonly #endSubmission = bindTemporalSubmit(() => this.#prepareNativeSubmission())
   #disconnected = false
   #keyEvent: ReturnType<PeriodPickerHost<DateRangePickerState>['createKeyEvent']> | undefined
-  readonly #keydown = (event: KeyboardEvent): void => { if (!this.getActive()) return; const semantic = this.#keyEvent!(event); if (semantic !== null) { event.preventDefault(); this.handleEvent(semantic) } }
+  readonly #keydown = (event: KeyboardEvent): void => { const grid = this.#popup.elements?.grid; if (grid === undefined || !this.getActive()) return; const semantic = this.#keyEvent!(event, getCalendarGridKey(event, grid)); if (semantic !== null) { event.preventDefault(); this.handleEvent(semantic) } }
   readonly #click = (event: MouseEvent): void => { if (!this.getActive()) return; const target = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-date-picker-id]') : null; const parts = target?.dataset['datePickerId']?.split('-').map(Number); if (target !== null && this.#popup.elements?.grid.contains(target) && parts?.length === 3) this.handleEvent({ type: 'select', value: { year: parts[0] as number, month: parts[1] as number, day: parts[2] as number } }) }
   public constructor(options: DateRangePickerOptions, runtime: DOMTemporalController<DateRangePickerState, DateRangePickerEvent, DateRangePickerCommand>, { controls, stateFactory, reduce, popup, createHost }: DateRangePickerContext) {
     this.options = options; this.runtime = runtime; this.controls = controls; this.stateFactory = stateFactory; this.#openState = popup; this.#reduce = reduce
     this.#fieldBasis = runtime.getSnapshot().state.value
     this.#draft = { start: this.#fieldBasis?.start ?? null, end: this.#fieldBasis?.end ?? null }
     this.#popup = new PickerPopup(options, popup, {
-      createHost,
+      createHost, multiselectable: true,
       readOpen: () => this.getSnapshot().state.calendar.open, revision: () => this.getSnapshot().revision, getActive: () => this.getActive(),
       close: cause => { this.handleEvent('close', cause) }, forceClose: () => { this.runtime.handle('close') },
       toggle: () => { this.handleEvent('toggle') }, keydown: this.#keydown, click: this.#click,
       suspend: () => { this.#startSubmission(); this.#endSubmission(); this.#fields.start?.suspend(); this.#fields.end?.suspend(); options.onUpdate?.() },
       resume: () => { this.#fields.start?.resume(); this.#fields.end?.resume(); this.refresh(); options.onUpdate?.() },
     })
+    const policies = options.policies === undefined ? undefined : (options as InternalDateRangePickerOptions).fieldPolicies?.(options.policies) ?? options.policies
     try {
       for (const [endpoint, input] of [['start', options.startInput], ['end', options.endInput]] as const) {
         if (input === undefined || input.type === 'hidden') continue
@@ -128,7 +130,7 @@ class DOMDateRangePicker implements Omit<DateRangePickerConnection, keyof Return
           ...(options.granularity === undefined ? {} : { granularity: options.granularity }),
           ...pickerFieldFormat(options.format, saved, Object.hasOwn(options, 'format')),
           ...(saved === undefined ? {} : { defaultInputState: detachedFieldState(saved).inputState }),
-          ...(options.policies === undefined ? {} : { policies: options.policies }),
+          ...(policies === undefined ? {} : { policies }),
           ...(options.disabled === undefined ? {} : { disabled: options.disabled }),
           readOnly: options.readOnly === true || input.readOnly,
           required: options.required ?? false,
@@ -153,6 +155,7 @@ class DOMDateRangePicker implements Omit<DateRangePickerConnection, keyof Return
   public prepareSubmission(): boolean {
     if (!this.getActive() || this.options.disabled === true || this.options.readOnly === true) return true
     const candidate = { ...this.#draft }
+    const normalized: Endpoint[] = []
     for (const endpoint of ['start', 'end'] as const) {
       const field = this.#fields[endpoint]
       if (field === undefined) continue
@@ -162,13 +165,16 @@ class DOMDateRangePicker implements Omit<DateRangePickerConnection, keyof Return
       if (text.trim() === '') { candidate[endpoint] = null; continue }
       const parsed = parseDateFieldValue(format === undefined ? text.trim() : text, format, granularity)
       if (!parsed.ok) return false
-      candidate[endpoint] = parsed.value
+      const stored = this.#normalize(parsed.value)
+      if (compareDateValues(stored, parsed.value) !== 0) normalized.push(endpoint)
+      candidate[endpoint] = stored
     }
     if ((candidate.start === null) !== (candidate.end === null)) return false
     const value = candidate.start === null || candidate.end === null ? null : { start: candidate.start, end: candidate.end }
     const key = rangeKey(value)
     if (key !== rangeKey(this.getSnapshot().state.value) &&
       (!this.handleEvent({ type: 'commit-range', value }) || key !== rangeKey(this.getSnapshot().state.value))) return false
+    for (const endpoint of normalized) this.#fields[endpoint]?.replaceDraft(candidate[endpoint])
     if (value === null) {
       this.#draft = candidate
       for (const field of [this.#fields.start, this.#fields.end]) {
@@ -183,14 +189,20 @@ class DOMDateRangePicker implements Omit<DateRangePickerConnection, keyof Return
     if (this.options.disabled === true || this.options.readOnly === true) return true
     return this.prepareSubmission() && (!(this.options.required ?? this.options.policies?.required) || this.getSnapshot().state.value !== null)
   }
-  #commitEndpoint(endpoint: Endpoint, value: DateValue | null): boolean {
+  /** A picker of periods stores the first day of a typed one. */
+  #normalize(value: DateValue): DateValue {
+    return (this.options as InternalDateRangePickerOptions).normalizeValue?.(value, this.options.policies) ?? value
+  }
+  #commitEndpoint(endpoint: Endpoint, typed: DateValue | null): boolean {
+    const value = typed === null ? null : this.#normalize(typed)
     const draft = { ...this.#draft, [endpoint]: value }
     if (draft.start !== null && draft.end !== null || draft.start === null && draft.end === null) {
       const range = draft.start !== null && draft.end !== null ? { start: draft.start, end: draft.end } : null
       if (rangeKey(range) !== rangeKey(this.getSnapshot().state.value) && !this.handleEvent({ type: 'commit-range', value: range })) return false
     }
     this.#draft = draft
-    this.#fields[endpoint]?.syncControlledValues({ value })
+    if (value !== null && typed !== null && compareDateValues(value, typed) !== 0) this.#fields[endpoint]?.replaceDraft(value)
+    else this.#fields[endpoint]?.syncControlledValues({ value })
     return true
   }
   public getSnapshot(): RevisionSnapshot<DateRangePickerState> { return this.runtime.getSnapshot() } public getMonth(): readonly (readonly DateValue[])[] { const state = this.getSnapshot().state.calendar; return createCalendarMonth(state.view, this.options.policies?.weekStartsOn) } public getWeek(): readonly DateValue[] { const state = this.getSnapshot().state.calendar; return createCalendarWeek(state.highlighted, this.options.policies?.weekStartsOn) } public getYear(): readonly (readonly CalendarMonthValue[])[] { return createCalendarYear(this.getSnapshot().state.calendar.view.year) }
@@ -198,7 +210,7 @@ class DOMDateRangePicker implements Omit<DateRangePickerConnection, keyof Return
   public setCellAttributes(element: HTMLElement, value: DateValue): void {
     const state = this.getSnapshot().state
     const project = (this.options as InternalDateRangePickerOptions).projectCell
-    if (project !== undefined) { project(element, value, state, this.options.policies); return }
+    if (project !== undefined) { project(element, value, state, this.options); return }
     element.dataset['datePickerId'] = calendarID(value)
     setDatePickerCellAttributes(element, {
       selected: (state.value !== null && dateRangeContains(state.value, value)) || (state.anchor !== null && compareDateValues(state.anchor, value) === 0),
@@ -217,9 +229,10 @@ class DOMDateRangePicker implements Omit<DateRangePickerConnection, keyof Return
   public refresh(): void {
     if (this.#disconnected) return
     const state = this.getSnapshot().state
-    this.#keyEvent ??= (this.options as InternalDateRangePickerOptions).createKeyEvent?.(state.calendar.highlighted.year) ?? keyEvent
+    const internal = this.options as InternalDateRangePickerOptions
+    this.#keyEvent ??= internal.createKeyEvent?.(state.calendar.highlighted.year) ?? toPickerGridEvent
     const grid = this.#popup.elements?.grid
-    if (grid !== undefined && (this.options as InternalDateRangePickerOptions).projectCell === undefined) setDatePickerGridFocusEntry(grid, isCalendarValueAvailable(state.calendar.highlighted, this.options.policies), this.options.disabled)
+    if (grid !== undefined) setDatePickerGridFocusEntry(grid, (internal.isPeriodAvailable ?? isCalendarValueAvailable)(state.calendar.highlighted, this.options.policies), this.options.disabled)
     if (rangeKey(this.#fieldBasis) !== rangeKey(state.value)) {
       this.#fieldBasis = state.value
       this.#draft = { start: state.value?.start ?? null, end: state.value?.end ?? null }
@@ -245,5 +258,4 @@ class DOMDateRangePicker implements Omit<DateRangePickerConnection, keyof Return
     if (failed) throw failure
   }
 }
-function keyEvent(event: KeyboardEvent): DatePickerEvent | null { if (event.altKey || event.ctrlKey || event.metaKey) return null; if (event.key === 'ArrowLeft') return 'previous-day'; if (event.key === 'ArrowRight') return 'next-day'; if (event.key === 'ArrowUp') return 'previous-week'; if (event.key === 'ArrowDown') return 'next-week'; if (event.key === 'Home') return 'start-of-week'; if (event.key === 'End') return 'end-of-week'; if (event.key === 'PageUp') return event.shiftKey ? 'previous-year' : 'previous-month'; if (event.key === 'PageDown') return event.shiftKey ? 'next-year' : 'next-month'; if (event.key === 'Enter' || event.key === ' ') return 'select-highlighted'; if (event.key === 'Escape') return 'close'; return null }
 function rangeKey(value: DateRange | null): string { return value === null ? '' : `${formatDateValue(value.start)}/${formatDateValue(value.end)}` }

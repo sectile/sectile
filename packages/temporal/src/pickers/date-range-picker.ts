@@ -68,8 +68,8 @@ export function tryCreateDateRangePickerState(input: DateRangePickerStateInput =
   const calendar = tryCreateDatePickerState({
     value: null,
     ...(input.referenceDate === undefined ? {} : { referenceDate: input.referenceDate }),
-    ...(input.calendar?.highlighted === undefined && fallback !== undefined ? { highlighted: fallback } : {}),
     ...input.calendar,
+    ...(input.calendar?.highlighted === undefined && fallback !== undefined ? { highlighted: fallback } : {}),
   })
   if (!calendar.ok) return calendar
   return ok(Object.freeze({ value, anchor, calendar: calendar.value }))
@@ -86,7 +86,7 @@ export function applyDateRangePickerEvent(
     if (policies.required === true) return fail('transition-rejection', 'date-range-picker-value-required', 'Date range picker requires a range.')
     return createMachineUpdate(Object.freeze({ value: null, anchor: null, calendar: state.calendar }), [
       { type: 'range-committed', value: null },
-      { type: 'range-anchor-changed', value: null },
+      ...(state.anchor === null ? [] : [{ type: 'range-anchor-changed' as const, value: null }]),
     ])
   }
   if (typeof event === 'object' && event.type === 'commit-range') {
@@ -96,9 +96,13 @@ export function applyDateRangePickerEvent(
     if (!isCalendarValueAvailable(range.value.start, policies) || !isCalendarValueAvailable(range.value.end, policies)) {
       return fail('transition-rejection', 'date-range-picker-value-unavailable', 'Date range endpoint is outside its selectable domain.')
     }
-    return createMachineUpdate(Object.freeze({ value: range.value, anchor: null, calendar: state.calendar }), [
+    const highlighted = range.value.end
+    const calendar = tryCreateDatePickerState({ ...state.calendar, highlighted, view: { year: highlighted.year, month: highlighted.month } })
+    if (!calendar.ok) return calendar
+    return createMachineUpdate(Object.freeze({ value: range.value, anchor: null, calendar: calendar.value }), [
       { type: 'range-committed', value: range.value },
       ...(state.anchor === null ? [] : [{ type: 'range-anchor-changed' as const, value: null }]),
+      ...(compareDateValues(state.calendar.highlighted, highlighted) === 0 ? [] : [{ type: 'highlight-changed' as const, value: highlighted }]),
     ])
   }
   const selected = event === 'select-highlighted' ? state.calendar.highlighted
@@ -123,6 +127,7 @@ function selectDate(state: DateRangePickerState, requested: DateValue, policies:
     return createMachineUpdate(Object.freeze({ value: state.value, anchor: valid.value, calendar: calendar.value }), [
       { type: 'highlight-changed', value: valid.value },
       { type: 'range-anchor-changed', value: valid.value },
+      ...(state.calendar.open ? [] : [{ type: 'open-changed' as const, open: true }]),
     ])
   }
   const start = compareDateValues(state.anchor, valid.value) <= 0 ? state.anchor : valid.value

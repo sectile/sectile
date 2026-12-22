@@ -3467,6 +3467,7 @@
         },
         "src/temporal/internal/picker-field-options.ts": { "role": "temporal-support", "kind": "owner" },
         "src/temporal/internal/picker-popup.ts": { "role": "temporal-picker", "kind": "owner" },
+        "src/temporal/internal/calendar-grid-input.ts": { "role": "temporal-support", "kind": "owner" },
         "src/temporal/internal/range-picker.ts": { "role": "temporal-picker", "kind": "owner" },
         "src/temporal/time-picker.ts": { "role": "temporal-time-picker", "kind": "owner" },
         "src/temporal/internal/submit.ts": { "role": "temporal-support", "kind": "owner" },

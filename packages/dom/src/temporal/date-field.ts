@@ -50,6 +50,7 @@ export interface DateFieldConnection {
   syncControlledValues(values: DateFieldControlledValues): DOMTemporalResult<RevisionSnapshot<DateFieldState>>
   handleEvent(event: DateFieldEvent): boolean
   prepareSubmission(): boolean
+  replaceDraft(value: DateValue | null): boolean
   refresh(): void
   disconnect(): void
 }
@@ -158,6 +159,13 @@ class DOMDateField implements DateFieldConnection {
     if (!this.getActive() || !this.#editable || this.#options.input.name === '') return true
     if (this.#binding.isComposing) return false
     return this.getText() === this.#committedText() || this.handleEvent('commit') && this.getText() === this.#committedText()
+  }
+  public replaceDraft(value: DateValue | null): boolean {
+    if (this.#binding.isComposing) return false
+    const { format, granularity } = this.getSnapshot().state
+    const update = this.#runtime.replace(tryCreateDateFieldState(value, undefined, format, granularity))
+    if (update.ok) { setFieldValidity(this.#options.input, update); this.refresh(); this.#options.onUpdate?.() }
+    return update.ok
   }
   public refresh(): void { const input = this.#options.input; input.type = this.#options.native === true ? 'date' : 'text'; input.inputMode = this.#options.native === true ? '' : 'numeric'; const { format, granularity } = this.getSnapshot().state; const placeholder = this.#options.native === true ? '' : getDateFieldPlaceholder(format, granularity); if (input.placeholder !== placeholder) input.placeholder = placeholder; input.required = this.#options.required ?? this.#options.policies?.required ?? false; setInteractionAttributes(input, this.#options, true, true); if (this.#options.label !== undefined) input.setAttribute('aria-label', this.#options.label); this.#binding.render()
     if (this.#editable && this.#options.prepareForm !== false && this.getActive()) this.#submission(input.form)

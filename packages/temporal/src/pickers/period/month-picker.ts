@@ -5,7 +5,7 @@ export type {
   PeriodPickerNavigationEvent,
 } from './period.navigation.js'
 import { createDateValue, tryCreateDateValue, type DateValue } from '../../values/date.js'
-import { createCalendarPeriodPolicies } from '../../calendar.js'
+import { createCalendarPeriodPolicies, isCalendarPeriodAvailable } from '../../calendar.js'
 import {
   applyDatePickerEvent,
   tryCreateDatePickerState,
@@ -61,9 +61,13 @@ export function applyMonthPickerEvent(state: MonthPickerState, event: MonthPicke
   return applyDatePickerEvent(valid.value, event, policies)
 }
 
+/** A month is available when it overlaps the bounds and its first day is not refused, as the picker decides. */
+export function isMonthPickerValueAvailable(value: MonthPickerValue, policies: MonthPickerPolicies = {}): boolean {
+  return isCalendarPeriodAvailable(value, { unit: 'month', policies })
+}
+
 export {
   createCalendarYear as createMonthPickerYear,
-  isCalendarValueAvailable as isMonthPickerValueAvailable,
   tryCreateCalendarYear as tryCreateMonthPickerYear,
 } from '../../calendar.js'
 export type {

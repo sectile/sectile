@@ -31,7 +31,8 @@ for (const path of await files('dist')) {
 // Calendar period browsing brought the measured runtime footprint to 131,682 bytes. Lenient
 // date and time text and date-time calendar bounds brought it to 135,681 bytes, and time range
 // choices bring it to 137,703 bytes. The week pickers and the calendar period helpers bring it to 144,239 bytes.
-const javascriptByteCeiling = 145_000
+// Period-aware bounds, whole-period range commits and stricter picker policies bring it to 147,665 bytes.
+const javascriptByteCeiling = 148_500
 assert.ok(javascriptBytes < javascriptByteCeiling, `JavaScript footprint ${javascriptBytes} exceeds the ${javascriptByteCeiling}-byte ceiling`)
 assert.ok(exportedTargets.size > 1)
 

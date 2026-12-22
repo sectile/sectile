@@ -9,7 +9,7 @@ import {
   type TimePickerColumn as ChoiceColumn, type TimePickerState,
 } from '@sectile/temporal/time-picker'
 import {
-  tryCreateTimeFieldState, type TimeFieldFormat, type TimeFieldFormatPart, type TimeFieldPolicies,
+  compareTimeValues, tryCreateTimeFieldState, type TimeFieldFormat, type TimeFieldFormatPart, type TimeFieldPolicies,
   type TimeFieldPrecision, type TimeValue,
 } from '@sectile/temporal/time-field'
 import { createTimePickerPopup, type LayerCloseReason, type PopupOpenChangeRequestDetails, type TimePickerPopupOptions } from '@sectile/dom/temporal/time-picker'
@@ -226,6 +226,8 @@ function createTimePickerRoot() {
       const handle = createComponentHandle<LivePicker, TimePickerExpose>(projectView)
       const publish = (next: TimeValue | null): boolean => {
         if (disposed || disabled.value || readonly.value || composing.value) return false
+        const current = value.value
+        if (current === next || current !== null && next !== null && compareTimeValues(current, next) === 0) return true
         if (!controlled) accepted.value = { ...accepted.value, value: next }
         emit('update:modelValue', next)
         return true

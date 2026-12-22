@@ -121,7 +121,7 @@ export function applyDateFieldEvent(
   const granularity = state.granularity ?? 'day'
   const valid = tryCreateDateFieldState(state.value, state.inputState, state.format, granularity)
   if (!valid.ok) return transitionFailure(valid)
-  const bounds = validatePolicies(policies)
+  const bounds = validatePolicies(policies, valid.value.granularity ?? 'day')
   if (!bounds.ok) return bounds
   const accepted = bounds.value
   if (typeof event === 'object' && event.type === 'text') {
@@ -251,7 +251,7 @@ function committedInput(value: DateValue | null, segment?: DateSegment, format?:
   return tryCreateTextEditingState(text, selection)
 }
 
-function validatePolicies(policies: DateFieldPolicies): TemporalResult<CapturedPolicies> {
+function validatePolicies(policies: DateFieldPolicies, granularity: DateFieldGranularity): TemporalResult<CapturedPolicies> {
   let { min, max, required, unavailable } = policies
   if (min !== undefined) {
     const valid = tryCreateDateValue(min.year, min.month, min.day)
@@ -268,6 +268,12 @@ function validatePolicies(policies: DateFieldPolicies): TemporalResult<CapturedP
   }
   if (min !== undefined && max !== undefined && compareDateValues(min, max) > 0) {
     return fail('construction', 'inverted-date-field-bounds', 'Date field minimum exceeds its maximum.')
+  }
+  // A month or a year is named by its first day and is offered when it overlaps the bounds.
+  if (min !== undefined && granularity !== 'day') {
+    const start = fieldDate(min, granularity)
+    if (!start.ok) return start
+    min = start.value
   }
   return ok({ min, max, required, unavailable })
 }

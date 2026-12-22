@@ -286,7 +286,7 @@ class DOMDateTimeField implements DateTimeFieldConnection {
   public replaceDraft(value: DateTimeValue | null): boolean {
     if (this.#binding.isComposing) return false
     const update = this.#runtime.replace(tryCreateDateTimeFieldState(value, undefined, this.getSnapshot().state.format))
-    if (update.ok) { this.refresh(); this.#options.onUpdate?.() }
+    if (update.ok) { setFieldValidity(this.#options.input, update); this.refresh(); this.#options.onUpdate?.() }
     return update.ok
   }
 

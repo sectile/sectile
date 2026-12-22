@@ -22,6 +22,7 @@ import {
   getCalendarGridAttributes,
   setDatePickerCellAttributes,
 } from './internal/date-picker-cell.js'
+import { getCalendarGridKey, gridHasFocus, movesGridFocus, toCalendarGridEvent } from './internal/calendar-grid-input.js'
 import { setInteractionAttributes } from '../interaction/interaction.attributes.js'
 import { currentReferenceDate } from './internal/reference-date.js'
 
@@ -41,6 +42,7 @@ export {
   type CalendarCellAttributesOptions,
   type CalendarGridAttributesOptions,
 } from './internal/date-picker-cell.js'
+export { getCalendarGridKey } from './internal/calendar-grid-input.js'
 
 export interface CalendarOptions {
   readonly defaultState?: CalendarState
@@ -147,6 +149,7 @@ class DOMCalendar implements CalendarConnection {
   #disconnected = false
   #focusGeneration = 0
   readonly #keydown = (event: KeyboardEvent): void => {
+    if (event.defaultPrevented || event.isComposing) return
     if (this.handleKeyboardEvent(event)) event.preventDefault()
   }
   readonly #click = (event: MouseEvent): void => {
@@ -154,7 +157,7 @@ class DOMCalendar implements CalendarConnection {
     const target = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-calendar-id]') : null
     if (target === null || !this.#grid.contains(target)) return
     const parsed = parseDateValue(target.dataset['calendarId'] ?? '')
-    if (parsed.ok) this.handleEvent({ type: 'select', value: parsed.value })
+    if (parsed.ok) this.#handleEvent({ type: 'select', value: parsed.value }, true)
   }
 
   public constructor(
@@ -166,10 +169,12 @@ class DOMCalendar implements CalendarConnection {
     this.#grid = options.grid ?? options.root
     this.#runtime = runtime
     this.#controls = controls
-    this.#bindNative()
-    this.#grid.setAttribute('role', 'grid')
-    setInteractionAttributes(this.#grid, options)
-    this.refresh()
+    try {
+      this.#bindNative()
+      this.#grid.setAttribute('role', 'grid')
+      setInteractionAttributes(this.#grid, options, false, true)
+      this.refresh()
+    } catch (error) { this.disconnect(); throw error }
   }
 
   public getActive(): boolean { return this.#active }
@@ -230,12 +235,13 @@ class DOMCalendar implements CalendarConnection {
       rootDisabled: this.#options.disabled,
     })
   }
-  public handleEvent(event: CalendarEvent): boolean {
+  public handleEvent(event: CalendarEvent): boolean { return this.#handleEvent(event, gridHasFocus(this.#grid)) }
+  #handleEvent(event: CalendarEvent, gridFocused: boolean): boolean {
     const result = this.#runtime.handle(event)
     if (!result.ok) return false
     this.refresh()
     this.#options.onUpdate?.()
-    if (this.#active && result.commands.some((command) => command.type === 'highlight-changed')) {
+    if (this.#active && movesGridFocus(event, { highlightChanged: result.commands.some((command) => command.type === 'highlight-changed'), gridFocused })) {
       const generation = this.#focusGeneration
       queueMicrotask(() => { if (this.#active && generation === this.#focusGeneration) this.focusCurrent() })
     }
@@ -243,8 +249,8 @@ class DOMCalendar implements CalendarConnection {
   }
   public handleKeyboardEvent(event: KeyboardEvent): boolean {
     if (!this.#active) return false
-    const semantic = toCalendarEvent(event)
-    return semantic !== null && this.handleEvent(semantic)
+    const semantic = toCalendarGridEvent(event, getCalendarGridKey(event, this.#grid))
+    return semantic !== null && this.#handleEvent(semantic, true)
   }
   public focusCurrent(): void {
     if (this.#active) focusDatePickerEntry(this.#grid)
@@ -276,17 +282,7 @@ class DOMCalendar implements CalendarConnection {
 }
 
 export function toCalendarEvent(input: Pick<KeyboardEvent, 'key' | 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey'>): CalendarEvent | null {
-  if (input.altKey || input.ctrlKey || input.metaKey) return null
-  if (input.key === 'ArrowLeft') return 'previous-day'
-  if (input.key === 'ArrowRight') return 'next-day'
-  if (input.key === 'ArrowUp') return 'previous-week'
-  if (input.key === 'ArrowDown') return 'next-week'
-  if (input.key === 'Home') return 'start-of-week'
-  if (input.key === 'End') return 'end-of-week'
-  if (input.key === 'PageUp') return input.shiftKey ? 'previous-year' : 'previous-month'
-  if (input.key === 'PageDown') return input.shiftKey ? 'next-year' : 'next-month'
-  if (input.key === 'Enter' || input.key === ' ') return 'select-highlighted'
-  return null
+  return toCalendarGridEvent(input)
 }
 
 function calendarInteractionIntent(event: CalendarEvent): 'navigate' | 'mutate' {

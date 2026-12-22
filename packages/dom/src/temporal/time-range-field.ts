@@ -17,7 +17,7 @@ export type TimeRangeFieldStartInputStateChangeHandler = NonNullable<TimeRangeFi
 export type TimeRangeFieldEndInputStateChangeHandler = NonNullable<TimeRangeFieldOptions['onEndInputStateChange']>
 export type TimeRangeFieldUpdateHandler = NonNullable<TimeRangeFieldOptions['onUpdate']>
 export interface TimeRangeFieldControlledValues { readonly value?: TimeRange | null; readonly startInputState?: TextEditingState; readonly endInputState?: TextEditingState }
-export interface TimeRangeFieldConnection { getSnapshot(): RevisionSnapshot<TimeRangeFieldState>; getValue(): TimeRange | null; syncControlledValues(values: TimeRangeFieldControlledValues): DOMTemporalResult<RevisionSnapshot<TimeRangeFieldState>>; handleEvent(event: TimeRangeFieldEvent): boolean; refresh(): void; disconnect(): void }
+export interface TimeRangeFieldConnection { getSnapshot(): RevisionSnapshot<TimeRangeFieldState>; getValue(): TimeRange | null; syncControlledValues(values: TimeRangeFieldControlledValues): DOMTemporalResult<RevisionSnapshot<TimeRangeFieldState>>; handleEvent(event: TimeRangeFieldEvent): boolean; prepareSubmission(): boolean; refresh(): void; disconnect(): void }
 export function createTimeRangeField(options: TimeRangeFieldOptions): FacadeConnection<TimeRangeFieldConnection> {
   return unwrap(tryCreateTimeRangeField(options))
 }

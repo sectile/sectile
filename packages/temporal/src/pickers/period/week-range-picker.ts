@@ -57,5 +57,13 @@ export function applyWeekRangePickerEvent(state: WeekRangePickerState, event: We
     if (!value.ok) return { ok: false, error: { ...value.error, class: 'transition-rejection' } }
     return applyDateRangePickerEvent(valid.value, { type: 'select', value: value.value }, policies)
   }
+  if (typeof event === 'object' && event.type === 'commit-range' && event.value !== null) {
+    const { start, end } = event.value
+    const first = tryCreateWeekPickerValue(start, weekStartsOn)
+    if (!first.ok) return { ok: false, error: { ...first.error, class: 'transition-rejection' } }
+    const last = tryCreateWeekPickerValue(end, weekStartsOn)
+    if (!last.ok) return { ok: false, error: { ...last.error, class: 'transition-rejection' } }
+    return applyDateRangePickerEvent(valid.value, { ...event, value: { start: first.value, end: last.value } }, policies)
+  }
   return applyDateRangePickerEvent(valid.value, event, policies)
 }

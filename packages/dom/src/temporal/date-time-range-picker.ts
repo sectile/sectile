@@ -25,6 +25,7 @@ import { createDateField, type DateFieldConnection } from './date-field.js'
 import { createTimeField, type TimeFieldConnection } from './time-field.js'
 import { currentReferenceDate } from './internal/reference-date.js'
 import { PickerOpenState, PickerPopup, pickerPopupElements, type PickerPopupAttachOptions, type PickerPopupElements, type PickerPopupLayer, type PickerPopupOptions } from './internal/picker-popup.js'
+import { getCalendarGridKey, pickerInteractionIntent, toPickerGridEvent } from './internal/calendar-grid-input.js'
 import { createChoicePopupHost } from '../choice/choice-popup.js'
 import type { PopupEventCause, PopupOpenChangeHandler } from '../overlay/open-change.js'
 export type { LayerCloseReason, PopupEventCause, PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler } from '../overlay/open-change.js'
@@ -185,6 +186,7 @@ function construct(options: DateTimeRangePickerOptions): DOMTemporalResult<DateT
     ],
     toEffect: (command) => command,
     interaction: options,
+    interactionIntent: pickerInteractionIntent,
   })
   if (!runtime.ok) return runtime
   const picker = new DOMDateTimeRangePicker(options, runtime.value, { controls, reduce, popup })
@@ -209,10 +211,10 @@ class DOMDateTimeRangePicker implements Omit<DateTimeRangePickerConnection, keyo
   readonly options: DateTimeRangePickerOptions
   readonly runtime: DOMTemporalController<DateTimeRangePickerState, DateTimeRangePickerEvent, DateTimeRangePickerCommand>
   readonly controls: { value: boolean; highlighted: boolean; open: boolean }
-  readonly #startTimeField: FacadeConnection<TimeFieldConnection> | null
-  readonly #endTimeField: FacadeConnection<TimeFieldConnection> | null
-  readonly #startDateField: FacadeConnection<DateFieldConnection> | null
-  readonly #endDateField: FacadeConnection<DateFieldConnection> | null
+  readonly #startTimeField: FacadeConnection<TimeFieldConnection> | null = null
+  readonly #endTimeField: FacadeConnection<TimeFieldConnection> | null = null
+  readonly #startDateField: FacadeConnection<DateFieldConnection> | null = null
+  readonly #endDateField: FacadeConnection<DateFieldConnection> | null = null
   readonly #popup: PickerPopup
   readonly #openState: PickerOpenState
   readonly #reduce: DateTimeRangePickerContext['reduce']
@@ -221,8 +223,9 @@ class DOMDateTimeRangePicker implements Omit<DateTimeRangePickerConnection, keyo
   #syncingFields = false
   #disconnected = false
   readonly #keydown = (event: KeyboardEvent): void => {
-    if (!this.getActive()) return
-    const semantic = keyEvent(event)
+    const grid = this.#popup.elements?.grid
+    if (grid === undefined || !this.getActive()) return
+    const semantic = toPickerGridEvent(event, getCalendarGridKey(event, grid))
     if (semantic !== null) {
       event.preventDefault()
       this.handleEvent(semantic)
@@ -254,7 +257,7 @@ class DOMDateTimeRangePicker implements Omit<DateTimeRangePickerConnection, keyo
     this.#reduce = reduce
     this.#calendarPolicies = options.policies === undefined ? undefined : dateTimeCalendarPolicies(options.policies)
     this.#popup = new PickerPopup(options, popup, {
-      createHost: createChoicePopupHost,
+      createHost: createChoicePopupHost, multiselectable: true,
       readOpen: () => this.getSnapshot().state.calendar.open, revision: () => this.getSnapshot().revision, getActive: () => this.getActive(),
       close: cause => { this.handleEvent('close', cause) }, forceClose: () => { this.runtime.handle('close') },
       toggle: () => { this.handleEvent('toggle') }, keydown: this.#keydown, click: this.#click,
@@ -262,64 +265,66 @@ class DOMDateTimeRangePicker implements Omit<DateTimeRangePickerConnection, keyo
       resume: () => { for (const field of [this.#startDateField, this.#endDateField, this.#startTimeField, this.#endTimeField]) field?.resume(); this.refresh(); options.onUpdate?.() },
     })
     const state = runtime.getSnapshot().state
-    this.#startDateField = options.startDateInput === undefined ? null : createDateField({
-      input: options.startDateInput,
-      ...pickerFieldFormat(options.dateFormat, options.defaultFieldStates?.startDate, Object.hasOwn(options, 'dateFormat')),
-      value: options.defaultFieldStates?.startDate === undefined ? state.value?.start.date ?? null : options.defaultFieldStates.startDate.value,
-      ...(options.defaultFieldStates?.startDate === undefined ? {} : { defaultInputState: detachedFieldState(options.defaultFieldStates.startDate).inputState }),
-      ...(options.policies?.date === undefined ? {} : { policies: options.policies.date }),
-      ...(options.disabled === undefined ? {} : { disabled: options.disabled }),
-      readOnly: options.readOnly === true || options.startDateInput.readOnly,
-      required: true,
-      onValueChange: (value) => {
-        if (!this.#syncingFields && value !== null) return this.handleEvent({ type: 'set-start-date', value })
-        return true
-      },
-    })
-    this.#endDateField = options.endDateInput === undefined ? null : createDateField({
-      input: options.endDateInput,
-      ...pickerFieldFormat(options.dateFormat, options.defaultFieldStates?.endDate, Object.hasOwn(options, 'dateFormat')),
-      value: options.defaultFieldStates?.endDate === undefined ? state.value?.end.date ?? null : options.defaultFieldStates.endDate.value,
-      ...(options.defaultFieldStates?.endDate === undefined ? {} : { defaultInputState: detachedFieldState(options.defaultFieldStates.endDate).inputState }),
-      ...(options.policies?.date === undefined ? {} : { policies: options.policies.date }),
-      ...(options.disabled === undefined ? {} : { disabled: options.disabled }),
-      readOnly: options.readOnly === true || options.endDateInput.readOnly,
-      required: true,
-      onValueChange: (value) => {
-        if (!this.#syncingFields && value !== null) return this.handleEvent({ type: 'set-end-date', value })
-        return true
-      },
-    })
-    this.#startTimeField = options.startTimeInput === undefined ? null : createTimeField({
-      input: options.startTimeInput,
-      ...pickerFieldFormat(options.timeFormat, options.defaultFieldStates?.startTime, Object.hasOwn(options, 'timeFormat')),
-      value: options.defaultFieldStates?.startTime === undefined ? state.startTime : options.defaultFieldStates.startTime.value,
-      ...(options.defaultFieldStates?.startTime === undefined ? {} : { defaultInputState: detachedFieldState(options.defaultFieldStates.startTime).inputState }),
-      ...(options.policies?.startTime === undefined ? {} : { policies: options.policies.startTime }),
-      ...(options.disabled === undefined ? {} : { disabled: options.disabled }),
-      readOnly: options.readOnly === true || options.startTimeInput.readOnly,
-      required: true,
-      onValueChange: (value) => {
-        if (!this.#syncingFields && value !== null) return this.handleEvent({ type: 'set-start-time', value })
-        return true
-      },
-    })
-    this.#endTimeField = options.endTimeInput === undefined ? null : createTimeField({
-      input: options.endTimeInput,
-      ...pickerFieldFormat(options.timeFormat, options.defaultFieldStates?.endTime, Object.hasOwn(options, 'timeFormat')),
-      value: options.defaultFieldStates?.endTime === undefined ? state.endTime : options.defaultFieldStates.endTime.value,
-      ...(options.defaultFieldStates?.endTime === undefined ? {} : { defaultInputState: detachedFieldState(options.defaultFieldStates.endTime).inputState }),
-      ...(options.policies?.endTime === undefined ? {} : { policies: options.policies.endTime }),
-      ...(options.disabled === undefined ? {} : { disabled: options.disabled }),
-      readOnly: options.readOnly === true || options.endTimeInput.readOnly,
-      required: true,
-      onValueChange: (value) => {
-        if (!this.#syncingFields && value !== null) return this.handleEvent({ type: 'set-end-time', value })
-        return true
-      },
-    })
-    this.setPopup(pickerPopupElements(options))
-    if (!this.getActive()) for (const field of [this.#startDateField, this.#endDateField, this.#startTimeField, this.#endTimeField]) field?.suspend()
+    try {
+      this.#startDateField = options.startDateInput === undefined ? null : createDateField({
+        input: options.startDateInput,
+        ...pickerFieldFormat(options.dateFormat, options.defaultFieldStates?.startDate, Object.hasOwn(options, 'dateFormat')),
+        value: options.defaultFieldStates?.startDate === undefined ? state.value?.start.date ?? null : options.defaultFieldStates.startDate.value,
+        ...(options.defaultFieldStates?.startDate === undefined ? {} : { defaultInputState: detachedFieldState(options.defaultFieldStates.startDate).inputState }),
+        ...(options.policies?.date === undefined ? {} : { policies: options.policies.date }),
+        ...(options.disabled === undefined ? {} : { disabled: options.disabled }),
+        readOnly: options.readOnly === true || options.startDateInput.readOnly,
+        required: options.required ?? options.policies?.required ?? false,
+        onValueChange: value => this.#commitDate('set-start-date', value),
+      })
+      this.#endDateField = options.endDateInput === undefined ? null : createDateField({
+        input: options.endDateInput,
+        ...pickerFieldFormat(options.dateFormat, options.defaultFieldStates?.endDate, Object.hasOwn(options, 'dateFormat')),
+        value: options.defaultFieldStates?.endDate === undefined ? state.value?.end.date ?? null : options.defaultFieldStates.endDate.value,
+        ...(options.defaultFieldStates?.endDate === undefined ? {} : { defaultInputState: detachedFieldState(options.defaultFieldStates.endDate).inputState }),
+        ...(options.policies?.date === undefined ? {} : { policies: options.policies.date }),
+        ...(options.disabled === undefined ? {} : { disabled: options.disabled }),
+        readOnly: options.readOnly === true || options.endDateInput.readOnly,
+        required: options.required ?? options.policies?.required ?? false,
+        onValueChange: value => this.#commitDate('set-end-date', value),
+      })
+      this.#startTimeField = options.startTimeInput === undefined ? null : createTimeField({
+        input: options.startTimeInput,
+        ...pickerFieldFormat(options.timeFormat, options.defaultFieldStates?.startTime, Object.hasOwn(options, 'timeFormat')),
+        value: options.defaultFieldStates?.startTime === undefined ? state.startTime : options.defaultFieldStates.startTime.value,
+        ...(options.defaultFieldStates?.startTime === undefined ? {} : { defaultInputState: detachedFieldState(options.defaultFieldStates.startTime).inputState }),
+        ...(options.policies?.startTime === undefined ? {} : { policies: options.policies.startTime }),
+        ...(options.disabled === undefined ? {} : { disabled: options.disabled }),
+        readOnly: options.readOnly === true || options.startTimeInput.readOnly,
+        required: true,
+        onValueChange: (value) => {
+          if (!this.#syncingFields && value !== null) return this.handleEvent({ type: 'set-start-time', value })
+          return true
+        },
+      })
+      this.#endTimeField = options.endTimeInput === undefined ? null : createTimeField({
+        input: options.endTimeInput,
+        ...pickerFieldFormat(options.timeFormat, options.defaultFieldStates?.endTime, Object.hasOwn(options, 'timeFormat')),
+        value: options.defaultFieldStates?.endTime === undefined ? state.endTime : options.defaultFieldStates.endTime.value,
+        ...(options.defaultFieldStates?.endTime === undefined ? {} : { defaultInputState: detachedFieldState(options.defaultFieldStates.endTime).inputState }),
+        ...(options.policies?.endTime === undefined ? {} : { policies: options.policies.endTime }),
+        ...(options.disabled === undefined ? {} : { disabled: options.disabled }),
+        readOnly: options.readOnly === true || options.endTimeInput.readOnly,
+        required: true,
+        onValueChange: (value) => {
+          if (!this.#syncingFields && value !== null) return this.handleEvent({ type: 'set-end-time', value })
+          return true
+        },
+      })
+      this.setPopup(pickerPopupElements(options))
+      if (!this.getActive()) for (const field of [this.#startDateField, this.#endDateField, this.#startTimeField, this.#endTimeField]) field?.suspend()
+    } catch (error) { this.disconnect(); throw error }
+  }
+
+  /** A range without one of its dates is no range, so emptying either date clears the value. */
+  #commitDate(type: 'set-start-date' | 'set-end-date', value: DateValue | null): boolean {
+    if (this.#syncingFields) return true
+    return this.handleEvent(value === null ? 'clear' : { type, value })
   }
 
   public getActive(): boolean { return !this.#disconnected && this.#popup.getActive() }
@@ -460,21 +465,6 @@ class DOMDateTimeRangePicker implements Omit<DateTimeRangePickerConnection, keyo
     for (const field of [this.#startDateField, this.#endDateField, this.#startTimeField, this.#endTimeField]) drain(() => field?.disconnect())
     if (failed) throw failure
   }
-}
-
-function keyEvent(event: KeyboardEvent): DateTimeRangePickerEvent | null {
-  if (event.altKey || event.ctrlKey || event.metaKey) return null
-  if (event.key === 'ArrowLeft') return 'previous-day'
-  if (event.key === 'ArrowRight') return 'next-day'
-  if (event.key === 'ArrowUp') return 'previous-week'
-  if (event.key === 'ArrowDown') return 'next-week'
-  if (event.key === 'Home') return 'start-of-week'
-  if (event.key === 'End') return 'end-of-week'
-  if (event.key === 'PageUp') return event.shiftKey ? 'previous-year' : 'previous-month'
-  if (event.key === 'PageDown') return event.shiftKey ? 'next-year' : 'next-month'
-  if (event.key === 'Enter' || event.key === ' ') return 'select-highlighted'
-  if (event.key === 'Escape') return 'close'
-  return null
 }
 
 function isSelected(state: DateTimeRangePickerState, value: DateValue): boolean {

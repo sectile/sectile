@@ -1356,6 +1356,7 @@
         "createCalendar",
         "getCalendarCellAttributes",
         "getCalendarGridAttributes",
+        "getCalendarGridKey",
         "toCalendarEvent",
         "tryCreateCalendar"
       ],

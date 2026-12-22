@@ -111,8 +111,10 @@ export function tryCreateDateTimeRangePickerState(
     ? ok(null)
     : tryCreateDateValue(input.anchor.year, input.anchor.month, input.anchor.day)
   if (!anchor.ok) return anchor
-  const requestedStartTime = value.value?.start.time ?? input.startTime ?? MIDNIGHT
-  const requestedEndTime = value.value?.end.time ?? input.endTime ?? MIDNIGHT
+  // The times follow the committed range, except that a range being picked keeps the times chosen for it.
+  const times = anchor.value === null ? {} : input
+  const requestedStartTime = times.startTime ?? value.value?.start.time ?? input.startTime ?? MIDNIGHT
+  const requestedEndTime = times.endTime ?? value.value?.end.time ?? input.endTime ?? MIDNIGHT
   const startTime = tryCreateTimeValue(
     requestedStartTime.hour,
     requestedStartTime.minute,
@@ -131,10 +133,8 @@ export function tryCreateDateTimeRangePickerState(
   const calendar = tryCreateDatePickerState({
     value: null,
     ...(input.referenceDate === undefined ? {} : { referenceDate: input.referenceDate }),
-    ...(input.calendar?.highlighted === undefined && fallback !== undefined
-      ? { highlighted: fallback }
-      : {}),
     ...input.calendar,
+    ...(input.calendar?.highlighted === undefined && fallback !== undefined ? { highlighted: fallback } : {}),
   })
   if (!calendar.ok) return calendar
   return ok(Object.freeze({
@@ -214,6 +214,7 @@ function selectDate(
           ? []
           : [{ type: 'highlight-changed' as const, value: date.value }]),
         { type: 'range-anchor-changed', value: date.value },
+        ...(state.calendar.open ? [] : [{ type: 'open-changed' as const, open: true }]),
       ],
     )
   }
@@ -224,7 +225,7 @@ function selectDate(
   const end = tryCreateDateTimeValue(endDate, state.endTime)
   if (!end.ok) return end
   const range = tryCreateDateTimeRange(start.value, end.value)
-  return range.ok ? commitRange(state, range.value, policies, date.value) : range
+  return range.ok ? commitRange(state, range.value, policies, date.value) : transitionFailure(range)
 }
 
 function setEndpointTime(
@@ -235,7 +236,8 @@ function setEndpointTime(
 ): TemporalResult<DateTimeRangePickerUpdate> {
   const time = validateTime(requested, endpoint === 'start' ? policies.startTime : policies.endTime, endpoint)
   if (!time.ok) return time
-  if (state.value === null) {
+  // While a new range is being picked, the time belongs to it and the committed range stays.
+  if (state.value === null || state.anchor !== null) {
     return createMachineUpdate(
       Object.freeze({
         ...state,
@@ -253,7 +255,7 @@ function setEndpointTime(
     : ok(state.value.end)
   if (!end.ok) return end
   const range = tryCreateDateTimeRange(start.value, end.value)
-  return range.ok ? commitRange(state, range.value, policies) : range
+  return range.ok ? commitRange(state, range.value, policies) : transitionFailure(range)
 }
 
 function setEndpointDate(
@@ -270,7 +272,7 @@ function setEndpointDate(
   const end = tryCreateDateTimeValue(endpoint === 'end' ? date.value : fallback, state.endTime)
   if (!end.ok) return end
   const range = tryCreateDateTimeRange(start.value, end.value)
-  return range.ok ? commitRange(state, range.value, policies, date.value) : range
+  return range.ok ? commitRange(state, range.value, policies, date.value) : transitionFailure(range)
 }
 
 function commitRange(
@@ -377,6 +379,10 @@ function validateTime(
 function validatePolicies(policies: DateTimeRangePickerPolicies): TemporalResult<true> {
   if (policies.unavailable !== undefined && typeof policies.unavailable !== 'function') {
     return fail('construction', 'invalid-date-time-range-picker-unavailable-policy', 'Date-time range picker unavailable policy must be a function.')
+  }
+  for (const bound of [policies.min, policies.max]) {
+    const valid = bound === undefined ? undefined : tryCreateDateTimeValue(bound.date, bound.time)
+    if (valid?.ok === false) return valid
   }
   if (policies.min !== undefined && policies.max !== undefined && compareDateTimeValues(policies.min, policies.max) > 0) {
     return fail('construction', 'inverted-date-time-range-picker-bounds', 'Date-time range picker minimum must not follow its maximum.')

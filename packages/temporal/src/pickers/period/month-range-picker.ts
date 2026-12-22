@@ -55,6 +55,14 @@ export function applyMonthRangePickerEvent(state: MonthRangePickerState, event: 
     if (!value.ok) return { ok: false, error: { ...value.error, class: 'transition-rejection' } }
     return applyDateRangePickerEvent(valid.value, { type: 'select', value: value.value }, policies)
   }
+  if (typeof event === 'object' && event.type === 'commit-range' && event.value !== null) {
+    const { start, end } = event.value
+    const first = tryCreateMonthPickerValue(start.year, start.month)
+    if (!first.ok) return { ok: false, error: { ...first.error, class: 'transition-rejection' } }
+    const last = tryCreateMonthPickerValue(end.year, end.month)
+    if (!last.ok) return { ok: false, error: { ...last.error, class: 'transition-rejection' } }
+    return applyDateRangePickerEvent(valid.value, { ...event, value: { start: first.value, end: last.value } }, policies)
+  }
   return applyDateRangePickerEvent(valid.value, event, policies)
 }
 

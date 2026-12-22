@@ -25,6 +25,7 @@ import { createDateTimeField, type DateTimeFieldConnection } from './date-time-f
 import { createTimeField, type TimeFieldConnection } from './time-field.js'
 import { currentReferenceDate } from './internal/reference-date.js'
 import { PickerOpenState, PickerPopup, pickerPopupElements, type PickerPopupAttachOptions, type PickerPopupElements, type PickerPopupLayer, type PickerPopupOptions } from './internal/picker-popup.js'
+import { getCalendarGridKey, pickerInteractionIntent, toPickerGridEvent } from './internal/calendar-grid-input.js'
 import { createChoicePopupHost } from '../choice/choice-popup.js'
 import type { PopupEventCause, PopupOpenChangeHandler } from '../overlay/open-change.js'
 export type { LayerCloseReason, PopupEventCause, PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler } from '../overlay/open-change.js'
@@ -180,6 +181,7 @@ function construct(options: DateTimePickerOptions): DOMTemporalResult<DateTimePi
     ],
     toEffect: (command) => command,
     interaction: options,
+    interactionIntent: pickerInteractionIntent,
   })
   if (!runtime.ok) return runtime
   const picker = new DOMDateTimePicker(options, runtime.value, { controls, reduce, popup })
@@ -204,9 +206,9 @@ class DOMDateTimePicker implements Omit<DateTimePickerConnection, keyof ReturnTy
   readonly options: DateTimePickerOptions
   readonly runtime: DOMTemporalController<DateTimePickerState, DateTimePickerEvent, DateTimePickerCommand>
   readonly controls: { value: boolean; highlighted: boolean; open: boolean }
-  readonly #dateTimeField: FacadeConnection<DateTimeFieldConnection> | null
-  readonly #dateField: FacadeConnection<DateFieldConnection> | null
-  readonly #timeField: FacadeConnection<TimeFieldConnection> | null
+  readonly #dateTimeField: FacadeConnection<DateTimeFieldConnection> | null = null
+  readonly #dateField: FacadeConnection<DateFieldConnection> | null = null
+  readonly #timeField: FacadeConnection<TimeFieldConnection> | null = null
   readonly #popup: PickerPopup
   readonly #openState: PickerOpenState
   readonly #reduce: DateTimePickerContext['reduce']
@@ -215,8 +217,9 @@ class DOMDateTimePicker implements Omit<DateTimePickerConnection, keyof ReturnTy
   #syncingFields = false
   #disconnected = false
   readonly #keydown = (event: KeyboardEvent): void => {
-    if (!this.getActive()) return
-    const semantic = keyEvent(event)
+    const grid = this.#popup.elements?.grid
+    if (grid === undefined || !this.getActive()) return
+    const semantic = toPickerGridEvent(event, getCalendarGridKey(event, grid))
     if (semantic !== null) {
       event.preventDefault()
       this.handleEvent(semantic)
@@ -256,57 +259,59 @@ class DOMDateTimePicker implements Omit<DateTimePickerConnection, keyof ReturnTy
       resume: () => { for (const field of [this.#dateTimeField, this.#dateField, this.#timeField]) field?.resume(); this.refresh(); options.onUpdate?.() },
     })
     const state = runtime.getSnapshot().state
-    this.#dateTimeField = options.dateTimeInput === undefined ? null : createDateTimeField({
-      input: options.dateTimeInput,
-      ...pickerFieldFormat(options.format, options.defaultFieldStates?.dateTime, Object.hasOwn(options, 'format')),
-      value: options.defaultFieldStates?.dateTime === undefined ? state.value : options.defaultFieldStates.dateTime.value,
-      ...(options.defaultFieldStates?.dateTime === undefined ? {} : { defaultInputState: detachedFieldState(options.defaultFieldStates.dateTime).inputState }),
-      policies: {
-        ...(options.policies?.min === undefined ? {} : { min: options.policies.min }),
-        ...(options.policies?.max === undefined ? {} : { max: options.policies.max }),
-        ...(options.policies?.unavailable === undefined ? {} : { unavailable: options.policies.unavailable }),
-        ...(options.policies?.time?.step === undefined ? {} : { step: options.policies.time.step }),
-      },
-      ...(options.disabled === undefined ? {} : { disabled: options.disabled }),
-      readOnly: options.readOnly === true || options.dateTimeInput.readOnly,
-      ...(options.required === undefined ? {} : { required: options.required }),
-      ...(options.label === undefined ? {} : { label: options.label }),
-      onValueChange: (value) => {
-        if (!this.#syncingFields) return this.handleEvent({ type: 'set-value', value })
-        return true
-      },
-    })
-    this.#dateField = options.dateInput === undefined ? null : createDateField({
-      input: options.dateInput,
-      ...pickerFieldFormat(options.dateFormat, options.defaultFieldStates?.date, Object.hasOwn(options, 'dateFormat')),
-      value: options.defaultFieldStates?.date === undefined ? state.value?.date ?? null : options.defaultFieldStates.date.value,
-      ...(options.defaultFieldStates?.date === undefined ? {} : { defaultInputState: detachedFieldState(options.defaultFieldStates.date).inputState }),
-      ...(options.policies?.date === undefined ? {} : { policies: options.policies.date }),
-      ...(options.disabled === undefined ? {} : { disabled: options.disabled }),
-      readOnly: options.readOnly === true || options.dateInput.readOnly,
-      ...(options.required === undefined ? {} : { required: options.required }),
-      ...(options.label === undefined ? {} : { label: options.label }),
-      onValueChange: (value) => {
-        if (this.#syncingFields) return true
-        return value === null ? this.handleEvent({ type: 'set-value', value: null }) : this.handleEvent({ type: 'set-date', value })
-      },
-    })
-    this.#timeField = options.timeInput === undefined ? null : createTimeField({
-      input: options.timeInput,
-      ...pickerFieldFormat(options.timeFormat, options.defaultFieldStates?.time, Object.hasOwn(options, 'timeFormat')),
-      value: options.defaultFieldStates?.time === undefined ? state.time : options.defaultFieldStates.time.value,
-      ...(options.defaultFieldStates?.time === undefined ? {} : { defaultInputState: detachedFieldState(options.defaultFieldStates.time).inputState }),
-      ...(options.policies?.time === undefined ? {} : { policies: options.policies.time }),
-      ...(options.disabled === undefined ? {} : { disabled: options.disabled }),
-      readOnly: options.readOnly === true || options.timeInput.readOnly,
-      required: true,
-      onValueChange: (value) => {
-        if (!this.#syncingFields && value !== null) return this.handleEvent({ type: 'set-time', value })
-        return true
-      },
-    })
-    this.setPopup(pickerPopupElements(options))
-    if (!this.getActive()) for (const field of [this.#dateTimeField, this.#dateField, this.#timeField]) field?.suspend()
+    try {
+      this.#dateTimeField = options.dateTimeInput === undefined ? null : createDateTimeField({
+        input: options.dateTimeInput,
+        ...pickerFieldFormat(options.format, options.defaultFieldStates?.dateTime, Object.hasOwn(options, 'format')),
+        value: options.defaultFieldStates?.dateTime === undefined ? state.value : options.defaultFieldStates.dateTime.value,
+        ...(options.defaultFieldStates?.dateTime === undefined ? {} : { defaultInputState: detachedFieldState(options.defaultFieldStates.dateTime).inputState }),
+        policies: {
+          ...(options.policies?.min === undefined ? {} : { min: options.policies.min }),
+          ...(options.policies?.max === undefined ? {} : { max: options.policies.max }),
+          ...(options.policies?.unavailable === undefined ? {} : { unavailable: options.policies.unavailable }),
+          ...(options.policies?.time?.step === undefined ? {} : { step: options.policies.time.step }),
+        },
+        ...(options.disabled === undefined ? {} : { disabled: options.disabled }),
+        readOnly: options.readOnly === true || options.dateTimeInput.readOnly,
+        ...(options.required === undefined ? {} : { required: options.required }),
+        ...(options.label === undefined ? {} : { label: options.label }),
+        onValueChange: (value) => {
+          if (!this.#syncingFields) return this.handleEvent({ type: 'set-value', value })
+          return true
+        },
+      })
+      this.#dateField = options.dateInput === undefined ? null : createDateField({
+        input: options.dateInput,
+        ...pickerFieldFormat(options.dateFormat, options.defaultFieldStates?.date, Object.hasOwn(options, 'dateFormat')),
+        value: options.defaultFieldStates?.date === undefined ? state.value?.date ?? null : options.defaultFieldStates.date.value,
+        ...(options.defaultFieldStates?.date === undefined ? {} : { defaultInputState: detachedFieldState(options.defaultFieldStates.date).inputState }),
+        ...(options.policies?.date === undefined ? {} : { policies: options.policies.date }),
+        ...(options.disabled === undefined ? {} : { disabled: options.disabled }),
+        readOnly: options.readOnly === true || options.dateInput.readOnly,
+        ...(options.required === undefined ? {} : { required: options.required }),
+        ...(options.label === undefined ? {} : { label: options.label }),
+        onValueChange: (value) => {
+          if (this.#syncingFields) return true
+          return value === null ? this.handleEvent({ type: 'set-value', value: null }) : this.handleEvent({ type: 'set-date', value })
+        },
+      })
+      this.#timeField = options.timeInput === undefined ? null : createTimeField({
+        input: options.timeInput,
+        ...pickerFieldFormat(options.timeFormat, options.defaultFieldStates?.time, Object.hasOwn(options, 'timeFormat')),
+        value: options.defaultFieldStates?.time === undefined ? state.time : options.defaultFieldStates.time.value,
+        ...(options.defaultFieldStates?.time === undefined ? {} : { defaultInputState: detachedFieldState(options.defaultFieldStates.time).inputState }),
+        ...(options.policies?.time === undefined ? {} : { policies: options.policies.time }),
+        ...(options.disabled === undefined ? {} : { disabled: options.disabled }),
+        readOnly: options.readOnly === true || options.timeInput.readOnly,
+        required: true,
+        onValueChange: (value) => {
+          if (!this.#syncingFields && value !== null) return this.handleEvent({ type: 'set-time', value })
+          return true
+        },
+      })
+      this.setPopup(pickerPopupElements(options))
+      if (!this.getActive()) for (const field of [this.#dateTimeField, this.#dateField, this.#timeField]) field?.suspend()
+    } catch (error) { this.disconnect(); throw error }
   }
 
   public getActive(): boolean { return !this.#disconnected && this.#popup.getActive() }
@@ -444,21 +449,6 @@ class DOMDateTimePicker implements Omit<DateTimePickerConnection, keyof ReturnTy
     for (const field of [this.#dateTimeField, this.#dateField, this.#timeField]) drain(() => field?.disconnect())
     if (failed) throw failure
   }
-}
-
-function keyEvent(event: KeyboardEvent): DateTimePickerEvent | null {
-  if (event.altKey || event.ctrlKey || event.metaKey) return null
-  if (event.key === 'ArrowLeft') return 'previous-day'
-  if (event.key === 'ArrowRight') return 'next-day'
-  if (event.key === 'ArrowUp') return 'previous-week'
-  if (event.key === 'ArrowDown') return 'next-week'
-  if (event.key === 'Home') return 'start-of-week'
-  if (event.key === 'End') return 'end-of-week'
-  if (event.key === 'PageUp') return event.shiftKey ? 'previous-year' : 'previous-month'
-  if (event.key === 'PageDown') return event.shiftKey ? 'next-year' : 'next-month'
-  if (event.key === 'Enter' || event.key === ' ') return 'select-highlighted'
-  if (event.key === 'Escape') return 'close'
-  return null
 }
 
 function compareNullable(left: DateTimeValue | null, right: DateTimeValue | null): number {

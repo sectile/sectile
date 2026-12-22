@@ -411,7 +411,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "1a48ef8323b02dd6bcf573d9cf65689bf3814830a72d3790daacf1f8d2c3fdd6",
+  "fingerprint": "822258ecc309b32d9bcdb81dc59c3ea522963041f5978616e82e86d68842ff5e",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -831,11 +831,11 @@
     },
     {
       "path": "dist/temporal/month-picker.d.ts",
-      "sha256": "3880316f402c1a549b5e80a7456856fd912b1c96e089e8c9c92d8e79af178a50"
+      "sha256": "fe023b52a79aca56e298c7f32331b1d5522981bee530d7dcaa6da15bcc2d5ebb"
     },
     {
       "path": "dist/temporal/month-range-picker.d.ts",
-      "sha256": "4a896dbdb6b5dd1d082702798ad1757d3517af70c60551102bd8ddf1bac1a1af"
+      "sha256": "88e3850a39b37d30672a7edd19d2470b984ab65e820d7e1490f892f33521a861"
     },
     {
       "path": "dist/temporal/picker.d.ts",
@@ -883,11 +883,11 @@
     },
     {
       "path": "dist/temporal/year-picker.d.ts",
-      "sha256": "44f158925d28be8450bd605a3e3e17fb494ff44d99c80b63cd7edd0c95c7389a"
+      "sha256": "31edac784a58bfd34c2ccf46eb73b14e0d1d205a427a728e8a345e7312edae3e"
     },
     {
       "path": "dist/temporal/year-range-picker.d.ts",
-      "sha256": "eb7a9a1e7b902e931b97b7e15e87179320e4eca75a390200877604d41d6daaff"
+      "sha256": "7f967531b98a0d02c32e1d0d5f34bd1debae2d2e9d67cbdaf264ecf5b79c944d"
     },
     {
       "path": "dist/text.d.ts",

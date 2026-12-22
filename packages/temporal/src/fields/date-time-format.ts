@@ -77,14 +77,17 @@ export function tryFormatDateTimeFieldValue(value: DateTimeValue, format?: DateT
   const day = formatDateFieldValue(normalized.value.date, format.date)
   return ok(format.order[0] === 'date' ? day + format.separator + clock.value : clock.value + format.separator + day)
 }
-/** Reads date-time text that misses the field format: a lenient date, any non-digit separator, then a lenient time. */
+/** Reads date-time text that misses the field format: a lenient date, a separator, then a lenient time.
+ * Other words before the time, such as a day period this 24-hour reading would lose, leave the text unread. */
 export function parseLenientDateTimeFieldValue(text: string, format?: DateTimeFieldFormat): TemporalResult<DateTimeValue> {
   if (typeof text !== 'string') return parseDateTimeFieldValue(text, format)
   const input = text.normalize('NFKC').trim()
   const strict = parseDateTimeFieldValue(input, format)
   if (strict.ok) return strict
   const date = leadingLenientDate(input)
-  const time = date === undefined ? undefined : lenientClockTime(date.tail.replace(/^\D*/u, ''))
+  const gap = date === undefined ? '' : /^\D*/u.exec(date.tail)![0]
+  const readable = !/\p{L}/u.test((format === undefined ? gap : gap.replace(format.separator, '')).replace(/^\s*[일日]|T/iu, ''))
+  const time = date === undefined || !readable ? undefined : lenientClockTime(date.tail.slice(gap.length))
   if (date === undefined || time === undefined) return strict
   const value = tryCreateDateTimeValue(date.value, time)
   return value.ok ? value : strict

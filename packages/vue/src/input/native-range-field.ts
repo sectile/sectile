@@ -65,6 +65,7 @@ type RangeResult<State> = { readonly ok: true; readonly value: State }
 interface RangeFieldConnection<Value, State> {
   getSnapshot(): { readonly state: State }
   syncControlledValues(values: { readonly value: Value | null }): RangeResult<{ readonly state: State }>
+  prepareSubmission(): boolean
   disconnect(): void
 }
 
@@ -141,6 +142,9 @@ export function setupNativeRangeField<Value, Policies, State extends RangeFieldS
     root,
     focusTarget: startInput,
     submissions,
+    prepareSubmission: () => {
+      if (connection?.prepareSubmission() === false) throw new TypeError('Complete the range before submitting.')
+    },
     ...(config.reset ? { reset: () => resetTask?.schedule() } : {}),
   })
   const refresh = (): void => {

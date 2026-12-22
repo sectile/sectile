@@ -178,7 +178,13 @@ export function applyCalendarEvent(state: CalendarState, event: CalendarEvent, p
   else if (event === 'start-of-week' || event === 'end-of-week') {
     const start = policies.weekStartsOn ?? 1
     const relative = (dateDayOfWeek(state.highlighted) - start + 7) % 7
-    moved = addDateDays(state.highlighted, event === 'start-of-week' ? -relative : 6 - relative)
+    const reach = event === 'start-of-week' ? -relative : 6 - relative
+    // The scan runs from the edge of the week back to the highlight, so it never leaves the week.
+    for (let offset = reach; offset !== 0; offset -= Math.sign(reach)) {
+      const day = addDateDays(state.highlighted, offset)
+      if (day.ok && isCalendarValueAvailable(day.value, policies)) return moveHighlight(state, day.value)
+    }
+    return createMachineUpdate(state)
   } else return fail('transition-rejection', 'unsupported-calendar-event', 'Calendar event is unsupported.')
   if (!moved.ok) return moved
   const direction = compareDateValues(moved.value, state.highlighted) < 0 ? -1 : 1
@@ -348,13 +354,17 @@ export function tryCreateDatePeriodRange(value: DateValue | DateRange, details: 
  */
 export function createCalendarPeriodPolicies<Policies extends CalendarPolicies>(policies: Policies, details: CalendarPeriodDetails): Policies {
   if (policies.min === undefined) return policies
+  // Bounds that contradict each other stay as given, for the validation that rejects them.
+  if (policies.max !== undefined && compareDateValues(policies.min, policies.max) > 0) return policies
   const start = tryCreateDatePeriodStart(policies.min, { ...details, ...policies.weekStartsOn === undefined ? {} : { weekStartsOn: policies.weekStartsOn } })
   return start.ok ? { ...policies, min: start.value } : policies
 }
 
 export function isCalendarPeriodAvailable(value: DateValue, details: CalendarPeriodDetails & { readonly policies?: CalendarPolicies }): boolean {
-  const start = tryCreateDatePeriodStart(value, details)
-  return start.ok && isCalendarValueAvailable(start.value, createCalendarPeriodPolicies(details.policies ?? {}, details))
+  const policies = details.policies ?? {}
+  const weekStartsOn = policies.weekStartsOn ?? details.weekStartsOn ?? 1
+  const start = tryCreateDatePeriodStart(value, { unit: details.unit, weekStartsOn })
+  return start.ok && isCalendarValueAvailable(start.value, createCalendarPeriodPolicies(policies, { unit: details.unit, weekStartsOn }))
 }
 
 export function calendarID(value: CalendarDateValue): string { return formatDateValue(value) }

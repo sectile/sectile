@@ -17,6 +17,8 @@ export interface YearRangePickerRootProps extends PickerPartProps, PickerPopupRo
   readonly highlightedValue?: DateValue
   readonly defaultHighlightedValue?: DateValue; readonly referenceDate?: DateValue
   readonly defaultView?: PickerRootSlotProps['viewMode']
+  /** Presents the grid in flow, without a trigger or popup. Read once, when the picker is created. */
+  readonly inline?: boolean
   readonly disabled?: boolean
   readonly?: boolean
   readonly required?: boolean
