@@ -21,7 +21,7 @@ const completeCapabilities = Object.freeze({
 
 test('position policies inherit legacy defaults and independently preserve side, shift and available space', () => {
   for (const [policy, side, x, y] of [
-    [{}, 'left', 162, 212],
+    [{}, 'top', 192, 162],
     [{ avoidCollisions: false }, 'bottom', 270, 278],
     [{ flip: false }, 'bottom', 192, 278],
     [{ shift: false }, 'left', 162, 250],

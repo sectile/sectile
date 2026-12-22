@@ -105,12 +105,17 @@ export function trySolveAnchoredLayout(input: AnchoredLayoutInput): Result<Ancho
       candidateY = crossY
     }
     const overflow = overflowTotal(candidateX, candidateY, floating.width, floating.height, innerX, innerY, innerWidth, innerHeight)
-    if (overflow < bestOverflow) {
+    // Shift repairs the cross axis, so the preferred side and then its opposite only need to fit along their own axis.
+    const settled = input.shift !== false && candidate < 2 && (candidateSide === 'top' || candidateSide === 'bottom'
+      ? candidateY >= innerY && candidateY + floating.height <= innerY + innerHeight
+      : candidateX >= innerX && candidateX + floating.width <= innerX + innerWidth)
+    if (settled || overflow < bestOverflow) {
       bestOverflow = overflow
       bestSide = candidateSide
       bestX = candidateX
       bestY = candidateY
     }
+    if (settled) break
   }
   if (input.shift !== false) {
     const maxX = innerX + innerWidth - floating.width

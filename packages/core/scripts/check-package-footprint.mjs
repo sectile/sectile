@@ -5,8 +5,9 @@ import { join } from 'node:path'
 // The previous 485,000-byte ceiling held 484,598 bytes. Sorted expansion normalization, the
 // single-pass tree construction, a one-scan text classification that skips Unicode folding,
 // and packed compound-jamo tables bring the runtime footprint to 485,520 bytes.
+// Keeping an anchored popup on its requested axis while shift repairs the other brings it to 486,163 bytes.
 const ceilings = Object.freeze({
-  javascriptBytes: 486_000,
+  javascriptBytes: 487_000,
 })
 
 async function files(directory) {

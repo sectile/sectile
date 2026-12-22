@@ -36,6 +36,10 @@ For a controlled Vue menu, pass the descriptor as `:opening` in the same update 
 
 After Escape or item activation closes this opening, focus returns to `restoreFocusTarget` if available, then falls back to the trigger. Closing the menu clears the opening descriptor held by the menu.
 
+## Which side is chosen
+
+With `flip` and `shift` enabled, the popup stays on the requested side while it fits in that direction; overflow along the other axis is shifted back inside. Otherwise it moves to the opposite side under the same rule. When neither fits, the side among all four with the least overflow is used. With `shift` disabled, overflow on both axes counts from the first candidate.
+
 ## Keep a dropdown below its anchor
 
 Set `flip` to `false` and `shift` to `true` to keep the requested side while moving the popup along the other axis when space is tight. For `side="bottom"`, the popup keeps its vertical gap and can move horizontally within the boundary.

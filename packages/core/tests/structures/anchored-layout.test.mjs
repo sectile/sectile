@@ -51,6 +51,28 @@ test('shift preserves the anchor gap when floating content exceeds the placement
   assert.equal(horizontal.rect.x, 128)
 })
 
+test('cross-axis overflow that shift repairs does not move the popup to another side', () => {
+  const base = {
+    reference: { x: 920, y: 300, width: 60, height: 30 },
+    floating: { width: 300, height: 200 },
+    boundary: { x: 0, y: 0, width: 1000, height: 800 },
+    side: 'bottom',
+    offset: 8,
+  }
+  const near = solveAnchoredLayout(base)
+  assert.deepEqual([near.side, near.rect.x, near.rect.y], ['bottom', 700, 338])
+  const opposite = solveAnchoredLayout({ ...base, reference: { ...base.reference, y: 700 } })
+  assert.deepEqual([opposite.side, opposite.rect.x, opposite.rect.y], ['top', 700, 492])
+  const submenu = solveAnchoredLayout({ ...base, reference: { x: 100, y: 760, width: 60, height: 30 }, side: 'right', align: 'start' })
+  assert.deepEqual([submenu.side, submenu.rect.y], ['right', 600])
+  // Without shift the cross-axis overflow stays, so a perpendicular side is still the better fit.
+  assert.equal(solveAnchoredLayout({ ...base, shift: false }).side, 'left')
+  // Neither side of the preferred axis fits.
+  assert.equal(solveAnchoredLayout({ ...base, floating: { width: 300, height: 500 } }).side, 'left')
+  // Wider than the boundary: the cross excess is unavoidable on every side of the preferred axis.
+  assert.equal(solveAnchoredLayout({ ...base, floating: { width: 1200, height: 200 } }).side, 'bottom')
+})
+
 test('solver agrees with an independent scalar candidate reference', () => {
   const sides = ['top', 'right', 'bottom', 'left']
   const aligns = ['start', 'center', 'end']
@@ -94,8 +116,15 @@ function solveReference(input) {
     width: input.boundary.width - padding.left - padding.right,
     height: input.boundary.height - padding.top - padding.bottom,
   }
+  const fitsAlongAxis = (side) => {
+    const rect = place(input.reference, input.floating, side, input.align, input.offset)
+    return side === 'top' || side === 'bottom'
+      ? rect.y >= inner.y && rect.y + rect.height <= inner.y + inner.height
+      : rect.x >= inner.x && rect.x + rect.width <= inner.x + inner.width
+  }
+  const settled = input.shift === false ? undefined : candidates.slice(0, 2).find(fitsAlongAxis)
   let best = null
-  for (const side of candidates) {
+  for (const side of settled === undefined ? candidates : [settled]) {
     const rect = place(input.reference, input.floating, side, input.align, input.offset)
     const overflow = Math.max(0, inner.x - rect.x) + Math.max(0, inner.y - rect.y)
       + Math.max(0, rect.x + rect.width - inner.x - inner.width)

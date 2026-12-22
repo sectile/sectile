@@ -573,7 +573,7 @@ test('positioning roots forward independent policies and retain omitted Boolean 
       try {
         app.mount(host); await settle()
         const content = host.querySelector('[data-part="content"]')
-        assert.equal(content.dataset.side, 'left', Root.name)
+        assert.equal(content.dataset.side, 'top', Root.name)
         flip.value = false; shift.value = true; await settle()
         assert.equal(content.dataset.side, 'bottom', Root.name)
         assert.equal(content.style.left, '192px', Root.name)
