@@ -469,7 +469,7 @@ export const ComboboxContent = /* @__PURE__ */ defineComponent({
         ...(root.label.value === undefined ? {} : { 'aria-label': root.label.value }),
         ...(exiting || !root.active.value ? { inert: true, 'aria-hidden': 'true' } : {}),
         style: root.position.value
-          ? { position: root.strategy.value, visibility: element.value === undefined ? 'hidden' : undefined }
+          ? { position: root.strategy.value, ...(element.value === undefined ? { visibility: 'hidden' as const } : {}) }
           : undefined,
         'data-scope': 'combobox', 'data-part': 'content', 'data-state': open.value ? 'open' : 'closed',
       }), { default: () => slots['default']?.(root.slot.live) })

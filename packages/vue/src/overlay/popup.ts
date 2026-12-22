@@ -204,7 +204,7 @@ export function createPopupComponents(config: PopupComponentConfig): PopupCompon
           ...(retiring ? { inert: true, 'aria-hidden': 'true' } : {}),
           'data-placement': root.placement.value,
           style: config.positioned === true && root.position.value
-            ? { position: root.strategy.value, visibility: element.value === undefined ? 'hidden' : undefined }
+            ? { position: root.strategy.value, ...(element.value === undefined ? { visibility: 'hidden' as const } : {}) }
             : undefined,
           'aria-modal': root.inline.value || config.role === 'tooltip' ? undefined : String(root.modal.value),
           // Without a label, a Title or a Description, what the caller wrote on Content stays in effect.

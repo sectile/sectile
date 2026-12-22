@@ -11,6 +11,7 @@ import {
   type RectAlign,
   type RectSide,
 } from '@sectile/core/geometry'
+import { acquireConcealment, type ConcealmentLease } from './concealment.js'
 
 /** The one distance a popup opens from its anchor unless a caller names another. */
 const defaultSideOffset = 8
@@ -266,6 +267,12 @@ export function createPositionEngine(
   }
   const ownedStyles = new Map<HTMLElement, Map<string, OwnedValue>>()
   const ownedData = new Map<HTMLElement, Map<string, OwnedValue>>()
+  let concealment: ConcealmentLease | undefined
+  const conceal = (active: boolean): void => {
+    if (concealment === undefined && !active) return
+    concealment ??= acquireConcealment(options.root)
+    if (concealment.set(active)) diagnostics.projectionWrites += 1
+  }
   const disposers: (() => void)[] = []
   const ancestorSubscriptions = new Map<EventTarget, () => void>()
   let clippingAncestors: readonly Element[] = Object.freeze([])
@@ -348,7 +355,7 @@ export function createPositionEngine(
     if (inTopLayer(options.root) !== topLayer) discover()
     const measurement = measure(options, clippingAncestors, referenceClippingAncestors, fixedBlock, hasScaleBasis, topLayer, diagnostics)
     if (measurement === null) {
-      writeStyle(ownedStyles, options.root, 'visibility', 'hidden', diagnostics)
+      conceal(true)
       return
     }
     const layout = solveAnchoredLayout({
@@ -365,7 +372,8 @@ export function createPositionEngine(
       arrowPadding: Math.max(options.arrowPadding ?? 8, measurement.cornerRadius),
     })
     diagnostics.candidateCount += layout.candidateCount
-    projectJavaScript(options, layout, measurement, topLayer, ownedStyles, ownedData, diagnostics)
+    const hidden = projectJavaScript(options, layout, measurement, topLayer, ownedStyles, ownedData, diagnostics)
+    conceal(options.hideWhenDetached === true && hidden)
     diagnostics.completedUpdates += 1
     if (firstPositioned !== undefined) notifyFirstPositioned(firstPositioned)
     options.onLayout?.(layout)
@@ -483,7 +491,7 @@ export function createPositionEngine(
     if (releasePreviousProjection === undefined) {
       setJavaScriptPositioning()
       if (options.root.style.left === '' && options.root.style.top === '') {
-        writeStyle(ownedStyles, options.root, 'visibility', 'hidden', diagnostics)
+        conceal(true)
       }
     }
     schedule()
@@ -518,6 +526,8 @@ export function createPositionEngine(
   const clearProjection = (): void => {
     restoreOwned(ownedStyles, false)
     restoreOwned(ownedData, true)
+    concealment?.release()
+    concealment = undefined
   }
 
   return Object.freeze({
@@ -800,7 +810,7 @@ function projectJavaScript(
   styles: Map<HTMLElement, Map<string, OwnedValue>>,
   data: Map<HTMLElement, Map<string, OwnedValue>>,
   diagnostics: MutableDiagnostics,
-): void {
+): boolean {
   let x = layout.rect.x
   let y = layout.rect.y
   const scaleX = measurement.offsetParent?.scaleX ?? 1
@@ -814,7 +824,6 @@ function projectJavaScript(
   writeStyle(styles, options.root, 'left', `${x}px`, diagnostics)
   writeStyle(styles, options.root, 'top', `${y}px`, diagnostics)
   projectTopLayerInsets(styles, options.root, topLayer, javaScriptTopLayerInsets, diagnostics)
-  writeStyle(styles, options.root, 'visibility', (options.hideWhenDetached ?? false) && hidden ? 'hidden' : '', diagnostics)
   writeStyle(styles, options.root, '--sectile-position-available-width', `${layout.availableSize.width / scaleX}px`, diagnostics)
   writeStyle(styles, options.root, '--sectile-position-available-height', `${layout.availableSize.height / scaleY}px`, diagnostics)
   writeStyle(styles, options.root, '--sectile-position-anchor-width', `${measurement.reference.width / scaleX}px`, diagnostics)
@@ -833,6 +842,7 @@ function projectJavaScript(
     const span = layout.side === 'top' || layout.side === 'bottom' ? measurement.reference.width : measurement.reference.height
     writeData(data, options.arrow, 'offAnchor', String(Math.abs(layout.arrow?.centerOffset ?? 0) > span / 2), diagnostics)
   }
+  return hidden
 }
 
 function projectCSS(

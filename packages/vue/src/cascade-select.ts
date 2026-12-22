@@ -232,7 +232,7 @@ export const CascadeSelectContent = defineComponent({
       return h(Primitive, mergeProps(attrs, {
         as: props.as, asChild: props.asChild, elementRef: registerContent, role: 'group', hidden: !root.active.value || !present.value, ...(root.label.value === undefined ? {} : { 'aria-label': root.label.value }),
         ...(exiting || !root.active.value ? { inert: true, 'aria-hidden': 'true' } : {}),
-        style: root.position.value ? { position: root.strategy.value, visibility: element.value === undefined ? 'hidden' : undefined } : undefined,
+        style: root.position.value ? { position: root.strategy.value, ...(element.value === undefined ? { visibility: 'hidden' as const } : {}) } : undefined,
         'data-scope': 'cascade-select', 'data-part': 'content', 'data-state': open.value ? 'open' : 'closed',
       }), { default: () => slots['default']?.(root.state.value) })
     }

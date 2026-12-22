@@ -317,7 +317,7 @@ export const TreeSelectContent = /* @__PURE__ */ defineComponent({
       id: root.popupID, role: 'tree', tabindex: -1, hidden: !root.active.value || !present.value, ...(root.label.value === undefined ? {} : { 'aria-label': root.label.value }), 'aria-busy': root.slot().pending,
       'aria-multiselectable': selectionMode.value === 'multiple' ? 'true' : undefined,
       ...(!open.value || !root.active.value ? { inert: true, 'aria-hidden': 'true' } : {}),
-      style: root.position.value ? { position: 'absolute', visibility: element.value === undefined ? 'hidden' : undefined } : undefined,
+      style: root.position.value ? { position: 'absolute', ...(element.value === undefined ? { visibility: 'hidden' as const } : {}) } : undefined,
       'data-scope': 'tree-select', 'data-part': 'content', 'data-state': open.value ? 'open' : 'closed',
     }), { default: () => slots.default?.(root.slot()) })
   },

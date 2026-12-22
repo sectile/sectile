@@ -495,7 +495,7 @@ function createPopupContent(scope: 'menu-button' | 'context-menu') { return defi
         id: root.contentID, hidden: !root.active.value || !present.value, ...(root.label.value === undefined ? {} : { 'aria-label': root.label.value }),
         'aria-labelledby': root.label.value === undefined ? root.triggerID : undefined,
         ...(exiting || !root.active.value ? { inert: true, 'aria-hidden': 'true' } : {}),
-        style: root.position.value ? { position: root.strategy.value, visibility: element.value === undefined ? 'hidden' : undefined } : undefined,
+        style: root.position.value ? { position: root.strategy.value, ...(element.value === undefined ? { visibility: 'hidden' as const } : {}) } : undefined,
         'data-scope': scope, 'data-part': 'content', 'data-state': open.value ? 'open' : 'closed',
       }), { default: () => slots['default']?.(root.state) })
     }
