@@ -455,6 +455,7 @@
       "platform": "browser",
       "runtimeExports": [
         "createDialog",
+        "requestOpenChange",
         "tryCreateDialog"
       ],
       "typeBearing": true,

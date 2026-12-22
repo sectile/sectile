@@ -346,7 +346,7 @@ test('popup input origin follows native requests and explicit dispatch without l
     const popup = create({ root, trigger, position: false, autoFocus: false, closeOnInteractOutside: true,
       onOpenChange: (open, { inputMethod, reason }) => { requests.push([open, inputMethod, reason]); if (fail) throw failure } })
     try {
-      popup.handleEvent('open', 'pointer')
+      popup.handleEvent('open', { inputMethod: 'pointer' })
       document.emit('keydown', { key: 'Escape', preventDefault() {} })
       popup.handleEvent('open')
       document.emit('pointerdown', { target: new Fake(document) })
@@ -354,14 +354,13 @@ test('popup input origin follows native requests and explicit dispatch without l
       document.emit('keydown', { key: 'Escape', preventDefault() {} })
       assert.deepEqual(requests, [[true, 'pointer', undefined], [false, 'keyboard', 'escape'], [true, 'programmatic', undefined],
         [false, 'pointer', 'interact-outside'], [true, 'keyboard', undefined], [false, 'keyboard', 'escape']])
-      assert.equal(popup.handleEvent('open', 'touch'), false)
+      assert.equal(popup.handleEvent('open', { inputMethod: 'touch' }), false)
       assert.equal(popup.getSnapshot().state.open, false); assert.equal(requests.length, 6)
-      assert.equal(popup.handleEvent('open', 'pointer', 'invalid'), false); assert.equal(requests.length, 6)
-      fail = true; assert.throws(() => popup.handleEvent('open', 'pointer'), error => error === failure)
+      fail = true; assert.throws(() => popup.handleEvent('open', { inputMethod: 'pointer' }), error => error === failure)
       fail = false; popup.handleEvent('close')
       assert.deepEqual(requests.at(-1), [false, 'programmatic', 'programmatic'], 'failed callback releases scoped input metadata')
       popup.handleEvent('open')
-      fail = true; assert.throws(() => popup.handleEvent('close', 'keyboard', 'close-button'), error => error === failure)
+      fail = true; assert.throws(() => popup.handleEvent('close', { inputMethod: 'keyboard', reason: 'close-button' }), error => error === failure)
       fail = false; popup.handleEvent('open'); popup.handleEvent('close')
       assert.deepEqual(requests.at(-1), [false, 'programmatic', 'programmatic'], 'failed close callback releases its cause')
     } finally { fail = false; popup.destroy() }
@@ -369,7 +368,7 @@ test('popup input origin follows native requests and explicit dispatch without l
   }
   const document = new Fake(), root = new Fake(document), requests = []
   const popup = createPopover({ root, position: false, open: true, autoFocus: false,
-    onOpenChange: (open, { inputMethod, reason }) => { requests.push([open, inputMethod, reason]); popup.handleEvent('open', 'pointer', 'swipe') } })
+    onOpenChange: (open, { inputMethod, reason }) => { requests.push([open, inputMethod, reason]); popup.handleEvent('open', { inputMethod: 'pointer', reason: 'swipe' }) } })
   try {
     document.emit('keydown', { key: 'Escape', preventDefault() {} })
     assert.deepEqual(requests, [[false, 'keyboard', 'escape']])
@@ -382,21 +381,21 @@ test('popup input origin follows native requests and explicit dispatch without l
 test('Tooltip initial outside policy and observation agree with its live configuration', () => {
   const document = new Fake(), root = new Fake(document), observed = []
   const popup = createTooltip({ root, position: false, defaultOpen: true, closeOnInteractOutside: true,
-    onInteractOutside: event => observed.push(event) })
+    onOpenChangeRequest: details => observed.push(details) })
   document.emit('pointerdown', { target: new Fake(document) })
   assert.equal(observed.length, 1); assert.equal(popup.getSnapshot().state.open, false)
   popup.destroy(); assert.equal(document.listeners.get('pointerdown').size, 0)
 })
 
-test('dismissal updates preserve outside callbacks and controlled admission', () => {
-  const document = new Fake(), root = new Fake(document), outside = [], requests = []
+test('dismissal updates preserve request callbacks and controlled admission', () => {
+  const document = new Fake(), root = new Fake(document), asked = [], requests = []
   const popup = createPopover({ root, position: false, open: true, autoFocus: false,
-    onInteractOutside: event => outside.push(event), onOpenChange: value => requests.push(value) })
+    onOpenChangeRequest: details => asked.push(details.reason), onOpenChange: value => requests.push(value) })
   let snapshot; popup.subscribeLayerPresentation(value => { snapshot = value }); const initial = snapshot
   popup.syncDismissal({ closeOnEscape: false, closeOnInteractOutside: false })
-  document.emit('pointerdown', { target: new Fake(document) }); assert.equal(outside.length, 1); assert.deepEqual(requests, [])
+  document.emit('pointerdown', { target: new Fake(document) }); assert.deepEqual(asked, []); assert.deepEqual(requests, [])
   popup.syncDismissal({ closeOnEscape: true, closeOnInteractOutside: true })
-  document.emit('pointerdown', { target: new Fake(document) }); assert.deepEqual(requests, [false]); assert.equal(snapshot, initial)
+  document.emit('pointerdown', { target: new Fake(document) }); assert.deepEqual(asked, ['interact-outside']); assert.deepEqual(requests, [false]); assert.equal(snapshot, initial)
   popup.destroy(); assert.equal(document.listeners.get('pointerdown').size, 0)
 })
 
@@ -1616,11 +1615,12 @@ test('outside dismissal retains ownership through veto, controlled refusal and r
     let observed = 0
     const requests = []
     const { document, popups } = outsidePointerStack(['dialog', 'dialog'], true, {
-      onInteractOutside: () => { observed++ },
+      onOpenChangeRequest: () => { observed++ },
     }, {
       ...(action === 'controlled' ? { open: false } : {}),
-      onInteractOutside(event) {
-        if (action === 'veto') event.preventDefault()
+      onOpenChangeRequest(details) {
+        if (details.reason !== 'interact-outside') return
+        if (action === 'veto') details.cancel()
         if (action === 'reopen') {
           popups[1].handleEvent('close')
           popups[1].handleEvent('open')
@@ -1628,10 +1628,11 @@ test('outside dismissal retains ownership through veto, controlled refusal and r
       },
       onOpenChange(open, { reason }) { if (!open) requests.push(reason) },
     })
+    observed = 0
     try {
       assert.deepEqual(pressOutside(document), [])
       assert.deepEqual(popups.map(popup => popup.getSnapshot().state.open), [true, true])
-      assert.equal(observed, 1, 'lower observers still receive the outside notification')
+      assert.equal(observed, 0, 'a layer below is not asked')
       assert.deepEqual(requests, action === 'veto' ? [] : [action === 'controlled' ? 'interact-outside' : 'programmatic'])
     } finally { for (const popup of popups.reverse()) popup.disconnect() }
   }
@@ -1653,10 +1654,11 @@ test('a throwing close callback never hands the same pointer to another Select',
 test('outside pointer skips observers added by an in-flight callback', () => {
   let replacement, observations = 0
   const { document, popups } = outsidePointerStack(['dialog', 'dialog'], true, {}, {
-    onInteractOutside() {
+    onOpenChangeRequest(details) {
+      if (details.reason !== 'interact-outside') return
       popups[1].disconnect()
       replacement = createDialog({ root: new Fake(document), defaultOpen: true, autoFocus: false,
-        onInteractOutside: () => { observations++ } })
+        onOpenChangeRequest: () => { observations++ } })
     },
   })
   try {

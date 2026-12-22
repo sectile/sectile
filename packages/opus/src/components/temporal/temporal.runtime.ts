@@ -1,5 +1,5 @@
 import { computed, defineComponent, h, mergeProps, shallowRef, watch, type Component, type PropType } from 'vue'
-import type { PopupCloseReason } from '@sectile/vue/dialog'
+import type { LayerCloseReason } from '@sectile/vue/dialog'
 import { omitComponentListeners } from '../../component.events'
 import type { OverlayListeners } from '../overlay/overlay.events'
 import { withCalendarDayLabel } from './calendar-day'
@@ -251,7 +251,7 @@ const TimePickerComposition = /* @__PURE__ */ defineComponent({
     provideTemporalEditingFormat(() => props.format, () => attrs['precision'] as TimeFieldPrecision | undefined)
     const clear = useFieldClear()
     const picker = shallowRef<TimePickerInstance>()
-    const requestClose = (reason?: PopupCloseReason) => picker.value?.requestClose(reason)
+    const requestClose = (reason?: LayerCloseReason) => picker.value?.requestClose(reason)
     expose({
       get element() { return picker.value?.element ?? null },
       focus(options?: FocusOptions) {
@@ -429,9 +429,8 @@ const TimeRangeFieldComposition = /* @__PURE__ */ defineComponent({
       }))
 
       const listeners = {
-        onCloseRequest: attrs['onCloseRequest'], onCloseRequestOnce: attrs['onCloseRequestOnce'],
+        onOpenChangeRequest: attrs['onOpenChangeRequest'], onOpenChangeRequestOnce: attrs['onOpenChangeRequestOnce'],
         onAfterClose: attrs['onAfterClose'], onAfterCloseOnce: attrs['onAfterCloseOnce'],
-        onInteractOutside: attrs['onInteractOutside'], onInteractOutsideOnce: attrs['onInteractOutsideOnce'],
       } as OverlayListeners
       return h(PopoverRoot, {
         ...listeners,
@@ -451,7 +450,7 @@ const TimeRangeFieldComposition = /* @__PURE__ */ defineComponent({
     return () => h(TimeRangeEditor, mergeProps(temporalFrameStyle(props.size), {
       class: 'opus-temporal-field--with-output',
     }, {
-      ...omitComponentListeners(attrs, 'onCloseRequest', 'onAfterClose', 'onInteractOutside'),
+      ...omitComponentListeners(attrs, 'onOpenChangeRequest', 'onAfterClose'),
       format: format.value, ref: editor,
       'onUpdate:modelValue': (value: TimeRange | null) => emit('update:modelValue', value),
     }), {

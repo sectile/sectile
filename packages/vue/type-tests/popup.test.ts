@@ -19,9 +19,12 @@ const unmountedInlineDrawer: DrawerRootProps = { presentation: 'inline' }
 void [inlineDrawer, overlayDrawer, placement, openInlineDrawer, unmountedInlineDrawer]
 declare const drawerInstance: InstanceType<typeof DrawerRoot>
 drawerInstance.requestClose(); drawerInstance.$emit('update:open', false)
-drawerInstance.$emit('closeRequest', 'swipe')
-// @ts-expect-error Close requests carry an actual canonical cause.
-drawerInstance.$emit('closeRequest', 'unknown')
+declare const openChangeRequest: import('@sectile/vue/drawer').PopupOpenChangeRequestDetails
+drawerInstance.$emit('openChangeRequest', openChangeRequest)
+// @ts-expect-error A request is one details record, not a bare cause.
+drawerInstance.$emit('openChangeRequest', 'swipe')
+// @ts-expect-error The outside-press event was replaced by the open-change request.
+const removedDialogExclusions: DrawerRootProps = { interactOutsideExclusions: [] }; void removedDialogExclusions
 const actualInlineProps: typeof drawerInstance.$props = inlineDrawer
 // @ts-expect-error The actual component preserves inline's closed-state contract.
 const actualOpenInlineProps: typeof drawerInstance.$props = { presentation: 'inline', open: true, unmountOnExit: false }
@@ -74,7 +77,7 @@ import { TooltipRoot, type TooltipRootExpose, type TooltipRootProps } from '@sec
 declare const tooltipRootInstance: InstanceType<typeof TooltipRoot>
 const tooltipRootExpose: TooltipRootExpose = tooltipRootInstance
 tooltipRootExpose.requestClose()
-tooltipRootInstance.$emit('afterClose'); tooltipRootInstance.$emit('closeRequest', 'escape')
+tooltipRootInstance.$emit('afterClose'); tooltipRootInstance.$emit('openChangeRequest', openChangeRequest)
 tooltipRootInstance.$emit('anchorPositioned', positionAnchor)
 // @ts-expect-error Tooltip does not offer modal behavior.
 const modalTooltip: typeof tooltipRootInstance.$props = { modal: true }
@@ -106,7 +109,7 @@ const cachedProvider: HostProviderProps = { active: () => true }; void cachedPro
 import type { LayerHostConnection } from '@sectile/dom/layer-host'
 declare const host: LayerHostConnection
 const popupBinding: HostPopupBinding = {
-  attach(requestClose) { requestClose() }, onCloseRequest(reason) { const cause: import('@sectile/dom/dialog').PopupCloseReason = reason; void cause },
+  attach(requestClose) { requestClose() }, onOpenChangeRequest(details) { const cause: import('@sectile/dom/dialog').LayerCloseReason | undefined = details.reason; void cause; details.cancel() },
   onOpenChange(open) { const accepted: boolean = open; void accepted }, onAfterClose() {}, detach() {},
   onActiveChange(active) { const nativeAvailable: boolean = active; void nativeAvailable },
 }
@@ -142,7 +145,7 @@ const menuModel: import('@sectile/core/menu').MenuModel<string> = menuSlot.model
 const menuLayer: import('@sectile/dom/dialog').DOMLayerPresentationSnapshot | undefined = menuSlot.presentation
 const menuBranch: boolean = menuItemSlot.branch
 void [menuModel, menuLayer, menuBranch]
-type CloseCause = import('@sectile/dom/dialog').PopupCloseReason
+type CloseCause = import('@sectile/dom/dialog').LayerCloseReason
 type CloseListener<C extends abstract new (...args: never) => { $props: { onCloseRequest?: unknown } }> = NonNullable<InstanceType<C>['$props']['onCloseRequest']>
 const choiceCauses: readonly [
   CloseListener<typeof import('@sectile/vue/select').SelectRoot>, CloseListener<typeof import('@sectile/vue/combobox').ComboboxRoot>,

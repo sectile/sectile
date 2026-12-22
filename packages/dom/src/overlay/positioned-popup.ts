@@ -102,7 +102,7 @@ export class PositionedPopup<State extends { readonly open: boolean }, Event> im
   public syncBehavior(options: PopupBehaviorOptions): Result<void, PopupBehaviorErrorCode> { return this.#popup.syncBehavior(options) }
   public syncDisabled(disabled: boolean): Result<void> { return this.#popup.syncDisabled(disabled) }
   public syncControlledValue(open: boolean): Result<RevisionSnapshot<State>> { return this.#popup.syncControlledValue(open) }
-  public handleEvent(event: Event, inputMethod?: import('./popup/popup.connection.js').PopupInputMethod, reason?: import('./popup/popup.connection.js').PopupCloseReason): boolean { return this.#popup.handleEvent(event, inputMethod, reason) }
+  public handleEvent(event: Event, cause?: import('./popup/popup.connection.js').PopupEventCause): boolean { return this.#popup.handleEvent(event, cause) }
   public refresh(): void { this.#popup.refresh(); this.updatePosition() }
   public prepareMove(): void { this.#popup.prepareMove() }
   public completeMove(restoreFocus = true): void { this.#popup.completeMove(restoreFocus); if (restoreFocus) this.updatePosition() }

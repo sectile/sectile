@@ -7,13 +7,11 @@ import type { PopupAnchorPositionedHandler, PositionAlign, PositionOptions, Posi
 import { PositionedPopup, snapshotPositionRect } from './overlay/positioned-popup.js'
 export type { PopupPositionOptions } from './overlay/positioned-popup.js'
 import { createDOMPopup, readPopupOpen, type DOMPopupConnection } from './overlay/popup/popup.connection.js'
-import type { InteractOutsideHandler } from './interact-outside.js'
-import type { PopupOpenChangeHandler } from './overlay/popup/popup.connection.js'
+import type { PopupOpenChangeHandler, PopupOpenChangeRequestHandler } from './overlay/popup/popup.connection.js'
 import { dialogCapabilities } from './overlay/host/dialog-capabilities.js'
 import { anchoredPlacement } from './overlay/host/placement-strategy.js'
-export type { PopupInputMethod, PopupCloseReason, PopupOpenChangeDetails, PopupOpenChangeHandler } from './overlay/popup/popup.connection.js'
+export type { LayerCloseReason, PopupEventCause, PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeHandler, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler } from './overlay/popup/popup.connection.js'
 
-export type { InteractOutsideEvent, InteractOutsideHandler } from './interact-outside.js'
 import { popoverHoverBinder, type PopoverHover } from './overlay/popover-hover.js'
 export { createPopoverHover, type PopoverHover, type PopoverHoverOptions } from './overlay/popover-hover.js'
 export { createPopupTriggerGroup, type PopupTriggerGroup, type PopupTriggerGroupOptions, type PopupTriggerMethod, type PopupTriggerTarget } from './overlay/popup-triggers.js'
@@ -45,7 +43,7 @@ export interface PopoverOptions extends PositionOptions {
   readonly closeOnEscape?: boolean
   readonly closeOnInteractOutside?: boolean
   readonly interactOutsideExclusions?: readonly HTMLElement[]
-  readonly onInteractOutside?: InteractOutsideHandler
+  readonly onOpenChangeRequest?: PopupOpenChangeRequestHandler
   readonly onOpenChange?: PopupOpenChangeHandler
   readonly onAnchorPositioned?: PopupAnchorPositionedHandler
   readonly onInitialFocus?: () => void
@@ -67,7 +65,7 @@ export interface PopoverOptions extends PositionOptions {
 export type PopoverOpenChangeHandler = NonNullable<PopoverOptions['onOpenChange']>
 export type PopoverInitialFocusHandler = NonNullable<PopoverOptions['onInitialFocus']>
 export type PopoverFocusRestoreHandler = NonNullable<PopoverOptions['onFocusRestore']>
-export type PopoverInteractOutsideHandler = NonNullable<PopoverOptions['onInteractOutside']>
+export type PopoverOpenChangeRequestHandler = NonNullable<PopoverOptions['onOpenChangeRequest']>
 export type PopoverUpdateHandler = NonNullable<PopoverOptions['onUpdate']>
 export interface PopoverConnection extends DOMPopupConnection<PopoverState, PopoverEvent> {
   updatePosition(): void
@@ -112,7 +110,7 @@ function tryCreatePopoverConnection(options: PopoverOptions): Result<PopoverConn
     closeOnEscape: options.closeOnEscape ?? true,
     closeOnInteractOutside: options.closeOnInteractOutside ?? true,
     interactOutsideExclusions: options.interactOutsideExclusions,
-    onInteractOutside: options.onInteractOutside,
+    onOpenChangeRequest: options.onOpenChangeRequest,
     manageVisibility: options.manageVisibility,
     retainExit: options.retainExit, layerHost: options.layerHost,
     onOpenChange: options.onOpenChange,

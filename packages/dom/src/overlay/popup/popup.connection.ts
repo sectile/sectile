@@ -3,8 +3,9 @@ import { SectileResultError, okResult, failResult } from '@sectile/core/result'
 import type { LayerPolicy } from '@sectile/core/layer-stack'
 export type PopupBehaviorErrorCode = import('@sectile/core').CoreErrorCode | 'dom.popup-options-invalid'
 import type { InteractionIntent, InteractionStateInput } from '@sectile/core/interaction'
-import { getPopupOpenChangeDetails, isPopupCloseReason, isPopupInputMethod, type PopupCloseReason, type PopupInputMethod, type PopupOpenChangeHandler } from '../open-change.js'
-export type { PopupCloseReason, PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeHandler } from '../open-change.js'
+import { getPopupOpenChangeDetails, isPopupInputMethod, requestOpenChange, type LayerCloseReason, type PopupEventCause, type PopupInputMethod, type PopupOpenChangeHandler, type PopupOpenChangeRequestHandler } from '../open-change.js'
+export { requestOpenChange } from '../open-change.js'
+export type { LayerCloseReason, PopupEventCause, PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeHandler, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler } from '../open-change.js'
 import type { MachineUpdate, RevisionSnapshot } from '@sectile/core/revision'
 import {
   createControlledComponentController,
@@ -22,7 +23,6 @@ import {
 } from '../layer/manager.js'
 export type { DOMLayerReparentErrorCode, DOMLayerPresentationErrorCode, DOMLayerPresentationSnapshot, DOMLayerPresentationListener, DOMLayerPresentationSubscription, LayerHostConnection, LayerHostTransferErrorCode } from '../layer/manager.js'
 import { isFocusReturnTarget } from '../focus.js'
-import type { InteractOutsideHandler } from '../../interact-outside.js'
 import { OverlayHost } from '../host/overlay-host.js'
 import type { OverlayCapabilityFactories, OverlayPlacementStrategy } from '../host/capability.contracts.js'
 
@@ -47,7 +47,8 @@ export interface DOMPopupConnection<State, Event> {
   /** Update user interaction without replacing state or the current presentation. */
   syncDisabled(disabled: boolean): Result<void>
   syncControlledValue(open: boolean): Result<RevisionSnapshot<State>>
-  handleEvent(event: Event, inputMethod?: PopupInputMethod, reason?: PopupCloseReason): boolean
+  /** Request and apply one open-state event; false when it was refused or changed nothing the reducer accepts. */
+  handleEvent(event: Event, cause?: PopupEventCause): boolean
   refresh(): void
   /** Capture existing surface focus immediately before moving its retained DOM. */
   prepareMove(): void
@@ -79,7 +80,8 @@ export interface PopupBehaviorOptions {
   readonly interactOutsideExclusions?: readonly HTMLElement[] | undefined
 }
 
-export interface PopupFocusHoverHooks { readOpen(): boolean; request(open: boolean, inputMethod: PopupInputMethod): void }
+/** `request` asks as the trigger; false when the change was refused. */
+export interface PopupFocusHoverHooks { readOpen(): boolean; request(open: boolean, inputMethod: PopupInputMethod, event?: Event): boolean }
 export interface PopupFocusHoverBinding {
   cancelPending(): void
   syncOpen?(open: boolean): void
@@ -119,7 +121,7 @@ export interface DOMPopupOptions<State, Event, Command extends object> {
   readonly modalBranches?: readonly HTMLElement[]
   /** Overlay painted directly below the root by a top-layer host. */
   readonly backdrop?: HTMLElement | undefined
-  readonly onInteractOutside?: InteractOutsideHandler | undefined
+  readonly onOpenChangeRequest?: PopupOpenChangeRequestHandler | undefined
   readonly onOpenChange?: PopupOpenChangeHandler | undefined
   readonly command?: (command: Command) => void
   readonly onUpdate?: (() => void) | undefined
@@ -160,8 +162,10 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
   #focusHover: PopupFocusHoverBinding | undefined
   #behavior: PopupBehaviorOptions
   #inputMethod: PopupInputMethod = 'programmatic'
-  #closeReason: PopupCloseReason = 'programmatic'
+  #closeReason: LayerCloseReason = 'programmatic'
   #connected = false
+  /** A disabled or read-only popup makes no request. */
+  #blocked: boolean
 
   public constructor(options: DOMPopupOptions<State, Event, Command>) {
     super({
@@ -175,9 +179,9 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
       manageVisibility: options.manageVisibility !== false,
       layerHost: options.layerHost,
       reservation: options.reservation,
-      onInteractOutside: options.onInteractOutside,
     })
     this.#options = options
+    this.#blocked = options.interaction.disabled === true || options.interaction.readOnly === true
     this.#behavior = {
       modal: options.modal === true, autoFocus: options.autoFocus === true,
       restoreFocus: options.restoreFocus === true, trapFocus: options.trapFocus === true,
@@ -185,7 +189,9 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
       initialFocus: options.initialFocus, label: options.label, labelledBy: options.labelledBy,
       describedBy: options.describedBy, interactOutsideExclusions: options.interactOutsideExclusions?.slice(),
     }
-    this.#click = (event): void => { this.handleEvent(options.toggle, event.detail === 0 ? 'keyboard' : 'pointer') }
+    this.#click = (event): void => {
+      this.handleEvent(options.toggle, { inputMethod: event.detail === 0 ? 'keyboard' : 'pointer', reason: 'trigger', event, trigger: options.trigger })
+    }
   }
 
   /** Accept the initial state, then connect the host before native custom-element callbacks can run. */
@@ -236,8 +242,9 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
 
   protected readOpen(): boolean { return this.#options.read(this.#runtime.getSnapshot().state) }
   protected revision(): number { return this.#runtime.getSnapshot().revision }
-  protected requestClose(reason: 'escape' | 'interact-outside'): boolean {
-    return this.handleEvent(this.#options.close, reason === 'escape' ? 'keyboard' : 'pointer', reason)
+  protected requestClose(reason: 'escape' | 'interact-outside', input: globalThis.Event | undefined): boolean {
+    // A refused request still consumes its input.
+    return this.#request(this.#options.close, { inputMethod: reason === 'escape' ? 'keyboard' : 'pointer', reason, event: input }) !== false
   }
   protected exclusions(): readonly HTMLElement[] | undefined { return this.#behavior.interactOutsideExclusions }
   protected transition(open: boolean, previous: boolean | undefined): boolean {
@@ -257,7 +264,8 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
     const options = this.#options
     if (options.bindFocusHover !== undefined) {
       const binding = options.bindFocusHover({ readOpen: () => this.readOpen(),
-        request: (open, method) => { this.handleEvent(open ? options.open : options.close, method) } })
+        request: (open, inputMethod, event) => this.#request(open ? options.open : options.close,
+          { inputMethod, reason: 'trigger', event, trigger: options.trigger }) !== null })
       if (!this.getActive()) { binding.disconnect(); return }
       this.#focusHover = binding
     }
@@ -289,9 +297,12 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
     let failed = false, failure: unknown
     try {
       try {
+        if (!this.#blocked && this.readOpen()) requestOpenChange(this.#options.onOpenChangeRequest, false, { reason: 'ancestor-closed' })
+      } catch (error) { failed = true; failure = error }
+      try {
         const result = this.#runtime.handle(this.#options.close)
         if (result.ok) for (const command of result.commands) this.#options.command?.(command)
-      } catch (error) { failed = true; failure = error }
+      } catch (error) { if (!failed) { failed = true; failure = error } }
       try {
         // A refused close retains its model, not permission to revive a branch
         // whose canonical ancestor has already closed.
@@ -348,6 +359,7 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
     this.layers.assertWritable()
     const result = this.#runtime.syncInteraction({ disabled })
     if (!result.ok) return result
+    this.#blocked = result.value.disabled || result.value.readOnly
     setInteractionAttributes(this.#options.root, result.value)
     if (this.#options.trigger !== undefined) setInteractionAttributes(this.#options.trigger, result.value, true)
     return okResult(undefined)
@@ -361,8 +373,22 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
       return result
     } finally { this.clearAdmission() }
   }
-  public handleEvent(event: Event, inputMethod: PopupInputMethod = 'programmatic', reason: PopupCloseReason = 'programmatic'): boolean {
-    if (!isPopupInputMethod(inputMethod) || !isPopupCloseReason(reason)) return false
+  public handleEvent(event: Event, cause?: PopupEventCause): boolean {
+    return this.#request(event, cause) === true
+  }
+  /** Request, then dispatch; null when the request refused the change or its handler ended the opening. */
+  #request(event: Event, cause: PopupEventCause = {}): boolean | null {
+    const { inputMethod = 'programmatic', reason = 'programmatic' } = cause
+    if (!isPopupInputMethod(inputMethod)) return false
+    this.layers.assertWritable()
+    const options = this.#options, open = this.readOpen()
+    const next = event === options.open || (event === options.toggle ? !open : event !== options.close && open)
+    if (next !== open && !this.#blocked) {
+      const revision = this.revision(), active = this.getActive()
+      if (!requestOpenChange(options.onOpenChangeRequest, next, { ...cause, inputMethod, reason })) return null
+      // The handler may have changed or released this popup itself.
+      if (this.revision() !== revision || this.getActive() !== active) return null
+    }
     const previousMethod = this.#inputMethod
     const previousReason = this.#closeReason
     this.#inputMethod = inputMethod
@@ -371,7 +397,6 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
     finally { this.#inputMethod = previousMethod; this.#closeReason = previousReason }
   }
   #handleEvent(event: Event): boolean {
-    this.layers.assertWritable()
     const previous = this.readOpen()
     let accepted = false
     let failed = false

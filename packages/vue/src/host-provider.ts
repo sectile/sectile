@@ -23,7 +23,7 @@ import {
   type VNodeChild,
 } from 'vue'
 import type { LayerHostConnection, LayerReservation } from '@sectile/dom/layer-host'
-import type { DOMLayerPresentationSnapshot, PopupCloseReason } from '@sectile/dom/dialog'
+import type { DOMLayerPresentationSnapshot, PopupOpenChangeRequestDetails } from '@sectile/dom/dialog'
 import { usePortalMove, type PortalMoveConnection } from './internal/portal-move.js'
 
 export type HostDirection = 'ltr' | 'rtl'
@@ -81,7 +81,8 @@ export interface HostPopupBinding {
   readonly reservation?: LayerReservation
   readonly restoreFocusTarget?: HTMLElement
   attach(requestClose: () => void): void
-  onCloseRequest(reason: PopupCloseReason): void
+  /** Hears a request before the application does and may cancel it. */
+  onOpenChangeRequest(details: PopupOpenChangeRequestDetails): void
   onOpenChange(open: boolean): void
   /** Actual native availability, distinct from the accepted open model. */
   onActiveChange?(active: boolean): void

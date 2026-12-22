@@ -29,10 +29,13 @@ import type {
   PositionOptions,
   PositionStrategy,
 } from '@sectile/dom/position'
-import type { InteractOutsideEvent, InteractOutsideHandler } from '@sectile/dom'
+import { requestOpenChange } from '@sectile/dom/dialog'
 import type { DOMLayerPresentationSnapshot, DOMLayerPresentationListener, DOMLayerPresentationSubscription, DOMLayerReparentErrorCode } from '@sectile/dom/dialog'
 import type { PopupBehaviorErrorCode, PopupBehaviorOptions, PopupDismissalOptions } from '@sectile/dom/dialog'
-import type { PopupInputMethod, PopupCloseReason, PopupOpenChangeHandler } from '@sectile/dom/dialog'
+import type {
+  LayerCloseReason, PopupEventCause, PopupInputMethod, PopupOpenChangeHandler, PopupOpenChangeRequestDetails,
+  PopupOpenChangeRequestHandler,
+} from '@sectile/dom/dialog'
 import type { PopupPositionOptions } from '@sectile/dom/popover'
 import type { DrawerGestureErrorCode, DrawerGestureOptions } from '@sectile/dom/drawer'
 import { failResult, SectileResultError, unwrap, type Result } from '@sectile/core/result'
@@ -59,7 +62,7 @@ export interface PopupConnection {
   syncGesture?(options: DrawerGestureOptions): Result<void, DrawerGestureErrorCode>
   syncPosition?(options: PopupPositionOptions): void
   syncControlledValue(open: boolean): { readonly ok: boolean }
-  handleEvent(event: 'open' | 'close' | 'toggle', inputMethod?: PopupInputMethod, reason?: PopupCloseReason): boolean
+  handleEvent(event: 'open' | 'close' | 'toggle', cause?: PopupEventCause): boolean
   refresh(): void
   prepareMove(): void
   completeMove(restoreFocus?: boolean): void
@@ -92,7 +95,7 @@ export interface PopupFactoryOptions extends PositionOptions {
   readonly closeOnEscape?: boolean
   readonly closeOnInteractOutside?: boolean
   readonly interactOutsideExclusions?: readonly HTMLElement[]
-  readonly onInteractOutside?: InteractOutsideHandler
+  readonly onOpenChangeRequest?: PopupOpenChangeRequestHandler
   readonly onAnchorPositioned?: PopupAnchorPositionedHandler
   readonly swipeToDismiss?: boolean
   readonly swipeThreshold?: number
@@ -132,8 +135,11 @@ export interface PopupRootSlotProps {
   readonly presentation: DOMLayerPresentationSnapshot | undefined
 }
 export interface PopupRootExpose {
-  /** Closes the popup; `closeRequest` reports `reason`, which defaults to `'programmatic'`. */
-  requestClose(reason?: PopupCloseReason): void
+  /**
+   * Asks the popup to close; `openChangeRequest` reports `reason`, which defaults to `'programmatic'` and then
+   * cannot be cancelled.
+   */
+  requestClose(reason?: LayerCloseReason): void
 }
 export interface PopupRootProps extends PositionOptions {
   /** Positioned roots prefer this element over a rendered Anchor or Trigger. */
@@ -153,14 +159,13 @@ export interface PopupRootProps extends PositionOptions {
   readonly trapFocus?: boolean
   readonly closeOnEscape?: boolean
   readonly closeOnInteractOutside?: boolean
-  readonly interactOutsideExclusions?: readonly HTMLElement[]
   readonly unmountOnExit?: boolean
   readonly position?: boolean
 }
 export interface PopupPartProps { readonly as?: PrimitiveAs; readonly asChild?: boolean }
 export type PopupPortalProps = HostPortalProps
 
-type PopupRootEmits = { 'update:open': [open: boolean]; closeRequest: [reason: PopupCloseReason]; afterClose: []; interactOutside: [event: InteractOutsideEvent] }
+export type PopupRootEmits = { openChangeRequest: [details: PopupOpenChangeRequestDetails]; 'update:open': [open: boolean]; afterClose: [] }
 export type PositionedPopupRootEmits = PopupRootEmits & { anchorPositioned: [anchor: HTMLElement] }
 type PopupRootSlots = SlotsType<{ default: (props: PopupRootSlotProps) => VNodeChild }>
 export type PopupRootComponent<Props extends Record<string, any> = PopupRootProps, Events extends PopupRootEmits = PopupRootEmits> =
@@ -261,10 +266,9 @@ export function createPopupComponents(config: PopupComponentConfig): PopupCompon
       hover: { type: Object as PropType<PopoverHover>, default: undefined },
     },
     emits: {
+      openChangeRequest: (_details: PopupOpenChangeRequestDetails): boolean => true,
       'update:open': (_open: boolean): boolean => true,
-      closeRequest: (_reason: PopupCloseReason): boolean => true,
       afterClose: (): boolean => true,
-      interactOutside: (_event: InteractOutsideEvent): boolean => true,
       anchorPositioned: (_anchor: HTMLElement): boolean => true,
     },
     slots: Object as SlotsType<{ default: (props: PopupRootSlotProps) => VNodeChild }>,
@@ -296,11 +300,31 @@ export function createPopupComponents(config: PopupComponentConfig): PopupCompon
       const availability = computed(() => hostAvailability.value && (!localOpen.value || parentAllowsPresentation()))
       const active = shallowRef(availability.value)
       provideHostActive(active)
-      expose({ requestClose: (reason?: PopupCloseReason) => { connection.value?.handleEvent('close', 'programmatic', reason) } } satisfies PopupRootExpose)
+      expose({ requestClose: (reason?: LayerCloseReason) => { requestClose({ reason }) } } satisfies PopupRootExpose)
       const invocation = config.scope === 'dialog' || config.scope === 'drawer' || config.scope === 'alert-dialog' ? useHostPopup() : undefined
       let reservation = invocation?.reservation
       if (reservation !== undefined && (!localOpen.value || inline.value)) throw new TypeError('A reserved popup binding requires an initially open overlay.')
-      invocation?.attach(() => { connection.value?.handleEvent('close', 'programmatic') })
+      invocation?.attach(() => { requestClose() })
+      // The host binding hears a request before the application, so either can refuse it.
+      const announceRequest: PopupOpenChangeRequestHandler = (details) => {
+        invocation?.onOpenChangeRequest(details)
+        emit('openChangeRequest', details)
+      }
+      // A connection asks for itself; without one the root asks and proposes the state.
+      const proposeOpen = (next: boolean, cause: PopupEventCause): void => {
+        if (next === localOpen.value) return
+        if (!props.disabled && (!requestOpenChange(announceRequest, next, cause) || next === localOpen.value)) return
+        inputMethod.value = cause.inputMethod ?? 'programmatic'
+        if (!controlled) {
+          localOpen.value = next
+          invocation?.onOpenChange(next)
+        }
+        emit('update:open', next)
+      }
+      const requestClose = (cause: PopupEventCause = {}): void => {
+        if (connection.value) connection.value.handleEvent('close', cause)
+        else proposeOpen(false, cause)
+      }
       const presentation = shallowRef<DOMLayerPresentationSnapshot>()
       const inputMethod = shallowRef<PopupInputMethod>('programmatic')
       const layerHost = useHostLayer()
@@ -442,20 +466,13 @@ export function createPopupComponents(config: PopupComponentConfig): PopupCompon
           retainExit: true,
           ...(host == null ? {} : { layerHost: host }),
           ...(reservation === undefined ? {} : { reservation }),
-          onOpenChange: (next, { inputMethod: method, reason }) => {
+          onOpenChangeRequest: announceRequest,
+          onOpenChange: (next, { inputMethod: method }) => {
             inputMethod.value = method
             if (!controlled) localOpen.value = next
-            try {
-              if (!next && reason !== undefined) {
-                try { invocation?.onCloseRequest(reason) }
-                finally { emit('closeRequest', reason) }
-              }
-            } finally {
-              try { if (!controlled) invocation?.onOpenChange(next) }
-              finally { emit('update:open', next) }
-            }
+            try { if (!controlled) invocation?.onOpenChange(next) }
+            finally { emit('update:open', next) }
           },
-          onInteractOutside: (event) => { emit('interactOutside', event) },
           onUpdate: update,
         })
         reservation = undefined
@@ -552,16 +569,12 @@ export function createPopupComponents(config: PopupComponentConfig): PopupCompon
         }
       }, { flush: 'post' })
       const activateTrigger = (event?: Event): void => {
-        if (inline.value || event?.defaultPrevented === true || connection.value !== undefined || props.disabled || localOpen.value) return
-        inputMethod.value = popupInputMethod(event)
-        if (!controlled) localOpen.value = true
-        emit('update:open', true)
+        if (inline.value || event?.defaultPrevented === true || connection.value !== undefined || props.disabled) return
+        proposeOpen(true, triggerCause(event))
       }
       const deactivateTrigger = (event?: Event): void => {
-        if (event?.defaultPrevented === true || connection.value !== undefined || !localOpen.value) return
-        inputMethod.value = popupInputMethod(event)
-        if (!controlled) localOpen.value = false
-        emit('update:open', false)
+        if (event?.defaultPrevented === true || connection.value !== undefined) return
+        proposeOpen(false, { ...triggerCause(event), reason: 'trigger' })
       }
       watch([
         () => props.open, () => props.modal, () => props.label, () => props.initialFocus, () => props.autoFocus, () => props.describedBy,
@@ -652,7 +665,7 @@ export function createPopupComponents(config: PopupComponentConfig): PopupCompon
       provide<PopupContext>(contextKey, {
         active, open, inline, presentation, inputMethod, disabled, modal, unmountOnExit, label, describedBy, contentID, titleID, descriptionID, side, position, strategy,
         registerPresence, registerElement, activateTrigger, deactivateTrigger,
-        close: (event) => { connection.value?.handleEvent('close', popupInputMethod(event), 'close-button') },
+        close: (event) => { requestClose({ inputMethod: popupInputMethod(event), reason: 'close-button', event }) },
         refresh: () => { connection.value?.refresh() },
       })
       return (): VNodeChild => h(Fragment as Component, null, slots['default']?.({ open: open.value, disabled: props.disabled, inputMethod: inputMethod.value, presentation: presentation.value, ...(config.inlinePresentation ? { placement: placement.value } : {}) }) ?? [])
@@ -824,7 +837,15 @@ export function createPopupComponents(config: PopupComponentConfig): PopupCompon
   return Object.freeze(parts) as unknown as PopupComponents
 }
 
-export type { InteractOutsideEvent, InteractOutsideHandler }
+export type { LayerCloseReason, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler }
+
+function triggerCause(event?: Event): PopupEventCause {
+  const trigger = event?.currentTarget
+  return {
+    inputMethod: popupInputMethod(event), event,
+    ...(typeof HTMLElement !== 'undefined' && trigger instanceof HTMLElement ? { trigger } : {}),
+  }
+}
 
 function pascal(value: string): string {
   return value.split('-').map((part) => part[0]?.toUpperCase() + part.slice(1)).join('')

@@ -157,7 +157,7 @@ Findings: 733; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/temporal/temporal-input-format.ts:124` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/temporal/temporal-input-format.ts:125` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/temporal/temporal-input-format.ts:134` | linear-membership |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/temporal/temporal.runtime.ts:672` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/temporal/temporal.runtime.ts:671` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/text-input/text-field.composition.ts:15` | linear-membership |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/utils/element-geometry.ts:33` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/utils/element-resize.ts:24` | raw-identity-lookup |
@@ -179,8 +179,8 @@ Findings: 733; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/listbox.ts:352` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/multi-thumb-slider.ts:228` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/multi-thumb-slider.ts:286` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/overlay/popup.ts:470` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/overlay/popup.ts:528` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/overlay/popup.ts:487` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/overlay/popup.ts:545` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/pagination.ts:141` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/pin-input.ts:192` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/quantity-field.ts:132` | controller-rebuild |

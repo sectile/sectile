@@ -96,7 +96,8 @@ export interface DOMLayerRegistration {
   readonly close: CloseLayer
   readonly suspend?: () => void
   /** Controlled hosts request dismissal before publishing their accepted close. */
-  readonly requestDismiss?: (reason: LayerDismissReason) => boolean
+  /** Asks the host to close; `input` is the native event that dismissed it. */
+  readonly requestDismiss?: (reason: LayerDismissReason, input?: Event) => boolean
   readonly retainExit?: boolean
   readonly layerHost?: LayerHostConnection | undefined
   readonly reservation?: LayerReservation | undefined
@@ -175,7 +176,7 @@ class ManagedDOMLayers implements DOMLayerManager {
   #interactiveLayers: readonly string[] | undefined
   readonly #close = new Map<string, LayerEffects>()
   readonly #surfaces = new Map<string, HTMLElement>()
-  readonly #dismissRequests = new Map<string, (reason: LayerDismissReason) => boolean>()
+  readonly #dismissRequests = new Map<string, NonNullable<DOMLayerRegistration['requestDismiss']>>()
   readonly #outsidePointerObservers = new Set<OutsidePointerObserver>()
   readonly #outsidePointerInputs = new WeakMap<Event, OutsidePointerInput>()
   readonly #escapeInputs = new WeakMap<KeyboardEvent, number>()
@@ -524,7 +525,7 @@ class ManagedDOMLayers implements DOMLayerManager {
     const generation = escape === undefined ? undefined : this.#generations.get(id)
     let accepted = false
     try {
-      if (request !== undefined) accepted = request(reason)
+      if (request !== undefined) accepted = request(reason, input)
       else {
         this.#commit(result.value.state, result.value.commands.map((command) => command.id))
         accepted = true

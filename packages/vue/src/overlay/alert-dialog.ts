@@ -1,6 +1,8 @@
 import { createAlertDialog, type AlertDialogConnection, type AlertDialogOptions } from '@sectile/dom/alert-dialog'
+export type { LayerCloseReason, PopupOpenChangeRequestDetails } from './popup.js'
 import {
   createPopupComponents,
+  type PopupOpenChangeRequestHandler,
   type PopupFactoryOptions,
   type PopupPartProps,
   type PopupPortalProps,
@@ -19,7 +21,7 @@ const parts = createPopupComponents({
 
 export const AlertDialogRoot: PopupRootComponent<AlertDialogRootProps> = parts.Root
 export type AlertDialogOpenChangeHandler = PopupFactoryOptions['onOpenChange']
-export type AlertDialogInteractOutsideHandler = NonNullable<PopupFactoryOptions['onInteractOutside']>
+export type AlertDialogOpenChangeRequestHandler = PopupOpenChangeRequestHandler
 export const AlertDialogTrigger = parts.Trigger
 export const AlertDialogPortal = parts.Portal
 export const AlertDialogOverlay = parts.Overlay

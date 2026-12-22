@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { PopupOpenChangeRequestDetails } from '@sectile/vue/popover'
 import { useTemplateRef } from 'vue'
 import { defineComponentHandlers } from '../../component-handlers'
 import { actionElement } from '../headless/action-source'
@@ -11,15 +12,24 @@ defineSlots<SharedOverlaySlots & {
   actions?(state: { value: string; close(): void }): unknown
 }>()
 
+const emit = defineEmits<{
+  /** A request to open or close, from a trigger or the popover, before it is applied; `cancel()` refuses it. */
+  openChangeRequest: [details: PopupOpenChangeRequestDetails]
+}>()
+
 const panel = useTemplateRef<InstanceType<typeof UIPopoverContent>>('panel')
-const { active, anchor, open, close, trigger, isTriggerEvent } = useSharedOverlayTriggers(() => actionElement(panel.value))
+const { active, anchor, open, close, trigger, isTriggerEvent } = useSharedOverlayTriggers(
+  () => actionElement(panel.value), details => emit('openChangeRequest', details),
+)
 
 const handlers = defineComponentHandlers(UIPopover, {
   'update:open'(value) {
     if (!value) close()
   },
-  'interactOutside'(event) {
-    if (isTriggerEvent(event.originalEvent)) event.preventDefault()
+  'openChangeRequest'(details) {
+    // A press on a trigger is outside the panel, but the trigger group owns what it does.
+    if (details.reason === 'interact-outside' && details.event && isTriggerEvent(details.event)) details.cancel()
+    else emit('openChangeRequest', details)
   },
 })
 </script>

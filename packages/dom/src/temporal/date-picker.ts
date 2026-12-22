@@ -22,7 +22,7 @@ import { tryCreateDateFieldState, reformatDateFieldState, type DateFieldState, t
 import type { PeriodPickerHost, PeriodPickerEvent } from './internal/period-picker.js'
 import { calendarFocusEvent, PickerPopup, pickerCloseReason, pickerPopupElements, type PickerPopupElements } from './internal/picker-popup.js'
 import { OpenChangeCause, type PopupOpenChangeHandler } from '../overlay/open-change.js'
-export type { PopupCloseReason, PopupInputMethod, PopupOpenChangeDetails } from '../overlay/open-change.js'
+export type { LayerCloseReason,PopupInputMethod, PopupOpenChangeDetails } from '../overlay/open-change.js'
 
 export type { PickerPositionOptions } from '../overlay/position/picker.js'
 export type { PickerPopupElements } from './internal/picker-popup.js'

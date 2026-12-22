@@ -1,5 +1,5 @@
 import { AlertDialogDescription, AlertDialogOverlay, AlertDialogPortal, AlertDialogRoot, AlertDialogTitle, AlertDialogTrigger, type AlertDialogRootProps } from '@sectile/vue/alert-dialog'
-import { DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle, DialogTrigger, type DialogRootProps, type DialogRootSlotProps } from '@sectile/vue/dialog'
+import { DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle, DialogTrigger, type DialogRootProps, type DialogRootSlotProps, type PopupOpenChangeRequestDetails } from '@sectile/vue/dialog'
 import { DrawerDescription, DrawerHandle, DrawerOverlay, DrawerPortal, DrawerRoot, DrawerTitle, DrawerTrigger, type DrawerRootProps } from '@sectile/vue/drawer'
 import { createPopoverHover, PopoverArrow, PopoverDescription, PopoverPortal, PopoverRoot, PopoverTitle, PopoverTrigger, type PopoverHover, type PopoverRootProps } from '@sectile/vue/popover'
 import { useHostActive } from '@sectile/vue/host-provider'
@@ -121,7 +121,6 @@ function withPanelComposition<Props>(root: Component, parts: {
         return hover
       }
       let admitted = false
-      let closeReason: string | undefined
       let beforeOpen: HTMLElement | undefined
       let rootKey = 0
       const preparationAnchor = shallowRef<HTMLElement>()
@@ -182,8 +181,6 @@ function withPanelComposition<Props>(root: Component, parts: {
       expose({ requestClose: () => { void close() } })
 
       function requestChange(value: boolean) {
-        const reason = closeReason
-        closeReason = undefined
         if (!props.controller) {
           if (popoverOpen) return popoverOpen.set(value)
           return emit('update:open', value)
@@ -191,9 +188,7 @@ function withPanelComposition<Props>(root: Component, parts: {
         const current = runtime.value
         if (!current) return
         if (value) return current.trigger.invoke(trigger.claimTrigger() ?? trigger.defaultTrigger())
-        // Escape, outside interaction, close buttons, swipes and trigger toggles (reported as `programmatic`)
-        // wait for `closeAfter` work to settle; a closing ancestor layer cancels the work instead.
-        if (!current.settling.value || reason === 'ancestor-closed') return close()
+        return close()
       }
 
       return () => {
@@ -238,8 +233,11 @@ function withPanelComposition<Props>(root: Component, parts: {
           ref: handle,
           key: rootKey,
           'onUpdate:open': requestChange,
-          // The root reports the reason synchronously before the `update:open` it belongs to.
-          onCloseRequest(reason: string) { closeReason = reason },
+          // Closing by the user waits for `closeAfter` work to settle. A close by the owner or by an ancestor
+          // layer cannot be refused; a closing ancestor cancels the work instead.
+          onOpenChangeRequest(details: PopupOpenChangeRequestDetails) {
+            if (!details.open && details.cancelable && current?.settling.value) details.cancel()
+          },
           onAfterClose() {
             admitted = false
             current?.afterClose(port)

@@ -189,7 +189,11 @@ test('drawer overlay uses the common cancellable outside interaction path', () =
     root: fixture.surface,
     trigger: fixture.trigger,
     overlay: fixture.overlay,
-    onInteractOutside: (event) => { outsideEvent = event; event.preventDefault() },
+    onOpenChangeRequest: (details) => {
+      if (details.reason !== 'interact-outside') return
+      outsideEvent = details.event
+      details.cancel()
+    },
   })
   drawer.handleEvent('open')
   fixture.overlay.dispatchEvent(pointer(fixture.window, 'pointerdown', {}))

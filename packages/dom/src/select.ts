@@ -11,7 +11,7 @@ import { createDisabledItems } from './choice/disabled-items.js'
 import { setInteractionAttributes } from './interaction/interaction.attributes.js'
 import { OpenChangeCause, type PopupOpenChangeHandler } from './overlay/open-change.js'
 import { focusPopupItem } from './overlay/focus.js'
-export type { PopupCloseReason, PopupInputMethod, PopupOpenChangeDetails } from './overlay/open-change.js'
+export type { LayerCloseReason,PopupInputMethod, PopupOpenChangeDetails } from './overlay/open-change.js'
 import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime'
 import { createDOMLayerBinding, type DOMLayerBinding, type DOMLayerReparentErrorCode, type DOMLayerPresentationListener, type DOMLayerPresentationSubscription } from './overlay/layer/binding.js'
 import {

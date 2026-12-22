@@ -58,8 +58,7 @@ export const dialogEventFlow: EventFlow = {
         label: '열림',
         next: [{
           events: [
-            { id: 'outside', name: 'interactOutside', hint: '바깥을 누른 경우' },
-            { id: 'request', name: 'closeRequest', hint: '닫으려는 이유' },
+            { id: 'request', name: 'openChangeRequest', hint: '닫으려는 이유' },
             { id: 'close', name: 'update:open', hint: 'false' },
           ],
           to: {

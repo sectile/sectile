@@ -18,7 +18,7 @@ import type { PeriodPickerHost, PeriodPickerEvent } from './internal/period-pick
 import { createDateField, type DateFieldConnection } from './date-field.js'
 import { calendarFocusEvent, PickerPopup, pickerCloseReason, pickerSurfaceElements, type PickerPopupElements } from './internal/picker-popup.js'
 import { OpenChangeCause, type PopupOpenChangeHandler } from '../overlay/open-change.js'
-export type { PopupCloseReason, PopupInputMethod, PopupOpenChangeDetails } from '../overlay/open-change.js'
+export type { LayerCloseReason,PopupInputMethod, PopupOpenChangeDetails } from '../overlay/open-change.js'
 import { pickerFieldFormat, preparePickerFieldState } from './internal/picker-field-options.js'
 import { detachedFieldState } from '../text/controlled-input.js'
 import { bindTemporalSubmit } from './internal/submit.js'

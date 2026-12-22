@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "f6508b54d8ce3b53e65db5b1bc521cf6400e02e68c1019b50c0aaa85f430e1df",
+  "fingerprint": "35cc5db528148d93be6cd24d32f443cc5b5e264ca25f4656779f99a613ff64c6",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -643,7 +643,7 @@
     },
     {
       "path": "dist/components/hierarchical/UITreeSelect.vue.d.ts",
-      "sha256": "f0c30fefa4ad41734b1879a316134e66362eb81ffe42ebf0b6fa1d9d339df023"
+      "sha256": "10bde5607762b2713d8c3578fe2c9277c7979d001168d8e0008d021ca79d7630"
     },
     {
       "path": "dist/components/hierarchical/cascade-select.composition.d.ts",
@@ -711,7 +711,7 @@
     },
     {
       "path": "dist/components/menu/menu.composition.d.ts",
-      "sha256": "4bce246c953cb843dddb3a135f991a96cea75e06f49c3d728d2dec80ea5af8a9"
+      "sha256": "ec69dc18860c3b5ecfe19242bb77ccb137b6294a2936b8786a013c426e10966b"
     },
     {
       "path": "dist/components/menu/menu.messages.d.ts",
@@ -771,11 +771,11 @@
     },
     {
       "path": "dist/components/overlay/UISharedPopover.vue.d.ts",
-      "sha256": "209377e363a18602e0ed11987617e7e0166b7a979434ee5728566234a484afee"
+      "sha256": "6bf50914421c922198a213bb41dfae78a3244c7302c52ebe7bb10ab37751cdf9"
     },
     {
       "path": "dist/components/overlay/UISharedTooltip.vue.d.ts",
-      "sha256": "24fc9d13bc38742a9cb309d4c55928efbb631379cb7b64ef78014a1c465aacf7"
+      "sha256": "4cdfcf804e04282503772499691760a31dd2da6e4f92cae5b3f10576ddc51162"
     },
     {
       "path": "dist/components/overlay/UISheetContent.vue.d.ts",
@@ -795,7 +795,7 @@
     },
     {
       "path": "dist/components/overlay/overlay.events.d.ts",
-      "sha256": "bc4e422205984a6663e3c8c418ed813fde4ab9df4fff1b68f88b098f9047744c"
+      "sha256": "1705339bfc42508bb3cc7e4013ad0eac07e87c067e13961b912ed56ae6f9b272"
     },
     {
       "path": "dist/components/overlay/overlay.messages.d.ts",
@@ -811,7 +811,7 @@
     },
     {
       "path": "dist/components/overlay/shared-overlay-triggers.d.ts",
-      "sha256": "3db797236c6a5a9d8733b92b97209c86fd3fe38bc4de8c5aab341a02486a366e"
+      "sha256": "2fc4f8ed41a957f8b3af3ee6983bc86d7111a5d5fa420e09f2cc186329d0a450"
     },
     {
       "path": "dist/components/overlay/shared-overlay.d.ts",
@@ -911,7 +911,7 @@
     },
     {
       "path": "dist/components/select/UISelect.vue.d.ts",
-      "sha256": "67d5e4e75fecd3f07cdb0eaef371ee07edf5a24270b948e50ae37b27b095dc18"
+      "sha256": "f468374a79e331689cf65d55dc91d8945f79f9046d016265568599282ed1b052"
     },
     {
       "path": "dist/components/select/combobox.composition.d.ts",
@@ -943,7 +943,7 @@
     },
     {
       "path": "dist/components/selection/UITransfer.vue.d.ts",
-      "sha256": "4e2a4d46e6b049a5e21ff4e8bf51860cb22f0dfa3c38a6a3d2acb48858d92c90"
+      "sha256": "08a0d0df34d7a2d1385dc2e421f06033e2b0fb7bc8f08ea7aa72d7ae61ba61e7"
     },
     {
       "path": "dist/components/selection/rating.d.ts",

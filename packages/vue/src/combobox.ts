@@ -4,7 +4,7 @@ import {
 } from 'vue'
 import {
   createCombobox, type ComboboxConnection, type ComboboxItem as ComboboxItemDefinition, type ComboboxOptions, type ComboboxPolicies, type ComboboxPresentation, type ComboboxAnchor,
-  type PopupCloseReason,
+  type LayerCloseReason,
 } from '@sectile/dom/combobox'
 import type { DOMLayerPresentationSnapshot } from '@sectile/dom/dialog'
 import type {
@@ -103,7 +103,7 @@ export const ComboboxRoot = /* @__PURE__ */ defineComponent({
     'update:modelValue': (_value: string | null): boolean => true,
     'update:inputValue': (_value: string): boolean => true,
     'update:open': (_value: boolean): boolean => true,
-    closeRequest: (_reason: PopupCloseReason): boolean => true,
+    closeRequest: (_reason: LayerCloseReason): boolean => true,
     highlight: (_value: string | null): boolean => true,
     accept: (_value: string): boolean => true,
   },

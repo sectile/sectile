@@ -362,6 +362,8 @@ const componentNotes: Readonly<Record<string, Notes>> = {
   TabularExportMenu: { '@done': '내보내기가 끝나고 파일을 브라우저에 넘긴 뒤 범위와 행 수를 전달합니다.' },
   MenuItemLink: { value: '이 링크를 메뉴의 항목으로 식별할 값을 지정합니다.' },
   MenuSubContent: { for: '이 하위 메뉴를 여는 상위 항목을 지정합니다.' },
+  SharedPopover: { '@open-change-request': '트리거나 팝오버가 열거나 닫기 전에 요청을 전달합니다. <code>cancel()</code>을 호출하면 거절합니다.' },
+  SharedTooltip: { '@open-change-request': '트리거나 도움말이 열거나 닫기 전에 요청을 전달합니다. <code>cancel()</code>을 호출하면 거절합니다.' },
   NavigationMenuTrigger: { value: '이 트리거에 연결할 탐색 메뉴의 식별자를 지정합니다.' },
   Switch: { value: '스위치가 켜져 있을 때 폼에 제출할 값을 지정합니다.' },
   Toast: { value: '이 요소가 표시하는 알림의 식별자를 지정합니다.' },

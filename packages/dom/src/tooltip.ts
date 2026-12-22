@@ -1,7 +1,5 @@
 import type { LayerHostConnection } from './layer-host.js'
 import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
-import type { InteractOutsideHandler } from './interact-outside.js'
-export type { InteractOutsideEvent, InteractOutsideHandler } from './interact-outside.js'
 import { unwrap } from '@sectile/core/result'
 import type { Result } from '@sectile/core'
 import { applyTooltipEvent, tryCreateTooltipState, type TooltipCommand, type TooltipEvent, type TooltipState } from '@sectile/core/tooltip'
@@ -33,8 +31,7 @@ export interface TooltipOptions extends PositionOptions, TooltipTimingOptions {
   readonly disabled?: boolean
   readonly closeOnEscape?: boolean
   readonly closeOnInteractOutside?: boolean
-  readonly interactOutsideExclusions?: readonly HTMLElement[]
-  readonly onInteractOutside?: InteractOutsideHandler
+  readonly onOpenChangeRequest?: import('./overlay/popup/popup.connection.js').PopupOpenChangeRequestHandler
   readonly onOpenChange?: import('./overlay/popup/popup.connection.js').PopupOpenChangeHandler
   readonly onAnchorPositioned?: PopupAnchorPositionedHandler
   readonly onUpdate?: () => void
@@ -45,7 +42,8 @@ export interface TooltipOptions extends PositionOptions, TooltipTimingOptions {
 }
 
 export type TooltipOpenChangeHandler = NonNullable<TooltipOptions['onOpenChange']>
-export type { PopupInputMethod, PopupCloseReason, PopupOpenChangeDetails, PopupOpenChangeHandler } from './overlay/popup/popup.connection.js'
+export type TooltipOpenChangeRequestHandler = NonNullable<TooltipOptions['onOpenChangeRequest']>
+export type { LayerCloseReason, PopupEventCause, PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeHandler, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler } from './overlay/popup/popup.connection.js'
 export type TooltipUpdateHandler = NonNullable<TooltipOptions['onUpdate']>
 export type TooltipBehaviorOptions = PopupBehaviorOptions & {
   readonly modal: false
@@ -83,8 +81,7 @@ function tryCreateTooltipConnection(o: TooltipOptions): Result<TooltipConnection
     interaction: o,
     closeOnEscape: o.closeOnEscape ?? true,
     closeOnInteractOutside: o.closeOnInteractOutside ?? false,
-    interactOutsideExclusions: o.interactOutsideExclusions,
-    onInteractOutside: o.onInteractOutside,
+    onOpenChangeRequest: o.onOpenChangeRequest,
     triggerMode: 'focus-hover',
     manageVisibility: o.manageVisibility,
     retainExit: o.retainExit, layerHost: o.layerHost,

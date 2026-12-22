@@ -4,7 +4,7 @@ import { createTree, type TreeNodeInput } from '@sectile/core/tree'
 import { unwrap } from '@sectile/core/result'
 import type { TreeSelectSearchRequest, TreeSelectPolicies, TreeSelectState } from '@sectile/core/tree-select'
 import type { RevisionSnapshot } from '@sectile/core/revision'
-import { connectTreeSelect, createTreeSelectController, type PopupCloseReason, type TreeSelectConnection, type TreeSelectController, type TreeSelectControlledValues } from '@sectile/dom/tree-select'
+import { connectTreeSelect, createTreeSelectController, type LayerCloseReason, type TreeSelectConnection, type TreeSelectController, type TreeSelectControlledValues } from '@sectile/dom/tree-select'
 import { stableIDElementToken } from '@sectile/dom/identity'
 import type { DOMLayerPresentationSnapshot } from '@sectile/dom/dialog'
 import { Primitive, type PrimitiveAs } from './primitive.js'
@@ -44,7 +44,7 @@ export interface TreeSelectRootSlotProps<ID extends string = string> {
 export type TreeSelectEmits<ID extends string = string> = {
   'update:modelValue': [value: readonly NoInfer<ID>[]]; 'update:expandedValues': [value: readonly NoInfer<ID>[]]
   'update:highlightedValue': [value: NoInfer<ID> | null]; 'update:query': [query: string]; 'update:open': [open: boolean]
-  closeRequest: [reason: PopupCloseReason]; search: [request: TreeSelectSearchRequest]
+  closeRequest: [reason: LayerCloseReason]; search: [request: TreeSelectSearchRequest]
 }
 export interface TreeSelectSlots<ID extends string = string> { default?: (state: TreeSelectRootSlotProps<ID>) => VNodeChild }
 export interface TreeSelectExpose<ID extends string = string> {
@@ -95,7 +95,7 @@ const RootImplementation = /* @__PURE__ */ defineComponent({
   },
   emits: { 'update:modelValue': (_value: readonly string[]): boolean => true, 'update:expandedValues': (_value: readonly string[]): boolean => true,
     'update:highlightedValue': (_value: string | null): boolean => true, 'update:query': (_value: string): boolean => true, 'update:open': (_value: boolean): boolean => true,
-    closeRequest: (_reason: PopupCloseReason): boolean => true, search: (_request: TreeSelectSearchRequest): boolean => true },
+    closeRequest: (_reason: LayerCloseReason): boolean => true, search: (_request: TreeSelectSearchRequest): boolean => true },
   slots: Object as SlotsType<TreeSelectSlots>,
   setup(props, { attrs, emit, slots, expose }) {
     const input = shallowRef<HTMLInputElement>(), popup = shallowRef<HTMLElement>(), submission = shallowRef<HTMLSelectElement>()

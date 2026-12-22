@@ -15,15 +15,14 @@ import {
 import { failResult, okResult, unwrap } from '@sectile/core/result'
 import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import { assertPopupWritable, createDOMPopup, type DOMPopupConnection, type DOMLayerReparentErrorCode, type DOMLayerPresentationListener, type DOMLayerPresentationSubscription } from './overlay/popup/popup.connection.js'
-import { isEventInside, type InteractOutsideHandler } from './interact-outside.js'
+import { isEventInside } from './interact-outside.js'
 import { eventOrigin, gestureParent, protectsNativeInteraction } from './interaction/gesture.js'
 import { dialogCapabilities } from './overlay/host/dialog-capabilities.js'
 import { edgePlacementStrategy } from './overlay/host/placement-strategy.js'
-import type { PopupInputMethod, PopupCloseReason, PopupOpenChangeHandler } from './overlay/popup/popup.connection.js'
-export type { PopupInputMethod, PopupCloseReason, PopupOpenChangeDetails, PopupOpenChangeHandler } from './overlay/popup/popup.connection.js'
+import type { PopupEventCause, PopupOpenChangeHandler, PopupOpenChangeRequestHandler } from './overlay/popup/popup.connection.js'
+export type { LayerCloseReason, PopupEventCause, PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeHandler, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler } from './overlay/popup/popup.connection.js'
 
 export type { DrawerSide } from '@sectile/core/drawer'
-export type { InteractOutsideEvent, InteractOutsideHandler } from './interact-outside.js'
 
 export interface DrawerOptions {
   readonly root: HTMLElement
@@ -45,8 +44,7 @@ export interface DrawerOptions {
   readonly trapFocus?: boolean
   readonly closeOnEscape?: boolean
   readonly closeOnInteractOutside?: boolean
-  readonly interactOutsideExclusions?: readonly HTMLElement[]
-  readonly onInteractOutside?: InteractOutsideHandler
+  readonly onOpenChangeRequest?: PopupOpenChangeRequestHandler
   readonly swipeToDismiss?: boolean
   readonly swipeThreshold?: number
   readonly swipeVelocityThreshold?: number
@@ -63,7 +61,7 @@ export interface DrawerOptions {
 export type DrawerOpenChangeHandler = NonNullable<DrawerOptions['onOpenChange']>
 export type DrawerInitialFocusHandler = NonNullable<DrawerOptions['onInitialFocus']>
 export type DrawerFocusRestoreHandler = NonNullable<DrawerOptions['onFocusRestore']>
-export type DrawerInteractOutsideHandler = NonNullable<DrawerOptions['onInteractOutside']>
+export type DrawerOpenChangeRequestHandler = NonNullable<DrawerOptions['onOpenChangeRequest']>
 export type DrawerUpdateHandler = NonNullable<DrawerOptions['onUpdate']>
 export interface DrawerGestureOptions {
   readonly side: DrawerSide
@@ -120,9 +118,8 @@ function tryCreateDrawerConnection(options: DrawerOptions): Result<DrawerConnect
     trapFocus: options.trapFocus ?? modal,
     closeOnEscape: options.closeOnEscape ?? true,
     closeOnInteractOutside: options.closeOnInteractOutside ?? true,
-    ...(options.interactOutsideExclusions === undefined ? {} : { interactOutsideExclusions: options.interactOutsideExclusions }),
     ...(options.overlay === undefined ? {} : { modalBranches: [options.overlay], backdrop: options.overlay }),
-    ...(options.onInteractOutside === undefined ? {} : { onInteractOutside: options.onInteractOutside }),
+    onOpenChangeRequest: options.onOpenChangeRequest,
     ...(options.manageVisibility === undefined ? {} : { manageVisibility: options.manageVisibility }),
     retainExit: options.retainExit, layerHost: options.layerHost, reservation: options.reservation,
     onOpenChange: options.onOpenChange,
@@ -243,8 +240,8 @@ class ManagedDrawer implements DrawerConnection {
     this.syncProjection()
     return result
   }
-  public handleEvent(event: DrawerEvent, inputMethod?: PopupInputMethod, reason?: PopupCloseReason): boolean {
-    const handled = this.#popup.handleEvent(event, inputMethod, reason)
+  public handleEvent(event: DrawerEvent, cause?: PopupEventCause): boolean {
+    const handled = this.#popup.handleEvent(event, cause)
     this.syncProjection()
     return handled
   }
@@ -350,7 +347,8 @@ class ManagedDrawer implements DrawerConnection {
         element.setAttribute('data-swipe', 'end')
       }
       this.#clearPointer()
-      this.handleEvent('close', 'pointer', 'swipe')
+      // A refused dismissal returns the surface at once.
+      if (!this.handleEvent('close', { inputMethod: 'pointer', reason: 'swipe', event })) this.#returnSurface(true)
       return
     }
     this.#cancelSwipe()
@@ -359,6 +357,10 @@ class ManagedDrawer implements DrawerConnection {
   #cancelSwipe(): void {
     const wasActive = this.#active
     this.#clearPointer()
+    this.#returnSurface(wasActive)
+  }
+
+  #returnSurface(wasActive: boolean): void {
     for (const element of this.#projectedElements()) {
       element.removeAttribute('data-swiping')
       if (wasActive) element.setAttribute('data-swipe', 'cancel')

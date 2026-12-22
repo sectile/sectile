@@ -12,7 +12,7 @@ import {
   tryCreateTimeFieldState, type TimeFieldFormat, type TimeFieldFormatPart, type TimeFieldPolicies,
   type TimeFieldPrecision, type TimeValue,
 } from '@sectile/temporal/time-field'
-import type { InteractOutsideEvent, PopupCloseReason } from '@sectile/dom/popover'
+import type { LayerCloseReason, PopupOpenChangeRequestDetails } from '@sectile/dom/popover'
 import { createComponentHandle } from '../component-handle.js'
 import { provideFormBoundary } from '../form/form.context.js'
 import {
@@ -53,8 +53,8 @@ export interface TimePickerExpose {
   readonly element: HTMLInputElement | null
   focus(options?: FocusOptions): void
   select(): void
-  /** Closes the picker popup; `closeRequest` reports `reason`, which defaults to `'programmatic'`. */
-  requestClose(reason?: PopupCloseReason): void
+  /** Asks the picker popup to close; `openChangeRequest` reports `reason`, which defaults to `'programmatic'`. */
+  requestClose(reason?: LayerCloseReason): void
   selectChoice(part: TimePickerPart, choice: number): boolean
 }
 export interface TimePickerRootSlotProps extends Omit<PopoverRootSlotProps, 'disabled'> {
@@ -70,9 +70,8 @@ export type TimePickerRootSlots = { default: (state: TimePickerRootSlotProps) =>
 export type TimePickerRootEmits = {
   'update:modelValue': [value: TimeValue | null]
   'update:open': [open: boolean]
-  closeRequest: [reason: PopupCloseReason]
+  openChangeRequest: [details: PopupOpenChangeRequestDetails]
   afterClose: []
-  interactOutside: [event: InteractOutsideEvent]
 }
 export interface TimePickerInputProps { readonly label?: string }
 export type TimePickerInputExpose = Pick<TimePickerExpose, 'element' | 'focus' | 'select'>
@@ -263,9 +262,8 @@ function createTimePickerRoot() {
           ...forwarded, disabled: disabled.value, unmountOnExit: props.unmountOnExit ?? true,
           ref: (next: unknown) => { popup = next as PopoverRootExpose | null },
           'onUpdate:open': (open: boolean) => { if (!disposed) emit('update:open', open) },
-          onCloseRequest: (reason: PopupCloseReason) => { if (!disposed) emit('closeRequest', reason) },
+          onOpenChangeRequest: (details: PopupOpenChangeRequestDetails) => { if (!disposed) emit('openChangeRequest', details) },
           onAfterClose: () => { if (!disposed) emit('afterClose') },
-          onInteractOutside: (event: InteractOutsideEvent) => { if (!disposed) emit('interactOutside', event) },
         }, { default: (popupState: PopoverRootSlotProps) => h(Primitive, mergeProps(attrs, {
           as: props.as ?? 'div', asChild: props.asChild ?? false, role: 'group', ...(props.label === undefined ? {} : { 'aria-label': props.label }),
           'data-scope': 'time-picker', 'data-part': 'root',
@@ -289,7 +287,7 @@ function createTimePickerRoot() {
         as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' },
         asChild: { type: Boolean, default: false }, unmountOnExit: { type: Boolean, default: true },
       },
-      emits: ['update:modelValue', 'update:open', 'closeRequest', 'afterClose', 'interactOutside'],
+      emits: ['update:modelValue', 'update:open', 'openChangeRequest', 'afterClose'],
     },
   )
 }

@@ -71,9 +71,9 @@
       "id": "WI-025:root-aggregate-removal-closure",
       "change": "signature-changed",
       "before": { "subpath": "." },
-      "symbols": ["tabular, temporal, and virtual aggregate declaration closures", "conditional presence component prop declaration closures", "DOM popup move lifecycle declaration closure", "Rating and Stepper root re-exports"],
+      "symbols": ["tabular, temporal, and virtual aggregate declaration closures", "conditional presence component prop declaration closures", "DOM popup move lifecycle declaration closure", "Rating and Stepper root re-exports", "InteractOutsideEvent", "InteractOutsideHandler", "DialogInteractOutsideHandler", "closeRequest", "interactOutside", "usePopoverTriggers", "useTooltipTriggers"],
       "replacement": { "package": "@sectile/vue", "subpath": "." },
-      "removalReason": "Vue popup Portals automatically pair the existing native owner's prepareMove/completeMove lifecycle. Public component props are unchanged; custom native factory connections must provide those two methods. Rating and Stepper root re-exports were removed with their subpaths; use the radio-group and tabs exports instead."
+      "removalReason": "Vue popup Portals automatically pair the existing native owner's prepareMove/completeMove lifecycle. Public component props are unchanged; custom native factory connections must provide those two methods. Rating and Stepper root re-exports were removed with their subpaths; use the radio-group and tabs exports instead. Dialog, AlertDialog, Drawer, Popover, Tooltip and TimePicker roots emit openChangeRequest(details) before a change instead of closeRequest and interactOutside; read details.reason and call details.cancel(). The shared trigger composables take one options object, and a host popup binding implements onOpenChangeRequest."
     },
     {
       "id": "WI-009:cascade-list-domain-reconciliation",

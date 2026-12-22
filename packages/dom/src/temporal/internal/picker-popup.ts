@@ -6,10 +6,10 @@ import { createPickerPosition, type PickerPositionOptions } from '../../overlay/
 import type { PositionConnection } from '../../overlay/position/position.connection.js'
 import { getDatePickerEntry } from './date-picker-cell.js'
 import { focusPopupItem } from '../../overlay/focus.js'
-import type { OpenChangeCause, PopupCloseReason } from '../../overlay/open-change.js'
+import type { LayerCloseReason, OpenChangeCause } from '../../overlay/open-change.js'
 
 /** A chosen day, month, year or range closes a picker as a selection. */
-export function pickerCloseReason(event: string | { readonly type: string }): PopupCloseReason | undefined {
+export function pickerCloseReason(event: string | { readonly type: string }): LayerCloseReason | undefined {
   const type = typeof event === 'string' ? event : event.type
   return type === 'select' || type.startsWith('select-') || type === 'commit-range' || type === 'value-committed' ? 'select' : undefined
 }

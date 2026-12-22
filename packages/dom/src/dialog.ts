@@ -4,13 +4,12 @@ import { unwrap } from '@sectile/core/result'
 import type { Result } from '@sectile/core'
 import { applyDialogEvent, tryCreateDialogState, type DialogCommand, type DialogEvent, type DialogState } from '@sectile/core/dialog'
 import { createDOMPopup, readPopupOpen, type DOMPopupConnection } from './overlay/popup/popup.connection.js'
-import type { InteractOutsideHandler } from './interact-outside.js'
-import type { PopupOpenChangeHandler } from './overlay/popup/popup.connection.js'
+import type { PopupOpenChangeHandler, PopupOpenChangeRequestHandler } from './overlay/popup/popup.connection.js'
 import { dialogCapabilities } from './overlay/host/dialog-capabilities.js'
 import { freePlacement } from './overlay/host/placement-strategy.js'
-export type { PopupInputMethod, PopupCloseReason, PopupOpenChangeDetails, PopupOpenChangeHandler } from './overlay/popup/popup.connection.js'
+export { requestOpenChange } from './overlay/popup/popup.connection.js'
+export type { LayerCloseReason, PopupEventCause, PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeHandler, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler } from './overlay/popup/popup.connection.js'
 
-export type { InteractOutsideEvent, InteractOutsideHandler } from './interact-outside.js'
 export type { PopupDismissalOptions } from './overlay/popup/popup.connection.js'
 export type { PopupBehaviorOptions, PopupBehaviorErrorCode } from './overlay/popup/popup.connection.js'
 export type { DOMLayerReparentErrorCode, DOMLayerPresentationErrorCode, DOMLayerPresentationSnapshot, DOMLayerPresentationListener, DOMLayerPresentationSubscription } from './overlay/popup/popup.connection.js'
@@ -20,7 +19,7 @@ export interface DialogOptions {
   readonly modal?: boolean; readonly label?: string; readonly labelledBy?: string; readonly describedBy?: string; readonly initialFocus?: HTMLElement
   readonly overlay?: HTMLElement; readonly autoFocus?: boolean; readonly restoreFocus?: boolean; readonly trapFocus?: boolean
   readonly restoreFocusTarget?: HTMLElement
-  readonly closeOnEscape?: boolean; readonly closeOnInteractOutside?: boolean; readonly interactOutsideExclusions?: readonly HTMLElement[]; readonly onInteractOutside?: InteractOutsideHandler
+  readonly closeOnEscape?: boolean; readonly closeOnInteractOutside?: boolean; readonly onOpenChangeRequest?: PopupOpenChangeRequestHandler
   readonly onOpenChange?: PopupOpenChangeHandler
   readonly onInitialFocus?: () => void; readonly onFocusRestore?: () => void; readonly onUpdate?: () => void; readonly manageVisibility?: boolean
   readonly retainExit?: boolean
@@ -31,7 +30,7 @@ export interface DialogOptions {
 export type DialogOpenChangeHandler = NonNullable<DialogOptions['onOpenChange']>
 export type DialogInitialFocusHandler = NonNullable<DialogOptions['onInitialFocus']>
 export type DialogFocusRestoreHandler = NonNullable<DialogOptions['onFocusRestore']>
-export type DialogInteractOutsideHandler = NonNullable<DialogOptions['onInteractOutside']>
+export type DialogOpenChangeRequestHandler = NonNullable<DialogOptions['onOpenChangeRequest']>
 export type DialogUpdateHandler = NonNullable<DialogOptions['onUpdate']>
 export type DialogConnection = DOMPopupConnection<DialogState, DialogEvent>
 export function createDialog(o: DialogOptions): FacadeConnection<DialogConnection> {
@@ -44,5 +43,5 @@ export function tryCreateDialog(o: DialogOptions): Result<FacadeConnection<Dialo
 
 function tryCreateDialogConnection(o: DialogOptions): Result<DialogConnection> {
   const modal = o.modal ?? true
-  return createDOMPopup<DialogState, DialogEvent, DialogCommand>({ placement: freePlacement, capabilities: dialogCapabilities, root: o.root,trigger: o.trigger, role: 'dialog', modal, label: o.label, labelledBy: o.labelledBy, describedBy: o.describedBy, controlled: o.open !== undefined, initial: tryCreateDialogState(o.open ?? o.defaultOpen ?? false), open: 'open', toggle: 'toggle', close: 'close', reducer: applyDialogEvent, create: tryCreateDialogState, read: readPopupOpen, interaction: o, initialFocus: o.initialFocus, autoFocus: o.autoFocus ?? true, restoreFocus: o.restoreFocus ?? true, restoreFocusTarget: o.restoreFocusTarget, trapFocus: o.trapFocus ?? modal, closeOnEscape: o.closeOnEscape ?? true, closeOnInteractOutside: o.closeOnInteractOutside ?? true, interactOutsideExclusions: o.interactOutsideExclusions, ...(o.overlay === undefined ? {} : { modalBranches: [o.overlay], backdrop: o.overlay }), onInteractOutside: o.onInteractOutside, manageVisibility: o.manageVisibility, retainExit: o.retainExit, layerHost: o.layerHost, reservation: o.reservation, onOpenChange: o.onOpenChange, command: (c) => c.type === 'request-initial-focus' ? o.onInitialFocus?.() : o.onFocusRestore?.(), onUpdate: o.onUpdate })
+  return createDOMPopup<DialogState, DialogEvent, DialogCommand>({ placement: freePlacement, capabilities: dialogCapabilities, root: o.root,trigger: o.trigger, role: 'dialog', modal, label: o.label, labelledBy: o.labelledBy, describedBy: o.describedBy, controlled: o.open !== undefined, initial: tryCreateDialogState(o.open ?? o.defaultOpen ?? false), open: 'open', toggle: 'toggle', close: 'close', reducer: applyDialogEvent, create: tryCreateDialogState, read: readPopupOpen, interaction: o, initialFocus: o.initialFocus, autoFocus: o.autoFocus ?? true, restoreFocus: o.restoreFocus ?? true, restoreFocusTarget: o.restoreFocusTarget, trapFocus: o.trapFocus ?? modal, closeOnEscape: o.closeOnEscape ?? true, closeOnInteractOutside: o.closeOnInteractOutside ?? true, ...(o.overlay === undefined ? {} : { modalBranches: [o.overlay], backdrop: o.overlay }), onOpenChangeRequest: o.onOpenChangeRequest, manageVisibility: o.manageVisibility, retainExit: o.retainExit, layerHost: o.layerHost, reservation: o.reservation, onOpenChange: o.onOpenChange, command: (c) => c.type === 'request-initial-focus' ? o.onInitialFocus?.() : o.onFocusRestore?.(), onUpdate: o.onUpdate })
 }

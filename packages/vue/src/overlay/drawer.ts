@@ -1,9 +1,11 @@
-import { createDrawer, type DrawerConnection, type DrawerOptions, type DrawerSide, type PopupCloseReason } from '@sectile/dom/drawer'
-export type { PopupCloseReason } from '@sectile/dom/drawer'
+import { createDrawer, type DrawerConnection, type DrawerOptions, type DrawerSide } from '@sectile/dom/drawer'
 import type { DefineSetupFnComponent, EmitsToProps, PublicProps, SlotsType, VNodeChild } from 'vue'
-import type { InteractOutsideEvent } from '@sectile/dom/drawer'
+export type { LayerCloseReason, PopupOpenChangeRequestDetails } from './popup.js'
 import {
   createPopupComponents,
+  type PopupOpenChangeRequestHandler,
+  type PopupRootEmits,
+  type PopupRootExpose,
   type PopupFactoryOptions,
   type PopupPartProps,
   type PopupPortalProps,
@@ -23,10 +25,10 @@ const parts = createPopupComponents({
   create: (options: PopupFactoryOptions): DrawerConnection => createDrawer(options as DrawerOptions),
 })
 
-type DrawerEmits = { 'update:open': [open: boolean]; closeRequest: [reason: PopupCloseReason]; afterClose: []; interactOutside: [event: InteractOutsideEvent] }
+type DrawerEmits = PopupRootEmits
 type Props = DrawerRootProps & PublicProps & EmitsToProps<DrawerEmits>
 type Instance = InstanceType<DefineSetupFnComponent<DrawerRootProps, DrawerEmits, SlotsType<{ default: (state: DrawerRootSlotProps) => VNodeChild }>>>
-export const DrawerRoot: new (props: Props) => Omit<Instance, '$props'> & { readonly $props: Props; requestClose(): void } = parts.Root as unknown as new (props: Props) => Omit<Instance, '$props'> & { readonly $props: Props; requestClose(): void }
+export const DrawerRoot: new (props: Props) => Omit<Instance, '$props'> & { readonly $props: Props } & PopupRootExpose = parts.Root as unknown as new (props: Props) => Omit<Instance, '$props'> & { readonly $props: Props } & PopupRootExpose
 export const DrawerTrigger = parts.Trigger
 export const DrawerPortal = parts.Portal
 export const DrawerOverlay = parts.Overlay
@@ -37,7 +39,7 @@ export const DrawerDescription = parts.Description
 export const DrawerClose = parts.Close
 
 export type DrawerOpenChangeHandler = PopupFactoryOptions['onOpenChange']
-export type DrawerInteractOutsideHandler = NonNullable<PopupFactoryOptions['onInteractOutside']>
+export type DrawerOpenChangeRequestHandler = PopupOpenChangeRequestHandler
 export type DrawerPresentation = 'overlay' | 'inline'
 export type DrawerRootProps = Omit<PopupRootProps,
   'align' | 'sideOffset' | 'collisionPadding' | 'collisionBoundary' | 'avoidCollisions' | 'flip' | 'shift' |

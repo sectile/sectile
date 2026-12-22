@@ -1,8 +1,7 @@
-import type { DialogInteractOutsideHandler, PopupCloseReason } from '@sectile/vue/dialog'
+import type { DialogOpenChangeRequestHandler } from '@sectile/vue/dialog'
 
 // The listeners of a Sectile popup root, with its own names and payloads.
 export type OverlayListeners = {
-  onCloseRequest?: (reason: PopupCloseReason) => void
+  onOpenChangeRequest?: DialogOpenChangeRequestHandler
   onAfterClose?: () => void
-  onInteractOutside?: DialogInteractOutsideHandler
 }

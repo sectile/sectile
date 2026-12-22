@@ -1,26 +1,62 @@
-import type { LayerDismissReason } from '@sectile/core/layer-stack'
+import type { LayerCloseReason, LayerDismissReason } from '@sectile/core/layer-stack'
+export type { LayerCloseReason } from '@sectile/core/layer-stack'
 
 /** Origin of one open-state request, not a second interaction state machine. */
 export type PopupInputMethod = 'keyboard' | 'pointer' | 'programmatic'
-/**
- * Why an open popup closed. `select` reports a close caused by choosing a value; `programmatic` covers every other
- * request, including a trigger toggle, whose input method tells a user from a caller.
- */
-export type PopupCloseReason = 'escape' | 'interact-outside' | 'close-button' | 'programmatic' | 'ancestor-closed' | 'swipe' | 'select'
 /** Cause of one open-state notification. `reason` is present only when the popup closed. */
-export interface PopupOpenChangeDetails { readonly inputMethod: PopupInputMethod; readonly reason?: PopupCloseReason }
+export interface PopupOpenChangeDetails { readonly inputMethod: PopupInputMethod; readonly reason?: LayerCloseReason }
 /** Close cause describes a request; controlled acceptance remains the caller's decision. */
 export type PopupOpenChangeHandler = (open: boolean, details: PopupOpenChangeDetails) => void
 
-const popupCloseReasons: ReadonlySet<unknown> = new Set<PopupCloseReason>(['escape', 'interact-outside', 'close-button', 'programmatic', 'ancestor-closed', 'swipe', 'select'])
+/** One request to change the open state, made before it is applied. */
+export interface PopupOpenChangeRequestDetails {
+  readonly open: boolean
+  /** Why it asks to close; absent for an opening. */
+  readonly reason?: LayerCloseReason
+  readonly inputMethod: PopupInputMethod
+  /** The native event behind the request, if an event caused it. */
+  readonly event: Event | undefined
+  /** The trigger that caused the request. */
+  readonly trigger: HTMLElement | undefined
+  /** False for `programmatic` and `ancestor-closed` closing, which already happened or were asked by the owner. */
+  readonly cancelable: boolean
+  /** Refuses the change; only during the request and only when cancelable. */
+  cancel(): void
+}
+export type PopupOpenChangeRequestHandler = (details: PopupOpenChangeRequestDetails) => void
+
+/** What a caller knows about one open-state event. */
+export interface PopupEventCause {
+  readonly inputMethod?: PopupInputMethod | undefined
+  /** Applies to closing; omit for `programmatic`. */
+  readonly reason?: LayerCloseReason | undefined
+  readonly event?: Event | undefined
+  readonly trigger?: HTMLElement | undefined
+}
+
+/** Dispatch one request; false when the handler refused it. */
+export function requestOpenChange(handler: PopupOpenChangeRequestHandler | undefined, open: boolean, cause: PopupEventCause = {}): boolean {
+  if (handler === undefined) return true
+  const reason = open ? undefined : cause.reason ?? 'programmatic'
+  const cancelable = reason !== 'programmatic' && reason !== 'ancestor-closed'
+  let canceled = false, dispatching = true
+  try {
+    handler(Object.freeze({
+      open, ...(reason === undefined ? {} : { reason }),
+      inputMethod: cause.inputMethod ?? 'programmatic', event: cause.event, trigger: cause.trigger, cancelable,
+      cancel(): void { if (dispatching && cancelable) canceled = true },
+    }))
+  } finally { dispatching = false }
+  return !canceled
+}
+
 export function isPopupInputMethod(value: unknown): value is PopupInputMethod {
   return value === 'keyboard' || value === 'pointer' || value === 'programmatic'
 }
-export function isPopupCloseReason(value: unknown): value is PopupCloseReason { return popupCloseReasons.has(value) }
 
 // One frozen record per method and reason, so a notification allocates nothing.
 const detailRecords = new Map<string, PopupOpenChangeDetails>()
-export function getPopupOpenChangeDetails(inputMethod: PopupInputMethod, reason?: PopupCloseReason): PopupOpenChangeDetails {
+export function getPopupOpenChangeDetails(inputMethod: PopupInputMethod, reason?: LayerCloseReason): PopupOpenChangeDetails {
   const key = reason === undefined ? inputMethod : `${inputMethod}:${reason}`
   let details = detailRecords.get(key)
   if (details === undefined) {
@@ -36,8 +72,8 @@ export function getPopupOpenChangeDetails(inputMethod: PopupInputMethod, reason?
  */
 export class OpenChangeCause {
   #inputMethod: PopupInputMethod | undefined
-  #reason: PopupCloseReason | undefined
-  run<T>(inputMethod: PopupInputMethod | undefined, reason: PopupCloseReason | undefined, action: () => T): T {
+  #reason: LayerCloseReason | undefined
+  run<T>(inputMethod: PopupInputMethod | undefined, reason: LayerCloseReason | undefined, action: () => T): T {
     const previousMethod = this.#inputMethod, previousReason = this.#reason
     if (inputMethod !== undefined) this.#inputMethod = inputMethod
     if (reason !== undefined) this.#reason = reason

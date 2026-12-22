@@ -6,7 +6,7 @@ import {
   getMenuFallbackItem, getMenuItemAttributes, getMenuRootAttributes, tryCreateMenu,
   type MenuConnection, type MenuItemDefinition, type MenuKind as MenuConnectionKind, type MenuPolicies,
 } from '@sectile/dom/menu'
-import { getMenuTriggerAttributes, tryCreateMenuButton, type PopupCloseReason, type PopupOpenChangeDetails } from '@sectile/dom/menu-button'
+import { getMenuTriggerAttributes, tryCreateMenuButton, type LayerCloseReason, type PopupOpenChangeDetails } from '@sectile/dom/menu-button'
 import { tryCreateContextMenu, type ContextMenuConnection, type ContextMenuOpenOptions } from '@sectile/dom/context-menu'
 import { tryCreateMenubar } from '@sectile/dom/menubar'
 import { tryCreateNavigationMenu } from '@sectile/dom/navigation-menu'
@@ -154,7 +154,7 @@ const contextMenuProps = {
 
 const menuEmits = { 'update:open': (_value: boolean): boolean => true, invoke: (_value: string): boolean => true }
 // Only a popup menu closes for a cause of its own.
-const popupMenuEmits = { ...menuEmits, closeRequest: (_reason: PopupCloseReason): boolean => true }
+const popupMenuEmits = { ...menuEmits, closeRequest: (_reason: LayerCloseReason): boolean => true }
 
 function createRoot<
   RootProps extends typeof commonProps | typeof navigationMenuProps | typeof menuButtonProps | typeof contextMenuProps,

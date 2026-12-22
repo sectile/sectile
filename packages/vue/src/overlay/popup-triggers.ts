@@ -1,4 +1,7 @@
-import { createPopupTriggerGroup, type PopoverHover, type PopupTriggerGroup, type PopupTriggerMethod, type PopupTriggerTarget } from '@sectile/dom/popover'
+import {
+  createPopupTriggerGroup, type PopoverHover, type PopupOpenChangeRequestHandler, type PopupTriggerGroup,
+  type PopupTriggerMethod, type PopupTriggerTarget,
+} from '@sectile/dom/popover'
 import { onScopeDispose, readonly, shallowRef, watch, type Ref } from 'vue'
 
 export interface PopupTriggerBinding {
@@ -37,8 +40,14 @@ function element(value: unknown): HTMLElement | undefined {
   return root instanceof HTMLElement ? root : undefined
 }
 
-export function usePopupTriggers<Value>(kind: 'popover' | 'tooltip', timing: () => PopupTriggerTiming = () => ({}),
-  hover: () => PopoverHover | undefined = () => undefined): UsePopupTriggersReturn<Value> {
+export interface PopupTriggersOptions {
+  readonly timing?: () => PopupTriggerTiming
+  readonly hover?: () => PopoverHover | undefined
+  readonly onOpenChangeRequest?: PopupOpenChangeRequestHandler
+}
+
+export function usePopupTriggers<Value>(kind: 'popover' | 'tooltip', options: PopupTriggersOptions = {}): UsePopupTriggersReturn<Value> {
+  const { timing = (): PopupTriggerTiming => ({}), hover = () => undefined, onOpenChangeRequest } = options
   const open = shallowRef(false)
   const active = shallowRef<PopupTriggerTarget<Value>>()
   const method = shallowRef<PopupTriggerMethod>()
@@ -54,6 +63,7 @@ export function usePopupTriggers<Value>(kind: 'popover' | 'tooltip', timing: () 
       ...(openDelay === undefined ? {} : { openDelay }),
       ...(closeDelay === undefined ? {} : { closeDelay }),
       ...(resting === undefined ? {} : { hover: resting }),
+      ...(onOpenChangeRequest === undefined ? {} : { onOpenChangeRequest }),
       onOpenChange(value, _target, requested) {
         method.value = requested
         open.value = value

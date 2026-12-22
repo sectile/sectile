@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { PopupOpenChangeRequestDetails } from '@sectile/vue/tooltip'
 import { computed, useTemplateRef } from 'vue'
 import { defineComponentHandlers } from '../../component-handlers'
 import { actionElement } from '../headless/action-source'
@@ -14,9 +15,14 @@ const props = withDefaults(defineProps<SharedOverlayPosition & {
 }>(), { side: 'top', sideOffset: 6, openDelay: 500, closeDelay: 140 })
 defineSlots<SharedOverlaySlots>()
 
+const emit = defineEmits<{
+  /** A request to open or close, from a trigger or the tooltip, before it is applied; `cancel()` refuses it. */
+  openChangeRequest: [details: PopupOpenChangeRequestDetails]
+}>()
+
 const panel = useTemplateRef<InstanceType<typeof UITooltipContent>>('panel')
 const { active, anchor, open, close, trigger } = useSharedOverlayTriggers(
-  () => actionElement(panel.value), () => props,
+  () => actionElement(panel.value), details => emit('openChangeRequest', details), () => props,
 )
 
 // Sectile's tooltip uses the same runtime anchor binding as its positioned popover.
@@ -24,6 +30,11 @@ const placement = computed(() => ({ anchor: anchor.value, side: props.side, alig
 const handlers = defineComponentHandlers(UITooltip, {
   'update:open'(value) {
     if (!value) close()
+  },
+  'openChangeRequest'(details) {
+    // The trigger group owns hover over the triggers and the content.
+    if (details.reason === 'trigger') details.cancel()
+    else emit('openChangeRequest', details)
   },
 })
 </script>

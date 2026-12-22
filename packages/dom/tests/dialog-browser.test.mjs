@@ -631,8 +631,8 @@ test('dialog overlay uses the common interact-outside dismissal path', () => {
   overlay.setAttribute('aria-hidden', 'true')
   const surface = document.createElement('section')
   document.body.append(background, overlay, surface)
-  let outsideEvent
-  const dialog = createDialog({ root: surface, overlay, onInteractOutside: (event) => { outsideEvent = event } })
+  let asked
+  const dialog = createDialog({ root: surface, overlay, onOpenChangeRequest: (details) => { asked = details } })
 
   dialog.handleEvent('open')
   assert.equal(background.inert, true)
@@ -640,8 +640,8 @@ test('dialog overlay uses the common interact-outside dismissal path', () => {
   assert.equal(overlay.getAttribute('aria-hidden'), 'true')
   overlay.dispatchEvent(new window.PointerEvent('pointerdown', { bubbles: true, composed: true }))
 
-  assert.equal(outsideEvent?.target, overlay)
-  assert.equal(outsideEvent?.surface, surface)
+  assert.equal(asked?.reason, 'interact-outside')
+  assert.equal(asked?.event?.target, overlay)
   assert.equal(dialog.getSnapshot().state.open, false)
   dialog.disconnect()
 })
@@ -656,13 +656,15 @@ test('interact-outside can be cancelled or excluded for specific elements', () =
   ignored.append(ignoredChild)
   document.body.append(ignored, overlay, surface)
   let outsideCalls = 0
-  const dialog = createDialog({
+  const dialog = createPopover({
     root: surface,
-    overlay,
+    modal: true,
+    position: false,
     interactOutsideExclusions: [ignored],
-    onInteractOutside: (event) => {
+    onOpenChangeRequest: (details) => {
+      if (details.reason !== 'interact-outside') return
       outsideCalls += 1
-      if (event.isInside(overlay)) event.preventDefault()
+      details.cancel()
     },
   })
 
@@ -712,8 +714,9 @@ test('modal outside guard precedes reentrant close or disposal in the outside ca
     const window = new Window(), document = window.document
     const root = document.createElement('section'), outside = document.createElement('div'); document.body.append(root, outside)
     let observed = false, popup
-    popup = createDialog({ root, defaultOpen: true, autoFocus: false, onInteractOutside: event => {
-      observed = event.originalEvent.defaultPrevented
+    popup = createDialog({ root, defaultOpen: true, autoFocus: false, onOpenChangeRequest: details => {
+      if (details.reason !== 'interact-outside') return
+      observed = details.event.defaultPrevented
       if (action === 'close') popup.handleEvent('close'); else popup.disconnect()
     } })
     try {
@@ -754,17 +757,18 @@ test('outside callbacks preserve native propagation on the original pointer even
     const upperRoot = document.createElement('section'), lowerRoot = document.createElement('section')
     const outside = document.createElement('button'); document.body.append(lowerRoot, upperRoot, outside)
     const calls = []
-    const upper = createDialog({ root: upperRoot, autoFocus: false, onInteractOutside(event) {
+    const upper = createDialog({ root: upperRoot, autoFocus: false, onOpenChangeRequest(details) {
+      if (details.reason !== 'interact-outside') return
       calls.push('upper')
-      event.preventDefault()
-      event.originalEvent[method]()
+      details.cancel()
+      details.event[method]()
     } })
-    const lower = createDialog({ root: lowerRoot, autoFocus: false, onInteractOutside() { calls.push('lower') } })
+    const lower = createDialog({ root: lowerRoot, autoFocus: false, onOpenChangeRequest(details) { if (!details.open) calls.push('lower') } })
     try {
       lower.handleEvent('open'); upper.handleEvent('open')
       assert.equal(upper.syncLayerParent(lowerRoot).ok, true)
       outside.dispatchEvent(new window.PointerEvent('pointerdown', { button: 0, bubbles: true, composed: true, cancelable: true }))
-      assert.deepEqual(calls, method === 'stopPropagation' ? ['upper', 'lower'] : ['upper'])
+      assert.deepEqual(calls, ['upper'])
       assert.equal(lower.getSnapshot().state.open, true)
       assert.equal(upper.getSnapshot().state.open, true)
     } finally { upper.destroy(); lower.destroy(); window.close() }

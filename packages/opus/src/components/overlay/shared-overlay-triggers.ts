@@ -1,4 +1,4 @@
-import { usePopoverTriggers, type PopoverRootProps, type PopupTriggerBinding } from '@sectile/vue/popover'
+import { usePopoverTriggers, type PopoverRootProps, type PopupOpenChangeRequestDetails, type PopupTriggerBinding } from '@sectile/vue/popover'
 import { useTooltipTriggers } from '@sectile/vue/tooltip'
 import { computed, watch } from 'vue'
 import { usePanelFocus } from './shared-overlay'
@@ -27,9 +27,12 @@ export interface SharedOverlaySlots {
  */
 export function useSharedOverlayTriggers(
   panel: () => HTMLElement | undefined,
+  onOpenChangeRequest: (details: PopupOpenChangeRequestDetails) => void,
   timing?: () => { openDelay: number; closeDelay: number },
 ) {
-  const triggers = timing ? useTooltipTriggers<string>(timing) : usePopoverTriggers<string>()
+  const triggers = timing
+    ? useTooltipTriggers<string>({ timing, onOpenChangeRequest })
+    : usePopoverTriggers<string>({ onOpenChangeRequest })
   const { focusPanel } = usePanelFocus(triggers.open)
   watch(panel, element => { triggers.content(element) }, { immediate: true, flush: 'post' })
   if (!timing) {

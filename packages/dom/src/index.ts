@@ -1,6 +1,5 @@
 export type { FacadeConnection } from '@sectile/core/adapter-runtime'
 export type { ReadingDirection } from './interaction/keyboard.js'
-export type { InteractOutsideEvent, InteractOutsideHandler } from './interact-outside.js'
 export type {
   PositionAlign,
   PositionBoundary,
@@ -324,8 +323,8 @@ export type {
   AlertDialogAnnounceHandler,
   AlertDialogFocusRestoreHandler,
   AlertDialogInitialFocusHandler,
-  AlertDialogInteractOutsideHandler,
   AlertDialogOpenChangeHandler,
+  AlertDialogOpenChangeRequestHandler,
   AlertDialogUpdateHandler,
 } from './alert-dialog.js'
 export type {
@@ -371,15 +370,15 @@ export type {
 export type {
   DialogFocusRestoreHandler,
   DialogInitialFocusHandler,
-  DialogInteractOutsideHandler,
   DialogOpenChangeHandler,
+  DialogOpenChangeRequestHandler,
   DialogUpdateHandler,
 } from './dialog.js'
 export type {
   DrawerFocusRestoreHandler,
   DrawerInitialFocusHandler,
-  DrawerInteractOutsideHandler,
   DrawerOpenChangeHandler,
+  DrawerOpenChangeRequestHandler,
   DrawerUpdateHandler,
 } from './drawer.js'
 export type {
@@ -443,8 +442,8 @@ export type {
 export type {
   PopoverFocusRestoreHandler,
   PopoverInitialFocusHandler,
-  PopoverInteractOutsideHandler,
   PopoverOpenChangeHandler,
+  PopoverOpenChangeRequestHandler,
   PopoverUpdateHandler,
 } from './popover.js'
 export type {
@@ -524,6 +523,7 @@ export type {
 } from './toolbar.js'
 export type {
   TooltipOpenChangeHandler,
+  TooltipOpenChangeRequestHandler,
   TooltipUpdateHandler,
 } from './tooltip.js'
 export type {

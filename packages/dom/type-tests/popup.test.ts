@@ -227,10 +227,20 @@ fixedModal.syncBehavior({ modal: true, autoFocus: true, restoreFocus: true, trap
 fixedModal.syncBehavior({ modal: false, autoFocus: true, restoreFocus: true, trapFocus: true })
 // @ts-expect-error Position changes use logical options, not CSS lengths.
 transferPopup.syncPosition({ sideOffset: '8px' })
-const tooltipOutside: Pick<TooltipOptions, 'closeOnInteractOutside' | 'onInteractOutside'> = {
-  closeOnInteractOutside: true, onInteractOutside: event => event.preventDefault(),
+const tooltipOutside: Pick<TooltipOptions, 'closeOnInteractOutside' | 'onOpenChangeRequest'> = {
+  closeOnInteractOutside: true,
+  onOpenChangeRequest: details => {
+    const reason: import('@sectile/dom/tooltip').LayerCloseReason | undefined = details.reason
+    const source: [Event | undefined, HTMLElement | undefined, boolean, boolean] = [details.event, details.trigger, details.open, details.cancelable]
+    // @ts-expect-error Request details are immutable.
+    details.open = false
+    details.cancel()
+    void [reason, source]
+  },
 }
 void tooltipOutside
+// @ts-expect-error The outside-press callback was replaced by the open-change request.
+const removedOutside: DialogOptions = { root: document.createElement('div'), onInteractOutside: () => {} }; void removedOutside
 // @ts-expect-error A complete boolean dismissal policy is required.
 transferPopup.syncDismissal({ closeOnEscape: false })
 const hostedOptions: readonly [DialogOptions['layerHost'], AlertDialogOptions['layerHost'], DrawerOptions['layerHost'], PopoverOptions['layerHost'], TooltipOptions['layerHost']] = [host, host, host, host, host]
@@ -318,7 +328,7 @@ const inputHandler: import('@sectile/dom/popover').PopupOpenChangeHandler = (ope
 const inputOptions: PopoverOptions = { root: document.createElement('div'), onOpenChange: inputHandler }
 const oldHandler: DialogOptions = { root: document.createElement('div'), onOpenChange: open => { const value: boolean = open; void value } }
 const closeHandler: import('@sectile/dom/dialog').PopupOpenChangeHandler = (open, { inputMethod, reason }) => {
-  const cause: import('@sectile/dom/dialog').PopupCloseReason | undefined = reason; void [open, inputMethod, cause]
+  const cause: import('@sectile/dom/dialog').LayerCloseReason | undefined = reason; void [open, inputMethod, cause]
 }
 // @ts-expect-error The cause is one details record, not positional arguments.
 const positionalHandler: import('@sectile/dom/dialog').PopupOpenChangeHandler = (open, method: string, reason: string) => { void [open, method, reason] }
@@ -327,13 +337,13 @@ const selectHandler: NonNullable<import('@sectile/dom/select').SelectOptions['on
 const menuHandler: import('@sectile/dom/menu-button').PopupOpenChangeHandler = closeHandler
 const contextHandler: import('@sectile/dom/context-menu').PopupOpenChangeHandler = closeHandler
 const pickerHandler: NonNullable<import('@sectile/dom/temporal/date-picker').DatePickerOptions['onOpenChange']> = closeHandler
-const comboboxCause = (change: import('@sectile/dom/combobox').ComboboxOpenChangeDetails): import('@sectile/dom/combobox').PopupCloseReason | undefined => change.reason
+const comboboxCause = (change: import('@sectile/dom/combobox').ComboboxOpenChangeDetails): import('@sectile/dom/combobox').LayerCloseReason | undefined => change.reason
 void [positionalHandler, collectionCauses, selectHandler, menuHandler, contextHandler, pickerHandler, comboboxCause]
-popup.handleEvent('close', 'keyboard', 'close-button'); gestureDrawer.handleEvent('close', 'pointer', 'swipe')
-// @ts-expect-error Close cause uses the canonical popup vocabulary.
-popup.handleEvent('close', 'programmatic', 'unknown')
+popup.handleEvent('close', { inputMethod: 'keyboard', reason: 'close-button' }); gestureDrawer.handleEvent('close', { inputMethod: 'pointer', reason: 'swipe' })
+// @ts-expect-error Close cause uses the canonical layer vocabulary.
+popup.handleEvent('close', { reason: 'unknown' })
 void closeHandler
-popup.handleEvent('close', 'keyboard'); gestureDrawer.handleEvent('close', 'pointer')
+popup.handleEvent('close'); gestureDrawer.handleEvent('close', { inputMethod: 'pointer' })
 // @ts-expect-error Input origin is a closed native vocabulary.
-popup.handleEvent('open', 'touch')
+popup.handleEvent('open', { inputMethod: 'touch' })
 void [inputMethods, inputOptions, oldHandler]

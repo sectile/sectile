@@ -56,9 +56,9 @@ function connectPopoverHover(root: HTMLElement, trigger: HTMLElement, { openDela
     cancelPending()
     timer = setTimeout(() => { timer = undefined; if (active) action() }, delay)
   }
-  const closeWhenOutside = (): void => {
+  const closeWhenOutside = (event?: Event): void => {
     cancelPending()
-    if (hooks.readOpen() && byHover && !overTrigger && !overRoot && !focusWithin) schedule(() => { hooks.request(false, 'pointer') }, closeDelay)
+    if (hooks.readOpen() && byHover && !overTrigger && !overRoot && !focusWithin) schedule(() => { hooks.request(false, 'pointer', event) }, closeDelay)
   }
   const pointer = (event: PointerEvent): boolean => active && event.pointerType !== 'touch'
   const enterTrigger = (event: PointerEvent): void => {
@@ -71,12 +71,12 @@ function connectPopoverHover(root: HTMLElement, trigger: HTMLElement, { openDela
       requesting = true
       byHover = true
       focusWithin = false
-      hooks.request(true, 'pointer')
+      if (!hooks.request(true, 'pointer', event)) { requesting = false; byHover = false }
     }, openDelay)
   }
-  const leaveTrigger = (event: PointerEvent): void => { if (pointer(event)) { overTrigger = false; closeWhenOutside() } }
+  const leaveTrigger = (event: PointerEvent): void => { if (pointer(event)) { overTrigger = false; closeWhenOutside(event) } }
   const enterRoot = (event: PointerEvent): void => { if (pointer(event)) { overRoot = true; cancelPending() } }
-  const leaveRoot = (event: PointerEvent): void => { if (pointer(event)) { overRoot = false; closeWhenOutside() } }
+  const leaveRoot = (event: PointerEvent): void => { if (pointer(event)) { overRoot = false; closeWhenOutside(event) } }
   // A press settles the opening as a click opening; the popup handles the toggle itself.
   const press = (): void => {
     if (!active) return
@@ -89,7 +89,7 @@ function connectPopoverHover(root: HTMLElement, trigger: HTMLElement, { openDela
     const related = event.relatedTarget as globalThis.Node | null
     if (!active || (related !== null && root.contains(related))) return
     focusWithin = false
-    closeWhenOutside()
+    closeWhenOutside(event)
   }
   trigger.addEventListener('pointerenter', enterTrigger)
   trigger.addEventListener('pointerleave', leaveTrigger)

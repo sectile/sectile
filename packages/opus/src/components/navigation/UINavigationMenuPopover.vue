@@ -48,7 +48,7 @@ const panelElement = () => actionElement(panel.value)
 const panelID = useId()
 // The trigger group owns activation, hover intent and the branch buttons' ARIA; the model mirrors it.
 const hoverTiming = createPopoverHover({ openDelay: 140, closeDelay: 180 })
-const triggers = usePopoverTriggers<string>(() => hoverTiming)
+const triggers = usePopoverTriggers<string>({ hover: () => hoverTiming })
 const { active: target } = triggers
 const anchor = computed(() => target.value?.element)
 const { focusPanel } = usePanelFocus(open)
@@ -127,7 +127,9 @@ const popoverHandlers = defineComponentHandlers(PopoverRoot, {
   'update:open'(value) {
     open.value = value
   },
-  closeRequest: dismiss,
+  openChangeRequest(details) {
+    if (details.reason !== undefined) dismiss(details.reason)
+  },
 })
 </script>
 

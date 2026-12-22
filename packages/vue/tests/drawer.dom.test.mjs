@@ -90,7 +90,7 @@ test('Drawer inline transfer waits for accepted closure and current exit, preser
   const app = createApp({ render: () => h(DrawerRoot, {
     ref: owner, presentation: placement.value, open: open.value, unmountOnExit: false,
     'onUpdate:open': value => { requests.push(value) },
-    onCloseRequest: reason => { reasons.push(reason) },
+    onOpenChangeRequest: details => { if (!details.open) reasons.push(details.reason) },
   }, { default: value => { state = value; return [h(DrawerTrigger), h(DrawerContent, {
     style: { transitionProperty: 'opacity', transitionDuration: '20ms' },
   }, { default: () => h('input') })] } }) })
@@ -231,7 +231,7 @@ test('Vue drawer content forwards final samples, cancellation and controlled ref
   const app = createApp({ render: () => h(DrawerRoot, {
     open: open.value, side: 'bottom', swipeVelocityThreshold: 99,
     'onUpdate:open': value => { requests.push(value); if (accept) open.value = value },
-    onCloseRequest: reason => reasons.push(reason),
+    onOpenChangeRequest: details => { if (!details.open) reasons.push(details.reason) },
   }, { default: () => h(DrawerContent, null, { default: () => [h('input'), h('div', { 'data-test': 'body' }, 'Details')] }) }) })
   const settle = async () => { for (let i = 0; i < 4; i++) await nextTick() }
   app.mount(host)

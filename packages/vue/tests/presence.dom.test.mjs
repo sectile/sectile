@@ -439,7 +439,7 @@ test('controlled ancestor refusal preserves the child model without independent 
   const drain = async () => { for (let turn = 0; turn < 6; turn++) await nextTick() }
   const app = createApp({ render: () => h(DialogRoot, { open: parentOpen.value, autoFocus: false }, {
     default: () => h(DialogPortal, { to: target }, { default: () => h(DialogContent, {}, { default: () => h(DialogRoot, {
-      open: childOpen.value, autoFocus: false, onCloseRequest: reason => reasons.push(reason), onAfterClose: () => { completed++ },
+      open: childOpen.value, autoFocus: false, onOpenChangeRequest: details => { if (!details.open) reasons.push(details.reason) }, onAfterClose: () => { completed++ },
     }, { default: state => { child = state.presentation; return h(DialogPortal, { to: target }, { default: () => h(DialogContent,
       { 'data-refused-child': '' }, { default: () => h('input') }) }) } }) }) }),
   }) })
@@ -719,9 +719,9 @@ test('popup presentation waits for both parts and preserves controlled rejection
   const accepted = [], causes = []; let requestClose, detached = 0, completed = 0
   const app = createApp({ setup() {
     provideHostLayer(layerHost)
-    provideHostPopup({ reservation, attach(close) { requestClose = close }, onCloseRequest(reason) { causes.push(reason) },
+    provideHostPopup({ reservation, attach(close) { requestClose = close }, onOpenChangeRequest(details) { if (!details.open) causes.push(details.reason) },
       onOpenChange(value) { accepted.push(value) }, onAfterClose() { completed++ }, detach() { detached++; reservation.release() } })
-    return () => h(DialogRoot, { open: open.value, modal: false, 'onUpdate:open': value => requests.push(value), onCloseRequest: reason => reasons.push(reason) }, {
+    return () => h(DialogRoot, { open: open.value, modal: false, 'onUpdate:open': value => requests.push(value), onOpenChangeRequest: details => { if (!details.open) reasons.push(details.reason) } }, {
     default: slot => {
       presentation = slot.presentation
       return [h(DialogContent, { style: motion }, { default: () => h(DialogClose, null, { default: () => 'Close' }) }), showOverlay.value ? h(DialogOverlay, { style: motion }) : null]
@@ -767,7 +767,7 @@ test('one invocation binding is isolated from nested and sibling popup roots', a
   const host = document.createElement('div'); document.body.append(host)
   const changes = [], causes = []; let attached = 0, detached = 0
   const app = createApp({ setup() {
-    provideHostPopup({ attach() { attached++ }, onOpenChange(value) { changes.push(value) }, onCloseRequest(reason) { causes.push(reason) }, onAfterClose() {}, detach() { detached++ } })
+    provideHostPopup({ attach() { attached++ }, onOpenChange(value) { changes.push(value) }, onOpenChangeRequest(details) { if (!details.open) causes.push(details.reason) }, onAfterClose() {}, detach() { detached++ } })
     return () => [h(DialogRoot, { defaultOpen: true, modal: false, autoFocus: false }, {
       default: () => h(DialogContent, null, { default: () => h(DialogRoot, { defaultOpen: true, modal: false, autoFocus: false }, {
         default: () => h(DialogContent, null, { default: () => h(DialogClose, { 'data-nested-close': '' }, { default: () => 'Nested close' }) }),
@@ -1399,12 +1399,72 @@ test('alert-dialog overlay interaction does not dismiss a destructive decision',
   }
 })
 
+test('a root request can refuse opening and user closes, and the host binding hears it first', async () => {
+  const host = document.createElement('div'); document.body.append(host); const owner = shallowRef(); let refuse = true, state
+  const heard = [], updates = []
+  const app = createApp({ setup() {
+    provideHostPopup({ attach() {}, onOpenChangeRequest(details) { heard.push(['host', details.reason]) }, onOpenChange() {}, onAfterClose() {}, detach() {} })
+    return () => h(DialogRoot, {
+      ref: owner, modal: false, autoFocus: false, 'onUpdate:open': value => updates.push(value),
+      onOpenChangeRequest: details => { heard.push(['app', details.reason, details.cancelable]); if (refuse) details.cancel() },
+    }, { default: value => { state = value; return [
+      h(DialogTrigger, null, { default: () => 'Open' }),
+      h(DialogContent, null, { default: () => h(DialogClose, null, { default: () => 'Close' }) }),
+    ] } })
+  } })
+  app.mount(host)
+  const settle = async () => { for (let turn = 0; turn < 4; turn++) await nextTick() }
+  try {
+    await settle()
+    const trigger = host.querySelector('[data-part="trigger"]')
+    trigger.click(); await settle()
+    assert.deepEqual([state.open, updates], [false, []])
+    refuse = false; trigger.click(); await settle()
+    assert.equal(state.open, true)
+    refuse = true; host.querySelector('[data-part="close"]').click(); await settle()
+    assert.equal(state.open, true)
+    owner.value.requestClose('select'); await settle()
+    assert.equal(state.open, true)
+    owner.value.requestClose(); await settle()
+    assert.equal(state.open, false, 'an owner close cannot be refused')
+    assert.deepEqual(heard.filter(entry => entry[0] === 'app').map(entry => entry.slice(1)), [
+      [undefined, true], [undefined, true], ['close-button', true], ['select', true], ['programmatic', false],
+    ])
+    assert.deepEqual(heard.map(entry => entry[0]), ['host', 'app', 'host', 'app', 'host', 'app', 'host', 'app', 'host', 'app'])
+    assert.deepEqual(updates, [true, false])
+  } finally { app.unmount(); host.remove() }
+})
+
+test('shared popover triggers forward their request options', async () => {
+  const { usePopoverTriggers } = await import('../.verification-dist/overlay/popover.js')
+  const host = document.createElement('div'); document.body.append(host); let triggers, refuse = true
+  const asked = []
+  const app = createApp({ setup() {
+    triggers = usePopoverTriggers({ onOpenChangeRequest: details => { asked.push([details.open, details.reason]); if (refuse) details.cancel() } })
+    return () => h('button', triggers.trigger('a'), 'A')
+  } })
+  app.mount(host)
+  try {
+    await nextTick()
+    const button = host.querySelector('button')
+    button.click(); await nextTick()
+    assert.equal(triggers.open.value, false)
+    refuse = false; button.click(); await nextTick()
+    assert.equal(triggers.open.value, true)
+    assert.deepEqual(asked, [[true, undefined], [true, undefined]])
+  } finally { app.unmount(); host.remove() }
+})
+
 test('dialog emits a cancellable interact-outside event for its overlay', async () => {
   const host = document.createElement('div'); document.body.append(host); const open = ref(true); let outsideCalls = 0
   const app = createApp({ render: () => h(DialogRoot, {
     open: open.value,
     'onUpdate:open': (value) => { open.value = value },
-    onInteractOutside: (event) => { outsideCalls += 1; if (outsideCalls === 1) event.preventDefault() },
+    onOpenChangeRequest: (details) => {
+      if (details.reason !== 'interact-outside') return
+      outsideCalls += 1
+      if (outsideCalls === 1) details.cancel()
+    },
   }, { default: () => [h(DialogOverlay), h(DialogContent, null, { default: () => h('button', null, 'Close') })] }) })
   app.mount(host)
   try {

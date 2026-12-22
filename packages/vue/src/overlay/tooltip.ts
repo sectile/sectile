@@ -11,14 +11,23 @@ import {
   type PopupRootProps,
   type PopupRootSlotProps,
   type PopupRootExpose,
+  type PopupOpenChangeRequestHandler,
 } from './popup.js'
+export type { LayerCloseReason, PopupOpenChangeRequestDetails } from './popup.js'
 
 import { usePopupTriggers, type PopupTriggerTiming, type UsePopupTriggersReturn } from './popup-triggers.js'
 export type { PopupTriggerBinding, PopupTriggerTiming, UsePopupTriggersReturn } from './popup-triggers.js'
 
+export interface UseTooltipTriggersOptions {
+  /** Read reactively. */
+  readonly timing?: () => PopupTriggerTiming
+  /** Hears each request to open or close before it is applied and may cancel it. */
+  readonly onOpenChangeRequest?: PopupOpenChangeRequestHandler
+}
+
 /** Share one tooltip across many triggers; each opens it on hover or visible focus for its own value. */
-export function useTooltipTriggers<Value>(timing?: () => PopupTriggerTiming): UsePopupTriggersReturn<Value> {
-  return usePopupTriggers<Value>('tooltip', timing)
+export function useTooltipTriggers<Value>(options: UseTooltipTriggersOptions = {}): UsePopupTriggersReturn<Value> {
+  return usePopupTriggers<Value>('tooltip', options)
 }
 
 const parts = createPopupComponents({
@@ -45,6 +54,7 @@ type Props = TooltipRootProps & PublicProps & EmitsToProps<TooltipEmits>
 type Instance = InstanceType<DefineSetupFnComponent<TooltipRootProps, TooltipEmits, SlotsType<{ default: (state: TooltipRootSlotProps) => VNodeChild }>>>
 export const TooltipRoot: new (props: Props) => Omit<Instance, '$props'> & { readonly $props: Props } & TooltipRootExpose = parts.Root as unknown as new (props: Props) => Omit<Instance, '$props'> & { readonly $props: Props } & TooltipRootExpose
 export type TooltipOpenChangeHandler = PopupFactoryOptions['onOpenChange']
+export type TooltipOpenChangeRequestHandler = PopupOpenChangeRequestHandler
 export const TooltipTrigger = parts.Trigger
 export const TooltipPortal = parts.Portal
 export const TooltipContent = parts.Content

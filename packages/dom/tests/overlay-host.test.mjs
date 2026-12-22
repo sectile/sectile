@@ -93,16 +93,19 @@ test('an outside press is reported before the close and a prevented one changes 
     let prevent = true
     const popup = create({
       root, defaultOpen: true,
-      onInteractOutside: (event) => { log.push('outside'); if (prevent) event.preventDefault() },
+      onOpenChangeRequest: (details) => {
+        log.push(`request:${details.reason}:${details.event?.target === outside}`)
+        if (prevent) details.cancel()
+      },
       onOpenChange: (open, details) => { log.push(`change:${open}:${details.reason}:${details.inputMethod}`) },
     })
     try {
       press(window, outside)
-      assert.deepEqual(log, ['outside'])
+      assert.deepEqual(log, ['request:interact-outside:true'])
       assert.equal(popup.getSnapshot().state.open, true)
       prevent = false
       press(window, outside)
-      assert.deepEqual(log, ['outside', 'outside', 'change:false:interact-outside:pointer'])
+      assert.deepEqual(log, ['request:interact-outside:true', 'request:interact-outside:true', 'change:false:interact-outside:pointer'])
     } finally { popup.destroy(); window.close() }
   }
 })
@@ -122,6 +125,88 @@ test('the opener decides the logical parent of a later layer', () => {
     assert.deepEqual(reasons, ['ancestor-closed'])
     assert.equal(child.getLayerOrder(), null)
   } finally { child.destroy(); parent.destroy(); window.close() }
+})
+
+test('a request can refuse a user change but not an owner or ancestor close', () => {
+  const window = new Window(), document = window.document
+  const [trigger, root, child] = elements(document, 'button', 'section', 'section')
+  const opener = document.createElement('button')
+  root.append(opener)
+  const requests = [], changes = []
+  let refuse = false
+  const popup = createPopover({
+    root, trigger,
+    onOpenChangeRequest: (details) => {
+      requests.push([details.open, details.reason, details.cancelable, details.trigger === trigger])
+      if (refuse) details.cancel()
+    },
+    onOpenChange: (open) => { changes.push(open) },
+  })
+  const nested = createPopover({
+    root: child, trigger: opener,
+    onOpenChangeRequest: (details) => { requests.push([details.open, details.reason, details.cancelable, false]); details.cancel() },
+  })
+  try {
+    refuse = true
+    trigger.click()
+    assert.deepEqual([popup.getSnapshot().state.open, changes], [false, []])
+    refuse = false
+    trigger.click()
+    refuse = true
+    trigger.click()
+    const escape = new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    root.dispatchEvent(escape)
+    assert.equal(escape.defaultPrevented, true, 'a refused Escape is still consumed')
+    assert.equal(popup.getSnapshot().state.open, true)
+    assert.deepEqual(requests, [[true, undefined, true, true], [true, undefined, true, true], [false, 'trigger', true, true], [false, 'escape', true, false]])
+
+    requests.length = 0
+    refuse = false
+    assert.equal(nested.handleEvent('open'), false, 'a refused opening changes nothing')
+    requests.length = 0
+    assert.equal(popup.handleEvent('open'), true)
+    assert.deepEqual(requests, [], 'a state already held is not requested')
+    refuse = true
+    assert.equal(popup.handleEvent('close'), true)
+    assert.deepEqual(requests, [[false, 'programmatic', false, false]])
+    assert.equal(popup.getSnapshot().state.open, false)
+
+    popup.syncDisabled(true)
+    requests.length = 0
+    trigger.click()
+    assert.deepEqual(requests, [], 'a disabled popup makes no request')
+  } finally { nested.destroy(); popup.destroy(); window.close() }
+})
+
+test('a closed ancestor asks its descendant without letting it refuse', () => {
+  const window = new Window(), document = window.document
+  const [outer, inner] = elements(document, 'section', 'section')
+  const opener = document.createElement('button')
+  outer.append(opener)
+  const asked = []
+  const parent = createDialog({ root: outer, defaultOpen: true })
+  const child = createPopover({ root: inner, trigger: opener, onOpenChangeRequest: (details) => { asked.push([details.reason, details.cancelable]); details.cancel() } })
+  try {
+    child.handleEvent('open', { reason: 'programmatic' })
+    asked.length = 0
+    assert.equal(child.getSnapshot().state.open, false, 'the opening above was refused')
+  } finally { child.destroy() }
+  const nested = createPopover({ root: inner, trigger: opener, defaultOpen: true, onOpenChangeRequest: (details) => { asked.push([details.reason, details.cancelable]); details.cancel() } })
+  try {
+    parent.handleEvent('close')
+    assert.deepEqual(asked, [['ancestor-closed', false]])
+    assert.equal(nested.getSnapshot().state.open, false)
+  } finally { nested.destroy(); parent.destroy(); window.close() }
+})
+
+test('a handler that releases the popup ends the request', () => {
+  const window = new Window(), document = window.document
+  const [root] = elements(document, 'section')
+  const popup = createDialog({ root, onOpenChangeRequest: () => { popup.disconnect() } })
+  try {
+    assert.equal(popup.handleEvent('open'), false)
+    assert.equal(popup.getSnapshot().state.open, false)
+  } finally { popup.destroy(); window.close() }
 })
 
 test('open and close churn ends with no listener, guard, attribute or layer left', () => {

@@ -8,7 +8,7 @@ import { applyTreeSelectEvent, reconcileTreeSelectState, synchronizeTreeSelectSt
   type TreeSelectState, type TreeSelectEvent, type TreeSelectCommand, type TreeSelectPolicies, type TreeSelectControlledParts,
   type TreeSelectSearchRequest, type TreeSelectSyncInput } from '@sectile/core/tree-select'
 import { createDisabledItems } from '../choice/disabled-items.js'
-import { OpenChangeCause, type PopupCloseReason, type PopupOpenChangeHandler } from '../overlay/open-change.js'
+import { OpenChangeCause, type LayerCloseReason,type PopupOpenChangeHandler } from '../overlay/open-change.js'
 import type { KeyboardInput } from '../tree-view.js'
 
 export type { TreeSelectPolicies, TreeSelectSearchRequest } from '@sectile/core/tree-select'
@@ -102,7 +102,7 @@ export function getTreeSelectOpenChangeCause(controller: TreeSelectController<St
   return treeSelectCauses.get(controller)
 }
 
-function treeSelectCloseReason<ID extends StableID>(event: TreeSelectEvent<ID>): PopupCloseReason | undefined {
+function treeSelectCloseReason<ID extends StableID>(event: TreeSelectEvent<ID>): LayerCloseReason | undefined {
   return event === 'select' || (typeof event === 'object' && event.type === 'select') ? 'select' : undefined
 }
 /** Separate closure environment: runtime callbacks borrow the retireable scope, never construction options. */

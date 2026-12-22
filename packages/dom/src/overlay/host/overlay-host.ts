@@ -14,7 +14,7 @@ import {
 } from '../layer/manager.js'
 import { createHiddenBinding, type HiddenBinding } from '../../interaction/visibility.js'
 import { acquireIsolation, type IsolationLease } from '../modal/isolation.js'
-import { createInteractOutsideEvent, isEventInside, type InteractOutsideHandler } from '../../interact-outside.js'
+import { isEventInside } from '../../interact-outside.js'
 import type { OverlayCapabilities, OverlayPlacementStrategy } from './capability.contracts.js'
 import type { SurfaceMoveFocus } from '../surface-move.js'
 
@@ -29,7 +29,6 @@ export interface OverlayHostOptions {
   readonly manageVisibility: boolean
   readonly layerHost: LayerHostConnection | undefined
   readonly reservation: LayerReservation | undefined
-  readonly onInteractOutside: InteractOutsideHandler | undefined
 }
 
 type Registration = { -readonly [Key in keyof DOMLayerRegistration]: DOMLayerRegistration[Key] } & { layer: { -readonly [Key in keyof DOMLayerRegistration['layer']]: DOMLayerRegistration['layer'][Key] } }
@@ -61,7 +60,7 @@ export abstract class OverlayHost {
     this.#registration = {
       id: this.layerID, surface: options.surface, owner: options.trigger ?? options.surface,
       layer: { id: this.layerID, ...options.policy },
-      requestDismiss: (reason) => reason === 'escape' || reason === 'interact-outside' ? this.requestClose(reason) : false,
+      requestDismiss: (reason, input) => reason === 'escape' || reason === 'interact-outside' ? this.requestClose(reason, input) : false,
       retainExit: options.retainExit,
       ...(options.layerHost === undefined ? {} : { layerHost: options.layerHost }),
       ...(options.reservation === undefined ? {} : { reservation: options.reservation }),
@@ -77,8 +76,8 @@ export abstract class OverlayHost {
 
   protected abstract readOpen(): boolean
   protected abstract revision(): number
-  /** Ask to close for a layer input; true when the family accepted the request. */
-  protected abstract requestClose(reason: 'escape' | 'interact-outside'): boolean
+  /** Ask to close for a layer input; true when the family took the request, which includes refusing it. */
+  protected abstract requestClose(reason: 'escape' | 'interact-outside', input: Event | undefined): boolean
   /** A closed ancestor retired this layer. */
   protected abstract ancestorClosed(): void
   /** Outside presses on these count as inside. */
@@ -166,22 +165,16 @@ export abstract class OverlayHost {
   }
 
   readonly #pointerDown = (event: PointerEvent): void => {
-    const { surface, trigger, onInteractOutside } = this.#options
+    const { surface, trigger } = this.#options
     if (!this.readOpen()) return
     if (isEventInside(event, surface) || (trigger !== undefined && isEventInside(event, trigger))) return
     if (this.exclusions()?.some((element) => isEventInside(event, element)) === true) return
     this.capabilities.modality?.guardOutsidePointer(event)
-    if (onInteractOutside !== undefined) {
-      const outside = createInteractOutsideEvent(event, surface)
-      onInteractOutside(outside)
-      if (outside.defaultPrevented) return
-    }
     if (this.#registration.layer.dismissOnInteractOutside) this.layers.dismiss(this.layerID, 'interact-outside', event)
   }
 
   protected syncOutside(): void {
-    const observes = this.#registration.layer.dismissOnInteractOutside === true || this.#options.onInteractOutside !== undefined
-      || this.capabilities.modality?.observesOutsidePointer() === true
+    const observes = this.#registration.layer.dismissOnInteractOutside === true || this.capabilities.modality?.observesOutsidePointer() === true
     this.layers.setOutsidePointerObserver(this.#pointerDown, !this.#dormant && observes)
   }
 

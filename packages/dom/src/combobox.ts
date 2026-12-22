@@ -23,8 +23,8 @@ import type { TextElement } from './text.js'
 import { DOMTextElementBinding } from './text/element-binding.js'
 import { textCaretAnchor } from './text/caret.js'
 import { setInteractionAttributes } from './interaction/interaction.attributes.js'
-import { OpenChangeCause, type PopupCloseReason, type PopupOpenChangeDetails } from './overlay/open-change.js'
-export type { PopupCloseReason, PopupInputMethod, PopupOpenChangeDetails } from './overlay/open-change.js'
+import { OpenChangeCause, type LayerCloseReason, type PopupOpenChangeDetails } from './overlay/open-change.js'
+export type { LayerCloseReason,PopupInputMethod, PopupOpenChangeDetails } from './overlay/open-change.js'
 import { findDelegatedStableID } from './identity/delegated-event.js'
 import { stableIDElementToken, stableIDToken } from './identity.js'
 import { createDOMLayerBinding, type DOMLayerBinding, type DOMLayerReparentErrorCode, type DOMLayerPresentationListener, type DOMLayerPresentationSubscription } from './overlay/layer/binding.js'
@@ -243,7 +243,7 @@ export function createComboboxController<ID extends StableID>(
 /** Causes of controllers this module created, so a connection reports the input it translates into one. */
 const comboboxCauses = new WeakMap<ComboboxController<StableID>, OpenChangeCause>()
 
-function comboboxCloseReason<ID extends StableID>(event: ComboboxEvent<ID>): PopupCloseReason | undefined {
+function comboboxCloseReason<ID extends StableID>(event: ComboboxEvent<ID>): LayerCloseReason | undefined {
   return event === 'accept' || (typeof event === 'object' && event.type === 'accept') ? 'select' : undefined
 }
 

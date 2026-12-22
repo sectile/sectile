@@ -1,6 +1,7 @@
 import { createDialog, type DialogConnection, type DialogOptions } from '@sectile/dom/dialog'
-export type { PopupCloseReason } from '@sectile/dom/dialog'
+export type { LayerCloseReason, PopupOpenChangeRequestDetails } from './popup.js'
 import {
+  type PopupOpenChangeRequestHandler,
   createPopupComponents,
   type PopupFactoryOptions,
   type PopupPartProps,
@@ -16,7 +17,7 @@ const parts = createPopupComponents({
 
 export const DialogRoot = parts.Root
 export type DialogOpenChangeHandler = PopupFactoryOptions['onOpenChange']
-export type DialogInteractOutsideHandler = NonNullable<PopupFactoryOptions['onInteractOutside']>
+export type DialogOpenChangeRequestHandler = PopupOpenChangeRequestHandler
 export const DialogTrigger = parts.Trigger
 export const DialogPortal = parts.Portal
 export const DialogOverlay = parts.Overlay

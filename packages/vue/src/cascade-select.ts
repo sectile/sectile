@@ -4,7 +4,7 @@ import {
 } from 'vue'
 import {
   createCascadeSelect, getCascadeSelectItemAttributes, getCascadeSelectTriggerAttributes, tryCreateCascadeSelect, type CascadeSelectConnection, type CascadeSelectItemDefinition, type CascadeSelectOptions,
-  type CascadeSelectPolicies, type PopupCloseReason,
+  type CascadeSelectPolicies, type LayerCloseReason,
 } from '@sectile/dom/cascade-select'
 import type { DOMLayerPresentationSnapshot } from '@sectile/dom/dialog'
 import { unwrap } from '@sectile/core/result'
@@ -100,7 +100,7 @@ export const CascadeSelectRoot = defineComponent({
     as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }, asChild: { type: Boolean, default: false },
   },
   emits: { 'update:modelValue': (_value: string | null): boolean => true, 'update:open': (_value: boolean): boolean => true,
-    closeRequest: (_reason: PopupCloseReason): boolean => true, highlight: (_value: string | null): boolean => true },
+    closeRequest: (_reason: LayerCloseReason): boolean => true, highlight: (_value: string | null): boolean => true },
   slots: Object as SlotsType<{ default: (props: CascadeSelectRootSlotProps) => VNodeChild }>,
   setup(props, { attrs, emit, slots }) {
     const flags = useFormControlFlags(props)

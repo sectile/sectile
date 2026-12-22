@@ -10,17 +10,23 @@ import {
   type PopupRootSlotProps,
   type PositionedPopupRootEmits,
   type PopupRootExpose,
+  type PopupOpenChangeRequestHandler,
 } from './popup.js'
+export type { LayerCloseReason, PopupOpenChangeRequestDetails } from './popup.js'
 
 import { usePopupTriggers, type UsePopupTriggersReturn } from './popup-triggers.js'
 export type { PopupTriggerBinding, UsePopupTriggersReturn } from './popup-triggers.js'
 
-/**
- * Share one popover across many triggers; each opens it on click or ArrowDown for its own value.
- * A `hover` from `createPopoverHover` also opens it from a resting pointer.
- */
-export function usePopoverTriggers<Value>(hover?: () => PopoverHover | undefined): UsePopupTriggersReturn<Value> {
-  return usePopupTriggers<Value>('popover', undefined, hover)
+export interface UsePopoverTriggersOptions {
+  /** Read reactively; a `createPopoverHover` value also opens the popover from a resting pointer. */
+  readonly hover?: () => PopoverHover | undefined
+  /** Hears each request to open or close before it is applied and may cancel it. */
+  readonly onOpenChangeRequest?: PopupOpenChangeRequestHandler
+}
+
+/** Share one popover across many triggers; each opens it on click or ArrowDown for its own value. */
+export function usePopoverTriggers<Value>(options: UsePopoverTriggersOptions = {}): UsePopupTriggersReturn<Value> {
+  return usePopupTriggers<Value>('popover', options)
 }
 
 const parts = createPopupComponents({
@@ -30,7 +36,7 @@ const parts = createPopupComponents({
 
 export const PopoverRoot = parts.Root as unknown as PopupRootComponent<PopoverRootProps, PositionedPopupRootEmits>
 export type PopoverOpenChangeHandler = PopupFactoryOptions['onOpenChange']
-export type PopoverInteractOutsideHandler = NonNullable<PopupFactoryOptions['onInteractOutside']>
+export type PopoverOpenChangeRequestHandler = PopupOpenChangeRequestHandler
 export const PopoverTrigger = parts.Trigger
 export const PopoverAnchor = parts.Anchor
 export const PopoverPortal = parts.Portal
@@ -47,6 +53,8 @@ export interface PopoverRootProps extends PopupRootProps {
    * their behavior.
    */
   readonly hover?: PopoverHover
+  /** Elements whose pointer and focus input does not count as outside the popover. */
+  readonly interactOutsideExclusions?: readonly HTMLElement[]
 }
 export type PopoverRootSlotProps = PopupRootSlotProps
 export type PopoverRootExpose = PopupRootExpose

@@ -2,7 +2,7 @@
 import { defineComponentHandlers } from '@sectile/opus'
 import { ref } from 'vue'
 
-const emit = defineEmits<{ trace: [step: 'open' | 'request' | 'close' | 'complete' | 'outside', detail: string] }>()
+const emit = defineEmits<{ trace: [step: 'open' | 'request' | 'close' | 'complete', detail: string] }>()
 const open = ref(false)
 const closedCount = ref(0)
 const dialogHandlers = defineComponentHandlers('Dialog', {
@@ -10,11 +10,8 @@ const dialogHandlers = defineComponentHandlers('Dialog', {
     open.value = visible
     emit('trace', visible ? 'open' : 'close', visible ? 'true / 열림' : 'false / 닫힘')
   },
-  'closeRequest'(reason) {
-    emit('trace', 'request', `reason: ${reason}`)
-  },
-  'interactOutside'(event) {
-    emit('trace', 'outside', `event.originalEvent.type: ${event.originalEvent.type}`)
+  'openChangeRequest'(details) {
+    if (!details.open) emit('trace', 'request', `reason: ${details.reason}`)
   },
   'afterClose'() {
     closedCount.value++

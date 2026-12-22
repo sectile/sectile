@@ -60,7 +60,6 @@ export {
   AlertDialogTrigger,
   type AlertDialogPartProps,
   type AlertDialogPortalProps,
-  type AlertDialogInteractOutsideHandler,
   type AlertDialogRootProps,
   type AlertDialogRootSlotProps,
 } from './overlay/alert-dialog.js'
@@ -93,7 +92,6 @@ export {
   DialogTitle,
   DialogTrigger,
   type DialogPartProps,
-  type DialogInteractOutsideHandler,
   type DialogPortalProps,
   type DialogRootProps,
   type DialogRootSlotProps,
@@ -108,7 +106,6 @@ export {
   DrawerRoot,
   DrawerTitle,
   DrawerTrigger,
-  type DrawerInteractOutsideHandler,
   type DrawerPartProps,
   type DrawerPortalProps,
   type DrawerRootProps,
@@ -126,12 +123,11 @@ export {
   PopoverTitle,
   PopoverTrigger,
   type PopoverPartProps,
-  type PopoverInteractOutsideHandler,
   type PopoverPortalProps,
   type PopoverRootProps,
   type PopoverRootSlotProps,
 } from './overlay/popover.js'
-export type { InteractOutsideEvent, InteractOutsideHandler } from './overlay/popup.js'
+export type { LayerCloseReason, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler } from './overlay/popup.js'
 export { NumberField, type NumberFieldProps } from './number-field.js'
 export {
   SwitchRoot,
@@ -673,15 +669,23 @@ export type {
 } from './window-splitter.js'
 export type {
   DialogOpenChangeHandler,
+  DialogOpenChangeRequestHandler,
 } from './overlay/dialog.js'
 export type {
+  DrawerOpenChangeHandler,
+  DrawerOpenChangeRequestHandler,
+} from './overlay/drawer.js'
+export type {
   PopoverOpenChangeHandler,
+  PopoverOpenChangeRequestHandler,
 } from './overlay/popover.js'
 export type {
   AlertDialogOpenChangeHandler,
+  AlertDialogOpenChangeRequestHandler,
 } from './overlay/alert-dialog.js'
 export type {
   TooltipOpenChangeHandler,
+  TooltipOpenChangeRequestHandler,
 } from './overlay/tooltip.js'
 export type {
   MenuButtonInvokeHandler,

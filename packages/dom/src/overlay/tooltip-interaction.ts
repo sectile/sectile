@@ -65,21 +65,21 @@ export function connectTooltipInteraction(options: TooltipTimingOptions & { read
     if (!open) group.until = Date.now() + group.skipDelay
   }
   const cancelPending = (): void => { if (timer !== undefined) clearTimeout(timer); timer = undefined; transfer = undefined; root.ownerDocument?.removeEventListener?.('mousemove', move) }
-  const request = (open: boolean, method: 'pointer' | 'keyboard'): void => {
+  const request = (open: boolean, method: 'pointer' | 'keyboard', event?: Event): void => {
     if (timer !== undefined) clearTimeout(timer); timer = undefined
     const delay = method === 'keyboard' ? 0 : open ? group && (group.open > 0 || Date.now() < group.until) ? 0 : openDelay : closeDelay
     const apply = (): void => {
       timer = undefined; if (!active) return
-      const wasOpen = hooks.readOpen(); hooks.request(open, method); if (!active) return
+      const wasOpen = hooks.readOpen(); hooks.request(open, method, event); if (!active) return
       const isOpen = hooks.readOpen(); syncOpen(isOpen)
       if (isOpen && !wasOpen) opened(method)
     }
     if (delay === 0) apply(); else timer = setTimeout(apply, delay)
   }
   // Close at once, without the close delay, for presses and for a newer tooltip.
-  const closeNow = (method: 'pointer' | 'keyboard'): void => {
+  const closeNow = (method: 'pointer' | 'keyboard', event?: Event): void => {
     cancelPending(); if (!hooks.readOpen()) return
-    hooks.request(false, method); if (active) syncOpen(hooks.readOpen())
+    hooks.request(false, method, event); if (active) syncOpen(hooks.readOpen())
   }
   const ownerDocument: object | null | undefined = root.ownerDocument
   let openedBy: 'pointer' | 'keyboard' | undefined
@@ -106,18 +106,18 @@ export function connectTooltipInteraction(options: TooltipTimingOptions & { read
     if (failure !== undefined) throw failure[0]
   }
   const inside = (event: Event): boolean => isEventInside(event, root) || (trigger !== undefined && isEventInside(event, trigger))
-  const focus = (): void => {
+  const focus = (event: Event): void => {
     if (!active) return; cancelPending()
     // Pressing a trigger focuses it without a visible focus; that dismisses rather than opens.
-    if (trigger !== undefined && !focusVisible(trigger)) { focused = false; closeNow('pointer'); return }
-    focused = true; request(true, 'keyboard')
+    if (trigger !== undefined && !focusVisible(trigger)) { focused = false; closeNow('pointer', event); return }
+    focused = true; request(true, 'keyboard', event)
   }
-  const click = (event: MouseEvent): void => { if (active && event.detail > 0) closeNow('pointer') }
-  const blur = (): void => { if (!active) return; focused = false; if (!hovered && transfer === undefined) request(false, 'keyboard') }
+  const click = (event: MouseEvent): void => { if (active && event.detail > 0) closeNow('pointer', event) }
+  const blur = (event: Event): void => { if (!active) return; focused = false; if (!hovered && transfer === undefined) request(false, 'keyboard', event) }
   const enter = (event: MouseEvent): void => {
     if (!active || (event.currentTarget === root && !hooks.readOpen())) return
     if (event.currentTarget !== root && ownerDocument) { const previous = pointerTooltips.get(ownerDocument); if (previous !== member) previous?.dismiss() }
-    hovered = true; cancelPending(); if (!hooks.readOpen()) request(true, 'pointer')
+    hovered = true; cancelPending(); if (!hooks.readOpen()) request(true, 'pointer', event)
   }
   const leave = (event: MouseEvent): void => {
     if (!active) return
@@ -131,7 +131,7 @@ export function connectTooltipInteraction(options: TooltipTimingOptions & { read
         root.ownerDocument.addEventListener('mousemove', move); return
       }
     }
-    request(false, 'pointer')
+    request(false, 'pointer', event)
   }
   const move = (event: MouseEvent): void => {
     const corridor = transfer; if (!active || corridor === undefined) return
@@ -139,7 +139,7 @@ export function connectTooltipInteraction(options: TooltipTimingOptions & { read
     // Surface entry retires transfer. Moves use only cached geometry, not DOM ancestry/layout.
     cursor.x = event.clientX; cursor.y = event.clientY
     if (Number.isFinite(cursor.x) && Number.isFinite(cursor.y) && rectContainsPoint(corridor, cursor)) return
-    cancelPending(); if (!focused) request(false, 'pointer')
+    cancelPending(); if (!focused) request(false, 'pointer', event)
   }
   let releaseDescription: (() => void) | undefined
   const disconnect = (): void => {

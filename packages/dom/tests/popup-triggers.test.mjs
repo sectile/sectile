@@ -149,3 +149,29 @@ test('hover popover triggers open after a rest, switch at once and close after l
   assert.throws(() => createPopupTriggerGroup({ kind: 'tooltip', hover: createPopoverHover(), onOpenChange() {} }), TypeError)
   assert.throws(() => createPopupTriggerGroup({ kind: 'popover', hover: { openDelay: 0, closeDelay: 0 }, onOpenChange() {} }), TypeError)
 })
+
+test('a group asks before it proposes and a refused request changes nothing', () => {
+  const requests = []
+  let refuse = true
+  const { window, a, b, group, proposals, isOpen } = setup('popover', {
+    onOpenChangeRequest: (details) => {
+      requests.push([details.open, details.reason, details.trigger?.textContent])
+      if (refuse) details.cancel()
+    },
+  })
+  const click = (element) => element.dispatchEvent(new window.MouseEvent('click', { detail: 1, bubbles: true }))
+  click(a)
+  assert.deepEqual([proposals, isOpen(), group.getActive()], [[], false, undefined])
+  const arrow = new window.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true })
+  a.dispatchEvent(arrow)
+  assert.equal(arrow.defaultPrevented, true, 'a refused ArrowDown is still consumed')
+  refuse = false
+  click(a)
+  requests.length = 0
+  click(b)
+  assert.deepEqual([requests, group.getActive()?.value], [[], 'second'], 'switching triggers asks nothing')
+  refuse = true
+  click(b)
+  assert.deepEqual([requests, isOpen()], [[[false, 'trigger', 'b']], true])
+  group.disconnect()
+})

@@ -21,7 +21,15 @@ defineComponentHandlers('Dialog', {
   },
 })
 
-type CloseReason = 'escape' | 'interact-outside' | 'close-button' | 'programmatic' | 'ancestor-closed' | 'swipe' | 'select'
+type CloseReason = 'escape' | 'interact-outside' | 'focus-leave' | 'close-button' | 'trigger' | 'select' | 'swipe'
+  | 'anchor-hidden' | 'programmatic' | 'ancestor-closed'
+defineComponentHandlers('Dialog', {
+  openChangeRequest(details) {
+    const reason: CloseReason | undefined = details.reason
+    if (details.cancelable) details.cancel()
+    return reason
+  },
+})
 const closeCause = {
   closeRequest(reason: CloseReason) {
     const value: CloseReason = reason
