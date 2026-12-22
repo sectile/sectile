@@ -20,7 +20,7 @@ const chart = createChartData('combo', {
       line: { stroke: '#8a5426', width: 3, dash: [7, 5] },
       point: { shape: 'diamond', radius: 5 },
     }]] as const),
-    byId: new Map([['jun', { bar: { fill: '#3c7968' } }]]),
+    byID: new Map([['jun', { bar: { fill: '#3c7968' } }]]),
   },
 })
 </script>

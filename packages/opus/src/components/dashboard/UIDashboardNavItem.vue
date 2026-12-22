@@ -41,8 +41,8 @@ const tooltipOpen = ref(false)
 const tooltip = useTemplateRef<InstanceType<typeof UITooltip>>('tooltip')
 const entry = useTemplateRef<HTMLDivElement>('entry')
 let pointerActivation = false
-const contentId = useId()
-const descriptionId = useId()
+const contentID = useId()
+const descriptionID = useId()
 
 watch(collapsed, (compact) => {
   if (!compact) closeTooltip()
@@ -106,7 +106,7 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
 <template>
   <component v-if="label"
     :is="$slots['children'] ? UIDisclosure : 'li'"
-    v-bind="$slots['children'] ? { as: 'li', modelValue: !collapsed && expanded, contentId } : {}"
+    v-bind="$slots['children'] ? { as: 'li', modelValue: !collapsed && expanded, contentID } : {}"
     class="opus-dashboard-nav-item"
     :data-collapsed="collapsed || undefined"
     :data-active="isCurrent || undefined"
@@ -121,7 +121,7 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
           <UIButton class="opus-dashboard-nav-item__action" variant="ghost" layout="navigation"
             :href="href" :to="to" :label="label" :aria-current="current || undefined"
             :data-opus-button-active="isCurrent ? '' : undefined"
-            :aria-describedby="!collapsed && description ? descriptionId : undefined"
+            :aria-describedby="!collapsed && description ? descriptionID : undefined"
             :data-dashboard-destination="isLink || !$slots['children'] ? '' : undefined"
             @pointerdown="onPointerDown"
             @pointerleave="onPointerLeave"
@@ -136,7 +136,7 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
             </span>
             <span class="opus-dashboard-nav-item__label" :data-described="Boolean(description) || undefined">
               <UIOverflowText class="opus-dashboard-nav-item__name" :text="label" :trigger="entry" :disabled="collapsed" />
-              <UIOverflowText v-if="description" :id="descriptionId" class="opus-dashboard-nav-item__description"
+              <UIOverflowText v-if="description" :id="descriptionID" class="opus-dashboard-nav-item__description"
                 :text="description" :trigger="entry" :disabled="collapsed" />
             </span>
             <BranchIcon v-if="!isLink && $slots['children']" class="opus-dashboard-nav-item__chevron" aria-hidden="true" />

@@ -189,11 +189,11 @@ const resultProjection: ComboboxResultsSlotProps = { items: [{ id: 'open', label
   highlightedValue: null, open: false, active: false, disabled: false, readonly: false }
 // @ts-expect-error Results borrow readonly records rather than providing a writable source.
 resultProjection.items.push({ id: 'other', label: 'Other' })
-const inlineComboboxProps: ComboboxRootProps = { items: [{ id: 'open', label: 'Open' }], renderedItems: ['open'], presentation: 'inline', itemId: id => 'option-' + id, policies: { eligible: id => id === 'open' } }
+const inlineComboboxProps: ComboboxRootProps = { items: [{ id: 'open', label: 'Open' }], renderedItems: ['open'], presentation: 'inline', itemID: id => 'option-' + id, policies: { eligible: id => id === 'open' } }
 // @ts-expect-error Rendered window IDs use the same native string vocabulary.
 const invalidRenderedItems: ComboboxRootProps = { items: [], renderedItems: [1] }; void invalidRenderedItems
 // @ts-expect-error Option IDs remain DOM strings.
-const invalidComboboxItemId: ComboboxRootProps = { items: [], itemId: () => 1 }; void invalidComboboxItemId
+const invalidComboboxItemId: ComboboxRootProps = { items: [], itemID: () => 1 }; void invalidComboboxItemId
 // @ts-expect-error Host presentation cannot be an arbitrary display mode.
 const invalidComboboxPresentation: ComboboxRootProps = { items: [], presentation: 'floating' }
 void [inlineComboboxProps, invalidComboboxPresentation]

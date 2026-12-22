@@ -13,8 +13,8 @@ const view = ref('shelf')
 <template>
   <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
-      <InternalExampleControl v-slot="{ labelId }" label="열 프리셋">
-        <UISelect v-model="view" :options="views" :aria-labelledby="labelId" size="sm" />
+      <InternalExampleControl v-slot="{ labelID }" label="열 프리셋">
+        <UISelect v-model="view" :options="views" :aria-labelledby="labelID" size="sm" />
       </InternalExampleControl>
     </template>
     <Example :view />

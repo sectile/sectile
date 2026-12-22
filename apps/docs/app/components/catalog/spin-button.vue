@@ -16,11 +16,11 @@ const step = ref<string | null>('1')
 <template>
   <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
-      <InternalExampleControl v-slot="{ labelId }" label="layout">
-        <UISelect v-model="layout" :options="layoutOptions" size="sm" :aria-labelledby="labelId" />
+      <InternalExampleControl v-slot="{ labelID }" label="layout">
+        <UISelect v-model="layout" :options="layoutOptions" size="sm" :aria-labelledby="labelID" />
       </InternalExampleControl>
-      <InternalExampleControl v-slot="{ labelId }" label="step">
-        <UISelect v-model="step" :options="steps" size="sm" :aria-labelledby="labelId" />
+      <InternalExampleControl v-slot="{ labelID }" label="step">
+        <UISelect v-model="step" :options="steps" size="sm" :aria-labelledby="labelID" />
       </InternalExampleControl>
     </template>
     <Example :layout :step v-model:count="count" />

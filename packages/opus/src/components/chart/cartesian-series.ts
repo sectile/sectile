@@ -24,7 +24,7 @@ export interface ChartFieldSeries<Datum> {
 export interface CartesianSeriesChartProps<Datum extends object, Kind extends keyof ChartMarkStyles = keyof ChartMarkStyles> {
   readonly data: readonly Datum[]
   readonly series: readonly ChartFieldSeries<NoInfer<Datum>>[]
-  readonly getId?: ((row: NoInfer<Datum>) => string | number) | undefined
+  readonly getID?: ((row: NoInfer<Datum>) => string | number) | undefined
   readonly label: string
   readonly styles?: ChartStyles<Kind, ChartValueField<NoInfer<Datum>>> | undefined
   readonly legend?: boolean | undefined
@@ -47,7 +47,7 @@ export function chartAxisValue(value: unknown): value is ChartAxisInputValue {
     || (value instanceof Date && Number.isFinite(value.getTime()))
 }
 
-export function chartRowId(row: object, index: number) {
+export function chartRowID(row: object, index: number) {
   const id = 'id' in row ? row.id : undefined
   return typeof id === 'string' || typeof id === 'number' ? id : index
 }
@@ -66,7 +66,7 @@ export function useCartesianSeries<Datum extends object>(
     return props.data.flatMap((row, index) => {
       const axis = field === undefined ? (row as { x?: unknown }).x : row[field]
       if (!chartAxisValue(axis)) return []
-      return [{ row, axis, id: props.getId?.(row) ?? chartRowId(row, index) }]
+      return [{ row, axis, id: props.getID?.(row) ?? chartRowID(row, index) }]
     })
   })
 
@@ -94,12 +94,12 @@ export function useCartesianSeries<Datum extends object>(
   const legend = computed(() => props.series.map(({ field, label }, index) => ({ series: field, label: label ?? field, mark: getMark(index) })))
   const styles = computed(() => {
     const options = props.styles
-    if (!options?.byId?.size) return options
-    const byId = new Map<string, ChartMarkStyles>()
+    if (!options?.byID?.size) return options
+    const byID = new Map<string, ChartMarkStyles>()
     for (const { field } of props.series) {
-      for (const [id, mark] of options.byId) byId.set(seriesDatumId(field, id), mark)
+      for (const [id, mark] of options.byID) byID.set(seriesDatumId(field, id), mark)
     }
-    return { ...options, byId }
+    return { ...options, byID }
   })
 
   return { rows, layers, dom, legend, styles }

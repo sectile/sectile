@@ -41,7 +41,7 @@ export const FormMessage = defineComponent({
         as: props.as,
         asChild: props.asChild,
         elementRef: presence.register,
-        id: field.slotProps.value.messageId,
+        id: field.slotProps.value.messageID,
         hidden: presence.hidden.value,
         // A registered alert region before issue text arrives; the role already
         // implies assertive announcement, so no aria-live is added.
@@ -93,7 +93,7 @@ export const FormSummary = defineComponent({
       return h(Primitive, mergeProps(attrs, {
         as: props.as,
         asChild: props.asChild,
-        id: form.summaryId,
+        id: form.summaryID,
         elementRef: (element: unknown) => {
           const resolved = presence.register(element)
           form.summary.value = resolved ?? null

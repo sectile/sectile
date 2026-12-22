@@ -6,7 +6,7 @@ export interface SelectOption extends SelectionOption {}
 
 export interface SelectContext {
   uid: string
-  triggerId: Readonly<Ref<string | undefined>>
+  triggerID: Readonly<Ref<string | undefined>>
   options: Readonly<Ref<readonly SelectOption[]>>
   textValue: Readonly<Ref<(value: string) => string>>
   aria: Readonly<Ref<{

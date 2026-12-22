@@ -142,8 +142,8 @@ test('initially open disclosures and checkbox branches expose visible content be
 
 test('lazy disclosure renders its body on the server only when initially open', async () => {
   const body = () => h(DisclosureContent, { lazyMount: true }, () => 'Sharing permissions')
-  const closed = await render(Disclosure, { contentId: 'permissions' }, body)
-  const open = await render(Disclosure, { contentId: 'permissions', defaultValue: true }, body)
+  const closed = await render(Disclosure, { contentID: 'permissions' }, body)
+  const open = await render(Disclosure, { contentID: 'permissions', defaultValue: true }, body)
 
   assert.match(closed, /id="permissions"/)
   assert.doesNotMatch(closed, /Sharing permissions/)

@@ -40,12 +40,12 @@ export function deriveWithIssueProjection<ID extends StableID>(
   const incomingByField = new Map<ID, Issue<ID>[]>()
   const globalIssues: Issue<ID>[] = []
   for (const issue of inputGlobalIssues) {
-    if (issue.fieldId === undefined || !registered.has(issue.fieldId)) {
+    if (issue.fieldID === undefined || !registered.has(issue.fieldID)) {
       globalIssues.push(issue)
       continue
     }
-    const incoming = incomingByField.get(issue.fieldId)
-    if (incoming === undefined) incomingByField.set(issue.fieldId, [issue])
+    const incoming = incomingByField.get(issue.fieldID)
+    if (incoming === undefined) incomingByField.set(issue.fieldID, [issue])
     else incoming.push(issue)
   }
   const frozenGlobalIssues = Object.freeze(globalIssues)
@@ -91,7 +91,7 @@ export function deriveWithAppendedField<ID extends StableID>(
   const issues = issueStoreOf(state)
   if (field.issues.length > 0 || (!issues.canonical && issues.allValues.length > 0)) return null
   for (const issue of issues.allValues) {
-    if (issue.fieldId === field.id || issue.relatedFieldIds?.includes(field.id) === true) return null
+    if (issue.fieldID === field.id || issue.relatedFieldIds?.includes(field.id) === true) return null
   }
   return deriveState(state, {}, appendStoredField(fieldStoreOf(state), field))
 }
@@ -188,7 +188,7 @@ export function collectIssueFieldIDs<ID extends StableID>(
 ): Set<ID> {
   const ids = new Set<ID>()
   for (const issue of issues) {
-    if (issue.fieldId !== undefined) ids.add(issue.fieldId)
+    if (issue.fieldID !== undefined) ids.add(issue.fieldID)
     for (const id of issue.relatedFieldIds ?? []) ids.add(id)
   }
   return ids

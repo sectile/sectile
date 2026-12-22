@@ -97,7 +97,7 @@ interface SharedTooltipTarget extends ChartTooltipTarget {
 }
 
 interface SharedChartTooltip {
-  readonly byId: ReadonlyMap<ChartTooltipID, SharedTooltipTarget>
+  readonly byID: ReadonlyMap<ChartTooltipID, SharedTooltipTarget>
   at(point: { x: number; y: number }): SharedTooltipTarget | undefined
 }
 
@@ -564,7 +564,7 @@ export function createSharedChartTooltip(
     }
   }
 
-  const byId = new Map<ChartTooltipID, SharedTooltipTarget>()
+  const byID = new Map<ChartTooltipID, SharedTooltipTarget>()
   const start = horizontal ? plot.y : plot.x
   const axisBands = createChartAxisBands(function* () {
     for (const [key, { minimum, maximum }] of groups) {
@@ -589,12 +589,12 @@ export function createSharedChartTooltip(
         items: [...group.items.values()].sort((a, b) => a.colorIndex - b.colorIndex),
       },
     }
-    for (const id of group.ids) byId.set(id, target)
+    for (const id of group.ids) byID.set(id, target)
     targets.set(value, target)
   }
 
   return {
-    byId,
+    byID,
     at(point: { x: number; y: number }) {
       if (point.x < plot.x || point.x > plot.x + plot.width || point.y < plot.y || point.y > plot.y + plot.height) return
       const band = axisBands.at(horizontal ? point.y : point.x)

@@ -20,7 +20,7 @@ const props = withDefaults(defineProps<{
   as?: string
   layout?: 'list' | 'grid' | 'horizontal' | 'wrap'
   previewItemClass?: string
-  parentId?: NoInfer<ID> | null
+  parentID?: NoInfer<ID> | null
   treeNodes?: TreeReorderState<ID>['nodes']
   framed?: boolean
   minRows?: number
@@ -99,8 +99,8 @@ const previewState = computed(() => {
 
 function readTreeItems(state: TreeReorderState<ID>): PreviewItem[] {
   const tree = getTreeReorderHierarchy(state)
-  if (props.parentId !== undefined) {
-    const siblings = props.parentId === null ? tree.roots : tree.childrenOf(props.parentId)
+  if (props.parentID !== undefined) {
+    const siblings = props.parentID === null ? tree.roots : tree.childrenOf(props.parentID)
     return (siblings?.ids ?? []).map((id) => ({ id, level: 1 }))
   }
   return tree.preorder().ids.map((id) => ({ id, level: (tree.depthOf(id) ?? 0) + 1 }))
@@ -133,7 +133,7 @@ const previewItems = computed<PreviewItem[]>((previous) => {
       name="opus-reorder"
       class="opus-reorder-group--registered"
       :style="{ '--opus-reorder-min-rows': minRows }"
-      :data-opus-reorder-parent="parentId === null ? '' : parentId"
+      :data-opus-reorder-parent="parentID === null ? '' : parentID"
       :data-opus-reorder-hierarchy="treeNodes ? '' : undefined"
     >
       <slot :items="treeItems" />
@@ -175,7 +175,7 @@ const previewItems = computed<PreviewItem[]>((previous) => {
     :tag="as"
     name="opus-reorder"
     :style="{ '--opus-reorder-min-rows': minRows }"
-    :data-opus-reorder-parent="parentId === null ? '' : parentId"
+    :data-opus-reorder-parent="parentID === null ? '' : parentID"
     :data-opus-reorder-hierarchy="treeNodes ? '' : undefined"
   >
     <slot :items="treeItems" />

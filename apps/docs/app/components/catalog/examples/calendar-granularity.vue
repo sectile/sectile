@@ -16,8 +16,8 @@ const period = (value: DateValue) => ({
 <template>
   <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
-      <InternalExampleControl v-slot="{ labelId }" label="선택 단위">
-        <UISelect v-model="unit" :options="units" size="sm" :aria-labelledby="labelId" @update:model-value="picked = null" />
+      <InternalExampleControl v-slot="{ labelID }" label="선택 단위">
+        <UISelect v-model="unit" :options="units" size="sm" :aria-labelledby="labelID" @update:model-value="picked = null" />
       </InternalExampleControl>
     </template>
     <Example v-model:picked="picked" :unit />

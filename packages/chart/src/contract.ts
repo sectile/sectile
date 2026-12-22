@@ -107,7 +107,7 @@ export type NormalizedChartCoordinateDefinition<Datum = unknown, ID extends Stab
 interface ChartLayerDefinitionBase<Datum, ID extends StableID> {
   readonly id: ID
   readonly data: readonly Datum[]
-  readonly getId?: ChartAccessor<Datum, ID>
+  readonly getID?: ChartAccessor<Datum, ID>
   readonly label?: string
 }
 
@@ -332,20 +332,20 @@ export function tryNormalizeChartTemporalValue(value: unknown): ChartResult<numb
 
 export function resolveChartIdentity<Datum, ID extends StableID = ChartInferredIdentity<Datum>>(
   datum: Datum,
-  getId?: ChartAccessor<Datum, ID>,
+  getID?: ChartAccessor<Datum, ID>,
   maxIDCodeUnits: number = DEFAULT_MAX_ID_CODE_UNITS,
 ): ID {
-  return unwrap(tryResolveChartIdentity(datum, getId, maxIDCodeUnits))
+  return unwrap(tryResolveChartIdentity(datum, getID, maxIDCodeUnits))
 }
 
 export function tryResolveChartIdentity<Datum, ID extends StableID = ChartInferredIdentity<Datum>>(
   datum: Datum,
-  getId?: ChartAccessor<Datum, ID>,
+  getID?: ChartAccessor<Datum, ID>,
   maxIDCodeUnits: number = DEFAULT_MAX_ID_CODE_UNITS,
 ): ChartResult<ID> {
-  const resolved = getId === undefined
+  const resolved = getID === undefined
     ? readField(datum, 'id')
-    : callAccessor(datum, getId, 'Chart identity accessor failed.')
+    : callAccessor(datum, getID, 'Chart identity accessor failed.')
   if (!resolved.ok) return resolved
   if (resolved.value === undefined) {
     return chartFail('construction', 'chart-identity-missing', 'Chart data requires an explicit identity accessor or canonical id field.')

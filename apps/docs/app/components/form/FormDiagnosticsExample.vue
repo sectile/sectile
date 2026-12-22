@@ -15,7 +15,7 @@ const diagnostics = shallowRef<readonly FormCompositionDiagnostic[]>([])
     </template>
     <Example v-model:diagnostics="diagnostics" :connected />
     <template #footer>
-      <output>{{ diagnostics.length ? diagnostics.map(({ fieldId, code }) => `${fieldId}: ${code}`).join(', ') : '구성 오류 없음' }}</output>
+      <output>{{ diagnostics.length ? diagnostics.map(({ fieldID, code }) => `${fieldID}: ${code}`).join(', ') : '구성 오류 없음' }}</output>
     </template>
   </InternalExample>
 </template>

@@ -19,7 +19,7 @@ import {
   type DisclosureController,
 } from '@sectile/dom/disclosure'
 import { Primitive, type PrimitiveAs } from './primitive.js'
-import { useHostId } from './host-provider.js'
+import { useHostID } from './host-provider.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
 import {
   conditionalPresenceProps,
@@ -34,7 +34,7 @@ export interface DisclosureRootProps {
   readonly defaultValue?: boolean
   readonly disabled?: boolean
   readonly?: boolean
-  readonly contentId?: string
+  readonly contentID?: string
   readonly as?: PrimitiveAs
   readonly asChild?: boolean
 }
@@ -61,7 +61,7 @@ export interface DisclosureContentProps extends ConditionalPresenceProps {
 
 interface DisclosureContext {
   readonly slotProps: ComputedRef<DisclosureSlotProps>
-  readonly contentId: string
+  readonly contentID: string
   toggle(): void
   open(): void
 }
@@ -85,7 +85,7 @@ export const DisclosureRoot = defineComponent({
     defaultValue: { type: Boolean, default: false },
     disabled: { type: Boolean, default: false },
     readonly: { type: Boolean, default: false },
-    contentId: { type: String, default: undefined },
+    contentID: { type: String, default: undefined },
     as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' },
     asChild: { type: Boolean, default: false },
   },
@@ -97,8 +97,8 @@ export const DisclosureRoot = defineComponent({
   }>,
   setup(props, { attrs, emit, slots }) {
     const controlled = useControlledStateInvariant('DisclosureRoot', 'modelValue', () => props.modelValue)
-    const generatedId = useHostId()
-    const contentId = props.contentId ?? `sectile-disclosure-${generatedId}`
+    const generatedId = useHostID()
+    const contentID = props.contentID ?? `sectile-disclosure-${generatedId}`
     const controller = shallowRef(createController(
       controlled,
       controlled ? props.modelValue as boolean : props.defaultValue,
@@ -132,7 +132,7 @@ export const DisclosureRoot = defineComponent({
     const open = (): void => {
       if (controller.value.handleEvent('open')) refresh()
     }
-    provide<DisclosureContext>(disclosureContextKey, { slotProps, contentId, toggle, open })
+    provide<DisclosureContext>(disclosureContextKey, { slotProps, contentID, toggle, open })
 
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
       as: props.as,
@@ -165,7 +165,7 @@ export const DisclosureTrigger = defineComponent({
     const attributes = computed(() => getDisclosureTriggerAttributes(
       { open: context.slotProps.value.open },
       {
-        panelID: context.contentId,
+        panelID: context.contentID,
         disabled: context.slotProps.value.disabled,
         readOnly: context.slotProps.value.readonly,
         native: true,
@@ -208,7 +208,7 @@ export const DisclosureContent = defineComponent({
     const presence = useConditionalPresence(active, forcePresent)
     const attributes = computed(() => getDisclosureContentAttributes(
       { open: context.slotProps.value.open },
-      { id: context.contentId, hiddenUntilFound: props.hiddenUntilFound },
+      { id: context.contentID, hiddenUntilFound: props.hiddenUntilFound },
     ))
     useFoundReveal(presence.element, () => props.hiddenUntilFound, context.open, () => context.slotProps.value.open)
     return (): VNodeChild => {

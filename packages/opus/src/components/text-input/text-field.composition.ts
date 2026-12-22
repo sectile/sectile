@@ -12,7 +12,7 @@ export function textIssueMessage(messages: TextInputMessages, issue: IssueArgume
     case 'type-mismatch': {
       // Only a URL field reports its schemes, and its example names one of them.
       const schemes = details.schemes
-      return schemes === undefined ? messages.issueEmail : messages.issueUrl(schemes.includes('https') ? 'https' : schemes[0] ?? 'https')
+      return schemes === undefined ? messages.issueEmail : messages.issueURL(schemes.includes('https') ? 'https' : schemes[0] ?? 'https')
     }
     case 'scheme-not-allowed': return messages.issueScheme(details.schemes ?? [])
     case 'too-short': return messages.issueTooShort(details.minLength ?? 0)

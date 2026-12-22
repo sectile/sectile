@@ -124,7 +124,7 @@ export type FormInteractionValidationTrigger = Exclude<FormValidationTrigger, 's
 export interface FormValidateContext {
   readonly trigger: FormValidationTrigger
   readonly intent: FormValidationIntent
-  readonly changedFieldId: string | null
+  readonly changedFieldID: string | null
   readonly signal: AbortSignal
 }
 
@@ -242,10 +242,10 @@ export type FormFieldPublicProps =
 
 export interface FormFieldSlotProps {
   readonly id: string
-  readonly controlId: string
-  readonly labelId: string
-  readonly descriptionId: string
-  readonly messageId: string
+  readonly controlID: string
+  readonly labelID: string
+  readonly descriptionID: string
+  readonly messageID: string
   readonly describedBy: string
   readonly valid: boolean
   readonly touched: boolean
@@ -255,7 +255,7 @@ export interface FormFieldSlotProps {
   readonly setMeta: (meta: FormFieldMetaInput) => boolean
   readonly replaceIssues: (source: FormIssueSource, issues: readonly FormIssue[]) => boolean
   readonly upsertIssue: (issue: FormIssue) => boolean
-  readonly removeIssue: (issueId: string | number) => boolean
+  readonly removeIssue: (issueID: string | number) => boolean
   readonly clearIssues: (source?: FormIssueSource) => boolean
 }
 
@@ -264,7 +264,7 @@ export interface FormFieldController {
   setMeta(meta: FormFieldMetaInput): boolean
   replaceIssues(source: FormIssueSource, issues: readonly FormIssue[]): boolean
   upsertIssue(issue: FormIssue): boolean
-  removeIssue(issueId: string | number): boolean
+  removeIssue(issueID: string | number): boolean
   clearIssues(source?: FormIssueSource): boolean
 }
 

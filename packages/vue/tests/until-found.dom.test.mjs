@@ -29,7 +29,7 @@ async function find(panel) {
   await nextTick()
 }
 
-const disclosure = (props, content = {}) => h(DisclosureRoot, { contentId: 'details', ...props }, {
+const disclosure = (props, content = {}) => h(DisclosureRoot, { contentID: 'details', ...props }, {
   default: () => [h(DisclosureTrigger, null, () => 'Details'), h(DisclosureContent, { hiddenUntilFound: true, ...content }, () => 'Needle')],
 })
 

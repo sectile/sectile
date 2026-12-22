@@ -263,7 +263,7 @@ function collectLayer<ID extends StableID>(
   maxIDCodeUnits: number,
 ): ChartResult<readonly PendingDatum<ID>[]> {
   const output: PendingDatum<ID>[] = []
-  const getId = layer.getId
+  const getID = layer.getID
   if (coordinate.kind === 'radial') {
     if (layer.kind !== 'pie' && layer.kind !== 'donut') return invalidDefinition('Radial coordinates accept only pie and donut layers.')
     const innerRadius = layer.kind === 'pie' ? 0 : layer.innerRadius ?? 0.5
@@ -277,7 +277,7 @@ function collectLayer<ID extends StableID>(
     let total = 0
     for (let index = 0; index < size; index += 1) {
       const datum = data[index]
-      const id = tryResolveChartIdentity(datum, getId, maxIDCodeUnits)
+      const id = tryResolveChartIdentity(datum, getID, maxIDCodeUnits)
       if (!id.ok) return id
       const value = tryResolveChartValue(datum, valueSource)
       if (!value.ok) return value
@@ -308,7 +308,7 @@ function collectLayer<ID extends StableID>(
       ...(getLane !== undefined ? {} : { field: yAxis.field ?? 'lane' }), canonicalField: 'y', kind: 'categorical' } as const
     for (let index = 0; index < size; index += 1) {
       const datum = data[index]
-      const id = tryResolveChartIdentity(datum, getId, maxIDCodeUnits)
+      const id = tryResolveChartIdentity(datum, getID, maxIDCodeUnits)
       if (!id.ok) return id
       const start = tryResolveChartValue(datum, startSource)
       if (!start.ok) return start
@@ -340,7 +340,7 @@ function collectLayer<ID extends StableID>(
     let balance = openingValue
     for (let index = 0; index < size; index += 1) {
       const datum = data[index]
-      const id = tryResolveChartIdentity(datum, getId, maxIDCodeUnits)
+      const id = tryResolveChartIdentity(datum, getID, maxIDCodeUnits)
       if (!id.ok) return id
       const category = tryResolveChartValue(datum, categorySource)
       if (!category.ok) return category
@@ -382,7 +382,7 @@ function collectLayer<ID extends StableID>(
     const upperSource = { ...(getUpper === undefined ? { field: 'upper' } : { getValue: getUpper }), canonicalField: 'y', kind: 'numeric' } as const
     for (let index = 0; index < size; index++) {
       const datum = data[index]
-      const id = tryResolveChartIdentity(datum, getId, maxIDCodeUnits)
+      const id = tryResolveChartIdentity(datum, getID, maxIDCodeUnits)
       if (!id.ok) return id
       const x = tryResolveChartValue(datum, xSource)
       if (!x.ok) return x
@@ -411,7 +411,7 @@ function collectLayer<ID extends StableID>(
     const categories = new Set<ChartAxisValue>()
     for (let index = 0; index < size; index++) {
       const datum = data[index]
-      const id = tryResolveChartIdentity(datum, getId, maxIDCodeUnits)
+      const id = tryResolveChartIdentity(datum, getID, maxIDCodeUnits)
       if (!id.ok) return id
       const category = tryResolveChartValue(datum, source)
       if (!category.ok) return category
@@ -443,7 +443,7 @@ function collectLayer<ID extends StableID>(
     let previous = Number.NEGATIVE_INFINITY
     for (let index = 0; index < size; index++) {
       const datum = data[index]
-      const id = tryResolveChartIdentity(datum, getId, maxIDCodeUnits)
+      const id = tryResolveChartIdentity(datum, getID, maxIDCodeUnits)
       if (!id.ok) return id
       const x = tryResolveChartValue(datum, xSource)
       if (!x.ok) return x
@@ -501,7 +501,7 @@ function collectLayer<ID extends StableID>(
   }
   for (let index = 0; index < size; index += 1) {
     const datum = data[index]
-    const id = tryResolveChartIdentity(datum, getId, maxIDCodeUnits)
+    const id = tryResolveChartIdentity(datum, getID, maxIDCodeUnits)
     if (!id.ok) return id
     const x = tryResolveChartValue(datum, xSource)
     if (!x.ok) return x

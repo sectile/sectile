@@ -4,7 +4,7 @@ import { useDashboardSidebar } from './dashboard-sidebar.context'
 
 defineProps<{ label?: string }>()
 
-const labelId = useId()
+const labelID = useId()
 const sidebar = useDashboardSidebar()
 const collapsed = computed(() => sidebar?.collapsed.value ?? false)
 </script>
@@ -13,10 +13,10 @@ const collapsed = computed(() => sidebar?.collapsed.value ?? false)
   <div>
     <div v-if="label" class="opus-dashboard-nav-group__heading" :data-collapsed="collapsed || undefined">
       <div class="opus-dashboard-nav-group__clip">
-        <h2 :id="labelId" class="opus-dashboard-nav-group__label">{{ label }}</h2>
+        <h2 :id="labelID" class="opus-dashboard-nav-group__label">{{ label }}</h2>
       </div>
     </div>
-    <ul :aria-labelledby="label ? labelId : undefined" class="opus-dashboard-nav-group__items" role="list">
+    <ul :aria-labelledby="label ? labelID : undefined" class="opus-dashboard-nav-group__items" role="list">
       <slot />
     </ul>
   </div>

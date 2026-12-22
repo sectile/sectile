@@ -34,14 +34,14 @@ The `field` values refer to properties on each record. The line layer then names
 
 Every plotted record needs a string or safe-integer ID. When a record already has an `id` field, Sectile uses it automatically. Keep that value unchanged while the record represents the same real item; selection and hover state can then survive a data refresh.
 
-Use `getId`, `getX`, or `getY` only when the required value is nested or computed. For example:
+Use `getID`, `getX`, or `getY` only when the required value is nested or computed. For example:
 
 ```ts
 const layer = {
   kind: 'scatter',
   id: 'service-health',
   data: services,
-  getId: service => service.key,
+  getID: service => service.key,
   getX: service => service.deployments.last30Days,
   getY: service => service.slo.successRate,
   xAxis: 'deployments',

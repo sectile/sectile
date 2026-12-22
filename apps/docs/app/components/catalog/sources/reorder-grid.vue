@@ -25,14 +25,14 @@ const nodes = defineModel<typeof initialNodes>('nodes', { default: () => [...ini
     keyboard-mode="preview"
     v-slot="{ getChildren, interaction, getPreviewState }"
   >
-    <UIReorderGroup parent-id="album" layout="grid" framed :interaction="interaction" :get-preview-state="getPreviewState">
+    <UIReorderGroup parentID="album" layout="grid" framed :interaction="interaction" :get-preview-state="getPreviewState">
       <UIReorderGridItem
         v-for="id in getChildren('album')"
         :key="id"
         :value="id"
         :items="getChildren('album')"
-        parent-id="album"
-        :pointer-source-id="interaction.input === 'pointer' ? interaction.sourceID : null"
+        parentID="album"
+        :pointerSourceID="interaction.input === 'pointer' ? interaction.sourceID : null"
       >
         <figure class="reorder-photo">
           <img :src="photos[id]" alt="" draggable="false" loading="lazy" decoding="async" />

@@ -54,7 +54,7 @@ export interface Issue<ID extends StableID = StableID> {
   readonly id: StableID
   readonly message: string
   readonly source: IssueSource
-  readonly fieldId?: ID
+  readonly fieldID?: ID
   readonly relatedFieldIds?: readonly ID[]
 }
 
@@ -108,7 +108,7 @@ export type Event<ID extends StableID = StableID> =
       readonly issues: readonly Issue<ID>[]
     }
   | { readonly type: 'upsert-field-issue'; readonly id: ID; readonly issue: Issue<ID> }
-  | { readonly type: 'remove-field-issue'; readonly id: ID; readonly issueId: StableID }
+  | { readonly type: 'remove-field-issue'; readonly id: ID; readonly issueID: StableID }
   | { readonly type: 'clear-field-issues'; readonly id: ID; readonly source?: IssueSource }
   | { readonly type: 'reorder-fields'; readonly ids: readonly ID[] }
   | {

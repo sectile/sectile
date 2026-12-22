@@ -10,7 +10,7 @@ const chart = createChartData('pie', {
   ],
   styles: {
     palette: ['#7561a7', '#50869b'],
-    byId: new Map([['email', { slice: { fill: '#bb5681' } }]]),
+    byID: new Map([['email', { slice: { fill: '#bb5681' } }]]),
   },
 })
 </script>

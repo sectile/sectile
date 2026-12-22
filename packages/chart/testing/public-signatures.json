@@ -67,7 +67,7 @@
       "types": "dist/view.d.ts"
     }
   ],
-  "fingerprint": "0e2ad459565a8c202f9713f9cb89dac8449966087b628284143a18bd595e5d49",
+  "fingerprint": "d24c9b6bc28603f7828554c8df1c462dbb469cf59cc09d349fc9499354465ff2",
   "files": [
     {
       "path": "dist/candlestick.d.ts",
@@ -75,7 +75,7 @@
     },
     {
       "path": "dist/contract.d.ts",
-      "sha256": "9cf098d126729540e1c6b84b6c4b7e9fd45af727b22ea64bf1a50c2c42fc59bb"
+      "sha256": "5dba3af91370483068a18ef99059bd6b0365fdbd0917807ae06267600d2869e8"
     },
     {
       "path": "dist/controller.d.ts",

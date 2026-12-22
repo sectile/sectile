@@ -4,7 +4,7 @@ import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { renderedElements } from './rendered.markup.mjs'
 import { koreaTelPolicies as coreKoreaTelPolicies } from '@sectile/core/tel-format'
-import { AppProvider, EmailField, Form, FormField, PasswordField, SearchField, TelField, TextField, UrlField, koMessages, koreaTelPolicies } from '@sectile/opus'
+import { AppProvider, EmailField, Form, FormField, PasswordField, SearchField, TelField, TextField, URLField, koMessages, koreaTelPolicies } from '@sectile/opus'
 
 const renderHTML = (component, props, slots) => renderToString(createSSRApp({ render: () => h(component, props, slots) }))
 const inputOf = html => renderedElements(html).find(element => element.tag === 'input' && element.attrs.get('type') !== 'hidden')
@@ -27,7 +27,7 @@ test('each text field renders its fixed native type, autocomplete and direction'
   const cases = [
     [PasswordField, { autocomplete: 'new-password' }, { type: 'password', autocomplete: 'new-password', dir: undefined }],
     [EmailField, {}, { type: 'email', autocomplete: 'email', dir: 'ltr' }],
-    [UrlField, {}, { type: 'url', autocomplete: undefined, dir: 'ltr' }],
+    [URLField, {}, { type: 'url', autocomplete: undefined, dir: 'ltr' }],
     [TelField, {}, { type: 'tel', autocomplete: 'tel', dir: 'ltr' }],
     [SearchField, {}, { type: 'search', autocomplete: 'off', dir: undefined }],
   ]
@@ -65,7 +65,7 @@ test('only the search field is clearable by default and it can be turned off', a
   assert.equal(await buttons(SearchField, { clearable: false }), 0)
   assert.equal(await buttons(EmailField, {}), 0)
   assert.equal(await buttons(EmailField, { clearable: true }), 1)
-  assert.equal(await buttons(UrlField, { clearable: true }), 1)
+  assert.equal(await buttons(URLField, { clearable: true }), 1)
   assert.equal(await buttons(TelField, { clearable: true }), 1)
 })
 
@@ -85,7 +85,7 @@ test('the search field shows loading as a status without a busy state, and the t
 })
 
 test('inside a form field the fields take the label, the name and the field state without declaring them', async () => {
-  for (const [component, extra] of [[EmailField, {}], [UrlField, {}], [SearchField, {}], [TelField, {}], [PasswordField, { autocomplete: 'current-password' }]]) {
+  for (const [component, extra] of [[EmailField, {}], [URLField, {}], [SearchField, {}], [TelField, {}], [PasswordField, { autocomplete: 'current-password' }]]) {
     const html = await renderHTML(Form, {}, {
       default: () => h(FormField, { name: 'value', label: 'Value', required: true, disabled: true }, { default: () => h(component, extra) }),
     })
@@ -102,7 +102,7 @@ test('inside a form field the fields take the label, the name and the field stat
 
 test('the Korean text field messages cover every field message and call functions with at most three arguments', () => {
   const messages = koMessages.textInput
-  for (const key of ['showPassword', 'searching', 'issueMissing', 'issueEmail', 'issueUrl', 'issueScheme', 'issueTel', 'issueTooShort', 'issueTooLong', 'issuePattern']) {
+  for (const key of ['showPassword', 'searching', 'issueMissing', 'issueEmail', 'issueURL', 'issueScheme', 'issueTel', 'issueTooShort', 'issueTooLong', 'issuePattern']) {
     assert.ok(key in messages, `${key} has a Korean text`)
   }
   assert.match(messages.showPassword(), /[가-힣]/)

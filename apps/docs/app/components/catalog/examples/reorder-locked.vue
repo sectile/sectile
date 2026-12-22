@@ -15,7 +15,7 @@ const nodes = ref<readonly { id: string; parentID: string | null }[]>([
     v-model:nodes="nodes" layout="columns" label="이동 권한이 있는 페이지 영역"
     keyboard-mode="preview" v-slot="{ getChildren, interaction, getPreviewState }"
   >
-    <UIReorderGroup :parent-id="parentID" framed :interaction="interaction" :get-preview-state="getPreviewState">
+    <UIReorderGroup :parentID="parentID" framed :interaction="interaction" :get-preview-state="getPreviewState">
       <UITreeReorderItem
         v-for="id in getChildren(parentID)"
         :key="id"

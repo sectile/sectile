@@ -397,10 +397,10 @@
         "TreeReorderItem",
         "TreeSelect",
         "TreeView",
+        "URLField",
         "UnsortedIcon",
         "UpIcon",
         "UploadIcon",
-        "UrlField",
         "VirtualGrid",
         "VirtualList",
         "VirtualMasonry",
@@ -478,7 +478,7 @@
         "styleColorPairs",
         "styleRoles",
         "styleTokens",
-        "svgToDataUrl",
+        "svgToDataURL",
         "trackGridLayoutStrategy",
         "tryCreateChartFlowController",
         "tryCreateChartHierarchyController",
@@ -1544,7 +1544,7 @@
         "SpinButton",
         "TelField",
         "TextField",
-        "UrlField",
+        "URLField",
         "koreaTelPolicies"
       ],
       "typeBearing": true,
@@ -1556,7 +1556,7 @@
         "SearchField",
         "TelField",
         "TextField",
-        "UrlField"
+        "URLField"
       ],
       "fixtureModes": [
         "side-effect",
@@ -1591,7 +1591,7 @@
       "platform": "browser",
       "runtimeExports": [
         "createTextMatcher",
-        "svgToDataUrl"
+        "svgToDataURL"
       ],
       "typeBearing": true,
       "optionalPeer": null,

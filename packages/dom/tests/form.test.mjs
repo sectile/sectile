@@ -144,7 +144,7 @@ test('an inactive participant under an active Form retains metadata but owns no 
     form = createForm({ form: root, participants: [
       { id: 'email', element: field, semanticControl: input, submissionElements: [input, external], get active() { return available }, focus: () => { focus++; return true } },
       { id: 'sibling', element: sibling },
-    ], onSubmit: () => ({ ok: false, issues: [{ id: 'email-server', source: 'server', fieldId: 'email', message: 'Retained' }] }) })
+    ], onSubmit: () => ({ ok: false, issues: [{ id: 'email-server', source: 'server', fieldID: 'email', message: 'Retained' }] }) })
     input.value = 'accepted'; input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('blur'))
     for (let cycle = 0; cycle < 3; cycle++) {
       input.dispatchEvent(new Event('invalid', { cancelable: true }))
@@ -230,7 +230,7 @@ test('accepted managed submission can settle while Form observation is paused wi
       onSubmit: () => new Promise(done => { resolve = done }), onAnnounceSummary: () => { announcements++ },
     })
     root.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); assert.equal(form.state.submission.status, 'submitting')
-    form.suspend(); resolve({ ok: false, issues: [{ id: 'server-email', fieldId: 'email', message: 'Unavailable', source: 'server' }] })
+    form.suspend(); resolve({ ok: false, issues: [{ id: 'server-email', fieldID: 'email', message: 'Unavailable', source: 'server' }] })
     await Promise.resolve(); await Promise.resolve(); assert.equal(form.state.submission.status, 'failed')
     assert.equal(form.state.allIssues.length, 1); assert.equal(focus, 0); assert.equal(announcements, 0)
     form.resume(); assert.equal(form.state.allIssues.length, 1); assert.equal(focus, 0); assert.equal(announcements, 0)
@@ -492,7 +492,7 @@ test('DOM Form owns async managed submission, duplicate suppression, and server 
       ok: false,
       issues: [{
         id: 'email:taken',
-        fieldId: 'email',
+        fieldID: 'email',
         source: 'form',
         message: 'This email is already registered.',
       }],
@@ -732,7 +732,7 @@ test('DOM Form notifies the subscribers of related fields when the owner of an i
       participants: [{ id: 'related', element: related }],
       onSubmit: () => ({
         ok: false,
-        issues: [{ id: 'conflict', message: 'Conflict.', source: 'server', fieldId: 'owner', relatedFieldIds: ['related'] }],
+        issues: [{ id: 'conflict', message: 'Conflict.', source: 'server', fieldID: 'owner', relatedFieldIds: ['related'] }],
       }),
     })
     const unregisterOwner = form.registerParticipant({ id: 'owner', element: owner })

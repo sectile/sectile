@@ -27,7 +27,7 @@ import { useHostActive } from '../host-provider.js'
 export interface FormContext {
   readonly active: Readonly<ShallowRef<boolean>>
   readonly summary: ShallowRef<HTMLElement | null>
-  readonly summaryId: string
+  readonly summaryID: string
   readonly register: (participant: FormParticipant<string>) => () => void
   readonly setFieldDiagnostic: (owner: object, diagnostic: FormCompositionDiagnostic | null) => void
   readonly registerSummary: () => () => void

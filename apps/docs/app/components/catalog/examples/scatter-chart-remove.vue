@@ -24,7 +24,7 @@ const chart = computed(() => createChartData('scatter', {
     .map(index => ({ id: `run-${index}`, ...run(index) })),
   x: { label: '시작 온도', unit: '°C', domain: { kind: 'numeric', minimum: 15, maximum: 60 } },
   y: { label: '처리 성공률', unit: '%', domain: { kind: 'numeric', minimum: 50, maximum: 100 } },
-  styles: { byId: new Map(outlier(last.value) ? [[`run-${last.value}`, { point: { fill: '#ad4c42' } }] as const] : []) },
+  styles: { byID: new Map(outlier(last.value) ? [[`run-${last.value}`, { point: { fill: '#ad4c42' } }] as const] : []) },
 }))
 
 watchEffect(() => {

@@ -10,8 +10,8 @@ const layout = ref<'list' | 'grid'>('list')
 <template>
   <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
-      <InternalExampleControl v-slot="{ labelId }" label="보기">
-        <UISelect :model-value="layout" :options="layouts" size="sm" :aria-labelledby="labelId"
+      <InternalExampleControl v-slot="{ labelID }" label="보기">
+        <UISelect :model-value="layout" :options="layouts" size="sm" :aria-labelledby="labelID"
           @update:model-value="layout = $event === 'grid' ? 'grid' : 'list'" />
       </InternalExampleControl>
     </template>

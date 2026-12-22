@@ -41,7 +41,7 @@ export interface ComboboxRootProps extends Omit<PositionOptions, 'arrowPadding'>
   readonly anchor?: ComboboxAnchor
   readonly presentation?: ComboboxPresentation
   /** DOM option IDs; logical item values remain unchanged. */
-  readonly itemId?: (id: string) => string
+  readonly itemID?: (id: string) => string
   /** Currently rendered IDs; undefined preserves complete-list publication. */
   readonly renderedItems?: readonly string[] | undefined
   readonly policies?: ComboboxPolicies<string>
@@ -93,7 +93,7 @@ export const ComboboxRoot = /* @__PURE__ */ defineComponent({
     disabled: { type: Boolean, default: false }, readonly: { type: Boolean, default: false }, label: { type: String, default: undefined },
     ...positionProps, presentation: { type: String as PropType<ComboboxPresentation>, default: 'popup' },
     anchor: { type: String as PropType<ComboboxAnchor>, default: 'input' },
-    itemId: Function as PropType<(id: string) => string>,
+    itemID: Function as PropType<(id: string) => string>,
     renderedItems: { type: Array as PropType<readonly string[] | undefined>, default: undefined },
     align: { ...positionProps.align, default: 'start' },
     policies: { type: Object as PropType<ComboboxPolicies<string>>, default: undefined },
@@ -245,7 +245,7 @@ export const ComboboxRoot = /* @__PURE__ */ defineComponent({
         ...(controlled.open ? { open: props.open as boolean } : { defaultOpen: localOpen.value }),
         disabled: flags.value.disabled, readOnly: flags.value.readonly,
         presentation: props.presentation, anchor: props.anchor, ...readPositionOptions(props),
-        ...(props.itemId === undefined ? {} : { getItemElementID: props.itemId }),
+        ...(props.itemID === undefined ? {} : { getItemElementID: props.itemID }),
         isItemRendered: id => renderedItems.value?.has(id) ?? true,
         onValueChange: ({ value }) => { localValue.value = value; emit('update:modelValue', value) },
         onInputStateChange: ({ value }) => {
@@ -349,7 +349,7 @@ export const ComboboxRoot = /* @__PURE__ */ defineComponent({
     watch(() => props.items, (items, previousItems) => {
       if (!sameComboboxItems(items, previousItems)) requestConnect()
     })
-    watch([() => flags.value.disabled, () => flags.value.readonly, () => props.label, () => props.presentation, () => props.anchor, () => props.itemId, ...positionSources(props)], requestConnect)
+    watch([() => flags.value.disabled, () => flags.value.readonly, () => props.label, () => props.presentation, () => props.anchor, () => props.itemID, ...positionSources(props)], requestConnect)
     watch(renderedItems, () => {
       if (connection.value?.getActive()) connection.value.setInputAttributes(props.label)
     }, { flush: 'post' })

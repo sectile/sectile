@@ -16,5 +16,5 @@ const months = [
 
 <template>
   <UIBarChart label="월별 채널별 주문 건수" :data="months" category="month" :series="channels" placement="grouped"
-    :get-id="row => row.month" :value-axis="{ label: '주문 수', unit: '건', domain: { kind: 'numeric', minimum: 0, maximum: 1200 }, ticks: 5 }" />
+    :getID="row => row.month" :value-axis="{ label: '주문 수', unit: '건', domain: { kind: 'numeric', minimum: 0, maximum: 1200 }, ticks: 5 }" />
 </template>

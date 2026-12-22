@@ -55,7 +55,7 @@ function editTempo(rowID: string) {
           <DataGrid.Cell column="title">{{ row.cells.title }}</DataGrid.Cell>
           <DataGrid.Cell v-slot="{ cellState, cellError, errorID }" column="bpm" data-opus-tabular-align="end" data-opus-tabular-numeric>
             <UITabularNumberEditor column="bpm" integer :min="0" :aria-label="`${row.cells.title} 템포`" />
-            <UITabularEditTrigger :error="cellError" :error-id="errorID" :aria-label="`${row.cells.title} 템포 편집, 현재 ${row.cells.bpm}bpm`" @click="editTempo(row.id)">
+            <UITabularEditTrigger :error="cellError" :errorID="errorID" :aria-label="`${row.cells.title} 템포 편집, 현재 ${row.cells.bpm}bpm`" @click="editTempo(row.id)">
               {{ row.cells.bpm }}bpm{{ cellState === 'saving' ? ' (저장 중)' : '' }}
             </UITabularEditTrigger>
           </DataGrid.Cell>

@@ -28,8 +28,8 @@ const issueLabels: Readonly<Record<string, string>> = {
 <template>
   <InternalExample v-bind="$attrs as { id: string; title: string }" preview-inline-size="26rem">
     <template #header>
-      <InternalExampleControl v-slot="{ labelId }" label="schemes">
-        <UISelect v-model="choice" :options="choices" size="sm" :aria-labelledby="labelId" />
+      <InternalExampleControl v-slot="{ labelID }" label="schemes">
+        <UISelect v-model="choice" :options="choices" size="sm" :aria-labelledby="labelID" />
       </InternalExampleControl>
     </template>
     <Example v-model:issue="issue" v-model:result="result" :schemes />

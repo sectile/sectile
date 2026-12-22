@@ -255,12 +255,12 @@
         "TreeViewGroup",
         "TreeViewItem",
         "TreeViewRoot",
-        "UrlField",
+        "URLField",
         "WindowSplitterHandle",
         "WindowSplitterPane",
         "WindowSplitterRoot",
         "useHostDirection",
-        "useHostId",
+        "useHostID",
         "useHostPortalTarget",
         "useToast"
       ],
@@ -877,7 +877,7 @@
         "provideHostPortal",
         "useHostActive",
         "useHostDirection",
-        "useHostId",
+        "useHostID",
         "useHostLayer",
         "useHostLayerParent",
         "useHostPopup",
@@ -2199,11 +2199,11 @@
       "classification": "named-subpath",
       "platform": "browser",
       "runtimeExports": [
-        "UrlField"
+        "URLField"
       ],
       "typeBearing": true,
       "optionalPeer": null,
-      "rootEquivalentExport": "UrlField",
+      "rootEquivalentExport": "URLField",
       "fixtureModes": [
         "side-effect",
         "named",

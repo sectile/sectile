@@ -19,7 +19,7 @@ import {
   useTabsRootContext,
   type TabsRootContext,
 } from './internal/tabs-context.js'
-import { useHostDirection, useHostId } from './host-provider.js'
+import { useHostDirection, useHostID } from './host-provider.js'
 import { reconcileCollectionState, sameIDs } from './internal/collection.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
 import { useNextTickTask } from './internal/scheduled-task.js'
@@ -74,7 +74,7 @@ export const TabsRoot = defineComponent({
   slots: Object as SlotsType<{ default: (props: TabsRootSlotProps) => VNodeChild }>,
   setup(props, { attrs, emit, slots }) {
     const controlled = useControlledStateInvariant('TabsRoot', 'modelValue', () => props.modelValue)
-    const instanceID = useHostId()
+    const instanceID = useHostID()
     const direction = useHostDirection()
     const rootElement = shallowRef<HTMLElement | null>(null)
     // A wrapper that builds its props in each render passes equal arrays; only a changed list makes a new collection.

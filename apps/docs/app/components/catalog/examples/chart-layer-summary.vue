@@ -15,8 +15,8 @@ const signed = new Intl.NumberFormat('ko-KR', { signDisplay: 'exceptZero' })
 <template>
   <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
-      <InternalExampleControl v-slot="{ labelId }" label="비교 주차">
-        <UISelect v-model="selected" size="sm" :aria-labelledby="labelId" :options />
+      <InternalExampleControl v-slot="{ labelID }" label="비교 주차">
+        <UISelect v-model="selected" size="sm" :aria-labelledby="labelID" :options />
       </InternalExampleControl>
     </template>
     <Example :reference />

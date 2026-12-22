@@ -23,7 +23,7 @@ import {
 } from '@sectile/dom/accordion'
 import { stableIDToken } from '@sectile/dom/identity'
 import { Primitive, type PrimitiveAs } from './primitive.js'
-import { useHostId } from './host-provider.js'
+import { useHostID } from './host-provider.js'
 import { reconcileCollectionState, sameIDs } from './internal/collection.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
 import { useNextTickTask } from './internal/scheduled-task.js'
@@ -272,7 +272,7 @@ export const AccordionItem = defineComponent({
   }>,
   setup(props, { attrs, slots }) {
     const root = useAccordionRootContext('AccordionItem')
-    const generatedID = useHostId()
+    const generatedID = useHostID()
     const triggerID = `sectile-accordion-trigger-${generatedID}`
     const panelID = `sectile-accordion-panel-${generatedID}`
     const slotProps = computed<AccordionItemSlotProps>(() => Object.freeze({

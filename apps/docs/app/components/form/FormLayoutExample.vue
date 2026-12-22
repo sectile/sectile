@@ -53,12 +53,12 @@ const submitted = ref('')
 <template>
   <InternalExample v-bind="$attrs as { id: string; title: string }" wide :source="source">
     <template #header>
-      <InternalExampleControl v-slot="{ labelId }" label="입력 종류">
-        <UISelect :model-value="group" :options="groups" size="sm" :aria-labelledby="labelId"
+      <InternalExampleControl v-slot="{ labelID }" label="입력 종류">
+        <UISelect :model-value="group" :options="groups" size="sm" :aria-labelledby="labelID"
           @update:model-value="group = $event ?? 'text'" />
       </InternalExampleControl>
-      <InternalExampleControl v-slot="{ labelId }" label="컨트롤 크기">
-        <UISelect v-model="selectedSize" :options="sizeOptions" size="sm" :aria-labelledby="labelId" />
+      <InternalExampleControl v-slot="{ labelID }" label="컨트롤 크기">
+        <UISelect v-model="selectedSize" :options="sizeOptions" size="sm" :aria-labelledby="labelID" />
       </InternalExampleControl>
       <InternalExampleControl class="form-layout-example__width" label="폼 너비">
         <UISlider

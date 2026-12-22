@@ -29,8 +29,8 @@ const approveHandlers = defineComponentHandlers('Button', {
     <UITransfer
       controlled
       :nodes="nodes"
-      source-id="available"
-      target-id="chosen"
+      sourceID="available"
+      targetID="chosen"
       source-label="사용 가능한 채널"
       target-label="선택한 채널"
       v-bind="transferHandlers"

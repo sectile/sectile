@@ -28,14 +28,14 @@ function describeRows(items: readonly Item[]) {
   return items.map(item => {
     const id = item.id as Item['id']
     const valueSlot = `value-${id}` as const
-    const inputId = item.controlId || `${listId}-${encodeURIComponent(JSON.stringify(id))}`
+    const inputId = item.controlID || `${listId}-${encodeURIComponent(JSON.stringify(id))}`
     const hasInputSlot = item.input && (slots.value || Object.hasOwn(slots, valueSlot))
     return {
       item,
       labelSlot: `label-${id}` as const,
       valueSlot,
       inputId,
-      labelFor: item.controlId || (hasInputSlot ? inputId : undefined),
+      labelFor: item.controlID || (hasInputSlot ? inputId : undefined),
     }
   })
 }

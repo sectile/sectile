@@ -862,7 +862,7 @@ test('a scoped inactive FormField retains registration and pauses its observer b
   try {
     await drain(); const input = host.querySelector('input'), field = host.querySelector('[data-part=field]')
     input.value = 'accepted'; input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('blur')); await drain()
-    controller.upsertIssue({ id: 'retained', source: 'server', fieldId: 'email', message: 'Retained' }); await drain()
+    controller.upsertIssue({ id: 'retained', source: 'server', fieldID: 'email', message: 'Retained' }); await drain()
     for (let cycle = 0; cycle < 3; cycle++) {
       const accepted = controller.state.value; assert.equal(liveObservers.size, 1)
       available.value = false; await drain(); assert.equal(liveObservers.size, 0); assert.equal(field.inert, true)
@@ -1083,11 +1083,11 @@ test('Vue Form selector components honor equality and field isolation', async ()
     await nextTick()
     assert.deepEqual(renders, { form: 0, email: 0, profile: 0 })
 
-    emailController.upsertIssue({ id: 'server-email', message: 'Unavailable', source: 'server', fieldId: 'email' })
+    emailController.upsertIssue({ id: 'server-email', message: 'Unavailable', source: 'server', fieldID: 'email' })
     await nextTick()
     assert.deepEqual(renders, { form: 1, email: 1, profile: 0 })
 
-    emailController.upsertIssue({ id: 'server-email', message: 'Unavailable', source: 'server', fieldId: 'email' })
+    emailController.upsertIssue({ id: 'server-email', message: 'Unavailable', source: 'server', fieldID: 'email' })
     await nextTick()
     assert.deepEqual(renders, { form: 1, email: 1, profile: 0 })
   } finally {
@@ -1909,7 +1909,7 @@ test('unrelated native controls produce a field diagnostic instead of choosing o
   assert.equal(state.fields[0].valid, true)
   assert.equal(state.issues[0].source, 'configuration')
   assert.equal(diagnostics[0].code, 'multiple-native-controls')
-  assert.equal(diagnostics[0].fieldId, 'ambiguous')
+  assert.equal(diagnostics[0].fieldID, 'ambiguous')
   assert.match(host.querySelector('[data-part="summary"]').textContent, /form is unavailable/)
   assert.deepEqual(inputs.map((input) => input.id), ['', ''])
 
@@ -1964,7 +1964,7 @@ test('multiple custom registrations and invalid paths become recoverable field d
     await nextTick()
     await nextTick()
 
-    assert.deepEqual(diagnostics.map(({ fieldId, code }) => [fieldId, code]), [
+    assert.deepEqual(diagnostics.map(({ fieldID, code }) => [fieldID, code]), [
       ['custom-ambiguous', 'multiple-controls'], ['invalid-path', 'invalid-field-path'],
     ])
     assert.equal(state.issues.length, 1)
@@ -2081,7 +2081,7 @@ test('custom control keystrokes refresh only that field value as an input intera
     assert.equal(stepper.textContent, '5')
     assert.equal(state.fields.at(-1).dirty, true)
     assert.deepEqual(state.fields.map(({ id }) => id), [...Array.from({ length: 20 }, (_, index) => `native-${index}`), 'stepper'])
-    assert.deepEqual(contexts.map(({ trigger, intent, changedFieldId }) => [trigger, intent, changedFieldId]),
+    assert.deepEqual(contexts.map(({ trigger, intent, changedFieldID }) => [trigger, intent, changedFieldID]),
       Array.from({ length: 5 }, () => ['input', 'interaction', 'stepper']))
   } finally { delete host.querySelector('form')?.contains; app.unmount(); host.remove() }
 })

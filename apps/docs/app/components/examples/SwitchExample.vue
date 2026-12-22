@@ -18,8 +18,8 @@ const disabled = ref(false)
   <InternalExample id="switch-example" title="불리언 상태 전환"
     description="스위치를 조작하면 연결한 상태가 갱신됩니다. 크기, 읽기 전용, 비활성 설정을 바꿔 표시와 동작을 확인할 수 있습니다." :source="source">
     <template #header>
-      <InternalExampleControl v-slot="{ labelId }" label="size">
-        <UISelect v-model="size" :options="options" size="sm" :aria-labelledby="labelId" />
+      <InternalExampleControl v-slot="{ labelID }" label="size">
+        <UISelect v-model="size" :options="options" size="sm" :aria-labelledby="labelID" />
       </InternalExampleControl>
       <UISwitch v-model="readonly" size="sm" label="readonly" />
       <UISwitch v-model="disabled" size="sm" label="disabled" />

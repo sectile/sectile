@@ -26,7 +26,7 @@ const { createApp, h, nextTick, ref } = await import('vue')
 const { PasswordFieldInput, PasswordFieldRoot, PasswordFieldToggle } = await import('../.verification-dist/password-field.js')
 const { SearchField } = await import('../.verification-dist/search-field.js')
 const { EmailField } = await import('../.verification-dist/email-field.js')
-const { UrlField } = await import('../.verification-dist/url-field.js')
+const { URLField } = await import('../.verification-dist/url-field.js')
 const { TelField } = await import('../.verification-dist/tel-field.js')
 const { FormField, FormRoot } = await import('../.verification-dist/form.js')
 
@@ -150,7 +150,7 @@ test('email field plants the localized message, reports issue changes and clears
 
 test('url field blocks a scheme outside the allow-list and follows a changed list', async () => {
   const schemes = ref(undefined), issues = []
-  const { host, errors, unmount } = await mount(() => h(UrlField, { schemes: schemes.value, 'onIssue-change': issue => issues.push(issue) }))
+  const { host, errors, unmount } = await mount(() => h(URLField, { schemes: schemes.value, 'onIssue-change': issue => issues.push(issue) }))
   try {
     const input = host.querySelector('input'); assert.equal(input.type, 'url')
     // happy-dom accepts only http, https and ftp as URLs; javascript: and data: are covered by the DOM unit test
@@ -218,7 +218,7 @@ test('email, url and tel fields expose clear: the text empties and the committed
   let email, url, tel, locked
   const { host, errors, unmount } = await mount(() => h('div', {}, [
     h(EmailField, { ref: (instance) => { email = instance }, defaultValue: 'name@example.com', 'onUpdate:modelValue': value => emails.push(value) }),
-    h(UrlField, { ref: (instance) => { url = instance }, defaultValue: 'https://example.com' }),
+    h(URLField, { ref: (instance) => { url = instance }, defaultValue: 'https://example.com' }),
     h(TelField, { ref: (instance) => { tel = instance }, defaultValue: '0212345678', name: 'phone', 'onUpdate:modelValue': value => phones.push(value) }),
     h(EmailField, { disabled: true, defaultValue: 'locked@example.com', ref: (instance) => { locked = instance } }),
   ]))
@@ -312,7 +312,7 @@ test('email and url fields follow the required flag that their Form field provid
   const required = ref(true), emailIssues = [], urlIssues = []
   const { host, errors, unmount } = await mount(() => h(FormRoot, {}, { default: () => [
     h(FormField, { name: 'email', required: required.value }, { default: () => h(EmailField, { messages: issue => `ko:${issue}`, 'onIssue-change': issue => emailIssues.push(issue) }) }),
-    h(FormField, { name: 'site', required: required.value }, { default: () => h(UrlField, { messages: issue => `ko:${issue}`, 'onIssue-change': issue => urlIssues.push(issue) }) }),
+    h(FormField, { name: 'site', required: required.value }, { default: () => h(URLField, { messages: issue => `ko:${issue}`, 'onIssue-change': issue => urlIssues.push(issue) }) }),
   ] }))
   try {
     const [email, url] = host.querySelectorAll('input')
@@ -330,7 +330,7 @@ test('an inline schemes array that lists the same schemes keeps the validity con
   const model = ref(''), issues = [], registered = [], prototype = HTMLInputElement.prototype, original = prototype.addEventListener
   prototype.addEventListener = function (name, ...rest) { if (name === 'change') registered.push(name); return original.call(this, name, ...rest) }
   try {
-    const { host, errors, unmount } = await mount(() => h(UrlField, {
+    const { host, errors, unmount } = await mount(() => h(URLField, {
       schemes: ['https'], modelValue: model.value, 'onUpdate:modelValue': value => { model.value = value }, 'onIssue-change': issue => issues.push(issue),
     }))
     try {

@@ -144,10 +144,10 @@ export function firstIssueFocusField<ID extends StableID>(
   let primaryIndex = Number.POSITIVE_INFINITY
   let primaryField: Field<ID> | undefined
   for (const issue of issues) {
-    if (issue.fieldId === undefined) continue
-    const index = store.indexByID.get(issue.fieldId)
+    if (issue.fieldID === undefined) continue
+    const index = store.indexByID.get(issue.fieldID)
     if (index === undefined || index >= primaryIndex) continue
-    const primary = getStoredField(store, issue.fieldId)
+    const primary = getStoredField(store, issue.fieldID)
     if (primary === undefined || primary.valid) continue
     primaryIndex = index
     primaryField = primary

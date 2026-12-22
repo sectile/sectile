@@ -128,14 +128,14 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, 'dragenter'>) {
 <template>
   <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
-      <InternalExampleControl v-slot="{ labelId }" label="샘플 파일">
-        <div class="file-input-events__actions" role="group" :aria-labelledby="labelId">
+      <InternalExampleControl v-slot="{ labelID }" label="샘플 파일">
+        <div class="file-input-events__actions" role="group" :aria-labelledby="labelID">
           <UIButton size="sm" variant="outline" :disabled="!canUseSamples" @click="input?.selectFiles([sampleFile()])">샘플 파일 선택</UIButton>
           <UIButton size="sm" variant="outline" :disabled="!canUseSamples" @click="selectLargeSample">용량 초과 파일 선택</UIButton>
         </div>
       </InternalExampleControl>
-      <InternalExampleControl v-slot="{ labelId }" label="샘플 드래그">
-        <div class="file-input-events__actions" role="group" :aria-labelledby="labelId">
+      <InternalExampleControl v-slot="{ labelID }" label="샘플 드래그">
+        <div class="file-input-events__actions" role="group" :aria-labelledby="labelID">
           <UIButton size="sm" variant="outline" :disabled="!canUseSamples" @click="startSampleDrag">끌어오기</UIButton>
           <UIButton size="sm" variant="outline" :disabled="!sampleDrag" @click="finishSampleDrag('drop')">놓기</UIButton>
           <UIButton size="sm" variant="outline" :disabled="!sampleDrag" @click="finishSampleDrag('dragleave')">벗어나기</UIButton>

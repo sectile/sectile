@@ -18,7 +18,7 @@ import {visuallyHiddenInputStyle} from './input/native-input.js'
 export type {TransferSide,TransferMoveProposal,TransferControllerPolicies,TransferTypeaheadOptions} from '@sectile/dom/transfer'
 export interface TransferPartProps {readonly as?:PrimitiveAs;readonly asChild?:boolean}
 export interface TransferRootProps<ID extends string=string> extends TransferPartProps {
-  readonly nodes:readonly TreeNodeInput<ID>[];readonly sourceId:NoInfer<ID>;readonly targetId:NoInfer<ID>;readonly controlled?:boolean
+  readonly nodes:readonly TreeNodeInput<ID>[];readonly sourceID:NoInfer<ID>;readonly targetID:NoInfer<ID>;readonly controlled?:boolean
   readonly sourceValue?:readonly NoInfer<ID>[];readonly defaultSourceValue?:readonly NoInfer<ID>[]
   readonly targetValue?:readonly NoInfer<ID>[];readonly defaultTargetValue?:readonly NoInfer<ID>[]
   readonly sourceHighlightedValue?:NoInfer<ID>|null;readonly defaultSourceHighlightedValue?:NoInfer<ID>|null
@@ -71,7 +71,7 @@ function createExposure(target:TransferExpose){
 const RootImplementation=/* @__PURE__ */ defineComponent({
   __sectileFormLabelMode:'labelledby',
   name:'SectileTransferRoot',inheritAttrs:false,
-  props:{nodes:{type:Array as PropType<readonly TreeNodeInput<string>[]>,required:true},sourceId:{type:String,required:true},targetId:{type:String,required:true},controlled:{type:Boolean,default:false},
+  props:{nodes:{type:Array as PropType<readonly TreeNodeInput<string>[]>,required:true},sourceID:{type:String,required:true},targetID:{type:String,required:true},controlled:{type:Boolean,default:false},
     sourceValue:{type:Array as PropType<readonly string[]>,default:undefined},defaultSourceValue:{type:Array as PropType<readonly string[]>,default:()=>empty},
     targetValue:{type:Array as PropType<readonly string[]>,default:undefined},defaultTargetValue:{type:Array as PropType<readonly string[]>,default:()=>empty},
     sourceHighlightedValue:{type:String as PropType<string|null>,default:undefined},defaultSourceHighlightedValue:{type:String as PropType<string|null>,default:null},
@@ -117,14 +117,14 @@ const RootImplementation=/* @__PURE__ */ defineComponent({
     const build=(reset=false,replacement?:readonly TreeNodeInput<string>[]):void=>{
       if(!alive)return;const previous=reset?undefined:controller.value?.getSnapshot().state
       const nodes=controlled.membership?props.nodes:replacement??(reset?initial.nodes:previous?.nodes??props.nodes)
-      const prior=previous&&previous.sourceID===props.sourceId&&previous.targetID===props.targetId
+      const prior=previous&&previous.sourceID===props.sourceID&&previous.targetID===props.targetID
         ?unwrap(synchronizeTransferState(previous,{nodes},props.policies)):undefined
       const sourceValue=controlled.sourceValue?props.sourceValue as readonly string[]:prior?.source.selection.selected??initial.sourceValue
       const targetValue=controlled.targetValue?props.targetValue as readonly string[]:prior?.target.selection.selected??initial.targetValue
       const sourceCursor=controlled.sourceCursor?props.sourceHighlightedValue as string|null:prior?prior.source.cursor.current:initial.sourceCursor
       const targetCursor=controlled.targetCursor?props.targetHighlightedValue as string|null:prior?prior.target.cursor.current:initial.targetCursor
       const nextGeneration=generation+1,current=():boolean=>alive&&generation===nextGeneration
-      const next=unwrap(createTransferController({nodes,sourceID:props.sourceId,targetID:props.targetId,controlled:controlled.membership,direction:direction.value,disabled:disabled.value,readOnly:readonly.value,
+      const next=unwrap(createTransferController({nodes,sourceID:props.sourceID,targetID:props.targetID,controlled:controlled.membership,direction:direction.value,disabled:disabled.value,readOnly:readonly.value,
         disabledItems:props.disabledItems,...(props.policies===undefined?{}:{policies:props.policies}),
         typeahead:props.typeahead??{textValue:id=>id},
         source:{...(controlled.sourceValue?{value:sourceValue}:{defaultValue:sourceValue}),...(controlled.sourceCursor?{highlightedValue:sourceCursor}:{defaultHighlightedValue:sourceCursor})},
@@ -169,7 +169,7 @@ const RootImplementation=/* @__PURE__ */ defineComponent({
       try{retire()}finally{try{controller.value?.dispose()}finally{controller.value=undefined;rows.clear();element.value=undefined;sourceRoot.value=undefined;targetRoot.value=undefined;submission.value=undefined}}})
     watch(active,()=>{if(active.value){if(connection)connection.resume();else attach()}else{restore=undefined;connection?.suspend()}},{flush:'post'})
     watch([disabled,readonly],()=>{if(controller.value)unwrap(controller.value.syncInteraction({disabled:disabled.value,readOnly:readonly.value}));connection?.render()})
-    watch([()=>props.sourceId,()=>props.targetId,()=>props.disabledItems,()=>props.policies,()=>props.typeahead,direction],()=>build())
+    watch([()=>props.sourceID,()=>props.targetID,()=>props.disabledItems,()=>props.policies,()=>props.typeahead,direction],()=>build())
     watch([()=>props.nodes,()=>props.sourceValue,()=>props.targetValue,()=>props.sourceHighlightedValue,()=>props.targetHighlightedValue],(next,before)=>{
       if(!alive||!controller.value)return
       if(!controlled.membership&&next[0]!==before[0]){

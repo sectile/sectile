@@ -500,7 +500,7 @@ test('a bar row color takes precedence over its series palette and repaints when
     label: 'Requests',
     data: [{ id: 1, category: 'A', count: 30 }, { id: 2, category: 'B', count: 70 }],
     series: [{ field: 'count' }],
-    styles: { palette: ['#385999'], byId: new Map([[2, { bar: { fill: '#b66629' } }]]) },
+    styles: { palette: ['#385999'], byID: new Map([[2, { bar: { fill: '#b66629' } }]]) },
   }, () => 'category', () => 'bar')
   const points = series.layers.value[0].data.map(({ id, axis, value }) => ({ id, x: axis, y: value }))
   const [frame] = projections(t, definition('bar', { scale: 'categorical' }, points))
@@ -531,7 +531,7 @@ test('mark styles override widths, line dashes and point shapes through one char
       line: { stroke: '#8a5426', width: 4, dash: [7, 5] },
       point: { shape: 'diamond' },
     }]]),
-    byId: new Map([['orders-b', { bar: { cornerRadius: 0 } }]]),
+    byID: new Map([['orders-b', { bar: { cornerRadius: 0 } }]]),
   })
   const canvas = canvasRenderer(t, { controller, chartStyles: () => settings })
   canvas.renderer.render(projection.value)
@@ -560,7 +560,7 @@ test('an individual scatter accent keeps runs of points with a shared fill batch
     Array.from({ length: 128 }, (_, id) => ({ id, x: id, y: 20 + id % 10 }))))
   const styles = chartStylePresentation({
     palette: ['#285f78'],
-    byId: new Map([[64, { point: { fill: '#a75d26' } }]]),
+    byID: new Map([[64, { point: { fill: '#a75d26' } }]]),
   })
   const canvas = canvasRenderer(t, { chartStyles: () => styles })
   canvas.renderer.render(projection)

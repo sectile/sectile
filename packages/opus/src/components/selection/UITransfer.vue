@@ -54,10 +54,10 @@ defineSlots<{
 const root = useTemplateRef<TransferExpose<ID>>('root')
 const { required, editable } = useInputState(props)
 const rootProps = computed(() => {
-  const { sourceLabel, targetLabel, iconFor, nodes, sourceId, targetId, eligible, canMove, size, sourceCapacity, targetCapacity, maxScan, ...optionalProps } = props
+  const { sourceLabel, targetLabel, iconFor, nodes, sourceID, targetID, eligible, canMove, size, sourceCapacity, targetCapacity, maxScan, ...optionalProps } = props
   const capacity = definedProps({ source: sourceCapacity, target: targetCapacity })
   const policies = definedProps({ eligible, canMove, capacity, maxScan })
-  return { ...definedProps(optionalProps), ...(size && controlRecipe({ size }).root), nodes, sourceId, targetId, policies, required: required.value && editable.value }
+  return { ...definedProps(optionalProps), ...(size && controlRecipe({ size }).root), nodes, sourceID, targetID, policies, required: required.value && editable.value }
 })
 const messages = useMessages('selection', selectionMessages)
 const sideLabels = computed(() => ({

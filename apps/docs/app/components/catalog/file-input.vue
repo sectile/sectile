@@ -14,8 +14,8 @@ const clearable = ref(true)
 <template>
   <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
-      <InternalExampleControl v-slot="{ labelId }" label="variant">
-        <UISelect v-model="variant" :options="options" size="sm" :aria-labelledby="labelId" />
+      <InternalExampleControl v-slot="{ labelID }" label="variant">
+        <UISelect v-model="variant" :options="options" size="sm" :aria-labelledby="labelID" />
       </InternalExampleControl>
       <UISwitch variant="outline" v-model="clearable" size="sm" label="clearable" />
     </template>

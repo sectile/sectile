@@ -14,11 +14,11 @@ import { UIDialog } from '../overlay/overlay-panel.composition'
 import { CopiedIcon, CopyIcon, DownIcon, DownloadIcon, UpIcon, WrapLinesIcon } from '../shared/icons'
 import { useMessages } from '../shared/opus.messages'
 
-const { fileId, name, url, downloadUrl, opener } = defineProps<{
-  fileId: string
+const { fileID, name, url, downloadURL, opener } = defineProps<{
+  fileID: string
   name: string
   url: string
-  downloadUrl?: string | undefined
+  downloadURL?: string | undefined
   opener?: HTMLElement | undefined
 }>()
 
@@ -42,7 +42,7 @@ const segments = computed(() => {
   }
 })
 
-watch([open, () => fileId, () => url], ([visible]) => {
+watch([open, () => fileID, () => url], ([visible]) => {
   query.value = ''
   cancel()
   if (visible) void run(url)
@@ -109,7 +109,7 @@ function searchKey(event: KeyboardEvent) {
           <span aria-live="polite">{{ copied ? messages.copied : status === "failed" ? messages.copyAgain : messages.copy }}</span>
         </UIButton>
       </UICopyToClipboard>
-      <UIButton v-if="downloadUrl" variant="outline" size="sm" :icon="DownloadIcon" :href="downloadUrl" :download="name" external>{{ messages.download }}</UIButton>
+      <UIButton v-if="downloadURL" variant="outline" size="sm" :icon="DownloadIcon" :href="downloadURL" :download="name" external>{{ messages.download }}</UIButton>
     </template>
   </UIDialog>
 </template>

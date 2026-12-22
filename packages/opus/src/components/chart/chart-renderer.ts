@@ -107,8 +107,8 @@ function stackedBarJoins(frame: ChartPaintFrame, plot: ChartPlotRect, progress: 
 
     for (let mark = 0; mark < joins.length; mark++) {
       if ((batch.markOpacity?.[mark] ?? 1) <= 0) continue
-      const id = styles?.byId?.size ? paintDatumID(frame, batch, mark) : undefined
-      const opacity = (id === undefined ? undefined : styles?.byId?.get(id)?.bar?.opacity) ?? barStyle?.opacity
+      const id = styles?.byID?.size ? paintDatumID(frame, batch, mark) : undefined
+      const opacity = (id === undefined ? undefined : styles?.byID?.get(id)?.bar?.opacity) ?? barStyle?.opacity
       if (opacity === 0) continue
       const index = mark * CHART_RECTANGLE_STRIDE
       const x = batch.rectangles[index]!
@@ -1035,7 +1035,7 @@ function paintCandles(
   const base = chartMarkStyle(options, 'candle', 'candles')
   const candleAt = (mark: number) => {
     const id = identities[batch.identityIndices[mark]!]!
-    const candle = mergeChartMarkStyle(base, options?.byId?.get(id)?.candle)
+    const candle = mergeChartMarkStyle(base, options?.byID?.get(id)?.candle)
     const strength = opacity * (batch.markOpacity?.[mark] ?? 1) * chartStyleNumber(candle?.opacity, 1, 1)
       * (group && !group.ids.has(id) ? chartGroupRecededOpacity : 1)
     return { candle, strength, color: ink(candle?.fill, candleRises(model, id) ? rise : fall) }
@@ -1396,10 +1396,10 @@ export function createUIChartRenderer(
           ?? (batch.type === 'polygon' && batch.otherIdentityIndices ? emphasisFor(identities[batch.otherIdentityIndices[index]!]) : undefined)
         : undefined
       const color = palette[batch.layerIndex % palette.length]!
-      const datumStyle: PaintMarkStyles | undefined = options?.byId?.size
+      const datumStyle: PaintMarkStyles | undefined = options?.byID?.size
         ? (index: number) => {
           const id = paintDatumID(projection, batch, index)
-          return id === undefined ? undefined : options.byId?.get(id)
+          return id === undefined ? undefined : options.byID?.get(id)
         }
         : undefined
       const pointDatumStyle = appearance.datumKinds?.has('point') ? datumStyle : undefined
@@ -1544,7 +1544,7 @@ export function createUIChartRenderer(
           const radius = chartStyleNumber(rectangle?.cornerRadius, hierarchy ? 8 : interval ? 6 : bar ? (histogram ? 2 : 4) : waterfall ? 4 : box ? 2 : 0)
           const joined = joins?.[mark]
           context.roundRect(x, y, barWidth, barHeight, joined ? joinedBarRadii(radius, joined, horizontalBars) : radius)
-          if (hierarchy) fill = ink(node && options?.byId?.get(node.branch)?.tile?.fill, palette[(node?.colorIndex ?? batch.identityIndices[mark]!) % palette.length]!)
+          if (hierarchy) fill = ink(node && options?.byID?.get(node.branch)?.tile?.fill, palette[(node?.colorIndex ?? batch.identityIndices[mark]!) % palette.length]!)
           fill = ink(rectangle?.fill, fill)
           const emphasis = highlight?.(mark)
           if (box) {

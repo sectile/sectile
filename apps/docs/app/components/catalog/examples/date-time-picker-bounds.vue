@@ -8,8 +8,8 @@ const unit = ref<(typeof units)[number]['value'] | null>('minute')
 <template>
   <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
-      <InternalExampleControl v-slot="{ labelId }" label="시간 선택 단위">
-        <UISelect v-model="unit" :options="units" size="sm" :aria-labelledby="labelId" />
+      <InternalExampleControl v-slot="{ labelID }" label="시간 선택 단위">
+        <UISelect v-model="unit" :options="units" size="sm" :aria-labelledby="labelID" />
       </InternalExampleControl>
     </template>
     <Example :unit />

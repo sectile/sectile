@@ -21,8 +21,8 @@ const striped = ref(true)
       <UISwitch v-model="compact" variant="outline" size="sm" label="촘촘한 행 간격" />
       <UISwitch v-model="striped" variant="outline" size="sm" label="줄무늬" />
       <UISwitch v-model="framed" variant="outline" size="sm" label="바깥 테두리" />
-      <InternalExampleControl v-slot="{ labelId }" label="구분선">
-        <UISelect v-model="lines" :options="lineOptions" :aria-labelledby="labelId" size="sm" />
+      <InternalExampleControl v-slot="{ labelID }" label="구분선">
+        <UISelect v-model="lines" :options="lineOptions" :aria-labelledby="labelID" size="sm" />
       </InternalExampleControl>
     </template>
     <Example :compact :lines :framed :striped />

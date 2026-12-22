@@ -9,7 +9,7 @@ const chart = createChartData('interval', {
   ],
   styles: {
     palette: ['#4086a5'],
-    byId: new Map([['구현', { interval: { fill: '#7959ae' } }], ['검토', { interval: { fill: '#268275' } }]]),
+    byID: new Map([['구현', { interval: { fill: '#7959ae' } }], ['검토', { interval: { fill: '#268275' } }]]),
   },
 })
 </script>

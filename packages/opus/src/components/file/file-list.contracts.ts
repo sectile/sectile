@@ -7,9 +7,9 @@ export interface FileListItem {
   size?: number
   /** ISO 8601 date or timestamp. */
   modifiedAt?: string
-  thumbnailUrl?: string
+  thumbnailURL?: string
   /** Resource to open from the thumbnail. Text resources must be readable by browser fetch. */
-  previewUrl?: string
+  previewURL?: string
   /** A link to the original file or a server-provided attachment. */
-  downloadUrl?: string
+  downloadURL?: string
 }

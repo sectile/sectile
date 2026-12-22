@@ -7,11 +7,11 @@ const options = [
   { value: '60', label: '1시간' },
 ]
 const interval = ref<string | null>('30')
-const triggerId = useId()
+const triggerID = useId()
 </script>
 
 <template>
-  <UISelect :id="triggerId" v-model="interval" label="새로고침 주기" :options="options" clearable>
+  <UISelect :id="triggerID" v-model="interval" label="새로고침 주기" :options="options" clearable>
     <template #value="{ option }">
       <span v-if="option">매 <strong>{{ option.label }}</strong>마다</span>
       <span v-else>주기를 선택하세요</span>

@@ -63,7 +63,7 @@ export type ChartStyles<Kind extends MarkStyleKind = MarkStyleKind, SeriesID ext
   /** Styles for a series field or declared layer ID. */
   readonly bySeries?: ReadonlyMap<SeriesID, Pick<ChartMarkStyles, Kind>>
   /** Styles for a row ID in a data-first chart or a datum ID in a composed chart. */
-  readonly byId?: ReadonlyMap<ChartID, ChartDatumStyles<Kind>>
+  readonly byID?: ReadonlyMap<ChartID, ChartDatumStyles<Kind>>
   readonly axis?: ChartTextStyle
   readonly grid?: ChartLineStyle
   readonly legend?: ChartTextStyle & { readonly swatchRadius?: number }
@@ -114,7 +114,7 @@ export function chartStylePresentation(options?: ChartStyles) {
   }
   if (options) registerMarks(options)
   options?.bySeries?.forEach(marks => registerMarks(marks))
-  options?.byId?.forEach(marks => registerMarks(marks, true))
+  options?.byID?.forEach(marks => registerMarks(marks, true))
   if (options?.axis?.color) style['--opus-chart-label'] = options.axis.color
   const axisSize = pixels(options?.axis?.fontSize)
   if (axisSize) style['--opus-chart-tick-size'] = axisSize
@@ -205,7 +205,7 @@ export function chartMarkStyle<Kind extends MarkStyleKind>(options: ChartStyles 
 export function chartSwatch(index: number, presentation?: ChartStylePresentation, id?: ChartID | null, series?: ChartID, kind?: MarkStyleKind) {
   if (kind) {
     const base = chartMarkStyle(presentation?.options, kind, series)
-    const datum: ChartMarkStyles | undefined = id == null ? undefined : presentation?.options?.byId?.get(id)
+    const datum: ChartMarkStyles | undefined = id == null ? undefined : presentation?.options?.byID?.get(id)
     const mark = mergeChartMarkStyle(base, datum?.[kind])
     const color = (kind === 'line' ? datum?.point?.fill : undefined)
       ?? (mark && 'fill' in mark ? mark.fill : undefined) ?? (mark && 'stroke' in mark ? mark.stroke : undefined)

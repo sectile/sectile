@@ -58,7 +58,7 @@ const overlayControllerDescription = `\`useOverlay()\`가 반환한 컨트롤러
 const listTypeaheadDescription = '목록에 포커스를 두고 항목의 영문 이름을 입력하면 해당 항목으로 이동합니다.'
 
 const chartStylesApi = {
-  description: '차트가 그리는 요소와 축, 보조선, 범례, 툴팁의 외형을 설정합니다. 팔레트는 계열이나 원형 조각 순서로 반복합니다. 테마 기본값에 요소별 옵션을 적용하고 `bySeries`와 `byId`가 지정한 속성을 차례로 덮어씁니다. 계열은 데이터 필드나 선언한 레이어 ID, 항목은 행이나 마크의 ID로 찾습니다. 차트 prop이나 `createChartData`에 전달할 수 있습니다.',
+  description: '차트가 그리는 요소와 축, 보조선, 범례, 툴팁의 외형을 설정합니다. 팔레트는 계열이나 원형 조각 순서로 반복합니다. 테마 기본값에 요소별 옵션을 적용하고 `bySeries`와 `byID`가 지정한 속성을 차례로 덮어씁니다. 계열은 데이터 필드나 선언한 레이어 ID, 항목은 행이나 마크의 ID로 찾습니다. 차트 prop이나 `createChartData`에 전달할 수 있습니다.',
   example: 'chart#chart-mark-styles',
 } satisfies ApiNote
 const searchPlaceholderDescription = '검색어와 선택값이 비어 있을 때 입력에 표시합니다.'
@@ -68,7 +68,7 @@ const cartesianChartApi = {
   data: '축과 모든 계열의 값을 담은 행 배열입니다. 각 계열은 같은 행에서 값을 읽습니다.',
   series: '각 계열의 숫자 필드와 범례에서 사용할 이름을 지정합니다.',
   label: '보조 기술에 전달하는 차트 이름입니다.',
-  'get-id': '행의 고유한 키를 반환합니다. 기본값은 행의 id 또는 배열 인덱스입니다. 행을 추가하거나 순서를 바꿀 때는 고유한 키를 사용하세요.',
+  'get-i-d': '행의 고유한 키를 반환합니다. 기본값은 행의 id 또는 배열 인덱스입니다. 행을 추가하거나 순서를 바꿀 때는 고유한 키를 사용하세요.',
   legend: '계열 이름과 색을 표시합니다. 기본값은 true입니다.',
   grid: '`x`는 세로, `y`는 가로, `both`는 양쪽 보조선을 그립니다. 기본값 `auto`는 주 수치축을 따르며, `none`은 숨깁니다.',
   'format-tick': '축 눈금 텍스트를 바꿉니다. `undefined`를 반환하면 기본 서식을 사용하고 빈 문자열을 반환하면 라벨을 숨깁니다.',
@@ -349,7 +349,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       selector: '제목 대신 추적할 요소의 선택자를 전달합니다. 예를 들어 section[id]처럼 지정하며, levels와 함께 쓸 수 없습니다. 이름은 aria-label, aria-labelledby, 안의 첫 제목, 본문 텍스트 순으로 읽습니다.',
       offset: '스크롤 영역 위쪽이 가려진 높이를 픽셀로 지정합니다. 생략하면 root의 scroll-padding-top을 사용합니다.',
       'track-hash': '주소의 해시가 가리키는 섹션을 화면에 보이는 동안 활성 항목으로 유지합니다.',
-      '#default': 'activeId, headings, scrollToSection을 받습니다. focus를 사용하려면 대상이 포커스 가능해야 합니다.',
+      '#default': 'activeID, headings, scrollToSection을 받습니다. focus를 사용하려면 대상이 포커스 가능해야 합니다.',
       useScrollSpy: '스크립트에서 읽기 위치와 이동 기능을 연결합니다. sectionProgress는 현재 섹션에서 다음 섹션까지의 진행률을 0~1로 제공합니다. visibleRange는 화면에 보이는 구간의 시작과 끝을 섹션 단위로 제공하며, i번째 섹션이 i부터 i + 1까지를 차지합니다.',
     },
   },
@@ -1355,15 +1355,15 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     title: '첨부 파일을 목록과 갤러리로 보기',
     description: '목록과 갤러리 보기에서 썸네일을 누르면 파일을 미리볼 수 있습니다. 사진은 확대해서 보고, 출처 문서는 텍스트로 읽을 수 있습니다.',
     api: {
-      items: { description: '서로 다른 `id`와 파일명 `name`을 전달합니다. 기본적으로 빈 배열이면 목록 영역을 숨깁니다. `size`는 바이트, `modifiedAt`은 ISO 8601 날짜나 타임스탬프입니다. `contentType`은 미리보기 형식을 정하고, `thumbnailUrl`은 썸네일에 사용합니다.', example: 'file-list-dynamic' },
+      items: { description: '서로 다른 `id`와 파일명 `name`을 전달합니다. 기본적으로 빈 배열이면 목록 영역을 숨깁니다. `size`는 바이트, `modifiedAt`은 ISO 8601 날짜나 타임스탬프입니다. `contentType`은 미리보기 형식을 정하고, `thumbnailURL`은 썸네일에 사용합니다.', example: 'file-list-dynamic' },
       layout: { default: 'list', description: '`list`는 한 줄씩, `grid`는 가용 너비에 맞춘 격자로 배치합니다.', example: 'basic-example' },
       label: { default: '파일 목록', description: '보조 기술에 목록의 이름을 전달합니다.' },
       emptyLabel: '파일이 없을 때 표시할 안내 문구를 지정합니다.',
       '#actions': { description: '`item`을 받아 파일별 버튼을 추가합니다. 다운로드 버튼 옆에 표시됩니다.', example: 'file-list-actions' },
       '#metadata': '`item`을 받아 파일 형식, 용량, 수정일 뒤에 표시할 정보를 추가합니다.',
       '#empty': '파일이 없을 때 표시할 콘텐츠입니다. `emptyLabel`보다 우선합니다.',
-      'items[].previewUrl': guideTopic('썸네일을 눌렀을 때 열리는 미리보기 주소입니다. 이미지와 동영상은 Lightbox에서 열립니다. `text/*`, JSON, XML 같은 텍스트 형식은 원문을 팝업에 최대 256 KiB까지 표시합니다. 미리보기 범위에서 검색하거나 본문을 복사할 수 있습니다. 기본으로 원문의 줄을 유지하고, 하단의 줄바꿈 버튼으로 긴 줄을 화면 너비에 맞출 수 있습니다. MIME 타입이 없거나 `application/octet-stream`이면 `.md`, `.txt`, `.csv` 등 확장자로 텍스트 형식을 판별합니다. 다른 출처의 텍스트를 읽으려면 서버에서 CORS를 허용해야 합니다. 그 밖의 형식은 새 탭에서 열립니다.'),
-      'items[].downloadUrl': guideTopic('다운로드 주소입니다. 다른 출처에서 내려받을 때는 서버가 `Content-Disposition: attachment` 응답 헤더를 제공해야 합니다.'),
+      'items[].previewURL': guideTopic('썸네일을 눌렀을 때 열리는 미리보기 주소입니다. 이미지와 동영상은 Lightbox에서 열립니다. `text/*`, JSON, XML 같은 텍스트 형식은 원문을 팝업에 최대 256 KiB까지 표시합니다. 미리보기 범위에서 검색하거나 본문을 복사할 수 있습니다. 기본으로 원문의 줄을 유지하고, 하단의 줄바꿈 버튼으로 긴 줄을 화면 너비에 맞출 수 있습니다. MIME 타입이 없거나 `application/octet-stream`이면 `.md`, `.txt`, `.csv` 등 확장자로 텍스트 형식을 판별합니다. 다른 출처의 텍스트를 읽으려면 서버에서 CORS를 허용해야 합니다. 그 밖의 형식은 새 탭에서 열립니다.'),
+      'items[].downloadURL': guideTopic('다운로드 주소입니다. 다른 출처에서 내려받을 때는 서버가 `Content-Disposition: attachment` 응답 헤더를 제공해야 합니다.'),
     },
     examples: [
       { id: 'file-list-actions', sourceFile: 'file-list-actions', framed: true, title: '파일별 동작 추가하기', description: '`#actions`에 선택 버튼을 넣습니다. 선택한 파일 이름이 예제 아래에 표시됩니다.' },
@@ -1510,15 +1510,15 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     ],
     title: '두 목록 사이에서 항목 이동',
     exampleLinks: {
-      'v-model:nodes': 'transfer-icons', 'source-id': 'transfer-icons', 'target-id': 'transfer-icons',
+      'v-model:nodes': 'transfer-icons', 'source-i-d': 'transfer-icons', 'target-i-d': 'transfer-icons',
       'source-label': 'transfer-selection', 'target-label': 'transfer-selection', 'icon-for': 'transfer-icons',
       '#item': 'transfer-typeahead',
     },
     description: '가운데 화살표는 선택한 항목을, 겹화살표는 해당 목록에서 이동 가능한 모든 항목을 옮깁니다.',
     api: {
       'v-model:nodes': '두 목록의 부모 노드와 이동할 항목을 포함하는 계층 데이터를 연결합니다.',
-      'source-id': '사용 가능한 항목 목록이 참조하는 부모 노드의 ID입니다.',
-      'target-id': '선택한 항목 목록이 참조하는 부모 노드의 ID입니다.',
+      'source-i-d': '사용 가능한 항목 목록이 참조하는 부모 노드의 ID입니다.',
+      'target-i-d': '선택한 항목 목록이 참조하는 부모 노드의 ID입니다.',
       'source-label': '사용 가능한 항목 목록의 제목과 접근성 이름입니다.',
       'target-label': '선택한 항목 목록의 제목과 접근성 이름입니다.',
       'icon-for': { description: '항목 id에 맞는 아이콘을 반환합니다. 항목을 다른 목록으로 옮겨도 같은 아이콘을 사용합니다.', example: 'transfer-icons' },
@@ -2662,7 +2662,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: 'chart-bars', section: 'chart-bar-examples', title: '그룹 막대 차트', description: '같은 범주의 여러 계열을 막대 묶음으로 표시합니다.' },
       { id: 'chart-stacked-bars', section: 'chart-bar-examples', title: '부호에 따라 막대 쌓기', description: '같은 범주에서 양수는 0 위에, 음수는 0 아래에 쌓입니다.' },
       { id: 'chart-conversion-funnel', section: 'chart-bar-examples', title: '전환 퍼널', description: '상품 조회부터 주문 완료까지 각 단계에 도달한 세션 수를 가로 막대로 비교합니다. 툴팁에서 이전 단계 대비 전환율을 읽습니다.' },
-      { id: 'chart-diverging-bar', section: 'chart-bar-examples', title: '증감 막대 차트', description: '양수와 음수를 0 기준선의 양쪽에 표시하고, 비용이 늘어난 항목은 `styles.byId`로 다른 색을 칠합니다.' },
+      { id: 'chart-diverging-bar', section: 'chart-bar-examples', title: '증감 막대 차트', description: '양수와 음수를 0 기준선의 양쪽에 표시하고, 비용이 늘어난 항목은 `styles.byID`로 다른 색을 칠합니다.' },
       { id: 'chart-bar-categories', sourceFile: 'chart-bar-categories', framed: true, section: chartMembershipSection.section, title: '막대 차트의 X축 항목 추가와 삭제', description: '상단에서 표시할 월을 바꾸면 막대와 눈금이 함께 갱신됩니다. 기존 막대도 새 위치로 이동합니다.' },
       { id: 'chart-live-bars', sourceFile: 'chart-live-bars', framed: true, section: 'composition', title: '실시간 막대 누적', description: '집계 추가를 눌러 현재 막대의 누적을 확인합니다. 한 시간대의 집계가 끝나면 다음 시간대의 막대가 나타납니다.' },
       { id: 'chart-live-ranking', sourceFile: 'chart-live-ranking', framed: true, section: 'composition', title: '실시간 가로 막대 순위', description: '다음 시간대를 누르거나 재생하면 접속자 수에 따라 막대의 길이와 순위가 바뀝니다.' },

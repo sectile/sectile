@@ -128,7 +128,7 @@ const positioning = computed(() => {
 
 provide(selectKey, {
   uid,
-  triggerId: computed(() => props.id),
+  triggerID: computed(() => props.id),
   aria: computed(() => definedProps({
     label: props.ariaLabel ?? props.label,
     labelledby: props.ariaLabelledby,

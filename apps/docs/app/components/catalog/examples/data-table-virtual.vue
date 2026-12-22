@@ -41,8 +41,8 @@ const status = ref<InternalTabularStatus>('not-loaded')
 <template>
   <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
-      <InternalExampleControl v-slot="{ labelId }" label="이동할 위치">
-        <UISelect v-model="position" :options="positions" :aria-labelledby="labelId" size="sm" />
+      <InternalExampleControl v-slot="{ labelID }" label="이동할 위치">
+        <UISelect v-model="position" :options="positions" :aria-labelledby="labelID" size="sm" />
       </InternalExampleControl>
       <InternalPreviewControls :harness :empty="false" />
     </template>

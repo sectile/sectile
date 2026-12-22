@@ -55,8 +55,8 @@ const columns = computed(() => columnOptions.find(option => option.value === col
       description="최대 열 수를 바꾸거나 패널을 좁혀 보세요. 배송 안내는 사용 가능한 열을 모두 차지합니다."
       :source="columnsSource">
       <template #header>
-        <InternalExampleControl v-slot="{ labelId }" label="최대 열 수">
-          <UISelect v-model="columnChoice" :options="columnOptions" :aria-labelledby="labelId" :clearable="false" size="sm" />
+        <InternalExampleControl v-slot="{ labelID }" label="최대 열 수">
+          <UISelect v-model="columnChoice" :options="columnOptions" :aria-labelledby="labelID" :clearable="false" size="sm" />
         </InternalExampleControl>
         <UISwitch v-model="narrow" label="좁은 패널" size="sm" variant="outline" />
       </template>

@@ -191,10 +191,10 @@ test('a color channel input name starts with its visible label', async () => {
   const elements = renderedElements(await render(UIColorPicker, { defaultValue: '#4168be' }, () => h(ColorPickerChannels, null, () => [
     channel('R', 'red', { 'aria-label': '빨강' }), channel('G', 'green'), channel('B', 'blue', { 'aria-labelledby': 'custom-blue' }),
   ])))
-  const byId = new Map(elements.filter(({ attrs }) => attrs.has('id')).map(element => [element.attrs.get('id'), element]))
+  const byID = new Map(elements.filter(({ attrs }) => attrs.has('id')).map(element => [element.attrs.get('id'), element]))
   // Follows aria-labelledby, reading a self reference by its aria-label as the accessible name computation does.
   const nameOf = input => input.attrs.get('aria-labelledby').split(' ')
-    .map(id => byId.get(id) === input ? input.attrs.get('aria-label') : byId.get(id).text).join(' ')
+    .map(id => byID.get(id) === input ? input.attrs.get('aria-label') : byID.get(id).text).join(' ')
   const [red, green, blue] = elements.filter(({ attrs }) => attrs.get('data-part') === 'coordinate-input')
   assert.equal(red.parent.tag, 'label')
   assert.equal(nameOf(red), 'R 빨강')

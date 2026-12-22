@@ -34,7 +34,7 @@ import type {
   FormRootComponent,
   FormSubmitEvent,
 } from './form.contracts.js'
-import { provideHostActive, useHostActive, useHostId } from '../host-provider.js'
+import { provideHostActive, useHostActive, useHostID } from '../host-provider.js'
 import { useNextTickTask } from '../internal/scheduled-task.js'
 import {
   type FormSubmissionFailure,
@@ -79,7 +79,7 @@ const FormRootImpl = defineComponent({
     provideHostActive(active)
     const root = shallowRef<HTMLFormElement | null>(null)
     const summary = shallowRef<HTMLElement | null>(null)
-    const summaryId = `${useHostId()}-summary`
+    const summaryID = `${useHostID()}-summary`
     const connection = shallowRef<FormConnection<string> | null>(null)
     const participants = new Map<string, RegisteredParticipant>()
     let resetGeneration = 0
@@ -293,7 +293,7 @@ const FormRootImpl = defineComponent({
     const formContext: FormContext = {
       active,
       summary,
-      summaryId,
+      summaryID,
       register,
       registerSummary,
       setFieldDiagnostic,
@@ -351,7 +351,7 @@ const FormRootImpl = defineComponent({
 export const FormRoot = FormRootImpl as unknown as FormRootComponent
 
 function sameDiagnostic(value: FormCompositionDiagnostic, previous: FormCompositionDiagnostic | undefined): boolean {
-  return previous !== undefined && value.fieldId === previous.fieldId && value.code === previous.code && value.message === previous.message
+  return previous !== undefined && value.fieldID === previous.fieldID && value.code === previous.code && value.message === previous.message
 }
 
 function toFormSubmitEvent(
@@ -396,7 +396,7 @@ function resolveIssueInputs(
       id: issue.id ?? `form-${source}-issue-${index + 1}`,
       message: issue.message,
       source,
-      ...(owner === null ? {} : { fieldId: owner }),
+      ...(owner === null ? {} : { fieldID: owner }),
       ...(related.length === 0 ? {} : { relatedFieldIds: related }),
     })
   }))

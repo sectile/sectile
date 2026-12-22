@@ -9,6 +9,6 @@ export type FormCompositionDiagnosticCode =
 /** Developer-facing details for a mounted FormField that could not compose its control. */
 export interface FormCompositionDiagnostic {
   readonly code: FormCompositionDiagnosticCode
-  readonly fieldId: string
+  readonly fieldID: string
   readonly message: string
 }

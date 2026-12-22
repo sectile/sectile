@@ -23,8 +23,8 @@ const disabled = ref(false)
 <template>
   <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
-      <InternalExampleControl v-slot="{ labelId }" label="length">
-        <UISelect v-model="selectedLength" :options="lengths" size="sm" :aria-labelledby="labelId" />
+      <InternalExampleControl v-slot="{ labelID }" label="length">
+        <UISelect v-model="selectedLength" :options="lengths" size="sm" :aria-labelledby="labelID" />
       </InternalExampleControl>
       <UISwitch variant="outline" v-model="mask" size="sm" label="mask" />
       <UISwitch variant="outline" v-model="readonly" size="sm" label="readonly" />

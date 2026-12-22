@@ -1,7 +1,7 @@
 <script lang="ts">
 export interface DriveRow {
   id: string
-  parentId: string | null
+  parentID: string | null
   depth: number
   name: string
   owner: string
@@ -19,8 +19,8 @@ const { rows } = defineProps<{ rows: readonly DriveRow[] }>()
 const renamed = defineModel<string>('renamed', { default: '' })
 
 const names = reactive(new Map(rows.map(row => [row.id, row.name])))
-const treeRows = computed(() => rows.map(row => ({ id: row.id, parentID: row.parentId, cells: [`${row.id}:name`, `${row.id}:owner`] })))
-const parents = computed(() => new Set(rows.flatMap(row => row.parentId === null ? [] : [row.parentId])))
+const treeRows = computed(() => rows.map(row => ({ id: row.id, parentID: row.parentID, cells: [`${row.id}:name`, `${row.id}:owner`] })))
+const parents = computed(() => new Set(rows.flatMap(row => row.parentID === null ? [] : [row.parentID])))
 
 function read(id: string) {
   const [rowID, column] = id.split(':') as [string, string]
@@ -52,7 +52,7 @@ const startEditing = (id: string) => defineComponentHandlers('TabularEditTrigger
     :get-cell-value="read" :set-cell-value="write" :default-expanded-value="['drive-001']" aria-label="이름을 바꿀 수 있는 드라이브"
   >
     <UITreeGridHeader />
-    <template v-for="folder in rows.filter(row => row.parentId === null)" :key="folder.id">
+    <template v-for="folder in rows.filter(row => row.parentID === null)" :key="folder.id">
       <UITreeGridRow :value="folder.id" :row-index="rows.indexOf(folder) + 1" :level="1" :expandable="parents.has(folder.id)">
         <UITreeGridCell :value="`${folder.id}:name`" :column-index="1">
           <UITreeGridDisclosure v-if="parents.has(folder.id)" as="button" type="button" :for="folder.id" :aria-label="`${names.get(folder.id)} 하위 항목`">
@@ -67,7 +67,7 @@ const startEditing = (id: string) => defineComponentHandlers('TabularEditTrigger
       </UITreeGridRow>
       <UITreeGridGroup v-if="parents.has(folder.id)" :for="folder.id">
         <UITreeGridRow
-          v-for="child in rows.filter(row => row.parentId === folder.id)" :key="child.id"
+          v-for="child in rows.filter(row => row.parentID === folder.id)" :key="child.id"
           :value="child.id" :row-index="rows.indexOf(child) + 1" :level="2"
         >
           <UITreeGridCell :value="`${child.id}:name`" :column-index="1">

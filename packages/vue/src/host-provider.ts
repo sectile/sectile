@@ -28,12 +28,12 @@ import { usePortalMove, type PortalMoveConnection } from './internal/portal-move
 
 export type HostDirection = 'ltr' | 'rtl'
 export type HostPortalTarget = string | HTMLElement
-export type HostIdGenerator = () => string
+export type HostIDGenerator = () => string
 
 export interface HostProviderProps {
   readonly direction?: HostDirection
   readonly portalTarget?: HostPortalTarget
-  readonly createId?: HostIdGenerator
+  readonly createID?: HostIDGenerator
   /** Undefined inherits the parent; null requires managed admission that is not yet available. */
   readonly layerHost?: MaybeRefOrGetter<LayerHostConnection | null | undefined>
   /** Suspend native presentation without changing descendant accepted models. */
@@ -45,7 +45,7 @@ interface HostContext {
   readonly portalTarget: ComputedRef<HostPortalTarget | undefined>
   readonly layerHost: ComputedRef<LayerHostConnection | null | undefined>
   readonly active: ComputedRef<boolean>
-  createId(): string
+  createID(): string
 }
 
 const hostContextKey = Symbol('SectileHost')
@@ -158,7 +158,7 @@ function provideHost(props: { readonly [K in keyof HostProviderProps]?: HostProv
     portalTarget: computed(() => props.portalTarget ?? parent?.portalTarget.value),
     layerHost: computed(() => props.layerHost === undefined ? parent?.layerHost.value : toValue(props.layerHost)),
     active: computed(() => (parent?.active.value ?? true) && (props.active === undefined || toValue(props.active))),
-    createId: () => props.createId?.() ?? parent?.createId() ?? useId(),
+    createID: () => props.createID?.() ?? parent?.createID() ?? useId(),
   })
 }
 
@@ -171,7 +171,7 @@ export const HostProvider = defineComponent({
       type: [String, Object] as PropType<HostPortalTarget>,
       default: undefined,
     },
-    createId: { type: Function as PropType<HostIdGenerator>, default: undefined },
+    createID: { type: Function as PropType<HostIDGenerator>, default: undefined },
     layerHost: { type: [Object, Function] as PropType<MaybeRefOrGetter<LayerHostConnection | null | undefined>>, default: undefined },
     active: { type: [Boolean, Object, Function] as PropType<MaybeRefOrGetter<boolean>>, default: true },
   },
@@ -192,9 +192,9 @@ export function useHostPortalTarget(): ComputedRef<HostPortalTarget | undefined>
   return context?.portalTarget ?? computed(() => undefined)
 }
 
-export function useHostId(): string {
+export function useHostID(): string {
   const context = inject<HostContext | undefined>(hostContextKey, undefined)
-  return context?.createId() ?? useId()
+  return context?.createID() ?? useId()
 }
 
 export function useHostLayer(): ComputedRef<LayerHostConnection | null | undefined> {

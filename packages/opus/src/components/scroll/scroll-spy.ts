@@ -17,10 +17,10 @@ export interface ScrollSpyOptions {
   offset?: number
   /** Hold the section named by the URL hash until it scrolls out of view. */
   trackHash?: MaybeRefOrGetter<boolean>
-  onActiveIdChange?: (change: ScrollSpyActiveIdChange) => void
+  onActiveIDChange?: (change: ScrollSpyActiveIDChange) => void
 }
 
-export interface ScrollSpyActiveIdChange extends StateChange<string | null, 'tracking' | 'target'> {}
+export interface ScrollSpyActiveIDChange extends StateChange<string | null, 'tracking' | 'target'> {}
 
 /** The scrollport's extent in section units: section `i` spans `[i, i + 1)` and the article ends at the section count. */
 export interface ScrollSpyVisibleRange {
@@ -58,7 +58,7 @@ export function useScrollSpy(options: ScrollSpyOptions = {}) {
     else if (targetSeen) target.value = undefined
   })
   const held = computed(() => targetVisible.value && spy.activeHeading.value?.id !== target.value)
-  const activeId = computed(() => held.value ? target.value! : spy.activeHeading.value?.id ?? null)
+  const activeID = computed(() => held.value ? target.value! : spy.activeHeading.value?.id ?? null)
   const sectionProgress = computed(() => held.value ? 0.5 : spy.activeProgress.value)
   const visibleRange = computed((): ScrollSpyVisibleRange | undefined => {
     const snapshot = spy.snapshot.value
@@ -66,8 +66,8 @@ export function useScrollSpy(options: ScrollSpyOptions = {}) {
     return { start: snapshot.start, end: snapshot.end }
   })
 
-  watch(activeId, (current, previous) => {
-    options.onActiveIdChange?.({ previous, current, reason: current !== null && current === target.value ? 'target' : 'tracking' })
+  watch(activeID, (current, previous) => {
+    options.onActiveIDChange?.({ previous, current, reason: current !== null && current === target.value ? 'target' : 'tracking' })
   })
 
   function markTarget(id: string) {
@@ -107,7 +107,7 @@ export function useScrollSpy(options: ScrollSpyOptions = {}) {
   onScopeDispose(() => listen(false))
 
   return {
-    activeId: readonly(activeId),
+    activeID: readonly(activeID),
     sectionProgress: readonly(sectionProgress),
     visibleRange: readonly(visibleRange),
     headings,

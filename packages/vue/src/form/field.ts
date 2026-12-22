@@ -22,7 +22,7 @@ import {
   formFieldContextKey,
   type FormFieldContext,
 } from './form.context.js'
-import { provideHostActive, useHostActive, useHostId } from '../host-provider.js'
+import { provideHostActive, useHostActive, useHostID } from '../host-provider.js'
 import {
   safeEncodeFormFieldPath,
   resolveElement,
@@ -73,7 +73,7 @@ export const FormField = defineComponent({
     const observing = shallowRef(true)
     const active = computed(() => availability.value && observing.value)
     provideHostActive(active)
-    const generatedId = useHostId()
+    const generatedId = useHostID()
     const id = computed(() => props.id ?? `form-field-${generatedId}`)
     const nameKey = computed(() => (
       props.name === undefined ? undefined : safeEncodeFormFieldPath(props.name) ?? undefined
@@ -129,27 +129,27 @@ export const FormField = defineComponent({
         formContext.connection.value?.upsertFieldIssue(id.value, issue) ?? false
       ),
       removeIssue: (
-        issueId: string | number,
-      ): boolean => formContext.connection.value?.removeFieldIssue(id.value, issueId) ?? false,
+        issueID: string | number,
+      ): boolean => formContext.connection.value?.removeFieldIssue(id.value, issueID) ?? false,
       clearIssues: (source?: FormIssueSource): boolean => (
         formContext.connection.value?.clearFieldIssues(id.value, source) ?? false
       ),
     })
     const slotProps = computed<FormFieldSlotProps>(() => {
       const current = fieldState.value
-      const descriptionId = `${id.value}-description`
-      const messageId = `${id.value}-message`
+      const descriptionID = `${id.value}-description`
+      const messageID = `${id.value}-message`
       const relatedIssues = current?.relatedIssues ?? []
-      const describedBy = `${descriptionId} ${messageId}${
-        relatedIssues.length === 0 ? '' : ` ${formContext.summaryId}`
+      const describedBy = `${descriptionID} ${messageID}${
+        relatedIssues.length === 0 ? '' : ` ${formContext.summaryID}`
       }`
       const valid = current?.valid ?? true
       return Object.freeze({
         id: id.value,
-        controlId: effectiveControlId.value,
-        labelId: `${id.value}-label`,
-        descriptionId,
-        messageId,
+        controlID: effectiveControlId.value,
+        labelID: `${id.value}-label`,
+        descriptionID,
+        messageID,
         describedBy,
         valid,
         touched: current?.touched ?? false,
@@ -173,7 +173,7 @@ export const FormField = defineComponent({
       const assign = (attribute: FormMetadataAttribute, value: unknown): void => {
         if (!explicit.has(attribute) && value !== undefined) attributes[attribute] = value
       }
-      if (capabilities.id === true) assign('id', slotProps.value.controlId)
+      if (capabilities.id === true) assign('id', slotProps.value.controlID)
       if (capabilities.name === true) assign('name', nameKey.value)
       if (capabilities.form === true) assign('form', props.form)
       if (capabilities.describedBy === true) {
@@ -181,15 +181,15 @@ export const FormField = defineComponent({
         assign(
           'aria-errormessage',
           slotProps.value.issues.length > 0
-            ? slotProps.value.messageId
+            ? slotProps.value.messageID
             : slotProps.value.relatedIssues.length > 0
-              ? formContext.summaryId
-              : slotProps.value.messageId,
+              ? formContext.summaryID
+              : slotProps.value.messageID,
         )
       }
       if (capabilities.invalid === true && !slotProps.value.valid) assign('aria-invalid', 'true')
       if (capabilities.labelledBy === true && labelMode.value === 'labelledby') {
-        assign('aria-labelledby', slotProps.value.labelId)
+        assign('aria-labelledby', slotProps.value.labelID)
       }
       if (capabilities.required === true && required) assign('required', true)
       else if (labelMode.value !== 'for' && required) assign('aria-required', 'true')
@@ -307,7 +307,7 @@ export const FormField = defineComponent({
           }
         }
       }
-      formContext.setFieldDiagnostic(diagnosticOwner, problem === null ? null : Object.freeze({ ...problem, fieldId: id.value }))
+      formContext.setFieldDiagnostic(diagnosticOwner, problem === null ? null : Object.freeze({ ...problem, fieldID: id.value }))
     }
 
     const refreshParticipantTargets = (): void => {

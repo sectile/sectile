@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UrlField, type UrlFieldIssue, type UrlFieldProps } from '@sectile/vue/url-field'
+import { URLField, type URLFieldIssue, type URLFieldProps } from '@sectile/vue/url-field'
 import { useTemplateRef, type Component } from 'vue'
 import type { ClearableProps } from '../clear/clearable'
 import { definedProps, useInputState, type FormControlProps } from '../shared/control.attributes'
@@ -15,7 +15,7 @@ defineSlots<{
 }>()
 
 const { size = 'md', variant = 'outline', disabled = undefined, readonly = undefined, required = undefined, clearable, clearLabel, label, icon, ...fieldProps } = defineProps<
-  Omit<UrlFieldProps, 'name' | 'form' | 'required' | 'disabled' | 'readonly' | 'messages'> & FormControlProps & ClearableProps & {
+  Omit<URLFieldProps, 'name' | 'form' | 'required' | 'disabled' | 'readonly' | 'messages'> & FormControlProps & ClearableProps & {
     id?: string
     disabled?: boolean | undefined
     readonly?: boolean | undefined
@@ -28,9 +28,9 @@ const { size = 'md', variant = 'outline', disabled = undefined, readonly = undef
 
 const emit = defineEmits<{
   'update:modelValue': [value: string]
-  issueChange: [issue: UrlFieldIssue | null]
+  issueChange: [issue: URLFieldIssue | null]
 }>()
-const control = useTemplateRef<InstanceType<typeof UrlField>>('control')
+const control = useTemplateRef<InstanceType<typeof URLField>>('control')
 const frame = useTemplateRef<InstanceType<typeof UITextFieldFrame>>('frame')
 const messages = useIssueMessages()
 const state = useInputState({ get disabled() { return disabled }, get readonly() { return readonly } })
@@ -57,7 +57,7 @@ function fieldBindings(attrs: Record<string, unknown>) {
     ...definedProps({ ...fieldProps, disabled, readonly, required }),
     'messages': messages.value,
     'onUpdate:modelValue': (next: string) => emit('update:modelValue', next),
-    'onIssueChange': (issue: UrlFieldIssue | null) => emit('issueChange', issue),
+    'onIssueChange': (issue: URLFieldIssue | null) => emit('issueChange', issue),
   }
 }
 </script>
@@ -78,7 +78,7 @@ function fieldBindings(attrs: Record<string, unknown>) {
     @clear="clearFromButton"
   >
     <template v-if="$slots['leading']" #leading><slot name="leading" /></template>
-    <UrlField ref="control" v-bind="fieldBindings($attrs)" class="opus-input__control" @snapshot-change="sync" />
+    <URLField ref="control" v-bind="fieldBindings($attrs)" class="opus-input__control" @snapshot-change="sync" />
     <template v-if="$slots['trailing']" #trailing><slot name="trailing" /></template>
   </UITextFieldFrame>
 </template>

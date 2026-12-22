@@ -18,7 +18,7 @@ export function collectNativeIssues<ID extends StableID>(
     if (control === null) continue
     issues.push(Object.freeze({
       id: `${participant.id}:native`,
-      fieldId: participant.id,
+      fieldID: participant.id,
       message: control.validationMessage?.trim()
         || `${readParticipantName(participant) ?? participant.id} is invalid.`,
       source: 'native',
@@ -39,7 +39,7 @@ export function mapValidationIssues<ID extends StableID>(
       id: `${source}:${owner ?? 'form'}:${index}`,
       message: issue.message,
       source,
-      ...(owner === null ? {} : { fieldId: owner }),
+      ...(owner === null ? {} : { fieldID: owner }),
       ...(relatedFieldIds.length === 0 ? {} : { relatedFieldIds }),
     })
   }))

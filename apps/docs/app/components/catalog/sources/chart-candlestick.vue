@@ -91,7 +91,7 @@ function accessiblePriceLabel(id: string | number) {
           <UIChartAxisView :trailing="recentWindow" :minimum-span="4 * day" update="follow-end" />
         </UIChartXAxis>
         <UIChartYAxis id="price" scale="linear" :domain="priceDomain" :ticks="6" label="가격" />
-        <UIChartCandlestick id="prices" label="가격" :data="prices" :get-id="price => String(price.date)" x-axis="date" y-axis="price" />
+        <UIChartCandlestick id="prices" label="가격" :data="prices" :getID="price => String(price.date)" x-axis="date" y-axis="price" />
         <UIChartExternalViewControls />
       </UIChartCartesian>
       <UIChartPlot><UIChartRenderer /></UIChartPlot>

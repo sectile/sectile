@@ -21,7 +21,7 @@ export interface InternalDriveNode {
 }
 
 export interface InternalDriveRow extends Omit<InternalDriveNode, 'children'> {
-  readonly parentId: string | null
+  readonly parentID: string | null
   readonly depth: number
 }
 
@@ -106,9 +106,9 @@ export function createInternalDriveTree(seed = 1213): readonly InternalDriveNode
 /** The nodes in display order (a folder before its contents) with their parent and depth, as a tree table lists them. */
 export function flattenInternalDriveTree(roots: readonly InternalDriveNode[]): readonly InternalDriveRow[] {
   const rows: InternalDriveRow[] = []
-  const visit = (nodes: readonly InternalDriveNode[], parentId: string | null, depth: number) => {
+  const visit = (nodes: readonly InternalDriveNode[], parentID: string | null, depth: number) => {
     for (const { children, ...node } of nodes) {
-      rows.push({ ...node, parentId, depth })
+      rows.push({ ...node, parentID, depth })
       visit(children, node.id, depth + 1)
     }
   }

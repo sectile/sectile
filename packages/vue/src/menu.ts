@@ -20,7 +20,7 @@ import type {
 } from '@sectile/dom/position'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { positionProps, positionSources, readPositionOptions } from './internal/position-options.js'
-import { provideHostLayerParent, useHostDirection, useHostId, useHostLayer } from './host-provider.js'
+import { provideHostLayerParent, useHostDirection, useHostID, useHostLayer } from './host-provider.js'
 import { usePopupPresentation } from './internal/popup-presentation.js'
 import { providePortalMove } from './internal/portal-move.js'
 import {
@@ -177,7 +177,7 @@ function createRoot<
       const runtimeProps = props as unknown as ResolvedRootProps
       const direction = useHostDirection()
       const layerHost = useHostLayer()
-      const baseID = useHostId()
+      const baseID = useHostID()
       const contentID = `sectile-menu-${baseID}-content`
       const triggerID = `sectile-menu-${baseID}-trigger`
       const submenuID = (id: string): string => `sectile-menu-${baseID}-submenu-${stableIDElementToken(id)}`

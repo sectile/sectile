@@ -35,7 +35,7 @@
       "types": "dist/values.d.ts"
     }
   ],
-  "fingerprint": "8a42d80f6b57192852e520005b86d1d880da5fca9d13ef8edd6e909b0cba0724",
+  "fingerprint": "266fb0e7aa4ec9f3a290a5dbe6477b31c25154a87e6fa77c57e320660141fc12",
   "files": [
     {
       "path": "dist/error.d.ts",
@@ -67,7 +67,7 @@
     },
     {
       "path": "dist/internal/state/state.contracts.d.ts",
-      "sha256": "b65c04d5fe857881fe16b1fa59c09a9e26b6adc23054634c601502fc9211768a"
+      "sha256": "f2fc03bd4a0aec3d1f7fd5aa91e8da80b41f5bb5d1ec7f4fdccd46fbb3792874"
     },
     {
       "path": "dist/internal/state/state.query.d.ts",
@@ -83,7 +83,7 @@
     },
     {
       "path": "dist/internal/state/transitions.d.ts",
-      "sha256": "2c4d09963de0378c6557769b712f2f9994bdaf076b3864a63e18e1ac9775c1b0"
+      "sha256": "782ae66aa6ef71e1a8632ab349d3d227c7cc058c1c1e9c052183893303792f62"
     },
     {
       "path": "dist/path.d.ts",

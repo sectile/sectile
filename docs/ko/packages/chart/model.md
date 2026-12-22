@@ -56,14 +56,14 @@ Y 값이 명시적으로 `null`인 곳에서 선을 끊으려면 `missing: 'brea
 
 화면에 그리는 데이터마다 문자열 또는 안전한 정수 ID가 필요합니다. 객체에 `id` 필드가 있으면 Sectile이 자동으로 사용합니다. 같은 실제 항목을 나타내는 동안 ID를 바꾸지 않으면 데이터를 새로 받아도 선택과 가리키기 상태를 유지할 수 있습니다.
 
-필요한 값이 객체 안쪽에 있거나 계산해야 할 때만 `getId`, `getX`, `getY` 같은 함수를 전달합니다.
+필요한 값이 객체 안쪽에 있거나 계산해야 할 때만 `getID`, `getX`, `getY` 같은 함수를 전달합니다.
 
 ```ts
 const layer = {
   kind: 'scatter',
   id: 'service-health',
   data: services,
-  getId: service => service.key,
+  getID: service => service.key,
   getX: service => service.deployments.last30Days,
   getY: service => service.slo.successRate,
   xAxis: 'deployments',

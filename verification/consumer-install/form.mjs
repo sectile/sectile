@@ -194,7 +194,7 @@ async function typeConsumer(directory) {
       id: 'lookup-mismatch',
       message: 'Check both values.',
       source: 'server',
-      fieldId: 'order-number',
+      fieldID: 'order-number',
       relatedFieldIds: ['email'],
     } satisfies FormIssue<string>;
     const state = createFormState({

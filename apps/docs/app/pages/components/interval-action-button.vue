@@ -98,11 +98,11 @@ const variant = ref<string | null>('soft')
         <template #header>
           <UISwitch v-model="iconOnly" variant="outline" size="sm" label="아이콘만 표시" />
           <UISwitch v-model="lineOnly" variant="outline" size="sm" label="진행선만 표시" />
-          <InternalExampleControl v-slot="{ labelId }" label="시작 위치">
-            <UISelect v-model="start" :options="startOptions" size="sm" :aria-labelledby="labelId" />
+          <InternalExampleControl v-slot="{ labelID }" label="시작 위치">
+            <UISelect v-model="start" :options="startOptions" size="sm" :aria-labelledby="labelID" />
           </InternalExampleControl>
-          <InternalExampleControl v-slot="{ labelId }" label="버튼 모양">
-            <UISelect v-model="variant" :options="variantOptions" size="sm" :aria-labelledby="labelId" />
+          <InternalExampleControl v-slot="{ labelID }" label="버튼 모양">
+            <UISelect v-model="variant" :options="variantOptions" size="sm" :aria-labelledby="labelID" />
           </InternalExampleControl>
         </template>
         <AppearanceDemo
@@ -118,11 +118,11 @@ const variant = ref<string | null>('soft')
         description="확인 주기와 버튼 크기를 바꿔 보세요. 남은 시간은 초, 분:초, 시간, 일 단위로 바뀌며 원 안에 맞춰 표시됩니다. 버튼을 누르면 연결 상태를 바로 확인합니다."
         :source="countdownSource">
         <template #header>
-          <InternalExampleControl v-slot="{ labelId }" label="확인 주기">
-            <UISelect v-model="countdownInterval" :options="countdownIntervals" size="sm" :aria-labelledby="labelId" />
+          <InternalExampleControl v-slot="{ labelID }" label="확인 주기">
+            <UISelect v-model="countdownInterval" :options="countdownIntervals" size="sm" :aria-labelledby="labelID" />
           </InternalExampleControl>
-          <InternalExampleControl v-slot="{ labelId }" label="버튼 크기">
-            <UISelect v-model="countdownSize" :options="countdownSizeOptions" size="sm" :aria-labelledby="labelId" />
+          <InternalExampleControl v-slot="{ labelID }" label="버튼 크기">
+            <UISelect v-model="countdownSize" :options="countdownSizeOptions" size="sm" :aria-labelledby="labelID" />
           </InternalExampleControl>
         </template>
         <CountdownDemo

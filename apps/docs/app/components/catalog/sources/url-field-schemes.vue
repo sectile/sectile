@@ -20,7 +20,7 @@ const { bindings: form } = defineFormHandlers({
 <template>
   <UIForm v-bind="form">
     <UIFormField label="온라인 서점 주소" name="link" required>
-      <UIUrlField v-model="link" :schemes @issue-change="issue = $event" />
+      <UIURLField v-model="link" :schemes @issue-change="issue = $event" />
     </UIFormField>
     <UIButton type="submit" size="sm">주소 저장</UIButton>
   </UIForm>

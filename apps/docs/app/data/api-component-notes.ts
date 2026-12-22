@@ -66,7 +66,7 @@ const guideNotes: Readonly<Record<string, Notes>> = {
   combobox: {
     presentation: '입력과 선택 목록의 표시 방식을 지정합니다.',
     'rendered-items': '현재 DOM에 렌더링된 옵션의 식별자 목록을 연결합니다.',
-    'item-id': '옵션의 값에서 DOM id를 생성하는 함수를 지정합니다.',
+    'item-i-d': '옵션의 값에서 DOM id를 생성하는 함수를 지정합니다.',
     '@accept': '사용자가 옵션을 수락하면 그 옵션의 id를 전달합니다.',
   },
   dashboard: {
@@ -97,7 +97,7 @@ const guideNotes: Readonly<Record<string, Notes>> = {
   },
   dialog: panel,
   disclosure: {
-    'content-id': '트리거가 접근성 속성으로 참조할 콘텐츠 영역의 id를 지정합니다.',
+    'content-i-d': '트리거가 접근성 속성으로 참조할 콘텐츠 영역의 id를 지정합니다.',
     flush: '콘텐츠 영역의 기본 안쪽 여백을 제거합니다.',
   },
   drawer: panel,
@@ -153,7 +153,7 @@ const guideNotes: Readonly<Record<string, Notes>> = {
     '@edit-start': '편집을 시작한 셀의 식별자를 전달합니다.',
   },
   'host-provider': {
-    'create-id': '하위 컴포넌트가 사용하는 식별자를 생성할 함수를 지정합니다.',
+    'create-i-d': '하위 컴포넌트가 사용하는 식별자를 생성할 함수를 지정합니다.',
     'layer-host': '하위 오버레이에서 사용할 레이어 호스트를 지정합니다.',
     active: '이 호스트의 하위 컴포넌트가 상호작용할 수 있는 상태인지 지정합니다.',
   },
@@ -168,7 +168,7 @@ const guideNotes: Readonly<Record<string, Notes>> = {
     content: '크기 변화를 관찰할 스크롤 콘텐츠 요소를 지정합니다.',
     '@load-status-change': '불러오기 상태가 바뀌면 이전 상태, 현재 상태, 사유와 방향, 요청 세대, 자동 실행 여부를 받습니다.',
   },
-  'scroll-spy': { '@active-id-change': '활성 섹션이 바뀌면 이전과 현재의 섹션 ID와 사유를 받습니다.' },
+  'scroll-spy': { '@active-i-d-change': '활성 섹션이 바뀌면 이전과 현재의 섹션 ID와 사유를 받습니다.' },
   lightbox: {
     '@update:index': '표시 중인 이미지가 바뀌면 새 인덱스를 전달합니다.',
   },
@@ -219,7 +219,7 @@ const guideNotes: Readonly<Record<string, Notes>> = {
   },
   'radio-group': { '#optionLabel': '라디오 옵션의 레이블을 직접 렌더링합니다.' },
   'scroll-area': {
-    'viewport-id': '스크롤 뷰포트의 DOM id를 지정합니다.',
+    'viewport-i-d': '스크롤 뷰포트의 DOM id를 지정합니다.',
     tabindex: '스크롤 뷰포트의 키보드 <kbd>Tab</kbd> 순서를 지정합니다.',
     refresh: '스크롤 위치와 뷰포트 크기, 경계 상태를 다시 읽습니다.',
     state: '페이드 표시를 계산하는 데 사용할 스크롤 상태를 전달합니다.',

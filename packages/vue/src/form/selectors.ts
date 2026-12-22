@@ -58,8 +58,8 @@ export function useFormFieldController(id: string): FormFieldController {
     upsertIssue: (issue: FormIssue): boolean => (
       context.connection.value?.upsertFieldIssue(id, issue) ?? false
     ),
-    removeIssue: (issueId: string | number): boolean => (
-      context.connection.value?.removeFieldIssue(id, issueId) ?? false
+    removeIssue: (issueID: string | number): boolean => (
+      context.connection.value?.removeFieldIssue(id, issueID) ?? false
     ),
     clearIssues: (source?: FormIssueSource): boolean => (
       context.connection.value?.clearFieldIssues(id, source) ?? false

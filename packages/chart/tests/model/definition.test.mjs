@@ -16,7 +16,7 @@ test('definition replacement resolves source values once and retains geometry on
     ] },
     layers: [{
       id: 'orders', kind: 'bar', xAxis: 'x', yAxis: 'y', data: [{ id: 1, category, total: 4 }],
-      getId: (row) => { reads.id++; return row.id },
+      getID: (row) => { reads.id++; return row.id },
       getX: (row) => { reads.x++; return row.category },
       getY: (row) => { reads.y++; return row.total },
     }],
@@ -275,7 +275,7 @@ test('CHT-08: contains accessor failures and rejects ceilings before observation
       xAxis: 'x',
       yAxis: 'y',
       data: [{ id: 1, x: 0, y: 0 }, { id: 2, x: 1, y: 1 }],
-      getId: (datum) => { calls.identity += 1; return datum.id },
+      getID: (datum) => { calls.identity += 1; return datum.id },
       getX: (datum) => { calls.x += 1; return datum.x },
       getY: (datum) => { calls.y += 1; return datum.y },
     }],
@@ -289,7 +289,7 @@ test('CHT-08: contains accessor failures and rejects ceilings before observation
       id: 'share',
       kind: 'pie',
       data: [{ id: 1, value: 1 }],
-      getId: (datum) => { calls.identity += 1; return datum.id },
+      getID: (datum) => { calls.identity += 1; return datum.id },
       getValue: (datum) => { calls.x += 1; return datum.value },
     }],
   }, { maxLayers: 0 })
@@ -308,7 +308,7 @@ test('CHT-08: contains accessor failures and rejects ceilings before observation
       xAxis: 'x',
       yAxis: 'y',
       data: [{ id: 1, x: 0, y: 0 }, { id: 2, x: 1, y: 1 }],
-      getId: (datum) => { acceptedCalls.identity += 1; return datum.id },
+      getID: (datum) => { acceptedCalls.identity += 1; return datum.id },
     }],
   }, { maxLayers: 1, maxDatums: 2 })
   assert.equal(accepted.ok, true)
@@ -322,7 +322,7 @@ test('CHT-08: contains accessor failures and rejects ceilings before observation
       id: 'share',
       kind: 'pie',
       data: growingData,
-      getId: (datum) => {
+      getID: (datum) => {
         growingDatumCalls += 1
         if (growingDatumCalls < 4) growingData.push({ id: `extra-${growingDatumCalls}`, value: 1 })
         return datum.id
@@ -345,7 +345,7 @@ test('CHT-08: contains accessor failures and rejects ceilings before observation
         id: `late-${index}`,
         kind: 'pie',
         data: [{ id: `late-datum-${index}`, value: 1 }],
-        getId: growLayers,
+        getID: growLayers,
       })
     }
     return datum.id
@@ -354,7 +354,7 @@ test('CHT-08: contains accessor failures and rejects ceilings before observation
     id: 'initial',
     kind: 'pie',
     data: [{ id: 'initial-datum', value: 1 }],
-    getId: growLayers,
+    getID: growLayers,
   })
   const layerGrowth = tryCreateChartDefinition({
     coordinate: { kind: 'radial' },
@@ -372,7 +372,7 @@ test('CHT-08: contains accessor failures and rejects ceilings before observation
       coordinate: { kind: 'radial' },
       layers: [{
         id: 'share', kind: 'pie', data: [{ id: 1, value: 1 }],
-        getId: () => { throw new Error('application accessor failed') },
+        getID: () => { throw new Error('application accessor failed') },
       }],
     })
   })

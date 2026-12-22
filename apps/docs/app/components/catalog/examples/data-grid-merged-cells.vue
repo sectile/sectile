@@ -33,8 +33,8 @@ const notes = {
 <template>
   <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
-      <InternalExampleControl v-slot="{ labelId }" label="접근성 트리">
-        <UISelect v-model="semantics" :options size="sm" :aria-labelledby="labelId" />
+      <InternalExampleControl v-slot="{ labelID }" label="접근성 트리">
+        <UISelect v-model="semantics" :options size="sm" :aria-labelledby="labelID" />
       </InternalExampleControl>
     </template>
     <Example :key="semantics" :resolve :initial-view :query :semantics />

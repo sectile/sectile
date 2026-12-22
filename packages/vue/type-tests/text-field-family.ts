@@ -2,7 +2,7 @@ import { h } from 'vue'
 import { PasswordFieldInput, PasswordFieldRoot, PasswordFieldToggle, type PasswordFieldAutocomplete } from '@sectile/vue/password-field'
 import { SearchField, type SearchFieldExpose, type SearchFieldSearchDetails } from '@sectile/vue/search-field'
 import { EmailField } from '@sectile/vue/email-field'
-import { UrlField } from '@sectile/vue/url-field'
+import { URLField } from '@sectile/vue/url-field'
 import { TelField, koreaTelPolicies, type TelFieldPolicies } from '@sectile/vue/tel-field'
 import type { TelFieldPolicies as RootTelFieldPolicies } from '@sectile/vue'
 import type { TelFieldPolicies as CoreTelFieldPolicies } from '@sectile/core/tel-text'
@@ -30,7 +30,7 @@ type _autocomplete = Assert<Equal<PasswordFieldAutocomplete, 'current-password' 
 type _noPasswordType = Assert<Equal<'type' extends keyof Props<typeof PasswordFieldInput> ? true : false, false>>
 type _noSearchType = Assert<Equal<'type' extends keyof Props<typeof SearchField> ? true : false, false>>
 type _noEmailType = Assert<Equal<'type' extends keyof Props<typeof EmailField> ? true : false, false>>
-type _noUrlType = Assert<Equal<'type' extends keyof Props<typeof UrlField> ? true : false, false>>
+type _noUrlType = Assert<Equal<'type' extends keyof Props<typeof URLField> ? true : false, false>>
 type _noTelType = Assert<Equal<'type' extends keyof Props<typeof TelField> ? true : false, false>>
 
 // Search emits one details object per request.
@@ -42,7 +42,7 @@ void cleared
 
 // Email, url and tel fields expose clear through their instance.
 declare const email: InstanceType<typeof EmailField>
-declare const url: InstanceType<typeof UrlField>
+declare const url: InstanceType<typeof URLField>
 declare const tel: InstanceType<typeof TelField>
 const emailCleared: boolean = email.clear()
 const urlCleared: boolean = url.clear()
@@ -51,9 +51,9 @@ void [emailCleared, urlCleared, telCleared]
 
 // The email and url fields take a message function and report the issue code.
 h(EmailField, { messages: (issue, details) => `${issue}:${details.minLength ?? 0}`, 'onIssue-change': (issue: string | null) => { void issue } })
-h(UrlField, { schemes: ['https'], 'onUpdate:modelValue': (value: string) => { void value } })
+h(URLField, { schemes: ['https'], 'onUpdate:modelValue': (value: string) => { void value } })
 // @ts-expect-error schemes are a list of strings.
-h(UrlField, { schemes: 'https' })
+h(URLField, { schemes: 'https' })
 
 // The tel value is a canonical string or null, and policies take one argument each.
 h(TelField, { modelValue: null, 'onUpdate:modelValue': (value: string | null) => { void value } })

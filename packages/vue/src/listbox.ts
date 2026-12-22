@@ -27,7 +27,7 @@ import { stableIDElementToken } from '@sectile/dom/identity'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { visuallyHiddenInputStyle } from './input/native-input.js'
 import { hiddenSelectSubmissionCapabilities, useCompositeFormControl, useFormSubmissionProps, useFormControlFlags } from './form/control.js'
-import { useHostDirection, useHostId, type HostDirection } from './host-provider.js'
+import { useHostDirection, useHostID, type HostDirection } from './host-provider.js'
 import {
   invalidateItemProjection,
   reconcileCollectionState,
@@ -169,7 +169,7 @@ export const ListboxRoot = defineComponent({
   setup(props, { attrs, emit, slots }) {
     const flags = useFormControlFlags(props)
     const direction = useHostDirection()
-    const instanceID = useHostId()
+    const instanceID = useHostID()
     const itemID = (id: string): string => `sectile-listbox-${instanceID}-option-${stableIDElementToken(id)}`
     const rootElement = shallowRef<HTMLElement | null>(null)
     const submissionElement = shallowRef<HTMLSelectElement | null>(null)

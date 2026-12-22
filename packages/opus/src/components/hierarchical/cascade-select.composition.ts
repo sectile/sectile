@@ -72,7 +72,7 @@ export const CascadeSelectComposition = defineComponent({
   props: { inline: Boolean, size: controlSizeProp, unmountOnExit: Boolean },
   setup(props, { attrs }) {
     const id = useId()
-    const labelId = `${id}-label`
+    const labelID = `${id}-label`
     const valueId = `${id}-value`
     const { required, editable } = useCascadeRequired(attrs)
     const clear = useFieldClear()
@@ -105,7 +105,7 @@ export const CascadeSelectComposition = defineComponent({
       }
 
       const label = (attrs['aria-label'] ?? attrs['label']) as string | undefined
-      const labelledBy = attrs['aria-labelledby'] ?? (label ? labelId : undefined)
+      const labelledBy = attrs['aria-labelledby'] ?? (label ? labelID : undefined)
       return h(CascadeSelectRoot as Component, bindings, {
         default: (state: CascadeSelectRootSlotProps) => [
           h(UICascadeSelectTrigger, {
@@ -116,7 +116,7 @@ export const CascadeSelectComposition = defineComponent({
             ...inputStateAttrs(state.disabled, state.readonly),
           },
             () => [
-              label && h('span', { id: labelId, hidden: true }, String(label)),
+              label && h('span', { id: labelID, hidden: true }, String(label)),
               h(CascadeSelectValue, { id: valueId, placeholder: (placeholder ?? messages.value.selectItem) as string }),
             ]),
           h(CascadePopup, { unmountOnExit: props.unmountOnExit, contentOpen: state.open }, () => renderCascadeColumns(state, labelFor, labels, nodes, selectParts)),

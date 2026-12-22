@@ -33,8 +33,8 @@ const wrap = ref<'none' | 'title' | 'table'>('none')
 <template>
   <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
-      <InternalExampleControl v-slot="{ labelId }" label="긴 글">
-        <UISelect v-model="wrap" :options="options" :aria-labelledby="labelId" size="sm" />
+      <InternalExampleControl v-slot="{ labelID }" label="긴 글">
+        <UISelect v-model="wrap" :options="options" :aria-labelledby="labelID" size="sm" />
       </InternalExampleControl>
     </template>
     <div class="narrow-panel">

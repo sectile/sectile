@@ -107,11 +107,11 @@ for (const [multiline, accept] of [[false, true], [true, true], [false, false]])
 test('inline Combobox shares Dialog dismissal and nested popup ancestry through mode and IME churn', async () => {
   const host = document.createElement('div'); document.body.append(host)
   const presentation = shallowRef('inline'), open = shallowRef(true), nested = shallowRef(false), requests = []; let state
-  const itemId = shallowRef(value => 'first-' + value)
+  const itemID = shallowRef(value => 'first-' + value)
   const drain = async () => { for (let turn = 0; turn < 8; turn++) await nextTick() }
   const app = createApp({ render: () => h(DialogRoot, { open: open.value, autoFocus: false, 'onUpdate:open': value => { requests.push(value); open.value = value } }, {
     default: () => h(DialogContent, { 'data-inline-dialog': '', 'aria-label': 'Commands' }, { default: () => h(ComboboxRoot, {
-      items: [{ id: 'a', label: 'Alpha' }], presentation: presentation.value, itemId: itemId.value, open: true, defaultInputValue: 'a',
+      items: [{ id: 'a', label: 'Alpha' }], presentation: presentation.value, itemID: itemID.value, open: true, defaultInputValue: 'a',
     }, { default: value => { state = value; return [h(ComboboxInput), h(ComboboxContent, { id: 'inline-commands-results' }, { default: () => [h(ComboboxItem, { value: 'a' }),
       h(PopoverRoot, { open: nested.value, position: false, autoFocus: false, 'onUpdate:open': value => { nested.value = value } }, {
         default: () => h(PopoverPortal, { to: document.body }, { default: () => h(PopoverContent, { 'data-inline-nested': '' }) }),
@@ -133,7 +133,7 @@ test('inline Combobox shares Dialog dismissal and nested popup ancestry through 
     input.setSelectionRange(0, input.value.length)
     input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true })); input.value = '한'; input.setSelectionRange(1, 1)
     input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertCompositionText' }))
-    presentation.value = 'popup'; itemId.value = value => 'second-' + value; await drain(); assertOrder(1); assert.equal(panel.style.position, '')
+    presentation.value = 'popup'; itemID.value = value => 'second-' + value; await drain(); assertOrder(1); assert.equal(panel.style.position, '')
     assert.equal(panel.querySelector('[role=option]').id, 'first-a')
     input.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: '한' }))
     await new Promise(resolve => setTimeout(resolve, 0)); await drain()

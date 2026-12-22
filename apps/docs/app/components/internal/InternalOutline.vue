@@ -14,14 +14,14 @@ const renderedHeadings = computed(() => headings.value ?? (initial.value?.path =
 const scroller = useTemplateRef<HTMLDivElement>('scroller')
 const { scrollToElement } = useScrollArea(scroller)
 const entries = useTemplateRef<HTMLDivElement>('entries')
-const contentId = useId()
+const contentID = useId()
 const expanded = ref(false)
 const rail = shallowRef<{
   path: string
   length: number
   segments: Map<string, { start: number; end: number }>
 }>()
-const { activeId, headings: sections, visibleRange, markTarget } = useScrollSpy({ content: () => props.content, selector: headingSelector, trackHash: true })
+const { activeID, headings: sections, visibleRange, markTarget } = useScrollSpy({ content: () => props.content, selector: headingSelector, trackHash: true })
 // The indicator fills the part of the rail whose sections are on screen, from the viewport's top edge to its bottom one.
 const indicatorStyle = computed(() => {
   const range = visibleRange.value
@@ -127,7 +127,7 @@ watch(entries, (element, _previous, onCleanup) => {
 }, { flush: 'post' })
 watch(headings, measureRail, { flush: 'post' })
 
-watch(activeId, () => {
+watch(activeID, () => {
   const viewport = scroller.value
   const link = entries.value?.querySelector<HTMLAnchorElement>('[aria-current="location"]')
   if (!viewport || !link || viewport.scrollHeight <= viewport.clientHeight) return
@@ -145,12 +145,12 @@ watch(activeId, () => {
       <div class="internal-outline__disclosure">
         <div class="internal-outline__toggle">
           <UIButton class="opus-opening-trigger" size="sm" variant="ghost" block
-            :aria-expanded="expanded" :aria-controls="contentId" @click="expanded = !expanded">
+            :aria-expanded="expanded" :aria-controls="contentID" @click="expanded = !expanded">
             이 페이지
             <template #trailing><span class="opus-inset-icon" aria-hidden="true"><ChevronDown class="opus-opening-chevron" /></span></template>
           </UIButton>
         </div>
-        <div :id="contentId" class="internal-outline__content" :data-expanded="expanded || undefined">
+        <div :id="contentID" class="internal-outline__content" :data-expanded="expanded || undefined">
           <div class="internal-outline__clip">
             <div ref="scroller" class="internal-outline__scroller">
               <div ref="entries" class="internal-outline__entries">
@@ -158,7 +158,7 @@ watch(activeId, () => {
                   <path :d="rail.path" class="internal-outline__track" />
                   <path v-if="indicatorStyle" :d="rail.path" class="internal-outline__indicator" :style="indicatorStyle" />
                 </svg>
-                <InternalOutlineLinks :headings="renderedHeadings" :active-id="activeId ?? undefined" @select="onOutlineClick" />
+                <InternalOutlineLinks :headings="renderedHeadings" :activeID="activeID ?? undefined" @select="onOutlineClick" />
               </div>
             </div>
           </div>

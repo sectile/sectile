@@ -49,14 +49,14 @@ const kind = computed({
 
 <template>
   <div class="internal-preview-controls" role="group" aria-label="응답 시뮬레이션">
-    <InternalExampleControl v-slot="{ labelId }" label="응답 시간">
-      <UISelect v-model="delay" :options="delays" size="sm" :aria-labelledby="labelId" />
+    <InternalExampleControl v-slot="{ labelID }" label="응답 시간">
+      <UISelect v-model="delay" :options="delays" size="sm" :aria-labelledby="labelID" />
     </InternalExampleControl>
-    <InternalExampleControl v-slot="{ labelId }" label="실패">
-      <UISelect v-model="failure" :options="failures" size="sm" :aria-labelledby="labelId" />
+    <InternalExampleControl v-slot="{ labelID }" label="실패">
+      <UISelect v-model="failure" :options="failures" size="sm" :aria-labelledby="labelID" />
     </InternalExampleControl>
-    <InternalExampleControl v-slot="{ labelId }" label="오류 종류">
-      <UISelect v-model="kind" :options="kinds" size="sm" :disabled="failure === 'off'" :aria-labelledby="labelId" />
+    <InternalExampleControl v-slot="{ labelID }" label="오류 종류">
+      <UISelect v-model="kind" :options="kinds" size="sm" :disabled="failure === 'off'" :aria-labelledby="labelID" />
     </InternalExampleControl>
     <UISwitch v-if="empty" v-model="harness.settings.empty" label="빈 응답" size="sm" variant="outline" />
     <UIButton size="sm" variant="outline" @click="harness.reset()">설정 초기화</UIButton>

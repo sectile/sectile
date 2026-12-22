@@ -3,7 +3,7 @@ import type { TabularAcceptedViewState, TabularAccessState, TabularColumnState, 
 import { overlayCommittedRows } from '@sectile/tabular/model'
 import { stateOf, type VueProfileController } from './tabular.controller.js'
 import { captureCollectionSlot } from '../internal/collection.js'
-import { useHostId } from '../host-provider.js'
+import { useHostID } from '../host-provider.js'
 
 const NO_ROWS: readonly TabularRow[] = Object.freeze([])
 
@@ -45,7 +45,7 @@ export function provideProfile<State, Event, Command, Connection>(
     accessState: computed(() => stateOf(controller.snapshot.value).accessState),
     connection,
     slots: createProfileSlots(controller),
-    idPrefix: `sectile-tabular-${useHostId()}`,
+    idPrefix: `sectile-tabular-${useHostID()}`,
   })
   const publicContext = Object.freeze({
     controller: context.controller,

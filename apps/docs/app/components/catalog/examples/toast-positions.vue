@@ -8,8 +8,8 @@ const selected = ref<string | null>('bottom-end')
 <template>
   <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
-      <InternalExampleControl v-slot="{ labelId }" label="화면 위치">
-        <UISelect v-model="selected" :options="positions" size="sm" :aria-labelledby="labelId" />
+      <InternalExampleControl v-slot="{ labelID }" label="화면 위치">
+        <UISelect v-model="selected" :options="positions" size="sm" :aria-labelledby="labelID" />
       </InternalExampleControl>
     </template>
     <Example :selected />

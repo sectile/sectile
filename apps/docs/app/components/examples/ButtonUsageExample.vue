@@ -91,20 +91,20 @@ const options = computed(() => ({
 <template>
   <InternalExample :id="topic.id" :title="topic.title" :description="topic.description" :source>
     <template #header>
-      <InternalExampleControl v-if="props.topic === 'label'" v-slot="{ labelId }" label="라벨">
-        <UITextField v-model="label" size="sm" placeholder="문서 저장" :aria-labelledby="labelId" />
+      <InternalExampleControl v-if="props.topic === 'label'" v-slot="{ labelID }" label="라벨">
+        <UITextField v-model="label" size="sm" placeholder="문서 저장" :aria-labelledby="labelID" />
       </InternalExampleControl>
-      <InternalExampleControl v-if="props.topic === 'appearance'" v-slot="{ labelId }" label="variant">
-        <UISelect v-model="variant" :options="variantOptions" size="sm" :aria-labelledby="labelId" />
+      <InternalExampleControl v-if="props.topic === 'appearance'" v-slot="{ labelID }" label="variant">
+        <UISelect v-model="variant" :options="variantOptions" size="sm" :aria-labelledby="labelID" />
       </InternalExampleControl>
-      <InternalExampleControl v-if="props.topic === 'size'" v-slot="{ labelId }" label="size">
-        <UISelect v-model="size" :options="sizeOptions" size="sm" :aria-labelledby="labelId" />
+      <InternalExampleControl v-if="props.topic === 'size'" v-slot="{ labelID }" label="size">
+        <UISelect v-model="size" :options="sizeOptions" size="sm" :aria-labelledby="labelID" />
       </InternalExampleControl>
-      <InternalExampleControl v-if="props.topic === 'icons'" v-slot="{ labelId }" label="icon">
-        <UISelect v-model="leading" :options="iconOptions" size="sm" :aria-labelledby="labelId" />
+      <InternalExampleControl v-if="props.topic === 'icons'" v-slot="{ labelID }" label="icon">
+        <UISelect v-model="leading" :options="iconOptions" size="sm" :aria-labelledby="labelID" />
       </InternalExampleControl>
-      <InternalExampleControl v-if="props.topic === 'icons'" v-slot="{ labelId }" label="trailing-icon">
-        <UISelect v-model="trailing" :options="iconOptions" size="sm" :aria-labelledby="labelId" />
+      <InternalExampleControl v-if="props.topic === 'icons'" v-slot="{ labelID }" label="trailing-icon">
+        <UISelect v-model="trailing" :options="iconOptions" size="sm" :aria-labelledby="labelID" />
       </InternalExampleControl>
       <UISwitch variant="outline" v-if="props.topic === 'loading'" v-model="loading" label="loading" size="sm" />
       <UISwitch variant="outline" v-if="props.topic === 'disabled'" v-model="disabled" label="disabled" size="sm" />

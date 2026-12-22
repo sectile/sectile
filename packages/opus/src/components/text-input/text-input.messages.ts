@@ -36,7 +36,7 @@ export interface TextInputMessages {
    * Shown when a URL field holds text that is not an absolute address; `scheme` is the example scheme. A scheme
    * with an authority (a host after `//`) gets an example address; any other, such as `mailto`, is named only.
    */
-  readonly issueUrl: (scheme: string) => string
+  readonly issueURL: (scheme: string) => string
   /** Shown when a URL field holds an address with a scheme it does not accept. */
   readonly issueScheme: (schemes: readonly string[]) => string
   /** Shown when a tel field holds text that is not a telephone number. */
@@ -65,7 +65,7 @@ export const textInputMessages: TextInputMessages = {
   searching: 'Searching',
   issueMissing: 'Enter a value.',
   issueEmail: 'Enter an email address, for example name@example.com.',
-  issueUrl: scheme => authoritySchemes.has(scheme) ? `Enter a full web address, for example ${scheme}://example.com.` : `Enter a full address that starts with ${scheme}:.`,
+  issueURL: scheme => authoritySchemes.has(scheme) ? `Enter a full web address, for example ${scheme}://example.com.` : `Enter a full address that starts with ${scheme}:.`,
   issueScheme: schemes => `Only ${schemes.join(', ')} addresses are accepted.`,
   issueTel: 'Enter a valid phone number.',
   issueTooShort: min => `Enter at least ${min} characters.`,
@@ -89,7 +89,7 @@ export const textInputMessagesKo: TextInputMessages = {
   searching: '검색하는 중',
   issueMissing: '값을 입력하세요.',
   issueEmail: '이메일 주소 형식으로 입력하세요. 예: name@example.com',
-  issueUrl: scheme => authoritySchemes.has(scheme) ? `${scheme}://로 시작하는 전체 주소를 입력하세요. 예: ${scheme}://example.com` : `${scheme}:로 시작하는 전체 주소를 입력하세요.`,
+  issueURL: scheme => authoritySchemes.has(scheme) ? `${scheme}://로 시작하는 전체 주소를 입력하세요. 예: ${scheme}://example.com` : `${scheme}:로 시작하는 전체 주소를 입력하세요.`,
   issueScheme: schemes => `${schemes.join(', ')} 주소만 입력할 수 있습니다.`,
   issueTel: '전화번호 형식이 올바르지 않습니다.',
   issueTooShort: min => `${min}자 이상 입력하세요.`,

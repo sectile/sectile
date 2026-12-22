@@ -12,5 +12,5 @@ const canMove = (id: string) => id !== '보관용 사본'
 </script>
 
 <template>
-  <UITransfer :nodes="nodes" source-id="available" target-id="selected" :can-move="canMove" />
+  <UITransfer :nodes="nodes" sourceID="available" targetID="selected" :can-move="canMove" />
 </template>

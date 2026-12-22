@@ -130,7 +130,7 @@ const sharedGroups = computed(() => props.shared
 const sharedTarget = computed(() => {
   if (!sharedGroups.value) return
   const id = currentId.value
-  if (mode.value === 'focus') return id == null ? undefined : sharedGroups.value.byId.get(id)
+  if (mode.value === 'focus') return id == null ? undefined : sharedGroups.value.byID.get(id)
   if ((mode.value === 'pointer' || mode.value === 'touch') && pointer.value) {
     return sharedGroups.value.at(pointer.value)
   }

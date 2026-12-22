@@ -17,8 +17,8 @@ const blurOptions = [
 <template>
   <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
-      <InternalExampleControl v-slot="{ labelId }" label="포커스를 잃으면">
-        <UISelect v-model="blur" :options="blurOptions" size="sm" :aria-labelledby="labelId" />
+      <InternalExampleControl v-slot="{ labelID }" label="포커스를 잃으면">
+        <UISelect v-model="blur" :options="blurOptions" size="sm" :aria-labelledby="labelID" />
       </InternalExampleControl>
       <InternalPreviewControls :harness />
     </template>

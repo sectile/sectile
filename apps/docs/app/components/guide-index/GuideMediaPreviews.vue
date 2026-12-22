@@ -9,7 +9,7 @@ import { bees, flowering, pinkFlower, purpleFlowers } from '~/data/lightbox-medi
 defineProps<{ slug: string }>()
 
 const thumbnailByFile: Partial<Record<string, string>> = { flowers: purplePhoto, bees: beePhoto }
-const files = fileListFiles.map(file => ({ ...file, thumbnailUrl: thumbnailByFile[file.id] ?? file.thumbnailUrl }))
+const files = fileListFiles.map(file => ({ ...file, thumbnailURL: thumbnailByFile[file.id] ?? file.thumbnailURL }))
 const media = [
   { ...pinkFlower, thumbnail: pinkPhoto },
   { ...flowering, thumbnail: flowerPoster },

@@ -5,7 +5,7 @@ const count=(values:readonly ('available'|'assigned'|'item')[]):number=>values.l
 const moved=(proposal:TransferMoveProposal<'available'|'assigned'|'item'>):number=>proposal.nodes.length
 </script>
 <template>
-  <TransferRoot :nodes="nodes" source-id="available" target-id="assigned" :typeahead="{ textValue: id => id, maxQueryLength: 16 }" @move="moved">
+  <TransferRoot :nodes="nodes" sourceID="available" targetID="assigned" :typeahead="{ textValue: id => id, maxQueryLength: 16 }" @move="moved">
     <template #default="state">
       {{ count(state.targetItems) }}
       <TransferList side="source" label="Available">
@@ -18,5 +18,5 @@ const moved=(proposal:TransferMoveProposal<'available'|'assigned'|'item'>):numbe
     </template>
   </TransferRoot>
   <!-- @vue-expect-error Pane values cannot widen the source node domain. -->
-  <TransferRoot :nodes="nodes" source-id="available" target-id="assigned" :source-value="['missing']" />
+  <TransferRoot :nodes="nodes" sourceID="available" targetID="assigned" :source-value="['missing']" />
 </template>

@@ -85,7 +85,7 @@ const relatedTypes = computed(() => resolveApiTypes(types, [
         <InternalReferenceRow v-for="({ member, label, example }, index) in section.rows"
           :id="`member-${member.name}`" :key="member.name"
           :data-api-name="member.name" tabindex="-1"
-          :name="label" :declaration="member" :content-id="`api-${section.id}-type-${index}`">
+          :name="label" :declaration="member" :contentID="`api-${section.id}-type-${index}`">
           <template #term>
             <code>{{ label }}</code>
             <code v-if="member.eventName && label.slice(1) !== member.eventName">{{ member.eventName }}</code>

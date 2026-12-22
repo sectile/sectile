@@ -26,20 +26,20 @@ export const UIColorPickerChannel = defineComponent({
   props: { label: { type: String, required: true } },
   slots: Object as DefaultSlot,
   setup(props, { slots }) {
-    const labelId = useId()
+    const labelID = useId()
     return () => h('label', { class: 'opus-color-channel' }, [
-      h('span', { id: labelId }, props.label),
-      ...slots.default?.().map(child => withChannelName(child, labelId)) ?? [],
+      h('span', { id: labelID }, props.label),
+      ...slots.default?.().map(child => withChannelName(child, labelID)) ?? [],
     ])
   },
 })
 
 // Names the input by the visible label followed by its own aria-label (R, then Red), so the name always contains the visible text.
-function withChannelName(child: VNode, labelId: string): VNode {
+function withChannelName(child: VNode, labelID: string): VNode {
   const props = child.props
   if (typeof child.type === 'symbol' || props?.['aria-labelledby'] != null) return child
   const label = props?.['aria-label']
-  if (typeof label !== 'string' || label === '') return cloneVNode(child, { 'aria-labelledby': labelId })
-  const id = typeof props?.['id'] === 'string' ? props['id'] : `${labelId}-input`
-  return cloneVNode(child, { id, 'aria-labelledby': `${labelId} ${id}` })
+  if (typeof label !== 'string' || label === '') return cloneVNode(child, { 'aria-labelledby': labelID })
+  const id = typeof props?.['id'] === 'string' ? props['id'] : `${labelID}-input`
+  return cloneVNode(child, { id, 'aria-labelledby': `${labelID} ${id}` })
 }

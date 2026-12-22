@@ -30,9 +30,9 @@ function createDocument(value: string, label: string, format: keyof typeof forma
 
 const initialDocuments = [createDocument('print', '인쇄 시안', 'print'), createDocument('digital', '웹 시안', 'digital')]
 const documents = ref(initialDocuments)
-const activeId = ref('print')
+const activeID = ref('print')
 let nextDocument = 1
-const activeDocument = computed(() => documents.value.find(document => document.value === activeId.value))
+const activeDocument = computed(() => documents.value.find(document => document.value === activeID.value))
 const tabItems = computed(() => documents.value.map(({ value, label }) => ({ value, label })))
 const canvas = computed(() => activeDocument.value?.canvas ?? formats.print)
 const selected = computed(() => activeDocument.value?.objects.find(object => object.id === activeDocument.value?.selectedId))
@@ -49,7 +49,7 @@ type Dimension = typeof dimensions[number]['id']
 const pairedDimension: Record<Dimension, Dimension> = { width: 'x', x: 'width', height: 'y', y: 'height' }
 const fields = dimensions.map(item => ({
   ...item,
-  controlId: `${layoutId}-${item.id}`,
+  controlID: `${layoutId}-${item.id}`,
   handlers: defineComponentHandlers('TextField', {
     'update:modelValue'(value) {
       editDimension(item.id, String(value))
@@ -69,7 +69,7 @@ const addDocumentHandlers = defineComponentHandlers('Button', {
     const number = nextDocument++
     const document = createDocument(`draft-${number}`, `인쇄 시안 ${number + 1}`, 'print')
     documents.value = [...documents.value, document]
-    activeId.value = document.value
+    activeID.value = document.value
   },
 })
 
@@ -77,7 +77,7 @@ function closeDocument(value: string) {
   const index = documents.value.findIndex(document => document.value === value)
   if (index === -1) return
   documents.value = documents.value.filter(document => document.value !== value)
-  if (activeId.value === value) activeId.value = (documents.value[index] ?? documents.value[index - 1])?.value ?? ''
+  if (activeID.value === value) activeID.value = (documents.value[index] ?? documents.value[index - 1])?.value ?? ''
 }
 
 const documentHandlers = defineComponentHandlers('Tabs', {
@@ -127,7 +127,7 @@ function editDimension(field: Dimension, text: string) {
       <UIIconButton :icon="FitIcon" label="캔버스 맞춤" size="sm" variant="ghost" :disabled="!activeDocument" @click="preview?.fit()" />
     </template>
 
-    <UITabs v-model="activeId" class="workspace-tabs" variant="soft" reorderable activation-mode="manual" :items="tabItems"
+    <UITabs v-model="activeID" class="workspace-tabs" variant="soft" reorderable activation-mode="manual" :items="tabItems"
       label="열린 작업" v-bind="documentHandlers">
       <template #tab-end="{ item, disabled }">
         <UIIconButton :icon="CloseIcon" :label="`${item.label} 닫기`" size="sm" variant="ghost" :disabled="disabled" @click="closeDocument(item.value)" />
@@ -150,13 +150,13 @@ function editDimension(field: Dimension, text: string) {
       <strong v-if="selected" class="workspace-inspector-heading">{{ selected.name }} 속성</strong>
     </template>
     <template #property="{ item }">
-      <UITextField :id="item.controlId" :model-value="drafts[item.id]" inputmode="decimal" size="sm"
+      <UITextField :id="item.controlID" :model-value="drafts[item.id]" inputmode="decimal" size="sm"
         :aria-invalid="errors[item.id] ? 'true' : undefined"
-        :aria-describedby="errors[item.id] ? `${item.controlId}-error` : undefined"
+        :aria-describedby="errors[item.id] ? `${item.controlID}-error` : undefined"
         v-bind="item.handlers">
         <template #trailing>{{ canvas.unit }}</template>
       </UITextField>
-      <p v-if="errors[item.id]" :id="`${item.controlId}-error`" role="status" class="workspace-error">{{ errors[item.id] }}</p>
+      <p v-if="errors[item.id]" :id="`${item.controlID}-error`" role="status" class="workspace-error">{{ errors[item.id] }}</p>
     </template>
 
     <template v-if="activeDocument" #status>

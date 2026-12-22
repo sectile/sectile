@@ -39,7 +39,7 @@ test('a form field labels and describes upload groups without reporting a missin
   t.after(() => { app.unmount(); container.remove() })
   await drain()
 
-  assert.deepEqual(diagnostics.map(({ fieldId, code }) => [fieldId, code]), [['loose', 'missing-native-target']],
+  assert.deepEqual(diagnostics.map(({ fieldID, code }) => [fieldID, code]), [['loose', 'missing-native-target']],
     'only the field without any control is reported')
   for (const id of ['single', 'queue', 'picker']) {
     const label = container.querySelector(`#${id}-label`)

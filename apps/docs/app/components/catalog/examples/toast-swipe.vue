@@ -10,8 +10,8 @@ const longerSwipe = ref(false)
 <template>
   <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
-      <InternalExampleControl v-slot="{ labelId }" label="스와이프 방향">
-        <UISelect v-model="selected" :options="directions" size="sm" :aria-labelledby="labelId" />
+      <InternalExampleControl v-slot="{ labelID }" label="스와이프 방향">
+        <UISelect v-model="selected" :options="directions" size="sm" :aria-labelledby="labelID" />
       </InternalExampleControl>
       <UISwitch v-model="longerSwipe" variant="outline" size="sm" label="닫기 거리 80px" />
     </template>

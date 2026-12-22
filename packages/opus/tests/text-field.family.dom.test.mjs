@@ -15,7 +15,7 @@ Object.assign(globalThis, {
   MutationObserver: window.MutationObserver,
 })
 const { createApp, h, nextTick, ref } = await import('vue')
-const { AppProvider, EmailField, Form, FormField, PasswordField, SearchField, TelField, UrlField, koMessages } = await import('@sectile/opus')
+const { AppProvider, EmailField, Form, FormField, PasswordField, SearchField, TelField, URLField, koMessages } = await import('@sectile/opus')
 
 const drain = async () => { for (let turn = 0; turn < 6; turn++) await nextTick(); await new Promise(resolve => setTimeout(resolve, 0)) }
 
@@ -47,10 +47,10 @@ test('validity messages follow the provided language and the URL example follows
   const { container, errors } = await mount(t, () => h('div', [
     h(AppProvider, { messages: koMessages }, () => h('form', [
       h(EmailField, { label: 'Mail', required: true }),
-      h(UrlField, { label: 'Site', schemes: ['https'] }),
-      h(UrlField, { label: 'Contact', schemes: ['mailto'] }),
+      h(URLField, { label: 'Site', schemes: ['https'] }),
+      h(URLField, { label: 'Contact', schemes: ['mailto'] }),
     ])),
-    h(UrlField, { label: 'English site' }),
+    h(URLField, { label: 'English site' }),
   ]))
   const [email, url, contact, english] = container.querySelectorAll('input')
   assert.equal(email.validationMessage, '값을 입력하세요.')
@@ -121,7 +121,7 @@ test('email, url and tel fields show their clear button with text and clear thro
   const values = { email: [], url: [], tel: [] }
   const { container, errors } = await mount(t, () => h('form', [
     h(EmailField, { label: 'Mail', clearable: true, defaultValue: 'a@example.com', 'onUpdate:modelValue': value => values.email.push(value) }),
-    h(UrlField, { label: 'Site', clearable: true, 'onUpdate:modelValue': value => values.url.push(value) }),
+    h(URLField, { label: 'Site', clearable: true, 'onUpdate:modelValue': value => values.url.push(value) }),
     h(TelField, { label: 'Phone', clearable: true, name: 'phone', defaultValue: '0212345678', 'onUpdate:modelValue': value => values.tel.push(value) }),
   ]))
   const [emailInput, urlInput, telInput] = container.querySelectorAll('input:not([type="hidden"])')

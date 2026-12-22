@@ -47,7 +47,7 @@ const EditableComposition = defineComponent({
     invalidMessage: String,
   },
   setup(props, { attrs }) {
-    const messageId = useId()
+    const messageID = useId()
     const messages = useMessages('textInput', textInputMessages)
 
     function focusInvalidPreview(event: Event) {
@@ -79,14 +79,14 @@ const EditableComposition = defineComponent({
               }, () => state.value || props.placeholder || labels.edit),
               h(EditableInput, {
                 ...definedProps(inputProps),
-                ...(invalid ? { 'aria-invalid': true, 'aria-errormessage': messageId } : {}),
+                ...(invalid ? { 'aria-invalid': true, 'aria-errormessage': messageID } : {}),
                 onInvalid: focusInvalidPreview,
               }),
               showActions ? h(SaveButton) : null,
               showActions ? h(CancelButton) : null,
             ]),
             invalidMessage ? h('small', {
-              id: messageId,
+              id: messageID,
               class: 'opus-editable__message',
               'aria-live': 'polite',
             }, invalid ? invalidMessage : '') : null,

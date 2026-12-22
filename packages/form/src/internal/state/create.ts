@@ -179,12 +179,12 @@ export function tryCreateFormState<ID extends StableID = StableID>(
   const incomingByField = new Map<ID, Issue<ID>[]>()
   const globalIssues: Issue<ID>[] = []
   for (const issue of issues.value) {
-    if (issue.fieldId === undefined || !registered.has(issue.fieldId)) {
+    if (issue.fieldID === undefined || !registered.has(issue.fieldID)) {
       globalIssues.push(issue)
       continue
     }
-    const owned = incomingByField.get(issue.fieldId)
-    if (owned === undefined) incomingByField.set(issue.fieldId, [issue])
+    const owned = incomingByField.get(issue.fieldID)
+    if (owned === undefined) incomingByField.set(issue.fieldID, [issue])
     else owned.push(issue)
   }
   const fieldsWithOwnedIssues = fields.map((field) => {

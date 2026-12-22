@@ -38,7 +38,7 @@ import type { DrawerGestureErrorCode, DrawerGestureOptions } from '@sectile/dom/
 import { failResult, SectileResultError, unwrap, type Result } from '@sectile/core/result'
 import type { LayerHostConnection, LayerHostTransferErrorCode, LayerReservation } from '@sectile/dom/layer-host'
 import { Primitive, renderPrimitive, type PrimitiveAs } from '../primitive.js'
-import { HostPortal, provideHostActive, provideHostLayerParent, useHostActive, useHostDirection, useHostId, useHostLayer, useHostLayerParent, useHostPopup, type HostPortalProps } from '../host-provider.js'
+import { HostPortal, provideHostActive, provideHostLayerParent, useHostActive, useHostDirection, useHostID, useHostLayer, useHostLayerParent, useHostPopup, type HostPortalProps } from '../host-provider.js'
 import { usePresence } from '../presence/presence.js'
 import { useControlledStateInvariant } from '../internal/controlled-state.js'
 import { providePortalMove } from '../internal/portal-move.js'
@@ -307,7 +307,7 @@ export function createPopupComponents(config: PopupComponentConfig): PopupCompon
       const contentPresence = shallowRef<ShallowRef<boolean>>()
       const overlayPresence = shallowRef<ShallowRef<boolean>>()
       let stopPresentation: (() => void) | undefined
-      const id = useHostId()
+      const id = useHostID()
       const contentID = `sectile-${config.scope}-${id}-content`
       const titleID = `sectile-${config.scope}-${id}-title`
       const descriptionID = `sectile-${config.scope}-${id}-description`

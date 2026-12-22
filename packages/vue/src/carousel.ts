@@ -19,7 +19,7 @@ import {
   type CarouselPolicies,
 } from '@sectile/dom/carousel'
 import { Primitive, type PrimitiveAs } from './primitive.js'
-import { useHostDirection, useHostId } from './host-provider.js'
+import { useHostDirection, useHostID } from './host-provider.js'
 import { reconcileCollectionState } from './internal/collection.js'
 import { renderNamedPart } from './internal/part-contract.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
@@ -96,7 +96,7 @@ export const CarouselRoot = defineComponent({
   emits: { 'update:modelValue': (_value: string | null): boolean => true, 'update:paused': (_value: boolean): boolean => true, announce: (_value: string): boolean => true },
   slots: Object as SlotsType<{ default: (props: CarouselRootSlotProps) => VNodeChild }>,
   setup(props, { attrs, emit, slots }) {
-    const generatedID = `sectile-carousel-${useHostId()}`
+    const generatedID = `sectile-carousel-${useHostID()}`
     // The DOM connection scopes slide ids by the rendered root id.
     const rootID = (): string => typeof attrs['id'] === 'string' ? attrs['id'] : generatedID
     const direction = useHostDirection()

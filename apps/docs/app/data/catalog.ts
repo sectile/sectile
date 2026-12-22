@@ -231,7 +231,7 @@ export const catalog: readonly CatalogEntry[] = [
   },
   {
     slug: 'url-field',
-    title: 'UrlField',
+    title: 'URLField',
     description: '웹 주소를 입력하고 허용한 프로토콜만 받습니다.',
   },
   {

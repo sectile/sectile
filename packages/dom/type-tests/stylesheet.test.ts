@@ -1,6 +1,6 @@
 import { connectStylesheet, type StylesheetConnection, type StylesheetOptions } from '@sectile/dom/stylesheet'
 
-const options: StylesheetOptions = { element: document.createElement('div'), scopeId: 'preview', style: document.createElement('style'), nonce: 'request' }
+const options: StylesheetOptions = { element: document.createElement('div'), scopeID: 'preview', style: document.createElement('style'), nonce: 'request' }
 const result = connectStylesheet(options)
 if (result.ok) {
   const connection: StylesheetConnection = result.value
@@ -10,4 +10,4 @@ if (result.ok) {
   connection.disconnect()
 }
 // @ts-expect-error An explicit boundary is required.
-connectStylesheet({ scopeId: 'preview' })
+connectStylesheet({ scopeID: 'preview' })

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { EmailField, PasswordField, SearchField, TelField, TextField, UrlField, koreaTelPolicies, type ClearableInputFieldExpose, type InputFieldExpose } from '@sectile/opus/text-input'
+import { EmailField, PasswordField, SearchField, TelField, TextField, URLField, koreaTelPolicies, type ClearableInputFieldExpose, type InputFieldExpose } from '@sectile/opus/text-input'
 
 const phone = ref<string | null>(null)
 const revealed = ref(false)
@@ -17,9 +17,9 @@ const reasons: string[] = []
   <PasswordField autocomplete="off" label="Password" />
   <PasswordField ref="password" v-model:revealed="revealed" autocomplete="new-password" :conceal-on="['submit', 'blur']" label="Password" />
   <EmailField label="Email" clearable @issue-change="issue => issue" />
-  <UrlField label="Website" :schemes="['https']" />
+  <URLField label="Website" :schemes="['https']" />
   <!-- @vue-expect-error Schemes are a list. -->
-  <UrlField label="Website" schemes="https" />
+  <URLField label="Website" schemes="https" />
   <TelField v-model="phone" label="Phone" :policies="{ parse: text => text || null, format: value => value }" />
   <TelField v-model="phone" label="Phone" :policies="koreaTelPolicies" />
   <SearchField ref="search" label="Search" :debounce="200" loading @search="details => reasons.push(`${details.query}:${details.reason}`)" />

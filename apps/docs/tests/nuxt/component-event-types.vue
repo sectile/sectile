@@ -34,7 +34,7 @@ const adapter = () => ({ result: Promise.resolve({ uploaded: 1 }) })
 const file = new File(['contents'], 'sample.txt')
 const items = [{ id: 'sample', file }] as const
 expectType<boolean | undefined>(useComponentEvent('Fullscreen', 'activeChange').latest.value?.current)
-expectType<string | null | undefined>(useComponentEvent('ScrollSpy', 'activeIdChange').latest.value?.current)
+expectType<string | null | undefined>(useComponentEvent('ScrollSpy', 'activeIDChange').latest.value?.current)
 const timerRunning = useComponentEvent('Timer', 'runningChange')
 expectType<boolean | undefined>(timerRunning.latest.value?.[0])
 expectType<TimerRunningChangeCause | undefined>(timerRunning.latest.value?.[1])

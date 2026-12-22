@@ -234,7 +234,7 @@ test('Form construction boundaries share limit rejection and preserve caller own
 
 const requiredIssue = {
   id: 'email-required',
-  fieldId: 'email',
+  fieldID: 'email',
   message: 'Enter an email address.',
   source: 'field',
 }
@@ -317,7 +317,7 @@ test('Form snapshots share canonical query caches and retain construction budget
 test('indexed issue commands update only the selected owner and retained source index', () => {
   const issue = {
     id: 'email-server',
-    fieldId: 'email',
+    fieldID: 'email',
     message: 'Already used.',
     source: 'server',
   }
@@ -384,7 +384,7 @@ test('ISSUE-047: source-owner enumeration compacts history to current cardinalit
     const shrunk = applyFormEvent(initial, {
       type: 'replace-issues',
       source: 'server',
-      issues: [{ id: 'remaining', fieldId: 'field-0', source: 'server', message: 'Still invalid.' }],
+      issues: [{ id: 'remaining', fieldID: 'field-0', source: 'server', message: 'Still invalid.' }],
     })
     assert.equal(shrunk.ok, true)
     const afterShrink = countEntries(() => getFormFieldIDsByIssueSource(shrunk.value.state, 'server'))
@@ -396,7 +396,7 @@ test('ISSUE-047: source-owner enumeration compacts history to current cardinalit
       source: 'server',
       issues: Array.from({ length: size }, (_, index) => ({
         id: `grown-${index}`,
-        fieldId: `field-${index}`,
+        fieldID: `field-${index}`,
         source: 'server',
         message: 'Grown issue.',
       })),
@@ -458,7 +458,7 @@ test('invalid submit focuses the first invalid field and announces its issues', 
         valid: false,
         issues: [{
           id: 'password-short',
-          fieldId: 'password',
+          fieldID: 'password',
           message: 'Use at least twelve characters.',
           source: 'field',
         }],
@@ -492,7 +492,7 @@ test('invalid input revalidation preserves focus while announcing submission iss
         valid: false,
         issues: [{
           id: 'new-password-required',
-          fieldId: 'new-password',
+          fieldID: 'new-password',
           message: 'Enter a new password.',
           source: 'field',
         }],
@@ -569,13 +569,13 @@ test('issue replacement preserves other sources and unregistered server issues',
     issues: [
       {
         id: 'email-used',
-        fieldId: 'email',
+        fieldID: 'email',
         message: 'That email is already registered.',
         source: 'server',
       },
       {
         id: 'account-locked',
-        fieldId: 'missing-field',
+        fieldID: 'missing-field',
         message: 'The account is locked.',
         source: 'server',
       },
@@ -790,7 +790,7 @@ test('registration and reorder project issues in field order and keep unaffected
       { id: 'email', issues: [{ id: 'email-format', source: 'field', message: 'Use an email.', relatedFieldIds: ['confirm'] }] },
       { id: 'confirm' },
     ],
-    issues: [{ id: 'mismatch', source: 'validate', message: 'Values differ.', fieldId: 'pending', relatedFieldIds: ['confirm'] }],
+    issues: [{ id: 'mismatch', source: 'validate', message: 'Values differ.', fieldID: 'pending', relatedFieldIds: ['confirm'] }],
   })
   const confirm = getFormField(state, 'confirm')
   const step = (event) => {
@@ -955,7 +955,7 @@ test('multi-field submit issues focus their primary field before earlier related
     generation: 1,
     issues: [{
       id: 'lookup-mismatch',
-      fieldId: 'email',
+      fieldID: 'email',
       relatedFieldIds: ['order-number'],
       message: 'Check the order number and email.',
       source: 'server',
@@ -994,7 +994,7 @@ test('VAL-033: related server issue clearing changes only affected field identit
     fields,
     issues: [{
       id: 'related-server',
-      fieldId: 'unmounted-primary',
+      fieldID: 'unmounted-primary',
       message: 'Check both fields.',
       source: 'server',
       relatedFieldIds: ['field-0', 'field-1'],
@@ -1019,7 +1019,7 @@ test('VAL-033: related server issue clearing changes only affected field identit
 })
 
 test('related server issue removal stays coherent through submission, registration and reorder', () => {
-  for (const fieldId of [undefined, 'unmounted', 'primary']) {
+  for (const fieldID of [undefined, 'unmounted', 'primary']) {
     let state = createFormState({ fields: [{ id: 'primary' }, { id: 'related' }, { id: 'untouched' }] })
     const step = (event) => {
       const result = applyFormEvent(state, event)
@@ -1031,7 +1031,7 @@ test('related server issue removal stays coherent through submission, registrati
     step({ type: 'submit-started', generation: state.submission.generation })
     step({ type: 'submit-failed', generation: state.submission.generation, issues: [{
       id: 'conflict', source: 'server', message: 'Check both values.',
-      ...(fieldId === undefined ? {} : { fieldId }), relatedFieldIds: ['related'],
+      ...(fieldID === undefined ? {} : { fieldID }), relatedFieldIds: ['related'],
     }] })
     assert.equal(state.valid, false)
     assert.equal(getFormField(state, 'related').relatedIssues.length, 1)
@@ -1057,8 +1057,8 @@ test('related server issue removal stays coherent through submission, registrati
 
 test('clearing a global related server issue preserves unrelated issues and sources', () => {
   const initial = createFormState({ fields: [{ id: 'related' }, { id: 'other' }], issues: [
-    { id: 'removed', fieldId: 'unmounted', relatedFieldIds: ['related'], source: 'server', message: 'Remove.' },
-    { id: 'server-kept', fieldId: 'other', source: 'server', message: 'Keep server.' },
+    { id: 'removed', fieldID: 'unmounted', relatedFieldIds: ['related'], source: 'server', message: 'Remove.' },
+    { id: 'server-kept', fieldID: 'other', source: 'server', message: 'Keep server.' },
     { id: 'schema-kept', relatedFieldIds: ['related'], source: 'schema', message: 'Keep schema.' },
   ] })
   const changed = applyFormEvent(initial, { type: 'field-value-changed', id: 'related' }).value.state
@@ -1263,7 +1263,7 @@ test('Form issue mutations preserve the state output budget and reject relation 
   state = applyFormEvent(state, { type: 'set-field-meta', id: 'field', meta: { touched: true } }).value.state
   state = applyFormEvent(state, put('two', [3])).value.state
   assert.equal(applyFormEvent(state, put('three', [])).ok, false)
-  state = applyFormEvent(state, { type: 'remove-field-issue', id: 'field', issueId: 'one' }).value.state
+  state = applyFormEvent(state, { type: 'remove-field-issue', id: 'field', issueID: 'one' }).value.state
   assert.equal(applyFormEvent(state, put('three', [4, 5])).ok, true)
   state = applyFormEvent(state, 'reset').value.state
   assert.equal(applyFormEvent(state, put('large', [1, 2, 3, 4, 5])).ok, false)
@@ -1358,8 +1358,8 @@ test('reinitialize establishes a clean baseline without resetting participant va
         valid: false,
         issues: [
           requiredIssue,
-          { id: 'email-native', fieldId: 'email', message: 'Invalid.', source: 'native' },
-          { id: 'email-server', fieldId: 'email', message: 'Taken.', source: 'server' },
+          { id: 'email-native', fieldID: 'email', message: 'Invalid.', source: 'native' },
+          { id: 'email-server', fieldID: 'email', message: 'Taken.', source: 'server' },
         ],
       },
     ],
@@ -1386,8 +1386,8 @@ test('reinitialize can preserve independent metadata groups while dirty always c
       dirty: true,
       valid: false,
       issues: [
-        { id: 'native', fieldId: 'email', message: 'Invalid.', source: 'native' },
-        { id: 'server', fieldId: 'email', message: 'Taken.', source: 'server' },
+        { id: 'native', fieldID: 'email', message: 'Invalid.', source: 'native' },
+        { id: 'server', fieldID: 'email', message: 'Taken.', source: 'server' },
       ],
     }],
   })
@@ -1410,7 +1410,7 @@ test('constructors reject duplicate fields and malformed issue ownership', () =>
   assert.equal(tryCreateFormState({
     fields: [{
       id: 'email',
-      issues: [{ ...requiredIssue, fieldId: 'other' }],
+      issues: [{ ...requiredIssue, fieldID: 'other' }],
     }],
   }).ok, false)
 })

@@ -72,7 +72,7 @@ export function createIssueStore<ID extends StableID>(
       else issueIDs.push(issue.id)
     }
     if (issue.source !== 'server') continue
-    const owners = issue.fieldId === undefined ? related : [issue.fieldId, ...related]
+    const owners = issue.fieldID === undefined ? related : [issue.fieldID, ...related]
     for (const id of owners) {
       if (!fields.indexByID.has(id)) continue
       const issueIDs = mutableServerIssueIDsByField.get(id)

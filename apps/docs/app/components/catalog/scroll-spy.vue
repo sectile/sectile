@@ -10,13 +10,13 @@ const viewport = useTemplateRef<HTMLElement>('viewport')
 </script>
 
 <template>
-  <UIScrollSpy :root="viewport" :levels="[4]" v-slot="{ activeId, scrollToSection }">
+  <UIScrollSpy :root="viewport" :levels="[4]" v-slot="{ activeID, scrollToSection }">
     <div class="review-guide">
       <nav class="review-guide__outline" aria-label="변경 절차 목차">
         <span>이 문서에서</span>
         <UIButton v-for="chapter in chapters" :key="chapter.id" size="sm"
-          :variant="(activeId ?? chapters[0]?.id) === chapter.id ? 'soft' : 'ghost'"
-          :aria-current="(activeId ?? chapters[0]?.id) === chapter.id ? 'location' : undefined"
+          :variant="(activeID ?? chapters[0]?.id) === chapter.id ? 'soft' : 'ghost'"
+          :aria-current="(activeID ?? chapters[0]?.id) === chapter.id ? 'location' : undefined"
           @click="scrollToSection(chapter.id, { focus: true })">{{ chapter.title }}</UIButton>
       </nav>
       <div ref="viewport" class="review-guide__content" role="region" aria-label="변경 절차" tabindex="0">

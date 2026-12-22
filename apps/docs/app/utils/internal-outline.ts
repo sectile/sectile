@@ -13,7 +13,7 @@ export function useInternalOutline() {
 export const InternalOutlineLinks = defineComponent({
   props: {
     headings: { type: Array as PropType<readonly InternalOutlineHeading[]>, required: true },
-    activeId: String,
+    activeID: String,
   },
   emits: { select: (_event: MouseEvent, _id: string) => true },
   setup(props, { emit }) {
@@ -21,7 +21,7 @@ export const InternalOutlineLinks = defineComponent({
       h('li', { key: heading.id, style: { '--outline-depth': heading.level - 2 } }, [
         h('a', {
           href: `#${heading.id}`,
-          'aria-current': props.activeId === heading.id ? 'location' : undefined,
+          'aria-current': props.activeID === heading.id ? 'location' : undefined,
           onClick: (event: MouseEvent) => emit('select', event, heading.id),
         }, heading.text),
       ]),

@@ -21,8 +21,8 @@ const labels = { min: '가장 낮은', average: '평균', max: '가장 높은' }
 <template>
   <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
-      <InternalExampleControl v-slot="{ labelId }" label="요금 요약">
-        <UISelect v-model="rate" :options size="sm" :aria-labelledby="labelId" />
+      <InternalExampleControl v-slot="{ labelID }" label="요금 요약">
+        <UISelect v-model="rate" :options size="sm" :aria-labelledby="labelID" />
       </InternalExampleControl>
     </template>
     <Example :resolve :initial-view :query :rate />

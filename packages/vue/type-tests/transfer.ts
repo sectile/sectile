@@ -23,13 +23,13 @@ useDragSource({ element: document.createElement('button'), format: externalForma
 // @ts-expect-error Publication remains owned by the bridge.
 nativeSource.snapshot.value = undefined
 const nodes=[{id:'available',parentID:null},{id:'assigned',parentID:null},{id:'item',parentID:'available'}] as const
-new TransferRoot({nodes,sourceId:'available',targetId:'assigned',sourceValue:['item'],onMove:proposal=>{const exact:TransferMoveProposal<'available'|'assigned'|'item'>=proposal;void exact},'onUpdate:sourceValue':values=>{const exact:readonly ('available'|'assigned'|'item')[]=values;void exact}})
+new TransferRoot({nodes,sourceID:'available',targetID:'assigned',sourceValue:['item'],onMove:proposal=>{const exact:TransferMoveProposal<'available'|'assigned'|'item'>=proposal;void exact},'onUpdate:sourceValue':values=>{const exact:readonly ('available'|'assigned'|'item')[]=values;void exact}})
 // @ts-expect-error Bucket IDs cannot widen the canonical source domain.
-new TransferRoot({nodes,sourceId:'missing',targetId:'assigned'})
+new TransferRoot({nodes,sourceID:'missing',targetID:'assigned'})
 // @ts-expect-error Pane selections retain source identity types.
-new TransferRoot({nodes,sourceId:'available',targetId:'assigned',defaultTargetValue:['missing']})
+new TransferRoot({nodes,sourceID:'available',targetID:'assigned',defaultTargetValue:['missing']})
 // @ts-expect-error Eligibility callback input cannot widen the source identity domain.
-new TransferRoot({nodes,sourceId:'available',targetId:'assigned',policies:{eligible:(id:'missing')=>!!id}})
+new TransferRoot({nodes,sourceID:'available',targetID:'assigned',policies:{eligible:(id:'missing')=>!!id}})
 declare const root:TransferExpose<'available'|'assigned'|'item'>
 root.move('source',['item']);root.focus('target')
 // @ts-expect-error Exposed moves are source-ID bound.
@@ -39,6 +39,6 @@ const value:readonly ('available'|'assigned'|'item')[]=slot.targetItems;void val
 type ItemProps=InstanceType<typeof TransferItem>['$props']
 // @ts-expect-error Root owns disabled eligibility, including unmounted IDs.
 const invalid:ItemProps={value:'item',disabled:true};void invalid
-new TransferRoot({nodes,sourceId:'available',targetId:'assigned',typeahead:{textValue:id=>{const exact:'available'|'assigned'|'item'=id;return exact},maxQueryLength:16}})
+new TransferRoot({nodes,sourceID:'available',targetID:'assigned',typeahead:{textValue:id=>{const exact:'available'|'assigned'|'item'=id;return exact},maxQueryLength:16}})
 // @ts-expect-error Text resolution cannot widen source IDs.
-new TransferRoot({nodes,sourceId:'available',targetId:'assigned',typeahead:{textValue:(id:'missing')=>id}})
+new TransferRoot({nodes,sourceID:'available',targetID:'assigned',typeahead:{textValue:(id:'missing')=>id}})

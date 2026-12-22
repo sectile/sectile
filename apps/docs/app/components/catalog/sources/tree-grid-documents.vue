@@ -1,7 +1,7 @@
 <script lang="ts">
 export interface DriveRow {
   id: string
-  parentId: string | null
+  parentID: string | null
   depth: number
   name: string
   kind: string
@@ -30,15 +30,15 @@ const icons: Readonly<Record<string, typeof File>> = {
 }
 const modified = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeZone: 'Asia/Seoul' })
 
-const byId = computed(() => new Map(rows.map(row => [row.id, row])))
-const parents = computed(() => new Set(rows.flatMap(row => row.parentId === null ? [] : [row.parentId])))
-const treeRows = computed(() => rows.map(row => ({ id: row.id, parentID: row.parentId, cells: [`${row.id}:name`, `${row.id}:modified`] })))
+const byID = computed(() => new Map(rows.map(row => [row.id, row])))
+const parents = computed(() => new Set(rows.flatMap(row => row.parentID === null ? [] : [row.parentID])))
+const treeRows = computed(() => rows.map(row => ({ id: row.id, parentID: row.parentID, cells: [`${row.id}:name`, `${row.id}:modified`] })))
 const values = computed(() => new Map(rows.flatMap(row => [
   [`${row.id}:name`, row.name], [`${row.id}:modified`, modified.format(new Date(row.modifiedAt))],
 ])))
 
 function shown(row: DriveRow, open: readonly string[]) {
-  for (let parent = row.parentId; parent !== null; parent = byId.value.get(parent)!.parentId) {
+  for (let parent = row.parentID; parent !== null; parent = byID.value.get(parent)!.parentID) {
     if (!open.includes(parent)) return false
   }
   return true

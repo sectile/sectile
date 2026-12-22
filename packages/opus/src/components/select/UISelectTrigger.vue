@@ -16,9 +16,9 @@ defineSlots<{
   value?(scope: { value: string | null; option: SelectOption | undefined }): unknown
 }>()
 
-const { uid, triggerId, readonly, size, aria } = useSelectContext()
+const { uid, triggerID, readonly, size, aria } = useSelectContext()
 const messages = useMessages('select', selectMessages)
-const labelId = `${uid}-label`
+const labelID = `${uid}-label`
 const valueId = `${uid}-value`
 
 function triggerLabel(attrs: Record<string, unknown>) {
@@ -26,10 +26,10 @@ function triggerLabel(attrs: Record<string, unknown>) {
 }
 
 function triggerBindings(attrs: Record<string, unknown>) {
-  const labelledBy = aria.value.labelledby ?? attrs['aria-labelledby'] ?? (triggerLabel(attrs) ? labelId : undefined)
+  const labelledBy = aria.value.labelledby ?? attrs['aria-labelledby'] ?? (triggerLabel(attrs) ? labelID : undefined)
   return definedProps({
     ...attrs,
-    id: triggerId.value ?? attrs['id'],
+    id: triggerID.value ?? attrs['id'],
     'aria-labelledby': labelledBy ? `${labelledBy} ${valueId}` : undefined,
     'aria-describedby': [aria.value.describedby, attrs['aria-describedby']].filter(Boolean).join(' ') || undefined,
     'aria-invalid': aria.value.invalid ?? attrs['aria-invalid'],
@@ -46,7 +46,7 @@ function triggerBindings(attrs: Record<string, unknown>) {
       class="opus-select-trigger"
       :data-opus-readonly="readonly || undefined"
     >
-      <span v-if="triggerLabel($attrs)" :id="labelId" hidden>{{ triggerLabel($attrs) }}</span>
+      <span v-if="triggerLabel($attrs)" :id="labelID" hidden>{{ triggerLabel($attrs) }}</span>
       <UIPopupTriggerContent :hide-indicator="readonly">
         <UISelectValue>
           <template v-if="$slots['value']" #default="scope">

@@ -27,10 +27,10 @@ export {
 export {
   HostProvider,
   useHostDirection,
-  useHostId,
+  useHostID,
   useHostPortalTarget,
   type HostDirection,
-  type HostIdGenerator,
+  type HostIDGenerator,
   type HostPortalTarget,
   type HostProviderProps,
 } from './host-provider.js'
@@ -188,7 +188,7 @@ export {
 } from './password-field.js'
 export { SearchField, type SearchFieldExpose, type SearchFieldProps, type SearchFieldSearchDetails } from './search-field.js'
 export { EmailField, type EmailFieldExpose, type EmailFieldMessages, type EmailFieldProps } from './email-field.js'
-export { UrlField, type UrlFieldExpose, type UrlFieldMessages, type UrlFieldProps } from './url-field.js'
+export { URLField, type URLFieldExpose, type URLFieldMessages, type URLFieldProps } from './url-field.js'
 export { TelField, type TelFieldExpose, type TelFieldPolicies, type TelFieldProps } from './tel-field.js'
 export {
   EditableArea,
@@ -637,7 +637,7 @@ export type {
 } from './password-field.js'
 export type { SearchFieldReason, SearchFieldSearchHandler, SearchFieldValueChangeHandler } from './search-field.js'
 export type { EmailFieldValueChangeHandler } from './email-field.js'
-export type { UrlFieldValueChangeHandler } from './url-field.js'
+export type { URLFieldValueChangeHandler } from './url-field.js'
 export type { TelFieldIssueChangeHandler, TelFieldValueChangeHandler } from './tel-field.js'
 export type {
   TimerCompleteHandler,

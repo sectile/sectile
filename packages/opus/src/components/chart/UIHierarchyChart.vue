@@ -9,7 +9,7 @@ import UIDataChartFrame from './UIDataChartFrame.vue'
 const props = withDefaults(defineProps<DataChartProps<'tile' | 'slice'> & {
   data: ChartHierarchyDefinition['nodes']
   layout?: ChartHierarchyDefinition['layout']
-  rootId?: ChartID
+  rootID?: ChartID
   visibleDepth?: number
 }>(), { layout: 'treemap', tooltip: false })
 defineSlots<ChartTooltipSlots>()
@@ -19,7 +19,7 @@ const { chart, components, available } = useChartDefinition(
     nodes: props.data,
     layout: props.layout,
     treemap: treemapSpacing,
-    ...(props.rootId === undefined ? {} : { rootID: props.rootId }),
+    ...(props.rootID === undefined ? {} : { rootID: props.rootID }),
     ...(props.visibleDepth === undefined ? {} : { visibleDepth: props.visibleDepth }),
   }),
   definition => {

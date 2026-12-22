@@ -1,7 +1,7 @@
 <script lang="ts">
 export interface DriveRow {
   id: string
-  parentId: string | null
+  parentID: string | null
   depth: number
   name: string
   kind: string
@@ -20,7 +20,7 @@ const { rows } = defineProps<{ rows: readonly DriveRow[] }>()
 
 const headers = ['이름', '종류', '크기', '수정일', '소유자']
 const columns = ['name', 'kind', 'size', 'modified', 'owner'] as const
-const byId = computed(() => new Map(rows.map(row => [row.id, row])))
+const byID = computed(() => new Map(rows.map(row => [row.id, row])))
 
 const megabytes = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 1 })
 const modified = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Seoul' })
@@ -33,7 +33,7 @@ function formatSize(bytes: number) {
 
 const treeRows = computed(() => rows.map(row => ({
   id: row.id,
-  parentID: row.parentId,
+  parentID: row.parentID,
   cells: columns.map(column => `${row.id}:${column}`),
 })))
 
@@ -45,11 +45,11 @@ const values = computed(() => new Map(rows.flatMap(row => [
   [`${row.id}:owner`, row.owner],
 ])))
 
-const hasChildren = computed(() => new Set(rows.flatMap(row => row.parentId === null ? [] : [row.parentId])))
+const hasChildren = computed(() => new Set(rows.flatMap(row => row.parentID === null ? [] : [row.parentID])))
 
 // A row shows while every folder above it is open.
 function shown(row: DriveRow, expanded: readonly string[]) {
-  for (let parent = row.parentId; parent !== null; parent = byId.value.get(parent)!.parentId) {
+  for (let parent = row.parentID; parent !== null; parent = byID.value.get(parent)!.parentID) {
     if (!expanded.includes(parent)) return false
   }
   return true

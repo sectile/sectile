@@ -48,7 +48,7 @@ function tooltipTexts(text) {
     assert.ok(result.ok)
     const scope = { controller, projection: result.value, definition: controller.getDefinition() }
     const { datum } = resolveChartTooltip(scope, 'a', undefined, undefined, undefined, text)
-    const group = createSharedChartTooltip(scope, undefined, text).byId.get('a').datum
+    const group = createSharedChartTooltip(scope, undefined, text).byID.get('a').datum
     return { description: datum.description, title: datum.title, groupTitle: group.title }
   } finally {
     controller.dispose()

@@ -12,7 +12,7 @@ interface Entry {
   readonly detail: string
 }
 
-const labelId = useId()
+const labelID = useId()
 const entries = shallowRef<readonly Entry[]>([])
 /** The transitions of the last move, through any passing states, and the payloads received on them. */
 const position = shallowRef<{ readonly taken: readonly FlowEdge[]; readonly received: ReadonlyMap<string, string> }>({
@@ -86,8 +86,8 @@ function clearHistory() {
         <div class="internal-state-flow__stage">
           <slot :record="record" :clear="clear" />
         </div>
-        <section class="internal-state-flow" :aria-labelledby="labelId">
-          <strong :id="labelId">상태 전이도</strong>
+        <section class="internal-state-flow" :aria-labelledby="labelID">
+          <strong :id="labelID">상태 전이도</strong>
           <p class="internal-state-flow__muted">둥근 칸은 상태, 화살표는 그 상태를 바꿀 때 받는 이벤트입니다. 굵게 강조된 화살표는 마지막 동작이 지나온 경로입니다.</p>
           <InternalStateNode :node="flow.start" :current :taken="position.taken" :received="position.received" />
           <p class="visually-hidden" role="status">{{ announcement }}</p>

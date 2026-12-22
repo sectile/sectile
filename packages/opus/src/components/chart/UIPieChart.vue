@@ -46,12 +46,12 @@ const colorSlots = computed(() => {
 const styles = computed(() => {
   if (props.styles?.slice?.fill) return props.styles
   const count = props.styles?.palette?.length || chartSeriesCount
-  const byId = new Map(props.styles?.byId)
+  const byID = new Map(props.styles?.byID)
   for (const [id, slot] of colorSlots.value.painted) {
-    const own = byId.get(id)
-    if (!own?.slice?.fill) byId.set(id, { ...own, slice: { ...own?.slice, fill: `var(${chartSeriesColor(slot, count)})` } })
+    const own = byID.get(id)
+    if (!own?.slice?.fill) byID.set(id, { ...own, slice: { ...own?.slice, fill: `var(${chartSeriesColor(slot, count)})` } })
   }
-  return { ...props.styles, byId }
+  return { ...props.styles, byID }
 })
 const items = computed(() => rows.value.map(({ id, label, value }) => ({ id, label, mark: 'slice' as const, series: 'slices',
   colorIndex: colorSlots.value.current.get(id)!, value: formats.value.number('percent').format(total.value > 0 ? value / total.value : 0) })))

@@ -2,7 +2,7 @@ import type { ChartAxisProps } from '@sectile/vue/chart'
 import { computed } from 'vue'
 import type { ChartAppearanceProps } from './chart.runtime'
 import type { ChartMarkStyles, ChartStyles } from './chart.style'
-import { chartRowId, type ChartAxisOptions, type FieldOf } from './cartesian-series'
+import { chartRowID, type ChartAxisOptions, type FieldOf } from './cartesian-series'
 import { useChartFormats } from './chart-format'
 import type { ChartTooltipDatum } from './chart-tooltip'
 
@@ -21,7 +21,7 @@ export interface DataChartProps<Kind extends keyof ChartMarkStyles = keyof Chart
 
 export interface ChartRowsProps<Datum extends object, Kind extends keyof ChartMarkStyles = keyof ChartMarkStyles> extends DataChartProps<Kind> {
   readonly data: readonly Datum[]
-  readonly getId?: ((row: NoInfer<Datum>) => ChartID) | undefined
+  readonly getID?: ((row: NoInfer<Datum>) => ChartID) | undefined
 }
 
 /** Joins the values of a datum into its accessible label, in the chart's locale. */
@@ -76,7 +76,7 @@ export function useChartRows<Datum extends object, Mark extends object>(
 ) {
   const rows = computed(() => props.data.flatMap((row, index) => {
     const mark = resolve(row)
-    return mark ? [{ ...mark, id: props.getId?.(row) ?? chartRowId(row, index) }] : []
+    return mark ? [{ ...mark, id: props.getID?.(row) ?? chartRowID(row, index) }] : []
   }))
   const labels = computed(() => new Map(rows.value.map(row => [row.id, label(row)])))
   return { rows, datumLabel: (id: ChartID) => labels.value.get(id) ?? String(id) }

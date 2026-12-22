@@ -4,7 +4,7 @@ export type StylesheetErrorCode = 'dom.stylesheet-invalid' | 'dom.stylesheet-una
   | 'dom.stylesheet-disposed' | 'dom.stylesheet-reentrant' | 'dom.stylesheet-resource-limit'
 export interface StylesheetOptions {
   readonly element: HTMLElement
-  readonly scopeId: string
+  readonly scopeID: string
   readonly nonce?: string
   /** Explicit server-owned output to adopt; no document-wide discovery is performed. */
   readonly style?: HTMLStyleElement
@@ -22,8 +22,8 @@ const disconnected = (): Result<never, StylesheetErrorCode> => failure('dom.styl
 
 /** Owns one document stylesheet; platform effects start here, never at import time. */
 export function connectStylesheet(options: StylesheetOptions): Result<StylesheetConnection, StylesheetErrorCode> {
-  const scopeId = options.scopeId, maximum = options.maxCssCodeUnits ?? 8 * 1024 * 1024
-  if (typeof scopeId !== 'string' || !scopeId.length || scopeId.length > 128 || /[\u0000-\u001f\u007f]/u.test(scopeId)
+  const scopeID = options.scopeID, maximum = options.maxCssCodeUnits ?? 8 * 1024 * 1024
+  if (typeof scopeID !== 'string' || !scopeID.length || scopeID.length > 128 || /[\u0000-\u001f\u007f]/u.test(scopeID)
     || !Number.isSafeInteger(maximum) || maximum < 1 || (options.nonce !== undefined && typeof options.nonce !== 'string')) {
     return failure('dom.stylesheet-invalid', 'Invalid stylesheet connection options')
   }
@@ -38,7 +38,7 @@ export function connectStylesheet(options: StylesheetOptions): Result<Stylesheet
     if (borrowed) {
       const candidate = options.style!
       if (candidate.localName !== 'style' || candidate.ownerDocument !== document || candidate.parentNode !== head
-        || candidate.getAttribute(marker) !== scopeId || (options.nonce !== undefined && candidate.nonce !== options.nonce)) {
+        || candidate.getAttribute(marker) !== scopeID || (options.nonce !== undefined && candidate.nonce !== options.nonce)) {
         return failure('dom.stylesheet-invalid', 'Server stylesheet does not match its document, scope or authorization')
       }
       style = candidate
@@ -46,7 +46,7 @@ export function connectStylesheet(options: StylesheetOptions): Result<Stylesheet
       if (original !== null && original.length > maximum) return failure('dom.stylesheet-resource-limit', 'Server stylesheet exceeds its code-unit limit')
     } else {
       style = document.createElement('style')
-      style.setAttribute(marker, scopeId)
+      style.setAttribute(marker, scopeID)
       if (options.nonce !== undefined) style.nonce = options.nonce
     }
   } catch { return failure('dom.stylesheet-unavailable', 'Stylesheet connection could not be prepared') }
@@ -57,7 +57,7 @@ export function connectStylesheet(options: StylesheetOptions): Result<Stylesheet
     const node = style, parent = head, last = accepted, before = original
     style = undefined; head = undefined; original = undefined; accepted = undefined
     // A subsequent writer owns its edits. Never overwrite or remove that output.
-    if (!node || !parent || node.parentNode !== parent || node.getAttribute(marker) !== scopeId || last === undefined || node.textContent !== last) return
+    if (!node || !parent || node.parentNode !== parent || node.getAttribute(marker) !== scopeID || last === undefined || node.textContent !== last) return
     if (borrowed) node.textContent = before ?? null
     else parent.removeChild(node)
   }
@@ -72,7 +72,7 @@ export function connectStylesheet(options: StylesheetOptions): Result<Stylesheet
       let before: string | null | undefined
       const restore = original
       try {
-        if (node.getAttribute(marker) !== scopeId || (node.parentNode !== null && node.parentNode !== parent)) {
+        if (node.getAttribute(marker) !== scopeID || (node.parentNode !== null && node.parentNode !== parent)) {
           return failure('dom.stylesheet-unavailable', 'Stylesheet ownership changed')
         }
         before = node.textContent

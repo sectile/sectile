@@ -2,13 +2,13 @@
 import { useId } from 'vue'
 
 defineProps<{ label: string }>()
-const labelId = useId()
+const labelID = useId()
 </script>
 
 <template>
   <div class="internal-example-control">
-    <span :id="labelId">{{ label }}</span>
-    <slot :label-id="labelId" />
+    <span :id="labelID">{{ label }}</span>
+    <slot :labelID="labelID" />
   </div>
 </template>
 

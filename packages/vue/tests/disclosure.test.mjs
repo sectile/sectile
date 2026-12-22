@@ -7,7 +7,7 @@ import { createHostNode, createTestRenderer } from './renderer.mjs'
 
 test('Vue disclosure renders native trigger linkage and persistent content', async () => {
   const app = createSSRApp({
-    render: () => h(DisclosureRoot, { defaultValue: false, contentId: 'advanced' }, {
+    render: () => h(DisclosureRoot, { defaultValue: false, contentID: 'advanced' }, {
       default: () => [
         h(DisclosureTrigger, null, () => 'Advanced options'),
         h(DisclosureContent, null, () => 'Configuration'),

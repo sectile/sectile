@@ -51,16 +51,16 @@ function fileKind(item: FileListItem) {
 }
 
 function mediaPreview(item: FileListItem, name: string, type: string | undefined): LightboxItem | undefined {
-  const { id, thumbnailUrl, previewUrl, downloadUrl } = item
-  if (!previewUrl) return
+  const { id, thumbnailURL, previewURL, downloadURL } = item
+  if (!previewURL) return
   const common = {
     id, label: name,
-    ...(thumbnailUrl === undefined ? {} : { thumbnail: thumbnailUrl }),
-    ...(downloadUrl === undefined ? {} : { downloadSrc: downloadUrl }),
+    ...(thumbnailURL === undefined ? {} : { thumbnail: thumbnailURL }),
+    ...(downloadURL === undefined ? {} : { downloadSrc: downloadURL }),
   }
-  if (type?.startsWith('image/')) return { ...common, kind: 'image', src: previewUrl, alt: name }
+  if (type?.startsWith('image/')) return { ...common, kind: 'image', src: previewURL, alt: name }
   if (type?.startsWith('video/')) {
-    return { ...common, kind: 'video', sources: [{ src: previewUrl }], ...(thumbnailUrl === undefined ? {} : { poster: thumbnailUrl }) }
+    return { ...common, kind: 'video', sources: [{ src: previewURL }], ...(thumbnailURL === undefined ? {} : { poster: thumbnailURL }) }
   }
   return undefined
 }
@@ -79,8 +79,8 @@ const display = computed(() => {
       positions.set(item.id, position)
       previews.push(media)
     }
-    const textUrl = !media && item.previewUrl && isFileListText(name, type) ? item.previewUrl : undefined
-    const thumbnailTag = !item.previewUrl ? 'div' : media || textUrl ? 'button' : 'a'
+    const textUrl = !media && item.previewURL && isFileListText(name, type) ? item.previewURL : undefined
+    const thumbnailTag = !item.previewURL ? 'div' : media || textUrl ? 'button' : 'a'
     const preview = thumbnailTag === 'div' ? undefined : thumbnailTag === 'a'
       ? { title: text.previewNewTab, label: text.previewFileNewTab(name) }
       : { title: text.preview, label: text.previewFile(name) }
@@ -128,14 +128,14 @@ const { keepVisible } = useFileListMotion(() => frame.value, () => items.length)
               <component :is="row.thumbnailTag" class="opus-file-list__thumbnail"
                 :type="row.thumbnailTag === 'button' ? 'button' : undefined"
                 :aria-haspopup="row.thumbnailTag === 'button' ? 'dialog' : undefined"
-                :href="row.thumbnailTag === 'a' ? row.item.previewUrl : undefined"
+                :href="row.thumbnailTag === 'a' ? row.item.previewURL : undefined"
                 :target="row.thumbnailTag === 'a' ? '_blank' : undefined"
                 :rel="row.thumbnailTag === 'a' ? 'noopener noreferrer' : undefined"
                 :aria-hidden="row.thumbnailTag === 'div' || undefined"
                 :aria-label="row.preview?.label" :title="row.preview?.title"
                 @click="row.position !== undefined ? openAt(row.position, $event) : row.textUrl && openTextPreview(row.item.id, $event)">
-                <UIImage v-if="row.item.thumbnailUrl" class="opus-file-list__image"
-                  :src="row.item.thumbnailUrl" alt="" loading="lazy">
+                <UIImage v-if="row.item.thumbnailURL" class="opus-file-list__image"
+                  :src="row.item.thumbnailURL" alt="" loading="lazy">
                   <template #fallback><FileIcon aria-hidden="true" /></template>
                 </UIImage>
                 <FileIcon v-else aria-hidden="true" />
@@ -151,9 +151,9 @@ const { keepVisible } = useFileListMotion(() => frame.value, () => items.length)
                 </div>
               </div>
 
-              <div v-if="row.item.downloadUrl || $slots['actions']" class="opus-file-list__actions">
-                <UIIconButton v-if="row.item.downloadUrl" variant="ghost" size="sm" layout="neutral-icon" :icon="DownloadIcon"
-                  :href="row.item.downloadUrl" :download="row.name" external
+              <div v-if="row.item.downloadURL || $slots['actions']" class="opus-file-list__actions">
+                <UIIconButton v-if="row.item.downloadURL" variant="ghost" size="sm" layout="neutral-icon" :icon="DownloadIcon"
+                  :href="row.item.downloadURL" :download="row.name" external
                   :label="messages.downloadFile(row.name)" :title="messages.download" />
                 <slot name="actions" :item="row.item" />
               </div>
@@ -172,8 +172,8 @@ const { keepVisible } = useFileListMotion(() => frame.value, () => items.length)
       </Transition>
     </div>
     <FileListTextPreview v-if="activeText?.textUrl" v-model:open="textPreviewOpen"
-      :file-id="activeText.item.id" :name="activeText.name" :url="activeText.textUrl"
-      :download-url="activeText.item.downloadUrl" :opener="textOpener" />
+      :fileID="activeText.item.id" :name="activeText.name" :url="activeText.textUrl"
+      :downloadURL="activeText.item.downloadURL" :opener="textOpener" />
   </div>
 </template>
 

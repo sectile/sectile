@@ -45,7 +45,7 @@ function move(offset: -1 | 1) {
       </UIButton>
     </div>
     <UITreeReorder ref="reorder" v-model:nodes="nodes" layout="columns" label="문서 블록 순서" keyboard-mode="preview" v-slot="{ interaction, getPreviewState }">
-      <UIReorderGroup parent-id="블록" framed :interaction="interaction" :get-preview-state="getPreviewState">
+      <UIReorderGroup parentID="블록" framed :interaction="interaction" :get-preview-state="getPreviewState">
         <UITreeReorderItem v-for="id in order" :key="id" :value="id">
           {{ id }}
         </UITreeReorderItem>

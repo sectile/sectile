@@ -26,8 +26,8 @@ export const FormLabel = defineComponent({
         as: props.as ?? (mode === 'legend' ? 'legend' : mode === 'for' ? 'label' : 'span'),
         asChild: props.asChild,
       }, attrs, slots, 'label', {
-        id: field.slotProps.value.labelId,
-        ...(mode === 'for' ? { for: field.slotProps.value.controlId } : {}),
+        id: field.slotProps.value.labelID,
+        ...(mode === 'for' ? { for: field.slotProps.value.controlID } : {}),
       })
     }
   },
@@ -39,7 +39,7 @@ export const FormDescription = defineComponent({
   setup(props, { attrs, slots }) {
     const field = useFormFieldContext('FormDescription')
     return (): VNodeChild => renderFieldPart(props, attrs, slots, 'description', {
-      id: field.slotProps.value.descriptionId,
+      id: field.slotProps.value.descriptionID,
     })
   },
 })

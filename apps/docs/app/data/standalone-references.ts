@@ -306,7 +306,7 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
   form: {
     layout: note('`horizontal`은 한 줄 라벨과 입력을 두 열에 배치합니다. 폼 너비가 좁아지면 라벨이 입력 위로 이동합니다. 내용에 맞춰 너비를 정하는 팝오버에서는 라벨 열이 보이는 너비로 열립니다. `--opus-form-label-width`로 라벨 열 너비를 조절할 수 있습니다.', 'form-layout', 'vertical'),
     '@submit': { description: '폼에서 발생한 DOM `SubmitEvent`를 전달합니다. `defineFormHandlers`의 `events.submit`으로 연결할 수 있습니다.' },
-    '@diagnostics-change': note('필드나 컨트롤의 연결 상태가 달라지면 구성 진단 목록을 전달합니다. 각 진단의 `code`, `fieldId`, `message`로 문제를 찾을 수 있습니다.', 'form-composition-diagnostics'),
+    '@diagnostics-change': note('필드나 컨트롤의 연결 상태가 달라지면 구성 진단 목록을 전달합니다. 각 진단의 `code`, `fieldID`, `message`로 문제를 찾을 수 있습니다.', 'form-composition-diagnostics'),
     submit: note('검증이 통과하면 제출 이벤트를 받습니다. `values`에서 검증한 값을 읽고, 처리 결과를 반환하거나 `reinitialize`로 제출 후 상태를 정할 수 있습니다.', 'form-submit'),
     '@reset': note('폼을 초기화할 때 호출합니다. 외부에서 관리하는 결과나 입력 상태를 함께 되돌릴 수 있습니다.', 'FormReset'),
     '@state-change': note('검증과 제출을 포함한 폼 상태가 바뀌면 새 상태를 받습니다.', 'form-server-error'),

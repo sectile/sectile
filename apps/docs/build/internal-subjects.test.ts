@@ -162,12 +162,12 @@ test('the drive tree sums folder sizes, orders parents first and keeps one owner
   assert.equal(rows.length, internalSubjects.find(subject => subject.id === 'drive')!.defaultCount)
   assert.equal(new Set(rows.map(row => row.id)).size, rows.length)
   const seen = new Set<string>()
-  const byId = new Map(rows.map(row => [row.id, row]))
+  const byID = new Map(rows.map(row => [row.id, row]))
   for (const row of rows) {
-    if (row.parentId !== null) {
-      assert.ok(seen.has(row.parentId), `${row.id} precedes its folder`)
-      assert.equal(row.depth, byId.get(row.parentId)!.depth + 1)
-      assert.equal(byId.get(row.parentId)!.kind, '폴더')
+    if (row.parentID !== null) {
+      assert.ok(seen.has(row.parentID), `${row.id} precedes its folder`)
+      assert.equal(row.depth, byID.get(row.parentID)!.depth + 1)
+      assert.equal(byID.get(row.parentID)!.kind, '폴더')
     } else assert.equal(row.depth, 0)
     seen.add(row.id)
     assert.match(row.modifiedAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+09:00$/)

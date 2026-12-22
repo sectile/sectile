@@ -44,9 +44,9 @@ export function upsertFormFieldIssue<ID extends StableID>(
 export function removeFormFieldIssue<ID extends StableID>(
   state: State<ID>,
   id: ID,
-  issueId: StableID,
+  issueID: StableID,
 ): Result<Update<ID>> {
-  return applyFormEvent(state, { type: 'remove-field-issue', id, issueId })
+  return applyFormEvent(state, { type: 'remove-field-issue', id, issueID })
 }
 
 export function clearFormFieldIssues<ID extends StableID>(
@@ -78,7 +78,7 @@ export function applyFormEvent<ID extends StableID>(
       return replaceFieldIssues(state, event.id, event.source, event.issues)
     }
     if (event.type === 'upsert-field-issue') return upsertFieldIssue(state, event.id, event.issue)
-    if (event.type === 'remove-field-issue') return removeFieldIssue(state, event.id, event.issueId)
+    if (event.type === 'remove-field-issue') return removeFieldIssue(state, event.id, event.issueID)
     if (event.type === 'clear-field-issues') return clearFieldIssues(state, event.id, event.source)
     if (event.type === 'reorder-fields') return reorderFields(state, event.ids)
     if (event.type === 'field-value-changed') return fieldValueChanged(state, event.id)
@@ -317,9 +317,9 @@ function upsertFieldIssue<ID extends StableID>(
 function removeFieldIssue<ID extends StableID>(
   state: State<ID>,
   id: ID,
-  issueId: StableID,
+  issueID: StableID,
 ): Result<Update<ID>> {
-  if (validateStableID(issueId) !== null) {
+  if (validateStableID(issueID) !== null) {
     return fail(
       'transition-rejection',
       'form-issue-invalid',
@@ -329,11 +329,11 @@ function removeFieldIssue<ID extends StableID>(
   const store = fieldStoreOf(state)
   const current = getStoredField(store, id)
   if (current === undefined) return missingField()
-  if (!current.issues.some((issue) => issue.id === issueId)) return update(state)
+  if (!current.issues.some((issue) => issue.id === issueID)) return update(state)
   return replaceOneField(
     state,
     id,
-    fieldWithIssues(current, Object.freeze(current.issues.filter((issue) => issue.id !== issueId))),
+    fieldWithIssues(current, Object.freeze(current.issues.filter((issue) => issue.id !== issueID))),
   )
 }
 
@@ -361,7 +361,7 @@ function replaceOneField<ID extends StableID>(
   const affected = collectIssueFieldIDs([...current.issues, ...field.issues])
   affected.add(id)
   const allIssues = Object.freeze([
-    ...state.allIssues.filter((issue) => issue.fieldId !== id),
+    ...state.allIssues.filter((issue) => issue.fieldID !== id),
     ...field.issues,
   ])
   const next = deriveWithIncrementalIssueProjection(
@@ -435,7 +435,7 @@ function replaceIssuesCaptured<ID extends StableID>(
   const incomingByField = new Map<ID, Issue<ID>[]>()
   const globalIncoming: Issue<ID>[] = []
   for (const issue of normalized.value) {
-    const owner = issue.fieldId
+    const owner = issue.fieldID
     if (owner === undefined || !store.indexByID.has(owner)) {
       globalIncoming.push(issue)
       continue
@@ -538,7 +538,7 @@ function fieldValueChanged<ID extends StableID>(
     const issue = issueStore.allByID.get(issueID)
     if (issue === undefined) continue
     if (issueStore.byID.has(issueID)) removesGlobalIssue = true
-    if (issue.fieldId !== undefined) affected.add(issue.fieldId)
+    if (issue.fieldID !== undefined) affected.add(issue.fieldID)
     for (const relatedID of issue.relatedFieldIds ?? []) affected.add(relatedID)
   }
   const replacements = new Map<ID, Field<ID>>()

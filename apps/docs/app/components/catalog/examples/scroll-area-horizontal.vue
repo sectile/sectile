@@ -21,11 +21,11 @@ const reservations = [
         <UIBadge tone="accent">{{ item.room }}</UIBadge>
       </li>
     </ul>
-    <template #controls="{ state, viewportId, scrollBy }">
+    <template #controls="{ state, viewportID, scrollBy }">
       <div class="reservation-scroll__actions">
-        <UIButton size="sm" variant="outline" :aria-controls="viewportId" :disabled="state.atEdge.left"
+        <UIButton size="sm" variant="outline" :aria-controls="viewportID" :disabled="state.atEdge.left"
           @click="scrollBy({ left: -state.width, behavior: 'smooth' })">앞 일정</UIButton>
-        <UIButton size="sm" variant="outline" :aria-controls="viewportId" :disabled="state.atEdge.right"
+        <UIButton size="sm" variant="outline" :aria-controls="viewportID" :disabled="state.atEdge.right"
           @click="scrollBy({ left: state.width, behavior: 'smooth' })">뒤 일정</UIButton>
       </div>
     </template>

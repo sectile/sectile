@@ -55,11 +55,11 @@ test('stacked tooltips show the signed contribution instead of the projected sta
   assert.equal(resolveChartTooltip(scope, 'extra-a').datum.value, 12)
   assert.equal(resolveChartTooltip(scope, 'extra-b').datum.value, -5)
   const shared = createSharedChartTooltip(scope)
-  assert.deepEqual(shared.byId.get('extra-b').datum.items.map(({ value }) => value), [-20, -5])
+  assert.deepEqual(shared.byID.get('extra-b').datum.items.map(({ value }) => value), [-20, -5])
   // Each category owns the plot up to the midpoint between categories.
   const { plot } = result.value.layout
-  const first = shared.byId.get('extra-a')
-  const second = shared.byId.get('extra-b')
+  const first = shared.byID.get('extra-a')
+  const second = shared.byID.get('extra-b')
   const midpoint = (first.group.position + second.group.position) / 2
   assert.equal(shared.at({ x: plot.x + 1, y: plot.y + 1 }), first)
   assert.equal(shared.at({ x: midpoint - 1, y: plot.y + 1 }), first)
@@ -119,7 +119,7 @@ test('a shared line tooltip draws a guide through the vertices of its column', t
   const result = controller.project({ viewport: { width: 400, height: 260 } })
   assert.ok(result.ok)
   const shared = createSharedChartTooltip({ projection: result.value, definition: controller.getDefinition() })
-  const target = shared.byId.get('app-tue')
+  const target = shared.byID.get('app-tue')
   assert.deepEqual([...target.group.ids].sort(), ['app-tue', 'web-tue'])
   assert.equal(target.group.guide, true)
   assert.equal(target.reach, undefined)

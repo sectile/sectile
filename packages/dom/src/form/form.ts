@@ -360,9 +360,9 @@ export function tryCreateForm<
       if (field === null || field === undefined) continue
       for (const issues of [field.issues, field.relatedIssues]) {
         for (const issue of issues) {
-          if (issue.fieldId === undefined && issue.relatedFieldIds === undefined) continue
+          if (issue.fieldID === undefined && issue.relatedFieldIds === undefined) continue
           ids ??= new Set<ID>([id])
-          if (issue.fieldId !== undefined) ids.add(issue.fieldId)
+          if (issue.fieldID !== undefined) ids.add(issue.fieldID)
           for (const related of issue.relatedFieldIds ?? []) ids.add(related)
         }
       }
@@ -716,7 +716,7 @@ export function tryCreateForm<
   const runValidation = (
     trigger: FormValidationTrigger,
     intent: FormValidationIntent,
-    changedFieldId: ID | null,
+    changedFieldID: ID | null,
     event: SubmitEvent | null = null,
     submitter: HTMLElement | null = null,
   ): void => {
@@ -788,7 +788,7 @@ export function tryCreateForm<
     const context: FormValidateContext<ID> = Object.freeze({
       trigger,
       intent,
-      changedFieldId,
+      changedFieldID,
       signal: controller.signal,
     })
     let custom: FormValidationResult = {}
@@ -1277,7 +1277,7 @@ export function tryCreateForm<
       issues,
     }) !== null,
     upsertFieldIssue: (id, issue) => transition({ type: 'upsert-field-issue', id, issue }) !== null,
-    removeFieldIssue: (id, issueId) => transition({ type: 'remove-field-issue', id, issueId }) !== null,
+    removeFieldIssue: (id, issueID) => transition({ type: 'remove-field-issue', id, issueID }) !== null,
     clearFieldIssues: (id, source) => transition({
       type: 'clear-field-issues',
       id,

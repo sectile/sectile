@@ -19,7 +19,7 @@ import {
   type FormControlRegistration,
   useFormControlFlags,
 } from './form/control.js'
-import { HostPortal, provideHostLayerParent, useHostId } from './host-provider.js'
+import { HostPortal, provideHostLayerParent, useHostID } from './host-provider.js'
 import { usePresence } from './presence/presence.js'
 import {
   conditionalPresenceProps,
@@ -139,7 +139,7 @@ export const SelectRoot = defineComponent({
     }
     const submissionProps = useFormSubmissionProps(submission, props)
     const connection = shallowRef<SelectConnection<string>>()
-    const id = useHostId(); const contentID = `sectile-select-${id}-content`; const itemID = (value: string): string => `${contentID}-item-${stableIDElementToken(value)}`
+    const id = useHostID(); const contentID = `sectile-select-${id}-content`; const itemID = (value: string): string => `${contentID}-item-${stableIDElementToken(value)}`
     const localValue = shallowRef<string | null>(props.modelValue !== undefined ? props.modelValue : props.defaultValue)
     const localOpen = shallowRef(props.open ?? props.defaultOpen); const highlighted = shallowRef<string | null>(localValue.value)
     const valueControlled = useControlledStateInvariant('SelectRoot', 'modelValue', () => props.modelValue)

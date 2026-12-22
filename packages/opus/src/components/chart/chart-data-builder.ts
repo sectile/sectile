@@ -15,7 +15,7 @@ type Axis<Row, Name extends 'x' | 'y', Value> = Name extends FieldOf<Row, Value>
   : { readonly [Key in Name]: ChartFieldAxis<Row, Value> & { readonly field: FieldOf<Row, Value> } }
 type Numeric = number | null | undefined
 type AxisValue = ChartAxisInputValue | null | undefined
-type Rows<Row extends object> = Pick<ChartRowsProps<Row>, 'data' | 'getId'>
+type Rows<Row extends object> = Pick<ChartRowsProps<Row>, 'data' | 'getID'>
 type Series<Row> = { readonly series: readonly ChartFieldSeries<Row>[] }
 type Candle = Readonly<{ date: ChartTemporalValue; open: number; high: number; low: number; close: number }>
 type Changes<Row> = Exclude<Row, { role: 'subtotal' | 'total' }>

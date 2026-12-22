@@ -49,7 +49,7 @@ export type FormInteractionValidationTrigger = Exclude<FormValidationTrigger, 's
 export interface FormValidateContext<ID extends StableID = StableID> {
   readonly trigger: FormValidationTrigger
   readonly intent: FormValidationIntent
-  readonly changedFieldId: ID | null
+  readonly changedFieldID: ID | null
   readonly signal: AbortSignal
 }
 
@@ -226,7 +226,7 @@ export interface FormConnection<
   setFieldMeta(id: ID, meta: FormFieldMetaInput): boolean
   replaceFieldIssues(id: ID, source: FormIssueSource, issues: readonly FormIssue<ID>[]): boolean
   upsertFieldIssue(id: ID, issue: FormIssue<ID>): boolean
-  removeFieldIssue(id: ID, issueId: StableID): boolean
+  removeFieldIssue(id: ID, issueID: StableID): boolean
   clearFieldIssues(id: ID, source?: FormIssueSource): boolean
   replaceIssues(source: FormIssueSource, issues: readonly FormIssue<ID>[]): boolean
   setConfigurationBlocked(blocked: boolean): boolean

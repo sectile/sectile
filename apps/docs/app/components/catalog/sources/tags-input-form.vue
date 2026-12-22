@@ -23,8 +23,8 @@ const { bindings: form } = defineFormHandlers({
 
 <template>
   <UIForm v-bind="form">
-    <UIFormField label="문서 주제" name="topics" label-mode="labelledby" v-slot="{ labelId, describedBy }">
-      <UITagsInput v-model="tags" :aria-labelledby="labelId" :aria-describedby="describedBy" />
+    <UIFormField label="문서 주제" name="topics" label-mode="labelledby" v-slot="{ labelID, describedBy }">
+      <UITagsInput v-model="tags" :aria-labelledby="labelID" :aria-describedby="describedBy" />
     </UIFormField>
     <UIFormActions>
       <UIButton type="reset" size="sm" variant="outline">초기화</UIButton>

@@ -5,7 +5,7 @@ import { createSSRApp, h } from 'vue'
 import { PasswordFieldInput, PasswordFieldRoot, PasswordFieldToggle } from '../.verification-dist/password-field.js'
 import { SearchField } from '../.verification-dist/search-field.js'
 import { EmailField } from '../.verification-dist/email-field.js'
-import { UrlField } from '../.verification-dist/url-field.js'
+import { URLField } from '../.verification-dist/url-field.js'
 import { koreaTelPolicies as coreKoreaTelPolicies } from '@sectile/core/tel-format'
 import { TelField, koreaTelPolicies } from '../.verification-dist/tel-field.js'
 
@@ -58,7 +58,7 @@ test('email and url fields render their native type, with email defaulting to au
   const email = await render(EmailField, { defaultValue: 'a@b.co', required: true, name: 'email' })
   assert.match(email, /type="email"/); assert.match(email, /autocomplete="email"/); assert.match(email, /value="a@b\.co"/); assert.match(email, /required/)
   assert.match(await render(EmailField, { autocomplete: 'username' }), /autocomplete="username"/)
-  const url = await render(UrlField, { defaultValue: 'https://example.com', name: 'site' })
+  const url = await render(URLField, { defaultValue: 'https://example.com', name: 'site' })
   assert.match(url, /type="url"/); assert.doesNotMatch(url, /autocomplete/); assert.match(url, /value="https:\/\/example\.com"/)
 })
 

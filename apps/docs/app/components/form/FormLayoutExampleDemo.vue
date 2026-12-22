@@ -163,7 +163,7 @@ const { bindings: textForm } = defineFormHandlers({
         <UITreeSelect :size="fieldSize" :nodes="locations" placeholder="지역 선택" clearable />
       </UIFormField>
       <UIFormField name="selectedChannels" label="선택한 채널 관리">
-        <UITransfer v-model:nodes="transferNodes" :size="fieldSize" source-id="available" target-id="selected"
+        <UITransfer v-model:nodes="transferNodes" :size="fieldSize" sourceID="available" targetID="selected"
           source-label="사용 가능한 채널" target-label="선택한 채널" />
       </UIFormField>
       <UIFormField name="color" label="강조 색상">

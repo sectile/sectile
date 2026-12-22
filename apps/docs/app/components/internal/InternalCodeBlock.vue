@@ -20,7 +20,7 @@ const props = defineProps<{
 const content = useTemplateRef<HTMLDivElement>('content')
 const codeBody = useTemplateRef<HTMLDivElement>('codeBody')
 const getSource = () => content.value?.querySelector('pre code')?.textContent
-const contentId = useId()
+const contentID = useId()
 const heightStep = 24
 const measuredHeight = ref(0)
 const maxHeight = ref(0)
@@ -209,7 +209,7 @@ const compact = computed(() => !props.filename && !props.resizable && displayedC
       </div>
     </div>
     <div
-      :id="resizable ? contentId : undefined"
+      :id="resizable ? contentID : undefined"
       ref="content"
       class="internal-code-block__content opus-scrollbar"
       :class="{ 'internal-code-block__content--resizable': resizable }"
@@ -227,7 +227,7 @@ const compact = computed(() => !props.filename && !props.resizable && displayedC
       </div>
     </div>
     <div v-if="showResize" class="internal-code-block__resize" role="separator" tabindex="0"
-      aria-orientation="horizontal" aria-label="코드 블록 높이 조절" :aria-controls="contentId"
+      aria-orientation="horizontal" aria-label="코드 블록 높이 조절" :aria-controls="contentID"
       :aria-valuemin="maxHeight > 0 ? minHeight : undefined" :aria-valuemax="maxHeight || undefined"
       :aria-valuenow="maxHeight > 0 ? currentHeight : undefined"
       @pointerdown="startResize" @pointermove="moveResize" @lostpointercapture="stopResize"

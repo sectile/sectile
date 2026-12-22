@@ -8,14 +8,14 @@ import { renderedElements } from './rendered.markup.mjs'
 
 test('FileList opens previews from thumbnails and keeps downloads and custom actions separate', async () => {
   const items = [
-    { id: 'image', name: '상품.jpg', contentType: 'image/jpeg', thumbnailUrl: '/thumb/image', previewUrl: '/preview/image', downloadUrl: '/download/image' },
-    { id: 'video', name: '영상.ts', contentType: 'video/mp2t', previewUrl: '/preview/video' },
-    { id: 'markdown', name: '출처.MD', contentType: 'application/octet-stream', previewUrl: '/preview/markdown' },
-    { id: 'text', name: '기록', contentType: 'Text/Plain; charset=utf-8', previewUrl: '/preview/text' },
-    { id: 'json', name: '데이터', contentType: 'application/example+json', previewUrl: '/preview/json' },
-    { id: 'document', name: '설명서.pdf', contentType: 'application/pdf', previewUrl: '/preview/document' },
+    { id: 'image', name: '상품.jpg', contentType: 'image/jpeg', thumbnailURL: '/thumb/image', previewURL: '/preview/image', downloadURL: '/download/image' },
+    { id: 'video', name: '영상.ts', contentType: 'video/mp2t', previewURL: '/preview/video' },
+    { id: 'markdown', name: '출처.MD', contentType: 'application/octet-stream', previewURL: '/preview/markdown' },
+    { id: 'text', name: '기록', contentType: 'Text/Plain; charset=utf-8', previewURL: '/preview/text' },
+    { id: 'json', name: '데이터', contentType: 'application/example+json', previewURL: '/preview/json' },
+    { id: 'document', name: '설명서.pdf', contentType: 'application/pdf', previewURL: '/preview/document' },
     { id: 'archive', name: '원본.dat', contentType: 'application/x-project-data', size: 0,
-      modifiedAt: '2026-12-01T00:00:00Z', downloadUrl: '/download/archive' },
+      modifiedAt: '2026-12-01T00:00:00Z', downloadURL: '/download/archive' },
   ]
   const app = createSSRApp({
     render: () => h(FileList, { items, layout: 'grid', label: '상품 자료' }, {

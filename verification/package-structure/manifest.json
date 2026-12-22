@@ -6558,7 +6558,7 @@
           "role": "components",
           "kind": "owner"
         },
-        "src/components/text-input/UIUrlField.vue": {
+        "src/components/text-input/UIURLField.vue": {
           "role": "components",
           "kind": "owner"
         },

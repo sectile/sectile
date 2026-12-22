@@ -8,7 +8,7 @@ const props = defineProps<{
 
 const selected = defineModel<string>({ required: true })
 const diagram = useTemplateRef<HTMLElement>('diagram')
-const descriptionId = useId()
+const descriptionID = useId()
 const preferredTarget = shallowRef<HTMLElement>()
 const indicator = shallowRef<{
   x: number
@@ -131,12 +131,12 @@ watch(diagram, (canvas, _previous, onCleanup) => {
             size="sm"
             :variant="selected === name ? 'soft' : 'ghost'"
             :model-value="selected === name"
-            :aria-describedby="`${descriptionId}-${index}`"
+            :aria-describedby="`${descriptionID}-${index}`"
             @pointerenter="previewPart($event, name)"
             @focus="selectPart(name)"
             @update:model-value="selectPart(name)"
           >{{ name }}</UIToggleButton>
-          <span :id="`${descriptionId}-${index}`" hidden>{{ description }}</span>
+          <span :id="`${descriptionID}-${index}`" hidden>{{ description }}</span>
         </template>
       </div>
       <p class="opus-anatomy__description">{{ parts[selected] }}</p>

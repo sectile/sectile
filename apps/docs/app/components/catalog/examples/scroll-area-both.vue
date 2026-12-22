@@ -28,12 +28,12 @@ function getBooking(timeIndex: number, roomIndex: number) {
         </tr>
       </tbody>
     </table>
-    <template #controls="{ state, viewportId, scrollBy }">
+    <template #controls="{ state, viewportID, scrollBy }">
       <div class="room-board__actions">
-        <UIButton variant="outline" size="sm" :aria-controls="viewportId" :disabled="state.atEdge.left" @click="scrollBy({ left: -state.width, behavior: 'smooth' })">왼쪽 공간</UIButton>
-        <UIButton variant="outline" size="sm" :aria-controls="viewportId" :disabled="state.atEdge.right" @click="scrollBy({ left: state.width, behavior: 'smooth' })">오른쪽 공간</UIButton>
-        <UIButton variant="outline" size="sm" :aria-controls="viewportId" :disabled="state.atEdge.top" @click="scrollBy({ top: -state.height, behavior: 'smooth' })">이른 시간</UIButton>
-        <UIButton variant="outline" size="sm" :aria-controls="viewportId" :disabled="state.atEdge.bottom" @click="scrollBy({ top: state.height, behavior: 'smooth' })">늦은 시간</UIButton>
+        <UIButton variant="outline" size="sm" :aria-controls="viewportID" :disabled="state.atEdge.left" @click="scrollBy({ left: -state.width, behavior: 'smooth' })">왼쪽 공간</UIButton>
+        <UIButton variant="outline" size="sm" :aria-controls="viewportID" :disabled="state.atEdge.right" @click="scrollBy({ left: state.width, behavior: 'smooth' })">오른쪽 공간</UIButton>
+        <UIButton variant="outline" size="sm" :aria-controls="viewportID" :disabled="state.atEdge.top" @click="scrollBy({ top: -state.height, behavior: 'smooth' })">이른 시간</UIButton>
+        <UIButton variant="outline" size="sm" :aria-controls="viewportID" :disabled="state.atEdge.bottom" @click="scrollBy({ top: state.height, behavior: 'smooth' })">늦은 시간</UIButton>
       </div>
     </template>
   </UIScrollArea>

@@ -153,7 +153,7 @@ test('pie slice colors follow their rows when other rows join or leave', async (
   // The legend and the slices read the same row color, and an explicit fill still wins.
   const html = await render(PieChart, {
     label: 'Share', data: [{ id: 'a', label: 'A', value: 2 }, { id: 'b', label: 'B', value: 1 }],
-    styles: { byId: new Map([['b', { slice: { fill: 'red' } }]]) },
+    styles: { byID: new Map([['b', { slice: { fill: 'red' } }]]) },
   })
   const swatches = renderedElements(html).filter(({ attrs }) => attrs.get('class')?.includes('opus-chart-legend__swatch'))
   assert.deepEqual(swatches.map(({ attrs }) => attrs.get('style')), ['background-color:var(--opus-chart-series-1);', 'background-color:red;'])
@@ -386,7 +386,7 @@ const Icon = () => h('svg')
 test('description items keep custom input labels and distinguish empty text, zero and missing values', async () => {
   const html = await render(UIDescriptionList, {
     items: [
-      { id: 'name', label: 'Name', controlId: 'project-name' },
+      { id: 'name', label: 'Name', controlID: 'project-name' },
       { id: 'offset', label: 'Offset', value: 0 },
       { id: 'caption', label: 'Caption', value: '' },
       { id: 'notes', label: 'Notes', value: null },
@@ -394,8 +394,8 @@ test('description items keep custom input labels and distinguish empty text, zer
     ],
     emptyValue: 'Unspecified',
   }, {
-    label: ({ item }) => item.controlId ? h('strong', `Project ${item.label}`) : createCommentVNode(),
-    value: ({ item, id }) => item.controlId ? h('input', { id }) : createCommentVNode(),
+    label: ({ item }) => item.controlID ? h('strong', `Project ${item.label}`) : createCommentVNode(),
+    value: ({ item, id }) => item.controlID ? h('input', { id }) : createCommentVNode(),
   })
 
   const elements = renderedElements(html)

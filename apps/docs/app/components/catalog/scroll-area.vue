@@ -27,11 +27,11 @@ const changes = [
         <div><strong>{{ change.title }}</strong><p>{{ change.detail }}</p></div>
       </li>
     </ol>
-    <template #controls="{ state, viewportId, scrollToEdge }">
+    <template #controls="{ state, viewportID, scrollToEdge }">
       <div class="review-log__controls">
-        <UIButton size="sm" variant="outline" :aria-controls="viewportId" :disabled="state.atEdge.top"
+        <UIButton size="sm" variant="outline" :aria-controls="viewportID" :disabled="state.atEdge.top"
           @click="scrollToEdge('top', 'smooth')">맨 위로</UIButton>
-        <UIButton size="sm" variant="outline" :aria-controls="viewportId" :disabled="state.atEdge.bottom"
+        <UIButton size="sm" variant="outline" :aria-controls="viewportID" :disabled="state.atEdge.bottom"
           @click="scrollToEdge('bottom', 'smooth')">맨 아래로</UIButton>
       </div>
     </template>

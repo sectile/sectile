@@ -8,7 +8,7 @@ const changes = [
 ]
 // Items whose cost rose use a warm color; items whose cost fell keep the default series color.
 const styles = {
-  byId: new Map(changes.filter(({ change }) => change > 0)
+  byID: new Map(changes.filter(({ change }) => change > 0)
     .map(({ id }) => [id, { bar: { fill: 'var(--opus-color-chart-series-2)' } }])),
 }
 </script>

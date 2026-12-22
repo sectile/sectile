@@ -29,7 +29,7 @@ const canMove = ({ id, parentID }: { id: string; parentID: string | null }) => p
           <strong>{{ column }}</strong>
           <span class="reorder-board__count">{{ getChildren(column).length }}건</span>
         </header>
-        <UIReorderGroup :parent-id="column" :role="getChildren(column).length ? 'list' : undefined" framed :interaction="interaction" :get-preview-state="getPreviewState">
+        <UIReorderGroup :parentID="column" :role="getChildren(column).length ? 'list' : undefined" framed :interaction="interaction" :get-preview-state="getPreviewState">
           <UITreeReorderItem v-for="id in getChildren(column)" :key="id" :value="id">
             <component :is="types[id] === '문서' ? FileText : ImageIcon" class="reorder-file-icon" aria-hidden="true" />
             {{ id }}

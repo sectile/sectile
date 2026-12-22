@@ -30,8 +30,8 @@ const variant = ref<string | null>('spoke')
         :source="spinnerSource"
       >
         <template #header>
-          <InternalExampleControl v-slot="{ labelId }" label="표시 모양">
-            <UISelect v-model="variant" :options="variants" :aria-labelledby="labelId" :clearable="false" size="sm" />
+          <InternalExampleControl v-slot="{ labelID }" label="표시 모양">
+            <UISelect v-model="variant" :options="variants" :aria-labelledby="labelID" :clearable="false" size="sm" />
           </InternalExampleControl>
         </template>
         <SpinnerExample :variant="variants.find(option => option.value === variant)?.value" />

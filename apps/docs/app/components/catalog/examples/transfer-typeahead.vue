@@ -19,7 +19,7 @@ const labels: Record<string, string> = {
 </script>
 
 <template>
-  <UITransfer :nodes="nodes" source-id="available" target-id="selected" :typeahead="typeahead">
+  <UITransfer :nodes="nodes" sourceID="available" targetID="selected" :typeahead="typeahead">
     <template #item="{ id }">{{ labels[id] }}</template>
   </UITransfer>
 </template>

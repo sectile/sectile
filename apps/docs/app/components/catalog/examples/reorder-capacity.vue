@@ -27,7 +27,7 @@ const nodes = ref<readonly { id: string; parentID: string | null }[]>([
           </span>
           <span v-else class="reorder-board__count">{{ getChildren(lane).length }}건</span>
         </header>
-        <UIReorderGroup :parent-id="lane" :role="getChildren(lane).length ? 'list' : undefined" framed :interaction="interaction" :get-preview-state="getPreviewState">
+        <UIReorderGroup :parentID="lane" :role="getChildren(lane).length ? 'list' : undefined" framed :interaction="interaction" :get-preview-state="getPreviewState">
           <UITreeReorderItem v-for="id in getChildren(lane)" :key="id" :value="id">
             {{ id }}
           </UITreeReorderItem>

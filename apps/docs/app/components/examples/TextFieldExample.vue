@@ -47,11 +47,11 @@ const presentation = computed(() => ({
     preview-inline-size="26rem"
   >
     <template #header>
-      <InternalExampleControl v-slot="{ labelId }" label="size">
-        <UISelect v-model="selectedSize" :options="sizeOptions" size="sm" :aria-labelledby="labelId" />
+      <InternalExampleControl v-slot="{ labelID }" label="size">
+        <UISelect v-model="selectedSize" :options="sizeOptions" size="sm" :aria-labelledby="labelID" />
       </InternalExampleControl>
-      <InternalExampleControl v-slot="{ labelId }" label="variant">
-        <UISelect v-model="selectedVariant" :options="variantOptions" size="sm" :aria-labelledby="labelId" />
+      <InternalExampleControl v-slot="{ labelID }" label="variant">
+        <UISelect v-model="selectedVariant" :options="variantOptions" size="sm" :aria-labelledby="labelID" />
       </InternalExampleControl>
       <UISwitch variant="outline" v-model="clearable" size="sm" label="clearable" />
       <UISwitch variant="outline" v-model="readonly" size="sm" label="readonly" />

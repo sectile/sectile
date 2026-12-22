@@ -69,7 +69,7 @@ function loadDeclarations() {
           </h3>
           <dl class="internal-reference__entries">
             <InternalReferenceRow v-for="(entry, index) in group.entries" :id="entry.anchor" :key="entry.name" :tabindex="entry.anchor ? -1 : undefined"
-              :name="entry.label ?? entry.name" :declaration="entry.declaration" :content-id="`${section.id}-${group.id}-type-${index}`">
+              :name="entry.label ?? entry.name" :declaration="entry.declaration" :contentID="`${section.id}-${group.id}-type-${index}`">
               <template #term>
                 <code>{{ entry.label ?? entry.name }}</code>
                 <span v-if="entry.default" class="internal-reference__meta">

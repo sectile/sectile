@@ -22,7 +22,7 @@ export function snapshotIssueInputs<ID extends StableID>(
       id: candidate.id,
       message: candidate.message,
       source: candidate.source,
-      fieldId: candidate.fieldId,
+      fieldID: candidate.fieldID,
       relatedFieldIds,
     })
   }
@@ -81,7 +81,7 @@ export function normalizeField<ID extends StableID>(
 
 export function normalizeIssues<ID extends StableID>(
   input: readonly Issue<ID>[],
-  fieldId: ID | undefined,
+  fieldID: ID | undefined,
 ): Result<readonly Issue<ID>[]> {
   if (!Array.isArray(input)) {
     return fail('construction', 'form-state-input-invalid', 'Form issues must be an array.')
@@ -117,14 +117,14 @@ export function normalizeIssues<ID extends StableID>(
         'Form issue identifiers and messages must not be empty.',
       )
     }
-    if (fieldId !== undefined && issue.fieldId !== undefined && issue.fieldId !== fieldId) {
+    if (fieldID !== undefined && issue.fieldID !== undefined && issue.fieldID !== fieldID) {
       return fail(
         'construction',
         'form-issue-field-mismatch',
         'A field issue must reference its owning field.',
       )
     }
-    const owner = fieldId ?? issue.fieldId
+    const owner = fieldID ?? issue.fieldID
     const related = tryNormalizeStableIDs<ID>(issue.relatedFieldIds ?? [])
     if (!related.ok) {
       return fail(
@@ -150,7 +150,7 @@ export function normalizeIssues<ID extends StableID>(
       source: issue.source,
       ...(owner === undefined
         ? {}
-        : { fieldId: owner }),
+        : { fieldID: owner }),
       ...(relatedFieldIds.length === 0 ? {} : { relatedFieldIds }),
     }))
   }
@@ -204,7 +204,7 @@ function sameIssue<ID extends StableID>(
   return left.id === right.id
     && left.message === right.message
     && left.source === right.source
-    && left.fieldId === right.fieldId
+    && left.fieldID === right.fieldID
     && sameIDs(left.relatedFieldIds ?? [], right.relatedFieldIds ?? [])
 }
 

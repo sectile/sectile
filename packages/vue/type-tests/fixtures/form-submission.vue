@@ -2,7 +2,7 @@
 import { FormRoot, defineFormSubmission, type FormCompositionDiagnostic } from '@sectile/vue/form'
 
 function acceptDiagnostics(diagnostics: readonly FormCompositionDiagnostic[]): void {
-  const field: string | undefined = diagnostics[0]?.fieldId
+  const field: string | undefined = diagnostics[0]?.fieldID
   void field
 }
 

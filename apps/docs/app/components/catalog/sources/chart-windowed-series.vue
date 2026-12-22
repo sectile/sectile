@@ -146,7 +146,7 @@ const ReportResult = defineComponent(
             <UIChartAxisView v-bind="navigationWindow" />
           </UIChartXAxis>
           <UIChartYAxis id="count" scale="linear" field="count" :domain="countDomain" :ticks="5" label="분당 요청 수 (건)" />
-          <UIChartLine v-bind="line" :data="samples" :get-id="sampleId" />
+          <UIChartLine v-bind="line" :data="samples" :getID="sampleId" />
           <UIChartNavigation :axes="navigationAxes" drag="pan" wheel="zoom" wheel-modifier="control" pinch keyboard />
         </UIChartCartesian><UIChartPlot>
           <UIChartRenderer />

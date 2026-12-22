@@ -10,7 +10,7 @@ const props = defineProps<{
   /** The cell's `cellError` while its save failed; its message shows under the cell while it is hovered, focused or current. */
   error?: unknown
   /** The cell's `errorID`, which the cell's `aria-describedby` names while its save failed. */
-  errorId?: string
+  errorID?: string
 }>()
 const emit = defineEmits<{ click: [event: MouseEvent] }>()
 const message = computed(() => editErrorMessage(props.error))
@@ -35,7 +35,7 @@ const activateHandlers = defineComponentHandlers(UIButton, {
     <span class="opus-tabular-edit-trigger__value"><slot /></span>
     <template #trailing><EditIcon /></template>
   </UIButton>
-  <span v-if="message !== ''" :id="errorId" class="opus-tabular-edit-trigger__error">{{ message }}</span>
+  <span v-if="message !== ''" :id="errorID" class="opus-tabular-edit-trigger__error">{{ message }}</span>
 </template>
 
 <style scoped>

@@ -6948,7 +6948,7 @@
       "category": "controller-connection-rebuild",
       "path": "packages/vue/src/combobox.ts",
       "line": 352,
-      "evidence": "watch([() => flags.value.disabled, () => flags.value.readonly, () => props.label, () => props.presentation, () => props.anchor, () => props.itemId, ...positionS",
+      "evidence": "watch([() => flags.value.disabled, () => flags.value.readonly, () => props.label, () => props.presentation, () => props.anchor, () => props.itemID, ...positionS",
       "rule": "vue-controller-reconfiguration",
       "classification": "migration-required",
       "owner": "WI-040",

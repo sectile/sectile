@@ -1,7 +1,7 @@
 <script lang="ts">
 export interface DriveRow {
   id: string
-  parentId: string | null
+  parentID: string | null
   depth: number
   name: string
   kind: string
@@ -26,13 +26,13 @@ const formatSize = (bytes: number) => bytes >= 1e9 ? `${megabytes.format(bytes /
 
 const treeRows = computed(() => rows.map(row => ({
   id: row.id,
-  parentID: row.parentId,
+  parentID: row.parentID,
   cells: [`${row.id}:name`, `${row.id}:size`, `${row.id}:shared`],
 })))
 const values = computed(() => new Map(rows.flatMap(row => [
   [`${row.id}:name`, row.name], [`${row.id}:size`, formatSize(row.sizeBytes)], [`${row.id}:shared`, row.shared ? '공유 중' : '나만 보기'],
 ])))
-const parents = computed(() => new Set(rows.flatMap(row => row.parentId === null ? [] : [row.parentId])))
+const parents = computed(() => new Set(rows.flatMap(row => row.parentID === null ? [] : [row.parentID])))
 </script>
 
 <template>
@@ -49,7 +49,7 @@ const parents = computed(() => new Set(rows.flatMap(row => row.parentId === null
     </UITreeGridHeader>
     <UITabularRows>
       <UITreeGridRow
-        v-for="(row, index) in rows.filter(row => row.parentId === null || expandedValue.includes(row.parentId))" :key="row.id"
+        v-for="(row, index) in rows.filter(row => row.parentID === null || expandedValue.includes(row.parentID))" :key="row.id"
         :value="row.id" :row-index="index + 1" :level="row.depth + 1" :expandable="parents.has(row.id)"
       >
         <UITreeGridCell :value="`${row.id}:name`" :column-index="1">

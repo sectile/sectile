@@ -23,7 +23,7 @@ function parts(state,options={}){return[
 function mount(render){const host=document.createElement('div');document.body.append(host);const app=createApp({render});app.mount(host);return{host,close(){app.unmount();host.remove()}}}
 test('Transfer SSR needs no DOM globals and renders both canonical panes and one assigned-membership encoding',()=>{
   const module=new URL('../.verification-dist/transfer.js',import.meta.url).href
-  const html=execFileSync(process.execPath,['--input-type=module','-e',`import {createSSRApp,h} from 'vue';import{renderToString}from'@vue/server-renderer';import{TransferRoot,TransferList,TransferItem}from${JSON.stringify(module)};if(typeof document!=='undefined')throw Error('DOM present');const nodes=${JSON.stringify(nodes)};console.log(await renderToString(createSSRApp({render:()=>h(TransferRoot,{nodes,sourceId:'left',targetId:'right',name:'assigned',defaultSourceValue:['a']},{default:state=>['source','target'].map(side=>h(TransferList,{side,label:side},{default:()=>state[side+'Items'].map(id=>h(TransferItem,{value:id},()=>id))}))})})));`],{cwd:new URL('..',import.meta.url),encoding:'utf8'})
+  const html=execFileSync(process.execPath,['--input-type=module','-e',`import {createSSRApp,h} from 'vue';import{renderToString}from'@vue/server-renderer';import{TransferRoot,TransferList,TransferItem}from${JSON.stringify(module)};if(typeof document!=='undefined')throw Error('DOM present');const nodes=${JSON.stringify(nodes)};console.log(await renderToString(createSSRApp({render:()=>h(TransferRoot,{nodes,sourceID:'left',targetID:'right',name:'assigned',defaultSourceValue:['a']},{default:state=>['source','target'].map(side=>h(TransferList,{side,label:side},{default:()=>state[side+'Items'].map(id=>h(TransferItem,{value:id},()=>id))}))})})));`],{cwd:new URL('..',import.meta.url),encoding:'utf8'})
   const template=document.createElement('template');template.innerHTML=html
   assert.equal(template.content.querySelectorAll('[role="listbox"]').length,2);assert.equal(template.content.querySelectorAll('select[name="assigned"]').length,1)
   const options=[...template.content.querySelectorAll('select option')];assert.deepEqual(options.map(option=>option.value),['c']);assert.equal(options[0].hasAttribute('selected'),true)
@@ -31,7 +31,7 @@ test('Transfer SSR needs no DOM globals and renders both canonical panes and one
 })
 test('Transfer Vue keys/clicks share accepted membership and submit target contents rather than pending selections',async()=>{
   const root=shallowRef();let state
-  const mounted=mount(()=>h('form',null,[h(Root,{ref:root,nodes,sourceId:'left',targetId:'right',name:'assigned'},{default:current=>{state=current;return parts(current)}})]))
+  const mounted=mount(()=>h('form',null,[h(Root,{ref:root,nodes,sourceID:'left',targetID:'right',name:'assigned'},{default:current=>{state=current;return parts(current)}})]))
   try{
     await drain();pane(mounted.host,'source').focus();key(pane(mounted.host,'source'),' ');await drain()
     assert.deepEqual(state.sourceValue,['a']);assert.deepEqual(new FormData(mounted.host.querySelector('form')).getAll('assigned'),['c'])
@@ -45,7 +45,7 @@ test('Transfer Vue keys/clicks share accepted membership and submit target conte
 })
 test('Transfer move-all parts move every enabled item and disable themselves when nothing can move',async()=>{
   const root=shallowRef(),readOnly=shallowRef(false);let state
-  const mounted=mount(()=>h(Root,{ref:root,nodes,sourceId:'left',targetId:'right',disabledItems:['a'],readonly:readOnly.value},{default:current=>{state=current;return[
+  const mounted=mount(()=>h(Root,{ref:root,nodes,sourceID:'left',targetID:'right',disabledItems:['a'],readonly:readOnly.value},{default:current=>{state=current;return[
     ...parts(current),h(Move,{from:'source',all:true},()=>'Assign all'),h(Move,{from:'target',all:true},()=>'Remove all')]}}))
   try{
     await drain();const [assignAll,removeAll]=mounted.host.querySelectorAll('[data-move="all"]')
@@ -58,7 +58,7 @@ test('Transfer move-all parts move every enabled item and disable themselves whe
 })
 test('Transfer Vue controlled moves remain atomic until the parent accepts a complete frame',async()=>{
   const input=shallowRef(nodes),sourceValue=shallowRef(['a']),targetValue=shallowRef(['c']),sourceCursor=shallowRef('a'),targetCursor=shallowRef('c');const proposals=[];let state
-  const mounted=mount(()=>h(Root,{nodes:input.value,sourceId:'left',targetId:'right',controlled:true,sourceValue:sourceValue.value,targetValue:targetValue.value,
+  const mounted=mount(()=>h(Root,{nodes:input.value,sourceID:'left',targetID:'right',controlled:true,sourceValue:sourceValue.value,targetValue:targetValue.value,
     sourceHighlightedValue:sourceCursor.value,targetHighlightedValue:targetCursor.value,onMove:proposal=>proposals.push(proposal)},{default:current=>{state=current;return parts(current)}}))
   try{
     await drain();pane(mounted.host,'source').focus();click(mounted.host.querySelector('[data-part="move"]'));await drain()
@@ -71,7 +71,7 @@ test('Transfer Vue controlled moves remain atomic until the parent accepts a com
 test('Transfer uses one Form participant, assigned label, inherited defaults and uncontrolled reset',async()=>{
   const disabled=shallowRef(false),readonly=shallowRef(false);let state
   const mounted=mount(()=>h(FormRoot,null,{default:()=>h(FormField,{name:'assigned',required:true,disabled:disabled.value,readonly:readonly.value},{default:()=>[
-    h(FormLabel,null,()=> 'Assigned deliveries'),h(Root,{nodes,sourceId:'left',targetId:'right',defaultSourceValue:['a']},{default:current=>{state=current;return parts(current)}}),
+    h(FormLabel,null,()=> 'Assigned deliveries'),h(Root,{nodes,sourceID:'left',targetID:'right',defaultSourceValue:['a']},{default:current=>{state=current;return parts(current)}}),
   ]})}))
   try{
     await drain();const form=mounted.host.querySelector('form'),select=mounted.host.querySelector('select'),target=pane(mounted.host,'target')
@@ -90,7 +90,7 @@ test('Transfer preserves accepted state across Host/KeepAlive and releases all s
   HTMLElement.prototype.removeEventListener=function(type,listener,...rest){listeners.get(this)?.delete(listener);return remove.call(this,type,listener,...rest)}
   const count=()=>[...listeners.values()].reduce((sum,set)=>sum+set.size,0);let mounted
   try{
-    mounted=mount(()=>h(HostProvider,{active:active.value},()=>h(KeepAlive,null,{default:()=>visible.value?h(Root,{nodes:input,sourceId:'left',targetId:'right'},{default:current=>{state=current;return parts(current)}}):null})))
+    mounted=mount(()=>h(HostProvider,{active:active.value},()=>h(KeepAlive,null,{default:()=>visible.value?h(Root,{nodes:input,sourceID:'left',targetID:'right'},{default:current=>{state=current;return parts(current)}}):null})))
     await drain();assert.equal(count(),6);click(item(mounted.host,'a'));await drain();const before=reads
     for(let cycle=0;cycle<3;cycle++){active.value=false;await drain();assert.equal(count(),0);assert.equal(item(mounted.host,'a').getAttribute('aria-selected'),'true');active.value=true;await drain();assert.equal(count(),6)}
     visible.value=false;await drain();assert.equal(count(),0);visible.value=true;await drain();assert.equal(count(),6);assert.deepEqual(state.sourceValue,['a']);assert.equal(reads,before)
@@ -99,7 +99,7 @@ test('Transfer preserves accepted state across Host/KeepAlive and releases all s
 })
 test('Transfer pane/row replacement keeps accepted cursors without dangling active descendants or stealing focus',async()=>{
   const root=shallowRef(),as=shallowRef('div'),unmounted=shallowRef(false);let state
-  const mounted=mount(()=>h(Root,{ref:root,nodes,sourceId:'left',targetId:'right',defaultTargetHighlightedValue:'c'},{default:current=>{state=current;return parts(current,{targetAs:as.value,unmounted:unmounted.value})}}))
+  const mounted=mount(()=>h(Root,{ref:root,nodes,sourceID:'left',targetID:'right',defaultTargetHighlightedValue:'c'},{default:current=>{state=current;return parts(current,{targetAs:as.value,unmounted:unmounted.value})}}))
   try{
     await drain();root.value.focus('target');as.value='section';await drain();assert.equal(document.activeElement,pane(mounted.host,'target'));assert.equal(state.targetHighlightedValue,'c')
     unmounted.value=true;await drain();assert.equal(pane(mounted.host,'target').getAttribute('aria-activedescendant'),null);assert.equal(state.targetHighlightedValue,'c')
@@ -108,7 +108,7 @@ test('Transfer pane/row replacement keeps accepted cursors without dangling acti
 })
 test('Transfer immutable source replacement prunes through Core without replaying move proposals',async()=>{
   const input=shallowRef(nodes);let state,moves=0
-  const mounted=mount(()=>h(Root,{nodes:input.value,sourceId:'left',targetId:'right',defaultSourceValue:['a'],defaultSourceHighlightedValue:'a',onMove:()=>moves++},{default:current=>{state=current;return parts(current)}}))
+  const mounted=mount(()=>h(Root,{nodes:input.value,sourceID:'left',targetID:'right',defaultSourceValue:['a'],defaultSourceHighlightedValue:'a',onMove:()=>moves++},{default:current=>{state=current;return parts(current)}}))
   try{
     await drain();input.value=nodes.filter(node=>node.id!=='a');await drain();assert.deepEqual(state.sourceValue,[]);assert.equal(state.sourceHighlightedValue,'b');assert.deepEqual(state.sourceItems,['b']);assert.equal(moves,0)
     const nested=document.createElement('input');item(mounted.host,'b').append(nested);const before=state.sourceValue;key(nested,' ');click(nested);await drain();assert.equal(state.sourceValue,before)
@@ -116,7 +116,7 @@ test('Transfer immutable source replacement prunes through Core without replayin
 })
 test('Transfer Vue typeahead uses configured labels and the same accepted native focus owner',async()=>{
   let state;const labels={a:'Alpha',b:'Beta',c:'Charlie'},settings={textValue:id=>labels[id]}
-  const mounted=mount(()=>h(Root,{nodes,sourceId:'left',targetId:'right',typeahead:settings},{default:current=>{state=current;return parts(current)}}))
+  const mounted=mount(()=>h(Root,{nodes,sourceID:'left',targetID:'right',typeahead:settings},{default:current=>{state=current;return parts(current)}}))
   try{
     await drain();const source=pane(mounted.host,'source');source.focus();key(source,'b');await drain();assert.equal(state.sourceHighlightedValue,'b');assert.equal(source.getAttribute('aria-activedescendant'),item(mounted.host,'b').id)
     assert.deepEqual(state.sourceValue,[]);key(source,'a',{isComposing:true});await drain();assert.equal(state.sourceHighlightedValue,'b');assert.equal(document.activeElement,source)
@@ -139,7 +139,7 @@ test('Transfer attachment failure releases acquired listeners before reporting t
   }
   HTMLElement.prototype.removeEventListener=function(type,listener,...rest){listeners.delete(listener);return remove.call(this,type,listener,...rest)}
   const host=document.createElement('div');document.body.append(host)
-  const app=createApp({render:()=>h(Root,{nodes,sourceId:'left',targetId:'right',policies:{eligible:()=>{if(armed)throw failure;return true}}},{default:parts})})
+  const app=createApp({render:()=>h(Root,{nodes,sourceID:'left',targetID:'right',policies:{eligible:()=>{if(armed)throw failure;return true}}},{default:parts})})
   app.config.errorHandler=error=>errors.push(error)
   try{app.mount(host);armed=false;assert.ok(errors.includes(failure));assert.equal(listeners.size,0);await drain()}
   finally{armed=false;app.unmount();host.remove();HTMLElement.prototype.addEventListener=add;HTMLElement.prototype.removeEventListener=remove}
@@ -147,6 +147,6 @@ test('Transfer attachment failure releases acquired listeners before reporting t
 function closing(callback){let live=callback;return()=>{const close=live;live=undefined;close?.()}}
 function heldMethods(){
   const root=shallowRef(),payload={calls:0}
-  const mounted=mount(()=>h(Root,{ref:root,nodes,sourceId:'left',targetId:'right',onMove:()=>payload.calls++},{default:parts}))
+  const mounted=mount(()=>h(Root,{ref:root,nodes,sourceID:'left',targetID:'right',onMove:()=>payload.calls++},{default:parts}))
   return{move:root.value.move,focus:root.value.focus,close:closing(mounted.close),source:new WeakRef(pane(mounted.host,'source')),target:new WeakRef(pane(mounted.host,'target')),payload:new WeakRef(payload)}
 }

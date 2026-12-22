@@ -12,11 +12,11 @@ const jobs = [
 const jobsById = new Map(jobs.map(job => [job.id, job]))
 const queue = ref<readonly string[]>(['PR-241', 'PR-242', 'PR-243'])
 const done = ref(['PR-240'])
-const activeId = ref<string>()
+const activeID = ref<string>()
 const running = ref(false)
 const printed = ref(0)
-const current = computed(() => jobsById.get(activeId.value ?? queue.value[0] ?? ''))
-const phase = computed(() => running.value ? '인쇄 중' : activeId.value ? '일시 정지' : '대기')
+const current = computed(() => jobsById.get(activeID.value ?? queue.value[0] ?? ''))
+const phase = computed(() => running.value ? '인쇄 중' : activeID.value ? '일시 정지' : '대기')
 
 watch(running, (working, _, onCleanup) => {
   if (!working) return
@@ -27,7 +27,7 @@ watch(running, (working, _, onCleanup) => {
     if (printed.value < job.total) return
     done.value.unshift(job.id)
     running.value = false
-    activeId.value = undefined
+    activeID.value = undefined
     printed.value = 0
   }, 450)
   onCleanup(() => clearInterval(timer))
@@ -40,8 +40,8 @@ const togglePrintingHandlers = defineComponentHandlers('Button', {
       return
     }
     if (!current.value) return
-    if (!activeId.value) {
-      activeId.value = current.value.id
+    if (!activeID.value) {
+      activeID.value = current.value.id
       queue.value = queue.value.slice(1)
     }
     running.value = true
@@ -58,8 +58,8 @@ const togglePrintingHandlers = defineComponentHandlers('Button', {
     <div class="print-body">
       <section class="print-current" aria-label="인쇄 작업">
         <div class="print-current__heading">
-          <h2>{{ activeId ? '현재 작업' : '다음 작업' }}</h2>
-          <UIBadge v-if="current" :tone="running ? 'accent' : activeId ? 'warning' : 'neutral'" dot>{{ phase }}</UIBadge>
+          <h2>{{ activeID ? '현재 작업' : '다음 작업' }}</h2>
+          <UIBadge v-if="current" :tone="running ? 'accent' : activeID ? 'warning' : 'neutral'" dot>{{ phase }}</UIBadge>
         </div>
         <template v-if="current">
           <div class="print-job">
@@ -71,13 +71,13 @@ const togglePrintingHandlers = defineComponentHandlers('Button', {
               { id: 'total', label: '인쇄 수량', value: `${current.total}장` },
             ]" />
           </div>
-          <div class="print-output" v-if="activeId">
+          <div class="print-output" v-if="activeID">
             <span>출력 매수</span><strong>{{ printed }} / {{ current.total }}장</strong>
             <UIProgress class="print-progress" label="출력 매수" :value="printed" :max="current.total" />
           </div>
           <div class="print-actions">
             <UIButton size="sm" :icon="running ? Pause : Play" :variant="running ? 'outline' : 'solid'" v-bind="togglePrintingHandlers">
-              {{ running ? '일시 정지' : activeId ? '인쇄 재개' : '인쇄 시작' }}
+              {{ running ? '일시 정지' : activeID ? '인쇄 재개' : '인쇄 시작' }}
             </UIButton>
           </div>
         </template>

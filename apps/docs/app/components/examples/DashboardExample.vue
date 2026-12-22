@@ -15,8 +15,8 @@ const sections = [
 ] as const
 
 const content = useTemplateRef<HTMLElement>('content')
-const { activeId } = useScrollSpy({ content, selector: 'section[id]', trackHash: true })
-const currentSection = computed(() => activeId.value ?? sections[0].id)
+const { activeID } = useScrollSpy({ content, selector: 'section[id]', trackHash: true })
+const currentSection = computed(() => activeID.value ?? sections[0].id)
 
 function sectionLink() {
   const url = new URL(window.location.href)

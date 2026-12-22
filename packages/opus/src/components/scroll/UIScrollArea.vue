@@ -5,7 +5,7 @@ import UIScrollFade from './UIScrollFade.vue'
 import { scrollEdges, useScrollArea, type ScrollAreaController, type ScrollEdge, type ScrollState } from './scroll-area.controller'
 
 type ScrollAreaSlot = Pick<ScrollAreaController, 'scrollTo' | 'scrollBy' | 'scrollToEdge' | 'scrollToElement' | 'refresh'> & {
-  viewportId: string
+  viewportID: string
   state: ScrollState
   isScrolling: boolean
 }
@@ -23,7 +23,7 @@ const scrollAreaRecipe = defineRecipe({
 
 const props = withDefaults(defineProps<{
   label?: string
-  viewportId?: string
+  viewportID?: string
   axis?: 'vertical' | 'horizontal' | 'both'
   scrollbar?: 'thin' | 'native' | 'hidden'
   fade?: boolean | readonly ScrollEdge[]
@@ -46,7 +46,7 @@ const content = useTemplateRef<InstanceType<typeof UIScrollFade>>('content')
 const controller = useScrollArea(viewport, { content: () => content.value?.element })
 const { state, isScrolling, scrollTo, scrollBy, scrollToEdge, scrollToElement, refresh } = controller
 const slotState = computed(() => ({
-  viewportId: props.viewportId ?? id, state: state.value, isScrolling: isScrolling.value,
+  viewportID: props.viewportID ?? id, state: state.value, isScrolling: isScrolling.value,
   scrollTo, scrollBy, scrollToEdge, scrollToElement, refresh,
 }))
 const fadeEdges = computed(() => {
@@ -73,7 +73,7 @@ defineExpose({ ...controller, controller })
       </div>
       <div class="opus-scroll-area__scrollport" :style="$slots['fade'] ? fadePosition : undefined">
         <div
-          :id="slotState.viewportId" ref="viewport" v-bind="styles.viewport"
+          :id="slotState.viewportID" ref="viewport" v-bind="styles.viewport"
           :role="label ? 'region' : undefined" :aria-label="label" :tabindex="tabindex"
         >
           <UIScrollFade ref="content" class="opus-scroll-area__content" :viewport="viewport"
