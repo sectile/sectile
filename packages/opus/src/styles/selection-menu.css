@@ -61,8 +61,8 @@
   [data-scope="combobox"][data-part="content"],
   [data-scope="tree-select"]:is([data-part="content"], [data-part="group"]),
   [data-scope="cascade-select"][data-part="column"],
-  [data-scope="context-menu"][data-part="content"],
-  [data-scope="menu-button"][data-part="content"],
+  [data-scope="context-menu"]:is([data-part="content"], [data-part="list"]),
+  [data-scope="menu-button"]:is([data-part="content"], [data-part="list"]),
   [data-scope="listbox"][data-part="root"],
   [data-scope="menu"]:is([data-part="root"], [data-part="sub-content"]),
   [data-scope="menubar"]:is([data-part="content"], [data-part="sub-content"])
@@ -279,7 +279,8 @@
   block-size: 100%;
 }
 
-:where([role="menu"]:has(> [data-part="item"] > .opus-menu-item__leading))
+/* A popup menu's list is left out: its items keep their own inset. */
+:where([role="menu"]:not([data-part="list"]):has(> [data-part="item"] > .opus-menu-item__leading))
   > [data-part="item"]:not(:has(> .opus-menu-item__leading))::before {
   content: "";
   flex: 0 0 1em;

@@ -25,7 +25,9 @@ const { CascadeSelectColumn, CascadeSelectContent, CascadeSelectItem, CascadeSel
 const { CascadeListItem, CascadeListItemIndicator, CascadeListRoot } = await import('../.verification-dist/cascade-list.js')
 const { ListboxItem, ListboxItemIndicator, ListboxRoot } = await import('../.verification-dist/listbox.js')
 const { DatePickerContent, DatePickerGrid, DatePickerRoot, DatePickerTrigger } = await import('../.verification-dist/temporal/date-picker.js')
-const { MenuButtonContent, MenuButtonRoot, MenuButtonTrigger, MenuRoot, MenubarRoot, NavigationMenuRoot: InlineNavigationMenuRoot, MenuItem, MenuSubContent } = await import('../.verification-dist/menu.js')
+const { MenuButtonContent: MenuButtonSurface, MenuButtonList, MenuButtonRoot, MenuButtonTrigger, MenuRoot, MenubarRoot, NavigationMenuRoot: InlineNavigationMenuRoot, MenuItem, MenuSubContent } = await import('../.verification-dist/menu.js')
+const { withList } = await import('./menu-content.mjs')
+const MenuButtonContent = withList(MenuButtonSurface, MenuButtonList)
 const { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } = await import('../.verification-dist/overlay/popover.js')
 const { TooltipContent, TooltipPortal, TooltipRoot, TooltipTrigger } = await import('../.verification-dist/overlay/tooltip.js')
 
@@ -155,7 +157,21 @@ test('controlled menu opening retains its pointer trigger when the owner rerende
     open.value = true
     await nextTick(); await nextTick()
     assert.equal(document.activeElement === trigger, true)
-    assert.equal(host.querySelector('[role="menu"]').hidden, false)
+    assert.equal(host.querySelector('[data-part="content"]').hidden, false)
+  } finally { app.unmount(); host.remove() }
+})
+
+test('a popup menu without its List is refused when it connects', async () => {
+  const host = document.createElement('div'), errors = []; document.body.append(host)
+  const app = createApp({ render: () => h(MenuButtonRoot, { items: [{ id: 'a', parentID: null }] }, {
+    default: () => [h(MenuButtonTrigger), h(MenuButtonSurface)],
+  }) })
+  app.config.errorHandler = error => { errors.push(error.message) }
+  app.config.warnHandler = () => {}
+  try {
+    app.mount(host)
+    await nextTick(); await nextTick()
+    assert.ok(errors.includes('MenuButtonContent requires a MenuButtonList around its items.'), errors.join())
   } finally { app.unmount(); host.remove() }
 })
 

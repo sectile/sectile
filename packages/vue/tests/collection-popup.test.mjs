@@ -4,8 +4,12 @@ import { renderToString } from '@vue/server-renderer'
 import { createSSRApp, Fragment, h } from 'vue'
 import { createTestWindow } from './happy-dom.mjs'
 import { ComboboxContent, ComboboxInput, ComboboxItem, ComboboxRoot, ComboboxResults } from '../.verification-dist/combobox.js'
-import { MenuButtonContent, MenuButtonRoot, MenuButtonTrigger, MenuItem, MenuRoot, MenubarRoot, MenuSubContent } from '../.verification-dist/menu.js'
-import { ContextMenuRoot, ContextMenuTrigger, ContextMenuContent } from '../.verification-dist/context-menu.js'
+import { MenuButtonContent as MenuButtonSurface, MenuButtonList, MenuButtonRoot, MenuButtonTrigger, MenuItem, MenuRoot, MenubarRoot, MenuSubContent } from '../.verification-dist/menu.js'
+import { ContextMenuRoot, ContextMenuTrigger, ContextMenuContent as ContextMenuSurface, ContextMenuList } from '../.verification-dist/context-menu.js'
+import { withList } from './menu-content.mjs'
+
+const MenuButtonContent = withList(MenuButtonSurface, MenuButtonList)
+const ContextMenuContent = withList(ContextMenuSurface, ContextMenuList)
 import { NavigationMenuContent, NavigationMenuItem, NavigationMenuLink, NavigationMenuList, NavigationMenuRoot, NavigationMenuTrigger } from '../.verification-dist/navigation-menu.js'
 import { SelectContent, SelectItem, SelectItemIndicator, SelectItemText, SelectPortal, SelectRoot, SelectTrigger, SelectValue, SelectViewport } from '../.verification-dist/select.js'
 import { ToolbarItem, ToolbarRoot, ToolbarSeparator } from '../.verification-dist/toolbar.js'
@@ -38,7 +42,7 @@ test('menu SSR relationships are complete and stable before DOM registration', a
     assert.equal(context.hidden, true); assert.equal(context.style.position, 'fixed'); assert.equal(context.style.visibility, 'hidden')
   }
   assert.deepEqual(ids[0], ids[1])
-  for (const [Part, name] of [[ContextMenuTrigger, 'ContextMenuTrigger'], [ContextMenuContent, 'ContextMenuContent']]) {
+  for (const [Part, name] of [[ContextMenuTrigger, 'ContextMenuTrigger'], [ContextMenuSurface, 'ContextMenuContent'], [ContextMenuList, 'ContextMenuList']]) {
     await assert.rejects(render(() => h(Part)), error => error instanceof TypeError
       && error.message === `${name} must be used inside a menu root.`)
   }
@@ -204,7 +208,7 @@ test('Vue menu SSR renders the connection item Tab entry', async () => {
   const window = createTestWindow()
   const tabIndexes = async (fixture) => {
     window.document.body.innerHTML = await render(fixture)
-    const surface = window.document.querySelector('[data-part=root], [data-part=content]')
+    const surface = window.document.querySelector('[data-part=root], [data-part=list]')
     return [surface.getAttribute('tabindex'), ...['a', 'a-1', 'b', 'c'].map(id => window.document.querySelector(`[data-sectile-menu-id="${id}"]`).getAttribute('tabindex'))]
   }
   for (const Root of [MenuRoot, MenubarRoot, NavigationMenuRoot]) {

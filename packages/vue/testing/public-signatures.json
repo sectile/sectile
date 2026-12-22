@@ -411,7 +411,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "5eb61e4ccacc29852649aaf73f5216a4a070f2a1d6fd3b15cf4dd5c36b8b1b4f",
+  "fingerprint": "8b543043873ef1bc436eded388d6d6b7401d530c70bd3ff08275d751d5c0bb41",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -459,7 +459,7 @@
     },
     {
       "path": "dist/context-menu.d.ts",
-      "sha256": "8d85da49c3e515c1024370d5ba13eb557a640272abe767aeed9c89a1bd35ceaa"
+      "sha256": "095cc8d07792f0b5fbf698f76d28ac3baa15a22cf85fb7c70165e7aa374a3d9b"
     },
     {
       "path": "dist/disclosure.d.ts",
@@ -551,7 +551,7 @@
     },
     {
       "path": "dist/index.d.ts",
-      "sha256": "c1656500e1cfd1eea825642246e588c017e71421d879f37699607d31c217a2d1"
+      "sha256": "704b5d242917ff2e6a302a36e704e79b2a1f3bafba3cb70ac425ba006eae4a72"
     },
     {
       "path": "dist/input/native-field.d.ts",
@@ -583,11 +583,11 @@
     },
     {
       "path": "dist/menu-button.d.ts",
-      "sha256": "4aa2426c0a46b6b1849cb07932515a0a24763ab04d6dd9b4a03ff1c8222918c3"
+      "sha256": "c85393435e05d1abdd82ad53743fc8acc674e856739699c7dbdea9904be05cbc"
     },
     {
       "path": "dist/menu.d.ts",
-      "sha256": "25afd472f77c38f3f355f11620472a3fdf19dca5fa52655b7531613712f85e85"
+      "sha256": "ddd8089c837f2e7b7d1985167515be6a917e4a14bfcdc6f40852ec8abc32df3b"
     },
     {
       "path": "dist/menubar.d.ts",

@@ -99,6 +99,9 @@ interface Context {
   readonly current: ComputedRef<string | undefined>
   registerRoot(element?: HTMLElement): void
   registerTrigger(element?: HTMLElement): void
+  /** ID and registration of a popup menu's list, the element inside its content that carries the menu role. */
+  readonly listID: string
+  registerList(element?: HTMLElement): void
   registerItem(element: HTMLElement | undefined, id: string, disabled: boolean): void
   registerSubmenu(element: HTMLElement | undefined, parent: string): void
   refresh(parentID?: string): void
@@ -180,6 +183,7 @@ function createRoot<
       const baseID = useHostID()
       const contentID = `sectile-menu-${baseID}-content`
       const triggerID = `sectile-menu-${baseID}-trigger`
+      const listID = `sectile-menu-${baseID}-list`
       const submenuID = (id: string): string => `sectile-menu-${baseID}-submenu-${stableIDElementToken(id)}`
       const itemID = (id: string): string => `sectile-menu-${baseID}-item-${stableIDElementToken(id)}`
       const model = computed(() => createMenuModel(runtimeProps.items))
@@ -189,7 +193,7 @@ function createRoot<
         const ancestors = id === undefined ? null : model.value.tree.ancestorsOf(id)
         return ancestors === null ? emptyPath : new Set([id!, ...ancestors])
       })
-      const root = shallowRef<HTMLElement>(); const trigger = shallowRef<HTMLElement>(); const connection = shallowRef<MenuConnection<string> | ContextMenuConnection<string>>()
+      const root = shallowRef<HTMLElement>(); const trigger = shallowRef<HTMLElement>(); const list = shallowRef<HTMLElement>(); const connection = shallowRef<MenuConnection<string> | ContextMenuConnection<string>>()
       providePortalMove(() => connection.value)
       let currentOpening = kind === 'context-menu' && runtimeProps.open === true ? runtimeProps.opening ?? undefined : undefined
       if (kind === 'context-menu') expose({
@@ -319,7 +323,11 @@ function createRoot<
         const create = (retained: boolean) => {
           const basis = { ...options, ...(retained ? navigation : { defaultHighlightedValue: null }) }
           if (popup) {
-            const popupOptions = { ...basis, trigger: trigger.value as HTMLElement, ...(controlled ? { open: runtimeProps.open as boolean } : { defaultOpen: currentOpen }) }
+            if (list.value === undefined) {
+              const family = kind === 'context-menu' ? 'ContextMenu' : 'MenuButton'
+              throw new TypeError(`${family}Content requires a ${family}List around its items.`)
+            }
+            const popupOptions = { ...basis, list: list.value, trigger: trigger.value as HTMLElement, ...(controlled ? { open: runtimeProps.open as boolean } : { defaultOpen: currentOpen }) }
             return kind === 'context-menu'
               ? tryCreateContextMenu({ ...popupOptions, ...(currentOpening === undefined ? {} : { opening: currentOpening }) })
               : tryCreateMenuButton(popupOptions)
@@ -364,9 +372,16 @@ function createRoot<
           disconnect()
         } else scheduleConnect()
       }
+      const registerList = (element?: HTMLElement): void => {
+        if (list.value === element) return
+        list.value = element
+        if (element === undefined) {
+          disconnect()
+        } else scheduleConnect()
+      }
       provide<Context>(key, {
         active: lifecycle.active, presentation: lifecycle.presentation, registerPresence: lifecycle.registerPresence,
-        state, kind, connectionKind, currentAvailable, fallbackItem, contentID, triggerID, submenuID, itemID,
+        state, kind, connectionKind, currentAvailable, fallbackItem, contentID, triggerID, listID, registerList, submenuID, itemID,
         submenuControlID: (id) => connection.value === undefined ? submenuID(id) : connection.value.getSubmenuID(id),
         label: computed(() => runtimeProps.label), direction,
         position, strategy, itemProjection,
@@ -468,7 +483,7 @@ function createPopupTrigger(scope: 'menu-button' | 'context-menu') { return defi
     id: root.triggerID,
     // The context-menu connection leaves its trigger's interaction state to the author.
     ...getMenuTriggerAttributes({ open: root.state.open, disabled: scope === 'menu-button' && root.state.disabled }),
-    'aria-controls': root.contentID, 'data-scope': scope, 'data-part': 'trigger',
+    'aria-controls': root.listID, 'data-scope': scope, 'data-part': 'trigger',
     }),
   }), { default: () => slots['default']?.(root.state) }) } },
 }) }
@@ -487,13 +502,9 @@ function createPopupContent(scope: 'menu-button' | 'context-menu') { return defi
     onBeforeUnmount(root.registerPresence(present))
     return (): VNodeChild => {
       const exiting = !open.value && present.value
-      // An absent label stays absent so an authored name survives.
-      const { 'aria-label': _label, ...surface } = getMenuRootAttributes({ kind: root.connectionKind, direction: root.direction.value, disabled: root.state.disabled })
       return h(Primitive, mergeProps(attrs, {
         as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { const content = node instanceof HTMLElement ? node : undefined; element.value = content; root.registerRoot(content) },
-        ...surface,
-        id: root.contentID, hidden: !root.active.value || !present.value, ...(root.label.value === undefined ? {} : { 'aria-label': root.label.value }),
-        'aria-labelledby': root.label.value === undefined ? root.triggerID : undefined,
+        id: root.contentID, dir: root.direction.value, hidden: !root.active.value || !present.value,
         ...(exiting || !root.active.value ? { inert: true, 'aria-hidden': 'true' } : {}),
         style: root.position.value ? { position: root.strategy.value, ...(element.value === undefined ? { visibility: 'hidden' as const } : {}) } : undefined,
         'data-scope': scope, 'data-part': 'content', 'data-state': open.value ? 'open' : 'closed',
@@ -503,6 +514,27 @@ function createPopupContent(scope: 'menu-button' | 'context-menu') { return defi
 }) }
 export const MenuButtonContent = /* @__PURE__ */ createPopupContent('menu-button')
 export const ContextMenuContent = /* @__PURE__ */ createPopupContent('context-menu')
+
+function createPopupList(scope: 'menu-button' | 'context-menu') { return defineComponent({
+  name: scope === 'context-menu' ? 'SectileContextMenuList' : 'SectileMenuButtonList', inheritAttrs: false, props: partProps,
+  slots: Object as SlotsType<{ default: (props: MenuRootSlotProps) => VNodeChild }>,
+  setup(props, { attrs, slots }) {
+    const root = useRoot(scope === 'context-menu' ? 'ContextMenuList' : 'MenuButtonList')
+    return (): VNodeChild => {
+      // An absent label stays absent so an authored name survives.
+      const { 'aria-label': _label, ...menu } = getMenuRootAttributes({ kind: root.connectionKind, direction: root.direction.value, disabled: root.state.disabled })
+      return h(Primitive, mergeProps(attrs, {
+        as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { root.registerList(node instanceof HTMLElement ? node : undefined) },
+        ...menu,
+        id: root.listID, ...(root.label.value === undefined ? {} : { 'aria-label': root.label.value }),
+        'aria-labelledby': root.label.value === undefined ? root.triggerID : undefined,
+        'data-scope': scope, 'data-part': 'list',
+      }), { default: () => slots['default']?.(root.state) })
+    }
+  },
+}) }
+export const MenuButtonList = /* @__PURE__ */ createPopupList('menu-button')
+export const ContextMenuList = /* @__PURE__ */ createPopupList('context-menu')
 
 export const MenuItem = defineComponent({
   name: 'SectileMenuItem', inheritAttrs: false,

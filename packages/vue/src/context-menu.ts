@@ -2,6 +2,7 @@ export {
   ContextMenuRoot,
   ContextMenuTrigger,
   ContextMenuContent,
+  ContextMenuList,
   MenuItem as ContextMenuItem,
   MenuSubContent as ContextMenuSubContent,
   MenuSeparator as ContextMenuSeparator,

@@ -2,7 +2,11 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Window } from 'happy-dom'
 import { createMenuModel } from '@sectile/core/menu'
-import { createContextMenu, tryCreateContextMenu } from '../.verification-dist/context-menu.js'
+import { createContextMenu as connectContextMenu, tryCreateContextMenu as tryConnectContextMenu } from '../.verification-dist/context-menu.js'
+
+// The surface is its own menu element here.
+const createContextMenu = options => connectContextMenu({ list: options.root, ...options })
+const tryCreateContextMenu = options => tryConnectContextMenu({ list: options.root, ...options })
 
 test('openAt snapshots one rectangle and restores the invoking target on Escape', t => {
   const f = fixture(t), menu = f.connect()

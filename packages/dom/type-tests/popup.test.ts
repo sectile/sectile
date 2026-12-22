@@ -13,7 +13,7 @@ import { tryCreateContextMenu, type ContextMenuOptions, type ContextMenuOpenOpti
 import type { MenubarOptions } from '@sectile/dom/menubar'
 import type { NavigationMenuOptions } from '@sectile/dom/navigation-menu'
 declare const preparedMenu: MenuModel<'file' | 'open'>
-const contextDefinition: ContextMenuOptions<'file' | 'open'> = { root: document.createElement('div'), trigger: document.createElement('button'), model: preparedMenu, onInvoke(id) { const exact: 'file' | 'open' = id; void exact } }
+const contextDefinition: ContextMenuOptions<'file' | 'open'> = { root: document.createElement('div'), list: document.createElement('div'), trigger: document.createElement('button'), model: preparedMenu, onInvoke(id) { const exact: 'file' | 'open' = id; void exact } }
 const contextMenu = tryCreateContextMenu(contextDefinition)
 if (!contextMenu.ok) { const code: ContextMenuConstructionErrorCode = contextMenu.error.code; void code }
 if (contextMenu.ok) {
@@ -50,7 +50,7 @@ const registeredSubmenuID: string | undefined = connectedMenu.getSubmenuID('file
 connectedMenu.getSubmenuID('foreign')
 const menuElement = document.createElement('div')
 const preparedMenuOptions: readonly [MenuOptions<'file' | 'open'>, MenuButtonOptions<'file' | 'open'>, MenubarOptions<'file' | 'open'>, NavigationMenuOptions<'file' | 'open'>] = [
-  { root: menuElement, model: preparedMenu }, { root: menuElement, trigger: document.createElement('button'), model: preparedMenu },
+  { root: menuElement, model: preparedMenu }, { root: menuElement, list: document.createElement('div'), trigger: document.createElement('button'), model: preparedMenu },
   { root: menuElement, model: preparedMenu }, { root: menuElement, model: preparedMenu },
 ]
 const menuDefinitionError: MenuConstructionErrorCode = 'dom.menu-definition-ambiguous'

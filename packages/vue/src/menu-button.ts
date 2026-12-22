@@ -1,5 +1,6 @@
 export {
   MenuButtonContent,
+  MenuButtonList,
   MenuButtonRoot,
   MenuButtonTrigger,
   MenuItem,

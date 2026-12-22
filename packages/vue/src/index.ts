@@ -342,6 +342,7 @@ export {
 } from './combobox.js'
 export {
   MenuButtonContent,
+  MenuButtonList,
   MenuButtonRoot,
   MenuButtonTrigger,
   MenuItem,
@@ -358,7 +359,7 @@ export {
   type MenuSubContentProps,
 } from './menu.js'
 export {
-  ContextMenuRoot, ContextMenuTrigger, ContextMenuContent, ContextMenuItem, ContextMenuSubContent, ContextMenuSeparator,
+  ContextMenuRoot, ContextMenuTrigger, ContextMenuContent, ContextMenuList, ContextMenuItem, ContextMenuSubContent, ContextMenuSeparator,
   type ContextMenuRootProps, type ContextMenuRootSlotProps, type ContextMenuItemProps, type ContextMenuItemSlotProps,
   type ContextMenuPartProps, type ContextMenuSubContentProps, type ContextMenuOpenChangeHandler, type ContextMenuInvokeHandler,
 } from './context-menu.js'

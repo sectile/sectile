@@ -5,7 +5,9 @@ import { createCascadeSelect } from '../.verification-dist/cascade-select.js'
 import { createCascadeList } from '../.verification-dist/cascade-list.js'
 import { focusPopupItem } from '../.verification-dist/overlay/focus.js'
 import { createCombobox } from '../.verification-dist/combobox.js'
-import { createMenuButton } from '../.verification-dist/menu-button.js'
+import { createMenuButton as connectMenuButton } from '../.verification-dist/menu-button.js'
+
+const createMenuButton = options => connectMenuButton({ list: options.root, ...options })
 import { createPopover } from '../.verification-dist/popover.js'
 import { createTooltip } from '../.verification-dist/tooltip.js'
 import { createSelect } from '../.verification-dist/select.js'

@@ -49,7 +49,11 @@ type MenuDefinition<ID extends StableID> =
 export type MenuConstructionErrorCode = CoreErrorCode | 'dom.menu-definition-ambiguous'
 export type MenuControlOptions<ID extends StableID> = MenuControlBaseOptions<ID> & MenuDefinition<ID>
 export type MenuHostOptions<ID extends StableID, Omitted extends keyof MenuControlBaseOptions<ID> = 'kind'> = Omit<MenuControlBaseOptions<ID>, Omitted> & MenuDefinition<ID>
-type MenuControlPositionOptions = PositionOptions & { readonly position?: boolean; readonly triggerMode?: 'context-menu'; readonly anchorRect?: PositionRect | undefined; readonly opening?: ContextMenuOpenOptions }
+type MenuControlPositionOptions = PositionOptions & {
+  readonly position?: boolean; readonly triggerMode?: 'context-menu'; readonly anchorRect?: PositionRect | undefined; readonly opening?: ContextMenuOpenOptions
+  /** The popup surface around the menu element: it is shown, layered and positioned. Omit when the menu element is its own surface. */
+  readonly surface?: HTMLElement
+}
 type ResolvedMenuControlOptions<ID extends StableID> = MenuControlOptions<ID> & Omit<MenuControlPositionOptions, 'anchorRect' | 'opening'> & {
   readonly manageVisibility?: boolean
 }
@@ -222,6 +226,7 @@ export function createMenuControl<ID extends StableID>({ anchorRect, opening, ..
 
 class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
   readonly #options: ResolvedMenuControlOptions<ID>; readonly #tree: Tree<ID>; readonly #runtime: ControlledComponentController<MenuState<ID>, MenuEvent<ID>, MenuCommand<ID>, boolean>; readonly #policies: MenuPolicies<ID>; readonly #elements = new Map<ID, HTMLElement>(); readonly #elementOwners = new WeakMap<HTMLElement, ID>(); readonly #submenus = new Map<ID, HTMLElement>(); readonly #submenuOwners = new WeakMap<HTMLElement, ID>()
+  readonly #surface: HTMLElement
   readonly #rootVisibility: HiddenBinding | undefined; readonly #submenuVisibility = new Map<ID, HiddenBinding>(); readonly #submenuIDs = new Map<ID, { readonly element: HTMLElement; readonly previous: string | null; readonly applied: string }>(); readonly #submenuControlIDs = new Map<ID, { readonly previous: string | null; applied: string }>()
   readonly #focusEntry: DOMCompositeFocusEntry<ID>
   #nextSubmenuID = 0
@@ -253,10 +258,12 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
       mode: 'item', root: options.root, current: runtime.getSnapshot().state.cursor.current,
       rank: (id) => order.indexOf(id),
     })
-    this.#rootVisibility = options.manageVisibility === false || options.kind !== 'menu-button' ? undefined : createHiddenBinding(options.root)
+    const surface = options.surface ?? options.root
+    this.#surface = surface
+    this.#rootVisibility = options.manageVisibility === false || options.kind !== 'menu-button' ? undefined : createHiddenBinding(surface)
     setInteractionAttributes(options.root, options); if (options.trigger !== undefined && options.triggerMode !== 'context-menu') setInteractionAttributes(options.trigger, options, true)
     this.#instanceID = options.baseID ?? String(nextMenuControlID += 1)
-    this.#layer = options.kind === 'menu-button' && options.trigger !== undefined ? createDOMLayerBinding({ surface: options.root, owner: options.trigger, dismissOnInteractOutside: true, readOpen: () => this.getSnapshot().state.open, close: (reason) => this.#cause.runLayerClose(reason, () => {
+    this.#layer = options.kind === 'menu-button' && options.trigger !== undefined ? createDOMLayerBinding({ surface, owner: options.trigger, dismissOnInteractOutside: true, readOpen: () => this.getSnapshot().state.open, close: (reason) => this.#cause.runLayerClose(reason, () => {
       if (reason === 'escape') this.handleEvent('escape'); else this.#withoutTriggerRestore('close-popup')
     }),
       ...(options.layerHost === undefined ? {} : { layerHost: options.layerHost }),
@@ -266,7 +273,7 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
       ? options.position === false
         ? manualPositionConnection
         : createPosition({
-          root: options.root,
+          root: surface,
           reference: options.trigger,
           anchorRect: runtime.getSnapshot().state.open ? this.getAnchorRect() : this.#initialAnchorRect,
           onPositioned: () => this.#focusPending(),
@@ -518,16 +525,16 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
   public getSubmenuID(parentID: ID): string | undefined { return this.#submenus.get(parentID)?.id }
   public prepareMove(): void {
     this.#moveFocus = this.getActive() && this.getSnapshot().state.open
-      ? captureSurfaceMoveFocus(this.#options.root, this.getSnapshot().revision) : undefined
+      ? captureSurfaceMoveFocus(this.#surface, this.getSnapshot().revision) : undefined
   }
   public completeMove(restoreFocus = true): void {
     const held = this.#moveFocus; this.#moveFocus = undefined
     // The move removed the surface from the document, which hid its top-layer popover.
     if (this.getActive()) this.#layer?.repaintTopLayer()
     if (!restoreFocus || !this.getActive() || !this.getSnapshot().state.open) return
-    if (held && held.scope !== this.#options.root.getRootNode()) return
+    if (held && held.scope !== this.#surface.getRootNode()) return
     this.#updatePositions()
-    if (this.getActive() && this.getSnapshot().state.open) restoreSurfaceMoveFocus(this.#options.root, held, this.getSnapshot().revision)
+    if (this.getActive() && this.getSnapshot().state.open) restoreSurfaceMoveFocus(this.#surface, held, this.getSnapshot().revision)
   }
   public handleEvent(event: MenuEvent<ID>): boolean {
     return this.#cause.run(undefined, event === 'invoke' ? 'select' : event === 'escape' ? 'escape' : undefined, () => this.#dispatch(event))
@@ -632,7 +639,7 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
     if (!this.#disconnected) {
       drain(() => this.#rootVisibility?.setHidden(true))
       if (this.#rootVisibility === undefined && this.#options.manageVisibility !== false) {
-        this.#pausedRootVisibility ??= createHiddenBinding(this.#options.root)
+        this.#pausedRootVisibility ??= createHiddenBinding(this.#surface)
         drain(() => this.#pausedRootVisibility?.setHidden(true))
       }
       for (const visibility of this.#submenuVisibility.values()) drain(() => visibility.setHidden(true))
@@ -753,10 +760,10 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
     const request = this.#restoreRequested
     if (request === undefined || !this.getActive() || this.getSnapshot().state.open) return
     this.#restoreRequested = undefined
-    const { trigger, root } = this.#options, document = root.ownerDocument
+    const { trigger } = this.#options, surface = this.#surface, document = surface.ownerDocument
     const active = document?.activeElement
-    if (active && active !== document.body && active !== trigger && !root.contains(active)) return
-    restoreOutsideFocus(root, request.target, trigger)
+    if (active && active !== document.body && active !== trigger && !surface.contains(active)) return
+    restoreOutsideFocus(surface, request.target, trigger)
   }
   #refresh(): void {
     if (this.#disconnected) return
@@ -802,8 +809,8 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
     const element = this.#elements.get(id)
     if (element === undefined) return
     const parentID = this.#tree.parentOf(id)
-    const surface = parentID === null ? this.#options.root : this.#submenus.get(parentID)
-    const root = this.#options.root
+    const surface = parentID === null ? this.#surface : this.#submenus.get(parentID)
+    const root = this.#surface
     if (surface === undefined || root.hidden || root.inert || root.style?.visibility === 'hidden'
       || surface.hidden || surface.inert || surface.style?.visibility === 'hidden') return
     this.#pendingFocus = undefined

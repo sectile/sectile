@@ -5,7 +5,7 @@ import { DrawerRoot, DrawerTrigger, DrawerContent, DrawerPortal } from '@sectile
 import { TextField } from '@sectile/vue/text'
 import { ComboboxRoot, ComboboxInput } from '@sectile/vue/combobox'
 import { SelectRoot, SelectTrigger, SelectContent, SelectItem } from '@sectile/vue/select'
-import { ContextMenuRoot, ContextMenuTrigger, ContextMenuContent, ContextMenuItem } from '@sectile/vue/context-menu'
+import { ContextMenuRoot, ContextMenuTrigger, ContextMenuContent, ContextMenuList, ContextMenuItem } from '@sectile/vue/context-menu'
 import { NumberField } from '@sectile/vue/number-field'
 import { SpinButtonRoot, SpinButtonInput } from '@sectile/vue/spin-button'
 import { createPopover } from '@sectile/dom/popover'
@@ -15,7 +15,7 @@ import { connectLayerHost } from '@sectile/dom/layer-host'
 import { createToast } from '@sectile/dom/toast'
 import { PopoverRoot, PopoverTrigger, PopoverContent, PopoverPortal } from '@sectile/vue/popover'
 import { TooltipRoot, TooltipTrigger, TooltipContent } from '@sectile/vue/tooltip'
-import { MenuButtonRoot, MenuButtonTrigger, MenuButtonContent } from '@sectile/vue/menu-button'
+import { MenuButtonRoot, MenuButtonTrigger, MenuButtonContent, MenuButtonList } from '@sectile/vue/menu-button'
 import { NavigationMenuRoot, NavigationMenuTrigger, NavigationMenuContent, NavigationMenuLink } from '@sectile/vue/navigation-menu'
 import { createCarousel } from '@sectile/dom/carousel'
 import { connectMediaGesture } from '@sectile/dom/media-gesture'
@@ -147,7 +147,7 @@ window.sectileProbe = {
           'data-context-trigger': '', style: { display: 'block', marginTop: '28px', padding: '18px' },
           onContextmenu: event => { this.contextPointer = [event.clientX, event.clientY] },
         }, () => 'Canvas surface'),
-        h(ContextMenuContent, { 'data-context-content': '' }, () => h(ContextMenuItem, { value: 'rename' }, () => 'Rename')),
+        h(ContextMenuContent, { 'data-context-content': '' }, () => h(ContextMenuList, null, () => h(ContextMenuItem, { value: 'rename' }, () => 'Rename'))),
       ]),
     ] })
     app.mount(host)
@@ -280,7 +280,7 @@ window.sectileProbe = {
         h(Teleport, { to: document.body, disabled: !moved.value }, [h(TooltipTrigger, { asChild: true }, {
           default: () => h(Trigger, { asChild: true }, { default: () => h(Fragment, null, [h('button', { 'data-composed-native': '' }, 'Open actions')]) }),
         })]), h(TooltipContent, null, { default: () => 'Action help' }),
-      ] }), h(Content, { tabindex: -1 }),
+      ] }), h(Content, { tabindex: -1 }, kind === 'menu' ? { default: () => h(MenuButtonList) } : undefined),
     ] }) })
     app.config.errorHandler = error => errors.push(String(error))
     app.mount(host); await settle()

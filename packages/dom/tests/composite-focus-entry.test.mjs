@@ -8,7 +8,9 @@ import { createTabs } from '../.verification-dist/tabs.js'
 import { createRadioGroup } from '../.verification-dist/radio-group.js'
 import { createToolbar } from '../.verification-dist/toolbar.js'
 import { createMenu } from '../.verification-dist/menu.js'
-import { createMenuButton } from '../.verification-dist/menu-button.js'
+import { createMenuButton as connectMenuButton } from '../.verification-dist/menu-button.js'
+
+const createMenuButton = options => connectMenuButton({ list: options.root, ...options })
 import { createMenubar } from '../.verification-dist/menubar.js'
 import { createNavigationMenu } from '../.verification-dist/navigation-menu.js'
 import { createListbox } from '../.verification-dist/listbox.js'

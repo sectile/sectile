@@ -72,6 +72,7 @@
         "ComboboxRoot",
         "ContextMenuContent",
         "ContextMenuItem",
+        "ContextMenuList",
         "ContextMenuRoot",
         "ContextMenuSeparator",
         "ContextMenuSubContent",
@@ -118,6 +119,7 @@
         "ListboxItemText",
         "ListboxRoot",
         "MenuButtonContent",
+        "MenuButtonList",
         "MenuButtonRoot",
         "MenuButtonTrigger",
         "MenuItem",
@@ -545,6 +547,7 @@
       "runtimeExports": [
         "ContextMenuContent",
         "ContextMenuItem",
+        "ContextMenuList",
         "ContextMenuRoot",
         "ContextMenuSeparator",
         "ContextMenuSubContent",
@@ -961,9 +964,11 @@
       "platform": "browser",
       "runtimeExports": [
         "ContextMenuContent",
+        "ContextMenuList",
         "ContextMenuRoot",
         "ContextMenuTrigger",
         "MenuButtonContent",
+        "MenuButtonList",
         "MenuButtonRoot",
         "MenuButtonTrigger",
         "MenuItem",
@@ -986,6 +991,7 @@
       "platform": "browser",
       "runtimeExports": [
         "MenuButtonContent",
+        "MenuButtonList",
         "MenuButtonRoot",
         "MenuButtonTrigger",
         "MenuItem",

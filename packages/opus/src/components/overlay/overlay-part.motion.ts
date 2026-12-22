@@ -16,9 +16,11 @@ export interface OverlayPanelLayout extends OverlayPanelParts {
 
 export function withAnimatedOverlayPart<Part extends Component>(
   part: Part,
-  { frame = true, animateSize = frame, trackAnchor = true, compress = false, panel, unmountKey, isOpen }: {
+  { frame = true, animateSize = frame, trackAnchor = true, compress = false, panel, unmountKey, isOpen, wrap }: {
     frame?: boolean; animateSize?: boolean; trackAnchor?: boolean; compress?: boolean; panel?: OverlayPanelLayout; unmountKey?: InjectionKey<() => boolean>
     isOpen?: (state: unknown, attrs: Record<string, unknown>) => boolean
+    /** A part that stays mounted around the content, such as a popup menu's list. With `asChild` it adopts the child instead. */
+    wrap?: Component
   } = {},
 ): Part {
   return defineComponent({
@@ -47,24 +49,26 @@ export function withAnimatedOverlayPart<Part extends Component>(
         const styled = closing.value && shown ? shown
           : (shown = frame ? mergeProps({ style: ownerStyle.value }, attrs) : { ...attrs })
         if (usesAsChild(attrs)) {
-          if (!unmount()) return h(part, styled, slots)
-          return withDirectives(h(part, styled, {
-            ...slots,
-            default: (state: unknown) => bodyIsPresent(state) ? slots['default']?.(state) : h('div'),
-          }), [[bind]])
+          const child = (state: unknown) => !unmount() || bodyIsPresent(state) ? slots['default']?.(state) : h('div')
+          const { asChild: _asChild, 'as-child': _asChildAttribute, ...surface } = styled
+          const rendered = wrap
+            ? h(part, surface, { default: (state: unknown) => h(wrap, { asChild: true }, { default: () => child(state) }) })
+            : h(part, styled, unmount() ? { ...slots, default: child } : slots)
+          return unmount() ? withDirectives(rendered, [[bind]]) : rendered
         }
         const { panelClose, ...contentSlots } = slots
         const bindings = frame ? { ...styled, 'data-opus-overlay-positioner': '' } : styled
+        const body = (state: unknown) => !bodyIsPresent(state) ? undefined : panel ? [h(panel.sections, { headings: panel.headings, decorations: panel.decorations }, {
+          default: () => slots['default']?.(state),
+          ...(panelClose ? { close: panelClose } : {}),
+          ...(slots['actions'] ? { footer: () => h('div', { class: 'opus-overlay-panel-sections__actions' }, slots['actions']?.(state)) } : {}),
+        })] : slots['default']?.(state)
         return withDirectives(h(part, bindings, frame ? {
           ...contentSlots,
           default: (state: unknown) => h('div', {
             ...roleAttributes('overlay-surface', 'root'), ref: display,
             class: ['opus-overlay-part-frame', panel && 'opus-overlay-part-frame--panel'],
-          }, !bodyIsPresent(state) ? undefined : panel ? [h(panel.sections, { headings: panel.headings, decorations: panel.decorations }, {
-            default: () => slots['default']?.(state),
-            ...(panelClose ? { close: panelClose } : {}),
-            ...(slots['actions'] ? { footer: () => h('div', { class: 'opus-overlay-panel-sections__actions' }, slots['actions']?.(state)) } : {}),
-          })] : slots['default']?.(state)),
+          }, wrap ? [h(wrap, null, { default: () => body(state) })] : body(state)),
         } : slots), [[bind]])
       }
     },

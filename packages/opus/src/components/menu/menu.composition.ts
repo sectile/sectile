@@ -1,4 +1,4 @@
-import { ContextMenuContent, ContextMenuRoot, ContextMenuTrigger, MenuButtonContent, MenuButtonRoot, MenuRoot, MenuSeparator, MenuSubContent, MenubarRoot, type MenuRootProps, type MenuRootSlotProps } from '@sectile/vue/menu'
+import { ContextMenuContent, ContextMenuList, ContextMenuRoot, ContextMenuTrigger, MenuButtonContent, MenuButtonList, MenuButtonRoot, MenuRoot, MenuSeparator, MenuSubContent, MenubarRoot, type MenuRootProps, type MenuRootSlotProps } from '@sectile/vue/menu'
 import type { ContextMenuOpenOptions, ContextMenuRootExpose } from '@sectile/vue/context-menu'
 import { HostPortal } from '@sectile/vue/host-provider'
 import { computed, defineComponent, h, mergeProps, provide, shallowRef, type Component, type ComponentPublicInstance, type InjectionKey, type PropType, type VNodeChild } from 'vue'
@@ -15,8 +15,8 @@ import { actionElement, provideCollectionActions, type CollectionActions } from 
 import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
 
 export const menuUnmountOnExit: InjectionKey<() => boolean> = Symbol('MenuUnmountOnExit')
-export const UIMenuButtonContent = withAnimatedOverlayPart(MenuButtonContent, { unmountKey: menuUnmountOnExit })
-export const UIContextMenuContent = withAnimatedOverlayPart(ContextMenuContent, { unmountKey: menuUnmountOnExit })
+export const UIMenuButtonContent = withAnimatedOverlayPart(MenuButtonContent, { unmountKey: menuUnmountOnExit, wrap: MenuButtonList })
+export const UIContextMenuContent = withAnimatedOverlayPart(ContextMenuContent, { unmountKey: menuUnmountOnExit, wrap: ContextMenuList })
 export const UIMenuSubContent = withAnimatedOverlayPart(MenuSubContent, {
   unmountKey: menuUnmountOnExit,
   isOpen(state, attrs) {

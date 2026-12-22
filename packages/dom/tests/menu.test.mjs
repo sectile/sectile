@@ -3,11 +3,44 @@ import test from 'node:test'
 import { Window } from 'happy-dom'
 import { createMenu, tryCreateMenu } from '../.verification-dist/menu.js'
 import { createMenuModel } from '@sectile/core/menu'
-import { createMenuButton, tryCreateMenuButton } from '../.verification-dist/menu-button.js'
-import { createContextMenu } from '../.verification-dist/context-menu.js'
+import { createMenuButton as connectMenuButton, tryCreateMenuButton as tryConnectMenuButton } from '../.verification-dist/menu-button.js'
+import { createContextMenu as connectContextMenu } from '../.verification-dist/context-menu.js'
 import { readPositionSourceRegistryDiagnostics } from '../.verification-dist/overlay/position/engine.js'
 import { createMenubar } from '../.verification-dist/menubar.js'
 import { createNavigationMenu } from '../.verification-dist/navigation-menu.js'
+
+// Most cases drive one element that is both surface and menu; the split is tested on its own.
+const createMenuButton = options => connectMenuButton({ list: options.root, ...options })
+const tryCreateMenuButton = options => tryConnectMenuButton({ list: options.root, ...options })
+const createContextMenu = options => connectContextMenu({ list: options.root, ...options })
+
+test('keys and names belong to the list, and the surface around it is what shows', () => {
+  for (const create of [connectMenuButton, connectContextMenu]) {
+    const window = new Window(), make = tag => window.document.createElement(tag)
+    const trigger = make('button'), surface = make('div'), header = make('button'), list = make('div'), first = make('button'), invoked = []
+    list.append(first)
+    surface.append(header, list)
+    window.document.body.append(trigger, surface)
+    const menu = create({ root: surface, list, trigger, position: false, label: 'Actions', items: [{ id: 'first', parentID: null }], onInvoke: id => invoked.push(id) })
+    const key = (target, value) => {
+      const event = new window.KeyboardEvent('keydown', { key: value, bubbles: true, cancelable: true })
+      target.dispatchEvent(event)
+      return event
+    }
+    try {
+      menu.setItemAttributes(first, 'first')
+      assert.deepEqual([list.getAttribute('role'), list.getAttribute('aria-label'), surface.getAttribute('role')], ['menu', 'Actions', null])
+      assert.equal(surface.hidden, true)
+      assert.equal(menu.handleEvent('open-popup'), true)
+      assert.deepEqual([surface.hidden, list.hidden], [false, false])
+      header.focus()
+      for (const value of ['Enter', ' ']) assert.equal(key(header, value).defaultPrevented, false, 'a control beside the list keeps its keys')
+      assert.deepEqual(invoked, [])
+      key(header, 'Escape')
+      assert.equal(menu.getSnapshot().state.open, false)
+    } finally { menu.disconnect(); window.close() }
+  }
+})
 
 test('inline menus claim Escape only when a submenu is open', async () => {
   for (const create of [createMenu, createMenubar, createNavigationMenu]) {

@@ -10,6 +10,8 @@ export type { LayerCloseReason,PopupInputMethod, PopupOpenChangeDetails, PopupOp
 /** A context-triggered Menu; the trigger owns keyboard access and focus return. */
 export type ContextMenuOptions<ID extends StableID = StableID> = MenuHostOptions<ID> & PositionOptions & {
   readonly trigger: HTMLElement
+  /** The menu element inside `root`, the popup surface: it takes the menu role, name, items and menu keys. */
+  readonly list: HTMLElement
   readonly position?: boolean
   /** Initial viewport snapshot, also usable when restoring a native connection. */
   readonly anchorRect?: PositionRect
@@ -28,7 +30,8 @@ export function tryCreateContextMenu<ID extends StableID>(options: ContextMenuOp
 }
 
 function tryCreateContextMenuConnection<ID extends StableID>(options: ContextMenuOptions<ID>): Result<ContextMenuConnection<ID>, ContextMenuConstructionErrorCode> {
-  if (options.root === options.trigger) return failResult('construction', 'dom.context-menu-trigger', 'ContextMenu root and trigger must be distinct elements.')
+  if (options.root === options.trigger || options.list === options.trigger) return failResult('construction', 'dom.context-menu-trigger', 'ContextMenu trigger must be distinct from its root and list elements.')
+  const { list, ...rest } = options
   return createMenuControl({ strategy: 'fixed', side: 'bottom', align: options.direction === 'rtl' ? 'end' : 'start',
-    sideOffset: 0, ...options, anchorRect: snapshotPositionRect(options.anchorRect), kind: 'menu-button', triggerMode: 'context-menu' })
+    sideOffset: 0, ...rest, root: list, surface: options.root, anchorRect: snapshotPositionRect(options.anchorRect), kind: 'menu-button', triggerMode: 'context-menu' })
 }

@@ -2,7 +2,10 @@ import { createApp, h, nextTick, ref } from 'vue'
 import { createMenu } from '@sectile/dom/menu'
 import { DialogClose, DialogContent, DialogRoot, DialogTrigger } from '../../.verification-dist/overlay/dialog.js'
 import { PopoverClose, PopoverContent, PopoverRoot, PopoverTrigger } from '../../.verification-dist/overlay/popover.js'
-import { MenuButtonContent, MenuButtonRoot, MenuButtonTrigger, MenuItem, MenuSubContent } from '../../.verification-dist/menu.js'
+import { MenuButtonContent as MenuButtonSurface, MenuButtonList, MenuButtonRoot, MenuButtonTrigger, MenuItem, MenuSubContent } from '../../.verification-dist/menu.js'
+import { withList } from '../menu-content.mjs'
+
+const MenuButtonContent = withList(MenuButtonSurface, MenuButtonList)
 
 const motion = Object.freeze({ transitionProperty: 'opacity', transitionDuration: '20ms' })
 const menuMotion = Object.freeze({ transitionProperty: 'opacity', transitionDuration: '100ms' })

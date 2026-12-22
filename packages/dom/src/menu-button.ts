@@ -8,7 +8,12 @@ export type { LayerCloseReason,PopupInputMethod, PopupOpenChangeDetails, PopupOp
 export { getMenuTriggerAttributes, type MenuTriggerAttributesOptions } from './overlay/menu/control.js'
 import { createMenuControl, type MenuControl, type MenuHostOptions } from './overlay/menu/control.js'
 
-export type MenuButtonOptions<ID extends StableID = StableID> = MenuHostOptions<ID> & PositionOptions & { readonly trigger: HTMLElement; readonly position?: boolean }
+export type MenuButtonOptions<ID extends StableID = StableID> = MenuHostOptions<ID> & PositionOptions & {
+  readonly trigger: HTMLElement
+  /** The menu element inside `root`, the popup surface: it takes the menu role, name, items and menu keys. */
+  readonly list: HTMLElement
+  readonly position?: boolean
+}
 export type MenuButtonConnection<ID extends StableID = StableID> = MenuControl<ID>
 
 export function createMenuButton<ID extends StableID>(options: MenuButtonOptions<ID>): FacadeConnection<MenuButtonConnection<ID>> {
@@ -19,4 +24,6 @@ export function tryCreateMenuButton<ID extends StableID>(options: MenuButtonOpti
   return createFacadeConnection(options, tryCreateMenuButtonConnection)
 }
 
-function tryCreateMenuButtonConnection<ID extends StableID>(options: MenuButtonOptions<ID>): Result<MenuButtonConnection<ID>, MenuConstructionErrorCode> { return createMenuControl({ ...options, kind: 'menu-button' }) }
+function tryCreateMenuButtonConnection<ID extends StableID>({ list, ...options }: MenuButtonOptions<ID>): Result<MenuButtonConnection<ID>, MenuConstructionErrorCode> {
+  return createMenuControl({ ...options, root: list, surface: options.root, kind: 'menu-button' })
+}

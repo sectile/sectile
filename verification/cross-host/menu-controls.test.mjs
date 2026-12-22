@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createMenu as createDOMMenu } from '@sectile/dom/menu'
-import { createMenuButton as createDOMMenuButton } from '@sectile/dom/menu-button'
+import { createMenuButton as createListedMenuButton } from '@sectile/dom/menu-button'
 import { createMenubar as createDOMMenubar } from '@sectile/dom/menubar'
 import { createMenu as createTerminalMenu } from '@sectile/terminal/menu'
 import { createMenuButton as createTerminalMenuButton } from '@sectile/terminal/menu-button'
 import { createMenubar as createTerminalMenubar } from '@sectile/terminal/menubar'
+
+// One element is both the surface and the list: these traces compare portable state only.
+const createDOMMenuButton = options => createListedMenuButton({ list: options.root, ...options })
 
 const items = [
   { id: 'file', parentID: null },
