@@ -70,6 +70,20 @@ exec = ["pnpm", "record:source-maps"]
 [commands."release:plan"]
 exec = ["pnpm", "release:plan"]
 
+# Serves the docs as the static host does, building first only when a build input changed. It shares the docs port and route with `dev:docs`,
+# so `devtools expose start docs --provider tailscale` gives it the same HTTPS address.
+[commands."serve:docs"]
+exec = ["node", "scripts/serve-docs.mjs", "${bind.DOCS_PORT}"]
+serve = ["docs"]
+
+[commands."serve:docs".bind]
+DOCS_PORT = { port = "docs" }
+DOCS_URL = { template = "http://127.0.0.1:${bind.DOCS_PORT}" }
+
+[commands."serve:docs".ready]
+exec = ["node", "-e", "fetch(process.env.DOCS_URL).then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+timeout = "5s"
+
 # The docs read Opus through its published exports, so the server starts from a fresh Opus build.
 [commands."dev:docs"]
 exec = [
