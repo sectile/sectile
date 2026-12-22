@@ -138,7 +138,7 @@
   }
 
   &[data-state="open"][data-swipe="move"] {
-    translate: var(--sectile-drawer-swipe-movement-x, 0px) var(--sectile-drawer-swipe-movement-y, 0px);
+    translate: var(--sectile-swipe-movement-x, 0px) var(--sectile-swipe-movement-y, 0px);
     transition: none;
   }
 

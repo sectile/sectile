@@ -109,8 +109,8 @@ Drawer는 현재 swipe 이동량을 CSS custom property로 제공하고 gesture 
 ```css
 [data-scope='drawer'][data-part='content'] {
   transform: translate(
-    var(--sectile-drawer-swipe-movement-x, 0px),
-    var(--sectile-drawer-swipe-movement-y, 0px)
+    var(--sectile-swipe-movement-x, 0px),
+    var(--sectile-swipe-movement-y, 0px)
   );
 }
 
@@ -124,7 +124,7 @@ Drawer는 현재 swipe 이동량을 CSS custom property로 제공하고 gesture 
 }
 ```
 
-`--sectile-drawer-swipe-progress`도 제공되므로 opacity, backdrop 강도 같은 시각 효과를 gesture 진행도에 맞출 수 있습니다.
+`--sectile-swipe-progress`도 제공되므로 opacity, backdrop 강도 같은 시각 효과를 gesture 진행도에 맞출 수 있습니다.
 
 ## 모션 줄이기
 

@@ -184,7 +184,7 @@ test('Vue drawer forwards handle swipes into controlled dismissal and motion pro
     handle.dispatchEvent(pointer('pointerdown', 0))
     handle.dispatchEvent(pointer('pointermove', 100))
     assert.equal(content.dataset.swipe, 'move')
-    assert.equal(content.style.getPropertyValue('--sectile-drawer-swipe-movement-x'), '100px')
+    assert.equal(content.style.getPropertyValue('--sectile-swipe-movement-x'), '100px')
     handle.dispatchEvent(pointer('pointerup', 100))
     await nextTick()
     assert.equal(open.value, false)

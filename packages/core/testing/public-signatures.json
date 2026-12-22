@@ -299,7 +299,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "5e554f9c4d98c00611d433071572ca0309d1b39a31a1c4e74c52ba1689353d33",
+  "fingerprint": "952a7f1e7a901ee03105a5f04e48b72243352e985b6f323cc6d4c157098ccf39",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -375,7 +375,7 @@
     },
     {
       "path": "dist/error-code.d.ts",
-      "sha256": "6843b1c18f0e4d231cf384a008d9503c2f5a50358d43967d1b832e028a54c4d2"
+      "sha256": "4eeac920df202be2de89e9e0c9465e5509104522129eedef2a58b82ab8e1b2aa"
     },
     {
       "path": "dist/feed.d.ts",

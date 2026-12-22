@@ -51,7 +51,7 @@ test('live drawer gesture configuration preserves paint and cancels obsolete cap
   let active = paint; f.close.focus(); send('pointerdown', 0); send('pointermove', 30)
   assert.equal(captures.size, 1); assert.equal(count(), 5)
   assert.equal(f.drawer.syncGesture(configure).ok, true); assert.equal(captures.size, 1)
-  assert.equal(f.drawer.syncGesture({ ...configure, swipeThreshold: -1 }).error.code, 'invalid-drawer-swipe-threshold')
+  assert.equal(f.drawer.syncGesture({ ...configure, swipeThreshold: -1 }).error.code, 'invalid-swipe-threshold')
   assert.equal(f.drawer.syncGesture({ ...configure, side: 'invalid' }).error.code, 'invalid-drawer-side')
   assert.equal(f.drawer.syncGesture({ ...configure, swipeToDismiss: 'invalid' }).error.code, 'dom.drawer-options-invalid')
   assert.equal(captures.size, 1); assert.equal(f.surface.getAttribute('data-swipe'), 'move')
@@ -114,11 +114,11 @@ test('handle swipe cancels below the threshold and dismisses beyond it', () => {
   fixture.handle.dispatchEvent(pointer(fixture.window, 'pointerdown', { clientX: 0, clientY: 10 }))
   fixture.handle.dispatchEvent(pointer(fixture.window, 'pointermove', { clientX: 40, clientY: 10 }))
   assert.equal(fixture.surface.getAttribute('data-swipe'), 'move')
-  assert.equal(fixture.surface.style.getPropertyValue('--sectile-drawer-swipe-movement-x'), '40px')
+  assert.equal(fixture.surface.style.getPropertyValue('--sectile-swipe-movement-x'), '40px')
   fixture.handle.dispatchEvent(pointer(fixture.window, 'pointerup', { clientX: 40, clientY: 10 }))
   assert.equal(fixture.drawer.getSnapshot().state.open, true)
   assert.equal(fixture.surface.getAttribute('data-swipe'), 'cancel')
-  assert.equal(fixture.surface.style.getPropertyValue('--sectile-drawer-swipe-movement-x'), '0px')
+  assert.equal(fixture.surface.style.getPropertyValue('--sectile-swipe-movement-x'), '0px')
 
   fixture.handle.dispatchEvent(pointer(fixture.window, 'pointerdown', { clientX: 0, clientY: 10 }))
   fixture.handle.dispatchEvent(pointer(fixture.window, 'pointermove', { clientX: 100, clientY: 10 }))
@@ -128,7 +128,7 @@ test('handle swipe cancels below the threshold and dismisses beyond it', () => {
 
   fixture.drawer.handleEvent('open')
   assert.equal(fixture.surface.hasAttribute('data-swipe'), false)
-  assert.equal(fixture.surface.style.getPropertyValue('--sectile-drawer-swipe-movement-x'), '')
+  assert.equal(fixture.surface.style.getPropertyValue('--sectile-swipe-movement-x'), '')
   fixture.drawer.disconnect()
 })
 
@@ -166,10 +166,29 @@ test('a drawer remains open after its captured pointer is lost and permits the n
   } finally { drawer.destroy() }
 })
 
+test('a swipe whose accepted request leaves a controlled drawer open returns the surface at the next frame', async () => {
+  const window = new Window()
+  const root = window.document.createElement('section')
+  window.document.body.append(root)
+  const drawer = createDrawer({ root, open: true })
+  const send = (type, clientY) => {
+    const event = new window.MouseEvent(type, { bubbles: true, cancelable: true, clientY, button: 0 })
+    Object.defineProperties(event, { pointerId: { value: 1 }, isPrimary: { value: true }, pointerType: { value: 'touch' } })
+    root.dispatchEvent(event)
+  }
+  try {
+    send('pointerdown', 0); send('pointermove', 120); send('pointerup', 120)
+    assert.equal(root.getAttribute('data-swipe'), 'end')
+    await new Promise((resolve) => { window.requestAnimationFrame(() => resolve()) })
+    assert.equal(root.getAttribute('data-swipe'), 'cancel')
+    assert.equal(root.style.getPropertyValue('--sectile-swipe-movement-y'), '0px')
+  } finally { drawer.destroy(); window.close() }
+})
+
 test('drawer swipe ignore marker protects interactive descendants', () => {
   const fixture = setup('bottom')
   const ignored = fixture.document.createElement('span')
-  ignored.setAttribute('data-sectile-drawer-swipe-ignore', '')
+  ignored.setAttribute('data-sectile-swipe-ignore', '')
   fixture.handle.append(ignored)
   fixture.drawer.handleEvent('open')
 
@@ -208,7 +227,7 @@ test('drawer rejects invalid swipe thresholds without leaving managed effects be
   window.document.body.append(root)
   const result = tryCreateDrawer({ root, defaultOpen: true, swipeThreshold: Number.NaN })
   assert.equal(result.ok, false)
-  assert.equal(result.error.code, 'invalid-drawer-swipe-threshold')
+  assert.equal(result.error.code, 'invalid-swipe-threshold')
   assert.equal(window.document.body.style.overflow, '')
   assert.equal(root.hasAttribute('role'), false)
 })
@@ -244,7 +263,7 @@ test('content and handle share one cancellable gesture and retain native control
   send(content, 'pointerdown', 0); send(content, 'pointermove', 40)
   assert.equal(f.surface.getAttribute('data-swipe'), 'move')
   send(f.handle, 'pointerdown', 0, 2); send(f.handle, 'pointermove', 120, 2); send(f.handle, 'pointerup', 120, 2)
-  assert.equal(f.surface.style.getPropertyValue('--sectile-drawer-swipe-movement-y'), '40px')
+  assert.equal(f.surface.style.getPropertyValue('--sectile-swipe-movement-y'), '40px')
   send(content, 'pointercancel', 40)
   assert.equal(f.surface.getAttribute('data-swipe'), 'cancel')
   assert.equal(f.drawer.getSnapshot().state.open, true)

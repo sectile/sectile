@@ -3,7 +3,6 @@ import type { PopupDismissalOptions } from './overlay/popup/popup.connection.js'
 export type { PopupDismissalOptions } from './overlay/popup/popup.connection.js'
 export type { PopupBehaviorOptions, PopupBehaviorErrorCode } from './overlay/popup/popup.connection.js'
 import type { Result } from '@sectile/core'
-import { rectContainsPoint } from '@sectile/core/geometry'
 import {
   applyDrawerEvent,
   tryCreateDrawerState,
@@ -15,8 +14,7 @@ import {
 import { failResult, okResult, unwrap } from '@sectile/core/result'
 import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import { assertPopupWritable, createDOMPopup, type DOMPopupConnection, type DOMLayerReparentErrorCode, type DOMLayerPresentationListener, type DOMLayerPresentationSubscription } from './overlay/popup/popup.connection.js'
-import { isEventInside } from './interact-outside.js'
-import { eventOrigin, gestureParent, protectsNativeInteraction } from './interaction/gesture.js'
+import { createSwipeGesture, type SwipeGesture, type SwipeThresholds } from './overlay/swipe-gesture.js'
 import { dialogCapabilities } from './overlay/host/dialog-capabilities.js'
 import { edgePlacementStrategy } from './overlay/host/placement-strategy.js'
 import type { PopupEventCause, PopupOpenChangeHandler, PopupOpenChangeRequestHandler } from './overlay/popup/popup.connection.js'
@@ -139,54 +137,38 @@ function tryCreateDrawerConnection(options: DrawerOptions): Result<DrawerConnect
 class ManagedDrawer implements DrawerConnection {
   readonly #popup: DOMPopupConnection<DrawerState, DrawerEvent>
   readonly #options: DrawerOptions
-  readonly #gestureTarget: HTMLElement
-  readonly #eventTarget: HTMLElement
-  #swipeThreshold: number
-  #velocityThreshold: number
-  #swipeEnabled = false
-  #swipeRequested = true
-  #suspended = false
+  readonly #gesture: SwipeGesture
+  #thresholds: SwipeThresholds
+  #swipeRequested: boolean
+  #suspended: boolean
   #disabled: boolean
   #projectedSide: DrawerSide | undefined
   #connected = true
   #configuring = false
-  readonly #pointerDown: (event: PointerEvent) => void
-  readonly #pointerMove: (event: PointerEvent) => void
-  readonly #pointerEnd: (event: PointerEvent) => void
-  readonly #pointerCancel: (event: PointerEvent) => void
-  #pointerID: number | undefined
-  #contentOrigin: Element | undefined
-  #startMain = 0
-  #startCross = 0
-  #startTime = 0
-  #movement = 0
-  #active = false
-  #ownsCapture = false
   #wasOpen = false
 
-  public constructor(
-    popup: DOMPopupConnection<DrawerState, DrawerEvent>,
-    options: DrawerOptions,
-    thresholds: { readonly distance: number; readonly velocity: number },
-  ) {
+  public constructor(popup: DOMPopupConnection<DrawerState, DrawerEvent>, options: DrawerOptions, thresholds: SwipeThresholds) {
     this.#popup = popup
     this.#options = options
-    this.#gestureTarget = options.handle ?? options.root
-    this.#eventTarget = options.root.contains(this.#gestureTarget) ? options.root : this.#gestureTarget
-    this.#swipeThreshold = thresholds.distance
-    this.#velocityThreshold = thresholds.velocity
+    this.#thresholds = thresholds
     this.#disabled = options.disabled === true
     this.#suspended = !popup.getActive()
-    this.#pointerDown = (event) => { this.#beginSwipe(event) }
-    this.#pointerMove = (event) => { this.#moveSwipe(event) }
-    this.#pointerEnd = (event) => { this.#finishSwipe(event) }
-    this.#pointerCancel = (event) => {
-      if (event.pointerId !== this.#pointerID) return
-      if (event.type === 'lostpointercapture' && (!this.#active || event.target !== this.#gestureTarget)) return
-      this.#cancelSwipe()
-    }
     this.#swipeRequested = options.swipeToDismiss !== false
-    this.#syncSwipeEnabled(this.#swipeRequested && !this.#suspended)
+    const gestureTarget = options.handle ?? options.root
+    // A handle outside the surface receives its own presses.
+    this.#gesture = createSwipeGesture({
+      targets: options.root.contains(gestureTarget) ? [options.root] : [gestureTarget, options.root],
+      find: () => {
+        const { open, side } = this.#popup.getSnapshot().state
+        return !open || this.#disabled || !this.#popup.getActive() ? undefined
+          : { surface: options.root, handle: options.handle, painted: this.#projectedElements(), side }
+      },
+      thresholds: () => this.#thresholds,
+      protectSelection: true,
+      dismiss: (_surface, event) => this.handleEvent('close', { inputMethod: 'pointer', reason: 'swipe', event }),
+      open: () => this.#connected && this.#popup.getSnapshot().state.open,
+    })
+    this.#gesture.setEnabled(this.#swipeRequested && !this.#suspended)
     this.syncProjection()
   }
 
@@ -203,7 +185,7 @@ class ManagedDrawer implements DrawerConnection {
     const result = this.#popup.syncDisabled(disabled)
     if (result.ok) {
       this.#disabled = disabled
-      if (disabled && this.#pointerID !== undefined) { this.#clearPointer(); this.#resetMotionProjection() }
+      if (disabled && this.#gesture.pending) this.#gesture.reset(this.#projectedElements())
     }
     return result
   }
@@ -217,7 +199,7 @@ class ManagedDrawer implements DrawerConnection {
     if (!thresholds.ok) return thresholds
     if (typeof enabled !== 'boolean') return failResult('construction', 'dom.drawer-options-invalid', 'Swipe enablement must be boolean.')
     const previousSide = this.#popup.getSnapshot().state.side
-    if (previousSide === side && enabled === this.#swipeRequested && thresholds.value.distance === this.#swipeThreshold && thresholds.value.velocity === this.#velocityThreshold) return okResult(undefined)
+    if (previousSide === side && enabled === this.#swipeRequested && thresholds.value.distance === this.#thresholds.distance && thresholds.value.velocity === this.#thresholds.velocity) return okResult(undefined)
     let accepted = previousSide === side
     let failed = false, firstError: unknown
     this.#configuring = true
@@ -227,10 +209,10 @@ class ManagedDrawer implements DrawerConnection {
     try {
       // A callback can throw after Core has committed the direction.
       if (this.#connected && (accepted || (previousSide !== side && this.#popup.getSnapshot().state.side === side))) {
-        this.#clearPointer(); this.#resetMotionProjection()
-        this.#swipeThreshold = thresholds.value.distance; this.#velocityThreshold = thresholds.value.velocity
+        this.#gesture.reset(this.#projectedElements())
+        this.#thresholds = thresholds.value
         this.#swipeRequested = enabled
-        this.#syncSwipeEnabled(enabled && !this.#suspended); this.syncProjection()
+        this.#gesture.setEnabled(enabled && !this.#suspended); this.syncProjection()
       }
     } catch (error) { if (!failed) { failed = true; firstError = error } }
     finally { this.#configuring = false }
@@ -254,30 +236,27 @@ class ManagedDrawer implements DrawerConnection {
   public resume(): void { this.#popup.resume() }
   public suspendResources(): void {
     this.#suspended = true
-    try { this.#syncSwipeEnabled(false) } finally { this.#resetSwipe() }
+    try { this.#gesture.setEnabled(false) } finally { this.#resetSwipe() }
   }
   public resumeResources(): void {
     if (!this.#connected) return
     this.#suspended = false
-    this.#syncSwipeEnabled(this.#swipeRequested)
+    this.#gesture.setEnabled(this.#swipeRequested)
     this.syncProjection()
   }
   public disconnect(): void {
     assertPopupWritable(this.#options.root)
     this.#connected = false
-    this.#syncSwipeEnabled(false)
+    this.#gesture.setEnabled(false)
     this.#resetSwipe()
     this.#popup.disconnect()
   }
   public syncProjection(): void {
     if (!this.#connected || this.#suspended || !this.#popup.getActive()) return
-    const snapshot = this.#popup.getSnapshot().state
-    if ((snapshot.open !== this.#wasOpen && (snapshot.open || this.#pointerID !== undefined)) || snapshot.side !== this.#projectedSide) {
-      this.#clearPointer(); this.#resetMotionProjection()
-    }
-    this.#wasOpen = snapshot.open
-    this.#projectedSide = snapshot.side
-    const side = snapshot.side
+    const { open, side } = this.#popup.getSnapshot().state
+    if ((open !== this.#wasOpen && (open || this.#gesture.pending)) || side !== this.#projectedSide) this.#gesture.reset(this.#projectedElements())
+    this.#wasOpen = open
+    this.#projectedSide = side
     const direction = swipeDirection(side)
     for (const element of this.#projectedElements()) {
       element.setAttribute('data-side', side)
@@ -285,235 +264,27 @@ class ManagedDrawer implements DrawerConnection {
     }
   }
 
-  #beginSwipe(event: PointerEvent): void {
-    if (this.#captureWasRevoked()) this.#cancelSwipe()
-    if (!this.#popup.getActive() || this.#pointerID !== undefined || event.defaultPrevented || !this.#swipeEnabled || this.#disabled || !this.#popup.getSnapshot().state.open || event.button !== 0 || event.isPrimary === false || isSwipeIgnored(event.target)) return
-    const content = this.#options.handle === undefined || !isEventInside(event, this.#options.handle)
-    const origin = eventOrigin(event)
-    if (content && (origin === undefined || protectsNativeInteraction(origin, this.#options.root, 'data-sectile-drawer-swipe-ignore')
-      || this.#options.root.ownerDocument.getSelection()?.isCollapsed === false || protectsTextSelection(event, this.#options.root))) return
-    const vertical = isVertical(this.#popup.getSnapshot().state.side)
-    this.#pointerID = event.pointerId
-    this.#startMain = vertical ? event.clientY : event.clientX
-    this.#startCross = vertical ? event.clientX : event.clientY
-    this.#startTime = event.timeStamp
-    this.#movement = 0
-    this.#active = false
-    this.#contentOrigin = content ? origin : undefined
-  }
-
-  #moveSwipe(event: PointerEvent): void {
-    if (event.pointerId !== this.#pointerID) return
-    if (this.#captureWasRevoked()) { this.#cancelSwipe(); return }
-    const side = this.#popup.getSnapshot().state.side
-    const vertical = isVertical(side)
-    const main = vertical ? event.clientY : event.clientX
-    const cross = vertical ? event.clientX : event.clientY
-    const movement = outwardMovement(side, this.#startMain, main)
-    const crossMovement = Math.abs(cross - this.#startCross)
-    if (!this.#active) {
-      if (event.defaultPrevented || (this.#contentOrigin !== undefined && this.#options.root.ownerDocument.getSelection()?.isCollapsed === false)) { this.#cancelSwipe(); return }
-      if (Math.max(movement, crossMovement) < 6) return
-      if (movement <= 0 || crossMovement > movement) { this.#cancelSwipe(); return }
-      if (this.#contentOrigin !== undefined && canScrollInGesture(this.#contentOrigin, this.#options.root, vertical, main - this.#startMain)) {
-        this.#cancelSwipe(); return
-      }
-      this.#contentOrigin = undefined
-      try { this.#gestureTarget.setPointerCapture?.(event.pointerId) }
-      catch (error) { this.#cancelSwipe(); throw error }
-      this.#ownsCapture = this.#gestureTarget.hasPointerCapture?.(event.pointerId) === true
-      this.#active = true
-      for (const element of this.#projectedElements()) {
-        element.setAttribute('data-swiping', '')
-        element.setAttribute('data-swipe', 'move')
-      }
-    }
-    this.#movement = Math.max(0, movement)
-    this.#projectMovement(side, this.#movement)
-    if (event.cancelable) event.preventDefault()
-  }
-
-  #finishSwipe(event: PointerEvent): void {
-    if (event.pointerId !== this.#pointerID) return
-    if (this.#active) this.#moveSwipe(event)
-    if (event.pointerId !== this.#pointerID) return
-    const elapsed = Math.max(1, event.timeStamp - this.#startTime)
-    const velocity = this.#movement / elapsed
-    const dismiss = this.#active && (
-      this.#movement >= this.#swipeThreshold
-      || (this.#movement >= 16 && velocity >= this.#velocityThreshold)
-    )
-    if (dismiss) {
-      for (const element of this.#projectedElements()) {
-        element.removeAttribute('data-swiping')
-        element.setAttribute('data-swipe', 'end')
-      }
-      this.#clearPointer()
-      // A refused dismissal returns the surface at once.
-      if (!this.handleEvent('close', { inputMethod: 'pointer', reason: 'swipe', event })) this.#returnSurface(true)
-      return
-    }
-    this.#cancelSwipe()
-  }
-
-  #cancelSwipe(): void {
-    const wasActive = this.#active
-    this.#clearPointer()
-    this.#returnSurface(wasActive)
-  }
-
-  #returnSurface(wasActive: boolean): void {
-    for (const element of this.#projectedElements()) {
-      element.removeAttribute('data-swiping')
-      if (wasActive) element.setAttribute('data-swipe', 'cancel')
-      element.style.setProperty('--sectile-drawer-swipe-movement-x', '0px')
-      element.style.setProperty('--sectile-drawer-swipe-movement-y', '0px')
-      element.style.setProperty('--sectile-drawer-swipe-progress', '0')
-    }
-  }
-
-  #projectMovement(side: DrawerSide, movement: number): void {
-    const signed = side === 'top' || side === 'left' ? -movement : movement
-    const vertical = isVertical(side)
-    const size = vertical
-      ? this.#options.root.getBoundingClientRect().height
-      : this.#options.root.getBoundingClientRect().width
-    const progress = Math.min(1, movement / Math.max(1, size))
-    for (const element of this.#projectedElements()) {
-      element.style.setProperty('--sectile-drawer-swipe-movement-x', vertical ? '0px' : `${signed}px`)
-      element.style.setProperty('--sectile-drawer-swipe-movement-y', vertical ? `${signed}px` : '0px')
-      element.style.setProperty('--sectile-drawer-swipe-progress', String(progress))
-    }
-  }
-
-  #clearPointer(): void {
-    const pointerID = this.#pointerID
-    const captured = this.#active
-    this.#pointerID = undefined
-    this.#contentOrigin = undefined
-    this.#movement = 0
-    this.#active = false
-    this.#ownsCapture = false
-    if (captured && pointerID !== undefined && (this.#gestureTarget.hasPointerCapture?.(pointerID) ?? true)) {
-      this.#gestureTarget.releasePointerCapture?.(pointerID)
-    }
-  }
-
-  #captureWasRevoked(): boolean {
-    // A pending capture can be revoked before the browser fires gotpointercapture.
-    return this.#ownsCapture && !this.#gestureTarget.hasPointerCapture(this.#pointerID!)
-  }
-
   #resetSwipe(): void {
-    this.#clearPointer()
-    this.#resetMotionProjection()
+    this.#gesture.reset(this.#projectedElements())
     for (const element of this.#projectedElements()) {
       element.removeAttribute('data-side')
       element.removeAttribute('data-swipe-direction')
     }
   }
 
-  #resetMotionProjection(): void {
-    for (const element of this.#projectedElements()) {
-      element.removeAttribute('data-swiping')
-      element.removeAttribute('data-swipe')
-      element.style.removeProperty('--sectile-drawer-swipe-movement-x')
-      element.style.removeProperty('--sectile-drawer-swipe-movement-y')
-      element.style.removeProperty('--sectile-drawer-swipe-progress')
-    }
-  }
-
   #projectedElements(): readonly HTMLElement[] {
     return this.#options.overlay === undefined ? [this.#options.root] : [this.#options.root, this.#options.overlay]
   }
-  #syncSwipeEnabled(enabled: boolean): void {
-    if (enabled === this.#swipeEnabled) return
-    if (!enabled) this.#clearPointer()
-    for (const [type, listener] of [['pointerdown', this.#pointerDown], ['pointermove', this.#pointerMove], ['pointerup', this.#pointerEnd], ['pointercancel', this.#pointerCancel], ['lostpointercapture', this.#pointerCancel]] as const) {
-      if (enabled) this.#eventTarget.addEventListener(type, listener)
-      else this.#eventTarget.removeEventListener(type, listener)
-      if (this.#eventTarget !== this.#options.root) {
-        if (enabled) this.#options.root.addEventListener(type, listener)
-        else this.#options.root.removeEventListener(type, listener)
-      }
-    }
-    this.#swipeEnabled = enabled
-  }
 }
 
-function validateSwipeThresholds(options: Pick<DrawerOptions, 'swipeThreshold' | 'swipeVelocityThreshold'>): Result<{ readonly distance: number; readonly velocity: number }> {
+function validateSwipeThresholds(options: Pick<DrawerOptions, 'swipeThreshold' | 'swipeVelocityThreshold'>): Result<SwipeThresholds> {
   const distance = options.swipeThreshold ?? 80
   const velocity = options.swipeVelocityThreshold ?? 0.5
-  if (!Number.isFinite(distance) || distance < 0) return { ok: false, error: { class: 'construction', code: 'invalid-drawer-swipe-threshold', message: 'Drawer swipe threshold must be a finite non-negative number.' } }
-  if (!Number.isFinite(velocity) || velocity < 0) return { ok: false, error: { class: 'construction', code: 'invalid-drawer-swipe-velocity-threshold', message: 'Drawer swipe velocity threshold must be a finite non-negative number.' } }
+  if (!Number.isFinite(distance) || distance < 0) return { ok: false, error: { class: 'construction', code: 'invalid-swipe-threshold', message: 'Swipe threshold must be a finite non-negative number.' } }
+  if (!Number.isFinite(velocity) || velocity < 0) return { ok: false, error: { class: 'construction', code: 'invalid-swipe-velocity-threshold', message: 'Swipe velocity threshold must be a finite non-negative number.' } }
   return { ok: true, value: Object.freeze({ distance, velocity }) }
 }
 
-function isVertical(side: DrawerSide): boolean { return side === 'top' || side === 'bottom' }
 function swipeDirection(side: DrawerSide): 'up' | 'right' | 'down' | 'left' { return side === 'top' ? 'up' : side === 'bottom' ? 'down' : side }
-function outwardMovement(side: DrawerSide, start: number, current: number): number { return side === 'top' || side === 'left' ? start - current : current - start }
-function isSwipeIgnored(target: EventTarget | null): boolean {
-  const closest = (target as Element | null)?.closest
-  return typeof closest === 'function' && closest.call(target, '[data-sectile-drawer-swipe-ignore]') !== null
-}
-
-// Admission reads only the origin's ancestor chain, once before claiming a drag.
-// Active motion retains no scroll-port collection and does not re-read this chain.
-function canScrollInGesture(origin: Element, root: HTMLElement, vertical: boolean, delta: number): boolean {
-  const view = root.ownerDocument.defaultView
-  if (view === null) return false
-  for (let element: Element | null = origin; element !== null; element = gestureParent(element)) {
-    const style = view.getComputedStyle(element)
-    const overflow = vertical ? style.overflowY : style.overflowX
-    if (overflow === 'auto' || overflow === 'scroll' || overflow === 'overlay') {
-      const range = vertical ? element.scrollHeight - element.clientHeight : element.scrollWidth - element.clientWidth
-      if (range > 0) {
-        const position = vertical ? element.scrollTop : element.scrollLeft
-        const minimum = !vertical && style.direction === 'rtl' ? -range : 0
-        const maximum = !vertical && style.direction === 'rtl' ? 0 : range
-        if (delta > 0 ? position > minimum : position < maximum) return true
-      }
-    }
-    if (element === root) break
-  }
-  return false
-}
-/** Yield actual text hits before a mouse/pen drag can suppress native selection. */
-function protectsTextSelection(event: PointerEvent, root: HTMLElement): boolean {
-  if (event.pointerType === 'touch') return false
-  const document = root.ownerDocument
-  let node: Node | undefined, offset = 0, range: Range | undefined
-  if (typeof document.caretPositionFromPoint === 'function') {
-    let shadowRoots: ShadowRoot[] | undefined
-    for (const candidate of event.composedPath()) {
-      if ((candidate as Node).nodeType === 11 && 'host' in candidate) (shadowRoots ??= []).push(candidate as ShadowRoot)
-    }
-    const caret = document.caretPositionFromPoint(event.clientX, event.clientY, shadowRoots === undefined ? undefined : { shadowRoots })
-    node = caret?.offsetNode; offset = caret?.offset ?? 0
-  } else if (typeof document.caretRangeFromPoint === 'function') {
-    range = document.caretRangeFromPoint(event.clientX, event.clientY) ?? undefined
-    node = range?.startContainer; offset = range?.startOffset ?? 0
-  }
-  if (node?.nodeType !== 3) return false
-  const text = node as Text
-  let owned = false, selection: string | undefined
-  for (let element: Element | null = text.assignedSlot ?? text.parentElement; element !== null; element = gestureParent(element)) {
-    if (selection === undefined) {
-      const value = document.defaultView?.getComputedStyle(element).userSelect
-      if (value && value !== 'auto') selection = value
-    }
-    if (element === root) { owned = true; break }
-  }
-  if (!owned || selection === 'none') return false
-  range ??= document.createRange()
-  const point = { x: event.clientX, y: event.clientY }
-  for (let index = Math.max(0, offset - 1); index < Math.min(text.length, offset + 1); index++) {
-    range.setStart(text, index); range.setEnd(text, index + 1)
-    for (const rect of range.getClientRects()) {
-      if (rect.width > 0 && rect.height > 0 && rectContainsPoint(rect, point)) return true
-    }
-  }
-  return false
-}
 
 export type { DOMLayerReparentErrorCode, DOMLayerPresentationErrorCode, DOMLayerPresentationSnapshot, DOMLayerPresentationListener, DOMLayerPresentationSubscription } from './overlay/popup/popup.connection.js'

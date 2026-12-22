@@ -19,9 +19,9 @@ Findings: 736; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 |---|---:|
 | controller-connection-rebuild | 43 |
 | discarded-canonical-index | 89 |
-| measurement-authority | 77 |
+| measurement-authority | 76 |
 | private-algorithm-bypass | 13 |
-| raw-full-domain-scan | 461 |
+| raw-full-domain-scan | 462 |
 | repeated-immutable-view | 13 |
 | whole-domain-validation | 40 |
 

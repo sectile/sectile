@@ -10,7 +10,7 @@
     "errorRemoved": "breaking"
   },
   "baseline": {
-    "publicSignatureFingerprint": "5e554f9c4d98c00611d433071572ca0309d1b39a31a1c4e74c52ba1689353d33",
+    "publicSignatureFingerprint": "952a7f1e7a901ee03105a5f04e48b72243352e985b6f323cc6d4c157098ccf39",
     "subpaths": [
       ".",
       "./accordion",
@@ -237,8 +237,6 @@
       "invalid-disabled-state",
       "invalid-drawer-open",
       "invalid-drawer-side",
-      "invalid-drawer-swipe-threshold",
-      "invalid-drawer-swipe-velocity-threshold",
       "invalid-editable-text",
       "invalid-eligibility-policy",
       "invalid-expected-revision",
@@ -313,6 +311,8 @@
       "invalid-spin-button-draft",
       "invalid-spin-button-input",
       "invalid-spin-button-value",
+      "invalid-swipe-threshold",
+      "invalid-swipe-velocity-threshold",
       "invalid-tabs-activation",
       "invalid-tags-input-current",
       "invalid-tags-input-draft",
@@ -564,7 +564,7 @@
     }
   ],
   "acceptance": {
-    "classification": "type-change-reviewed",
-    "reason": "Layer close reasons cover every overlay cause, layers gain hidden and dismissOnFocusLeave, and layer events gain leave-focus. Overlay redesign accepts no compatibility layer."
+    "classification": "breaking",
+    "reason": "The swipe error codes drop the drawer name, because one gesture serves drawer, sheet and toast. Overlay redesign accepts no compatibility layer."
   }
 }

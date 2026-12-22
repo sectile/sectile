@@ -109,8 +109,8 @@ Drawer exposes live swipe movement as CSS custom properties and the gesture phas
 ```css
 [data-scope='drawer'][data-part='content'] {
   transform: translate(
-    var(--sectile-drawer-swipe-movement-x, 0px),
-    var(--sectile-drawer-swipe-movement-y, 0px)
+    var(--sectile-swipe-movement-x, 0px),
+    var(--sectile-swipe-movement-y, 0px)
   );
 }
 
@@ -124,7 +124,7 @@ Drawer exposes live swipe movement as CSS custom properties and the gesture phas
 }
 ```
 
-`--sectile-drawer-swipe-progress` is also available when opacity, backdrop intensity, or another visual treatment should follow gesture progress.
+`--sectile-swipe-progress` is also available when opacity, backdrop intensity, or another visual treatment should follow gesture progress.
 
 ## Reduced motion
 

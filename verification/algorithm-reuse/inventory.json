@@ -2084,28 +2084,6 @@
     {
       "detector": "geometry-measurement",
       "category": "measurement-authority",
-      "path": "packages/dom/src/drawer.ts",
-      "line": 379,
-      "evidence": "getBoundingClientRect(",
-      "rule": "dom-host-authority",
-      "classification": "reuse",
-      "owner": null,
-      "rationale": "DOM registries and geometry reads are host-owned projection, lifecycle, or changed-entry measurement work."
-    },
-    {
-      "detector": "geometry-measurement",
-      "category": "measurement-authority",
-      "path": "packages/dom/src/drawer.ts",
-      "line": 380,
-      "evidence": "getBoundingClientRect(",
-      "rule": "dom-host-authority",
-      "classification": "reuse",
-      "owner": null,
-      "rationale": "DOM registries and geometry reads are host-owned projection, lifecycle, or changed-entry measurement work."
-    },
-    {
-      "detector": "geometry-measurement",
-      "category": "measurement-authority",
       "path": "packages/dom/src/feed.ts",
       "line": 214,
       "evidence": "getBoundingClientRect(",
@@ -2967,6 +2945,28 @@
       "path": "packages/dom/src/overlay/presence/presence.motion.ts",
       "line": 61,
       "evidence": ".includes(",
+      "rule": "dom-host-authority",
+      "classification": "reuse",
+      "owner": null,
+      "rationale": "DOM registries and geometry reads are host-owned projection, lifecycle, or changed-entry measurement work."
+    },
+    {
+      "detector": "raw-identity-lookup",
+      "category": "raw-full-domain-scan",
+      "path": "packages/dom/src/overlay/swipe-gesture.ts",
+      "line": 96,
+      "evidence": ".find(",
+      "rule": "dom-host-authority",
+      "classification": "reuse",
+      "owner": null,
+      "rationale": "DOM registries and geometry reads are host-owned projection, lifecycle, or changed-entry measurement work."
+    },
+    {
+      "detector": "geometry-measurement",
+      "category": "measurement-authority",
+      "path": "packages/dom/src/overlay/swipe-gesture.ts",
+      "line": 201,
+      "evidence": "getBoundingClientRect(",
       "rule": "dom-host-authority",
       "classification": "reuse",
       "owner": null,

@@ -6,8 +6,9 @@
       "id": "WI-002:result-constructors",
       "change": "signature-changed",
       "before": { "subpath": "./result" },
-      "symbols": ["okResult", "failResult"],
-      "replacement": { "package": "@sectile/core", "subpath": "./result" }
+      "symbols": ["okResult", "failResult", "invalid-drawer-swipe-threshold", "invalid-drawer-swipe-velocity-threshold"],
+      "replacement": { "package": "@sectile/core", "subpath": "./result" },
+      "removalReason": "The swipe error codes belong to one gesture shared by drawer, sheet and toast; read invalid-swipe-threshold and invalid-swipe-velocity-threshold."
     },
     {
       "id": "WI-002:machine-update-constructor",
