@@ -79,6 +79,27 @@ test('a pointer press and a move by the library are not focus leaving', () => {
   } finally { popover.destroy(); window.close() }
 })
 
+test('window blur, a removed element and an excluded element close nothing', () => {
+  const window = new Window(), { document, trigger, outside, surface, first, last } = page(window)
+  const requests = []
+  const popover = createPopover({
+    root: surface, trigger, closeOnFocusLeave: true, interactOutsideExclusions: [outside],
+    onOpenChangeRequest: (details) => { requests.push(details.reason) },
+  })
+  try {
+    popover.handleEvent('open'); requests.length = 0
+    window.dispatchEvent(new window.Event('blur'))
+    leave(window, first, null)
+    last.remove()
+    input(window, outside, 'pointerdown')
+    leave(window, first, outside)
+    input(window, outside, 'click')
+    leave(window, first, outside)
+    assert.deepEqual(requests, [])
+    assert.equal(popover.getSnapshot().state.open, true)
+  } finally { popover.destroy(); window.close() }
+})
+
 test('the outermost layer that focus left is asked, and its refusal keeps the whole branch', () => {
   const window = new Window(), { document, trigger, outside, surface, first } = page(window)
   const child = document.createElement('section'), inner = document.createElement('button'), opener = document.createElement('button')
