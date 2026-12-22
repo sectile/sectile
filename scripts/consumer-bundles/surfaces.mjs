@@ -159,12 +159,16 @@ const overlayOwners = new Map([
   ['dom:./menubar', 'createMenubar'],
   ['dom:./navigation-menu', 'createNavigationMenu'],
   ['dom:./select', 'createSelect'],
+  ['dom:./tree-select', 'createTreeSelect'],
+  ['vue:./cascade-select', 'CascadeSelectRoot'],
+  ['vue:./combobox', 'ComboboxRoot'],
   ['vue:./context-menu', 'ContextMenuRoot'],
   ['vue:./dialog', 'DialogRoot'],
   ['vue:./menu-button', 'MenuButtonRoot'],
   ['vue:./menubar', 'MenubarRoot'],
   ['vue:./navigation-menu', 'NavigationMenuRoot'],
   ['vue:./select', 'SelectRoot'],
+  ['vue:./tree-select', 'TreeSelectRoot'],
 ])
 
 // Subpaths whose exports are separate components of one family. Each listed export also gets its own named fixture

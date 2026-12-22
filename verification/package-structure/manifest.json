@@ -2367,22 +2367,31 @@
             "overlay-focus",
             "overlay-open-change",
             "overlay-surface-move",
+            "overlay-anchored-popup",
             "overlay-menu-popup",
             "overlay-menu"
           ]
         },
-        "overlay-menu-popup": {
-          "reason": "The overlay half of the menus that open from a control: one non-modal overlay host placed against its anchor, apart from menu items and keys.",
+        "overlay-anchored-popup": {
+          "reason": "The overlay half of a family that opens from a control and keeps its own open state: one non-modal overlay host placed against its anchor.",
           "allows": [
             "positioning",
-            "overlay-position-engine",
             "overlay-layer-manager",
-            "overlay-open-change",
             "overlay-surface-move",
             "overlay-host",
             "overlay-host-contracts",
             "overlay-host-capability",
             "overlay-anchored-placement",
+            "overlay-anchored-popup"
+          ]
+        },
+        "overlay-menu-popup": {
+          "reason": "The anchored popup of the menus that open from a control, with hiding of their submenus, apart from menu items and keys.",
+          "allows": [
+            "overlay-position-engine",
+            "overlay-host-capability",
+            "overlay-anchored-placement",
+            "overlay-anchored-popup",
             "overlay-menu-popup"
           ]
         },
@@ -2401,6 +2410,7 @@
             "overlay-presence-motion",
             "overlay-layer-manager",
             "overlay-menu",
+            "overlay-anchored-popup",
             "overlay-menu-popup",
             "overlay-open-change",
             "interaction-visibility"
@@ -3119,6 +3129,7 @@
         "src/overlay/host/dialog-capabilities.ts": { "role": "overlay-host-capability", "kind": "owner" },
         "src/overlay/host/edge-placement.ts": { "role": "overlay-host-capability", "kind": "owner" },
         "src/overlay/host/anchor-focus.ts": { "role": "overlay-host-capability", "kind": "owner" },
+        "src/overlay/host/anchored-popup.ts": { "role": "overlay-anchored-popup", "kind": "owner" },
         "src/overlay/host/anchor-hiding.ts": { "role": "overlay-anchored-placement", "kind": "owner" },
         "src/overlay/host/anchor-visibility.ts": { "role": "overlay-anchored-placement", "kind": "owner" },
         "src/overlay/host/anchored-placement.ts": { "role": "overlay-anchored-placement", "kind": "owner" },

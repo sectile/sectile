@@ -2866,7 +2866,7 @@
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
       "path": "packages/dom/src/overlay/menu/control.ts",
-      "line": 352,
+      "line": 353,
       "evidence": ".includes(",
       "rule": "dom-host-authority",
       "classification": "reuse",

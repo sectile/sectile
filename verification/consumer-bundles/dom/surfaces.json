@@ -1834,7 +1834,8 @@
       "optionalPeer": null,
       "rootEquivalentExport": null,
       "fixtureModes": [
-        "side-effect"
+        "side-effect",
+        "named"
       ]
     },
     {

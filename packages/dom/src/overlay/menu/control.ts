@@ -20,7 +20,8 @@ import { createHiddenBinding, type HiddenBinding } from '../../interaction/visib
 import { DOMCompositeFocusEntry } from '../../composite/focus-entry.js'
 import { captureSurfaceMoveFocus, restoreSurfaceMoveFocus, type SurfaceMoveFocus } from '../surface-move.js'
 import { readMenuOpenIntent, type MenuOpenIntent } from './open-intent.js'
-import type { CreateMenuPopup,MenuPopup, MenuPopupPort } from './menu-popup.js'
+import type { AnchoredPopupPort } from '../host/anchored-popup.js'
+import type { CreateMenuPopup, MenuPopup } from './menu-popup.js'
 
 export type MenuKind = 'menu' | 'menubar' | 'navigation-menu' | 'menu-button'
 export interface MenuTypeaheadOptions<ID extends StableID> { readonly textValue: (id: ID) => string; readonly timeout?: number; readonly now?: () => number; readonly normalize?: (text: string) => string }
@@ -411,7 +412,7 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
       this.#focusPending()
     }
   }
-  #port(): MenuPopupPort {
+  #port(): AnchoredPopupPort {
     return {
       readOpen: () => this.getSnapshot().state.open,
       revision: () => this.getSnapshot().revision,

@@ -370,9 +370,11 @@
       ],
       "typeBearing": true,
       "optionalPeer": null,
-      "rootEquivalentExport": "CascadeSelectColumn",
+      "rootEquivalentExport": "CascadeSelectRoot",
       "fixtureModes": [
-        "side-effect"
+        "side-effect",
+        "named",
+        "root-named"
       ]
     },
     {
@@ -521,9 +523,11 @@
       ],
       "typeBearing": true,
       "optionalPeer": null,
-      "rootEquivalentExport": "ComboboxContent",
+      "rootEquivalentExport": "ComboboxRoot",
       "fixtureModes": [
-        "side-effect"
+        "side-effect",
+        "named",
+        "root-named"
       ]
     },
     {
@@ -2192,7 +2196,8 @@
       "optionalPeer": null,
       "rootEquivalentExport": null,
       "fixtureModes": [
-        "side-effect"
+        "side-effect",
+        "named"
       ]
     },
     {
