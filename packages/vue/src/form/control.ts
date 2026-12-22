@@ -346,6 +346,8 @@ export function useFormMetadataPresence(fixedExplicit: readonly FormMetadataAttr
 export function useFormControl(registration: FormControlRegistration): FormControlParticipation {
   const field = useParticipatingField()
   const derived = inject<FormControlResetContext | null>(formControlResetKey, null)
+  // It decorates this control, not the ones shown inside it, which can sit in a form of their own.
+  provide(formControlResetKey, null)
   // A derived control above an owner decorates that owner, not its parts.
   const reset = derived?.scope === useFormControlScope()
     ? () => { derived.reset(); registration.reset?.() } : registration.reset
@@ -472,6 +474,7 @@ export function provideFormControlBoundary(): void {
   provide(formControlFieldContextKey, null)
   provide(formControlOwnerKey, false)
   provide(formControlFlagsKey, null)
+  provide(formControlResetKey, null)
 }
 
 const metadataAliases: Readonly<Record<FormMetadataAttribute, string>> = {

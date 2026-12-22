@@ -662,9 +662,9 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
           if ((granularity === 'day' && state.value.viewMode !== 'year') || event.altKey || event.ctrlKey || event.metaKey) return
           const highlighted = state.value.highlightedValue
           const grid = elements.get('grid'), key = grid === undefined ? event.key : getCalendarGridKey(event, grid)
+          const claim = (): void => { event.preventDefault(); event.stopImmediatePropagation() }
           if (key === 'Enter' || key === ' ') {
-            event.preventDefault()
-            event.stopImmediatePropagation()
+            claim()
             if (granularity === 'year') selectYear({ year: highlighted.year })
             else selectMonth({ year: highlighted.year, month: highlighted.month })
             return
@@ -675,8 +675,7 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
                 : key === 'PageUp' ? 'previous-page' : key === 'PageDown' ? 'next-page'
                   : key === 'Home' ? 'start' : key === 'End' ? 'end' : null
             if (direction === null) return
-            event.preventDefault()
-            event.stopImmediatePropagation()
+            claim()
             handle({ type: 'navigate-period', unit: granularity, direction, referenceYear: periodReferenceYear })
             return
           }
@@ -685,8 +684,7 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
             : key === 'ArrowUp' ? -3 : key === 'ArrowDown' ? 3
               : key === 'Home' ? 1 - highlighted.month : key === 'End' ? 12 - highlighted.month : null
           if (years === 0 && months === null) return
-          event.preventDefault()
-          event.stopImmediatePropagation()
+          claim()
           if (years !== 0) moveBy('year', years)
           else if (months) moveBy('month', months)
         },

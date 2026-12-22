@@ -8,7 +8,7 @@ globalThis.document = browserWindow.document
 for (const name of ['Node', 'Element', 'HTMLElement', 'HTMLInputElement', 'HTMLSelectElement', 'HTMLFormElement', 'HTMLButtonElement',
   'SVGElement', 'Event', 'InputEvent', 'MouseEvent', 'KeyboardEvent', 'MutationObserver', 'FormData']) globalThis[name] = browserWindow[name]
 
-const { createApp, defineComponent, h, nextTick, shallowRef } = await import('vue')
+const { Teleport, createApp, defineComponent, h, nextTick, shallowRef } = await import('vue')
 const load = name => import(`../.verification-dist/${name}.js`)
 const { CheckboxRoot } = await load('checkbox')
 const { CheckboxGroupRoot, CheckboxGroupItem } = await load('checkbox-group')
@@ -148,6 +148,31 @@ test('controls inside another control answer a reset, and a derived control rese
   }
 })
 
+test('a form shown inside a control does not reset that control', async t => {
+  const resets = []
+  const Derived = defineComponent({ setup(_, { slots }) {
+    provideFormControlReset(() => resets.push('derived'))
+    return () => slots.default()
+  } })
+  const Control = defineComponent({ setup(_, { slots }) {
+    const root = shallowRef(null)
+    useCompositeFormControl({ root, reset: () => resets.push('control') })
+    return () => h('div', { ref: root }, slots.default())
+  } })
+  const { form } = await mount(t, () => h('form', null, [h(Derived, () => h(Control, () => h(Teleport, { to: 'body' },
+    h('form', { id: 'inner' }, h('div', h(TextField, { defaultValue: 'one' }))))))]))
+  const inner = document.getElementById('inner'), input = inner.querySelector('input')
+  type(input, 'two')
+  await settle()
+  inner.reset()
+  await settle()
+  assert.equal(input.value, 'one')
+  assert.deepEqual(resets, [])
+  form.reset()
+  await settle()
+  assert.deepEqual(resets, ['derived', 'control'])
+})
+
 test('controls stop listening for resets when they unmount', async t => {
   const add = document.addEventListener, remove = document.removeEventListener
   const listeners = new Set()
@@ -200,4 +225,21 @@ test('a named TreeSelect renders its submission inside its own render', async t 
   form.reset()
   await settle()
   assert.deepEqual(new FormData(form).getAll('tree'), ['b'])
+})
+
+test('a TreeSelect without a submission returns to its default', async t => {
+  let state
+  const { host, form } = await mount(t, () => h('form', null, [h('div', [h(TreeSelectRoot, {
+    nodes: ids.map(id => ({ id, parentID: null })), defaultValue: ['b'], defaultOpen: true, position: false, label: 'Tree',
+  }, { default: current => {
+    state = current
+    return [h(TreeSelectInput), h(TreeSelectContent, null, { default: () => ids.map(value => h(TreeSelectItem, { value }, () => value)) })]
+  } })])]))
+  assert.equal(host.querySelector('select'), null)
+  host.querySelector('[data-sectile-tree-select-item="c"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))
+  await settle()
+  assert.deepEqual([...state.value], ['c'])
+  form.reset()
+  await settle()
+  assert.deepEqual([...state.value], ['b'])
 })
