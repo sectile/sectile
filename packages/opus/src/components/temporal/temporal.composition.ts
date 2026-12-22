@@ -9,17 +9,18 @@ import {
 import { MonthPickerCell } from '@sectile/vue/temporal/month-picker'
 import { YearPickerCell } from '@sectile/vue/temporal/year-picker'
 import type { CalendarPolicies } from '@sectile/temporal/calendar'
-import { compareDateValues, type DateRange, type DateValue } from '@sectile/temporal/date-field'
+import { compareDateValues, dateDayOfWeek, type DateRange, type DateValue } from '@sectile/temporal/date-field'
 import { formatDateTimeFieldValue, type DateTimeFieldFormat, type DateTimeRange, type DateTimeValue } from '@sectile/temporal/date-time-field'
 import { dateTimeCalendarPolicies, type DateTimePickerPolicies } from '@sectile/temporal/date-time-picker'
 import type { DateTimeRangePickerPolicies } from '@sectile/temporal/date-time-range-picker'
 import type { TimeFieldPrecision, TimeValue } from '@sectile/temporal/time-field'
-import { computed, defineComponent, h, mergeProps, nextTick, shallowRef, Transition, watch, type Component, type PropType } from 'vue'
+import { computed, defineComponent, h, mergeProps, nextTick, onBeforeUpdate, shallowRef, Transition, watch, type Component, type PropType } from 'vue'
 import { controlFlag, definedProps, hasCustomControlContent, inputStateAttrs } from '../shared/control.attributes'
 import { controlSizeProp, type ControlSize } from '../shared/control.style'
 import { useMessages } from '../shared/opus.messages'
 import UIOpeningIcon from '../shared/UIOpeningIcon.vue'
-import { provideCalendarDayLabel, withCalendarDayLabel } from './calendar-day'
+import { describedLabel, provideCalendarDayLabel, useWeekdayName, withCalendarDayLabel } from './calendar-day'
+import type { CalendarCellDescription, CalendarCellProps, CalendarFooterSlotProps, CalendarSlots } from './calendar-slots'
 import { calendarStyles, calendarTimeRecipe } from './calendar.style'
 import { calendarNavigationTarget } from './calendar.navigation'
 import UICalendarNavigationButton from './UICalendarNavigationButton.vue'
@@ -90,16 +91,24 @@ export type TimeChoiceMode = boolean | 'hour'
 export type ComposedCalendarComponent<Root, Extra> = Root extends abstract new (...args: never[]) => infer Instance
   ? Instance extends { $props: infer Props }
     ? new () => Omit<Instance, '$props' | '$slots'> & {
-      $props: Omit<Props, 'asChild'> & { name?: string; form?: string } & Extra
+      $props: Omit<Props, 'asChild'> & { name?: string; form?: string } & CalendarCellProps & Extra
+      $slots: CalendarSlots
     }
     : Root
   : Root
 
 export type CalendarFormComponent<Root, Extra = object> = Root extends abstract new (...args: never[]) => infer Instance
   ? Instance extends { $props: infer Props }
-    ? new () => Instance & { $props: Props & { name?: string; form?: string } & Extra }
+    ? new () => Instance & { $props: Props & { name?: string; form?: string } & CalendarCellProps & Extra; $slots: CalendarSlots }
     : Root
   : Root
+
+// A picker root renders no element, so what a caller sets on the component goes to the element it draws.
+const isElementAttribute = (key: string) => key === 'class' || key === 'style' || key.startsWith('data-') || key.startsWith('aria-')
+
+function elementAttributes(attrs: Readonly<Record<string, unknown>>): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(attrs).filter(([key]) => isElementAttribute(key)))
+}
 
 function selectedDate(value: Value | undefined): DateValue | undefined {
   if (!value) return
@@ -163,6 +172,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
       unmountOnExit: Boolean,
       size: controlSizeProp,
       policies: Object as PropType<CalendarPolicies | DateTimePolicies>,
+      cellDescription: Function as PropType<CalendarCellDescription>,
     },
     emits: ['update:open', 'update:highlightedValue', 'update:time', 'update:startTime', 'update:endTime'],
     setup(props, { attrs, slots, emit, expose }) {
@@ -174,7 +184,9 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
       // Navigation stops at the days the owner offers, which a date-time picker's own bounds also narrow.
       const datePolicies = computed(() => dateTimePicker
         ? dateTimeCalendarPolicies((props.policies ?? {}) as DateTimePolicies) : props.policies as CalendarPolicies | undefined)
-      provideCalendarDayLabel(display.locale)
+      const describe: CalendarCellDescription = value => props.cellDescription?.(value)
+      provideCalendarDayLabel(display.locale, describe)
+      const weekdayName = useWeekdayName(display.locale)
       const trigger = shallowRef<{ $el?: HTMLElement }>()
       const highlight = shallowRef<DateValue>()
       // A boolean from the start: the root reads an undefined `open` as uncontrolled and cannot switch later.
@@ -195,9 +207,41 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
         if (anchor && !slots['default'] && !enabled && isOpen()) updateOpen(false)
       })
 
+      // The shown period follows a value the owner sets, while a pick already moved it and clearing leaves it in place.
+      const boundDate = () => selectedDate((attrs['modelValue'] ?? attrs['model-value']) as Value | undefined)
+      const sameDate = (first: DateValue | undefined, second: DateValue | undefined) =>
+        first === second || Boolean(first && second && compareDateValues(first, second) === 0)
+      let shownDate = boundDate()
+      let picked: { readonly date: DateValue | undefined } | undefined
+      function trackPick(value: Value) {
+        picked = { date: selectedDate(value) }
+      }
+      onBeforeUpdate(() => {
+        const date = boundDate()
+        if (sameDate(date, shownDate)) return
+        if (!date) {
+          if (!(attrs['defaultHighlightedValue'] ?? attrs['default-highlighted-value'])) highlight.value ??= shownDate
+        } else if (!(picked && sameDate(date, picked.date))) highlight.value = date
+        shownDate = date
+        picked = undefined
+      })
+
       function selectHighlight(value: DateValue) {
         highlight.value = value
         emit('update:highlightedValue', value)
+      }
+
+      function navigate(target: DateValue) {
+        const { min, max } = datePolicies.value ?? {}
+        selectHighlight(min && compareDateValues(target, min) < 0 ? min : max && compareDateValues(target, max) > 0 ? max : target)
+      }
+
+      function footer(state: State) {
+        if (!slots['footer']) return
+        const { highlightedValue, view, viewMode, disabled, readonly } = state
+        return h('div', calendarStyles(state).footer, [
+          slots['footer']({ highlightedValue, view, viewMode, disabled, readonly, navigate: date => { if (!disabled) navigate(date) } } satisfies CalendarFooterSlotProps),
+        ])
       }
 
       function calendar(state: State, labels: TemporalMessages) {
@@ -219,17 +263,33 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
           onNavigate: selectHighlight,
         })
         const row = (key: number, children: ReturnType<typeof h>[]) => h('div', { key, role: 'row' }, children)
+        // Without the slot a cell draws its text; with it, the slot also receives that text and the state of the cell.
+        const cellContent = (name: 'day' | 'month' | 'year', text: string) => ({
+          default: (cellState: object) => slots[name]?.({ ...cellState, text }) ?? text,
+        })
+        // The first and last supported weeks hold padding days, so the names come from a week in the middle.
+        const weekdays = () => h('div', { key: 'weekdays', role: 'row' },
+          state.dates[Math.floor(state.dates.length / 2)]?.map(value => {
+            const text = display.weekday(value)
+            const weekday = dateDayOfWeek(value)
+            return h('div', { ...calendarStyles(state).weekday, key: weekday, role: 'columnheader', 'aria-label': weekdayName(value) },
+              [slots['weekday']?.({ weekday, text }) ?? text])
+          }))
         const cells = () => h(grid, {
           ...calendarStyles(state, { view: choosingYear || kind === 'month' ? undefined : state.viewMode }).grid,
           ...inputStateAttrs(state.disabled, state.readonly),
         }, () =>
           choosingYear ? state.years.map((values, index) => row(index, values.map(value =>
-            h(yearCell ?? YearPickerCell, { key: value.year, value }, () => display.year(value)))))
+            h(yearCell ?? YearPickerCell,
+              { key: value.year, value, 'aria-label': describedLabel(display.year(value), describe({ year: value.year, month: 1, day: 1 })) },
+              cellContent('year', display.year(value))))))
             : choosingMonth ? state.months.map((values, index) => row(index, values.map(value =>
-              h(monthCell ?? (kind === 'month' ? MonthPickerCell : DatePickerMonthCell),
-                { key: value.month, value, 'aria-label': display.yearMonth(value) }, () => display.month(value)))))
-            : state.dates.map((values, index) => row(index, values.map(value =>
-              h(cell, { key: `${value.year}-${value.month}-${value.day}`, value }, () => display.day(value))))))
+              h(monthCell ?? (kind === 'month' ? MonthPickerCell : DatePickerMonthCell), {
+                key: value.month, value,
+                'aria-label': describedLabel(display.yearMonth(value), kind === 'month' ? describe({ ...value, day: 1 }) : undefined),
+              }, cellContent('month', display.month(value))))))
+            : [weekdays(), ...state.dates.map((values, index) => row(index, values.map(value =>
+              h(cell, { key: `${value.year}-${value.month}-${value.day}`, value }, cellContent('day', display.day(value))))))])
 
         if (choosingYear) {
           const title = display.yearRange(state.years[0]?.[0], state.years.at(-1)?.at(-1))
@@ -240,20 +300,19 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
           ]), cells()]
         }
 
-        function navigate(target: DateValue) {
-          selectHighlight(min && compareDateValues(target, min) < 0 ? min : max && compareDateValues(target, max) > 0 ? max : target)
-        }
-        const slots = {
+        const { month: monthSlot, year: yearSlot } = slots
+        const periodSlots = {
           previous: () => arrow(-1, previous),
           next: () => arrow(1, next),
           grid: cells,
+          ...(yearSlot ? { year: yearSlot } : {}),
         }
         if (week || readonlyRange) {
           return h(UIInlineCalendarPeriod, {
             class: 'opus-temporal-picker__calendar',
             highlighted: state.highlightedValue, disabled: state.disabled, min, max, week, onNavigate: navigate,
             scope: rootScope ?? (inlineTime === 'range' ? 'range-calendar' : 'calendar'),
-          }, slots)
+          }, { ...periodSlots, ...(monthSlot ? { month: monthSlot } : {}) })
         }
         return h(UICalendarPeriodHeader, {
           class: 'opus-temporal-picker__calendar',
@@ -262,7 +321,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
             navigate({ year, month: state.view.month, day: 1 })
           },
         }, {
-          ...slots,
+          ...periodSlots,
           default: () => h(DatePickerYearViewTrigger, { class: 'opus-opening-trigger', 'aria-label': `${display.yearMonth(state.view)}, ${labels.chooseMonthYear}` }, () => [
             display.yearMonth(state.view), h(UIOpeningIcon),
           ]),
@@ -344,9 +403,10 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
           const end = inlineTime === 'range' && props.endTime !== undefined
             ? inlineClock(state, labels.endTime, props.endTime, time => emit('update:endTime', time), 'end') : undefined
           const hasTime = Boolean(clock || start || end)
-          return h(content, calendarStyles(state, { layout: hasTime ? 'inlineTime' : 'date' }).surface, () => [
+          return h(content, mergeProps(calendarStyles(state, { layout: hasTime ? 'inlineTime' : 'date' }).surface, elementAttributes(attrs)), () => [
             ...renderInputs(), calendar(state, labels),
             hasTime ? h('div', { class: 'opus-calendar-with-time__clocks' }, [clock, start, end]) : undefined,
+            footer(state),
           ])
         }
         const dateTimeFormat = attrs['format'] as DateTimeFieldFormat | undefined
@@ -380,9 +440,9 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
         const popup = () => h(PickerPopup, {
           ...calendarStyles(state, { layout: hasTimePanes ? range ? 'pickerRangeTime' : 'pickerTime' : 'date' }).surface,
           'aria-label': groupLabel,
-        }, () => [range ? renderTime('start') : undefined, calendar(state, labels), renderTime(range ? 'end' : undefined)])
+        }, () => [range ? renderTime('start') : undefined, calendar(state, labels), renderTime(range ? 'end' : undefined), footer(state)])
         return [
-          h(anchor, { size: props.size, ...inputStateAttrs(state.disabled, state.readonly) }, () => [
+          h(anchor, mergeProps({ size: props.size }, inputStateAttrs(state.disabled, state.readonly), elementAttributes(attrs)), () => [
             renderPickerInputs(),
             value,
             canOpen && h(UIDatePickerTrigger, { ref: trigger, label: triggerLabel }),
@@ -392,13 +452,15 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
       }
 
       return () => {
-        if (!periodPicker && !inlineTime && hasCustomControlContent(attrs, slots)) {
+        // A calendar is extended through its named slots at every granularity; only a field hands its whole content over.
+        if (anchor && !periodPicker && hasCustomControlContent(attrs, slots)) {
           return h(root, mergeProps({
             ...attrs, ref: picker, ...definedProps({ name: props.name, form: props.form }), id: props.id, policies: props.policies, ...popupBindings(),
             'onUpdate:open': updateOpen, 'onUpdate:highlightedValue': selectHighlight,
           }, sheet?.bindings() ?? {}), sheet ? { ...slots, default: sheet.slot(slots['default']) } : slots)
         }
         const { 'highlighted-value': highlighted, ...bindings } = attrs
+        for (const key of Object.keys(bindings)) if (isElementAttribute(key)) delete bindings[key]
         if (inlineTime) {
           delete bindings['timePrecision']
           delete bindings['time-precision']
@@ -416,6 +478,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
             bindings['defaultHighlightedValue'] ?? bindings['default-highlighted-value'] ??
             selectedDate(bindings['modelValue'] as Value | undefined) ?? bindings['referenceDate'] ?? bindings['reference-date'] ?? reference.value,
           'onUpdate:highlightedValue': selectHighlight,
+          'onUpdate:modelValue': [trackPick, bindings['onUpdate:modelValue']].flat().filter(Boolean),
         }, sheet?.bindings() ?? {}), { default: sheet?.slot(renderDefault) ?? renderDefault })
       }
     },

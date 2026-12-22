@@ -6670,6 +6670,10 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/temporal/calendar-slots.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/temporal/calendar-value.ts": {
           "role": "components",
           "kind": "owner"

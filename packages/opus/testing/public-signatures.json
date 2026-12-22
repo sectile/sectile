@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "fd18586554728a5ce991563f7dec3f3b7dfd43e015c426059b036b76917855d6",
+  "fingerprint": "4d82d42dbbf90a5b86d3a4224f1c70bd62949390152a6fd44e93d237ec179145",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -1158,6 +1158,10 @@
       "sha256": "620525b2d12b3407819abac45c1de4e6f08dac9d3fb9e51d4f3c07e1978b4075"
     },
     {
+      "path": "dist/components/temporal/calendar-slots.d.ts",
+      "sha256": "bbc12ac5a01483e0001959f95945d39e5ec2d2dc98e9d54cdbbfa180e09be3e9"
+    },
+    {
       "path": "dist/components/temporal/calendar-value.d.ts",
       "sha256": "fea45d88b205829eef3468db149091bd4d2cc460679e89e2f373d923a056933c"
     },
@@ -1179,7 +1183,7 @@
     },
     {
       "path": "dist/components/temporal/temporal.composition.d.ts",
-      "sha256": "102c5f2340e36a05ddf9af02ec7f20c8f379f7d13e3053048f0d41da4b79889a"
+      "sha256": "6e4a0699ec68a7faba1bda941dfc62a11180e7e10081d6aec0d9549837a43877"
     },
     {
       "path": "dist/components/temporal/temporal.messages.d.ts",
@@ -1191,7 +1195,7 @@
     },
     {
       "path": "dist/components/temporal/temporal.runtime.d.ts",
-      "sha256": "58f9a03b101a3020e9eca2f7f5fcebc1a0cde4b413f4b181a02b96c02bbc5211"
+      "sha256": "d02d75a392fa3310f3b13254462e31f810925c01e5b2a9f2f336a801dac49ba3"
     },
     {
       "path": "dist/components/text-input/QuantityFieldComposition.vue.d.ts",
@@ -1423,7 +1427,7 @@
     },
     {
       "path": "dist/exports/temporal.d.ts",
-      "sha256": "7f899927d170b006c19785ef849c6f67a66a3f6cb9ade5de6b38008d774853e3"
+      "sha256": "5ad29043a6f78b5fb7df69acbc5fba4a1c741fa14a95454631bcb95de201d8c0"
     },
     {
       "path": "dist/exports/text-input.d.ts",

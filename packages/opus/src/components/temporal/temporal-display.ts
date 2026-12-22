@@ -69,7 +69,9 @@ export function useTemporalDisplay() {
     day: (value: DateValue) => formatters.value('day')?.format(civilDate(value)) ?? dayNumber.value.format(value.day),
     weekday: (value: DateValue) => label('weekday', value),
     yearRange(start: Year | undefined, end: Year | undefined) {
-      return start && end ? `${year(start)}–${year(end)}` : ''
+      if (!start || !end) return ''
+      // The first and last pages also hold cells outside the supported years.
+      return `${year({ year: Math.max(start.year, 1) })}–${year({ year: Math.min(end.year, 9_999) })}`
     },
     date(value: DateValue) {
       const display = formatters.value('date')

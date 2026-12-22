@@ -2853,6 +2853,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     exampleLinks: {
       'v-model': 'calendar-with-time', 'v-model:time': 'calendar-with-time',
       'unavailable': 'calendar-unavailable', 'default-view': 'calendar-week', 'granularity': 'calendar-granularity', 'name': 'calendar-input',
+      'cell-description': 'calendar-day-content', '#day': 'calendar-day-content', '#footer': 'calendar-footer',
       'readonly': 'basic-example',
     },
     description: '상단의 연도와 월이 표시된 제목을 눌러 다른 연도와 월로 이동합니다. 날짜를 누르면 v-model에 반영됩니다.',
@@ -2876,6 +2877,8 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: 'calendar-granularity', sourceFile: 'calendar-granularity', framed: true, section: 'usage-options', title: '주, 월, 연 단위 선택', description: '`granularity`로 일, 주, 월, 연 중 선택 단위를 고릅니다. 주, 월, 연은 선택한 기간의 첫날을 값으로 가집니다.' },
       { id: 'calendar-week', section: 'usage-options', title: '주 단위 보기', description: '`default-view`를 `week`로 지정합니다. 앞뒤 주로 이동하거나 제목에서 연도와 월을 선택합니다.' },
       { id: 'calendar-unavailable', section: 'usage-options', title: '선택을 제한한 날짜', description: '선택할 수 없는 날짜를 지정하면 달력에 비활성으로 표시합니다.' },
+      { id: 'calendar-day-content', sourceFile: 'calendar-day-content', framed: true, section: 'usage-options', title: '날짜 칸에 정보 표시하기', description: '`#day` 슬롯으로 날짜 아래에 배포 건수를 표시합니다. `cell-description`은 같은 정보를 스크린 리더가 읽는 이름에 더합니다. 달력을 감싼 요소에 `--opus-calendar-width`로 폭을, `--opus-calendar-cell-ratio`로 칸의 가로세로 비율을 지정합니다.' },
+      { id: 'calendar-footer', sourceFile: 'calendar-footer', framed: true, section: 'usage-options', title: '달력 아래에 동작 배치하기', description: '`#footer` 슬롯에 특정 날짜로 이동하거나 선택을 지우는 버튼을 둡니다. `navigate()`는 선택값을 바꾸지 않고 해당 날짜가 있는 달을 표시합니다.' },
       { id: 'calendar-input', sourceFile: 'calendar-input', framed: true, section: 'examples-2', title: '입력과 달력의 날짜 제출', description: '날짜 입력과 달력을 같은 값에 연결합니다. 달력에 name을 지정하면 제출값을 해당 필드 이름으로 읽습니다.' },
     ],
   },

@@ -80,6 +80,9 @@ export { createTimeFieldFormat as createUITimeFieldFormat, type TimeFieldFormat 
 export { default as UIDatePickerValue } from './UIDatePickerValue.vue'
 export { default as UIDateRangePickerValue } from './UIDateRangePickerValue.vue'
 export { UIDatePickerCell } from './temporal.composition'
+export type {
+  CalendarCellDescription, CalendarDaySlotProps, CalendarFooterSlotProps, CalendarMonthSlotProps, CalendarWeekdaySlotProps, CalendarYearSlotProps,
+} from './calendar-slots'
 
 const inheritedFormat = { formatFromParent: true } as const
 const pickerExpose = ['requestClose']

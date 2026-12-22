@@ -13,7 +13,7 @@ export function useCalendarValue() {
       return { datetime: datetime.slice(0, -3), label: format?.(date) ?? displayMonth(date) }
     }
     if (granularity === 'year') {
-      return { datetime: String(date.year), label: format?.(date) ?? display.year(date) }
+      return { datetime: datetime.slice(0, 4), label: format?.(date) ?? display.year(date) }
     }
     return { datetime, label: format?.(date) ?? display.date(date) }
   }

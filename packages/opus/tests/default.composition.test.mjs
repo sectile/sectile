@@ -834,7 +834,8 @@ test('year navigation keeps a year selectable when only part of it is available'
   const html = await renderKorean(UIRangeCalendar, {
     defaultView: 'year', defaultValue: dates, min: date, max: endDate,
   })
-  const yearCells = [...html.matchAll(/<[^>]+role="gridcell"[^>]*>(202[567])년<\//g)]
+  // The year slot of the list renders between fragment markers.
+  const yearCells = [...html.matchAll(/<[^>]+role="gridcell"[^>]*>(?:<!--\[-->)*(202[567])년</g)]
   assert.deepEqual(yearCells.map(([, year]) => year), ['2025', '2026', '2027'])
   for (const [cell, year] of yearCells) assert.match(cell, new RegExp(`aria-disabled="${year !== '2026'}"`))
 })

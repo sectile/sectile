@@ -13,6 +13,7 @@ import { useMessages } from '../shared/opus.messages'
 import UIOpeningIcon from '../shared/UIOpeningIcon.vue'
 import UICalendarNavigationButton from './UICalendarNavigationButton.vue'
 import { calendarNavigationTarget } from './calendar.navigation'
+import type { CalendarYearSlotProps } from './calendar-slots'
 import { calendarPeriodRecipe } from './calendar.style'
 import { useTemporalDisplay } from './temporal-display'
 import { temporalMessages } from './temporal.messages'
@@ -29,6 +30,13 @@ const { view, choosingMonth = false, yearFirst = false, min, max, labels } = def
 }>()
 
 const emit = defineEmits<{ 'select-year': [year: number] }>()
+defineSlots<{
+  default?: () => unknown
+  previous?: () => unknown
+  next?: () => unknown
+  grid?: () => unknown
+  year?: (props: CalendarYearSlotProps) => unknown
+}>()
 provideFormBoundary()
 const display = useTemporalDisplay()
 const messages = useMessages('temporal', temporalMessages)
@@ -97,8 +105,8 @@ watch([yearOpen, () => choosingMonth], async ([showYears], _, onCleanup) => {
           </header>
           <YearPickerGrid>
             <div v-for="(years, index) in state.years" :key="index" role="row">
-              <YearPickerCell v-for="year in years" :key="year.year" :value="year">
-                {{ display.year(year) }}
+              <YearPickerCell v-for="year in years" :key="year.year" v-slot="cell" :value="year" :aria-label="display.year(year)">
+                <slot name="year" v-bind="cell" :text="display.year(year)">{{ display.year(year) }}</slot>
               </YearPickerCell>
             </div>
           </YearPickerGrid>
@@ -114,6 +122,7 @@ watch([yearOpen, () => choosingMonth], async ([showYears], _, onCleanup) => {
 .opus-calendar-period {
   --opus-calendar-cell-height: var(--opus-control-height-sm);
   --opus-calendar-grid-gap: var(--opus-space-2xs);
+  --opus-calendar-weekday-height: 1.5rem;
   --opus-calendar-period-gap: var(--opus-space-sm);
   --opus-calendar-period-body: calc(5 * var(--opus-calendar-cell-height) + 3 * var(--opus-calendar-grid-gap) + var(--opus-calendar-period-gap));
 
@@ -125,7 +134,7 @@ watch([yearOpen, () => choosingMonth], async ([showYears], _, onCleanup) => {
 }
 
 .opus-calendar-period[data-year-first] {
-  --opus-calendar-period-body: calc(6 * var(--opus-calendar-cell-height) + 5 * var(--opus-calendar-grid-gap));
+  --opus-calendar-period-body: calc(var(--opus-calendar-weekday-height) + 6 * var(--opus-calendar-cell-height) + 6 * var(--opus-calendar-grid-gap));
 }
 
 @supports (inline-size: 1cqi) {
@@ -140,8 +149,8 @@ watch([yearOpen, () => choosingMonth], async ([showYears], _, onCleanup) => {
 
   .opus-calendar-period[data-year-first] > .opus-calendar-period-header,
   .opus-calendar-period[data-year-first] > :slotted([data-part="grid"]) {
-    --opus-calendar-day-size: max(var(--opus-calendar-cell-height), calc((100cqi - 6 * var(--opus-calendar-day-column-gap)) / 7));
-    --opus-calendar-period-body: calc(6 * var(--opus-calendar-day-size) + 5 * var(--opus-calendar-grid-gap));
+    --opus-calendar-day-size: calc((100cqi - 6 * var(--opus-calendar-day-column-gap)) / 7 / var(--opus-calendar-cell-ratio, 1));
+    --opus-calendar-period-body: calc(var(--opus-calendar-weekday-height) + 6 * var(--opus-calendar-day-size) + 6 * var(--opus-calendar-grid-gap));
   }
 }
 
@@ -176,6 +185,11 @@ watch([yearOpen, () => choosingMonth], async ([showYears], _, onCleanup) => {
 
 .opus-calendar-period > :slotted([data-part="grid"]) {
   min-block-size: var(--opus-calendar-period-body);
+}
+
+/* The weekday row keeps its own height while the rows of days share the rest. */
+.opus-calendar-period > :slotted([data-part="grid"]:has(.opus-calendar-weekday)) {
+  grid-template-rows: auto;
 }
 
 .opus-calendar-period[data-view="week"],

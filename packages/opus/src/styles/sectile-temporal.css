@@ -125,16 +125,34 @@
     box-sizing: border-box;
     align-self: start;
     inline-size: 100%;
-    min-block-size: 0;
-    aspect-ratio: 1;
+    /* The ratio sets the usual height, and slot content taller than that makes the cell grow. */
+    min-block-size: auto;
+    aspect-ratio: var(--opus-calendar-cell-ratio, 1);
     padding: 0;
   }
 
-  :where([data-scope="calendar"], [data-scope="range-calendar"], [data-scope="week-calendar"], [data-scope="week-range-calendar"])[data-part="content"] {
-    --opus-calendar-width: 20rem;
+  .opus-calendar-weekday {
+    display: grid;
+    place-content: center;
+    min-inline-size: 0;
+    min-block-size: var(--opus-calendar-weekday-height, 1.5rem);
+    color: var(--opus-color-text-muted);
+    font-size: var(--opus-font-size-caption);
+    text-align: center;
+  }
 
+  .opus-calendar-footer {
+    grid-column: 1 / -1;
+    flex: 1 0 100%;
+    contain: inline-size;
+    min-inline-size: 0;
+
+    &:empty { display: none; }
+  }
+
+  :where([data-scope="calendar"], [data-scope="range-calendar"], [data-scope="week-calendar"], [data-scope="week-range-calendar"])[data-part="content"] {
     box-sizing: border-box;
-    inline-size: var(--opus-calendar-width);
+    inline-size: var(--opus-calendar-width, 20rem);
     max-inline-size: 100%;
     padding: var(--opus-space-sm);
     border: var(--opus-frame-border-width) solid var(--opus-color-border);
@@ -144,7 +162,7 @@
 
   :where([data-scope="date"], [data-scope="date-range"], [data-scope="date-time"], [data-scope="date-time-range"], [data-scope^="month-"][data-scope$="-picker"],
     [data-scope^="year-"][data-scope$="-picker"])[data-part="content"] {
-    inline-size: min(20rem, var(--sectile-position-available-width, calc(100vw - 1rem)));
+    inline-size: min(var(--opus-calendar-width, 20rem), var(--sectile-position-available-width, calc(100vw - 1rem)));
     padding: var(--opus-space-sm);
     border-radius: var(--opus-radius-md);
 
@@ -154,14 +172,12 @@
   }
 
   :where([data-scope^="month-"][data-scope$="-picker"], [data-scope^="year-"][data-scope$="-picker"])[data-part="content"] {
-    inline-size: min(16rem, var(--sectile-position-available-width, calc(100vw - 1rem)));
+    inline-size: min(var(--opus-calendar-width, 16rem), var(--sectile-position-available-width, calc(100vw - 1rem)));
   }
 
   /* A month or year picker drawn in place (a calendar of that granularity) is a calendar surface, not a popup. */
   :is([data-scope^="month-"], [data-scope^="year-"])[data-scope$="-picker"][data-part="content"][role="group"] {
-    --opus-calendar-width: 20rem;
-
-    inline-size: var(--opus-calendar-width);
+    inline-size: var(--opus-calendar-width, 20rem);
     max-inline-size: 100%;
     box-shadow: none;
     opacity: 1;

@@ -167,13 +167,13 @@
 
 .opus-temporal-picker__with-time:not([hidden]) {
   --opus-temporal-time-areas: "start calendar end";
-  --opus-temporal-time-columns: max-content minmax(0, 20rem) max-content;
+  --opus-temporal-time-columns: max-content minmax(0, var(--opus-calendar-width, 20rem)) max-content;
   inline-size: max-content;
   max-inline-size: min(calc(100dvw - 1rem), var(--sectile-position-available-width, 100dvw));
 
   &[data-time-layout="single"] {
     --opus-temporal-time-areas: "calendar end";
-    --opus-temporal-time-columns: minmax(0, 20rem) max-content;
+    --opus-temporal-time-columns: minmax(0, var(--opus-calendar-width, 20rem)) max-content;
   }
 }
 
@@ -252,7 +252,7 @@
   inline-size: max-content;
 
   > .opus-temporal-picker__calendar {
-    inline-size: calc(var(--opus-calendar-width) - 2 * (var(--opus-space-sm) + var(--opus-frame-border-width)));
+    inline-size: calc(var(--opus-calendar-width, 20rem) - 2* (var(--opus-space-sm) + var(--opus-frame-border-width)));
     max-inline-size: 100%;
   }
 }

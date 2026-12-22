@@ -12,6 +12,7 @@ import UICalendarPeriodHeader from './UICalendarPeriodHeader.vue'
 import { calendarNavigationTarget } from './calendar.navigation'
 import { useMessages } from '../shared/opus.messages'
 import { useTemporalDisplay } from './temporal-display'
+import type { CalendarMonthSlotProps, CalendarYearSlotProps } from './calendar-slots'
 import { calendarStyles } from './calendar.style'
 import { temporalMessages } from './temporal.messages'
 
@@ -24,6 +25,13 @@ const { highlighted, disabled, min, max, week, scope } = defineProps<{
   max?: DateValue | undefined
 }>()
 const emit = defineEmits<{ navigate: [date: DateValue] }>()
+const slots = defineSlots<{
+  previous?: () => unknown
+  next?: () => unknown
+  grid?: () => unknown
+  month?: (props: CalendarMonthSlotProps) => unknown
+  year?: (props: CalendarYearSlotProps) => unknown
+}>()
 const display = useTemporalDisplay()
 const messages = useMessages('temporal', temporalMessages)
 const period = useTemplateRef<HTMLElement>('period')
@@ -102,12 +110,13 @@ function focusHighlightedCell(grid: ParentNode | null) {
         <template #grid>
           <MonthPickerGrid v-bind="calendarStyles({ disabled, readonly: false }, { view: 'year' }).grid">
             <div v-for="(months, index) in state.months" :key="index" role="row">
-              <MonthPickerCell v-for="month in months" :key="month.month" :value="month" :aria-label="display.yearMonth(month)">
-                {{ display.month(month) }}
+              <MonthPickerCell v-for="month in months" :key="month.month" v-slot="cell" :value="month" :aria-label="display.yearMonth(month)">
+                <slot name="month" v-bind="cell" :text="display.month(month)">{{ display.month(month) }}</slot>
               </MonthPickerCell>
             </div>
           </MonthPickerGrid>
         </template>
+        <template v-if="slots.year" #year="cell"><slot name="year" v-bind="cell" /></template>
       </UICalendarPeriodHeader>
     </MonthPickerRoot>
     <UICalendarPeriodHeader v-show="!periodOpen" :view="highlighted" :week="week">

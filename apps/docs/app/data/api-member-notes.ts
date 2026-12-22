@@ -151,6 +151,12 @@ const calendarNotes: Readonly<Record<string, string>> = {
   '@open-change-request': '선택 팝업을 열거나 닫기 전에 요청의 이유와 원인 이벤트를 전달합니다. <code>cancel()</code>을 호출하면 거절합니다.',
   '@after-close': '선택 팝업을 닫는 절차가 끝나면 호출됩니다.',
   '#default': '선택값과 현재 탐색 상태를 받아 구성 부품을 직접 배치합니다.',
+  'cell-description': '날짜를 받아 칸의 접근성 이름에 덧붙일 설명을 반환합니다. 월과 연 단위에서는 각 기간의 첫날을 받습니다.',
+  '#day': '날짜 칸의 내용을 바꿉니다. 날짜(`value`), 기본 텍스트(`text`)와 선택, 비활성 등의 상태를 받습니다. 칸이 버튼이므로 안에는 표시용 내용만 넣습니다.',
+  '#month': '월 칸의 내용을 바꿉니다. 월(`value`), 기본 텍스트(`text`)와 칸의 상태를 받습니다.',
+  '#year': '연도 칸의 내용을 바꿉니다. 연도(`value`), 기본 텍스트(`text`)와 칸의 상태를 받습니다.',
+  '#weekday': '요일 머리글의 내용을 바꿉니다. 요일 번호(`weekday`, 월요일이 1)와 기본 텍스트(`text`)를 받습니다.',
+  '#footer': '달력 아래에 내용을 배치합니다. 현재 탐색 상태와 날짜로 이동하는 `navigate()`를 받습니다.',
 }
 
 const dateNotes: Readonly<Record<string, string>> = {

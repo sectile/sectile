@@ -1,4 +1,4 @@
-import { findCalendarPeriodTarget, isCalendarValueAvailable, type CalendarPolicies, type CalendarViewMode } from '@sectile/temporal/calendar'
+import { createCalendarPeriodPolicies, findCalendarPeriodTarget, isCalendarValueAvailable, type CalendarPolicies, type CalendarViewMode } from '@sectile/temporal/calendar'
 import { addDateMonths, addDateYears, compareDateValues, tryCreateDateValue, type DateFieldGranularity, type DateValue } from '@sectile/temporal/date-field'
 
 type CalendarNavigationState = {
@@ -30,11 +30,13 @@ export function calendarNavigationTarget(
   const step = granularity === 'year' ? addDateYears : addDateMonths
   const limit = policies.maxScan ?? 366
   if (!Number.isSafeInteger(limit) || limit < 1) return
-  const bound = direction < 0 ? policies.min : policies.max
+  // A period that a bound cuts is still offered whole, so its first day counts as inside the bounds.
+  const periodPolicies = createCalendarPeriodPolicies(policies, { unit: granularity })
+  const bound = direction < 0 ? periodPolicies.min : periodPolicies.max
   for (let scanned = 0; candidate?.ok && scanned < limit; scanned++) {
     const date = candidate.value
     if (bound && compareDateValues(date, bound) === direction) return
-    if (isCalendarValueAvailable(date, policies)) return date
+    if (isCalendarValueAvailable(date, periodPolicies)) return date
     candidate = step(date, direction)
   }
   return undefined

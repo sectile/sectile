@@ -4,6 +4,8 @@ const calendarRecipe = defineRecipe({
   slots: {
     surface: { class: 'opus-calendar-surface' },
     grid: { class: 'opus-calendar-grid' },
+    weekday: { class: 'opus-calendar-weekday' },
+    footer: { class: 'opus-calendar-footer' },
   },
   variants: {
     interaction: {
