@@ -10,21 +10,23 @@ import {
 } from '@sectile/core/adapter-runtime'
 import { setInteractionAttributes } from '../../interaction/interaction.attributes.js'
 import { horizontalArrow, type ReadingDirection } from '../../interaction/keyboard.js'
-import { createDOMLayerBinding, type DOMLayerBinding, type DOMLayerBindingOptions, type DOMLayerReparentErrorCode, type DOMLayerPresentationListener, type DOMLayerPresentationSubscription } from '../layer/binding.js'
-import type { PositionOptions, PositionRect } from '../../position.js'
-import { createPosition, manualPositionConnection, snapshotPositionRect, type PositionConnection } from '../position/position.connection.js'
-import { isFocusReturnTarget, restoreOutsideFocus } from '../focus.js'
-import { OpenChangeCause, type PopupOpenChangeHandler } from '../open-change.js'
-export type { LayerCloseReason,PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeHandler } from '../open-change.js'
+import type { DOMLayerReparentErrorCode, DOMLayerPresentationListener, DOMLayerPresentationSubscription, DOMLayerDismissReason, LayerHostConnection } from '../layer/manager.js'
+import type { PositionRect } from '../../position.js'
+import { createPosition, snapshotPositionRect, type PositionConnection } from '../position/position.connection.js'
+import { isFocusReturnTarget } from '../focus.js'
+import { OpenChangeCause, requestOpenChange, type LayerCloseReason, type PopupEventCause, type PopupOpenChangeHandler, type PopupOpenChangeRequestHandler } from '../open-change.js'
+export type { LayerCloseReason, PopupEventCause, PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeHandler, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler } from '../open-change.js'
 import { createHiddenBinding, type HiddenBinding } from '../../interaction/visibility.js'
 import { DOMCompositeFocusEntry } from '../../composite/focus-entry.js'
 import { captureSurfaceMoveFocus, restoreSurfaceMoveFocus, type SurfaceMoveFocus } from '../surface-move.js'
+import type { CreateMenuPopup, MenuPopup, MenuPopupPort } from './menu-popup.js'
 
 export type MenuKind = 'menu' | 'menubar' | 'navigation-menu' | 'menu-button'
 export interface MenuTypeaheadOptions<ID extends StableID> { readonly textValue: (id: ID) => string; readonly timeout?: number; readonly now?: () => number; readonly normalize?: (text: string) => string }
 interface MenuControlBaseOptions<ID extends StableID> {
   readonly root: HTMLElement
-  readonly layerHost?: DOMLayerBindingOptions['layerHost']
+  /** Null while the host of a popup is not available yet; the popup then ignores input. */
+  readonly layerHost?: LayerHostConnection | null
   readonly disabled?: boolean
   readonly trigger?: HTMLElement
   readonly kind: MenuKind
@@ -40,6 +42,8 @@ interface MenuControlBaseOptions<ID extends StableID> {
   readonly typeahead?: MenuTypeaheadOptions<ID>
   readonly label?: string
   readonly onOpenChange?: PopupOpenChangeHandler
+  /** Asked before a popup menu changes its open state for an input; `cancel` keeps it. */
+  readonly onOpenChangeRequest?: PopupOpenChangeRequestHandler
   readonly onInvoke?: (id: ID) => void
   readonly onUpdate?: () => void
 }
@@ -49,12 +53,14 @@ type MenuDefinition<ID extends StableID> =
 export type MenuConstructionErrorCode = CoreErrorCode | 'dom.menu-definition-ambiguous'
 export type MenuControlOptions<ID extends StableID> = MenuControlBaseOptions<ID> & MenuDefinition<ID>
 export type MenuHostOptions<ID extends StableID, Omitted extends keyof MenuControlBaseOptions<ID> = 'kind'> = Omit<MenuControlBaseOptions<ID>, Omitted> & MenuDefinition<ID>
-type MenuControlPositionOptions = PositionOptions & {
-  readonly position?: boolean; readonly triggerMode?: 'context-menu'; readonly anchorRect?: PositionRect | undefined; readonly opening?: ContextMenuOpenOptions
+type MenuControlPopupOptions = {
+  readonly triggerMode?: 'context-menu'; readonly anchorRect?: PositionRect | undefined; readonly opening?: ContextMenuOpenOptions
   /** The popup surface around the menu element: it is shown, layered and positioned. Omit when the menu element is its own surface. */
   readonly surface?: HTMLElement
+  /** Given by the popup kinds; inline menus carry no layer or placement code. */
+  readonly popup?: CreateMenuPopup
 }
-type ResolvedMenuControlOptions<ID extends StableID> = MenuControlOptions<ID> & Omit<MenuControlPositionOptions, 'anchorRect' | 'opening'> & {
+type ResolvedMenuControlOptions<ID extends StableID> = MenuControlOptions<ID> & Omit<MenuControlPopupOptions, 'anchorRect' | 'opening' | 'popup'> & {
   readonly manageVisibility?: boolean
 }
 export interface MenuControl<ID extends StableID> {
@@ -71,7 +77,8 @@ export interface MenuControl<ID extends StableID> {
   setSubmenuAttributes(element: HTMLElement | undefined, parentID: ID): void
   /** ID of the currently registered submenu surface, if any. */
   getSubmenuID(parentID: ID): string | undefined
-  handleEvent(event: MenuEvent<ID>): boolean
+  /** `cause` says what asked a popup menu to open or close; false when the change was refused. */
+  handleEvent(event: MenuEvent<ID>, cause?: PopupEventCause): boolean
   refresh(parentID?: ID | null): void
   /** Capture existing focus before moving the same retained surface. */
   prepareMove(): void
@@ -178,9 +185,9 @@ function snapshotContextOpening(opening: ContextMenuOpenOptions): ContextMenuOpe
 export interface MenuItemRegistration { readonly disabled?: boolean }
 type SyncOpen<ID extends StableID> = (open: boolean, focusOpening: boolean) => Result<RevisionSnapshot<MenuState<ID>>>
 
-export function createMenuControl<ID extends StableID>(options: MenuControlOptions<ID> & MenuControlPositionOptions & { readonly triggerMode: 'context-menu' }): Result<ContextMenuControl<ID>, MenuConstructionErrorCode>
-export function createMenuControl<ID extends StableID>(options: MenuControlOptions<ID> & MenuControlPositionOptions): Result<MenuControl<ID>, MenuConstructionErrorCode>
-export function createMenuControl<ID extends StableID>({ anchorRect, opening, ...options }: MenuControlOptions<ID> & MenuControlPositionOptions): Result<MenuControl<ID>, MenuConstructionErrorCode> {
+export function createMenuControl<ID extends StableID>(options: MenuControlOptions<ID> & MenuControlPopupOptions & { readonly triggerMode: 'context-menu' }): Result<ContextMenuControl<ID>, MenuConstructionErrorCode>
+export function createMenuControl<ID extends StableID>(options: MenuControlOptions<ID> & MenuControlPopupOptions): Result<MenuControl<ID>, MenuConstructionErrorCode>
+export function createMenuControl<ID extends StableID>({ anchorRect, opening, popup: createPopup, ...options }: MenuControlOptions<ID> & MenuControlPopupOptions): Result<MenuControl<ID>, MenuConstructionErrorCode> {
   if (options.model !== undefined && options.items !== undefined) return failResult('construction', 'dom.menu-definition-ambiguous', 'Specify menu items or a Core menu model, not both.')
   const model = options.model === undefined ? tryCreateMenuModel(options.items!) : okResult(options.model); if (!model.ok) return model
   const disabledResult = tryCreateDisabledIdentitySet(
@@ -196,9 +203,22 @@ export function createMenuControl<ID extends StableID>({ anchorRect, opening, ..
   const initialOpen = options.kind === 'menu-button' ? options.open ?? options.defaultOpen ?? false : true
   let pendingOpenState: MenuState<ID> | undefined
   const cause = new OpenChangeCause()
+  const snapshot = opening === undefined ? undefined : snapshotContextOpening(opening)
+  const popup = createPopup === undefined || options.trigger === undefined || options.layerHost === null ? undefined : createPopup({
+    surface: options.surface ?? options.root, trigger: options.trigger, layerHost: options.layerHost,
+    manageVisibility: (options as ResolvedMenuControlOptions<ID>).manageVisibility !== false,
+    anchorRect: snapshot === undefined ? anchorRect : snapshot.anchorRect,
+  })
+  // Layer capacity is checked before the state that needs the layer is accepted.
+  const admit = <State extends { readonly open: boolean }>(state: Result<State>): Result<State> => {
+    popup?.clearAdmission()
+    if (!state.ok || popup === undefined) return state
+    const admitted = popup.admit(state.value.open)
+    return admitted.ok ? state : admitted
+  }
   const runtime = createControlledComponentController<MenuState<ID>, MenuEvent<ID>, MenuCommand<ID>, boolean>({
     controlled: openControlled,
-    initial: tryCreateMenuState(model.value.tree, initialOpen, initialOpen ? options.defaultHighlightedValue ?? null : null, initialOpen ? options.defaultOpenPath ?? [] : []),
+    initial: admit(tryCreateMenuState(model.value.tree, initialOpen, initialOpen ? options.defaultHighlightedValue ?? null : null, initialOpen ? options.defaultOpenPath ?? [] : [])),
     reducer: (state, event) => applyMenuEvent(model.value.tree, state, event, policies),
     create: (requestedOpen, proposed) => {
       const open = options.kind === 'menu-button' ? requestedOpen : true
@@ -206,7 +226,7 @@ export function createMenuControl<ID extends StableID>({ anchorRect, opening, ..
       const result = tryCreateMenuState(model.value.tree, open, open ? reference.cursor.current : null, open ? reference.openPath : [])
       // Keep the canonical opening proposal until the owner accepts or rejects it.
       if (result.ok) pendingOpenState = !open && proposed.open ? proposed : undefined
-      return result
+      return admit(result)
     },
     read: (state) => state.open,
     onChange: (open) => options.onOpenChange?.(open, cause.details(open)),
@@ -221,21 +241,25 @@ export function createMenuControl<ID extends StableID>({ anchorRect, opening, ..
     }
     return runtime.value.syncControlledValue(open)
   }
-  return okResult(new DOMMenuControl(options as ResolvedMenuControlOptions<ID>, model.value.tree, runtime.value, policies, itemDisabled, syncOpen, anchorRect, opening, cause))
+  return okResult(new DOMMenuControl(options as ResolvedMenuControlOptions<ID>, model.value.tree, runtime.value, policies, itemDisabled, syncOpen, anchorRect, snapshot, cause, popup))
 }
 
 class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
   readonly #options: ResolvedMenuControlOptions<ID>; readonly #tree: Tree<ID>; readonly #runtime: ControlledComponentController<MenuState<ID>, MenuEvent<ID>, MenuCommand<ID>, boolean>; readonly #policies: MenuPolicies<ID>; readonly #elements = new Map<ID, HTMLElement>(); readonly #elementOwners = new WeakMap<HTMLElement, ID>(); readonly #submenus = new Map<ID, HTMLElement>(); readonly #submenuOwners = new WeakMap<HTMLElement, ID>()
   readonly #surface: HTMLElement
-  readonly #rootVisibility: HiddenBinding | undefined; readonly #submenuVisibility = new Map<ID, HiddenBinding>(); readonly #submenuIDs = new Map<ID, { readonly element: HTMLElement; readonly previous: string | null; readonly applied: string }>(); readonly #submenuControlIDs = new Map<ID, { readonly previous: string | null; applied: string }>()
+  readonly #popup: MenuPopup | undefined
+  readonly #rootVisibility: HiddenBinding | undefined
+  /** False until the popup host can be asked to project. */
+  #popupConnected = false
+  #closeReason: LayerCloseReason = 'programmatic'
+  #nativeEvent: Event | undefined
+  readonly #submenuVisibility = new Map<ID, HiddenBinding>(); readonly #submenuIDs = new Map<ID, { readonly element: HTMLElement; readonly previous: string | null; readonly applied: string }>(); readonly #submenuControlIDs = new Map<ID, { readonly previous: string | null; applied: string }>()
   readonly #focusEntry: DOMCompositeFocusEntry<ID>
   #nextSubmenuID = 0
   #pendingFocus: ID | undefined
   #moveFocus: SurfaceMoveFocus | undefined
-  #restoreRequested: { readonly target: HTMLElement | undefined } | undefined
-  #allowTriggerRestore = true
   #projectedState: MenuState<ID> | undefined
-  readonly #keydown: (event: KeyboardEvent) => void; readonly #click: (event: MouseEvent) => void; readonly #triggerClick: (event: MouseEvent) => void; readonly #instanceID: string; readonly #layer: DOMLayerBinding | undefined; readonly #popupPosition: PositionConnection | undefined; readonly #submenuPositions = new Map<ID, PositionConnection>()
+  readonly #keydown: (event: KeyboardEvent) => void; readonly #click: (event: MouseEvent) => void; readonly #triggerClick: (event: MouseEvent) => void; readonly #instanceID: string; readonly #submenuPositions = new Map<ID, PositionConnection>()
   readonly #triggerKeydown: (event: KeyboardEvent) => void
   readonly #triggerContextMenu: ((event: MouseEvent) => void) | undefined
   #initialAnchorRect: PositionRect | undefined
@@ -248,11 +272,12 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
   #pausedRootVisibility: HiddenBinding | undefined
   readonly #itemDisabled: Set<ID>
   readonly #cause: OpenChangeCause
-  public constructor(options: ResolvedMenuControlOptions<ID>, tree: Tree<ID>, runtime: ControlledComponentController<MenuState<ID>, MenuEvent<ID>, MenuCommand<ID>, boolean>, policies: MenuPolicies<ID>, itemDisabled: Set<ID>, syncOpen: SyncOpen<ID>, anchorRect: PositionRect | undefined, opening: ContextMenuOpenOptions | undefined, cause: OpenChangeCause) {
+  public constructor(options: ResolvedMenuControlOptions<ID>, tree: Tree<ID>, runtime: ControlledComponentController<MenuState<ID>, MenuEvent<ID>, MenuCommand<ID>, boolean>, policies: MenuPolicies<ID>, itemDisabled: Set<ID>, syncOpen: SyncOpen<ID>, anchorRect: PositionRect | undefined, opening: ContextMenuOpenOptions | undefined, cause: OpenChangeCause, popup: MenuPopup | undefined) {
     this.#cause = cause
+    this.#popup = popup
     this.#options = options; this.#tree = tree; this.#runtime = runtime; this.#policies = policies; this.#itemDisabled = itemDisabled; this.#syncOpen = syncOpen
     this.#initialAnchorRect = anchorRect
-    this.#contextOpening = opening === undefined ? undefined : snapshotContextOpening(opening)
+    this.#contextOpening = opening
     const order = tree.preorder()
     this.#focusEntry = new DOMCompositeFocusEntry({
       mode: 'item', root: options.root, current: runtime.getSnapshot().state.cursor.current,
@@ -260,36 +285,10 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
     })
     const surface = options.surface ?? options.root
     this.#surface = surface
-    this.#rootVisibility = options.manageVisibility === false || options.kind !== 'menu-button' ? undefined : createHiddenBinding(surface)
+    // A popup without a host yet has no binding that would hide its surface.
+    this.#rootVisibility = popup !== undefined || options.manageVisibility === false || options.kind !== 'menu-button' ? undefined : createHiddenBinding(surface)
     setInteractionAttributes(options.root, options); if (options.trigger !== undefined && options.triggerMode !== 'context-menu') setInteractionAttributes(options.trigger, options, true)
     this.#instanceID = options.baseID ?? String(nextMenuControlID += 1)
-    this.#layer = options.kind === 'menu-button' && options.trigger !== undefined ? createDOMLayerBinding({ surface, owner: options.trigger, dismissOnInteractOutside: true, readOpen: () => this.getSnapshot().state.open, close: (reason) => this.#cause.runLayerClose(reason, () => {
-      if (reason === 'escape') this.handleEvent('escape'); else this.#withoutTriggerRestore('close-popup')
-    }),
-      ...(options.layerHost === undefined ? {} : { layerHost: options.layerHost }),
-      presentation: { suspend: () => this.#suspendResources(), resume: () => this.#resumeResources() },
-    }) : undefined
-    this.#popupPosition = options.kind === 'menu-button' && options.trigger !== undefined
-      ? options.position === false
-        ? manualPositionConnection
-        : createPosition({
-          root: surface,
-          reference: options.trigger,
-          anchorRect: runtime.getSnapshot().state.open ? this.getAnchorRect() : this.#initialAnchorRect,
-          onPositioned: () => this.#focusPending(),
-          ...(options.side === undefined ? {} : { side: options.side }),
-          ...(options.align === undefined ? {} : { align: options.align }),
-          ...(options.sideOffset === undefined ? {} : { sideOffset: options.sideOffset }),
-          ...(options.collisionPadding === undefined ? {} : { collisionPadding: options.collisionPadding }),
-          ...(options.collisionBoundary === undefined ? {} : { collisionBoundary: options.collisionBoundary }),
-          ...(options.avoidCollisions === undefined ? {} : { avoidCollisions: options.avoidCollisions }),
-          ...(options.flip === undefined ? {} : { flip: options.flip }),
-          ...(options.shift === undefined ? {} : { shift: options.shift }),
-          ...(options.hideWhenDetached === undefined ? {} : { hideWhenDetached: options.hideWhenDetached }),
-          ...(options.strategy === undefined ? {} : { strategy: options.strategy }),
-          ...(options.tracking === undefined ? {} : { tracking: options.tracking }),
-        })
-      : undefined
     const keydown = (event: KeyboardEvent): void => {
       if (!this.getActive() || event.defaultPrevented) return
       let kind = options.kind
@@ -299,13 +298,14 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
       const target = this.#findItemTarget(event)
       if (target !== undefined && target !== before.cursor.current && !this.handleEvent({ type: 'focus', id: target })) return
       if (!this.getActive()) return
-      if (event.key === 'Escape' && this.#layer?.hasEscapeInput(event)) return
+      // A popup's host owns Escape and Tab: it dismisses the layer and moves on in the order of the page.
+      if (this.#popup !== undefined && (event.key === 'Escape' || event.key === 'Tab')) return
       if (kind === 'menubar' || kind === 'navigation-menu') {
         const current = this.getSnapshot().state.cursor.current
         if (current !== null && this.#tree.parentOf(current) !== null) kind = 'menu'
       }
       if (event.key === 'Tab' && !event.altKey && !event.ctrlKey && !event.metaKey) {
-        this.#withoutTriggerRestore('close-popup')
+        this.handleEvent('close-popup')
         return
       }
       if (event.key === 'Enter' || event.key === ' ') {
@@ -378,8 +378,8 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
         if (!event.repeat) this.#openContext({})
         return
       }
-      if (event.key === 'Tab' && this.getSnapshot().state.open) {
-        this.#withoutTriggerRestore('close-popup')
+      if (event.key === 'Tab' && this.#popup === undefined && this.getSnapshot().state.open) {
+        this.handleEvent('close-popup')
         return
       }
       if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
@@ -390,31 +390,78 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
     }
     // Keyboard activation reports a click without a pointer detail, and a keyboard context menu without coordinates.
     const clickMethod = (event: MouseEvent) => event.detail > 0 ? 'pointer' as const : 'keyboard' as const
-    this.#keydown = (event) => { this.#cause.run('keyboard', undefined, () => { keydown(event) }) }
-    this.#click = (event) => { this.#cause.run(clickMethod(event), undefined, () => { click(event) }) }
-    this.#triggerClick = (event) => { this.#cause.run(clickMethod(event), undefined, () => { triggerClick(event) }) }
+    const input = (event: Event, inputMethod: 'keyboard' | 'pointer', reason: LayerCloseReason | undefined, action: () => void): void => {
+      const previous = this.#nativeEvent
+      this.#nativeEvent = event
+      try { this.#cause.run(inputMethod, reason, action) }
+      finally { this.#nativeEvent = previous }
+    }
+    this.#keydown = (event) => { input(event, 'keyboard', undefined, () => { keydown(event) }) }
+    this.#click = (event) => { input(event, clickMethod(event), undefined, () => { click(event) }) }
+    this.#triggerClick = (event) => { input(event, clickMethod(event), 'trigger', () => { triggerClick(event) }) }
     this.#triggerContextMenu = triggerContextMenu === undefined ? undefined : (event) => {
       const keyboard = event.button === 0 && event.clientX === 0 && event.clientY === 0
-      this.#cause.run(keyboard ? 'keyboard' : 'pointer', undefined, () => { triggerContextMenu(event) })
+      input(event, keyboard ? 'keyboard' : 'pointer', undefined, () => { triggerContextMenu(event) })
     }
-    this.#triggerKeydown = (event) => { this.#cause.run('keyboard', undefined, () => { triggerKeydown(event) }) }
+    this.#triggerKeydown = (event) => { input(event, 'keyboard', undefined, () => { triggerKeydown(event) }) }
     this.#bindNative(); this.#refresh()
+    if (popup !== undefined) {
+      popup.connect(this.#port())
+      this.#popupConnected = true
+      this.#focusPending()
+    }
   }
-  public getActive(): boolean { return this.#active && !this.#disconnected && (this.#layer?.getActive() ?? true) }
-  public getLayerOrder(): number | null { return this.#layer?.getLayerOrder() ?? null }
+  #port(): MenuPopupPort {
+    return {
+      readOpen: () => this.getSnapshot().state.open,
+      revision: () => this.getSnapshot().revision,
+      requestClose: (reason, event) => this.#requestClose(reason, event),
+      ancestorClosed: () => { this.#ancestorClosed() },
+      // Focus that left, or that a closing ancestor owns, stays where it is.
+      returnsFocus: () => this.#closeReason !== 'ancestor-closed' && this.#closeReason !== 'focus-leave',
+      restoreFocusTarget: () => this.#contextOpening?.restoreFocusTarget,
+      positioned: () => { this.#focusPending() },
+      suspend: () => { this.#suspendResources() },
+      resume: () => { this.#resumeResources() },
+    }
+  }
+  #requestClose(reason: DOMLayerDismissReason | 'anchor-hidden', event: Event | undefined): boolean {
+    const inputMethod = reason === 'escape' || event?.type === 'keydown' ? 'keyboard' : reason === 'interact-outside' ? 'pointer' : 'programmatic'
+    // A refused request still consumes its input.
+    this.#cause.run(inputMethod, reason, () => this.handleEvent(reason === 'escape' ? 'escape' : 'close-popup', { event }))
+    return true
+  }
+  #ancestorClosed(): void {
+    this.#cause.run('programmatic', 'ancestor-closed', () => {
+      const previous = this.#closeReason
+      this.#closeReason = 'ancestor-closed'
+      try {
+        if (this.#options.disabled !== true && this.getSnapshot().state.open) requestOpenChange(this.#options.onOpenChangeRequest, false, { reason: 'ancestor-closed' })
+        this.#runtime.handle('close-popup')
+        // A refused close keeps its model, not the right to show a branch whose ancestor closed.
+        if (this.getSnapshot().state.open) this.#popup!.suspend()
+        else { this.#projectTransition(); this.#options.onUpdate?.() }
+      } finally { this.#closeReason = previous }
+    })
+  }
+  public getActive(): boolean {
+    const host = this.#options.layerHost
+    return this.#active && !this.#disconnected && host !== null && host?.active !== false && (this.#popup?.getActive() ?? true)
+  }
+  public getLayerOrder(): number | null { return this.#popup?.getLayerOrder() ?? null }
   public subscribeLayerPresentation(listener: DOMLayerPresentationListener): DOMLayerPresentationSubscription {
-    return this.#layer?.subscribeLayerPresentation(listener) ?? failResult('transition-rejection', 'dom.layer-inactive', 'Inline menu has no popup presentation.')
+    return this.#popup?.subscribeLayerPresentation(listener) ?? failResult('transition-rejection', 'dom.layer-inactive', 'Inline menu has no popup presentation.')
   }
   public syncLayerParent(parent: HTMLElement | null): Result<void, DOMLayerReparentErrorCode> {
-    return this.#layer?.syncLayerParent(parent) ?? failResult('transition-rejection', 'dom.layer-parent-inactive', 'Inline menu has no popup presentation.')
+    return this.#popup?.syncLayerParent(parent) ?? failResult('transition-rejection', 'dom.layer-parent-inactive', 'Inline menu has no popup presentation.')
   }
   public suspend(): void {
     if (!this.getActive()) return
-    if (this.#layer !== undefined) this.#layer.suspend(); else this.#suspendResources()
+    if (this.#popup !== undefined) this.#popup.suspend(); else this.#suspendResources()
   }
   public resume(): void {
     if (this.#disconnected || this.getActive()) return
-    if (this.#layer !== undefined) this.#layer.resume()
+    if (this.#popup !== undefined) this.#popup.resume()
     else {
       try { this.#resumeResources() }
       catch (error) { try { this.#suspendResources() } catch { /* Preserve the initiating resumption failure. */ } throw error }
@@ -435,16 +482,18 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
     const replaceOpening = this.#options.triggerMode === 'context-menu' && (!open || (!wasOpen && opening !== undefined))
     const nextOpening = !replaceOpening ? this.#contextOpening : open && opening != null ? snapshotContextOpening(opening) : undefined
     const focusOpening = open && !wasOpen && nextOpening !== undefined
-    if (open) this.#restoreRequested = undefined
     const result = this.#syncOpen(open, focusOpening)
     if (result.ok) {
-      if (replaceOpening) {
+      if (replaceOpening && open) {
         this.#contextOpening = nextOpening
         this.#initialAnchorRect = undefined
       }
       if (!open) { this.#pendingFocus = undefined; this.#pointerOpenFocus = undefined }
       if (focusOpening) this.#pendingFocus = result.value.state.cursor.current ?? undefined
-      this.#projectTransition(); this.#options.onUpdate?.()
+      this.#projectTransition()
+      // A close keeps its opening until it is projected, which returns focus to the opening's target.
+      if (replaceOpening && !open) { this.#contextOpening = undefined; this.#initialAnchorRect = undefined }
+      this.#options.onUpdate?.()
       this.#focusPointerOpener()
     }
     return result
@@ -524,25 +573,58 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
   }
   public getSubmenuID(parentID: ID): string | undefined { return this.#submenus.get(parentID)?.id }
   public prepareMove(): void {
+    if (this.#popup !== undefined) { this.#popup.prepareMove(); return }
     this.#moveFocus = this.getActive() && this.getSnapshot().state.open
       ? captureSurfaceMoveFocus(this.#surface, this.getSnapshot().revision) : undefined
   }
   public completeMove(restoreFocus = true): void {
     const held = this.#moveFocus; this.#moveFocus = undefined
-    // The move removed the surface from the document, which hid its top-layer popover.
-    if (this.getActive()) this.#layer?.repaintTopLayer()
+    if (this.#popup !== undefined) {
+      this.#popup.completeMove(restoreFocus)
+      if (this.getActive()) for (const position of this.#submenuPositions.values()) position.update()
+      return
+    }
     if (!restoreFocus || !this.getActive() || !this.getSnapshot().state.open) return
     if (held && held.scope !== this.#surface.getRootNode()) return
     this.#updatePositions()
     if (this.getActive() && this.getSnapshot().state.open) restoreSurfaceMoveFocus(this.#surface, held, this.getSnapshot().revision)
   }
-  public handleEvent(event: MenuEvent<ID>): boolean {
-    return this.#cause.run(undefined, event === 'invoke' ? 'select' : event === 'escape' ? 'escape' : undefined, () => this.#dispatch(event))
+  public handleEvent(event: MenuEvent<ID>, cause?: PopupEventCause): boolean {
+    const reason = cause?.reason ?? (event === 'invoke' ? 'select' : event === 'escape' ? 'escape' : undefined)
+    return this.#cause.run(cause?.inputMethod, reason, () => this.#request(event, cause))
+  }
+  /** Asks before a popup menu opens or closes; events that keep the open state make no request. */
+  #request(event: MenuEvent<ID>, cause: PopupEventCause | undefined): boolean {
+    const type = typeof event === 'string' ? event : event.type
+    if (this.#popup === undefined || this.#options.disabled === true
+      || (type !== 'open-popup' && type !== 'close-popup' && type !== 'escape' && type !== 'close-submenu' && type !== 'invoke')) return this.#dispatch(event)
+    const before = this.getSnapshot().state
+    const preview = applyMenuEvent(this.#tree, before, event, this.#policies)
+    if (!preview.ok || preview.value.state.open === before.open) return this.#dispatch(event)
+    const open = preview.value.state.open
+    // ArrowLeft at the root level leaves the menu as Escape does.
+    return this.#cause.run(undefined, type === 'close-submenu' ? 'escape' : undefined, () => {
+      const { inputMethod, reason } = this.#cause.details(open)
+      const revision = this.getSnapshot().revision, active = this.getActive()
+      const accepted = requestOpenChange(this.#options.onOpenChangeRequest, open, {
+        inputMethod, reason, event: cause?.event ?? this.#nativeEvent,
+        trigger: cause?.trigger ?? (open || reason === 'trigger' ? this.#options.trigger : undefined),
+      })
+      if (!accepted) {
+        // A kept-open menu still carries out the chosen command.
+        if (type === 'invoke' && before.cursor.current !== null) this.#options.onInvoke?.(before.cursor.current)
+        return type === 'invoke'
+      }
+      // The handler may have changed or released this menu itself.
+      if (this.getSnapshot().revision !== revision || this.getActive() !== active) return false
+      const previous = this.#closeReason
+      this.#closeReason = reason ?? 'programmatic'
+      try { return this.#dispatch(event) }
+      finally { this.#closeReason = previous }
+    })
   }
   #dispatch(event: MenuEvent<ID>): boolean {
     if (typeof event === 'string' || event.type !== 'open-popup' || event.focus !== false) this.#pointerOpenFocus = undefined
-    this.#restoreRequested = undefined
-    const restoreTarget = this.#contextOpening?.restoreFocusTarget
     const before = this.getSnapshot().state, result = this.#runtime.handle(event)
     if (!result.ok) return false
     this.#projectTransition()
@@ -552,11 +634,8 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
       if (effect.type === 'focus') { this.#pendingFocus = effect.id; this.#focusPending() }
       if (effect.type === 'restore-focus') {
         this.#pendingFocus = undefined
-        if (this.#options.kind === 'menu-button') {
-          if (this.#allowTriggerRestore) this.#restoreRequested = { target: restoreTarget }
-          this.#restoreTrigger()
-          continue
-        }
+        // A popup's host returns focus when it projects the close.
+        if (this.#options.kind === 'menu-button') continue
         if (this.#options.kind === 'menubar' || this.#options.kind === 'navigation-menu' || this.#options.trigger === undefined) {
           const target = before.openPath[0] ?? before.cursor.current
           // Resolve the visual return owner from Core's existing path, then ask
@@ -573,7 +652,7 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
     if (parentID === undefined) { this.#refresh(); return }
     if (!this.getActive()) return
     // Renderer presence changes only this surface's geometry and focus readiness.
-    if (parentID === null) this.#popupPosition?.update()
+    if (parentID === null) this.#popup?.update()
     else this.#submenuPositions.get(parentID)?.update()
     this.#focusPending()
   }
@@ -582,7 +661,8 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
     this.#disconnected = true
     let failed = false, failure: unknown
     const drain = (operation: () => void): void => { try { operation() } catch (error) { if (!failed) { failed = true; failure = error } } }
-    drain(() => { if (this.#layer !== undefined) this.#layer.disconnect(); else this.#suspendResources() })
+    drain(() => this.#popup?.disconnect())
+    if (this.#active) drain(() => this.#suspendResources())
     drain(() => this.#rootVisibility?.disconnect())
     drain(() => this.#pausedRootVisibility?.disconnect()); this.#pausedRootVisibility = undefined
     for (const [parentID, submenu] of [...this.#submenus]) drain(() => this.#releaseSubmenu(parentID, submenu))
@@ -590,7 +670,6 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
     this.#submenuPositions.clear()
     this.#unbindNative()
     this.#pendingFocus = undefined
-    this.#restoreRequested = undefined
     this.#contextOpening = undefined
     this.#initialAnchorRect = undefined
     this.#moveFocus = undefined
@@ -618,7 +697,7 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
     const wasOpen = this.getSnapshot().state.open
     this.#contextOpening = snapshotContextOpening(opening)
     this.#initialAnchorRect = undefined
-    if (wasOpen) this.#popupPosition?.syncAnchorRect(this.#contextOpening.anchorRect)
+    if (wasOpen) this.#popup?.place(this.#contextOpening.anchorRect)
     if (!this.handleEvent('open-popup')) { this.#contextOpening = undefined; return false }
     if (wasOpen && this.getActive()) {
       const current = this.getSnapshot().state
@@ -628,17 +707,16 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
     return true
   }
   #suspendResources(): void {
-    this.#active = false; this.#pendingFocus = undefined; this.#restoreRequested = undefined; this.#moveFocus = undefined
+    this.#active = false; this.#pendingFocus = undefined; this.#moveFocus = undefined
     this.#pointerOpenFocus = undefined
     this.#typeaheadBuffer = ''; this.#lastTypeaheadAt = Number.NEGATIVE_INFINITY
     this.#unbindNative()
     let failed = false, failure: unknown
     const drain = (operation: () => void): void => { try { operation() } catch (error) { if (!failed) { failed = true; failure = error } } }
-    drain(() => this.#popupPosition?.disconnect())
     for (const position of this.#submenuPositions.values()) drain(() => position.disconnect())
     if (!this.#disconnected) {
       drain(() => this.#rootVisibility?.setHidden(true))
-      if (this.#rootVisibility === undefined && this.#options.manageVisibility !== false) {
+      if (this.#popup === undefined && this.#rootVisibility === undefined && this.#options.manageVisibility !== false) {
         this.#pausedRootVisibility ??= createHiddenBinding(this.#surface)
         drain(() => this.#pausedRootVisibility?.setHidden(true))
       }
@@ -732,12 +810,12 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
     if (previous.open !== state.open) {
       if (!state.open) this.#moveFocus = undefined
       this.#rootVisibility?.setHidden(!this.getActive() || !state.open)
-      if (this.#options.triggerMode !== 'context-menu') this.#options.trigger?.setAttribute('aria-expanded', String(state.open))
-      else if (state.open) this.#popupPosition?.syncAnchorRect(this.getAnchorRect())
-      else { this.#contextOpening = undefined; this.#initialAnchorRect = undefined }
-      this.#restoreTrigger()
-      this.#layer?.sync()
-      if (this.getActive()) this.#popupPosition?.update()
+      const context = this.#options.triggerMode === 'context-menu'
+      if (!context) this.#options.trigger?.setAttribute('aria-expanded', String(state.open))
+      else if (state.open) this.#popup?.place(this.getAnchorRect())
+      if (this.#popupConnected) this.#popup!.reconcile(previous.open)
+      // Cleared after the close is projected, which returns focus to the opening's target.
+      if (context && !state.open) { this.#contextOpening = undefined; this.#initialAnchorRect = undefined }
     }
     // Finish attribute publication before positioning can synchronously deliver focus.
     if (this.getActive()) {
@@ -749,21 +827,6 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
   #projectBranch(id: ID, open: boolean): void {
     this.#elements.get(id)?.setAttribute('aria-expanded', String(open))
     this.#submenuVisibility.get(id)?.setHidden(!this.getActive() || !open)
-  }
-  #withoutTriggerRestore(event: MenuEvent<ID>): boolean {
-    const previous = this.#allowTriggerRestore
-    this.#allowTriggerRestore = false
-    try { return this.handleEvent(event) }
-    finally { this.#allowTriggerRestore = previous }
-  }
-  #restoreTrigger(): void {
-    const request = this.#restoreRequested
-    if (request === undefined || !this.getActive() || this.getSnapshot().state.open) return
-    this.#restoreRequested = undefined
-    const { trigger } = this.#options, surface = this.#surface, document = surface.ownerDocument
-    const active = document?.activeElement
-    if (active && active !== document.body && active !== trigger && !surface.contains(active)) return
-    restoreOutsideFocus(surface, request.target, trigger)
   }
   #refresh(): void {
     if (this.#disconnected) return
@@ -786,13 +849,13 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
     }
     for (const [id, element] of this.#elements) this.#projectItem(id, element, state)
     for (const [parentID, submenu] of this.#submenus) this.#projectSubmenu(parentID, submenu, state)
-    this.#layer?.sync()
+    if (this.#popupConnected) this.#popup!.reconcile(undefined)
     this.#updatePositions()
     this.#focusPending()
   }
   #updatePositions(): void {
     if (!this.getActive()) return
-    this.#popupPosition?.update()
+    if (this.#popupConnected) this.#popup!.update()
     for (const position of this.#submenuPositions.values()) position.update()
   }
   #projectSubmenu(parentID: ID, submenu: HTMLElement, state: MenuState<ID>): void {

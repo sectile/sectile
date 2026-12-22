@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Window } from 'happy-dom'
+import { createContextMenu } from '../.verification-dist/context-menu.js'
 import { createDialog } from '../.verification-dist/dialog.js'
+import { createMenuButton } from '../.verification-dist/menu-button.js'
 import { createDrawer } from '../.verification-dist/drawer.js'
 import { createPopover } from '../.verification-dist/popover.js'
 
@@ -38,6 +40,27 @@ test('focus leaving asks each family that offers it, and returns no focus', () =
       assert.equal(popup.getSnapshot().state.open, false)
       assert.deepEqual(requests.map(({ open, reason, inputMethod, cancelable }) => [open, reason, inputMethod, cancelable]), [[false, 'focus-leave', 'programmatic', true]])
     } finally { popup.destroy(); window.close() }
+  }
+})
+
+test('both menus ask to close when focus leaves, and can be told to stay', () => {
+  for (const create of [createMenuButton, createContextMenu]) {
+    for (const [name, options, accept] of [['default', {}, true], ['cancelled', {}, false], ['turned off', { closeOnFocusLeave: false }, null]]) {
+      const window = new Window(), { trigger, outside, surface, first, last } = page(window)
+      const requests = []
+      const menu = create({ root: surface, list: surface, trigger, position: false, items: [{ id: 'first', parentID: null }], ...options,
+        onOpenChangeRequest: (details) => { requests.push([details.open, details.reason]); if (accept === false && !details.open) details.cancel() } })
+      try {
+        menu.handleEvent('open-popup'); requests.length = 0
+        leave(window, first, last)
+        leave(window, first, trigger)
+        outside.focus()
+        leave(window, first, outside)
+        assert.equal(menu.getSnapshot().state.open, accept !== true, name)
+        assert.equal(window.document.activeElement, outside, `${name}: focus stays where it went`)
+        assert.deepEqual(requests, accept === null ? [] : [[false, 'focus-leave']], name)
+      } finally { menu.destroy(); window.close() }
+    }
   }
 })
 

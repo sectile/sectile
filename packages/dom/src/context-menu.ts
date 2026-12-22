@@ -1,18 +1,18 @@
 import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import { failResult, unwrap } from '@sectile/core/result'
 import type { Result, StableID } from '@sectile/core'
-import type { PositionOptions, PositionRect } from './position.js'
+import type { PositionRect } from './position.js'
+import { createMenuPopup, type MenuPopupOptions } from './overlay/menu/menu-popup.js'
 import { snapshotPositionRect } from './overlay/position/position.connection.js'
 import { createMenuControl, type ContextMenuControl, type ContextMenuOpenOptions, type MenuHostOptions, type MenuConstructionErrorCode } from './overlay/menu/control.js'
 export type { ContextMenuOpenOptions, MenuConstructionErrorCode, MenuItemRegistration } from './overlay/menu/control.js'
 export type { LayerCloseReason,PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeHandler } from './overlay/menu/control.js'
 
 /** A context-triggered Menu; the trigger owns keyboard access and focus return. */
-export type ContextMenuOptions<ID extends StableID = StableID> = MenuHostOptions<ID> & PositionOptions & {
+export type ContextMenuOptions<ID extends StableID = StableID> = MenuHostOptions<ID> & MenuPopupOptions & {
   readonly trigger: HTMLElement
   /** The menu element inside `root`, the popup surface: it takes the menu role, name, items and menu keys. */
   readonly list: HTMLElement
-  readonly position?: boolean
   /** Initial viewport snapshot, also usable when restoring a native connection. */
   readonly anchorRect?: PositionRect
   /** Active or pending invocation restored across a connection replacement. */
@@ -32,6 +32,7 @@ export function tryCreateContextMenu<ID extends StableID>(options: ContextMenuOp
 function tryCreateContextMenuConnection<ID extends StableID>(options: ContextMenuOptions<ID>): Result<ContextMenuConnection<ID>, ContextMenuConstructionErrorCode> {
   if (options.root === options.trigger || options.list === options.trigger) return failResult('construction', 'dom.context-menu-trigger', 'ContextMenu trigger must be distinct from its root and list elements.')
   const { list, ...rest } = options
-  return createMenuControl({ strategy: 'fixed', side: 'bottom', align: options.direction === 'rtl' ? 'end' : 'start',
-    sideOffset: 0, ...rest, root: list, surface: options.root, anchorRect: snapshotPositionRect(options.anchorRect), kind: 'menu-button', triggerMode: 'context-menu' })
+  const popup = createMenuPopup({ ...rest, strategy: rest.strategy ?? 'fixed', side: rest.side ?? 'bottom', sideOffset: rest.sideOffset ?? 0,
+    align: rest.align ?? (options.direction === 'rtl' ? 'end' : 'start') })
+  return createMenuControl({ ...rest, root: list, surface: options.root, anchorRect: snapshotPositionRect(options.anchorRect), kind: 'menu-button', triggerMode: 'context-menu', popup })
 }

@@ -69,6 +69,26 @@ The plan limits the Vue share of a family to 1.0 kB gzip above the DOM growth of
 
 The limit stays at 1.0 kB for the later family tasks.
 
+## Menu popups on the host
+
+Recorded on 2026-12-23. Menu button and context menu move from their own layer and focus code onto the overlay host, which gives them the anchor-hidden policy, focus leave, Tab to the element after the trigger, isolation and paint order that popover has. The menu design estimated at most +1.0 kB gzip for each. The measured cost is about +4.9 kB gzip and is accepted: the estimate assumed the menu control already carried most of this code, and it carried only the layer binding and the position engine.
+
+| Named consumer (esbuild raw / gzip / Brotli) | Before | After |
+|---|---|---|
+| DOM MenuButton | 99781 / 29784 / 26438 | 115023 / 34781 / 30805 |
+| DOM ContextMenu | 100042 / 30048 / 26538 | 115360 / 34895 / 30878 |
+| DOM Menubar | 99777 / 29784 / 26440 | 71544 / 22233 / 19913 |
+| DOM NavigationMenu | 99763 / 29779 / 26508 | 71530 / 22229 / 19898 |
+| Vue MenuButton | 124190 / 37623 / 33406 | 140049 / 42975 / 37826 |
+
+Menubar and navigation menu shrink by about 7.5 kB gzip, because the menu control no longer imports layers or the popup policy for them.
+
+A menu popup adds `host/overlay-host.js`, `host/anchored-placement.js`, `host/anchor-hiding.js`, `host/anchor-visibility.js`, `host/anchor-focus.js`, `host/focus-leave.js`, `host/focus-return.js`, `host/focusable.js`, `host/tab-exit.js`, `modal/isolation.js` and `menu/menu-popup.js`. An application that already uses popover shares all of them except the last.
+
+The alternative, keeping the menu control's own layer and focus code, holds the old size and leaves menus outside the one overlay contract.
+
+The install baseline is recorded again with this change. The packed declarations of `@sectile/dom` had grown over several overlay tasks to just under the 5% ceiling over the recorded 532175 bytes, and the declarations of `menu/menu-popup` took them past it: 559443 bytes against a ceiling of 558816.
+
 ## Validation
 
 The DOM and Vue baselines were recorded before the change and again after it. `scripts/consumer-bundles/check.mjs` fails a tooltip consumer that retains modality, opening focus, focus return or modal effects. `packages/dom/tests/overlay-host.test.mjs` covers paint order, placement, focus return, dismissal order, the logical parent and resource release.

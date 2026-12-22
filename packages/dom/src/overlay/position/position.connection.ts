@@ -9,7 +9,7 @@ import {
 
 export interface DOMPositionOptions {
   readonly root: HTMLElement
-  readonly onPositioned?: () => void
+  readonly onPositioned?: (() => void) | undefined
   readonly reference?: HTMLElement | undefined
   readonly anchorRect?: PositionRect | undefined
   /** Internal live geometry owner; unavailable geometry hides the floating surface. */

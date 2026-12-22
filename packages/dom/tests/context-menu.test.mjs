@@ -77,6 +77,19 @@ test('controlled openings discard rejected geometry and adopt the accepted recta
   menu.destroy(); f.assertClean()
 })
 
+test('a controlled close returns focus to the opening target before dropping the opening', t => {
+  const f = fixture(t), menu = f.connect({ open: false })
+  const caller = f.window.document.createElement('button')
+  f.window.document.body.append(caller)
+  assert.equal(menu.syncControlledValue(true, { anchorRect: { x: 75, y: 80, width: 10, height: 10 }, restoreFocusTarget: caller }).ok, true); f.flush()
+  assert.equal(f.window.document.activeElement, f.first)
+  assert.equal(menu.syncControlledValue(false).ok, true)
+  assert.equal(f.window.document.activeElement, caller)
+  assert.equal(menu.getOpening(), undefined)
+  assert.equal(menu.getAnchorRect(), undefined)
+  menu.destroy(); f.assertClean()
+})
+
 test('context pointer geometry opens the canonical first item and Escape returns focus', t => {
   const f = fixture(t), menu = f.connect()
   f.trigger.focus()

@@ -53,7 +53,8 @@ class FocusWatcher {
 
   public add(entry: OverlayFocusContext): () => void {
     const document = entry.surface.ownerDocument, scope = entry.surface.getRootNode?.()
-    const roots = scope === undefined || scope === document ? [document] : [document, scope]
+    // Minimal event hosts may have no document to watch.
+    const roots = [document, scope === document ? undefined : scope].filter((root) => root !== undefined)
     this.#entries.add(entry)
     for (const root of roots) this.#listen(root, 1)
     return () => {

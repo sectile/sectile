@@ -113,9 +113,11 @@ test('menu button trigger arrows admit Core opening and endpoint focus and relea
     assert.equal(key('ArrowDown', { ctrlKey: true }).defaultPrevented, false); assert.equal(menu.getSnapshot().state.open, false)
     assert.equal(key('ArrowDown').defaultPrevented, true); assert.equal(menu.getSnapshot().state.cursor.current, 'first')
     menu.handleEvent('close-popup'); assert.equal(key('ArrowUp').defaultPrevented, true); assert.equal(menu.getSnapshot().state.cursor.current, 'last')
-    const tab = new window.KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }); child.dispatchEvent(tab)
-    assert.equal(tab.defaultPrevented, false); assert.equal(menu.getSnapshot().state.open, false)
-    assert.notEqual(window.document.activeElement, trigger, 'Tab leaves focus traversal to the browser rather than returning to the trigger')
+    const after = window.document.createElement('button'); window.document.body.append(after)
+    const tab = new window.KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }); child.focus(); child.dispatchEvent(tab)
+    assert.equal(tab.defaultPrevented, true); assert.equal(menu.getSnapshot().state.open, false)
+    assert.equal(window.document.activeElement, after, 'Tab moves on in the order of the page from the trigger')
+    after.remove()
   } finally { menu.disconnect() }
   assert.equal(key('ArrowDown').defaultPrevented, false)
   const refused = createMenuButton({ root, trigger, position: false, open: false, items: [{ id: 'first', parentID: null }] })
@@ -330,13 +332,14 @@ test('controlled popup focus returns only after an accepted close without replac
       assert.equal(window.document.activeElement, outside, 'late acknowledgement respects newer focus')
       menu.syncControlledValue(true); file.focus()
       const tab = new window.KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
-      file.dispatchEvent(tab); menu.syncControlledValue(false)
+      file.dispatchEvent(tab); outside.focus(); menu.syncControlledValue(false)
       assert.equal(tab.defaultPrevented, false)
-      assert.notEqual(window.document.activeElement, trigger, 'Tab does not return to the trigger')
+      assert.equal(window.document.activeElement, outside, 'focus that left stays where it went')
       menu.syncControlledValue(true); file.focus(); menu.handleEvent('close-popup')
       menu.suspend(); menu.syncControlledValue(false); outside.focus(); menu.resume()
       assert.equal(window.document.activeElement, outside, 'suspension discards a pending return')
-      assert.deepEqual(requests, [false, false, false, false])
+      // Focus moved outside is a close request of its own, next to the Tab and the three asked here.
+      assert.deepEqual(requests, [false, false, false, false, false])
     } finally { menu.destroy(); outside.remove(); root.remove(); trigger.remove(); window.close() }
   }
 })
@@ -869,9 +872,9 @@ test('DOM menu button positions its popup without occupying trigger layout', asy
 
   assert.equal(root.hidden, false)
   assert.equal(root.dataset.side, 'bottom')
-  assert.equal(root.dataset.align, 'center')
+  assert.equal(root.dataset.align, 'start')
   assert.equal(root.style.position, 'absolute')
-  assert.equal(root.style.left, '50px')
+  assert.equal(root.style.left, '100px')
   assert.equal(root.style.top, '108px')
 })
 
@@ -1097,11 +1100,12 @@ test('controlled menu focus waits for owner acceptance and survives renderer ref
   assert.equal(menu.state.cursor.current, null)
   assert.equal(document.activeElement, trigger)
 
-  root.inert = true
+  // The renderer keeps the surface hidden until it is ready; the menu owns only `inert`.
+  root.hidden = true
   assert.equal(menu.syncControlledValue(true).ok, true)
   assert.equal(menu.state.cursor.current, 'file')
   assert.equal(document.activeElement, trigger)
-  root.inert = false
+  root.hidden = false
   menu.refresh()
   assert.equal(document.activeElement, file)
   assert.equal(file.tabIndex, 0)

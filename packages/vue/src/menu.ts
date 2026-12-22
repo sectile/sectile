@@ -50,10 +50,12 @@ export interface NavigationMenuRootProps extends MenuRootProps {
   readonly current?: string
 }
 export type MenuTextValueResolver = NonNullable<MenuRootProps['textValue']>
-export interface MenuButtonRootProps extends MenuRootProps, Omit<PositionOptions, 'arrowPadding'> {
+export interface MenuButtonRootProps extends MenuRootProps, Omit<PositionOptions, 'arrowPadding' | 'hideWhenDetached'> {
   readonly open?: boolean
   readonly defaultOpen?: boolean
   readonly position?: boolean
+  /** `keep` leaves the menu in place, `hide` (default) hides it until the trigger returns, `close` asks to close it. */
+  readonly whenAnchorHidden?: 'keep' | 'hide' | 'close'
 }
 export interface ContextMenuRootProps extends Omit<MenuButtonRootProps, 'as' | 'asChild'> {
   /** Supply with accepted open state. Null discards a pending invocation. */
@@ -119,6 +121,7 @@ interface ResolvedRootProps extends PositionOptions {
   readonly open?: boolean
   readonly defaultOpen?: boolean
   readonly position?: boolean
+  readonly whenAnchorHidden?: 'keep' | 'hide' | 'close'
   readonly opening?: ContextMenuOpenOptions | null
   readonly current?: string
 }
@@ -140,11 +143,13 @@ const navigationMenuProps = {
   current: { type: String as PropType<string | undefined>, default: undefined },
 } as const
 
+const { hideWhenDetached: _hideWhenDetached, ...menuPositionProps } = positionProps
 const menuButtonProps = {
   ...commonProps,
   open: { type: Boolean, default: undefined },
   defaultOpen: { type: Boolean, default: false },
-  ...positionProps, align: { ...positionProps.align, default: 'start' },
+  ...menuPositionProps, align: { ...positionProps.align, default: 'start' },
+  whenAnchorHidden: { type: String as PropType<'keep' | 'hide' | 'close'>, default: undefined },
 } as const
 const { as: _contextAs, asChild: _contextAsChild, ...contextOwnerProps } = menuButtonProps
 const contextMenuProps = {
@@ -309,6 +314,7 @@ function createRoot<
             ...readPositionOptions(runtimeProps), position: runtimeProps.position ?? true,
             side: runtimeProps.side ?? 'bottom', align: runtimeProps.align ?? (kind === 'context-menu' && direction.value === 'rtl' ? 'end' : 'start'), sideOffset: runtimeProps.sideOffset ?? (kind === 'context-menu' ? 0 : 8),
             strategy: strategy.value, tracking: runtimeProps.tracking ?? 'events',
+            ...(runtimeProps.whenAnchorHidden === undefined ? {} : { whenAnchorHidden: runtimeProps.whenAnchorHidden }),
           } : {}),
           ...(runtimeProps.policies === undefined ? {} : { policies: runtimeProps.policies }),
           defaultHighlightedValue: reconciled.current,
@@ -421,7 +427,7 @@ function createRoot<
         if (!result.ok) throw new TypeError(result.error.message)
         refresh()
       }
-      watch([() => runtimeProps.items, () => runtimeProps.disabledItems, () => runtimeProps.disabled, () => runtimeProps.label, () => runtimeProps.textValue, () => runtimeProps.policies, direction, ...positionSources(runtimeProps)], () => {
+      watch([() => runtimeProps.items, () => runtimeProps.disabledItems, () => runtimeProps.disabled, () => runtimeProps.label, () => runtimeProps.textValue, () => runtimeProps.policies, direction, () => runtimeProps.whenAnchorHidden, ...positionSources(runtimeProps)], () => {
         const owner = connection.value
         if (controlled && owner !== undefined && owner.getSnapshot().state.open !== runtimeProps.open) {
           // Adopt the open proposal while its originating controller still owns the focus request.
@@ -505,7 +511,8 @@ function createPopupContent(scope: 'menu-button' | 'context-menu') { return defi
       return h(Primitive, mergeProps(attrs, {
         as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { const content = node instanceof HTMLElement ? node : undefined; element.value = content; root.registerRoot(content) },
         id: root.contentID, dir: root.direction.value, hidden: !root.active.value || !present.value,
-        ...(exiting || !root.active.value ? { inert: true, 'aria-hidden': 'true' } : {}),
+        // Only while leaving: the connection reads `inert` when it is made, and `hidden` already covers an inactive surface.
+        ...(exiting ? { inert: true, 'aria-hidden': 'true' } : {}),
         style: root.position.value ? { position: root.strategy.value, ...(element.value === undefined ? { visibility: 'hidden' as const } : {}) } : undefined,
         'data-scope': scope, 'data-part': 'content', 'data-state': open.value ? 'open' : 'closed',
       }), { default: () => slots['default']?.(root.state) })

@@ -1474,7 +1474,12 @@ function contextFixture(initial = {}) {
     observe(target) { this.targets.add(target) }
     disconnect() { this.targets.clear() }
   }
-  const setRect = (element, x, y, width, height) => { if (element) element.getBoundingClientRect = () => ({ x, y, width, height, left: x, top: y, right: x + width, bottom: y + height, toJSON() { return this } }) }
+  // A rect without client rects reads as an unrendered anchor, which hides the menu.
+  const setRect = (element, x, y, width, height) => {
+    if (!element) return
+    element.getBoundingClientRect = () => ({ x, y, width, height, left: x, top: y, right: x + width, bottom: y + height, toJSON() { return this } })
+    element.getClientRects = () => [element.getBoundingClientRect()]
+  }
   const boundary = document.createElement('div'); document.body.append(boundary); setRect(boundary, 0, 0, 800, 600)
   const fixture = mount(() => h(HostProvider, { active: active.value, direction: direction.value }, {
     default: () => h(ContextMenuRoot, { ...options.value, items, collisionBoundary: boundary, collisionPadding: 0,

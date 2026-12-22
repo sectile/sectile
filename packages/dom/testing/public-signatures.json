@@ -383,7 +383,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "c28946467d1dc17e49959f1da9c6d340812bdae76fb974099b09fd46cdea2087",
+  "fingerprint": "6533d105800dfb692b3fd5e730de4e3a5347b17316291cde5f2dc4bbdfe3f7b5",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -447,7 +447,7 @@
     },
     {
       "path": "dist/context-menu.d.ts",
-      "sha256": "076d209aca752b44583a0ee57dbc0283cb90f2d07c9a587ab8fbb8175cff4d57"
+      "sha256": "d49797787f317e16d9073b476a6bcd53bd3f448f4326b50f69aab36a08180273"
     },
     {
       "path": "dist/dialog.d.ts",
@@ -575,7 +575,7 @@
     },
     {
       "path": "dist/menu-button.d.ts",
-      "sha256": "7857a2eb5fc8fd54f49e3eb2e71c995e90a1650c6f6dc07ce3e4d4a2545f67bf"
+      "sha256": "ffe4b7cf68ee0f3dcbda74d3a06d68a558786e753ef4346955fd6bde370bff39"
     },
     {
       "path": "dist/menu.d.ts",
@@ -615,11 +615,15 @@
     },
     {
       "path": "dist/overlay/host/anchored-placement.d.ts",
-      "sha256": "607df829f0305e882302dbd4a764151292c9e9b06de9d255c4c5e89aa965a3a9"
+      "sha256": "37d09be8cbd15dc003f09ff0dd6232b2993e6ebe913dc2303ae26a476f5a3a42"
     },
     {
       "path": "dist/overlay/host/capability.contracts.d.ts",
       "sha256": "b9303ea2ad049fa481fae8aba87dc12409c60cec3437961868e417e73fd4875c"
+    },
+    {
+      "path": "dist/overlay/host/overlay-host.d.ts",
+      "sha256": "3af9f6178188ff4b98ca0706dfaaafe85cfc0f4370d7286d554ee9583497bc76"
     },
     {
       "path": "dist/overlay/layer/binding.d.ts",
@@ -635,7 +639,11 @@
     },
     {
       "path": "dist/overlay/menu/control.d.ts",
-      "sha256": "00daa83be2b7402df7094c3b0bbc9dd796fcf3ec761ec936ba719d2df18ccb4b"
+      "sha256": "58525a0286b1c8b785aead1b05f6b6572c441c7842d91d961767a07cf97b6408"
+    },
+    {
+      "path": "dist/overlay/menu/menu-popup.d.ts",
+      "sha256": "60dc08f60c52a046fe6197ca41c5ce2fb18342fd24d73af42f567029479cac5b"
     },
     {
       "path": "dist/overlay/modal/effects.d.ts",
@@ -671,7 +679,7 @@
     },
     {
       "path": "dist/overlay/position/position.connection.d.ts",
-      "sha256": "35545af7a292f525efc48cb022fa6e2bf6a5ccc2c8048c8cbdf2724d5ef4a12e"
+      "sha256": "8735b5f04c979ec50f30a70e8d93310a44ddb1865eb92cfc34ecb03695393891"
     },
     {
       "path": "dist/overlay/surface-move.d.ts",

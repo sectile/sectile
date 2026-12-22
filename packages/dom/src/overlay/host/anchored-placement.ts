@@ -44,6 +44,8 @@ export interface AnchoredSurface {
   readonly whenAnchorHidden: AnchorHiddenPolicy
   /** Given by a family that can hold focus. */
   readonly focus?: CreateAnchorFocus | undefined
+  /** Runs after each placement, for work that needs the surface to be measurable. */
+  readonly onPositioned?: (() => void) | undefined
 }
 
 export interface AnchoredPlacement extends OverlayPlacementStrategy {
@@ -52,6 +54,8 @@ export interface AnchoredPlacement extends OverlayPlacementStrategy {
   /** Positions an open surface, and pauses or releases the engine of a closed one. */
   reconcile(): void
   sync(options: PopupPositionOptions): void
+  /** Replaces the viewport rectangle the surface is placed against; undefined restores live element geometry. */
+  place(rect: PositionRect | undefined): void
 }
 
 /** A surface placed against an element or a viewport rectangle by the position engine. */
@@ -97,6 +101,7 @@ export function createAnchoredPlacement(surface: AnchoredSurface, options: Ancho
     shift: next.shift,
     arrowPadding: next.arrowPadding,
     onAnchorVisibility: policy === 'keep' ? undefined : report,
+    onPositioned: surface.onPositioned,
     strategy: next.strategy,
     tracking: next.tracking,
   })
@@ -140,6 +145,10 @@ export function createAnchoredPlacement(surface: AnchoredSurface, options: Ancho
       })
     },
     reconcile,
+    place(rect) {
+      anchorRect = snapshotPositionRect(rect)
+      position.syncAnchorRect(anchorRect)
+    },
     disconnect() {
       connected = false
       pending = undefined

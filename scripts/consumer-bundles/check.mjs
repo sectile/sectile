@@ -118,6 +118,21 @@ export function validateGranularClosures(results) {
         `${result.bundler}:${result.id}: tooltip retained a capability it never uses`,
       )
     }
+    if (/^dom:\.\/(?:menu-button|context-menu):named$/u.test(result.id)) {
+      // A menu popup is a non-modal overlay: it has its own surface, but no dialog or popover controller.
+      assert.deepEqual(
+        result.modules.filter((path) => /^@sectile\/dom\/dist\/(?:popup(?:\/popup\.connection)?|overlay\/host\/(?:opening-focus|modality|dialog-capabilities)|overlay\/modal\/effects|overlay\/layer\/binding)\.js$/u.test(path)),
+        [],
+        `${result.bundler}:${result.id}: menu popup retained a capability it never uses`,
+      )
+    }
+    if (/^dom:\.\/(?:menubar|navigation-menu):named$/u.test(result.id)) {
+      assert.deepEqual(
+        result.modules.filter((path) => /^@sectile\/dom\/dist\/overlay\/(?:layer\/.+|host\/overlay-host)\.js$/u.test(path)),
+        [],
+        `${result.bundler}:${result.id}: menu without a popup retained the overlay host`,
+      )
+    }
     if (result.id === 'vue:./temporal/calendar:named') {
       const unrelated = /@sectile\/(?:dom|vue)\/dist\/temporal\/(?:date-field|time-field|date-time-field|date-picker|date-range-picker|date-time-picker|date-time-range-picker|month-picker|month-range-picker|year-picker|year-range-picker|range-calendar)\.js$/u
       assert.deepEqual(

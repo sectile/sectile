@@ -2361,13 +2361,28 @@
             "interaction-keyboard",
             "interaction-visibility",
             "positioning",
-            "overlay-layer-binding",
+            "overlay-layer-manager",
             "overlay-position-connection",
             "composite-focus",
             "overlay-focus",
             "overlay-open-change",
             "overlay-surface-move",
+            "overlay-menu-popup",
             "overlay-menu"
+          ]
+        },
+        "overlay-menu-popup": {
+          "reason": "The overlay half of the menus that open from a control: one non-modal overlay host placed against its anchor, apart from menu items and keys.",
+          "allows": [
+            "positioning",
+            "overlay-layer-manager",
+            "overlay-open-change",
+            "overlay-surface-move",
+            "overlay-host",
+            "overlay-host-contracts",
+            "overlay-host-capability",
+            "overlay-anchored-placement",
+            "overlay-menu-popup"
           ]
         },
         "overlays": {
@@ -2385,6 +2400,7 @@
             "overlay-presence-motion",
             "overlay-layer-manager",
             "overlay-menu",
+            "overlay-menu-popup",
             "overlay-open-change",
             "interaction-visibility"
           ]
@@ -3071,6 +3087,10 @@
         },
         "src/overlay/menu/control.ts": {
           "role": "overlay-menu",
+          "kind": "owner"
+        },
+        "src/overlay/menu/menu-popup.ts": {
+          "role": "overlay-menu-popup",
           "kind": "owner"
         },
         "src/overlay/modal/effects.ts": {
