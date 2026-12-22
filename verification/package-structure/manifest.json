@@ -2275,7 +2275,7 @@
         },
         "overlay-surface-move": {
           "reason": "Retained native surface focus capture and same-root/revision restoration guards are shared below popup and menu controllers without listeners or control semantics.",
-          "allows": []
+          "allows": ["overlay-focus"]
         },
         "overlay-focus": {
           "reason": "Native focus return eligibility and fallback, and popup-bounded focus moves, shared by popup, menu, collection and picker connections.",
@@ -3075,7 +3075,9 @@
         "src/overlay/host/capability.contracts.ts": { "role": "overlay-host-contracts", "kind": "owner" },
         "src/overlay/host/overlay-host.ts": { "role": "overlay-host", "kind": "owner" },
         "src/overlay/host/dialog-capabilities.ts": { "role": "overlay-host-capability", "kind": "owner" },
+        "src/overlay/host/focus-leave.ts": { "role": "overlay-host-capability", "kind": "owner" },
         "src/overlay/host/focus-return.ts": { "role": "overlay-host-capability", "kind": "owner" },
+        "src/overlay/host/tab-exit.ts": { "role": "overlay-host-capability", "kind": "owner" },
         "src/overlay/host/focusable.ts": { "role": "overlay-host-capability", "kind": "owner" },
         "src/overlay/host/modality.ts": { "role": "overlay-host-capability", "kind": "owner" },
         "src/overlay/host/opening-focus.ts": { "role": "overlay-host-capability", "kind": "owner" },

@@ -85,6 +85,8 @@ export class PositionedPopup<State extends { readonly open: boolean }, Event> im
       this.#onAnchorPositioned?.(reference)
     }
   }
+  /** The element the popup is positioned against. */
+  public get anchor(): HTMLElement | undefined { return this.#reference }
   public getSnapshot(): RevisionSnapshot<State> { return this.#popup.getSnapshot() }
   public getActive(): boolean { return this.#popup.getActive() }
   public getLayerOrder(): number | null { return this.#popup.getLayerOrder() }

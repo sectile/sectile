@@ -3,6 +3,7 @@ import { SectileResultError, type Result } from '@sectile/core/result'
 import {
   createDOMLayerID,
   getDOMLayerManager,
+  type DOMLayerDismissReason,
   type DOMLayerManager,
   type DOMLayerReparentErrorCode,
   type DOMLayerPresentationListener,
@@ -128,7 +129,9 @@ class ManagedDOMLayerBinding implements DOMLayerBinding {
         if (failed) throw failure
       },
       suspend: () => { this.#suspendFromLayer() },
-      requestDismiss: (reason: LayerDismissReason) => {
+      requestDismiss: (reason: DOMLayerDismissReason) => {
+        // A bound surface never asks to close on focus leave.
+        if (reason === 'focus-leave') return false
         let failed = false, failure: unknown
         try { this.#options.close(reason, this.#tabbedAway ? 'keyboard' : undefined) }
         catch (error) { failed = true; failure = error }

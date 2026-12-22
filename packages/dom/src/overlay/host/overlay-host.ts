@@ -3,6 +3,7 @@ import type { LayerPolicy } from '@sectile/core/layer-stack'
 import {
   createDOMLayerID,
   getDOMLayerManager,
+  type DOMLayerDismissReason,
   type DOMLayerManager,
   type DOMLayerPresentationListener,
   type DOMLayerPresentationSubscription,
@@ -60,7 +61,7 @@ export abstract class OverlayHost {
     this.#registration = {
       id: this.layerID, surface: options.surface, owner: options.trigger ?? options.surface,
       layer: { id: this.layerID, ...options.policy },
-      requestDismiss: (reason, input) => reason === 'escape' || reason === 'interact-outside' ? this.requestClose(reason, input) : false,
+      requestDismiss: (reason, input) => reason === 'escape' || reason === 'interact-outside' || reason === 'focus-leave' ? this.requestClose(reason, input) : false,
       retainExit: options.retainExit,
       ...(options.layerHost === undefined ? {} : { layerHost: options.layerHost }),
       ...(options.reservation === undefined ? {} : { reservation: options.reservation }),
@@ -77,7 +78,7 @@ export abstract class OverlayHost {
   protected abstract readOpen(): boolean
   protected abstract revision(): number
   /** Ask to close for a layer input; true when the family took the request, which includes refusing it. */
-  protected abstract requestClose(reason: 'escape' | 'interact-outside', input: Event | undefined): boolean
+  protected abstract requestClose(reason: DOMLayerDismissReason, input: Event | undefined): boolean
   /** A closed ancestor retired this layer. */
   protected abstract ancestorClosed(): void
   /** Outside presses on these count as inside. */
@@ -143,6 +144,7 @@ export abstract class OverlayHost {
     surface.addEventListener('keydown', this.#keydown)
     trigger?.addEventListener('keydown', this.#keydown)
     this.capabilities.modality?.bind()
+    this.capabilities.tabExit?.bind()
     placement.connect?.(surface)
     this.bindFamily()
     this.syncOutside()
@@ -153,8 +155,10 @@ export abstract class OverlayHost {
     surface.removeEventListener('keydown', this.#keydown)
     trigger?.removeEventListener('keydown', this.#keydown)
     this.capabilities.modality?.unbind()
+    this.capabilities.tabExit?.unbind()
     this.unbindFamily()
     this.layers.setOutsidePointerObserver(this.#pointerDown, false)
+    this.capabilities.focusLeave?.sync(false)
     placement.disconnect?.()
   }
 
@@ -176,6 +180,7 @@ export abstract class OverlayHost {
   protected syncOutside(): void {
     const observes = this.#registration.layer.dismissOnInteractOutside === true || this.capabilities.modality?.observesOutsidePointer() === true
     this.layers.setOutsidePointerObserver(this.#pointerDown, !this.#dormant && observes)
+    this.capabilities.focusLeave?.sync(!this.#dormant && this.#registration.layer.dismissOnFocusLeave === true)
   }
 
   /** Projects the accepted open state; `previous` is omitted when external DOM is reconciled again. */
@@ -256,7 +261,8 @@ export abstract class OverlayHost {
   protected configure(next: LayerPolicy): Result<void> {
     this.layers.assertWritable()
     const layer = this.#registration.layer
-    if (layer.mode === next.mode && layer.dismissOnEscape === next.dismissOnEscape && layer.dismissOnInteractOutside === next.dismissOnInteractOutside) return okResult(undefined)
+    if (layer.mode === next.mode && layer.dismissOnEscape === next.dismissOnEscape && layer.dismissOnInteractOutside === next.dismissOnInteractOutside
+      && layer.dismissOnFocusLeave === next.dismissOnFocusLeave) return okResult(undefined)
     return this.layers.configure(this.layerID, next, () => { Object.assign(layer, next) })
   }
 

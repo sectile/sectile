@@ -1,4 +1,5 @@
 import { surfaceMoveFocus } from '../surface-move.js'
+import { createFocusLeave } from './focus-leave.js'
 import { createFocusReturn } from './focus-return.js'
 import { createModality } from './modality.js'
 import { createOpeningFocus } from './opening-focus.js'
@@ -10,4 +11,5 @@ export const dialogCapabilities: OverlayCapabilityFactories = {
   openingFocus: createOpeningFocus,
   focusReturn: createFocusReturn,
   moveFocus: surfaceMoveFocus,
+  focusLeave: createFocusLeave,
 }

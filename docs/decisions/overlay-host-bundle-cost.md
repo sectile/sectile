@@ -39,6 +39,24 @@ The split is what lets a tooltip carry no modality or focus code, and what lets 
 - Keep the old popup connection and add the paint order to it. This misses the plan's one-host contract, which menu, select, combobox and picker families move onto in later tasks.
 - Compose the popup controller around a host object instead of extending it. Measured at about +1.1 kB gzip, above the inheritance version.
 
+## Focus leave and moving on with Tab
+
+The next DOM step adds `closeOnFocusLeave` to dialog, drawer and popover and lets Tab move on from a non-modal popover. The plan sets no separate budget for it. Measured with esbuild, gzip:
+
+| Named consumer | Before | After |
+|---|---|---|
+| DOM Dialog | 17967 | 18830 |
+| DOM Drawer | 21032 | 21868 |
+| DOM Popover | 26682 | 27892 |
+| DOM Tooltip | 25665 | 25877 |
+| Vue Dialog | 26487 | 27428 |
+| Vue Popover | 35198 | 36453 |
+| Vue Tooltip | 34197 | 34451 |
+
+The growth is `host/focus-leave.js`, the longer list of tabbable elements and, for popover, `host/tab-exit.js`. Both modules are capabilities, so a tooltip carries neither; it pays about 0.2 kB for the policy field, the layer manager request and the mark that separates the library's own focus moves. Dialog and drawer leave focus leave off by default and still carry it, because the option can be turned on while connected.
+
+The Opus baseline had not been recorded since before the host step. Its overlay consumer had accumulated the host, open-change request and focus leave steps and passed the recorded size plus 5% ceiling: esbuild raw 187603 to 198921 and gzip 59029 to 62637. It is recorded again, because that code is what the DOM and Vue rows above describe. The tabular and full-namespace Opus consumers grow by the same modules, about 3.5 kB gzip.
+
 ## Validation
 
 The DOM and Vue baselines were recorded before the change and again after it. `scripts/consumer-bundles/check.mjs` fails a tooltip consumer that retains modality, opening focus, focus return or modal effects. `packages/dom/tests/overlay-host.test.mjs` covers paint order, placement, focus return, dismissal order, the logical parent and resource release.

@@ -14,6 +14,7 @@ import {
 import { setInteractionAttributes } from '../../interaction/interaction.attributes.js'
 import {
   getDOMLayerManager,
+  type DOMLayerDismissReason,
   type LayerHostConnection,
   type LayerReservation,
   type LayerHostTransferErrorCode,
@@ -64,6 +65,8 @@ export interface DOMPopupConnection<State, Event> {
 export interface PopupDismissalOptions {
   readonly closeOnEscape: boolean
   readonly closeOnInteractOutside: boolean
+  /** Acts only while the popup is not modal. */
+  readonly closeOnFocusLeave: boolean
 }
 
 export interface PopupBehaviorOptions {
@@ -72,7 +75,8 @@ export interface PopupBehaviorOptions {
   readonly restoreFocus: boolean
   /** Omit to retain the initiating target; null restores ordinary Trigger fallback. */
   readonly restoreFocusTarget?: HTMLElement | null | undefined
-  readonly trapFocus: boolean
+  /** Unset follows `modal`. */
+  readonly trapFocus?: boolean | undefined
   readonly label?: string | undefined
   readonly labelledBy?: string | undefined
   readonly describedBy?: string | undefined
@@ -117,6 +121,9 @@ export interface DOMPopupOptions<State, Event, Command extends object> {
   readonly trapFocus?: boolean
   readonly closeOnEscape?: boolean
   readonly closeOnInteractOutside?: boolean
+  readonly closeOnFocusLeave?: boolean
+  /** The positioning reference when it is not the trigger. */
+  readonly anchor?: () => HTMLElement | undefined
   readonly interactOutsideExclusions?: readonly HTMLElement[] | undefined
   readonly modalBranches?: readonly HTMLElement[]
   /** Overlay painted directly below the root by a top-layer host. */
@@ -160,7 +167,7 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
   #runtime!: ControlledComponentController<State, Event, Command, boolean>
   readonly #click: (event: MouseEvent) => void
   #focusHover: PopupFocusHoverBinding | undefined
-  #behavior: PopupBehaviorOptions
+  #behavior: PopupBehaviorOptions & { readonly trapFocus: boolean }
   #inputMethod: PopupInputMethod = 'programmatic'
   #closeReason: LayerCloseReason = 'programmatic'
   #connected = false
@@ -174,6 +181,7 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
         mode: options.role === 'tooltip' ? 'tooltip' : options.modal === true ? 'modal' : 'non-modal',
         dismissOnEscape: options.closeOnEscape !== false,
         dismissOnInteractOutside: options.closeOnInteractOutside === true,
+        dismissOnFocusLeave: options.closeOnFocusLeave === true,
       },
       retainExit: options.retainExit === true,
       manageVisibility: options.manageVisibility !== false,
@@ -216,8 +224,9 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
     if (!runtime.ok) return runtime
     this.#runtime = runtime.value
     this.#connected = true
-    const behavior = (): PopupBehaviorOptions => this.#behavior
-    const { modality, openingFocus, focusReturn, moveFocus } = options.capabilities ?? {}
+    const behavior = (): PopupBehaviorOptions & { readonly trapFocus: boolean } => this.#behavior
+    const { modality, openingFocus, focusReturn, moveFocus, focusLeave, tabExit } = options.capabilities ?? {}
+    const focus = { surface: root, trigger: options.trigger, anchor: options.anchor, layers: this.layers, layerID: this.layerID, behavior }
     this.attach({
       modality: modality?.({
         surface: root, layers: this.layers, layerID: this.layerID, behavior,
@@ -227,6 +236,8 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
       openingFocus: openingFocus?.({ surface: root, behavior, hoverOpened: () => this.#focusHover?.hoverOpened?.() === true }),
       focusReturn: focusReturn?.({ surface: root, trigger: options.trigger, behavior }),
       moveFocus,
+      focusLeave: focusLeave?.(focus),
+      tabExit: tabExit?.(focus),
     })
     root.setAttribute('role', options.role)
     if (options.modal !== undefined) root.setAttribute('aria-modal', String(options.modal))
@@ -242,9 +253,10 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
 
   protected readOpen(): boolean { return this.#options.read(this.#runtime.getSnapshot().state) }
   protected revision(): number { return this.#runtime.getSnapshot().revision }
-  protected requestClose(reason: 'escape' | 'interact-outside', input: globalThis.Event | undefined): boolean {
+  protected requestClose(reason: DOMLayerDismissReason, input: globalThis.Event | undefined): boolean {
     // A refused request still consumes its input.
-    return this.#request(this.#options.close, { inputMethod: reason === 'escape' ? 'keyboard' : 'pointer', reason, event: input }) !== false
+    const inputMethod = reason === 'escape' || input?.type === 'keydown' ? 'keyboard' : reason === 'interact-outside' ? 'pointer' : 'programmatic'
+    return this.#request(this.#options.close, { inputMethod, reason, event: input }) !== false
   }
   protected exclusions(): readonly HTMLElement[] | undefined { return this.#behavior.interactOutsideExclusions }
   protected transition(open: boolean, previous: boolean | undefined): boolean {
@@ -254,7 +266,8 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
       && !root.contains(root.ownerDocument?.activeElement ?? null)
     this.#focusHover?.syncOpen?.(open)
     if (!open) this.#focusHover?.cancelPending()
-    return this.#closeReason !== 'ancestor-closed' && !keepFocus
+    // Focus that left stays where the user put it.
+    return this.#closeReason !== 'ancestor-closed' && this.#closeReason !== 'focus-leave' && !keepFocus
   }
   protected project(open: boolean): void {
     const { trigger, triggerMode } = this.#options
@@ -316,14 +329,17 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
   }
   public syncDismissal(options: PopupDismissalOptions): Result<void> {
     const result = this.configure({ mode: this.policy.mode,
-      dismissOnEscape: options.closeOnEscape, dismissOnInteractOutside: options.closeOnInteractOutside })
+      dismissOnEscape: options.closeOnEscape,
+      // A family that does not offer one of these passes none, and keeps what it was built with.
+      dismissOnInteractOutside: options.closeOnInteractOutside ?? this.policy.dismissOnInteractOutside,
+      dismissOnFocusLeave: options.closeOnFocusLeave ?? this.policy.dismissOnFocusLeave })
     if (result.ok) this.syncOutside()
     return result
   }
   public syncBehavior(options: PopupBehaviorOptions): Result<void, PopupBehaviorErrorCode> {
     this.layers.assertWritable()
-    const next: PopupBehaviorOptions = {
-      modal: options.modal, autoFocus: options.autoFocus, restoreFocus: options.restoreFocus, trapFocus: options.trapFocus,
+    const next: PopupBehaviorOptions & { readonly trapFocus: boolean } = {
+      modal: options.modal, autoFocus: options.autoFocus, restoreFocus: options.restoreFocus, trapFocus: options.trapFocus ?? options.modal,
       restoreFocusTarget: options.restoreFocusTarget === undefined ? this.#behavior.restoreFocusTarget : options.restoreFocusTarget,
       label: options.label, labelledBy: options.labelledBy, describedBy: options.describedBy,
       initialFocus: options.initialFocus, interactOutsideExclusions: options.interactOutsideExclusions?.slice(),
@@ -338,8 +354,8 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
       || (role === 'tooltip' && (next.modal || next.autoFocus || next.restoreFocus || next.trapFocus))) {
       return failResult('construction', 'dom.popup-options-invalid', 'Popup behavior requires complete boolean flags, valid native labels and its role-owned modality/focus contract.')
     }
-    const { dismissOnEscape, dismissOnInteractOutside } = this.policy
-    const result = this.configure({ mode: role === 'tooltip' ? 'tooltip' : next.modal ? 'modal' : 'non-modal', dismissOnEscape, dismissOnInteractOutside } as LayerPolicy)
+    const { dismissOnEscape, dismissOnInteractOutside, dismissOnFocusLeave } = this.policy
+    const result = this.configure({ mode: role === 'tooltip' ? 'tooltip' : next.modal ? 'modal' : 'non-modal', dismissOnEscape, dismissOnInteractOutside, dismissOnFocusLeave } as LayerPolicy)
     if (!result.ok) return result
     const previous = this.#behavior
     this.#behavior = next

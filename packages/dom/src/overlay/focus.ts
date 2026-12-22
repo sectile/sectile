@@ -15,8 +15,15 @@ export function availableFocusTarget(element: HTMLElement): boolean {
   return true
 }
 
+let libraryMoves = 0
+
+/** True while the library itself moves the focus; such a move is not the user leaving. */
+export function isLibraryFocus(): boolean { return libraryMoves !== 0 }
+
 export function focusElement(element: HTMLElement | undefined): void {
-  element?.focus?.({ preventScroll: true })
+  libraryMoves++
+  try { element?.focus?.({ preventScroll: true }) }
+  finally { libraryMoves-- }
 }
 
 /**
@@ -25,7 +32,7 @@ export function focusElement(element: HTMLElement | undefined): void {
  * within the scrollports between it and the popup root.
  */
 export function focusPopupItem(element: HTMLElement, popup: HTMLElement): void {
-  element.focus({ preventScroll: true })
+  focusElement(element)
   const view = element.ownerDocument?.defaultView
   if (view?.getComputedStyle === undefined || !popup.contains(element)) return
   for (let port = element.parentElement; port !== null; port = port === popup ? null : port.parentElement) {

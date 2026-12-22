@@ -96,12 +96,40 @@ export interface OverlayMoveFocus {
   restore(surface: HTMLElement, held: SurfaceMoveFocus | undefined, revision: number): void
 }
 
+/** What focus leaving and moving on read about one overlay. */
+export interface OverlayFocusContext {
+  readonly surface: HTMLElement
+  readonly trigger: HTMLElement | undefined
+  /** The positioning reference, when it can differ from the trigger. */
+  readonly anchor?: (() => HTMLElement | undefined) | undefined
+  readonly layers: DOMLayerManager
+  readonly layerID: string
+  readonly behavior: () => OverlayModalBehavior
+}
+
+/** Watches focus leaving the overlay while its policy closes on that. */
+export interface OverlayFocusLeave {
+  sync(enabled: boolean): void
+}
+
+export type CreateOverlayFocusLeave = (context: OverlayFocusContext) => OverlayFocusLeave
+
+/** Tab and Shift+Tab out of a non-modal surface. */
+export interface OverlayTabExit {
+  bind(): void
+  unbind(): void
+}
+
+export type CreateOverlayTabExit = (context: OverlayFocusContext) => OverlayTabExit
+
 /** Capabilities a family passes in; a family without one carries none of its code. */
 export interface OverlayCapabilityFactories {
   readonly modality?: CreateOverlayModality
   readonly openingFocus?: CreateOverlayOpeningFocus
   readonly focusReturn?: CreateOverlayFocusReturn
   readonly moveFocus?: OverlayMoveFocus
+  readonly focusLeave?: CreateOverlayFocusLeave
+  readonly tabExit?: CreateOverlayTabExit
 }
 
 /** The capabilities of one connected overlay. */
@@ -110,4 +138,6 @@ export interface OverlayCapabilities {
   readonly openingFocus?: OverlayOpeningFocus | undefined
   readonly focusReturn?: OverlayFocusReturn | undefined
   readonly moveFocus?: OverlayMoveFocus | undefined
+  readonly focusLeave?: OverlayFocusLeave | undefined
+  readonly tabExit?: OverlayTabExit | undefined
 }

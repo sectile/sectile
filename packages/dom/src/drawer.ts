@@ -44,6 +44,7 @@ export interface DrawerOptions {
   readonly trapFocus?: boolean
   readonly closeOnEscape?: boolean
   readonly closeOnInteractOutside?: boolean
+  readonly closeOnFocusLeave?: boolean
   readonly onOpenChangeRequest?: PopupOpenChangeRequestHandler
   readonly swipeToDismiss?: boolean
   readonly swipeThreshold?: number
@@ -118,6 +119,7 @@ function tryCreateDrawerConnection(options: DrawerOptions): Result<DrawerConnect
     trapFocus: options.trapFocus ?? modal,
     closeOnEscape: options.closeOnEscape ?? true,
     closeOnInteractOutside: options.closeOnInteractOutside ?? true,
+    closeOnFocusLeave: options.closeOnFocusLeave ?? false,
     ...(options.overlay === undefined ? {} : { modalBranches: [options.overlay], backdrop: options.overlay }),
     onOpenChangeRequest: options.onOpenChangeRequest,
     ...(options.manageVisibility === undefined ? {} : { manageVisibility: options.manageVisibility }),

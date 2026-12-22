@@ -94,6 +94,7 @@ export interface PopupFactoryOptions extends PositionOptions {
   readonly trapFocus?: boolean
   readonly closeOnEscape?: boolean
   readonly closeOnInteractOutside?: boolean
+  readonly closeOnFocusLeave?: boolean
   readonly interactOutsideExclusions?: readonly HTMLElement[]
   readonly onOpenChangeRequest?: PopupOpenChangeRequestHandler
   readonly onAnchorPositioned?: PopupAnchorPositionedHandler
@@ -159,6 +160,8 @@ export interface PopupRootProps extends PositionOptions {
   readonly trapFocus?: boolean
   readonly closeOnEscape?: boolean
   readonly closeOnInteractOutside?: boolean
+  /** Close once focus moves elsewhere. Acts only while the popup is not modal. */
+  readonly closeOnFocusLeave?: boolean
   readonly unmountOnExit?: boolean
   readonly position?: boolean
 }
@@ -251,9 +254,11 @@ export function createPopupComponents(config: PopupComponentConfig): PopupCompon
       anchor: { type: Object as PropType<HTMLElement | null>, default: undefined },
       autoFocus: { type: Boolean, default: true },
       restoreFocus: { type: Boolean, default: true },
-      trapFocus: { type: Boolean, default: config.modal },
+      // Unset follows the modality.
+      trapFocus: { type: Boolean, default: undefined },
       closeOnEscape: { type: Boolean, default: config.closeOnEscape ?? true },
       closeOnInteractOutside: { type: Boolean, default: config.closeOnInteractOutside ?? false },
+      closeOnFocusLeave: { type: Boolean, default: false },
       interactOutsideExclusions: { type: Array as PropType<readonly HTMLElement[]>, default: undefined },
       ...positionProps,
       side: { ...positionProps.side, default: config.defaultSide ?? 'bottom' },
@@ -446,9 +451,10 @@ export function createPopupComponents(config: PopupComponentConfig): PopupCompon
           autoFocus: preserveFocusLifecycle ? false : props.autoFocus,
           restoreFocus: props.restoreFocus,
           ...(focusTarget === undefined ? {} : { restoreFocusTarget: focusTarget }),
-          trapFocus: props.trapFocus,
+          ...(props.trapFocus === undefined ? {} : { trapFocus: props.trapFocus }),
           closeOnEscape: props.closeOnEscape,
           closeOnInteractOutside: props.closeOnInteractOutside,
+          closeOnFocusLeave: props.closeOnFocusLeave,
           ...(props.interactOutsideExclusions === undefined ? {} : { interactOutsideExclusions: props.interactOutsideExclusions }),
           side: props.side,
           ...(config.positioned === true ? {
@@ -621,9 +627,9 @@ export function createPopupComponents(config: PopupComponentConfig): PopupCompon
         () => props.anchor,
         ...positionSources(props), () => props.arrowPadding,
       ], syncPosition, { flush: 'post' })
-      watch([() => props.closeOnEscape, () => props.closeOnInteractOutside], () => {
+      watch([() => props.closeOnEscape, () => props.closeOnInteractOutside, () => props.closeOnFocusLeave], () => {
         const current = connection.value
-        if (current) unwrap(current.syncDismissal({ closeOnEscape: props.closeOnEscape, closeOnInteractOutside: props.closeOnInteractOutside }))
+        if (current) unwrap(current.syncDismissal({ closeOnEscape: props.closeOnEscape, closeOnInteractOutside: props.closeOnInteractOutside, closeOnFocusLeave: props.closeOnFocusLeave }))
       })
       watch([() => props.openDelay, () => props.closeDelay, () => props.group], () => { if (config.triggerMode === 'focus-hover') scheduleConnect() })
       if (config.hoverIntent) watch(() => props.hover, scheduleConnect)

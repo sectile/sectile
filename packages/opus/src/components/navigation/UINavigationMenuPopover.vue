@@ -142,6 +142,7 @@ const popoverHandlers = defineComponentHandlers(PopoverRoot, {
     :described-by="null"
     :auto-focus="false"
     :restore-focus="false"
+    close-on-focus-leave
     :interact-outside-exclusions="rail ? [rail] : []"
     side="bottom"
     align="start"

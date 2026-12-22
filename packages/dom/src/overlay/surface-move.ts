@@ -1,3 +1,5 @@
+import { focusElement } from './focus.js'
+
 /** One owner-local capture; callers retire it on completion and presentation teardown. */
 export interface SurfaceMoveFocus {
   readonly target: HTMLElement
@@ -22,5 +24,5 @@ export function restoreSurfaceMoveFocus(root: HTMLElement, held: SurfaceMoveFocu
   const target = held.target, document = root.ownerDocument, focused = held.scope.activeElement
   if (target.ownerDocument === document && target.isConnected && root.contains(target)
     && (focused == null || focused === document.body || focused === document.documentElement)
-    && !target.closest('[inert],[hidden],[aria-hidden="true"],:disabled')) target.focus({ preventScroll: true })
+    && !target.closest('[inert],[hidden],[aria-hidden="true"],:disabled')) focusElement(target)
 }

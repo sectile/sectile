@@ -352,10 +352,12 @@ test('popup input origin follows native requests and explicit dispatch without l
       document.emit('pointerdown', { target: new Fake(document) })
       trigger.emit(create === createTooltip ? 'focus' : 'click', { detail: 0 })
       document.emit('keydown', { key: 'Escape', preventDefault() {} })
-      assert.deepEqual(requests, [[true, 'pointer', undefined], [false, 'keyboard', 'escape'], [true, 'programmatic', undefined],
-        [false, 'pointer', 'interact-outside'], [true, 'keyboard', undefined], [false, 'keyboard', 'escape']])
+      // A tooltip takes no outside press, so it stays open until Escape.
+      const outside = create === createTooltip ? [] : [[false, 'pointer', 'interact-outside'], [true, 'keyboard', undefined]]
+      const expected = [[true, 'pointer', undefined], [false, 'keyboard', 'escape'], [true, 'programmatic', undefined], ...outside, [false, 'keyboard', 'escape']]
+      assert.deepEqual(requests, expected)
       assert.equal(popup.handleEvent('open', { inputMethod: 'touch' }), false)
-      assert.equal(popup.getSnapshot().state.open, false); assert.equal(requests.length, 6)
+      assert.equal(popup.getSnapshot().state.open, false); assert.equal(requests.length, expected.length)
       fail = true; assert.throws(() => popup.handleEvent('open', { inputMethod: 'pointer' }), error => error === failure)
       fail = false; popup.handleEvent('close')
       assert.deepEqual(requests.at(-1), [false, 'programmatic', 'programmatic'], 'failed callback releases scoped input metadata')
@@ -364,7 +366,8 @@ test('popup input origin follows native requests and explicit dispatch without l
       fail = false; popup.handleEvent('open'); popup.handleEvent('close')
       assert.deepEqual(requests.at(-1), [false, 'programmatic', 'programmatic'], 'failed close callback releases its cause')
     } finally { fail = false; popup.destroy() }
-    assert.equal(document.listeners.get('keydown').size, 0); assert.equal(document.listeners.get('pointerdown').size, 0)
+    // A tooltip never listens for an outside press.
+    assert.equal(document.listeners.get('keydown').size, 0); assert.equal(document.listeners.get('pointerdown')?.size ?? 0, 0)
   }
   const document = new Fake(), root = new Fake(document), requests = []
   const popup = createPopover({ root, position: false, open: true, autoFocus: false,
@@ -378,13 +381,15 @@ test('popup input origin follows native requests and explicit dispatch without l
   } finally { popup.destroy() }
 })
 
-test('Tooltip initial outside policy and observation agree with its live configuration', () => {
+test('a tooltip observes no outside press, before and after its dismissal changes', () => {
   const document = new Fake(), root = new Fake(document), observed = []
-  const popup = createTooltip({ root, position: false, defaultOpen: true, closeOnInteractOutside: true,
-    onOpenChangeRequest: details => observed.push(details) })
+  const popup = createTooltip({ root, position: false, defaultOpen: true, onOpenChangeRequest: details => observed.push(details) })
+  popup.syncDismissal({ closeOnEscape: false })
+  popup.syncDismissal({ closeOnEscape: true })
   document.emit('pointerdown', { target: new Fake(document) })
-  assert.equal(observed.length, 1); assert.equal(popup.getSnapshot().state.open, false)
-  popup.destroy(); assert.equal(document.listeners.get('pointerdown').size, 0)
+  assert.equal(document.listeners.get('pointerdown')?.size ?? 0, 0)
+  assert.deepEqual(observed, []); assert.equal(popup.getSnapshot().state.open, true)
+  popup.destroy()
 })
 
 test('dismissal updates preserve request callbacks and controlled admission', () => {

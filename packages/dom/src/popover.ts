@@ -9,6 +9,7 @@ export type { PopupPositionOptions } from './overlay/positioned-popup.js'
 import { createDOMPopup, readPopupOpen, type DOMPopupConnection } from './overlay/popup/popup.connection.js'
 import type { PopupOpenChangeHandler, PopupOpenChangeRequestHandler } from './overlay/popup/popup.connection.js'
 import { dialogCapabilities } from './overlay/host/dialog-capabilities.js'
+import { createTabExit } from './overlay/host/tab-exit.js'
 import { anchoredPlacement } from './overlay/host/placement-strategy.js'
 export type { LayerCloseReason, PopupEventCause, PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeHandler, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler } from './overlay/popup/popup.connection.js'
 
@@ -42,6 +43,7 @@ export interface PopoverOptions extends PositionOptions {
   readonly trapFocus?: boolean
   readonly closeOnEscape?: boolean
   readonly closeOnInteractOutside?: boolean
+  readonly closeOnFocusLeave?: boolean
   readonly interactOutsideExclusions?: readonly HTMLElement[]
   readonly onOpenChangeRequest?: PopupOpenChangeRequestHandler
   readonly onOpenChange?: PopupOpenChangeHandler
@@ -90,7 +92,9 @@ function tryCreatePopoverConnection(options: PopoverOptions): Result<PopoverConn
     trigger: options.trigger,
     role: 'dialog',
     placement: anchoredPlacement,
-    capabilities: dialogCapabilities,
+    capabilities: { ...dialogCapabilities, tabExit: createTabExit },
+    anchor: () => connection?.anchor ?? options.anchor,
+    closeOnFocusLeave: options.closeOnFocusLeave ?? false,
     modal,
     label: options.label,
     labelledBy: options.labelledBy,

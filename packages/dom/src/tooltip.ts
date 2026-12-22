@@ -6,7 +6,7 @@ import { applyTooltipEvent, tryCreateTooltipState, type TooltipCommand, type Too
 import type { PopupAnchorPositionedHandler, PositionAlign, PositionOptions, PositionRect, PositionSide } from './position.js'
 import { PositionedPopup, snapshotPositionRect } from './overlay/positioned-popup.js'
 export type { PopupPositionOptions } from './overlay/positioned-popup.js'
-import { createDOMPopup, readPopupOpen, type DOMPopupConnection, type PopupBehaviorOptions, type PopupBehaviorErrorCode } from './overlay/popup/popup.connection.js'
+import { createDOMPopup, readPopupOpen, type DOMPopupConnection, type PopupBehaviorOptions, type PopupBehaviorErrorCode, type PopupDismissalOptions as BaseDismissalOptions } from './overlay/popup/popup.connection.js'
 import { connectTooltipInteraction } from './overlay/tooltip-interaction.js'
 import { anchoredPlacement } from './overlay/host/placement-strategy.js'
 import type { TooltipTimingOptions } from './overlay/tooltip-interaction.js'
@@ -15,7 +15,8 @@ export { createPopupTriggerGroup, type PopupTriggerGroup, type PopupTriggerGroup
 export { getTooltipTriggerAttributes, connectTooltipDescription, type TooltipTriggerAttributes, type TooltipTriggerAttributesOptions } from './overlay/tooltip-interaction.js'
 
 export type TooltipSide = PositionSide
-export type { PopupDismissalOptions } from './overlay/popup/popup.connection.js'
+/** A tooltip takes no press or focus, so only Escape is optional. */
+export type PopupDismissalOptions = Pick<BaseDismissalOptions, 'closeOnEscape'>
 export type { PopupBehaviorOptions, PopupBehaviorErrorCode } from './overlay/popup/popup.connection.js'
 export type TooltipAlign = PositionAlign
 export interface TooltipOptions extends PositionOptions, TooltipTimingOptions {
@@ -30,7 +31,6 @@ export interface TooltipOptions extends PositionOptions, TooltipTimingOptions {
   readonly defaultOpen?: boolean
   readonly disabled?: boolean
   readonly closeOnEscape?: boolean
-  readonly closeOnInteractOutside?: boolean
   readonly onOpenChangeRequest?: import('./overlay/popup/popup.connection.js').PopupOpenChangeRequestHandler
   readonly onOpenChange?: import('./overlay/popup/popup.connection.js').PopupOpenChangeHandler
   readonly onAnchorPositioned?: PopupAnchorPositionedHandler
@@ -51,7 +51,8 @@ export type TooltipBehaviorOptions = PopupBehaviorOptions & {
   readonly restoreFocus: false
   readonly trapFocus: false
 }
-export interface TooltipConnection extends DOMPopupConnection<TooltipState, TooltipEvent> {
+export interface TooltipConnection extends Omit<DOMPopupConnection<TooltipState, TooltipEvent>, 'syncDismissal'> {
+  syncDismissal(options: PopupDismissalOptions): Result<void>
   syncBehavior(options: TooltipBehaviorOptions): Result<void, PopupBehaviorErrorCode>
   updatePosition(): void
   syncPosition(options: import('./overlay/positioned-popup.js').PopupPositionOptions): void
@@ -80,7 +81,6 @@ function tryCreateTooltipConnection(o: TooltipOptions): Result<TooltipConnection
     read: readPopupOpen,
     interaction: o,
     closeOnEscape: o.closeOnEscape ?? true,
-    closeOnInteractOutside: o.closeOnInteractOutside ?? false,
     onOpenChangeRequest: o.onOpenChangeRequest,
     triggerMode: 'focus-hover',
     manageVisibility: o.manageVisibility,

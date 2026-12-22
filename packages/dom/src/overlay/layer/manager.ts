@@ -87,6 +87,7 @@ interface OutsidePointerInput {
   readonly focusGuard: number | undefined
 }
 export type DOMLayerSuspensionErrorCode = CoreErrorCode | 'dom.layer-suspension-unavailable'
+export type DOMLayerDismissReason = LayerDismissReason | 'focus-leave'
 
 export interface DOMLayerRegistration {
   readonly id: string
@@ -97,7 +98,7 @@ export interface DOMLayerRegistration {
   readonly suspend?: () => void
   /** Controlled hosts request dismissal before publishing their accepted close. */
   /** Asks the host to close; `input` is the native event that dismissed it. */
-  readonly requestDismiss?: (reason: LayerDismissReason, input?: Event) => boolean
+  readonly requestDismiss?: (reason: DOMLayerDismissReason, input?: Event) => boolean
   readonly retainExit?: boolean
   readonly layerHost?: LayerHostConnection | undefined
   readonly reservation?: LayerReservation | undefined
@@ -112,6 +113,8 @@ export interface DOMLayerManager {
   close(id: string): boolean
   suspend(id: string): Result<void, DOMLayerSuspensionErrorCode>
   dismiss(id: string, reason: LayerDismissReason, input?: Event): boolean
+  /** Ask the outermost layer that closes on focus leave, among those focus has left. */
+  leaveFocus(ids: readonly string[], input: Event): boolean
   isTop(id: string): boolean
   hasEscapeInput(event: KeyboardEvent): boolean
   setOutsidePointerObserver(observer: OutsidePointerObserver, enabled: boolean): void
@@ -538,6 +541,19 @@ class ManagedDOMLayers implements DOMLayerManager {
         escape.stopImmediatePropagation?.()
       }
     }
+  }
+
+  public leaveFocus(ids: readonly string[], input: Event): boolean {
+    this.assertWritable()
+    const result = applyLayerPresentationEvent(this.#state, { type: 'leave-focus', ids })
+    if (!result.ok) return false
+    // Core lists the descendants first; the layer it chose closes last.
+    const chosen = result.value.commands.at(-1)
+    if (chosen === undefined) return false
+    const request = this.#dismissRequests.get(chosen.id)
+    if (request !== undefined) return request('focus-leave', input)
+    this.#commit(result.value.state, result.value.commands.map((command) => command.id))
+    return true
   }
 
   public suspend(id: string): Result<void, DOMLayerSuspensionErrorCode> {

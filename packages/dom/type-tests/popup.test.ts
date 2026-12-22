@@ -186,7 +186,7 @@ const transferTargets: readonly [Parameters<DialogConnection['syncLayerHost']>[0
 // @ts-expect-error Host transfer requires a genuine connection, not a target selector.
 transferPopup.syncLayerHost('#portal')
 void [transferred, transferTargets]
-const dismissal: import('@sectile/dom/dialog').PopupDismissalOptions = { closeOnEscape: true, closeOnInteractOutside: false }
+const dismissal: import('@sectile/dom/dialog').PopupDismissalOptions = { closeOnEscape: true, closeOnInteractOutside: false, closeOnFocusLeave: false }
 transferPopup.syncDismissal(dismissal)
 transferPopup.syncDisabled(true)
 // @ts-expect-error Disabled state is a boolean, not a DOM attribute string.
@@ -227,8 +227,9 @@ fixedModal.syncBehavior({ modal: true, autoFocus: true, restoreFocus: true, trap
 fixedModal.syncBehavior({ modal: false, autoFocus: true, restoreFocus: true, trapFocus: true })
 // @ts-expect-error Position changes use logical options, not CSS lengths.
 transferPopup.syncPosition({ sideOffset: '8px' })
-const tooltipOutside: Pick<TooltipOptions, 'closeOnInteractOutside' | 'onOpenChangeRequest'> = {
-  closeOnInteractOutside: true,
+// @ts-expect-error A tooltip takes no outside press.
+const tooltipPress: TooltipOptions = { root: document.createElement('div'), closeOnInteractOutside: true }; void tooltipPress
+const tooltipOutside: Pick<TooltipOptions, 'onOpenChangeRequest'> = {
   onOpenChangeRequest: details => {
     const reason: import('@sectile/dom/tooltip').LayerCloseReason | undefined = details.reason
     const source: [Event | undefined, HTMLElement | undefined, boolean, boolean] = [details.event, details.trigger, details.open, details.cancelable]

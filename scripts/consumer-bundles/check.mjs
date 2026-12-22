@@ -103,9 +103,9 @@ export function validateGranularClosures(results) {
       }
     }
     if (/^(?:dom|vue):\.\/tooltip:named$/u.test(result.id)) {
-      // A tooltip takes no focus and is never modal, so its overlay host carries neither capability.
+      // A tooltip takes no focus and is never modal, so its overlay host carries no capability of either.
       assert.deepEqual(
-        result.modules.filter((path) => /^@sectile\/dom\/dist\/overlay\/(?:host\/(?:dialog-capabilities|focus-return|modality|opening-focus)|modal\/effects)\.js$/u.test(path)),
+        result.modules.filter((path) => /^@sectile\/dom\/dist\/overlay\/(?:host\/(?:dialog-capabilities|focus-leave|focus-return|modality|opening-focus|tab-exit)|modal\/effects)\.js$/u.test(path)),
         [],
         `${result.bundler}:${result.id}: tooltip retained a capability it never uses`,
       )

@@ -3,13 +3,14 @@ import { createFacadeConnection, type FacadeConnection } from '@sectile/core/ada
 import { unwrap } from '@sectile/core/result'
 import type { Result } from '@sectile/core'
 import { applyAlertDialogEvent, tryCreateAlertDialogState, type AlertDialogCommand, type AlertDialogEvent, type AlertDialogState } from '@sectile/core/alert-dialog'
-import { createDOMPopup, readPopupOpen, type DOMPopupConnection, type PopupBehaviorOptions, type PopupBehaviorErrorCode } from './overlay/popup/popup.connection.js'
+import { createDOMPopup, readPopupOpen, type DOMPopupConnection, type PopupBehaviorOptions, type PopupBehaviorErrorCode, type PopupDismissalOptions as BaseDismissalOptions } from './overlay/popup/popup.connection.js'
 import type { PopupOpenChangeHandler, PopupOpenChangeRequestHandler } from './overlay/popup/popup.connection.js'
 import { dialogCapabilities } from './overlay/host/dialog-capabilities.js'
 import { freePlacement } from './overlay/host/placement-strategy.js'
 export type { LayerCloseReason, PopupEventCause, PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeHandler, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler } from './overlay/popup/popup.connection.js'
 
-export type { PopupDismissalOptions } from './overlay/popup/popup.connection.js'
+/** An alert dialog is always modal, so focus cannot leave it. */
+export type PopupDismissalOptions = Omit<BaseDismissalOptions, 'closeOnFocusLeave'>
 export type { PopupBehaviorOptions, PopupBehaviorErrorCode } from './overlay/popup/popup.connection.js'
 
 export interface AlertDialogOptions {
@@ -31,7 +32,8 @@ export type AlertDialogAnnounceHandler = NonNullable<AlertDialogOptions['onAnnou
 export type AlertDialogOpenChangeRequestHandler = NonNullable<AlertDialogOptions['onOpenChangeRequest']>
 export type AlertDialogUpdateHandler = NonNullable<AlertDialogOptions['onUpdate']>
 export type AlertDialogBehaviorOptions = PopupBehaviorOptions & { readonly modal: true }
-export interface AlertDialogConnection extends DOMPopupConnection<AlertDialogState, AlertDialogEvent> {
+export interface AlertDialogConnection extends Omit<DOMPopupConnection<AlertDialogState, AlertDialogEvent>, 'syncDismissal'> {
+  syncDismissal(options: PopupDismissalOptions): Result<void>
   syncBehavior(options: AlertDialogBehaviorOptions): Result<void, PopupBehaviorErrorCode>
 }
 export function createAlertDialog(o: AlertDialogOptions): FacadeConnection<AlertDialogConnection> {

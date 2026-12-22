@@ -42,6 +42,8 @@ const parts = createPopupComponents({
       autoFocus: _autoFocus,
       restoreFocus: _restoreFocus,
       trapFocus: _trapFocus,
+      closeOnInteractOutside: _closeOnInteractOutside,
+      closeOnFocusLeave: _closeOnFocusLeave,
       ...tooltipOptions
     } = options
     return createTooltip({ ...tooltipOptions, id: options.root.id } as TooltipOptions)
