@@ -117,6 +117,10 @@ export interface DOMLayerManager {
   ownsOutsidePointer(id: string, event: Event): boolean
   guardsOutsidePointerFocus(id: string, event: PointerEvent): boolean
   getOrder(id: string): number | null
+  /** Painted elements of every open or exiting layer opened from this one, at any depth. */
+  getDescendantElements(id: string): readonly HTMLElement[]
+  /** Called after each committed stack change has finished its closures. */
+  observeLayers(observer: () => void): () => void
   repaintTopLayer(): void
   assertWritable(): void
   subscribePresentation(id: string, listener: DOMLayerPresentationListener): DOMLayerPresentationSubscription
@@ -184,6 +188,9 @@ class ManagedDOMLayers implements DOMLayerManager {
   #hostedPending = 0
   /** Elements each hosted generation paints, bottom first; retained through exit. */
   readonly #painted = new Map<number, readonly HTMLElement[]>()
+  /** An exiting layer has left the stack, so its opener and elements are kept for layer observers. */
+  readonly #exiting = new Map<number, { readonly parentID: string | null; readonly elements: readonly HTMLElement[] }>()
+  readonly #layerObservers = new Set<() => void>()
   /** Elements this manager currently shows in the top layer, in show order. */
   #topLayer: readonly HTMLElement[] = []
   /** Persistent regions painted above hosted layers, in attachment order. */
@@ -600,6 +607,31 @@ class ManagedDOMLayers implements DOMLayerManager {
 
   public getGeneration(id: string): number | undefined { return this.#generations.get(id) }
 
+  public getDescendantElements(id: string): readonly HTMLElement[] {
+    const parents = new Map(this.#state.stack.layers.map(layer => [this.#generations.get(layer.id), layer.parentID]))
+    const owners = new Set([id])
+    const elements: HTMLElement[] = []
+    // Paint order places every layer after the one that opened it.
+    for (const entry of this.#state.presentations) {
+      const exited = this.#exiting.get(entry.generation)
+      const parentID = parents.has(entry.generation) ? parents.get(entry.generation) : exited?.parentID
+      if (parentID === undefined || parentID === null || !owners.has(parentID)) continue
+      owners.add(entry.id)
+      elements.push(...(parents.has(entry.generation) ? this.#activeElements(entry.id) : exited!.elements))
+    }
+    return elements
+  }
+
+  #activeElements(id: string): readonly HTMLElement[] {
+    const surface = this.#surfaces.get(id)
+    return surface === undefined ? [] : paintedElements({ surface, backdrop: this.#close.get(id)?.backdrop })
+  }
+
+  public observeLayers(observer: () => void): () => void {
+    this.#layerObservers.add(observer)
+    return () => { this.#layerObservers.delete(observer) }
+  }
+
   public completeExit(id: string, generation: number): Result<void> {
     this.assertWritable()
     if (this.#presentations.get(generation)?.phase === 'active') return okResult(undefined)
@@ -647,6 +679,15 @@ class ManagedDOMLayers implements DOMLayerManager {
     for (const generation of this.#hosted.keys()) if (!presentations.has(generation)) this.#hosted.delete(generation)
     for (const generation of this.#painted.keys()) if (!presentations.has(generation)) this.#painted.delete(generation)
     this.#retireHostPolicy()
+    // Captured before closures release the surfaces; without an observer nothing needs them.
+    if (this.#layerObservers.size !== 0) {
+      for (const layer of this.#state.stack.layers) {
+        const generation = this.#generations.get(layer.id)
+        if (generation === undefined || presentations.get(generation)?.phase !== 'exiting') continue
+        this.#exiting.set(generation, { parentID: layer.parentID, elements: this.#activeElements(layer.id) })
+      }
+    }
+    for (const generation of this.#exiting.keys()) if (!presentations.has(generation)) this.#exiting.delete(generation)
     this.#state = state
     this.#interactiveLayers = undefined
     this.#projectionRevision = revision
@@ -685,6 +726,11 @@ class ManagedDOMLayers implements DOMLayerManager {
     } finally { this.#notifying = false }
     try { this.#executeClosures(closed, initiatingID, effect) }
     catch (error) { if (!failed) { failed = true; firstError = error } }
+    // After closures, so a closing layer can return focus before it is isolated again.
+    for (const observer of this.#layerObservers) {
+      try { observer() }
+      catch (error) { if (!failed) { failed = true; firstError = error } }
+    }
     if (failed) throw firstError
   }
 

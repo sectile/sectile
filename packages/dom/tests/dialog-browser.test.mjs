@@ -46,6 +46,58 @@ test('retained popup moves preserve only existing focus and retire cancelled or 
   }
 })
 
+test('popups opened from a modal stay interactive when their surfaces live outside it', () => {
+  const window = new Window(), document = window.document
+  const element = (tag, parent) => parent.appendChild(document.createElement(tag))
+  const background = element('main', document.body)
+  const dialogRoot = element('section', document.body)
+  const popoverTrigger = element('button', dialogRoot)
+  const popoverRoot = element('div', element('div', document.body))
+  const selectTrigger = element('button', popoverRoot)
+  const selectPopup = element('div', document.body)
+  const unrelated = element('div', document.body)
+  const interactive = surface => surface.closest('[inert], [aria-hidden="true"]') === null
+  const dialog = createDialog({ root: dialogRoot, defaultOpen: true })
+  const popover = createPopover({ root: popoverRoot, trigger: popoverTrigger, position: false })
+  const select = createSelect({ root: selectTrigger, trigger: selectTrigger, popup: selectPopup, items: ['a'], position: false })
+  const other = createPopover({ root: unrelated, defaultOpen: true, position: false })
+  try {
+    assert.equal(interactive(unrelated), false, 'a layer the modal did not open stays isolated')
+    popover.handleEvent('open')
+    assert.equal(interactive(popoverRoot), true)
+    select.handleEvent('open')
+    assert.equal(interactive(selectPopup), true, 'a grandchild of the modal is allowed')
+    assert.equal(interactive(popoverRoot), true)
+    assert.equal(interactive(background), false)
+    assert.equal(interactive(unrelated), false)
+    popover.handleEvent('close')
+    assert.equal(interactive(selectPopup), false, 'a released descendant returns to isolation')
+    assert.equal(interactive(popoverRoot), false)
+    dialog.handleEvent('close')
+    assert.equal(interactive(background), true)
+    assert.equal(interactive(selectPopup), true)
+  } finally { other.destroy(); select.destroy(); popover.destroy(); dialog.destroy(); window.close() }
+})
+
+test('an exiting descendant of a modal stays reachable until its exit completes', () => {
+  const window = new Window(), document = window.document
+  const dialogRoot = document.body.appendChild(document.createElement('section'))
+  const trigger = dialogRoot.appendChild(document.createElement('button'))
+  const popoverRoot = document.body.appendChild(document.createElement('div'))
+  const dialog = createDialog({ root: dialogRoot, defaultOpen: true })
+  const popover = createPopover({ root: popoverRoot, trigger, position: false, retainExit: true })
+  try {
+    let generation
+    popover.handleEvent('open')
+    popover.subscribeLayerPresentation(value => { generation = value.generation })
+    popover.handleEvent('close')
+    // While it paints its exit the modal leaves it alone; once released it is outside the modal again.
+    assert.equal(popoverRoot.getAttribute('aria-hidden'), null)
+    popover.completeLayerExit(generation)
+    assert.equal(popoverRoot.getAttribute('aria-hidden'), 'true')
+  } finally { popover.destroy(); dialog.destroy(); window.close() }
+})
+
 test('a retained move never retries previously unavailable initial focus over an external owner', () => {
   const window = new Window(), document = window.document
   const root = document.createElement('section'), destination = document.createElement('div'), outside = document.createElement('button')

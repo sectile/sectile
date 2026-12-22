@@ -253,6 +253,7 @@ class DOMPopup<State, Event, Command extends object> implements DOMPopupConnecti
   #behavior: PopupBehaviorOptions
   #closeOnInteractOutside: boolean
   #modalEffects: ModalEffects | undefined
+  #unobserveLayers: (() => void) | undefined
   #initialFocusApplied = false
   #moveFocus: SurfaceMoveFocus | undefined
   #tabDirection: 'forward' | 'backward' = 'forward'
@@ -388,8 +389,7 @@ class DOMPopup<State, Event, Command extends object> implements DOMPopupConnecti
     this.#stopPresentation?.(); this.#stopPresentation = undefined
     let failed = false, failure: unknown
     try { this.#unbindNative() } catch (error) { failed = true; failure = error }
-    try { this.#modalEffects?.release() } catch (error) { if (!failed) { failed = true; failure = error } }
-    this.#modalEffects = undefined
+    try { this.#releaseModalEffects()?.release() } catch (error) { if (!failed) { failed = true; failure = error } }
     try { this.#removeFocusGuards(true) } catch (error) { if (!failed) { failed = true; failure = error } }
     try { this.#isolation.set(true) } catch (error) { if (!failed) { failed = true; failure = error } }
     try { this.#visibility?.setHidden(true) } catch (error) { if (!failed) { failed = true; failure = error } }
@@ -594,8 +594,7 @@ class DOMPopup<State, Event, Command extends object> implements DOMPopupConnecti
     } catch (error) { if (!failed) { failed = true; firstError = error } }
     finally {
       this.#unbindNative()
-      this.#modalEffects?.release()
-      this.#modalEffects = undefined
+      this.#releaseModalEffects()?.release()
       this.#removeFocusGuards(true)
       this.#visibility?.disconnect()
       this.#isolation.release()
@@ -625,8 +624,7 @@ class DOMPopup<State, Event, Command extends object> implements DOMPopupConnecti
       } else if (!open && previous === true) {
         try { this.#layers.close(this.#layerID) }
         finally {
-          const effects = this.#modalEffects
-          this.#modalEffects = undefined
+          const effects = this.#releaseModalEffects()
           this.#removeFocusGuards()
           const restore = this.#behavior.restoreFocus && this.#closeReason !== 'ancestor-closed' && !keepFocus
           const retire = (): void => {
@@ -691,15 +689,31 @@ class DOMPopup<State, Event, Command extends object> implements DOMPopupConnecti
   }
   #syncModalEffects(): void {
     if (this.#suspended || this.#disconnected || !this.#isOpen() || !this.#behavior.modal) {
-      this.#modalEffects?.release(); this.#modalEffects = undefined; return
+      this.#releaseModalEffects()?.release(); return
     }
-    const branches = [
+    if (this.#modalEffects) this.#modalEffects.update(this.#modalBranches())
+    else {
+      this.#modalEffects = acquireModalEffects(this.#options.root, this.#modalBranches(), () => this.getLayerOrder())
+      this.#unobserveLayers = this.#layers.observeLayers(() => {
+        // Once this layer has left the stack, its own release decides the order of isolation and focus return.
+        if (this.getLayerOrder() !== null) this.#modalEffects?.update(this.#modalBranches())
+      })
+    }
+  }
+  #modalBranches(): readonly HTMLElement[] {
+    return [
       ...(this.#options.modalBranches ?? []), ...(this.#behavior.interactOutsideExclusions ?? []),
+      ...this.#layers.getDescendantElements(this.#layerID),
       ...(this.#focusStartGuard === undefined ? [] : [this.#focusStartGuard]),
       ...(this.#focusEndGuard === undefined ? [] : [this.#focusEndGuard]),
     ]
-    if (this.#modalEffects) this.#modalEffects.update(branches)
-    else this.#modalEffects = acquireModalEffects(this.#options.root, branches, () => this.getLayerOrder())
+  }
+  #releaseModalEffects(): ModalEffects | undefined {
+    const effects = this.#modalEffects
+    this.#modalEffects = undefined
+    this.#unobserveLayers?.()
+    this.#unobserveLayers = undefined
+    return effects
   }
 }
 

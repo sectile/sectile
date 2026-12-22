@@ -2731,10 +2731,21 @@
       "rationale": "DOM registries and geometry reads are host-owned projection, lifecycle, or changed-entry measurement work."
     },
     {
+      "detector": "derived-index-construction",
+      "category": "discarded-canonical-index",
+      "path": "packages/dom/src/overlay/layer/manager.ts",
+      "line": 611,
+      "evidence": "new Map(this.#state.stack.layers.map(",
+      "rule": "dom-host-authority",
+      "classification": "reuse",
+      "owner": null,
+      "rationale": "DOM registries and geometry reads are host-owned projection, lifecycle, or changed-entry measurement work."
+    },
+    {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
       "path": "packages/dom/src/overlay/layer/manager.ts",
-      "line": 693,
+      "line": 739,
       "evidence": ".includes(",
       "rule": "dom-host-authority",
       "classification": "reuse",
@@ -2800,7 +2811,7 @@
       "detector": "raw-identity-lookup",
       "category": "raw-full-domain-scan",
       "path": "packages/dom/src/overlay/popup/popup.connection.ts",
-      "line": 309,
+      "line": 310,
       "evidence": ".some(",
       "rule": "dom-host-authority",
       "classification": "reuse",
