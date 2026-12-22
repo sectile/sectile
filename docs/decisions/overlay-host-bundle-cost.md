@@ -57,6 +57,18 @@ The growth is `host/focus-leave.js`, the longer list of tabbable elements and, f
 
 The Opus baseline had not been recorded since before the host step. Its overlay consumer had accumulated the host, open-change request and focus leave steps and passed the recorded size plus 5% ceiling: esbuild raw 187603 to 198921 and gzip 59029 to 62637. It is recorded again, because that code is what the DOM and Vue rows above describe. The tabular and full-namespace Opus consumers grow by the same modules, about 3.5 kB gzip.
 
+## Vue share of the root composable task
+
+The plan limits the Vue share of a family to 1.0 kB gzip above the DOM growth of the same task, and has this task measure and correct the estimate once. Measured against the baseline after the host step, with the request, focus leave, composable and reference changes together:
+
+| Named consumer | DOM growth | Vue growth | Vue share |
+|---|---|---|---|
+| Dialog | 1039 | 1437 | 398 |
+| Popover | 1376 | 1797 | 421 |
+| Tooltip | 404 | 770 | 366 |
+
+The limit stays at 1.0 kB for the later family tasks.
+
 ## Validation
 
 The DOM and Vue baselines were recorded before the change and again after it. `scripts/consumer-bundles/check.mjs` fails a tooltip consumer that retains modality, opening focus, focus return or modal effects. `packages/dom/tests/overlay-host.test.mjs` covers paint order, placement, focus return, dismissal order, the logical parent and resource release.

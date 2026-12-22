@@ -5,6 +5,7 @@ import {
   inject,
   mergeProps,
   onBeforeUnmount,
+  onMounted,
   provide,
   shallowRef,
   type Component,
@@ -26,7 +27,7 @@ import type {
 import { Primitive, renderPrimitive, type PrimitiveAs } from '../primitive.js'
 import { HostPortal, useHostDirection, type HostPortalProps } from '../host-provider.js'
 import { usePresence } from '../presence/presence.js'
-import { useOverlayContent, useOverlayRoot, type OverlayContext, type PopupComponentConfig } from './overlay-root.js'
+import { overlayTriggerAttributes, useOverlayContent, useOverlayRoot, type OverlayContext, type PopupComponentConfig } from './overlay-root.js'
 export type { PopupComponentConfig, PopupConnection, PopupFactoryOptions } from './overlay-root.js'
 
 export interface PopupRootSlotProps {
@@ -51,8 +52,8 @@ export interface PopupRootProps extends PositionOptions {
   readonly disabled?: boolean
   readonly modal?: boolean
   readonly label?: string
-  /** Omit for the compound Description ID; null removes optional description association. */
-  readonly describedBy?: string | null
+  /** Omit to reference the mounted Description part. */
+  readonly describedBy?: string
   readonly initialFocus?: HTMLElement
   readonly autoFocus?: boolean
   readonly restoreFocus?: boolean
@@ -172,18 +173,15 @@ export function createPopupComponents(config: PopupComponentConfig): PopupCompon
           ...(config.role === 'tooltip' && props.asChild ? {} : { type: props.as === 'button' ? 'button' : undefined }),
           // A disabled root disables the trigger; otherwise the caller's or adopted child's own `disabled` stays in effect.
           ...(root.disabled.value ? { disabled: true } : {}),
-          ...(config.role === 'tooltip' ? {} : {
-            'aria-haspopup': root.inline.value ? undefined : 'dialog',
-            'aria-expanded': config.triggerMode === 'click' ? String(root.open.value) : undefined,
-            'aria-controls': root.contentID,
-          }),
-          'data-scope': config.scope, 'data-part': 'trigger', 'data-state': root.open.value ? 'open' : 'closed',
+          ...overlayTriggerAttributes(root.open.value, config.role === 'tooltip' ? undefined
+            : { haspopup: root.inline.value ? undefined : 'dialog', controls: root.controls.value }),
+          'data-scope': config.scope, 'data-part': 'trigger',
         })
         if (!config.describeTrigger) return h(Primitive, { ...attributes, as: props.as, asChild: props.asChild, elementRef }, slots)
         // Project after adoption merges the caller's child attributes; slots are invoked once.
         return h(Primitive, { asChild: true, elementRef }, { default: () => renderPrimitive(props, attributes, slots, adopted => ({
           ...adopted, 'aria-describedby': config.describeTrigger!(typeof adopted['aria-describedby'] === 'string' ? adopted['aria-describedby'] : undefined,
-            root.contentID, root.open.value || !root.unmountOnExit.value),
+            root.contentID, root.controls.value !== undefined),
         })) })
       }
     },
@@ -197,17 +195,25 @@ export function createPopupComponents(config: PopupComponentConfig): PopupCompon
       const { element, present, elementRef } = useOverlayContent(root)
       return (): VNodeChild => {
         if (root.unmountOnExit.value && !present.value) return null
+        const retiring = !root.active.value || (!root.inline.value && !root.open.value && present.value)
+        const labelledBy = root.labelledBy.value, describedBy = root.describedBy.value
         return h(Primitive, mergeProps(attrs, {
           as: props.as, asChild: props.asChild,
           elementRef: (candidate: unknown) => { elementRef(candidate) },
           id: root.contentID, role: root.inline.value ? undefined : config.role, hidden: !root.active.value || !present.value, dir: direction.value,
+          ...(retiring ? { inert: true, 'aria-hidden': 'true' } : {}),
+          'data-placement': root.placement.value,
           style: config.positioned === true && root.position.value
             ? { position: root.strategy.value, visibility: element.value === undefined ? 'hidden' : undefined }
             : undefined,
           'aria-modal': root.inline.value || config.role === 'tooltip' ? undefined : String(root.modal.value),
+          // Without a label, a Title or a Description, what the caller wrote on Content stays in effect.
           ...(config.role === 'tooltip' ? {} : {
-            'aria-label': root.inline.value ? undefined : root.label.value, 'aria-labelledby': root.inline.value || root.label.value !== undefined ? undefined : root.titleID,
-            'aria-describedby': root.inline.value ? undefined : root.describedBy.value,
+            'aria-label': root.inline.value ? undefined : root.label.value,
+            ...(root.inline.value || root.label.value !== undefined ? { 'aria-labelledby': undefined }
+              : labelledBy === undefined ? {} : { 'aria-labelledby': labelledBy }),
+            ...(root.inline.value ? { 'aria-describedby': undefined }
+              : describedBy === undefined ? {} : { 'aria-describedby': describedBy }),
           }),
           'data-presentation': config.inlinePresentation ? root.inline.value ? 'inline' : 'overlay' : undefined,
           'data-scope': config.scope, 'data-part': 'content', 'data-state': root.open.value ? 'open' : 'closed',
@@ -256,6 +262,7 @@ export function createPopupComponents(config: PopupComponentConfig): PopupCompon
         return h(Primitive, mergeProps(attrs, {
           as: props.as, asChild: props.asChild, elementRef: (candidate: unknown) => { const node = candidate instanceof HTMLElement ? candidate : undefined; element.value = node; root.registerElement('overlay', node) }, hidden: !root.active.value || !present.value, 'aria-hidden': 'true',
           ...(exiting || !root.active.value ? { inert: true } : {}),
+          'data-placement': root.placement.value,
           'data-scope': config.scope, 'data-part': 'overlay', 'data-state': root.open.value ? 'open' : 'closed',
           'data-input-method': root.inputMethod.value,
           'data-side': config.directional === true ? root.side.value : undefined,
@@ -280,8 +287,8 @@ export function createPopupComponents(config: PopupComponentConfig): PopupCompon
     },
   })
 
-  const Title = createLabelPart('Title', 'title', (root) => root.titleID)
-  const Description = createLabelPart('Description', 'description', (root) => root.descriptionID)
+  const Title = createLabelPart('Title', 'title')
+  const Description = createLabelPart('Description', 'description')
   const Close = defineComponent({
     name: `Sectile${pascal(config.scope)}Close`, inheritAttrs: false, props: buttonProps,
     setup(props, { attrs, slots }) {
@@ -294,13 +301,17 @@ export function createPopupComponents(config: PopupComponentConfig): PopupCompon
   })
   const Portal = HostPortal
 
-  function createLabelPart(name: string, part: string, id: (root: OverlayContext) => string) {
+  function createLabelPart(name: string, part: 'title' | 'description') {
     return defineComponent({
       name: `Sectile${pascal(config.scope)}${name}`, inheritAttrs: false, props: primitiveProps,
       setup(props, { attrs, slots }) {
         const root = useRoot(name)
+        let release: (() => void) | undefined
+        onMounted(() => { release = root.registerLabel(part) })
+        onBeforeUnmount(() => { release?.() })
         return (): VNodeChild => h(Primitive, mergeProps(attrs, {
-          as: props.as, asChild: props.asChild, id: id(root), 'data-scope': config.scope, 'data-part': part,
+          as: props.as, asChild: props.asChild, id: part === 'title' ? root.titleID : root.descriptionID,
+          'data-scope': config.scope, 'data-part': part,
         }), slots)
       },
     })

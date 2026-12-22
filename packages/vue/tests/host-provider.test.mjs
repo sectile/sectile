@@ -27,7 +27,7 @@ test('HostProvider supplies deterministic IDs and reading direction', async () =
     }),
   }))
 
-  assert.match(html, /aria-controls="sectile-dialog-account-dialog-content"/)
-  assert.match(html, /aria-labelledby="sectile-dialog-account-dialog-title"/)
+  assert.match(html, /id="sectile-dialog-account-dialog-content"/)
+  assert.match(html, /id="sectile-dialog-account-dialog-title"/)
   assert.match(html, /role="dialog"[^>]*dir="rtl"/)
 })

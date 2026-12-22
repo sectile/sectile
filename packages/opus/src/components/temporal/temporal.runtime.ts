@@ -435,7 +435,7 @@ const TimeRangeFieldComposition = /* @__PURE__ */ defineComponent({
       return h(PopoverRoot, {
         ...listeners,
         ...(typeof HTMLElement !== 'undefined' && element instanceof HTMLElement ? { anchor: element } : {}),
-        ref: picker, label, describedBy: null,
+        ref: picker, label,
         ...(props.open === undefined ? {} : { open: props.open }), defaultOpen: props.defaultOpen, disabled: state.disabled,
         closeOnEscape: props.closeOnEscape, closeOnFocusLeave: true,
         'onUpdate:open': value => emit('update:open', value),

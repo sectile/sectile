@@ -1,9 +1,10 @@
 import type { DialogRootProps, DialogRootSlotProps } from '@sectile/vue/dialog'
-const optionalDescription: DialogRootProps = { describedBy: null }
 const externalDescription: DialogRootProps = { describedBy: 'help' }
-// @ts-expect-error Description association is an ID or explicit removal.
+// @ts-expect-error Description association is an ID; without one the mounted Description is referenced.
+const removedDescription: DialogRootProps = { describedBy: null }
+// @ts-expect-error Description association is an ID.
 const invalidDescription: DialogRootProps = { describedBy: false }
-void [optionalDescription, externalDescription, invalidDescription]
+void [externalDescription, removedDescription, invalidDescription]
 import type { AlertDialogRootSlotProps } from '@sectile/vue/alert-dialog'
 import type { DrawerRootSlotProps } from '@sectile/vue/drawer'
 import type { DrawerRootProps, DrawerPresentation } from '@sectile/vue/drawer'

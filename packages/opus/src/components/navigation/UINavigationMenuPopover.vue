@@ -139,7 +139,6 @@ const popoverHandlers = defineComponentHandlers(PopoverRoot, {
     :open="displayed && !!anchorTarget"
     :anchor="anchorTarget"
     :label="active?.label ?? label"
-    :described-by="null"
     :auto-focus="false"
     :restore-focus="false"
     close-on-focus-leave

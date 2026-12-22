@@ -6,6 +6,7 @@ import {
   computed,
   nextTick,
   onBeforeUnmount,
+  onMounted,
   ref,
   shallowRef,
   watch,
@@ -129,7 +130,7 @@ export type OverlayRootProps = { readonly [Key in Exclude<PositionKey, 'position
   readonly disabled: boolean
   readonly modal: boolean
   readonly label?: string | undefined
-  readonly describedBy?: string | null | undefined
+  readonly describedBy?: string | undefined
   readonly initialFocus?: HTMLElement | undefined
   readonly restoreFocusTarget?: HTMLElement | null | undefined
   readonly anchor?: HTMLElement | null | undefined
@@ -168,7 +169,12 @@ export interface OverlayContext {
   readonly modal: ComputedRef<boolean>
   readonly unmountOnExit: ComputedRef<boolean>
   readonly label: ComputedRef<string | undefined>
+  /** The references below are set only while the element they name is mounted, and never during SSR or hydration. */
+  readonly labelledBy: ComputedRef<string | undefined>
   readonly describedBy: ComputedRef<string | undefined>
+  readonly controls: ComputedRef<string | undefined>
+  /** The value every surface and backdrop of the family carries as `data-placement`. */
+  readonly placement: ComputedRef<'free' | 'edge' | 'anchored' | undefined>
   readonly contentID: string
   readonly titleID: string
   readonly descriptionID: string
@@ -176,6 +182,8 @@ export interface OverlayContext {
   readonly position: ComputedRef<boolean>
   readonly strategy: ComputedRef<PositionStrategy>
   registerPresence(part: 'content' | 'overlay', present: ShallowRef<boolean>): () => void
+  /** A mounted Title or Description; the returned disposer releases it. */
+  registerLabel(part: 'title' | 'description'): () => void
   registerElement(part: OverlayElementPart, element?: HTMLElement): void
   activateTrigger(event?: Event): void
   deactivateTrigger(event?: Event): void
@@ -252,7 +260,19 @@ export function useOverlayRoot(config: PopupComponentConfig, props: OverlayRootP
   const contentID = `sectile-${config.scope}-${id}-content`
   const titleID = `sectile-${config.scope}-${id}-title`
   const descriptionID = `sectile-${config.scope}-${id}-description`
-  const describedBy = computed(() => props.describedBy === undefined ? descriptionID : props.describedBy ?? undefined)
+  const labelParts = { title: shallowRef(0), description: shallowRef(0) }
+  const registerLabel = (part: 'title' | 'description'): (() => void) => {
+    labelParts[part].value += 1
+    return () => { labelParts[part].value -= 1 }
+  }
+  // Every child has mounted or hydrated by now, so references added from here on cannot cause a mismatch.
+  const mounted = shallowRef(false)
+  onMounted(() => { mounted.value = true })
+  const controls = computed(() => mounted.value && content.value !== undefined ? contentID : undefined)
+  const labelledBy = computed(() => props.label === undefined && labelParts.title.value > 0 ? titleID : undefined)
+  const describedBy = computed(() => props.describedBy ?? (labelParts.description.value > 0 ? descriptionID : undefined))
+  const placementName = computed(() => inline.value ? undefined
+    : config.directional === true ? 'edge' : config.positioned === true ? 'anchored' : 'free')
   const open = computed(() => localOpen.value)
   const disabled = computed(() => props.disabled)
   const modal = computed(() => props.modal)
@@ -357,7 +377,8 @@ export function useOverlayRoot(config: PopupComponentConfig, props: OverlayRootP
       ...(controlled ? { open: props.open as boolean } : { defaultOpen: localOpen.value }),
       disabled: props.disabled,
       modal: props.modal,
-      ...(props.label === undefined ? { labelledBy: titleID } : { label: props.label }),
+      ...(props.label === undefined ? {} : { label: props.label }),
+      ...(labelledBy.value === undefined ? {} : { labelledBy: labelledBy.value }),
       ...(describedBy.value === undefined ? {} : { describedBy: describedBy.value }),
       ...(props.initialFocus === undefined ? {} : { initialFocus: props.initialFocus }),
       autoFocus: preserveFocusLifecycle ? false : props.autoFocus,
@@ -495,7 +516,8 @@ export function useOverlayRoot(config: PopupComponentConfig, props: OverlayRootP
     proposeOpen(false, { ...triggerCause(event), reason: 'trigger' })
   }
   watch([
-    () => props.open, () => props.modal, () => props.label, () => props.initialFocus, () => props.autoFocus, () => props.describedBy,
+    () => props.open, () => props.modal, () => props.label, () => props.initialFocus, () => props.autoFocus, () => describedBy.value,
+    () => labelledBy.value,
     () => props.restoreFocus, () => props.trapFocus, () => props.interactOutsideExclusions, () => props.disabled, () => props.restoreFocusTarget,
   ], (_values, previousValues) => {
     validatePlacement()
@@ -510,7 +532,7 @@ export function useOverlayRoot(config: PopupComponentConfig, props: OverlayRootP
     // Apply the current render's behavior before accepting its open/close transition.
     if (current && config.role !== 'tooltip') unwrap(current.syncBehavior({
       modal: props.modal, autoFocus: props.autoFocus, restoreFocus: props.restoreFocus, trapFocus: props.trapFocus,
-      label: props.label, labelledBy: props.label === undefined ? titleID : undefined, describedBy: describedBy.value,
+      label: props.label, labelledBy: labelledBy.value, describedBy: describedBy.value,
       initialFocus: props.initialFocus, interactOutsideExclusions: props.interactOutsideExclusions,
       restoreFocusTarget: restoreFocusTarget() ?? null,
     }))
@@ -582,8 +604,8 @@ export function useOverlayRoot(config: PopupComponentConfig, props: OverlayRootP
   })
   return {
     context: {
-      active, open, inline, presentation, inputMethod, disabled, modal, unmountOnExit, label, describedBy, contentID, titleID, descriptionID, side, position, strategy,
-      registerPresence, registerElement, activateTrigger, deactivateTrigger,
+      active, open, inline, presentation, inputMethod, disabled, modal, unmountOnExit, label, labelledBy, describedBy, controls, contentID, titleID, descriptionID, side, position, strategy,
+      placement: placementName, registerPresence, registerLabel, registerElement, activateTrigger, deactivateTrigger,
       close: (event) => { requestClose({ inputMethod: popupInputMethod(event), reason: 'close-button', event }) },
       refresh: () => { connection.value?.refresh() },
     },
@@ -620,6 +642,22 @@ export function useOverlayContent(root: OverlayContext): OverlayContent {
       element.value = node
       root.registerElement('content', node)
     },
+  }
+}
+
+/**
+ * The attributes of an overlay trigger. A description-only trigger (tooltip) passes no popup; `controls` is the
+ * id of the mounted surface or inner list.
+ */
+export function overlayTriggerAttributes(
+  open: boolean,
+  popup?: { readonly haspopup: 'dialog' | 'listbox' | 'menu' | 'tree' | 'grid' | undefined; readonly controls: string | undefined },
+): Record<string, string | undefined> {
+  return {
+    ...(popup === undefined ? {} : {
+      'aria-haspopup': popup.haspopup, 'aria-expanded': String(open), 'aria-controls': popup.controls,
+    }),
+    'data-state': open ? 'open' : 'closed',
   }
 }
 

@@ -304,8 +304,9 @@ test('a composed dialog keeps its accessible heading and description outside the
     return false
   }
 
-  for (const [attribute, text] of [['aria-labelledby', 'Review activity'], ['aria-describedby', 'Inspect the recent changes']]) {
-    const target = elements.find(({ attrs }) => attrs.get('id') === dialog.attrs.get(attribute))
+  // The dialog references these parts after mount; the server renders them with the ids it will use.
+  for (const [part, text] of [['title', 'Review activity'], ['description', 'Inspect the recent changes']]) {
+    const target = elements.find(({ attrs }) => attrs.get('data-part') === part && attrs.has('id'))
     assert.equal(target?.text, text)
     assert.equal(insideViewport(target), false)
   }

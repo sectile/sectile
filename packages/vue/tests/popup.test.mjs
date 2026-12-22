@@ -42,14 +42,15 @@ test('Vue dialog links persistent compound parts with native dialog semantics', 
   assert.match(html, /aria-haspopup="dialog"/)
   assert.match(html, /role="dialog"/)
   assert.match(html, /aria-modal="true"/)
-  assert.match(html, /aria-labelledby="sectile-dialog-[^"]+-title"/)
+  assert.doesNotMatch(html, /aria-(?:controls|labelledby|describedby)=/, 'references are added after mount')
+  assert.match(html, /data-placement="free"/)
   assert.match(html, /data-part="close"/)
 })
 
 test('Vue dialog uses an explicit accessible label without a dangling title reference', async () => {
   let closed = 0
   const html = await renderToString(createSSRApp({
-    render: () => h(DialogRoot, { defaultOpen: true, label: 'Preferences', describedBy: null, onAfterClose() { closed++ } }, {
+    render: () => h(DialogRoot, { defaultOpen: true, label: 'Preferences', onAfterClose() { closed++ } }, {
       default: () => h(DialogContent, null, { default: () => 'Settings' }),
     }),
   }))
@@ -118,7 +119,7 @@ test('Vue alert dialog and tooltip preserve their distinct native roles', async 
   }))
   assert.match(alert, /role="alertdialog"/)
   assert.match(tooltip, /role="tooltip"/)
-  assert.match(tooltip, /aria-describedby="sectile-tooltip-[^"]+-content"/)
+  assert.doesNotMatch(tooltip, /aria-describedby=/)
   assert.match(tooltip, /data-part="arrow"/)
 })
 
@@ -127,7 +128,7 @@ test('Tooltip SSR composes caller descriptions without inventing dialog title or
     h(TooltipTrigger, { 'aria-describedby': 'caller-help' }, { default: () => 'Details' }),
     h(TooltipContent, null, { default: () => 'Extra details' }),
   ] }) }))
-  assert.match(html, /aria-describedby="caller-help sectile-tooltip-[^"]+-content"/u)
+  assert.match(html, /aria-describedby="caller-help"/u, 'the content reference is added after mount')
   const content = html.match(/<[^>]+role="tooltip"[^>]*>/u)?.[0]
   assert.ok(content); assert.doesNotMatch(content, /aria-labelledby|aria-describedby/u)
   const closed = await renderToString(createSSRApp({ render: () => h(TooltipRoot, { unmountOnExit: true }, { default: () => [
@@ -141,7 +142,7 @@ test('Tooltip SSR composes caller descriptions without inventing dialog title or
     }, 'Details') } }),
     h(TooltipContent, null, { default: () => 'Extra details' }),
   ] }) }))
-  assert.equal(renders, 1); assert.match(adopted, /aria-describedby="child-help sectile-tooltip-/u)
+  assert.equal(renders, 1); assert.match(adopted, /aria-describedby="child-help"/u)
   const trigger = adopted.match(/<button[^>]*>/u)[0]
   assert.match(trigger, /type="submit"/u); assert.match(trigger, / disabled/u)
   assert.match(trigger, /aria-haspopup="menu"/u); assert.match(trigger, /aria-expanded="false"/u); assert.match(trigger, /aria-controls="menu-panel"/u)

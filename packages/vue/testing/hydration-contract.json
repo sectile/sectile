@@ -37,6 +37,11 @@
       "evidence": "tests/hydration.dom.test.mjs"
     },
     {
+      "id": "HYD-11",
+      "contract": "default-open overlays render no element references on the server or first client render and add them after mount",
+      "evidence": "tests/hydration.dom.test.mjs"
+    },
+    {
       "id": "HYD-09",
       "contract": "Composite fields preserve declarative group labels and native submission metadata through SSR hydration and field-default overrides",
       "evidence": "tests/form.dom.test.mjs"

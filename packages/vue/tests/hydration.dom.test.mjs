@@ -19,10 +19,10 @@ Object.assign(globalThis, {
   getComputedStyle: browserWindow.getComputedStyle.bind(browserWindow),
 })
 
-const { createSSRApp, h, nextTick } = await import('vue')
+const { createSSRApp, defineComponent, h, nextTick } = await import('vue')
 const { renderToString } = await import('@vue/server-renderer')
 const { DisclosureContent, DisclosureRoot, DisclosureTrigger } = await import('../.verification-dist/disclosure.js')
-const { DialogContent, DialogRoot, DialogTrigger } = await import('../.verification-dist/overlay/dialog.js')
+const { DialogContent, DialogDescription, DialogRoot, DialogTitle, DialogTrigger } = await import('../.verification-dist/overlay/dialog.js')
 const { PinInputInput, PinInputRoot } = await import('../.verification-dist/pin-input.js')
 const { FormField, FormFieldSelector, FormRoot, FormSelector, FormSummary } = await import('../.verification-dist/form.js')
 const { TextField } = await import('../.verification-dist/text.js')
@@ -98,6 +98,40 @@ test('[HYD-04] conditional popup presence hydrates both initial variants', async
       rendered.host.remove()
     }
   }
+})
+
+test('[HYD-11] default-open overlay references are added after mount', async () => {
+  const view = defineComponent({
+    render: () => h(DialogRoot, { defaultOpen: true }, {
+      default: () => [
+        h(DialogContent, null, { default: () => [
+          h(DialogTitle, null, { default: () => 'Title' }),
+          h(DialogDescription, null, { default: () => 'Description' }),
+        ] }),
+        h(DialogTrigger, null, { default: () => 'Open' }),
+      ],
+    }),
+  })
+  const markup = await renderToString(createSSRApp(view))
+  assert.doesNotMatch(markup, /aria-(?:controls|labelledby|describedby)=/)
+  assert.match(markup, /data-placement="free"/)
+
+  const warnings = []
+  const host = document.createElement('div')
+  host.innerHTML = markup
+  document.body.append(host)
+  const app = createSSRApp(view)
+  app.config.warnHandler = (message) => { warnings.push(message) }
+  app.mount(host)
+  await nextTick()
+  await nextTick()
+  const content = host.querySelector('[data-part="content"]')
+  assert.equal(host.querySelector('[data-part="trigger"]').getAttribute('aria-controls'), content.id)
+  assert.equal(content.getAttribute('aria-labelledby'), host.querySelector('[data-part="title"]').id)
+  assert.equal(content.getAttribute('aria-describedby'), host.querySelector('[data-part="description"]').id)
+  assert.deepEqual(warnings, [])
+  app.unmount()
+  host.remove()
 })
 
 test('[HYD-05] hidden form controls preserve SSR hydration and submission state', async () => {
