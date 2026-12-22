@@ -12,6 +12,8 @@ import {
   type RectSide,
 } from '@sectile/core/geometry'
 import { acquireConcealment, type ConcealmentLease } from './concealment.js'
+import { discoverReferenceClips, establishesFixedContainingBlock, initialStyle, measureAnchorVisibility,
+  type AnchorVisibility, type ReferenceClip } from './anchor-measurement.js'
 
 /** The one distance a popup opens from its anchor unless a caller names another. */
 const defaultSideOffset = 8
@@ -24,7 +26,6 @@ export interface PositionEngineCapabilities {
   readonly anchorName: boolean
   readonly positionAnchor: boolean
   readonly positionArea: boolean
-  readonly positionVisibility: boolean
   readonly anchorGeometry: boolean
 }
 
@@ -52,6 +53,8 @@ export interface PositionEngineOptions {
   readonly onLayout?: (layout: AnchoredLayout) => void
   /** Completion notification without requesting measured layout observables. */
   readonly onPositioned?: (() => void) | undefined
+  /** Measures the anchor on each update and reports it. Without it or `hideWhenDetached`, nothing is measured. */
+  readonly onAnchorVisibility?: ((visibility: AnchorVisibility) => void) | undefined
 }
 
 export interface PositionEngineDiagnostics {
@@ -119,12 +122,6 @@ interface DiscoveredAncestors {
   readonly sources: readonly Element[]
 }
 
-interface ReferenceClip {
-  readonly element: Element
-  readonly x: boolean
-  readonly y: boolean
-}
-
 interface OwnedValue {
   readonly previous: string | null
   applied: string
@@ -146,13 +143,15 @@ interface Measurement {
     readonly scaleY: number
   } | null
   readonly detached: boolean
-  readonly referenceHidden: boolean | undefined
+  /** The anchor left the document or has no box, so the last projection is the only place left for the root. */
+  readonly unplaceable: boolean
+  /** Undefined when nothing asks for it. */
+  readonly anchor: AnchorVisibility | undefined
 }
 
 const scrollSources = new WeakMap<EventTarget, SourceEntry>()
 const resizeSources = new WeakMap<EventTarget, SourceEntry>()
 const registry = { physicalListeners: 0, callbacks: 0, dispatches: 0, affectedDispatches: 0 }
-const cssAnchorVisibility = 'anchor-valid anchor-visible'
 let anchorSequence = 0
 
 export function detectPositionEngineCapabilities(view: Window): PositionEngineCapabilities {
@@ -162,7 +161,6 @@ export function detectPositionEngineCapabilities(view: Window): PositionEngineCa
     anchorName: supports('anchor-name', '--sectile-probe'),
     positionAnchor: supports('position-anchor', '--sectile-probe'),
     positionArea: supports('position-area', 'bottom'),
-    positionVisibility: supports('position-visibility', cssAnchorVisibility),
     anchorGeometry: supports('width', 'anchor-size(width)')
       && supports('height', 'anchor-size(height)')
       && supports('max-width', 'max(0px, calc(100% - 8px))')
@@ -198,9 +196,10 @@ function selectResolvedPositionRoute(options: ResolvedPositionEngineOptions): Po
     && capabilities.anchorGeometry
     && capabilities.positionAnchor
     && capabilities.positionArea
-    && (!(options.hideWhenDetached ?? false) || capabilities.positionVisibility)
   const semantic = (options.collisionBoundary === undefined || options.collisionBoundary === 'viewport')
     && options.arrow === undefined
+    // Only the measured route can tell whether the anchor is in view.
+    && !measuresAnchor(options)
     && !options.flip && !options.shift
     && options.tracking !== 'animation-frame'
     && options.requiresLayoutObservables !== true
@@ -276,7 +275,9 @@ export function createPositionEngine(
   const disposers: (() => void)[] = []
   const ancestorSubscriptions = new Map<EventTarget, () => void>()
   let clippingAncestors: readonly Element[] = Object.freeze([])
-  const trackReferenceVisibility = options.hideWhenDetached === true && options.anchorRect === undefined && options.measureAnchorRect === undefined
+  const trackAnchor = measuresAnchor(options)
+  let staleAncestors = false
+  let placed = false
   let referenceClippingAncestors: readonly ReferenceClip[] = Object.freeze([])
   let fixedBlock: Element | null = null
   let hasScaleBasis = false
@@ -333,8 +334,9 @@ export function createPositionEngine(
         diagnostics.staleUpdates += 1
         return
       }
-      updateJavaScript()
-      if (connected && options.tracking === 'animation-frame') schedule()
+      // A listener of this update may throw; tracking goes on.
+      try { updateJavaScript() }
+      finally { if (connected && options.tracking === 'animation-frame') schedule() }
     }
     if (typeof view.requestAnimationFrame === 'function') {
       frameKind = 'raf'
@@ -352,10 +354,20 @@ export function createPositionEngine(
       setJavaScriptPositioning()
     }
     // Showing or hiding the root changes its containing block and clipping chain.
-    if (inTopLayer(options.root) !== topLayer) discover()
+    if (staleAncestors) {
+      discover()
+      observeReferencePaint()
+    } else if (inTopLayer(options.root) !== topLayer) discover()
     const measurement = measure(options, clippingAncestors, referenceClippingAncestors, fixedBlock, hasScaleBasis, topLayer, diagnostics)
     if (measurement === null) {
       conceal(true)
+      return
+    }
+    // An anchor without a box would move the root to the corner of the page; it stays where it was.
+    if (measurement.unplaceable && placed) {
+      conceal(options.hideWhenDetached === true)
+      if (measurement.anchor !== undefined) writeData(ownedData, options.root, 'anchorHidden', 'true', diagnostics)
+      report(measurement.anchor)
       return
     }
     const layout = solveAnchoredLayout({
@@ -374,10 +386,17 @@ export function createPositionEngine(
     diagnostics.candidateCount += layout.candidateCount
     const hidden = projectJavaScript(options, layout, measurement, topLayer, ownedStyles, ownedData, diagnostics)
     conceal(options.hideWhenDetached === true && hidden)
+    placed ||= !measurement.unplaceable
     diagnostics.completedUpdates += 1
     if (firstPositioned !== undefined) notifyFirstPositioned(firstPositioned)
     options.onLayout?.(layout)
     options.onPositioned?.()
+    report(measurement.anchor)
+  }
+
+  // Last in an update: the listener may close the popup and disconnect this engine.
+  const report = (anchor: AnchorVisibility | undefined): void => {
+    if (connected && anchor !== undefined) options.onAnchorVisibility?.(anchor)
   }
 
   const reconcileAncestors = (ancestors: DiscoveredAncestors): void => {
@@ -413,13 +432,15 @@ export function createPositionEngine(
     if (referencePaintObserver === undefined) return
     referencePaintObserver.disconnect()
     for (let current: Element | null = options.reference; current !== null; current = parentElement(current)) {
-      referencePaintObserver.observe(current, { attributeFilter: ['class', 'style', 'hidden'] })
+      // Each ancestor also reports the removal or move of the child that holds the reference.
+      referencePaintObserver.observe(current, { attributeFilter: ['class', 'style', 'hidden'], childList: current !== options.reference })
     }
   }
 
   const discover = (): void => {
+    staleAncestors = false
     diagnostics.discoveryRuns += 1
-    reconcileAncestors(discoverOverflowAncestors(options.reference, options.root, view, trackReferenceVisibility, inTopLayer(options.root)))
+    reconcileAncestors(discoverOverflowAncestors(options.reference, options.root, view, trackAnchor, inTopLayer(options.root)))
   }
 
   const connect = (): void => {
@@ -479,10 +500,13 @@ export function createPositionEngine(
       layoutObserver.observe(options.reference)
       diagnostics.layoutObservers = 1
     }
-    if (trackReferenceVisibility && options.tracking !== 'animation-frame' && typeof view.MutationObserver === 'function') {
-      referencePaintObserver = new view.MutationObserver(() => {
-        if (!connected) return
-        discover()
+    if (trackAnchor && options.tracking !== 'animation-frame' && typeof view.MutationObserver === 'function') {
+      referencePaintObserver = new view.MutationObserver((records) => {
+        // A sibling coming or going changes nothing about the reference.
+        if (!connected || !records.some((record) => record.type !== 'childList'
+          || Array.from(record.removedNodes).some((node) => node.contains(options.reference)))) return
+        // Discovery waits for the frame, where a same-task reorder has already put the reference back.
+        staleAncestors = true
         schedule()
       })
       observeReferencePaint()
@@ -626,10 +650,9 @@ function subscribeSource(target: EventTarget, type: 'scroll' | 'resize', callbac
   }
 }
 
-function discoverOverflowAncestors(reference: Element, root: Element, view: Window, trackReferenceVisibility: boolean,
+function discoverOverflowAncestors(reference: Element, root: Element, view: Window, trackAnchor: boolean,
   topLayer: boolean): DiscoveredAncestors {
   const clipping: Element[] = []
-  const referenceClipping: ReferenceClip[] = []
   const sources: Element[] = []
   const clippingSeen = new Set<Element>()
   const sourceSeen = new Set<Element>()
@@ -655,15 +678,13 @@ function discoverOverflowAncestors(reference: Element, root: Element, view: Wind
           clippingSeen.add(current)
           clipping.push(current)
         }
-        if (!clipsRoot && trackReferenceVisibility) {
-          referenceClipping.push({ element: current,
-            x: overflowValue(style.overflowX || style.overflow), y: overflowValue(style.overflowY || style.overflow) })
-        }
       }
       current = parentElement(current)
     }
   }
-  return Object.freeze({ topLayer, clipping: Object.freeze(clipping), referenceClipping: Object.freeze(referenceClipping),
+  // What clips the anchor follows its containing blocks, unlike what moves it.
+  return Object.freeze({ topLayer, clipping: Object.freeze(clipping),
+    referenceClipping: trackAnchor ? discoverReferenceClips(reference, view) : Object.freeze([]),
     fixedBlock, hasScaleBasis, sources: Object.freeze(sources) })
 }
 
@@ -673,10 +694,6 @@ function clipsOrScrolls(style: CSSStyleDeclaration): boolean {
 
 function overflowValue(value: string): boolean {
   return value === 'auto' || value === 'scroll' || value === 'overlay' || value === 'hidden' || value === 'clip'
-}
-
-function initialStyle(value: string | undefined, initial: string): boolean {
-  return value === undefined || value === '' || value === initial
 }
 
 // Initial ancestor styles preserve the viewport containing block. A plain BODY
@@ -689,15 +706,11 @@ function initialContainingBlockStyle(style: CSSStyleDeclaration, allowPositioned
     && initialStyle(style.contentVisibility, 'visible') && initialStyle(style.containerType, 'normal')
 }
 
-function establishesFixedContainingBlock(style: CSSStyleDeclaration): boolean {
-  return !initialStyle(style.transform, 'none') || !initialStyle(style.translate, 'none')
-    || !initialStyle(style.rotate, 'none') || !initialStyle(style.scale, 'none')
-    || !initialStyle(style.perspective, 'none') || !initialStyle(style.filter, 'none')
-    || !initialStyle(style.backdropFilter, 'none') || /\b(layout|paint|content|strict)\b/u.test(style.contain)
-    || style.contentVisibility === 'auto' || /\b(transform|translate|rotate|scale|perspective|filter|backdrop-filter|contain)\b/u.test(style.willChange)
+function measuresAnchor(options: PositionEngineOptions): boolean {
+  return options.onAnchorVisibility !== undefined || options.hideWhenDetached === true
 }
 
-function measure(options: PositionEngineOptions, ancestors: readonly Element[], referenceAncestors: readonly ReferenceClip[],
+function measure(options: PositionEngineOptions, ancestors: readonly Element[], referenceClips: readonly ReferenceClip[],
   fixedBlock: Element | null, hasScaleBasis: boolean, topLayer: boolean, diagnostics: MutableDiagnostics): Measurement | null {
   const view = options.root.ownerDocument.defaultView!
   const dynamic = options.measureAnchorRect
@@ -707,11 +720,8 @@ function measure(options: PositionEngineOptions, ancestors: readonly Element[], 
   if (referenceRect === undefined) return null
   const floatingRect = rect(options.root.getBoundingClientRect())
   const collisionElement = options.collisionBoundary === 'viewport' ? undefined : options.collisionBoundary
-  const measureReferenceVisibility = options.hideWhenDetached === true && dynamic === undefined && options.anchorRect === undefined
-  const viewport = collisionElement === undefined || measureReferenceVisibility ? viewportRect(options.root.ownerDocument, view) : undefined
-  let boundary = collisionElement === undefined ? viewport! : rect(collisionElement.getBoundingClientRect())
+  let boundary = collisionElement === undefined ? viewportRect(options.root.ownerDocument, view) : rect(collisionElement.getBoundingClientRect())
   diagnostics.measurementReads += options.anchorRect === undefined && dynamic === undefined ? 3 : 2
-  if (collisionElement !== undefined && measureReferenceVisibility) diagnostics.measurementReads += 1
   for (const ancestor of ancestors) {
     const clipped = intersectRects(boundary, rect(ancestor.getBoundingClientRect()))
     diagnostics.measurementReads += 1
@@ -767,24 +777,17 @@ function measure(options: PositionEngineOptions, ancestors: readonly Element[], 
     }
   }
   const detached = !options.reference.isConnected || !options.root.isConnected
-  let referenceHidden: boolean | undefined
-  if (!detached && measureReferenceVisibility) {
-    const style = view.getComputedStyle(options.reference)
-    diagnostics.measurementReads += 1
-    referenceHidden = style.visibility === 'hidden' || style.visibility === 'collapse' || style.display === 'none'
-    let visible = intersectRects(referenceRect, viewport!)
-    for (const ancestor of referenceAncestors) {
-      if (referenceHidden || visible === null) break
-      const bounds = rect(ancestor.element.getBoundingClientRect())
-      visible = intersectRects(visible, {
-        x: ancestor.x ? bounds.x : visible.x,
-        y: ancestor.y ? bounds.y : visible.y,
-        width: ancestor.x ? bounds.width : visible.width,
-        height: ancestor.y ? bounds.height : visible.height,
-      })
-      diagnostics.measurementReads += 1
-    }
-    referenceHidden ||= visible === null || visible.width === 0 || visible.height === 0
+  // A box that reads as all zero may be no box at all; ordinary updates add no read for this.
+  const unplaceable = !options.reference.isConnected || options.anchorRect === undefined && dynamic === undefined
+    && referenceRect.width === 0 && referenceRect.height === 0 && referenceRect.x === 0 && referenceRect.y === 0
+    && options.reference.getClientRects().length === 0
+  let anchor: AnchorVisibility | undefined
+  if (measuresAnchor(options) && options.root.isConnected) {
+    // A rectangle the caller gives places the root; visibility is that of the reference element.
+    const measured = measureAnchorVisibility(options.reference, referenceClips,
+      options.anchorRect === undefined && dynamic === undefined ? referenceRect : undefined)
+    diagnostics.measurementReads += measured.reads
+    anchor = measured.visibility
   }
   return Object.freeze({
     reference: referenceRect,
@@ -794,7 +797,8 @@ function measure(options: PositionEngineOptions, ancestors: readonly Element[], 
     cornerRadius,
     offsetParent,
     detached,
-    referenceHidden,
+    unplaceable,
+    anchor,
   })
 }
 
@@ -819,7 +823,7 @@ function projectJavaScript(
     x = (x - measurement.offsetParent.rect.x) / scaleX + measurement.offsetParent.scrollLeft - measurement.offsetParent.clientLeft
     y = (y - measurement.offsetParent.rect.y) / scaleY + measurement.offsetParent.scrollTop - measurement.offsetParent.clientTop
   }
-  const hidden = measurement.detached || (measurement.referenceHidden ?? layout.referenceHidden)
+  const hidden = measurement.detached || measurement.anchor !== undefined && measurement.anchor !== 'visible'
   writeStyle(styles, options.root, 'position', options.strategy ?? 'absolute', diagnostics)
   writeStyle(styles, options.root, 'left', `${x}px`, diagnostics)
   writeStyle(styles, options.root, 'top', `${y}px`, diagnostics)
@@ -831,7 +835,8 @@ function projectJavaScript(
   writeData(data, options.root, 'positionRoute', 'javascript', diagnostics)
   writeData(data, options.root, 'side', layout.side, diagnostics)
   writeData(data, options.root, 'align', layout.align, diagnostics)
-  writeData(data, options.root, 'referenceHidden', String(hidden), diagnostics)
+  // Reports the anchor, and is absent when nothing measures it.
+  if (measurement.anchor !== undefined) writeData(data, options.root, 'anchorHidden', String(measurement.anchor !== 'visible'), diagnostics)
   if (options.arrow !== undefined) {
     writeStyle(styles, options.arrow, 'position', 'absolute', diagnostics)
     writeData(data, options.arrow, 'side', layout.side, diagnostics)
@@ -875,7 +880,8 @@ function projectCSS(
   const crossTranslate = align === 'start' ? '0%' : align === 'center' ? '-50%' : '-100%'
   writeStyle(styles, options.root, 'translate', vertical ? `${crossTranslate} 0%` : `0% ${crossTranslate}`, diagnostics)
   writeStyle(styles, options.root, 'position-try-fallbacks', '', diagnostics)
-  writeStyle(styles, options.root, 'position-visibility', (options.hideWhenDetached ?? false) ? cssAnchorVisibility : '', diagnostics)
+  // This route measures nothing, so the browser's own hiding of an out-of-view anchor is turned off.
+  writeStyle(styles, options.root, 'position-visibility', 'always', diagnostics)
   // Zeroed margins precede the side margin so the offset wins.
   projectTopLayerInsets(styles, options.root, topLayer, cssTopLayerInsets, diagnostics)
   writeStyle(styles, options.root, sideMargin(side), `${options.sideOffset ?? defaultSideOffset}px`, diagnostics)
@@ -894,7 +900,6 @@ function projectCSS(
   writeData(data, options.root, 'positionRoute', 'css-anchor', diagnostics)
   writeData(data, options.root, 'side', side, diagnostics)
   writeData(data, options.root, 'align', align, diagnostics)
-  writeData(data, options.root, 'referenceHidden', 'false', diagnostics)
 }
 
 // The UA [popover] rule sets `inset: 0` and `margin: auto`; a shown root must

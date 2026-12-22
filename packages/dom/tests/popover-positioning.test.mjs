@@ -983,7 +983,7 @@ test('DOM positioning keeps a popup visible by default when neither side can fit
   })
   engine.connect()
   fixture.frames.flush()
-  assert.equal(fixture.root.dataset.referenceHidden, 'true')
+  assert.equal(fixture.root.dataset.anchorHidden, undefined, 'nothing measures the anchor')
   assert.equal(fixture.root.style.visibility, '')
   assert.ok(fixture.root.dataset.side === 'bottom' || fixture.root.dataset.side === 'top')
   engine.disconnect()
@@ -1001,9 +1001,10 @@ test('DOM positioning hides a detached popup only when explicitly requested', ()
     collisionBoundary: fixture.boundary,
     hideWhenDetached: true,
   })
+  stubViewport(fixture)
   engine.connect()
   fixture.frames.flush()
-  assert.equal(fixture.root.dataset.referenceHidden, 'true')
+  assert.equal(fixture.root.dataset.anchorHidden, 'true')
   assert.equal(fixture.root.style.visibility, 'hidden')
   engine.disconnect()
   fixture.close()
@@ -1037,10 +1038,11 @@ test('reference clipping is independent of the floating collision boundary', () 
     root: fixture.root, reference: fixture.reference, collisionBoundary: fixture.boundary,
     hideWhenDetached: true, tracking: 'animation-frame',
   })
+  stubViewport(fixture)
   try {
     engine.connect()
     fixture.frames.flush()
-    assert.equal(fixture.root.dataset.referenceHidden, 'false', 'partial clipping preserves visibility')
+    assert.equal(fixture.root.dataset.anchorHidden, 'false', 'partial clipping preserves visibility')
     setRect(fixture.reference, { x: 80, y: 181, width: 40, height: 20 })
     fixture.frames.flush()
     assert.equal(fixture.root.style.visibility, 'hidden')
@@ -1086,6 +1088,115 @@ test('absolute positioning separates a plain body sentinel from containing-block
       fixture.close()
     }
   }
+})
+
+/** happy-dom lays nothing out, so the layout viewport has to be given. */
+function stubViewport(fixture, width = 400, height = 400) {
+  Object.defineProperties(fixture.window.document.documentElement, {
+    clientWidth: { configurable: true, value: width }, clientHeight: { configurable: true, value: height },
+  })
+}
+
+test('the anchor is visible while part of it is inside the layout viewport and its clipping ancestors', () => {
+  const fixture = createPositionFixture(), document = fixture.window.document
+  const reports = []
+  stubViewport(fixture, 300, 300)
+  const clip = document.createElement('div'), wrapper = document.createElement('div')
+  clip.style.overflow = 'hidden'
+  document.body.append(clip)
+  clip.append(wrapper)
+  wrapper.append(fixture.reference)
+  setRect(clip, { x: 0, y: 0, width: 100, height: 100 })
+  const engine = createPositionEngine({ root: fixture.root, reference: fixture.reference,
+    onAnchorVisibility: (value) => reports.push(value) })
+  const at = (rect) => {
+    setRect(fixture.reference, rect)
+    fixture.window.dispatchEvent(new fixture.window.Event('scroll'))
+    fixture.frames.flush()
+    return reports.at(-1)
+  }
+  try {
+    assert.equal(engine.route, 'javascript')
+    engine.connect()
+    assert.equal(at({ x: 99, y: 10, width: 10, height: 10 }), 'visible', 'partly clipped')
+    assert.equal(at({ x: 100, y: 10, width: 10, height: 10 }), 'hidden', 'touching the edge from outside')
+    assert.equal(at({ x: 100, y: 100, width: 0, height: 0 }), 'visible', 'a point on the edge')
+    assert.equal(at({ x: 101, y: 10, width: 0, height: 0 }), 'hidden', 'a point outside')
+    assert.equal(at({ x: 10, y: 10, width: 10, height: 10 }), 'visible')
+    assert.equal(fixture.root.style.visibility, '', 'the engine leaves the policy to its owner')
+
+    const before = engine.diagnostics().measurementReads
+    at({ x: 10, y: 10, width: 10, height: 10 })
+    const measured = engine.diagnostics().measurementReads - before
+    fixture.reference.getClientRects = () => []
+    assert.equal(at({ x: 10, y: 10, width: 10, height: 10 }), 'hidden', 'no box')
+    delete fixture.reference.getClientRects
+    fixture.reference.style.visibility = 'hidden'
+    assert.equal(at({ x: 10, y: 10, width: 10, height: 10 }), 'hidden', 'computed visibility')
+    fixture.reference.style.visibility = ''
+
+    // The update without measurement reads the reference, the root and the offset parent only.
+    const plain = createPositionEngine({ root: fixture.root, reference: fixture.reference })
+    plain.connect()
+    fixture.frames.flush()
+    const first = plain.diagnostics().measurementReads
+    plain.update()
+    fixture.frames.flush()
+    // One style read, one rect list, one layout viewport and one clipping ancestor.
+    assert.equal(measured - (plain.diagnostics().measurementReads - first), 4)
+    plain.disconnect()
+  } finally { engine.disconnect(); fixture.close() }
+})
+
+test('a clipping ancestor outside the anchor\'s containing blocks does not hide it', () => {
+  const fixture = createPositionFixture(), document = fixture.window.document
+  const reports = []
+  stubViewport(fixture, 300, 300)
+  const clip = document.createElement('div')
+  clip.style.overflow = 'hidden'
+  document.body.append(clip)
+  clip.append(fixture.reference)
+  setRect(clip, { x: 0, y: 0, width: 10, height: 10 })
+  for (const [position, containing, expected] of [['fixed', '', 'visible'], ['absolute', '', 'visible'],
+    ['absolute', 'relative', 'hidden'], ['static', '', 'hidden']]) {
+    fixture.reference.style.position = position
+    clip.style.position = containing
+    const engine = createPositionEngine({ root: fixture.root, reference: fixture.reference,
+      onAnchorVisibility: (value) => reports.push(value) })
+    engine.connect()
+    fixture.frames.flush()
+    engine.disconnect()
+    assert.equal(reports.at(-1), expected, `${position} in ${containing || 'static'}`)
+  }
+  fixture.close()
+})
+
+test('a removed anchor is reported and the root stays where it was, while a move within one task is not a removal', async () => {
+  const fixture = createPositionFixture(), document = fixture.window.document
+  const reports = []
+  stubViewport(fixture)
+  const list = document.createElement('div')
+  document.body.append(list)
+  list.append(fixture.reference, document.createElement('span'))
+  const engine = createPositionEngine({ root: fixture.root, reference: fixture.reference,
+    onAnchorVisibility: (value) => reports.push(value) })
+  const settle = async () => { await fixture.window.happyDOM.waitUntilComplete(); fixture.frames.flush() }
+  try {
+    engine.connect()
+    await settle()
+    const left = fixture.root.style.left
+    list.append(fixture.reference)
+    await settle()
+    assert.equal(reports.at(-1), 'visible')
+
+    fixture.reference.remove()
+    setRect(fixture.reference, { x: 0, y: 0, width: 0, height: 0 })
+    fixture.reference.getClientRects = () => []
+    await settle()
+    assert.equal(reports.at(-1), 'removed')
+    assert.equal(fixture.root.style.left, left)
+    assert.equal(fixture.root.dataset.anchorHidden, 'true')
+  } finally { engine.disconnect(); fixture.close() }
 })
 
 function createPositionFixture() {

@@ -575,7 +575,8 @@ async function runPlaywright(url) {
         assert.equal(result.closed, true)
         assert.deepEqual(result.positioned, [{ target: 1, x: 350 }, { target: 2, x: 560 }])
       } else {
-        assert.equal(result.detached.hit, false)
+        // Nothing measures the anchor on this route, so the popup stays visible without it.
+        assert.equal(result.detached.visible, true)
         assert.equal(result.reattached.x, 350)
         assert.equal(result.reattached.hit, true)
         assert.equal(result.switching.route, 'css-anchor')

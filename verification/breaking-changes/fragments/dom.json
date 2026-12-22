@@ -166,6 +166,14 @@
       "replacement": { "package": "@sectile/dom", "subpath": "./position" }
     },
     {
+      "id": "WI-025:dom-anchor-hidden-attribute",
+      "change": "signature-changed",
+      "before": { "subpath": "./position" },
+      "symbols": ["data-reference-hidden"],
+      "replacement": { "package": "@sectile/dom", "subpath": "./position" },
+      "removalReason": "The attribute is data-anchor-hidden and is written only while the anchor is measured, against the layout viewport and the clipping ancestors of its containing blocks."
+    },
+    {
       "id": "WI-036:popover-positioning-surface",
       "change": "signature-changed",
       "before": { "subpath": "./popover" },

@@ -535,7 +535,7 @@ window.sectileProbe = {
     const place = async () => { await frame(); await frame(); await frame() }
     app = createApp({ render: () => h(Root, {
       open: open.value, anchor: anchor.value, tracking: tracking.value, autoFocus: false,
-      avoidCollisions: false, hideWhenDetached: true, strategy: 'fixed', side: 'bottom', align: 'start',
+      avoidCollisions: false, strategy: 'fixed', side: 'bottom', align: 'start',
       onAnchorPositioned: target => positioned.push({ target: targets.indexOf(target), x: content().getBoundingClientRect().x }),
     }, { default: () => h(Content, { 'data-retarget-panel': '', style: { width: wide.value ? '240px' : '150px', height: '40px' } },
       { default: () => kind === 'popover' ? h('input', { id: 'retarget-input' }) : 'Supporting text' }) }) })
