@@ -10,7 +10,7 @@ The popup reports the resolved `data-side` and `data-align`, so collision flips 
 - `sideOffset` controls the gap from the anchor.
 - `collisionBoundary` and `collisionPadding` define the space available for collision handling.
 - `avoidCollisions` supplies the default for both `flip` and `shift`. Each explicit policy overrides that default independently.
-- `arrowPadding` keeps the arrow away from content edges.
+- `arrowPadding` keeps the arrow away from content edges. It is never less than the popup's corner radius, so the arrow stays on a straight edge. When the arrow can no longer point at the anchor, it carries `data-off-anchor="true"`; style that state to hide it. Use `hideWhenDetached` to hide the whole popup once the anchor is out of view.
 - `strategy` selects `absolute` or `fixed` positioning.
 - `tracking` uses event-driven updates by default or continuous animation-frame tracking when required.
 - `hideWhenDetached` hides content when its element anchor is hidden or fully clipped.

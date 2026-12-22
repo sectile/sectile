@@ -444,6 +444,48 @@ test('DOM positioning excludes the arrow from its first floating measurement', (
   fixture.close()
 })
 
+test('DOM positioning keeps the arrow off the rounded corners of the popup', () => {
+  // A 20px anchor at the popup's start corner asks for an arrow 6px from that edge.
+  for (const [radius, x] of [['', 8], ['20px', 20], ['9999px', 36]]) {
+    const fixture = createPositionFixture()
+    const arrow = fixture.window.document.createElement('div')
+    fixture.root.append(arrow)
+    fixture.root.style.borderRadius = radius
+    setRect(fixture.reference, { x: 100, y: 100, width: 20, height: 20 })
+    setRect(fixture.root, { x: 0, y: 0, width: 200, height: 80 })
+    setRect(fixture.boundary, { x: 0, y: 0, width: 400, height: 400 })
+    setRect(arrow, { x: 0, y: 0, width: 8, height: 8 })
+    const engine = createPositionEngine({ root: fixture.root, reference: fixture.reference, arrow,
+      collisionBoundary: fixture.boundary, side: 'bottom', align: 'start' })
+    engine.connect()
+    fixture.frames.flush()
+    assert.equal(arrow.style.left, `${x}px`, `radius ${radius || 'none'}`)
+    engine.disconnect()
+    fixture.close()
+  }
+})
+
+test('DOM positioning marks an arrow that can no longer point at its anchor', () => {
+  // A left-placed popup stays inside the boundary while its anchor moves past the bottom edge.
+  for (const [y, off] of [[180, 'false'], [360, 'false'], [398, 'true']]) {
+    const fixture = createPositionFixture()
+    const arrow = fixture.window.document.createElement('div')
+    fixture.root.append(arrow)
+    setRect(fixture.reference, { x: 200, y, width: 40, height: 40 })
+    setRect(fixture.root, { x: 0, y: 0, width: 100, height: 120 })
+    setRect(fixture.boundary, { x: 0, y: 0, width: 400, height: 400 })
+    setRect(arrow, { x: 0, y: 0, width: 8, height: 8 })
+    const engine = createPositionEngine({ root: fixture.root, reference: fixture.reference, arrow,
+      collisionBoundary: fixture.boundary, side: 'left' })
+    engine.connect()
+    fixture.frames.flush()
+    assert.equal(arrow.dataset.offAnchor, off, `anchor at ${y}`)
+    engine.disconnect()
+    assert.equal(arrow.dataset.offAnchor, undefined)
+    fixture.close()
+  }
+})
+
 test('DOM popover and tooltip support resource-free manual positioning', () => {
   for (const [kind, create] of [['popover', createPopover], ['tooltip', createTooltip]]) {
     const window = new Window({ url: 'https://sectile.dev/' })

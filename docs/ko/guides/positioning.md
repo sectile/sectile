@@ -10,7 +10,7 @@ Sectile은 실행 요소에 연결된 팝업 위치를 실행 중에 계산합�
 - `sideOffset`으로 실행 요소와 팝업 사이 간격을 정합니다.
 - `collisionBoundary`와 `collisionPadding`으로 충돌 처리에 사용할 영역과 여백을 정합니다.
 - `avoidCollisions`는 `flip`과 `shift`의 기본값을 함께 정합니다. 각 옵션을 명시하면 해당 동작에만 우선 적용합니다.
-- `arrowPadding`으로 화살표와 콘텐츠 가장자리 사이 여백을 정합니다.
+- `arrowPadding`으로 화살표와 콘텐츠 가장자리 사이 여백을 정합니다. 팝업의 모서리 반경보다 작아지지 않으므로 화살표는 곧은 변에 놓입니다. 화살표가 기준 요소를 더 가리킬 수 없으면 `data-off-anchor="true"`가 붙으므로, 이 상태의 스타일로 숨길 수 있습니다. 기준 요소가 화면 밖으로 나가면 팝업까지 숨기려면 `hideWhenDetached`를 사용합니다.
 - `strategy`로 `absolute` 또는 `fixed` 방식을 고릅니다.
 - `tracking`은 기본 이벤트 추적 또는 필요한 경우 연속 animation-frame 추적을 사용합니다.
 - `hideWhenDetached`는 기준 요소가 화면 배치에서 분리되면 콘텐츠를 숨깁니다.

@@ -13,7 +13,7 @@ const positionNotes: Readonly<Record<string, string>> = {
   'avoid-collisions': '경계를 벗어나는 팝업을 뒤집거나 밀어 넣을지 지정합니다.',
   flip: '지정한 방향에 공간이 부족하면 반대쪽을 먼저, 그다음 나머지 두 방향을 검토합니다. 이 옵션은 avoid-collisions의 뒤집기 설정을 덮어씁니다.',
   shift: '팝업을 열린 방향에 수직인 축에서 이동해 경계 안에 맞춥니다. 이 옵션은 avoid-collisions의 이동 설정을 덮어씁니다.',
-  'arrow-padding': '팝업 화살표가 팝업 양 끝에 닿지 않도록 여백을 픽셀로 지정합니다.',
+  'arrow-padding': '팝업 화살표가 팝업 양 끝에 닿지 않도록 여백을 픽셀로 지정합니다. 팝업의 모서리 반경보다 작게 적용하지 않습니다.',
   'hide-when-detached': '기준 요소가 보이는 영역을 벗어났을 때 팝업을 숨깁니다.',
   strategy: '팝업을 배치할 CSS 위치 지정 방식을 `absolute` 또는 `fixed`로 선택합니다.',
   tracking: '스크롤이나 크기 변경에 맞춰 팝업 위치를 다시 계산하는 방식을 지정합니다.',

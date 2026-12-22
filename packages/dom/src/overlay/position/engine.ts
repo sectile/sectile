@@ -134,6 +134,7 @@ interface Measurement {
   readonly floating: { readonly width: number; readonly height: number }
   readonly boundary: Rect
   readonly arrow: { readonly width: number; readonly height: number } | null
+  readonly cornerRadius: number
   readonly offsetParent: {
     readonly rect: Rect
     readonly scrollLeft: number
@@ -361,7 +362,7 @@ export function createPositionEngine(
       flip: request.flip,
       shift: request.shift,
       arrow: measurement.arrow,
-      arrowPadding: options.arrowPadding ?? 8,
+      arrowPadding: Math.max(options.arrowPadding ?? 8, measurement.cornerRadius),
     })
     diagnostics.candidateCount += layout.candidateCount
     projectJavaScript(options, layout, measurement, topLayer, ownedStyles, ownedData, diagnostics)
@@ -707,10 +708,18 @@ function measure(options: PositionEngineOptions, ancestors: readonly Element[], 
     boundary = clipped ?? Object.freeze({ x: boundary.x, y: boundary.y, width: 0, height: 0 })
   }
   let arrow: { readonly width: number; readonly height: number } | null = null
+  let cornerRadius = 0
   if (options.arrow !== undefined) {
     const measured = options.arrow.getBoundingClientRect()
     diagnostics.measurementReads += 1
     arrow = Object.freeze({ width: measured.width, height: measured.height })
+    // An arrow over a rounded corner leaves the edge. A radius larger than the popup, as a pill declares,
+    // is limited to what still leaves the arrow room.
+    const style = view.getComputedStyle(options.root)
+    diagnostics.measurementReads += 1
+    const radius = Math.max(0, ...[style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomLeftRadius, style.borderBottomRightRadius]
+      .map(value => Number.parseFloat(value) || 0))
+    cornerRadius = Math.max(0, Math.min(radius, (Math.min(floatingRect.width, floatingRect.height) - Math.max(measured.width, measured.height)) / 2))
   }
   let offsetParent: Measurement['offsetParent'] = null
   const fixed = options.strategy === 'fixed'
@@ -772,6 +781,7 @@ function measure(options: PositionEngineOptions, ancestors: readonly Element[], 
     floating: Object.freeze({ width: floatingRect.width, height: floatingRect.height }),
     boundary,
     arrow,
+    cornerRadius,
     offsetParent,
     detached,
     referenceHidden,
@@ -819,6 +829,9 @@ function projectJavaScript(
     writeStyle(styles, options.arrow, 'left', layout.arrow === null ? '' : `${layout.arrow.x / scaleX}px`, diagnostics)
     writeStyle(styles, options.arrow, 'top', layout.arrow === null ? '' : `${layout.arrow.y / scaleY}px`, diagnostics)
     writeData(data, options.arrow, 'centerOffset', String(layout.arrow?.centerOffset ?? 0), diagnostics)
+    // The arrow stops at the end of the straight edge; past the anchor it no longer points at anything.
+    const span = layout.side === 'top' || layout.side === 'bottom' ? measurement.reference.width : measurement.reference.height
+    writeData(data, options.arrow, 'offAnchor', String(Math.abs(layout.arrow?.centerOffset ?? 0) > span / 2), diagnostics)
   }
 }
 

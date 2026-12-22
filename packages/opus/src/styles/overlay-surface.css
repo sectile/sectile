@@ -572,24 +572,56 @@
   overflow: visible;
 }
 
+/*
+ * A square centred on the panel edge: its outer half draws a pointer with curved shoulders and a soft tip, first in
+ * the border colour and then, one pixel inward, in the surface colour. The clip ends at the panel edge, so a pointer
+ * that moves inward slides into the panel.
+ */
 [data-scope="popover"][data-part="arrow"] {
-  inline-size: var(--opus-space-sm);
-  block-size: var(--opus-space-sm);
+  --opus-arrow-size: 1.125rem;
+  --opus-arrow-turn: 0deg;
+  --opus-arrow-tuck: 0%;
+  inline-size: var(--opus-arrow-size);
+  block-size: var(--opus-arrow-size);
   pointer-events: none;
+  clip-path: inset(0 0 calc(50% - 1px) 0);
 
-  &::before {
+  &::before,
+  &::after {
     content: "";
     position: absolute;
     inset: 0;
-    background: var(--opus-color-surface);
-    border: solid var(--opus-color-border);
-    border-width: 1px 0 0 1px;
-    rotate: 45deg;
+    background: var(--opus-color-border);
+    /* The base reaches past the edge so the return overshoot leaves no gap. */
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M0 9C4 9 5 7 6.8 4.2Q9 .6 11.2 4.2C13 7 14 9 18 9V11H0Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+    transform: rotate(var(--opus-arrow-turn)) translateY(var(--opus-arrow-tuck));
+    /* Coming out springs past the edge; going in, below, keeps an even pace that the eye can follow. */
+    transition: transform calc(var(--opus-motion-standard) * 1.8) cubic-bezier(0.34, 1.8, 0.64, 1);
   }
 
-  &[data-side="top"]::before { rotate: 225deg; }
-  &[data-side="right"]::before { rotate: -45deg; }
-  &[data-side="left"]::before { rotate: 135deg; }
+  &::after {
+    background: var(--opus-color-surface);
+    transform: rotate(var(--opus-arrow-turn)) translateY(calc(var(--opus-arrow-tuck) + 1px));
+  }
+
+  &[data-side="top"] { --opus-arrow-turn: 180deg; clip-path: inset(calc(50% - 1px) 0 0 0); }
+  &[data-side="right"] { --opus-arrow-turn: -90deg; clip-path: inset(0 calc(50% - 1px) 0 0); }
+  &[data-side="left"] { --opus-arrow-turn: 90deg; clip-path: inset(0 0 0 calc(50% - 1px)); }
+
+  /* An arrow that can no longer point at its anchor withdraws into the panel. */
+  &[data-off-anchor="true"] { --opus-arrow-tuck: 55%; }
+
+  &[data-off-anchor="true"]::before,
+  &[data-off-anchor="true"]::after {
+    transition: transform calc(var(--opus-motion-standard) * 1.5) ease-in-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-scope="popover"][data-part="arrow"]::before,
+  [data-scope="popover"][data-part="arrow"]::after {
+    transition: none;
+  }
 }
 
 :where(
