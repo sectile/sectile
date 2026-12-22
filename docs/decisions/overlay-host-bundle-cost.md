@@ -102,6 +102,8 @@ Recorded on 2026-12-23. The Vue menu button and context menu leave their own ope
 
 The Vue share of menu button is 2.8 kB, above the 1.0 kB limit of the plan, and is accepted. The limit was set from dialog, popover and tooltip, which already used the shared root behavior; a menu gains all of `overlay/overlay-root.js` for the first time and gives back only `internal/popup-presentation.js`. An application that uses popover already carries that module. The same first-time cost has to be expected from the choice popups and the pickers.
 
+Two alternatives were considered. Keeping the menus on `internal/popup-presentation.js` holds the old size and leaves them without cancellable requests, a focus-keeping portal move and `afterClose`. Moving the inline presentation, which only Drawer uses, out of `overlay/overlay-root.js` would make every family smaller; it belongs to the task that finishes the composable and is not part of this change.
+
 Context menu, menubar and navigation menu get named Vue fixtures from this change on. The check fails a Vue menubar or navigation menu that retains `overlay/overlay-root.js` or `overlay/popup-menu.js`.
 
 ## Validation

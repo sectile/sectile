@@ -856,26 +856,30 @@ test('DOM menu owns hidden submenu surfaces and collision-safe placement', async
 })
 
 test('DOM menu button positions its popup without occupying trigger layout', async () => {
-  const { window, root, trigger } = menuDOM(500, 300, {
-    root: { left: 0, right: 180, top: 0, bottom: 120, width: 180, height: 120 },
-    trigger: { left: 100, right: 180, top: 60, bottom: 100, width: 80, height: 40 },
-  })
-  const menu = createMenuButton({
-    root,
-    trigger,
-    items: [{ id: 'new', parentID: null }],
-  })
+  // Without an align option the menu starts at the trigger's left edge in either direction.
+  for (const direction of ['ltr', 'rtl']) {
+    const { window, root, trigger } = menuDOM(500, 300, {
+      root: { left: 0, right: 180, top: 0, bottom: 120, width: 180, height: 120 },
+      trigger: { left: 100, right: 180, top: 60, bottom: 100, width: 80, height: 40 },
+    })
+    const menu = createMenuButton({
+      root,
+      trigger,
+      direction,
+      items: [{ id: 'new', parentID: null }],
+    })
 
-  assert.equal(root.hidden, true)
-  menu.handleEvent('open-popup')
-  await settlePosition(window)
+    assert.equal(root.hidden, true)
+    menu.handleEvent('open-popup')
+    await settlePosition(window)
 
-  assert.equal(root.hidden, false)
-  assert.equal(root.dataset.side, 'bottom')
-  assert.equal(root.dataset.align, 'start')
-  assert.equal(root.style.position, 'absolute')
-  assert.equal(root.style.left, '100px')
-  assert.equal(root.style.top, '108px')
+    assert.equal(root.hidden, false)
+    assert.equal(root.dataset.side, 'bottom')
+    assert.equal(root.dataset.align, 'start', direction)
+    assert.equal(root.style.position, 'absolute')
+    assert.equal(root.style.left, '100px', direction)
+    assert.equal(root.style.top, '108px')
+  }
 })
 
 test('every menu marks its submenus as anchored and gives them no layer order', () => {
