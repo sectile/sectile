@@ -190,7 +190,13 @@ export function useFormSubmissionMetadata(owned: readonly FormMetadataAttribute[
 export function formSubmissionMetadata(element: HTMLElement): readonly FormMetadataAttribute[] | undefined {
   return (element as SubmissionMetadataElement)[submissionMetadataKey]?.value
 }
-interface FormControlResetContext { readonly field: FormControlFieldContext | null; readonly reset: () => void }
+/** What speaks for the controls below it: the control that owns them, else their field. */
+type FormControlScope = symbol | FormControlFieldContext | null
+interface FormControlResetContext { readonly scope: FormControlScope; readonly reset: () => void }
+
+function useFormControlScope(): FormControlScope {
+  return inject<symbol | false>(formControlOwnerKey, false) || inject<FormControlFieldContext | null>(formControlFieldContextKey, null)
+}
 
 function useParticipatingField(): FormControlFieldContext | null {
   return inject(formControlOwnerKey, false) ? null : inject<FormControlFieldContext | null>(formControlFieldContextKey, null)
@@ -225,44 +231,45 @@ export function useFormControlFlags(props: Readonly<{ [Key in keyof FormFieldDef
 
 /** A derived control decorates its inner owner's registration, not a second control. */
 export function provideFormControlReset(reset: () => void): void {
-  const field = inject<FormControlFieldContext | null>(formControlFieldContextKey, null)
-  provide<FormControlResetContext>(formControlResetKey, { field, reset })
+  provide<FormControlResetContext>(formControlResetKey, { scope: useFormControlScope(), reset })
 }
 
 /**
- * Answer a native reset of the form that owns `submission`, for a control no FormField registered. The browser puts
- * back only the text of its inputs, so without this the control would keep a value the form no longer shows.
+ * Answer a native reset for a control no FormField registered, parts of another control included. The browser puts
+ * back only its own inputs, so without this the control would keep a value the form no longer shows, or lose one.
  */
-export function useNativeFormReset(
-  participation: FormControlParticipation,
-  submission: () => HTMLInputElement | HTMLSelectElement | null | undefined,
-  reset: () => void,
-): void {
-  if (participation.participating) return
-  const owner = inject<FormControlResetContext | null>(formControlResetKey, null)
+function useNativeFormReset(registration: FormControlRegistration, reset: () => void): void {
+  const instance = getCurrentInstance()
+  const rendered = (): Partial<Node> | null => instance!.vnode.el as Partial<Node> | null
   let root: Node | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
   const listen = (event: Event): void => {
-    const form = submission()?.form
-    if (form == null || event.target !== form) return
-    if (timer !== undefined) clearTimeout(timer)
+    if (event.target !== controlForm(registration, rendered())) return
+    clearTimeout(timer)
     // Later listeners may still cancel the reset, and the browser applies it after all of them.
     timer = setTimeout(() => {
-      timer = undefined
-      if (event.defaultPrevented) return
-      if (owner?.field === null) owner.reset()
-      reset()
-    }, 0)
+      if (!event.defaultPrevented) reset()
+    })
   }
   onMounted(() => {
-    // A reset event does not leave the shadow tree of its form.
-    root = submission()?.getRootNode() ?? document
-    root.addEventListener('reset', listen, true)
+    // A reset event does not leave the shadow tree of its form. A renderer without a DOM has no native form.
+    root = rendered()?.getRootNode?.()
+    root?.addEventListener('reset', listen, true)
   })
   onBeforeUnmount(() => {
     root?.removeEventListener('reset', listen, true)
-    if (timer !== undefined) clearTimeout(timer)
+    clearTimeout(timer)
   })
+}
+
+/** The form a control submits to, or the one around it while it renders nothing to submit. */
+function controlForm({ submissions = [], element }: FormControlRegistration, rendered: Partial<Node> | null): unknown {
+  for (const part of [...typeof submissions === 'function' ? submissions() : submissions, { element }]) {
+    const node = typeof part.element === 'function' ? part.element() : part.element.value
+    if (node) return 'form' in node ? node.form : node.closest('form')
+  }
+  // A fragment starts at a text node, which has no `closest` of its own.
+  return rendered?.parentElement?.closest('form')
 }
 
 export function provideFormControlFieldContext(context: FormControlFieldContext): void {
@@ -338,18 +345,21 @@ export function useFormMetadataPresence(fixedExplicit: readonly FormMetadataAttr
 
 export function useFormControl(registration: FormControlRegistration): FormControlParticipation {
   const field = useParticipatingField()
-  const resetOwner = inject<FormControlResetContext | null>(formControlResetKey, null)
-  if (field === null) return Object.freeze({
-    participating: false, controlProps: computed<Readonly<Record<string, unknown>>>(() => Object.freeze({})),
-  })
+  const derived = inject<FormControlResetContext | null>(formControlResetKey, null)
+  // A derived control above an owner decorates that owner, not its parts.
+  const reset = derived?.scope === useFormControlScope()
+    ? () => { derived.reset(); registration.reset?.() } : registration.reset
+  if (field === null) {
+    if (reset) useNativeFormReset(registration, reset)
+    return Object.freeze({
+      participating: false, controlProps: computed<Readonly<Record<string, unknown>>>(() => Object.freeze({})),
+    })
+  }
   const explicit = useFormMetadataPresence(registration.explicit)
   const scoped = (registration as NativeControlRegistration)[formControlFlagsKey]
   const combinedExplicit = scoped === undefined ? explicit : computed(() => [...new Set([...scoped.value, ...explicit.value])])
   const normalized = { ...registration, [controlMetadataKey]: getCurrentInstance()?.props, get explicit() { return combinedExplicit.value } }
-  if (resetOwner?.field === field) {
-    const reset = normalized.reset
-    normalized.reset = () => { resetOwner.reset(); reset?.() }
-  }
+  if (reset) normalized.reset = reset
   Object.freeze(normalized)
   const controlProps = computed<Readonly<Record<string, unknown>>>(() => field.attributesFor(normalized))
   let unregister: (() => void) | undefined
@@ -454,7 +464,7 @@ function withFormCallbacks(
 }
 
 export function provideFormControlOwner(): void {
-  provide(formControlOwnerKey, true)
+  provide(formControlOwnerKey, Symbol())
 }
 
 /** An independent surface retains its Form root, while explicit fields establish fresh participation. */

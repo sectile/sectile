@@ -245,14 +245,16 @@ const RootImplementation = /* @__PURE__ */ defineComponent({
     }, { flush: 'post' })
     watch(hasSelectedLabel, popup.rebuild)
     const selected = computed(() => snapshot.value.selection), sourceIDs = computed(() => controller.value!.tree.preorder().ids)
-    const encoding = computed(() => h('select', { ref: (node: unknown) => { submission.value = typeof HTMLSelectElement !== 'undefined' && node instanceof HTMLSelectElement ? node : undefined },
+    const submissionOptions = computed(() => [ ...(props.selectionMode === 'single' ? [h('option', { value: '', selected: selected.value.size === 0 })] : []),
+      ...sourceIDs.value.map(id => h('option', { key: id, value: id, selected: selected.value.has(id) }, id)) ])
+    // A ref needs the rendering owner, and Vue can evaluate a computed value before the render starts.
+    const encoding = (): VNodeChild => h('select', { ref: (node: unknown) => { submission.value = typeof HTMLSelectElement !== 'undefined' && node instanceof HTMLSelectElement ? node : undefined },
       ...submissionProps.value, required: required.value, disabled: disabled.value, multiple: props.selectionMode === 'multiple',
       tabindex: -1, 'aria-hidden': 'true', style: visuallyHiddenInputStyle,
-    }, [ ...(props.selectionMode === 'single' ? [h('option', { value: '', selected: selected.value.size === 0 })] : []),
-      ...sourceIDs.value.map(id => h('option', { key: id, value: id, selected: selected.value.has(id) }, id)) ]))
+    }, submissionOptions.value)
     return (): VNodeChild => [h(Primitive, mergeProps(attrs, { as: props.as, asChild: props.asChild, 'data-scope': 'tree-select', 'data-part': 'root', 'data-state': slot.value.open ? 'open' : 'closed',
       ...(display.value === undefined ? {} : { 'data-display': display.value }) }),
-      { default: () => slots.default?.(slot.live) }), ...(participation.participating || props.name !== undefined || props.form !== undefined || required.value ? [encoding.value] : [])]
+      { default: () => slots.default?.(slot.live) }), ...(participation.participating || props.name !== undefined || props.form !== undefined || required.value ? [encoding()] : [])]
   },
 })
 type RootProps<ID extends string> = TreeSelectRootProps<ID> & PublicProps & EmitsToProps<TreeSelectEmits<ID>>

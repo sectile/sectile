@@ -26,7 +26,6 @@ import {
   useFormControlFlags,
   useFormSubmissionDefaults,
   useFormSubmissionMetadata,
-  useNativeFormReset,
   visitFormComponents,
 } from '../form/control.js'
 import { visuallyHiddenInputStyle } from '../input/native-input.js'
@@ -400,7 +399,6 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
           if (surface.connection()?.prepareSubmission?.() === false) throw new TypeError('Complete the date input before submitting.')
         },
       })
-      useNativeFormReset(participation, () => firstPickerInput(elements, kind) ?? constraint.value, () => resetTask.schedule())
       let baselinePending = false
       const valueTask = useNextTickTask(() => {
         if (!mounted || !active.value) return
@@ -682,19 +680,15 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
             handle({ type: 'navigate-period', unit: granularity, direction, referenceYear: periodReferenceYear })
             return
           }
-          let movement: { readonly unit: PickerNavigationUnit; readonly delta: number }
-          if (key === 'ArrowLeft') movement = { unit: 'month', delta: -1 }
-          else if (key === 'ArrowRight') movement = { unit: 'month', delta: 1 }
-          else if (key === 'ArrowUp') movement = { unit: 'month', delta: -3 }
-          else if (key === 'ArrowDown') movement = { unit: 'month', delta: 3 }
-          else if (key === 'PageUp') movement = { unit: 'year', delta: -1 }
-          else if (key === 'PageDown') movement = { unit: 'year', delta: 1 }
-          else if (key === 'Home') movement = { unit: 'month', delta: 1 - highlighted.month }
-          else if (key === 'End') movement = { unit: 'month', delta: 12 - highlighted.month }
-          else return
+          const years = key === 'PageUp' ? -1 : key === 'PageDown' ? 1 : 0
+          const months = key === 'ArrowLeft' ? -1 : key === 'ArrowRight' ? 1
+            : key === 'ArrowUp' ? -3 : key === 'ArrowDown' ? 3
+              : key === 'Home' ? 1 - highlighted.month : key === 'End' ? 12 - highlighted.month : null
+          if (years === 0 && months === null) return
           event.preventDefault()
           event.stopImmediatePropagation()
-          if (movement.delta !== 0) moveBy(movement.unit, movement.delta)
+          if (years !== 0) moveBy('year', years)
+          else if (months) moveBy('month', months)
         },
         setViewMode: (value) => { handle({ type: 'set-view-mode', value }) },
         selectDate: value => pick({ type: selectionEventType, value }),

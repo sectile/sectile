@@ -97,7 +97,7 @@ const RootImplementation=/* @__PURE__ */ defineComponent({
     const controlled={membership:useControlledStateInvariant('TransferRoot','controlled',()=>props.controlled?true:undefined),
       sourceValue:useControlledStateInvariant('TransferRoot','sourceValue',()=>props.sourceValue),targetValue:useControlledStateInvariant('TransferRoot','targetValue',()=>props.targetValue),
       sourceCursor:useControlledStateInvariant('TransferRoot','sourceHighlightedValue',()=>props.sourceHighlightedValue),targetCursor:useControlledStateInvariant('TransferRoot','targetHighlightedValue',()=>props.targetHighlightedValue)}
-    const initial={nodes:props.nodes,sourceValue:props.defaultSourceValue,targetValue:props.defaultTargetValue,sourceCursor:props.defaultSourceHighlightedValue,targetCursor:props.defaultTargetHighlightedValue}
+    const initial={sourceValue:props.defaultSourceValue,targetValue:props.defaultTargetValue,sourceCursor:props.defaultSourceHighlightedValue,targetCursor:props.defaultTargetHighlightedValue}
     const publish=():void=>{if(alive&&controller.value)accepted.value=controller.value.getSnapshot()}
     const retire=():void=>{const old=connection;connection=undefined;old?.disconnect()}
     const attach=():void=>{
@@ -116,13 +116,21 @@ const RootImplementation=/* @__PURE__ */ defineComponent({
       ...((controlled.targetValue||controlled.targetCursor)?{target:{...(controlled.targetValue?{value:props.targetValue as readonly string[]}:{}),...(controlled.targetCursor?{highlightedValue:props.targetHighlightedValue as string|null}:{})}}:{})})
     const build=(reset=false,replacement?:readonly TreeNodeInput<string>[]):void=>{
       if(!alive)return;const previous=reset?undefined:controller.value?.getSnapshot().state
-      const nodes=controlled.membership?props.nodes:replacement??(reset?initial.nodes:previous?.nodes??props.nodes)
+      // A reset keeps the moves a parent took over through `nodes` and drops the ones it did not.
+      const nodes=controlled.membership?props.nodes:replacement??previous?.nodes??props.nodes
       const prior=previous&&previous.sourceID===props.sourceID&&previous.targetID===props.targetID
         ?unwrap(synchronizeTransferState(previous,{nodes},props.policies)):undefined
-      const sourceValue=controlled.sourceValue?props.sourceValue as readonly string[]:prior?.source.selection.selected??initial.sourceValue
-      const targetValue=controlled.targetValue?props.targetValue as readonly string[]:prior?.target.selection.selected??initial.targetValue
-      const sourceCursor=controlled.sourceCursor?props.sourceHighlightedValue as string|null:prior?prior.source.cursor.current:initial.sourceCursor
-      const targetCursor=controlled.targetCursor?props.targetHighlightedValue as string|null:prior?prior.target.cursor.current:initial.targetCursor
+      // Kept moves can leave a default selection on the other side.
+      const held=(parentID:string,ids:readonly string[]):readonly string[]=>{
+        if(!reset||ids.length===0)return ids
+        const items=new Set<string>();for(const node of nodes)if(node.parentID===parentID)items.add(node.id)
+        return ids.filter(id=>items.has(id))
+      }
+      const heldCursor=(parentID:string,id:string|null):string|null=>id===null?null:held(parentID,[id])[0]??null
+      const sourceValue=controlled.sourceValue?props.sourceValue as readonly string[]:prior?.source.selection.selected??held(props.sourceID,initial.sourceValue)
+      const targetValue=controlled.targetValue?props.targetValue as readonly string[]:prior?.target.selection.selected??held(props.targetID,initial.targetValue)
+      const sourceCursor=controlled.sourceCursor?props.sourceHighlightedValue as string|null:prior?prior.source.cursor.current:heldCursor(props.sourceID,initial.sourceCursor)
+      const targetCursor=controlled.targetCursor?props.targetHighlightedValue as string|null:prior?prior.target.cursor.current:heldCursor(props.targetID,initial.targetCursor)
       const nextGeneration=generation+1,current=():boolean=>alive&&generation===nextGeneration
       const next=unwrap(createTransferController({nodes,sourceID:props.sourceID,targetID:props.targetID,controlled:controlled.membership,direction:direction.value,disabled:disabled.value,readOnly:readonly.value,
         disabledItems:props.disabledItems,...(props.policies===undefined?{}:{policies:props.policies}),

@@ -1,5 +1,5 @@
 import { compositeControlCapabilities, provideFormControlOwner, useFormControl, type FormSubmissionRegistration } from '@sectile/vue/form'
-import { h, inject, mergeProps, onBeforeUnmount, onMounted, onUpdated, provide, shallowRef, type InjectionKey, type VNodeChild } from 'vue'
+import { h, mergeProps, onMounted, onUpdated, shallowRef, type VNodeChild } from 'vue'
 import { useInputState, type FormControlProps } from '../shared/control.attributes'
 import { useMessages } from '../shared/opus.messages'
 import { formMessages } from './form.messages'
@@ -10,12 +10,6 @@ type Props = { [Key in keyof FormControlProps]?: FormControlProps[Key] | undefin
 }
 const ownedSubmission = ['name', 'form', 'disabled', 'readonly', 'required'] as const
 
-const compositeValueResetKey: InjectionKey<() => void> = Symbol('compositeValueReset')
-
-export function provideCompositeValueReset(reset: () => void) {
-  provide(compositeValueResetKey, reset)
-}
-
 // This adapter is for widgets without a native validation target for the whole value.
 export function useCompositeValueForm(props: Props, options: {
   values: () => readonly string[]
@@ -25,7 +19,6 @@ export function useCompositeValueForm(props: Props, options: {
   requiredMessage?: string
 }) {
   const state = useInputState(props)
-  const modelReset = inject(compositeValueResetKey, undefined)
   const messages = useMessages('form', formMessages)
   const constraint = shallowRef<HTMLSelectElement>()
   // Keep the visible control as the first sibling, including with as-child projection.
@@ -49,21 +42,8 @@ export function useCompositeValueForm(props: Props, options: {
   })
   provideFormControlOwner()
 
-  let nativeForm: HTMLFormElement | undefined
-  function resetNative(event: Event) {
-    queueMicrotask(() => {
-      if (!event.defaultPrevented && event.target === nativeForm) (options.reset ?? modelReset)?.()
-    })
-  }
-  function syncNativeForm(next?: HTMLFormElement) {
-    if (nativeForm === next) return
-    nativeForm?.removeEventListener('reset', resetNative)
-    nativeForm = next
-    nativeForm?.addEventListener('reset', resetNative)
-  }
   function syncNativeConstraint() {
     const element = constraint.value
-    if (!field.participating) syncNativeForm(element?.form ?? undefined)
     const complete = options.complete?.() ?? options.values().length > 0
     element?.setCustomValidity(element.required && !element.disabled && !complete
       ? options.requiredMessage ?? messages.value.requiredSelection
@@ -71,7 +51,6 @@ export function useCompositeValueForm(props: Props, options: {
   }
   onMounted(syncNativeConstraint)
   onUpdated(syncNativeConstraint)
-  onBeforeUnmount(() => syncNativeForm())
 
   return (visual: (bindings: Record<string, unknown>) => VNodeChild) => {
     const { name, form, 'aria-required': _ariaRequired, 'aria-disabled': _ariaDisabled,

@@ -2,7 +2,6 @@ import { inheritFormComponentMetadata, provideFormControlReset } from '@sectile/
 import { defineComponent, h, mergeProps, shallowRef, type Component, type Slots, type VNode, type VNodeChild } from 'vue'
 import UIFieldClear from './UIFieldClear.vue'
 import type { ClearMessages } from './clear.messages'
-import { provideCompositeValueReset } from '../form/composite-value'
 import { clearRecipe } from './clear.style'
 import { hasClearableValue, provideClearable, useFieldClear, type ClearableProps } from './clearable'
 import { controlFlag } from '../shared/control.attributes'
@@ -75,7 +74,6 @@ function wrapControlModel<Part extends Component>(
         model.reset()
         input?.reset()
       }
-      provideCompositeValueReset(reset)
       if (clearOptions) {
         provideClearable({
           enabled: () => props.clearable,

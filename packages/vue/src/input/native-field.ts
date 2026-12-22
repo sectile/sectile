@@ -18,7 +18,7 @@ import {
   type VNodeChild,
 } from 'vue'
 import { createTextEditingState, isTextCodeUnitBoundary, type TextEditingState } from '@sectile/core/text'
-import { hiddenInputSubmissionCapabilities, useFormControlFlags, useFormSubmissionProps, useNativeFormReset, useNativeInputFormControl } from '../form/control.js'
+import { hiddenInputSubmissionCapabilities, useFormControlFlags, useFormSubmissionProps, useNativeInputFormControl } from '../form/control.js'
 import { useControlledStateInvariant } from '../internal/controlled-state.js'
 import { captureNativeTextState } from './native-text-state.js'
 import { useNextTickTask } from '../internal/scheduled-task.js'
@@ -224,7 +224,6 @@ export function createNativeFieldComponent<Value, Policies = Readonly<Record<str
       const participation = useNativeInputFormControl(input, { prepareSubmission: () => {
         if (connection?.prepareSubmission?.() === false) throw new TypeError('Complete the input before submitting.')
       }, reset })
-      useNativeFormReset(participation, () => input.value, reset)
       const submission = participation.participating
         ? useFormSubmissionProps({ element: input, capabilities: hiddenInputSubmissionCapabilities }) : undefined
       const requestConnect = (): void => {

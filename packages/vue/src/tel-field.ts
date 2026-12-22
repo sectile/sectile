@@ -91,7 +91,6 @@ const TelFieldImplementation = defineComponent({
           })
         },
         onIssueChange: (issue) => emit('issue-change', issue),
-        onFormReset: restore,
       })
     }
     // A reset returns to the default, or to the owner's value when the field is controlled, and drops a kept draft.
