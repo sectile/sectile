@@ -2341,7 +2341,7 @@
             "positioning",
             "overlay-position-connection",
             "overlay-position-engine",
-            "overlay-popup",
+            "overlay-layer-manager",
             "overlay-modal",
             "overlay-anchored-placement",
             "overlay-host-capability",

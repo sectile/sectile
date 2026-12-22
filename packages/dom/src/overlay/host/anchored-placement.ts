@@ -1,6 +1,6 @@
 import type { PopupAnchorPositionedHandler, PositionOptions, PositionRect } from '../../position.js'
 import { assertPositionOptions, createPosition, manualPositionConnection, snapshotPositionRect, type DOMPositionOptions, type PositionConnection } from '../position/position.connection.js'
-import { assertPopupWritable } from '../popup/popup.connection.js'
+import { getDOMLayerManager } from '../layer/manager.js'
 import type { AnchorVisibility } from '../position/anchor-measurement.js'
 import type { CreateAnchorFocus } from './anchor-focus.js'
 import { createAnchorHiding, type AnchorHiding } from './anchor-hiding.js'
@@ -148,7 +148,7 @@ export function createAnchoredPlacement(surface: AnchoredSurface, options: Ancho
       hiding = undefined
     },
     sync(next) {
-      assertPopupWritable(root)
+      getDOMLayerManager(root).assertWritable()
       assertPositionOptions(next)
       if (next.position !== undefined && typeof next.position !== 'boolean') throw new TypeError('Position opt-out must be boolean.')
       const anchor = next.anchor
