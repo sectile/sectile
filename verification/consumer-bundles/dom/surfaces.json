@@ -221,7 +221,9 @@
       "optionalPeer": null,
       "rootEquivalentExport": "createAlertDialog",
       "fixtureModes": [
-        "side-effect"
+        "side-effect",
+        "named",
+        "root-named"
       ]
     },
     {
@@ -310,7 +312,9 @@
       "optionalPeer": null,
       "rootEquivalentExport": "createCascadeSelect",
       "fixtureModes": [
-        "side-effect"
+        "side-effect",
+        "named",
+        "root-named"
       ]
     },
     {
@@ -421,9 +425,11 @@
       ],
       "typeBearing": true,
       "optionalPeer": null,
-      "rootEquivalentExport": "connectCombobox",
+      "rootEquivalentExport": "createCombobox",
       "fixtureModes": [
-        "side-effect"
+        "side-effect",
+        "named",
+        "root-named"
       ]
     },
     {
@@ -438,7 +444,9 @@
       "optionalPeer": null,
       "rootEquivalentExport": "createContextMenu",
       "fixtureModes": [
-        "side-effect"
+        "side-effect",
+        "named",
+        "root-named"
       ]
     },
     {
@@ -453,7 +461,9 @@
       "optionalPeer": null,
       "rootEquivalentExport": "createDialog",
       "fixtureModes": [
-        "side-effect"
+        "side-effect",
+        "named",
+        "root-named"
       ]
     },
     {
@@ -504,7 +514,9 @@
       "optionalPeer": null,
       "rootEquivalentExport": "createDrawer",
       "fixtureModes": [
-        "side-effect"
+        "side-effect",
+        "named",
+        "root-named"
       ]
     },
     {
@@ -790,7 +802,9 @@
       "optionalPeer": null,
       "rootEquivalentExport": "createMenuButton",
       "fixtureModes": [
-        "side-effect"
+        "side-effect",
+        "named",
+        "root-named"
       ]
     },
     {
@@ -805,7 +819,9 @@
       "optionalPeer": null,
       "rootEquivalentExport": "createMenubar",
       "fixtureModes": [
-        "side-effect"
+        "side-effect",
+        "named",
+        "root-named"
       ]
     },
     {
@@ -873,7 +889,9 @@
       "optionalPeer": null,
       "rootEquivalentExport": "createNavigationMenu",
       "fixtureModes": [
-        "side-effect"
+        "side-effect",
+        "named",
+        "root-named"
       ]
     },
     {
@@ -1121,7 +1139,9 @@
       "optionalPeer": null,
       "rootEquivalentExport": "createSelect",
       "fixtureModes": [
-        "side-effect"
+        "side-effect",
+        "named",
+        "root-named"
       ]
     },
     {

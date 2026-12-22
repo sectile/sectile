@@ -58,11 +58,11 @@ export async function deriveSurfaceFragment(repoRoot, packageName) {
     const peer = optionalPeer(packageName, subpath)
     if (shouldMeasureNamed(packageName, subpath, classification)) fixtureModes.push('named')
     if (subpath === '.') fixtureModes.push('namespace')
-    const rootOwner = subpath === './reorder' ? packageName === 'vue' ? 'TreeReorderRoot' : 'createReorder'
+    const rootOwner = overlayOwners.get(`${packageName}:${subpath}`) ?? (subpath === './reorder' ? packageName === 'vue' ? 'TreeReorderRoot' : 'createReorder'
       : subpath === './tooltip' ? packageName === 'vue' ? 'TooltipRoot' : 'createTooltip'
       : subpath === './popover' ? packageName === 'vue' ? 'PopoverRoot' : 'createPopover'
       : subpath === './password-field' ? packageName === 'vue' ? 'PasswordFieldRoot' : 'connectPasswordField'
-      : packageName === 'vue' && subpath === './primitive' ? 'Primitive' : undefined
+      : packageName === 'vue' && subpath === './primitive' ? 'Primitive' : undefined)
     const rootEquivalentExport = subpath === '.' ? null
       : exports.find((name) => name === rootOwner && rootRuntime.includes(name)) ?? exports.find((name) => rootRuntime.includes(name)) ?? null
     if (rootEquivalentExport !== null && shouldMeasureRootEquivalent(packageName, subpath, classification)) {
@@ -147,6 +147,23 @@ function optionalPeer(packageName, subpath) {
   return optional.get(`${packageName}:${subpath}`) ?? null
 }
 
+// The factory or root that carries each overlay family's cost. These subpaths are measured by that export.
+const overlayOwners = new Map([
+  ['dom:./alert-dialog', 'createAlertDialog'],
+  ['dom:./cascade-select', 'createCascadeSelect'],
+  ['dom:./combobox', 'createCombobox'],
+  ['dom:./context-menu', 'createContextMenu'],
+  ['dom:./dialog', 'createDialog'],
+  ['dom:./drawer', 'createDrawer'],
+  ['dom:./menu-button', 'createMenuButton'],
+  ['dom:./menubar', 'createMenubar'],
+  ['dom:./navigation-menu', 'createNavigationMenu'],
+  ['dom:./select', 'createSelect'],
+  ['vue:./dialog', 'DialogRoot'],
+  ['vue:./menu-button', 'MenuButtonRoot'],
+  ['vue:./select', 'SelectRoot'],
+])
+
 // Subpaths whose exports are separate components of one family. Each listed export also gets its own named fixture
 // (`<package>:<subpath>:named:<export>`), so a component's cost over its siblings stays measured.
 const perExportNamed = new Map([
@@ -155,6 +172,7 @@ const perExportNamed = new Map([
 
 function shouldMeasureNamed(packageName, subpath, classification) {
   if (classification === 'optional-domain' || classification === 'platform') return true
+  if (overlayOwners.has(`${packageName}:${subpath}`)) return true
   const representatives = new Set([
     'core:./sequence',
     'core:./color-picker',

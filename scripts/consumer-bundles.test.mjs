@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { bundleFixture, deriveFixtures } from './consumer-bundles/bundle.mjs'
+import { bundleFixture, deriveFixtures, fixtureSource } from './consumer-bundles/bundle.mjs'
 import {
   selectFixtureShard,
   validateBaseline,
@@ -22,6 +22,15 @@ test('Vue Temporal picker fixtures select the principal root component', () => {
     subpath: './temporal/year-picker', platform: 'browser', runtimeExports: ['YearPickerCell', 'YearPickerRoot'], fixtureModes: ['named'],
   }] }]
   assert.equal(deriveFixtures(fragments)[0].exportName, 'YearPickerRoot')
+})
+
+test('a named fixture imports one export or a list of them', () => {
+  const named = { id: 'dom:./popover:named', mode: 'named', source: '@sectile/dom/popover' }
+  assert.equal(fixtureSource({ ...named, exportName: 'createPopover' }),
+    'import { createPopover } from "@sectile/dom/popover"; globalThis.__sectileBundleSink = createPopover;')
+  assert.equal(fixtureSource({ ...named, exportName: ['createPopover', 'createPopoverHover'] }),
+    'import { createPopover, createPopoverHover } from "@sectile/dom/popover"; globalThis.__sectileBundleSink = [createPopover, createPopoverHover];')
+  assert.throws(() => fixtureSource({ ...named, exportName: [] }), /named fixture export required/u)
 })
 
 test('intentional side-effect and unrelated root closure regressions fail', () => {

@@ -628,9 +628,11 @@
       ],
       "typeBearing": true,
       "optionalPeer": null,
-      "rootEquivalentExport": "DialogClose",
+      "rootEquivalentExport": "DialogRoot",
       "fixtureModes": [
-        "side-effect"
+        "side-effect",
+        "named",
+        "root-named"
       ]
     },
     {
@@ -992,9 +994,11 @@
       ],
       "typeBearing": true,
       "optionalPeer": null,
-      "rootEquivalentExport": "MenuButtonContent",
+      "rootEquivalentExport": "MenuButtonRoot",
       "fixtureModes": [
-        "side-effect"
+        "side-effect",
+        "named",
+        "root-named"
       ]
     },
     {
@@ -1333,9 +1337,11 @@
       ],
       "typeBearing": true,
       "optionalPeer": null,
-      "rootEquivalentExport": "SelectContent",
+      "rootEquivalentExport": "SelectRoot",
       "fixtureModes": [
-        "side-effect"
+        "side-effect",
+        "named",
+        "root-named"
       ]
     },
     {

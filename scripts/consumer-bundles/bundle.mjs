@@ -97,6 +97,7 @@ function representativeNamedExport(packageName, subpath, surface) {
     ['vue:./password-field', 'PasswordFieldRoot'],
     ['dom:./presence', 'createPresence'],
     ['dom:./tree-select', 'createTreeSelect'],
+    ['dom:./temporal/date-picker', 'createDatePicker'],
     ['dom:./drag-drop', 'connectDragSource'],
     ['vue:./checkbox-tree', 'CheckboxTreeRoot'],
     ['vue:./tree-select', 'TreeSelectRoot'],
@@ -118,11 +119,14 @@ function representativeNamedExport(packageName, subpath, surface) {
   return surface.rootEquivalentExport ?? surface.runtimeExports[0]
 }
 
-function fixtureSource(fixture) {
+export function fixtureSource(fixture) {
   if (fixture.mode === 'side-effect' || fixture.mode === 'stylesheet') return `import ${JSON.stringify(fixture.source)};`
   if (fixture.mode === 'namespace') return `import * as value from ${JSON.stringify(fixture.source)}; globalThis.__sectileBundleSink = Object.keys(value);`
-  assert.equal(typeof fixture.exportName, 'string', `${fixture.id}: named fixture export required`)
-  return `import { ${fixture.exportName} as value } from ${JSON.stringify(fixture.source)}; globalThis.__sectileBundleSink = value;`
+  // A list measures what a consumer pays for using several exports of one subpath together.
+  const names = [fixture.exportName].flat()
+  assert.ok(names.length > 0 && names.every((name) => typeof name === 'string'), `${fixture.id}: named fixture export required`)
+  const value = names.length === 1 ? names[0] : `[${names.join(', ')}]`
+  return `import { ${names.join(', ')} } from ${JSON.stringify(fixture.source)}; globalThis.__sectileBundleSink = ${value};`
 }
 
 async function bundleWithEsbuild(repoRoot, fixture, source) {
