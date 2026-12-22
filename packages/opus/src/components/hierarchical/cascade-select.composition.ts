@@ -4,10 +4,10 @@ import {
 } from '@sectile/vue/cascade-list'
 import {
   CascadeSelectColumn, CascadeSelectContent, CascadeSelectItem, CascadeSelectItemChevron,
-  CascadeSelectItemIndicator, CascadeSelectRoot, CascadeSelectValue, type CascadeSelectRootSlotProps,
+  CascadeSelectItemIndicator, CascadeSelectRoot, CascadeSelectValue, type CascadeSelectRootExpose, type CascadeSelectRootSlotProps,
 } from '@sectile/vue/cascade-select'
 import { provideFormControlReset } from '@sectile/vue/form-boundary'
-import { defineComponent, h, useId, type Component } from 'vue'
+import { defineComponent, h, shallowRef, useId, type Component } from 'vue'
 import { omitComponentListeners } from '../../component.events'
 import UIFieldClear from '../clear/UIFieldClear.vue'
 import { useFieldClear } from '../clear/clearable'
@@ -70,7 +70,9 @@ export const CascadeSelectComposition = defineComponent({
   inheritAttrs: false,
   __sectileFormLabelMode: 'labelledby',
   props: { inline: Boolean, size: controlSizeProp, unmountOnExit: Boolean },
-  setup(props, { attrs }) {
+  setup(props, { attrs, expose }) {
+    const root = shallowRef<CascadeSelectRootExpose | null>(null)
+    expose({ requestClose: (reason) => { root.value?.requestClose(reason) } } satisfies CascadeSelectRootExpose)
     const id = useId()
     const labelID = `${id}-label`
     const valueId = `${id}-value`
@@ -92,7 +94,7 @@ export const CascadeSelectComposition = defineComponent({
 
       if (props.inline) {
         const { open: _open, defaultOpen: _defaultOpen, 'default-open': _defaultOpenKebab, ...listBindings } =
-          omitComponentListeners(bindings, 'onUpdate:open', 'onCloseRequest')
+          omitComponentListeners(bindings, 'onUpdate:open', 'onOpenChangeRequest', 'onAfterClose')
         return h(CascadeListRoot as Component, { ...listBindings, ...(props.size && controlRecipe({ size: props.size }).root) }, {
           default: (state: CascadeListRootSlotProps) => [
             h(CascadeListValue, null, () => [
@@ -106,7 +108,7 @@ export const CascadeSelectComposition = defineComponent({
 
       const label = (attrs['aria-label'] ?? attrs['label']) as string | undefined
       const labelledBy = attrs['aria-labelledby'] ?? (label ? labelID : undefined)
-      return h(CascadeSelectRoot as Component, bindings, {
+      return h(CascadeSelectRoot as Component, { ...bindings, ref: root, unmountOnExit: props.unmountOnExit }, {
         default: (state: CascadeSelectRootSlotProps) => [
           h(UICascadeSelectTrigger, {
             size: props.size,
@@ -119,7 +121,7 @@ export const CascadeSelectComposition = defineComponent({
               label && h('span', { id: labelID, hidden: true }, String(label)),
               h(CascadeSelectValue, { id: valueId, placeholder: (placeholder ?? messages.value.selectItem) as string }),
             ]),
-          h(CascadePopup, { unmountOnExit: props.unmountOnExit, contentOpen: state.open }, () => renderCascadeColumns(state, labelFor, labels, nodes, selectParts)),
+          h(CascadePopup, null, () => renderCascadeColumns(state, labelFor, labels, nodes, selectParts)),
         ],
       })
     }

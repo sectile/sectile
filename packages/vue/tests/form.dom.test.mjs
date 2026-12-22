@@ -65,12 +65,15 @@ const { PinInputInput, PinInputRoot } = await import('../.verification-dist/pin-
 const { RadioGroupRoot, RadioGroupItem } = await import('../.verification-dist/radio-group.js')
 const { provideFormControlReset } = await import('../.verification-dist/form/control.js')
 const {
-  SelectContent,
+  SelectContent: SelectSurface,
   SelectItem,
   SelectRoot,
   SelectTrigger,
   SelectValue,
+  SelectViewport,
 } = await import('../.verification-dist/select.js')
+const { withList } = await import('./menu-content.mjs')
+const SelectContent = withList(SelectSurface, SelectViewport)
 const { SliderRoot, SliderThumb, SliderTrack } = await import('../.verification-dist/slider.js')
 const { SpinButtonInput, SpinButtonRoot } = await import('../.verification-dist/spin-button.js')
 const { SwitchRoot } = await import('../.verification-dist/switch.js')

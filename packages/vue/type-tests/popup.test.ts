@@ -164,18 +164,19 @@ void [menuModel, menuLayer, menuBranch]
 type CloseCause = import('@sectile/dom/dialog').LayerCloseReason
 type CloseListener<C extends abstract new (...args: never) => { $props: { onCloseRequest?: unknown } }> = NonNullable<InstanceType<C>['$props']['onCloseRequest']>
 const choiceCauses: readonly [
-  CloseListener<typeof import('@sectile/vue/select').SelectRoot>, CloseListener<typeof import('@sectile/vue/combobox').ComboboxRoot>,
-  CloseListener<typeof import('@sectile/vue/cascade-select').CascadeSelectRoot>, CloseListener<typeof import('@sectile/vue/tree-select').TreeSelectRoot>,
+  CloseListener<typeof import('@sectile/vue/combobox').ComboboxRoot>, CloseListener<typeof import('@sectile/vue/tree-select').TreeSelectRoot>,
   CloseListener<typeof import('@sectile/vue/temporal/date-picker').DatePickerRoot>,
 ] = [
-  (reason: CloseCause) => reason, (reason: CloseCause) => reason, (reason: CloseCause) => reason, (reason: CloseCause) => reason,
-  (reason: CloseCause) => reason,
+  (reason: CloseCause) => reason, (reason: CloseCause) => reason, (reason: CloseCause) => reason,
 ]
-type MenuProps<Root extends abstract new (...args: never) => { $props: object }> = InstanceType<Root>['$props']
-const menuRequests: readonly [
-  MenuProps<typeof import('@sectile/vue/menu-button').MenuButtonRoot>['onOpenChangeRequest'],
-  MenuProps<typeof import('@sectile/vue/context-menu').ContextMenuRoot>['onOpenChangeRequest'],
+type RootProps<Root extends abstract new (...args: never) => { $props: object }> = InstanceType<Root>['$props']
+const popupRequests: readonly [
+  RootProps<typeof import('@sectile/vue/menu-button').MenuButtonRoot>['onOpenChangeRequest'],
+  RootProps<typeof import('@sectile/vue/context-menu').ContextMenuRoot>['onOpenChangeRequest'],
+  RootProps<typeof import('@sectile/vue/select').SelectRoot>['onOpenChangeRequest'],
+  RootProps<typeof import('@sectile/vue/cascade-select').CascadeSelectRoot>['onOpenChangeRequest'],
 ] = [
+  (details) => { if (details.reason === 'select') details.cancel() }, (details) => { if (!details.open) details.cancel() },
   (details) => { if (details.reason === 'select') details.cancel() }, (details) => { if (!details.open) details.cancel() },
 ]
 declare const menuButton: InstanceType<typeof import('@sectile/vue/menu-button').MenuButtonRoot>
@@ -186,5 +187,5 @@ const openedAt: boolean = contextMenu.openAt({})
 // @ts-expect-error Only a context menu opens at a point.
 void menuButton.openAt
 // @ts-expect-error An inline menu has no popup of its own to open or close.
-const inlineMenuRequest: MenuProps<typeof import('@sectile/vue/menu').MenuRoot>['onOpenChangeRequest'] = undefined
-void [choiceCauses, menuRequests, inlineMenuRequest, openedAt]
+const inlineMenuRequest: RootProps<typeof import('@sectile/vue/menu').MenuRoot>['onOpenChangeRequest'] = undefined
+void [choiceCauses, popupRequests, inlineMenuRequest, openedAt]

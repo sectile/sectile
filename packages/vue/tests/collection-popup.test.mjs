@@ -69,7 +69,7 @@ test('Vue select keeps trigger, popup, options, and native form fallback', async
   const html = await render(() => h(SelectRoot, { items: ['alpha', 'beta'], defaultValue: 'alpha', name: 'release' }, {
     default: () => [
       h(SelectTrigger, null, { default: () => h(SelectValue) }),
-      h(SelectContent, null, { default: () => ['alpha', 'beta'].map((value) => h(SelectItem, { value }, { default: () => [value, h(SelectItemIndicator)] })) }),
+      h(SelectContent, null, () => h(SelectViewport, null, () => ['alpha', 'beta'].map((value) => h(SelectItem, { value }, { default: () => [value, h(SelectItemIndicator)] })))),
     ],
   }))
   assert.match(html, /aria-haspopup="listbox"/)
@@ -82,11 +82,14 @@ test('Vue select SSR renders the DOM popup and option focus projection', async (
   const html = await render(() => h(SelectRoot, { items: ['alpha', 'beta'], defaultValue: 'alpha', disabledItems: ['beta'], readonly: true, label: 'Release' }, {
     default: () => [
       h(SelectTrigger, null, { default: () => h(SelectValue) }),
-      h(SelectContent, null, { default: () => ['alpha', 'beta'].map((value) => h(SelectItem, { value }, { default: () => value })) }),
+      h(SelectContent, null, () => h(SelectViewport, null, () => ['alpha', 'beta'].map((value) => h(SelectItem, { value }, { default: () => value })))),
     ],
   }))
   const tag = (pattern) => html.match(new RegExp(`<[^>]*${pattern}[^>]*>`))?.[0] ?? ''
-  assert.match(tag('data-part="content"'), /aria-readonly="true"/)
+  assert.doesNotMatch(tag('data-part="content"'), /role=|aria-/)
+  assert.match(tag('data-part="viewport"'), /role="listbox"/)
+  assert.match(tag('data-part="viewport"'), /aria-readonly="true"/)
+  assert.match(tag('data-part="viewport"'), /aria-label="Release"/)
   assert.match(tag('data-sectile-select-id="alpha"'), /tabindex="0"/)
   assert.match(tag('data-sectile-select-id="beta"'), /tabindex="-1"/)
   assert.match(tag('data-sectile-select-id="beta"'), /aria-disabled="true"/)
@@ -123,24 +126,24 @@ test('Vue select exposes portal-safe anatomy and active descendant linkage', asy
       }) }),
     ],
   }))
-  assert.match(html, /aria-controls="sectile-select-[^"]+-content"/)
-  assert.match(html, /data-part="viewport"/)
+  assert.doesNotMatch(html, /aria-controls/, 'a reference names only mounted elements')
+  assert.match(html, /id="sectile-select-[^"]+-list"[^>]*data-part="viewport"/)
   assert.match(html, /data-part="item-text"/)
-  assert.match(html, /id="sectile-select-[^"]+-content-item-s%3Aalpha"/)
+  assert.match(html, /id="sectile-select-[^"]+-list-item-s%3Aalpha"/)
 })
 
 test('Vue Select declared windows gate only active-descendant publication in SSR', async () => {
   const window = createTestWindow()
   for (const renderedItems of [undefined, [], ['alpha', 'foreign', 'alpha']]) {
     window.document.body.innerHTML = await render(() => h(SelectRoot, { items: ['alpha'], defaultValue: 'alpha', defaultOpen: true, renderedItems }, {
-      default: () => [h(SelectTrigger), h(SelectContent, null, { default: () => h(SelectItem, { value: 'alpha' }, () => 'Alpha') })],
+      default: () => [h(SelectTrigger), h(SelectContent, null, () => h(SelectViewport, null, () => h(SelectItem, { value: 'alpha' }, () => 'Alpha')))],
     }))
     const popup = window.document.querySelector('[role=listbox]'), option = window.document.querySelector('[role=option]')
     assert.equal(popup.getAttribute('aria-activedescendant'), renderedItems?.length === 0 ? null : option.id)
     assert.equal(option.getAttribute('aria-selected'), 'true')
   }
   await assert.rejects(render(() => h(SelectRoot, { items: ['alpha'], defaultValue: 'alpha', renderedItems: [1] }, {
-    default: () => h(SelectContent),
+    default: () => h(SelectContent, null, () => h(SelectViewport)),
   })), /renderedItems requires an array of IDs/u)
 })
 

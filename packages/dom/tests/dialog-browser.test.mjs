@@ -6,8 +6,10 @@ import { createAlertDialog } from '../.verification-dist/alert-dialog.js'
 import { createDrawer } from '../.verification-dist/drawer.js'
 import { createNumberField } from '../.verification-dist/number-field.js'
 import { createPopover } from '../.verification-dist/popover.js'
-import { createSelect } from '../.verification-dist/select.js'
+import { createSelect as connectSelect } from '../.verification-dist/select.js'
 import { acquireModalEffects } from '../.verification-dist/overlay/modal/effects.js'
+
+const createSelect = options => connectSelect({ list: options.popup, ...options })
 
 test('retained popup moves preserve only existing focus and retire cancelled or stale captures', () => {
   for (const create of [createDialog, createDrawer, createPopover]) {

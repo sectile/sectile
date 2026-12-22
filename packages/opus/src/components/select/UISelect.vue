@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { provideFormControlReset } from '@sectile/vue/form-boundary'
-import { SelectPortal, SelectRoot, type SelectRootProps } from '@sectile/vue/select'
-import type { LayerCloseReason } from '@sectile/vue/dialog'
-import { computed, provide, ref, useId, watch, type AriaAttributes } from 'vue'
+import { SelectPortal, SelectRoot, type PopupOpenChangeRequestDetails, type SelectRootExpose, type SelectRootProps } from '@sectile/vue/select'
+import { computed, provide, ref, shallowRef, useId, watch, type AriaAttributes } from 'vue'
 import { defineComponentHandlers } from '../../component-handlers'
 import { provideClearable, type ClearableProps } from '../clear/clearable'
 import { useControlValue } from '../shared/control-model'
@@ -18,7 +17,7 @@ import { selectMessages } from './select.messages'
 defineOptions({ inheritAttrs: false })
 
 type SelectPosition = Pick<SelectRootProps,
-  'side' | 'align' | 'sideOffset' | 'collisionPadding' | 'collisionBoundary' | 'strategy' | 'tracking'
+  'side' | 'align' | 'sideOffset' | 'collisionPadding' | 'collisionBoundary' | 'strategy' | 'tracking' | 'whenAnchorHidden'
 >
 
 const props = withDefaults(defineProps<Pick<SelectRootProps,
@@ -32,7 +31,9 @@ const props = withDefaults(defineProps<Pick<SelectRootProps,
   avoidCollisions?: boolean | undefined
   flip?: boolean | undefined
   shift?: boolean | undefined
-  hideWhenDetached?: boolean | undefined
+  closeOnEscape?: boolean | undefined
+  closeOnInteractOutside?: boolean | undefined
+  closeOnFocusLeave?: boolean | undefined
   id?: string
   label?: string
   ariaLabel?: string
@@ -52,13 +53,15 @@ const props = withDefaults(defineProps<Pick<SelectRootProps,
   maxScan?: number
 }>(), {
   size: 'md', open: undefined, disabled: undefined, readonly: undefined, required: undefined, position: true,
-  avoidCollisions: undefined, flip: undefined, shift: undefined, hideWhenDetached: undefined,
+  avoidCollisions: undefined, flip: undefined, shift: undefined,
+  closeOnEscape: true, closeOnInteractOutside: true, closeOnFocusLeave: true,
 })
 
 const emit = defineEmits<{
   'update:modelValue': [value: string | null]
   'update:open': [open: boolean]
-  'closeRequest': [reason: LayerCloseReason]
+  'openChangeRequest': [details: PopupOpenChangeRequestDetails]
+  'afterClose': []
   'highlight': [value: string | null]
 }>()
 defineSlots<{
@@ -98,8 +101,11 @@ function updateOpen(open: boolean) {
 }
 
 const rootHandlers = defineComponentHandlers(SelectRoot, {
-  'update:open': updateOpen, closeRequest: reason => emit('closeRequest', reason),
+  'update:open': updateOpen, openChangeRequest: details => emit('openChangeRequest', details), afterClose: () => emit('afterClose'),
 })
+
+const root = shallowRef<SelectRootExpose | null>(null)
+defineExpose<SelectRootExpose>({ requestClose: (reason) => { root.value?.requestClose(reason) } })
 
 provideClearable({
   enabled: () => props.clearable,
@@ -121,9 +127,9 @@ const textValue = computed(() => {
 })
 const positioning = computed(() => {
   const { side, align, sideOffset, collisionPadding, collisionBoundary, avoidCollisions, flip, shift,
-    hideWhenDetached, strategy, tracking, position } = props
+    whenAnchorHidden, strategy, tracking, position } = props
   return definedProps({ side, align, sideOffset, collisionPadding, collisionBoundary,
-    avoidCollisions, flip, shift, hideWhenDetached, strategy: strategy ?? 'fixed', tracking, position })
+    avoidCollisions, flip, shift, whenAnchorHidden, strategy: strategy ?? 'fixed', tracking, position })
 })
 
 provide(selectKey, {
@@ -147,6 +153,7 @@ provide(selectKey, {
 <template>
   <div class="opus-select">
     <SelectRoot
+      ref="root"
       v-bind="{
         ...positioning,
         ...definedProps({ disabled: options.length === 0 ? true : disabled, readonly, name, form, required: isRequired && editable }),
@@ -160,6 +167,9 @@ provide(selectKey, {
       :open="menuOpen"
       :rendered-items="renderedItems"
       :unmount-on-exit="unmountOnExit"
+      :close-on-escape="closeOnEscape"
+      :close-on-interact-outside="closeOnInteractOutside"
+      :close-on-focus-leave="closeOnFocusLeave"
       :policies="policies"
       @update:model-value="selection.set"
       @highlight="emit('highlight', $event)"

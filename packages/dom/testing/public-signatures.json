@@ -383,7 +383,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "598484f93bff44b04258f265a8ea8ef0ad27ca45a5e85ecd754d037327e27669",
+  "fingerprint": "6dfa6ca603eb89ee8a47cf59d071bf31fef58e16d8076281fb366e22ce9b4496",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -411,7 +411,7 @@
     },
     {
       "path": "dist/cascade-select.d.ts",
-      "sha256": "e56b81e3f5766e93386207203bad5d499e923e87162031cb54771ab4ffda7100"
+      "sha256": "e4209ff5e4c8a04b0e567c59509fe13f9a18f76d96ab9b5901807bdb57784f73"
     },
     {
       "path": "dist/chart.d.ts",
@@ -431,7 +431,11 @@
     },
     {
       "path": "dist/choice/cascade-binding.d.ts",
-      "sha256": "1110e8b4a82c3a4bade38a19f36f723ddd136b2e64a126f9432a24a755ceec79"
+      "sha256": "3212bac53d0d0002c8091127961b1f256afec3e4b783846567e45cd3bddaa1ed"
+    },
+    {
+      "path": "dist/choice/choice-popup.d.ts",
+      "sha256": "73ec47e63b72b670aeadf27b6c074987a3793d50f6bb7ba8388f0bda9a458a02"
     },
     {
       "path": "dist/color-picker.d.ts",
@@ -619,7 +623,7 @@
     },
     {
       "path": "dist/overlay/host/anchored-popup.d.ts",
-      "sha256": "b021407ac26ee70288862a09762a758a791857f2193ee69f07f81eebcd614cd6"
+      "sha256": "466a0b9b7da28d96e0858abcc32282e56a364be83a5cd92da41c99c9a0d5b693"
     },
     {
       "path": "dist/overlay/host/capability.contracts.d.ts",
@@ -751,7 +755,7 @@
     },
     {
       "path": "dist/select.d.ts",
-      "sha256": "2b7e4796b36c2a10e674626a512ab8cdb9d7d6db27bacbb94258b41542a775d0"
+      "sha256": "78713be335061c9f1ec7152c67ba28c96cc9c1c7baf4caa0af73e70c1faf7ed7"
     },
     {
       "path": "dist/slider.d.ts",

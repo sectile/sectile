@@ -106,6 +106,30 @@ Two alternatives were considered. Keeping the menus on `internal/popup-presentat
 
 Context menu, menubar and navigation menu get named Vue fixtures from this change on. The check fails a Vue menubar or navigation menu that retains `overlay/overlay-root.js` or `overlay/popup-menu.js`.
 
+## Select and cascade select
+
+Recorded on 2026-12-23. Select and cascade select move from the layer binding onto the overlay host in DOM, and onto `useOverlayRoot` in Vue, in one change.
+
+| Named consumer (esbuild raw / gzip / Brotli) | Before | After |
+|---|---|---|
+| DOM Select | 82946 / 25182 / 22361 | 100235 / 30915 / 27452 |
+| DOM CascadeSelect | 85764 / 26281 / 23354 | 104072 / 32362 / 28682 |
+| Vue Select | 114083 / 34699 / 30838 | 142900 / 44301 / 39274 |
+| Vue CascadeSelect | 115034 / 35274 / 31275 | 145610 / 45365 / 40143 |
+
+The growth is accepted: 5.7 and 6.1 kB gzip in DOM, and 3.9 and 4.0 kB gzip on top of that in Vue.
+
+In DOM, both gain the modules a menu popup gained, listed above, with `choice/choice-popup.js` in place of `menu/menu-popup.js`, and drop `layer/binding.js`. The rest is behavior they did not have: a request before each change of the open state that can be refused, keys that act only in the options, and focus that waits for the first placement. In Vue, both gain `overlay/overlay-root.js` and `overlay/popup-choice.js` and drop `internal/popup-presentation.js`. The second module also carries what a trigger event asks for while the content is not mounted, which select did only for a click and cascade select not at all.
+
+An application that uses popover shares all of the DOM host modules and `overlay/overlay-root.js`. It pays for `choice/choice-popup.js` and `overlay/popup-choice.js`, once for both families.
+
+Alternatives considered:
+
+- Keep the layer binding for the choice popups. This holds the old size and leaves them outside the one overlay contract.
+- Give each family its own copy of the request and opening code. Used alone each would be slightly smaller; together they would be larger, and the two would drift.
+
+The shared props of these popups are built in a pure call, so a picker that reads only the position props does not carry them.
+
 ## Validation
 
 The DOM and Vue baselines were recorded before the change and again after it. `scripts/consumer-bundles/check.mjs` fails a tooltip consumer that retains modality, opening focus, focus return or modal effects. `packages/dom/tests/overlay-host.test.mjs` covers paint order, placement, focus return, dismissal order, the logical parent and resource release.

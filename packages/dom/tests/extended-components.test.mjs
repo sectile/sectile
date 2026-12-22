@@ -2,11 +2,13 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createCheckboxGroup } from '../.verification-dist/checkbox-group.js'
 import { createToggleGroup } from '../.verification-dist/toggle-group.js'
-import { createSelect } from '../.verification-dist/select.js'
+import { createSelect as connectSelect } from '../.verification-dist/select.js'
 import { createPagination } from '../.verification-dist/pagination.js'
 import { createPinInput } from '../.verification-dist/pin-input.js'
 import { createTagsInput } from '../.verification-dist/tags-input.js'
 import { createEditable } from '../.verification-dist/editable.js'
+
+const createSelect = options => connectSelect({ list: options.popup, ...options })
 
 test('DOM selection facades project checkbox, select, pagination, and step semantics', () => {
   const groupRoot = new FakeElement()

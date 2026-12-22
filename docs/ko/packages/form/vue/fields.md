@@ -28,9 +28,11 @@ description: 네이티브 입력, Sectile Vue 컴포넌트, 그룹, 중첩 이�
     <SelectRoot :items="teams">
       <SelectTrigger />
       <SelectContent>
-        <SelectItem v-for="team in teams" :key="team" :value="team">
-          {{ team }}
-        </SelectItem>
+        <SelectViewport>
+          <SelectItem v-for="team in teams" :key="team" :value="team">
+            {{ team }}
+          </SelectItem>
+        </SelectViewport>
       </SelectContent>
     </SelectRoot>
     <FormMessage />

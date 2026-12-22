@@ -10,12 +10,13 @@ after(async () => {
 })
 Object.assign(globalThis, {
   window, document: window.document, Node: window.Node, Element: window.Element, HTMLElement: window.HTMLElement,
-  HTMLInputElement: window.HTMLInputElement, SVGElement: window.SVGElement, Event: window.Event, KeyboardEvent: window.KeyboardEvent,
+  HTMLInputElement: window.HTMLInputElement, HTMLButtonElement: window.HTMLButtonElement, HTMLSelectElement: window.HTMLSelectElement,
+  SVGElement: window.SVGElement, Event: window.Event, KeyboardEvent: window.KeyboardEvent,
   MutationObserver: window.MutationObserver, ResizeObserver: window.ResizeObserver, PointerEvent: window.PointerEvent,
   requestAnimationFrame: window.requestAnimationFrame.bind(window), cancelAnimationFrame: window.cancelAnimationFrame.bind(window),
 })
 const { createApp, h, ref } = await import('vue')
-const { ContextMenu, HostProvider, MenuButton, Popover, SharedPopover, SharedTooltip, Tooltip } = await import('@sectile/opus')
+const { CascadeSelect, ContextMenu, HostProvider, MenuButton, Popover, Select, SharedPopover, SharedTooltip, Tooltip } = await import('@sectile/opus')
 
 const settle = () => new Promise(resolve => setTimeout(resolve, 30))
 const trigger = () => h('button', { type: 'button' }, 'Details')
@@ -76,6 +77,43 @@ test('a menu mounts its content only while open and closes on request', async ()
     assert.deepEqual(requests, [[false, 'escape']])
     assert.equal(document.querySelector('[data-part="content"]'), null)
     assert.equal(typeof menu.value.openAt, Menu === ContextMenu ? 'function' : 'undefined')
+    instance.unmount()
+  }
+  app.remove()
+})
+
+test('a select mounts its content only while open and closes on request', async () => {
+  const app = document.createElement('div')
+  document.body.append(app)
+  for (const [Choice, collection] of [
+    [Select, { options: [{ value: 'edit', label: 'Edit' }] }], [CascadeSelect, { nodes: [{ id: 'edit', parentID: null }] }],
+  ]) {
+    const choice = ref(), requests = []
+    let refuse = true, closed = 0
+    const instance = createApp({ render: () => h(Choice, {
+      ref: choice, ...collection, label: 'Action', unmountOnExit: true, position: false,
+      onOpenChangeRequest: details => {
+        requests.push([details.open, details.reason])
+        if (refuse) details.cancel()
+      },
+      onAfterClose: () => { closed += 1 },
+    }) })
+    instance.mount(app)
+    await settle()
+    const trigger = app.querySelector('[data-part="trigger"]')
+    trigger.click()
+    await settle()
+    assert.equal(document.querySelector('[data-part="content"]'), null, 'a refused opening mounts nothing')
+    refuse = false
+    trigger.click()
+    await settle()
+    assert.ok(document.querySelector('[data-part="content"]'))
+    requests.length = 0
+    choice.value.requestClose('escape')
+    await settle()
+    assert.deepEqual(requests, [[false, 'escape']])
+    assert.equal(document.querySelector('[data-part="content"]'), null)
+    assert.equal(closed, 1)
     instance.unmount()
   }
   app.remove()

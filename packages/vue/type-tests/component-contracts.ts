@@ -346,7 +346,7 @@ h(CascadeSelectRoot, {
   collisionPadding: 8,
   collisionBoundary: 'viewport',
   avoidCollisions: true,
-  hideWhenDetached: false,
+  whenAnchorHidden: 'keep',
   strategy: 'absolute',
   tracking: 'events',
 })

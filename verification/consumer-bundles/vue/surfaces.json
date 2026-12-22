@@ -193,6 +193,7 @@
         "SelectRoot",
         "SelectTrigger",
         "SelectValue",
+        "SelectViewport",
         "SequenceReorderHandle",
         "SequenceReorderItem",
         "SequenceReorderRoot",

@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "4592c9239255d2da2dd4e789a146f6bac69b7967f5222ee004fd141422876002",
+  "fingerprint": "416b0310c495922791124478e85e4f9b3987a6bf3f97f28b2ee1e8c0009e7344",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -643,7 +643,7 @@
     },
     {
       "path": "dist/components/hierarchical/UITreeSelect.vue.d.ts",
-      "sha256": "10bde5607762b2713d8c3578fe2c9277c7979d001168d8e0008d021ca79d7630"
+      "sha256": "13a579ecf6c61f15cac63432b02d342c4e45025c4742ec2a0283a0686da6e071"
     },
     {
       "path": "dist/components/hierarchical/cascade-select.composition.d.ts",
@@ -911,7 +911,7 @@
     },
     {
       "path": "dist/components/select/UISelect.vue.d.ts",
-      "sha256": "f468374a79e331689cf65d55dc91d8945f79f9046d016265568599282ed1b052"
+      "sha256": "53469d0b99472db7e369390f1d6abb110d2a4b7cd1e10ddf7bb909d3ea38936e"
     },
     {
       "path": "dist/components/select/combobox.composition.d.ts",

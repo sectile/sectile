@@ -2,7 +2,7 @@
 
 > Generated from `verification/algorithm-reuse/manifest.json` and all 10 package source trees.
 
-Findings: 743; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
+Findings: 744; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 
 ## Classifications
 
@@ -11,17 +11,17 @@ Findings: 743; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | bounded-small | 64 |
 | migration-required | 175 |
 | result-proportional | 223 |
-| reuse | 281 |
+| reuse | 282 |
 
 ## Categories
 
 | Category | Count |
 |---|---:|
 | controller-connection-rebuild | 43 |
-| discarded-canonical-index | 89 |
+| discarded-canonical-index | 88 |
 | measurement-authority | 77 |
 | private-algorithm-bypass | 13 |
-| raw-full-domain-scan | 468 |
+| raw-full-domain-scan | 470 |
 | repeated-immutable-view | 13 |
 | whole-domain-validation | 40 |
 
@@ -179,8 +179,8 @@ Findings: 743; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/listbox.ts:352` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/multi-thumb-slider.ts:228` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/multi-thumb-slider.ts:286` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/overlay/overlay-root.ts:465` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/overlay/overlay-root.ts:541` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/overlay/overlay-root.ts:472` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/overlay/overlay-root.ts:548` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/pagination.ts:141` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/pin-input.ts:192` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/quantity-field.ts:132` | controller-rebuild |

@@ -158,6 +158,6 @@ test('a disabled Select keeps the trigger disabled and its popup closed', async 
   const trigger = elements.find(({ tag, attrs }) => tag === 'button' && attrs.get('aria-haspopup') === 'listbox')
   assert.ok(trigger?.attrs.has('disabled'))
   assert.equal(trigger.attrs.get('aria-expanded'), 'false')
-  const listbox = elements.find(({ attrs }) => attrs.get('role') === 'listbox')
-  assert.ok(!listbox || listbox.attrs.has('hidden'))
+  const content = elements.find(({ attrs }) => attrs.get('data-scope') === 'select' && attrs.get('data-part') === 'content')
+  assert.ok(!content || content.attrs.has('hidden'))
 })

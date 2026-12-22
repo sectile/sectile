@@ -9,7 +9,7 @@ import type { PositionOptions, PositionRect } from '../../position.js'
 import type { DOMLayerDismissReason, LayerHostConnection, LayerHostTransferErrorCode } from '../layer/manager.js'
 import { surfaceMoveFocus } from '../surface-move.js'
 import { createAnchorFocus } from './anchor-focus.js'
-import { createAnchoredPlacement, type AnchoredPlacement, type AnchorHiddenPolicy } from './anchored-placement.js'
+import { createAnchoredPlacement, type AnchoredPlacement, type AnchorHiddenPolicy, type PopupPositionOptions } from './anchored-placement.js'
 import { createFocusLeave } from './focus-leave.js'
 import { createFocusReturn } from './focus-return.js'
 import { OverlayHost } from './overlay-host.js'
@@ -161,6 +161,7 @@ export class AnchoredPopupHost extends OverlayHost implements AnchoredPopupLayer
     if (result.ok) this.syncOutside()
     return result
   }
+  public syncPosition(options: PopupPositionOptions): void { this.#placement.sync(options) }
   public place(rect: PositionRect | undefined): void { this.#placement.place(rect) }
   public update(): void { this.#placement.reconcile() }
 }

@@ -2206,6 +2206,16 @@
             "choice-cascade"
           ]
         },
+        "choice-popup": {
+          "reason": "Open-state requests, close causes and layer methods shared by the choice controls that open a popup, over the anchored popup host.",
+          "allows": [
+            "overlay-layer-manager",
+            "overlay-open-change",
+            "overlay-anchored-placement",
+            "overlay-anchored-popup",
+            "choice-popup"
+          ]
+        },
         "composite-focus": {
           "reason": "Retained roving-focus entry bindings and fallback ownership for composite controls.",
           "allows": [
@@ -2437,6 +2447,8 @@
             "identity-delegated",
             "choice-disabled",
             "choice-cascade",
+            "choice-popup",
+            "overlay-anchored-popup",
             "composite-focus",
             "text",
             "text-caret",
@@ -2980,6 +2992,10 @@
         },
         "src/choice/cascade-binding.ts": {
           "role": "choice-cascade",
+          "kind": "owner"
+        },
+        "src/choice/choice-popup.ts": {
+          "role": "choice-popup",
           "kind": "owner"
         },
         "src/internal/chart/chart.connection.ts": {
@@ -4191,6 +4207,7 @@
             "presence-core",
             "menu",
             "overlay-menu",
+            "overlay-popup",
             "input-decimal"
           ]
         },
@@ -4780,6 +4797,10 @@
         },
         "src/temporal/internal/editing-format-contract.ts": {
           "role": "temporal-format-contract",
+          "kind": "owner"
+        },
+        "src/overlay/popup-choice.ts": {
+          "role": "overlay-popup",
           "kind": "owner"
         },
         "src/overlay/popup-menu.ts": {

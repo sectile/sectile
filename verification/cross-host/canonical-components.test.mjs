@@ -60,7 +60,7 @@ for (const [name, create, DOM] of [
       onHighlightedValueChange: (value) => trace.push(`highlight:${value}`),
       onOpenChange: (open) => trace.push(`open:${open}`),
       onUpdate: () => trace.push('update'),
-      ...(DOM ? { root: new FakeElement(), trigger: new FakeElement(), popup: new FakeElement(), position: false } : {}),
+      ...(DOM ? { root: new FakeElement(), trigger: new FakeElement(), popup: new FakeElement(), list: new FakeElement(), position: false } : {}),
     }
     control = create(options)
     control.subscribe((snapshot) => trace.push(`subscriber:${snapshot.revision}`))
@@ -109,7 +109,7 @@ const nullableChoiceFactories = [
 ]
 const choiceItems = [0, '0', 'last']
 const choiceOptions = () => ({
-  root: new FakeElement(), trigger: new FakeElement(), popup: new FakeElement(), position: false,
+  root: new FakeElement(), trigger: new FakeElement(), popup: new FakeElement(), list: new FakeElement(), position: false,
   items: choiceItems, nodes: choiceItems.map((id) => ({ id, parentID: null })),
 })
 function readChoice(control) {
@@ -232,6 +232,7 @@ class FakeElement {
     this.listeners.set(type, listeners)
   }
   removeEventListener(type, listener) { this.listeners.get(type)?.delete(listener) }
+  contains(node) { return node === this }
   setAttribute(name, value) { this.attributes.set(name, value) }
   getAttribute(name) { return this.attributes.get(name) ?? null }
   removeAttribute(name) { this.attributes.delete(name) }

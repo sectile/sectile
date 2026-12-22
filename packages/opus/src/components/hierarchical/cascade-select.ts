@@ -4,4 +4,4 @@ import { CascadeSelectComposition } from './cascade-select.composition'
 
 const cascadePolicyProps = { eligible: true, selectable: true } as const
 export const UICascadeSelect: ClearablePolicyComponent<typeof CascadeSelectComposition, typeof cascadePolicyProps> =
-  withClearableModel(withPolicyProps(CascadeSelectComposition, cascadePolicyProps), null)
+  withClearableModel(withPolicyProps(CascadeSelectComposition, cascadePolicyProps, ['requestClose']), null, { expose: ['requestClose'] })

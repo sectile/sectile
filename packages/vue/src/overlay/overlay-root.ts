@@ -118,6 +118,8 @@ export interface OverlayRootConfig {
   readonly hoverIntent?: boolean
   /** A List inside the Content carries the popup's role, and the trigger names that. */
   readonly list?: boolean
+  /** Replaces the `disabled` prop where a surrounding form field also decides it. The family reconnects when it changes. */
+  readonly disabled?: () => boolean
   /** Undefined while a part the family needs is not mounted. */
   create(options: PopupFactoryOptions): PopupConnection | undefined
 }
@@ -223,6 +225,11 @@ export interface OverlayRoot {
    * open state that changed with them is accepted first by the connection that proposed it.
    */
   reconnect(): void
+  /**
+   * Drops the connection and gives an uncontrolled root this open state without asking or reporting, as a form reset
+   * does; a controlled root keeps its own. A new connection follows.
+   */
+  resetOpen(open: boolean): void
   /** Reactive values for the default slot; read it while rendering. */
   slotProps(): Record<string, unknown>
 }
@@ -270,7 +277,7 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
   // A connection asks for itself; without one the root asks and proposes the state.
   const proposeOpen = (next: boolean, cause: PopupEventCause): boolean => {
     if (next === localOpen.value) return false
-    if (!props.disabled && (!requestOpenChange(announceRequest, next, cause) || next === localOpen.value)) return false
+    if (!disabled.value && (!requestOpenChange(announceRequest, next, cause) || next === localOpen.value)) return false
     inputMethod.value = cause.inputMethod ?? 'programmatic'
     if (!controlled) {
       localOpen.value = next
@@ -309,7 +316,7 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
   const placementName = computed(() => inline.value ? undefined
     : config.directional === true ? 'edge' : config.positioned === true ? 'anchored' : 'free')
   const open = computed(() => localOpen.value)
-  const disabled = computed(() => props.disabled)
+  const disabled = computed(config.disabled ?? (() => props.disabled))
   const modal = computed(() => props.modal === true)
   const unmountOnExit = computed(() => props.unmountOnExit === true)
   const label = computed(() => props.label)
@@ -413,7 +420,7 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
         overlay: overlay.value,
         handle: handle.value,
         list: list.value,
-        disabled: props.disabled,
+        disabled: disabled.value,
         modal: props.modal,
         label: props.label,
         labelledBy: labelledBy.value,
@@ -565,7 +572,7 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
     }
   }, { flush: 'post' })
   const activateTrigger = (event?: Event): void => {
-    if (inline.value || event?.defaultPrevented === true || connection.value !== undefined || props.disabled) return
+    if (inline.value || event?.defaultPrevented === true || connection.value !== undefined || disabled.value) return
     proposeOpen(true, triggerCause(event))
   }
   const deactivateTrigger = (event?: Event): void => {
@@ -575,7 +582,7 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
   watch([
     () => props.open, () => props.modal, () => props.label, () => props.initialFocus, () => props.autoFocus, () => describedBy.value,
     () => labelledBy.value,
-    () => props.restoreFocus, () => props.trapFocus, () => props.interactOutsideExclusions, () => props.disabled, () => props.restoreFocusTarget,
+    () => props.restoreFocus, () => props.trapFocus, () => props.interactOutsideExclusions, disabled, () => props.restoreFocusTarget,
   ], (_values, previousValues) => {
     validatePlacement()
     // A simultaneous return to overlay precedes acceptance of its opening.
@@ -585,7 +592,7 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
       scheduleConnect()
     }
     const current = connection.value
-    if (current?.syncDisabled) unwrap(current.syncDisabled(props.disabled))
+    if (current?.syncDisabled) unwrap(current.syncDisabled(disabled.value))
     // Apply the current render's behavior before accepting its open/close transition.
     if (current?.syncBehavior && config.triggerMode !== 'focus-hover') unwrap(current.syncBehavior({
       modal: modal.value, autoFocus: props.autoFocus !== false, restoreFocus: props.restoreFocus !== false, trapFocus: props.trapFocus,
@@ -667,10 +674,16 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
       refresh: () => { connection.value?.refresh() },
     },
     requestClose: (reason) => { requestClose({ reason }) },
-    proposeOpen: (cause) => !destroyed && connection.value === undefined && !props.disabled && active.value && proposeOpen(true, cause),
+    proposeOpen: (cause) => !destroyed && connection.value === undefined && !disabled.value && active.value && proposeOpen(true, cause),
     reconnect,
+    resetOpen: (next) => {
+      if (destroyed) return
+      disconnect()
+      if (!controlled) localOpen.value = next
+      reconnect()
+    },
     slotProps: () => ({
-      open: open.value, disabled: props.disabled, inputMethod: inputMethod.value, presentation: presentation.value,
+      open: open.value, disabled: disabled.value, inputMethod: inputMethod.value, presentation: presentation.value,
       ...(config.inlinePresentation ? { inline: inline.value } : {}),
     }),
   }

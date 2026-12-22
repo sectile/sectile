@@ -385,6 +385,7 @@ export {
   SelectRoot,
   SelectTrigger,
   SelectValue,
+  SelectViewport,
   type SelectItemProps,
   type SelectItemSlotProps,
   type SelectPartProps,
@@ -535,6 +536,7 @@ export type {
 export type {
   CascadeSelectHighlightHandler,
   CascadeSelectOpenChangeHandler,
+  CascadeSelectOpenChangeRequestHandler,
   CascadeSelectValueChangeHandler,
 } from './cascade-select.js'
 export type {
@@ -602,6 +604,7 @@ export type {
 export type {
   SelectHighlightHandler,
   SelectOpenChangeHandler,
+  SelectOpenChangeRequestHandler,
   SelectValueChangeHandler,
 } from './select.js'
 export type {

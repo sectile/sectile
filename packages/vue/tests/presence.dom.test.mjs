@@ -28,6 +28,7 @@ const { DatePickerContent, DatePickerGrid, DatePickerRoot, DatePickerTrigger } =
 const { MenuButtonContent: MenuButtonSurface, MenuButtonList, MenuButtonRoot, MenuButtonTrigger, MenuRoot, MenubarRoot, NavigationMenuRoot: InlineNavigationMenuRoot, MenuItem, MenuSubContent } = await import('../.verification-dist/menu.js')
 const { withList } = await import('./menu-content.mjs')
 const MenuButtonContent = withList(MenuButtonSurface, MenuButtonList)
+const SelectListContent = withList(SelectContent, SelectViewport)
 const { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } = await import('../.verification-dist/overlay/popover.js')
 const { TooltipContent, TooltipPortal, TooltipRoot, TooltipTrigger } = await import('../.verification-dist/overlay/tooltip.js')
 
@@ -236,7 +237,7 @@ test('cached Select retains values and children while paused configuration and n
   const Cached = defineComponent({ setup: () => () => h(SelectRoot, { items: items.value, modelValue: value.value,
     defaultOpen: true, unmountOnExit: true, position: false, 'onUpdate:open': next => requests.push(next),
   }, { default: () => [h(SelectTrigger, {}, { default: () => 'Choose' }), h(SelectPortal, { to: target }, {
-    default: () => h(SelectContent, {}, { default: () => [
+    default: () => h(SelectListContent, {}, { default: () => [
       ...items.value.map(id => h(SelectItem, { key: id, value: id }, { default: () => id })), h(Child),
       h(PopoverRoot, { defaultOpen: true, position: false, autoFocus: false }, { default: () => h(PopoverPortal,
         { to: target }, { default: () => h(PopoverContent, { 'data-select-nested': '' }) }) }),
@@ -263,9 +264,9 @@ test('cached Select retains values and children while paused configuration and n
       assert.equal(panel.querySelector('[aria-selected=true]').textContent, value.value); assert.equal(panel.querySelectorAll('[role=option]').length, 3)
     }
     shown.value = false; await drain()
-    const failure = new Error('Choice renderer projection failed'), query = panel.querySelectorAll
-    restoreQuery = () => { panel.querySelectorAll = query }
-    panel.querySelectorAll = () => { throw failure }
+    const failure = new Error('Choice renderer projection failed'), list = panel.querySelector('[role=listbox]'), query = list.querySelectorAll
+    restoreQuery = () => { list.querySelectorAll = query }
+    list.querySelectorAll = () => { throw failure }; items.value = [...items.value]
     shown.value = true; await drain(); assert.equal(errors[0], failure); assert.equal(panel.hidden, true)
     assert.equal(nested.hidden, true); assertOrder(0)
     restoreQuery(); restoreQuery = undefined
@@ -352,7 +353,7 @@ test('cached menu families preserve submenu navigation and child state across in
 
 test('choice popups borrow their overlay ancestor and quarantine controlled refusal without changing accepted open', async () => {
   for (const [Root, Trigger, Content, Item, scope, collection] of [
-    [SelectRoot, SelectTrigger, SelectContent, SelectItem, 'select', { items: ['a', 'b'] }],
+    [SelectRoot, SelectTrigger, SelectListContent, SelectItem, 'select', { items: ['a', 'b'] }],
     [CascadeSelectRoot, CascadeSelectTrigger, CascadeSelectContent, CascadeSelectItem, 'cascade-select', { nodes: [{ id: 'a', parentID: null }, { id: 'b', parentID: null }] }],
     [ComboboxRoot, ComboboxInput, ComboboxContent, ComboboxItem, 'combobox', { items: [{ id: 'a', label: 'Alpha' }, { id: 'b', label: 'Beta' }] }],
     [MenuButtonRoot, MenuButtonTrigger, MenuButtonContent, MenuItem, 'menu-button', { items: [{ id: 'a', parentID: null }, { id: 'b', parentID: null }] }],
@@ -572,7 +573,7 @@ test('positioning roots forward independent policies and retain omitted Boolean 
   const families = [
     [PopoverRoot, PopoverTrigger, PopoverContent, {}],
     [TooltipRoot, TooltipTrigger, TooltipContent, {}],
-    [SelectRoot, SelectTrigger, SelectContent, { items: ['a'] }],
+    [SelectRoot, SelectTrigger, SelectListContent, { items: ['a'] }],
     [ComboboxRoot, ComboboxInput, ComboboxContent, { items: [{ id: 'a', label: 'Alpha' }] }],
     [CascadeSelectRoot, CascadeSelectTrigger, CascadeSelectContent, { nodes: [{ id: 'a', parentID: null }] }],
     [MenuButtonRoot, MenuButtonTrigger, MenuButtonContent, { items: [{ id: 'a', parentID: null }] }],
@@ -1543,9 +1544,10 @@ test('portalled Select keeps typeahead, selection, and exit presence connected',
     await nextTick(); const trigger = host.querySelector('[data-part="trigger"]'); assert.ok(trigger instanceof HTMLButtonElement)
     trigger.click(); await nextTick(); await nextTick()
     const content = portal.querySelector('[data-part="content"]'); assert.ok(content instanceof HTMLElement); assert.equal(content.hidden, false); assert.equal(content.style.position, '')
-    content.dispatchEvent(new browserWindow.KeyboardEvent('keydown', { key: 'b', bubbles: true, cancelable: true })); await nextTick()
+    const list = content.querySelector('[data-part="viewport"]')
+    list.dispatchEvent(new browserWindow.KeyboardEvent('keydown', { key: 'b', bubbles: true, cancelable: true })); await nextTick()
     assert.equal(highlighted.value, 'beta')
-    content.dispatchEvent(new browserWindow.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await nextTick()
+    list.dispatchEvent(new browserWindow.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await nextTick()
     assert.equal(selected.value, 'beta'); assert.equal(open.value, false)
     assert.equal(portal.querySelector('[data-part="content"]'), content); assert.equal(content.hidden, false); assert.equal(content.inert, true); assert.equal(content.getAttribute('aria-hidden'), 'true')
     await new Promise((resolve) => setTimeout(resolve, 25)); content.dispatchEvent(new Event('transitionend', { bubbles: true })); await nextTick(); await nextTick()
@@ -1670,7 +1672,7 @@ test('Combobox, CascadeSelect, MenuButton, and DatePicker share Select positioni
       items: ['seoul'], open: selectOpen.value,
       position: position.value, side: 'top', strategy: 'fixed', avoidCollisions: false,
       'onUpdate:open': (value) => { selectOpen.value = value },
-    }, { default: () => [h(SelectTrigger), h(SelectPortal, { to: portal }, { default: () => h(SelectContent) })] }),
+    }, { default: () => [h(SelectTrigger), h(SelectPortal, { to: portal }, { default: () => h(SelectListContent) })] }),
     h(ComboboxRoot, {
       items: [{ id: 'seoul', label: 'Seoul' }], open: comboboxOpen.value,
       position: position.value, side: 'top', strategy: 'fixed', avoidCollisions: false,

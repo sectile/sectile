@@ -1,5 +1,5 @@
-import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
-import { unwrap } from '@sectile/core/result'
+import { createFacadeConnection, createSemanticController, type FacadeConnection, type SemanticController } from '@sectile/core/adapter-runtime'
+import { okResult, unwrap } from '@sectile/core/result'
 import type { Result, StableID } from '@sectile/core'
 import { tryCreateSequence, type Sequence } from '@sectile/core/sequence'
 import type { RevisionSnapshot } from '@sectile/core/revision'
@@ -8,27 +8,54 @@ export type { SelectPolicies } from '@sectile/core/select'
 import { findDelegatedStableID } from './identity/delegated-event.js'
 import { stableIDToken } from './identity.js'
 import { createDisabledItems } from './choice/disabled-items.js'
+import { acceptsFocus, ChoiceOpenState, readChoiceOpenIntent, revealControl, choicePopupLayer, createChoicePopupHost, type ChoiceOpenIntent, type ChoicePopupFamily, type ChoicePopupLayer } from './choice/choice-popup.js'
 import { setInteractionAttributes } from './interaction/interaction.attributes.js'
-import { OpenChangeCause, type PopupOpenChangeHandler } from './overlay/open-change.js'
+import type { AnchoredPopupHost, AnchoredPopupOptions } from './overlay/host/anchored-popup.js'
+export type { AnchoredPopupDismissalOptions, AnchoredPopupErrorCode, AnchoredPopupLayer, AnchoredPopupOptions } from './overlay/host/anchored-popup.js'
+import type { PopupEventCause, PopupOpenChangeHandler, PopupOpenChangeRequestHandler } from './overlay/open-change.js'
+export type { LayerCloseReason, PopupEventCause, PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler } from './overlay/open-change.js'
 import { focusPopupItem } from './overlay/focus.js'
-export type { LayerCloseReason,PopupInputMethod, PopupOpenChangeDetails } from './overlay/open-change.js'
-import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime'
-import { createDOMLayerBinding, type DOMLayerBinding, type DOMLayerReparentErrorCode, type DOMLayerPresentationListener, type DOMLayerPresentationSubscription } from './overlay/layer/binding.js'
-import {
-  createPosition,
-  manualPositionConnection,
-  type PositionConnection,
-} from './overlay/position/position.connection.js'
-import type { PositionOptions } from './position.js'
 import type { LayerHostConnection } from './layer-host.js'
-import { createHiddenBinding, type HiddenBinding } from './interaction/visibility.js'
 
-export interface SelectOptions<ID extends StableID = StableID> extends PositionOptions { readonly layerHost?: LayerHostConnection | null; readonly root: HTMLElement; readonly trigger: HTMLButtonElement; readonly popup: HTMLElement; readonly items: readonly ID[]; readonly disabledItems?: readonly ID[]; readonly policies?: SelectPolicies<ID>; readonly disabled?: boolean; readonly readOnly?: boolean; readonly value?: ID | null; readonly defaultValue?: ID | null; readonly highlightedValue?: ID | null; readonly defaultHighlightedValue?: ID | null; readonly open?: boolean; readonly defaultOpen?: boolean; readonly label?: string; readonly textValue?: (id: ID) => string; readonly typeaheadTimeoutMs?: number; readonly position?: boolean; readonly manageVisibility?: boolean; readonly onValueChange?: (value: ID | null) => void; readonly onHighlightedValueChange?: (value: ID | null) => void; readonly onOpenChange?: PopupOpenChangeHandler; readonly onUpdate?: () => void }
+export interface SelectOptions<ID extends StableID = StableID> extends AnchoredPopupOptions {
+  readonly layerHost?: LayerHostConnection
+  readonly root: HTMLElement
+  readonly trigger: HTMLButtonElement
+  /** The popup surface: it is shown, layered and positioned. */
+  readonly popup: HTMLElement
+  /** The listbox inside `popup`, or `popup` itself: it takes the role, name, items and keys. */
+  readonly list: HTMLElement
+  readonly items: readonly ID[]
+  readonly disabledItems?: readonly ID[]
+  readonly policies?: SelectPolicies<ID>
+  readonly disabled?: boolean
+  readonly readOnly?: boolean
+  readonly value?: ID | null
+  readonly defaultValue?: ID | null
+  readonly highlightedValue?: ID | null
+  readonly defaultHighlightedValue?: ID | null
+  readonly open?: boolean
+  readonly defaultOpen?: boolean
+  readonly label?: string
+  readonly textValue?: (id: ID) => string
+  readonly typeaheadTimeoutMs?: number
+  readonly manageVisibility?: boolean
+  readonly onValueChange?: (value: ID | null) => void
+  readonly onHighlightedValueChange?: (value: ID | null) => void
+  /** Asked before an input opens or closes the popup; `cancel` keeps it. A refused selection keeps its value. */
+  readonly onOpenChangeRequest?: PopupOpenChangeRequestHandler
+  readonly onOpenChange?: PopupOpenChangeHandler
+  readonly onUpdate?: () => void
+}
 
-export interface SelectContentAttributesOptions { readonly label?: string; readonly readOnly?: boolean }
+export type SelectOpenIntent = ChoiceOpenIntent
+/** Reads whether an event on the trigger opens a select whose popup is not mounted. */
+export function readSelectOpenIntent(event: Event): SelectOpenIntent | null { return readChoiceOpenIntent(event, true) }
+
+export interface SelectListAttributesOptions { readonly label?: string; readonly readOnly?: boolean }
 export interface SelectItemAttributesOptions { readonly selected: boolean; readonly highlighted: boolean; readonly disabled: boolean }
-/** Accessibility attributes the select connection projects on its popup, for server rendering and hydration. */
-export function getSelectContentAttributes(options: SelectContentAttributesOptions): Readonly<Record<string, string | undefined>> {
+/** Accessibility attributes the select connection projects on its list, for server rendering and hydration. */
+export function getSelectListAttributes(options: SelectListAttributesOptions): Readonly<Record<string, string | undefined>> {
   return Object.freeze({
     role: 'listbox',
     ...(options.readOnly === undefined ? {} : { 'aria-readonly': String(options.readOnly) }),
@@ -48,7 +75,23 @@ export type SelectHighlightedValueChangeHandler<ID extends StableID = StableID> 
 export type SelectOpenChangeHandler<ID extends StableID = StableID> = NonNullable<SelectOptions<ID>['onOpenChange']>
 export type SelectUpdateHandler<ID extends StableID = StableID> = NonNullable<SelectOptions<ID>['onUpdate']>
 export type SelectEffect<ID extends StableID = StableID> = { readonly type: 'focus-option'; readonly id: ID } | { readonly type: 'close-popup' }
-export interface SelectConnection<ID extends StableID = StableID> { getActive(): boolean; getLayerOrder(): number | null; subscribeLayerPresentation(listener: DOMLayerPresentationListener): DOMLayerPresentationSubscription; syncLayerParent(parent: HTMLElement | null): Result<void, DOMLayerReparentErrorCode>; suspend(): void; resume(): void; getSnapshot(): RevisionSnapshot<SelectState<ID>>; syncControlledValues(values: { readonly value?: ID | null; readonly highlightedValue?: ID | null; readonly open?: boolean }): Result<RevisionSnapshot<SelectState<ID>>>; setItemAttributes(element: HTMLElement, id: ID, disabled?: boolean): void; handleEvent(event: SelectEvent<ID>): boolean; refresh(): void; disconnect(): void }
+export interface SelectControlledValues<ID extends StableID = StableID> {
+  readonly value?: ID | null
+  readonly highlightedValue?: ID | null
+  readonly open?: boolean
+}
+interface SelectOwnConnection<ID extends StableID> {
+  getSnapshot(): RevisionSnapshot<SelectState<ID>>
+  syncControlledValues(values: SelectControlledValues<ID>): Result<RevisionSnapshot<SelectState<ID>>>
+  setItemAttributes(element: HTMLElement, id: ID, disabled?: boolean): void
+  /** `cause` says what asked the popup to open or close; false when the change was refused. */
+  handleEvent(event: SelectEvent<ID>, cause?: PopupEventCause): boolean
+  /** Carries out an unmodified key as if the trigger had received it; false when it means nothing here. */
+  handleKey(key: string): boolean
+  refresh(): void
+  disconnect(): void
+}
+export interface SelectConnection<ID extends StableID = StableID> extends SelectOwnConnection<ID>, ChoicePopupLayer {}
 
 export function createSelect<ID extends StableID>(options: SelectOptions<ID>): FacadeConnection<SelectConnection<ID>> {
   return unwrap(tryCreateSelect(options))
@@ -64,85 +107,156 @@ function tryCreateSelectConnection<ID extends StableID>(options: SelectOptions<I
   const suppliedEligibility = options.policies?.eligible
   const policies: SelectPolicies<ID> = { ...options.policies, eligible: (id) => !disabled.value.has(id) && (suppliedEligibility?.(id) ?? true) }
   const controlled = { value: options.value !== undefined, highlighted: options.highlightedValue !== undefined, open: options.open !== undefined }
+  const popup = new ChoiceOpenState(options.trigger, options.onOpenChangeRequest)
+  const host = createChoicePopupHost({
+    surface: options.popup, trigger: options.trigger, layerHost: options.layerHost, manageVisibility: options.manageVisibility !== false,
+  }, options)
+  // Layer capacity is checked before the state that needs the layer is accepted.
+  const admit = (state: Result<SelectState<ID>>): Result<SelectState<ID>> => {
+    host.clearAdmission()
+    if (!state.ok) return state
+    const admitted = host.admit(state.value.open)
+    return admitted.ok ? state : admitted
+  }
   let connection: DOMSelectConnection<ID> | undefined
-  const cause = new OpenChangeCause()
   const runtime = createSemanticController<SelectState<ID>, SelectEvent<ID>, SelectCommand<ID>, SelectEffect<ID>>({
-    interaction: options, interactionIntent: (event) => event === 'select' || (typeof event === 'object' && event.type === 'select') ? 'mutate' : 'navigate',
-    initial: tryCreateSelectState(domain.value, { value: options.value === undefined ? options.defaultValue ?? null : options.value, ...(options.highlightedValue !== undefined ? { current: options.highlightedValue } : options.defaultHighlightedValue !== undefined ? { current: options.defaultHighlightedValue } : {}), open: options.open ?? options.defaultOpen ?? false }),
+    interaction: options, interactionIntent: (event) => isSelecting(event) ? 'mutate' : 'navigate',
+    initial: admit(tryCreateSelectState(domain.value, {
+      value: options.value === undefined ? options.defaultValue ?? null : options.value,
+      ...(options.highlightedValue !== undefined ? { current: options.highlightedValue }
+        : options.defaultHighlightedValue !== undefined ? { current: options.defaultHighlightedValue } : {}),
+      open: options.open ?? options.defaultOpen ?? false,
+    })),
     reducer: (state, event) => applySelectEvent(domain.value, state, event, policies),
-    reconcile: (previous, proposed) => tryCreateSelectState(domain.value, { value: controlled.value ? previous.choice.selection.selected[0] ?? null : proposed.choice.selection.selected[0] ?? null, current: controlled.highlighted ? previous.choice.cursor.current : proposed.choice.cursor.current, open: controlled.open ? previous.open : proposed.open }),
+    reconcile: (previous, proposed) => admit(tryCreateSelectState(domain.value, {
+      value: selectedValue(controlled.value ? previous : proposed),
+      current: (controlled.highlighted ? previous : proposed).choice.cursor.current,
+      open: (controlled.open || popup.held ? previous : proposed).open,
+    })),
     notify: [
-      (previous, proposed) => { const before = previous.choice.selection.selected[0] ?? null; const after = proposed.choice.selection.selected[0] ?? null; if (before !== after) options.onValueChange?.(after) },
+      (previous, proposed) => { const value = selectedValue(proposed); if (selectedValue(previous) !== value) options.onValueChange?.(value) },
       (previous, proposed) => { if (previous.choice.cursor.current !== proposed.choice.cursor.current) options.onHighlightedValueChange?.(proposed.choice.cursor.current) },
-      (previous, proposed) => { if (previous.open !== proposed.open) options.onOpenChange?.(proposed.open, cause.details(proposed.open)) },
+      (previous, proposed) => { if (previous.open !== proposed.open && !popup.held) options.onOpenChange?.(proposed.open, popup.cause.details(proposed.open)) },
     ],
     toEffect: (command) => command.type === 'focus' ? { type: 'focus-option', id: command.id } : { type: 'close-popup' },
     complete: (effects) => connection?.complete(effects),
   })
   if (!runtime.ok) return runtime
-  connection = new DOMSelectConnection(options, domain.value, runtime.value, disabled.value, controlled, cause)
-  return { ok: true, value: connection }
+  connection = new DOMSelectConnection({ options, domain: domain.value, runtime: runtime.value, disabled: disabled.value, policies, controlled, admit, popup, host })
+  return okResult(Object.assign(connection, choicePopupLayer(host)))
 }
 
-class DOMSelectConnection<ID extends StableID> implements SelectConnection<ID> {
+function selectedValue<ID extends StableID>(state: SelectState<ID>): ID | null { return state.choice.selection.selected[0] ?? null }
+function isSelecting<ID extends StableID>(event: SelectEvent<ID>): boolean { return event === 'select' || (typeof event === 'object' && event.type === 'select') }
+
+interface DOMSelectContext<ID extends StableID> {
+  readonly options: SelectOptions<ID>
+  readonly domain: Sequence<ID>
+  readonly runtime: SemanticController<SelectState<ID>, SelectEvent<ID>, SelectEffect<ID>>
+  readonly disabled: ReadonlySet<ID>
+  readonly policies: SelectPolicies<ID>
+  readonly controlled: { readonly value: boolean; readonly highlighted: boolean; readonly open: boolean }
+  readonly admit: (state: Result<SelectState<ID>>) => Result<SelectState<ID>>
+  readonly popup: ChoiceOpenState
+  readonly host: AnchoredPopupHost
+}
+
+class DOMSelectConnection<ID extends StableID> implements SelectOwnConnection<ID> {
+  readonly #context: DOMSelectContext<ID>
+  readonly #family: ChoicePopupFamily
+  readonly #triggerClick: (event: MouseEvent) => void
+  readonly #keydown: (event: KeyboardEvent) => void
+  readonly #click: (event: MouseEvent) => void
+  #bound = false
+  #connected = false
+  #disconnected = false
+  #projectedOpen: boolean
+  #publishedRevision: number
   #focusGeneration = 0
   #pendingFocus: ID | null = null
   #focusQueued = false
-  #restoreFocusOnClose = false
-  readonly #cause: OpenChangeCause
-  readonly #visibility: HiddenBinding | undefined
-  readonly #options: SelectOptions<ID>; readonly #domain: Sequence<ID>; readonly #runtime: SemanticController<SelectState<ID>, SelectEvent<ID>, SelectEffect<ID>>; readonly #disabled: ReadonlySet<ID>; readonly #controlled: { value: boolean; highlighted: boolean; open: boolean }; readonly #triggerClick: (event: MouseEvent) => void; readonly #keydown: (event: KeyboardEvent) => void; readonly #click: (event: MouseEvent) => void; readonly #layer: DOMLayerBinding; readonly #position: PositionConnection; #typeahead = ''; #typeaheadTimer: ReturnType<typeof setTimeout> | undefined; #active = true; #publishedRevision: number
-  constructor(options: SelectOptions<ID>, domain: Sequence<ID>, runtime: SemanticController<SelectState<ID>, SelectEvent<ID>, SelectEffect<ID>>, disabled: ReadonlySet<ID>, controlled: { value: boolean; highlighted: boolean; open: boolean }, cause: OpenChangeCause) {
-    this.#publishedRevision = runtime.getSnapshot().revision; this.#options = options
-    this.#visibility = options.manageVisibility === false ? undefined : createHiddenBinding(options.popup)
-    this.#domain = domain; this.#runtime = runtime; this.#disabled = disabled; this.#controlled = controlled; this.#cause = cause
-    this.#layer = createDOMLayerBinding({ surface: options.popup, owner: options.trigger, dismissOnInteractOutside: true,
-      ...(options.layerHost === undefined ? {} : { layerHost: options.layerHost }),
-      dismissOnTabAway: true,
-      readOpen: () => this.#runtime.getSnapshot().state.open, close: (reason, inputMethod) => { this.#cause.runLayerClose(reason, () => { this.#close(reason === 'escape') }, inputMethod) },
-      presentation: { suspend: () => { this.#suspendResources() }, resume: () => { this.#bindNative(); this.#render() } },
-    })
-    this.#position = options.position === false ? manualPositionConnection : createPosition({ root: options.popup, reference: options.trigger,
-      side: options.side, align: options.align, sideOffset: options.sideOffset, collisionPadding: options.collisionPadding,
-      collisionBoundary: options.collisionBoundary, avoidCollisions: options.avoidCollisions, flip: options.flip, shift: options.shift, arrowPadding: options.arrowPadding,
-      hideWhenDetached: options.hideWhenDetached, strategy: options.strategy, tracking: options.tracking })
-    setInteractionAttributes(options.root, options); options.trigger.disabled = options.disabled === true
+  #typeahead = ''
+  #typeaheadTimer: ReturnType<typeof setTimeout> | undefined
+
+  public constructor(context: DOMSelectContext<ID>) {
+    this.#context = context
+    const { options, runtime, popup, host } = context
+    const snapshot = runtime.getSnapshot()
+    this.#publishedRevision = snapshot.revision
+    this.#projectedOpen = snapshot.state.open
+    this.#family = {
+      disabled: options.disabled === true,
+      readOpen: () => this.getSnapshot().state.open,
+      revision: () => this.getSnapshot().revision,
+      getActive: () => host.getActive(),
+      close: (cause) => { this.handleEvent('close', cause) },
+      forceClose: () => { runtime.handle('close') },
+    }
+    setInteractionAttributes(options.root, options)
+    options.trigger.disabled = options.disabled === true
     options.trigger.setAttribute('aria-haspopup', 'listbox')
-    const contentAttributes = getSelectContentAttributes(options)
-    for (const name in contentAttributes) { const value = contentAttributes[name]; if (value !== undefined) options.popup.setAttribute(name, value) }
     if (options.label !== undefined) options.trigger.setAttribute('aria-label', options.label)
+    const listAttributes = getSelectListAttributes(options)
+    for (const name in listAttributes) { const value = listAttributes[name]; if (value !== undefined) options.list.setAttribute(name, value) }
     // Keyboard activation of the trigger button reports a click without a pointer detail.
-    this.#triggerClick = (event) => { this.#cause.run(event.detail > 0 ? 'pointer' : 'keyboard', undefined, () => this.handleEvent('toggle')) }
-    this.#keydown = (event) => { this.#cause.run('keyboard', undefined, () => { this.#handleKeydown(event) }) }
-    this.#click = (event) => { const id = findDelegatedStableID(event.target, options.popup, 'selectId') as ID | null; if (id !== null && !this.#disabled.has(id)) this.#cause.run('pointer', undefined, () => this.handleEvent({ type: 'select', id })) }
-    this.#bindNative(); this.#render()
+    this.#triggerClick = (event) => { popup.input(event, event.detail > 0 ? 'pointer' : 'keyboard', 'trigger', () => { this.handleEvent('toggle') }) }
+    this.#keydown = (event) => { popup.input(event, 'keyboard', undefined, () => { this.#handleKeydown(event) }) }
+    this.#click = (event) => {
+      const id = findDelegatedStableID(event.target, options.list, 'selectId') as ID | null
+      if (id !== null && !context.disabled.has(id)) popup.input(event, 'pointer', undefined, () => { this.handleEvent({ type: 'select', id }) })
+    }
+    this.#bindNative()
+    this.#projectTrigger()
+    host.connect({
+      ...popup.port(this.#family, host),
+      positioned: () => { this.#focusPending() },
+      suspend: () => { this.#suspendResources(); options.onUpdate?.() },
+      resume: () => { this.#bindNative(); this.#projectTrigger() },
+    })
+    this.#connected = true
   }
+
+  // The host owns Escape for the whole popup.
   #handleKeydown(event: KeyboardEvent): void {
     if (event.defaultPrevented || event.isComposing) return
-    const open = this.#runtime.getSnapshot().state.open
-    if (event.key === 'Escape') {
-      if (!open || this.#layer.hasEscapeInput(event) || event.altKey || event.ctrlKey || event.metaKey) return
-      event.preventDefault()
-      this.#cause.run(undefined, 'escape', () => { this.#close(true) })
-      return
-    }
-    const isClosedTriggerActivation = event.target === this.#options.trigger && !open && (event.key === 'Enter' || event.key === ' ')
-    const semantic = isClosedTriggerActivation ? 'open' : toSelectEvent<ID>(event)
-    if (semantic !== null) { event.preventDefault(); this.handleEvent(semantic); return }
-    if (isTypeaheadKey(event)) { const target = this.#typeaheadTarget(event.key); if (target !== null) { event.preventDefault(); this.handleEvent({ type: 'focus', id: target }) } }
+    const closedTrigger = event.target === this.#context.options.trigger && !this.getSnapshot().state.open
+    const semantic = closedTrigger && (event.key === 'Enter' || event.key === ' ') ? 'open' : this.#keyEvent(event)
+    if (semantic !== null) { event.preventDefault(); this.handleEvent(semantic) }
   }
-  getActive(): boolean { return this.#active && this.#layer.getActive() }
-  getLayerOrder(): number | null { return this.#layer.getLayerOrder() }
-  subscribeLayerPresentation(listener: DOMLayerPresentationListener): DOMLayerPresentationSubscription { return this.#layer.subscribeLayerPresentation(listener) }
-  syncLayerParent(parent: HTMLElement | null): Result<void, DOMLayerReparentErrorCode> { return this.#layer.syncLayerParent(parent) }
-  suspend(): void { this.#layer.suspend() }
-  resume(): void { this.#layer.resume() }
-  getSnapshot() { return this.#runtime.getSnapshot() }
-  syncControlledValues(values: { readonly value?: ID | null; readonly highlightedValue?: ID | null; readonly open?: boolean }) { if (this.#controlled.value !== (values.value !== undefined) || this.#controlled.highlighted !== (values.highlightedValue !== undefined) || this.#controlled.open !== (values.open !== undefined)) return { ok: false as const, error: { class: 'construction' as const, code: 'controlled-shape-mismatch' as const, message: 'Controlled select values must preserve their construction-time shape.' } }; const state = this.#runtime.getSnapshot().state; const result = this.#runtime.replace(tryCreateSelectState(this.#domain, { value: this.#controlled.value ? values.value ?? null : state.choice.selection.selected[0] ?? null, current: this.#controlled.highlighted ? values.highlightedValue ?? null : state.choice.cursor.current, open: this.#controlled.open ? values.open ?? false : state.open })); if (result.ok) { this.#render(); this.#publishUpdate() } return result }
-  setItemAttributes(element: HTMLElement, id: ID, disabled = false): void {
-    const state = this.#runtime.getSnapshot().state
+
+  #keyEvent(input: KeyInput): SelectEvent<ID> | null {
+    const semantic = toSelectEvent<ID>(input)
+    if (semantic !== null || !isTypeaheadKey(input)) return semantic
+    const id = this.#typeaheadTarget(input.key)
+    return id === null ? null : { type: 'focus', id }
+  }
+
+  public handleKey(key: string): boolean {
+    const event = this.#keyEvent({ key, altKey: false, ctrlKey: false, metaKey: false })
+    return event !== null && this.handleEvent(event)
+  }
+
+  public getSnapshot(): RevisionSnapshot<SelectState<ID>> { return this.#context.runtime.getSnapshot() }
+
+  public syncControlledValues(values: SelectControlledValues<ID>): Result<RevisionSnapshot<SelectState<ID>>> {
+    const { controlled, runtime, domain, admit } = this.#context
+    if (controlled.value !== (values.value !== undefined) || controlled.highlighted !== (values.highlightedValue !== undefined) || controlled.open !== (values.open !== undefined)) {
+      return { ok: false, error: { class: 'construction', code: 'controlled-shape-mismatch', message: 'Controlled select values must preserve their construction-time shape.' } }
+    }
+    const { state } = runtime.getSnapshot()
+    const result = runtime.replace(admit(tryCreateSelectState(domain, {
+      value: controlled.value ? values.value ?? null : selectedValue(state),
+      current: controlled.highlighted ? values.highlightedValue ?? null : state.choice.cursor.current,
+      open: controlled.open ? values.open ?? false : state.open,
+    })))
+    if (result.ok) { this.#render(); this.#publishUpdate() }
+    return result
+  }
+
+  public setItemAttributes(element: HTMLElement, id: ID, disabled = false): void {
+    const { state } = this.getSnapshot()
     element.dataset['selectId'] = stableIDToken(id)
-    const attributes = getSelectItemAttributes({ selected: state.choice.selection.has(id), highlighted: state.choice.cursor.current === id, disabled: disabled || this.#disabled.has(id) })
+    const attributes = getSelectItemAttributes({ selected: state.choice.selection.has(id), highlighted: state.choice.cursor.current === id, disabled: disabled || this.#context.disabled.has(id) })
     for (const name of ['role', 'aria-selected', 'aria-disabled'] as const) {
       const value = attributes[name]
       if (value === undefined) element.removeAttribute(name); else element.setAttribute(name, String(value))
@@ -150,101 +264,160 @@ class DOMSelectConnection<ID extends StableID> implements SelectConnection<ID> {
     element.tabIndex = Number(attributes['tabindex'])
     if (this.#pendingFocus === id) this.#scheduleFocus()
   }
-  handleEvent(event: SelectEvent<ID>): boolean {
-    const select = event === 'select' || (typeof event === 'object' && event.type === 'select')
-    return this.#cause.run(undefined, select ? 'select' : undefined, () => this.#runtime.handle(event).ok)
+
+  public handleEvent(event: SelectEvent<ID>, cause?: PopupEventCause): boolean {
+    const { popup, runtime } = this.#context
+    const selecting = isSelecting(event)
+    return popup.cause.run(cause?.inputMethod, cause?.reason ?? (selecting ? 'select' : undefined), () => {
+      const apply = (): boolean => runtime.handle(event).ok
+      const open = this.#nextOpen(event, selecting)
+      return open === undefined ? apply() : popup.change(this.#family, open, { cause, apply, keepsRefused: selecting })
+    })
   }
-  #close(restoreFocus: boolean): void {
-    this.#restoreFocusOnClose = restoreFocus
-    this.handleEvent('close')
+
+  /** The open state an accepted event would change to; undefined when it changes nothing or is rejected. */
+  #nextOpen(event: SelectEvent<ID>, selecting: boolean): boolean | undefined {
+    const { options, domain, policies } = this.#context
+    const { state } = this.getSnapshot()
+    if ((state.open && !selecting && event !== 'close' && event !== 'toggle')
+      || options.disabled === true || (selecting && options.readOnly === true)) return undefined
+    const preview = applySelectEvent(domain, state, event, policies)
+    return preview.ok && preview.value.state.open !== state.open ? preview.value.state.open : undefined
   }
-  complete(effects: readonly SelectEffect<ID>[]): void {
-    let firstError: unknown; let hasError = false
-    try { this.#render() } catch (error) { hasError = true; firstError = error }
+
+  // The host returns focus as it closes, so only focus requests are left to carry out.
+  public complete(effects: readonly SelectEffect<ID>[]): void {
+    let failed = false, failure: unknown
+    const attempt = (action: () => void): void => { try { action() } catch (error) { if (!failed) { failed = true; failure = error } } }
+    attempt(() => { this.#render() })
     for (const effect of effects) {
-      try {
-        if (!this.getActive()) continue
-        if (effect.type === 'focus-option') {
-          this.#pendingFocus = effect.id
-          this.#scheduleFocus()
-        } else if (!this.#runtime.getSnapshot().state.open) this.#options.trigger.focus()
-        // A controlled owner applies the close later; #render returns focus once it does.
-        else this.#restoreFocusOnClose = true
-      } catch (error) { if (!hasError) { hasError = true; firstError = error } }
+      if (effect.type === 'focus-option' && this.getSnapshot().state.open) attempt(() => { this.#pendingFocus = effect.id; this.#scheduleFocus() })
     }
-    try { this.#publishUpdate() } catch (error) { if (!hasError) { hasError = true; firstError = error } }
-    if (hasError) throw firstError
-  }
-  refresh(): void { this.#render() }
-  disconnect(): void {
-    this.#focusGeneration++
-    this.#pendingFocus = null
-    this.#focusQueued = false
-    this.#restoreFocusOnClose = false
-    this.#active = false; let failed = false, failure: unknown
-    try { this.#layer.disconnect() } catch (error) { failed = true; failure = error }
-    try { this.#visibility?.disconnect() } catch (error) { if (!failed) { failed = true; failure = error } }
+    attempt(() => { this.#publishUpdate() })
     if (failed) throw failure
   }
-  #bindNative(): void {
-    this.#options.trigger.addEventListener('click', this.#triggerClick); this.#options.trigger.addEventListener('keydown', this.#keydown)
-    this.#options.popup.addEventListener('keydown', this.#keydown); this.#options.popup.addEventListener('click', this.#click)
+
+  public refresh(): void {
+    if (this.#disconnected) return
+    this.#projectTrigger()
+    this.#projectedOpen = this.getSnapshot().state.open
+    this.#context.host.reconcile(undefined)
+    this.#focusPending()
   }
+
+  public disconnect(): void {
+    if (this.#disconnected) return
+    this.#disconnected = true
+    try { this.#context.host.disconnect() }
+    finally { this.#suspendResources() }
+  }
+
+  #bindNative(): void {
+    if (this.#bound) return
+    this.#bound = true
+    const { trigger, list } = this.#context.options
+    trigger.addEventListener('click', this.#triggerClick); trigger.addEventListener('keydown', this.#keydown)
+    list.addEventListener('keydown', this.#keydown); list.addEventListener('click', this.#click)
+  }
+
   #suspendResources(): void {
     this.#focusGeneration++
     this.#pendingFocus = null
     this.#focusQueued = false
-    this.#restoreFocusOnClose = false
-    if (this.#typeaheadTimer !== undefined) clearTimeout(this.#typeaheadTimer)
-    this.#typeaheadTimer = undefined; this.#typeahead = ''
-    this.#options.trigger.removeEventListener('click', this.#triggerClick); this.#options.trigger.removeEventListener('keydown', this.#keydown)
-    this.#options.popup.removeEventListener('keydown', this.#keydown); this.#options.popup.removeEventListener('click', this.#click)
-    let failed = false, failure: unknown
-    try { this.#position.disconnect() } catch (error) { failed = true; failure = error }
-    try { if (this.#active) this.#visibility?.setHidden(true) } catch (error) { if (!failed) { failed = true; failure = error } }
-    try { this.#options.onUpdate?.() } catch (error) { if (!failed) { failed = true; failure = error } }
-    if (failed) throw failure
+    this.#clearTypeahead()
+    if (!this.#bound) return
+    this.#bound = false
+    const { trigger, list } = this.#context.options
+    trigger.removeEventListener('click', this.#triggerClick); trigger.removeEventListener('keydown', this.#keydown)
+    list.removeEventListener('keydown', this.#keydown); list.removeEventListener('click', this.#click)
   }
+
+  #projectTrigger(): void { this.#context.options.trigger.setAttribute('aria-expanded', String(this.getSnapshot().state.open)) }
+
   #render(): void {
-    if (!this.#active) return
-    const state = this.#runtime.getSnapshot().state
-    const open = state.open
-    const { popup, trigger } = this.#options
-    const document = popup.ownerDocument
-    const restoreFocus = !open && this.#restoreFocusOnClose && document?.activeElement != null
-      && popup.contains(document.activeElement)
-    if (!open) this.#restoreFocusOnClose = false
-    if (!open || state.choice.cursor.current !== this.#pendingFocus) this.#pendingFocus = null
-    trigger.setAttribute('aria-expanded', String(open)); this.#visibility?.setHidden(!this.getActive() || !open)
-    this.#layer.sync(); if (this.getActive()) this.#position.update()
-    if (restoreFocus && this.getActive() && !this.#runtime.getSnapshot().state.open) {
-      const focused = document.activeElement
-      if (focused === null || focused === document.body || popup.contains(focused)) trigger.focus({ preventScroll: true })
-    }
+    if (this.#disconnected) return
+    const { open, choice } = this.getSnapshot().state
+    if (!open || choice.cursor.current !== this.#pendingFocus) this.#pendingFocus = null
+    const previous = this.#projectedOpen
+    this.#projectedOpen = open
+    if (previous === open) return
+    if (!open) this.#clearTypeahead()
+    this.#projectTrigger()
+    if (this.#connected) this.#context.host.reconcile(previous)
   }
+
   #scheduleFocus(): void {
-    if (this.#focusQueued || this.#pendingFocus === null || !this.getActive()) return
+    if (this.#focusQueued || this.#pendingFocus === null || !this.#context.host.getActive()) return
     this.#focusQueued = true
     const generation = this.#focusGeneration
+    // Renderers register the items of a new opening within the same task.
     queueMicrotask(() => {
       if (generation !== this.#focusGeneration) return
       this.#focusQueued = false
-      const id = this.#pendingFocus
-      if (id === null) return
-      const state = this.#runtime.getSnapshot().state
-      if (!this.getActive() || !state.open || state.choice.cursor.current !== id) { this.#pendingFocus = null; return }
-      const token = stableIDToken(id)
-      for (const element of this.#options.popup.querySelectorAll<HTMLElement>('[data-select-id]')) {
-        if (element.dataset['selectId'] !== token) continue
-        this.#pendingFocus = null
-        focusPopupItem(element, this.#options.popup)
-        break
-      }
+      revealControl(this.#context.options.popup, this.#context.options.trigger)
+      this.#focusPending()
     })
   }
-  #publishUpdate(): void { const revision = this.#runtime.getSnapshot().revision; if (revision === this.#publishedRevision) return; this.#publishedRevision = revision; this.#options.onUpdate?.() }
-  #typeaheadTarget(key: string): ID | null { if (this.#options.textValue === undefined) return null; if (this.#typeaheadTimer !== undefined) clearTimeout(this.#typeaheadTimer); this.#typeahead += normalizeTypeahead(key); const repeated = [...this.#typeahead].every((character) => character === this.#typeahead[0]); const query = repeated ? this.#typeahead[0] ?? '' : this.#typeahead; this.#typeaheadTimer = setTimeout(() => { this.#typeahead = ''; this.#typeaheadTimer = undefined }, this.#options.typeaheadTimeoutMs ?? 700); const current = this.#runtime.getSnapshot().state.choice.cursor.current; const start = current === null ? 0 : (this.#domain.indexOf(current) ?? -1) + 1; for (let offset = 0; offset < this.#domain.size; offset += 1) { const id = this.#domain.at((start + offset) % this.#domain.size); if (id === null || this.#disabled.has(id) || this.#options.policies?.eligible?.(id) === false) continue; if (normalizeTypeahead(this.#options.textValue(id)).startsWith(query)) return id } return null }
+
+  /** Focuses the requested option, or waits while the popup is not placed or its option is not registered yet. */
+  #focusPending(): void {
+    const id = this.#pendingFocus
+    if (id === null) return
+    const { options, host } = this.#context
+    const { state } = this.getSnapshot()
+    if (!host.getActive() || !state.open || state.choice.cursor.current !== id) { this.#pendingFocus = null; return }
+    if (!acceptsFocus(options.popup)) return
+    const token = stableIDToken(id)
+    for (const element of options.list.querySelectorAll<HTMLElement>('[data-select-id]')) {
+      if (element.dataset['selectId'] !== token) continue
+      this.#pendingFocus = null
+      focusPopupItem(element, options.popup)
+      break
+    }
+  }
+
+  #publishUpdate(): void {
+    const { revision } = this.getSnapshot()
+    if (revision === this.#publishedRevision) return
+    this.#publishedRevision = revision
+    this.#context.options.onUpdate?.()
+  }
+
+  #clearTypeahead(): void {
+    if (this.#typeaheadTimer !== undefined) clearTimeout(this.#typeaheadTimer)
+    this.#typeaheadTimer = undefined
+    this.#typeahead = ''
+  }
+
+  #typeaheadTarget(key: string): ID | null {
+    const { options, domain, policies } = this.#context
+    if (options.textValue === undefined) return null
+    if (this.#typeaheadTimer !== undefined) clearTimeout(this.#typeaheadTimer)
+    this.#typeahead += normalizeTypeahead(key)
+    const repeated = [...this.#typeahead].every((character) => character === this.#typeahead[0])
+    const query = repeated ? this.#typeahead[0] ?? '' : this.#typeahead
+    this.#typeaheadTimer = setTimeout(() => { this.#clearTypeahead() }, options.typeaheadTimeoutMs ?? 700)
+    const { current } = this.getSnapshot().state.choice.cursor
+    const start = current === null ? 0 : (domain.indexOf(current) ?? -1) + 1
+    for (let offset = 0; offset < domain.size; offset += 1) {
+      const id = domain.at((start + offset) % domain.size)
+      if (id !== null && policies.eligible?.(id) !== false && normalizeTypeahead(options.textValue(id)).startsWith(query)) return id
+    }
+    return null
+  }
 }
-function toSelectEvent<ID extends StableID>(input: KeyboardEvent): SelectEvent<ID> | null { if (input.altKey || input.ctrlKey || input.metaKey) return null; if (input.key === 'ArrowDown') return 'next'; if (input.key === 'ArrowUp') return 'previous'; if (input.key === 'Home') return 'first'; if (input.key === 'End') return 'last'; if (input.key === 'Enter' || input.key === ' ') return 'select'; return null }
-function isTypeaheadKey(input: KeyboardEvent): boolean { return !input.altKey && !input.ctrlKey && !input.metaKey && input.key.length === 1 && input.key !== ' ' }
+
+type KeyInput = Pick<KeyboardEvent, 'key' | 'altKey' | 'ctrlKey' | 'metaKey'>
+function toSelectEvent<ID extends StableID>(input: KeyInput): SelectEvent<ID> | null {
+  if (input.altKey || input.ctrlKey || input.metaKey) return null
+  switch (input.key) {
+    case 'ArrowDown': return 'next'
+    case 'ArrowUp': return 'previous'
+    case 'Home': return 'first'
+    case 'End': return 'last'
+    case 'Enter': case ' ': return 'select'
+    default: return null
+  }
+}
+function isTypeaheadKey(input: KeyInput): boolean { return !input.altKey && !input.ctrlKey && !input.metaKey && input.key.length === 1 && input.key !== ' ' }
 function normalizeTypeahead(value: string): string { return value.normalize('NFKD').toLowerCase() }

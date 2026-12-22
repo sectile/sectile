@@ -33,6 +33,16 @@ export interface DOMCascadeChoiceBindingOptions<
   /** `source` is the native input the semantic event was translated from. */
   readonly handleEvent: (event: Event, source: KeyboardEvent | MouseEvent) => boolean
   readonly toEvent: (event: KeyboardEvent) => Event | null
+  /** Given by a popup: its surface may live outside `root`, and only the control and the columns take keys. */
+  readonly popup?: DOMCascadeChoicePopup
+}
+
+export interface DOMCascadeChoicePopup {
+  readonly trigger: HTMLElement
+  /** Brings a popup that is hidden with its control back into view. */
+  readonly reveal: () => void
+  /** `drop` forgets the request, and `wait` keeps it until `focusPending`. */
+  readonly focusReadiness: () => 'ready' | 'wait' | 'drop'
 }
 
 export interface DOMCascadeChoiceBinding<ID extends StableID = StableID> {
@@ -41,6 +51,8 @@ export interface DOMCascadeChoiceBinding<ID extends StableID = StableID> {
   setColumnAttributes(element: HTMLElement, parentID?: ID | null, label?: string): void
   setItemAttributes(element: HTMLElement, id: ID, disabled?: boolean): void
   focusItem(id: ID): void
+  /** Carries out a request that waited for the popup to be placed or for its item. */
+  focusPending(): void
   disconnect(): void
 }
 
@@ -84,6 +96,7 @@ class DOMCascadeChoiceBindingImplementation<
   #active = true
   #disconnected = false
   #focusGeneration = 0
+  #pendingFocus: ID | undefined
 
   public constructor(options: DOMCascadeChoiceBindingOptions<ID, Event>) {
     this.#options = options
@@ -100,6 +113,7 @@ class DOMCascadeChoiceBindingImplementation<
     options.surface.dataset['part'] = list ? 'root' : 'content'
     if (options.label !== undefined) options.surface.setAttribute('aria-label', options.label)
     this.#keydown = (event): void => {
+      if (options.popup !== undefined && !this.#takesKey(event.target)) return
       const semantic = options.toEvent(event)
       if (semantic !== null) {
         event.preventDefault()
@@ -151,29 +165,65 @@ class DOMCascadeChoiceBindingImplementation<
     else delete element.dataset['highlighted']
     if (expanded) element.dataset['expanded'] = ''
     else delete element.dataset['expanded']
+    if (this.#pendingFocus === id) this.#scheduleFocus()
   }
 
   public focusItem(id: ID): void {
     if (!this.#active) return
-    const generation = this.#focusGeneration
+    this.#pendingFocus = id
+    this.#scheduleFocus()
+  }
+
+  #scheduleFocus(): void {
+    const generation = ++this.#focusGeneration
+    // Renderers register the items of a new column within the same task.
     queueMicrotask(() => {
-      if (!this.#active || generation !== this.#focusGeneration) return
-      const surface = this.#options.surface
-      for (const element of surface.querySelectorAll<HTMLElement>(this.#itemSelector)) {
-        if (element.dataset[this.#idDataKey] !== stableIDToken(id)) continue
-        // An inline list scrolls the page like any focus; a popup reveals the item only inside itself.
-        if (this.#options.scope === 'cascade-select') focusPopupItem(element, surface)
-        else element.focus()
-      }
+      if (generation !== this.#focusGeneration) return
+      this.#options.popup?.reveal()
+      this.focusPending()
     })
+  }
+
+  public focusPending(): void {
+    const id = this.#pendingFocus
+    if (!this.#active || id === undefined) return
+    const { surface, popup } = this.#options
+    const readiness = popup?.focusReadiness() ?? 'ready'
+    if (readiness === 'wait') return
+    // An item of a popup that is not registered yet is still to come; an inline list has all of them.
+    if (readiness === 'drop' || popup === undefined) this.#pendingFocus = undefined
+    if (readiness === 'drop') return
+    const token = stableIDToken(id)
+    for (const element of surface.querySelectorAll<HTMLElement>(this.#itemSelector)) {
+      if (element.dataset[this.#idDataKey] !== token) continue
+      this.#pendingFocus = undefined
+      // An inline list scrolls the page like any focus; a popup reveals the item only inside itself.
+      if (popup === undefined) element.focus()
+      else focusPopupItem(element, surface)
+      break
+    }
+  }
+
+  /** A field or button beside the columns keeps its own keys. */
+  #takesKey(target: EventTarget | null): boolean {
+    const { surface, popup } = this.#options
+    if (target === popup!.trigger || target === surface || target === null) return true
+    const column = (target as Element).closest?.('[role="listbox"]')
+    return column != null && surface.contains(column)
   }
 
   public suspend(): void {
     if (!this.#active) return
     this.#active = false
     this.#focusGeneration++
-    this.#options.root.removeEventListener('keydown', this.#keydown)
+    this.#pendingFocus = undefined
+    for (const target of this.#keyTargets()) target.removeEventListener('keydown', this.#keydown)
     this.#options.surface.removeEventListener('click', this.#click)
+  }
+
+  #keyTargets(): readonly HTMLElement[] {
+    const { root, surface, popup } = this.#options
+    return popup === undefined ? [root] : [popup.trigger, surface]
   }
 
   public resume(): void {
@@ -184,7 +234,7 @@ class DOMCascadeChoiceBindingImplementation<
   public disconnect(): void { this.#disconnected = true; this.suspend() }
 
   #bind(): void {
-    this.#options.root.addEventListener('keydown', this.#keydown)
+    for (const target of this.#keyTargets()) target.addEventListener('keydown', this.#keydown)
     this.#options.surface.addEventListener('click', this.#click)
   }
 }

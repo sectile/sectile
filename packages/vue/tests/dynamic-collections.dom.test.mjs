@@ -33,7 +33,7 @@ const MenuButtonContent = withList(MenuButtonSurface, MenuButtonList)
 const ContextMenuContent = withList(ContextMenuSurface, ContextMenuList)
 const { PaginationRoot, PaginationItem } = await import('../.verification-dist/pagination.js')
 const { RadioGroupItem, RadioGroupRoot } = await import('../.verification-dist/radio-group.js')
-const { SelectContent, SelectItem, SelectRoot, SelectTrigger } = await import('../.verification-dist/select.js')
+const { SelectContent, SelectItem, SelectRoot, SelectTrigger, SelectViewport } = await import('../.verification-dist/select.js')
 const { ToolbarItem, ToolbarRoot, ToolbarSeparator } = await import('../.verification-dist/toolbar.js')
 const { ToggleGroupItem, ToggleGroupRoot } = await import('../.verification-dist/toggle-group.js')
 const { TreeGridCell, TreeGridRoot, TreeGridRow } = await import('../.verification-dist/tree-grid.js')
@@ -600,7 +600,7 @@ test('Vue choice and tree cursor changes run only the old and new item slots', a
     const options = (Part) => ids.map(id => h(Part, { key: id, value: id }, () => label(id)))
     const cases = [
       ['Select', () => h(SelectRoot, { items: ids, defaultValue: ids[0], defaultOpen: true, position: false }, {
-        default: () => [h(SelectTrigger), h(SelectContent, null, () => options(SelectItem))],
+        default: () => [h(SelectTrigger), h(SelectContent, null, () => h(SelectViewport, null, () => options(SelectItem)))],
       }), '[role=option]'],
       ['Combobox', () => h(ComboboxRoot, { items, defaultOpen: true, position: false }, {
         default: () => [h(ComboboxInput), h(ComboboxContent, null, () => options(ComboboxItem))],
@@ -1026,9 +1026,9 @@ test('Vue pagination clamps a controlled page when total shrinks', async () => {
 test('Vue Select fulfills pending keyboard focus when a windowed option mounts', async () => {
   const visible = shallowRef(['a']), items = ['a', 'b']; let state
   const fixture = mount(() => h(SelectRoot, { items, renderedItems: visible.value, defaultValue: 'a', defaultOpen: true, position: false, label: 'Choose' }, {
-    default: value => { state = value; return [h(SelectTrigger, null, () => 'Choose'), h(SelectContent, null, {
+    default: value => { state = value; return [h(SelectTrigger, null, () => 'Choose'), h(SelectContent, null, () => h(SelectViewport, null, {
       default: () => visible.value.map(id => h(SelectItem, { value: id, key: id }, () => id)),
-    })] },
+    }))] },
   }))
   try {
     await settle(); const a = fixture.host.querySelector('[role=option]'); a.focus()
@@ -1052,7 +1052,7 @@ test('Vue Select selected Form projection does not rescan source on cursor-only 
     const value = items[index]; Object.defineProperty(items, index, { get() { reads++; return value }, configurable: true })
   }
   const fixture = mount(() => h(SelectRoot, { items, defaultValue: 'row-4999', defaultOpen: true, position: false, name: 'service', formOptions: 'selected' }, {
-    default: current => { state = current; return [h(SelectTrigger), h(SelectContent, null, { default: () => h(SelectItem, { value: 'row-4999' }, () => 'Last row') })] },
+    default: current => { state = current; return [h(SelectTrigger), h(SelectContent, null, () => h(SelectViewport, null, () => h(SelectItem, { value: 'row-4999' }, () => 'Last row')))] },
   }))
   try {
     await settle(); reads = 0
@@ -1070,7 +1070,7 @@ test('Vue select clears a controlled value removed from its items', async () => 
     items: items.value,
     modelValue: value.value,
     'onUpdate:modelValue': (next) => { value.value = next },
-  }, { default: () => [h(SelectTrigger), h(SelectContent)] }))
+  }, { default: () => [h(SelectTrigger), h(SelectContent, null, () => h(SelectViewport))] }))
 
   await settle()
   items.value = ['a']
@@ -1082,14 +1082,8 @@ test('Vue select clears a controlled value removed from its items', async () => 
 test('Vue choice popups emit the close cause before the open model', async () => {
   const items = [{ id: 'a', label: 'Alpha' }], nodes = [{ id: 'a', parentID: null }]
   const cases = [
-    ['Select', on => h(SelectRoot, { items: ['a'], defaultOpen: true, position: false, ...on }, {
-      default: () => [h(SelectTrigger), h(SelectContent, null, () => h(SelectItem, { value: 'a' }, () => 'Alpha'))],
-    })],
     ['Combobox', on => h(ComboboxRoot, { items, defaultOpen: true, position: false, ...on }, {
       default: () => [h(ComboboxInput), h(ComboboxContent, null, () => h(ComboboxItem, { value: 'a' }, () => 'Alpha'))],
-    })],
-    ['CascadeSelect', on => h(CascadeSelectRoot, { nodes, defaultOpen: true, position: false, ...on }, {
-      default: () => [h(CascadeSelectTrigger), h(CascadeSelectContent)],
     })],
     ['TreeSelect', on => h(TreeSelectRoot, { nodes, defaultOpen: true, position: false, ...on }, {
       default: () => [h(TreeSelectInput), h(TreeSelectContent, null, () => h(TreeSelectItem, { value: 'a' }, () => 'Alpha'))],

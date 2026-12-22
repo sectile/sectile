@@ -42,15 +42,25 @@ defineComponentHandlers('ContextMenu', {
     return reason
   },
 })
+defineComponentHandlers('Select', {
+  openChangeRequest(details) {
+    const reason: CloseReason | undefined = details.reason
+    return reason
+  },
+})
+defineComponentHandlers('CascadeSelect', {
+  openChangeRequest(details) {
+    const reason: CloseReason | undefined = details.reason
+    return reason
+  },
+})
 const closeCause = {
   closeRequest(reason: CloseReason) {
     const value: CloseReason = reason
     return value
   },
 }
-defineComponentHandlers('Select', closeCause)
 defineComponentHandlers('Combobox', closeCause)
-defineComponentHandlers('CascadeSelect', closeCause)
 defineComponentHandlers('TreeSelect', closeCause)
 defineComponentHandlers('DateField', closeCause)
 

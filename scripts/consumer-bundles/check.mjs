@@ -118,6 +118,13 @@ export function validateGranularClosures(results) {
         `${result.bundler}:${result.id}: tooltip retained a capability it never uses`,
       )
     }
+    if (/^dom:\.\/(?:select|cascade-select):named$/u.test(result.id)) {
+      assert.deepEqual(
+        result.modules.filter((path) => /^@sectile\/dom\/dist\/(?:popup(?:\/popup\.connection)?|overlay\/host\/(?:opening-focus|modality|dialog-capabilities)|overlay\/modal\/effects|overlay\/layer\/binding|overlay\/menu\/.+)\.js$/u.test(path)),
+        [],
+        `${result.bundler}:${result.id}: choice popup retained a capability it never uses`,
+      )
+    }
     if (/^dom:\.\/(?:menu-button|context-menu):named$/u.test(result.id)) {
       // A menu popup is a non-modal overlay: it has its own surface, but no dialog or popover controller.
       assert.deepEqual(

@@ -8,9 +8,10 @@ import { createCombobox } from '../.verification-dist/combobox.js'
 import { createMenuButton as connectMenuButton } from '../.verification-dist/menu-button.js'
 
 const createMenuButton = options => connectMenuButton({ list: options.root, ...options })
+const createSelect = options => connectSelect({ list: options.popup, ...options })
 import { createPopover } from '../.verification-dist/popover.js'
 import { createTooltip } from '../.verification-dist/tooltip.js'
-import { createSelect } from '../.verification-dist/select.js'
+import { createSelect as connectSelect } from '../.verification-dist/select.js'
 import { createDatePicker } from '../.verification-dist/temporal/date-picker.js'
 import { createMonthPicker } from '../.verification-dist/temporal/month-picker.js'
 import { createYearPicker } from '../.verification-dist/temporal/year-picker.js'

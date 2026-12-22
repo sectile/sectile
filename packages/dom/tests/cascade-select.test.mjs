@@ -103,7 +103,7 @@ test('DOM cascade select preserves closed native trigger activation and auxiliar
   const select = createCascadeSelect({ root, trigger, popup, nodes, position: false })
   const press = (target, key) => {
     let prevented = false
-    root.emit('keydown', { target, key, altKey: false, ctrlKey: false, metaKey: false, preventDefault() { prevented = true } })
+    target.emit('keydown', { target, key, altKey: false, ctrlKey: false, metaKey: false, preventDefault() { prevented = true } })
     return prevented
   }
   try {
@@ -134,9 +134,9 @@ test('DOM cascade select mirrors physical horizontal keys while keeping trigger 
   assert.equal(toCascadeSelectEvent(key('ArrowRight'), 'rtl'), 'left')
   const select = createCascadeSelect({ root, trigger, popup, nodes, direction: 'rtl', position: false, defaultOpen: true, defaultHighlightedValue: 'asia' })
   try {
-    root.emit('keydown', key('ArrowLeft'))
+    trigger.emit('keydown', key('ArrowLeft'))
     assert.equal(select.getSnapshot().state.highlighted, 'kr')
-    root.emit('keydown', key('ArrowRight'))
+    trigger.emit('keydown', key('ArrowRight'))
     assert.equal(select.getSnapshot().state.highlighted, 'asia')
     assert.equal(select.getSnapshot().state.value, null)
   } finally { select.disconnect() }

@@ -305,6 +305,7 @@
         "createCascadeSelect",
         "getCascadeSelectItemAttributes",
         "getCascadeSelectTriggerAttributes",
+        "readCascadeSelectOpenIntent",
         "toCascadeSelectEvent",
         "tryCreateCascadeSelect"
       ],
@@ -1133,8 +1134,9 @@
       "platform": "browser",
       "runtimeExports": [
         "createSelect",
-        "getSelectContentAttributes",
         "getSelectItemAttributes",
+        "getSelectListAttributes",
+        "readSelectOpenIntent",
         "tryCreateSelect"
       ],
       "typeBearing": true,

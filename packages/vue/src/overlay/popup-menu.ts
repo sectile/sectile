@@ -6,11 +6,10 @@ import {
 import { getMenuRootAttributes, readMenuOpenIntent, type MenuOpenIntent } from '@sectile/dom/menu'
 import { tryCreateMenuButton, type MenuButtonConnection, type MenuButtonOptions } from '@sectile/dom/menu-button'
 import { tryCreateContextMenu, type ContextMenuConnection, type ContextMenuOpenOptions, type ContextMenuOptions } from '@sectile/dom/context-menu'
-import type { AnchoredPositionOptions, AnchorHiddenPolicy } from '@sectile/dom/popover'
 import type { LayerCloseReason, PopupEventCause, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler } from '@sectile/dom/dialog'
 import { okResult, type Result } from '@sectile/core/result'
 import { Primitive, type PrimitiveAs } from '../primitive.js'
-import { positionProps, positionSources } from '../internal/position-options.js'
+import { anchoredPopupProps, positionSources, type AnchoredPopupRootProps } from '../internal/position-options.js'
 import {
   menuModelProps, menuPartProps, useMenuModel, type MenuModelOwner, type MenuModelProps, type MenuRootSlotProps,
 } from '../internal/menu-context.js'
@@ -21,17 +20,7 @@ import {
 
 export type { LayerCloseReason, PopupOpenChangeRequestDetails }
 
-export interface MenuButtonRootProps extends MenuModelProps, Omit<AnchoredPositionOptions, 'arrowPadding'> {
-  readonly open?: boolean
-  readonly defaultOpen?: boolean
-  readonly position?: boolean
-  /** Default true. */
-  readonly closeOnEscape?: boolean
-  /** Default true. */
-  readonly closeOnInteractOutside?: boolean
-  /** Default true. Tab out of the menu moves on in the order of the page. */
-  readonly closeOnFocusLeave?: boolean
-}
+export interface MenuButtonRootProps extends MenuModelProps, AnchoredPopupRootProps {}
 export interface ContextMenuRootProps extends MenuButtonRootProps {
   /** Supply with accepted open state. Null discards a pending invocation. */
   readonly opening?: ContextMenuOpenOptions | null
@@ -53,27 +42,7 @@ type PopupMenuKind = 'menu-button' | 'context-menu'
 type Connection = MenuButtonConnection<string> | ContextMenuConnection<string>
 type PopupMenuOptions = MenuButtonOptions<string> & Pick<ContextMenuOptions<string>, 'opening'>
 
-// The connection resolves placement defaults, so an unset prop stays unset.
-const menuButtonProps = {
-  ...menuModelProps,
-  open: { type: Boolean, default: undefined },
-  defaultOpen: { type: Boolean, default: false },
-  position: { type: Boolean, default: undefined },
-  side: { ...positionProps.side, default: undefined },
-  align: { ...positionProps.align, default: undefined },
-  sideOffset: positionProps.sideOffset,
-  collisionPadding: { ...positionProps.collisionPadding, default: undefined },
-  collisionBoundary: positionProps.collisionBoundary,
-  avoidCollisions: { type: Boolean, default: undefined },
-  flip: positionProps.flip,
-  shift: positionProps.shift,
-  strategy: { ...positionProps.strategy, default: undefined },
-  tracking: { ...positionProps.tracking, default: undefined },
-  whenAnchorHidden: { type: String as PropType<AnchorHiddenPolicy>, default: undefined },
-  closeOnEscape: { type: Boolean, default: true },
-  closeOnInteractOutside: { type: Boolean, default: true },
-  closeOnFocusLeave: { type: Boolean, default: true },
-} as const
+const menuButtonProps = { ...menuModelProps, ...anchoredPopupProps } as const
 const contextMenuProps = {
   ...menuButtonProps,
   opening: { type: Object as PropType<ContextMenuOpenOptions | null>, default: undefined },

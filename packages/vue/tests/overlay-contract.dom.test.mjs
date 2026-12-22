@@ -31,7 +31,7 @@ const items = [{ id: 'first', parentID: null }, { id: 'branch', parentID: null }
 const menuItem = (value) => h(menus.MenuItem, { value, 'data-probe': value }, { default: () => value })
 for (const [scope, name] of [['menu-button', 'MenuButton'], ['context-menu', 'ContextMenu']]) {
   families.push({
-    scope, placement: 'anchored', haspopup: 'menu', props: { items }, list: true,
+    scope, placement: 'anchored', haspopup: 'menu', props: { items }, list: 'list',
     Root: menus[`${name}Root`], Trigger: menus[`${name}Trigger`], Content: menus[`${name}Content`],
     body: () => h(menus[`${name}List`], null, { default: () => [
       menuItem('first'), menuItem('branch'), h(menus.MenuSubContent, { for: 'branch' }, { default: () => menuItem('child') }), menuItem('last'),
@@ -43,6 +43,21 @@ for (const [scope, name] of [['menu-button', 'MenuButton'], ['context-menu', 'Co
     close: (view) => { view.probe('first').click() }, closeReason: 'select',
   })
 }
+const press = (view) => { view.part('trigger').dispatchEvent(new window.MouseEvent('click', { detail: 1, bubbles: true, cancelable: true })) }
+const selects = await import('../.verification-dist/select.js')
+const cascades = await import('../.verification-dist/cascade-select.js')
+families.push({
+  scope: 'select', placement: 'anchored', haspopup: 'listbox', props: { items: ['first', 'last'], label: 'Choice' }, list: 'viewport',
+  Root: selects.SelectRoot, Trigger: selects.SelectTrigger, Content: selects.SelectContent,
+  body: () => h(selects.SelectViewport, null, { default: () => ['first', 'last'].map((value) => h(selects.SelectItem, { value, 'data-probe': value }, { default: () => value })) }),
+  open: press, close: (view) => { view.probe('first').click() }, closeReason: 'select',
+}, {
+  scope: 'cascade-select', placement: 'anchored', haspopup: 'listbox',
+  props: { nodes: [{ id: 'first', parentID: null }, { id: 'last', parentID: null }], label: 'Choice' },
+  Root: cascades.CascadeSelectRoot, Trigger: cascades.CascadeSelectTrigger, Content: cascades.CascadeSelectContent,
+  body: () => h(cascades.CascadeSelectColumn, { depth: 0 }, { default: ({ items }) => items.map((value) => h(cascades.CascadeSelectItem, { value, 'data-probe': value }, { default: () => value })) }),
+  open: press, close: (view) => { view.probe('first').click() }, closeReason: 'select',
+})
 const dialogs = families.filter((family) => family.Portal !== undefined)
 
 async function settle() { for (let index = 0; index < 4; index += 1) await nextTick() }
@@ -187,7 +202,7 @@ for (const family of families) {
     const view = await mount(() => h(Root, { ...props, open: open.value, unmountOnExit: true, position: false }, {
       default: () => [
         h(Trigger, null, { default: () => 'Open' }),
-        h(Content, { 'aria-labelledby': 'caller-label' }, { default: () => family.list ? family.body() : [
+        h(Content, { 'aria-labelledby': 'caller-label' }, { default: () => Title === undefined ? family.body() : [
           title.value ? h(Title, null, { default: () => 'Title' }) : null,
           description.value ? h(Description, null, { default: () => 'Description' }) : null,
         ] }),
@@ -202,9 +217,11 @@ for (const family of families) {
     await settle()
     const content = view.part('content')
     assert.equal(content.dataset.placement, family.placement)
-    assert.equal(trigger.getAttribute('aria-controls'), family.list ? view.part('list').id : content.id)
-    if (family.list) assert.equal(view.part('list').getAttribute('aria-labelledby'), trigger.id)
-    else {
+    const list = family.list ? view.part(family.list) : undefined
+    assert.equal(trigger.getAttribute('aria-controls'), (list ?? content).id)
+    if (family.haspopup === 'menu') assert.equal(list.getAttribute('aria-labelledby'), trigger.id)
+    else if (list !== undefined) assert.equal(list.getAttribute('aria-label'), props.label)
+    if (Title !== undefined) {
       assert.equal(content.getAttribute('aria-labelledby'), view.part('title').id)
       assert.equal(content.getAttribute('aria-describedby'), view.part('description').id)
 

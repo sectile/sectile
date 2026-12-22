@@ -4,7 +4,7 @@ import { DialogRoot, DialogTrigger, DialogContent, DialogClose, DialogPortal } f
 import { DrawerRoot, DrawerTrigger, DrawerContent, DrawerPortal } from '@sectile/vue/drawer'
 import { TextField } from '@sectile/vue/text'
 import { ComboboxRoot, ComboboxInput } from '@sectile/vue/combobox'
-import { SelectRoot, SelectTrigger, SelectContent, SelectItem } from '@sectile/vue/select'
+import { SelectRoot, SelectTrigger, SelectContent, SelectItem, SelectViewport } from '@sectile/vue/select'
 import { ContextMenuRoot, ContextMenuTrigger, ContextMenuContent, ContextMenuList, ContextMenuItem } from '@sectile/vue/context-menu'
 import { HostPortal } from '@sectile/vue/host-provider'
 import { NumberField } from '@sectile/vue/number-field'
@@ -103,7 +103,7 @@ window.sectileProbe = {
           h('dialog', { id: 'escape-native', ref: element => { modal = element }, onCancel: () => { result.cancels++ } }, [
             h(SelectRoot, { items: ['name'], defaultValue: 'name', position: false }, () => [
               h(SelectTrigger, { id: 'escape-select-trigger' }, () => 'Sort order'),
-              h(SelectContent, {}, () => h(SelectItem, { value: 'name' }, () => 'Name')),
+              h(SelectContent, {}, () => h(SelectViewport, {}, () => h(SelectItem, { value: 'name' }, () => 'Name'))),
             ]),
           ]),
           h(DialogRoot, {}, () => [

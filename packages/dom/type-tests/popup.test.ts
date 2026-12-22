@@ -247,7 +247,7 @@ transferPopup.syncDismissal({ closeOnEscape: false })
 const hostedOptions: readonly [DialogOptions['layerHost'], AlertDialogOptions['layerHost'], DrawerOptions['layerHost'], PopoverOptions['layerHost'], TooltipOptions['layerHost']] = [host, host, host, host, host]
 type ChoiceHosts = readonly [import('@sectile/dom/select').SelectOptions<'a'>['layerHost'], ComboboxOptions<'a'>['layerHost'], import('@sectile/dom/cascade-select').CascadeSelectOptions<'a'>['layerHost']]
 const hostedChoices: ChoiceHosts = [host, host, host]
-const inactiveChoices: ChoiceHosts = [null, null, null]
+const inactiveChoices: ChoiceHosts = [undefined, null, undefined]
 // @ts-expect-error Hosted choice connections require a real host, not a CSS selector.
 const invalidChoiceHost: ChoiceHosts = ['#host', host, host]
 void [hostedChoices, inactiveChoices, invalidChoiceHost]

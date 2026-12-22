@@ -1,16 +1,13 @@
 import {
-  computed, defineComponent, h, inject, mergeProps, nextTick, onBeforeUnmount, onMounted, provide,
+  computed, defineComponent, h, inject, mergeProps, onBeforeUnmount, onMounted, provide,
   shallowRef, watch, type Component, type ComputedRef, type PropType, type ShallowRef, type SlotsType, type VNodeChild,
 } from 'vue'
 import { stableIDElementToken } from '@sectile/dom/identity'
-import { createSelect, getSelectContentAttributes, getSelectItemAttributes, type LayerCloseReason, type SelectConnection, type SelectPolicies } from '@sectile/dom/select'
-import type { DOMLayerPresentationSnapshot } from '@sectile/dom/dialog'
-import type {
-  PositionOptions,
-  PositionStrategy,
-} from '@sectile/dom/position'
+import { createSelect, getSelectItemAttributes, getSelectListAttributes, readSelectOpenIntent, type SelectConnection, type SelectPolicies } from '@sectile/dom/select'
 import { Primitive, type PrimitiveAs } from './primitive.js'
-import { positionProps, positionSources, readPositionOptions } from './internal/position-options.js'
+import { anchoredPopupProps } from './internal/position-options.js'
+import { overlayTriggerAttributes, useOverlayContent, type OverlayContext, type OverlayRootEmit } from './overlay/overlay-root.js'
+import { choicePopupEmits, useChoicePopup, type ChoicePopupOpenChangeRequestHandler, type ChoicePopupRootExpose, type ChoicePopupRootProps } from './overlay/popup-choice.js'
 import { useNextTickTask } from './internal/scheduled-task.js'
 import { visuallyHiddenInputStyle } from './input/native-input.js'
 import {
@@ -19,8 +16,7 @@ import {
   type FormControlRegistration,
   useFormControlFlags,
 } from './form/control.js'
-import { HostPortal, provideHostLayerParent, useHostID } from './host-provider.js'
-import { usePresence } from './presence/presence.js'
+import { HostPortal } from './host-provider.js'
 import {
   conditionalPresenceProps,
   useConditionalPresenceRegistry,
@@ -29,14 +25,12 @@ import {
 } from './presence/conditional-presence.js'
 import { captureCollectionSlot, projectActiveItem, reconcileCollectionState } from './internal/collection.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
-import { usePopupPresentation } from './internal/popup-presentation.js'
+export type { LayerCloseReason, PopupOpenChangeRequestDetails } from '@sectile/dom/dialog'
 
-export interface SelectRootProps extends Omit<PositionOptions, 'arrowPadding'> {
+export interface SelectRootProps extends ChoicePopupRootProps {
   readonly items: readonly string[]
   readonly modelValue?: string | null
   readonly defaultValue?: string | null
-  readonly open?: boolean
-  readonly defaultOpen?: boolean
   readonly disabledItems?: readonly string[]
   readonly disabled?: boolean
   readonly?: boolean
@@ -49,12 +43,12 @@ export interface SelectRootProps extends Omit<PositionOptions, 'arrowPadding'> {
   readonly renderedItems?: readonly string[] | undefined
   readonly textValue?: (id: string) => string
   readonly typeaheadTimeoutMs?: number
-  readonly position?: boolean
-  readonly unmountOnExit?: boolean
   readonly policies?: SelectPolicies<string>
   readonly as?: PrimitiveAs
   readonly asChild?: boolean
 }
+export interface SelectRootExpose extends ChoicePopupRootExpose {}
+export type SelectOpenChangeRequestHandler = ChoicePopupOpenChangeRequestHandler
 
 export type SelectTextValueResolver = NonNullable<SelectRootProps['textValue']>
 export interface SelectRootSlotProps { readonly value: string | null; readonly highlightedValue: string | null; readonly open: boolean; readonly disabled: boolean; readonly: boolean }
@@ -67,41 +61,32 @@ export interface SelectPortalProps { readonly to?: string | HTMLElement; readonl
 interface RootContext {
   readonly resetRevision: Readonly<ShallowRef<number>>
   readonly formControl: FormControlRegistration
-  readonly active: Readonly<ShallowRef<boolean>>
-  readonly presentation: Readonly<ShallowRef<DOMLayerPresentationSnapshot | undefined>>
+  readonly overlay: OverlayContext
   readonly state: ComputedRef<SelectRootSlotProps>
   slot(): SelectRootSlotProps
   isSelected(id: string): boolean
   isHighlighted(id: string): boolean
-  readonly unmountOnExit: ComputedRef<boolean>
-  readonly position: ComputedRef<boolean>
-  readonly strategy: ComputedRef<PositionStrategy>
-  readonly label: ComputedRef<string | undefined>
-  /** Narrow read-only flag so content rendering does not track cursor movement. */
+  /** Narrow read-only flag so list rendering does not track cursor movement. */
   readonly readOnly: ComputedRef<boolean>
   readonly textValue: ComputedRef<(id: string) => string>
   readonly disabledItems: ComputedRef<ReadonlySet<string>>
   readonly indicatorPresence: ConditionalPresenceRegistry
-  readonly contentID: string
   isItemRendered(id: string): boolean
   itemID(id: string): string
-  registerPresence(present: ShallowRef<boolean>): () => void
   registerTrigger(element?: HTMLButtonElement): void
-  registerPopup(element?: HTMLElement): void
   registerItem(element: HTMLElement, id: string, disabled: boolean): void
-  activateTrigger(event?: Event): void
-  refresh(): void
+  openFromTrigger(event: Event): void
 }
 interface ItemContext { readonly state: ComputedRef<SelectItemSlotProps> }
 const rootKey = Symbol('SectileSelectRoot'); const itemKey = Symbol('SectileSelectItem')
 const partProps = { as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'span' }, asChild: { type: Boolean, default: false } }
 
-export const SelectRoot = defineComponent({
+const SelectRootImplementation = /* @__PURE__ */ defineComponent({
   __sectileFormLabelMode: 'for',
   name: 'SectileSelectRoot', inheritAttrs: false,
   props: {
     items: { type: Array as PropType<readonly string[]>, required: true }, modelValue: { type: String as PropType<string | null>, default: undefined },
-    defaultValue: { type: String as PropType<string | null>, default: null }, open: { type: Boolean, default: undefined }, defaultOpen: { type: Boolean, default: false },
+    defaultValue: { type: String as PropType<string | null>, default: null },
     disabledItems: { type: Array as PropType<readonly string[]>, default: () => [] }, disabled: { type: Boolean, default: false },
     readonly: { type: Boolean, default: false }, label: { type: String, default: undefined }, name: { type: String, default: undefined },
     form: { type: String, default: undefined }, required: { type: Boolean, default: false },
@@ -109,26 +94,24 @@ export const SelectRoot = defineComponent({
     renderedItems: { type: Array as PropType<readonly string[] | undefined>, default: undefined },
     textValue: { type: Function as PropType<SelectTextValueResolver>, default: undefined },
     typeaheadTimeoutMs: { type: Number, default: 700 },
-    ...positionProps, align: { ...positionProps.align, default: 'start' },
+    ...anchoredPopupProps,
     unmountOnExit: { type: Boolean, default: false },
     policies: { type: Object as PropType<SelectPolicies<string>>, default: undefined },
     as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }, asChild: { type: Boolean, default: false },
   },
   emits: {
     'update:modelValue': (_value: string | null): boolean => true,
-    'update:open': (_value: boolean): boolean => true,
-    closeRequest: (_reason: LayerCloseReason): boolean => true,
+    ...choicePopupEmits,
     highlight: (_value: string | null): boolean => true,
   },
   slots: Object as SlotsType<{ default: (props: SelectRootSlotProps) => VNodeChild }>,
-  setup(props, { attrs, emit, slots }) {
+  setup(props, { attrs, emit, expose, slots }) {
     const flags = useFormControlFlags(props)
     const initialValue = props.defaultValue, initialOpen = props.defaultOpen
     let resetPending = false
     const resetRevision = shallowRef(0)
     const root = shallowRef<HTMLElement>()
     const trigger = shallowRef<HTMLButtonElement>()
-    const popup = shallowRef<HTMLElement>()
     const submissionElement = shallowRef<HTMLSelectElement | null>(null)
     const fieldDefaults = useFormFieldDefaults()
     const explicitSubmission = useFormMetadataPresence()
@@ -138,18 +121,66 @@ export const SelectRoot = defineComponent({
       get explicit() { return explicitSubmission.value },
     }
     const submissionProps = useFormSubmissionProps(submission, props)
-    const connection = shallowRef<SelectConnection<string>>()
-    const id = useHostID(); const contentID = `sectile-select-${id}-content`; const itemID = (value: string): string => `${contentID}-item-${stableIDElementToken(value)}`
     const localValue = shallowRef<string | null>(props.modelValue !== undefined ? props.modelValue : props.defaultValue)
-    const localOpen = shallowRef(props.open ?? props.defaultOpen); const highlighted = shallowRef<string | null>(localValue.value)
+    const highlighted = shallowRef<string | null>(localValue.value)
     const valueControlled = useControlledStateInvariant('SelectRoot', 'modelValue', () => props.modelValue)
-    const openControlled = useControlledStateInvariant('SelectRoot', 'open', () => props.open)
-    const unmountOnExit = computed(() => props.unmountOnExit)
-    const position = computed(() => props.position)
-    const strategy = computed(() => props.strategy)
+    // True while the connection still has the items and options of an earlier render.
+    let stale = false
+    let listElement: HTMLElement | undefined
+    watch([
+      () => props.items, () => props.disabledItems, () => flags.value.disabled, () => flags.value.readonly, () => props.label,
+      () => props.textValue, () => props.typeaheadTimeoutMs, () => props.policies,
+    ], () => {
+      stale = true
+      reconcile()
+      popup.overlay.reconnect()
+    })
+    /** Keeps the value and highlight within the current items; the caller reports a value that had to go. */
+    const reconcile = (requested = valueControlled ? props.modelValue as string | null : localValue.value, current = highlighted.value): boolean => {
+      const reconciled = reconcileCollectionState(props.items, requested === null ? [] : [requested], current,
+        props.disabledItems, 'single', { preserveNullCurrent: true })
+      localValue.value = reconciled.selected[0] ?? null
+      highlighted.value = reconciled.current
+      return localValue.value === requested
+    }
+    const readValue = (connection: SelectConnection<string>): string | null => connection.getSnapshot().state.choice.selection.selected[0] ?? null
+    const popup = useChoicePopup<SelectConnection<string>>({
+      scope: 'select', list: true, disabled: () => flags.value.disabled, readIntent: readSelectOpenIntent,
+      connect: ({ list, ...options }) => {
+        if (root.value === undefined) return undefined
+        if (list === undefined) throw new TypeError('SelectContent requires a SelectViewport around its items.')
+        if (!reconcile() && valueControlled) emit('update:modelValue', localValue.value)
+        stale = false
+        listElement = list
+        return createSelect({
+          ...options, root: root.value, list, items: props.items, disabledItems: props.disabledItems,
+          textValue: props.textValue ?? ((value: string) => value), typeaheadTimeoutMs: props.typeaheadTimeoutMs,
+          ...(props.policies === undefined ? {} : { policies: props.policies }),
+          ...(valueControlled ? { value: localValue.value } : { defaultValue: localValue.value }),
+          defaultHighlightedValue: highlighted.value, readOnly: flags.value.readonly,
+          onValueChange: (next) => { localValue.value = next; emit('update:modelValue', next) },
+          onHighlightedValueChange: (next) => { highlighted.value = next; emit('highlight', next) },
+        })
+      },
+      syncOpen: (connection, open) => connection.syncControlledValues({
+        open, ...(valueControlled ? { value: stale ? readValue(connection) : props.modelValue as string | null } : {}),
+      }),
+      publish: (connection) => {
+        if (stale) return
+        localValue.value = readValue(connection)
+        highlighted.value = connection.getSnapshot().state.choice.cursor.current
+        listElement?.querySelectorAll<HTMLElement>('[data-sectile-select-id]').forEach((element) => {
+          const id = element.dataset['sectileSelectId']
+          if (id !== undefined) connection.setItemAttributes(element, id, disabledIDs.value.has(id))
+        })
+      },
+    }, props, emit as unknown as OverlayRootEmit)
+    const overlay = popup.overlay.context, { active, open } = overlay
+    expose({ requestClose: popup.overlay.requestClose } satisfies SelectRootExpose)
+    const itemID = (value: string): string => `${overlay.listID}-item-${stableIDElementToken(value)}`
     const state = computed<SelectRootSlotProps>(() => Object.freeze({
       value: props.modelValue !== undefined ? props.modelValue : localValue.value,
-      highlightedValue: highlighted.value, open: props.open ?? localOpen.value,
+      highlightedValue: highlighted.value, open: open.value,
       disabled: flags.value.disabled, readonly: flags.value.readonly,
     }))
     const slot = captureCollectionSlot(() => state.value)
@@ -166,8 +197,6 @@ export const SelectRoot = defineComponent({
       const value = props.modelValue !== undefined ? props.modelValue : localValue.value
       return value === null || !props.items.includes(value) ? [] : [value]
     })
-    const lifecycle = usePopupPresentation({ connection, open: computed(() => state.value.open), connect: () => connect(), refresh: () => refresh(), trackLayerHost: true })
-    const { active, presentation, availability } = lifecycle
     const formControl: FormControlRegistration = {
       element: () => root.value ?? null,
       semanticControl: () => trigger.value ?? null,
@@ -182,15 +211,10 @@ export const SelectRoot = defineComponent({
         queueMicrotask(() => {
           resetPending = false
           if (!mounted) return
-          disconnect()
           const requested = valueControlled ? props.modelValue as string | null : initialValue
-          const reconciled = reconcileCollectionState(props.items, requested === null ? [] : [requested], requested,
-            props.disabledItems, 'single', { preserveNullCurrent: true })
-          localValue.value = reconciled.selected[0] ?? null
-          localOpen.value = openControlled ? props.open as boolean : initialOpen
-          highlighted.value = reconciled.current
+          popup.overlay.resetOpen(initialOpen)
+          reconcile(requested, requested)
           resetRevision.value++
-          lifecycle.reconnect()
         })
       },
     }
@@ -199,115 +223,35 @@ export const SelectRoot = defineComponent({
       return value === null ? new Set() : new Set([value])
     })
     const indicatorPresence = useConditionalPresenceRegistry(selectedIDSet)
-    const refresh = (): void => {
-      const snapshot = connection.value?.getSnapshot().state; if (snapshot === undefined) return
-      localValue.value = snapshot.choice.selection.selected[0] ?? null; highlighted.value = snapshot.choice.cursor.current; localOpen.value = snapshot.open
-      lifecycle.update()
-      refreshItems()
-    }
-    const refreshItems = (): void => {
-      if (popup.value === undefined || connection.value === undefined) return
-      popup.value.querySelectorAll<HTMLElement>('[data-sectile-select-id]').forEach((element) => {
-        const id = element.dataset['sectileSelectId']; if (id !== undefined) connection.value?.setItemAttributes(element, id, disabledIDs.value.has(id))
-      })
-    }
-    const disconnect = (): void => {
-      lifecycle.release()
-      try { connection.value?.disconnect() }
-      finally { connection.value = undefined }
-    }
-    const connect = (): void => {
-      disconnect()
-      if (root.value === undefined || trigger.value === undefined || popup.value === undefined) return
-      const requestedValue = valueControlled ? props.modelValue as string | null : localValue.value
-      const reconciled = reconcileCollectionState(
-        props.items,
-        requestedValue === null ? [] : [requestedValue],
-        highlighted.value,
-        props.disabledItems,
-        'single',
-        { preserveNullCurrent: true },
-      )
-      const value = reconciled.selected[0] ?? null
-      localValue.value = value
-      highlighted.value = reconciled.current
-      if (valueControlled && requestedValue !== value) emit('update:modelValue', value)
-      connection.value = createSelect({
-        ...(lifecycle.layerHost.value === undefined ? {} : { layerHost: lifecycle.layerHost.value }),
-        root: root.value, trigger: trigger.value, popup: popup.value, items: props.items, disabledItems: props.disabledItems,
-        textValue: props.textValue ?? ((value: string) => value), typeaheadTimeoutMs: props.typeaheadTimeoutMs,
-        ...readPositionOptions(props),
-        manageVisibility: false,
-        ...(props.policies === undefined ? {} : { policies: props.policies }),
-        ...(valueControlled ? { value } : { defaultValue: value }),
-        defaultHighlightedValue: reconciled.current,
-        ...(openControlled ? { open: props.open as boolean } : { defaultOpen: localOpen.value }),
-        disabled: flags.value.disabled, readOnly: flags.value.readonly, ...(props.label === undefined ? {} : { label: props.label }),
-        onValueChange: (next) => { localValue.value = next; emit('update:modelValue', next) },
-        onHighlightedValueChange: (next) => { highlighted.value = next; emit('highlight', next) },
-        onOpenChange: (next, { reason }) => {
-          if (!openControlled) localOpen.value = next
-          try { if (reason !== undefined) emit('closeRequest', reason) } finally { emit('update:open', next) }
-        }, onUpdate: refresh,
-      })
-      refreshItems(); refresh()
-    }
     let mounted = false
-    let connectScheduled = false
-    const scheduleConnect = (): void => {
-      if (!mounted || !availability.value || connectScheduled || (props.unmountOnExit && !state.value.open)) return
-      connectScheduled = true
-      void nextTick(() => {
-        connectScheduled = false
-        if (mounted && availability.value) lifecycle.reconnect()
-      })
-    }
     provide<RootContext>(rootKey, {
       formControl,
       resetRevision,
-      state, active, presentation, unmountOnExit, position, strategy, label: computed(() => props.label), readOnly: computed(() => flags.value.readonly), textValue: computed(() => props.textValue ?? ((id: string) => id)), contentID, itemID,
+      state, overlay, readOnly: computed(() => flags.value.readonly), textValue: computed(() => props.textValue ?? ((id: string) => id)), itemID,
       slot: () => slot.live,
       isSelected: projectActiveItem(() => state.value.value),
       isHighlighted: projectActiveItem(() => highlighted.value),
       disabledItems: disabledIDs,
       isItemRendered: id => renderedItems.value?.includes(id) ?? true,
       indicatorPresence,
-      registerPresence: lifecycle.registerPresence,
       registerTrigger: (element) => {
-        if (trigger.value === element) return
         trigger.value = element
-        if (!availability.value) { lifecycle.invalidate(); return }
-        if (element === undefined) {
-          disconnect()
-        } else scheduleConnect()
+        overlay.registerElement('trigger', element)
       },
-      registerPopup: (element) => {
-        if (popup.value === element) return
-        popup.value = element
-        if (!availability.value) { lifecycle.invalidate(); return }
-        if (element === undefined) {
-          disconnect()
-        } else scheduleConnect()
-      },
-      registerItem: (element, id, disabled) => connection.value?.setItemAttributes(element, id, disabled),
-      activateTrigger: (event) => {
-        if (!lifecycle.mayOpen() || event?.defaultPrevented === true || connection.value !== undefined || flags.value.disabled || state.value.open) return
-        if (!openControlled) localOpen.value = true
-        emit('update:open', true)
-      },
-      refresh: () => connection.value?.refresh(),
+      registerItem: (element, id, disabled) => { if (!stale) popup.connection()?.setItemAttributes(element, id, disabled) },
+      openFromTrigger: popup.openFromTrigger,
     })
-    onMounted(() => { mounted = true; lifecycle.reconnect() })
-    onBeforeUnmount(() => { mounted = false; disconnect() })
-    watch([() => props.items, () => props.disabledItems, () => flags.value.disabled, () => flags.value.readonly, () => props.label, () => props.textValue, () => props.typeaheadTimeoutMs, ...positionSources(props), () => props.policies], lifecycle.reconnect)
-    watch([() => props.modelValue, () => props.open], () => {
-      lifecycle.prepareModelUpdate()
-      if (connection.value === undefined) return
-      const result = connection.value.syncControlledValues({
-        ...(valueControlled ? { value: props.modelValue as string | null } : {}),
-        ...(openControlled ? { open: props.open as boolean } : {}),
+    onMounted(() => { mounted = true })
+    onBeforeUnmount(() => { mounted = false })
+    watch(() => props.modelValue, (value) => {
+      const connection = popup.connection()
+      // The next opening starts from the value; `connect` checks it against the items.
+      if (connection === undefined) { localValue.value = highlighted.value = value as string | null; return }
+      if (stale) return
+      const result = connection.syncControlledValues({
+        value: value as string | null, ...(props.open === undefined ? {} : { open: open.value }),
       })
-      if (!result.ok) throw new TypeError(result.error.message); refresh()
+      if (!result.ok) throw new TypeError(result.error.message)
     })
     return (): VNodeChild => {
       if (props.formOptions !== 'all' && props.formOptions !== 'selected') throw new TypeError('SelectRoot formOptions requires all or selected.')
@@ -316,8 +260,7 @@ export const SelectRoot = defineComponent({
           const element = node instanceof HTMLElement ? node : undefined
           if (root.value === element) return
           root.value = element
-          if (!availability.value) lifecycle.invalidate()
-          else scheduleConnect()
+          if (element !== undefined) popup.overlay.reconnect()
         },
         'data-scope': 'select', 'data-part': 'root', 'data-state': slot.value.open ? 'open' : 'closed',
       }), { default: () => slots['default']?.(slot.live) })
@@ -332,6 +275,10 @@ export const SelectRoot = defineComponent({
     }
   },
 })
+
+export const SelectRoot = SelectRootImplementation as typeof SelectRootImplementation & {
+  new(): InstanceType<typeof SelectRootImplementation> & SelectRootExpose
+}
 
 export type SelectValueChangeHandler = (value: string | null) => void
 export type SelectOpenChangeHandler = (value: boolean) => void
@@ -354,11 +301,11 @@ export const SelectTrigger = defineComponent({
     }, { flush: 'post' })
     return (): VNodeChild => h(Primitive, mergeProps(participation.controlProps.value, attrs, {
     as: props.as, asChild: props.asChild, elementRef: (node: unknown) => root.registerTrigger(node instanceof HTMLButtonElement ? node : undefined),
-    onClick: root.activateTrigger,
+    onClick: root.openFromTrigger, onKeydown: root.openFromTrigger,
     type: props.as === 'button' ? 'button' : undefined, ...(root.state.value.disabled ? { disabled: true } : {}),
-    'aria-haspopup': 'listbox', 'aria-expanded': String(root.state.value.open), 'aria-controls': root.contentID,
-    ...(root.label.value === undefined ? {} : { 'aria-label': root.label.value }),
-    'data-scope': 'select', 'data-part': 'trigger', 'data-state': root.state.value.open ? 'open' : 'closed',
+    ...overlayTriggerAttributes(root.state.value.open, { haspopup: 'listbox', controls: root.overlay.controls.value }),
+    ...(root.overlay.label.value === undefined ? {} : { 'aria-label': root.overlay.label.value }),
+    'data-scope': 'select', 'data-part': 'trigger',
   }), { default: () => slots['default']?.(root.state.value) }) },
 })
 
@@ -375,34 +322,14 @@ export const SelectContent = defineComponent({
   name: 'SectileSelectContent', inheritAttrs: false,
   props: { as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }, asChild: { type: Boolean, default: false } },
   slots: Object as SlotsType<{ default: (props: SelectRootSlotProps) => VNodeChild }>,
-  setup(props, { attrs, slots }) { const root = useRoot('SelectContent'); const element = shallowRef<HTMLElement>(); const open = computed(() => root.slot().open)
-    provideHostLayerParent({ element, open, presentation: root.presentation, active: root.active })
-    const present = usePresence(open, element, undefined, root.active)
-    const descendant = computed(() => {
-      const highlighted = root.slot().highlightedValue
-      return highlighted === null || !root.isItemRendered(highlighted) ? undefined : root.itemID(highlighted)
-    })
-    const initialDescendant = descendant.value
-    watch([element, descendant], ([content, id]) => {
-      if (id === undefined) content?.removeAttribute('aria-activedescendant')
-      else content?.setAttribute('aria-activedescendant', id)
-    }, { flush: 'post' })
-    onBeforeUnmount(root.registerPresence(present))
-    watch(present, async () => { await nextTick(); root.refresh() }, { flush: 'post' }); return (): VNodeChild => {
-    if (root.unmountOnExit.value && !present.value) return null
-    const exiting = !open.value && present.value
-    return h(Primitive, mergeProps(attrs, {
-      as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { const content = node instanceof HTMLElement ? node : undefined; element.value = content; root.registerPopup(content) },
-      id: root.contentID, hidden: !root.active.value || !present.value,
-      ...getSelectContentAttributes({ readOnly: root.readOnly.value, ...(root.label.value === undefined ? {} : { label: root.label.value }) }),
-      ...(exiting || !root.active.value ? { inert: true, 'aria-hidden': 'true' } : {}),
-      style: root.position.value
-        ? { position: root.strategy.value, ...(element.value === undefined ? { visibility: 'hidden' as const } : {}) }
-        : undefined,
-      'aria-activedescendant': initialDescendant,
-      'data-scope': 'select', 'data-part': 'content', 'data-state': open.value ? 'open' : 'closed',
+  setup(props, { attrs, slots }) {
+    const root = useRoot('SelectContent')
+    const { present, elementRef, attributes } = useOverlayContent(root.overlay)
+    return (): VNodeChild => root.overlay.unmountOnExit.value && !present.value ? null : h(Primitive, mergeProps(attrs, {
+      as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { elementRef(node) },
+      ...attributes(),
     }), { default: () => slots['default']?.(root.slot()) })
-  } },
+  },
 })
 
 export const SelectItem = defineComponent({
@@ -447,9 +374,35 @@ export const SelectItemIndicator = defineComponent({
   },
 })
 
+/** The listbox around the items; the Content requires it. */
 export const SelectViewport = defineComponent({
   name: 'SectileSelectViewport', inheritAttrs: false, props: { ...partProps, as: { ...partProps.as, default: 'div' } },
-  setup(props, { attrs, slots }) { useRoot('SelectViewport'); return (): VNodeChild => h(Primitive, mergeProps(attrs, { as: props.as, asChild: props.asChild, 'data-scope': 'select', 'data-part': 'viewport' }), slots) },
+  setup(props, { attrs, slots }) {
+    const root = useRoot('SelectViewport')
+    const { overlay } = root
+    const element = shallowRef<HTMLElement>()
+    const descendant = computed(() => {
+      const highlighted = root.slot().highlightedValue
+      return highlighted === null || !root.isItemRendered(highlighted) ? undefined : root.itemID(highlighted)
+    })
+    // Written directly, so that moving the highlight does not render the list again.
+    const initialDescendant = descendant.value
+    watch([element, descendant], ([list, id]) => {
+      if (id === undefined) list?.removeAttribute('aria-activedescendant')
+      else list?.setAttribute('aria-activedescendant', id)
+    }, { flush: 'post' })
+    return (): VNodeChild => h(Primitive, mergeProps(attrs, {
+      as: props.as, asChild: props.asChild,
+      elementRef: (node: unknown) => {
+        element.value = node instanceof HTMLElement ? node : undefined
+        overlay.registerElement('list', element.value)
+      },
+      id: overlay.listID,
+      ...getSelectListAttributes({ readOnly: root.readOnly.value, ...(overlay.label.value === undefined ? {} : { label: overlay.label.value }) }),
+      'aria-activedescendant': initialDescendant,
+      'data-scope': 'select', 'data-part': 'viewport',
+    }), slots)
+  },
 })
 
 export const SelectItemText = defineComponent({

@@ -1,4 +1,5 @@
 import type { ExtractPropTypes, PropType, WatchSource } from 'vue'
+import type { AnchoredPositionOptions, AnchorHiddenPolicy } from '@sectile/dom/popover'
 import type { PositionOptions, PositionSide, PositionAlign, PositionPadding, PositionBoundary, PositionStrategy, PositionTracking } from '@sectile/dom/position'
 
 // Framework declarations and transport only. DOM resolves collision policies.
@@ -18,6 +19,41 @@ export const positionProps = {
   strategy: { type: String as PropType<PositionStrategy>, default: 'absolute' },
   tracking: { type: String as PropType<PositionTracking>, default: 'events' },
 } as const
+
+/** The open state, placement and dismissal every popup opened from a control shares. */
+export interface AnchoredPopupRootProps extends Omit<AnchoredPositionOptions, 'arrowPadding'> {
+  readonly open?: boolean
+  readonly defaultOpen?: boolean
+  readonly position?: boolean
+  /** Default true. */
+  readonly closeOnEscape?: boolean
+  /** Default true. */
+  readonly closeOnInteractOutside?: boolean
+  /** Default true. Tab out of the popup moves on in the order of the page. */
+  readonly closeOnFocusLeave?: boolean
+}
+
+// The connection resolves placement defaults, so an unset prop stays unset.
+// Built in a pure call, so pickers that only read `positionProps` do not carry it.
+export const anchoredPopupProps = /* @__PURE__ */ (() => ({
+  open: { type: Boolean, default: undefined },
+  defaultOpen: { type: Boolean, default: false },
+  position: { type: Boolean, default: undefined },
+  side: { ...positionProps.side, default: undefined },
+  align: { ...positionProps.align, default: undefined },
+  sideOffset: positionProps.sideOffset,
+  collisionPadding: { ...positionProps.collisionPadding, default: undefined },
+  collisionBoundary: positionProps.collisionBoundary,
+  avoidCollisions: { type: Boolean, default: undefined },
+  flip: positionProps.flip,
+  shift: positionProps.shift,
+  strategy: { ...positionProps.strategy, default: undefined },
+  tracking: { ...positionProps.tracking, default: undefined },
+  whenAnchorHidden: { type: String as PropType<AnchorHiddenPolicy>, default: undefined },
+  closeOnEscape: { type: Boolean, default: true },
+  closeOnInteractOutside: { type: Boolean, default: true },
+  closeOnFocusLeave: { type: Boolean, default: true },
+} as const))()
 
 export type ResolvedPositionProps = Readonly<ExtractPropTypes<typeof positionProps>>
 

@@ -28,9 +28,11 @@ A `FormField` represents one user-facing answer. Its child may be a native input
     <SelectRoot :items="teams">
       <SelectTrigger />
       <SelectContent>
-        <SelectItem v-for="team in teams" :key="team" :value="team">
-          {{ team }}
-        </SelectItem>
+        <SelectViewport>
+          <SelectItem v-for="team in teams" :key="team" :value="team">
+            {{ team }}
+          </SelectItem>
+        </SelectViewport>
       </SelectContent>
     </SelectRoot>
     <FormMessage />

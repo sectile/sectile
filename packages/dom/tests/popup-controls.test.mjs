@@ -4,13 +4,15 @@ import { createAlertDialog } from '../.verification-dist/alert-dialog.js'
 import { createDialog } from '../.verification-dist/dialog.js'
 import { createDrawer } from '../.verification-dist/drawer.js'
 import { createPopover } from '../.verification-dist/popover.js'
-import { createSelect } from '../.verification-dist/select.js'
-import { createTooltip, createTooltipGroup } from '../.verification-dist/tooltip.js'
+import { createSelect as connectSelect } from '../.verification-dist/select.js'
+import { createTooltip,createTooltipGroup } from '../.verification-dist/tooltip.js'
 import { connectLayerHost, reserveLayerPresentation } from '../.verification-dist/layer-host.js'
 import { getDOMLayerManager } from '../.verification-dist/overlay/layer/manager.js'
 import { createDOMLayerBinding } from '../.verification-dist/overlay/layer/binding.js'
 import { attachTopLayerRegion } from '../.verification-dist/overlay/layer/regions.js'
 import { applyLayerPresentationEvent, createLayerPresentationState } from '@sectile/core/layer-stack'
+
+const createSelect = options => connectSelect({ list: options.popup, ...options })
 
 test('Tooltip delay groups follow accepted visibility, preserve immediate focus and retire pending timers', t => {
   t.mock.timers.enable({apis:['setTimeout','Date'],now:1000})
