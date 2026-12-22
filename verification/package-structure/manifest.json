@@ -2375,6 +2375,7 @@
           "reason": "The overlay half of the menus that open from a control: one non-modal overlay host placed against its anchor, apart from menu items and keys.",
           "allows": [
             "positioning",
+            "overlay-position-engine",
             "overlay-layer-manager",
             "overlay-open-change",
             "overlay-surface-move",

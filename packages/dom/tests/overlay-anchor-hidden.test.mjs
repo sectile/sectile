@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Window } from 'happy-dom'
 import { createDialog } from '../.verification-dist/dialog.js'
+import { createMenuButton } from '../.verification-dist/menu-button.js'
+import { createMenubar } from '../.verification-dist/menubar.js'
 import { createPopover } from '../.verification-dist/popover.js'
 import { createTooltip } from '../.verification-dist/tooltip.js'
 import { resolveAnchorVisibility } from '../.verification-dist/overlay/host/anchor-visibility.js'
@@ -81,6 +83,39 @@ function fixture() {
   const settle = (popup) => { popup.updatePosition(); flush() }
   return { window, document, rect, make, flush, settle, close: () => window.close() }
 }
+
+test('a submenu hides while its parent item is out of sight, and only under a popup menu', () => {
+  for (const create of [createMenuButton, createMenubar]) {
+    const { window, document, rect, make, flush, close } = fixture()
+    const trigger = make('button'), root = make('div'), item = make('div', root), submenu = make('div'), leaf = make('div', submenu)
+    const menu = create({ ...(create === createMenubar ? {} : { trigger, list: root }), root, defaultOpen: true,
+      items: [{ id: 'file', parentID: null }, { id: 'open', parentID: 'file' }] })
+    const settle = () => { menu.refresh(); flush() }
+    try {
+      menu.setItemAttributes(item, 'file'); menu.setItemAttributes(leaf, 'open'); menu.setSubmenuAttributes(submenu, 'file')
+      menu.handleEvent('first')
+      menu.handleEvent('open-submenu')
+      settle()
+      assert.equal(menu.getSnapshot().state.openPath[0], 'file')
+      // Focus the user cannot see, as a pointer leaves it, does not keep the submenu shown.
+      document.activeElement.blur()
+      rect(item, 20, 900)
+      settle()
+      assert.equal(submenu.hasAttribute('data-anchor-concealed'), create === createMenuButton)
+      assert.equal(submenu.style.visibility === 'hidden', create === createMenuButton)
+      assert.equal(menu.getSnapshot().state.openPath[0], 'file', 'hiding closes nothing')
+      rect(item, 20, 20)
+      settle()
+      assert.equal(submenu.hasAttribute('data-anchor-concealed'), false)
+      assert.notEqual(submenu.style.visibility, 'hidden')
+      rect(item, 20, 900)
+      settle()
+      menu.handleEvent('close-submenu')
+      assert.equal(submenu.hasAttribute('data-anchor-concealed'), false, 'a closed submenu keeps nothing')
+      assert.equal(document.activeElement === submenu, false)
+    } finally { menu.destroy(); close() }
+  }
+})
 
 const escape = (window, target) => {
   const event = new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })

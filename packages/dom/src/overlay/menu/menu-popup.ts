@@ -8,6 +8,9 @@ import type { PositionOptions, PositionRect } from '../../position.js'
 import type { DOMLayerDismissReason, LayerHostConnection } from '../layer/manager.js'
 import { createAnchorFocus } from '../host/anchor-focus.js'
 import { createAnchoredPlacement, type AnchoredPlacement, type AnchorHiddenPolicy } from '../host/anchored-placement.js'
+import { resolveAnchorVisibility, type AnchorVisibilityState } from '../host/anchor-visibility.js'
+import type { AnchorVisibility } from '../position/anchor-measurement.js'
+import { acquireConcealment, type ConcealmentLease } from '../position/concealment.js'
 import { createFocusLeave } from '../host/focus-leave.js'
 import { createFocusReturn } from '../host/focus-return.js'
 import { OverlayHost } from '../host/overlay-host.js'
@@ -64,6 +67,8 @@ export interface MenuPopup {
   reconcile(previous: boolean | undefined): void
   place(rect: PositionRect | undefined): void
   update(): void
+  /** Hiding of one submenu with its parent item; undefined when the menu keeps hidden anchors. */
+  createSubmenuHiding(context: SubmenuHidingContext): SubmenuHiding | undefined
   prepareMove(): void
   completeMove(restoreFocus?: boolean): void
   suspend(): void
@@ -71,16 +76,84 @@ export interface MenuPopup {
   disconnect(): void
 }
 
-export type CreateMenuPopup = (context: MenuPopupContext) => MenuPopup
+export interface SubmenuHidingContext {
+  readonly submenu: HTMLElement
+  /** The parent item the submenu is placed against. */
+  readonly item: HTMLElement
+  /** Measures again; the answer arrives through `visibility`. */
+  readonly remeasure: () => void
+}
+
+export interface SubmenuHiding {
+  visibility(value: AnchorVisibility): void
+  /** Shows a hidden submenu and forgets what was seen, as for a close or a released placement. */
+  reset(): void
+}
+
+export type CreateMenuPopup =(context: MenuPopupContext) => MenuPopup
 
 export function createMenuPopup(options: MenuPopupOptions): CreateMenuPopup {
   return (context) => new MenuPopupHost(context, options)
+}
+
+/**
+ * A submenu only ever hides: closing belongs to the root menu. Focus the user can see keeps it shown, and focus a
+ * pointer left inside moves to the parent item and back.
+ */
+function createSubmenuHiding(root: HTMLElement, { submenu, item, remeasure }: SubmenuHidingContext): SubmenuHiding {
+  const focus = createAnchorFocus({ surfaces: () => [submenu], fallback: () => item })
+  let state: AnchorVisibilityState | undefined
+  let concealment: ConcealmentLease | undefined
+  let watched: Document | undefined
+
+  const reveal = (): boolean => {
+    if (concealment === undefined) return false
+    submenu.removeAttribute('data-anchor-concealed')
+    concealment.release()
+    concealment = undefined
+    return true
+  }
+  // Focus decides whether it may hide, and moving focus does not move the item.
+  const watch = (needed: boolean): void => {
+    if (needed === (watched !== undefined)) return
+    for (const type of ['focusin', 'focusout']) {
+      if (needed) submenu.ownerDocument.addEventListener(type, remeasure, true)
+      else watched!.removeEventListener(type, remeasure, true)
+    }
+    watched = needed ? submenu.ownerDocument : undefined
+  }
+
+  return {
+    visibility(value) {
+      // Under a hidden root the item inherits the hiding; it is judged again when the root returns.
+      if (submenu.hidden || root.hidden || root.hasAttribute('data-anchor-concealed')) return
+      const visibility = value === 'visible' ? value : 'hidden'
+      const decision = resolveAnchorVisibility(state, {
+        anchor: item, visibility, policy: 'hide',
+        blockers: { focus: visibility !== 'visible' && focus.blocks(), modal: false, modalDescendant: false },
+      })
+      state = decision.state
+      if (decision.action === 'hide') {
+        focus.handOff()
+        submenu.setAttribute('data-anchor-concealed', '')
+        concealment = acquireConcealment(submenu)
+        concealment.set(true)
+      } else if (decision.action === 'show' && reveal()) focus.restore()
+      watch(visibility !== 'visible')
+    },
+    reset() {
+      watch(false)
+      state = undefined
+      reveal()
+    },
+  }
 }
 
 class MenuPopupHost extends OverlayHost implements MenuPopup {
   readonly #surface: HTMLElement
   readonly #trigger: HTMLElement
   readonly #placement: AnchoredPlacement
+  readonly #keepsHiddenAnchor: boolean
   #port: MenuPopupPort | undefined
 
   public constructor(context: MenuPopupContext, options: MenuPopupOptions) {
@@ -110,6 +183,11 @@ class MenuPopupHost extends OverlayHost implements MenuPopup {
     this.#surface = surface
     this.#trigger = trigger
     this.#placement = placement
+    this.#keepsHiddenAnchor = options.whenAnchorHidden === 'keep'
+  }
+
+  public createSubmenuHiding(context: SubmenuHidingContext): SubmenuHiding | undefined {
+    return this.#keepsHiddenAnchor ? undefined : createSubmenuHiding(this.#surface, context)
   }
 
   public connect(port: MenuPopupPort): void {

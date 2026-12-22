@@ -104,6 +104,8 @@ export interface ContextMenuControl<ID extends StableID> extends MenuControl<ID>
   syncControlledValue(open: boolean, opening?: ContextMenuOpenOptions | null): Result<RevisionSnapshot<MenuState<ID>>>
 }
 
+/** One submenu's placement, with what follows from its parent item being unseen. */
+type SubmenuPosition = Pick<PositionConnection, 'update' | 'disconnect'> & { reset(): void }
 type MenuAttributeRecord = Readonly<Record<string, string | number | undefined>>
 export interface MenuRootAttributesOptions {
   readonly kind: MenuKind
@@ -259,7 +261,7 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
   #pendingFocus: ID | undefined
   #moveFocus: SurfaceMoveFocus | undefined
   #projectedState: MenuState<ID> | undefined
-  readonly #keydown: (event: KeyboardEvent) => void; readonly #click: (event: MouseEvent) => void; readonly #triggerClick: (event: MouseEvent) => void; readonly #instanceID: string; readonly #submenuPositions = new Map<ID, PositionConnection>()
+  readonly #keydown: (event: KeyboardEvent) => void; readonly #click: (event: MouseEvent) => void; readonly #triggerClick: (event: MouseEvent) => void; readonly #instanceID: string; readonly #submenuPositions = new Map<ID, SubmenuPosition>()
   readonly #triggerKeydown: (event: KeyboardEvent) => void
   readonly #triggerContextMenu: ((event: MouseEvent) => void) | undefined
   #initialAnchorRect: PositionRect | undefined
@@ -825,6 +827,7 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
     this.#focusPending()
   }
   #projectBranch(id: ID, open: boolean): void {
+    if (!open) this.#submenuPositions.get(id)?.reset()
     this.#elements.get(id)?.setAttribute('aria-expanded', String(open))
     this.#submenuVisibility.get(id)?.setHidden(!this.getActive() || !open)
   }
@@ -919,14 +922,22 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
     if (anchor === undefined || submenu === undefined) return
     this.#submenuPositions.get(parentID)?.disconnect()
     const opensFromMenubar = (this.#options.kind === 'menubar' || this.#options.kind === 'navigation-menu') && this.#tree.parentOf(parentID) === null
+    const hiding = this.#popup?.createSubmenuHiding({
+      submenu, item: anchor, remeasure: () => this.#submenuPositions.get(parentID)?.update(),
+    })
     const position = createPosition({
       root: submenu,
       reference: anchor,
       onPositioned: () => this.#focusPending(),
+      ...(hiding === undefined ? {} : { onAnchorVisibility: (visibility) => hiding.visibility(visibility) }),
       side: opensFromMenubar ? 'bottom' : this.#options.direction === 'rtl' ? 'left' : 'right',
       align: opensFromMenubar && this.#options.direction === 'rtl' ? 'end' : 'start',
     })
-    this.#submenuPositions.set(parentID, position)
+    this.#submenuPositions.set(parentID, {
+      update: () => position.update(),
+      reset: () => hiding?.reset(),
+      disconnect: () => { hiding?.reset(); position.disconnect() },
+    })
   }
   #handleTypeahead(event: KeyboardEvent): boolean {
     const config = this.#options.typeahead
