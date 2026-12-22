@@ -1,8 +1,9 @@
 import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
-import { failResult, unwrap } from '@sectile/core/result'
+import { failResult, okResult, unwrap } from '@sectile/core/result'
 import type { Result, StableID } from '@sectile/core'
 import type { PositionRect } from './position.js'
-import { createMenuPopup, type MenuPopupOptions } from './overlay/menu/menu-popup.js'
+import { createMenuPopup, type MenuPopupLayer, type MenuPopupOptions } from './overlay/menu/menu-popup.js'
+export type { MenuDismissalOptions, MenuPopupLayer } from './overlay/menu/menu-popup.js'
 import { snapshotPositionRect } from './overlay/position/position.connection.js'
 import { createMenuControl, type ContextMenuControl, type ContextMenuOpenOptions, type MenuHostOptions, type MenuConstructionErrorCode } from './overlay/menu/control.js'
 export type { ContextMenuOpenOptions, MenuConstructionErrorCode, MenuItemRegistration } from './overlay/menu/control.js'
@@ -18,7 +19,7 @@ export type ContextMenuOptions<ID extends StableID = StableID> = MenuHostOptions
   /** Active or pending invocation restored across a connection replacement. */
   readonly opening?: ContextMenuOpenOptions
 }
-export type ContextMenuConnection<ID extends StableID = StableID> = ContextMenuControl<ID>
+export type ContextMenuConnection<ID extends StableID = StableID> = ContextMenuControl<ID> & MenuPopupLayer
 export type ContextMenuConstructionErrorCode = MenuConstructionErrorCode | 'dom.context-menu-trigger'
 
 export function createContextMenu<ID extends StableID>(options: ContextMenuOptions<ID>): FacadeConnection<ContextMenuConnection<ID>> {
@@ -34,5 +35,6 @@ function tryCreateContextMenuConnection<ID extends StableID>(options: ContextMen
   const { list, ...rest } = options
   const popup = createMenuPopup({ ...rest, strategy: rest.strategy ?? 'fixed', side: rest.side ?? 'bottom', sideOffset: rest.sideOffset ?? 0,
     align: rest.align ?? (options.direction === 'rtl' ? 'end' : 'start') })
-  return createMenuControl({ ...rest, root: list, surface: options.root, anchorRect: snapshotPositionRect(options.anchorRect), kind: 'menu-button', triggerMode: 'context-menu', popup })
+  const control = createMenuControl({ ...rest, root: list, surface: options.root, anchorRect: snapshotPositionRect(options.anchorRect), kind: 'menu-button', triggerMode: 'context-menu', popup: popup.create })
+  return control.ok ? okResult(Object.assign(control.value, popup.layer)) : control
 }

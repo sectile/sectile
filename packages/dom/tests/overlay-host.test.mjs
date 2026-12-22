@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { createContextMenu } from '../.verification-dist/context-menu.js'
+import { createMenuButton } from '../.verification-dist/menu-button.js'
 import { Window } from 'happy-dom'
 import { createDialog } from '../.verification-dist/dialog.js'
 import { createAlertDialog } from '../.verification-dist/alert-dialog.js'
@@ -42,6 +44,27 @@ test('the host publishes placement and paint order on the surface and its backdr
   assert.equal(upper.hasAttribute('data-placement'), false)
   assert.equal(upperBackdrop.hasAttribute('data-placement'), false)
   window.close()
+})
+
+test('a popup menu keeps a retained exit and takes new dismissal options', () => {
+  for (const create of [createMenuButton, createContextMenu]) {
+    const window = new Window(), [trigger, surface, list] = elements(window.document, 'button', 'div', 'div')
+    surface.append(list)
+    const menu = create({ root: surface, list, trigger, position: false, retainExit: true, items: [{ id: 'first', parentID: null }] })
+    let generation
+    try {
+      menu.handleEvent('open-popup')
+      menu.subscribeLayerPresentation((snapshot) => { generation = snapshot.generation })
+      assert.equal(menu.syncDismissal({ closeOnEscape: false, closeOnInteractOutside: true, closeOnFocusLeave: true }).ok, true)
+      const escape = new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+      list.dispatchEvent(escape)
+      assert.equal(menu.getSnapshot().state.open, true, 'Escape no longer closes')
+      menu.handleEvent('close-popup')
+      assert.equal(order(surface), '0', 'a retained exit keeps its order')
+      assert.equal(menu.completeLayerExit(generation).ok, true)
+      assert.equal(order(surface), '')
+    } finally { menu.destroy(); window.close() }
+  }
 })
 
 test('each popup family names its placement', () => {

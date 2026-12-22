@@ -3,9 +3,10 @@
  * import this module, so they carry no layer or placement code.
  */
 import type { LayerPolicy } from '@sectile/core/layer-stack'
-import type { Result } from '@sectile/core/result'
+import { failResult, type Result } from '@sectile/core/result'
+import type { CoreErrorCode } from '@sectile/core'
 import type { PositionOptions, PositionRect } from '../../position.js'
-import type { DOMLayerDismissReason, LayerHostConnection } from '../layer/manager.js'
+import type { DOMLayerDismissReason, LayerHostConnection, LayerHostTransferErrorCode } from '../layer/manager.js'
 import { createAnchorFocus } from '../host/anchor-focus.js'
 import { createAnchoredPlacement, type AnchoredPlacement, type AnchorHiddenPolicy } from '../host/anchored-placement.js'
 import { resolveAnchorVisibility, type AnchorVisibilityState } from '../host/anchor-visibility.js'
@@ -28,7 +29,24 @@ export interface MenuPopupOptions extends Omit<PositionOptions, 'hideWhenDetache
   readonly closeOnInteractOutside?: boolean
   /** Default true. Tab out of the menu moves on in the order of the page. */
   readonly closeOnFocusLeave?: boolean
+  /** Keeps a closed layer until `completeLayerExit`, for an exit the renderer paints. */
+  readonly retainExit?: boolean
 }
+
+export interface MenuDismissalOptions {
+  readonly closeOnEscape: boolean
+  readonly closeOnInteractOutside: boolean
+  readonly closeOnFocusLeave: boolean
+}
+
+/** What a menu that opens from a control offers next to the menu itself. */
+export interface MenuPopupLayer {
+  completeLayerExit(generation: number): Result<void, MenuLayerErrorCode>
+  syncLayerHost(host: LayerHostConnection | undefined): Result<void, LayerHostTransferErrorCode | MenuLayerErrorCode>
+  syncDismissal(options: MenuDismissalOptions): Result<void, MenuLayerErrorCode>
+}
+
+export type MenuLayerErrorCode = CoreErrorCode | 'dom.layer-inactive'
 
 export interface MenuPopupContext {
   readonly surface: HTMLElement
@@ -53,7 +71,7 @@ export interface MenuPopupPort {
   resume(): void
 }
 
-export interface MenuPopup {
+export interface MenuPopup extends MenuPopupLayer {
   getActive(): boolean
   getLayerOrder(): number | null
   subscribeLayerPresentation: OverlayHost['subscribeLayerPresentation']
@@ -92,8 +110,24 @@ export interface SubmenuHiding {
 
 export type CreateMenuPopup =(context: MenuPopupContext) => MenuPopup
 
-export function createMenuPopup(options: MenuPopupOptions): CreateMenuPopup {
-  return (context) => new MenuPopupHost(context, options)
+export interface MenuPopupBinding {
+  /** Handed to the menu control, which decides whether it has a popup at all. */
+  readonly create: CreateMenuPopup
+  /** The layer methods of the connection; they fail while the menu has no popup. */
+  readonly layer: MenuPopupLayer
+}
+
+export function createMenuPopup(options: MenuPopupOptions): MenuPopupBinding {
+  let popup: MenuPopup | undefined
+  const inactive = (): Result<never, MenuLayerErrorCode> => failResult('transition-rejection', 'dom.layer-inactive', 'Menu has no popup presentation.')
+  return {
+    create: (context) => popup = new MenuPopupHost(context, options),
+    layer: {
+      completeLayerExit: (generation) => popup?.completeLayerExit(generation) ?? inactive(),
+      syncLayerHost: (host) => popup?.syncLayerHost(host) ?? inactive(),
+      syncDismissal: (next) => popup?.syncDismissal(next) ?? inactive(),
+    },
+  }
 }
 
 /**
@@ -174,7 +208,7 @@ class MenuPopupHost extends OverlayHost implements MenuPopup {
         dismissOnInteractOutside: options.closeOnInteractOutside !== false,
         dismissOnFocusLeave: options.closeOnFocusLeave !== false,
       } as LayerPolicy,
-      retainExit: false,
+      retainExit: options.retainExit === true,
       manageVisibility: context.manageVisibility,
       layerHost: context.layerHost ?? undefined,
       reservation: undefined,
@@ -225,6 +259,14 @@ class MenuPopupHost extends OverlayHost implements MenuPopup {
   public override reconcile(previous: boolean | undefined): void {
     super.reconcile(previous)
     this.#placement.reconcile()
+  }
+  public syncDismissal(options: MenuDismissalOptions): Result<void> {
+    const result = this.configure({
+      mode: 'non-modal', dismissOnEscape: options.closeOnEscape,
+      dismissOnInteractOutside: options.closeOnInteractOutside, dismissOnFocusLeave: options.closeOnFocusLeave,
+    } as LayerPolicy)
+    if (result.ok) this.syncOutside()
+    return result
   }
   public place(rect: PositionRect | undefined): void { this.#placement.place(rect) }
   public update(): void { this.#placement.reconcile() }

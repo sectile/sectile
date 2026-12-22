@@ -1,7 +1,8 @@
 import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
-import { unwrap } from '@sectile/core/result'
+import { okResult, unwrap } from '@sectile/core/result'
 import type { Result, StableID } from '@sectile/core'
-import { createMenuPopup, type MenuPopupOptions } from './overlay/menu/menu-popup.js'
+import { createMenuPopup, type MenuPopupLayer, type MenuPopupOptions } from './overlay/menu/menu-popup.js'
+export type { MenuDismissalOptions, MenuPopupLayer } from './overlay/menu/menu-popup.js'
 import type { MenuConstructionErrorCode } from './overlay/menu/control.js'
 export type { MenuConstructionErrorCode, MenuItemRegistration } from './overlay/menu/control.js'
 export type { LayerCloseReason,PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeHandler } from './overlay/menu/control.js'
@@ -13,7 +14,7 @@ export type MenuButtonOptions<ID extends StableID = StableID> = MenuHostOptions<
   /** The menu element inside `root`, the popup surface: it takes the menu role, name, items and menu keys. */
   readonly list: HTMLElement
 }
-export type MenuButtonConnection<ID extends StableID = StableID> = MenuControl<ID>
+export type MenuButtonConnection<ID extends StableID = StableID> = MenuControl<ID> & MenuPopupLayer
 
 export function createMenuButton<ID extends StableID>(options: MenuButtonOptions<ID>): FacadeConnection<MenuButtonConnection<ID>> {
   return unwrap(tryCreateMenuButton(options))
@@ -24,5 +25,7 @@ export function tryCreateMenuButton<ID extends StableID>(options: MenuButtonOpti
 }
 
 function tryCreateMenuButtonConnection<ID extends StableID>({ list, ...options }: MenuButtonOptions<ID>): Result<MenuButtonConnection<ID>, MenuConstructionErrorCode> {
-  return createMenuControl({ ...options, root: list, surface: options.root, kind: 'menu-button', popup: createMenuPopup({ ...options, align: options.align ?? 'start' }) })
+  const popup = createMenuPopup({ ...options, align: options.align ?? 'start' })
+  const control = createMenuControl({ ...options, root: list, surface: options.root, kind: 'menu-button', popup: popup.create })
+  return control.ok ? okResult(Object.assign(control.value, popup.layer)) : control
 }
