@@ -86,15 +86,6 @@ const widePanel = computed(() =>
   groups.value.some(group => group.links.length > 1 && group.links.some(link => link.description)),
 )
 
-function scrollRail(event: Event) {
-  if (!displayed.value || !anchor.value) return
-  const railBounds = (event.currentTarget as HTMLElement).getBoundingClientRect()
-  const triggerBounds = anchor.value.getBoundingClientRect()
-  if (triggerBounds.right <= railBounds.left || triggerBounds.left >= railBounds.right) {
-    open.value = false
-  }
-}
-
 function follow(entry: NavigationMenuEntry) {
   if (disabled(entry)) return
   open.value = false
@@ -148,10 +139,11 @@ const popoverHandlers = defineComponentHandlers(PopoverRoot, {
     strategy="fixed"
     tracking="animation-frame"
     close-on-interact-outside
+    when-anchor-hidden="close"
     v-bind="popoverHandlers"
   >
     <nav ref="rail" class="opus-navigation-rail" :aria-label="label">
-      <ul class="opus-navigation-rail__items opus-scrollbar" @scroll="scrollRail">
+      <ul class="opus-navigation-rail__items opus-scrollbar">
         <li v-for="entry in items" :key="entry.id">
           <button
             v-if="entry.children?.length"
