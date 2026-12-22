@@ -165,6 +165,34 @@ test('url field blocks a scheme outside the allow-list and follows a changed lis
   } finally { await unmount() }
 })
 
+test('url field with a fixed scheme shows the rest and models the full URL', async () => {
+  const model = ref('https://example.com'), values = [], issues = []
+  const { host, errors, unmount } = await mount(() => h(URLField, {
+    scheme: 'https', modelValue: model.value, 'onIssue-change': issue => issues.push(issue),
+    'onUpdate:modelValue': value => { values.push(value); model.value = value },
+  }))
+  try {
+    const input = host.querySelector('input')
+    assert.equal(input.type, 'text'); assert.equal(input.getAttribute('inputmode'), 'url'); assert.equal(input.value, 'example.com')
+    await type(input, 'example.org/a'); assert.equal(values.at(-1), 'https://example.org/a'); assert.equal(input.value, 'example.org/a')
+    await type(input, 'https://pasted.test'); assert.equal(values.at(-1), 'https://pasted.test'); assert.equal(input.value, 'pasted.test')
+    await type(input, 'http://other.test'); assert.equal(input.value, 'http://other.test'); assert.equal(issues.at(-1), 'scheme-not-allowed')
+    await type(input, 'a '); assert.equal(input.value, 'a ', 'a space being typed stays'); assert.equal(values.at(-1), 'https://a')
+    await type(input, 'a b'); assert.equal(input.value, 'a b'); assert.equal(issues.at(-1), 'type-mismatch')
+    await type(input, ''); assert.equal(values.at(-1), '')
+    model.value = 'https://set.test'; await drain(); assert.equal(input.value, 'set.test'); assert.deepEqual(errors, [])
+  } finally { await unmount() }
+})
+
+test('an uncontrolled url field with a fixed scheme keeps its own full URL', async () => {
+  const values = []
+  const { host, errors, unmount } = await mount(() => h(URLField, { scheme: 'https', defaultValue: 'https://first.test', 'onUpdate:modelValue': value => values.push(value) }))
+  try {
+    const input = host.querySelector('input'); assert.equal(input.value, 'first.test')
+    await type(input, 'second.test'); assert.equal(input.value, 'second.test'); assert.deepEqual(values, ['https://second.test']); assert.deepEqual(errors, [])
+  } finally { await unmount() }
+})
+
 test('search field requests by reason, stays silent while composing and releases its timer on unmount', async () => {
   const searches = [], values = []
   let field

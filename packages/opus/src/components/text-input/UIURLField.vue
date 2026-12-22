@@ -52,6 +52,8 @@ function fieldBindings(attrs: Record<string, unknown>) {
   return {
     // A web address is left-to-right text, also in a right-to-left page.
     dir: 'ltr',
+    // The drawn prefix is hidden from assistive technology, so the input itself describes it.
+    ...(fieldProps.scheme === undefined ? {} : { 'aria-description': `${fieldProps.scheme}://` }),
     ...inputAttrs,
     ...(label !== undefined ? { 'aria-label': label } : {}),
     ...definedProps({ ...fieldProps, disabled, readonly, required }),
@@ -68,6 +70,7 @@ function fieldBindings(attrs: Record<string, unknown>) {
     :size="size"
     :variant="variant"
     :icon="icon"
+    :prefix="fieldProps.scheme === undefined ? undefined : `${fieldProps.scheme}://`"
     :disabled="state.disabled.value"
     :readonly="state.readonly.value"
     :clearable="clearable"

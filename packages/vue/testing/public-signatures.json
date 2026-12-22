@@ -411,7 +411,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "f0413bdfa2a468967cb72381396a901578112c057217a7b6499664ffa0d1b5de",
+  "fingerprint": "480db1167ac01c5fee1f266c981f48174b0efd7e9fc5f8d52053235f8a8f235c",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -475,7 +475,7 @@
     },
     {
       "path": "dist/email-field.d.ts",
-      "sha256": "4db8915ee74712fca1e578fbaf4d82cf9beef58940c388001ac8dbdbe5790123"
+      "sha256": "acedb74f42a2ab3de8ff32b8ed1ce94561e0338e53425e69b0203b12dc8a8f32"
     },
     {
       "path": "dist/feed.d.ts",
@@ -559,7 +559,7 @@
     },
     {
       "path": "dist/input/validated-text.d.ts",
-      "sha256": "7ba618022718570ef498882025acd45371d13a20f571a01596f916832846ec84"
+      "sha256": "5db87e989901f052e50e827f4c0cc1d1339f7dc287a0d8b7d4d949d653c8aadd"
     },
     {
       "path": "dist/internal/cascade-choice.d.ts",
@@ -891,7 +891,7 @@
     },
     {
       "path": "dist/url-field.d.ts",
-      "sha256": "e1c22e5d5459b242fb14f9038502ab1f603b80f4768b5f760ca75a8597b405a0"
+      "sha256": "40c4c26e5449102eae76ec65e72b371e060b5d7724264d9200d5dbd0445a2676"
     },
     {
       "path": "dist/virtual-core.d.ts",

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Window } from 'happy-dom'
-import { connectTextValidity } from '../.verification-dist/text.js'
+import { composeSchemeURL, connectTextValidity, stripScheme } from '../.verification-dist/text.js'
 
 function fixture(type, attributes = {}) {
   const window = new Window({ url: 'http://localhost/' }), document = window.document, input = document.createElement('input')
@@ -42,6 +42,37 @@ test('an optional empty email is valid and a required one is missing; precedence
   stubValidity(input, { tooShort: false, tooLong: false, patternMismatch: true }); type('a@b.cd'); assert.equal(connection.getIssue(), 'pattern-mismatch')
   stubValidity(input, { valueMissing: true, typeMismatch: true }); type('a@b.ce'); assert.equal(connection.getIssue(), 'missing')
   connection.disconnect(); window.happyDOM.abort()
+})
+
+test('a fixed scheme composes the URL, absorbs its own prefix once and keeps another scheme', () => {
+  for (const [text, url] of [
+    ['', ''], ['  ', ''], ['https://', ''], ['example.com/a', 'https://example.com/a'], [' example.com ', 'https://example.com'],
+    ['HTTPS://example.com', 'https://example.com'], ['http://example.com', 'http://example.com'], ['localhost:3000', 'https://localhost:3000'],
+  ]) assert.equal(composeSchemeURL(text, 'https'), url, text)
+  assert.equal(stripScheme('https://example.com', 'https'), 'example.com')
+  assert.equal(stripScheme('http://example.com', 'https'), 'http://example.com')
+})
+
+test('a fixed scheme checks the composed URL of a text input and submits it in place of the typed text', () => {
+  const { window, input, type, issues, onIssueChange } = fixture('text', { name: 'site' })
+  const form = window.document.createElement('form'); window.document.body.append(form); form.append(input)
+  const connection = connectTextValidity({ element: input, scheme: 'https', onIssueChange })
+  type('example.com'); assert.equal(connection.getIssue(), null)
+  type('exa mple'); assert.equal(connection.getIssue(), 'type-mismatch'); assert.equal(input.checkValidity(), false)
+  type('http://example.com'); assert.equal(connection.getIssue(), 'scheme-not-allowed')
+  connection.configure({ schemes: ['https', 'http'] }); assert.equal(connection.getIssue(), null)
+  type('example.com')
+  const submitted = () => {
+    const formData = new window.FormData(form)
+    const event = new window.Event('formdata', { bubbles: true })
+    Object.defineProperty(event, 'formData', { value: formData })
+    form.dispatchEvent(event)
+    return formData.get('site')
+  }
+  assert.equal(submitted(), 'https://example.com')
+  connection.disconnect(); assert.equal(submitted(), 'example.com', 'the listener is released')
+  assert.deepEqual(issues, ['type-mismatch', 'scheme-not-allowed', null])
+  window.happyDOM.abort()
 })
 
 test('message details carry the length bounds', () => {

@@ -21,7 +21,9 @@ import { setInteractionAttributes } from './interaction/interaction.attributes.j
 export type { TextElement, TextInput } from './text/text.contracts.js'
 export { observeTextInk, type TextInkMetrics, type TextInkConnection } from './text/metrics.js'
 export {
+  composeSchemeURL,
   connectTextValidity,
+  stripScheme,
   type TextFieldIssue,
   type TextIssueChangeHandler,
   type TextIssueDetails,

@@ -1627,12 +1627,14 @@
       "classification": "named-subpath",
       "platform": "browser",
       "runtimeExports": [
+        "composeSchemeURL",
         "connectText",
         "connectTextValidity",
         "createText",
         "createTextController",
         "createTextState",
         "observeTextInk",
+        "stripScheme",
         "toTextEvent",
         "tryCreateText",
         "writeClipboardText"

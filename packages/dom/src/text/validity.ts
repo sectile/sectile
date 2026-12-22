@@ -17,6 +17,11 @@ export interface TextValidityOptions {
   readonly element: HTMLInputElement
   /** Lower-case URL schemes a `url` input accepts. Defaults to http and https. */
   readonly schemes?: readonly string[]
+  /**
+   * A fixed URL scheme. The element then holds the address without `scheme://`, is checked as the composed URL, and
+   * submits the composed URL with its form. The allow-list defaults to this scheme.
+   */
+  readonly scheme?: string | undefined
   /** The localized text of an issue. Without it only issues the platform does not report get a placeholder text. */
   readonly message?: (issue: TextFieldIssue, details: TextIssueDetails) => string
   readonly onIssueChange?: (issue: TextFieldIssue | null) => void
@@ -27,8 +32,27 @@ export type TextIssueChangeHandler = NonNullable<TextValidityOptions['onIssueCha
 /** Options a connection accepts after it was created. A key that is present replaces the option; an absent key keeps it. */
 export interface TextValidityConfiguration {
   readonly schemes?: readonly string[] | undefined
+  readonly scheme?: string | undefined
   readonly message?: TextValidityOptions['message'] | undefined
 }
+
+/**
+ * The full URL for the text typed after a fixed scheme. Surrounding spaces are dropped as a `url` input drops them,
+ * a repeated `scheme://` is absorbed once, another scheme is kept so it can be reported, and no address stays empty.
+ */
+export function composeSchemeURL(text: string, scheme: string): string {
+  const rest = stripScheme(text.trim(), scheme)
+  if (rest.length === 0) return ''
+  return authority.test(rest) ? rest : `${scheme}://${rest}`
+}
+
+/** The text a field with a fixed scheme shows for a URL: the URL without its `scheme://`, if it has that one. */
+export function stripScheme(url: string, scheme: string): string {
+  const length = scheme.length + 3
+  return url.slice(0, length).toLowerCase() === `${scheme.toLowerCase()}://` ? url.slice(length) : url
+}
+
+const authority = /^[a-z][a-z0-9+.-]*:\/\//iu
 
 export interface TextValidityConnection {
   getIssue(): TextFieldIssue | null
@@ -58,6 +82,11 @@ export function connectTextValidity(options: TextValidityOptions): TextValidityC
 class DOMTextValidity implements TextValidityConnection, EventListenerObject {
   readonly #options: TextValidityOptions
   #schemes: readonly string[] | undefined
+  #scheme: string | undefined
+  // The allow-list of a fixed scheme without an explicit one, kept so its details are not rebuilt on every keystroke.
+  #ownSchemes: readonly string[] | undefined
+  // Where the `formdata` listener sits while a scheme is set; the event bubbles from the form to its tree.
+  #submissionRoot: Node | null = null
   #localize: TextValidityOptions['message']
   #issue: TextFieldIssue | null = null
   #hostIssue: TextFieldIssue | null = null
@@ -77,6 +106,7 @@ class DOMTextValidity implements TextValidityConnection, EventListenerObject {
     this.#localize = options.message
     options.element.addEventListener('input', this)
     options.element.addEventListener('change', this)
+    this.#setScheme(options.scheme)
     this.#update(false, false)
   }
 
@@ -92,7 +122,9 @@ class DOMTextValidity implements TextValidityConnection, EventListenerObject {
   public configure(configuration: TextValidityConfiguration): void {
     if ('schemes' in configuration) this.#schemes = configuration.schemes
     if ('message' in configuration) this.#localize = configuration.message
-    if (this.#connected) this.#update(true, true)
+    if (!this.#connected) return
+    if ('scheme' in configuration) this.#setScheme(configuration.scheme)
+    this.#update(true, true)
   }
 
   public disconnect(): void {
@@ -100,13 +132,40 @@ class DOMTextValidity implements TextValidityConnection, EventListenerObject {
     this.#connected = false
     this.#options.element.removeEventListener('input', this)
     this.#options.element.removeEventListener('change', this)
+    this.#setScheme(undefined)
     if (this.#message.length > 0) this.#options.element.setCustomValidity('')
     this.#message = ''
     this.#localized = null
   }
 
-  public handleEvent(): void {
-    this.#update(true, false)
+  public handleEvent(event: Event): void {
+    if (event.type === 'formdata') this.#submit(event as FormDataEvent)
+    else this.#update(true, false)
+  }
+
+  #setScheme(scheme: string | undefined): void {
+    if (scheme !== this.#scheme) {
+      this.#scheme = scheme
+      this.#ownSchemes = scheme === undefined ? undefined : Object.freeze([scheme.toLowerCase()])
+    }
+    const root = scheme === undefined ? null : this.#options.element.getRootNode()
+    if (root === this.#submissionRoot) return
+    this.#submissionRoot?.removeEventListener('formdata', this)
+    this.#submissionRoot = root
+    root?.addEventListener('formdata', this)
+  }
+
+  /** Replace this element's own entry with the composed URL. A name shared by several entries is left alone. */
+  #submit(event: FormDataEvent): void {
+    const element = this.#options.element
+    const name = element.name
+    if (this.#scheme === undefined || name.length === 0 || event.target !== element.form) return
+    if (element.disabled || event.formData.getAll(name).length !== 1) return
+    event.formData.set(name, composeSchemeURL(element.value, this.#scheme))
+  }
+
+  #allowed(): readonly string[] {
+    return this.#schemes ?? this.#ownSchemes ?? defaultSchemes
   }
 
   #update(notify: boolean, relocalize: boolean): void {
@@ -119,7 +178,8 @@ class DOMTextValidity implements TextValidityConnection, EventListenerObject {
         // A platform-reported issue keeps the browser's own text when no message is supplied; the others
         // exist only here, so they need some text or the control would stay valid.
         let message = this.#localize?.(issue, details) ?? ''
-        if (message.length === 0 && !platformIssues.has(issue)) message = issue
+        // With a fixed scheme the platform cannot see the URL, so it reports no type mismatch of its own.
+        if (message.length === 0 && (!platformIssues.has(issue) || (issue === 'type-mismatch' && this.#scheme !== undefined))) message = issue
         this.#plant(message)
       }
     }
@@ -139,7 +199,13 @@ class DOMTextValidity implements TextValidityConnection, EventListenerObject {
     const validity = element.validity
     if (validity.valueMissing) return 'missing'
     if (validity.typeMismatch) return 'type-mismatch'
-    if (element.type === 'url' && element.value.length > 0 && !schemeAllowed(element.value, this.#schemes ?? defaultSchemes)) return 'scheme-not-allowed'
+    if (this.#scheme !== undefined) {
+      const url = composeSchemeURL(element.value, this.#scheme)
+      if (url.length === 0) {
+        if (element.required) return 'missing'
+      } else if (!parses(url)) return 'type-mismatch'
+      else if (!schemeAllowed(url, this.#allowed())) return 'scheme-not-allowed'
+    } else if (element.type === 'url' && element.value.length > 0 && !schemeAllowed(element.value, this.#allowed())) return 'scheme-not-allowed'
     if (validity.tooShort) return 'too-short'
     if (validity.tooLong) return 'too-long'
     if (validity.patternMismatch) return 'pattern-mismatch'
@@ -151,7 +217,7 @@ class DOMTextValidity implements TextValidityConnection, EventListenerObject {
     const element = this.#options.element
     const min = element.minLength
     const max = element.maxLength
-    const schemes = element.type === 'url' ? this.#schemes ?? defaultSchemes : undefined
+    const schemes = element.type === 'url' || this.#scheme !== undefined ? this.#allowed() : undefined
     const cached = this.#details
     if (cached !== null && min === this.#detailsMin && max === this.#detailsMax && schemes === this.#detailsSchemes) return cached
     const next: { minLength?: number; maxLength?: number; schemes?: readonly string[] } = {}
@@ -166,6 +232,16 @@ class DOMTextValidity implements TextValidityConnection, EventListenerObject {
 }
 
 const platformIssues: ReadonlySet<TextFieldIssue> = new Set(['missing', 'type-mismatch', 'too-short', 'too-long', 'pattern-mismatch'])
+
+/** Whether the platform URL parser accepts the text; `URL.canParse` is newer than the browser floor. */
+function parses(url: string): boolean {
+  try {
+    new URL(url)
+    return true
+  } catch {
+    return false
+  }
+}
 
 /** Compare the text before its first colon with an allow-list, ignoring ASCII case, without parsing or allocating. */
 function schemeAllowed(value: string, schemes: readonly string[]): boolean {

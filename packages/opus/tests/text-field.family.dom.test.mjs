@@ -110,6 +110,22 @@ test('the password toggle is named after the label of its form field unless the 
   assert.deepEqual(errors, [])
 })
 
+test('a URL field with a fixed scheme draws it before the value and submits the full URL', async t => {
+  const { container, errors } = await mount(t, () => h(Form, {}, () => [
+    h(FormField, { name: 'site', label: 'Site' }, () => h(URLField, { scheme: 'https' })),
+  ]))
+  const input = container.querySelector('input'), prefix = container.querySelector('.opus-input__prefix')
+  assert.equal(prefix.textContent, 'https://')
+  assert.equal(input.getAttribute('aria-description'), 'https://')
+  await type(input, 'example.com')
+  const formData = new window.FormData(input.form)
+  const event = new window.Event('formdata', { bubbles: true })
+  Object.defineProperty(event, 'formData', { value: formData })
+  input.form.dispatchEvent(event)
+  assert.equal(formData.get('site'), 'https://example.com')
+  assert.deepEqual(errors, [])
+})
+
 test('a disabled password field conceals and disables its toggle', async t => {
   const { container, errors } = await mount(t, () => h(PasswordField, { autocomplete: 'current-password', defaultRevealed: true, disabled: true, defaultValue: 'secret' }))
   assert.equal(container.querySelector('input').type, 'password')

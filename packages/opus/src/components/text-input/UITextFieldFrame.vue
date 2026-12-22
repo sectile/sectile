@@ -7,7 +7,9 @@ import UIItemIcon from '../shared/UIItemIcon.vue'
 
 // The frame of every text field that carries a leading icon, a clear button or a trailing control.
 // It holds presentation only: the field inside decides the value, and the owner reacts to `clear`.
-const { size, variant, icon, disabled, readonly, clearable, canClear, clearLabel } = defineProps<{
+const { size, variant, icon, prefix, disabled, readonly, clearable, canClear, clearLabel } = defineProps<{
+  /** Fixed left-to-right text drawn before the value, such as the scheme of a URL field. */
+  prefix?: string | undefined
   size: ControlSize
   variant: 'outline' | 'soft'
   icon?: Component | undefined
@@ -43,11 +45,13 @@ function focusFromFrame(event: MouseEvent) {
     v-bind="{ ...inputStateAttrs(disabled, readonly), ...fieldRecipe({
       layout: 'inset', size, appearance: variant, clear: clearable ? 'enabled' : undefined,
     }).root }"
+    :dir="prefix === undefined ? undefined : 'ltr'"
     @click="focusFromFrame"
   >
     <div v-if="icon || $slots['leading']" class="opus-input__slot opus-input__slot--leading">
       <slot name="leading"><UIItemIcon :icon="icon" /></slot>
     </div>
+    <span v-if="prefix !== undefined" class="opus-input__prefix" aria-hidden="true">{{ prefix }}</span>
     <slot />
     <UIClearButton v-if="clearable" :visible="canClear" :label="clearLabel" @click="emit('clear')" />
     <div v-if="$slots['trailing']" class="opus-input__slot opus-input__slot--trailing"><slot name="trailing" /></div>
@@ -92,5 +96,14 @@ function focusFromFrame(event: MouseEvent) {
   min-inline-size: 0;
   color: var(--opus-color-text-muted);
   overflow-wrap: anywhere;
+}
+
+.opus-input__prefix {
+  flex: none;
+  padding-inline-end: var(--opus-space-sm);
+  border-inline-end: 1px solid var(--opus-color-border);
+  color: var(--opus-color-text-muted);
+  white-space: nowrap;
+  user-select: none;
 }
 </style>

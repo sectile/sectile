@@ -1062,12 +1062,13 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     framed: true,
     title: '프로필에 포트폴리오 주소 추가',
     exampleLinks: {
-      'v-model': 'basic-example', 'schemes': 'url-field-schemes', '@issue-change': 'url-field-schemes',
+      'v-model': 'basic-example', 'scheme': 'url-field-scheme', 'schemes': 'url-field-schemes', '@issue-change': 'url-field-schemes',
       'placeholder': 'basic-example',
     },
     description: '`http://`나 `https://`로 시작하는 전체 주소를 받습니다. `javascript:` 같은 프로토콜은 형식이 맞아도 받지 않고, 허용하는 프로토콜은 `schemes`로 바꿉니다.',
     api: {
       'v-model': '입력한 웹 주소를 외부 상태와 연결합니다.',
+      'scheme': { description: '`https`처럼 고정할 프로토콜입니다. 입력창 앞에 `https://`를 보여 주고 나머지만 입력받지만, 값과 폼 제출 값은 전체 주소입니다. 같은 `https://`를 붙여 넣으면 한 번 걷어 내고, `schemes`를 생략하면 이 프로토콜만 받습니다.', example: 'url-field-scheme' },
       'schemes': { description: '받아들일 프로토콜을 소문자로 나열합니다. 기본값은 `http`와 `https`이며, 목록에 없는 프로토콜은 `scheme-not-allowed`로 거절합니다.', default: '["http", "https"]', example: 'url-field-schemes' },
       '@issue-change': { description: '입력의 문제가 바뀌면 `type-mismatch`, `scheme-not-allowed` 같은 문제 이름을 전달하고 문제가 풀리면 `null`을 받습니다.', example: 'url-field-schemes' },
       'clear()': '인스턴스에서 입력을 비웁니다. 비활성이거나 읽기 전용이면 `false`를 반환합니다.',
@@ -1076,6 +1077,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { section: 'validation' },
     ],
     examples: [
+      { id: 'url-field-scheme', sourceFile: 'url-field-scheme', section: 'validation', framed: true, title: '프로토콜을 앞에 고정하기', description: '`dongbaek-books.example`만 입력하고 저장하면 `https://`가 붙은 전체 주소가 저장됩니다.' },
       { id: 'url-field-schemes', sourceFile: 'url-field-schemes', section: 'validation', framed: true, title: '허용하는 프로토콜 제한', description: '`http://dongbaek-books.example`처럼 `http://`로 시작하는 주소를 입력합니다. 허용 프로토콜을 `https`만으로 두면 거절하고, `http`와 `https`로 바꾸면 받아들입니다.' },
     ],
   },

@@ -22,6 +22,11 @@ const URLFieldImplementation = defineComponent({
     ...validatedTextFieldProps,
     /** Lower-case URL schemes the field accepts. */
     schemes: { type: Array as PropType<readonly string[]>, default: undefined },
+    /**
+     * A fixed scheme such as `https`. The input shows the address without it, `modelValue` and the submitted value are
+     * the full URL, and `schemes` defaults to this one.
+     */
+    scheme: { type: String, default: undefined },
   },
   emits: validatedTextFieldEmits,
   setup(props, { attrs, emit, expose }) {

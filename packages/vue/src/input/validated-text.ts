@@ -11,7 +11,9 @@ import {
   type VNodeChild,
 } from 'vue'
 import {
+  composeSchemeURL,
   connectTextValidity,
+  stripScheme,
   type TextFieldIssue,
   type TextIssueDetails,
   type TextValidityConnection,
@@ -40,6 +42,7 @@ export interface ValidatedTextFieldProps {
   readonly placeholder?: string | undefined
   readonly autocomplete?: string | undefined
   readonly schemes?: readonly string[] | undefined
+  readonly scheme?: string | undefined
 }
 
 /**
@@ -83,6 +86,26 @@ export function useValidatedTextField(
 ): { readonly render: () => VNodeChild; readonly expose: ValidatedTextFieldExpose } {
   const field = shallowRef<(ComponentPublicInstance & TextFieldExpose) | null>(null)
   let validity: TextValidityConnection | null = null
+  // With a fixed scheme the model is the full URL and the text field holds the rest, so the model is owned here
+  // while the consumer passes none. Whether there is a scheme does not change for the life of the field.
+  const fixed = props.scheme !== undefined
+  const own = shallowRef(fixed ? props.defaultValue ?? '' : '')
+  // The typed text stays on screen while it still means the model, so a space typed between words is not eaten.
+  const draft = shallowRef<string | null>(null)
+  const shown = (url: string): string => {
+    const scheme = props.scheme ?? ''
+    return draft.value !== null && composeSchemeURL(draft.value, scheme) === url ? draft.value : stripScheme(url, scheme)
+  }
+  const update = (text: string): void => {
+    if (!fixed) {
+      emit.value(text)
+      return
+    }
+    const url = composeSchemeURL(text, props.scheme ?? '')
+    draft.value = stripScheme(text.trimStart(), props.scheme ?? '')
+    own.value = url
+    emit.value(url)
+  }
   // Read the latest messages at the time an issue is localized, so a new function needs no new connection.
   const localize: NonNullable<TextValidityOptions['message']> = (issue, details) => props.messages?.(issue, details) ?? ''
   const connect = (): void => {
@@ -93,19 +116,25 @@ export function useValidatedTextField(
     validity = connectTextValidity({
       element,
       ...(props.schemes === undefined ? {} : { schemes: props.schemes }),
+      ...(fixed ? { scheme: props.scheme } : {}),
       message: localize,
       onIssueChange: emit.issue,
     })
   }
   // A reset restores the native value after the text connection remounts, one microtask later.
-  provideFormControlReset(() => queueMicrotask(() => queueMicrotask(() => validity?.refresh())))
+  provideFormControlReset(() => {
+    draft.value = null
+    own.value = fixed ? props.defaultValue ?? '' : ''
+    queueMicrotask(() => queueMicrotask(() => validity?.refresh()))
+  })
   onMounted(connect)
   // The value, `required` and length attributes reach the element during this patch.
   onUpdated(() => validity?.refresh())
   // A new allow-list or message function can change the issue of the text that is already there; the connection
   // reports it. An inline array that lists the same schemes is not a change.
   watch(() => props.schemes, (next, previous) => { if (!sameList(next, previous)) validity?.configure({ schemes: next }) })
-  watch(() => props.messages, () => validity?.configure({ message: localize }))
+  watch(() => props.scheme, (scheme) => { if (fixed) validity?.configure({ scheme }) }, { flush: 'post' })
+  watch(() => props.messages,() => validity?.configure({ message: localize }))
   // `required`, `disabled` and `readonly` inherited from a Form field reach the inner text field without
   // rendering this component, so its `onUpdated` does not see them. Read after the inner patch.
   const inherited = useFormFieldDefaults()
@@ -120,12 +149,13 @@ export function useValidatedTextField(
   return {
     render: () => h(TextField, mergeProps(attrs, {
       ref: field,
-      type,
-      modelValue: props.modelValue,
-      defaultValue: props.defaultValue,
+      // A `url` input rejects text without a scheme, so a fixed scheme needs a text input with a URL keyboard.
+      ...(fixed
+        ? { type: 'text', inputmode: 'url', autocapitalize: 'none', spellcheck: 'false', modelValue: shown(props.modelValue ?? own.value) }
+        : { type, modelValue: props.modelValue, defaultValue: props.defaultValue }),
       placeholder: props.placeholder,
       autocomplete: props.autocomplete ?? defaultAutocomplete,
-      'onUpdate:modelValue': (value: string | number) => emit.value(String(value)),
+      'onUpdate:modelValue': (value: string | number) => update(String(value)),
     })),
     expose: { clear: () => field.value?.clear() ?? false },
   }
