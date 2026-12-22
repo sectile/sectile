@@ -26,6 +26,7 @@ import {
   useFormControlFlags,
   useFormSubmissionDefaults,
   useFormSubmissionMetadata,
+  useNativeFormReset,
   visitFormComponents,
 } from '../form/control.js'
 import { visuallyHiddenInputStyle } from '../input/native-input.js'
@@ -399,6 +400,7 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
           if (surface.connection()?.prepareSubmission?.() === false) throw new TypeError('Complete the date input before submitting.')
         },
       })
+      useNativeFormReset(participation, () => firstPickerInput(elements, kind) ?? constraint.value, () => resetTask.schedule())
       let baselinePending = false
       const valueTask = useNextTickTask(() => {
         if (!mounted || !active.value) return
@@ -609,7 +611,7 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
             const snapshot = state as DateTimePickerState | undefined
             const policies = runtimeProps.policies as DateTimePickerOptions['policies']
             return { value: snapshot?.time ?? null, composing: composing('time-input') || composing('date-time-input'), limits: {
-              date: snapshot?.value?.date ?? snapshot?.calendar.highlighted ?? localHighlight.value,
+              date: snapshot?.value?.date ?? null,
               ...(policies?.time?.min === undefined ? {} : { min: policies.time.min }),
               ...(policies?.time?.max === undefined ? {} : { max: policies.time.max }),
               ...(policies?.min === undefined ? {} : { dateTimeMin: policies.min }),

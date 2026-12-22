@@ -99,6 +99,39 @@ test('a time chosen while a range is being picked belongs to the new range', () 
   assert.equal(formatDateTimeRange(state.value), '2026-08-20T10:00/2026-08-22T18:00')
 })
 
+test('every day a date-time picker offers can be picked, at the nearest time the day allows', () => {
+  const pick = (day, policies, time) => {
+    const result = applyDateTimePickerEvent(
+      createDateTimePickerState({ referenceDate: date(2026, 8, 1), ...(time === undefined ? {} : { time }) }), { type: 'select-date', value: day }, policies)
+    return result.ok ? formatDateTimeValue(result.value.state.value) : result.error.code
+  }
+  const min = at(date(2026, 8, 20), 10), max = at(date(2026, 8, 25), 12)
+  assert.equal(pick(min.date, { min, max }), '2026-08-20T10:00')
+  assert.equal(pick(date(2026, 8, 21), { min, max }), '2026-08-21T00:00')
+  assert.equal(pick(max.date, { min, max }, createTimeValue(18)), '2026-08-25T12:00')
+  assert.equal(pick(date(2026, 8, 21), { min, time: { min: createTimeValue(9), max: createTimeValue(17) } }), '2026-08-21T09:00')
+  // A bound with seconds gives way to a whole minute, unless none is left.
+  const now = (...time) => ({ min: createDateTimeValue(min.date, createTimeValue(...time)) })
+  assert.equal(pick(min.date, now(10, 7, 23, 456)), '2026-08-20T10:08')
+  assert.equal(pick(min.date, now(23, 59, 30)), '2026-08-20T23:59:30')
+  // A day whose bounds leave no time at all stays refused.
+  assert.equal(pick(max.date, { max, time: { min: createTimeValue(13) } }), 'date-time-picker-time-below-minimum')
+
+  let range = createDateTimeRangePickerState({ referenceDate: date(2026, 8, 1) })
+  for (const day of [min.date, date(2026, 8, 22)]) range = applyDateTimeRangePickerEvent(range, { type: 'select-date', value: day }, { min, max }).value.state
+  assert.equal(formatDateTimeRange(range.value), '2026-08-20T10:00/2026-08-22T00:00')
+})
+
+test('a time chosen before the day waits for the day', () => {
+  let state = createDateTimePickerState({ referenceDate: date(2026, 8, 1) })
+  const apply = event => { const result = applyDateTimePickerEvent(state, event); assert.ok(result.ok); state = result.value.state; return result.value.commands }
+  assert.deepEqual(apply({ type: 'set-time', value: createTimeValue(9, 30) }), [{ type: 'time-changed', value: createTimeValue(9, 30) }])
+  assert.equal(state.value, null)
+  assert.deepEqual(apply({ type: 'set-time', value: createTimeValue(9, 30) }), [])
+  apply({ type: 'select-date', value: date(2026, 8, 20) })
+  assert.equal(formatDateTimeValue(state.value), '2026-08-20T09:30')
+})
+
 test('a state restored with an absent highlight falls back to its value, and a bound that is no date is refused', () => {
   const value = { start: date(2026, 8, 1), end: date(2026, 8, 3) }
   assert.deepEqual(createDateRangePickerState({ value, calendar: { highlighted: undefined } }).calendar.highlighted, value.end)

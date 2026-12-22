@@ -156,7 +156,7 @@ test('date-time picker formats share literals and reject precision loss before r
   } finally { app.unmount(); host.remove() }
 })
 
-test('a controlled empty date-time picker keeps its fields until a time choice proposal is accepted', async () => {
+test('a controlled empty date-time picker holds a chosen time until a day makes it a proposal', async () => {
   const host = document.createElement('div')
   document.body.append(host)
   const proposals = []
@@ -175,7 +175,10 @@ test('a controlled empty date-time picker keeps its fields until a time choice p
     assert.ok(hour)
     hour.click()
     await settle()
-    assert.equal(host.querySelector('input').value, '00:00')
+    assert.equal(host.querySelector('input').value, '09:00')
+    assert.deepEqual(proposals, [])
+    host.querySelector('[data-part=cell]').dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await settle()
     assert.deepEqual(proposals, [{ date: start.date, time: { hour: 9, minute: 0, second: 0, millisecond: 0 } }])
     accepted.value = proposals[0]
     await settle()

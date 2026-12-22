@@ -2,6 +2,7 @@ import { unwrap } from '@sectile/core/result'
 import type { TemporalResult } from '../error.js'
 import { transitionFailure, fail, ok } from '../internal/foundation.js'
 import { createMachineUpdate } from '../internal/machine.js'
+import { nearestTime, timeLimits } from '../internal/time-bounds.js'
 import { compareDateValues, createDateValue, type DateValue, tryCreateDateValue } from '../values/date.js'
 import { isCalendarValueAvailable, type CalendarViewMode } from '../calendar.js'
 import {
@@ -98,6 +99,10 @@ export interface DateTimePickerPolicies {
   readonly max?: DateTimeValue
   readonly required?: boolean
   readonly unavailable?: (value: DateTimeValue) => boolean
+  /**
+   * The time an empty picker starts from. Hosts pass it as `time` when they create the state; an event only checks
+   * that `time` allows it, because the state already holds the current time.
+   */
   readonly defaultTime?: TimeValue
 }
 
@@ -185,7 +190,14 @@ export function applyDateTimePickerEvent(
   if (typeof event === 'object' && event.type === 'set-time') {
     const time = validateTime(event.value, policies.time)
     if (!time.ok) return time
-    const value = tryCreateDateTimeValue(valid.value.value?.date ?? valid.value.calendar.highlighted, time.value)
+    // Without a day there is no value to commit: the time waits for the day the user picks.
+    if (valid.value.value === null) {
+      return createMachineUpdate(
+        Object.freeze({ ...valid.value, time: time.value }),
+        compareTimeValues(valid.value.time, time.value) === 0 ? [] : [{ type: 'time-changed', value: time.value }],
+      )
+    }
+    const value = tryCreateDateTimeValue(valid.value.value.date, time.value)
     return value.ok ? commitValue(valid.value, value.value, policies) : value
   }
   if (event === 'select-highlighted') {
@@ -218,7 +230,9 @@ function selectDate(
       'Date-time picker date is outside its selectable domain.',
     )
   }
-  const value = tryCreateDateTimeValue(date.value, state.time)
+  // The calendar offers this day, so a time the day does not allow moves to the nearest one it does.
+  const time = nearestTime(state.time, dateTimeChoiceInterval(timeLimits(date.value, policies.time, policies)))
+  const value = tryCreateDateTimeValue(date.value, time)
   return value.ok ? commitValue(state, value.value, policies) : value
 }
 

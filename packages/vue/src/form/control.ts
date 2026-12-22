@@ -190,7 +190,7 @@ export function useFormSubmissionMetadata(owned: readonly FormMetadataAttribute[
 export function formSubmissionMetadata(element: HTMLElement): readonly FormMetadataAttribute[] | undefined {
   return (element as SubmissionMetadataElement)[submissionMetadataKey]?.value
 }
-interface FormControlResetContext { readonly field: FormControlFieldContext; readonly reset: () => void }
+interface FormControlResetContext { readonly field: FormControlFieldContext | null; readonly reset: () => void }
 
 function useParticipatingField(): FormControlFieldContext | null {
   return inject(formControlOwnerKey, false) ? null : inject<FormControlFieldContext | null>(formControlFieldContextKey, null)
@@ -226,7 +226,43 @@ export function useFormControlFlags(props: Readonly<{ [Key in keyof FormFieldDef
 /** A derived control decorates its inner owner's registration, not a second control. */
 export function provideFormControlReset(reset: () => void): void {
   const field = inject<FormControlFieldContext | null>(formControlFieldContextKey, null)
-  if (field !== null) provide<FormControlResetContext>(formControlResetKey, { field, reset })
+  provide<FormControlResetContext>(formControlResetKey, { field, reset })
+}
+
+/**
+ * Answer a native reset of the form that owns `submission`, for a control no FormField registered. The browser puts
+ * back only the text of its inputs, so without this the control would keep a value the form no longer shows.
+ */
+export function useNativeFormReset(
+  participation: FormControlParticipation,
+  submission: () => HTMLInputElement | HTMLSelectElement | null | undefined,
+  reset: () => void,
+): void {
+  if (participation.participating) return
+  const owner = inject<FormControlResetContext | null>(formControlResetKey, null)
+  let root: Node | undefined
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const listen = (event: Event): void => {
+    const form = submission()?.form
+    if (form == null || event.target !== form) return
+    if (timer !== undefined) clearTimeout(timer)
+    // Later listeners may still cancel the reset, and the browser applies it after all of them.
+    timer = setTimeout(() => {
+      timer = undefined
+      if (event.defaultPrevented) return
+      if (owner?.field === null) owner.reset()
+      reset()
+    }, 0)
+  }
+  onMounted(() => {
+    // A reset event does not leave the shadow tree of its form.
+    root = submission()?.getRootNode() ?? document
+    root.addEventListener('reset', listen, true)
+  })
+  onBeforeUnmount(() => {
+    root?.removeEventListener('reset', listen, true)
+    if (timer !== undefined) clearTimeout(timer)
+  })
 }
 
 export function provideFormControlFieldContext(context: FormControlFieldContext): void {

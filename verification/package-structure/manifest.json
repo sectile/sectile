@@ -1790,6 +1790,7 @@
         },
         "src/fields/time-format.ts": { "role": "time-field", "kind": "owner" },
         "src/internal/field-format.ts": { "role": "foundation", "kind": "owner" },
+        "src/internal/time-bounds.ts": { "role": "date-time-picker", "kind": "owner" },
         "src/internal/range-field.ts": { "role": "range-field-composition", "kind": "owner" },
         "src/fields/date-time-range-field.ts": { "role": "date-time-range-field", "kind": "owner" },
         "src/fields/date-time-field.ts": {

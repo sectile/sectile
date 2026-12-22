@@ -152,7 +152,8 @@ function construct(options: DateTimePickerOptions): DOMTemporalResult<DateTimePi
     reducer: reduce,
     reconcile: (previous, proposed) => popup.admit(tryCreateDateTimePickerState({
       value: controls.value ? previous.value : proposed.value,
-      time: controls.value ? previous.time : proposed.time,
+      // A time chosen before the day is no value for the owner to accept, so it is kept here.
+      time: controls.value && (previous.value !== null || proposed.value !== null) ? previous.time : proposed.time,
       calendar: {
         ...proposed.calendar,
         highlighted: controls.highlighted
@@ -426,11 +427,11 @@ class DOMDateTimePicker implements Omit<DateTimePickerConnection, keyof ReturnTy
         this.#timeField.syncControlledValues({ value: state.time })
       }
       const choice = this.#choice
-      if (choice !== null && state.value !== null && compareTimeValues(choice.value, state.time) === 0) {
+      if (choice !== null && compareTimeValues(choice.value, state.time) === 0) {
         this.#choice = null
         this.#timeField?.replaceDraft(choice.value)
         const combined = this.#dateTimeField?.getSnapshot().state
-        if (combined !== undefined) {
+        if (state.value !== null && combined !== undefined) {
           const prefix = formatDateFieldValue(state.value.date, combined.format?.date) + (combined.format?.separator ?? 'T')
           if (combined.inputState.snapshot.text.startsWith(prefix)) this.#dateTimeField?.replaceDraft(state.value)
         }

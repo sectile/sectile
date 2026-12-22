@@ -20,7 +20,8 @@ import {
   type DatePickerState,
   tryCreateDatePickerState,
 } from './date-picker.js'
-import { dateTimeCalendarPolicies } from './date-time-picker.js'
+import { nearestTime, timeLimits } from '../internal/time-bounds.js'
+import { dateTimeCalendarPolicies, dateTimeChoiceInterval } from './date-time-picker.js'
 import { compareTimeValues, createTimeValue, type TimeValue, tryCreateTimeValue } from '../values/time.js'
 import type { TimeFieldPolicies } from '../fields/time-field.js'
 
@@ -220,12 +221,24 @@ function selectDate(
   }
   const startDate = compareDateValues(state.anchor, date.value) <= 0 ? state.anchor : date.value
   const endDate = compareDateValues(state.anchor, date.value) <= 0 ? date.value : state.anchor
-  const start = tryCreateDateTimeValue(startDate, state.startTime)
+  return commitDates(state, startDate, endDate, { policies, highlighted: date.value })
+}
+
+function commitDates(
+  state: DateTimeRangePickerState,
+  startDate: DateValue,
+  endDate: DateValue,
+  { policies, highlighted }: { readonly policies: DateTimeRangePickerPolicies; readonly highlighted: DateValue },
+): TemporalResult<DateTimeRangePickerUpdate> {
+  // The calendar offers these days, so a time its day does not allow moves to the nearest one it does.
+  const start = tryCreateDateTimeValue(startDate,
+    nearestTime(state.startTime, dateTimeChoiceInterval(timeLimits(startDate, policies.startTime, policies))))
   if (!start.ok) return start
-  const end = tryCreateDateTimeValue(endDate, state.endTime)
+  const end = tryCreateDateTimeValue(endDate,
+    nearestTime(state.endTime, dateTimeChoiceInterval(timeLimits(endDate, policies.endTime, policies))))
   if (!end.ok) return end
   const range = tryCreateDateTimeRange(start.value, end.value)
-  return range.ok ? commitRange(state, range.value, policies, date.value) : transitionFailure(range)
+  return range.ok ? commitRange(state, range.value, policies, highlighted) : transitionFailure(range)
 }
 
 function setEndpointTime(
@@ -267,12 +280,8 @@ function setEndpointDate(
   const date = tryCreateDateValue(requested.year, requested.month, requested.day)
   if (!date.ok) return transitionFailure(date)
   const fallback = state.value === null ? date.value : endpoint === 'start' ? state.value.end.date : state.value.start.date
-  const start = tryCreateDateTimeValue(endpoint === 'start' ? date.value : fallback, state.startTime)
-  if (!start.ok) return start
-  const end = tryCreateDateTimeValue(endpoint === 'end' ? date.value : fallback, state.endTime)
-  if (!end.ok) return end
-  const range = tryCreateDateTimeRange(start.value, end.value)
-  return range.ok ? commitRange(state, range.value, policies, date.value) : transitionFailure(range)
+  return commitDates(state, endpoint === 'start' ? date.value : fallback, endpoint === 'end' ? date.value : fallback,
+    { policies, highlighted: date.value })
 }
 
 function commitRange(

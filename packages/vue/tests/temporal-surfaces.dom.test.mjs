@@ -148,6 +148,57 @@ test('a form waits for a range field to hold both ends', async () => {
   })
 })
 
+test('a native form reset outside FormField returns temporal controls to their defaults', async () => {
+  const dateField = await load('temporal/date-field'), datePicker = await load('temporal/date-picker')
+  const initial = date(2026, 8, 12), other = date(2026, 8, 20)
+  const bound = shallowRef(initial), state = {}
+  const keep = name => ({ default: slot => { state[name] = slot; return name === 'range'
+    ? [h(rangeField.DateRangeFieldStartInput), h(rangeField.DateRangeFieldEndInput)] : [h(timePicker.TimePickerInput, { class: 'time' })] } })
+  const nine = { hour: 9, minute: 0, second: 0, millisecond: 0 }
+  await mount(() => h('form', { onSubmit: event => event.preventDefault() }, [
+    h(dateField.DateField, { defaultValue: initial, class: 'field' }),
+    surface(week, 'WeekCalendar', { defaultValue: date(2026, 8, 10) }, { class: 'week' }),
+    h(datePicker.DatePickerRoot, { modelValue: bound.value, 'onUpdate:modelValue': value => { bound.value = value } }, () => h(datePicker.DatePickerInput, { class: 'bound' })),
+    h(rangeField.DateRangeFieldRoot, { defaultValue: { start: initial, end: other } }, keep('range')),
+    h(timePicker.TimePickerRoot, { defaultValue: nine }, keep('time')),
+  ]), async host => {
+    const form = host.querySelector('form'), read = selector => host.querySelector(selector).value
+    const type = (selector, text) => {
+      const input = host.querySelector(selector)
+      input.value = text
+      input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+      input.dispatchEvent(new Event('change', { bubbles: true }))
+      press(input, 'Enter')
+    }
+    const edit = async () => {
+      type('.field', '2026-08-20'); type('.bound', '2026-08-20'); type('.time', '11:00')
+      type('[data-scope="date-range-field"][data-part="start-input"]', '2026-08-15')
+      day(host, '2026-08-20').click()
+      await settle()
+    }
+    await edit()
+    const edited = () => [read('.field'), read('.week'), state.range.value.start.day, state.time.value.hour, bound.value.day]
+    assert.deepEqual(edited(), ['2026-08-20', '2026-08-17', 15, 11, 20])
+
+    // A reset the page cancels changes nothing, even when it cancels last.
+    const cancel = event => event.preventDefault()
+    document.addEventListener('reset', cancel)
+    form.reset()
+    await settle()
+    document.removeEventListener('reset', cancel)
+    // Happy DOM puts the text of the inputs back before it asks, so only what the controls hold tells here.
+    assert.deepEqual(edited().slice(1), ['2026-08-17', 15, 11, 20])
+
+    form.reset()
+    await settle()
+    assert.deepEqual(edited(), ['2026-08-12', '2026-08-10', 12, 9, 20])
+    assert.equal(read('.time'), '09:00')
+    assert.equal(read('.bound'), '2026-08-20', 'a bound value stays with its owner')
+    assert.equal(read('[data-scope="date-range-field"][data-part="start-input"]'), '2026-08-12')
+    assert.deepEqual(selected(host), ['10', '11', '12', '13', '14', '15', '16'])
+  })
+})
+
 test('choosing the time that is already set reports nothing', async () => {
   const changes = []
   await mount(() => h(timePicker.TimePickerRoot, {

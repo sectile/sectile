@@ -102,7 +102,8 @@ function construct(options: DateTimePickerOptions): TerminalTemporalResult<DateT
     reducer: (state, event) => applyDateTimePickerEvent(state, event, policies),
     reconcile: (previous, proposed) => tryCreateDateTimePickerState({
       value: controls.value ? previous.value : proposed.value,
-      time: controls.value ? previous.time : proposed.time,
+      // A time chosen before the day is no value for the owner to accept, so it is kept here.
+      time: controls.value && (previous.value !== null || proposed.value !== null) ? previous.time : proposed.time,
       calendar: {
         ...proposed.calendar,
         highlighted: controls.highlighted

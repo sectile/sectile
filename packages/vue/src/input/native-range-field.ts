@@ -4,7 +4,7 @@ import {
   type ShallowRef, type SlotsType, type VNodeChild,
 } from 'vue'
 import type { TextEditingState } from '@sectile/core/text'
-import { hiddenInputSubmissionCapabilities, useCompositeFormControl, useFormControlFlags, useFormMetadataPresence, useFormSubmissionProps } from '../form/control.js'
+import { hiddenInputSubmissionCapabilities, useCompositeFormControl, useFormControlFlags, useFormMetadataPresence, useFormSubmissionProps, useNativeFormReset } from '../form/control.js'
 import { Primitive, type PrimitiveAs } from '../primitive.js'
 import { useControlledStateInvariant } from '../internal/controlled-state.js'
 import { useNextTickTask } from '../internal/scheduled-task.js'
@@ -147,6 +147,7 @@ export function setupNativeRangeField<Value, Policies, State extends RangeFieldS
     },
     ...(config.reset ? { reset: () => resetTask?.schedule() } : {}),
   })
+  if (config.reset) useNativeFormReset(participation, () => startInput.value, () => resetTask?.schedule())
   const refresh = (): void => {
     if (connection !== null) snapshot.value = connection.getSnapshot().state
     if ((requested?.value ?? config) !== presentation.value) presentationTask?.schedule()
