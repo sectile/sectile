@@ -27,9 +27,10 @@ test('Vue Temporal picker fixtures select the principal root component', () => {
 test('a named fixture imports one export or a list of them', () => {
   const named = { id: 'dom:./popover:named', mode: 'named', source: '@sectile/dom/popover' }
   assert.equal(fixtureSource({ ...named, exportName: 'createPopover' }),
-    'import { createPopover } from "@sectile/dom/popover"; globalThis.__sectileBundleSink = createPopover;')
+    'import { createPopover as value } from "@sectile/dom/popover"; globalThis.__sectileBundleSink = value;')
   assert.equal(fixtureSource({ ...named, exportName: ['createPopover', 'createPopoverHover'] }),
-    'import { createPopover, createPopoverHover } from "@sectile/dom/popover"; globalThis.__sectileBundleSink = [createPopover, createPopoverHover];')
+    'import { createPopover as value, createPopoverHover as value1 } from "@sectile/dom/popover"; globalThis.__sectileBundleSink = [value, value1];')
+  assert.match(fixtureSource({ ...named, exportName: 'default' }), /^import \{ default as value \}/u)
   assert.throws(() => fixtureSource({ ...named, exportName: [] }), /named fixture export required/u)
 })
 
@@ -179,6 +180,16 @@ test('base date picker factories tree-shake period capabilities in both bundlers
     const results = await Promise.all(['esbuild', 'vite'].map((bundler) => bundleFixture(resolve('.'), fixture, bundler)))
     validateGranularClosures(results)
     assert.ok(results.every((result) => result.modules.includes(`@sectile/dom/dist/temporal/${family}.js`)))
+  }
+})
+
+test('a tooltip closure with a modality or focus capability fails', () => {
+  const host = '@sectile/dom/dist/overlay/host/overlay-host.js'
+  for (const id of ['dom:./tooltip:named', 'vue:./tooltip:named']) {
+    assert.doesNotThrow(() => validateGranularClosures([fixtureResult(id, 'named', [host], 1)]))
+    for (const module of ['host/modality', 'host/opening-focus', 'host/focus-return', 'host/dialog-capabilities', 'modal/effects']) {
+      assert.throws(() => validateGranularClosures([fixtureResult(id, 'named', [host, `@sectile/dom/dist/overlay/${module}.js`], 1)]), /tooltip retained a capability/u)
+    }
   }
 })
 

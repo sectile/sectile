@@ -125,8 +125,10 @@ export function fixtureSource(fixture) {
   // A list measures what a consumer pays for using several exports of one subpath together.
   const names = [fixture.exportName].flat()
   assert.ok(names.length > 0 && names.every((name) => typeof name === 'string'), `${fixture.id}: named fixture export required`)
-  const value = names.length === 1 ? names[0] : `[${names.join(', ')}]`
-  return `import { ${names.join(', ')} } from ${JSON.stringify(fixture.source)}; globalThis.__sectileBundleSink = ${value};`
+  // Aliases keep `default` importable.
+  const aliases = names.map((_, index) => index === 0 ? 'value' : `value${index}`)
+  const value = aliases.length === 1 ? aliases[0] : `[${aliases.join(', ')}]`
+  return `import { ${names.map((name, index) => `${name} as ${aliases[index]}`).join(', ')} } from ${JSON.stringify(fixture.source)}; globalThis.__sectileBundleSink = ${value};`
 }
 
 async function bundleWithEsbuild(repoRoot, fixture, source) {

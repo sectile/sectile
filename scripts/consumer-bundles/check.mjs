@@ -102,6 +102,14 @@ export function validateGranularClosures(results) {
         )
       }
     }
+    if (/^(?:dom|vue):\.\/tooltip:named$/u.test(result.id)) {
+      // A tooltip takes no focus and is never modal, so its overlay host carries neither capability.
+      assert.deepEqual(
+        result.modules.filter((path) => /^@sectile\/dom\/dist\/overlay\/(?:host\/(?:dialog-capabilities|focus-return|modality|opening-focus)|modal\/effects)\.js$/u.test(path)),
+        [],
+        `${result.bundler}:${result.id}: tooltip retained a capability it never uses`,
+      )
+    }
     if (result.id === 'vue:./temporal/calendar:named') {
       const unrelated = /@sectile\/(?:dom|vue)\/dist\/temporal\/(?:date-field|time-field|date-time-field|date-picker|date-range-picker|date-time-picker|date-time-range-picker|month-picker|month-range-picker|year-picker|year-range-picker|range-calendar)\.js$/u
       assert.deepEqual(

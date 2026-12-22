@@ -1,0 +1,373 @@
+import { SectileResultError, okResult, type Result } from '@sectile/core/result'
+import type { LayerPolicy } from '@sectile/core/layer-stack'
+import {
+  createDOMLayerID,
+  getDOMLayerManager,
+  type DOMLayerManager,
+  type DOMLayerPresentationListener,
+  type DOMLayerPresentationSubscription,
+  type DOMLayerRegistration,
+  type DOMLayerReparentErrorCode,
+  type LayerHostConnection,
+  type LayerHostTransferErrorCode,
+  type LayerReservation,
+} from '../layer/manager.js'
+import { createHiddenBinding, type HiddenBinding } from '../../interaction/visibility.js'
+import { acquireIsolation, type IsolationLease } from '../modal/isolation.js'
+import { createInteractOutsideEvent, isEventInside, type InteractOutsideHandler } from '../../interact-outside.js'
+import type { OverlayCapabilities, OverlayPlacementStrategy } from './capability.contracts.js'
+import type { SurfaceMoveFocus } from '../surface-move.js'
+
+export interface OverlayHostOptions {
+  readonly surface: HTMLElement
+  /** The opener decides the logical parent; the surface stands in without one. */
+  readonly trigger: HTMLElement | undefined
+  readonly backdrop: HTMLElement | undefined
+  readonly placement: OverlayPlacementStrategy
+  readonly policy: LayerPolicy
+  readonly retainExit: boolean
+  readonly manageVisibility: boolean
+  readonly layerHost: LayerHostConnection | undefined
+  readonly reservation: LayerReservation | undefined
+  readonly onInteractOutside: InteractOutsideHandler | undefined
+}
+
+type Registration = { -readonly [Key in keyof DOMLayerRegistration]: DOMLayerRegistration[Key] } & { layer: { -readonly [Key in keyof DOMLayerRegistration['layer']]: DOMLayerRegistration['layer'][Key] } }
+
+/**
+ * The host core of one overlay. The family that extends it owns the open state: the host reads it through
+ * `readOpen` and only asks for changes. Admission may run before `attach`.
+ */
+export abstract class OverlayHost {
+  protected readonly layers: DOMLayerManager
+  protected readonly layerID: string = createDOMLayerID()
+  protected capabilities: OverlayCapabilities = {}
+  readonly #options: OverlayHostOptions
+  readonly #registration: Registration
+  #visibility: HiddenBinding | undefined
+  #isolation: IsolationLease | undefined
+  #admission: (() => Result<void>) | undefined
+  #stopPresentation: (() => void) | undefined
+  #stopOrder: (() => void) | undefined
+  #held: SurfaceMoveFocus | undefined
+  #publishedRevision = -1
+  #suspended = false
+  #disconnected = false
+  #closingFromLayer = false
+
+  public constructor(options: OverlayHostOptions) {
+    this.#options = options
+    this.layers = getDOMLayerManager(options.surface)
+    this.#registration = {
+      id: this.layerID, surface: options.surface, owner: options.trigger ?? options.surface,
+      layer: { id: this.layerID, ...options.policy },
+      requestDismiss: (reason) => reason === 'escape' || reason === 'interact-outside' ? this.requestClose(reason) : false,
+      retainExit: options.retainExit,
+      ...(options.layerHost === undefined ? {} : { layerHost: options.layerHost }),
+      ...(options.reservation === undefined ? {} : { reservation: options.reservation }),
+      ...(options.backdrop === undefined ? {} : { backdrop: options.backdrop }),
+      close: () => {
+        this.#closingFromLayer = true
+        try { this.ancestorClosed() }
+        finally { this.#closingFromLayer = false }
+      },
+      suspend: () => { this.#retire() },
+    }
+  }
+
+  protected abstract readOpen(): boolean
+  protected abstract revision(): number
+  /** Ask to close for a layer input; true when the family accepted the request. */
+  protected abstract requestClose(reason: 'escape' | 'interact-outside'): boolean
+  /** A closed ancestor retired this layer. */
+  protected abstract ancestorClosed(): void
+  /** Outside presses on these count as inside. */
+  protected abstract exclusions(): readonly HTMLElement[] | undefined
+  /** Projects an open state before effects run; true when a close may return focus. */
+  protected abstract transition(open: boolean, previous: boolean | undefined): boolean
+  /** Writes family state that depends on the settled open state. */
+  protected abstract project(open: boolean): void
+  protected abstract bindFamily(): void
+  protected abstract unbindFamily(): void
+  protected abstract suspended(): void
+  protected abstract resumed(): void
+
+  get #dormant(): boolean { return this.#suspended || this.#disconnected }
+
+  /** Checks capacity for an opening before the family accepts the state that needs it. */
+  protected admit(open: boolean): Result<void> {
+    this.#admission = undefined
+    if (this.#dormant || this.#closingFromLayer || !open || this.layers.getOrder(this.layerID) !== null) return okResult(undefined)
+    const prepared = this.layers.prepare(this.#registration)
+    if (!prepared.ok) return prepared
+    this.#admission = prepared.value
+    return okResult(undefined)
+  }
+
+  protected clearAdmission(): void { this.#admission = undefined }
+
+  #register(): void {
+    const prepared = this.#admission === undefined ? this.layers.prepare(this.#registration) : { ok: true as const, value: this.#admission }
+    this.#admission = undefined
+    const committed = prepared.ok ? prepared.value() : prepared
+    if (!committed.ok) throw new SectileResultError(committed.error)
+    delete this.#registration.reservation
+  }
+
+  /** Connects a constructed family. Initial admission is consumed before the first externally observable DOM write. */
+  protected attach(capabilities: OverlayCapabilities): void {
+    const { surface, manageVisibility } = this.#options
+    this.capabilities = capabilities
+    this.#visibility = manageVisibility ? createHiddenBinding(surface) : undefined
+    this.#isolation = acquireIsolation(surface)
+    this.#stopOrder = this.layers.observeOrder(this.layerID, (order) => { this.#publishOrder(order) })
+    // Custom-element attribute callbacks may synchronously open another layer.
+    if (this.readOpen()) this.#register()
+    for (const element of this.#painted()) element.setAttribute('data-placement', this.#options.placement.placement)
+  }
+
+  #painted(): readonly HTMLElement[] {
+    const { surface, backdrop } = this.#options
+    return backdrop === undefined ? [surface] : [backdrop, surface]
+  }
+
+  #publishOrder(order: number | null): void {
+    for (const element of this.#painted()) {
+      if (order === null) element.style?.removeProperty?.('--sectile-layer-order')
+      else element.style?.setProperty?.('--sectile-layer-order', String(order))
+    }
+  }
+
+  protected bind(): void {
+    if (this.#dormant) return
+    const { surface, trigger, placement } = this.#options
+    surface.addEventListener('keydown', this.#keydown)
+    trigger?.addEventListener('keydown', this.#keydown)
+    this.capabilities.modality?.bind()
+    placement.connect?.(surface)
+    this.bindFamily()
+    this.syncOutside()
+  }
+
+  #unbind(): void {
+    const { surface, trigger, placement } = this.#options
+    surface.removeEventListener('keydown', this.#keydown)
+    trigger?.removeEventListener('keydown', this.#keydown)
+    this.capabilities.modality?.unbind()
+    this.unbindFamily()
+    this.layers.setOutsidePointerObserver(this.#pointerDown, false)
+    placement.disconnect?.()
+  }
+
+  readonly #keydown = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape' && !event.defaultPrevented && !event.isComposing && !this.layers.hasEscapeInput(event)) {
+      this.layers.dismiss(this.layerID, 'escape', event)
+    }
+  }
+
+  readonly #pointerDown = (event: PointerEvent): void => {
+    const { surface, trigger, onInteractOutside } = this.#options
+    if (!this.readOpen()) return
+    if (isEventInside(event, surface) || (trigger !== undefined && isEventInside(event, trigger))) return
+    if (this.exclusions()?.some((element) => isEventInside(event, element)) === true) return
+    this.capabilities.modality?.guardOutsidePointer(event)
+    if (onInteractOutside !== undefined) {
+      const outside = createInteractOutsideEvent(event, surface)
+      onInteractOutside(outside)
+      if (outside.defaultPrevented) return
+    }
+    if (this.#registration.layer.dismissOnInteractOutside) this.layers.dismiss(this.layerID, 'interact-outside', event)
+  }
+
+  protected syncOutside(): void {
+    const observes = this.#registration.layer.dismissOnInteractOutside === true || this.#options.onInteractOutside !== undefined
+      || this.capabilities.modality?.observesOutsidePointer() === true
+    this.layers.setOutsidePointerObserver(this.#pointerDown, !this.#dormant && observes)
+  }
+
+  /** Projects the accepted open state; `previous` is omitted when external DOM is reconciled again. */
+  protected reconcile(previous: boolean | undefined, preserveFocus = false): void {
+    if (this.#dormant) { this.#visibility?.setHidden(true); return }
+    const revision = this.revision()
+    // A committed change is projected before callbacks; its outer drain must
+    // not repeat focus effects. Explicit refresh still reconciles external DOM.
+    if (previous !== undefined && this.#publishedRevision === revision) return
+    this.#publishedRevision = revision
+    const open = this.readOpen()
+    const returns = this.transition(open, previous)
+    if (open) this.#isolation!.set(false)
+    try {
+      if (open && previous !== true) {
+        if (this.layers.getOrder(this.layerID) === null) this.#register()
+        this.capabilities.modality?.enter()
+      } else if (!open && previous === true) this.#close(returns)
+    } finally {
+      if (this.#publishedRevision === revision && !this.#disconnected) this.#settle(open, preserveFocus)
+    }
+  }
+
+  #close(returns: boolean): void {
+    try { this.layers.close(this.layerID) }
+    finally {
+      const effects = this.capabilities.modality?.leave()
+      const retire = (): void => {
+        if (this.readOpen() || this.#disconnected) return
+        if (returns) this.capabilities.focusReturn?.()
+        if (this.readOpen() || this.#disconnected) return
+        this.#isolation!.set(true)
+      }
+      if (effects !== undefined) effects.release(retire)
+      else retire()
+    }
+  }
+
+  #settle(open: boolean, preserveFocus: boolean): void {
+    this.#visibility?.setHidden(!open)
+    if (!open) this.#isolation!.set(!this.#options.surface.hidden)
+    this.project(open)
+    if (!open) {
+      this.capabilities.openingFocus?.reset()
+      this.#held = undefined
+      return
+    }
+    this.#options.placement.update?.()
+    if (!preserveFocus) this.capabilities.openingFocus?.apply()
+  }
+
+  public getActive(): boolean { return !this.#dormant }
+  public getLayerOrder(): number | null { return this.layers.getOrder(this.layerID) }
+
+  public subscribeLayerPresentation(listener: DOMLayerPresentationListener): DOMLayerPresentationSubscription {
+    const result = this.layers.subscribePresentation(this.layerID, listener)
+    if (result.ok) this.#stopPresentation = result.value
+    return result
+  }
+
+  public completeLayerExit(generation: number): Result<void> {
+    const result = this.layers.completeExit(this.layerID, generation)
+    if (result.ok && !this.readOpen() && this.#options.surface.hidden) this.#isolation!.set(false)
+    return result
+  }
+
+  public syncLayerParent(parent: HTMLElement | null): Result<void, DOMLayerReparentErrorCode> { return this.layers.reparent(this.layerID, parent) }
+
+  public syncLayerHost(host: LayerHostConnection | undefined): Result<void, LayerHostTransferErrorCode> {
+    return this.layers.transferHost(this.layerID, host, () => {
+      if (host === undefined) delete this.#registration.layerHost
+      else this.#registration.layerHost = host
+    })
+  }
+
+  protected get policy(): LayerPolicy { return this.#registration.layer as LayerPolicy }
+
+  protected configure(next: LayerPolicy): Result<void> {
+    this.layers.assertWritable()
+    const layer = this.#registration.layer
+    if (layer.mode === next.mode && layer.dismissOnEscape === next.dismissOnEscape && layer.dismissOnInteractOutside === next.dismissOnInteractOutside) return okResult(undefined)
+    return this.layers.configure(this.layerID, next, () => { Object.assign(layer, next) })
+  }
+
+  public suspend(): void {
+    this.layers.assertWritable()
+    if (this.#dormant) return
+    let failed = false, failure: unknown
+    try {
+      const result = this.layers.suspend(this.layerID)
+      if (!result.ok) throw new SectileResultError(result.error)
+    } catch (error) { failed = true; failure = error }
+    // Publication callbacks may throw after retirement; native teardown still drains.
+    if (this.layers.getOrder(this.layerID) === null) {
+      try { this.#retire() } catch (error) { if (!failed) { failed = true; failure = error } }
+    }
+    if (failed) throw failure
+  }
+
+  #retire(): void {
+    if (this.#dormant) return
+    this.#held = undefined
+    this.#suspended = true
+    this.#stopPresentation?.(); this.#stopPresentation = undefined
+    drain([
+      () => this.#unbind(),
+      () => this.capabilities.modality?.dispose(),
+      () => this.#isolation!.set(true),
+      () => this.#visibility?.setHidden(true),
+      () => this.suspended(),
+    ])
+  }
+
+  public resume(): void {
+    this.layers.assertWritable()
+    if (this.#disconnected || !this.#suspended) return
+    try {
+      const open = this.readOpen()
+      if (open) this.#register()
+      this.#suspended = false
+      if (open) this.capabilities.openingFocus?.skip()
+      this.bind()
+      this.reconcile(undefined)
+      this.resumed()
+    } catch (error) {
+      // Admission may commit before an observer throws. Return any admitted
+      // generation and partially rebound native work without closing the model.
+      if (!this.#suspended || this.layers.getOrder(this.layerID) !== null) {
+        this.#suspended = false
+        try { this.suspend() } catch { /* Preserve the initiating resume failure. */ }
+      }
+      throw error
+    }
+  }
+
+  public prepareMove(): void {
+    this.layers.assertWritable()
+    this.#held = undefined
+    if (this.#dormant || !this.readOpen()) return
+    this.#held = this.capabilities.moveFocus?.capture(this.#options.surface, this.revision())
+  }
+
+  public completeMove(restoreFocus = true): void {
+    this.layers.assertWritable()
+    const held = this.#held; this.#held = undefined
+    // The move removed the surface from the document, which hid its top-layer popover.
+    if (!this.#dormant) this.layers.repaintTopLayer()
+    if (!restoreFocus || this.#dormant || !this.readOpen()) return
+    if (held && held.scope !== this.#options.surface.getRootNode()) return
+    this.reconcile(undefined, true)
+    if (this.#dormant || !this.readOpen()) return
+    this.capabilities.moveFocus?.restore(this.#options.surface, held, this.revision())
+  }
+
+  public disconnect(): void {
+    this.layers.assertWritable()
+    if (this.#disconnected) return
+    this.#disconnected = true
+    this.#held = undefined
+    this.#admission = undefined
+    if (this.#options.reservation !== undefined) this.layers.releaseReservation(this.#options.reservation)
+    this.#stopPresentation?.()
+    this.#stopPresentation = undefined
+    drain([
+      () => { if (this.readOpen()) this.layers.close(this.layerID) },
+      () => {
+        const generation = this.layers.getGeneration(this.layerID)
+        if (generation !== undefined) this.layers.completeExit(this.layerID, generation)
+      },
+      () => this.#unbind(),
+      () => this.capabilities.modality?.dispose(),
+      () => this.#visibility?.disconnect(),
+      () => this.#isolation!.release(),
+      () => this.#stopOrder?.(),
+      () => { for (const element of this.#painted()) element.removeAttribute?.('data-placement') },
+    ])
+  }
+}
+
+/** Runs every release step and rethrows the first failure. */
+function drain(steps: readonly (() => unknown)[]): void {
+  let failed = false, failure: unknown
+  for (const step of steps) {
+    try { step() }
+    catch (error) { if (!failed) { failed = true; failure = error } }
+  }
+  if (failed) throw failure
+}

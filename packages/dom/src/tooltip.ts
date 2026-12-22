@@ -10,6 +10,7 @@ import { PositionedPopup, snapshotPositionRect } from './overlay/positioned-popu
 export type { PopupPositionOptions } from './overlay/positioned-popup.js'
 import { createDOMPopup, readPopupOpen, type DOMPopupConnection, type PopupBehaviorOptions, type PopupBehaviorErrorCode } from './overlay/popup/popup.connection.js'
 import { connectTooltipInteraction } from './overlay/tooltip-interaction.js'
+import { anchoredPlacement } from './overlay/host/placement-strategy.js'
 import type { TooltipTimingOptions } from './overlay/tooltip-interaction.js'
 export { createTooltipGroup, type TooltipGroup, type TooltipTimingOptions } from './overlay/tooltip-interaction.js'
 export { createPopupTriggerGroup, type PopupTriggerGroup, type PopupTriggerGroupOptions, type PopupTriggerMethod, type PopupTriggerTarget } from './overlay/popup-triggers.js'
@@ -72,6 +73,7 @@ function tryCreateTooltipConnection(o: TooltipOptions): Result<TooltipConnection
     root: o.root,
     trigger: o.trigger,
     role: 'tooltip',
+    placement: anchoredPlacement,
     controlled: o.open !== undefined,
     initial: tryCreateTooltipState(o.open ?? o.defaultOpen ?? false),
     open: 'open', toggle: 'toggle', close: 'close',

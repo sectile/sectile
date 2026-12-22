@@ -121,6 +121,8 @@ export interface DOMLayerManager {
   getDescendantElements(id: string): readonly HTMLElement[]
   /** Called after each committed stack change has finished its closures. */
   observeLayers(observer: () => void): () => void
+  /** Reports the paint order of one layer on each change, through a retained exit; null once released. */
+  observeOrder(id: string, observer: (order: number | null) => void): () => void
   repaintTopLayer(): void
   assertWritable(): void
   subscribePresentation(id: string, listener: DOMLayerPresentationListener): DOMLayerPresentationSubscription
@@ -191,6 +193,7 @@ class ManagedDOMLayers implements DOMLayerManager {
   /** An exiting layer has left the stack, so its opener and elements are kept for layer observers. */
   readonly #exiting = new Map<number, { readonly parentID: string | null; readonly elements: readonly HTMLElement[] }>()
   readonly #layerObservers = new Set<() => void>()
+  readonly #orderObservers = new Map<string, { readonly observer: (order: number | null) => void; order: number | null }>()
   /** Elements this manager currently shows in the top layer, in show order. */
   #topLayer: readonly HTMLElement[] = []
   /** Persistent regions painted above hosted layers, in attachment order. */
@@ -633,6 +636,11 @@ class ManagedDOMLayers implements DOMLayerManager {
     return () => { this.#layerObservers.delete(observer) }
   }
 
+  public observeOrder(id: string, observer: (order: number | null) => void): () => void {
+    this.#orderObservers.set(id, { observer, order: null })
+    return () => { this.#orderObservers.delete(id) }
+  }
+
   public completeExit(id: string, generation: number): Result<void> {
     this.assertWritable()
     if (this.#presentations.get(generation)?.phase === 'active') return okResult(undefined)
@@ -709,6 +717,15 @@ class ManagedDOMLayers implements DOMLayerManager {
     let firstError: unknown
     this.#notifying = true
     try {
+      // Before presentation listeners, so they read a surface that already carries its order.
+      for (const [id, entry] of this.#orderObservers) {
+        const generation = generations.get(id)
+        const order = generation === undefined ? null : presentations.get(generation)?.order ?? null
+        if (order === entry.order) continue
+        entry.order = order
+        try { entry.observer(order) }
+        catch (error) { if (!failed) { failed = true; firstError = error } }
+      }
       for (const [generation, subscriber] of this.#subscribers) {
         const next = presentations.get(generation) ?? Object.freeze({
           revision, generation, phase: 'closed' as const, order: null,

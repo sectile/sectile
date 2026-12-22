@@ -1,0 +1,44 @@
+# Overlay host consumer cost
+
+Recorded on 2026-12-22 for the DOM overlay host task of the overlay redesign. The plan set a budget of at most +0.3 kB gzip for each of dialog, alert dialog, drawer and popover used alone, and at most +0.1 kB for tooltip, and allows a budget to be raised with a record that names the old value, the measured change, the modules and the alternatives. This record covers that one step. It does not authorize later overlay tasks to spend more, and it does not change the comparison formula.
+
+## Decision
+
+Dialog, alert dialog, drawer and popover are accepted at about +1.0 kB gzip (+3.5 kB minified) over the popup connection they replace. Tooltip meets its budget: it drops about 1.3 kB gzip because it no longer carries modality, opening focus or focus return.
+
+| Named consumer | esbuild raw / gzip / Brotli before | After |
+|---|---|---|
+| DOM Dialog | 56682 / 16812 / 15085 | 60164 / 17791 / 15968 |
+| DOM AlertDialog | 56978 / 16869 / 15126 | 60460 / 17845 / 16012 |
+| DOM Drawer | 67468 / 19840 / 17783 | 70953 / 20867 / 18712 |
+| DOM Popover | 84694 / 25547 / 22744 | 88176 / 26516 / 23635 |
+| DOM Tooltip | 88429 / 26794 / 23868 | 84729 / 25473 / 22669 |
+| Vue Dialog | 84754 / 25252 / 22755 | 88236 / 26213 / 23619 |
+| Vue Popover | 112800 / 33960 / 30328 | 116282 / 34929 / 31121 |
+| Vue Tooltip | 116643 / 35267 / 31391 | 112941 / 33920 / 30255 |
+
+Vite results move the same way. The complete DOM and Vue baselines are in `verification/consumer-bundles/baseline.json`.
+
+## Where the bytes are
+
+Minified size of the DOM overlay modules in the Dialog consumer:
+
+- Before: `popup.connection.js` 13889, `layer/manager.js` 14006.
+- After: `popup.connection.js` 6873, `host/overlay-host.js` 6297, `host/modality.js` 2785, `host/focus-return.js` 460, `host/opening-focus.js` 244, `host/focusable.js` 213, `host/placement-strategy.js` 119, `host/dialog-capabilities.js` 65, `layer/manager.js` 14252.
+
+Two things make up the growth:
+
+- New required behavior, about 0.7 to 0.95 kB minified: the paint order published as `--sectile-layer-order` through `observeOrder` in the layer manager, `data-placement` on surface and backdrop, and focus return that leaves focus alone once the user has moved it and skips inert targets.
+- The split itself, the rest: separate host and capability classes, the context objects passed between them, and member names that a minifier cannot shorten across a module or class boundary.
+
+The split is what lets a tooltip carry no modality or focus code, and what lets the later placement, gesture and backdrop modules stay out of families that do not use them.
+
+## Alternatives
+
+- Keep modality and focus in the host core. This removes most of the structural cost for dialog-like families and gives it to tooltip and every later family that needs none of it.
+- Keep the old popup connection and add the paint order to it. This misses the plan's one-host contract, which menu, select, combobox and picker families move onto in later tasks.
+- Compose the popup controller around a host object instead of extending it. Measured at about +1.1 kB gzip, above the inheritance version.
+
+## Validation
+
+The DOM and Vue baselines were recorded before the change and again after it. `scripts/consumer-bundles/check.mjs` fails a tooltip consumer that retains modality, opening focus, focus return or modal effects. `packages/dom/tests/overlay-host.test.mjs` covers paint order, placement, focus return, dismissal order, the logical parent and resource release.

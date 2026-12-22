@@ -383,7 +383,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "8f411e6e777d43c40a8dab1f37a98b7b798d43b6d17c0aef7913de63a9eef371",
+  "fingerprint": "6a880bf7cd755c3cd4d62f1ed6f5b87c4dff1721d11b17e65decfd4c92e4f75a",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -610,12 +610,16 @@
       "sha256": "30470945dddce3e2e8924fcc64031cf475f90740c18360d94bd28eb04de3d6b1"
     },
     {
+      "path": "dist/overlay/host/capability.contracts.d.ts",
+      "sha256": "c1be740099e456af86c37d6a456194351c7f7b33019ac43d097a9cbaaada0399"
+    },
+    {
       "path": "dist/overlay/layer/binding.d.ts",
       "sha256": "d5961638bce6efdea85c0d988aea77e50e47318a4c94b478f49680cc8296cd2f"
     },
     {
       "path": "dist/overlay/layer/manager.d.ts",
-      "sha256": "1184ea5585ffde3badad7dd461ea5f0fd473b176c75648514224e9173b12b42d"
+      "sha256": "fc54a7179430d48346d1ca8260845eda0f48d03dc5ee848aecc1300d129677b7"
     },
     {
       "path": "dist/overlay/layer/top-layer.d.ts",
@@ -624,6 +628,10 @@
     {
       "path": "dist/overlay/menu/control.d.ts",
       "sha256": "ac777a8dd0f178f5be12144a3cf139af67eda00eb3e9a5e6546c4c30cf44bec0"
+    },
+    {
+      "path": "dist/overlay/modal/effects.d.ts",
+      "sha256": "e253f72768441e9b7fc664ad14be6bbddcdec52582724aafa835836f3c0307fd"
     },
     {
       "path": "dist/overlay/open-change.d.ts",
@@ -639,7 +647,7 @@
     },
     {
       "path": "dist/overlay/popup/popup.connection.d.ts",
-      "sha256": "f363104536a52959f93b2cff4a7fda73c0e8e6b3aac291935c8663011b904933"
+      "sha256": "6fc4aac0b5432cc9a67205b12f14b1dfcb962247df0088e80848046f54460a9b"
     },
     {
       "path": "dist/overlay/position/engine.d.ts",
@@ -656,6 +664,10 @@
     {
       "path": "dist/overlay/positioned-popup.d.ts",
       "sha256": "5e0fde4c88de9ab7153eaf53dd0e1b14d276664d750f51a1322fb66fe852fef1"
+    },
+    {
+      "path": "dist/overlay/surface-move.d.ts",
+      "sha256": "664b37d1aa398e487d75fd39447b0ac14ee4982e957adca2b083cb2e6ec69a47"
     },
     {
       "path": "dist/overlay/tooltip-interaction.d.ts",

@@ -17,6 +17,8 @@ import { createFacadeConnection, type FacadeConnection } from '@sectile/core/ada
 import { assertPopupWritable, createDOMPopup, type DOMPopupConnection, type DOMLayerReparentErrorCode, type DOMLayerPresentationListener, type DOMLayerPresentationSubscription } from './overlay/popup/popup.connection.js'
 import { isEventInside, type InteractOutsideHandler } from './interact-outside.js'
 import { eventOrigin, gestureParent, protectsNativeInteraction } from './interaction/gesture.js'
+import { dialogCapabilities } from './overlay/host/dialog-capabilities.js'
+import { edgePlacementStrategy } from './overlay/host/placement-strategy.js'
 import type { PopupInputMethod, PopupCloseReason, PopupOpenChangeHandler } from './overlay/popup/popup.connection.js'
 export type { PopupInputMethod, PopupCloseReason, PopupOpenChangeDetails, PopupOpenChangeHandler } from './overlay/popup/popup.connection.js'
 
@@ -95,6 +97,8 @@ function tryCreateDrawerConnection(options: DrawerOptions): Result<DrawerConnect
     root: options.root,
     ...(options.trigger === undefined ? {} : { trigger: options.trigger }),
     role: 'dialog',
+    placement: edgePlacementStrategy,
+    capabilities: dialogCapabilities,
     modal,
     ...(options.label === undefined ? {} : { label: options.label }),
     ...(options.labelledBy === undefined ? {} : { labelledBy: options.labelledBy }),

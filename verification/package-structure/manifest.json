@@ -2296,7 +2296,41 @@
             "overlay-focus",
             "overlay-open-change",
             "overlay-surface-move",
+            "overlay-host",
+            "overlay-host-contracts",
             "overlay-popup"
+          ]
+        },
+        "overlay-host-contracts": {
+          "reason": "Contracts between the overlay host and its capabilities, with no runtime code, so the host imports no capability.",
+          "allows": [
+            "overlay-layer-manager",
+            "overlay-modal",
+            "overlay-surface-move",
+            "overlay-host-contracts"
+          ]
+        },
+        "overlay-host": {
+          "reason": "One overlay host core owning layer registration, dismissal input, suspension, inertness and paint order.",
+          "allows": [
+            "interaction-visibility",
+            "overlay-layer-manager",
+            "overlay-modal",
+            "overlay-interact",
+            "overlay-surface-move",
+            "overlay-host-contracts",
+            "overlay-host"
+          ]
+        },
+        "overlay-host-capability": {
+          "reason": "Capabilities a family passes to the host as values: placement, modality, opening focus and focus return.",
+          "allows": [
+            "overlay-layer-manager",
+            "overlay-modal",
+            "overlay-focus",
+            "overlay-surface-move",
+            "overlay-host-contracts",
+            "overlay-host-capability"
           ]
         },
         "overlay-presence-motion": {
@@ -2329,6 +2363,7 @@
             "positioning",
             "overlay-interact",
             "overlay-popup",
+            "overlay-host-capability",
             "overlay-position-connection",
             "overlay-presence-motion",
             "overlay-layer-manager",
@@ -3036,6 +3071,14 @@
           "role": "overlay-popup",
           "kind": "owner"
         },
+        "src/overlay/host/capability.contracts.ts": { "role": "overlay-host-contracts", "kind": "owner" },
+        "src/overlay/host/overlay-host.ts": { "role": "overlay-host", "kind": "owner" },
+        "src/overlay/host/dialog-capabilities.ts": { "role": "overlay-host-capability", "kind": "owner" },
+        "src/overlay/host/focus-return.ts": { "role": "overlay-host-capability", "kind": "owner" },
+        "src/overlay/host/focusable.ts": { "role": "overlay-host-capability", "kind": "owner" },
+        "src/overlay/host/modality.ts": { "role": "overlay-host-capability", "kind": "owner" },
+        "src/overlay/host/opening-focus.ts": { "role": "overlay-host-capability", "kind": "owner" },
+        "src/overlay/host/placement-strategy.ts": { "role": "overlay-host-capability", "kind": "owner" },
         "src/overlay/surface-move.ts": {
           "role": "overlay-surface-move",
           "kind": "owner"

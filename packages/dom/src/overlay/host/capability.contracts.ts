@@ -1,0 +1,113 @@
+/**
+ * What the overlay host and its families agree on. The host imports only this module; each capability implements
+ * one contract in its own module, and a family passes the ones it needs as values.
+ */
+import type { Result } from '@sectile/core/result'
+import type { DOMLayerManager } from '../layer/manager.js'
+import type { ModalEffects } from '../modal/effects.js'
+import type { SurfaceMoveFocus } from '../surface-move.js'
+
+export type OverlayPlacement = 'free' | 'edge' | 'anchored'
+
+/**
+ * Geometry, gesture and observer resources of one placement. The host calls the hooks and a strategy owns what it
+ * acquires in them; none of them is needed by a placement that only styles select on.
+ */
+export interface OverlayPlacementStrategy {
+  readonly placement: OverlayPlacement
+  /** Validates options before the host admits anything. */
+  prepare?(): Result<void>
+  /** Acquires resources for a presented surface. */
+  connect?(surface: HTMLElement): void
+  /** Reconciles geometry of an open surface. */
+  update?(): void
+  /** Releases everything `connect` acquired. */
+  disconnect?(): void
+}
+
+export interface OverlayModalBehavior {
+  readonly modal: boolean
+  readonly trapFocus: boolean
+  readonly interactOutsideExclusions?: readonly HTMLElement[] | undefined
+}
+
+export interface OverlayModalityContext {
+  readonly surface: HTMLElement
+  readonly layers: DOMLayerManager
+  readonly layerID: string
+  readonly behavior: () => OverlayModalBehavior
+  /** Elements beside the surface that stay interactive, such as a registered backdrop. */
+  readonly branches: readonly HTMLElement[]
+  /** Open and presented; isolation exists only then. */
+  readonly engaged: () => boolean
+  readonly open: () => boolean
+}
+
+/** Page isolation, scroll lock, the focus trap with its guards and the outside focus guard. */
+export interface OverlayModality {
+  bind(): void
+  unbind(): void
+  /** Reconciles guards and isolation of an engaged surface with the current behavior. */
+  enter(): void
+  update(previous: OverlayModalBehavior): void
+  /** Detaches the trap. The caller releases the returned isolation before returning focus. */
+  leave(): ModalEffects | undefined
+  /** Releases isolation and the trap without returning focus. */
+  dispose(): void
+  observesOutsidePointer(): boolean
+  guardOutsidePointer(event: PointerEvent): void
+}
+
+export type CreateOverlayModality = (context: OverlayModalityContext) => OverlayModality
+
+export interface OverlayOpeningFocus {
+  /** Focuses the opening target once per opening. */
+  apply(): void
+  /** A closed surface takes focus again when it next opens. */
+  reset(): void
+  /** The current opening is not a new focus request. */
+  skip(): void
+}
+
+export interface OverlayOpeningFocusContext {
+  readonly surface: HTMLElement
+  readonly behavior: () => { readonly autoFocus: boolean; readonly initialFocus?: HTMLElement | undefined }
+  /** A pointer-resting opening neither takes nor returns focus. */
+  readonly hoverOpened: () => boolean
+}
+
+export type CreateOverlayOpeningFocus = (context: OverlayOpeningFocusContext) => OverlayOpeningFocus
+
+/** Returns focus after one overlay closed. */
+export type OverlayFocusReturn = () => void
+
+export interface OverlayFocusReturnContext {
+  readonly surface: HTMLElement
+  readonly trigger: HTMLElement | undefined
+  /** Read at each close, because behavior options change while connected. */
+  readonly behavior: () => { readonly restoreFocus: boolean; readonly restoreFocusTarget?: HTMLElement | null | undefined }
+}
+
+export type CreateOverlayFocusReturn = (context: OverlayFocusReturnContext) => OverlayFocusReturn
+
+/** Focus held across a portal move. */
+export interface OverlayMoveFocus {
+  capture(surface: HTMLElement, revision: number): SurfaceMoveFocus | undefined
+  restore(surface: HTMLElement, held: SurfaceMoveFocus | undefined, revision: number): void
+}
+
+/** Capabilities a family passes in; a family without one carries none of its code. */
+export interface OverlayCapabilityFactories {
+  readonly modality?: CreateOverlayModality
+  readonly openingFocus?: CreateOverlayOpeningFocus
+  readonly focusReturn?: CreateOverlayFocusReturn
+  readonly moveFocus?: OverlayMoveFocus
+}
+
+/** The capabilities of one connected overlay. */
+export interface OverlayCapabilities {
+  readonly modality?: OverlayModality | undefined
+  readonly openingFocus?: OverlayOpeningFocus | undefined
+  readonly focusReturn?: OverlayFocusReturn | undefined
+  readonly moveFocus?: OverlayMoveFocus | undefined
+}

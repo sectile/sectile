@@ -11,6 +11,11 @@ export function captureSurfaceMoveFocus(root: HTMLElement, revision: number): Su
     ? { target, scope, revision } : undefined
 }
 
+/** The capability an overlay host takes for focus held across a portal move. */
+export const surfaceMoveFocus: { readonly capture: typeof captureSurfaceMoveFocus; readonly restore: typeof restoreSurfaceMoveFocus } = {
+  capture: captureSurfaceMoveFocus, restore: restoreSurfaceMoveFocus,
+}
+
 /** A move is not a new focus request and must not overwrite a newer native owner. */
 export function restoreSurfaceMoveFocus(root: HTMLElement, held: SurfaceMoveFocus | undefined, revision: number): void {
   if (!held || held.scope !== root.getRootNode() || held.revision !== revision) return
