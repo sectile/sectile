@@ -108,8 +108,8 @@ Findings: 743; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/headless/keyboard-shortcuts.ts:66` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/hierarchical/cascade-select.composition.ts:42` | derived-index-construction |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/hierarchical/tree-choice.composition.ts:45` | derived-index-construction |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/menu/menu.composition.ts:24` | linear-membership |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/navigation-menu.ts:86` | linear-membership |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/menu/menu.composition.ts:23` | linear-membership |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/navigation-menu.ts:84` | linear-membership |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/pagination.motion.ts:19` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/pagination.motion.ts:24` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/pagination.motion.ts:33` | geometry-measurement |
@@ -179,8 +179,8 @@ Findings: 743; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/listbox.ts:352` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/multi-thumb-slider.ts:228` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/multi-thumb-slider.ts:286` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/overlay/overlay-root.ts:430` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/overlay/overlay-root.ts:502` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/overlay/overlay-root.ts:465` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/overlay/overlay-root.ts:541` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/pagination.ts:141` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/pin-input.ts:192` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/quantity-field.ts:132` | controller-rebuild |

@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "f2f0b85ef8ec14afbc5286c1d77bb2156a4794f5c45447debd8d23c4038f1c9f",
+  "fingerprint": "4592c9239255d2da2dd4e789a146f6bac69b7967f5222ee004fd141422876002",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -711,7 +711,7 @@
     },
     {
       "path": "dist/components/menu/menu.composition.d.ts",
-      "sha256": "ec69dc18860c3b5ecfe19242bb77ccb137b6294a2936b8786a013c426e10966b"
+      "sha256": "472c53a5a403b8cb6717f37786bf4bad56b115367ae6de32961bb5f42b646790"
     },
     {
       "path": "dist/components/menu/menu.messages.d.ts",
@@ -735,7 +735,7 @@
     },
     {
       "path": "dist/components/navigation/navigation-menu.d.ts",
-      "sha256": "70fa2a97cf024d97ff9a3fbfbff4b7bad6b3189fc24f8ebed980a9c5a76c2509"
+      "sha256": "c481fc9cf4b99114986551fa7e04e5a52ad6de6269f12fc777f2fc4d0d493acb"
     },
     {
       "path": "dist/components/navigation/navigation.messages.d.ts",

@@ -21,9 +21,7 @@
     "tests/data-grid.test.mjs",
     "tests/data-tree-grid.test.mjs"
   ],
-  "excluded": [
-    { "source": "src/menu.ts", "reason": "collection highlight is internal; controlled state only owns popup open state" }
-  ],
+  "excluded": [],
   "components": [
     { "id": "accordion", "source": "src/accordion.ts", "models": ["modelValue"] },
     { "id": "carousel", "source": "src/carousel.ts", "models": ["modelValue"] },

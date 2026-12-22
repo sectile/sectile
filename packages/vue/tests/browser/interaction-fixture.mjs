@@ -6,6 +6,7 @@ import { TextField } from '@sectile/vue/text'
 import { ComboboxRoot, ComboboxInput } from '@sectile/vue/combobox'
 import { SelectRoot, SelectTrigger, SelectContent, SelectItem } from '@sectile/vue/select'
 import { ContextMenuRoot, ContextMenuTrigger, ContextMenuContent, ContextMenuList, ContextMenuItem } from '@sectile/vue/context-menu'
+import { HostPortal } from '@sectile/vue/host-provider'
 import { NumberField } from '@sectile/vue/number-field'
 import { SpinButtonRoot, SpinButtonInput } from '@sectile/vue/spin-button'
 import { createPopover } from '@sectile/dom/popover'
@@ -855,6 +856,61 @@ window.sectileProbe = {
       ] }),
       h('input', { id: 'tab-after' }),
     ]) })
+    app.mount(host); await settle()
+  },
+  // A portaled menu whose trigger sits in a scroller inside another scroller, between two inputs of the page.
+  async popupMenu(kind, unmountOnExit) {
+    reset()
+    const [Root, Trigger, Content, List] = kind === 'menu-button'
+      ? [MenuButtonRoot, MenuButtonTrigger, MenuButtonContent, MenuButtonList]
+      : [ContextMenuRoot, ContextMenuTrigger, ContextMenuContent, ContextMenuList]
+    const items = [{ id: 'first', parentID: null }, { id: 'last', parentID: null }]
+    const targets = ['one', 'two'].map(name => {
+      const element = document.createElement('div')
+      element.dataset.menuTarget = name
+      return element
+    })
+    document.body.append(...targets)
+    const target = shallowRef('[data-menu-target=one]'), reasons = []
+    this.popupMenuProbe = {
+      reasons,
+      async move() { target.value = '[data-menu-target=two]'; await settle() },
+      async scroll(name, top) {
+        document.querySelector(`[data-menu-scroller=${name}]`).scrollTop = top
+        await new Promise(resolve => { requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 50))) })
+      },
+      sample() {
+        const content = document.querySelector('[data-menu-content]'), trigger = document.querySelector('[data-menu-probe=trigger]')
+        return {
+          open: trigger.dataset.state === 'open', mounted: content !== null,
+          visible: content !== null && !content.hidden && getComputedStyle(content).visibility === 'visible',
+          offset: content === null ? null : Math.round(content.getBoundingClientRect().top - trigger.getBoundingClientRect().bottom),
+          home: content?.closest('[data-menu-target]')?.dataset.menuTarget, focus: document.activeElement?.dataset.menuProbe,
+        }
+      },
+    }
+    const scroller = (name, height, children) => h('div', {
+      'data-menu-scroller': name, tabindex: -1, style: { height: `${height}px`, width: '320px', overflow: 'auto', padding: '4px' },
+    }, children)
+    const spacer = () => h('div', { style: { height: '600px' } })
+    app = createApp({ render: () => h('div', [
+      h('input', { 'data-menu-probe': 'before' }),
+      scroller('outer', 220, [scroller('inner', 160, [
+        h(Root, {
+          items, label: 'Actions', unmountOnExit, side: 'bottom', align: 'start', avoidCollisions: false,
+          onOpenChangeRequest: details => { if (!details.open) reasons.push(details.reason) },
+        }, () => [
+          h(Trigger, {
+            'data-menu-probe': 'trigger', as: 'button', type: 'button',
+            onContextmenu: event => { this.popupMenuProbe.pointer = [event.clientX, event.clientY] },
+          }, () => 'Actions'),
+          h(HostPortal, { to: target.value }, () => h(Content, { 'data-menu-content': '' }, () => h(List, null, () => items.map(({ id }) =>
+            h(ContextMenuItem, { 'data-menu-probe': id, value: id, as: 'button', type: 'button' }, () => id))))),
+        ]), spacer(),
+      ]), spacer()]),
+      h('input', { 'data-menu-probe': 'after' }),
+    ]) })
+    app.onUnmount(() => { for (const element of targets) element.remove() })
     app.mount(host); await settle()
   },
   async toast() {

@@ -28,8 +28,8 @@ import type {
 import type { PopupPositionOptions } from '@sectile/dom/popover'
 import type { DrawerGestureErrorCode, DrawerGestureOptions } from '@sectile/dom/drawer'
 import { failResult, SectileResultError, unwrap, type Result } from '@sectile/core/result'
-import type { LayerHostConnection, LayerHostTransferErrorCode, LayerReservation } from '@sectile/dom/layer-host'
-import { provideHostActive, provideHostLayerParent, useHostActive, useHostID, useHostLayer, useHostLayerParent, useHostPopup } from '../host-provider.js'
+import type { LayerHostConnection, LayerReservation } from '@sectile/dom/layer-host'
+import { provideHostActive, provideHostLayerParent, useHostActive, useHostDirection, useHostID,useHostLayer, useHostLayerParent, useHostPopup } from '../host-provider.js'
 import { usePresence } from '../presence/presence.js'
 import { useControlledStateInvariant } from '../internal/controlled-state.js'
 import { providePortalMove } from '../internal/portal-move.js'
@@ -41,12 +41,14 @@ export interface PopupConnection {
   getSnapshot(): { readonly revision: number }
   getLayerOrder(): number | null
   subscribeLayerPresentation(listener: DOMLayerPresentationListener): DOMLayerPresentationSubscription
-  completeLayerExit(generation: number): Result<void>
-  syncLayerHost(host: LayerHostConnection | undefined): Result<void, LayerHostTransferErrorCode>
+  completeLayerExit(generation: number): Result<void, string>
+  syncLayerHost(host: LayerHostConnection | undefined): Result<void, string>
   syncLayerParent(parent: HTMLElement | null): Result<void, DOMLayerReparentErrorCode>
-  syncDismissal(options: PopupDismissalOptions): Result<void>
-  syncBehavior(options: PopupBehaviorOptions): Result<void, PopupBehaviorErrorCode>
-  syncDisabled(disabled: boolean): Result<void>
+  syncDismissal(options: PopupDismissalOptions): Result<void, string>
+  /** Absent where the family has no modality, focus or naming options. */
+  syncBehavior?(options: PopupBehaviorOptions): Result<void, PopupBehaviorErrorCode>
+  /** Absent where the family makes a new connection for it. */
+  syncDisabled?(disabled: boolean): Result<void>
   syncGesture?(options: DrawerGestureOptions): Result<void, DrawerGestureErrorCode>
   syncPosition?(options: PopupPositionOptions): void
   syncControlledValue(open: boolean): { readonly ok: boolean }
@@ -68,6 +70,8 @@ export interface PopupFactoryOptions extends AnchoredPositionOptions {
   readonly arrow?: HTMLElement
   readonly overlay?: HTMLElement
   readonly handle?: HTMLElement
+  /** The element inside the surface that carries the popup's role, where the family separates the two. */
+  readonly list?: HTMLElement
   readonly open?: boolean
   readonly defaultOpen?: boolean
   readonly disabled?: boolean
@@ -98,58 +102,68 @@ export interface PopupFactoryOptions extends AnchoredPositionOptions {
   readonly position?: boolean
 }
 
-export interface PopupComponentConfig {
+/** What the shared behavior needs to know of a family. */
+export interface OverlayRootConfig {
   readonly scope: string
-  readonly role: 'dialog' | 'alertdialog' | 'tooltip'
-  readonly modal: boolean
+  /** `focus-hover` describes its trigger and takes no focus (Tooltip only). */
   readonly triggerMode: 'click' | 'focus-hover'
-  readonly describeTrigger?: (describedBy: string | undefined, contentID: string, present: boolean) => string | undefined
-  readonly closeOnEscape?: boolean
-  readonly closeOnInteractOutside?: boolean
   readonly positioned?: boolean
   readonly directional?: boolean
   readonly defaultSide?: 'top' | 'right' | 'bottom' | 'left'
+  /** Painted until the first placement when the caller sets no `strategy`; the connection resolves its own. */
+  readonly defaultStrategy?: PositionStrategy
   /** Retained closed content may project as an inline region (Drawer only). */
   readonly inlinePresentation?: boolean
   /** A resting pointer may also open the click popup (Popover only). */
   readonly hoverIntent?: boolean
-  create(options: PopupFactoryOptions): PopupConnection
+  /** A List inside the Content carries the popup's role, and the trigger names that. */
+  readonly list?: boolean
+  /** Undefined while a part the family needs is not mounted. */
+  create(options: PopupFactoryOptions): PopupConnection | undefined
 }
 
-/** The resolved Root props the behavior reads. */
-type PositionKey = keyof ResolvedPositionProps
-/** Position props may be unset, except the ones the behavior reads as values. */
-export type OverlayRootProps = { readonly [Key in Exclude<PositionKey, 'position' | 'side' | 'strategy'>]?: ResolvedPositionProps[Key] | undefined } & {
-  readonly position: boolean
+export interface PopupComponentConfig extends OverlayRootConfig {
+  readonly role: 'dialog' | 'alertdialog' | 'tooltip'
+  readonly modal: boolean
+  readonly describeTrigger?: (describedBy: string | undefined, contentID: string, present: boolean) => string | undefined
+  readonly closeOnEscape?: boolean
+  readonly closeOnInteractOutside?: boolean
+}
+
+/** The resolved Root props the behavior reads. A family leaves out what it does not offer; only set ones reach its connection. */
+export type OverlayRootProps = { readonly [Key in keyof ResolvedPositionProps]?: ResolvedPositionProps[Key] | undefined } & {
   readonly whenAnchorHidden?: AnchorHiddenPolicy | undefined
-  readonly side: ResolvedPositionProps['side']
-  readonly strategy: PositionStrategy
-  readonly openDelay: number
-  readonly closeDelay: number
+  readonly openDelay?: number | undefined
+  readonly closeDelay?: number | undefined
   readonly group?: TooltipGroup | undefined
   readonly open?: boolean | undefined
   readonly defaultOpen: boolean
   readonly disabled: boolean
-  readonly modal: boolean
+  readonly modal?: boolean | undefined
   readonly label?: string | undefined
   readonly describedBy?: string | undefined
   readonly initialFocus?: HTMLElement | undefined
   readonly restoreFocusTarget?: HTMLElement | null | undefined
   readonly anchor?: HTMLElement | null | undefined
-  readonly autoFocus: boolean
-  readonly restoreFocus: boolean
+  readonly autoFocus?: boolean | undefined
+  readonly restoreFocus?: boolean | undefined
   readonly trapFocus?: boolean | undefined
   readonly closeOnEscape: boolean
   readonly closeOnInteractOutside: boolean
   readonly closeOnFocusLeave: boolean
   readonly interactOutsideExclusions?: readonly HTMLElement[] | undefined
-  readonly swipeToDismiss: boolean
-  readonly swipeThreshold: number
-  readonly swipeVelocityThreshold: number
-  readonly arrowPadding: number
-  readonly unmountOnExit: boolean
-  readonly inline: boolean
+  readonly swipeToDismiss?: boolean | undefined
+  readonly swipeThreshold?: number | undefined
+  readonly swipeVelocityThreshold?: number | undefined
+  readonly arrowPadding?: number | undefined
+  readonly unmountOnExit?: boolean | undefined
+  readonly inline?: boolean | undefined
   readonly hover?: PopoverHover | undefined
+}
+
+/** Leaves out unset values, so that the connection's own defaults apply. */
+function defined<Values extends object>(values: Values): { readonly [Key in keyof Values]?: Exclude<Values[Key], undefined> } {
+  return Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined)) as { [Key in keyof Values]?: Exclude<Values[Key], undefined> }
 }
 
 export interface OverlayRootEmit {
@@ -159,9 +173,10 @@ export interface OverlayRootEmit {
   (event: 'anchorPositioned', anchor: HTMLElement): void
 }
 
-export type OverlayElementPart = 'trigger' | 'anchor' | 'arrow' | 'overlay' | 'handle' | 'content'
+export type OverlayElementPart = 'trigger' | 'anchor' | 'arrow' | 'overlay' | 'handle' | 'content' | 'list'
 
 export interface OverlayContext {
+  readonly scope: string
   readonly active: Readonly<ShallowRef<boolean>>
   readonly open: ComputedRef<boolean>
   readonly inline: ComputedRef<boolean>
@@ -178,9 +193,11 @@ export interface OverlayContext {
   /** The value every surface and backdrop of the family carries as `data-placement`. */
   readonly placement: ComputedRef<'free' | 'edge' | 'anchored' | undefined>
   readonly contentID: string
+  readonly listID: string
   readonly titleID: string
   readonly descriptionID: string
   readonly side: ComputedRef<'top' | 'right' | 'bottom' | 'left'>
+  /** Whether the family is placed against an element and the caller left that on. */
   readonly position: ComputedRef<boolean>
   readonly strategy: ComputedRef<PositionStrategy>
   registerPresence(part: 'content' | 'overlay', present: ShallowRef<boolean>): () => void
@@ -196,11 +213,21 @@ export interface OverlayContext {
 export interface OverlayRoot {
   readonly context: OverlayContext
   requestClose(reason?: LayerCloseReason): void
+  /**
+   * Proposes to open while no connection exists, as for content that mounts only when it opens. False when there is a
+   * connection to ask instead, and when the root is disabled, unavailable or already open, or the request was refused.
+   */
+  proposeOpen(cause: PopupEventCause): boolean
+  /**
+   * Makes a new connection for options the family cannot replace in place. It runs after rendering, so a controlled
+   * open state that changed with them is accepted first by the connection that proposed it.
+   */
+  reconnect(): void
   /** Reactive values for the default slot; read it while rendering. */
   slotProps(): Record<string, unknown>
 }
 
-export function useOverlayRoot(config: PopupComponentConfig, props: OverlayRootProps, emit: OverlayRootEmit): OverlayRoot {
+export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProps, emit: OverlayRootEmit): OverlayRoot {
   const controlled = useControlledStateInvariant(`${config.scope}Root`, 'open', () => props.open)
   const localOpen = ref(controlled ? props.open as boolean : props.defaultOpen)
   const requestedPlacement = (): 'overlay' | 'inline' => config.inlinePresentation && props.inline ? 'inline' : 'overlay'
@@ -218,6 +245,7 @@ export function useOverlayRoot(config: PopupComponentConfig, props: OverlayRootP
   const overlay = shallowRef<HTMLElement>()
   const handle = shallowRef<HTMLElement>()
   const content = shallowRef<HTMLElement>()
+  const list = shallowRef<HTMLElement>()
   const connection = shallowRef<PopupConnection>()
   const readAnchoredOptions = (): AnchoredPositionOptions & { readonly position?: boolean } => {
     const options = readPositionOptions(props)
@@ -240,15 +268,16 @@ export function useOverlayRoot(config: PopupComponentConfig, props: OverlayRootP
     emit('openChangeRequest', details)
   }
   // A connection asks for itself; without one the root asks and proposes the state.
-  const proposeOpen = (next: boolean, cause: PopupEventCause): void => {
-    if (next === localOpen.value) return
-    if (!props.disabled && (!requestOpenChange(announceRequest, next, cause) || next === localOpen.value)) return
+  const proposeOpen = (next: boolean, cause: PopupEventCause): boolean => {
+    if (next === localOpen.value) return false
+    if (!props.disabled && (!requestOpenChange(announceRequest, next, cause) || next === localOpen.value)) return false
     inputMethod.value = cause.inputMethod ?? 'programmatic'
     if (!controlled) {
       localOpen.value = next
       invocation?.onOpenChange(next)
     }
     emit('update:open', next)
+    return true
   }
   const requestClose = (cause: PopupEventCause = {}): void => {
     if (connection.value) connection.value.handleEvent('close', cause)
@@ -262,6 +291,7 @@ export function useOverlayRoot(config: PopupComponentConfig, props: OverlayRootP
   let stopPresentation: (() => void) | undefined
   const id = useHostID()
   const contentID = `sectile-${config.scope}-${id}-content`
+  const listID = `sectile-${config.scope}-${id}-list`
   const titleID = `sectile-${config.scope}-${id}-title`
   const descriptionID = `sectile-${config.scope}-${id}-description`
   const labelParts = { title: shallowRef(0), description: shallowRef(0) }
@@ -272,19 +302,20 @@ export function useOverlayRoot(config: PopupComponentConfig, props: OverlayRootP
   // Every child has mounted or hydrated by now, so references added from here on cannot cause a mismatch.
   const mounted = shallowRef(false)
   onMounted(() => { mounted.value = true })
-  const controls = computed(() => mounted.value && content.value !== undefined ? contentID : undefined)
+  const controls = computed(() => !mounted.value || (config.list ? list : content).value === undefined ? undefined
+    : config.list ? listID : contentID)
   const labelledBy = computed(() => props.label === undefined && labelParts.title.value > 0 ? titleID : undefined)
   const describedBy = computed(() => props.describedBy ?? (labelParts.description.value > 0 ? descriptionID : undefined))
   const placementName = computed(() => inline.value ? undefined
     : config.directional === true ? 'edge' : config.positioned === true ? 'anchored' : 'free')
   const open = computed(() => localOpen.value)
   const disabled = computed(() => props.disabled)
-  const modal = computed(() => props.modal)
-  const unmountOnExit = computed(() => props.unmountOnExit)
+  const modal = computed(() => props.modal === true)
+  const unmountOnExit = computed(() => props.unmountOnExit === true)
   const label = computed(() => props.label)
-  const side = computed(() => props.side)
-  const position = computed(() => props.position)
-  const strategy = computed(() => props.strategy)
+  const side = computed(() => props.side ?? config.defaultSide ?? 'bottom')
+  const position = computed(() => config.positioned === true && props.position !== false)
+  const strategy = computed(() => props.strategy ?? config.defaultStrategy ?? 'absolute')
   const update = (): void => {
     const current = connection.value
     if (current && !current.getActive()) {
@@ -327,7 +358,8 @@ export function useOverlayRoot(config: PopupComponentConfig, props: OverlayRootP
   }, { flush: 'post' })
   let restoreAutoFocusOnClose = false
   let reconnectPending = false
-  let inactiveRefsChanged = false
+  /** Elements or options changed while inactive, so resuming needs a new connection. */
+  let optionsChangedInactive = false
   const restoreFocusTarget = (): HTMLElement | undefined => props.restoreFocusTarget === undefined
     ? invocation?.restoreFocusTarget : props.restoreFocusTarget ?? undefined
   let inlineReturn: { readonly panel: HTMLElement; readonly target: HTMLElement; armed: boolean } | undefined
@@ -373,42 +405,44 @@ export function useOverlayRoot(config: PopupComponentConfig, props: OverlayRootP
     const focusTarget = restoreFocusTarget()
     connection.value = config.create({
       root: content.value,
-      ...(trigger.value === undefined ? {} : { trigger: trigger.value }),
-      ...(positionAnchor === undefined ? {} : { anchor: positionAnchor }),
-      ...(arrow.value === undefined ? {} : { arrow: arrow.value }),
-      ...(overlay.value === undefined ? {} : { overlay: overlay.value }),
-      ...(handle.value === undefined ? {} : { handle: handle.value }),
       ...(controlled ? { open: props.open as boolean } : { defaultOpen: localOpen.value }),
-      disabled: props.disabled,
-      modal: props.modal,
-      ...(props.label === undefined ? {} : { label: props.label }),
-      ...(labelledBy.value === undefined ? {} : { labelledBy: labelledBy.value }),
-      ...(describedBy.value === undefined ? {} : { describedBy: describedBy.value }),
-      ...(props.initialFocus === undefined ? {} : { initialFocus: props.initialFocus }),
-      autoFocus: preserveFocusLifecycle ? false : props.autoFocus,
-      restoreFocus: props.restoreFocus,
-      ...(focusTarget === undefined ? {} : { restoreFocusTarget: focusTarget }),
-      ...(props.trapFocus === undefined ? {} : { trapFocus: props.trapFocus }),
-      closeOnEscape: props.closeOnEscape,
-      closeOnInteractOutside: props.closeOnInteractOutside,
-      closeOnFocusLeave: props.closeOnFocusLeave,
-      ...(props.interactOutsideExclusions === undefined ? {} : { interactOutsideExclusions: props.interactOutsideExclusions }),
-      side: props.side,
+      ...defined({
+        trigger: trigger.value,
+        anchor: positionAnchor,
+        arrow: arrow.value,
+        overlay: overlay.value,
+        handle: handle.value,
+        list: list.value,
+        disabled: props.disabled,
+        modal: props.modal,
+        label: props.label,
+        labelledBy: labelledBy.value,
+        describedBy: describedBy.value,
+        initialFocus: props.initialFocus,
+        autoFocus: preserveFocusLifecycle ? false : props.autoFocus,
+        restoreFocus: props.restoreFocus,
+        restoreFocusTarget: focusTarget,
+        trapFocus: props.trapFocus,
+        closeOnEscape: props.closeOnEscape,
+        closeOnInteractOutside: props.closeOnInteractOutside,
+        closeOnFocusLeave: props.closeOnFocusLeave,
+        interactOutsideExclusions: props.interactOutsideExclusions,
+        side: props.side,
+        swipeToDismiss: props.swipeToDismiss,
+        swipeThreshold: props.swipeThreshold,
+        swipeVelocityThreshold: props.swipeVelocityThreshold,
+        arrowPadding: props.arrowPadding,
+        layerHost: host ?? undefined,
+        reservation,
+      }),
       ...(config.positioned === true ? {
         ...readAnchoredOptions(),
         onAnchorPositioned: (anchor: HTMLElement) => { emit('anchorPositioned', anchor) },
       } : {}),
-      swipeToDismiss: props.swipeToDismiss,
-      swipeThreshold: props.swipeThreshold,
-      swipeVelocityThreshold: props.swipeVelocityThreshold,
-      arrowPadding: props.arrowPadding,
       manageVisibility: false,
-      ...(config.triggerMode === 'focus-hover' ? { openDelay: props.openDelay, closeDelay: props.closeDelay,
-        ...(props.group === undefined ? {} : { group: props.group }) } : {}),
+      ...(config.triggerMode === 'focus-hover' ? defined({ openDelay: props.openDelay, closeDelay: props.closeDelay, group: props.group }) : {}),
       ...(config.hoverIntent && props.hover !== undefined ? { hover: props.hover } : {}),
       retainExit: true,
-      ...(host == null ? {} : { layerHost: host }),
-      ...(reservation === undefined ? {} : { reservation }),
       onOpenChangeRequest: announceRequest,
       onOpenChange: (next, { inputMethod: method }) => {
         inputMethod.value = method
@@ -418,8 +452,9 @@ export function useOverlayRoot(config: PopupComponentConfig, props: OverlayRootP
       },
       onUpdate: update,
     })
+    if (connection.value === undefined) return
     reservation = undefined
-    restoreAutoFocusOnClose = preserveFocusLifecycle && props.autoFocus
+    restoreAutoFocusOnClose = preserveFocusLifecycle && props.autoFocus === true
     update()
     if (completed && !localOpen.value && presentation.value === undefined) presentation.value = completed
     invocation?.onActiveChange?.(active.value && connection.value.getActive())
@@ -437,13 +472,17 @@ export function useOverlayRoot(config: PopupComponentConfig, props: OverlayRootP
     if (!availability.value || inline.value || connectScheduled.value || destroyed || (props.unmountOnExit && !localOpen.value)) return
     connectScheduled.value = true
   }
-  const elements = { trigger, anchor, arrow, overlay, handle, content }
+  const reconnect = (): void => {
+    if (availability.value) scheduleConnect()
+    else optionsChangedInactive = true
+  }
+  const elements = { trigger, anchor, arrow, overlay, handle, content, list }
   const syncPosition = (): boolean => {
     const current = connection.value
     if (config.positioned !== true || !current?.syncPosition) return false
     current.syncPosition({
       anchor: props.anchor ?? anchor.value ?? null,
-      ...readAnchoredOptions(), arrowPadding: props.arrowPadding,
+      ...readAnchoredOptions(), ...defined({ arrowPadding: props.arrowPadding }),
     })
     return true
   }
@@ -459,7 +498,7 @@ export function useOverlayRoot(config: PopupComponentConfig, props: OverlayRootP
     if (target.value === element) return
     target.value = element
     if (part === 'anchor' && props.anchor != null) return
-    if (!availability.value) { inactiveRefsChanged = true; return }
+    if (!availability.value) { optionsChangedInactive = true; return }
     if (element === undefined && (part === 'anchor' || part === 'trigger') && config.positioned === true && localOpen.value
       && connection.value !== undefined && (props.anchor ?? anchor.value ?? trigger.value) === undefined) {
       droppedAnchor = true
@@ -493,7 +532,7 @@ export function useOverlayRoot(config: PopupComponentConfig, props: OverlayRootP
     if (destroyed) return
     // Ancestor eligibility changes after native publication has drained.
     if (!next) { suspend(); return }
-    if (inactiveRefsChanged) { inactiveRefsChanged = false; connect(true) }
+    if (optionsChangedInactive) { optionsChangedInactive = false; connect(true) }
     else if (connection.value) { connection.value.resume(); update() }
     else scheduleConnect()
     active.value = true
@@ -546,10 +585,10 @@ export function useOverlayRoot(config: PopupComponentConfig, props: OverlayRootP
       scheduleConnect()
     }
     const current = connection.value
-    if (current) unwrap(current.syncDisabled(props.disabled))
+    if (current?.syncDisabled) unwrap(current.syncDisabled(props.disabled))
     // Apply the current render's behavior before accepting its open/close transition.
-    if (current && config.role !== 'tooltip') unwrap(current.syncBehavior({
-      modal: props.modal, autoFocus: props.autoFocus, restoreFocus: props.restoreFocus, trapFocus: props.trapFocus,
+    if (current?.syncBehavior && config.triggerMode !== 'focus-hover') unwrap(current.syncBehavior({
+      modal: modal.value, autoFocus: props.autoFocus !== false, restoreFocus: props.restoreFocus !== false, trapFocus: props.trapFocus,
       label: props.label, labelledBy: labelledBy.value, describedBy: describedBy.value,
       initialFocus: props.initialFocus, interactOutsideExclusions: props.interactOutsideExclusions,
       restoreFocusTarget: restoreFocusTarget() ?? null,
@@ -572,8 +611,8 @@ export function useOverlayRoot(config: PopupComponentConfig, props: OverlayRootP
     () => config.directional === true ? props.side : undefined,
   ], () => {
     const current = connection.value
-    if (current?.syncGesture) unwrap(current.syncGesture({ side: props.side, swipeToDismiss: props.swipeToDismiss,
-      swipeThreshold: props.swipeThreshold, swipeVelocityThreshold: props.swipeVelocityThreshold }))
+    if (current?.syncGesture) unwrap(current.syncGesture({ side: side.value, swipeToDismiss: props.swipeToDismiss !== false,
+      ...defined({ swipeThreshold: props.swipeThreshold, swipeVelocityThreshold: props.swipeVelocityThreshold }) }))
   })
   watch([
     () => props.anchor,
@@ -622,12 +661,14 @@ export function useOverlayRoot(config: PopupComponentConfig, props: OverlayRootP
   })
   return {
     context: {
-      active, open, inline, presentation, inputMethod, disabled, modal, unmountOnExit, label, labelledBy, describedBy, controls, contentID, titleID, descriptionID, side, position, strategy,
+      scope: config.scope, active, open, inline, presentation, inputMethod, disabled, modal, unmountOnExit, label, labelledBy, describedBy, controls, contentID, listID, titleID, descriptionID, side, position, strategy,
       placement: placementName, registerPresence, registerLabel, registerElement, activateTrigger, deactivateTrigger,
       close: (event) => { requestClose({ inputMethod: popupInputMethod(event), reason: 'close-button', event }) },
       refresh: () => { connection.value?.refresh() },
     },
     requestClose: (reason) => { requestClose({ reason }) },
+    proposeOpen: (cause) => !destroyed && connection.value === undefined && !props.disabled && active.value && proposeOpen(true, cause),
+    reconnect,
     slotProps: () => ({
       open: open.value, disabled: props.disabled, inputMethod: inputMethod.value, presentation: presentation.value,
       ...(config.inlinePresentation ? { inline: inline.value } : {}),
@@ -640,25 +681,41 @@ export interface OverlayContent {
   readonly present: Readonly<ShallowRef<boolean>>
   /** Registers the rendered element with its root. */
   readonly elementRef: (candidate: unknown) => void
+  /** What every family writes on its surface; read it while rendering. The family adds its role, name and own state. */
+  attributes(): Record<string, unknown>
 }
 
 /** Presence, layer parenthood and native registration of an overlay's Content part. */
 export function useOverlayContent(root: OverlayContext): OverlayContent {
   const element = shallowRef<HTMLElement>()
   const retainedReopen = shallowRef(0)
+  const direction = useHostDirection()
   provideHostLayerParent({ element, presentation: root.presentation, open: root.open, inline: root.inline, active: root.active })
   const visible = computed(() => root.open.value || root.inline.value)
   const present = usePresence(visible, element, () => { retainedReopen.value += 1 }, root.active)
   onBeforeUnmount(root.registerPresence('content', present))
   const refreshAfterRender = async (): Promise<void> => { await nextTick(); root.refresh() }
-  watch(present, refreshAfterRender, { flush: 'post' })
-  watch(retainedReopen, refreshAfterRender, { flush: 'post' })
+  // A resumed connection measures while the surface is still rendered hidden, so it measures again afterwards.
+  watch([present, retainedReopen, root.active], refreshAfterRender, { flush: 'post' })
   return {
     element, present,
     elementRef: (candidate) => {
       const node = candidate instanceof HTMLElement ? candidate : undefined
       element.value = node
       root.registerElement('content', node)
+    },
+    attributes: () => {
+      const retiring = !root.active.value || (!root.inline.value && !root.open.value && present.value)
+      return {
+        id: root.contentID, hidden: !root.active.value || !present.value, dir: direction.value,
+        ...(retiring ? { inert: true, 'aria-hidden': 'true' } : {}),
+        'data-placement': root.placement.value,
+        style: root.position.value
+          ? { position: root.strategy.value, ...(element.value === undefined ? { visibility: 'hidden' } : {}) }
+          : undefined,
+        'data-scope': root.scope, 'data-part': 'content', 'data-state': root.open.value ? 'open' : 'closed',
+        'data-input-method': root.inputMethod.value,
+      }
     },
   }
 }

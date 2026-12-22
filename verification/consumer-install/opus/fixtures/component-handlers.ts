@@ -30,6 +30,18 @@ defineComponentHandlers('Dialog', {
     return reason
   },
 })
+defineComponentHandlers('MenuButton', {
+  openChangeRequest(details) {
+    const reason: CloseReason | undefined = details.reason
+    return reason
+  },
+})
+defineComponentHandlers('ContextMenu', {
+  openChangeRequest(details) {
+    const reason: CloseReason | undefined = details.reason
+    return reason
+  },
+})
 const closeCause = {
   closeRequest(reason: CloseReason) {
     const value: CloseReason = reason
@@ -40,8 +52,6 @@ defineComponentHandlers('Select', closeCause)
 defineComponentHandlers('Combobox', closeCause)
 defineComponentHandlers('CascadeSelect', closeCause)
 defineComponentHandlers('TreeSelect', closeCause)
-defineComponentHandlers('MenuButton', closeCause)
-defineComponentHandlers('ContextMenu', closeCause)
 defineComponentHandlers('DateField', closeCause)
 
 const projectHandlers = {

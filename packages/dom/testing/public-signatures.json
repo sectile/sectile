@@ -383,7 +383,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "340bf6a72c7096968ba577f7c8b49043e1959cfd4d39d4db05540b5c5e8374e7",
+  "fingerprint": "5fec7f46127525631a068e6fde16e13d18b9a80b686d0da407f7d4d3f187529f",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -579,7 +579,7 @@
     },
     {
       "path": "dist/menu.d.ts",
-      "sha256": "5029158120c75761117e34e00de4b47850053f5a28af34625f046e8b4259a0a2"
+      "sha256": "f31d25955a50ead35c0d886b550bb70ea044dfbdc23ca983a1af84edda1c9bd4"
     },
     {
       "path": "dist/menubar.d.ts",
@@ -644,6 +644,10 @@
     {
       "path": "dist/overlay/menu/menu-popup.d.ts",
       "sha256": "47ccd402c8ec44bb532b408e8293974b763a4ebf5fbc319f8b0a000c7f201dac"
+    },
+    {
+      "path": "dist/overlay/menu/open-intent.d.ts",
+      "sha256": "37288361c44814bedab949091978d9153cd4f49e0cac59005937c8c1a09057dd"
     },
     {
       "path": "dist/overlay/modal/effects.d.ts",

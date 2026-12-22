@@ -1,7 +1,8 @@
 import { ContextMenuContent, ContextMenuList, ContextMenuRoot, ContextMenuTrigger, MenuButtonContent, MenuButtonList, MenuButtonRoot, MenuRoot, MenuSeparator, MenuSubContent, MenubarRoot, type MenuRootProps, type MenuRootSlotProps } from '@sectile/vue/menu'
-import type { ContextMenuOpenOptions, ContextMenuRootExpose } from '@sectile/vue/context-menu'
+import type { ContextMenuRootExpose } from '@sectile/vue/context-menu'
+import type { MenuButtonRootExpose } from '@sectile/vue/menu-button'
 import { HostPortal } from '@sectile/vue/host-provider'
-import { computed, defineComponent, h, mergeProps, provide, shallowRef, type Component, type ComponentPublicInstance, type InjectionKey, type PropType, type VNodeChild } from 'vue'
+import { computed, defineComponent, h, mergeProps, shallowRef, type Component, type ComponentPublicInstance, type PropType, type VNodeChild } from 'vue'
 import { hasCustomControlContent } from '../shared/control.attributes'
 import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
 import type { LinkDestination } from '../shared/link-component'
@@ -14,11 +15,9 @@ import UIMenuPanels from './UIMenuPanels.vue'
 import { actionElement, provideCollectionActions, type CollectionActions } from '../collection/collection-actions'
 import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
 
-export const menuUnmountOnExit: InjectionKey<() => boolean> = Symbol('MenuUnmountOnExit')
-export const UIMenuButtonContent = withAnimatedOverlayPart(MenuButtonContent, { unmountKey: menuUnmountOnExit, wrap: MenuButtonList })
-export const UIContextMenuContent = withAnimatedOverlayPart(ContextMenuContent, { unmountKey: menuUnmountOnExit, wrap: ContextMenuList })
+export const UIMenuButtonContent = withAnimatedOverlayPart(MenuButtonContent, { wrap: MenuButtonList })
+export const UIContextMenuContent = withAnimatedOverlayPart(ContextMenuContent, { wrap: ContextMenuList })
 export const UIMenuSubContent = withAnimatedOverlayPart(MenuSubContent, {
-  unmountKey: menuUnmountOnExit,
   isOpen(state, attrs) {
     const menu = state as MenuRootSlotProps
     return menu.open && menu.openPath.includes(String(attrs['for']))
@@ -42,8 +41,9 @@ type ComposedMenu<Root extends MenuRootComponent> = new () => Omit<InstanceType<
     items: readonly Command[]
     triggerLabel?: string
     actions?: CollectionActions
-    unmountOnExit?: boolean
-  } & (Root extends typeof MenuButtonRoot ? { triggerIcon?: Component; size?: ControlSize }
+    // The context menu comes first: its root has every member of the menu button's.
+  } & (Root extends typeof ContextMenuRoot ? { portal?: boolean }
+    : Root extends typeof MenuButtonRoot ? { triggerIcon?: Component; size?: ControlSize; portal?: boolean }
     : Root extends typeof MenubarRoot ? { size?: ControlSize } : object)
   $slots: InstanceType<Root>['$slots'] & { trigger?: (state: MenuRootSlotProps) => VNodeChild }
 }
@@ -61,18 +61,21 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
       triggerIcon: [Object, Function] as PropType<Component>,
       size: controlSizeProp,
       actions: Object as PropType<CollectionActions>,
-      unmountOnExit: Boolean,
+      /** Off keeps a popup menu inside its trigger's container. */
+      portal: { type: Boolean, default: true },
     },
     setup(props, { attrs: rawAttrs, expose, slots }) {
-      provide(menuUnmountOnExit, () => props.unmountOnExit)
       const messages = useMessages('menu', menuMessages)
       const bindingsFor = policyBindings(rawAttrs, menuPolicyProps)
       const actions = provideCollectionActions(() => props.actions, Boolean(parts.trigger))
       const invoke = (value: string) => actions.invoke(value)
-      const contextMenu = root === ContextMenuRoot ? shallowRef<ContextMenuRootExpose | null>(null) : undefined
-      if (contextMenu) expose({
-        openAt: (opening: ContextMenuOpenOptions) => contextMenu.value?.openAt(opening) ?? false,
-      } satisfies ContextMenuRootExpose)
+      const popup = parts.trigger ? shallowRef<MenuButtonRootExpose & Partial<ContextMenuRootExpose> | null>(null) : undefined
+      if (popup) {
+        const requestClose: MenuButtonRootExpose['requestClose'] = (reason) => { popup.value?.requestClose(reason) }
+        expose(root === ContextMenuRoot ? {
+          requestClose, openAt: (opening) => popup.value?.openAt?.(opening) ?? false,
+        } satisfies ContextMenuRootExpose : { requestClose })
+      }
 
       // Structure comes from the root's menu tree; this map only finds each item's presentation data.
       const itemsByID = computed(() => new Map<string, Command>(props.items.map(item => [item.id, item])))
@@ -80,7 +83,7 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
       return () => {
         // The root's invoke event reaches the author unchanged; the item actions run alongside it.
         const attrs = mergeProps(bindingsFor(), {
-          onInvoke: invoke, items: props.items, ...(contextMenu === undefined ? {} : { ref: contextMenu }),
+          onInvoke: invoke, items: props.items, ...(popup === undefined ? {} : { ref: popup }),
         })
         if (hasCustomControlContent(attrs, slots)) return h(root as Component, attrs, slots)
 
@@ -127,7 +130,7 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
               ...(props.triggerIcon ? { icon: props.triggerIcon } : {}),
             }, () => slots['trigger']?.(state) ?? props.triggerLabel ?? String(attrs['label'] ?? messages.value.menu)),
             // A popup menu leaves its trigger's container, like a popover: a trigger in a clipped cell or scroller keeps its full menu.
-            h(HostPortal, null, () => h(parts.content!, null, () => renderMenu(state))),
+            h(HostPortal, props.portal ? null : { disabled: true }, () => h(parts.content!, null, () => renderMenu(state))),
           ] : renderMenu(state),
         })
       }

@@ -781,6 +781,7 @@
         "getMenuFallbackItem",
         "getMenuItemAttributes",
         "getMenuRootAttributes",
+        "readMenuOpenIntent",
         "tryCreateMenu"
       ],
       "typeBearing": true,

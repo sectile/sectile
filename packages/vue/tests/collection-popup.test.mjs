@@ -28,9 +28,10 @@ test('menu SSR relationships are complete and stable before DOM registration', a
   const window = createTestWindow(), ids = []
   for (let attempt = 0; attempt < 2; attempt++) {
     window.document.body.innerHTML = await render(fixture)
-    const controls = [...window.document.querySelectorAll('[aria-controls]')]; assert.equal(controls.length, 7)
+    // A popup trigger names its menu only once that is mounted, so only the submenu items refer to one here.
+    const controls = [...window.document.querySelectorAll('[aria-controls]')]; assert.equal(controls.length, 5)
     const targets = controls.map(element => element.getAttribute('aria-controls'))
-    assert.equal(new Set(targets).size, 7)
+    assert.equal(new Set(targets).size, 5)
     for (const id of targets) { assert.ok(id); assert.equal(/\s/u.test(id), false); assert.ok(window.document.getElementById(id)) }
     const labels = [...window.document.querySelectorAll('[aria-labelledby]')]; assert.equal(labels.length, 6)
     for (const panel of labels) {

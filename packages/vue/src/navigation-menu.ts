@@ -1,5 +1,7 @@
 import { computed, defineComponent, h, mergeProps, type PropType, type SlotsType, type VNodeChild } from 'vue'
-import { MenuItem, MenuSubContent, NavigationMenuRoot } from './menu.js'
+import { tryCreateNavigationMenu } from '@sectile/dom/navigation-menu'
+import { createInlineMenuRoot, navigationMenuProps } from './internal/inline-menu.js'
+import { MenuItem, MenuSubContent } from './internal/menu-context.js'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import {
   conditionalPresenceProps,
@@ -7,7 +9,9 @@ import {
   type ConditionalPresenceProps,
 } from './presence/conditional-presence.js'
 
-export { NavigationMenuRoot }
+export const NavigationMenuRoot = /* @__PURE__ */ createInlineMenuRoot('navigation-menu', navigationMenuProps, tryCreateNavigationMenu)
+export type NavigationMenuOpenChangeHandler = NonNullable<InstanceType<typeof NavigationMenuRoot>['$props']['onUpdate:open']>
+export type NavigationMenuInvokeHandler = NonNullable<InstanceType<typeof NavigationMenuRoot>['$props']['onInvoke']>
 export { MenuItem as NavigationMenuLink, MenuItem as NavigationMenuTrigger, MenuSubContent as NavigationMenuContent }
 export type {
   MenuItemProps as NavigationMenuItemProps,
@@ -15,7 +19,7 @@ export type {
   NavigationMenuRootProps,
   MenuRootSlotProps as NavigationMenuRootSlotProps,
   MenuSubContentProps as NavigationMenuContentProps,
-} from './menu.js'
+} from './internal/menu-context.js'
 
 export interface NavigationMenuIndicatorProps extends ConditionalPresenceProps {
   readonly open?: boolean

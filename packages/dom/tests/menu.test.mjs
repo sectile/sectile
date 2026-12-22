@@ -878,6 +878,27 @@ test('DOM menu button positions its popup without occupying trigger layout', asy
   assert.equal(root.style.top, '108px')
 })
 
+test('every menu marks its submenus as anchored and gives them no layer order', () => {
+  for (const create of [createMenu, createMenubar, createNavigationMenu, createMenuButton, createContextMenu]) {
+    const { root, trigger, file, child, submenu } = menuDOM(500, 300, {})
+    const popup = create === createMenuButton || create === createContextMenu
+    const menu = create({
+      root, items: [{ id: 'file', parentID: null }, { id: 'new', parentID: 'file' }], defaultHighlightedValue: null,
+      ...(popup ? { trigger, defaultOpen: true, position: false } : {}),
+    })
+    menu.setItemAttributes(file, 'file')
+    menu.setItemAttributes(child, 'new')
+    menu.setSubmenuAttributes(submenu, 'file')
+    menu.handleEvent({ type: 'focus', id: 'file' })
+    menu.handleEvent('open-submenu')
+    assert.deepEqual(menu.getSnapshot().state.openPath, ['file'], create.name)
+    assert.equal(submenu.dataset.placement, 'anchored', create.name)
+    assert.equal(submenu.style.getPropertyValue('--sectile-layer-order'), '', create.name)
+    menu.disconnect()
+    assert.equal(submenu.dataset.placement, undefined, create.name)
+  }
+})
+
 test('DOM menubar opens its top-level submenu below the horizontal item', async () => {
   const { window, root, file, child, submenu } = menuDOM(500, 300, {
     file: { left: 100, right: 180, top: 60, bottom: 100, width: 80, height: 40 },

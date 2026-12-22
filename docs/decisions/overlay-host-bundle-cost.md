@@ -89,6 +89,21 @@ The alternative, keeping the menu control's own layer and focus code, holds the 
 
 The install baseline is recorded again with this change. The packed declarations of `@sectile/dom` had grown over several overlay tasks to just under the 5% ceiling over the recorded 532175 bytes, and the declarations of `menu/menu-popup` took them past it: 559443 bytes against a ceiling of 558816.
 
+## Vue menu popups on the root composable
+
+Recorded on 2026-12-23. The Vue menu button and context menu leave their own open state, layer and presence code for `useOverlayRoot`. The DOM column covers the layer methods and the opening intent reader added since the step above.
+
+| Named consumer (esbuild gzip) | Before | After | DOM growth | Vue share |
+|---|---|---|---|---|
+| MenuButton | 42975 | 46429 | 654 | 2800 |
+| ContextMenu | not measured | 46534 | 648 | not measured |
+| Menubar | not measured | 29572 | 276 | not measured |
+| NavigationMenu | not measured | 29938 | 278 | not measured |
+
+The Vue share of menu button is 2.8 kB, above the 1.0 kB limit of the plan, and is accepted. The limit was set from dialog, popover and tooltip, which already used the shared root behavior; a menu gains all of `overlay/overlay-root.js` for the first time and gives back only `internal/popup-presentation.js`. An application that uses popover already carries that module. The same first-time cost has to be expected from the choice popups and the pickers.
+
+Context menu, menubar and navigation menu get named Vue fixtures from this change on. The check fails a Vue menubar or navigation menu that retains `overlay/overlay-root.js` or `overlay/popup-menu.js`.
+
 ## Validation
 
 The DOM and Vue baselines were recorded before the change and again after it. `scripts/consumer-bundles/check.mjs` fails a tooltip consumer that retains modality, opening focus, focus return or modal effects. `packages/dom/tests/overlay-host.test.mjs` covers paint order, placement, focus return, dismissal order, the logical parent and resource release.

@@ -6,11 +6,10 @@ import {
   type NavigationMenuRootProps,
   type NavigationMenuRootSlotProps,
 } from '@sectile/vue/navigation-menu'
-import { computed, defineComponent, h, provide, type PropType, type VNode } from 'vue'
+import { computed, defineComponent, h, type PropType, type VNode } from 'vue'
 import { useMessages } from '../shared/opus.messages'
 import { withPolicyProps, type WithPolicyProps } from '../shared/policy-props'
 import { UIMenuSubContent } from '../menu/menu.composition'
-import { menuUnmountOnExit } from '../menu/menu.composition'
 import { MenuItemLink } from '../menu/menu-item-link'
 import type { NavigationMenuEntry } from './navigation-menu.contracts'
 import { navigationMessages } from './navigation.messages'
@@ -35,7 +34,7 @@ type NavigationMenuPresentation = {
   'onUpdate:open'?: (open: boolean) => void
 }
 type NavigationMenuComponent = new () => Omit<Root, '$props' | '$emit' | '$slots'> & {
-  $props: Omit<Root['$props'], 'items'> & NavigationMenuPresentation & { current?: string; unmountOnExit?: boolean }
+  $props: Omit<Root['$props'], 'items'> & NavigationMenuPresentation & { current?: string }
   $slots: Root['$slots'] & { label?: (state: { entry: NavigationMenuEntry; open: boolean }) => VNode[] }
 }
 
@@ -51,7 +50,6 @@ export const UINavigationMenu: NavigationMenuComponent = defineComponent({
     textValue: Function as PropType<NavigationMenuRootProps['textValue']>,
   },
   setup(props, { attrs, slots }) {
-    provide(menuUnmountOnExit, () => props.unmountOnExit)
     const messages = useMessages('navigation', navigationMessages)
     const menu = computed(() => {
       const entries: NavigationMenuEntry[] = []
@@ -120,6 +118,7 @@ export const UINavigationMenu: NavigationMenuComponent = defineComponent({
       // Both presentations emit invoke with the entry id, as the Vue navigation menu does.
       const bindings = {
         ...attrs,
+        unmountOnExit: props.unmountOnExit,
         items: menu.value.nodes,
         disabledItems: menu.value.disabledItems,
         ...(props.current === undefined ? {} : { current: props.current }),

@@ -692,6 +692,56 @@ async function runPlaywright(url) {
       }
       report.results.push({ id: 'portaled-popover-tab-order', closeOnFocusLeave, result: 'passed' })
     }
+    for (const kind of ['menu-button', 'context-menu']) for (const unmountOnExit of [false, true]) {
+      const detail = `${kind}, unmountOnExit ${unmountOnExit}`
+      await page.evaluate(options => window.sectileProbe.popupMenu(...options), [kind, unmountOnExit])
+      const sample = () => page.evaluate(() => window.sectileProbe.popupMenuProbe.sample())
+      const scroll = (name, top) => page.evaluate(([name, top]) => window.sectileProbe.popupMenuProbe.scroll(name, top), [name, top])
+      const until = expected => page.waitForFunction(expected => {
+        const state = window.sectileProbe.popupMenuProbe.sample()
+        return Object.entries(expected).every(([key, value]) => state[key] === value)
+      }, expected, { timeout: 5000 }).catch(async () => { assert.fail(`${detail}: ${JSON.stringify(expected)} became ${JSON.stringify(await sample())}`) })
+      const closed = { open: false, visible: false, mounted: !unmountOnExit }
+      const trigger = page.locator('[data-menu-probe=trigger]')
+      const openByKey = async () => {
+        await trigger.focus(); await page.keyboard.press(kind === 'menu-button' ? 'ArrowDown' : 'Shift+F10')
+        await until({ open: true, visible: true, home: 'one', focus: 'first' })
+      }
+      assert.equal((await sample()).mounted, !unmountOnExit, detail)
+      // A portaled menu keeps the page's tab order around its trigger.
+      for (const [key, focus] of [['Tab', 'after'], ['Shift+Tab', 'trigger']]) {
+        await openByKey(); await page.keyboard.press(key)
+        await until({ ...closed, focus })
+      }
+      assert.deepEqual(await page.evaluate(() => window.sectileProbe.popupMenuProbe.reasons), ['focus-leave', 'focus-leave'], detail)
+      // A keyboard user keeps the menu they are in; it follows its trigger through both scrollers.
+      await openByKey()
+      const { offset } = await sample()
+      for (const [name, top] of [['inner', 10], ['outer', 10], ['inner', 400], ['inner', 0], ['outer', 0]]) {
+        await scroll(name, top)
+        await until({ open: true, visible: true, offset, focus: 'first' })
+      }
+      await page.keyboard.press('Escape'); await until({ ...closed, focus: 'trigger' })
+      // A pointer user's menu hides with its trigger and returns with it. Focus left visible by the keys would carry over.
+      await page.evaluate(() => { document.activeElement.blur() })
+      await trigger.click(kind === 'menu-button' ? {} : { button: 'right', position: { x: 12, y: 7 } })
+      await until({ open: true, visible: true })
+      if (kind === 'context-menu') {
+        const content = await page.locator('[data-menu-content]').boundingBox()
+        const [x, y] = await page.evaluate(() => window.sectileProbe.popupMenuProbe.pointer)
+        assert.ok(Math.abs(content.x - x) < 1 && Math.abs(content.y - y) < 1, `${detail}: opened at ${JSON.stringify(content)} for ${x},${y}`)
+      }
+      for (const name of ['inner', 'outer']) {
+        await scroll(name, 400); await until({ open: true, visible: false })
+        await scroll(name, 0); await until({ open: true, visible: true })
+      }
+      await page.keyboard.press('Escape'); await until(closed)
+      // Moving the portal keeps the open menu and its focus.
+      await openByKey()
+      await page.evaluate(() => window.sectileProbe.popupMenuProbe.move())
+      await until({ open: true, visible: true, home: 'two', focus: 'first' })
+      report.results.push({ id: 'portaled-popup-menu', kind, unmountOnExit, result: 'passed' })
+    }
     for (const compound of [false, true]) {
       await page.evaluate(compound => window.sectileProbe.retainedDrawer(compound), compound)
       const trigger = await page.locator('#retained-trigger').elementHandle()

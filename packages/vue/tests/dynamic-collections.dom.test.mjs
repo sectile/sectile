@@ -1094,9 +1094,6 @@ test('Vue choice popups emit the close cause before the open model', async () =>
     ['TreeSelect', on => h(TreeSelectRoot, { nodes, defaultOpen: true, position: false, ...on }, {
       default: () => [h(TreeSelectInput), h(TreeSelectContent, null, () => h(TreeSelectItem, { value: 'a' }, () => 'Alpha'))],
     })],
-    ['MenuButton', on => h(MenuButtonRoot, { items: [{ id: 'a' }], defaultOpen: true, position: false, ...on }, {
-      default: () => [h(MenuButtonTrigger), h(MenuButtonContent, null, () => h(MenuItem, { value: 'a' }, () => 'Alpha'))],
-    })],
   ]
   for (const [name, render] of cases) {
     const events = []

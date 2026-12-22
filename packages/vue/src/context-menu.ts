@@ -1,19 +1,19 @@
+import type { ContextMenuRoot } from './overlay/popup-menu.js'
+
+export { ContextMenuContent, ContextMenuList, ContextMenuRoot, ContextMenuTrigger } from './overlay/popup-menu.js'
+export type {
+  ContextMenuOpenChangeRequestHandler, ContextMenuRootExpose, ContextMenuRootProps, LayerCloseReason, PopupOpenChangeRequestDetails,
+} from './overlay/popup-menu.js'
 export {
-  ContextMenuRoot,
-  ContextMenuTrigger,
-  ContextMenuContent,
-  ContextMenuList,
   MenuItem as ContextMenuItem,
   MenuSubContent as ContextMenuSubContent,
   MenuSeparator as ContextMenuSeparator,
-  type ContextMenuRootProps,
-  type ContextMenuRootExpose,
-  type ContextMenuOpenChangeHandler,
-  type ContextMenuInvokeHandler,
   type MenuRootSlotProps as ContextMenuRootSlotProps,
   type MenuItemProps as ContextMenuItemProps,
   type MenuItemSlotProps as ContextMenuItemSlotProps,
   type MenuPartProps as ContextMenuPartProps,
   type MenuSubContentProps as ContextMenuSubContentProps,
-} from './menu.js'
+} from './internal/menu-context.js'
 export type { ContextMenuOpenOptions } from '@sectile/dom/context-menu'
+export type ContextMenuOpenChangeHandler = NonNullable<InstanceType<typeof ContextMenuRoot>['$props']['onUpdate:open']>
+export type ContextMenuInvokeHandler = NonNullable<InstanceType<typeof ContextMenuRoot>['$props']['onInvoke']>

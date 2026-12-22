@@ -691,6 +691,7 @@ export type {
 export type {
   MenuButtonInvokeHandler,
   MenuButtonOpenChangeHandler,
+  MenuButtonOpenChangeRequestHandler,
   MenuInvokeHandler,
   MenuOpenChangeHandler,
   MenubarInvokeHandler,

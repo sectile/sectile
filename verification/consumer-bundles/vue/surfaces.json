@@ -555,9 +555,11 @@
       ],
       "typeBearing": true,
       "optionalPeer": null,
-      "rootEquivalentExport": "ContextMenuContent",
+      "rootEquivalentExport": "ContextMenuRoot",
       "fixtureModes": [
-        "side-effect"
+        "side-effect",
+        "named",
+        "root-named"
       ]
     },
     {
@@ -1021,7 +1023,9 @@
       "optionalPeer": null,
       "rootEquivalentExport": "MenubarRoot",
       "fixtureModes": [
-        "side-effect"
+        "side-effect",
+        "named",
+        "root-named"
       ]
     },
     {
@@ -1097,9 +1101,11 @@
       ],
       "typeBearing": true,
       "optionalPeer": null,
-      "rootEquivalentExport": "NavigationMenuContent",
+      "rootEquivalentExport": "NavigationMenuRoot",
       "fixtureModes": [
-        "side-effect"
+        "side-effect",
+        "named",
+        "root-named"
       ]
     },
     {

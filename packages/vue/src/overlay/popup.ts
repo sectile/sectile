@@ -27,7 +27,7 @@ import type {
   LayerCloseReason, PopupInputMethod, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler,
 } from '@sectile/dom/dialog'
 import { Primitive, renderPrimitive, type PrimitiveAs } from '../primitive.js'
-import { HostPortal, useHostDirection, type HostPortalProps } from '../host-provider.js'
+import { HostPortal, type HostPortalProps } from '../host-provider.js'
 import { usePresence } from '../presence/presence.js'
 import { overlayTriggerAttributes, useOverlayContent, useOverlayRoot, type OverlayContext, type PopupComponentConfig } from './overlay-root.js'
 export type { PopupComponentConfig, PopupConnection, PopupFactoryOptions } from './overlay-root.js'
@@ -195,21 +195,14 @@ export function createPopupComponents(config: PopupComponentConfig): PopupCompon
     name: `Sectile${pascal(config.scope)}Content`, inheritAttrs: false, props: primitiveProps,
     setup(props, { attrs, slots }) {
       const root = useRoot('Content')
-      const direction = useHostDirection()
-      const { element, present, elementRef } = useOverlayContent(root)
+      const { present, elementRef, attributes } = useOverlayContent(root)
       return (): VNodeChild => {
         if (root.unmountOnExit.value && !present.value) return null
-        const retiring = !root.active.value || (!root.inline.value && !root.open.value && present.value)
         const labelledBy = root.labelledBy.value, describedBy = root.describedBy.value
         return h(Primitive, mergeProps(attrs, {
           as: props.as, asChild: props.asChild,
           elementRef: (candidate: unknown) => { elementRef(candidate) },
-          id: root.contentID, role: root.inline.value ? undefined : config.role, hidden: !root.active.value || !present.value, dir: direction.value,
-          ...(retiring ? { inert: true, 'aria-hidden': 'true' } : {}),
-          'data-placement': root.placement.value,
-          style: config.positioned === true && root.position.value
-            ? { position: root.strategy.value, ...(element.value === undefined ? { visibility: 'hidden' as const } : {}) }
-            : undefined,
+          role: root.inline.value ? undefined : config.role, ...attributes(),
           'aria-modal': root.inline.value || config.role === 'tooltip' ? undefined : String(root.modal.value),
           // Without a label, a Title or a Description, what the caller wrote on Content stays in effect.
           ...(config.role === 'tooltip' ? {} : {
@@ -219,8 +212,6 @@ export function createPopupComponents(config: PopupComponentConfig): PopupCompon
             ...(root.inline.value ? { 'aria-describedby': undefined }
               : describedBy === undefined ? {} : { 'aria-describedby': describedBy }),
           }),
-          'data-scope': config.scope, 'data-part': 'content', 'data-state': root.open.value ? 'open' : 'closed',
-          'data-input-method': root.inputMethod.value,
           'data-side': config.directional === true ? root.side.value : undefined,
           'data-swipe-direction': config.directional === true ? swipeDirection(root.side.value) : undefined,
         }), slots)

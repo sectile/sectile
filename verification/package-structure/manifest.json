@@ -3090,6 +3090,10 @@
           "role": "overlay-menu",
           "kind": "owner"
         },
+        "src/overlay/menu/open-intent.ts": {
+          "role": "overlay-menu",
+          "kind": "owner"
+        },
         "src/overlay/menu/menu-popup.ts": {
           "role": "overlay-menu-popup",
           "kind": "owner"
@@ -4174,6 +4178,8 @@
             "presence-conditional",
             "input-style",
             "presence-core",
+            "menu",
+            "overlay-menu",
             "input-decimal"
           ]
         },
@@ -4475,6 +4481,22 @@
             "overlay-popup"
           ]
         },
+        "menu": {
+          "reason": "The item tree, cursor and parts every menu root shares, and the roots of menus that are part of the page; a popup menu's overlay stays above them.",
+          "allows": [
+            "foundation",
+            "presence-core",
+            "menu"
+          ]
+        },
+        "overlay-menu": {
+          "reason": "The menus that open from a control: one shared overlay root around the menu items.",
+          "allows": [
+            "foundation",
+            "overlay-popup",
+            "menu"
+          ]
+        },
         "overlay-profiles": {
           "reason": "Five independently selected popup family adapters compose the lower popup factory.",
           "allows": [
@@ -4649,6 +4671,14 @@
           "role": "foundation",
           "kind": "owner"
         },
+        "src/internal/menu-context.ts": {
+          "role": "menu",
+          "kind": "owner"
+        },
+        "src/internal/inline-menu.ts": {
+          "role": "menu",
+          "kind": "owner"
+        },
         "src/internal/position-options.ts": {
           "role": "foundation",
           "kind": "owner"
@@ -4739,6 +4769,10 @@
         },
         "src/temporal/internal/editing-format-contract.ts": {
           "role": "temporal-format-contract",
+          "kind": "owner"
+        },
+        "src/overlay/popup-menu.ts": {
+          "role": "overlay-menu",
           "kind": "owner"
         },
         "src/overlay/overlay-root.ts": {

@@ -19,7 +19,8 @@ export type { LayerCloseReason, PopupEventCause, PopupInputMethod, PopupOpenChan
 import { createHiddenBinding, type HiddenBinding } from '../../interaction/visibility.js'
 import { DOMCompositeFocusEntry } from '../../composite/focus-entry.js'
 import { captureSurfaceMoveFocus, restoreSurfaceMoveFocus, type SurfaceMoveFocus } from '../surface-move.js'
-import type { CreateMenuPopup, MenuPopup, MenuPopupPort } from './menu-popup.js'
+import { readMenuOpenIntent, type MenuOpenIntent } from './open-intent.js'
+import type { CreateMenuPopup,MenuPopup, MenuPopupPort } from './menu-popup.js'
 
 export type MenuKind = 'menu' | 'menubar' | 'navigation-menu' | 'menu-button'
 export interface MenuTypeaheadOptions<ID extends StableID> { readonly textValue: (id: ID) => string; readonly timeout?: number; readonly now?: () => number; readonly normalize?: (text: string) => string }
@@ -358,39 +359,36 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
       if (!this.getActive() || event.defaultPrevented) return
       if (this.getSnapshot().state.open) { this.handleEvent('close-popup'); return }
       const trigger = this.#options.trigger
-      const pointer = event.detail > 0
+      const pointer = readMenuOpenIntent(event, 'menu-button')?.focus === 'trigger'
       if (pointer && trigger !== undefined) this.#pointerOpenFocus = trigger.ownerDocument?.activeElement
       if (!this.handleEvent(pointer ? { type: 'open-popup', focus: false } : 'open-popup')) this.#pointerOpenFocus = undefined
       this.#focusPointerOpener()
     }
-    const triggerContextMenu = options.triggerMode === 'context-menu' ? (event: MouseEvent): void => {
-      if (!this.getActive() || options.disabled === true || event.defaultPrevented) return
+    const triggerContextMenu = (event: MouseEvent, { anchorRect }: MenuOpenIntent): void => {
+      if (!this.getActive() || options.disabled === true) return
       event.preventDefault()
-      // Keyboard-generated contextmenu events have no pointer coordinates.
-      const rect = event.button === 0 && event.clientX === 0 && event.clientY === 0
-        ? undefined : { x: event.clientX, y: event.clientY, width: 0, height: 0 }
-      this.#openContext(rect === undefined ? {} : { anchorRect: rect })
-    } : undefined
+      this.#openContext(anchorRect === undefined ? {} : { anchorRect })
+    }
     const triggerKeydown = (event: KeyboardEvent): void => {
       if (!this.getActive() || options.disabled === true || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
       this.#pointerOpenFocus = undefined
-      if (options.triggerMode === 'context-menu') {
-        if (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) return
-        event.preventDefault()
-        if (!event.repeat) this.#openContext({})
-        return
-      }
-      if (event.key === 'Tab' && this.#popup === undefined && this.getSnapshot().state.open) {
+      const context = options.triggerMode === 'context-menu'
+      if (!context && event.key === 'Tab' && this.#popup === undefined && this.getSnapshot().state.open) {
         this.handleEvent('close-popup')
         return
       }
-      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+      const intent = readMenuOpenIntent(event, context ? 'context-menu' : 'menu-button')
+      if (intent === null) return
       event.preventDefault()
+      if (context) {
+        if (!event.repeat) this.#openContext({})
+        return
+      }
       this.handleEvent('open-popup')
       // A controlled owner may refuse opening. Do not move its closed cursor.
-      if (this.getSnapshot().state.open) this.handleEvent(event.key === 'ArrowUp' ? 'last' : 'first')
+      if (this.getSnapshot().state.open) this.handleEvent(intent.focus === 'last' ? 'last' : 'first')
     }
-    // Keyboard activation reports a click without a pointer detail, and a keyboard context menu without coordinates.
+    // Keyboard activation reports a click without a pointer detail.
     const clickMethod = (event: MouseEvent) => event.detail > 0 ? 'pointer' as const : 'keyboard' as const
     const input = (event: Event, inputMethod: 'keyboard' | 'pointer', reason: LayerCloseReason | undefined, action: () => void): void => {
       const previous = this.#nativeEvent
@@ -401,9 +399,9 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
     this.#keydown = (event) => { input(event, 'keyboard', undefined, () => { keydown(event) }) }
     this.#click = (event) => { input(event, clickMethod(event), undefined, () => { click(event) }) }
     this.#triggerClick = (event) => { input(event, clickMethod(event), 'trigger', () => { triggerClick(event) }) }
-    this.#triggerContextMenu = triggerContextMenu === undefined ? undefined : (event) => {
-      const keyboard = event.button === 0 && event.clientX === 0 && event.clientY === 0
-      input(event, keyboard ? 'keyboard' : 'pointer', undefined, () => { triggerContextMenu(event) })
+    this.#triggerContextMenu = options.triggerMode !== 'context-menu' ? undefined : (event) => {
+      const intent = readMenuOpenIntent(event, 'context-menu')
+      if (intent !== null) input(event, intent.inputMethod, undefined, () => { triggerContextMenu(event, intent) })
     }
     this.#triggerKeydown = (event) => { input(event, 'keyboard', undefined, () => { triggerKeydown(event) }) }
     this.#bindNative(); this.#refresh()
@@ -555,6 +553,7 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
         this.#releaseSubmenu(candidate, element)
       }
       this.#submenus.set(parentID, element)
+      element.setAttribute('data-placement', 'anchored')
       this.#submenuOwners.set(element, parentID)
       if (this.#options.manageVisibility !== false) this.#submenuVisibility.set(parentID, createHiddenBinding(element))
       if (element.id.length === 0) {
@@ -902,6 +901,7 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
     try { this.#disconnectSubmenuPosition(parentID) } catch (error) { failed = true; failure = error }
     try { this.#submenuVisibility.get(parentID)?.disconnect() } catch (error) { if (!failed) { failed = true; failure = error } }
     this.#submenuVisibility.delete(parentID)
+    element.removeAttribute('data-placement')
     const ownedID = this.#submenuIDs.get(parentID)
     if (ownedID !== undefined && ownedID.element === element && element.id === ownedID.applied) {
       if (ownedID.previous === null) {

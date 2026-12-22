@@ -126,9 +126,9 @@ export function validateGranularClosures(results) {
         `${result.bundler}:${result.id}: menu popup retained a capability it never uses`,
       )
     }
-    if (/^dom:\.\/(?:menubar|navigation-menu):named$/u.test(result.id)) {
+    if (/^(?:dom|vue):\.\/(?:menubar|navigation-menu):named$/u.test(result.id)) {
       assert.deepEqual(
-        result.modules.filter((path) => /^@sectile\/dom\/dist\/overlay\/(?:layer\/.+|host\/overlay-host)\.js$/u.test(path)),
+        result.modules.filter((path) => /^@sectile\/(?:dom\/dist\/overlay\/(?:layer\/.+|host\/overlay-host)|vue\/dist\/overlay\/(?:popup-menu|overlay-root))\.js$/u.test(path)),
         [],
         `${result.bundler}:${result.id}: menu without a popup retained the overlay host`,
       )

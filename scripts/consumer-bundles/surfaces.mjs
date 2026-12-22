@@ -159,8 +159,11 @@ const overlayOwners = new Map([
   ['dom:./menubar', 'createMenubar'],
   ['dom:./navigation-menu', 'createNavigationMenu'],
   ['dom:./select', 'createSelect'],
+  ['vue:./context-menu', 'ContextMenuRoot'],
   ['vue:./dialog', 'DialogRoot'],
   ['vue:./menu-button', 'MenuButtonRoot'],
+  ['vue:./menubar', 'MenubarRoot'],
+  ['vue:./navigation-menu', 'NavigationMenuRoot'],
   ['vue:./select', 'SelectRoot'],
 ])
 

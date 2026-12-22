@@ -14,8 +14,8 @@ Object.assign(globalThis, {
   MutationObserver: window.MutationObserver, ResizeObserver: window.ResizeObserver, PointerEvent: window.PointerEvent,
   requestAnimationFrame: window.requestAnimationFrame.bind(window), cancelAnimationFrame: window.cancelAnimationFrame.bind(window),
 })
-const { createApp, h } = await import('vue')
-const { HostProvider, Popover, SharedPopover, SharedTooltip, Tooltip } = await import('@sectile/opus')
+const { createApp, h, ref } = await import('vue')
+const { ContextMenu, HostProvider, MenuButton, Popover, SharedPopover, SharedTooltip, Tooltip } = await import('@sectile/opus')
 
 const settle = () => new Promise(resolve => setTimeout(resolve, 30))
 const trigger = () => h('button', { type: 'button' }, 'Details')
@@ -44,6 +44,42 @@ const overlays = {
     }),
   },
 }
+
+const items = [{ id: 'edit', parentID: null, label: 'Edit' }]
+Object.assign(overlays, {
+  'menu button': {
+    role: 'menu',
+    render: options => h(MenuButton, { items, label: 'Actions', defaultOpen: true, position: false, ...options }),
+  },
+  'context menu': {
+    role: 'menu',
+    render: options => h(ContextMenu, { items, label: 'Actions', defaultOpen: true, position: false, ...options }, {
+      trigger: () => h('button', { type: 'button' }, 'Details'),
+    }),
+  },
+})
+
+test('a menu mounts its content only while open and closes on request', async () => {
+  const app = document.createElement('div')
+  document.body.append(app)
+  for (const Menu of [MenuButton, ContextMenu]) {
+    const menu = ref(), requests = []
+    const instance = createApp({ render: () => h(Menu, {
+      ref: menu, items, label: 'Actions', unmountOnExit: true, defaultOpen: true, position: false,
+      onOpenChangeRequest: details => { requests.push([details.open, details.reason]) },
+    }) })
+    instance.mount(app)
+    await settle()
+    assert.ok(document.querySelector('[data-part="content"]'))
+    menu.value.requestClose('escape')
+    await settle()
+    assert.deepEqual(requests, [[false, 'escape']])
+    assert.equal(document.querySelector('[data-part="content"]'), null)
+    assert.equal(typeof menu.value.openAt, Menu === ContextMenu ? 'function' : 'undefined')
+    instance.unmount()
+  }
+  app.remove()
+})
 
 /** Mounts one overlay inside `#app` with a provided portal target and returns the element that holds its surface. */
 async function surfaceHome(t, overlay, options) {

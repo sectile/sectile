@@ -18,8 +18,32 @@ const families = []
 for (const [scope, name, placement] of [['dialog', 'Dialog', 'free'], ['alert-dialog', 'AlertDialog', 'free'], ['drawer', 'Drawer', 'edge'], ['popover', 'Popover', 'anchored']]) {
   const module = await import(`../.verification-dist/overlay/${scope}.js`)
   const part = (suffix) => module[`${name}${suffix}`]
-  families.push({ scope, placement, Root: part('Root'), Trigger: part('Trigger'), Content: part('Content'), Title: part('Title'), Description: part('Description'), Close: part('Close'), Portal: part('Portal') })
+  families.push({
+    scope, placement, haspopup: 'dialog', props: {}, Root: part('Root'), Trigger: part('Trigger'), Content: part('Content'),
+    Title: part('Title'), Description: part('Description'), Portal: part('Portal'),
+    body: () => h(part('Close'), null, { default: () => 'Close' }),
+    open: (view) => { view.part('trigger').click() },
+    close: (view) => { view.part('close').click() }, closeReason: 'close-button',
+  })
 }
+const menus = await import('../.verification-dist/menu.js')
+const items = [{ id: 'first', parentID: null }, { id: 'branch', parentID: null }, { id: 'child', parentID: 'branch' }, { id: 'last', parentID: null }]
+const menuItem = (value) => h(menus.MenuItem, { value, 'data-probe': value }, { default: () => value })
+for (const [scope, name] of [['menu-button', 'MenuButton'], ['context-menu', 'ContextMenu']]) {
+  families.push({
+    scope, placement: 'anchored', haspopup: 'menu', props: { items }, list: true,
+    Root: menus[`${name}Root`], Trigger: menus[`${name}Trigger`], Content: menus[`${name}Content`],
+    body: () => h(menus[`${name}List`], null, { default: () => [
+      menuItem('first'), menuItem('branch'), h(menus.MenuSubContent, { for: 'branch' }, { default: () => menuItem('child') }), menuItem('last'),
+    ] }),
+    open: (view) => {
+      view.part('trigger').dispatchEvent(scope === 'menu-button' ? new window.MouseEvent('click', { detail: 1, bubbles: true, cancelable: true })
+        : new window.MouseEvent('contextmenu', { button: 2, clientX: 30, clientY: 40, bubbles: true, cancelable: true }))
+    },
+    close: (view) => { view.probe('first').click() }, closeReason: 'select',
+  })
+}
+const dialogs = families.filter((family) => family.Portal !== undefined)
 
 async function settle() { for (let index = 0; index < 4; index += 1) await nextTick() }
 
@@ -31,6 +55,7 @@ async function mount(render) {
   await settle()
   return {
     part: (name) => host.querySelector(`[data-part="${name}"]`),
+    probe: (name) => host.querySelector(`[data-probe="${name}"]`),
     dispose() { app.unmount(); host.remove() },
   }
 }
@@ -53,7 +78,7 @@ function recorder() {
 
 const { HostProvider } = await import('../.verification-dist/host-provider.js')
 
-for (const family of families) {
+for (const family of dialogs) {
   test(`${family.scope}: moving the portal keeps the popup open with its focus and scroll offset`, async () => {
     const { Root, Portal, Content } = family
     const first = document.createElement('div'), second = document.createElement('div')
@@ -85,7 +110,7 @@ for (const family of families) {
   })
 }
 
-for (const family of families) {
+for (const family of dialogs) {
   test(`${family.scope}: a portaled surface keeps the host direction`, async () => {
     const { Root, Content } = family
     const view = await mount(() => h(HostProvider, { direction: 'rtl' }, { default: () => h(Root, { defaultOpen: true, position: false }, {
@@ -99,17 +124,17 @@ for (const family of families) {
 }
 
 for (const family of families) {
-  const { Root, Trigger, Content, Title, Description, Close } = family
+  const { Root, Trigger, Content, Title, Description, props } = family
 
   test(`${family.scope}: a request precedes the update and afterClose, and can be refused`, async () => {
     for (const unmountOnExit of [false, true]) {
       // With unmounted content the trigger is used before a connection exists.
       const { events, state, listeners } = recorder()
-      const view = await mount(() => h(Root, { unmountOnExit, position: false, ...listeners }, {
-        default: () => [h(Trigger, null, { default: () => 'Open' }), h(Content, null, { default: () => h(Close, null, { default: () => 'Close' }) })],
+      const view = await mount(() => h(Root, { ...props, unmountOnExit, position: false, ...listeners }, {
+        default: () => [h(Trigger, null, { default: () => 'Open' }), h(Content, null, { default: family.body })],
       }))
       state.refuse = true
-      view.part('trigger').click()
+      family.open(view)
       await settle()
       assert.equal(view.part('trigger').dataset.state, 'closed')
       assert.equal(events.length, 1)
@@ -117,7 +142,7 @@ for (const family of families) {
 
       state.refuse = false
       events.length = 0
-      view.part('trigger').click()
+      family.open(view)
       await settle()
       assert.equal(view.part('trigger').dataset.state, 'open')
       assert.deepEqual(events.map((event) => event.split(':', 2).join(':')), ['request:true', 'update:true'])
@@ -132,9 +157,9 @@ for (const family of families) {
       state.refuse = false
 
       events.length = 0
-      view.part('close').click()
+      family.close(view)
       await settle()
-      assert.deepEqual(events, ['request:false:close-button', 'update:false', 'afterClose'])
+      assert.deepEqual(events, [`request:false:${family.closeReason}`, 'update:false', 'afterClose'])
       view.dispose()
     }
   })
@@ -142,10 +167,10 @@ for (const family of families) {
   test(`${family.scope}: a controlled root follows only its open prop`, async () => {
     const open = ref(false)
     const { events, listeners } = recorder()
-    const view = await mount(() => h(Root, { open: open.value, position: false, ...listeners }, {
-      default: () => [h(Trigger, null, { default: () => 'Open' }), h(Content)],
+    const view = await mount(() => h(Root, { ...props, open: open.value, position: false, ...listeners }, {
+      default: () => [h(Trigger, null, { default: () => 'Open' }), h(Content, null, { default: family.body })],
     }))
-    view.part('trigger').click()
+    family.open(view)
     await settle()
     assert.equal(view.part('trigger').dataset.state, 'closed')
     assert.deepEqual(events.map((event) => event.split(':', 2).join(':')), ['request:true', 'update:true'])
@@ -159,10 +184,10 @@ for (const family of families) {
     const title = ref(true)
     const description = ref(true)
     const open = ref(false)
-    const view = await mount(() => h(Root, { open: open.value, unmountOnExit: true, position: false }, {
+    const view = await mount(() => h(Root, { ...props, open: open.value, unmountOnExit: true, position: false }, {
       default: () => [
         h(Trigger, null, { default: () => 'Open' }),
-        h(Content, { 'aria-labelledby': 'caller-label' }, { default: () => [
+        h(Content, { 'aria-labelledby': 'caller-label' }, { default: () => family.list ? family.body() : [
           title.value ? h(Title, null, { default: () => 'Title' }) : null,
           description.value ? h(Description, null, { default: () => 'Description' }) : null,
         ] }),
@@ -171,21 +196,24 @@ for (const family of families) {
     const trigger = view.part('trigger')
     assert.equal(trigger.getAttribute('aria-controls'), null, 'closed content is not mounted')
     assert.equal(trigger.getAttribute('aria-expanded'), 'false')
-    assert.equal(trigger.getAttribute('aria-haspopup'), 'dialog')
+    assert.equal(trigger.getAttribute('aria-haspopup'), family.haspopup)
 
     open.value = true
     await settle()
     const content = view.part('content')
     assert.equal(content.dataset.placement, family.placement)
-    assert.equal(trigger.getAttribute('aria-controls'), content.id)
-    assert.equal(content.getAttribute('aria-labelledby'), view.part('title').id)
-    assert.equal(content.getAttribute('aria-describedby'), view.part('description').id)
+    assert.equal(trigger.getAttribute('aria-controls'), family.list ? view.part('list').id : content.id)
+    if (family.list) assert.equal(view.part('list').getAttribute('aria-labelledby'), trigger.id)
+    else {
+      assert.equal(content.getAttribute('aria-labelledby'), view.part('title').id)
+      assert.equal(content.getAttribute('aria-describedby'), view.part('description').id)
 
-    description.value = false
-    title.value = false
-    await settle()
-    assert.equal(content.getAttribute('aria-describedby'), null)
-    assert.equal(content.getAttribute('aria-labelledby'), 'caller-label')
+      description.value = false
+      title.value = false
+      await settle()
+      assert.equal(content.getAttribute('aria-describedby'), null)
+      assert.equal(content.getAttribute('aria-labelledby'), 'caller-label')
+    }
 
     open.value = false
     await settle()
