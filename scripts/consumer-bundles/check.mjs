@@ -102,6 +102,14 @@ export function validateGranularClosures(results) {
         )
       }
     }
+    if (/^(?:dom|vue):\.\/(?:dialog|alert-dialog|drawer):named$/u.test(result.id)) {
+      // Their surfaces are not placed against an element.
+      assert.deepEqual(
+        result.modules.filter((path) => /^@sectile\/dom\/dist\/(?:overlay\/position\/.+|overlay\/positioned-popup|position)\.js$/u.test(path)),
+        [],
+        `${result.bundler}:${result.id}: retained the position engine`,
+      )
+    }
     if (/^(?:dom|vue):\.\/tooltip:named$/u.test(result.id)) {
       // A tooltip takes no focus and is never modal, so its overlay host carries no capability of either.
       assert.deepEqual(

@@ -14,9 +14,9 @@ import {
 import { failResult, okResult, unwrap } from '@sectile/core/result'
 import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import { assertPopupWritable, createDOMPopup, type DOMPopupConnection, type DOMLayerReparentErrorCode, type DOMLayerPresentationListener, type DOMLayerPresentationSubscription } from './overlay/popup/popup.connection.js'
-import { createSwipeGesture, type SwipeGesture, type SwipeThresholds } from './overlay/swipe-gesture.js'
+import { createSwipeGesture, type SwipeGesture, type SwipeSurface, type SwipeThresholds } from './overlay/swipe-gesture.js'
 import { dialogCapabilities } from './overlay/host/dialog-capabilities.js'
-import { edgePlacementStrategy } from './overlay/host/placement-strategy.js'
+import { createEdgePlacement, type EdgePlacement } from './overlay/host/edge-placement.js'
 import type { PopupEventCause, PopupOpenChangeHandler, PopupOpenChangeRequestHandler } from './overlay/popup/popup.connection.js'
 export type { LayerCloseReason, PopupEventCause, PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeHandler, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler } from './overlay/popup/popup.connection.js'
 
@@ -90,11 +90,30 @@ function tryCreateDrawerConnection(options: DrawerOptions): Result<DrawerConnect
   const thresholds = validateSwipeThresholds(options)
   if (!thresholds.ok) return thresholds
   let connection: ManagedDrawer | undefined
+  let snapshot = (): DrawerState => initial.value
+  const painted = options.overlay === undefined ? [options.root] : [options.root, options.overlay]
+  const gestureTarget = options.handle ?? options.root
+  const gesture = createSwipeGesture({
+    // A handle outside the surface receives its own presses.
+    targets: options.root.contains(gestureTarget) ? [options.root] : [gestureTarget, options.root],
+    find: () => connection?.swipeSurface(painted),
+    thresholds: () => connection!.thresholds,
+    protectSelection: true,
+    dismiss: (_surface, event) => connection!.handleEvent('close', { inputMethod: 'pointer', reason: 'swipe', event }),
+    open: () => snapshot().open,
+  })
+  const placement = createEdgePlacement({
+    side: () => snapshot().side,
+    open: () => snapshot().open,
+    painted,
+    swipe: gesture,
+    swipeEnabled: options.swipeToDismiss !== false,
+  })
   const popup = createDOMPopup<DrawerState, DrawerEvent, DrawerCommand>({
     root: options.root,
     ...(options.trigger === undefined ? {} : { trigger: options.trigger }),
     role: 'dialog',
-    placement: edgePlacementStrategy,
+    placement,
     capabilities: dialogCapabilities,
     modal,
     ...(options.label === undefined ? {} : { label: options.label }),
@@ -123,53 +142,42 @@ function tryCreateDrawerConnection(options: DrawerOptions): Result<DrawerConnect
     ...(options.manageVisibility === undefined ? {} : { manageVisibility: options.manageVisibility }),
     retainExit: options.retainExit, layerHost: options.layerHost, reservation: options.reservation,
     onOpenChange: options.onOpenChange,
-    onPresentationSuspend: () => { connection?.suspendResources() },
-    onPresentationResume: () => { connection?.resumeResources() },
     command: (command) => command.type === 'request-initial-focus' ? options.onInitialFocus?.() : options.onFocusRestore?.(),
-    onUpdate: () => { connection?.syncProjection(); options.onUpdate?.() },
+    onUpdate: () => { placement.update!(); options.onUpdate?.() },
   })
   if (!popup.ok) return popup
-  connection = new ManagedDrawer(popup.value, options, thresholds.value)
-  if (!popup.value.getActive()) connection.suspendResources()
+  snapshot = () => popup.value.getSnapshot().state
+  connection = new ManagedDrawer(popup.value, options, thresholds.value, placement, gesture)
   return { ok: true, value: connection }
 }
 
 class ManagedDrawer implements DrawerConnection {
   readonly #popup: DOMPopupConnection<DrawerState, DrawerEvent>
   readonly #options: DrawerOptions
+  readonly #placement: EdgePlacement
   readonly #gesture: SwipeGesture
   #thresholds: SwipeThresholds
   #swipeRequested: boolean
-  #suspended: boolean
   #disabled: boolean
-  #projectedSide: DrawerSide | undefined
   #connected = true
   #configuring = false
-  #wasOpen = false
 
-  public constructor(popup: DOMPopupConnection<DrawerState, DrawerEvent>, options: DrawerOptions, thresholds: SwipeThresholds) {
+  public constructor(popup: DOMPopupConnection<DrawerState, DrawerEvent>, options: DrawerOptions, thresholds: SwipeThresholds, placement: EdgePlacement, gesture: SwipeGesture) {
     this.#popup = popup
     this.#options = options
     this.#thresholds = thresholds
+    this.#placement = placement
+    this.#gesture = gesture
     this.#disabled = options.disabled === true
-    this.#suspended = !popup.getActive()
     this.#swipeRequested = options.swipeToDismiss !== false
-    const gestureTarget = options.handle ?? options.root
-    // A handle outside the surface receives its own presses.
-    this.#gesture = createSwipeGesture({
-      targets: options.root.contains(gestureTarget) ? [options.root] : [gestureTarget, options.root],
-      find: () => {
-        const { open, side } = this.#popup.getSnapshot().state
-        return !open || this.#disabled || !this.#popup.getActive() ? undefined
-          : { surface: options.root, handle: options.handle, painted: this.#projectedElements(), side }
-      },
-      thresholds: () => this.#thresholds,
-      protectSelection: true,
-      dismiss: (_surface, event) => this.handleEvent('close', { inputMethod: 'pointer', reason: 'swipe', event }),
-      open: () => this.#connected && this.#popup.getSnapshot().state.open,
-    })
-    this.#gesture.setEnabled(this.#swipeRequested && !this.#suspended)
-    this.syncProjection()
+  }
+
+  public get thresholds(): SwipeThresholds { return this.#thresholds }
+
+  public swipeSurface(painted: readonly HTMLElement[]): SwipeSurface | undefined {
+    const { open, side } = this.#popup.getSnapshot().state
+    return !open || this.#disabled || !this.#popup.getActive() ? undefined
+      : { surface: this.#options.root, handle: this.#options.handle, painted, side }
   }
 
   public getSnapshot() { return this.#popup.getSnapshot() }
@@ -185,7 +193,8 @@ class ManagedDrawer implements DrawerConnection {
     const result = this.#popup.syncDisabled(disabled)
     if (result.ok) {
       this.#disabled = disabled
-      if (disabled && this.#gesture.pending) this.#gesture.reset(this.#projectedElements())
+      // Reapplying the same enablement drops the press and its movement.
+      if (disabled && this.#gesture.pending) this.#placement.setSwipeEnabled(this.#swipeRequested)
     }
     return result
   }
@@ -209,10 +218,9 @@ class ManagedDrawer implements DrawerConnection {
     try {
       // A callback can throw after Core has committed the direction.
       if (this.#connected && (accepted || (previousSide !== side && this.#popup.getSnapshot().state.side === side))) {
-        this.#gesture.reset(this.#projectedElements())
         this.#thresholds = thresholds.value
         this.#swipeRequested = enabled
-        this.#gesture.setEnabled(enabled && !this.#suspended); this.syncProjection()
+        this.#placement.setSwipeEnabled(enabled)
       }
     } catch (error) { if (!failed) { failed = true; firstError = error } }
     finally { this.#configuring = false }
@@ -221,59 +229,23 @@ class ManagedDrawer implements DrawerConnection {
   }
   public syncControlledValue(open: boolean) {
     const result = this.#popup.syncControlledValue(open)
-    this.syncProjection()
+    this.#placement.update!()
     return result
   }
   public handleEvent(event: DrawerEvent, cause?: PopupEventCause): boolean {
     const handled = this.#popup.handleEvent(event, cause)
-    this.syncProjection()
+    this.#placement.update!()
     return handled
   }
-  public refresh(): void { this.#popup.refresh(); this.syncProjection() }
+  public refresh(): void { this.#popup.refresh(); this.#placement.update!() }
   public prepareMove(): void { this.#popup.prepareMove() }
-  public completeMove(restoreFocus = true): void { this.#popup.completeMove(restoreFocus); if (restoreFocus) this.syncProjection() }
+  public completeMove(restoreFocus = true): void { this.#popup.completeMove(restoreFocus); if (restoreFocus) this.#placement.update!() }
   public suspend(): void { this.#popup.suspend() }
   public resume(): void { this.#popup.resume() }
-  public suspendResources(): void {
-    this.#suspended = true
-    try { this.#gesture.setEnabled(false) } finally { this.#resetSwipe() }
-  }
-  public resumeResources(): void {
-    if (!this.#connected) return
-    this.#suspended = false
-    this.#gesture.setEnabled(this.#swipeRequested)
-    this.syncProjection()
-  }
   public disconnect(): void {
     assertPopupWritable(this.#options.root)
     this.#connected = false
-    this.#gesture.setEnabled(false)
-    this.#resetSwipe()
     this.#popup.disconnect()
-  }
-  public syncProjection(): void {
-    if (!this.#connected || this.#suspended || !this.#popup.getActive()) return
-    const { open, side } = this.#popup.getSnapshot().state
-    if ((open !== this.#wasOpen && (open || this.#gesture.pending)) || side !== this.#projectedSide) this.#gesture.reset(this.#projectedElements())
-    this.#wasOpen = open
-    this.#projectedSide = side
-    const direction = swipeDirection(side)
-    for (const element of this.#projectedElements()) {
-      element.setAttribute('data-side', side)
-      element.setAttribute('data-swipe-direction', direction)
-    }
-  }
-
-  #resetSwipe(): void {
-    this.#gesture.reset(this.#projectedElements())
-    for (const element of this.#projectedElements()) {
-      element.removeAttribute('data-side')
-      element.removeAttribute('data-swipe-direction')
-    }
-  }
-
-  #projectedElements(): readonly HTMLElement[] {
-    return this.#options.overlay === undefined ? [this.#options.root] : [this.#options.root, this.#options.overlay]
   }
 }
 
@@ -284,7 +256,5 @@ function validateSwipeThresholds(options: Pick<DrawerOptions, 'swipeThreshold' |
   if (!Number.isFinite(velocity) || velocity < 0) return { ok: false, error: { class: 'construction', code: 'invalid-swipe-velocity-threshold', message: 'Swipe velocity threshold must be a finite non-negative number.' } }
   return { ok: true, value: Object.freeze({ distance, velocity }) }
 }
-
-function swipeDirection(side: DrawerSide): 'up' | 'right' | 'down' | 'left' { return side === 'top' ? 'up' : side === 'bottom' ? 'down' : side }
 
 export type { DOMLayerReparentErrorCode, DOMLayerPresentationErrorCode, DOMLayerPresentationSnapshot, DOMLayerPresentationListener, DOMLayerPresentationSubscription } from './overlay/popup/popup.connection.js'

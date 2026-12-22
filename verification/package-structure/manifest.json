@@ -3077,6 +3077,7 @@
         "src/overlay/host/capability.contracts.ts": { "role": "overlay-host-contracts", "kind": "owner" },
         "src/overlay/host/overlay-host.ts": { "role": "overlay-host", "kind": "owner" },
         "src/overlay/host/dialog-capabilities.ts": { "role": "overlay-host-capability", "kind": "owner" },
+        "src/overlay/host/edge-placement.ts": { "role": "overlay-host-capability", "kind": "owner" },
         "src/overlay/host/focus-leave.ts": { "role": "overlay-host-capability", "kind": "owner" },
         "src/overlay/host/focus-return.ts": { "role": "overlay-host-capability", "kind": "owner" },
         "src/overlay/host/tab-exit.ts": { "role": "overlay-host-capability", "kind": "owner" },

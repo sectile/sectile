@@ -183,6 +183,16 @@ test('base date picker factories tree-shake period capabilities in both bundlers
   }
 })
 
+test('a dialog or drawer closure with the position engine fails', () => {
+  const host = '@sectile/dom/dist/overlay/host/overlay-host.js'
+  for (const id of ['dom:./dialog:named', 'dom:./alert-dialog:named', 'dom:./drawer:named', 'vue:./dialog:named', 'vue:./alert-dialog:named', 'vue:./drawer:named']) {
+    assert.doesNotThrow(() => validateGranularClosures([fixtureResult(id, 'named', [host], 1)]))
+    for (const module of ['overlay/position/engine', 'overlay/position/position.connection', 'overlay/positioned-popup', 'position']) {
+      assert.throws(() => validateGranularClosures([fixtureResult(id, 'named', [host, `@sectile/dom/dist/${module}.js`], 1)]), /retained the position engine/u)
+    }
+  }
+})
+
 test('a tooltip closure with a modality or focus capability fails', () => {
   const host = '@sectile/dom/dist/overlay/host/overlay-host.js'
   for (const id of ['dom:./tooltip:named', 'vue:./tooltip:named']) {
