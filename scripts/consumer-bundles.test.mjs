@@ -197,7 +197,7 @@ test('a tooltip closure with a modality or focus capability fails', () => {
   const host = '@sectile/dom/dist/overlay/host/overlay-host.js'
   for (const id of ['dom:./tooltip:named', 'vue:./tooltip:named']) {
     assert.doesNotThrow(() => validateGranularClosures([fixtureResult(id, 'named', [host], 1)]))
-    for (const module of ['host/modality', 'host/opening-focus', 'host/focus-return', 'host/dialog-capabilities', 'modal/effects']) {
+    for (const module of ['host/modality', 'host/opening-focus', 'host/focus-return', 'host/anchor-focus', 'host/dialog-capabilities', 'modal/effects']) {
       assert.throws(() => validateGranularClosures([fixtureResult(id, 'named', [host, `@sectile/dom/dist/overlay/${module}.js`], 1)]), /tooltip retained a capability/u)
     }
   }

@@ -32,7 +32,7 @@ export const AlertDialogDescription = parts.Description
 export const AlertDialogClose = parts.Close
 /** An alert dialog is always modal and is not placed against an element. */
 export interface AlertDialogRootProps extends Omit<PopupRootProps,
-  keyof PositionOptions | 'position' | 'anchor' | 'modal' | 'closeOnFocusLeave'> {}
+  keyof PositionOptions | 'position' | 'anchor' | 'whenAnchorHidden' | 'modal' | 'closeOnFocusLeave'> {}
 export type AlertDialogRootSlotProps = PopupRootSlotProps
 export type AlertDialogPartProps = PopupPartProps
 export type AlertDialogPortalProps = PopupPortalProps

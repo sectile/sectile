@@ -1,4 +1,5 @@
 import type { PositionOptions, PositionRect } from '../../position.js'
+import type { AnchorVisibility } from './anchor-measurement.js'
 export { assertPositionOptions, snapshotPositionRect } from './engine.js'
 import {
   createPositionEngine,
@@ -24,6 +25,8 @@ export interface DOMPositionOptions {
   readonly shift?: PositionOptions['shift'] | undefined
   readonly arrowPadding?: PositionOptions['arrowPadding'] | undefined
   readonly hideWhenDetached?: PositionOptions['hideWhenDetached'] | undefined
+  /** Internal; its presence measures the anchor on each update. */
+  readonly onAnchorVisibility?: ((visibility: AnchorVisibility) => void) | undefined
   readonly strategy?: PositionOptions['strategy'] | undefined
   readonly tracking?: PositionOptions['tracking'] | undefined
 }

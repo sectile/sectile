@@ -1,5 +1,6 @@
 import { boundRects, isFiniteRect, rectContainsPoint, type Rect } from '@sectile/core/geometry'
 import { isEventInside } from '../interact-outside.js'
+import { focusIsVisible } from './focus.js'
 import type { PopupFocusHoverBinding, PopupFocusHoverHooks } from './popup/popup.connection.js'
 
 declare const tooltipGroupBrand: unique symbol
@@ -11,9 +12,6 @@ interface GroupState { readonly skipDelay: number; open: number; until: number; 
 const groups = new WeakMap<TooltipGroup, GroupState>()
 /** At most one pointer-opened tooltip per document; a neighboring trigger can lie inside its hover corridor. */
 const pointerTooltips = new WeakMap<object, TooltipMember>()
-function focusVisible(element: Element): boolean {
-  try { return typeof element.matches !== 'function' || element.matches(':focus-visible') } catch { return true }
-}
 function delayValue(value: number | undefined, fallback: number): number {
   const delay = value ?? fallback
   if (!Number.isFinite(delay) || delay < 0 || delay > 2_147_483_647) throw new RangeError('Tooltip delay must be finite milliseconds within the native timer range.')
@@ -109,7 +107,7 @@ export function connectTooltipInteraction(options: TooltipTimingOptions & { read
   const focus = (event: Event): void => {
     if (!active) return; cancelPending()
     // Pressing a trigger focuses it without a visible focus; that dismisses rather than opens.
-    if (trigger !== undefined && !focusVisible(trigger)) { focused = false; closeNow('pointer', event); return }
+    if (trigger !== undefined && !focusIsVisible(trigger)) { focused = false; closeNow('pointer', event); return }
     focused = true; request(true, 'keyboard', event)
   }
   const click = (event: MouseEvent): void => { if (active && event.detail > 0) closeNow('pointer', event) }

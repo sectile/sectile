@@ -5,7 +5,7 @@ import type { Result } from '@sectile/core'
 import { applyTooltipEvent, tryCreateTooltipState, type TooltipCommand, type TooltipEvent, type TooltipState } from '@sectile/core/tooltip'
 import type { PositionAlign, PositionSide } from './position.js'
 import { createAnchoredPlacement, snapshotPositionRect, type AnchoredOptions } from './overlay/host/anchored-placement.js'
-export type { AnchoredOptions, PopupPositionOptions } from './overlay/host/anchored-placement.js'
+export type { AnchoredOptions, AnchoredPositionOptions, AnchorHiddenPolicy, PopupPositionOptions } from './overlay/host/anchored-placement.js'
 import { createDOMPopup, readPopupOpen, type DOMPopupConnection, type PopupBehaviorOptions, type PopupBehaviorErrorCode, type PopupDismissalOptions as BaseDismissalOptions } from './overlay/popup/popup.connection.js'
 import { connectTooltipInteraction } from './overlay/tooltip-interaction.js'
 import type { TooltipTimingOptions } from './overlay/tooltip-interaction.js'
@@ -61,7 +61,7 @@ export function tryCreateTooltip(o: TooltipOptions): Result<FacadeConnection<Too
 function tryCreateTooltipConnection(o: TooltipOptions): Result<TooltipConnection> {
   if (o.anchorRect !== undefined) o = { ...o, anchorRect: snapshotPositionRect(o.anchorRect)! }
   let snapshot: (() => boolean) | undefined
-  const placement = createAnchoredPlacement({ root: o.root, trigger: o.trigger, open: () => snapshot?.() === true }, o)
+  const placement = createAnchoredPlacement({ root: o.root, trigger: o.trigger, open: () => snapshot?.() === true, whenAnchorHidden: 'close' }, o)
   const popup = createDOMPopup<TooltipState, TooltipEvent, TooltipCommand>({
     root: o.root,
     trigger: o.trigger,

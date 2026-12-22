@@ -42,7 +42,7 @@ export const DrawerClose = parts.Close
 export type DrawerOpenChangeHandler = PopupFactoryOptions['onOpenChange']
 export type DrawerOpenChangeRequestHandler = PopupOpenChangeRequestHandler
 export type DrawerRootProps = Omit<PopupRootProps,
-  keyof PositionOptions | 'position' | 'anchor' | 'open' | 'defaultOpen' | 'unmountOnExit'> & {
+  keyof PositionOptions | 'position' | 'anchor' | 'whenAnchorHidden' | 'open' | 'defaultOpen' | 'unmountOnExit'> & {
   readonly side?: DrawerSide
   readonly swipeToDismiss?: boolean
   readonly swipeThreshold?: number

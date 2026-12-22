@@ -10,10 +10,11 @@ The popup reports the resolved `data-side` and `data-align`, so collision flips 
 - `sideOffset` controls the gap from the anchor.
 - `collisionBoundary` and `collisionPadding` define the space available for collision handling.
 - `avoidCollisions` supplies the default for both `flip` and `shift`. Each explicit policy overrides that default independently.
-- `arrowPadding` keeps the arrow away from content edges. It is never less than the popup's corner radius, so the arrow stays on a straight edge. When the arrow can no longer point at the anchor, it carries `data-off-anchor="true"`; style that state to hide it. Use `hideWhenDetached` to hide the whole popup once the anchor is out of view.
+- `arrowPadding` keeps the arrow away from content edges. It is never less than the popup's corner radius, so the arrow stays on a straight edge. When the arrow can no longer point at the anchor, it carries `data-off-anchor="true"`; style that state to hide it.
 - `strategy` selects `absolute` or `fixed` positioning.
 - `tracking` uses event-driven updates by default or continuous animation-frame tracking when required.
-- `hideWhenDetached` hides content when its element anchor is hidden or fully clipped.
+- `whenAnchorHidden` decides what Popover and Tooltip do once their anchor cannot be seen: `keep` leaves them in place, `hide` hides them until it returns and `close` asks to close. Popover defaults to `hide` and Tooltip to `close`. A modal popover, a popover holding visible keyboard or text focus, and one with a modal opened from it stay shown. Only `keep` can take the native CSS anchor route.
+- `hideWhenDetached` hides content on Select, Combobox, Cascade Select, menus and pickers when their element anchor is hidden or fully clipped.
 - `position=false` disables the engine and leaves placement to normal application layout.
 
 The same contract applies to Popover, Tooltip, Select, Combobox, Cascade Select, Menu Button, and date picker roots. Menu submenus use the same engine with their parent item as the anchor.

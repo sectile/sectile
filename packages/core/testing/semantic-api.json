@@ -10,7 +10,7 @@
     "errorRemoved": "breaking"
   },
   "baseline": {
-    "publicSignatureFingerprint": "952a7f1e7a901ee03105a5f04e48b72243352e985b6f323cc6d4c157098ccf39",
+    "publicSignatureFingerprint": "db2354173046856b7c5667e7f8416f8f84f60b2d6f40832ffdc3ef127c19565b",
     "subpaths": [
       ".",
       "./accordion",
@@ -564,7 +564,7 @@
     }
   ],
   "acceptance": {
-    "classification": "breaking",
-    "reason": "The swipe error codes drop the drawer name, because one gesture serves drawer, sheet and toast. Overlay redesign accepts no compatibility layer."
+    "classification": "minor",
+    "reason": "Add isLayerHidden, which answers whether a layer is hidden itself or through an ancestor."
   }
 }

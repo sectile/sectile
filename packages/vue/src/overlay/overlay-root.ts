@@ -16,7 +16,8 @@ import {
 import type { TooltipGroup } from '@sectile/dom/tooltip'
 import type { PopoverHover } from '@sectile/dom/popover'
 import { positionSources, readPositionOptions, type ResolvedPositionProps } from '../internal/position-options.js'
-import type { PopupAnchorPositionedHandler, PositionOptions, PositionStrategy } from '@sectile/dom/position'
+import type { PopupAnchorPositionedHandler, PositionStrategy } from '@sectile/dom/position'
+import type { AnchoredPositionOptions, AnchorHiddenPolicy } from '@sectile/dom/popover'
 import { requestOpenChange } from '@sectile/dom/dialog'
 import type { DOMLayerPresentationSnapshot, DOMLayerPresentationListener, DOMLayerPresentationSubscription, DOMLayerReparentErrorCode } from '@sectile/dom/dialog'
 import type { PopupBehaviorErrorCode, PopupBehaviorOptions, PopupDismissalOptions } from '@sectile/dom/dialog'
@@ -56,7 +57,7 @@ export interface PopupConnection {
   disconnect(): void
 }
 
-export interface PopupFactoryOptions extends PositionOptions {
+export interface PopupFactoryOptions extends AnchoredPositionOptions {
   readonly openDelay?: number
   readonly closeDelay?: number
   readonly group?: TooltipGroup
@@ -120,6 +121,7 @@ type PositionKey = keyof ResolvedPositionProps
 /** Position props may be unset, except the ones the behavior reads as values. */
 export type OverlayRootProps = { readonly [Key in Exclude<PositionKey, 'position' | 'side' | 'strategy'>]?: ResolvedPositionProps[Key] | undefined } & {
   readonly position: boolean
+  readonly whenAnchorHidden?: AnchorHiddenPolicy | undefined
   readonly side: ResolvedPositionProps['side']
   readonly strategy: PositionStrategy
   readonly openDelay: number
@@ -217,6 +219,10 @@ export function useOverlayRoot(config: PopupComponentConfig, props: OverlayRootP
   const handle = shallowRef<HTMLElement>()
   const content = shallowRef<HTMLElement>()
   const connection = shallowRef<PopupConnection>()
+  const readAnchoredOptions = (): AnchoredPositionOptions & { readonly position?: boolean } => {
+    const options = readPositionOptions(props)
+    return props.whenAnchorHidden === undefined ? options : { ...options, whenAnchorHidden: props.whenAnchorHidden }
+  }
   providePortalMove(() => connection.value)
   const hostAvailability = useHostActive()
   const parentLayer = useHostLayerParent()
@@ -389,7 +395,7 @@ export function useOverlayRoot(config: PopupComponentConfig, props: OverlayRootP
       ...(props.interactOutsideExclusions === undefined ? {} : { interactOutsideExclusions: props.interactOutsideExclusions }),
       side: props.side,
       ...(config.positioned === true ? {
-        ...readPositionOptions(props),
+        ...readAnchoredOptions(),
         onAnchorPositioned: (anchor: HTMLElement) => { emit('anchorPositioned', anchor) },
       } : {}),
       swipeToDismiss: props.swipeToDismiss,
@@ -437,16 +443,30 @@ export function useOverlayRoot(config: PopupComponentConfig, props: OverlayRootP
     if (config.positioned !== true || !current?.syncPosition) return false
     current.syncPosition({
       anchor: props.anchor ?? anchor.value ?? null,
-      ...readPositionOptions(props), arrowPadding: props.arrowPadding,
+      ...readAnchoredOptions(), arrowPadding: props.arrowPadding,
     })
     return true
   }
+  // An anchor that unmounted stays connected so the open popup can answer for its removal.
+  let droppedAnchor = false
+  watch(localOpen, (open) => {
+    if (open || !droppedAnchor) return
+    droppedAnchor = false
+    scheduleConnect()
+  }, { flush: 'post' })
   const registerElement = (part: OverlayElementPart, element?: HTMLElement): void => {
     const target = elements[part]
     if (target.value === element) return
     target.value = element
     if (part === 'anchor' && props.anchor != null) return
     if (!availability.value) { inactiveRefsChanged = true; return }
+    if (element === undefined && (part === 'anchor' || part === 'trigger') && config.positioned === true && localOpen.value
+      && connection.value !== undefined && (props.anchor ?? anchor.value ?? trigger.value) === undefined) {
+      droppedAnchor = true
+      connection.value.refresh()
+      return
+    }
+    if (element !== undefined) droppedAnchor = false
     if (part === 'anchor' && syncPosition()) return
     if (presentation.value?.phase === 'exiting' && !localOpen.value) { reconnectPending = true; return }
     if (content.value === undefined) disconnect()
@@ -557,7 +577,7 @@ export function useOverlayRoot(config: PopupComponentConfig, props: OverlayRootP
   })
   watch([
     () => props.anchor,
-    ...positionSources(props), () => props.arrowPadding,
+    ...positionSources(props), () => props.arrowPadding, () => props.whenAnchorHidden,
   ], syncPosition, { flush: 'post' })
   watch([() => props.closeOnEscape, () => props.closeOnInteractOutside, () => props.closeOnFocusLeave], () => {
     const current = connection.value

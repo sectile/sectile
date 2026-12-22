@@ -20,6 +20,11 @@ let libraryMoves = 0
 /** True while the library itself moves the focus; such a move is not the user leaving. */
 export function isLibraryFocus(): boolean { return libraryMoves !== 0 }
 
+/** An element that cannot say is treated as visibly focused. */
+export function focusIsVisible(element: Element): boolean {
+  try { return typeof element.matches !== 'function' || element.matches(':focus-visible') } catch { return true }
+}
+
 export function focusElement(element: HTMLElement | undefined): void {
   libraryMoves++
   try { element?.focus?.({ preventScroll: true }) }

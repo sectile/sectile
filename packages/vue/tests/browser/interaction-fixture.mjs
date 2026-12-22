@@ -450,7 +450,7 @@ window.sectileProbe = {
         clip.append(root); root.showPopover()
         const popup = createPopover({ root, anchor, side: 'bottom', align: 'center', strategy, sideOffset: 8,
           flip: mode !== 'native', shift: mode !== 'native', tracking: mode === 'frame' ? 'animation-frame' : 'events',
-          defaultOpen: true, autoFocus: false, label: 'Top-layer probe' })
+          whenAnchorHidden: 'keep', defaultOpen: true, autoFocus: false, label: 'Top-layer probe' })
         const sample = async () => {
           await frames()
           const a = anchor.getBoundingClientRect(), r = root.getBoundingClientRect()
@@ -481,7 +481,8 @@ window.sectileProbe = {
           for (const root of roots) root.style.cssText = 'width:180px;height:100px;'
           document.body.append(anchor, ...roots)
           const a = anchor.getBoundingClientRect()
-          const options = { anchor, side, align, strategy, sideOffset: 8, flip: false, shift: false, defaultOpen: true, autoFocus: false, label: 'Placement probe' }
+          // Only a surface that keeps an unseen anchor can take the CSS route.
+          const options = { anchor, side, align, strategy, sideOffset: 8, flip: false, shift: false, whenAnchorHidden: 'keep', defaultOpen: true, autoFocus: false, label: 'Placement probe' }
           const native = createPopover({ ...options, root: roots[0] })
           const javascript = createPopover({ ...options, root: roots[1], anchorRect: { x: a.x, y: a.y, width: a.width, height: a.height } })
           try {
@@ -497,7 +498,7 @@ window.sectileProbe = {
       root.style.cssText = 'width:180px;height:500px;max-height:var(--sectile-position-available-height);overflow:auto;'
       document.body.append(anchor, root)
       const popup = createPopover({ root, anchor, side: 'bottom', align: 'start', strategy: 'fixed', avoidCollisions: false,
-        defaultOpen: true, autoFocus: false, label: 'Size probe' })
+        whenAnchorHidden: 'keep', defaultOpen: true, autoFocus: false, label: 'Size probe' })
       let size
       try { await frames(); size = { route: root.dataset.positionRoute, height: root.getBoundingClientRect().height,
         expected: Math.max(0, innerHeight - anchor.getBoundingClientRect().bottom - 16) } }
@@ -509,7 +510,7 @@ window.sectileProbe = {
       track.style.cssText = 'width:800px;height:60px;'; button.style.cssText = 'margin-left:200px;width:60px;height:40px;'
       panel.style.cssText = 'width:180px;height:100px;'; track.append(button); scroller.append(track); document.body.append(scroller, panel)
       const portaled = createPopover({ root: panel, anchor: button, side: 'bottom', align: 'start', strategy: 'fixed', avoidCollisions: false,
-        defaultOpen: true, autoFocus: false, label: 'Scroll probe' })
+        whenAnchorHidden: 'keep', defaultOpen: true, autoFocus: false, label: 'Scroll probe' })
       let scroll
       try { await frames(); const before = button.getBoundingClientRect().x
         scroller.scrollLeft = 80; await frames(); scroll = { delta: before - button.getBoundingClientRect().x,
@@ -517,6 +518,55 @@ window.sectileProbe = {
       finally { portaled.disconnect(); scroller.remove(); panel.remove() }
       return { rows, size, scroll }
     } finally { document.documentElement.dir = previousDirection }
+  },
+  async anchorHidden() {
+    reset()
+    const frames = async () => { for (let index = 0; index < 4; index++) await new Promise(requestAnimationFrame) }
+    const spacer = document.createElement('div'), scroller = document.createElement('div'), track = document.createElement('div')
+    const anchor = document.createElement('button'), outside = document.createElement('button')
+    spacer.style.cssText = 'position:absolute;left:0;top:0;width:1px;height:3000px;'
+    scroller.style.cssText = 'position:absolute;left:100px;top:100px;width:200px;height:100px;overflow:auto;'
+    track.style.cssText = 'width:100px;height:600px;'; anchor.style.cssText = 'margin-top:20px;width:60px;height:30px;'
+    track.append(anchor); scroller.append(track); outside.style.cssText = 'position:fixed;right:10px;bottom:10px;'
+    document.body.append(spacer, scroller, outside)
+    const changes = {
+      page: [() => scrollTo(0, 600), () => scrollTo(0, 0)],
+      scroller: [() => { scroller.scrollTop = 300 }, () => { scroller.scrollTop = 0 }],
+      display: [() => { track.style.display = 'none' }, () => { track.style.display = '' }],
+      visibility: [() => { track.style.visibility = 'hidden' }, () => { track.style.visibility = '' }],
+    }
+    const rows = []
+    try {
+      for (const [name, [away, back]] of Object.entries(changes)) {
+        const root = document.createElement('div')
+        root.style.cssText = 'width:160px;height:60px;'
+        root.append(document.createElement('input'))
+        document.body.append(root)
+        const popup = createPopover({ root, anchor, strategy: 'fixed', defaultOpen: true, autoFocus: false, label: 'Anchor probe' })
+        const sample = () => ({ open: popup.getSnapshot().state.open, visibility: getComputedStyle(root).visibility, inert: root.inert })
+        try {
+          await frames()
+          const before = sample()
+          away(); await frames()
+          const gone = sample()
+          back(); await frames()
+          rows.push({ name, before, gone, back: sample() })
+        } finally { back(); popup.destroy(); root.remove() }
+      }
+      const root = document.createElement('div'), input = document.createElement('input')
+      root.style.cssText = 'width:160px;height:60px;'; root.append(input); document.body.append(root)
+      const popup = createPopover({ root, anchor, strategy: 'fixed', defaultOpen: true, autoFocus: false, label: 'Focus probe' })
+      let focused, removed
+      try {
+        await frames(); input.focus(); scrollTo(0, 600); await frames()
+        focused = { visibility: getComputedStyle(root).visibility, held: document.activeElement === input }
+        outside.focus(); await frames()
+        const left = getComputedStyle(root).visibility
+        scrollTo(0, 0); await frames(); anchor.remove(); await frames()
+        removed = { left, open: popup.getSnapshot().state.open }
+      } finally { scrollTo(0, 0); popup.destroy(); root.remove() }
+      return { rows, focused, removed }
+    } finally { spacer.remove(); scroller.remove(); outside.remove(); scrollTo(0, 0) }
   },
   async anchorRetargeting(kind, initialTracking) {
     reset()
@@ -534,7 +584,7 @@ window.sectileProbe = {
     const frame = () => new Promise(requestAnimationFrame)
     const place = async () => { await frame(); await frame(); await frame() }
     app = createApp({ render: () => h(Root, {
-      open: open.value, anchor: anchor.value, tracking: tracking.value, autoFocus: false,
+      open: open.value, anchor: anchor.value, tracking: tracking.value, autoFocus: false, whenAnchorHidden: 'keep',
       avoidCollisions: false, strategy: 'fixed', side: 'bottom', align: 'start',
       onAnchorPositioned: target => positioned.push({ target: targets.indexOf(target), x: content().getBoundingClientRect().x }),
     }, { default: () => h(Content, { 'data-retarget-panel': '', style: { width: wide.value ? '240px' : '150px', height: '40px' } },

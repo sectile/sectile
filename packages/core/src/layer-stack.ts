@@ -340,6 +340,11 @@ export function getInteractiveLayerIDs<ID extends StableID>(
   return Object.freeze(visible.map((layer) => layer.id))
 }
 
+/** Whether a layer is hidden, itself or through an ancestor. */
+export function isLayerHidden<ID extends StableID>(state: LayerStackState<ID>, id: ID): boolean {
+  return getVisibility(state).hidden.has(id)
+}
+
 interface LayerVisibility {
   /** Index of the topmost visible layer, or -1. */
   readonly top: number

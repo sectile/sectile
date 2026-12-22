@@ -544,6 +544,7 @@
         "createLayerStackState",
         "getInteractiveLayerIDs",
         "getTopLayer",
+        "isLayerHidden",
         "tryCreateLayerPresentationState",
         "tryCreateLayerStackState"
       ],

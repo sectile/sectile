@@ -253,7 +253,7 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
 
   protected readOpen(): boolean { return this.#options.read(this.#runtime.getSnapshot().state) }
   protected revision(): number { return this.#runtime.getSnapshot().revision }
-  protected requestClose(reason: DOMLayerDismissReason, input: globalThis.Event | undefined): boolean {
+  protected requestClose(reason: DOMLayerDismissReason | 'anchor-hidden', input: globalThis.Event | undefined): boolean {
     // A refused request still consumes its input.
     const inputMethod = reason === 'escape' || input?.type === 'keydown' ? 'keyboard' : reason === 'interact-outside' ? 'pointer' : 'programmatic'
     return this.#request(this.#options.close, { inputMethod, reason, event: input }) !== false
@@ -355,6 +355,7 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
       return failResult('construction', 'dom.popup-options-invalid', 'Popup behavior requires complete boolean flags, valid native labels and its role-owned modality/focus contract.')
     }
     const { dismissOnEscape, dismissOnInteractOutside, dismissOnFocusLeave } = this.policy
+    const modalChanged = next.modal !== this.#behavior.modal
     const result = this.configure({ mode: role === 'tooltip' ? 'tooltip' : next.modal ? 'modal' : 'non-modal', dismissOnEscape, dismissOnInteractOutside, dismissOnFocusLeave } as LayerPolicy)
     if (!result.ok) return result
     const previous = this.#behavior
@@ -369,6 +370,8 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
       else if (previous[key] !== undefined) root.removeAttribute(attribute)
     }
     this.capabilities.modality?.update(previous)
+    // A modal surface is not hidden with its anchor, so the change asks again.
+    if (modalChanged && this.readOpen()) this.#options.placement?.reconcile?.()
     return result
   }
   public syncDisabled(disabled: boolean): Result<void> {

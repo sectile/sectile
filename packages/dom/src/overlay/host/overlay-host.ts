@@ -78,7 +78,7 @@ export abstract class OverlayHost {
   protected abstract readOpen(): boolean
   protected abstract revision(): number
   /** Ask to close for a layer input; true when the family took the request, which includes refusing it. */
-  protected abstract requestClose(reason: DOMLayerDismissReason, input: Event | undefined): boolean
+  protected abstract requestClose(reason: DOMLayerDismissReason | 'anchor-hidden', input: Event | undefined): boolean
   /** A closed ancestor retired this layer. */
   protected abstract ancestorClosed(): void
   /** Outside presses on these count as inside. */
@@ -145,7 +145,11 @@ export abstract class OverlayHost {
     trigger?.addEventListener('keydown', this.#keydown)
     this.capabilities.modality?.bind()
     this.capabilities.tabExit?.bind()
-    placement.connect?.(surface)
+    placement.connect?.({
+      surface, layers: this.layers, layerID: this.layerID,
+      setHidden: (hidden) => { this.#setLayerHidden(hidden) },
+      requestClose: (reason) => { this.requestClose(reason, undefined) },
+    })
     this.bindFamily()
     this.syncOutside()
   }
@@ -267,9 +271,17 @@ export abstract class OverlayHost {
   protected configure(next: LayerPolicy): Result<void> {
     this.layers.assertWritable()
     const layer = this.#registration.layer
+    // Hiding belongs to the placement; a family policy says nothing about it.
+    const hidden = next.hidden ?? layer.hidden === true
     if (layer.mode === next.mode && layer.dismissOnEscape === next.dismissOnEscape && layer.dismissOnInteractOutside === next.dismissOnInteractOutside
-      && layer.dismissOnFocusLeave === next.dismissOnFocusLeave) return okResult(undefined)
-    return this.layers.configure(this.layerID, next, () => { Object.assign(layer, next) })
+      && layer.dismissOnFocusLeave === next.dismissOnFocusLeave && (layer.hidden === true) === hidden) return okResult(undefined)
+    const policy = { ...next, hidden }
+    return this.layers.configure(this.layerID, policy, () => { Object.assign(layer, policy) })
+  }
+
+  #setLayerHidden(hidden: boolean): void {
+    const result = this.configure({ ...this.policy, hidden })
+    if (!result.ok) throw new SectileResultError(result.error)
   }
 
   public suspend(): void {

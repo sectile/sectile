@@ -5,7 +5,8 @@ import type { Result } from '@sectile/core'
 import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import type { PositionAlign, PositionSide } from './position.js'
 import { createAnchoredPlacement, snapshotPositionRect, type AnchoredOptions } from './overlay/host/anchored-placement.js'
-export type { AnchoredOptions, PopupPositionOptions } from './overlay/host/anchored-placement.js'
+export type { AnchoredOptions, AnchoredPositionOptions, AnchorHiddenPolicy, PopupPositionOptions } from './overlay/host/anchored-placement.js'
+import { createAnchorFocus } from './overlay/host/anchor-focus.js'
 import { createDOMPopup, readPopupOpen, type DOMPopupConnection } from './overlay/popup/popup.connection.js'
 import type { PopupOpenChangeHandler, PopupOpenChangeRequestHandler } from './overlay/popup/popup.connection.js'
 import { dialogCapabilities } from './overlay/host/dialog-capabilities.js'
@@ -83,6 +84,8 @@ function tryCreatePopoverConnection(options: PopoverOptions): Result<PopoverConn
     root: options.root,
     trigger: options.trigger,
     open: () => snapshot?.() === true,
+    whenAnchorHidden: 'hide',
+    focus: createAnchorFocus,
   }, options)
   const modal = options.modal ?? false
   const popup = createDOMPopup<PopoverState, PopoverEvent, PopoverCommand>({

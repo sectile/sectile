@@ -2336,11 +2336,15 @@
           ]
         },
         "overlay-anchored-placement": {
-          "reason": "The anchored placement strategy: it owns the position engine connection of one host.",
+          "reason": "The anchored placement strategy: it owns the position engine connection of one host and what follows from its anchor being unseen.",
           "allows": [
             "positioning",
             "overlay-position-connection",
+            "overlay-position-engine",
             "overlay-popup",
+            "overlay-modal",
+            "overlay-anchored-placement",
+            "overlay-host-capability",
             "overlay-host-contracts"
           ]
         },
@@ -2370,6 +2374,7 @@
           "reason": "Public overlay and menu profile entrypoints composing lower overlay infrastructure.",
           "allows": [
             "foundation",
+            "overlay-focus",
             "overlays",
             "positioning",
             "overlay-interact",
@@ -3088,6 +3093,9 @@
         "src/overlay/host/overlay-host.ts": { "role": "overlay-host", "kind": "owner" },
         "src/overlay/host/dialog-capabilities.ts": { "role": "overlay-host-capability", "kind": "owner" },
         "src/overlay/host/edge-placement.ts": { "role": "overlay-host-capability", "kind": "owner" },
+        "src/overlay/host/anchor-focus.ts": { "role": "overlay-host-capability", "kind": "owner" },
+        "src/overlay/host/anchor-hiding.ts": { "role": "overlay-anchored-placement", "kind": "owner" },
+        "src/overlay/host/anchor-visibility.ts": { "role": "overlay-anchored-placement", "kind": "owner" },
         "src/overlay/host/anchored-placement.ts": { "role": "overlay-anchored-placement", "kind": "owner" },
         "src/overlay/host/focus-leave.ts": { "role": "overlay-host-capability", "kind": "owner" },
         "src/overlay/host/focus-return.ts": { "role": "overlay-host-capability", "kind": "owner" },

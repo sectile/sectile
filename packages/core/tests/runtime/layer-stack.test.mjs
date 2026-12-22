@@ -8,6 +8,7 @@ import {
   createLayerStackState,
   getInteractiveLayerIDs,
   getTopLayer,
+  isLayerHidden,
   tryCreateLayerStackState,
   tryCreateLayerPresentationState,
 } from '../../.verification-dist/layer-stack.js'
@@ -489,6 +490,7 @@ test('a hidden layer and its descendants pass dismissal to the next visible laye
   ])
   assert.equal(getTopLayer(state).id, 'popover')
   assert.deepEqual(getInteractiveLayerIDs(state), ['dialog', 'popover'])
+  assert.deepEqual(state.layers.map(layer => isLayerHidden(state, layer.id)), [false, false, true, true])
   for (const reason of ['escape', 'interact-outside']) {
     const result = applyLayerStackEvent(createLayerStackState([
       { id: 'under', dismissOnEscape: true, dismissOnInteractOutside: true },

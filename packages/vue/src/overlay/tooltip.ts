@@ -70,7 +70,7 @@ export interface TooltipRootProps extends TooltipTimingOptions {
   readonly collisionPadding?: PopupRootProps['collisionPadding']; readonly collisionBoundary?: PopupRootProps['collisionBoundary']
   readonly avoidCollisions?: PopupRootProps['avoidCollisions']; readonly arrowPadding?: PopupRootProps['arrowPadding']
   readonly flip?: PopupRootProps['flip']; readonly shift?: PopupRootProps['shift']
-  readonly hideWhenDetached?: PopupRootProps['hideWhenDetached']; readonly strategy?: PopupRootProps['strategy']
+  readonly whenAnchorHidden?: PopupRootProps['whenAnchorHidden']; readonly strategy?: PopupRootProps['strategy']
   readonly tracking?: PopupRootProps['tracking']; readonly unmountOnExit?: PopupRootProps['unmountOnExit']
 }
 export type TooltipRootSlotProps = PopupRootSlotProps

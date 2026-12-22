@@ -1,4 +1,5 @@
 import { isEventInside } from '../interact-outside.js'
+import { focusIsVisible } from './focus.js'
 import { popoverHoverTiming, type PopoverHover } from './popover-hover.js'
 import { requestOpenChange, type PopupOpenChangeRequestHandler } from './open-change.js'
 
@@ -63,10 +64,6 @@ function delayValue(value: number | undefined): number {
 
 function available(element: HTMLElement): boolean {
   return element.isConnected && element.closest('[hidden], [inert]') === null && !element.matches(':disabled, [aria-disabled="true"]')
-}
-
-function focusVisible(element: HTMLElement): boolean {
-  try { return element.matches(':focus-visible') } catch { return true }
 }
 
 function tokens(value: string | null): string[] { return (value ?? '').split(/[\t\n\f\r ]+/u).filter(Boolean) }
@@ -196,7 +193,7 @@ export function createPopupTriggerGroup<Value>(options: PopupTriggerGroupOptions
       ['focus', ((event: FocusEvent) => {
         const current = binding()
         // A press focuses without a visible focus; that dismisses rather than opens.
-        if (event.currentTarget !== current.element || !focusVisible(current.element)) return
+        if (event.currentTarget !== current.element || !focusIsVisible(current.element)) return
         cancel()
         if (activate(current, 'keyboard', event)) focused = current.element
       }) as EventListener],

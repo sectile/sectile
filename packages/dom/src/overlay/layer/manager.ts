@@ -4,6 +4,7 @@ import {
   createLayerStackState,
   applyLayerStackEvent,
   getTopLayer,
+  type LayerStackState,
   getInteractiveLayerIDs,
   type LayerDismissReason,
   type LayerInput,
@@ -121,6 +122,7 @@ export interface DOMLayerManager {
   ownsOutsidePointer(id: string, event: Event): boolean
   guardsOutsidePointerFocus(id: string, event: PointerEvent): boolean
   getOrder(id: string): number | null
+  getStack(): LayerStackState<string>
   /** Painted elements of every open or exiting layer opened from this one, at any depth. */
   getDescendantElements(id: string): readonly HTMLElement[]
   /** Called after each committed stack change has finished its closures. */
@@ -627,6 +629,8 @@ class ManagedDOMLayers implements DOMLayerManager {
   }
 
   public getGeneration(id: string): number | undefined { return this.#generations.get(id) }
+
+  public getStack(): LayerStackState<string> { return this.#state.stack }
 
   public getDescendantElements(id: string): readonly HTMLElement[] {
     const parents = new Map(this.#state.stack.layers.map(layer => [this.#generations.get(layer.id), layer.parentID]))

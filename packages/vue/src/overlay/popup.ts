@@ -19,8 +19,10 @@ import {
 import type { TooltipGroup } from '@sectile/dom/tooltip'
 import type { PopoverHover } from '@sectile/dom/popover'
 import { positionProps } from '../internal/position-options.js'
-import type { PositionOptions } from '@sectile/dom/position'
+import type { AnchoredPositionOptions, AnchorHiddenPolicy } from '@sectile/dom/popover'
 import type { DOMLayerPresentationSnapshot } from '@sectile/dom/dialog'
+// Positioned popups say what happens to an unseen anchor instead.
+const { hideWhenDetached: _, ...popupPositionProps } = positionProps
 import type {
   LayerCloseReason, PopupInputMethod, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler,
 } from '@sectile/dom/dialog'
@@ -44,7 +46,7 @@ export interface PopupRootExpose {
    */
   requestClose(reason?: LayerCloseReason): void
 }
-export interface PopupRootProps extends PositionOptions {
+export interface PopupRootProps extends AnchoredPositionOptions {
   /** Positioned roots prefer this element over a rendered Anchor or Trigger. */
   readonly anchor?: HTMLElement | null
   readonly open?: boolean
@@ -135,7 +137,9 @@ export function createPopupComponents(config: PopupComponentConfig): PopupCompon
       closeOnInteractOutside: { type: Boolean, default: config.closeOnInteractOutside ?? false },
       closeOnFocusLeave: { type: Boolean, default: false },
       interactOutsideExclusions: { type: Array as PropType<readonly HTMLElement[]>, default: undefined },
-      ...positionProps,
+      ...popupPositionProps,
+      // Unset follows the family.
+      whenAnchorHidden: { type: String as PropType<AnchorHiddenPolicy>, default: undefined },
       side: { ...positionProps.side, default: config.defaultSide ?? 'bottom' },
       swipeToDismiss: { type: Boolean, default: true },
       swipeThreshold: { type: Number, default: 80 },

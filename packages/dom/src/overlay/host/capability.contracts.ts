@@ -18,13 +18,23 @@ export interface OverlayPlacementStrategy {
   /** Validates options before the host admits anything. */
   prepare?(): Result<void>
   /** Acquires resources for a presented surface. */
-  connect?(surface: HTMLElement): void
+  connect?(host: OverlayPlacementHost): void
   /** Reconciles geometry of an open surface, before its opening focus moves. */
   update?(): void
   /** Follows an explicit refresh, a completed portal move and a finished exit, open or not. */
   reconcile?(): void
   /** Releases everything `connect` acquired. */
   disconnect?(): void
+}
+
+/** What a placement may ask of the overlay that holds it. */
+export interface OverlayPlacementHost {
+  readonly surface: HTMLElement
+  readonly layers: DOMLayerManager
+  readonly layerID: string
+  /** A hidden layer keeps its place but takes no dismissal or interaction. */
+  setHidden(hidden: boolean): void
+  requestClose(reason: 'anchor-hidden'): void
 }
 
 export interface OverlayModalBehavior {

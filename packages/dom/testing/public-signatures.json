@@ -383,7 +383,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "4d6ef9f54feeb4d12d01805fce0e10cd94e8c41da4d498f1f10e2854365ae9ed",
+  "fingerprint": "aac3f2d56b9ddad15fc1669a5a609358698ed18c0275c7a2c5f2d3d2470f5887",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -606,12 +606,20 @@
       "sha256": "30470945dddce3e2e8924fcc64031cf475f90740c18360d94bd28eb04de3d6b1"
     },
     {
+      "path": "dist/overlay/host/anchor-focus.d.ts",
+      "sha256": "0a302e596f0197119cf03b7d4f613b2004246dc7c9a7b4a125e0ea93370a7b67"
+    },
+    {
+      "path": "dist/overlay/host/anchor-visibility.d.ts",
+      "sha256": "03ac0823d319340f36226bc819ffefbb67510155e12980470d2e274434262bfe"
+    },
+    {
       "path": "dist/overlay/host/anchored-placement.d.ts",
-      "sha256": "c407933610b8f61b1a578185abb4babae1ace34492e78442f4882b102b3797bb"
+      "sha256": "607df829f0305e882302dbd4a764151292c9e9b06de9d255c4c5e89aa965a3a9"
     },
     {
       "path": "dist/overlay/host/capability.contracts.d.ts",
-      "sha256": "8a4e4a79f075b9a0b139205023a76377f9b4571061bb87b5c0b533293988078f"
+      "sha256": "b9303ea2ad049fa481fae8aba87dc12409c60cec3437961868e417e73fd4875c"
     },
     {
       "path": "dist/overlay/layer/binding.d.ts",
@@ -619,7 +627,7 @@
     },
     {
       "path": "dist/overlay/layer/manager.d.ts",
-      "sha256": "088b6edec76516ba6fd907f08961663a1c1649db5bf7c120b2e149e49d74e500"
+      "sha256": "3fb4cd80ecac90b871d79a94c99fda9842820dbbadcc92c41d487c54f08e835c"
     },
     {
       "path": "dist/overlay/layer/top-layer.d.ts",
@@ -663,7 +671,7 @@
     },
     {
       "path": "dist/overlay/position/position.connection.d.ts",
-      "sha256": "40973ad46bbb767336f07e83a4af86009ba2aca173f44b25f856cb73c822197b"
+      "sha256": "35545af7a292f525efc48cb022fa6e2bf6a5ccc2c8048c8cbdf2724d5ef4a12e"
     },
     {
       "path": "dist/overlay/surface-move.d.ts",
@@ -687,7 +695,7 @@
     },
     {
       "path": "dist/popover.d.ts",
-      "sha256": "29ad26ad019e197ad8ffd2def41bafdc29514931c01a0f3107e7bceb7df49c83"
+      "sha256": "08be56541cad3c911738159adc82b83eaa38a583dd87c6d1b63ddf9ec6eac7c8"
     },
     {
       "path": "dist/position.d.ts",
@@ -931,7 +939,7 @@
     },
     {
       "path": "dist/tooltip.d.ts",
-      "sha256": "f1a0bd29955e29699ef1f75f45e6d1449b797ed1a10495052e0b591bec5aae42"
+      "sha256": "76dbbb663d389338a64bc54390f020f35e488d3c5698bd27b24e67e61bd3eb55"
     },
     {
       "path": "dist/transfer.d.ts",

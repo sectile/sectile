@@ -1,12 +1,23 @@
 import type { PopupAnchorPositionedHandler, PositionOptions, PositionRect } from '../../position.js'
 import { assertPositionOptions, createPosition, manualPositionConnection, snapshotPositionRect, type DOMPositionOptions, type PositionConnection } from '../position/position.connection.js'
 import { assertPopupWritable } from '../popup/popup.connection.js'
+import type { AnchorVisibility } from '../position/anchor-measurement.js'
+import type { CreateAnchorFocus } from './anchor-focus.js'
+import { createAnchorHiding, type AnchorHiding } from './anchor-hiding.js'
+import type { AnchorHiddenPolicy } from './anchor-visibility.js'
 import type { OverlayPlacementStrategy } from './capability.contracts.js'
 
 export { snapshotPositionRect } from '../position/position.connection.js'
+export type { AnchorHiddenPolicy } from './anchor-visibility.js'
+
+/** Positioning of a surface that also says what happens while its anchor cannot be seen. */
+export interface AnchoredPositionOptions extends Omit<PositionOptions, 'hideWhenDetached'> {
+  /** `keep` leaves it in place, `hide` hides it until the anchor returns, `close` asks to close it. */
+  readonly whenAnchorHidden?: AnchorHiddenPolicy
+}
 
 /** Replacement positioning options. Omitted fields use the construction defaults. */
-export interface PopupPositionOptions extends PositionOptions {
+export interface PopupPositionOptions extends AnchoredPositionOptions {
   readonly position?: boolean
   /** Omit to retain the reference; null restores the original trigger fallback. */
   readonly anchor?: HTMLElement | null
@@ -15,7 +26,7 @@ export interface PopupPositionOptions extends PositionOptions {
 }
 
 /** Construction options of an anchored surface. The anchor owns geometry and defaults to the trigger. */
-export interface AnchoredOptions extends PositionOptions {
+export interface AnchoredOptions extends AnchoredPositionOptions {
   readonly anchor?: HTMLElement
   /** Viewport snapshot; trigger/anchor remains the document and lifecycle context. */
   readonly anchorRect?: PositionRect
@@ -29,6 +40,10 @@ export interface AnchoredSurface {
   readonly trigger?: HTMLElement | undefined
   /** The accepted open state of the family. */
   readonly open: () => boolean
+  /** The family's `whenAnchorHidden` when the options omit it. */
+  readonly whenAnchorHidden: AnchorHiddenPolicy
+  /** Given by a family that can hold focus. */
+  readonly focus?: CreateAnchorFocus | undefined
 }
 
 export interface AnchoredPlacement extends OverlayPlacementStrategy {
@@ -48,6 +63,19 @@ export function createAnchoredPlacement(surface: AnchoredSurface, options: Ancho
   let anchorRect = snapshotPositionRect(options.anchorRect)
   let pending: HTMLElement | undefined
   let connected = false
+  let hiding: AnchorHiding | undefined
+  const policyOf = (next: PopupPositionOptions): AnchorHiddenPolicy => {
+    const policy = next.whenAnchorHidden ?? surface.whenAnchorHidden
+    if (policy !== 'keep' && policy !== 'hide' && policy !== 'close') throw new TypeError('whenAnchorHidden must be keep, hide or close.')
+    return policy
+  }
+  let policy = policyOf(options)
+  // An anchor that was never in the document is unseen rather than removed.
+  let attached: HTMLElement | undefined
+  const report = (visibility: AnchorVisibility): void => {
+    hiding?.visibility(visibility === 'removed' && attached !== reference ? 'hidden' : visibility)
+  }
+  const attach = (): void => { if (reference?.isConnected === true) attached = reference }
 
   const positionOptions = (next: PopupPositionOptions): DOMPositionOptions => ({
     root,
@@ -68,7 +96,7 @@ export function createAnchoredPlacement(surface: AnchoredSurface, options: Ancho
     flip: next.flip,
     shift: next.shift,
     arrowPadding: next.arrowPadding,
-    hideWhenDetached: next.hideWhenDetached,
+    onAnchorVisibility: policy === 'keep' ? undefined : report,
     strategy: next.strategy,
     tracking: next.tracking,
   })
@@ -87,10 +115,12 @@ export function createAnchoredPlacement(surface: AnchoredSurface, options: Ancho
   const reconcile = (): void => {
     if (!connected) return
     if (surface.open()) {
+      attach()
       position.update()
       return
     }
     pending = undefined
+    hiding?.reset()
     // A retained exit keeps its last placement while retirement cancels pending work.
     if (root.hidden) position.disconnect()
     else position.pause()
@@ -99,12 +129,23 @@ export function createAnchoredPlacement(surface: AnchoredSurface, options: Ancho
   return {
     placement: 'anchored',
     get anchor() { return reference },
-    connect() { connected = true },
+    connect(host) {
+      connected = true
+      hiding = createAnchorHiding(host, {
+        anchor: () => reference,
+        fallback: () => trigger ?? reference,
+        policy: () => policy,
+        remeasure: () => { position.update() },
+        focus: surface.focus,
+      })
+    },
     reconcile,
     disconnect() {
       connected = false
       pending = undefined
       position.disconnect()
+      hiding?.reset()
+      hiding = undefined
     },
     sync(next) {
       assertPopupWritable(root)
@@ -114,6 +155,7 @@ export function createAnchoredPlacement(surface: AnchoredSurface, options: Ancho
       if (anchor != null && (anchor.nodeType !== 1 || typeof anchor.getBoundingClientRect !== 'function' || anchor.ownerDocument == null)) {
         throw new TypeError('Popup anchor must be an element reference or null.')
       }
+      const nextPolicy = policyOf(next)
       const target = anchor === null ? trigger : anchor ?? reference
       const rect = next.anchorRect === undefined ? anchorRect : snapshotPositionRect(next.anchorRect)
       const open = surface.open()
@@ -121,6 +163,10 @@ export function createAnchoredPlacement(surface: AnchoredSurface, options: Ancho
       else if (target !== reference) pending = target
       reference = target
       anchorRect = rect
+      policy = nextPolicy
+      attach()
+      // Nothing measures any more, so nothing would ever show it again.
+      if (next.position === false || policy === 'keep') hiding?.reset()
       if (next.position === false) {
         position.disconnect()
         position = manualPositionConnection

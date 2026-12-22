@@ -28,7 +28,7 @@ export const DialogTitle = parts.Title
 export const DialogDescription = parts.Description
 export const DialogClose = parts.Close
 /** A dialog is not placed against an element, so it takes no anchored option. */
-export interface DialogRootProps extends Omit<PopupRootProps, keyof PositionOptions | 'position' | 'anchor'> {}
+export interface DialogRootProps extends Omit<PopupRootProps, keyof PositionOptions | 'position' | 'anchor' | 'whenAnchorHidden'> {}
 export type DialogRootSlotProps = PopupRootSlotProps
 export type DialogPartProps = PopupPartProps
 export type DialogPortalProps = PopupPortalProps

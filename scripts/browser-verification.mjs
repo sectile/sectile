@@ -558,6 +558,15 @@ async function runPlaywright(url) {
     assert.equal(positioning.scroll.delta, 80)
     assert.ok(Math.abs(positioning.scroll.anchorX - positioning.scroll.popupX) <= 0.5, JSON.stringify(positioning.scroll))
     report.results.push({ id: 'positioning', ...positioning })
+    const anchorHidden = await page.evaluate(() => window.sectileProbe.anchorHidden())
+    for (const row of anchorHidden.rows) {
+      const shown = { open: true, visibility: 'visible', inert: false }
+      assert.deepEqual(row, { name: row.name, before: shown, gone: { open: true, visibility: 'hidden', inert: true }, back: shown })
+    }
+    // Text focus keeps the popover shown; once it leaves, the same unseen anchor hides it.
+    assert.deepEqual(anchorHidden.focused, { visibility: 'visible', held: true })
+    assert.deepEqual(anchorHidden.removed, { left: 'hidden', open: false })
+    report.results.push({ id: 'popup-anchor-hidden', result: 'passed' })
     for (const kind of ['popover', 'tooltip']) for (const tracking of ['animation-frame', 'events']) {
       const result = await page.evaluate(([kind, tracking]) => window.sectileProbe.anchorRetargeting(kind, tracking), [kind, tracking])
       const route = tracking === 'animation-frame' ? 'javascript' : 'css-anchor'
