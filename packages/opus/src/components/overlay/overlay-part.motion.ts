@@ -1,6 +1,6 @@
 import { defineComponent, h, inject, mergeProps, shallowRef, withDirectives, type Component, type InjectionKey, type ObjectDirective } from 'vue'
 import { usesAsChild } from '../shared/control.attributes'
-import { useExitContent } from '../shared/exit-content'
+import { useClosing, useExitContent } from '../shared/exit-content'
 import { useOverlayLayoutMotion } from './overlay-layout.motion'
 import { roleAttributes } from '../../styles/style-roles'
 import type { OverlayPanelParts } from './OverlayPanelSections.vue'
@@ -40,8 +40,12 @@ export function withAnimatedOverlayPart<Part extends Component>(
       useOverlayLayoutMotion(() => positioner.value, () => frame ? display.value : positioner.value, {
         trackAnchor, animateSize, compress,
       })
+      const closing = useClosing(() => positioner.value)
+      let shown: Record<string, unknown> | undefined
       return () => {
-        const styled = frame ? mergeProps({ style: ownerStyle.value }, attrs) : attrs
+        // A closing panel keeps the attributes it was shown with: the click that dismisses it can also change them.
+        const styled = closing.value && shown ? shown
+          : (shown = frame ? mergeProps({ style: ownerStyle.value }, attrs) : { ...attrs })
         if (usesAsChild(attrs)) {
           if (!unmount()) return h(part, styled, slots)
           return withDirectives(h(part, styled, {
