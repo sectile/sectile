@@ -126,6 +126,27 @@ test('the outermost layer that focus left is asked, and its refusal keeps the wh
   } finally { nested.destroy(); parent.destroy(); window.close() }
 })
 
+test('Tab moves on from an element outside the Tab order with nothing tabbable beyond it', () => {
+  const window = new Window(), { document, trigger, outside, surface, first, last } = page(window)
+  first.tabIndex = -1
+  last.tabIndex = -1
+  const middle = document.createElement('button')
+  surface.insertBefore(middle, last)
+  const popover = createPopover({ root: surface, trigger, position: false })
+  try {
+    popover.handleEvent('open')
+    first.focus()
+    assert.equal(key(window, first, 'Tab').defaultPrevented, false, 'a tabbable element is still ahead')
+    last.focus()
+    assert.equal(key(window, last, 'Tab').defaultPrevented, true)
+    assert.equal(document.activeElement, outside)
+    popover.handleEvent('open')
+    first.focus()
+    assert.equal(key(window, first, 'Tab', { shiftKey: true }).defaultPrevented, true)
+    assert.equal(document.activeElement, trigger)
+  } finally { popover.destroy(); window.close() }
+})
+
 test('Tab moves on from a non-modal popover in the reading order of the page', () => {
   for (const closeOnFocusLeave of [false, true]) {
     const window = new Window(), { document, trigger, outside, surface, first, last } = page(window)

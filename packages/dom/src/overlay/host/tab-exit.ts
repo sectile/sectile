@@ -3,7 +3,7 @@
  */
 import { focusElement } from '../focus.js'
 import { reportLibraryFocusLeave } from './focus-leave.js'
-import { firstFocusable, lastFocusable, nextFocusable } from './focusable.js'
+import { nextFocusable, tabbableBeyond } from './focusable.js'
 import type { CreateOverlayTabExit, OverlayFocusContext } from './capability.contracts.js'
 
 export const createTabExit: CreateOverlayTabExit = (context) => {
@@ -19,9 +19,8 @@ function moveOn(context: OverlayFocusContext, event: KeyboardEvent): void {
   const { modal, trapFocus } = context.behavior()
   if (event.key !== 'Tab' || event.defaultPrevented || event.isComposing || modal || trapFocus || trigger === undefined) return
   const from = (event.composedPath?.()[0] ?? event.target) as HTMLElement
-  const edge = event.shiftKey ? firstFocusable(surface) : lastFocusable(surface)
-  // The surface itself holds focus only before its first control.
-  if (from !== edge && !(from === surface && (event.shiftKey || edge === null))) return
+  // Inside a shadow tree document order says nothing about the surface, so the browser decides.
+  if (from.getRootNode() !== surface.getRootNode() || tabbableBeyond(surface, from, event.shiftKey)) return
   const owned = [surface, ...layers.getDescendantElements(layerID)]
   const to = event.shiftKey ? trigger : nextFocusable(trigger, owned)
   if (to === null) return

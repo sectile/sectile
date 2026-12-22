@@ -14,6 +14,16 @@ function focusable(root: ParentNode): HTMLElement[] {
 export function firstFocusable(root: HTMLElement): HTMLElement | null { return focusable(root)[0] ?? null }
 export function lastFocusable(root: HTMLElement): HTMLElement | null { return focusable(root).at(-1) ?? null }
 
+/**
+ * Whether Tab, or Shift+Tab when `backward`, still has somewhere to go inside `root` from `from`.
+ * `from` may itself be outside the Tab order.
+ */
+export function tabbableBeyond(root: HTMLElement, from: HTMLElement, backward: boolean): boolean {
+  // 2 precedes, 4 follows.
+  const direction = backward ? 2 : 4
+  return focusable(root).some((element) => (from.compareDocumentPosition(element) & direction) !== 0)
+}
+
 /** The first tabbable element after `origin` in document order that no `skipped` element holds. */
 export function nextFocusable(origin: HTMLElement, skipped: readonly HTMLElement[]): HTMLElement | null {
   for (const element of origin.ownerDocument.querySelectorAll<HTMLElement>(FOCUSABLE)) {
