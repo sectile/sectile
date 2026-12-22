@@ -40,7 +40,6 @@ export const DrawerClose = parts.Close
 
 export type DrawerOpenChangeHandler = PopupFactoryOptions['onOpenChange']
 export type DrawerOpenChangeRequestHandler = PopupOpenChangeRequestHandler
-export type DrawerPresentation = 'overlay' | 'inline'
 export type DrawerRootProps = Omit<PopupRootProps,
   'align' | 'sideOffset' | 'collisionPadding' | 'collisionBoundary' | 'avoidCollisions' | 'flip' | 'shift' |
   'arrowPadding' | 'hideWhenDetached' | 'position' | 'strategy' | 'tracking' |
@@ -51,10 +50,10 @@ export type DrawerRootProps = Omit<PopupRootProps,
   readonly swipeThreshold?: number
   readonly swipeVelocityThreshold?: number
 } & (
-  | { readonly presentation?: 'overlay'; readonly open?: boolean; readonly defaultOpen?: boolean; readonly unmountOnExit?: boolean }
-  | { readonly presentation: 'inline'; readonly open?: false; readonly defaultOpen?: false; readonly unmountOnExit: false }
+  | { readonly inline?: false; readonly open?: boolean; readonly defaultOpen?: boolean; readonly unmountOnExit?: boolean }
+  | { readonly inline: true; readonly open?: false; readonly defaultOpen?: false; readonly unmountOnExit: false }
 )
-export type DrawerRootSlotProps = PopupRootSlotProps & { readonly placement: DrawerPresentation }
+export type DrawerRootSlotProps = PopupRootSlotProps & { readonly inline: boolean }
 export type DrawerPartProps = PopupPartProps
 export type DrawerPortalProps = PopupPortalProps
 export type { DrawerSide }

@@ -7,16 +7,16 @@ const invalidDescription: DialogRootProps = { describedBy: false }
 void [externalDescription, removedDescription, invalidDescription]
 import type { AlertDialogRootSlotProps } from '@sectile/vue/alert-dialog'
 import type { DrawerRootSlotProps } from '@sectile/vue/drawer'
-import type { DrawerRootProps, DrawerPresentation } from '@sectile/vue/drawer'
+import type { DrawerRootProps } from '@sectile/vue/drawer'
 import { DrawerRoot } from '@sectile/vue/drawer'
-const inlineDrawer: DrawerRootProps = { presentation: 'inline', unmountOnExit: false }
+const inlineDrawer: DrawerRootProps = { inline: true, unmountOnExit: false }
 const overlayDrawer: DrawerRootProps = { open: true }
 declare const drawerSlot: DrawerRootSlotProps
-const placement: DrawerPresentation = drawerSlot.placement
+const placement: boolean = drawerSlot.inline
 // @ts-expect-error Inline retains one closed navigation subtree.
-const openInlineDrawer: DrawerRootProps = { presentation: 'inline', open: true, unmountOnExit: false }
+const openInlineDrawer: DrawerRootProps = { inline: true, open: true, unmountOnExit: false }
 // @ts-expect-error Inline must explicitly retain its content.
-const unmountedInlineDrawer: DrawerRootProps = { presentation: 'inline' }
+const unmountedInlineDrawer: DrawerRootProps = { inline: true }
 void [inlineDrawer, overlayDrawer, placement, openInlineDrawer, unmountedInlineDrawer]
 declare const drawerInstance: InstanceType<typeof DrawerRoot>
 drawerInstance.requestClose(); drawerInstance.$emit('update:open', false)
@@ -28,7 +28,7 @@ drawerInstance.$emit('openChangeRequest', 'swipe')
 const removedDialogExclusions: DrawerRootProps = { interactOutsideExclusions: [] }; void removedDialogExclusions
 const actualInlineProps: typeof drawerInstance.$props = inlineDrawer
 // @ts-expect-error The actual component preserves inline's closed-state contract.
-const actualOpenInlineProps: typeof drawerInstance.$props = { presentation: 'inline', open: true, unmountOnExit: false }
+const actualOpenInlineProps: typeof drawerInstance.$props = { inline: true, open: true, unmountOnExit: false }
 void [actualInlineProps, actualOpenInlineProps]
 import type { PopoverRootSlotProps, PopoverRootExpose } from '@sectile/vue/popover'
 import { PopoverRoot, type PopoverRootProps } from '@sectile/vue/popover'

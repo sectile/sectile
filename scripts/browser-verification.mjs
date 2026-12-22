@@ -649,7 +649,7 @@ async function runPlaywright(url) {
       await page.locator('[data-retained-panel][role=dialog]').waitFor()
       await page.locator('#retained-input').focus()
       await page.keyboard.press('Escape')
-      await page.locator('[data-retained-panel][data-presentation=inline]').waitFor()
+      await page.locator('[data-retained-panel]:not([data-placement])').waitFor()
       assert.equal(await page.locator('#retained-trigger').evaluate((element, original) => element === original, trigger), true)
       assert.equal(await page.evaluate(() => document.activeElement.id), 'retained-trigger')
       await trigger.dispose()

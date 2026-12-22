@@ -146,7 +146,7 @@ export type OverlayRootProps = { readonly [Key in Exclude<PositionKey, 'position
   readonly swipeVelocityThreshold: number
   readonly arrowPadding: number
   readonly unmountOnExit: boolean
-  readonly presentation: 'overlay' | 'inline'
+  readonly inline: boolean
   readonly hover?: PopoverHover | undefined
 }
 
@@ -201,11 +201,9 @@ export interface OverlayRoot {
 export function useOverlayRoot(config: PopupComponentConfig, props: OverlayRootProps, emit: OverlayRootEmit): OverlayRoot {
   const controlled = useControlledStateInvariant(`${config.scope}Root`, 'open', () => props.open)
   const localOpen = ref(controlled ? props.open as boolean : props.defaultOpen)
-  const requestedPlacement = (): 'overlay' | 'inline' => config.inlinePresentation ? props.presentation ?? 'overlay' : 'overlay'
+  const requestedPlacement = (): 'overlay' | 'inline' => config.inlinePresentation && props.inline ? 'inline' : 'overlay'
   const validatePlacement = (): void => {
-    const requested = requestedPlacement()
-    if ((requested !== 'overlay' && requested !== 'inline') || (requested === 'inline'
-      && (props.open === true || props.defaultOpen === true || props.unmountOnExit))) {
+    if (requestedPlacement() === 'inline' && (props.open === true || props.defaultOpen === true || props.unmountOnExit)) {
       throw new TypeError('Inline Drawer presentation requires closed, retained content.')
     }
   }
@@ -612,7 +610,7 @@ export function useOverlayRoot(config: PopupComponentConfig, props: OverlayRootP
     requestClose: (reason) => { requestClose({ reason }) },
     slotProps: () => ({
       open: open.value, disabled: props.disabled, inputMethod: inputMethod.value, presentation: presentation.value,
-      ...(config.inlinePresentation ? { placement: placement.value } : {}),
+      ...(config.inlinePresentation ? { inline: inline.value } : {}),
     }),
   }
 }

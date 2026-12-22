@@ -28,7 +28,7 @@ const panel: Notes = {
   'swipe-to-dismiss': '패널을 지정된 방향으로 밀어 닫을 수 있게 합니다.',
   'swipe-threshold': '패널을 밀어 닫는 동작을 확정하기 위한 거리 기준을 지정합니다.',
   'swipe-velocity-threshold': '패널을 밀어 닫는 동작을 확정하기 위한 속도 기준을 지정합니다.',
-  presentation: '패널을 오버레이로 열지 본문 안에 배치할지 지정합니다.',
+  inline: '패널을 오버레이로 열지 않고 본문 안에 배치합니다. 항상 닫힌 상태로 두고 `unmount-on-exit`를 끈 채 사용합니다.',
   block: '인라인 시트가 배치 영역의 가로 공간을 채웁니다.',
 }
 

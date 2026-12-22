@@ -300,7 +300,7 @@ export function useOverlayLayoutMotion(
         schedule()
       }
     })
-    observer.observe(outer, { attributeFilter: ['style', 'hidden', 'inert', 'data-state', 'data-side', 'data-swipe', 'data-presentation'] })
+    observer.observe(outer, { attributeFilter: ['style', 'hidden', 'inert', 'data-state', 'data-side', 'data-swipe', 'data-placement'] })
     observer.observe(inner, { childList: true, characterData: true, subtree: true, attributeFilter: ['class', 'style', 'hidden'] })
     const resize = typeof window.ResizeObserver === 'function' ? new window.ResizeObserver(schedule) : undefined
     resize?.observe(outer)

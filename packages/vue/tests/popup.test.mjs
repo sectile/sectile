@@ -85,17 +85,17 @@ test('Vue drawer exposes directional dialog anatomy and a decorative gesture han
 
 test('SSR inline Drawer exposes retained labelled navigation without dialog semantics', async () => {
   let placement
-  const html = await renderToString(createSSRApp({ render: () => h(DrawerRoot, { presentation: 'inline', unmountOnExit: false }, {
+  const html = await renderToString(createSSRApp({ render: () => h(DrawerRoot, { inline: true, unmountOnExit: false }, {
     default: state => {
-      placement = state.placement
+      placement = state.inline
       return h(DrawerContent, null, { default: () => h('nav', { 'aria-label': 'Workspace' }, 'Projects') })
     },
   }) }))
-  assert.equal(placement, 'inline'); assert.match(html, /data-presentation="inline"/)
+  assert.equal(placement, true); assert.doesNotMatch(html, /data-placement=/, 'an inline surface is not placed')
   assert.match(html, /<nav aria-label="Workspace">Projects<\/nav>/)
   assert.doesNotMatch(html, /role="dialog"|aria-modal=|aria-labelledby=| hidden| inert/)
   for (const invalid of [{ open: true }, { defaultOpen: true }, { unmountOnExit: true }]) {
-    await assert.rejects(renderToString(createSSRApp({ render: () => h(DrawerRoot, { presentation: 'inline', unmountOnExit: false, ...invalid }, {
+    await assert.rejects(renderToString(createSSRApp({ render: () => h(DrawerRoot, { inline: true, unmountOnExit: false, ...invalid }, {
       default: () => h(DrawerContent),
     }) })), /Inline Drawer presentation requires closed, retained content/)
   }

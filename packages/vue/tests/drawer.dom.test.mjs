@@ -37,11 +37,11 @@ test('Drawer retained inline projection transfers one subtree and releases popup
     return () => h('nav', { 'aria-label': 'Workspace' }, [h('input', { value: 'Search projects' }), h('a', { href: '#project' }, 'Project')])
   } }
   const app = createApp({ render: () => h(DrawerRoot, {
-    presentation: placement.value, open: open.value, unmountOnExit: false,
+    inline: placement.value === 'inline', open: open.value, unmountOnExit: false,
     'onUpdate:open': value => { open.value = value },
   }, { default: state => {
-    accepted = state.placement
-    return [h(DrawerTrigger, null, { default: () => 'Navigation' }), h(DrawerPortal, { to: state.placement === 'inline' ? sidebar : overlays }, {
+    accepted = state.inline ? 'inline' : 'overlay'
+    return [h(DrawerTrigger, null, { default: () => 'Navigation' }), h(DrawerPortal, { to: state.inline ? sidebar : overlays }, {
       default: () => [h(DrawerOverlay), h(DrawerContent, null, { default: () => [h(DrawerHandle), h(child)] })],
     })]
   } }) })
@@ -88,10 +88,10 @@ test('Drawer inline transfer waits for accepted closure and current exit, preser
   const placement = shallowRef('overlay'), open = shallowRef(true), owner = shallowRef()
   const requests = [], reasons = [], errors = []; let state
   const app = createApp({ render: () => h(DrawerRoot, {
-    ref: owner, presentation: placement.value, open: open.value, unmountOnExit: false,
+    ref: owner, inline: placement.value === 'inline', open: open.value, unmountOnExit: false,
     'onUpdate:open': value => { requests.push(value) },
     onOpenChangeRequest: details => { if (!details.open) reasons.push(details.reason) },
-  }, { default: value => { state = value; return [h(DrawerTrigger), h(DrawerContent, {
+  }, { default: value => { state = { ...value, placement: value.inline ? 'inline' : 'overlay' }; return [h(DrawerTrigger), h(DrawerContent, {
     style: { transitionProperty: 'opacity', transitionDuration: '20ms' },
   }, { default: () => h('input') })] } }) })
   app.config.errorHandler = error => { errors.push(error) }

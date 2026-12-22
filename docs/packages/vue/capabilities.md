@@ -99,10 +99,10 @@ that claim boundary; ordinary protected controls still decline unless the
 predicate admits them. Pending observation follows the same participation and
 component lifetime as active contacts.
 
-## Drawer presentation changes
+## Drawer inline changes
 
-Retained `DrawerRoot` content can move between `presentation="inline"` and
-`"overlay"` with `:unmount-on-exit="false"`.
+Retained `DrawerRoot` content can move between inline (`inline`) and overlay
+presentation with `:unmount-on-exit="false"`.
 
 - When an action inside the inline content opens the overlay, accepting a close
   together with a return to inline restores that action after exit and rendering

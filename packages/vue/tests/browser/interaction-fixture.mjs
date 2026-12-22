@@ -810,7 +810,7 @@ window.sectileProbe = {
       target.value = document.activeElement; open.value = true
     } }, 'Open retained drawer')
     app = createApp({ render: () => h(DrawerRoot, {
-      presentation: open.value ? 'overlay' : 'inline', open: open.value, unmountOnExit: false,
+      inline: !open.value, open: open.value, unmountOnExit: false,
       ...(!compound && target.value ? { restoreFocusTarget: target.value } : {}),
       'onUpdate:open': value => { open.value = value },
     }, { default: () => h(DrawerPortal, { disabled: !open.value }, {

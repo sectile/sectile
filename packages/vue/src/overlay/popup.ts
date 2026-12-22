@@ -142,7 +142,7 @@ export function createPopupComponents(config: PopupComponentConfig): PopupCompon
       swipeVelocityThreshold: { type: Number, default: 0.5 },
       arrowPadding: { type: Number, default: 8 },
       unmountOnExit: { type: Boolean, default: false },
-      presentation: { type: String as PropType<'overlay' | 'inline'>, default: 'overlay' },
+      inline: { type: Boolean, default: false },
       hover: { type: Object as PropType<PopoverHover>, default: undefined },
     },
     emits: {
@@ -215,7 +215,6 @@ export function createPopupComponents(config: PopupComponentConfig): PopupCompon
             ...(root.inline.value ? { 'aria-describedby': undefined }
               : describedBy === undefined ? {} : { 'aria-describedby': describedBy }),
           }),
-          'data-presentation': config.inlinePresentation ? root.inline.value ? 'inline' : 'overlay' : undefined,
           'data-scope': config.scope, 'data-part': 'content', 'data-state': root.open.value ? 'open' : 'closed',
           'data-input-method': root.inputMethod.value,
           'data-side': config.directional === true ? root.side.value : undefined,

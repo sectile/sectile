@@ -47,8 +47,8 @@ type PanelInstance<Props, Data> = {
   }
   requestClose(): void
 }
-type AsyncMode<Props> = Omit<Props, 'open' | 'defaultOpen' | 'presentation'> &
-  ('presentation' extends keyof Props ? { presentation?: 'overlay' } : object)
+type AsyncMode<Props> = Omit<Props, 'open' | 'defaultOpen' | 'inline'> &
+  ('inline' extends keyof Props ? { inline?: false } : object)
 type PanelProps<Props, Input, Data> =
   | (Omit<Props, keyof OverlayListeners> & PanelOptions & PanelEvents & { controller?: never })
   | (AsyncMode<Omit<Props, keyof OverlayListeners>> & PanelOptions & PanelEvents & {
@@ -129,7 +129,7 @@ function withPanelComposition<Props>(root: Component, parts: {
         return focusCandidate(attrs['anchor']) ?? focusCandidate(trigger.anchor.value) ?? focusCandidate(trigger.currentTrigger())
       }
       const port = {
-        available: () => mounted.value && hostActive.value && attrs['presentation'] !== 'inline'
+        available: () => mounted.value && hostActive.value && controlFlag(attrs['inline']) !== true
           && (!positioning() || Boolean(preparationAnchor.value ? focusCandidate(preparationAnchor.value) : anchor())),
         presented: () => admitted,
         message: (key: 'loading' | 'loadFailed') => messages.value[key],
@@ -217,7 +217,7 @@ function withPanelComposition<Props>(root: Component, parts: {
           closeOnEscape: dismissOnEscapeOrOutside,
           closeOnInteractOutside: dismissOnEscapeOrOutside,
         }
-        const inline = bindings['presentation'] === 'inline'
+        const inline = controlFlag(bindings['inline']) === true
         const decorate = parts.sheet ? controlFlag(bindings['swipeToDismiss'] ?? bindings['swipe-to-dismiss']) : true
         const panelProps = parts.sheet ? { size, block: controlFlag(block) } : {
           ...(popover ? { closeButton: controlFlag(closeButton ?? closeButtonKebab), panelWidth: panelWidth ?? panelWidthKebab }

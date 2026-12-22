@@ -21,7 +21,7 @@
     padding: var(--opus-space-xl);
   }
 
-  :where([data-scope="drawer"][data-part="content"][data-presentation="overlay"]) {
+  :where([data-scope="drawer"][data-part="content"][data-placement="edge"]) {
     inset: auto 0 0;
     translate: none;
     inline-size: auto;
@@ -45,7 +45,7 @@
     inset: 0 0 auto;
   }
 
-  :where([data-scope="drawer"][data-part="content"][data-presentation="inline"]) {
+  :where([data-scope="drawer"][data-part="content"]:not([data-placement])) {
     position: relative;
     inset: auto;
     z-index: auto;

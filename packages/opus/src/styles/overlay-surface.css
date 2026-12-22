@@ -142,7 +142,7 @@
     transition: none;
   }
 
-  &[data-presentation="overlay"][data-state="closed"] {
+  &[data-placement="edge"][data-state="closed"] {
     translate: var(--opus-drawer-offset);
     opacity: 0;
     pointer-events: none;
@@ -150,14 +150,14 @@
   }
 
   @starting-style {
-    &[data-presentation="overlay"][data-state="open"] {
+    &[data-placement="edge"][data-state="open"] {
       translate: var(--opus-drawer-offset);
       opacity: 0;
     }
   }
 }
 
-[data-scope="drawer"][data-part="content"][data-presentation="overlay"]:is(.opus-drawer-panel, .opus-sheet-panel) {
+[data-scope="drawer"][data-part="content"][data-placement="edge"]:is(.opus-drawer-panel, .opus-sheet-panel) {
   --opus-panel-gutter: var(--opus-space-md);
   --opus-panel-edge-top: max(var(--opus-panel-gutter), env(safe-area-inset-top));
   --opus-panel-edge-right: max(var(--opus-panel-gutter), env(safe-area-inset-right));
@@ -559,7 +559,8 @@
     --opus-toast-exit-y: var(--opus-toast-exit-start-y, 0px);
   }
 
-  :where([data-scope="drawer"])[data-part="content"][data-state][data-presentation] {
+  /* The repeated attribute outranks the shared closed offset for edge and inline surfaces alike. */
+  :where([data-scope="drawer"])[data-part="content"][data-state][data-part] {
     --opus-drawer-offset: 0 0;
   }
 
