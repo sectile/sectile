@@ -270,6 +270,13 @@ const escapePolicies: readonly [
   TooltipOptions['closeOnEscape'],
 ] = [false, true, undefined, false, true]
 void escapePolicies
+// @ts-expect-error An alert dialog is always modal.
+const modelessAlert: AlertDialogOptions['modal'] = false
+// @ts-expect-error Focus cannot leave an alert dialog.
+const alertFocusLeave: AlertDialogOptions['closeOnFocusLeave'] = true
+// @ts-expect-error A dialog is not placed against an element.
+const dialogSide: DialogOptions['side'] = 'top'
+void [modelessAlert, alertFocusLeave, dialogSide]
 // @ts-expect-error Escape policy is a boolean option.
 const invalid: DialogOptions['closeOnEscape'] = 'disabled'
 void invalid

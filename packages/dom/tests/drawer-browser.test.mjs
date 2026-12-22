@@ -185,6 +185,52 @@ test('a swipe whose accepted request leaves a controlled drawer open returns the
   } finally { drawer.destroy(); window.close() }
 })
 
+test('a swipe returns at once after cancel(), stays after an accepted close, and leaves no frame behind a disconnect', async () => {
+  const window = new Window()
+  const frames = new Set()
+  const request = window.requestAnimationFrame.bind(window), release = window.cancelAnimationFrame.bind(window)
+  window.requestAnimationFrame = (callback) => {
+    const frame = request((time) => { frames.delete(frame); callback(time) })
+    frames.add(frame)
+    return frame
+  }
+  window.cancelAnimationFrame = (frame) => { frames.delete(frame); release(frame) }
+  const mount = (options) => {
+    const root = window.document.createElement('section')
+    window.document.body.append(root)
+    const drawer = createDrawer({ root, open: true, ...options(() => drawer) })
+    const send = (type, clientY) => {
+      const event = new window.MouseEvent(type, { bubbles: true, cancelable: true, clientY, button: 0 })
+      Object.defineProperties(event, { pointerId: { value: 1 }, isPrimary: { value: true }, pointerType: { value: 'touch' } })
+      root.dispatchEvent(event)
+    }
+    return { root, drawer, swipe: () => { send('pointerdown', 0); send('pointermove', 120); send('pointerup', 120) } }
+  }
+
+  const refused = mount(() => ({ onOpenChangeRequest: (details) => { details.cancel() } }))
+  refused.swipe()
+  assert.equal(refused.root.getAttribute('data-swipe'), 'cancel')
+  assert.equal(refused.root.style.getPropertyValue('--sectile-swipe-movement-y'), '0px')
+  assert.equal(frames.size, 0)
+  refused.drawer.destroy()
+
+  const accepted = mount((drawer) => ({ onOpenChange: (open) => { drawer().syncControlledValue(open) } }))
+  accepted.swipe()
+  assert.equal(accepted.root.getAttribute('data-swipe'), 'end')
+  await new Promise((resolve) => { window.requestAnimationFrame(() => resolve()) })
+  assert.equal(accepted.drawer.getSnapshot().state.open, false)
+  assert.equal(accepted.root.getAttribute('data-swipe'), 'end')
+  accepted.drawer.destroy()
+
+  const disconnected = mount(() => ({}))
+  disconnected.swipe()
+  assert.equal(frames.size, 1)
+  disconnected.drawer.destroy()
+  assert.equal(frames.size, 0)
+  assert.equal(disconnected.root.getAttribute('data-swipe'), null)
+  window.close()
+})
+
 test('drawer swipe ignore marker protects interactive descendants', () => {
   const fixture = setup('bottom')
   const ignored = fixture.document.createElement('span')

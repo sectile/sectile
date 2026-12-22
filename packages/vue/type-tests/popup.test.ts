@@ -60,6 +60,9 @@ const anchorDialog: DialogRootProps = { anchor: null }
 const anchoredAlert: import('@sectile/vue/alert-dialog').AlertDialogRootProps = { sideOffset: 4 }
 // @ts-expect-error An alert dialog is always modal.
 const modelessAlert: import('@sectile/vue/alert-dialog').AlertDialogRootProps = { modal: false }
+// @ts-expect-error Focus cannot leave an alert dialog.
+const alertFocusLeave: import('@sectile/vue/alert-dialog').AlertDialogRootProps = { closeOnFocusLeave: true }
+void alertFocusLeave
 declare const dialogRoot: InstanceType<typeof import('@sectile/vue/dialog').DialogRoot>
 // @ts-expect-error The component props carry no anchored option either.
 const anchoredDialogProps: typeof dialogRoot.$props = { align: 'start' }
