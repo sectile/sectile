@@ -3,7 +3,7 @@ import { SlidersHorizontal } from '@lucide/vue'
 </script>
 
 <template>
-  <UIPopover trigger-label="팝오버 열기" :trigger-icon="SlidersHorizontal" title="팝오버" close-button>
+  <UIPopover trigger-label="팝오버 열기" :trigger-icon="SlidersHorizontal" title="팝오버" show-close>
     <template #body><WireframePlaceholder block size="sm" /></template>
   </UIPopover>
 </template>

@@ -173,7 +173,7 @@ test('a Popover refuses its trigger toggle and Escape while closeAfter work runs
     setup() {
       popover = useOverlay({ load: input => input, triggerInput: () => 'draft' })
       // happy-dom has no layout boxes, so this popover opens without anchor positioning.
-      return () => h(Popover, { controller: popover, position: false, title: 'Note', triggerLabel: 'Edit note', closeButton: true }, {
+      return () => h(Popover, { controller: popover, position: false, title: 'Note', triggerLabel: 'Edit note', showClose: true }, {
         body: ({ data }) => h('p', null, data),
       })
     },

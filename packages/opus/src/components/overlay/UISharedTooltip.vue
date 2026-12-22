@@ -12,7 +12,9 @@ const props = withDefaults(defineProps<SharedOverlayPosition & {
   openDelay?: number
   /** Grace period for crossing between triggers and content, in milliseconds. */
   closeDelay?: number
-}>(), { side: 'top', sideOffset: 6, openDelay: 500, closeDelay: 140 })
+  /** `false` renders the tooltip in place instead of in the portal target. */
+  portal?: boolean
+}>(), { side: 'top', sideOffset: 6, openDelay: 500, closeDelay: 140, portal: true })
 defineSlots<SharedOverlaySlots>()
 
 const emit = defineEmits<{
@@ -42,7 +44,7 @@ const handlers = defineComponentHandlers(UITooltip, {
 <template>
   <UITooltip :open="open" :unmount-on-exit="props.unmountOnExit" v-bind="{ ...placement, ...handlers }">
     <slot :trigger="trigger" />
-    <UITooltipPortal>
+    <UITooltipPortal :disabled="!props.portal">
       <UITooltipContent ref="panel">
         <UITooltipArrow />
         <slot v-if="active" name="content" :value="active.value" :close="close">

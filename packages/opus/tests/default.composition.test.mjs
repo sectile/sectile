@@ -329,17 +329,17 @@ test('a popover adds a labeled close button beside its title when requested', as
     return context.teleports['#popover-layer']
   }
   const findClose = elements => elements.find(({ tag, attrs }) => tag === 'button' && attrs.get('data-part') === 'close')
-  for (const options of [{}, { closeButton: false }]) {
+  for (const options of [{}, { showClose: false }]) {
     const html = await composed(options)
     assert.ok(html.includes(title))
     assert.equal(findClose(renderedElements(html)), undefined)
   }
 
   const explicit = await render(Popover, { defaultOpen: true, position: false }, () =>
-    h(PopoverContent, { closeButton: true, closeLabel: 'Close activity' }, () => [
+    h(PopoverContent, { showClose: true, closeLabel: 'Close activity' }, () => [
       h(PopoverTitle, null, () => title), h('p', 'Some activity'),
     ]))
-  for (const [html, label] of [[await composed({ 'close-button': '' }), 'Close'], [explicit, 'Close activity']]) {
+  for (const [html, label] of [[await composed({ 'show-close': '' }), 'Close'], [explicit, 'Close activity']]) {
     const elements = renderedElements(html)
     const heading = elements.find(({ attrs }) => attrs.get('data-part') === 'title')
     const close = findClose(elements)
@@ -350,7 +350,7 @@ test('a popover adds a labeled close button beside its title when requested', as
   }
 
   const custom = await render(Popover, { defaultOpen: true, position: false }, () =>
-    h(PopoverContent, { asChild: true, closeButton: true }, () => h('section', 'Custom content')))
+    h(PopoverContent, { asChild: true, showClose: true }, () => h('section', 'Custom content')))
   const elements = renderedElements(custom)
   assert.ok(elements.some(({ tag, attrs }) => tag === 'section' && attrs.get('role') === 'dialog'))
   assert.equal(findClose(elements), undefined)

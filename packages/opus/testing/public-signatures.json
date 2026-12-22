@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "0d87a0ac32c66d53fcf244ed93ffb3669e02528da27ff1dbad4565292e420a11",
+  "fingerprint": "f2f0b85ef8ec14afbc5286c1d77bb2156a4794f5c45447debd8d23c4038f1c9f",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -771,11 +771,11 @@
     },
     {
       "path": "dist/components/overlay/UISharedPopover.vue.d.ts",
-      "sha256": "6bf50914421c922198a213bb41dfae78a3244c7302c52ebe7bb10ab37751cdf9"
+      "sha256": "622c9bcbc51f901ff90f8269f759ba8d6b3028e46f887f47d8d1068f6df5f85c"
     },
     {
       "path": "dist/components/overlay/UISharedTooltip.vue.d.ts",
-      "sha256": "4cdfcf804e04282503772499691760a31dd2da6e4f92cae5b3f10576ddc51162"
+      "sha256": "75bad13df71c5739efaf3f66814c516c573fb657d60d74c6987dadd6fecd8f23"
     },
     {
       "path": "dist/components/overlay/UISheetContent.vue.d.ts",
@@ -787,7 +787,7 @@
     },
     {
       "path": "dist/components/overlay/overlay-panel.composition.d.ts",
-      "sha256": "8a8a25af76ffd159697182e3d24b0a54151988123e6ea218f4bd81aa4e90d09d"
+      "sha256": "eaf452640a9ebdf433a1b88de8bb6c312eb82db242cf4d216816ffb0a1144bfc"
     },
     {
       "path": "dist/components/overlay/overlay.controller.d.ts",
@@ -807,7 +807,7 @@
     },
     {
       "path": "dist/components/overlay/popover-panel.d.ts",
-      "sha256": "685fa7891149812b4f2ac57cc6420815a6c1c757d6d3b7827721c0dc330d2628"
+      "sha256": "f590be0250641cf63b50b5e35e7ff61b0d01f2a482a85a178e23f2ef48f3f940"
     },
     {
       "path": "dist/components/overlay/shared-overlay-triggers.d.ts",
@@ -823,7 +823,7 @@
     },
     {
       "path": "dist/components/overlay/tooltip.d.ts",
-      "sha256": "42fa7fd895615f1c3e088f675f75f0e1b59f45aacb0371e0c06d6f0fc422ec2e"
+      "sha256": "45d581db5de679bb2ad5870fba45f83809d8ec0ab6c3069abdf473bde5247386"
     },
     {
       "path": "dist/components/progress/UIProgress.vue.d.ts",

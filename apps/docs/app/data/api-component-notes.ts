@@ -281,6 +281,7 @@ const guideNotes: Readonly<Record<string, Notes>> = {
   },
   toolbar: { pressed: '이 항목을 현재 누른 상태의 토글 버튼으로 표시합니다.' },
   tooltip: {
+    portal: '`false`이면 포털 대상 대신 컴포넌트가 있는 자리에 도움말을 렌더링합니다.',
     'close-delay': '도움말을 닫기 전 기다릴 시간을 지정합니다.',
     text: '도움말에 표시할 텍스트를 지정합니다.',
     '@anchor-positioned': '열려 있는 도움말에 새 배치 기준이 적용되면 해당 HTMLElement를 한 번 전달합니다.',

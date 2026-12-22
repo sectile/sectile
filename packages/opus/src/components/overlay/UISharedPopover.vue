@@ -6,7 +6,12 @@ import { actionElement } from '../headless/action-source'
 import { UIPopover, UIPopoverContent, UIPopoverPortal } from './overlay.runtime'
 import { useSharedOverlayTriggers, type SharedOverlayPosition, type SharedOverlaySlots } from './shared-overlay-triggers'
 
-withDefaults(defineProps<SharedOverlayPosition & { label: string; unmountOnExit?: boolean }>(), { side: 'bottom' })
+withDefaults(defineProps<SharedOverlayPosition & {
+  label: string
+  unmountOnExit?: boolean
+  /** `false` renders the popover in place instead of in the portal target. */
+  portal?: boolean
+}>(), { side: 'bottom', portal: true })
 defineSlots<SharedOverlaySlots & {
   /** Actions row at the end of the panel for the active trigger value, laid out like the popover content's actions. */
   actions?(state: { value: string; close(): void }): unknown
@@ -49,7 +54,7 @@ const handlers = defineComponentHandlers(UIPopover, {
     }"
   >
     <slot :trigger="trigger" />
-    <UIPopoverPortal>
+    <UIPopoverPortal :disabled="!portal">
       <UIPopoverContent ref="panel" tabindex="-1">
         <slot v-if="active" name="content" :value="active.value" :close="close" />
         <template v-if="$slots['actions'] && active" #actions>

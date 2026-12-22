@@ -12,7 +12,7 @@ import { createPopover } from '@sectile/dom/popover'
 import { createDialog } from '@sectile/dom/dialog'
 import { connectLayerHost } from '@sectile/dom/layer-host'
 import { createToast } from '@sectile/dom/toast'
-import { PopoverRoot, PopoverTrigger, PopoverContent } from '@sectile/vue/popover'
+import { PopoverRoot, PopoverTrigger, PopoverContent, PopoverPortal } from '@sectile/vue/popover'
 import { TooltipRoot, TooltipTrigger, TooltipContent } from '@sectile/vue/tooltip'
 import { MenuButtonRoot, MenuButtonTrigger, MenuButtonContent } from '@sectile/vue/menu-button'
 import { NavigationMenuRoot, NavigationMenuTrigger, NavigationMenuContent, NavigationMenuLink } from '@sectile/vue/navigation-menu'
@@ -747,6 +747,20 @@ window.sectileProbe = {
         ] }),
       ]),
     ] }) })
+    app.mount(host); await settle()
+  },
+  async popoverTab(closeOnFocusLeave) {
+    reset()
+    app = createApp({ render: () => h('div', [
+      h('input', { id: 'tab-before' }),
+      h(PopoverRoot, { label: 'Tab order', closeOnFocusLeave }, { default: () => [
+        h(PopoverTrigger, { id: 'tab-trigger' }, { default: () => 'Details' }),
+        h(PopoverPortal, {}, { default: () => h(PopoverContent, { 'data-tab-panel': '' }, { default: () => [
+          h('button', { id: 'tab-first', type: 'button' }, 'First'), h('button', { id: 'tab-last', type: 'button' }, 'Last'),
+        ] }) }),
+      ] }),
+      h('input', { id: 'tab-after' }),
+    ]) })
     app.mount(host); await settle()
   },
   async toast() {

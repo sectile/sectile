@@ -1,4 +1,4 @@
-import { TooltipArrow, TooltipContent, TooltipRoot, TooltipTrigger, type TooltipGroup, type TooltipRootSlotProps } from '@sectile/vue/tooltip'
+import { TooltipArrow, TooltipContent, TooltipPortal, TooltipRoot, TooltipTrigger, type TooltipGroup, type TooltipRootSlotProps } from '@sectile/vue/tooltip'
 import { defineComponent, h, shallowRef, type PropType, type VNodeChild } from 'vue'
 import { withAnimatedOverlayPart } from './overlay-part.motion'
 
@@ -8,14 +8,15 @@ export const TooltipSurface = withAnimatedOverlayPart(TooltipContent, { animateS
 
 type TooltipInstance = InstanceType<typeof TooltipRoot>
 type TooltipWithText = new () => Omit<TooltipInstance, '$props' | '$slots'> & {
-  $props: TooltipInstance['$props'] & { text?: string }
+  /** `portal: false` renders the composed tooltip in place instead of in the portal target. */
+  $props: TooltipInstance['$props'] & { text?: string; portal?: boolean }
   $slots: TooltipInstance['$slots'] & { trigger?: (state: TooltipRootSlotProps) => VNodeChild }
 }
 
 export const UITooltip = defineComponent({
   name: 'UITooltip',
   inheritAttrs: false,
-  props: { group: Object as PropType<TooltipGroup>, text: String, openDelay: { type: Number, default: 500 } },
+  props: { group: Object as PropType<TooltipGroup>, text: String, openDelay: { type: Number, default: 500 }, portal: { type: Boolean, default: true } },
   setup(props, { attrs, expose, slots }) {
     const root = shallowRef<InstanceType<typeof TooltipRoot> | null>(null)
     expose({ requestClose: () => root.value?.requestClose() })
@@ -23,7 +24,7 @@ export const UITooltip = defineComponent({
     return () => h(TooltipRoot, { ...attrs, group: props.group, openDelay: props.openDelay, ref: root }, {
       default: (state: TooltipRootSlotProps) => slots['default'] ? slots['default'](state) : slots['trigger'] && [
         h(TooltipTrigger, { asChild: true }, () => slots['trigger']?.(state)),
-        h(TooltipSurface, null, () => [h(TooltipArrow), props.text]),
+        h(TooltipPortal, props.portal ? null : { disabled: true }, () => h(TooltipSurface, null, () => [h(TooltipArrow), props.text])),
       ],
     })
   },

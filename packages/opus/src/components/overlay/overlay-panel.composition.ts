@@ -24,11 +24,12 @@ import { overlayMessages } from './overlay.messages'
 type PanelOptions = { title?: string; description?: string; triggerLabel?: string; triggerIcon?: Component; panelClass?: string }
 type ClosablePanel = { showClose?: boolean; closeLabel?: string }
 type PopoverOptions = Omit<PopoverRootProps, 'hover'> & PopoverPanelOptions & {
-  dismissible?: boolean
   /** `hover` also opens from a resting pointer, through the popover owner. */
   mode?: 'click' | 'hover'
   openDelay?: number
   closeDelay?: number
+  /** `false` renders the composed popover in place instead of in the portal target. */
+  portal?: boolean
 }
 type MovablePanel = { movable?: boolean; moveLabel?: string; rememberPosition?: boolean }
 type PanelEvents = OverlayListeners & { 'onUpdate:open'?: (open: boolean) => void }
@@ -207,21 +208,17 @@ function withPanelComposition<Props>(root: Component, parts: {
 
         const {
           showClose, 'show-close': showCloseKebab, closeLabel, 'close-label': closeLabelKebab,
-          closeButton, 'close-button': closeButtonKebab, panelWidth, 'panel-width': panelWidthKebab, dismissible,
+          panelWidth, 'panel-width': panelWidthKebab, portal,
           mode, openDelay, 'open-delay': openDelayKebab, closeDelay, 'close-delay': closeDelayKebab,
           movable, moveLabel, 'move-label': moveLabelKebab, rememberPosition, 'remember-position': rememberPositionKebab,
           size, block, ...bindings
         } = attributes
-        const dismissOnEscapeOrOutside = popover ? controlFlag(dismissible) : undefined
-        const dismissalDefaults = dismissOnEscapeOrOutside === undefined ? {} : {
-          closeOnEscape: dismissOnEscapeOrOutside,
-          closeOnInteractOutside: dismissOnEscapeOrOutside,
-        }
         const inline = controlFlag(bindings['inline']) === true
+        const inPlace = popover && controlFlag(portal) === false
         const decorate = parts.sheet ? controlFlag(bindings['swipeToDismiss'] ?? bindings['swipe-to-dismiss']) : true
         const panelProps = parts.sheet ? { size, block: controlFlag(block) } : {
-          ...(popover ? { closeButton: controlFlag(closeButton ?? closeButtonKebab), panelWidth: panelWidth ?? panelWidthKebab }
-            : { showClose: controlFlag(showClose ?? showCloseKebab) }),
+          showClose: controlFlag(showClose ?? showCloseKebab),
+          ...(popover ? { panelWidth: panelWidth ?? panelWidthKebab } : {}),
           closeLabel: closeLabel ?? closeLabelKebab,
           ...(parts.movable ? {
             movable: controlFlag(movable),
@@ -246,7 +243,7 @@ function withPanelComposition<Props>(root: Component, parts: {
           // The popover owner opens from a resting pointer; Opus keeps its longer close grace.
           hover: hoverTiming(Number(openDelay ?? openDelayKebab ?? 0), Number(closeDelay ?? closeDelayKebab ?? 180)),
         } : {}),
-          ...dismissalDefaults, ...bindings }), {
+          ...bindings }), {
           default: (state: DialogRootSlotProps) => {
             if (state.presentation?.phase === 'active') admitted = true
             const ready = !props.controller || view?.ready === true
@@ -267,7 +264,7 @@ function withPanelComposition<Props>(root: Component, parts: {
               return [
                 !inline && (slots['trigger'] || props.triggerLabel) && h(slots['trigger'] ? Trigger : StyledTrigger, { asChild: true }, () =>
                   slots['trigger']?.(slotState) ?? h(UIButton, { variant: 'outline', icon: props.triggerIcon }, () => props.triggerLabel)),
-                inline ? panel() : h(parts.portal, null, () => [Overlay && h(Overlay), panel()]),
+                inline ? panel() : h(parts.portal, inPlace ? { disabled: true } : null, () => [Overlay && h(Overlay), panel()]),
               ]
             }
             if (!Overlay) return render()

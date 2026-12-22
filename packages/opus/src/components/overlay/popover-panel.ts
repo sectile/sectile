@@ -8,17 +8,17 @@ const Surface = /* @__PURE__ */ withAnimatedOverlayPart(PopoverContent, {
   panel: { sections: OverlayPanelSections, headings: [PopoverTitle, PopoverDescription], decorations: [PopoverArrow] },
 })
 
-export type PopoverPanelOptions = { closeButton?: boolean; closeLabel?: string; panelWidth?: string }
+export type PopoverPanelOptions = { showClose?: boolean; closeLabel?: string; panelWidth?: string }
 
 export const PopoverPanel = defineComponent({
   inheritAttrs: false,
-  props: { closeButton: Boolean, closeLabel: String, panelWidth: String },
+  props: { showClose: Boolean, closeLabel: String, panelWidth: String },
   setup(props, { attrs, slots }) {
     return () => {
       const width = props.panelWidth ? { 'data-panel-width': '', style: { '--opus-popover-width': props.panelWidth } } : {}
       return h(Surface, mergeProps(attrs, width), {
         ...slots,
-        ...(props.closeButton ? { panelClose: () => h(OverlayPanelClose, { part: PopoverClose, label: props.closeLabel }) } : {}),
+        ...(props.showClose ? { panelClose: () => h(OverlayPanelClose, { part: PopoverClose, label: props.closeLabel }) } : {}),
       })
     }
   },

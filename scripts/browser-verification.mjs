@@ -642,6 +642,22 @@ async function runPlaywright(url) {
       assert.notEqual(await page.evaluate(() => document.activeElement.id), 'child-close')
       report.results.push({ portal, controlled, closed: true })
     }
+    for (const closeOnFocusLeave of [false, true]) {
+      // A portaled popover keeps the page's tab order around its trigger.
+      await page.evaluate(option => window.sectileProbe.popoverTab(option), closeOnFocusLeave)
+      const focused = () => page.evaluate(() => document.activeElement.id)
+      const expanded = expected => page.waitForFunction(value => document.querySelector('#tab-trigger').getAttribute('aria-expanded') === value, String(expected))
+      for (const [from, key, to] of [['#tab-first', 'Shift+Tab', 'tab-trigger'], ['#tab-last', 'Tab', 'tab-after']]) {
+        if (await page.locator('#tab-trigger').getAttribute('aria-expanded') !== 'true') await page.locator('#tab-trigger').click()
+        await expanded(true)
+        await page.locator('[data-tab-panel]').waitFor({ state: 'visible' })
+        assert.equal(await page.locator('[data-tab-panel]').evaluate(panel => panel.closest('#probe') === null), true)
+        await page.locator(from).focus(); await page.keyboard.press(key)
+        assert.equal(await focused(), to)
+        await expanded(!closeOnFocusLeave)
+      }
+      report.results.push({ id: 'portaled-popover-tab-order', closeOnFocusLeave, result: 'passed' })
+    }
     for (const compound of [false, true]) {
       await page.evaluate(compound => window.sectileProbe.retainedDrawer(compound), compound)
       const trigger = await page.locator('#retained-trigger').elementHandle()
