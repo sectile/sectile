@@ -96,7 +96,10 @@ function applyTopModal(state: ModalState, beforeIsolation?: () => void): void {
   }
   const branches = top?.branches.filter((branch) => branch.isConnected) ?? []
   const allowedChildren = new Map<HTMLElement, Set<HTMLElement>>()
+  const roots = new Set(branches)
   for (const surface of branches) {
+    // A branch inside another is already allowed; walking it would isolate that branch's other content.
+    if (isInside(surface, roots, state.document.body)) continue
     let branch: HTMLElement | null = surface
     while (branch !== null && branch !== state.document.body) {
       const parent = branch.parentElement as HTMLElement | null
@@ -130,6 +133,15 @@ function applyTopModal(state: ModalState, beforeIsolation?: () => void): void {
       lease.set(true)
     }
   }
+}
+
+function isInside(element: HTMLElement, containers: ReadonlySet<HTMLElement>, body: HTMLElement): boolean {
+  let parent = element.parentElement
+  while (parent !== null && parent !== body) {
+    if (containers.has(parent)) return true
+    parent = parent.parentElement
+  }
+  return false
 }
 
 function lockScroll(document: Document): ScrollSnapshot {

@@ -79,6 +79,27 @@ test('popups opened from a modal stay interactive when their surfaces live outsi
   } finally { other.destroy(); select.destroy(); popover.destroy(); dialog.destroy(); window.close() }
 })
 
+test('a popup rendered inside a modal does not isolate the rest of the modal', () => {
+  const window = new Window(), document = window.document
+  const background = document.body.appendChild(document.createElement('main'))
+  const dialogRoot = document.body.appendChild(document.createElement('section'))
+  const trigger = dialogRoot.appendChild(document.createElement('button'))
+  const popoverRoot = dialogRoot.appendChild(document.createElement('div'))
+  const dialog = createDialog({ root: dialogRoot, defaultOpen: true })
+  const popover = createPopover({ root: popoverRoot, trigger, position: false, retainExit: true })
+  try {
+    let generation
+    for (const event of ['open', 'close']) {
+      popover.handleEvent(event)
+      if (event === 'open') popover.subscribeLayerPresentation(value => { generation = value.generation })
+      assert.equal(trigger.inert, false, `after ${event}`)
+      assert.equal(background.inert, true, `after ${event}`)
+    }
+    popover.completeLayerExit(generation)
+    assert.equal(trigger.inert, false)
+  } finally { popover.destroy(); dialog.destroy(); window.close() }
+})
+
 test('an exiting descendant of a modal stays reachable until its exit completes', () => {
   const window = new Window(), document = window.document
   const dialogRoot = document.body.appendChild(document.createElement('section'))
