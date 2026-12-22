@@ -589,7 +589,8 @@ class ManagedDOMLayers implements DOMLayerManager {
     if (event.button !== 0) return undefined
     const stack = this.#state.stack
     const ids = this.#interactiveLayers ??= getInteractiveLayerIDs(stack)
-    const modal = stack.layers[stack.layers.length - ids.length]
+    // Hidden layers leave gaps, so the set is not a suffix of the stack.
+    const modal = stack.layers.find(layer => layer.id === ids[0])
     if (modal?.mode !== 'modal') return undefined
     for (const candidate of ids) {
       const surface = this.#surfaces.get(candidate)

@@ -7,13 +7,17 @@ import type { Result, StableID } from './shared.js'
 
 export type LayerMode = 'modal' | 'non-modal' | 'tooltip'
 export type LayerDismissReason = 'escape' | 'interact-outside'
-export type LayerCloseReason = LayerDismissReason | 'programmatic' | 'ancestor-closed'
+/** Every reason an overlay closes. `programmatic` and `ancestor-closed` cannot be refused. */
+export type LayerCloseReason = LayerDismissReason | 'focus-leave' | 'close-button' | 'trigger' | 'select' | 'swipe' | 'anchor-hidden' | 'programmatic' | 'ancestor-closed'
 
 /** Complete input policy; configuring it preserves the layer's identity and position. */
 export interface LayerPolicy {
   readonly mode: LayerMode
   readonly dismissOnEscape: boolean
   readonly dismissOnInteractOutside: boolean
+  /** A hidden layer and its descendants keep their place but take no dismissal or interaction. */
+  readonly hidden?: boolean
+  readonly dismissOnFocusLeave?: boolean
 }
 
 export interface LayerInput<ID extends StableID = StableID> {
@@ -22,6 +26,8 @@ export interface LayerInput<ID extends StableID = StableID> {
   readonly mode?: LayerMode
   readonly dismissOnEscape?: boolean
   readonly dismissOnInteractOutside?: boolean
+  readonly hidden?: boolean
+  readonly dismissOnFocusLeave?: boolean
 }
 
 export interface Layer<ID extends StableID = StableID> {
@@ -30,6 +36,8 @@ export interface Layer<ID extends StableID = StableID> {
   readonly mode: LayerMode
   readonly dismissOnEscape: boolean
   readonly dismissOnInteractOutside: boolean
+  readonly hidden: boolean
+  readonly dismissOnFocusLeave: boolean
 }
 
 export interface LayerStackState<ID extends StableID = StableID> {
@@ -42,6 +50,8 @@ export type LayerStackEvent<ID extends StableID = StableID> =
   | { readonly type: 'reparent-layer'; readonly id: ID; readonly parentID: ID | null }
   | { readonly type: 'configure-layer'; readonly id: ID; readonly policy: LayerPolicy }
   | { readonly type: 'dismiss-top'; readonly reason: LayerDismissReason }
+  /** Focus has left the named layers; only the outermost eligible one is asked to close. */
+  | { readonly type: 'leave-focus'; readonly ids: readonly ID[] }
 
 export type LayerStackCommand<ID extends StableID = StableID> =
   | { readonly type: 'layer-opened'; readonly id: ID }
@@ -292,33 +302,79 @@ export function applyLayerStackEvent<ID extends StableID>(
     return closeFrom(state, index, 'programmatic')
   }
 
-  const top = state.layers.at(-1)
+  if (event.type === 'leave-focus') return leaveFocus(state, event.ids)
+
+  const index = getVisibility(state).top
+  const top = state.layers[index]
   if (top === undefined) return createMachineUpdate(state)
   const dismissible = event.reason === 'escape'
     ? top.dismissOnEscape
     : top.dismissOnInteractOutside
   return dismissible
-    ? closeFrom(state, state.layers.length - 1, event.reason)
+    ? closeFrom(state, index, event.reason)
     : createMachineUpdate(state)
 }
 
+/** The topmost layer that is not hidden, itself or through an ancestor. */
 export function getTopLayer<ID extends StableID>(
   state: LayerStackState<ID>,
 ): Layer<ID> | null {
-  return state.layers.at(-1) ?? null
+  return state.layers[getVisibility(state).top] ?? null
 }
 
+/** Layers that are not hidden, from the topmost visible modal upward. */
 export function getInteractiveLayerIDs<ID extends StableID>(
   state: LayerStackState<ID>,
 ): readonly ID[] {
+  const { hidden } = getVisibility(state)
   let start = 0
   for (let index = state.layers.length - 1; index >= 0; index -= 1) {
-    if (state.layers[index]?.mode === 'modal') {
+    const layer = state.layers[index]!
+    if (layer.mode === 'modal' && !hidden.has(layer.id)) {
       start = index
       break
     }
   }
-  return Object.freeze(state.layers.slice(start).map((layer) => layer.id))
+  const layers = state.layers.slice(start)
+  const visible = hidden.size === 0 ? layers : layers.filter((layer) => !hidden.has(layer.id))
+  return Object.freeze(visible.map((layer) => layer.id))
+}
+
+interface LayerVisibility {
+  /** Index of the topmost visible layer, or -1. */
+  readonly top: number
+  readonly hidden: ReadonlySet<StableID>
+}
+
+// Canonical states are immutable, so one pass serves every later query of that state.
+const visibilities = new WeakMap<object, LayerVisibility>()
+
+function getVisibility<ID extends StableID>(state: LayerStackState<ID>): LayerVisibility {
+  const cached = visibilities.get(state)
+  if (cached !== undefined) return cached
+  const hidden = new Set<StableID>()
+  let top = -1
+  for (let index = 0; index < state.layers.length; index += 1) {
+    const layer = state.layers[index]!
+    // Parents precede their children, so one pass carries hiding down the tree.
+    if (layer.hidden === true || (layer.parentID !== null && hidden.has(layer.parentID))) hidden.add(layer.id)
+    else top = index
+  }
+  const visibility = { top, hidden }
+  if (hasCanonicalState(tryCreateLayerStackState, state)) visibilities.set(state, visibility)
+  return visibility
+}
+
+function leaveFocus<ID extends StableID>(
+  state: LayerStackState<ID>,
+  ids: readonly ID[],
+): Result<LayerStackUpdate<ID>> {
+  const left = new Set(ids)
+  const { hidden } = getVisibility(state)
+  // Stack order places ancestors first, so the first match is the outermost one.
+  const index = state.layers.findIndex((layer) => left.has(layer.id)
+    && layer.dismissOnFocusLeave && layer.mode !== 'modal' && !hidden.has(layer.id))
+  return index < 0 ? createMachineUpdate(state) : closeFrom(state, index, 'focus-leave')
 }
 
 function reparentLayer<ID extends StableID>(
@@ -400,15 +456,19 @@ function configureLayer<ID extends StableID>(state: LayerStackState<ID>, id: ID,
   const index = state.layers.findIndex(layer => layer.id === id), previous = state.layers[index]
   if (previous === undefined) return fail('transition-rejection', 'layer-id-missing', 'The layer to configure must be open.', { id })
   if (policy === null || typeof policy !== 'object') return fail('transition-rejection', 'layer-dismiss-policy-invalid', 'A layer policy requires a record.')
-  const { mode, dismissOnEscape, dismissOnInteractOutside } = policy
+  const { mode, dismissOnEscape, dismissOnInteractOutside, hidden, dismissOnFocusLeave } = policy
   if (mode === undefined) return fail('transition-rejection', 'layer-mode-invalid', 'A complete layer policy requires its mode.')
   if (typeof dismissOnEscape !== 'boolean' || typeof dismissOnInteractOutside !== 'boolean') {
     return fail('transition-rejection', 'layer-dismiss-policy-invalid', 'A complete layer policy requires boolean dismissal policies.')
   }
-  const next = normalizeLayer({ id, parentID: previous.parentID, mode, dismissOnEscape, dismissOnInteractOutside })
+  const next = normalizeLayer({
+    id, parentID: previous.parentID, mode, dismissOnEscape, dismissOnInteractOutside,
+    ...(hidden === undefined ? {} : { hidden }), ...(dismissOnFocusLeave === undefined ? {} : { dismissOnFocusLeave }),
+  })
   if (!next.ok) return transitionFailure(next)
   if (previous.mode === next.value.mode && previous.dismissOnEscape === next.value.dismissOnEscape
-    && previous.dismissOnInteractOutside === next.value.dismissOnInteractOutside) return createMachineUpdate(state)
+    && previous.dismissOnInteractOutside === next.value.dismissOnInteractOutside && previous.hidden === next.value.hidden
+    && previous.dismissOnFocusLeave === next.value.dismissOnFocusLeave) return createMachineUpdate(state)
   const layers = state.layers.slice(); layers[index] = next.value
   return createMachineUpdate(bindCanonicalState(tryCreateLayerStackState, Object.freeze({ layers: Object.freeze(layers) })))
 }
@@ -425,6 +485,8 @@ function normalizeLayer<ID extends StableID>(input: LayerInput<ID>): Result<Laye
     (input.dismissOnEscape !== undefined && typeof input.dismissOnEscape !== 'boolean')
     || (input.dismissOnInteractOutside !== undefined
       && typeof input.dismissOnInteractOutside !== 'boolean')
+    || (input.hidden !== undefined && typeof input.hidden !== 'boolean')
+    || (input.dismissOnFocusLeave !== undefined && typeof input.dismissOnFocusLeave !== 'boolean')
   ) {
     return fail('construction', 'layer-dismiss-policy-invalid', 'Layer dismissal policies must be boolean.')
   }
@@ -434,6 +496,8 @@ function normalizeLayer<ID extends StableID>(input: LayerInput<ID>): Result<Laye
     mode,
     dismissOnEscape: input.dismissOnEscape ?? mode !== 'tooltip',
     dismissOnInteractOutside: input.dismissOnInteractOutside ?? mode !== 'modal',
+    hidden: input.hidden ?? false,
+    dismissOnFocusLeave: input.dismissOnFocusLeave ?? false,
   }))
 }
 

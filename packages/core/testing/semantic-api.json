@@ -10,7 +10,7 @@
     "errorRemoved": "breaking"
   },
   "baseline": {
-    "publicSignatureFingerprint": "0f9685c15c37d5d08f49a5c2a69cd4a365c5fca2ed8fac98d6ec16e29e0a93fb",
+    "publicSignatureFingerprint": "5e554f9c4d98c00611d433071572ca0309d1b39a31a1c4e74c52ba1689353d33",
     "subpaths": [
       ".",
       "./accordion",
@@ -565,6 +565,6 @@
   ],
   "acceptance": {
     "classification": "type-change-reviewed",
-    "reason": "TagsInputEvent gains remove-last, which Backspace in the empty text input sends to remove the last tag and keep the focus in the input; the DOM and Terminal key mappings use it, and existing events are unchanged."
+    "reason": "Layer close reasons cover every overlay cause, layers gain hidden and dismissOnFocusLeave, and layer events gain leave-focus. Overlay redesign accepts no compatibility layer."
   }
 }

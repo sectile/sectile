@@ -105,7 +105,7 @@ test('installed payload uses recorded measurements or the conservative legacy bo
 
 test('root checks preserve the absolute declaration and map ceilings of each package', () => {
   for (const [name, declarations, sourceMaps] of [
-    ['core', 201_000, 570_000], ['chart', 120_000, 350_000],
+    ['core', 202_000, 570_000], ['chart', 120_000, 350_000],
     ['form', 35_000, 80_000], ['tabular', 152_900, 260_000],
     ['temporal', 72_000, 220_000], ['virtual', 60_000, 175_000],
   ]) {

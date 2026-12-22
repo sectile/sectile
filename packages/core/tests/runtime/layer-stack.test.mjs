@@ -482,6 +482,53 @@ test('LayerStack provenance never trusts frozen foreign states or mutable layer 
   }
 })
 
+test('a hidden layer and its descendants pass dismissal to the next visible layer and keep their place', () => {
+  const state = createLayerStackState([
+    { id: 'dialog', mode: 'modal' }, { id: 'popover', parentID: 'dialog' },
+    { id: 'owner', parentID: 'dialog', hidden: true }, { id: 'child', parentID: 'owner' },
+  ])
+  assert.equal(getTopLayer(state).id, 'popover')
+  assert.deepEqual(getInteractiveLayerIDs(state), ['dialog', 'popover'])
+  for (const reason of ['escape', 'interact-outside']) {
+    const result = applyLayerStackEvent(createLayerStackState([
+      { id: 'under', dismissOnEscape: true, dismissOnInteractOutside: true },
+      { id: 'owner', hidden: true }, { id: 'child', parentID: 'owner' },
+    ]), { type: 'dismiss-top', reason }).value
+    assert.deepEqual(result.commands, [{ type: 'layer-closed', id: 'under', reason }])
+    assert.deepEqual(result.state.layers.map(layer => [layer.id, layer.parentID]), [['owner', null], ['child', 'owner']])
+  }
+  const allHidden = createLayerStackState([{ id: 'only', hidden: true }])
+  assert.equal(getTopLayer(allHidden), null)
+  assert.deepEqual(getInteractiveLayerIDs(allHidden), [])
+  assert.equal(applyLayerStackEvent(allHidden, { type: 'dismiss-top', reason: 'escape' }).value.state, allHidden)
+  const shown = applyLayerStackEvent(allHidden, { type: 'configure-layer', id: 'only', policy: { mode: 'non-modal', dismissOnEscape: true, dismissOnInteractOutside: true } }).value.state
+  assert.equal(shown.layers[0].hidden, false)
+  assert.equal(getTopLayer(shown).id, 'only')
+})
+
+test('focus leaving closes the outermost eligible named layer with its descendants', () => {
+  const state = createLayerStackState([
+    { id: 'parent', dismissOnFocusLeave: true, dismissOnInteractOutside: false },
+    { id: 'child', parentID: 'parent' }, { id: 'other' },
+  ])
+  const left = applyLayerStackEvent(state, { type: 'leave-focus', ids: ['child', 'parent'] }).value
+  assert.deepEqual(left.commands, [
+    { type: 'layer-closed', id: 'child', reason: 'ancestor-closed' },
+    { type: 'layer-closed', id: 'parent', reason: 'focus-leave' },
+  ])
+  assert.deepEqual(left.state.layers.map(layer => layer.id), ['other'])
+  assert.equal(applyLayerStackEvent(state, { type: 'leave-focus', ids: ['child'] }).value.state, state)
+  assert.equal(applyLayerStackEvent(state, { type: 'leave-focus', ids: ['missing'] }).value.state, state)
+  for (const blocked of [{ mode: 'modal' }, { hidden: true }]) {
+    const guarded = createLayerStackState([{ id: 'a', dismissOnFocusLeave: true, ...blocked }])
+    assert.equal(applyLayerStackEvent(guarded, { type: 'leave-focus', ids: ['a'] }).value.state, guarded)
+  }
+  const inherited = createLayerStackState([{ id: 'a', hidden: true }, { id: 'b', parentID: 'a', dismissOnFocusLeave: true }])
+  assert.equal(applyLayerStackEvent(inherited, { type: 'leave-focus', ids: ['b'] }).value.state, inherited)
+  assert.equal(tryCreateLayerStackState([{ id: 'a', hidden: 1 }]).ok, false)
+  assert.equal(tryCreateLayerStackState([{ id: 'a', dismissOnFocusLeave: 'yes' }]).ok, false)
+})
+
 test('LAY-01: layer construction rejects duplicate, missing-chain, and self-parent models', () => {
   assert.equal(tryCreateLayerStackState([{ id: 'a' }, { id: 'a' }]).ok, false)
   assert.equal(tryCreateLayerStackState([{ id: 'a', parentID: 'missing' }]).ok, false)

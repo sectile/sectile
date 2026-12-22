@@ -3,7 +3,9 @@ import assert from 'node:assert/strict'
 // Preserve package-local absolute ceilings when moving their enforcement here.
 // Relative category budgets still apply; a report must satisfy both policies.
 const absoluteCategoryCeilings = Object.freeze({
-  core: { declarations: 201_000, sourceMaps: 570_000 },
+  // The layer close reasons, the hidden and focus-leave policies and the leave-focus event bring the
+  // declarations to 201,695 bytes, past the former 201,000 ceiling. They are public types of the layer stack.
+  core: { declarations: 202_000, sourceMaps: 570_000 },
   chart: { declarations: 120_000, sourceMaps: 350_000 },
   form: { declarations: 35_000, sourceMaps: 80_000 },
   // Declarations were 118,450 bytes before the virtual layouts and are 125,203 after them (docs/decisions/tabular-async-first-budgets.md).

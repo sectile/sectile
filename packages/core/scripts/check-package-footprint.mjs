@@ -6,8 +6,10 @@ import { join } from 'node:path'
 // single-pass tree construction, a one-scan text classification that skips Unicode folding,
 // and packed compound-jamo tables bring the runtime footprint to 485,520 bytes.
 // Keeping an anchored popup on its requested axis while shift repairs the other brings it to 486,163 bytes.
+// Hidden layers, focus leaving and their two policies grow layer-stack and bring it to 487,677 bytes,
+// past the 487,000 ceiling. Core owns which layer takes dismissal, so no host can hold this instead.
 const ceilings = Object.freeze({
-  javascriptBytes: 487_000,
+  javascriptBytes: 488_000,
 })
 
 async function files(directory) {
