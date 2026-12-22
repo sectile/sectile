@@ -4429,7 +4429,8 @@
           "reason": "Shared popup context, DOM connection and component factory below the family adapters.",
           "allows": [
             "foundation",
-            "presence-core"
+            "presence-core",
+            "overlay-popup"
           ]
         },
         "overlay-profiles": {
@@ -4696,6 +4697,10 @@
         },
         "src/temporal/internal/editing-format-contract.ts": {
           "role": "temporal-format-contract",
+          "kind": "owner"
+        },
+        "src/overlay/overlay-root.ts": {
+          "role": "overlay-popup",
           "kind": "owner"
         },
         "src/overlay/popup.ts": {

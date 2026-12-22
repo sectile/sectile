@@ -1,132 +1,33 @@
 import {
   Fragment,
-  computed,
   defineComponent,
   h,
   inject,
   mergeProps,
-  nextTick,
   onBeforeUnmount,
   provide,
-  ref,
   shallowRef,
-  watch,
   type Component,
-  type ComputedRef,
   type DefineSetupFnComponent,
   type EmitsToProps,
   type PropType,
   type PublicProps,
-  type ShallowRef,
   type SlotsType,
   type VNodeChild,
 } from 'vue'
 import type { TooltipGroup } from '@sectile/dom/tooltip'
 import type { PopoverHover } from '@sectile/dom/popover'
-import { positionProps, positionSources, readPositionOptions } from '../internal/position-options.js'
+import { positionProps } from '../internal/position-options.js'
+import type { PositionOptions } from '@sectile/dom/position'
+import type { DOMLayerPresentationSnapshot } from '@sectile/dom/dialog'
 import type {
-  PopupAnchorPositionedHandler,
-  PositionOptions,
-  PositionStrategy,
-} from '@sectile/dom/position'
-import { requestOpenChange } from '@sectile/dom/dialog'
-import type { DOMLayerPresentationSnapshot, DOMLayerPresentationListener, DOMLayerPresentationSubscription, DOMLayerReparentErrorCode } from '@sectile/dom/dialog'
-import type { PopupBehaviorErrorCode, PopupBehaviorOptions, PopupDismissalOptions } from '@sectile/dom/dialog'
-import type {
-  LayerCloseReason, PopupEventCause, PopupInputMethod, PopupOpenChangeHandler, PopupOpenChangeRequestDetails,
-  PopupOpenChangeRequestHandler,
+  LayerCloseReason, PopupInputMethod, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler,
 } from '@sectile/dom/dialog'
-import type { PopupPositionOptions } from '@sectile/dom/popover'
-import type { DrawerGestureErrorCode, DrawerGestureOptions } from '@sectile/dom/drawer'
-import { failResult, SectileResultError, unwrap, type Result } from '@sectile/core/result'
-import type { LayerHostConnection, LayerHostTransferErrorCode, LayerReservation } from '@sectile/dom/layer-host'
 import { Primitive, renderPrimitive, type PrimitiveAs } from '../primitive.js'
-import { HostPortal, provideHostActive, provideHostLayerParent, useHostActive, useHostDirection, useHostID, useHostLayer, useHostLayerParent, useHostPopup, type HostPortalProps } from '../host-provider.js'
+import { HostPortal, useHostDirection, type HostPortalProps } from '../host-provider.js'
 import { usePresence } from '../presence/presence.js'
-import { useControlledStateInvariant } from '../internal/controlled-state.js'
-import { providePortalMove } from '../internal/portal-move.js'
-
-export interface PopupConnection {
-  getActive(): boolean
-  suspend(): void
-  resume(): void
-  getSnapshot(): { readonly revision: number }
-  getLayerOrder(): number | null
-  subscribeLayerPresentation(listener: DOMLayerPresentationListener): DOMLayerPresentationSubscription
-  completeLayerExit(generation: number): Result<void>
-  syncLayerHost(host: LayerHostConnection | undefined): Result<void, LayerHostTransferErrorCode>
-  syncLayerParent(parent: HTMLElement | null): Result<void, DOMLayerReparentErrorCode>
-  syncDismissal(options: PopupDismissalOptions): Result<void>
-  syncBehavior(options: PopupBehaviorOptions): Result<void, PopupBehaviorErrorCode>
-  syncDisabled(disabled: boolean): Result<void>
-  syncGesture?(options: DrawerGestureOptions): Result<void, DrawerGestureErrorCode>
-  syncPosition?(options: PopupPositionOptions): void
-  syncControlledValue(open: boolean): { readonly ok: boolean }
-  handleEvent(event: 'open' | 'close' | 'toggle', cause?: PopupEventCause): boolean
-  refresh(): void
-  prepareMove(): void
-  completeMove(restoreFocus?: boolean): void
-  disconnect(): void
-}
-
-export interface PopupFactoryOptions extends PositionOptions {
-  readonly openDelay?: number
-  readonly closeDelay?: number
-  readonly group?: TooltipGroup
-  readonly hover?: PopoverHover
-  readonly root: HTMLElement
-  readonly trigger?: HTMLElement
-  readonly anchor?: HTMLElement
-  readonly arrow?: HTMLElement
-  readonly overlay?: HTMLElement
-  readonly handle?: HTMLElement
-  readonly open?: boolean
-  readonly defaultOpen?: boolean
-  readonly disabled?: boolean
-  readonly modal?: boolean
-  readonly label?: string
-  readonly labelledBy?: string
-  readonly describedBy?: string
-  readonly initialFocus?: HTMLElement
-  readonly autoFocus?: boolean
-  readonly restoreFocus?: boolean
-  readonly restoreFocusTarget?: HTMLElement
-  readonly trapFocus?: boolean
-  readonly closeOnEscape?: boolean
-  readonly closeOnInteractOutside?: boolean
-  readonly closeOnFocusLeave?: boolean
-  readonly interactOutsideExclusions?: readonly HTMLElement[]
-  readonly onOpenChangeRequest?: PopupOpenChangeRequestHandler
-  readonly onAnchorPositioned?: PopupAnchorPositionedHandler
-  readonly swipeToDismiss?: boolean
-  readonly swipeThreshold?: number
-  readonly swipeVelocityThreshold?: number
-  readonly onOpenChange: PopupOpenChangeHandler
-  readonly onUpdate: () => void
-  readonly manageVisibility?: boolean
-  readonly retainExit?: boolean
-  readonly layerHost?: LayerHostConnection
-  readonly reservation?: LayerReservation
-  readonly position?: boolean
-}
-
-export interface PopupComponentConfig {
-  readonly scope: string
-  readonly role: 'dialog' | 'alertdialog' | 'tooltip'
-  readonly modal: boolean
-  readonly triggerMode: 'click' | 'focus-hover'
-  readonly describeTrigger?: (describedBy: string | undefined, contentID: string, present: boolean) => string | undefined
-  readonly closeOnEscape?: boolean
-  readonly closeOnInteractOutside?: boolean
-  readonly positioned?: boolean
-  readonly directional?: boolean
-  readonly defaultSide?: 'top' | 'right' | 'bottom' | 'left'
-  /** Retained closed content may project as an inline region (Drawer only). */
-  readonly inlinePresentation?: boolean
-  /** A resting pointer may also open the click popup (Popover only). */
-  readonly hoverIntent?: boolean
-  create(options: PopupFactoryOptions): PopupConnection
-}
+import { useOverlayContent, useOverlayRoot, type OverlayContext, type PopupComponentConfig } from './overlay-root.js'
+export type { PopupComponentConfig, PopupConnection, PopupFactoryOptions } from './overlay-root.js'
 
 export interface PopupRootSlotProps {
   readonly open: boolean
@@ -191,39 +92,12 @@ interface PopupComponents<Events extends PopupRootEmits = PopupRootEmits> {
   readonly Arrow: PopupPartComponent
 }
 
-type PopupElementPart = 'trigger' | 'anchor' | 'arrow' | 'overlay' | 'handle' | 'content'
-
-interface PopupContext {
-  readonly active: Readonly<ShallowRef<boolean>>
-  readonly open: ComputedRef<boolean>
-  readonly inline: ComputedRef<boolean>
-  readonly presentation: Readonly<ShallowRef<DOMLayerPresentationSnapshot | undefined>>
-  readonly inputMethod: Readonly<ShallowRef<PopupInputMethod>>
-  readonly disabled: ComputedRef<boolean>
-  readonly modal: ComputedRef<boolean>
-  readonly unmountOnExit: ComputedRef<boolean>
-  readonly label: ComputedRef<string | undefined>
-  readonly describedBy: ComputedRef<string | undefined>
-  readonly contentID: string
-  readonly titleID: string
-  readonly descriptionID: string
-  readonly side: ComputedRef<'top' | 'right' | 'bottom' | 'left'>
-  readonly position: ComputedRef<boolean>
-  readonly strategy: ComputedRef<PositionStrategy>
-  registerPresence(part: 'content' | 'overlay', present: ShallowRef<boolean>): () => void
-  registerElement(part: PopupElementPart, element?: HTMLElement): void
-  activateTrigger(event?: Event): void
-  deactivateTrigger(event?: Event): void
-  close(event?: MouseEvent): void
-  refresh(): void
-}
-
 export function createPopupComponents(config: PopupComponentConfig & { readonly positioned: true }): PopupComponents<PositionedPopupRootEmits>
 export function createPopupComponents(config: PopupComponentConfig): PopupComponents
 export function createPopupComponents(config: PopupComponentConfig): PopupComponents | PopupComponents<PositionedPopupRootEmits> {
   const contextKey = Symbol(`Sectile${config.scope}Root`)
-  const useRoot = (part: string): PopupContext => {
-    const context = inject<PopupContext>(contextKey)
+  const useRoot = (part: string): OverlayContext => {
+    const context = inject<OverlayContext>(contextKey)
     if (context === undefined) throw new TypeError(`${part} must be used inside ${config.scope} Root.`)
     return context
   }
@@ -278,403 +152,10 @@ export function createPopupComponents(config: PopupComponentConfig): PopupCompon
     },
     slots: Object as SlotsType<{ default: (props: PopupRootSlotProps) => VNodeChild }>,
     setup(props, { emit, slots, expose }) {
-      const controlled = useControlledStateInvariant(`${config.scope}Root`, 'open', () => props.open)
-      const localOpen = ref(controlled ? props.open as boolean : props.defaultOpen)
-      const requestedPlacement = (): 'overlay' | 'inline' => config.inlinePresentation ? props.presentation ?? 'overlay' : 'overlay'
-      const validatePlacement = (): void => {
-        const requested = requestedPlacement()
-        if ((requested !== 'overlay' && requested !== 'inline') || (requested === 'inline'
-          && (props.open === true || props.defaultOpen === true || props.unmountOnExit))) {
-          throw new TypeError('Inline Drawer presentation requires closed, retained content.')
-        }
-      }
-      validatePlacement()
-      const placement = shallowRef(requestedPlacement())
-      const inline = computed(() => placement.value === 'inline')
-      const trigger = shallowRef<HTMLElement>()
-      const anchor = shallowRef<HTMLElement>()
-      const arrow = shallowRef<HTMLElement>()
-      const overlay = shallowRef<HTMLElement>()
-      const handle = shallowRef<HTMLElement>()
-      const content = shallowRef<HTMLElement>()
-      const connection = shallowRef<PopupConnection>()
-      providePortalMove(() => connection.value)
-      const hostAvailability = useHostActive()
-      const parentLayer = useHostLayerParent()
-      const parentAllowsPresentation = (): boolean => parentLayer?.available.value ?? true
-      const availability = computed(() => hostAvailability.value && (!localOpen.value || parentAllowsPresentation()))
-      const active = shallowRef(availability.value)
-      provideHostActive(active)
-      expose({ requestClose: (reason?: LayerCloseReason) => { requestClose({ reason }) } } satisfies PopupRootExpose)
-      const invocation = config.scope === 'dialog' || config.scope === 'drawer' || config.scope === 'alert-dialog' ? useHostPopup() : undefined
-      let reservation = invocation?.reservation
-      if (reservation !== undefined && (!localOpen.value || inline.value)) throw new TypeError('A reserved popup binding requires an initially open overlay.')
-      invocation?.attach(() => { requestClose() })
-      // The host binding hears a request before the application, so either can refuse it.
-      const announceRequest: PopupOpenChangeRequestHandler = (details) => {
-        invocation?.onOpenChangeRequest(details)
-        emit('openChangeRequest', details)
-      }
-      // A connection asks for itself; without one the root asks and proposes the state.
-      const proposeOpen = (next: boolean, cause: PopupEventCause): void => {
-        if (next === localOpen.value) return
-        if (!props.disabled && (!requestOpenChange(announceRequest, next, cause) || next === localOpen.value)) return
-        inputMethod.value = cause.inputMethod ?? 'programmatic'
-        if (!controlled) {
-          localOpen.value = next
-          invocation?.onOpenChange(next)
-        }
-        emit('update:open', next)
-      }
-      const requestClose = (cause: PopupEventCause = {}): void => {
-        if (connection.value) connection.value.handleEvent('close', cause)
-        else proposeOpen(false, cause)
-      }
-      const presentation = shallowRef<DOMLayerPresentationSnapshot>()
-      const inputMethod = shallowRef<PopupInputMethod>('programmatic')
-      const layerHost = useHostLayer()
-      const contentPresence = shallowRef<ShallowRef<boolean>>()
-      const overlayPresence = shallowRef<ShallowRef<boolean>>()
-      let stopPresentation: (() => void) | undefined
-      const id = useHostID()
-      const contentID = `sectile-${config.scope}-${id}-content`
-      const titleID = `sectile-${config.scope}-${id}-title`
-      const descriptionID = `sectile-${config.scope}-${id}-description`
-      const describedBy = computed(() => props.describedBy === undefined ? descriptionID : props.describedBy ?? undefined)
-      const open = computed(() => localOpen.value)
-      const disabled = computed(() => props.disabled)
-      const modal = computed(() => props.modal)
-      const unmountOnExit = computed(() => props.unmountOnExit)
-      const label = computed(() => props.label)
-      const side = computed(() => props.side)
-      const position = computed(() => props.position)
-      const strategy = computed(() => props.strategy)
-      const update = (): void => {
-        const current = connection.value
-        if (current && !current.getActive()) {
-          active.value = false
-          invocation?.onActiveChange?.(false)
-          return
-        }
-        if (current === undefined || current.getLayerOrder() === null || presentation.value?.phase === 'active') return
-        stopPresentation?.()
-        const subscribed = current.subscribeLayerPresentation((snapshot) => { presentation.value = snapshot })
-        if (!subscribed.ok) throw new SectileResultError(subscribed.error)
-        stopPresentation = subscribed.value
-      }
-      const disconnect = (): void => {
-        stopPresentation?.()
-        stopPresentation = undefined
-        try { connection.value?.disconnect() }
-        finally { connection.value = undefined; presentation.value = undefined }
-      }
-      const registerPresence = (part: 'content' | 'overlay', present: ShallowRef<boolean>): (() => void) => {
-        const target = part === 'content' ? contentPresence : overlayPresence
-        target.value = present
-        return () => { if (target.value === present) target.value = undefined }
-      }
-      let inactiveClosePending = false
-      const afterClose = (): void => {
-        inactiveClosePending = false
-        try { invocation?.onAfterClose() }
-        finally { emit('afterClose') }
-      }
-      watch([active, presentation, () => contentPresence.value?.value, () => overlayPresence.value?.value], ([available, snapshot, panel, backdrop]) => {
-        if (!available || localOpen.value || panel === true || backdrop === true) return
-        if (inactiveClosePending && snapshot?.phase !== 'exiting') { afterClose(); return }
-        if (snapshot?.phase !== 'exiting') return
-        const result = connection.value?.completeLayerExit(snapshot.generation)
-        if (result !== undefined && !result.ok) throw new SectileResultError(result.error)
-        if (result?.ok && presentation.value?.phase === 'closed' && presentation.value.generation === snapshot.generation) {
-          afterClose()
-        }
-      }, { flush: 'post' })
-      let restoreAutoFocusOnClose = false
-      let reconnectPending = false
-      let inactiveRefsChanged = false
-      const restoreFocusTarget = (): HTMLElement | undefined => props.restoreFocusTarget === undefined
-        ? invocation?.restoreFocusTarget : props.restoreFocusTarget ?? undefined
-      let inlineReturn: { readonly panel: HTMLElement; readonly target: HTMLElement; armed: boolean } | undefined
-      const rememberInlineOrigin = (): void => {
-        const panel = content.value, focused = panel?.ownerDocument.activeElement
-        inlineReturn = active.value && props.restoreFocus && panel && focused instanceof HTMLElement && panel.contains(focused)
-          ? { panel, target: focused, armed: false } : undefined
-      }
-      watch(inline, async (next) => {
-        if (!next) return
-        const pending = inlineReturn; inlineReturn = undefined
-        if (!pending?.armed) return
-        await nextTick()
-        if (destroyed || !inline.value || localOpen.value || !active.value || !props.restoreFocus || content.value !== pending.panel) return
-        const panel = pending.panel, document = panel.ownerDocument
-        const focused = (panel.getRootNode() as Document | ShadowRoot).activeElement
-        if (focused && focused !== document.body && focused !== document.documentElement && !panel.contains(focused)) return
-        for (const target of [restoreFocusTarget(), trigger.value, pending.target]) {
-          if (!target || !panel.contains(target) || !target.isConnected || target.closest('[hidden],[inert],[aria-hidden="true"],:disabled')) continue
-          let visible = true
-          for (let node: HTMLElement | null = target; node; node = node.parentElement) {
-            const style = document.defaultView?.getComputedStyle(node)
-            if (style?.display === 'none' || style?.visibility === 'hidden' || style?.visibility === 'collapse' || style?.contentVisibility === 'hidden') { visible = false; break }
-          }
-          if (!visible) continue
-          target.focus({ preventScroll: true })
-          break
-        }
-      }, { flush: 'post' })
-      const connect = (preserveOpenLifecycle = false): void => {
-        if (!availability.value) return
-        if (inline.value) { disconnect(); return }
-        // Exit paint belongs to the current adapter until both Presence owners release it.
-        if (presentation.value?.phase === 'exiting' && !localOpen.value) { reconnectPending = true; return }
-        reconnectPending = false
-        if (content.value === undefined) return
-        const host = layerHost.value
-        if (host === null) unwrap(failResult('construction', 'dom.layer-host-unavailable', 'Managed popup layer host is unavailable'))
-        const preserveFocusLifecycle = preserveOpenLifecycle && connection.value !== undefined && localOpen.value
-        const completed = presentation.value?.phase === 'closed' ? presentation.value : undefined
-        disconnect()
-        const positionAnchor = config.positioned === true ? props.anchor ?? anchor.value : anchor.value
-        const focusTarget = restoreFocusTarget()
-        connection.value = config.create({
-          root: content.value,
-          ...(trigger.value === undefined ? {} : { trigger: trigger.value }),
-          ...(positionAnchor === undefined ? {} : { anchor: positionAnchor }),
-          ...(arrow.value === undefined ? {} : { arrow: arrow.value }),
-          ...(overlay.value === undefined ? {} : { overlay: overlay.value }),
-          ...(handle.value === undefined ? {} : { handle: handle.value }),
-          ...(controlled ? { open: props.open as boolean } : { defaultOpen: localOpen.value }),
-          disabled: props.disabled,
-          modal: props.modal,
-          ...(props.label === undefined ? { labelledBy: titleID } : { label: props.label }),
-          ...(describedBy.value === undefined ? {} : { describedBy: describedBy.value }),
-          ...(props.initialFocus === undefined ? {} : { initialFocus: props.initialFocus }),
-          autoFocus: preserveFocusLifecycle ? false : props.autoFocus,
-          restoreFocus: props.restoreFocus,
-          ...(focusTarget === undefined ? {} : { restoreFocusTarget: focusTarget }),
-          ...(props.trapFocus === undefined ? {} : { trapFocus: props.trapFocus }),
-          closeOnEscape: props.closeOnEscape,
-          closeOnInteractOutside: props.closeOnInteractOutside,
-          closeOnFocusLeave: props.closeOnFocusLeave,
-          ...(props.interactOutsideExclusions === undefined ? {} : { interactOutsideExclusions: props.interactOutsideExclusions }),
-          side: props.side,
-          ...(config.positioned === true ? {
-            ...readPositionOptions(props),
-            onAnchorPositioned: (anchor: HTMLElement) => { emit('anchorPositioned', anchor) },
-          } : {}),
-          swipeToDismiss: props.swipeToDismiss,
-          swipeThreshold: props.swipeThreshold,
-          swipeVelocityThreshold: props.swipeVelocityThreshold,
-          arrowPadding: props.arrowPadding,
-          manageVisibility: false,
-          ...(config.triggerMode === 'focus-hover' ? { openDelay: props.openDelay, closeDelay: props.closeDelay,
-            ...(props.group === undefined ? {} : { group: props.group }) } : {}),
-          ...(config.hoverIntent && props.hover !== undefined ? { hover: props.hover } : {}),
-          retainExit: true,
-          ...(host == null ? {} : { layerHost: host }),
-          ...(reservation === undefined ? {} : { reservation }),
-          onOpenChangeRequest: announceRequest,
-          onOpenChange: (next, { inputMethod: method }) => {
-            inputMethod.value = method
-            if (!controlled) localOpen.value = next
-            try { if (!controlled) invocation?.onOpenChange(next) }
-            finally { emit('update:open', next) }
-          },
-          onUpdate: update,
-        })
-        reservation = undefined
-        restoreAutoFocusOnClose = preserveFocusLifecycle && props.autoFocus
-        update()
-        if (completed && !localOpen.value && presentation.value === undefined) presentation.value = completed
-        invocation?.onActiveChange?.(active.value && connection.value.getActive())
-        invocation?.onOpenChange(localOpen.value)
-      }
-      const connectScheduled = shallowRef(false)
-      let destroyed = false
-      watch(connectScheduled, async (scheduled) => {
-        if (!scheduled) return
-        await nextTick()
-        connectScheduled.value = false
-        if (!destroyed && availability.value) connect()
-      }, { flush: 'post' })
-      const scheduleConnect = (): void => {
-        if (!availability.value || inline.value || connectScheduled.value || destroyed || (props.unmountOnExit && !localOpen.value)) return
-        connectScheduled.value = true
-      }
-      const elements = { trigger, anchor, arrow, overlay, handle, content }
-      const syncPosition = (): boolean => {
-        const current = connection.value
-        if (config.positioned !== true || !current?.syncPosition) return false
-        current.syncPosition({
-          anchor: props.anchor ?? anchor.value ?? null,
-          ...readPositionOptions(props), arrowPadding: props.arrowPadding,
-        })
-        return true
-      }
-      const registerElement = (part: PopupElementPart, element?: HTMLElement): void => {
-        const target = elements[part]
-        if (target.value === element) return
-        target.value = element
-        if (part === 'anchor' && props.anchor != null) return
-        if (!availability.value) { inactiveRefsChanged = true; return }
-        if (part === 'anchor' && syncPosition()) return
-        if (presentation.value?.phase === 'exiting' && !localOpen.value) { reconnectPending = true; return }
-        if (content.value === undefined) disconnect()
-        else scheduleConnect()
-      }
-      const suspend = (): void => {
-        if (destroyed) return
-        inlineReturn = undefined
-        const current = connection.value
-        const exiting = presentation.value?.phase === 'exiting'
-        try { current?.suspend() }
-        finally {
-          // A publication error may follow successful native retirement.
-          // Unsupported branches leave their actual availability unchanged.
-          if (!current || !current.getActive()) {
-            inactiveClosePending ||= exiting
-            active.value = false
-            invocation?.onActiveChange?.(false)
-          }
-        }
-      }
-      watch(hostAvailability, (next) => { if (!next) suspend() }, { flush: 'sync' })
-      watch(availability, (next) => {
-        if (destroyed) return
-        // Ancestor eligibility changes after native publication has drained.
-        if (!next) { suspend(); return }
-        if (inactiveRefsChanged) { inactiveRefsChanged = false; connect(true) }
-        else if (connection.value) { connection.value.resume(); update() }
-        else scheduleConnect()
-        active.value = true
-        invocation?.onActiveChange?.(connection.value?.getActive() === true)
-      }, { flush: 'post' })
-      watch(presentation, (snapshot) => {
-        if (!reconnectPending) return
-        if (snapshot?.phase === 'active' && localOpen.value) { connect(true); return }
-        if (snapshot?.phase !== 'closed') return
-        if (content.value === undefined) {
-          reconnectPending = false; disconnect()
-          // Keep the completed slot result observable after releasing its native owner.
-          presentation.value = snapshot
-        }
-        else scheduleConnect()
-      }, { flush: 'post' })
-      watch(layerHost, (host) => {
-        // Unavailable boundaries keep the last accepted generation; they never fall back to a parent.
-        if (host === null) return
-        if (connection.value === undefined) { scheduleConnect(); return }
-        unwrap(connection.value.syncLayerHost(host))
-      }, { flush: 'post' })
-      if (parentLayer) watch([
-        connection, () => presentation.value?.generation, () => presentation.value?.phase,
-        parentLayer.element, () => parentLayer.presentation.value?.generation, () => parentLayer.presentation.value?.phase,
-      ], () => {
-        const parent = parentLayer.element.value
-        if (parent && presentation.value?.phase === 'active' && parentLayer.presentation.value?.phase === 'active') {
-          unwrap(connection.value!.syncLayerParent(parent))
-        }
-      }, { flush: 'post' })
-      const activateTrigger = (event?: Event): void => {
-        if (inline.value || event?.defaultPrevented === true || connection.value !== undefined || props.disabled) return
-        proposeOpen(true, triggerCause(event))
-      }
-      const deactivateTrigger = (event?: Event): void => {
-        if (event?.defaultPrevented === true || connection.value !== undefined) return
-        proposeOpen(false, { ...triggerCause(event), reason: 'trigger' })
-      }
-      watch([
-        () => props.open, () => props.modal, () => props.label, () => props.initialFocus, () => props.autoFocus, () => props.describedBy,
-        () => props.restoreFocus, () => props.trapFocus, () => props.interactOutsideExclusions, () => props.disabled, () => props.restoreFocusTarget,
-      ], (_values, previousValues) => {
-        validatePlacement()
-        // A simultaneous return to overlay precedes acceptance of its opening.
-        if (inline.value && requestedPlacement() === 'overlay') {
-          rememberInlineOrigin()
-          placement.value = 'overlay'
-          scheduleConnect()
-        }
-        const current = connection.value
-        if (current) unwrap(current.syncDisabled(props.disabled))
-        // Apply the current render's behavior before accepting its open/close transition.
-        if (current && config.role !== 'tooltip') unwrap(current.syncBehavior({
-          modal: props.modal, autoFocus: props.autoFocus, restoreFocus: props.restoreFocus, trapFocus: props.trapFocus,
-          label: props.label, labelledBy: props.label === undefined ? titleID : undefined, describedBy: describedBy.value,
-          initialFocus: props.initialFocus, interactOutsideExclusions: props.interactOutsideExclusions,
-          restoreFocusTarget: restoreFocusTarget() ?? null,
-        }))
-        const next = props.open
-        if (!controlled || next === undefined || Object.is(next, previousValues[0])) return
-        if (next && !parentAllowsPresentation()) suspend()
-        if (current === undefined) {
-          localOpen.value = next
-          invocation?.onOpenChange(next)
-          return
-        }
-        const result = current.syncControlledValue(next)
-        if (!result.ok) throw new TypeError(`${config.scope} controlled open state could not be synchronized.`)
-        localOpen.value = next
-        invocation?.onOpenChange(next)
-      })
-      watch([
-        () => props.swipeToDismiss, () => props.swipeThreshold, () => props.swipeVelocityThreshold,
-        () => config.directional === true ? props.side : undefined,
-      ], () => {
-        const current = connection.value
-        if (current?.syncGesture) unwrap(current.syncGesture({ side: props.side, swipeToDismiss: props.swipeToDismiss,
-          swipeThreshold: props.swipeThreshold, swipeVelocityThreshold: props.swipeVelocityThreshold }))
-      })
-      watch([
-        () => props.anchor,
-        ...positionSources(props), () => props.arrowPadding,
-      ], syncPosition, { flush: 'post' })
-      watch([() => props.closeOnEscape, () => props.closeOnInteractOutside, () => props.closeOnFocusLeave], () => {
-        const current = connection.value
-        if (current) unwrap(current.syncDismissal({ closeOnEscape: props.closeOnEscape, closeOnInteractOutside: props.closeOnInteractOutside, closeOnFocusLeave: props.closeOnFocusLeave }))
-      })
-      watch([() => props.openDelay, () => props.closeDelay, () => props.group], () => { if (config.triggerMode === 'focus-hover') scheduleConnect() })
-      if (config.hoverIntent) watch(() => props.hover, scheduleConnect)
-      watch(localOpen, (next, previous) => {
-        if (inlineReturn) {
-          if (next) inlineReturn.armed = false
-          else if (previous && requestedPlacement() === 'inline') inlineReturn.armed = true
-          else inlineReturn = undefined
-        }
-        if (next) inactiveClosePending = false
-        if (!next && !active.value) inactiveClosePending = true
-        if (!next && restoreAutoFocusOnClose) scheduleConnect()
-      })
-      if (config.inlinePresentation) watch([
-        requestedPlacement, () => props.unmountOnExit, () => props.open, () => props.defaultOpen,
-        localOpen, () => presentation.value?.phase,
-      ], () => {
-        validatePlacement()
-        const requested = requestedPlacement()
-        if (requested === placement.value) return
-        // Controlled refusal and retained exit paint belong to the incumbent owner.
-        if (requested === 'inline' && (localOpen.value || presentation.value?.phase === 'active' || presentation.value?.phase === 'exiting')) return
-        if (requested === 'inline') disconnect()
-        else if (inline.value) rememberInlineOrigin()
-        placement.value = requested
-        if (requested === 'overlay') {
-          // A rejected inline opening may leave the controlled prop unchanged.
-          // The new overlay owner admits that current value, not a stale local copy.
-          if (controlled && props.open !== undefined) localOpen.value = props.open
-          scheduleConnect()
-        }
-      })
-      onBeforeUnmount(() => {
-        destroyed = true
-        inlineReturn = undefined
-        try { disconnect() }
-        finally { invocation?.detach() }
-      })
-      provide<PopupContext>(contextKey, {
-        active, open, inline, presentation, inputMethod, disabled, modal, unmountOnExit, label, describedBy, contentID, titleID, descriptionID, side, position, strategy,
-        registerPresence, registerElement, activateTrigger, deactivateTrigger,
-        close: (event) => { requestClose({ inputMethod: popupInputMethod(event), reason: 'close-button', event }) },
-        refresh: () => { connection.value?.refresh() },
-      })
-      return (): VNodeChild => h(Fragment as Component, null, slots['default']?.({ open: open.value, disabled: props.disabled, inputMethod: inputMethod.value, presentation: presentation.value, ...(config.inlinePresentation ? { placement: placement.value } : {}) }) ?? [])
+      const overlay = useOverlayRoot(config, props, emit)
+      expose({ requestClose: overlay.requestClose } satisfies PopupRootExpose)
+      provide<OverlayContext>(contextKey, overlay.context)
+      return (): VNodeChild => h(Fragment as Component, null, slots['default']?.(overlay.slotProps() as unknown as PopupRootSlotProps) ?? [])
     },
   })
 
@@ -713,24 +194,12 @@ export function createPopupComponents(config: PopupComponentConfig): PopupCompon
     setup(props, { attrs, slots }) {
       const root = useRoot('Content')
       const direction = useHostDirection()
-      const element = shallowRef<HTMLElement>()
-      const retainedReopen = shallowRef(0)
-      provideHostLayerParent({ element, presentation: root.presentation, open: root.open, inline: root.inline, active: root.active })
-      const visible = computed(() => root.open.value || root.inline.value)
-      const present = usePresence(visible, element, () => { retainedReopen.value += 1 }, root.active)
-      onBeforeUnmount(root.registerPresence('content', present))
-      const refreshAfterRender = async (): Promise<void> => { await nextTick(); root.refresh() }
-      watch(present, refreshAfterRender, { flush: 'post' })
-      watch(retainedReopen, refreshAfterRender, { flush: 'post' })
+      const { element, present, elementRef } = useOverlayContent(root)
       return (): VNodeChild => {
         if (root.unmountOnExit.value && !present.value) return null
         return h(Primitive, mergeProps(attrs, {
           as: props.as, asChild: props.asChild,
-          elementRef: (candidate: unknown) => {
-            const node = candidate instanceof HTMLElement ? candidate : undefined
-            element.value = node
-            root.registerElement('content', node)
-          },
+          elementRef: (candidate: unknown) => { elementRef(candidate) },
           id: root.contentID, role: root.inline.value ? undefined : config.role, hidden: !root.active.value || !present.value, dir: direction.value,
           style: config.positioned === true && root.position.value
             ? { position: root.strategy.value, visibility: element.value === undefined ? 'hidden' : undefined }
@@ -825,7 +294,7 @@ export function createPopupComponents(config: PopupComponentConfig): PopupCompon
   })
   const Portal = HostPortal
 
-  function createLabelPart(name: string, part: string, id: (root: PopupContext) => string) {
+  function createLabelPart(name: string, part: string, id: (root: OverlayContext) => string) {
     return defineComponent({
       name: `Sectile${pascal(config.scope)}${name}`, inheritAttrs: false, props: primitiveProps,
       setup(props, { attrs, slots }) {
@@ -845,22 +314,8 @@ export function createPopupComponents(config: PopupComponentConfig): PopupCompon
 
 export type { LayerCloseReason, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler }
 
-function triggerCause(event?: Event): PopupEventCause {
-  const trigger = event?.currentTarget
-  return {
-    inputMethod: popupInputMethod(event), event,
-    ...(typeof HTMLElement !== 'undefined' && trigger instanceof HTMLElement ? { trigger } : {}),
-  }
-}
-
 function pascal(value: string): string {
   return value.split('-').map((part) => part[0]?.toUpperCase() + part.slice(1)).join('')
-}
-
-function popupInputMethod(event?: Event): PopupInputMethod {
-  if (event === undefined) return 'programmatic'
-  return event.type === 'mouseenter' || event.type === 'mouseleave'
-    || event.type === 'click' && (event as MouseEvent).detail !== 0 ? 'pointer' : 'keyboard'
 }
 
 function swipeDirection(side: 'top' | 'right' | 'bottom' | 'left'): 'up' | 'right' | 'down' | 'left' {

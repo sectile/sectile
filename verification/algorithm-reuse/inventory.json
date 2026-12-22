@@ -7408,8 +7408,8 @@
     {
       "detector": "controller-rebuild",
       "category": "controller-connection-rebuild",
-      "path": "packages/vue/src/overlay/popup.ts",
-      "line": 493,
+      "path": "packages/vue/src/overlay/overlay-root.ts",
+      "line": 405,
       "evidence": "watch(connectScheduled, async (scheduled) => { if (!scheduled) return await nextTick() connectScheduled.value = false if (!destroyed && availability.value) conn",
       "rule": "vue-controller-reconfiguration",
       "classification": "migration-required",
@@ -7419,8 +7419,8 @@
     {
       "detector": "controller-rebuild",
       "category": "controller-connection-rebuild",
-      "path": "packages/vue/src/overlay/popup.ts",
-      "line": 551,
+      "path": "packages/vue/src/overlay/overlay-root.ts",
+      "line": 463,
       "evidence": "watch(presentation, (snapshot) => { if (!reconnectPending) return if (snapshot?.phase === 'active' && localOpen.value) { connect",
       "rule": "vue-controller-reconfiguration",
       "classification": "migration-required",
