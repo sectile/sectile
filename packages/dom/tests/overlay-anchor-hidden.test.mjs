@@ -43,6 +43,20 @@ test('an anchor that goes out of sight is hidden or asked to close once, and onl
   assert.deepEqual([replaced.action, replaced.state.seen], ['show', false], 'a new anchor starts fresh')
 })
 
+test('every policy and blocker combination answers an unseen anchor the same way', () => {
+  const anchor = {}
+  const flags = [false, true]
+  for (const policy of ['keep', 'hide', 'close']) for (const visibility of ['hidden', 'removed'])
+    for (const focus of flags) for (const modal of flags) for (const modalDescendant of flags) {
+      const blockers = { focus, modal, modalDescendant }
+      const seen = resolveAnchorVisibility(undefined, { anchor, visibility: 'visible', policy, blockers }).state
+      const { action } = resolveAnchorVisibility(seen, { anchor, visibility, policy, blockers })
+      const expected = policy === 'keep' || focus || modal || modalDescendant ? 'none'
+        : policy === 'hide' && visibility === 'hidden' ? 'hide' : 'request-close'
+      assert.equal(action, expected, JSON.stringify({ policy, visibility, ...blockers }))
+    }
+})
+
 function fixture() {
   const window = new Window({ url: 'https://sectile.dev/' })
   const frames = []

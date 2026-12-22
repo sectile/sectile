@@ -10,6 +10,7 @@ import { NumberField } from '@sectile/vue/number-field'
 import { SpinButtonRoot, SpinButtonInput } from '@sectile/vue/spin-button'
 import { createPopover } from '@sectile/dom/popover'
 import { createDialog } from '@sectile/dom/dialog'
+import { createTooltip } from '@sectile/dom/tooltip'
 import { connectLayerHost } from '@sectile/dom/layer-host'
 import { createToast } from '@sectile/dom/toast'
 import { PopoverRoot, PopoverTrigger, PopoverContent, PopoverPortal } from '@sectile/vue/popover'
@@ -532,41 +533,84 @@ window.sectileProbe = {
     const changes = {
       page: [() => scrollTo(0, 600), () => scrollTo(0, 0)],
       scroller: [() => { scroller.scrollTop = 300 }, () => { scroller.scrollTop = 0 }],
-      display: [() => { track.style.display = 'none' }, () => { track.style.display = '' }],
-      visibility: [() => { track.style.visibility = 'hidden' }, () => { track.style.visibility = '' }],
+      ancestorDisplay: [() => { track.style.display = 'none' }, () => { track.style.display = '' }],
+      display: [() => { anchor.style.display = 'none' }, () => { anchor.style.display = '' }],
+      visibility: [() => { anchor.style.visibility = 'hidden' }, () => { anchor.style.visibility = '' }],
+      removed: [() => { anchor.remove() }, () => { track.append(anchor) }],
+    }
+    const make = (tag, name, extra = {}) => {
+      const root = document.createElement(tag)
+      root.style.cssText = 'width:160px;height:60px;'
+      document.body.append(root)
+      const reasons = []
+      const popup = (tag === 'span' ? createTooltip : createPopover)({ root, anchor, strategy: 'fixed', defaultOpen: true, label: name,
+        ...(tag === 'span' ? { trigger: anchor } : { autoFocus: false }),
+        onOpenChangeRequest: details => { if (!details.open) reasons.push(details.reason) }, ...extra })
+      const sample = () => ({ open: popup.getSnapshot().state.open, visibility: popup.getSnapshot().state.open ? getComputedStyle(root).visibility : 'closed', inert: root.inert })
+      return { root, popup, reasons, sample, destroy() { popup.destroy(); root.remove() } }
+    }
+    const policies = {
+      hide: {}, close: { whenAnchorHidden: 'close' },
+      keepCSS: { whenAnchorHidden: 'keep', flip: false, shift: false }, keepMeasured: { whenAnchorHidden: 'keep', tracking: 'animation-frame' },
     }
     const rows = []
     try {
-      for (const [name, [away, back]] of Object.entries(changes)) {
-        const root = document.createElement('div')
-        root.style.cssText = 'width:160px;height:60px;'
-        root.append(document.createElement('input'))
-        document.body.append(root)
-        const popup = createPopover({ root, anchor, strategy: 'fixed', defaultOpen: true, autoFocus: false, label: 'Anchor probe' })
-        const sample = () => ({ open: popup.getSnapshot().state.open, visibility: getComputedStyle(root).visibility, inert: root.inert })
+      for (const [policy, options] of Object.entries(policies)) for (const [name, [away, back]] of Object.entries(changes)) {
+        const probe = make('div', 'Anchor probe', options)
         try {
           await frames()
-          const before = sample()
+          const before = probe.sample(), route = probe.root.dataset.positionRoute
           away(); await frames()
-          const gone = sample()
+          const gone = probe.sample()
           back(); await frames()
-          rows.push({ name, before, gone, back: sample() })
-        } finally { back(); popup.destroy(); root.remove() }
+          rows.push({ policy, name, route, before, gone, back: probe.sample(), reasons: probe.reasons })
+        } finally { back(); probe.destroy() }
       }
-      const root = document.createElement('div'), input = document.createElement('input')
-      root.style.cssText = 'width:160px;height:60px;'; root.append(input); document.body.append(root)
-      const popup = createPopover({ root, anchor, strategy: 'fixed', defaultOpen: true, autoFocus: false, label: 'Focus probe' })
-      let focused, removed
+      // A tooltip opened from a popup that becomes hidden.
+      const outer = make('div', 'Outer probe'), tooltipRoot = document.createElement('span'), inner = document.createElement('button')
+      outer.root.append(inner); document.body.append(tooltipRoot)
+      let nested
       try {
-        await frames(); input.focus(); scrollTo(0, 600); await frames()
-        focused = { visibility: getComputedStyle(root).visibility, held: document.activeElement === input }
-        outside.focus(); await frames()
-        const left = getComputedStyle(root).visibility
-        scrollTo(0, 0); await frames(); anchor.remove(); await frames()
-        removed = { left, open: popup.getSnapshot().state.open }
-      } finally { scrollTo(0, 0); popup.destroy(); root.remove() }
-      return { rows, focused, removed }
+        const tooltip = createTooltip({ root: tooltipRoot, trigger: inner, defaultOpen: false })
+        try {
+          await frames(); tooltip.handleEvent('open'); await frames()
+          scrollTo(0, 600); await frames()
+          nested = { outer: outer.sample().visibility, open: tooltip.getSnapshot().state.open,
+            visibility: getComputedStyle(tooltipRoot).visibility }
+          scrollTo(0, 0); await frames()
+          nested.back = getComputedStyle(tooltipRoot).visibility
+        } finally { tooltip.destroy() }
+      } finally { scrollTo(0, 0); tooltipRoot.remove(); outer.destroy() }
+      // A hidden popover over another overlay passes Escape and an outside press to it.
+      const passed = []
+      for (const input of ['escape', 'press']) {
+        const under = make('div', 'Under probe', { anchor: outside, closeOnInteractOutside: true })
+        const over = make('div', 'Over probe')
+        try {
+          await frames(); scrollTo(0, 600); await frames()
+          if (input === 'escape') document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+          else spacer.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }))
+          await frames()
+          passed.push({ input, under: under.popup.getSnapshot().state.open, over: over.popup.getSnapshot().state.open, reasons: under.reasons })
+        } finally { scrollTo(0, 0); over.destroy(); under.destroy() }
+      }
+      return { rows, nested, passed }
     } finally { spacer.remove(); scroller.remove(); outside.remove(); scrollTo(0, 0) }
+  },
+  anchorFocus() {
+    reset()
+    const spacer = document.createElement('div'), anchor = document.createElement('button'), root = document.createElement('div'), inner = document.createElement('button')
+    spacer.style.cssText = 'position:absolute;left:0;top:0;width:1px;height:3000px;'
+    anchor.style.cssText = 'position:absolute;left:100px;top:100px;width:60px;height:30px;'
+    root.style.cssText = 'width:160px;height:60px;'; root.dataset.focusPanel = ''; inner.textContent = 'Inside'
+    root.append(inner); document.body.append(spacer, anchor, root)
+    const popup = createPopover({ root, trigger: anchor, strategy: 'fixed', defaultOpen: true, autoFocus: false, label: 'Focus probe' })
+    this.anchorFocusProbe = {
+      sample: () => ({ visibility: getComputedStyle(root).visibility,
+        focus: document.activeElement === inner ? 'inside' : document.activeElement === anchor ? 'trigger' : 'elsewhere' }),
+      scroll: async (y) => { scrollTo(0, y); for (let index = 0; index < 4; index++) await new Promise(requestAnimationFrame) },
+      dispose: () => { popup.destroy(); spacer.remove(); anchor.remove(); root.remove(); scrollTo(0, 0) },
+    }
   },
   async anchorRetargeting(kind, initialTracking) {
     reset()

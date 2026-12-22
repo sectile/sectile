@@ -560,12 +560,36 @@ async function runPlaywright(url) {
     report.results.push({ id: 'positioning', ...positioning })
     const anchorHidden = await page.evaluate(() => window.sectileProbe.anchorHidden())
     for (const row of anchorHidden.rows) {
-      const shown = { open: true, visibility: 'visible', inert: false }
-      assert.deepEqual(row, { name: row.name, before: shown, gone: { open: true, visibility: 'hidden', inert: true }, back: shown })
+      const shown = { open: true, visibility: 'visible' }, detail = JSON.stringify(row)
+      const state = ({ open, visibility }) => ({ open, visibility })
+      const keep = row.policy.startsWith('keep')
+      // A removed anchor cannot return, so hiding asks to close instead.
+      const closes = !keep && (row.policy === 'close' || row.name === 'removed')
+      assert.deepEqual(state(row.before), shown, detail)
+      assert.deepEqual(state(row.gone), closes ? { open: false, visibility: 'closed' } : keep ? shown : { open: true, visibility: 'hidden' }, detail)
+      assert.deepEqual(state(row.back), closes ? { open: false, visibility: 'closed' } : shown, detail)
+      assert.deepEqual(row.reasons, closes ? ['anchor-hidden'] : [], detail)
+      if (!closes && !keep) assert.equal(row.gone.inert, true, detail)
+      if (row.policy === 'keepCSS') assert.equal(row.route, 'css-anchor', detail)
+      else assert.equal(row.route, 'javascript', detail)
     }
-    // Text focus keeps the popover shown; once it leaves, the same unseen anchor hides it.
-    assert.deepEqual(anchorHidden.focused, { visibility: 'visible', held: true })
-    assert.deepEqual(anchorHidden.removed, { left: 'hidden', open: false })
+    // Under a hidden popup the tooltip is hidden with it rather than judged on its own anchor.
+    assert.deepEqual(anchorHidden.nested, { outer: 'hidden', open: true, visibility: 'hidden', back: 'visible' })
+    for (const row of anchorHidden.passed) {
+      assert.deepEqual([row.under, row.over, row.reasons], [false, true, [row.input === 'escape' ? 'escape' : 'interact-outside']], row.input)
+    }
+    await page.evaluate(() => window.sectileProbe.anchorFocus())
+    const focusState = () => page.evaluate(() => window.sectileProbe.anchorFocusProbe.sample())
+    const focusScroll = (y) => page.evaluate((y) => window.sectileProbe.anchorFocusProbe.scroll(y), y)
+    const inside = page.locator('[data-focus-panel] button')
+    await inside.click(); await focusScroll(600)
+    assert.deepEqual(await focusState(), { visibility: 'hidden', focus: 'trigger' })
+    await focusScroll(0)
+    assert.deepEqual(await focusState(), { visibility: 'visible', focus: 'inside' })
+    // A key press makes the focus visible; the popover then stays with it.
+    await page.keyboard.press('Shift'); await inside.focus(); await focusScroll(600)
+    assert.deepEqual(await focusState(), { visibility: 'visible', focus: 'inside' })
+    await page.evaluate(() => window.sectileProbe.anchorFocusProbe.dispose())
     report.results.push({ id: 'popup-anchor-hidden', result: 'passed' })
     for (const kind of ['popover', 'tooltip']) for (const tracking of ['animation-frame', 'events']) {
       const result = await page.evaluate(([kind, tracking]) => window.sectileProbe.anchorRetargeting(kind, tracking), [kind, tracking])
