@@ -696,6 +696,15 @@
     pointer-events: none;
   }
 
+  /* The anchor is out of view. DOM hides it through `visibility`, which has to wait for the fade. */
+  &:where([data-anchor-concealed]) {
+    opacity: 0;
+    --opus-overlay-offset: var(--opus-overlay-exit-distance);
+    transition-property: opacity, --opus-overlay-offset, visibility;
+    transition-duration: var(--opus-overlay-exit-duration);
+    pointer-events: none;
+  }
+
   &:where([data-scope="tooltip"][data-state="closed"][data-replaced]) {
     visibility: hidden;
     transition: none;

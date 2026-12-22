@@ -10,6 +10,9 @@ import type { AnchorFocus, CreateAnchorFocus } from './anchor-focus.js'
 import { resolveAnchorVisibility, type AnchorHiddenPolicy, type AnchorVisibilityState } from './anchor-visibility.js'
 import type { OverlayPlacementHost } from './capability.contracts.js'
 
+/** On every surface this hides, for styles to fade it. */
+const CONCEALED = 'data-anchor-concealed'
+
 export interface AnchorHidingOptions {
   readonly anchor: () => HTMLElement | undefined
   /** Where focus held by a pointer goes while the overlay is hidden. */
@@ -40,6 +43,8 @@ export function createAnchorHiding(host: OverlayPlacementHost, options: AnchorHi
     for (const element of surfaces()) {
       if (leases.has(element)) continue
       const pair = [acquireIsolation(element), acquireConcealment(element)] as const
+      // Written before the concealment, so a transition declared on the mark also covers `visibility`.
+      element.setAttribute(CONCEALED, '')
       for (const lease of pair) lease.set(true)
       leases.set(element, pair)
     }
@@ -47,7 +52,10 @@ export function createAnchorHiding(host: OverlayPlacementHost, options: AnchorHi
   const reveal = (): void => {
     const held = leases
     leases = new Map()
-    for (const pair of held.values()) for (const lease of pair) lease.release()
+    for (const [element, pair] of held) {
+      element.removeAttribute(CONCEALED)
+      for (const lease of pair) lease.release()
+    }
   }
   const show = (): void => {
     reveal()

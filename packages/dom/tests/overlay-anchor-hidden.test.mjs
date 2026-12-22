@@ -104,6 +104,8 @@ test('a popover hides with its anchor, takes no dismissal while hidden and retur
     settle(popover)
     assert.equal(root.dataset.anchorHidden, 'true')
     for (const element of [root, child]) assert.deepEqual([element.style.visibility, element.inert], ['hidden', true])
+    // Styles fade on this mark; `data-anchor-hidden` is also written under `keep`, which hides nothing.
+    for (const element of [root, child]) assert.equal(element.hasAttribute('data-anchor-concealed'), true)
     escape(window, document.body)
     document.body.dispatchEvent(new window.PointerEvent('pointerdown', { bubbles: true, cancelable: true }))
     assert.deepEqual([popover.getSnapshot().state.open, nested.getSnapshot().state.open, changes], [true, true, [true]])
@@ -115,6 +117,7 @@ test('a popover hides with its anchor, takes no dismissal while hidden and retur
     rect(trigger, 20, 20)
     settle(popover)
     for (const element of [root, child]) assert.deepEqual([element.style.visibility, Boolean(element.inert)], ['', false])
+    for (const element of [root, child]) assert.equal(element.hasAttribute('data-anchor-concealed'), false)
     escape(window, child)
     assert.deepEqual([nested.getSnapshot().state.open, popover.getSnapshot().state.open], [false, true], 'the newest layer answers Escape again')
   } finally { nested.destroy(); popover.destroy(); close() }

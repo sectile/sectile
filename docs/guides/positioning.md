@@ -13,7 +13,7 @@ The popup reports the resolved `data-side` and `data-align`, so collision flips 
 - `arrowPadding` keeps the arrow away from content edges. It is never less than the popup's corner radius, so the arrow stays on a straight edge. When the arrow can no longer point at the anchor, it carries `data-off-anchor="true"`; style that state to hide it.
 - `strategy` selects `absolute` or `fixed` positioning.
 - `tracking` uses event-driven updates by default or continuous animation-frame tracking when required.
-- `whenAnchorHidden` decides what Popover and Tooltip do once their anchor cannot be seen: `keep` leaves them in place, `hide` hides them until it returns and `close` asks to close. Popover defaults to `hide` and Tooltip to `close`. A modal popover, a popover holding visible keyboard or text focus, and one with a modal opened from it stay shown. Only `keep` can take the native CSS anchor route.
+- `whenAnchorHidden` decides what Popover and Tooltip do once their anchor cannot be seen: `keep` leaves them in place, `hide` hides them until it returns and `close` asks to close. Popover defaults to `hide` and Tooltip to `close`. A modal popover, a popover holding visible keyboard or text focus, and one with a modal opened from it stay shown. Only `keep` can take the native CSS anchor route. While `hide` holds it, the content carries `data-anchor-concealed`; to fade it, transition `visibility` together with `opacity` on that state.
 - `hideWhenDetached` hides content on Select, Combobox, Cascade Select, menus and pickers when their element anchor is hidden or fully clipped.
 - `position=false` disables the engine and leaves placement to normal application layout.
 
