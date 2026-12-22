@@ -432,5 +432,13 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
     if (failed) throw firstError
     return accepted
   }
-  public refresh(): void { this.layers.assertWritable(); this.reconcile(undefined) }
+  public refresh(): void {
+    this.layers.assertWritable()
+    this.reconcile(undefined)
+    this.#options.placement.reconcile?.()
+  }
+  public override completeMove(restoreFocus = true): void {
+    super.completeMove(restoreFocus)
+    if (restoreFocus) this.#options.placement.reconcile?.()
+  }
 }

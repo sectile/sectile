@@ -242,9 +242,15 @@ export abstract class OverlayHost {
   }
 
   public completeLayerExit(generation: number): Result<void> {
-    const result = this.layers.completeExit(this.layerID, generation)
-    if (result.ok && !this.readOpen() && this.#options.surface.hidden) this.#isolation!.set(false)
-    return result
+    this.layers.assertWritable()
+    try {
+      const result = this.layers.completeExit(this.layerID, generation)
+      if (result.ok && !this.readOpen() && this.#options.surface.hidden) this.#isolation!.set(false)
+      return result
+    } finally {
+      // A finished exit leaves a placement free to release what it kept for it.
+      if (!this.readOpen() && this.#options.surface.hidden) this.#options.placement.reconcile?.()
+    }
   }
 
   public syncLayerParent(parent: HTMLElement | null): Result<void, DOMLayerReparentErrorCode> { return this.layers.reparent(this.layerID, parent) }

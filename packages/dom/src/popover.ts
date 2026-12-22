@@ -3,14 +3,13 @@ import { applyPopoverEvent, tryCreatePopoverState, type PopoverCommand, type Pop
 import { unwrap } from '@sectile/core/result'
 import type { Result } from '@sectile/core'
 import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
-import type { PopupAnchorPositionedHandler, PositionAlign, PositionOptions, PositionRect, PositionSide } from './position.js'
-import { PositionedPopup, snapshotPositionRect } from './overlay/positioned-popup.js'
-export type { PopupPositionOptions } from './overlay/positioned-popup.js'
+import type { PositionAlign, PositionSide } from './position.js'
+import { createAnchoredPlacement, snapshotPositionRect, type AnchoredOptions } from './overlay/host/anchored-placement.js'
+export type { AnchoredOptions, PopupPositionOptions } from './overlay/host/anchored-placement.js'
 import { createDOMPopup, readPopupOpen, type DOMPopupConnection } from './overlay/popup/popup.connection.js'
 import type { PopupOpenChangeHandler, PopupOpenChangeRequestHandler } from './overlay/popup/popup.connection.js'
 import { dialogCapabilities } from './overlay/host/dialog-capabilities.js'
 import { createTabExit } from './overlay/host/tab-exit.js'
-import { anchoredPlacement } from './overlay/host/placement-strategy.js'
 export type { LayerCloseReason, PopupEventCause, PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeHandler, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler } from './overlay/popup/popup.connection.js'
 
 import { popoverHoverBinder, type PopoverHover } from './overlay/popover-hover.js'
@@ -21,13 +20,9 @@ export type { PopupBehaviorOptions, PopupBehaviorErrorCode } from './overlay/pop
 
 export type PopoverSide = PositionSide
 export type PopoverAlign = PositionAlign
-export interface PopoverOptions extends PositionOptions {
+export interface PopoverOptions extends AnchoredOptions {
   readonly root: HTMLElement
   readonly trigger?: HTMLElement
-  readonly anchor?: HTMLElement
-  /** Viewport snapshot; trigger/anchor remains the document and lifecycle context. */
-  readonly anchorRect?: PositionRect
-  readonly arrow?: HTMLElement
   readonly open?: boolean
   readonly defaultOpen?: boolean
   readonly disabled?: boolean
@@ -47,14 +42,12 @@ export interface PopoverOptions extends PositionOptions {
   readonly interactOutsideExclusions?: readonly HTMLElement[]
   readonly onOpenChangeRequest?: PopupOpenChangeRequestHandler
   readonly onOpenChange?: PopupOpenChangeHandler
-  readonly onAnchorPositioned?: PopupAnchorPositionedHandler
   readonly onInitialFocus?: () => void
   readonly onFocusRestore?: () => void
   readonly onUpdate?: () => void
   readonly manageVisibility?: boolean
   readonly retainExit?: boolean
   readonly layerHost?: LayerHostConnection
-  readonly position?: boolean
   /**
    * Also open from a pointer resting on the trigger, with timing from `createPopoverHover`. Such an
    * opening closes once the pointer has left the trigger and the popover and focus is not inside
@@ -71,7 +64,7 @@ export type PopoverOpenChangeRequestHandler = NonNullable<PopoverOptions['onOpen
 export type PopoverUpdateHandler = NonNullable<PopoverOptions['onUpdate']>
 export interface PopoverConnection extends DOMPopupConnection<PopoverState, PopoverEvent> {
   updatePosition(): void
-  syncPosition(options: import('./overlay/positioned-popup.js').PopupPositionOptions): void
+  syncPosition(options: import('./overlay/host/anchored-placement.js').PopupPositionOptions): void
 }
 
 export function createPopover(options: PopoverOptions): FacadeConnection<PopoverConnection> {
@@ -85,15 +78,20 @@ export function tryCreatePopover(options: PopoverOptions): Result<FacadeConnecti
 function tryCreatePopoverConnection(options: PopoverOptions): Result<PopoverConnection> {
   const hover = options.hover === undefined ? undefined : popoverHoverBinder(options.hover)
   if (options.anchorRect !== undefined) options = { ...options, anchorRect: snapshotPositionRect(options.anchorRect)! }
-  let connection: PositionedPopup<PopoverState, PopoverEvent> | undefined
+  let snapshot: (() => boolean) | undefined
+  const placement = createAnchoredPlacement({
+    root: options.root,
+    trigger: options.trigger,
+    open: () => snapshot?.() === true,
+  }, options)
   const modal = options.modal ?? false
   const popup = createDOMPopup<PopoverState, PopoverEvent, PopoverCommand>({
     root: options.root,
     trigger: options.trigger,
     role: 'dialog',
-    placement: anchoredPlacement,
+    placement,
     capabilities: { ...dialogCapabilities, tabExit: createTabExit },
-    anchor: () => connection?.anchor ?? options.anchor,
+    anchor: () => placement.anchor ?? options.anchor,
     closeOnFocusLeave: options.closeOnFocusLeave ?? false,
     modal,
     label: options.label,
@@ -121,14 +119,12 @@ function tryCreatePopoverConnection(options: PopoverOptions): Result<PopoverConn
     ...(hover === undefined || options.trigger === undefined ? {} : {
       bindFocusHover: hooks => hover(options.root, options.trigger!, hooks),
     }),
-    onPresentationSuspend: () => { connection?.suspendResources() },
-    onPresentationResume: () => { connection?.resumeResources() },
     command: (command) => command.type === 'request-initial-focus' ? options.onInitialFocus?.() : options.onFocusRestore?.(),
-    onUpdate: () => { connection?.updatePosition(); options.onUpdate?.() },
+    onUpdate: () => { placement.reconcile(); options.onUpdate?.() },
   })
   if (!popup.ok) return popup
-  connection = new PositionedPopup<PopoverState, PopoverEvent>(popup.value, options)
-  connection.updatePosition()
-  return { ok: true, value: connection }
+  snapshot = () => popup.value.getSnapshot().state.open
+  placement.reconcile()
+  return { ok: true, value: Object.assign(popup.value, { updatePosition: placement.reconcile, syncPosition: placement.sync }) }
 }
 export type { DOMLayerReparentErrorCode, DOMLayerPresentationErrorCode, DOMLayerPresentationSnapshot, DOMLayerPresentationListener, DOMLayerPresentationSubscription } from './overlay/popup/popup.connection.js'

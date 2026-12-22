@@ -19,8 +19,10 @@ export interface OverlayPlacementStrategy {
   prepare?(): Result<void>
   /** Acquires resources for a presented surface. */
   connect?(surface: HTMLElement): void
-  /** Reconciles geometry of an open surface. */
+  /** Reconciles geometry of an open surface, before its opening focus moves. */
   update?(): void
+  /** Follows an explicit refresh, a completed portal move and a finished exit, open or not. */
+  reconcile?(): void
   /** Releases everything `connect` acquired. */
   disconnect?(): void
 }

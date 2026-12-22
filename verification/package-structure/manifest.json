@@ -2335,6 +2335,15 @@
             "foundation"
           ]
         },
+        "overlay-anchored-placement": {
+          "reason": "The anchored placement strategy: it owns the position engine connection of one host.",
+          "allows": [
+            "positioning",
+            "overlay-position-connection",
+            "overlay-popup",
+            "overlay-host-contracts"
+          ]
+        },
         "overlay-presence-motion": {
           "reason": "Exit motion timing and listener/timer cleanup support below public Presence.",
           "allows": [
@@ -2366,6 +2375,7 @@
             "overlay-interact",
             "overlay-popup",
             "overlay-host-capability",
+            "overlay-anchored-placement",
             "overlay-position-connection",
             "overlay-presence-motion",
             "overlay-layer-manager",
@@ -3078,6 +3088,7 @@
         "src/overlay/host/overlay-host.ts": { "role": "overlay-host", "kind": "owner" },
         "src/overlay/host/dialog-capabilities.ts": { "role": "overlay-host-capability", "kind": "owner" },
         "src/overlay/host/edge-placement.ts": { "role": "overlay-host-capability", "kind": "owner" },
+        "src/overlay/host/anchored-placement.ts": { "role": "overlay-anchored-placement", "kind": "owner" },
         "src/overlay/host/focus-leave.ts": { "role": "overlay-host-capability", "kind": "owner" },
         "src/overlay/host/focus-return.ts": { "role": "overlay-host-capability", "kind": "owner" },
         "src/overlay/host/tab-exit.ts": { "role": "overlay-host-capability", "kind": "owner" },
@@ -3092,10 +3103,6 @@
         },
         "src/overlay/position/position.connection.ts": {
           "role": "overlay-position-connection",
-          "kind": "owner"
-        },
-        "src/overlay/positioned-popup.ts": {
-          "role": "overlays",
           "kind": "owner"
         },
         "src/overlay/tooltip-interaction.ts": { "role": "overlays", "kind": "owner" },
