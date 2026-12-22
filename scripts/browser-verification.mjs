@@ -16,7 +16,8 @@ const engine = engineArgument?.slice('--engine='.length) ?? 'chromium'
 const engines = { chromium, firefox, webkit }
 assert.ok((Object.hasOwn(engines, engine) || engine === 'safari') && (!nativeIME || engine === 'chromium'), 'invalid browser verification engine')
 const browserType = engines[engine]
-assert.deepEqual(process.argv.slice(2).filter(argument => argument !== '--macos-ime' && argument !== shardArgument && argument !== tarballArgument && argument !== engineArgument), [], 'unexpected browser verification argument')
+assert.deepEqual(process.argv.slice(2).filter(argument => argument !== '--macos-ime' && argument !== shardArgument && argument !== tarballArgument && argument !== engineArgument && argument !== '--record-opus'), [], 'unexpected browser verification argument')
+const recordOpus = process.argv.includes('--record-opus')
 assert.notEqual(tarballArgument?.slice('--tarball-directory='.length), '', 'tarball directory must not be empty')
 const tarballDirectory = resolve(tarballArgument?.slice('--tarball-directory='.length) ?? '.tasks/verification/publication-packs')
 const shard = shardArgument?.slice('--shard='.length).split('/').map(Number) ?? [1,1]
@@ -43,7 +44,7 @@ for (const name of publishedPackageDirectories) {
   assert.equal(packed.name, manifest.name); assert.equal(packed.version, manifest.version)
   for (const [subpath, entry] of Object.entries(packed.exports)) {
     const target = typeof entry === 'string' ? entry : entry.import ?? entry.default
-    if (typeof target !== 'string' || !target.endsWith('.js')) continue
+    if (typeof target !== 'string' || !/\.(?:js|css)$/u.test(target)) continue
     aliases.push({ find: packed.name + (subpath === '.' ? '' : subpath.slice(1)), replacement: resolve(directory, 'package', target) })
   }
   report.artifacts.push({ name: packed.name, version: packed.version, sha256: createHash('sha256').update(readFileSync(tarball)).digest('hex') })
@@ -871,6 +872,11 @@ async function runPlaywright(url) {
     if (engine === 'chromium') {
       const { verifyNativeVirtualScrollbar } = await import('./browser/virtual-scrollbar.mjs')
       report.results.push(await verifyNativeVirtualScrollbar(chromium, url))
+    }
+    // Computed styles are engine specific, so the record belongs to one engine and runs once.
+    if (engine === 'chromium' && shard[0] === 1) {
+      const { verifyOpusOverlays } = await import('./browser/opus-overlays.mjs')
+      report.results.push(await verifyOpusOverlays(browser, aliases, recordOpus))
     }
   }
   assert.deepEqual(warnings, [])

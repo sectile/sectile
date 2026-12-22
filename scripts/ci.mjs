@@ -49,7 +49,7 @@ if (operation === 'plan') {
   const plan = { sha, mode: selected.mode, units, lanes: balanceVerificationUnits(units, 6, weights) }
   write(planPath, plan)
   const matrix = { include: plan.lanes.map(lane => ({ lane: lane.id })) }
-  const browser = selection.includes('--full') || units.some(unit => ['package:dom', 'package:vue'].includes(unit.id))
+  const browser = selection.includes('--full') || units.some(unit => ['package:dom', 'package:vue', 'package:opus'].includes(unit.id))
   if (process.env['GITHUB_OUTPUT']) appendFileSync(process.env['GITHUB_OUTPUT'], `matrix=${JSON.stringify(matrix)}\ncount=${units.length}\nbrowser=${browser}\n`)
   console.log(JSON.stringify({ sha, units: units.length, matrix, lanes: plan.lanes }))
 } else if (operation === 'prepare') {
