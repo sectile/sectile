@@ -164,6 +164,7 @@
   padding: var(--opus-space-2xs);
   list-style: none;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
 }
 
 .opus-navigation-rail__items > li {

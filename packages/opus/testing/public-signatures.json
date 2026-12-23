@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "02728dd75030b78577b381059e85e2cdb105878278f89f838e4f239485e0665f",
+  "fingerprint": "3799eeb3937df983e62d86f0910f262ba4df937482348cbe012ae49294b763c9",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -1479,7 +1479,7 @@
     },
     {
       "path": "dist/styles/style-metadata.d.ts",
-      "sha256": "e7ef3126a31957e53807c13bf3bde89ec99daaad691a3cc7b04d3e8cda510a06"
+      "sha256": "5ef00063c7b8213a4b9c198c0e3a2b9ff2fd1354a4e2d230d2fd45566855f063"
     },
     {
       "path": "dist/styles/style-recipe.d.ts",

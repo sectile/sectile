@@ -168,10 +168,12 @@
 .opus-reorder-group-shell[data-layout="horizontal"] {
   grid-template-columns: minmax(max-content, 1fr);
   overflow-x: auto;
+  overscroll-behavior-x: contain;
 }
 
 .opus-reorder-group[data-layout="horizontal"]:not(.opus-reorder-group-shell > *) {
   overflow-x: auto;
+  overscroll-behavior-x: contain;
 }
 
 .opus-reorder-group {

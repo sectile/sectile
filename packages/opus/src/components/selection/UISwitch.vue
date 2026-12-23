@@ -147,7 +147,7 @@ const state = useInputState({ get disabled() { return disabled }, get readonly()
   box-shadow: 0 1px 2px color-mix(in srgb, var(--opus-color-text) 24%, transparent);
   /* An own transition replaces the base one, so it lists the feedback properties again. */
   transition:
-    inset-inline-start var(--opus-motion-standard) var(--opus-ease-out),
+    inset-inline-start var(--opus-motion-standard) var(--opus-ease-spring),
     var(--opus-transition-feedback);
 }
 

@@ -88,6 +88,7 @@ defineSlots<{ default?(state: PaginationRootSlotProps): unknown }>()
   gap: var(--opus-space-2xs);
   max-inline-size: 100%;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
 }
 
 .opus-pagination__strip {

@@ -561,7 +561,7 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, {
 
   box-sizing: border-box;
   inset: var(--opus-lightbox-inset);
-  translate: none;
+  margin: 0;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   gap: var(--opus-space-md);

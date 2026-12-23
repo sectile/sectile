@@ -86,7 +86,6 @@ watch(() => open ? panel.value : null, (element, _, onCleanup) => {
   inset: calc(var(--opus-command-palette-top) + var(--opus-command-palette-visible-top, 0px))
     max(var(--opus-space-lg), env(safe-area-inset-right, 0px)) auto
     max(var(--opus-space-lg), env(safe-area-inset-left, 0px));
-  translate: none;
   inline-size: auto;
   max-inline-size: 44rem;
   max-block-size: calc(var(--opus-command-palette-visible-height, 100dvh) - var(--opus-command-palette-top) - var(--opus-command-palette-bottom));

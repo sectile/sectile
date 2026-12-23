@@ -246,6 +246,7 @@ function retrySearch(retry?: () => unknown) {
 .opus-command-palette {
   --opus-command-palette-icon-size: 1.25rem;
   --opus-command-palette-row-height: var(--opus-control-height-md);
+  --opus-command-palette-label-height: 2rem;
 
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -278,6 +279,8 @@ function retrySearch(retry?: () => unknown) {
   max-block-size: var(--opus-command-palette-max-height, min(26rem, 52dvh));
   overflow: auto;
   overscroll-behavior: contain;
+  /* The highlighted option stops below the group label that stays at the top. */
+  scroll-padding-block-start: calc(var(--opus-command-palette-label-height) + var(--opus-space-2xs));
 }
 
 .opus-command-palette--dialog > .opus-command-palette__viewport { min-block-size: 0; }
@@ -301,8 +304,15 @@ function retrySearch(retry?: () => unknown) {
 .opus-command-palette__results { gap: var(--opus-space-md); }
 
 .opus-command-palette__label {
+  position: sticky;
+  z-index: 1;
+  inset-block-start: 0;
+  box-sizing: border-box;
+  min-block-size: var(--opus-command-palette-label-height);
+  align-content: center;
   padding: var(--opus-space-xs) var(--opus-command-palette-padding-inline, var(--opus-space-md));
   color: var(--opus-color-text-muted);
+  background: var(--opus-color-surface);
   font-size: var(--opus-font-size-body-sm);
   font-weight: 650;
 }

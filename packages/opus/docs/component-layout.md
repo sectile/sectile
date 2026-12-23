@@ -135,6 +135,11 @@ reads it when it connects and when the reader's preference changes, marks its ro
 motion. Because the multiples follow the token, slowing `--opus-motion-standard`
 slows the indicators and fades with it.
 
+`--opus-ease-out` is the default easing. `--opus-ease-spring` passes its end by about
+4% and returns, and marks something arriving at its resting place: a drawer, a side
+sheet, a toast and a switch thumb. Leaving uses `--opus-ease-out`, and so does a sheet
+flush with the top or bottom of the screen, which would otherwise show a gap there.
+
 Printing takes the light palette whatever the page shows, lets scroll areas,
 dashboard panels and tables print all their content, and leaves out toasts, tooltips and overlay feedback. A
 windowed list or table holds only the rows near its scroll position, so it prints as

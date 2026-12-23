@@ -53,6 +53,10 @@
   border-radius: var(--opus-overlay-frame-radius);
   overflow: auto;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--opus-scrollbar-thumb) var(--opus-scrollbar-track);
+
+  @media (forced-colors: active) { scrollbar-color: auto; }
 }
 
 [data-opus-overlay-positioner] > .opus-overlay-part-frame--panel {
@@ -120,8 +124,16 @@
 
 :where([data-placement="edge"])[data-part="content"][data-state] {
   --opus-drawer-offset: 0 100%;
+  --opus-edge-move-duration: calc(var(--opus-motion-standard) * 320 / 220);
+  --opus-edge-move-ease: var(--opus-ease-spring);
   transition: opacity var(--opus-motion-standard) var(--opus-ease-out),
-    translate var(--opus-motion-standard) var(--opus-ease-out);
+    translate var(--opus-edge-move-duration) var(--opus-edge-move-ease);
+
+  /* A sheet flush with the screen edge would show a gap below it when it springs past its place. */
+  &:is([data-side="top"], [data-side="bottom"]):not(.opus-drawer-panel) {
+    --opus-edge-move-duration: var(--opus-motion-standard);
+    --opus-edge-move-ease: var(--opus-ease-out);
+  }
 
   &[data-side="top"] {
     --opus-drawer-offset: 0 -100%;
@@ -141,10 +153,12 @@
   }
 
   &[data-state="closed"] {
+    --opus-edge-move-duration: var(--opus-motion-standard);
+    --opus-edge-move-ease: var(--opus-ease-out);
+
     translate: var(--opus-drawer-offset);
     opacity: 0;
     pointer-events: none;
-    transition-duration: var(--opus-motion-standard);
   }
 
   @starting-style {
@@ -451,6 +465,7 @@
   --opus-toast-enter-offset: calc(-1 * var(--opus-toast-stack-flow, -1) * var(--opus-space-md));
   --opus-toast-exit-y: calc(-1 * var(--opus-toast-stack-flow, -1) * var(--opus-space-xs));
   --opus-toast-motion-duration: var(--opus-motion-standard);
+  --opus-toast-motion-ease: var(--opus-ease-spring);
   --opus-toast-stack-duration: 0ms;
 
   display: flex;
@@ -468,7 +483,7 @@
   translate: 0 0;
   transition:
     opacity var(--opus-toast-motion-duration) var(--opus-ease-out),
-    translate var(--opus-toast-motion-duration) var(--opus-ease-out),
+    translate var(--opus-toast-motion-duration) var(--opus-toast-motion-ease),
     transform var(--opus-toast-stack-duration) var(--opus-ease-out);
 
   &[hidden] { display: none; }
@@ -482,6 +497,7 @@
 
   &[data-state="closed"] {
     --opus-toast-motion-duration: var(--opus-motion-fast);
+    --opus-toast-motion-ease: var(--opus-ease-out);
 
     opacity: 0;
     translate: var(--opus-toast-exit-x, 0px) var(--opus-toast-exit-y);

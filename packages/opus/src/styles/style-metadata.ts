@@ -101,6 +101,8 @@ const definitions = {
   'motion-fast': ['time', '140ms', true, 'motion.fast'],
   'motion-standard': ['time', '220ms', true, 'motion.standard'],
   'ease-out': ['easing', 'cubic-bezier(0.2, 0.8, 0.2, 1)', true, 'motion.easeOut'],
+  // Passes its end by about 4% and returns. `linear()` is newer than the oldest supported browsers.
+  'ease-spring': ['easing', 'cubic-bezier(0.34, 1.35, 0.64, 1)', true, 'motion.easeSpring'],
   // A categorical order whose neighbors stay apart in hue, lightness and for color-vision deficiencies.
   'color-chart-series-1': ['color', '#2b6cb0', true, 'color.chart.series1'],
   'color-chart-series-2': ['color', '#c8682f', true, 'color.chart.series2'],

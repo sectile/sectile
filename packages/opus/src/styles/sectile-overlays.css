@@ -18,10 +18,12 @@
 
   :where([data-placement="free"]:not([data-part="overlay"])) {
     position: fixed;
-    inset: 50% auto auto 50%;
-    translate: -50% -50%;
-    inline-size: min(27rem, calc(100vw - 2rem));
-    max-block-size: calc(100dvh - 2rem);
+    /* Auto margins center it inside the safe area and leave `translate` to a moved dialog. */
+    inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    margin: auto;
+    inline-size: min(27rem, calc(100dvw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px) - 2rem));
+    block-size: fit-content;
+    max-block-size: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 2rem);
     padding: var(--opus-space-xl);
   }
 

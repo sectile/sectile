@@ -367,6 +367,9 @@
     align-content: start;
     overflow: hidden auto;
     overscroll-behavior: contain;
+    /* The highlighted option stops clear of the faded edge, and a scroll rests on whole options. */
+    scroll-padding-block: var(--opus-scroll-fade-size);
+    scroll-snap-type: y proximity;
     scrollbar-width: none;
     border: 0;
     border-radius: var(--opus-inset-radius);
@@ -376,6 +379,7 @@
     & [role="option"] {
       justify-content: center;
       min-block-size: var(--opus-time-picker-option-block-size);
+      scroll-snap-align: start;
       border-radius: var(--opus-inset-radius);
       padding: var(--opus-space-2xs);
     }
