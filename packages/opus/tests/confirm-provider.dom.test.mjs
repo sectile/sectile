@@ -116,3 +116,19 @@ test('the default dialog of AppProvider answers useConfirm', async t => {
     await settle()
   }
 })
+
+test('a requester that is unmounted cancels its confirmation and closes the dialog', async t => {
+  const shown = shallowRef(true)
+  let confirm
+  const Child = { setup() { ({ confirm } = useConfirm()); return () => null } }
+  mount(t, () => h(AppProvider, null, () => shown.value ? h(Child) : undefined))
+  await settle()
+  const answer = confirm(ask('Leave'))
+  await settle()
+  assert.ok(dialog())
+  shown.value = false
+  assert.equal(await answer, false)
+  await settle()
+  assert.equal(dialog(), null)
+  assert.equal(await confirm(ask('Again')), false)
+})
