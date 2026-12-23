@@ -3,6 +3,7 @@ import { getTreeReorderHierarchy, type TreeReorderState } from '@sectile/core/re
 import type { ReorderInteractionSnapshot as ReorderInteraction, ReorderRootSlotProps, TreeReorderRootSlotProps } from '@sectile/vue/reorder'
 import { computed, mergeProps, nextTick, normalizeClass, normalizeStyle, ref, useAttrs, useTemplateRef, watch } from 'vue'
 import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
+import { ReorderTransitionGroup } from './reorder-transition-group'
 
 defineOptions({ inheritAttrs: false })
 
@@ -127,7 +128,7 @@ const previewItems = computed<PreviewItem[]>((previous) => {
 
 <template>
   <div v-if="getPreviewState" v-bind="styles.shell" role="presentation" :data-preview="showPreview || undefined">
-    <TransitionGroup
+    <ReorderTransitionGroup
       v-bind="mergeProps({ role: groupRole }, $attrs, styles.group)"
       :tag="as"
       name="opus-reorder"
@@ -137,7 +138,7 @@ const previewItems = computed<PreviewItem[]>((previous) => {
       :data-opus-reorder-hierarchy="treeNodes ? '' : undefined"
     >
       <slot :items="treeItems" />
-    </TransitionGroup>
+    </ReorderTransitionGroup>
     <!-- Updating forwarded slots for pointer-only changes would restart Vue's active move transitions. -->
     <TransitionGroup
       v-if="showPreview"
@@ -169,7 +170,7 @@ const previewItems = computed<PreviewItem[]>((previous) => {
       </component>
     </TransitionGroup>
   </div>
-  <TransitionGroup
+  <ReorderTransitionGroup
     v-else
     v-bind="mergeProps({ role: groupRole }, $attrs, styles.group)"
     :tag="as"
@@ -179,5 +180,5 @@ const previewItems = computed<PreviewItem[]>((previous) => {
     :data-opus-reorder-hierarchy="treeNodes ? '' : undefined"
   >
     <slot :items="treeItems" />
-  </TransitionGroup>
+  </ReorderTransitionGroup>
 </template>

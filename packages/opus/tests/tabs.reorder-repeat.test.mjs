@@ -80,3 +80,49 @@ test('a tab can be dragged again right after a drag moved one', async t => {
   assert.equal(await drag(1, 3), true, 'the next drag starts at once')
   assert.deepEqual(order.value, ['b', 'a', 'd', 'c'])
 })
+
+// Vue's TransitionGroup inserts a hidden copy of an item on each of its updates, which restyles the strip.
+test('pointer moves update the items of a reorder group without updating the group', async t => {
+  const items = ref([{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }, { value: 'c', label: 'C' }])
+  const container = document.createElement('div')
+  document.body.append(container)
+  const app = createApp({
+    render: () => h(Tabs, { modelValue: 'a', items: items.value, reorderable: true, label: 'Reports' }),
+  })
+  app.mount(container)
+  t.after(() => { app.unmount(); container.remove() })
+  await drain()
+  const root = container.querySelector('.opus-tabs__reorder')
+  root.setPointerCapture = () => {}
+  root.hasPointerCapture = () => true
+  root.releasePointerCapture = () => {}
+  const strip = container.querySelector('[role="tablist"]')
+  const labels = () => [...strip.querySelectorAll('[role="tab"]')].map(tab => tab.textContent.trim())
+  const source = strip.querySelector('[role="tab"]')
+  const inserted = []
+  const observer = new window.MutationObserver(records => { inserted.push(...records.flatMap(record => [...record.addedNodes])) })
+
+  pointer('pointerdown', source, 10)
+  pointer('pointermove', source, 20)
+  await drain()
+  assert.notEqual(container.querySelector('[data-preview]'), null)
+  observer.observe(strip, { childList: true })
+  for (let step = 0; step < 5; step++) {
+    pointer('pointermove', source, 21 + step)
+    await drain()
+  }
+  assert.equal(inserted.length, 0, 'a pointer move leaves the children of the strip alone')
+
+  items.value = items.value.map(item => item.value === 'b' ? { ...item, label: 'Renamed' } : item)
+  await drain()
+  assert.deepEqual(labels(), ['A', 'Renamed', 'C'], 'new item content arrives during the drag')
+  assert.equal(strip.querySelector('[role="tab"]'), source)
+  source.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+  pointer('pointerup', source, 25)
+  await drain()
+
+  items.value = [items.value[2], { value: 'd', label: 'D' }, items.value[0]]
+  await drain()
+  assert.deepEqual(labels().filter(label => label !== 'Renamed'), ['C', 'D', 'A'], 'a new order and a new item update the strip')
+  assert.equal(strip.querySelectorAll('[role="tab"]')[labels().indexOf('A')], source, 'an item keeps its element')
+})

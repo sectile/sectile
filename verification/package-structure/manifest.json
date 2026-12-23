@@ -6295,6 +6295,10 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/reorder/reorder-transition-group.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/scroll/UIInfiniteScroll.vue": {
           "role": "components",
           "kind": "owner"
