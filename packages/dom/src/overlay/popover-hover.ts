@@ -1,9 +1,10 @@
+import { createHoverIntent, hoverDelay, pointerRests } from './hover-intent.js'
 import type { PopupFocusHoverBinding, PopupFocusHoverHooks } from './popup/popup.connection.js'
 
 export interface PopoverHoverOptions {
   /** Pointer rest on the trigger before the popover opens, in milliseconds. Defaults to 0. */
   readonly openDelay?: number
-  /** Grace after the pointer leaves the trigger and the popover before it closes, in milliseconds. Defaults to 0. */
+  /** Grace after the pointer leaves the trigger, the popover and the path between them before it closes, in milliseconds. Defaults to 0. */
   readonly closeDelay?: number
 }
 
@@ -17,19 +18,13 @@ type PopoverHoverBinder = (root: HTMLElement, trigger: HTMLElement, hooks: Popup
 // The binder is reached only through a created hover, so popovers without hover do not bundle it.
 const binders = new WeakMap<PopoverHover, PopoverHoverBinder>()
 
-function delayValue(value: number | undefined): number {
-  const delay = value ?? 0
-  if (!Number.isFinite(delay) || delay < 0 || delay > 2_147_483_647) throw new RangeError('Popover hover delay must be finite milliseconds within the native timer range.')
-  return delay
-}
-
 /**
  * Lets a click popover open from a resting pointer as well. A popover opened this way closes once
  * the pointer has left the trigger and the popover and focus is not inside it, and it neither
  * takes nor returns focus unless focus moved inside. A click or key opening keeps the click behavior.
  */
 export function createPopoverHover(options: PopoverHoverOptions = {}): PopoverHover {
-  const hover: PopoverHover = Object.freeze({ openDelay: delayValue(options.openDelay), closeDelay: delayValue(options.closeDelay) })
+  const hover: PopoverHover = Object.freeze({ openDelay: hoverDelay(options.openDelay), closeDelay: hoverDelay(options.closeDelay) })
   binders.set(hover, (root, trigger, hooks) => connectPopoverHover(root, trigger, hover, hooks))
   return hover
 }
@@ -50,23 +45,23 @@ function connectPopoverHover(root: HTMLElement, trigger: HTMLElement, { openDela
   hooks: PopupFocusHoverHooks): PopupFocusHoverBinding {
   let active = true, open = hooks.readOpen(), requesting = false, byHover = false
   let overTrigger = false, overRoot = false, focusWithin = false
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const cancelPending = (): void => { if (timer !== undefined) clearTimeout(timer); timer = undefined }
-  const schedule = (action: () => void, delay: number): void => {
-    cancelPending()
-    timer = setTimeout(() => { timer = undefined; if (active) action() }, delay)
-  }
+  const intent = createHoverIntent(), cancelPending = intent.cancel
+  const outside = (): boolean => hooks.readOpen() && byHover && !overTrigger && !overRoot && !focusWithin
   const closeWhenOutside = (event?: Event): void => {
+    if (intent.onPath) return
     cancelPending()
-    if (hooks.readOpen() && byHover && !overTrigger && !overRoot && !focusWithin) schedule(() => { hooks.request(false, 'pointer', event) }, closeDelay)
+    if (outside()) intent.after(() => { hooks.request(false, 'pointer', event) }, closeDelay)
   }
-  const pointer = (event: PointerEvent): boolean => active && event.pointerType !== 'touch'
+  const leave = (event: PointerEvent, destination: HTMLElement): void => {
+    if (outside()) intent.leave(event, destination, closeWhenOutside); else cancelPending()
+  }
+  const pointer = (event: PointerEvent): boolean => active && pointerRests(event)
   const enterTrigger = (event: PointerEvent): void => {
     if (!pointer(event) || trigger.matches(":disabled, [aria-disabled='true']")) return
     overTrigger = true
     cancelPending()
     if (hooks.readOpen()) return
-    schedule(() => {
+    intent.after(() => {
       if (!trigger.isConnected) return
       requesting = true
       byHover = true
@@ -74,9 +69,9 @@ function connectPopoverHover(root: HTMLElement, trigger: HTMLElement, { openDela
       if (!hooks.request(true, 'pointer', event)) { requesting = false; byHover = false }
     }, openDelay)
   }
-  const leaveTrigger = (event: PointerEvent): void => { if (pointer(event)) { overTrigger = false; closeWhenOutside(event) } }
+  const leaveTrigger = (event: PointerEvent): void => { if (pointer(event)) { overTrigger = false; leave(event, root) } }
   const enterRoot = (event: PointerEvent): void => { if (pointer(event)) { overRoot = true; cancelPending() } }
-  const leaveRoot = (event: PointerEvent): void => { if (pointer(event)) { overRoot = false; closeWhenOutside(event) } }
+  const leaveRoot = (event: PointerEvent): void => { if (pointer(event)) { overRoot = false; leave(event, trigger) } }
   // A press settles the opening as a click opening; the popup handles the toggle itself.
   const press = (): void => {
     if (!active) return

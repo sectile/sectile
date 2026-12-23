@@ -118,6 +118,14 @@ export function validateGranularClosures(results) {
         `${result.bundler}:${result.id}: tooltip retained a capability it never uses`,
       )
     }
+    if (/^(?:dom|vue):\.\/popover:named(?::createPopover\+createPopoverHover)?$/u.test(result.id)) {
+      // Opening from a resting pointer arrives with createPopoverHover.
+      assert.equal(
+        result.modules.some((path) => path.endsWith('@sectile/dom/dist/overlay/hover-intent.js')),
+        result.id.endsWith('createPopoverHover'),
+        `${result.bundler}:${result.id}: hover code belongs only to a popover with a hover`,
+      )
+    }
     if (/^dom:\.\/(?:popover|dialog|alert-dialog|tooltip|menu-button|context-menu|select|cascade-select|combobox|tree-select|temporal\/(?:date|time)-picker):named$/u.test(result.id)) {
       // An edge placement arrives with the value that asks for it.
       assert.deepEqual(

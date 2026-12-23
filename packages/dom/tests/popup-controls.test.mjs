@@ -20,8 +20,8 @@ test('Tooltip delay groups follow accepted visibility, preserve immediate focus 
     const owner=createTooltip({root,trigger,position:false,group,openDelay:100,closeDelay:20,
       ...(controlled?{open:false}:{}),onOpenChange:()=>{proposals++}})
     return {root,trigger,owner,open:()=>owner.getSnapshot().state.open}}
-  const a=make(false),b=make(false), enter=part=>part.trigger.emit('mouseenter',{currentTarget:part.trigger}),
-    leave=part=>part.trigger.emit('mouseleave',{currentTarget:part.trigger,relatedTarget:null})
+  const a=make(false),b=make(false), enter=part=>part.trigger.emit('pointerenter',{currentTarget:part.trigger}),
+    leave=part=>part.trigger.emit('pointerleave',{currentTarget:part.trigger,relatedTarget:null})
   try {
     enter(a);assert.equal(a.open(),false);t.mock.timers.tick(99);assert.equal(a.open(),false)
     t.mock.timers.tick(1);assert.equal(a.open(),true);leave(a);t.mock.timers.tick(20);assert.equal(a.open(),false)
@@ -1424,16 +1424,16 @@ test('DOM tooltip owns focus, hover, description linkage, and Escape', () => {
   assert.equal(trigger.attributes.get('aria-describedby'), 'help-tip')
   trigger.emit('focus')
   assert.equal(tip.getSnapshot().state.open, true)
-  trigger.emit('mouseenter')
+  trigger.emit('pointerenter')
   trigger.emit('blur')
   assert.equal(tip.getSnapshot().state.open, true)
-  trigger.emit('mouseleave')
+  trigger.emit('pointerleave')
   assert.equal(tip.getSnapshot().state.open, false)
   trigger.emit('focus')
   trigger.emit('keydown', { key: 'Escape', preventDefault() {} })
   assert.equal(tip.getSnapshot().state.open, false)
   tip.disconnect()
-  for (const type of ['focus', 'blur', 'mouseenter', 'mouseleave']) {
+  for (const type of ['focus', 'blur', 'pointerenter', 'pointerleave']) {
     assert.equal(trigger.listeners.get(type)?.size ?? 0, 0)
   }
 })
@@ -1448,27 +1448,27 @@ test('Tooltip presses dismiss, and a newer pointer or group tooltip replaces the
     return { root, trigger, tip, pointerFocus: () => { visible = false }, open: () => tip.getSnapshot().state.open }
   }
   const first = make(), second = make()
-  first.trigger.emit('mouseenter', { currentTarget: first.trigger })
+  first.trigger.emit('pointerenter', { currentTarget: first.trigger })
   assert.equal(first.open(), true)
   first.trigger.emit('click', { detail: 0 })
   assert.equal(first.open(), true)
   first.trigger.emit('click', { detail: 1 })
   assert.equal(first.open(), false)
-  first.trigger.emit('mouseleave', { currentTarget: first.trigger, relatedTarget: null })
-  first.trigger.emit('mouseenter', { currentTarget: first.trigger })
+  first.trigger.emit('pointerleave', { currentTarget: first.trigger, relatedTarget: null })
+  first.trigger.emit('pointerenter', { currentTarget: first.trigger })
   first.pointerFocus(); first.trigger.emit('focus')
   assert.equal(first.open(), false)
-  first.trigger.emit('mouseleave', { currentTarget: first.trigger, relatedTarget: null })
+  first.trigger.emit('pointerleave', { currentTarget: first.trigger, relatedTarget: null })
 
   // One pointer tooltip per document: entering a neighbor closes the previous one, which is marked replaced.
-  second.trigger.emit('mouseenter', { currentTarget: second.trigger })
-  first.trigger.emit('mouseenter', { currentTarget: first.trigger })
+  second.trigger.emit('pointerenter', { currentTarget: second.trigger })
+  first.trigger.emit('pointerenter', { currentTarget: first.trigger })
   assert.deepEqual([first.open(), second.open()], [true, false])
   assert.equal(first.root.getAttribute('data-replaced'), null)
   assert.equal(second.root.getAttribute('data-replaced'), '')
   second.trigger.emit('focus')
   assert.deepEqual([first.open(), second.open()], [true, true])
-  first.trigger.emit('mouseleave', { currentTarget: first.trigger, relatedTarget: null })
+  first.trigger.emit('pointerleave', { currentTarget: first.trigger, relatedTarget: null })
   second.trigger.emit('blur')
 
   const group = createTooltipGroup()
@@ -1492,25 +1492,25 @@ test('Tooltip supports content hover and event-driven transfer with one bounded 
   trigger.getBoundingClientRect = () => { measurements++; return { x: 40, y: 0, width: 40, height: 20 } }
   const tip = createTooltip({ root, trigger, id: 'transfer-tip', position: false })
   try {
-    trigger.emit('mouseenter', { currentTarget: trigger })
-    trigger.emit('mouseleave', { currentTarget: trigger, relatedTarget: null, clientX: 60, clientY: 20 })
-    assert.equal(tip.getSnapshot().state.open, true); assert.equal(document.listeners.get('mousemove').size, 1)
+    trigger.emit('pointerenter', { currentTarget: trigger })
+    trigger.emit('pointerleave', { currentTarget: trigger, relatedTarget: null, clientX: 60, clientY: 20 })
+    assert.equal(tip.getSnapshot().state.open, true); assert.equal(document.listeners.get('pointermove').size, 1)
     assert.equal(measurements, 1)
-    const stale = [...document.listeners.get('mousemove')][0]
-    for (let y = 21; y < 40; y++) document.emit('mousemove', { target: document, clientX: 60, clientY: y, composedPath() { paths++; return [document] } })
+    const stale = [...document.listeners.get('pointermove')][0]
+    for (let y = 21; y < 40; y++) document.emit('pointermove', { target: document, clientX: 60, clientY: y, composedPath() { paths++; return [document] } })
     assert.equal(measurements, 1); assert.equal(paths, 0); assert.equal(tip.getSnapshot().state.open, true)
-    root.emit('mouseenter', { currentTarget: root })
-    assert.equal(document.listeners.get('mousemove').size, 0)
+    root.emit('pointerenter', { currentTarget: root })
+    assert.equal(document.listeners.get('pointermove').size, 0)
     trigger.emit('blur'); assert.equal(tip.getSnapshot().state.open, true)
-    root.emit('mouseleave', { currentTarget: root, relatedTarget: null, clientX: 100, clientY: 40 })
-    document.emit('mousemove', { target: document, clientX: 200, clientY: 200 })
-    assert.equal(tip.getSnapshot().state.open, false); assert.equal(document.listeners.get('mousemove').size, 0)
+    root.emit('pointerleave', { currentTarget: root, relatedTarget: null, clientX: 100, clientY: 40 })
+    document.emit('pointermove', { target: document, clientX: 200, clientY: 200 })
+    assert.equal(tip.getSnapshot().state.open, false); assert.equal(document.listeners.get('pointermove').size, 0)
     stale({ target: document, x: 60, y: 30 }); assert.equal(tip.getSnapshot().state.open, false)
-    trigger.emit('mouseenter', { currentTarget: trigger })
-    trigger.emit('mouseleave', { currentTarget: trigger, relatedTarget: root })
-    assert.equal(tip.getSnapshot().state.open, true); assert.equal(document.listeners.get('mousemove').size, 0)
+    trigger.emit('pointerenter', { currentTarget: trigger })
+    trigger.emit('pointerleave', { currentTarget: trigger, relatedTarget: root })
+    assert.equal(tip.getSnapshot().state.open, true); assert.equal(document.listeners.get('pointermove').size, 0)
   } finally { tip.disconnect() }
-  for (const element of [root, trigger]) for (const type of ['mouseenter', 'mouseleave']) assert.equal(element.listeners.get(type).size, 0)
+  for (const element of [root, trigger]) for (const type of ['pointerenter', 'pointerleave']) assert.equal(element.listeners.get(type).size, 0)
 })
 
 test('Tooltip observes focus before binding and retires transfer on Escape, suspension and disconnect', () => {
@@ -1518,23 +1518,23 @@ test('Tooltip observes focus before binding and retires transfer on Escape, susp
   let failClose = false; const failure = Error('Tooltip close callback')
   root.getBoundingClientRect = () => ({ x: 40, y: 40, width: 80, height: 40 })
   const tip = createTooltip({ root, trigger, defaultOpen: true, position: false, onOpenChange: open => { if (!open && failClose) throw failure } })
-  trigger.emit('mouseleave'); assert.equal(tip.getSnapshot().state.open, true)
+  trigger.emit('pointerleave'); assert.equal(tip.getSnapshot().state.open, true)
   document.activeElement = undefined; trigger.emit('blur'); assert.equal(tip.getSnapshot().state.open, false)
   const transfer = () => {
-    trigger.emit('mouseenter', { currentTarget: trigger })
-    trigger.emit('mouseleave', { currentTarget: trigger, relatedTarget: null, clientX: 60, clientY: 20 })
-    assert.equal(document.listeners.get('mousemove').size, 1)
-    return [...document.listeners.get('mousemove')][0]
+    trigger.emit('pointerenter', { currentTarget: trigger })
+    trigger.emit('pointerleave', { currentTarget: trigger, relatedTarget: null, clientX: 60, clientY: 20 })
+    assert.equal(document.listeners.get('pointermove').size, 1)
+    return [...document.listeners.get('pointermove')][0]
   }
   let stale = transfer(); failClose = true
   assert.throws(() => trigger.emit('keydown', { key: 'Escape', preventDefault() {} }), error => error === failure); failClose = false
-  assert.equal(document.listeners.get('mousemove').size, 0); stale({ target: document, x: 60, y: 30 })
+  assert.equal(document.listeners.get('pointermove').size, 0); stale({ target: document, x: 60, y: 30 })
   assert.equal(tip.getSnapshot().state.open, false)
-  stale = transfer(); tip.suspend(); assert.equal(document.listeners.get('mousemove').size, 0)
+  stale = transfer(); tip.suspend(); assert.equal(document.listeners.get('pointermove').size, 0)
   stale({ target: document, x: 200, y: 200 }); tip.resume(); assert.equal(tip.getSnapshot().state.open, true)
-  trigger.emit('mouseleave', { currentTarget: trigger, relatedTarget: null, clientX: 60, clientY: 20 })
-  stale = [...document.listeners.get('mousemove')][0]; tip.disconnect()
-  assert.equal(document.listeners.get('mousemove').size, 0); stale({ target: document, x: 200, y: 200 })
+  trigger.emit('pointerleave', { currentTarget: trigger, relatedTarget: null, clientX: 60, clientY: 20 })
+  stale = [...document.listeners.get('pointermove')][0]; tip.disconnect()
+  assert.equal(document.listeners.get('pointermove').size, 0); stale({ target: document, x: 200, y: 200 })
 })
 
 test('Tooltip composes description IDs and disconnects only its own association', async () => {

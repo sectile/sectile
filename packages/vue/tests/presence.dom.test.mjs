@@ -219,11 +219,11 @@ test('Tooltip keeps pre-connection focus and content hover while maintaining cal
     const trigger = host.querySelector('button'); assert.equal(trigger.getAttribute('aria-describedby'), 'caller-help')
     trigger.focus(); await nextTick(); await nextTick()
     const content = host.querySelector('[role="tooltip"]'); assert.ok(content)
-    trigger.dispatchEvent(new browserWindow.MouseEvent('mouseleave')); await nextTick()
+    trigger.dispatchEvent(new browserWindow.PointerEvent('pointerleave')); await nextTick()
     assert.ok(host.querySelector('[role="tooltip"]'))
-    content.dispatchEvent(new browserWindow.MouseEvent('mouseenter')); trigger.blur(); await nextTick()
+    content.dispatchEvent(new browserWindow.PointerEvent('pointerenter')); trigger.blur(); await nextTick()
     assert.ok(host.querySelector('[role="tooltip"]')); assert.match(trigger.getAttribute('aria-describedby'), /^caller-help sectile-tooltip-/u)
-    content.dispatchEvent(new browserWindow.MouseEvent('mouseleave')); await nextTick(); await nextTick()
+    content.dispatchEvent(new browserWindow.PointerEvent('pointerleave')); await nextTick(); await nextTick()
     assert.equal(trigger.getAttribute('aria-describedby'), 'caller-help')
   } finally { app.unmount(); host.remove() }
 })
@@ -1756,7 +1756,10 @@ test('portalled Popover and Tooltip leave document flow before insertion', async
     const triggers = host.querySelectorAll('[data-part="trigger"]')
     assert.equal(triggers.length, 2)
     triggers[0].dispatchEvent(new Event('click', { bubbles: true }))
-    triggers[1].dispatchEvent(new Event('mouseenter', { bubbles: true }))
+    triggers[1].dispatchEvent(new browserWindow.PointerEvent('pointerenter', { bubbles: true, pointerType: 'touch' }))
+    await nextTick(); await nextTick()
+    assert.equal(inserted.length, 1, 'a touch opens no tooltip')
+    triggers[1].dispatchEvent(new Event('pointerenter', { bubbles: true }))
     await nextTick(); await nextTick(); await new Promise((resolve) => setTimeout(resolve, 0))
 
     assert.deepEqual(inserted, [

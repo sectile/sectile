@@ -20,6 +20,7 @@ import { PopoverPanel, type PopoverPanelOptions } from './popover-panel'
 import { provideOverlayTriggerScope, withOverlayTrigger } from './overlay-trigger'
 import { overlayCloseBlocked, overlayRuntime, type OverlayController, type OverlayFeedbackState } from './overlay.controller'
 import { overlayMessages } from './overlay.messages'
+import { popoverDelays } from './overlay-hover-delays'
 
 type PanelOptions = { title?: string; description?: string; triggerLabel?: string; triggerIcon?: Component; panelClass?: string }
 type ClosablePanel = { showClose?: boolean; closeLabel?: string }
@@ -240,8 +241,8 @@ function withPanelComposition<Props>(root: Component, parts: {
             current?.afterClose(port)
           },
         }, { ...(popover && mode === 'hover' ? {
-          // The popover owner opens from a resting pointer; Opus keeps its longer close grace.
-          hover: hoverTiming(Number(openDelay ?? openDelayKebab ?? 0), Number(closeDelay ?? closeDelayKebab ?? 180)),
+          // The popover owner opens from a resting pointer; Opus supplies the delays.
+          hover: hoverTiming(Number(openDelay ?? openDelayKebab ?? popoverDelays.openDelay), Number(closeDelay ?? closeDelayKebab ?? popoverDelays.closeDelay)),
         } : {}),
           ...bindings }), {
           default: (state: DialogRootSlotProps) => {

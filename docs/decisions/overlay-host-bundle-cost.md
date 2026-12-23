@@ -218,6 +218,20 @@ Recorded on 2026-12-23. The plan limits the growth to +1.2 kB gzip. The toast st
 
 The first measurement was +1.43 kB. The gesture carried the check that keeps a press on text selecting it, which a toast never asks for. That check now belongs to `surface-swipe.js`, and a family passes it to the gesture, so a toast does not carry it.
 
+## One hover intent for tooltip, hover popover and shared triggers
+
+Recorded on 2026-12-23. The plan estimates at most +0.4 kB gzip for a popover with hover and for the shared triggers, to be corrected once after measuring. The limits are now +0.45 kB and +1.25 kB.
+
+| Named consumer (esbuild raw / gzip / Brotli) | Before | After | Gzip |
+|---|---|---|---|
+| DOM `createTooltip` | 92277 / 28011 / 24951 | 92357 / 28141 / 25077 | +130 |
+| DOM `createPopover` with `createPopoverHover` | 101702 / 31041 / 27586 | 102780 / 31447 / 27954 | +406 |
+| DOM `createPopupTriggerGroup` | 5367 / 2234 / 2004 | 8323 / 3452 / 3102 | +1218 |
+
+The trigger group gains the path between trigger and surface and the rule of one pointer-opened tooltip per document. Measured alone, it also brings the rectangle functions of Core, 0.7 kB. A trigger group always serves a popup, and the position engine of that popup already carries them: next to `createPopover`, `overlay/hover-intent.js` weighs 0.5 kB. Copying the three rectangle functions into the module would lower the number of the fixture and give the geometry a second owner.
+
+`scripts/consumer-bundles/check.mjs` fails a popover without a hover that retains `overlay/hover-intent.js`.
+
 ## Validation
 
 The DOM and Vue baselines were recorded before the change and again after it. `scripts/consumer-bundles/check.mjs` fails a tooltip consumer that retains modality, opening focus, focus return or modal effects. `packages/dom/tests/overlay-host.test.mjs` covers paint order, placement, focus return, dismissal order, the logical parent and resource release.

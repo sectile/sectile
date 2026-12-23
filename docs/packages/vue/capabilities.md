@@ -168,8 +168,15 @@ live draft.
 ## Tooltip delays
 
 `TooltipRoot` accepts `openDelay` and `closeDelay` in milliseconds, both defaulting
-to zero. Keyboard focus opens immediately.
+to zero. Keyboard focus opens immediately. A touch does not open a tooltip.
 
+- A tooltip, a popover with `hover` and shared triggers stay open while the
+  pointer moves between trigger and surface; the close delay counts from
+  leaving that path.
+- Only one tooltip that the pointer opened shows per document, shared or not.
+  The one that gives way has `data-replaced`, so its exit motion can be skipped.
+- A `TooltipRoot` without a `TooltipTrigger` follows no pointer: pair it with
+  `useTooltipTriggers`, which watches the triggers and the content.
 - Share a `createTooltipGroup({ skipDelay: 300 })` token through the `group` prop
   to skip the hover opening delay while a peer is open or shortly after an
   accepted close.

@@ -56,6 +56,7 @@ export async function verifyOpusOverlays(browser, aliases, update) {
       }
     }
     await verifyToastSwipe(page, url)
+    for (const hover of ['tooltip', 'popover', 'shared-tooltip']) await verifyHoverPath(page, url, hover)
     assert.deepEqual(errors, [])
     if (update) writeFileSync(RECORD, `${JSON.stringify(record, null, 2)}\n`)
     else assert.deepEqual(record, JSON.parse(readFileSync(RECORD, 'utf8')), 'Opus overlay styles differ from the record')
@@ -110,6 +111,34 @@ async function verifyToastSwipe(page, url) {
   await root.waitFor({ state: 'detached', timeout: 5000 })
   const exit = await page.evaluate(() => window.toastExit)
   assert.ok(exit.length > 0 && exit.every((left, index) => left >= (exit[index - 1] ?? 89.5)), `toast exit: ${exit.join(', ')}`)
+}
+
+/** A pointer that stops between trigger and surface, on the way there and back, keeps the overlay open; leaving closes it. */
+async function verifyHoverPath(page, url, hover) {
+  await page.mouse.move(0, 0)
+  await page.goto(`${url}/?hover=${hover}`)
+  const trigger = page.locator('#subject button').first(), surface = page.locator('[data-scope][data-part="content"]')
+  await trigger.hover()
+  await page.locator('[data-scope][data-part="content"][data-state="open"]').waitFor({ timeout: 5000 })
+  await settle(page)
+  // Every state the surface goes through from here on, so a close that reopens is seen as well.
+  await surface.evaluate((element) => {
+    window.hoverStates = []
+    new MutationObserver(() => { window.hoverStates.push(element.dataset.state) }).observe(element, { attributes: true, attributeFilter: ['data-state'] })
+  })
+  const from = await trigger.boundingBox(), to = await surface.boundingBox()
+  const x = to.x + to.width / 2, start = from.y + from.height / 2, end = to.y + to.height / 2
+  const [edge, near] = end < start ? [from.y, to.y + to.height] : [from.y + from.height, to.y]
+  assert.ok(Math.abs(near - edge) > 40, `${hover}: the gap is ${Math.abs(near - edge)} px`)
+  const stops = [start, edge + (near - edge) * 0.25, edge + (near - edge) * 0.75, end]
+  for (const y of [...stops, ...stops.toReversed()]) {
+    await page.mouse.move(x, y, { steps: 6 })
+    await page.waitForTimeout(400)
+  }
+  assert.deepEqual(await page.evaluate(() => window.hoverStates), [], `${hover} closed on the path`)
+  await page.mouse.move(900, 1300, { steps: 6 })
+  await page.waitForFunction(() => window.hoverStates.at(-1) === 'closed', null, { timeout: 5000 })
+    .catch(() => { throw new Error(`${hover} stayed open after the pointer left`) })
 }
 
 function visibleSurfaces(page) {

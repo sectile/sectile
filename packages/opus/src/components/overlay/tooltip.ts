@@ -1,5 +1,6 @@
 import { TooltipArrow, TooltipContent, TooltipPortal, TooltipRoot, TooltipTrigger, type TooltipGroup, type TooltipRootSlotProps } from '@sectile/vue/tooltip'
 import { defineComponent, h, shallowRef, type PropType, type VNodeChild } from 'vue'
+import { tooltipDelays } from './overlay-hover-delays'
 import { withAnimatedOverlayPart } from './overlay-part.motion'
 
 // The DOM tooltip owns dismissal on presses, one pointer tooltip per document and group
@@ -16,12 +17,12 @@ type TooltipWithText = new () => Omit<TooltipInstance, '$props' | '$slots'> & {
 export const UITooltip = defineComponent({
   name: 'UITooltip',
   inheritAttrs: false,
-  props: { group: Object as PropType<TooltipGroup>, text: String, openDelay: { type: Number, default: 500 }, portal: { type: Boolean, default: true } },
+  props: { group: Object as PropType<TooltipGroup>, text: String, openDelay: { type: Number, default: tooltipDelays.openDelay }, closeDelay: { type: Number, default: tooltipDelays.closeDelay }, portal: { type: Boolean, default: true } },
   setup(props, { attrs, expose, slots }) {
     const root = shallowRef<InstanceType<typeof TooltipRoot> | null>(null)
     expose({ requestClose: () => root.value?.requestClose() })
 
-    return () => h(TooltipRoot, { ...attrs, group: props.group, openDelay: props.openDelay, ref: root }, {
+    return () => h(TooltipRoot, { ...attrs, group: props.group, openDelay: props.openDelay, closeDelay: props.closeDelay, ref: root }, {
       default: (state: TooltipRootSlotProps) => slots['default'] ? slots['default'](state) : slots['trigger'] && [
         h(TooltipTrigger, { asChild: true }, () => slots['trigger']?.(state)),
         h(TooltipPortal, props.portal ? null : { disabled: true }, () => h(TooltipSurface, null, () => [h(TooltipArrow), props.text])),

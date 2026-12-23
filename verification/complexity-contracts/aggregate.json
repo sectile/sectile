@@ -1902,6 +1902,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./layer-stack:isLayerHidden",
+      "package": "core",
+      "subpath": "./layer-stack",
+      "exportName": "isLayerHidden",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./layer-stack:tryCreateLayerPresentationState",
       "package": "core",
       "subpath": "./layer-stack",
@@ -5232,6 +5241,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./cascade-select:readCascadeSelectOpenIntent",
+      "package": "dom",
+      "subpath": "./cascade-select",
+      "exportName": "readCascadeSelectOpenIntent",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./cascade-select:toCascadeSelectEvent",
       "package": "dom",
       "subpath": "./cascade-select",
@@ -5569,6 +5587,15 @@
       "package": "dom",
       "subpath": "./dialog",
       "exportName": "createDialog",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./dialog:requestOpenChange",
+      "package": "dom",
+      "subpath": "./dialog",
+      "exportName": "requestOpenChange",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -6123,6 +6150,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./menu:readMenuOpenIntent",
+      "package": "dom",
+      "subpath": "./menu",
+      "exportName": "readMenuOpenIntent",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./menu:tryCreateMenu",
       "package": "dom",
       "subpath": "./menu",
@@ -6465,6 +6501,24 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./placement:edgePlacement",
+      "package": "dom",
+      "subpath": "./placement",
+      "exportName": "edgePlacement",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./placement:swipeToDismiss",
+      "package": "dom",
+      "subpath": "./placement",
+      "exportName": "swipeToDismiss",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./popover:createPopover",
       "package": "dom",
       "subpath": "./popover",
@@ -6753,19 +6807,28 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "dom:./select:getSelectContentAttributes",
+      "key": "dom:./select:getSelectItemAttributes",
       "package": "dom",
       "subpath": "./select",
-      "exportName": "getSelectContentAttributes",
+      "exportName": "getSelectItemAttributes",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
     },
     {
-      "key": "dom:./select:getSelectItemAttributes",
+      "key": "dom:./select:getSelectListAttributes",
       "package": "dom",
       "subpath": "./select",
-      "exportName": "getSelectItemAttributes",
+      "exportName": "getSelectListAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./select:readSelectOpenIntent",
+      "package": "dom",
+      "subpath": "./select",
+      "exportName": "readSelectOpenIntent",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -7806,6 +7869,24 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./temporal/time-picker:createTimePickerPopup",
+      "package": "dom",
+      "subpath": "./temporal/time-picker",
+      "exportName": "createTimePickerPopup",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./temporal/time-picker:tryCreateTimePickerPopup",
+      "package": "dom",
+      "subpath": "./temporal/time-picker",
+      "exportName": "tryCreateTimePickerPopup",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./temporal/time-range-field:createTimeRangeField",
       "package": "dom",
       "subpath": "./temporal/time-range-field",
@@ -7905,6 +7986,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./text:composeSchemeURL",
+      "package": "dom",
+      "subpath": "./text",
+      "exportName": "composeSchemeURL",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./text:connectText",
       "package": "dom",
       "subpath": "./text",
@@ -7954,6 +8044,15 @@
       "package": "dom",
       "subpath": "./text",
       "exportName": "observeTextInk",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./text:stripScheme",
+      "package": "dom",
+      "subpath": "./text",
+      "exportName": "stripScheme",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -17067,6 +17166,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./cascade-select:CascadeSelectClose",
+      "package": "vue",
+      "subpath": "./cascade-select",
+      "exportName": "CascadeSelectClose",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./cascade-select:CascadeSelectColumn",
       "package": "vue",
       "subpath": "./cascade-select",
@@ -17080,6 +17188,15 @@
       "package": "vue",
       "subpath": "./cascade-select",
       "exportName": "CascadeSelectContent",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./cascade-select:CascadeSelectHandle",
+      "package": "vue",
+      "subpath": "./cascade-select",
+      "exportName": "CascadeSelectHandle",
       "kind": "object",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -17109,6 +17226,24 @@
       "exportName": "CascadeSelectItemIndicator",
       "kind": "object",
       "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./cascade-select:CascadeSelectOverlay",
+      "package": "vue",
+      "subpath": "./cascade-select",
+      "exportName": "CascadeSelectOverlay",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./cascade-select:CascadeSelectPortal",
+      "package": "vue",
+      "subpath": "./cascade-select",
+      "exportName": "CascadeSelectPortal",
+      "kind": "object",
+      "aliasOf": "vue:./alert-dialog:AlertDialogPortal",
       "inherits": "public-callable-v1"
     },
     {
@@ -17778,11 +17913,29 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./combobox:requestOpenChange",
+      "package": "vue",
+      "subpath": "./combobox",
+      "exportName": "requestOpenChange",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./component-handle:createComponentHandle",
       "package": "vue",
       "subpath": "./component-handle",
       "exportName": "createComponentHandle",
       "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./context-menu:ContextMenuClose",
+      "package": "vue",
+      "subpath": "./context-menu",
+      "exportName": "ContextMenuClose",
+      "kind": "object",
       "aliasOf": null,
       "inherits": "public-callable-v1"
     },
@@ -17796,12 +17949,48 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./context-menu:ContextMenuHandle",
+      "package": "vue",
+      "subpath": "./context-menu",
+      "exportName": "ContextMenuHandle",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./context-menu:ContextMenuItem",
       "package": "vue",
       "subpath": "./context-menu",
       "exportName": "ContextMenuItem",
       "kind": "object",
       "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./context-menu:ContextMenuList",
+      "package": "vue",
+      "subpath": "./context-menu",
+      "exportName": "ContextMenuList",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./context-menu:ContextMenuOverlay",
+      "package": "vue",
+      "subpath": "./context-menu",
+      "exportName": "ContextMenuOverlay",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./context-menu:ContextMenuPortal",
+      "package": "vue",
+      "subpath": "./context-menu",
+      "exportName": "ContextMenuPortal",
+      "kind": "object",
+      "aliasOf": "vue:./alert-dialog:AlertDialogPortal",
       "inherits": "public-callable-v1"
     },
     {
@@ -17980,6 +18169,15 @@
       "package": "vue",
       "subpath": "./dialog",
       "exportName": "DialogDescription",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./dialog:DialogHandle",
+      "package": "vue",
+      "subpath": "./dialog",
+      "exportName": "DialogHandle",
       "kind": "object",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -18714,10 +18912,10 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "vue:./host-provider:useHostId",
+      "key": "vue:./host-provider:useHostID",
       "package": "vue",
       "subpath": "./host-provider",
-      "exportName": "useHostId",
+      "exportName": "useHostID",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -18822,12 +19020,57 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./menu:ContextMenuClose",
+      "package": "vue",
+      "subpath": "./menu",
+      "exportName": "ContextMenuClose",
+      "kind": "object",
+      "aliasOf": "vue:./context-menu:ContextMenuClose",
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./menu:ContextMenuContent",
       "package": "vue",
       "subpath": "./menu",
       "exportName": "ContextMenuContent",
       "kind": "object",
       "aliasOf": "vue:./context-menu:ContextMenuContent",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./menu:ContextMenuHandle",
+      "package": "vue",
+      "subpath": "./menu",
+      "exportName": "ContextMenuHandle",
+      "kind": "object",
+      "aliasOf": "vue:./context-menu:ContextMenuHandle",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./menu:ContextMenuList",
+      "package": "vue",
+      "subpath": "./menu",
+      "exportName": "ContextMenuList",
+      "kind": "object",
+      "aliasOf": "vue:./context-menu:ContextMenuList",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./menu:ContextMenuOverlay",
+      "package": "vue",
+      "subpath": "./menu",
+      "exportName": "ContextMenuOverlay",
+      "kind": "object",
+      "aliasOf": "vue:./context-menu:ContextMenuOverlay",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./menu:ContextMenuPortal",
+      "package": "vue",
+      "subpath": "./menu",
+      "exportName": "ContextMenuPortal",
+      "kind": "object",
+      "aliasOf": "vue:./alert-dialog:AlertDialogPortal",
       "inherits": "public-callable-v1"
     },
     {
@@ -18849,12 +19092,57 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./menu:MenuButtonClose",
+      "package": "vue",
+      "subpath": "./menu",
+      "exportName": "MenuButtonClose",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./menu:MenuButtonContent",
       "package": "vue",
       "subpath": "./menu",
       "exportName": "MenuButtonContent",
       "kind": "object",
       "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./menu:MenuButtonHandle",
+      "package": "vue",
+      "subpath": "./menu",
+      "exportName": "MenuButtonHandle",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./menu:MenuButtonList",
+      "package": "vue",
+      "subpath": "./menu",
+      "exportName": "MenuButtonList",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./menu:MenuButtonOverlay",
+      "package": "vue",
+      "subpath": "./menu",
+      "exportName": "MenuButtonOverlay",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./menu:MenuButtonPortal",
+      "package": "vue",
+      "subpath": "./menu",
+      "exportName": "MenuButtonPortal",
+      "kind": "object",
+      "aliasOf": "vue:./alert-dialog:AlertDialogPortal",
       "inherits": "public-callable-v1"
     },
     {
@@ -18930,12 +19218,57 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./menu-button:MenuButtonClose",
+      "package": "vue",
+      "subpath": "./menu-button",
+      "exportName": "MenuButtonClose",
+      "kind": "object",
+      "aliasOf": "vue:./menu:MenuButtonClose",
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./menu-button:MenuButtonContent",
       "package": "vue",
       "subpath": "./menu-button",
       "exportName": "MenuButtonContent",
       "kind": "object",
       "aliasOf": "vue:./menu:MenuButtonContent",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./menu-button:MenuButtonHandle",
+      "package": "vue",
+      "subpath": "./menu-button",
+      "exportName": "MenuButtonHandle",
+      "kind": "object",
+      "aliasOf": "vue:./menu:MenuButtonHandle",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./menu-button:MenuButtonList",
+      "package": "vue",
+      "subpath": "./menu-button",
+      "exportName": "MenuButtonList",
+      "kind": "object",
+      "aliasOf": "vue:./menu:MenuButtonList",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./menu-button:MenuButtonOverlay",
+      "package": "vue",
+      "subpath": "./menu-button",
+      "exportName": "MenuButtonOverlay",
+      "kind": "object",
+      "aliasOf": "vue:./menu:MenuButtonOverlay",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./menu-button:MenuButtonPortal",
+      "package": "vue",
+      "subpath": "./menu-button",
+      "exportName": "MenuButtonPortal",
+      "kind": "object",
+      "aliasOf": "vue:./alert-dialog:AlertDialogPortal",
       "inherits": "public-callable-v1"
     },
     {
@@ -19407,6 +19740,24 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./popover:PopoverHandle",
+      "package": "vue",
+      "subpath": "./popover",
+      "exportName": "PopoverHandle",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./popover:PopoverOverlay",
+      "package": "vue",
+      "subpath": "./popover",
+      "exportName": "PopoverOverlay",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./popover:PopoverPortal",
       "package": "vue",
       "subpath": "./popover",
@@ -19677,10 +20028,28 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./select:SelectClose",
+      "package": "vue",
+      "subpath": "./select",
+      "exportName": "SelectClose",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./select:SelectContent",
       "package": "vue",
       "subpath": "./select",
       "exportName": "SelectContent",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./select:SelectHandle",
+      "package": "vue",
+      "subpath": "./select",
+      "exportName": "SelectHandle",
       "kind": "object",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -19708,6 +20077,15 @@
       "package": "vue",
       "subpath": "./select",
       "exportName": "SelectItemText",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./select:SelectOverlay",
+      "package": "vue",
+      "subpath": "./select",
+      "exportName": "SelectOverlay",
       "kind": "object",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -20127,6 +20505,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./temporal/date-picker:DatePickerClose",
+      "package": "vue",
+      "subpath": "./temporal/date-picker",
+      "exportName": "DatePickerClose",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./temporal/date-picker:DatePickerContent",
       "package": "vue",
       "subpath": "./temporal/date-picker",
@@ -20142,6 +20529,15 @@
       "exportName": "DatePickerGrid",
       "kind": "object",
       "aliasOf": "vue:./temporal/calendar:CalendarGrid",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/date-picker:DatePickerHandle",
+      "package": "vue",
+      "subpath": "./temporal/date-picker",
+      "exportName": "DatePickerHandle",
+      "kind": "object",
+      "aliasOf": null,
       "inherits": "public-callable-v1"
     },
     {
@@ -20194,6 +20590,15 @@
       "package": "vue",
       "subpath": "./temporal/date-picker",
       "exportName": "DatePickerNextYear",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/date-picker:DatePickerOverlay",
+      "package": "vue",
+      "subpath": "./temporal/date-picker",
+      "exportName": "DatePickerOverlay",
       "kind": "object",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -20316,6 +20721,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./temporal/date-range-picker:DateRangePickerClose",
+      "package": "vue",
+      "subpath": "./temporal/date-range-picker",
+      "exportName": "DateRangePickerClose",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/date-picker:DatePickerClose",
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./temporal/date-range-picker:DateRangePickerContent",
       "package": "vue",
       "subpath": "./temporal/date-range-picker",
@@ -20340,6 +20754,15 @@
       "exportName": "DateRangePickerGrid",
       "kind": "object",
       "aliasOf": "vue:./temporal/calendar:CalendarGrid",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/date-range-picker:DateRangePickerHandle",
+      "package": "vue",
+      "subpath": "./temporal/date-range-picker",
+      "exportName": "DateRangePickerHandle",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/date-picker:DatePickerHandle",
       "inherits": "public-callable-v1"
     },
     {
@@ -20385,6 +20808,15 @@
       "exportName": "DateRangePickerNextYear",
       "kind": "object",
       "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/date-range-picker:DateRangePickerOverlay",
+      "package": "vue",
+      "subpath": "./temporal/date-range-picker",
+      "exportName": "DateRangePickerOverlay",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/date-picker:DatePickerOverlay",
       "inherits": "public-callable-v1"
     },
     {
@@ -20496,6 +20928,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./temporal/date-time-picker:DateTimePickerClose",
+      "package": "vue",
+      "subpath": "./temporal/date-time-picker",
+      "exportName": "DateTimePickerClose",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/date-picker:DatePickerClose",
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./temporal/date-time-picker:DateTimePickerContent",
       "package": "vue",
       "subpath": "./temporal/date-time-picker",
@@ -20529,6 +20970,15 @@
       "exportName": "DateTimePickerGrid",
       "kind": "object",
       "aliasOf": "vue:./temporal/calendar:CalendarGrid",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/date-time-picker:DateTimePickerHandle",
+      "package": "vue",
+      "subpath": "./temporal/date-time-picker",
+      "exportName": "DateTimePickerHandle",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/date-picker:DatePickerHandle",
       "inherits": "public-callable-v1"
     },
     {
@@ -20574,6 +21024,15 @@
       "exportName": "DateTimePickerNextYear",
       "kind": "object",
       "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/date-time-picker:DateTimePickerOverlay",
+      "package": "vue",
+      "subpath": "./temporal/date-time-picker",
+      "exportName": "DateTimePickerOverlay",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/date-picker:DatePickerOverlay",
       "inherits": "public-callable-v1"
     },
     {
@@ -20712,6 +21171,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./temporal/date-time-range-picker:DateTimeRangePickerClose",
+      "package": "vue",
+      "subpath": "./temporal/date-time-range-picker",
+      "exportName": "DateTimeRangePickerClose",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/date-picker:DatePickerClose",
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./temporal/date-time-range-picker:DateTimeRangePickerContent",
       "package": "vue",
       "subpath": "./temporal/date-time-range-picker",
@@ -20757,6 +21225,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./temporal/date-time-range-picker:DateTimeRangePickerHandle",
+      "package": "vue",
+      "subpath": "./temporal/date-time-range-picker",
+      "exportName": "DateTimeRangePickerHandle",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/date-picker:DatePickerHandle",
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./temporal/date-time-range-picker:DateTimeRangePickerMonthCell",
       "package": "vue",
       "subpath": "./temporal/date-time-range-picker",
@@ -20799,6 +21276,15 @@
       "exportName": "DateTimeRangePickerNextYear",
       "kind": "object",
       "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/date-time-range-picker:DateTimeRangePickerOverlay",
+      "package": "vue",
+      "subpath": "./temporal/date-time-range-picker",
+      "exportName": "DateTimeRangePickerOverlay",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/date-picker:DatePickerOverlay",
       "inherits": "public-callable-v1"
     },
     {
@@ -20928,6 +21414,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./temporal/month-picker:MonthPickerClose",
+      "package": "vue",
+      "subpath": "./temporal/month-picker",
+      "exportName": "MonthPickerClose",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/date-picker:DatePickerClose",
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./temporal/month-picker:MonthPickerContent",
       "package": "vue",
       "subpath": "./temporal/month-picker",
@@ -20946,6 +21441,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./temporal/month-picker:MonthPickerHandle",
+      "package": "vue",
+      "subpath": "./temporal/month-picker",
+      "exportName": "MonthPickerHandle",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/date-picker:DatePickerHandle",
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./temporal/month-picker:MonthPickerInput",
       "package": "vue",
       "subpath": "./temporal/month-picker",
@@ -20961,6 +21465,15 @@
       "exportName": "MonthPickerNextYear",
       "kind": "object",
       "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/month-picker:MonthPickerOverlay",
+      "package": "vue",
+      "subpath": "./temporal/month-picker",
+      "exportName": "MonthPickerOverlay",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/date-picker:DatePickerOverlay",
       "inherits": "public-callable-v1"
     },
     {
@@ -21018,6 +21531,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./temporal/month-range-picker:MonthRangePickerClose",
+      "package": "vue",
+      "subpath": "./temporal/month-range-picker",
+      "exportName": "MonthRangePickerClose",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/date-picker:DatePickerClose",
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./temporal/month-range-picker:MonthRangePickerContent",
       "package": "vue",
       "subpath": "./temporal/month-range-picker",
@@ -21045,12 +21567,30 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./temporal/month-range-picker:MonthRangePickerHandle",
+      "package": "vue",
+      "subpath": "./temporal/month-range-picker",
+      "exportName": "MonthRangePickerHandle",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/date-picker:DatePickerHandle",
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./temporal/month-range-picker:MonthRangePickerNextYear",
       "package": "vue",
       "subpath": "./temporal/month-range-picker",
       "exportName": "MonthRangePickerNextYear",
       "kind": "object",
       "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/month-range-picker:MonthRangePickerOverlay",
+      "package": "vue",
+      "subpath": "./temporal/month-range-picker",
+      "exportName": "MonthRangePickerOverlay",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/date-picker:DatePickerOverlay",
       "inherits": "public-callable-v1"
     },
     {
@@ -21293,7 +21833,7 @@
       "subpath": "./temporal/time-picker",
       "exportName": "TimePickerAnchor",
       "kind": "object",
-      "aliasOf": "vue:./popover:PopoverAnchor",
+      "aliasOf": null,
       "inherits": "public-callable-v1"
     },
     {
@@ -21302,7 +21842,7 @@
       "subpath": "./temporal/time-picker",
       "exportName": "TimePickerClose",
       "kind": "object",
-      "aliasOf": "vue:./popover:PopoverClose",
+      "aliasOf": null,
       "inherits": "public-callable-v1"
     },
     {
@@ -21329,7 +21869,16 @@
       "subpath": "./temporal/time-picker",
       "exportName": "TimePickerDescription",
       "kind": "object",
-      "aliasOf": "vue:./popover:PopoverDescription",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/time-picker:TimePickerHandle",
+      "package": "vue",
+      "subpath": "./temporal/time-picker",
+      "exportName": "TimePickerHandle",
+      "kind": "object",
+      "aliasOf": null,
       "inherits": "public-callable-v1"
     },
     {
@@ -21346,6 +21895,15 @@
       "package": "vue",
       "subpath": "./temporal/time-picker",
       "exportName": "TimePickerItem",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/time-picker:TimePickerOverlay",
+      "package": "vue",
+      "subpath": "./temporal/time-picker",
+      "exportName": "TimePickerOverlay",
       "kind": "object",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -21374,7 +21932,7 @@
       "subpath": "./temporal/time-picker",
       "exportName": "TimePickerTitle",
       "kind": "object",
-      "aliasOf": "vue:./popover:PopoverTitle",
+      "aliasOf": null,
       "inherits": "public-callable-v1"
     },
     {
@@ -21383,7 +21941,7 @@
       "subpath": "./temporal/time-picker",
       "exportName": "TimePickerTrigger",
       "kind": "object",
-      "aliasOf": "vue:./popover:PopoverTrigger",
+      "aliasOf": null,
       "inherits": "public-callable-v1"
     },
     {
@@ -21567,6 +22125,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./temporal/week-picker:WeekPickerClose",
+      "package": "vue",
+      "subpath": "./temporal/week-picker",
+      "exportName": "WeekPickerClose",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/date-picker:DatePickerClose",
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./temporal/week-picker:WeekPickerContent",
       "package": "vue",
       "subpath": "./temporal/week-picker",
@@ -21582,6 +22149,15 @@
       "exportName": "WeekPickerGrid",
       "kind": "object",
       "aliasOf": "vue:./temporal/calendar:CalendarGrid",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-picker:WeekPickerHandle",
+      "package": "vue",
+      "subpath": "./temporal/week-picker",
+      "exportName": "WeekPickerHandle",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/date-picker:DatePickerHandle",
       "inherits": "public-callable-v1"
     },
     {
@@ -21636,6 +22212,15 @@
       "exportName": "WeekPickerNextYear",
       "kind": "object",
       "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-picker:WeekPickerOverlay",
+      "package": "vue",
+      "subpath": "./temporal/week-picker",
+      "exportName": "WeekPickerOverlay",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/date-picker:DatePickerOverlay",
       "inherits": "public-callable-v1"
     },
     {
@@ -21855,6 +22440,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./temporal/week-range-picker:WeekRangePickerClose",
+      "package": "vue",
+      "subpath": "./temporal/week-range-picker",
+      "exportName": "WeekRangePickerClose",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/date-picker:DatePickerClose",
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./temporal/week-range-picker:WeekRangePickerContent",
       "package": "vue",
       "subpath": "./temporal/week-range-picker",
@@ -21879,6 +22473,15 @@
       "exportName": "WeekRangePickerGrid",
       "kind": "object",
       "aliasOf": "vue:./temporal/calendar:CalendarGrid",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-range-picker:WeekRangePickerHandle",
+      "package": "vue",
+      "subpath": "./temporal/week-range-picker",
+      "exportName": "WeekRangePickerHandle",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/date-picker:DatePickerHandle",
       "inherits": "public-callable-v1"
     },
     {
@@ -21924,6 +22527,15 @@
       "exportName": "WeekRangePickerNextYear",
       "kind": "object",
       "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/week-range-picker:WeekRangePickerOverlay",
+      "package": "vue",
+      "subpath": "./temporal/week-range-picker",
+      "exportName": "WeekRangePickerOverlay",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/date-picker:DatePickerOverlay",
       "inherits": "public-callable-v1"
     },
     {
@@ -22017,6 +22629,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./temporal/year-picker:YearPickerClose",
+      "package": "vue",
+      "subpath": "./temporal/year-picker",
+      "exportName": "YearPickerClose",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/date-picker:DatePickerClose",
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./temporal/year-picker:YearPickerContent",
       "package": "vue",
       "subpath": "./temporal/year-picker",
@@ -22035,6 +22656,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./temporal/year-picker:YearPickerHandle",
+      "package": "vue",
+      "subpath": "./temporal/year-picker",
+      "exportName": "YearPickerHandle",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/date-picker:DatePickerHandle",
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./temporal/year-picker:YearPickerInput",
       "package": "vue",
       "subpath": "./temporal/year-picker",
@@ -22050,6 +22680,15 @@
       "exportName": "YearPickerNextPage",
       "kind": "object",
       "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/year-picker:YearPickerOverlay",
+      "package": "vue",
+      "subpath": "./temporal/year-picker",
+      "exportName": "YearPickerOverlay",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/date-picker:DatePickerOverlay",
       "inherits": "public-callable-v1"
     },
     {
@@ -22107,6 +22746,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./temporal/year-range-picker:YearRangePickerClose",
+      "package": "vue",
+      "subpath": "./temporal/year-range-picker",
+      "exportName": "YearRangePickerClose",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/date-picker:DatePickerClose",
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./temporal/year-range-picker:YearRangePickerContent",
       "package": "vue",
       "subpath": "./temporal/year-range-picker",
@@ -22134,12 +22782,30 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./temporal/year-range-picker:YearRangePickerHandle",
+      "package": "vue",
+      "subpath": "./temporal/year-range-picker",
+      "exportName": "YearRangePickerHandle",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/date-picker:DatePickerHandle",
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./temporal/year-range-picker:YearRangePickerNextPage",
       "package": "vue",
       "subpath": "./temporal/year-range-picker",
       "exportName": "YearRangePickerNextPage",
       "kind": "object",
       "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/year-range-picker:YearRangePickerOverlay",
+      "package": "vue",
+      "subpath": "./temporal/year-range-picker",
+      "exportName": "YearRangePickerOverlay",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/date-picker:DatePickerOverlay",
       "inherits": "public-callable-v1"
     },
     {
@@ -22611,6 +23277,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./tree-select:requestOpenChange",
+      "package": "vue",
+      "subpath": "./tree-select",
+      "exportName": "requestOpenChange",
+      "kind": "function",
+      "aliasOf": "vue:./combobox:requestOpenChange",
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./tree-view:TreeViewDisclosure",
       "package": "vue",
       "subpath": "./tree-view",
@@ -22647,10 +23322,10 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "vue:./url-field:UrlField",
+      "key": "vue:./url-field:URLField",
       "package": "vue",
       "subpath": "./url-field",
-      "exportName": "UrlField",
+      "exportName": "URLField",
       "kind": "object",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -23034,6 +23709,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:.:CascadeSelectClose",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "CascadeSelectClose",
+      "kind": "object",
+      "aliasOf": "vue:./cascade-select:CascadeSelectClose",
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:.:CascadeSelectColumn",
       "package": "vue",
       "subpath": ".",
@@ -23049,6 +23733,15 @@
       "exportName": "CascadeSelectContent",
       "kind": "object",
       "aliasOf": "vue:./cascade-select:CascadeSelectContent",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:.:CascadeSelectHandle",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "CascadeSelectHandle",
+      "kind": "object",
+      "aliasOf": "vue:./cascade-select:CascadeSelectHandle",
       "inherits": "public-callable-v1"
     },
     {
@@ -23076,6 +23769,24 @@
       "exportName": "CascadeSelectItemIndicator",
       "kind": "object",
       "aliasOf": "vue:./cascade-select:CascadeSelectItemIndicator",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:.:CascadeSelectOverlay",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "CascadeSelectOverlay",
+      "kind": "object",
+      "aliasOf": "vue:./cascade-select:CascadeSelectOverlay",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:.:CascadeSelectPortal",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "CascadeSelectPortal",
+      "kind": "object",
+      "aliasOf": "vue:./alert-dialog:AlertDialogPortal",
       "inherits": "public-callable-v1"
     },
     {
@@ -23349,6 +24060,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:.:ContextMenuClose",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "ContextMenuClose",
+      "kind": "object",
+      "aliasOf": "vue:./context-menu:ContextMenuClose",
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:.:ContextMenuContent",
       "package": "vue",
       "subpath": ".",
@@ -23358,12 +24078,48 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:.:ContextMenuHandle",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "ContextMenuHandle",
+      "kind": "object",
+      "aliasOf": "vue:./context-menu:ContextMenuHandle",
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:.:ContextMenuItem",
       "package": "vue",
       "subpath": ".",
       "exportName": "ContextMenuItem",
       "kind": "object",
       "aliasOf": "vue:./context-menu:ContextMenuItem",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:.:ContextMenuList",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "ContextMenuList",
+      "kind": "object",
+      "aliasOf": "vue:./context-menu:ContextMenuList",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:.:ContextMenuOverlay",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "ContextMenuOverlay",
+      "kind": "object",
+      "aliasOf": "vue:./context-menu:ContextMenuOverlay",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:.:ContextMenuPortal",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "ContextMenuPortal",
+      "kind": "object",
+      "aliasOf": "vue:./alert-dialog:AlertDialogPortal",
       "inherits": "public-callable-v1"
     },
     {
@@ -23427,6 +24183,15 @@
       "exportName": "DialogDescription",
       "kind": "object",
       "aliasOf": "vue:./dialog:DialogDescription",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:.:DialogHandle",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "DialogHandle",
+      "kind": "object",
+      "aliasOf": "vue:./dialog:DialogHandle",
       "inherits": "public-callable-v1"
     },
     {
@@ -23772,12 +24537,57 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:.:MenuButtonClose",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "MenuButtonClose",
+      "kind": "object",
+      "aliasOf": "vue:./menu:MenuButtonClose",
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:.:MenuButtonContent",
       "package": "vue",
       "subpath": ".",
       "exportName": "MenuButtonContent",
       "kind": "object",
       "aliasOf": "vue:./menu:MenuButtonContent",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:.:MenuButtonHandle",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "MenuButtonHandle",
+      "kind": "object",
+      "aliasOf": "vue:./menu:MenuButtonHandle",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:.:MenuButtonList",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "MenuButtonList",
+      "kind": "object",
+      "aliasOf": "vue:./menu:MenuButtonList",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:.:MenuButtonOverlay",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "MenuButtonOverlay",
+      "kind": "object",
+      "aliasOf": "vue:./menu:MenuButtonOverlay",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:.:MenuButtonPortal",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "MenuButtonPortal",
+      "kind": "object",
+      "aliasOf": "vue:./alert-dialog:AlertDialogPortal",
       "inherits": "public-callable-v1"
     },
     {
@@ -24231,6 +25041,24 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:.:PopoverHandle",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "PopoverHandle",
+      "kind": "object",
+      "aliasOf": "vue:./popover:PopoverHandle",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:.:PopoverOverlay",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "PopoverOverlay",
+      "kind": "object",
+      "aliasOf": "vue:./popover:PopoverOverlay",
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:.:PopoverPortal",
       "package": "vue",
       "subpath": ".",
@@ -24384,12 +25212,30 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:.:SelectClose",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "SelectClose",
+      "kind": "object",
+      "aliasOf": "vue:./select:SelectClose",
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:.:SelectContent",
       "package": "vue",
       "subpath": ".",
       "exportName": "SelectContent",
       "kind": "object",
       "aliasOf": "vue:./select:SelectContent",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:.:SelectHandle",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "SelectHandle",
+      "kind": "object",
+      "aliasOf": "vue:./select:SelectHandle",
       "inherits": "public-callable-v1"
     },
     {
@@ -24408,6 +25254,24 @@
       "exportName": "SelectItemIndicator",
       "kind": "object",
       "aliasOf": "vue:./select:SelectItemIndicator",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:.:SelectOverlay",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "SelectOverlay",
+      "kind": "object",
+      "aliasOf": "vue:./select:SelectOverlay",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:.:SelectPortal",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "SelectPortal",
+      "kind": "object",
+      "aliasOf": "vue:./select:SelectPortal",
       "inherits": "public-callable-v1"
     },
     {
@@ -24435,6 +25299,15 @@
       "exportName": "SelectValue",
       "kind": "object",
       "aliasOf": "vue:./select:SelectValue",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:.:SelectViewport",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "SelectViewport",
+      "kind": "object",
+      "aliasOf": "vue:./select:SelectViewport",
       "inherits": "public-callable-v1"
     },
     {
@@ -25014,12 +25887,12 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "vue:.:UrlField",
+      "key": "vue:.:URLField",
       "package": "vue",
       "subpath": ".",
-      "exportName": "UrlField",
+      "exportName": "URLField",
       "kind": "object",
-      "aliasOf": "vue:./url-field:UrlField",
+      "aliasOf": "vue:./url-field:URLField",
       "inherits": "public-callable-v1"
     },
     {
@@ -25059,12 +25932,12 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "vue:.:useHostId",
+      "key": "vue:.:useHostID",
       "package": "vue",
       "subpath": ".",
-      "exportName": "useHostId",
+      "exportName": "useHostID",
       "kind": "function",
-      "aliasOf": "vue:./host-provider:useHostId",
+      "aliasOf": "vue:./host-provider:useHostID",
       "inherits": "public-callable-v1"
     },
     {
@@ -36230,7 +37103,7 @@
         "resources": {
           "allocations": "O(1)",
           "cacheEntries": "one weak group record",
-          "listeners": "six surface listeners plus at most one corridor listener",
+          "listeners": "seven trigger and surface listeners, none without a trigger, plus at most one document listener while the pointer is on the path",
           "observers": "0",
           "timers": "at most one per connection",
           "subscriptions": "0"
@@ -36249,10 +37122,11 @@
           "zero domain traversal"
         ],
         "resourceRationale": "Indexed/scalar trusted-state observations retain no new collection resource.",
-        "proof": "Timing admission reads one WeakMap group entry, an accepted-open count and a deadline. Scheduling cancels the preceding timer before creating another; keyboard focus requests immediately. Only accepted visibility changes adjust the count. Group records retain no elements, callbacks, member collection or timer. Disconnect invalidates callbacks, clears the timer/corridor listener and releases accepted membership. Native ancestry checks, popup projection and caller callbacks retain their separate existing bounds.",
+        "proof": "Timing admission reads one WeakMap group entry, an accepted-open count and a deadline. Scheduling cancels the preceding timer before creating another; keyboard focus requests immediately. Only accepted visibility changes adjust the count. Group records retain no elements, callbacks, member collection or timer. overlay/hover-intent.ts owns the timer and the path: leaving a part measures the destination once, and each move compares the pointer with that cached rectangle without reading layout or ancestry. Disconnect invalidates callbacks, clears the timer and the path listener and releases accepted membership. Native ancestry checks, popup projection and caller callbacks retain their separate existing bounds.",
         "adversarialWitness": "Mock native timers exercise accepted and refused opens, peer skip windows, immediate keyboard focus and disconnect with pending work. Timer advancement after disconnect does not publish and every listener is released.",
         "evidence": [
-          "packages/dom/tests/popup-controls.test.mjs"
+          "packages/dom/tests/popup-controls.test.mjs",
+          "packages/dom/tests/hover-intent.test.mjs"
         ],
         "fullScan": {
           "allowed": false,

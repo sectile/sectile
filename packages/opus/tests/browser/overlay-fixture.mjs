@@ -63,8 +63,19 @@ const families = {
     { trigger: () => button('Open') }),
 }
 
+// The overlays that open from a resting pointer, far enough from the trigger that the pointer can stop on the way.
+const hovers = {
+  'tooltip': () => h(UITooltip, { sideOffset: 60 }, { default: () => [
+    h(UITooltipTrigger, { asChild: true }, { default: () => button('Open') }), h(UITooltipContent, null, { default: () => 'Hint' }),
+  ] }),
+  'popover': () => h(UIPopover, { mode: 'hover', sideOffset: 60, triggerLabel: 'Open', title: 'Popover' }, { body: () => 'Content' }),
+  'shared-tooltip': () => h(UISharedTooltip, { sideOffset: 60 }, {
+    default: ({ trigger }) => button('Open', trigger('a')), content: () => 'Hint',
+  }),
+}
+
 const parameters = new URLSearchParams(location.search)
-const family = families[parameters.get('family')]
+const family = families[parameters.get('family')] ?? hovers[parameters.get('hover')]
 // Fixed trigger widths and room above keep the recorded size limits independent of the installed fonts.
 const subject = () => h('div', { id: 'subject', style: 'inline-size: 320px; margin: 160px 40px;' }, [
   h('style', '#subject button, #subject [role="combobox"] { inline-size: 200px; }'), family(),

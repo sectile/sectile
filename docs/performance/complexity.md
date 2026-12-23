@@ -8,15 +8,15 @@ Every runtime ESM export inherits an explicit package public contract. Hot inter
 
 | Package | Runtime export keys | Aliases | Internal hot operations |
 |---|---:|---:|---:|
-| core | 422 | 26 | 93 |
+| core | 423 | 26 | 93 |
 | chart | 97 | 0 | 16 |
-| dom | 571 | 175 | 64 |
+| dom | 581 | 175 | 64 |
 | form | 27 | 0 | 12 |
 | tabular | 100 | 0 | 12 |
 | temporal | 158 | 14 | 5 |
 | terminal | 347 | 167 | 9 |
 | virtual | 115 | 0 | 38 |
-| vue | 919 | 365 | 18 |
+| vue | 1005 | 423 | 18 |
 
 ## Variables
 
@@ -193,7 +193,7 @@ Every runtime ESM export inherits an explicit package public contract. Hot inter
 | dom:text.native-reconcile | connected | `O(n)` worst-case | `O(1)` | `O(n)` | `O(1)` | allowed | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | dom:text.native-selection | connected | `O(n)` worst-case | `O(n)` | `O(1)` | `O(n)` | allowed | packages/dom/tests/text.test.mjs, packages/vue/tests/text.dom.test.mjs |
 | dom:toast.project | connected | `O(1 + s + r + c)` expected | `O(1)` | `O(1)` | `O(1 + r + c)` | allowed | packages/dom/tests/toast.test.mjs, packages/dom/tests/toast-browser.test.mjs |
-| dom:tooltip.timing | connected | `O(1)` expected | `O(1)` | `O(1)` | `O(1)` | forbidden | packages/dom/tests/popup-controls.test.mjs |
+| dom:tooltip.timing | connected | `O(1)` expected | `O(1)` | `O(1)` | `O(1)` | forbidden | packages/dom/tests/popup-controls.test.mjs, packages/dom/tests/hover-intent.test.mjs |
 | dom:transfer.controller | all | `O(n + d + s * log(s + 1) + q + t + c)` expected | `O(n + d + s + h + t + c)` | `O(n + s)` | `O(n + d + s + t)` | allowed | packages/dom/tests/transfer.test.mjs, packages/dom/type-tests/transfer.test.ts, packages/core/tests/runtime/transfer.test.mjs |
 | dom:transfer.presentation | connected | `O(1 + m + h)` expected | `O(m)` | `O(1)` | `O(n + m)` | allowed | packages/dom/tests/transfer.test.mjs, packages/dom/type-tests/transfer.test.ts |
 | dom:transfer.typeahead | connected | `O(q + s + c)` expected | `O(q + c)` | `O(1)` | `O(q)` | allowed | packages/dom/tests/transfer.test.mjs, packages/dom/tests/listbox.test.mjs, packages/dom/type-tests/transfer.test.ts, packages/vue/tests/transfer.dom.test.mjs |

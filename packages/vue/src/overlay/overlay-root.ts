@@ -757,6 +757,6 @@ export function overlayTriggerCause(event?: Event): PopupEventCause {
 
 function popupInputMethod(event?: Event): PopupInputMethod {
   if (event === undefined) return 'programmatic'
-  return event.type === 'mouseenter' || event.type === 'mouseleave'
+  return event.type === 'pointerenter' || event.type === 'pointerleave'
     || event.type === 'click' && (event as MouseEvent).detail !== 0 ? 'pointer' : 'keyboard'
 }

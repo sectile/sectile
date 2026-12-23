@@ -3170,6 +3170,7 @@
           "role": "overlay-position-connection",
           "kind": "owner"
         },
+        "src/overlay/hover-intent.ts": { "role": "overlays", "kind": "owner" },
         "src/overlay/tooltip-interaction.ts": { "role": "overlays", "kind": "owner" },
         "src/overlay/popup-triggers.ts": { "role": "overlays", "kind": "owner" },
         "src/overlay/popover-hover.ts": { "role": "overlays", "kind": "owner" },
@@ -6165,6 +6166,10 @@
           "kind": "owner"
         },
         "src/components/overlay/overlay-panel.style.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/overlay/overlay-hover-delays.ts": {
           "role": "components",
           "kind": "owner"
         },

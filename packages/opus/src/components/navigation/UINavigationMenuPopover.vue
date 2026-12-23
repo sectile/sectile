@@ -12,6 +12,7 @@ import { defineComponentHandlers } from '../../component-handlers'
 import type { NavigationMenuEntry } from './navigation-menu.contracts'
 import { actionElement } from '../headless/action-source'
 import { UIAnchor } from './anchor'
+import { popoverDelays } from '../overlay/overlay-hover-delays'
 import { usePanelFocus } from '../overlay/shared-overlay'
 import UIItemIcon from '../shared/UIItemIcon.vue'
 import UIOpeningIcon from '../shared/UIOpeningIcon.vue'
@@ -47,7 +48,7 @@ const panel = useTemplateRef<InstanceType<typeof NavigationPopoverContent>>('pan
 const panelElement = () => actionElement(panel.value)
 const panelID = useId()
 // The trigger group owns activation, hover intent and the branch buttons' ARIA; the model mirrors it.
-const hoverTiming = createPopoverHover({ openDelay: 140, closeDelay: 180 })
+const hoverTiming = createPopoverHover(popoverDelays)
 const triggers = usePopoverTriggers<string>({ hover: () => hoverTiming })
 const { active: target } = triggers
 const anchor = computed(() => target.value?.element)

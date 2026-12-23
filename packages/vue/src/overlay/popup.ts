@@ -179,12 +179,15 @@ export function createPopupParts(config: PopupComponentConfig): PopupParts {
     name: `Sectile${pascal(config.scope)}Trigger`, inheritAttrs: false, props: buttonPartProps,
     setup(props, { attrs, slots }) {
       const root = useRoot('Trigger')
+      // The DOM connection follows the pointer; these serve a tooltip whose content is not mounted yet.
+      const enter = (event: PointerEvent): void => { if (event.pointerType !== 'touch') root.activateTrigger(event) }
+      const leave = (event: PointerEvent): void => { if (event.pointerType !== 'touch') root.deactivateTrigger(event) }
       return (): VNodeChild => {
         const elementRef = (element: unknown): void => { root.registerElement('trigger', element instanceof HTMLElement ? element : undefined) }
         const attributes = mergeProps(attrs, {
           ...(config.triggerMode === 'click'
             ? { onClick: root.activateTrigger }
-            : { onFocus: root.activateTrigger, onBlur: root.deactivateTrigger, onMouseenter: root.activateTrigger, onMouseleave: root.deactivateTrigger }),
+            : { onFocus: root.activateTrigger, onBlur: root.deactivateTrigger, onPointerenter: enter, onPointerleave: leave }),
           ...(config.role === 'tooltip' && props.asChild ? {} : { type: props.as === 'button' ? 'button' : undefined }),
           // A disabled root disables the trigger; otherwise the caller's or adopted child's own `disabled` stays in effect.
           ...(root.disabled.value ? { disabled: true } : {}),

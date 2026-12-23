@@ -1008,10 +1008,18 @@
       "typeBearing": true,
       "optionalPeer": null,
       "rootEquivalentExport": "createPopover",
+      "namedExports": [
+        "createPopupTriggerGroup"
+      ],
+      "namedGroups": [
+        [
+          "createPopover",
+          "createPopoverHover"
+        ]
+      ],
       "fixtureModes": [
         "side-effect",
-        "named",
-        "root-named"
+        "named"
       ]
     },
     {

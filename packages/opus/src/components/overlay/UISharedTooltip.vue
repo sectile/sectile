@@ -4,6 +4,7 @@ import { computed, useTemplateRef } from 'vue'
 import { defineComponentHandlers } from '../../component-handlers'
 import { actionElement } from '../headless/action-source'
 import { UITooltip, UITooltipArrow, UITooltipContent, UITooltipPortal } from './overlay.runtime'
+import { tooltipDelays } from './overlay-hover-delays'
 import { useSharedOverlayTriggers, type SharedOverlayPosition, type SharedOverlaySlots } from './shared-overlay-triggers'
 
 const props = withDefaults(defineProps<SharedOverlayPosition & {
@@ -14,7 +15,7 @@ const props = withDefaults(defineProps<SharedOverlayPosition & {
   closeDelay?: number
   /** `false` renders the tooltip in place instead of in the portal target. */
   portal?: boolean
-}>(), { side: 'top', sideOffset: 6, openDelay: 500, closeDelay: 140, portal: true })
+}>(), { side: 'top', sideOffset: 6, openDelay: tooltipDelays.openDelay, closeDelay: tooltipDelays.closeDelay, portal: true })
 defineSlots<SharedOverlaySlots>()
 
 const emit = defineEmits<{
@@ -34,9 +35,7 @@ const handlers = defineComponentHandlers(UITooltip, {
     if (!value) close()
   },
   'openChangeRequest'(details) {
-    // The trigger group owns hover over the triggers and the content.
-    if (details.reason === 'trigger') details.cancel()
-    else emit('openChangeRequest', details)
+    emit('openChangeRequest', details)
   },
 })
 </script>

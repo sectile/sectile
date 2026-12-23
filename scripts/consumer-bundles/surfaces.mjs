@@ -182,11 +182,14 @@ const perExportNamed = new Map([
   ['opus:./text-input', ['EmailField', 'PasswordField', 'SearchField', 'TelField', 'TextField', 'URLField']],
   // `edgePlacement` alone is the representative export, so the gesture is what this one adds.
   ['dom:./placement', ['swipeToDismiss']],
+  ['dom:./popover', ['createPopupTriggerGroup']],
 ])
 
 // Exports a consumer uses together. Each list is one named fixture (`<package>:<subpath>:named:<export>+<export>`), so what
-// the second one brings stays measured: a Handle adds the swipe to a root that is measured without it.
+// the second one brings stays measured: a Handle adds the swipe to a root that is measured without it, and a hover
+// adds its timing to a popover.
 const namedTogether = new Map([
+  ['dom:./popover', [['createPopover', 'createPopoverHover']]],
   ['vue:./dialog', [['DialogRoot', 'DialogHandle']]],
   ['vue:./menu-button', [['MenuButtonRoot', 'MenuButtonHandle']]],
   ['vue:./popover', [['PopoverRoot', 'PopoverHandle']]],
