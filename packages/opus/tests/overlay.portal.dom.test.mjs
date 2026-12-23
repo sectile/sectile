@@ -16,7 +16,9 @@ Object.assign(globalThis, {
   requestAnimationFrame: window.requestAnimationFrame.bind(window), cancelAnimationFrame: window.cancelAnimationFrame.bind(window),
 })
 const { createApp, h, ref } = await import('vue')
-const { CascadeSelect, ContextMenu, HostProvider, MenuButton, Popover, Select, SharedPopover, SharedTooltip, Tooltip } = await import('@sectile/opus')
+const {
+  CascadeSelect, Combobox, ContextMenu, HostProvider, MenuButton, Popover, Select, SharedPopover, SharedTooltip, Tooltip, TreeSelect,
+} = await import('@sectile/opus')
 
 const settle = () => new Promise(resolve => setTimeout(resolve, 30))
 const trigger = () => h('button', { type: 'button' }, 'Details')
@@ -60,6 +62,19 @@ Object.assign(overlays, {
   },
 })
 
+const options = [{ value: 'edit', label: 'Edit' }]
+const nodes = [{ id: 'edit', parentID: null }]
+const choices = [
+  ['select', Select, { options }, 'listbox'], ['cascade select', CascadeSelect, { nodes }, 'listbox'],
+  ['combobox', Combobox, { options }, 'listbox'], ['tree select', TreeSelect, { nodes }, 'tree'],
+]
+for (const [name, Choice, collection, role] of choices) {
+  overlays[name] = {
+    role,
+    render: given => h(Choice, { ...collection, label: 'Action', defaultOpen: true, position: false, ...given }),
+  }
+}
+
 test('a menu mounts its content only while open and closes on request', async () => {
   const app = document.createElement('div')
   document.body.append(app)
@@ -82,12 +97,10 @@ test('a menu mounts its content only while open and closes on request', async ()
   app.remove()
 })
 
-test('a select mounts its content only while open and closes on request', async () => {
+test('a choice mounts its content only while open and closes on request', async () => {
   const app = document.createElement('div')
   document.body.append(app)
-  for (const [Choice, collection] of [
-    [Select, { options: [{ value: 'edit', label: 'Edit' }] }], [CascadeSelect, { nodes: [{ id: 'edit', parentID: null }] }],
-  ]) {
+  for (const [name, Choice, collection] of choices) {
     const choice = ref(), requests = []
     let refuse = true, closed = 0
     const instance = createApp({ render: () => h(Choice, {
@@ -100,10 +113,11 @@ test('a select mounts its content only while open and closes on request', async 
     }) })
     instance.mount(app)
     await settle()
-    const trigger = app.querySelector('[data-part="trigger"]')
+    const trigger = app.querySelector('[data-part="trigger"], [role="combobox"]')
     trigger.click()
     await settle()
-    assert.equal(document.querySelector('[data-part="content"]'), null, 'a refused opening mounts nothing')
+    assert.deepEqual(requests, [[true, undefined]], name)
+    assert.equal(document.querySelector('[data-part="content"]'), null, `${name}: a refused opening mounts nothing`)
     refuse = false
     trigger.click()
     await settle()
@@ -138,6 +152,10 @@ async function surfaceHome(t, overlay, options) {
   assert.ok(surface, 'the overlay is open')
   return surface.closest('#app, #layer')?.id
 }
+
+test('an inline combobox keeps its list in place', async t => {
+  assert.equal(await surfaceHome(t, overlays.combobox, { inline: true }), 'app')
+})
 
 for (const [name, overlay] of Object.entries(overlays)) {
   test(`${name} renders in the portal target by default and in place with portal false`, async t => {

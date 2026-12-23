@@ -60,8 +60,9 @@ const closeCause = {
     return value
   },
 }
-defineComponentHandlers('Combobox', closeCause)
-defineComponentHandlers('TreeSelect', closeCause)
+for (const choice of ['Combobox', 'TreeSelect'] as const) defineComponentHandlers(choice, {
+  openChangeRequest: (details) => { if (details.reason === 'focus-leave') details.cancel() },
+})
 defineComponentHandlers('DateField', closeCause)
 
 const projectHandlers = {

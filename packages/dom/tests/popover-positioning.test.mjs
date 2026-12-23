@@ -3,7 +3,7 @@ import test from 'node:test'
 import { Window } from 'happy-dom'
 import { createPopover } from '../.verification-dist/popover.js'
 import { createTooltip } from '../.verification-dist/tooltip.js'
-import { measureTextCaretRect } from '../.verification-dist/text/caret.js'
+import { measureTextCaretRect, textCaretAnchor } from '../.verification-dist/text/caret.js'
 import {
   createPositionEngine,
   detectPositionEngineCapabilities,
@@ -135,6 +135,26 @@ for (const [multiline, mode, x] of [[false, 'vertical-rl', 194], [true, 'vertica
     } finally { fixture.close() }
   })
 }
+
+test('a caret anchor stays placeable while the caret cannot be measured', () => {
+  const fixture = caretMeasurementFixture(), { element } = fixture
+  try {
+    element.setSelectionRange(0, 1)
+    const anchor = textCaretAnchor(element)
+    assert.deepEqual(anchor(), { x: 100, y: 200, width: 248, height: 88 }, 'the whole control before any caret was seen')
+    element.setSelectionRange(5, 5)
+    assert.deepEqual(anchor(), { x: 170, y: 222, width: 0, height: 32 })
+    for (const [scrollLeft, x] of [[-500, 348], [500, 100]]) {
+      element.scrollLeft = scrollLeft
+      assert.deepEqual(anchor(), { x, y: 222, width: 0, height: 32 }, 'a caret scrolled out stays at the edge it left through')
+    }
+    element.scrollLeft = 7; anchor()
+    element.setSelectionRange(0, 5)
+    assert.deepEqual(anchor(), { x: 170, y: 222, width: 0, height: 32 }, 'a selected range keeps the last caret')
+    setRect(element, { x: 100, y: 500, width: 50, height: 40 })
+    assert.deepEqual(anchor(), { x: 150, y: 508, width: 0, height: 32 }, 'the last caret moves with the control and stays inside it')
+  } finally { fixture.close() }
+})
 
 test('native caret measurement never invents geometry and removes temporary content after a failed native read', () => {
   for (const mode of ['range', 'empty', 'selection', 'password', 'detached']) {
@@ -912,6 +932,29 @@ test('DOM positioning tracks reference scrollers without treating them as portal
   assert.equal(engine.diagnostics().sourceSubscriptions, 3)
   engine.disconnect()
   fixture.close()
+})
+
+test('a scroll lock on a short body leaves the whole viewport to a popup', () => {
+  const fixture = createPositionFixture(), { document } = fixture.window
+  const available = () => fixture.root.style.getPropertyValue('--sectile-position-available-height')
+  Object.defineProperty(fixture.window, 'visualViewport', { configurable: true,
+    value: Object.assign(new fixture.window.EventTarget(), { offsetLeft: 0, offsetTop: 0, width: 400, height: 400, scale: 1 }) })
+  setRect(document.body, { x: 0, y: 0, width: 400, height: 0 })
+  const measure = (bodyOverflow, rootOverflow) => {
+    document.body.style.overflow = bodyOverflow; document.documentElement.style.overflow = rootOverflow
+    const engine = createPositionEngine({ root: fixture.root, reference: fixture.reference, side: 'bottom', flip: false, shift: false, onLayout() {} })
+    engine.connect(); fixture.frames.flush()
+    const result = available()
+    engine.disconnect()
+    return result
+  }
+  try {
+    const free = measure('', '')
+    assert.ok(Number.parseFloat(free) > 0)
+    assert.equal(measure('hidden', ''), free, 'the viewport takes the overflow of the body')
+    assert.equal(measure('', 'hidden'), free, 'and of the root element')
+    assert.equal(measure('hidden', 'hidden'), '0px', 'a body whose root element has its own overflow clips')
+  } finally { fixture.close() }
 })
 
 test('DOM positioning returns to the preferred side when scrolling restores space', () => {

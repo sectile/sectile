@@ -15,6 +15,8 @@ import { createFocusReturn } from './focus-return.js'
 import { OverlayHost } from './overlay-host.js'
 import { createTabExit } from './tab-exit.js'
 
+export type { AnchorHiddenPolicy, PopupPositionOptions } from './anchored-placement.js'
+
 /** Dismissal and placement options a popup adds to the options of its family. */
 export interface AnchoredPopupOptions extends Omit<PositionOptions, 'hideWhenDetached' | 'arrowPadding'> {
   readonly position?: boolean
@@ -51,6 +53,8 @@ export interface AnchoredPopupContext {
   readonly layerHost: LayerHostConnection | null | undefined
   readonly manageVisibility: boolean
   readonly anchorRect?: PositionRect | undefined
+  /** Live geometry inside the trigger, such as a text caret. */
+  readonly measureAnchor?: (() => PositionRect) | undefined
 }
 
 /** What the host asks of the family that owns the open state. */
@@ -102,6 +106,7 @@ export class AnchoredPopupHost extends OverlayHost implements AnchoredPopupLayer
       whenAnchorHidden: 'hide',
       focus: createAnchorFocus,
       onPositioned: () => { holder.host?.positioned() },
+      measure: context.measureAnchor,
     }, { ...options, ...(context.anchorRect === undefined ? {} : { anchorRect: context.anchorRect }) })
     super({
       surface, trigger, backdrop: undefined, placement,

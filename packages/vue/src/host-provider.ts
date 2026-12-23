@@ -60,6 +60,8 @@ export interface HostLayerParent {
   readonly inline?: Readonly<ShallowRef<boolean>>
   readonly element: Readonly<ShallowRef<HTMLElement | undefined>>
   readonly presentation: Readonly<ShallowRef<DOMLayerPresentationSnapshot | undefined>>
+  /** True while an open ancestor replaces its connection. A popup on it steps aside instead of closing with the old layer. */
+  readonly replacing?: Readonly<ShallowRef<boolean>>
   readonly available: ComputedRef<boolean>
 }
 

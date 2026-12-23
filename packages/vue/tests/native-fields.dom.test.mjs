@@ -140,7 +140,7 @@ test('ComboboxResults reuses matching publication across windows and preserves t
   const policies = shallowRef({ matches, eligible: id => id !== 'b' }), visible = shallowRef(['b'])
   const host = document.createElement('div'); document.body.append(host)
   const app = createApp({ render: () => h(ComboboxRoot, { items: items.value, renderedItems: visible.value, policies: policies.value,
-    presentation: 'inline', defaultOpen: true, defaultInputValue: 'Beta', defaultValue: 'b', label: 'Search',
+    inline: true, defaultOpen: true, defaultInputValue: 'Beta', defaultValue: 'b', label: 'Search',
   }, { default: value => { state = value; return [h(ComboboxInput), h(ComboboxContent, null, {
     default: () => h(ComboboxResults, null, { default: projection => {
       results = projection.items
@@ -176,7 +176,7 @@ test('combobox rendered windows publish only mounted IDs without rebuilding text
   const visible = shallowRef(['0'])
   const host = document.createElement('div'); document.body.append(host)
   const app = createApp({ render: () => h(ComboboxRoot, { items: choices.value, renderedItems: visible.value,
-    presentation: 'inline', defaultOpen: true, label: 'Choices', 'onUpdate:modelValue': value => proposals.push(value),
+    inline: true, defaultOpen: true, label: 'Choices', 'onUpdate:modelValue': value => proposals.push(value),
   }, { default: value => { state = value; return [h(ComboboxInput), h(ComboboxContent, { id: 'windowed-results' }, {
     default: () => (visible.value ?? choices.value.map(item => item.id)).filter(id => choices.value.some(item => item.id === id))
       .map(id => h(ComboboxItem, { value: id, key: id }, () => id)),

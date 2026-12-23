@@ -692,7 +692,10 @@ async function runPlaywright(url) {
       }
       report.results.push({ id: 'portaled-popover-tab-order', closeOnFocusLeave, result: 'passed' })
     }
-    for (const kind of ['menu-button', 'context-menu']) for (const unmountOnExit of [false, true]) {
+    for (const kind of ['menu-button', 'context-menu', 'select', 'cascade-select', 'combobox', 'tree-select']) for (const unmountOnExit of [false, true]) {
+      // An editable field keeps focus and names its active item; the others focus the item itself.
+      const editable = kind === 'combobox' || kind === 'tree-select'
+      const inside = { focus: editable ? 'trigger' : 'first', active: 'first' }
       const detail = `${kind}, unmountOnExit ${unmountOnExit}`
       await page.evaluate(options => window.sectileProbe.popupMenu(...options), [kind, unmountOnExit])
       const sample = () => page.evaluate(() => window.sectileProbe.popupMenuProbe.sample())
@@ -704,27 +707,36 @@ async function runPlaywright(url) {
       const closed = { open: false, visible: false, mounted: !unmountOnExit }
       const trigger = page.locator('[data-menu-probe=trigger]')
       const openByKey = async () => {
-        await trigger.focus(); await page.keyboard.press(kind === 'menu-button' ? 'ArrowDown' : 'Shift+F10')
-        await until({ open: true, visible: true, home: 'one', focus: 'first' })
+        await trigger.focus(); await page.keyboard.press(kind === 'context-menu' ? 'Shift+F10' : 'ArrowDown')
+        await until({ open: true, visible: true, home: 'one', ...(opened ? {} : inside) })
+        // A choice keeps its highlight while closed, so a later arrow opens it one item further.
+        if (opened && (await sample()).active !== 'first') await page.keyboard.press('ArrowUp')
+        await until(inside)
+        opened = true
       }
+      let opened = false
       assert.equal((await sample()).mounted, !unmountOnExit, detail)
-      // A portaled menu keeps the page's tab order around its trigger.
-      for (const [key, focus] of [['Tab', 'after'], ['Shift+Tab', 'trigger']]) {
+      // A portaled popup keeps the page's tab order around its trigger.
+      for (const [key, focus] of [['Tab', 'after'], ['Shift+Tab', editable ? 'before' : 'trigger']]) {
         await openByKey(); await page.keyboard.press(key)
         await until({ ...closed, focus })
       }
       assert.deepEqual(await page.evaluate(() => window.sectileProbe.popupMenuProbe.reasons), ['focus-leave', 'focus-leave'], detail)
-      // A keyboard user keeps the menu they are in; it follows its trigger through both scrollers.
+      // A keyboard user keeps the popup they are in; it follows its trigger through both scrollers. The focus of an
+      // editable field scrolls away with it, and so does its popup.
       await openByKey()
       const { offset } = await sample()
       for (const [name, top] of [['inner', 10], ['outer', 10], ['inner', 400], ['inner', 0], ['outer', 0]]) {
         await scroll(name, top)
-        await until({ open: true, visible: true, offset, focus: 'first' })
+        await until({ open: true, visible: !editable || top < 400, offset, ...inside })
       }
       await page.keyboard.press('Escape'); await until({ ...closed, focus: 'trigger' })
-      // A pointer user's menu hides with its trigger and returns with it. Focus left visible by the keys would carry over.
-      await page.evaluate(() => { document.activeElement.blur() })
-      await trigger.click(kind === 'menu-button' ? {} : { button: 'right', position: { x: 12, y: 7 } })
+      // A pointer user's popup hides with its trigger and returns with it. Focus left visible by the keys would carry over.
+      if (editable) await openByKey()
+      else {
+        await page.evaluate(() => { document.activeElement.blur() })
+        await trigger.click(kind === 'context-menu' ? { button: 'right', position: { x: 12, y: 7 } } : {})
+      }
       await until({ open: true, visible: true })
       if (kind === 'context-menu') {
         const content = await page.locator('[data-menu-content]').boundingBox()
@@ -736,11 +748,45 @@ async function runPlaywright(url) {
         await scroll(name, 0); await until({ open: true, visible: true })
       }
       await page.keyboard.press('Escape'); await until(closed)
-      // Moving the portal keeps the open menu and its focus.
+      if (editable) {
+        // Text opens the popup, mounting it on the way, and an input method composes on through that.
+        await trigger.focus(); await page.keyboard.type('f')
+        await until({ open: true, visible: true, focus: 'trigger' })
+        await page.keyboard.press('Escape'); await until(closed)
+        await trigger.fill(''); await page.keyboard.press('Escape'); await until(closed)
+        if (engine === 'chromium') {
+          const cdp = await context.newCDPSession(page)
+          for (const text of ['ㅎ', '하', '한']) await cdp.send('Input.imeSetComposition', { text, selectionStart: text.length, selectionEnd: text.length })
+          assert.equal(await trigger.inputValue(), '한', detail)
+          await cdp.send('Input.insertText', { text: '한' })
+          await until({ open: true, visible: true, focus: 'trigger' })
+          assert.equal(await trigger.inputValue(), '한', detail)
+          await cdp.detach()
+          await trigger.fill('')
+        }
+        await page.keyboard.press('Escape'); await until(closed)
+      }
+      // Moving the portal keeps the open popup and its focus.
       await openByKey()
       await page.evaluate(() => window.sectileProbe.popupMenuProbe.move())
-      await until({ open: true, visible: true, home: 'two', focus: 'first' })
-      report.results.push({ id: 'portaled-popup-menu', kind, unmountOnExit, result: 'passed' })
+      await until({ open: true, visible: true, home: 'two', ...inside })
+      report.results.push({ id: 'portaled-popup', kind, unmountOnExit, result: 'passed' })
+    }
+    {
+      // The list follows the caret and stays at the edge of the field once the caret scrolls out of it.
+      await page.evaluate(() => window.sectileProbe.caretCombobox())
+      await page.locator('#caret-input').focus(); await page.keyboard.type('a long query that scrolls its own field')
+      const placed = (expected) => page.waitForFunction(expected => {
+        const state = window.sectileProbe.caretState()
+        return state.visible && state.below && state.left >= -1 && state.left <= state.width + 1 && state.scrolled === expected.scrolled
+          && (expected.start ? state.left < 24 : state.left > state.width / 2)
+      }, expected, { timeout: 5000 }).catch(async () => { assert.fail(`caret: ${JSON.stringify(expected)} became ${JSON.stringify(await page.evaluate(() => window.sectileProbe.caretState()))}`) })
+      await placed({ scrolled: true, start: false })
+      await page.keyboard.press('Home'); await placed({ scrolled: false, start: true })
+      await page.keyboard.press('End'); await placed({ scrolled: true, start: false })
+      await page.evaluate(() => { document.querySelector('#caret-input').scrollLeft = 0 })
+      await placed({ scrolled: false, start: false })
+      report.results.push({ id: 'caret-anchored-combobox', result: 'passed' })
     }
     for (const compound of [false, true]) {
       await page.evaluate(compound => window.sectileProbe.retainedDrawer(compound), compound)

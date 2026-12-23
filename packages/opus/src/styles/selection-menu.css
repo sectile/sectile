@@ -226,36 +226,10 @@
   border-inline-start: 1px solid var(--opus-color-divider);
 }
 
-[data-opus-tree-select-positioned] {
-  position: relative;
-}
-
-:where([data-opus-tree-select-positioned]) > [data-scope="tree-select"][data-part="content"] {
-  --opus-popup-width: 100%;
-  --opus-popup-min-width: 0px;
-  position: absolute;
-  /* The same 8px the position engine leaves between every other field and its popup. */
-  inset-block-start: calc(100% + var(--opus-space-sm));
-  inset-inline-start: 0;
-}
-
-@supports (anchor-scope: --opus-tree-select) and (inset-block-start: anchor(end)) {
-  [data-opus-tree-select-positioned] {
-    anchor-scope: --opus-tree-select;
-  }
-
-  :where([data-opus-tree-select-positioned]) [data-scope="tree-select"][data-part="input"] {
-    anchor-name: --opus-tree-select;
-  }
-
-  :where([data-opus-tree-select-positioned]) [data-scope="tree-select"][data-part="content"] {
-    --opus-popup-width: min(anchor-size(width), var(--opus-popup-available-width), var(--opus-popup-max-width, 25rem));
-    position: fixed;
-    inset-block-start: calc(anchor(end) + var(--opus-space-sm));
-    inset-inline-start: clamp(var(--opus-space-xs), anchor(start), calc(100dvi - var(--opus-popup-width) - var(--opus-space-xs)));
-    position-anchor: --opus-tree-select;
-    position-try-fallbacks: flip-block;
-  }
+/* As wide as its field, so expanding a branch does not resize the popup. */
+:where([data-scope="tree-select"][data-part="content"]) {
+  --opus-popup-width: var(--sectile-position-anchor-width, max-content);
+  --opus-popup-max-width: var(--opus-popup-available-width);
 }
 
 .opus-tabbed-item__label {

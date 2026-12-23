@@ -64,7 +64,8 @@ const guideNotes: Readonly<Record<string, Notes>> = {
     coordinate: '색상 모델에서 이 입력이 편집할 좌표를 지정합니다.',
   },
   combobox: {
-    presentation: '입력과 선택 목록의 표시 방식을 지정합니다.',
+    inline: '결과 목록을 팝업으로 띄우지 않고 본문 안에 표시합니다.',
+    'anchor-to': '결과 목록을 배치할 기준을 지정합니다. `input`은 입력 전체, `caret`은 입력 커서 위치입니다.',
     'rendered-items': '현재 DOM에 렌더링된 옵션의 식별자 목록을 연결합니다.',
     'item-i-d': '옵션의 값에서 DOM id를 생성하는 함수를 지정합니다.',
     '@accept': '사용자가 옵션을 수락하면 그 옵션의 id를 전달합니다.',

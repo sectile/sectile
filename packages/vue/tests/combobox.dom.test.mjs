@@ -27,10 +27,10 @@ const { PopoverContent, PopoverPortal, PopoverRoot } = await import('../.verific
 const { createPopover } = await import('@sectile/dom/popover')
 const { DialogRoot, DialogContent } = await import('../.verification-dist/overlay/dialog.js')
 
-test('Combobox closes when Tab moves focus away, and not on other focus moves', async () => {
+test('Combobox closes when focus moves away, by Tab or otherwise', async () => {
   const host = document.createElement('div'); document.body.append(host)
   const reasons = []
-  const app = createApp({ render: () => [h(ComboboxRoot, { items: [{ id: 'a', label: 'A' }], position: false, label: 'Pick', onCloseRequest: reason => reasons.push(reason) },
+  const app = createApp({ render: () => [h(ComboboxRoot, { items: [{ id: 'a', label: 'A' }], position: false, label: 'Pick', onOpenChangeRequest: details => { if (!details.open) reasons.push(details.reason) } },
     { default: () => [h(ComboboxInput), h(ComboboxContent, null, { default: () => h(ComboboxItem, { value: 'a' }, () => 'A') })] }), h('button', { id: 'after' })] })
   const drain = async () => { for (let turn = 0; turn < 5; turn++) await nextTick() }
   try {
@@ -40,10 +40,12 @@ test('Combobox closes when Tab moves focus away, and not on other focus moves', 
     input.focus(); press('ArrowDown'); await drain()
     assert.equal(input.getAttribute('aria-expanded'), 'true')
     after.focus(); await drain()
-    assert.equal(input.getAttribute('aria-expanded'), 'true')
-    input.focus(); press('Tab'); after.focus(); await drain()
     assert.equal(input.getAttribute('aria-expanded'), 'false')
-    assert.deepEqual(reasons, ['interact-outside'])
+    input.focus(); press('ArrowDown'); await drain()
+    assert.equal(input.getAttribute('aria-expanded'), 'true')
+    press('Tab'); after.focus(); await drain()
+    assert.equal(input.getAttribute('aria-expanded'), 'false')
+    assert.deepEqual(reasons, ['focus-leave', 'focus-leave'])
   } finally { app.unmount(); host.remove() }
 })
 
@@ -106,12 +108,12 @@ for (const [multiline, accept] of [[false, true], [true, true], [false, false]])
 
 test('inline Combobox shares Dialog dismissal and nested popup ancestry through mode and IME churn', async () => {
   const host = document.createElement('div'); document.body.append(host)
-  const presentation = shallowRef('inline'), open = shallowRef(true), nested = shallowRef(false), requests = []; let state
+  const inline = shallowRef(true), open = shallowRef(true), nested = shallowRef(false), requests = []; let state
   const itemID = shallowRef(value => 'first-' + value)
   const drain = async () => { for (let turn = 0; turn < 8; turn++) await nextTick() }
   const app = createApp({ render: () => h(DialogRoot, { open: open.value, autoFocus: false, 'onUpdate:open': value => { requests.push(value); open.value = value } }, {
     default: () => h(DialogContent, { 'data-inline-dialog': '', 'aria-label': 'Commands' }, { default: () => h(ComboboxRoot, {
-      items: [{ id: 'a', label: 'Alpha' }], presentation: presentation.value, itemID: itemID.value, open: true, defaultInputValue: 'a',
+      items: [{ id: 'a', label: 'Alpha' }], inline: inline.value, itemID: itemID.value, open: true, defaultInputValue: 'a',
     }, { default: value => { state = value; return [h(ComboboxInput), h(ComboboxContent, { id: 'inline-commands-results' }, { default: () => [h(ComboboxItem, { value: 'a' }),
       h(PopoverRoot, { open: nested.value, position: false, autoFocus: false, 'onUpdate:open': value => { nested.value = value } }, {
         default: () => h(PopoverPortal, { to: document.body }, { default: () => h(PopoverContent, { 'data-inline-nested': '' }) }),
@@ -133,13 +135,13 @@ test('inline Combobox shares Dialog dismissal and nested popup ancestry through 
     input.setSelectionRange(0, input.value.length)
     input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true })); input.value = '한'; input.setSelectionRange(1, 1)
     input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertCompositionText' }))
-    presentation.value = 'popup'; itemID.value = value => 'second-' + value; await drain(); assertOrder(1); assert.equal(panel.style.position, '')
+    inline.value = false; itemID.value = value => 'second-' + value; await drain(); assertOrder(1); assert.equal(panel.style.position, '')
     assert.equal(panel.querySelector('[role=option]').id, 'first-a')
     input.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: '한' }))
     await new Promise(resolve => setTimeout(resolve, 0)); await drain()
     assertOrder(2); assert.ok(panel.style.position !== ''); assert.equal(input.value, '한'); assert.equal(state.inputValue, '한')
     assert.equal(panel.querySelector('[role=option]').id, 'second-a'); assert.equal(input.getAttribute('aria-activedescendant'), 'second-a')
-    presentation.value = 'inline'; await drain(); assertOrder(1); assert.equal(panel.style.position, ''); assert.ok(host.querySelector('input') === input)
+    inline.value = true; await drain(); assertOrder(1); assert.equal(panel.style.position, ''); assert.ok(host.querySelector('input') === input)
     input.dispatchEvent(new browserWindow.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await drain()
     assert.deepEqual(requests, [false]); assert.equal(open.value, false); assertOrder(0)
   } finally { app.unmount(); host.remove() }
@@ -194,6 +196,7 @@ test('cached Combobox settles interrupted IME and deferred configuration without
         assert.equal(target.querySelector('[data-combobox-nested]').hidden, false)
         assert.equal(panel.querySelector('[data-retained]'), retained); assert.equal(retained.value, 'Retained'); assert.equal(constructed, 1)
         label.value = `Resumed ${cycle}`; await drain(); assert.equal(input.getAttribute('aria-label'), `Resumed ${cycle}`)
+        assert.equal(target.querySelector('[data-combobox-nested]').hidden, false, 'a popup inside outlives a replaced connection'); assertOrder(2)
         assert.deepEqual(requests, [])
       }
     } finally { app.unmount(); host.remove(); target.remove() }

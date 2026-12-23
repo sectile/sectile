@@ -1092,13 +1092,13 @@ test('Vue choice popups emit the close cause before the open model', async () =>
   for (const [name, render] of cases) {
     const events = []
     const fixture = mount(() => render({
-      onCloseRequest: reason => events.push(['closeRequest', reason]), 'onUpdate:open': open => events.push(['update:open', open]),
+      onOpenChangeRequest: details => events.push(['request', details.reason]), 'onUpdate:open': open => events.push(['update:open', open]),
     }))
     try {
       await settle()
       document.body.dispatchEvent(new browserWindow.PointerEvent('pointerdown', { button: 0, bubbles: true, composed: true, cancelable: true }))
       await settle()
-      assert.deepEqual(events, [['closeRequest', 'interact-outside'], ['update:open', false]], name)
+      assert.deepEqual(events, [['request', 'interact-outside'], ['update:open', false]], name)
     } finally {
       unmount(fixture.app, fixture.host)
     }

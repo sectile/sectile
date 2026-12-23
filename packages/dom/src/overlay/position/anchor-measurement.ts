@@ -25,7 +25,7 @@ export function discoverReferenceClips(reference: Element, view: Window): readon
       : position !== 'absolute' || style.position !== '' && style.position !== 'static' || establishesFixedContainingBlock(style)
     if (contains) {
       position = style.position
-      if (style.display !== 'contents' && style.display !== 'inline' && !(current === document.body && bodyOverflowPropagates(document, view))) {
+      if (style.display !== 'contents' && style.display !== 'inline' && !overflowPropagates(current, view)) {
         const painted = /\b(paint|content|strict)\b/u.test(style.contain ?? '')
         const x = painted || clipsOverflow(style.overflowX || style.overflow)
         const y = painted || clipsOverflow(style.overflowY || style.overflow)
@@ -80,7 +80,12 @@ function clipsOverflow(value: string | undefined): boolean {
   return value === 'auto' || value === 'scroll' || value === 'overlay' || value === 'hidden' || value === 'clip'
 }
 
-/** The viewport takes the body's overflow when the root element declares none, so the body itself does not clip. */
+/** The viewport takes the overflow of the root element, or the body's when the root declares none; the element itself then does not clip. */
+export function overflowPropagates(element: Element, view: Window): boolean {
+  const document = element.ownerDocument
+  return element === document.documentElement || (element === document.body && bodyOverflowPropagates(document, view))
+}
+
 function bodyOverflowPropagates(document: Document, view: Window): boolean {
   const style = view.getComputedStyle(document.documentElement)
   return !clipsOverflow(style.overflow) && !clipsOverflow(style.overflowX) && !clipsOverflow(style.overflowY)

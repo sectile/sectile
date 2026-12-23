@@ -2,11 +2,10 @@
  * The open state of a choice popup between its family and the overlay host: what is asked before it changes, why it
  * closed, and which layer methods the connection offers.
  */
-import type { Result } from '@sectile/core/result'
+import { failResult, type Result } from '@sectile/core/result'
 import type { LayerCloseReason } from '@sectile/core/layer-stack'
-import type { DOMLayerPresentationListener, DOMLayerPresentationSubscription, DOMLayerReparentErrorCode } from '../overlay/layer/manager.js'
-import { AnchoredPopupHost, type AnchoredPopupContext, type AnchoredPopupLayer, type AnchoredPopupOptions, type AnchoredPopupPort } from '../overlay/host/anchored-popup.js'
-import type { PopupPositionOptions } from '../overlay/host/anchored-placement.js'
+import type { DOMLayerPresentationListener, DOMLayerPresentationSubscription, DOMLayerReparentErrorCode, LayerHostConnection } from '../overlay/layer/manager.js'
+import { AnchoredPopupHost, anchoredPopupLayer, type AnchoredPopupContext, type AnchoredPopupLayer, type AnchoredPopupOptions, type AnchoredPopupPort, type PopupPositionOptions } from '../overlay/host/anchored-popup.js'
 import { OpenChangeCause, requestOpenChange, type PopupEventCause, type PopupInputMethod, type PopupOpenChangeRequestHandler } from '../overlay/open-change.js'
 
 /** The layer, placement and portal-move methods every choice popup connection offers. */
@@ -51,6 +50,26 @@ export function choicePopupLayer(host: AnchoredPopupHost): ChoicePopupLayer {
   }
 }
 
+/** The layer and placement methods of a connection whose popup may be absent; layer work fails while it is. */
+export function attachedPopupLayer(popup: () => AnchoredPopupHost | undefined): Omit<ChoicePopupLayer, 'getActive' | 'suspend' | 'resume'> {
+  const absent = 'The connection has no popup presentation.'
+  return {
+    ...anchoredPopupLayer(popup),
+    getLayerOrder: () => popup()?.getLayerOrder() ?? null,
+    subscribeLayerPresentation: (listener) => popup()?.subscribeLayerPresentation(listener) ?? failResult('transition-rejection', 'dom.layer-inactive', absent),
+    syncLayerParent: (parent) => popup()?.syncLayerParent(parent) ?? failResult('transition-rejection', 'dom.layer-parent-inactive', absent),
+    syncPosition: (options) => { popup()?.syncPosition(aligned(options)) },
+    prepareMove: () => { popup()?.prepareMove() },
+    completeMove: (restoreFocus) => { popup()?.completeMove(restoreFocus) },
+  }
+}
+
+/** Options of the popup an editable control shows. */
+export interface ChoicePopupOptions extends AnchoredPopupOptions {
+  readonly layerHost?: LayerHostConnection
+  readonly manageVisibility?: boolean
+}
+
 /** What an event on the control of a closed list asks for while no connection listens. */
 export interface ChoiceOpenIntent {
   readonly inputMethod: Exclude<PopupInputMethod, 'programmatic'>
@@ -92,16 +111,31 @@ export interface ChoicePopupFamily {
   forceClose(): void
 }
 
+/**
+ * What a controller made apart from its connection shares with the connection that shows its popup. The controller owns
+ * the open state and asks before it changes; the connection names the events and lends its layer.
+ */
+export interface ChoiceControllerLink {
+  readonly popup: ChoiceOpenState
+  surface: ChoiceSurfaceLink | undefined
+}
+export interface ChoiceSurfaceLink {
+  getActive(): boolean
+  /** Checks layer capacity before the state that needs the layer is accepted. */
+  admit(open: boolean): Result<void>
+}
+
 export class ChoiceOpenState {
   readonly cause: OpenChangeCause = new OpenChangeCause()
-  readonly #trigger: HTMLElement
+  /** The control a request names; a controller learns it from its connection. */
+  trigger: HTMLElement | undefined
   readonly #handler: PopupOpenChangeRequestHandler | undefined
   #event: Event | undefined
   #closeReason: LayerCloseReason | undefined
   #held = false
 
-  public constructor(trigger: HTMLElement, handler: PopupOpenChangeRequestHandler | undefined) {
-    this.#trigger = trigger
+  public constructor(trigger: HTMLElement | undefined, handler: PopupOpenChangeRequestHandler | undefined) {
+    this.trigger = trigger
     this.#handler = handler
   }
 
@@ -109,10 +143,10 @@ export class ChoiceOpenState {
   public get held(): boolean { return this.#held }
 
   /** Runs what a native event caused, so that a request can name the event. */
-  public input(event: Event, inputMethod: PopupInputMethod, reason: LayerCloseReason | undefined, action: () => void): void {
+  public input<T>(event: Event | undefined, inputMethod: PopupInputMethod | undefined, reason: LayerCloseReason | undefined, action: () => T): T {
     const previous = this.#event
     this.#event = event
-    try { this.cause.run(inputMethod, reason, action) }
+    try { return this.cause.run(inputMethod, reason, action) }
     finally { this.#event = previous }
   }
 
@@ -120,16 +154,17 @@ export class ChoiceOpenState {
    * Asks before `apply` changes the open state. A refused change is dropped, or applied with the open state held when
    * the rest of it stands, such as a chosen value.
    */
-  public change(family: ChoicePopupFamily, open: boolean, { cause, apply, keepsRefused }: {
+  public change(family: Pick<ChoicePopupFamily, 'revision' | 'getActive'>, open: boolean, { cause, apply, keepsRefused }: {
     readonly cause: PopupEventCause | undefined
     readonly apply: () => boolean
     readonly keepsRefused: boolean
   }): boolean {
     const { inputMethod, reason } = this.cause.details(open)
     const revision = family.revision(), active = family.getActive()
-    const accepted = requestOpenChange(this.#handler, open, {
+    // A closing ancestor was already reported; it does not ask twice.
+    const accepted = reason === 'ancestor-closed' || requestOpenChange(this.#handler, open, {
       inputMethod, reason, event: cause?.event ?? this.#event,
-      trigger: cause?.trigger ?? (open || reason === 'trigger' ? this.#trigger : undefined),
+      trigger: cause?.trigger ?? (open || reason === 'trigger' ? this.trigger : undefined),
     })
     // The handler may have changed or released this control itself.
     if ((!accepted && !keepsRefused) || family.revision() !== revision || family.getActive() !== active) return false
@@ -167,4 +202,87 @@ export class ChoiceOpenState {
       restoreFocusTarget: () => undefined,
     }
   }
+}
+
+/** An editable control that keeps its text, listeners and composition while its popup comes and goes. */
+export interface EditableChoiceControl extends ChoicePopupFamily {
+  readonly input: HTMLElement
+  readonly state: ChoiceOpenState
+  readonly measureAnchor?: AnchoredPopupContext['measureAnchor']
+  /** Escape then belongs to the input method. */
+  isComposing(): boolean
+  /** Releases and takes back the native work of the control, for a retired layer. */
+  suspend(): void
+  resume(): void
+}
+
+export class EditableChoicePopup {
+  readonly #control: EditableChoiceControl
+  #host: AnchoredPopupHost | undefined
+  #projectedOpen = false
+
+  public constructor(control: EditableChoiceControl) { this.#control = control }
+
+  public get host(): AnchoredPopupHost | undefined { return this.#host }
+
+  public attach(surface: HTMLElement, options: ChoicePopupOptions): void {
+    const control = this.#control, { state } = control
+    const host = createChoicePopupHost({
+      surface, trigger: control.input, layerHost: options.layerHost, manageVisibility: options.manageVisibility !== false,
+      measureAnchor: control.measureAnchor,
+    }, options)
+    const port = state.port(control, host)
+    this.#host = host
+    this.#projectedOpen = control.readOpen()
+    try {
+      host.connect({
+        ...port,
+        requestClose: (reason, event) => reason === 'escape' && control.isComposing() ? false : port.requestClose(reason, event),
+        // Focus normally stays in the input; anywhere else outside the popup it is not this popup's to move.
+        returnsFocus: () => port.returnsFocus() && holdsFocus(surface),
+        positioned: () => {},
+        suspend: () => { if (control.getActive()) control.suspend() },
+        resume: () => { this.#projectedOpen = control.readOpen(); control.resume() },
+      })
+      if (!control.getActive()) host.suspend()
+    } catch (error) {
+      try { this.release() } catch { /* Preserve the connection failure. */ }
+      throw error
+    }
+  }
+
+  /** Lets the popup go; the control and an accepted open state stay. */
+  public release(): void {
+    const host = this.#host
+    this.#host = undefined
+    host?.disconnect()
+  }
+
+  /** Shows an accepted change of the open state, or places an open popup again after its content changed. */
+  public project(): void {
+    const open = this.#control.readOpen(), previous = this.#projectedOpen
+    this.#projectedOpen = open
+    if (open !== previous) this.#host?.reconcile(previous)
+    else if (open) this.#host?.update()
+  }
+
+  public suspend(): void {
+    if (this.#host === undefined) this.#control.suspend()
+    else this.#host.suspend()
+  }
+
+  public resume(): void {
+    if (this.#host !== undefined) { this.#host.resume(); return }
+    try { this.#control.resume() }
+    catch (error) {
+      try { this.#control.suspend() } catch { /* Preserve the resumption failure. */ }
+      throw error
+    }
+  }
+}
+
+function holdsFocus(surface: HTMLElement): boolean {
+  const root = surface.getRootNode?.() as Partial<DocumentOrShadowRoot> | undefined
+  const focused = root?.activeElement ?? surface.ownerDocument?.activeElement
+  return focused != null && surface.contains(focused)
 }

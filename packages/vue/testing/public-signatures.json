@@ -411,7 +411,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "3ebf829b058baf24d95461ece705dbbd956629e6cee4039eaa301e8fc78e1f01",
+  "fingerprint": "1e7860f9d291459face85908d7d373a769710c56842b5c8608f2b80d47d8d782",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -451,7 +451,7 @@
     },
     {
       "path": "dist/combobox.d.ts",
-      "sha256": "b4bbe4918671f9e9d23ec9aac79cad09ca1751c4312fdb199245e31d73817b52"
+      "sha256": "5e76a3e48beec407b1b60d694057eddefa0023f351fc1595b51d592a7884dcbf"
     },
     {
       "path": "dist/component-handle.d.ts",
@@ -543,7 +543,7 @@
     },
     {
       "path": "dist/host-provider.d.ts",
-      "sha256": "99703fd75efc85069791c00be3e0dba43a8f8155cce2a05130caa1b9ca2587c1"
+      "sha256": "c635585170471b30da26480bea033a9a3459f4ee692c653fda9051876d9a1be4"
     },
     {
       "path": "dist/image.d.ts",
@@ -551,7 +551,7 @@
     },
     {
       "path": "dist/index.d.ts",
-      "sha256": "ebfa172e67d8ee259bcde34cea4e27e36140963426d8b5a9fd77861e2f61598b"
+      "sha256": "217c11d52e179babc238be34d4250832b5ed36ceb76a07785ef6fe2d4816c42d"
     },
     {
       "path": "dist/input/native-field.d.ts",
@@ -631,7 +631,7 @@
     },
     {
       "path": "dist/overlay/overlay-root.d.ts",
-      "sha256": "04ef036e4629a70f01a9b0fa9b2a26a6d2d8658a49813dda4160d7664dd9c494"
+      "sha256": "f0b1cdc1a2879a31489a81443af91ff6df51599d4d58c74a02449d2e52182475"
     },
     {
       "path": "dist/overlay/popover.d.ts",
@@ -903,7 +903,7 @@
     },
     {
       "path": "dist/tree-select.d.ts",
-      "sha256": "410a62902fe4d1c6c35851610159188960ae24ea21a7c8d77e64b56f8122e6b2"
+      "sha256": "e99d5772ed894be9616793a38c2cc45ff7e4961e3dccec25135140f804d422b1"
     },
     {
       "path": "dist/tree-view.d.ts",

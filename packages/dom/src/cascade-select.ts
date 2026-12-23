@@ -307,7 +307,8 @@ class DOMCascadeSelectConnection<ID extends StableID> implements CascadeSelectOw
     this.#render()
     // The host returns focus as it closes, so only focus requests are left to carry out.
     for (const effect of result.commands) {
-      if (effect.type === 'focus-option' && host.getActive() && this.getSnapshot().state.open) this.#choice.focusItem(effect.id)
+      // An owner of the open state may accept it only after this; the request drops itself if it did not.
+      if (effect.type === 'focus-option' && host.getActive()) this.#choice.focusItem(effect.id)
     }
     options.onUpdate?.()
     return true

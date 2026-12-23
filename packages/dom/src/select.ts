@@ -291,7 +291,8 @@ class DOMSelectConnection<ID extends StableID> implements SelectOwnConnection<ID
     const attempt = (action: () => void): void => { try { action() } catch (error) { if (!failed) { failed = true; failure = error } } }
     attempt(() => { this.#render() })
     for (const effect of effects) {
-      if (effect.type === 'focus-option' && this.getSnapshot().state.open) attempt(() => { this.#pendingFocus = effect.id; this.#scheduleFocus() })
+      // An owner of the open state may accept it only after this; the request drops itself if it did not.
+      if (effect.type === 'focus-option') attempt(() => { this.#pendingFocus = effect.id; this.#scheduleFocus() })
     }
     attempt(() => { this.#publishUpdate() })
     if (failed) throw failure

@@ -3,7 +3,8 @@ import { Fragment, Teleport, TransitionGroup, createApp, h, nextTick, ref, shall
 import { DialogRoot, DialogTrigger, DialogContent, DialogClose, DialogPortal } from '@sectile/vue/dialog'
 import { DrawerRoot, DrawerTrigger, DrawerContent, DrawerPortal } from '@sectile/vue/drawer'
 import { TextField } from '@sectile/vue/text'
-import { ComboboxRoot, ComboboxInput } from '@sectile/vue/combobox'
+import { CascadeSelectRoot, CascadeSelectTrigger, CascadeSelectContent, CascadeSelectColumn, CascadeSelectItem } from '@sectile/vue/cascade-select'
+import { ComboboxRoot, ComboboxInput, ComboboxContent, ComboboxItem } from '@sectile/vue/combobox'
 import { SelectRoot, SelectTrigger, SelectContent, SelectItem, SelectViewport } from '@sectile/vue/select'
 import { ContextMenuRoot, ContextMenuTrigger, ContextMenuContent, ContextMenuList, ContextMenuItem } from '@sectile/vue/context-menu'
 import { HostPortal } from '@sectile/vue/host-provider'
@@ -858,13 +859,27 @@ window.sectileProbe = {
     ]) })
     app.mount(host); await settle()
   },
-  // A portaled menu whose trigger sits in a scroller inside another scroller, between two inputs of the page.
+  // A portaled popup whose trigger sits in a scroller inside another scroller, between two inputs of the page.
   async popupMenu(kind, unmountOnExit) {
     reset()
-    const [Root, Trigger, Content, List] = kind === 'menu-button'
-      ? [MenuButtonRoot, MenuButtonTrigger, MenuButtonContent, MenuButtonList]
-      : [ContextMenuRoot, ContextMenuTrigger, ContextMenuContent, ContextMenuList]
-    const items = [{ id: 'first', parentID: null }, { id: 'last', parentID: null }]
+    const ids = ['first', 'last'], nodes = ids.map(id => ({ id, parentID: null }))
+    const rows = (Item, props) => ids.map(id => h(Item, { 'data-menu-probe': id, value: id, ...props }, () => id))
+    const button = { as: 'button', type: 'button' }
+    const { Root, Trigger, Content, collection, body } = {
+      'menu-button': { Root: MenuButtonRoot, Trigger: MenuButtonTrigger, Content: MenuButtonContent, collection: { items: nodes },
+        body: () => h(MenuButtonList, null, () => rows(ContextMenuItem, button)) },
+      'context-menu': { Root: ContextMenuRoot, Trigger: ContextMenuTrigger, Content: ContextMenuContent, collection: { items: nodes },
+        body: () => h(ContextMenuList, null, () => rows(ContextMenuItem, button)) },
+      'select': { Root: SelectRoot, Trigger: SelectTrigger, Content: SelectContent, collection: { items: ids },
+        body: () => h(SelectViewport, null, () => rows(SelectItem)) },
+      'cascade-select': { Root: CascadeSelectRoot, Trigger: CascadeSelectTrigger, Content: CascadeSelectContent, collection: { nodes },
+        body: () => h(CascadeSelectColumn, { depth: 0 }, () => rows(CascadeSelectItem)) },
+      'combobox': { Root: ComboboxRoot, Trigger: ComboboxInput, Content: ComboboxContent, collection: { items: ids.map(id => ({ id, label: id })) },
+        body: () => rows(ComboboxItem) },
+      'tree-select': { Root: TreeSelectRoot, Trigger: TreeSelectInput, Content: TreeSelectContent, collection: { nodes },
+        body: () => rows(TreeSelectItem) },
+    }[kind]
+    const editable = kind === 'combobox' || kind === 'tree-select'
     const targets = ['one', 'two'].map(name => {
       const element = document.createElement('div')
       element.dataset.menuTarget = name
@@ -881,11 +896,14 @@ window.sectileProbe = {
       },
       sample() {
         const content = document.querySelector('[data-menu-content]'), trigger = document.querySelector('[data-menu-probe=trigger]')
+        const focused = document.activeElement
         return {
-          open: trigger.dataset.state === 'open', mounted: content !== null,
+          open: (trigger.dataset.state ?? trigger.getAttribute('aria-expanded')).replace('true', 'open') === 'open', mounted: content !== null,
+          // The item the keyboard acts on: focused itself, or named by what holds focus.
+          active: (document.getElementById(focused?.getAttribute('aria-activedescendant')) ?? focused)?.dataset.menuProbe,
           visible: content !== null && !content.hidden && getComputedStyle(content).visibility === 'visible',
           offset: content === null ? null : Math.round(content.getBoundingClientRect().top - trigger.getBoundingClientRect().bottom),
-          home: content?.closest('[data-menu-target]')?.dataset.menuTarget, focus: document.activeElement?.dataset.menuProbe,
+          home: content?.closest('[data-menu-target]')?.dataset.menuTarget, focus: focused?.dataset.menuProbe,
         }
       },
     }
@@ -897,21 +915,39 @@ window.sectileProbe = {
       h('input', { 'data-menu-probe': 'before' }),
       scroller('outer', 220, [scroller('inner', 160, [
         h(Root, {
-          items, label: 'Actions', unmountOnExit, side: 'bottom', align: 'start', avoidCollisions: false,
+          ...collection, label: 'Actions', unmountOnExit, side: 'bottom', align: 'start', avoidCollisions: false,
           onOpenChangeRequest: details => { if (!details.open) reasons.push(details.reason) },
         }, () => [
           h(Trigger, {
-            'data-menu-probe': 'trigger', as: 'button', type: 'button',
+            'data-menu-probe': 'trigger', ...(editable ? {} : button),
             onContextmenu: event => { this.popupMenuProbe.pointer = [event.clientX, event.clientY] },
-          }, () => 'Actions'),
-          h(HostPortal, { to: target.value }, () => h(Content, { 'data-menu-content': '' }, () => h(List, null, () => items.map(({ id }) =>
-            h(ContextMenuItem, { 'data-menu-probe': id, value: id, as: 'button', type: 'button' }, () => id))))),
+          }, editable ? undefined : () => 'Actions'),
+          h(HostPortal, { to: target.value }, () => h(Content, { 'data-menu-content': '' }, body)),
         ]), spacer(),
       ]), spacer()]),
       h('input', { 'data-menu-probe': 'after' }),
     ]) })
     app.onUnmount(() => { for (const element of targets) element.remove() })
     app.mount(host); await settle()
+  },
+  // A combobox list placed at the caret of a field narrower than its text.
+  async caretCombobox() {
+    reset()
+    app = createApp({ render: () => h('div', { style: { padding: '40px' } }, h(ComboboxRoot, {
+      items: [{ id: 'first', label: 'first' }], label: 'Caret', anchorTo: 'caret', align: 'start', avoidCollisions: false,
+    }, () => [
+      h(ComboboxInput, { id: 'caret-input', style: { width: '160px', font: '16px monospace' } }),
+      h(HostPortal, null, () => h(ComboboxContent, { id: 'caret-content' }, () => h(ComboboxItem, { value: 'first' }, () => 'first'))),
+    ])) })
+    app.mount(host); await settle()
+  },
+  caretState() {
+    const input = document.getElementById('caret-input'), content = document.getElementById('caret-content')
+    const field = input.getBoundingClientRect(), popup = content.getBoundingClientRect()
+    return {
+      visible: !content.hidden && getComputedStyle(content).visibility === 'visible',
+      scrolled: input.scrollLeft > 0, left: popup.left - field.left, width: field.width, below: popup.top >= field.top,
+    }
   },
   async toast() {
     reset()

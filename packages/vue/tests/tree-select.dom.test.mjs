@@ -76,7 +76,7 @@ test('TreeSelect SSR projects initial hierarchy and selected form IDs without ru
   const template = document.createElement('template'); template.innerHTML = html
   const input = template.content.querySelector('input'), popup = template.content.querySelector('[data-part="content"]'), select = template.content.querySelector('select')
   assert.equal(input.getAttribute('role'), 'combobox'); assert.equal(input.getAttribute('aria-haspopup'), 'tree'); assert.equal(input.getAttribute('name'), null)
-  assert.equal(input.getAttribute('aria-controls'), popup.id); assert.equal(popup.getAttribute('role'), 'tree')
+  assert.equal(input.getAttribute('aria-controls'), null, 'a reference waits for the mounted popup'); assert.ok(popup.id); assert.equal(popup.getAttribute('role'), 'tree')
   assert.equal(input.getAttribute('aria-activedescendant'), template.content.querySelector('[data-sectile-tree-select-item="a"]').id)
   assert.equal(template.content.querySelector('[data-sectile-tree-select-item="a"]').getAttribute('aria-selected'), 'true')
   assert.equal(select.name, 'delivery'); assert.equal(select.querySelector('option[value="a"]').hasAttribute('selected'), true); assert.equal(searched, 0)
@@ -211,17 +211,17 @@ test('TreeSelect KeepAlive and Host release Native work without restarting its a
   try {
     mounted = mount(() => h(HostProvider, { active: active.value }, () => h(KeepAlive, null, { default: () => visible.value ? h(Root, { nodes, defaultQuery: 'delivery', position: false,
       onSearch: request => requests.push(request) }, { default: parts }) : null })))
-    await drain(); assert.equal(count(), 11); assert.equal(requests.length, 1)
+    await drain(); const bound = count(); assert.ok(bound > 0); assert.equal(requests.length, 1)
     active.value = false; await drain(); assert.equal(count(), 0)
-    active.value = true; await drain(); assert.equal(count(), 11); assert.equal(requests.length, 1)
+    active.value = true; await drain(); assert.equal(count(), bound); assert.equal(requests.length, 1)
     visible.value = false; await drain(); assert.equal(count(), 0)
-    visible.value = true; await drain(); assert.equal(count(), 11); assert.equal(requests.length, 1)
+    visible.value = true; await drain(); assert.equal(count(), bound); assert.equal(requests.length, 1)
     mounted.close(); mounted = undefined; assert.equal(count(), 0)
   } finally { mounted?.close(); HTMLElement.prototype.addEventListener = add; HTMLElement.prototype.removeEventListener = remove }
 })
-test('TreeSelect closes when Tab moves focus away, and not on other focus moves', async () => {
+test('TreeSelect closes when focus moves away, by Tab or otherwise', async () => {
   const changes = []
-  const mounted = mount(() => [h(Root, { nodes, position: false, onCloseRequest: reason => changes.push(reason) }, { default: parts }),
+  const mounted = mount(() => [h(Root, { nodes, position: false, onOpenChangeRequest: details => { if (!details.open) changes.push(details.reason) } }, { default: parts }),
     h('button', { id: 'after' })])
   try {
     await drain()
@@ -230,10 +230,12 @@ test('TreeSelect closes when Tab moves focus away, and not on other focus moves'
     input.focus(); press(input, 'ArrowDown'); await drain()
     assert.equal(input.getAttribute('aria-expanded'), 'true')
     after.focus(); await drain()
-    assert.equal(input.getAttribute('aria-expanded'), 'true')
-    input.focus(); press(input, 'Tab'); after.focus(); await drain()
     assert.equal(input.getAttribute('aria-expanded'), 'false')
-    assert.deepEqual(changes, ['interact-outside'])
+    input.focus(); press(input, 'ArrowDown'); await drain()
+    assert.equal(input.getAttribute('aria-expanded'), 'true')
+    press(input, 'Tab'); after.focus(); await drain()
+    assert.equal(input.getAttribute('aria-expanded'), 'false')
+    assert.deepEqual(changes, ['focus-leave', 'focus-leave'])
     assert.equal(document.activeElement, after)
   } finally { mounted.close() }
 })

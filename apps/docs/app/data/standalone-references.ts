@@ -370,7 +370,7 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     disabled: note('트리거를 비활성화합니다. 선택지가 빈 배열인 경우에도 비활성화됩니다.', select, 'false'),
     variant: note('선택 버튼의 배경과 테두리 스타일입니다.', 'select-trigger-variant'),
     'content-width': note('목록의 너비를 내용 또는 선택 버튼에 맞춥니다.', 'select-content-width'),
-    portal: note('`true`를 전달하면 기본 포털에 배치합니다. 선택자나 요소를 전달하면 그 대상으로 포털을 설정합니다.', 'select-portal'),
+    portal: note('`false`이면 포털 대상 대신 컴포넌트가 있는 자리에 선택 목록을 렌더링합니다.', 'select-portal', 'true'),
     '#value': note('value와 option을 받아 현재 선택을 표시할 콘텐츠를 지정합니다.', 'select-value'),
     '#option-leading': note('option을 받아 목록 항목 이름 앞에 표시할 장식을 지정합니다.', 'select-item-marker'),
   },

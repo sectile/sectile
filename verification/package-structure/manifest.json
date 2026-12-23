@@ -4803,6 +4803,10 @@
           "role": "overlay-popup",
           "kind": "owner"
         },
+        "src/overlay/popup-editable.ts": {
+          "role": "overlay-popup",
+          "kind": "owner"
+        },
         "src/overlay/popup-menu.ts": {
           "role": "overlay-menu",
           "kind": "owner"

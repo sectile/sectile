@@ -2,7 +2,9 @@
 import { defineComponentHandlers } from '../../component-handlers'
 import { createTextMatcher } from '@sectile/core/text-match'
 import { useFormFieldDefaults } from '@sectile/vue/form-boundary'
+import { HostPortal } from '@sectile/vue/host-provider'
 import {
+  requestOpenChange,
   TreeSelectContent,
   TreeSelectItem,
   TreeSelectRoot,
@@ -20,7 +22,6 @@ import { definedProps, useInputState } from '../shared/control.attributes'
 import type { ControlSize } from '../shared/control.style'
 import { SelectedIcon } from '../shared/icons'
 import { useMessages } from '../shared/opus.messages'
-import { defineRecipe } from '../shared/recipe-variants'
 import { hierarchicalMessages } from './hierarchical.messages'
 import { renderTreeChoiceRows, type LabeledTreeNode } from './tree-choice-rows'
 import { UITreeSelectGroup } from './tree-groups'
@@ -31,8 +32,16 @@ import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
 const TreeSelectPopup = withAnimatedOverlayPart(TreeSelectContent)
 
 defineOptions({ inheritAttrs: false })
-const props = withDefaults(defineProps<Omit<TreeSelectRootProps<ID>, 'nodes' | 'policies' | 'open' | 'disabled' | 'readonly' | 'required'> & ClearableProps & {
+const props = withDefaults(defineProps<Omit<TreeSelectRootProps<ID>, 'nodes' | 'policies' | 'open' | 'disabled' | 'readonly' | 'required'
+  | 'position' | 'avoidCollisions' | 'flip' | 'shift' | 'closeOnEscape' | 'closeOnInteractOutside' | 'closeOnFocusLeave'> & ClearableProps & {
   open?: boolean | undefined
+  position?: boolean | undefined
+  avoidCollisions?: boolean | undefined
+  flip?: boolean | undefined
+  shift?: boolean | undefined
+  closeOnEscape?: boolean | undefined
+  closeOnInteractOutside?: boolean | undefined
+  closeOnFocusLeave?: boolean | undefined
   disabled?: boolean | undefined
   readonly?: boolean | undefined
   required?: boolean | undefined
@@ -42,9 +51,17 @@ const props = withDefaults(defineProps<Omit<TreeSelectRootProps<ID>, 'nodes' | '
   eligible?: (id: NoInfer<ID>) => boolean
   selectable?: (id: NoInfer<ID>, leaf: boolean) => boolean
   closeOnSelect?: boolean | undefined
-  unmountOnExit?: boolean
+  /** Renders the popup outside the containers around the field. */
+  portal?: boolean
 }>(), {
-  position: true,
+  position: undefined,
+  avoidCollisions: undefined,
+  flip: undefined,
+  shift: undefined,
+  closeOnEscape: undefined,
+  closeOnInteractOutside: undefined,
+  closeOnFocusLeave: undefined,
+  portal: true,
   open: undefined,
   disabled: undefined,
   readonly: undefined,
@@ -64,14 +81,10 @@ const selectedLabel = (ids: readonly ID[]) => ids.map(labelFor).join(', ')
 const fieldDefaults = useFormFieldDefaults()
 const messages = useMessages('hierarchical', hierarchicalMessages)
 const { required, editable } = useInputState(props)
-const treeSelectRecipe = defineRecipe({
-  slots: { root: {} },
-  variants: { placement: { anchored: { root: { 'data-opus-tree-select-positioned': 'true' } } } },
-})
 
 const rootProps = computed(() => {
   const { clearable: _clearable, clearLabel: _clearLabel, placeholder: _placeholder, size: _size,
-    unmountOnExit: _unmountOnExit, eligible, selectable, closeOnSelect, ...nativeProps } = props
+    portal: _portal, eligible, selectable, closeOnSelect, ...nativeProps } = props
   return definedProps({
     ...nativeProps,
     policies: definedProps({ eligible, selectable, closeOnSelect }),
@@ -148,14 +161,15 @@ function openFromInput(event: MouseEvent) {
 
   const open = props.open ?? localOpen.value
   if (!open) {
-    updateOpen(true)
+    const inputMethod = event.detail > 0 ? 'pointer' : 'keyboard'
+    if (requestOpenChange(details => emit('openChangeRequest', details), true, { inputMethod, event, trigger: input })) updateOpen(true)
     return
   }
 
   if (event.detail > 0 && input.parentElement?.classList.contains('opus-tree-select-field')) {
     const { left, right, height } = input.getBoundingClientRect()
     const distanceFromEnd = input.matches(':dir(rtl)') ? event.clientX - left : right - event.clientX
-    if (distanceFromEnd < height) updateOpen(false)
+    if (distanceFromEnd < height) tree.value?.requestClose('trigger')
   }
 }
 
@@ -172,7 +186,8 @@ function onSearch(request: TreeSelectSearchRequest) {
 }
 
 const treeHandlers = defineComponentHandlers(TreeSelectRoot, {
-  'update:open': updateOpen, search: onSearch, closeRequest: reason => emit('closeRequest', reason),
+  'update:open': updateOpen, search: onSearch,
+  openChangeRequest: details => emit('openChangeRequest', details), afterClose: () => emit('afterClose'),
 })
 
 function Rows({ state }: { state: TreeSelectRootSlotProps<ID> }) {
@@ -194,6 +209,7 @@ function Rows({ state }: { state: TreeSelectRootSlotProps<ID> }) {
 defineExpose({
   get element() { return tree.value?.element ?? null },
   focus: (options) => tree.value?.focus(options),
+  requestClose: (reason) => tree.value?.requestClose(reason),
   resolveSearch: (request, matches) => tree.value?.resolveSearch(request, matches) ?? false,
 } satisfies TreeSelectExpose<ID>)
 </script>
@@ -201,13 +217,12 @@ defineExpose({
 <template>
   <TreeSelectRoot
     ref="tree"
-    v-bind="{ ...rootAttrs($attrs), ...rootProps, ...treeSelectRecipe({ placement: props.position ? 'anchored' : undefined }).root, ...treeHandlers }"
+    v-bind="{ ...rootAttrs($attrs), ...rootProps, ...treeHandlers }"
     v-slot="state"
     :model-value="selection.value.value"
     :selected-label="props.selectedLabel ?? selectedLabel"
     :query="search.value.value"
     :open="props.open ?? localOpen"
-    :position="false"
     @update:model-value="selection.set"
     @update:expanded-values="emit('update:expandedValues', $event)"
     @update:highlighted-value="emit('update:highlightedValue', $event)"
@@ -222,12 +237,14 @@ defineExpose({
         :placeholder="props.placeholder ?? messages.searchOrSelect"
         :selected="state.value.length > 0"
       />
-      <TreeSelectPopup :unmount-on-exit="props.unmountOnExit" :content-open="state.open">
-        <Rows v-if="state.getChildren(null).length" :state="state" />
-        <div v-else-if="!state.pending && (state.query || $slots['empty'])" role="status">
-          <slot name="empty" :query="state.query"><p>{{ messages.noResults }}</p></slot>
-        </div>
-      </TreeSelectPopup>
+      <HostPortal :disabled="!props.portal">
+        <TreeSelectPopup>
+          <Rows v-if="state.getChildren(null).length" :state="state" />
+          <div v-else-if="!state.pending && (state.query || $slots['empty'])" role="status">
+            <slot name="empty" :query="state.query"><p>{{ messages.noResults }}</p></slot>
+          </div>
+        </TreeSelectPopup>
+      </HostPortal>
     </template>
   </TreeSelectRoot>
 </template>

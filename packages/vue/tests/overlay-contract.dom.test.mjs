@@ -8,7 +8,8 @@ Object.assign(globalThis, {
   window: browserWindow, document: browserWindow.document, Node: browserWindow.Node,
   Element: browserWindow.Element, HTMLElement: browserWindow.HTMLElement,
   HTMLButtonElement: browserWindow.HTMLButtonElement, HTMLInputElement: browserWindow.HTMLInputElement,
-  SVGElement: browserWindow.SVGElement,
+  HTMLSelectElement: browserWindow.HTMLSelectElement, HTMLTextAreaElement: browserWindow.HTMLTextAreaElement,
+  HTMLFormElement: browserWindow.HTMLFormElement, SVGElement: browserWindow.SVGElement,
   Event: browserWindow.Event, MutationObserver: browserWindow.MutationObserver,
   getComputedStyle: browserWindow.getComputedStyle.bind(browserWindow),
 })
@@ -57,6 +58,23 @@ families.push({
   Root: cascades.CascadeSelectRoot, Trigger: cascades.CascadeSelectTrigger, Content: cascades.CascadeSelectContent,
   body: () => h(cascades.CascadeSelectColumn, { depth: 0 }, { default: ({ items }) => items.map((value) => h(cascades.CascadeSelectItem, { value, 'data-probe': value }, { default: () => value })) }),
   open: press, close: (view) => { view.probe('first').click() }, closeReason: 'select',
+})
+const combos = await import('../.verification-dist/combobox.js')
+const trees = await import('../.verification-dist/tree-select.js')
+// The text input is what these open from.
+const editable = {
+  placement: 'anchored', trigger: 'input', closeReason: 'select',
+  open: (view) => { view.part('input').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true })) },
+  close: (view) => { view.probe('first').click() },
+}
+families.push({
+  ...editable, scope: 'combobox', haspopup: null, props: { items: ['first', 'last'].map((id) => ({ id, label: id })), label: 'Choice' },
+  Root: combos.ComboboxRoot, Trigger: combos.ComboboxInput, Content: combos.ComboboxContent,
+  body: () => ['first', 'last'].map((value) => h(combos.ComboboxItem, { value, 'data-probe': value }, { default: () => value })),
+}, {
+  ...editable, scope: 'tree-select', haspopup: 'tree', props: { nodes: ['first', 'last'].map((id) => ({ id, parentID: null })), label: 'Choice' },
+  Root: trees.TreeSelectRoot, Trigger: trees.TreeSelectInput, Content: trees.TreeSelectContent,
+  body: () => ['first', 'last'].map((value) => h(trees.TreeSelectItem, { value, 'data-probe': value }, { default: () => value })),
 })
 const dialogs = families.filter((family) => family.Portal !== undefined)
 
@@ -140,6 +158,8 @@ for (const family of dialogs) {
 
 for (const family of families) {
   const { Root, Trigger, Content, Title, Description, props } = family
+  const triggerOf = (view) => view.part(family.trigger ?? 'trigger')
+  const expanded = (view) => triggerOf(view).getAttribute('aria-expanded')
 
   test(`${family.scope}: a request precedes the update and afterClose, and can be refused`, async () => {
     for (const unmountOnExit of [false, true]) {
@@ -151,7 +171,7 @@ for (const family of families) {
       state.refuse = true
       family.open(view)
       await settle()
-      assert.equal(view.part('trigger').dataset.state, 'closed')
+      assert.equal(expanded(view), 'false')
       assert.equal(events.length, 1)
       assert.match(events[0], /^request:true:/u)
 
@@ -159,7 +179,7 @@ for (const family of families) {
       events.length = 0
       family.open(view)
       await settle()
-      assert.equal(view.part('trigger').dataset.state, 'open')
+      assert.equal(expanded(view), 'true')
       assert.deepEqual(events.map((event) => event.split(':', 2).join(':')), ['request:true', 'update:true'])
 
       // An alert dialog keeps Escape too; only its outside presses are ignored.
@@ -168,7 +188,7 @@ for (const family of families) {
       view.part('content').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
       await settle()
       assert.deepEqual(events, ['request:false:escape'])
-      assert.equal(view.part('trigger').dataset.state, 'open')
+      assert.equal(expanded(view), 'true')
       state.refuse = false
 
       events.length = 0
@@ -187,11 +207,11 @@ for (const family of families) {
     }))
     family.open(view)
     await settle()
-    assert.equal(view.part('trigger').dataset.state, 'closed')
+    assert.equal(expanded(view), 'false')
     assert.deepEqual(events.map((event) => event.split(':', 2).join(':')), ['request:true', 'update:true'])
     open.value = true
     await settle()
-    assert.equal(view.part('trigger').dataset.state, 'open')
+    assert.equal(expanded(view), 'true')
     view.dispose()
   })
 
@@ -208,7 +228,7 @@ for (const family of families) {
         ] }),
       ],
     }))
-    const trigger = view.part('trigger')
+    const trigger = triggerOf(view)
     assert.equal(trigger.getAttribute('aria-controls'), null, 'closed content is not mounted')
     assert.equal(trigger.getAttribute('aria-expanded'), 'false')
     assert.equal(trigger.getAttribute('aria-haspopup'), family.haspopup)

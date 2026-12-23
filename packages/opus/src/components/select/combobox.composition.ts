@@ -1,10 +1,12 @@
 import { SelectedIcon } from '../shared/icons'
 import { provideFormControlReset } from '@sectile/vue/form-boundary'
 import {
-  ComboboxContent, ComboboxEditor, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxResults, ComboboxRoot,
-  type ComboboxItemSlotProps, type ComboboxResultsSlotProps, type ComboboxRootProps, type ComboboxRootSlotProps,
+  ComboboxContent, ComboboxEditor, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxResults, ComboboxRoot, requestOpenChange,
+  type ComboboxItemSlotProps, type ComboboxResultsSlotProps, type ComboboxRootExpose, type ComboboxRootProps, type ComboboxRootSlotProps,
+  type PopupOpenChangeRequestDetails,
 } from '@sectile/vue/combobox'
-import { computed, defineComponent, h, type Component, type PropType, type SlotsType, type VNodeChild } from 'vue'
+import { HostPortal } from '@sectile/vue/host-provider'
+import { computed, defineComponent, h, shallowRef, type Component, type PropType, type SlotsType, type VNodeChild } from 'vue'
 import { createSearchMatch } from '../../utils/search-text'
 import { useFieldClear } from '../clear/clearable'
 import { withClearableControl } from '../clear/clearable.composition'
@@ -24,7 +26,7 @@ const Suggestions = withAnimatedOverlayPart(ComboboxContent)
 type Instance = InstanceType<typeof ComboboxRoot>
 type ComboboxOption = Pick<SelectionOption, 'value' | 'label' | 'icon'>
 type ComboboxMatches = boolean | NonNullable<NonNullable<ComboboxRootProps['policies']>['matches']>
-type DefaultProps = { id?: string; name?: string; form?: string; required?: boolean; placeholder?: string; emptyLabel?: string; size?: ControlSize; matches?: ComboboxMatches; unmountOnExit?: boolean }
+type DefaultProps = { id?: string; name?: string; form?: string; required?: boolean; placeholder?: string; emptyLabel?: string; size?: ControlSize; matches?: ComboboxMatches; portal?: boolean }
 type ComboboxSlots = { editor?(state: { size: ControlSize }): VNodeChild }
 type ComboboxWithDefaults = new () => Omit<Instance, '$props' | '$slots'> & {
   $props: Omit<Instance['$props'], 'items' | 'asChild'>
@@ -44,11 +46,15 @@ export const ComboboxComposition = defineComponent({
     policies: Object as PropType<ComboboxRootProps['policies']>,
     open: { type: Boolean, default: undefined },
     defaultOpen: Boolean,
-    unmountOnExit: Boolean,
+    inline: Boolean,
+    portal: { type: Boolean, default: true },
   },
-  emits: { 'update:open': (_open: boolean) => true },
+  emits: { 'update:open': (_open: boolean) => true, openChangeRequest: (_details: PopupOpenChangeRequestDetails) => true },
   slots: Object as SlotsType<ComboboxSlots>,
-  setup(props, { attrs, emit, slots }) {
+  setup(props, { attrs, emit, expose, slots }) {
+    const rootRef = shallowRef<ComboboxRootExpose | null>(null)
+    expose({ requestClose: (reason) => { rootRef.value?.requestClose(reason) } } satisfies ComboboxRootExpose)
+    const askToOpen = (details: PopupOpenChangeRequestDetails) => emit('openChangeRequest', details)
     const messages = useMessages('select', selectMessages)
     const optionsByValue = computed(() => new Map(props.options.map(option => [option.value, option])))
     const items = computed(() => props.options.map(({ value, label }) => ({ id: value, label })))
@@ -79,24 +85,30 @@ export const ComboboxComposition = defineComponent({
       // The root's highlight event reaches the author unchanged.
       return h(root, {
         ...attrs,
+        ref: rootRef,
         modelValue: props.modelValue,
         policies: policies.value,
         open: popup.value.value,
         'onUpdate:open': popup.set,
+        onOpenChangeRequest: askToOpen,
         asChild: false,
+        inline: props.inline,
         items: items.value,
       }, {
         default: (state: ComboboxRootSlotProps) => {
           const editorAttrs = {
             ...sizeAttrs,
             onClick(event: MouseEvent) {
-              if (!event.defaultPrevented && !state.disabled && !state.open) popup.set(true)
+              if (event.defaultPrevented || state.disabled || state.open) return
+              const trigger = event.currentTarget instanceof HTMLElement ? event.currentTarget : undefined
+              if (requestOpenChange(askToOpen, true, { inputMethod: event.detail > 0 ? 'pointer' : 'keyboard', event, trigger })) popup.set(true)
             },
           }
           return [
             slots.editor ? h(CustomEditor, editorAttrs, () => slots.editor?.({ size: props.size }))
               : h(SearchInput, { ...input, ...editorAttrs, placeholder: props.placeholder ?? messages.value.searchPlaceholder }),
-            h(Suggestions, { unmountOnExit: props.unmountOnExit, contentOpen: state.open }, () => [
+            // An inline list is part of the content around it.
+            h(HostPortal, props.portal && !props.inline ? null : { disabled: true }, () => h(Suggestions, null, () => [
               h(ComboboxResults, null, {
                 default: ({ items }: ComboboxResultsSlotProps) => items.map(({ id, label }) => {
                   const icon = optionsByValue.value.get(id)?.icon
@@ -110,7 +122,7 @@ export const ComboboxComposition = defineComponent({
                 }),
               }),
               h(ComboboxEmpty, null, () => props.emptyLabel ?? messages.value.empty),
-            ]),
+            ])),
           ]
         },
       })

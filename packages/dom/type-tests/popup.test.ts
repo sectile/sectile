@@ -1,11 +1,10 @@
 import type { DialogConnection, DialogOptions } from '@sectile/dom/dialog'
-import type { ComboboxOptions, ComboboxPresentation, ComboboxConstructionErrorCode } from '@sectile/dom/combobox'
-const inlineComboboxMode: ComboboxPresentation = 'inline'
-const invalidPresentationCode: ComboboxConstructionErrorCode = 'dom.combobox-presentation'; void invalidPresentationCode
-const inlineComboboxOptions: ComboboxOptions<'open'> = { input: document.createElement('input'), popup: document.createElement('div'), items: [{ id: 'open', label: 'Open' }], presentation: inlineComboboxMode, policies: { eligible: id => id === 'open' } }
-// @ts-expect-error Native presentation is a closed host choice.
-const invalidComboboxMode: ComboboxPresentation = 'floating'
-void [inlineComboboxOptions, invalidComboboxMode]
+import type { ComboboxOptions, ComboboxAnchorTo, ComboboxConstructionErrorCode } from '@sectile/dom/combobox'
+const invalidAnchorCode: ComboboxConstructionErrorCode = 'dom.combobox-anchor-to'; void invalidAnchorCode
+const inlineComboboxOptions: ComboboxOptions<'open'> = { input: document.createElement('input'), popup: document.createElement('div'), items: [{ id: 'open', label: 'Open' }], inline: true, policies: { eligible: id => id === 'open' } }
+// @ts-expect-error What a combobox popup is placed against is a closed choice.
+const invalidComboboxAnchor: ComboboxAnchorTo = 'cursor'
+void [inlineComboboxOptions, invalidComboboxAnchor]
 import type { MenuModel } from '@sectile/core/menu'
 import type { MenuOptions, MenuConstructionErrorCode, MenuConnection } from '@sectile/dom/menu'
 import type { MenuButtonOptions } from '@sectile/dom/menu-button'
@@ -247,7 +246,7 @@ transferPopup.syncDismissal({ closeOnEscape: false })
 const hostedOptions: readonly [DialogOptions['layerHost'], AlertDialogOptions['layerHost'], DrawerOptions['layerHost'], PopoverOptions['layerHost'], TooltipOptions['layerHost']] = [host, host, host, host, host]
 type ChoiceHosts = readonly [import('@sectile/dom/select').SelectOptions<'a'>['layerHost'], ComboboxOptions<'a'>['layerHost'], import('@sectile/dom/cascade-select').CascadeSelectOptions<'a'>['layerHost']]
 const hostedChoices: ChoiceHosts = [host, host, host]
-const inactiveChoices: ChoiceHosts = [undefined, null, undefined]
+const inactiveChoices: ChoiceHosts = [undefined, undefined, undefined]
 // @ts-expect-error Hosted choice connections require a real host, not a CSS selector.
 const invalidChoiceHost: ChoiceHosts = ['#host', host, host]
 void [hostedChoices, inactiveChoices, invalidChoiceHost]

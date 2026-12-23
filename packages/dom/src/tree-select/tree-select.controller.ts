@@ -8,7 +8,8 @@ import { applyTreeSelectEvent, reconcileTreeSelectState, synchronizeTreeSelectSt
   type TreeSelectState, type TreeSelectEvent, type TreeSelectCommand, type TreeSelectPolicies, type TreeSelectControlledParts,
   type TreeSelectSearchRequest, type TreeSelectSyncInput } from '@sectile/core/tree-select'
 import { createDisabledItems } from '../choice/disabled-items.js'
-import { OpenChangeCause, type LayerCloseReason,type PopupOpenChangeHandler } from '../overlay/open-change.js'
+import { ChoiceOpenState, type ChoiceControllerLink } from '../choice/choice-popup.js'
+import type { LayerCloseReason, PopupOpenChangeHandler, PopupOpenChangeRequestHandler } from '../overlay/open-change.js'
 import type { KeyboardInput } from '../tree-view.js'
 
 export type { TreeSelectPolicies, TreeSelectSearchRequest } from '@sectile/core/tree-select'
@@ -25,6 +26,8 @@ export interface TreeSelectControllerOptions<ID extends StableID = StableID> ext
   readonly onValueChange?: (value: readonly NoInfer<ID>[]) => void
   readonly onExpandedValuesChange?: (value: readonly NoInfer<ID>[]) => void
   readonly onHighlightedValueChange?: (value: NoInfer<ID> | null) => void
+  /** Asked before an input opens or closes the popup; `cancel` keeps it. A typed query and a chosen value stand. */
+  readonly onOpenChangeRequest?: PopupOpenChangeRequestHandler
   readonly onOpenChange?: PopupOpenChangeHandler; readonly onQueryChange?: (query: string) => void
   readonly onSearch?: (request: TreeSelectSearchRequest) => void
   readonly onEffect?: (effect: TreeSelectPresentationEffect<NoInfer<ID>>) => void
@@ -54,9 +57,9 @@ interface Hooks<ID extends StableID> {
   cursor: TreeSelectControllerOptions<ID>['onHighlightedValueChange']; open: TreeSelectControllerOptions<ID>['onOpenChange']
   query: TreeSelectControllerOptions<ID>['onQueryChange']; search: TreeSelectControllerOptions<ID>['onSearch']
   effect: TreeSelectControllerOptions<ID>['onEffect']; update: TreeSelectControllerOptions<ID>['onUpdate']
+  request: TreeSelectControllerOptions<ID>['onOpenChangeRequest']
 }
 interface Scope<ID extends StableID> {
-  readonly cause: OpenChangeCause
   retired: boolean; admitting: boolean; interaction: InteractionState; hooks: Hooks<ID> | undefined; policies: TreeSelectPolicies<ID> | undefined
   disabled: ReadonlySet<ID> | undefined; complete: ((effects: readonly TreeSelectEffect<ID>[]) => void) | undefined
 }
@@ -84,29 +87,37 @@ export function createTreeSelectController<ID extends StableID>(options: TreeSel
     open: options.open ?? options.defaultOpen ?? false, query: options.query ?? options.defaultQuery ?? '', ...(results?.ok ? { results: results.value } : {}) })
   const flags = { selection: options.value !== undefined, expansion: options.expandedValues !== undefined, cursor: options.highlightedValue !== undefined,
     open: options.open !== undefined, query: options.query !== undefined }
-  const scope: Scope<ID> = { cause: new OpenChangeCause(), retired: false, admitting: false, interaction: Object.freeze({ disabled: options.disabled ?? false, readOnly: options.readOnly ?? false }),
+  const scope: Scope<ID> = { retired: false, admitting: false, interaction: Object.freeze({ disabled: options.disabled ?? false, readOnly: options.readOnly ?? false }),
     hooks: { value: options.onValueChange, expansion: options.onExpandedValuesChange, cursor: options.onHighlightedValueChange,
-      open: options.onOpenChange, query: options.onQueryChange, search: options.onSearch, effect: options.onEffect, update: options.onUpdate },
+      open: options.onOpenChange, query: options.onQueryChange, search: options.onSearch, effect: options.onEffect, update: options.onUpdate, request: options.onOpenChangeRequest },
     policies: { ...(eligible === undefined ? {} : { eligible }), ...(selectable === undefined ? {} : { selectable }),
       ...(closeOnSelect === undefined ? {} : { closeOnSelect }) }, disabled: disabled.value, complete: undefined }
-  const runtime = createRuntime(tree, initial, flags, scope)
+  const link = createLink(scope)
+  const runtime = createRuntime(tree, initial, { flags, scope, link })
   if (!runtime.ok) return runtime
-  const controller = new DOMTreeSelectController(tree, runtime.value, flags, scope)
-  treeSelectCauses.set(controller, scope.cause)
+  const controller = new DOMTreeSelectController(tree, { runtime: runtime.value, flags, scope, link })
+  treeSelectLinks.set(controller, link)
   return { ok: true, value: controller }
 }
 
-const treeSelectCauses = new WeakMap<TreeSelectController<StableID>, OpenChangeCause>()
-/** Cause of a controller this module created, so a connection reports the input it translates into one. */
-export function getTreeSelectOpenChangeCause(controller: TreeSelectController<StableID>): OpenChangeCause | undefined {
-  return treeSelectCauses.get(controller)
+/** Separate closure environment, like the runtime's: a held connection borrows the retireable hooks only. */
+function createLink<ID extends StableID>(scope: Scope<ID>): ChoiceControllerLink {
+  return { popup: new ChoiceOpenState(undefined, details => { scope.hooks?.request?.(details) }), surface: undefined }
+}
+
+const treeSelectLinks = new WeakMap<TreeSelectController<StableID>, ChoiceControllerLink>()
+/** Link of a controller this module created, so a connection reports the input it translates into one. */
+export function getTreeSelectLink(controller: TreeSelectController<StableID>): ChoiceControllerLink | undefined {
+  return treeSelectLinks.get(controller)
 }
 
 function treeSelectCloseReason<ID extends StableID>(event: TreeSelectEvent<ID>): LayerCloseReason | undefined {
   return event === 'select' || (typeof event === 'object' && event.type === 'select') ? 'select' : undefined
 }
+interface ControllerContext<ID extends StableID> { readonly flags: TreeSelectControlledParts; readonly scope: Scope<ID>; readonly link: ChoiceControllerLink }
 /** Separate closure environment: runtime callbacks borrow the retireable scope, never construction options. */
-function createRuntime<ID extends StableID>(tree: Tree<ID>, initial: Result<TreeSelectState<ID>>, flags: TreeSelectControlledParts, scope: Scope<ID>): Result<Runtime<ID>> {
+function createRuntime<ID extends StableID>(tree: Tree<ID>, initial: Result<TreeSelectState<ID>>, { flags, scope, link }: ControllerContext<ID>): Result<Runtime<ID>> {
+  const { popup } = link
   const eligible = (id: ID): boolean => !scope.disabled?.has(id) && (scope.policies?.eligible?.(id) ?? true)
   return createSemanticController<TreeSelectState<ID>, TreeSelectEvent<ID>, TreeSelectCommand<ID>, TreeSelectEffect<ID>>({
     initial, interaction: scope.interaction,
@@ -115,26 +126,34 @@ function createRuntime<ID extends StableID>(tree: Tree<ID>, initial: Result<Tree
       const result = applyTreeSelectEvent(tree, state, event, { ...scope.policies, eligible })
       return scope.retired ? { ok: false, error: { class: 'transition-rejection', code: 'interaction-disabled', message: 'TreeSelect controller was disposed during input admission.' } } : result
     },
-    reconcile: (previous, proposed) => reconcileTreeSelectState(tree, previous, proposed, flags),
+    reconcile: (previous, proposed) => admitLayer(link, reconcileTreeSelectState(tree, previous, proposed, popup.held ? { ...flags, open: true } : flags)),
     toEffect: command => command.type === 'focus' ? { type: 'focus-element', id: command.id } : command,
     notify: [
       () => { scope.admitting = false },
       (before, after) => { if (!sameStableIDOrder(before.selection.selected, after.selection.selected)) scope.hooks?.value?.(after.selection.selected) },
       (before, after) => { if (!sameStableIDOrder(before.expansion.ids, after.expansion.ids)) scope.hooks?.expansion?.(after.expansion.ids) },
       (before, after) => { if (before.view.cursor.current !== after.view.cursor.current) scope.hooks?.cursor?.(after.view.cursor.current) },
-      (before, after) => { if (before.open !== after.open) scope.hooks?.open?.(after.open, scope.cause.details(after.open)) },
+      (before, after) => { if (before.open !== after.open && !popup.held) scope.hooks?.open?.(after.open, popup.cause.details(after.open)) },
       (before, after) => { if (before.request.query !== after.request.query) scope.hooks?.query?.(after.request.query) },
     ], complete: effects => scope.complete?.(effects),
   })
 }
 
+/** Layer capacity is checked before the state that needs the layer is accepted. */
+function admitLayer<ID extends StableID>(link: ChoiceControllerLink, state: Result<TreeSelectState<ID>>): Result<TreeSelectState<ID>> {
+  if (!state.ok) return state
+  const admitted = link.surface?.admit(state.value.open)
+  return admitted === undefined || admitted.ok ? state : admitted
+}
+
 class DOMTreeSelectController<ID extends StableID> implements TreeSelectController<ID> {
   public readonly tree: Tree<ID>
   readonly #runtime: Runtime<ID>; readonly #flags: TreeSelectControlledParts; readonly #scope: Scope<ID>
+  readonly #link: ChoiceControllerLink
   #frame: EffectFrame<ID> | undefined
   #deliveredSearch: TreeSelectSearchRequest | undefined
-  public constructor(tree: Tree<ID>, runtime: Runtime<ID>, flags: TreeSelectControlledParts, scope: Scope<ID>) {
-    this.tree = tree; this.#runtime = runtime; this.#flags = flags; this.#scope = scope
+  public constructor(tree: Tree<ID>, { runtime, flags, scope, link }: ControllerContext<ID> & { readonly runtime: Runtime<ID> }) {
+    this.tree = tree; this.#runtime = runtime; this.#flags = flags; this.#scope = scope; this.#link = link
     scope.complete = effects => { if (this.#frame) this.#finish(effects, this.#frame) }
   }
   public getSnapshot(): RevisionSnapshot<TreeSelectState<ID>> { return this.#runtime.getSnapshot() }
@@ -156,17 +175,49 @@ class DOMTreeSelectController<ID extends StableID> implements TreeSelectControll
     if (this.#scope.admitting) return rejectRevisionInput(this.getSnapshot(), this.#busy().error)
     const event = toTreeSelectEvent<ID>(input)
     return event === null ? this.#runtime.reject('unsupported-dom-key', 'DOM keyboard input does not map to a TreeSelect event.')
-      : this.#scope.cause.run('keyboard', input.key === 'Escape' ? 'escape' : undefined, () => this.handleEvent(event, expectedRevision))
+      : this.#link.popup.cause.run('keyboard', input.key === 'Escape' ? 'escape' : undefined, () => this.handleEvent(event, expectedRevision))
   }
   public handleEvent(event: TreeSelectEvent<ID>, expectedRevision = this.getSnapshot().revision): RevisionResult<TreeSelectState<ID>, TreeSelectEffect<ID>> {
     if (this.#scope.retired) return rejectRevisionInput(this.getSnapshot(), this.#retired().error)
     if (this.#scope.admitting) return rejectRevisionInput(this.getSnapshot(), this.#busy().error)
+    const { popup } = this.#link
+    return popup.cause.run(undefined, treeSelectCloseReason(event), () => {
+      const open = expectedRevision === this.getSnapshot().revision ? this.#nextOpen(event) : undefined
+      if (open === undefined) return this.#handle(event, expectedRevision)
+      let result: RevisionResult<TreeSelectState<ID>, TreeSelectEffect<ID>> | undefined
+      popup.change({
+        revision: () => this.getSnapshot().revision,
+        getActive: () => this.getActive() && this.#link.surface?.getActive() !== false,
+      }, open, {
+        cause: undefined,
+        apply: () => { result = this.#handle(event, expectedRevision); return result.ok },
+        // A typed query and a chosen value stand on their own.
+        keepsRefused: treeSelectCloseReason(event) !== undefined || (typeof event === 'object' && event.type === 'query'),
+      })
+      return result ?? this.#runtime.reject('interaction-disabled', 'The change of the open state was refused.')
+    })
+  }
+  #handle(event: TreeSelectEvent<ID>, expectedRevision: number): RevisionResult<TreeSelectState<ID>, TreeSelectEffect<ID>> {
     const previous = this.#frame, frame: EffectFrame<ID> = { revision: this.getSnapshot().revision + 1, effects: [] }; this.#frame = frame
     this.#scope.admitting = true
     try {
-      const result = this.#scope.cause.run(undefined, treeSelectCloseReason(event), () => this.#runtime.handle(event, expectedRevision))
+      const result = this.#runtime.handle(event, expectedRevision)
       return result.ok ? Object.freeze({ ...result, commands: Object.freeze(frame.effects) }) : result
     } finally { this.#scope.admitting = false; this.#frame = previous }
+  }
+  /** The open state an accepted event would change to; undefined when it changes nothing or is rejected. */
+  #nextOpen(event: TreeSelectEvent<ID>): boolean | undefined {
+    const scope = this.#scope, { state } = this.getSnapshot()
+    const type = typeof event === 'object' && event !== null ? event.type : event
+    const selecting = type === 'select'
+    // While open, only these can close it; while closed, results and clearing never open it.
+    if ((state.open ? type !== 'close' && type !== 'toggle' && !selecting : type === 'results' || type === 'clear' || type === 'close' || selecting)
+      || (scope.interaction.disabled && type !== 'close') || (scope.interaction.readOnly && (selecting || type === 'query'))) return undefined
+    scope.admitting = true
+    try {
+      const preview = applyTreeSelectEvent(this.tree, state, event, { ...scope.policies, eligible: id => this.isDisabled(id) === false })
+      return preview.ok && preview.value.state.open !== state.open ? preview.value.state.open : undefined
+    } finally { scope.admitting = false }
   }
   public resolveSearch(request: TreeSelectSearchRequest, matches: readonly ID[], expectedRevision?: number): RevisionResult<TreeSelectState<ID>, TreeSelectEffect<ID>> {
     return this.handleEvent({ type: 'results', request, results: matches }, expectedRevision)
@@ -205,7 +256,7 @@ class DOMTreeSelectController<ID extends StableID> implements TreeSelectControll
     }, { ...this.#scope.policies, eligible: id => this.isDisabled(id) === false })
     if (!update.ok) return update
     if (this.#scope.retired) return this.#retired()
-    const result = this.#runtime.replace({ ok: true, value: update.value.state })
+    const result = this.#runtime.replace(admitLayer(this.#link, { ok: true, value: update.value.state }))
     return result.ok ? { ok: true, value: { snapshot: result.value, effects: update.value.commands } } : result
   }
   public dispose(): void {

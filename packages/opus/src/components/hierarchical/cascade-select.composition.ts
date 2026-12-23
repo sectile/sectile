@@ -7,6 +7,7 @@ import {
   CascadeSelectItemIndicator, CascadeSelectRoot, CascadeSelectValue, type CascadeSelectRootExpose, type CascadeSelectRootSlotProps,
 } from '@sectile/vue/cascade-select'
 import { provideFormControlReset } from '@sectile/vue/form-boundary'
+import { HostPortal } from '@sectile/vue/host-provider'
 import { defineComponent, h, shallowRef, useId, type Component } from 'vue'
 import { omitComponentListeners } from '../../component.events'
 import UIFieldClear from '../clear/UIFieldClear.vue'
@@ -69,7 +70,7 @@ export const CascadeSelectComposition = defineComponent({
   name: 'UICascadeSelect',
   inheritAttrs: false,
   __sectileFormLabelMode: 'labelledby',
-  props: { inline: Boolean, size: controlSizeProp, unmountOnExit: Boolean },
+  props: { inline: Boolean, size: controlSizeProp, unmountOnExit: Boolean, portal: { type: Boolean, default: true } },
   setup(props, { attrs, expose }) {
     const root = shallowRef<CascadeSelectRootExpose | null>(null)
     expose({ requestClose: (reason) => { root.value?.requestClose(reason) } } satisfies CascadeSelectRootExpose)
@@ -121,9 +122,10 @@ export const CascadeSelectComposition = defineComponent({
               label && h('span', { id: labelID, hidden: true }, String(label)),
               h(CascadeSelectValue, { id: valueId, placeholder: (placeholder ?? messages.value.selectItem) as string }),
             ]),
-          h(CascadePopup, null, () => renderCascadeColumns(state, labelFor, labels, nodes, selectParts)),
+          h(HostPortal, props.portal ? null : { disabled: true },
+            () => h(CascadePopup, null, () => renderCascadeColumns(state, labelFor, labels, nodes, selectParts))),
         ],
       })
     }
   },
-}) as unknown as ComposedCascade<typeof CascadeSelectRoot, CascadeOptions & { inline?: boolean; placeholder?: string; unmountOnExit?: boolean }>
+}) as unknown as ComposedCascade<typeof CascadeSelectRoot, CascadeOptions & { inline?: boolean; placeholder?: string; portal?: boolean }>

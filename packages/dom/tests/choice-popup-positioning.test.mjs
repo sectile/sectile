@@ -30,7 +30,7 @@ const cascadeNodes = [
 test('inline Combobox owns neither popup layer nor floating resources and preserves popup position opt-out', () => {
   const fixture = createPopupFixture('input'), before = readPositionSourceRegistryDiagnostics()
   try {
-    const inline = createCombobox({ input: fixture.target, popup: fixture.popup, items: [{ id: 'a', label: 'Alpha' }], presentation: 'inline', defaultOpen: true })
+    const inline = createCombobox({ input: fixture.target, popup: fixture.popup, items: [{ id: 'a', label: 'Alpha' }], inline: true, defaultOpen: true })
     try {
       assert.equal(inline.getLayerOrder(), null); assert.deepEqual(readPositionSourceRegistryDiagnostics(), before)
       assert.equal(fixture.popup.style.position, ''); inline.render(); assert.deepEqual(readPositionSourceRegistryDiagnostics(), before)

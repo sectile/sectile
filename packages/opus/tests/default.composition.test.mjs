@@ -547,18 +547,17 @@ test('stepper labels can describe the next available step without replacing the 
 test('select custom content keeps the built-in trigger and options in the configured portal', async () => {
   const context = {}
   const app = createSSRApp({
-    render: () => h(UISelect, {
+    render: () => h(HostProvider, { portalTarget: '#select-layer' }, () => h(UISelect, {
       options: [{ value: 'review', label: '검토' }, { value: 'pending', label: '대기' }, { value: 'archived', label: '보관', disabled: true }],
       defaultValue: 'review',
       defaultOpen: true,
       label: '상태',
       variant: 'soft',
       contentWidth: 'trigger',
-      portal: '#select-layer',
     }, {
       value: ({ option }) => h('strong', `선택한 상태 ${option.label}`),
       'option-leading': ({ option }) => h('span', { 'data-mark': option.value }),
-    }),
+    })),
   })
   const html = await renderToString(app, context)
   assert.match(html, /data-variant="soft"/)
@@ -619,7 +618,7 @@ test('standalone inputs and selection controls expose their label', async () => 
 test('every control that picks a value takes its choices as options, never items', async () => {
   const { CheckboxGroup, RadioGroup, ToggleGroup } = await import('@sectile/opus')
   const choiceControls = { CheckboxGroup, Combobox: UICombobox, Listbox: UIListbox, RadioGroup, Rating: UIRating, Select: UISelect, ToggleGroup }
-  const common = { label: 'Choice', open: true, defaultOpen: true }
+  const common = { label: 'Choice', open: true, defaultOpen: true, portal: false }
   for (const [name, component] of Object.entries(choiceControls)) {
     const withOptions = await render(component, { ...common, options: [{ value: 'alpha', label: 'Alpha label' }] })
     assert.match(withOptions, name === 'Rating' ? /aria-label="Alpha label"/ : /Alpha label/, `${name} renders its options`)

@@ -8,7 +8,7 @@ const typography = ['direction', 'writing-mode', 'text-orientation', 'font-famil
   'white-space', 'overflow-wrap', 'word-break', 'line-break', 'hyphens'] as const
 const pixels = (value: string): number => Number.parseFloat(value) || 0
 
-/** Read-only viewport geometry; all mirrored text and native Range resources are temporary. */
+/** Read-only viewport geometry, outside the control for a caret scrolled out of it; all mirrored text and native Range resources are temporary. */
 export function measureTextCaretRect(element: HTMLElement): PositionRect | undefined {
   let mirror: HTMLDivElement | undefined
   try {
@@ -59,14 +59,26 @@ export function measureTextCaretRect(element: HTMLElement): PositionRect | undef
     y += input.clientTop + pixels(style.paddingTop) - input.scrollTop
     const width = vertical ? caret.width / mirrorScaleX : 0, height = vertical ? 0 : caret.height / mirrorScaleY
     if (width < 0 || height < 0 || (vertical ? width : height) <= 0) return undefined
-    if (x + width < input.clientLeft || x > input.clientLeft + input.clientWidth
-      || y + height < input.clientTop || y > input.clientTop + input.clientHeight) return undefined
     return Object.freeze({ x: nativeRect.left + x * scaleX, y: nativeRect.top + y * scaleY, width: width * scaleX, height: height * scaleY })
   } catch { return undefined }
   finally { mirror?.remove() }
 }
 
-/** Only the native reference is borrowed, never a Combobox's construction callbacks. */
-export function textCaretAnchor(element: HTMLElement): () => PositionRect | undefined {
-  return () => measureTextCaretRect(element)
+/**
+ * Where to place a popup that follows the caret: the caret held inside its control, which it can be scrolled out of.
+ * While the caret cannot be measured, as for a selected range, it is the last known one, and the whole control before that.
+ * Only the native reference is borrowed, never a Combobox's construction callbacks.
+ */
+export function textCaretAnchor(element: HTMLElement): () => PositionRect {
+  let last: PositionRect | undefined
+  return () => {
+    const { x, y, width, height } = element.getBoundingClientRect(), caret = measureTextCaretRect(element)
+    if (caret !== undefined) last = Object.freeze({ x: caret.x - x, y: caret.y - y, width: caret.width, height: caret.height })
+    if (last === undefined) return Object.freeze({ x, y, width, height })
+    const caretWidth = Math.min(last.width, width), caretHeight = Math.min(last.height, height)
+    return Object.freeze({
+      x: x + Math.min(Math.max(last.x, 0), width - caretWidth), y: y + Math.min(Math.max(last.y, 0), height - caretHeight),
+      width: caretWidth, height: caretHeight,
+    })
+  }
 }

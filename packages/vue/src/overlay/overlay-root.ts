@@ -183,6 +183,7 @@ export interface OverlayContext {
   readonly open: ComputedRef<boolean>
   readonly inline: ComputedRef<boolean>
   readonly presentation: Readonly<ShallowRef<DOMLayerPresentationSnapshot | undefined>>
+  readonly replacing: Readonly<ShallowRef<boolean>>
   readonly inputMethod: Readonly<ShallowRef<PopupInputMethod>>
   readonly disabled: ComputedRef<boolean>
   readonly modal: ComputedRef<boolean>
@@ -230,6 +231,8 @@ export interface OverlayRoot {
    * does; a controlled root keeps its own. A new connection follows.
    */
   resetOpen(open: boolean): void
+  /** What `create` receives, for a family whose control asks and opens while no content is mounted. */
+  readonly openChange: { readonly request: PopupOpenChangeRequestHandler; readonly change: PopupOpenChangeHandler }
   /** Reactive values for the default slot; read it while rendering. */
   slotProps(): Record<string, unknown>
 }
@@ -273,6 +276,12 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
   const announceRequest: PopupOpenChangeRequestHandler = (details) => {
     invocation?.onOpenChangeRequest(details)
     emit('openChangeRequest', details)
+  }
+  const publishOpen: PopupOpenChangeHandler = (next, { inputMethod: method }) => {
+    inputMethod.value = method
+    if (!controlled) localOpen.value = next
+    try { if (!controlled) invocation?.onOpenChange(next) }
+    finally { emit('update:open', next) }
   }
   // A connection asks for itself; without one the root asks and proposes the state.
   const proposeOpen = (next: boolean, cause: PopupEventCause): boolean => {
@@ -396,13 +405,20 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
       break
     }
   }, { flush: 'post' })
+  const replacing = shallowRef(false)
   const connect = (preserveOpenLifecycle = false): void => {
     if (!availability.value) return
+    if (connection.value !== undefined && localOpen.value) replacing.value = true
+    try { replaceConnection(preserveOpenLifecycle) }
+    finally { replacing.value = false }
+  }
+  const replaceConnection = (preserveOpenLifecycle: boolean): void => {
     if (inline.value) { disconnect(); return }
     // Exit paint belongs to the current adapter until both Presence owners release it.
     if (presentation.value?.phase === 'exiting' && !localOpen.value) { reconnectPending = true; return }
     reconnectPending = false
-    if (content.value === undefined) return
+    // Content may also have gone while the root was inactive.
+    if (content.value === undefined) { disconnect(); return }
     const host = layerHost.value
     if (host === null) unwrap(failResult('construction', 'dom.layer-host-unavailable', 'Managed popup layer host is unavailable'))
     const preserveFocusLifecycle = preserveOpenLifecycle && connection.value !== undefined && localOpen.value
@@ -451,12 +467,7 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
       ...(config.hoverIntent && props.hover !== undefined ? { hover: props.hover } : {}),
       retainExit: true,
       onOpenChangeRequest: announceRequest,
-      onOpenChange: (next, { inputMethod: method }) => {
-        inputMethod.value = method
-        if (!controlled) localOpen.value = next
-        try { if (!controlled) invocation?.onOpenChange(next) }
-        finally { emit('update:open', next) }
-      },
+      onOpenChange: publishOpen,
       onUpdate: update,
     })
     if (connection.value === undefined) return
@@ -535,16 +546,24 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
     }
   }
   watch(hostAvailability, (next) => { if (!next) suspend() }, { flush: 'sync' })
-  watch(availability, (next) => {
-    if (destroyed) return
-    // Ancestor eligibility changes after native publication has drained.
-    if (!next) { suspend(); return }
+  const resume = (): void => {
     if (optionsChangedInactive) { optionsChangedInactive = false; connect(true) }
     else if (connection.value) { connection.value.resume(); update() }
     else scheduleConnect()
     active.value = true
     invocation?.onActiveChange?.(connection.value?.getActive() === true)
+  }
+  watch(availability, (next) => {
+    if (destroyed) return
+    // Ancestor eligibility changes after native publication has drained.
+    if (next) resume()
+    else suspend()
   }, { flush: 'post' })
+  if (parentLayer?.replacing) watch(parentLayer.replacing, (next) => {
+    if (destroyed || !localOpen.value || connection.value === undefined) return
+    if (next) suspend()
+    else if (availability.value && !active.value) resume()
+  }, { flush: 'sync' })
   watch(presentation, (snapshot) => {
     if (!reconnectPending) return
     if (snapshot?.phase === 'active' && localOpen.value) { connect(true); return }
@@ -668,7 +687,7 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
   })
   return {
     context: {
-      scope: config.scope, active, open, inline, presentation, inputMethod, disabled, modal, unmountOnExit, label, labelledBy, describedBy, controls, contentID, listID, titleID, descriptionID, side, position, strategy,
+      scope: config.scope, active, open, inline, presentation, replacing, inputMethod, disabled, modal, unmountOnExit, label, labelledBy, describedBy, controls, contentID, listID, titleID, descriptionID, side, position, strategy,
       placement: placementName, registerPresence, registerLabel, registerElement, activateTrigger, deactivateTrigger,
       close: (event) => { requestClose({ inputMethod: popupInputMethod(event), reason: 'close-button', event }) },
       refresh: () => { connection.value?.refresh() },
@@ -676,8 +695,12 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
     requestClose: (reason) => { requestClose({ reason }) },
     proposeOpen: (cause) => !destroyed && connection.value === undefined && !disabled.value && active.value && proposeOpen(true, cause),
     reconnect,
+    openChange: { request: announceRequest, change: publishOpen },
     resetOpen: (next) => {
       if (destroyed) return
+      // The content still plays its exit, and its end still counts as closed.
+      if (presentation.value?.phase === 'exiting' && !(controlled ? localOpen.value : next)) inactiveClosePending = true
+      if (localOpen.value && (controlled || next)) replacing.value = true
       disconnect()
       if (!controlled) localOpen.value = next
       reconnect()
@@ -703,7 +726,7 @@ export function useOverlayContent(root: OverlayContext): OverlayContent {
   const element = shallowRef<HTMLElement>()
   const retainedReopen = shallowRef(0)
   const direction = useHostDirection()
-  provideHostLayerParent({ element, presentation: root.presentation, open: root.open, inline: root.inline, active: root.active })
+  provideHostLayerParent({ element, presentation: root.presentation, replacing: root.replacing, open: root.open, inline: root.inline, active: root.active })
   const visible = computed(() => root.open.value || root.inline.value)
   const present = usePresence(visible, element, () => { retainedReopen.value += 1 }, root.active)
   onBeforeUnmount(root.registerPresence('content', present))

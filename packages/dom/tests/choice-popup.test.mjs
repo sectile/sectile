@@ -3,6 +3,8 @@ import test from 'node:test'
 import { Window } from 'happy-dom'
 import { createCascadeSelect } from '../.verification-dist/cascade-select.js'
 import { createSelect } from '../.verification-dist/select.js'
+import { createCombobox } from '../.verification-dist/combobox.js'
+import { createTreeSelect } from '../.verification-dist/tree-select.js'
 
 const settle = async () => { for (let turn = 0; turn < 4; turn++) await new Promise((resolve) => setTimeout(resolve, 0)) }
 
@@ -17,14 +19,14 @@ function fixture() {
   Object.defineProperties(document.documentElement, {
     clientWidth: { configurable: true, value: 400 }, clientHeight: { configurable: true, value: 400 },
   })
-  document.body.innerHTML = '<div id="root"><button id="trigger">open</button></div><button id="outside">next</button><section id="surface"><div id="list"><div id="a"></div><div id="b"></div></div><button id="beside">help</button></section>'
+  document.body.innerHTML = '<div id="root"><button id="trigger">open</button><input id="input"></div><button id="outside">next</button><section id="surface"><div id="list"><div id="a"></div><div id="b"></div></div><button id="beside">help</button></section>'
   const get = (id) => document.getElementById(id)
   const place = (element, x, y, width = 40, height = 20) => {
     element.getBoundingClientRect = () => ({ x, y, width, height, top: y, left: x, right: x + width, bottom: y + height })
     element.getClientRects = () => [element.getBoundingClientRect()]
     Object.defineProperties(element, { offsetWidth: { configurable: true, value: width }, offsetHeight: { configurable: true, value: height } })
   }
-  for (const id of ['trigger', 'outside', 'surface', 'a', 'b', 'beside']) place(get(id), 100, 100)
+  for (const id of ['trigger', 'input', 'outside', 'surface', 'a', 'b', 'beside']) place(get(id), 100, 100)
   const flush = () => { for (const callback of frames.splice(0)) callback(0) }
   const key = (target, value) => {
     const event = new window.KeyboardEvent('keydown', { key: value, bubbles: true, cancelable: true })
@@ -32,7 +34,7 @@ function fixture() {
     return event
   }
   const click = (target, detail = 1) => target.dispatchEvent(new window.MouseEvent('click', { detail, bubbles: true, cancelable: true }))
-  return { window, document, place, flush, key, click, root: get('root'), trigger: get('trigger'), outside: get('outside'), surface: get('surface'), list: get('list'), a: get('a'), b: get('b'), beside: get('beside') }
+  return { window, document, place, flush, key, click, root: get('root'), trigger: get('trigger'), input: get('input'), outside: get('outside'), surface: get('surface'), list: get('list'), a: get('a'), b: get('b'), beside: get('beside') }
 }
 
 const families = {
@@ -171,6 +173,19 @@ test('the option of the first opening is focused once the popup is placed', asyn
   })
 })
 
+test('an owner that accepts the opening after the key still gets the option focused, and one that refuses it keeps the focus', async () => {
+  for (const accepts of [true, false]) {
+    let owned
+    await each(() => ({ open: false, onOpenChange: (open) => { if (accepts) queueMicrotask(() => { owned.syncControlledValues({ open }) }) } }), async ({ name, connection, trigger, a, key, flush, document }) => {
+      owned = connection
+      trigger.focus()
+      key(trigger, 'ArrowDown'); await settle(); flush(); await settle()
+      assert.equal(isOpen(connection), accepts, name)
+      assert.equal(document.activeElement.id, accepts ? a.id : trigger.id, name)
+    })
+  }
+})
+
 test('a popup lines up with the start of its control, also after its position options are replaced', async () => {
   await each({ defaultOpen: true }, async ({ name, connection, trigger, surface, place, flush }) => {
     place(trigger, 100, 100, 200, 20); place(surface, 0, 0, 40, 20)
@@ -213,6 +228,163 @@ test('a removed control asks to close, and a popup told to keep stays as it is',
     place(trigger, 100, -200)
     connection.refresh(); flush()
     assert.deepEqual([surface.hasAttribute('data-anchor-concealed'), isOpen(connection)], [false, true], name)
+  })
+})
+
+/** Families whose control is a text input that keeps the focus. The tree select puts its role on the surface. */
+const editable = {
+  combobox: (view, options) => {
+    const connection = createCombobox({ input: view.input, popup: view.surface, items: [{ id: 'a', label: 'Alpha' }, { id: 'b', label: 'Beta' }],
+      ...options, ...(options.onOpenChange && { onOpenChange: ({ value, ...details }) => options.onOpenChange(value, details) }), ...(options.onValueChange && { onValueChange: ({ value }) => options.onValueChange(value) }) })
+    connection.setItemAttributes(view.a, { id: 'a' }); connection.setItemAttributes(view.b, { id: 'b' })
+    return connection
+  },
+  tree: (view, options) => {
+    const connection = createTreeSelect({ input: view.input, popup: view.surface, nodes: [{ id: 'a', parentID: null }, { id: 'b', parentID: null }],
+      ...options, ...(options.onValueChange && { onValueChange: ([value]) => options.onValueChange(value) }) })
+    connection.setItemAttributes(view.a, { id: 'a' }); connection.setItemAttributes(view.b, { id: 'b' })
+    return connection
+  },
+}
+const editableOpen = (connection) => { const { state } = connection.getSnapshot(); return state.popupOpen ?? state.open }
+const editableValue = (connection) => connection.getSnapshot().state.selection.selected[0] ?? null
+const type = (view, text) => {
+  view.input.value = text; view.input.setSelectionRange(text.length, text.length)
+  view.input.dispatchEvent(new view.window.InputEvent('input', { inputType: 'insertText', bubbles: true }))
+}
+async function eachEditable(options, scenario) {
+  for (const [name, create] of Object.entries(editable)) {
+    const view = fixture(), log = []
+    const connection = create(view, typeof options === 'function' ? options(log) : options)
+    try { await scenario({ name, connection, log, ...view, view }) }
+    finally { connection.disconnect(); view.window.close() }
+  }
+}
+
+test('an editable choice names the cause of every open change', async () => {
+  await eachEditable((log) => ({
+    position: false,
+    onOpenChangeRequest: ({ open, reason, inputMethod, event, trigger, cancelable }) => { log.push([open ? 'open' : 'close', reason, inputMethod, event?.type, trigger?.id, cancelable]) },
+  }), async ({ name, connection, log, view, input, a, outside, document, window, key, click }) => {
+    const take = () => log.splice(0)
+    input.focus()
+    type(view, 'q'); type(view, 'qu')
+    assert.deepEqual(take(), [['open', undefined, 'keyboard', 'input', 'input', true]], `${name}: typing on asks nothing`)
+    assert.equal(key(input, 'Escape').defaultPrevented, true, name)
+    assert.deepEqual(take(), [['close', 'escape', 'keyboard', 'keydown', undefined, true]], name)
+    type(view, ''); take()
+    key(input, 'Escape'); take()
+    key(input, 'ArrowDown')
+    assert.deepEqual(take(), [['open', undefined, 'keyboard', 'keydown', 'input', true]], name)
+    click(a)
+    assert.deepEqual(take(), [['close', 'select', 'pointer', 'click', undefined, true]], name)
+    key(input, 'ArrowDown'); take()
+    outside.focus()
+    input.dispatchEvent(new window.FocusEvent('focusout', { bubbles: true, composed: true, relatedTarget: outside }))
+    assert.deepEqual(take(), [['close', 'focus-leave', 'programmatic', 'focusout', undefined, true]], name)
+    assert.equal(document.activeElement, outside, `${name}: focus stays where it went`)
+    key(input, 'ArrowDown'); take()
+    connection.handleEvent('close', { reason: 'close-button', inputMethod: 'pointer' })
+    assert.deepEqual(take(), [['close', 'close-button', 'pointer', undefined, undefined, true]], name)
+  })
+})
+
+test('a refused opening keeps the typed text, and a refused choice keeps the value and the open popup', async () => {
+  let refuse = true
+  await eachEditable((log) => ({
+    position: false,
+    onOpenChangeRequest: (details) => { if (refuse) details.cancel() },
+    onValueChange: (value) => { log.push(['value', value]) }, onOpenChange: (open) => { log.push(['open', open]) },
+  }), async ({ name, connection, log, view, input, b, key, click }) => {
+    refuse = true
+    key(input, 'ArrowDown')
+    assert.deepEqual([editableOpen(connection), log], [false, []], name)
+    type(view, 'x'); await settle()
+    assert.deepEqual([input.value, editableOpen(connection), connection.getLayerOrder()], ['x', false, null], name)
+    type(view, ''); await settle()
+    refuse = false
+    key(input, 'ArrowDown'); log.length = 0
+    refuse = true
+    click(b)
+    assert.deepEqual([editableValue(connection), editableOpen(connection), log], ['b', true, [['value', 'b']]], name)
+    assert.equal(key(input, 'Escape').defaultPrevented, true, `${name}: a refused close still consumes Escape`)
+    assert.equal(editableOpen(connection), true, name)
+  })
+})
+
+test('Escape belongs to the input method while it composes', async () => {
+  await eachEditable({ position: false, defaultOpen: true }, async ({ name, connection, input, window, key }) => {
+    input.dispatchEvent(new window.Event('compositionstart'))
+    assert.equal(key(input, 'Escape').defaultPrevented, false, name)
+    assert.equal(editableOpen(connection), true, name)
+  })
+})
+
+test('controls beside the options keep their keys', async () => {
+  await eachEditable({ position: false, defaultOpen: true }, async ({ name, connection, beside, input, key, document }) => {
+    const { revision } = connection.getSnapshot()
+    for (const value of ['ArrowDown', 'Enter', ' ', 'Home']) assert.equal(key(beside, value).defaultPrevented, false, `${name}: ${value}`)
+    assert.equal(connection.getSnapshot().revision, revision, name)
+    beside.focus(); key(beside, 'Escape')
+    assert.equal(editableOpen(connection), false, name)
+    assert.equal(document.activeElement, input, `${name}: focus inside the popup returns to the input`)
+  })
+})
+
+test('closing leaves focus outside the popup alone', async () => {
+  await eachEditable({ position: false, defaultOpen: true }, async ({ name, connection, document }) => {
+    document.activeElement?.blur?.()
+    connection.handleEvent('close')
+    assert.equal(document.activeElement, document.body, name)
+  })
+})
+
+test('the popup comes and goes without touching the text, the composition or the open state', async () => {
+  await eachEditable({ position: false, popup: undefined }, async ({ name, connection, view, window, input, surface, a, key, click }) => {
+    assert.equal(input.hasAttribute('aria-controls'), false, name)
+    key(input, 'ArrowDown')
+    assert.deepEqual([editableOpen(connection), connection.getLayerOrder()], [true, null], name)
+    input.dispatchEvent(new window.Event('compositionstart'))
+    input.value = 'ㅎ'; input.setSelectionRange(1, 1)
+    input.dispatchEvent(new window.InputEvent('input', { inputType: 'insertCompositionText', bubbles: true }))
+    surface.id = 'late'
+    connection.syncPopup(surface, { position: false })
+    assert.deepEqual([connection.getLayerOrder() === null, surface.hidden, input.getAttribute('aria-controls'), input.value], [false, false, 'late', 'ㅎ'], name)
+    connection.syncPopup(undefined)
+    assert.deepEqual([editableOpen(connection), connection.getLayerOrder(), input.hasAttribute('aria-controls'), input.value], [true, null, false, 'ㅎ'], name)
+    click(a)
+    assert.equal(editableValue(connection), null, `${name}: a released popup no longer chooses`)
+    input.value = '하'; input.setSelectionRange(1, 1)
+    input.dispatchEvent(new window.InputEvent('input', { inputType: 'insertCompositionText', bubbles: true }))
+    input.dispatchEvent(new window.CompositionEvent('compositionend', { data: '하' })); await settle()
+    assert.equal(input.value, '하', name)
+    const { state } = connection.getSnapshot()
+    assert.equal(state.request?.query ?? state.text.snapshot.text, '하', name)
+    key(input, 'Escape')
+    assert.equal(editableOpen(connection), false, `${name}: Escape also works without a popup`)
+    void view
+  })
+})
+
+test('a popup given to a suspended control waits for it to resume', async () => {
+  await eachEditable({ position: false, popup: undefined, defaultOpen: true }, async ({ name, connection, surface }) => {
+    connection.suspend(); connection.syncPopup(surface, { position: false })
+    assert.deepEqual([connection.getActive(), connection.getLayerOrder(), surface.hidden], [false, null, true], name)
+    connection.resume()
+    assert.deepEqual([connection.getActive(), connection.getLayerOrder() === null, surface.hidden], [true, false, false], name)
+  })
+})
+
+test('an editable choice hides with its input, and an arrow key brings both back', async () => {
+  await eachEditable({ defaultOpen: true }, async ({ name, connection, input, surface, place, flush, key }) => {
+    connection.render(); flush()
+    assert.equal(surface.dataset.align, 'start', name)
+    place(input, 100, -200)
+    connection.render(); flush()
+    assert.deepEqual([surface.hasAttribute('data-anchor-concealed'), editableOpen(connection)], [true, true], name)
+    input.scrollIntoView = () => { place(input, 100, 100) }
+    input.focus(); key(input, 'ArrowDown'); flush()
+    assert.equal(surface.hasAttribute('data-anchor-concealed'), false, name)
   })
 })
 

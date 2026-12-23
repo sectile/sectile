@@ -46,6 +46,8 @@ export interface AnchoredSurface {
   readonly focus?: CreateAnchorFocus | undefined
   /** Runs after each placement, for work that needs the surface to be measurable. */
   readonly onPositioned?: (() => void) | undefined
+  /** Live geometry inside the anchor, such as a text caret. The anchor itself still decides what is visible. */
+  readonly measure?: (() => PositionRect) | undefined
 }
 
 export interface AnchoredPlacement extends OverlayPlacementStrategy {
@@ -85,6 +87,7 @@ export function createAnchoredPlacement(surface: AnchoredSurface, options: Ancho
     root,
     reference,
     anchorRect,
+    measureAnchorRect: surface.measure,
     arrow,
     side: next.side,
     align: next.align,

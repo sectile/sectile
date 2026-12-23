@@ -57,7 +57,7 @@ test('simple choice roots render their options and preserve disabled choices', a
     assert.match(html, /aria-disabled="true"| disabled/)
     assert.match(html, /aria-checked="true"|aria-selected="true"|aria-pressed="true"|\schecked[\s>]/)
   }
-  const combo = await render(UICombobox, { options: [{ value: 'email', label: '이메일' }], defaultOpen: true, placeholder: '알림 검색' })
+  const combo = await render(UICombobox, { options: [{ value: 'email', label: '이메일' }], defaultOpen: true, portal: false, placeholder: '알림 검색' })
   assert.match(combo, /placeholder="알림 검색"/)
   assert.match(combo, /이메일/)
   const rating = await render(UIRating, { options: ['1', '2', '3'].map(value => ({ value, label: value })) })
@@ -69,6 +69,7 @@ test('a custom combobox editor still has the default results and accessible inpu
     options: [{ value: 'design', label: '디자인' }],
     label: '팀 검색',
     defaultOpen: true,
+    portal: false,
   }, { editor: () => h('input', { placeholder: '팀 이름' }) })
   assert.match(html, /<input[^>]+role="combobox"[^>]+aria-label="팀 검색"/)
   assert.match(html, /role="option"[^>]*>[^]*디자인/)
@@ -79,6 +80,7 @@ test('an open combobox shows alternatives alongside the selected label and filte
     options: [{ value: 'production', label: '운영' }, { value: 'staging', label: '검증' }],
     modelValue: 'production',
     open: true,
+    portal: false,
   }
   const browsing = await render(UICombobox, { ...props, inputValue: '운영' })
   assert.match(browsing, /role="option"[^>]*aria-selected="true"[^>]*>[^]*운영/)
@@ -94,6 +96,7 @@ test('combobox accepts a custom search rule or results filtered externally', asy
     options: [{ value: 'production', label: '운영' }, { value: 'staging', label: '검증' }],
     inputValue: 'staging',
     defaultOpen: true,
+    portal: false,
   }
   const custom = await render(UICombobox, { ...props, matches: (_label, query, id) => id === query })
   assert.match(custom, />검증/)

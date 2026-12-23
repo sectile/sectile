@@ -180,23 +180,21 @@ import { ComboboxEditor, ComboboxEmpty, ComboboxResults, ComboboxRoot, type Comb
 import { ComboboxEditor as RootComboboxEditor } from '@sectile/vue'
 const editorPart: typeof ComboboxEditor = RootComboboxEditor; void editorPart
 h(ComboboxEditor, {}, { default: () => h(TextField, { defaultValue: '@Ad', multiline: true }) })
-h(ComboboxRoot, { items: [], anchor: 'caret' })
+h(ComboboxRoot, { items: [], anchorTo: 'caret' })
 // @ts-expect-error Caret anchoring does not accept arbitrary placement strings.
-const invalidCaretAnchor: ComboboxRootProps = { items: [], anchor: 'cursor' }; void invalidCaretAnchor
+const invalidCaretAnchor: ComboboxRootProps = { items: [], anchorTo: 'cursor' }; void invalidCaretAnchor
 import { ComboboxResults as RootComboboxResults } from '@sectile/vue'
 const resultPart: typeof ComboboxResults = RootComboboxResults; void resultPart
 const resultProjection: ComboboxResultsSlotProps = { items: [{ id: 'open', label: 'Open' }], value: null, inputValue: '',
   highlightedValue: null, open: false, active: false, disabled: false, readonly: false }
 // @ts-expect-error Results borrow readonly records rather than providing a writable source.
 resultProjection.items.push({ id: 'other', label: 'Other' })
-const inlineComboboxProps: ComboboxRootProps = { items: [{ id: 'open', label: 'Open' }], renderedItems: ['open'], presentation: 'inline', itemID: id => 'option-' + id, policies: { eligible: id => id === 'open' } }
+const inlineComboboxProps: ComboboxRootProps = { items: [{ id: 'open', label: 'Open' }], renderedItems: ['open'], inline: true, itemID: id => 'option-' + id, policies: { eligible: id => id === 'open' } }
 // @ts-expect-error Rendered window IDs use the same native string vocabulary.
 const invalidRenderedItems: ComboboxRootProps = { items: [], renderedItems: [1] }; void invalidRenderedItems
 // @ts-expect-error Option IDs remain DOM strings.
 const invalidComboboxItemId: ComboboxRootProps = { items: [], itemID: () => 1 }; void invalidComboboxItemId
-// @ts-expect-error Host presentation cannot be an arbitrary display mode.
-const invalidComboboxPresentation: ComboboxRootProps = { items: [], presentation: 'floating' }
-void [inlineComboboxProps, invalidComboboxPresentation]
+void inlineComboboxProps
 import { CascadeListItemIndicator } from '@sectile/vue/cascade-list'
 import { CascadeSelectItemIndicator, CascadeSelectRoot } from '@sectile/vue/cascade-select'
 import {

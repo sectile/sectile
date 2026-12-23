@@ -4,37 +4,31 @@ import { unwrap } from '@sectile/core/result'
 import type { RevisionSnapshot } from '@sectile/core/revision'
 import { tryCreateTree, type Tree, type TreeNodeInput } from '@sectile/core/tree'
 import type { TreeSelectEvent, TreeSelectSearchRequest, TreeSelectState } from '@sectile/core/tree-select'
-import { OpenChangeCause } from '../overlay/open-change.js'
-import { createTreeSelectController, getTreeSelectOpenChangeCause, toTreeSelectEvent, type TreeSelectController, type TreeSelectControllerOptions, type TreeSelectControlledValues } from './tree-select.controller.js'
+import { attachedPopupLayer, ChoiceOpenState, EditableChoicePopup, revealControl, type ChoiceControllerLink, type ChoicePopupLayer, type ChoicePopupOptions, type ChoiceSurfaceLink } from '../choice/choice-popup.js'
+import type { PopupEventCause } from '../overlay/open-change.js'
+import { createTreeSelectController, getTreeSelectLink, toTreeSelectEvent, type TreeSelectController, type TreeSelectControllerOptions, type TreeSelectControlledValues } from './tree-select.controller.js'
 import { stableIDElementToken, stableIDToken } from '../identity.js'
 import { findDelegatedStableID } from '../identity/delegated-event.js'
 import { setDisclosureAccessibility, setInteractionAttributes } from '../interaction/interaction.attributes.js'
-import { createHiddenBinding, type HiddenBinding } from '../interaction/visibility.js'
-import { createDOMLayerBinding, type DOMLayerBinding, type DOMLayerPresentationListener, type DOMLayerPresentationSubscription, type DOMLayerReparentErrorCode } from '../overlay/layer/binding.js'
-import { createPosition, manualPositionConnection, type PositionConnection } from '../overlay/position/position.connection.js'
-import type { LayerHostConnection } from '../layer-host.js'
-import type { PositionOptions } from '../position.js'
 
-export interface TreeSelectConnectionOptions<ID extends StableID = StableID> extends PositionOptions {
+export interface TreeSelectConnectionOptions<ID extends StableID = StableID> extends ChoicePopupOptions {
   readonly controller: TreeSelectController<ID>
   readonly input: HTMLInputElement
-  readonly popup: HTMLElement
-  readonly layerHost?: LayerHostConnection | null
-  readonly position?: boolean
-  readonly manageVisibility?: boolean
+  readonly popup?: HTMLElement
   readonly getItemElementID?: (id: NoInfer<ID>) => string
   readonly onInputEditingChange?: (editing: boolean) => void
   readonly onUpdate?: () => void
 }
 export type TreeSelectOptions<ID extends StableID = StableID> = Omit<TreeSelectControllerOptions<ID>, 'tree'>
   & Omit<TreeSelectConnectionOptions<ID>, 'controller'> & { readonly nodes: readonly TreeNodeInput<ID>[] }
-export interface TreeSelectConnection<ID extends StableID = StableID> {
+export interface TreeSelectConnection<ID extends StableID = StableID> extends ChoicePopupLayer {
   readonly tree: Tree<ID>
   getSnapshot(): RevisionSnapshot<TreeSelectState<ID>>
-  getActive(): boolean
-  getLayerOrder(): number | null
-  subscribeLayerPresentation(listener: DOMLayerPresentationListener): DOMLayerPresentationSubscription
-  syncLayerParent(parent: HTMLElement | null): Result<void, DOMLayerReparentErrorCode>
+  /**
+   * Replaces the popup, or lets it go when undefined. The input keeps its text, listeners and composition, and the open
+   * state stays. `options` replace the popup options given at construction.
+   */
+  syncPopup(popup: HTMLElement | undefined, options?: ChoicePopupOptions): void
   syncControlledValues(values: TreeSelectControlledValues<NoInfer<ID>>): Result<RevisionSnapshot<TreeSelectState<ID>>>
   resolveSearch(request: TreeSelectSearchRequest, matches: readonly NoInfer<ID>[]): boolean
   setInputAttributes(label?: string): void
@@ -42,11 +36,10 @@ export interface TreeSelectConnection<ID extends StableID = StableID> {
   setItemAttributes(element: HTMLElement, attributes: { readonly id: NoInfer<ID> }): void
   releaseItem(element: HTMLElement, id: NoInfer<ID>): void
   setDisclosureAttributes(element: HTMLElement, id: NoInfer<ID>): void
-  handleEvent(event: TreeSelectEvent<NoInfer<ID>>): boolean
+  /** `cause` names what is behind a change of the open state; without one it is programmatic. */
+  handleEvent(event: TreeSelectEvent<NoInfer<ID>>, cause?: PopupEventCause): boolean
   handleKeyboardEvent(event: KeyboardEvent): boolean
   render(): void
-  suspend(): void
-  resume(): void
   disconnect(): void
 }
 export function createTreeSelect<ID extends StableID>(options: Omit<TreeSelectOptions<NoInfer<ID>>, 'nodes'> & { readonly nodes: readonly TreeNodeInput<ID>[] }): FacadeConnection<TreeSelectConnection<ID>> {
@@ -95,12 +88,13 @@ export function connectTreeSelect<ID extends StableID>(options: TreeSelectConnec
 }
 interface Presentation<ID extends StableID> {
   readonly controller: TreeSelectController<ID>; readonly owned: TreeSelectController<ID> | undefined
-  readonly input: HTMLInputElement; readonly popup: HTMLElement
+  readonly input: HTMLInputElement; readonly link: ChoiceControllerLink; readonly surface: ChoiceSurfaceLink
+  /** The tree inside or equal to the layer; undefined while its content is not mounted. */
+  element: HTMLElement | undefined; readonly popup: EditableChoicePopup; popupOptions: ChoicePopupOptions
   readonly rows: Map<ID, HTMLElement>; readonly owners: WeakMap<HTMLElement, ID>
-  readonly elementID: (id: ID) => string; readonly visibility: HiddenBinding | undefined
-  readonly position: PositionConnection; readonly layer: DOMLayerBinding
+  readonly elementID: (id: ID) => string
   readonly onUpdate: (() => void) | undefined
-  readonly generatedPopupID: string | undefined
+  generatedPopupID: string | undefined
   readonly editing?: { readonly publish: (value: boolean) => void; interaction: boolean; published: boolean; open: boolean }
   active: boolean; composing: boolean; nativeQuery: string | undefined
 }
@@ -110,20 +104,28 @@ class DOMTreeSelectConnection<ID extends StableID> implements TreeSelectConnecti
   #scope: Presentation<ID> | undefined
   #snapshot: RevisionSnapshot<TreeSelectState<ID>>
   #nativeGeneration = 0
-  readonly #cause: OpenChangeCause
+  readonly getLayerOrder: ChoicePopupLayer['getLayerOrder']
+  readonly subscribeLayerPresentation: ChoicePopupLayer['subscribeLayerPresentation']
+  readonly syncLayerParent: ChoicePopupLayer['syncLayerParent']
+  readonly syncLayerHost: ChoicePopupLayer['syncLayerHost']
+  readonly syncDismissal: ChoicePopupLayer['syncDismissal']
+  readonly completeLayerExit: ChoicePopupLayer['completeLayerExit']
+  readonly syncPosition: ChoicePopupLayer['syncPosition']
+  readonly prepareMove: ChoicePopupLayer['prepareMove']
+  readonly completeMove: ChoicePopupLayer['completeMove']
   readonly #keydown = (event: Event): void => {
-    const escape = (event as KeyboardEvent).key === 'Escape'
-    if (this.#cause.run('keyboard', escape ? 'escape' : undefined, () => this.handleKeyboardEvent(event as KeyboardEvent))) event.preventDefault()
+    // Other controls in the popup keep their keys.
+    if (this.#scope && this.#actsOn(this.#scope, event.target) && this.handleKeyboardEvent(event as KeyboardEvent)) event.preventDefault()
   }
   readonly #beginInputEditing = (): void => { if (this.#scope) this.#setInputEditing(this.#scope, true) }
   readonly #endInputEditing = (): void => { if (this.#scope) this.#setInputEditing(this.#scope, false) }
-  readonly #input = (): void => {
+  readonly #input = (event: Event): void => {
     const scope = this.#scope; if (!scope || !this.getActive() || scope.composing) return
     if (scope.editing !== undefined && scope.input.matches(':focus')) this.#setInputEditing(scope, true)
     const query = scope.input.value
     if (scope.nativeQuery === query) return
     const pending = scope.nativeQuery !== undefined; scope.nativeQuery = query
-    try { this.#cause.run('keyboard', undefined, () => this.handleEvent({ type: 'query', query })) }
+    try { scope.link.popup.input(event, 'keyboard', undefined, () => this.handleEvent({ type: 'query', query })) }
     finally {
       if (!pending && this.#scope === scope && scope.nativeQuery !== undefined) {
         const generation = ++this.#nativeGeneration
@@ -140,77 +142,90 @@ class DOMTreeSelectConnection<ID extends StableID> implements TreeSelectConnecti
     scope.composing = true
     this.#publishInputEditing(scope)
   }
-  readonly #compositionEnd = (): void => {
+  readonly #compositionEnd = (event: Event): void => {
     const scope = this.#scope; if (scope === undefined) return
     scope.composing = false
-    this.#input()
+    this.#input(event)
     this.#publishInputEditing(scope)
   }
   // Keyboard activation of a row reports a click without a pointer detail.
   readonly #click = (event: Event): void => {
-    this.#cause.run((event as MouseEvent).detail > 0 ? 'pointer' : 'keyboard', undefined, () => { this.#activateRow(event) })
+    this.#scope?.link.popup.input(event, (event as MouseEvent).detail > 0 ? 'pointer' : 'keyboard', undefined, () => { this.#activateRow(event) })
   }
   #activateRow(event: Event): void {
-    const scope = this.#scope; if (!scope || !this.getActive() || event.defaultPrevented) return
-    const disclosure = findDelegatedStableID(event.target, scope.popup, 'treeSelectDisclosureId') as ID | null
+    const scope = this.#scope; if (!scope?.element || !this.getActive() || event.defaultPrevented) return
+    const disclosure = findDelegatedStableID(event.target, scope.element, 'treeSelectDisclosureId') as ID | null
     if (disclosure !== null) this.handleEvent({ type: 'set-expanded', id: disclosure, open: !scope.controller.getSnapshot().state.view.expansion.has(disclosure) })
-    else { const id = findDelegatedStableID(event.target, scope.popup, 'treeSelectId') as ID | null; if (id !== null) this.handleEvent({ type: 'select', id }) }
+    else { const id = findDelegatedStableID(event.target, scope.element, 'treeSelectId') as ID | null; if (id !== null) this.handleEvent({ type: 'select', id }) }
   }
   readonly #pointerdown = (event: Event): void => {
     const scope = this.#scope
-    if (scope && this.getActive() && findDelegatedStableID(event.target, scope.popup, 'treeSelectId') !== null) event.preventDefault()
+    if (scope?.element && this.getActive() && findDelegatedStableID(event.target, scope.element, 'treeSelectId') !== null) event.preventDefault()
   }
   public constructor(options: TreeSelectConnectionOptions<ID>, owned?: TreeSelectController<ID>) {
-    this.tree = options.controller.tree; this.#snapshot = options.controller.getSnapshot()
-    // A caller-supplied controller reports its own causes; this connection only names the input it translates.
-    this.#cause = getTreeSelectOpenChangeCause(options.controller as TreeSelectController<StableID>) ?? new OpenChangeCause()
-    const visibility = options.manageVisibility === false ? undefined : createHiddenBinding(options.popup)
-    const generatedPopupID = options.popup.id ? undefined : `sectile-tree-select-${++nextPopupID}`
-    if (generatedPopupID !== undefined) options.popup.id = generatedPopupID
-    let layer: DOMLayerBinding | undefined, position: PositionConnection = manualPositionConnection
-    try {
-      layer = createDOMLayerBinding({ surface: options.popup, owner: options.input,
-        ...(options.layerHost === undefined ? {} : { layerHost: options.layerHost }), dismissOnInteractOutside: true,
-        dismissOnTabAway: true,
-        readOpen: () => this.#scope?.controller.getSnapshot().state.open ?? false, close: (reason, inputMethod) => { this.#cause.runLayerClose(reason, () => this.handleEvent('close'), inputMethod) },
-        presentation: { suspend: () => this.#suspend(), resume: () => this.#resume() } })
-      position = options.position === false ? manualPositionConnection : createPosition({ root: options.popup, reference: options.input,
-        side: options.side, align: options.align, sideOffset: options.sideOffset, collisionPadding: options.collisionPadding,
-        collisionBoundary: options.collisionBoundary, avoidCollisions: options.avoidCollisions, flip: options.flip, shift: options.shift, arrowPadding: options.arrowPadding,
-        hideWhenDetached: options.hideWhenDetached, strategy: options.strategy, tracking: options.tracking })
-      const prefix = options.popup.id
-      this.#scope = { controller: options.controller, owned, input: options.input, popup: options.popup, rows: new Map(), owners: new WeakMap(),
-        elementID: options.getItemElementID ?? (id => `${prefix}-${stableIDElementToken(id)}`),
-        visibility, position, layer, onUpdate: options.onUpdate, generatedPopupID, active: true, composing: false, nativeQuery: undefined,
-        ...(options.onInputEditingChange === undefined ? {} : { editing: { publish: options.onInputEditingChange,
-          interaction: options.input.matches(':focus'), published: false, open: this.#snapshot.state.open } }) }
-      this.#bind(); this.render()
-    } catch (error) {
-      if (this.#scope) { try { this.disconnect() } catch { /* Preserve construction error. */ } }
-      else {
-        try { completeAll([() => layer?.disconnect(), () => position.disconnect(), () => visibility?.disconnect(),
-          () => { if (generatedPopupID !== undefined && options.popup.id === generatedPopupID) options.popup.id = '' }]) } catch { /* Preserve acquisition error. */ }
-      }
-      throw error
-    }
+    const { controller, input, popup, getItemElementID, onInputEditingChange, onUpdate, ...popupOptions } = options
+    this.tree = controller.tree; this.#snapshot = controller.getSnapshot()
+    const layer = attachedPopupLayer(() => this.#scope?.popup.host)
+    this.getLayerOrder = layer.getLayerOrder; this.subscribeLayerPresentation = layer.subscribeLayerPresentation
+    this.syncLayerParent = layer.syncLayerParent; this.syncLayerHost = layer.syncLayerHost; this.syncDismissal = layer.syncDismissal
+    this.completeLayerExit = layer.completeLayerExit; this.syncPosition = layer.syncPosition
+    this.prepareMove = layer.prepareMove; this.completeMove = layer.completeMove
+    // A caller-supplied controller asks and reports by itself; this connection only names the input it translates.
+    const link = getTreeSelectLink(controller as TreeSelectController<StableID>) ?? { popup: new ChoiceOpenState(undefined, undefined), surface: undefined }
+    const prefix = popup?.id || `sectile-tree-select-${++nextPopupID}`
+    this.#scope = { controller, owned, input, link, element: undefined, popupOptions,
+      surface: { getActive: () => this.getActive(), admit: open => this.#scope?.popup.host?.admit(open) ?? { ok: true, value: undefined } },
+      popup: this.#createPopup(input, controller, link.popup), rows: new Map(), owners: new WeakMap(),
+      elementID: getItemElementID ?? (id => `${this.#scope?.element?.id || prefix}-${stableIDElementToken(id)}`),
+      onUpdate, generatedPopupID: undefined, active: true, composing: false, nativeQuery: undefined,
+      ...(onInputEditingChange === undefined ? {} : { editing: { publish: onInputEditingChange,
+        interaction: input.matches(':focus'), published: false, open: this.#snapshot.state.open } }) }
+    link.popup.trigger = input; link.surface = this.#scope.surface
+    try { this.#attachPopup(this.#scope, popup, prefix); this.#bind(); this.render() }
+    catch (error) { try { this.disconnect() } catch { /* Preserve construction error. */ } throw error }
+  }
+  #createPopup(input: HTMLInputElement, controller: TreeSelectController<ID>, state: ChoiceOpenState): EditableChoicePopup {
+    return new EditableChoicePopup({ input, state,
+      get disabled() { return controller.getInteraction().disabled },
+      readOpen: () => controller.getSnapshot().state.open, revision: () => controller.getSnapshot().revision,
+      getActive: () => this.getActive(), isComposing: () => this.#scope?.composing === true,
+      close: (cause) => { this.handleEvent('close', cause) },
+      forceClose: () => { this.handleEvent('close') },
+      suspend: () => { this.#suspend() }, resume: () => { this.#resume() } })
+  }
+  public syncPopup(popup: HTMLElement | undefined, options?: ChoicePopupOptions): void {
+    const scope = this.#scope; if (!scope || (popup === scope.element && options === undefined)) return
+    if (options !== undefined) scope.popupOptions = options
+    this.#releasePopup(scope); this.#attachPopup(scope, popup, `sectile-tree-select-${++nextPopupID}`)
+    if (popup !== undefined && scope.active) this.#bindPopup(popup)
+    this.render()
+  }
+  #attachPopup(scope: Presentation<ID>, popup: HTMLElement | undefined, id: string): void {
+    scope.element = popup
+    if (popup === undefined) return
+    if (!popup.id) { popup.id = id; scope.generatedPopupID = id }
+    scope.popup.attach(popup, scope.popupOptions)
+  }
+  #releasePopup(scope: Presentation<ID>): void {
+    const popup = scope.element, generated = scope.generatedPopupID
+    scope.element = undefined; scope.generatedPopupID = undefined
+    if (popup === undefined) return
+    completeAll([() => { this.#unbindPopup(popup) }, () => { scope.popup.release() }, () => { if (generated !== undefined && popup.id === generated) popup.id = '' }])
+  }
+  #actsOn(scope: Presentation<ID>, target: EventTarget | null): boolean {
+    return target === scope.input || (scope.element !== undefined && (target === scope.element || findDelegatedStableID(target, scope.element, 'treeSelectId') !== null))
   }
   public getSnapshot(): RevisionSnapshot<TreeSelectState<ID>> { return this.#scope?.controller.getSnapshot() ?? this.#snapshot }
-  public getActive(): boolean { const scope = this.#scope; return !!scope && scope.active && scope.controller.getActive() && scope.layer.getActive() }
-  public getLayerOrder(): number | null { return this.#scope?.layer.getLayerOrder() ?? null }
-  public subscribeLayerPresentation(listener: DOMLayerPresentationListener): DOMLayerPresentationSubscription {
-    return this.#scope?.layer.subscribeLayerPresentation(listener) ?? { ok: false, error: { class: 'resource-rejection', code: 'dom.layer-inactive', message: 'TreeSelect is disconnected.' } }
-  }
-  public syncLayerParent(parent: HTMLElement | null): Result<void, DOMLayerReparentErrorCode> {
-    return this.#scope?.layer.syncLayerParent(parent) ?? { ok: false, error: { class: 'resource-rejection', code: 'dom.layer-parent-inactive', message: 'TreeSelect is disconnected.' } }
-  }
+  public getActive(): boolean { const scope = this.#scope; return !!scope && scope.active && scope.controller.getActive() }
   public syncControlledValues(values: TreeSelectControlledValues<ID>): Result<RevisionSnapshot<TreeSelectState<ID>>> {
     const scope = this.#scope; if (!scope) return { ok: false, error: { class: 'resource-rejection', code: 'connection-destroyed', message: 'TreeSelect is disconnected.' } }
     return this.#publish(scope, () => scope.controller.syncControlledValues(values))
   }
   public resolveSearch(request: TreeSelectSearchRequest, matches: readonly ID[]): boolean { return this.handleEvent({ type: 'results', request, results: matches }) }
-  public handleEvent(event: TreeSelectEvent<ID>): boolean {
+  public handleEvent(event: TreeSelectEvent<ID>, cause?: PopupEventCause): boolean {
     const scope = this.#scope; if (!scope || !this.getActive()) return false
-    return this.#publish(scope, () => scope.controller.handleEvent(event).ok)
+    const handle = (): boolean => scope.controller.handleEvent(event).ok
+    return this.#publish(scope, cause === undefined ? handle : () => scope.link.popup.input(cause.event, cause.inputMethod, cause.reason, handle))
   }
   #publish<T>(scope: Presentation<ID>, action: () => T): T {
     let result!: T
@@ -226,8 +241,11 @@ class DOMTreeSelectConnection<ID extends StableID> implements TreeSelectConnecti
     }
     // Native caret movement and form submission stay native in an editable input.
     if (event.target === scope.input && [' ', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return false
-    if ((event.key === 'Escape' && (!state.open || scope.layer.hasEscapeInput(event))) || (event.key === 'Enter' && (!state.open || state.pending || state.view.cursor.current === null))) return false
-    const semantic = toTreeSelectEvent<ID>(event); return semantic === null ? false : this.handleEvent(semantic)
+    // The host of a popup owns Escape.
+    if ((event.key === 'Escape' && (!state.open || scope.popup.host !== undefined)) || (event.key === 'Enter' && (!state.open || state.pending || state.view.cursor.current === null))) return false
+    const semantic = toTreeSelectEvent<ID>(event); if (semantic === null) return false
+    if (scope.element !== undefined && semantic !== 'close' && semantic !== 'select') revealControl(scope.element, scope.input)
+    return scope.link.popup.input(event, 'keyboard', event.key === 'Escape' ? 'escape' : undefined, () => this.handleEvent(semantic))
   }
   public setInputAttributes(label?: string): void {
     const scope = this.#scope; if (!scope) return
@@ -235,20 +253,19 @@ class DOMTreeSelectConnection<ID extends StableID> implements TreeSelectConnecti
     setInteractionAttributes(scope.input, scope.controller.getInteraction(), true, true)
     scope.input.setAttribute('role', 'combobox'); scope.input.setAttribute('aria-haspopup', 'tree'); scope.input.setAttribute('aria-autocomplete', 'list')
     scope.input.setAttribute('aria-expanded', String(this.getActive() && state.open))
-    if (scope.popup.id) scope.input.setAttribute('aria-controls', scope.popup.id); else scope.input.removeAttribute('aria-controls')
+    if (scope.element?.id) scope.input.setAttribute('aria-controls', scope.element.id); else scope.input.removeAttribute('aria-controls')
     const current = state.view.cursor.current
     if (this.getActive() && state.open && !state.pending && current !== null && scope.rows.has(current)) scope.input.setAttribute('aria-activedescendant', scope.elementID(current))
     else scope.input.removeAttribute('aria-activedescendant')
     if (label !== undefined) scope.input.setAttribute('aria-label', label)
   }
   public setPopupAttributes(label?: string): void {
-    const scope = this.#scope; if (!scope) return
-    const state = scope.controller.getSnapshot().state
-    scope.popup.setAttribute('role', 'tree'); scope.popup.tabIndex = -1
-    scope.popup.setAttribute('aria-busy', String(state.pending))
-    if (state.selectionMode === 'multiple') scope.popup.setAttribute('aria-multiselectable', 'true'); else scope.popup.removeAttribute('aria-multiselectable')
-    if (label !== undefined) scope.popup.setAttribute('aria-label', label)
-    scope.visibility?.setHidden(!this.getActive() || !state.open)
+    const popup = this.#scope?.element; if (!popup) return
+    const state = this.getSnapshot().state
+    popup.setAttribute('role', 'tree'); popup.tabIndex = -1
+    popup.setAttribute('aria-busy', String(state.pending))
+    if (state.selectionMode === 'multiple') popup.setAttribute('aria-multiselectable', 'true'); else popup.removeAttribute('aria-multiselectable')
+    if (label !== undefined) popup.setAttribute('aria-label', label)
   }
   public setItemAttributes(element: HTMLElement, { id }: { readonly id: ID }): void {
     const scope = this.#scope; if (!scope || !this.tree.has(id)) return
@@ -300,11 +317,10 @@ class DOMTreeSelectConnection<ID extends StableID> implements TreeSelectConnecti
     this.setInputAttributes(); this.setPopupAttributes()
     for (const [id, element] of scope.rows) { if (this.#scope !== scope) return; this.#projectRow(scope, element, id) }
     if (this.#scope !== scope) return
-    scope.layer.sync(); if (this.#scope !== scope) return
-    if (this.getActive() && state.open) scope.position.update(); else scope.position.disconnect()
+    scope.popup.project()
   }
-  public suspend(): void { this.#scope?.layer.suspend() }
-  public resume(): void { this.#scope?.layer.resume() }
+  public suspend(): void { if (this.#scope?.active) this.#scope.popup.suspend() }
+  public resume(): void { if (this.#scope?.active === false) this.#scope.popup.resume() }
   #bind(): void {
     const scope = this.#scope; if (!scope) return
     if (scope.editing !== undefined) {
@@ -314,12 +330,18 @@ class DOMTreeSelectConnection<ID extends StableID> implements TreeSelectConnecti
     }
     scope.input.addEventListener('keydown', this.#keydown); scope.input.addEventListener('input', this.#input)
     scope.input.addEventListener('compositionstart', this.#compositionStart); scope.input.addEventListener('compositionend', this.#compositionEnd)
-    scope.popup.addEventListener('keydown', this.#keydown); scope.popup.addEventListener('click', this.#click); scope.popup.addEventListener('pointerdown', this.#pointerdown)
+    if (scope.element) this.#bindPopup(scope.element)
+  }
+  #bindPopup(popup: HTMLElement): void {
+    popup.addEventListener('keydown', this.#keydown); popup.addEventListener('click', this.#click); popup.addEventListener('pointerdown', this.#pointerdown)
+  }
+  #unbindPopup(popup: HTMLElement): void {
+    popup.removeEventListener('keydown', this.#keydown); popup.removeEventListener('click', this.#click); popup.removeEventListener('pointerdown', this.#pointerdown)
   }
   #suspend(): void {
     const scope = this.#scope; if (!scope) return
     scope.active = false
-    completeAll([() => this.#unbind(scope), () => scope.position.disconnect(), () => scope.visibility?.setHidden(true),
+    completeAll([() => this.#unbind(scope),
       () => { scope.input.removeAttribute('aria-activedescendant'); scope.input.setAttribute('aria-expanded', 'false') }])
   }
   #resume(): void { const scope = this.#scope; if (!scope) return; scope.active = true; this.#bind(); this.render(); scope.controller.activateSearch() }
@@ -327,7 +349,7 @@ class DOMTreeSelectConnection<ID extends StableID> implements TreeSelectConnecti
     this.#nativeGeneration++; scope.nativeQuery = undefined
     scope.input.removeEventListener('keydown', this.#keydown); scope.input.removeEventListener('input', this.#input)
     scope.input.removeEventListener('compositionstart', this.#compositionStart); scope.input.removeEventListener('compositionend', this.#compositionEnd)
-    scope.popup.removeEventListener('keydown', this.#keydown); scope.popup.removeEventListener('click', this.#click); scope.popup.removeEventListener('pointerdown', this.#pointerdown)
+    if (scope.element) this.#unbindPopup(scope.element)
     if (scope.editing !== undefined) {
       scope.input.removeEventListener('focus', this.#beginInputEditing)
       scope.input.removeEventListener('pointerdown', this.#beginInputEditing)
@@ -339,8 +361,8 @@ class DOMTreeSelectConnection<ID extends StableID> implements TreeSelectConnecti
   public disconnect(): void {
     const scope = this.#scope; if (!scope) return
     this.#snapshot = scope.controller.getSnapshot(); this.#scope = undefined
-    completeAll([() => this.#unbind(scope), () => scope.layer.disconnect(), () => scope.position.disconnect(), () => scope.visibility?.disconnect(),
-      () => { if (scope.generatedPopupID !== undefined && scope.popup.id === scope.generatedPopupID) scope.popup.id = '' },
+    if (scope.link.surface === scope.surface) { scope.link.surface = undefined; scope.link.popup.trigger = undefined }
+    completeAll([() => this.#unbind(scope), () => { this.#releasePopup(scope) },
       () => { scope.input.removeAttribute('aria-activedescendant'); scope.input.setAttribute('aria-expanded', 'false') }, () => { scope.rows.clear(); scope.owned?.dispose() }])
   }
 }

@@ -938,6 +938,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'v-model': '선택한 노드의 `id`를 연결합니다. 선택이 없으면 `null`입니다.',
       inline: { description: '계층 목록을 화면에 바로 표시합니다. 팝업과 같은 노드와 선택 모델을 사용합니다.', default: 'false' },
       'v-model:open': '팝업 방식에서 목록의 열림 상태를 연결합니다.',
+      portal: { description: '`false`이면 포털 대상 대신 컴포넌트가 있는 자리에 선택 목록을 렌더링합니다.', default: 'true' },
       placeholder: '선택하지 않았을 때 표시할 안내입니다.',
       clearable: '선택을 지울 수 있는 버튼을 표시합니다.',
       'FieldClear label': { owner: 'FieldClear', label: 'label', description: '필드에서 제공한 지우기 버튼 이름을 덮어씁니다.' },
@@ -1337,6 +1338,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       label: '입력과 결과 목록에 전달할 접근성 이름입니다.',
       placeholder: { default: '검색 또는 선택', description: searchPlaceholderDescription, example: 'basic-example' },
       'empty-label': '검색에 일치하는 항목이 없을 때 표시할 문구입니다.',
+      portal: { description: '`false`이면 포털 대상 대신 컴포넌트가 있는 자리에 결과 목록을 렌더링합니다.', default: 'true' },
       '#editor': { description: '기본 입력 대신 사용할 입력 요소입니다. 편집값과 열림 상태는 v-model로 연결합니다.', example: 'combobox-editor' },
     },
     sections: [
@@ -1557,6 +1559,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'selection-mode': '트리에서 한 항목 또는 여러 항목을 선택할지 지정합니다.',
       'default-expanded-values': '처음 표시할 하위 항목의 상위 노드를 지정합니다.',
       'selected-label': { description: '검색 목록을 닫았을 때 입력에 표시할 선택 이름을 지정합니다. 기본값은 선택한 노드의 label을 쉼표로 연결합니다.' },
+      portal: { description: '`false`이면 포털 대상 대신 컴포넌트가 있는 자리에 트리 목록을 렌더링합니다.', default: 'true' },
       '#item': '노드의 id와 label을 받아 행의 내용을 지정합니다.',
       '#empty': { description: '일치하는 노드가 없을 때 query를 받아 안내를 표시합니다.', example: 'tree-select-search-empty' },
     },

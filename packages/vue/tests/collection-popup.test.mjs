@@ -155,7 +155,7 @@ test('Vue combobox renders one native editing input and persistent listbox conte
   assert.match(html, /role="combobox"/)
   assert.match(html, /value="Al"/)
   assert.equal((html.match(/role="listbox"/g) ?? []).length, 1)
-  const inline = await render(() => h(ComboboxRoot, { items, presentation: 'inline', defaultOpen: true }, {
+  const inline = await render(() => h(ComboboxRoot, { items, inline: true, defaultOpen: true }, {
     default: () => [h(ComboboxInput, { 'aria-controls': 'inline-results' }), h(ComboboxContent, { id: 'inline-results' }, { default: () => h(ComboboxItem, { value: 'alpha' }) })],
   }))
   assert.equal((inline.match(/role="listbox"/g) ?? []).length, 1); assert.ok(inline.includes('aria-controls='))

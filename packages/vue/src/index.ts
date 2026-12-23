@@ -555,6 +555,7 @@ export type {
   ComboboxHighlightHandler,
   ComboboxInputValueChangeHandler,
   ComboboxOpenChangeHandler,
+  ComboboxOpenChangeRequestHandler,
   ComboboxValueChangeHandler,
 } from './combobox.js'
 export type {

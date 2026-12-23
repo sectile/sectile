@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { provideFormControlReset } from '@sectile/vue/form-boundary'
-import { SelectPortal, SelectRoot, type PopupOpenChangeRequestDetails, type SelectRootExpose, type SelectRootProps } from '@sectile/vue/select'
+import { HostPortal } from '@sectile/vue/host-provider'
+import { SelectRoot, type PopupOpenChangeRequestDetails, type SelectRootExpose, type SelectRootProps } from '@sectile/vue/select'
 import { computed, provide, ref, shallowRef, useId, watch, type AriaAttributes } from 'vue'
 import { defineComponentHandlers } from '../../component-handlers'
 import { provideClearable, type ClearableProps } from '../clear/clearable'
@@ -45,14 +46,14 @@ const props = withDefaults(defineProps<Pick<SelectRootProps,
   size?: ControlSize | undefined
   variant?: 'outline' | 'soft'
   contentWidth?: 'fit' | 'trigger'
-  portal?: boolean | string | HTMLElement
+  portal?: boolean
   placeholder?: string
   position?: boolean
   eligible?: (id: string) => boolean
   boundary?: 'stop' | 'wrap'
   maxScan?: number
 }>(), {
-  size: 'md', open: undefined, disabled: undefined, readonly: undefined, required: undefined, position: true,
+  size: 'md', open: undefined, disabled: undefined, readonly: undefined, required: undefined, position: true, portal: true,
   avoidCollisions: undefined, flip: undefined, shift: undefined,
   closeOnEscape: true, closeOnInteractOutside: true, closeOnFocusLeave: true,
 })
@@ -129,7 +130,7 @@ const positioning = computed(() => {
   const { side, align, sideOffset, collisionPadding, collisionBoundary, avoidCollisions, flip, shift,
     whenAnchorHidden, strategy, tracking, position } = props
   return definedProps({ side, align, sideOffset, collisionPadding, collisionBoundary,
-    avoidCollisions, flip, shift, whenAnchorHidden, strategy: strategy ?? 'fixed', tracking, position })
+    avoidCollisions, flip, shift, whenAnchorHidden, strategy, tracking, position })
 })
 
 provide(selectKey, {
@@ -179,13 +180,13 @@ provide(selectKey, {
           <slot name="value" v-bind="state" />
         </template>
       </UISelectTrigger>
-      <SelectPortal :disabled="!portal" v-bind="typeof portal === 'boolean' || portal === undefined ? {} : { to: portal }">
+      <HostPortal :disabled="!portal">
         <UISelectContent :width="contentWidth">
           <template v-if="$slots['option-leading']" #option-leading="state">
             <slot name="option-leading" v-bind="state" />
           </template>
         </UISelectContent>
-      </SelectPortal>
+      </HostPortal>
     </SelectRoot>
   </div>
 </template>

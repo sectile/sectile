@@ -118,7 +118,7 @@ export function validateGranularClosures(results) {
         `${result.bundler}:${result.id}: tooltip retained a capability it never uses`,
       )
     }
-    if (/^dom:\.\/(?:select|cascade-select):named$/u.test(result.id)) {
+    if (/^dom:\.\/(?:select|cascade-select|combobox|tree-select):named$/u.test(result.id)) {
       assert.deepEqual(
         result.modules.filter((path) => /^@sectile\/dom\/dist\/(?:popup(?:\/popup\.connection)?|overlay\/host\/(?:opening-focus|modality|dialog-capabilities)|overlay\/modal\/effects|overlay\/layer\/binding|overlay\/menu\/.+)\.js$/u.test(path)),
         [],

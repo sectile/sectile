@@ -33,9 +33,9 @@ const rendererOwnedCarousel: Pick<CarouselOptions<string>, 'manageVisibility' | 
 }
 const rendererOwnedCombobox: Pick<ComboboxConnectionOptions<string>, 'manageVisibility'> = { manageVisibility: false }
 const externalComboboxEditor: Pick<ComboboxConnectionOptions<'a'>, 'manageText' | 'isInputComposing'> = { manageText: false, isInputComposing: () => false }
-const caretCombobox: Pick<ComboboxConnectionOptions<'a'>, 'anchor'> = { anchor: 'caret' }; void caretCombobox
+const caretCombobox: Pick<ComboboxConnectionOptions<'a'>, 'anchorTo'> = { anchorTo: 'caret' }; void caretCombobox
 // @ts-expect-error Native caret anchoring is a closed placement choice.
-const invalidCaretCombobox: Pick<ComboboxConnectionOptions<'a'>, 'anchor'> = { anchor: 'cursor' }; void invalidCaretCombobox
+const invalidCaretCombobox: Pick<ComboboxConnectionOptions<'a'>, 'anchorTo'> = { anchorTo: 'cursor' }; void invalidCaretCombobox
 // @ts-expect-error IME observations return a boolean, not native event objects.
 const invalidExternalComboboxEditor: Pick<ComboboxConnectionOptions<'a'>, 'isInputComposing'> = { isInputComposing: () => new Event('compositionstart') }
 void externalComboboxEditor; void invalidExternalComboboxEditor

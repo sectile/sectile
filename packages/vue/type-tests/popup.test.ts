@@ -163,19 +163,17 @@ const menuBranch: boolean = menuItemSlot.branch
 void [menuModel, menuLayer, menuBranch]
 type CloseCause = import('@sectile/dom/dialog').LayerCloseReason
 type CloseListener<C extends abstract new (...args: never) => { $props: { onCloseRequest?: unknown } }> = NonNullable<InstanceType<C>['$props']['onCloseRequest']>
-const choiceCauses: readonly [
-  CloseListener<typeof import('@sectile/vue/combobox').ComboboxRoot>, CloseListener<typeof import('@sectile/vue/tree-select').TreeSelectRoot>,
-  CloseListener<typeof import('@sectile/vue/temporal/date-picker').DatePickerRoot>,
-] = [
-  (reason: CloseCause) => reason, (reason: CloseCause) => reason, (reason: CloseCause) => reason,
-]
+const pickerCause: CloseListener<typeof import('@sectile/vue/temporal/date-picker').DatePickerRoot> = (reason: CloseCause) => reason
 type RootProps<Root extends abstract new (...args: never) => { $props: object }> = InstanceType<Root>['$props']
 const popupRequests: readonly [
   RootProps<typeof import('@sectile/vue/menu-button').MenuButtonRoot>['onOpenChangeRequest'],
   RootProps<typeof import('@sectile/vue/context-menu').ContextMenuRoot>['onOpenChangeRequest'],
   RootProps<typeof import('@sectile/vue/select').SelectRoot>['onOpenChangeRequest'],
   RootProps<typeof import('@sectile/vue/cascade-select').CascadeSelectRoot>['onOpenChangeRequest'],
+  RootProps<typeof import('@sectile/vue/combobox').ComboboxRoot>['onOpenChangeRequest'],
+  RootProps<typeof import('@sectile/vue/tree-select').TreeSelectRoot>['onOpenChangeRequest'],
 ] = [
+  (details) => { if (details.reason === 'select') details.cancel() }, (details) => { if (!details.open) details.cancel() },
   (details) => { if (details.reason === 'select') details.cancel() }, (details) => { if (!details.open) details.cancel() },
   (details) => { if (details.reason === 'select') details.cancel() }, (details) => { if (!details.open) details.cancel() },
 ]
@@ -188,4 +186,8 @@ const openedAt: boolean = contextMenu.openAt({})
 void menuButton.openAt
 // @ts-expect-error An inline menu has no popup of its own to open or close.
 const inlineMenuRequest: RootProps<typeof import('@sectile/vue/menu').MenuRoot>['onOpenChangeRequest'] = undefined
-void [choiceCauses, popupRequests, inlineMenuRequest, openedAt]
+declare const combobox: InstanceType<typeof import('@sectile/vue/combobox').ComboboxRoot>
+declare const treeSelect: InstanceType<typeof import('@sectile/vue/tree-select').TreeSelectRoot>
+combobox.requestClose('escape')
+treeSelect.requestClose()
+void [pickerCause, popupRequests, inlineMenuRequest, openedAt]

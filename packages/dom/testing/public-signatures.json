@@ -383,7 +383,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "6dfa6ca603eb89ee8a47cf59d071bf31fef58e16d8076281fb366e22ce9b4496",
+  "fingerprint": "59d05dac61f75edc373deb4b4598b2e19380df38a01a27ff59644246732caa30",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -435,7 +435,7 @@
     },
     {
       "path": "dist/choice/choice-popup.d.ts",
-      "sha256": "73ec47e63b72b670aeadf27b6c074987a3793d50f6bb7ba8388f0bda9a458a02"
+      "sha256": "071b2decdaec88f983790bc4ae5df1c3a55b129890d0bfbdd25aac1bb52adacf"
     },
     {
       "path": "dist/color-picker.d.ts",
@@ -443,7 +443,7 @@
     },
     {
       "path": "dist/combobox.d.ts",
-      "sha256": "0f00d544a6e8c815dc75ae1baedfa86c079be503c97fd08161f8e7773c482c82"
+      "sha256": "fd61144beed95cdacfd8a8bad7d6da728ed3e790e2f515cd6953056b66b815b8"
     },
     {
       "path": "dist/composite/tree-controller.d.ts",
@@ -619,11 +619,11 @@
     },
     {
       "path": "dist/overlay/host/anchored-placement.d.ts",
-      "sha256": "37d09be8cbd15dc003f09ff0dd6232b2993e6ebe913dc2303ae26a476f5a3a42"
+      "sha256": "5c5aa7613b307facad62c028a428aa51c08b6b2b7a7da1c393f17b07e9c53d59"
     },
     {
       "path": "dist/overlay/host/anchored-popup.d.ts",
-      "sha256": "466a0b9b7da28d96e0858abcc32282e56a364be83a5cd92da41c99c9a0d5b693"
+      "sha256": "22d3ae37f59f8d90d2fdc9519afc5945c6b771bef41137ea733d7aaef528d921"
     },
     {
       "path": "dist/overlay/host/capability.contracts.d.ts",
@@ -679,7 +679,7 @@
     },
     {
       "path": "dist/overlay/position/anchor-measurement.d.ts",
-      "sha256": "fb91ab498d3f1f90d389913e9670fdad138d60d45652fb2c6f91500848f29bef"
+      "sha256": "634d0a85f49ca102c94997f21e76742653682e91c36ff872404a3a3f2ddf2b18"
     },
     {
       "path": "dist/overlay/position/engine.d.ts",
@@ -979,15 +979,15 @@
     },
     {
       "path": "dist/tree-select.d.ts",
-      "sha256": "d36de6e8e8625262e240b5fc46ed30d2a442204f575c29348136f34b85f5269b"
+      "sha256": "7c5c8c473e6d5e43ce6229b63706cd534e60a4747389daf612abe0bced22dd2a"
     },
     {
       "path": "dist/tree-select/tree-select.connection.d.ts",
-      "sha256": "2773454e4b1a263da7f38e05f523df008caec685c1b053fa9a6dbe20fe71d990"
+      "sha256": "491089455fd30bbcfa6dec1f6d3c17b2092782990eff0555e35a709641c438dd"
     },
     {
       "path": "dist/tree-select/tree-select.controller.d.ts",
-      "sha256": "3d917d9bb6295687d2d36fbb9c7d8c7606fb56796630cc1a72d0fd9f6262ead5"
+      "sha256": "3fb1a45d953222a8187a2d61e0040716249981873136930107e972db96ac0845"
     },
     {
       "path": "dist/tree-view.d.ts",

@@ -23,17 +23,13 @@ import type { TextElement } from './text.js'
 import { DOMTextElementBinding } from './text/element-binding.js'
 import { textCaretAnchor } from './text/caret.js'
 import { setInteractionAttributes } from './interaction/interaction.attributes.js'
-import { OpenChangeCause, type LayerCloseReason, type PopupOpenChangeDetails } from './overlay/open-change.js'
-export type { LayerCloseReason,PopupInputMethod, PopupOpenChangeDetails } from './overlay/open-change.js'
+import type { LayerCloseReason, OpenChangeCause, PopupEventCause, PopupOpenChangeDetails, PopupOpenChangeRequestHandler } from './overlay/open-change.js'
+export type { LayerCloseReason, PopupEventCause, PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler } from './overlay/open-change.js'
+export type { AnchorHiddenPolicy, AnchoredPopupDismissalOptions, PopupPositionOptions } from './overlay/host/anchored-popup.js'
+import { attachedPopupLayer, ChoiceOpenState, EditableChoicePopup, revealControl, type ChoiceControllerLink, type ChoicePopupLayer, type ChoicePopupOptions } from './choice/choice-popup.js'
+export type { ChoicePopupOptions } from './choice/choice-popup.js'
 import { findDelegatedStableID } from './identity/delegated-event.js'
 import { stableIDElementToken, stableIDToken } from './identity.js'
-import { createDOMLayerBinding, type DOMLayerBinding, type DOMLayerReparentErrorCode, type DOMLayerPresentationListener, type DOMLayerPresentationSubscription } from './overlay/layer/binding.js'
-import {
-  createPosition,
-  manualPositionConnection,
-  type PositionConnection,
-} from './overlay/position/position.connection.js'
-import type { PositionOptions } from './position.js'
 import { createHiddenBinding, type HiddenBinding } from './interaction/visibility.js'
 
 export interface KeyboardInput {
@@ -84,6 +80,8 @@ export interface ComboboxControllerOptions<ID extends StableID = StableID> {
   readonly readOnly?: boolean
   readonly onValueChange?: (change: ComboboxValueChangeDetails<ID>) => void
   readonly onInputStateChange?: (change: ComboboxInputStateChangeDetails) => void
+  /** Asked before an input opens or closes the popup; `cancel` keeps it. Typed text and an accepted value stand. */
+  readonly onOpenChangeRequest?: PopupOpenChangeRequestHandler
   readonly onOpenChange?: (change: ComboboxOpenChangeDetails) => void
   readonly onHighlightedValueChange?: (change: ComboboxHighlightChangeDetails<ID>) => void
 }
@@ -131,20 +129,16 @@ export interface ComboboxTransitionDetails<ID extends StableID = StableID> {
   readonly result: RevisionResult<ComboboxState<ID>, ComboboxEffect<ID>>
 }
 
-export type ComboboxPresentation = 'popup' | 'inline'
-export type ComboboxAnchor = 'input' | 'caret'
-export type ComboboxConstructionErrorCode = CoreErrorCode | 'dom.combobox-presentation' | 'dom.combobox-anchor'
-export interface ComboboxConnectionOptions<ID extends StableID = StableID> extends PositionOptions {
-  readonly layerHost?: import('./layer-host.js').LayerHostConnection | null
+export type ComboboxAnchorTo = 'input' | 'caret'
+export type ComboboxConstructionErrorCode = CoreErrorCode | 'dom.combobox-anchor-to'
+export interface ComboboxConnectionOptions<ID extends StableID = StableID> extends ChoicePopupOptions {
   readonly controller: ComboboxController<ID>
   readonly input: TextElement
   readonly popup?: HTMLElement
-  /** Inline lists share their enclosing host; only popup presentation owns a layer and position. */
-  readonly presentation?: ComboboxPresentation
-  readonly position?: boolean
-  /** Caret uses the collapsed native input/textarea selection rather than the whole input. */
-  readonly anchor?: ComboboxAnchor
-  readonly manageVisibility?: boolean
+  /** True when the list is part of the surrounding content, which then owns Escape and any layer. Default false. */
+  readonly inline?: boolean
+  /** What the popup is placed against: the whole input or the text caret in it. Default `input`. */
+  readonly anchorTo?: ComboboxAnchorTo
   /** False borrows an existing editor; native text, selection and flags stay with its owner. */
   readonly manageText?: boolean
   /** Supplement native key events when an external editor owns the IME session. */
@@ -171,13 +165,12 @@ export interface ComboboxItemAttributes<ID extends StableID = StableID> {
   readonly disabled?: boolean
 }
 
-export interface ComboboxConnection<ID extends StableID = StableID> {
-  getActive(): boolean
-  getLayerOrder(): number | null
-  subscribeLayerPresentation(listener: DOMLayerPresentationListener): DOMLayerPresentationSubscription
-  syncLayerParent(parent: HTMLElement | null): Result<void, DOMLayerReparentErrorCode>
-  suspend(): void
-  resume(): void
+export interface ComboboxConnection<ID extends StableID = StableID> extends ChoicePopupLayer {
+  /**
+   * Replaces the popup, or lets it go when undefined. The input keeps its text, listeners and composition, and the open
+   * state stays. `options` replace the popup options given at construction.
+   */
+  syncPopup(popup: HTMLElement | undefined, options?: ChoicePopupOptions): void
   readonly domain: Sequence<ID>
   readonly labels: ReadonlyMap<ID, string>
   getSnapshot(): RevisionSnapshot<ComboboxState<ID>>
@@ -187,7 +180,8 @@ export interface ComboboxConnection<ID extends StableID = StableID> {
   setInputAttributes(label?: string): void
   setPopupAttributes(label?: string): void
   setItemAttributes(element: HTMLElement, attributes: ComboboxItemAttributes<ID>): void
-  handleEvent(event: ComboboxEvent<ID>): boolean
+  /** `cause` names what is behind a change of the open state; without one it is programmatic. */
+  handleEvent(event: ComboboxEvent<ID>, cause?: PopupEventCause): boolean
   handleKeyboardEvent(event: KeyboardEvent): boolean
   handleBeforeInput(event: InputEvent): boolean
   render(): void
@@ -221,27 +215,28 @@ export function createComboboxController<ID extends StableID>(
   })
   if (!initial.ok) return initial
   let controller: DOMComboboxController<ID>
-  const cause = new OpenChangeCause()
+  const popup = new ChoiceOpenState(undefined, options.onOpenChangeRequest)
+  const link: ChoiceControllerLink = { popup, surface: undefined }
   const runtime = createSemanticController<ComboboxState<ID>, ComboboxEvent<ID>, ComboboxCommand<ID>, ComboboxEffect<ID>>({
     initial,
     reducer: (state, event) => controller.reduce(state, event),
     reconcile: (previous, proposed) => controller.reconcile(previous, proposed),
     notify: [
       (previous, proposed) => controller.notifyInput(previous, proposed),
-      ...comboboxNotifiers(options, cause),
+      ...comboboxNotifiers(options, popup),
     ],
     toEffect: toComboboxEffect,
     interaction: options,
     interactionIntent: comboboxIntent,
   })
   if (!runtime.ok) return runtime
-  controller = new DOMComboboxController(options, runtime.value, cause)
-  comboboxCauses.set(controller, cause)
+  controller = new DOMComboboxController(options, runtime.value, link)
+  comboboxLinks.set(controller, link)
   return { ok: true, value: controller }
 }
 
-/** Causes of controllers this module created, so a connection reports the input it translates into one. */
-const comboboxCauses = new WeakMap<ComboboxController<StableID>, OpenChangeCause>()
+/** Links of controllers this module created, so a connection reports the input it translates into one. */
+const comboboxLinks = new WeakMap<ComboboxController<StableID>, ChoiceControllerLink>()
 
 function comboboxCloseReason<ID extends StableID>(event: ComboboxEvent<ID>): LayerCloseReason | undefined {
   return event === 'accept' || (typeof event === 'object' && event.type === 'accept') ? 'select' : undefined
@@ -262,10 +257,8 @@ export function tryCreateCombobox<ID extends StableID>(
 function tryCreateComboboxConnection<ID extends StableID>(
   options: ComboboxOptions<ID>,
 ): Result<ComboboxConnection<ID>, ComboboxConstructionErrorCode> {
-  const presentation = readComboboxPresentation(options.presentation)
-  if (!presentation.ok) return presentation
-  const anchor = readComboboxAnchor(options.anchor)
-  if (!anchor.ok) return anchor
+  const anchorTo = readComboboxAnchorTo(options.anchorTo)
+  if (!anchorTo.ok) return anchorTo
   const domain = tryCreateSequence(options.items.map((item) => item.id))
   if (!domain.ok) return domain
   const labels = new Map(options.items.map((item) => [item.id, item.label] as const))
@@ -275,14 +268,9 @@ function tryCreateComboboxConnection<ID extends StableID>(
   return { ok: true, value: connectCombobox({ ...options, controller: controller.value }) }
 }
 
-function readComboboxPresentation(value: unknown): Result<ComboboxPresentation, ComboboxConstructionErrorCode> {
-  return value === undefined || value === 'popup' ? okResult('popup') : value === 'inline' ? okResult('inline')
-    : failResult('construction', 'dom.combobox-presentation', 'Combobox presentation requires popup or inline.')
-}
-
-function readComboboxAnchor(value: unknown): Result<ComboboxAnchor, ComboboxConstructionErrorCode> {
+function readComboboxAnchorTo(value: unknown): Result<ComboboxAnchorTo, ComboboxConstructionErrorCode> {
   return value === undefined || value === 'input' ? okResult('input') : value === 'caret' ? okResult('caret')
-    : failResult('construction', 'dom.combobox-anchor', 'Combobox anchor requires input or caret.')
+    : failResult('construction', 'dom.combobox-anchor-to', 'Combobox anchorTo requires input or caret.')
 }
 
 export function connectCombobox<ID extends StableID>(
@@ -323,9 +311,11 @@ class DOMComboboxConnection<ID extends StableID> implements ComboboxConnection<I
   public readonly labels: ReadonlyMap<ID, string>
   readonly #controller: ComboboxController<ID>
   readonly #input: TextElement
-  readonly #popup: HTMLElement | undefined
   readonly #inline: boolean
-  readonly #visibility: HiddenBinding | undefined
+  #element: HTMLElement | undefined
+  #popupOptions: ChoicePopupOptions
+  /** Only for an inline list; the host shows and hides a popup. */
+  #visibility: HiddenBinding | undefined
   readonly #getItemElementID: (id: ID) => string
   #isItemRendered: ((id: ID) => boolean) | undefined
   readonly #onAccept: ((id: ID) => void) | undefined
@@ -333,33 +323,41 @@ class DOMComboboxConnection<ID extends StableID> implements ComboboxConnection<I
   readonly #onUpdate: (() => void) | undefined
   readonly #binding: DOMTextElementBinding | undefined
   #isInputComposing: (() => boolean) | undefined
-  readonly #layer: DOMLayerBinding | undefined
-  readonly #position: PositionConnection
+  readonly #popup: EditableChoicePopup
   readonly #handleKeydown: (event: Event) => void
   readonly #handleClick: (event: MouseEvent) => void
   // Pressing an option keeps focus in the input, where typing and the active descendant live.
   readonly #handlePointerdown = (event: Event): void => {
-    if (this.getActive() && this.#popup !== undefined && findDelegatedStableID(event.target, this.#popup, 'comboboxId') !== null) event.preventDefault()
+    if (this.getActive() && this.#element !== undefined && findDelegatedStableID(event.target, this.#element, 'comboboxId') !== null) event.preventDefault()
   }
-  readonly #cause: OpenChangeCause
+  readonly #link: ChoiceControllerLink
+  readonly #surface: NonNullable<ChoiceControllerLink['surface']>
+  readonly getLayerOrder: ChoicePopupLayer['getLayerOrder']
+  readonly subscribeLayerPresentation: ChoicePopupLayer['subscribeLayerPresentation']
+  readonly syncLayerParent: ChoicePopupLayer['syncLayerParent']
+  readonly syncLayerHost: ChoicePopupLayer['syncLayerHost']
+  readonly syncDismissal: ChoicePopupLayer['syncDismissal']
+  readonly completeLayerExit: ChoicePopupLayer['completeLayerExit']
+  readonly syncPosition: ChoicePopupLayer['syncPosition']
+  readonly prepareMove: ChoicePopupLayer['prepareMove']
+  readonly completeMove: ChoicePopupLayer['completeMove']
   #active = true
   #disconnected = false
 
   public constructor(options: ComboboxConnectionOptions<ID>) {
-    // A caller-supplied controller reports its own causes; this connection only names the input it translates.
-    this.#cause = comboboxCauses.get(options.controller as ComboboxController<StableID>) ?? new OpenChangeCause()
-    const presentation = unwrap(readComboboxPresentation(options.presentation))
-    const anchor = unwrap(readComboboxAnchor(options.anchor))
-    this.#inline = presentation === 'inline'
-    this.#controller = options.controller
-    this.domain = options.controller.domain
-    this.labels = options.controller.labels
+    // Nothing below may capture `options`, which a held disconnected connection would then keep alive.
+    const { controller, popup, inline, anchorTo, isItemRendered: _rendered, isInputComposing: _composing, ...popupOptions } = options
+    // A caller-supplied controller asks and reports by itself; this connection only names the input it translates.
+    const link = comboboxLinks.get(controller as ComboboxController<StableID>)
+      ?? { popup: new ChoiceOpenState(undefined, undefined), surface: undefined }
+    const caret = unwrap(readComboboxAnchorTo(anchorTo)) === 'caret'
+    this.#link = link
+    this.#inline = inline === true
+    this.#controller = controller
+    this.domain = controller.domain
+    this.labels = controller.labels
     this.#input = options.input
-    this.#popup = options.popup
-    const manageVisibility = options.manageVisibility
-    this.#visibility = this.#popup === undefined || manageVisibility === false
-      ? undefined
-      : createHiddenBinding(this.#popup)
+    this.#popupOptions = popupOptions
     this.#getItemElementID = options.getItemElementID
       ?? ((id): string => `sectile-combobox-${stableIDElementToken(id)}`)
     this.#isItemRendered = options.isItemRendered
@@ -372,75 +370,86 @@ class DOMComboboxConnection<ID extends StableID> implements ComboboxConnection<I
       getState: () => this.#controller.getSnapshot().state.text,
       dispatch: (input) => this.#dispatchTextInput(input).ok,
     })
-    this.#layer = this.#popup === undefined || presentation === 'inline' ? undefined : createDOMLayerBinding({
-      surface: this.#popup,
-      owner: this.#input,
-      ...(options.layerHost === undefined ? {} : { layerHost: options.layerHost }),
-      dismissOnInteractOutside: true,
-      dismissOnTabAway: true,
+    this.#popup = new EditableChoicePopup({
+      input: this.#input,
+      state: link.popup,
+      disabled: options.disabled === true,
+      ...(caret ? { measureAnchor: textCaretAnchor(this.#input) } : {}),
       readOpen: () => this.#controller.getSnapshot().state.popupOpen,
-      close: (reason, inputMethod) => { this.#cause.runLayerClose(reason, () => this.handleEvent('close'), inputMethod) },
-      presentation: { suspend: () => this.#suspendResources(), resume: () => this.#resumeResources() },
+      revision: () => this.#controller.getSnapshot().revision,
+      getActive: () => this.getActive(),
+      isComposing: () => this.#isComposing(),
+      close: (cause) => { this.handleEvent('close', cause) },
+      forceClose: () => { this.handleEvent('close') },
+      suspend: () => { this.#suspendResources() },
+      resume: () => { this.#resumeResources() },
     })
-    this.#position = this.#popup === undefined || presentation === 'inline' || options.position === false
-      ? manualPositionConnection
-      : createPosition({
-          root: this.#popup,
-          reference: this.#input,
-          ...(anchor === 'caret' ? { measureAnchorRect: textCaretAnchor(this.#input) } : {}),
-          side: options.side,
-          align: options.align,
-          sideOffset: options.sideOffset,
-          collisionPadding: options.collisionPadding,
-          collisionBoundary: options.collisionBoundary,
-          avoidCollisions: options.avoidCollisions,
-          flip: options.flip,
-          shift: options.shift,
-          arrowPadding: options.arrowPadding,
-          hideWhenDetached: options.hideWhenDetached,
-          strategy: options.strategy,
-          tracking: options.tracking,
-        })
+    const layer = attachedPopupLayer(() => this.#popup.host)
+    this.getLayerOrder = layer.getLayerOrder
+    this.subscribeLayerPresentation = layer.subscribeLayerPresentation
+    this.syncLayerParent = layer.syncLayerParent
+    this.syncLayerHost = layer.syncLayerHost
+    this.syncDismissal = layer.syncDismissal
+    this.completeLayerExit = layer.completeLayerExit
+    this.syncPosition = layer.syncPosition
+    this.prepareMove = layer.prepareMove
+    this.completeMove = layer.completeMove
     this.#handleKeydown = (event): void => {
       if (this.handleKeyboardEvent(event as KeyboardEvent)) event.preventDefault()
     }
     this.#handleClick = (event): void => {
-      if (event.defaultPrevented || !this.getActive() || this.#popup === undefined) return
-      const id = findDelegatedStableID(event.target, this.#popup, 'comboboxId')
-      if (id !== null) this.#cause.run(event.detail > 0 ? 'pointer' : 'keyboard', undefined, () => this.handleEvent({ type: 'accept', id: id as ID }))
+      if (event.defaultPrevented || !this.getActive() || this.#element === undefined) return
+      const id = findDelegatedStableID(event.target, this.#element, 'comboboxId')
+      if (id !== null) link.popup.input(event, event.detail > 0 ? 'pointer' : 'keyboard', undefined, () => this.handleEvent({ type: 'accept', id: id as ID }))
     }
+    this.#surface = { getActive: () => this.getActive(), admit: (open) => this.#popup.host?.admit(open) ?? okResult(undefined) }
+    link.popup.trigger = this.#input
+    link.surface = this.#surface
     this.#bindNative()
     if (options.manageText !== false) setInteractionAttributes(this.#input, options, true, true)
-    this.render()
+    try {
+      this.#attachPopup(popup)
+      this.render()
+    } catch (error) {
+      try { this.disconnect() } catch { /* Preserve the construction failure. */ }
+      throw error
+    }
+  }
+
+  public syncPopup(popup: HTMLElement | undefined, options?: ChoicePopupOptions): void {
+    if (this.#disconnected || (popup === this.#element && options === undefined)) return
+    if (options !== undefined) this.#popupOptions = options
+    this.#releasePopup()
+    this.#attachPopup(popup)
+    this.#renderPopupState()
+  }
+
+  #attachPopup(popup: HTMLElement | undefined): void {
+    this.#element = popup
+    if (popup === undefined) return
+    if (!this.#inline) this.#popup.attach(popup, this.#popupOptions)
+    else if (this.#popupOptions.manageVisibility !== false) this.#visibility = createHiddenBinding(popup)
+    if (this.#active) this.#bindPopup(popup)
+  }
+
+  #releasePopup(): void {
+    const element = this.#element, visibility = this.#visibility
+    this.#element = undefined
+    this.#visibility = undefined
+    if (element !== undefined) this.#unbindPopup(element)
+    try { this.#popup.release() }
+    finally { visibility?.disconnect() }
   }
 
   public getSnapshot(): RevisionSnapshot<ComboboxState<ID>> {
     return this.#controller.getSnapshot()
   }
 
-  public getActive(): boolean { return this.#active && !this.#disconnected && (this.#layer?.getActive() ?? true) }
-  public getLayerOrder(): number | null { return this.#layer?.getLayerOrder() ?? null }
-  public subscribeLayerPresentation(listener: DOMLayerPresentationListener): DOMLayerPresentationSubscription {
-    return this.#layer?.subscribeLayerPresentation(listener)
-      ?? failResult('transition-rejection', 'dom.layer-inactive', 'Combobox has no popup presentation.')
-  }
-  public syncLayerParent(parent: HTMLElement | null): Result<void, DOMLayerReparentErrorCode> {
-    return this.#layer?.syncLayerParent(parent)
-      ?? failResult('transition-rejection', 'dom.layer-parent-inactive', 'Combobox has no popup presentation.')
-  }
-  public suspend(): void {
-    if (!this.getActive()) return
-    if (this.#layer !== undefined) this.#layer.suspend()
-    else this.#suspendResources()
-  }
-  public resume(): void {
-    if (this.#disconnected || this.getActive()) return
-    if (this.#layer !== undefined) this.#layer.resume()
-    else {
-      try { this.#resumeResources() }
-      catch (error) { try { this.#suspendResources() } catch { /* Preserve the resumption failure. */ } throw error }
-    }
-  }
+  public getActive(): boolean { return this.#active && !this.#disconnected }
+  public suspend(): void { if (this.getActive()) this.#popup.suspend() }
+  public resume(): void { if (!this.#disconnected && !this.#active) this.#popup.resume() }
+
+  #isComposing(): boolean { return this.#binding?.isComposing === true || this.#isInputComposing?.() === true }
 
   public syncControlledValues(
     values: ComboboxControlledValues<ID>,
@@ -458,7 +467,7 @@ class DOMComboboxConnection<ID extends StableID> implements ComboboxConnection<I
     this.#input.setAttribute('role', 'combobox')
     this.#input.setAttribute('aria-autocomplete', 'list')
     this.#input.setAttribute('aria-expanded', String(state.popupOpen))
-    if (this.#popup?.id) this.#input.setAttribute('aria-controls', this.#popup.id)
+    if (this.#element?.id) this.#input.setAttribute('aria-controls', this.#element.id)
     else this.#input.removeAttribute('aria-controls')
     if (state.cursor.current === null || this.#isItemRendered?.(state.cursor.current) === false) this.#input.removeAttribute('aria-activedescendant')
     else {
@@ -472,11 +481,11 @@ class DOMComboboxConnection<ID extends StableID> implements ComboboxConnection<I
   }
 
   public setPopupAttributes(label?: string): void {
-    if (this.#popup === undefined) return
-    this.#popup.setAttribute('role', 'listbox')
+    if (this.#element === undefined) return
+    this.#element.setAttribute('role', 'listbox')
     this.#visibility?.setHidden(!this.getActive() || !this.#controller.getSnapshot().state.popupOpen)
-    if (label === undefined) this.#popup.removeAttribute('aria-label')
-    else this.#popup.setAttribute('aria-label', label)
+    if (label === undefined) this.#element.removeAttribute('aria-label')
+    else this.#element.setAttribute('aria-label', label)
   }
 
   public setItemAttributes(
@@ -494,22 +503,25 @@ class DOMComboboxConnection<ID extends StableID> implements ComboboxConnection<I
 
   public handleKeyboardEvent(event: KeyboardEvent): boolean {
     if (event.defaultPrevented || !this.getActive()) return false
-    if (event.key === 'Escape' && (this.#inline || !this.#controller.getSnapshot().state.popupOpen || this.#layer?.hasEscapeInput(event))) return false
+    // Escape belongs to what surrounds an inline list, and to the host of a popup.
+    if (event.key === 'Escape' && (this.#inline || this.#popup.host !== undefined || !this.#controller.getSnapshot().state.popupOpen)) return false
     const input: KeyboardInput = {
       key: event.key,
       altKey: event.altKey,
       ctrlKey: event.ctrlKey,
       metaKey: event.metaKey,
-      isComposing: event.isComposing || this.#binding?.isComposing || this.#isInputComposing?.() === true,
+      isComposing: event.isComposing || this.#isComposing(),
     }
     if (!this.getActive()) return false
     const semanticEvent = toComboboxEvent<ID>(input)
     if (semanticEvent === null) return false
-    return this.#cause.run('keyboard', event.key === 'Escape' ? 'escape' : undefined, () => this.handleEvent(semanticEvent))
+    if (this.#element !== undefined && (semanticEvent === 'next' || semanticEvent === 'previous')) revealControl(this.#element, this.#input)
+    return this.#link.popup.input(event, 'keyboard', event.key === 'Escape' ? 'escape' : undefined, () => this.handleEvent(semanticEvent))
   }
 
-  public handleEvent(event: ComboboxEvent<ID>): boolean {
-    const result = this.#controller.handleEvent(event)
+  public handleEvent(event: ComboboxEvent<ID>, cause?: PopupEventCause): boolean {
+    const result = cause === undefined ? this.#controller.handleEvent(event)
+      : this.#link.popup.input(cause.event, cause.inputMethod, cause.reason, () => this.#controller.handleEvent(event))
     if (result.ok) this.#applyEffects(result.commands)
     this.#onTransition?.(Object.freeze({ event, result }))
     this.render()
@@ -529,9 +541,8 @@ class DOMComboboxConnection<ID extends StableID> implements ComboboxConnection<I
   #renderPopupState(): void {
     if (this.#disconnected) return
     this.setInputAttributes(this.#input.getAttribute('aria-label') ?? undefined)
-    this.setPopupAttributes(this.#popup?.getAttribute('aria-label') ?? undefined)
-    this.#layer?.sync()
-    if (this.getActive()) this.#position.update()
+    this.setPopupAttributes(this.#element?.getAttribute('aria-label') ?? undefined)
+    this.#popup.project()
   }
 
   public disconnect(): void {
@@ -539,18 +550,27 @@ class DOMComboboxConnection<ID extends StableID> implements ComboboxConnection<I
     this.#disconnected = true
     this.#isItemRendered = undefined
     this.#isInputComposing = undefined
+    if (this.#link.surface === this.#surface) { this.#link.surface = undefined; this.#link.popup.trigger = undefined }
     let failed = false, failure: unknown
-    try { if (this.#layer !== undefined) this.#layer.disconnect(); else this.#suspendResources() }
-    catch (error) { failed = true; failure = error }
-    try { this.#binding?.disconnect() } catch (error) { if (!failed) { failed = true; failure = error } }
-    try { this.#visibility?.disconnect() } catch (error) { if (!failed) { failed = true; failure = error } }
+    for (const step of [() => { this.#releasePopup() }, () => { this.#suspendResources() }, () => { this.#binding?.disconnect() }]) {
+      try { step() } catch (error) { if (!failed) { failed = true; failure = error } }
+    }
     if (failed) throw failure
   }
 
   #bindNative(): void {
     this.#input.addEventListener('keydown', this.#handleKeydown)
-    this.#popup?.addEventListener('click', this.#handleClick)
-    this.#popup?.addEventListener('pointerdown', this.#handlePointerdown)
+    if (this.#element !== undefined) this.#bindPopup(this.#element)
+  }
+
+  #bindPopup(popup: HTMLElement): void {
+    popup.addEventListener('click', this.#handleClick)
+    popup.addEventListener('pointerdown', this.#handlePointerdown)
+  }
+
+  #unbindPopup(popup: HTMLElement): void {
+    popup.removeEventListener('click', this.#handleClick)
+    popup.removeEventListener('pointerdown', this.#handlePointerdown)
   }
 
   #resumeResources(): void {
@@ -565,10 +585,8 @@ class DOMComboboxConnection<ID extends StableID> implements ComboboxConnection<I
     this.#active = false
     this.#binding?.suspend()
     this.#input.removeEventListener('keydown', this.#handleKeydown)
-    this.#popup?.removeEventListener('click', this.#handleClick)
-    this.#popup?.removeEventListener('pointerdown', this.#handlePointerdown)
+    if (this.#element !== undefined) this.#unbindPopup(this.#element)
     let failed = false, failure: unknown
-    try { this.#position.disconnect() } catch (error) { failed = true; failure = error }
     try { if (!this.#disconnected) this.#visibility?.setHidden(true) } catch (error) { if (!failed) { failed = true; failure = error } }
     try { this.#onUpdate?.() } catch (error) { if (!failed) { failed = true; failure = error } }
     if (failed) throw failure
@@ -578,7 +596,7 @@ class DOMComboboxConnection<ID extends StableID> implements ComboboxConnection<I
     input: TextInput,
   ): RevisionResult<ComboboxState<ID>, ComboboxEffect<ID>> {
     const event = toComboboxTextEvent<ID>(input)
-    const result = this.#cause.run('keyboard', undefined, () => event === null
+    const result = this.#link.popup.input(this.#binding?.event, 'keyboard', undefined, () => event === null
       ? this.#controller.handleTextInput(input)
       : this.#controller.handleEvent(event))
     if (result.ok) this.#applyEffects(result.commands)
@@ -611,14 +629,16 @@ class DOMComboboxController<ID extends StableID> implements ComboboxController<I
   #pendingInputState: TextEditingState | null = null
   #inputNotificationBase: TextEditingState | null = null
   #handlingTextEvent = false
+  readonly #link: ChoiceControllerLink
   readonly #cause: OpenChangeCause
 
   public constructor(
     options: ComboboxControllerOptions<ID>,
     runtime: SemanticController<ComboboxState<ID>, ComboboxEvent<ID>, ComboboxEffect<ID>>,
-    cause: OpenChangeCause,
+    link: ChoiceControllerLink,
   ) {
-    this.#cause = cause
+    this.#link = link
+    this.#cause = link.popup.cause
     this.domain = options.domain
     this.labels = options.labels
     this.#domain = options.domain
@@ -663,7 +683,7 @@ class DOMComboboxController<ID extends StableID> implements ComboboxController<I
       selected: selected === null ? [] : [selected],
       anchor: this.#valueControlled ? selected : this.#runtime.getSnapshot().state.selection.anchor,
     })
-    const snapshot = this.#runtime.replace(state)
+    const snapshot = this.#runtime.replace(this.#admit(state))
     if (!snapshot.ok) return snapshot
     this.#inputNotificationBase = null
     if (this.#inputStateControlled) {
@@ -697,12 +717,50 @@ class DOMComboboxController<ID extends StableID> implements ComboboxController<I
     event: ComboboxEvent<ID>,
     expectedRevision = this.#runtime.getSnapshot().revision,
   ): RevisionResult<ComboboxState<ID>, ComboboxEffect<ID>> {
-    return this.#cause.run(undefined, comboboxCloseReason(event), () => this.#runtime.handle(event, expectedRevision))
+    return this.#cause.run(undefined, comboboxCloseReason(event), () => {
+      const apply = () => this.#runtime.handle(event, expectedRevision)
+      const { revision } = this.#runtime.getSnapshot()
+      const open = expectedRevision === revision ? this.#nextOpen(event) : undefined
+      if (open === undefined) return apply()
+      let result: RevisionResult<ComboboxState<ID>, ComboboxEffect<ID>> | undefined
+      this.#link.popup.change({
+        revision: () => this.#runtime.getSnapshot().revision,
+        getActive: () => this.#link.surface?.getActive() === true,
+      }, open, {
+        cause: undefined,
+        apply: () => { result = apply(); return result.ok },
+        // Typed text and an accepted value stand on their own.
+        keepsRefused: typeof event === 'object' || event === 'accept',
+      })
+      return result ?? this.#runtime.reject('interaction-disabled', 'The change of the open state was refused.')
+    })
+  }
+
+  /** The open state an accepted event would change to; undefined when it changes nothing or is rejected. */
+  #nextOpen(event: ComboboxEvent<ID>): boolean | undefined {
+    const { disabled, readOnly } = this.#options
+    const { state } = this.#runtime.getSnapshot()
+    // While open, typing and moving keep it open.
+    if ((state.popupOpen && event !== 'close' && event !== 'accept' && !(typeof event === 'object' && event.type === 'accept'))
+      || disabled === true || (readOnly === true && comboboxIntent(event) === 'mutate')) return undefined
+    const preview = this.#apply(state, event)
+    return preview.ok && preview.value.state.popupOpen !== state.popupOpen ? preview.value.state.popupOpen : undefined
+  }
+
+  /** Layer capacity is checked before the state that needs the layer is accepted. */
+  #admit(state: Result<ComboboxState<ID>>): Result<ComboboxState<ID>> {
+    if (!state.ok) return state
+    const admitted = this.#link.surface?.admit(state.value.popupOpen)
+    return admitted === undefined || admitted.ok ? state : admitted
   }
 
   public reduce(state: ComboboxState<ID>, event: ComboboxEvent<ID>) {
-    this.#handlingTextEvent = typeof event === 'object' && event.type === 'text'
-    const base = this.#inputStateControlled && this.#handlingTextEvent && this.#pendingInputState !== null
+    this.#handlingTextEvent = isComboboxTextEvent(event)
+    return this.#apply(state, event)
+  }
+
+  #apply(state: ComboboxState<ID>, event: ComboboxEvent<ID>) {
+    const base = this.#inputStateControlled && this.#pendingInputState !== null && isComboboxTextEvent(event)
       ? unwrap(tryCreateComboboxState(this.#domain, {
           text: this.#pendingInputState,
           popupOpen: state.popupOpen,
@@ -719,15 +777,15 @@ class DOMComboboxController<ID extends StableID> implements ComboboxController<I
       this.#inputNotificationBase = this.#pendingInputState ?? previous.text
       this.#pendingInputState = proposed.text
     }
-    return controlledState(
+    return this.#admit(controlledState(
       this.#domain,
       previous,
       proposed,
       this.#valueControlled,
       this.#inputStateControlled,
-      this.#openControlled,
+      this.#openControlled || this.#link.popup.held,
       this.#highlightControlled,
-    )
+    ))
   }
 
   public notifyInput(previous: ComboboxState<ID>, proposed: ComboboxState<ID>): void {
@@ -746,7 +804,7 @@ class DOMComboboxController<ID extends StableID> implements ComboboxController<I
 
 function comboboxNotifiers<ID extends StableID>(
   options: ComboboxControllerOptions<ID>,
-  cause: OpenChangeCause,
+  popup: ChoiceOpenState,
 ): readonly ((previous: ComboboxState<ID>, proposed: ComboboxState<ID>) => void)[] {
   return Object.freeze([
     (previous, proposed) => {
@@ -755,9 +813,9 @@ function comboboxNotifiers<ID extends StableID>(
       if (previousValue !== value) options.onValueChange?.(Object.freeze({ value, previousValue }))
     },
     (previous, proposed) => {
-      if (previous.popupOpen !== proposed.popupOpen) {
+      if (previous.popupOpen !== proposed.popupOpen && !popup.held) {
         options.onOpenChange?.(Object.freeze({
-          ...cause.details(proposed.popupOpen),
+          ...popup.cause.details(proposed.popupOpen),
           value: proposed.popupOpen,
           previousValue: previous.popupOpen,
         }))
@@ -772,6 +830,10 @@ function comboboxNotifiers<ID extends StableID>(
       }
     },
   ])
+}
+
+function isComboboxTextEvent<ID extends StableID>(event: ComboboxEvent<ID>): boolean {
+  return typeof event === 'object' && event.type === 'text'
 }
 
 function comboboxIntent<ID extends StableID>(event: ComboboxEvent<ID>): 'navigate' | 'mutate' {

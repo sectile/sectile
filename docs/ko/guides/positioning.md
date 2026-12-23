@@ -13,11 +13,12 @@ Sectile은 실행 요소에 연결된 팝업 위치를 실행 중에 계산합�
 - `arrowPadding`으로 화살표와 콘텐츠 가장자리 사이 여백을 정합니다. 팝업의 모서리 반경보다 작아지지 않으므로 화살표는 곧은 변에 놓입니다. 화살표가 기준 요소를 더 가리킬 수 없으면 `data-off-anchor="true"`가 붙으므로, 이 상태의 스타일로 숨길 수 있습니다.
 - `strategy`로 `absolute` 또는 `fixed` 방식을 고릅니다.
 - `tracking`은 기본 이벤트 추적 또는 필요한 경우 연속 animation-frame 추적을 사용합니다.
-- `whenAnchorHidden`은 기준 요소가 보이지 않을 때 Popover, Menu Button, Context Menu, Select, Cascade Select, Tooltip을 어떻게 할지 정합니다. `keep`은 그대로 두고, `hide`는 기준 요소가 다시 보일 때까지 숨기며, `close`는 닫기를 요청합니다. Tooltip의 기본값은 `close`, 나머지는 `hide`입니다. 모달 팝오버, 키보드나 입력 포커스가 안에 표시된 팝오버와 메뉴, 안에서 모달을 연 팝업은 숨기지 않습니다. 네이티브 CSS 기준 배치는 `keep`에서만 사용합니다. `hide`로 숨은 동안 콘텐츠에 `data-anchor-concealed`가 붙으므로, 이 상태에서 `visibility`와 `opacity`를 함께 전환하면 서서히 사라지게 할 수 있습니다.
-- `hideWhenDetached`는 기준 요소가 숨겨지거나 완전히 잘리면 Combobox와 피커의 콘텐츠를 숨깁니다.
+- `whenAnchorHidden`은 기준 요소가 보이지 않을 때 Popover, Menu Button, Context Menu, Select, Cascade Select, Combobox, Tree Select, Tooltip을 어떻게 할지 정합니다. `keep`은 그대로 두고, `hide`는 기준 요소가 다시 보일 때까지 숨기며, `close`는 닫기를 요청합니다. Tooltip의 기본값은 `close`, 나머지는 `hide`입니다. 모달 팝오버, 키보드나 입력 포커스가 안에 표시된 팝업, 안에서 모달을 연 팝업은 숨기지 않습니다. Combobox와 Tree Select에서는 포커스가 팝업 밖의 입력에 있으므로 입력이 보이지 않으면 팝업도 숨깁니다. 네이티브 CSS 기준 배치는 `keep`에서만 사용합니다. `hide`로 숨은 동안 콘텐츠에 `data-anchor-concealed`가 붙으므로, 이 상태에서 `visibility`와 `opacity`를 함께 전환하면 서서히 사라지게 할 수 있습니다.
+- `anchorTo="caret"`은 Combobox 목록을 입력 커서 위치에 배치합니다. 커서가 스크롤되어 입력 밖으로 나가면 목록은 입력 가장자리에 머뭅니다.
+- `hideWhenDetached`는 기준 요소가 숨겨지거나 완전히 잘리면 피커의 콘텐츠를 숨깁니다.
 - `position=false`는 위치 엔진을 끄고 일반 애플리케이션 배치에 맡깁니다.
 
-Popover, Tooltip, Select, Combobox, Cascade Select, Menu Button, 날짜 선택기 Root가 같은 계약을 사용합니다. Menu 하위 메뉴는 부모 항목을 기준 요소로 같은 엔진을 사용합니다.
+Popover, Tooltip, Select, Combobox, Cascade Select, Tree Select, Menu Button, 날짜 선택기 Root가 같은 계약을 사용합니다. Menu 하위 메뉴는 부모 항목을 기준 요소로 같은 엔진을 사용합니다.
 
 ## 열린 팝업의 기준 요소 바꾸기
 

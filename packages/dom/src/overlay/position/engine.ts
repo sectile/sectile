@@ -13,7 +13,7 @@ import {
 } from '@sectile/core/geometry'
 import { acquireConcealment, type ConcealmentLease } from './concealment.js'
 import { discoverReferenceClips, establishesFixedContainingBlock, initialStyle, measureAnchorVisibility,
-  type AnchorVisibility, type ReferenceClip } from './anchor-measurement.js'
+  overflowPropagates, type AnchorVisibility, type ReferenceClip } from './anchor-measurement.js'
 
 /** The one distance a popup opens from its anchor unless a caller names another. */
 const defaultSideOffset = 8
@@ -674,7 +674,8 @@ function discoverOverflowAncestors(reference: Element, root: Element, view: Wind
           sourceSeen.add(current)
           sources.push(current)
         }
-        if (clipsRoot && !clippingSeen.has(current)) {
+        // A scroll lock on the body, for one, is the viewport's and leaves a short body no smaller a boundary.
+        if (clipsRoot && !clippingSeen.has(current) && !overflowPropagates(current, view)) {
           clippingSeen.add(current)
           clipping.push(current)
         }

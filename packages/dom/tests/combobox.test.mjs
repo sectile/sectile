@@ -19,7 +19,7 @@ test('DOM combobox borrows external text while owning only candidate navigation 
     Object.defineProperty(input, property, { configurable: true,
       get() { throw Error('External editor owns ' + property) }, set() { throw Error('External editor owns ' + property) } })
   }
-  const connection = createCombobox({ input, popup, items: items(), presentation: 'inline', manageText: false,
+  const connection = createCombobox({ input, popup, items: items(), inline: true, manageText: false,
     defaultInputState: createTextEditingState('al', selection(2)), defaultOpen: true, defaultHighlightedValue: 'a',
     policies: fixture().policies, isInputComposing: () => { inspected++; return composing }, onAccept: id => accepted.push(id) })
   try {
@@ -43,7 +43,7 @@ test('DOM combobox borrows external text while owning only candidate navigation 
 test('DOM combobox rendered publication leaves full-domain navigation and semantic revisions intact', () => {
   const input = new FakeTextElement(), popup = new FakeElement(), accepted = []
   let visible = new Set(['a']), reads = 0, identities = 0
-  const connection = createCombobox({ input, popup, items: items(), presentation: 'inline', defaultOpen: true,
+  const connection = createCombobox({ input, popup, items: items(), inline: true, defaultOpen: true,
     defaultHighlightedValue: 'a', isItemRendered: id => { reads++; return visible.has(id) },
     getItemElementID: id => { identities++; return 'option-' + id }, onAccept: id => accepted.push(id) })
   try {
@@ -64,7 +64,7 @@ test('DOM combobox releases rendered-publication payload with a disconnected fac
   function disconnected() {
     const payload = { visible: new Set(['a']) }
     const connection = createCombobox({ input: new FakeTextElement(), popup: new FakeElement(), items: items(),
-      presentation: 'inline', defaultOpen: true, defaultHighlightedValue: 'a',
+      inline: true, defaultOpen: true, defaultHighlightedValue: 'a',
       isItemRendered: id => payload.visible.has(id), manageText: false, isInputComposing: () => payload.visible.size === 0 })
     connection.disconnect()
     connection.disconnect()
@@ -97,7 +97,7 @@ test('DOM combobox delegates live candidate eligibility for navigation and accep
 test('DOM inline Combobox keeps text, navigation and listbox ARIA while its enclosing host owns dismissal', () => {
   const input = new FakeTextElement(), popup = new FakeElement(), accepted = []
   popup.id = 'inline-commands'
-  const connection = createCombobox({ input, popup, presentation: 'inline', defaultOpen: true, items: items(), policies: fixture().policies, onAccept: id => accepted.push(id) })
+  const connection = createCombobox({ input, popup, inline: true, defaultOpen: true, items: items(), policies: fixture().policies, onAccept: id => accepted.push(id) })
   try {
     connection.setInputAttributes('Commands'); connection.setPopupAttributes('Commands')
     assert.equal(connection.getLayerOrder(), null); assert.equal(input.attributes.get('aria-controls'), 'inline-commands')
@@ -109,8 +109,8 @@ test('DOM inline Combobox keeps text, navigation and listbox ARIA while its encl
     assert.equal(connection.handleEvent('close'), true); assert.equal(connection.getSnapshot().state.popupOpen, false)
   } finally { connection.disconnect() }
   assert.equal(connection.getActive(), false); assert.equal(connection.handleKeyboardEvent(keyboardEvent('ArrowDown')), false)
-  const invalid = tryCreateCombobox({ input, popup, items: items(), presentation: 'floating' })
-  assert.equal(invalid.ok, false); assert.equal(invalid.error.code, 'dom.combobox-presentation')
+  const invalid = tryCreateCombobox({ input, popup, items: items(), anchorTo: 'cursor' })
+  assert.equal(invalid.ok, false); assert.equal(invalid.error.code, 'dom.combobox-anchor-to')
 })
 
 test('DOM combobox facade owns construction, native text input, ARIA, navigation, and acceptance', async () => {

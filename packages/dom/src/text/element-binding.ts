@@ -36,6 +36,7 @@ export class DOMTextElementBinding implements EventListenerObject {
   readonly #observeSelection: boolean
   readonly #keydown: ((event: KeyboardEvent) => void) | undefined
   readonly #blur: ((event: FocusEvent) => void) | undefined
+  #event: Event | undefined
   #active = true
   #disconnected = false
   #composing = false
@@ -61,8 +62,18 @@ export class DOMTextElementBinding implements EventListenerObject {
     }
   }
 
+  /** The native event being translated, for a dispatch that names its cause. */
+  public get event(): Event | undefined { return this.#event }
+
   public handleEvent(event: Event): void {
     if (!this.#active) return
+    const previous = this.#event
+    this.#event = event
+    try { this.#translate(event) }
+    finally { this.#event = previous }
+  }
+
+  #translate(event: Event): void {
     switch (event.type) {
       case 'keydown': this.#keydown?.(event as KeyboardEvent); return
       case 'blur': this.#releaseDocumentSelection(); this.#blur?.(event as FocusEvent); return

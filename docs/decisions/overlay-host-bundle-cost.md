@@ -130,6 +130,27 @@ Alternatives considered:
 
 The shared props of these popups are built in a pure call, so a picker that reads only the position props does not carry them.
 
+## Combobox and tree select
+
+Recorded on 2026-12-23. The two choice controls with a text input move onto the overlay host in DOM and onto `useOverlayRoot` in Vue. Their connection belongs to the input and takes a popup only while the content is mounted, so a popup that comes and goes leaves the text and a composition alone.
+
+| Named consumer (esbuild raw / gzip / Brotli) | Before | After |
+|---|---|---|
+| DOM Combobox | 102795 / 30483 / 26912 | 123573 / 36968 / 32727 |
+| DOM TreeSelect | 110183 / 32135 / 28530 | 131111 / 38920 / 34437 |
+| Vue Combobox | 122202 / 36857 / 32603 | 155572 / 47578 / 42078 |
+| Vue TreeSelect | 130872 / 39006 / 34661 | 165268 / 50155 / 44258 |
+| Opus `./select`, measured with Combobox | 169753 / 54140 / 47183 | 204830 / 65446 / 57065 |
+| Opus `./vue` | 2910849 / 850418 / 658318 | 2916976 / 852819 / 660660 |
+
+The growth is accepted: 6.5 and 6.8 kB gzip in DOM, and 4.2 and 4.4 kB gzip on top of that in Vue. Opus as a whole, where every family shares the modules, grows by 2.4 kB gzip.
+
+In DOM, both gain the same host modules and `choice/choice-popup.js` that select gained, and drop `layer/binding.js`. In Vue, both gain `overlay/overlay-root.js`, `overlay/popup-choice.js` and `overlay/popup-editable.js`, and drop `internal/popup-presentation.js`. An application that already uses select pays only for `overlay/popup-editable.js` and the code of the control itself.
+
+The alternatives are those of select. One more was considered: a connection that is replaced whenever the content mounts, as select has. It needs no `overlay/popup-editable.js`, and it interrupts a composition that opens the popup.
+
+The other overlay families grow by 0.1 to 0.2 kB gzip. The position engine no longer counts the body as a clipping boundary when the viewport takes its overflow, and `overlay/overlay-root.js` admits a content that registers without a layer.
+
 ## Validation
 
 The DOM and Vue baselines were recorded before the change and again after it. `scripts/consumer-bundles/check.mjs` fails a tooltip consumer that retains modality, opening focus, focus return or modal effects. `packages/dom/tests/overlay-host.test.mjs` covers paint order, placement, focus return, dismissal order, the logical parent and resource release.
