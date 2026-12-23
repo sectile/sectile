@@ -42,10 +42,10 @@ function headingText(header: HTMLElement): string {
 const TEXT_ENTRY ='input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="textbox"]'
 
 /**
- * The lifted column of a pointer drag. Its header and cells follow the pointer through `--sectile-reorder-dx` on the
- * root and are marked `data-reorder-lifted`; the columns the gap passes are marked `data-reorder-shift` with the
+ * The lifted column of a pointer drag. Its header and cells follow the pointer through `--sectile-reorder-dx` on
+ * each of them and are marked `data-reorder-lifted`; the columns the gap passes are marked `data-reorder-shift` with the
  * physical side they move to, by `--sectile-reorder-size`, the lifted column's width. The marks are the whole
- * projection: a style sheet turns them into movement, and one root property carries the pointer.
+ * projection: a style sheet turns them into movement, and a move writes only the lifted elements.
  */
 interface Lift {
   readonly sourceID: TabularColumnID
@@ -248,13 +248,13 @@ export class ColumnReorder {
       lift = { sourceID: columnID, size: rect.width, minimum: bounds.left - rect.left, maximum: bounds.right - rect.right, originX: null, gap: '', marked: this.#columnElements(columnID), shifted: [] }
       for (const element of lift.marked) element.setAttribute('data-reorder-lifted', '')
       root.style.setProperty('--sectile-reorder-size', `${rect.width}px`)
-      root.style.setProperty('--sectile-reorder-dx', '0px')
       this.#lift = lift
     }
     if (point === null) return
     lift.originX ??= point.x
     const offset = Math.min(Math.max(point.x - lift.originX, lift.minimum), lift.maximum)
-    root.style.setProperty('--sectile-reorder-dx', `${offset}px`)
+    // The offset changes on every move. On the root it would restyle every cell of the table, not only this column's.
+    for (const element of lift.marked) element.style.setProperty('--sectile-reorder-dx', `${offset}px`)
   }
 
   /** Opens the gap: the columns between the lifted one and the gap move aside by its width. */
@@ -288,10 +288,12 @@ export class ColumnReorder {
     this.#places = null
     if (lift === null) return
     this.#lift = null
-    for (const element of lift.marked) element.removeAttribute('data-reorder-lifted')
+    for (const element of lift.marked) {
+      element.removeAttribute('data-reorder-lifted')
+      element.style.removeProperty('--sectile-reorder-dx')
+    }
     for (const element of lift.shifted) element.removeAttribute('data-reorder-shift')
     this.#host.root.style.removeProperty('--sectile-reorder-size')
-    this.#host.root.style.removeProperty('--sectile-reorder-dx')
   }
 
   /**

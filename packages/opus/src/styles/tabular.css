@@ -813,7 +813,7 @@
 
     /*
      * The column being dragged is lifted: its header and cells follow the pointer (`--sectile-reorder-dx`, written
-     * on the root) over the others, and the columns the gap passes slide aside by its width. The marks come from
+     * on each of them) over the others, and the columns the gap passes slide aside by its width. The marks come from
      * the DOM connection and are removed once the new order is rendered, so a drop does not move anything twice.
      */
     &:where([data-reorder-lifted]) {

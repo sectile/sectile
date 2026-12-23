@@ -127,6 +127,12 @@ const maskStyle = computed(() => {
 </template>
 
 <style scoped>
+/* Scrolling rewrites the mask on every frame; without inheritance only this element is restyled, not its content. */
+@property --opus-scroll-fade-mask {
+  syntax: "*";
+  inherits: false;
+}
+
 .opus-scroll-fade {
   --opus-scroll-fade-mask: none;
   display: flow-root;
