@@ -92,6 +92,22 @@ for (const [name, mount] of Object.entries(users)) {
     subject.destroy(); view.window.close()
   })
 
+  test(`${name}: a pointer that jumps off the path closes it without moving again`, (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] })
+    for (const part of ['trigger', 'surface']) {
+      const view = page(), subject = mount(view)
+      view.pointer(subject.trigger, 'pointerenter'); t.mock.timers.tick(100)
+      if (part === 'surface') { view.pointer(subject.trigger, 'pointerleave'); view.pointer(subject.surface, 'pointerenter') }
+      view.pointer(subject[part], 'pointerleave', { clientX: 700, clientY: 400 })
+      assert.equal(view.moves(), 0, part)
+      t.mock.timers.tick(49)
+      assert.equal(subject.open(), true, part)
+      t.mock.timers.tick(1)
+      assert.equal(subject.open(), false, part)
+      subject.destroy(); view.window.close()
+    }
+  })
+
   test(`${name}: returning before the close delay ends keeps it open`, (t) => {
     t.mock.timers.enable({ apis: ['setTimeout'] })
     const view = page(), subject = mount(view)

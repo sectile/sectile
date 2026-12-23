@@ -1495,10 +1495,10 @@ test('Tooltip supports content hover and event-driven transfer with one bounded 
     trigger.emit('pointerenter', { currentTarget: trigger })
     trigger.emit('pointerleave', { currentTarget: trigger, relatedTarget: null, clientX: 60, clientY: 20 })
     assert.equal(tip.getSnapshot().state.open, true); assert.equal(document.listeners.get('pointermove').size, 1)
-    assert.equal(measurements, 1)
+    assert.equal(measurements, 2)
     const stale = [...document.listeners.get('pointermove')][0]
     for (let y = 21; y < 40; y++) document.emit('pointermove', { target: document, clientX: 60, clientY: y, composedPath() { paths++; return [document] } })
-    assert.equal(measurements, 1); assert.equal(paths, 0); assert.equal(tip.getSnapshot().state.open, true)
+    assert.equal(measurements, 2); assert.equal(paths, 0); assert.equal(tip.getSnapshot().state.open, true)
     root.emit('pointerenter', { currentTarget: root })
     assert.equal(document.listeners.get('pointermove').size, 0)
     trigger.emit('blur'); assert.equal(tip.getSnapshot().state.open, true)

@@ -21,8 +21,8 @@ export interface HoverIntent {
   readonly onPath: boolean
   // Runs an action after a delay, in place of whatever was pending.
   after(action: () => void, delay: number): void
-  // Calls `left` once the pointer has left the path from this event to the destination, or at once without a path. A
-  // pointer that goes straight into the destination calls nothing, because entering it follows.
+  // Calls `left` once the pointer has left the path from the part of this event to the destination, or at once when it is
+  // already off that path. A pointer that goes straight into the destination calls nothing, because entering it follows.
   leave(event: Event, destination: HTMLElement | undefined, left: (event: Event) => void): void
   // Drops the pending action and the path.
   cancel(): void
@@ -59,9 +59,14 @@ export function createHoverIntent(): HoverIntent {
         if (relatedTarget && isEventInside({ target: relatedTarget } as Event, destination)) return
         const box = destination.getBoundingClientRect?.(), document = destination.ownerDocument
         if (document?.addEventListener && Number.isFinite(x) && Number.isFinite(y) && isFiniteRect(box) && box.width > 0 && box.height > 0) {
-          path = { document, area: boundRects({ x, y, width: 0, height: 0 }, box), left }
-          document.addEventListener('pointermove', move)
-          return
+          // The event tells where the pointer went, not where it left, so the path starts at the part itself.
+          const origin = (event.currentTarget as Partial<Element> | null)?.getBoundingClientRect?.()
+          const area = boundRects(isFiniteRect(origin) ? origin : { x, y, width: 0, height: 0 }, box)
+          if (rectContainsPoint(area, { x, y })) {
+            path = { document, area, left }
+            document.addEventListener('pointermove', move)
+            return
+          }
         }
       }
       left(event)
