@@ -31,13 +31,13 @@ import { QuantityFieldRoot, QuantityFieldInput, createStandardQuantityPolicies }
 import { DateField } from '@sectile/vue/temporal/date-field'
 import { TimeField } from '@sectile/vue/temporal/time-field'
 import { DateTimeField } from '@sectile/vue/temporal/date-time-field'
-import { TimePickerRoot, TimePickerInput } from '@sectile/vue/temporal/time-picker'
+import { TimePickerRoot, TimePickerInput, TimePickerTrigger, TimePickerContent, TimePickerColumn, TimePickerItem } from '@sectile/vue/temporal/time-picker'
 import { createDateFieldFormat } from '@sectile/temporal/date-field'
 import { createTimeFieldFormat } from '@sectile/temporal/time-field'
 import { createDateTimeFieldFormat } from '@sectile/temporal/date-time-field'
 import { DateRangeFieldRoot, DateRangeFieldStartInput, DateRangeFieldEndInput } from '@sectile/vue/temporal/date-range-field'
 import { TimeRangeFieldRoot, TimeRangeFieldStartInput, TimeRangeFieldEndInput } from '@sectile/vue/temporal/time-range-field'
-import { DatePickerRoot, DatePickerInput, DatePickerTrigger, DatePickerContent, DatePickerGrid } from '@sectile/vue/temporal/date-picker'
+import { DatePickerRoot, DatePickerInput, DatePickerTrigger, DatePickerContent, DatePickerGrid, DatePickerCell } from '@sectile/vue/temporal/date-picker'
 import { TreeGridRoot, TreeGridRow, TreeGridCell, TreeGridEditor } from '@sectile/vue/tree-grid'
 import { useDataGrid, createDataGridComponents } from '@sectile/vue/data-grid'
 import { useDataTreeGrid, createDataTreeGridComponents } from '@sectile/vue/data-tree-grid'
@@ -878,6 +878,12 @@ window.sectileProbe = {
         body: () => rows(ComboboxItem) },
       'tree-select': { Root: TreeSelectRoot, Trigger: TreeSelectInput, Content: TreeSelectContent, collection: { nodes },
         body: () => rows(TreeSelectItem) },
+      'date-picker': { Root: DatePickerRoot, Trigger: DatePickerTrigger, Content: DatePickerContent, collection: { referenceDate: { year: 2026, month: 10, day: 1 } },
+        body: () => h(DatePickerGrid, null, () => h('div', { role: 'row' }, ids.map((id, index) =>
+          h(DatePickerCell, { 'data-menu-probe': id, key: id, value: { year: 2026, month: 10, day: index + 1 } }, () => id)))) },
+      'time-picker': { Root: TimePickerRoot, Trigger: TimePickerTrigger, Content: TimePickerContent, collection: {},
+        body: () => h(TimePickerColumn, { 'data-menu-probe': 'list', part: 'hour', label: 'Hours' }, () => ids.map((id, index) =>
+          h(TimePickerItem, { 'data-menu-probe': id, key: id, value: index }, () => id))) },
     }[kind]
     const editable = kind === 'combobox' || kind === 'tree-select'
     const targets = ['one', 'two'].map(name => {

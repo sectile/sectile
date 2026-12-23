@@ -2,18 +2,17 @@ import type { DateRangePickerOptions } from '@sectile/dom/temporal/date-range-pi
 import type { DateRange, DateValue } from '@sectile/dom/temporal/date-field'
 import {
   PickerAnchor, PickerContent, PickerGrid, PickerPortal, PickerTrigger, createPickerInput, createPickerMove, createPickerYearCell, type PickerRootPartComponent,
-  createPickerRoot, type PickerPartProps, type PickerPortalProps, type PickerPositionProps, type PickerRootSlotProps, type PickerYearCellSlotProps,
+  createPickerRoot, type PickerPartProps, type PickerPortalProps, type PickerOpenChangeRequestHandler, type PickerPopupRootProps, type PickerRootExpose, type PickerRootSlotProps, type PickerYearCellSlotProps,
 } from './picker.js'
+import { pickerPopup } from './internal/picker-popup.js'
 import { yearRangePickerCapability } from './capabilities/year-range-picker.capability.js'
 import type { PickerContentPartComponent, RangePickerContentSlotProps, RangePickerRootSlotProps } from './picker.js'
 
-export interface YearRangePickerRootProps extends PickerPartProps, PickerPositionProps {
+export interface YearRangePickerRootProps extends PickerPartProps, PickerPopupRootProps {
   readonly modelValue?: DateRange | null
   readonly defaultValue?: DateRange | null
   readonly highlightedValue?: DateValue
   readonly defaultHighlightedValue?: DateValue; readonly referenceDate?: DateValue
-  readonly open?: boolean
-  readonly defaultOpen?: boolean
   readonly defaultView?: PickerRootSlotProps['viewMode']
   readonly disabled?: boolean
   readonly?: boolean
@@ -22,7 +21,9 @@ export interface YearRangePickerRootProps extends PickerPartProps, PickerPositio
   readonly policies?: DateRangePickerOptions['policies']
 }
 
-export const YearRangePickerRoot = /* @__PURE__ */ createPickerRoot(yearRangePickerCapability, 'SectileYearRangePickerRoot', { scope: 'year-range-picker', granularity: 'year', defaultView: 'year', fieldFirst: true, inlinable: true })
+export const YearRangePickerRoot = /* @__PURE__ */ createPickerRoot(yearRangePickerCapability, 'SectileYearRangePickerRoot', { scope: 'year-range-picker', granularity: 'year', defaultView: 'year', popup: pickerPopup, inlinable: true })
+export interface YearRangePickerRootExpose extends PickerRootExpose {}
+export type YearRangePickerOpenChangeRequestHandler = PickerOpenChangeRequestHandler
 export type YearRangePickerRootSlotProps = RangePickerRootSlotProps<DateRange | null>
 export type YearRangePickerContentSlotProps = RangePickerContentSlotProps<DateRange | null>
 export type YearRangePickerValueChangeHandler = NonNullable<InstanceType<typeof YearRangePickerRoot>['$props']['onUpdate:modelValue']>

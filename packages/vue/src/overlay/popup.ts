@@ -21,8 +21,6 @@ import type { PopoverHover } from '@sectile/dom/popover'
 import { positionProps } from '../internal/position-options.js'
 import type { AnchoredPositionOptions, AnchorHiddenPolicy } from '@sectile/dom/popover'
 import type { DOMLayerPresentationSnapshot } from '@sectile/dom/dialog'
-// Positioned popups say what happens to an unseen anchor instead.
-const { hideWhenDetached: _, ...popupPositionProps } = positionProps
 import type {
   LayerCloseReason, PopupInputMethod, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler,
 } from '@sectile/dom/dialog'
@@ -98,21 +96,7 @@ interface PopupComponents<Events extends PopupRootEmits = PopupRootEmits> {
 export function createPopupComponents(config: PopupComponentConfig & { readonly positioned: true }): PopupComponents<PositionedPopupRootEmits>
 export function createPopupComponents(config: PopupComponentConfig): PopupComponents
 export function createPopupComponents(config: PopupComponentConfig): PopupComponents | PopupComponents<PositionedPopupRootEmits> {
-  const contextKey = Symbol(`Sectile${config.scope}Root`)
-  const useRoot = (part: string): OverlayContext => {
-    const context = inject<OverlayContext>(contextKey)
-    if (context === undefined) throw new TypeError(`${part} must be used inside ${config.scope} Root.`)
-    return context
-  }
-  const primitiveProps = {
-    as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' },
-    asChild: { type: Boolean, default: false },
-  }
-  const buttonProps = {
-    as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'button' },
-    asChild: { type: Boolean, default: false },
-  }
-
+  const parts = createPopupParts(config)
   const Root = defineComponent({
     name: `Sectile${pascal(config.scope)}Root`,
     inheritAttrs: false,
@@ -137,7 +121,7 @@ export function createPopupComponents(config: PopupComponentConfig): PopupCompon
       closeOnInteractOutside: { type: Boolean, default: config.closeOnInteractOutside ?? false },
       closeOnFocusLeave: { type: Boolean, default: false },
       interactOutsideExclusions: { type: Array as PropType<readonly HTMLElement[]>, default: undefined },
-      ...popupPositionProps,
+      ...positionProps,
       // Unset follows the family.
       whenAnchorHidden: { type: String as PropType<AnchorHiddenPolicy>, default: undefined },
       side: { ...positionProps.side, default: config.defaultSide ?? 'bottom' },
@@ -159,10 +143,35 @@ export function createPopupComponents(config: PopupComponentConfig): PopupCompon
     setup(props, { emit, slots, expose }) {
       const overlay = useOverlayRoot(config, props, emit)
       expose({ requestClose: overlay.requestClose } satisfies PopupRootExpose)
-      provide<OverlayContext>(contextKey, overlay.context)
+      parts.provideRoot(overlay.context)
       return (): VNodeChild => h(Fragment as Component, null, slots['default']?.(overlay.slotProps() as unknown as PopupRootSlotProps) ?? [])
     },
   })
+  const { provideRoot: _, ...components } = parts
+  return Object.freeze({ Root, ...components }) as unknown as PopupComponents
+}
+
+export interface PopupParts extends Omit<PopupComponents, 'Root'> {
+  /** Call in the setup of the Root the parts belong to. */
+  provideRoot(context: OverlayContext): void
+}
+
+/** The parts without a Root, for a family whose Root does more than open and close. */
+export function createPopupParts(config: PopupComponentConfig): PopupParts {
+  const contextKey = Symbol(`Sectile${config.scope}Root`)
+  const useRoot = (part: string): OverlayContext => {
+    const context = inject<OverlayContext>(contextKey)
+    if (context === undefined) throw new TypeError(`${part} must be used inside ${config.scope} Root.`)
+    return context
+  }
+  const primitiveProps = {
+    as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' },
+    asChild: { type: Boolean, default: false },
+  }
+  const buttonProps = {
+    as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'button' },
+    asChild: { type: Boolean, default: false },
+  }
 
   const Trigger = defineComponent({
     name: `Sectile${pascal(config.scope)}Trigger`, inheritAttrs: false, props: buttonProps,
@@ -311,10 +320,10 @@ export function createPopupComponents(config: PopupComponentConfig): PopupCompon
     })
   }
 
-  const parts = {
-    Root, Trigger, Anchor, Portal, Overlay, Content, Handle, Title, Description, Close, Arrow,
-  } satisfies Record<keyof PopupComponents, Component>
-  return Object.freeze(parts) as unknown as PopupComponents
+  return {
+    provideRoot: (context: OverlayContext) => { provide(contextKey, context) },
+    Trigger, Anchor, Portal, Overlay, Content, Handle, Title, Description, Close, Arrow,
+  } satisfies Record<keyof PopupParts, unknown> as unknown as PopupParts
 }
 
 export type { LayerCloseReason, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler }

@@ -13,26 +13,25 @@ import {
   setDatePickerGridFocusEntry,
 } from './internal/date-picker-cell.js'
 import { createDateField, type DateFieldConnection } from './date-field.js'
-import type { DOMLayerBindingOptions, DOMLayerPresentationListener, DOMLayerPresentationSubscription, DOMLayerReparentErrorCode } from '../overlay/layer/binding.js'
 import { currentReferenceDate } from './internal/reference-date.js'
-import type { PickerPositionOptions } from '../overlay/position/picker.js'
 import { detachedFieldState } from '../text/controlled-input.js'
 import { pickerFieldFormat, preparePickerFieldState } from './internal/picker-field-options.js'
 import { tryCreateDateFieldState, reformatDateFieldState, type DateFieldState, type DateFieldFormat, type DateFieldGranularity } from '@sectile/temporal/date-field'
 import type { PeriodPickerHost, PeriodPickerEvent } from './internal/period-picker.js'
-import { calendarFocusEvent, PickerPopup, pickerCloseReason, pickerPopupElements, type PickerPopupElements } from './internal/picker-popup.js'
-import { OpenChangeCause, type PopupOpenChangeHandler } from '../overlay/open-change.js'
-export type { LayerCloseReason,PopupInputMethod, PopupOpenChangeDetails } from '../overlay/open-change.js'
+import { PickerOpenState, PickerPopup, pickerPopupElements, type PickerPopupElements, type PickerPopupLayer, type PickerPopupOptions } from './internal/picker-popup.js'
+import { createChoicePopupHost, type ChoicePopupOptions } from '../choice/choice-popup.js'
+import type { PopupEventCause, PopupOpenChangeHandler } from '../overlay/open-change.js'
+export type { LayerCloseReason, PopupEventCause, PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler } from '../overlay/open-change.js'
 
-export type { PickerPositionOptions } from '../overlay/position/picker.js'
-export type { PickerPopupElements } from './internal/picker-popup.js'
+export type { AnchorHiddenPolicy, AnchoredPopupDismissalOptions, PopupPositionOptions } from '../overlay/host/anchored-popup.js'
+export type { ChoicePopupOptions } from '../choice/choice-popup.js'
+export type { PickerPopupElements, PickerPopupLayer, PickerPopupOptions } from './internal/picker-popup.js'
 
 type DatePickerStateFactory = (input: DatePickerStateInput) => ReturnType<typeof tryCreateDatePickerState>
 type DatePickerReducer = (state: DatePickerState, event: DatePickerEvent, policies: DatePickerPolicies) => ReturnType<typeof applyDatePickerEvent>
 interface InternalDatePickerOptions extends DatePickerOptions, Partial<PeriodPickerHost<DatePickerState>> { readonly stateFactory?: DatePickerStateFactory; readonly reducer?: DatePickerReducer }
 
-export interface DatePickerOptions extends PickerPositionOptions, Partial<PickerPopupElements> {
-  readonly layerHost?: Exclude<DOMLayerBindingOptions['layerHost'], undefined>
+export interface DatePickerOptions extends PickerPopupOptions {
   readonly defaultState?: DatePickerState
   readonly defaultFieldStates?: Readonly<{ input?: DateFieldState }>
   readonly input?: HTMLInputElement
@@ -50,7 +49,6 @@ export interface DatePickerOptions extends PickerPositionOptions, Partial<Picker
   readonly readOnly?: boolean
   readonly required?: boolean
   readonly label?: string
-  readonly manageVisibility?: boolean
   readonly onValueChange?: (value: DateValue | null) => void
   readonly onHighlightedValueChange?: (value: DateValue) => void
   readonly onOpenChange?: PopupOpenChangeHandler
@@ -62,14 +60,7 @@ export type DatePickerHighlightedValueChangeHandler = NonNullable<DatePickerOpti
 export type DatePickerOpenChangeHandler = NonNullable<DatePickerOptions['onOpenChange']>
 export type DatePickerUpdateHandler = NonNullable<DatePickerOptions['onUpdate']>
 export interface DatePickerControlledValues { readonly value?: DateValue | null; readonly highlightedValue?: DateValue; readonly open?: boolean }
-export interface DatePickerConnection {
-  getActive(): boolean
-  getLayerOrder(): number | null
-  subscribeLayerPresentation(listener: DOMLayerPresentationListener): DOMLayerPresentationSubscription
-  syncLayerParent(parent: HTMLElement | null): Result<void, DOMLayerReparentErrorCode>
-  suspend(): void
-  resume(): void
-  setPopup(elements: PickerPopupElements | null): void
+export interface DatePickerConnection extends PickerPopupLayer {
   prepareSubmission(): boolean
   getSnapshot(): RevisionSnapshot<DatePickerState>
   getFieldStates(): NonNullable<DatePickerOptions['defaultFieldStates']>
@@ -78,7 +69,7 @@ export interface DatePickerConnection {
   getYear(): readonly (readonly CalendarMonthValue[])[]
   syncControlledValues(values: DatePickerControlledValues): DOMTemporalResult<RevisionSnapshot<DatePickerState>>
   setCellAttributes(element: HTMLElement, value: DateValue): void
-  handleEvent(event: DatePickerEvent): boolean
+  handleEvent(event: DatePickerEvent, cause?: PopupEventCause): boolean
   refresh(): void
   disconnect(): void
 }
@@ -103,37 +94,48 @@ function construct(options: DatePickerOptions): DOMTemporalResult<DatePickerConn
   const requestedOpen = controls.open ? options.open : options.defaultOpen
   const initial = stateFactory({ ...options.defaultState, referenceDate: options.referenceDate ?? currentReferenceDate(), ...(requestedValue === undefined ? {} : { value: requestedValue }), ...(requestedHighlight === undefined ? {} : { highlighted: requestedHighlight }), ...(requestedOpen === undefined ? {} : { open: requestedOpen }), ...(requestedHighlight !== undefined && options.defaultState !== undefined && compareDateValues(requestedHighlight, options.defaultState.highlighted) !== 0 ? { view: { year: requestedHighlight.year, month: requestedHighlight.month } } : {}) })
   const policies = { ...options.policies, ...(options.required === undefined ? {} : { required: options.required }) }
-  const cause = new OpenChangeCause()
-  const runtime = createDOMTemporalController<DatePickerState, DatePickerEvent, DatePickerCommand, DatePickerCommand>({ initial, reducer: (state, event) => reducer(state, event, policies), reconcile: (previous, proposed) => stateFactory({ value: controls.value ? previous.value : proposed.value, highlighted: controls.highlighted ? previous.highlighted : proposed.highlighted, open: controls.open ? previous.open : proposed.open, view: controls.highlighted ? previous.view : proposed.view, viewMode: proposed.viewMode }), notify: [
+  const popup = new PickerOpenState(options.trigger, options.onOpenChangeRequest)
+  const reduce = (state: DatePickerState, event: DatePickerEvent) => reducer(state, event, policies)
+  const runtime = createDOMTemporalController<DatePickerState, DatePickerEvent, DatePickerCommand, DatePickerCommand>({ initial, reducer: reduce, reconcile: (previous, proposed) => popup.admit(stateFactory({ value: controls.value ? previous.value : proposed.value, highlighted: controls.highlighted ? previous.highlighted : proposed.highlighted, open: controls.open || popup.held ? previous.open : proposed.open, view: controls.highlighted ? previous.view : proposed.view, viewMode: proposed.viewMode }), readOpen), notify: [
     (previous, proposed) => { if (compareNullable(previous.value, proposed.value) !== 0) options.onValueChange?.(proposed.value) },
     (previous, proposed) => { if (compareDateValues(previous.highlighted, proposed.highlighted) !== 0) options.onHighlightedValueChange?.(proposed.highlighted) },
-    (previous, proposed) => { if (previous.open !== proposed.open) options.onOpenChange?.(proposed.open, cause.details(proposed.open)) },
+    (previous, proposed) => { if (previous.open !== proposed.open && !popup.held) options.onOpenChange?.(proposed.open, popup.cause.details(proposed.open)) },
   ], toEffect: (command) => command, interaction: options })
-  return runtime.ok ? { ok: true, value: new DOMDatePicker(options, runtime.value, controls, stateFactory, cause) } : runtime
+  if (!runtime.ok) return runtime
+  const picker = new DOMDatePicker(options, runtime.value, { controls, stateFactory, reduce, popup })
+  return { ok: true, value: Object.assign(picker, picker.layer()) }
 }
-class DOMDatePicker implements DatePickerConnection {
+function readOpen(state: DatePickerState): boolean { return state.open }
+interface DatePickerContext {
+  readonly controls: { value: boolean; highlighted: boolean; open: boolean }
+  readonly stateFactory: DatePickerStateFactory
+  readonly reduce: (state: DatePickerState, event: DatePickerEvent) => ReturnType<DatePickerReducer>
+  readonly popup: PickerOpenState
+}
+class DOMDatePicker implements Omit<DatePickerConnection, keyof ReturnType<PickerPopup['layer']>> {
   readonly options: DatePickerOptions; readonly runtime: DOMTemporalController<DatePickerState, DatePickerEvent, DatePickerCommand>; readonly controls: { value: boolean; highlighted: boolean; open: boolean }; readonly stateFactory: DatePickerStateFactory
   readonly #field: FacadeConnection<DateFieldConnection> | null
   readonly #popup: PickerPopup
-  readonly #cause: OpenChangeCause
+  readonly #openState: PickerOpenState
+  readonly #reduce: DatePickerContext['reduce']
   #syncingField = false
   #disconnected = false
   readonly #keyEvent: ReturnType<PeriodPickerHost<DatePickerState>['createKeyEvent']>
-  readonly #trigger = (): void => { if (this.getActive()) this.handleEvent('toggle') }
   readonly #keydown = (event: KeyboardEvent): void => { if (!this.getActive()) return; const semantic = this.#keyEvent(event); if (semantic !== null) { event.preventDefault(); this.handleEvent(semantic) } }
   readonly #click = (event: MouseEvent): void => { if (!this.getActive()) return; const target = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-date-picker-id]') : null; if (target !== null && this.#popup.elements?.grid.contains(target)) { const parsed = target.dataset['datePickerId']?.split('-').map(Number); if (parsed?.length === 3) this.handleEvent({ type: 'select', value: { year: parsed[0] as number, month: parsed[1] as number, day: parsed[2] as number } }) } }
-  public constructor(options: DatePickerOptions, runtime: DOMTemporalController<DatePickerState, DatePickerEvent, DatePickerCommand>, controls: { value: boolean; highlighted: boolean; open: boolean }, stateFactory: DatePickerStateFactory, cause: OpenChangeCause) {
-    this.#cause = cause
+  public constructor(options: DatePickerOptions, runtime: DOMTemporalController<DatePickerState, DatePickerEvent, DatePickerCommand>, { controls, stateFactory, reduce, popup }: DatePickerContext) {
+    this.#openState = popup
+    this.#reduce = reduce
     this.options = options
     this.runtime = runtime
     this.#keyEvent = (options as InternalDatePickerOptions).createKeyEvent?.(runtime.getSnapshot().state.highlighted.year) ?? keyEvent
     this.controls = controls
     this.stateFactory = stateFactory
-    this.#popup = new PickerPopup(options, {
-      cause,
-      readOpen: () => this.getSnapshot().state.open,
-      close: restoreFocus => { this.#handleEvent('close', restoreFocus) },
-      trigger: this.#trigger, keydown: this.#keydown, click: this.#click,
+    this.#popup = new PickerPopup(options, popup, {
+      createHost: createChoicePopupHost,
+      readOpen: () => this.getSnapshot().state.open, revision: () => this.getSnapshot().revision, getActive: () => this.getActive(),
+      close: cause => { this.handleEvent('close', cause) }, forceClose: () => { this.runtime.handle('close') },
+      toggle: () => { this.handleEvent('toggle') }, keydown: this.#keydown, click: this.#click,
       suspend: () => { this.#field?.suspend(); this.options.onUpdate?.() },
       resume: () => { this.#field?.resume(); this.refresh(); this.options.onUpdate?.() },
     })
@@ -162,19 +164,17 @@ class DOMDatePicker implements DatePickerConnection {
     if (!this.getActive()) this.#field?.suspend()
   }
   public getActive(): boolean { return !this.#disconnected && this.#popup.getActive() }
-  public getLayerOrder(): number | null { return this.#popup.getLayerOrder() }
-  public subscribeLayerPresentation(listener: DOMLayerPresentationListener): DOMLayerPresentationSubscription { return this.#popup.subscribe(listener) }
-  public syncLayerParent(parent: HTMLElement | null): Result<void, DOMLayerReparentErrorCode> { return this.#popup.reparent(parent) }
+  public layer(): ReturnType<PickerPopup['layer']> { return this.#popup.layer() }
   public suspend(): void { this.#popup.suspend() }
   public resume(): void { this.#popup.resume() }
-  public setPopup(elements: PickerPopupElements | null): void { this.#popup.attach(elements); this.refresh() }
+  public setPopup(elements: PickerPopupElements | null, options?: ChoicePopupOptions): void { this.#popup.attach(elements, options); this.refresh() }
   public prepareSubmission(): boolean { return this.#field?.prepareSubmission() ?? true }
   public getSnapshot(): RevisionSnapshot<DatePickerState> { return this.runtime.getSnapshot() }
   public getFieldStates(): NonNullable<DatePickerOptions['defaultFieldStates']> { return Object.freeze(this.#field === null ? {} : { input: detachedFieldState(this.#field.getSnapshot().state) }) }
   public getMonth(): readonly (readonly DateValue[])[] { return createCalendarMonth(this.getSnapshot().state.view, this.options.policies?.weekStartsOn) }
   public getWeek(): readonly DateValue[] { return createCalendarWeek(this.getSnapshot().state.highlighted, this.options.policies?.weekStartsOn) }
   public getYear(): readonly (readonly CalendarMonthValue[])[] { return createCalendarYear(this.getSnapshot().state.view.year) }
-  public syncControlledValues(values: DatePickerControlledValues): DOMTemporalResult<RevisionSnapshot<DatePickerState>> { if (this.controls.value !== (values.value !== undefined) || this.controls.highlighted !== (values.highlightedValue !== undefined) || this.controls.open !== (values.open !== undefined)) return { ok: false, error: { class: 'construction', code: 'controlled-shape-mismatch', message: 'Controlled date picker values must preserve their construction-time shape.' } }; const state = this.getSnapshot().state; const highlighted = this.controls.highlighted ? values.highlightedValue as DateValue : state.highlighted; const result = this.runtime.replace(this.stateFactory({ value: this.controls.value ? values.value as DateValue | null : state.value, highlighted, view: { year: highlighted.year, month: highlighted.month }, viewMode: state.viewMode, open: this.controls.open ? values.open as boolean : state.open })); if (result.ok) { this.refresh(); this.options.onUpdate?.() } return result }
+  public syncControlledValues(values: DatePickerControlledValues): DOMTemporalResult<RevisionSnapshot<DatePickerState>> { if (this.controls.value !== (values.value !== undefined) || this.controls.highlighted !== (values.highlightedValue !== undefined) || this.controls.open !== (values.open !== undefined)) return { ok: false, error: { class: 'construction', code: 'controlled-shape-mismatch', message: 'Controlled date picker values must preserve their construction-time shape.' } }; const state = this.getSnapshot().state; const highlighted = this.controls.highlighted ? values.highlightedValue as DateValue : state.highlighted; const result = this.runtime.replace(this.#openState.admit(this.stateFactory({ value: this.controls.value ? values.value as DateValue | null : state.value, highlighted, view: { year: highlighted.year, month: highlighted.month }, viewMode: state.viewMode, open: this.controls.open ? values.open as boolean : state.open }), readOpen)); if (result.ok) { this.refresh(); this.options.onUpdate?.() } return result }
   public setCellAttributes(element: HTMLElement, value: DateValue): void {
     const state = this.getSnapshot().state
     const project = (this.options as InternalDatePickerOptions).projectCell
@@ -187,20 +187,12 @@ class DOMDatePicker implements DatePickerConnection {
       rootDisabled: this.options.disabled,
     })
   }
-  public handleEvent(event: DatePickerEvent | PeriodPickerEvent): boolean {
-    return this.#handleEvent(event, true)
-  }
-  #handleEvent(event: DatePickerEvent | PeriodPickerEvent, restoreFocus: boolean): boolean {
-    const result = this.#cause.run(undefined, pickerCloseReason(event), () => this.runtime.handle(event as DatePickerEvent))
-    if (result.ok) {
-      this.refresh(); this.options.onUpdate?.()
-      if (this.getActive()) {
-        const open = result.commands.find(command => command.type === 'open-changed')?.open
-        if (restoreFocus && open === false) this.#popup.focusTrigger()
-        else if (open === true || calendarFocusEvent(event) && result.commands.some(command => command.type === 'highlight-changed')) this.#popup.focusGrid()
-      }
-    }
-    return result.ok
+  public handleEvent(event: DatePickerEvent | PeriodPickerEvent, cause?: PopupEventCause): boolean {
+    return this.#popup.handle(event, cause, {
+      openAfter: () => { const result = this.#reduce(this.getSnapshot().state, event as DatePickerEvent); return result.ok ? result.value.state.open : undefined },
+      apply: () => this.runtime.handle(event as DatePickerEvent),
+      project: () => { this.refresh(); this.options.onUpdate?.() },
+    })
   }
   public refresh(): void {
     if (this.#disconnected) return

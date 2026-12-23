@@ -38,9 +38,7 @@ export type WeekCalendarRootSlotProps = Omit<PickerRootSlotProps<DateValue | nul
 /** An always-presented day calendar that selects whole weeks; its value is the first day of the week. */
 export const WeekCalendarRoot = /* @__PURE__ */ createPickerRoot(weekPickerCapability, 'SectileWeekCalendarRoot', {
   scope: 'week-calendar',
-  defaultOpen: true,
   defaultView: 'month',
-  inline: true,
   weekSelection: true,
 }) as unknown as DefineSetupFnComponent<WeekCalendarRootProps, {
   'update:modelValue': (value: DateValue | null) => boolean

@@ -166,7 +166,7 @@ export const ListboxRoot = defineComponent({
     activate: (_value: string): boolean => true,
   },
   slots: Object as SlotsType<{ default: (props: ListboxRootSlotProps) => VNodeChild }>,
-  setup(props, { attrs, emit, slots }) {
+  setup(props, { attrs, emit, expose, slots }) {
     const flags = useFormControlFlags(props)
     const direction = useHostDirection()
     const instanceID = useHostID()
@@ -355,6 +355,14 @@ export const ListboxRoot = defineComponent({
       rebuild,
     )
     watch(() => props.renderedItems, syncActiveDescendant, { flush: 'post' })
+    // For a popup of this package that shows the list again; not part of the public types.
+    expose({
+      resetHighlight: () => {
+        controller.value = createController(controlled, selectedIDs.value,
+          selectedIDs.value[0] ?? firstEnabledItem(controllerProps) ?? null, controllerProps, emit)
+        publishSnapshot(controller.value.getSnapshot())
+      },
+    })
     const applyResult = (
       result: ReturnType<ListboxController<string>['handleEvent']>,
       root?: HTMLElement,

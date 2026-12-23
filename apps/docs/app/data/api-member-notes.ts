@@ -119,7 +119,6 @@ const overlayNotes: Readonly<Record<string, string>> = {
   'close-on-interact-outside': '팝업 바깥을 조작하면 팝업을 닫습니다.',
   'close-on-focus-leave': '모달이 아닌 팝업에서 포커스가 바깥 요소로 옮겨 가면 팝업을 닫습니다. 포인터로 누른 이동은 바깥 조작으로만 봅니다.',
   'interact-outside-exclusions': '팝업 바깥에 있어도 닫기 조건에서 제외할 요소를 지정합니다.',
-  '@close-request': '팝업을 닫으려는 동작이 발생하면 <kbd>Escape</kbd>, 바깥 조작, 값 선택 같은 닫는 이유를 전달합니다.',
   '@open-change-request': '열거나 닫기 전에 요청의 이유와 원인 이벤트를 전달합니다. <code>cancel()</code>을 호출하면 사용자가 일으킨 변경을 거절합니다.',
   '@after-close': '팝업을 닫는 절차가 완료되면 호출됩니다.',
   requestClose: '컴포넌트의 닫기 절차를 거쳐 팝업을 닫도록 요청합니다.',
@@ -134,7 +133,7 @@ const formNotes: Readonly<Record<string, string>> = {
 const calendarNotes: Readonly<Record<string, string>> = {
   label: '날짜 또는 기간 선택 영역에 접근성 이름을 지정합니다.',
   picker: '입력에 날짜나 시간 선택 팝업을 연결합니다.',
-  portal: '선택 팝업을 포털에 렌더링합니다.',
+  portal: '`false`이면 포털 대상 대신 컴포넌트가 있는 자리에 선택 팝업을 렌더링합니다.',
   'start-label': '시작 값 입력에 접근성 이름을 지정합니다.',
   'end-label': '종료 값 입력에 접근성 이름을 지정합니다.',
   'highlighted-value': '달력에서 키보드로 탐색 중인 날짜를 연결합니다.',
@@ -149,9 +148,8 @@ const calendarNotes: Readonly<Record<string, string>> = {
   '@update:time': '인라인 시간 선택에서 확정한 시각을 전달합니다.',
   '@update:start-time': '확정한 시작 시각을 전달합니다.',
   '@update:end-time': '확정한 종료 시각을 전달합니다.',
-  '@close-request': '시간 선택 창을 닫을 때 닫기 요청을 전달합니다.',
-  '@open-change-request': '시간 선택 창을 열거나 닫기 전에 요청을 전달합니다. <code>cancel()</code>을 호출하면 거절합니다.',
-  '@after-close': '시간 선택 창이 닫힌 뒤 호출됩니다.',
+  '@open-change-request': '선택 팝업을 열거나 닫기 전에 요청의 이유와 원인 이벤트를 전달합니다. <code>cancel()</code>을 호출하면 거절합니다.',
+  '@after-close': '선택 팝업을 닫는 절차가 끝나면 호출됩니다.',
   '#default': '선택값과 현재 탐색 상태를 받아 구성 부품을 직접 배치합니다.',
 }
 

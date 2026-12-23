@@ -17,12 +17,7 @@ import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
 
 export const UIMenuButtonContent = withAnimatedOverlayPart(MenuButtonContent, { wrap: MenuButtonList })
 export const UIContextMenuContent = withAnimatedOverlayPart(ContextMenuContent, { wrap: ContextMenuList })
-export const UIMenuSubContent = withAnimatedOverlayPart(MenuSubContent, {
-  isOpen(state, attrs) {
-    const menu = state as MenuRootSlotProps
-    return menu.open && menu.openPath.includes(String(attrs['for']))
-  },
-})
+export const UIMenuSubContent = withAnimatedOverlayPart(MenuSubContent)
 
 type Command = MenuRootProps['items'][number] & {
   readonly label?: string

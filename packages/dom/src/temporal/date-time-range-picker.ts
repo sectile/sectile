@@ -21,21 +21,19 @@ import {
   setDatePickerCellAttributes,
   setDatePickerGridFocusEntry,
 } from './internal/date-picker-cell.js'
-import type { DOMLayerBindingOptions, DOMLayerPresentationListener, DOMLayerPresentationSubscription, DOMLayerReparentErrorCode } from '../overlay/layer/binding.js'
 import { createDateField, type DateFieldConnection } from './date-field.js'
 import { createTimeField, type TimeFieldConnection } from './time-field.js'
 import { currentReferenceDate } from './internal/reference-date.js'
-import type { PickerPositionOptions } from '../overlay/position/picker.js'
-import { calendarFocusEvent, PickerPopup, pickerCloseReason, pickerPopupElements, type PickerPopupElements } from './internal/picker-popup.js'
-import { OpenChangeCause, type PopupOpenChangeHandler } from '../overlay/open-change.js'
-export type { LayerCloseReason,PopupInputMethod, PopupOpenChangeDetails } from '../overlay/open-change.js'
+import { PickerOpenState, PickerPopup, pickerPopupElements, type PickerPopupElements, type PickerPopupLayer, type PickerPopupOptions } from './internal/picker-popup.js'
+import { createChoicePopupHost, type ChoicePopupOptions } from '../choice/choice-popup.js'
+import type { PopupEventCause, PopupOpenChangeHandler } from '../overlay/open-change.js'
+export type { LayerCloseReason, PopupEventCause, PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler } from '../overlay/open-change.js'
 import { detachedFieldState } from '../text/controlled-input.js'
 import { admitPickerTimes, pickerFieldFormat, preparePickerFieldState } from './internal/picker-field-options.js'
 import { tryCreateDateFieldState, reformatDateFieldState, type DateFieldState, type DateFieldFormat } from '@sectile/temporal/date-field'
 import { tryCreateTimeFieldState, reformatTimeFieldState, type TimeFieldState, type TimeFieldFormat } from '@sectile/temporal/time-field'
 
-export interface DateTimeRangePickerOptions extends PickerPositionOptions, Partial<PickerPopupElements> {
-  readonly layerHost?: Exclude<DOMLayerBindingOptions['layerHost'], undefined>
+export interface DateTimeRangePickerOptions extends PickerPopupOptions {
   readonly defaultState?: DateTimeRangePickerState
   readonly defaultFieldStates?: Readonly<{ startDate?: DateFieldState; endDate?: DateFieldState; startTime?: TimeFieldState; endTime?: TimeFieldState }>
   readonly startDateTimeInput?: HTMLInputElement
@@ -59,7 +57,6 @@ export interface DateTimeRangePickerOptions extends PickerPositionOptions, Parti
   readonly readOnly?: boolean
   readonly required?: boolean
   readonly label?: string
-  readonly manageVisibility?: boolean
   readonly onValueChange?: (value: DateTimeRange | null) => void
   readonly onHighlightedValueChange?: (value: DateValue) => void
   readonly onOpenChange?: PopupOpenChangeHandler
@@ -77,14 +74,7 @@ export interface DateTimeRangePickerControlledValues {
   readonly open?: boolean
 }
 
-export interface DateTimeRangePickerConnection {
-  getActive(): boolean
-  getLayerOrder(): number | null
-  subscribeLayerPresentation(listener: DOMLayerPresentationListener): DOMLayerPresentationSubscription
-  syncLayerParent(parent: HTMLElement | null): Result<void, DOMLayerReparentErrorCode>
-  suspend(): void
-  resume(): void
-  setPopup(elements: PickerPopupElements | null): void
+export interface DateTimeRangePickerConnection extends PickerPopupLayer {
   prepareSubmission(): boolean
   selectTime(value: TimeValue, endpoint?: 'start' | 'end'): boolean
   getSnapshot(): RevisionSnapshot<DateTimeRangePickerState>
@@ -94,7 +84,7 @@ export interface DateTimeRangePickerConnection {
   getYear(): readonly (readonly CalendarMonthValue[])[]
   syncControlledValues(values: DateTimeRangePickerControlledValues): DOMTemporalResult<RevisionSnapshot<DateTimeRangePickerState>>
   setCellAttributes(element: HTMLElement, value: DateValue): void
-  handleEvent(event: DateTimeRangePickerEvent): boolean
+  handleEvent(event: DateTimeRangePickerEvent, cause?: PopupEventCause): boolean
   refresh(): void
   disconnect(): void
 }
@@ -146,7 +136,13 @@ function construct(options: DateTimeRangePickerOptions): DOMTemporalResult<DateT
     ...options.policies,
     ...(options.required === undefined ? {} : { required: options.required }),
   })
-  const cause = new OpenChangeCause()
+  const popup = new PickerOpenState(options.trigger, options.onOpenChangeRequest)
+  const reduce: DateTimeRangePickerContext['reduce'] = (state, event) => {
+    const result = applyDateTimeRangePickerEvent(state, event, policies)
+    return result.ok && (compareTimeValues(state.startTime, result.value.state.startTime) !== 0
+      || compareTimeValues(state.endTime, result.value.state.endTime) !== 0)
+      ? admitRangePickerTimes(options, result, update => update.state) : result
+  }
   const runtime = createDOMTemporalController<
     DateTimeRangePickerState,
     DateTimeRangePickerEvent,
@@ -154,15 +150,10 @@ function construct(options: DateTimeRangePickerOptions): DOMTemporalResult<DateT
     DateTimeRangePickerCommand
   >({
     initial: admitRangePickerTimes(options, initial, state => state),
-    reducer: (state, event) => {
-      const result = applyDateTimeRangePickerEvent(state, event, policies)
-      return result.ok && (compareTimeValues(state.startTime, result.value.state.startTime) !== 0
-        || compareTimeValues(state.endTime, result.value.state.endTime) !== 0)
-        ? admitRangePickerTimes(options, result, update => update.state) : result
-    },
+    reducer: reduce,
     reconcile: (previous, proposed) => {
       const times = controls.value && (previous.value !== null || proposed.value !== null) ? previous : proposed
-      return tryCreateDateTimeRangePickerState({
+      return popup.admit(tryCreateDateTimeRangePickerState({
         value: controls.value ? previous.value : proposed.value,
         anchor: proposed.anchor,
         startTime: times.startTime,
@@ -173,9 +164,9 @@ function construct(options: DateTimeRangePickerOptions): DOMTemporalResult<DateT
             ? previous.calendar.highlighted
             : proposed.calendar.highlighted,
           view: controls.highlighted ? previous.calendar.view : proposed.calendar.view,
-          open: controls.open ? previous.calendar.open : proposed.calendar.open,
+          open: controls.open || popup.held ? previous.calendar.open : proposed.calendar.open,
         },
-      })
+      }), readOpen)
     },
     notify: [
       (previous, proposed) => {
@@ -187,17 +178,25 @@ function construct(options: DateTimeRangePickerOptions): DOMTemporalResult<DateT
         }
       },
       (previous, proposed) => {
-        if (previous.calendar.open !== proposed.calendar.open) {
-          options.onOpenChange?.(proposed.calendar.open, cause.details(proposed.calendar.open))
+        if (previous.calendar.open !== proposed.calendar.open && !popup.held) {
+          options.onOpenChange?.(proposed.calendar.open, popup.cause.details(proposed.calendar.open))
         }
       },
     ],
     toEffect: (command) => command,
     interaction: options,
   })
-  return runtime.ok
-    ? { ok: true, value: new DOMDateTimeRangePicker(options, runtime.value, controls, cause) }
-    : runtime
+  if (!runtime.ok) return runtime
+  const picker = new DOMDateTimeRangePicker(options, runtime.value, { controls, reduce, popup })
+  return { ok: true, value: Object.assign(picker, picker.layer()) }
+}
+
+function readOpen(state: DateTimeRangePickerState): boolean { return state.calendar.open }
+
+interface DateTimeRangePickerContext {
+  readonly controls: { value: boolean; highlighted: boolean; open: boolean }
+  readonly reduce: (state: DateTimeRangePickerState, event: DateTimeRangePickerEvent) => ReturnType<typeof applyDateTimeRangePickerEvent>
+  readonly popup: PickerOpenState
 }
 
 function admitRangePickerTimes<T>(options: DateTimeRangePickerOptions, result: DOMTemporalResult<T>, project: (value: T) => DateTimeRangePickerState): DOMTemporalResult<T> {
@@ -206,7 +205,7 @@ function admitRangePickerTimes<T>(options: DateTimeRangePickerOptions, result: D
     options.format?.time === options.timeFormat ? undefined : options.format?.time, times)
 }
 
-class DOMDateTimeRangePicker implements DateTimeRangePickerConnection {
+class DOMDateTimeRangePicker implements Omit<DateTimeRangePickerConnection, keyof ReturnType<PickerPopup['layer']>> {
   readonly options: DateTimeRangePickerOptions
   readonly runtime: DOMTemporalController<DateTimeRangePickerState, DateTimeRangePickerEvent, DateTimeRangePickerCommand>
   readonly controls: { value: boolean; highlighted: boolean; open: boolean }
@@ -215,12 +214,12 @@ class DOMDateTimeRangePicker implements DateTimeRangePickerConnection {
   readonly #startDateField: FacadeConnection<DateFieldConnection> | null
   readonly #endDateField: FacadeConnection<DateFieldConnection> | null
   readonly #popup: PickerPopup
-  readonly #cause: OpenChangeCause
+  readonly #openState: PickerOpenState
+  readonly #reduce: DateTimeRangePickerContext['reduce']
   readonly #calendarPolicies: ReturnType<typeof dateTimeCalendarPolicies>
   #choice: { readonly value: TimeValue; readonly endpoint: 'start' | 'end' } | null = null
   #syncingFields = false
   #disconnected = false
-  readonly #trigger = (): void => { if (this.getActive()) this.handleEvent('toggle') }
   readonly #keydown = (event: KeyboardEvent): void => {
     if (!this.getActive()) return
     const semantic = keyEvent(event)
@@ -246,19 +245,19 @@ class DOMDateTimeRangePicker implements DateTimeRangePickerConnection {
   public constructor(
     options: DateTimeRangePickerOptions,
     runtime: DOMTemporalController<DateTimeRangePickerState, DateTimeRangePickerEvent, DateTimeRangePickerCommand>,
-    controls: { value: boolean; highlighted: boolean; open: boolean },
-    cause: OpenChangeCause,
+    { controls, reduce, popup }: DateTimeRangePickerContext,
   ) {
     this.options = options
     this.runtime = runtime
     this.controls = controls
-    this.#cause = cause
+    this.#openState = popup
+    this.#reduce = reduce
     this.#calendarPolicies = options.policies === undefined ? undefined : dateTimeCalendarPolicies(options.policies)
-    this.#popup = new PickerPopup(options, {
-      cause,
-      readOpen: () => this.getSnapshot().state.calendar.open,
-      close: restoreFocus => { this.#handleEvent('close', restoreFocus) },
-      trigger: this.#trigger, keydown: this.#keydown, click: this.#click,
+    this.#popup = new PickerPopup(options, popup, {
+      createHost: createChoicePopupHost,
+      readOpen: () => this.getSnapshot().state.calendar.open, revision: () => this.getSnapshot().revision, getActive: () => this.getActive(),
+      close: cause => { this.handleEvent('close', cause) }, forceClose: () => { this.runtime.handle('close') },
+      toggle: () => { this.handleEvent('toggle') }, keydown: this.#keydown, click: this.#click,
       suspend: () => { this.#choice = null; for (const field of [this.#startDateField, this.#endDateField, this.#startTimeField, this.#endTimeField]) field?.suspend(); options.onUpdate?.() },
       resume: () => { for (const field of [this.#startDateField, this.#endDateField, this.#startTimeField, this.#endTimeField]) field?.resume(); this.refresh(); options.onUpdate?.() },
     })
@@ -324,12 +323,10 @@ class DOMDateTimeRangePicker implements DateTimeRangePickerConnection {
   }
 
   public getActive(): boolean { return !this.#disconnected && this.#popup.getActive() }
-  public getLayerOrder(): number | null { return this.#popup.getLayerOrder() }
-  public subscribeLayerPresentation(listener: DOMLayerPresentationListener): DOMLayerPresentationSubscription { return this.#popup.subscribe(listener) }
-  public syncLayerParent(parent: HTMLElement | null): Result<void, DOMLayerReparentErrorCode> { return this.#popup.reparent(parent) }
+  public layer(): ReturnType<PickerPopup['layer']> { return this.#popup.layer() }
   public suspend(): void { this.#popup.suspend() }
   public resume(): void { this.#popup.resume() }
-  public setPopup(elements: PickerPopupElements | null): void { this.#popup.attach(elements); this.refresh() }
+  public setPopup(elements: PickerPopupElements | null, options?: ChoicePopupOptions): void { this.#popup.attach(elements, options); this.refresh() }
   public prepareSubmission(): boolean { return [this.#startDateField, this.#endDateField, this.#startTimeField, this.#endTimeField].every(field => field?.prepareSubmission() ?? true) }
 
   public selectTime(value: TimeValue, endpoint?: 'start' | 'end'): boolean {
@@ -395,7 +392,7 @@ class DOMDateTimeRangePicker implements DateTimeRangePickerConnection {
         open: this.controls.open ? values.open as boolean : state.calendar.open,
       },
     })
-    const result = this.runtime.replace(admitRangePickerTimes(this.options, next, value => value))
+    const result = this.runtime.replace(this.#openState.admit(admitRangePickerTimes(this.options, next, value => value), readOpen))
     if (result.ok) {
       this.refresh()
       this.options.onUpdate?.()
@@ -414,19 +411,12 @@ class DOMDateTimeRangePicker implements DateTimeRangePickerConnection {
     })
   }
 
-  public handleEvent(event: DateTimeRangePickerEvent): boolean { return this.#handleEvent(event, true) }
-  #handleEvent(event: DateTimeRangePickerEvent, restoreFocus: boolean): boolean {
-    const result = this.#cause.run(undefined, pickerCloseReason(event), () => this.runtime.handle(event))
-    if (result.ok) {
-      this.refresh()
-      this.options.onUpdate?.()
-      if (this.getActive()) {
-        const open = result.commands.find(command => command.type === 'open-changed')?.open
-        if (restoreFocus && open === false) this.#popup.focusTrigger()
-        else if (open === true || calendarFocusEvent(event) && result.commands.some(command => command.type === 'highlight-changed')) this.#popup.focusGrid()
-      }
-    }
-    return result.ok
+  public handleEvent(event: DateTimeRangePickerEvent, cause?: PopupEventCause): boolean {
+    return this.#popup.handle(event, cause, {
+      openAfter: () => { const result = this.#reduce(this.getSnapshot().state, event); return result.ok ? result.value.state.calendar.open : undefined },
+      apply: () => this.runtime.handle(event),
+      project: () => { this.refresh(); this.options.onUpdate?.() },
+    })
   }
 
   public refresh(): void {

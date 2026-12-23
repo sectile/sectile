@@ -54,16 +54,9 @@ defineComponentHandlers('CascadeSelect', {
     return reason
   },
 })
-const closeCause = {
-  closeRequest(reason: CloseReason) {
-    const value: CloseReason = reason
-    return value
-  },
-}
-for (const choice of ['Combobox', 'TreeSelect'] as const) defineComponentHandlers(choice, {
+for (const choice of ['Combobox', 'TreeSelect', 'DateField', 'DateTimeRangeField', 'TimeField', 'TimeRangeField'] as const) defineComponentHandlers(choice, {
   openChangeRequest: (details) => { if (details.reason === 'focus-leave') details.cancel() },
 })
-defineComponentHandlers('DateField', closeCause)
 
 const projectHandlers = {
   select(project) {

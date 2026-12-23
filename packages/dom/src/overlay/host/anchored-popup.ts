@@ -18,7 +18,7 @@ import { createTabExit } from './tab-exit.js'
 export type { AnchorHiddenPolicy, PopupPositionOptions } from './anchored-placement.js'
 
 /** Dismissal and placement options a popup adds to the options of its family. */
-export interface AnchoredPopupOptions extends Omit<PositionOptions, 'hideWhenDetached' | 'arrowPadding'> {
+export interface AnchoredPopupOptions extends Omit<PositionOptions, 'arrowPadding'> {
   readonly position?: boolean
   /** `keep` leaves it in place, `hide` (default) hides it until the trigger returns, `close` asks to close it. */
   readonly whenAnchorHidden?: AnchorHiddenPolicy
@@ -52,6 +52,8 @@ export interface AnchoredPopupContext {
   readonly trigger: HTMLElement
   readonly layerHost: LayerHostConnection | null | undefined
   readonly manageVisibility: boolean
+  /** The element the popup is placed against and hides with. Default is the trigger. */
+  readonly anchor?: HTMLElement | undefined
   readonly anchorRect?: PositionRect | undefined
   /** Live geometry inside the trigger, such as a text caret. */
   readonly measureAnchor?: (() => PositionRect) | undefined
@@ -107,7 +109,7 @@ export class AnchoredPopupHost extends OverlayHost implements AnchoredPopupLayer
       focus: createAnchorFocus,
       onPositioned: () => { holder.host?.positioned() },
       measure: context.measureAnchor,
-    }, { ...options, ...(context.anchorRect === undefined ? {} : { anchorRect: context.anchorRect }) })
+    }, { ...options, ...(context.anchor === undefined ? {} : { anchor: context.anchor }), ...(context.anchorRect === undefined ? {} : { anchorRect: context.anchorRect }) })
     super({
       surface, trigger, backdrop: undefined, placement,
       policy: dismissalPolicy(options),

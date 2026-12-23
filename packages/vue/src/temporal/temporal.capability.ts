@@ -1,4 +1,5 @@
 import type { Result } from '@sectile/core/result'
+import type { PickerPopupLayer, PopupEventCause } from '@sectile/dom/temporal/date-picker'
 import type { DateFieldFormat } from '@sectile/temporal/date-field'
 import type { DateTimeFieldFormat } from '@sectile/temporal/date-time-field'
 import type { TimeFieldFormat, TimeFieldPrecision, TimeValue } from '@sectile/temporal/time-field'
@@ -19,8 +20,9 @@ export interface PickerInputPresentation {
 }
 
 export interface PickerCapabilityConnection extends Pick<import('@sectile/dom/temporal/calendar').CalendarConnection, 'getActive' | 'suspend' | 'resume'>,
-  Partial<Pick<import('@sectile/dom/temporal/date-picker').DatePickerConnection, 'getLayerOrder' | 'subscribeLayerPresentation' | 'syncLayerParent' | 'setPopup' | 'prepareSubmission'>> {
-  getSnapshot(): { readonly state: unknown }
+  Partial<Omit<PickerPopupLayer, 'getActive' | 'suspend' | 'resume'>> {
+  prepareSubmission?(): boolean
+  getSnapshot(): { readonly revision: number; readonly state: unknown }
   getFieldStates?(): unknown
   selectTime?(value: TimeValue, endpoint?: 'start' | 'end'): boolean
   getMonth(): readonly (readonly DateValue[])[]
@@ -28,7 +30,7 @@ export interface PickerCapabilityConnection extends Pick<import('@sectile/dom/te
   getYear(): readonly (readonly CalendarMonthValue[])[]
   syncControlledValues(values: Record<string, unknown>): Result<unknown, string>
   setCellAttributes(element: HTMLElement, value: DateValue): void
-  handleEvent(event: unknown): boolean
+  handleEvent(event: unknown, cause?: PopupEventCause): boolean
   refresh(): void
   disconnect(): void
 }

@@ -5,7 +5,7 @@ import {
   type VNodeProps, type ShallowRef,
 } from 'vue'
 import { getCalendarCellAttributes, getCalendarGridAttributes, type CalendarPolicies } from '@sectile/dom/temporal/calendar'
-import type { DatePickerOptions, PickerPopupElements, PickerPositionOptions, CalendarMonthValue, CalendarViewMode, LayerCloseReason, PopupOpenChangeDetails } from '@sectile/dom/temporal/date-picker'
+import type { DatePickerOptions, CalendarMonthValue, CalendarViewMode, LayerCloseReason, PopupOpenChangeRequestDetails } from '@sectile/dom/temporal/date-picker'
 import type { DateRangePickerOptions } from '@sectile/dom/temporal/date-range-picker'
 import type { DateTimePickerOptions } from '@sectile/dom/temporal/date-time-picker'
 import type { DateTimeRangePickerOptions } from '@sectile/dom/temporal/date-time-range-picker'
@@ -30,16 +30,19 @@ import {
 } from '../form/control.js'
 import { visuallyHiddenInputStyle } from '../input/native-input.js'
 import { Primitive, type PrimitiveAs } from '../primitive.js'
-import { positionProps, positionSources, readPositionOptions, type ResolvedPositionProps } from '../internal/position-options.js'
 import { useControlledStateInvariant } from '../internal/controlled-state.js'
 import { useNextTickTask } from '../internal/scheduled-task.js'
-import { usePresence } from '../presence/presence.js'
-import { HostPortal, provideHostLayerParent } from '../host-provider.js'
-import { usePopupPresentation } from '../internal/popup-presentation.js'
+import { HostPortal } from '../host-provider.js'
 import type { DOMLayerPresentationSnapshot } from '@sectile/dom/dialog'
+import { overlayTriggerAttributes, type OverlayRootEmit, type OverlayRootProps } from '../overlay/overlay-root.js'
+import type { ChoicePopupRootExpose, ChoicePopupRootProps } from '../overlay/popup-choice.js'
 import { useTemporalReferenceDate, useTemporalEditingFormatter } from './temporal-provider.js'
-import { useHostLayer } from '../host-provider.js'
 import type { PickerCapabilityConnection, PickerFamilyCapability } from './temporal.capability.js'
+import type { PickerPopupBinding } from './internal/picker-popup.js'
+import { useInlinePicker, type PickerSurface, type PickerSurfaceFamily } from './internal/picker-surface.js'
+export type {
+  ChoicePopupOpenChangeRequestHandler as PickerOpenChangeRequestHandler, ChoicePopupRootExpose as PickerRootExpose, ChoicePopupRootProps as PickerPopupRootProps,
+} from '../overlay/popup-choice.js'
 
 export type PickerKind = 'calendar' | 'date' | 'date-range' | 'date-time' | 'date-time-range'
 export type PickerValue = DateValue | DateRange | DateTimeValue | DateTimeRange | null
@@ -76,18 +79,16 @@ export interface PickerMonthCellSlotProps { readonly value: CalendarMonthValue; 
 export interface PickerYearCellSlotProps { readonly value: PickerYearValue; readonly selected: boolean; readonly inRange: boolean; readonly highlighted: boolean; readonly current: boolean; readonly disabled: boolean }
 export interface PickerPartProps { readonly as?: PrimitiveAs; readonly asChild?: boolean }
 export interface PickerPortalProps { readonly to?: string | HTMLElement; readonly disabled?: boolean; readonly defer?: boolean }
-export interface PickerPositionProps extends Omit<PickerPositionOptions, 'anchor' | 'arrowPadding'> {}
 
 export interface PickerRootConfig {
   readonly dateFormat?: boolean
   readonly dateTimeFormat?: boolean
-  readonly fieldFirst?: boolean
+  /** Opens the calendar from the field; without it the calendar is part of the page. */
+  readonly popup?: PickerPopupBinding
   readonly scope?: string
   readonly granularity?: 'day' | 'month' | 'year'
   readonly defaultView?: CalendarViewMode
-  readonly defaultOpen?: boolean
   readonly yearPageSize?: number
-  readonly inline?: boolean
   /** Declares an `inline` prop, so the same root is a popup picker or an always-presented calendar. */
   readonly inlinable?: boolean
   /** A day grid that selects whole weeks: the value is the first day of a week and every day of a selected week is selected. */
@@ -100,11 +101,9 @@ export interface DateTimePickerPresentationProps {
   readonly format?: DateTimeFieldFormat
 }
 
-export interface PickerRootRuntimeProps<Value extends PickerValue = PickerValue, Policies = Readonly<Record<string, unknown>>> extends PickerPositionProps {
+export interface PickerRootRuntimeProps<Value extends PickerValue = PickerValue, Policies = Readonly<Record<string, unknown>>> {
   readonly modelValue?: Value
   readonly defaultValue?: Value
-  readonly open?: boolean
-  readonly defaultOpen?: boolean
   readonly highlightedValue?: DateValue
   readonly defaultHighlightedValue?: DateValue
   readonly referenceDate?: DateValue
@@ -118,13 +117,14 @@ export interface PickerRootRuntimeProps<Value extends PickerValue = PickerValue,
   readonly asChild?: boolean
 }
 
-interface ResolvedPickerRootProps<Kind extends PickerKind> extends ResolvedPositionProps {
+interface ResolvedPickerRootProps<Kind extends PickerKind> {
   readonly format?: DateFieldFormat | DateTimeFieldFormat
   readonly precision?: TimeFieldPrecision
   readonly modelValue?: PickerValueFor<Kind>
   readonly defaultValue: PickerValueFor<Kind>
+  /** Undefined on a calendar that is part of the page, like the other popup props. */
   readonly open?: boolean
-  readonly defaultOpen: boolean
+  readonly defaultOpen?: boolean
   readonly highlightedValue?: DateValue
   readonly defaultHighlightedValue?: DateValue
   readonly referenceDate?: DateValue
@@ -146,16 +146,28 @@ export type PickerRootPublicProps<Kind extends PickerKind> =
   & ComponentCustomProps
   & {
     readonly 'onUpdate:modelValue'?: (value: PickerValueFor<Kind>) => unknown
-    readonly 'onUpdate:open'?: (value: boolean) => unknown
-    readonly onCloseRequest?: (reason: LayerCloseReason) => unknown
     readonly 'onUpdate:highlightedValue'?: (value: DateValue) => unknown
   }
 
-export interface PickerRootComponent<Kind extends PickerKind, ExtraProps extends object = {}> {
-  new (props: PickerRootPublicProps<Kind> & ExtraProps): {
-    $props: PickerRootPublicProps<Kind> & ExtraProps
+interface PickerPopupPublicProps extends ChoicePopupRootProps {
+  readonly 'onUpdate:open'?: (value: boolean) => unknown
+  readonly onOpenChangeRequest?: (details: PopupOpenChangeRequestDetails) => unknown
+  readonly onAfterClose?: () => unknown
+}
+
+/** A calendar that is part of the page. */
+export interface CalendarRootComponent<Kind extends PickerKind> {
+  new (props: PickerRootPublicProps<Kind>): {
+    $props: PickerRootPublicProps<Kind>
     $slots: { default?: (props: RootSlotFor<Kind>) => VNodeChild }
   }
+}
+
+export interface PickerRootComponent<Kind extends PickerKind, ExtraProps extends object = {}> {
+  new (props: PickerRootPublicProps<Kind> & PickerPopupPublicProps & ExtraProps): {
+    $props: PickerRootPublicProps<Kind> & PickerPopupPublicProps & ExtraProps
+    $slots: { default?: (props: RootSlotFor<Kind>) => VNodeChild }
+  } & ChoicePopupRootExpose
 }
 
 export type PickerRootPartPublicProps =
@@ -182,7 +194,7 @@ interface Context {
   readonly kind: PickerKind
   readonly scope: string
   readonly granularity: 'day' | 'month' | 'year'
-  readonly inline: boolean
+  readonly surface: PickerSurface
   readonly labelledBy: string | undefined
   /** Root label; the DOM connection projects it on the grid and on root-labelled inputs. */
   readonly label: string | undefined
@@ -190,14 +202,10 @@ interface Context {
   readonly highlightedAvailable: ComputedRef<boolean>
   readonly formatInput: PickerFamilyCapability<PickerKind>['formatInput']
   inputAttributes(part: string): Readonly<Record<string, string>> | undefined
-  readonly position: ComputedRef<boolean>
-  readonly strategy: ComputedRef<NonNullable<PickerPositionOptions['strategy']>>
   readonly state: ComputedRef<PickerRootSlotProps>
   readonly rangeAnchor: Readonly<ShallowRef<DateValue | null>>
   readonly referenceDate: ComputedRef<DateValue>
   readonly active: Readonly<ShallowRef<boolean>>
-  readonly presentation: Readonly<ShallowRef<DOMLayerPresentationSnapshot | undefined>>
-  registerPresence(present: ShallowRef<boolean>): () => void
   isSubmission(part: PickerInputPart): boolean
   isEditable(part: PickerInputPart): boolean
   readTimeChoices(endpoint?: 'start' | 'end'): PickerTimeChoiceSource
@@ -206,7 +214,6 @@ interface Context {
   register(part: PickerInputPart | 'anchor' | 'content' | 'grid' | 'trigger', element?: HTMLElement): void
   setInputFocused(part: PickerInputPart, focused: boolean): void
   setInputComposing(part: PickerInputPart, composing: boolean): void
-  refresh(): void
   registerCell(element: HTMLElement, value: DateValue): void
   move(unit: PickerNavigationUnit, direction: -1 | 1): void
   calendarPeriodAvailable(unit: PickerNavigationUnit, direction: -1 | 1): boolean
@@ -225,18 +232,21 @@ const key = Symbol('SectileDatePickerRoot')
 const noPendingPickerValue = Symbol('no-pending-picker-value')
 const partProps = { as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }, asChild: { type: Boolean, default: false } }
 
-export function createPickerRoot<Kind extends PickerKind>(capability: PickerFamilyCapability<Kind>, name: string, config: PickerRootConfig & { readonly dateFormat: true }): PickerRootComponent<Kind, { readonly format?: DateFieldFormat }>
-export function createPickerRoot<Kind extends PickerKind>(capability: PickerFamilyCapability<Kind>, name: string, config: PickerRootConfig & { readonly dateTimeFormat: true }): PickerRootComponent<Kind, DateTimePickerPresentationProps>
-export function createPickerRoot<Kind extends PickerKind>(capability: PickerFamilyCapability<Kind>, name: string, config: PickerRootConfig & { readonly inlinable: true }): PickerRootComponent<Kind, { readonly inline?: boolean }>
-export function createPickerRoot<Kind extends PickerKind>(capability: PickerFamilyCapability<Kind>, name: string, config?: PickerRootConfig): PickerRootComponent<Kind>
-export function createPickerRoot<Kind extends PickerKind>(capability: PickerFamilyCapability<Kind>, name: string, config: PickerRootConfig = {}): PickerRootComponent<Kind> {
+type PopupPickerRootConfig = PickerRootConfig & { readonly popup: PickerPopupBinding }
+
+export function createPickerRoot<Kind extends PickerKind>(capability: PickerFamilyCapability<Kind>, name: string, config: PopupPickerRootConfig & { readonly dateFormat: true }): PickerRootComponent<Kind, { readonly format?: DateFieldFormat }>
+export function createPickerRoot<Kind extends PickerKind>(capability: PickerFamilyCapability<Kind>, name: string, config: PopupPickerRootConfig & { readonly dateTimeFormat: true }): PickerRootComponent<Kind, DateTimePickerPresentationProps>
+export function createPickerRoot<Kind extends PickerKind>(capability: PickerFamilyCapability<Kind>, name: string, config: PopupPickerRootConfig & { readonly inlinable: true }): PickerRootComponent<Kind, { readonly inline?: boolean }>
+export function createPickerRoot<Kind extends PickerKind>(capability: PickerFamilyCapability<Kind>, name: string, config: PopupPickerRootConfig): PickerRootComponent<Kind>
+export function createPickerRoot<Kind extends PickerKind>(capability: PickerFamilyCapability<Kind>, name: string, config?: PickerRootConfig): CalendarRootComponent<Kind>
+export function createPickerRoot<Kind extends PickerKind>(capability: PickerFamilyCapability<Kind>, name: string, config: PickerRootConfig = {}): CalendarRootComponent<Kind> {
   const kind = capability.kind
   const scope = config.scope ?? kind
   const granularity = config.granularity ?? 'day'
   const defaultView = config.defaultView ?? (granularity === 'day' ? 'month' : 'year')
-  const defaultOpen = config.defaultOpen ?? false
   const yearPageSize = config.yearPageSize ?? 12
-  const fieldFirst = config.fieldFirst === true
+  const popup = config.popup
+  const fieldFirst = popup !== undefined
   const weekSelection = config.weekSelection === true
   const dateTimeFormat = config.dateTimeFormat === true
   const compositeConstraint = granularity !== 'day' || kind === 'calendar' || kind === 'date-range' || kind === 'date-time-range'
@@ -251,7 +261,6 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
         precision: { type: String as PropType<TimeFieldPrecision>, default: undefined },
       } : {}),
       modelValue: { type: Object as PropType<PickerValueFor<Kind>>, default: undefined }, defaultValue: { type: Object as PropType<PickerValueFor<Kind>>, default: null },
-      open: { type: Boolean, default: undefined }, defaultOpen: { type: Boolean, default: defaultOpen },
       highlightedValue: { type: Object as PropType<DateValue>, default: undefined }, defaultHighlightedValue: { type: Object as PropType<DateValue>, default: undefined },
       referenceDate: { type: Object as PropType<DateValue>, default: undefined },
       defaultView: { type: String as PropType<CalendarViewMode>, default: defaultView },
@@ -259,24 +268,27 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
       ...(config.inlinable === true ? { inline: { type: Boolean, default: false } } : {}),
       disabled: { type: Boolean, default: false }, readonly: { type: Boolean, default: false }, required: { type: Boolean, default: false },
       label: { type: String, default: undefined }, policies: { type: Object as PropType<PickerPoliciesFor<Kind>>, default: undefined },
-      ...positionProps,
+      ...popup?.props,
       as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }, asChild: { type: Boolean, default: false },
     },
-    emits: { 'update:modelValue': (_value: PickerValueFor<Kind>): boolean => true, 'update:open': (_value: boolean): boolean => true,
-      closeRequest: (_reason: LayerCloseReason): boolean => true,'update:highlightedValue': (_value: DateValue): boolean => true },
+    emits: { 'update:modelValue': (_value: PickerValueFor<Kind>): boolean => true, 'update:highlightedValue': (_value: DateValue): boolean => true,
+      ...popup?.emits },
     slots: Object as SlotsType<{ default: (props: RootSlotFor<Kind>) => VNodeChild }>,
-    setup(props, { emit, slots }) {
+    setup(props, { emit: emitEvent, expose, slots }) {
       const runtimeProps = props as unknown as ResolvedPickerRootProps<Kind>
+      const emit = emitEvent as unknown as {
+        (event: 'update:modelValue', value: PickerValueFor<Kind>): void
+        (event: 'update:highlightedValue', value: DateValue): void
+      }
       // An inlinable root reads its `inline` prop once: an always-presented calendar does not turn into a popup later.
-      const inline = config.inline ?? (config.inlinable === true && (props as unknown as { inline?: boolean }).inline === true)
+      const inline = popup === undefined || (config.inlinable === true && (props as unknown as { inline?: boolean }).inline === true)
       const flags = useFormControlFlags(runtimeProps)
-      const elements = new Map<string, HTMLElement>(); const connection = shallowRef<PickerConnection>()
+      const elements = new Map<string, HTMLElement>()
       const submissionLayout = config.formLayout === undefined ? undefined : shallowRef(0)
       const constraint = shallowRef<HTMLSelectElement | null>(null)
       const constraintAttributes = useFormSubmissionDefaults({ element: constraint, capabilities: { form: true } })
       const hostReferenceDate = useTemporalReferenceDate()
       const formatter = useTemporalEditingFormatter()
-      const layerHost = useHostLayer()
       const requestedPresentation = computed(() => {
         if (granularity !== 'day') return undefined
         const explicit = dateTimeFormat ? { format: runtimeProps.format as DateTimeFieldFormat | undefined, precision: runtimeProps.precision } : undefined
@@ -291,13 +303,6 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
       const controlledModel = () => acceptedModel === undefined ? runtimeProps.modelValue : acceptedModel.value
       const rangeAnchor = shallowRef<DateValue | null>(null)
       const dateTimeState = shallowRef<DateTimePickerState | DateTimeRangePickerState>()
-      const localOpen = shallowRef(inline || (runtimeProps.open ?? runtimeProps.defaultOpen))
-      const popupElements = (): PickerPopupElements | null => {
-        const root = elements.get('content'), grid = elements.get('grid'), trigger = elements.get('trigger')
-        const anchor = elements.get('anchor')
-        return root === undefined || grid === undefined || trigger === undefined ? null
-          : { root, grid, trigger, ...(anchor === undefined ? {} : { anchor }) }
-      }
       const isEditable = (part: PickerInputPart): boolean =>
         fieldFirst && (kind === 'date' && part === 'input' || kind === 'date-range' && (part === 'start-input' || part === 'end-input'))
         || granularity === 'day' && !isPickerDisplayInput(part)
@@ -320,10 +325,42 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
       const fixedMonthView = granularity === 'month' && runtimeProps.defaultView === 'year'
       const controlled = {
         value: useControlledStateInvariant(`${kind}PickerRoot`, 'modelValue', () => runtimeProps.modelValue),
-        open: useControlledStateInvariant(`${kind}PickerRoot`, 'open', () => runtimeProps.open),
+        // The overlay root watches that this stays so.
+        open: !inline && runtimeProps.open !== undefined,
         highlighted: useControlledStateInvariant(`${kind}PickerRoot`, 'highlightedValue', () => runtimeProps.highlightedValue),
       }
       const pendingValue = shallowRef<PickerValue | typeof noPendingPickerValue>(noPendingPickerValue)
+      let mounted = false
+      // Before the hooks of the surface, which connects and releases in its own.
+      onMounted(() => { mounted = true })
+      onBeforeUnmount(() => {
+        mounted = false
+        resetTask.cancel()
+        initialState = undefined; initialFieldStates = undefined
+        retainedState = undefined; retainedFieldStates = undefined
+        focusedInputs.clear(); composingInputs.clear()
+      })
+      const family: PickerSurfaceFamily = {
+        scope, disabled: () => flags.value.disabled,
+        prepare: () => {
+          const requested = requestedPresentation.value
+          if (acceptedPresentation === undefined || acceptedPresentation.value === requested) return
+          const current = dateTimeState.value
+          if (current !== undefined) requested?.admitTimes?.('time' in current ? [current.time] : [current.startTime, current.endTime])
+          acceptedPresentation.value = requested
+        },
+        retire: (connection) => {
+          retainedState = connection.getSnapshot().state
+          retainedFieldStates = connection.getFieldStates?.() ?? retainedFieldStates
+        },
+        connect: (options) => connect(options),
+        syncOpen: (connection, open) => synchronize(connection, controlledModel(), open),
+        publish: (connection) => { publish(connection) },
+      }
+      const surface = popup === undefined || inline ? useInlinePicker(family)
+        : popup.use(family, runtimeProps as unknown as OverlayRootProps, emitEvent as unknown as OverlayRootEmit)
+      const { active } = surface
+      if (popup !== undefined) expose({ requestClose: surface.requestClose } satisfies ChoicePopupRootExpose)
       const state = computed<PickerRootSlotProps>(() => {
         const highlighted = runtimeProps.highlightedValue ?? localHighlight.value
         const value = controlled.value && pendingValue.value !== noPendingPickerValue
@@ -331,15 +368,14 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
           : controlledModel() ?? (controlled.value ? null : localValue.value)
         return Object.freeze({
           value,
-          highlightedValue: highlighted, open: runtimeProps.open ?? localOpen.value, dates: dates.value, months: months.value, years: years.value,
+          highlightedValue: highlighted, open: surface.open.value, dates: dates.value, months: months.value, years: years.value,
           view: localView.value, viewMode: localViewMode.value, disabled: flags.value.disabled, readonly: flags.value.readonly,
         })
       })
       const slotState = computed(() => withRangeAnchor(kind, state.value, rangeAnchor.value))
-      const lifecycle = usePopupPresentation({ connection, open: computed(() => inline || state.value.open), connect: () => connect(), refresh: () => refresh() })
       const semanticTarget = (): HTMLElement | null => inline ? elements.get('content') ?? elements.get('grid') ?? null
         : elements.get('anchor') ?? firstPickerInput(elements, kind) ?? elements.get('trigger') ?? elements.get('content') ?? elements.get('grid') ?? null
-      const focusTarget = (): HTMLElement | null => lifecycle.active.value
+      const focusTarget = (): HTMLElement | null => active.value
         ? (fieldFirst ? firstPickerInput(elements, kind) : undefined)
           ?? elements.get('trigger') ?? (kind === 'calendar' ? null : firstPickerInput(elements, kind)) ?? elements.get('grid') ?? null
         : null
@@ -350,12 +386,12 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
         submissions: () => pickerFormSubmissions(elements, kind),
         reset: () => resetTask.schedule(),
         prepareSubmission: () => {
-          if (connection.value?.prepareSubmission?.() === false) throw new TypeError('Complete the date input before submitting.')
+          if (surface.connection()?.prepareSubmission?.() === false) throw new TypeError('Complete the date input before submitting.')
         },
       })
       let baselinePending = false
       const valueTask = useNextTickTask(() => {
-        if (!mounted || !lifecycle.active.value) return
+        if (!mounted || !active.value) return
         participation.refreshValue?.(baselinePending ? 'baseline' : 'value')
         baselinePending = false
       })
@@ -380,79 +416,60 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
           .some((month) => monthAvailable({ year: value.year, month }, policies))
       }
       const refreshCells = (): void => {
-        if (!mounted || !lifecycle.active.value) return
-        const grid = elements.get('grid'); if (grid === undefined || connection.value === undefined) return
+        if (!mounted || !active.value) return
+        const grid = elements.get('grid'), connection = surface.connection()
+        if (grid === undefined || connection === undefined) return
         grid.querySelectorAll<HTMLElement>('[data-sectile-picker-date]').forEach((element) => {
           const parsed = parseDateValue(element.dataset['sectilePickerDate'] ?? '')
-          if (parsed.ok) connection.value?.setCellAttributes(element, parsed.value)
+          if (parsed.ok) connection.setCellAttributes(element, parsed.value)
         })
       }
-      const refresh = (): void => {
-        const raw = connection.value?.getSnapshot().state; if (raw === undefined) return
+      const publish = (connection: PickerCapabilityConnection): void => {
+        const raw = connection.getSnapshot().state
         const picked = extractState(kind, raw); localValue.value = picked.value; localHighlight.value = picked.highlighted; rangeAnchor.value = picked.anchor
         if (kind === 'date-time' || kind === 'date-time-range') dateTimeState.value = raw as DateTimePickerState | DateTimeRangePickerState
-        localOpen.value = picked.open; localView.value = picked.view; localViewMode.value = picked.viewMode
-        if (connection.value !== undefined) {
-          dates.value = picked.viewMode === 'week' ? [connection.value.getWeek()] : picked.viewMode === 'month' ? connection.value.getMonth() : []
-          months.value = picked.viewMode === 'year' || (fixedMonthView && picked.viewMode === 'month') ? connection.value.getYear() : []
-          if (granularity === 'year') {
-            yearPageStart.value = pageStartContaining(picked.highlighted.year, yearPageStart.value, yearPageSize)
-            years.value = yearsFrom(yearPageStart.value, yearPageSize)
-          }
+        localView.value = picked.view; localViewMode.value = picked.viewMode
+        dates.value = picked.viewMode === 'week' ? [connection.getWeek()] : picked.viewMode === 'month' ? connection.getMonth() : []
+        months.value = picked.viewMode === 'year' || (fixedMonthView && picked.viewMode === 'month') ? connection.getYear() : []
+        if (granularity === 'year') {
+          yearPageStart.value = pageStartContaining(picked.highlighted.year, yearPageStart.value, yearPageSize)
+          years.value = yearsFrom(yearPageStart.value, yearPageSize)
         }
         refreshCells()
         void nextTick(refreshCells)
         if (participation.participating) valueTask.schedule()
-        lifecycle.update()
       }
+      /** Carries out an event of a part; its connection publishes what came of it. */
+      const handle = (event: unknown): void => { if (active.value) surface.connection()?.handleEvent(event) }
       let retainedState: unknown
       let retainedFieldStates: unknown
       let initialState: unknown
       let initialFieldStates: unknown
-      let restoringInitial = false
       const resetTask = useNextTickTask(() => {
         if (!mounted || initialState === undefined) return
+        const initial = extractState(kind, initialState)
         pendingValue.value = noPendingPickerValue
-        retainedState = initialState
-        retainedFieldStates = controlled.value ? undefined : initialFieldStates
-        restoringInitial = true
         focusedInputs.clear(); composingInputs.clear()
-        if (reconnectTimer !== null) clearTimeout(reconnectTimer)
-        reconnectTimer = null; reconnectPending = false
-        lifecycle.reconnect()
-      })
-      const connect = (): void => {
-        const requested = requestedPresentation.value
-        if (acceptedPresentation !== undefined && acceptedPresentation.value !== requested) {
-          const current = dateTimeState.value
-          if (current !== undefined) requested?.admitTimes?.('time' in current ? [current.time] : [current.startTime, current.endTime])
-          acceptedPresentation.value = requested
-        }
-        if (!restoringInitial) {
-          retainedState = connection.value?.getSnapshot().state ?? retainedState
-          retainedFieldStates = connection.value?.getFieldStates?.() ?? retainedFieldStates
-        }
-        lifecycle.release()
-        try { connection.value?.disconnect() } finally { connection.value = undefined }
-        // Suspending/disconnecting the old owner can publish its last snapshot.
-        // Restore only after that publication, before constructing the new owner.
-        if (restoringInitial && retainedState !== undefined) {
-          const initial = extractState(kind, retainedState)
+        surface.reset(runtimeProps.open ?? initial.open, () => {
+          retainedState = initialState
+          retainedFieldStates = controlled.value ? undefined : initialFieldStates
           rangeAnchor.value = initial.anchor
           localValue.value = controlled.value ? controlledModel() ?? null : initial.value
           localHighlight.value = controlled.highlighted ? runtimeProps.highlightedValue ?? initial.highlighted : initial.highlighted
-          localOpen.value = controlled.open ? runtimeProps.open ?? initial.open : initial.open
           localViewMode.value = initial.viewMode
-        }
+          baselinePending = true
+        })
+      })
+      const connect = (surfaceOptions: Readonly<Record<string, unknown>>): PickerCapabilityConnection | undefined => {
         const viewMode = localViewMode.value
-        const content = elements.get('content'); const grid = elements.get('grid'); const trigger = elements.get('trigger')
-        const parts = inline ? null : popupElements()
-        const hasPopup = content !== undefined && grid !== undefined && (inline || trigger !== undefined)
-        if (!hasPopup && (!fieldFirst || firstPickerInput(elements, kind) === undefined)) return
+        if (inline && surfaceOptions['root'] === undefined && (!fieldFirst || firstPickerInput(elements, kind) === undefined)) return undefined
         const base: Record<string, unknown> = {
+          ...surfaceOptions,
           ...(retainedState === undefined ? {} : { defaultState: retainedState }),
           ...(retainedFieldStates === undefined ? {} : { defaultFieldStates: retainedFieldStates }),
-          ...(hasPopup ? { root: content, grid } : {}), disabled: flags.value.disabled, readOnly: flags.value.readonly, required: flags.value.required,
+          // A surface in the page is always open and has no layer.
+          ...(inline && kind !== 'calendar' ? { inline: true, defaultOpen: true } : {}),
+          disabled: flags.value.disabled, readOnly: flags.value.readonly, required: flags.value.required,
           referenceDate: referenceDate.value,
           ...(runtimeProps.label === undefined ? {} : { label: runtimeProps.label }), ...(runtimeProps.policies === undefined ? {} : { policies: runtimeProps.policies }),
           ...(controlled.value ? { value: controlledModel() } : { defaultValue: localValue.value }),
@@ -463,22 +480,6 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
             emit('update:modelValue', value as PickerValueFor<Kind>)
           },
           onHighlightedValueChange: (value: DateValue) => { localHighlight.value = value; emit('update:highlightedValue', value) },
-          onUpdate: refresh,
-        }
-        if (kind !== 'calendar') {
-          // Inline surfaces stay in flow: no layer, trigger or positioning.
-          if (!inline && layerHost.value !== undefined) base['layerHost'] = layerHost.value
-          if (parts !== null) { base['trigger'] = parts.trigger; if (parts.anchor !== undefined) base['anchor'] = parts.anchor }
-          Object.assign(base, {
-            manageVisibility: false,
-            ...(inline ? { position: false, inline: true } : readPositionOptions(runtimeProps)),
-          })
-          if (controlled.open) base['open'] = runtimeProps.open
-          else base['defaultOpen'] = localOpen.value
-          base['onOpenChange'] = (value: boolean, { reason }: PopupOpenChangeDetails) => {
-            localOpen.value = value
-            try { if (reason !== undefined) emit('closeRequest', reason) } finally { emit('update:open', value) }
-          }
         }
         if (granularity === 'day' || fieldFirst) {
           Object.assign(base, inputPresentation.value?.options)
@@ -487,101 +488,53 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
             if (element !== undefined) base[toDOMInputKey(part)] = element
           }
         }
-        connection.value = capability.connect(base)
-        if (retainedState === undefined && viewMode !== 'month') connection.value.handleEvent({ type: 'set-view-mode', value: viewMode })
-        baselinePending ||= initialState === undefined || restoringInitial
+        const connection = capability.connect(base)
+        if (retainedState === undefined && viewMode !== 'month') connection.handleEvent({ type: 'set-view-mode', value: viewMode })
         if (initialState === undefined) {
-          initialState = connection.value.getSnapshot().state
-          initialFieldStates = connection.value.getFieldStates?.()
+          baselinePending = true
+          initialState = connection.getSnapshot().state
+          initialFieldStates = connection.getFieldStates?.()
         }
-        restoringInitial = false
         retainedState = undefined
         retainedFieldStates = undefined
-        refreshCells(); refresh()
+        return connection
       }
-      let mounted = false
-      let connectQueued = false
+      const synchronize = (connection: PickerCapabilityConnection, value: PickerValue | undefined, open: boolean | undefined): ReturnType<PickerCapabilityConnection['syncControlledValues']> => {
+        const result = connection.syncControlledValues({
+          ...(controlled.value ? { value } : {}), ...(controlled.open ? { open } : {}),
+          ...(controlled.highlighted ? { highlightedValue: runtimeProps.highlightedValue } : {}),
+        })
+        // A rejected time keeps its own error.
+        if (dateTimeFormat) unwrap(result)
+        return result
+      }
       const focusedInputs = new Set<PickerInputPart>()
       const composingInputs = shallowReactive(new Set<PickerInputPart>())
-      let reconnectPending = false
-      let reconnectTimer: ReturnType<typeof setTimeout> | null = null
-      const deferredConnect = dateTimeFormat ? shallowRef(0) : undefined
-      if (deferredConnect !== undefined) watch(deferredConnect, () => lifecycle.reconnect())
-      const hasActiveInput = (): boolean => focusedInputs.size > 0 || composingInputs.size > 0
-      const requestConnect = (): void => {
-        if (!lifecycle.availability.value) { lifecycle.invalidate(); return }
-        if (hasActiveInput()) {
-          reconnectPending = true
-          return
-        }
-        lifecycle.reconnect()
-      }
-      const schedulePendingConnect = (): void => {
-        if (hasActiveInput() || !reconnectPending || reconnectTimer !== null) return
-        reconnectTimer = setTimeout(() => {
-          reconnectTimer = null
-          if (!mounted || hasActiveInput()) return
-          reconnectPending = false
-          if (deferredConnect === undefined) lifecycle.reconnect()
-          else deferredConnect.value++
-        }, 0)
-      }
+      const publishEditing = (): void => { surface.setEditing(focusedInputs.size > 0 || composingInputs.size > 0) }
       const setInputFocused = (part: PickerInputPart, focused: boolean): void => {
-        if (!lifecycle.active.value) return
+        if (!active.value) return
         if (focused) focusedInputs.add(part)
         else focusedInputs.delete(part)
-        schedulePendingConnect()
+        publishEditing()
       }
       const setInputComposing = (part: PickerInputPart, composing: boolean): void => {
-        if (!lifecycle.active.value) return
+        if (!active.value) return
         if (composing) composingInputs.add(part)
         else composingInputs.delete(part)
-        schedulePendingConnect()
-      }
-      const scheduleConnect = (): void => {
-        if (!mounted || connectQueued) return
-        connectQueued = true
-        void nextTick(() => {
-          connectQueued = false
-          if (mounted) requestConnect()
-        })
-      }
-      let popupQueued = false
-      const schedulePopup = (): void => {
-        if (!mounted || popupQueued) return
-        popupQueued = true
-        void nextTick(() => {
-          popupQueued = false
-          if (!mounted) return
-          const owner = connection.value
-          if (owner?.setPopup === undefined) { requestConnect(); return }
-          lifecycle.release()
-          owner.setPopup(popupElements())
-          refreshCells(); refresh(); lifecycle.update()
-        })
+        publishEditing()
       }
       const moveBy = (unit: PickerNavigationUnit, delta: number): void => {
-        if (!lifecycle.active.value) return
         const direction = delta < 0 ? -1 : 1
-        for (let index = 0; index < Math.abs(delta); index += 1) {
-          connection.value?.handleEvent(`${direction < 0 ? 'previous' : 'next'}-${unit}`)
-        }
-        refresh()
+        for (let index = 0; index < Math.abs(delta); index += 1) handle(`${direction < 0 ? 'previous' : 'next'}-${unit}`)
       }
       const selectMonth = (value: CalendarMonthValue): void => {
-        if (!lifecycle.active.value) return
-        connection.value?.handleEvent(granularity === 'month'
+        handle(granularity === 'month'
           ? { type: selectionEventType, value: createDateValue(value.year, value.month, 1) }
           : { type: 'select-month', value })
-        refresh()
       }
-      const selectYear = (value: PickerYearValue): void => {
-        if (!lifecycle.active.value) return
-        connection.value?.handleEvent({ type: selectionEventType, value: createDateValue(value.year, 1, 1) })
-        refresh()
-      }
+      const selectYear = (value: PickerYearValue): void => { handle({ type: selectionEventType, value: createDateValue(value.year, 1, 1) }) }
       provide<Context>(key, {
-        kind, scope, granularity, inline, state, rangeAnchor, referenceDate, active: lifecycle.active, presentation: lifecycle.presentation, registerPresence: lifecycle.registerPresence,
+        kind, scope, granularity, surface, state, rangeAnchor, referenceDate, active,
         get labelledBy() { const value = participation.controlProps.value['aria-labelledby']; return typeof value === 'string' ? value : undefined },
         get label() { return runtimeProps.label },
         highlightedAvailable: computed(() => isCalendarValueAvailable(state.value.highlightedValue, calendarPolicies())),
@@ -625,19 +578,19 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
             ...(policies?.max === undefined ? {} : { dateTimeMax: policies.max }),
           } }
         },
-        selectTime: (value, endpoint) => connection.value?.selectTime?.(value, endpoint) ?? false,
-        rebindInputs: scheduleConnect,
-        position: computed(() => runtimeProps.position), strategy: computed(() => runtimeProps.strategy),
+        selectTime: (value, endpoint) => surface.connection()?.selectTime?.(value, endpoint) ?? false,
+        rebindInputs: surface.rebindInputs,
         register: (part, element) => {
-          if (elements.get(part) === element || (element === undefined && !elements.has(part))) return
+          if (elements.get(part) === element) return
           if (element === undefined) elements.delete(part); else elements.set(part, element)
-          if (fieldFirst && (part === 'anchor' || part === 'content' || part === 'grid' || part === 'trigger')) schedulePopup()
-          else scheduleConnect()
+          if (part === 'anchor' || part === 'content' || part === 'grid' || part === 'trigger') { surface.register(part, element); return }
+          // An input that went holds no edit back.
+          if (element === undefined && (focusedInputs.delete(part) || composingInputs.delete(part))) { composingInputs.delete(part); publishEditing() }
+          surface.rebindInputs()
         },
         setInputFocused,
         setInputComposing,
-        refresh: () => connection.value?.refresh(),
-        registerCell: (element, value) => connection.value?.setCellAttributes(element, value),
+        registerCell: (element, value) => surface.connection()?.setCellAttributes(element, value),
         calendarPeriodAvailable: (unit, direction) => {
           if (!runtimeProps.browsePeriods) return true
           const { highlightedValue: highlighted, view } = state.value
@@ -645,24 +598,16 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
           return target.ok && target.value !== null
         },
         move: (unit, direction) => {
-          if (!lifecycle.active.value) return
-          if (kind === 'calendar' && runtimeProps.browsePeriods) {
-            connection.value?.handleEvent({ type: 'browse-period', unit, direction })
-            refresh()
-            return
-          }
-          if (granularity !== 'day' && unit === 'year') {
-            connection.value?.handleEvent({
+          if (kind === 'calendar' && runtimeProps.browsePeriods) handle({ type: 'browse-period', unit, direction })
+          else if (granularity !== 'day' && unit === 'year') {
+            handle({
               type: 'navigate-period', unit: granularity,
               direction: direction < 0 ? 'previous-page' : 'next-page', referenceYear: periodReferenceYear,
             })
-            refresh()
-            return
-          }
-          moveBy(unit, direction)
+          } else moveBy(unit, direction)
         },
         handleGridKey: (event) => {
-          if (!lifecycle.active.value) return
+          if (!active.value) return
           if ((granularity === 'day' && state.value.viewMode !== 'year') || event.altKey || event.ctrlKey || event.metaKey) return
           const highlighted = state.value.highlightedValue
           if (event.key === 'Enter' || event.key === ' ') {
@@ -680,8 +625,7 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
             if (direction === null) return
             event.preventDefault()
             event.stopImmediatePropagation()
-            connection.value?.handleEvent({ type: 'navigate-period', unit: granularity, direction, referenceYear: periodReferenceYear })
-            refresh()
+            handle({ type: 'navigate-period', unit: granularity, direction, referenceYear: periodReferenceYear })
             return
           }
           let movement: { readonly unit: PickerNavigationUnit; readonly delta: number }
@@ -698,69 +642,42 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
           event.stopImmediatePropagation()
           if (movement.delta !== 0) moveBy(movement.unit, movement.delta)
         },
-        setViewMode: (value) => { if (lifecycle.active.value) { connection.value?.handleEvent({ type: 'set-view-mode', value }); refresh() } },
-        selectDate: (value) => {
-          if (!lifecycle.active.value) return
-          connection.value?.handleEvent({ type: selectionEventType, value })
-          refresh()
-        },
+        setViewMode: (value) => { handle({ type: 'set-view-mode', value }) },
+        selectDate: (value) => { handle({ type: selectionEventType, value }) },
         selectMonth,
         selectYear,
       })
-      onMounted(() => {
-        mounted = true
-        lifecycle.reconnect()
-      })
-      onBeforeUnmount(() => {
-        mounted = false
-        resetTask.cancel()
-        initialState = undefined; initialFieldStates = undefined; restoringInitial = false
-        retainedState = undefined
-        retainedFieldStates = undefined
-        connectQueued = false
-        if (reconnectTimer !== null) clearTimeout(reconnectTimer)
-        reconnectTimer = null
-        reconnectPending = false
-        focusedInputs.clear()
-        composingInputs.clear()
-        lifecycle.release()
-        try { connection.value?.disconnect() } finally { connection.value = undefined }
-      })
-      watch(lifecycle.active, active => {
-        if (active) { void nextTick(refreshCells); return }
-        if (reconnectPending) lifecycle.invalidate()
-        if (reconnectTimer !== null) clearTimeout(reconnectTimer)
-        reconnectTimer = null; reconnectPending = false
+      watch(active, (next) => {
+        if (next) { void nextTick(refreshCells); return }
         focusedInputs.clear(); composingInputs.clear()
       }, { flush: 'sync' })
       watch([
         () => flags.value.disabled, () => flags.value.readonly, () => flags.value.required, () => runtimeProps.label, () => runtimeProps.policies,
-        ...positionSources(runtimeProps),
-        () => !inline ? layerHost.value : undefined,
-        () => requestedPresentation.value,
-      ], requestConnect)
+        requestedPresentation,
+      ], surface.rebuild)
       watch(referenceDate, (value) => {
         if (
           runtimeProps.highlightedValue === undefined
           && runtimeProps.defaultHighlightedValue === undefined
           && dateOf(runtimeProps.modelValue ?? runtimeProps.defaultValue) === null
         ) localHighlight.value = value
-        requestConnect()
+        surface.rebuild()
       })
-      watch([() => runtimeProps.modelValue, () => runtimeProps.open, () => runtimeProps.highlightedValue], (values, previousValues) => {
-        lifecycle.prepareModelUpdate()
-        if (connection.value === undefined) return
-        if (values[0] !== previousValues[0]) pendingValue.value = noPendingPickerValue
-        const result = connection.value.syncControlledValues({
-          ...(controlled.value ? { value: runtimeProps.modelValue } : {}), ...(kind !== 'calendar' && controlled.open ? { open: runtimeProps.open } : {}),
-          ...(controlled.highlighted ? { highlightedValue: runtimeProps.highlightedValue } : {}),
-        })
-        if (!result.ok) {
-          if (dateTimeFormat) unwrap(result)
-          throw new TypeError(result.error.message)
+      watch([() => runtimeProps.modelValue, () => runtimeProps.open, () => runtimeProps.highlightedValue], ([model, open], [previousModel]) => {
+        if (model !== previousModel) pendingValue.value = noPendingPickerValue
+        const connection = surface.connection()
+        if (connection === undefined || surface.stale()) {
+          // The connection that is due reads the props; only a time it could not show is refused here.
+          if (acceptedModel === undefined || model === acceptedModel.value) return
+          acceptedPresentation?.value?.admitTimes?.(timesOf(model ?? null))
+          acceptedModel.value = model
+          return
         }
-        if (acceptedModel !== undefined) acceptedModel.value = runtimeProps.modelValue
-        refresh()
+        // The overlay root passes an open state on to an attached popup itself.
+        const { state } = connection.getSnapshot()
+        const result = synchronize(connection, model, surface.attached() ? extractState(kind, state).open : open)
+        if (!result.ok) throw new TypeError(result.error.message)
+        if (acceptedModel !== undefined) acceptedModel.value = model
       })
       return (): VNodeChild => {
         const children: VNodeChild[] = [slots['default']?.(slotState.value as RootSlotFor<Kind>)]
@@ -769,7 +686,7 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
         if (compositeConstraint) children.push(h('select', {
           ...constraintAttributes.value, ref: constraint,
           required: flags.value.required,
-          disabled: !lifecycle.active.value || flags.value.disabled || flags.value.readonly,
+          disabled: !active.value || flags.value.disabled || flags.value.readonly,
           value: constraintValue === null ? '' : 'selected', tabindex: -1, 'aria-hidden': 'true', style: visuallyHiddenInputStyle,
           onInvalid: (event: Event) => { event.preventDefault(); focusTarget()?.focus() },
         }, [h('option', { value: '', selected: constraintValue === null }), h('option', { value: 'selected', selected: constraintValue !== null })]))
@@ -777,7 +694,7 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
       }
     },
   })
-  return component as unknown as PickerRootComponent<Kind>
+  return component as unknown as CalendarRootComponent<Kind>
 }
 
 export const PickerTrigger = /* @__PURE__ */ defineComponent({
@@ -787,7 +704,9 @@ export const PickerTrigger = /* @__PURE__ */ defineComponent({
   setup(props, { attrs, slots }) { const root = useRoot('PickerTrigger'); return (): VNodeChild => h(Primitive, mergeProps(attrs, {
     as: props.as, asChild: props.asChild, elementRef: (node: unknown) => root.register('trigger', node instanceof HTMLElement ? node : undefined),
     type: props.as === 'button' ? 'button' : undefined, disabled: root.state.value.disabled,
-    'aria-disabled': root.state.value.disabled ? 'true' : undefined, 'aria-haspopup': 'dialog', 'aria-expanded': String(root.state.value.open), 'data-scope': root.scope, 'data-part': 'trigger',
+    'aria-disabled': root.state.value.disabled ? 'true' : undefined,
+    ...overlayTriggerAttributes(root.state.value.open, { haspopup: 'dialog', controls: root.surface.overlay?.controls.value }),
+    onClick: root.surface.toggle, 'data-scope': root.scope, 'data-part': 'trigger',
   }), { default: () => slots['default']?.(root.state.value) }) },
 })
 
@@ -804,26 +723,16 @@ export const PickerContent = /* @__PURE__ */ defineComponent({
   slots: Object as SlotsType<{ default: (props: PickerContentSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) {
     const root = useRoot('PickerContent')
-    const element = shallowRef<HTMLElement>()
+    const content = root.surface.useContent()
     const state = computed<PickerContentSlotProps>(() => Object.freeze({
-      ...withRangeAnchor(root.kind, root.state.value, root.rangeAnchor.value), presentation: root.presentation.value,
+      ...withRangeAnchor(root.kind, root.state.value, root.rangeAnchor.value), presentation: root.surface.overlay?.presentation.value,
     }))
-    const open = computed(() => root.inline || root.state.value.open)
-    provideHostLayerParent({ element, open, inline: computed(() => root.inline), presentation: root.presentation, active: root.active })
-    const present = usePresence(open, element, undefined, root.active)
-    onBeforeUnmount(root.registerPresence(present))
-    watch(present, async () => { await nextTick(); root.refresh() }, { flush: 'post' })
-    return (): VNodeChild => {
-      const exiting = !root.inline && !open.value && present.value
-      return h(Primitive, mergeProps({ 'aria-labelledby': root.labelledBy }, attrs, {
-        as: props.as, asChild: props.asChild,
-        elementRef: (node: unknown) => { const content = node instanceof HTMLElement ? node : undefined; element.value = content; root.register('content', content) },
-        role: root.inline ? 'group' : 'dialog', 'aria-modal': root.inline ? undefined : 'false', hidden: !root.active.value || (!root.inline && !present.value),
-        ...(exiting || !root.active.value ? { inert: true, 'aria-hidden': 'true' } : {}),
-        'data-scope': root.scope, 'data-part': 'content', 'data-state': root.inline || root.state.value.open ? 'open' : 'closed',
-        style: !root.inline && root.position.value ? { position: root.strategy.value } : undefined,
-      }), { default: () => slots['default']?.(state.value) })
-    }
+    return (): VNodeChild => !content.rendered() ? null : h(Primitive, mergeProps({ 'aria-labelledby': root.labelledBy }, attrs, {
+      as: props.as, asChild: props.asChild,
+      elementRef: (node: unknown) => { const element = node instanceof HTMLElement ? node : undefined; content.elementRef(element); root.register('content', element) },
+      ...content.attributes(),
+      ...(attrs['id'] === undefined ? {} : { id: attrs['id'] }),
+    }), { default: () => slots['default']?.(state.value) })
   },
 })
 
@@ -1144,6 +1053,11 @@ function monthAvailable(value: CalendarMonthValue, policies: PeriodPolicies | un
   return false
 }
 function dateOf(value: PickerValue): DateValue | null { if (value === null) return null; if ('year' in value) return value; if ('date' in value) return value.date; const start = value.start; return 'date' in start ? start.date : start }
+/** The times of a date-time value. */
+function timesOf(value: PickerValue): readonly TimeValue[] {
+  if (value === null || !('time' in value || 'start' in value)) return []
+  return 'time' in value ? [value.time] : [value.start, value.end].flatMap(end => 'time' in end ? [end.time] : [])
+}
 function withRangeAnchor(kind: PickerKind, state: PickerRootSlotProps, rangeAnchor: DateValue | null): PickerRootSlotProps {
   if (kind !== 'date-range' && kind !== 'date-time-range') return state
   return Object.freeze({ ...state, rangeAnchor })

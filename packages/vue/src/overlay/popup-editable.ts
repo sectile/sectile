@@ -1,20 +1,26 @@
 /**
- * What the choice controls with a text input share: a connection that lives as long as the input, and a popup that the
- * overlay root attaches to it only while the content is mounted. Text, listeners and a composition stay with the input.
+ * What the controls with a text input share: a connection that lives as long as the input, and a popup that the overlay
+ * root attaches to it only while the content is mounted. Text, listeners and a composition stay with the input.
  */
-import { computed, onBeforeUnmount, onMounted, shallowRef, watch, type ShallowRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, watch, type ShallowRef } from 'vue'
 import type { LayerCloseReason, PopupEventCause } from '@sectile/dom/dialog'
 import type { ChoicePopupOptions } from '@sectile/dom/combobox'
 import { okResult, type Result } from '@sectile/core/result'
-import { useNextTickTask } from '../internal/scheduled-task.js'
+import { useEditHold } from '../internal/edit-hold.js'
 import {
   useOverlayRoot, type OverlayContext, type OverlayRoot, type OverlayRootEmit, type OverlayRootProps, type PopupConnection, type PopupFactoryOptions,
 } from './overlay-root.js'
 
-interface EditableConnection extends Omit<PopupConnection, 'syncControlledValue' | 'handleEvent' | 'refresh' | 'syncBehavior' | 'syncDisabled' | 'syncGesture'> {
-  syncPopup(popup: HTMLElement | undefined, options?: ChoicePopupOptions): void
+export interface EditableConnection extends Omit<PopupConnection, 'syncControlledValue' | 'handleEvent' | 'refresh' | 'syncBehavior' | 'syncDisabled' | 'syncGesture'> {
   handleEvent(event: 'close', cause?: PopupEventCause): boolean
-  render(): void
+}
+
+/** The mounted parts of a popup. */
+export interface EditablePopupParts {
+  readonly root: HTMLElement
+  readonly trigger?: HTMLElement
+  readonly anchor?: HTMLElement
+  readonly list?: HTMLElement
 }
 
 /** The list a new connection starts with; the overlay root attaches a popup by itself. */
@@ -23,7 +29,22 @@ export interface EditableInlineList {
   readonly manageVisibility: false
 }
 
-export interface EditableChoiceFamily<Connection extends EditableConnection> {
+interface EditablePopupOperations<Connection> {
+  /** False while a part the family needs is not mounted. */
+  attach(connection: Connection, parts: EditablePopupParts, options: ChoicePopupOptions): boolean
+  detach(connection: Connection): void
+  /** Projects the popup again after its content changed. */
+  render(connection: Connection): void
+}
+
+/** For a connection whose popup is one element. */
+export const listPopupOperations = {
+  attach: (connection, { root }, options) => { connection.syncPopup(root, options); return true },
+  detach: (connection) => { connection.syncPopup(undefined) },
+  render: (connection) => { connection.render() },
+} satisfies EditablePopupOperations<{ syncPopup(popup: HTMLElement | undefined, options?: ChoicePopupOptions): void; render(): void }>
+
+export interface EditableChoiceFamily<Connection extends EditableConnection> extends EditablePopupOperations<Connection> {
   readonly scope: string
   readonly disabled: () => boolean
   /** The list is part of the surrounding content: it has no layer and no placement. */
@@ -34,7 +55,7 @@ export interface EditableChoiceFamily<Connection extends EditableConnection> {
   readonly retire?: (connection: Connection) => void
   /** Undefined while the input is not mounted. */
   connect(list: EditableInlineList): Connection | undefined
-  syncOpen(connection: Connection, open: boolean): Result<unknown>
+  syncOpen(connection: Connection, open: boolean): Result<unknown, string>
   /** Takes over what the connection now holds. */
   publish(connection: Connection): void
 }
@@ -46,17 +67,20 @@ export interface EditableChoicePopup<Connection extends EditableConnection> {
   readonly inline: Readonly<ShallowRef<boolean>>
   /** The mounted Content. */
   readonly element: Readonly<ShallowRef<HTMLElement | undefined>>
-  composing(): boolean
+  editing(): boolean
   connection(): Connection | undefined
   /** Whether a popup is attached, so that the overlay root passes on a controlled open state. */
   attached(): boolean
+  /** Whether the connection still has the options of an earlier render, because the one that replaces it is due. */
+  stale(): boolean
   /** Call from the connection's `onUpdate`. */
   update(): void
-  /** Replaces the connection for options it cannot take over; waits until a composition has ended. */
+  /** Replaces the connection for options it cannot take over; waits until an edit has ended. */
   rebuild(): void
-  /** Replaces the connection for another input, which has no composition to wait for. */
+  /** Replaces the connection for another input, which has no edit to wait for. */
   replaceInput(): void
-  setComposing(composing: boolean): void
+  /** Whether replacing the connection now would disturb an input, as during a composition. */
+  setEditing(editing: boolean): void
   /** Drops the connection now and keeps the open state. A new one follows. */
   drop(): void
   /** Drops the connection, runs `restore`, and connects again with this open state, as a form reset does. */
@@ -70,12 +94,8 @@ export function useEditableChoicePopup<Connection extends EditableConnection>(
   let connection: Connection | undefined
   /** The overlay root's listener while a popup is attached. */
   let notify: (() => void) | undefined
-  /** True while the connection still has the options of an earlier render. */
   let stale = false
-  let composing = false, waiting = false
-  let compositionTimer: ReturnType<typeof setTimeout> | undefined
   const mounted = shallowRef(false)
-  const compositionSettled = shallowRef(0)
   const inline = shallowRef(family.inline?.() === true)
   const element = shallowRef<HTMLElement>()
 
@@ -95,12 +115,16 @@ export function useEditableChoicePopup<Connection extends EditableConnection>(
     const current = connection
     if (current === undefined) return undefined
     const {
-      root, trigger: _trigger, open: _open, defaultOpen: _defaultOpen, disabled: _disabled, onOpenChange: _change, onOpenChangeRequest: _request,
+      root, trigger, list, open: _open, defaultOpen: _defaultOpen, disabled: _disabled, onOpenChange: _change, onOpenChangeRequest: _request,
       onAnchorPositioned: _positioned, onUpdate, ...popup
     } = options
-    try { current.syncPopup(root, popup) }
+    const parts: EditablePopupParts = {
+      root, ...(trigger === undefined ? {} : { trigger }), ...(list === undefined ? {} : { list }),
+      ...(popup.anchor === undefined ? {} : { anchor: popup.anchor }),
+    }
+    try { if (!family.attach(current, parts, popup)) return undefined }
     catch (error) {
-      try { current.syncPopup(undefined) } catch { /* Preserve the attachment failure. */ }
+      try { family.detach(current) } catch { /* Preserve the attachment failure. */ }
       throw error
     }
     notify = onUpdate
@@ -121,13 +145,13 @@ export function useEditableChoicePopup<Connection extends EditableConnection>(
         return result.ok ? okResult(undefined) : result
       },
       handleEvent: (event, cause) => event === 'close' && current.handleEvent('close', cause),
-      refresh: () => { current.render() },
+      refresh: () => { family.render(current) },
       prepareMove: () => { current.prepareMove() },
       completeMove: (restoreFocus) => { current.completeMove(restoreFocus) },
       disconnect: () => {
         notify = undefined
-        current.syncPopup(undefined)
-        if (stale) settle.schedule()
+        family.detach(current)
+        if (stale) settling.value = true
       },
     }
   }
@@ -137,7 +161,14 @@ export function useEditableChoicePopup<Connection extends EditableConnection>(
   const { active, open } = overlay.context
   // With content to attach, the overlay root connects both; without it only the control needs a connection.
   const connectControl = (): void => { if (mounted.value && stale && notify === undefined && active.value) build() }
-  const settle = useNextTickTask(connectControl)
+  // A watcher hands a failed connection to the error handling of the app.
+  const settling = shallowRef(false)
+  watch(settling, async (due) => {
+    if (!due) return
+    await nextTick()
+    settling.value = false
+    connectControl()
+  }, { flush: 'post' })
   const placeList = (): void => {
     const next = family.inline?.() === true
     if (inline.value === next) return
@@ -145,26 +176,19 @@ export function useEditableChoicePopup<Connection extends EditableConnection>(
     overlay.context.registerElement('content', next ? undefined : element.value)
   }
   const replace = (): void => {
-    waiting = false
     family.prepare?.()
     stale = true
     placeList()
     overlay.reconnect()
-    settle.schedule()
+    settling.value = true
   }
-  const endComposition = (): void => {
-    composing = false
-    if (compositionTimer !== undefined) clearTimeout(compositionTimer)
-    compositionTimer = undefined
-  }
-  watch(compositionSettled, () => { if (waiting && !composing) replace() })
+  const hold = useEditHold(replace)
   // The overlay root suspends an attached popup together with its control; without one the control follows here.
   watch(active, (next) => {
     if (!mounted.value) return
     if (!next) {
       connection?.suspend()
-      endComposition()
-      if (waiting) replace()
+      if (hold.end()) replace()
       return
     }
     if (notify === undefined && (stale || connection === undefined)) { stale = true; build(); return }
@@ -178,13 +202,11 @@ export function useEditableChoicePopup<Connection extends EditableConnection>(
   })
   onBeforeUnmount(() => {
     mounted.value = false
-    waiting = false
-    endComposition()
     release()
   })
   return {
     overlay, inline, element,
-    composing: () => composing,
+    editing: hold.active,
     context: {
       ...overlay.context,
       // The Content may carry an id of its own.
@@ -195,45 +217,36 @@ export function useEditableChoicePopup<Connection extends EditableConnection>(
         if (part !== 'content') { overlay.context.registerElement(part, node); return }
         if (element.value === node) return
         element.value = node
-        if (inline.value) connection?.syncPopup(node)
-        else overlay.context.registerElement('content', node)
+        if (!inline.value) overlay.context.registerElement('content', node)
+        else if (connection !== undefined) {
+          if (node === undefined) family.detach(connection)
+          else family.attach(connection, { root: node }, {})
+        }
       },
     },
     connection: () => connection,
     attached: () => notify !== undefined,
+    stale: () => stale,
     update: () => {
       if (connection === undefined) return
       family.publish(connection)
       notify?.()
     },
-    rebuild: () => {
-      if (!mounted.value) return
-      if (composing || waiting) waiting = true
-      else replace()
-    },
+    rebuild: () => { if (mounted.value) hold.request() },
     replaceInput: () => {
       if (!mounted.value) return
-      endComposition()
+      hold.end()
       replace()
     },
-    setComposing: (next) => {
-      composing = next
-      if (next || !waiting || compositionTimer !== undefined) return
-      // The input event that commits the composition may follow its end.
-      compositionTimer = setTimeout(() => {
-        compositionTimer = undefined
-        if (!composing) compositionSettled.value += 1
-      }, 0)
-    },
+    setEditing: hold.set,
     drop: () => {
       overlay.resetOpen(open.value)
       release()
       stale = true
-      settle.schedule()
+      settling.value = true
     },
     reset: (next, restore) => {
-      endComposition()
-      waiting = false
+      if (hold.end()) family.prepare?.()
       overlay.resetOpen(next)
       release()
       restore()

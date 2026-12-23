@@ -14,7 +14,7 @@ import { formatDateTimeFieldValue, type DateTimeFieldFormat, type DateTimeRange,
 import { dateTimeCalendarPolicies, type DateTimePickerPolicies } from '@sectile/temporal/date-time-picker'
 import type { DateTimeRangePickerPolicies } from '@sectile/temporal/date-time-range-picker'
 import type { TimeFieldPrecision, TimeValue } from '@sectile/temporal/time-field'
-import { computed, defineComponent, h, nextTick, provide, shallowRef, Transition, watch, type Component, type InjectionKey, type PropType } from 'vue'
+import { computed, defineComponent, h, nextTick, shallowRef, Transition, watch, type Component, type PropType } from 'vue'
 import { controlFlag, definedProps, hasCustomControlContent, inputStateAttrs } from '../shared/control.attributes'
 import { controlSizeProp, type ControlSize } from '../shared/control.style'
 import { useMessages } from '../shared/opus.messages'
@@ -31,6 +31,7 @@ import { UIDatePickerTrigger } from './temporal.parts'
 import { useTemporalDisplay } from './temporal-display'
 import { temporalMessages, type TemporalMessages } from './temporal.messages'
 import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
+import { forwardRequestClose } from '../overlay/overlay.events'
 
 type Value = DateValue | DateRange | DateTimeValue | DateTimeRange | null
 type State = Omit<DatePickerRootSlotProps, 'value'> & { value: Value }
@@ -77,7 +78,6 @@ export type RangeCalendarTimeModels = CalendarTimeProps & {
 }
 
 export type CalendarPickerOptions = { picker?: boolean; portal?: boolean; size?: ControlSize; unmountOnExit?: boolean }
-export const datePickerUnmountOnExit: InjectionKey<() => boolean> = Symbol('DatePickerUnmountOnExit')
 
 export type TimeChoiceMode = boolean | 'hour'
 
@@ -148,15 +148,16 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
       timeChoices: { type: [Boolean, String] as PropType<TimeChoiceMode>, default: true },
       inputLayout: String as PropType<'split' | 'combined' | 'summary'>,
       summaryLayout: String as PropType<'inline' | 'stacked'>,
-      portal: Boolean,
+      portal: { type: Boolean, default: true },
       picker: Boolean,
       unmountOnExit: Boolean,
       size: controlSizeProp,
       policies: Object as PropType<CalendarPolicies | DateTimePolicies>,
     },
     emits: ['update:open', 'update:highlightedValue', 'update:time', 'update:startTime', 'update:endTime'],
-    setup(props, { attrs, slots, emit }) {
-      if (anchor) provide(datePickerUnmountOnExit, () => props.unmountOnExit)
+    setup(props, { attrs, slots, emit, expose }) {
+      const picker = forwardRequestClose(expose)
+      const popupBindings = () => anchor ? { unmountOnExit: props.unmountOnExit } : {}
       const reference = useTemporalReferenceDate()
       const display = useTemporalDisplay()
       const messages = useMessages('temporal', temporalMessages)
@@ -363,8 +364,6 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
         const popup = () => h(PickerPopup, {
           ...calendarStyles(state, { layout: hasTimePanes ? range ? 'pickerRangeTime' : 'pickerTime' : 'date' }).surface,
           'aria-label': groupLabel,
-          unmountOnExit: props.unmountOnExit,
-          contentOpen: state.open,
         }, () => [range ? renderTime('start') : undefined, calendar(state, labels), renderTime(range ? 'end' : undefined)])
         return [
           h(anchor, { size: props.size, ...inputStateAttrs(state.disabled, state.readonly) }, () => [
@@ -379,7 +378,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
       return () => {
         if (!periodPicker && !inlineTime && hasCustomControlContent(attrs, slots)) {
           return h(root, {
-            ...attrs, ...definedProps({ name: props.name, form: props.form }), id: props.id, policies: props.policies,
+            ...attrs, ref: picker, ...definedProps({ name: props.name, form: props.form }), id: props.id, policies: props.policies, ...popupBindings(),
             'onUpdate:open': updateOpen, 'onUpdate:highlightedValue': selectHighlight,
           }, slots)
         }
@@ -392,7 +391,9 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
         }
         return h(root, {
           ...bindings,
+          ref: picker,
           policies: props.policies,
+          ...popupBindings(),
           ...(anchor ? { open: props.picker && isOpen(), 'onUpdate:open': updateOpen } : {}),
           asChild: false,
           highlightedValue: bindings['highlightedValue'] ?? highlighted ?? highlight.value ??

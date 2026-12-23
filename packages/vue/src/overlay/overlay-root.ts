@@ -592,11 +592,11 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
   }, { flush: 'post' })
   const activateTrigger = (event?: Event): void => {
     if (inline.value || event?.defaultPrevented === true || connection.value !== undefined || disabled.value) return
-    proposeOpen(true, triggerCause(event))
+    proposeOpen(true, overlayTriggerCause(event))
   }
   const deactivateTrigger = (event?: Event): void => {
     if (event?.defaultPrevented === true || connection.value !== undefined) return
-    proposeOpen(false, { ...triggerCause(event), reason: 'trigger' })
+    proposeOpen(false, { ...overlayTriggerCause(event), reason: 'trigger' })
   }
   watch([
     () => props.open, () => props.modal, () => props.label, () => props.initialFocus, () => props.autoFocus, () => describedBy.value,
@@ -772,7 +772,8 @@ export function overlayTriggerAttributes(
   }
 }
 
-function triggerCause(event?: Event): PopupEventCause {
+/** How an event on a trigger asks its overlay to open or close. */
+export function overlayTriggerCause(event?: Event): PopupEventCause {
   const trigger = event?.currentTarget
   return {
     inputMethod: popupInputMethod(event), event,

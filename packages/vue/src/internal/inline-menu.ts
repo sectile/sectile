@@ -1,12 +1,12 @@
 /** Roots of the menus that are part of the page: they are always open and register no layer. */
 import {
-  computed, defineComponent, h, mergeProps, nextTick, onBeforeUnmount, onMounted, shallowRef, watch,
+  defineComponent, h, mergeProps, nextTick, onBeforeUnmount, onMounted, shallowRef, watch,
   type SlotsType, type VNodeChild,
 } from 'vue'
 import { getMenuRootAttributes, type MenuConnection } from '@sectile/dom/menu'
 import type { Result } from '@sectile/core/result'
 import { Primitive } from '../primitive.js'
-import { usePopupPresentation } from './popup-presentation.js'
+import { useInlineLifecycle } from './inline-lifecycle.js'
 import { providePortalMove } from './portal-move.js'
 import {
   menuModelProps, menuPartProps, useMenuModel,
@@ -42,8 +42,8 @@ export function createInlineMenuRoot<Props extends typeof inlineMenuProps | type
       const root = shallowRef<HTMLElement>()
       const connection = shallowRef<MenuConnection<string>>()
       providePortalMove(() => connection.value)
-      const lifecycle = usePopupPresentation({
-        connection, open: computed(() => true), connect: () => { connect() }, refresh: () => { menu.publish() },
+      const lifecycle = useInlineLifecycle({
+        connection, connect: () => { connect() }, refresh: () => { menu.publish() },
       })
       const menu = useMenuModel(props, {
         kind, active: lifecycle.active, open: () => true,
@@ -51,7 +51,6 @@ export function createInlineMenuRoot<Props extends typeof inlineMenuProps | type
       })
       const disconnect = (): void => {
         const owner = connection.value
-        lifecycle.release()
         connection.value = undefined
         menu.release()
         owner?.disconnect()

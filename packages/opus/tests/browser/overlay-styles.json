@@ -2149,7 +2149,7 @@
       "min-width": "0px",
       "max-width": "968px",
       "min-height": "0px",
-      "max-height": "384px",
+      "max-height": "400px",
       "padding": "0px",
       "border-radius": "12px",
       "background-color": "rgba(0, 0, 0, 0)",
@@ -2258,7 +2258,7 @@
       "min-width": "0px",
       "max-width": "968px",
       "min-height": "0px",
-      "max-height": "384px",
+      "max-height": "400px",
       "padding": "0px",
       "border-radius": "12px",
       "background-color": "rgba(0, 0, 0, 0)",
@@ -2273,7 +2273,7 @@
     }
   },
   "time-picker": {
-    "popover/content#0": {
+    "time-picker/content#0": {
       "onTop": true,
       "position": "absolute",
       "z-index": "202",
@@ -2359,15 +2359,15 @@
       "animation-name": "none",
       "animation-duration": "0s"
     },
-    "popover/content#0": {
+    "time-picker/content#0": {
       "onTop": true,
       "position": "absolute",
       "z-index": "202",
       "box-sizing": "border-box",
       "min-width": "0px",
-      "max-width": "250.406px",
+      "max-width": "984px",
       "min-height": "0px",
-      "max-height": "384px",
+      "max-height": "400px",
       "padding": "0px",
       "border-radius": "20px",
       "background-color": "rgba(0, 0, 0, 0)",

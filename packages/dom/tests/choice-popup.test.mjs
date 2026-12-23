@@ -5,6 +5,10 @@ import { createCascadeSelect } from '../.verification-dist/cascade-select.js'
 import { createSelect } from '../.verification-dist/select.js'
 import { createCombobox } from '../.verification-dist/combobox.js'
 import { createTreeSelect } from '../.verification-dist/tree-select.js'
+import { createDatePicker } from '../.verification-dist/temporal/date-picker.js'
+import { createDateRangePicker } from '../.verification-dist/temporal/date-range-picker.js'
+import { createDateTimePicker } from '../.verification-dist/temporal/date-time-picker.js'
+import { createDateTimeRangePicker } from '../.verification-dist/temporal/date-time-range-picker.js'
 
 const settle = async () => { for (let turn = 0; turn < 4; turn++) await new Promise((resolve) => setTimeout(resolve, 0)) }
 
@@ -401,5 +405,130 @@ test('a portal move keeps the focused option, and a released control leaves no t
     assert.deepEqual([connection.getActive(), connection.getLayerOrder(), surface.hasAttribute('data-placement')], [false, null, false], name)
     key(trigger, 'ArrowDown'); key(list, 'ArrowDown')
     assert.equal(document.activeElement, a, `${name}: keys no longer move`)
+  })
+})
+
+/** Date pickers: a button opens a calendar grid, and the input beside it keeps its own text. */
+const day = (value) => ({ year: 2026, month: 1, day: value })
+const calendar = (view) => ({ root: view.surface, trigger: view.trigger, grid: view.list, referenceDate: day(1) })
+const pickers = Object.fromEntries(Object.entries({
+  date: [createDatePicker, 'input'], 'date-range': [createDateRangePicker, 'startInput'],
+  'date-time': [createDateTimePicker, 'dateInput'], 'date-time-range': [createDateTimeRangePicker, 'startDateInput'],
+}).map(([name, [create, input]]) => [name, (view, options) => {
+  const connection = create({ ...calendar(view), [input]: view.input, ...options })
+  connection.setCellAttributes(view.a, day(1)); connection.setCellAttributes(view.b, day(2))
+  view.a.tabIndex = 0
+  return connection
+}]))
+const pickerOpen = (connection) => { const { state } = connection.getSnapshot(); return state.calendar?.open ?? state.open }
+async function eachPicker(options, scenario) {
+  const { Element } = globalThis
+  for (const [name, create] of Object.entries(pickers)) {
+    const view = fixture(), log = []
+    globalThis.Element = view.window.Element
+    const connection = create(view, typeof options === 'function' ? options(log) : options)
+    try { await scenario({ name, connection, log, ...view, view }) }
+    finally { connection.disconnect(); view.window.close(); globalThis.Element = Element }
+  }
+}
+
+test('a picker asks before every open change and names its cause', async () => {
+  await eachPicker((log) => ({
+    position: false,
+    onOpenChangeRequest: ({ open, reason, inputMethod, event, trigger, cancelable }) => { log.push([open ? 'open' : 'close', reason, inputMethod, event?.type, trigger?.id, cancelable]) },
+  }), async ({ name, connection, log, trigger, a, beside, outside, document, window, key, click }) => {
+    const take = () => log.splice(0)
+    click(trigger); await settle()
+    assert.deepEqual(take(), [['open', undefined, 'pointer', 'click', 'trigger', true]], name)
+    assert.equal(document.activeElement, a, name)
+    key(a, 'ArrowRight')
+    assert.deepEqual(take(), [], `${name}: moving in the grid asks nothing`)
+    click(trigger, 0)
+    assert.deepEqual(take(), [['close', 'trigger', 'keyboard', 'click', 'trigger', true]], name)
+    connection.handleEvent('open'); take()
+    beside.focus()
+    assert.equal(key(beside, 'Escape').defaultPrevented, true, name)
+    assert.deepEqual(take(), [['close', 'escape', 'keyboard', 'keydown', undefined, true]], name)
+    assert.equal(document.activeElement, trigger, name)
+    connection.handleEvent('open'); take()
+    outside.focus()
+    a.dispatchEvent(new window.FocusEvent('focusout', { bubbles: true, composed: true, relatedTarget: outside }))
+    assert.deepEqual(take(), [['close', 'focus-leave', 'programmatic', 'focusout', undefined, true]], name)
+    assert.equal(document.activeElement, outside, `${name}: focus stays where it went`)
+    connection.handleEvent('open'); connection.handleEvent('close')
+    assert.deepEqual(take().map(([, reason, , , , cancelable]) => [reason, cancelable]), [[undefined, true], ['programmatic', false]], name)
+  })
+})
+
+test('a refused picker change keeps the popup, and a refused selection still keeps its date', async () => {
+  let refuse = true
+  await eachPicker((log) => ({
+    position: false,
+    onOpenChangeRequest: (details) => { if (refuse) details.cancel() },
+    onOpenChange: (open) => { log.push(open) },
+  }), async ({ name, connection, log, trigger, a, b, key, click }) => {
+    refuse = true
+    click(trigger)
+    assert.deepEqual([pickerOpen(connection), log], [false, []], name)
+    refuse = false
+    click(trigger); await settle(); log.length = 0
+    refuse = true
+    key(a, 'Escape')
+    assert.deepEqual([pickerOpen(connection), log], [true, []], name)
+    click(b)
+    assert.deepEqual([pickerOpen(connection), log], [true, []], name)
+    if (name === 'date') assert.deepEqual(connection.getSnapshot().state.value, day(2), name)
+    refuse = false
+    key(a, 'Escape')
+    assert.deepEqual([pickerOpen(connection), log], [false, [false]], name)
+  })
+})
+
+test('a picker told not to close on Escape stays open for it, and the grid does not close it either', async () => {
+  await eachPicker({ position: false, defaultOpen: true, closeOnEscape: false }, async ({ name, connection, a, key }) => {
+    a.focus(); key(a, 'Escape')
+    assert.equal(pickerOpen(connection), true, name)
+    assert.equal(connection.syncDismissal({ closeOnEscape: true }).ok, true, name)
+    key(a, 'Escape')
+    assert.equal(pickerOpen(connection), false, name)
+  })
+})
+
+test('a picker focuses its grid once it is placed, against the start of its field', async () => {
+  await eachPicker({}, async ({ name, connection, trigger, a, surface, input, place, click, flush, document }) => {
+    place(trigger, 200, 100, 200, 20); place(input, 100, 100, 200, 20); place(surface, 0, 0, 40, 20)
+    connection.setPopup(null)
+    connection.setPopup({ root: surface, trigger, grid: document.getElementById('list'), anchor: input })
+    trigger.focus(); click(trigger); await settle()
+    assert.equal(document.activeElement, trigger, `${name}: not placed yet`)
+    flush(); await settle(); flush()
+    assert.equal(document.activeElement, a, name)
+    assert.deepEqual([surface.dataset.align, surface.style.left], ['start', '100px'], name)
+    trigger.focus()
+    place(input, 100, -200); connection.refresh(); flush()
+    assert.deepEqual([surface.hasAttribute('data-anchor-concealed'), pickerOpen(connection)], [true, true], `${name}: hides with the field`)
+  })
+})
+
+test('the calendar comes and goes without touching the field text or the open state', async () => {
+  await eachPicker({ position: false, defaultOpen: true }, async ({ name, connection, input, surface, trigger, list, window }) => {
+    input.focus(); input.dispatchEvent(new window.Event('compositionstart'))
+    input.value = '20'; input.setSelectionRange(2, 2)
+    input.dispatchEvent(new window.InputEvent('input', { inputType: 'insertCompositionText', bubbles: true }))
+    connection.setPopup(null)
+    assert.deepEqual([pickerOpen(connection), connection.getLayerOrder(), input.value], [true, null, '20'], name)
+    connection.setPopup({ root: surface, trigger, grid: list }, { position: false, closeOnEscape: false })
+    assert.deepEqual([connection.getLayerOrder() === null, surface.hidden, input.value], [false, false, '20'], name)
+  })
+})
+
+test('a portal move keeps the focused date', async () => {
+  await eachPicker({ position: false }, async ({ name, connection, trigger, surface, a, click, document }) => {
+    click(trigger); await settle()
+    connection.prepareMove()
+    const target = document.createElement('div'); document.body.append(target)
+    target.append(surface); a.blur()
+    connection.completeMove()
+    assert.equal(document.activeElement, a, name)
   })
 })

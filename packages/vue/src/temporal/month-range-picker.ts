@@ -2,18 +2,17 @@ import type { DateRangePickerOptions } from '@sectile/dom/temporal/date-range-pi
 import type { DateRange, DateValue } from '@sectile/dom/temporal/date-field'
 import {
   PickerAnchor, PickerContent, PickerGrid, PickerPortal, PickerTrigger, createPickerInput, createPickerMonthCell, createPickerMove, type PickerRootPartComponent,
-  createPickerRoot, type PickerMonthCellSlotProps, type PickerPartProps, type PickerPortalProps, type PickerPositionProps, type PickerRootSlotProps,
+  createPickerRoot, type PickerMonthCellSlotProps, type PickerPartProps, type PickerPortalProps, type PickerOpenChangeRequestHandler, type PickerPopupRootProps, type PickerRootExpose, type PickerRootSlotProps,
 } from './picker.js'
+import { pickerPopup } from './internal/picker-popup.js'
 import { monthRangePickerCapability } from './capabilities/month-range-picker.capability.js'
 import type { PickerContentPartComponent, RangePickerContentSlotProps, RangePickerRootSlotProps } from './picker.js'
 
-export interface MonthRangePickerRootProps extends PickerPartProps, PickerPositionProps {
+export interface MonthRangePickerRootProps extends PickerPartProps, PickerPopupRootProps {
   readonly modelValue?: DateRange | null
   readonly defaultValue?: DateRange | null
   readonly highlightedValue?: DateValue
   readonly defaultHighlightedValue?: DateValue; readonly referenceDate?: DateValue
-  readonly open?: boolean
-  readonly defaultOpen?: boolean
   readonly defaultView?: PickerRootSlotProps['viewMode']
   readonly disabled?: boolean
   readonly?: boolean
@@ -22,7 +21,9 @@ export interface MonthRangePickerRootProps extends PickerPartProps, PickerPositi
   readonly policies?: DateRangePickerOptions['policies']
 }
 
-export const MonthRangePickerRoot = /* @__PURE__ */ createPickerRoot(monthRangePickerCapability, 'SectileMonthRangePickerRoot', { scope: 'month-range-picker', granularity: 'month', defaultView: 'year', fieldFirst: true, inlinable: true })
+export const MonthRangePickerRoot = /* @__PURE__ */ createPickerRoot(monthRangePickerCapability, 'SectileMonthRangePickerRoot', { scope: 'month-range-picker', granularity: 'month', defaultView: 'year', popup: pickerPopup, inlinable: true })
+export interface MonthRangePickerRootExpose extends PickerRootExpose {}
+export type MonthRangePickerOpenChangeRequestHandler = PickerOpenChangeRequestHandler
 export type MonthRangePickerRootSlotProps = RangePickerRootSlotProps<DateRange | null>
 export type MonthRangePickerContentSlotProps = RangePickerContentSlotProps<DateRange | null>
 export type MonthRangePickerValueChangeHandler = NonNullable<InstanceType<typeof MonthRangePickerRoot>['$props']['onUpdate:modelValue']>

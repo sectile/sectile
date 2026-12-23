@@ -24,7 +24,6 @@ export interface DOMPositionOptions {
   readonly flip?: PositionOptions['flip'] | undefined
   readonly shift?: PositionOptions['shift'] | undefined
   readonly arrowPadding?: PositionOptions['arrowPadding'] | undefined
-  readonly hideWhenDetached?: PositionOptions['hideWhenDetached'] | undefined
   /** Internal; its presence measures the anchor on each update. */
   readonly onAnchorVisibility?: ((visibility: AnchorVisibility) => void) | undefined
   readonly strategy?: PositionOptions['strategy'] | undefined

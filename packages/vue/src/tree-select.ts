@@ -10,7 +10,7 @@ import { Primitive, type PrimitiveAs } from './primitive.js'
 import { anchoredPopupProps } from './internal/position-options.js'
 import { overlayTriggerAttributes, useOverlayContent, type OverlayContext, type OverlayRootEmit } from './overlay/overlay-root.js'
 import { choicePopupEmits, type ChoicePopupOpenChangeRequestHandler, type ChoicePopupRootExpose, type ChoicePopupRootProps } from './overlay/popup-choice.js'
-import { useEditableChoicePopup, type EditableChoicePopup } from './overlay/popup-editable.js'
+import { listPopupOperations, useEditableChoicePopup, type EditableChoicePopup } from './overlay/popup-editable.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
 import { useNextTickTask } from './internal/scheduled-task.js'
 import { captureCollectionSlot, reconcileCollectionState, sameIDs } from './internal/collection.js'
@@ -139,7 +139,8 @@ const RootImplementation = /* @__PURE__ */ defineComponent({
       refreshParts(connection); connection.render()
     }
     // The controller also serves SSR and outlives the connection of the input to it.
-    const popup: EditableChoicePopup<TreeSelectConnection<string>> = useEditableChoicePopup({
+    const popup: EditableChoicePopup<TreeSelectConnection<string>> = useEditableChoicePopup<TreeSelectConnection<string>>({
+      ...listPopupOperations,
       scope: 'tree-select', disabled: () => disabled.value,
       prepare: () => { if (sourceStale) { sourceStale = false; build() } },
       connect: list => !alive || !input.value || !controller.value ? undefined : connectTreeSelect({ ...list, controller: controller.value, input: input.value,
@@ -213,7 +214,7 @@ const RootImplementation = /* @__PURE__ */ defineComponent({
     })
     provideFormControlOwner()
     provide<Context>(key, { state, slot: readSlot, snapshot, inputID, overlay: popup.context, elementID, controlProps: participation.controlProps, required,
-      selectedLabel, display, setInputComposing: popup.setComposing,
+      selectedLabel, display, setInputComposing: popup.setEditing,
       registerInput: node => { const next = typeof HTMLInputElement !== 'undefined' && node instanceof HTMLInputElement ? node : undefined; if (input.value !== next) { input.value = next; popup.replaceInput() } },
     })
     provideTreeParts({ scope: 'tree-select', state, slot: readSlot,

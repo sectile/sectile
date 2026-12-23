@@ -11,7 +11,7 @@ export { snapshotPositionRect } from '../position/position.connection.js'
 export type { AnchorHiddenPolicy } from './anchor-visibility.js'
 
 /** Positioning of a surface that also says what happens while its anchor cannot be seen. */
-export interface AnchoredPositionOptions extends Omit<PositionOptions, 'hideWhenDetached'> {
+export interface AnchoredPositionOptions extends PositionOptions {
   /** `keep` leaves it in place, `hide` hides it until the anchor returns, `close` asks to close it. */
   readonly whenAnchorHidden?: AnchorHiddenPolicy
 }

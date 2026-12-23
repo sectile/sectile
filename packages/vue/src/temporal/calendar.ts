@@ -51,9 +51,7 @@ export interface CalendarMonthCellProps extends PickerPartProps {
 
 export const CalendarRoot = /* @__PURE__ */ createPickerRoot(calendarCapability, 'SectileCalendarRoot', {
   scope: 'calendar',
-  defaultOpen: true,
   defaultView: 'month',
-  inline: true,
 }) as unknown as DefineSetupFnComponent<CalendarRootProps, {
   'update:modelValue': (value: DateValue | null) => boolean
   'update:highlightedValue': (value: DateValue) => boolean

@@ -2244,14 +2244,6 @@
             "overlay-position-connection"
           ]
         },
-        "overlay-position-picker": {
-          "reason": "Temporal picker positioning adapter over the lower public contract and connection owner.",
-          "allows": [
-            "positioning",
-            "overlay-position-connection",
-            "overlay-position-picker"
-          ]
-        },
         "overlay-layer-manager": {
           "reason": "Document-scoped layer registry, descendant closure and native input ownership over Core-owned interactive layers.",
           "allows": [
@@ -2263,13 +2255,6 @@
         "overlay-layer-regions": {
           "reason": "Document-scoped persistent regions painted above top-layer layers, kept apart so region owners do not load layer admission.",
           "allows": []
-        },
-        "overlay-layer-binding": {
-          "reason": "Per-surface layer registration and dismissal resource subscription.",
-          "allows": [
-            "overlay-layer-manager",
-            "overlay-layer-binding"
-          ]
         },
         "overlay-modal": {
           "reason": "Document modal isolation, scroll lock and MutationObserver lifetime.",
@@ -2439,7 +2424,6 @@
             "scalar-percentage",
             "overlays",
             "positioning",
-            "overlay-layer-binding",
             "overlay-layer-regions",
             "overlay-focus",
             "overlay-open-change",
@@ -2745,19 +2729,29 @@
           ]
         },
         "temporal-picker": {
-          "reason": "DOM date/date-time picker connections composing lower field, detached text-state projection, layer and positioning owners.",
+          "reason": "DOM date/date-time picker connections composing lower field, detached text-state projection and the choice popup shared with the other fields.",
           "allows": [
+            "choice-popup",
             "interaction-attributes",
-            "interaction-visibility",
-            "overlay-layer-binding",
+            "overlay-anchored-popup",
             "overlay-focus",
             "overlay-open-change",
-            "overlay-position-connection",
-            "overlay-position-picker",
             "temporal-field",
             "temporal-picker",
             "temporal-support",
             "text-controlled"
+          ]
+        },
+        "temporal-time-picker": {
+          "reason": "The popup of a time picker: the shared popup connection with the field alignment of the choice popups and focus that enters the first column.",
+          "allows": [
+            "choice-popup",
+            "overlay-anchored-placement",
+            "overlay-host-capability",
+            "overlay-host-contracts",
+            "overlay-popup",
+            "overlay-surface-move",
+            "temporal-time-picker"
           ]
         },
         "temporal-period": {
@@ -3096,10 +3090,6 @@
         "src/interaction/gesture.ts": { "role": "foundation", "kind": "owner" },
         "src/overlay/focus.ts": { "role": "overlay-focus", "kind": "owner" },
         "src/overlay/open-change.ts": { "role": "overlay-open-change", "kind": "owner" },
-        "src/overlay/layer/binding.ts": {
-          "role": "overlay-layer-binding",
-          "kind": "owner"
-        },
         "src/overlay/layer/manager.ts": {
           "role": "overlay-layer-manager",
           "kind": "owner"
@@ -3130,10 +3120,6 @@
         },
         "src/overlay/modal/isolation.ts": {
           "role": "overlay-modal",
-          "kind": "owner"
-        },
-        "src/overlay/position/picker.ts": {
-          "role": "overlay-position-picker",
           "kind": "owner"
         },
         "src/overlay/popup/popup.connection.ts": {
@@ -3461,6 +3447,8 @@
         },
         "src/temporal/internal/picker-field-options.ts": { "role": "temporal-support", "kind": "owner" },
         "src/temporal/internal/picker-popup.ts": { "role": "temporal-picker", "kind": "owner" },
+        "src/temporal/internal/range-picker.ts": { "role": "temporal-picker", "kind": "owner" },
+        "src/temporal/time-picker.ts": { "role": "temporal-time-picker", "kind": "owner" },
         "src/temporal/internal/submit.ts": { "role": "temporal-support", "kind": "owner" },
         "src/temporal/internal/field-binding.ts": { "role": "temporal-field", "kind": "owner" },
         "src/temporal/internal/temporal.result.ts": {
@@ -4265,12 +4253,12 @@
             "foundation",
             "form-control",
             "input-style",
-            "presence-core"
+            "overlay-popup"
           ]
         },
         "temporal-time-picker": {
-          "reason": "Time choice composition borrows native TimeField, Popover and Listbox owners rather than another calendar or text runtime.",
-          "allows": ["temporal-time-picker", "temporal-fields", "temporal-presentation", "temporal-provider", "native-field", "overlay-profiles", "controls", "form-context", "form-control", "foundation"]
+          "reason": "Time choice composition borrows native TimeField, popup part and Listbox owners rather than another calendar or text runtime.",
+          "allows": ["temporal-time-picker", "temporal-fields", "temporal-presentation", "temporal-provider", "native-field", "overlay-popup", "controls", "form-context", "form-control", "foundation"]
         },
         "temporal-time-choices": {
           "reason": "Inline date-time choices compose the shared picker context and reusable time columns with a Form boundary.",
@@ -4695,7 +4683,11 @@
           "role": "foundation",
           "kind": "owner"
         },
-        "src/internal/popup-presentation.ts": {
+        "src/internal/edit-hold.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/internal/inline-lifecycle.ts": {
           "role": "foundation",
           "kind": "owner"
         },
@@ -4720,6 +4712,14 @@
           "kind": "owner"
         },
         "src/temporal/picker.ts": {
+          "role": "temporal-picker",
+          "kind": "owner"
+        },
+        "src/temporal/internal/picker-popup.ts": {
+          "role": "temporal-picker",
+          "kind": "owner"
+        },
+        "src/temporal/internal/picker-surface.ts": {
           "role": "temporal-picker",
           "kind": "owner"
         },
@@ -6386,10 +6386,6 @@
           "kind": "owner"
         },
         "src/components/shared/control.style.ts": {
-          "role": "foundation",
-          "kind": "owner"
-        },
-        "src/components/shared/exit-content.ts": {
           "role": "foundation",
           "kind": "owner"
         },

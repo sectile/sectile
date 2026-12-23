@@ -5,6 +5,7 @@ import type { DateTimePickerRoot } from '@sectile/vue/temporal/date-time-picker'
 import type { DateTimeRangePickerRoot } from '@sectile/vue/temporal/date-time-range-picker'
 import { TemporalProvider, useTemporalEditingFormatter, useTemporalFormatter, type TemporalEditingFormats, type TemporalFormatter } from '@sectile/vue/temporal/temporal-provider'
 import { computed, defineComponent, h, inject, type Component, type ComputedRef, type InjectionKey, type PropType } from 'vue'
+import { forwardRequestClose } from '../overlay/overlay.events'
 import { defaultTemporalFormatting } from './temporal-display'
 import { provideTemporalEditingPrecision } from './temporal.input'
 
@@ -148,7 +149,8 @@ export function withPickerInputPrecision<Root extends DateTimeRoot>(root: Root):
   return defineComponent({
     inheritAttrs: false,
     props: { precision: { type: String as PropType<TimeFieldPrecision>, default: 'minute' } },
-    setup(props, { attrs, slots }) {
+    setup(props, { attrs, slots, expose }) {
+      const picker = forwardRequestClose(expose)
       const formatter = useTemporalFormatter()
       const precision = computed((previous?: { requested: TimeFieldPrecision; effective: TimeFieldPrecision }) => {
         const value = (attrs['modelValue'] === undefined ? attrs['defaultValue'] ?? attrs['default-value'] : attrs['modelValue']) as DateTimeValue | DateTimeRange | null | undefined
@@ -158,7 +160,7 @@ export function withPickerInputPrecision<Root extends DateTimeRoot>(root: Root):
       const inputPrecision = () => precision.value.effective
 
       provideTemporalEditingPrecision(inputPrecision)
-      const renderPicker = () => h(root as Component, { ...attrs, precision: inputPrecision() }, slots)
+      const renderPicker = () => h(root as Component, { ...attrs, ref: picker, precision: inputPrecision() }, slots)
       const renderWithDateFormat = () => h(SplitDateFormatProvider, null, { default: renderPicker })
       return () => formatter.value ? renderWithDateFormat() : h(TemporalProvider, {
         formatting: defaultTemporalFormatting,

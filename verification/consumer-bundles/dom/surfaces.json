@@ -1566,6 +1566,22 @@
       ]
     },
     {
+      "subpath": "./temporal/time-picker",
+      "classification": "optional-domain",
+      "platform": "browser",
+      "runtimeExports": [
+        "createTimePickerPopup",
+        "tryCreateTimePickerPopup"
+      ],
+      "typeBearing": true,
+      "optionalPeer": "@sectile/temporal",
+      "rootEquivalentExport": null,
+      "fixtureModes": [
+        "side-effect",
+        "named"
+      ]
+    },
+    {
       "subpath": "./temporal/time-range-field",
       "classification": "optional-domain",
       "platform": "browser",

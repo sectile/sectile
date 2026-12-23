@@ -203,6 +203,15 @@ test('a tooltip closure with a modality or focus capability fails', () => {
   }
 })
 
+test('a calendar that is part of the page fails with overlay code', () => {
+  for (const id of ['dom:./temporal/range-calendar:named', 'vue:./temporal/range-calendar:named', 'vue:./temporal/calendar:named']) {
+    assert.doesNotThrow(() => validateGranularClosures([fixtureResult(id, 'named', ['@sectile/dom/dist/temporal/internal/range-picker.js'], 1)]))
+    for (const module of ['dom/dist/overlay/host/overlay-host', 'dom/dist/overlay/layer/manager', 'dom/dist/overlay/position/engine', 'vue/dist/overlay/overlay-root']) {
+      assert.throws(() => validateGranularClosures([fixtureResult(id, 'named', [`@sectile/${module}.js`], 1)]), /calendar without a popup retained overlay code/u)
+    }
+  }
+})
+
 test('base date hosts exclude period behavior while period hosts retain their own capabilities', () => {
   for (const id of ['dom:./temporal/date-picker:named', 'dom:./temporal/date-range-picker:named', 'temporal:./calendar:named']) {
     assert.doesNotThrow(() => validateGranularClosures([fixtureResult(id, 'named', ['@sectile/temporal/dist/calendar.js'], 1)]))

@@ -1,6 +1,5 @@
-import { defineComponent, h, inject, mergeProps, shallowRef, withDirectives, type Component, type InjectionKey, type ObjectDirective } from 'vue'
+import { defineComponent, h, mergeProps, shallowRef, watch, withDirectives, type Component, type ObjectDirective } from 'vue'
 import { usesAsChild } from '../shared/control.attributes'
-import { useClosing, useExitContent } from '../shared/exit-content'
 import { useOverlayLayoutMotion } from './overlay-layout.motion'
 import { roleAttributes } from '../../styles/style-roles'
 import type { OverlayPanelParts } from './OverlayPanelSections.vue'
@@ -14,27 +13,35 @@ export interface OverlayPanelLayout extends OverlayPanelParts {
   readonly sections: Component
 }
 
+/** True from the moment a shown panel closes until it is hidden or opens again. */
+function useClosing(panel: () => HTMLElement | undefined) {
+  const closing = shallowRef(false)
+  watch(panel, (element, _, onCleanup) => {
+    const update = () => { closing.value = element?.dataset['state'] === 'closed' && !element.hidden }
+    update()
+    const Observer = element?.ownerDocument.defaultView?.MutationObserver
+    if (!element || !Observer) return
+    const observer = new Observer(update)
+    observer.observe(element, { attributeFilter: ['data-state', 'hidden'] })
+    onCleanup(() => observer.disconnect())
+  }, { flush: 'post' })
+  return closing
+}
+
 export function withAnimatedOverlayPart<Part extends Component>(
   part: Part,
-  { frame = true, animateSize = frame, trackAnchor = true, compress = false, panel, unmountKey, isOpen, wrap }: {
-    frame?: boolean; animateSize?: boolean; trackAnchor?: boolean; compress?: boolean; panel?: OverlayPanelLayout; unmountKey?: InjectionKey<() => boolean>
-    isOpen?: (state: unknown, attrs: Record<string, unknown>) => boolean
+  { frame = true, animateSize = frame, trackAnchor = true, compress = false, panel, wrap }: {
+    frame?: boolean; animateSize?: boolean; trackAnchor?: boolean; compress?: boolean; panel?: OverlayPanelLayout
     /** A part that stays mounted around the content, such as a popup menu's list. With `asChild` it adopts the child instead. */
     wrap?: Component
   } = {},
 ): Part {
   return defineComponent({
     inheritAttrs: false,
-    props: { unmountOnExit: { type: Boolean, default: undefined }, contentOpen: { type: Boolean, default: undefined } },
-    setup(props, { attrs, slots }) {
+    setup(_, { attrs, slots }) {
       const ownerStyle = useOverlayOwnerStyle()
       const positioner = shallowRef<HTMLElement>()
       const display = shallowRef<HTMLElement>()
-      const inherited = unmountKey && inject(unmountKey, undefined)
-      const unmount = () => props.unmountOnExit ?? inherited?.() ?? false
-      const renderBody = useExitContent(unmount, () => positioner.value)
-      const bodyIsPresent = (state: unknown) => renderBody(props.contentOpen ?? isOpen?.(state, attrs)
-        ?? (state as { open?: boolean } | undefined)?.open ?? true)
       const bind: ObjectDirective<HTMLElement> = {
         mounted(element) { positioner.value = element },
         beforeUnmount(element) { if (positioner.value === element) positioner.value = undefined },
@@ -49,16 +56,13 @@ export function withAnimatedOverlayPart<Part extends Component>(
         const styled = closing.value && shown ? shown
           : (shown = frame ? mergeProps({ style: ownerStyle.value }, attrs) : { ...attrs })
         if (usesAsChild(attrs)) {
-          const child = (state: unknown) => !unmount() || bodyIsPresent(state) ? slots['default']?.(state) : h('div')
+          if (!wrap) return h(part, styled, slots)
           const { asChild: _asChild, 'as-child': _asChildAttribute, ...surface } = styled
-          const rendered = wrap
-            ? h(part, surface, { default: (state: unknown) => h(wrap, { asChild: true }, { default: () => child(state) }) })
-            : h(part, styled, unmount() ? { ...slots, default: child } : slots)
-          return unmount() ? withDirectives(rendered, [[bind]]) : rendered
+          return h(part, surface, { default: (state: unknown) => h(wrap, { asChild: true }, { default: () => slots['default']?.(state) }) })
         }
         const { panelClose, ...contentSlots } = slots
         const bindings = frame ? { ...styled, 'data-opus-overlay-positioner': '' } : styled
-        const body = (state: unknown) => !bodyIsPresent(state) ? undefined : panel ? [h(panel.sections, { headings: panel.headings, decorations: panel.decorations }, {
+        const body = (state: unknown) => panel ? [h(panel.sections, { headings: panel.headings, decorations: panel.decorations }, {
           default: () => slots['default']?.(state),
           ...(panelClose ? { close: panelClose } : {}),
           ...(slots['actions'] ? { footer: () => h('div', { class: 'opus-overlay-panel-sections__actions' }, slots['actions']?.(state)) } : {}),

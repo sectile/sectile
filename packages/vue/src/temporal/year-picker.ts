@@ -2,18 +2,17 @@ import type { DatePickerOptions } from '@sectile/dom/temporal/date-picker'
 import type { DateValue } from '@sectile/dom/temporal/date-field'
 import {
   PickerAnchor, PickerContent, PickerGrid, PickerPortal, PickerTrigger, createPickerInput, createPickerMove, createPickerYearCell, type PickerRootPartComponent,
-  createPickerRoot, type PickerPartProps, type PickerPortalProps, type PickerPositionProps, type PickerRootSlotProps, type PickerYearCellSlotProps,
+  createPickerRoot, type PickerPartProps, type PickerPortalProps, type PickerOpenChangeRequestHandler, type PickerPopupRootProps, type PickerRootExpose, type PickerRootSlotProps, type PickerYearCellSlotProps,
 } from './picker.js'
+import { pickerPopup } from './internal/picker-popup.js'
 import { yearPickerCapability } from './capabilities/year-picker.capability.js'
 import type { PickerContentPartComponent, PickerContentSlotProps } from './picker.js'
 
-export interface YearPickerRootProps extends PickerPartProps, PickerPositionProps {
+export interface YearPickerRootProps extends PickerPartProps, PickerPopupRootProps {
   readonly modelValue?: DateValue | null
   readonly defaultValue?: DateValue | null
   readonly highlightedValue?: DateValue
   readonly defaultHighlightedValue?: DateValue; readonly referenceDate?: DateValue
-  readonly open?: boolean
-  readonly defaultOpen?: boolean
   readonly defaultView?: PickerRootSlotProps['viewMode']
   readonly disabled?: boolean
   readonly?: boolean
@@ -22,7 +21,9 @@ export interface YearPickerRootProps extends PickerPartProps, PickerPositionProp
   readonly policies?: DatePickerOptions['policies']
 }
 
-export const YearPickerRoot = /* @__PURE__ */ createPickerRoot(yearPickerCapability, 'SectileYearPickerRoot', { scope: 'year-picker', granularity: 'year', defaultView: 'year', fieldFirst: true, inlinable: true })
+export const YearPickerRoot = /* @__PURE__ */ createPickerRoot(yearPickerCapability, 'SectileYearPickerRoot', { scope: 'year-picker', granularity: 'year', defaultView: 'year', popup: pickerPopup, inlinable: true })
+export interface YearPickerRootExpose extends PickerRootExpose {}
+export type YearPickerOpenChangeRequestHandler = PickerOpenChangeRequestHandler
 export type YearPickerRootSlotProps = PickerRootSlotProps<DateValue | null>
 export type YearPickerContentSlotProps = PickerContentSlotProps<DateValue | null>
 export type YearPickerValueChangeHandler = NonNullable<InstanceType<typeof YearPickerRoot>['$props']['onUpdate:modelValue']>

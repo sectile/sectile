@@ -151,6 +151,33 @@ The alternatives are those of select. One more was considered: a connection that
 
 The other overlay families grow by 0.1 to 0.2 kB gzip. The position engine no longer counts the body as a clipping boundary when the viewport takes its overflow, and `overlay/overlay-root.js` admits a content that registers without a layer.
 
+## Date and time pickers
+
+Recorded on 2026-12-23. The date pickers move onto the overlay host in DOM and onto `useOverlayRoot` in Vue. The time picker leaves `PopoverRoot` for the same parts with its own DOM connection.
+
+| Named consumer (esbuild raw / gzip / Brotli) | Before | After |
+|---|---|---|
+| DOM DatePicker | 123082 / 35922 / 31619 | 141290 / 41838 / 36912 |
+| DOM DateRangePicker | 128425 / 37210 / 32744 | 146719 / 42960 / 38037 |
+| DOM DateTimePicker | 160219 / 42730 / 37352 | 178417 / 48621 / 42526 |
+| DOM DateTimeRangePicker | 149805 / 41575 / 36424 | 168006 / 47435 / 41675 |
+| DOM RangeCalendar | 128468 / 37223 / 32798 | 72240 / 20477 / 18416 |
+| Vue DatePicker | 150340 / 45036 / 39543 | 188826 / 57827 / 50398 |
+| Vue DateRangePicker | 155782 / 46401 / 40602 | 194352 / 59196 / 51551 |
+| Vue DateTimePicker | 197372 / 56844 / 48065 | 235850 / 70268 / 59038 |
+| Vue DateTimeRangePicker | 187438 / 55774 / 47284 | 225917 / 68980 / 58175 |
+| Vue RangeCalendar | 155498 / 46277 / 40536 | 97455 / 29157 / 25875 |
+| Vue TimePicker | 128282 / 39195 / 34851 | 108477 / 33334 / 29531 |
+| Opus `./temporal` | 387702 / 120275 / 100632 | 383413 / 119418 / 100030 |
+
+The growth of a date picker used alone is accepted: about 5.9 kB gzip in DOM, and 6.9 to 7.5 kB gzip on top of that in Vue. The week, month and year pickers grow by the same amounts. Opus, where the families share the modules, becomes smaller.
+
+In DOM, the pickers gain the modules select gained and drop `layer/binding.js` and `position/picker.js`. In Vue, they gain `overlay/overlay-root.js`, `overlay/popup-choice.js`, `overlay/popup-editable.js` and, because a picker can now leave the document while closed, `presence.js` of both packages. An application that already uses a combobox has all of these.
+
+The first measurement also added 5.8 kB gzip to the range calendar, which has no popup. It already carried the layer manager and the position engine through the date range picker. The pickers now pass the function that makes their popup host to the calendar grid they share, and the range calendar passes none. `scripts/consumer-bundles/check.mjs` fails a calendar that retains layer, position or host code.
+
+Keeping the layer binding for the pickers would hold the old size, and leave them the last family outside the one overlay contract.
+
 ## Validation
 
 The DOM and Vue baselines were recorded before the change and again after it. `scripts/consumer-bundles/check.mjs` fails a tooltip consumer that retains modality, opening focus, focus return or modal effects. `packages/dom/tests/overlay-host.test.mjs` covers paint order, placement, focus return, dismissal order, the logical parent and resource release.

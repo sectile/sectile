@@ -1741,11 +1741,11 @@ test('portalled Popover and Tooltip leave document flow before insertion', async
   const inserted = capturePositionedContentInsertions(portal)
   const popoverText = ref('Popover'); const position = ref(true)
   const app = createApp({ render: () => [
-    h(PopoverRoot, { unmountOnExit: true, hideWhenDetached: false, position: position.value }, { default: () => [
+    h(PopoverRoot, { unmountOnExit: true, position: position.value }, { default: () => [
       h(PopoverTrigger, null, { default: () => 'Open' }),
       h(PopoverPortal, { to: portal }, { default: () => h(PopoverContent, null, { default: () => popoverText.value }) }),
     ] }),
-    h(TooltipRoot, { unmountOnExit: true, hideWhenDetached: false, position: position.value }, { default: () => [
+    h(TooltipRoot, { unmountOnExit: true, position: position.value }, { default: () => [
       h(TooltipTrigger, null, { default: () => 'Info' }),
       h(TooltipPortal, { to: portal }, { default: () => h(TooltipContent, null, { default: () => 'Tooltip' }) }),
     ] }),

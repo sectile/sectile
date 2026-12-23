@@ -5,6 +5,7 @@ import { inheritFormComponentMetadata, provideFormControlReset } from '@sectile/
 import { useTemporalEditingFormatter } from '@sectile/vue/temporal/temporal-provider'
 import { computed, defineComponent, h, inject, mergeProps, provide, shallowRef, type Component, type ComputedRef, type InjectionKey, type PropType } from 'vue'
 import { useFieldClear } from '../clear/clearable'
+import { forwardRequestClose } from '../overlay/overlay.events'
 import { controlRecipe, controlSizeProp, type WithControlSize } from '../shared/control.style'
 import { temporalEditorStyle } from './temporal-field.style'
 
@@ -89,9 +90,10 @@ export function withTemporalEditingFormat<T extends Component>(part: T): WithCon
     inheritAttrs: false,
     ...inheritFormComponentMetadata(part),
     props: { format: Object as PropType<EditingFormat>, size: controlSizeProp },
-    setup(props, { attrs, slots }) {
+    setup(props, { attrs, slots, expose }) {
       provideTemporalEditingFormat(() => props.format, () => attrs['precision'] as TimeFieldPrecision | undefined)
-      return () => h(part, { ...attrs, ...(props.size && controlRecipe({ size: props.size }).root), format: props.format }, slots)
+      const root = forwardRequestClose(expose)
+      return () => h(part, { ...attrs, ref: root, ...(props.size && controlRecipe({ size: props.size }).root), format: props.format }, slots)
     },
   }) as unknown as WithControlSize<T>
 }

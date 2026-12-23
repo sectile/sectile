@@ -161,9 +161,6 @@ const menuModel: import('@sectile/core/menu').MenuModel<string> = menuSlot.model
 const menuLayer: import('@sectile/dom/dialog').DOMLayerPresentationSnapshot | undefined = menuSlot.presentation
 const menuBranch: boolean = menuItemSlot.branch
 void [menuModel, menuLayer, menuBranch]
-type CloseCause = import('@sectile/dom/dialog').LayerCloseReason
-type CloseListener<C extends abstract new (...args: never) => { $props: { onCloseRequest?: unknown } }> = NonNullable<InstanceType<C>['$props']['onCloseRequest']>
-const pickerCause: CloseListener<typeof import('@sectile/vue/temporal/date-picker').DatePickerRoot> = (reason: CloseCause) => reason
 type RootProps<Root extends abstract new (...args: never) => { $props: object }> = InstanceType<Root>['$props']
 const popupRequests: readonly [
   RootProps<typeof import('@sectile/vue/menu-button').MenuButtonRoot>['onOpenChangeRequest'],
@@ -172,7 +169,10 @@ const popupRequests: readonly [
   RootProps<typeof import('@sectile/vue/cascade-select').CascadeSelectRoot>['onOpenChangeRequest'],
   RootProps<typeof import('@sectile/vue/combobox').ComboboxRoot>['onOpenChangeRequest'],
   RootProps<typeof import('@sectile/vue/tree-select').TreeSelectRoot>['onOpenChangeRequest'],
+  RootProps<typeof import('@sectile/vue/temporal/date-picker').DatePickerRoot>['onOpenChangeRequest'],
+  RootProps<typeof import('@sectile/vue/temporal/time-picker').TimePickerRoot>['onOpenChangeRequest'],
 ] = [
+  (details) => { if (details.reason === 'select') details.cancel() }, (details) => { if (!details.open) details.cancel() },
   (details) => { if (details.reason === 'select') details.cancel() }, (details) => { if (!details.open) details.cancel() },
   (details) => { if (details.reason === 'select') details.cancel() }, (details) => { if (!details.open) details.cancel() },
   (details) => { if (details.reason === 'select') details.cancel() }, (details) => { if (!details.open) details.cancel() },
@@ -190,4 +190,10 @@ declare const combobox: InstanceType<typeof import('@sectile/vue/combobox').Comb
 declare const treeSelect: InstanceType<typeof import('@sectile/vue/tree-select').TreeSelectRoot>
 combobox.requestClose('escape')
 treeSelect.requestClose()
-void [pickerCause, popupRequests, inlineMenuRequest, openedAt]
+declare const monthPicker: InstanceType<typeof import('@sectile/vue/temporal/month-picker').MonthPickerRoot>
+monthPicker.requestClose('escape')
+// @ts-expect-error A calendar in the page has no popup of its own to open or close.
+const calendarRequest: RootProps<typeof import('@sectile/vue/temporal/range-calendar').RangeCalendarRoot>['onOpenChangeRequest'] = undefined
+// @ts-expect-error A time picker is never modal.
+const modalTimePicker: import('@sectile/vue/temporal/time-picker').TimePickerRootProps = { modal: true }
+void [popupRequests, inlineMenuRequest, openedAt, calendarRequest, modalTimePicker]

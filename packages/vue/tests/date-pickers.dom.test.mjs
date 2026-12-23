@@ -508,13 +508,67 @@ test('picker initial view data agrees with the mounted owner projection', async 
   }
 })
 
-test('popup pickers emit a chosen day as the close cause before the open model', async () => {
+test('popup pickers mount their content per opening and report cancellable requests while the field keeps its connection', async () => {
+  for (const [file, prefix, input] of [
+    ['date-picker', 'DatePicker', 'Input'], ['date-range-picker', 'DateRangePicker', 'StartInput'],
+    ['date-time-picker', 'DateTimePicker', 'DateTimeInput'], ['date-time-range-picker', 'DateTimeRangePicker', 'StartDateTimeInput'],
+    ['week-picker', 'WeekPicker', 'Input'], ['week-range-picker', 'WeekRangePicker', 'StartInput'],
+    ['month-picker', 'MonthPicker', 'Input'], ['month-range-picker', 'MonthRangePicker', 'StartInput'],
+    ['year-picker', 'YearPicker', 'Input'], ['year-range-picker', 'YearRangePicker', 'StartInput'],
+  ]) {
+    const parts = await import(`../.verification-dist/temporal/${file}.js`)
+    const events = []; let picker, refuse = false
+    const host = document.createElement('div'); document.body.append(host)
+    const app = createApp({ render: () => h(parts[`${prefix}Root`], {
+      ref: value => { if (value) picker = value }, referenceDate: { year: 2026, month: 10, day: 14 }, position: false, unmountOnExit: true,
+      onOpenChangeRequest: details => { events.push(['request', details.open, details.reason]); if (refuse) details.cancel() },
+      'onUpdate:open': open => events.push(['open', open]), onAfterClose: () => events.push(['afterClose']),
+    }, { default: () => [
+      h(parts[prefix + input]), h(parts[`${prefix}Trigger`]),
+      h(parts[`${prefix}Content`], {}, { default: () => h(parts[`${prefix}Grid`]) }),
+    ] }) })
+    app.mount(host)
+    const content = () => host.querySelector('[data-part="content"]')
+    try {
+      await settle()
+      const trigger = host.querySelector('[data-part="trigger"]'), field = host.querySelector('input')
+      assert.equal(content(), null, prefix)
+      assert.equal(trigger.getAttribute('aria-haspopup'), 'dialog')
+      assert.equal(trigger.getAttribute('aria-expanded'), 'false')
+      assert.equal(trigger.getAttribute('aria-controls'), null)
+      refuse = true
+      trigger.click(); await settle()
+      assert.equal(content(), null, `${prefix}: a refused opening mounts nothing`)
+      refuse = false
+      trigger.click(); await settle()
+      assert.equal(content().getAttribute('role'), 'dialog')
+      assert.equal(content().getAttribute('aria-modal'), 'false')
+      assert.equal(content().dataset.state, 'open')
+      assert.equal(content().hidden, false)
+      assert.equal(trigger.getAttribute('aria-controls'), content().id)
+      assert.equal(trigger.dataset.state, 'open')
+      refuse = true
+      picker.requestClose('dismiss'); await settle()
+      assert.equal(content().dataset.state, 'open')
+      refuse = false
+      trigger.click(); await settle()
+      assert.equal(content(), null)
+      assert.equal(host.querySelector('input'), field)
+      assert.deepEqual(events, [
+        ['request', true, undefined], ['request', true, undefined], ['open', true],
+        ['request', false, 'dismiss'], ['request', false, 'trigger'], ['open', false], ['afterClose'],
+      ], prefix)
+    } finally { app.unmount(); host.remove() }
+  }
+})
+
+test('popup pickers request a close with the chosen day before the open model', async () => {
   const { DatePickerRoot, DatePickerTrigger, DatePickerContent, DatePickerGrid, DatePickerCell } = await import('../.verification-dist/temporal/date-picker.js')
   const date = { year: 2026, month: 10, day: 14 }, events = []
   const host = document.createElement('div'); document.body.append(host)
   const app = createApp({ render: () => h(DatePickerRoot, {
     referenceDate: date, defaultOpen: true, position: false,
-    onCloseRequest: reason => events.push(['closeRequest', reason]), 'onUpdate:open': open => events.push(['update:open', open]),
+    onOpenChangeRequest: ({ open, reason }) => events.push(['openChangeRequest', open, reason]), 'onUpdate:open': open => events.push(['update:open', open]),
   }, { default: () => [h(DatePickerTrigger), h(DatePickerContent, {}, { default: () => h(DatePickerGrid, {}, {
     default: () => h(DatePickerCell, { value: date, 'data-candidate': '' }),
   }) })] }) })
@@ -522,7 +576,7 @@ test('popup pickers emit a chosen day as the close cause before the open model',
   try {
     await settle()
     host.querySelector('[data-candidate]').click(); await settle()
-    assert.deepEqual(events, [['closeRequest', 'select'], ['update:open', false]])
+    assert.deepEqual(events, [['openChangeRequest', false, 'select'], ['update:open', false]])
   } finally { app.unmount(); host.remove() }
 })
 

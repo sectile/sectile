@@ -2,20 +2,23 @@ import type { DatePickerOptions } from '@sectile/dom/temporal/date-picker'
 import type { DateFieldFormat, DateValue } from '@sectile/dom/temporal/date-field'
 import {
   PickerAnchor, PickerCell, PickerContent, PickerGrid, PickerMonthCell, PickerPortal, PickerTrigger, createPickerInput, createPickerMove, createPickerViewTrigger, type PickerRootPartComponent,
-  createPickerRoot, type PickerCellSlotProps, type PickerMonthCellSlotProps, type PickerPartProps, type PickerPortalProps, type PickerPositionProps, type PickerRootSlotProps,
+  createPickerRoot, type PickerCellSlotProps, type PickerMonthCellSlotProps, type PickerPartProps, type PickerPortalProps, type PickerOpenChangeRequestHandler, type PickerPopupRootProps, type PickerRootExpose, type PickerRootSlotProps,
 } from './picker.js'
+import { pickerPopup } from './internal/picker-popup.js'
 import { datePickerCapability } from './capabilities/date-picker.capability.js'
 import type { PickerContentPartComponent, PickerContentSlotProps } from './picker.js'
 
-export interface DatePickerRootProps extends PickerPartProps, PickerPositionProps {
+export interface DatePickerRootProps extends PickerPartProps, PickerPopupRootProps {
   readonly format?: DateFieldFormat
   readonly modelValue?: DateValue | null; readonly defaultValue?: DateValue | null
   readonly highlightedValue?: DateValue; readonly defaultHighlightedValue?: DateValue; readonly referenceDate?: DateValue
   readonly defaultView?: PickerRootSlotProps['viewMode']
-  readonly open?: boolean; readonly defaultOpen?: boolean; readonly disabled?: boolean; readonly?: boolean
+  readonly disabled?: boolean; readonly?: boolean
   readonly required?: boolean; readonly label?: string; readonly policies?: DatePickerOptions['policies']
 }
-export const DatePickerRoot = /* @__PURE__ */ createPickerRoot(datePickerCapability, 'SectileDatePickerRoot', { dateFormat: true, fieldFirst: true })
+export const DatePickerRoot = /* @__PURE__ */ createPickerRoot(datePickerCapability, 'SectileDatePickerRoot', { dateFormat: true, popup: pickerPopup })
+export interface DatePickerRootExpose extends PickerRootExpose {}
+export type DatePickerOpenChangeRequestHandler = PickerOpenChangeRequestHandler
 export type DatePickerRootSlotProps = PickerRootSlotProps<DateValue | null>
 export type DatePickerContentSlotProps = PickerContentSlotProps<DateValue | null>
 export type DatePickerValueChangeHandler = NonNullable<InstanceType<typeof DatePickerRoot>['$props']['onUpdate:modelValue']>

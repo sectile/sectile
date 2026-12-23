@@ -32,7 +32,7 @@ test('period ranges mark their actual endpoints in the initial calendar', async 
   for (const { granularity, scope, value, expected } of examples) {
     const html = await renderToString(createSSRApp({
       render: () => h(TemporalProvider, { formatting }, () =>
-        h(DateRangeField, { granularity, picker: true, defaultValue: value, defaultOpen: true, position: false })),
+        h(DateRangeField, { granularity, picker: true, portal: false, defaultValue: value, defaultOpen: true, position: false })),
     }))
 
     const cells = new Map([...html.matchAll(/(<button\b[^>]*role="gridcell"[^>]*>)\s*([^<]+)<\/button>/g)]
@@ -56,7 +56,7 @@ test('range calendars enable navigation only toward periods with selectable date
   for (const { granularity, min, max, previous, next } of examples) {
     const html = await renderToString(createSSRApp({
       render: () => h(DateRangeField, {
-        granularity, min, max, defaultHighlightedValue: april, picker: true, defaultOpen: true, position: false,
+        granularity, min, max, defaultHighlightedValue: april, picker: true, portal: false, defaultOpen: true, position: false,
       }),
     }))
     const part = granularity === 'month' ? 'year' : 'page'

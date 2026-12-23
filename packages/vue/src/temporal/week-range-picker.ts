@@ -2,20 +2,23 @@ import type { DateRangePickerOptions } from '@sectile/dom/temporal/date-range-pi
 import type { DateRange, DateValue } from '@sectile/dom/temporal/date-field'
 import {
   PickerAnchor, PickerCell, PickerContent, PickerGrid, PickerMonthCell, PickerPortal, PickerTrigger, createPickerInput, createPickerMove, createPickerViewTrigger, type PickerRootPartComponent,
-  createPickerRoot, type PickerCellSlotProps, type PickerMonthCellSlotProps, type PickerPartProps, type PickerPortalProps, type PickerPositionProps, type PickerRootSlotProps,
+  createPickerRoot, type PickerCellSlotProps, type PickerMonthCellSlotProps, type PickerPartProps, type PickerPortalProps, type PickerOpenChangeRequestHandler, type PickerPopupRootProps, type PickerRootExpose, type PickerRootSlotProps,
 } from './picker.js'
+import { pickerPopup } from './internal/picker-popup.js'
 import { weekRangePickerCapability } from './capabilities/week-range-picker.capability.js'
 import type { PickerContentPartComponent, RangePickerContentSlotProps, RangePickerRootSlotProps } from './picker.js'
 
-export interface WeekRangePickerRootProps extends PickerPartProps, PickerPositionProps {
+export interface WeekRangePickerRootProps extends PickerPartProps, PickerPopupRootProps {
   /** The first days of the first and the last selected week; the last week is included whole. */
   readonly modelValue?: DateRange | null; readonly defaultValue?: DateRange | null
   readonly highlightedValue?: DateValue; readonly defaultHighlightedValue?: DateValue; readonly referenceDate?: DateValue
   readonly defaultView?: PickerRootSlotProps['viewMode']
-  readonly open?: boolean; readonly defaultOpen?: boolean; readonly disabled?: boolean; readonly?: boolean
+  readonly disabled?: boolean; readonly?: boolean
   readonly required?: boolean; readonly label?: string; readonly policies?: DateRangePickerOptions['policies']
 }
-export const WeekRangePickerRoot = /* @__PURE__ */ createPickerRoot(weekRangePickerCapability, 'SectileWeekRangePickerRoot', { scope: 'week-range-picker', defaultView: 'month', fieldFirst: true, weekSelection: true })
+export const WeekRangePickerRoot = /* @__PURE__ */ createPickerRoot(weekRangePickerCapability, 'SectileWeekRangePickerRoot', { scope: 'week-range-picker', defaultView: 'month', popup: pickerPopup, weekSelection: true })
+export interface WeekRangePickerRootExpose extends PickerRootExpose {}
+export type WeekRangePickerOpenChangeRequestHandler = PickerOpenChangeRequestHandler
 export type WeekRangePickerRootSlotProps = RangePickerRootSlotProps<DateRange | null>
 export type WeekRangePickerContentSlotProps = RangePickerContentSlotProps<DateRange | null>
 export type WeekRangePickerValueChangeHandler = NonNullable<InstanceType<typeof WeekRangePickerRoot>['$props']['onUpdate:modelValue']>

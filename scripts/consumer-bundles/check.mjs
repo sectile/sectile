@@ -140,6 +140,13 @@ export function validateGranularClosures(results) {
         `${result.bundler}:${result.id}: menu without a popup retained the overlay host`,
       )
     }
+    if (/^(?:dom|vue):\.\/temporal\/(?:calendar|range-calendar):named$/u.test(result.id)) {
+      assert.deepEqual(
+        result.modules.filter((path) => /^@sectile\/(?:dom\/dist\/overlay\/(?:layer\/.+|position\/.+|host\/overlay-host)|vue\/dist\/overlay\/.+)\.js$/u.test(path)),
+        [],
+        `${result.bundler}:${result.id}: calendar without a popup retained overlay code`,
+      )
+    }
     if (result.id === 'vue:./temporal/calendar:named') {
       const unrelated = /@sectile\/(?:dom|vue)\/dist\/temporal\/(?:date-field|time-field|date-time-field|date-picker|date-range-picker|date-time-picker|date-time-range-picker|month-picker|month-range-picker|year-picker|year-range-picker|range-calendar)\.js$/u
       assert.deepEqual(

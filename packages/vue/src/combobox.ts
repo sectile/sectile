@@ -11,7 +11,7 @@ import { Primitive, type PrimitiveAs } from './primitive.js'
 import { anchoredPopupProps } from './internal/position-options.js'
 import { useOverlayContent, type OverlayContext, type OverlayRootEmit } from './overlay/overlay-root.js'
 import { choicePopupEmits, type ChoicePopupOpenChangeRequestHandler, type ChoicePopupRootExpose, type ChoicePopupRootProps } from './overlay/popup-choice.js'
-import { useEditableChoicePopup, type EditableChoicePopup } from './overlay/popup-editable.js'
+import { listPopupOperations, useEditableChoicePopup, type EditableChoicePopup } from './overlay/popup-editable.js'
 import { useFormControlFlags, useNativeInputFormControl } from './form/control.js'
 import { captureCollectionSlot, projectActiveItem, reconcileCollectionState } from './internal/collection.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
@@ -123,7 +123,8 @@ const ComboboxRootImplementation = /* @__PURE__ */ defineComponent({
       input: useControlledStateInvariant('ComboboxRoot', 'inputValue', () => props.inputValue),
       open: useControlledStateInvariant('ComboboxRoot', 'open', () => props.open),
     }
-    const popup: EditableChoicePopup<ComboboxConnection<string>> = useEditableChoicePopup({
+    const popup: EditableChoicePopup<ComboboxConnection<string>> = useEditableChoicePopup<ComboboxConnection<string>>({
+      ...listPopupOperations,
       scope: 'combobox', disabled: () => flags.value.disabled, inline: () => props.inline,
       retire: (connection) => {
         if (manageText && (proposedInputState ?? connection.getSnapshot().state.text).composition !== null) {
@@ -146,7 +147,7 @@ const ComboboxRootImplementation = /* @__PURE__ */ defineComponent({
         if (controlled.value && requestedValue !== value) emit('update:modelValue', value)
         const connection = createCombobox({
           ...list, input, inline: popup.inline.value, anchorTo: props.anchorTo, items: props.items,
-          manageText, isInputComposing: popup.composing, policies: livePolicies,
+          manageText, isInputComposing: popup.editing, policies: livePolicies,
           ...(controlled.value ? { value } : { defaultValue: value }),
           defaultHighlightedValue: reconciled.current,
           // A proposal the owner has not answered yet is not lost with the connection that made it.
@@ -291,7 +292,7 @@ const ComboboxRootImplementation = /* @__PURE__ */ defineComponent({
         else popup.rebuild()
       },
       registerItem: (element, id, disabled) => popup.connection()?.setItemAttributes(element, { id, disabled }),
-      setInputComposing: popup.setComposing,
+      setInputComposing: popup.setEditing,
     })
     watch(() => props.items, (items, previousItems) => {
       if (!sameComboboxItems(items, previousItems)) popup.rebuild()

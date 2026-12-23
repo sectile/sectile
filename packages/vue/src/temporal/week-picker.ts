@@ -2,20 +2,23 @@ import type { DatePickerOptions } from '@sectile/dom/temporal/date-picker'
 import type { DateValue } from '@sectile/dom/temporal/date-field'
 import {
   PickerAnchor, PickerCell, PickerContent, PickerGrid, PickerMonthCell, PickerPortal, PickerTrigger, createPickerInput, createPickerMove, createPickerViewTrigger, type PickerRootPartComponent,
-  createPickerRoot, type PickerCellSlotProps, type PickerMonthCellSlotProps, type PickerPartProps, type PickerPortalProps, type PickerPositionProps, type PickerRootSlotProps,
+  createPickerRoot, type PickerCellSlotProps, type PickerMonthCellSlotProps, type PickerPartProps, type PickerPortalProps, type PickerOpenChangeRequestHandler, type PickerPopupRootProps, type PickerRootExpose, type PickerRootSlotProps,
 } from './picker.js'
+import { pickerPopup } from './internal/picker-popup.js'
 import { weekPickerCapability } from './capabilities/week-picker.capability.js'
 import type { PickerContentPartComponent, PickerContentSlotProps } from './picker.js'
 
-export interface WeekPickerRootProps extends PickerPartProps, PickerPositionProps {
+export interface WeekPickerRootProps extends PickerPartProps, PickerPopupRootProps {
   /** The first day of the selected week. */
   readonly modelValue?: DateValue | null; readonly defaultValue?: DateValue | null
   readonly highlightedValue?: DateValue; readonly defaultHighlightedValue?: DateValue; readonly referenceDate?: DateValue
   readonly defaultView?: PickerRootSlotProps['viewMode']
-  readonly open?: boolean; readonly defaultOpen?: boolean; readonly disabled?: boolean; readonly?: boolean
+  readonly disabled?: boolean; readonly?: boolean
   readonly required?: boolean; readonly label?: string; readonly policies?: DatePickerOptions['policies']
 }
-export const WeekPickerRoot = /* @__PURE__ */ createPickerRoot(weekPickerCapability, 'SectileWeekPickerRoot', { scope: 'week-picker', defaultView: 'month', fieldFirst: true, weekSelection: true })
+export const WeekPickerRoot = /* @__PURE__ */ createPickerRoot(weekPickerCapability, 'SectileWeekPickerRoot', { scope: 'week-picker', defaultView: 'month', popup: pickerPopup, weekSelection: true })
+export interface WeekPickerRootExpose extends PickerRootExpose {}
+export type WeekPickerOpenChangeRequestHandler = PickerOpenChangeRequestHandler
 export type WeekPickerRootSlotProps = PickerRootSlotProps<DateValue | null>
 export type WeekPickerContentSlotProps = PickerContentSlotProps<DateValue | null>
 export type WeekPickerValueChangeHandler = NonNullable<InstanceType<typeof WeekPickerRoot>['$props']['onUpdate:modelValue']>

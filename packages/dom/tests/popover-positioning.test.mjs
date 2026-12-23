@@ -591,7 +591,7 @@ test('CSS route admits its exact geometry expressions and owns no measured layou
   window.CSS.supports = (property) => property !== 'translate'
   assert.equal(selectPositionRoute({ root, reference, avoidCollisions: false }), 'javascript')
   window.CSS.supports = (property, value) => property !== 'position-visibility' || value === 'anchors-visible'
-  assert.equal(selectPositionRoute({ root, reference, avoidCollisions: false, hideWhenDetached: true }), 'javascript')
+  assert.equal(selectPositionRoute({ root, reference, avoidCollisions: false, onAnchorVisibility() {} }), 'javascript')
   window.CSS.supports = () => true
   reference.style.setProperty('anchor-name', '--application-anchor'); root.style.position = 'relative'
   root.dataset.positionRoute = 'application'
@@ -1033,22 +1033,24 @@ test('DOM positioning keeps a popup visible by default when neither side can fit
   fixture.close()
 })
 
-test('DOM positioning hides a detached popup only when explicitly requested', () => {
+test('DOM positioning reports an unseen anchor when asked and never hides the popup itself', () => {
   const fixture = createPositionFixture()
   setRect(fixture.root, { x: 0, y: 0, width: 80, height: 80 })
   setRect(fixture.boundary, { x: 0, y: 0, width: 300, height: 300 })
   setRect(fixture.reference, { x: 80, y: -21, width: 40, height: 20 })
+  const reports = []
   const engine = createPositionEngine({
     root: fixture.root,
     reference: fixture.reference,
     collisionBoundary: fixture.boundary,
-    hideWhenDetached: true,
+    onAnchorVisibility: (visibility) => { reports.push(visibility) },
   })
   stubViewport(fixture)
   engine.connect()
   fixture.frames.flush()
   assert.equal(fixture.root.dataset.anchorHidden, 'true')
-  assert.equal(fixture.root.style.visibility, 'hidden')
+  assert.deepEqual(reports, ['hidden'])
+  assert.equal(fixture.root.style.visibility, '')
   engine.disconnect()
   fixture.close()
 })
@@ -1079,7 +1081,7 @@ test('reference clipping is independent of the floating collision boundary', () 
   setRect(fixture.reference, { x: 80, y: 165, width: 40, height: 20 })
   const engine = createPositionEngine({
     root: fixture.root, reference: fixture.reference, collisionBoundary: fixture.boundary,
-    hideWhenDetached: true, tracking: 'animation-frame',
+    onAnchorVisibility() {}, tracking: 'animation-frame',
   })
   stubViewport(fixture)
   try {
@@ -1088,10 +1090,10 @@ test('reference clipping is independent of the floating collision boundary', () 
     assert.equal(fixture.root.dataset.anchorHidden, 'false', 'partial clipping preserves visibility')
     setRect(fixture.reference, { x: 80, y: 181, width: 40, height: 20 })
     fixture.frames.flush()
-    assert.equal(fixture.root.style.visibility, 'hidden')
+    assert.equal(fixture.root.dataset.anchorHidden, 'true')
     setRect(fixture.reference, { x: 80, y: 123, width: 40, height: 20 })
     fixture.frames.flush()
-    assert.equal(fixture.root.style.visibility, '')
+    assert.equal(fixture.root.dataset.anchorHidden, 'false')
   } finally { engine.disconnect(); fixture.close() }
 })
 

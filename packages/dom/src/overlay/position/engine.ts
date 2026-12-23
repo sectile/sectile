@@ -44,7 +44,6 @@ export interface PositionEngineOptions {
   readonly flip?: boolean | undefined
   readonly shift?: boolean | undefined
   readonly arrowPadding?: number | undefined
-  readonly hideWhenDetached?: boolean | undefined
   readonly strategy?: PositionStrategy | undefined
   readonly tracking?: PositionTracking | undefined
   readonly observeLayoutShift?: boolean
@@ -53,7 +52,7 @@ export interface PositionEngineOptions {
   readonly onLayout?: (layout: AnchoredLayout) => void
   /** Completion notification without requesting measured layout observables. */
   readonly onPositioned?: (() => void) | undefined
-  /** Measures the anchor on each update and reports it. Without it or `hideWhenDetached`, nothing is measured. */
+  /** Measures the anchor on each update and reports it. Without it, nothing is measured. */
   readonly onAnchorVisibility?: ((visibility: AnchorVisibility) => void) | undefined
 }
 
@@ -142,7 +141,6 @@ interface Measurement {
     readonly scaleX: number
     readonly scaleY: number
   } | null
-  readonly detached: boolean
   /** The anchor left the document or has no box, so the last projection is the only place left for the root. */
   readonly unplaceable: boolean
   /** Undefined when nothing asks for it. */
@@ -365,7 +363,7 @@ export function createPositionEngine(
     }
     // An anchor without a box would move the root to the corner of the page; it stays where it was.
     if (measurement.unplaceable && placed) {
-      conceal(options.hideWhenDetached === true)
+      conceal(false)
       if (measurement.anchor !== undefined) writeData(ownedData, options.root, 'anchorHidden', 'true', diagnostics)
       report(measurement.anchor)
       return
@@ -384,8 +382,8 @@ export function createPositionEngine(
       arrowPadding: Math.max(options.arrowPadding ?? 8, measurement.cornerRadius),
     })
     diagnostics.candidateCount += layout.candidateCount
-    const hidden = projectJavaScript(options, layout, measurement, topLayer, ownedStyles, ownedData, diagnostics)
-    conceal(options.hideWhenDetached === true && hidden)
+    projectJavaScript(options, layout, measurement, topLayer, ownedStyles, ownedData, diagnostics)
+    conceal(false)
     placed ||= !measurement.unplaceable
     diagnostics.completedUpdates += 1
     if (firstPositioned !== undefined) notifyFirstPositioned(firstPositioned)
@@ -708,7 +706,7 @@ function initialContainingBlockStyle(style: CSSStyleDeclaration, allowPositioned
 }
 
 function measuresAnchor(options: PositionEngineOptions): boolean {
-  return options.onAnchorVisibility !== undefined || options.hideWhenDetached === true
+  return options.onAnchorVisibility !== undefined
 }
 
 function measure(options: PositionEngineOptions, ancestors: readonly Element[], referenceClips: readonly ReferenceClip[],
@@ -777,7 +775,6 @@ function measure(options: PositionEngineOptions, ancestors: readonly Element[], 
       diagnostics.measurementReads += 1
     }
   }
-  const detached = !options.reference.isConnected || !options.root.isConnected
   // A box that reads as all zero may be no box at all; ordinary updates add no read for this.
   const unplaceable = !options.reference.isConnected || options.anchorRect === undefined && dynamic === undefined
     && referenceRect.width === 0 && referenceRect.height === 0 && referenceRect.x === 0 && referenceRect.y === 0
@@ -797,7 +794,6 @@ function measure(options: PositionEngineOptions, ancestors: readonly Element[], 
     arrow,
     cornerRadius,
     offsetParent,
-    detached,
     unplaceable,
     anchor,
   })
@@ -815,7 +811,7 @@ function projectJavaScript(
   styles: Map<HTMLElement, Map<string, OwnedValue>>,
   data: Map<HTMLElement, Map<string, OwnedValue>>,
   diagnostics: MutableDiagnostics,
-): boolean {
+): void {
   let x = layout.rect.x
   let y = layout.rect.y
   const scaleX = measurement.offsetParent?.scaleX ?? 1
@@ -824,7 +820,6 @@ function projectJavaScript(
     x = (x - measurement.offsetParent.rect.x) / scaleX + measurement.offsetParent.scrollLeft - measurement.offsetParent.clientLeft
     y = (y - measurement.offsetParent.rect.y) / scaleY + measurement.offsetParent.scrollTop - measurement.offsetParent.clientTop
   }
-  const hidden = measurement.detached || measurement.anchor !== undefined && measurement.anchor !== 'visible'
   writeStyle(styles, options.root, 'position', options.strategy ?? 'absolute', diagnostics)
   writeStyle(styles, options.root, 'left', `${x}px`, diagnostics)
   writeStyle(styles, options.root, 'top', `${y}px`, diagnostics)
@@ -848,7 +843,6 @@ function projectJavaScript(
     const span = layout.side === 'top' || layout.side === 'bottom' ? measurement.reference.width : measurement.reference.height
     writeData(data, options.arrow, 'offAnchor', String(Math.abs(layout.arrow?.centerOffset ?? 0) > span / 2), diagnostics)
   }
-  return hidden
 }
 
 function projectCSS(

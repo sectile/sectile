@@ -1,6 +1,6 @@
 import {
   computed, defineComponent, h, inject, mergeProps, onBeforeUnmount, provide, shallowRef, watch,
-  type ComponentObjectPropsOptions, type ComputedRef, type DefineSetupFnComponent,
+  type ComputedRef, type DefineSetupFnComponent,
   type EmitsToProps, type PropType, type PublicProps, type SlotsType, type VNodeChild,
 } from 'vue'
 import { unwrap } from '@sectile/core/result'
@@ -12,7 +12,7 @@ import {
   tryCreateTimeFieldState, type TimeFieldFormat, type TimeFieldFormatPart, type TimeFieldPolicies,
   type TimeFieldPrecision, type TimeValue,
 } from '@sectile/temporal/time-field'
-import type { LayerCloseReason, PopupOpenChangeRequestDetails } from '@sectile/dom/popover'
+import { createTimePickerPopup, type LayerCloseReason, type PopupOpenChangeRequestDetails, type TimePickerPopupOptions } from '@sectile/dom/temporal/time-picker'
 import { createComponentHandle } from '../component-handle.js'
 import { provideFormBoundary } from '../form/form.context.js'
 import {
@@ -24,10 +24,10 @@ import { provideNativeFieldValueControl, type NativeFieldValueControl } from '..
 import { sameIDs } from '../internal/collection.js'
 import { useControlledStateInvariant } from '../internal/controlled-state.js'
 import { ListboxRoot, ListboxItem, type ListboxItemSlotProps, type ListboxRootSlotProps } from '../listbox.js'
-import {
-  PopoverRoot, PopoverContent, type PopoverRootProps, type PopoverRootSlotProps,
-  type PopoverRootExpose, type PopoverPartProps,
-} from '../overlay/popover.js'
+import { anchoredPopupProps } from '../internal/position-options.js'
+import { useOverlayRoot, type OverlayRootEmit, type OverlayRootProps } from '../overlay/overlay-root.js'
+import { choicePopupEmits, type ChoicePopupOpenChangeRequestHandler, type ChoicePopupRootProps } from '../overlay/popup-choice.js'
+import { createPopupParts, type PopupComponentConfig, type PopupPartProps, type PopupParts, type PopupPortalProps, type PopupRootSlotProps } from '../overlay/popup.js'
 import { Primitive, type PrimitiveAs } from '../primitive.js'
 import { TimeField } from './time-field.js'
 import { useTimePresentation } from './internal/time-presentation.js'
@@ -35,7 +35,13 @@ import { useTimePresentation } from './internal/time-presentation.js'
 export type TimePickerPart = TimeFieldFormatPart
 export type TimePickerColumnState = ChoiceColumn
 export type { TimeValue, TimePickerChoice }
-export interface TimePickerRootProps extends Omit<PopoverRootProps, 'disabled'> {
+export type TimePickerPartProps = PopupPartProps
+export type TimePickerPortalProps = PopupPortalProps
+export type TimePickerOpenChangeRequestHandler = ChoicePopupOpenChangeRequestHandler
+/** The popup starts at the edge of its anchor, is never modal, and is unmounted while closed unless `unmountOnExit` is false. */
+export interface TimePickerRootProps extends ChoicePopupRootProps {
+  /** Names the group and the popup. */
+  readonly label?: string
   readonly modelValue?: TimeValue | null
   readonly defaultValue?: TimeValue | null
   readonly policies?: TimeFieldPolicies
@@ -57,7 +63,7 @@ export interface TimePickerExpose {
   requestClose(reason?: LayerCloseReason): void
   selectChoice(part: TimePickerPart, choice: number): boolean
 }
-export interface TimePickerRootSlotProps extends Omit<PopoverRootSlotProps, 'disabled'> {
+export interface TimePickerRootSlotProps extends Omit<PopupRootSlotProps, 'disabled'> {
   readonly value: TimeValue | null
   readonly parts: readonly TimePickerPart[]
   readonly disabled: boolean
@@ -83,7 +89,7 @@ export interface TimePickerContentSlotProps {
   readonly composing: boolean
 }
 export type TimePickerContentSlots = { default: (state: TimePickerContentSlotProps) => VNodeChild }
-export interface TimePickerColumnProps extends PopoverPartProps {
+export interface TimePickerColumnProps extends TimePickerPartProps {
   readonly part: TimePickerPart
   readonly label: string
   /** IDs of currently rendered choices; selection still uses the full column. */
@@ -101,7 +107,7 @@ export interface TimePickerColumnSlotProps {
 }
 export type TimePickerColumnSlots = { default: (state: TimePickerColumnSlotProps) => VNodeChild }
 export type TimePickerColumnEmits = { highlight: [choice: number | null]; activate: [choice: number] }
-export interface TimePickerItemProps extends PopoverPartProps { readonly value: number }
+export interface TimePickerItemProps extends TimePickerPartProps { readonly value: number }
 export interface TimePickerItemSlotProps {
   readonly choice: TimePickerChoice
   readonly selected: boolean
@@ -130,7 +136,7 @@ interface PickerContext {
 interface ColumnContext { readonly column: ComputedRef<ChoiceColumn> }
 interface LivePicker {
   readonly input: NativeFieldValueControl<TimeValue> | null
-  readonly popup: PopoverRootExpose | null
+  requestClose(reason?: LayerCloseReason): void
   selectChoice(part: TimePickerPart, choice: number): boolean
 }
 const pickerKey = Symbol('SectileTimePicker')
@@ -148,7 +154,7 @@ function projectView(current: () => LivePicker | null): TimePickerExpose {
     get element() { return current()?.input?.element ?? null },
     focus(options) { current()?.input?.element?.focus(options) },
     select() { current()?.input?.element?.select() },
-    requestClose(reason) { current()?.popup?.requestClose(reason) },
+    requestClose(reason) { current()?.requestClose(reason) },
     selectChoice(part, choice) { return current()?.selectChoice(part, choice) ?? false },
   }
 }
@@ -164,6 +170,8 @@ function columnMetadata(columns: ChoiceModel['columns']): readonly ColumnMetadat
 }
 interface TimeColumnsOptions extends Pick<PickerContext, 'state' | 'disabled' | 'readonly' | 'composing'> {
   readonly model: ComputedRef<ChoiceModel | null>
+  /** The popup around the columns; each opening starts from the chosen time again. */
+  readonly open?: ComputedRef<boolean>
   selectChoice(part: TimePickerPart, choice: number): boolean
 }
 interface TimeColumnsContext extends Omit<TimeColumnsOptions, 'model'> {
@@ -173,9 +181,13 @@ export function provideTimePickerColumns(options: TimeColumnsOptions): void {
   const identities = computed(() => options.model.value?.columns)
   provide<TimeColumnsContext>(timeColumnsKey, { ...options, metadata: computed(() => columnMetadata(identities.value ?? [])) })
 }
+const popupConfig: PopupComponentConfig = {
+  scope: 'time-picker', role: 'dialog', modal: false, triggerMode: 'click', positioned: true,
+  create: options => createTimePickerPopup(options as TimePickerPopupOptions),
+}
+const parts = /* @__PURE__ */ createPopupParts(popupConfig)
+
 function createTimePickerRoot() {
-  const popupProps = (PopoverRoot as unknown as { readonly props: ComponentObjectPropsOptions<PopoverRootProps> }).props
-  const popupKeys = Object.keys(popupProps) as (keyof PopoverRootProps)[]
   return defineComponent<TimePickerRootProps, TimePickerRootEmits, string, SlotsType<TimePickerRootSlots>>(
     (props, { attrs, slots, emit, expose }) => {
       const controlled = useControlledStateInvariant('TimePickerRoot', 'modelValue', () => props.modelValue)
@@ -205,7 +217,9 @@ function createTimePickerRoot() {
         accepted.value = { model: next, value: admitted, policies: props.policies }
       })
       const state = computed(() => unwrap(model.value.resolve(value.value)))
-      let popup: PopoverRootExpose | null = null, inputs = 0, disposed = false
+      const popup = useOverlayRoot({ ...popupConfig, disabled: () => disabled.value }, props as unknown as OverlayRootProps, emit as unknown as OverlayRootEmit)
+      parts.provideRoot(popup.context)
+      let inputs = 0, disposed = false
       const handle = createComponentHandle<LivePicker, TimePickerExpose>(projectView)
       const publish = (next: TimeValue | null): boolean => {
         if (disposed || disabled.value || readonly.value || composing.value) return false
@@ -214,7 +228,7 @@ function createTimePickerRoot() {
         return true
       }
       handle.set({
-        get input() { return input.value }, get popup() { return popup },
+        get input() { return input.value }, requestClose: popup.requestClose,
         selectChoice(part, choice) {
           if (disposed || disabled.value || readonly.value || composing.value) return false
           const selected = model.value.select(value.value, part, choice)
@@ -253,28 +267,19 @@ function createTimePickerRoot() {
           return () => { inputs--; input.value = null }
         },
       })
-      provideTimePickerColumns({ model, state, disabled, readonly, composing, selectChoice: handle.view.selectChoice })
-      onBeforeUnmount(() => { disposed = true; handle.release(); input.value = null; popup = null })
-      return () => {
-        const forwarded: Record<string, unknown> = {}
-        for (const key of popupKeys) if (props[key] !== undefined) forwarded[key] = props[key]
-        return h(PopoverRoot, {
-          ...forwarded, disabled: disabled.value, unmountOnExit: props.unmountOnExit ?? true,
-          ref: (next: unknown) => { popup = next as PopoverRootExpose | null },
-          'onUpdate:open': (open: boolean) => { if (!disposed) emit('update:open', open) },
-          onOpenChangeRequest: (details: PopupOpenChangeRequestDetails) => { if (!disposed) emit('openChangeRequest', details) },
-          onAfterClose: () => { if (!disposed) emit('afterClose') },
-        }, { default: (popupState: PopoverRootSlotProps) => h(Primitive, mergeProps(attrs, {
-          as: props.as ?? 'div', asChild: props.asChild ?? false, role: 'group', ...(props.label === undefined ? {} : { 'aria-label': props.label }),
-          'data-scope': 'time-picker', 'data-part': 'root',
-        }), { default: () => slots.default?.({ ...popupState, value: value.value, parts: model.value.format.order,
-          disabled: disabled.value, readonly: readonly.value, required: required.value, composing: composing.value,
-          selectChoice: handle.view.selectChoice }) }) })
-      }
+      provideTimePickerColumns({ model, state, disabled, readonly, composing, open: popup.context.open, selectChoice: handle.view.selectChoice })
+      onBeforeUnmount(() => { disposed = true; handle.release(); input.value = null })
+      return () => h(Primitive, mergeProps(attrs, {
+        as: props.as ?? 'div', asChild: props.asChild ?? false, role: 'group', ...(props.label === undefined ? {} : { 'aria-label': props.label }),
+        'data-scope': 'time-picker', 'data-part': 'root',
+      }), { default: () => slots.default?.({ ...popup.slotProps() as unknown as PopupRootSlotProps, value: value.value, parts: model.value.format.order,
+        disabled: disabled.value, readonly: readonly.value, required: required.value, composing: composing.value,
+        selectChoice: handle.view.selectChoice }) })
     }, {
       name: 'SectileTimePickerRoot', inheritAttrs: false,
       props: {
-        ...popupProps,
+        ...anchoredPopupProps,
+        label: { type: String, default: undefined },
         modelValue: { type: Object as PropType<TimeValue | null>, default: undefined },
         defaultValue: { type: Object as PropType<TimeValue | null>, default: null },
         policies: { type: Object as PropType<TimeFieldPolicies>, default: undefined },
@@ -287,7 +292,7 @@ function createTimePickerRoot() {
         as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' },
         asChild: { type: Boolean, default: false }, unmountOnExit: { type: Boolean, default: true },
       },
-      emits: ['update:modelValue', 'update:open', 'openChangeRequest', 'afterClose'],
+      emits: ['update:modelValue', ...Object.keys(choicePopupEmits) as (keyof typeof choicePopupEmits)[]],
     },
   )
 }
@@ -312,11 +317,11 @@ const Input = /* @__PURE__ */ defineComponent<TimePickerInputProps>(
 type InputInstance = InstanceType<DefineSetupFnComponent<TimePickerInputProps>> & TimePickerInputExpose
 export const TimePickerInput: new (props: TimePickerInputProps & PublicProps) => Omit<InputInstance, '$props'> & { readonly $props: TimePickerInputProps & PublicProps } = Input as unknown as new (props: TimePickerInputProps & PublicProps) => Omit<InputInstance, '$props'> & { readonly $props: TimePickerInputProps & PublicProps }
 
-export const TimePickerContent = /* @__PURE__ */ defineComponent<PopoverPartProps, {}, string, SlotsType<TimePickerContentSlots>>(
+export const TimePickerContent = /* @__PURE__ */ defineComponent<TimePickerPartProps, {}, string, SlotsType<TimePickerContentSlots>>(
   (props, { attrs, slots }) => {
     const context = usePicker()
     provideFormBoundary()
-    return () => h(PopoverContent, mergeProps(attrs, { ...props }), {
+    return () => h(parts.Content, mergeProps(attrs, { ...props }), {
       default: () => slots.default?.({ value: context.value.value, columns: context.state.value.columns,
         disabled: context.disabled.value, readonly: context.readonly.value, composing: context.composing.value }),
     })
@@ -347,7 +352,9 @@ export const TimePickerColumn = /* @__PURE__ */ defineComponent<TimePickerColumn
       return previous !== undefined && next !== undefined && sameIDs(previous, next) ? previous : next
     })
     provide<ColumnContext>(columnKey, { column })
-    return () => h(ListboxRoot, { ...attrs,
+    const listbox = shallowRef<{ resetHighlight(): void }>()
+    watch(() => context.open?.value, (open) => { if (open === true) listbox.value?.resetHighlight() }, { flush: 'post' })
+    return () => h(ListboxRoot, { ...attrs, ref: listbox,
       items: metadata.value.items, textValue: metadata.value.textValue, disabledItems: disabledItems.value, renderedItems: renderedItems.value,
       modelValue: column.value.selected === null ? '' : String(column.value.selected),
       disabled: context.disabled.value, readonly: context.readonly.value || context.composing.value,
@@ -391,9 +398,10 @@ export const TimePickerItem = /* @__PURE__ */ defineComponent<TimePickerItemProp
   } },
 )
 
-export {
-  PopoverTrigger as TimePickerTrigger, PopoverAnchor as TimePickerAnchor,
-  PopoverPortal as TimePickerPortal, PopoverTitle as TimePickerTitle,
-  PopoverDescription as TimePickerDescription, PopoverClose as TimePickerClose,
-} from '../overlay/popover.js'
-export type { PopoverPartProps as TimePickerPartProps, PopoverPortalProps as TimePickerPortalProps } from '../overlay/popover.js'
+// Named types keep the declarations from spelling out each part.
+export const TimePickerTrigger: PopupParts['Trigger'] = parts.Trigger
+export const TimePickerAnchor: PopupParts['Anchor'] = parts.Anchor
+export const TimePickerPortal: PopupParts['Portal'] = parts.Portal
+export const TimePickerTitle: PopupParts['Title'] = parts.Title
+export const TimePickerDescription: PopupParts['Description'] = parts.Description
+export const TimePickerClose: PopupParts['Close'] = parts.Close

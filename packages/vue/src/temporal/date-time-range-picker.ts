@@ -3,19 +3,22 @@ import type { DateValue } from '@sectile/dom/temporal/date-field'
 import type { DateTimeRange } from '@sectile/dom/temporal/date-time-field'
 import {
   PickerAnchor, PickerCell, PickerContent, PickerGrid, PickerMonthCell, PickerPortal, PickerTrigger, createPickerInput, createPickerMove, createPickerViewTrigger, type PickerRootPartComponent,
-  createPickerRoot, dateTimeSubmissionLayout, type DateTimePickerPresentationProps, type PickerCellSlotProps, type PickerMonthCellSlotProps, type PickerPartProps, type PickerPortalProps, type PickerPositionProps, type PickerRootSlotProps,
+  createPickerRoot, dateTimeSubmissionLayout, type DateTimePickerPresentationProps, type PickerCellSlotProps, type PickerMonthCellSlotProps, type PickerPartProps, type PickerPortalProps, type PickerOpenChangeRequestHandler, type PickerPopupRootProps, type PickerRootExpose, type PickerRootSlotProps,
 } from './picker.js'
+import { pickerPopup } from './internal/picker-popup.js'
 import { dateTimeRangePickerCapability } from './capabilities/date-time-range-picker.capability.js'
 import type { PickerContentPartComponent, RangePickerContentSlotProps, RangePickerRootSlotProps } from './picker.js'
 
-export interface DateTimeRangePickerRootProps extends PickerPartProps, PickerPositionProps, DateTimePickerPresentationProps {
+export interface DateTimeRangePickerRootProps extends PickerPartProps, PickerPopupRootProps, DateTimePickerPresentationProps {
   readonly modelValue?: DateTimeRange | null; readonly defaultValue?: DateTimeRange | null
   readonly highlightedValue?: DateValue; readonly defaultHighlightedValue?: DateValue; readonly referenceDate?: DateValue
   readonly defaultView?: PickerRootSlotProps['viewMode']
-  readonly open?: boolean; readonly defaultOpen?: boolean; readonly disabled?: boolean; readonly?: boolean
+  readonly disabled?: boolean; readonly?: boolean
   readonly required?: boolean; readonly label?: string; readonly policies?: DateTimeRangePickerOptions['policies']
 }
-export const DateTimeRangePickerRoot = /* @__PURE__ */ createPickerRoot(dateTimeRangePickerCapability, 'SectileDateTimeRangePickerRoot', { formLayout: dateTimeSubmissionLayout, fieldFirst: true, dateTimeFormat: true })
+export const DateTimeRangePickerRoot = /* @__PURE__ */ createPickerRoot(dateTimeRangePickerCapability, 'SectileDateTimeRangePickerRoot', { formLayout: dateTimeSubmissionLayout, popup: pickerPopup, dateTimeFormat: true })
+export interface DateTimeRangePickerRootExpose extends PickerRootExpose {}
+export type DateTimeRangePickerOpenChangeRequestHandler = PickerOpenChangeRequestHandler
 export { DateTimeRangePickerTimeChoices, type DateTimeRangePickerTimeChoicesProps, type DateTimeTimeChoicesSlotProps } from './date-time-time-choices.js'
 export type DateTimeRangePickerRootSlotProps = RangePickerRootSlotProps<DateTimeRange | null>
 export type DateTimeRangePickerContentSlotProps = RangePickerContentSlotProps<DateTimeRange | null>

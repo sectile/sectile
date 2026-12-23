@@ -331,7 +331,7 @@ h(ComboboxRoot, {
   collisionPadding: 8,
   collisionBoundary: 'viewport',
   avoidCollisions: true,
-  hideWhenDetached: false,
+  whenAnchorHidden: 'keep',
   strategy: 'absolute',
   tracking: 'events',
 })
@@ -356,7 +356,7 @@ h(MenuRoot, { items: [] })
 h(MenuButtonRoot, {
   items: [], open: false, position: true, side: 'bottom', align: 'start', sideOffset: 8,
   collisionPadding: 8, collisionBoundary: 'viewport', avoidCollisions: true,
-  hideWhenDetached: false, strategy: 'absolute', tracking: 'events',
+  whenAnchorHidden: 'keep', strategy: 'absolute', tracking: 'events',
 })
 h(PopoverRoot, { position: false })
 declare const popupGeometryAnchor: HTMLElement

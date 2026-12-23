@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "3b4344ba6fb58fe35a95353ffecb25b2263f36eb3dacc3a423018b33f689d0d5",
+  "fingerprint": "a010b8a5441a0304e8d7d125f3639d9570847498d2410acd02ea38cdac72f422",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -795,7 +795,7 @@
     },
     {
       "path": "dist/components/overlay/overlay.events.d.ts",
-      "sha256": "1705339bfc42508bb3cc7e4013ad0eac07e87c067e13961b912ed56ae6f9b272"
+      "sha256": "4c59b8a9ac425fd3247de53514e5d5a9455ca68ef77515d88c2aaaca7a239919"
     },
     {
       "path": "dist/components/overlay/overlay.messages.d.ts",
@@ -1175,7 +1175,7 @@
     },
     {
       "path": "dist/components/temporal/temporal.composition.d.ts",
-      "sha256": "6aced6aec03d7eb7ab9765a57b459bbd5a51427f50cb6a5f937b662df12b4a6f"
+      "sha256": "fa3d4c276388ae7e312be8a031a419be4f8149aa852791d9276e180bde02f128"
     },
     {
       "path": "dist/components/temporal/temporal.messages.d.ts",
@@ -1187,7 +1187,7 @@
     },
     {
       "path": "dist/components/temporal/temporal.runtime.d.ts",
-      "sha256": "16664296a99b7f7d84b68ab028502740dae0d96821f5fc9834508766c1e63b9d"
+      "sha256": "58f9a03b101a3020e9eca2f7f5fcebc1a0cde4b413f4b181a02b96c02bbc5211"
     },
     {
       "path": "dist/components/text-input/QuantityFieldComposition.vue.d.ts",
@@ -1459,7 +1459,7 @@
     },
     {
       "path": "dist/public-registry.d.ts",
-      "sha256": "cd3c9b1438ac13476c4450c56612719945abbd763c39b5c54f47d2729624b03a"
+      "sha256": "c47a19720f0b1cbfe2dcce0f0191cbfd0e820836624e153f6e659a4f39d2db2d"
     },
     {
       "path": "dist/styles/color-scheme.runtime.d.ts",

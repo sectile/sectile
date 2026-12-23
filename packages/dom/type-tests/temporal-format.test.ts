@@ -39,11 +39,12 @@ if (pickerTimeEditFormat.ok) {
   // @ts-expect-error A time edit format is not a combined date-time edit format.
   const invalidTimePickerFormat: Pick<DateTimePickerOptions, 'format'> = { format: pickerTimeEditFormat.value }; void invalidTimePickerFormat
 }
-const noPickerHost: Pick<DatePickerOptions, 'layerHost'> = { layerHost: null }; void noPickerHost
-const noRangePickerHost: Pick<DateRangePickerOptions, 'layerHost'> = noPickerHost; void noRangePickerHost
-const noDateTimeHost: Pick<DateTimePickerOptions, 'layerHost'> = noPickerHost
-const noDateTimeRangeHost: Pick<DateTimeRangePickerOptions, 'layerHost'> = noPickerHost
-void [noDateTimeHost, noDateTimeRangeHost]
+declare const layerHost: import('@sectile/dom/layer-host').LayerHostConnection
+const pickerHost: Pick<DatePickerOptions, 'layerHost'> = { layerHost }
+const rangePickerHost: Pick<DateRangePickerOptions, 'layerHost'> = pickerHost
+const dateTimeHost: Pick<DateTimePickerOptions, 'layerHost'> = pickerHost
+const dateTimeRangeHost: Pick<DateTimeRangePickerOptions, 'layerHost'> = pickerHost
+void [rangePickerHost, dateTimeHost, dateTimeRangeHost]
 // @ts-expect-error Layer hosting uses the declared document connection, not a selector.
 const invalidPickerHost: Pick<DatePickerOptions, 'layerHost'> = { layerHost: '#overlays' }; void invalidPickerHost
 if (editFormat.ok) { const picker: Pick<DatePickerOptions, 'format'> = { format: editFormat.value }; void picker }

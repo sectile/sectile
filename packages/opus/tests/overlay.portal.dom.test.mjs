@@ -17,7 +17,8 @@ Object.assign(globalThis, {
 })
 const { createApp, h, ref } = await import('vue')
 const {
-  CascadeSelect, Combobox, ContextMenu, HostProvider, MenuButton, Popover, Select, SharedPopover, SharedTooltip, Tooltip, TreeSelect,
+  CascadeSelect, Combobox, ContextMenu, DateField, DateRangeField, DateTimeField, DateTimeRangeField, HostProvider, MenuButton,
+  Popover, Select, SharedPopover, SharedTooltip, TimeField, TimeRangeField, Tooltip, TreeSelect,
 } = await import('@sectile/opus')
 
 const settle = () => new Promise(resolve => setTimeout(resolve, 30))
@@ -68,7 +69,14 @@ const choices = [
   ['select', Select, { options }, 'listbox'], ['cascade select', CascadeSelect, { nodes }, 'listbox'],
   ['combobox', Combobox, { options }, 'listbox'], ['tree select', TreeSelect, { nodes }, 'tree'],
 ]
-for (const [name, Choice, collection, role] of choices) {
+const picker = { picker: true }
+const pickers = [
+  ['date field', DateField, picker, 'dialog'], ['month field', DateField, { ...picker, granularity: 'month' }, 'dialog'],
+  ['date range field', DateRangeField, picker, 'dialog'], ['date-time field', DateTimeField, picker, 'dialog'],
+  ['date-time range field', DateTimeRangeField, picker, 'dialog'],
+  ['time field', TimeField, picker, 'dialog'], ['time range field', TimeRangeField, picker, 'dialog'],
+]
+for (const [name, Choice, collection, role] of [...choices, ...pickers]) {
   overlays[name] = {
     role,
     render: given => h(Choice, { ...collection, label: 'Action', defaultOpen: true, position: false, ...given }),
@@ -97,10 +105,10 @@ test('a menu mounts its content only while open and closes on request', async ()
   app.remove()
 })
 
-test('a choice mounts its content only while open and closes on request', async () => {
+test('a choice or picker mounts its content only while open and closes on request', async () => {
   const app = document.createElement('div')
   document.body.append(app)
-  for (const [name, Choice, collection] of choices) {
+  for (const [name, Choice, collection] of [...choices, ...pickers]) {
     const choice = ref(), requests = []
     let refuse = true, closed = 0
     const instance = createApp({ render: () => h(Choice, {

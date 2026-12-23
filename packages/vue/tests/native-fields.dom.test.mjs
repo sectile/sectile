@@ -585,7 +585,7 @@ test('time picker borrows localized formats and admits popup-only selection with
 test('time picker delegates popup open and close while closed content stays unmounted', async () => {
   const host = document.createElement('div'); document.body.append(host); const opens = []
   let picker
-  const render = () => h(TimePickerRoot, { label: 'Choose delivery time', position: false, autoFocus: false,
+  const render = () => h(TimePickerRoot, { label: 'Choose delivery time', position: false,
     ref: value => { if (value) picker = value }, 'onUpdate:open': open => opens.push(open),
   }, { default: () => [h(TimePickerInput), h(TimePickerTrigger, null, { default: () => 'Choose' }),
     h(TimePickerContent, null, { default: state => [...timeChoiceColumns(state.columns.map(column => column.part)), h(TimePickerClose, null, { default: () => 'Done' })] })] })
@@ -598,6 +598,36 @@ test('time picker delegates popup open and close while closed content stays unmo
     assert.equal(host.querySelectorAll('[role="option"]').length, 84); assert.deepEqual(opens, [true])
     picker.requestClose(); await nextTick(); await nextTick()
     assert.equal(host.querySelector('[role="listbox"]'), null); assert.deepEqual(opens, [true, false])
+  } finally { app.unmount(); host.remove() }
+})
+test('time picker focuses its first column on the chosen time at each opening', async () => {
+  const host = document.createElement('div'); document.body.append(host); const requests = []
+  const settle = async () => { for (let turn = 0; turn < 4; turn += 1) await nextTick() }
+  const app = createApp({ render: () => h(TimePickerRoot, {
+    defaultValue: { hour: 9, minute: 30, second: 0, millisecond: 0 }, position: false, unmountOnExit: false,
+    onOpenChangeRequest: ({ open, reason }) => requests.push([open, reason]),
+  }, { default: () => [h(TimePickerInput), h(TimePickerTrigger, null, { default: () => 'Choose' }),
+    h(TimePickerContent, null, { default: state => timeChoiceColumns(state.columns.map(column => column.part)) })] }) })
+  app.mount(host)
+  try {
+    await settle()
+    const trigger = host.querySelector('[data-scope="time-picker"][data-part="trigger"]'), content = host.querySelector('[data-part="content"]')
+    const hours = host.querySelector('[data-time-part="hour"]')
+    const chosen = () => hours.getAttribute('aria-activedescendant')
+    trigger.click(); await settle()
+    assert.equal(content.getAttribute('role'), 'dialog')
+    assert.equal(content.getAttribute('aria-modal'), 'false')
+    assert.equal(document.activeElement === hours, true)
+    const first = chosen()
+    hours.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true })); await settle()
+    assert.notEqual(chosen(), first)
+    hours.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await settle()
+    assert.equal(content.hidden, true)
+    assert.equal(document.activeElement === trigger, true)
+    trigger.click(); await settle()
+    assert.equal(document.activeElement === hours, true)
+    assert.equal(chosen(), first)
+    assert.deepEqual(requests, [[true, undefined], [false, 'escape'], [true, undefined]])
   } finally { app.unmount(); host.remove() }
 })
 const { DateRangeFieldRoot, DateRangeFieldStartInput, DateRangeFieldEndInput } = await import('../.verification-dist/temporal/date-range-field.js')

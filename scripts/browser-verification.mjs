@@ -692,10 +692,11 @@ async function runPlaywright(url) {
       }
       report.results.push({ id: 'portaled-popover-tab-order', closeOnFocusLeave, result: 'passed' })
     }
-    for (const kind of ['menu-button', 'context-menu', 'select', 'cascade-select', 'combobox', 'tree-select']) for (const unmountOnExit of [false, true]) {
-      // An editable field keeps focus and names its active item; the others focus the item itself.
+    for (const kind of ['menu-button', 'context-menu', 'select', 'cascade-select', 'combobox', 'tree-select', 'date-picker', 'time-picker']) for (const unmountOnExit of [false, true]) {
+      // An editable field keeps focus and names its active item, as a time column does; the others focus the item itself.
       const editable = kind === 'combobox' || kind === 'tree-select'
-      const inside = { focus: editable ? 'trigger' : 'first', active: 'first' }
+      const inside = { focus: editable ? 'trigger' : kind === 'time-picker' ? 'list' : 'first', active: 'first' }
+      const openingKey = { 'context-menu': 'Shift+F10', 'date-picker': 'Enter', 'time-picker': 'Enter' }[kind] ?? 'ArrowDown'
       const detail = `${kind}, unmountOnExit ${unmountOnExit}`
       await page.evaluate(options => window.sectileProbe.popupMenu(...options), [kind, unmountOnExit])
       const sample = () => page.evaluate(() => window.sectileProbe.popupMenuProbe.sample())
@@ -707,7 +708,7 @@ async function runPlaywright(url) {
       const closed = { open: false, visible: false, mounted: !unmountOnExit }
       const trigger = page.locator('[data-menu-probe=trigger]')
       const openByKey = async () => {
-        await trigger.focus(); await page.keyboard.press(kind === 'context-menu' ? 'Shift+F10' : 'ArrowDown')
+        await trigger.focus(); await page.keyboard.press(openingKey)
         await until({ open: true, visible: true, home: 'one', ...(opened ? {} : inside) })
         // A choice keeps its highlight while closed, so a later arrow opens it one item further.
         if (opened && (await sample()).active !== 'first') await page.keyboard.press('ArrowUp')

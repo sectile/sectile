@@ -241,7 +241,7 @@ export const publicComponents = {
   Progress: { kind: 'component', owner: 'Progress', style: 'local', features: ['status'] },
   QuantityField: { kind: 'component', owner: 'QuantityField', style: 'local', features: ['form'] },
   RadioGroup: { kind: 'component', owner: 'RadioGroup', style: 'local', features: ['form'] },
-  RangeCalendar: { kind: 'component', owner: 'RangeCalendar', style: 'local', features: ['form', 'overlay'] },
+  RangeCalendar: { kind: 'component', owner: 'RangeCalendar', style: 'local', features: ['form'] },
   Rating: { kind: 'component', owner: 'Rating', style: 'local', features: ['form'] },
   ReorderFeedback: { kind: 'part', owner: 'TreeReorder', style: 'local', features: ['collection'] },
   ReorderGridItem: { kind: 'part', owner: 'TreeReorder', style: 'local', features: ['collection'] },

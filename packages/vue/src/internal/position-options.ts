@@ -15,7 +15,6 @@ export const positionProps = {
   avoidCollisions: { type: Boolean, default: true },
   flip: { type: Boolean, default: undefined },
   shift: { type: Boolean, default: undefined },
-  hideWhenDetached: { type: Boolean, default: false },
   strategy: { type: String as PropType<PositionStrategy>, default: 'absolute' },
   tracking: { type: String as PropType<PositionTracking>, default: 'events' },
 } as const
@@ -34,7 +33,7 @@ export interface AnchoredPopupRootProps extends Omit<AnchoredPositionOptions, 'a
 }
 
 // The connection resolves placement defaults, so an unset prop stays unset.
-// Built in a pure call, so pickers that only read `positionProps` do not carry it.
+// Built in a pure call, so popups that only read `positionProps` do not carry it.
 export const anchoredPopupProps = /* @__PURE__ */ (() => ({
   open: { type: Boolean, default: undefined },
   defaultOpen: { type: Boolean, default: false },

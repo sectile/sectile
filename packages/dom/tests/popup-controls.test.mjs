@@ -8,7 +8,6 @@ import { createSelect as connectSelect } from '../.verification-dist/select.js'
 import { createTooltip,createTooltipGroup } from '../.verification-dist/tooltip.js'
 import { connectLayerHost, reserveLayerPresentation } from '../.verification-dist/layer-host.js'
 import { getDOMLayerManager } from '../.verification-dist/overlay/layer/manager.js'
-import { createDOMLayerBinding } from '../.verification-dist/overlay/layer/binding.js'
 import { attachTopLayerRegion } from '../.verification-dist/overlay/layer/regions.js'
 import { applyLayerPresentationEvent, createLayerPresentationState } from '@sectile/core/layer-stack'
 
@@ -139,38 +138,6 @@ test('Select publishes canonical generations and terminal disposal does not requ
     assert.equal(select.getSnapshot(), snapshot); assert.deepEqual(requests, [])
     assert.equal(select.subscribeLayerPresentation(() => {}).ok, false)
   } finally { select.destroy() }
-})
-
-test('layer bindings retire capable branches and restore current models through their resource owner', () => {
-  const document = new Fake(), parentRoot = new Fake(document), owner = new Fake(document), surface = new Fake(document)
-  parentRoot.children.add(owner)
-  const parent = createPopover({ root: parentRoot, defaultOpen: true, position: false, autoFocus: false })
-  let open = true, requests = 0, rejectResume = false; const listener = () => {}, failure = new Error('Owner projection failed')
-  const binding = createDOMLayerBinding({ surface, owner, readOpen: () => open, close() { requests++; open = false },
-    presentation: {
-      suspend() { surface.removeEventListener('click', listener); surface.hidden = true },
-      resume() { surface.addEventListener('click', listener); surface.hidden = !open; if (rejectResume) throw failure },
-    },
-  })
-  const ownListeners = () => surface.listeners.get('click')?.size ?? 0
-  const documentListeners = () => [...document.listeners.values()].reduce((count, set) => count + set.size, 0)
-  surface.addEventListener('click', listener); binding.sync()
-  try {
-    for (let turn = 0; turn < 3; turn++) {
-      parent.suspend(); assert.equal(binding.getActive(), false); assert.equal(open, true); assert.equal(requests, 0)
-      assert.equal(documentListeners(), 0); assert.equal(ownListeners(), 0); assert.equal(surface.hidden, true)
-      open = false; binding.sync(); open = true; binding.sync(); assert.equal(documentListeners(), 0); assert.equal(ownListeners(), 0)
-      parent.resume(); rejectResume = true; assert.throws(() => binding.resume(), error => error === failure)
-      assert.equal(binding.getActive(), false); assert.equal(ownListeners(), 0); assert.equal(surface.hidden, true)
-      const witness = createPopover({ root: new Fake(document), defaultOpen: true, position: false, autoFocus: false })
-      try { assert.equal(witness.getLayerOrder(), 1, 'failed resource resumption returns the admitted child slot') } finally { witness.disconnect() }
-      rejectResume = false; binding.resume(); binding.resume(); assert.equal(binding.getActive(), true); assert.equal(ownListeners(), 1)
-      assert.equal(surface.hidden, false); assert.equal(open, true); assert.equal(requests, 0)
-    }
-    parent.suspend(); binding.disconnect(); binding.resume(); binding.sync()
-    assert.equal(binding.getActive(), false); assert.equal(documentListeners(), 0); assert.equal(ownListeners(), 0)
-  } finally { binding.disconnect(); parent.disconnect() }
-  assert.equal(documentListeners(), 0); assert.equal(ownListeners(), 0)
 })
 
 test('popup native suspension preserves models and releases listeners until a fresh presentation is admitted', () => {

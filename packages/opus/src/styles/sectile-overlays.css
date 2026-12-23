@@ -83,12 +83,12 @@
     touch-action: none;
   }
 
-  :where([data-scope="dialog"], [data-scope="alert-dialog"], [data-scope="drawer"], [data-scope="popover"], [data-scope="tooltip"], [data-scope="toast"]):where([data-part="content"], [data-part="overlay"], [data-part="root"]):where([data-state="closed"]) {
+  :where([data-scope="dialog"], [data-scope="alert-dialog"], [data-scope="drawer"], [data-scope="popover"], [data-scope="time-picker"], [data-scope="tooltip"], [data-scope="toast"]):where([data-part="content"], [data-part="overlay"], [data-part="root"]):where([data-state="closed"]) {
     opacity: 0;
   }
 
   @starting-style {
-    :where([data-scope="dialog"], [data-scope="alert-dialog"], [data-scope="drawer"], [data-scope="popover"], [data-scope="tooltip"], [data-scope="toast"]):where([data-part="content"], [data-part="overlay"], [data-part="root"]):where([data-state="open"]) {
+    :where([data-scope="dialog"], [data-scope="alert-dialog"], [data-scope="drawer"], [data-scope="popover"], [data-scope="time-picker"], [data-scope="tooltip"], [data-scope="toast"]):where([data-part="content"], [data-part="overlay"], [data-part="root"]):where([data-state="open"]) {
       opacity: 0;
     }
   }

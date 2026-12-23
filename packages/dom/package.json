@@ -486,6 +486,11 @@
       "import": "./dist/temporal/year-range-picker.js",
       "default": "./dist/temporal/year-range-picker.js"
     },
+    "./temporal/time-picker": {
+      "types": "./dist/temporal/time-picker.d.ts",
+      "import": "./dist/temporal/time-picker.js",
+      "default": "./dist/temporal/time-picker.js"
+    },
     "./temporal/date-time-picker": {
       "types": "./dist/temporal/date-time-picker.d.ts",
       "import": "./dist/temporal/date-time-picker.js",

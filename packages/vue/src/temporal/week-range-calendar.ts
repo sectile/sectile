@@ -24,9 +24,7 @@ export interface WeekRangeCalendarRootProps extends PickerPartProps {
 /** An always-presented day calendar that selects a range of whole weeks. */
 export const WeekRangeCalendarRoot = /* @__PURE__ */ createPickerRoot(weekRangePickerCapability, 'SectileWeekRangeCalendarRoot', {
   scope: 'week-range-calendar',
-  defaultOpen: true,
   defaultView: 'month',
-  inline: true,
   weekSelection: true,
 })
 export type WeekRangeCalendarRootSlotProps = RangePickerRootSlotProps<DateRange | null>

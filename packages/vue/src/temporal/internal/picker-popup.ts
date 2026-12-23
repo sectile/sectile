@@ -1,0 +1,71 @@
+/**
+ * The surface of a picker that opens from its field, on the overlay root the other fields with a popup use. A picker
+ * receives it as a value, so that a calendar that is part of the page carries none of it.
+ */
+import type { PickerPopupLayer } from '@sectile/dom/temporal/date-picker'
+import { anchoredPopupProps } from '../../internal/position-options.js'
+import { overlayTriggerCause, useOverlayContent, type OverlayRootEmit, type OverlayRootProps } from '../../overlay/overlay-root.js'
+import { choicePopupEmits } from '../../overlay/popup-choice.js'
+import { useEditableChoicePopup, type EditableChoicePopup } from '../../overlay/popup-editable.js'
+import type { PickerCapabilityConnection } from '../temporal.capability.js'
+import type { PickerSurface, PickerSurfaceFamily } from './picker-surface.js'
+
+type PickerPopupConnection = PickerCapabilityConnection & PickerPopupLayer
+
+function usePickerPopup(family: PickerSurfaceFamily, props: OverlayRootProps, emit: OverlayRootEmit): PickerSurface {
+  const popup: EditableChoicePopup<PickerPopupConnection> = useEditableChoicePopup<PickerPopupConnection>({
+    scope: family.scope, disabled: family.disabled,
+    prepare: () => { family.prepare() },
+    retire: (connection) => { family.retire(connection) },
+    connect: () => family.connect({
+      manageVisibility: false,
+      ...(props.open === undefined ? { defaultOpen: popup.context.open.value } : { open: props.open }),
+      onOpenChangeRequest: popup.overlay.openChange.request,
+      onOpenChange: popup.overlay.openChange.change,
+      onUpdate: popup.update,
+    }) as PickerPopupConnection | undefined,
+    attach: (connection, { trigger, list: grid, ...parts }, options) => {
+      if (trigger === undefined || grid === undefined) return false
+      connection.setPopup({ ...parts, trigger, grid }, options)
+      return true
+    },
+    detach: (connection) => { connection.setPopup(null) },
+    render: (connection) => { connection.refresh() },
+    syncOpen: (connection, open) => family.syncOpen(connection, open),
+    publish: (connection) => { family.publish(connection) },
+  }, props, emit)
+  const { context } = popup
+  return {
+    active: context.active, open: context.open, overlay: context,
+    connection: popup.connection, attached: popup.attached, stale: popup.stale,
+    rebuild: popup.rebuild, rebindInputs: popup.rebuild, setEditing: popup.setEditing, reset: popup.reset,
+    register: (part, element) => {
+      // The Content registers through its overlay part.
+      if (part !== 'content') context.registerElement(part === 'grid' ? 'list' : part, element)
+    },
+    useContent: () => {
+      const { present, elementRef, attributes } = useOverlayContent(context)
+      return {
+        rendered: () => !context.unmountOnExit.value || present.value,
+        elementRef,
+        attributes: () => ({ role: 'dialog', 'aria-modal': 'false', ...attributes() }),
+      }
+    },
+    toggle: (event) => {
+      if (event.defaultPrevented || popup.attached() || !context.active.value) return
+      popup.connection()?.handleEvent('toggle', { ...overlayTriggerCause(event), reason: 'trigger' })
+    },
+    requestClose: popup.requestClose,
+  }
+}
+
+export interface PickerPopupBinding {
+  readonly use: typeof usePickerPopup
+  readonly props: typeof pickerPopupProps
+  readonly emits: typeof choicePopupEmits
+}
+const pickerPopupProps = /* @__PURE__ */ (() => ({
+  ...anchoredPopupProps,
+  unmountOnExit: { type: Boolean, default: false },
+} as const))()
+export const pickerPopup: PickerPopupBinding = { use: usePickerPopup, props: pickerPopupProps, emits: choicePopupEmits }

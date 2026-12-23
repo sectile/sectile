@@ -1,15 +1,20 @@
-import { failResult, okResult, type Result } from '@sectile/core/result'
-import { createHiddenBinding, type HiddenBinding } from '../../interaction/visibility.js'
+/**
+ * The popup of a date picker: its fields keep their text, listeners and composition while the popup comes and goes, and
+ * focus moves into the calendar grid. An inline calendar uses the same grid without a layer.
+ */
+import type { Result } from '@sectile/core/result'
+import { acceptsFocus, attachedPopupLayer, ChoiceOpenState, revealControl, type ChoicePopupFamily, type ChoicePopupLayer, type ChoicePopupOptions, type ChoiceSurfaceLink, type createChoicePopupHost } from '../../choice/choice-popup.js'
 import { setInteractionAttributes } from '../../interaction/interaction.attributes.js'
-import { createDOMLayerBinding, type DOMLayerBinding, type DOMLayerBindingOptions, type DOMLayerPresentationListener, type DOMLayerPresentationSubscription, type DOMLayerReparentErrorCode } from '../../overlay/layer/binding.js'
-import { createPickerPosition, type PickerPositionOptions } from '../../overlay/position/picker.js'
-import type { PositionConnection } from '../../overlay/position/position.connection.js'
-import { getDatePickerEntry } from './date-picker-cell.js'
 import { focusPopupItem } from '../../overlay/focus.js'
-import type { LayerCloseReason, OpenChangeCause } from '../../overlay/open-change.js'
+import type { AnchoredPopupHost } from '../../overlay/host/anchored-popup.js'
+import type { LayerCloseReason, PopupEventCause, PopupOpenChangeRequestHandler } from '../../overlay/open-change.js'
+import { getDatePickerEntry } from './date-picker-cell.js'
+import type { DOMTemporalResult } from './temporal.result.js'
+
+type PickerEvent = string | { readonly type: string }
 
 /** A chosen day, month, year or range closes a picker as a selection. */
-export function pickerCloseReason(event: string | { readonly type: string }): LayerCloseReason | undefined {
+export function pickerCloseReason(event: PickerEvent): LayerCloseReason | undefined {
   const type = typeof event === 'string' ? event : event.type
   return type === 'select' || type.startsWith('select-') || type === 'commit-range' || type === 'value-committed' ? 'select' : undefined
 }
@@ -18,15 +23,26 @@ export interface PickerPopupElements {
   readonly root: HTMLElement
   readonly trigger: HTMLElement
   readonly grid: HTMLElement
+  /** The element the popup is placed against, such as the whole field. Default is the trigger. */
   readonly anchor?: HTMLElement
+}
+
+/** Dismissal, placement and popup elements every date picker takes. */
+export interface PickerPopupOptions extends ChoicePopupOptions, Partial<PickerPopupElements> {
+  /** Asked before an input opens or closes the popup; `cancel` keeps it. A chosen value stands. */
+  readonly onOpenChangeRequest?: PopupOpenChangeRequestHandler
+}
+
+/** Layer, placement and portal-move methods of a picker; layer work fails while no popup is attached. */
+export interface PickerPopupLayer extends ChoicePopupLayer {
+  /** Attaches or releases the popup; fields and the open state stay. `options` replaces the popup options it was made with. */
+  setPopup(elements: PickerPopupElements | null, options?: ChoicePopupOptions): void
 }
 
 /** Inline surfaces have no trigger; popup surfaces always do. */
 type PickerSurfaceElements = Omit<PickerPopupElements, 'trigger'> & { readonly trigger?: HTMLElement }
 
-type PopupOptions = PickerPositionOptions & {
-  readonly layerHost?: DOMLayerBindingOptions['layerHost']
-  readonly manageVisibility?: boolean
+type PopupOptions = PickerPopupOptions & {
   readonly disabled?: boolean
   readonly readOnly?: boolean
   readonly label?: string
@@ -34,24 +50,43 @@ type PopupOptions = PickerPositionOptions & {
   readonly inline?: boolean
 }
 
-interface PopupOwner {
-  /** Cause the owner's open-change notification reports; the popup names the input of its native listeners. */
-  readonly cause: OpenChangeCause
-  readOpen(): boolean
-  close(restoreFocus: boolean): void
-  trigger(): void
+/** Makes the host of a picker popup. A calendar that is always part of the page passes none and carries no overlay code. */
+export type PickerHostFactory = typeof createChoicePopupHost
+
+interface PickerOwner extends Omit<ChoicePopupFamily, 'disabled'> {
+  readonly createHost: PickerHostFactory | undefined
   keydown(event: KeyboardEvent): void
   click(event: MouseEvent): void
+  toggle(): void
   suspend(): void
   resume(): void
 }
 
+/** What one event of a picker does, for `PickerPopup.handle`. */
+interface PickerEventSteps {
+  /** The open state the event would lead to; undefined when it is rejected. */
+  readonly openAfter: () => boolean | undefined
+  readonly apply: () => { readonly ok: false } | { readonly ok: true; readonly commands: readonly { readonly type: string; readonly open?: boolean }[] }
+  /** Projects and publishes the accepted state. */
+  readonly project: () => void
+}
+
 interface Surface {
   readonly elements: PickerSurfaceElements
-  layer?: DOMLayerBinding
-  position?: PositionConnection
-  hidden?: HiddenBinding
+  host: AnchoredPopupHost | undefined
+  open: boolean
   bound: boolean
+}
+
+/** The open state of a picker, made before its controller, and the surface that admits it to a layer. */
+export class PickerOpenState extends ChoiceOpenState {
+  public surface: ChoiceSurfaceLink | undefined
+  /** Checks layer capacity before the state that needs the layer is accepted. */
+  public admit<State>(state: DOMTemporalResult<State>, readOpen: (state: State) => boolean): DOMTemporalResult<State> {
+    if (!state.ok) return state
+    const admitted = this.surface?.admit(readOpen(state.value))
+    return admitted === undefined || admitted.ok ? state : admitted
+  }
 }
 
 /** Owns only optional popup resources. Switching surfaces never transfers native text editing. */
@@ -60,39 +95,77 @@ export class PickerPopup {
   #active = true
   #disposed = false
   #generation = 0
-  #focusTriggerOnClose = false
+  #focusPending = false
+  #focusQueued = false
   readonly #options: PopupOptions
-  readonly #owner: PopupOwner
+  readonly #state: PickerOpenState
+  readonly #owner: PickerOwner
+  readonly #family: ChoicePopupFamily
+  // The host owns Escape for the whole popup, and an inline calendar has nothing to close.
   readonly #keydown = (event: KeyboardEvent): void => {
-    if (event.defaultPrevented || event.isComposing || (event.key === 'Escape' && (this.#options.inline === true || this.#surface?.layer?.hasEscapeInput(event)))) return
-    this.#owner.cause.run('keyboard', event.key === 'Escape' ? 'escape' : undefined, () => { this.#owner.keydown(event) })
+    if (event.defaultPrevented || event.isComposing || event.key === 'Escape') return
+    this.#state.input(event, 'keyboard', undefined, () => { this.#owner.keydown(event) })
   }
   // Keyboard activation of a button or cell reports a click without a pointer detail.
   readonly #trigger = (event: MouseEvent): void => {
-    this.#owner.cause.run(event.detail > 0 ? 'pointer' : 'keyboard', undefined, () => { this.#owner.trigger() })
+    this.#state.input(event, event.detail > 0 ? 'pointer' : 'keyboard', 'trigger', () => { this.#owner.toggle() })
   }
   readonly #click = (event: MouseEvent): void => {
-    this.#owner.cause.run(event.detail > 0 ? 'pointer' : 'keyboard', undefined, () => { this.#owner.click(event) })
+    this.#state.input(event, event.detail > 0 ? 'pointer' : 'keyboard', undefined, () => { this.#owner.click(event) })
   }
 
-  constructor(options: PopupOptions, owner: PopupOwner) {
+  constructor(options: PopupOptions, state: PickerOpenState, owner: PickerOwner) {
     this.#options = options
+    this.#state = state
     this.#owner = owner
-    this.#active = options.layerHost !== null && options.layerHost?.active !== false
+    this.#family = {
+      disabled: options.disabled === true,
+      readOpen: () => owner.readOpen(), revision: () => owner.revision(), getActive: () => owner.getActive(),
+      close: (cause) => { owner.close(cause) }, forceClose: () => { owner.forceClose() },
+    }
+    this.#active = options.layerHost?.active !== false
+    state.surface = {
+      getActive: () => this.getActive(),
+      admit: (open): Result<void> => {
+        const host = this.#surface?.host
+        host?.clearAdmission()
+        return host?.admit(open) ?? { ok: true, value: undefined }
+      },
+    }
   }
 
   get elements(): PickerSurfaceElements | null { return this.#surface?.elements ?? null }
-  getActive(): boolean { return !this.#disposed && this.#active && (this.#surface?.layer?.getActive() ?? true) }
-  getLayerOrder(): number | null { return this.#surface?.layer?.getLayerOrder() ?? null }
-  subscribe(listener: DOMLayerPresentationListener): DOMLayerPresentationSubscription {
-    return this.#surface?.layer?.subscribeLayerPresentation(listener)
-      ?? failResult('transition-rejection', 'dom.layer-inactive', 'No picker popup is attached.')
-  }
-  reparent(parent: HTMLElement | null): Result<void, DOMLayerReparentErrorCode> {
-    return this.#surface?.layer?.syncLayerParent(parent) ?? okResult(undefined)
+  getActive(): boolean { return !this.#disposed && this.#active && (this.#surface?.host?.getActive() ?? true) }
+
+  /** The methods the picker connection offers for its popup. */
+  layer(): Omit<PickerPopupLayer, 'getActive' | 'setPopup' | 'suspend' | 'resume'> { return attachedPopupLayer(() => this.#surface?.host) }
+
+  /**
+   * Applies an event, asking first when it would change the open state. A chosen value stands when that change is
+   * refused. The accepted state is projected inside the change, so that the host sees why it closed.
+   */
+  handle(event: PickerEvent, cause: PopupEventCause | undefined, { openAfter, apply, project }: PickerEventSteps): boolean {
+    const chosen = pickerCloseReason(event)
+    return this.#state.cause.run(cause?.inputMethod, cause?.reason ?? chosen, () => {
+      const run = (): boolean => {
+        const result = apply()
+        if (!result.ok) return false
+        project()
+        const { commands } = result
+        if (this.getActive() && (commands.some(command => command.type === 'open-changed' && command.open === true)
+          || calendarFocusEvent(event) && commands.some(command => command.type === 'highlight-changed'))) this.focusGrid()
+        return true
+      }
+      const { inline, disabled, readOnly } = this.#options
+      if (inline === true || disabled === true || readOnly === true
+        || (chosen === undefined && event !== 'open' && event !== 'close' && event !== 'toggle')) return run()
+      const open = openAfter()
+      return open === undefined || open === this.#owner.readOpen() ? run()
+        : this.#state.change(this.#family, open, { cause, apply: run, keepsRefused: chosen !== undefined })
+    })
   }
 
-  attach(input: PickerSurfaceElements | null): void {
+  attach(input: PickerSurfaceElements | null, options: ChoicePopupOptions = this.#options): void {
     const inline = this.#options.inline === true
     const elements = inline && input !== null ? { root: input.root, grid: input.grid } : input
     const current = this.#surface?.elements
@@ -101,95 +174,108 @@ export class PickerPopup {
     this.#detach()
     if (elements === null) return
     const { root, grid, trigger } = elements
-    const surface: Surface = { elements, bound: false }
+    const surface: Surface = { elements, host: undefined, open: this.#readOpen(), bound: false }
     this.#surface = surface
     try {
-      if (inline || trigger === undefined) {
-        grid.setAttribute('role', 'grid')
-        setInteractionAttributes(grid, this.#options)
-        if (this.#options.label !== undefined) grid.setAttribute('aria-label', this.#options.label)
-        if (this.getActive()) this.#bind(surface)
-        this.refresh()
-        return
-      }
-      if (this.#options.manageVisibility !== false) surface.hidden = createHiddenBinding(root)
-      surface.layer = createDOMLayerBinding({
-        surface: root, owner: trigger,
-        ...(this.#options.layerHost === undefined ? {} : { layerHost: this.#options.layerHost }),
-        dismissOnInteractOutside: true, dismissOnTabAway: true, readOpen: this.#owner.readOpen,
-        // Each close request decides focus return afresh, dropping one an owner refused earlier.
-        close: (reason, inputMethod) => { if (this.#surface === surface) { this.#focusTriggerOnClose = false; this.#owner.cause.runLayerClose(reason, () => { this.#owner.close(reason === 'escape') }, inputMethod) } },
-        presentation: {
-          suspend: () => {
-            if (this.#surface !== surface) return
-            this.#active = false
-            this.#generation++
-            this.#unbind(surface)
-            surface.position?.disconnect()
-            surface.hidden?.setHidden(true)
-            this.#owner.suspend()
-          },
-          resume: () => {
-            if (this.#surface !== surface) return
-            this.#active = true
-            this.#bind(surface)
-            this.#owner.resume()
-            this.refresh()
-          },
-        },
-      })
-      surface.position = createPickerPosition(root, trigger, elements.anchor === undefined
-        ? this.#options : { ...this.#options, anchor: elements.anchor })
-      root.setAttribute('role', 'dialog')
-      root.setAttribute('aria-modal', 'false')
       grid.setAttribute('role', 'grid')
-      setInteractionAttributes(trigger, this.#options, true)
       setInteractionAttributes(grid, this.#options)
       if (this.#options.label !== undefined) grid.setAttribute('aria-label', this.#options.label)
+      if (!inline && trigger !== undefined) {
+        root.setAttribute('role', 'dialog')
+        root.setAttribute('aria-modal', 'false')
+        setInteractionAttributes(trigger, this.#options, true)
+        this.#state.trigger = trigger
+        this.#connect(surface, trigger, options)
+      }
       if (this.getActive()) this.#bind(surface)
-      else surface.layer.suspend()
       this.refresh()
+      if (this.#focusPending) this.#scheduleFocus()
     } catch (error) {
-      this.#detach()
+      try { this.#detach() } catch { /* Preserve the attachment failure. */ }
       throw error
     }
   }
 
-  refresh(): void {
-    const surface = this.#surface
-    if (surface === null) return
-    const open = this.#readOpen()
-    const { root, trigger } = surface.elements, focused = root.ownerDocument?.activeElement
-    const restoreFocus = !open && this.#focusTriggerOnClose && focused != null && root.contains(focused)
-    if (!open) this.#focusTriggerOnClose = false
-    trigger?.setAttribute('aria-haspopup', 'dialog')
-    trigger?.setAttribute('aria-expanded', String(open))
-    surface.hidden?.setHidden(!this.getActive() || !open)
-    surface.layer?.sync()
-    if (this.getActive()) surface.position?.update()
-    if (restoreFocus && this.getActive()) trigger?.focus({ preventScroll: true })
+  #connect(surface: Surface, trigger: HTMLElement, options: ChoicePopupOptions): void {
+    const { root, anchor } = surface.elements
+    const host = this.#owner.createHost?.({
+      surface: root, trigger, anchor, layerHost: options.layerHost, manageVisibility: options.manageVisibility !== false,
+    }, options)
+    if (host === undefined) return
+    surface.host = host
+    host.connect({
+      ...this.#state.port(this.#family, host),
+      positioned: () => { if (this.#surface === surface) this.#focusEntry() },
+      suspend: () => {
+        if (this.#surface !== surface || !this.#active) return
+        this.#active = false
+        this.#dropFocus()
+        this.#unbind(surface)
+        this.#owner.suspend()
+      },
+      resume: () => {
+        if (this.#surface !== surface) return
+        this.#active = true
+        surface.open = this.#readOpen()
+        this.#bind(surface)
+        this.#owner.resume()
+        this.refresh()
+      },
+    })
+    if (!this.#active) host.suspend()
   }
 
-  focusGrid(): void {
-    const surface = this.#surface
+  /** Shows an accepted change of the open state, or places an open popup again after its content changed. */
+  refresh(): void {
+    const open = this.#readOpen(), surface = this.#surface
+    if (!open) this.#focusPending = false
     if (surface === null) return
-    const generation = ++this.#generation
+    const { trigger } = surface.elements, previous = surface.open
+    surface.open = open
+    trigger?.setAttribute('aria-haspopup', 'dialog')
+    trigger?.setAttribute('aria-expanded', String(open))
+    if (open !== previous) surface.host?.reconcile(previous)
+    else if (open) surface.host?.update()
+  }
+
+  /** Focuses the entry of the grid once the popup is attached and placed. */
+  focusGrid(): void {
+    this.#focusPending = true
+    this.#scheduleFocus()
+  }
+
+  #scheduleFocus(): void {
+    if (this.#focusQueued) return
+    this.#focusQueued = true
+    const generation = this.#generation
+    // Renderers project the cells of a new month within the same task.
     queueMicrotask(() => {
-      if (generation === this.#generation && this.#surface === surface && this.getActive() && this.#readOpen()) {
-        const entry = getDatePickerEntry(surface.elements.grid)
-        // An inline calendar scrolls the page like any focus; a popup reveals its entry only inside itself.
-        if (entry === null) return
-        if (this.#options.inline === true) entry.focus()
-        else focusPopupItem(entry, surface.elements.root)
-      }
+      if (generation !== this.#generation) return
+      this.#focusQueued = false
+      const elements = this.#surface?.elements
+      if (elements?.trigger !== undefined) revealControl(elements.root, elements.anchor ?? elements.trigger)
+      this.#focusEntry()
     })
   }
 
-  focusTrigger(): void {
+  #focusEntry(): void {
+    if (!this.#focusPending) return
+    if (!this.getActive() || !this.#readOpen()) { this.#focusPending = false; return }
+    if (this.#surface === null) return
+    const { root, grid } = this.#surface.elements, inline = this.#options.inline === true
+    if (!inline && !acceptsFocus(root)) return
+    const entry = getDatePickerEntry(grid)
+    if (entry === null) return
+    this.#focusPending = false
+    // An inline calendar scrolls the page like any focus; a popup reveals its entry only inside itself.
+    if (inline) entry.focus()
+    else focusPopupItem(entry, root)
+  }
+
+  #dropFocus(): void {
     this.#generation++
-    // A controlled owner applies the close later; refresh returns focus once it does.
-    if (this.#readOpen()) { this.#focusTriggerOnClose = true; return }
-    if (this.getActive()) this.elements?.trigger?.focus()
+    this.#focusQueued = false
+    this.#focusPending = false
   }
 
   #readOpen(): boolean { return this.#options.inline === true || this.#owner.readOpen() }
@@ -197,28 +283,27 @@ export class PickerPopup {
   suspend(): void {
     if (!this.#active) return
     const surface = this.#surface
-    if (surface?.layer) surface.layer.suspend()
-    else {
-      this.#active = false; this.#generation++
-      if (surface !== null) this.#unbind(surface)
-      this.#owner.suspend()
-    }
+    if (surface?.host !== undefined) { surface.host.suspend(); return }
+    this.#active = false
+    this.#dropFocus()
+    if (surface !== null) this.#unbind(surface)
+    this.#owner.suspend()
   }
 
   resume(): void {
     if (this.#active || this.#disposed) return
     const surface = this.#surface
-    if (surface?.layer) surface.layer.resume()
-    else {
-      this.#active = true
-      if (surface !== null) this.#bind(surface)
-      this.#owner.resume()
-    }
+    if (surface?.host !== undefined) { surface.host.resume(); return }
+    this.#active = true
+    if (surface !== null) this.#bind(surface)
+    this.#owner.resume()
   }
 
   disconnect(): void {
     if (this.#disposed) return
     this.#disposed = true
+    this.#dropFocus()
+    this.#state.surface = undefined
     try { this.#detach() } finally { this.#owner.suspend() }
   }
 
@@ -226,10 +311,11 @@ export class PickerPopup {
     const old = this.#surface
     if (old === null) return
     this.#surface = null
+    // A requested focus waits for the next surface of a popup that stays open.
     this.#generation++
+    this.#focusQueued = false
     this.#unbind(old)
-    try { old.layer?.disconnect() }
-    finally { try { old.position?.disconnect() } finally { old.hidden?.disconnect() } }
+    old.host?.disconnect()
   }
 
   #bind(surface: Surface): void {
@@ -263,7 +349,7 @@ export function pickerSurfaceElements(options: Partial<PickerPopupElements> & { 
   return options.inline !== true ? pickerPopupElements(options) : root === undefined || grid === undefined ? null : { root, grid }
 }
 
-export function calendarFocusEvent(event: string | { readonly type: string }): boolean {
+function calendarFocusEvent(event: PickerEvent): boolean {
   if (typeof event !== 'string') {
     return event.type === 'select' || event.type === 'select-date' || event.type === 'select-month'
       || event.type === 'select-year' || event.type === 'navigate-period'

@@ -24,8 +24,8 @@ export interface ChoicePopupLayer extends AnchoredPopupLayer {
   completeMove(restoreFocus?: boolean): void
 }
 
-/** The options of a choice list line up with the start of its control unless told otherwise. */
-function aligned<Options extends { readonly align?: PopupPositionOptions['align'] }>(options: Options): Options {
+/** The popup of a field lines up with the start of its control unless told otherwise. */
+export function aligned<Options extends { readonly align?: PopupPositionOptions['align'] }>(options: Options): Options {
   return options.align === undefined ? { ...options, align: 'start' } : options
 }
 

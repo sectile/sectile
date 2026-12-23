@@ -125,10 +125,10 @@ test('a time range picker renders both formatted lists when open', async () => {
   const html = await renderToString(createSSRApp({
     render: () => h(UITemporalProvider, { inputFormats }, () => [
       pickerExample('time-range-picker', UITimeRangeField, {
-        defaultValue: { start, end: minutes }, precision: 'minute', picker: true, defaultOpen: true,
+        defaultValue: { start, end: minutes }, precision: 'minute', picker: true, portal: false, defaultOpen: true,
         startLabel: 'Opening', endLabel: 'Closing',
       }),
-      pickerExample('closed-time-range-picker', UITimeRangeField, { picker: true }),
+      pickerExample('closed-time-range-picker', UITimeRangeField, { picker: true, portal: false }),
     ]),
   }))
 
@@ -191,8 +191,8 @@ test('explicit date-time formats reach both date-time pickers even with a 24-hou
     render: () => h(UITemporalProvider, {
       formatting: { locale: 'ko-KR', timeZone: 'Asia/Seoul' }, inputFormats: { time: { hourCycle: 'h23' } }, referenceDate: date,
     }, () => [
-      pickerExample('explicit-open-date-time', UIDateTimeField, { defaultValue: end, format, picker: true, defaultOpen: true }),
-      pickerExample('explicit-open-date-time-range', UIDateTimeRangeField, { defaultValue: { start, end }, format, picker: true, defaultOpen: true }),
+      pickerExample('explicit-open-date-time', UIDateTimeField, { defaultValue: end, format, picker: true, portal: false, defaultOpen: true }),
+      pickerExample('explicit-open-date-time-range', UIDateTimeRangeField, { defaultValue: { start, end }, format, picker: true, portal: false, defaultOpen: true }),
     ]),
   }))
   assert.equal((html.match(/<[^>]+(?=[^>]*role="listbox")(?=[^>]*aria-label="오전 \/ 오후")[^>]*>/g) ?? []).length, 3)

@@ -669,7 +669,7 @@ test('readonly pickers keep the committed value without opening their selection 
 test('calendar cells distinguish dates across month boundaries using localized names', async () => {
   const provider = { formatting: { locale: 'en-US' } }
   for (const [component, defaultValue] of [[UICalendar, date], [UIRangeCalendar, dates], [UIDateField, date]]) {
-    const html = await render(UITemporalProvider, provider, () => h(component, { defaultValue, defaultOpen: true, ...(component === UIDateField ? { picker: true } : {}) }))
+    const html = await render(UITemporalProvider, provider, () => h(component, { defaultValue, defaultOpen: true, ...(component === UIDateField ? { picker: true, portal: false } : {}) }))
     assert.match(html, /aria-label="Saturday, August 1, 2026"/)
     assert.match(html, /aria-label="Tuesday, September 1, 2026"/)
   }
@@ -730,18 +730,19 @@ test('calendar and picker roots provide interactive parts without a default slot
   ]
   for (const [component, defaultValue, granularity] of calendars) {
     const inline = component === UICalendar || component === UIRangeCalendar
-    const html = await render(component, { defaultValue, defaultOpen: true, label: '예약', ...(!inline ? { picker: true, granularity } : {}) })
+    const html = await render(component, { defaultValue, defaultOpen: true, label: '예약', ...(!inline ? { picker: true, portal: false, granularity } : {}) })
     assert.match(html, /role="grid"/)
     assert.match(html, /role="gridcell"/)
   }
   // The en-US default uses a 12-hour clock, so each time has hour, minute and AM/PM lists.
-  const emptyRange = await render(UIDateTimeRangeField, { picker: true, defaultOpen: true })
+  const emptyRange = await render(UIDateTimeRangeField, { picker: true, portal: false, defaultOpen: true })
   assert.equal([...emptyRange.matchAll(/role="listbox"/g)].length, 6)
-  const appointment = await render(UIDateTimeField, { picker: true, defaultValue: dateTime, defaultOpen: true })
+  const appointment = await render(UIDateTimeField, { picker: true, portal: false, defaultValue: dateTime, defaultOpen: true })
   assert.equal([...appointment.matchAll(/role="listbox"/g)].length, 3)
-  const dateOnlyPopup = await render(UIDateTimeField, { picker: true, defaultValue: dateTime, defaultOpen: true, timeChoices: false })
+  const dateOnlyPopup = await render(UIDateTimeField, { picker: true, portal: false, defaultValue: dateTime, defaultOpen: true, timeChoices: false })
+  assert.match(dateOnlyPopup, /role="grid"/)
   assert.doesNotMatch(dateOnlyPopup, /role="listbox"/)
-  const clock = await render(UITimeField, { picker: true, defaultValue: time, defaultOpen: true })
+  const clock = await render(UITimeField, { picker: true, portal: false, defaultValue: time, defaultOpen: true })
   assert.match(clock, /aria-haspopup="dialog"/)
   assert.match(clock, /role="listbox"/)
 })
@@ -768,14 +769,14 @@ test('month and year fields display localized values while keeping their editabl
 test('alternate date-time input layouts keep the calendar, time options and named inputs', async () => {
   const formatting = { locale: 'ko-KR-u-hc-h23' }
   const single = await render(UITemporalProvider, { formatting }, () => h(UIDateTimeField, {
-    modelValue: dateTime, inputLayout: 'combined', picker: true, open: true, name: 'appointment',
+    modelValue: dateTime, inputLayout: 'combined', picker: true, portal: false, open: true, name: 'appointment',
   }))
   assert.match(single, /<input[^>]+name="appointment"[^>]+value="[^"]*09:30"/)
   assert.equal([...single.matchAll(/<input\b[^>]*type="text"/g)].length, 1)
   assert.equal([...single.matchAll(/role="listbox"/g)].length, 2)
 
   const range = await render(UITemporalProvider, { formatting }, () => h(UIDateTimeRangeField, {
-    modelValue: period, inputLayout: 'split', picker: true, open: true, name: 'booking',
+    modelValue: period, inputLayout: 'split', picker: true, portal: false, open: true, name: 'booking',
   }))
   const localizedDate = new Intl.DateTimeFormat(formatting.locale, {
     calendar: 'gregory', timeZone: 'UTC', year: 'numeric', month: '2-digit', day: '2-digit',

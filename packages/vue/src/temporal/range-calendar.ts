@@ -13,8 +13,6 @@ export interface RangeCalendarRootProps extends PickerPartProps {
   readonly highlightedValue?: DateValue
   readonly defaultHighlightedValue?: DateValue; readonly referenceDate?: DateValue
   readonly defaultView?: PickerRootSlotProps['viewMode']
-  readonly open?: boolean
-  readonly defaultOpen?: boolean
   readonly disabled?: boolean
   readonly?: boolean
   readonly required?: boolean
@@ -24,14 +22,11 @@ export interface RangeCalendarRootProps extends PickerPartProps {
 
 export const RangeCalendarRoot = /* @__PURE__ */ createPickerRoot(rangeCalendarCapability, 'SectileRangeCalendarRoot', {
   scope: 'range-calendar',
-  defaultOpen: true,
   defaultView: 'month',
-  inline: true,
 })
 export type RangeCalendarRootSlotProps = RangePickerRootSlotProps<DateRange | null>
 export type RangeCalendarContentSlotProps = RangePickerContentSlotProps<DateRange | null>
 export type RangeCalendarValueChangeHandler = NonNullable<InstanceType<typeof RangeCalendarRoot>['$props']['onUpdate:modelValue']>
-export type RangeCalendarOpenChangeHandler = NonNullable<InstanceType<typeof RangeCalendarRoot>['$props']['onUpdate:open']>
 export type RangeCalendarHighlightedValueChangeHandler = NonNullable<InstanceType<typeof RangeCalendarRoot>['$props']['onUpdate:highlightedValue']>
 export const RangeCalendarContent = PickerContent as unknown as PickerContentPartComponent<'date-range'>
 export const RangeCalendarGrid = PickerGrid as unknown as PickerRootPartComponent<'date-range'>

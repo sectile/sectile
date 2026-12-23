@@ -24,7 +24,6 @@ export interface PositionOptions {
   /** Overrides cross-axis shifting inherited from avoidCollisions. */
   readonly shift?: boolean
   readonly arrowPadding?: number
-  readonly hideWhenDetached?: boolean
   readonly strategy?: PositionStrategy
   readonly tracking?: PositionTracking
 }
