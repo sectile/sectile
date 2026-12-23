@@ -42,7 +42,7 @@ export const docsTopics = {
   overlayAsync: {
     path: '/design-system/overlay-async',
     title: '비동기 작업으로 오버레이 열고 닫기',
-    description: '데이터를 준비한 뒤 대화상자, 드로어, 시트, 팝오버를 열고, 저장 같은 작업을 마친 뒤 닫습니다.',
+    description: '데이터가 준비되면 창을 열고, 저장이 끝나면 닫습니다.',
     relatedApi: ['useOverlay', 'OverlayController', 'OverlayOptions', 'OverlayOpenOutcome', 'OverlayCloseOutcome', 'OverlayMessages', 'OverlayFeedbackState'],
   },
 } as const

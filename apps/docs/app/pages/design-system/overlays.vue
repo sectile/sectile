@@ -1,3 +1,23 @@
+<script setup lang="ts">
+const responsivePanel = `<script setup lang="ts">
+import { ref } from 'vue'
+
+const props = defineProps<{ wide: boolean }>()
+const filters = ref({ status: 'open' })
+<\/script>
+
+<template>
+  <aside v-if="props.wide" aria-label="필터">
+    <OrderFilters v-model="filters" />
+  </aside>
+  <UIDrawer v-else trigger-label="필터" title="필터">
+    <template #body>
+      <OrderFilters v-model="filters" />
+    </template>
+  </UIDrawer>
+</template>`
+</script>
+
 <template>
   <div class="internal-guide">
     <section aria-labelledby="refuse-closing">
@@ -29,6 +49,12 @@
         <li>컴포넌트 CSS의 <code>@media</code>에 정해진 너비는 <code>screens</code>를 따르지 않습니다.</li>
       </ul>
       <p><UIAnchor to="/components/popover#popover-sheet">팝오버 예제</UIAnchor>에서 넓은 화면과 좁은 화면의 모양을 비교할 수 있습니다.</p>
+    </section>
+
+    <section aria-labelledby="panel-in-page">
+      <h2 id="panel-in-page" data-internal-heading tabindex="-1">넓은 화면에서는 본문에, 좁은 화면에서는 드로어에 두기</h2>
+      <p>항상 보이는 패널은 <code>aside</code>로 만들고, 상태를 부모에 두어 두 곳에서 같은 내용을 표시합니다. 전환할 때 내용은 다시 만들어집니다.</p>
+      <InternalCodeBlock class="internal-guide__code" filename="FilterPanel.vue" :code="responsivePanel" />
     </section>
 
     <section aria-labelledby="anchor-hidden">
