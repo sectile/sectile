@@ -6,7 +6,10 @@ import {
 } from './picker.js'
 import { pickerPopup } from './internal/picker-popup.js'
 import { weekRangePickerCapability } from './capabilities/week-range-picker.capability.js'
-import type { PickerContentPartComponent, RangePickerContentSlotProps, RangePickerRootSlotProps } from './picker.js'
+import {
+  PickerClose, PickerHandle, PickerOverlay, type PickerContentPartComponent, type RangePickerContentSlotProps, type RangePickerRootSlotProps,
+} from './picker.js'
+import type { SheetRootSlotProps } from './picker.js'
 
 export interface WeekRangePickerRootProps extends PickerPartProps, PickerPopupRootProps {
   /** The first days of the first and the last selected week; the last week is included whole. */
@@ -19,7 +22,7 @@ export interface WeekRangePickerRootProps extends PickerPartProps, PickerPopupRo
 export const WeekRangePickerRoot = /* @__PURE__ */ createPickerRoot(weekRangePickerCapability, 'SectileWeekRangePickerRoot', { scope: 'week-range-picker', defaultView: 'month', popup: pickerPopup, weekSelection: true })
 export interface WeekRangePickerRootExpose extends PickerRootExpose {}
 export type WeekRangePickerOpenChangeRequestHandler = PickerOpenChangeRequestHandler
-export type WeekRangePickerRootSlotProps = RangePickerRootSlotProps<DateRange | null>
+export type WeekRangePickerRootSlotProps = RangePickerRootSlotProps<DateRange | null> & SheetRootSlotProps
 export type WeekRangePickerContentSlotProps = RangePickerContentSlotProps<DateRange | null>
 export type WeekRangePickerValueChangeHandler = NonNullable<InstanceType<typeof WeekRangePickerRoot>['$props']['onUpdate:modelValue']>
 export type WeekRangePickerOpenChangeHandler = NonNullable<InstanceType<typeof WeekRangePickerRoot>['$props']['onUpdate:open']>
@@ -27,6 +30,9 @@ export type WeekRangePickerHighlightedValueChangeHandler = NonNullable<InstanceT
 export const WeekRangePickerTrigger = PickerTrigger as unknown as PickerRootPartComponent<'date-range'>
 export const WeekRangePickerAnchor = PickerAnchor as unknown as PickerRootPartComponent<'date-range'>
 export const WeekRangePickerPortal = PickerPortal
+export const WeekRangePickerOverlay = PickerOverlay
+export const WeekRangePickerHandle = PickerHandle
+export const WeekRangePickerClose = PickerClose
 export const WeekRangePickerContent = PickerContent as unknown as PickerContentPartComponent<'date-range'>
 export const WeekRangePickerGrid = PickerGrid as unknown as PickerRootPartComponent<'date-range'>
 export const WeekRangePickerCell = PickerCell

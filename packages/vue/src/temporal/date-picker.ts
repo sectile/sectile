@@ -6,7 +6,8 @@ import {
 } from './picker.js'
 import { pickerPopup } from './internal/picker-popup.js'
 import { datePickerCapability } from './capabilities/date-picker.capability.js'
-import type { PickerContentPartComponent, PickerContentSlotProps } from './picker.js'
+import { PickerClose, PickerHandle, PickerOverlay, type PickerContentPartComponent, type PickerContentSlotProps } from './picker.js'
+import type { SheetRootSlotProps } from './picker.js'
 
 export interface DatePickerRootProps extends PickerPartProps, PickerPopupRootProps {
   readonly format?: DateFieldFormat
@@ -19,7 +20,7 @@ export interface DatePickerRootProps extends PickerPartProps, PickerPopupRootPro
 export const DatePickerRoot = /* @__PURE__ */ createPickerRoot(datePickerCapability, 'SectileDatePickerRoot', { dateFormat: true, popup: pickerPopup })
 export interface DatePickerRootExpose extends PickerRootExpose {}
 export type DatePickerOpenChangeRequestHandler = PickerOpenChangeRequestHandler
-export type DatePickerRootSlotProps = PickerRootSlotProps<DateValue | null>
+export type DatePickerRootSlotProps = PickerRootSlotProps<DateValue | null> & SheetRootSlotProps
 export type DatePickerContentSlotProps = PickerContentSlotProps<DateValue | null>
 export type DatePickerValueChangeHandler = NonNullable<InstanceType<typeof DatePickerRoot>['$props']['onUpdate:modelValue']>
 export type DatePickerOpenChangeHandler = NonNullable<InstanceType<typeof DatePickerRoot>['$props']['onUpdate:open']>
@@ -27,6 +28,9 @@ export type DatePickerHighlightedValueChangeHandler = NonNullable<InstanceType<t
 export const DatePickerTrigger = PickerTrigger as unknown as PickerRootPartComponent<'date'>
 export const DatePickerAnchor = PickerAnchor as unknown as PickerRootPartComponent<'date'>
 export const DatePickerPortal = PickerPortal
+export const DatePickerOverlay = PickerOverlay
+export const DatePickerHandle = PickerHandle
+export const DatePickerClose = PickerClose
 export const DatePickerContent = PickerContent as unknown as PickerContentPartComponent<'date'>
 export const DatePickerGrid = PickerGrid as unknown as PickerRootPartComponent<'date'>
 export const DatePickerCell = PickerCell

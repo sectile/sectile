@@ -4,6 +4,7 @@ import type { SelectOpenIntent } from '@sectile/dom/select'
 import type { LayerCloseReason, PopupEventCause, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler } from '@sectile/dom/dialog'
 import { okResult, type Result } from '@sectile/core/result'
 import type { AnchoredPopupRootProps } from '../internal/position-options.js'
+import { createSheet } from './sheet.js'
 import {
   useOverlayRoot, type OverlayRoot, type OverlayRootEmit, type OverlayRootProps, type PopupConnection, type PopupFactoryOptions,
 } from './overlay-root.js'
@@ -27,7 +28,8 @@ export const choicePopupEmits = {
   afterClose: (): boolean => true,
 }
 
-interface ChoiceConnection extends Omit<PopupConnection, 'getSnapshot' | 'syncControlledValue' | 'handleEvent'> {
+interface ChoiceConnection extends Omit<PopupConnection, 'getSnapshot' | 'syncControlledValue' | 'handleEvent' | 'syncPlacement'>,
+  Required<Pick<PopupConnection, 'syncPlacement'>> {
   getSnapshot(): { readonly revision: number; readonly state: { readonly open: boolean } }
   handleEvent(event: 'open' | 'close' | 'toggle', cause?: PopupEventCause): boolean
   handleKey(key: string): boolean
@@ -101,6 +103,7 @@ export function useChoicePopup<Connection extends ChoiceConnection>(
       syncLayerParent: (parent) => connection.syncLayerParent(parent),
       syncDismissal: (dismissal) => connection.syncDismissal(dismissal),
       syncPosition: (position) => { connection.syncPosition?.(position) },
+      syncPlacement: (placement, options) => connection.syncPlacement(placement, options),
       syncControlledValue: (open) => {
         const result = family.syncOpen(connection, open)
         return result.ok ? okResult(undefined) : result
@@ -113,7 +116,7 @@ export function useChoicePopup<Connection extends ChoiceConnection>(
     }
   }
   const overlay = useOverlayRoot({
-    scope: family.scope, triggerMode: 'click', positioned: true, list: family.list === true, disabled: family.disabled, create,
+    scope: family.scope, triggerMode: 'click', positioned: true, list: family.list === true, disabled: family.disabled, sheet: createSheet, create,
   }, props, emit)
   const { open, active, disabled, deactivateTrigger } = overlay.context
   // A caller may still hold the trigger of a released root.

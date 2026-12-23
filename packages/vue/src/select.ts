@@ -8,6 +8,9 @@ import { Primitive, type PrimitiveAs } from './primitive.js'
 import { anchoredPopupProps } from './internal/position-options.js'
 import { overlayTriggerAttributes, useOverlayContent, type OverlayContext, type OverlayRootEmit } from './overlay/overlay-root.js'
 import { choicePopupEmits, useChoicePopup, type ChoicePopupOpenChangeRequestHandler, type ChoicePopupRootExpose, type ChoicePopupRootProps } from './overlay/popup-choice.js'
+import { swipeToDismiss } from '@sectile/dom/placement'
+import { sheetProps, type SheetRootProps, type SheetRootSlotProps } from './overlay/sheet.js'
+import { createClosePart, createHandlePart, createOverlayPart } from './overlay/surface-parts.js'
 import { useNextTickTask } from './internal/scheduled-task.js'
 import { visuallyHiddenInputStyle } from './input/native-input.js'
 import {
@@ -27,7 +30,7 @@ import { captureCollectionSlot, projectActiveItem, reconcileCollectionState } fr
 import { useControlledStateInvariant } from './internal/controlled-state.js'
 export type { LayerCloseReason, PopupOpenChangeRequestDetails } from '@sectile/dom/dialog'
 
-export interface SelectRootProps extends ChoicePopupRootProps {
+export interface SelectRootProps extends ChoicePopupRootProps, SheetRootProps {
   readonly items: readonly string[]
   readonly modelValue?: string | null
   readonly defaultValue?: string | null
@@ -51,7 +54,7 @@ export interface SelectRootExpose extends ChoicePopupRootExpose {}
 export type SelectOpenChangeRequestHandler = ChoicePopupOpenChangeRequestHandler
 
 export type SelectTextValueResolver = NonNullable<SelectRootProps['textValue']>
-export interface SelectRootSlotProps { readonly value: string | null; readonly highlightedValue: string | null; readonly open: boolean; readonly disabled: boolean; readonly: boolean }
+export interface SelectRootSlotProps extends SheetRootSlotProps { readonly value: string | null; readonly highlightedValue: string | null; readonly open: boolean; readonly disabled: boolean; readonly: boolean }
 export interface SelectItemProps { readonly value: string; readonly disabled?: boolean; readonly as?: PrimitiveAs; readonly asChild?: boolean }
 export interface SelectItemSlotProps { readonly value: string; readonly selected: boolean; readonly highlighted: boolean; readonly disabled: boolean }
 export interface SelectPartProps { readonly as?: PrimitiveAs; readonly asChild?: boolean }
@@ -94,7 +97,7 @@ const SelectRootImplementation = /* @__PURE__ */ defineComponent({
     renderedItems: { type: Array as PropType<readonly string[] | undefined>, default: undefined },
     textValue: { type: Function as PropType<SelectTextValueResolver>, default: undefined },
     typeaheadTimeoutMs: { type: Number, default: 700 },
-    ...anchoredPopupProps,
+    ...anchoredPopupProps, ...sheetProps,
     unmountOnExit: { type: Boolean, default: false },
     policies: { type: Object as PropType<SelectPolicies<string>>, default: undefined },
     as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }, asChild: { type: Boolean, default: false },
@@ -180,7 +183,7 @@ const SelectRootImplementation = /* @__PURE__ */ defineComponent({
     const itemID = (value: string): string => `${overlay.listID}-item-${stableIDElementToken(value)}`
     const state = computed<SelectRootSlotProps>(() => Object.freeze({
       value: props.modelValue !== undefined ? props.modelValue : localValue.value,
-      highlightedValue: highlighted.value, open: open.value,
+      highlightedValue: highlighted.value, open: open.value, sheet: overlay.sheet.value,
       disabled: flags.value.disabled, readonly: flags.value.readonly,
     }))
     const slot = captureCollectionSlot(() => state.value)
@@ -420,6 +423,13 @@ export const SelectPortal = defineComponent({
   },
   setup(props, { slots }) { useRoot('SelectPortal'); return (): VNodeChild => h(HostPortal as Component, props, slots) },
 })
+
+const useOverlay = (part: string): OverlayContext => useRoot(part).overlay
+/** The backdrop of the list while it is a sheet; otherwise it renders nothing. */
+export const SelectOverlay = /* @__PURE__ */ createOverlayPart('SectileSelectOverlay', useOverlay, true)
+/** The grip of the list while it is a sheet. While it is mounted, swiping that sheet down closes it. */
+export const SelectHandle = /* @__PURE__ */ createHandlePart('SectileSelectHandle', useOverlay, swipeToDismiss)
+export const SelectClose = /* @__PURE__ */ createClosePart('SectileSelectClose', useOverlay)
 
 function useRoot(part: string): RootContext { const root = inject<RootContext>(rootKey); if (root === undefined) throw new TypeError(`${part} must be used inside SelectRoot.`); return root }
 function useItem(part: string): ItemContext { const item = inject<ItemContext>(itemKey); if (item === undefined) throw new TypeError(`${part} must be used inside SelectItem.`); return item }

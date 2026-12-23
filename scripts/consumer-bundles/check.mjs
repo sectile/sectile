@@ -126,6 +126,22 @@ export function validateGranularClosures(results) {
         `${result.bundler}:${result.id}: retained an edge placement or its gesture`,
       )
     }
+    const edge = result.modules.filter((path) => /^@sectile\/dom\/dist\/(?:placement|overlay\/host\/edge-(?:placement|switch))\.js$/u.test(path))
+    const gesture = result.modules.filter((path) => /^@sectile\/dom\/dist\/overlay\/(?:surface-swipe|swipe-gesture)\.js$/u.test(path))
+    if (/^vue:\.\/(?:tooltip|combobox|tree-select):named$/u.test(result.id)) {
+      // These never become a sheet.
+      assert.deepEqual([...edge, ...gesture], [], `${result.bundler}:${result.id}: retained an edge placement or its gesture`)
+      assert.ok(
+        !result.modules.some((path) => path.endsWith('@sectile/vue/dist/overlay/sheet.js')),
+        `${result.bundler}:${result.id}: retained the sheet of a switching overlay`,
+      )
+    }
+    const switching = /^vue:\.\/(?:popover|dialog|menu-button|context-menu|select|cascade-select|temporal\/(?:date|time)-picker):named(?<handle>:\w+\+\w+Handle)?$/u.exec(result.id)
+    if (switching !== null) {
+      // The Handle, not the root, brings the swipe.
+      if (switching.groups.handle === undefined) assert.deepEqual(gesture, [], `${result.bundler}:${result.id}: a sheet without a Handle retained the gesture`)
+      else assert.equal(gesture.length, 2, `${result.bundler}:${result.id}: the Handle did not bring the gesture`)
+    }
     if (result.id.startsWith('vue:') && result.id.endsWith(':named') && result.id !== 'vue:./drawer:named') {
       assert.ok(
         !result.modules.some((path) => path.endsWith('@sectile/vue/dist/overlay/inline-presentation.js')),

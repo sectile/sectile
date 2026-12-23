@@ -6,7 +6,10 @@ import {
 } from './picker.js'
 import { pickerPopup } from './internal/picker-popup.js'
 import { dateRangePickerCapability } from './capabilities/date-range-picker.capability.js'
-import type { PickerContentPartComponent, RangePickerContentSlotProps, RangePickerRootSlotProps } from './picker.js'
+import {
+  PickerClose, PickerHandle, PickerOverlay, type PickerContentPartComponent, type RangePickerContentSlotProps, type RangePickerRootSlotProps,
+} from './picker.js'
+import type { SheetRootSlotProps } from './picker.js'
 
 export interface DateRangePickerRootProps extends PickerPartProps, PickerPopupRootProps {
   readonly format?: DateFieldFormat
@@ -19,7 +22,7 @@ export interface DateRangePickerRootProps extends PickerPartProps, PickerPopupRo
 export const DateRangePickerRoot = /* @__PURE__ */ createPickerRoot(dateRangePickerCapability, 'SectileDateRangePickerRoot', { dateFormat: true, popup: pickerPopup })
 export interface DateRangePickerRootExpose extends PickerRootExpose {}
 export type DateRangePickerOpenChangeRequestHandler = PickerOpenChangeRequestHandler
-export type DateRangePickerRootSlotProps = RangePickerRootSlotProps<DateRange | null>
+export type DateRangePickerRootSlotProps = RangePickerRootSlotProps<DateRange | null> & SheetRootSlotProps
 export type DateRangePickerContentSlotProps = RangePickerContentSlotProps<DateRange | null>
 export type DateRangePickerValueChangeHandler = NonNullable<InstanceType<typeof DateRangePickerRoot>['$props']['onUpdate:modelValue']>
 export type DateRangePickerOpenChangeHandler = NonNullable<InstanceType<typeof DateRangePickerRoot>['$props']['onUpdate:open']>
@@ -27,6 +30,9 @@ export type DateRangePickerHighlightedValueChangeHandler = NonNullable<InstanceT
 export const DateRangePickerTrigger = PickerTrigger as unknown as PickerRootPartComponent<'date-range'>
 export const DateRangePickerAnchor = PickerAnchor as unknown as PickerRootPartComponent<'date-range'>
 export const DateRangePickerPortal = PickerPortal
+export const DateRangePickerOverlay = PickerOverlay
+export const DateRangePickerHandle = PickerHandle
+export const DateRangePickerClose = PickerClose
 export const DateRangePickerContent = PickerContent as unknown as PickerContentPartComponent<'date-range'>
 export const DateRangePickerGrid = PickerGrid as unknown as PickerRootPartComponent<'date-range'>
 export const DateRangePickerCell = PickerCell

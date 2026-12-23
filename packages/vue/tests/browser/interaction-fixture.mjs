@@ -39,6 +39,11 @@ import { createDateTimeFieldFormat } from '@sectile/temporal/date-time-field'
 import { DateRangeFieldRoot, DateRangeFieldStartInput, DateRangeFieldEndInput } from '@sectile/vue/temporal/date-range-field'
 import { TimeRangeFieldRoot, TimeRangeFieldStartInput, TimeRangeFieldEndInput } from '@sectile/vue/temporal/time-range-field'
 import { DatePickerRoot, DatePickerInput, DatePickerTrigger, DatePickerContent, DatePickerGrid, DatePickerCell } from '@sectile/vue/temporal/date-picker'
+import * as popoverModule from '@sectile/vue/popover'
+import * as dialogModule from '@sectile/vue/dialog'
+import * as selectModule from '@sectile/vue/select'
+import * as menuButtonModule from '@sectile/vue/menu-button'
+import * as datePickerModule from '@sectile/vue/temporal/date-picker'
 import { TreeGridRoot, TreeGridRow, TreeGridCell, TreeGridEditor } from '@sectile/vue/tree-grid'
 import { useDataGrid, createDataGridComponents } from '@sectile/vue/data-grid'
 import { useDataTreeGrid, createDataTreeGridComponents } from '@sectile/vue/data-tree-grid'
@@ -53,7 +58,7 @@ const host = document.querySelector('#probe')
 const style = document.createElement('style')
 style.textContent = '[data-probe-panel]{opacity:1;transition:opacity 600ms linear}[data-probe-panel][data-state=closed]{opacity:0}'
 document.head.append(style)
-let app, media, topLayerHostState, topLayerToastState, placementState
+let app, media, topLayerHostState, topLayerToastState, placementState, vueSheetState
 const settle = async () => { await nextTick(); await nextTick() }
 const reset = () => { media?.disconnect(); media = undefined; app?.unmount(); app = undefined; host.replaceChildren(); composing.clear() }
 const events = [], writes = [], valueWrites = [], nativeMutations = []
@@ -447,6 +452,72 @@ window.sectileProbe = {
       scrollTop: state.scroller.scrollTop, inert: state.page.closest('[inert]') !== null, childInert: state.child.closest('[inert]') !== null,
       locked: getComputedStyle(document.body).overflow === 'hidden', guards: document.querySelectorAll('[data-sectile-focus-guard]').length,
       moved: state.root.parentNode !== state.parent, events: [...state.events],
+    }
+  },
+  // The `sheet` prop of a Vue root: `stage` mounts it closed, changes the value, or reads what a user could have lost.
+  async vueSheet(stage, { kind, handle } = {}) {
+    const frames = async (count = 3) => { for (let index = 0; index < count; index++) await new Promise(requestAnimationFrame) }
+    if (stage === 'mount') {
+      reset()
+      const item = { id: 'first', parentID: null }
+      const filler = [h('div', { 'data-sheet-scroller': '', style: 'height:60px;overflow:auto' }, h('div', { style: 'height:400px' })), h('input', { id: 'sheet-input' })]
+      const families = {
+        popover: { module: popoverModule, name: 'Popover', props: { side: 'right', label: 'Filter' }, body: () => filler },
+        dialog: { module: dialogModule, name: 'Dialog', props: { modal: false, label: 'Filter' }, body: () => filler },
+        select: { module: selectModule, name: 'Select', props: { items: ['first', 'last'], side: 'right' }, body: () => h(SelectViewport, {}, { default: () => ['first', 'last'].map(value => h(SelectItem, { value, id: `sheet-${value}` }, { default: () => value })) }) },
+        'menu-button': { module: menuButtonModule, name: 'MenuButton', props: { items: [item], side: 'right' }, body: () => h(MenuButtonList, {}, { default: () => h(menuButtonModule.MenuItem,{ value: 'first' }, { default: () => 'First' }) }) },
+        'date-picker': { module: datePickerModule, name: 'DatePicker', props: { label: 'Date', side: 'right', defaultValue: { year: 2026, month: 8, day: 22 } }, body: () => [...filler, h(DatePickerGrid)] },
+      }
+      const { module, name, props, body } = families[kind]
+      const part = suffix => module[`${name}${suffix}`]
+      const sheet = ref(false), log = [], sheetStyle = document.createElement('style')
+      sheetStyle.textContent = '[data-probe-sheet]{width:200px;background:#fff}[data-probe-sheet][data-placement=edge]{position:fixed;inset:auto 0 0;width:auto;margin:0}'
+      document.head.append(sheetStyle)
+      app = createApp({ render: () => h(part('Root'), {
+        ...props, sheet: sheet.value,
+        onOpenChangeRequest: details => { log.push(`request:${details.open}:${details.open ? '' : details.reason}`) }, 'onUpdate:open': open => { log.push(`update:${open}`) },
+      }, { default: slot => { vueSheetState.slot = slot.sheet; return [
+        kind === 'date-picker' ? h(DatePickerInput) : null, h(part('Trigger'), { 'data-sheet-trigger': '', style: 'margin:80px' }, { default: () => 'Open' }),
+        h(part('Portal'), {}, { default: () => [h(part('Overlay'), { style: 'position:fixed;inset:0' }), h(part('Content'), { 'data-probe-sheet': '' }, { default: () => [
+          handle ? h(part('Handle'), { id: 'sheet-handle', style: 'height:24px;touch-action:none' }) : null, body(),
+        ] })] }),
+      ] } }) })
+      vueSheetState = { sheet, log, style: sheetStyle, slot: undefined, painted: [] }
+      app.mount(host)
+      await frames()
+    }
+    const state = vueSheetState, content = document.querySelector('[data-probe-sheet]')
+    if (stage === 'open-as-sheet') {
+      document.querySelector('[data-sheet-trigger]').click()
+      state.sheet.value = true
+      for (let index = 0; index < 4; index++) {
+        await new Promise(requestAnimationFrame)
+        const shown = document.querySelector('[data-probe-sheet]'), box = shown.getBoundingClientRect()
+        if (box.height > 0 && getComputedStyle(shown).visibility !== 'hidden') state.painted.push([shown.dataset.placement, Math.round(box.bottom) === innerHeight, Math.round(box.width) === document.documentElement.clientWidth])
+      }
+      return state.painted
+    }
+    if (stage === 'touch') {
+      const input = document.querySelector('#sheet-input'), scroller = document.querySelector('[data-sheet-scroller]')
+      if (input !== null) { input.value = 'draft text'; input.focus(); input.setSelectionRange(2, 5); scroller.scrollTop = 140 }
+      state.focus = document.activeElement
+      state.content = content
+      state.log.length = 0
+      return state.content.contains(state.focus)
+    }
+    if (stage === 'sheet' || stage === 'base') { state.sheet.value = stage === 'sheet'; await frames() }
+    if (stage === 'cleanup') {
+      reset()
+      state.style.remove()
+      vueSheetState = undefined
+      return { guards: document.querySelectorAll('[data-sectile-focus-guard]').length, overflow: document.body.style.overflow, inert: document.querySelectorAll('[inert]').length }
+    }
+    const input = document.querySelector('#sheet-input'), box = content?.getBoundingClientRect(), trigger = document.querySelector('[data-sheet-trigger]').getBoundingClientRect()
+    return {
+      placement: content?.dataset.placement, state: content?.dataset.state, slot: state.slot, same: content === state.content, focused: document.activeElement === state.focus,
+      kept: input === null ? null : [input.value, input.selectionStart, input.selectionEnd, document.querySelector('[data-sheet-scroller]').scrollTop],
+      backdrop: document.querySelector('[data-part=overlay]') !== null, locked: getComputedStyle(document.body).overflow === 'hidden', outsideInert: host.closest('[inert]') !== null,
+      atBottom: Math.round(box?.bottom ?? 0) === innerHeight, beside: (box?.left ?? 0) >= trigger.right - 1, log: [...state.log],
     }
   },
   // A toast viewport stays above top-layer hosted layers without losing focus or hover.

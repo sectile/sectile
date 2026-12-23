@@ -55,9 +55,9 @@ export function deriveFixtures(fragments) {
           pair: mode === 'root-named' ? `${fragment.package}:${surface.subpath}:named` : null,
         }))
       }
-      for (const exportName of surface.namedExports ?? []) {
+      for (const exportName of [...surface.namedExports ?? [], ...surface.namedGroups ?? []]) {
         fixtures.push(Object.freeze({
-          id: `${fragment.package}:${surface.subpath}:named:${exportName}`,
+          id: `${fragment.package}:${surface.subpath}:named:${[exportName].flat().join('+')}`,
           package: fragment.package,
           subpath: surface.subpath,
           source,

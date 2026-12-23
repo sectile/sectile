@@ -178,6 +178,35 @@ The first measurement also added 5.8 kB gzip to the range calendar, which has no
 
 Keeping the layer binding for the pickers would hold the old size, and leave them the last family outside the one overlay contract.
 
+## The `sheet` prop of the Vue roots
+
+Recorded on 2026-12-23. The plan limits the `sheet` prop, with no Handle in use, to +1.0 kB gzip for popover and dialog and +2.0 kB for select and menu button, and a used Handle to +2.4 kB more. All three are exceeded, and the measured cost is accepted.
+
+| Named consumer (esbuild raw / gzip / Brotli) | Before | After | Gzip | With its Handle |
+|---|---|---|---|---|
+| Vue Popover | 128996 / 39273 / 34936 | 134640 / 41179 / 36638 | +1906 | 43560 (+2381) |
+| Vue Dialog | 95435 / 28327 / 25477 | 101063 / 30516 / 27230 | +2189 | 32951 (+2435) |
+| Vue Select | 145186 / 44754 / 39730 | 156175 / 48485 / 42716 | +3731 | 50948 (+2463) |
+| Vue MenuButton | 152931 / 46911 / 41421 | 164005 / 50575 / 44464 | +3664 | 53095 (+2520) |
+| Vue ContextMenu | 153261 / 47030 / 41588 | 164336 / 50699 / 44538 | +3669 | not measured |
+| Vue CascadeSelect | 147879 / 45865 / 40646 | 158865 / 49561 / 43685 | +3696 | not measured |
+| Vue DatePicker | 190448 / 58259 / 50716 | 201577 / 61833 / 53737 | +3574 | not measured |
+| Vue TimePicker | 110789 / 33945 / 30085 | 120969 / 37369 / 33002 | +3424 | not measured |
+
+What a popover gains, gzip: `host/edge-switch.js` 1.25 kB, `overlay/sheet.js` 0.35 kB, `host/edge-placement.js` 0.17 kB, and about 0.1 kB in `overlay/overlay-root.js`. Select, the menus and the pickers were never modal, so they also gain `host/modality.js` and `modal/effects.js`, 1.6 kB and 0.8 kB when measured one at a time. A used Handle adds `surface-swipe.js` and `swipe-gesture.js`, about 2.0 kB, and the part itself.
+
+The limits came from a prototype that replaced the placement of a closed overlay. The accepted contract changes an open one: it keeps the layer, the focus, the selection and the scroll offset, moves focus inside before the page is isolated, undoes a change the layer manager refuses, and holds a change that arrives during an exit. That is what `host/edge-switch.js` contains, and every family with a `sheet` prop needs all of it.
+
+Alternatives:
+
+- Trim the module. Rewriting it from a class to a closure took 0.7 kB off its minified size and nothing off gzip, so the class stays.
+- Load the edge code when `sheet` first becomes true. An overlay could then not open as a sheet in the frame that asks for it, and the server would render a placement the client does not have yet.
+- Take the placement as a value instead of a boolean. Only an application that uses sheets would pay, and every application would have to import and pass that value to each root.
+
+In Opus the families share the modules: the whole package grows by 2.3 kB gzip, `overlay` by 2.1 kB, `temporal` by 3.9 kB, and `select` by 0.2 kB.
+
+The families without a `sheet` prop carry none of these modules. They grow by 0.04 kB (menubar and navigation menu) to 0.3 kB (tooltip) through `overlay/overlay-root.js` and the part factories in `overlay/surface-parts.js`. `scripts/consumer-bundles/check.mjs` fails a tooltip, combobox or tree select that retains edge, gesture or sheet code, and a switching root that retains the gesture without its Handle. The four Handle sizes above are measured fixtures of their own.
+
 ## Validation
 
 The DOM and Vue baselines were recorded before the change and again after it. `scripts/consumer-bundles/check.mjs` fails a tooltip consumer that retains modality, opening focus, focus return or modal effects. `packages/dom/tests/overlay-host.test.mjs` covers paint order, placement, focus return, dismissal order, the logical parent and resource release.

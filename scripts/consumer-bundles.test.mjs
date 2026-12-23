@@ -203,6 +203,24 @@ test('a tooltip closure with a modality or focus capability fails', () => {
   }
 })
 
+test('sheet code outside a switching overlay, or its gesture without a Handle, fails', () => {
+  const overlay = '@sectile/dom/dist/overlay'
+  const gesture = [`${overlay}/surface-swipe.js`, `${overlay}/swipe-gesture.js`]
+  const check = (id, modules) => () => validateGranularClosures([fixtureResult(id, 'named', [`${overlay}/host/overlay-host.js`, ...modules], 1)])
+  for (const id of ['vue:./tooltip:named', 'vue:./combobox:named', 'vue:./tree-select:named']) {
+    assert.doesNotThrow(check(id, []))
+    for (const module of ['@sectile/dom/dist/placement.js', `${overlay}/host/edge-placement.js`, `${overlay}/host/edge-switch.js`, ...gesture])
+      assert.throws(check(id, [module]), /retained an edge placement or its gesture/u)
+    assert.throws(check(id, ['@sectile/vue/dist/overlay/sheet.js']), /retained the sheet/u)
+  }
+  for (const id of ['vue:./popover:named', 'vue:./select:named', 'vue:./temporal/date-picker:named']) {
+    assert.doesNotThrow(check(id, [`${overlay}/host/edge-switch.js`]))
+    assert.throws(check(id, gesture), /without a Handle retained the gesture/u)
+  }
+  assert.doesNotThrow(check('vue:./popover:named:PopoverRoot+PopoverHandle', gesture))
+  assert.throws(check('vue:./popover:named:PopoverRoot+PopoverHandle', []), /did not bring the gesture/u)
+})
+
 test('a calendar that is part of the page fails with overlay code', () => {
   for (const id of ['dom:./temporal/range-calendar:named', 'vue:./temporal/range-calendar:named', 'vue:./temporal/calendar:named']) {
     assert.doesNotThrow(() => validateGranularClosures([fixtureResult(id, 'named', ['@sectile/dom/dist/temporal/internal/range-picker.js'], 1)]))

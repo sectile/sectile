@@ -27,7 +27,10 @@ import { ListboxRoot, ListboxItem, type ListboxItemSlotProps, type ListboxRootSl
 import { anchoredPopupProps } from '../internal/position-options.js'
 import { useOverlayRoot, type OverlayRootEmit, type OverlayRootProps } from '../overlay/overlay-root.js'
 import { choicePopupEmits, type ChoicePopupOpenChangeRequestHandler, type ChoicePopupRootProps } from '../overlay/popup-choice.js'
-import { createPopupParts, type PopupComponentConfig, type PopupPartProps, type PopupParts, type PopupPortalProps, type PopupRootSlotProps } from '../overlay/popup.js'
+import { createPopupParts, type PopupComponentConfig, type PopupPartProps, type PopupParts, type PopupPortalProps, type SwitchingPopupRootSlotProps } from '../overlay/popup.js'
+import { swipeToDismiss } from '@sectile/dom/placement'
+import { createSheet, sheetProps, type SheetRootProps } from '../overlay/sheet.js'
+import { createHandlePart, type PopupPartComponent } from '../overlay/surface-parts.js'
 import { Primitive, type PrimitiveAs } from '../primitive.js'
 import { TimeField } from './time-field.js'
 import { useTimePresentation } from './internal/time-presentation.js'
@@ -38,8 +41,8 @@ export type { TimeValue, TimePickerChoice }
 export type TimePickerPartProps = PopupPartProps
 export type TimePickerPortalProps = PopupPortalProps
 export type TimePickerOpenChangeRequestHandler = ChoicePopupOpenChangeRequestHandler
-/** The popup starts at the edge of its anchor, is never modal, and is unmounted while closed unless `unmountOnExit` is false. */
-export interface TimePickerRootProps extends ChoicePopupRootProps {
+/** The popup starts at the edge of its anchor, is modal only as a sheet, and is unmounted while closed unless `unmountOnExit` is false. */
+export interface TimePickerRootProps extends ChoicePopupRootProps, SheetRootProps {
   /** Names the group and the popup. */
   readonly label?: string
   readonly modelValue?: TimeValue | null
@@ -63,7 +66,7 @@ export interface TimePickerExpose {
   requestClose(reason?: LayerCloseReason): void
   selectChoice(part: TimePickerPart, choice: number): boolean
 }
-export interface TimePickerRootSlotProps extends Omit<PopupRootSlotProps, 'disabled'> {
+export interface TimePickerRootSlotProps extends Omit<SwitchingPopupRootSlotProps, 'disabled'> {
   readonly value: TimeValue | null
   readonly parts: readonly TimePickerPart[]
   readonly disabled: boolean
@@ -182,7 +185,7 @@ export function provideTimePickerColumns(options: TimeColumnsOptions): void {
   provide<TimeColumnsContext>(timeColumnsKey, { ...options, metadata: computed(() => columnMetadata(identities.value ?? [])) })
 }
 const popupConfig: PopupComponentConfig = {
-  scope: 'time-picker', role: 'dialog', modal: false, triggerMode: 'click', positioned: true,
+  scope: 'time-picker', role: 'dialog', modal: false, triggerMode: 'click', positioned: true, sheet: createSheet,
   create: options => createTimePickerPopup(options as TimePickerPopupOptions),
 }
 const parts = /* @__PURE__ */ createPopupParts(popupConfig)
@@ -272,13 +275,13 @@ function createTimePickerRoot() {
       return () => h(Primitive, mergeProps(attrs, {
         as: props.as ?? 'div', asChild: props.asChild ?? false, role: 'group', ...(props.label === undefined ? {} : { 'aria-label': props.label }),
         'data-scope': 'time-picker', 'data-part': 'root',
-      }), { default: () => slots.default?.({ ...popup.slotProps() as unknown as PopupRootSlotProps, value: value.value, parts: model.value.format.order,
+      }), { default: () => slots.default?.({ ...popup.slotProps() as unknown as SwitchingPopupRootSlotProps, value: value.value, parts: model.value.format.order,
         disabled: disabled.value, readonly: readonly.value, required: required.value, composing: composing.value,
         selectChoice: handle.view.selectChoice }) })
     }, {
       name: 'SectileTimePickerRoot', inheritAttrs: false,
       props: {
-        ...anchoredPopupProps,
+        ...anchoredPopupProps, ...sheetProps,
         label: { type: String, default: undefined },
         modelValue: { type: Object as PropType<TimeValue | null>, default: undefined },
         defaultValue: { type: Object as PropType<TimeValue | null>, default: null },
@@ -402,6 +405,10 @@ export const TimePickerItem = /* @__PURE__ */ defineComponent<TimePickerItemProp
 export const TimePickerTrigger: PopupParts['Trigger'] = parts.Trigger
 export const TimePickerAnchor: PopupParts['Anchor'] = parts.Anchor
 export const TimePickerPortal: PopupParts['Portal'] = parts.Portal
+/** The backdrop of the popup while it is a sheet; otherwise it renders nothing. */
+export const TimePickerOverlay: PopupParts['Overlay'] = parts.Overlay
+/** The grip of the popup while it is a sheet. While it is mounted, swiping that sheet down closes it. */
+export const TimePickerHandle: PopupPartComponent = /* @__PURE__ */ createHandlePart('SectileTimePickerHandle', (part) => parts.useRoot(part), swipeToDismiss)
 export const TimePickerTitle: PopupParts['Title'] = parts.Title
 export const TimePickerDescription: PopupParts['Description'] = parts.Description
 export const TimePickerClose: PopupParts['Close'] = parts.Close

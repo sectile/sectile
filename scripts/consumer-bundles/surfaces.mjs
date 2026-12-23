@@ -72,6 +72,8 @@ export async function deriveSurfaceFragment(repoRoot, packageName) {
     if (namedExports !== undefined) {
       for (const name of namedExports) assert.ok(exports.includes(name), `${packageName}:${subpath}: per-export named fixture ${name} is not exported`)
     }
+    const namedGroups = namedTogether.get(`${packageName}:${subpath}`)
+    for (const name of namedGroups?.flat() ?? []) assert.ok(exports.includes(name), `${packageName}:${subpath}: combined named fixture ${name} is not exported`)
     surfaces.push(Object.freeze({
       subpath,
       classification,
@@ -81,6 +83,7 @@ export async function deriveSurfaceFragment(repoRoot, packageName) {
       optionalPeer: peer,
       rootEquivalentExport,
       ...(namedExports === undefined ? {} : { namedExports: Object.freeze([...namedExports]) }),
+      ...(namedGroups === undefined ? {} : { namedGroups }),
       fixtureModes: Object.freeze(fixtureModes),
     }))
   }
@@ -177,6 +180,15 @@ const perExportNamed = new Map([
   ['opus:./text-input', ['EmailField', 'PasswordField', 'SearchField', 'TelField', 'TextField', 'URLField']],
   // `edgePlacement` alone is the representative export, so the gesture is what this one adds.
   ['dom:./placement', ['swipeToDismiss']],
+])
+
+// Exports a consumer uses together. Each list is one named fixture (`<package>:<subpath>:named:<export>+<export>`), so what
+// the second one brings stays measured: a Handle adds the swipe to a root that is measured without it.
+const namedTogether = new Map([
+  ['vue:./dialog', [['DialogRoot', 'DialogHandle']]],
+  ['vue:./menu-button', [['MenuButtonRoot', 'MenuButtonHandle']]],
+  ['vue:./popover', [['PopoverRoot', 'PopoverHandle']]],
+  ['vue:./select', [['SelectRoot', 'SelectHandle']]],
 ])
 
 function shouldMeasureNamed(packageName, subpath, classification) {

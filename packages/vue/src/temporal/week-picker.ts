@@ -6,7 +6,8 @@ import {
 } from './picker.js'
 import { pickerPopup } from './internal/picker-popup.js'
 import { weekPickerCapability } from './capabilities/week-picker.capability.js'
-import type { PickerContentPartComponent, PickerContentSlotProps } from './picker.js'
+import { PickerClose, PickerHandle, PickerOverlay, type PickerContentPartComponent, type PickerContentSlotProps } from './picker.js'
+import type { SheetRootSlotProps } from './picker.js'
 
 export interface WeekPickerRootProps extends PickerPartProps, PickerPopupRootProps {
   /** The first day of the selected week. */
@@ -19,7 +20,7 @@ export interface WeekPickerRootProps extends PickerPartProps, PickerPopupRootPro
 export const WeekPickerRoot = /* @__PURE__ */ createPickerRoot(weekPickerCapability, 'SectileWeekPickerRoot', { scope: 'week-picker', defaultView: 'month', popup: pickerPopup, weekSelection: true })
 export interface WeekPickerRootExpose extends PickerRootExpose {}
 export type WeekPickerOpenChangeRequestHandler = PickerOpenChangeRequestHandler
-export type WeekPickerRootSlotProps = PickerRootSlotProps<DateValue | null>
+export type WeekPickerRootSlotProps = PickerRootSlotProps<DateValue | null> & SheetRootSlotProps
 export type WeekPickerContentSlotProps = PickerContentSlotProps<DateValue | null>
 export type WeekPickerValueChangeHandler = NonNullable<InstanceType<typeof WeekPickerRoot>['$props']['onUpdate:modelValue']>
 export type WeekPickerOpenChangeHandler = NonNullable<InstanceType<typeof WeekPickerRoot>['$props']['onUpdate:open']>
@@ -27,6 +28,9 @@ export type WeekPickerHighlightedValueChangeHandler = NonNullable<InstanceType<t
 export const WeekPickerTrigger = PickerTrigger as unknown as PickerRootPartComponent<'date'>
 export const WeekPickerAnchor = PickerAnchor as unknown as PickerRootPartComponent<'date'>
 export const WeekPickerPortal = PickerPortal
+export const WeekPickerOverlay = PickerOverlay
+export const WeekPickerHandle = PickerHandle
+export const WeekPickerClose = PickerClose
 export const WeekPickerContent = PickerContent as unknown as PickerContentPartComponent<'date'>
 export const WeekPickerGrid = PickerGrid as unknown as PickerRootPartComponent<'date'>
 export const WeekPickerCell = PickerCell

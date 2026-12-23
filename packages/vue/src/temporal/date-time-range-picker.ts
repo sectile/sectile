@@ -7,7 +7,10 @@ import {
 } from './picker.js'
 import { pickerPopup } from './internal/picker-popup.js'
 import { dateTimeRangePickerCapability } from './capabilities/date-time-range-picker.capability.js'
-import type { PickerContentPartComponent, RangePickerContentSlotProps, RangePickerRootSlotProps } from './picker.js'
+import {
+  PickerClose, PickerHandle, PickerOverlay, type PickerContentPartComponent, type RangePickerContentSlotProps, type RangePickerRootSlotProps,
+} from './picker.js'
+import type { SheetRootSlotProps } from './picker.js'
 
 export interface DateTimeRangePickerRootProps extends PickerPartProps, PickerPopupRootProps, DateTimePickerPresentationProps {
   readonly modelValue?: DateTimeRange | null; readonly defaultValue?: DateTimeRange | null
@@ -20,7 +23,7 @@ export const DateTimeRangePickerRoot = /* @__PURE__ */ createPickerRoot(dateTime
 export interface DateTimeRangePickerRootExpose extends PickerRootExpose {}
 export type DateTimeRangePickerOpenChangeRequestHandler = PickerOpenChangeRequestHandler
 export { DateTimeRangePickerTimeChoices, type DateTimeRangePickerTimeChoicesProps, type DateTimeTimeChoicesSlotProps } from './date-time-time-choices.js'
-export type DateTimeRangePickerRootSlotProps = RangePickerRootSlotProps<DateTimeRange | null>
+export type DateTimeRangePickerRootSlotProps = RangePickerRootSlotProps<DateTimeRange | null> & SheetRootSlotProps
 export type DateTimeRangePickerContentSlotProps = RangePickerContentSlotProps<DateTimeRange | null>
 export type DateTimeRangePickerValueChangeHandler = NonNullable<InstanceType<typeof DateTimeRangePickerRoot>['$props']['onUpdate:modelValue']>
 export type DateTimeRangePickerOpenChangeHandler = NonNullable<InstanceType<typeof DateTimeRangePickerRoot>['$props']['onUpdate:open']>
@@ -28,6 +31,9 @@ export type DateTimeRangePickerHighlightedValueChangeHandler = NonNullable<Insta
 export const DateTimeRangePickerTrigger = PickerTrigger as unknown as PickerRootPartComponent<'date-time-range'>
 export const DateTimeRangePickerAnchor = PickerAnchor as unknown as PickerRootPartComponent<'date-time-range'>
 export const DateTimeRangePickerPortal = PickerPortal
+export const DateTimeRangePickerOverlay = PickerOverlay
+export const DateTimeRangePickerHandle = PickerHandle
+export const DateTimeRangePickerClose = PickerClose
 export const DateTimeRangePickerContent = PickerContent as unknown as PickerContentPartComponent<'date-time-range'>
 export const DateTimeRangePickerGrid = PickerGrid as unknown as PickerRootPartComponent<'date-time-range'>
 export const DateTimeRangePickerCell = PickerCell

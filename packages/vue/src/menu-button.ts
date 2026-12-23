@@ -1,8 +1,10 @@
 import type { MenuButtonRoot } from './overlay/popup-menu.js'
 
-export { MenuButtonContent, MenuButtonList, MenuButtonRoot, MenuButtonTrigger } from './overlay/popup-menu.js'
+export {
+  MenuButtonClose, MenuButtonContent, MenuButtonHandle, MenuButtonList, MenuButtonOverlay, MenuButtonPortal, MenuButtonRoot, MenuButtonTrigger,
+} from './overlay/popup-menu.js'
 export type {
-  LayerCloseReason, MenuButtonOpenChangeRequestHandler, MenuButtonRootExpose, MenuButtonRootProps, PopupOpenChangeRequestDetails,
+  LayerCloseReason, MenuButtonOpenChangeRequestHandler, MenuButtonRootExpose, MenuButtonRootProps, MenuButtonRootSlotProps, PopupOpenChangeRequestDetails,
 } from './overlay/popup-menu.js'
 export {
   MenuItem,

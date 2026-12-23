@@ -14,7 +14,7 @@ Object.assign(globalThis, {
   getComputedStyle: browserWindow.getComputedStyle.bind(browserWindow),
 })
 
-const { createApp, h, nextTick, ref } = await import('vue')
+const { createApp, h, nextTick, ref, shallowRef } = await import('vue')
 const families = []
 for (const [scope, name, placement] of [['dialog', 'Dialog', 'free'], ['alert-dialog', 'AlertDialog', 'free'], ['drawer', 'Drawer', 'edge'], ['popover', 'Popover', 'anchored']]) {
   const module = await import(`../.verification-dist/overlay/${scope}.js`)
@@ -285,3 +285,176 @@ for (const family of families) {
     view.dispose()
   })
 }
+
+const dialogModule = await import('../.verification-dist/overlay/dialog.js')
+const popoverModule = await import('../.verification-dist/overlay/popover.js')
+const switching = [
+  ['dialog', dialogModule, 'Dialog'], ['popover', popoverModule, 'Popover'],
+  ['menu-button', menus, 'MenuButton'], ['context-menu', menus, 'ContextMenu'],
+  ['select', selects, 'Select'], ['cascade-select', cascades, 'CascadeSelect'],
+  ['time-picker', times, 'TimePicker'], ['date-picker', dates, 'DatePicker'],
+].map(([scope, module, name]) => ({
+  ...families.find((family) => family.scope === scope),
+  Overlay: module[`${name}Overlay`], Handle: module[`${name}Handle`], Close: module[`${name}Close`],
+}))
+
+function swipeDown(target) {
+  for (const [type, clientY, timeStamp] of [['pointerdown', 0, 0], ['pointermove', 100, 300], ['pointerup', 120, 400]]) {
+    const event = new window.PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0, pointerType: 'touch', clientX: 0, clientY })
+    Object.defineProperty(event, 'timeStamp', { value: timeStamp })
+    target.dispatchEvent(event)
+  }
+}
+
+for (const family of switching) {
+  const { Root, Trigger, Content, Overlay, Handle, Close, props, scope } = family
+  const anchored = family.placement === 'anchored'
+
+  test(`${scope}: sheet changes the open overlay without an event`, async () => {
+    const sheet = ref(false), slots = []
+    const { events, listeners } = recorder()
+    const view = await mount(() => h(Root, { ...props, sheet: sheet.value, ...listeners }, {
+      default: (slot) => { slots.push(slot.sheet); return [
+        h(Trigger, null, { default: () => 'Open' }), h(Overlay),
+        h(Content, null, { default: () => [h(Handle), h(Close, { 'data-probe': 'dismiss' }), h('input', { 'data-probe': 'field', value: 'kept' }), family.body()] }),
+      ] },
+    }))
+    family.open(view)
+    // A menu hands the focus to its item once it is placed.
+    await new Promise((resolve) => { setTimeout(resolve, 30) })
+    const content = view.part('content'), field = view.probe('field')
+    const base = { modal: content.getAttribute('aria-modal'), popup: view.part('trigger').getAttribute('aria-haspopup') }
+    const assertBase = () => {
+      assert.equal(content.dataset.placement, family.placement)
+      assert.equal(content.getAttribute('aria-modal'), base.modal)
+      assert.equal(content.hasAttribute('data-swipe-direction'), false)
+      assert.equal(view.part('handle'), null)
+      assert.equal(view.part('overlay') === null, anchored)
+      assert.equal(slots.at(-1), false)
+    }
+    assertBase()
+    field.focus()
+    events.length = 0
+    sheet.value = true
+    await settle()
+    assert.ok(view.part('content') === content, 'the content is not replaced')
+    assert.ok(document.activeElement === field, 'focus stays where it was')
+    assert.equal(field.value, 'kept')
+    assert.equal(content.dataset.placement, 'edge')
+    assert.equal(content.dataset.side, 'bottom')
+    assert.equal(view.part('overlay').dataset.placement, 'edge')
+    assert.equal(view.part('overlay').inert, false)
+    assert.notEqual(view.part('handle'), null)
+    if (family.haspopup === 'dialog') assert.equal(content.getAttribute('aria-modal'), 'true')
+    assert.equal(document.body.style.overflow, 'hidden', 'a sheet is modal')
+    assert.equal(view.part('trigger').getAttribute('aria-haspopup'), base.popup)
+    assert.equal(slots.at(-1), true)
+
+    sheet.value = false
+    await settle()
+    assertBase()
+    assert.ok(document.activeElement === field)
+    assert.deepEqual(events, [])
+
+    sheet.value = true
+    await settle()
+    view.probe('dismiss').click()
+    await settle()
+    assert.deepEqual(events, ['request:false:close-button', 'update:false', 'afterClose'])
+    assert.equal(document.body.style.overflow, '')
+    view.dispose()
+  })
+
+  test(`${scope}: a value that arrives with the opening applies at once and stays through the exit`, async () => {
+    const open = ref(false), sheet = ref(false), placements = []
+    const view = await mount(() => h(Root, { ...props, unmountOnExit: false, open: open.value, sheet: sheet.value }, {
+      default: () => [h(Trigger, null, { default: () => 'Open' }), h(Overlay), h(Content, {
+        style: { transitionProperty: 'opacity', transitionDuration: '20ms' },
+      }, { default: () => [h(Handle), family.body()] })],
+    }))
+    const content = view.part('content')
+    const observer = new MutationObserver(() => { if (!content.hidden) placements.push(content.dataset.placement) })
+    observer.observe(content, { attributes: true })
+    open.value = true
+    sheet.value = true
+    await settle()
+    assert.equal(content.hidden, false)
+    assert.deepEqual([...new Set(placements)], ['edge'])
+
+    open.value = false
+    sheet.value = false
+    await settle()
+    assert.equal(content.dataset.state, 'closed')
+    assert.equal(content.hidden, false, 'the exit still plays')
+    assert.equal(content.dataset.placement, 'edge')
+    assert.notEqual(view.part('handle'), null)
+    observer.disconnect()
+    await new Promise((resolve) => { setTimeout(resolve, 25) })
+    content.dispatchEvent(new window.Event('transitionend', { bubbles: true }))
+    await settle()
+    assert.equal(content.hidden, true)
+    assert.equal(content.dataset.placement, family.placement)
+    view.dispose()
+  })
+
+  test(`${scope}: only a mounted Handle lets a swipe close the sheet`, async () => {
+    const handle = ref(false)
+    const { events, listeners } = recorder()
+    const view = await mount(() => h(Root, { ...props, sheet: true, defaultOpen: true, ...listeners }, {
+      default: () => [h(Trigger, null, { default: () => 'Open' }), h(Overlay), h(Content, null, { default: () => [handle.value ? h(Handle) : null, family.body()] })],
+    }))
+    const content = view.part('content')
+    swipeDown(content)
+    await settle()
+    assert.deepEqual(events, [])
+    handle.value = true
+    await settle()
+    handle.value = false
+    await settle()
+    swipeDown(content)
+    await settle()
+    assert.deepEqual(events, [])
+    handle.value = true
+    await settle()
+    swipeDown(view.part('handle'))
+    await settle()
+    assert.deepEqual(events, ['request:false:swipe', 'update:false', 'afterClose'])
+    view.dispose()
+  })
+}
+
+test('popover: hover keeps the anchored placement', async () => {
+  const { createPopoverHover, PopoverRoot, PopoverTrigger, PopoverContent, PopoverOverlay } = popoverModule
+  const hover = shallowRef(createPopoverHover())
+  const view = await mount(() => h(PopoverRoot, { sheet: true, defaultOpen: true, hover: hover.value }, {
+    default: () => [h(PopoverTrigger), h(PopoverOverlay), h(PopoverContent)],
+  }))
+  assert.equal(view.part('content').dataset.placement, 'anchored')
+  assert.equal(view.part('overlay'), null)
+  hover.value = undefined
+  await settle()
+  assert.equal(view.part('content').dataset.placement, 'edge')
+  view.dispose()
+})
+
+test('popover: a sheet without an anchor stays one and says so once', async () => {
+  const { PopoverRoot, PopoverAnchor, PopoverContent } = popoverModule
+  const sheet = ref(true), anchor = ref(false), warnings = []
+  const warn = console.warn
+  console.warn = (message) => { warnings.push(message) }
+  try {
+    const view = await mount(() => h(PopoverRoot, { sheet: sheet.value, defaultOpen: true }, {
+      default: () => [anchor.value ? h(PopoverAnchor) : null, h(PopoverContent)],
+    }))
+    sheet.value = false
+    await settle()
+    assert.equal(view.part('content').dataset.placement, 'edge')
+    assert.equal(warnings.length, 1)
+    assert.match(warnings[0], /no anchor/u)
+    anchor.value = true
+    await settle()
+    assert.equal(view.part('content').dataset.placement, 'anchored')
+    assert.equal(warnings.length, 1)
+    view.dispose()
+  } finally { console.warn = warn }
+})

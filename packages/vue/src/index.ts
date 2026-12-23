@@ -86,6 +86,7 @@ export {
   DialogClose,
   DialogContent,
   DialogDescription,
+  DialogHandle,
   DialogOverlay,
   DialogPortal,
   DialogRoot,
@@ -118,6 +119,8 @@ export {
   PopoverClose,
   PopoverContent,
   PopoverDescription,
+  PopoverHandle,
+  PopoverOverlay,
   PopoverPortal,
   PopoverRoot,
   PopoverTitle,
@@ -341,8 +344,12 @@ export {
   type ComboboxRootSlotProps,
 } from './combobox.js'
 export {
+  MenuButtonClose,
   MenuButtonContent,
+  MenuButtonHandle,
   MenuButtonList,
+  MenuButtonOverlay,
+  MenuButtonPortal,
   MenuButtonRoot,
   MenuButtonTrigger,
   MenuItem,
@@ -351,6 +358,7 @@ export {
   MenuSubContent,
   MenubarRoot,
   type MenuButtonRootProps,
+  type MenuButtonRootSlotProps,
   type MenuItemProps,
   type MenuItemSlotProps,
   type MenuPartProps,
@@ -359,7 +367,7 @@ export {
   type MenuSubContentProps,
 } from './menu.js'
 export {
-  ContextMenuRoot, ContextMenuTrigger, ContextMenuContent, ContextMenuList, ContextMenuItem, ContextMenuSubContent, ContextMenuSeparator,
+  ContextMenuRoot, ContextMenuTrigger, ContextMenuPortal, ContextMenuOverlay, ContextMenuContent, ContextMenuHandle, ContextMenuClose, ContextMenuList, ContextMenuItem, ContextMenuSubContent, ContextMenuSeparator,
   type ContextMenuRootProps, type ContextMenuRootSlotProps, type ContextMenuItemProps, type ContextMenuItemSlotProps,
   type ContextMenuPartProps, type ContextMenuSubContentProps, type ContextMenuOpenChangeHandler, type ContextMenuInvokeHandler,
 } from './context-menu.js'
@@ -379,9 +387,13 @@ export {
   type NavigationMenuRootSlotProps,
 } from './navigation-menu.js'
 export {
+  SelectClose,
   SelectContent,
+  SelectHandle,
   SelectItem,
   SelectItemIndicator,
+  SelectOverlay,
+  SelectPortal,
   SelectRoot,
   SelectTrigger,
   SelectValue,
@@ -431,7 +443,7 @@ export {
 export { ToastProvider, ToastViewport, ToastRoot, ToastTitle, ToastDescription, ToastClose, useToast, type ToastProviderProps, type ToastProviderSlotProps, type UseToastReturn, type ToastPartProps, type ToastRootProps, type ToastRootSlotProps } from './toast.js'
 export { TimerActionTrigger, TimerArea, TimerControl, TimerItem, TimerRoot, TimerSeparator, type TimerPartProps, type TimerRootProps, type TimerSlotProps } from './timer.js'
 export { CascadeListColumn, CascadeListItem, CascadeListItemChevron, CascadeListItemIndicator, CascadeListRoot, CascadeListValue, type CascadeListColumnProps, type CascadeListColumnSlotProps, type CascadeListItemProps, type CascadeListItemSlotProps, type CascadeListPartProps, type CascadeListRootProps, type CascadeListRootSlotProps } from './cascade-list.js'
-export { CascadeSelectColumn, CascadeSelectContent, CascadeSelectItem, CascadeSelectItemChevron, CascadeSelectItemIndicator, CascadeSelectRoot, CascadeSelectTrigger, CascadeSelectValue, type CascadeSelectColumnProps, type CascadeSelectColumnSlotProps, type CascadeSelectItemProps, type CascadeSelectItemSlotProps, type CascadeSelectPartProps, type CascadeSelectRootProps, type CascadeSelectRootSlotProps } from './cascade-select.js'
+export { CascadeSelectClose, CascadeSelectColumn, CascadeSelectContent, CascadeSelectHandle, CascadeSelectItem, CascadeSelectItemChevron, CascadeSelectItemIndicator, CascadeSelectOverlay, CascadeSelectPortal, CascadeSelectRoot, CascadeSelectTrigger, CascadeSelectValue, type CascadeSelectColumnProps, type CascadeSelectColumnSlotProps, type CascadeSelectItemProps, type CascadeSelectItemSlotProps, type CascadeSelectPartProps, type CascadeSelectRootProps, type CascadeSelectRootSlotProps } from './cascade-select.js'
 export { ColorPickerAlphaSlider, ColorPickerArea, ColorPickerAreaThumb, ColorPickerChannelInput, ColorPickerControl, ColorPickerCoordinateInput, ColorPickerCoordinateSlider, ColorPickerFormatTrigger, ColorPickerHueSlider, ColorPickerLabel, ColorPickerNativeInput, ColorPickerRoot, ColorPickerSwatch, ColorPickerTextInput, ColorPickerValueText, type ColorPickerChannelInputProps, type ColorPickerCoordinateInputProps, type ColorPickerCoordinateSliderProps, type ColorPickerFormatTriggerProps, type ColorPickerPartProps, type ColorPickerRootProps, type ColorPickerRootSlotProps } from './color-picker.js'
 export {
   GridCell,

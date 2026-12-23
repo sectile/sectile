@@ -878,6 +878,40 @@ async function runPlaywright(url) {
       assert.deepEqual(await switchStage('cleanup'), { guards: 0, overflow: '', inert: 0 }, label)
       report.results.push({ id: 'placement-switch', topLayer, trapFocus: trapFocus ?? null, result: 'passed' })
     }
+    // The same through the `sheet` prop of the Vue roots, and an opening that paints as a sheet at once.
+    for (const kind of ['popover', 'dialog', 'select', 'menu-button', 'date-picker']) {
+      const sheetStage = (stage, options) => page.evaluate(([value, given]) => window.sectileProbe.vueSheet(value, given), [stage, options])
+      const anchored = kind !== 'dialog'
+      await sheetStage('mount', { kind, handle: true })
+      // A pointer leaves the focus of a select or menu on its trigger; the keyboard moves it to an item.
+      if (['select', 'menu-button'].includes(kind)) await page.locator('[data-sheet-trigger]').press('ArrowDown')
+      else await page.locator('[data-sheet-trigger]').click()
+      await page.waitForFunction(() => document.querySelector('[data-probe-sheet]')?.dataset.state === 'open')
+      await page.evaluate(() => new Promise(resolve => { requestAnimationFrame(() => requestAnimationFrame(resolve)) }))
+      assert.equal(await sheetStage('touch'), true, `${kind}: focus is inside before the change`)
+      const kept = { state: 'open', same: true, focused: true, kept: ['select', 'menu-button'].includes(kind) ? null : ['draft text', 2, 5, 140], log: [] }
+      const base = { ...kept, placement: anchored ? 'anchored' : 'free', slot: false, backdrop: !anchored, locked: false, outsideInert: false }
+      const read = ({ atBottom, beside, ...rest }) => { if (rest.placement === 'edge') assert.equal(atBottom, true, `${kind}: at the bottom`); else if (anchored) assert.equal(beside, true, `${kind}: beside its trigger`); return rest }
+      assert.deepEqual(read(await sheetStage('read')), base, kind)
+      assert.deepEqual(read(await sheetStage('sheet')), { ...kept, placement: 'edge', slot: true, backdrop: true, locked: true, outsideInert: true }, kind)
+      assert.deepEqual(read(await sheetStage('base')), base, kind)
+      await sheetStage('sheet')
+      const grip = await page.locator('#sheet-handle').boundingBox()
+      await page.mouse.move(grip.x + 100, grip.y + 8)
+      await page.mouse.down()
+      await page.mouse.move(grip.x + 100, grip.y + 60, { steps: 4 })
+      await page.mouse.move(grip.x + 100, grip.y + 130, { steps: 4 })
+      await page.mouse.up()
+      await page.waitForFunction(() => document.querySelector('[data-probe-sheet]')?.dataset.state !== 'open')
+      assert.deepEqual((await sheetStage('read')).log, ['request:false:swipe', 'update:false'], kind)
+      assert.deepEqual(await sheetStage('cleanup'), { guards: 0, overflow: '', inert: 0 }, kind)
+
+      await sheetStage('mount', { kind, handle: false })
+      const painted = await sheetStage('open-as-sheet')
+      assert.ok(painted.length > 0 && painted.every(([placement, bottom, wide]) => placement === 'edge' && bottom && wide), `${kind}: ${JSON.stringify(painted)}`)
+      assert.deepEqual(await sheetStage('cleanup'), { guards: 0, overflow: '', inert: 0 }, kind)
+      report.results.push({ id: 'vue-sheet', kind, result: 'passed' })
+    }
     // A focused, hovered toast viewport stays above top-layer layers, including a replay.
     const toastStage = stage => page.evaluate(value => window.sectileProbe.topLayerToast(value), stage)
     const retained = { focused: true, paused: true, focusouts: 0, leaves: 0 }

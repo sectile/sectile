@@ -7,7 +7,6 @@ import {
   onBeforeUnmount,
   onMounted,
   provide,
-  shallowRef,
   type Component,
   type DefineSetupFnComponent,
   type EmitsToProps,
@@ -26,8 +25,10 @@ import type {
 } from '@sectile/dom/dialog'
 import { Primitive, renderPrimitive, type PrimitiveAs } from '../primitive.js'
 import { HostPortal, type HostPortalProps } from '../host-provider.js'
-import { usePresence } from '../presence/presence.js'
 import { overlayTriggerAttributes, useOverlayContent, useOverlayRoot, type OverlayContext, type PopupComponentConfig } from './overlay-root.js'
+import type { SheetRootProps, SheetRootSlotProps } from './sheet.js'
+import { buttonPartProps, createClosePart, createOverlayPart, edgeSideAttributes, type PopupPartComponent } from './surface-parts.js'
+export type { PopupPartProps } from './surface-parts.js'
 export type { PopupComponentConfig, PopupConnection, PopupFactoryOptions } from './overlay-root.js'
 
 export interface PopupRootSlotProps {
@@ -67,30 +68,34 @@ export interface PopupRootProps extends AnchoredPositionOptions {
   readonly unmountOnExit?: boolean
   readonly position?: boolean
 }
-export interface PopupPartProps { readonly as?: PrimitiveAs; readonly asChild?: boolean }
+/** For a popup that can also be presented as a sheet. */
+export interface SwitchingPopupRootProps extends PopupRootProps, SheetRootProps {}
+export interface SwitchingPopupRootSlotProps extends PopupRootSlotProps, SheetRootSlotProps {}
 export type PopupPortalProps = HostPortalProps
 
 export type PopupRootEmits = { openChangeRequest: [details: PopupOpenChangeRequestDetails]; 'update:open': [open: boolean]; afterClose: [] }
 export type PositionedPopupRootEmits = PopupRootEmits & { anchorPositioned: [anchor: HTMLElement] }
-type PopupRootSlots = SlotsType<{ default: (props: PopupRootSlotProps) => VNodeChild }>
-export type PopupRootComponent<Props extends Record<string, any> = PopupRootProps, Events extends PopupRootEmits = PopupRootEmits> =
-  DefineSetupFnComponent<Props, Events, PopupRootSlots> & {
-    new(): InstanceType<DefineSetupFnComponent<Props, Events, PopupRootSlots>>
+type PopupRootSlots<SlotProps> = SlotsType<{ default: (props: SlotProps) => VNodeChild }>
+export type PopupRootComponent<
+  Props extends Record<string, any> = PopupRootProps, Events extends PopupRootEmits = PopupRootEmits, SlotProps = PopupRootSlotProps,
+> =
+  DefineSetupFnComponent<Props, Events, PopupRootSlots<SlotProps>> & {
+    new(): InstanceType<DefineSetupFnComponent<Props, Events, PopupRootSlots<SlotProps>>>
       & PopupRootExpose & { readonly $props: Props & PublicProps & EmitsToProps<Events> }
   }
-type PopupPartComponent = DefineSetupFnComponent<PopupPartProps, {}, SlotsType<{ default?: () => VNodeChild }>>
 interface PopupComponents<Events extends PopupRootEmits = PopupRootEmits> {
   readonly Root: PopupRootComponent<PopupRootProps, Events>
   readonly Trigger: PopupPartComponent
   readonly Anchor: PopupPartComponent
   readonly Portal: typeof HostPortal
   readonly Overlay: PopupPartComponent
-  readonly Handle: PopupPartComponent
   readonly Content: PopupPartComponent
   readonly Title: PopupPartComponent
   readonly Description: PopupPartComponent
   readonly Close: PopupPartComponent
   readonly Arrow: PopupPartComponent
+  /** For a part with its own factory; throws outside the Root. */
+  useRoot(part: string): OverlayContext
 }
 
 export function createPopupComponents(config: PopupComponentConfig & { readonly positioned: true }): PopupComponents<PositionedPopupRootEmits>
@@ -132,6 +137,7 @@ export function createPopupComponents(config: PopupComponentConfig): PopupCompon
       unmountOnExit: { type: Boolean, default: false },
       inline: { type: Boolean, default: false },
       hover: { type: Object as PropType<PopoverHover>, default: undefined },
+      ...(config.sheet === undefined ? {} : { sheet: Boolean }) as { sheet: BooleanConstructor },
     },
     emits: {
       openChangeRequest: (_details: PopupOpenChangeRequestDetails): boolean => true,
@@ -168,13 +174,9 @@ export function createPopupParts(config: PopupComponentConfig): PopupParts {
     as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' },
     asChild: { type: Boolean, default: false },
   }
-  const buttonProps = {
-    as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'button' },
-    asChild: { type: Boolean, default: false },
-  }
 
   const Trigger = defineComponent({
-    name: `Sectile${pascal(config.scope)}Trigger`, inheritAttrs: false, props: buttonProps,
+    name: `Sectile${pascal(config.scope)}Trigger`, inheritAttrs: false, props: buttonPartProps,
     setup(props, { attrs, slots }) {
       const root = useRoot('Trigger')
       return (): VNodeChild => {
@@ -221,8 +223,7 @@ export function createPopupParts(config: PopupComponentConfig): PopupParts {
             ...(root.inline.value ? { 'aria-describedby': undefined }
               : describedBy === undefined ? {} : { 'aria-describedby': describedBy }),
           }),
-          'data-side': config.directional === true ? root.side.value : undefined,
-          'data-swipe-direction': config.directional === true ? swipeDirection(root.side.value) : undefined,
+          ...edgeSideAttributes(root),
         }), slots)
       }
     },
@@ -247,61 +248,17 @@ export function createPopupParts(config: PopupComponentConfig): PopupParts {
       return (): VNodeChild => h(Primitive, mergeProps(attrs, {
         as: props.as, asChild: props.asChild,
         elementRef: (element: unknown) => { root.registerElement('arrow', element instanceof HTMLElement ? element : undefined) },
+        // A sheet points at nothing.
+        ...(root.sheet.value ? { hidden: true } : {}),
         'aria-hidden': 'true', 'data-scope': config.scope, 'data-part': 'arrow',
       }), slots)
     },
   })
 
-  const Overlay = defineComponent({
-    name: `Sectile${pascal(config.scope)}Overlay`, inheritAttrs: false, props: primitiveProps,
-    setup(props, { attrs, slots }) {
-      const root = useRoot('Overlay')
-      const element = shallowRef<HTMLElement>()
-      const present = usePresence(root.open, element, undefined, root.active)
-      onBeforeUnmount(root.registerPresence('overlay', present))
-      return (): VNodeChild => {
-        if (root.unmountOnExit.value && !present.value) return null
-        const exiting = !root.open.value && present.value
-        return h(Primitive, mergeProps(attrs, {
-          as: props.as, asChild: props.asChild, elementRef: (candidate: unknown) => { const node = candidate instanceof HTMLElement ? candidate : undefined; element.value = node; root.registerElement('overlay', node) }, hidden: !root.active.value || !present.value, 'aria-hidden': 'true',
-          ...(exiting || !root.active.value ? { inert: true } : {}),
-          'data-placement': root.placement.value,
-          'data-scope': config.scope, 'data-part': 'overlay', 'data-state': root.open.value ? 'open' : 'closed',
-          'data-input-method': root.inputMethod.value,
-          'data-side': config.directional === true ? root.side.value : undefined,
-          'data-swipe-direction': config.directional === true ? swipeDirection(root.side.value) : undefined,
-        }), slots)
-      }
-    },
-  })
-
-  const Handle = defineComponent({
-    name: `Sectile${pascal(config.scope)}Handle`, inheritAttrs: false, props: primitiveProps,
-    setup(props, { attrs, slots }) {
-      const root = useRoot('Handle')
-      return (): VNodeChild => h(Primitive, mergeProps(attrs, {
-        as: props.as, asChild: props.asChild,
-        elementRef: (candidate: unknown) => { root.registerElement('handle', candidate instanceof HTMLElement ? candidate : undefined) },
-        'aria-hidden': 'true', 'data-scope': config.scope, 'data-part': 'handle',
-        'data-state': root.open.value ? 'open' : 'closed',
-        'data-side': config.directional === true ? root.side.value : undefined,
-        'data-swipe-direction': config.directional === true ? swipeDirection(root.side.value) : undefined,
-      }), slots)
-    },
-  })
-
+  const Overlay = createOverlayPart(`Sectile${pascal(config.scope)}Overlay`, useRoot, config.positioned === true)
   const Title = createLabelPart('Title', 'title')
   const Description = createLabelPart('Description', 'description')
-  const Close = defineComponent({
-    name: `Sectile${pascal(config.scope)}Close`, inheritAttrs: false, props: buttonProps,
-    setup(props, { attrs, slots }) {
-      const root = useRoot('Close')
-      return (): VNodeChild => h(Primitive, mergeProps(attrs, {
-        as: props.as, asChild: props.asChild, type: props.as === 'button' ? 'button' : undefined,
-        'data-scope': config.scope, 'data-part': 'close', onClick: root.close,
-      }), slots)
-    },
-  })
+  const Close = createClosePart(`Sectile${pascal(config.scope)}Close`, useRoot)
   const Portal = HostPortal
 
   function createLabelPart(name: string, part: 'title' | 'description') {
@@ -322,7 +279,7 @@ export function createPopupParts(config: PopupComponentConfig): PopupParts {
 
   return {
     provideRoot: (context: OverlayContext) => { provide(contextKey, context) },
-    Trigger, Anchor, Portal, Overlay, Content, Handle, Title, Description, Close, Arrow,
+    useRoot, Trigger, Anchor, Portal, Overlay, Content, Title, Description, Close, Arrow,
   } satisfies Record<keyof PopupParts, unknown> as unknown as PopupParts
 }
 
@@ -330,8 +287,4 @@ export type { LayerCloseReason, PopupOpenChangeRequestDetails, PopupOpenChangeRe
 
 function pascal(value: string): string {
   return value.split('-').map((part) => part[0]?.toUpperCase() + part.slice(1)).join('')
-}
-
-function swipeDirection(side: 'top' | 'right' | 'bottom' | 'left'): 'up' | 'right' | 'down' | 'left' {
-  return side === 'top' ? 'up' : side === 'bottom' ? 'down' : side
 }

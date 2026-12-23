@@ -7,6 +7,7 @@ import type { LayerCloseReason, PopupEventCause } from '@sectile/dom/dialog'
 import type { ChoicePopupOptions } from '@sectile/dom/combobox'
 import { okResult, type Result } from '@sectile/core/result'
 import { useEditHold } from '../internal/edit-hold.js'
+import type { CreateSheet } from './sheet.js'
 import {
   useOverlayRoot, type OverlayContext, type OverlayRoot, type OverlayRootEmit, type OverlayRootProps, type PopupConnection, type PopupFactoryOptions,
 } from './overlay-root.js'
@@ -49,6 +50,8 @@ export interface EditableChoiceFamily<Connection extends EditableConnection> ext
   readonly disabled: () => boolean
   /** The list is part of the surrounding content: it has no layer and no placement. */
   readonly inline?: () => boolean
+  /** Only for a control whose input need not stay usable while the popup is a modal sheet. */
+  readonly sheet?: CreateSheet
   /** Runs as soon as a change is taken over, before the connection it replaces goes. */
   readonly prepare?: () => void
   /** Reads what the next connection takes over from this one. */
@@ -140,6 +143,7 @@ export function useEditableChoicePopup<Connection extends EditableConnection>(
       syncLayerParent: (parent) => current.syncLayerParent(parent),
       syncDismissal: (dismissal) => current.syncDismissal(dismissal),
       syncPosition: (position) => { current.syncPosition?.(position) },
+      ...(current.syncPlacement === undefined ? {} : { syncPlacement: current.syncPlacement.bind(current) }),
       syncControlledValue: (open) => {
         const result = family.syncOpen(current, open)
         return result.ok ? okResult(undefined) : result
@@ -157,6 +161,7 @@ export function useEditableChoicePopup<Connection extends EditableConnection>(
   }
   const overlay = useOverlayRoot({
     scope: family.scope, triggerMode: 'click', positioned: true, disabled: family.disabled, create,
+    ...(family.sheet === undefined ? {} : { sheet: family.sheet }),
   }, props, emit)
   const { active, open } = overlay.context
   // With content to attach, the overlay root connects both; without it only the control needs a connection.

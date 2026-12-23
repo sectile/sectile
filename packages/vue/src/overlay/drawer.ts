@@ -3,6 +3,7 @@ import type { DefineSetupFnComponent, EmitsToProps, PublicProps, SlotsType, VNod
 export type { LayerCloseReason, PopupOpenChangeRequestDetails } from './popup.js'
 import type { PositionOptions } from '@sectile/dom/position'
 import { createInlinePresentation } from './inline-presentation.js'
+import { createHandlePart } from './surface-parts.js'
 import {
   createPopupComponents,
   type PopupOpenChangeRequestHandler,
@@ -35,7 +36,7 @@ export const DrawerTrigger = parts.Trigger
 export const DrawerPortal = parts.Portal
 export const DrawerOverlay = parts.Overlay
 export const DrawerContent = parts.Content
-export const DrawerHandle = parts.Handle
+export const DrawerHandle = /* @__PURE__ */ createHandlePart('SectileDrawerHandle', (part) => parts.useRoot(part))
 export const DrawerTitle = parts.Title
 export const DrawerDescription = parts.Description
 export const DrawerClose = parts.Close

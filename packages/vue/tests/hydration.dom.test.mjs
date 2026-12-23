@@ -19,7 +19,7 @@ Object.assign(globalThis, {
   getComputedStyle: browserWindow.getComputedStyle.bind(browserWindow),
 })
 
-const { createSSRApp, defineComponent, h, nextTick } = await import('vue')
+const { createSSRApp, defineComponent, h, nextTick, shallowRef } = await import('vue')
 const { renderToString } = await import('@vue/server-renderer')
 const { DisclosureContent, DisclosureRoot, DisclosureTrigger } = await import('../.verification-dist/disclosure.js')
 const { DialogContent, DialogDescription, DialogRoot, DialogTitle, DialogTrigger } = await import('../.verification-dist/overlay/dialog.js')
@@ -186,6 +186,79 @@ for (const [placement, name, parts] of [['free', 'Dialog', dialogs], ['edge', 'D
         target.remove()
       }
     }
+  })
+}
+
+const menuModule = await import('../.verification-dist/menu.js')
+const selectModule = await import('../.verification-dist/select.js')
+const cascadeModule = await import('../.verification-dist/cascade-select.js')
+const timeModule = await import('../.verification-dist/temporal/time-picker.js')
+const dateModule = await import('../.verification-dist/temporal/date-picker.js')
+const nodes = [{ id: 'first', parentID: null }]
+for (const [scope, name, parts, props, body] of [
+  ['dialog', 'Dialog', dialogs, {}, () => 'Body'],
+  ['popover', 'Popover', popovers, {}, () => 'Body'],
+  ['menu-button', 'MenuButton', menuModule, { items: nodes }, () => h(menuModule.MenuButtonList, null, { default: () => h(MenuItem, { value: 'first' }, { default: () => 'First' }) })],
+  ['context-menu', 'ContextMenu', menuModule, { items: nodes }, () => h(menuModule.ContextMenuList, null, { default: () => h(MenuItem, { value: 'first' }, { default: () => 'First' }) })],
+  ['select', 'Select', selectModule, { items: ['first'], label: 'Choice' }, () => h(selectModule.SelectViewport, null, { default: () => h(selectModule.SelectItem, { value: 'first' }, { default: () => 'First' }) })],
+  ['cascade-select', 'CascadeSelect', cascadeModule, { nodes, label: 'Choice' }, () => h(cascadeModule.CascadeSelectColumn, { depth: 0 })],
+  ['time-picker', 'TimePicker', timeModule, { unmountOnExit: false }, () => 'Body'],
+  ['date-picker', 'DatePicker', dateModule, { label: 'Date', unmountOnExit: false }, () => 'Body'],
+]) {
+  const part = (suffix) => parts[`${name}${suffix}`]
+  test(`[HYD-11] ${scope} hydrates the sheet value it is given and follows a change after mount`, async () => {
+    const closed = []
+    for (const defaultOpen of [false, true]) for (const initial of [false, true]) for (const portaled of [false, true]) {
+      const label = JSON.stringify({ defaultOpen, initial, portaled })
+      const sheet = shallowRef(initial)
+      const surface = () => [h(part('Overlay')), h(part('Content'), null, { default: () => [h(part('Handle')), h(part('Close'), null, { default: () => 'Close' }), body()] })]
+      const component = { render: () => h(part('Root'), { ...props, defaultOpen, sheet: sheet.value }, { default: () => [
+        h(part('Trigger'), null, { default: () => 'Open' }),
+        portaled ? h(part('Portal'), { to: '#sheet-target' }, { default: surface }) : surface(),
+      ] }) }
+      const context = {}
+      const html = await renderToString(createSSRApp(component), context)
+      const teleported = context.teleports?.['#sheet-target'] ?? ''
+      const base = scope === 'dialog' ? 'free' : 'anchored'
+      const markup = portaled ? teleported : html
+      assert.match(markup, new RegExp(`data-placement="${defaultOpen && initial ? 'edge' : base}"`, 'u'), label)
+      assert.equal(markup.includes('data-part="handle"'), defaultOpen && initial, label)
+      if (!defaultOpen) closed.push(`${portaled}:${html}${teleported}`)
+
+      const host = document.createElement('div'), target = document.createElement('div')
+      target.id = 'sheet-target'
+      host.innerHTML = html
+      target.innerHTML = teleported
+      document.body.append(host, target)
+      const surfaces = portaled ? target : host
+      const find = () => [host.querySelector('[data-part="trigger"]'), surfaces.querySelector('[data-part="content"]')]
+      const rendered = find()
+      const warnings = [], error = console.error
+      console.error = (...values) => { warnings.push(values.join(' ')) }
+      const app = createSSRApp(component)
+      app.config.warnHandler = (message) => { warnings.push(message) }
+      const settle = async () => { for (let index = 0; index < 4; index += 1) await nextTick() }
+      try {
+        app.mount(host)
+        await settle()
+        find().forEach((element, index) => { assert.ok(element !== null && element === rendered[index], `${label}: ${index} was replaced`) })
+        sheet.value = true
+        await settle()
+        const [, content] = find()
+        assert.ok(content === rendered[1], label)
+        assert.equal(content.dataset.state, defaultOpen ? 'open' : 'closed', label)
+        if (defaultOpen) assert.equal(content.dataset.placement, 'edge', label)
+        assert.equal(surfaces.querySelector('[data-part="handle"]') !== null, defaultOpen, label)
+        assert.deepEqual(warnings, [], label)
+      } finally {
+        console.error = error
+        app.unmount()
+        host.remove()
+        target.remove()
+      }
+    }
+    // Neither the surface nor the trigger of a closed root depends on the value.
+    assert.deepEqual(closed.slice(2), closed.slice(0, 2))
   })
 }
 

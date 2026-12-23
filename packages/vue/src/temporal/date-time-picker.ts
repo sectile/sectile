@@ -7,7 +7,8 @@ import {
 } from './picker.js'
 import { pickerPopup } from './internal/picker-popup.js'
 import { dateTimePickerCapability } from './capabilities/date-time-picker.capability.js'
-import type { PickerContentPartComponent, PickerContentSlotProps } from './picker.js'
+import { PickerClose, PickerHandle, PickerOverlay, type PickerContentPartComponent, type PickerContentSlotProps } from './picker.js'
+import type { SheetRootSlotProps } from './picker.js'
 
 export interface DateTimePickerRootProps extends PickerPartProps, PickerPopupRootProps, DateTimePickerPresentationProps {
   readonly modelValue?: DateTimeValue | null; readonly defaultValue?: DateTimeValue | null
@@ -20,7 +21,7 @@ export const DateTimePickerRoot = /* @__PURE__ */ createPickerRoot(dateTimePicke
 export interface DateTimePickerRootExpose extends PickerRootExpose {}
 export type DateTimePickerOpenChangeRequestHandler = PickerOpenChangeRequestHandler
 export { DateTimePickerTimeChoices, type DateTimePickerTimeChoicesProps, type DateTimeTimeChoicesSlotProps } from './date-time-time-choices.js'
-export type DateTimePickerRootSlotProps = PickerRootSlotProps<DateTimeValue | null>
+export type DateTimePickerRootSlotProps = PickerRootSlotProps<DateTimeValue | null> & SheetRootSlotProps
 export type DateTimePickerContentSlotProps = PickerContentSlotProps<DateTimeValue | null>
 export type DateTimePickerValueChangeHandler = NonNullable<InstanceType<typeof DateTimePickerRoot>['$props']['onUpdate:modelValue']>
 export type DateTimePickerOpenChangeHandler = NonNullable<InstanceType<typeof DateTimePickerRoot>['$props']['onUpdate:open']>
@@ -28,6 +29,9 @@ export type DateTimePickerHighlightedValueChangeHandler = NonNullable<InstanceTy
 export const DateTimePickerTrigger = PickerTrigger as unknown as PickerRootPartComponent<'date-time'>
 export const DateTimePickerAnchor = PickerAnchor as unknown as PickerRootPartComponent<'date-time'>
 export const DateTimePickerPortal = PickerPortal
+export const DateTimePickerOverlay = PickerOverlay
+export const DateTimePickerHandle = PickerHandle
+export const DateTimePickerClose = PickerClose
 export const DateTimePickerContent = PickerContent as unknown as PickerContentPartComponent<'date-time'>
 export const DateTimePickerGrid = PickerGrid as unknown as PickerRootPartComponent<'date-time'>
 export const DateTimePickerCell = PickerCell

@@ -259,6 +259,8 @@ export function describeCatalogPart(part: string): string | undefined {
   if (part === 'TabularSelectEditor') return '셀 안에서 정해진 값 중 하나를 고릅니다. 고르는 즉시 확정하며, 선택지의 값은 문자열이 아니어도 됩니다.'
   if (part === 'TabularDateEditor') return '셀 안에서 날짜를 `YYYY-MM-DD`로 편집합니다. 날짜를 끝까지 입력하지 않으면 확정하지 않습니다.'
   if (part === 'TabularCheckboxEditor') return '셀 안에서 켜고 끄는 값을 바꿉니다. 바꾸는 즉시 확정합니다.'
+  if (/(?:Dialog|Popover|Select|MenuButton|ContextMenu|Picker)Handle$/.test(part)) return '시트로 표시할 때 나타나는 손잡이입니다. 이 부품이 있으면 시트를 아래로 밀어 닫을 수 있습니다.'
+  if (/(?:Popover|Select|MenuButton|ContextMenu|Picker)Overlay$/.test(part)) return '시트로 표시할 때만 나타나는 배경입니다.'
   const suffix = suffixes.find((key) => part.endsWith(key))
   return suffix ? roles[suffix] : undefined
 }

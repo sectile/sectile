@@ -6,7 +6,8 @@ import {
 } from './picker.js'
 import { pickerPopup } from './internal/picker-popup.js'
 import { yearPickerCapability } from './capabilities/year-picker.capability.js'
-import type { PickerContentPartComponent, PickerContentSlotProps } from './picker.js'
+import { PickerClose, PickerHandle, PickerOverlay, type PickerContentPartComponent, type PickerContentSlotProps } from './picker.js'
+import type { SheetRootSlotProps } from './picker.js'
 
 export interface YearPickerRootProps extends PickerPartProps, PickerPopupRootProps {
   readonly modelValue?: DateValue | null
@@ -24,7 +25,7 @@ export interface YearPickerRootProps extends PickerPartProps, PickerPopupRootPro
 export const YearPickerRoot = /* @__PURE__ */ createPickerRoot(yearPickerCapability, 'SectileYearPickerRoot', { scope: 'year-picker', granularity: 'year', defaultView: 'year', popup: pickerPopup, inlinable: true })
 export interface YearPickerRootExpose extends PickerRootExpose {}
 export type YearPickerOpenChangeRequestHandler = PickerOpenChangeRequestHandler
-export type YearPickerRootSlotProps = PickerRootSlotProps<DateValue | null>
+export type YearPickerRootSlotProps = PickerRootSlotProps<DateValue | null> & SheetRootSlotProps
 export type YearPickerContentSlotProps = PickerContentSlotProps<DateValue | null>
 export type YearPickerValueChangeHandler = NonNullable<InstanceType<typeof YearPickerRoot>['$props']['onUpdate:modelValue']>
 export type YearPickerOpenChangeHandler = NonNullable<InstanceType<typeof YearPickerRoot>['$props']['onUpdate:open']>
@@ -32,6 +33,9 @@ export type YearPickerHighlightedValueChangeHandler = NonNullable<InstanceType<t
 export const YearPickerTrigger = PickerTrigger as unknown as PickerRootPartComponent<'date'>
 export const YearPickerAnchor = PickerAnchor as unknown as PickerRootPartComponent<'date'>
 export const YearPickerPortal = PickerPortal
+export const YearPickerOverlay = PickerOverlay
+export const YearPickerHandle = PickerHandle
+export const YearPickerClose = PickerClose
 export const YearPickerContent = PickerContent as unknown as PickerContentPartComponent<'date'>
 export const YearPickerGrid = PickerGrid as unknown as PickerRootPartComponent<'date'>
 export const YearPickerCell = /* @__PURE__ */ createPickerYearCell('cell', 'SectileYearPickerCell')

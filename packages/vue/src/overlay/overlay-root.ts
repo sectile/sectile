@@ -11,6 +11,7 @@ import {
   shallowRef,
   watch,
   type ComputedRef,
+  type Ref,
   type ShallowRef,
 } from 'vue'
 import type { TooltipGroup } from '@sectile/dom/tooltip'
@@ -33,7 +34,9 @@ import { provideHostActive, provideHostLayerParent, useHostActive, useHostDirect
 import { usePresence } from '../presence/presence.js'
 import { useControlledStateInvariant } from '../internal/controlled-state.js'
 import { providePortalMove } from '../internal/portal-move.js'
+import type { EdgePlacement, PlacementErrorCode, PlacementOptions, SwipeToDismiss } from '@sectile/dom/placement'
 import type { CreateInlinePresentation } from './inline-presentation.js'
+import type { CreateSheet } from './sheet.js'
 
 export interface PopupConnection {
   getActive(): boolean
@@ -52,6 +55,8 @@ export interface PopupConnection {
   syncDisabled?(disabled: boolean): Result<void>
   syncGesture?(options: DrawerGestureOptions): Result<void, DrawerGestureErrorCode>
   syncPosition?(options: PopupPositionOptions): void
+  /** Absent where the family keeps the placement it was made with. */
+  syncPlacement?(placement: EdgePlacement | null, options?: PlacementOptions): Result<void, PlacementErrorCode>
   syncControlledValue(open: boolean): { readonly ok: boolean }
   handleEvent(event: 'open' | 'close' | 'toggle', cause?: PopupEventCause): boolean
   refresh(): void
@@ -115,6 +120,8 @@ export interface OverlayRootConfig {
   readonly defaultStrategy?: PositionStrategy
   /** Retained closed content may project as an inline region (Drawer only). */
   readonly inlinePresentation?: CreateInlinePresentation
+  /** The `sheet` prop presents the open overlay as a sheet. */
+  readonly sheet?: CreateSheet
   /** A resting pointer may also open the click popup (Popover only). */
   readonly hoverIntent?: boolean
   /** A List inside the Content carries the popup's role, and the trigger names that. */
@@ -161,6 +168,7 @@ export type OverlayRootProps = { readonly [Key in keyof ResolvedPositionProps]?:
   readonly arrowPadding?: number | undefined
   readonly unmountOnExit?: boolean | undefined
   readonly inline?: boolean | undefined
+  readonly sheet?: boolean | undefined
   readonly hover?: PopoverHover | undefined
 }
 
@@ -183,10 +191,13 @@ export interface OverlayContext {
   readonly active: Readonly<ShallowRef<boolean>>
   readonly open: ComputedRef<boolean>
   readonly inline: Readonly<ShallowRef<boolean>>
+  /** Whether the overlay is presented as a sheet now. */
+  readonly sheet: Readonly<Ref<boolean>>
   readonly presentation: Readonly<ShallowRef<DOMLayerPresentationSnapshot | undefined>>
   readonly replacing: Readonly<ShallowRef<boolean>>
   readonly inputMethod: Readonly<ShallowRef<PopupInputMethod>>
   readonly disabled: ComputedRef<boolean>
+  /** Whether the overlay is modal in its current placement. */
   readonly modal: ComputedRef<boolean>
   readonly unmountOnExit: ComputedRef<boolean>
   readonly label: ComputedRef<string | undefined>
@@ -200,14 +211,17 @@ export interface OverlayContext {
   readonly listID: string
   readonly titleID: string
   readonly descriptionID: string
-  readonly side: ComputedRef<'top' | 'right' | 'bottom' | 'left'>
-  /** Whether the family is placed against an element and the caller left that on. */
+  /** Set where the family always sits at an edge. */
+  readonly side: ComputedRef<'top' | 'right' | 'bottom' | 'left' | undefined>
+  /** Whether the overlay is placed against an element now and the caller left that on. */
   readonly position: ComputedRef<boolean>
   readonly strategy: ComputedRef<PositionStrategy>
   registerPresence(part: 'content' | 'overlay', present: ShallowRef<boolean>): () => void
   /** A mounted Title or Description; the returned disposer releases it. */
   registerLabel(part: 'title' | 'description'): () => void
   registerElement(part: OverlayElementPart, element?: HTMLElement): void
+  /** A mounted Handle of a sheet; the returned disposer releases it. */
+  registerSwipe(swipe: SwipeToDismiss): () => void
   activateTrigger(event?: Event): void
   deactivateTrigger(event?: Event): void
   close(event?: MouseEvent): void
@@ -303,6 +317,11 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
   const layerHost = useHostLayer()
   const contentPresence = shallowRef<ShallowRef<boolean>>()
   const overlayPresence = shallowRef<ShallowRef<boolean>>()
+  const sheet = config.sheet?.({
+    props, anchored: config.positioned === true, open: localOpen, connection,
+    present: () => contentPresence.value?.value === true || overlayPresence.value?.value === true,
+  })
+  const presentedSheet = sheet?.presented ?? shallowRef(false)
   let stopPresentation: (() => void) | undefined
   const id = useHostID()
   const contentID = `sectile-${config.scope}-${id}-content`
@@ -322,14 +341,14 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
   const labelledBy = computed(() => props.label === undefined && labelParts.title.value > 0 ? titleID : undefined)
   const describedBy = computed(() => props.describedBy ?? (labelParts.description.value > 0 ? descriptionID : undefined))
   const placementName = computed(() => inline.value ? undefined
-    : config.directional === true ? 'edge' : config.positioned === true ? 'anchored' : 'free')
+    : config.directional === true || presentedSheet.value ? 'edge' : config.positioned === true ? 'anchored' : 'free')
   const open = computed(() => localOpen.value)
   const disabled = computed(config.disabled ?? (() => props.disabled))
-  const modal = computed(() => props.modal === true)
+  const modal = computed(() => presentedSheet.value || props.modal === true)
   const unmountOnExit = computed(() => props.unmountOnExit === true)
   const label = computed(() => props.label)
-  const side = computed(() => props.side ?? config.defaultSide ?? 'bottom')
-  const position = computed(() => config.positioned === true && props.position !== false)
+  const side = computed(() => config.directional === true ? props.side ?? config.defaultSide ?? 'bottom' : undefined)
+  const position = computed(() => config.positioned === true && props.position !== false && !presentedSheet.value)
   const strategy = computed(() => props.strategy ?? config.defaultStrategy ?? 'absolute')
   const update = (): void => {
     const current = connection.value
@@ -443,6 +462,7 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
     if (connection.value === undefined) return
     reservation = undefined
     restoreAutoFocusOnClose = preserveFocusLifecycle && props.autoFocus === true
+    sheet?.sync()
     update()
     if (completed && !localOpen.value && presentation.value === undefined) presentation.value = completed
     invocation?.onActiveChange?.(active.value && connection.value.getActive())
@@ -472,6 +492,8 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
       anchor: props.anchor ?? anchor.value ?? null,
       ...readAnchoredOptions(), ...defined({ arrowPadding: props.arrowPadding }),
     })
+    // A sheet that had no anchor to return to may have one now.
+    sheet?.sync()
     return true
   }
   // An anchor that unmounted stays connected so the open popup can answer for its removal.
@@ -482,6 +504,7 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
     scheduleConnect()
   }, { flush: 'post' })
   const registerElement = (part: OverlayElementPart, element?: HTMLElement): void => {
+    if (sheet?.register(part, element)) return
     const target = elements[part]
     if (target.value === element) return
     target.value = element
@@ -572,6 +595,7 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
     () => props.open, () => props.modal, () => props.label, () => props.initialFocus, () => props.autoFocus, () => describedBy.value,
     () => labelledBy.value,
     () => props.restoreFocus, () => props.trapFocus, () => props.interactOutsideExclusions, disabled, () => props.restoreFocusTarget,
+    () => props.sheet,
   ], (_values, previousValues) => {
     // A simultaneous return to overlay precedes acceptance of its opening.
     region?.yield()
@@ -579,13 +603,16 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
     if (current?.syncDisabled) unwrap(current.syncDisabled(disabled.value))
     // Apply the current render's behavior before accepting its open/close transition.
     if (current?.syncBehavior && config.triggerMode !== 'focus-hover') unwrap(current.syncBehavior({
-      modal: modal.value, autoFocus: props.autoFocus !== false, restoreFocus: props.restoreFocus !== false, trapFocus: props.trapFocus,
+      modal: props.modal === true, autoFocus: props.autoFocus !== false, restoreFocus: props.restoreFocus !== false, trapFocus: props.trapFocus,
       label: props.label, labelledBy: labelledBy.value, describedBy: describedBy.value,
       initialFocus: props.initialFocus, interactOutsideExclusions: props.interactOutsideExclusions,
       restoreFocusTarget: restoreFocusTarget() ?? null,
     }))
     const next = props.open
-    if (!controlled || next === undefined || Object.is(next, previousValues[0])) return
+    const changes = controlled && next !== undefined && !Object.is(next, previousValues[0])
+    // An overlay that closes in this render leaves in the placement it has.
+    if (!changes || next) sheet?.sync()
+    if (!changes) return
     if (next && !parentAllowsPresentation()) suspend()
     if (current === undefined) {
       localOpen.value = next
@@ -596,13 +623,14 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
     if (!result.ok) throw new TypeError(`${config.scope} controlled open state could not be synchronized.`)
     localOpen.value = next
     invocation?.onOpenChange(next)
+    if (!next) sheet?.sync()
   })
   watch([
     () => props.swipeToDismiss, () => props.swipeThreshold, () => props.swipeVelocityThreshold,
     () => config.directional === true ? props.side : undefined,
   ], () => {
     const current = connection.value
-    if (current?.syncGesture) unwrap(current.syncGesture({ side: side.value, swipeToDismiss: props.swipeToDismiss !== false,
+    if (current?.syncGesture) unwrap(current.syncGesture({ side: side.value ?? 'bottom', swipeToDismiss: props.swipeToDismiss !== false,
       ...defined({ swipeThreshold: props.swipeThreshold, swipeVelocityThreshold: props.swipeVelocityThreshold }) }))
   })
   watch([
@@ -631,7 +659,8 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
   return {
     context: {
       scope: config.scope, active, open, inline, presentation, replacing, inputMethod, disabled, modal, unmountOnExit, label, labelledBy, describedBy, controls, contentID, listID, titleID, descriptionID, side, position, strategy,
-      placement: placementName, registerPresence, registerLabel, registerElement, activateTrigger, deactivateTrigger,
+      sheet: presentedSheet, placement: placementName, registerPresence, registerLabel, registerElement, activateTrigger, deactivateTrigger,
+      registerSwipe: (swipe) => sheet?.registerSwipe(swipe) ?? (() => {}),
       close: (event) => { requestClose({ inputMethod: popupInputMethod(event), reason: 'close-button', event }) },
       refresh: () => { connection.value?.refresh() },
     },
@@ -650,7 +679,7 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
     },
     slotProps: () => ({
       open: open.value, disabled: disabled.value, inputMethod: inputMethod.value, presentation: presentation.value,
-      ...(region === undefined ? {} : { inline: inline.value }),
+      ...(region === undefined ? {} : { inline: inline.value }), ...(sheet === undefined ? {} : { sheet: presentedSheet.value }),
     }),
   }
 }

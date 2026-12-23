@@ -115,6 +115,8 @@ export interface MenuModelOptions {
   /** Read reactively. */
   readonly open: () => boolean
   readonly presentation?: () => DOMLayerPresentationSnapshot | undefined
+  /** Adds `sheet` to the state of a menu that can be presented as one. */
+  readonly sheet?: () => boolean
   /** The navigation menu's current item. */
   readonly current?: () => string | undefined
 }
@@ -174,6 +176,7 @@ export function useMenuModel(props: MenuModelProps, options: MenuModelOptions): 
     get highlightedValue(): string | null { return published.highlightedValue },
     get openPath(): readonly string[] { return published.openPath },
   })
+  if (options.sheet !== undefined) Object.defineProperty(state, 'sheet', { enumerable: true, get: options.sheet })
   // Tab-entry inputs read current props so render agrees with the connection created from them.
   const disabledLookup = computed(() => new Set(modelProps.disabledItems))
   const isAvailable = (id: string): boolean => !modelProps.disabled && !disabledLookup.value.has(id)

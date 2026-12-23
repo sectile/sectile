@@ -197,3 +197,49 @@ const calendarRequest: RootProps<typeof import('@sectile/vue/temporal/range-cale
 // @ts-expect-error A time picker is never modal.
 const modalTimePicker: import('@sectile/vue/temporal/time-picker').TimePickerRootProps = { modal: true }
 void [popupRequests, inlineMenuRequest, openedAt, calendarRequest, modalTimePicker]
+import { MenuButtonPortal, type MenuButtonRootSlotProps } from '@sectile/vue/menu-button'
+import { ContextMenuPortal, type ContextMenuRootSlotProps } from '@sectile/vue/context-menu'
+import { CascadeSelectPortal, type CascadeSelectRootSlotProps } from '@sectile/vue/cascade-select'
+import type { SelectRootSlotProps } from '@sectile/vue/select'
+import type { DatePickerRootSlotProps } from '@sectile/vue/temporal/date-picker'
+import type { TimePickerRootSlotProps } from '@sectile/vue/temporal/time-picker'
+for (const part of [MenuButtonPortal, ContextMenuPortal, CascadeSelectPortal]) h(part, portal)
+const switchingRoots: readonly [
+  RootProps<typeof import('@sectile/vue/popover').PopoverRoot>['sheet'],
+  RootProps<typeof import('@sectile/vue/dialog').DialogRoot>['sheet'],
+  RootProps<typeof import('@sectile/vue/menu-button').MenuButtonRoot>['sheet'],
+  RootProps<typeof import('@sectile/vue/context-menu').ContextMenuRoot>['sheet'],
+  RootProps<typeof import('@sectile/vue/select').SelectRoot>['sheet'],
+  RootProps<typeof import('@sectile/vue/cascade-select').CascadeSelectRoot>['sheet'],
+  RootProps<typeof import('@sectile/vue/temporal/date-picker').DatePickerRoot>['sheet'],
+  RootProps<typeof import('@sectile/vue/temporal/month-range-picker').MonthRangePickerRoot>['sheet'],
+  RootProps<typeof import('@sectile/vue/temporal/time-picker').TimePickerRoot>['sheet'],
+] = [true, false, true, false, true, false, true, false, undefined]
+declare const switchingSlots: readonly [
+  PopoverRootSlotProps, DialogRootSlotProps, MenuButtonRootSlotProps, ContextMenuRootSlotProps,
+  SelectRootSlotProps, CascadeSelectRootSlotProps, DatePickerRootSlotProps, TimePickerRootSlotProps,
+]
+for (const slot of switchingSlots) {
+  const presented: boolean = slot.sheet
+  void presented
+}
+// @ts-expect-error The value is boolean; what decides it belongs to the caller.
+const conditionalSheet: PopoverRootProps = { sheet: 'below-md' }
+// @ts-expect-error An alert dialog stays in the middle of the viewport.
+const alertSheet: import('@sectile/vue/alert-dialog').AlertDialogRootProps = { sheet: true }
+// @ts-expect-error A drawer is always at an edge.
+const drawerSheet: DrawerRootProps = { sheet: true }
+// @ts-expect-error A tooltip never becomes a sheet.
+const tooltipSheet: TooltipRootProps = { sheet: true }
+// @ts-expect-error The input of a combobox stays beside its list.
+const comboboxSheet: ComboboxRootProps = { items: [], sheet: true }
+// @ts-expect-error The input of a tree select stays beside its tree.
+const treeSelectSheet: import('@sectile/vue/tree-select').TreeSelectRootProps = { nodes: [], sheet: true }
+// @ts-expect-error A menu in the page has no popup.
+const menuSheet: import('@sectile/vue/menu').MenuRootProps = { items: [], sheet: true }
+// @ts-expect-error A navigation menu has no popup of its own.
+const navigationSheet: import('@sectile/vue/navigation-menu').NavigationMenuRootProps = { items: [], sheet: true }
+// @ts-expect-error The slot of a tooltip has no sheet.
+void (tooltipSlotForSheet.sheet)
+declare const tooltipSlotForSheet: TooltipRootSlotProps
+void [switchingRoots, conditionalSheet, alertSheet, drawerSheet, tooltipSheet, comboboxSheet, treeSelectSheet, menuSheet, navigationSheet]

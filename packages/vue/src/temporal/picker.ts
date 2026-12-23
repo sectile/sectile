@@ -1,7 +1,7 @@
 import {
   Fragment, computed, defineComponent, h, inject, mergeProps, onBeforeUnmount, onMounted, onUpdated,
   nextTick, provide, shallowReactive, shallowRef, ssrContextKey, watch, type AllowedComponentProps, type Component,
-  type ComponentCustomProps, type ComputedRef, type PropType, type SlotsType, type VNodeChild,
+  type ComponentCustomProps, type ComputedRef, type DefineSetupFnComponent, type PropType, type SlotsType, type VNodeChild,
   type VNodeProps, type ShallowRef,
 } from 'vue'
 import { getCalendarCellAttributes, getCalendarGridAttributes, type CalendarPolicies } from '@sectile/dom/temporal/calendar'
@@ -34,15 +34,21 @@ import { useControlledStateInvariant } from '../internal/controlled-state.js'
 import { useNextTickTask } from '../internal/scheduled-task.js'
 import { HostPortal } from '../host-provider.js'
 import type { DOMLayerPresentationSnapshot } from '@sectile/dom/dialog'
-import { overlayTriggerAttributes, type OverlayRootEmit, type OverlayRootProps } from '../overlay/overlay-root.js'
+import { overlayTriggerAttributes, type OverlayContext, type OverlayRootEmit, type OverlayRootProps } from '../overlay/overlay-root.js'
 import type { ChoicePopupRootExpose, ChoicePopupRootProps } from '../overlay/popup-choice.js'
 import { useTemporalReferenceDate, useTemporalEditingFormatter } from './temporal-provider.js'
 import type { PickerCapabilityConnection, PickerFamilyCapability } from './temporal.capability.js'
 import type { PickerPopupBinding } from './internal/picker-popup.js'
 import { useInlinePicker, type PickerSurface, type PickerSurfaceFamily } from './internal/picker-surface.js'
+import { swipeToDismiss } from '@sectile/dom/placement'
+import type { SheetRootProps, SheetRootSlotProps } from '../overlay/sheet.js'
+import { createClosePart, createHandlePart, createOverlayPart, type PopupPartComponent } from '../overlay/surface-parts.js'
 export type {
-  ChoicePopupOpenChangeRequestHandler as PickerOpenChangeRequestHandler, ChoicePopupRootExpose as PickerRootExpose, ChoicePopupRootProps as PickerPopupRootProps,
+  ChoicePopupOpenChangeRequestHandler as PickerOpenChangeRequestHandler, ChoicePopupRootExpose as PickerRootExpose,
 } from '../overlay/popup-choice.js'
+export type { SheetRootSlotProps } from '../overlay/sheet.js'
+
+export interface PickerPopupRootProps extends ChoicePopupRootProps, SheetRootProps {}
 
 export type PickerKind = 'calendar' | 'date' | 'date-range' | 'date-time' | 'date-time-range'
 export type PickerValue = DateValue | DateRange | DateTimeValue | DateTimeRange | null
@@ -149,7 +155,7 @@ export type PickerRootPublicProps<Kind extends PickerKind> =
     readonly 'onUpdate:highlightedValue'?: (value: DateValue) => unknown
   }
 
-interface PickerPopupPublicProps extends ChoicePopupRootProps {
+interface PickerPopupPublicProps extends PickerPopupRootProps {
   readonly 'onUpdate:open'?: (value: boolean) => unknown
   readonly onOpenChangeRequest?: (details: PopupOpenChangeRequestDetails) => unknown
   readonly onAfterClose?: () => unknown
@@ -166,7 +172,7 @@ export interface CalendarRootComponent<Kind extends PickerKind> {
 export interface PickerRootComponent<Kind extends PickerKind, ExtraProps extends object = {}> {
   new (props: PickerRootPublicProps<Kind> & PickerPopupPublicProps & ExtraProps): {
     $props: PickerRootPublicProps<Kind> & PickerPopupPublicProps & ExtraProps
-    $slots: { default?: (props: RootSlotFor<Kind>) => VNodeChild }
+    $slots: { default?: (props: RootSlotFor<Kind> & SheetRootSlotProps) => VNodeChild }
   } & ChoicePopupRootExpose
 }
 
@@ -239,7 +245,7 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
 export function createPickerRoot<Kind extends PickerKind>(capability: PickerFamilyCapability<Kind>, name: string, config: PopupPickerRootConfig & { readonly inlinable: true }): PickerRootComponent<Kind, { readonly inline?: boolean }>
 export function createPickerRoot<Kind extends PickerKind>(capability: PickerFamilyCapability<Kind>, name: string, config: PopupPickerRootConfig): PickerRootComponent<Kind>
 export function createPickerRoot<Kind extends PickerKind>(capability: PickerFamilyCapability<Kind>, name: string, config?: PickerRootConfig): CalendarRootComponent<Kind>
-export function createPickerRoot<Kind extends PickerKind>(capability: PickerFamilyCapability<Kind>, name: string, config: PickerRootConfig = {}): CalendarRootComponent<Kind> {
+export function createPickerRoot<Kind extends PickerKind>(capability: PickerFamilyCapability<Kind>, name: string, config: PickerRootConfig = {}): CalendarRootComponent<Kind> | PickerRootComponent<Kind> {
   const kind = capability.kind
   const scope = config.scope ?? kind
   const granularity = config.granularity ?? 'day'
@@ -372,7 +378,10 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
           view: localView.value, viewMode: localViewMode.value, disabled: flags.value.disabled, readonly: flags.value.readonly,
         })
       })
-      const slotState = computed(() => withRangeAnchor(kind, state.value, rangeAnchor.value))
+      const slotState = computed(() => {
+        const current = withRangeAnchor(kind, state.value, rangeAnchor.value)
+        return fieldFirst ? Object.freeze({ ...current, sheet: surface.overlay?.sheet.value === true }) : current
+      })
       const semanticTarget = (): HTMLElement | null => inline ? elements.get('content') ?? elements.get('grid') ?? null
         : elements.get('anchor') ?? firstPickerInput(elements, kind) ?? elements.get('trigger') ?? elements.get('content') ?? elements.get('grid') ?? null
       const focusTarget = (): HTMLElement | null => active.value
@@ -736,7 +745,9 @@ export const PickerContent = /* @__PURE__ */ defineComponent({
   },
 })
 
-export const PickerPortal = /* @__PURE__ */ defineComponent({
+/** Named, so that the declaration of every picker family refers to it instead of repeating it. */
+export type PickerPortalComponent = DefineSetupFnComponent<PickerPortalProps, {}, SlotsType<{ default?: () => VNodeChild }>>
+export const PickerPortal: PickerPortalComponent = /* @__PURE__ */ defineComponent({
   name: 'SectilePickerPortal', inheritAttrs: false,
   props: {
     to: { type: [String, Object] as PropType<string | HTMLElement>, default: undefined },
@@ -747,6 +758,14 @@ export const PickerPortal = /* @__PURE__ */ defineComponent({
     return (): VNodeChild => h(HostPortal as Component, props, slots)
   },
 })
+
+// A calendar that is part of the page has no overlay, so these parts render nothing there.
+const useOverlay = (part: string): OverlayContext | undefined => useRoot(part).surface.overlay
+/** The backdrop of the calendar while it is a sheet; otherwise it renders nothing. */
+export const PickerOverlay: PopupPartComponent = /* @__PURE__ */ createOverlayPart('SectilePickerOverlay', useOverlay, true)
+/** The grip of the calendar while it is a sheet. While it is mounted, swiping that sheet down closes it. */
+export const PickerHandle: PopupPartComponent = /* @__PURE__ */ createHandlePart('SectilePickerHandle', useOverlay, swipeToDismiss)
+export const PickerClose: PopupPartComponent = /* @__PURE__ */ createClosePart('SectilePickerClose', useOverlay)
 
 export const PickerGrid = /* @__PURE__ */ defineComponent({
   name: 'SectilePickerGrid', inheritAttrs: false, props: partProps,

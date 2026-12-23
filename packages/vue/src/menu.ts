@@ -7,10 +7,12 @@ export type {
   NavigationMenuRootProps,
 } from './internal/menu-context.js'
 export {
-  ContextMenuContent, ContextMenuList, ContextMenuRoot, ContextMenuTrigger,
-  MenuButtonContent, MenuButtonList, MenuButtonRoot, MenuButtonTrigger,
+  ContextMenuClose, ContextMenuContent, ContextMenuHandle, ContextMenuList, ContextMenuOverlay, ContextMenuPortal, ContextMenuRoot, ContextMenuTrigger,
+  MenuButtonClose, MenuButtonContent, MenuButtonHandle, MenuButtonList, MenuButtonOverlay, MenuButtonPortal, MenuButtonRoot, MenuButtonTrigger,
 } from './overlay/popup-menu.js'
-export type { ContextMenuRootExpose, ContextMenuRootProps, MenuButtonRootExpose, MenuButtonRootProps } from './overlay/popup-menu.js'
+export type {
+  ContextMenuRootExpose, ContextMenuRootProps, ContextMenuRootSlotProps, MenuButtonRootExpose, MenuButtonRootProps, MenuButtonRootSlotProps,
+} from './overlay/popup-menu.js'
 export type {
   MenuButtonInvokeHandler, MenuButtonOpenChangeHandler, MenuButtonOpenChangeRequestHandler,
 } from './menu-button.js'

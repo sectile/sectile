@@ -6,6 +6,7 @@ import type { PickerPopupLayer } from '@sectile/dom/temporal/date-picker'
 import { anchoredPopupProps } from '../../internal/position-options.js'
 import { overlayTriggerCause, useOverlayContent, type OverlayRootEmit, type OverlayRootProps } from '../../overlay/overlay-root.js'
 import { choicePopupEmits } from '../../overlay/popup-choice.js'
+import { createSheet, sheetProps } from '../../overlay/sheet.js'
 import { useEditableChoicePopup, type EditableChoicePopup } from '../../overlay/popup-editable.js'
 import type { PickerCapabilityConnection } from '../temporal.capability.js'
 import type { PickerSurface, PickerSurfaceFamily } from './picker-surface.js'
@@ -20,7 +21,7 @@ function usePickerPopup(family: PickerSurfaceFamily, props: OverlayRootProps, em
     if (connection?.takeFocusRequest() === true) focusGrid = true
   }
   const popup: EditableChoicePopup<PickerPopupConnection> = useEditableChoicePopup<PickerPopupConnection>({
-    scope: family.scope, disabled: family.disabled,
+    scope: family.scope, disabled: family.disabled, sheet: createSheet,
     prepare: () => {
       takeFocusRequest(popup.connection())
       family.prepare()
@@ -61,7 +62,7 @@ function usePickerPopup(family: PickerSurfaceFamily, props: OverlayRootProps, em
       return {
         rendered: () => !context.unmountOnExit.value || present.value,
         elementRef,
-        attributes: () => ({ role: 'dialog', 'aria-modal': 'false', ...attributes() }),
+        attributes: () => ({ role: 'dialog', 'aria-modal': String(context.modal.value), ...attributes() }),
       }
     },
     toggle: (event) => {
@@ -78,7 +79,7 @@ export interface PickerPopupBinding {
   readonly emits: typeof choicePopupEmits
 }
 const pickerPopupProps = /* @__PURE__ */ (() => ({
-  ...anchoredPopupProps,
+  ...anchoredPopupProps, ...sheetProps,
   unmountOnExit: { type: Boolean, default: false },
 } as const))()
 export const pickerPopup: PickerPopupBinding = { use: usePickerPopup, props: pickerPopupProps, emits: choicePopupEmits }

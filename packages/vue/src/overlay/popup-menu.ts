@@ -13,6 +13,10 @@ import { anchoredPopupProps, positionSources, type AnchoredPopupRootProps } from
 import {
   menuModelProps, menuPartProps, useMenuModel, type MenuModelOwner, type MenuModelProps, type MenuRootSlotProps,
 } from '../internal/menu-context.js'
+import { swipeToDismiss } from '@sectile/dom/placement'
+import { HostPortal } from '../host-provider.js'
+import { createSheet, sheetProps, type SheetRootProps, type SheetRootSlotProps } from './sheet.js'
+import { createClosePart, createHandlePart, createOverlayPart } from './surface-parts.js'
 import {
   overlayTriggerAttributes, useOverlayContent, useOverlayRoot,
   type OverlayContext, type OverlayRootEmit, type OverlayRootProps, type PopupConnection, type PopupFactoryOptions,
@@ -20,7 +24,9 @@ import {
 
 export type { LayerCloseReason, PopupOpenChangeRequestDetails }
 
-export interface MenuButtonRootProps extends MenuModelProps, AnchoredPopupRootProps {}
+export interface MenuButtonRootProps extends MenuModelProps, AnchoredPopupRootProps, SheetRootProps {}
+export interface MenuButtonRootSlotProps extends MenuRootSlotProps, SheetRootSlotProps {}
+export type ContextMenuRootSlotProps = MenuButtonRootSlotProps
 export interface ContextMenuRootProps extends MenuButtonRootProps {
   /** Supply with accepted open state. Null discards a pending invocation. */
   readonly opening?: ContextMenuOpenOptions | null
@@ -42,7 +48,7 @@ type PopupMenuKind = 'menu-button' | 'context-menu'
 type Connection = MenuButtonConnection<string> | ContextMenuConnection<string>
 type PopupMenuOptions = MenuButtonOptions<string> & Pick<ContextMenuOptions<string>, 'opening'>
 
-const menuButtonProps = { ...menuModelProps, ...anchoredPopupProps } as const
+const menuButtonProps = { ...menuModelProps, ...anchoredPopupProps, ...sheetProps } as const
 const contextMenuProps = {
   ...menuButtonProps,
   opening: { type: Object as PropType<ContextMenuOpenOptions | null>, default: undefined },
@@ -83,7 +89,7 @@ function createPopupMenuRoot<Props extends typeof menuButtonProps | typeof conte
     inheritAttrs: false,
     props: rootProps,
     emits: menuEmits,
-    slots: Object as SlotsType<{ default: (props: MenuRootSlotProps) => VNodeChild }>,
+    slots: Object as SlotsType<{ default: (props: MenuButtonRootSlotProps) => VNodeChild }>,
     setup(rawProps, { emit, expose, slots }) {
       const props = rawProps as unknown as OverlayRootProps & ContextMenuRootProps
       let owner: Connection | undefined
@@ -150,6 +156,7 @@ function createPopupMenuRoot<Props extends typeof menuButtonProps | typeof conte
           syncLayerHost: (host) => connection.syncLayerHost(host),
           syncLayerParent: (parent) => connection.syncLayerParent(parent),
           syncDismissal: (dismissal) => connection.syncDismissal(dismissal),
+          syncPlacement: (placement, presented) => connection.syncPlacement(placement, presented),
           syncControlledValue: (open) => syncOpen(connection, open),
           handleEvent: (event, cause) => {
             const closes = event === 'close' || (event === 'toggle' && connection.getSnapshot().state.open)
@@ -172,13 +179,14 @@ function createPopupMenuRoot<Props extends typeof menuButtonProps | typeof conte
         return result.ok ? okResult(undefined) : result
       }
       const overlay = useOverlayRoot({
-        scope: kind, triggerMode: 'click', positioned: true, list: true, create,
+        scope: kind, triggerMode: 'click', positioned: true, list: true, sheet: createSheet, create,
         ...(kind === 'context-menu' ? { defaultStrategy: 'fixed' as const } : {}),
       }, props, emit as unknown as OverlayRootEmit)
       const menu = useMenuModel(props, {
         kind, active: overlay.context.active,
         open: () => overlay.context.open.value,
         presentation: () => overlay.context.presentation.value,
+        sheet: () => overlay.context.sheet.value,
       })
       const requestClose = overlay.requestClose
       expose(kind === 'context-menu' ? {
@@ -210,7 +218,7 @@ function createPopupMenuRoot<Props extends typeof menuButtonProps | typeof conte
           if (owner !== undefined) syncOpen(owner, false)
         })
       }
-      return (): VNodeChild => h(Fragment as Component, null, slots['default']?.(menu.state) ?? [])
+      return (): VNodeChild => h(Fragment as Component, null, slots['default']?.(menu.state as MenuButtonRootSlotProps) ?? [])
     },
   })
 }
@@ -304,3 +312,17 @@ function createPopupMenuList(kind: PopupMenuKind) {
 }
 export const MenuButtonList = /* @__PURE__ */ createPopupMenuList('menu-button')
 export const ContextMenuList = /* @__PURE__ */ createPopupMenuList('context-menu')
+
+const useMenuOverlay = (part: string): OverlayContext => usePopupMenu(part).overlay
+export const MenuButtonPortal = HostPortal
+export const ContextMenuPortal = HostPortal
+/** The backdrop of the menu while it is a sheet; otherwise it renders nothing. */
+export const MenuButtonOverlay = /* @__PURE__ */ createOverlayPart('SectileMenuButtonOverlay', useMenuOverlay, true)
+/** The backdrop of the menu while it is a sheet; otherwise it renders nothing. */
+export const ContextMenuOverlay = /* @__PURE__ */ createOverlayPart('SectileContextMenuOverlay', useMenuOverlay, true)
+/** The grip of the menu while it is a sheet. While it is mounted, swiping that sheet down closes it. */
+export const MenuButtonHandle = /* @__PURE__ */ createHandlePart('SectileMenuButtonHandle', useMenuOverlay, swipeToDismiss)
+/** The grip of the menu while it is a sheet. While it is mounted, swiping that sheet down closes it. */
+export const ContextMenuHandle = /* @__PURE__ */ createHandlePart('SectileContextMenuHandle', useMenuOverlay, swipeToDismiss)
+export const MenuButtonClose = /* @__PURE__ */ createClosePart('SectileMenuButtonClose', useMenuOverlay)
+export const ContextMenuClose = /* @__PURE__ */ createClosePart('SectileContextMenuClose', useMenuOverlay)

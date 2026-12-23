@@ -6,7 +6,10 @@ import {
 } from './picker.js'
 import { pickerPopup } from './internal/picker-popup.js'
 import { monthRangePickerCapability } from './capabilities/month-range-picker.capability.js'
-import type { PickerContentPartComponent, RangePickerContentSlotProps, RangePickerRootSlotProps } from './picker.js'
+import {
+  PickerClose, PickerHandle, PickerOverlay, type PickerContentPartComponent, type RangePickerContentSlotProps, type RangePickerRootSlotProps,
+} from './picker.js'
+import type { SheetRootSlotProps } from './picker.js'
 
 export interface MonthRangePickerRootProps extends PickerPartProps, PickerPopupRootProps {
   readonly modelValue?: DateRange | null
@@ -24,7 +27,7 @@ export interface MonthRangePickerRootProps extends PickerPartProps, PickerPopupR
 export const MonthRangePickerRoot = /* @__PURE__ */ createPickerRoot(monthRangePickerCapability, 'SectileMonthRangePickerRoot', { scope: 'month-range-picker', granularity: 'month', defaultView: 'year', popup: pickerPopup, inlinable: true })
 export interface MonthRangePickerRootExpose extends PickerRootExpose {}
 export type MonthRangePickerOpenChangeRequestHandler = PickerOpenChangeRequestHandler
-export type MonthRangePickerRootSlotProps = RangePickerRootSlotProps<DateRange | null>
+export type MonthRangePickerRootSlotProps = RangePickerRootSlotProps<DateRange | null> & SheetRootSlotProps
 export type MonthRangePickerContentSlotProps = RangePickerContentSlotProps<DateRange | null>
 export type MonthRangePickerValueChangeHandler = NonNullable<InstanceType<typeof MonthRangePickerRoot>['$props']['onUpdate:modelValue']>
 export type MonthRangePickerOpenChangeHandler = NonNullable<InstanceType<typeof MonthRangePickerRoot>['$props']['onUpdate:open']>
@@ -32,6 +35,9 @@ export type MonthRangePickerHighlightedValueChangeHandler = NonNullable<Instance
 export const MonthRangePickerTrigger = PickerTrigger as unknown as PickerRootPartComponent<'date-range'>
 export const MonthRangePickerAnchor = PickerAnchor as unknown as PickerRootPartComponent<'date-range'>
 export const MonthRangePickerPortal = PickerPortal
+export const MonthRangePickerOverlay = PickerOverlay
+export const MonthRangePickerHandle = PickerHandle
+export const MonthRangePickerClose = PickerClose
 export const MonthRangePickerContent = PickerContent as unknown as PickerContentPartComponent<'date-range'>
 export const MonthRangePickerGrid = PickerGrid as unknown as PickerRootPartComponent<'date-range'>
 export const MonthRangePickerCell = /* @__PURE__ */ createPickerMonthCell('cell', 'SectileMonthRangePickerCell')

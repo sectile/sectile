@@ -20,7 +20,10 @@ import {
   useFormControlFlags,
 } from './form/control.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
-import { useHostDirection } from './host-provider.js'
+import { swipeToDismiss } from '@sectile/dom/placement'
+import { sheetProps, type SheetRootProps, type SheetRootSlotProps } from './overlay/sheet.js'
+import { createClosePart, createHandlePart, createOverlayPart } from './overlay/surface-parts.js'
+import { HostPortal, useHostDirection } from './host-provider.js'
 import { useConditionalPresenceRegistry } from './presence/conditional-presence.js'
 
 import {
@@ -41,7 +44,7 @@ import {
 } from './internal/cascade-choice.js'
 export type { LayerCloseReason, PopupOpenChangeRequestDetails } from '@sectile/dom/dialog'
 
-export interface CascadeSelectRootProps extends ChoicePopupRootProps {
+export interface CascadeSelectRootProps extends ChoicePopupRootProps, SheetRootProps {
   readonly nodes: readonly CascadeSelectItemDefinition<string>[]
   readonly modelValue?: string | null
   readonly defaultValue?: string | null
@@ -61,7 +64,7 @@ export interface CascadeSelectRootExpose extends ChoicePopupRootExpose {}
 export type CascadeSelectOpenChangeRequestHandler = ChoicePopupOpenChangeRequestHandler
 
 export type CascadeSelectTextValueResolver = NonNullable<CascadeSelectRootProps['textValue']>
-export interface CascadeSelectRootSlotProps extends CascadeChoiceRootState { readonly open: boolean }
+export interface CascadeSelectRootSlotProps extends CascadeChoiceRootState, SheetRootSlotProps { readonly open: boolean }
 export type CascadeSelectColumnProps = CascadeChoiceColumnProps
 export type CascadeSelectColumnSlotProps = CascadeChoiceColumnSlotProps
 export type CascadeSelectItemProps = CascadeChoiceItemProps
@@ -89,7 +92,7 @@ const CascadeSelectRootImplementation = /* @__PURE__ */ defineComponent({
     nodes: { type: Array as PropType<readonly CascadeSelectItemDefinition<string>[]>, required: true }, modelValue: { type: String as PropType<string | null>, default: undefined }, defaultValue: { type: String as PropType<string | null>, default: null },
     disabledItems: { type: Array as PropType<readonly string[]>, default: () => [] },
     disabled: { type: Boolean, default: false }, readonly: { type: Boolean, default: false }, label: { type: String, default: undefined }, name: { type: String, default: undefined }, form: { type: String, default: undefined }, required: { type: Boolean, default: false },
-    ...anchoredPopupProps,
+    ...anchoredPopupProps, ...sheetProps,
     unmountOnExit: { type: Boolean, default: false },
     textValue: { type: Function as PropType<CascadeSelectTextValueResolver>, default: undefined }, policies: { type: Object as PropType<CascadeSelectPolicies<string>>, default: undefined },
     as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }, asChild: { type: Boolean, default: false },
@@ -187,7 +190,7 @@ const CascadeSelectRootImplementation = /* @__PURE__ */ defineComponent({
     }, props, emit as unknown as OverlayRootEmit)
     const overlay = popup.overlay.context
     expose({ requestClose: popup.overlay.requestClose } satisfies CascadeSelectRootExpose)
-    const state = computed<CascadeSelectRootSlotProps>(() => Object.freeze({ value: props.modelValue !== undefined ? props.modelValue : localValue.value, valuePath: valuePath.value, highlightedValue: highlighted.value, path: path.value, columns: columns.value, open: overlay.open.value, disabled: flags.value.disabled, readonly: flags.value.readonly }))
+    const state = computed<CascadeSelectRootSlotProps>(() => Object.freeze({ value: props.modelValue !== undefined ? props.modelValue : localValue.value, valuePath: valuePath.value, highlightedValue: highlighted.value, path: path.value, columns: columns.value, open: overlay.open.value, sheet: overlay.sheet.value, disabled: flags.value.disabled, readonly: flags.value.readonly }))
     const submissionProps = useFormSubmissionProps({ element: submission, capabilities: hiddenSelectSubmissionCapabilities }, props)
     let mounted = false
     const participation = useCompositeFormControl({ root,
@@ -310,5 +313,13 @@ export const CascadeSelectColumn = cascadeSelectParts.Column
 export const CascadeSelectItem = cascadeSelectParts.Item
 export const CascadeSelectItemIndicator = cascadeSelectParts.ItemIndicator
 export const CascadeSelectItemChevron = cascadeSelectParts.ItemChevron
+
+const useOverlay = (part: string): OverlayContext => useRoot(part).overlay
+export const CascadeSelectPortal = HostPortal
+/** The backdrop of the columns while they are a sheet; otherwise it renders nothing. */
+export const CascadeSelectOverlay = /* @__PURE__ */ createOverlayPart('SectileCascadeSelectOverlay', useOverlay, true)
+/** The grip of the columns while they are a sheet. While it is mounted, swiping that sheet down closes it. */
+export const CascadeSelectHandle = /* @__PURE__ */ createHandlePart('SectileCascadeSelectHandle', useOverlay, swipeToDismiss)
+export const CascadeSelectClose = /* @__PURE__ */ createClosePart('SectileCascadeSelectClose', useOverlay)
 
 function useRoot(part: string): RootContext { const root = inject<RootContext>(rootKey); if (root === undefined) throw new TypeError(`${part} must be used inside CascadeSelectRoot.`); return root }

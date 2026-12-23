@@ -1,13 +1,16 @@
 import { createPopover, type PopoverConnection, type PopoverHover, type PopoverOptions } from '@sectile/dom/popover'
 export { createPopoverHover, type PopoverHover, type PopoverHoverOptions } from '@sectile/dom/popover'
+import { swipeToDismiss } from '@sectile/dom/placement'
+import { createSheet } from './sheet.js'
+import { createHandlePart } from './surface-parts.js'
 import {
   createPopupComponents,
   type PopupFactoryOptions,
   type PopupPartProps,
   type PopupPortalProps,
   type PopupRootComponent,
-  type PopupRootProps,
-  type PopupRootSlotProps,
+  type SwitchingPopupRootProps,
+  type SwitchingPopupRootSlotProps,
   type PositionedPopupRootEmits,
   type PopupRootExpose,
   type PopupOpenChangeRequestHandler,
@@ -31,32 +34,37 @@ export function usePopoverTriggers<Value>(options: UsePopoverTriggersOptions = {
 
 const parts = createPopupComponents({
   scope: 'popover', role: 'dialog', modal: false, triggerMode: 'click', closeOnInteractOutside: true, positioned: true, hoverIntent: true,
+  sheet: createSheet,
   create: (options: PopupFactoryOptions): PopoverConnection => createPopover(options as PopoverOptions),
 })
 
-export const PopoverRoot = parts.Root as unknown as PopupRootComponent<PopoverRootProps, PositionedPopupRootEmits>
+export const PopoverRoot = parts.Root as unknown as PopupRootComponent<PopoverRootProps, PositionedPopupRootEmits, PopoverRootSlotProps>
 export type PopoverOpenChangeHandler = PopupFactoryOptions['onOpenChange']
 export type PopoverOpenChangeRequestHandler = PopupOpenChangeRequestHandler
 export const PopoverTrigger = parts.Trigger
 export const PopoverAnchor = parts.Anchor
 export const PopoverPortal = parts.Portal
+/** The backdrop of the popover while it is a sheet; otherwise it renders nothing. */
+export const PopoverOverlay = parts.Overlay
 export const PopoverContent = parts.Content
+/** The grip of the popover while it is a sheet. While it is mounted, swiping that sheet down closes it. */
+export const PopoverHandle = /* @__PURE__ */ createHandlePart('SectilePopoverHandle', (part) => parts.useRoot(part), swipeToDismiss)
 export const PopoverTitle = parts.Title
 export const PopoverDescription = parts.Description
 export const PopoverClose = parts.Close
 export const PopoverArrow = parts.Arrow
-export interface PopoverRootProps extends PopupRootProps {
+export interface PopoverRootProps extends SwitchingPopupRootProps {
   /**
    * Also open from a pointer resting on the Trigger, with timing from `createPopoverHover`. Such an
    * opening closes once the pointer has left the Trigger and the content and focus is not inside
    * it, and it neither takes nor returns focus unless focus moved inside. Clicks and keys keep
-   * their behavior.
+   * their behavior. `sheet` has no effect on a popover with it.
    */
   readonly hover?: PopoverHover
   /** Elements whose pointer and focus input does not count as outside the popover. */
   readonly interactOutsideExclusions?: readonly HTMLElement[]
 }
-export type PopoverRootSlotProps = PopupRootSlotProps
+export type PopoverRootSlotProps = SwitchingPopupRootSlotProps
 export type PopoverRootExpose = PopupRootExpose
 export type PopoverPartProps = PopupPartProps
 export type PopoverPortalProps = PopupPortalProps

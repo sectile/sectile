@@ -6,7 +6,10 @@ import {
 } from './picker.js'
 import { pickerPopup } from './internal/picker-popup.js'
 import { yearRangePickerCapability } from './capabilities/year-range-picker.capability.js'
-import type { PickerContentPartComponent, RangePickerContentSlotProps, RangePickerRootSlotProps } from './picker.js'
+import {
+  PickerClose, PickerHandle, PickerOverlay, type PickerContentPartComponent, type RangePickerContentSlotProps, type RangePickerRootSlotProps,
+} from './picker.js'
+import type { SheetRootSlotProps } from './picker.js'
 
 export interface YearRangePickerRootProps extends PickerPartProps, PickerPopupRootProps {
   readonly modelValue?: DateRange | null
@@ -24,7 +27,7 @@ export interface YearRangePickerRootProps extends PickerPartProps, PickerPopupRo
 export const YearRangePickerRoot = /* @__PURE__ */ createPickerRoot(yearRangePickerCapability, 'SectileYearRangePickerRoot', { scope: 'year-range-picker', granularity: 'year', defaultView: 'year', popup: pickerPopup, inlinable: true })
 export interface YearRangePickerRootExpose extends PickerRootExpose {}
 export type YearRangePickerOpenChangeRequestHandler = PickerOpenChangeRequestHandler
-export type YearRangePickerRootSlotProps = RangePickerRootSlotProps<DateRange | null>
+export type YearRangePickerRootSlotProps = RangePickerRootSlotProps<DateRange | null> & SheetRootSlotProps
 export type YearRangePickerContentSlotProps = RangePickerContentSlotProps<DateRange | null>
 export type YearRangePickerValueChangeHandler = NonNullable<InstanceType<typeof YearRangePickerRoot>['$props']['onUpdate:modelValue']>
 export type YearRangePickerOpenChangeHandler = NonNullable<InstanceType<typeof YearRangePickerRoot>['$props']['onUpdate:open']>
@@ -32,6 +35,9 @@ export type YearRangePickerHighlightedValueChangeHandler = NonNullable<InstanceT
 export const YearRangePickerTrigger = PickerTrigger as unknown as PickerRootPartComponent<'date-range'>
 export const YearRangePickerAnchor = PickerAnchor as unknown as PickerRootPartComponent<'date-range'>
 export const YearRangePickerPortal = PickerPortal
+export const YearRangePickerOverlay = PickerOverlay
+export const YearRangePickerHandle = PickerHandle
+export const YearRangePickerClose = PickerClose
 export const YearRangePickerContent = PickerContent as unknown as PickerContentPartComponent<'date-range'>
 export const YearRangePickerGrid = PickerGrid as unknown as PickerRootPartComponent<'date-range'>
 export const YearRangePickerCell = /* @__PURE__ */ createPickerYearCell('cell', 'SectileYearRangePickerCell')

@@ -4832,6 +4832,14 @@
           "role": "overlay-popup",
           "kind": "owner"
         },
+        "src/overlay/sheet.ts": {
+          "role": "overlay-popup",
+          "kind": "owner"
+        },
+        "src/overlay/surface-parts.ts": {
+          "role": "overlay-popup",
+          "kind": "owner"
+        },
         "src/overlay/popup-triggers.ts": {
           "role": "overlay-popup",
           "kind": "owner"
