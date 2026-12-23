@@ -152,7 +152,7 @@ const popoverHandlers = defineComponentHandlers(PopoverRoot, {
             :disabled="disabled(entry)"
             :current="current === entry.id ? 'page' : undefined"
             @click="follow(entry)"
-          ><UIItemIcon v-if="entry.icon" :icon="entry.icon" />{{ entry.label }}</UIAnchor>
+          ><slot name="label" :entry="entry" :open="false"><UIItemIcon v-if="entry.icon" :icon="entry.icon" />{{ entry.label }}</slot></UIAnchor>
         </li>
       </ul>
     </nav>

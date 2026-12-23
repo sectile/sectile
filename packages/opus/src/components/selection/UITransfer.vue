@@ -1,4 +1,4 @@
-<script setup lang="ts" generic="ID extends string = string">
+<script setup lang="ts" generic="ID extends string = string, Item extends TransferRootProps<ID>['nodes'][number] = TransferRootProps<ID>['nodes'][number]">
 import { FirstIcon, LastIcon, NextIcon, PreviousIcon } from '../shared/icons'
 import {
   TransferItem,
@@ -27,7 +27,8 @@ const transferRecipe = defineRecipe({
 
 defineOptions({ inheritAttrs: false, __sectileFormLabelMode: 'labelledby' })
 type MovePredicate = NonNullable<TransferRootProps<ID>['policies']>['canMove']
-const props = withDefaults(defineProps<Omit<TransferRootProps<ID>, 'policies' | 'disabled' | 'readonly' | 'required'> & {
+const props = withDefaults(defineProps<Omit<TransferRootProps<ID>, 'nodes' | 'policies' | 'disabled' | 'readonly' | 'required'> & {
+  nodes: readonly (TransferRootProps<ID>['nodes'][number] & Item)[]
   disabled?: boolean | undefined
   readonly?: boolean | undefined
   required?: boolean | undefined
@@ -45,11 +46,19 @@ const props = withDefaults(defineProps<Omit<TransferRootProps<ID>, 'policies' | 
   readonly: undefined,
   required: undefined,
 })
-const emit = defineEmits<TransferEmits<ID>>()
+const emit = defineEmits<Omit<TransferEmits<ID>, 'update:nodes'> & { 'update:nodes': [nodes: readonly Item[]] }>()
 defineSlots<{
   default?(state: TransferRootSlotProps<ID>): unknown
-  item?(item: { id: ID; side: TransferSide }): unknown
+  item?(state: { id: ID; side: TransferSide; node: Item; selected: boolean; disabled: boolean }): unknown
 }>()
+
+const nodesByID = computed(() => new Map(props.nodes.map(node => [node.id, node])))
+
+/** The node the application gave, under the parent it has now. The owner rebuilds a moved node from its two ids alone. */
+function nodeUnder(id: ID, parentID: ID | null): Item {
+  const node = nodesByID.value.get(id)!
+  return node.parentID === parentID ? node : { ...node, parentID }
+}
 
 const root = useTemplateRef<TransferExpose<ID>>('root')
 const { required, editable } = useInputState(props)
@@ -88,7 +97,7 @@ defineExpose({
     v-bind="{ ...$attrs, ...rootProps }"
     :class="transferRecipe({ composition: $slots['default'] ? undefined : 'default' }).root.class"
     v-slot="state"
-    @update:nodes="emit('update:nodes', $event)"
+    @update:nodes="emit('update:nodes', $event.map(({ id, parentID }) => nodeUnder(id, parentID)))"
     @move="emit('move', $event)"
     @update:source-value="emit('update:sourceValue', $event)"
     @update:target-value="emit('update:targetValue', $event)"
@@ -131,8 +140,10 @@ defineExpose({
               :key="id"
               :value="id"
               class="opus-transfer__item"
+              v-slot="{ selected, disabled: itemDisabled }"
             >
-              <slot name="item" :id="id" :side="side">
+              <slot name="item" :id="id" :side="side" :node="nodeUnder(id, side === 'source' ? sourceID : targetID)"
+                :selected="selected" :disabled="itemDisabled">
                 <span v-if="iconFor" class="opus-transfer__item-label"><UIItemIcon :icon="iconFor(id)" />{{ id }}</span>
                 <template v-else>{{ id }}</template>
               </slot>

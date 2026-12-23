@@ -35,7 +35,10 @@ type NavigationMenuPresentation = {
 }
 type NavigationMenuComponent = new () => Omit<Root, '$props' | '$emit' | '$slots'> & {
   $props: Omit<Root['$props'], 'items'> & NavigationMenuPresentation & { current?: string }
-  $slots: Root['$slots'] & { label?: (state: { entry: NavigationMenuEntry; open: boolean }) => VNode[] }
+  $slots: Root['$slots'] & {
+    /** Replaces the icon and name of each top-level item. `open` is false for an item without children. */
+    label?: (state: { entry: NavigationMenuEntry; open: boolean }) => VNode[]
+  }
 }
 
 export const UINavigationMenu: NavigationMenuComponent = defineComponent({
@@ -77,7 +80,8 @@ export const UINavigationMenu: NavigationMenuComponent = defineComponent({
     })
     const textValue = (id: string) => menu.value.byID.get(id)?.label ?? id
 
-    function renderEntry(entry: NavigationMenuEntry, topLevel = false): VNode {
+    function renderEntry(entry: NavigationMenuEntry, topLevel = false, open = false): VNode {
+      const label = topLevel ? slots['label'] : undefined
       const children = entry.children
       const branch = Boolean(children?.length)
       const link = !branch && (entry.to != null || entry.href != null)
@@ -85,7 +89,7 @@ export const UINavigationMenu: NavigationMenuComponent = defineComponent({
       return h(MenuItemLink, {
         key: `item:${entry.id}`,
         value: entry.id,
-        icon: entry.icon,
+        icon: label ? undefined : entry.icon,
         disabled,
         ...(link && entry.href !== undefined ? { href: entry.href } : {}),
         ...(link && entry.to !== undefined ? { to: entry.to } : {}),
@@ -96,7 +100,7 @@ export const UINavigationMenu: NavigationMenuComponent = defineComponent({
         as: link ? undefined : 'button',
         type: link ? undefined : 'button',
       }, () => [
-        !topLevel && entry.description ? h('span', [entry.label, h('small', entry.description)]) : entry.label,
+        label ? label({ entry, open }) : !topLevel && entry.description ? h('span', [entry.label, h('small', entry.description)]) : entry.label,
         branch ? h(topLevel ? OpenIcon : BranchIcon, {
           'data-opus-navigation-chevron': topLevel ? 'down' : 'right',
           'aria-hidden': 'true',
@@ -135,7 +139,7 @@ export const UINavigationMenu: NavigationMenuComponent = defineComponent({
           })
           return [
             h(NavigationMenuList, null, () => menu.value.entries.map(entry =>
-              h(NavigationMenuItem, { key: entry.id }, () => renderEntry(entry, true)))),
+              h(NavigationMenuItem, { key: entry.id }, () => renderEntry(entry, true, state.openPath[0] === entry.id)))),
             h(UIMenuPanels, { content: UIMenuSubContent, openPath: state.openPath, isBranch }, {
               default: ({ branch }: { branch: string }) => entriesOf(branch).map(entry => renderEntry(entry)),
             }),

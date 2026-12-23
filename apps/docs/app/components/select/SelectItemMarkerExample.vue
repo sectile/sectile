@@ -7,13 +7,12 @@ const options = [
 ]
 
 const selected = ref<string | null>('review')
-const colorFor = (value: string) => options.find(option => option.value === value)?.color
 </script>
 
 <template>
   <UISelect :options="options" label="상태" v-model="selected">
     <template #option-leading="{ option }">
-      <span class="status-dot" :style="{ backgroundColor: colorFor(option.value) }"></span>
+      <span class="status-dot" :style="{ backgroundColor: option.color }"></span>
     </template>
   </UISelect>
 </template>

@@ -1,5 +1,5 @@
-import { CheckboxTreeDisclosure, CheckboxTreeItem, CheckboxTreeRoot } from '@sectile/vue/checkbox-tree'
-import { TreeViewDisclosure, TreeViewItem, TreeViewRoot, type TreeViewRootSlotProps } from '@sectile/vue/tree-view'
+import { CheckboxTreeDisclosure, CheckboxTreeItem, CheckboxTreeRoot, type CheckboxTreeItemSlotProps } from '@sectile/vue/checkbox-tree'
+import { TreeViewDisclosure, TreeViewItem, TreeViewRoot, type TreeViewItemSlotProps, type TreeViewRootSlotProps } from '@sectile/vue/tree-view'
 import { computed, defineComponent, h, shallowRef, type Component, type VNodeChild } from 'vue'
 import { controlFlag } from '../shared/control.attributes'
 import type { FormControlProps } from '../shared/control.attributes'
@@ -9,7 +9,7 @@ import { withPolicyProps, type WithPolicyProps } from '../shared/policy-props'
 import { useCompositeValueForm } from '../form/composite-value'
 import UICheckboxBox from '../selection/UICheckboxBox.vue'
 import { hierarchicalMessages } from './hierarchical.messages'
-import { renderTreeChoiceRows, type LabeledTreeNode } from './tree-choice-rows'
+import { renderTreeChoiceRows, type LabeledTreeNode, type TreeItemSlotProps } from './tree-choice-rows'
 import { UICheckboxTreeGroup, UITreeViewGroup } from './tree-groups'
 
 type LabeledTreeRoot<Root> = Root extends abstract new (...args: never[]) => infer Instance
@@ -23,8 +23,19 @@ type LabeledTreeRoot<Root> = Root extends abstract new (...args: never[]) => inf
         unmountOnExit?: boolean
       } &
         (Root extends typeof CheckboxTreeRoot ? FormControlProps : object)
-      $slots: { item?(state: { id: string; label: string }): VNodeChild }
+      $slots: object
     }
+    : Root
+  : Root
+
+/** Types the `item` slot by the nodes it is given, so it keeps the fields the application added to them. */
+type WithTreeItems<Root, State> = Root extends abstract new (...args: never[]) => infer Instance
+  ? Instance extends { $props: infer Props }
+    ? new <Item extends LabeledTreeNode = LabeledTreeNode>(props: Omit<Props, 'nodes'> & { nodes: readonly Item[] }) =>
+      Omit<Instance, '$props' | '$slots'> & {
+        $props: Omit<Props, 'nodes'> & { nodes: readonly Item[] }
+        $slots: { item?(state: TreeItemSlotProps<Item> & State): VNodeChild }
+      }
     : Root
   : Root
 
@@ -63,7 +74,10 @@ function createTreeChoice<Root extends typeof CheckboxTreeRoot | typeof TreeView
           unmountOnExit: props.unmountOnExit,
           label: id => byID.value.get(id)?.label ?? id,
           disclosureLabel: messages.value.subitems,
-          renderLabel: (id, label) => slots['item']?.({ id, label }),
+          renderLabel: (id, label, item) => slots['item']?.({
+            id, label, node: byID.value.get(id), disabled: item.disabled, expanded: item.expanded,
+            ...('checked' in item ? { checked: item.checked } : { selected: item.selected }),
+          }),
           icon: id => byID.value.get(id)?.icon,
           children: state.getChildren,
           isBranch: state.isBranch,
@@ -79,12 +93,12 @@ function createTreeChoice<Root extends typeof CheckboxTreeRoot | typeof TreeView
   }) as unknown as LabeledTreeRoot<Root>
 }
 
-export const CheckboxTreeComposition: LabeledTreeRoot<typeof CheckboxTreeRoot> = createTreeChoice('UICheckboxTree', CheckboxTreeRoot, {
+export const CheckboxTreeComposition = createTreeChoice('UICheckboxTree', CheckboxTreeRoot, {
   item: CheckboxTreeItem,
   group: UICheckboxTreeGroup,
   disclosure: CheckboxTreeDisclosure,
   beforeLabel: () => h(UICheckboxBox),
-})
+}) as unknown as WithTreeItems<LabeledTreeRoot<typeof CheckboxTreeRoot>, Pick<CheckboxTreeItemSlotProps, 'checked'>>
 
 const TreeViewComposition: LabeledTreeRoot<typeof TreeViewRoot> = createTreeChoice('UITreeView', TreeViewRoot, {
   item: TreeViewItem,
@@ -92,5 +106,5 @@ const TreeViewComposition: LabeledTreeRoot<typeof TreeViewRoot> = createTreeChoi
   disclosure: TreeViewDisclosure,
 })
 const treeViewPolicyProps = { eligible: true } as const
-export const UITreeView: WithPolicyProps<typeof TreeViewComposition, typeof treeViewPolicyProps> =
-  withPolicyProps(TreeViewComposition, treeViewPolicyProps, ['element', 'focus'])
+export const UITreeView = withPolicyProps(TreeViewComposition, treeViewPolicyProps, ['element', 'focus']) as unknown as
+  WithTreeItems<WithPolicyProps<typeof TreeViewComposition, typeof treeViewPolicyProps>, Pick<TreeViewItemSlotProps, 'selected'>>

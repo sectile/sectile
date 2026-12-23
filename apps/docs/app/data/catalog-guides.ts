@@ -500,7 +500,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       presentation: { description: '`menu`는 단계별 하위 메뉴를 펼치고, `popover`는 하위 링크를 하나의 패널에 그룹별로 표시합니다.', default: 'menu' },
       'v-model:open': '`presentation="popover"`에서 팝오버의 열림 상태를 연결합니다.',
       '#default': '단계별 메뉴를 직접 구성할 때 열린 경로, 강조 항목, 비활성 상태를 받습니다.',
-      '#label': '팝오버를 여는 상위 항목의 entry와 open 상태를 받아 버튼의 이름이나 아이콘을 구성합니다.',
+      '#label': '최상위 항목의 entry와 open 상태를 받아 항목의 이름과 아이콘을 구성합니다. 하위 항목이 없는 링크에도 적용되며, 이때 open은 항상 false입니다.',
     },
   },
   virtualizer: {
@@ -1518,7 +1518,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       nodes: 'id, parentID, 선택 사항인 label과 icon으로 트리 항목을 구성합니다. icon은 체크 표시와 항목 이름 사이에 나타납니다.',
       'v-model': '선택된 항목의 id 배열을 연결합니다.',
       'default-expanded-values': '처음 펼쳐 놓을 상위 항목의 id입니다.',
-      '#item': '노드의 id와 label을 받아 기본 체크 표시 옆에 표시할 내용을 지정합니다.',
+      '#item': 'nodes에 전달한 원본 node와 id, label, checked, disabled, expanded를 받아 기본 체크 표시 옆에 표시할 내용을 지정합니다. 하위 항목이 일부만 선택된 노드의 checked는 mixed입니다.',
     },
   },
   transfer: {
@@ -1549,7 +1549,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'target-label': '선택한 항목 목록의 제목과 접근성 이름입니다.',
       'icon-for': { description: '항목 id에 맞는 아이콘을 반환합니다. 항목을 다른 목록으로 옮겨도 같은 아이콘을 사용합니다.', example: 'transfer-icons' },
       '#default': '직접 구성할 때 sourceItems와 targetItems로 각 목록의 현재 항목을 받습니다.',
-      '#item': '기본 목록에서 id와 side를 받아 항목에 표시할 내용을 바꿉니다.',
+      '#item': '기본 목록에서 id, side, node, selected, disabled를 받아 항목에 표시할 내용을 바꿉니다. 항목을 다른 목록으로 옮겨도 node에 추가한 값은 유지되고 parentID만 바뀝니다.',
     },
   },
   'tree-select': {
@@ -1582,7 +1582,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'default-expanded-values': '처음 표시할 하위 항목의 상위 노드를 지정합니다.',
       'selected-label': { description: '검색 목록을 닫았을 때 입력에 표시할 선택 이름을 지정합니다. 기본값은 선택한 노드의 label을 쉼표로 연결합니다.' },
       portal: { description: '`false`이면 포털 대상 대신 컴포넌트가 있는 자리에 트리 목록을 렌더링합니다.', default: 'true' },
-      '#item': '노드의 id와 label을 받아 행의 내용을 지정합니다.',
+      '#item': 'nodes에 전달한 원본 node와 id, label, selected, disabled, expanded를 받아 행의 내용을 지정합니다.',
       '#empty': { description: '일치하는 노드가 없을 때 query를 받아 안내를 표시합니다.', example: 'tree-select-search-empty' },
     },
   },
@@ -1603,7 +1603,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'nodes[].icon': guideTopic({ description: itemIconDescription, example: 'tree-view-icons' }),
       nodes: 'id, parentID, 선택 사항인 label과 icon으로 트리 항목을 구성합니다. icon으로 Vue 컴포넌트를 전달하면 라벨 앞에 나타납니다.',
       'v-model:expanded-values': '현재 펼쳐진 노드 id를 외부 상태에 연결합니다.',
-      '#item': '노드의 id와 label을 받아 행의 내용을 지정합니다.',
+      '#item': 'nodes에 전달한 원본 node와 id, label, selected, disabled, expanded를 받아 행의 내용을 지정합니다.',
     },
   },
   'checkbox-group': {

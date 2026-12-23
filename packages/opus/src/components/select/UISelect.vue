@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="Option extends SelectOption = SelectOption">
 import { provideFormControlReset } from '@sectile/vue/form-boundary'
 import { HostPortal } from '@sectile/vue/host-provider'
 import { SelectRoot, type PopupOpenChangeRequestDetails, type SelectRootExpose, type SelectRootProps } from '@sectile/vue/select'
@@ -43,7 +43,7 @@ const props = withDefaults(defineProps<Pick<SelectRootProps,
   ariaDescribedby?: string
   ariaInvalid?: AriaAttributes['aria-invalid']
   ariaErrormessage?: string
-  options: readonly SelectOption[]
+  options: readonly Option[]
   size?: ControlSize | undefined
   variant?: 'outline' | 'soft'
   contentWidth?: 'fit' | 'trigger'
@@ -69,8 +69,8 @@ const emit = defineEmits<{
   'highlight': [value: string | null]
 }>()
 defineSlots<{
-  value?(state: { value: string | null; option: SelectOption | undefined }): unknown
-  'option-leading'?(state: { option: SelectOption }): unknown
+  value?(state: { value: string | null; option: Option | undefined }): unknown
+  'option-leading'?(state: { option: Option; selected: boolean; disabled: boolean }): unknown
 }>()
 
 const uid = useId()
@@ -183,13 +183,13 @@ provide(selectKey, {
     >
       <UISelectTrigger v-bind="$attrs" :variant="variant">
         <template v-if="$slots['value']" #value="state">
-          <slot name="value" v-bind="state" />
+          <slot name="value" :value="state.value" :option="(state.option as Option | undefined)" />
         </template>
       </UISelectTrigger>
       <HostPortal :disabled="!portal">
         <UISelectContent :width="contentWidth" :sheet="state.sheet">
           <template v-if="$slots['option-leading']" #option-leading="state">
-            <slot name="option-leading" v-bind="state" />
+            <slot name="option-leading" :option="(state.option as Option)" :selected="state.selected" :disabled="state.disabled" />
           </template>
         </UISelectContent>
       </HostPortal>

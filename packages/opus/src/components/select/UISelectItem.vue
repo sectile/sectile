@@ -9,8 +9,14 @@ import { useSelectContext } from './select.context'
 
 const rowStyle = defineStyleRecipe({ slots: { root: { role: 'choice-row', slot: 'root' } } })
 
-defineProps<{ value: string; label: string; description?: string; disabled?: boolean; icon?: Component }>()
-defineSlots<{ leading?(): unknown }>()
+defineProps<{
+  value: string
+  label: string
+  description?: string | undefined
+  disabled?: boolean | undefined
+  icon?: Component | undefined
+}>()
+defineSlots<{ leading?(state: { selected: boolean; disabled: boolean }): unknown }>()
 const id = useId()
 const { readonly } = useSelectContext()
 </script>
@@ -26,7 +32,7 @@ const { readonly } = useSelectContext()
   >
     <div v-bind="rowStyle(undefined, { root: { disabled: state.disabled, selected: state.selected, readonly } }).root">
       <span v-if="icon || $slots['leading']" v-bind="roleAttributes('choice-row', 'leading')" aria-hidden="true">
-        <slot name="leading"><UIItemIcon v-if="icon" :icon="icon" /></slot>
+        <slot name="leading" :selected="state.selected" :disabled="state.disabled"><UIItemIcon v-if="icon" :icon="icon" /></slot>
       </span>
       <span v-bind="roleAttributes('choice-row', 'copy')">
         <SelectItemText v-bind="roleAttributes('choice-row', 'label')">{{ label }}</SelectItemText>

@@ -372,7 +372,7 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     'content-width': note('목록의 너비를 내용 또는 선택 버튼에 맞춥니다.', 'select-content-width'),
     portal: note('`false`이면 포털 대상 대신 컴포넌트가 있는 자리에 선택 목록을 렌더링합니다.', 'select-portal', 'true'),
     '#value': note('value와 option을 받아 현재 선택을 표시할 콘텐츠를 지정합니다.', 'select-value'),
-    '#option-leading': note('option을 받아 목록 항목 이름 앞에 표시할 장식을 지정합니다.', 'select-item-marker'),
+    '#option-leading': note('option, selected, disabled를 받아 목록 항목 이름 앞에 표시할 장식을 지정합니다. option에는 직접 추가한 값도 그대로 들어 있습니다.', 'select-item-marker'),
   },
   spinner: {
     variant: note('`spoke`, `wave`, `arc` 중 표시 형태를 고릅니다.', 'spinner-example', 'spoke'),

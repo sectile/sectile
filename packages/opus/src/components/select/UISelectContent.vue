@@ -15,8 +15,9 @@ const selectContentRecipe = defineRecipe({
   variants: { width: attributeVariants('root', ['data-width'], ['fit', 'trigger']) },
   defaults: { width: 'fit' },
 })
-defineSlots<{ 'option-leading'?(state: { option: SelectOption }): unknown }>()
+defineSlots<{ 'option-leading'?(state: { option: SelectOption; selected: boolean; disabled: boolean }): unknown }>()
 
+// The template binds an option's own fields one by one: what the application added to it must not become attributes.
 const { options } = useSelectContext()
 const surface = useTemplateRef<HTMLDivElement>('surface')
 useOverlayLayoutMotion(() => surface.value?.parentElement, () => surface.value, { trackAnchor: () => !sheet, enabled: () => !sheet })
@@ -28,9 +29,10 @@ useOverlayLayoutMotion(() => surface.value?.parentElement, () => surface.value, 
     <SheetBar v-if="sheet" />
     <div ref="surface" v-bind="roleAttributes('overlay-surface', 'root')" class="opus-overlay-part-frame">
       <SelectViewport v-bind="roleAttributes('selection-panel', 'viewport')">
-        <UISelectItem v-for="option in options" :key="option.value" v-bind="option">
-          <template v-if="$slots['option-leading']" #leading>
-            <slot name="option-leading" :option="option" />
+        <UISelectItem v-for="option in options" :key="option.value" :value="option.value" :label="option.label"
+          :description="option.description" :disabled="option.disabled" :icon="option.icon">
+          <template v-if="$slots['option-leading']" #leading="{ selected, disabled }">
+            <slot name="option-leading" :option="option" :selected="selected" :disabled="disabled" />
           </template>
         </UISelectItem>
       </SelectViewport>

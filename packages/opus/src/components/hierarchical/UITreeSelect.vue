@@ -1,4 +1,4 @@
-<script setup lang="ts" generic="ID extends string = string">
+<script setup lang="ts" generic="ID extends string = string, Item extends LabeledTreeNode<ID> = LabeledTreeNode<ID>">
 import { defineComponentHandlers } from '../../component-handlers'
 import { createTextMatcher } from '@sectile/core/text-match'
 import { useFormFieldDefaults } from '@sectile/vue/form-boundary'
@@ -23,7 +23,7 @@ import type { ControlSize } from '../shared/control.style'
 import { SelectedIcon } from '../shared/icons'
 import { useMessages } from '../shared/opus.messages'
 import { hierarchicalMessages } from './hierarchical.messages'
-import { renderTreeChoiceRows, type LabeledTreeNode } from './tree-choice-rows'
+import { renderTreeChoiceRows, type LabeledTreeNode, type TreeItemSlotProps } from './tree-choice-rows'
 import { UITreeSelectGroup } from './tree-groups'
 import UITreeSelectDisclosure from './UITreeSelectDisclosure.vue'
 import UITreeSelectField from './UITreeSelectField.vue'
@@ -45,7 +45,7 @@ const props = withDefaults(defineProps<Omit<TreeSelectRootProps<ID>, 'nodes' | '
   disabled?: boolean | undefined
   readonly?: boolean | undefined
   required?: boolean | undefined
-  nodes: readonly (TreeSelectRootProps<ID>['nodes'][number] & LabeledTreeNode<ID>)[]
+  nodes: readonly (TreeSelectRootProps<ID>['nodes'][number] & LabeledTreeNode<ID> & Item)[]
   placeholder?: string
   size?: ControlSize
   eligible?: (id: NoInfer<ID>) => boolean
@@ -70,7 +70,7 @@ const props = withDefaults(defineProps<Omit<TreeSelectRootProps<ID>, 'nodes' | '
 })
 const emit = defineEmits<TreeSelectEmits<ID>>()
 defineSlots<TreeSelectSlots<ID> & {
-  item?(state: { id: ID; label: string }): unknown
+  item?(state: TreeItemSlotProps<Item> & { readonly selected: boolean }): unknown
   empty?(state: { query: string }): unknown
 }>()
 const slots = useSlots()
@@ -197,7 +197,8 @@ function Rows({ state }: { state: TreeSelectRootSlotProps<ID> }) {
     disclosure: UITreeSelectDisclosure,
     label: labelFor,
     disclosureLabel: messages.value.subitems,
-    renderLabel: (id, label) => slots['item']?.({ id, label }),
+    renderLabel: (id, label, { selected, disabled, expanded }) =>
+      slots['item']?.({ id, label, node: byID.value.get(id), selected, disabled, expanded }),
     icon: id => byID.value.get(id)?.icon,
     children: state.getChildren,
     isBranch: state.isBranch,

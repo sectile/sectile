@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "4d82d42dbbf90a5b86d3a4224f1c70bd62949390152a6fd44e93d237ec179145",
+  "fingerprint": "e40d1c79417b313e2a7754c9a022b1e4eef23d622318b45aa1b5eb9fcc4d15d2",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -639,7 +639,7 @@
     },
     {
       "path": "dist/components/hierarchical/UITreeSelect.vue.d.ts",
-      "sha256": "21417fd18c8af87ef13fe744fada5a1fbc21e84f598103aba2f35734d1c77bba"
+      "sha256": "6eb3041914dcacd3407ec13b97fa9483fa3ab18c19530d1d285ea55be9cdcf38"
     },
     {
       "path": "dist/components/hierarchical/cascade-select.composition.d.ts",
@@ -659,11 +659,11 @@
     },
     {
       "path": "dist/components/hierarchical/tree-choice-rows.d.ts",
-      "sha256": "74411d2edc8616e502d139963831fe6f31f5fbcb3c7e52ec788f4b44f0c4bcd6"
+      "sha256": "3cfd5ae19c0cb6187cf087b0bb316295d403a5bf0e3428cd1ab0820baa6510df"
     },
     {
       "path": "dist/components/hierarchical/tree-choice.composition.d.ts",
-      "sha256": "bbe656d451d3813a9f5fa81110cc062f2149f3225173204484f29f559fd8a349"
+      "sha256": "161a069e86912065054f94545a12bc864d87f15ec1b5ecdca3ec064ffdbe7b4c"
     },
     {
       "path": "dist/components/image/UIImage.vue.d.ts",
@@ -731,7 +731,7 @@
     },
     {
       "path": "dist/components/navigation/navigation-menu.d.ts",
-      "sha256": "c481fc9cf4b99114986551fa7e04e5a52ad6de6269f12fc777f2fc4d0d493acb"
+      "sha256": "20526c47c17d2e62cb7302505081ca88270ebe8c35cd38370883dff99ca113bf"
     },
     {
       "path": "dist/components/navigation/navigation.messages.d.ts",
@@ -915,7 +915,7 @@
     },
     {
       "path": "dist/components/select/UISelect.vue.d.ts",
-      "sha256": "c07e83d54177466f0a05dac104bd4a6dca963dc42e892468db6325f9e1e46590"
+      "sha256": "ceb1d35054080ff789f3e88b6ed62911a097f66a8416ccc6dbb549c1300366f8"
     },
     {
       "path": "dist/components/select/combobox.composition.d.ts",
@@ -947,7 +947,7 @@
     },
     {
       "path": "dist/components/selection/UITransfer.vue.d.ts",
-      "sha256": "08a0d0df34d7a2d1385dc2e421f06033e2b0fb7bc8f08ea7aa72d7ae61ba61e7"
+      "sha256": "e5d5bdb53b300ed4966d6d2bcf3d085351f4d41a96d428c8976f87be60a457bc"
     },
     {
       "path": "dist/components/selection/rating.d.ts",
