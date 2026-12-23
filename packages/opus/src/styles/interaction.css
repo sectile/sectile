@@ -30,6 +30,46 @@
   :where([data-opus-directional]) { scale: var(--opus-direction) 1; }
 }
 
+/*
+ * Forced colors drop the fills that mark a state, so outlines carry it instead. A fill would hide or clash with the
+ * muted text, chips and buttons inside a row, while an outline leaves any content readable. A focus ring is a 2px line
+ * of the highlight color, and so is the item a listbox or menu points at without focusing it; a selection is a thicker
+ * line of the text color, so the two differ without a color. The later rule wins.
+ *
+ * The rules have no specificity and sit in the lowest layer, so a component with a fill or marker of its own replaces
+ * them. Only the double line of a selected item that also has focus is important, because every focus ring would
+ * otherwise replace the selection.
+ */
+@layer opus.base {
+  @media (forced-colors: active) {
+    :where([data-current]) {
+      outline: 1px dashed CanvasText;
+      outline-offset: -1px;
+    }
+
+    :where([data-in-range]) {
+      outline: 2px dotted CanvasText;
+      outline-offset: -2px;
+    }
+
+    :where([role="option"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]):where([data-highlighted]) {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+
+    :where([aria-selected="true"], [aria-pressed="true"], [data-selected], [data-opus-selected="true"],
+      [aria-current]:not([aria-current="false"], [aria-current="date"])) {
+      outline: 3px solid CanvasText;
+      outline-offset: -3px;
+
+      &:where(:focus-visible, [role="option"][data-highlighted]) {
+        outline-width: 5px !important;
+        outline-style: double !important;
+      }
+    }
+  }
+}
+
 /* Generic feedback applies to unselected parts without a component-owned press surface. */
 :where(
   button[data-scope][data-part]:not(.opus-button, .opus-popup-trigger, .opus-select-trigger, .opus-choice,
@@ -68,6 +108,11 @@
   inset-inline-end: calc(100% - var(--sectile-range-end, var(--sectile-slider-percentage, 0%)));
   border-radius: inherit;
   background: var(--opus-color-accent);
+
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
 }
 
 :where([data-scope="slider"], [data-scope="multi-thumb-slider"])[data-part="track"] {
@@ -109,6 +154,8 @@
     border-radius: var(--opus-slider-rail-thickness);
     background: color-mix(in srgb, var(--opus-color-accent) 38%, var(--opus-color-surface));
     pointer-events: none;
+
+    @media (forced-colors: active) { background: Highlight; }
   }
 }
 

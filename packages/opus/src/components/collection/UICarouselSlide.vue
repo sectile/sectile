@@ -118,4 +118,10 @@ const motion = useAppearanceMotion(() => unmountOnExit || !forcePresent)
 [data-scope="carousel"][data-part="indicator"][data-state="active"]:empty::before {
   background: var(--opus-color-accent);
 }
+
+@media (forced-colors: active) {
+  [data-scope="carousel"][data-part="indicator"]:empty::before {
+    border: 1px solid CanvasText;
+  }
+}
 </style>

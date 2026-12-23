@@ -762,7 +762,8 @@
     }
 
     &:where([data-part="column-resize-handle"]):focus-visible {
-      outline: none;
+      /* Forced colors draw the transparent outline. */
+      outline: var(--opus-focus-ring-width) solid transparent;
     }
 
     &:where([data-part="column-resize-handle"][data-dragging]) {
@@ -1068,9 +1069,9 @@
     [data-scope="data-tree-grid"][data-part="row-disclosure"],
     [data-part="detail-disclosure"]) > :where(svg) {
     transition: rotate var(--opus-motion-fast) var(--opus-ease-out);
-  }
     /* A closed branch points along the reading order and an open one down, in either direction. */
     scale: var(--opus-direction) 1;
+  }
 
   /* The group-by toggle reads as pressed while its column groups the rows. */
   :where([data-part="group-trigger"][aria-pressed="true"]) {

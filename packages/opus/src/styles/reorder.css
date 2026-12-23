@@ -112,7 +112,9 @@
   }
 
   :where([data-scope$="-reorder"][data-part="handle"]:focus-visible) {
-    outline: none;
+    /* Forced colors draw the transparent outline. */
+    outline: var(--opus-focus-ring-width) solid transparent;
+    outline-offset: var(--opus-focus-ring-offset);
     background: var(--opus-color-accent-soft);
     color: var(--opus-color-accent);
   }
@@ -148,7 +150,8 @@
 }
 
 .opus-button[data-scope$="-reorder"][data-part="handle"]:focus-visible {
-  outline: none;
+  /* Forced colors draw the transparent outline. */
+  outline: var(--opus-focus-ring-width) solid transparent;
   background: var(--opus-button-hover);
 }
 
