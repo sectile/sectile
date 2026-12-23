@@ -49,13 +49,6 @@
     }
   }
 
-  /* A drawer drawn in place is part of the page. */
-  :where([data-scope="drawer"][data-part="content"]:not([data-placement])) {
-    position: relative;
-    max-block-size: calc(100dvh - 2rem);
-    padding: var(--opus-space-xl);
-  }
-
   :where([data-scope="tooltip"][data-part="content"]) {
     padding: var(--opus-space-xs) var(--opus-space-sm);
     border-radius: var(--opus-radius-sm);
@@ -86,12 +79,12 @@
     touch-action: none;
   }
 
-  :where([data-placement], [data-scope="drawer"][data-part="content"], [data-scope="toast"][data-part="root"]):where([data-state="closed"]) {
+  :where([data-placement], [data-scope="toast"][data-part="root"]):where([data-state="closed"]) {
     opacity: 0;
   }
 
   @starting-style {
-    :where([data-placement], [data-scope="drawer"][data-part="content"], [data-scope="toast"][data-part="root"]):where([data-state="open"]) {
+    :where([data-placement], [data-scope="toast"][data-part="root"]):where([data-state="open"]) {
       opacity: 0;
     }
   }

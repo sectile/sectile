@@ -758,7 +758,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'panel-class': '패널에 CSS 클래스를 적용합니다.',
       'trigger-icon': { description: triggerIconDescription, example: 'basic-example' },
       controller: overlayControllerDescription,
-      'Content show-close': partApiNote('DrawerContent', 'show-close', '오른쪽 위의 기본 닫기 버튼을 표시합니다. 기본값은 `true`입니다. `inline`으로 배치한 드로어에는 닫기 버튼이 없습니다.'),
+      'Content show-close': partApiNote('DrawerContent', 'show-close', '오른쪽 위의 기본 닫기 버튼을 표시합니다. 기본값은 `true`입니다.'),
       'Content close-label': partApiNote('DrawerContent', 'close-label', '기본 닫기 버튼의 접근성 이름입니다.'),
       '#body': '패널 본문을 구성합니다. 슬롯에서 `close`로 패널을 닫을 수 있습니다.',
       '#actions': '하단에 적용이나 확인 버튼을 배치합니다. 슬롯에서 `close`로 패널을 닫을 수 있습니다.',

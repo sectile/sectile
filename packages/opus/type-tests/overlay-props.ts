@@ -34,7 +34,10 @@ void closable
 const openDialog: Props<typeof Dialog> = { open: true }
 // @ts-expect-error a controller's `open` reports the state
 const listeningPopover: Props<typeof Popover> = { 'onUpdate:open': () => {} }
+// @ts-expect-error a drawer is always an overlay
+const inlineDrawer: Props<typeof Drawer> = { inline: true }
 void openDialog
+void inlineDrawer
 void listeningPopover
 
 // @ts-expect-error an alert dialog closes with its own actions

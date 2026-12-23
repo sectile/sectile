@@ -20,7 +20,7 @@ window.HTMLElement.prototype.getClientRects = () => [{}]
 const computed = window.getComputedStyle.bind(window)
 window.getComputedStyle = (...args) => new Proxy(computed(...args), { get: (style, key) => key === 'visibility' ? 'visible' : style[key] })
 const { createApp, h, onMounted, ref, shallowRef, watch } = await import('vue')
-const { Dialog, Popover, useOverlay } = await import('@sectile/opus')
+const { Dialog, Drawer, Popover, useOverlay } = await import('@sectile/opus')
 
 const settle = (ms = 30) => new Promise(resolve => setTimeout(resolve, ms))
 const panel = () => document.querySelector('[role="dialog"][data-state="open"]')
@@ -184,17 +184,19 @@ test('a value the application keeps, such as a route query, drives the panel and
   assert.equal(panel(), null)
 })
 
-test('an untyped open or its listener is dropped with a warning', async t => {
+test('an untyped open, its listener or inline is dropped with a warning', async t => {
   const warnings = [], calls = []
   t.mock.method(console, 'warn', message => { warnings.push(message) })
   mount(t, () => () => [
     h(Dialog, { open: true, 'onUpdate:open': value => { calls.push(value) }, title: 'Dialog', triggerLabel: 'Dialog' }),
     h(Popover, { open: true, 'onUpdate:open': value => { calls.push(value) }, title: 'Popover', triggerLabel: 'Popover' }),
+    h(Drawer, { inline: true, title: 'Drawer', triggerLabel: 'Drawer' }),
   ])
   await settle()
   assert.equal(panel(), null)
-  assert.deepEqual(warnings, Array(2).fill('An overlay ignores `open` and `update:open`. Open it with its trigger or a `useOverlay` controller.'))
-  for (const name of ['Dialog', 'Popover']) {
+  assert.deepEqual(warnings, ['open, onUpdate:open', 'open, onUpdate:open', 'inline'].map(names =>
+    `An overlay ignores ${names}. Open it with its trigger or a \`useOverlay\` controller.`))
+  for (const name of ['Dialog', 'Popover', 'Drawer']) {
     const trigger = [...document.querySelectorAll('button')].find(button => button.textContent.trim() === name)
     trigger.click()
     await settle()

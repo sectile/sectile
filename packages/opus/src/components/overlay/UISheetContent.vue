@@ -35,7 +35,7 @@ defineSlots<{ default?(): unknown; actions?(): unknown }>()
   >
     <slot />
     <template v-if="root?.swipe" #panelDecoration><DrawerHandle /></template>
-    <template v-if="showClose && !root?.inline" #panelClose><OverlayPanelClose :part="DrawerClose" :label="closeLabel" /></template>
+    <template v-if="showClose" #panelClose><OverlayPanelClose :part="DrawerClose" :label="closeLabel" /></template>
     <template v-if="$slots['actions']" #actions><slot name="actions" /></template>
   </SheetSurface>
 </template>

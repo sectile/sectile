@@ -82,17 +82,6 @@ test('an open popover follows its own modality', async t => {
   assert.equal(closeOf('Switching'), undefined)
 })
 
-test('an inline drawer and an inline sheet show neither a close control nor a handle', async t => {
-  await mount(t, () => [
-    h(Drawer, { inline: true, unmountOnExit: false, title: 'Inline drawer', showClose: true }),
-    h(Sheet, { inline: true, unmountOnExit: false, title: 'Inline sheet', showClose: true }),
-  ])
-  for (const title of ['Inline drawer', 'Inline sheet']) {
-    assert.equal(closeOf(title), undefined, title)
-    assert.equal(handles(title), 0, title)
-  }
-})
-
 test('a non-modal popover in a dialog reads its own root', async t => {
   await mount(t, () => h(Dialog, { defaultOpen: true, title: 'Outer' }, {
     body: () => h(Popover, { defaultOpen: true, position: false, title: 'Inner' }),

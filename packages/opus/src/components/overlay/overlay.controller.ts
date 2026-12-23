@@ -84,8 +84,6 @@ export interface OverlayPanelRoot {
   readonly open: boolean
   /** A popover that is modal or presented as a sheet. */
   readonly modal: boolean
-  /** The panel sits in the page and cannot be closed. */
-  readonly inline: boolean
   /** A swipe closes the panel. */
   readonly swipe: boolean
 }

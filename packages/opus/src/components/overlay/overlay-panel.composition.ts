@@ -53,12 +53,13 @@ type PanelInstance<Props, Data> = {
   }
   requestClose(reason?: LayerCloseReason): void
 }
-type AsyncMode<Props> = Omit<Props, 'defaultOpen' | 'inline'> &
-  ('inline' extends keyof Props ? { inline?: false } : object)
+type ReplacedProps = 'open' | 'inline' | keyof OverlayListeners
+/** Refused by name, because a template accepts an unknown prop or `v-model` without an error. */
+type PanelEvents = OverlayListeners & { open?: never; 'onUpdate:open'?: never; inline?: never }
 // It distributes over the options, so a combination that excludes another stays excluded.
 type PanelProps<Props, Input, Data> = Props extends unknown ?
-  | (Omit<Props, 'open' | keyof OverlayListeners> & PanelOptions & OverlayListeners & { controller?: never })
-  | (AsyncMode<Omit<Props, 'open' | keyof OverlayListeners>> & PanelOptions & OverlayListeners & {
+  | (Omit<Props, ReplacedProps> & PanelOptions & PanelEvents & { controller?: never })
+  | (Omit<Props, 'defaultOpen' | ReplacedProps> & PanelOptions & PanelEvents & {
     controller: OverlayController<Input, Data>
     defaultOpen?: never
   }) : never
@@ -128,12 +129,11 @@ function withPanelComposition(root: Component, parts: PanelParts, owned = false)
       // Always provided, so a nested overlay's close buttons never read an outer overlay's state.
       provide(overlayCloseBlocked, computed(() => runtime.value?.settling.value === true))
       // Attributes are not reactive, so the root's slot writes what they say before the panel in it renders.
-      const panelRoot = shallowReactive({ open: false, modal: false, inline: false, swipe: false })
+      const panelRoot = shallowReactive({ open: false, modal: false, swipe: false })
       provide(overlayPanelRoot, panelRoot)
       const popover = parts.positioned === true
-      if (!owned && ('open' in attrs || 'onUpdate:open' in attrs)) {
-        console.warn('An overlay ignores `open` and `update:open`. Open it with its trigger or a `useOverlay` controller.')
-      }
+      const ignored = owned ? [] : ['open', 'onUpdate:open', 'inline'].filter(name => name in attrs)
+      if (ignored.length) console.warn(`An overlay ignores ${ignored.join(', ')}. Open it with its trigger or a \`useOverlay\` controller.`)
       const report = (value: boolean) => { if (owned) emit('update:open', value) }
       const ownedOpen = () => owned ? controlFlag(attrs['open']) : undefined
       const popoverOpen = popover ? useControlValue(ownedOpen,
@@ -168,8 +168,7 @@ function withPanelComposition(root: Component, parts: PanelParts, owned = false)
         return anchorCandidate(attrs['anchor']) ?? anchorCandidate(trigger.anchor.value) ?? anchorCandidate(trigger.currentTrigger())
       }
       const port = {
-        available: () => mounted.value && hostActive.value && controlFlag(attrs['inline']) !== true
-          && (!positioning() || Boolean(preparationAnchor.value ? anchorCandidate(preparationAnchor.value) : anchor())),
+        available: () => mounted.value && hostActive.value && (!positioning() || Boolean(preparationAnchor.value ? anchorCandidate(preparationAnchor.value) : anchor())),
         presented: () => admitted,
         message: (key: 'loading' | 'loadFailed') => messages.value[key],
       }
@@ -243,7 +242,7 @@ function withPanelComposition(root: Component, parts: PanelParts, owned = false)
       return () => {
         const current = runtime.value
         const view = current?.view.value
-        const { open: _open, 'onUpdate:open': _listener, ...own } = attrs
+        const { open: _open, 'onUpdate:open': _listener, inline: _inline, ...own } = attrs
         const { defaultOpen: _defaultOpen, 'default-open': _defaultOpenKebab, ...controlled } = own
         const attributes: Readonly<Record<string, unknown>> = props.controller ? {
           ...controlled,
@@ -263,9 +262,8 @@ function withPanelComposition(root: Component, parts: PanelParts, owned = false)
           movable, moveLabel, 'move-label': moveLabelKebab, rememberPosition, 'remember-position': rememberPositionKebab,
           size, block, sheet: _sheet, ...bindings
         } = attributes
-        const inline = controlFlag(bindings['inline']) === true
         const inPlace = popover && controlFlag(portal) === false
-        const swipe = !inline && controlFlag(bindings['swipeToDismiss'] ?? bindings['swipe-to-dismiss']) !== false
+        const swipe = controlFlag(bindings['swipeToDismiss'] ?? bindings['swipe-to-dismiss']) !== false
         const panelProps = {
           showClose: controlFlag(showClose ?? showCloseKebab),
           closeLabel: closeLabel ?? closeLabelKebab,
@@ -298,7 +296,7 @@ function withPanelComposition(root: Component, parts: PanelParts, owned = false)
           ...bindings }, sheet?.bindings() ?? {}), {
           default: (state: DialogRootSlotProps & { readonly sheet?: boolean }) => {
             sheet?.present(state)
-            Object.assign(panelRoot, { open: state.open, modal: controlFlag(bindings['modal']) === true || state.sheet === true, inline, swipe })
+            Object.assign(panelRoot, { open: state.open, modal: controlFlag(bindings['modal']) === true || state.sheet === true, swipe })
             if (state.presentation?.phase === 'active') admitted = true
             const ready = !props.controller || view?.ready === true
             const slotState = { ...state, close, ready, data: view?.data }
@@ -315,9 +313,9 @@ function withPanelComposition(root: Component, parts: PanelParts, owned = false)
               ...(ready && slots['footer-leading'] ? { 'footer-leading': () => slots['footer-leading']?.(slotState) } : {}),
             })
             return [
-              !inline && (slots['trigger'] || props.triggerLabel) && h(slots['trigger'] ? Trigger : StyledTrigger, { asChild: true }, () =>
+              (slots['trigger'] || props.triggerLabel) && h(slots['trigger'] ? Trigger : StyledTrigger, { asChild: true }, () =>
                 slots['trigger']?.(slotState) ?? h(UIButton, { variant: 'outline', icon: props.triggerIcon }, () => props.triggerLabel)),
-              inline ? panel() : h(parts.portal, inPlace ? { disabled: true } : null, () => [parts.overlay && h(parts.overlay), panel()]),
+              h(parts.portal, inPlace ? { disabled: true } : null, () => [parts.overlay && h(parts.overlay), panel()]),
             ]
           },
         })

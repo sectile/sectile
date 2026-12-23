@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "6817ead36a14a1ff4def24d877ced898617d70ce3e19a0de03ba8405cd27e8d8",
+  "fingerprint": "fd18586554728a5ce991563f7dec3f3b7dfd43e015c426059b036b76917855d6",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -586,10 +586,6 @@
       "sha256": "0f892aa813c78c5353346ce3ce4373b5f314400b0e426826b371089a085ff103"
     },
     {
-      "path": "dist/components/headless/UIConfirmProvider.vue.d.ts",
-      "sha256": "b1c8c1318bdcce5aec170513b15920b95dbd9a1f04eee5fdce6837be34560e3b"
-    },
-    {
       "path": "dist/components/headless/UICopyToClipboard.vue.d.ts",
       "sha256": "2723e13bf53f77a105c0c98a3382bacd59d30f6cf784ea55177de3291b49ae88"
     },
@@ -787,7 +783,7 @@
     },
     {
       "path": "dist/components/overlay/overlay-panel.composition.d.ts",
-      "sha256": "f3a66a9a38857fa5f1fc48e79f4ab7c9a059ec51799736e0e832937dd3b94316"
+      "sha256": "b4778c60052f859a273a74e8c05631df78e3776516f52c1de3a72cb733e2d94f"
     },
     {
       "path": "dist/components/overlay/overlay-sheet-parts.d.ts",
@@ -799,7 +795,7 @@
     },
     {
       "path": "dist/components/overlay/overlay.controller.d.ts",
-      "sha256": "8394eaee9b251e70a41a3460a8e9f90a8fe5fc81c7e29658a5f4f7accf9215c6"
+      "sha256": "eb91ba6f7833b91f8befb5c1610922de3670c5f36733a3ea719370e95efe5642"
     },
     {
       "path": "dist/components/overlay/overlay.events.d.ts",
@@ -847,7 +843,11 @@
     },
     {
       "path": "dist/components/providers/UIAppProvider.vue.d.ts",
-      "sha256": "6932c09dec6e15c41d846e8dfaecb5809c5cccb3fd094709f83924c8ff334bff"
+      "sha256": "9560a1a998fad2d2095ca0b730b2ca7d17ef4ffbda40eef9d3e67ef3256f3ce9"
+    },
+    {
+      "path": "dist/components/providers/UIConfirmProvider.vue.d.ts",
+      "sha256": "5c6068bf09e2c10ebdcae762eecbe4f46ce214216fafe524fce18ef4af3a7df7"
     },
     {
       "path": "dist/components/providers/UIThemeProvider.vue.d.ts",
@@ -1343,7 +1343,7 @@
     },
     {
       "path": "dist/exports/headless.d.ts",
-      "sha256": "e63a5e1dc670a50aaf1983272d5410adb54beccdda5a23d275f1311833020bb0"
+      "sha256": "f186990c8582e2dd92e52bf26607c97e0bb9d4125431f4b918558b074c983e26"
     },
     {
       "path": "dist/exports/hierarchical.d.ts",

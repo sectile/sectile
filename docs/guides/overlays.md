@@ -14,7 +14,7 @@ Every open overlay has one of three placements. The surface and its backdrop rep
 
 The trigger opens an overlay and gets focus back. The anchor decides where it appears. They are the same element unless you set `anchor`. [Floating positioning](positioning.md) covers the anchored placement.
 
-An overlay with `inline` is part of the page. It has no `data-placement` and does not open, close or stack.
+An overlay with `inline` is part of the page. It has no `data-placement` and does not open, close or stack. The Opus drawer and sheet have no `inline`; use an `aside` for a panel that is part of the page.
 
 ## Refuse or delay closing
 
@@ -172,7 +172,7 @@ This keeps the backdrop of a sheet opened from a dialog above that dialog. Opus 
 | Topic | Rule | Exceptions |
 | --- | --- | --- |
 | Opening and closing | Every overlay has `openChangeRequest`, `update:open`, `afterClose` and `requestClose()`. | Opus panels have no `update:open`; their controller has the state. Toasts are a list, not an overlay. The chart tooltip follows the data cursor. |
-| Close button in Opus | Dialogs, drawers, the lightbox and every sheet show it. A popup next to its anchor shows it only while it is modal. `showClose` decides instead when you set it. | Inline drawers and command palettes cannot be closed. Alert dialogs are answered with an action. The command palette shows it in its footer. Select, menus and pickers follow the rule and have no option. |
+| Close button in Opus | Dialogs, drawers, the lightbox and every sheet show it. A popup next to its anchor shows it only while it is modal. `showClose` decides instead when you set it. | An inline command palette cannot be closed. Alert dialogs are answered with an action. The command palette shows it in its footer. Select, menus and pickers follow the rule and have no option. |
 | Hiding the close button | With `showClose` set to `false`, give people another way to close, in the sheet as well. | None |
 | Names | `title` is a visible heading and `label` a name that is not shown. | In the command palette, `label` names the search field. |
 | Focus | Opening by click or key moves focus inside. Closing returns it to the trigger. | Tooltips take no focus. Combobox and Tree Select keep it in their text field. Shared and navigation menu popovers leave it on the trigger after a press. |

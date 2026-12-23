@@ -59,7 +59,7 @@
       </ul>
       <p>
         이 오버레이는 자신의 트리거나 컨트롤러로만 열립니다. 열림 상태는 컨트롤러의 <code>open</code>으로 읽습니다.
-        <code>controller</code>를 연결하면 <code>default-open</code>을 함께 쓸 수 없습니다. Drawer와 Sheet는 오버레이로 표시할 때만 연결할 수 있습니다.
+        <code>controller</code>를 연결하면 <code>default-open</code>을 함께 쓸 수 없습니다.
       </p>
     </section>
 

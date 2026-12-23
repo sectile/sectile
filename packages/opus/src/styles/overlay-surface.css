@@ -12,8 +12,8 @@
     inline-size: min(var(--opus-popover-width), var(--sectile-position-available-width, 100vw));
   }
 
-  /* A drawer or a picker drawn in place has no placement and keeps the look of a surface. */
-  :where([data-placement]:not([data-part="overlay"]), [data-scope="drawer"][data-part="content"],
+  /* A picker drawn in place has no placement and keeps the look of a surface. */
+  :where([data-placement]:not([data-part="overlay"]),
     [data-scope$="-picker"][data-part="content"], [data-scope="toast"][data-part="root"]) {
     box-sizing: border-box;
     overflow: auto;
