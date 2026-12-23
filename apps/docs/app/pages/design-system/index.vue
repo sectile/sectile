@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Hourglass, Palette, PanelsTopLeft, PanelTop, Workflow } from '@lucide/vue'
+import { Hourglass, Layers, Palette, PanelsTopLeft, PanelTop, Workflow } from '@lucide/vue'
 import { nextTick, onMounted, onUnmounted, shallowRef, useTemplateRef } from 'vue'
 import { defineTheme } from '@sectile/opus'
 import { docsTopics } from '~/data/docs-navigation'
@@ -10,6 +10,7 @@ const systemGuides = [
   { ...docsTopics.theming, icon: Palette },
   { ...docsTopics.baseStyles, title: '브라우저 기본 스타일 확인하기', icon: PanelTop },
   { ...docsTopics.componentEvents, icon: Workflow },
+  { ...docsTopics.overlays, icon: Layers },
   { ...docsTopics.sharedOverlay, icon: PanelsTopLeft },
   { ...docsTopics.overlayAsync, icon: Hourglass },
 ]

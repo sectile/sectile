@@ -311,6 +311,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     api: {
       icons: '아이콘을 이름별로 바꿉니다. 지정하지 않은 이름은 기본 아이콘을 씁니다. Opus 내부 아이콘, `CloseIcon`과 `CopyIcon` 같은 용도별 아이콘, defineIcon으로 선언한 앱의 아이콘이 모두 이 교체를 따릅니다.',
       defineIcon: '이름과 기본 아이콘을 받아 icons의 교체를 따르는 아이콘 컴포넌트를 만듭니다. 앱의 이름은 `IconNames` 인터페이스를 확장해 추가하며, 선언하지 않은 이름은 타입 오류가 됩니다.',
+      screens: { description: '`narrow`에 좁은 화면으로 볼 최대 너비를 CSS 길이로 지정합니다. `sheet`를 켠 오버레이는 이 너비까지 시트로 열립니다. 안쪽 Provider에서 생략하면 바깥 값을 따릅니다.', default: '{ narrow: "36rem" }' },
       host: '하위 컴포넌트의 포털 대상, 방향, 호스트 설정을 지정합니다. Nuxt 앱에서는 `portalTarget`에 `#teleports`를 전달할 수 있습니다.',
       theme: '테마 토큰을 앱과 포털에 적용합니다.',
       locale: '날짜, 시간, 숫자 형식의 로캘을 지정합니다. 내장 문구의 언어는 바꾸지 않습니다. `temporal.formatting.locale`이 우선합니다.',
@@ -721,7 +722,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     },
     examples: [
       { id: 'dialog-form', sourceFile: 'dialog-form', framed: true, section: 'workflows', title: '대화상자에서 폼을 검증하고 제출하기', description: 'actions의 버튼을 본문 폼에 연결합니다. 오류 필드로 포커스를 옮기고, 제출 성공 시 창을 닫습니다.' },
-      { id: 'dialog-discard', sourceFile: 'dialog-discard', framed: true, section: 'workflows', title: '닫기 전에 저장하지 않은 변경 확인하기', description: 'update:open에서 닫기 요청을 받고, 저장하지 않은 변경은 AlertDialog로 확인합니다.' },
+      { id: 'dialog-discard', sourceFile: 'dialog-discard', framed: true, section: 'workflows', title: '닫기 전에 저장하지 않은 변경 확인하기', description: 'openChangeRequest에서 닫기를 cancel()로 거절하고, 저장하지 않은 변경은 AlertDialog로 확인합니다.' },
       { id: 'dialog-steps', sourceFile: 'dialog-steps', framed: true, section: 'workflows', title: '열린 대화상자에서 단계 바꾸기', description: '대화상자를 열어 둔 채 단계 상태에 따라 제목, 본문, 하단 버튼을 바꿉니다. 단계가 바뀌면 새 제목에 포커스를 둡니다.' },
       { id: 'dialog-async', sourceFile: 'dialog-async', framed: true, section: 'workflows', title: '비동기 작업 완료 후 닫기', description: '`closeAfter()`로 저장하는 동안 <kbd>Escape</kbd>, 바깥 클릭, 닫기 버튼으로 창이 닫히지 않게 합니다. 예제의 모의 저장이 끝나면 창을 닫고 수정한 문구를 표시합니다.' },
       { id: 'dialog-prepare', sourceFile: 'dialog-prepare', section: 'workflows', title: '데이터 준비 후 열기', description: '예제에서는 처음 보고서를 열 때 조회가 한 번 실패합니다. 같은 버튼을 다시 누르면 준비한 데이터로 창을 엽니다. 복사한 코드에는 `readReport`를 연결합니다.' },
@@ -814,6 +815,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'SharedPopover': 'popover-shared', 'trigger-label': 'basic-example',
       'trigger-icon': 'basic-example', '#body': 'basic-example', 'side': 'popover-directions',
       'align': 'popover-position', 'close-on-escape': 'popover-stay-open', 'close-on-interact-outside': 'popover-stay-open', mode: 'popover-mode',
+      sheet: 'popover-sheet', 'when-anchor-hidden': 'popover-anchor-hidden',
     },
     description: '`show-close`로 제목 옆에 닫기 버튼을 표시합니다.',
     api: {
@@ -848,6 +850,8 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: 'popover-mode', sourceFile: 'popover-mode', section: 'usage-options', framed: true, title: '포인터를 올려 팝오버 열기', description: '포인터를 트리거에서 본문으로 옮겨도 팝오버가 열린 상태를 유지합니다.' },
       { id: 'popover-stay-open', sourceFile: 'popover-stay-open', framed: true, section: 'usage-options', title: '바깥 클릭과 Escape로 닫기', description: '스위치를 끄면 팝오버는 바깥 클릭과 Escape에도 열린 상태를 유지합니다. 제목 옆 X로 닫을 수 있습니다.' },
       { id: 'popover-panel-width', sourceFile: 'popover-panel-width', framed: true, section: 'usage-options', title: '패널 너비 정하기', description: '기본 팝오버는 가로 폼의 라벨 열이 보이는 너비로 열리고, 화면이 좁으면 라벨이 입력 위로 이동합니다. 스위치를 켜면 `panel-width`로 지정한 너비 안에 폼을 배치합니다.' },
+      { id: 'popover-sheet', sourceFile: 'popover-sheet', framed: true, section: 'usage-options', title: '좁은 화면에서 시트로 열기', description: '`sheet`를 지정하면 좁은 화면에서 아래쪽 시트로 열립니다. 기준 너비는 AppProvider의 `screens`에서 정합니다. 스위치를 켜면 지금 화면에서도 시트를 볼 수 있습니다.', parts: ['AppProvider'] },
+      { id: 'popover-anchor-hidden', sourceFile: 'popover-anchor-hidden', framed: true, section: 'usage-options', title: '기준 요소가 가려질 때', description: '팝오버를 열고 영역을 스크롤해 버튼을 가려 보세요. 숨긴 팝오버는 버튼이 다시 보이면 돌아옵니다.' },
       { id: 'popover-scroll', section: 'examples-2', title: '팝오버 안에서 긴 목록 스크롤', description: '가용 높이를 넘는 목록을 팝오버 본문에서 스크롤합니다. 제목과 actions 슬롯의 완료 버튼은 제자리에 유지됩니다.' },
       { id: 'popover-portal', sourceFile: 'popover-portal', section: 'examples-2', framed: true, title: '포털에 팝오버 배치하기', description: '팝오버를 포털 대상에 렌더링하면 트리거를 감싸는 요소의 잘림 영역 밖에 표시할 수 있습니다.', parts: ['PopoverPortal'] },
       { id: 'popover-anchor', section: 'examples-3', title: '기준 요소를 따로 지정하기', description: '트리거와 별도로 위치 계산에 사용할 앵커를 지정합니다. 팝오버는 이 앵커를 기준으로 배치됩니다.', parts: ['PopoverAnchor'] },

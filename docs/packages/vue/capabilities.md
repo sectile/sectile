@@ -99,6 +99,14 @@ that claim boundary; ordinary protected controls still decline unless the
 predicate admits them. Pending observation follows the same participation and
 component lifetime as active contacts.
 
+## Overlay roots
+
+Every overlay root sends `openChangeRequest` before a change and exposes
+`requestClose(reason)`. The roots of Popover, Dialog, Select, Cascade Select, Menu
+Button, Context Menu and the pickers take `sheet`, and pass its current value to
+their default slot. A family has Overlay and Handle parts for the sheet.
+[Overlays](../../guides/overlays.md) describes the shared options and defaults.
+
 ## Drawer inline changes
 
 Retained `DrawerRoot` content can move between inline (`inline`) and overlay

@@ -31,6 +31,12 @@
   inline one never does, because it cannot be closed. A Popover shows it by
   default only while it is modal or a sheet. A Sheet that a swipe closes shows
   a handle, unless its content places one.
+- Overlays with `sheet` become a sheet up to the `screens.narrow` width of
+  `UIAppProvider`, `36rem` by default. With `showClose` set to `false`, the sheet
+  has no close button either, so offer another way to close it.
+- Overlay styles select on `data-placement`. A surface paints at
+  `--opus-layer-floating` plus twice its `--sectile-layer-order` plus one, and its
+  backdrop one below. Toasts paint at `--opus-layer-floating` plus four.
 - Dialog places a default close button at the top right and scrolls its body
   separately. In both Dialog and AlertDialog, `#actions` sits at the bottom
   right and `#footer-leading` at the bottom left. AlertDialog provides its cancel

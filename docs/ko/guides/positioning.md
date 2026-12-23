@@ -19,6 +19,8 @@ Sectile은 실행 요소에 연결된 팝업 위치를 실행 중에 계산합�
 
 Popover, Tooltip, Select, Combobox, Cascade Select, Tree Select, Menu Button, 날짜와 시간 선택기 Root가 같은 계약을 사용합니다. 선택기는 `align`을 지정하지 않으면 필드의 시작 가장자리에 맞춰 열립니다. Menu 하위 메뉴는 부모 항목을 기준 요소로 같은 엔진을 사용합니다.
 
+팝업을 [시트로 표시](overlays.md#시트로-표시하기)하는 동안에는 이 옵션들이 적용되지 않습니다.
+
 ## 열린 팝업의 기준 요소 바꾸기
 
 `PopoverRoot` 또는 `TooltipRoot`의 `anchor`에 현재 기준 요소를 연결합니다. 팝업이 열린 상태에서 기준 요소를 바꾸면 새 위치가 적용될 때까지 기존 위치를 유지합니다.

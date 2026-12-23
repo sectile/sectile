@@ -15,13 +15,12 @@ const memo = useTemplateRef<TextFieldExpose>('memo')
 let discarding = false
 
 const dialogHandlers = defineComponentHandlers('Dialog', {
-  'update:open'(visible) {
-    if (!visible && draft.value !== saved.value) {
+  openChangeRequest(details) {
+    if (details.open) draft.value = saved.value
+    else if (draft.value !== saved.value) {
+      details.cancel()
       confirmDiscard.value = true
-      return
     }
-    if (visible) draft.value = saved.value
-    open.value = visible
   },
 })
 
@@ -49,7 +48,7 @@ const saveHandlers = defineComponentHandlers('Button', {
 </script>
 
 <template>
-  <UIDialog :open="open" v-bind="dialogHandlers">
+  <UIDialog v-model:open="open" v-bind="dialogHandlers">
     <UIDialogTrigger as-child><UIButton variant="outline">메모 편집</UIButton></UIDialogTrigger>
     <UIDialogPortal>
       <UIDialogOverlay />

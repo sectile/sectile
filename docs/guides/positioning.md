@@ -21,6 +21,8 @@ The same contract applies to Popover, Tooltip, Select, Combobox, Cascade Select,
 
 An inline floating surface can use `absolute` or `fixed` positioning within an axis-aligned, positively scaled containing block. The engine converts the resolved placement into the containing block's CSS coordinates. Use a portal outside the transform for rotation, reflection, or perspective.
 
+While a popup is shown [as a sheet](overlays.md#show-an-overlay-as-a-sheet), these options have no effect.
+
 ## Move an open popup to another anchor
 
 Bind `anchor` on `PopoverRoot` or `TooltipRoot` to the current element. When you switch between connected anchors while the popup stays open, the placed content keeps its last position until the next placement is applied.

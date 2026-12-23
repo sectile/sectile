@@ -27,6 +27,12 @@ export const docsTopics = {
     description: 'Vue 이벤트를 연결하고 컴포넌트의 상태 변경 이벤트를 관찰합니다.',
     relatedApi: ['useComponentEvent', 'defineComponentHandlers', 'defineFormHandlers', 'ComponentHandlers', 'StateChange'],
   },
+  overlays: {
+    path: '/design-system/overlays',
+    title: '오버레이 공통 규칙',
+    description: '열고 닫는 요청, 좁은 화면의 시트, 기준 요소가 가려질 때의 동작과 겹침 순서를 확인합니다.',
+    relatedApi: ['Dialog', 'Popover', 'AppProvider'],
+  },
   sharedOverlay: {
     path: '/design-system/shared-overlay',
     title: '오버레이 패널 공유하기',
@@ -50,7 +56,7 @@ export const docsTopicNavigation: Partial<Record<InternalSectionId, readonly { t
   ],
   design: [
     { title: '스타일', items: [docsTopics.design, docsTopics.theming, docsTopics.baseStyles] },
-    { title: '상태와 동작', items: [docsTopics.componentEvents, docsTopics.sharedOverlay, docsTopics.overlayAsync] },
+    { title: '상태와 동작', items: [docsTopics.componentEvents, docsTopics.overlays, docsTopics.sharedOverlay, docsTopics.overlayAsync] },
   ],
 }
 export const docsTopicPages = Object.values(docsTopics)

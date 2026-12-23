@@ -6,6 +6,7 @@
 
 - [스타일 적용](styling.md) — 안정적인 part와 state 속성으로 제품 디자인 시스템을 적용합니다.
 - [모션](motion.md) — reduced motion을 지키면서 팝업 presence, 펼침 indicator, checked 상태, Drawer swipe를 애니메이션합니다.
+- [오버레이](overlays.md) — 열고 닫기, 좁은 화면의 시트, 포커스와 겹침 순서의 공통 규칙을 확인합니다.
 - [Floating 요소](positioning.md) — Popover, Select, Menu, Tooltip을 anchor 주변에 배치합니다.
 - [상태 제어](state-ownership.md) — 컴포넌트 계약을 바꾸지 않고 애플리케이션 상태가 값을 소유하게 합니다.
 
