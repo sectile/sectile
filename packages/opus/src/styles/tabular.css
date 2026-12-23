@@ -111,6 +111,15 @@
     overflow: visible;
   }
 
+  /* Paper cannot scroll, so every row prints. A windowed table holds only the rows near its scroll position. */
+  @media print {
+    :where([data-opus-tabular-scroll]):not(:has([data-scope="virtualizer"], [data-opus-tabular-virtual])) {
+      block-size: auto !important;
+      max-block-size: none !important;
+      overflow: visible;
+    }
+  }
+
   /*
    * Grid columns have definite sizes, so the root is as wide as its widest row. A sticky cell stays
    * within its row, and the row only spans the root, so a narrower root would end the pin early.

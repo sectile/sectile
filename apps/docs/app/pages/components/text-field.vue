@@ -2,6 +2,8 @@
 import TextFieldLongValueExample from '~/components/examples/TextFieldLongValueExample.vue'
 import TextFieldLongValueExampleSource from '~/components/examples/TextFieldLongValueExample.vue?example-code&raw'
 import TextFieldExample from '~/components/examples/TextFieldExample.vue'
+import TextFieldGrowingExample from '~/components/examples/TextFieldGrowingExample.vue'
+import textFieldGrowingSource from '~/components/examples/TextFieldGrowingExample.vue?example-code&raw'
 import TextFieldLeadingExample from '~/components/examples/TextFieldLeadingExample.vue'
 import textFieldLeadingSource from '~/components/examples/TextFieldLeadingExample.vue?example-code&raw'
 import TextFieldStatesExample from '~/components/examples/TextFieldStatesExample.vue'
@@ -20,6 +22,15 @@ definePageMeta({
     </InternalExampleSection>
     <InternalExampleSection id="settings-and-behavior" title="설정과 동작">
       <TextFieldExample multiline />
+      <InternalExample
+        id="text-field-growing"
+        title="내용에 맞춰 늘어나는 입력칸"
+        description="줄을 추가하면 두 줄에서 여섯 줄까지 늘어나고, 그다음부터는 안에서 스크롤합니다."
+        :source="textFieldGrowingSource"
+        preview-inline-size="26rem"
+      >
+        <TextFieldGrowingExample />
+      </InternalExample>
       <InternalExample
         id="text-field-leading"
         title="입력 앞뒤에 고정 텍스트 붙이기"

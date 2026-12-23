@@ -55,11 +55,11 @@
     }
 
     &::view-transition-old(opus-lightbox-media) {
-      animation: opus-lightbox-out var(--opus-motion-standard) ease-out both;
+      animation: opus-lightbox-out var(--opus-motion-standard) var(--opus-ease-out) both;
     }
 
     &::view-transition-new(opus-lightbox-media) {
-      animation: opus-lightbox-in var(--opus-motion-standard) ease-out both;
+      animation: opus-lightbox-in var(--opus-motion-standard) var(--opus-ease-out) both;
     }
   }
 

@@ -138,7 +138,7 @@ const maskStyle = computed(() => {
   display: flow-root;
 }
 
-@media (forced-colors: none) {
+@media screen and (forced-colors: none) {
   .opus-scroll-fade:not(:has(:focus-visible)) {
     mask: var(--opus-scroll-fade-mask);
     mask-mode: alpha;

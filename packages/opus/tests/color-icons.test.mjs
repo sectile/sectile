@@ -14,8 +14,9 @@ async function render(node) {
 test('color schemes: system is the default and dark bases apply by attribute or by preference', () => {
   assert.match(styles, /:root\{[^}]*color-scheme:\s*light dark/u)
   assert.match(styles, /\[data-opus-color-scheme=light\],\[data-opus-color-scheme=system\]/u)
-  assert.match(styles, /@media \(prefers-color-scheme:\s*dark\)\{:root:where\(:not\(\[data-opus-color-scheme=light\]\)\),\[data-opus-color-scheme=system\]/u)
-  assert.match(styles, /\[data-opus-color-scheme=dark\]\{/u)
+  assert.match(styles, /@media screen and \(prefers-color-scheme:\s*dark\)\{:root:where\(:not\(\[data-opus-color-scheme=light\]\)\),\[data-opus-color-scheme=system\]/u)
+  // Paper is light, so a dark page prints dark text instead of light text without its background.
+  assert.match(styles, /@media not print\{\[data-opus-color-scheme=dark\]\{/u)
   assert.equal(styles.includes('light-dark('), false, 'light-dark() is above the stylesheet target and canvas cannot parse it')
 })
 

@@ -2,13 +2,13 @@
 
 > Generated from `verification/algorithm-reuse/manifest.json` and all 10 package source trees.
 
-Findings: 746; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
+Findings: 749; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 
 ## Classifications
 
 | Classification | Count |
 |---|---:|
-| bounded-small | 64 |
+| bounded-small | 67 |
 | migration-required | 176 |
 | result-proportional | 223 |
 | reuse | 283 |
@@ -21,7 +21,7 @@ Findings: 746; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | discarded-canonical-index | 88 |
 | measurement-authority | 78 |
 | private-algorithm-bypass | 13 |
-| raw-full-domain-scan | 470 |
+| raw-full-domain-scan | 473 |
 | repeated-immutable-view | 13 |
 | whole-domain-validation | 40 |
 
@@ -120,13 +120,13 @@ Findings: 746; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-drag-position.ts:30` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-layout.motion.ts:120` | linear-membership |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-layout.motion.ts:122` | geometry-measurement |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-layout.motion.ts:132` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-layout.motion.ts:134` | linear-membership |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-layout.motion.ts:193` | geometry-measurement |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-layout.motion.ts:207` | geometry-measurement |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-layout.motion.ts:211` | geometry-measurement |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-layout.motion.ts:305` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-layout.motion.ts:307` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-layout.motion.ts:141` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-layout.motion.ts:143` | linear-membership |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-layout.motion.ts:205` | geometry-measurement |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-layout.motion.ts:219` | geometry-measurement |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-layout.motion.ts:223` | geometry-measurement |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-layout.motion.ts:329` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-layout.motion.ts:331` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/scroll/scroll-area.controller.ts:154` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/scroll/scroll-spy.ts:51` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/scroll/scroll-spy.ts:88` | raw-identity-lookup |

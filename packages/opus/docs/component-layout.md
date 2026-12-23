@@ -135,6 +135,11 @@ reads it when it connects and when the reader's preference changes, marks its ro
 motion. Because the multiples follow the token, slowing `--opus-motion-standard`
 slows the indicators and fades with it.
 
+Printing takes the light palette whatever the page shows, lets scroll areas and
+tables print all their rows, and leaves out toasts, tooltips and overlay feedback. A
+windowed list or table holds only the rows near its scroll position, so it prints as
+the reader sees it; an application that prints one renders it without the window.
+
 A field that refuses what was typed or pasted, such as a full tags input, does not
 draw a message for it. It calls `useNudge` from `components/shared/nudge.ts` and
 spreads the returned `attributes` onto the element that moves. The shared

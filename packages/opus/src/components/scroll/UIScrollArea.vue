@@ -204,4 +204,14 @@ defineExpose({ ...controller, controller })
   --opus-scroll-edge-fade-size: var(--opus-scroll-fade-right, var(--opus-scroll-edge-fade-default));
   right: var(--opus-scroll-inset-right, 0px);
 }
+
+/* Paper cannot scroll, so the whole content prints. A windowed list holds only the rows near its scroll position. */
+@media print {
+  .opus-scroll-area:not(:has([data-scope="virtualizer"])) :is(.opus-scroll-area__frame, .opus-scroll-area__viewport) {
+    max-block-size: none;
+    overflow: visible;
+  }
+
+  .opus-scroll-area__edge { display: none; }
+}
 </style>

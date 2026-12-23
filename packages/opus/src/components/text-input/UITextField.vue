@@ -1,6 +1,6 @@
 <script setup lang="ts" generic="Value extends string | number = string">
 import { TextField, type TextFieldProps } from '@sectile/vue/text'
-import { useTemplateRef, type Component } from 'vue'
+import { computed, useTemplateRef, type Component } from 'vue'
 import { definedProps, useInputState, type FormControlProps } from '../shared/control.attributes'
 import type { ClearableProps } from '../clear/clearable'
 import { fieldRecipe, type ControlSize } from '../shared/control.style'
@@ -14,7 +14,7 @@ defineSlots<{
   trailing?(): unknown
 }>()
 
-const { size = 'md', variant = 'outline', disabled = undefined, readonly = undefined, required = undefined, clearable, clearLabel, label, icon, rows, ...fieldProps } = defineProps<
+const { size = 'md', variant = 'outline', disabled = undefined, readonly = undefined, required = undefined, clearable, clearLabel, label, icon, rows, maxRows, ...fieldProps } = defineProps<
   Omit<TextFieldProps, 'modelValue' | 'name' | 'form' | 'required' | 'placeholder' | 'type'> & FormControlProps & ClearableProps & {
     id?: string
     placeholder?: string | undefined
@@ -24,6 +24,8 @@ const { size = 'md', variant = 'outline', disabled = undefined, readonly = undef
     size?: ControlSize
     variant?: 'outline' | 'soft'
     rows?: number
+    /** With `multiline`, the field grows with its text from `rows` to this many lines, then scrolls. */
+    maxRows?: number
   }
 >()
 
@@ -45,12 +47,17 @@ defineExpose<TextFieldExpose>({
   focus,
 })
 
+// Browsers without `field-sizing` keep the height of `rows`.
+const growth = computed(() => fieldProps.multiline && maxRows !== undefined
+  ? { '--opus-text-rows': rows ?? 2, '--opus-text-max-rows': Math.max(maxRows, rows ?? 2) } : undefined)
+
 function inputBindings(attrs: Record<string, unknown>) {
   const { class: _class, style: _style, ...inputAttrs } = attrs
   return {
     ...inputAttrs,
     ...(label !== undefined ? { 'aria-label': label } : {}),
     ...definedProps({ ...fieldProps, disabled, readonly, required, rows: fieldProps.multiline ? rows : undefined }),
+    ...(fieldProps.multiline && maxRows !== undefined ? { 'data-opus-text-grows': '' } : {}),
     'onUpdate:modelValue': (next: string | number) => emit('update:modelValue', next as Value),
   }
 }
@@ -69,7 +76,7 @@ function inputBindings(attrs: Record<string, unknown>) {
     :can-clear="canClear"
     :clear-label="clearLabel"
     :class="$attrs.class"
-    :style="$attrs.style"
+    :style="[growth, $attrs.style]"
     @clear="clearFromButton"
   >
     <template v-if="$slots['leading']" #leading><slot name="leading" /></template>
@@ -81,7 +88,7 @@ function inputBindings(attrs: Record<string, unknown>) {
     ref="control"
     v-bind="{ ...inputBindings($attrs), ...fieldRecipe({ layout: 'input', size, appearance: variant }).root }"
     :class="$attrs.class"
-    :style="$attrs.style"
+    :style="[growth, $attrs.style]"
   />
 </template>
 
@@ -93,5 +100,19 @@ function inputBindings(attrs: Record<string, unknown>) {
 .opus-input:where(textarea),
 .opus-input__control:where(textarea) {
   resize: vertical;
+}
+
+@supports (field-sizing: content) {
+  [data-opus-text-grows] {
+    --opus-text-frame: calc(2 * (var(--opus-control-size-padding-block) + var(--opus-frame-border-width)));
+
+    field-sizing: content;
+    min-block-size: calc(var(--opus-text-rows) * 1lh + var(--opus-text-frame));
+    max-block-size: calc(var(--opus-text-max-rows) * 1lh + var(--opus-text-frame));
+    resize: none;
+  }
+
+  /* Inside a frame the frame carries the padding and the line. */
+  .opus-input__control[data-opus-text-grows] { --opus-text-frame: 0px; }
 }
 </style>

@@ -1,3 +1,9 @@
+/* The canvas reads these as times. A registered time computes the multiple, which an unregistered property keeps as text. */
+@property --opus-chart-category-duration { syntax: "<time>"; inherits: true; initial-value: 0s; }
+@property --opus-chart-enter-duration { syntax: "<time>"; inherits: true; initial-value: 0s; }
+@property --opus-chart-update-duration { syntax: "<time>"; inherits: true; initial-value: 0s; }
+@property --opus-chart-leave-duration { syntax: "<time>"; inherits: true; initial-value: 0s; }
+
 @layer opus.sectile {
   :where([data-scope="chart"][data-part="root"]) {
     --opus-chart-series-1: var(--opus-color-chart-series-1);
@@ -18,10 +24,10 @@
     --opus-chart-inspect-band: color-mix(in srgb, var(--opus-chart-label) 9%, transparent);
     --opus-chart-inspect-band-edge: color-mix(in srgb, var(--opus-chart-label) 16%, transparent);
     --opus-chart-tick-size: var(--opus-font-size-caption);
-    --opus-chart-category-duration: 340ms;
-    --opus-chart-enter-duration: 720ms;
-    --opus-chart-update-duration: 420ms;
-    --opus-chart-leave-duration: 300ms;
+    --opus-chart-category-duration: calc(var(--opus-motion-standard) * 340 / 220);
+    --opus-chart-enter-duration: calc(var(--opus-motion-standard) * 720 / 220);
+    --opus-chart-update-duration: calc(var(--opus-motion-standard) * 420 / 220);
+    --opus-chart-leave-duration: calc(var(--opus-motion-standard) * 300 / 220);
 
     position: relative;
     display: grid;

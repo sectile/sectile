@@ -163,7 +163,7 @@ export type StyleToken<Kind extends StyleTokenKind> = {
 /**
  * The generated token stylesheet. The light palette is the default; dark values follow the operating
  * system unless a scope pins `data-opus-color-scheme`. Derived colors are declared again on every scope
- * so they recompute from the base colors that scope sets. Every rule has one class of specificity, so
+ * so they recompute from the base colors that scope sets. Paper is light, so the dark values apply to screens only. Every rule has one class of specificity, so
  * a later rule wins and the application's own `:root` declarations can follow it.
  */
 export function styleTokenCss() {
@@ -182,8 +182,8 @@ export function styleTokenCss() {
     + block('[dir="rtl"]', ['--opus-direction: -1', '--opus-reading-start: right'])
     + block('[data-opus-theme], [data-opus-color-scheme]', derived)
     + block('[data-opus-color-scheme="light"], [data-opus-color-scheme="system"]', [...light, 'color-scheme: light'])
-    + `@media (prefers-color-scheme: dark) {\n${block(':root:where(:not([data-opus-color-scheme="light"])), [data-opus-color-scheme="system"]', [...dark, 'color-scheme: dark'])}}\n`
-    + block('[data-opus-color-scheme="dark"]', [...dark, 'color-scheme: dark'])
+    + `@media screen and (prefers-color-scheme: dark) {\n${block(':root:where(:not([data-opus-color-scheme="light"])), [data-opus-color-scheme="system"]', [...dark, 'color-scheme: dark'])}}\n`
+    + `@media not print {\n${block('[data-opus-color-scheme="dark"]', [...dark, 'color-scheme: dark'])}}\n`
     + `@media (prefers-contrast: more) {\n${block(':root, [data-opus-theme], [data-opus-color-scheme]',
       Object.entries(moreContrast).map(([name, value]) => `--opus-${name}: ${value}`))}}\n`
 }

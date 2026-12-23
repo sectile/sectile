@@ -31,6 +31,20 @@
 }
 
 /*
+ * Korean breaks between words, like the text around it; a word longer than its line still breaks. Titles of two lines or
+ * more share their length between the lines.
+ */
+@layer opus.base {
+  :where([data-part="title"], [data-part="description"], [data-part="trigger"], [data-part="item"], [data-part="label"],
+    [role="tab"], [role="option"], [role^="menuitem"], .opus-stepper__step, .opus-card__title, .opus-anchor):lang(ko) {
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
+  :where([data-part="title"], .opus-card__title, .opus-workspace-header__title) { text-wrap: balance; }
+}
+
+/*
  * Forced colors drop the fills that mark a state, so outlines carry it instead. A fill would hide or clash with the
  * muted text, chips and buttons inside a row, while an outline leaves any content readable. A focus ring is a 2px line
  * of the highlight color, and so is the item a listbox or menu points at without focusing it; a selection is a thicker

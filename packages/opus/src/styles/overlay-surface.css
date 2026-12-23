@@ -739,7 +739,7 @@
     calc(var(--opus-overlay-y) * var(--opus-overlay-offset, 0px));
   transition-property: opacity, --opus-overlay-offset;
   transition-duration: var(--opus-overlay-exit-duration);
-  transition-timing-function: ease-out;
+  transition-timing-function: var(--opus-ease-out);
 
   &:where([data-state="open"]) {
     opacity: 1;
@@ -778,5 +778,14 @@
   @media (prefers-reduced-motion: reduce) {
     --opus-overlay-enter-distance: 0px;
     --opus-overlay-exit-distance: 0px;
+  }
+}
+
+/* Messages that come and go belong to the screen. An open dialog stays, because its content may be what is printed. */
+@media print {
+  .opus-toast-stack,
+  .opus-overlay-feedback-stack,
+  [data-scope="tooltip"][data-part="content"] {
+    display: none !important;
   }
 }

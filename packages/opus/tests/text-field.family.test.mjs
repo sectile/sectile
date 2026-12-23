@@ -23,6 +23,17 @@ test('TextField is a plain text input and keeps no type handling', async () => {
   }
 })
 
+test('a multiline field grows only with maxRows, never below its rows', async () => {
+  const areaOf = html => renderedElements(html).find(element => element.tag === 'textarea')
+  const grown = areaOf(await renderHTML(TextField, { multiline: true, rows: 3, maxRows: 8 }))
+  assert.equal(grown.attrs.get('rows'), '3', 'a browser that cannot grow it keeps the rows')
+  assert.equal(grown.attrs.has('data-opus-text-grows'), true)
+  assert.match(grown.attrs.get('style'), /--opus-text-rows:3;--opus-text-max-rows:8/)
+  assert.match(areaOf(await renderHTML(TextField, { multiline: true, rows: 5, maxRows: 2 })).attrs.get('style'), /--opus-text-max-rows:5/)
+  assert.equal(areaOf(await renderHTML(TextField, { multiline: true, rows: 3 })).attrs.has('data-opus-text-grows'), false)
+  assert.equal(inputOf(await renderHTML(TextField, { maxRows: 8 })).attrs.has('data-opus-text-grows'), false)
+})
+
 test('each text field renders its fixed native type, autocomplete and direction', async () => {
   const cases = [
     [PasswordField, { autocomplete: 'new-password' }, { type: 'password', autocomplete: 'new-password', dir: undefined }],

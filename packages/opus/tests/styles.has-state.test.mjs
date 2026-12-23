@@ -45,7 +45,9 @@ test('no rule combines :has() with the feedback suppression list, which reads th
 
 test('direction comes from the dir attribute, not from a list of languages', async () => {
   const css = await readFile(new URL('../dist/styles.css', import.meta.url), 'utf8')
-  // A build for browsers without `:dir()` turns it into `:lang()`, which a page with only `dir="rtl"` never matches.
-  assert.doesNotMatch(css, /:dir\(|:lang\(/)
+  // A build for browsers without `:dir()` turns it into a list of languages, which a page with only `dir="rtl"` never
+  // matches. The one language Opus itself asks for is Korean, for its line breaks.
+  assert.doesNotMatch(css, /:dir\(/)
+  assert.deepEqual([...new Set(css.match(/:lang\([^)]*\)/g))], [':lang(ko)'])
   assert.match(css, /\[dir=rtl\]\{--opus-direction:-1/)
 })

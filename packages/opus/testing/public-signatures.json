@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "e40d1c79417b313e2a7754c9a022b1e4eef23d622318b45aa1b5eb9fcc4d15d2",
+  "fingerprint": "02728dd75030b78577b381059e85e2cdb105878278f89f838e4f239485e0665f",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -1223,7 +1223,7 @@
     },
     {
       "path": "dist/components/text-input/UITextField.vue.d.ts",
-      "sha256": "3159327b2044cc5e3c681f703cfb81dbcb63ad990d512f8c2a7172f952c99bbb"
+      "sha256": "65f20775c9d8e1c51e2791a96f18d8abdf0e272d8e2bd481ce619146486b3d5c"
     },
     {
       "path": "dist/components/text-input/UIURLField.vue.d.ts",
@@ -1479,7 +1479,7 @@
     },
     {
       "path": "dist/styles/style-metadata.d.ts",
-      "sha256": "0946a1d23faff400d7968d0344e91eaec80b5653ed4e9e9f4c2dc4d3a9876c84"
+      "sha256": "e7ef3126a31957e53807c13bf3bde89ec99daaad691a3cc7b04d3e8cda510a06"
     },
     {
       "path": "dist/styles/style-recipe.d.ts",
