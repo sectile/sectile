@@ -53,7 +53,14 @@ const treeReorderBoardExamples = [
 
 const itemIconDescription = '이름 앞에 표시할 Vue 아이콘 컴포넌트입니다.'
 const triggerIconDescription = '기본 열기 버튼의 텍스트 앞에 표시할 아이콘입니다.'
-const overlayAsyncGuide = '[비동기 작업으로 오버레이 열고 닫기](/design-system/overlay-async)'
+function composedPortalTopic(owner: string): ApiNote {
+  return guideTopic({
+    description: `기본 슬롯으로 직접 조립할 때는 \`${owner}Portal\`에 배경과 \`${owner}Content\`를 함께 넣습니다. 포털을 빼면 상위 요소의 영역에서 잘리거나 배경이 화면 전체를 덮지 못할 수 있습니다.`,
+    example: 'dialog#dialog-portal',
+  })
+}
+
+const overlayAsyncGuide ='[비동기 작업으로 오버레이 열고 닫기](/design-system/overlay-async)'
 const overlayControllerDescription = `\`useOverlay()\`가 반환한 컨트롤러를 연결합니다. \`load\`를 지정하면 준비가 끝난 뒤에 열고, \`closeAfter()\`로 작업을 마친 뒤에 닫습니다. ${overlayAsyncGuide}`
 const listTypeaheadDescription = '목록에 포커스를 두고 항목의 영문 이름을 입력하면 해당 항목으로 이동합니다.'
 
@@ -680,6 +687,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       description: '확인할 동작이나 결과를 설명하는 문구입니다.',
       'trigger-icon': { description: triggerIconDescription, example: 'basic-example' },
       '#actions': '취소와 확인 버튼을 배치하고, 슬롯의 close로 확인 창을 닫습니다.',
+      '직접 조립할 때의 포털': composedPortalTopic('AlertDialog'),
       'Content #footer-leading': partApiNote('AlertDialogContent', '#footer-leading', '하단 왼쪽에 상태나 보조 콘텐츠를 배치합니다.'),
       useConfirm: 'AppProvider 또는 ConfirmProvider 하위에서 confirm을 가져옵니다. await confirm(options)로 확인이면 `true`, 취소하면 `false`를 받습니다.',
     },
@@ -733,19 +741,15 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     ],
   },
   drawer: {
-    sections: [
-      { section: 'drawer-behavior', phase: 'configuration' },
-      { section: 'examples-2', phase: 'composition' },
-    ],
+    sections: [{ section: 'drawer-behavior', phase: 'configuration' }],
     examples: [
       { id: 'drawer-directions', sourceFile: 'drawer-directions', section: 'drawer-behavior', framed: true, title: '네 방향에서 패널 열기', description: 'side로 드로어가 열릴 화면 가장자리를 지정합니다.' },
       { id: 'drawer-outside', sourceFile: 'drawer-outside', framed: true, section: 'drawer-behavior', title: '바깥 클릭으로 닫기', description: '`close-on-interact-outside`로 바깥 클릭에 반응할지 정합니다. 닫기 버튼과 <kbd>Escape</kbd>도 사용할 수 있습니다.' },
       { id: 'drawer-scroll', section: 'drawer-behavior', title: '긴 본문 스크롤', description: '본문이 가용 높이를 넘으면 본문만 스크롤됩니다. 제목과 설명, 닫기 버튼은 상단에 유지됩니다.' },
-      { id: 'drawer-portal', section: 'examples-2', title: '포털에 패널 표시하기', description: '드로어를 열면 패널과 배경이 점선 영역을 벗어나 페이지에 표시됩니다.', parts: ['DrawerPortal'] },
     ],
     title: '화면 옆에서 드로어 열기와 닫기',
     exampleLinks: {
-      'DrawerTrigger': 'drawer-directions', 'DrawerPortal': 'drawer-portal',
+      'DrawerTrigger': 'drawer-directions', 'DrawerPortal': 'drawer-directions',
       'DrawerOverlay': 'drawer-directions', 'DrawerContent': 'drawer-directions',
       'DrawerTitle': 'drawer-directions', 'DrawerDescription': 'drawer-directions',
       'side': 'drawer-directions', 'trigger-icon': 'basic-example', '#body': 'basic-example',
@@ -761,6 +765,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'Content show-close': partApiNote('DrawerContent', 'show-close', '오른쪽 위의 기본 닫기 버튼을 표시합니다. 기본값은 `true`입니다.'),
       'Content close-label': partApiNote('DrawerContent', 'close-label', '기본 닫기 버튼의 접근성 이름입니다.'),
       '#body': '패널 본문을 구성합니다. 슬롯에서 `close`로 패널을 닫을 수 있습니다.',
+      '직접 조립할 때의 포털': composedPortalTopic('Drawer'),
       '#actions': '하단에 적용이나 확인 버튼을 배치합니다. 슬롯에서 `close`로 패널을 닫을 수 있습니다.',
       '#footer-leading': '하단 앞쪽에 보조 상태나 동작을 배치합니다. 슬롯에서 `close`로 패널을 닫을 수 있습니다.',
     },
@@ -798,6 +803,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       '--opus-sheet-width': guideTopic({ description: 'CSS로 시트의 너비를 지정합니다. 화면이 좁아지면 가용 너비에 맞춰 줄어듭니다.', example: 'sheet-width' }),
       controller: overlayControllerDescription,
       '#body': '시트 본문을 구성합니다. 슬롯에서 `close`로 시트를 닫을 수 있습니다.',
+      '직접 조립할 때의 포털': composedPortalTopic('Sheet'),
       '#actions': '시트 하단에 적용이나 확인 버튼을 배치합니다.',
     },
   },
