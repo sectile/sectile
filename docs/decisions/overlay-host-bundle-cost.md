@@ -232,6 +232,42 @@ The trigger group gains the path between trigger and surface and the rule of one
 
 `scripts/consumer-bundles/check.mjs` fails a popover without a hover that retains `overlay/hover-intent.js`.
 
+## Opus sheets and the common popover content
+
+Recorded on 2026-12-23. The Opus sheet has no limit in the plan; its cost is recorded. An Opus component always draws the backdrop and Handle of its sheet, so it carries the edge and swipe code whether or not `sheet` is set.
+
+| Opus consumer (esbuild gzip) | Before the sheet option | After |
+|---|---|---|
+| `./overlay`, whole entry | 66737 | 48237 |
+| `./temporal`, whole entry | 120978 | 124534 |
+| `./tabular`, whole entry | 172361 | 183624 |
+| Package root | 822351 | 823626 |
+
+Used alone, Dialog is 52724, Popover 61030, Select 63913, MenuButton 68071, DateField 95372 and TimeField 90038. These have named fixtures from this change on.
+
+`./overlay` shrinks because an unused dialog, drawer or popover is now dropped. A composed component is marked pure and takes no object spread in its arguments, which esbuild would keep.
+
+`./tabular` passed its ceiling and its new size is accepted. The column, filter and date popups use the common popover content instead of a private wrapper, and bring `UIScrollArea`, `overlay-panel.composition`, `OverlayPanelSections`, `OverlayFeedbackRegion` and `overlay-sheet`. The first measurement was 189.8 kB; dropping unused overlays took 6 kB off. Keeping a wrapper around the Vue popover would save about 4 kB more and leave the tables with their own scrolling, close and sheet behavior.
+
+## From the first step to the last
+
+Against `87f992547`, the commit before the redesign, esbuild gzip:
+
+| Consumer | Before | After |
+|---|---|---|
+| DOM Popover | 24709 | 30679 |
+| DOM Tooltip | 26011 | 28332 |
+| DOM date range picker | 35525 | 44004 |
+| DOM package root | 141552 | 151084 |
+| Vue Popover | 32988 | 41271 |
+| Vue Tooltip | 34313 | 37210 |
+| Vue DatePicker | 43094 | 61539 |
+| Vue TimePicker | 33081 | 37266 |
+| Vue package root | 222376 | 237241 |
+| Opus package root | 805705 | 823626 |
+
+The range calendar fell by about 15 kB in DOM and Vue, because it no longer carries popup code. An application that uses several families pays for the shared modules once, so the package roots grow by 2 to 7 percent while a single family used alone grows more.
+
 ## Validation
 
 The DOM and Vue baselines were recorded before the change and again after it. `scripts/consumer-bundles/check.mjs` fails a tooltip consumer that retains modality, opening focus, focus return or modal effects. `packages/dom/tests/overlay-host.test.mjs` covers paint order, placement, focus return, dismissal order, the logical parent and resource release.

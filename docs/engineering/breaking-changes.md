@@ -109,7 +109,7 @@
 | WI-008 | @sectile/dom | `./tabs` | `DOM keyboard declaration closure` | @sectile/dom/tabs |
 | WI-008 | @sectile/dom | `./tags-input` | `DOM keyboard declaration closure`, `getTagsInputRemoveLabel` | @sectile/dom/tags-input |
 | WI-008 | @sectile/dom | `./timer` | `TimerConnection`, `TimerErrorCode`, `tryCreateTimer`, `getTimerRootAttributes` | @sectile/dom/timer |
-| WI-008 | @sectile/dom | `./toast` | `ToastConnection`, `ToastQueueOptions`, `ToastConfiguration`, `ToastErrorCode` | @sectile/dom/toast |
+| WI-008 | @sectile/dom | `./toast` | `ToastConnection`, `ToastQueueOptions`, `ToastConfiguration`, `ToastErrorCode`, `dismissOnEscape`, `--sectile-toast-swipe-move-x`, `--sectile-toast-swipe-end-x` | @sectile/dom/toast |
 | WI-008 | @sectile/dom | `./toggle-group` | `DOM keyboard declaration closure` | @sectile/dom/toggle-group |
 | WI-008 | @sectile/dom | `./toolbar` | `DOM keyboard declaration closure` | @sectile/dom/toolbar |
 | WI-008 | @sectile/dom | `./reorder` | `TreeReorderConnection`, `TreeReorderOptions`, `TreeReorderDropTarget` | @sectile/dom/reorder |
@@ -241,7 +241,7 @@
 | WI-040 | @sectile/vue | `./tags-input` | `TagsInputRootProps`, `TagsInputRemoveLabelResolver`, `Primitive declaration closure` | @sectile/vue/tags-input |
 | WI-040 | @sectile/vue | `./text` | `TextFieldExpose`, `TextFieldSnapshot`, `TextFieldQuery`, `TextFieldReplacement`, `TextFieldEditResult` | @sectile/vue/text |
 | WI-040 | @sectile/vue | `./timer` | `TimerRootProps`, `TimerRoot`, `Primitive declaration closure` | @sectile/vue/timer |
-| WI-040 | @sectile/vue | `./toast` | `Primitive declaration closure` | @sectile/vue/toast |
+| WI-040 | @sectile/vue | `./toast` | `Primitive declaration closure`, `ToastProvider dismissOnEscape` | @sectile/vue/toast |
 | WI-040 | @sectile/vue | `./toggle-button` | `Primitive declaration closure` | @sectile/vue/toggle-button |
 | WI-040 | @sectile/vue | `./toggle-group` | `Primitive declaration closure`, `ToggleGroupRoot`, `ToggleGroupRootProps` | @sectile/vue/toggle-group |
 | WI-040 | @sectile/vue | `./toolbar` | `Primitive declaration closure` | @sectile/vue/toolbar |
