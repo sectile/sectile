@@ -49,23 +49,30 @@ export function connectTooltipInteraction(options: TooltipTimingOptions & { read
   const group = options.group === undefined ? undefined : groups.get(options.group)
   if (options.group !== undefined && !group) throw new TypeError('Tooltip group must be created by createTooltipGroup.')
   let joined = false
+  // The input whose opening is not accepted yet; a controlled tooltip opens after its request has returned.
+  let asked: 'pointer' | 'keyboard' | undefined
   const syncOpen = (open: boolean): void => {
     if (!group || joined === open) return
     joined = open; group.open += open ? 1 : -1
     if (!open) group.until = Date.now() + group.skipDelay
   }
+  const settled = (): void => {
+    if (!active || asked === undefined || !hooks.readOpen()) return
+    const method = asked; asked = undefined
+    opened(method)
+  }
   const request = (open: boolean, method: 'pointer' | 'keyboard', event?: Event): void => {
     const delay = method === 'keyboard' ? 0 : open ? group && (group.open > 0 || Date.now() < group.until) ? 0 : openDelay : closeDelay
     const apply = (): void => {
-      const wasOpen = hooks.readOpen(); hooks.request(open, method, event); if (!active) return
-      const isOpen = hooks.readOpen(); syncOpen(isOpen)
-      if (isOpen && !wasOpen) opened(method)
+      asked = open && !hooks.readOpen() ? method : undefined
+      hooks.request(open, method, event); if (!active) return
+      syncOpen(hooks.readOpen()); settled()
     }
     if (delay === 0) { cancelPending(); apply() } else intent.after(apply, delay)
   }
   // Close at once, without the close delay, for presses and for a newer tooltip.
   const closeNow = (method: 'pointer' | 'keyboard', event?: Event): void => {
-    cancelPending(); if (!hooks.readOpen()) return
+    cancelPending(); asked = undefined; if (!hooks.readOpen()) return
     hooks.request(false, method, event); if (active) syncOpen(hooks.readOpen())
   }
   const ownerDocument: Document | undefined = root.ownerDocument
@@ -131,5 +138,5 @@ export function connectTooltipInteraction(options: TooltipTimingOptions & { read
     }
     syncOpen(hooks.readOpen())
   } catch (error) { try { disconnect() } catch { /* Preserve admission failure. */ } throw error }
-  return { cancelPending, syncOpen, disconnect }
+  return { cancelPending, syncOpen, settled, disconnect }
 }

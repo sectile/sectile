@@ -88,6 +88,8 @@ export interface PopupFocusHoverHooks { readOpen(): boolean; request(open: boole
 export interface PopupFocusHoverBinding {
   cancelPending(): void
   syncOpen?(open: boolean): void
+  /** A controlled state has been accepted and projected. */
+  settled?(): void
   /** True while the current opening came from a resting pointer; such an opening neither takes nor returns focus. */
   hoverOpened?(): boolean
   disconnect(): void
@@ -391,7 +393,7 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
     const previous = this.readOpen()
     try {
       const result = this.#runtime.syncControlledValue(open)
-      if (result.ok) { this.reconcile(previous); this.#options.onUpdate?.() }
+      if (result.ok) { this.reconcile(previous); this.#options.onUpdate?.(); this.#focusHover?.settled?.() }
       return result
     } finally { this.clearAdmission() }
   }

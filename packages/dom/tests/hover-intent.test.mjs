@@ -174,6 +174,34 @@ test('a single and a shared tooltip replace each other in both orders, and one o
   view.window.close()
 })
 
+test('a controlled tooltip, which opens after its request, still gives way to the next one', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  for (const group of [undefined, createTooltipGroup()]) {
+    const view = page(), accept = []
+    const mount = () => {
+      const trigger = view.element('button', triggerBox), surface = view.element('div', surfaceBox)
+      const tip = createTooltip({ root: surface, trigger, position: false, open: false, group, ...delays, onOpenChange(open) { accept.push(() => tip.syncControlledValue(open)) } })
+      return { trigger, surface, tip, open: () => tip.getSnapshot().state.open }
+    }
+    const settle = () => { for (const run of accept.splice(0)) run() }
+    const first = mount(), second = mount()
+    view.pointer(first.trigger, 'pointerenter'); t.mock.timers.tick(100); settle()
+    assert.equal(first.open(), true)
+    view.pointer(first.trigger, 'pointerleave'); view.pointer(second.trigger, 'pointerenter'); settle()
+    assert.equal(first.open(), false, 'entering another trigger closes the open one')
+    t.mock.timers.tick(100); settle()
+    assert.deepEqual([first.open(), second.open()], [false, true])
+    assert.equal(first.surface.hasAttribute('data-replaced'), true)
+
+    // An opening the application makes itself belongs to no pointer.
+    second.tip.syncControlledValue(false); first.tip.syncControlledValue(true)
+    assert.equal(first.open(), true)
+    view.pointer(second.trigger, 'pointerenter'); settle()
+    assert.equal(first.open(), true)
+    first.tip.destroy(); second.tip.destroy(); view.window.close()
+  }
+})
+
 test('a tooltip without a trigger of its own follows no pointer', () => {
   const view = page(), surface = view.element('div', surfaceBox)
   const added = []
