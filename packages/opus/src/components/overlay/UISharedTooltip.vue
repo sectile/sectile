@@ -46,9 +46,10 @@ const handlers = defineComponentHandlers(UITooltip, {
     <UITooltipPortal :disabled="!props.portal">
       <UITooltipContent ref="panel">
         <UITooltipArrow />
-        <slot v-if="active" name="content" :value="active.value" :close="close">
-          {{ active.value }}
-        </slot>
+        <!-- An element of its own keeps the text at its final width while the tooltip resizes between triggers. -->
+        <div v-if="active">
+          <slot name="content" :value="active.value" :close="close">{{ active.value }}</slot>
+        </div>
       </UITooltipContent>
     </UITooltipPortal>
   </UITooltip>

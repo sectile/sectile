@@ -128,6 +128,15 @@ function ancestorOffset(element: HTMLElement, window: View, containingBlock: Ele
   return { x, y }
 }
 
+/** The children in flow, whose text would wrap again at every width the surface passes through. */
+function contentWidths(surface: HTMLElement, window: View) {
+  return Array.from(surface.children, child => {
+    const { position, display, width } = window.getComputedStyle(child)
+    return position === 'absolute' || position === 'fixed' || display === 'inline' || !(Number.parseFloat(width) > 0)
+      ? undefined : { child, width }
+  }).filter(entry => entry !== undefined)
+}
+
 function entering(element: HTMLElement, hold: Animation | undefined, motion: Animation | undefined) {
   return element.getAnimations?.().some(animation => animation !== hold && animation !== motion
     && (animation.playState === 'running' || animation.pending) && 'transitionProperty' in animation
@@ -154,6 +163,7 @@ export function useOverlayLayoutMotion(
     let containingBlock: Element | null = null
     let animation: Animation | undefined
     let hold: Animation | undefined
+    let contents: Animation[] = []
     let immediate = false
     let seenOpen = false
     let wasEntering = false
@@ -161,6 +171,8 @@ export function useOverlayLayoutMotion(
     function clear() {
       animation?.cancel()
       hold?.cancel()
+      for (const content of contents) content.cancel()
+      contents = []
       inner?.removeAttribute('data-opus-layout-moving')
       animation = hold = undefined
     }
@@ -206,18 +218,16 @@ export function useOverlayLayoutMotion(
         ? new window!.DOMRect(rect.x - x, rect.y - y, rect.width, rect.height) : rect
       const visual = animation ? basis(inner!.getBoundingClientRect()) : undefined
       const from = painted ?? layout
-      const resumeSurface = suspend(animation)
-      const resumeBox = suspend(hold)
+      const suspended = [...contents, hold, animation].map(suspend)
+      const resume = () => { for (const restore of suspended) restore?.() }
       const to = basis(inner!.getBoundingClientRect())
       if (!(to.width && to.height)) {
-        resumeBox?.()
-        resumeSurface?.()
+        resume()
         return
       }
       if (seenOpen && !direct && layout && closeEnough(layout, to)) {
         painted = visual ?? to
-        resumeBox?.()
-        resumeSurface?.()
+        resume()
         return
       }
       const css = window!.getComputedStyle(inner!)
@@ -229,6 +239,10 @@ export function useOverlayLayoutMotion(
       const easing = css.getPropertyValue('--opus-ease-out').trim() || 'ease-out'
       const scale = from && seenOpen && !direct && duration > 0 && typeof inner!.animate === 'function'
         ? localScale(inner!, window!, to) : undefined
+      const growth = from && scale ? (to.width - from.width) / scale.x : 0
+      const resized = options.animateSize !== false && inner !== outer && Math.abs(growth) >= 0.5
+        ? contentWidths(inner!, window!) : []
+      const end = css.direction === 'rtl' ? 'left' : 'right'
       const wasOpen = seenOpen
       layout = to
       containingBlock = nextBlock
@@ -252,6 +266,16 @@ export function useOverlayLayoutMotion(
           hold = outer!.animate([geometry, geometry], { duration, fill: 'both' })
           if (start != null) hold.startTime = start
         }
+        // The content is laid out at its destination width from the start and uncovered as the surface grows over it.
+        const clip = (hidden: number) => end === 'right'
+          ? `inset(-100vmax ${hidden}px -100vmax -100vmax)` : `inset(-100vmax -100vmax -100vmax ${hidden}px)`
+        contents = sizes ? resized.map(({ child, width }) => {
+          const held = { width, flexShrink: '0' }
+          const content = child.animate(growth > 0
+            ? [{ ...held, clipPath: clip(growth) }, { ...held, clipPath: clip(0) }] : [held, held], { duration, easing, fill: 'both' })
+          if (start != null) content.startTime = start
+          return content
+        }) : []
         // A flex positioner is held at the destination size. Keep it from
         // shrinking the surface before the explicit dimensions interpolate.
         const dimensions = sizes ? { width, height, flexShrink: '0' } : {}
