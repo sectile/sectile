@@ -135,8 +135,8 @@ reads it when it connects and when the reader's preference changes, marks its ro
 motion. Because the multiples follow the token, slowing `--opus-motion-standard`
 slows the indicators and fades with it.
 
-Printing takes the light palette whatever the page shows, lets scroll areas and
-tables print all their rows, and leaves out toasts, tooltips and overlay feedback. A
+Printing takes the light palette whatever the page shows, lets scroll areas,
+dashboard panels and tables print all their content, and leaves out toasts, tooltips and overlay feedback. A
 windowed list or table holds only the rows near its scroll position, so it prints as
 the reader sees it; an application that prints one renders it without the window.
 

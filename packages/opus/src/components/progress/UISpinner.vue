@@ -22,7 +22,7 @@ defineProps<{ label?: string; variant?: 'spoke' | 'wave' | 'arc' }>()
 <style scoped>
 .opus-spinner {
   --opus-spinner-ease: cubic-bezier(0.645, 0.045, 0.355, 1);
-  --opus-spinner-stagger: 120ms;
+  --opus-spinner-stagger: calc(var(--opus-motion-standard) * 120 / 220);
 
   display: inline-grid;
   flex: none;

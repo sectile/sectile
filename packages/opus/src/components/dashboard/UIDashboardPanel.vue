@@ -169,4 +169,13 @@ const styles = computed(() => panelRecipe({
   backdrop-filter: var(--opus-floating-surface-filter);
   box-shadow: var(--opus-shadow-elevated);
 }
+
+/* Paper cannot scroll, so the whole body prints. */
+@media print {
+  .opus-dashboard-panel[data-scroll="body"] {
+    block-size: auto;
+
+    > .opus-dashboard-panel__body { overflow: visible; }
+  }
+}
 </style>

@@ -9,6 +9,8 @@ Styled Vue components for any kind of service, built on `@sectile/vue`.
 npm install @sectile/opus vue
 ```
 
+The stylesheet supports Chrome and Edge 111, Firefox 114, and Safari and iOS 16.4 or later.
+
 ## Highlights
 
 - **Ready to use**: styled components on top of Sectile's accessible behavior.
