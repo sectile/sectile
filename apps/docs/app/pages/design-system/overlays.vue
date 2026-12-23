@@ -4,7 +4,7 @@
       <h2 id="refuse-closing" data-internal-heading tabindex="-1">닫기를 막거나 확인한 뒤 닫기</h2>
       <p>
         사용자가 오버레이를 열거나 닫으려 하면 먼저 <code>openChangeRequest</code>가 발생합니다.
-        <code>details.cancel()</code>을 호출하면 거절합니다. 확인을 받은 뒤 <code>open</code>을 <code>false</code>로 바꾸면 요청이 다시 발생하지 않고 바로 닫힙니다.
+        <code>details.cancel()</code>을 호출하면 거절합니다. 확인을 받은 뒤 컨트롤러의 <code>close()</code>를 호출하면 요청이 다시 발생하지 않고 바로 닫힙니다.
       </p>
       <dl class="internal-guide-facts">
         <div><dt><code>open</code></dt><dd>열려는 요청이면 <code>true</code>, 닫으려는 요청이면 <code>false</code>입니다.</dd></div>

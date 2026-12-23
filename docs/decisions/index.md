@@ -25,5 +25,6 @@ Accepted decisions are derived from Sectile ownership, invariants, and cost cont
 - [Vue virtualization measurement bundle reference](virtual-measurement-bundle-baseline.md) records the measured size cost of stable measurement and scroll correction.
 - [Opus style prefix consumer cost](opus-prefix-bundle-cost.md) records the bundle cost of renaming the Opus style prefix from `ui` to `opus` before its first release.
 - [One overlay model](overlay-model.md) records why every popup shares one overlay with a separate placement, why each layer has its own sheet contract, and what stays outside.
+- [Opus panels open through one path](opus-panel-opening.md) records why the Opus dialogs, drawers, sheets and popovers have no `open` and no `inline`, how a controller treats a request during an exit, and what the library cannot prevent.
 - [Overlay host consumer cost](overlay-host-bundle-cost.md) records the bundle cost of splitting the popup connection into one overlay host and its capabilities, above the planned budget for dialog, alert dialog, drawer and popover and below it for tooltip.
 - [Public migration](public-migration.md) records the completed replacement of the previous broad structure names and boundaries.
