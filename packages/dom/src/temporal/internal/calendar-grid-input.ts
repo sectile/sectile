@@ -12,7 +12,7 @@ export function getCalendarGridKey(event: Pick<KeyboardEvent, 'key'>, grid: HTML
   return key === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft'
 }
 
-/** A native key event as a day grid reads it, or null when the key is not the grid's. */
+// A native key event as a day grid reads it, or null when the key is not the grid's.
 export function toCalendarGridEvent(input: CalendarKeyInput, key: string = input.key): CalendarKeyEvent | null {
   if (input.altKey || input.ctrlKey || input.metaKey) return null
   switch (key) {
@@ -29,29 +29,27 @@ export function toCalendarGridEvent(input: CalendarKeyInput, key: string = input
   }
 }
 
-/** Popup pickers add Escape, which closes them. */
+// Popup pickers add Escape, which closes them.
 export function toPickerGridEvent(input: CalendarKeyInput, key: string = input.key): CalendarKeyEvent | 'close' | null {
   return key === 'Escape' && !input.altKey && !input.ctrlKey && !input.metaKey ? 'close' : toCalendarGridEvent(input, key)
 }
 
-/** Whether a picker event changes the value. A read-only picker still opens, closes and browses. */
+// Whether a picker event changes the value. A read-only picker still opens, closes and browses.
 export function pickerInteractionIntent(event: GridEvent): 'navigate' | 'mutate' {
   const type = typeof event === 'string' ? event : event.type
   if (type === 'set-view-mode' || type === 'select-month') return 'navigate'
   return type === 'clear' || type === 'commit-range' || type.startsWith('select') || type.startsWith('set-') ? 'mutate' : 'navigate'
 }
 
-/** Whether focus is inside the grid, read from the document or shadow tree that holds it. */
+// Whether focus is inside the grid, read from the document or shadow tree that holds it.
 export function gridHasFocus(grid: HTMLElement): boolean {
   const root = (grid.getRootNode?.() ?? grid.ownerDocument) as Partial<DocumentOrShadowRoot> | undefined
   const focused = root?.activeElement
   return focused != null && grid.contains(focused)
 }
 
-/**
- * Whether an event brings focus to the highlighted cell. A pick does; navigation only carries focus that is already
- * in the grid, so a month button or a value its owner sets keeps focus where the person left it.
- */
+// Whether an event brings focus to the highlighted cell. A pick does; navigation only carries focus that is already
+// in the grid, so a month button or a value its owner sets keeps focus where the person left it.
 export function movesGridFocus(event: GridEvent, details: { readonly highlightChanged: boolean; readonly gridFocused: boolean }): boolean {
   const type = typeof event === 'string' ? event : event.type
   if (type.startsWith('select')) return details.highlightChanged || details.gridFocused

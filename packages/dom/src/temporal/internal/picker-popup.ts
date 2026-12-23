@@ -15,7 +15,7 @@ import type { DOMTemporalResult } from './temporal.result.js'
 
 type PickerEvent = string | { readonly type: string }
 
-/** A chosen day, month, year or range closes a picker as a selection. */
+// A chosen day, month, year or range closes a picker as a selection.
 export function pickerCloseReason(event: PickerEvent): LayerCloseReason | undefined {
   const type = typeof event === 'string' ? event : event.type
   return type === 'select' || type.startsWith('select-') || type === 'commit-range' || type === 'value-committed' ? 'select' : undefined
@@ -48,23 +48,23 @@ export interface PickerPopupLayer extends ChoicePopupLayer, PlacementSwitchable 
   takeFocusRequest(): boolean
 }
 
-/** Inline surfaces have no trigger; popup surfaces always do. */
+// Inline surfaces have no trigger; popup surfaces always do.
 type PickerSurfaceElements = Omit<PickerPopupElements, 'trigger'> & { readonly trigger?: HTMLElement }
 
 type PopupOptions = PickerPopupOptions & {
   readonly disabled?: boolean
   readonly readOnly?: boolean
   readonly label?: string
-  /** Private: the surface is always presented in flow, without a trigger, layer, position or dialog semantics. */
+  // Private: the surface is always presented in flow, without a trigger, layer, position or dialog semantics.
   readonly inline?: boolean
 }
 
-/** Makes the host of a picker popup. A calendar that is always part of the page passes none and carries no overlay code. */
+// Makes the host of a picker popup. A calendar that is always part of the page passes none and carries no overlay code.
 export type PickerHostFactory = typeof createChoicePopupHost
 
 interface PickerOwner extends Omit<ChoicePopupFamily, 'disabled'> {
   readonly createHost: PickerHostFactory | undefined
-  /** Several cells of the grid can be selected at once. */
+  // Several cells of the grid can be selected at once.
   readonly multiselectable?: boolean | undefined
   keydown(event: KeyboardEvent): void
   click(event: MouseEvent): void
@@ -73,12 +73,12 @@ interface PickerOwner extends Omit<ChoicePopupFamily, 'disabled'> {
   resume(): void
 }
 
-/** What one event of a picker does, for `PickerPopup.handle`. */
+// What one event of a picker does, for `PickerPopup.handle`.
 interface PickerEventSteps {
-  /** The open state the event would lead to; undefined when it is rejected. */
+  // The open state the event would lead to; undefined when it is rejected.
   readonly openAfter: () => boolean | undefined
   readonly apply: () => { readonly ok: false } | { readonly ok: true; readonly commands: readonly { readonly type: string; readonly open?: boolean }[] }
-  /** Projects and publishes the accepted state. */
+  // Projects and publishes the accepted state.
   readonly project: () => void
 }
 
@@ -89,10 +89,10 @@ interface Surface {
   bound: boolean
 }
 
-/** The open state of a picker, made before its controller, and the surface that admits it to a layer. */
+// The open state of a picker, made before its controller, and the surface that admits it to a layer.
 export class PickerOpenState extends ChoiceOpenState {
   public surface: ChoiceSurfaceLink | undefined
-  /** Checks layer capacity before the state that needs the layer is accepted. */
+  // Checks layer capacity before the state that needs the layer is accepted.
   public admit<State>(state: DOMTemporalResult<State>, readOpen: (state: State) => boolean): DOMTemporalResult<State> {
     if (!state.ok) return state
     const admitted = this.surface?.admit(readOpen(state.value))
@@ -100,7 +100,7 @@ export class PickerOpenState extends ChoiceOpenState {
   }
 }
 
-/** Owns only optional popup resources. Switching surfaces never transfers native text editing. */
+// Owns only optional popup resources. Switching surfaces never transfers native text editing.
 export class PickerPopup {
   #surface: Surface | null = null
   #active = true
@@ -147,14 +147,14 @@ export class PickerPopup {
   }
 
   get elements(): PickerSurfaceElements | null { return this.#surface?.elements ?? null }
-  /** Whether the grid holds focus, or the event being handled came from it. */
+  // Whether the grid holds focus, or the event being handled came from it.
   get #gridFocused(): boolean {
     const grid = this.#surface?.elements.grid
     return this.#gridInput || (grid !== undefined && gridHasFocus(grid))
   }
   getActive(): boolean { return !this.#disposed && this.#active && (this.#surface?.host?.getActive() ?? true) }
 
-  /** The methods the picker connection offers for its popup. */
+  // The methods the picker connection offers for its popup.
   layer(): Omit<PickerPopupLayer, 'getActive' | 'setPopup' | 'suspend' | 'resume'> {
     return {
       ...attachedPopupLayer(() => this.#surface?.host),
@@ -167,10 +167,8 @@ export class PickerPopup {
     }
   }
 
-  /**
-   * Applies an event, asking first when it would change the open state. A chosen value stands when that change is
-   * refused. The accepted state is projected inside the change, so that the host sees why it closed.
-   */
+  // Applies an event, asking first when it would change the open state. A chosen value stands when that change is
+  // refused. The accepted state is projected inside the change, so that the host sees why it closed.
   handle(event: PickerEvent, cause: PopupEventCause | undefined, { openAfter, apply, project }: PickerEventSteps): boolean {
     const chosen = pickerCloseReason(event)
     return this.#state.cause.run(cause?.inputMethod, cause?.reason ?? chosen, () => {
@@ -258,7 +256,7 @@ export class PickerPopup {
     if (!this.#active) host.suspend()
   }
 
-  /** Shows an accepted change of the open state, or places an open popup again after its content changed. */
+  // Shows an accepted change of the open state, or places an open popup again after its content changed.
   refresh(): void {
     const open = this.#readOpen(), surface = this.#surface
     if (!open) this.#focusPending = false
@@ -271,7 +269,7 @@ export class PickerPopup {
     else if (open) surface.host?.update()
   }
 
-  /** Focuses the entry of the grid once the popup is attached and placed. */
+  // Focuses the entry of the grid once the popup is attached and placed.
   focusGrid(): void {
     this.#focusPending = true
     this.#scheduleFocus()
@@ -392,7 +390,7 @@ export function pickerPopupElements(options: Partial<PickerPopupElements>): Pick
     : { root, grid, trigger, ...(anchor === undefined ? {} : { anchor }) }
 }
 
-/** Inline surfaces need only their content root and grid. */
+// Inline surfaces need only their content root and grid.
 export function pickerSurfaceElements(options: Partial<PickerPopupElements> & { readonly inline?: boolean }): PickerSurfaceElements | null {
   const { root, grid } = options
   return options.inline !== true ? pickerPopupElements(options) : root === undefined || grid === undefined ? null : { root, grid }

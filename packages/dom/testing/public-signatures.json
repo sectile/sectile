@@ -391,7 +391,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "a52ef5821201ea6931dda9f591b4c0f285f7c6ff03d4aaf9aa4e35181871ff5d",
+  "fingerprint": "bf6aced221f3016d684b35402680d712a783dec58a55128ae26fd77536d3542b",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -883,7 +883,7 @@
     },
     {
       "path": "dist/temporal/internal/calendar-grid-input.d.ts",
-      "sha256": "0a35594219473d2273b8fa829f8cc18dabfe21021a620829bdc97d0d4bbf9281"
+      "sha256": "14845b95a4169342478a66e9cc265a91f67a41c84d08ee18157e3d62d4ff5b4d"
     },
     {
       "path": "dist/temporal/internal/date-picker-cell.d.ts",
@@ -891,7 +891,7 @@
     },
     {
       "path": "dist/temporal/internal/picker-popup.d.ts",
-      "sha256": "a7b2a82fa4febd2a67473cbaf3c05a52d993e894a0816efacc047c8774537919"
+      "sha256": "ab60c70f8a6787135010e822cf639a8aa8e69212e93bc6eac2162a9e1ab4a80e"
     },
     {
       "path": "dist/temporal/internal/range-picker.d.ts",

@@ -22,7 +22,7 @@ import {
   getCalendarGridAttributes,
   setDatePickerCellAttributes,
 } from './internal/date-picker-cell.js'
-import { getCalendarGridKey, gridHasFocus, movesGridFocus, toCalendarGridEvent } from './internal/calendar-grid-input.js'
+import { getCalendarGridKey, gridHasFocus, movesGridFocus, pickerInteractionIntent, toCalendarGridEvent } from './internal/calendar-grid-input.js'
 import { setInteractionAttributes } from '../interaction/interaction.attributes.js'
 import { currentReferenceDate } from './internal/reference-date.js'
 
@@ -133,7 +133,7 @@ function constructCalendar(options: CalendarOptions): DOMTemporalResult<Calendar
     ],
     toEffect: (command) => command,
     interaction: options,
-    interactionIntent: calendarInteractionIntent,
+    interactionIntent: pickerInteractionIntent,
   })
   return runtime.ok
     ? { ok: true, value: new DOMCalendar(options, runtime.value, controls) }
@@ -285,10 +285,6 @@ export function toCalendarEvent(input: Pick<KeyboardEvent, 'key' | 'altKey' | 'c
   return toCalendarGridEvent(input)
 }
 
-function calendarInteractionIntent(event: CalendarEvent): 'navigate' | 'mutate' {
-  if (event === 'select-highlighted') return 'mutate'
-  return typeof event === 'object' && (event.type === 'select' || event.type === 'set-value') ? 'mutate' : 'navigate'
-}
 function compareNullable(left: DateValue | null, right: DateValue | null): number {
   return left === null ? right === null ? 0 : -1 : right === null ? 1 : compareDateValues(left, right)
 }

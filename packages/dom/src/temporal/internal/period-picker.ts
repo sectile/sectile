@@ -8,15 +8,15 @@ import { setDatePickerCellAttributes, setDatePickerCellAvailability } from './da
 
 interface PeriodCellOptions { readonly policies?: DatePickerPolicies | undefined; readonly disabled?: boolean | undefined }
 
-/** Private host capabilities supplied only by period entrypoints. */
+// Private host capabilities supplied only by period entrypoints.
 export interface PeriodPickerHost<State> {
   readonly createKeyEvent: (referenceYear: number) => (input: KeyboardEvent, key: string) => MonthPickerEvent | null
   readonly projectCell: (element: HTMLElement, value: DateValue, state: State, options: PeriodCellOptions) => void
-  /** Whether the period that holds a day can be picked, so its cell can take focus. */
+  // Whether the period that holds a day can be picked, so its cell can take focus.
   readonly isPeriodAvailable: (value: DateValue, policies?: DatePickerPolicies) => boolean
-  /** One selected period covers several day cells. */
+  // One selected period covers several day cells.
   readonly multiselectable?: boolean
-  /** The canonical value of a typed day, and the policies its editor validates against. */
+  // The canonical value of a typed day, and the policies its editor validates against.
   readonly normalizeValue?: (value: DateValue, policies?: DatePickerPolicies) => DateValue
   readonly fieldPolicies?: (policies: DatePickerPolicies) => DatePickerPolicies
 }
@@ -56,10 +56,8 @@ export function createPeriodPickerHost(
   }
 }
 
-/**
- * Private host capability of the week entrypoints: day cells keep the day grid and its keys, and every cell of a
- * selected week (or of the weeks of a range) is selected. Temporal owns week normalization and availability.
- */
+// Private host capability of the week entrypoints: day cells keep the day grid and its keys, and every cell of a
+// selected week (or of the weeks of a range) is selected. Temporal owns week normalization and availability.
 export function createWeekPickerHost(): Omit<PeriodPickerHost<DatePickerState | DateRangePickerState>, 'createKeyEvent'> {
   const week = (policies?: DatePickerPolicies) => ({ unit: 'week', weekStartsOn: policies?.weekStartsOn ?? 1 }) as const
   const isPeriodAvailable = (value: DateValue, policies?: DatePickerPolicies): boolean =>
@@ -98,7 +96,7 @@ export function createWeekPickerHost(): Omit<PeriodPickerHost<DatePickerState | 
 
 export type { MonthPickerEvent as PeriodPickerEvent } from '@sectile/temporal/month-picker'
 
-/** Translate browser keys; Temporal owns cell strides, page bounds and eligibility. */
+// Translate browser keys; Temporal owns cell strides, page bounds and eligibility.
 function toPeriodPickerEvent(
   input: KeyboardEvent, { key, unit, referenceYear }: { readonly key: string; readonly unit: 'month' | 'year'; readonly referenceYear: number },
 ): MonthPickerEvent | null {
