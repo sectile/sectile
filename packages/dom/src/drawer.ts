@@ -189,7 +189,7 @@ class ManagedDrawer implements DrawerConnection {
     if (result.ok) {
       this.#disabled = disabled
       // Reapplying the same enablement drops the press and its movement.
-      if (disabled && this.#gesture.pending) this.#placement.setSwipeEnabled(this.#swipeRequested)
+      if (disabled && this.#gesture.pressed) this.#placement.setSwipeEnabled(this.#swipeRequested)
     }
     return result
   }

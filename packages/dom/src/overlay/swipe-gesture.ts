@@ -2,7 +2,6 @@
  * The one swipe-to-close gesture: start distance, flick and cancel rules, `data-swipe` values and the movement
  * properties. It knows no family and no placement; a family says which surface a press is on.
  */
-import { rectContainsPoint } from '@sectile/core/geometry'
 import { isEventInside } from '../interact-outside.js'
 import { eventOrigin, gestureParent, protectsNativeInteraction } from '../interaction/gesture.js'
 
@@ -27,8 +26,11 @@ export interface SwipeGestureOptions {
   /** The swipeable surface of a press, or nothing while it must not move. */
   readonly find: (event: PointerEvent) => SwipeSurface | undefined
   readonly thresholds: () => SwipeThresholds
-  /** Keeps a mouse or pen press on text selecting it instead of starting a swipe. */
-  readonly protectSelection: boolean
+  /**
+   * Whether the user is selecting text in the surface instead, asked at the press with its event and once more before
+   * the surface moves. Absent where a swipe may start on text.
+   */
+  readonly selecting?: (surface: HTMLElement, press?: PointerEvent) => boolean
   /** Asks to close; false means refused at once. */
   readonly dismiss: (surface: SwipeSurface, event: PointerEvent) => boolean
   /** Read one frame after an accepted request: a surface that is still open was refused. */
@@ -36,12 +38,12 @@ export interface SwipeGestureOptions {
 }
 
 export interface SwipeGesture {
-  /** A press is being tracked. */
-  readonly pending: boolean
+  /** The surface of the press that is being tracked. */
+  readonly pressed: HTMLElement | undefined
   setEnabled(enabled: boolean): void
   /** Releases the press and returns a moving surface. */
   cancel(): void
-  /** Releases the press and the pending frame, and removes the movement from these elements. */
+  /** Removes the movement from these elements, and releases a press or a pending frame of a surface among them. */
   reset(painted: readonly HTMLElement[]): void
 }
 
@@ -59,14 +61,26 @@ interface Press {
 }
 
 const ignoreAttribute = 'data-sectile-swipe-ignore'
-const movementProperties = ['--sectile-swipe-movement-x', '--sectile-swipe-movement-y', '--sectile-swipe-progress'] as const
+export const movementProperties = ['--sectile-swipe-movement-x', '--sectile-swipe-movement-y', '--sectile-swipe-progress'] as const
+
+/** An accepted request whose surface may turn out to be still open. */
+interface Request {
+  readonly surface: HTMLElement
+  readonly cancelFrame: () => void
+  readonly check: () => void
+}
 
 export function createSwipeGesture(options: SwipeGestureOptions): SwipeGesture {
   let enabled = false
   let press: Press | undefined
-  let releaseFrame: (() => void) | undefined
+  let request: Request | undefined
 
-  const dropFrame = (): void => { releaseFrame?.(); releaseFrame = undefined }
+  const takeRequest = (): Request | undefined => {
+    const current = request
+    request = undefined
+    current?.cancelFrame()
+    return current
+  }
   const clear = (): void => {
     const current = press
     press = undefined
@@ -74,9 +88,9 @@ export function createSwipeGesture(options: SwipeGestureOptions): SwipeGesture {
       current.capture.releasePointerCapture?.(current.pointerID)
     }
   }
-  const settle = (painted: readonly HTMLElement[], moved: boolean): void => {
+  const settle = ({ painted }: SwipeSurface): void => {
     for (const element of painted) {
-      if (moved) element.setAttribute('data-swipe', 'cancel')
+      element.setAttribute('data-swipe', 'cancel')
       element.style.setProperty(movementProperties[0], '0px')
       element.style.setProperty(movementProperties[1], '0px')
       element.style.setProperty(movementProperties[2], '0')
@@ -85,7 +99,7 @@ export function createSwipeGesture(options: SwipeGestureOptions): SwipeGesture {
   const cancel = (): void => {
     const current = press
     clear()
-    if (current) settle(current.target.painted, current.active)
+    if (current?.active) settle(current.target)
   }
   // A pending capture can be revoked before the browser fires gotpointercapture.
   const revoked = (current: Press): boolean => current.ownsCapture && !current.capture.hasPointerCapture(current.pointerID)
@@ -99,8 +113,9 @@ export function createSwipeGesture(options: SwipeGestureOptions): SwipeGesture {
     const content = handle === undefined || !isEventInside(event, handle)
     const origin = eventOrigin(event)
     if (content && (origin === undefined || protectsNativeInteraction(origin, surface, ignoreAttribute)
-      || (options.protectSelection && (hasSelection(surface) || protectsTextSelection(event, surface))))) return
-    dropFrame()
+      || options.selecting?.(surface, event))) return
+    // The answer to the previous request is due now: this press may be on another surface.
+    takeRequest()?.check()
     const vertical = isVertical(target.side)
     press = {
       target, pointerID: event.pointerId, capture: handle ?? surface,
@@ -122,7 +137,7 @@ export function createSwipeGesture(options: SwipeGestureOptions): SwipeGesture {
     const movement = outwardMovement(side, current.startMain, main)
     const crossMovement = Math.abs((vertical ? event.clientX : event.clientY) - current.startCross)
     if (!current.active) {
-      if (event.defaultPrevented || (options.protectSelection && current.contentOrigin !== undefined && hasSelection(surface))) { cancel(); return }
+      if (event.defaultPrevented || (current.contentOrigin !== undefined && options.selecting?.(surface))) { cancel(); return }
       if (Math.max(movement, crossMovement) < 6) return
       if (movement <= 0 || crossMovement > movement
         || (current.contentOrigin !== undefined && canScrollInGesture(current.contentOrigin, surface, vertical, main - current.startMain))) {
@@ -151,15 +166,13 @@ export function createSwipeGesture(options: SwipeGestureOptions): SwipeGesture {
     const { target } = current
     for (const element of target.painted) element.setAttribute('data-swipe', 'end')
     clear()
-    if (!options.dismiss(target, event)) { settle(target.painted, true); return }
+    if (!options.dismiss(target, event)) { settle(target); return }
     // An application that controls the open state or a list refuses by leaving the surface open.
     const view = target.surface.ownerDocument.defaultView
     if (!view?.requestAnimationFrame) return
-    const frame = view.requestAnimationFrame(() => {
-      releaseFrame = undefined
-      if (options.open(target)) settle(target.painted, true)
-    })
-    releaseFrame = () => { view.cancelAnimationFrame(frame) }
+    const check = (): void => { if (options.open(target)) settle(target) }
+    const frame = view.requestAnimationFrame(() => { request = undefined; check() })
+    request = { surface: target.surface, check, cancelFrame: () => { view.cancelAnimationFrame(frame) } }
   }
 
   const abort = (event: PointerEvent): void => {
@@ -171,7 +184,7 @@ export function createSwipeGesture(options: SwipeGestureOptions): SwipeGesture {
   const listeners = [['pointerdown', begin], ['pointermove', move], ['pointerup', finish], ['pointercancel', abort], ['lostpointercapture', abort]] as const
 
   return {
-    get pending() { return press !== undefined },
+    get pressed() { return press?.target.surface },
     setEnabled(next) {
       if (next === enabled) return
       if (!next) clear()
@@ -185,8 +198,8 @@ export function createSwipeGesture(options: SwipeGestureOptions): SwipeGesture {
     },
     cancel,
     reset(painted) {
-      clear()
-      dropFrame()
+      if (press && painted.includes(press.target.surface)) clear()
+      if (request && painted.includes(request.surface)) takeRequest()
       for (const element of painted) {
         element.removeAttribute('data-swipe')
         for (const property of movementProperties) element.style.removeProperty(property)
@@ -209,7 +222,6 @@ function paint({ target: { surface, side, painted }, movement }: Press): void {
 
 function isVertical(side: SwipeSide): boolean { return side === 'top' || side === 'bottom' }
 function outwardMovement(side: SwipeSide, start: number, current: number): number { return side === 'top' || side === 'left' ? start - current : current - start }
-function hasSelection(surface: HTMLElement): boolean { return surface.ownerDocument.getSelection()?.isCollapsed === false }
 function isIgnored(target: EventTarget | null): boolean {
   const closest = (target as Element | null)?.closest
   return typeof closest === 'function' && closest.call(target, `[${ignoreAttribute}]`) !== null
@@ -233,44 +245,6 @@ function canScrollInGesture(origin: Element, root: HTMLElement, vertical: boolea
       }
     }
     if (element === root) break
-  }
-  return false
-}
-
-/** Yield actual text hits before a mouse/pen drag can suppress native selection. */
-function protectsTextSelection(event: PointerEvent, root: HTMLElement): boolean {
-  if (event.pointerType === 'touch') return false
-  const document = root.ownerDocument
-  let node: Node | undefined, offset = 0, range: Range | undefined
-  if (typeof document.caretPositionFromPoint === 'function') {
-    let shadowRoots: ShadowRoot[] | undefined
-    for (const candidate of event.composedPath()) {
-      if ((candidate as Node).nodeType === 11 && 'host' in candidate) (shadowRoots ??= []).push(candidate as ShadowRoot)
-    }
-    const caret = document.caretPositionFromPoint(event.clientX, event.clientY, shadowRoots === undefined ? undefined : { shadowRoots })
-    node = caret?.offsetNode; offset = caret?.offset ?? 0
-  } else if (typeof document.caretRangeFromPoint === 'function') {
-    range = document.caretRangeFromPoint(event.clientX, event.clientY) ?? undefined
-    node = range?.startContainer; offset = range?.startOffset ?? 0
-  }
-  if (node?.nodeType !== 3) return false
-  const text = node as Text
-  let owned = false, selection: string | undefined
-  for (let element: Element | null = text.assignedSlot ?? text.parentElement; element !== null; element = gestureParent(element)) {
-    if (selection === undefined) {
-      const value = document.defaultView?.getComputedStyle(element).userSelect
-      if (value && value !== 'auto') selection = value
-    }
-    if (element === root) { owned = true; break }
-  }
-  if (!owned || selection === 'none') return false
-  range ??= document.createRange()
-  const point = { x: event.clientX, y: event.clientY }
-  for (let index = Math.max(0, offset - 1); index < Math.min(text.length, offset + 1); index++) {
-    range.setStart(text, index); range.setEnd(text, index + 1)
-    for (const rect of range.getClientRects()) {
-      if (rect.width > 0 && rect.height > 0 && rectContainsPoint(rect, point)) return true
-    }
   }
   return false
 }

@@ -162,6 +162,7 @@ const overlayOwners = new Map([
   ['dom:./menubar', 'createMenubar'],
   ['dom:./navigation-menu', 'createNavigationMenu'],
   ['dom:./select', 'createSelect'],
+  ['dom:./toast', 'createToast'],
   ['dom:./tree-select', 'createTreeSelect'],
   ['vue:./cascade-select', 'CascadeSelectRoot'],
   ['vue:./combobox', 'ComboboxRoot'],
@@ -171,6 +172,7 @@ const overlayOwners = new Map([
   ['vue:./menubar', 'MenubarRoot'],
   ['vue:./navigation-menu', 'NavigationMenuRoot'],
   ['vue:./select', 'SelectRoot'],
+  ['vue:./toast', 'ToastProvider'],
   ['vue:./tree-select', 'TreeSelectRoot'],
 ])
 

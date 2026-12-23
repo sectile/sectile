@@ -8,6 +8,7 @@ import {
   Drawer as UIDrawer, Lightbox as UILightbox, MenuButton as UIMenuButton, Popover as UIPopover, Select as UISelect,
   SharedPopover as UISharedPopover, SharedTooltip as UISharedTooltip, Sheet as UISheet, TimeField as UITimeField,
   Tooltip as UITooltip, TooltipArrow as UITooltipArrow, TooltipContent as UITooltipContent, TooltipTrigger as UITooltipTrigger,
+  Toast as UIToast, ToastProvider as UIToastProvider, ToastTitle as UIToastTitle, ToastViewport as UIToastViewport,
   TreeSelect as UITreeSelect,
 } from '@sectile/opus'
 import '@sectile/opus/styles.css'
@@ -76,4 +77,14 @@ if (family !== undefined) {
       : subject(),
   }).mount('#app')
 }
-window.opusOverlayFamilies = Object.keys(families)
+// A toast has no trigger and no content part, so it is no family of the record; its swipe has a scenario of its own.
+if (parameters.has('toast')) {
+  createApp({
+    render: () => h(UIToastProvider, { defaultDurationMs: null, initialToasts: [{ id: 'saved', title: 'Saved to the shared folder' }] }, {
+      default: ({ toasts }) => h(UIToastViewport, { label: 'Notifications' }, {
+        default: () => toasts.map(item => h(UIToast, { key: item.id, value: item.id }, { default: () => h(UIToastTitle) })),
+      }),
+    }),
+  }).mount('#app')
+}
+window.opusOverlayFamilies =Object.keys(families)

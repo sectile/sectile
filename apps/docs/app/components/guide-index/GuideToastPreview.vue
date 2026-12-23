@@ -6,7 +6,7 @@ const notices = [
 </script>
 
 <template>
-  <UIToastProvider :initial-toasts="notices" :default-duration-ms="null" :hotkey="false" :dismiss-on-escape="false">
+  <UIToastProvider :initial-toasts="notices" :default-duration-ms="null" :hotkey="false" :close-on-escape="false">
     <div class="guide-toast-preview">
       <UIToast v-for="notice in notices" :key="notice.id" :value="notice.id" />
     </div>

@@ -126,6 +126,8 @@ Drawer는 현재 swipe 이동량을 CSS custom property로 제공하고 gesture 
 
 `--sectile-swipe-progress`도 제공되므로 opacity, backdrop 강도 같은 시각 효과를 gesture 진행도에 맞출 수 있습니다.
 
+Toast(`[data-scope='toast'][data-part='root']`)와 시트로 표시한 오버레이도 같은 속성과 `data-swipe` 값을 사용합니다. 스와이프로 닫힌 뒤에도 마지막 이동량이 남아 있어, 포인터를 놓은 위치에서 종료 모션을 시작할 수 있습니다. `data-sectile-swipe-ignore`를 지정한 요소에서는 스와이프가 시작되지 않습니다.
+
 ## 모션 줄이기
 
 모든 모션 예시에는 움직임이 없는 경로가 있어야 합니다. 사용자가 reduced motion을 요청했다면 단순히 시간을 조금 줄이는 대신 불필요한 transition과 keyframe을 제거합니다.

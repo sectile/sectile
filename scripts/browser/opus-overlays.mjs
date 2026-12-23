@@ -55,6 +55,7 @@ export async function verifyOpusOverlays(browser, aliases, update) {
         record[name] = await describe(page)
       }
     }
+    await verifyToastSwipe(page, url)
     assert.deepEqual(errors, [])
     if (update) writeFileSync(RECORD, `${JSON.stringify(record, null, 2)}\n`)
     else assert.deepEqual(record, JSON.parse(readFileSync(RECORD, 'utf8')), 'Opus overlay styles differ from the record')
@@ -77,6 +78,38 @@ function ready(server) {
       if (match) { clearTimeout(timer); resolve(match[1]) }
     })
   })
+}
+
+/** A mouse swipe that starts on the text of a toast moves it, and its exit continues from where the pointer left it. */
+async function verifyToastSwipe(page, url) {
+  await page.mouse.move(0, 0)
+  await page.goto(`${url}/?toast`)
+  const root = page.locator('[data-scope="toast"][data-part="root"]')
+  await root.waitFor({ timeout: 10000 })
+  await settle(page)
+  const text = await page.locator('[data-scope="toast"][data-part="title"]').boundingBox()
+  const start = { x: text.x + 12, y: text.y + text.height / 2 }
+  const read = () => root.evaluate(element => ({ swipe: element.dataset.swipe, state: element.dataset.state, left: Math.round(parseFloat(getComputedStyle(element).translate)),
+    selected: getSelection()?.toString() }))
+  await page.mouse.move(start.x, start.y)
+  await page.mouse.down()
+  await page.mouse.move(start.x + 30, start.y, { steps: 5 })
+  assert.deepEqual(await read(), { swipe: 'move', state: 'open', left: 30, selected: '' })
+  await page.mouse.move(start.x + 90, start.y, { steps: 5 })
+  // The first frames of the exit, sampled in the page: a round trip would miss them.
+  await root.evaluate((element) => {
+    window.toastExit = []
+    const sample = () => {
+      if (!element.isConnected) return
+      if (element.dataset.state === 'closed') window.toastExit.push(parseFloat(getComputedStyle(element).translate))
+      requestAnimationFrame(sample)
+    }
+    requestAnimationFrame(sample)
+  })
+  await page.mouse.up()
+  await root.waitFor({ state: 'detached', timeout: 5000 })
+  const exit = await page.evaluate(() => window.toastExit)
+  assert.ok(exit.length > 0 && exit.every((left, index) => left >= (exit[index - 1] ?? 89.5)), `toast exit: ${exit.join(', ')}`)
 }
 
 function visibleSurfaces(page) {

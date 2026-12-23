@@ -269,7 +269,7 @@ const guideNotes: Readonly<Record<string, Notes>> = {
     'max-visible': '동시에 표시할 알림의 최대 개수를 지정합니다.',
     hotkey: '알림 영역으로 이동하는 키 조합을 지정합니다.',
     'pause-on-window-blur': '브라우저 창이 포커스를 잃는 동안 자동 닫기 시간을 일시 정지합니다.',
-    'dismiss-on-escape': '<kbd>Escape</kbd>를 누르면 알림을 닫습니다.',
+    'close-on-escape': '<kbd>Escape</kbd>를 누르면 알림을 닫습니다.',
     'swipe-direction': '알림을 밀어 닫을 수 있는 방향을 지정합니다.',
     'swipe-threshold': '알림을 밀어 닫는 동작을 확정하기 위한 이동 거리 기준입니다.',
     '@update:toasts': '알림의 추가나 닫기가 반영된 새 목록을 전달합니다.',

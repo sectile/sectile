@@ -207,6 +207,17 @@ In Opus the families share the modules: the whole package grows by 2.3 kB gzip, 
 
 The families without a `sheet` prop carry none of these modules. They grow by 0.04 kB (menubar and navigation menu) to 0.3 kB (tooltip) through `overlay/overlay-root.js` and the part factories in `overlay/surface-parts.js`. `scripts/consumer-bundles/check.mjs` fails a tooltip, combobox or tree select that retains edge, gesture or sheet code, and a switching root that retains the gesture without its Handle. The four Handle sizes above are measured fixtures of their own.
 
+## Toast on the common swipe gesture
+
+Recorded on 2026-12-23. The plan limits the growth to +1.2 kB gzip. The toast stays inside the limit.
+
+| Named consumer (esbuild raw / gzip / Brotli) | Before | After | Gzip |
+|---|---|---|---|
+| DOM `createToast` | 27798 / 8538 / 7663 | 29477 / 9499 / 8562 | +961 |
+| Vue `ToastProvider` | 32592 / 10057 / 9034 | 34257 / 11010 / 9914 | +953 |
+
+The first measurement was +1.43 kB. The gesture carried the check that keeps a press on text selecting it, which a toast never asks for. That check now belongs to `surface-swipe.js`, and a family passes it to the gesture, so a toast does not carry it.
+
 ## Validation
 
 The DOM and Vue baselines were recorded before the change and again after it. `scripts/consumer-bundles/check.mjs` fails a tooltip consumer that retains modality, opening focus, focus return or modal effects. `packages/dom/tests/overlay-host.test.mjs` covers paint order, placement, focus return, dismissal order, the logical parent and resource release.

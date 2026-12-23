@@ -77,7 +77,7 @@ test('toast preserves exact shortcut modifiers and independent Escape configurat
   const input = document.createElement('input'), viewport = document.createElement('ol')
   document.body.append(input, viewport)
   const toast = createToast({ root: viewport, autoDismiss: false, hotkey: ['Control', 'Shift', 'K'],
-    dismissOnEscape: false, initialToasts: [{ id: 'saved', title: 'Saved', durationMs: null }] })
+    closeOnEscape: false, initialToasts: [{ id: 'saved', title: 'Saved', durationMs: null }] })
   const send = (target, key, modifiers = {}) => {
     const event = new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...modifiers })
     target.dispatchEvent(event); return event
@@ -97,7 +97,7 @@ test('toast preserves exact shortcut modifiers and independent Escape configurat
       assert.equal(send(input, 'F8').defaultPrevented, false)
       assert.equal(document.activeElement, input)
     }
-    assert.equal(toast.syncConfiguration({ hotkey: false, dismissOnEscape: true }).ok, true)
+    assert.equal(toast.syncConfiguration({ hotkey: false, closeOnEscape: true }).ok, true)
     viewport.focus()
     assert.equal(send(viewport, 'Escape').defaultPrevented, true)
     assert.equal(toast.getSnapshot().state.items.length, 0)
@@ -247,7 +247,7 @@ test('toast dismisses with a directional swipe and exposes motion data', () => {
   const item = window.document.createElement('li')
   const captured = capture(item)
   item.setAttribute('data-swipe', 'original')
-  item.style.setProperty('--sectile-toast-swipe-move-x', '2px', 'important')
+  item.style.setProperty('--sectile-swipe-movement-x', '2px', 'important')
   viewport.append(item); window.document.body.append(viewport)
   const toast = createToast({ root: viewport, autoDismiss: false, swipeDirection: 'right', swipeThreshold: 40 })
   toast.push({ id: 'saved', title: 'Saved' }); toast.setToastAttributes(item, 'saved')
@@ -256,17 +256,17 @@ test('toast dismisses with a directional swipe and exposes motion data', () => {
   item.dispatchEvent(new window.PointerEvent('pointermove', { pointerId: 1, clientX: 70, clientY: 0, bubbles: true }))
   item.dispatchEvent(new window.PointerEvent('pointerup', { pointerId: 1, clientX: 70, clientY: 0, bubbles: true }))
   assert.equal(item.dataset.swipe, 'end')
-  assert.equal(item.style.getPropertyValue('--sectile-toast-swipe-end-x'), '60px')
+  // The last movement stays, so an exit can start where the pointer left the toast.
+  assert.equal(item.style.getPropertyValue('--sectile-swipe-movement-x'), '60px')
   assert.equal(toast.getSnapshot().state.items.length, 0)
   assert.equal(captured.size, 0)
-  item.style.setProperty('--sectile-toast-swipe-end-y', '99px', 'important')
   toast.disconnect()
   assert.equal(item.style.touchAction, '')
   assert.equal(item.getAttribute('data-swipe'), 'original')
-  assert.equal(item.style.getPropertyValue('--sectile-toast-swipe-move-x'), '2px')
-  assert.equal(item.style.getPropertyPriority('--sectile-toast-swipe-move-x'), 'important')
-  assert.equal(item.style.getPropertyValue('--sectile-toast-swipe-end-x'), '')
-  assert.equal(item.style.getPropertyValue('--sectile-toast-swipe-end-y'), '99px')
+  assert.equal(item.style.getPropertyValue('--sectile-swipe-movement-x'), '2px')
+  assert.equal(item.style.getPropertyPriority('--sectile-swipe-movement-x'), 'important')
+  assert.equal(item.style.getPropertyValue('--sectile-swipe-movement-y'), '')
+  assert.equal(item.style.getPropertyValue('--sectile-swipe-progress'), '')
 })
 
 test('toast cancels a cancelled swipe without dismissing the item', () => {
@@ -282,7 +282,7 @@ test('toast cancels a cancelled swipe without dismissing the item', () => {
   item.dispatchEvent(new window.PointerEvent('pointercancel', { pointerId: 1, clientX: 70, clientY: 0, bubbles: true }))
   assert.equal(item.dataset.swipe, 'cancel')
   assert.equal(toast.getSnapshot().state.items.length, 1)
-  assert.equal(captured.size, 0); assert.equal(item.style.getPropertyValue('--sectile-toast-swipe-move-x'), '')
+  assert.equal(captured.size, 0); assert.equal(item.style.getPropertyValue('--sectile-swipe-movement-x'), '0px')
   toast.disconnect()
 })
 
@@ -295,9 +295,9 @@ test('Toast retires lost capture, item unregister and disconnected gesture paint
   const move = () => item.dispatchEvent(new window.PointerEvent('pointermove', { pointerId: 1, clientX: 20, clientY: 0, bubbles: true }))
   down(); move(); captured.clear()
   item.dispatchEvent(new window.PointerEvent('lostpointercapture', { pointerId: 1, bubbles: true }))
-  assert.equal(item.dataset.swipe, 'cancel'); assert.equal(item.style.getPropertyValue('--sectile-toast-swipe-move-x'), '')
+  assert.equal(item.dataset.swipe, 'cancel'); assert.equal(item.style.getPropertyValue('--sectile-swipe-movement-x'), '0px')
   down(); move(); toast.setToastAttributes(undefined, 'a')
-  assert.equal(captured.size, 0); assert.equal(item.getAttribute('data-swipe'), null); assert.equal(item.style.getPropertyValue('--sectile-toast-swipe-move-x'), '')
+  assert.equal(captured.size, 0); assert.equal(item.getAttribute('data-swipe'), null); assert.equal(item.style.getPropertyValue('--sectile-swipe-movement-x'), '')
   toast.setToastAttributes(item, 'a'); down(); move(); toast.disconnect()
   assert.equal(captured.size, 0); assert.equal(item.getAttribute('data-swipe'), null); assert.equal(item.style.touchAction, '')
   down(); move(); assert.equal(captured.size, 0); assert.equal(item.getAttribute('data-swipe'), null)
@@ -346,8 +346,8 @@ test('Toast accepts primary mouse, touch and pen swipe on ordinary content', () 
     for (const pointerType of ['mouse', 'touch', 'pen']) {
       toast.push({ id: pointerType, title: pointerType }); toast.setToastAttributes(item, pointerType)
       const pointer = (type, x) => new window.PointerEvent(type, { pointerId: 1, pointerType, isPrimary: true, button: 0, clientX: x, bubbles: true, composed: true })
-      text.dispatchEvent(pointer('pointerdown', 0)); assert.equal(captured.size, 1)
-      text.dispatchEvent(pointer('pointermove', 80)); text.dispatchEvent(pointer('pointerup', 80))
+      text.dispatchEvent(pointer('pointerdown', 0)); assert.equal(captured.size, 0)
+      text.dispatchEvent(pointer('pointermove', 80)); assert.equal(captured.size, 1); text.dispatchEvent(pointer('pointerup', 80))
       assert.equal(toast.getSnapshot().state.items.length, 0); assert.equal(captured.size, 0)
     }
   } finally { toast.destroy() }

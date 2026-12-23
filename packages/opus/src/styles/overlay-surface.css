@@ -417,7 +417,7 @@
   }
 
   &[data-swipe="move"] {
-    translate: var(--sectile-toast-swipe-move-x, 0px) var(--sectile-toast-swipe-move-y, 0px);
+    translate: var(--sectile-swipe-movement-x, 0px) var(--sectile-swipe-movement-y, 0px);
     transition: transform var(--opus-toast-stack-duration) var(--opus-ease-out);
   }
 
@@ -426,8 +426,8 @@
   }
 
   &[data-swipe="end"] {
-    --opus-toast-exit-start-x: var(--sectile-toast-swipe-end-x, 0px);
-    --opus-toast-exit-start-y: var(--sectile-toast-swipe-end-y, 0px);
+    --opus-toast-exit-start-x: var(--sectile-swipe-movement-x, 0px);
+    --opus-toast-exit-start-y: var(--sectile-swipe-movement-y, 0px);
     --opus-toast-exit-x: calc(var(--opus-toast-exit-start-x) + var(--opus-toast-swipe-x, 0) * var(--opus-space-md));
     --opus-toast-exit-y: calc(var(--opus-toast-exit-start-y) + var(--opus-toast-swipe-y, 0) * var(--opus-space-md));
   }

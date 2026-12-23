@@ -12,7 +12,7 @@ function showReviewNotice(toast: ToastProviderSlotProps['toast']) {
 </script>
 
 <template>
-  <UIToastProvider :hotkey="['F9']" :dismiss-on-escape="closeOnEscape" :default-duration-ms="null"
+  <UIToastProvider :hotkey="['F9']" :close-on-escape="closeOnEscape" :default-duration-ms="null"
     :max-visible="1" close-label="검토 알림 닫기" v-slot="{ toasts, toast }"
   >
     <UIButton @click="showReviewNotice(toast)">검토 알림 표시</UIButton>

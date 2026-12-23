@@ -391,7 +391,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "b89630ec5866d67922cde3330ca8f1d68c23b83d32760473cb11ece885b99f68",
+  "fingerprint": "a06630862b655e2fbb0c0fd72b91ca5f04cdf6c5919bf2a823ecbfe21ae45eb0",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -699,7 +699,7 @@
     },
     {
       "path": "dist/overlay/swipe-gesture.d.ts",
-      "sha256": "3f599bfb251fc938445f02fb64868117375485285cbec6ebbb23f525c00637a1"
+      "sha256": "ea3e5b2272758ee4d512a8bb19699bd3dc13a10ca0663fb813a651ddcb18ad13"
     },
     {
       "path": "dist/overlay/tooltip-interaction.d.ts",
@@ -959,7 +959,7 @@
     },
     {
       "path": "dist/toast.d.ts",
-      "sha256": "2ba3ae89ddbd5d0f1a88de626a79432b650ca6e273c5276490019ddc7e37170c"
+      "sha256": "095c9403538741d3e1b1072ac4d48e7f67ef38f17eb25c03c4cb73d6e2f1e6c3"
     },
     {
       "path": "dist/toggle-button.d.ts",

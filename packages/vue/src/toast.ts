@@ -19,7 +19,7 @@ export interface ToastProviderProps {
   readonly closeLabel?: string
   readonly hotkey?: readonly string[] | false
   readonly pauseOnWindowBlur?: boolean
-  readonly dismissOnEscape?: boolean
+  readonly closeOnEscape?: boolean
   readonly swipeDirection?: 'up' | 'right' | 'down' | 'left'
   readonly swipeThreshold?: number
 }
@@ -68,7 +68,7 @@ export const ToastProvider = /* @__PURE__ */ defineComponent({
     maxVisible: { type: Number, default: 3 },
     closeLabel: { type: String, default: 'Dismiss notification' },
     hotkey: { type: [Array, Boolean] as PropType<readonly string[] | false>, default: () => ['F8'] },
-    pauseOnWindowBlur: { type: Boolean, default: true }, dismissOnEscape: { type: Boolean, default: true },
+    pauseOnWindowBlur: { type: Boolean, default: true }, closeOnEscape: { type: Boolean, default: true },
     swipeDirection: { type: String as PropType<'up' | 'right' | 'down' | 'left'>, default: 'right' },
     swipeThreshold: { type: Number, default: 50 },
   },
@@ -121,7 +121,7 @@ export const ToastProvider = /* @__PURE__ */ defineComponent({
     connection.value = createToast<string>({
       ...(controlled ? { items: props.toasts as readonly ToastInput<string>[] } : { initialToasts: props.initialToasts }),
       closeLabel: props.closeLabel, defaultDurationMs: props.defaultDurationMs, maxVisible: props.maxVisible,
-      hotkey: props.hotkey, pauseOnWindowBlur: props.pauseOnWindowBlur, dismissOnEscape: props.dismissOnEscape,
+      hotkey: props.hotkey, pauseOnWindowBlur: props.pauseOnWindowBlur, closeOnEscape: props.closeOnEscape,
       swipeDirection: props.swipeDirection, swipeThreshold: props.swipeThreshold, manageVisibility: false,
       onItemsChange: items => { if (disposed) return; refresh(); if (!disposed) emit('update:toasts', getToastInputs(items)) }, onUpdate: refresh,
     })
@@ -153,10 +153,10 @@ export const ToastProvider = /* @__PURE__ */ defineComponent({
     }
     provide(key, context)
     watch(() => props.toasts, items => { if (!controlled || items === undefined || disposed) return; const result = connection.value?.syncItems(items); if (result && !result.ok) throw new TypeError(result.error.message) })
-    watch([() => props.closeLabel, () => props.hotkey, () => props.pauseOnWindowBlur, () => props.dismissOnEscape, () => props.swipeDirection, () => props.swipeThreshold], () => {
+    watch([() => props.closeLabel, () => props.hotkey, () => props.pauseOnWindowBlur, () => props.closeOnEscape, () => props.swipeDirection, () => props.swipeThreshold], () => {
       if (disposed) return
       const result = connection.value?.syncConfiguration({ closeLabel: props.closeLabel, hotkey: props.hotkey, pauseOnWindowBlur: props.pauseOnWindowBlur,
-        dismissOnEscape: props.dismissOnEscape, swipeDirection: props.swipeDirection, swipeThreshold: props.swipeThreshold })
+        closeOnEscape: props.closeOnEscape, swipeDirection: props.swipeDirection, swipeThreshold: props.swipeThreshold })
       if (result && !result.ok) throw new TypeError(result.error.message)
     })
     watch([() => props.defaultDurationMs, () => props.maxVisible], (_next, previous) => {

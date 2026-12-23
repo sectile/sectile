@@ -152,7 +152,7 @@ const directPorts = {
   TimeRangeField: { form: model, overlay: ['prop:picker', ...popup], presence },
   Timer: { status: ['prop:onTick', 'prop:onComplete', 'slot:display'] },
   Toast: { overlay: ['prop:value', 'prop:asChild'], status: ['prop:value', 'slot:default'] },
-  ToastProvider: { overlay: ['prop:dismissOnEscape', 'prop:swipeThreshold'], status: ['prop:toasts', 'prop:onUpdate:toasts'] },
+  ToastProvider: { overlay: ['prop:closeOnEscape', 'prop:swipeThreshold'], status: ['prop:toasts', 'prop:onUpdate:toasts'] },
   ToggleButton: { form: model },
   ToggleGroup: { form: model },
   Toolbar: { action: commands },

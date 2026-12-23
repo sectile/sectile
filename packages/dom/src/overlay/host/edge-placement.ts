@@ -27,7 +27,7 @@ export function createEdgePlacement(options: EdgePlacementOptions): EdgePlacemen
   const update = (): void => {
     if (!connected) return
     const open = options.open(), side = options.side()
-    if ((open !== wasOpen && (open || swipe?.pending)) || side !== projected) swipe?.reset(painted)
+    if ((open !== wasOpen && (open || swipe?.pressed)) || side !== projected) swipe?.reset(painted)
     wasOpen = open
     projected = side
     const direction = side === 'top' ? 'up' : side === 'bottom' ? 'down' : side

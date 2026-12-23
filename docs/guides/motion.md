@@ -126,6 +126,8 @@ Drawer exposes live swipe movement as CSS custom properties and the gesture phas
 
 `--sectile-swipe-progress` is also available when opacity, backdrop intensity, or another visual treatment should follow gesture progress.
 
+A toast (`[data-scope='toast'][data-part='root']`) and an overlay presented as a sheet use the same properties and `data-swipe` values. After a swipe closes the surface, the properties keep the last movement, so an exit can start where the pointer left it. An element marked with `data-sectile-swipe-ignore` never starts a swipe.
+
 ## Reduced motion
 
 Every motion example should have a motion-free path. Do not merely make the animation slightly shorter when the user has requested reduced motion; remove non-essential transitions and keyframes.

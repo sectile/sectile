@@ -2318,9 +2318,17 @@
             "overlay-host"
           ]
         },
+        "overlay-swipe-gesture": {
+          "reason": "The one swipe-to-close gesture, shared by surfaces of the overlay host and by toasts, which have no host. It knows no family and no placement.",
+          "allows": [
+            "overlay-interact",
+            "foundation"
+          ]
+        },
         "overlay-host-capability": {
           "reason": "Capabilities a family passes to the host as values: placement, modality, opening focus and focus return.",
           "allows": [
+            "overlay-swipe-gesture",
             "overlay-layer-manager",
             "overlay-modal",
             "overlay-focus",
@@ -2402,6 +2410,7 @@
             "positioning",
             "overlay-interact",
             "overlay-popup",
+            "overlay-swipe-gesture",
             "overlay-host-capability",
             "overlay-host-contracts",
             "overlay-anchored-placement",
@@ -2429,6 +2438,7 @@
             "overlays",
             "positioning",
             "overlay-layer-regions",
+            "overlay-swipe-gesture",
             "overlay-focus",
             "overlay-open-change",
             "overlay-position-connection",
@@ -3151,7 +3161,7 @@
         "src/overlay/host/modality.ts": { "role": "overlay-host-capability", "kind": "owner" },
         "src/overlay/host/opening-focus.ts": { "role": "overlay-host-capability", "kind": "owner" },
         "src/overlay/host/placement-strategy.ts": { "role": "overlay-host-capability", "kind": "owner" },
-        "src/overlay/swipe-gesture.ts": { "role": "overlay-host-capability", "kind": "owner" },
+        "src/overlay/swipe-gesture.ts": { "role": "overlay-swipe-gesture", "kind": "owner" },
         "src/overlay/surface-move.ts": {
           "role": "overlay-surface-move",
           "kind": "owner"
