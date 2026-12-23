@@ -24,8 +24,8 @@ import {
 import { createDateField, type DateFieldConnection } from './date-field.js'
 import { createTimeField, type TimeFieldConnection } from './time-field.js'
 import { currentReferenceDate } from './internal/reference-date.js'
-import { PickerOpenState, PickerPopup, pickerPopupElements, type PickerPopupElements, type PickerPopupLayer, type PickerPopupOptions } from './internal/picker-popup.js'
-import { createChoicePopupHost, type ChoicePopupOptions } from '../choice/choice-popup.js'
+import { PickerOpenState, PickerPopup, pickerPopupElements, type PickerPopupAttachOptions, type PickerPopupElements, type PickerPopupLayer, type PickerPopupOptions } from './internal/picker-popup.js'
+import { createChoicePopupHost } from '../choice/choice-popup.js'
 import type { PopupEventCause, PopupOpenChangeHandler } from '../overlay/open-change.js'
 export type { LayerCloseReason, PopupEventCause, PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler } from '../overlay/open-change.js'
 import { detachedFieldState } from '../text/controlled-input.js'
@@ -326,7 +326,7 @@ class DOMDateTimeRangePicker implements Omit<DateTimeRangePickerConnection, keyo
   public layer(): ReturnType<PickerPopup['layer']> { return this.#popup.layer() }
   public suspend(): void { this.#popup.suspend() }
   public resume(): void { this.#popup.resume() }
-  public setPopup(elements: PickerPopupElements | null, options?: ChoicePopupOptions): void { this.#popup.attach(elements, options); this.refresh() }
+  public setPopup(elements: PickerPopupElements | null, options?: PickerPopupAttachOptions): void { this.#popup.attach(elements, options); this.refresh() }
   public prepareSubmission(): boolean { return [this.#startDateField, this.#endDateField, this.#startTimeField, this.#endTimeField].every(field => field?.prepareSubmission() ?? true) }
 
   public selectTime(value: TimeValue, endpoint?: 'start' | 'end'): boolean {

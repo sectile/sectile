@@ -387,7 +387,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "836a8d90a2e7dad2fa04fed3010cd45d7ca455b221170432130c671f1b94eca5",
+  "fingerprint": "55983f6b71a61835a9f71bbe7439dde70a1a82bdda332f60ec1d753c5987ad9a",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -839,7 +839,7 @@
     },
     {
       "path": "dist/temporal/date-picker.d.ts",
-      "sha256": "5a99861d18325f07e570d1a5979c52fe774a8a1ed0d2119ed1a0ccc69b140aa8"
+      "sha256": "611c71d896884dec8c9f7befa4d5078ab1d61d054440d4fdbf66906888daeb9c"
     },
     {
       "path": "dist/temporal/date-range-field.d.ts",
@@ -875,7 +875,7 @@
     },
     {
       "path": "dist/temporal/internal/picker-popup.d.ts",
-      "sha256": "c107fa2fe743858718f145835fa221803ab0d802b28239175dbecfcc2d18d4dc"
+      "sha256": "873c4a5f94c8a5a0e405ae291a84c76f5a8ba7187f1face784f97c12a5bcd9b8"
     },
     {
       "path": "dist/temporal/internal/range-picker.d.ts",

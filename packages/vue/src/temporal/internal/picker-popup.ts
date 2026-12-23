@@ -13,10 +13,22 @@ import type { PickerSurface, PickerSurfaceFamily } from './picker-surface.js'
 type PickerPopupConnection = PickerCapabilityConnection & PickerPopupLayer
 
 function usePickerPopup(family: PickerSurfaceFamily, props: OverlayRootProps, emit: OverlayRootEmit): PickerSurface {
+  // Options can change in the render that opens the popup; the connection made for them focuses the grid instead.
+  // The connection it replaces no longer learns that a controlled popup opened, so it hands the request over at once.
+  let focusGrid = false
+  const takeFocusRequest = (connection: PickerPopupConnection | undefined): void => {
+    if (connection?.takeFocusRequest() === true) focusGrid = true
+  }
   const popup: EditableChoicePopup<PickerPopupConnection> = useEditableChoicePopup<PickerPopupConnection>({
     scope: family.scope, disabled: family.disabled,
-    prepare: () => { family.prepare() },
-    retire: (connection) => { family.retire(connection) },
+    prepare: () => {
+      takeFocusRequest(popup.connection())
+      family.prepare()
+    },
+    retire: (connection) => {
+      takeFocusRequest(connection)
+      family.retire(connection)
+    },
     connect: () => family.connect({
       manageVisibility: false,
       ...(props.open === undefined ? { defaultOpen: popup.context.open.value } : { open: props.open }),
@@ -26,7 +38,8 @@ function usePickerPopup(family: PickerSurfaceFamily, props: OverlayRootProps, em
     }) as PickerPopupConnection | undefined,
     attach: (connection, { trigger, list: grid, ...parts }, options) => {
       if (trigger === undefined || grid === undefined) return false
-      connection.setPopup({ ...parts, trigger, grid }, options)
+      connection.setPopup({ ...parts, trigger, grid }, { ...options, focusGrid })
+      focusGrid = false
       return true
     },
     detach: (connection) => { connection.setPopup(null) },

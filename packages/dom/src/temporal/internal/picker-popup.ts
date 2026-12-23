@@ -33,10 +33,17 @@ export interface PickerPopupOptions extends ChoicePopupOptions, Partial<PickerPo
   readonly onOpenChangeRequest?: PopupOpenChangeRequestHandler
 }
 
+export interface PickerPopupAttachOptions extends ChoicePopupOptions {
+  /** Focuses the grid of an open popup, as a picker does that takes over the focus request of another. */
+  readonly focusGrid?: boolean
+}
+
 /** Layer, placement and portal-move methods of a picker; layer work fails while no popup is attached. */
 export interface PickerPopupLayer extends ChoicePopupLayer {
   /** Attaches or releases the popup; fields and the open state stay. `options` replaces the popup options it was made with. */
-  setPopup(elements: PickerPopupElements | null, options?: ChoicePopupOptions): void
+  setPopup(elements: PickerPopupElements | null, options?: PickerPopupAttachOptions): void
+  /** Withdraws a grid focus the open popup still waits for, and reports whether there was one. */
+  takeFocusRequest(): boolean
 }
 
 /** Inline surfaces have no trigger; popup surfaces always do. */
@@ -138,7 +145,16 @@ export class PickerPopup {
   getActive(): boolean { return !this.#disposed && this.#active && (this.#surface?.host?.getActive() ?? true) }
 
   /** The methods the picker connection offers for its popup. */
-  layer(): Omit<PickerPopupLayer, 'getActive' | 'setPopup' | 'suspend' | 'resume'> { return attachedPopupLayer(() => this.#surface?.host) }
+  layer(): Omit<PickerPopupLayer, 'getActive' | 'setPopup' | 'suspend' | 'resume'> {
+    return {
+      ...attachedPopupLayer(() => this.#surface?.host),
+      takeFocusRequest: () => {
+        const pending = this.#focusPending
+        this.#focusPending = false
+        return pending
+      },
+    }
+  }
 
   /**
    * Applies an event, asking first when it would change the open state. A chosen value stands when that change is
@@ -165,7 +181,7 @@ export class PickerPopup {
     })
   }
 
-  attach(input: PickerSurfaceElements | null, options: ChoicePopupOptions = this.#options): void {
+  attach(input: PickerSurfaceElements | null, options: PickerPopupAttachOptions = this.#options): void {
     const inline = this.#options.inline === true
     const elements = inline && input !== null ? { root: input.root, grid: input.grid } : input
     const current = this.#surface?.elements
@@ -173,6 +189,7 @@ export class PickerPopup {
       current?.grid === elements?.grid && current?.anchor === elements?.anchor)) return
     this.#detach()
     if (elements === null) return
+    if (options.focusGrid === true) this.#focusPending = true
     const { root, grid, trigger } = elements
     const surface: Surface = { elements, host: undefined, open: this.#readOpen(), bound: false }
     this.#surface = surface

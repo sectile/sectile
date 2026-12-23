@@ -17,8 +17,7 @@ import {
 import { currentReferenceDate } from './reference-date.js'
 import type { PeriodPickerHost, PeriodPickerEvent } from './period-picker.js'
 import { createDateField, type DateFieldConnection } from '../date-field.js'
-import { PickerOpenState, PickerPopup, pickerSurfaceElements, type PickerHostFactory, type PickerPopupElements, type PickerPopupLayer, type PickerPopupOptions } from './picker-popup.js'
-import type { ChoicePopupOptions } from '../../choice/choice-popup.js'
+import { PickerOpenState, PickerPopup, pickerSurfaceElements, type PickerHostFactory, type PickerPopupAttachOptions, type PickerPopupElements, type PickerPopupLayer, type PickerPopupOptions } from './picker-popup.js'
 import type { PopupEventCause, PopupOpenChangeHandler } from '../../overlay/open-change.js'
 import { pickerFieldFormat, preparePickerFieldState } from './picker-field-options.js'
 import { detachedFieldState } from '../../text/controlled-input.js'
@@ -144,7 +143,7 @@ class DOMDateRangePicker implements Omit<DateRangePickerConnection, keyof Return
   public layer(): ReturnType<PickerPopup['layer']> { return this.#popup.layer() }
   public suspend(): void { this.#popup.suspend() }
   public resume(): void { this.#popup.resume() }
-  public setPopup(elements: PickerPopupElements | null, options?: ChoicePopupOptions): void { this.#popup.attach(elements, options); this.refresh() }
+  public setPopup(elements: PickerPopupElements | null, options?: PickerPopupAttachOptions): void { this.#popup.attach(elements, options); this.refresh() }
   public getFieldStates(): DateRangeFieldStates {
     return {
       ...(this.#fields.start === undefined ? {} : { start: detachedFieldState(this.#fields.start.getSnapshot().state) }),

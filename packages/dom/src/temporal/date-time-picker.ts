@@ -24,8 +24,8 @@ import { createDateField, type DateFieldConnection } from './date-field.js'
 import { createDateTimeField, type DateTimeFieldConnection } from './date-time-field.js'
 import { createTimeField, type TimeFieldConnection } from './time-field.js'
 import { currentReferenceDate } from './internal/reference-date.js'
-import { PickerOpenState, PickerPopup, pickerPopupElements, type PickerPopupElements, type PickerPopupLayer, type PickerPopupOptions } from './internal/picker-popup.js'
-import { createChoicePopupHost, type ChoicePopupOptions } from '../choice/choice-popup.js'
+import { PickerOpenState, PickerPopup, pickerPopupElements, type PickerPopupAttachOptions, type PickerPopupElements, type PickerPopupLayer, type PickerPopupOptions } from './internal/picker-popup.js'
+import { createChoicePopupHost } from '../choice/choice-popup.js'
 import type { PopupEventCause, PopupOpenChangeHandler } from '../overlay/open-change.js'
 export type { LayerCloseReason, PopupEventCause, PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler } from '../overlay/open-change.js'
 import { detachedFieldState } from '../text/controlled-input.js'
@@ -313,7 +313,7 @@ class DOMDateTimePicker implements Omit<DateTimePickerConnection, keyof ReturnTy
   public layer(): ReturnType<PickerPopup['layer']> { return this.#popup.layer() }
   public suspend(): void { this.#popup.suspend() }
   public resume(): void { this.#popup.resume() }
-  public setPopup(elements: PickerPopupElements | null, options?: ChoicePopupOptions): void { this.#popup.attach(elements, options); this.refresh() }
+  public setPopup(elements: PickerPopupElements | null, options?: PickerPopupAttachOptions): void { this.#popup.attach(elements, options); this.refresh() }
   public prepareSubmission(): boolean { return [this.#dateTimeField, this.#dateField, this.#timeField].every(field => field?.prepareSubmission() ?? true) }
 
   public selectTime(value: TimeValue): boolean {

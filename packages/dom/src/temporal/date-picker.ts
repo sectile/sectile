@@ -18,14 +18,14 @@ import { detachedFieldState } from '../text/controlled-input.js'
 import { pickerFieldFormat, preparePickerFieldState } from './internal/picker-field-options.js'
 import { tryCreateDateFieldState, reformatDateFieldState, type DateFieldState, type DateFieldFormat, type DateFieldGranularity } from '@sectile/temporal/date-field'
 import type { PeriodPickerHost, PeriodPickerEvent } from './internal/period-picker.js'
-import { PickerOpenState, PickerPopup, pickerPopupElements, type PickerPopupElements, type PickerPopupLayer, type PickerPopupOptions } from './internal/picker-popup.js'
-import { createChoicePopupHost, type ChoicePopupOptions } from '../choice/choice-popup.js'
+import { PickerOpenState, PickerPopup, pickerPopupElements, type PickerPopupAttachOptions, type PickerPopupElements, type PickerPopupLayer, type PickerPopupOptions } from './internal/picker-popup.js'
+import { createChoicePopupHost } from '../choice/choice-popup.js'
 import type { PopupEventCause, PopupOpenChangeHandler } from '../overlay/open-change.js'
 export type { LayerCloseReason, PopupEventCause, PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler } from '../overlay/open-change.js'
 
 export type { AnchorHiddenPolicy, AnchoredPopupDismissalOptions, PopupPositionOptions } from '../overlay/host/anchored-popup.js'
 export type { ChoicePopupOptions } from '../choice/choice-popup.js'
-export type { PickerPopupElements, PickerPopupLayer, PickerPopupOptions } from './internal/picker-popup.js'
+export type { PickerPopupAttachOptions, PickerPopupElements, PickerPopupLayer, PickerPopupOptions } from './internal/picker-popup.js'
 
 type DatePickerStateFactory = (input: DatePickerStateInput) => ReturnType<typeof tryCreateDatePickerState>
 type DatePickerReducer = (state: DatePickerState, event: DatePickerEvent, policies: DatePickerPolicies) => ReturnType<typeof applyDatePickerEvent>
@@ -167,7 +167,7 @@ class DOMDatePicker implements Omit<DatePickerConnection, keyof ReturnType<Picke
   public layer(): ReturnType<PickerPopup['layer']> { return this.#popup.layer() }
   public suspend(): void { this.#popup.suspend() }
   public resume(): void { this.#popup.resume() }
-  public setPopup(elements: PickerPopupElements | null, options?: ChoicePopupOptions): void { this.#popup.attach(elements, options); this.refresh() }
+  public setPopup(elements: PickerPopupElements | null, options?: PickerPopupAttachOptions): void { this.#popup.attach(elements, options); this.refresh() }
   public prepareSubmission(): boolean { return this.#field?.prepareSubmission() ?? true }
   public getSnapshot(): RevisionSnapshot<DatePickerState> { return this.runtime.getSnapshot() }
   public getFieldStates(): NonNullable<DatePickerOptions['defaultFieldStates']> { return Object.freeze(this.#field === null ? {} : { input: detachedFieldState(this.#field.getSnapshot().state) }) }

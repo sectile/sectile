@@ -1591,6 +1591,44 @@ test('Vue controlled picker retains a pending field proposal until delayed owner
   host.remove()
 })
 
+test('a picker reconfigured by the render that opens it still focuses the grid', async () => {
+  for (const unmountOnExit of [true, false]) {
+    const host = document.createElement('div')
+    document.body.append(host)
+    const open = ref(false)
+    const app = createApp({
+      render: () => h(DateTimePickerRoot, {
+        defaultValue: start, position: false, unmountOnExit,
+        // A new object in every render, as an inline prop is.
+        policies: { defaultTime: start.time },
+        open: open.value, 'onUpdate:open': (next) => { open.value = next },
+      }, { default: ({ dates }) => [
+        h(DateTimePickerDateTimeInput),
+        h(DateTimePickerTrigger),
+        h(DateTimePickerContent, null, { default: () => h(DateTimePickerGrid, null, () => dates.flat().map((value) =>
+          h(DateTimePickerCell, { key: `${value.month}-${value.day}`, value }, () => value.day))) }),
+      ] }),
+    })
+    app.mount(host)
+    await settle()
+    const trigger = host.querySelector('[data-part="trigger"]')
+    try {
+      for (let round = 0; round < 2; round++) {
+        trigger.focus(); trigger.click()
+        await settle(); await settle()
+        assert.equal(open.value, true)
+        assert.equal(document.activeElement.dataset.part, 'cell', `unmountOnExit: ${unmountOnExit}`)
+        document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+        await settle(); await settle()
+        assert.equal(document.activeElement, trigger)
+      }
+    } finally {
+      app.unmount()
+      host.remove()
+    }
+  }
+})
+
 test('Vue picker keeps an editable field session stable across reactive reconfiguration', async () => {
   const host = document.createElement('div')
   document.body.append(host)
