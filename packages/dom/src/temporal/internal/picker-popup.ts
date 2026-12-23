@@ -3,7 +3,7 @@
  * focus moves into the calendar grid. An inline calendar uses the same grid without a layer.
  */
 import type { Result } from '@sectile/core/result'
-import { acceptsFocus, attachedPopupLayer, ChoiceOpenState, revealControl, type ChoicePopupFamily, type ChoicePopupLayer, type ChoicePopupOptions, type ChoiceSurfaceLink, type createChoicePopupHost } from '../../choice/choice-popup.js'
+import { attachedPopupLayer, ChoiceOpenState, revealControl, type ChoicePopupFamily, type ChoicePopupLayer, type ChoicePopupOptions, type ChoiceSurfaceLink, type createChoicePopupHost } from '../../choice/choice-popup.js'
 import { setInteractionAttributes } from '../../interaction/interaction.attributes.js'
 import { focusPopupItem } from '../../overlay/focus.js'
 import type { AnchoredPopupHost } from '../../overlay/host/anchored-popup.js'
@@ -261,9 +261,11 @@ export class PickerPopup {
   #focusEntry(): void {
     if (!this.#focusPending) return
     if (!this.getActive() || !this.#readOpen()) { this.#focusPending = false; return }
-    if (this.#surface === null) return
-    const { root, grid } = this.#surface.elements, inline = this.#options.inline === true
-    if (!inline && !acceptsFocus(root)) return
+    const surface = this.#surface
+    if (surface === null) return
+    const { root, grid } = surface.elements, inline = this.#options.inline === true
+    // Placing the popup may already have focused the entry.
+    if (surface.host?.acceptsFocus() === false || !this.#focusPending) return
     const entry = getDatePickerEntry(grid)
     if (entry === null) return
     this.#focusPending = false

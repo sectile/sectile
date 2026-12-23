@@ -387,7 +387,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "eaa16c651d000d698f7066622a4adaf2a1d40c41b27f8a2fe4f26c926d44f8ba",
+  "fingerprint": "836a8d90a2e7dad2fa04fed3010cd45d7ca455b221170432130c671f1b94eca5",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -439,7 +439,7 @@
     },
     {
       "path": "dist/choice/choice-popup.d.ts",
-      "sha256": "46b4c55a8207bee5e893eb3699126ab847aaf7225e6773317a070a36dda37cf3"
+      "sha256": "bee0c92b9104482316b8321352ca3eb27c06d1bec73e04fee158f5b96d65a12e"
     },
     {
       "path": "dist/color-picker.d.ts",
@@ -627,7 +627,7 @@
     },
     {
       "path": "dist/overlay/host/anchored-popup.d.ts",
-      "sha256": "cc71df128058c49c0bf85c0928d696abcbbd6d429ba3fc658b8683604518b1b6"
+      "sha256": "a71fbd69bbc3c71b072940cb3cffde5f746686b63cab8c473691f8ea9dd93406"
     },
     {
       "path": "dist/overlay/host/capability.contracts.d.ts",

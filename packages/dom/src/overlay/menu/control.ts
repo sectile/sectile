@@ -877,8 +877,8 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
     const parentID = this.#tree.parentOf(id)
     const surface = parentID === null ? this.#surface : this.#submenus.get(parentID)
     const root = this.#surface
-    if (surface === undefined || root.hidden || root.inert || root.style?.visibility === 'hidden'
-      || surface.hidden || surface.inert || surface.style?.visibility === 'hidden') return
+    if (surface === undefined || this.#popup?.acceptsFocus() === false || root.hidden || root.inert || root.style?.visibility === 'hidden'
+      || surface.hidden || surface.inert || surface.style?.visibility === 'hidden' || this.#pendingFocus !== id) return
     this.#pendingFocus = undefined
     element.focus()
   }

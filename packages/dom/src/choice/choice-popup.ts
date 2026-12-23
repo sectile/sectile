@@ -89,11 +89,6 @@ export function readChoiceOpenIntent(event: Event, typeahead: boolean): ChoiceOp
     ? { inputMethod: 'keyboard', key } : null
 }
 
-/** False while the popup is hidden, retired or not placed yet, when focusing an option would do nothing. */
-export function acceptsFocus(popup: HTMLElement): boolean {
-  return !popup.hidden && popup.inert !== true && popup.style?.visibility !== 'hidden'
-}
-
 /** Brings the control of a popup that is hidden with it back into view, for a key that moves within the options. */
 export function revealControl(popup: HTMLElement, control: HTMLElement): void {
   if (popup.hasAttribute?.('data-anchor-concealed')) control.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })

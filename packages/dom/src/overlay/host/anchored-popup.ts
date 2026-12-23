@@ -98,6 +98,8 @@ export class AnchoredPopupHost extends OverlayHost implements AnchoredPopupLayer
   readonly #trigger: HTMLElement
   readonly #placement: AnchoredPlacement
   #port: AnchoredPopupPort | undefined
+  /** The current opening has been placed. */
+  #placed = false
 
   public constructor(context: AnchoredPopupContext, options: AnchoredPopupOptions) {
     const { surface, trigger } = context
@@ -140,7 +142,20 @@ export class AnchoredPopupHost extends OverlayHost implements AnchoredPopupLayer
     this.reconcile(false)
   }
 
-  protected positioned(): void { this.#port?.positioned() }
+  /**
+   * False while the popup is hidden, retired or not placed yet, when focusing an item would do nothing. A popup its
+   * renderer has just shown is placed first: it is concealed until then, which would take the focus away again.
+   */
+  public acceptsFocus(): boolean {
+    if (!this.#placed) this.#placement.reconcile()
+    const { hidden, inert, style } = this.#surface
+    return !hidden && inert !== true && style?.visibility !== 'hidden'
+  }
+
+  protected positioned(): void {
+    this.#placed = true
+    this.#port?.positioned()
+  }
   protected readOpen(): boolean { return this.#port?.readOpen() === true }
   protected revision(): number { return this.#port?.revision() ?? 0 }
   protected requestClose(reason: DOMLayerDismissReason | 'anchor-hidden', input: Event | undefined): boolean {
@@ -152,7 +167,10 @@ export class AnchoredPopupHost extends OverlayHost implements AnchoredPopupLayer
   protected project(): void {}
   protected bindFamily(): void {}
   protected unbindFamily(): void {}
-  protected suspended(): void { this.#port!.suspend() }
+  protected suspended(): void {
+    this.#placed = false
+    this.#port!.suspend()
+  }
   protected resumed(): void { this.#port!.resume() }
 
   /** Checks layer capacity before the family accepts an open state. */
@@ -160,6 +178,7 @@ export class AnchoredPopupHost extends OverlayHost implements AnchoredPopupLayer
   public override clearAdmission(): void { super.clearAdmission() }
   /** Projects an accepted change of the open state. */
   public override reconcile(previous: boolean | undefined): void {
+    if (!this.readOpen()) this.#placed = false
     super.reconcile(previous)
     this.#placement.reconcile()
   }

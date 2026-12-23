@@ -432,6 +432,19 @@ async function eachPicker(options, scenario) {
   }
 }
 
+test('a popup its renderer has just shown is placed before it takes focus', async () => {
+  const shown = async ({ name, trigger, a, surface, flush, document }, open) => {
+    surface.hidden = true; trigger.focus()
+    open(); surface.hidden = false; await settle()
+    assert.equal(surface.style.visibility, 'hidden', `${name}: concealed until placed`)
+    assert.equal(document.activeElement, trigger, `${name}: focus waits`)
+    flush(); await settle()
+    assert.equal(document.activeElement, a, name)
+  }
+  await each({ manageVisibility: false }, (view) => shown(view, () => { view.key(view.trigger, 'ArrowDown') }))
+  await eachPicker({ manageVisibility: false }, (view) => shown(view, () => { view.click(view.trigger, 0) }))
+})
+
 test('a picker asks before every open change and names its cause', async () => {
   await eachPicker((log) => ({
     position: false,

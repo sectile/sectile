@@ -12,7 +12,7 @@ import {
   createDOMCascadeChoiceBinding,
   type DOMCascadeChoiceBinding,
 } from './choice/cascade-binding.js'
-import { acceptsFocus, ChoiceOpenState, readChoiceOpenIntent, revealControl, choicePopupLayer, createChoicePopupHost, type ChoiceOpenIntent, type ChoicePopupFamily, type ChoicePopupLayer } from './choice/choice-popup.js'
+import { ChoiceOpenState, readChoiceOpenIntent, revealControl, choicePopupLayer, createChoicePopupHost, type ChoiceOpenIntent, type ChoicePopupFamily, type ChoicePopupLayer } from './choice/choice-popup.js'
 import type { AnchoredPopupHost, AnchoredPopupOptions } from './overlay/host/anchored-popup.js'
 export type { AnchoredPopupDismissalOptions, AnchoredPopupErrorCode, AnchoredPopupLayer, AnchoredPopupOptions } from './overlay/host/anchored-popup.js'
 import { horizontalArrow, type ReadingDirection } from './interaction/keyboard.js'
@@ -230,7 +230,7 @@ class DOMCascadeSelectConnection<ID extends StableID> implements CascadeSelectOw
       popup: {
         trigger: options.trigger,
         reveal: () => { revealControl(options.popup, options.trigger) },
-        focusReadiness: () => !this.getSnapshot().state.open ? 'drop' : acceptsFocus(options.popup) ? 'ready' : 'wait',
+        focusReadiness: () => !this.getSnapshot().state.open ? 'drop' : host.acceptsFocus() ? 'ready' : 'wait',
       },
     })
     options.trigger.disabled = options.disabled === true

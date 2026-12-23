@@ -8,7 +8,7 @@ export type { SelectPolicies } from '@sectile/core/select'
 import { findDelegatedStableID } from './identity/delegated-event.js'
 import { stableIDToken } from './identity.js'
 import { createDisabledItems } from './choice/disabled-items.js'
-import { acceptsFocus, ChoiceOpenState, readChoiceOpenIntent, revealControl, choicePopupLayer, createChoicePopupHost, type ChoiceOpenIntent, type ChoicePopupFamily, type ChoicePopupLayer } from './choice/choice-popup.js'
+import { ChoiceOpenState, readChoiceOpenIntent, revealControl, choicePopupLayer, createChoicePopupHost, type ChoiceOpenIntent, type ChoicePopupFamily, type ChoicePopupLayer } from './choice/choice-popup.js'
 import { setInteractionAttributes } from './interaction/interaction.attributes.js'
 import type { AnchoredPopupHost, AnchoredPopupOptions } from './overlay/host/anchored-popup.js'
 export type { AnchoredPopupDismissalOptions, AnchoredPopupErrorCode, AnchoredPopupLayer, AnchoredPopupOptions } from './overlay/host/anchored-popup.js'
@@ -367,7 +367,7 @@ class DOMSelectConnection<ID extends StableID> implements SelectOwnConnection<ID
     const { options, host } = this.#context
     const { state } = this.getSnapshot()
     if (!host.getActive() || !state.open || state.choice.cursor.current !== id) { this.#pendingFocus = null; return }
-    if (!acceptsFocus(options.popup)) return
+    if (!host.acceptsFocus()) return
     const token = stableIDToken(id)
     for (const element of options.list.querySelectorAll<HTMLElement>('[data-select-id]')) {
       if (element.dataset['selectId'] !== token) continue
