@@ -46,5 +46,5 @@ const observationMedia = [
 </script>
 
 <template>
-  <UILightbox :items="observationMedia" label="정원 관찰 기록" />
+  <UILightbox :items="observationMedia" title="정원 관찰 기록" />
 </template>

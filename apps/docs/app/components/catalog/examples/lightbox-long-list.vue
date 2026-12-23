@@ -54,7 +54,7 @@ const items = Array.from({ length: 20 }, (_, batch) =>
 </script>
 
 <template>
-  <UILightbox :items="items" label="정원 관찰 자료" :loop="false">
+  <UILightbox :items="items" title="정원 관찰 자료" :loop="false">
     <template #default="{ openAt }">
       <UIButton variant="outline" aria-haspopup="dialog" @click="openAt(0, $event)">
         미디어 {{ items.length }}개 보기

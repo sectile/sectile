@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "62c80457bcf4e334b7e4e8966cee9b1e6649f3f6b0d7add28320b758b79a6974",
+  "fingerprint": "4bb8af4cbc4537257f730d515598104d79a7b2e223ea1119f74b1db26f3069bc",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -679,7 +679,7 @@
     },
     {
       "path": "dist/components/lightbox/UILightbox.vue.d.ts",
-      "sha256": "0959ed27f1a5fbd395d0b3a0bc1d7322436890c5ecf377b15d4b90484cf5f0ef"
+      "sha256": "bdbfb08d3ae23aa28bd47a0cd8876f36ccf155f1a3ecf0986fb162e15af0c5f7"
     },
     {
       "path": "dist/components/lightbox/lightbox.contracts.d.ts",
@@ -691,7 +691,7 @@
     },
     {
       "path": "dist/components/menu/UICommandPalette.vue.d.ts",
-      "sha256": "8f40fc2a57bfd9dba97aa91f26eb63efc4f60e38f73fa138a3bb6467e5d115a3"
+      "sha256": "254c3af610b46cc31e2bec8293e595fd1d3da269f54c79bf351c511ed055f89a"
     },
     {
       "path": "dist/components/menu/UIMenuButtonTrigger.vue.d.ts",
@@ -703,7 +703,7 @@
     },
     {
       "path": "dist/components/menu/command-palette.d.ts",
-      "sha256": "5aea5eb50e36e842c5976e9eb4dff0b5e13e7db8377c93dce70dc5d6e6ba9c4e"
+      "sha256": "4226af08c34b6ae03bd9f0364c3319d2b698acdb8c3e8b0ebff7af2e9fb1edaf"
     },
     {
       "path": "dist/components/menu/menu-item-link.d.ts",
@@ -787,7 +787,7 @@
     },
     {
       "path": "dist/components/overlay/overlay-panel.composition.d.ts",
-      "sha256": "4764962677f423736b8666346f1500733d1499431c0caa2b03642d35f6935747"
+      "sha256": "5b1364df9ca99cbd508e8c04164035a4bb8e1e88661ce8426f26a511d554ecb2"
     },
     {
       "path": "dist/components/overlay/overlay.controller.d.ts",
@@ -1455,7 +1455,7 @@
     },
     {
       "path": "dist/public-registry.d.ts",
-      "sha256": "2eae6dca378b8e8957407f6134693dc5a120bfe0bf7c46352af0c1fdbcca298f"
+      "sha256": "915b679f86335352dcda4989f7e68879dbf4bac750f2321f75c97d8a89d3ebfc"
     },
     {
       "path": "dist/styles/color-scheme.runtime.d.ts",

@@ -1,6 +1,7 @@
 <script setup lang="ts" generic="Item extends CommandPaletteItem">
 import { SearchIcon } from '../shared/icons'
 import { createSequence } from '@sectile/core/sequence'
+import { DialogClose, requestOpenChange, type PopupOpenChangeRequestDetails } from '@sectile/vue/dialog'
 import { computed, ref, useId, useTemplateRef, watch, type HTMLAttributes } from 'vue'
 import { isCompositionKey } from '../../utils/composition-key'
 import UIItemIcon from '../shared/UIItemIcon.vue'
@@ -26,18 +27,39 @@ const props = withDefaults(defineProps<{
   size?: ControlSize
   clearable?: boolean
   clearLabel?: string
-  mode?: 'inline' | 'dialog'
+} & ({
+  /** Shows the palette as part of the page instead of in a dialog. */
+  inline?: false
   title?: string
   open?: boolean | undefined
   defaultOpen?: boolean
+  closeOnEscape?: boolean
+  closeOnInteractOutside?: boolean
+  unmountOnExit?: boolean
   shortcut?: string | false
   shortcutTarget?: HTMLElement | null
-}>(), {
+} | {
+  inline: true
+  title?: never
+  open?: never
+  defaultOpen?: never
+  closeOnEscape?: never
+  closeOnInteractOutside?: never
+  unmountOnExit?: never
+  shortcut?: never
+  shortcutTarget?: never
+})>(), {
   active: true, size: 'lg', clearable: true,
-  mode: 'inline', open: undefined, defaultOpen: false, shortcut: 'Mod+K',
+  open: undefined, closeOnEscape: true, closeOnInteractOutside: true, shortcut: 'Mod+K',
 })
 const query = defineModel<string>({ default: '' })
-const emit = defineEmits<{ select: [item: Item]; 'update:open': [open: boolean] }>()
+const emit = defineEmits<{
+  select: [item: Item]
+  'update:open': [open: boolean]
+  /** A request to open or close the dialog, before it is applied; `cancel()` refuses it. */
+  openChangeRequest: [details: PopupOpenChangeRequestDetails]
+  afterClose: []
+}>()
 const slots = defineSlots<{
   trigger?(scope: { open: boolean }): unknown
   item?(scope: { item: Item; highlighted: boolean }): unknown
@@ -47,8 +69,8 @@ const slots = defineSlots<{
 
 const messages = useMessages('menu', menuMessages)
 const searchLabel = computed(() => props.label ?? messages.value.search)
-const dialog = computed(() => props.mode === 'dialog')
-const { value: open, set: setOpen } = useControlValue(() => props.open, props.defaultOpen, value => emit('update:open', value))
+const dialog = computed(() => !props.inline)
+const { value: open, set: setOpen } = useControlValue(() => props.open, props.defaultOpen === true, value => emit('update:open', value))
 const active = computed(() => props.active && (!dialog.value || open.value))
 const results = useCommandPalette({ groups: () => props.groups, query, active })
 const prefix = useId()
@@ -68,20 +90,23 @@ const inputElement = computed(() => {
 const selected = computed(() => options.value.find(option => option.id === activeOption.value) ?? options.value[0])
 const failures = computed(() => results.value.filter(group => group.retry))
 const pending = computed(() => results.value.some(group => group.status === 'pending'))
-defineExpose<CommandPaletteExpose>({ get inputElement() { return inputElement.value } })
+const frame = useTemplateRef<InstanceType<typeof CommandPaletteFrame>>('frame')
+const requestClose: CommandPaletteExpose['requestClose'] = reason => { frame.value?.requestClose(reason) }
+defineExpose<CommandPaletteExpose>({ get inputElement() { return inputElement.value }, requestClose })
 watch([query, active], () => {
   activeOption.value = undefined
   viewport.value?.scrollTo({ top: 0 })
 }, { flush: 'sync' })
+// A refused close leaves the dialog open and keeps the query.
 watch(open, visible => {
   if (dialog.value && !visible) query.value = ''
 })
 
 useShortcuts(() => props.shortcut ? { [props.shortcut]: {
   allowInEditable: true,
-  handler() {
+  handler(event) {
     if (open.value) search.value?.focus({ preventScroll: true })
-    else setOpen(true)
+    else if (requestOpenChange(details => emit('openChangeRequest', details), true, { inputMethod: 'keyboard', event })) setOpen(true)
   },
 } } : {}, {
   target: () => {
@@ -122,13 +147,14 @@ function selectActive() {
   selectItem(option.item)
 }
 
+/** The footer's own close button asks as the built-in one does. */
 function close() {
-  setOpen(false)
+  requestClose('close-button')
 }
 
 function selectItem(item: Item) {
   emit('select', item)
-  if (dialog.value) close()
+  requestClose('select')
 }
 
 function onOptionClick(event: MouseEvent, item: Item) {
@@ -158,7 +184,9 @@ function retrySearch(retry?: () => unknown) {
 </script>
 
 <template>
-  <CommandPaletteFrame :dialog :open :title="title ?? searchLabel" :input-element="dialog ? inputElement : undefined" @update:open="setOpen">
+  <CommandPaletteFrame ref="frame" :dialog :open :title="title ?? searchLabel" :input-element="dialog ? inputElement : undefined"
+    :close-on-escape="closeOnEscape" :close-on-interact-outside="closeOnInteractOutside" :unmount-on-exit="unmountOnExit === true"
+    @update:open="setOpen" @open-change-request="emit('openChangeRequest', $event)" @after-close="emit('afterClose')">
     <template v-if="$slots['trigger']" #trigger><slot name="trigger" :open /></template>
     <div ref="palette" v-bind="$attrs" class="opus-command-palette" :class="{ 'opus-command-palette--dialog': dialog }" :data-size="size">
       <UITextField :id="`${prefix}-input`" ref="search" v-model="query" class="opus-command-palette__input" :label="searchLabel" :placeholder="placeholder"
@@ -203,9 +231,11 @@ function retrySearch(retry?: () => unknown) {
           <UIButton class="opus-command-palette__action" size="sm" variant="ghost" :disabled="!selected" @click="selectActive">
             {{ messages.open }} <kbd data-symbol aria-hidden="true">↵</kbd>
           </UIButton>
-          <UIButton class="opus-command-palette__action" size="sm" variant="ghost" @click="close">
-            {{ messages.close }} <kbd aria-hidden="true">Esc</kbd>
-          </UIButton>
+          <DialogClose as-child>
+            <UIButton class="opus-command-palette__action" size="sm" variant="ghost">
+              {{ messages.close }} <kbd v-if="closeOnEscape" aria-hidden="true">Esc</kbd>
+            </UIButton>
+          </DialogClose>
         </div>
       </slot>
     </div>
@@ -218,13 +248,13 @@ function retrySearch(retry?: () => unknown) {
   --opus-command-palette-row-height: var(--opus-control-height-md);
 
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--opus-command-palette-gap, var(--opus-space-md));
   inline-size: min(100%, var(--opus-command-palette-width, 44rem));
   min-inline-size: 0;
 }
 
 .opus-command-palette--dialog {
-  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, auto);
   gap: var(--opus-command-palette-gap, var(--opus-command-palette-dialog-gap, var(--opus-space-md)));
   min-block-size: 0;

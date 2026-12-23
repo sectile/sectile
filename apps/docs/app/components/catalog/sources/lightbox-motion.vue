@@ -21,7 +21,7 @@ const { viewTransition = false } = defineProps<{ viewTransition?: boolean }>()
 
 <template>
   <div class="lightbox-motion-example">
-    <UILightbox :items="[pinkFlower, purpleFlowers]" label="사진 보기"
+    <UILightbox :items="[pinkFlower, purpleFlowers]" title="사진 보기"
       :view-transition="viewTransition" />
   </div>
 </template>

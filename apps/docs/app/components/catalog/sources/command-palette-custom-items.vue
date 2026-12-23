@@ -29,7 +29,7 @@ const groups: readonly CommandPaletteGroup<DocumentItem>[] = [{
 </script>
 
 <template>
-  <UICommandPalette v-model="query" :groups="groups" label="업무 문서 검색"
+  <UICommandPalette v-model="query" inline :groups="groups" label="업무 문서 검색"
     placeholder="문서 이름, 번호 또는 별칭 검색" @select="item => selectedCode = item.id">
     <template #item="{ item, highlighted }">
       <div class="document-palette__item">

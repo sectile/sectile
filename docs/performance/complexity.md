@@ -16,7 +16,7 @@ Every runtime ESM export inherits an explicit package public contract. Hot inter
 | temporal | 158 | 14 | 5 |
 | terminal | 347 | 167 | 9 |
 | virtual | 115 | 0 | 38 |
-| vue | 1005 | 423 | 18 |
+| vue | 1006 | 424 | 18 |
 
 ## Variables
 

@@ -10,7 +10,7 @@ const bees = {
 </script>
 
 <template>
-  <UILightbox :items="[bees]" label="꽃에 내려앉은 벌" class="lightbox-portrait-example" />
+  <UILightbox :items="[bees]" title="꽃에 내려앉은 벌" class="lightbox-portrait-example" />
 </template>
 
 <style scoped>

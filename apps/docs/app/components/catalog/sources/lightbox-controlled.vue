@@ -47,7 +47,7 @@ const index = defineModel<number>('index', { default: 1 })
 
 <template>
   <div class="lightbox-controlled-example">
-    <UILightbox v-model:open="open" v-model:index="index" :items="observationMedia" label="검토 중인 관찰 자료"
+    <UILightbox v-model:open="open" v-model:index="index" :items="observationMedia" title="검토 중인 관찰 자료"
       loop :thumbnails="false" :close-on-interact-outside="false">
       <template #default="{ openAt }">
         <UIButton variant="outline" aria-haspopup="dialog" @click="openAt(index, $event)">

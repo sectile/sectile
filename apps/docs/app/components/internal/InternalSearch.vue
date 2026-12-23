@@ -49,7 +49,7 @@ const paletteGroups = computed((): readonly CommandPaletteGroup<CommandPaletteIt
 </script>
 
 <template>
-  <UICommandPalette v-model="query" mode="dialog" title="문서 검색" :groups="paletteGroups" role="search" aria-label="문서"
+  <UICommandPalette v-model="query" title="문서 검색" :groups="paletteGroups" role="search" aria-label="문서"
     label="검색어" placeholder="컴포넌트, 가이드, API 검색" clear-label="검색어 지우기">
     <template #trigger>
       <UIButton v-bind="docsHeaderButton" :icon="Search" label="문서 검색" title="문서 검색 (Ctrl/⌘ K)" aria-keyshortcuts="Control+K Meta+K">

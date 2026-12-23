@@ -18228,6 +18228,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./dialog:requestOpenChange",
+      "package": "vue",
+      "subpath": "./dialog",
+      "exportName": "requestOpenChange",
+      "kind": "function",
+      "aliasOf": "vue:./combobox:requestOpenChange",
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./disclosure:DisclosureContent",
       "package": "vue",
       "subpath": "./disclosure",

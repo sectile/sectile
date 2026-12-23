@@ -35,7 +35,7 @@ const families = {
   ] }),
   'drawer': () => h(UIDrawer, { triggerLabel: 'Open', title: 'Drawer', side: 'right' }, { body: () => 'Content' }),
   'sheet': () => h(UISheet, { triggerLabel: 'Open', title: 'Sheet' }, { body: () => 'Content' }),
-  'lightbox': () => h(UILightbox, { label: 'Lightbox', items: [{ id: 'one', kind: 'image', label: 'One', src: image, alt: 'One' }] }),
+  'lightbox': () => h(UILightbox, { title: 'Lightbox', items: [{ id: 'one', kind: 'image', label: 'One', src: image, alt: 'One' }] }),
   'popover': () => h(UIPopover, { triggerLabel: 'Open', title: 'Popover' }, { body: () => 'Content' }),
   'shared-popover': () => h(UISharedPopover, { label: 'Shared' }, {
     default: ({ trigger }) => button('Open', trigger('a')), content: () => 'Content',
@@ -59,7 +59,7 @@ const families = {
   'date-picker': () => h(UIDateField, { label: 'Date', picker: true, defaultValue: date }),
   'date-range-picker': () => h(UIDateRangeField, { picker: true, defaultValue: { start: date, end: { ...date, day: 25 } } }),
   'time-picker': () => h(UITimeField, { label: 'Time', picker: true, defaultValue: { hour: 9, minute: 30, second: 0, millisecond: 0 } }),
-  'command-palette': () => h(UICommandPalette, { mode: 'dialog', label: 'Command', groups: [{ id: 'view', label: 'View', items: [{ id: 'zoom', label: 'Zoom' }] }] },
+  'command-palette': () => h(UICommandPalette, { label: 'Command', groups: [{ id: 'view', label: 'View', items: [{ id: 'zoom', label: 'Zoom' }] }] },
     { trigger: () => button('Open') }),
 }
 

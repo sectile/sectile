@@ -87,6 +87,7 @@ test('the command input handles navigation and selection outside IME composition
   const selected = []
   const app = createTestRenderer(tag => tag === 'input' ? input : createNode()).createApp({
     render: () => h(CommandPalette, {
+      inline: true,
       groups: [{ id: 'commands', label: 'Commands', items: [{ id: 'open', label: 'Open' }, { id: 'save', label: 'Save' }] }],
       onSelect: item => selected.push(item.id),
     }),
@@ -117,6 +118,7 @@ test('the command input handles navigation and selection outside IME composition
 test('command links keep their destination and listbox selection semantics', async () => {
   const html = await renderToString(createSSRApp({
     render: () => h(CommandPalette, {
+      inline: true,
       groups: [{ id: 'docs', label: 'Docs', items: [{ id: 'guide', label: 'Guide', href: '/guide' }] }],
     }),
   }))

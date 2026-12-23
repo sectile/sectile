@@ -1,5 +1,5 @@
 import {
-  AlertDialog, DateField, Dialog, DialogContent, Drawer, MenuButton, Popover, PopoverContent, Select, SharedPopover, SharedTooltip, Sheet, Tooltip,
+  AlertDialog, CommandPalette, DateField, Dialog, DialogContent, Drawer, Lightbox, MenuButton, Popover, PopoverContent, Select, SharedPopover, SharedTooltip, Sheet, Tooltip,
 } from '@sectile/opus'
 
 /** Props of an exported component: the panels take them as constructor arguments, the rest declare `$props`. */
@@ -47,3 +47,51 @@ void select
 void menu
 void picker
 void disabled
+
+// The lightbox and the command palette take the options of the dialog they show, which is always modal.
+type LightboxProps = Props<typeof Lightbox>
+/** Only the declared props: vue-tsc also accepts any attribute on a generic component. */
+type Declared<P> = P extends unknown ? { [Key in keyof P as string extends Key ? never : Key]: P[Key] } : never
+type PaletteProps = Declared<Parameters<typeof CommandPalette>[0]>
+const lightbox: LightboxProps = {
+  items: [], title: 'Garden', showClose: false, closeLabel: 'Close', closeOnEscape: false, closeOnInteractOutside: false, unmountOnExit: true,
+  onOpenChangeRequest: details => { details.cancel() }, onAfterClose: () => {},
+}
+const palettes: PaletteProps[] = [
+  { groups: [], title: 'Commands', open: true, closeOnEscape: false, closeOnInteractOutside: false, unmountOnExit: true, shortcut: false,
+    onOpenChangeRequest: details => { details.cancel() }, onAfterClose: () => {} },
+  { groups: [], inline: true, label: 'Commands' },
+]
+void lightbox
+void palettes
+
+// @ts-expect-error the heading of a lightbox is `title`
+const lightboxLabel: LightboxProps = { items: [], label: 'Garden' }
+// @ts-expect-error the close control is named by `closeLabel`
+const lightboxLabels: LightboxProps = { items: [], labels: { close: 'Close' } }
+// @ts-expect-error a lightbox is always modal
+const lightboxModal: LightboxProps = { items: [], modal: false }
+// @ts-expect-error a modal panel keeps the focus
+const lightboxFocus: LightboxProps = { items: [], closeOnFocusLeave: true }
+// @ts-expect-error the palette is a dialog unless `inline` is set
+const paletteMode: PaletteProps = { groups: [], mode: 'dialog' }
+// @ts-expect-error a palette dialog is always modal
+const paletteModal: PaletteProps = { groups: [], modal: false }
+// @ts-expect-error a modal panel keeps the focus
+const paletteFocus: PaletteProps = { groups: [], closeOnFocusLeave: true }
+// @ts-expect-error an inline palette has nothing to open
+const inlineOpen: PaletteProps = { groups: [], inline: true, open: true }
+// @ts-expect-error an inline palette has nothing to close
+const inlineEscape: PaletteProps = { groups: [], inline: true, closeOnEscape: false }
+// @ts-expect-error an inline palette has no dialog title
+const inlineTitle: PaletteProps = { groups: [], inline: true, title: 'Commands' }
+void lightboxLabel
+void lightboxLabels
+void lightboxModal
+void lightboxFocus
+void paletteMode
+void paletteModal
+void paletteFocus
+void inlineOpen
+void inlineEscape
+void inlineTitle

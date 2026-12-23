@@ -189,6 +189,8 @@ class MediaGestureOwner implements MediaGestureConnection {
   #handle(event: PointerEvent): void {
     const element = this.#element!
     if (!element.isConnected || element.ownerDocument !== this.#document) { this.#finish('unavailable'); this.#retire(); return }
+    // A touch is first captured by the child it lands on, whose loss bubbles here once this element takes the pointer.
+    if (event.type === 'lostpointercapture' && event.target !== element) return
     if (event.type === 'pointerdown' && !this.#first && !this.#pending) this.#clickFirst = this.#clickSecond = undefined
     const pending = this.#pending
     if (pending?.contact.id === event.pointerId) {

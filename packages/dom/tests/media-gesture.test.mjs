@@ -121,6 +121,17 @@ test('pending admission bounds contacts and releases outside observation on canc
   down.composedPath = () => [broken.surface]
   assert.throws(() => broken.surface.listeners.get('pointerdown')(down), /listener install/); clean(broken.surface)
 })
+test('Media gesture goes on when a child loses the implicit capture of a touch', () => {
+  const { surface, owner, moves, ends } = fixture({ dragThreshold: 10 })
+  surface.emit('pointerdown'); surface.emit('pointermove', 1, 30, 20)
+  const lost = Object.assign(new Event('lostpointercapture'), { pointerId: 1 })
+  Object.defineProperty(lost, 'target', { value: new EventTarget() })
+  surface.listeners.get('lostpointercapture')(lost)
+  assert.deepEqual(ends, []); surface.emit('pointermove', 1, 50, 20)
+  assert.deepEqual(moves.at(-1).after, { x: 50, y: 20 })
+  surface.emit('pointerup', 1, 50, 20); assert.deepEqual(ends, ['complete'])
+  owner.disconnect(); clean(surface)
+})
 test('Media gesture interrupts all contacts once and can restart after each scoped cancellation', () => {
   for (const reason of ['cancel', 'capture-lost', 'blur', 'hidden', 'manual', 'disconnect', 'unavailable']) {
     const { surface, owner, ends } = fixture(); surface.emit('pointerdown'); surface.emit('pointerdown', 2)

@@ -5,7 +5,7 @@ const { items } = defineProps<{ items: readonly LightboxItem[] }>()
 </script>
 
 <template>
-  <UILightbox :items label="사진 복구 목록" class="lightbox-error-example" />
+  <UILightbox :items title="사진 복구 목록" class="lightbox-error-example" />
 </template>
 
 <style scoped>

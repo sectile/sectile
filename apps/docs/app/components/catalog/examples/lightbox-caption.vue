@@ -33,7 +33,7 @@ function captionText({ label, description }: LightboxItem) {
 </script>
 
 <template>
-  <UILightbox :items="[pinkFlower, flowering]" label="정원 관찰 자료">
+  <UILightbox :items="[pinkFlower, flowering]" title="정원 관찰 자료">
     <template #default="{ openAt }">
       <UIButton variant="outline" aria-haspopup="dialog" @click="openAt(0, $event)">
         관찰 자료 보기

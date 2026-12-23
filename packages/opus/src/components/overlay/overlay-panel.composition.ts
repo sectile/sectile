@@ -1,5 +1,5 @@
 import { AlertDialogDescription, AlertDialogOverlay, AlertDialogPortal, AlertDialogRoot, AlertDialogTitle, AlertDialogTrigger, type AlertDialogRootProps } from '@sectile/vue/alert-dialog'
-import { DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle, DialogTrigger, type DialogRootProps, type DialogRootSlotProps, type PopupOpenChangeRequestDetails } from '@sectile/vue/dialog'
+import { DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle, DialogTrigger, type DialogRootProps, type DialogRootSlotProps, type LayerCloseReason, type PopupOpenChangeRequestDetails } from '@sectile/vue/dialog'
 import { DrawerDescription, DrawerOverlay, DrawerPortal, DrawerRoot, DrawerTitle, DrawerTrigger, type DrawerRootProps } from '@sectile/vue/drawer'
 import { createPopoverHover, PopoverArrow, PopoverDescription, PopoverPortal, PopoverRoot, PopoverTitle, PopoverTrigger, type PopoverHover, type PopoverRootProps } from '@sectile/vue/popover'
 import { useHostActive } from '@sectile/vue/host-provider'
@@ -47,7 +47,7 @@ type PanelInstance<Props, Data> = {
     'footer-leading'?: PanelSlot<Data>
     feedback?: (state: OverlayFeedbackState) => VNodeChild
   }
-  requestClose(): void
+  requestClose(reason?: LayerCloseReason): void
 }
 type AsyncMode<Props> = Omit<Props, 'open' | 'defaultOpen' | 'inline'> &
   ('inline' extends keyof Props ? { inline?: false } : object)
@@ -104,7 +104,7 @@ function withPanelComposition<Props>(root: Component, parts: {
     },
     emits: { 'update:open': (_value: boolean) => true },
     setup(props, { attrs, slots, expose, emit }) {
-      const handle = shallowRef<{ requestClose(): void }>()
+      const handle = shallowRef<{ requestClose(reason?: LayerCloseReason): void }>()
       const controller = shallowRef<AttachedController>()
       const mounted = ref(false)
       const hostActive = useHostActive()
@@ -183,7 +183,12 @@ function withPanelComposition<Props>(root: Component, parts: {
         handle.value?.requestClose()
         return Promise.resolve()
       }
-      expose({ requestClose: () => { void close() } })
+      expose({
+        requestClose(reason?: LayerCloseReason) {
+          if (controller.value) void close()
+          else handle.value?.requestClose(reason)
+        },
+      })
 
       function requestChange(value: boolean) {
         if (!props.controller) {

@@ -24,7 +24,7 @@ const { downloadable = true, fullscreen = true } = defineProps<{ downloadable?: 
 </script>
 
 <template>
-  <UILightbox :items="[pinkFlower, flowering]" label="관찰 자료 보기" :downloadable="downloadable"
+  <UILightbox :items="[pinkFlower, flowering]" title="관찰 자료 보기" :downloadable="downloadable"
     :fullscreen="fullscreen" class="lightbox-tools-example" />
 </template>
 

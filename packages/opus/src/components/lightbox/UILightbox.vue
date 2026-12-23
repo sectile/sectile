@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
-  DialogClose, DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle,
+  DialogClose, DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle, requestOpenChange,
+  type LayerCloseReason, type PopupOpenChangeRequestDetails,
 } from '@sectile/vue/dialog'
 import { applyCarouselEvent, createCarouselState, resolveCarouselSwipe, resolveCarouselSwipeEnd } from '@sectile/core/carousel'
 import { tryCreateSequence } from '@sectile/core/sequence'
@@ -26,15 +27,15 @@ const lightboxRecipe = defineRecipe({
 })
 
 const {
-  items, label, labels, loop = true, thumbnails = true,
-  viewTransition = false, downloadable = false, fullscreen = false, closeOnInteractOutside = true, unmountOnExit = false,
+  items, title, labels, loop = true, thumbnails = true, viewTransition = false, downloadable = false, fullscreen = false,
+  showClose = true, closeLabel, closeOnEscape = true, closeOnInteractOutside = true, unmountOnExit = false,
 } = defineProps<{
   items: readonly LightboxItem[]
-  label?: string
+  /** Heading of the viewer, which also names it. */
+  title?: string
   labels?: Partial<{
     previous: string
     next: string
-    close: string
     thumbnails: string
     error: string
     download: string
@@ -47,11 +48,19 @@ const {
   downloadable?: boolean
   /** Fill the browser viewport with the viewer. */
   fullscreen?: boolean
+  showClose?: boolean
+  closeLabel?: string
+  closeOnEscape?: boolean
   closeOnInteractOutside?: boolean
   unmountOnExit?: boolean
 }>()
+const emit = defineEmits<{
+  /** A request to open or close the viewer, before it is applied; `cancel()` refuses it. */
+  openChangeRequest: [details: PopupOpenChangeRequestDetails]
+  afterClose: []
+}>()
 const messages = useMessages('lightbox', lightboxMessages)
-const viewerLabel = computed(() => label ?? messages.value.title)
+const viewerTitle = computed(() => title ?? messages.value.title)
 const open = defineModel<boolean>('open', { default: false })
 const index = defineModel<number>('index', { default: 0 })
 defineSlots<{
@@ -60,6 +69,8 @@ defineSlots<{
   actions?(scope: { item: LightboxItem; index: number; total: number }): unknown
 }>()
 
+const root = useTemplateRef<InstanceType<typeof DialogRoot>>('root')
+defineExpose({ requestClose: (reason?: LayerCloseReason) => { root.value?.requestClose(reason) } })
 const gallery = useTemplateRef<HTMLElement>('gallery')
 const overlay = useTemplateRef<HTMLElement>('overlay')
 const panel = useTemplateRef<HTMLElement>('panel')
@@ -146,7 +157,8 @@ watch([displayedOpen, panel, closeButton], ([isOpen, content, button]) => {
   if (!isOpen || !content || content.contains(content.ownerDocument.activeElement)) return
 
   // On the first open, the dialog's initial focus target mounts with its content.
-  actionElement(button)?.focus({ preventScroll: true })
+  const target = showClose ? actionElement(button) : content
+  target?.focus({ preventScroll: true })
 }, { flush: 'post' })
 
 watch([() => thumbnailScroll.value, selectedIndex, displayedOpen, () => thumbnailScroll.value?.state.height], ([scroll, , isOpen]) => {
@@ -186,7 +198,10 @@ function openAt(position: number, event?: Event) {
     return
   }
 
-  opener.value = event?.currentTarget instanceof HTMLElement ? event.currentTarget : undefined
+  const trigger = event?.currentTarget instanceof HTMLElement ? event.currentTarget : undefined
+  const inputMethod = event instanceof UIEvent ? event.detail > 0 ? 'pointer' : 'keyboard' : 'programmatic'
+  if (!requestOpenChange(details => emit('openChangeRequest', details), true, { inputMethod, event, trigger })) return
+  opener.value = trigger
   const origin = photoThumbnail(opener.value, items[position])
   const bounds = origin && transition.canStart(origin.ownerDocument, origin)
     ? origin.getBoundingClientRect()
@@ -381,12 +396,19 @@ function onPointerDown(event: PointerEvent) {
   admitsTouch = event.pointerType === 'touch' && event.isPrimary
   if (event.pointerType === 'touch' && !event.isPrimary) clearSwipe()
 }
-const dialogHandlers = defineComponentHandlers(DialogRoot, { 'update:open': onDialogOpenChange })
+const dialogHandlers = defineComponentHandlers(DialogRoot, {
+  'update:open': onDialogOpenChange,
+  openChangeRequest(details) {
+    // The viewer already accepted a close while its closing transition runs.
+    if (details.open || !transition.isClosing()) emit('openChangeRequest', details)
+  },
+  afterClose: () => emit('afterClose'),
+})
 </script>
 
 <template>
-  <DialogRoot :open="displayedOpen" :label="viewerLabel" :initial-focus="closeButton?.$el"
-    :close-on-interact-outside="closeOnInteractOutside" :unmount-on-exit="unmountOnExit"
+  <DialogRoot ref="root" :open="displayedOpen" :label="viewerTitle" :initial-focus="showClose ? closeButton?.$el : panel ?? undefined"
+    :close-on-escape="closeOnEscape" :close-on-interact-outside="closeOnInteractOutside" :unmount-on-exit="unmountOnExit"
     v-bind="opener === undefined ? dialogHandlers : { ...dialogHandlers, restoreFocusTarget: opener }">
     <slot :items="items" :open-at="openAt">
       <div ref="gallery" class="opus-lightbox__gallery">
@@ -405,7 +427,7 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { 'update:open': onDi
         <div ref="panel" v-bind="styles.panel" @keydown="onKeydown">
           <header v-if="current && hasOpened" class="opus-lightbox__header">
             <div class="opus-lightbox__heading opus-control-text" data-opus-control-size="sm">
-              <DialogTitle>{{ viewerLabel }}</DialogTitle>
+              <DialogTitle>{{ viewerTitle }}</DialogTitle>
               <span v-if="items.length > 1" class="opus-lightbox__counter" aria-hidden="true">
                 {{ selectedIndex + 1 }} / {{ items.length }}
               </span>
@@ -415,8 +437,8 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { 'update:open': onDi
               <!-- Round like the arrows, so the viewer's controls share one shape. -->
               <UIIconButton v-if="downloadHref" class="opus-lightbox__action" :href="downloadHref" download
                 :icon="DownloadIcon" :label="labels?.download ?? messages.download" variant="ghost" size="sm" shape="circle" />
-              <DialogClose as-child>
-                <UIIconButton ref="closeButton" class="opus-lightbox__action" :icon="CloseIcon" :label="labels?.close ?? messages.close"
+              <DialogClose v-if="showClose" as-child>
+                <UIIconButton ref="closeButton" class="opus-lightbox__action" :icon="CloseIcon" :label="closeLabel ?? messages.close"
                   variant="ghost" size="sm" shape="circle" />
               </DialogClose>
             </div>

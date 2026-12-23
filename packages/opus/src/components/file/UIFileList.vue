@@ -119,7 +119,7 @@ const { keepVisible } = useFileListMotion(() => frame.value, () => items.length)
   <div v-show="display.rows.length || emptyLabel || $slots['empty'] || keepVisible" ref="frame"
     class="opus-file-list" :data-layout="layout">
     <div class="opus-file-list__content">
-      <UILightbox v-model:open="previewOpen" v-model:index="previewIndex" :items="display.previews" :label="messages.previews">
+      <UILightbox v-model:open="previewOpen" v-model:index="previewIndex" :items="display.previews" :title="messages.previews">
         <template #default="{ openAt }">
           <OrderedTransitionGroup tag="ul" name="opus-file-list-row" pin class="opus-file-list__items"
             role="list" :aria-label="label ?? messages.list" :aria-hidden="!display.rows.length || undefined"

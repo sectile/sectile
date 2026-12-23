@@ -30,7 +30,7 @@ const bunnyExcerpt = {
 </script>
 
 <template>
-  <UILightbox :items="[bunnyExcerpt]" label="예고편 검토">
+  <UILightbox :items="[bunnyExcerpt]" title="예고편 검토">
     <template #default="{ openAt }">
       <div class="lightbox-video-example">
         <img :src="bunnyExcerpt.poster" alt="" loading="lazy" />

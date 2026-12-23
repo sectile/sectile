@@ -20,5 +20,5 @@ const media = [
 
 <template>
   <UIFileList v-if="slug === 'file-list'" :items="files" />
-  <UILightbox v-else :items="media" label="정원 관찰 기록" />
+  <UILightbox v-else :items="media" title="정원 관찰 기록" />
 </template>

@@ -663,7 +663,8 @@
         "DialogPortal",
         "DialogRoot",
         "DialogTitle",
-        "DialogTrigger"
+        "DialogTrigger",
+        "requestOpenChange"
       ],
       "typeBearing": true,
       "optionalPeer": null,

@@ -1,5 +1,7 @@
 import { createDialog, type DialogConnection, type DialogOptions } from '@sectile/dom/dialog'
 export type { LayerCloseReason, PopupOpenChangeRequestDetails } from './popup.js'
+/** For an owner of the open state that opens from input of its own, which asks like any other. */
+export { requestOpenChange } from '@sectile/dom/dialog'
 import {
   type PopupOpenChangeRequestHandler,
   createPopupComponents,
