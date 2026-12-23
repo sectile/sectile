@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Rollup } from 'vite'
 import { publicComponents } from './src/public-registry.ts'
-import type { StyleManifest } from './src/styles/style-selection.ts'
+import { matchesOperator, type StyleManifest } from './src/styles/style-selection.ts'
 
 // Class names and data attributes as they appear in built code. A name that ends in "-" comes from a template such as
 // `opus-lightbox-${part}` and covers every name it starts.
@@ -13,7 +13,7 @@ const barePrefix = /(?<![\w-])opus-(?:\$\{|["'`]\s*\+)/
 // Scope values reach data-scope through literals, shared part helpers and profile options, so any string literal that
 // equals a styled scope value counts.
 const stringLiterals = /["'`]([a-z][a-z0-9-]*)["'`]/g
-const styledScopes = /\[data-scope=["']?([a-z][a-z0-9-]*)/g
+const styledScopes = /\[data-scope([\^$*]?=)["']?([a-z0-9-]+)/g
 const imports = /(?:\bfrom|\bimport)\s*["']([^"']+)["']/g
 const sectile = /^@sectile\//
 const packageRoot = fileURLToPath(new URL('.', import.meta.url))
@@ -44,12 +44,26 @@ function resolveSectile(specifier: string, from: string) {
   return join(directory, file)
 }
 
-function scopesIn(code: string, styled: ReadonlySet<string>) {
-  return [...code.matchAll(stringLiterals)].map(([, value]) => value!).filter(value => styled.has(value))
+/** Whether the stylesheet names a scope value, by an exact or a partial match. */
+type StyledScopes = (scope: string) => boolean
+
+function readStyledScopes(css: string): StyledScopes {
+  const exact = new Set<string>()
+  const partial = new Map<string, [operator: string, value: string]>()
+  for (const [, operator, value] of css.matchAll(styledScopes)) {
+    if (operator === '=') exact.add(value!)
+    else partial.set(operator! + value!, [operator!, value!])
+  }
+  const patterns = [...partial.values()]
+  return scope => exact.has(scope) || patterns.some(([operator, value]) => matchesOperator(operator, scope, value))
+}
+
+function scopesIn(code: string, styled: StyledScopes) {
+  return [...code.matchAll(stringLiterals)].map(([, value]) => value!).filter(styled)
 }
 
 /** The styled data-scope values an @sectile entry and the @sectile modules it imports can render. */
-function sectileScopes(specifier: string, styled: ReadonlySet<string>) {
+function sectileScopes(specifier: string, styled: StyledScopes) {
   const scopes = new Set<string>()
   const visited = new Set<string>()
   const pending = [resolveSectile(specifier, packageRoot)]
@@ -115,7 +129,7 @@ function definitions(code: string) {
 export function createStyleManifest(bundle: Rollup.OutputBundle): StyleManifest {
   const stylesheet = bundle['styles.css']
   if (stylesheet?.type !== 'asset') throw new Error('Missing styles.css for the style manifest.')
-  const styled = new Set([...String(stylesheet.source).matchAll(styledScopes)].map(([, scope]) => scope!))
+  const styled = readStyledScopes(String(stylesheet.source))
   const chunks = new Map(Object.values(bundle).flatMap(file => file.type === 'chunk' ? [[file.fileName, file] as const] : []))
   const hooks: string[] = []
   const indexes = new Map<string, number>()

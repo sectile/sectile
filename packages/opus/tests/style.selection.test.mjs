@@ -10,8 +10,8 @@ import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { renderedElements } from './rendered.markup.mjs'
 import {
-  Accordion, Button, Calendar, Carousel, DateField, DateFieldTrigger, DescriptionList, Form, FormField, Listbox,
-  MultiThumbSlider, NavigationMenu, Rating, Select, Sheet, Slider, SheetContent, Tabs, TextField, ToggleButton, Toolbar, ToolbarItem, styleRoles,
+  Accordion, Button, Calendar, Carousel, DateField, DateFieldTrigger, DateRangeField, DescriptionList, Form, FormField, Listbox,
+  MultiThumbSlider, NavigationMenu, RangeCalendar, Rating, Select, SequenceReorder, Sheet, Slider, SheetContent, Tabs, TextField, ToggleButton, Toolbar, ToolbarItem, styleRoles,
 } from '@sectile/opus'
 import sectileOpus from '@sectile/opus/vite'
 import { createStyleSelection } from '../dist/styles/style-selection.js'
@@ -61,6 +61,18 @@ test('a selection keeps its rules in stylesheet order and leaves out other compo
   }
 })
 
+test('a partial scope match stays only with a component that renders one of the scopes it covers', () => {
+  const patterns = [['DateField', '[data-scope$=-picker]'], ['SequenceReorder', '[data-scope$=-reorder]'], ['RangeCalendar', '[data-scope^=month-]']]
+  const keeps = (components, pattern) => createStyleSelection(manifest, components).select(`${pattern}{color:red}`) !== ''
+  for (const [owner, pattern] of patterns) {
+    assert.ok(css.includes(pattern), `${pattern} is no longer a pattern of the stylesheet`)
+    assert.equal(keeps(['Button'], pattern), false, pattern)
+    assert.equal(keeps([owner], pattern), true, `${owner} ${pattern}`)
+  }
+  // An application scope the package never renders is not the selection's to remove.
+  assert.equal(keeps(['Button'], '[data-scope$=-gallery]'), true)
+})
+
 test('style roles stay available to app elements without their components', () => {
   const selection = createStyleSelection(manifest, [])
   const roleClasses = Object.values(styleRoles).flatMap(slots => Object.values(slots).flatMap(slot => slot.class.split(/\s+/)))
@@ -90,6 +102,15 @@ test('rendered markup only uses class names and data attributes its own selectio
     [['Sheet'], Sheet, { defaultOpen: true }, () => h(SheetContent, null, () => 'Sheet content')],
     [['DescriptionList'], DescriptionList, { items: [{ id: 'name', label: 'Name', value: 'Alpha' }] }],
     [['Calendar'], Calendar, { defaultValue: date }],
+    ...['week', 'month', 'year'].flatMap(granularity => [
+      [['Calendar'], Calendar, { granularity, defaultValue: date }],
+      [['RangeCalendar'], RangeCalendar, { granularity }],
+    ]),
+    ...['month', 'year'].flatMap(granularity => [
+      [['DateField'], DateField, { label: 'Period', picker: true, granularity }],
+      [['DateRangeField'], DateRangeField, { label: 'Period', picker: true, granularity }],
+    ]),
+    [['SequenceReorder'], SequenceReorder, { items: ['a', 'b'], label: 'Order' }, { item: ({ item }) => String(item) }],
     [['Slider'], Slider, { label: 'Brightness', defaultValue: '40' }],
     [['MultiThumbSlider'], MultiThumbSlider, { thumbs: ['low', 'high'], defaultValue: ['20', '80'] }],
     [['DateField'], DateField, { defaultValue: date }, () => h(DateFieldTrigger, { label: 'Delivery date' })],

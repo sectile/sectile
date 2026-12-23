@@ -35,7 +35,7 @@
   [data-scope="toast"]:is([data-part="root"], [data-part="close"]),
   .opus-rating__item,
   :is([data-scope="tree-view"], [data-scope="checkbox-tree"], [data-scope="tree-select"]):is([data-part="item"], [data-part="disclosure"]),
-  :is([data-scope="tree-grid"], [data-scope^="data-"]):is([data-part="disclosure"], [data-part="row-disclosure"], [data-part="sort-trigger"]),
+  :is([data-scope="tree-grid"], [data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"]):is([data-part="disclosure"], [data-part="row-disclosure"], [data-part="sort-trigger"]),
   :is([data-scope="calendar"], [data-scope="range-calendar"], [data-scope^="week-"], [data-scope^="date"], [data-scope$="-picker"]):is(
     [data-part^="previous-"], [data-part^="next-"], [data-part$="-view-trigger"]),
   [data-scope$="-reorder"][data-part="handle"]

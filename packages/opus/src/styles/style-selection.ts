@@ -83,7 +83,15 @@ function closing(selector: string, start: number, open: string, close: string) {
   return selector.length - 1
 }
 
-function createMatcher(allows: (hook: string) => boolean) {
+/** Whether an attribute value satisfies a selector operator such as `^=` or `$=`. */
+export function matchesOperator(operator: string, actual: string, expected: string) {
+  if (operator === '^=') return actual.startsWith(expected)
+  if (operator === '$=') return actual.endsWith(expected)
+  if (operator === '*=') return actual.includes(expected)
+  return actual === expected
+}
+
+function createMatcher(allows: (hook: string) => boolean, allowsPattern: (name: string, operator: string, value: string) => boolean) {
   function compoundMatches(selector: string): boolean {
     for (let index = 0; index < selector.length; index++) {
       const character = selector[index]
@@ -94,12 +102,13 @@ function createMatcher(allows: (hook: string) => boolean) {
         index = end - 1
       } else if (character === '[') {
         const end = closing(selector, index, '[', ']')
-        const match = /^\s*(?:[\w*-]*\|)?([\w-]+)\s*(?:=\s*(?:"([^"]*)"|'([^']*)'|([^\s\]]+)))?/.exec(selector.slice(index + 1, end))
+        const match = /^\s*(?:[\w*-]*\|)?([\w-]+)\s*(?:([~|^$*]?=)\s*(?:"([^"]*)"|'([^']*)'|([^\s\]]+)))?/.exec(selector.slice(index + 1, end))
         const name = match?.[1]
-        // Only an exact value match names a hook; prefix and substring operators keep the rule.
-        const value = match?.[2] ?? match?.[3] ?? match?.[4]
+        const operator = match?.[2]
+        const value = match?.[3] ?? match?.[4] ?? match?.[5]
         if (name && !allows(name)) return false
-        if (name && value !== undefined && !allows(`${name}=${value}`)) return false
+        if (name && operator && value !== undefined
+          && !(operator === '=' ? allows(`${name}=${value}`) : allowsPattern(name, operator, value))) return false
         index = end
       } else if (character === ':') {
         const start = selector[index + 1] === ':' ? index + 2 : index + 1
@@ -163,7 +172,20 @@ export function createStyleSelection(manifest: StyleManifest, components: readon
     if (hook.startsWith('opus-')) return !known(hook) || available(hook)
     return true
   }
-  const matches = createMatcher(allows)
+  // A partial match such as `[data-scope$="-calendar"]` needs one of the values it covers. The manifest lists every value
+  // that a styled pattern covers, so a pattern it knows no value for, or an operator it does not follow, keeps its rule.
+  const patterns = new Map<string, boolean>()
+  const allowsPattern = (name: string, operator: string, value: string) => {
+    if (!['^=', '$=', '*='].includes(operator)) return true
+    const key = name + operator + value
+    let result = patterns.get(key)
+    if (result === undefined) {
+      const covered = manifest.hooks.filter(hook => hook.startsWith(`${name}=`) && matchesOperator(operator, hook.slice(name.length + 1), value))
+      patterns.set(key, result = !covered.length || covered.some(hook => selected.has(hook)))
+    }
+    return result
+  }
+  const matches = createMatcher(allows, allowsPattern)
 
   return {
     allows,
