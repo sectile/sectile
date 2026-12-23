@@ -120,6 +120,7 @@ export const TabsRoot = defineComponent({
         readOnly: props.readonly,
         orientation: props.orientation,
         direction: direction.value,
+        clearOnEscape: false,
         policies: { selectionFollowsFocus: followsFocus() },
         ...(controlled ? { value: selected } : { defaultValue: selected }),
         defaultHighlightedValue: highlightedValue ?? items.value.find((id) => !disabledItems.value.has(id)) ?? null,

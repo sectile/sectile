@@ -340,3 +340,17 @@ test('Tabs keeps focus on a close button that stays when another tab is removed'
     assert.equal(focused(), 'close c')
   } finally { tabs.dispose() }
 })
+
+test('Tabs leaves Escape to its surroundings and keeps the selected tab', async () => {
+  const host = document.createElement('div'); document.body.append(host)
+  const app = createApp({ render: () => h(TabsRoot, { items: ['a', 'b'], defaultValue: 'a' }, {
+    default: () => h(TabsList, { label: 'Open' }, () => ['a', 'b'].map(value => h(TabsTrigger, { value }, () => value))),
+  }) })
+  app.mount(host); await drain()
+  const tab = host.querySelector('[role="tab"]')
+  const event = new browserWindow.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+  tab.dispatchEvent(event); await drain()
+  assert.equal(event.defaultPrevented, false)
+  assert.equal(tab.getAttribute('aria-selected'), 'true')
+  app.unmount(); host.remove()
+})
