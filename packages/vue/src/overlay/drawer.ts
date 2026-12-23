@@ -2,6 +2,7 @@ import { createDrawer, type DrawerConnection, type DrawerOptions, type DrawerSid
 import type { DefineSetupFnComponent, EmitsToProps, PublicProps, SlotsType, VNodeChild } from 'vue'
 export type { LayerCloseReason, PopupOpenChangeRequestDetails } from './popup.js'
 import type { PositionOptions } from '@sectile/dom/position'
+import { createInlinePresentation } from './inline-presentation.js'
 import {
   createPopupComponents,
   type PopupOpenChangeRequestHandler,
@@ -22,7 +23,7 @@ const parts = createPopupComponents({
   closeOnInteractOutside: true,
   directional: true,
   defaultSide: 'bottom',
-  inlinePresentation: true,
+  inlinePresentation: createInlinePresentation,
   create: (options: PopupFactoryOptions): DrawerConnection => createDrawer(options as DrawerOptions),
 })
 

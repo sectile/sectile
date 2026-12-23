@@ -134,6 +134,61 @@ test('[HYD-11] default-open overlay references are added after mount', async () 
   host.remove()
 })
 
+const drawers = await import('../.verification-dist/overlay/drawer.js')
+const popovers = await import('../.verification-dist/overlay/popover.js')
+const dialogs = await import('../.verification-dist/overlay/dialog.js')
+for (const [placement, name, parts] of [['free', 'Dialog', dialogs], ['edge', 'Drawer', drawers], ['anchored', 'Popover', popovers]]) {
+  const part = (suffix) => parts[`${name}${suffix}`]
+  test(`[HYD-11] a ${placement} overlay hydrates closed, open and portaled without replacing its elements`, async () => {
+    for (const defaultOpen of [false, true]) for (const portaled of [false, true]) {
+      const label = JSON.stringify({ defaultOpen, portaled })
+      const content = () => h(part('Content'), null, { default: () => [
+        h(part('Title'), null, { default: () => 'Title' }),
+        h(part('Description'), null, { default: () => 'Description' }),
+      ] })
+      const component = { render: () => h(part('Root'), { defaultOpen }, { default: () => [
+        h(part('Trigger'), null, { default: () => 'Open' }),
+        portaled ? h(part('Portal'), { to: '#overlay-target' }, { default: content }) : content(),
+      ] }) }
+      const context = {}
+      const html = await renderToString(createSSRApp(component), context)
+      const host = document.createElement('div'), target = document.createElement('div')
+      target.id = 'overlay-target'
+      host.innerHTML = html
+      target.innerHTML = context.teleports?.['#overlay-target'] ?? ''
+      document.body.append(host, target)
+      const surfaces = portaled ? target : host
+      const find = () => [host.querySelector('[data-part="trigger"]'), ...['content', 'title', 'description'].map((value) => surfaces.querySelector(`[data-part="${value}"]`))]
+      const rendered = find()
+      assert.ok(rendered.every((element) => element !== null), label)
+      assert.equal(rendered[1].dataset.placement, placement, label)
+      const warnings = []
+      // Vue reports what it had to replace through the console.
+      const error = console.error
+      console.error = (...values) => { warnings.push(values.join(' ')) }
+      const app = createSSRApp(component)
+      app.config.warnHandler = (message) => { warnings.push(message) }
+      try {
+        app.mount(host)
+        for (let index = 0; index < 4; index += 1) await nextTick()
+        const hydrated = find()
+        hydrated.forEach((element, index) => { assert.ok(element === rendered[index], `${label}: ${index} was replaced`) })
+        const [trigger, surface, title, description] = hydrated
+        assert.equal(surface.dataset.state, defaultOpen ? 'open' : 'closed', label)
+        assert.equal(trigger.getAttribute('aria-controls'), surface.id, label)
+        assert.equal(surface.getAttribute('aria-labelledby'), title.id, label)
+        assert.equal(surface.getAttribute('aria-describedby'), description.id, label)
+        assert.deepEqual(warnings, [], label)
+      } finally {
+        console.error = error
+        app.unmount()
+        host.remove()
+        target.remove()
+      }
+    }
+  })
+}
+
 test('[HYD-05] hidden form controls preserve SSR hydration and submission state', async () => {
   const component = {
     render: () => h('form', { id: 'pin-form' }, [

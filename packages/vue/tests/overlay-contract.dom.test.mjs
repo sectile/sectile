@@ -76,7 +76,31 @@ families.push({
   Root: trees.TreeSelectRoot, Trigger: trees.TreeSelectInput, Content: trees.TreeSelectContent,
   body: () => ['first', 'last'].map((value) => h(trees.TreeSelectItem, { value, 'data-probe': value }, { default: () => value })),
 })
-const dialogs = families.filter((family) => family.Portal !== undefined)
+const times = await import('../.verification-dist/temporal/time-picker.js')
+const dates = await import('../.verification-dist/temporal/date-picker.js')
+const tooltips = await import('../.verification-dist/overlay/tooltip.js')
+families.push({
+  scope: 'time-picker', placement: 'anchored', haspopup: 'dialog', props: {},
+  Root: times.TimePickerRoot, Trigger: times.TimePickerTrigger, Content: times.TimePickerContent,
+  Title: times.TimePickerTitle, Description: times.TimePickerDescription, Portal: times.TimePickerPortal,
+  body: () => h(times.TimePickerClose, null, { default: () => 'Close' }),
+  open: press, close: (view) => { view.part('close').click() }, closeReason: 'close-button',
+}, {
+  scope: 'date-picker', placement: 'anchored', haspopup: 'dialog', props: { label: 'Date', defaultValue: { year: 2026, month: 8, day: 22 } },
+  Root: dates.DatePickerRoot, Content: dates.DatePickerContent,
+  Trigger: { render() { return [h(dates.DatePickerInput), h(dates.DatePickerTrigger, null, this.$slots)] } },
+  body: () => h(dates.DatePickerGrid, null, { default: () => h('div', { role: 'row' }, h(dates.DatePickerCell, { value: { year: 2026, month: 8, day: 23 }, 'data-probe': 'first' }, { default: () => '23' })) }),
+  open: press, close: (view) => { view.probe('first').click() }, closeReason: 'select',
+}, {
+  // It describes its trigger, which therefore announces no popup.
+  scope: 'tooltip', placement: 'anchored', haspopup: null, describes: true, props: {},
+  Root: tooltips.TooltipRoot, Trigger: tooltips.TooltipTrigger, Content: tooltips.TooltipContent, Portal: tooltips.TooltipPortal,
+  body: () => 'Help',
+  open: (view) => { view.part('trigger').blur(); view.part('trigger').focus() },
+  close: (view) => { view.part('trigger').blur() }, closeReason: 'trigger',
+})
+// A tooltip holds nothing to focus or scroll.
+const dialogs = families.filter((family) => family.Portal !== undefined && !family.describes)
 
 async function settle() { for (let index = 0; index < 4; index += 1) await nextTick() }
 
@@ -159,7 +183,7 @@ for (const family of dialogs) {
 for (const family of families) {
   const { Root, Trigger, Content, Title, Description, props } = family
   const triggerOf = (view) => view.part(family.trigger ?? 'trigger')
-  const expanded = (view) => triggerOf(view).getAttribute('aria-expanded')
+  const expanded = (view) => family.describes ? String(triggerOf(view).dataset.state === 'open') : triggerOf(view).getAttribute('aria-expanded')
 
   test(`${family.scope}: a request precedes the update and afterClose, and can be refused`, async () => {
     for (const unmountOnExit of [false, true]) {
@@ -230,7 +254,8 @@ for (const family of families) {
     }))
     const trigger = triggerOf(view)
     assert.equal(trigger.getAttribute('aria-controls'), null, 'closed content is not mounted')
-    assert.equal(trigger.getAttribute('aria-expanded'), 'false')
+    assert.equal(expanded(view), 'false')
+    assert.equal(trigger.dataset.state, 'closed')
     assert.equal(trigger.getAttribute('aria-haspopup'), family.haspopup)
 
     open.value = true
@@ -238,7 +263,7 @@ for (const family of families) {
     const content = view.part('content')
     assert.equal(content.dataset.placement, family.placement)
     const list = family.list ? view.part(family.list) : undefined
-    assert.equal(trigger.getAttribute('aria-controls'), (list ?? content).id)
+    assert.equal(trigger.getAttribute(family.describes ? 'aria-describedby' : 'aria-controls'), (list ?? content).id)
     if (family.haspopup === 'menu') assert.equal(list.getAttribute('aria-labelledby'), trigger.id)
     else if (list !== undefined) assert.equal(list.getAttribute('aria-label'), props.label)
     if (Title !== undefined) {
@@ -256,6 +281,7 @@ for (const family of families) {
     await settle()
     assert.equal(view.part('content'), null)
     assert.equal(trigger.getAttribute('aria-controls'), null)
+    if (family.describes) assert.equal(trigger.getAttribute('aria-describedby'), null)
     view.dispose()
   })
 }

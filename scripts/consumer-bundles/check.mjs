@@ -126,6 +126,12 @@ export function validateGranularClosures(results) {
         `${result.bundler}:${result.id}: retained an edge placement or its gesture`,
       )
     }
+    if (result.id.startsWith('vue:') && result.id.endsWith(':named') && result.id !== 'vue:./drawer:named') {
+      assert.ok(
+        !result.modules.some((path) => path.endsWith('@sectile/vue/dist/overlay/inline-presentation.js')),
+        `${result.bundler}:${result.id}: retained the inline region only a drawer has`,
+      )
+    }
     if (result.id === 'dom:./placement:named') {
       assert.deepEqual(
         result.modules.filter((path) => /^@sectile\/dom\/dist\/overlay\/(?:surface-swipe|swipe-gesture)\.js$/u.test(path)),

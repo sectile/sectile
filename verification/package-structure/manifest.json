@@ -4820,6 +4820,10 @@
           "role": "overlay-menu",
           "kind": "owner"
         },
+        "src/overlay/inline-presentation.ts": {
+          "role": "overlay-popup",
+          "kind": "owner"
+        },
         "src/overlay/overlay-root.ts": {
           "role": "overlay-popup",
           "kind": "owner"

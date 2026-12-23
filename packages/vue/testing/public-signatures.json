@@ -411,7 +411,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "f75fae4f03441417ec9b02ee8036b59deabaa54446242221f7824376947f99f8",
+  "fingerprint": "cc511b6e73aaa151c4692e53f2875d6cf6950fa15c71271b616e9cf271cfac46",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -630,8 +630,12 @@
       "sha256": "00cb3dce54864a766b60558ff71864a6faf523c47bd7ee827e96e0c0d09341c8"
     },
     {
+      "path": "dist/overlay/inline-presentation.d.ts",
+      "sha256": "6a53cdfc9113fdab951ef9b1c6b3b915e714def14725f9c5b15e5c211a2fc33a"
+    },
+    {
       "path": "dist/overlay/overlay-root.d.ts",
-      "sha256": "6367f6090f57fceb7c72770f26e7bdd23047a84c30deaa2bbaae43d7810c857d"
+      "sha256": "c2ff6851c602e3058d29c5c2ce44f7e38342362d1083a35fff6f115614891301"
     },
     {
       "path": "dist/overlay/popover.d.ts",

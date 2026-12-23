@@ -33,6 +33,7 @@ import { provideHostActive, provideHostLayerParent, useHostActive, useHostDirect
 import { usePresence } from '../presence/presence.js'
 import { useControlledStateInvariant } from '../internal/controlled-state.js'
 import { providePortalMove } from '../internal/portal-move.js'
+import type { CreateInlinePresentation } from './inline-presentation.js'
 
 export interface PopupConnection {
   getActive(): boolean
@@ -113,7 +114,7 @@ export interface OverlayRootConfig {
   /** Painted until the first placement when the caller sets no `strategy`; the connection resolves its own. */
   readonly defaultStrategy?: PositionStrategy
   /** Retained closed content may project as an inline region (Drawer only). */
-  readonly inlinePresentation?: boolean
+  readonly inlinePresentation?: CreateInlinePresentation
   /** A resting pointer may also open the click popup (Popover only). */
   readonly hoverIntent?: boolean
   /** A List inside the Content carries the popup's role, and the trigger names that. */
@@ -181,7 +182,7 @@ export interface OverlayContext {
   readonly scope: string
   readonly active: Readonly<ShallowRef<boolean>>
   readonly open: ComputedRef<boolean>
-  readonly inline: ComputedRef<boolean>
+  readonly inline: Readonly<ShallowRef<boolean>>
   readonly presentation: Readonly<ShallowRef<DOMLayerPresentationSnapshot | undefined>>
   readonly replacing: Readonly<ShallowRef<boolean>>
   readonly inputMethod: Readonly<ShallowRef<PopupInputMethod>>
@@ -240,15 +241,6 @@ export interface OverlayRoot {
 export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProps, emit: OverlayRootEmit): OverlayRoot {
   const controlled = useControlledStateInvariant(`${config.scope}Root`, 'open', () => props.open)
   const localOpen = ref(controlled ? props.open as boolean : props.defaultOpen)
-  const requestedPlacement = (): 'overlay' | 'inline' => config.inlinePresentation && props.inline ? 'inline' : 'overlay'
-  const validatePlacement = (): void => {
-    if (requestedPlacement() === 'inline' && (props.open === true || props.defaultOpen === true || props.unmountOnExit)) {
-      throw new TypeError('Inline Drawer presentation requires closed, retained content.')
-    }
-  }
-  validatePlacement()
-  const placement = shallowRef(requestedPlacement())
-  const inline = computed(() => placement.value === 'inline')
   const trigger = shallowRef<HTMLElement>()
   const anchor = shallowRef<HTMLElement>()
   const arrow = shallowRef<HTMLElement>()
@@ -269,6 +261,14 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
   const active = shallowRef(availability.value)
   provideHostActive(active)
   const invocation = config.scope === 'dialog' || config.scope === 'drawer' || config.scope === 'alert-dialog' ? useHostPopup() : undefined
+  const presentation = shallowRef<DOMLayerPresentationSnapshot>()
+  const restoreFocusTarget = (): HTMLElement | undefined => props.restoreFocusTarget === undefined
+    ? invocation?.restoreFocusTarget : props.restoreFocusTarget ?? undefined
+  const region = config.inlinePresentation?.({
+    props, controlled, open: localOpen, active, trigger, content, presentation, restoreFocusTarget,
+    destroyed: () => destroyed, disconnect: () => { disconnect() }, scheduleConnect: () => { scheduleConnect() },
+  })
+  const inline = region?.inline ?? shallowRef(false)
   let reservation = invocation?.reservation
   if (reservation !== undefined && (!localOpen.value || inline.value)) throw new TypeError('A reserved popup binding requires an initially open overlay.')
   invocation?.attach(() => { requestClose() })
@@ -299,7 +299,6 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
     if (connection.value) connection.value.handleEvent('close', cause)
     else proposeOpen(false, cause)
   }
-  const presentation = shallowRef<DOMLayerPresentationSnapshot>()
   const inputMethod = shallowRef<PopupInputMethod>('programmatic')
   const layerHost = useHostLayer()
   const contentPresence = shallowRef<ShallowRef<boolean>>()
@@ -376,35 +375,6 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
   let reconnectPending = false
   /** Elements or options changed while inactive, so resuming needs a new connection. */
   let optionsChangedInactive = false
-  const restoreFocusTarget = (): HTMLElement | undefined => props.restoreFocusTarget === undefined
-    ? invocation?.restoreFocusTarget : props.restoreFocusTarget ?? undefined
-  let inlineReturn: { readonly panel: HTMLElement; readonly target: HTMLElement; armed: boolean } | undefined
-  const rememberInlineOrigin = (): void => {
-    const panel = content.value, focused = panel?.ownerDocument.activeElement
-    inlineReturn = active.value && props.restoreFocus && panel && focused instanceof HTMLElement && panel.contains(focused)
-      ? { panel, target: focused, armed: false } : undefined
-  }
-  watch(inline, async (next) => {
-    if (!next) return
-    const pending = inlineReturn; inlineReturn = undefined
-    if (!pending?.armed) return
-    await nextTick()
-    if (destroyed || !inline.value || localOpen.value || !active.value || !props.restoreFocus || content.value !== pending.panel) return
-    const panel = pending.panel, document = panel.ownerDocument
-    const focused = (panel.getRootNode() as Document | ShadowRoot).activeElement
-    if (focused && focused !== document.body && focused !== document.documentElement && !panel.contains(focused)) return
-    for (const target of [restoreFocusTarget(), trigger.value, pending.target]) {
-      if (!target || !panel.contains(target) || !target.isConnected || target.closest('[hidden],[inert],[aria-hidden="true"],:disabled')) continue
-      let visible = true
-      for (let node: HTMLElement | null = target; node; node = node.parentElement) {
-        const style = document.defaultView?.getComputedStyle(node)
-        if (style?.display === 'none' || style?.visibility === 'hidden' || style?.visibility === 'collapse' || style?.contentVisibility === 'hidden') { visible = false; break }
-      }
-      if (!visible) continue
-      target.focus({ preventScroll: true })
-      break
-    }
-  }, { flush: 'post' })
   const replacing = shallowRef(false)
   const connect = (preserveOpenLifecycle = false): void => {
     if (!availability.value) return
@@ -531,7 +501,7 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
   }
   const suspend = (): void => {
     if (destroyed) return
-    inlineReturn = undefined
+    region?.forget()
     const current = connection.value
     const exiting = presentation.value?.phase === 'exiting'
     try { current?.suspend() }
@@ -603,13 +573,8 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
     () => labelledBy.value,
     () => props.restoreFocus, () => props.trapFocus, () => props.interactOutsideExclusions, disabled, () => props.restoreFocusTarget,
   ], (_values, previousValues) => {
-    validatePlacement()
     // A simultaneous return to overlay precedes acceptance of its opening.
-    if (inline.value && requestedPlacement() === 'overlay') {
-      rememberInlineOrigin()
-      placement.value = 'overlay'
-      scheduleConnect()
-    }
+    region?.yield()
     const current = connection.value
     if (current?.syncDisabled) unwrap(current.syncDisabled(disabled.value))
     // Apply the current render's behavior before accepting its open/close transition.
@@ -651,37 +616,15 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
   watch([() => props.openDelay, () => props.closeDelay, () => props.group], () => { if (config.triggerMode === 'focus-hover') scheduleConnect() })
   if (config.hoverIntent) watch(() => props.hover, scheduleConnect)
   watch(localOpen, (next, previous) => {
-    if (inlineReturn) {
-      if (next) inlineReturn.armed = false
-      else if (previous && requestedPlacement() === 'inline') inlineReturn.armed = true
-      else inlineReturn = undefined
-    }
+    region?.follow(next, previous)
     if (next) inactiveClosePending = false
     if (!next && !active.value) inactiveClosePending = true
     if (!next && restoreAutoFocusOnClose) scheduleConnect()
   })
-  if (config.inlinePresentation) watch([
-    requestedPlacement, () => props.unmountOnExit, () => props.open, () => props.defaultOpen,
-    localOpen, () => presentation.value?.phase,
-  ], () => {
-    validatePlacement()
-    const requested = requestedPlacement()
-    if (requested === placement.value) return
-    // Controlled refusal and retained exit paint belong to the incumbent owner.
-    if (requested === 'inline' && (localOpen.value || presentation.value?.phase === 'active' || presentation.value?.phase === 'exiting')) return
-    if (requested === 'inline') disconnect()
-    else if (inline.value) rememberInlineOrigin()
-    placement.value = requested
-    if (requested === 'overlay') {
-      // A rejected inline opening may leave the controlled prop unchanged.
-      // The new overlay owner admits that current value, not a stale local copy.
-      if (controlled && props.open !== undefined) localOpen.value = props.open
-      scheduleConnect()
-    }
-  })
+  region?.start()
   onBeforeUnmount(() => {
     destroyed = true
-    inlineReturn = undefined
+    region?.forget()
     try { disconnect() }
     finally { invocation?.detach() }
   })
@@ -707,7 +650,7 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
     },
     slotProps: () => ({
       open: open.value, disabled: disabled.value, inputMethod: inputMethod.value, presentation: presentation.value,
-      ...(config.inlinePresentation ? { inline: inline.value } : {}),
+      ...(region === undefined ? {} : { inline: inline.value }),
     }),
   }
 }
@@ -766,7 +709,9 @@ export function overlayTriggerAttributes(
 ): Record<string, string | undefined> {
   return {
     ...(popup === undefined ? {} : {
-      'aria-haspopup': popup.haspopup, 'aria-expanded': String(open), 'aria-controls': popup.controls,
+      'aria-haspopup': popup.haspopup, 'aria-expanded': String(open),
+      // What the caller wrote stays in effect while nothing is mounted to name.
+      ...(popup.controls === undefined ? {} : { 'aria-controls': popup.controls }),
     }),
     'data-state': open ? 'open' : 'closed',
   }

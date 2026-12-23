@@ -9,7 +9,7 @@ import { stableIDElementToken } from '@sectile/dom/identity'
 import { createTextState, type TextState } from '@sectile/dom/text'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { anchoredPopupProps } from './internal/position-options.js'
-import { useOverlayContent, type OverlayContext, type OverlayRootEmit } from './overlay/overlay-root.js'
+import { overlayTriggerAttributes, useOverlayContent, type OverlayContext, type OverlayRootEmit } from './overlay/overlay-root.js'
 import { choicePopupEmits, type ChoicePopupOpenChangeRequestHandler, type ChoicePopupRootExpose, type ChoicePopupRootProps } from './overlay/popup-choice.js'
 import { listPopupOperations, useEditableChoicePopup, type EditableChoicePopup } from './overlay/popup-editable.js'
 import { useFormControlFlags, useNativeInputFormControl } from './form/control.js'
@@ -448,9 +448,10 @@ export const ComboboxEmpty = /* @__PURE__ */ (() => defineComponent({
 function inputAttributes(root: Context): Record<string, unknown> {
   const { label, controls, open } = root.overlay
   return {
-    role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': String(open.value),
+    role: 'combobox', 'aria-autocomplete': 'list',
+    // A combobox opens a listbox unless it says otherwise.
+    ...overlayTriggerAttributes(open.value, { haspopup: undefined, controls: controls.value }),
     ...(label.value === undefined ? {} : { 'aria-label': label.value }),
-    ...(controls.value === undefined ? {} : { 'aria-controls': controls.value }),
   }
 }
 
