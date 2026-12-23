@@ -1,20 +1,22 @@
 <template>
   <UISheet>
     <UISheetTrigger>긴 시트 열기</UISheetTrigger>
-    <UISheetOverlay />
-    <UISheetContent size="lg" class="scrolling-sheet">
-      <UISheetTitle>긴 본문</UISheetTitle>
-      <UISheetDescription>마지막 구간까지 스크롤해 보세요.</UISheetDescription>
-      <ol class="sheet-sections" role="list">
-        <li v-for="section in 4" :key="section">
-          구간 {{ section }}
-          <WireframePlaceholder block size="lg" />
-        </li>
-      </ol>
-      <template #actions>
-        <UISheetClose as-child><UIButton variant="outline">닫기</UIButton></UISheetClose>
-      </template>
-    </UISheetContent>
+    <UISheetPortal>
+      <UISheetOverlay />
+      <UISheetContent size="lg" class="scrolling-sheet">
+        <UISheetTitle>긴 본문</UISheetTitle>
+        <UISheetDescription>마지막 구간까지 스크롤해 보세요.</UISheetDescription>
+        <ol class="sheet-sections" role="list">
+          <li v-for="section in 4" :key="section">
+            구간 {{ section }}
+            <WireframePlaceholder block size="lg" />
+          </li>
+        </ol>
+        <template #actions>
+          <UISheetClose as-child><UIButton variant="outline">닫기</UIButton></UISheetClose>
+        </template>
+      </UISheetContent>
+    </UISheetPortal>
   </UISheet>
 </template>
 

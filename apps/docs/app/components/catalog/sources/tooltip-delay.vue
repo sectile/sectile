@@ -19,7 +19,9 @@ const { grouped = true } = defineProps<{ grouped?: boolean }>()
       <UITooltipTrigger as-child>
         <UIIconButton variant="outline" :icon="tool.icon" :label="tool.label" />
       </UITooltipTrigger>
-      <UITooltipContent>{{ tool.description }}</UITooltipContent>
+      <UITooltipPortal>
+        <UITooltipContent>{{ tool.description }}</UITooltipContent>
+      </UITooltipPortal>
     </UITooltip>
   </div>
 </template>

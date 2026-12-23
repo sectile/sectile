@@ -24,16 +24,18 @@ async function confirm() {
     <UIBadge :tone="reviewed ? 'success' : 'neutral'">{{ reviewed ? "검토 완료" : "검토 대기" }}</UIBadge>
     <UIAlertDialog :controller="dialog">
       <UIAlertDialogTrigger>{{ reviewed ? "검토 취소" : "검토 완료 처리" }}</UIAlertDialogTrigger>
-      <UIAlertDialogOverlay />
-      <UIAlertDialogContent>
-        <UIAlertDialogTitle>{{ reviewed ? "검토를 취소할까요?" : "검토를 완료할까요?" }}</UIAlertDialogTitle>
-        <UIAlertDialogDescription>{{ reviewed ? "이 항목을 검토 대기 상태로 되돌립니다." : "이 항목을 검토 완료 상태로 표시합니다." }}</UIAlertDialogDescription>
-        <template #footer-leading><span role="status">{{ dialog.pending.value ? '저장 중' : '' }}</span></template>
-        <template #actions>
-          <UIAlertDialogClose as-child><UIButton size="sm" variant="outline" :disabled="dialog.pending.value">취소</UIButton></UIAlertDialogClose>
-          <UIButton size="sm" :loading="dialog.pending.value" @click="confirm">{{ reviewed ? "취소 처리" : "완료 처리" }}</UIButton>
-        </template>
-      </UIAlertDialogContent>
+      <UIAlertDialogPortal>
+        <UIAlertDialogOverlay />
+        <UIAlertDialogContent>
+          <UIAlertDialogTitle>{{ reviewed ? "검토를 취소할까요?" : "검토를 완료할까요?" }}</UIAlertDialogTitle>
+          <UIAlertDialogDescription>{{ reviewed ? "이 항목을 검토 대기 상태로 되돌립니다." : "이 항목을 검토 완료 상태로 표시합니다." }}</UIAlertDialogDescription>
+          <template #footer-leading><span role="status">{{ dialog.pending.value ? '저장 중' : '' }}</span></template>
+          <template #actions>
+            <UIAlertDialogClose as-child><UIButton size="sm" variant="outline" :disabled="dialog.pending.value">취소</UIButton></UIAlertDialogClose>
+            <UIButton size="sm" :loading="dialog.pending.value" @click="confirm">{{ reviewed ? "취소 처리" : "완료 처리" }}</UIButton>
+          </template>
+        </UIAlertDialogContent>
+      </UIAlertDialogPortal>
     </UIAlertDialog>
   </div>
 </template>
