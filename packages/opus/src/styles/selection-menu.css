@@ -245,8 +245,8 @@
   color: var(--opus-color-danger);
 }
 
-:is(.opus-menu-item__chevron, [data-part="item-chevron"]):dir(rtl) > svg {
-  scale: -1 1;
+:is(.opus-menu-item__chevron, [data-part="item-chevron"]) > svg {
+  scale: var(--opus-direction) 1;
 }
 
 :where([data-scope="menu"], [data-scope="menubar"])[data-part="separator"] {
@@ -656,9 +656,7 @@
     flex-direction: column;
     min-inline-size: auto;
     min-block-size: 0;
-    box-shadow: inset -1px 0 0 var(--opus-color-divider);
-
-    &:dir(rtl) { box-shadow: inset 1px 0 0 var(--opus-color-divider); }
+    box-shadow: inset calc(-1px * var(--opus-direction)) 0 0 var(--opus-color-divider);
 
     @media (forced-colors: active) {
       border-block-end: 0;
@@ -738,8 +736,7 @@
 }
 
 /* The soft tray has no rule beside it, in either axis, so it comes after the vertical bar's own rule. */
-.opus-tabs__bar[data-variant="soft"][data-orientation] .opus-tabs__strip,
-.opus-tabs__bar[data-variant="soft"][data-orientation] .opus-tabs__strip:dir(rtl) { box-shadow: none; }
+.opus-tabs__bar[data-variant="soft"][data-orientation] .opus-tabs__strip { box-shadow: none; }
 
 /* Scroll buttons sit at the strip edges, over the faded part, and keep the strip scrollable. */
 .opus-tabs__strip { position: relative; }
@@ -776,9 +773,8 @@
     position: relative;
     inline-size: 0.875rem;
     block-size: 0.875rem;
+    scale: var(--opus-direction) 1;
   }
-
-  &:dir(rtl) > svg { scale: -1 1; }
 
   &:focus-visible {
     outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);

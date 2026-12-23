@@ -168,7 +168,7 @@ function openFromInput(event: MouseEvent) {
 
   if (event.detail > 0 && input.parentElement?.classList.contains('opus-tree-select-field')) {
     const { left, right, height } = input.getBoundingClientRect()
-    const distanceFromEnd = input.matches(':dir(rtl)') ? event.clientX - left : right - event.clientX
+    const distanceFromEnd = getComputedStyle(input).direction === 'rtl' ? event.clientX - left : right - event.clientX
     if (distanceFromEnd < height) tree.value?.requestClose('trigger')
   }
 }

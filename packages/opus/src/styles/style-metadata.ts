@@ -166,3 +166,7 @@ export function styleTokenCss() {
     + `@media (prefers-color-scheme: dark) {\n${block(':root:where(:not([data-opus-color-scheme="light"])), [data-opus-color-scheme="system"]', [...dark, 'color-scheme: dark'])}}\n`
     + block('[data-opus-color-scheme="dark"]', [...dark, 'color-scheme: dark'])
 }
+    // Direction inherits from the nearest `dir`. Styles read it here rather than from `:dir()`, which a build for browsers
+    // without it, an application's own included, replaces with a list of languages that ignores the attribute.
+    + block(':root, [dir="ltr"]', ['--opus-direction: 1', '--opus-reading-start: left'])
+    + block('[dir="rtl"]', ['--opus-direction: -1', '--opus-reading-start: right'])

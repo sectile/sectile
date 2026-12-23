@@ -623,8 +623,8 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, {
   margin-inline-start: auto;
 }
 
-.opus-lightbox__direction:dir(rtl) {
-  scale: -1 1;
+.opus-lightbox__direction {
+  scale: var(--opus-direction) 1;
 }
 
 .opus-lightbox__figure {

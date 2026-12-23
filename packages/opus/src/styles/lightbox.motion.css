@@ -63,14 +63,12 @@
     }
   }
 
-  .opus-lightbox__visual[data-opus-lightbox-transition="next"],
-  .opus-lightbox__visual:dir(rtl)[data-opus-lightbox-transition="previous"] {
-    --opus-lightbox-slide-direction: 1;
+  .opus-lightbox__visual[data-opus-lightbox-transition="next"] {
+    --opus-lightbox-slide-direction: var(--opus-direction);
   }
 
-  .opus-lightbox__visual[data-opus-lightbox-transition="previous"],
-  .opus-lightbox__visual:dir(rtl)[data-opus-lightbox-transition="next"] {
-    --opus-lightbox-slide-direction: -1;
+  .opus-lightbox__visual[data-opus-lightbox-transition="previous"] {
+    --opus-lightbox-slide-direction: calc(-1 * var(--opus-direction));
   }
 
   @keyframes opus-lightbox-out {

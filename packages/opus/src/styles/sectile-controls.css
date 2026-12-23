@@ -166,12 +166,8 @@
     inline-size: 0;
   }
 
-  :where([data-scope="meter-group"][data-part="segment"]):dir(rtl) {
-    --opus-meter-group-separator-offset: -1px;
-  }
-
   :where([data-scope="meter-group"][data-part="segment"]:not([data-percentage="0"]) ~ [data-part="segment"]:not([data-percentage="0"])) {
-    box-shadow: inset var(--opus-meter-group-separator-offset, 1px) 0 var(--opus-color-surface);
+    box-shadow: inset calc(1px * var(--opus-direction)) 0 var(--opus-color-surface);
   }
 
   :where([data-scope="meter-group"]):is([data-part="segment"], [data-part="item"]):where(:nth-child(3n + 2)) {

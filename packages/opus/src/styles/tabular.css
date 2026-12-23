@@ -11,8 +11,6 @@
     --opus-tabular-line-strong: var(--opus-color-border);
     --opus-tabular-header: var(--opus-color-surface-readonly);
     --opus-tabular-pin-shadow-color: color-mix(in srgb, var(--opus-color-text) 14%, transparent);
-    /* Mirrors horizontal shadow offsets in right-to-left layout. */
-    --opus-tabular-direction: 1;
     /* The lines between cells; `data-opus-tabular-lines` redraws them. */
     --opus-tabular-row-line: 1px solid var(--opus-tabular-line);
     --opus-tabular-column-line: none;
@@ -43,10 +41,6 @@
   :where([data-scope="data-grid"], [data-scope="data-tree-grid"]):where([data-part="root"]) {
     overflow-x: auto;
     overscroll-behavior-inline: contain;
-  }
-
-  :where([data-part="root"]:dir(rtl)) {
-    --opus-tabular-direction: -1;
   }
 
   /* One rule states wrapping for a root, a column header or a cell; the nearest one wins. */
@@ -180,11 +174,11 @@
 
   /* The shadow shows only on a side that has scrolled content behind it. */
   :where([data-part="root"][data-scrolled-start]) :where([data-pin-edge="start"]) {
-    box-shadow: calc(var(--opus-tabular-direction) * 6px) 0 8px -6px var(--opus-tabular-pin-shadow-color);
+    box-shadow: calc(var(--opus-direction) * 6px) 0 8px -6px var(--opus-tabular-pin-shadow-color);
   }
 
   :where([data-part="root"][data-scrolled-end]) :where([data-pin-edge="end"]) {
-    box-shadow: calc(var(--opus-tabular-direction) * -6px) 0 8px -6px var(--opus-tabular-pin-shadow-color);
+    box-shadow: calc(var(--opus-direction) * -6px) 0 8px -6px var(--opus-tabular-pin-shadow-color);
   }
 
   :where([data-opus-tabular-numeric]) {
@@ -1033,12 +1027,7 @@
     [data-scope="data-tree-grid"][data-part="row"] > [data-part="cell"][data-opus-tree-column]):where(:not(:has(> [data-part="disclosure"], > [data-part="row-disclosure"])))::before {
     block-size: 1lh;
     color: var(--opus-color-text-muted);
-    background: var(--opus-tree-leaf-marker) right var(--opus-space-xs) center / var(--opus-tabular-action-size) 100% no-repeat;
-  }
-
-  :where([data-scope="tree-grid"][data-part="row"] > [data-part="cell"]:first-child,
-    [data-scope="data-tree-grid"][data-part="row"] > [data-part="cell"][data-opus-tree-column]):where(:dir(rtl))::before {
-    background-position: left var(--opus-space-xs) center;
+    background: var(--opus-tree-leaf-marker) calc(50% + (50% - var(--opus-space-xs)) * var(--opus-direction)) center / var(--opus-tabular-action-size) 100% no-repeat;
   }
 
   :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"], [data-scope="tree-grid"])
@@ -1072,7 +1061,7 @@
   :where([data-scope="tree-grid"][data-part="disclosure"][data-state="open"],
     [data-scope="data-tree-grid"][data-part="row-disclosure"][aria-expanded="true"],
     [data-part="detail-disclosure"][aria-expanded="true"]) > :where(svg) {
-    rotate: 90deg;
+    rotate: calc(90deg * var(--opus-direction));
   }
 
   :where([data-scope="tree-grid"][data-part="disclosure"],
@@ -1080,6 +1069,8 @@
     [data-part="detail-disclosure"]) > :where(svg) {
     transition: rotate var(--opus-motion-fast) var(--opus-ease-out);
   }
+    /* A closed branch points along the reading order and an open one down, in either direction. */
+    scale: var(--opus-direction) 1;
 
   /* The group-by toggle reads as pressed while its column groups the rows. */
   :where([data-part="group-trigger"][aria-pressed="true"]) {

@@ -289,13 +289,14 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
 .opus-dashboard-nav-item__chevron,
 .opus-dashboard-nav-item__expander :deep(svg),
 .opus-dashboard-nav-item__toggle :deep(svg) {
+  scale: var(--opus-direction) 1;
   transition: rotate var(--opus-motion-fast) var(--opus-ease-out);
 }
 
 .opus-dashboard-nav-item__action[aria-expanded="true"] .opus-dashboard-nav-item__chevron,
 .opus-dashboard-nav-item__expander[aria-expanded="true"] :deep(svg),
 .opus-dashboard-nav-item__toggle[aria-expanded="true"] :deep(svg) {
-  rotate: 90deg;
+  rotate: calc(90deg * var(--opus-direction));
 }
 
 @container opus-dashboard (inline-size > 42rem) {

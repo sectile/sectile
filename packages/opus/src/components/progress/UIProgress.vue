@@ -51,18 +51,13 @@ defineSlots<{ value?(state: ProgressRootSlotProps): unknown }>()
  * The sweep runs from one side of the track to the other, measured from that centered position.
  */
 .opus-progress__fill[data-status="indeterminate"] {
-  --opus-progress-from: -200%;
-  --opus-progress-to: 200%;
+  --opus-progress-from: calc(-200% * var(--opus-direction));
+  --opus-progress-to: calc(200% * var(--opus-direction));
 
   inline-size: 33.333%;
   margin-inline: auto;
   /* 1.4s at the default 220ms standard motion. */
   animation: opus-progress-sweep calc(var(--opus-motion-standard) * 1400 / 220) var(--opus-ease-out) infinite;
-}
-
-.opus-progress__fill[data-status="indeterminate"]:dir(rtl) {
-  --opus-progress-from: 200%;
-  --opus-progress-to: -200%;
 }
 
 @keyframes opus-progress-sweep {

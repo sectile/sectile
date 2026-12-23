@@ -37,7 +37,11 @@
   }
 
   /* Email addresses, web addresses and phone numbers read left to right; in a right-to-left page they start at its start edge. */
-  :where(:dir(rtl)) > input[dir="ltr"].opus-input__control {
-    text-align: end;
+  .opus-input {
+    --opus-input-start: var(--opus-reading-start);
+  }
+
+  input[dir="ltr"].opus-input__control {
+    text-align: var(--opus-input-start, start);
   }
 }

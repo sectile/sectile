@@ -195,6 +195,11 @@
     gap: var(--opus-space-xs);
   }
 
+  /* A plot keeps its axes left to right in any text direction, so its pan controls do too. */
+  :where(.opus-chart-view-toolbar__axes) { direction: ltr; }
+
+  :where(.opus-chart-view-toolbar [data-opus-directional]) { scale: none; }
+
   :where(.opus-chart-view-toolbar) {
     --opus-chart-view-button-size: 1.75rem;
   }

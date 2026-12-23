@@ -178,17 +178,14 @@ const feedback = computed<OverlayFeedbackState | undefined>(() => {
 .opus-overlay-feedback-stack {
   position: fixed;
   inset-block-end: max(var(--opus-space-md), env(safe-area-inset-bottom));
-  inset-inline-end: max(var(--opus-space-md), env(safe-area-inset-right));
+  /* The safe area of the side the end falls on: the other one is negative. */
+  inset-inline-end: max(var(--opus-space-md), env(safe-area-inset-right) * var(--opus-direction), env(safe-area-inset-left) * -1 * var(--opus-direction));
   z-index: calc(var(--opus-layer-floating) + 4);
   display: grid;
   justify-items: end;
   gap: var(--opus-space-xs);
   max-inline-size: calc(100% - 2 * var(--opus-space-md));
   pointer-events: none;
-}
-
-.opus-overlay-feedback-stack:dir(rtl) {
-  inset-inline-end: max(var(--opus-space-md), env(safe-area-inset-left));
 }
 
 .opus-overlay-feedback-stack[data-nested] {

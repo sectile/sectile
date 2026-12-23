@@ -415,8 +415,9 @@
   --opus-toast-padding: calc(var(--opus-space-xs) + var(--opus-space-2xs));
   --opus-toast-edge-left: max(var(--opus-toast-inline-offset, var(--opus-space-md)), env(safe-area-inset-left));
   --opus-toast-edge-right: max(var(--opus-toast-inline-offset, var(--opus-space-md)), env(safe-area-inset-right));
-  --opus-toast-edge-start: var(--opus-toast-edge-left);
-  --opus-toast-edge-end: var(--opus-toast-edge-right);
+  /* Of the two physical edges, the one on the wrong side is negative. */
+  --opus-toast-edge-start: max(var(--opus-toast-edge-left) * var(--opus-direction), var(--opus-toast-edge-right) * -1 * var(--opus-direction));
+  --opus-toast-edge-end: max(var(--opus-toast-edge-right) * var(--opus-direction), var(--opus-toast-edge-left) * -1 * var(--opus-direction));
   --opus-toast-stack-flow: -1;
   --opus-toast-stack-origin: bottom;
 
@@ -429,11 +430,6 @@
   margin: 0;
   padding: 0;
   list-style: none;
-
-  &:dir(rtl) {
-    --opus-toast-edge-start: var(--opus-toast-edge-right);
-    --opus-toast-edge-end: var(--opus-toast-edge-left);
-  }
 
   &[data-position^="top-"] {
     --opus-toast-stack-flow: 1;

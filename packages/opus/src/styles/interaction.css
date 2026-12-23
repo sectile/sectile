@@ -25,6 +25,11 @@
   }
 }
 
+/* The default glyphs that point along the reading order; one an application supplies is already drawn for its text. */
+@layer opus.base {
+  :where([data-opus-directional]) { scale: var(--opus-direction) 1; }
+}
+
 /* Generic feedback applies to unselected parts without a component-owned press surface. */
 :where(
   button[data-scope][data-part]:not(.opus-button, .opus-popup-trigger, .opus-select-trigger, .opus-choice,
@@ -121,12 +126,8 @@
   border: 1px solid var(--opus-color-accent);
   border-radius: var(--opus-inset-radius);
   background: var(--opus-color-surface);
-  transform: translate(-50%, -50%);
+  transform: translate(calc(-50% * var(--opus-direction)), -50%);
   touch-action: none;
-
-  &:dir(rtl) {
-    transform: translate(50%, -50%);
-  }
 
   &:focus-visible {
     z-index: 3;

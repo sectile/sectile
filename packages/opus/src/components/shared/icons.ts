@@ -46,6 +46,11 @@ export function defineIcon(name: IconName, fallback: Component): FunctionalCompo
   return Icon
 }
 
+/** A default glyph that points along the reading order, so it mirrors in right-to-left text; a replacement does not. */
+function directional(Glyph: Component): FunctionalComponent {
+  return props => h(Glyph, { ...props, 'data-opus-directional': '' })
+}
+
 export const CloseIcon = /* @__PURE__ */ defineIcon('close', X)
 export const ClearIcon = /* @__PURE__ */ defineIcon('clear', X)
 export const RemoveIcon = /* @__PURE__ */ defineIcon('remove', X)
@@ -55,10 +60,10 @@ export const SelectedIcon = /* @__PURE__ */ defineIcon('selected', Check)
 export const CheckedIcon = /* @__PURE__ */ defineIcon('checked', Check)
 export const CopiedIcon = /* @__PURE__ */ defineIcon('copied', Check)
 export const IndeterminateIcon = /* @__PURE__ */ defineIcon('indeterminate', Minus)
-export const PreviousIcon = /* @__PURE__ */ defineIcon('previous', ChevronLeft)
-export const NextIcon = /* @__PURE__ */ defineIcon('next', ChevronRight)
-export const FirstIcon = /* @__PURE__ */ defineIcon('first', ChevronsLeft)
-export const LastIcon = /* @__PURE__ */ defineIcon('last', ChevronsRight)
+export const PreviousIcon = /* @__PURE__ */ defineIcon('previous', directional(ChevronLeft))
+export const NextIcon = /* @__PURE__ */ defineIcon('next', directional(ChevronRight))
+export const FirstIcon = /* @__PURE__ */ defineIcon('first', directional(ChevronsLeft))
+export const LastIcon = /* @__PURE__ */ defineIcon('last', directional(ChevronsRight))
 export const UpIcon = /* @__PURE__ */ defineIcon('up', ChevronUp)
 export const DownIcon = /* @__PURE__ */ defineIcon('down', ChevronDown)
 export const OpenIcon = /* @__PURE__ */ defineIcon('open', ChevronDown)
@@ -97,8 +102,8 @@ export const StarIcon = /* @__PURE__ */ defineIcon('star', Star)
 export const BlockedIcon = /* @__PURE__ */ defineIcon('blocked', Ban)
 export const ColumnsIcon = /* @__PURE__ */ defineIcon('columns', Columns3)
 export const WrapLinesIcon = /* @__PURE__ */ defineIcon('wrapLines', TextWrap)
-export const SidebarCollapseIcon = /* @__PURE__ */ defineIcon('sidebarCollapse', PanelLeftClose)
-export const SidebarExpandIcon = /* @__PURE__ */ defineIcon('sidebarExpand', PanelLeftOpen)
+export const SidebarCollapseIcon = /* @__PURE__ */ defineIcon('sidebarCollapse', directional(PanelLeftClose))
+export const SidebarExpandIcon = /* @__PURE__ */ defineIcon('sidebarExpand', directional(PanelLeftOpen))
 export const MoveIcon = /* @__PURE__ */ defineIcon('move', Move)
 export const MoveUpIcon = /* @__PURE__ */ defineIcon('moveUp', ArrowUp)
 export const MoveDownIcon = /* @__PURE__ */ defineIcon('moveDown', ArrowDown)

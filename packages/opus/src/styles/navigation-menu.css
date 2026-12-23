@@ -80,8 +80,8 @@
       rotate: 180deg;
     }
 
-    &[data-part="item"]:dir(rtl) > [data-opus-navigation-chevron="right"] {
-      scale: -1 1;
+    &[data-part="item"] > [data-opus-navigation-chevron="right"] {
+      scale: var(--opus-direction) 1;
     }
 
     &[data-part="item"] small {

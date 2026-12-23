@@ -334,6 +334,14 @@
   inset-block-start: var(--sectile-color-area-y, 0%);
   inset-inline-start: var(--sectile-color-area-x, 0%);
   inline-size: var(--opus-space-md);
+/*
+ * A color field is a picture: its left edge stays the unsaturated one in right-to-left text too, where the pointer
+ * reads it. The hue and alpha tracks keep the same direction, so their thumbs agree with their gradients.
+ */
+:where([data-scope="color-picker"]):is([data-part="area"], [data-part="hue-slider"], [data-part="alpha-slider"]) {
+  direction: ltr;
+}
+
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   border: 2px solid white;
@@ -456,6 +464,13 @@
 
 :where([data-scope="color-picker"]:is([data-part="hue-slider"], [data-part="alpha-slider"])) {
   appearance: none;
+/* A color value reads left to right and starts at the start edge of the text around it. */
+:where([data-scope="color-picker"]):is([data-part="text-input"], [data-part="value-text"]) {
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: var(--opus-reading-start);
+}
+
   box-sizing: border-box;
   inline-size: 100%;
   block-size: 1.25rem;

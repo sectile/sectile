@@ -170,10 +170,8 @@ const sheetStyle = computed(() => {
 
 .opus-canvas-viewport__rail--vertical {
   grid-area: 2 / 1;
-  box-shadow: inset -1px 0 var(--opus-color-divider);
+  box-shadow: inset calc(-1px * var(--opus-direction)) 0 var(--opus-color-divider);
 }
-
-.opus-canvas-viewport__rail--vertical:dir(rtl) { box-shadow: inset 1px 0 var(--opus-color-divider); }
 
 .opus-canvas-viewport__axis { position: absolute; }
 

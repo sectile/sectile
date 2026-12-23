@@ -98,11 +98,13 @@
 
 :where([data-scope="tree-view"], [data-scope="checkbox-tree"], [data-scope="tree-select"])[data-part="disclosure"] > svg {
   flex: none;
+  /* A closed branch points along the reading order and an open one down, in either direction. */
+  scale: var(--opus-direction) 1;
   transition: rotate var(--opus-motion-fast) var(--opus-ease-out);
 }
 
 :where([data-scope="tree-view"], [data-scope="checkbox-tree"], [data-scope="tree-select"])[data-part="disclosure"][data-state="open"] > svg {
-  rotate: 90deg;
+  rotate: calc(90deg * var(--opus-direction));
 }
 
 :where([data-scope="tree-view"], [data-scope="checkbox-tree"], [data-scope="tree-select"])[data-part="group"] {
