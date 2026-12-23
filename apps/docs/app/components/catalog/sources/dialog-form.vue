@@ -3,20 +3,14 @@ const defaultTasks = () => ['보류 주문 확인']
 </script>
 
 <script setup lang="ts">
-import { defineFormHandlers } from '@sectile/opus'
-import { ref, useId, useTemplateRef, watch } from 'vue'
+import { defineFormHandlers, useOverlay } from '@sectile/opus'
+import { useId } from 'vue'
 
 const tasks = defineModel<ReturnType<typeof defaultTasks>>('tasks', { default: defaultTasks })
 
-const open = ref(false)
+const dialog = useOverlay()
 
 const formId = useId()
-
-const taskForm = useTemplateRef('taskForm')
-
-watch(open, visible => {
-  if (visible) taskForm.value?.root?.reset()
-})
 
 function validate(value: Record<string, unknown>) {
   const title = String(value.title ?? '').trim()
@@ -28,7 +22,7 @@ function validate(value: Record<string, unknown>) {
 const { bindings: form } = defineFormHandlers({
   submit({ values }) {
     tasks.value = [...tasks.value, String(values.title).trim()]
-    open.value = false
+    void dialog.close()
   },
 })
 </script>
@@ -37,14 +31,14 @@ const { bindings: form } = defineFormHandlers({
   <div class="example-surface--dialog">
     <div class="example-surface__row">
       <strong>11월 정산 검토 작업</strong>
-      <UIDialog v-model:open="open">
+      <UIDialog v-slot="{ ready }" :controller="dialog">
         <UIDialogTrigger as-child><UIButton variant="outline">작업 추가</UIButton></UIDialogTrigger>
         <UIDialogPortal>
           <UIDialogOverlay />
           <UIDialogContent>
             <UIDialogTitle>검토 작업 추가</UIDialogTitle>
             <UIDialogDescription>11월 정산을 마감하기 전에 확인할 일을 추가합니다.</UIDialogDescription>
-            <UIForm v-bind="form" ref="taskForm" :id="formId" :validate="validate">
+            <UIForm v-if="ready" v-bind="form" :id="formId" :validate="validate">
               <UIFormField label="작업 이름" name="title">
                 <UITextField placeholder="예: 부분 환불 금액 대조" />
               </UIFormField>

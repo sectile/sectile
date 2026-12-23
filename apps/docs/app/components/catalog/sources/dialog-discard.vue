@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { defineComponentHandlers, type TextFieldExpose } from '@sectile/opus'
+import { defineComponentHandlers, useOverlay, type TextFieldExpose } from '@sectile/opus'
 import { ref, useTemplateRef } from 'vue'
 
-const open = ref(false)
+const dialog = useOverlay()
 
-const confirmDiscard = ref(false)
+const confirmation = useOverlay()
 
 const saved = defineModel<string>('saved', { default: '주문 OR-1142의 부분 환불 금액을 확인했습니다.' })
 
@@ -12,43 +12,33 @@ const draft = ref(saved.value)
 
 const memo = useTemplateRef<TextFieldExpose>('memo')
 
-let discarding = false
-
 const dialogHandlers = defineComponentHandlers('Dialog', {
   openChangeRequest(details) {
     if (details.open) draft.value = saved.value
     else if (draft.value !== saved.value) {
       details.cancel()
-      confirmDiscard.value = true
+      void confirmation.requestOpen()
     }
   },
 })
 
-const confirmationHandlers = defineComponentHandlers('AlertDialog', {
-  'afterClose'() {
-    if (!discarding) return
-    discarding = false
-    open.value = false
-  },
-})
-
 const discardHandlers = defineComponentHandlers('Button', {
-  click() {
-    discarding = true
-    confirmDiscard.value = false
+  async click() {
+    await confirmation.close()
+    void dialog.close()
   },
 })
 
 const saveHandlers = defineComponentHandlers('Button', {
   click() {
     saved.value = draft.value
-    open.value = false
+    void dialog.close()
   },
 })
 </script>
 
 <template>
-  <UIDialog v-model:open="open" v-bind="dialogHandlers">
+  <UIDialog :controller="dialog" v-bind="dialogHandlers">
     <UIDialogTrigger as-child><UIButton variant="outline">메모 편집</UIButton></UIDialogTrigger>
     <UIDialogPortal>
       <UIDialogOverlay />
@@ -62,7 +52,7 @@ const saveHandlers = defineComponentHandlers('Button', {
         <template #actions>
           <UIButton :disabled="draft === saved" v-bind="saveHandlers">저장</UIButton>
         </template>
-        <UIAlertDialog v-model:open="confirmDiscard" :restore-focus-target="memo?.element" v-bind="confirmationHandlers">
+        <UIAlertDialog :controller="confirmation" :restore-focus-target="memo?.element">
           <UIAlertDialogPortal>
             <UIAlertDialogOverlay />
             <UIAlertDialogContent>

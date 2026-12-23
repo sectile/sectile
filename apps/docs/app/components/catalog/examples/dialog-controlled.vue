@@ -1,23 +1,16 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from '@sectile/opus'
-import { ref, shallowRef } from 'vue'
+import { useOverlay } from '@sectile/opus'
 
-const open = ref(false)
-const trigger = shallowRef<HTMLElement | null>(null)
-const openHandlers = defineComponentHandlers('Button', {
-  click(event) {
-    trigger.value = event.currentTarget instanceof HTMLElement ? event.currentTarget : null
-    open.value = true
-  },
-})
+const dialog = useOverlay()
+const open = dialog.bind(() => undefined)
 </script>
 
 <template>
   <div class="dialog-triggers">
-    <UIButton variant="outline" aria-haspopup="dialog" v-bind="openHandlers">첫 번째 버튼으로 열기</UIButton>
-    <UIButton variant="outline" aria-haspopup="dialog" v-bind="openHandlers">두 번째 버튼으로 열기</UIButton>
+    <UIButton variant="outline" aria-haspopup="dialog" :action="open">첫 번째 버튼으로 열기</UIButton>
+    <UIButton variant="outline" aria-haspopup="dialog" :action="open">두 번째 버튼으로 열기</UIButton>
   </div>
-  <UIDialog v-model:open="open" :restore-focus-target="trigger">
+  <UIDialog :controller="dialog">
     <UIDialogPortal>
       <UIDialogOverlay />
       <UIDialogContent>

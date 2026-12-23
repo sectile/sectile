@@ -73,12 +73,12 @@ const reportResult = computed(() => {
 
     <section aria-labelledby="built-in-events">
       <h2 id="built-in-events" data-internal-heading tabindex="-1">내장 컴포넌트에 이벤트 연결하기</h2>
-      <InternalStateFlow id="dialog-events" title="열림 갱신과 닫기 완료 처리하기"
+      <InternalStateFlow id="dialog-events" title="열기와 닫기 요청, 닫기 완료 처리하기"
         description="대화상자를 열고 `Esc`를 누르거나 바깥을 누르면, 닫기 요청에서 전환 완료까지 발생한 이벤트를 볼 수 있습니다."
         :source="dialogSource" :flow="dialogEventFlow" v-slot="{ record }">
         <DialogEventsExample @trace="record" />
       </InternalStateFlow>
-      <p><code>defineComponentHandlers()</code>에 공개 이름 <code>"Dialog"</code>와 <code>"update:open"</code> 같은 이벤트 이름을 전달하고, 반환 객체를 <code>v-bind</code>로 연결합니다. <UIAnchor to="/api/define-component-handlers">핸들러 API</UIAnchor></p>
+      <p><code>defineComponentHandlers()</code>에 공개 이름 <code>"Dialog"</code>와 <code>"openChangeRequest"</code> 같은 이벤트 이름을 전달하고, 반환 객체를 <code>v-bind</code>로 연결합니다. <UIAnchor to="/api/define-component-handlers">핸들러 API</UIAnchor></p>
     </section>
 
     <section aria-labelledby="local-events">

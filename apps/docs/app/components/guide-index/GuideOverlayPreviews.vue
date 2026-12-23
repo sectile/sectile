@@ -43,14 +43,14 @@ const menuLabels: Readonly<Partial<Record<string, string>>> = {
 
 <template>
   <div v-if="slug === 'dialog' || slug === 'alert-dialog' || slug === 'confirm-provider'" class="guide-overlay">
-    <UIDialog v-if="slug === 'dialog'" open :modal="false">
+    <UIDialog v-if="slug === 'dialog'" default-open :modal="false">
       <UIDialogContent class="guide-overlay__panel">
         <UIDialogTitle>대화상자</UIDialogTitle>
         <UIDialogDescription>대화상자가 열려 있는 동안 배경 화면은 조작할 수 없습니다.</UIDialogDescription>
         <WireframePlaceholder class="guide-overlay__body" block size="sm" />
       </UIDialogContent>
     </UIDialog>
-    <UIAlertDialog v-else-if="slug === 'alert-dialog'" open>
+    <UIAlertDialog v-else-if="slug === 'alert-dialog'" default-open>
       <UIAlertDialogContent class="guide-overlay__panel">
         <UIAlertDialogTitle>횟수를 늘릴까요?</UIAlertDialogTitle>
         <UIAlertDialogDescription>확인하면 횟수가 1 늘어납니다.</UIAlertDialogDescription>
@@ -60,7 +60,7 @@ const menuLabels: Readonly<Partial<Record<string, string>>> = {
         </template>
       </UIAlertDialogContent>
     </UIAlertDialog>
-    <UIAlertDialog v-else open>
+    <UIAlertDialog v-else default-open>
       <UIAlertDialogContent class="guide-overlay__panel">
         <UIAlertDialogTitle>임시 저장 글을 삭제할까요?</UIAlertDialogTitle>
         <UIAlertDialogDescription>"봄맞이 제주 동쪽 여행 코스" 글이 임시 저장 목록에서 사라집니다.</UIAlertDialogDescription>
@@ -76,7 +76,7 @@ const menuLabels: Readonly<Partial<Record<string, string>>> = {
       <WireframePlaceholder />
       <WireframePlaceholder class="guide-overlay-background__short" />
     </div>
-    <UIDrawer v-if="slug === 'drawer'" open side="right">
+    <UIDrawer v-if="slug === 'drawer'" default-open side="right">
       <UIDrawerContent class="guide-overlay__panel">
         <UIDrawerTitle>오른쪽 드로어</UIDrawerTitle>
         <UIDrawerDescription>본문과 하단 동작을 함께 배치할 수 있습니다.</UIDrawerDescription>
@@ -85,7 +85,7 @@ const menuLabels: Readonly<Partial<Record<string, string>>> = {
         <template #actions><UIButton size="sm" variant="outline">닫기</UIButton></template>
       </UIDrawerContent>
     </UIDrawer>
-    <UISheet v-else open side="bottom">
+    <UISheet v-else default-open side="bottom">
       <UISheetContent class="guide-overlay__panel">
         <UISheetTitle>하단 시트</UISheetTitle>
         <WireframePlaceholder class="guide-overlay__body" block size="sm" />

@@ -52,14 +52,13 @@ export const dialogEventFlow: EventFlow = {
     state: 'closed',
     label: '닫힘',
     next: [{
-      events: [{ id: 'open', name: 'update:open', hint: 'true' }],
+      events: [{ id: 'open', name: 'openChangeRequest', hint: '열기' }],
       to: {
         state: 'open',
         label: '열림',
         next: [{
           events: [
             { id: 'request', name: 'openChangeRequest', hint: '닫으려는 이유' },
-            { id: 'close', name: 'update:open', hint: 'false' },
           ],
           to: {
             state: 'closing',

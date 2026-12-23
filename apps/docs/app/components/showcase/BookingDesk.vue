@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers, defineFormHandlers, type DateValue, type TextFieldExpose } from '@sectile/opus'
+import { defineComponentHandlers, defineFormHandlers, useOverlay, type DateValue, type TextFieldExpose } from '@sectile/opus'
 import { Plus } from '@lucide/vue'
 import { computed, ref, useId, useTemplateRef, watch } from 'vue'
 
@@ -26,7 +26,7 @@ const bookings = ref<Booking[]>([
 ])
 let nextId = bookings.value.length + 1
 const day = ref<DateValue | null>(initialDay)
-const open = ref(false)
+const dialog = useOverlay()
 const title = ref('')
 const room = ref<string | null>(rooms[0]!.value)
 const time = ref<string | null>(null)
@@ -50,12 +50,14 @@ const timeOptions = computed(() => times.map(value => {
   return { value, label: unavailable ? `${value} (예약됨)` : value, disabled: unavailable }
 }))
 
-watch(open, (visible) => {
-  if (!visible) return
-  title.value = ''
-  room.value = rooms[0]!.value
-  time.value = null
-  error.value = ''
+const dialogHandlers = defineComponentHandlers('Dialog', {
+  openChangeRequest(details) {
+    if (!details.open) return
+    title.value = ''
+    room.value = rooms[0]!.value
+    time.value = null
+    error.value = ''
+  },
 })
 watch(room, () => {
   time.value = null
@@ -78,7 +80,7 @@ const { bindings: form } = defineFormHandlers({
       return
     }
     bookings.value.push({ id: nextId++, date: dateKey.value, room: room.value, time: time.value, title: title.value.trim() })
-    open.value = false
+    void dialog.close()
   },
 })
 </script>
@@ -87,7 +89,7 @@ const { bindings: form } = defineFormHandlers({
   <main class="booking-desk" aria-label="촬영실 예약">
     <header class="booking-header">
       <h1>촬영실 예약</h1>
-      <UIDialog v-model:open="open" :title="`${dateLabel} 촬영실 예약`" description="예약은 90분 단위입니다." :initial-focus="titleInput?.element">
+      <UIDialog :controller="dialog" v-bind="dialogHandlers" :title="`${dateLabel} 촬영실 예약`" description="예약은 90분 단위입니다." :initial-focus="titleInput?.element">
         <template #trigger><UIButton size="sm" :icon="Plus" :disabled="!day">새 예약</UIButton></template>
         <template #body>
           <UIForm v-bind="form" :id="formId" class="booking-form">

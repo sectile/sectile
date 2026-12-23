@@ -2,16 +2,11 @@
 import { defineComponentHandlers } from '@sectile/opus'
 import { ref } from 'vue'
 
-const emit = defineEmits<{ trace: [step: 'open' | 'request' | 'close' | 'complete', detail: string] }>()
-const open = ref(false)
+const emit = defineEmits<{ trace: [step: 'open' | 'request' | 'complete', detail: string] }>()
 const closedCount = ref(0)
 const dialogHandlers = defineComponentHandlers('Dialog', {
-  'update:open'(visible) {
-    open.value = visible
-    emit('trace', visible ? 'open' : 'close', visible ? 'true / 열림' : 'false / 닫힘')
-  },
   'openChangeRequest'(details) {
-    if (!details.open) emit('trace', 'request', `reason: ${details.reason}`)
+    emit('trace', details.open ? 'open' : 'request', details.open ? '열기 요청' : `닫기 요청 / reason: ${details.reason}`)
   },
   'afterClose'() {
     closedCount.value++
@@ -21,7 +16,7 @@ const dialogHandlers = defineComponentHandlers('Dialog', {
 </script>
 
 <template>
-  <UIDialog :open="open" v-bind="dialogHandlers" title="대화상자 이벤트">
+  <UIDialog v-bind="dialogHandlers" title="대화상자 이벤트">
     <template #trigger><UIButton size="sm">대화상자 열기</UIButton></template>
     <template #body><WireframePlaceholder block size="lg" /></template>
   </UIDialog>

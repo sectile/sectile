@@ -6,7 +6,7 @@ export const roles = [
 </script>
 
 <script setup lang="ts">
-import { defineComponentHandlers } from '@sectile/opus'
+import { defineComponentHandlers, useOverlay } from '@sectile/opus'
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 
 const assigned = defineModel<string>('assigned', { default: 'viewer' })
@@ -21,7 +21,7 @@ const permissions = [
   { label: '검토 내역 내보내기', detail: '검토 기록을 CSV로 내려받습니다.', reviewOnly: true },
 ]
 
-const open = ref(false)
+const dialog = useOverlay()
 
 const reviewing = ref(false)
 
@@ -32,9 +32,8 @@ const title = useTemplateRef<HTMLHeadingElement>('title')
 const nextRole = computed(() => roles.find(role => role.value === draft.value)!)
 
 const dialogHandlers = defineComponentHandlers('Dialog', {
-  'update:open'(visible) {
-    open.value = visible
-    if (!visible) return
+  openChangeRequest(details) {
+    if (!details.open) return
     draft.value = assigned.value
     reviewing.value = false
   },
@@ -49,13 +48,13 @@ async function changeStep(review: boolean) {
 const applyRoleHandlers = defineComponentHandlers('Button', {
   click() {
     assigned.value = draft.value
-    open.value = false
+    void dialog.close()
   },
 })
 </script>
 
 <template>
-  <UIDialog :open="open" v-bind="dialogHandlers">
+  <UIDialog :controller="dialog" v-bind="dialogHandlers">
     <UIDialogTrigger as-child><UIButton variant="outline">권한 변경</UIButton></UIDialogTrigger>
     <UIDialogPortal>
       <UIDialogOverlay />
