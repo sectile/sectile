@@ -256,6 +256,7 @@
       content: "";
 
       @media (forced-colors: active) { border-color: Highlight; }
+      @media (prefers-contrast: more) { border-width: var(--opus-focus-ring-width); }
     }
   }
 
@@ -1068,9 +1069,9 @@
   :where([data-scope="tree-grid"][data-part="disclosure"],
     [data-scope="data-tree-grid"][data-part="row-disclosure"],
     [data-part="detail-disclosure"]) > :where(svg) {
-    transition: rotate var(--opus-motion-fast) var(--opus-ease-out);
     /* A closed branch points along the reading order and an open one down, in either direction. */
     scale: var(--opus-direction) 1;
+    transition: rotate var(--opus-motion-fast) var(--opus-ease-out);
   }
 
   /* The group-by toggle reads as pressed while its column groups the rows. */
@@ -1125,6 +1126,7 @@
       content: "";
 
       @media (forced-colors: active) { border-color: Highlight; }
+      @media (prefers-contrast: more) { border-width: var(--opus-focus-ring-width); }
     }
   }
 

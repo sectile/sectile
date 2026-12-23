@@ -115,6 +115,21 @@ const definitions = {
   'color-on-media-overlay': ['color', '#fff', true, 'color.mediaOverlay.on'],
 } as const satisfies Record<string, TokenTuple>
 
+/**
+ * What `prefers-contrast: more` changes: boundaries reach 3:1 on the surface and on the muted surface, the inks step up
+ * with them, and the focus ring takes the full accent and a wider line.
+ */
+const moreContrast = {
+  'color-text-muted': mix('text', 80, 'surface'),
+  'color-placeholder': mix('text', 75, 'surface'),
+  'color-border': mix('text', 55, 'surface'),
+  'color-border-hover': mix('text', 70, 'surface'),
+  'color-border-strong': mix('text', 85, 'surface'),
+  'color-focus': 'var(--opus-color-accent)',
+  'focus-ring-width': '3px',
+  'focus-ring': 'inset 0 0 0 var(--opus-focus-ring-width) var(--opus-color-focus)',
+} as const satisfies Partial<Record<keyof typeof definitions, string>>
+
 type Definitions = typeof definitions
 export type StyleTokenName = keyof Definitions
 export type StyleTokenKind = Definitions[StyleTokenName][0]
@@ -161,12 +176,14 @@ export function styleTokenCss() {
   const dark = declare(based, tuple => tuple[4])
   const derived = declare(entries, tuple => tuple[1].includes('var(') ? tuple[1] : undefined)
   return block(':root', [...declare(entries, tuple => tuple[1]), 'color-scheme: light dark'])
-    + block('[data-opus-theme], [data-opus-color-scheme]', derived)
-    + block('[data-opus-color-scheme="light"], [data-opus-color-scheme="system"]', [...light, 'color-scheme: light'])
-    + `@media (prefers-color-scheme: dark) {\n${block(':root:where(:not([data-opus-color-scheme="light"])), [data-opus-color-scheme="system"]', [...dark, 'color-scheme: dark'])}}\n`
-    + block('[data-opus-color-scheme="dark"]', [...dark, 'color-scheme: dark'])
-}
     // Direction inherits from the nearest `dir`. Styles read it here rather than from `:dir()`, which a build for browsers
     // without it, an application's own included, replaces with a list of languages that ignores the attribute.
     + block(':root, [dir="ltr"]', ['--opus-direction: 1', '--opus-reading-start: left'])
     + block('[dir="rtl"]', ['--opus-direction: -1', '--opus-reading-start: right'])
+    + block('[data-opus-theme], [data-opus-color-scheme]', derived)
+    + block('[data-opus-color-scheme="light"], [data-opus-color-scheme="system"]', [...light, 'color-scheme: light'])
+    + `@media (prefers-color-scheme: dark) {\n${block(':root:where(:not([data-opus-color-scheme="light"])), [data-opus-color-scheme="system"]', [...dark, 'color-scheme: dark'])}}\n`
+    + block('[data-opus-color-scheme="dark"]', [...dark, 'color-scheme: dark'])
+    + `@media (prefers-contrast: more) {\n${block(':root, [data-opus-theme], [data-opus-color-scheme]',
+      Object.entries(moreContrast).map(([name, value]) => `--opus-${name}: ${value}`))}}\n`
+}
