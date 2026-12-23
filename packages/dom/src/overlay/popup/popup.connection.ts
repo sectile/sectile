@@ -366,8 +366,9 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
     if (!result.ok) return result
     this.#behavior = next
     this.syncOutside()
-    // Configuration is not a new opening and must not steal the current focus.
-    if (this.readOpen() && (previous.autoFocus !== next.autoFocus || previous.initialFocus !== next.initialFocus)) this.capabilities.openingFocus?.skip()
+    // Configuration is not a new opening and must not steal the current focus. A new target alone skips nothing: once the
+    // opening has moved focus it is not used, and until then, as when the panel is still being drawn, it is the target.
+    if (this.readOpen() && previous.autoFocus !== next.autoFocus) this.capabilities.openingFocus?.skip()
     const root = this.#options.root
     if (role !== 'tooltip') root.setAttribute('aria-modal', String(modal))
     for (const [key, attribute] of [['label', 'aria-label'], ['labelledBy', 'aria-labelledby'], ['describedBy', 'aria-describedby']] as const) {

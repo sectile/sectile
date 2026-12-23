@@ -67,6 +67,8 @@ interface OverlayRuntime<Data> {
   readonly trigger: ActionBinding
   /** True while `closeAfter` work runs; the attached root refuses user dismissal. */
   readonly settling: Readonly<Ref<boolean>>
+  /** True while the attached root can open. */
+  readonly available: Readonly<Ref<boolean>>
   attach(port: OverlayPort): (() => void) | undefined
   afterClose(port: OverlayPort): void
   availabilityChanged(port: OverlayPort): void
@@ -139,6 +141,7 @@ function createOverlay<Input, Data>(options: Partial<OverlayOptions<Input, Data>
   // `working` refuses user dismissal; `closing` keeps `pending` through the exit motion after success.
   const settling = shallowRef<'working' | 'closing'>()
   const settles = createAsyncRequestOwner<() => void>(cancel => cancel())
+  const available = shallowRef(false)
   let shownKey: unknown
   let disposed = false
 
@@ -150,7 +153,15 @@ function createOverlay<Input, Data>(options: Partial<OverlayOptions<Input, Data>
   }
 
   function close(): Promise<void> {
-    if (closing.value) return closing.value.outcome
+    if (closing.value) {
+      // The exit goes on; only what waits for its end is dropped.
+      const { outcome } = closing.value
+      const waiting = requests.take()
+      feedback.value = undefined
+      error.value = undefined
+      waiting?.cancel()
+      return outcome
+    }
     const settle = settles.take()
     const request = requests.take()
     const current = view.value
@@ -170,7 +181,7 @@ function createOverlay<Input, Data>(options: Partial<OverlayOptions<Input, Data>
   }
 
   function failInput(cause: unknown, source?: ActionSource) {
-    if (!requests.current && !view.value.open && !closing.value) {
+    if (!requests.current && !view.value.open) {
       // Without an attached root no feedback is shown, so the English default only fills the record.
       const message = messages.error ?? display.value?.message?.('loadFailed') ?? overlayMessages.loadFailed
       const failure: OverlayFeedback = {
@@ -185,21 +196,20 @@ function createOverlay<Input, Data>(options: Partial<OverlayOptions<Input, Data>
 
   function start(input: Input, source?: ActionSource, binding?: symbol): Promise<OverlayOpenOutcome<Payload>> {
     const port = display.value
-    if (closing.value) return Promise.resolve({ status: 'busy' })
-    if (disposed || !port?.available()) return Promise.resolve({ status: 'unavailable' })
+    // While the panel leaves, its opener can still be inert, so availability is judged once the exit has finished.
+    if (disposed || !port || !(closing.value || port.available())) return Promise.resolve({ status: 'unavailable' })
     let key: unknown
     try {
       key = options.key ? options.key(input) : input
     } catch (cause) {
       return failInput(cause, source)
     }
-    if (disposed || display.value !== port || !port.available()) return Promise.resolve({ status: 'canceled' })
-    if (closing.value) return Promise.resolve({ status: 'busy' })
+    if (disposed || display.value !== port || !(closing.value || port.available())) return Promise.resolve({ status: 'canceled' })
     const attempt = requests.current?.details
     if (attempt) {
       if (Object.is(attempt.key, key)) return attempt.outcome
       if (attempt.committing) return Promise.resolve({ status: 'busy' })
-    } else if (view.value.ready) {
+    } else if (view.value.ready && !closing.value) {
       return Promise.resolve(Object.is(shownKey, key)
         ? { status: 'accepted', data: view.value.data } : { status: 'busy' })
     }
@@ -218,9 +228,15 @@ function createOverlay<Input, Data>(options: Partial<OverlayOptions<Input, Data>
 
     void startAsyncWork({ work: load, input, signal: request.signal }).outcome.then(async result => {
       if (!request.isCurrent()) return
-      const available = display.value === port && port.available()
+      // One closed render separates the exit from the next opening, so the body is mounted again.
+      while (closing.value && result.status === 'succeeded') {
+        await closing.value.outcome
+        await nextTick()
+        if (!request.isCurrent()) return
+      }
+      const openable = display.value === port && (closing.value !== undefined || port.available())
       if (!request.isCurrent()) return
-      if (!available || result.status === 'canceled') {
+      if (!openable || result.status === 'canceled') {
         void close()
         return
       }
@@ -282,7 +298,7 @@ function createOverlay<Input, Data>(options: Partial<OverlayOptions<Input, Data>
     const id = Symbol()
     return useActionBinding({
       pending: () => feedback.value?.status === 'pending' && feedback.value.binding === id,
-      canInvoke: () => Boolean(display.value?.available()) && !view.value.open && !closing.value,
+      canInvoke: () => !view.value.open && (closing.value ? display.value !== undefined : display.value?.available() === true),
       invoke(source) {
         try {
           return start(readInput(), source, id)
@@ -308,6 +324,7 @@ function createOverlay<Input, Data>(options: Partial<OverlayOptions<Input, Data>
   function detach(port: OverlayPort) {
     if (display.value !== port) return
     display.value = undefined
+    available.value = false
     void close()
     if (closing.value) finishClose()
   }
@@ -323,6 +340,7 @@ function createOverlay<Input, Data>(options: Partial<OverlayOptions<Input, Data>
     messages,
     trigger,
     settling: computed(() => settling.value === 'working'),
+    available: computed(() => available.value),
     attach(port) {
       if (display.value) {
         console.warn('An overlay controller can only be attached to one root.')
@@ -330,13 +348,16 @@ function createOverlay<Input, Data>(options: Partial<OverlayOptions<Input, Data>
       }
       if (disposed) return
       display.value = port
+      available.value = port.available()
       return () => detach(port)
     },
     afterClose(port) {
       if (display.value === port && closing.value) finishClose()
     },
     availabilityChanged(port) {
-      if (display.value !== port || port.available()) return
+      if (display.value !== port) return
+      available.value = port.available()
+      if (available.value) return
       if (requests.current || feedback.value) void close()
       if (closing.value) finishClose()
     },

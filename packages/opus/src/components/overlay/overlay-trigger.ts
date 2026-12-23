@@ -6,6 +6,8 @@ import type { OverlayFeedback } from './overlay.controller'
 interface OverlayTriggerScope {
   readonly feedback: Readonly<Ref<OverlayFeedback | undefined>>
   readonly anchor: Ref<HTMLElement | undefined>
+  /** The pointer left a trigger. */
+  left(): void
   currentTrigger(): HTMLElement | undefined
   claimTrigger(): ActionSource | undefined
   defaultTrigger(): ActionSource | undefined
@@ -16,7 +18,7 @@ interface OverlayTriggerScope {
 
 const triggerScope: InjectionKey<OverlayTriggerScope> = Symbol('OverlayTriggerScope')
 
-export function provideOverlayTriggerScope(feedback: OverlayTriggerScope['feedback']) {
+export function provideOverlayTriggerScope(feedback: OverlayTriggerScope['feedback'], left: () => void) {
   let captured: { source: ActionSource; target: HTMLElement } | undefined
   const candidates = new Map<ActionSource, () => HTMLElement | undefined>()
   const anchor = shallowRef<HTMLElement>()
@@ -24,6 +26,7 @@ export function provideOverlayTriggerScope(feedback: OverlayTriggerScope['feedba
   const scope: OverlayTriggerScope = {
     feedback,
     anchor,
+    left,
     currentTrigger() {
       if (!count.value && !captured) return
       if (captured?.target.isConnected) return captured.target
@@ -90,6 +93,7 @@ export function withOverlayTrigger(part: Component, feedbackCapable = false) {
         onClickCapture(event: MouseEvent) {
           capture(event.currentTarget)
         },
+        onPointerleave: scope.left,
       }) : attrs, slots)
     },
   })

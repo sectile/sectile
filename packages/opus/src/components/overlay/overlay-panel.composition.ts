@@ -130,7 +130,12 @@ function withPanelComposition<Props>(root: Component, parts: {
         open: () => props.controller ? runtime.value?.view.value.open === true : popoverOpen ? popoverOpen.value.value : controlFlag(attrs['open']),
         defaultOpen: controlFlag(attrs['defaultOpen'] ?? attrs['default-open']),
       }) : undefined
-      const trigger = provideOverlayTriggerScope(computed(() => runtime.value?.feedback.value))
+      // A panel that is still being prepared for a resting pointer does not open once that pointer has gone.
+      let hoverOpening = false
+      const trigger = provideOverlayTriggerScope(computed(() => runtime.value?.feedback.value), () => {
+        if (hoverOpening && runtime.value?.view.value.open === false) void close()
+        hoverOpening = false
+      })
       // A new timing object reconnects the popover, so reuse it while the delays are unchanged.
       let hover: PopoverHover | undefined
       function hoverTiming(openDelay: number, closeDelay: number) {
@@ -139,15 +144,19 @@ function withPanelComposition<Props>(root: Component, parts: {
       }
       let admitted = false
       let beforeOpen: HTMLElement | undefined
+      let beforeExit: HTMLElement | undefined
       let rootKey = 0
       const preparationAnchor = shallowRef<HTMLElement>()
-      const positioning = () => parts.positioned && attrs['position'] !== false
+      // Coordinates need no element to measure.
+      const positioning = () => parts.positioned && attrs['position'] !== false && (attrs['anchorRect'] ?? attrs['anchor-rect']) === undefined
+      // The open panel itself makes its anchor inert when it is modal, which is no reason to close it.
+      const anchorCandidate = (element: unknown) => runtime.value?.view.value.open ? focusReturnCandidate(element) : focusCandidate(element)
       function anchor() {
-        return focusCandidate(attrs['anchor']) ?? focusCandidate(trigger.anchor.value) ?? focusCandidate(trigger.currentTrigger())
+        return anchorCandidate(attrs['anchor']) ?? anchorCandidate(trigger.anchor.value) ?? anchorCandidate(trigger.currentTrigger())
       }
       const port = {
         available: () => mounted.value && hostActive.value && controlFlag(attrs['inline']) !== true
-          && (!positioning() || Boolean(preparationAnchor.value ? focusCandidate(preparationAnchor.value) : anchor())),
+          && (!positioning() || Boolean(preparationAnchor.value ? anchorCandidate(preparationAnchor.value) : anchor())),
         presented: () => admitted,
         message: (key: 'loading' | 'loadFailed') => messages.value[key],
       }
@@ -161,6 +170,11 @@ function withPanelComposition<Props>(root: Component, parts: {
         if (detach) onCleanup(detach)
       }, { immediate: true, flush: 'sync' })
       watch(() => runtime.value?.feedback.value, (feedback, _, onCleanup) => {
+        // The exit can return focus to an earlier opener before a panel that waits for it opens.
+        if (feedback?.status === 'pending') {
+          const focused = runtime.value?.view.value.ready ? focusCandidate(document.activeElement) : undefined
+          beforeExit = focused?.closest('[data-state="closed"]') ? undefined : focused
+        }
         if (!positioning()) return
         if (feedback?.status === 'pending') {
           preparationAnchor.value = anchor()
@@ -183,7 +197,7 @@ function withPanelComposition<Props>(root: Component, parts: {
       watch(() => port.available(), () => runtime.value?.availabilityChanged(port), { flush: 'sync' })
       watch(() => controller.value?.open.value, (open, previous) => {
         if (open === undefined || open === (previous ?? false)) return
-        if (open) beforeOpen = focusCandidate(document.activeElement)
+        if (open) beforeOpen = focusCandidate(beforeExit) ?? focusCandidate(document.activeElement)
         else preparationAnchor.value = undefined
         if (mounted.value) emit('update:open', open)
       }, { flush: 'sync' })
@@ -197,7 +211,8 @@ function withPanelComposition<Props>(root: Component, parts: {
       }
       expose({
         requestClose(reason?: LayerCloseReason) {
-          if (controller.value) void close()
+          // Nothing is open to ask about, so only the preparation ends.
+          if (controller.value && !controller.value.open.value) void close()
           else handle.value?.requestClose(reason)
         },
       })
@@ -220,7 +235,8 @@ function withPanelComposition<Props>(root: Component, parts: {
         const attributes: Readonly<Record<string, unknown>> = props.controller ? {
           ...controlled,
           open: view?.open ?? false,
-          ...(positioning() && view?.open && preparationAnchor.value ? { anchor: preparationAnchor.value } : {}),
+          // An anchor the application names stays its own to move.
+          ...(positioning() && view?.open && preparationAnchor.value && !attrs['anchor'] ? { anchor: preparationAnchor.value } : {}),
           // The active modal can make its opener inert until its own close releases the layer.
           restoreFocusTarget: focusReturnCandidate(attrs['restoreFocusTarget'] ?? attrs['restore-focus-target'])
             ?? focusReturnCandidate(actionSourceElement(view?.ready ? view.source : undefined, 'focusTarget'))
@@ -256,6 +272,7 @@ function withPanelComposition<Props>(root: Component, parts: {
           // layer cannot be refused; a closing ancestor cancels the work instead.
           onOpenChangeRequest(details: PopupOpenChangeRequestDetails) {
             if (!details.open && details.cancelable && current?.settling.value) details.cancel()
+            hoverOpening = details.open && details.event?.type === 'pointerenter'
           },
           onAfterClose() {
             admitted = false

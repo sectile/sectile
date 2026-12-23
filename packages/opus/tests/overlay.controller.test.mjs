@@ -68,11 +68,77 @@ test('requests coalesce by key, replace only preparation, and retain data until 
   const closing = controller.close()
   assert.equal(controller.close(), closing)
   assert.equal(runtime.view.value.data, 'prepared')
-  assert.deepEqual(await controller.requestOpen({ id: 'B' }), { status: 'busy' })
   runtime.afterClose(port)
   await closing
   assert.equal(runtime.view.value.ready, false)
   detach()
+})
+
+test('a request during the exit prepares at once and opens after one closed render', async () => {
+  const loads = []
+  const controller = useOverlay({ load: (input, { signal }) => new Promise((resolve, reject) => loads.push({ input, signal, resolve, reject })) })
+  const runtime = controller[overlayRuntime]
+  let available = true
+  const port = { available: () => available, presented: () => true }
+  const detach = runtime.attach(port)
+  const opened = controller.requestOpen('A')
+  loads[0].resolve('first'); await opened
+  const seen = []
+  const stop = watch(runtime.view, view => seen.push([view.open, view.ready, view.data]), { flush: 'sync' })
+
+  // The key of the leaving panel does not count, and its opener may be inert until the exit has finished.
+  let closing = controller.close()
+  available = false
+  const waiting = controller.requestOpen('A'), joined = controller.requestOpen('A')
+  assert.equal(joined, waiting)
+  assert.equal(loads.length, 2)
+  assert.equal(controller.pending.value, true)
+  loads[1].resolve('again'); await flush()
+  assert.equal(controller.open.value, false)
+  assert.equal(controller.pending.value, true, 'the feedback lasts until the panel opens')
+
+  // Another key replaces the waiting one although its data is ready.
+  const replacing = controller.requestOpen('B')
+  assert.deepEqual(await waiting, { status: 'canceled' })
+  loads[2].resolve('second'); await flush()
+  available = true
+  runtime.afterClose(port); await closing
+  assert.deepEqual(await replacing, { status: 'accepted', data: 'second' })
+  assert.deepEqual(seen, [[false, true, 'first'], [false, false, undefined], [true, true, 'second']])
+  assert.equal(controller.pending.value, false)
+
+  // `close()` drops what waits and resolves with the running exit.
+  closing = controller.close()
+  const dropped = controller.requestOpen('C')
+  assert.equal(controller.close(), closing)
+  assert.deepEqual(await dropped, { status: 'canceled' })
+  assert.equal(loads[3].signal.aborted, true)
+  assert.equal(controller.pending.value, false)
+  runtime.afterClose(port); await closing; await flush()
+  assert.equal(controller.open.value, false)
+
+  // A failure during the exit is reported, and an opener that is gone afterwards refuses the opening.
+  loads.length = 0
+  let next = controller.requestOpen('D'); loads[0].resolve('fourth'); await next
+  closing = controller.close()
+  next = controller.requestOpen('E'); loads[1].reject(new Error('offline'))
+  assert.equal((await next).status, 'failed')
+  assert.equal(controller.error.value.message, 'offline')
+  next = controller.requestOpen('F'); loads[2].resolve('sixth')
+  available = false
+  runtime.afterClose(port); await closing
+  assert.deepEqual(await next, { status: 'canceled' })
+  assert.equal(controller.open.value, false)
+  stop(); detach()
+})
+
+test('a release of the root during the exit cancels a waiting request', async () => {
+  const { controller, detach } = await openedController()
+  void controller.close()
+  const waiting = controller.requestOpen('next')
+  detach()
+  assert.deepEqual(await waiting, { status: 'canceled' })
+  assert.equal(controller.open.value, false)
 })
 
 test('a synchronous close at commit and a disappearing display cancel the request', async () => {
@@ -204,14 +270,12 @@ test('closeAfter keeps the overlay open while work runs and resolves after the e
   assert.equal(runtime.settling.value, false)
   assert.equal(controller.pending.value, true)
   assert.equal(settled, false)
-  assert.deepEqual(await controller.requestOpen('draft'), { status: 'busy' })
+  const reopening = controller.requestOpen('draft')
   assert.deepEqual(await controller.closeAfter(work, 'during exit'), { status: 'busy' })
-  const closing = controller.close()
   runtime.afterClose(port)
-  await closing
   assert.deepEqual(await saving, { status: 'accepted', data: 'stored' })
+  assert.deepEqual(await reopening, { status: 'accepted', data: 'draft' })
   assert.equal(controller.pending.value, false)
-  assert.equal(runtime.view.value.ready, false)
   detach()
 })
 

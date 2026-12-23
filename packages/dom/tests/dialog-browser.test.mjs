@@ -242,6 +242,24 @@ test('popup focus return falls back to its trigger when the requested target dis
   }
 })
 
+test('an initial focus target that arrives before the panel is shown still gets the opening focus', () => {
+  for (const create of [createDialog, createAlertDialog, createDrawer, createPopover]) {
+    const window = new Window(), document = window.document
+    const trigger = document.createElement('button'), root = document.createElement('section'), first = document.createElement('input'), target = document.createElement('input')
+    root.append(first, target); document.body.append(trigger, root)
+    const popup = create({ root, trigger, modal: true, autoFocus: true, manageVisibility: false, retainExit: true, position: false })
+    const behavior = { modal: true, autoFocus: true, restoreFocus: true, trapFocus: true, initialFocus: target }
+    root.hidden = true; popup.handleEvent('open')
+    assert.equal(popup.syncBehavior(behavior).ok, true)
+    root.hidden = false; popup.refresh()
+    assert.equal(document.activeElement === target, true, create.name)
+    // Once the opening has moved focus, another target waits for the next opening.
+    popup.syncBehavior({ ...behavior, initialFocus: first }); popup.refresh()
+    assert.equal(document.activeElement === target, true, create.name)
+    popup.destroy(); window.close()
+  }
+})
+
 test('dialog-family behavior updates preserve focus and paint while reconciling native effects and future openings', () => {
   for (const create of [createDialog, createAlertDialog, createDrawer, createPopover]) {
     const window = new Window(), document = window.document
