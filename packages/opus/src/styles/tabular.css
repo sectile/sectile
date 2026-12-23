@@ -202,6 +202,15 @@
     font-weight: 650;
   }
 
+  /*
+   * Rows and cells take their state at once. One action can change every row, and a fade of each row and cell would
+   * restyle them all on every frame; a control inside a cell keeps its own feedback.
+   */
+  :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"],
+    [data-scope="grid"], [data-scope="tree-grid"]):where([data-part="row"], [data-part="cell"]) {
+    transition: none;
+  }
+
   :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"],
     [data-scope="grid"], [data-scope="tree-grid"]):where([data-part="row"]) {
     background: var(--opus-color-surface);

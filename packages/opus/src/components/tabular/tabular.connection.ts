@@ -12,6 +12,26 @@ function revealTarget(cell: Element): HTMLElement | null {
   return target instanceof HTMLElement ? target : null
 }
 
+let unmarked: Set<Element> | undefined
+
+/**
+ * Marks a table whose motion is off. A zero-length fade that fills forwards ends hidden, so the saved outline needs
+ * to know. Tables that mount together change the page between their mounts, so they are read together afterwards
+ * and written after the last read; reading each at its own mount lays out the page once per table.
+ */
+function markStill(root: Element): void {
+  if (unmarked !== undefined) {
+    unmarked.add(root)
+    return
+  }
+  const roots = unmarked = new Set([root])
+  queueMicrotask(() => {
+    unmarked = undefined
+    const states = Array.from(roots, element => ({ element, still: !isMotionEnabled(element) }))
+    for (const { element, still } of states) element.toggleAttribute('data-still', still)
+  })
+}
+
 /**
  * Shows the whole of a cut-off cell or header text, as `OverflowText` does, for a table of any size.
  *
@@ -116,10 +136,8 @@ export function bindTabularOverflowReveal(root: Element): () => void {
     }
   }
 
-  // A zero-length fade that fills forwards ends hidden, so the saved outline needs to know the motion is off.
-  const markStill = (): void => { root.toggleAttribute('data-still', !isMotionEnabled(root)) }
-  markStill()
-  const unobserveMotion = observeReducedMotion(root.ownerDocument, markStill)
+  markStill(root)
+  const unobserveMotion = observeReducedMotion(root.ownerDocument, () => { markStill(root) })
 
   const options = { passive: true } as const
   root.addEventListener('pointerover', over as EventListener, options)
@@ -129,6 +147,7 @@ export function bindTabularOverflowReveal(root: Element): () => void {
   return () => {
     stop()
     unobserveMotion?.()
+    unmarked?.delete(root)
     root.removeAttribute('data-still')
     root.removeEventListener('pointerover', over as EventListener)
     root.removeEventListener('pointerout', out as EventListener)

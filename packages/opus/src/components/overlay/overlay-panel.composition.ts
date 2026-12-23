@@ -206,7 +206,8 @@ function withPanelComposition(root: Component, parts: PanelParts, owned = false)
           })
         }
       }, { flush: 'sync' })
-      watch(() => port.available(), () => runtime.value?.availabilityChanged(port), { flush: 'sync' })
+      // Only a controller asks whether the anchor can be used, and finding out lays out the page.
+      watch(() => runtime.value !== undefined && port.available(), () => runtime.value?.availabilityChanged(port), { flush: 'sync' })
       watch(() => controller.value?.open.value, (open, previous) => {
         if (open === undefined || open === (previous ?? false)) return
         if (open) beforeOpen = focusCandidate(beforeExit) ?? focusCandidate(document.activeElement)

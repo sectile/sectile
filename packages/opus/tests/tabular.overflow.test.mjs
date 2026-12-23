@@ -79,6 +79,28 @@ for (const [name, component] of [['table', DataTable], ['grid', DataGrid]]) {
   })
 }
 
+test('tables that mount together read the motion token after all of them are in the page', async t => {
+  const original = globalThis.getComputedStyle
+  const reads = []
+  globalThis.getComputedStyle = element => ({ getPropertyValue: name => {
+    if (name === '--opus-motion-standard') reads.push([element, document.querySelectorAll('[data-still]').length])
+    return name === '--opus-motion-standard' ? '0s' : ''
+  } })
+  t.after(() => { globalThis.getComputedStyle = original })
+  const container = document.createElement('div')
+  document.body.append(container)
+  const app = createApp({ render: () => [1, 2, 3].map(key => h(DataTable, { key, data, label: `People ${key}` })) })
+  app.mount(container)
+  t.after(() => { app.unmount(); container.remove() })
+  assert.equal(reads.length, 0, 'mounting a table reads nothing')
+  await nextTick()
+  await Promise.resolve()
+  const roots = [...container.querySelectorAll('[data-part="root"][data-scope="data-table"]')]
+  assert.deepEqual(reads.map(([element]) => element), roots, 'each table is read once')
+  assert.deepEqual(reads.map(([, marked]) => marked), [0, 0, 0], 'no table is marked before the last one is read')
+  assert.ok(roots.every(root => root.hasAttribute('data-still')))
+})
+
 // A `Grid` cell cuts its text with the same ellipsis, so its root reveals the cell the same way and stops on unmount.
 test('a Grid root listens once for the reveal and removes its listeners when it unmounts', async t => {
   const container = document.createElement('div')

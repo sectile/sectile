@@ -67,6 +67,19 @@ test('a popover opens at coordinates and, when modal, stays open although its tr
   }
 })
 
+test('a popover without a controller does not measure its trigger until it opens', async t => {
+  const original = window.HTMLElement.prototype.getClientRects
+  let reads = 0
+  window.HTMLElement.prototype.getClientRects = () => { reads++; return [{}] }
+  t.after(() => { window.HTMLElement.prototype.getClientRects = original })
+  mount(t, () => () => h(Popover, { title: 'Closed', triggerLabel: 'Open' }))
+  await settle()
+  assert.equal(reads, 0)
+  document.querySelector('[aria-haspopup="dialog"]').click()
+  await settle()
+  assert.ok(panel())
+})
+
 test('an open popover follows the anchor the application names', async t => {
   const boxes = [0, 1].map(index => {
     const element = document.body.appendChild(document.createElement('button'))

@@ -13,6 +13,14 @@ test('a movable header grabs, never selects its text and leaves vertical panning
   assert.match(body, /touch-action: pan-y pinch-zoom;/)
 })
 
+test('rows and cells of every table take their state without a fade, before the rules that move a reordered part', () => {
+  const still = css.indexOf(':where([data-part="row"], [data-part="cell"]) {\n    transition: none;')
+  assert.ok(still > 0)
+  assert.ok(still < css.indexOf('&:where([data-reorder-shift])'), 'the shift keeps its transition')
+  const scopes = css.slice(css.lastIndexOf('*/', still), still)
+  for (const scope of ['data-table', 'data-grid', 'data-tree-grid', 'grid', 'tree-grid']) assert.ok(scopes.includes(`[data-scope="${scope}"]`), scope)
+})
+
 test('the whole table stays unselectable and grabbing while a drag is in progress', () => {
   const body = rule(css, '&:where([data-reorder-active])')
   assert.match(body, /user-select: none;/)
