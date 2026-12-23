@@ -5861,10 +5861,6 @@
           "role": "foundation",
           "kind": "owner"
         },
-        "src/components/headless/UIConfirmProvider.vue": {
-          "role": "foundation",
-          "kind": "owner"
-        },
         "src/components/headless/UICopyToClipboard.vue": {
           "role": "foundation",
           "kind": "owner"
@@ -6250,6 +6246,10 @@
           "kind": "owner"
         },
         "src/components/providers/UIAppProvider.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/providers/UIConfirmProvider.vue": {
           "role": "components",
           "kind": "owner"
         },

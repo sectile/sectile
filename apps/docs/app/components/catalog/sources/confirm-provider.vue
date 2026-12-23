@@ -39,9 +39,9 @@ const remove = createConfirmAction<{ row: Draft; event: MouseEvent }>({
       </ul>
       <p v-else>임시 저장한 글이 없습니다.</p>
     </template>
-    <template #dialog="{ open, request, accept, cancel }">
-      <UIAlertDialog :open="open" :title="request.title" :description="request.description"
-        :restore-focus-target="request.trigger" @update:open="!$event && cancel()">
+    <template #dialog="{ controller, request, accept, cancel }">
+      <UIAlertDialog :controller="controller" :title="request.title" :description="request.description"
+        :restore-focus-target="request.trigger">
         <template #actions>
           <UIButton variant="outline" @click="cancel()">취소</UIButton>
           <UIButton @click="accept()">삭제 확정</UIButton>

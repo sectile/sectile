@@ -1,6 +1,6 @@
 export { default as CopyToClipboard } from '../components/headless/UICopyToClipboard.vue'
 export { default as InView } from '../components/headless/UIInView.vue'
-export { default as ConfirmProvider } from '../components/headless/UIConfirmProvider.vue'
+export { default as ConfirmProvider } from '../components/providers/UIConfirmProvider.vue'
 export { createUIConfirmAction as createConfirmAction, useConfirm, type ConfirmActionOptions, type ConfirmOptions } from '../components/headless/confirm'
 export { default as AsyncAction } from '../components/headless/UIAsyncAction.vue'
 export { startAsyncWork, type AsyncActionContext, type AsyncRun, type AsyncWork, type AsyncWorkOutcome, type StartAsyncWorkOptions } from '../components/headless/actions'

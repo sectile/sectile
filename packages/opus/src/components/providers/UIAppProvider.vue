@@ -5,7 +5,7 @@ import type { ThemeDefinition } from '../../styles/theme.runtime'
 import type { ToastPosition } from '../overlay/UIToastViewport.vue'
 import type { ScreenOptions } from '../overlay/overlay-sheet'
 import type { TemporalProviderProps } from '../temporal/temporal-provider'
-import type { ConfirmOptions } from '../headless/confirm'
+import type { ConfirmDialogState } from './UIConfirmProvider.vue'
 import type { IconOverrides } from '../shared/icons'
 import type { OpusMessageOverrides } from '../shared/opus.messages'
 
@@ -52,7 +52,7 @@ import { provideScreens } from '../overlay/overlay-sheet'
 import { iconOverrides } from '../shared/icons'
 import { provideMessages, useMessages } from '../shared/opus.messages'
 import { confirmMessages } from './providers.messages'
-import UIConfirmProvider from '../headless/UIConfirmProvider.vue'
+import UIConfirmProvider from './UIConfirmProvider.vue'
 
 defineOptions({ inheritAttrs: false })
 const props = defineProps<AppProviderProps>()
@@ -70,7 +70,7 @@ const temporalOptions = computed(() => {
 })
 defineSlots<{
   default?(): unknown
-  confirm?(state: { open: boolean; request: Readonly<ConfirmOptions>; accept(): void; cancel(): void }): unknown
+  confirm?(state: ConfirmDialogState): unknown
 }>()
 </script>
 
@@ -83,9 +83,8 @@ defineSlots<{
             <slot />
             <template #dialog="state">
               <slot name="confirm" v-bind="state">
-                <UIAlertDialog :open="state.open" :title="state.request.title" :description="state.request.description"
-                  v-bind="state.request.trigger === undefined ? {} : { restoreFocusTarget: state.request.trigger }"
-                  @update:open="!$event && state.cancel()">
+                <UIAlertDialog :controller="state.controller" :title="state.request.title" :description="state.request.description"
+                  v-bind="state.request.trigger === undefined ? {} : { restoreFocusTarget: state.request.trigger }">
                   <template #actions>
                     <UIButton variant="outline" @click="state.cancel()">{{ confirm?.cancelLabel ?? confirmLabels.cancel }}</UIButton>
                     <UIButton @click="state.accept()">{{ confirm?.acceptLabel ?? confirmLabels.accept }}</UIButton>
