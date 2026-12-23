@@ -511,7 +511,6 @@
         "useOverlay",
         "useScrollArea",
         "useScrollSpy",
-        "useSharedOverlay",
         "useShortcuts",
         "useTabularVirtual",
         "useTemporalDisplay",
@@ -1076,7 +1075,6 @@
         "TooltipTrigger",
         "createTooltipGroup",
         "useOverlay",
-        "useSharedOverlay",
         "useToast"
       ],
       "typeBearing": true,

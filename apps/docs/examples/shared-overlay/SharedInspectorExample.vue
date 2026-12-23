@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { defineComponentHandlers, useSharedOverlay } from '@sectile/opus'
+import { defineComponentHandlers } from '@sectile/opus'
 import type { OverlayMotionSurface } from '@sectile/opus'
 import { Frame, Type, X } from '@lucide/vue'
-import { computed, useId, useTemplateRef } from 'vue'
+import { computed, nextTick, ref, shallowRef, useId, useTemplateRef } from 'vue'
 
 const targets = [
   {
@@ -23,13 +23,16 @@ const targets = [
   },
 ] as const
 
-const { active, anchor, open, activate, close, focusPanel } = useSharedOverlay<(typeof targets)[number]>()
+const open = ref(false)
+// The last target stays while the panel closes.
+const active = shallowRef<(typeof targets)[number]>()
+const opener = shallowRef<HTMLElement>()
 const panel = useTemplateRef<InstanceType<typeof OverlayMotionSurface>>('panel')
 const panelID = useId()
 const titleID = useId()
 
 const style = computed(() => {
-  const target = active.value?.value
+  const target = active.value
   if (!target) return
   const inset = target.side === 'start' ? 'insetInlineStart' : 'insetInlineEnd'
   return { [inset]: 0, inlineSize: target.width }
@@ -38,17 +41,22 @@ const style = computed(() => {
 const triggers = targets.map(target => ({
   target,
   handlers: defineComponentHandlers('Button', {
-    click(event) {
-      const element = event.currentTarget
-      if (!(element instanceof HTMLElement) || !activate(target, element)) return
-      if (event.detail === 0) focusPanel(() => panel.value?.element)
+    async click(event) {
+      if (!(event.currentTarget instanceof HTMLElement)) return
+      opener.value = event.currentTarget
+      active.value = target
+      open.value = true
+      // A click from the keyboard moves focus into the panel once it is shown.
+      if (event.detail !== 0) return
+      await nextTick()
+      panel.value?.element?.focus({ preventScroll: true })
     },
   }),
 }))
 
 function closePanel() {
-  close()
-  anchor.value?.focus({ preventScroll: true })
+  open.value = false
+  opener.value?.focus({ preventScroll: true })
 }
 
 function dismiss(event: KeyboardEvent) {
@@ -64,7 +72,7 @@ const closeHandlers = defineComponentHandlers('Button', { click: closePanel })
   <div class="inspector" @keydown.esc="dismiss">
     <div class="inspector__tools">
       <UIButton v-for="{ target, handlers } in triggers" :key="target.label" v-bind="handlers" :icon="target.icon" size="sm"
-        :variant="open && active?.value === target ? 'soft' : 'outline'" :aria-expanded="open && active?.value === target"
+        :variant="open && active === target ? 'soft' : 'outline'" :aria-expanded="open && active === target"
         :aria-controls="panelID">
         {{ target.label }}
       </UIButton>
@@ -75,11 +83,11 @@ const closeHandlers = defineComponentHandlers('Button', { click: closePanel })
         role="region" :aria-labelledby="titleID" class="inspector__positioner" :style="style">
         <div v-if="active" class="inspector__panel">
           <div class="inspector__heading">
-            <strong :id="titleID">{{ active.value.label }}</strong>
+            <strong :id="titleID">{{ active.label }}</strong>
             <UIButton v-bind="closeHandlers" :icon="X" label="속성 패널 닫기" variant="ghost" size="sm" />
           </div>
           <dl class="inspector__properties">
-            <div v-for="property in active.value.properties" :key="property.label">
+            <div v-for="property in active.properties" :key="property.label">
               <dt>{{ property.label }}</dt>
               <dd>{{ property.value }}</dd>
             </div>

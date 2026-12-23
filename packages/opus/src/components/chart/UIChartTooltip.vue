@@ -6,7 +6,6 @@ import { clientPointToLocal, clientRectToLocal, elementPositioningFrame, viewpor
 import { createResizeTargets } from '../../utils/element-resize'
 import { chartStylesKey, chartSwatch } from './chart.style'
 import { chartHoverSuspendedKey, chartPointerNavigationKey } from './chart.navigation'
-import { useSharedOverlay } from '../overlay/shared-overlay'
 import UIOverlayMotionSurface from '../overlay/UIOverlayMotionSurface.vue'
 import { queryChartColumn } from '@sectile/chart/query'
 import { chartPolylineIdentities, chartTooltipDetailsKey, createSharedChartTooltip, followChartTooltip,
@@ -49,7 +48,9 @@ const hideForNavigation = computed(() => navigating.value
   || (hoverSuspended?.value === true && (mode.value === undefined || mode.value === 'pointer')))
 const focus = shallowRef<HTMLElement>()
 const pointer = shallowRef<{ x: number; y: number }>()
-const { active, open, activate, close } = useSharedOverlay<ChartTooltipTarget>()
+const open = ref(false)
+// The last described target, kept while the panel fades out.
+const active = shallowRef<ChartTooltipTarget>()
 const geometry = ref<{ translate: string; width: string; height: string; transformOrigin: string }>()
 let placementSide: ChartTooltipSide = 'right'
 let placementVertical: ChartTooltipVerticalSide = 'below'
@@ -151,13 +152,13 @@ const target = computed(() => {
   if (hideForNavigation.value) return
   const key = targetKey.value
   if (key == null || key === dismissed.value) return
-  if (key !== presentedKey.value) return active.value?.value
+  if (key !== presentedKey.value) return active.value
   if (sharedTarget.value) return sharedTarget.value
   const candidate = hoveredHit.value ?? currentId.value
   return candidate == null ? undefined
     : resolveChartTooltip(props.scope, candidate, props.getLabel, getDetails, props.formatTick, text.value, paint.value)
 })
-const shown = computed(() => target.value ?? active.value?.value)
+const shown = computed(() => target.value ?? active.value)
 // The renderer marks the described group in the plot, so the marks themselves stay uncovered.
 watch(() => target.value?.group, group => {
   if (emphasis) emphasis.group.value = group
@@ -268,10 +269,12 @@ function positionTooltip() {
     placementSide = placed.side
     origin = `${placed.side === 'right' ? 'left' : 'right'} center`
   }
-  if (!activate(point, canvas)) {
+  if (!canvas.isConnected || canvas.closest('[hidden], [inert]')) {
     closeTooltip()
     return
   }
+  active.value = point
+  open.value = true
   // Keep the scale pivot steady through an interrupted entrance or exit.
   if (!continuing) transformOrigin = origin
   const next = { x: left + x, y: top + y, width, height }
@@ -324,7 +327,7 @@ function closeTooltip() {
   // Fade out where the panel is now rather than finishing the glide.
   stopFollow()
   followTarget = presented
-  close()
+  open.value = false
 }
 
 watch(target, next => {

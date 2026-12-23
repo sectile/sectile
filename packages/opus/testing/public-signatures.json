@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "ee942f90e108825afd722355b969c962269795168474c319a4128bd128a04725",
+  "fingerprint": "62c80457bcf4e334b7e4e8966cee9b1e6649f3f6b0d7add28320b758b79a6974",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -814,10 +814,6 @@
       "sha256": "2fc4f8ed41a957f8b3af3ee6983bc86d7111a5d5fa420e09f2cc186329d0a450"
     },
     {
-      "path": "dist/components/overlay/shared-overlay.d.ts",
-      "sha256": "f921ec3bd0b6061803bfaec135537a0b213e42f549761cc885c58441f1f8d1d5"
-    },
-    {
       "path": "dist/components/overlay/toast.composition.d.ts",
       "sha256": "3d6e51320083950d75568c24082ed6525f72122785efd702cb91e41600537b2b"
     },
@@ -1371,7 +1367,7 @@
     },
     {
       "path": "dist/exports/overlay.d.ts",
-      "sha256": "c7594a4bf6d22035f665d55306d1735feb6bac54a3fc0a9dd4a62b36b4424cdd"
+      "sha256": "ee6a2ac8d6f2fd220172620d0e136560341cd3d230eb73d78b3a48853544325c"
     },
     {
       "path": "dist/exports/progress.d.ts",
@@ -1459,7 +1455,7 @@
     },
     {
       "path": "dist/public-registry.d.ts",
-      "sha256": "c47a19720f0b1cbfe2dcce0f0191cbfd0e820836624e153f6e659a4f39d2db2d"
+      "sha256": "2eae6dca378b8e8957407f6134693dc5a120bfe0bf7c46352af0c1fdbcca298f"
     },
     {
       "path": "dist/styles/color-scheme.runtime.d.ts",

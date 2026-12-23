@@ -30,8 +30,8 @@ export const docsTopics = {
   sharedOverlay: {
     path: '/design-system/shared-overlay',
     title: '오버레이 패널 공유하기',
-    description: '커스텀 오버레이에서 같은 패널의 내용, 위치, 크기를 전환합니다.',
-    relatedApi: ['useSharedOverlay', 'SharedOverlayController', 'SharedOverlayTarget', 'OverlayMotionSurface'],
+    description: '여러 트리거가 패널 하나를 함께 쓰고, 열린 패널의 내용, 위치, 크기를 전환합니다.',
+    relatedApi: ['SharedPopover', 'SharedTooltip', 'OverlayMotionSurface'],
   },
   overlayAsync: {
     path: '/design-system/overlay-async',
