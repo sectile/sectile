@@ -145,6 +145,52 @@ test('DOM DataGrid pointer resize holds the growers for the drag and Escape give
   connection.disconnect()
 })
 
+test('DOM DataGrid pointer resize writes only the cells of the changed columns while it lasts', () => {
+  const env = setup()
+  const pinned = schema.map((column) => column.id === 'a' || column.id === 'b' ? { ...column, initialPin: 'start' } : column)
+  const { connection, root, headers, cells } = mountGrid(env, { columns: pinned })
+  const handle = env.window.document.createElement('div')
+  headers.get('a').append(handle)
+  connection.bindColumnResizeHandle(handle, { columnID: 'a' })
+  const view = env.window
+  const press = (type, clientX) => (type === 'pointerdown' ? handle : view).dispatchEvent(new view.PointerEvent(type, { button: 0, buttons: 1, isPrimary: true, pointerId: 3, clientX, clientY: 5, bubbles: true, cancelable: true }))
+  const size = (element) => element.style.getPropertyValue('inline-size')
+  const offset = (element) => element.style.getPropertyValue('--sectile-pin-offset')
+  const before = new Map([...cells, ...headers].map(([id, element]) => [element, [id, size(element), offset(element)]]))
+  // A grid drawn inside a cell names its columns the same way and is not part of this gesture.
+  const inner = view.document.createElement('div')
+  inner.setAttribute('data-column-sizing', '')
+  const innerCell = view.document.createElement('div')
+  innerCell.style.setProperty('inline-size', size(cells.get('a')))
+  inner.append(innerCell)
+  cells.get('d').append(inner)
+
+  press('pointerdown', 100)
+  press('pointermove', 110)
+  const writes = []
+  for (const [name, element] of [['root', root], ...cells]) {
+    const set = element.style.setProperty
+    element.style.setProperty = (...args) => { writes.push([name, ...args]); return set.apply(element.style, args) }
+  }
+  press('pointermove', 130)
+  assert.deepEqual(writes, [['a', 'inline-size', '130px'], ['b', '--sectile-pin-offset', '130px']], 'the resized column and the pin after it')
+  assert.equal(size(headers.get('a')), '130px')
+  assert.equal(innerCell.style.getPropertyValue('inline-size'), before.get(cells.get('a'))[1])
+  const late = view.document.createElement('div')
+  root.append(late)
+  assert.equal(connection.registerCell(late, { cell: { rowID: 'r2', columnID: 'a' } }).ok, true)
+  assert.equal(size(late), '130px', 'a cell that mounts during the drag takes the present size')
+  press('pointermove', 140)
+  assert.equal(size(late), '140px')
+
+  press('pointerup', 140)
+  for (const [element, [id, ...expected]] of before) assert.deepEqual([size(element), offset(element)], expected, `${id} reads the root again`)
+  assert.equal(size(late), before.get(cells.get('a'))[1])
+  assert.equal(property(root, /var\((.+)\)/.exec(size(cells.get('a')))[1]), '140px')
+  assert.equal(property(root, /var\((.+)\)/.exec(offset(cells.get('b')))[1]), '140px')
+  connection.disconnect()
+})
+
 test('DOM DataGrid columns that declare neither a size nor a weight share the remaining width', () => {
   const env = setup()
   const open = ['x', 'y', 'z'].map((id) => ({ id, label: id.toUpperCase(), capabilities: [] }))

@@ -255,6 +255,7 @@ export class TabularColumnSurface {
         view.removeEventListener('pointerup', end)
         view.removeEventListener('pointercancel', end)
         element.removeAttribute('data-dragging')
+        this.layout.endGesture()
         if (releaseDrag === release) { releaseDrag = undefined; cancelDrag = undefined }
       })
       releaseDrag = release
@@ -264,6 +265,7 @@ export class TabularColumnSurface {
         if (this.sizes.proposeAll({ ...Object.fromEntries(Object.keys(held).map((id) => [id, undefined])), [columnID]: declared }).ok) host.changed()
       }
       element.setAttribute('data-dragging', '')
+      this.layout.beginGesture()
       view.addEventListener('pointermove', move)
       view.addEventListener('pointerup', end)
       view.addEventListener('pointercancel', end)

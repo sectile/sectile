@@ -1,3 +1,7 @@
+/* Read only where they are set: without inheritance a column resize restyles the table and its pinned cells alone. */
+@property --sectile-columns-size { syntax: "*"; inherits: false; }
+@property --sectile-pin-offset { syntax: "*"; inherits: false; }
+
 @layer opus.sectile {
   :where([data-scope="grid"], [data-scope="tree-grid"], [data-scope="data-table"],
     [data-scope="data-grid"], [data-scope="data-tree-grid"]):where([data-part="root"]) {

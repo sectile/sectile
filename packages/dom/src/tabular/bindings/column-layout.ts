@@ -6,6 +6,9 @@ const OFFSET_PROPERTY = '--sectile-column-offset-'
 const TOTAL_PROPERTY = '--sectile-columns-size'
 /** The custom property a pinned cell reads its sticky offset from; the connection points it at the column's own offset. */
 export const PIN_OFFSET_PROPERTY = '--sectile-pin-offset'
+/** The cell properties that may read a column's custom properties. */
+const CELL_PROPERTIES = ['inline-size', 'margin-inline-start', PIN_OFFSET_PROPERTY] as const
+const COLUMN_REFERENCE = /var\((--sectile-column-(?:size|offset)-\d+)\)/g
 
 export interface ColumnPartitions {
   readonly start: readonly TabularColumnID[]
@@ -134,6 +137,11 @@ export function serverColumnLayout(inputs: ColumnLayoutInputs, intrinsic: 'conte
  * custom properties whose value changed, never a cell. One observer exists while a column grows and
  * one scroll listener while a column is pinned; `dispose` removes both, the pending frame and every
  * property and attribute written here.
+ *
+ * A gesture is the exception. A root custom property is inherited, so writing one restyles every
+ * descendant: once is fine, once a frame is not. After the first write of a gesture, a changed value
+ * goes straight to the cells that read it, which costs the cells of the changed columns and nothing
+ * else. The end of the gesture writes the root once and points those cells at it again.
  */
 export class ColumnLayout {
   readonly #root: HTMLElement
@@ -156,6 +164,8 @@ export class ColumnLayout {
   #frame = 0
   #edges = { start: false, end: false }
   #active = true
+  #gesture = false
+  #live: LiveCells | null = null
   readonly #onScroll = (): void => this.#scheduleEdges()
   readonly #runEdges = (): void => {
     this.#frame = 0
@@ -185,10 +195,21 @@ export class ColumnLayout {
   public sync(inputs: ColumnLayoutInputs): void {
     if (!this.#active) return
     this.#inputs = inputs
-    if (inputs.partitions !== this.#partitions || inputs.definitions !== this.#definitions) this.#index(inputs)
+    if (inputs.partitions !== this.#partitions || inputs.definitions !== this.#definitions) {
+      this.#settle()
+      this.#index(inputs)
+    }
     this.#observe()
     this.#track()
     this.#write()
+  }
+
+  /** Starts a run of writes that follow a pointer; `endGesture` ends it. */
+  public beginGesture(): void { this.#gesture = this.#active }
+
+  public endGesture(): void {
+    this.#gesture = false
+    this.#settle()
   }
 
   /**
@@ -196,19 +217,15 @@ export class ColumnLayout {
    * lists them, itself first, and takes their sizes together; it pins with the first.
    */
   public projectCell(element: HTMLElement, columnID: TabularColumnID, spanned?: readonly TabularColumnID[], lead?: readonly TabularColumnID[]): void {
-    const style = element.style
     // `lead` lists columns the host leaves out before this cell, whose room the cell skips; undefined leaves the margin alone.
     if (lead !== undefined) {
       const margin = lead.length === 0 ? '' : `calc(${lead.map((id) => `var(${SIZE_PROPERTY}${this.#entry(id).slot})`).join(' + ')})`
-      if (style.getPropertyValue('margin-inline-start') !== margin) {
-        if (margin === '') style.removeProperty('margin-inline-start')
-        else style.setProperty('margin-inline-start', margin)
-      }
+      this.#point(element, 'margin-inline-start', margin)
     }
     const size = spanned === undefined || spanned.length < 2
       ? `var(${SIZE_PROPERTY}${this.#entry(columnID).slot})`
       : `calc(${spanned.map((id) => `var(${SIZE_PROPERTY}${this.#entry(id).slot})`).join(' + ')})`
-    if (style.getPropertyValue('inline-size') !== size) style.setProperty('inline-size', size)
+    this.#point(element, 'inline-size', size)
     this.#projectPin(element, columnID, columnID)
   }
 
@@ -226,28 +243,42 @@ export class ColumnLayout {
    */
   public projectSpanSize(element: HTMLElement, spanned: readonly TabularColumnID[]): void {
     const size = `calc(${spanned.map((id) => `var(${SIZE_PROPERTY}${this.#entry(id).slot})`).join(' + ')})`
-    if (element.style.getPropertyValue('inline-size') !== size) element.style.setProperty('inline-size', size)
+    this.#point(element, 'inline-size', size)
   }
 
   #projectPin(element: HTMLElement, firstID: TabularColumnID, lastID: TabularColumnID): void {
-    const style = element.style
     const first = this.#entry(firstID)
     const pin = first.pin
     if (pin === undefined) {
       element.removeAttribute('data-pinned')
       element.removeAttribute('data-pin-edge')
-      style.removeProperty(PIN_OFFSET_PROPERTY)
+      this.#point(element, PIN_OFFSET_PROPERTY, '')
       return
     }
     element.setAttribute('data-pinned', pin.region)
     if ((pin.region === 'start' ? this.#entry(lastID).pin : pin)?.edge === true) element.setAttribute('data-pin-edge', pin.region)
     else element.removeAttribute('data-pin-edge')
-    const offset = `var(${OFFSET_PROPERTY}${first.slot})`
-    if (style.getPropertyValue(PIN_OFFSET_PROPERTY) !== offset) style.setProperty(PIN_OFFSET_PROPERTY, offset)
+    this.#point(element, PIN_OFFSET_PROPERTY, `var(${OFFSET_PROPERTY}${first.slot})`)
+  }
+
+  /** Gives a cell property its expression over the column properties, or its present value during a gesture. */
+  #point(element: HTMLElement, property: string, expression: string): void {
+    if (this.#live !== null) this.#live.point(element, property, expression)
+    else assign(element.style, property, expression)
+  }
+
+  /** Writes what a gesture kept out of the root, and points its cells at the root again. */
+  #settle(): void {
+    const live = this.#live
+    if (live === null) return
+    this.#live = null
+    for (const [property, value] of live.values) this.#root.style.setProperty(property, value)
+    live.restore()
   }
 
   public dispose(): void {
     if (!this.#active) return
+    this.endGesture()
     this.#active = false
     this.#observer?.disconnect()
     this.#observer = null
@@ -317,8 +348,14 @@ export class ColumnLayout {
     // When every column has a definite size and none grows, the table is exactly as wide as their sum.
     if (sized && complete) next.set(TOTAL_PROPERTY, `${total}px`)
     const style = this.#root.style
+    // Within a gesture the same columns keep their properties and only values change; anything else goes through the root.
+    if (this.#live !== null && (sized !== this.#root.hasAttribute('data-column-sizing')
+      || next.size !== this.#written.size || [...next.keys()].some((property) => !this.#written.has(property)))) this.#settle()
+    const live = this.#live
     for (const [property, value] of next) {
-      if (this.#written.get(property) !== value) style.setProperty(property, value)
+      if (this.#written.get(property) === value) continue
+      if (live === null || property === TOTAL_PROPERTY) style.setProperty(property, value)
+      else live.set(property, value)
     }
     for (const property of this.#written.keys()) if (!next.has(property)) style.removeProperty(property)
     this.#written.clear()
@@ -328,6 +365,7 @@ export class ColumnLayout {
       if (sized) this.#root.setAttribute('data-column-sizing', '')
       else this.#root.removeAttribute('data-column-sizing')
     }
+    if (this.#gesture && sized) this.#live ??= new LiveCells(this.#root)
     if (this.#tracking !== null) this.#scheduleEdges()
   }
 
@@ -415,5 +453,79 @@ export class ColumnLayout {
       if (end) this.#root.setAttribute('data-scrolled-end', '')
       else this.#root.removeAttribute('data-scrolled-end')
     }
+  }
+}
+
+function assign(style: CSSStyleDeclaration, property: string, value: string): void {
+  if (style.getPropertyValue(property) === value) return
+  if (value === '') style.removeProperty(property)
+  else style.setProperty(property, value)
+}
+
+interface LiveTarget {
+  readonly element: HTMLElement
+  readonly property: string
+  readonly expression: string
+  readonly references: readonly string[]
+}
+
+/**
+ * The cells of one root that read column properties, by the property they read, for the length of a
+ * gesture. Collecting them reads the subtree once, O(cells); `set` then writes only the readers of
+ * the property that changed. A cell projected meanwhile joins through `point`.
+ */
+class LiveCells {
+  public readonly values = new Map<string, string>()
+  readonly #targets = new Map<HTMLElement, Map<string, LiveTarget>>()
+  readonly #readers = new Map<string, Set<LiveTarget>>()
+
+  public constructor(root: HTMLElement) {
+    for (const element of root.querySelectorAll<HTMLElement>('[style*="--sectile-column-"]')) {
+      // A table inside a cell numbers its own columns with the same names.
+      if (element.closest('[data-column-sizing]') !== root) continue
+      for (const property of CELL_PROPERTIES) this.#track(element, property, element.style.getPropertyValue(property))
+    }
+  }
+
+  public set(property: string, value: string): void {
+    this.values.set(property, value)
+    for (const target of this.#readers.get(property) ?? []) this.#apply(target)
+  }
+
+  public point(element: HTMLElement, property: string, expression: string): void {
+    const target = this.#track(element, property, expression)
+    if (target === undefined) assign(element.style, property, expression)
+    else this.#apply(target)
+  }
+
+  public restore(): void {
+    for (const targets of this.#targets.values()) {
+      for (const { element, property, expression } of targets.values()) assign(element.style, property, expression)
+    }
+  }
+
+  #track(element: HTMLElement, property: string, expression: string): LiveTarget | undefined {
+    let targets = this.#targets.get(element)
+    const previous = targets?.get(property)
+    if (previous?.expression === expression) return previous
+    if (previous !== undefined) {
+      targets!.delete(property)
+      for (const name of previous.references) this.#readers.get(name)!.delete(previous)
+    }
+    const references = Array.from(expression.matchAll(COLUMN_REFERENCE), (match) => match[1]!)
+    if (references.length === 0) return undefined
+    const target: LiveTarget = { element, property, expression, references }
+    if (targets === undefined) this.#targets.set(element, targets = new Map())
+    targets.set(property, target)
+    for (const name of references) {
+      const readers = this.#readers.get(name)
+      if (readers === undefined) this.#readers.set(name, new Set([target]))
+      else readers.add(target)
+    }
+    return target
+  }
+
+  #apply({ element, property, expression }: LiveTarget): void {
+    assign(element.style, property, expression.replace(COLUMN_REFERENCE, (reference, name: string) => this.values.get(name) ?? reference))
   }
 }
