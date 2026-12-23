@@ -118,6 +118,21 @@ export function validateGranularClosures(results) {
         `${result.bundler}:${result.id}: tooltip retained a capability it never uses`,
       )
     }
+    if (/^dom:\.\/(?:popover|dialog|alert-dialog|tooltip|menu-button|context-menu|select|cascade-select|combobox|tree-select|temporal\/(?:date|time)-picker):named$/u.test(result.id)) {
+      // An edge placement arrives with the value that asks for it.
+      assert.deepEqual(
+        result.modules.filter((path) => /^@sectile\/dom\/dist\/(?:placement|overlay\/(?:host\/edge-(?:placement|switch)|surface-swipe|swipe-gesture))\.js$/u.test(path)),
+        [],
+        `${result.bundler}:${result.id}: retained an edge placement or its gesture`,
+      )
+    }
+    if (result.id === 'dom:./placement:named') {
+      assert.deepEqual(
+        result.modules.filter((path) => /^@sectile\/dom\/dist\/overlay\/(?:surface-swipe|swipe-gesture)\.js$/u.test(path)),
+        [],
+        `${result.bundler}:${result.id}: an edge placement without a swipe retained the gesture`,
+      )
+    }
     if (/^dom:\.\/(?:select|cascade-select|combobox|tree-select):named$/u.test(result.id)) {
       assert.deepEqual(
         result.modules.filter((path) => /^@sectile\/dom\/dist\/(?:popup(?:\/popup\.connection)?|overlay\/host\/(?:opening-focus|modality|dialog-capabilities)|overlay\/modal\/effects|overlay\/layer\/binding|overlay\/menu\/.+)\.js$/u.test(path)),

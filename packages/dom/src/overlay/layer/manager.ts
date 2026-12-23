@@ -81,7 +81,7 @@ function presentationFailure(code: DOMLayerPresentationErrorCode): Result<never,
 }
 
 type CloseLayer = () => void
-interface LayerEffects { readonly close: CloseLayer; readonly suspend?: () => void; readonly backdrop?: HTMLElement }
+interface LayerEffects { readonly close: CloseLayer; readonly suspend?: () => void; readonly moved: (() => void) | undefined; backdrop: HTMLElement | undefined }
 type OutsidePointerObserver = (event: PointerEvent) => void
 interface OutsidePointerInput {
   readonly top: number
@@ -105,6 +105,8 @@ export interface DOMLayerRegistration {
   readonly reservation?: LayerReservation | undefined
   /** Painted immediately below the surface when the host paints in the top layer. */
   readonly backdrop?: HTMLElement | undefined
+  /** Called when a layer this one was opened from has moved. */
+  readonly moved?: (() => void) | undefined
 }
 
 export interface DOMLayerManager {
@@ -140,6 +142,10 @@ export interface DOMLayerManager {
   releaseReservation(reservation: LayerReservation): void
   transferHost(id: string, host: LayerHostConnection | undefined, accept: () => void): Result<void, LayerHostTransferErrorCode>
   configure(id: string, policy: LayerPolicy, accept: () => void): Result<void>
+  /** Registers, replaces or releases the backdrop of a layer, open or not. */
+  setBackdrop(id: string, backdrop: HTMLElement | undefined, accept: () => void): Result<void>
+  /** Tells every layer opened from this one that it has moved. */
+  moveDescendants(id: string): void
 }
 
 function freezePolicy(policy: LayerHostPolicy): LayerHostPolicy {
@@ -408,6 +414,36 @@ class ManagedDOMLayers implements DOMLayerManager {
     accept(); return okResult(undefined)
   }
 
+  public setBackdrop(id: string, backdrop: HTMLElement | undefined, accept: () => void): Result<void> {
+    this.assertWritable()
+    const effects = this.#close.get(id), surface = this.#surfaces.get(id), generation = this.#generations.get(id)
+    const hosted = effects !== undefined && surface !== undefined && generation !== undefined && this.#painted.has(generation)
+    if (hosted) {
+      const painted = paintedElements({ surface, backdrop })
+      if (this.#hostPolicy?.topLayer === true && !this.#paintable(painted)) {
+        return failResult('transition-rejection', 'layer-presentation-state-invalid', 'A top-layer host cannot adopt an element whose popover attribute belongs to the caller.')
+      }
+      this.#painted.set(generation, painted)
+    }
+    this.#hostRevision++
+    if (effects !== undefined) effects.backdrop = backdrop
+    accept()
+    if (hosted) this.#paintTopLayer()
+    // A modal ancestor keeps the elements of its descendants interactive.
+    if (effects !== undefined) for (const observer of this.#layerObservers) observer()
+    return okResult(undefined)
+  }
+
+  public moveDescendants(id: string): void {
+    const owners = new Set([id])
+    // Parents precede their children in the stack.
+    for (const layer of this.#state.stack.layers) {
+      if (layer.parentID === null || !owners.has(layer.parentID)) continue
+      owners.add(layer.id)
+      this.#close.get(layer.id)?.moved?.()
+    }
+  }
+
   public assertWritable(): void {
     if (this.#notifying) {
       const result = presentationFailure('dom.layer-reentrant')
@@ -491,7 +527,7 @@ class ManagedDOMLayers implements DOMLayerManager {
       if (prepared === source) return okResult(undefined)
       if (reservation !== undefined) this.#releaseReservation(reservation)
       this.#close.set(registration.id, { close: registration.close, ...(registration.suspend === undefined ? {} : { suspend: registration.suspend }),
-        ...(registration.backdrop === undefined ? {} : { backdrop: registration.backdrop }) })
+        moved: registration.moved, backdrop: registration.backdrop })
       this.#surfaces.set(registration.id, registration.surface)
       if (registration.requestDismiss !== undefined) this.#dismissRequests.set(registration.id, registration.requestDismiss)
       if (hostRecord !== undefined) {

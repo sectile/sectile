@@ -12,8 +12,10 @@ import {
   createDOMCascadeChoiceBinding,
   type DOMCascadeChoiceBinding,
 } from './choice/cascade-binding.js'
-import { ChoiceOpenState, readChoiceOpenIntent, revealControl, choicePopupLayer, createChoicePopupHost, type ChoiceOpenIntent, type ChoicePopupFamily, type ChoicePopupLayer } from './choice/choice-popup.js'
-import type { AnchoredPopupHost, AnchoredPopupOptions } from './overlay/host/anchored-popup.js'
+import { ChoiceOpenState, choiceFocusTarget, readChoiceOpenIntent, revealControl, choicePopupLayer, createChoicePopupHost, type ChoiceOpenIntent, type ChoicePopupFamily, type ChoicePopupLayer } from './choice/choice-popup.js'
+import { findDelegatedStableID } from './identity/delegated-event.js'
+import { switchablePlacement, type AnchoredPopupHost, type AnchoredPopupOptions } from './overlay/host/anchored-popup.js'
+import type { PlacementSwitchable } from './overlay/host/capability.contracts.js'
 export type { AnchoredPopupDismissalOptions, AnchoredPopupErrorCode, AnchoredPopupLayer, AnchoredPopupOptions } from './overlay/host/anchored-popup.js'
 import { horizontalArrow, type ReadingDirection } from './interaction/keyboard.js'
 import type { PopupEventCause, PopupOpenChangeHandler, PopupOpenChangeRequestHandler } from './overlay/open-change.js'
@@ -100,7 +102,7 @@ interface CascadeSelectOwnConnection<ID extends StableID> {
   refresh(): void
   disconnect(): void
 }
-export interface CascadeSelectConnection<ID extends StableID = StableID> extends CascadeSelectOwnConnection<ID>, ChoicePopupLayer {}
+export interface CascadeSelectConnection<ID extends StableID = StableID> extends CascadeSelectOwnConnection<ID>, ChoicePopupLayer, PlacementSwitchable {}
 
 export function createCascadeSelect<ID extends StableID>(options: CascadeSelectOptions<ID>): FacadeConnection<CascadeSelectConnection<ID>> {
   return unwrap(tryCreateCascadeSelect(options))
@@ -164,7 +166,7 @@ function tryCreateCascadeSelectConnection<ID extends StableID>(options: CascadeS
   })
   if (!runtime.ok) return runtime
   const connection = new DOMCascadeSelectConnection({ options, tree: tree.value, runtime: runtime.value, disabled, policies, mutates, controlled, admit, popup, host })
-  return okResult(Object.assign(connection, choicePopupLayer(host)))
+  return okResult(Object.assign(connection, choicePopupLayer(host), switchablePlacement(() => host)))
 }
 
 interface DOMCascadeSelectContext<ID extends StableID> {
@@ -217,7 +219,13 @@ class DOMCascadeSelectConnection<ID extends StableID> implements CascadeSelectOw
         // Keyboard activation of an item reports a click without a pointer detail.
         const keyboard = 'key' in source || source.detail === 0
         let handled = false
-        popup.input(source, keyboard ? 'keyboard' : 'pointer', undefined, () => { handled = this.handleEvent(event) })
+        popup.input(source, keyboard ? 'keyboard' : 'pointer', undefined, () => {
+          // Browser focus is input: an item can hold it before anything is highlighted.
+          const { open, highlighted } = this.getSnapshot().state
+          const id = open && highlighted === null && 'key' in source ? findDelegatedStableID(source.target, options.popup, 'cascadeSelectId') as ID | null : null
+          if (id !== null) this.handleEvent({ type: 'focus', id })
+          handled = this.handleEvent(event)
+        })
         return handled
       },
       toEvent: (event) => {
@@ -239,6 +247,10 @@ class DOMCascadeSelectConnection<ID extends StableID> implements CascadeSelectOw
     this.#projectTrigger()
     host.connect({
       ...popup.port(this.#family, host),
+      focusTarget: () => {
+        const { highlighted, value } = this.getSnapshot().state
+        return choiceFocusTarget(options.popup, 'data-cascade-select-id', [highlighted, value])
+      },
       positioned: () => { this.#choice.focusPending() },
       suspend: () => { this.#suspendResources(); options.onUpdate?.() },
       resume: () => {

@@ -22,7 +22,7 @@ npm install @sectile/dom
 | --- | --- |
 | Components | `listbox`, `combobox`, `dialog`, `menu`, `tabs`, `tooltip`, `slider`, and more |
 | Domains | `chart`, `form`, `tabular`, `virtual`, `temporal/*` |
-| Browser | `position`, `layer-host`, `presence`, `scroll-spy`, `fullscreen`, `media-gesture`, `drag-drop` |
+| Browser | `position`, `placement`, `layer-host`, `presence`, `scroll-spy`, `fullscreen`, `media-gesture`, `drag-drop` |
 
 ## Learn more
 

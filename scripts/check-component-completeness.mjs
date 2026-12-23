@@ -15,7 +15,7 @@ const supportSubpaths = new Set([
   'package.json', 'adapter-runtime', 'sequence', 'selection', 'selection-expression', 'metric-index', 'geometry', 'anchored-layout', 'color', 'color-text', 'extent-index', 'range', 'index-span', 'grid-control', 'tree', 'result', 'revision', 'text-match', 'interaction', 'identity',
   'collection-window', 'virtual-layout', 'virtual', 'layer-stack', 'reorder', 'position', 'presence',
   'form',
-  'appearance', 'attributes', 'layer-host', 'layout-basis', 'stylesheet', 'keyboard', 'layout', 'node', 'screen', 'units',
+  'appearance', 'attributes', 'layer-host', 'placement', 'layout-basis', 'stylesheet', 'keyboard', 'layout', 'node', 'screen', 'units',
   'model', 'query', 'source', 'data-table', 'data-grid', 'data-tree-grid',
   'tabular', 'temporal', 'chart',
 ])

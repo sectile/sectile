@@ -35,6 +35,42 @@ Headings use normal block flow, with h2/h3 observed by default.
   table of contents. Its size remains observed, but its headings and internal
   mutations do not feed back into the outline.
 
+## Changing the placement of an overlay
+
+A popover, dialog, menu button, context menu, select, cascade select and the date
+and time pickers have `syncPlacement`. It presents the same overlay at an edge of
+the viewport, open or not:
+
+```ts
+import { edgePlacement, swipeToDismiss } from '@sectile/dom/placement'
+
+const sheet = edgePlacement({ side: 'bottom', swipe: swipeToDismiss() })
+const narrow = matchMedia('(max-width: 640px)')
+const sync = () => { popover.syncPlacement(narrow.matches ? sheet : null, { backdrop, handle }) }
+narrow.addEventListener('change', sync)
+sync()
+```
+
+- `null` returns to the placement and the modality the overlay was made with.
+- `modal` is `true` unless given. A modal overlay isolates the page, locks its
+  scroll and keeps focus inside. Focus that was outside moves to `initialFocus`,
+  then to the current item, then to the surface.
+- `backdrop` and `handle` belong to the edge placement and may change while the
+  overlay is open. Without `backdrop` the one the overlay was made with stays.
+- An open overlay stays open. Its focus, selection, scroll offset, layer and open
+  child overlays stay, and no open-change event is sent. The surface is never
+  moved in the document.
+- `data-placement`, `data-side` and `data-swipe-direction` are the style hooks.
+- A swipe asks to close with the reason `swipe`, as a drawer does.
+- The result fails without changing anything for invalid settings, for a
+  connection without a popup, and for `null` when an open popup has no anchor.
+  A popover with `hover` refuses every change.
+- A change that arrives while the overlay is leaving applies to the next opening,
+  and only the last one counts.
+
+Sectile reads no media query: the caller decides when to change. Combobox, tree
+select, tooltip, alert dialog and drawer keep one placement.
+
 ## Layer host and the browser top layer
 
 `connectLayerHost`, from `@sectile/dom/layer-host`, admits popups, dialogs and

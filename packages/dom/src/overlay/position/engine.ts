@@ -82,7 +82,8 @@ export interface PositionSourceRegistryDiagnostics {
 
 export interface PositionEngineConnection {
   readonly route: PositionRoute
-  connect(): void
+  /** `shown` places the root at once instead of concealing it until the next frame. */
+  connect(shown?: boolean): void
   update(): void
   /** Stop all tracking and return the cleanup for the last projected styles. */
   retire(): () => void
@@ -441,7 +442,7 @@ export function createPositionEngine(
     reconcileAncestors(discoverOverflowAncestors(options.reference, options.root, view, trackAnchor, inTopLayer(options.root)))
   }
 
-  const connect = (): void => {
+  const connect = (shown = false): void => {
     if (connected) return
     connected = true
     generation += 1
@@ -512,11 +513,12 @@ export function createPositionEngine(
     }
     if (releasePreviousProjection === undefined) {
       setJavaScriptPositioning()
-      if (options.root.style.left === '' && options.root.style.top === '') {
+      if (!shown && options.root.style.left === '' && options.root.style.top === '') {
         conceal(true)
       }
     }
-    schedule()
+    if (shown) updateJavaScript()
+    if (!shown || options.tracking === 'animation-frame') schedule()
   }
 
   const stopTracking = (): void => {

@@ -6,6 +6,7 @@ import { applyDialogEvent, tryCreateDialogState, type DialogCommand, type Dialog
 import { createDOMPopup, readPopupOpen, type DOMPopupConnection } from './overlay/popup/popup.connection.js'
 import type { PopupOpenChangeHandler, PopupOpenChangeRequestHandler } from './overlay/popup/popup.connection.js'
 import { dialogCapabilities } from './overlay/host/dialog-capabilities.js'
+import type { PlacementSwitchable } from './overlay/host/capability.contracts.js'
 import { freePlacement } from './overlay/host/placement-strategy.js'
 export { requestOpenChange } from './overlay/popup/popup.connection.js'
 export type { LayerCloseReason, PopupEventCause, PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeHandler, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler } from './overlay/popup/popup.connection.js'
@@ -32,7 +33,7 @@ export type DialogInitialFocusHandler = NonNullable<DialogOptions['onInitialFocu
 export type DialogFocusRestoreHandler = NonNullable<DialogOptions['onFocusRestore']>
 export type DialogOpenChangeRequestHandler = NonNullable<DialogOptions['onOpenChangeRequest']>
 export type DialogUpdateHandler = NonNullable<DialogOptions['onUpdate']>
-export type DialogConnection = DOMPopupConnection<DialogState, DialogEvent>
+export interface DialogConnection extends DOMPopupConnection<DialogState, DialogEvent>, PlacementSwitchable {}
 export function createDialog(o: DialogOptions): FacadeConnection<DialogConnection> {
   return unwrap(tryCreateDialog(o))
 }
@@ -43,5 +44,5 @@ export function tryCreateDialog(o: DialogOptions): Result<FacadeConnection<Dialo
 
 function tryCreateDialogConnection(o: DialogOptions): Result<DialogConnection> {
   const modal = o.modal ?? true
-  return createDOMPopup<DialogState, DialogEvent, DialogCommand>({ placement: freePlacement, capabilities: dialogCapabilities, root: o.root,trigger: o.trigger, role: 'dialog', modal, label: o.label, labelledBy: o.labelledBy, describedBy: o.describedBy, controlled: o.open !== undefined, initial: tryCreateDialogState(o.open ?? o.defaultOpen ?? false), open: 'open', toggle: 'toggle', close: 'close', reducer: applyDialogEvent, create: tryCreateDialogState, read: readPopupOpen, interaction: o, initialFocus: o.initialFocus, autoFocus: o.autoFocus ?? true, restoreFocus: o.restoreFocus ?? true, restoreFocusTarget: o.restoreFocusTarget, trapFocus: o.trapFocus ?? modal, closeOnEscape: o.closeOnEscape ?? true, closeOnInteractOutside: o.closeOnInteractOutside ?? true, closeOnFocusLeave: o.closeOnFocusLeave ?? false,...(o.overlay === undefined ? {} : { modalBranches: [o.overlay], backdrop: o.overlay }), onOpenChangeRequest: o.onOpenChangeRequest, manageVisibility: o.manageVisibility, retainExit: o.retainExit, layerHost: o.layerHost, reservation: o.reservation, onOpenChange: o.onOpenChange, command: (c) => c.type === 'request-initial-focus' ? o.onInitialFocus?.() : o.onFocusRestore?.(), onUpdate: o.onUpdate })
+  return createDOMPopup<DialogState, DialogEvent, DialogCommand>({ placement: freePlacement, capabilities: dialogCapabilities, root: o.root,trigger: o.trigger, role: 'dialog', modal, label: o.label, labelledBy: o.labelledBy, describedBy: o.describedBy, controlled: o.open !== undefined, initial: tryCreateDialogState(o.open ?? o.defaultOpen ?? false), open: 'open', toggle: 'toggle', close: 'close', reducer: applyDialogEvent, create: tryCreateDialogState, read: readPopupOpen, interaction: o, initialFocus: o.initialFocus, autoFocus: o.autoFocus ?? true, restoreFocus: o.restoreFocus ?? true, restoreFocusTarget: o.restoreFocusTarget, trapFocus: o.trapFocus, closeOnEscape: o.closeOnEscape ?? true, closeOnInteractOutside: o.closeOnInteractOutside ?? true, closeOnFocusLeave: o.closeOnFocusLeave ?? false,...(o.overlay === undefined ? {} : { backdrop: o.overlay }), onOpenChangeRequest: o.onOpenChangeRequest, manageVisibility: o.manageVisibility, retainExit: o.retainExit, layerHost: o.layerHost, reservation: o.reservation, onOpenChange: o.onOpenChange, command: (c) => c.type === 'request-initial-focus' ? o.onInitialFocus?.() : o.onFocusRestore?.(), onUpdate: o.onUpdate })
 }

@@ -2,12 +2,17 @@
  * What the overlay host and its families agree on. The host imports only this module; each capability implements
  * one contract in its own module, and a family passes the ones it needs as values.
  */
+import type { CoreErrorCode } from '@sectile/core'
+import type { LayerPolicy } from '@sectile/core/layer-stack'
 import type { Result } from '@sectile/core/result'
-import type { DOMLayerManager } from '../layer/manager.js'
+import type { DOMLayerDismissReason, DOMLayerManager } from '../layer/manager.js'
 import type { ModalEffects } from '../modal/effects.js'
 import type { SurfaceMoveFocus } from '../surface-move.js'
 
 export type OverlayPlacement = 'free' | 'edge' | 'anchored'
+
+/** Why a host asks its family to close. */
+export type OverlayCloseRequest = DOMLayerDismissReason | 'anchor-hidden' | 'swipe'
 
 /**
  * Geometry, gesture and observer resources of one placement. The host calls the hooks and a strategy owns what it
@@ -17,6 +22,8 @@ export interface OverlayPlacementStrategy {
   readonly placement: OverlayPlacement
   /** Validates options before the host admits anything. */
   prepare?(): Result<void>
+  /** False when there is nothing to place the surface against, so that an open surface cannot change to it. */
+  available?(): boolean
   /** Acquires resources for a presented surface. */
   connect?(host: OverlayPlacementHost): void
   /** Reconciles geometry of an open surface, before its opening focus moves. */
@@ -32,9 +39,89 @@ export interface OverlayPlacementHost {
   readonly surface: HTMLElement
   readonly layers: DOMLayerManager
   readonly layerID: string
+  /** The surface is on screen already, and concealing it until it is placed would take its focus away. */
+  readonly shown: boolean
   /** A hidden layer keeps its place but takes no dismissal or interaction. */
   setHidden(hidden: boolean): void
   requestClose(reason: 'anchor-hidden'): void
+}
+
+export type PlacementErrorCode = CoreErrorCode | 'dom.layer-inactive' | 'dom.placement-invalid' | 'dom.placement-anchor-missing' | 'dom.placement-unsupported'
+
+/** How the overlay is presented while it has a placement other than the one it was made with. */
+export interface PlacementOptions {
+  /** Whether the overlay is modal in this placement. Default true. */
+  readonly modal?: boolean | undefined
+  /** Painted below the surface in this placement. Default is the one the overlay was made with, if any. */
+  readonly backdrop?: HTMLElement | undefined
+  /** A press on it swipes even where the surface would scroll or select. */
+  readonly handle?: HTMLElement | undefined
+}
+
+declare const opaque: unique symbol
+
+/** Made by `edgePlacement`. */
+export interface EdgePlacement { readonly [opaque]: 'edge' }
+
+/** A connection whose overlay can change its placement, open or not. */
+export interface PlacementSwitchable {
+  /**
+   * Presents the overlay at a viewport edge, or as it was made when `null`. An open overlay stays open and keeps its
+   * focus, selection and scroll offset. A refused change keeps the current placement, and one that arrives while the
+   * overlay is leaving waits for the next opening.
+   */
+  syncPlacement(placement: EdgePlacement | null, options?: PlacementOptions): Result<void, PlacementErrorCode>
+}
+
+/**
+ * What a public placement value holds. It brings the code of the change with it, so an overlay that is never given one
+ * carries none.
+ */
+export interface OverlayPlacementSource {
+  createSwitch(host: OverlaySwitchHost): OverlayPlacementSwitch
+}
+
+/** Changes the placement of one connected overlay. */
+export interface OverlayPlacementSwitch {
+  /** Null returns to the placement the overlay was made with. */
+  request(source: OverlayPlacementSource | null, options: PlacementOptions): Result<void, PlacementErrorCode>
+  /** A change was requested during an exit, which finishes in the placement it started with. */
+  readonly waiting: boolean
+  /** Applies the waiting change once that exit is over. */
+  settle(): void
+  /** Follows the settled open state: an overlay that opened as a modal sheet takes focus. */
+  present(open: boolean): void
+  dispose(): void
+}
+
+/** What a placement change reads and replaces in the host. */
+export interface OverlaySwitchHost {
+  readonly surface: HTMLElement
+  readonly layers: DOMLayerManager
+  readonly layerID: string
+  readonly policy: LayerPolicy
+  capabilities: OverlayCapabilities
+  placement: OverlayPlacementStrategy
+  readonly backdrop: HTMLElement | undefined
+  /** Modality of the current placement; undefined leaves it to the family. */
+  presentedModal: boolean | undefined
+  readOpen(): boolean
+  revision(): number
+  getActive(): boolean
+  /** Modality with the current placement taken into account. */
+  behavior(): OverlayModalBehavior
+  /** Where the family puts focus when it has to be inside. */
+  focusTarget(): HTMLElement | undefined
+  requestClose(reason: OverlayCloseRequest, input: Event | undefined): boolean
+  configure(policy: LayerPolicy): Result<void>
+  setBackdrop(backdrop: HTMLElement | undefined): Result<void>
+  /** Writes the placement and paint order on the surface and its backdrop. */
+  paint(): void
+  connectPlacement(shown: boolean): void
+  syncOutside(): void
+  modalityContext(): OverlayModalityContext
+  /** The surface or its opener moved: reconciles its geometry and everything placed inside it. */
+  follow(): void
 }
 
 export interface OverlayModalBehavior {
@@ -48,8 +135,8 @@ export interface OverlayModalityContext {
   readonly layers: DOMLayerManager
   readonly layerID: string
   readonly behavior: () => OverlayModalBehavior
-  /** Elements beside the surface that stay interactive, such as a registered backdrop. */
-  readonly branches: readonly HTMLElement[]
+  /** The registered backdrop, which stays interactive beside the surface. */
+  readonly backdrop: () => HTMLElement | undefined
   /** Open and presented; isolation exists only then. */
   readonly engaged: () => boolean
   readonly open: () => boolean

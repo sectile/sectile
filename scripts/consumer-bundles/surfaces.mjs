@@ -175,6 +175,8 @@ const overlayOwners = new Map([
 // (`<package>:<subpath>:named:<export>`), so a component's cost over its siblings stays measured.
 const perExportNamed = new Map([
   ['opus:./text-input', ['EmailField', 'PasswordField', 'SearchField', 'TelField', 'TextField', 'URLField']],
+  // `edgePlacement` alone is the representative export, so the gesture is what this one adds.
+  ['dom:./placement', ['swipeToDismiss']],
 ])
 
 function shouldMeasureNamed(packageName, subpath, classification) {
@@ -220,6 +222,7 @@ function shouldMeasureNamed(packageName, subpath, classification) {
     'dom:./transfer',
     'dom:./drag-drop',
     'dom:./checkbox-tree',
+    'dom:./placement',
     'dom:./popover',
     'dom:./presence',
     'dom:./stylesheet',

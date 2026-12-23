@@ -11,6 +11,7 @@ import { createAnchoredPlacement, type PopupPositionOptions } from '../overlay/h
 import type { CreateOverlayOpeningFocus, OverlayCapabilityFactories } from '../overlay/host/capability.contracts.js'
 import { createFocusLeave } from '../overlay/host/focus-leave.js'
 import { createFocusReturn } from '../overlay/host/focus-return.js'
+import type { PlacementSwitchable } from '../overlay/host/capability.contracts.js'
 import { createOpeningFocus } from '../overlay/host/opening-focus.js'
 import { createTabExit } from '../overlay/host/tab-exit.js'
 import { createDOMPopup, readPopupOpen, type DOMPopupConnection, type PopupOpenChangeHandler, type PopupOpenChangeRequestHandler } from '../overlay/popup/popup.connection.js'
@@ -35,17 +36,20 @@ export interface TimePickerPopupOptions extends ChoicePopupOptions {
   readonly onUpdate?: () => void
 }
 
-export interface TimePickerPopupConnection extends DOMPopupConnection<PopoverState, PopoverEvent> {
+export interface TimePickerPopupConnection extends DOMPopupConnection<PopoverState, PopoverEvent>, PlacementSwitchable {
   /** Replaces the placement options; omitted ones return to their defaults. */
   syncPosition(options: PopupPositionOptions): void
 }
 
 /** A listbox keeps the focus itself and names its current choice, so focusing the first column focuses that choice. */
+function firstColumn(popup: HTMLElement): HTMLElement | undefined {
+  return popup.querySelector<HTMLElement>('[role="listbox"]:not([aria-disabled="true"])') ?? undefined
+}
 const createColumnFocus: CreateOverlayOpeningFocus = (context) => createOpeningFocus({
   ...context,
   behavior: () => {
-    const column = context.surface.querySelector<HTMLElement>('[role="listbox"]:not([aria-disabled="true"])')
-    return { ...context.behavior(), ...(column === null ? {} : { initialFocus: column }) }
+    const column = firstColumn(context.surface)
+    return { ...context.behavior(), ...(column === undefined ? {} : { initialFocus: column }) }
   },
 })
 
@@ -75,7 +79,7 @@ function construct(options: TimePickerPopupOptions): Result<TimePickerPopupConne
     open: 'open', toggle: 'toggle', close: 'close',
     reducer: applyPopoverEvent, create: tryCreatePopoverState, read: readPopupOpen,
     interaction: options,
-    autoFocus: true, restoreFocus: true, trapFocus: false,
+    autoFocus: true, restoreFocus: true, focusTarget: () => firstColumn(root),
     closeOnEscape: options.closeOnEscape ?? true,
     closeOnInteractOutside: options.closeOnInteractOutside ?? true,
     closeOnFocusLeave: options.closeOnFocusLeave ?? true,

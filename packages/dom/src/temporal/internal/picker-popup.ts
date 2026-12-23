@@ -6,7 +6,8 @@ import type { Result } from '@sectile/core/result'
 import { attachedPopupLayer, ChoiceOpenState, revealControl, type ChoicePopupFamily, type ChoicePopupLayer, type ChoicePopupOptions, type ChoiceSurfaceLink, type createChoicePopupHost } from '../../choice/choice-popup.js'
 import { setInteractionAttributes } from '../../interaction/interaction.attributes.js'
 import { focusPopupItem } from '../../overlay/focus.js'
-import type { AnchoredPopupHost } from '../../overlay/host/anchored-popup.js'
+import { switchablePlacement, type AnchoredPopupHost } from '../../overlay/host/anchored-popup.js'
+import type { PlacementSwitchable } from '../../overlay/host/capability.contracts.js'
 import type { LayerCloseReason, PopupEventCause, PopupOpenChangeRequestHandler } from '../../overlay/open-change.js'
 import { getDatePickerEntry } from './date-picker-cell.js'
 import type { DOMTemporalResult } from './temporal.result.js'
@@ -39,7 +40,7 @@ export interface PickerPopupAttachOptions extends ChoicePopupOptions {
 }
 
 /** Layer, placement and portal-move methods of a picker; layer work fails while no popup is attached. */
-export interface PickerPopupLayer extends ChoicePopupLayer {
+export interface PickerPopupLayer extends ChoicePopupLayer, PlacementSwitchable {
   /** Attaches or releases the popup; fields and the open state stay. `options` replaces the popup options it was made with. */
   setPopup(elements: PickerPopupElements | null, options?: PickerPopupAttachOptions): void
   /** Withdraws a grid focus the open popup still waits for, and reports whether there was one. */
@@ -148,6 +149,7 @@ export class PickerPopup {
   layer(): Omit<PickerPopupLayer, 'getActive' | 'setPopup' | 'suspend' | 'resume'> {
     return {
       ...attachedPopupLayer(() => this.#surface?.host),
+      ...switchablePlacement(() => this.#surface?.host),
       takeFocusRequest: () => {
         const pending = this.#focusPending
         this.#focusPending = false
@@ -222,6 +224,7 @@ export class PickerPopup {
     surface.host = host
     host.connect({
       ...this.#state.port(this.#family, host),
+      focusTarget: () => getDatePickerEntry(surface.elements.grid) ?? undefined,
       positioned: () => { if (this.#surface === surface) this.#focusEntry() },
       suspend: () => {
         if (this.#surface !== surface || !this.#active) return

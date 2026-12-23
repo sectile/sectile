@@ -10,7 +10,8 @@ import {
 } from '@sectile/core/adapter-runtime'
 import { setInteractionAttributes } from '../../interaction/interaction.attributes.js'
 import { horizontalArrow, type ReadingDirection } from '../../interaction/keyboard.js'
-import type { DOMLayerReparentErrorCode, DOMLayerPresentationListener, DOMLayerPresentationSubscription, DOMLayerDismissReason, LayerHostConnection } from '../layer/manager.js'
+import type { DOMLayerReparentErrorCode, DOMLayerPresentationListener, DOMLayerPresentationSubscription, LayerHostConnection } from '../layer/manager.js'
+import type { OverlayCloseRequest } from '../host/capability.contracts.js'
 import type { PositionRect } from '../../position.js'
 import { createPosition, snapshotPositionRect, type PositionConnection } from '../position/position.connection.js'
 import { isFocusReturnTarget } from '../focus.js'
@@ -417,6 +418,8 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
       readOpen: () => this.getSnapshot().state.open,
       revision: () => this.getSnapshot().revision,
       requestClose: (reason, event) => this.#requestClose(reason, event),
+      focusTarget: () => this.#focusTarget(),
+      moved: () => { for (const position of this.#submenuPositions.values()) position.update() },
       ancestorClosed: () => { this.#ancestorClosed() },
       // Focus that left, or that a closing ancestor owns, stays where it is.
       returnsFocus: () => this.#closeReason !== 'ancestor-closed' && this.#closeReason !== 'focus-leave',
@@ -426,8 +429,15 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
       resume: () => { this.#resumeResources() },
     }
   }
-  #requestClose(reason: DOMLayerDismissReason | 'anchor-hidden', event: Event | undefined): boolean {
-    const inputMethod = reason === 'escape' || event?.type === 'keydown' ? 'keyboard' : reason === 'interact-outside' ? 'pointer' : 'programmatic'
+  #focusTarget(): HTMLElement | undefined {
+    const { current } = this.getSnapshot().state.cursor
+    const element = current === null ? undefined : this.#elements.get(current)
+    if (element !== undefined) return element
+    for (const id of this.#tree.roots.ids) if (this.#policies.disabled?.(id) !== true && this.#elements.has(id)) return this.#elements.get(id)
+    return undefined
+  }
+  #requestClose(reason: OverlayCloseRequest, event: Event | undefined): boolean {
+    const inputMethod = reason === 'escape' || event?.type === 'keydown' ? 'keyboard' : reason === 'interact-outside' || reason === 'swipe' ? 'pointer' : 'programmatic'
     // A refused request still consumes its input.
     this.#cause.run(inputMethod, reason, () => this.handleEvent(reason === 'escape' ? 'escape' : 'close-popup', { event }))
     return true

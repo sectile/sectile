@@ -11,7 +11,7 @@ test('Vue exposes every public DOM component family', async () => {
     readPackage('../package.json'),
   ])
   // Host infrastructure subpaths are not component families.
-  const ignored = new Set(['.', './package.json', './attributes', './stylesheet', './layout-basis', './layout-motion', './focus-visibility', './scroll-spy', './appearance', './layer-host', './form', './identity', './position', './presence', './tabular', './virtual', './temporal/format'])
+  const ignored = new Set(['.', './package.json', './attributes', './stylesheet', './layout-basis', './layout-motion', './focus-visibility', './scroll-spy', './appearance', './layer-host', './form', './identity', './placement', './position', './presence', './tabular', './virtual', './temporal/format'])
   const domSubpaths = Object.keys(domPackage.exports).filter((subpath) => !ignored.has(subpath))
   const missing = domSubpaths.filter((subpath) => vuePackage.exports[subpath] === undefined)
 

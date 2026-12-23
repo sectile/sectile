@@ -7,9 +7,10 @@ import { acquireConcealment, type ConcealmentLease } from '../position/concealme
 import { createAnchorFocus } from '../host/anchor-focus.js'
 import { resolveAnchorVisibility, type AnchorVisibilityState } from '../host/anchor-visibility.js'
 import {
-  AnchoredPopupHost, anchoredPopupLayer,
+  AnchoredPopupHost, anchoredPopupLayer, switchablePlacement,
   type AnchoredPopupContext, type AnchoredPopupLayer, type AnchoredPopupOptions,
 } from '../host/anchored-popup.js'
+import type { PlacementSwitchable } from '../host/capability.contracts.js'
 
 export interface SubmenuHidingContext {
   readonly submenu: HTMLElement
@@ -31,14 +32,14 @@ export interface MenuPopupBinding {
   /** Handed to the menu control, which decides whether it has a popup at all. */
   readonly create: CreateMenuPopup
   /** The layer methods of the connection. */
-  readonly layer: AnchoredPopupLayer
+  readonly layer: AnchoredPopupLayer & PlacementSwitchable
 }
 
 export function createMenuPopup(options: AnchoredPopupOptions): MenuPopupBinding {
   let popup: MenuPopup | undefined
   return {
     create: (context) => popup = new MenuPopup(context, options),
-    layer: anchoredPopupLayer(() => popup),
+    layer: { ...anchoredPopupLayer(() => popup), ...switchablePlacement(() => popup) },
   }
 }
 

@@ -10,6 +10,7 @@ import { ContextMenuRoot, ContextMenuTrigger, ContextMenuContent, ContextMenuLis
 import { HostPortal } from '@sectile/vue/host-provider'
 import { NumberField } from '@sectile/vue/number-field'
 import { SpinButtonRoot, SpinButtonInput } from '@sectile/vue/spin-button'
+import { edgePlacement } from '@sectile/dom/placement'
 import { createPopover } from '@sectile/dom/popover'
 import { createDialog } from '@sectile/dom/dialog'
 import { createTooltip } from '@sectile/dom/tooltip'
@@ -52,7 +53,7 @@ const host = document.querySelector('#probe')
 const style = document.createElement('style')
 style.textContent = '[data-probe-panel]{opacity:1;transition:opacity 600ms linear}[data-probe-panel][data-state=closed]{opacity:0}'
 document.head.append(style)
-let app, media, topLayerHostState, topLayerToastState
+let app, media, topLayerHostState, topLayerToastState, placementState
 const settle = async () => { await nextTick(); await nextTick() }
 const reset = () => { media?.disconnect(); media = undefined; app?.unmount(); app = undefined; host.replaceChildren(); composing.clear() }
 const events = [], writes = [], valueWrites = [], nativeMutations = []
@@ -386,6 +387,67 @@ window.sectileProbe = {
     for (const element of [state.style, state.cover, ...elements]) element.remove()
     topLayerHostState = undefined
     return result
+  },
+  // An open popover becomes a modal sheet and returns; `read` reports what a user could have lost.
+  async placementSwitch(stage, { topLayer, trapFocus } = {}) {
+    const frames = async () => { for (let index = 0; index < 3; index++) await new Promise(requestAnimationFrame) }
+    if (stage === 'open') {
+      reset()
+      const make = (name, parent, css = '') => {
+        const element = document.createElement(name)
+        element.style.cssText = css
+        parent.append(element)
+        return element
+      }
+      // An application places the sheet; unstyled it would sit below the page and hide the child with its opener.
+      const style = make('style', document.head)
+      style.textContent = '[data-probe-switch][data-placement=edge]{position:fixed;inset:0 0 0 auto;margin:0}'
+      const page = make('main', document.body, 'height:3000px;')
+      const trigger = make('button', page, 'margin:120px;')
+      const root = make('section', document.body, 'width:240px;padding:0;border:0;')
+      root.dataset.probeSwitch = ''
+      const input = make('input', root), scroller = make('div', root, 'height:80px;overflow:auto;')
+      make('div', scroller, 'height:600px;')
+      const opener = make('button', root), child = make('section', document.body, 'width:80px;height:40px;'), backdrop = make('div', document.body, 'position:fixed;inset:0;')
+      const host = topLayer ? connectLayerHost({ element: document.body, policy: { key: 'probe-placement', capacity: 4, topLayer: true } }) : undefined
+      if (host !== undefined && !host.ok) throw new Error(host.error.message)
+      const events = [], layer = host === undefined ? {} : { layerHost: host.value }
+      const log = name => ({ onOpenChangeRequest: () => { events.push(`${name}:request`) }, onOpenChange: () => { events.push(`${name}:change`) },
+        onInitialFocus: () => { events.push(`${name}:initial-focus`) }, onFocusRestore: () => { events.push(`${name}:focus-restore`) } })
+      const popover = createPopover({ root, trigger, defaultOpen: true, label: 'Filter', ...layer, ...log('parent'), ...(trapFocus === undefined ? {} : { trapFocus }) })
+      const nested = createPopover({ root: child, trigger: opener, defaultOpen: true, label: 'Help', ...layer, ...log('child') })
+      await frames()
+      input.value = 'draft text'; input.focus(); input.setSelectionRange(2, 5)
+      scroller.scrollTop = 140
+      for (const type of ['focusin', 'focusout']) document.addEventListener(type, event => { if (placementState !== undefined && !placementState.typing) events.push(`${type}:${event.target.localName}`) })
+      placementState = { style, page, trigger, root, input, scroller, child, backdrop, popover, nested, host: host?.value, events, parent: root.parentNode, typing: false }
+    }
+    const state = placementState
+    if (stage === 'edge' || stage === 'anchored') {
+      state.typing = false
+      const result = stage === 'edge' ? state.popover.syncPlacement(edgePlacement({ side: 'right' }), { backdrop: state.backdrop }) : state.popover.syncPlacement(null)
+      if (!result.ok) throw new Error(result.error.message)
+      state.concealed = getComputedStyle(state.root).visibility === 'hidden'
+      await frames()
+    }
+    if (stage === 'typing') { state.typing = true; return }
+    if (stage === 'inside') return state.root.contains(document.activeElement)
+    if (stage === 'refocus') { state.input.focus(); return }
+    if (stage === 'cleanup') {
+      placementState = undefined
+      state.nested.disconnect(); state.popover.disconnect(); state.host?.disconnect()
+      const result = { guards: document.querySelectorAll('[data-sectile-focus-guard]').length, overflow: document.body.style.overflow, inert: document.querySelectorAll('[inert]').length }
+      for (const element of [state.style, state.page, state.root, state.child, state.backdrop]) element.remove()
+      return result
+    }
+    return {
+      placement: state.root.dataset.placement, side: state.root.dataset.side ?? null, backdrop: state.backdrop.dataset.placement ?? null,
+      open: state.popover.getSnapshot().state.open, child: state.nested.getSnapshot().state.open, concealed: state.concealed === true,
+      focused: document.activeElement === state.input, value: state.input.value, selection: [state.input.selectionStart, state.input.selectionEnd],
+      scrollTop: state.scroller.scrollTop, inert: state.page.closest('[inert]') !== null, childInert: state.child.closest('[inert]') !== null,
+      locked: getComputedStyle(document.body).overflow === 'hidden', guards: document.querySelectorAll('[data-sectile-focus-guard]').length,
+      moved: state.root.parentNode !== state.parent, events: [...state.events],
+    }
   },
   // A toast viewport stays above top-layer hosted layers without losing focus or hover.
   topLayerToast(stage) {

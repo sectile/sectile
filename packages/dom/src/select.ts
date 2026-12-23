@@ -8,9 +8,10 @@ export type { SelectPolicies } from '@sectile/core/select'
 import { findDelegatedStableID } from './identity/delegated-event.js'
 import { stableIDToken } from './identity.js'
 import { createDisabledItems } from './choice/disabled-items.js'
-import { ChoiceOpenState, readChoiceOpenIntent, revealControl, choicePopupLayer, createChoicePopupHost, type ChoiceOpenIntent, type ChoicePopupFamily, type ChoicePopupLayer } from './choice/choice-popup.js'
+import { ChoiceOpenState, choiceFocusTarget, readChoiceOpenIntent, revealControl, choicePopupLayer, createChoicePopupHost, type ChoiceOpenIntent, type ChoicePopupFamily, type ChoicePopupLayer } from './choice/choice-popup.js'
 import { setInteractionAttributes } from './interaction/interaction.attributes.js'
-import type { AnchoredPopupHost, AnchoredPopupOptions } from './overlay/host/anchored-popup.js'
+import { switchablePlacement, type AnchoredPopupHost, type AnchoredPopupOptions } from './overlay/host/anchored-popup.js'
+import type { PlacementSwitchable } from './overlay/host/capability.contracts.js'
 export type { AnchoredPopupDismissalOptions, AnchoredPopupErrorCode, AnchoredPopupLayer, AnchoredPopupOptions } from './overlay/host/anchored-popup.js'
 import type { PopupEventCause, PopupOpenChangeHandler, PopupOpenChangeRequestHandler } from './overlay/open-change.js'
 export type { LayerCloseReason, PopupEventCause, PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler } from './overlay/open-change.js'
@@ -91,7 +92,7 @@ interface SelectOwnConnection<ID extends StableID> {
   refresh(): void
   disconnect(): void
 }
-export interface SelectConnection<ID extends StableID = StableID> extends SelectOwnConnection<ID>, ChoicePopupLayer {}
+export interface SelectConnection<ID extends StableID = StableID> extends SelectOwnConnection<ID>, ChoicePopupLayer, PlacementSwitchable {}
 
 export function createSelect<ID extends StableID>(options: SelectOptions<ID>): FacadeConnection<SelectConnection<ID>> {
   return unwrap(tryCreateSelect(options))
@@ -143,7 +144,7 @@ function tryCreateSelectConnection<ID extends StableID>(options: SelectOptions<I
   })
   if (!runtime.ok) return runtime
   connection = new DOMSelectConnection({ options, domain: domain.value, runtime: runtime.value, disabled: disabled.value, policies, controlled, admit, popup, host })
-  return okResult(Object.assign(connection, choicePopupLayer(host)))
+  return okResult(Object.assign(connection, choicePopupLayer(host), switchablePlacement(() => host)))
 }
 
 function selectedValue<ID extends StableID>(state: SelectState<ID>): ID | null { return state.choice.selection.selected[0] ?? null }
@@ -209,6 +210,10 @@ class DOMSelectConnection<ID extends StableID> implements SelectOwnConnection<ID
     this.#projectTrigger()
     host.connect({
       ...popup.port(this.#family, host),
+      focusTarget: () => {
+        const { state } = this.getSnapshot()
+        return choiceFocusTarget(options.list, 'data-select-id', [state.choice.cursor.current, selectedValue(state)])
+      },
       positioned: () => { this.#focusPending() },
       suspend: () => { this.#suspendResources(); options.onUpdate?.() },
       resume: () => { this.#bindNative(); this.#projectTrigger() },
@@ -221,7 +226,15 @@ class DOMSelectConnection<ID extends StableID> implements SelectOwnConnection<ID
     if (event.defaultPrevented || event.isComposing) return
     const closedTrigger = event.target === this.#context.options.trigger && !this.getSnapshot().state.open
     const semantic = closedTrigger && (event.key === 'Enter' || event.key === ' ') ? 'open' : this.#keyEvent(event)
-    if (semantic !== null) { event.preventDefault(); this.handleEvent(semantic) }
+    if (semantic === null) return
+    event.preventDefault()
+    // Browser focus is input: an item can hold it before anything is highlighted.
+    const { open, choice } = this.getSnapshot().state
+    if (open && choice.cursor.current === null) {
+      const id = findDelegatedStableID(event.target, this.#context.options.list, 'selectId') as ID | null
+      if (id !== null) this.handleEvent({ type: 'focus', id })
+    }
+    this.handleEvent(semantic)
   }
 
   #keyEvent(input: KeyInput): SelectEvent<ID> | null {

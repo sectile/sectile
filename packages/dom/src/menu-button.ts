@@ -3,6 +3,7 @@ import { okResult, unwrap } from '@sectile/core/result'
 import type { Result, StableID } from '@sectile/core'
 import type { AnchoredPopupLayer, AnchoredPopupOptions } from './overlay/host/anchored-popup.js'
 export type { AnchoredPopupDismissalOptions, AnchoredPopupErrorCode, AnchoredPopupLayer, AnchoredPopupOptions } from './overlay/host/anchored-popup.js'
+import type { PlacementSwitchable } from './overlay/host/capability.contracts.js'
 import { createMenuPopup } from './overlay/menu/menu-popup.js'
 import type { MenuConstructionErrorCode } from './overlay/menu/control.js'
 export type { MenuConstructionErrorCode, MenuItemRegistration } from './overlay/menu/control.js'
@@ -15,7 +16,7 @@ export type MenuButtonOptions<ID extends StableID = StableID> = MenuHostOptions<
   /** The menu element inside `root`, the popup surface: it takes the menu role, name, items and menu keys. */
   readonly list: HTMLElement
 }
-export type MenuButtonConnection<ID extends StableID = StableID> = MenuControl<ID> & AnchoredPopupLayer
+export type MenuButtonConnection<ID extends StableID = StableID> = MenuControl<ID> & AnchoredPopupLayer & PlacementSwitchable
 
 export function createMenuButton<ID extends StableID>(options: MenuButtonOptions<ID>): FacadeConnection<MenuButtonConnection<ID>> {
   return unwrap(tryCreateMenuButton(options))

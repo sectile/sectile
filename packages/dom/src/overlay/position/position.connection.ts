@@ -31,9 +31,11 @@ export interface DOMPositionOptions {
 }
 
 export interface PositionConnection {
-  update(): void
+  /** `shown` places a root that is on screen already at once, without concealing it first. */
+  update(shown?: boolean): void
   reconfigure(options: DOMPositionOptions, onFirstPositioned?: () => void): void
-  syncAnchorRect(rect: PositionRect | undefined): void
+  /** Without `place` the rectangle waits for the next update. */
+  syncAnchorRect(rect: PositionRect | undefined, place: boolean): void
   pause(): void
   disconnect(): void
 }
@@ -74,7 +76,7 @@ export function createPosition(initial: DOMPositionOptions, notify?: () => void)
     if (retainedProjection === undefined) retainedProjection = current.retire()
     else current.disconnect()
   }
-  const update = (): void => {
+  const update = (shown?: boolean): void => {
     const reference = options.reference
     if (options.root.hidden || reference === undefined || !canPosition(options.root, reference)) {
       disconnect()
@@ -89,7 +91,7 @@ export function createPosition(initial: DOMPositionOptions, notify?: () => void)
         () => { pause(); update() },
       )
       onFirstPositioned = undefined
-      engine.connect()
+      engine.connect(shown)
       return
     }
     engine.update()
@@ -105,11 +107,11 @@ export function createPosition(initial: DOMPositionOptions, notify?: () => void)
       anchorRect = next.anchorRect
       onFirstPositioned = notify
     },
-    syncAnchorRect(rect: PositionRect | undefined): void {
+    syncAnchorRect(rect: PositionRect | undefined, place: boolean): void {
       const next = snapshotPositionRect(rect)
       disconnect()
       anchorRect = next
-      update()
+      if (place) update()
     },
   })
 }

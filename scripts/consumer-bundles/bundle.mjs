@@ -95,6 +95,7 @@ function representativeNamedExport(packageName, subpath, surface) {
     ['dom:./tel-field', 'connectTelField'],
     ['vue:./text', 'TextField'],
     ['vue:./password-field', 'PasswordFieldRoot'],
+    ['dom:./placement', 'edgePlacement'],
     ['dom:./presence', 'createPresence'],
     ['dom:./tree-select', 'createTreeSelect'],
     ['dom:./temporal/date-picker', 'createDatePicker'],

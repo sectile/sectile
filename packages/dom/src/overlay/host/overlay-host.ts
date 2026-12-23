@@ -1,9 +1,8 @@
-import { SectileResultError, okResult, type Result } from '@sectile/core/result'
+import { SectileResultError, failResult, okResult, type Result } from '@sectile/core/result'
 import type { LayerPolicy } from '@sectile/core/layer-stack'
 import {
   createDOMLayerID,
   getDOMLayerManager,
-  type DOMLayerDismissReason,
   type DOMLayerManager,
   type DOMLayerPresentationListener,
   type DOMLayerPresentationSubscription,
@@ -16,7 +15,10 @@ import {
 import { createHiddenBinding, type HiddenBinding } from '../../interaction/visibility.js'
 import { acquireIsolation, type IsolationLease } from '../modal/isolation.js'
 import { isEventInside } from '../../interact-outside.js'
-import type { OverlayCapabilities, OverlayPlacementStrategy } from './capability.contracts.js'
+import type {
+  EdgePlacement, OverlayCapabilities, OverlayCloseRequest, OverlayModalBehavior, OverlayModalityContext, OverlayPlacementSource,
+  OverlayPlacementStrategy, OverlayPlacementSwitch, OverlaySwitchHost, PlacementErrorCode, PlacementOptions, PlacementSwitchable,
+} from './capability.contracts.js'
 import type { SurfaceMoveFocus } from '../surface-move.js'
 
 export interface OverlayHostOptions {
@@ -38,10 +40,15 @@ type Registration = { -readonly [Key in keyof DOMLayerRegistration]: DOMLayerReg
  * The host core of one overlay. The family that extends it owns the open state: the host reads it through
  * `readOpen` and only asks for changes. Admission may run before `attach`.
  */
-export abstract class OverlayHost {
-  protected readonly layers: DOMLayerManager
-  protected readonly layerID: string = createDOMLayerID()
-  protected capabilities: OverlayCapabilities = {}
+export abstract class OverlayHost implements OverlaySwitchHost, PlacementSwitchable {
+  public readonly layers: DOMLayerManager
+  public readonly layerID: string = createDOMLayerID()
+  public readonly surface: HTMLElement
+  public capabilities: OverlayCapabilities = {}
+  public placement: OverlayPlacementStrategy
+  public presentedModal: boolean | undefined
+  /** Made by the first placement value that is given. */
+  #switch: OverlayPlacementSwitch | undefined
   readonly #options: OverlayHostOptions
   readonly #registration: Registration
   #visibility: HiddenBinding | undefined
@@ -57,6 +64,8 @@ export abstract class OverlayHost {
 
   public constructor(options: OverlayHostOptions) {
     this.#options = options
+    this.surface = options.surface
+    this.placement = options.placement
     this.layers = getDOMLayerManager(options.surface)
     this.#registration = {
       id: this.layerID, surface: options.surface, owner: options.trigger ?? options.surface,
@@ -72,13 +81,16 @@ export abstract class OverlayHost {
         finally { this.#closingFromLayer = false }
       },
       suspend: () => { this.#retire() },
+      moved: () => { this.follow() },
     }
   }
 
-  protected abstract readOpen(): boolean
-  protected abstract revision(): number
-  /** Ask to close for a layer input; true when the family took the request, which includes refusing it. */
-  protected abstract requestClose(reason: DOMLayerDismissReason | 'anchor-hidden', input: Event | undefined): boolean
+  public abstract readOpen(): boolean
+  public abstract revision(): number
+  public abstract behavior(): OverlayModalBehavior
+  public abstract focusTarget(): HTMLElement | undefined
+  /** Ask to close for an input; true when the family took the request, which includes refusing it. */
+  public abstract requestClose(reason: OverlayCloseRequest, input: Event | undefined): boolean
   /** A closed ancestor retired this layer. */
   protected abstract ancestorClosed(): void
   /** Outside presses on these count as inside. */
@@ -107,6 +119,12 @@ export abstract class OverlayHost {
   protected clearAdmission(): void { this.#admission = undefined }
 
   #register(): void {
+    // An opening that ends an exit takes the placement that waited for it, which changes what was admitted.
+    if (this.#switch?.waiting === true) {
+      this.layers.completeExit(this.layerID, this.layers.getGeneration(this.layerID)!)
+      this.#switch.settle()
+      this.#admission = undefined
+    }
     const prepared = this.#admission === undefined ? this.layers.prepare(this.#registration) : { ok: true as const, value: this.#admission }
     this.#admission = undefined
     const committed = prepared.ok ? prepared.value() : prepared
@@ -123,12 +141,19 @@ export abstract class OverlayHost {
     this.#stopOrder = this.layers.observeOrder(this.layerID, (order) => { this.#publishOrder(order) })
     // Custom-element attribute callbacks may synchronously open another layer.
     if (this.readOpen()) this.#register()
-    for (const element of this.#painted()) element.setAttribute('data-placement', this.#options.placement.placement)
+    this.paint()
   }
 
+  public get backdrop(): HTMLElement | undefined { return this.#registration.backdrop }
+
   #painted(): readonly HTMLElement[] {
-    const { surface, backdrop } = this.#options
+    const { surface, backdrop } = this
     return backdrop === undefined ? [surface] : [backdrop, surface]
+  }
+
+  public paint(): void {
+    for (const element of this.#painted()) element.setAttribute('data-placement', this.placement.placement)
+    this.#publishOrder(this.layers.getOrder(this.layerID))
   }
 
   #publishOrder(order: number | null): void {
@@ -138,24 +163,39 @@ export abstract class OverlayHost {
     }
   }
 
+  public setBackdrop(next: HTMLElement | undefined): Result<void> {
+    const previous = this.backdrop
+    if (next === previous) return okResult(undefined)
+    return this.layers.setBackdrop(this.layerID, next, () => {
+      if (next === undefined) delete this.#registration.backdrop
+      else this.#registration.backdrop = next
+      previous?.removeAttribute('data-placement')
+      previous?.style?.removeProperty?.('--sectile-layer-order')
+    })
+  }
+
   protected bind(): void {
     if (this.#dormant) return
-    const { surface, trigger, placement } = this.#options
+    const { surface, trigger } = this.#options
     surface.addEventListener('keydown', this.#keydown)
     trigger?.addEventListener('keydown', this.#keydown)
     this.capabilities.modality?.bind()
     this.capabilities.tabExit?.bind()
-    placement.connect?.({
-      surface, layers: this.layers, layerID: this.layerID,
-      setHidden: (hidden) => { this.#setLayerHidden(hidden) },
-      requestClose: (reason) => { this.requestClose(reason, undefined) },
-    })
+    this.connectPlacement(false)
     this.bindFamily()
     this.syncOutside()
   }
 
+  public connectPlacement(shown: boolean): void {
+    this.placement.connect?.({
+      surface: this.surface, layers: this.layers, layerID: this.layerID, shown,
+      setHidden: (hidden) => { this.#setLayerHidden(hidden) },
+      requestClose: (reason) => { this.requestClose(reason, undefined) },
+    })
+  }
+
   #unbind(): void {
-    const { surface, trigger, placement } = this.#options
+    const { surface, trigger } = this.#options
     surface.removeEventListener('keydown', this.#keydown)
     trigger?.removeEventListener('keydown', this.#keydown)
     this.capabilities.modality?.unbind()
@@ -163,8 +203,30 @@ export abstract class OverlayHost {
     this.unbindFamily()
     this.layers.setOutsidePointerObserver(this.#pointerDown, false)
     this.capabilities.focusLeave?.sync(false)
-    placement.disconnect?.()
+    this.placement.disconnect?.()
   }
+
+  public modalityContext(): OverlayModalityContext {
+    return {
+      surface: this.surface, layers: this.layers, layerID: this.layerID,
+      behavior: () => this.behavior(), backdrop: () => this.backdrop, open: () => this.readOpen(),
+      engaged: () => !this.#dormant && this.readOpen(),
+    }
+  }
+
+  public syncPlacement(placement: EdgePlacement | null, options: PlacementOptions = {}): Result<void, PlacementErrorCode> {
+    this.layers.assertWritable()
+    if (this.#disconnected) return failResult('transition-rejection', 'dom.layer-inactive', 'The overlay is disconnected.')
+    if (placement === null) return this.#switch?.request(null, options) ?? okResult(undefined)
+    const source = placement as unknown as OverlayPlacementSource | undefined
+    if (typeof source?.createSwitch !== 'function') return failResult('construction', 'dom.placement-invalid', 'A placement comes from `edgePlacement` or is null.')
+    return (this.#switch ??= source.createSwitch(this)).request(source, options)
+  }
+
+  public follow(): void { this.placement.reconcile?.() }
+
+  /** Lets a placement that holds focus inside take it, once the surface can. */
+  protected present(): void { this.#switch?.present(this.readOpen()) }
 
   readonly #keydown = (event: KeyboardEvent): void => {
     if (event.key === 'Escape' && !event.defaultPrevented && !event.isComposing && !this.layers.hasEscapeInput(event)) {
@@ -181,7 +243,7 @@ export abstract class OverlayHost {
     if (this.#registration.layer.dismissOnInteractOutside) this.layers.dismiss(this.layerID, 'interact-outside', event)
   }
 
-  protected syncOutside(): void {
+  public syncOutside(): void {
     const observes = this.#registration.layer.dismissOnInteractOutside === true || this.capabilities.modality?.observesOutsidePointer() === true
     this.layers.setOutsidePointerObserver(this.#pointerDown, !this.#dormant && observes)
     this.capabilities.focusLeave?.sync(!this.#dormant && this.#registration.layer.dismissOnFocusLeave === true)
@@ -227,13 +289,12 @@ export abstract class OverlayHost {
     this.#visibility?.setHidden(!open)
     if (!open) this.#isolation!.set(!this.#options.surface.hidden)
     this.project(open)
+    this.placement.update?.()
     if (!open) {
       this.capabilities.openingFocus?.reset()
       this.#held = undefined
-      return
-    }
-    this.#options.placement.update?.()
-    if (!preserveFocus) this.capabilities.openingFocus?.apply()
+    } else if (!preserveFocus) this.capabilities.openingFocus?.apply()
+    if (!preserveFocus) this.present()
   }
 
   public getActive(): boolean { return !this.#dormant }
@@ -253,7 +314,8 @@ export abstract class OverlayHost {
       return result
     } finally {
       // A finished exit leaves a placement free to release what it kept for it.
-      if (!this.readOpen() && this.#options.surface.hidden) this.#options.placement.reconcile?.()
+      if (!this.readOpen() && this.#options.surface.hidden) this.placement.reconcile?.()
+      this.#switch?.settle()
     }
   }
 
@@ -266,9 +328,9 @@ export abstract class OverlayHost {
     })
   }
 
-  protected get policy(): LayerPolicy { return this.#registration.layer as LayerPolicy }
+  public get policy(): LayerPolicy { return this.#registration.layer as LayerPolicy }
 
-  protected configure(next: LayerPolicy): Result<void> {
+  public configure(next: LayerPolicy): Result<void> {
     this.layers.assertWritable()
     const layer = this.#registration.layer
     // Hiding belongs to the placement; a family policy says nothing about it.
@@ -371,6 +433,7 @@ export abstract class OverlayHost {
       },
       () => this.#unbind(),
       () => this.capabilities.modality?.dispose(),
+      () => this.#switch?.dispose(),
       () => this.#visibility?.disconnect(),
       () => this.#isolation!.release(),
       () => this.#stopOrder?.(),

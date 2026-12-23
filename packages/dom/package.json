@@ -216,6 +216,11 @@
       "import": "./dist/drawer.js",
       "default": "./dist/drawer.js"
     },
+    "./placement": {
+      "types": "./dist/placement.d.ts",
+      "import": "./dist/placement.js",
+      "default": "./dist/placement.js"
+    },
     "./popover": {
       "types": "./dist/popover.d.ts",
       "import": "./dist/popover.js",

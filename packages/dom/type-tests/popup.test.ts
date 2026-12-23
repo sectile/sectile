@@ -1,4 +1,5 @@
 import type { DialogConnection, DialogOptions } from '@sectile/dom/dialog'
+import { edgePlacement, swipeToDismiss, type EdgePlacement, type PlacementErrorCode, type PlacementSwitchable } from '@sectile/dom/placement'
 import type { ComboboxOptions, ComboboxAnchorTo, ComboboxConstructionErrorCode } from '@sectile/dom/combobox'
 const invalidAnchorCode: ComboboxConstructionErrorCode = 'dom.combobox-anchor-to'; void invalidAnchorCode
 const inlineComboboxOptions: ComboboxOptions<'open'> = { input: document.createElement('input'), popup: document.createElement('div'), items: [{ id: 'open', label: 'Open' }], inline: true, policies: { eligible: id => id === 'open' } }
@@ -185,6 +186,19 @@ const transferTargets: readonly [Parameters<DialogConnection['syncLayerHost']>[0
 // @ts-expect-error Host transfer requires a genuine connection, not a target selector.
 transferPopup.syncLayerHost('#portal')
 void [transferred, transferTargets]
+const sheet: EdgePlacement = edgePlacement({ side: 'left', swipe: swipeToDismiss({ threshold: 40 }) })
+declare const switching: readonly [DialogConnection, import('@sectile/dom/popover').PopoverConnection, import('@sectile/dom/select').SelectConnection, import('@sectile/dom/cascade-select').CascadeSelectConnection, import('@sectile/dom/menu-button').MenuButtonConnection, import('@sectile/dom/context-menu').ContextMenuConnection, import('@sectile/dom/temporal/date-picker').DatePickerConnection, import('@sectile/dom/temporal/time-picker').TimePickerPopupConnection]
+const switchable: readonly PlacementSwitchable[] = switching
+const switched: import('@sectile/core/result').Result<void, PlacementErrorCode> = switchable[0]!.syncPlacement(sheet, { modal: false, backdrop: document.createElement('div') })
+switchable[0]!.syncPlacement(null)
+// @ts-expect-error A placement is made by its factory.
+switchable[0]!.syncPlacement({ side: 'left' })
+// @ts-expect-error An edge is one side of the viewport.
+edgePlacement({ side: 'center' })
+declare const fixed: DrawerConnection | AlertDialogConnection | TooltipConnection
+// @ts-expect-error These families keep one placement.
+fixed.syncPlacement(null)
+void switched
 const dismissal: import('@sectile/dom/dialog').PopupDismissalOptions = { closeOnEscape: true, closeOnInteractOutside: false, closeOnFocusLeave: false }
 transferPopup.syncDismissal(dismissal)
 transferPopup.syncDisabled(true)

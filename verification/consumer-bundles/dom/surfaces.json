@@ -977,6 +977,25 @@
       ]
     },
     {
+      "subpath": "./placement",
+      "classification": "named-subpath",
+      "platform": "browser",
+      "runtimeExports": [
+        "edgePlacement",
+        "swipeToDismiss"
+      ],
+      "typeBearing": true,
+      "optionalPeer": null,
+      "rootEquivalentExport": null,
+      "namedExports": [
+        "swipeToDismiss"
+      ],
+      "fixtureModes": [
+        "side-effect",
+        "named"
+      ]
+    },
+    {
       "subpath": "./popover",
       "classification": "named-subpath",
       "platform": "browser",

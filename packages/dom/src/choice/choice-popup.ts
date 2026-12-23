@@ -2,8 +2,10 @@
  * The open state of a choice popup between its family and the overlay host: what is asked before it changes, why it
  * closed, and which layer methods the connection offers.
  */
+import type { StableID } from '@sectile/core'
 import { failResult, type Result } from '@sectile/core/result'
 import type { LayerCloseReason } from '@sectile/core/layer-stack'
+import { stableIDToken } from '../identity.js'
 import type { DOMLayerPresentationListener, DOMLayerPresentationSubscription, DOMLayerReparentErrorCode, LayerHostConnection } from '../overlay/layer/manager.js'
 import { AnchoredPopupHost, anchoredPopupLayer, type AnchoredPopupContext, type AnchoredPopupLayer, type AnchoredPopupOptions, type AnchoredPopupPort, type PopupPositionOptions } from '../overlay/host/anchored-popup.js'
 import { OpenChangeCause, requestOpenChange, type PopupEventCause, type PopupInputMethod, type PopupOpenChangeRequestHandler } from '../overlay/open-change.js'
@@ -94,6 +96,16 @@ export function revealControl(popup: HTMLElement, control: HTMLElement): void {
   if (popup.hasAttribute?.('data-anchor-concealed')) control.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
 }
 
+/** The first registered item of `ids`, or the first one that is enabled, for focus that has to be inside the popup. */
+export function choiceFocusTarget(popup: HTMLElement, attribute: string, ids: readonly (StableID | null)[]): HTMLElement | undefined {
+  const items = [...popup.querySelectorAll<HTMLElement>(`[${attribute}]`)]
+  for (const id of ids) {
+    const item = id === null ? undefined : items.find((element) => element.getAttribute(attribute) === stableIDToken(id))
+    if (item !== undefined) return item
+  }
+  return items.find((element) => element.getAttribute('aria-disabled') !== 'true')
+}
+
 /** What the open state needs from the family that owns it. */
 export interface ChoicePopupFamily {
   readonly disabled: boolean
@@ -176,7 +188,7 @@ export class ChoiceOpenState {
       readOpen: () => family.readOpen(),
       revision: () => family.revision(),
       requestClose: (reason, event) => {
-        const inputMethod = reason === 'escape' || event?.type === 'keydown' ? 'keyboard' : reason === 'interact-outside' ? 'pointer' : 'programmatic'
+        const inputMethod = reason === 'escape' || event?.type === 'keydown' ? 'keyboard' : reason === 'interact-outside' || reason === 'swipe' ? 'pointer' : 'programmatic'
         // A refused request still consumes its input.
         this.cause.run(inputMethod, reason, () => { family.close({ event }) })
         return true

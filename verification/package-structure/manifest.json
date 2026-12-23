@@ -2209,6 +2209,7 @@
         "choice-popup": {
           "reason": "Open-state requests, close causes and layer methods shared by the choice controls that open a popup, over the anchored popup host.",
           "allows": [
+            "foundation",
             "overlay-layer-manager",
             "overlay-open-change",
             "overlay-anchored-placement",
@@ -2362,6 +2363,7 @@
             "overlay-focus",
             "overlay-open-change",
             "overlay-surface-move",
+            "overlay-host-contracts",
             "overlay-anchored-popup",
             "overlay-menu-popup",
             "overlay-menu"
@@ -2385,6 +2387,7 @@
           "allows": [
             "overlay-position-engine",
             "overlay-host-capability",
+            "overlay-host-contracts",
             "overlay-anchored-placement",
             "overlay-anchored-popup",
             "overlay-menu-popup"
@@ -2400,6 +2403,7 @@
             "overlay-interact",
             "overlay-popup",
             "overlay-host-capability",
+            "overlay-host-contracts",
             "overlay-anchored-placement",
             "overlay-position-connection",
             "overlay-presence-motion",
@@ -2432,6 +2436,7 @@
             "choice-disabled",
             "choice-cascade",
             "choice-popup",
+            "overlay-host-contracts",
             "overlay-anchored-popup",
             "composite-focus",
             "text",
@@ -2735,6 +2740,7 @@
             "interaction-attributes",
             "overlay-anchored-popup",
             "overlay-focus",
+            "overlay-host-contracts",
             "overlay-open-change",
             "temporal-field",
             "temporal-picker",
@@ -3129,6 +3135,9 @@
         "src/overlay/host/capability.contracts.ts": { "role": "overlay-host-contracts", "kind": "owner" },
         "src/overlay/host/overlay-host.ts": { "role": "overlay-host", "kind": "owner" },
         "src/overlay/host/dialog-capabilities.ts": { "role": "overlay-host-capability", "kind": "owner" },
+        "src/placement.ts": { "role": "overlays", "kind": "owner" },
+        "src/overlay/surface-swipe.ts": { "role": "overlay-host-capability", "kind": "owner" },
+        "src/overlay/host/edge-switch.ts": { "role": "overlay-host-capability", "kind": "owner" },
         "src/overlay/host/edge-placement.ts": { "role": "overlay-host-capability", "kind": "owner" },
         "src/overlay/host/anchor-focus.ts": { "role": "overlay-host-capability", "kind": "owner" },
         "src/overlay/host/anchored-popup.ts": { "role": "overlay-anchored-popup", "kind": "owner" },

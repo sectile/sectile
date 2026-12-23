@@ -4,6 +4,7 @@ import type { Result, StableID } from '@sectile/core'
 import type { PositionRect } from './position.js'
 import type { AnchoredPopupLayer, AnchoredPopupOptions } from './overlay/host/anchored-popup.js'
 export type { AnchoredPopupDismissalOptions, AnchoredPopupErrorCode, AnchoredPopupLayer, AnchoredPopupOptions } from './overlay/host/anchored-popup.js'
+import type { PlacementSwitchable } from './overlay/host/capability.contracts.js'
 import { createMenuPopup } from './overlay/menu/menu-popup.js'
 import { snapshotPositionRect } from './overlay/position/position.connection.js'
 import { createMenuControl, type ContextMenuControl, type ContextMenuOpenOptions, type MenuHostOptions, type MenuConstructionErrorCode } from './overlay/menu/control.js'
@@ -20,7 +21,7 @@ export type ContextMenuOptions<ID extends StableID = StableID> = MenuHostOptions
   /** Active or pending invocation restored across a connection replacement. */
   readonly opening?: ContextMenuOpenOptions
 }
-export type ContextMenuConnection<ID extends StableID = StableID> = ContextMenuControl<ID> & AnchoredPopupLayer
+export type ContextMenuConnection<ID extends StableID = StableID> = ContextMenuControl<ID> & AnchoredPopupLayer & PlacementSwitchable
 export type ContextMenuConstructionErrorCode = MenuConstructionErrorCode | 'dom.context-menu-trigger'
 
 export function createContextMenu<ID extends StableID>(options: ContextMenuOptions<ID>): FacadeConnection<ContextMenuConnection<ID>> {

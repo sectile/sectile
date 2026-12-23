@@ -105,9 +105,10 @@ class Modality implements OverlayModality {
   }
 
   #branches(): readonly HTMLElement[] {
-    const { branches, behavior, layers, layerID } = this.#context
+    const { backdrop, behavior, layers, layerID } = this.#context
+    const painted = backdrop()
     return [
-      ...branches, ...(behavior().interactOutsideExclusions ?? []), ...layers.getDescendantElements(layerID),
+      ...(painted === undefined ? [] : [painted]), ...(behavior().interactOutsideExclusions ?? []), ...layers.getDescendantElements(layerID),
       ...(this.#start === undefined ? [] : [this.#start]),
       ...(this.#end === undefined ? [] : [this.#end]),
     ]

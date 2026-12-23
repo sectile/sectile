@@ -6,10 +6,11 @@ import type { LayerPolicy } from '@sectile/core/layer-stack'
 import { failResult, type Result } from '@sectile/core/result'
 import type { CoreErrorCode } from '@sectile/core'
 import type { PositionOptions, PositionRect } from '../../position.js'
-import type { DOMLayerDismissReason, LayerHostConnection, LayerHostTransferErrorCode } from '../layer/manager.js'
+import type { LayerHostConnection, LayerHostTransferErrorCode } from '../layer/manager.js'
 import { surfaceMoveFocus } from '../surface-move.js'
 import { createAnchorFocus } from './anchor-focus.js'
 import { createAnchoredPlacement, type AnchoredPlacement, type AnchorHiddenPolicy, type PopupPositionOptions } from './anchored-placement.js'
+import type { OverlayCloseRequest, OverlayModalBehavior, PlacementSwitchable } from './capability.contracts.js'
 import { createFocusLeave } from './focus-leave.js'
 import { createFocusReturn } from './focus-return.js'
 import { OverlayHost } from './overlay-host.js'
@@ -64,7 +65,11 @@ export interface AnchoredPopupPort {
   readOpen(): boolean
   revision(): number
   /** True when the family took the request, which includes refusing it. */
-  requestClose(reason: DOMLayerDismissReason | 'anchor-hidden', event: Event | undefined): boolean
+  requestClose(reason: OverlayCloseRequest, event: Event | undefined): boolean
+  /** The item that takes focus when focus has to be inside, such as the current one. */
+  focusTarget?(): HTMLElement | undefined
+  /** The popup or a layer it was opened from has moved. */
+  moved?(): void
   ancestorClosed(): void
   /** False when the current close leaves focus where it went. */
   returnsFocus(): boolean
@@ -74,9 +79,15 @@ export interface AnchoredPopupPort {
   resume(): void
 }
 
+const inactive = (): Result<never, AnchoredPopupErrorCode> => failResult('transition-rejection', 'dom.layer-inactive', 'The connection has no popup presentation.')
+
+/** The placement method of a connection whose popup may be absent. */
+export function switchablePlacement(popup: () => PlacementSwitchable | undefined): PlacementSwitchable {
+  return { syncPlacement: (placement, options) => popup()?.syncPlacement(placement, options) ?? inactive() }
+}
+
 /** The layer methods of a connection whose popup may be absent; they fail while it is. */
 export function anchoredPopupLayer(popup: () => AnchoredPopupLayer | undefined): AnchoredPopupLayer {
-  const inactive = (): Result<never, AnchoredPopupErrorCode> => failResult('transition-rejection', 'dom.layer-inactive', 'The connection has no popup presentation.')
   return {
     completeLayerExit: (generation) => popup()?.completeLayerExit(generation) ?? inactive(),
     syncLayerHost: (host) => popup()?.syncLayerHost(host) ?? inactive(),
@@ -96,7 +107,8 @@ function dismissalPolicy(options: Partial<AnchoredPopupDismissalOptions>): Layer
 export class AnchoredPopupHost extends OverlayHost implements AnchoredPopupLayer {
   readonly #surface: HTMLElement
   readonly #trigger: HTMLElement
-  readonly #placement: AnchoredPlacement
+  /** The placement it was made with; `placement` is the current one. */
+  readonly #anchored: AnchoredPlacement
   #port: AnchoredPopupPort | undefined
   /** The current opening has been placed. */
   #placed = false
@@ -123,13 +135,13 @@ export class AnchoredPopupHost extends OverlayHost implements AnchoredPopupLayer
     holder.host = this
     this.#surface = surface
     this.#trigger = trigger
-    this.#placement = placement
+    this.#anchored = placement
   }
 
   /** Connects once the family can answer the port. */
   public connect(port: AnchoredPopupPort): void {
     this.#port = port
-    const behavior = () => ({ modal: false, trapFocus: false, restoreFocus: true, restoreFocusTarget: port.restoreFocusTarget() })
+    const behavior = () => ({ ...this.behavior(), restoreFocus: true, restoreFocusTarget: port.restoreFocusTarget() })
     const focus = { surface: this.#surface, trigger: this.#trigger, layers: this.layers, layerID: this.layerID, behavior }
     const returnFocus = createFocusReturn({ surface: this.#surface, trigger: this.#trigger, behavior })
     this.attach({
@@ -147,7 +159,7 @@ export class AnchoredPopupHost extends OverlayHost implements AnchoredPopupLayer
    * renderer has just shown is placed first: it is concealed until then, which would take the focus away again.
    */
   public acceptsFocus(): boolean {
-    if (!this.#placed) this.#placement.reconcile()
+    if (!this.#placed) this.#place()
     const { hidden, inert, style } = this.#surface
     return !hidden && inert !== true && style?.visibility !== 'hidden'
   }
@@ -156,10 +168,28 @@ export class AnchoredPopupHost extends OverlayHost implements AnchoredPopupLayer
     this.#placed = true
     this.#port?.positioned()
   }
-  protected readOpen(): boolean { return this.#port?.readOpen() === true }
-  protected revision(): number { return this.#port?.revision() ?? 0 }
-  protected requestClose(reason: DOMLayerDismissReason | 'anchor-hidden', input: Event | undefined): boolean {
+  #place(): void {
+    if (this.placement === this.#anchored) { this.#anchored.reconcile(); return }
+    if (!this.readOpen() || !this.getActive()) return
+    // Styles alone place any other popup, so it is ready as soon as it is shown.
+    this.placement.update?.()
+    this.positioned()
+    this.present()
+  }
+
+  public readOpen(): boolean { return this.#port?.readOpen() === true }
+  public revision(): number { return this.#port?.revision() ?? 0 }
+  public requestClose(reason: OverlayCloseRequest, input: Event | undefined): boolean {
     return this.#port!.requestClose(reason, input)
+  }
+  public behavior(): OverlayModalBehavior {
+    const modal = this.presentedModal === true
+    return { modal, trapFocus: modal }
+  }
+  public focusTarget(): HTMLElement | undefined { return this.#port!.focusTarget?.() }
+  public override follow(): void {
+    this.#place()
+    this.#port!.moved?.()
   }
   protected ancestorClosed(): void { this.#port!.ancestorClosed() }
   protected exclusions(): undefined { return undefined }
@@ -180,14 +210,14 @@ export class AnchoredPopupHost extends OverlayHost implements AnchoredPopupLayer
   public override reconcile(previous: boolean | undefined): void {
     if (!this.readOpen()) this.#placed = false
     super.reconcile(previous)
-    this.#placement.reconcile()
+    this.#place()
   }
   public syncDismissal(options: AnchoredPopupDismissalOptions): Result<void> {
-    const result = this.configure(dismissalPolicy(options))
+    const result = this.configure({ ...dismissalPolicy(options), mode: this.policy.mode } as LayerPolicy)
     if (result.ok) this.syncOutside()
     return result
   }
-  public syncPosition(options: PopupPositionOptions): void { this.#placement.sync(options) }
-  public place(rect: PositionRect | undefined): void { this.#placement.place(rect) }
-  public update(): void { this.#placement.reconcile() }
+  public syncPosition(options: PopupPositionOptions): void { this.#anchored.sync(options) }
+  public place(rect: PositionRect | undefined): void { this.#anchored.place(rect) }
+  public update(): void { this.#place() }
 }

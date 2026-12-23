@@ -1,11 +1,12 @@
 import type { LayerHostConnection } from './layer-host.js'
 import { applyPopoverEvent, tryCreatePopoverState, type PopoverCommand, type PopoverEvent, type PopoverState } from '@sectile/core/popover'
-import { unwrap } from '@sectile/core/result'
+import { failResult, unwrap } from '@sectile/core/result'
 import type { Result } from '@sectile/core'
 import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import type { PositionAlign, PositionSide } from './position.js'
 import { createAnchoredPlacement, snapshotPositionRect, type AnchoredOptions } from './overlay/host/anchored-placement.js'
 export type { AnchoredOptions, AnchoredPositionOptions, AnchorHiddenPolicy, PopupPositionOptions } from './overlay/host/anchored-placement.js'
+import type { PlacementSwitchable } from './overlay/host/capability.contracts.js'
 import { createAnchorFocus } from './overlay/host/anchor-focus.js'
 import { createDOMPopup, readPopupOpen, type DOMPopupConnection } from './overlay/popup/popup.connection.js'
 import type { PopupOpenChangeHandler, PopupOpenChangeRequestHandler } from './overlay/popup/popup.connection.js'
@@ -63,7 +64,8 @@ export type PopoverInitialFocusHandler = NonNullable<PopoverOptions['onInitialFo
 export type PopoverFocusRestoreHandler = NonNullable<PopoverOptions['onFocusRestore']>
 export type PopoverOpenChangeRequestHandler = NonNullable<PopoverOptions['onOpenChangeRequest']>
 export type PopoverUpdateHandler = NonNullable<PopoverOptions['onUpdate']>
-export interface PopoverConnection extends DOMPopupConnection<PopoverState, PopoverEvent> {
+/** A popover that opens on hover refuses `syncPlacement`: a resting pointer never opens a sheet. */
+export interface PopoverConnection extends DOMPopupConnection<PopoverState, PopoverEvent>, PlacementSwitchable {
   updatePosition(): void
   syncPosition(options: import('./overlay/host/anchored-placement.js').PopupPositionOptions): void
 }
@@ -111,7 +113,7 @@ function tryCreatePopoverConnection(options: PopoverOptions): Result<PopoverConn
     autoFocus: options.autoFocus ?? false,
     restoreFocus: options.restoreFocus ?? true,
     ...(options.restoreFocusTarget === undefined ? {} : { restoreFocusTarget: options.restoreFocusTarget }),
-    trapFocus: options.trapFocus ?? modal,
+    trapFocus: options.trapFocus,
     closeOnEscape: options.closeOnEscape ?? true,
     closeOnInteractOutside: options.closeOnInteractOutside ?? true,
     interactOutsideExclusions: options.interactOutsideExclusions,
@@ -128,6 +130,9 @@ function tryCreatePopoverConnection(options: PopoverOptions): Result<PopoverConn
   if (!popup.ok) return popup
   snapshot = () => popup.value.getSnapshot().state.open
   placement.reconcile()
-  return { ok: true, value: Object.assign(popup.value, { updatePosition: placement.reconcile, syncPosition: placement.sync }) }
+  return { ok: true, value: Object.assign(popup.value, {
+    updatePosition: placement.reconcile, syncPosition: placement.sync,
+    ...(hover === undefined ? {} : { syncPlacement: () => failResult('transition-rejection', 'dom.placement-unsupported', 'A popover that opens on hover keeps its placement.') }),
+  }) }
 }
 export type { DOMLayerReparentErrorCode, DOMLayerPresentationErrorCode, DOMLayerPresentationSnapshot, DOMLayerPresentationListener, DOMLayerPresentationSubscription } from './overlay/popup/popup.connection.js'

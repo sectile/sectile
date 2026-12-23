@@ -14,7 +14,8 @@ import {
 import { failResult, okResult, unwrap } from '@sectile/core/result'
 import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import { assertPopupWritable, createDOMPopup, type DOMPopupConnection, type DOMLayerReparentErrorCode, type DOMLayerPresentationListener, type DOMLayerPresentationSubscription } from './overlay/popup/popup.connection.js'
-import { createSwipeGesture, type SwipeGesture, type SwipeSurface, type SwipeThresholds } from './overlay/swipe-gesture.js'
+import { createSurfaceSwipe, resolveSwipeThresholds } from './overlay/surface-swipe.js'
+import type { SwipeGesture, SwipeThresholds } from './overlay/swipe-gesture.js'
 import { dialogCapabilities } from './overlay/host/dialog-capabilities.js'
 import { createEdgePlacement, type EdgePlacement } from './overlay/host/edge-placement.js'
 import type { PopupEventCause, PopupOpenChangeHandler, PopupOpenChangeRequestHandler } from './overlay/popup/popup.connection.js'
@@ -87,20 +88,18 @@ function tryCreateDrawerConnection(options: DrawerOptions): Result<DrawerConnect
   const modal = options.modal ?? true
   const initial = tryCreateDrawerState(options.open ?? options.defaultOpen ?? false, side)
   if (!initial.ok) return initial
-  const thresholds = validateSwipeThresholds(options)
+  const thresholds = resolveSwipeThresholds(options.swipeThreshold, options.swipeVelocityThreshold)
   if (!thresholds.ok) return thresholds
   let connection: ManagedDrawer | undefined
   let snapshot = (): DrawerState => initial.value
   const painted = options.overlay === undefined ? [options.root] : [options.root, options.overlay]
-  const gestureTarget = options.handle ?? options.root
-  const gesture = createSwipeGesture({
-    // A handle outside the surface receives its own presses.
-    targets: options.root.contains(gestureTarget) ? [options.root] : [gestureTarget, options.root],
-    find: () => connection?.swipeSurface(painted),
-    thresholds: () => connection!.thresholds,
-    protectSelection: true,
-    dismiss: (_surface, event) => connection!.handleEvent('close', { inputMethod: 'pointer', reason: 'swipe', event }),
+  const gesture = createSurfaceSwipe({
+    surface: options.root, handle: options.handle, painted,
+    side: () => snapshot().side,
     open: () => snapshot().open,
+    thresholds: () => connection!.thresholds,
+    swipeable: () => connection?.swipeable === true,
+    dismiss: (event) => connection!.handleEvent('close', { inputMethod: 'pointer', reason: 'swipe', event }),
   })
   const placement = createEdgePlacement({
     side: () => snapshot().side,
@@ -133,11 +132,11 @@ function tryCreateDrawerConnection(options: DrawerOptions): Result<DrawerConnect
     autoFocus: options.autoFocus ?? true,
     restoreFocus: options.restoreFocus ?? true,
     ...(options.restoreFocusTarget === undefined ? {} : { restoreFocusTarget: options.restoreFocusTarget }),
-    trapFocus: options.trapFocus ?? modal,
+    trapFocus: options.trapFocus,
     closeOnEscape: options.closeOnEscape ?? true,
     closeOnInteractOutside: options.closeOnInteractOutside ?? true,
     closeOnFocusLeave: options.closeOnFocusLeave ?? false,
-    ...(options.overlay === undefined ? {} : { modalBranches: [options.overlay], backdrop: options.overlay }),
+    ...(options.overlay === undefined ? {} : { backdrop: options.overlay }),
     onOpenChangeRequest: options.onOpenChangeRequest,
     ...(options.manageVisibility === undefined ? {} : { manageVisibility: options.manageVisibility }),
     retainExit: options.retainExit, layerHost: options.layerHost, reservation: options.reservation,
@@ -174,11 +173,7 @@ class ManagedDrawer implements DrawerConnection {
 
   public get thresholds(): SwipeThresholds { return this.#thresholds }
 
-  public swipeSurface(painted: readonly HTMLElement[]): SwipeSurface | undefined {
-    const { open, side } = this.#popup.getSnapshot().state
-    return !open || this.#disabled || !this.#popup.getActive() ? undefined
-      : { surface: this.#options.root, handle: this.#options.handle, painted, side }
-  }
+  public get swipeable(): boolean { return !this.#disabled && this.#popup.getActive() && this.#popup.getSnapshot().state.open }
 
   public getSnapshot() { return this.#popup.getSnapshot() }
   public getActive(): boolean { return this.#popup.getActive() }
@@ -204,7 +199,7 @@ class ManagedDrawer implements DrawerConnection {
     const side = options.side, enabled = options.swipeToDismiss
     const state = tryCreateDrawerState(this.#popup.getSnapshot().state.open, side)
     if (!state.ok) return state
-    const thresholds = validateSwipeThresholds(options)
+    const thresholds = resolveSwipeThresholds(options.swipeThreshold, options.swipeVelocityThreshold)
     if (!thresholds.ok) return thresholds
     if (typeof enabled !== 'boolean') return failResult('construction', 'dom.drawer-options-invalid', 'Swipe enablement must be boolean.')
     const previousSide = this.#popup.getSnapshot().state.side
@@ -247,14 +242,6 @@ class ManagedDrawer implements DrawerConnection {
     this.#connected = false
     this.#popup.disconnect()
   }
-}
-
-function validateSwipeThresholds(options: Pick<DrawerOptions, 'swipeThreshold' | 'swipeVelocityThreshold'>): Result<SwipeThresholds> {
-  const distance = options.swipeThreshold ?? 80
-  const velocity = options.swipeVelocityThreshold ?? 0.5
-  if (!Number.isFinite(distance) || distance < 0) return { ok: false, error: { class: 'construction', code: 'invalid-swipe-threshold', message: 'Swipe threshold must be a finite non-negative number.' } }
-  if (!Number.isFinite(velocity) || velocity < 0) return { ok: false, error: { class: 'construction', code: 'invalid-swipe-velocity-threshold', message: 'Swipe velocity threshold must be a finite non-negative number.' } }
-  return { ok: true, value: Object.freeze({ distance, velocity }) }
 }
 
 export type { DOMLayerReparentErrorCode, DOMLayerPresentationErrorCode, DOMLayerPresentationSnapshot, DOMLayerPresentationListener, DOMLayerPresentationSubscription } from './overlay/popup/popup.connection.js'

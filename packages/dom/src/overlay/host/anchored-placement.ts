@@ -69,6 +69,8 @@ export function createAnchoredPlacement(surface: AnchoredSurface, options: Ancho
   let anchorRect = snapshotPositionRect(options.anchorRect)
   let pending: HTMLElement | undefined
   let connected = false
+  /** The surface came from another placement and is placed without being concealed first. */
+  let shown = false
   let hiding: AnchorHiding | undefined
   const policyOf = (next: PopupPositionOptions): AnchorHiddenPolicy => {
     const policy = next.whenAnchorHidden ?? surface.whenAnchorHidden
@@ -124,10 +126,13 @@ export function createAnchoredPlacement(surface: AnchoredSurface, options: Ancho
     if (!connected) return
     if (surface.open()) {
       attach()
-      position.update()
+      const present = shown
+      shown = false
+      position.update(present)
       return
     }
     pending = undefined
+    shown = false
     hiding?.reset()
     // A retained exit keeps its last placement while retirement cancels pending work.
     if (root.hidden) position.disconnect()
@@ -137,8 +142,10 @@ export function createAnchoredPlacement(surface: AnchoredSurface, options: Ancho
   return {
     placement: 'anchored',
     get anchor() { return reference },
+    available: () => reference !== undefined || position === manualPositionConnection,
     connect(host) {
       connected = true
+      shown = host.shown
       hiding = createAnchorHiding(host, {
         anchor: () => reference,
         fallback: () => trigger ?? reference,
@@ -150,7 +157,7 @@ export function createAnchoredPlacement(surface: AnchoredSurface, options: Ancho
     reconcile,
     place(rect) {
       anchorRect = snapshotPositionRect(rect)
-      position.syncAnchorRect(anchorRect)
+      position.syncAnchorRect(anchorRect, connected)
     },
     disconnect() {
       connected = false

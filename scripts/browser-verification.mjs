@@ -855,6 +855,29 @@ async function runPlaywright(url) {
     assert.deepEqual(await hostStage('refused'), { refused: true, open: true })
     assert.deepEqual(await hostStage('cleanup'), { shown: 0, attributes: 0 })
     report.results.push({ id: 'top-layer-host', opened, modal, dismissed })
+    // An open overlay changes its placement without losing what the user was doing.
+    for (const topLayer of [false, true]) for (const trapFocus of [undefined, false]) {
+      const switchStage = (stage, options) => page.evaluate(([value, given]) => window.sectileProbe.placementSwitch(value, given), [stage, options])
+      const label = JSON.stringify({ topLayer, trapFocus })
+      const kept = { open: true, child: true, concealed: false, focused: true, value: 'draft text', selection: [2, 5], scrollTop: 140, childInert: false, moved: false, events: [] }
+      const anchored = { ...kept, placement: 'anchored', side: 'bottom', backdrop: null, inert: false, locked: false, guards: 0 }
+      const edge = { ...kept, placement: 'edge', side: 'right', backdrop: 'edge', inert: true, locked: true, guards: trapFocus === false ? 0 : 2 }
+      assert.deepEqual(await switchStage('open', { topLayer, ...(trapFocus === undefined ? {} : { trapFocus }) }), anchored, label)
+      assert.deepEqual(await switchStage('edge'), edge, label)
+      if (trapFocus === undefined) {
+        await switchStage('typing')
+        for (let press = 0; press < 6; press++) {
+          await page.keyboard.press(press < 3 ? 'Tab' : 'Shift+Tab')
+          assert.equal(await switchStage('inside'), true, `${label}: Tab ${press}`)
+        }
+        await switchStage('refocus')
+      }
+      // Leaving and re-entering a text field may change its selection, which is the browser's own rule.
+      const returned = await switchStage('anchored')
+      assert.deepEqual(trapFocus === undefined ? { ...returned, selection: kept.selection } : returned, anchored, label)
+      assert.deepEqual(await switchStage('cleanup'), { guards: 0, overflow: '', inert: 0 }, label)
+      report.results.push({ id: 'placement-switch', topLayer, trapFocus: trapFocus ?? null, result: 'passed' })
+    }
     // A focused, hovered toast viewport stays above top-layer layers, including a replay.
     const toastStage = stage => page.evaluate(value => window.sectileProbe.topLayerToast(value), stage)
     const retained = { focused: true, paused: true, focusouts: 0, leaves: 0 }
