@@ -18,7 +18,7 @@
 
 ## 닫기를 막거나 미루기
 
-사용자가 오버레이를 열거나 닫으려 하면 먼저 `openChangeRequest`가 발생합니다. 인자의 `cancel()`을 호출하면 거절합니다. 거절하지 않은 변경은 `update:open`으로 이어지고, 닫는 모션이 끝나면 `afterClose`가 발생합니다.
+사용자가 오버레이를 열거나 닫으려 하면 먼저 `openChangeRequest`가 발생합니다. 인자의 `cancel()`을 호출하면 거절합니다. 거절하지 않은 변경은 그대로 적용되고 Vue 컴포넌트에서는 `update:open`이 발생합니다. 닫는 모션이 끝나면 `afterClose`가 발생합니다.
 
 ```vue
 <script setup lang="ts">
@@ -43,6 +43,32 @@ const onRequest: DialogOpenChangeRequestHandler = async details => {
 ```
 
 `cancel()`은 첫 `await`보다 먼저 호출하세요. 이벤트 처리가 끝난 뒤에는 효과가 없습니다. `open`을 직접 바꾸면 요청이 발생하지 않으므로, 확인을 마치고 닫을 때 같은 질문을 되풀이하지 않습니다.
+
+Opus의 패널(`Dialog`, `AlertDialog`, `Drawer`, `Sheet`, `Popover`)에는 `open`과 `update:open`이 없습니다. 트리거나 `useOverlay` 컨트롤러로 엽니다. 컨트롤러의 `close()`도 요청을 발생시키지 않습니다.
+
+```vue
+<script setup lang="ts">
+import { defineComponentHandlers, useOverlay } from '@sectile/opus'
+import { ref } from 'vue'
+
+const dialog = useOverlay()
+const changed = ref(false)
+
+const handlers = defineComponentHandlers('Dialog', {
+  async openChangeRequest(details) {
+    if (details.open || !changed.value) return
+    details.cancel()
+    if (await askToDiscard()) void dialog.close()
+  },
+})
+</script>
+
+<template>
+  <UIDialog :controller="dialog" v-bind="handlers" title="메모 편집" trigger-label="편집">
+    <!-- ... -->
+  </UIDialog>
+</template>
+```
 
 | 필드 | 값 |
 | --- | --- |
@@ -145,7 +171,7 @@ Opus의 팝업은 기본적으로 포털에 렌더링됩니다. `portal`을 `fal
 
 | 주제 | 규칙 | 예외 |
 | --- | --- | --- |
-| 열고 닫기 | 모든 오버레이에 `openChangeRequest`, `update:open`, `afterClose`, `requestClose()`가 있습니다. | 토스트는 오버레이가 아니라 목록입니다. 차트 툴팁은 데이터 커서를 따라갑니다. |
+| 열고 닫기 | 모든 오버레이에 `openChangeRequest`, `update:open`, `afterClose`, `requestClose()`가 있습니다. | Opus의 패널에는 `update:open`이 없고, 컨트롤러에서 상태를 읽습니다. 토스트는 오버레이가 아니라 목록입니다. 차트 툴팁은 데이터 커서를 따라갑니다. |
 | Opus의 닫기 버튼 | 대화상자, 드로어, 라이트박스, 시트에는 표시합니다. 기준 요소 옆에 열리는 팝업에는 모달일 때만 표시합니다. `showClose`를 지정하면 그 값을 따릅니다. | `inline` 드로어와 명령 팔레트는 닫을 수 없으므로 없습니다. Alert Dialog에는 버튼으로 답합니다. 명령 팔레트는 하단에 표시합니다. Select, 메뉴, 선택기는 규칙을 따르며 옵션은 없습니다. |
 | 닫기 버튼 숨기기 | `showClose`를 `false`로 지정했다면 시트에서도 쓸 수 있는 다른 닫기 방법을 제공하세요. | 없음 |
 | 이름 | `title`은 화면에 보이는 제목이고, `label`은 보이지 않는 이름입니다. | 명령 팔레트의 `label`은 검색 입력의 이름입니다. |

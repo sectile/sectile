@@ -183,3 +183,25 @@ test('a value the application keeps, such as a route query, drives the panel and
   assert.equal(out.id.value, undefined, 'the reset after a canceled opening')
   assert.equal(panel(), null)
 })
+
+test('an untyped open or its listener is dropped with a warning', async t => {
+  const warnings = [], calls = []
+  t.mock.method(console, 'warn', message => { warnings.push(message) })
+  mount(t, () => () => [
+    h(Dialog, { open: true, 'onUpdate:open': value => { calls.push(value) }, title: 'Dialog', triggerLabel: 'Dialog' }),
+    h(Popover, { open: true, 'onUpdate:open': value => { calls.push(value) }, title: 'Popover', triggerLabel: 'Popover' }),
+  ])
+  await settle()
+  assert.equal(panel(), null)
+  assert.deepEqual(warnings, Array(2).fill('An overlay ignores `open` and `update:open`. Open it with its trigger or a `useOverlay` controller.'))
+  for (const name of ['Dialog', 'Popover']) {
+    const trigger = [...document.querySelectorAll('button')].find(button => button.textContent.trim() === name)
+    trigger.click()
+    await settle()
+    assert.match(panel()?.textContent ?? '', new RegExp(name), 'the trigger still opens it')
+    document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }))
+    await settle()
+    assert.equal(panel(), null)
+  }
+  assert.deepEqual(calls, [])
+})

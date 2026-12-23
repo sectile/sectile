@@ -14,7 +14,7 @@ Object.assign(globalThis, {
   MutationObserver: window.MutationObserver, ResizeObserver: window.ResizeObserver, PointerEvent: window.PointerEvent,
   requestAnimationFrame: window.requestAnimationFrame.bind(window), cancelAnimationFrame: window.cancelAnimationFrame.bind(window),
 })
-const { createApp, h, ref } = await import('vue')
+const { createApp, h } = await import('vue')
 const {
   AlertDialog, AlertDialogClose, AlertDialogContent, AlertDialogTitle, AlertDialogTrigger, Dialog, Drawer, Popover, Sheet, useOverlay,
 } = await import('@sectile/opus')
@@ -141,23 +141,24 @@ test('closing an outer overlay cancels the work of a nested overlay instead of b
   const { runs, work } = deferredWork()
   const container = document.createElement('div')
   document.body.append(container)
-  const outerOpen = ref(true)
-  let inner
+  let inner, outer
   const app = createApp({
     setup() {
       inner = useOverlay({ load: input => input })
-      return () => h(Dialog, { open: outerOpen.value, title: 'Outer', 'onUpdate:open': value => { outerOpen.value = value } }, {
+      outer = useOverlay()
+      return () => h(Dialog, { controller: outer, title: 'Outer' }, {
         body: () => h(Dialog, { controller: inner, title: 'Inner' }, { body: ({ data }) => h('p', null, data) }),
       })
     },
   })
   app.mount(container)
   t.after(() => { if (app._container) app.unmount(); container.remove() })
+  await outer.requestOpen()
   await settle()
   assert.deepEqual(await inner.requestOpen('draft'), { status: 'accepted', data: 'draft' })
   await settle()
   const saving = inner.closeAfter(work)
-  outerOpen.value = false
+  void outer.close()
   await settle(0)
   assert.equal(runs[0].signal.aborted, true)
   assert.deepEqual(await saving, { status: 'canceled' })

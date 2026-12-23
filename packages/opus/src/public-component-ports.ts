@@ -27,6 +27,7 @@ type CatalogPorts = {
 
 const model = ['prop:modelValue', 'prop:defaultValue', 'prop:disabled', 'prop:readonly'] as const
 const popup = ['prop:open', 'prop:defaultOpen', 'prop:onUpdate:open'] as const
+const panel = ['prop:defaultOpen', 'prop:onOpenChangeRequest'] as const
 const presence = ['prop:unmountOnExit'] as const
 const prepared = ['prop:controller', 'slot:body', 'slot:feedback', 'expose:requestClose'] as const
 const commands = ['prop:actions', 'prop:onInvoke'] as const
@@ -35,7 +36,7 @@ const virtual = ['prop:items', 'prop:getID', 'slot:item', 'expose:scrollToID'] a
 
 const directPorts = {
   Accordion: { collection: ['prop:items', 'prop:modelValue', 'slot:panel'], presence },
-  AlertDialog: { action: prepared, overlay: popup, presence },
+  AlertDialog: { action: prepared, overlay: panel, presence },
   Anchor: { action: ['prop:to', 'prop:href', 'prop:disabled'] },
   AppProvider: { host: ['prop:host', 'prop:theme', 'prop:temporal', 'slot:default'], overlay: ['prop:confirm', 'slot:confirm'], status: ['prop:toast'] },
   AsyncAction: { action: ['prop:work', 'slot:default'] },
@@ -79,10 +80,10 @@ const directPorts = {
   DateRangeField: { form: model, overlay: ['prop:picker', ...popup], presence },
   DateTimeField: { form: model, overlay: ['prop:picker', ...popup], presence },
   DateTimeRangeField: { form: model, overlay: ['prop:picker', ...popup], presence },
-  Dialog: { action: prepared, overlay: popup, presence },
+  Dialog: { action: prepared, overlay: panel, presence },
   Disclosure: { collection: ['prop:modelValue', 'prop:defaultValue', 'prop:onUpdate:modelValue'], presence },
   DisclosureContent: { presence },
-  Drawer: { action: prepared, overlay: popup, presence },
+  Drawer: { action: prepared, overlay: panel, presence },
   Editable: { form: [...model, 'prop:validate', 'prop:onUpdate:editing'] },
   EmailField: { form: [...model, 'expose:focus'] },
   PasswordField: { form: [...model, 'expose:focus'] },
@@ -120,7 +121,7 @@ const directPorts = {
   OverlayMotionSurface: { overlay: ['prop:open', 'prop:trackAnchor', 'prop:motion', 'expose:retarget'] },
   Pagination: { collection: ['prop:total', 'prop:modelValue', 'prop:itemsPerPage'] },
   PinInput: { form: [...model, 'prop:onComplete'] },
-  Popover: { action: prepared, overlay: [...popup, 'prop:mode'], presence },
+  Popover: { action: prepared, overlay: [...panel, 'prop:mode'], presence },
   Primitive: { host: ['prop:elementRef', 'expose:element'] },
   Progress: { status: ['prop:value', 'prop:max', 'slot:value'] },
   QuantityField: { form: [...model, 'prop:displayUnit', 'prop:onCommit'] },
@@ -133,7 +134,7 @@ const directPorts = {
   SequenceReorder: { collection: ['prop:items', 'prop:selected', 'prop:onInteractionChange'] },
   SharedPopover: { presence },
   SharedTooltip: { presence },
-  Sheet: { action: prepared, overlay: popup, presence },
+  Sheet: { action: prepared, overlay: panel, presence },
   Slider: { form: model },
   SpinButton: { form: [...model, 'prop:draft', 'prop:onUpdate:draft'] },
   Spinner: { status: ['prop:label', 'prop:variant'] },

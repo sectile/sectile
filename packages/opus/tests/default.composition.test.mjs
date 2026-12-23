@@ -245,7 +245,7 @@ test('app messages supply built-in text in English by default, and narrower labe
 })
 
 test('a sheet uses a width preset only when one is specified', async () => {
-  const html = await render(Sheet, { open: true }, () => h(SheetContent, null, () => 'Sheet content'))
+  const html = await render(Sheet, { defaultOpen: true }, () => h(SheetContent, null, () => 'Sheet content'))
   const panel = renderedElements(html).find(({ attrs }) => attrs.get('class')?.split(' ').includes('opus-sheet-panel'))
 
   assert.ok(panel)
@@ -254,7 +254,7 @@ test('a sheet uses a width preset only when one is specified', async () => {
 })
 
 test('a sheet handle stays outside the heading and scrollport', async () => {
-  const explicit = await render(Sheet, { open: true, side: 'top', swipeToDismiss: true }, {
+  const explicit = await render(Sheet, { defaultOpen: true, side: 'top', swipeToDismiss: true }, {
     default: () => h(SheetContent, null, {
       default: () => h(Fragment, null, [
         h(SheetTitle, null, () => 'Service notice'),
@@ -267,7 +267,7 @@ test('a sheet handle stays outside the heading and scrollport', async () => {
   const context = {}
   await renderToString(createSSRApp({
     render: () => h(HostProvider, { portalTarget: '#sheet-layer' }, () => h(Sheet, {
-      open: true, side: 'bottom', swipeToDismiss: true, title: 'Sort items',
+      defaultOpen: true, side: 'bottom', swipeToDismiss: true, title: 'Sort items',
     }, { body: () => h('p', 'Sort by name') })),
   }), context)
   const composed = context.teleports?.['#sheet-layer']

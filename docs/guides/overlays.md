@@ -18,7 +18,7 @@ An overlay with `inline` is part of the page. It has no `data-placement` and doe
 
 ## Refuse or delay closing
 
-`openChangeRequest` is sent before the user opens or closes an overlay. Call `cancel()` on its argument to refuse. A change that is not refused continues with `update:open`; `afterClose` follows when the exit motion ends.
+`openChangeRequest` is sent before the user opens or closes an overlay. Call `cancel()` on its argument to refuse. A change that is not refused then takes effect, and Vue components send `update:open`; `afterClose` follows when the exit motion ends.
 
 ```vue
 <script setup lang="ts">
@@ -43,6 +43,32 @@ const onRequest: DialogOpenChangeRequestHandler = async details => {
 ```
 
 Call `cancel()` before the first `await`; it has no effect after the event returns. Setting `open` yourself sends no request, so the confirmed close is not asked again.
+
+The panels of Opus (`Dialog`, `AlertDialog`, `Drawer`, `Sheet` and `Popover`) take no `open` and send no `update:open`. They open through their trigger or a `useOverlay` controller, and `close()` of the controller sends no request either.
+
+```vue
+<script setup lang="ts">
+import { defineComponentHandlers, useOverlay } from '@sectile/opus'
+import { ref } from 'vue'
+
+const dialog = useOverlay()
+const changed = ref(false)
+
+const handlers = defineComponentHandlers('Dialog', {
+  async openChangeRequest(details) {
+    if (details.open || !changed.value) return
+    details.cancel()
+    if (await askToDiscard()) void dialog.close()
+  },
+})
+</script>
+
+<template>
+  <UIDialog :controller="dialog" v-bind="handlers" title="Edit note" trigger-label="Edit">
+    <!-- ... -->
+  </UIDialog>
+</template>
+```
 
 | Field | Value |
 | --- | --- |
@@ -145,7 +171,7 @@ This keeps the backdrop of a sheet opened from a dialog above that dialog. Opus 
 
 | Topic | Rule | Exceptions |
 | --- | --- | --- |
-| Opening and closing | Every overlay has `openChangeRequest`, `update:open`, `afterClose` and `requestClose()`. | Toasts are a list, not an overlay. The chart tooltip follows the data cursor. |
+| Opening and closing | Every overlay has `openChangeRequest`, `update:open`, `afterClose` and `requestClose()`. | Opus panels have no `update:open`; their controller has the state. Toasts are a list, not an overlay. The chart tooltip follows the data cursor. |
 | Close button in Opus | Dialogs, drawers, the lightbox and every sheet show it. A popup next to its anchor shows it only while it is modal. `showClose` decides instead when you set it. | Inline drawers and command palettes cannot be closed. Alert dialogs are answered with an action. The command palette shows it in its footer. Select, menus and pickers follow the rule and have no option. |
 | Hiding the close button | With `showClose` set to `false`, give people another way to close, in the sheet as well. | None |
 | Names | `title` is a visible heading and `label` a name that is not shown. | In the command palette, `label` names the search field. |

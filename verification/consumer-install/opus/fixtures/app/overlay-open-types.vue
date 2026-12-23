@@ -13,7 +13,5 @@ const dialog = useOverlay({
     <span v-if="ready">{{ data.heading }}</span>
   </AppDialog>
   <!-- @vue-expect-error -->
-  <AppDialog :controller="dialog" :open="true" />
-  <!-- @vue-expect-error -->
   <AppDialog :controller="dialog" default-open />
 </template>

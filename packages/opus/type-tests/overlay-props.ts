@@ -30,6 +30,13 @@ const closable: [Props<typeof Dialog>, Props<typeof Drawer>, Props<typeof Sheet>
 ]
 void closable
 
+// @ts-expect-error a panel opens through its trigger or a `useOverlay` controller
+const openDialog: Props<typeof Dialog> = { open: true }
+// @ts-expect-error a controller's `open` reports the state
+const listeningPopover: Props<typeof Popover> = { 'onUpdate:open': () => {} }
+void openDialog
+void listeningPopover
+
 // @ts-expect-error an alert dialog closes with its own actions
 const alert: Props<typeof AlertDialog> = { showClose: true }
 // @ts-expect-error a shared popover is never modal

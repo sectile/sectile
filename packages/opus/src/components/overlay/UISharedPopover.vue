@@ -3,7 +3,8 @@ import type { PopupOpenChangeRequestDetails } from '@sectile/vue/popover'
 import { useTemplateRef } from 'vue'
 import { defineComponentHandlers } from '../../component-handlers'
 import { actionElement } from '../headless/action-source'
-import { UIPopover, UIPopoverContent, UIPopoverPortal } from './overlay.runtime'
+import { ControlledPopover } from './overlay-panel.composition'
+import { UIPopoverContent, UIPopoverPortal } from './overlay.runtime'
 import { useSharedOverlayTriggers, type SharedOverlayPosition, type SharedOverlaySlots } from './shared-overlay-triggers'
 
 withDefaults(defineProps<SharedOverlayPosition & {
@@ -27,7 +28,7 @@ const { active, anchor, open, close, trigger, isTriggerEvent } = useSharedOverla
   () => actionElement(panel.value), details => emit('openChangeRequest', details),
 )
 
-const handlers = defineComponentHandlers(UIPopover, {
+const handlers = defineComponentHandlers(ControlledPopover, {
   'update:open'(value) {
     if (!value) close()
   },
@@ -40,7 +41,7 @@ const handlers = defineComponentHandlers(UIPopover, {
 </script>
 
 <template>
-  <UIPopover
+  <ControlledPopover
     :open="open"
     :label="label"
     :side="side"
@@ -62,5 +63,5 @@ const handlers = defineComponentHandlers(UIPopover, {
         </template>
       </UIPopoverContent>
     </UIPopoverPortal>
-  </UIPopover>
+  </ControlledPopover>
 </template>

@@ -87,7 +87,7 @@ test('rendered markup only uses class names and data attributes its own selectio
       label: 'Main navigation', presentation: 'popover', current: 'home',
       items: [{ id: 'home', label: 'Home', href: '/' }, { id: 'guides', label: 'Guides', children: [{ id: 'color', label: 'Color', href: '/color' }] }],
     }],
-    [['Sheet'], Sheet, { open: true }, () => h(SheetContent, null, () => 'Sheet content')],
+    [['Sheet'], Sheet, { defaultOpen: true }, () => h(SheetContent, null, () => 'Sheet content')],
     [['DescriptionList'], DescriptionList, { items: [{ id: 'name', label: 'Name', value: 'Alpha' }] }],
     [['Calendar'], Calendar, { defaultValue: date }],
     [['Slider'], Slider, { label: 'Brightness', defaultValue: '40' }],

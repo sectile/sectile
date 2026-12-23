@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { LayerCloseReason, PopupOpenChangeRequestDetails } from '@sectile/vue/dialog'
 import { useTemplateRef, watch } from 'vue'
-import { UIDialog, UIDialogContent, UIDialogOverlay, UIDialogPortal, UIDialogTitle, UIDialogTrigger } from '../overlay/overlay.runtime'
+import { ControlledDialog } from '../overlay/overlay-panel.composition'
+import { UIDialogContent, UIDialogOverlay, UIDialogPortal, UIDialogTitle, UIDialogTrigger } from '../overlay/overlay.runtime'
 
 const { open } = defineProps<{
   dialog: boolean
@@ -56,7 +57,7 @@ watch(() => open ? panel.value : null, (element, _, onCleanup) => {
 </script>
 
 <template>
-  <UIDialog v-if="dialog" ref="root" :open :close-on-escape="closeOnEscape" :close-on-interact-outside="closeOnInteractOutside"
+  <ControlledDialog v-if="dialog" ref="root" :open :close-on-escape="closeOnEscape" :close-on-interact-outside="closeOnInteractOutside"
     :unmount-on-exit="unmountOnExit" v-bind="inputElement === undefined ? {} : { initialFocus: inputElement }"
     @update:open="emit('update:open', $event)" @open-change-request="emit('openChangeRequest', $event)" @after-close="emit('afterClose')">
     <UIDialogTrigger v-if="$slots['trigger']" as-child><slot name="trigger" /></UIDialogTrigger>
@@ -69,7 +70,7 @@ watch(() => open ? panel.value : null, (element, _, onCleanup) => {
         </div>
       </UIDialogContent>
     </UIDialogPortal>
-  </UIDialog>
+  </ControlledDialog>
   <slot v-else />
 </template>
 

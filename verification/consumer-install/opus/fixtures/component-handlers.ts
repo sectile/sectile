@@ -14,12 +14,14 @@ declare module 'vue' {
   }
 }
 
-defineComponentHandlers('Dialog', {
+defineComponentHandlers('CommandPalette', {
   'update:open'(open) {
     const value: boolean = open
     return value
   },
 })
+// @ts-expect-error A panel overlay opens through its trigger or a controller, so it reports no open state.
+defineComponentHandlers('Dialog', { 'update:open'() {} })
 
 type CloseReason = 'escape' | 'interact-outside' | 'focus-leave' | 'close-button' | 'trigger' | 'select' | 'swipe'
   | 'anchor-hidden' | 'programmatic' | 'ancestor-closed'
@@ -94,7 +96,7 @@ defineComponentHandlers(ProjectChoice, { onSelect() {} })
 // @ts-expect-error Vue renderer hooks are distinct from component listeners.
 defineComponentHandlers('Dialog', { vnodeMounted() {} })
 // @ts-expect-error Regular component props do not belong in the listener object.
-defineComponentHandlers('Dialog', { open: true })
+defineComponentHandlers('Dialog', { defaultOpen: true })
 
 const NumericProjectChoice = defineComponent({ emits: { select: (project: number) => Number.isFinite(project) } })
 declare const choice: typeof ProjectChoice | typeof NumericProjectChoice

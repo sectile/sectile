@@ -30,13 +30,13 @@
       <h2 id="close-after-work" data-internal-heading tabindex="-1">작업을 마친 뒤 오버레이 닫기</h2>
       <p>
         저장처럼 끝난 뒤에 창을 닫아야 하는 작업은 <code>closeAfter(work, input)</code>로 실행합니다.
-        <code>update:open</code>에서 닫기를 막거나 닫는 중인지 따로 기록할 필요가 없습니다.
+        작업하는 동안 닫기를 막거나 닫는 중인지 따로 기록할 필요가 없습니다.
       </p>
       <p>
         미리 불러올 데이터가 없으면 <code>load</code> 없이 <code>useOverlay()</code>를 연결합니다.
         이때는 준비 단계 없이 열리며, <code>triggerInput</code>이나 <code>requestOpen(input)</code>에 전달한 값이 그대로 본문의 <code>data</code>가 됩니다.
         입력이 없는 창은 옵션 없이 <code>useOverlay()</code>로 만들고, 입력을 받는 창은 <code>triggerInput</code>이나 <code>key</code>로 입력의 형태를 정합니다.
-        <code>v-model:open</code> 대신 <code>controller</code>를 연결하고, 스크립트에서는 <code>requestOpen()</code>과 <code>close()</code>로 열고 닫습니다.
+        스크립트에서는 <code>requestOpen()</code>과 <code>close()</code>로 열고 닫습니다.
       </p>
       <dl class="internal-guide-facts">
         <div><dt>작업하는 동안</dt><dd><code>pending</code>이 <code>true</code>입니다. <kbd>Escape</kbd>, 바깥 클릭, 밀어서 닫기, 기본 닫기 버튼으로는 닫히지 않으며 기본 닫기 버튼은 비활성화됩니다.</dd></div>
@@ -58,8 +58,8 @@
         <li><UIAnchor to="/components/popover">Popover</UIAnchor>: 트리거나 <code>anchor</code>로 지정한 기준 요소가 화면에 보일 때만 엽니다.</li>
       </ul>
       <p>
-        <code>controller</code>를 연결하면 열림 상태는 컨트롤러가 관리하므로 <code>v-model:open</code>과 <code>default-open</code>을 함께 쓸 수 없습니다.
-        <code>@update:open</code>으로 열림 변화를 받을 수는 있습니다. Drawer와 Sheet는 오버레이로 표시할 때만 연결할 수 있습니다.
+        이 오버레이는 자신의 트리거나 컨트롤러로만 열립니다. 열림 상태는 컨트롤러의 <code>open</code>으로 읽습니다.
+        <code>controller</code>를 연결하면 <code>default-open</code>을 함께 쓸 수 없습니다. Drawer와 Sheet는 오버레이로 표시할 때만 연결할 수 있습니다.
       </p>
     </section>
 

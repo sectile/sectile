@@ -2,7 +2,8 @@
 import { CalendarIcon } from '../shared/icons'
 import { computed, ref, watch } from 'vue'
 import UIButton from '../button/UIButton.vue'
-import { UIPopover, UIPopoverContent, UIPopoverPortal, UIPopoverTrigger } from '../overlay/overlay.runtime'
+import { ControlledPopover } from '../overlay/overlay-panel.composition'
+import { UIPopoverContent, UIPopoverPortal, UIPopoverTrigger } from '../overlay/overlay.runtime'
 import { useMessages } from '../shared/opus.messages'
 import { UICalendar, type DateValue } from '../temporal/temporal.runtime'
 import { editErrorMessage, parseFailure, parseSuccess, useTabularEditorParts, type TabularEditorFeedback, type TabularEditorParseResult } from './tabular.editing'
@@ -86,7 +87,7 @@ function pick(value: unknown) {
       placeholder="YYYY-MM-DD" :tabindex="editorTabIndex" v-bind="$attrs"
     >
   </component>
-  <UIPopover v-model:open="open" side="bottom" align="end">
+  <ControlledPopover v-model:open="open" side="bottom" align="end">
     <UIPopoverTrigger as-child>
       <UIButton
         class="opus-tabular-editor__picker" size="sm" variant="ghost" :tabindex="editorTabIndex"
@@ -103,7 +104,7 @@ function pick(value: unknown) {
         />
       </UIPopoverContent>
     </UIPopoverPortal>
-  </UIPopover>
+  </ControlledPopover>
   <component :is="EditorError" v-if="EditorError" v-bind="identity" class="opus-tabular-editor__error" v-slot="state">
     <slot v-bind="state as TabularEditorFeedback">{{ editErrorMessage(state.editError) }}</slot>
   </component>

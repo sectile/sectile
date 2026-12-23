@@ -14,9 +14,9 @@ test('a nested Sheet owns its parts and renders its own layout', async () => {
   }
   function render(trigger) {
     return renderApp(createSSRApp({
-      render: () => h(Drawer, { open: true }, () => h(DrawerContent, null, () => [
+      render: () => h(Drawer, { defaultOpen: true }, () => h(DrawerContent, null, () => [
         h(DrawerTitle, null, () => 'Outer panel'),
-        h(Sheet, { open: true }, () => [
+        h(Sheet, { defaultOpen: true }, () => [
           h(trigger, null, () => 'Open sheet'),
           h(SheetContent, { size: 'sm', block: true }, () => h(SheetTitle, null, () => 'Inner sheet')),
         ]),

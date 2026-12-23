@@ -10,7 +10,7 @@ import UISearchField from '../text-input/UISearchField.vue'
 import { fileListTextPreviewBytes, findFileListTextMatches, readFileListText } from './file-list-text'
 import { fileMessages } from './file.messages'
 import { OverlayPanelToolbar } from '../overlay/OverlayPanelSections.vue'
-import { UIDialog } from '../overlay/overlay-panel.composition'
+import { ControlledDialog } from '../overlay/overlay-panel.composition'
 import { CopiedIcon, CopyIcon, DownIcon, DownloadIcon, UpIcon, WrapLinesIcon } from '../shared/icons'
 import { useMessages } from '../shared/opus.messages'
 
@@ -65,7 +65,7 @@ function searchKey(event: KeyboardEvent) {
 </script>
 
 <template>
-  <UIDialog v-model:open="open" :title="name" v-bind="opener === undefined ? {} : { restoreFocusTarget: opener }" panel-class="opus-file-list-text-preview">
+  <ControlledDialog v-model:open="open" :title="name" v-bind="opener === undefined ? {} : { restoreFocusTarget: opener }" panel-class="opus-file-list-text-preview">
     <template #body>
       <OverlayPanelToolbar>
         <div class="opus-file-list-text-preview__search" role="search" :aria-label="messages.textSearchRegion">
@@ -111,7 +111,7 @@ function searchKey(event: KeyboardEvent) {
       </UICopyToClipboard>
       <UIButton v-if="downloadURL" variant="outline" size="sm" :icon="DownloadIcon" :href="downloadURL" :download="name" external>{{ messages.download }}</UIButton>
     </template>
-  </UIDialog>
+  </ControlledDialog>
 </template>
 
 <style scoped>

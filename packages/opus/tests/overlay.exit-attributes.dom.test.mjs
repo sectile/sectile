@@ -20,11 +20,11 @@ const { Popover } = await import('@sectile/opus')
 const settle = (ms = 30) => new Promise(resolve => setTimeout(resolve, ms))
 
 test('a closing popover keeps the width it was shown with and takes the new one when it reopens', async t => {
-  const open = ref(true), width = ref('30rem')
+  const width = ref('30rem')
   const container = document.createElement('div')
   document.body.append(container)
   const app = createApp({ render: () => h(Popover, {
-    open: open.value, 'onUpdate:open': value => { open.value = value }, title: 'Filters', panelWidth: width.value,
+    defaultOpen: true, triggerLabel: 'Filter', title: 'Filters', panelWidth: width.value,
   }, { body: () => h('p', 'Body') }) })
   app.mount(container)
   t.after(() => { app.unmount(); container.remove() })
@@ -39,7 +39,8 @@ test('a closing popover keeps the width it was shown with and takes the new one 
   // A declared transition keeps the closing panel in the document.
   content().style.transitionProperty = 'opacity'
   content().style.transitionDuration = '10s'
-  open.value = false
+  const trigger = container.querySelector('button')
+  trigger.click()
   await settle()
   assert.equal(content().getAttribute('data-state'), 'closed')
   assert.equal(content().hidden, false, 'the exit is still running')
@@ -47,7 +48,7 @@ test('a closing popover keeps the width it was shown with and takes the new one 
   await settle()
   assert.equal(shown(), '28rem')
 
-  open.value = true
+  trigger.click()
   await settle()
   assert.equal(shown(), '20rem')
 })
