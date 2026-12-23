@@ -66,8 +66,7 @@ const rulers = { visible: false, unit: 'mm', x: { start: -20, step: 5 } } satisf
 ;({ variant: 'sheet' } satisfies InstanceType<typeof Drawer>['$props'])
 // @ts-expect-error SheetContent owns the sheet size.
 ;({ size: 'sm' } satisfies InstanceType<typeof DrawerContent>['$props'])
-// @ts-expect-error DrawerContent owns the built-in close button option.
-;({ showClose: false } satisfies InstanceType<typeof SheetContent>['$props'])
+;({ showClose: false, closeLabel: 'Close' } satisfies InstanceType<typeof SheetContent>['$props'])
 
 const action = useActionBinding({ pending: false, invoke() {} })
 const source = useDataSource({ read: (term: string) => [{ id: term }] })

@@ -110,7 +110,7 @@ function moveHistory(from: 'undo' | 'redo', to: 'undo' | 'redo') {
                 :disabled="!active.redo.length" @click="moveHistory('redo', 'undo')" />
             </div>
             <div class="studio-mobile-properties">
-              <UISheet title="시안 속성" :description="active.label" swipe-to-dismiss>
+              <UISheet title="시안 속성" :description="active.label">
                 <template #trigger><UIButton :icon="SlidersHorizontal" variant="outline" size="sm">속성 편집</UIButton></template>
                 <template #body>
                   <StudioProperties :content="active.content" :selected="active.selectedElement"

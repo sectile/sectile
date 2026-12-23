@@ -278,7 +278,8 @@ test('a sheet handle stays outside the heading and scrollport', async () => {
     const handle = elements.find(({ attrs }) => attrs.get('data-part') === 'handle')
     const heading = elements.find(({ attrs }) => attrs.get('data-part') === 'title')
     assert.ok(handle && heading)
-    assert.ok(handle.parent === heading.parent?.parent, 'The handle sits beside the heading and scrollport')
+    // The heading shares its row with the close control, one level further in.
+    assert.ok(handle.parent === heading.parent?.parent?.parent, 'The handle sits beside the header and scrollport')
   }
 })
 

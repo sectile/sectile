@@ -60,11 +60,12 @@ export function withAnimatedOverlayPart<Part extends Component>(
           const { asChild: _asChild, 'as-child': _asChildAttribute, ...surface } = styled
           return h(part, surface, { default: (state: unknown) => h(wrap, { asChild: true }, { default: () => slots['default']?.(state) }) })
         }
-        const { panelClose, ...contentSlots } = slots
+        const { panelClose, panelDecoration, ...contentSlots } = slots
         const bindings = frame ? { ...styled, 'data-opus-overlay-positioner': '' } : styled
         const body = (state: unknown) => panel ? [h(panel.sections, { headings: panel.headings, decorations: panel.decorations }, {
           default: () => slots['default']?.(state),
           ...(panelClose ? { close: panelClose } : {}),
+          ...(panelDecoration ? { decoration: panelDecoration } : {}),
           ...(slots['actions'] ? { footer: () => h('div', { class: 'opus-overlay-panel-sections__actions' }, slots['actions']?.(state)) } : {}),
         })] : slots['default']?.(state)
         return withDirectives(h(part, bindings, frame ? {

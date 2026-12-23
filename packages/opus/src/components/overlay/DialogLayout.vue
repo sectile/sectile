@@ -156,10 +156,6 @@ const motion = useOverlayLayoutMotion(() => surface.value?.parentElement, () => 
   inset-inline-end: var(--opus-frame-padding);
 }
 
-.opus-dialog-panel:not([data-placement]) .opus-dialog__close {
-  display: none;
-}
-
 .opus-dialog__footer {
   display: flex;
   flex: none;

@@ -27,6 +27,10 @@
   mid-animation continues from the current height. Collapsing content leaves
   keyboard and accessibility navigation at once, and with reduced motion the
   state applies immediately.
+- Dialog, Drawer and Sheet show a close button unless `showClose` is false; an
+  inline one never does, because it cannot be closed. A Popover shows it by
+  default only while it is modal or a sheet. A Sheet that a swipe closes shows
+  a handle, unless its content places one.
 - Dialog places a default close button at the top right and scrolls its body
   separately. In both Dialog and AlertDialog, `#actions` sits at the bottom
   right and `#footer-leading` at the bottom left. AlertDialog provides its cancel

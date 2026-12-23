@@ -77,6 +77,19 @@ export const overlayRuntime = Symbol('OverlayRuntime')
 /** Provided by each panel overlay root: built-in close buttons render disabled while it is true. */
 export const overlayCloseBlocked: InjectionKey<Readonly<Ref<boolean>>> = Symbol('OverlayCloseBlocked')
 
+/** What a panel reads about its own root to choose its built-in parts. */
+export interface OverlayPanelRoot {
+  /** A popover that is modal or presented as a sheet. */
+  readonly modal: boolean
+  /** The panel sits in the page and cannot be closed. */
+  readonly inline: boolean
+  /** A swipe closes the panel. */
+  readonly swipe: boolean
+}
+
+/** Provided by each panel overlay root, so a nested panel never reads an outer root. */
+export const overlayPanelRoot: InjectionKey<OverlayPanelRoot> = Symbol('OverlayPanelRoot')
+
 export interface OverlayController<Input, Data> {
   readonly open: Readonly<Ref<boolean>>
   readonly pending: Readonly<Ref<boolean>>

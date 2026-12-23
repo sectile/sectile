@@ -23,7 +23,6 @@ const panel: Notes = {
   'move-label': '팝업 이동을 시작하는 손잡이의 접근성 이름을 지정합니다.',
   'show-close': '패널 헤더에 닫기 버튼을 표시합니다.',
   movable: '열린 패널의 위치를 포인터나 키보드로 옮길 수 있게 합니다.',
-  'close-disabled': '패널에 내장된 닫기 버튼을 비활성화합니다.',
   'remember-position': '다시 열 때 이전에 옮긴 패널 위치를 복원합니다.',
   'swipe-to-dismiss': '패널을 지정된 방향으로 밀어 닫을 수 있게 합니다.',
   'swipe-threshold': '패널을 밀어 닫는 동작을 확정하기 위한 거리 기준을 지정합니다.',

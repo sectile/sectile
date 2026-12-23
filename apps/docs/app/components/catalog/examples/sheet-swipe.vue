@@ -1,5 +1,5 @@
 <template>
-  <UISheet side="bottom" swipe-to-dismiss>
+  <UISheet side="bottom">
     <UISheetTrigger>끌어서 닫는 시트 열기</UISheetTrigger>
     <UISheetOverlay />
     <UISheetContent>

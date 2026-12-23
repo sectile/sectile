@@ -1,9 +1,9 @@
 import { AlertDialogDescription, AlertDialogOverlay, AlertDialogPortal, AlertDialogRoot, AlertDialogTitle, AlertDialogTrigger, type AlertDialogRootProps } from '@sectile/vue/alert-dialog'
 import { DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle, DialogTrigger, type DialogRootProps, type DialogRootSlotProps, type PopupOpenChangeRequestDetails } from '@sectile/vue/dialog'
-import { DrawerDescription, DrawerHandle, DrawerOverlay, DrawerPortal, DrawerRoot, DrawerTitle, DrawerTrigger, type DrawerRootProps } from '@sectile/vue/drawer'
+import { DrawerDescription, DrawerOverlay, DrawerPortal, DrawerRoot, DrawerTitle, DrawerTrigger, type DrawerRootProps } from '@sectile/vue/drawer'
 import { createPopoverHover, PopoverArrow, PopoverDescription, PopoverPortal, PopoverRoot, PopoverTitle, PopoverTrigger, type PopoverHover, type PopoverRootProps } from '@sectile/vue/popover'
 import { useHostActive } from '@sectile/vue/host-provider'
-import { computed, defineComponent, h, mergeProps, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch, type Component, type PropType, type VNodeChild } from 'vue'
+import { computed, defineComponent, h, mergeProps, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowReactive, shallowRef, watch, type Component, type PropType, type VNodeChild } from 'vue'
 import UIButton from '../button/UIButton.vue'
 import { controlFlag } from '../shared/control.attributes'
 import { useControlValue } from '../shared/control-model'
@@ -18,7 +18,7 @@ import { OverlayLayerScope, withOverlayLayerPart } from './overlay-layer.style'
 import type { OverlayListeners } from './overlay.events'
 import { PopoverPanel, type PopoverPanelOptions } from './popover-panel'
 import { provideOverlayTriggerScope, withOverlayTrigger } from './overlay-trigger'
-import { overlayCloseBlocked, overlayRuntime, type OverlayController, type OverlayFeedbackState } from './overlay.controller'
+import { overlayCloseBlocked, overlayPanelRoot, overlayRuntime, type OverlayController, type OverlayFeedbackState } from './overlay.controller'
 import { overlayMessages } from './overlay.messages'
 import { popoverDelays } from './overlay-hover-delays'
 
@@ -112,6 +112,9 @@ function withPanelComposition<Props>(root: Component, parts: {
       const runtime = computed(() => controller.value?.[overlayRuntime])
       // Always provided, so a nested overlay's close buttons never read an outer overlay's state.
       provide(overlayCloseBlocked, computed(() => runtime.value?.settling.value === true))
+      // Attributes are not reactive, so the root's slot writes what they say before the panel in it renders.
+      const panelRoot = shallowReactive({ modal: false, inline: false, swipe: false })
+      provide(overlayPanelRoot, panelRoot)
       const popover = parts.content === PopoverPanel
       const popoverOpen = popover ? useControlValue(() => controlFlag(attrs['open']),
         controlFlag(attrs['defaultOpen'] ?? attrs['default-open']) ?? false, value => emit('update:open', value)) : undefined
@@ -216,11 +219,12 @@ function withPanelComposition<Props>(root: Component, parts: {
         } = attributes
         const inline = controlFlag(bindings['inline']) === true
         const inPlace = popover && controlFlag(portal) === false
-        const decorate = parts.sheet ? controlFlag(bindings['swipeToDismiss'] ?? bindings['swipe-to-dismiss']) : true
-        const panelProps = parts.sheet ? { size, block: controlFlag(block) } : {
+        const swipe = !inline && controlFlag(bindings['swipeToDismiss'] ?? bindings['swipe-to-dismiss']) !== false
+        const panelProps = {
           showClose: controlFlag(showClose ?? showCloseKebab),
-          ...(popover ? { panelWidth: panelWidth ?? panelWidthKebab } : {}),
           closeLabel: closeLabel ?? closeLabelKebab,
+          ...(parts.sheet ? { size, block: controlFlag(block) } : {}),
+          ...(popover ? { panelWidth: panelWidth ?? panelWidthKebab } : {}),
           ...(parts.movable ? {
             movable: controlFlag(movable),
             moveLabel: moveLabel ?? moveLabelKebab,
@@ -245,7 +249,8 @@ function withPanelComposition<Props>(root: Component, parts: {
           hover: hoverTiming(Number(openDelay ?? openDelayKebab ?? popoverDelays.openDelay), Number(closeDelay ?? closeDelayKebab ?? popoverDelays.closeDelay)),
         } : {}),
           ...bindings }), {
-          default: (state: DialogRootSlotProps) => {
+          default: (state: DialogRootSlotProps & { readonly sheet?: boolean }) => {
+            Object.assign(panelRoot, { modal: controlFlag(bindings['modal']) === true || state.sheet === true, inline, swipe })
             if (state.presentation?.phase === 'active') admitted = true
             const ready = !props.controller || view?.ready === true
             const slotState = { ...state, close, ready, data: view?.data }
@@ -254,7 +259,7 @@ function withPanelComposition<Props>(root: Component, parts: {
 
               const panel = () => h(parts.content, { ...panelProps, class: props.panelClass }, {
                 default: () => [
-                  decorate && parts.decoration && h(parts.decoration),
+                  parts.decoration && h(parts.decoration),
                   props.title && h(parts.title, null, () => props.title),
                   props.description && h(parts.description, null, () => props.description),
                   ready && slots['body']?.(slotState),
@@ -297,8 +302,8 @@ export const UIAlertDialog = withPanelComposition<AlertDialogRootProps>(AlertDia
 export const UIDrawer = withPanelComposition<DrawerRootProps & ClosablePanel>(DrawerRoot, {
   ...drawerParts, content: UIDrawerContent,
 })
-export const UISheet = withPanelComposition<DrawerRootProps & { size?: 'sm' | 'md' | 'lg'; block?: boolean }>(DrawerRoot, {
-  ...drawerParts, content: UISheetContent, decoration: DrawerHandle, sheet: true,
+export const UISheet = withPanelComposition<DrawerRootProps & ClosablePanel & { size?: 'sm' | 'md' | 'lg'; block?: boolean }>(DrawerRoot, {
+  ...drawerParts, content: UISheetContent, sheet: true,
 })
 export const UIPopover: AsyncPanelComponent<PopoverOptions> = withPanelComposition<PopoverOptions>(PopoverRoot, {
   trigger: PopoverTrigger, portal: PopoverPortal, content: PopoverPanel, decoration: PopoverArrow,

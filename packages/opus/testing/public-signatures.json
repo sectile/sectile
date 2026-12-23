@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "a010b8a5441a0304e8d7d125f3639d9570847498d2410acd02ea38cdac72f422",
+  "fingerprint": "ee942f90e108825afd722355b969c962269795168474c319a4128bd128a04725",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -759,7 +759,7 @@
     },
     {
       "path": "dist/components/overlay/UIDialogContent.vue.d.ts",
-      "sha256": "646b1678704cfb293879ec933e1d1f8484ca40769027c22fb64a2add9580b100"
+      "sha256": "563d0de87dee1e5a77dfa4f00d6faae441877faa4b8d2a4ce4b065e65e6e6367"
     },
     {
       "path": "dist/components/overlay/UIDrawerContent.vue.d.ts",
@@ -779,7 +779,7 @@
     },
     {
       "path": "dist/components/overlay/UISheetContent.vue.d.ts",
-      "sha256": "5e31ad8890cf6096fb5dc449f383fba5c92c0229e5015cc9883eafc8b5f57773"
+      "sha256": "28f8b9f788cdb8a86789771b076e8d5b0a65f279d66dd551c0b0f82ba51ef5a1"
     },
     {
       "path": "dist/components/overlay/UIToastViewport.vue.d.ts",
@@ -787,11 +787,11 @@
     },
     {
       "path": "dist/components/overlay/overlay-panel.composition.d.ts",
-      "sha256": "eaf452640a9ebdf433a1b88de8bb6c312eb82db242cf4d216816ffb0a1144bfc"
+      "sha256": "4764962677f423736b8666346f1500733d1499431c0caa2b03642d35f6935747"
     },
     {
       "path": "dist/components/overlay/overlay.controller.d.ts",
-      "sha256": "0d1f2bd718cb2993cf45d083c7b1b33af84f7d6bc6480f3ee8f87d53c1a61c70"
+      "sha256": "76c5af9afbdf7e80847c920f0f732ef3b3dc9be33463d53df91a5a3301c75036"
     },
     {
       "path": "dist/components/overlay/overlay.events.d.ts",
@@ -807,7 +807,7 @@
     },
     {
       "path": "dist/components/overlay/popover-panel.d.ts",
-      "sha256": "f590be0250641cf63b50b5e35e7ff61b0d01f2a482a85a178e23f2ef48f3f940"
+      "sha256": "254909975f169c09555e34a947649ab7eedb8cbe951c9eaf86c399a163ed05f9"
     },
     {
       "path": "dist/components/overlay/shared-overlay-triggers.d.ts",

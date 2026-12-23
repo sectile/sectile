@@ -5,7 +5,8 @@ import UIScrollArea from '../scroll/UIScrollArea.vue'
 /**
  * The parts of one overlay family that the panel sorts out of its slot: `headings` (its titles and descriptions)
  * lead the panel and `decorations` (an arrow, a handle) sit outside its scroll area. A family names its own parts, so
- * a panel imports only the family it lays out and a consumer of one overlay never pays for another's parts.
+ * a panel imports only the family it lays out and a consumer of one overlay never pays for another's parts. The
+ * `decoration` slot stands in while the content places no decoration of its own.
  */
 export interface OverlayPanelParts {
   readonly headings: readonly unknown[]
@@ -48,7 +49,7 @@ export default /* @__PURE__ */ defineComponent({
       const state = scroll.value?.state
       const scrollable = state && Object.values(state.atEdge).some(edge => !edge)
       return h('div', { class: 'opus-overlay-panel-sections' }, [
-        ...decorations,
+        ...(decorations.length ? decorations : slots['decoration']?.() ?? []),
         h('div', { class: ['opus-overlay-panel-sections__header', slots['close'] && 'opus-overlay-panel-sections__header--with-close'] },
           slots['close'] ? [h('div', { class: 'opus-overlay-panel-sections__heading' }, heading), slots['close']()] : heading),
         h(UIScrollArea, { ref: scroll, class: 'opus-overlay-panel-sections__scroll', fade: true, tabindex: scrollable ? 0 : -1 }, {

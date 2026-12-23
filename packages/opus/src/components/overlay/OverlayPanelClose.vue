@@ -6,7 +6,7 @@ import { useMessages } from '../shared/opus.messages'
 import { overlayCloseBlocked } from './overlay.controller'
 import { overlayMessages } from './overlay.messages'
 
-defineProps<{ part: Component; label?: string | undefined; disabled?: boolean }>()
+defineProps<{ part: Component; label?: string | undefined }>()
 const messages = useMessages('overlay', overlayMessages)
 const closeBlocked = inject(overlayCloseBlocked, null)
 const blocked = computed(() => closeBlocked?.value === true)
@@ -14,7 +14,7 @@ const blocked = computed(() => closeBlocked?.value === true)
 
 <template>
   <component :is="part" as-child>
-    <UIButton class="opus-dialog__close" size="sm" variant="ghost" layout="surface" :label="label ?? messages.close" :disabled="disabled || blocked">
+    <UIButton class="opus-dialog__close" size="sm" variant="ghost" layout="surface" :label="label ?? messages.close" :disabled="blocked">
       <template #leading><CloseIcon /></template>
     </UIButton>
   </component>
