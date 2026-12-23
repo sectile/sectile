@@ -291,7 +291,18 @@ export function useOverlayLayoutMotion(
     }
     const schedule = () => queue.add(measure, track())
     const snap = () => { immediate = true; schedule() }
+    // An open overlay that changes its placement takes the new one at once: neither CSS nor this motion travels there.
+    function replace() {
+      const { transition } = outer!.style
+      outer!.style.transition = 'none'
+      void window!.getComputedStyle(outer!).translate
+      outer!.style.transition = transition
+      clear()
+      painted = layout = undefined
+      immediate = true
+    }
     const observer = new window.MutationObserver(records => {
+      if (seenOpen && opened() && records.some(record => record.target === outer && record.attributeName === 'data-placement')) replace()
       if (outer !== inner && (tracksAnchor() || options.retargetOnStyleChange)
         && records.some(record => record.target === outer && record.attributeName === 'style')) {
         // A positioning engine can write after our frame callback and before paint.

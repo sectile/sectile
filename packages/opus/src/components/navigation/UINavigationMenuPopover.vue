@@ -1,18 +1,12 @@
-<script lang="ts">
-import { PopoverContent } from '@sectile/vue/popover'
-import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
-
-const NavigationPopoverContent = withAnimatedOverlayPart(PopoverContent)
-</script>
-
 <script setup lang="ts">
 import { createPopoverHover, PopoverRoot, PopoverPortal, usePopoverTriggers } from '@sectile/vue/popover'
-import { computed, nextTick, useId, useTemplateRef, watch } from 'vue'
+import { computed, shallowRef, useId, useTemplateRef, watch } from 'vue'
 import { defineComponentHandlers } from '../../component-handlers'
 import type { NavigationMenuEntry } from './navigation-menu.contracts'
 import { actionElement } from '../headless/action-source'
 import { UIAnchor } from './anchor'
 import { popoverDelays } from '../overlay/overlay-hover-delays'
+import { PopoverPanel } from '../overlay/popover-panel'
 import { usePanelFocus } from '../overlay/shared-overlay'
 import UIItemIcon from '../shared/UIItemIcon.vue'
 import UIOpeningIcon from '../shared/UIOpeningIcon.vue'
@@ -44,12 +38,20 @@ defineSlots<{
 }>()
 
 const rail = useTemplateRef<HTMLElement>('rail')
-const panel = useTemplateRef<InstanceType<typeof NavigationPopoverContent>>('panel')
+const panel = useTemplateRef<InstanceType<typeof PopoverPanel>>('panel')
 const panelElement = () => actionElement(panel.value)
 const panelID = useId()
+const returnsFocus = shallowRef(true)
 // The trigger group owns activation, hover intent and the branch buttons' ARIA; the model mirrors it.
 const hoverTiming = createPopoverHover(popoverDelays)
-const triggers = usePopoverTriggers<string>({ hover: () => hoverTiming })
+const triggers = usePopoverTriggers<string>({
+  hover: () => hoverTiming,
+  onOpenChangeRequest(details) {
+    // A pointer that leaves the menu returns focus only when it had moved into the panel.
+    const element = panelElement()
+    returnsFocus.value = details.open || element?.contains(element.ownerDocument.activeElement) === true
+  },
+})
 const { active: target } = triggers
 const anchor = computed(() => target.value?.element)
 const { focusPanel } = usePanelFocus(open)
@@ -93,21 +95,6 @@ function follow(entry: NavigationMenuEntry) {
   emit('invoke', entry.id)
 }
 
-function dismiss(reason: string) {
-  if (reason === 'escape') {
-    const trigger = anchor.value
-    void nextTick(() => {
-      if (!displayed.value) trigger?.focus({ preventScroll: true })
-    })
-  }
-}
-
-function leaveFocus(event: FocusEvent) {
-  if (event.relatedTarget instanceof Node && !panelElement()?.contains(event.relatedTarget)) {
-    open.value = false
-  }
-}
-
 // A branch that becomes disabled or a leaf takes the panel with it.
 watch(
   () => target.value === undefined || branches.value.some(entry => entry.id === target.value?.value),
@@ -119,9 +106,6 @@ const popoverHandlers = defineComponentHandlers(PopoverRoot, {
   'update:open'(value) {
     open.value = value
   },
-  openChangeRequest(details) {
-    if (details.reason !== undefined) dismiss(details.reason)
-  },
 })
 </script>
 
@@ -132,14 +116,12 @@ const popoverHandlers = defineComponentHandlers(PopoverRoot, {
     :anchor="anchorTarget"
     :label="active?.label ?? label"
     :auto-focus="false"
-    :restore-focus="false"
+    :restore-focus="returnsFocus"
+    :restore-focus-target="anchor ?? null"
     close-on-focus-leave
     :interact-outside-exclusions="rail ? [rail] : []"
     side="bottom"
     align="start"
-    strategy="fixed"
-    tracking="animation-frame"
-    close-on-interact-outside
     when-anchor-hidden="close"
     v-bind="popoverHandlers"
   >
@@ -175,11 +157,10 @@ const popoverHandlers = defineComponentHandlers(PopoverRoot, {
       </ul>
     </nav>
     <PopoverPortal>
-      <NavigationPopoverContent
+      <PopoverPanel
         ref="panel"
         v-bind="navigationPopoverRecipe({ width: widePanel ? 'wide' : undefined }).root"
         tabindex="-1"
-        @focusout="leaveFocus"
       >
         <div :id="panelID" class="opus-navigation-popover__groups">
           <div v-for="group in groups" :key="group.id">
@@ -205,7 +186,7 @@ const popoverHandlers = defineComponentHandlers(PopoverRoot, {
             </ul>
           </div>
         </div>
-      </NavigationPopoverContent>
+      </PopoverPanel>
     </PopoverPortal>
   </PopoverRoot>
 </template>

@@ -189,6 +189,11 @@ const perExportNamed = new Map([
 // the second one brings stays measured: a Handle adds the swipe to a root that is measured without it, and a hover
 // adds its timing to a popover.
 const namedTogether = new Map([
+  // The overlays that turn into a sheet, one of each implementation.
+  ['opus:./menu', [['MenuButton']]],
+  ['opus:./overlay', [['Dialog'], ['Popover']]],
+  ['opus:./select', [['Select']]],
+  ['opus:./temporal', [['DateField'], ['TimeField']]],
   ['dom:./popover', [['createPopover', 'createPopoverHover']]],
   ['vue:./dialog', [['DialogRoot', 'DialogHandle']]],
   ['vue:./menu-button', [['MenuButtonRoot', 'MenuButtonHandle']]],
@@ -270,6 +275,7 @@ function shouldMeasureNamed(packageName, subpath, classification) {
     'opus:./button',
     'opus:./chart',
     'opus:./form',
+    'opus:./menu',
     'opus:./overlay',
     'opus:./select',
     'opus:./tabular',

@@ -3,7 +3,7 @@ import { inheritFormComponentMetadata, provideFormBoundary } from '@sectile/vue/
 import { useTemporalReferenceDate } from '@sectile/vue/temporal/temporal-provider'
 import {
   DatePickerCell, DatePickerContent, DatePickerGrid, DatePickerMonthCell,
-  DatePickerPortal,
+  DatePickerClose, DatePickerHandle, DatePickerOverlay, DatePickerPortal,
   DatePickerYearViewTrigger, type DatePickerRootSlotProps,
 } from '@sectile/vue/temporal/date-picker'
 import { MonthPickerCell } from '@sectile/vue/temporal/month-picker'
@@ -14,7 +14,7 @@ import { formatDateTimeFieldValue, type DateTimeFieldFormat, type DateTimeRange,
 import { dateTimeCalendarPolicies, type DateTimePickerPolicies } from '@sectile/temporal/date-time-picker'
 import type { DateTimeRangePickerPolicies } from '@sectile/temporal/date-time-range-picker'
 import type { TimeFieldPrecision, TimeValue } from '@sectile/temporal/time-field'
-import { computed, defineComponent, h, nextTick, shallowRef, Transition, watch, type Component, type PropType } from 'vue'
+import { computed, defineComponent, h, mergeProps, nextTick, shallowRef, Transition, watch, type Component, type PropType } from 'vue'
 import { controlFlag, definedProps, hasCustomControlContent, inputStateAttrs } from '../shared/control.attributes'
 import { controlSizeProp, type ControlSize } from '../shared/control.style'
 import { useMessages } from '../shared/opus.messages'
@@ -32,6 +32,8 @@ import { useTemporalDisplay } from './temporal-display'
 import { temporalMessages, type TemporalMessages } from './temporal.messages'
 import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
 import { forwardRequestClose } from '../overlay/overlay.events'
+import { provideOverlaySheet } from '../overlay/overlay-sheet'
+import { overlaySheetParts } from '../overlay/overlay-sheet-parts'
 
 type Value = DateValue | DateRange | DateTimeValue | DateTimeRange | null
 type State = Omit<DatePickerRootSlotProps, 'value'> & { value: Value }
@@ -77,7 +79,11 @@ export type RangeCalendarTimeModels = CalendarTimeProps & {
   'onUpdate:endTime'?: (time: TimeValue | null) => void
 }
 
-export type CalendarPickerOptions = { picker?: boolean; portal?: boolean; size?: ControlSize; unmountOnExit?: boolean }
+export type CalendarPickerOptions = {
+  picker?: boolean; portal?: boolean; size?: ControlSize; unmountOnExit?: boolean
+  /** Presents the picker as a sheet at the bottom of a narrow screen. The app provider sets that width. */
+  sheet?: boolean
+}
 
 export type TimeChoiceMode = boolean | 'hour'
 
@@ -119,6 +125,9 @@ const CalendarTimeControl = /* @__PURE__ */ defineComponent({
   },
 })
 
+/** Every calendar picker family shares these parts. */
+export const calendarSheetParts = /* @__PURE__ */ overlaySheetParts(DatePickerOverlay, DatePickerHandle, DatePickerClose)
+
 export const UIDatePickerCell = /* @__PURE__ */ withCalendarDayLabel(DatePickerCell)
 
 export function withCalendarDefaults<Root extends Component, Extra = object>(root: Root, options: CalendarComposition): CalendarFormComponent<Root, Extra> {
@@ -126,7 +135,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
   const range = inputs.length === 2 && kind !== 'date-time'
   const periodPicker = kind === 'month' || kind === 'year'
   const dateTimePicker = kind === 'date-time' || kind === 'date-time-range'
-  const PickerPopup = withAnimatedOverlayPart(content)
+  const PickerPopup = withAnimatedOverlayPart(content, { sheet: calendarSheetParts })
   return defineComponent({
     inheritAttrs: false,
     ...inheritFormComponentMetadata(root),
@@ -150,6 +159,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
       summaryLayout: String as PropType<'inline' | 'stacked'>,
       portal: { type: Boolean, default: true },
       picker: Boolean,
+      sheet: { type: Boolean, default: undefined },
       unmountOnExit: Boolean,
       size: controlSizeProp,
       policies: Object as PropType<CalendarPolicies | DateTimePolicies>,
@@ -174,6 +184,12 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
         localOpen.value = open
         emit('update:open', open)
       }
+
+      const sheet = anchor ? provideOverlaySheet({
+        wanted: () => props.sheet,
+        open: () => hasCustomControlContent(attrs, slots) ? controlFlag(attrs['open']) : props.picker && isOpen(),
+        defaultOpen: controlFlag(attrs['defaultOpen'] ?? attrs['default-open']),
+      }) : undefined
 
       watch(() => props.picker, enabled => {
         if (anchor && !slots['default'] && !enabled && isOpen()) updateOpen(false)
@@ -377,10 +393,10 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
 
       return () => {
         if (!periodPicker && !inlineTime && hasCustomControlContent(attrs, slots)) {
-          return h(root, {
+          return h(root, mergeProps({
             ...attrs, ref: picker, ...definedProps({ name: props.name, form: props.form }), id: props.id, policies: props.policies, ...popupBindings(),
             'onUpdate:open': updateOpen, 'onUpdate:highlightedValue': selectHighlight,
-          }, slots)
+          }, sheet?.bindings() ?? {}), sheet ? { ...slots, default: sheet.slot(slots['default']) } : slots)
         }
         const { 'highlighted-value': highlighted, ...bindings } = attrs
         if (inlineTime) {
@@ -389,7 +405,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
           delete bindings['timePolicies']
           delete bindings['time-policies']
         }
-        return h(root, {
+        return h(root, mergeProps({
           ...bindings,
           ref: picker,
           policies: props.policies,
@@ -400,7 +416,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
             bindings['defaultHighlightedValue'] ?? bindings['default-highlighted-value'] ??
             selectedDate(bindings['modelValue'] as Value | undefined) ?? bindings['referenceDate'] ?? bindings['reference-date'] ?? reference.value,
           'onUpdate:highlightedValue': selectHighlight,
-        }, { default: renderDefault })
+        }, sheet?.bindings() ?? {}), { default: sheet?.slot(renderDefault) ?? renderDefault })
       }
     },
   }) as unknown as CalendarFormComponent<Root, Extra>

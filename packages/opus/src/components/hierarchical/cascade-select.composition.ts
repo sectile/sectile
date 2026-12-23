@@ -3,12 +3,12 @@ import {
   type CascadeListColumnSlotProps, type CascadeListRootProps, type CascadeListRootSlotProps,
 } from '@sectile/vue/cascade-list'
 import {
-  CascadeSelectColumn, CascadeSelectContent, CascadeSelectItem, CascadeSelectItemChevron,
-  CascadeSelectItemIndicator, CascadeSelectRoot, CascadeSelectValue, type CascadeSelectRootExpose, type CascadeSelectRootSlotProps,
+  CascadeSelectClose, CascadeSelectColumn, CascadeSelectContent, CascadeSelectHandle, CascadeSelectItem, CascadeSelectItemChevron,
+  CascadeSelectItemIndicator, CascadeSelectOverlay, CascadeSelectRoot, CascadeSelectValue, type CascadeSelectRootExpose, type CascadeSelectRootSlotProps,
 } from '@sectile/vue/cascade-select'
 import { provideFormControlReset } from '@sectile/vue/form-boundary'
 import { HostPortal } from '@sectile/vue/host-provider'
-import { defineComponent, h, shallowRef, useId, type Component } from 'vue'
+import { defineComponent, h, mergeProps, shallowRef, useId, type Component } from 'vue'
 import { omitComponentListeners } from '../../component.events'
 import UIFieldClear from '../clear/UIFieldClear.vue'
 import { useFieldClear } from '../clear/clearable'
@@ -20,8 +20,12 @@ import { hierarchicalMessages } from './hierarchical.messages'
 import UICascadeSelectTrigger from './UICascadeSelectTrigger.vue'
 import UIItemIcon from '../shared/UIItemIcon.vue'
 import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
+import { provideOverlaySheet } from '../overlay/overlay-sheet'
+import { overlaySheetParts } from '../overlay/overlay-sheet-parts'
 
-const CascadePopup = withAnimatedOverlayPart(CascadeSelectContent)
+const CascadePopup = withAnimatedOverlayPart(CascadeSelectContent, {
+  sheet: overlaySheetParts(CascadeSelectOverlay, CascadeSelectHandle, CascadeSelectClose),
+})
 
 type CascadeNode = CascadeListRootProps['nodes'][number] & { readonly icon?: Component }
 type CascadeOptions = { columnLabels?: readonly string[]; nodes: readonly CascadeNode[]; size?: ControlSize }
@@ -70,10 +74,15 @@ export const CascadeSelectComposition = defineComponent({
   name: 'UICascadeSelect',
   inheritAttrs: false,
   __sectileFormLabelMode: 'labelledby',
-  props: { inline: Boolean, size: controlSizeProp, unmountOnExit: Boolean, portal: { type: Boolean, default: true } },
+  props: { inline: Boolean, size: controlSizeProp, unmountOnExit: Boolean, portal: { type: Boolean, default: true }, sheet: { type: Boolean, default: undefined } },
   setup(props, { attrs, expose }) {
     const root = shallowRef<CascadeSelectRootExpose | null>(null)
     expose({ requestClose: (reason) => { root.value?.requestClose(reason) } } satisfies CascadeSelectRootExpose)
+    const sheet = provideOverlaySheet({
+      wanted: () => props.inline ? undefined : props.sheet,
+      open: () => controlFlag(attrs['open']),
+      defaultOpen: controlFlag(attrs['defaultOpen'] ?? attrs['default-open']),
+    })
     const id = useId()
     const labelID = `${id}-label`
     const valueId = `${id}-value`
@@ -109,8 +118,8 @@ export const CascadeSelectComposition = defineComponent({
 
       const label = (attrs['aria-label'] ?? attrs['label']) as string | undefined
       const labelledBy = attrs['aria-labelledby'] ?? (label ? labelID : undefined)
-      return h(CascadeSelectRoot as Component, { ...bindings, ref: root, unmountOnExit: props.unmountOnExit }, {
-        default: (state: CascadeSelectRootSlotProps) => [
+      return h(CascadeSelectRoot as Component, mergeProps({ ...bindings, ref: root, unmountOnExit: props.unmountOnExit }, sheet.bindings()), {
+        default: sheet.slot((state: CascadeSelectRootSlotProps) => [
           h(UICascadeSelectTrigger, {
             size: props.size,
             'aria-label': label,
@@ -124,8 +133,12 @@ export const CascadeSelectComposition = defineComponent({
             ]),
           h(HostPortal, props.portal ? null : { disabled: true },
             () => h(CascadePopup, null, () => renderCascadeColumns(state, labelFor, labels, nodes, selectParts))),
-        ],
+        ]),
       })
     }
   },
-}) as unknown as ComposedCascade<typeof CascadeSelectRoot, CascadeOptions & { inline?: boolean; placeholder?: string; portal?: boolean }>
+}) as unknown as ComposedCascade<typeof CascadeSelectRoot, CascadeOptions & {
+  inline?: boolean; placeholder?: string; portal?: boolean
+  /** Presents the popup as a sheet at the bottom of a narrow screen. The app provider sets that width. */
+  sheet?: boolean
+}>

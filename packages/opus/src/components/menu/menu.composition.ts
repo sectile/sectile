@@ -1,9 +1,9 @@
-import { ContextMenuContent, ContextMenuList, ContextMenuRoot, ContextMenuTrigger, MenuButtonContent, MenuButtonList, MenuButtonRoot, MenuRoot, MenuSeparator, MenuSubContent, MenubarRoot, type MenuRootProps, type MenuRootSlotProps } from '@sectile/vue/menu'
+import { ContextMenuClose, ContextMenuContent, ContextMenuHandle, ContextMenuList, ContextMenuOverlay, ContextMenuRoot, ContextMenuTrigger, MenuButtonClose, MenuButtonContent, MenuButtonHandle, MenuButtonList, MenuButtonOverlay, MenuButtonRoot, MenuRoot, MenuSeparator, MenuSubContent, MenubarRoot, type MenuRootProps, type MenuRootSlotProps } from '@sectile/vue/menu'
 import type { ContextMenuRootExpose } from '@sectile/vue/context-menu'
 import type { MenuButtonRootExpose } from '@sectile/vue/menu-button'
 import { HostPortal } from '@sectile/vue/host-provider'
 import { computed, defineComponent, h, mergeProps, shallowRef, type Component, type ComponentPublicInstance, type PropType, type VNodeChild } from 'vue'
-import { hasCustomControlContent } from '../shared/control.attributes'
+import { controlFlag, hasCustomControlContent } from '../shared/control.attributes'
 import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
 import type { LinkDestination } from '../shared/link-component'
 import { useMessages } from '../shared/opus.messages'
@@ -14,9 +14,15 @@ import UIMenuItem from './UIMenuItem.vue'
 import UIMenuPanels from './UIMenuPanels.vue'
 import { actionElement, provideCollectionActions, type CollectionActions } from '../collection/collection-actions'
 import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
+import { provideOverlaySheet } from '../overlay/overlay-sheet'
+import { overlaySheetParts } from '../overlay/overlay-sheet-parts'
 
-export const UIMenuButtonContent = withAnimatedOverlayPart(MenuButtonContent, { wrap: MenuButtonList })
-export const UIContextMenuContent = withAnimatedOverlayPart(ContextMenuContent, { wrap: ContextMenuList })
+export const UIMenuButtonContent = withAnimatedOverlayPart(MenuButtonContent, {
+  wrap: MenuButtonList, sheet: overlaySheetParts(MenuButtonOverlay, MenuButtonHandle, MenuButtonClose),
+})
+export const UIContextMenuContent = withAnimatedOverlayPart(ContextMenuContent, {
+  wrap: ContextMenuList, sheet: overlaySheetParts(ContextMenuOverlay, ContextMenuHandle, ContextMenuClose),
+})
 export const UIMenuSubContent = withAnimatedOverlayPart(MenuSubContent)
 
 type Command = MenuRootProps['items'][number] & {
@@ -28,17 +34,22 @@ type Command = MenuRootProps['items'][number] & {
   readonly href?: string
   readonly separatorBefore?: boolean
 }
+type PopupMenuOptions = {
+  portal?: boolean
+  /** Presents the menu as a sheet at the bottom of a narrow screen. The app provider sets that width. */
+  sheet?: boolean
+}
 type MenuRootComponent = typeof MenuRoot | typeof MenuButtonRoot | typeof ContextMenuRoot | typeof MenubarRoot
 const menuPolicyProps = { isItemDisabled: 'disabled' } as const
 type ComposedMenu<Root extends MenuRootComponent> = new () => Omit<InstanceType<Root>, '$props' | '$slots'> & {
-  $props: Omit<InstanceType<Root>['$props'], 'items' | 'policies'>
+  $props: Omit<InstanceType<Root>['$props'], 'items' | 'policies' | 'sheet'>
     & DirectPolicyProps<MenuRootProps['policies'], typeof menuPolicyProps> & {
     items: readonly Command[]
     triggerLabel?: string
     actions?: CollectionActions
     // The context menu comes first: its root has every member of the menu button's.
-  } & (Root extends typeof ContextMenuRoot ? { portal?: boolean }
-    : Root extends typeof MenuButtonRoot ? { triggerIcon?: Component; size?: ControlSize; portal?: boolean }
+  } & (Root extends typeof ContextMenuRoot ? PopupMenuOptions
+    : Root extends typeof MenuButtonRoot ? { triggerIcon?: Component; size?: ControlSize } & PopupMenuOptions
     : Root extends typeof MenubarRoot ? { size?: ControlSize } : object)
   $slots: InstanceType<Root>['$slots'] & { trigger?: (state: MenuRootSlotProps) => VNodeChild }
 }
@@ -58,6 +69,7 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
       actions: Object as PropType<CollectionActions>,
       /** Off keeps a popup menu inside its trigger's container. */
       portal: { type: Boolean, default: true },
+      sheet: { type: Boolean, default: undefined },
     },
     setup(props, { attrs: rawAttrs, expose, slots }) {
       const messages = useMessages('menu', menuMessages)
@@ -65,6 +77,11 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
       const actions = provideCollectionActions(() => props.actions, Boolean(parts.trigger))
       const invoke = (value: string) => actions.invoke(value)
       const popup = parts.trigger ? shallowRef<MenuButtonRootExpose & Partial<ContextMenuRootExpose> | null>(null) : undefined
+      const sheet = popup ? provideOverlaySheet({
+        wanted: () => props.sheet,
+        open: () => controlFlag(rawAttrs['open']),
+        defaultOpen: controlFlag(rawAttrs['defaultOpen'] ?? rawAttrs['default-open']),
+      }) : undefined
       if (popup) {
         const requestClose: MenuButtonRootExpose['requestClose'] = (reason) => { popup.value?.requestClose(reason) }
         expose(root === ContextMenuRoot ? {
@@ -79,8 +96,10 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
         // The root's invoke event reaches the author unchanged; the item actions run alongside it.
         const attrs = mergeProps(bindingsFor(), {
           onInvoke: invoke, items: props.items, ...(popup === undefined ? {} : { ref: popup }),
-        })
-        if (hasCustomControlContent(attrs, slots)) return h(root as Component, attrs, slots)
+        }, sheet?.bindings() ?? {})
+        if (hasCustomControlContent(attrs, slots)) {
+          return h(root as Component, attrs, sheet ? { ...slots, default: sheet.slot(slots['default']) } : slots)
+        }
 
         const byID = itemsByID.value
         const display = (id: string) => byID.get(id)?.label ?? id
@@ -113,8 +132,7 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
 
         const textValue = attrs['textValue'] ?? attrs['text-value'] ?? display
         const { 'text-value': _textValue, ...bindings } = attrs
-        return h(root as Component, { ...bindings, textValue }, {
-          default: (state: MenuRootSlotProps) => parts.trigger && parts.content ? [
+        const render = (state: MenuRootSlotProps) => parts.trigger && parts.content ? [
             h(parts.trigger, {
               asChild: Boolean(slots['trigger']),
               ref: (instance: Element | ComponentPublicInstance | null) => actions.setTrigger(
@@ -126,8 +144,8 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
             }, () => slots['trigger']?.(state) ?? props.triggerLabel ?? String(attrs['label'] ?? messages.value.menu)),
             // A popup menu leaves its trigger's container, like a popover: a trigger in a clipped cell or scroller keeps its full menu.
             h(HostPortal, props.portal ? null : { disabled: true }, () => h(parts.content!, null, () => renderMenu(state))),
-          ] : renderMenu(state),
-        })
+          ] : renderMenu(state)
+        return h(root as Component, { ...bindings, textValue }, { default: sheet?.slot(render) ?? render })
       }
     },
   }) as unknown as ComposedMenu<Root>

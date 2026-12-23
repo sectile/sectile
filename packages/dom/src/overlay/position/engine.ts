@@ -221,6 +221,11 @@ function viewportPositionArea(options: PositionEngineOptions, view: Window): boo
   return true
 }
 
+function holdsFocus(root: HTMLElement): boolean {
+  const focused = (root.getRootNode?.() as Document | ShadowRoot | undefined)?.activeElement
+  return focused != null && root.contains(focused)
+}
+
 // A shown popover's containing block is the viewport (fixed) or the initial
 // containing block (absolute), independent of every DOM ancestor.
 function inTopLayer(root: Element): boolean {
@@ -442,7 +447,10 @@ export function createPositionEngine(
     reconcileAncestors(discoverOverflowAncestors(options.reference, options.root, view, trackAnchor, inTopLayer(options.root)))
   }
 
-  const connect = (shown = false): void => {
+  const connect = (placedBefore = false): void => {
+    // A root that holds focus was on screen: a new connection took it over, and concealing it would drop the focus. With
+    // a previous projection it stays where it is until the next frame.
+    const shown = placedBefore || (releasePreviousProjection === undefined && holdsFocus(options.root))
     if (connected) return
     connected = true
     generation += 1

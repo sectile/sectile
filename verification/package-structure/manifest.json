@@ -6153,10 +6153,6 @@
           "role": "components",
           "kind": "owner"
         },
-        "src/components/overlay/overlay-layer.style.ts": {
-          "role": "components",
-          "kind": "owner"
-        },
         "src/components/overlay/overlay-layout.motion.ts": {
           "role": "components",
           "kind": "owner"
@@ -6174,6 +6170,14 @@
           "kind": "owner"
         },
         "src/components/overlay/overlay-part.motion.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/overlay/overlay-sheet-parts.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/overlay/overlay-sheet.ts": {
           "role": "components",
           "kind": "owner"
         },

@@ -79,6 +79,7 @@ export const overlayCloseBlocked: InjectionKey<Readonly<Ref<boolean>>> = Symbol(
 
 /** What a panel reads about its own root to choose its built-in parts. */
 export interface OverlayPanelRoot {
+  readonly open: boolean
   /** A popover that is modal or presented as a sheet. */
   readonly modal: boolean
   /** The panel sits in the page and cannot be closed. */

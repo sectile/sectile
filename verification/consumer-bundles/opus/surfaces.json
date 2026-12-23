@@ -961,8 +961,15 @@
       "typeBearing": true,
       "optionalPeer": null,
       "rootEquivalentExport": "CommandPalette",
+      "namedGroups": [
+        [
+          "MenuButton"
+        ]
+      ],
       "fixtureModes": [
-        "side-effect"
+        "side-effect",
+        "named",
+        "root-named"
       ]
     },
     {
@@ -1080,6 +1087,14 @@
       "typeBearing": true,
       "optionalPeer": null,
       "rootEquivalentExport": "AlertDialog",
+      "namedGroups": [
+        [
+          "Dialog"
+        ],
+        [
+          "Popover"
+        ]
+      ],
       "fixtureModes": [
         "side-effect",
         "named",
@@ -1266,6 +1281,11 @@
       "typeBearing": true,
       "optionalPeer": null,
       "rootEquivalentExport": "Combobox",
+      "namedGroups": [
+        [
+          "Select"
+        ]
+      ],
       "fixtureModes": [
         "side-effect",
         "named",
@@ -1521,6 +1541,14 @@
       "typeBearing": true,
       "optionalPeer": null,
       "rootEquivalentExport": "Calendar",
+      "namedGroups": [
+        [
+          "DateField"
+        ],
+        [
+          "TimeField"
+        ]
+      ],
       "fixtureModes": [
         "side-effect",
         "named",

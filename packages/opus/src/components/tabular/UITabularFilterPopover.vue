@@ -1,16 +1,12 @@
 <script setup lang="ts">
 import type { TabularQueryValue } from '@sectile/tabular'
-import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTitle, PopoverTrigger } from '@sectile/vue/popover'
 import { useColumnFilter } from '@sectile/vue/data-table'
 import { computed, useTemplateRef, watchEffect, type ComponentPublicInstance } from 'vue'
 import UITabularColumnAction from './UITabularColumnAction.vue'
 import UITabularFilterControl from './UITabularFilterControl.vue'
-import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
+import { UIPopover, UIPopoverContent, UIPopoverPortal, UIPopoverTitle, UIPopoverTrigger } from '../overlay/overlay.runtime'
 import MountOnce from '../disclosure/MountOnce.vue'
 import { defaultFilterPredicate, registerFilterButton, type TabularFilterController, type TabularFilterKind, type TabularFilterOption } from './tabular.query'
-
-const FilterSurface = withAnimatedOverlayPart(PopoverContent, { frame: true })
-
 import type { CalendarGranularity } from '../temporal/temporal.runtime'
 
 const props = defineProps<{
@@ -51,6 +47,8 @@ defineSlots<{
 // Read once when the popover is made: a popover stands for one descriptor.
 const kind = props.kind ?? 'text'
 const options = computed(() => props.options ?? [])
+// A date filter is a calendar, which needs its own width and the height of its weeks.
+const calendar = computed(() => kind === 'date' || (kind === 'number' && props.granularity !== undefined))
 const filter = useColumnFilter(props.controller, {
   id: props.id ?? props.column,
   predicate: props.predicate ?? defaultFilterPredicate[kind],
@@ -70,25 +68,22 @@ watchEffect(onCleanup => {
 </script>
 
 <template>
-  <PopoverRoot class="opus-tabular-filter-root" side="bottom" align="center" strategy="fixed"
-    v-slot="state" auto-focus restore-focus :unmount-on-exit="unmountOnExit"
-  >
-    <PopoverTrigger as-child>
+  <UIPopover class="opus-tabular-filter-root" side="bottom" align="center" v-slot="state" :unmount-on-exit="unmountOnExit">
+    <UIPopoverTrigger as-child>
       <UITabularColumnAction ref="button" kind="filter" :label="label" :active="active" :data-opus-tabular-filter="column" />
-    </PopoverTrigger>
-    <PopoverPortal>
-      <FilterSurface class="opus-tabular-filter-popover" :data-kind="kind" :data-granularity="granularity">
-        <PopoverTitle class="opus-tabular-filter-popover__title">{{ label }}</PopoverTitle>
-        <div class="opus-tabular-filter-popover__body">
-          <MountOnce :ready="state.open">
-            <slot :value="filter" :set-value="setValue" :clear="clear" :active="active">
-              <UITabularFilterControl v-bind="{ controller, column, label: columnLabel ?? label, kind, options, ...granularity === undefined ? {} : { granularity }, ...predicate === undefined ? {} : { predicate }, ...id === undefined ? {} : { id } }" />
-            </slot>
-          </MountOnce>
-        </div>
-      </FilterSurface>
-    </PopoverPortal>
-  </PopoverRoot>
+    </UIPopoverTrigger>
+    <UIPopoverPortal>
+      <UIPopoverContent class="opus-tabular-filter-popover" :data-kind="kind" :data-granularity="granularity"
+        v-bind="calendar ? { 'data-calendar': '' } : { panelWidth: '16rem' }">
+        <UIPopoverTitle class="opus-tabular-filter-popover__title">{{ label }}</UIPopoverTitle>
+        <MountOnce :ready="state.open">
+          <slot :value="filter" :set-value="setValue" :clear="clear" :active="active">
+            <UITabularFilterControl v-bind="{ controller, column, label: columnLabel ?? label, kind, options, ...granularity === undefined ? {} : { granularity }, ...predicate === undefined ? {} : { predicate }, ...id === undefined ? {} : { id } }" />
+          </slot>
+        </MountOnce>
+      </UIPopoverContent>
+    </UIPopoverPortal>
+  </UIPopover>
 </template>
 
 <style>
@@ -100,23 +95,13 @@ watchEffect(onCleanup => {
   --opus-popup-padding: var(--opus-space-sm);
   --opus-popup-radius: var(--opus-radius-md);
 
-  inline-size: 16rem;
-  max-inline-size: min(calc(100vw - 2rem), var(--sectile-position-available-width, 100vw));
   max-block-size: min(18rem, 70dvh, var(--sectile-position-available-height, 100dvh));
 }
 
-/* A date filter is a calendar, which needs its own width and the height of its weeks. */
-.opus-tabular-filter-popover:is([data-kind="date"], [data-kind="number"][data-granularity]) {
+.opus-tabular-filter-popover[data-calendar] {
   inline-size: fit-content;
-  min-inline-size: 18rem;
+  min-inline-size: min(18rem, calc(100vw - 2rem));
   max-block-size: min(32rem, 90dvh, var(--sectile-position-available-height, 100dvh));
-}
-
-.opus-tabular-filter-popover:not([hidden]) > .opus-overlay-part-frame {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: var(--opus-space-xs);
-  overflow: hidden;
 }
 
 .opus-tabular-filter-popover__title {
@@ -128,14 +113,7 @@ watchEffect(onCleanup => {
   overflow-wrap: anywhere;
 }
 
-.opus-tabular-filter-popover__body {
-  min-inline-size: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-}
-
-.opus-tabular-filter-popover__body :is(
+.opus-tabular-filter-popover :is(
   .opus-radio-group > .opus-radio-group__options[aria-orientation="vertical"],
   [data-scope="checkbox-group"][data-part="root"]
 ) {

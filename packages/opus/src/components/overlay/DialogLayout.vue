@@ -18,6 +18,7 @@ const { animateSize = false, movable = false, moveLabel, savedPosition, headings
 defineSlots<{
   default?(): unknown
   close?(): unknown
+  decoration?(): unknown
   'footer-leading'?(): unknown
   actions?(): unknown
 }>()
@@ -33,6 +34,7 @@ const motion = useOverlayLayoutMotion(() => surface.value?.parentElement, () => 
     <slot name="close" />
     <OverlayPanelSections :headings="headings" :decorations="decorations">
       <slot />
+      <template v-if="$slots['decoration']" #decoration><slot name="decoration" /></template>
       <template v-if="$slots['footer-leading'] || $slots['actions']" #footer>
         <div class="opus-dialog__footer">
           <div v-if="$slots['footer-leading']" class="opus-dialog__footer-leading"><slot name="footer-leading" /></div>
@@ -63,14 +65,14 @@ const motion = useOverlayLayoutMotion(() => surface.value?.parentElement, () => 
   border-radius: inherit;
 }
 
-.opus-dialog-panel:is([data-scope="dialog"], [data-scope="alert-dialog"], [data-scope="drawer"][data-placement="edge"]):not([hidden]) {
+.opus-dialog-panel[data-placement]:not([hidden]) {
   overflow: visible;
   border-color: transparent;
   background: transparent;
   box-shadow: none;
 }
 
-.opus-dialog-panel:is([data-scope="dialog"], [data-scope="alert-dialog"], [data-scope="drawer"][data-placement="edge"]) > .opus-dialog__surface {
+.opus-dialog-panel[data-placement] > .opus-dialog__surface {
   border-radius: inherit;
   background: var(--opus-color-surface);
   outline: 1px solid var(--opus-color-border);

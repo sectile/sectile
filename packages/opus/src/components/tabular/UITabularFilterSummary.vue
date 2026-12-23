@@ -1,15 +1,12 @@
 <script setup lang="ts">
 import type { TabularQueryValue } from '@sectile/tabular'
 import { RemoveIcon } from '../shared/icons'
-import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from '@sectile/vue/popover'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import UIButton from '../button/UIButton.vue'
-import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
+import { UIPopover, UIPopoverContent, UIPopoverPortal, UIPopoverTrigger } from '../overlay/overlay.runtime'
 import { useMessages } from '../shared/opus.messages'
 import { filterButtonsOf, readFilters, type ActiveFilter, type TabularFilterController } from './tabular.query'
 import { tabularMessages } from './tabular.messages'
-
-const MoreSurface = withAnimatedOverlayPart(PopoverContent, { frame: true })
 
 const props = defineProps<{
   /** The Table, Grid or TreeGrid controller whose query holds the filters. */
@@ -123,12 +120,12 @@ async function removeAt(index: number | null) {
       </UIButton>
     </li>
     <li class="opus-tabular-filter-summary__item" data-more :data-overflow="hidden.length === 0 ? '' : undefined">
-      <PopoverRoot side="bottom" align="start" strategy="fixed" auto-focus restore-focus>
-        <PopoverTrigger as-child>
+      <UIPopover side="bottom" align="start">
+        <UIPopoverTrigger as-child>
           <UIButton size="sm" variant="soft" :label="messages.moreFilters(hidden.length)">+{{ hidden.length }}</UIButton>
-        </PopoverTrigger>
-        <PopoverPortal>
-          <MoreSurface class="opus-tabular-filter-more" :aria-label="messages.activeFilters">
+        </UIPopoverTrigger>
+        <UIPopoverPortal>
+          <UIPopoverContent class="opus-tabular-filter-more" :aria-label="messages.activeFilters">
             <ul class="opus-tabular-filter-more__list">
               <li v-for="chip in hidden" :key="chip.id">
                 <UIButton
@@ -144,9 +141,9 @@ async function removeAt(index: number | null) {
                 </UIButton>
               </li>
             </ul>
-          </MoreSurface>
-        </PopoverPortal>
-      </PopoverRoot>
+          </UIPopoverContent>
+        </UIPopoverPortal>
+      </UIPopover>
     </li>
     <li class="opus-tabular-filter-summary__item" data-clear>
       <UIButton size="sm" variant="ghost" @click="removeAt(null)">

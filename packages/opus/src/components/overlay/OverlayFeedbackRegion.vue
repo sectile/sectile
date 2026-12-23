@@ -179,7 +179,7 @@ const feedback = computed<OverlayFeedbackState | undefined>(() => {
   position: fixed;
   inset-block-end: max(var(--opus-space-md), env(safe-area-inset-bottom));
   inset-inline-end: max(var(--opus-space-md), env(safe-area-inset-right));
-  z-index: calc(var(--opus-layer-floating) + 3);
+  z-index: calc(var(--opus-layer-floating) + 4);
   display: grid;
   justify-items: end;
   gap: var(--opus-space-xs);

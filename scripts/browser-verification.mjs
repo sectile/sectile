@@ -1080,7 +1080,7 @@ async function runPlaywright(url) {
     // Computed styles are engine specific, so the record belongs to one engine and runs once.
     if (engine === 'chromium' && shard[0] === 1) {
       const { verifyOpusOverlays } = await import('./browser/opus-overlays.mjs')
-      report.results.push(await verifyOpusOverlays(browser, aliases, recordOpus))
+      report.results.push(...await verifyOpusOverlays(browser, aliases, recordOpus))
     }
   }
   assert.deepEqual(warnings, [])

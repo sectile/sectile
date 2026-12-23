@@ -74,7 +74,7 @@ function leaveControls(event: FocusEvent) {
   translate: var(--opus-overlay-move-x) var(--opus-overlay-move-y);
 }
 
-[data-opus-overlay-movable][data-scope="dialog"][data-part="content"] {
+[data-opus-overlay-movable][data-placement="free"][data-part="content"] {
   translate: calc(-50% + var(--opus-overlay-move-x)) calc(-50% + var(--opus-overlay-move-y));
 }
 

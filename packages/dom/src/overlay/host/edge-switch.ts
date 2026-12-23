@@ -45,6 +45,8 @@ class EdgeSwitch implements OverlayPlacementSwitch {
   #waiting: { readonly next: EdgePresentation | null } | undefined
   #open: boolean
   #wantsFocus = false
+  /** Focus was inside at the last change. */
+  #heldFocus = false
   #ownsTabStop = false
 
   public constructor(host: OverlaySwitchHost) {
@@ -86,7 +88,10 @@ class EdgeSwitch implements OverlayPlacementSwitch {
 
   #apply(next: EdgePresentation | null): Result<void, PlacementErrorCode> {
     const host = this.#host, base = this.#base
-    if (samePresentation(next, this.#current)) return okResult<void, PlacementErrorCode>(undefined)
+    if (samePresentation(next, this.#current)) {
+      this.#recoverFocus()
+      return okResult<void, PlacementErrorCode>(undefined)
+    }
     const active = host.getActive(), open = active && host.readOpen() && host.layers.getOrder(host.layerID) !== null
     if (next === null && open && base.placement.available?.() === false) {
       return failResult('transition-rejection', 'dom.placement-anchor-missing', 'The overlay has no anchor to return to.')
@@ -108,7 +113,9 @@ class EdgeSwitch implements OverlayPlacementSwitch {
       return configured
     }
     this.#current = next
-    this.#wantsFocus = false
+    this.#heldFocus = open && this.#holdsFocus()
+    // A backdrop or handle that registers before the surface shows leaves the request waiting.
+    this.#wantsFocus &&= host.behavior().modal
     try { if (active) previous.placement.disconnect?.() }
     finally {
       host.placement = next === null ? base.placement : this.#place(next)
@@ -123,7 +130,8 @@ class EdgeSwitch implements OverlayPlacementSwitch {
         if (open) {
           capabilities.moveFocus?.restore(surface, held, host.revision())
           // Before the page is isolated, which would leave the focused element out.
-          if (host.behavior().modal && !wasModal) { this.#wantsFocus = true; this.#focusInside() }
+          if (host.behavior().modal && !wasModal) this.#wantsFocus = true
+          this.#focusInside()
           host.capabilities.modality?.enter()
         }
       }
@@ -164,6 +172,14 @@ class EdgeSwitch implements OverlayPlacementSwitch {
     else if (!this.#open) this.#wantsFocus = this.#current?.modal === true
     this.#open = open
     if (open) this.#focusInside()
+  }
+
+  /** The focused part may have gone with the placement it belonged to, such as the close control of a sheet. */
+  #recoverFocus(): void {
+    const { activeElement, body } = this.#host.surface.ownerDocument
+    if (!this.#heldFocus || !this.#host.readOpen() || (activeElement !== null && activeElement !== body)) return
+    this.#wantsFocus = true
+    this.#focusInside()
   }
 
   /** Once per request: a renderer may show the surface only later. */

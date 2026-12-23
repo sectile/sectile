@@ -3,6 +3,7 @@ import type { HostProviderProps } from '@sectile/vue/host-provider'
 import type { ToastProviderProps } from '@sectile/vue/toast'
 import type { ThemeDefinition } from '../../styles/theme.runtime'
 import type { ToastPosition } from '../overlay/UIToastViewport.vue'
+import type { ScreenOptions } from '../overlay/overlay-sheet'
 import type { TemporalProviderProps } from '../temporal/temporal-provider'
 import type { ConfirmOptions } from '../headless/confirm'
 import type { IconOverrides } from '../shared/icons'
@@ -29,6 +30,8 @@ export interface AppProviderProps {
   messages?: OpusMessageOverrides
   /** Replacements for the icons Opus draws itself, named by purpose such as `close` or `next`. An icon left out keeps its default. */
   icons?: IconOverrides
+  /** Screen widths. `narrow`, 36rem by default, is the widest screen on which an overlay with `sheet` becomes a sheet. */
+  screens?: ScreenOptions
   temporal?: TemporalProviderProps
   toast?: AppProviderToastOptions
   confirm?: AppProviderConfirmOptions
@@ -45,6 +48,7 @@ import { UIAlertDialog } from '../overlay/overlay-panel.composition'
 import { UITemporalProvider } from '../temporal/temporal-provider'
 import { UIToast } from '../overlay/toast.composition'
 import UIToastViewport from '../overlay/UIToastViewport.vue'
+import { provideScreens } from '../overlay/overlay-sheet'
 import { iconOverrides } from '../shared/icons'
 import { provideMessages, useMessages } from '../shared/opus.messages'
 import { confirmMessages } from './providers.messages'
@@ -57,6 +61,7 @@ const messages = provideMessages(computed(() => props.messages), configuredLocal
 const confirmLabels = useMessages('confirm', confirmMessages, messages)
 const enclosingIcons = inject(iconOverrides, undefined)
 provide(iconOverrides, computed(() => enclosingIcons?.value || props.icons ? { ...enclosingIcons?.value, ...props.icons } : undefined))
+provideScreens(() => props.screens)
 const temporalOptions = computed(() => {
   const locale = configuredLocale.value
   const temporal = props.temporal

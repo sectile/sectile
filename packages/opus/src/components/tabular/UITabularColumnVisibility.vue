@@ -1,16 +1,13 @@
 <script setup lang="ts">
 import { ColumnsIcon } from '../shared/icons'
-import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTitle, PopoverTrigger } from '@sectile/vue/popover'
 import { computed } from 'vue'
 import UIButton from '../button/UIButton.vue'
 import MountOnce from '../disclosure/MountOnce.vue'
-import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
+import { UIPopover, UIPopoverContent, UIPopoverPortal, UIPopoverTitle, UIPopoverTrigger } from '../overlay/overlay.runtime'
 import { UICheckboxGroup } from '../selection/selection.components'
 import { useMessages } from '../shared/opus.messages'
 import { readProjection, type TabularProjectionController } from './tabular.query'
 import { tabularMessages } from './tabular.messages'
-
-const VisibilitySurface = withAnimatedOverlayPart(PopoverContent, { frame: true })
 
 const props = defineProps<{
   /** The Table, Grid or TreeGrid controller whose columns are shown and hidden. */
@@ -45,30 +42,26 @@ function update(next: readonly string[] | undefined) {
 </script>
 
 <template>
-  <PopoverRoot class="opus-tabular-visibility-root" side="bottom" align="end" strategy="fixed"
-    v-slot="state" auto-focus restore-focus :unmount-on-exit="unmountOnExit"
-  >
-    <PopoverTrigger as-child>
+  <UIPopover class="opus-tabular-visibility-root" side="bottom" align="end" v-slot="state" :unmount-on-exit="unmountOnExit">
+    <UIPopoverTrigger as-child>
       <UIButton size="sm" variant="outline">
         <template #leading>
           <ColumnsIcon />
         </template>
         {{ name }}
       </UIButton>
-    </PopoverTrigger>
-    <PopoverPortal>
-      <VisibilitySurface class="opus-tabular-visibility-popover">
-        <PopoverTitle class="opus-tabular-visibility-popover__title">{{ name }}</PopoverTitle>
-        <div class="opus-tabular-visibility-popover__body">
-          <MountOnce :ready="state.open">
-            <UICheckboxGroup :model-value="model" :options="options" :aria-label="name"
-              @update:model-value="update"
-            />
-          </MountOnce>
-        </div>
-      </VisibilitySurface>
-    </PopoverPortal>
-  </PopoverRoot>
+    </UIPopoverTrigger>
+    <UIPopoverPortal>
+      <UIPopoverContent class="opus-tabular-visibility-popover" panel-width="16rem">
+        <UIPopoverTitle class="opus-tabular-visibility-popover__title">{{ name }}</UIPopoverTitle>
+        <MountOnce :ready="state.open">
+          <UICheckboxGroup :model-value="model" :options="options" :aria-label="name"
+            @update:model-value="update"
+          />
+        </MountOnce>
+      </UIPopoverContent>
+    </UIPopoverPortal>
+  </UIPopover>
 </template>
 
 <style>
@@ -81,16 +74,7 @@ function update(next: readonly string[] | undefined) {
     --opus-popup-padding: var(--opus-space-sm);
     --opus-popup-radius: var(--opus-radius-md);
 
-    inline-size: 16rem;
-    max-inline-size: min(calc(100vw - 2rem), var(--sectile-position-available-width, 100vw));
     max-block-size: min(20rem, 70dvh, var(--sectile-position-available-height, 100dvh));
-  }
-
-  .opus-tabular-visibility-popover:not([hidden]) > .opus-overlay-part-frame {
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
-    gap: var(--opus-space-xs);
-    overflow: hidden;
   }
 
   .opus-tabular-visibility-popover__title {
@@ -102,14 +86,7 @@ function update(next: readonly string[] | undefined) {
     overflow-wrap: anywhere;
   }
 
-  .opus-tabular-visibility-popover__body {
-    min-inline-size: 0;
-    overflow: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-  }
-
-  .opus-tabular-visibility-popover__body [data-scope="checkbox-group"][data-part="root"] {
+  .opus-tabular-visibility-popover [data-scope="checkbox-group"][data-part="root"] {
     gap: var(--opus-space-2xs);
     inline-size: 100%;
     padding: 0;

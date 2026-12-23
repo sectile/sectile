@@ -1,5 +1,6 @@
 import {
-  AlertDialog, CommandPalette, DateField, Dialog, DialogContent, Drawer, Lightbox, MenuButton, Popover, PopoverContent, Select, SharedPopover, SharedTooltip, Sheet, Tooltip,
+  AlertDialog, CascadeSelect, Combobox, CommandPalette, ContextMenu, DateField, DateRangeField, DateTimeField, Dialog, DialogContent, Drawer, Lightbox, MenuButton,
+  Popover, PopoverContent, Select, SharedPopover, SharedTooltip, Sheet, TimeField, TimeRangeField, Tooltip, TreeSelect,
 } from '@sectile/opus'
 
 /** Props of an exported component: the panels take them as constructor arguments, the rest declare `$props`. */
@@ -95,3 +96,38 @@ void paletteFocus
 void inlineOpen
 void inlineEscape
 void inlineTitle
+
+// These become a sheet on a narrow screen.
+const sheets: [
+  Props<typeof Dialog>, Props<typeof Popover>, Pick<Props<typeof MenuButton>, 'sheet'>, Pick<Props<typeof ContextMenu>, 'sheet'>, Pick<Props<typeof DateField>, 'sheet'>,
+  Pick<Props<typeof DateRangeField>, 'sheet'>, Pick<Props<typeof DateTimeField>, 'sheet'>, Pick<Props<typeof TimeField>, 'sheet'>, Pick<Props<typeof TimeRangeField>, 'sheet'>,
+  Pick<Props<typeof CascadeSelect>, 'sheet'>, Pick<Props<typeof Select>, 'sheet'>,
+] = [
+  { sheet: true }, { sheet: true }, { sheet: true }, { sheet: true }, { sheet: true }, { sheet: true }, { sheet: true }, { sheet: true }, { sheet: true }, { sheet: true }, { sheet: true },
+]
+void sheets
+// A popover whose mode is chosen while it runs.
+const chosenMode: Props<typeof Popover> = { mode: 'click' as 'click' | 'hover', title: 'Note' }
+void chosenMode
+
+// @ts-expect-error a resting pointer never opens a sheet
+const hoverSheet: Props<typeof Popover> = { mode: 'hover', sheet: true }
+// @ts-expect-error a shared popover stays at its trigger
+const sharedSheet: Props<typeof SharedPopover> = { label: 'Note', sheet: true }
+// @ts-expect-error a tooltip stays at its trigger
+const tooltipSheet: Props<typeof Tooltip> = { text: 'Note', sheet: true }
+// @ts-expect-error an alert dialog keeps its shape
+const alertSheet: Props<typeof AlertDialog> = { sheet: true }
+// @ts-expect-error a lightbox fills the screen
+const lightboxSheet: LightboxProps = { items: [], sheet: true }
+// @ts-expect-error a combobox keeps its input in view
+const comboboxSheet: Pick<Declared<Props<typeof Combobox>>, 'sheet'> = {}
+// @ts-expect-error a tree select keeps its input in view
+const treeSelectSheet: Pick<Declared<Props<typeof TreeSelect>>, 'sheet'> = {}
+void hoverSheet
+void sharedSheet
+void tooltipSheet
+void alertSheet
+void lightboxSheet
+void comboboxSheet
+void treeSelectSheet

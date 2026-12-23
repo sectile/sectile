@@ -182,8 +182,20 @@
   display: grid;
   grid-template-areas: var(--opus-temporal-time-areas);
   grid-template-columns: var(--opus-temporal-time-columns);
+  grid-auto-rows: var(--opus-temporal-time-rows, auto);
   gap: var(--opus-space-md);
   padding: var(--opus-space-md);
+}
+
+/* A sheet is wider than a popup, so its content keeps a readable width and is centered. */
+[data-placement="edge"] > .opus-overlay-part-frame {
+  &:has(> .opus-time-picker-column) { justify-content: center; }
+
+  .opus-calendar-surface > & > * {
+    inline-size: 100%;
+    max-inline-size: 24rem;
+    margin-inline: auto;
+  }
 }
 
 :is(.opus-temporal-picker__with-time, .opus-calendar-with-time, .opus-temporal-picker__with-time > .opus-overlay-part-frame) > .opus-temporal-picker__calendar {
@@ -206,7 +218,7 @@
   inline-size: max-content;
   max-inline-size: min(calc(100dvw - 1rem), var(--sectile-position-available-width, 100dvw));
 
-  > .opus-overlay-part-frame {
+  > .opus-overlay-part-frame:not(.opus-overlay-part-frame--panel) {
     display: flex;
     flex-wrap: wrap;
     gap: var(--opus-space-xs);
@@ -257,6 +269,8 @@
   .opus-temporal-picker__with-time:not([hidden]) {
     --opus-temporal-time-areas: "calendar calendar" "start end";
     --opus-temporal-time-columns: repeat(2, minmax(0, 1fr));
+    /* The rows keep their height and the popup scrolls, so the time never covers the calendar. */
+    --opus-temporal-time-rows: max-content;
     inline-size: min(22rem, calc(100dvw - 1rem));
     max-block-size: min(38rem, var(--sectile-position-available-height, 85dvh));
 

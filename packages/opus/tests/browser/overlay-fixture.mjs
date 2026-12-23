@@ -9,13 +9,17 @@ import {
   SharedPopover as UISharedPopover, SharedTooltip as UISharedTooltip, Sheet as UISheet, TimeField as UITimeField,
   Tooltip as UITooltip, TooltipArrow as UITooltipArrow, TooltipContent as UITooltipContent, TooltipTrigger as UITooltipTrigger,
   Toast as UIToast, ToastProvider as UIToastProvider, ToastTitle as UIToastTitle, ToastViewport as UIToastViewport,
-  TreeSelect as UITreeSelect,
+  TreeSelect as UITreeSelect, AppProvider as UIAppProvider, DateTimeField as UIDateTimeField, TimeRangeField as UITimeRangeField,
+  DialogContent as UIDialogContent, DialogOverlay as UIDialogOverlay, DialogPortal as UIDialogPortal, DialogTitle as UIDialogTitle, DialogTrigger as UIDialogTrigger,
+  PopoverArrow as UIPopoverArrow, PopoverContent as UIPopoverContent, PopoverPortal as UIPopoverPortal, PopoverTitle as UIPopoverTitle, PopoverTrigger as UIPopoverTrigger,
+  MenuButtonContent as UIMenuButtonContent, MenuButtonTrigger as UIMenuButtonTrigger, MenuItem as UIMenuItem,
 } from '@sectile/opus'
 import '@sectile/opus/styles.css'
-import { createApp, h } from 'vue'
+import { createApp, h, reactive } from 'vue'
 
 const options = [{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta' }]
 const nodes = [{ id: 'a', label: 'Alpha', parentID: null }, { id: 'b', label: 'Beta', parentID: 'a' }]
+const branches = [{ id: 'first', parentID: null, label: 'First' }, { id: 'more', parentID: null, label: 'More' }, { id: 'inner', parentID: 'more', label: 'Inner' }]
 const commands = [{ id: 'first', parentID: null, label: 'First' }, { id: 'second', parentID: null, label: 'Second' }]
 const image = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="640" height="480"%3E%3Crect width="640" height="480" fill="%23888"/%3E%3C/svg%3E'
 const date = { year: 2026, month: 8, day: 22 }
@@ -74,6 +78,34 @@ const hovers = {
   }),
 }
 
+const time = { hour: 9, minute: 30, second: 0, millisecond: 0 }
+const field = () => h('input', { 'aria-label': 'Note' })
+const composed = (Trigger, Content, content) => () => [h(Trigger, { asChild: true }, { default: () => button('Open') }), h(Content, null, { default: content })]
+/** Every overlay that takes `sheet`, with its own parts and with composed ones. */
+const sheets = {
+  'dialog': props => h(UIDialog, { triggerLabel: 'Open', title: 'Dialog', movable: true, ...props }, { body: field }),
+  'dialog-composed': props => h(UIDialog, props, { default: () => [
+    h(UIDialogTrigger, { asChild: true }, { default: () => button('Open') }),
+    h(UIDialogPortal, null, { default: () => [h(UIDialogOverlay), h(UIDialogContent, null, { default: () => [h(UIDialogTitle, null, { default: () => 'Dialog' }), field()] })] }),
+  ] }),
+  'popover': props => h(UIPopover, { triggerLabel: 'Open', title: 'Popover', ...props }, { body: field }),
+  'popover-composed': props => h(UIPopover, props, { default: () => [
+    h(UIPopoverTrigger, { asChild: true }, { default: () => button('Open') }),
+    h(UIPopoverPortal, null, { default: () => h(UIPopoverContent, null, { default: () => [h(UIPopoverArrow), h(UIPopoverTitle, null, { default: () => 'Popover' }), field()] }) }),
+  ] }),
+  'date': props => h(UIDateField, { label: 'Date', picker: true, defaultValue: date, ...props }),
+  'date-range': props => h(UIDateRangeField, { picker: true, defaultValue: { start: date, end: { ...date, day: 25 } }, ...props }),
+  'date-time': props => h(UIDateTimeField, { label: 'Date and time', picker: true, defaultValue: { date, time }, ...props }),
+  'time': props => h(UITimeField, { label: 'Time', picker: true, defaultValue: time, ...props }),
+  'time-range': props => h(UITimeRangeField, { label: 'Hours', picker: true, precision: 'minute', defaultValue: { start: time, end: { ...time, hour: 18 } }, ...props }),
+  'select': props => h(UISelect, { label: 'Select', options, ...props }),
+  'cascade-select': props => h(UICascadeSelect, { label: 'Cascade', nodes, columnLabels: ['First', 'Second'], ...props }),
+  'menu-button': props => h(UIMenuButton, { triggerLabel: 'Open', items: branches, ...props }),
+  'menu-button-composed': props => h(UIMenuButton, { items: commands, ...props },
+    { default: composed(UIMenuButtonTrigger, UIMenuButtonContent, () => commands.map(({ id, label }) => h(UIMenuItem, { value: id }, { default: () => label }))) }),
+  'context-menu': props => h(UIContextMenu, { label: 'Context', items: commands, ...props }, { trigger: () => h('div', { tabindex: 0 }, 'Target') }),
+}
+
 const parameters = new URLSearchParams(location.search)
 const family = families[parameters.get('family')] ?? hovers[parameters.get('hover')]
 // Fixed trigger widths and room above keep the recorded size limits independent of the installed fonts.
@@ -98,4 +130,16 @@ if (parameters.has('toast')) {
     }),
   }).mount('#app')
 }
-window.opusOverlayFamilies =Object.keys(families)
+// The scenario changes `opusSheet` while the page is open: the overlay's props and the screens of two nested providers.
+if (parameters.has('sheet')) {
+  const state = window.opusSheet = reactive({ props: { sheet: true, ...JSON.parse(parameters.get('props') ?? '{}') }, outer: undefined, inner: undefined, copies: 1, shown: true })
+  const overlay = () => h('div', { id: 'subject', style: `margin: 160px 40px; ${parameters.get('style') ?? ''}` },
+    state.shown ? Array.from({ length: state.copies }, (_, key) => h('div', { key }, [sheets[parameters.get('sheet')](state.props)])) : [])
+  createApp({
+    render: () => h(UIAppProvider, { screens: state.outer }, { default: () => h(UIAppProvider, { screens: state.inner }, {
+      default: () => parameters.has('nested') ? h(UIDialog, { defaultOpen: true, title: 'Outer' }, { body: overlay }) : overlay(),
+    }) }),
+  }).mount('#app')
+}
+window.opusOverlayFamilies = Object.keys(families)
+window.opusSheetFamilies = Object.keys(sheets)

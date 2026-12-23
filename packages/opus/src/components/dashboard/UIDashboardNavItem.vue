@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { DisclosureTrigger } from '@sectile/vue/disclosure'
 import { Primitive } from '@sectile/vue/primitive'
-import { TooltipArrow, TooltipContent, TooltipPortal, TooltipTrigger } from '@sectile/vue/tooltip'
+import { TooltipArrow, TooltipPortal, TooltipTrigger } from '@sectile/vue/tooltip'
 import { computed, ref, useId, useTemplateRef, watch, type AriaAttributes, type Component, type VNodeChild } from 'vue'
 import { defineComponentHandlers } from '../../component-handlers'
 import { interactionStyleAttributes } from '../../styles/interaction.state'
 import UIButton from '../button/UIButton.vue'
 import UIIconButton from '../button/UIIconButton.vue'
-import { UITooltip } from '../overlay/tooltip'
-import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
+import { TooltipSurface, UITooltip } from '../overlay/tooltip'
 import UIDisclosure from '../disclosure/UIDisclosure.vue'
 import UIDisclosureContent from '../disclosure/UIDisclosureContent.vue'
 import UIOverflowText from '../overflow-text/UIOverflowText.vue'
@@ -18,7 +17,6 @@ import { useMessages } from '../shared/opus.messages'
 import { useDashboardSidebar } from './dashboard-sidebar.context'
 import { dashboardMessages } from './dashboard.messages'
 
-const TooltipSurface = withAnimatedOverlayPart(TooltipContent, { frame: true })
 const { label, description, shortLabel, icon, href, to, current, active, disclosureLabel } = defineProps<{
   label?: string
   description?: string
@@ -38,14 +36,12 @@ const collapsed = computed(() => sidebar?.collapsed.value ?? false)
 const isLink = computed(() => (to ?? href) != null)
 const isCurrent = computed(() => active || (!!current && current !== 'false'))
 const tooltipOpen = ref(false)
-const tooltip = useTemplateRef<InstanceType<typeof UITooltip>>('tooltip')
 const entry = useTemplateRef<HTMLDivElement>('entry')
-let pointerActivation = false
 const contentID = useId()
 const descriptionID = useId()
 
 watch(collapsed, (compact) => {
-  if (!compact) closeTooltip()
+  if (!compact) tooltipOpen.value = false
 })
 
 const compactText = computed(() => {
@@ -69,36 +65,13 @@ function toggleChildren() {
 const toggleHandlers = defineComponentHandlers(UIButton, { click: toggleChildren })
 const actionHandlers = defineComponentHandlers(UIButton, {
   click() {
-    closeTooltip()
     if (!isLink.value && slots.children) toggleChildren()
   },
 })
 
-function closeTooltip() {
-  tooltipOpen.value = false
-  tooltip.value?.requestClose()
-}
-
-function onPointerDown() {
-  // Focus from a pointer press must not reopen the tooltip before the click arrives.
-  pointerActivation = true
-  closeTooltip()
-}
-
-function allowTooltip() {
-  pointerActivation = false
-}
-
-function onPointerLeave(event: PointerEvent) {
-  allowTooltip()
-  if (event.currentTarget instanceof HTMLElement && event.currentTarget.matches(':focus:not(:focus-visible)')) {
-    closeTooltip()
-  }
-}
-
 const tooltipHandlers = defineComponentHandlers(UITooltip, {
   'update:open'(open) {
-    tooltipOpen.value = collapsed.value && !pointerActivation && open
+    tooltipOpen.value = collapsed.value && open
   },
 })
 </script>
@@ -113,8 +86,7 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
   >
     <div ref="entry" v-bind="interactionStyleAttributes({ selected: isCurrent })"
       class="opus-dashboard-nav-item__entry" data-opus-button-context="navigation-row">
-      <UITooltip ref="tooltip" :open="collapsed && tooltipOpen" :group="sidebar?.tooltipGroup" :suspended="!collapsed"
-        side="right" v-bind="tooltipHandlers">
+      <UITooltip :open="collapsed && tooltipOpen" :group="sidebar?.tooltipGroup" side="right" v-bind="tooltipHandlers">
         <TooltipTrigger as-child>
           <!-- A row without a destination is the disclosure trigger of its children. -->
           <component :is="!isLink && $slots['children'] ? DisclosureTrigger : Primitive" as-child>
@@ -123,9 +95,6 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
             :data-opus-button-active="isCurrent ? '' : undefined"
             :aria-describedby="!collapsed && description ? descriptionID : undefined"
             :data-dashboard-destination="isLink || !$slots['children'] ? '' : undefined"
-            @pointerdown="onPointerDown"
-            @pointerleave="onPointerLeave"
-            @blur="allowTooltip"
             v-bind="actionHandlers"
           >
             <span class="opus-dashboard-nav-item__media" aria-hidden="true">

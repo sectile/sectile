@@ -5,7 +5,7 @@ import { forwardRequestClose, type OverlayListeners } from '../overlay/overlay.e
 import { withCalendarDayLabel } from './calendar-day'
 import { TemporalProvider, useTemporalEditingFormatter } from '@sectile/vue/temporal/temporal-provider'
 import { provideFormBoundary } from '@sectile/vue/form-boundary'
-import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from '@sectile/vue/popover'
+import { PopoverPortal, PopoverRoot, PopoverTrigger } from '@sectile/vue/popover'
 import { CalendarContent, CalendarInput, CalendarRoot } from '@sectile/vue/temporal/calendar'
 import { WeekCalendarContent, WeekCalendarInput, WeekCalendarRoot } from '@sectile/vue/temporal/week-calendar'
 import { WeekRangeCalendarContent, WeekRangeCalendarEndInput, WeekRangeCalendarRoot, WeekRangeCalendarStartInput } from '@sectile/vue/temporal/week-range-calendar'
@@ -27,7 +27,7 @@ import { MonthPickerRoot, MonthPickerAnchor, MonthPickerInput } from '@sectile/v
 import { MonthRangePickerRoot, MonthRangePickerAnchor, MonthRangePickerStartInput, MonthRangePickerEndInput, MonthRangePickerContent, MonthRangePickerGrid, MonthRangePickerCell } from '@sectile/vue/temporal/month-range-picker'
 import { RangeCalendarContent, RangeCalendarRoot, RangeCalendarGrid, RangeCalendarCell, RangeCalendarMonthCell, RangeCalendarStartInput, RangeCalendarEndInput } from '@sectile/vue/temporal/range-calendar'
 import {
-  TimePickerRoot, TimePickerColumn, TimePickerContent, TimePickerInput,
+  TimePickerClose, TimePickerRoot, TimePickerColumn, TimePickerContent, TimePickerHandle, TimePickerInput, TimePickerOverlay,
   TimePickerItem, TimePickerPortal, TimePickerTrigger, provideTimePickerColumns,
   type TimePickerColumnProps, type TimePickerColumnSlotProps, type TimePickerContentSlotProps, type TimePickerExpose, type TimePickerRootSlotProps,
 } from '@sectile/vue/temporal/time-picker'
@@ -37,6 +37,9 @@ import { withClearableModel, withControlModel } from '../clear/clearable.composi
 import { useFieldClear } from '../clear/clearable'
 import UIFieldClear from '../clear/UIFieldClear.vue'
 import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
+import { provideOverlaySheet } from '../overlay/overlay-sheet'
+import { overlaySheetParts } from '../overlay/overlay-sheet-parts'
+import { PopoverPanel } from '../overlay/popover-panel'
 import { controlFlag, definedProps } from '../shared/control.attributes'
 import { controlSizeProp, type WithControlSize } from '../shared/control.style'
 import { useCompositeValueForm } from '../form/composite-value'
@@ -49,7 +52,7 @@ import { provideTemporalEditingFormat, useTemporalEditingFormat, withTemporalEdi
 import { withTemporalPickerAnchor, withTimePickerTrigger } from './temporal.parts'
 import { temporalFrameStyle } from './temporal-field.style'
 import {
-  withCalendarDefaults, type CalendarFormComponent, type CalendarPickerOptions, type CalendarTimeModels,
+  calendarSheetParts, withCalendarDefaults, type CalendarFormComponent, type CalendarPickerOptions, type CalendarTimeModels,
   type ComposedCalendarComponent, type RangeCalendarTimeModels, type TimeChoiceMode,
 } from './temporal.composition'
 import {
@@ -132,7 +135,7 @@ const DayField: CalendarFormComponent<typeof DatePickerRoot, DateFieldOptions> =
   anchor: UIDatePickerAnchor, inputs: [UIDatePickerInput],
 })
 export const UIDateRangePickerAnchor: typeof DateRangePickerAnchor = /* @__PURE__ */ withTemporalPickerAnchor(DateRangePickerAnchor)
-export const UIDateRangePickerContent: typeof DateRangePickerContent = /* @__PURE__ */ withAnimatedOverlayPart(/* @__PURE__ */ withRangeContentPresentation(DateRangePickerContent))
+export const UIDateRangePickerContent: typeof DateRangePickerContent = /* @__PURE__ */ withAnimatedOverlayPart(/* @__PURE__ */ withRangeContentPresentation(DateRangePickerContent), { sheet: calendarSheetParts })
 const DayRangeField: CalendarFormComponent<typeof DateRangePickerRoot, DateRangeFieldOptions> = /* @__PURE__ */ withCalendarDefaults(/* @__PURE__ */ withTemporalEditingFormat(DateRangePickerRoot), {
   anchor: UIDateRangePickerAnchor, content: /* @__PURE__ */ withRangeContentPresentation(DateRangePickerContent), inputs: [UIDateRangeFieldStartInput, UIDateRangeFieldEndInput],
   grid: UIDateRangePickerGrid, cell: UIDateRangePickerCell, monthCell: UIDateRangePickerMonthCell,
@@ -248,9 +251,14 @@ const TimePickerComposition = /* @__PURE__ */ defineComponent({
   inheritAttrs: false,
   props: {
     id: String, inline: Boolean, picker: Boolean, portal: { type: Boolean, default: true }, unmountOnExit: { type: Boolean, default: true },
-    size: controlSizeProp, format: Object as PropType<TimeFieldFormat>,
+    size: controlSizeProp, format: Object as PropType<TimeFieldFormat>, sheet: { type: Boolean, default: undefined },
   },
   setup(props, { attrs, expose }) {
+    const sheet = provideOverlaySheet({
+      wanted: () => props.inline ? undefined : props.sheet,
+      open: () => controlFlag(attrs['open']),
+      defaultOpen: controlFlag(attrs['defaultOpen'] ?? attrs['default-open']),
+    })
     provideTemporalEditingFormat(() => props.format, () => attrs['precision'] as TimeFieldPrecision | undefined)
     const clear = useFieldClear()
     const picker = shallowRef<TimePickerInstance>()
@@ -275,8 +283,8 @@ const TimePickerComposition = /* @__PURE__ */ defineComponent({
         format: props.format,
         unmountOnExit: props.unmountOnExit,
         ref: picker,
-      }), {
-        default: (state: TimePickerRootSlotProps) => [
+      }, sheet.bindings()), {
+        default: sheet.slot((state: TimePickerRootSlotProps) => [
           props.inline ? state.parts.map(part => renderTimeColumn(part)) : h(TimePickerDefaultParts, {
             id: props.id,
             label: attrs['label'] as string | undefined,
@@ -287,7 +295,7 @@ const TimePickerComposition = /* @__PURE__ */ defineComponent({
             requestClose,
           }),
           !props.inline && clear?.enabled.value ? h(UIFieldClear) : null,
-        ],
+        ]),
       })
     }
 
@@ -392,7 +400,6 @@ const TimeRangePickerChoices = /* @__PURE__ */ defineComponent({
 })
 
 const TimeRangeEditor = /* @__PURE__ */ withTemporalEditingFormat(TimeRangeFieldRoot)
-const TimeRangePickerContent = /* @__PURE__ */ withAnimatedOverlayPart(PopoverContent)
 type TimeRangePickerOptions = CalendarPickerOptions & {
   open?: boolean; defaultOpen?: boolean; 'onUpdate:open'?: (value: boolean) => void
   closeOnEscape?: boolean; closeOnInteractOutside?: boolean; closeOnFocusLeave?: boolean
@@ -408,7 +415,7 @@ const TimeRangeFieldComposition = /* @__PURE__ */ defineComponent({
     picker: Boolean, portal: { type: Boolean, default: true }, unmountOnExit: { type: Boolean, default: true }, size: controlSizeProp,
     open: { type: Boolean, default: undefined }, defaultOpen: Boolean,
     closeOnEscape: { type: Boolean, default: true }, closeOnInteractOutside: { type: Boolean, default: true },
-    closeOnFocusLeave: { type: Boolean, default: true },
+    closeOnFocusLeave: { type: Boolean, default: true }, sheet: { type: Boolean, default: undefined },
   },
   emits: { 'update:modelValue': (_value: TimeRange | null) => true, 'update:open': (_open: boolean) => true },
   setup(props, { attrs, emit, slots, expose }) {
@@ -417,6 +424,7 @@ const TimeRangeFieldComposition = /* @__PURE__ */ defineComponent({
     const clear = useFieldClear()
     const editor = shallowRef<{ $el?: unknown }>()
     const picker = forwardRequestClose(expose)
+    const sheet = provideOverlaySheet({ wanted: () => props.sheet, open: () => props.open, defaultOpen: props.defaultOpen })
     const format = computed(() => {
       const precision = attrs['precision'] as TimeFieldPrecision | undefined
       return (attrs['format'] as TimeFieldFormat | undefined) ?? formatter.timeFieldFormat(precision ?? 'millisecond')
@@ -426,7 +434,7 @@ const TimeRangeFieldComposition = /* @__PURE__ */ defineComponent({
     function renderPicker(state: TimeRangeFieldRootSlotProps, startLabel: string, endLabel: string) {
       const element = editor.value?.$el
       const label = messages.value.chooseTimeRange
-      const popup = () => h(TimeRangePickerContent, { class: 'opus-time-picker__content' }, () => h(TimeRangePickerChoices, {
+      const popup = () => h(PopoverPanel, { class: 'opus-time-picker__content' }, () => h(TimeRangePickerChoices, {
         startText: state.startText, endText: state.endText, startLabel, endLabel,
         format: format.value, policies: attrs['policies'] as TimeFieldPolicies | undefined,
         onSelect: value => emit('update:modelValue', value),
@@ -436,18 +444,18 @@ const TimeRangeFieldComposition = /* @__PURE__ */ defineComponent({
         onOpenChangeRequest: attrs['onOpenChangeRequest'], onOpenChangeRequestOnce: attrs['onOpenChangeRequestOnce'],
         onAfterClose: attrs['onAfterClose'], onAfterCloseOnce: attrs['onAfterCloseOnce'],
       } as OverlayListeners
-      return h(PopoverRoot, {
+      return h(PopoverRoot, mergeProps({
         ...listeners,
         ...(typeof HTMLElement !== 'undefined' && element instanceof HTMLElement ? { anchor: element } : {}),
         ref: picker, label, align: 'start', unmountOnExit: props.unmountOnExit,
         ...(props.open === undefined ? {} : { open: props.open }), defaultOpen: props.defaultOpen, disabled: state.disabled,
         closeOnEscape: props.closeOnEscape, closeOnInteractOutside: props.closeOnInteractOutside, closeOnFocusLeave: props.closeOnFocusLeave,
-        'onUpdate:open': value => emit('update:open', value),
-      }, {
-        default: () => [
+        'onUpdate:open': (value: boolean) => emit('update:open', value),
+      }, sheet.bindings()), {
+        default: sheet.slot(() => [
           h(TimeRangeFieldTrigger),
           props.portal ? h(PopoverPortal, null, popup) : popup(),
-        ],
+        ]),
       })
     }
 
@@ -601,14 +609,16 @@ export {
   DatePickerMonthViewTrigger as UIDatePickerMonthViewTrigger,
   DatePickerYearViewTrigger as UIDatePickerYearViewTrigger,
 } from '@sectile/vue/temporal/date-picker'
-export const UIDatePickerContent: typeof DatePickerContent = /* @__PURE__ */ withAnimatedOverlayPart(DatePickerContent)
+export const UIDatePickerContent: typeof DatePickerContent = /* @__PURE__ */ withAnimatedOverlayPart(DatePickerContent, { sheet: calendarSheetParts })
 export {
   DateRangePickerPortal as UIDateRangePickerPortal,
   DateRangePickerWeekViewTrigger as UIDateRangePickerWeekViewTrigger,
   DateRangePickerMonthViewTrigger as UIDateRangePickerMonthViewTrigger,
   DateRangePickerYearViewTrigger as UIDateRangePickerYearViewTrigger,
 } from '@sectile/vue/temporal/date-range-picker'
-const TimePopup = /* @__PURE__ */ withAnimatedOverlayPart(TimePickerContent)
+const TimePopup = /* @__PURE__ */ withAnimatedOverlayPart(TimePickerContent, {
+  sheet: /* @__PURE__ */ overlaySheetParts(TimePickerOverlay, TimePickerHandle, TimePickerClose),
+})
 const UITimePickerContent = /* @__PURE__ */ defineComponent({
   name: 'UITimePickerContent',
   inheritAttrs: false,

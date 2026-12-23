@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { CalendarIcon } from '../shared/icons'
-import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from '@sectile/vue/popover'
 import { computed, ref, watch } from 'vue'
 import UIButton from '../button/UIButton.vue'
-import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
+import { UIPopover, UIPopoverContent, UIPopoverPortal, UIPopoverTrigger } from '../overlay/overlay.runtime'
 import { useMessages } from '../shared/opus.messages'
 import { UICalendar, type DateValue } from '../temporal/temporal.runtime'
 import { editErrorMessage, parseFailure, parseSuccess, useTabularEditorParts, type TabularEditorFeedback, type TabularEditorParseResult } from './tabular.editing'
@@ -26,8 +25,6 @@ const props = defineProps<{
   min?: string
   max?: string
 }>()
-
-const CalendarSurface = withAnimatedOverlayPart(PopoverContent, { frame: true })
 
 const { Editor, EditorError, editorTabIndex } = useTabularEditorParts('UITabularDateEditor')
 const messages = useMessages('tabular', tabularMessages)
@@ -89,24 +86,24 @@ function pick(value: unknown) {
       placeholder="YYYY-MM-DD" :tabindex="editorTabIndex" v-bind="$attrs"
     >
   </component>
-  <PopoverRoot v-model:open="open" side="bottom" align="end" strategy="fixed" auto-focus restore-focus>
-    <PopoverTrigger as-child>
+  <UIPopover v-model:open="open" side="bottom" align="end">
+    <UIPopoverTrigger as-child>
       <UIButton
         class="opus-tabular-editor__picker" size="sm" variant="ghost" :tabindex="editorTabIndex"
         :label="messages.openCalendar" :title="messages.openCalendar"
       >
         <template #leading><CalendarIcon /></template>
       </UIButton>
-    </PopoverTrigger>
-    <PopoverPortal>
-      <CalendarSurface class="opus-tabular-editor__calendar">
+    </UIPopoverTrigger>
+    <UIPopoverPortal>
+      <UIPopoverContent class="opus-tabular-editor__calendar">
         <UICalendar
           v-bind="bounds" :model-value="selected" :label="messages.openCalendar"
           @update:model-value="pick"
         />
-      </CalendarSurface>
-    </PopoverPortal>
-  </PopoverRoot>
+      </UIPopoverContent>
+    </UIPopoverPortal>
+  </UIPopover>
   <component :is="EditorError" v-if="EditorError" v-bind="identity" class="opus-tabular-editor__error" v-slot="state">
     <slot v-bind="state as TabularEditorFeedback">{{ editErrorMessage(state.editError) }}</slot>
   </component>

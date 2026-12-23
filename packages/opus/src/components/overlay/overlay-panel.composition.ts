@@ -14,8 +14,8 @@ import UIDialogContent from './UIDialogContent.vue'
 import UIDrawerContent from './UIDrawerContent.vue'
 import UISheetContent from './UISheetContent.vue'
 import OverlayFeedbackRegion from './OverlayFeedbackRegion.vue'
-import { OverlayLayerScope, withOverlayLayerPart } from './overlay-layer.style'
 import type { OverlayListeners } from './overlay.events'
+import { provideOverlaySheet } from './overlay-sheet'
 import { PopoverPanel, type PopoverPanelOptions } from './popover-panel'
 import { provideOverlayTriggerScope, withOverlayTrigger } from './overlay-trigger'
 import { overlayCloseBlocked, overlayPanelRoot, overlayRuntime, type OverlayController, type OverlayFeedbackState } from './overlay.controller'
@@ -24,9 +24,14 @@ import { popoverDelays } from './overlay-hover-delays'
 
 type PanelOptions = { title?: string; description?: string; triggerLabel?: string; triggerIcon?: Component; panelClass?: string }
 type ClosablePanel = { showClose?: boolean; closeLabel?: string }
-type PopoverOptions = Omit<PopoverRootProps, 'hover'> & PopoverPanelOptions & {
-  /** `hover` also opens from a resting pointer, through the popover owner. */
-  mode?: 'click' | 'hover'
+type SwitchingPanel = {
+  /** Presents the panel as a sheet at the bottom of a narrow screen. The app provider sets that width. */
+  sheet?: boolean
+}
+type PopoverOptions = Omit<PopoverRootProps, 'hover' | 'sheet'> & PopoverPanelOptions & (
+  /** `hover` also opens from a resting pointer, through the popover owner. A popover that does is never a sheet. */
+  { mode?: 'click' } & SwitchingPanel | { mode?: 'click' | 'hover'; sheet?: never }
+) & {
   openDelay?: number
   closeDelay?: number
   /** `false` renders the composed popover in place instead of in the portal target. */
@@ -51,13 +56,14 @@ type PanelInstance<Props, Data> = {
 }
 type AsyncMode<Props> = Omit<Props, 'open' | 'defaultOpen' | 'inline'> &
   ('inline' extends keyof Props ? { inline?: false } : object)
-type PanelProps<Props, Input, Data> =
+// It distributes over the options, so a combination that excludes another stays excluded.
+type PanelProps<Props, Input, Data> = Props extends unknown ?
   | (Omit<Props, keyof OverlayListeners> & PanelOptions & PanelEvents & { controller?: never })
   | (AsyncMode<Omit<Props, keyof OverlayListeners>> & PanelOptions & PanelEvents & {
     controller: OverlayController<Input, Data>
     open?: never
     defaultOpen?: never
-  })
+  }) : never
 type AsyncPanelComponent<Props> = new <Input = never, Data = undefined>(props: PanelProps<Props, Input, Data>) =>
   PanelInstance<PanelProps<Props, Input, Data>, Data>
 
@@ -88,10 +94,11 @@ function withPanelComposition<Props>(root: Component, parts: {
   sheet?: boolean
   positioned?: boolean
   movable?: boolean
+  /** The `sheet` option turns the panel into a sheet on a narrow screen. */
+  switches?: boolean
 }): AsyncPanelComponent<Props> {
   const Trigger = withOverlayTrigger(parts.trigger)
   const StyledTrigger = withOverlayTrigger(parts.trigger, true)
-  const Overlay = parts.overlay && withOverlayLayerPart(parts.overlay)
   return defineComponent({
     inheritAttrs: false,
     props: {
@@ -113,11 +120,16 @@ function withPanelComposition<Props>(root: Component, parts: {
       // Always provided, so a nested overlay's close buttons never read an outer overlay's state.
       provide(overlayCloseBlocked, computed(() => runtime.value?.settling.value === true))
       // Attributes are not reactive, so the root's slot writes what they say before the panel in it renders.
-      const panelRoot = shallowReactive({ modal: false, inline: false, swipe: false })
+      const panelRoot = shallowReactive({ open: false, modal: false, inline: false, swipe: false })
       provide(overlayPanelRoot, panelRoot)
-      const popover = parts.content === PopoverPanel
+      const popover = parts.positioned === true
       const popoverOpen = popover ? useControlValue(() => controlFlag(attrs['open']),
         controlFlag(attrs['defaultOpen'] ?? attrs['default-open']) ?? false, value => emit('update:open', value)) : undefined
+      const sheet = parts.switches ? provideOverlaySheet({
+        wanted: () => attrs['sheet'] === undefined || attrs['mode'] === 'hover' ? undefined : controlFlag(attrs['sheet']) === true,
+        open: () => props.controller ? runtime.value?.view.value.open === true : popoverOpen ? popoverOpen.value.value : controlFlag(attrs['open']),
+        defaultOpen: controlFlag(attrs['defaultOpen'] ?? attrs['default-open']),
+      }) : undefined
       const trigger = provideOverlayTriggerScope(computed(() => runtime.value?.feedback.value))
       // A new timing object reconnects the popover, so reuse it while the delays are unchanged.
       let hover: PopoverHover | undefined
@@ -220,7 +232,7 @@ function withPanelComposition<Props>(root: Component, parts: {
           panelWidth, 'panel-width': panelWidthKebab, portal,
           mode, openDelay, 'open-delay': openDelayKebab, closeDelay, 'close-delay': closeDelayKebab,
           movable, moveLabel, 'move-label': moveLabelKebab, rememberPosition, 'remember-position': rememberPositionKebab,
-          size, block, ...bindings
+          size, block, sheet: _sheet, ...bindings
         } = attributes
         const inline = controlFlag(bindings['inline']) === true
         const inPlace = popover && controlFlag(portal) === false
@@ -253,34 +265,30 @@ function withPanelComposition<Props>(root: Component, parts: {
           // The popover owner opens from a resting pointer; Opus supplies the delays.
           hover: hoverTiming(Number(openDelay ?? openDelayKebab ?? popoverDelays.openDelay), Number(closeDelay ?? closeDelayKebab ?? popoverDelays.closeDelay)),
         } : {}),
-          ...bindings }), {
+          ...bindings }, sheet?.bindings() ?? {}), {
           default: (state: DialogRootSlotProps & { readonly sheet?: boolean }) => {
-            Object.assign(panelRoot, { modal: controlFlag(bindings['modal']) === true || state.sheet === true, inline, swipe })
+            sheet?.present(state)
+            Object.assign(panelRoot, { open: state.open, modal: controlFlag(bindings['modal']) === true || state.sheet === true, inline, swipe })
             if (state.presentation?.phase === 'active') admitted = true
             const ready = !props.controller || view?.ready === true
             const slotState = { ...state, close, ready, data: view?.data }
-            const render = () => {
-              if (slots['default']) return slots['default'](slotState)
+            if (slots['default']) return slots['default'](slotState)
 
-              const panel = () => h(parts.content, { ...panelProps, class: props.panelClass }, {
-                default: () => [
-                  parts.decoration && h(parts.decoration),
-                  props.title && h(parts.title, null, () => props.title),
-                  props.description && h(parts.description, null, () => props.description),
-                  ready && slots['body']?.(slotState),
-                ],
-                ...(ready && slots['actions'] ? { actions: () => slots['actions']?.(slotState) } : {}),
-                ...(ready && slots['footer-leading'] ? { 'footer-leading': () => slots['footer-leading']?.(slotState) } : {}),
-              })
-              return [
-                !inline && (slots['trigger'] || props.triggerLabel) && h(slots['trigger'] ? Trigger : StyledTrigger, { asChild: true }, () =>
-                  slots['trigger']?.(slotState) ?? h(UIButton, { variant: 'outline', icon: props.triggerIcon }, () => props.triggerLabel)),
-                inline ? panel() : h(parts.portal, inPlace ? { disabled: true } : null, () => [Overlay && h(Overlay), panel()]),
-              ]
-            }
-            if (!Overlay) return render()
-            const order = state.presentation?.order ?? undefined
-            return h(OverlayLayerScope, order === undefined ? {} : { order }, render)
+            const panel = () => h(parts.content, { ...panelProps, class: props.panelClass }, {
+              default: () => [
+                parts.decoration && h(parts.decoration),
+                props.title && h(parts.title, null, () => props.title),
+                props.description && h(parts.description, null, () => props.description),
+                ready && slots['body']?.(slotState),
+              ],
+              ...(ready && slots['actions'] ? { actions: () => slots['actions']?.(slotState) } : {}),
+              ...(ready && slots['footer-leading'] ? { 'footer-leading': () => slots['footer-leading']?.(slotState) } : {}),
+            })
+            return [
+              !inline && (slots['trigger'] || props.triggerLabel) && h(slots['trigger'] ? Trigger : StyledTrigger, { asChild: true }, () =>
+                slots['trigger']?.(slotState) ?? h(UIButton, { variant: 'outline', icon: props.triggerIcon }, () => props.triggerLabel)),
+              inline ? panel() : h(parts.portal, inPlace ? { disabled: true } : null, () => [parts.overlay && h(parts.overlay), panel()]),
+            ]
           },
         })
         return current ? [
@@ -294,23 +302,23 @@ function withPanelComposition<Props>(root: Component, parts: {
   }) as unknown as AsyncPanelComponent<Props>
 }
 
-const drawerParts = { trigger: DrawerTrigger, portal: DrawerPortal, overlay: DrawerOverlay, title: DrawerTitle, description: DrawerDescription }
-
-export const UIDialog = withPanelComposition<DialogRootProps & ClosablePanel & MovablePanel>(DialogRoot, {
+export const UIDialog = /* @__PURE__ */ withPanelComposition<Omit<DialogRootProps, 'sheet'> & SwitchingPanel & ClosablePanel & MovablePanel>(DialogRoot, {
   trigger: DialogTrigger, portal: DialogPortal, overlay: DialogOverlay, content: UIDialogContent,
-  title: DialogTitle, description: DialogDescription, movable: true,
+  title: DialogTitle, description: DialogDescription, movable: true, switches: true,
 })
-export const UIAlertDialog = withPanelComposition<AlertDialogRootProps>(AlertDialogRoot, {
+export const UIAlertDialog = /* @__PURE__ */ withPanelComposition<AlertDialogRootProps>(AlertDialogRoot, {
   trigger: AlertDialogTrigger, portal: AlertDialogPortal, overlay: AlertDialogOverlay, content: UIAlertDialogContent,
   title: AlertDialogTitle, description: AlertDialogDescription,
 })
-export const UIDrawer = withPanelComposition<DrawerRootProps & ClosablePanel>(DrawerRoot, {
-  ...drawerParts, content: UIDrawerContent,
+export const UIDrawer = /* @__PURE__ */ withPanelComposition<DrawerRootProps & ClosablePanel>(DrawerRoot, {
+  trigger: DrawerTrigger, portal: DrawerPortal, overlay: DrawerOverlay, content: UIDrawerContent,
+  title: DrawerTitle, description: DrawerDescription,
 })
-export const UISheet = withPanelComposition<DrawerRootProps & ClosablePanel & { size?: 'sm' | 'md' | 'lg'; block?: boolean }>(DrawerRoot, {
-  ...drawerParts, content: UISheetContent, sheet: true,
+export const UISheet = /* @__PURE__ */ withPanelComposition<DrawerRootProps & ClosablePanel & { size?: 'sm' | 'md' | 'lg'; block?: boolean }>(DrawerRoot, {
+  trigger: DrawerTrigger, portal: DrawerPortal, overlay: DrawerOverlay, content: UISheetContent,
+  title: DrawerTitle, description: DrawerDescription, sheet: true,
 })
-export const UIPopover: AsyncPanelComponent<PopoverOptions> = withPanelComposition<PopoverOptions>(PopoverRoot, {
+export const UIPopover: AsyncPanelComponent<PopoverOptions> = /* @__PURE__ */ withPanelComposition<PopoverOptions>(PopoverRoot, {
   trigger: PopoverTrigger, portal: PopoverPortal, content: PopoverPanel, decoration: PopoverArrow,
-  title: PopoverTitle, description: PopoverDescription, positioned: true,
+  title: PopoverTitle, description: PopoverDescription, positioned: true, switches: true,
 })

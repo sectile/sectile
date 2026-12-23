@@ -619,7 +619,7 @@ test('the range inputs of a filter popover are named after the column, not after
     await settle()
     const title = Array.from(document.querySelectorAll('[data-part="title"]')).find(node => node.textContent.trim() === `Filter ${column}`)
     assert.notEqual(title, undefined, 'the panel keeps the button name as its title')
-    return title.parentElement
+    return title.closest('[role="dialog"]')
   }
   const inputNames = async column => Array.from((await panel(column)).querySelectorAll('input')).map(input => input.getAttribute('aria-label'))
   assert.deepEqual(await inputNames('Score'), ['Score minimum', 'Score maximum'])

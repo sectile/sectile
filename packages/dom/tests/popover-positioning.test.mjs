@@ -433,6 +433,19 @@ test('DOM positioning reserves layout synchronously before measuring', () => {
   window.close()
 })
 
+test('DOM positioning places a root that holds focus at once, so a new connection keeps the focus', () => {
+  const fixture = createPositionFixture()
+  const button = fixture.window.document.createElement('button')
+  fixture.root.append(button)
+  button.focus()
+  const engine = createPositionEngine({ root: fixture.root, reference: fixture.reference })
+  try {
+    engine.connect()
+    assert.equal(fixture.root.style.visibility, '')
+    assert.notEqual(fixture.root.style.left, '')
+  } finally { engine.disconnect(); fixture.close() }
+})
+
 test('DOM positioning excludes the arrow from its first floating measurement', () => {
   const fixture = createPositionFixture()
   const arrow = fixture.window.document.createElement('div')

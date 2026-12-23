@@ -2,13 +2,14 @@
 import { provideFormControlReset } from '@sectile/vue/form-boundary'
 import { HostPortal } from '@sectile/vue/host-provider'
 import { SelectRoot, type PopupOpenChangeRequestDetails, type SelectRootExpose, type SelectRootProps } from '@sectile/vue/select'
-import { computed, provide, ref, shallowRef, useId, watch, type AriaAttributes } from 'vue'
+import { computed, mergeProps, provide, ref, shallowRef, useId, watch, type AriaAttributes } from 'vue'
 import { defineComponentHandlers } from '../../component-handlers'
 import { provideClearable, type ClearableProps } from '../clear/clearable'
 import { useControlValue } from '../shared/control-model'
 import { definedProps, useInputState } from '../shared/control.attributes'
 import type { ControlSize } from '../shared/control.style'
 import { useMessages } from '../shared/opus.messages'
+import { provideOverlaySheet } from '../overlay/overlay-sheet'
 import { useSelectionOptions } from '../selection/selection-options'
 import UISelectContent from './UISelectContent.vue'
 import UISelectTrigger from './UISelectTrigger.vue'
@@ -47,13 +48,15 @@ const props = withDefaults(defineProps<Pick<SelectRootProps,
   variant?: 'outline' | 'soft'
   contentWidth?: 'fit' | 'trigger'
   portal?: boolean
+  /** Presents the options as a sheet at the bottom of a narrow screen. The app provider sets that width. */
+  sheet?: boolean | undefined
   placeholder?: string
   position?: boolean
   eligible?: (id: string) => boolean
   boundary?: 'stop' | 'wrap'
   maxScan?: number
 }>(), {
-  size: 'md', open: undefined, disabled: undefined, readonly: undefined, required: undefined, position: true, portal: true,
+  size: 'md', open: undefined, disabled: undefined, readonly: undefined, required: undefined, position: true, portal: true, sheet: undefined,
   avoidCollisions: undefined, flip: undefined, shift: undefined,
   closeOnEscape: true, closeOnInteractOutside: true, closeOnFocusLeave: true,
 })
@@ -105,6 +108,8 @@ const rootHandlers = defineComponentHandlers(SelectRoot, {
   'update:open': updateOpen, openChangeRequest: details => emit('openChangeRequest', details), afterClose: () => emit('afterClose'),
 })
 
+const overlaySheet = provideOverlaySheet({ wanted: () => props.sheet, open: () => menuOpen.value })
+
 const root = shallowRef<SelectRootExpose | null>(null)
 defineExpose<SelectRootExpose>({ requestClose: (reason) => { root.value?.requestClose(reason) } })
 
@@ -155,12 +160,13 @@ provide(selectKey, {
   <div class="opus-select">
     <SelectRoot
       ref="root"
-      v-bind="{
+      v-slot="state"
+      v-bind="mergeProps({
         ...positioning,
         ...definedProps({ disabled: options.length === 0 ? true : disabled, readonly, name, form, required: isRequired && editable }),
         ...definedProps({ label: ariaLabel ?? label, defaultValue, formOptions, typeaheadTimeoutMs }),
         ...rootHandlers,
-      }"
+      }, overlaySheet.bindings())"
       :items="values"
       :disabled-items="disabledValues"
       :text-value="textValue"
@@ -181,7 +187,7 @@ provide(selectKey, {
         </template>
       </UISelectTrigger>
       <HostPortal :disabled="!portal">
-        <UISelectContent :width="contentWidth">
+        <UISelectContent :width="contentWidth" :sheet="state.sheet">
           <template v-if="$slots['option-leading']" #option-leading="state">
             <slot name="option-leading" v-bind="state" />
           </template>

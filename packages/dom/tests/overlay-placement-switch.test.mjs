@@ -175,6 +175,41 @@ test('a backdrop and a handle register and leave while open', () => {
   } finally { popover.destroy(); window.close() }
 })
 
+test('parts that register before the surface shows leave the focus request waiting', () => {
+  const { window, document, add, trigger, root, input } = setup()
+  const backdrop = add('div'), handle = add('div', root)
+  const popover = createPopover({ root, trigger, position: false, manageVisibility: false, autoFocus: false })
+  try {
+    trigger.focus()
+    root.hidden = true
+    popover.syncPlacement(edgePlacement())
+    popover.handleEvent('open')
+    popover.syncPlacement(edgePlacement(), { backdrop, handle })
+    root.hidden = false
+    popover.refresh()
+    assertFocus(document, input)
+  } finally { popover.destroy(); window.close() }
+})
+
+test('focus on a part that goes with the sheet stays in the overlay', () => {
+  const { window, document, add, trigger, root, input } = setup()
+  const popover = createPopover({ root, trigger, position: false, defaultOpen: true })
+  const close = add('button', root)
+  try {
+    popover.syncPlacement(edgePlacement())
+    close.focus()
+    popover.syncPlacement(null)
+    assertFocus(document, close)
+    close.remove()
+    popover.syncPlacement(null)
+    assertFocus(document, input)
+    // Focus that moved on by itself is left alone.
+    trigger.focus()
+    popover.syncPlacement(null)
+    assertFocus(document, trigger)
+  } finally { popover.destroy(); window.close() }
+})
+
 test('a swipe asks to close and a refusal keeps the sheet', () => {
   const { window, trigger, root } = setup()
   const log = []
