@@ -1,7 +1,12 @@
 import { Button, createChartData, createTableData, defineStyleRecipe, styleTokens, useActionBinding, useDataSource } from '@sectile/opus'
 import type { CanvasViewportRulers, CanvasViewportView, ChartStyles, DescriptionList, Drawer, DrawerContent, Sheet, SheetContent } from '@sectile/opus'
-import '@sectile/opus/vue'
-import type { GlobalComponents } from 'vue'
+import sectileOpus from '@sectile/opus/vue'
+import '@sectile/opus/vue/components'
+import { createApp, type GlobalComponents } from 'vue'
+
+createApp({}).use(sectileOpus, { link: Button })
+// @ts-expect-error The Vue plugin only connects the router, so it needs its link component.
+createApp({}).use(sectileOpus)
 
 const rows = [{ id: 'invoice', cells: { amount: 120 } }]
 const data = createTableData({ rows, columns: [{ id: 'amount', label: 'Amount' }] })

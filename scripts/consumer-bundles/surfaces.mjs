@@ -283,6 +283,7 @@ function shouldMeasureNamed(packageName, subpath, classification) {
     'opus:./text-input',
     'opus:./theme',
     'opus:./vue',
+    'opus:./vue/components',
   ])
   return representatives.has(`${packageName}:${subpath}`)
 }

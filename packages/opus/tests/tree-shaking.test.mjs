@@ -39,6 +39,12 @@ test('a select does not carry the panel layout or the parts of the dialog, alert
   assert.deepEqual(modules.filter(path => /\/(dom|vue)\/dist\/(overlay\/)?(alert-dialog|dialog|drawer)\b|OverlayPanelSections/u.test(path)), [])
 })
 
+test('the Vue plugin connects the router without bringing a component into the bundle', async () => {
+  const { raw, modules } = await bundle('vue', 'default')
+  assert.deepEqual(modules.filter(path => /(^|\/)components\/(?!shared\/link-)/u.test(path)), [])
+  assert.ok(raw < 4_000, `the plugin is ${raw} bytes`)
+})
+
 test('a dialog still carries its own parts to sort the title and description out of its content', async () => {
   const { modules } = await bundle('overlay', 'AlertDialog')
   assert.ok(modules.some(path => /OverlayPanelSections/u.test(path)))

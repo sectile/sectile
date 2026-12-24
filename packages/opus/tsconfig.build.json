@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.json",
   "include": [],
-  "files": ["src/index.ts", "src/nuxt.ts", "src/vite.ts", "src/vue.ts", "src/styles/style-check.ts"]
+  "files": ["src/index.ts", "src/nuxt.ts", "src/vite.ts", "src/vue.ts", "src/vue-components.ts", "src/styles/style-check.ts"]
 }

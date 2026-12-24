@@ -60,7 +60,8 @@ export default defineConfig({
     cssTarget: ['chrome111', 'edge111', 'firefox114', 'safari16.4', 'ios16.4'],
     lib: {
       entry: {
-        index: 'src/build.ts', nuxt: 'src/nuxt.ts', vite: 'src/vite.ts', vue: 'src/vue.ts', 'style-check': 'src/styles/style-check.ts',
+        index: 'src/build.ts', nuxt: 'src/nuxt.ts', vite: 'src/vite.ts', vue: 'src/vue.ts', 'vue-components': 'src/vue-components.ts',
+        'style-check': 'src/styles/style-check.ts',
         // Tooling such as the documentation enumerates the public components from this registry.
         'public-registry': 'src/public-registry.ts',
         // Each family module is a public subpath; package.json lists the same files.

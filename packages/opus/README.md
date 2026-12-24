@@ -16,13 +16,14 @@ The stylesheet supports Chrome and Edge 111, Firefox 114, and Safari and iOS 16.
 - **Ready to use**: styled components on top of Sectile's accessible behavior.
 - **Design tokens**: `--opus-*` properties, `opus-*` classes, and custom themes with `defineTheme`, which derives hover, soft and selected colors from a base color and ships light, dark and system schemes.
 - **Icons**: replace the icons Opus draws, by purpose, with `AppProvider`'s `icons`.
-- **Framework integrations**: a Nuxt module, a Vite plugin, and a Vue plugin.
+- **Framework integrations**: a Nuxt module, a Vite plugin, and Vue plugins.
 - **Localization**: English by default, with a Korean locale included.
 
 ## Links in a Vue application
 
 Components with a destination, such as `UIButton`, `UIAnchor` and `UIMenuItem`, follow it through the link component of
-your router. The Nuxt module registers `NuxtLink`. In a Vue application, pass `RouterLink` to the plugin:
+your router. The Nuxt module registers `NuxtLink`. In a Vue application, with or without the Vite plugin, pass
+`RouterLink` to the Vue plugin:
 
 ```ts
 import sectileOpus from '@sectile/opus/vue'
@@ -32,9 +33,21 @@ import { RouterLink } from 'vue-router'
 createApp(App).use(router).use(sectileOpus, { link: RouterLink }).mount('#app')
 ```
 
-A destination on another site, one with `external`, and one that opens in another window are plain links. Without `link`,
-every destination is a plain link that loads the page. The plugin adds the whole library to the bundle, also with
-`components: false`.
+A destination on another site, one with `external`, and one that opens in another window are plain links. Without the
+plugin, every destination is a plain link that loads the page. The plugin adds no component to the bundle.
+
+## Global components in a Vue application
+
+An application without the Vite plugin can register every component by name, which adds the whole library to its bundle:
+
+```ts
+import sectileOpusComponents from '@sectile/opus/vue/components'
+
+app.use(sectileOpusComponents, { prefix: 'UI' })
+```
+
+`prefix` is `UI` by default. Up to 0.5, `@sectile/opus/vue` registered the components. To upgrade, change that import, and
+the module name of a `VueComponentRegistration` augmentation, to `@sectile/opus/vue/components`.
 
 ## Entry points
 
@@ -45,7 +58,7 @@ every destination is a plain link that loads the page. The plugin adds the whole
 | Data | `collection`, `hierarchical`, `reorder`, `tabular`, `chart`, `description-list`, `virtual` |
 | Navigation and overlays | `navigation`, `menu`, `overlay`, `disclosure` |
 | Layout | `dashboard`, `workspace`, `splitter`, `scroll`, `canvas` |
-| Setup | `providers`, `theme`, `locale`, `nuxt`, `vite`, `vue`, `styles.css` |
+| Setup | `providers`, `theme`, `locale`, `nuxt`, `vite`, `vue`, `vue/components`, `styles.css` |
 
 ## Learn more
 

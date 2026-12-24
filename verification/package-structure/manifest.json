@@ -7129,9 +7129,13 @@
           "role": "integrations",
           "kind": "owner"
         },
-        "src/vue.ts": {
+        "src/vue-components.ts": {
           "role": "integrations",
           "kind": "facade"
+        },
+        "src/vue.ts": {
+          "role": "integrations",
+          "kind": "owner"
         }
       }
     }

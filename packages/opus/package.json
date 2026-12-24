@@ -37,6 +37,11 @@
       "import": "./dist/vue.js",
       "default": "./dist/vue.js"
     },
+    "./vue/components": {
+      "types": "./dist/vue-components.d.ts",
+      "import": "./dist/vue-components.js",
+      "default": "./dist/vue-components.js"
+    },
     "./style-check": {
       "types": "./dist/styles/style-check.d.ts",
       "import": "./dist/style-check.js",

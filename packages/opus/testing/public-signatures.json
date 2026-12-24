@@ -183,11 +183,15 @@
       "types": "dist/vue.d.ts"
     },
     {
+      "subpath": "./vue/components",
+      "types": "dist/vue-components.d.ts"
+    },
+    {
       "subpath": "./workspace",
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "416d46bf4e7bcf1fcc26c12d5313bb66387f312b0b86f05ba55f901198856b3f",
+  "fingerprint": "7310a3e0520fd7c88e3a9490b63308264ec57ba6dc1a11fa146a0a08d98c4394",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -1502,8 +1506,12 @@
       "sha256": "c9ab2b02c618948d1c14971ce82b274bd5c045187415fe6e3e284993972333c8"
     },
     {
+      "path": "dist/vue-components.d.ts",
+      "sha256": "7ae4811b56375dedd3948563f097277a679144e7f0e0a74c5dd259e21e6e9f3d"
+    },
+    {
       "path": "dist/vue.d.ts",
-      "sha256": "4b7762ea7315de86ac956eaa15e7266053aa5308b362b8c76cf5170124c128a1"
+      "sha256": "05431d00af8d1c5ed07bf4e9c254adfb82a85005608fee989ccb2118ef63df18"
     }
   ]
 }

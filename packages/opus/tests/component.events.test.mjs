@@ -5,6 +5,7 @@ import {
   createUniformExtentIndex, defineComponentHandlers, defineFormHandlers, trackGridLayoutStrategy, useComponentEvent,
 } from '@sectile/opus'
 import sectileOpus from '@sectile/opus/vue'
+import sectileOpusComponents from '@sectile/opus/vue/components'
 import { applyMasonryMeasurements, masonryRectAt } from '@sectile/virtual/masonry-layout'
 import { createRenderer, createSSRApp, defineComponent, h, mergeProps, nextTick, shallowRef } from 'vue'
 import { renderToString } from 'vue/server-renderer'
@@ -76,7 +77,19 @@ function createRouterLink(visits) {
   })
 }
 
-test('a Vue application registers the link component of its router, also without registering components', async t => {
+test('a Vue application registers every component under its prefix', () => {
+  const app = createTestRenderer().createApp({})
+  app.use(sectileOpusComponents, { prefix: 'O' })
+  assert.equal(app.component('OButton'), Button)
+  assert.equal(app.component('UIButton'), undefined)
+})
+
+test('the plugin without a link component names the entry that registers components', () => {
+  const app = createTestRenderer().createApp({})
+  assert.throws(() => app.use(sectileOpus), /`link`.*@sectile\/opus\/vue\/components/u)
+})
+
+test('a Vue application registers the link component of its router', async t => {
   const visits = []
   const routes = {
     inside: { to: '/reports' }, route: { to: { name: 'reports' } }, replaced: { to: '/reports', replace: true },
@@ -88,10 +101,9 @@ test('a Vue application registers the link component of its router, also without
     const app = createTestRenderer().createApp({
       render: () => Object.entries(routes).map(([id, props]) => h(component, { id, ...props }, () => id)),
     })
-    app.use(sectileOpus, { components: false, link: createRouterLink(visits) })
+    app.use(sectileOpus, { link: createRouterLink(visits) })
     app.mount(root)
     t.after(() => app.unmount())
-    assert.equal(app.component('UIButton'), undefined)
     const links = {}
     const collect = node => { if (node.props.id in routes) links[node.props.id] = node.props; node.children.forEach(collect) }
     collect(root)
@@ -119,7 +131,7 @@ test('a Vue application registers the link component of its router, also without
 
 test('the registered link component renders the same links on the server', async () => {
   const app = createSSRApp({ render: () => [h(Anchor, { to: '/reports' }, () => 'A'), h(Button, { to: '/reports' }, () => 'B'), h(Anchor, { to: 'https://example.com' }, () => 'C')] })
-  app.use(sectileOpus, { components: false, link: createRouterLink([]) })
+  app.use(sectileOpus, { link: createRouterLink([]) })
   const html = await renderToString(app)
   assert.equal(html.match(/href="\/app\/reports"/g).length, 2)
   assert.match(html, /href="https:\/\/example\.com"[^>]* rel="noopener noreferrer"|rel="noopener noreferrer"[^>]* href="https:\/\/example\.com"/)

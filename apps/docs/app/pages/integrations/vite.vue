@@ -16,6 +16,7 @@ import viteTypeScriptConfig from '../../../examples/installation/tsconfig.app.js
       <InternalCodeBlock class="internal-guide__code" filename="vite.config.ts" :prepared="viteConfig" />
       <InternalCodeBlock class="internal-guide__code" filename="src/App.vue" :prepared="autoImportExample" />
       <p>플러그인이 자동 임포트와 기본 스타일을 적용합니다.</p>
+      <p><UIAnchor to="/integrations/vue#vue-router" underline="hover">Vue Router 링크 연결하기</UIAnchor></p>
       <p><UIAnchor to="/integrations/webview" underline="hover">브라우저와 WebView에서 실행하기</UIAnchor></p>
     </section>
 

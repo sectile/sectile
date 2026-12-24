@@ -324,14 +324,16 @@ async function inspectOpusInstall(root, packageManager, sectileTarballs, vueVers
     ].join('\n'))
     await run('pnpm', ['--store-dir', resolve(repoRoot, '.pnpm-store'), 'install', '--ignore-scripts', '--no-frozen-lockfile', '--config.optional=false', '--config.auto-install-peers=false'], directory)
   }
-  // The optional Nuxt and Vite peers stay absent: both runtime entries load without them.
+  // The optional Nuxt and Vite peers stay absent: every runtime entry loads without them.
   await run(process.execPath, ['--input-type=module', '-e', [
     "import assert from 'node:assert/strict';",
     "const root = await import('@sectile/opus');",
     "assert.equal(typeof root.Button, 'object');",
     "assert.equal(typeof root.createTableData, 'function');",
-    "const { default: plugin } = await import('@sectile/opus/vue');",
+    "for (const entry of ['vue', 'vue/components']) {",
+    "const { default: plugin } = await import('@sectile/opus/' + entry);",
     "assert.equal(typeof plugin.install, 'function');",
+    '}',
   ].join(' ')], directory)
   const installation = await directoryMetrics(join(directory, 'node_modules'))
   const dependencyTree = await installedDependencyTree(directory, packageManager, Object.keys(sectileTarballs))

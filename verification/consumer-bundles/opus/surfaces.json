@@ -1679,6 +1679,21 @@
       ]
     },
     {
+      "subpath": "./vue/components",
+      "classification": "named-subpath",
+      "platform": "browser",
+      "runtimeExports": [
+        "default"
+      ],
+      "typeBearing": true,
+      "optionalPeer": null,
+      "rootEquivalentExport": null,
+      "fixtureModes": [
+        "side-effect",
+        "named"
+      ]
+    },
+    {
       "subpath": "./workspace",
       "classification": "named-subpath",
       "platform": "browser",

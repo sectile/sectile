@@ -1,46 +1,23 @@
 import type { Component, Plugin } from 'vue'
 import { adaptLinkComponent } from './components/shared/link-adapter'
 import { linkComponentKey } from './components/shared/link-component'
-import * as ui from './index'
-import { defaultComponentOptions, type ComponentOptions } from './integration'
-import { componentNames, type PublicComponentName } from './public-registry'
 
-export interface SectileOpusVueOptions extends ComponentOptions {
+export interface SectileOpusVueOptions {
   /**
    * The link component of the application's router, such as `RouterLink` of vue-router. Every Opus component with a
    * destination then follows it inside the application; without one they are plain links that load the page.
    */
-  link?: Component | undefined
+  link: Component
 }
 
-/** Augment with the app's plugin options to type the registered template names. */
-export interface VueComponentRegistration {}
-
-type RegisteredPrefix = VueComponentRegistration extends { prefix: infer Prefix extends string }
-  ? Prefix
-  : typeof defaultComponentOptions.prefix
-
-type RegisteredComponents = VueComponentRegistration extends { components: false }
-  ? Record<never, never>
-  : {
-    [Name in PublicComponentName as `${RegisteredPrefix}${Name}`]: (typeof ui)[Name];
-  }
-
-declare module 'vue' {
-  interface GlobalComponents extends RegisteredComponents {}
-}
-
-const sectileOpus: Plugin<[options?: SectileOpusVueOptions]> = {
-  install(app, {
-    prefix = defaultComponentOptions.prefix,
-    components = defaultComponentOptions.components,
-    link,
-  } = {}) {
-    if (link) app.provide(linkComponentKey, adaptLinkComponent(link))
-    if (!components) return
-    for (const name of componentNames) {
-      app.component(`${prefix}${name}`, ui[name] as Component)
+/** Connects Opus to the router of a Vue application. It brings no component into the bundle. */
+const sectileOpus: Plugin<[options: SectileOpusVueOptions]> = {
+  install(app, options) {
+    // This entry registered every component before it took a link, so an application may still call it for that.
+    if (!options?.link) {
+      throw new Error('@sectile/opus/vue requires the link component of the router in `link`. To register every component, use @sectile/opus/vue/components.')
     }
+    app.provide(linkComponentKey, adaptLinkComponent(options.link))
   },
 }
 
