@@ -155,6 +155,7 @@ same height. Every week is as high as the cell ratio makes it, so taller content
 is cut off; give the days more room with `--opus-calendar-cell-ratio`. The names of the
 weekdays stay, the title follows the month at the top, and there are no page buttons. The
 list renders the months in view, one on each side and the month of the highlighted day.
+The years and months behind the title scroll in the same way, without page buttons.
 
 Printing takes the light palette whatever the page shows, lets scroll areas,
 dashboard panels and tables print all their content, and leaves out toasts, tooltips and overlay feedback. A

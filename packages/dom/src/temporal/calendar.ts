@@ -43,12 +43,12 @@ export {
   type CalendarGridAttributesOptions,
 } from './internal/date-picker-cell.js'
 export {
-  createCalendarMonthScroll,
-  type CalendarMonthScroll,
-  type CalendarMonthScrollOptions,
-  type CalendarMonthScrollRange,
-} from './internal/month-scroll.js'
-export type { CalendarMonthList, CalendarMonthSizes } from '@sectile/temporal/calendar'
+  createCalendarListScroll,
+  type CalendarListScroll,
+  type CalendarListScrollOptions,
+  type CalendarListScrollRange,
+} from './internal/list-scroll.js'
+export type { CalendarListLayout, CalendarListSizes } from '@sectile/temporal/calendar'
 export { getCalendarGridKey } from './internal/calendar-grid-input.js'
 
 export interface CalendarOptions {

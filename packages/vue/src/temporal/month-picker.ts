@@ -9,6 +9,10 @@ import { monthPickerCapability } from './capabilities/month-picker.capability.js
 import { PickerClose, PickerHandle, PickerOverlay, type PickerContentPartComponent, type PickerContentSlotProps } from './picker.js'
 import type { SheetRootSlotProps } from './picker.js'
 
+import {
+  PickerYearList, type PickerYearListComponent, type PickerYearListExpose, type PickerYearListProps, type PickerYearListSlotProps,
+} from './internal/picker-periods.js'
+
 export interface MonthPickerRootProps extends PickerPartProps, PickerPopupRootProps {
   readonly modelValue?: DateValue | null
   readonly defaultValue?: DateValue | null
@@ -44,6 +48,12 @@ export const MonthPickerCell = /* @__PURE__ */ createPickerMonthCell('cell', 'Se
 export const MonthPickerInput = /* @__PURE__ */ createPickerInput('input', 'SectileMonthPickerInput')
 export const MonthPickerPreviousYear = /* @__PURE__ */ createPickerMove('year', -1, 'SectileMonthPickerPreviousYear') as unknown as PickerRootPartComponent<'date'>
 export const MonthPickerNextYear = /* @__PURE__ */ createPickerMove('year', 1, 'SectileMonthPickerNextYear') as unknown as PickerRootPartComponent<'date'>
+
+/** The months of many years in one list that scrolls. Put it inside `MonthPickerGrid`. */
+export const MonthPickerYearList: PickerYearListComponent = PickerYearList
+export type MonthPickerYearListProps = PickerYearListProps
+export type MonthPickerYearListSlotProps = PickerYearListSlotProps
+export type MonthPickerYearListExpose = PickerYearListExpose
 
 export type { MonthPickerValue } from '@sectile/temporal/month-picker'
 export type {

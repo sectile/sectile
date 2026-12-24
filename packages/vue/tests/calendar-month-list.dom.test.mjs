@@ -19,8 +19,11 @@ Object.assign(globalThis, {
 const { createApp, createSSRApp, h, nextTick, shallowRef } = await import('vue')
 const { renderToString } = await import('@vue/server-renderer')
 const { CalendarCell, CalendarContent, CalendarGrid, CalendarMonthList, CalendarRoot } = await import('../.verification-dist/temporal/calendar.js')
+const { MonthPickerCell, MonthPickerContent, MonthPickerGrid, MonthPickerRoot, MonthPickerYearList } = await import('../.verification-dist/temporal/month-picker.js')
+const { YearPickerCell, YearPickerContent, YearPickerGrid, YearPickerRoot, YearPickerYearList } = await import('../.verification-dist/temporal/year-picker.js')
 
 const week = 40, title = 30, viewport = 300
+Object.defineProperty(window.HTMLElement.prototype, 'clientHeight', { configurable: true, get: () => viewport })
 const settle = async () => { for (let turn = 0; turn < 4; turn++) await nextTick(); await new Promise(resolve => setTimeout(resolve)) }
 const label = ({ year, month }) => `${year}-${String(month).padStart(2, '0')}`
 const day = (year, month, date) => ({ year, month, day: date })
@@ -144,4 +147,57 @@ test('server and client render the same months, and nothing remains after unmoun
     assert.equal(observers.size, count - 1)
   }
   assert.deepEqual(warnings, [])
+})
+
+async function mountPeriods(t, { root, content, grid, list, cell, rows }, props) {
+  const shown = shallowRef(), top = shallowRef(), container = document.body.appendChild(document.createElement('div'))
+  const app = createApp(() => h(root, { inline: true, ...props }, () => (content ? slot => h(content, null, slot) : slot => slot())(() => h(grid, { 'aria-label': 'Period' }, () =>
+    h(list, { ref: shown, ...(list === MonthPickerYearList ? { yearLabel: value => String(value.year), 'onUpdate:visibleYear': value => { top.value = value.year } } : {}) }, {
+      default: state => state[rows].map((values, index) => h('div', { key: index, role: 'row' }, values.map((value, column) => h(cell, { key: column, value }, () => value.month ?? value.year)))),
+    })))))
+  app.mount(container)
+  t.after(() => { app.unmount(); container.remove() })
+  await settle()
+  for (const { callback, targets } of [...observers]) {
+    callback(targets.map((target, index) => ({ target, contentRect: { height: index === 0 ? viewport : (index === 1 ? week : list === MonthPickerYearList ? title : 0) * 4096 } })))
+  }
+  await settle()
+  return { container, shown, top, scroller: container.querySelector('[data-part="year-list"]'), cells: () => [...container.querySelectorAll('[role="gridcell"]')] }
+}
+const monthParts = { root: MonthPickerRoot, content: MonthPickerContent, grid: MonthPickerGrid, list: MonthPickerYearList, cell: MonthPickerCell, rows: 'months' }
+const yearParts = { root: YearPickerRoot, content: YearPickerContent, grid: YearPickerGrid, list: YearPickerYearList, cell: YearPickerCell, rows: 'years' }
+
+test('the months of many years scroll in one list with a bounded number of cells', async t => {
+  const { container, shown, top, scroller, cells } = await mountPeriods(t, monthParts, { defaultHighlightedValue: day(2026, 5, 1) })
+  assert.equal(top.value, 2026)
+  assert.equal(scroller.scrollTop, 100 * (4 * week + title))
+  for (let step = 0; step < 30; step++) { scroller.scrollTop += 200; scroller.dispatchEvent(new window.Event('scroll')); await settle() }
+  assert.ok(top.value > 2050)
+  // Three years in view, one on each side and the highlighted one.
+  assert.ok(cells().length <= 72, `${cells().length}`)
+  assert.equal(container.querySelectorAll('[tabindex="0"]').length, 1)
+  shown.value.showYear({ year: 2026 })
+  await settle()
+  assert.equal(top.value, 2026)
+})
+
+test('the years scroll in one list, start in the middle and end at the page of a bound', async t => {
+  const { cells, scroller } = await mountPeriods(t, yearParts, { defaultHighlightedValue: day(2026, 1, 1), policies: { min: day(2020, 1, 1), max: day(2040, 1, 1) } })
+  const years = cells().map(cell => Number(cell.textContent))
+  assert.deepEqual([years[0], years.at(-1)], [2020, 2043])
+  assert.equal(new Set(years).size, years.length)
+  assert.equal(cells().filter(cell => cell.disabled).length, 3)
+  assert.equal(cells().find(cell => cell.tabIndex === 0).textContent, '2026')
+  const far = await mountPeriods(t, yearParts, { defaultHighlightedValue: day(2026, 1, 1) })
+  // The page of three rows lies in the middle of the viewport.
+  assert.equal(far.scroller.scrollTop % (3 * week), 3 * week - (viewport - 3 * week) / 2 % (3 * week))
+  assert.ok(scroller.scrollTop <= 0)
+})
+
+test('a grid in the page works without a content part around it', async t => {
+  const { container } = await mountPeriods(t, { ...monthParts, content: undefined }, { defaultHighlightedValue: day(2026, 12, 1) })
+  container.querySelector('[tabindex="0"]').focus()
+  document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }))
+  await settle()
+  assert.equal(document.activeElement.getAttribute('data-sectile-picker-month'), '2027-01')
 })

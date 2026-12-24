@@ -21,7 +21,7 @@ export const CalendarMonthDays = /* @__PURE__ */ defineComponent({
     return () => {
       const { revision, content } = props
       return [
-        h('div', { class: 'opus-calendar-month-title', 'aria-hidden': true }, display.yearMonth(props.value)),
+        h('div', { class: 'opus-calendar-list-title', 'aria-hidden': true }, display.yearMonth(props.value)),
         ...props.weeks.map((days, index) => h('div', { key: `${revision}-${index}`, role: 'row' }, days.map((value, column) => value
           ? h(props.cell, { key: column, value }, content('day', display.day(value)))
           : h('div', { key: column, role: 'gridcell' })))),

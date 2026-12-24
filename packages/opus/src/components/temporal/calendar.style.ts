@@ -41,6 +41,12 @@ export const calendarPeriodRecipe = defineRecipe({
   },
 })
 
+/** A list of periods that scrolls, by what its rows hold. */
+export const calendarListRecipe = defineRecipe({
+  slots: { root: { class: 'opus-calendar-list' } },
+  variants: { cells: attributeVariants('root', ['data-cells'], ['day', 'month', 'year']) },
+})
+
 export const timeColumnRecipe = defineRecipe({
   slots: { root: { class: 'opus-time-picker-column opus-inset-frame' } },
   variants: { part: attributeVariants('root', ['data-time-part'], ['hour', 'minute', 'second', 'millisecond', 'dayPeriod']) },

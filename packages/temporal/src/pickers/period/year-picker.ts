@@ -6,7 +6,8 @@ export type {
 } from './period.navigation.js'
 import { createDateValue, tryCreateDateValue, type DateValue } from '../../values/date.js'
 import { fail, freezeArray, ok } from '../../internal/foundation.js'
-import { createCalendarPeriodPolicies } from '../../calendar.js'
+import { createCalendarPeriodPolicies, tryCreateCalendarYearList, type CalendarYearListOptions } from '../../calendar.js'
+import { createCalendarList, type CalendarList } from '../../internal/calendar-list.js'
 import {
   applyDatePickerEvent,
   tryCreateDatePickerState,
@@ -65,6 +66,31 @@ export function tryCreateYearPickerPage(year: number, pageSize = 12): TemporalRe
     rows.push(values)
   }
   return ok(freezeArray(rows.map((values) => freezeArray(values))))
+}
+
+export interface YearPickerPageListOptions extends CalendarYearListOptions {
+  /** The year that `navigate-period` events count their pages from. Default is `around`. */
+  readonly referenceYear?: number
+}
+
+export function createYearPickerPageList(options: YearPickerPageListOptions): CalendarList<YearPickerCellValue> { return unwrap(tryCreateYearPickerPageList(options)) }
+
+/**
+ * The pages of twelve years one after another. A period is the year its page is made around, for `createYearPickerPage`,
+ * and any year of a page finds it. Pages at a bound also hold the years beyond it.
+ */
+export function tryCreateYearPickerPageList({ referenceYear, ...options }: YearPickerPageListOptions): TemporalResult<CalendarList<YearPickerCellValue>> {
+  const years = tryCreateCalendarYearList(options)
+  if (!years.ok) return years
+  const { size, around, at } = years.value, reference = referenceYear ?? at(around).year
+  if (!Number.isSafeInteger(reference)) return fail('construction', 'invalid-year-picker-year', 'Year picker year must be a safe integer.')
+  const page = ({ year }: YearPickerCellValue): number => Math.floor((year - reference + 6) / 12)
+  const first = page(at(0)), last = page(at(size - 1))
+  return ok(createCalendarList({
+    size: last - first + 1, around: page(at(around)) - first, rowsBefore: index => index * 3,
+    at: index => Object.freeze({ year: reference + (first + index) * 12 }),
+    indexOf: year => { const index = page(year); return index >= first && index <= last ? index - first : -1 },
+  }))
 }
 
 export function createYearPickerState(input: YearPickerStateInput = {}): YearPickerState {

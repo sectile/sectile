@@ -9,6 +9,8 @@ import { yearPickerCapability } from './capabilities/year-picker.capability.js'
 import { PickerClose, PickerHandle, PickerOverlay, type PickerContentPartComponent, type PickerContentSlotProps } from './picker.js'
 import type { SheetRootSlotProps } from './picker.js'
 
+import { PickerYearPages, type PickerYearPagesComponent, type PickerYearPagesExpose, type PickerYearPagesSlotProps } from './internal/picker-periods.js'
+
 export interface YearPickerRootProps extends PickerPartProps, PickerPopupRootProps {
   readonly modelValue?: DateValue | null
   readonly defaultValue?: DateValue | null
@@ -44,6 +46,11 @@ export const YearPickerCell = /* @__PURE__ */ createPickerYearCell('cell', 'Sect
 export const YearPickerInput = /* @__PURE__ */ createPickerInput('input', 'SectileYearPickerInput')
 export const YearPickerPreviousPage = /* @__PURE__ */ createPickerMove('year', -1, 'SectileYearPickerPreviousPage', 'previous-page') as unknown as PickerRootPartComponent<'date'>
 export const YearPickerNextPage = /* @__PURE__ */ createPickerMove('year', 1, 'SectileYearPickerNextPage', 'next-page') as unknown as PickerRootPartComponent<'date'>
+
+/** The years in one list that scrolls. Put it inside `YearPickerGrid`. */
+export const YearPickerYearList: PickerYearPagesComponent = PickerYearPages
+export type YearPickerYearListSlotProps = PickerYearPagesSlotProps
+export type YearPickerYearListExpose = PickerYearPagesExpose
 
 export type { YearPickerValue } from '@sectile/temporal/year-picker'
 export type {

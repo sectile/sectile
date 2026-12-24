@@ -28,6 +28,7 @@
         "createCalendarState",
         "createCalendarWeek",
         "createCalendarYear",
+        "createCalendarYearList",
         "createDatePeriodRange",
         "createDatePeriodStart",
         "findCalendarPeriodTarget",
@@ -39,6 +40,7 @@
         "tryCreateCalendarState",
         "tryCreateCalendarWeek",
         "tryCreateCalendarYear",
+        "tryCreateCalendarYearList",
         "tryCreateDatePeriodRange",
         "tryCreateDatePeriodStart"
       ],
@@ -401,9 +403,11 @@
         "MAX_YEAR_PICKER_PAGE_SIZE",
         "applyYearPickerEvent",
         "createYearPickerPage",
+        "createYearPickerPageList",
         "createYearPickerState",
         "createYearPickerValue",
         "tryCreateYearPickerPage",
+        "tryCreateYearPickerPageList",
         "tryCreateYearPickerState",
         "tryCreateYearPickerValue"
       ],

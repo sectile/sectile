@@ -83,11 +83,11 @@
       "types": "dist/pickers/period/year-range-picker.d.ts"
     }
   ],
-  "fingerprint": "67b6125549c5a1b5ae2775948538fe4d5012cdca1cbe42f2e7a009f8e0a73b01",
+  "fingerprint": "973e534af529f773d4222364895d3ff894bb603a99c360b8ff9b6d0ab44008a6",
   "files": [
     {
       "path": "dist/calendar.d.ts",
-      "sha256": "4212630f15c877656f1f62a848d777c31667e2ebd892c931a80010a207d4345b"
+      "sha256": "2e02e70ef0e339c5047a6c9bee6cf9c31e59fcb09f32edad6baf81384d0b6929"
     },
     {
       "path": "dist/error.d.ts",
@@ -134,6 +134,10 @@
       "sha256": "36708368b4366c8e31cd5c9a5dabd5378518c9576370bc10798830137433b3e0"
     },
     {
+      "path": "dist/internal/calendar-list.d.ts",
+      "sha256": "078582678cf7af3a4deb9c636f4ceda1781a3e3b3b135dce681d7fef4352adbe"
+    },
+    {
       "path": "dist/internal/field-format.d.ts",
       "sha256": "7ef6b360088a2eddab1a009a8611ed58973877b8a5a606e03aae019b2944efc1"
     },
@@ -175,7 +179,7 @@
     },
     {
       "path": "dist/pickers/period/year-picker.d.ts",
-      "sha256": "84d6888ff885e7bbda95c355869a59a057d72e251218d68ad86538f0988db934"
+      "sha256": "30164269696f1387c109c94ac088062979525d8c9dc50269d8a242b66641d8f7"
     },
     {
       "path": "dist/pickers/period/year-range-picker.d.ts",

@@ -21,7 +21,7 @@ import { useMessages } from '../shared/opus.messages'
 import UIOpeningIcon from '../shared/UIOpeningIcon.vue'
 import { describedLabel, provideCalendarDayLabel, useWeekdayName, withCalendarDayLabel } from './calendar-day'
 import type { CalendarCellDescription, CalendarCellProps, CalendarFooterSlotProps, CalendarSlots } from './calendar-slots'
-import { calendarStyles, calendarTimeRecipe } from './calendar.style'
+import { calendarListRecipe, calendarStyles, calendarTimeRecipe } from './calendar.style'
 import { CalendarMonthDays } from './calendar-month-days'
 import { vCalendarPage, type CalendarPage } from './calendar-page.motion'
 import { calendarNavigationTarget } from './calendar.navigation'
@@ -317,7 +317,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
           dayRevision++
         }
         const months = () => h(DatePickerMonthList, {
-          ref: monthList, class: 'opus-calendar-months', monthLabel: display.yearMonth,
+          ref: monthList, ...calendarListRecipe({ cells: 'day' }).root, monthLabel: display.yearMonth,
           'onUpdate:visibleMonth': (month: CalendarMonthValue) => { visibleMonth.value = month },
         }, {
           default: ({ value, weeks }: DatePickerMonthListSlotProps) => h(CalendarMonthDays, { value, weeks, cell, content: cellContent, revision: dayRevision }),

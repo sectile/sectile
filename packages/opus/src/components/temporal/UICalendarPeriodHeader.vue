@@ -6,6 +6,7 @@ import {
   YearPickerContent,
   YearPickerGrid,
   YearPickerTrigger,
+  YearPickerYearList,
   type YearPickerOpenChangeRequestHandler,
 } from '@sectile/vue/temporal/year-picker'
 import type { DateValue } from '@sectile/temporal/date-field'
@@ -13,10 +14,11 @@ import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useMessages } from '../shared/opus.messages'
 import UIOpeningIcon from '../shared/UIOpeningIcon.vue'
 import UICalendarNavigationButton from './UICalendarNavigationButton.vue'
+import UICalendarPeriodRows from './UICalendarPeriodRows.vue'
 import { vCalendarPage } from './calendar-page.motion'
 import { calendarNavigationTarget } from './calendar.navigation'
 import type { CalendarYearSlotProps } from './calendar-slots'
-import { calendarPeriodRecipe } from './calendar.style'
+import { calendarListRecipe, calendarPeriodRecipe } from './calendar.style'
 import { useTemporalDisplay } from './temporal-display'
 import { temporalMessages } from './temporal.messages'
 
@@ -27,6 +29,8 @@ const { view, choosingMonth = false, yearFirst = false, min, max, labels } = def
   week?: boolean
   /** The period stands in for days that touch, so it takes their height. */
   joined?: boolean
+  /** Lists the years in one column that scrolls instead of pages with buttons. */
+  scroll?: boolean
   disabled?: boolean
   min?: DateValue | undefined
   max?: DateValue | undefined
@@ -34,7 +38,7 @@ const { view, choosingMonth = false, yearFirst = false, min, max, labels } = def
 }>()
 
 const emit = defineEmits<{ 'select-year': [year: number] }>()
-defineSlots<{
+const slots = defineSlots<{
   default?: () => unknown
   previous?: () => unknown
   next?: () => unknown
@@ -47,13 +51,15 @@ const messages = useMessages('temporal', temporalMessages)
 const selectYearLabel = computed(() => labels?.selectYear ?? messages.value.selectYear)
 const previousYearsLabel = computed(() => labels?.previousYears ?? messages.value.previousYears)
 const nextYearsLabel = computed(() => labels?.nextYears ?? messages.value.nextYears)
-const currentYear = computed(() => ({ year: view.year, month: 1, day: 1 }))
+// The view is another object after every move, so what follows from its year reads the number alone.
+const shownYear = computed(() => view.year)
+const currentYear = computed(() => ({ year: shownYear.value, month: 1, day: 1 }))
 const yearPolicies = computed(() => ({
   ...(min ? { min: { year: min.year, month: 1, day: 1 } } : {}),
   ...(max ? { max: { year: max.year, month: 1, day: 1 } } : {}),
 }))
 const highlightedYear = ref(currentYear.value)
-const yearOpen = ref(false)
+const yearOpen = defineModel<boolean>('yearOpen', { default: false })
 const period = useTemplateRef<HTMLElement>('period')
 watch(currentYear, (year) => { highlightedYear.value = year })
 watch(() => choosingMonth, async (next) => {
@@ -109,19 +115,24 @@ function keepYearsOpen({ reason, event, cancel }: Parameters<YearPickerOpenChang
           {{ display.year(view) }} <UIOpeningIcon />
         </YearPickerTrigger>
         <YearPickerContent class="opus-calendar-period-header__years" :aria-label="selectYearLabel">
-          <header class="opus-calendar-navigation">
+          <header v-if="!scroll" class="opus-calendar-navigation">
             <UICalendarNavigationButton :direction="-1" :target="calendarNavigationTarget(state, 'year', -1, yearPolicies)"
               :label="previousYearsLabel" scope="year-picker" unit="page" @navigate="highlightedYear = $event" />
             <strong class="opus-control-text" data-opus-control-size="sm">{{ display.yearRange(state.years[0]?.[0], state.years.at(-1)?.at(-1)) }}</strong>
             <UICalendarNavigationButton :direction="1" :target="calendarNavigationTarget(state, 'year', 1, yearPolicies)"
               :label="nextYearsLabel" scope="year-picker" unit="page" @navigate="highlightedYear = $event" />
           </header>
-          <YearPickerGrid v-calendar-page="{ unit: 'years', index: state.years[0]?.[0]?.year ?? 0 }">
-            <div v-for="(years, index) in state.years" :key="index" role="row">
-              <YearPickerCell v-for="year in years" :key="year.year" v-slot="cell" :value="year" :aria-label="display.year(year)">
-                <slot name="year" v-bind="cell" :text="display.year(year)">{{ display.year(year) }}</slot>
-              </YearPickerCell>
-            </div>
+          <YearPickerGrid v-if="scroll">
+            <YearPickerYearList v-slot="{ years }" v-bind="calendarListRecipe({ cells: 'year' }).root">
+              <UICalendarPeriodRows :rows="years" :cell="YearPickerCell" :text="display.year" :label="display.year">
+                <template v-if="slots.year" #default="cell"><slot name="year" v-bind="cell" /></template>
+              </UICalendarPeriodRows>
+            </YearPickerYearList>
+          </YearPickerGrid>
+          <YearPickerGrid v-else v-calendar-page="{ unit: 'years', index: state.years[0]?.[0]?.year ?? 0 }">
+            <UICalendarPeriodRows :rows="state.years" :cell="YearPickerCell" :text="display.year" :label="display.year">
+              <template v-if="slots.year" #default="cell"><slot name="year" v-bind="cell" /></template>
+            </UICalendarPeriodRows>
           </YearPickerGrid>
         </YearPickerContent>
       </YearPickerRoot>
@@ -178,9 +189,10 @@ function keepYearsOpen({ reason, event, cancel }: Parameters<YearPickerOpenChang
 }
 
 .opus-calendar-period-header__years {
+  display: flex;
+  flex-direction: column;
   grid-column: 1 / -1;
   grid-row: 2;
-  grid-template-rows: var(--opus-calendar-cell-height) minmax(0, 1fr);
   inline-size: 100%;
   min-block-size: var(--opus-calendar-period-body);
   max-block-size: none;
@@ -197,6 +209,14 @@ function keepYearsOpen({ reason, event, cancel }: Parameters<YearPickerOpenChang
 .opus-calendar-period > :slotted([data-part="grid"]),
 .opus-calendar-period-header__years > :deep([data-part="grid"]) {
   grid-auto-rows: minmax(var(--opus-calendar-cell-height), 1fr);
+}
+
+.opus-calendar-period-header__years > .opus-calendar-navigation {
+  min-block-size: var(--opus-calendar-cell-height);
+}
+
+.opus-calendar-period-header__years > :deep([data-part="grid"]) {
+  flex: 1;
 }
 
 .opus-calendar-period > :slotted([data-part="grid"]) {

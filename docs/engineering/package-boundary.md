@@ -62,6 +62,18 @@ the last recording, for Opus also the page turn and the calendar sheet.
 | `vue:./temporal/calendar` | 15,591 → 16,469 |
 | `opus:./temporal` | 127,412 → 133,864 |
 
+The year and month choice then took the same list. Months above their weeks,
+years above their months and pages of years are one list of periods with rows,
+so Temporal owns it and how far it reaches, and DOM and Vue have one part each
+that scrolls any of them. Temporal's JavaScript ceiling moves from 152,000 to
+154,000 bytes for a measured 153,168, and its declaration ceiling from 74,000 to
+76,500 for a measured 75,580: the lists of years and of year pages with their
+options. The lists cost an application about 3.7 KB gzip in `Calendar` and in
+`DateField`, up from 2.4 KB and below the 6 KB named above. The two `DateField`
+results exceed the budget of their older recording and take the measured values:
+97,785 → 103,759 bytes gzip under esbuild and 95,372 → 101,216 under Vite. Most
+of that growth is from the earlier work named above. No dependency is added.
+
 ## December 2026 carousel swipe
 
 Core's package JavaScript ceiling moves from 473,000 to 474,000 bytes. The

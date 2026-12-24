@@ -1800,7 +1800,8 @@
         "MonthPickerPortal",
         "MonthPickerPreviousYear",
         "MonthPickerRoot",
-        "MonthPickerTrigger"
+        "MonthPickerTrigger",
+        "MonthPickerYearList"
       ],
       "typeBearing": true,
       "optionalPeer": "@sectile/temporal",
@@ -2090,7 +2091,8 @@
         "YearPickerPortal",
         "YearPickerPreviousPage",
         "YearPickerRoot",
-        "YearPickerTrigger"
+        "YearPickerTrigger",
+        "YearPickerYearList"
       ],
       "typeBearing": true,
       "optionalPeer": "@sectile/temporal",

@@ -841,9 +841,7 @@ export const PickerCell = /* @__PURE__ */ defineComponent({
   slots: Object as SlotsType<{ default: (props: PickerCellSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) { const root = useRoot('PickerCell'), listed = inject(monthListKey, false); const state = computed<PickerCellSlotProps>(previous => {
     const next = cellState(root.state.value, props.value, root.dayAvailable(props.value), root.referenceDate.value, root.rangeAnchor.value, root.weekStartsOn())
-    const current = listed && next.outsideMonth ? { ...next, outsideMonth: false } : next
-    // Any change of the picker reaches every cell, and one that stays the same does not render again.
-    return previous !== undefined && sameCell(previous, current) ? previous : current
+    return keepCell(previous, listed && next.outsideMonth ? { ...next, outsideMonth: false } : next)
   }); return (): VNodeChild => h(Primitive, mergeProps(attrs, {
     as: props.as, asChild: props.asChild, type: props.as === 'button' ? 'button' : undefined,
     elementRef: (node: unknown) => { if (node instanceof HTMLElement) root.registerCell(node, props.value) },
@@ -866,7 +864,7 @@ export function createPickerMonthCell(part = 'month-cell', name = 'SectilePicker
     slots: Object as SlotsType<{ default: (props: PickerMonthCellSlotProps) => VNodeChild }>,
     setup(props, { attrs, slots }) {
       const root = useRoot(name)
-      const state = computed<PickerMonthCellSlotProps>(() => ({
+      const state = computed<PickerMonthCellSlotProps>(previous => keepCell(previous, {
         value: props.value,
         selected: periodContainsEndpoint(root.state.value.value, props.value.year, props.value.month)
           || periodContainsEndpoint(root.rangeAnchor.value, props.value.year, props.value.month),
@@ -897,7 +895,7 @@ export function createPickerYearCell(part = 'year-cell', name = 'SectilePickerYe
     slots: Object as SlotsType<{ default: (props: PickerYearCellSlotProps) => VNodeChild }>,
     setup(props, { attrs, slots }) {
       const root = useRoot(name)
-      const state = computed<PickerYearCellSlotProps>(() => ({
+      const state = computed<PickerYearCellSlotProps>(previous => keepCell(previous, {
         value: props.value,
         selected: periodContainsEndpoint(root.state.value.value, props.value.year)
           || periodContainsEndpoint(root.rangeAnchor.value, props.value.year),
@@ -1153,9 +1151,11 @@ function cellState(state: PickerRootSlotProps, value: DateValue, available: bool
   selected ||= anchor !== null && compare(anchor, value) === 0
   return { value, selected, inRange, highlighted: compare(state.highlightedValue, value) === 0, current: compare(value, referenceDate) === 0, disabled: state.disabled || !available, outsideMonth: value.month !== state.view.month || value.year !== state.view.year }
 }
-function sameCell(first: PickerCellSlotProps, second: PickerCellSlotProps): boolean {
-  return first.value === second.value && first.selected === second.selected && first.inRange === second.inRange && first.highlighted === second.highlighted
-    && first.current === second.current && first.disabled === second.disabled && first.outsideMonth === second.outsideMonth
+/** Any change of a picker reaches every cell, and one whose state stays the same does not render again. */
+function keepCell<Cell extends object>(previous: Cell | undefined, next: Cell): Cell {
+  if (previous === undefined) return next
+  for (const key in next) if (previous[key] !== next[key]) return next
+  return previous
 }
 /** A cell of a week grid: a single value selects the days of its week; a range covers whole weeks and its end weeks are the selected ones. */
 function weekCellState(state: PickerRootSlotProps, value: DateValue, available: boolean, referenceDate: DateValue, anchor: DateValue | null, weekStartsOn: 1 | 2 | 3 | 4 | 5 | 6 | 7): PickerCellSlotProps {

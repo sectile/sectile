@@ -12,7 +12,7 @@ after(async () => {
 class SizeObserver {
   constructor(callback) { this.callback = callback }
   observe(target) {
-    const list = target.closest?.('[data-part="month-list"]')
+    const list = target.closest?.('[data-part="month-list"], [data-part="year-list"]')
     if (!list) return
     const height = target === list ? 300 : 4096 * (target === target.parentElement.children[0] ? 40 : 30)
     queueMicrotask(() => { if (!this.stopped) this.callback([{ target, contentRect: { height, width: 300 } }]) })
@@ -21,6 +21,7 @@ class SizeObserver {
   disconnect() { this.stopped = true }
 }
 window.ResizeObserver = SizeObserver
+Object.defineProperty(window.HTMLElement.prototype, 'clientHeight', { configurable: true, get: () => 300 })
 Object.assign(globalThis, {
   window, document: window.document, Node: window.Node, Element: window.Element, HTMLElement: window.HTMLElement,
   HTMLInputElement: window.HTMLInputElement, SVGElement: window.SVGElement, Event: window.Event, KeyboardEvent: window.KeyboardEvent,
@@ -110,4 +111,80 @@ test('a range its owner changes shows the end that moved, and a picked one stays
   await settle()
   assert.deepEqual(value.value, { start: date(2027, 6, 2), end: date(2027, 6, 9) })
   assert.equal(title(container), shown)
+})
+
+test('the years and months behind the title scroll without buttons and lead to the chosen month', async t => {
+  const { container } = await mount(t, Calendar, { max: date(2030, 5, 20) })
+  all(container, '[data-part="year-view-trigger"]')[0].click()
+  await settle()
+  assert.equal(all(container, '[data-part^="previous-"], [data-part^="next-"]').length, 0)
+  const years = all(container, '.opus-calendar-list[data-cells="year"] [data-part="cell"]')
+  assert.ok(years.length >= 24 && years.length <= 72, `${years.length}`)
+  assert.equal(years.find(cell => cell.tabIndex === 0).textContent, '2026')
+  assert.ok(years.find(cell => cell.textContent === '2031').disabled)
+  years.find(cell => cell.textContent === '2028').click()
+  await settle()
+  const list = container.querySelector('[data-scope="month-picker"][data-part="year-list"]')
+  const shown = () => all(list, '[data-part="year"]').map(year => year.getAttribute('aria-label'))
+  assert.ok(shown().includes('2028') && shown().length <= 5, shown().join())
+  const trigger = container.querySelector('.opus-calendar-period-header__year')
+  assert.equal(trigger.textContent.trim(), '2028')
+  list.scrollTop += 200
+  list.dispatchEvent(new window.Event('scroll'))
+  await settle()
+  assert.equal(trigger.textContent.trim(), '2029')
+  assert.ok(labelled(container, 'June 2030').disabled)
+  labelled(container, 'March 2029').click()
+  await settle()
+  assert.equal(title(container), 'March 2029')
+})
+
+test('an arrow key goes from the last months of a year to the next one', async t => {
+  const { container } = await mount(t, Calendar)
+  all(container, '[data-part="year-view-trigger"]')[0].click()
+  await settle()
+  all(container, '.opus-calendar-list[data-cells="year"] [data-part="cell"]').find(cell => cell.tabIndex === 0).click()
+  await settle()
+  assert.equal(document.activeElement.getAttribute('aria-label'), 'December 2026')
+  document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }))
+  await settle()
+  assert.equal(document.activeElement.getAttribute('aria-label'), 'January 2027')
+})
+
+test('the year being read is the one the choice of a year starts from', async t => {
+  const { container } = await mount(t, Calendar)
+  all(container, '[data-part="year-view-trigger"]')[0].click()
+  await settle()
+  const cells = () => all(container, '.opus-calendar-list[data-cells="year"] [data-part="cell"]')
+  cells().find(cell => cell.textContent === '2026').click()
+  await settle()
+  const list = container.querySelector('[data-scope="month-picker"][data-part="year-list"]')
+  const trigger = container.querySelector('.opus-calendar-period-header__year')
+  list.scrollTop += 3 * 200
+  list.dispatchEvent(new window.Event('scroll'))
+  await settle()
+  const read = trigger.textContent.trim()
+  assert.notEqual(read, '2026')
+  trigger.click()
+  await settle()
+  assert.equal(cells().find(cell => cell.tabIndex === 0).textContent, read)
+  // The year is chosen already, so the picker has no change to report.
+  cells().find(cell => cell.textContent === read).click()
+  await settle()
+  assert.equal(document.activeElement.getAttribute('aria-label'), `December ${read}`)
+})
+
+test('focus follows a key to another year of months, on a page and in a list', async t => {
+  for (const props of [{ paging: 'scroll' }, { granularity: 'week', paging: 'page' }]) {
+    const { container } = await mount(t, Calendar, props)
+    all(container, '[data-part="year-view-trigger"]')[0].click()
+    await settle()
+    all(container, '[data-scope="year-picker"][data-part="cell"]').find(cell => cell.tabIndex === 0).click()
+    await settle()
+    for (const [key, name] of [['PageDown', 'December 2027'], ['ArrowDown', 'March 2028'], ['PageUp', 'March 2027']]) {
+      document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+      await settle()
+      assert.equal(document.activeElement.getAttribute('aria-label'), name, JSON.stringify(props))
+    }
+  }
 })

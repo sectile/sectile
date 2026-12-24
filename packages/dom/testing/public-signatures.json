@@ -391,7 +391,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "5a54ca4747c532fee6eff9c5e28d945f301133a121a8008e3e910260ed125cdf",
+  "fingerprint": "72bcdc8a76c63759a754e04c3c449cba92dbd5a2b55ca644915f9a80ecef4aa8",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -843,7 +843,7 @@
     },
     {
       "path": "dist/temporal/calendar.d.ts",
-      "sha256": "0045e34b90c62167b35c69f0f3a6922a66550da9a4c51415a9389065a23ebc9a"
+      "sha256": "c7620f19885834e877c7452c4e126129d5634a7fe4c70af06ef5981da6952146"
     },
     {
       "path": "dist/temporal/date-field.d.ts",
@@ -890,8 +890,8 @@
       "sha256": "07b87ec7149a9c6ec512f44438a1769bdb7b90795970868a8fda84b195af32ab"
     },
     {
-      "path": "dist/temporal/internal/month-scroll.d.ts",
-      "sha256": "0f7f75d09e90e05dc3342d3397c933676ea3cf77217b2a7a17675744cfdd71b8"
+      "path": "dist/temporal/internal/list-scroll.d.ts",
+      "sha256": "537a39eb1aa8b6e9f3789db2f22fee97ae66c40418d8ac8cd56dc36e4e970f1f"
     },
     {
       "path": "dist/temporal/internal/picker-popup.d.ts",

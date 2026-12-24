@@ -78,7 +78,8 @@ export function useInlinePicker(family: PickerSurfaceFamily): PickerSurface {
       if (connection.value !== undefined) family.retire(connection.value)
       release()
       const next = family.connect({
-        ...(content === undefined || grid === undefined ? {} : { root: content, grid }),
+        // A grid without a content part is a surface of its own, inside whatever its owner drew around it.
+        ...(grid === undefined ? {} : { root: content ?? grid, grid }),
         onUpdate: () => {
           if (connection.value === undefined) return
           family.publish(connection.value)
