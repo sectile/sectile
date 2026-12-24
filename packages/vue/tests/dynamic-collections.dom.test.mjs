@@ -1003,6 +1003,47 @@ test('ISSUE-127: Vue toolbar keeps controlled null semantic state while DOM owns
   unmount(app, host)
 })
 
+test('Vue toolbar runs a focused item before anything is highlighted', async () => {
+  const value = ref(null), clicked = [], invoked = [], ids = ['menu', 'bold', 'link']
+  const { app, host } = mount(() => h(ToolbarRoot, {
+    items: ids, modelValue: value.value, 'onUpdate:modelValue': (next) => { value.value = next }, onInvoke: id => invoked.push(id),
+  }, {
+    default: () => [
+      h(MenuButtonRoot, { items: [{ id: 'a', parentID: null }], position: false }, () => [
+        h(ToolbarItem, { value: 'menu', asChild: true }, () => h(MenuButtonTrigger, null, () => 'Menu')),
+        h(MenuButtonSurface, null, () => h(MenuButtonList, null, () => h(MenuItem, { value: 'a' }, () => 'a'))),
+      ]),
+      h(ToolbarItem, { value: 'bold', onClick: () => clicked.push('bold') }, () => 'Bold'),
+      h(ToolbarItem, { value: 'link', as: 'a', href: '#target', onClick: () => clicked.push('link') }, () => 'Link'),
+    ],
+  }))
+  const item = id => host.querySelector(`[data-sectile-toolbar-id="${id}"]`)
+  const press = async (key) => {
+    document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); await settle()
+  }
+  await settle()
+  item('bold').focus(); await press('Enter')
+  assert.deepEqual([clicked, invoked, value.value], [['bold'], ['bold'], 'bold'])
+  await press('ArrowRight')
+  assert.equal(document.activeElement.dataset.sectileToolbarId, 'link')
+  await press('Enter')
+  assert.deepEqual([clicked, invoked], [['bold', 'link'], ['bold', 'link']])
+  value.value = null; await settle()
+  item('menu').focus(); await press('Enter')
+  assert.equal(item('menu').getAttribute('aria-expanded'), 'true')
+  unmount(app, host)
+})
+
+test('Vue menu item keeps the id of its owner unless it labels a submenu', async () => {
+  const items = [{ id: 'leaf', parentID: null }, { id: 'branch', parentID: null }, { id: 'child', parentID: 'branch' }]
+  const { app, host } = mount(() => h(MenuRoot, { items, label: 'Menu' }, () => ['leaf', 'branch'].map(id => h(MenuItem, { key: id, value: id, id: `own-${id}` }, () => id))))
+  await settle()
+  const id = value => host.querySelector(`[data-sectile-menu-id="${value}"]`).id
+  assert.equal(id('leaf'), 'own-leaf')
+  assert.match(id('branch'), /^sectile-menu-/)
+  unmount(app, host)
+})
+
 test('Vue pagination clamps a controlled page when total shrinks', async () => {
   const total = ref(100)
   const page = ref(10)

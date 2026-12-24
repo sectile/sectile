@@ -145,7 +145,7 @@ function tryCreateToolbarConnection<ID extends StableID>(
       : Object.freeze({ type: 'invoke-control', id: command.id }),
   })
   if (!runtime.ok) return runtime
-  return { ok: true, value: new DOMToolbarConnection(options, domain.value, runtime.value, controlled, disabled.value) }
+  return { ok: true, value: new DOMToolbarConnection(options, domain.value, runtime.value, controlled, disabled.value, policies) }
 }
 
 export function toToolbarEvent<ID extends StableID = StableID>(
@@ -183,6 +183,7 @@ class DOMToolbarConnection<ID extends StableID> implements ToolbarConnection<ID>
     runtime: SemanticController<ToolbarState<ID>, ToolbarEvent<ID>, ToolbarEffect<ID>>,
     controlled: boolean,
     disabledItems: ReadonlySet<ID>,
+    policies: ToolbarPolicies<ID>,
   ) {
     this.#options = options
     this.#domain = domain
@@ -203,9 +204,22 @@ class DOMToolbarConnection<ID extends StableID> implements ToolbarConnection<ID>
     }
     setInteractionAttributes(options.root, options)
     this.#keydown = (event): void => {
+      // An item that is also the trigger of a menu or a dialog answers some keys itself.
+      if (event.defaultPrevented) return
       const semantic = toToolbarEvent<ID>(event, options.orientation, options.direction)
       if (semantic === null) return
       event.preventDefault()
+      // Browser focus is input: an item can hold it before anything is highlighted.
+      const focused = findDelegatedStableID(event.target, options.root, 'toolbarId') as ID | null
+      const element = focused === null ? undefined : this.#focusEntry.elementFor(focused)
+      // The click is what every item answers to, a link and the trigger of a popup included.
+      if (semantic === 'invoke' && element !== undefined) { element.click(); return }
+      if (focused !== null && focused !== this.getSnapshot().state.cursor.current) {
+        const from = tryCreateToolbarState(domain, { current: focused })
+        const moved = from.ok ? applyToolbarEvent(domain, from.value, semantic, policies) : from
+        const id = moved.ok ? moved.value.state.cursor.current : null
+        if (id !== null) { this.handleEvent({ type: 'focus', id }); return }
+      }
       this.handleEvent(semantic)
     }
     this.#click = (event): void => {

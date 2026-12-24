@@ -190,6 +190,53 @@ test('Toolbar deferred focus follows acknowledged controlled current, refusal an
   } finally { dom.restore() }
 })
 
+test('Toolbar keys act on the item that holds the focus before anything is highlighted', async () => {
+  const dom = installDOM()
+  try {
+    const { document, KeyboardEvent } = dom.window
+    for (const controlled of [false, true]) {
+      const root = document.createElement('div'), proposals = [], invoked = [], clicked = []
+      const elements = buttons(document, 3), ids = ['first', 'second', 'third']
+      root.append(...elements); document.body.append(root)
+      const toolbar = createToolbar({
+        root, items: ids, ...(controlled ? { highlightedValue: null } : {}),
+        onHighlightedValueChange(value) {
+          proposals.push(value)
+          if (controlled) queueMicrotask(() => toolbar.syncControlledValue(value))
+        },
+        onInvoke: id => invoked.push(id),
+      })
+      elements.forEach((element, index) => {
+        element.id = ids[index]; toolbar.setItemAttributes(element, ids[index])
+        element.addEventListener('click', () => clicked.push(element.id))
+      })
+      const press = async (key, prepare) => {
+        const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+        prepare?.(event); document.activeElement.dispatchEvent(event); await Promise.resolve(); await Promise.resolve()
+      }
+      try {
+        elements[0].focus()
+        assert.equal(toolbar.getSnapshot().state.cursor.current, null)
+        await press('ArrowRight')
+        assert.deepEqual([proposals, document.activeElement.id], [['second'], 'second'])
+        await press('ArrowRight')
+        assert.deepEqual([proposals, document.activeElement.id], [['second', 'third'], 'third'])
+
+        // A page can move the focus itself; the key then starts from that item.
+        elements[0].focus(); await press('Enter')
+        assert.deepEqual([invoked, clicked], [['first'], ['first']])
+        assert.equal(toolbar.getSnapshot().state.cursor.current, 'first')
+        elements[1].focus(); await press(' ')
+        assert.deepEqual([invoked, clicked], [['first', 'second'], ['first', 'second']])
+
+        // The trigger of a menu answers its keys first.
+        await press('Enter', event => event.preventDefault()); await press('ArrowRight', event => event.preventDefault())
+        assert.deepEqual([invoked.length, document.activeElement.id], [2, 'second'])
+      } finally { toolbar.disconnect(); root.remove() }
+    }
+  } finally { dom.restore() }
+})
+
 test('ISSUE-127: controlled null and unavailable fallback keep host entry separate from semantic current', () => {
   const dom = installDOM()
   try {

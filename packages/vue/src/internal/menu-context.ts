@@ -321,7 +321,7 @@ export const MenuItem = defineComponent({
           current: state.highlighted, currentAvailable, fallback: !currentAvailable && root.fallbackItem.value === props.value,
         }),
         'data-sectile-menu-id': props.value, 'data-sectile-menu-item-disabled': props.disabled ? '' : undefined,
-        id: state.branch && root.kind !== 'navigation-menu' ? root.itemID(props.value) : undefined,
+        id: state.branch && root.kind !== 'navigation-menu' ? root.itemID(props.value) : attrs['id'],
         'aria-controls': state.branch ? root.submenuControlID(props.value) : undefined,
         'data-scope': root.kind === 'navigation-menu' ? 'navigation-menu' : root.kind === 'menubar' ? 'menubar' : 'menu', 'data-part': 'item', 'data-highlighted': state.highlighted ? '' : undefined,
         'data-state': state.open ? 'open' : 'closed',

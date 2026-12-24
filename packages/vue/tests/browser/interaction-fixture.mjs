@@ -9,7 +9,9 @@ import { SelectRoot, SelectTrigger, SelectContent, SelectItem, SelectViewport } 
 import { ContextMenuRoot, ContextMenuTrigger, ContextMenuContent, ContextMenuList, ContextMenuItem } from '@sectile/vue/context-menu'
 import { HostPortal } from '@sectile/vue/host-provider'
 import { NumberField } from '@sectile/vue/number-field'
+import { SliderRoot, SliderThumb, SliderTrack } from '@sectile/vue/slider'
 import { SpinButtonRoot, SpinButtonInput } from '@sectile/vue/spin-button'
+import { ToolbarItem, ToolbarRoot } from '@sectile/vue/toolbar'
 import { edgePlacement } from '@sectile/dom/placement'
 import { createPopover } from '@sectile/dom/popover'
 import { createDialog } from '@sectile/dom/dialog'
@@ -330,6 +332,26 @@ window.sectileProbe = {
       expanded: values('[data-navigation-probe][aria-expanded="true"]'),
       highlighted: values('[data-navigation-probe][data-highlighted]'),
     }
+  },
+  // An owner that renders in its own handler, with options written inline. Browsers run microtasks between the listeners
+  // of one event, so its new options arrive while the control still waits for that event. Scripted events do not do this.
+  async rendersInHandlers() {
+    reset()
+    const turns = ref(0), items = shallowRef(['a', 'b']), ids = ['a', 'b', 'c']
+    const render = () => { turns.value++ }
+    const replaceItems = () => { items.value = ['x', 'y'] }
+    app = createApp({ render: () => h('div', { 'data-turns': turns.value }, [
+      h(ToolbarRoot, { items: [...ids], label: 'Tools', onKeydown: render }, () => ids.map(id => h(ToolbarItem, { key: id, value: id, id: `tool-${id}` }, () => id))),
+      h(SpinButtonRoot, { defaultValue: 1, min: 0, max: 99, policies: {} }, () => h(SpinButtonInput, { id: 'rendered-spin', 'aria-label': 'Amount', onInput: render })),
+      h(SliderRoot, { defaultValue: 0, min: 0, max: 100, label: 'Level', formatValue: value => `${value}%`, 'onUpdate:modelValue': render }, () =>
+        h(SliderTrack, { id: 'rendered-track', style: 'display:block;width:200px;height:20px;touch-action:none' }, () => h(SliderThumb, { id: 'rendered-thumb' }))),
+      h(MenuButtonRoot, { items: items.value.map(id => ({ id, parentID: null })), label: 'Actions' }, () => [
+        h(MenuButtonTrigger, { onKeydown: replaceItems }, () => 'Actions'),
+        h(MenuButtonContent, null, () => h(MenuButtonList, null, () => items.value.map(id => h(ContextMenuItem, { key: id, value: id, id: `action-${id}` }, () => id)))),
+      ]),
+    ]) })
+    app.mount(host)
+    await settle()
   },
   // A top-layer host paints every hosted layer in Core order while Sectile
   // keeps dismissal, refusal and focus. Stages leave pixels for the runner.

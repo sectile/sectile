@@ -201,6 +201,26 @@ async function runPlaywright(url) {
       } finally { await touchContext.close() }
     }
 
+    await page.evaluate(() => window.sectileProbe.rendersInHandlers())
+    const focusedID = id => page.waitForFunction(expected => document.activeElement?.id === expected, id, { timeout: 5_000 })
+      .catch(async () => assert.fail(`focus is on ${await page.evaluate(() => document.activeElement?.id)} instead of ${id}`))
+    await page.locator('#tool-a').focus()
+    for (const id of ['tool-b', 'tool-c']) { await page.keyboard.press('ArrowRight'); await focusedID(id) }
+    await page.locator('#rendered-spin').focus(); await page.keyboard.press('ControlOrMeta+a'); await page.keyboard.type('57')
+    assert.equal(await page.locator('#rendered-spin').inputValue(), '57', 'typed text survives the render of its own input event')
+    await page.keyboard.press('Enter')
+    assert.equal(await page.locator('#rendered-spin').getAttribute('aria-valuenow'), '57')
+    const track = await page.locator('#rendered-track').boundingBox()
+    await page.mouse.move(track.x + 20, track.y + 10); await page.mouse.down()
+    for (const x of [60, 100, 140]) await page.mouse.move(track.x + x, track.y + 10)
+    await page.mouse.up()
+    assert.equal(await page.locator('#rendered-thumb').getAttribute('aria-valuenow'), '70', 'a drag survives the renders of its own moves')
+    const actions = page.getByRole('button', { name: 'Actions' })
+    await actions.focus(); await page.keyboard.press('ArrowDown')
+    await focusedID('action-x')
+    await page.keyboard.press('Escape'); await focusedID(await actions.getAttribute('id'))
+    report.results.push({ id: 'renders-in-handlers', result: 'passed' })
+
     await page.evaluate(() => window.sectileProbe.treeSelectLabel())
     const treeInput = page.getByRole('combobox', { name: 'Tree' })
     const treeValue = page.locator('#tree-value')
