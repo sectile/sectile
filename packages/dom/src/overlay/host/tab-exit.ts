@@ -23,7 +23,11 @@ function moveOn(context: OverlayFocusContext, event: KeyboardEvent): void {
   if (from.getRootNode() !== surface.getRootNode() || tabbableBeyond(surface, from, event.shiftKey)) return
   const owned = [surface, ...layers.getDescendantElements(layerID)]
   const to = event.shiftKey ? trigger : nextFocusable(trigger, owned)
-  if (to === null) return
+  if (to === null) {
+    // The browser takes it out of the page, or keeps it where it is when it has nowhere to go.
+    reportLibraryFocusLeave(layers, layerID, { from, to, event })
+    return
+  }
   focusElement(to)
   if (surface.ownerDocument.activeElement !== to && from.ownerDocument.activeElement === from) return
   event.preventDefault()

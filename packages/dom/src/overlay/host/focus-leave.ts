@@ -1,7 +1,7 @@
 /**
  * Reports focus leaving overlays. One set of document listeners, present only while some layer closes on focus leave.
  */
-import { isLibraryFocus } from '../focus.js'
+import { isLibraryFocus, noteFocusLeave } from '../focus.js'
 import type { DOMLayerManager } from '../layer/manager.js'
 import type { CreateOverlayFocusLeave, OverlayFocusContext } from './capability.contracts.js'
 
@@ -18,8 +18,8 @@ export const createFocusLeave: CreateOverlayFocusLeave = (context) => {
 }
 
 /**
- * Asks for the layers that focus left in a move the library made itself; `movedOn` names a layer that is left even
- * though the target still counts as inside it.
+ * Asks for the layers that focus leaves in a move the browser does not report: one the library made itself, or a Tab
+ * that may have nowhere to go. `movedOn` names a layer that is left even though the target still counts as inside it.
  */
 export function reportLibraryFocusLeave(layers: DOMLayerManager, movedOn: string, move: FocusMove): void {
   const watcher = watchers.get(layers)
@@ -47,6 +47,8 @@ class FocusWatcher {
   readonly #seen = new WeakSet<Event>()
   /** A Tab that may carry the focus out of the document, where no target names the move. */
   #tab: KeyboardEvent | undefined
+  /** Layers this Tab has already asked for; the browser's own move with it does not ask again. */
+  #asked: readonly string[] = []
   #pressed = false
 
   public constructor(layers: DOMLayerManager) { this.#layers = layers }
@@ -75,36 +77,48 @@ class FocusWatcher {
     root[method]?.('keyup', this.#keyup, true)
     for (const type of ['pointerdown', 'mousedown']) root[method]?.(type, this.#press, true)
     for (const type of ['mouseup', 'click', 'pointercancel']) root[method]?.(type, this.#release, true)
-    if (after === 0) { this.#tab = undefined; this.#pressed = false }
+    if (after === 0) { this.#endTab(); this.#pressed = false }
   }
 
   readonly #keydown = (event: KeyboardEvent): void => {
     this.#pressed = false
-    this.#tab = event.key === 'Tab' ? event : undefined
+    this.#endTab()
+    if (event.key === 'Tab') this.#tab = event
   }
-  readonly #keyup = (): void => { this.#tab = undefined }
-  readonly #press = (): void => { this.#pressed = true; this.#tab = undefined }
+  readonly #keyup = (): void => { this.#endTab() }
+  readonly #press = (): void => { this.#pressed = true; this.#endTab() }
   readonly #release = (): void => { this.#pressed = false }
 
   readonly #focusout = (event: FocusEvent): void => {
     if (this.#seen.has(event)) return
     this.#seen.add(event)
-    const tab = this.#tab
-    this.#tab = undefined
+    const tab = this.#tab, asked = tab === undefined ? [] : this.#asked
+    this.#endTab()
     // Focus moved by a pointer press belongs to that press, and the library's own moves report themselves.
     if (this.#pressed || isLibraryFocus()) return
     const to = event.relatedTarget as Node | null
     // Without a target and a Tab, the window blurred or the focused element went away.
     if (to === null && (tab === undefined || tab.defaultPrevented)) return
-    this.report({ from: (event.composedPath?.()[0] ?? event.target) as Node, to, event: tab ?? event })
+    const left = this.#left({ from: (event.composedPath?.()[0] ?? event.target) as Node, to }).filter((id) => !asked.includes(id))
+    if (left.length === 0) return
+    noteFocusLeave(event)
+    this.#layers.leaveFocus(left, tab ?? event)
   }
 
-  public report(move: FocusMove, movedOn?: string): void {
+  public report(move: FocusMove, movedOn: string): void {
+    const left = this.#left(move, movedOn)
+    this.#asked = left
+    if (left.length !== 0) this.#layers.leaveFocus(left, move.event)
+  }
+
+  #endTab(): void { this.#tab = undefined; this.#asked = [] }
+
+  #left(move: Pick<FocusMove, 'from' | 'to'>, movedOn?: string): string[] {
     const left: string[] = []
     for (const entry of this.#entries) {
       if (entry.layerID === movedOn || (this.#holds(entry, move.from) && (move.to === null || !this.#holds(entry, move.to)))) left.push(entry.layerID)
     }
-    if (left.length !== 0) this.#layers.leaveFocus(left, move.event)
+    return left
   }
 
   /** The surface, its opener and reference, excluded elements and every layer opened from it. */

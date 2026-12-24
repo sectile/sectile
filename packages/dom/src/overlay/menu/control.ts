@@ -375,8 +375,9 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
       if (!this.getActive() || options.disabled === true || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
       this.#pointerOpenFocus = undefined
       const context = options.triggerMode === 'context-menu'
-      if (!context && event.key === 'Tab' && this.#popup === undefined && this.getSnapshot().state.open) {
-        this.handleEvent('close-popup')
+      if (!context && event.key === 'Tab' && this.getSnapshot().state.open) {
+        if (this.#popup === undefined) this.handleEvent('close-popup')
+        else this.#popup.leaveFromTrigger(options.trigger!, event)
         return
       }
       const intent = readMenuOpenIntent(event, context ? 'context-menu' : 'menu-button')

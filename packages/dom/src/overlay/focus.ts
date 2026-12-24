@@ -20,6 +20,14 @@ let libraryMoves = 0
 /** True while the library itself moves the focus; such a move is not the user leaving. */
 export function isLibraryFocus(): boolean { return libraryMoves !== 0 }
 
+let leaving: WeakRef<Event> | undefined
+
+/** Names the `focusout` of a move the user makes out of an overlay. */
+export function noteFocusLeave(event: Event): void { leaving = new WeakRef(event) }
+
+/** True until that `focusout` ends: the document names no focused element yet, and the target must still receive it. */
+export function isFocusLeaving(): boolean { return (leaving?.deref()?.eventPhase ?? 0) !== 0 }
+
 /** An element that cannot say is treated as visibly focused. */
 export function focusIsVisible(element: Element): boolean {
   try { return typeof element.matches !== 'function' || element.matches(':focus-visible') } catch { return true }

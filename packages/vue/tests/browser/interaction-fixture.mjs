@@ -273,7 +273,7 @@ window.sectileProbe = {
       if (event.data === 'x') queueMicrotask(() => events.push({ type: 'rejection', trusted: event.isTrusted, prevented: event.defaultPrevented }))
     })
   },
-  async composedTrigger(kind) {
+  async composedTrigger(kind, options = {}) {
     reset()
     const open = ref(false), disabled = ref(false), moved = ref(false), errors = [], requests = []
     const [Root, Trigger, Content] = kind === 'menu'
@@ -282,7 +282,7 @@ window.sectileProbe = {
     this.moveComposed = async () => { moved.value = true; await settle() }
     this.disableComposed = async () => { disabled.value = true; await settle() }
     app = createApp({ render: () => h(Root, { ...(kind === 'menu' ? { items: [{ id: 'a', parentID: null }] } : {}),
-      label: 'Actions', position: false, autoFocus: false, open: open.value, disabled: disabled.value,
+      label: 'Actions', position: false, autoFocus: false, ...options, open: open.value, disabled: disabled.value,
       'onUpdate:open': value => { requests.push(value); open.value = value } }, { default: () => [
       h(TooltipRoot, { position: false, disabled: disabled.value }, { default: () => [
         h(Teleport, { to: document.body, disabled: !moved.value }, [h(TooltipTrigger, { asChild: true }, {

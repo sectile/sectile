@@ -340,6 +340,23 @@ async function runPlaywright(url) {
     await page.keyboard.press('Tab')
     await page.waitForFunction(() => !window.sectileProbe.composed.open)
     report.results.push({ id: 'menu-pointer-and-tab', result: 'passed' })
+    // The owner closes with `v-model` while the browser moves the focus; one Tab must still arrive.
+    for (const kind of ['menu', 'popover']) for (const from of ['trigger', 'content']) for (const target of [true, false]) {
+      // A popover can be entered from its trigger, so only the browser knows whether that Tab leaves it.
+      if (kind === 'popover' && from === 'trigger' && !target) continue
+      const scenario = [kind, from, target ? 'input' : 'page end'].join(' ')
+      await page.evaluate(([kind, target]) => window.sectileProbe.composedTrigger(kind, { closeOnFocusLeave: true }).then(() => {
+        if (target) document.querySelector('[data-composed-native]').after(Object.assign(document.createElement('input'), { id: 'after-composed' }))
+      }), [kind, target])
+      await opener.click()
+      await page.waitForFunction(() => window.sectileProbe.composed.open)
+      if (from === 'content') await page.getByRole(kind === 'menu' ? 'menu' : 'dialog').focus()
+      await page.keyboard.press('Tab')
+      await page.waitForFunction(() => !window.sectileProbe.composed.open, null, { timeout: 5_000 }).catch(() => assert.fail(scenario + ': Tab closes'))
+      if (target) assert.equal(await page.evaluate(() => document.activeElement.id), 'after-composed', scenario)
+      assert.deepEqual(await page.evaluate(() => window.sectileProbe.composed.requests), [true, false], scenario)
+      report.results.push({ id: 'overlay-tab-leaves', scenario, result: 'passed' })
+    }
 
     await page.evaluate(() => window.sectileProbe.escapeOwnership())
     const nativeDialog = page.locator('#escape-native')

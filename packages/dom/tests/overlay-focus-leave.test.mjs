@@ -149,6 +149,64 @@ test('the outermost layer that focus left is asked, and its refusal keeps the wh
   } finally { nested.destroy(); parent.destroy(); window.close() }
 })
 
+test('Tab from the trigger closes its menu even when the browser has nowhere to go', () => {
+  for (const [name, options, accept] of [['default', {}, true], ['cancelled', {}, false], ['turned off', { closeOnFocusLeave: false }, null]]) {
+    const window = new Window(), { trigger, outside, surface } = page(window)
+    const requests = []
+    const menu = createMenuButton({ root: surface, list: surface, trigger, position: false, items: [{ id: 'first', parentID: null }], ...options,
+      onOpenChangeRequest: (details) => { requests.push([details.open, details.reason, details.inputMethod]); if (accept === false && !details.open) details.cancel() } })
+    try {
+      trigger.focus()
+      menu.handleEvent({ type: 'open-popup', focus: false }); requests.length = 0
+      assert.equal(key(window, trigger, 'Tab').defaultPrevented, false, `${name}: the browser still moves the focus`)
+      assert.equal(menu.getSnapshot().state.open, accept !== true, name)
+      assert.equal(window.document.activeElement, trigger, name)
+      leave(window, trigger, outside)
+      assert.deepEqual(requests, accept === null ? [] : [[false, 'focus-leave', 'keyboard']], `${name}: one Tab asks once`)
+    } finally { menu.destroy(); window.close() }
+  }
+})
+
+test('Tab out of a surface with nothing behind its trigger closes it, and asks once', () => {
+  for (const accept of [true, false]) {
+    const window = new Window(), { document, trigger, outside, surface, last } = page(window)
+    outside.remove()
+    const requests = []
+    const popover = createPopover({ root: surface, trigger, position: false, closeOnFocusLeave: true,
+      onOpenChangeRequest: (details) => { requests.push(details.reason); if (!accept && !details.open) details.cancel() } })
+    try {
+      popover.handleEvent('open'); requests.length = 0
+      last.focus()
+      assert.equal(key(window, last, 'Tab').defaultPrevented, false)
+      assert.equal(popover.getSnapshot().state.open, !accept)
+      leave(window, last, null)
+      assert.deepEqual(requests, ['focus-leave'])
+      // The next Tab is a new request.
+      if (!accept) key(window, last, 'Tab')
+      assert.equal(requests.length, accept ? 1 : 2)
+      assert.notEqual(document.activeElement, trigger)
+    } finally { popover.destroy(); window.close() }
+  }
+})
+
+test('a controlled close in the middle of a focus move does not take the focus back', async () => {
+  const window = new Window(), { document, trigger, outside, surface } = page(window)
+  const popover = createPopover({ root: surface, trigger, position: false, autoFocus: false, closeOnFocusLeave: true, open: true })
+  try {
+    trigger.focus()
+    // While a native `focusout` runs, the document names no focused element.
+    trigger.blur()
+    // The owner answers between two listeners of that event.
+    document.addEventListener('focusout', () => { popover.syncControlledValue(false) })
+    leave(window, trigger, outside)
+    assert.equal(popover.getSnapshot().state.open, false)
+    assert.equal(document.activeElement === trigger, false)
+    popover.syncControlledValue(true)
+    popover.syncControlledValue(false)
+    assert.equal(document.activeElement === trigger, true, 'any later close returns the focus')
+  } finally { popover.destroy(); window.close() }
+})
+
 test('Tab moves on from an element outside the Tab order with nothing tabbable beyond it', () => {
   const window = new Window(), { document, trigger, outside, surface, first, last } = page(window)
   first.tabIndex = -1

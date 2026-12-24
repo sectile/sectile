@@ -11,6 +11,7 @@ import {
   type AnchoredPopupContext, type AnchoredPopupLayer, type AnchoredPopupOptions,
 } from '../host/anchored-popup.js'
 import type { PlacementSwitchable } from '../host/capability.contracts.js'
+import { reportLibraryFocusLeave } from '../host/focus-leave.js'
 
 export interface SubmenuHidingContext {
   readonly submenu: HTMLElement
@@ -104,6 +105,14 @@ export class MenuPopup extends AnchoredPopupHost {
     super(context, options)
     this.#surface = context.surface
     this.#keepsHiddenAnchor = options.whenAnchorHidden === 'keep'
+  }
+
+  /**
+   * Tab from the trigger leaves the menu, which it never enters. The key decides, because a browser that skips buttons
+   * may have nowhere to move the focus.
+   */
+  public leaveFromTrigger(trigger: HTMLElement, event: KeyboardEvent): void {
+    reportLibraryFocusLeave(this.layers, this.layerID, { from: trigger, to: trigger, event })
   }
 
   /** Hiding of one submenu with its parent item; undefined when the menu keeps hidden anchors. */

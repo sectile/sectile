@@ -1,4 +1,4 @@
-import { availableFocusTarget, restoreOutsideFocus } from '../focus.js'
+import { availableFocusTarget, isFocusLeaving, restoreOutsideFocus } from '../focus.js'
 
 import type { CreateOverlayFocusReturn } from './capability.contracts.js'
 
@@ -13,10 +13,11 @@ export const createFocusReturn: CreateOverlayFocusReturn = ({ surface, trigger, 
 
 /**
  * Tries the requested target and then the trigger, without scrolling. Focus that the user or the application already
- * moved somewhere usable stays where it is.
+ * moved somewhere usable stays where it is, and a move under way is not taken back: an owner that controls the open
+ * state closes the overlay in the middle of it.
  */
 export function returnOverlayFocus(surface: HTMLElement, target: HTMLElement | undefined, trigger: HTMLElement | undefined): void {
-  if (!movedAway(surface, trigger)) restoreOutsideFocus(surface, target, trigger)
+  if (!isFocusLeaving() && !movedAway(surface, trigger)) restoreOutsideFocus(surface, target, trigger)
 }
 
 function movedAway(surface: HTMLElement, trigger: HTMLElement | undefined): boolean {
