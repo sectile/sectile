@@ -121,6 +121,9 @@
   background: transparent;
   color: inherit;
   font: inherit;
+
+  /* The size every input has where a finger types; see field-control.css. */
+  @media (pointer: coarse) { font-size: max(16px, 1em); }
 }
 
 .opus-tags-input [data-scope="tags-input"][data-part="input"]:focus-visible {

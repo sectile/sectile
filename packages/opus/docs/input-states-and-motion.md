@@ -12,6 +12,9 @@ Input APIs, including required values and submission, are described in the
 - A button keeps its size and position while its label and progress indicator
   swap. The first data request shows in the loading region, and a button shows
   progress only for the work it started.
+- On a device whose main pointer is a finger, text in an input is at least 16px,
+  because iOS zooms the page for a smaller one and leaves it zoomed. The frame,
+  its buttons and its label keep their size.
 
 ## Input state rules
 

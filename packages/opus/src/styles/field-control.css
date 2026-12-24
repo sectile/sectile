@@ -405,3 +405,19 @@ input.opus-temporal-input:where(:not(.opus-temporal-field input, .opus-field-con
   color: var(--opus-color-text-muted);
   font-size: var(--opus-font-size-metadata);
 }
+
+/*
+ * iOS zooms the page when text below 16px takes focus and leaves it zoomed, so where a finger types, the text of an
+ * input has at least that size. An input that is its own frame takes the size of the control and any other follows
+ * what surrounds it, so a larger text stays larger. The frame keeps its height.
+ */
+@media (pointer: coarse) {
+  :is(input, textarea, select):is([data-scope][data-part], .opus-input__control, .opus-tabular-editor),
+  .opus-temporal-input + .opus-temporal-period-input__value {
+    font-size: max(16px, 1em);
+  }
+
+  :is(input, textarea).opus-field-control.opus-field-control {
+    font-size: max(16px, var(--opus-control-size-font, 1em));
+  }
+}
