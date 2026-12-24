@@ -2956,6 +2956,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'v-model': '확정된 `DateValue` 또는 `null`을 연결합니다.',
       picker: { default: 'false', description: '날짜, 월 또는 연도를 고르는 팝업을 연결합니다.', example: 'date-picker-views' },
       granularity: { default: 'day', description: '일, 월 또는 연도 단위로 편집합니다. 월은 해당 월의 1일, 연도는 1월 1일로 확정합니다.', example: 'month-picker-bounds' },
+      paging: { default: 'page', description: '선택 창의 달력에서 달을 넘기는 방식입니다. `page`는 한 달씩 버튼으로 넘기고, `scroll`은 날짜와 연도, 월을 모두 세로로 스크롤합니다. 날짜 단위로 편집할 때만 `scroll`을 쓸 수 있습니다.', example: 'date-range-field#date-range-field-scroll' },
       format: { description: '날짜 순서와 구분자를 지정합니다.', example: 'date-field-explicit-format' },
       portal: { default: 'true', description: '`false`이면 포털 대상 대신 컴포넌트가 있는 자리에 선택 팝업을 렌더링합니다.', example: 'date-picker-portal' },
       '#default': '날짜와 월, 달력의 보기 상태를 받아 선택 UI를 직접 구성합니다.',
@@ -2971,6 +2972,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     ],
     examples: [
       { id: 'date-range-field-picker', sourceFile: 'date-range-field-picker', section: 'usage-options', framed: true, title: '직접 입력에 달력 선택 연결하기', description: 'picker로 달력 버튼을 표시할지 제어합니다. 버튼을 숨겨도 입력한 범위는 유지됩니다.' },
+      { id: 'date-range-field-scroll', sourceFile: 'date-range-field-scroll', section: 'usage-options', framed: true, title: '선택 창에서 여러 달을 스크롤하며 고르기', description: '`paging`을 `scroll`로 지정하면 선택 창의 달력에서도 여러 달이 세로로 이어집니다. 화면이 좁으면 선택 창이 시트로 열리고, 달력이 시트의 남은 높이를 채웁니다.' },
       { id: 'date-range-picker-unavailable', section: 'usage-options', title: '범위 끝점으로 선택할 수 없는 날짜', description: '선택 불가 날짜를 시작일이나 종료일로 고를 수 없습니다. 그 날짜가 두 끝점 사이에 포함될 수는 있습니다.' },
       { id: 'date-range-picker-formatting', sourceFile: 'date-range-picker-formatting', framed: true, section: 'usage-options', title: '날짜 범위의 표기 변경', description: 'Provider의 date와 yearMonth 서식을 바꾸면 범위의 선택값과 달력 제목의 표기가 함께 바뀝니다.' },
       { id: 'date-range-picker-draft', sourceFile: 'date-range-picker-draft', section: 'examples-2', framed: true, title: '두 끝점을 선택해야 범위 확정', description: '첫 날짜를 고르면 시작일만 있는 초안으로 둡니다. 종료일을 선택하면 범위가 확정됩니다.' },
@@ -3007,7 +3009,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'DateRangeFieldWeekViewTrigger': 'date-range-picker-unavailable',
       'DateRangeFieldMonthViewTrigger': 'date-range-picker-unavailable',
       'DateRangeFieldYearViewTrigger': 'date-range-picker-unavailable', 'v-model': 'date-range-field-picker',
-      'picker': 'date-range-field-picker', 'granularity': 'month-range-picker-same-month',
+      'picker': 'date-range-field-picker', 'granularity': 'month-range-picker-same-month', 'paging': 'date-range-field-scroll',
       'input-layout': 'date-range-picker-formatting', 'start-label': 'date-range-field-bounds',
       'end-label': 'date-range-field-bounds', 'readonly': 'basic-example',
     },
@@ -3016,6 +3018,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'v-model': 'start와 end로 이루어진 날짜 범위를 연결합니다.',
       picker: { default: 'false', description: '범위의 두 끝을 달력에서 고를 수 있게 합니다.', example: 'date-range-field-picker' },
       granularity: { default: 'day', description: '두 끝을 일, 월 또는 연도 단위로 편집합니다.', example: 'month-range-picker-bounds' },
+      paging: { default: 'page', description: '선택 창의 달력에서 달을 넘기는 방식입니다. `page`는 한 달씩 버튼으로 넘기고, `scroll`은 날짜와 연도, 월을 모두 세로로 스크롤합니다. 날짜 단위로 편집할 때만 `scroll`을 쓸 수 있습니다.', example: 'date-range-field-scroll' },
       format: '시작일과 종료일 입력에 함께 적용할 날짜 서식입니다.',
       'input-layout': { description: '`summary`를 지정하면 확정된 범위를 요약해 표시합니다.', example: 'date-range-picker-formatting' },
       'start-label': '시작 입력의 접근성 이름입니다.',
@@ -3050,6 +3053,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     api: {
       'v-model': '날짜와 시각을 하나의 값으로 연결합니다.',
       picker: { default: 'false', description: '달력과 시간 목록을 입력에 연결합니다.', example: 'date-time-picker-combined' },
+      paging: { default: 'page', description: '선택 창의 달력에서 달을 넘기는 방식입니다. `page`는 한 달씩 버튼으로 넘기고, `scroll`은 날짜와 연도, 월을 모두 세로로 스크롤합니다.', example: 'date-range-field#date-range-field-scroll' },
       precision: '편집과 시간 목록에 사용할 시간 정밀도를 지정합니다.',
       format: { description: '입력과 시간 목록에 적용할 일시 형식입니다.', example: 'date-time-picker-combined' },
       'input-layout': { default: 'combined', description: '날짜와 시간을 한 입력에 표시하거나 분리합니다.', example: 'date-time-picker-bounds' },
@@ -3088,6 +3092,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     api: {
       'v-model': '각 끝점에 date와 time이 포함된 범위를 연결합니다.',
       picker: { default: 'false', description: '범위 달력과 시작과 종료 시간 목록을 연결합니다.', example: 'date-time-range-picker-time-first' },
+      paging: { default: 'page', description: '선택 창의 달력에서 달을 넘기는 방식입니다. `page`는 한 달씩 버튼으로 넘기고, `scroll`은 날짜와 연도, 월을 모두 세로로 스크롤합니다.', example: 'date-range-field#date-range-field-scroll' },
       precision: '편집과 시간 목록에 사용할 시간 정밀도를 지정합니다.',
       format: { description: '두 끝점의 입력과 범위 요약에 적용할 형식입니다.' },
       'input-layout': { default: 'split', description: '두 끝의 날짜와 시간을 각각 편집하거나 범위를 요약해 표시합니다.', example: 'date-time-range-picker-parts' },
