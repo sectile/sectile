@@ -246,23 +246,26 @@ test('Escape leaves the years, then the months, then the calendar', async t => {
     return event.defaultPrevented
   }
   const focused = () => document.activeElement.getAttribute('aria-label')
-  const field = await openField(t, DateField), { popup } = field
-  popup.querySelector('[data-part="year-view-trigger"]').click()
-  await settle()
-  assert.equal(focused(), '2026')
-  await press()
-  assert.equal(focused(), 'December 2026')
-  await press()
-  assert.ok(document.activeElement === popup.querySelector('[data-part="year-view-trigger"]'), focused())
-  assert.equal(popup.dataset.state, 'open')
-  await press()
-  assert.equal(popup.dataset.state, 'closed')
-  assert.ok(document.activeElement === field.container.querySelector('button[aria-haspopup]'), focused())
-  // A calendar on the page has nothing left to close, so Escape goes on to what holds it.
-  const { container } = await mount(t, Calendar)
-  container.querySelector('[data-part="year-view-trigger"]').click()
-  await settle()
-  assert.deepEqual([await press(), await press(), await press()], [true, true, false])
+  for (const paging of ['page', 'scroll']) {
+    const field = await openField(t, DateField, { paging }), { popup } = field
+    const heading = () => all(popup, '[data-part="year-view-trigger"]').at(-1)
+    heading().click()
+    await settle()
+    assert.equal(focused(), '2026', paging)
+    await press()
+    assert.equal(focused(), 'December 2026', paging)
+    await press()
+    assert.ok(document.activeElement === heading(), focused())
+    assert.equal(popup.dataset.state, 'open', paging)
+    await press()
+    assert.equal(popup.dataset.state, 'closed', paging)
+    assert.ok(document.activeElement === field.container.querySelector('button[aria-haspopup]'), focused())
+    // A calendar on the page has nothing left to close, so Escape goes on to what holds it.
+    const { container } = await mount(t, Calendar, { paging })
+    container.querySelector('[data-part="year-view-trigger"]').click()
+    await settle()
+    assert.deepEqual([await press(), await press(), await press()], [true, true, false], paging)
+  }
 })
 
 test('date-time fields commit days of two months from their list', async t => {

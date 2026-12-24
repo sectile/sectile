@@ -331,6 +331,66 @@
   }
 }
 
+/* A sheet shows the calendar or one time in the same place, over the buttons of its times. The calendar gives that place
+   its height and is only made invisible under a time, so the sheet stays as high and a list keeps its position. */
+.opus-temporal-picker__with-time[data-placement="edge"]:not([hidden]) {
+  --opus-temporal-time-areas: "view" "times";
+  --opus-temporal-time-columns: minmax(0, 1fr);
+  /* The rows keep their height, so a low sheet scrolls and the buttons never cover the calendar. */
+  --opus-temporal-time-rows: max-content;
+
+  > .opus-overlay-part-frame {
+    > .opus-temporal-picker__calendar,
+    > .opus-temporal-picker__time { grid-area: view; }
+
+    > .opus-temporal-picker__time {
+      contain: size;
+      align-self: stretch;
+      justify-items: stretch;
+
+      > button { justify-self: center; }
+    }
+
+    .opus-temporal-time-choices {
+      flex-wrap: nowrap;
+    }
+
+    .opus-time-picker-column {
+      --opus-time-picker-option-block-size: 2.75rem;
+
+      flex: 1 1 0;
+
+      > .opus-time-picker-column__viewport.opus-scroll-fade {
+        inline-size: 100%;
+        font-size: var(--opus-font-size-lg);
+      }
+    }
+  }
+
+  &[data-time-view] > .opus-overlay-part-frame > .opus-temporal-picker__calendar { visibility: hidden; }
+}
+
+.opus-temporal-picker__times {
+  display: grid;
+  grid-area: times;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--opus-space-sm);
+  border-block-start: var(--opus-frame-border-width) solid var(--opus-color-divider);
+  padding-block-start: var(--opus-space-md);
+
+  strong {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.opus-temporal-picker__time-name {
+  font-weight: 400;
+
+  [aria-pressed="false"] & { color: var(--opus-color-text-muted); }
+}
+
 .opus-temporal-time-choices {
   display: flex;
   flex-wrap: wrap;

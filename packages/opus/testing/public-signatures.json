@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "392ff3678e031be12becd329ff9e134c46184155d9da719d9020f04e8643fae9",
+  "fingerprint": "52be1fabcf34b1836cf4453a7b96be9963364480927ff1cca30a6924da7a00bf",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -975,7 +975,7 @@
     },
     {
       "path": "dist/components/shared/control.style.d.ts",
-      "sha256": "978e93c72ad2b0af41ba49c0f19fdbbcbfd2d076eb7ff6aa2c567e6b8cd678fc"
+      "sha256": "4962fd1e0a8f496beccd201910ccfcac7230ef7d3797df811075210ac831568b"
     },
     {
       "path": "dist/components/shared/icons.d.ts",
@@ -1167,7 +1167,7 @@
     },
     {
       "path": "dist/components/temporal/temporal-display.d.ts",
-      "sha256": "03b6469625f00773a548ca1617d59979ed6aa378c8f776043bcc9f385a8a1c3a"
+      "sha256": "a61254bdbacef202da6fc27fd3512cbc92cc5b76d99f5e03c086714957369078"
     },
     {
       "path": "dist/components/temporal/temporal-input-format.d.ts",
@@ -1183,11 +1183,11 @@
     },
     {
       "path": "dist/components/temporal/temporal.composition.d.ts",
-      "sha256": "5d4084440b6248a9cadc3457ba153fbb3d864fd9c3fd498855305bc16d11c9a0"
+      "sha256": "ff5de6fe4879e0a38ab2188da6b2ca5121a10bc3f1e90db2eda2de20dad493e4"
     },
     {
       "path": "dist/components/temporal/temporal.messages.d.ts",
-      "sha256": "3e793c6746586cd19c76b1d3926a1e13c85f0a77fd37d2a80f29c0c5e92fe8e7"
+      "sha256": "14e48def6af111544517be5b47a95ddb40bfa75acc5f30e65393a50193a90c22"
     },
     {
       "path": "dist/components/temporal/temporal.parts.d.ts",
@@ -1487,7 +1487,7 @@
     },
     {
       "path": "dist/styles/style-roles.d.ts",
-      "sha256": "6009d12fc0b66c63daf38dc6159b889ab6b696b9c522ccde5fa39eb0580a9fe6"
+      "sha256": "f4426899cda0015dea8d6e4f4eadfc6fd6e0b4a160930ab59f1d7dcddb670710"
     },
     {
       "path": "dist/styles/theme.runtime.d.ts",

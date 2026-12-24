@@ -34,7 +34,7 @@ export const buttonRecipe = defineRecipe({
     appearance: attributeVariants('root', ['data-variant'], ['solid', 'soft', 'outline', 'ghost']),
     tone: attributeVariants('root', ['data-tone'], ['accent', 'neutral', 'success', 'warning', 'danger']),
     shape: attributeVariants('root', ['data-opus-control-shape'], ['square']),
-    layout: attributeVariants('root', ['data-opus-button-layout'], ['navigation', 'inline', 'neutral-icon', 'field-action', 'sidebar-toggle', 'status-bar', 'surface']),
+    layout: attributeVariants('root', ['data-opus-button-layout'], ['navigation', 'inline', 'neutral-icon', 'field-action', 'sidebar-toggle', 'status-bar', 'surface', 'spread']),
     width: { block: { root: { 'data-block': 'true' } } },
     activity: { loading: { root: { 'data-loading': 'true' } } },
     interaction: { disabled: { root: { 'data-disabled': 'true' } } },

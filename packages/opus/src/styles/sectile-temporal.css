@@ -191,6 +191,7 @@
     color: var(--opus-color-text);
     font-size: var(--opus-font-size-caption);
     font-weight: 600;
+    text-align: start;
   }
 
   .opus-calendar-footer {

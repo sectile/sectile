@@ -14,7 +14,7 @@ import { formatDateTimeFieldValue, type DateTimeFieldFormat, type DateTimeRange,
 import { dateTimeCalendarPolicies, type DateTimePickerPolicies } from '@sectile/temporal/date-time-picker'
 import type { DateTimeRangePickerPolicies } from '@sectile/temporal/date-time-range-picker'
 import type { TimeFieldPrecision, TimeValue } from '@sectile/temporal/time-field'
-import { computed, defineComponent, h, mergeProps, nextTick, onBeforeUpdate, shallowRef, Transition, watch, withDirectives, type Component, type PropType } from 'vue'
+import { computed, defineComponent, h, mergeProps, onBeforeUpdate, shallowRef, watch, withDirectives, type Component, type PropType } from 'vue'
 import { controlFlag, definedProps, hasCustomControlContent, inputStateAttrs } from '../shared/control.attributes'
 import { controlSizeProp, type ControlSize } from '../shared/control.style'
 import { useMessages } from '../shared/opus.messages'
@@ -54,7 +54,8 @@ interface CalendarComposition {
   monthCell?: Component
   yearCell?: Component
   timePicker?: Component
-  timeChoices?: Component
+  /** Adds the times of a date-time field to its popup, as long as `timeChoices` is on. */
+  timePopup?: (popup: Component) => Component
   inlineTime?: 'single' | 'range'
   /** The `data-scope` of the root when it is not the one the kind implies, such as a week calendar's. */
   scope?: string
@@ -137,15 +138,6 @@ function rangeEnd(value: Value | undefined): DateValue | undefined {
   return 'date' in value.end ? value.end.date : value.end
 }
 
-async function retainTimePane(element: Element, done: () => void) {
-  element.setAttribute('inert', '')
-  await nextTick()
-  const popup = element.closest('[data-opus-overlay-positioner][data-state="closed"]:not([hidden])')
-  const exitAnimations = popup?.getAnimations?.().filter(animation => animation.effect?.getComputedTiming().endTime !== Infinity) ?? []
-  await Promise.allSettled(exitAnimations.map(animation => animation.finished))
-  done()
-}
-
 const CalendarTimeControl = /* @__PURE__ */ defineComponent({
   inheritAttrs: false,
   props: { picker: { type: [Object, Function] as PropType<Component>, required: true } },
@@ -161,11 +153,12 @@ export const calendarSheetParts = /* @__PURE__ */ overlaySheetParts(DatePickerOv
 export const UIDatePickerCell = /* @__PURE__ */ withCalendarDayLabel(DatePickerCell)
 
 export function withCalendarDefaults<Root extends Component, Extra = object>(root: Root, options: CalendarComposition): CalendarFormComponent<Root, Extra> {
-  const { kind = 'day', anchor, content = DatePickerContent, inputs = [], alternateInputs, grid = DatePickerGrid, cell = UIDatePickerCell, monthCell, yearCell, timePicker, timeChoices, inlineTime, scope: rootScope } = options
+  const { kind = 'day', anchor, content = DatePickerContent, inputs = [], alternateInputs, grid = DatePickerGrid, cell = UIDatePickerCell, monthCell, yearCell, timePicker, timePopup, inlineTime, scope: rootScope } = options
   const range = inputs.length === 2 && kind !== 'date-time'
   const periodPicker = kind === 'month' || kind === 'year'
   const dateTimePicker = kind === 'date-time' || kind === 'date-time-range'
   const PickerPopup = withAnimatedOverlayPart(content, { sheet: calendarSheetParts })
+  const TimePopup = timePopup?.(PickerPopup)
   return defineComponent({
     inheritAttrs: false,
     ...inheritFormComponentMetadata(root),
@@ -378,6 +371,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
         return h(UICalendarPeriodHeader, {
           class: 'opus-temporal-picker__calendar',
           view: state.view, choosingMonth, yearFirst: kind !== 'month', disabled: state.disabled, min, max,
+          leave: kind === 'month' ? undefined : () => state.setViewMode('month'),
           onSelectYear(year: number) {
             navigate({ year, month: state.view.month, day: 1 })
           },
@@ -483,27 +477,17 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
             startPlaceholder: startLabel, endPlaceholder: endLabel,
           })
 
-        const hasTimePanes = Boolean(timeChoices && props.timeChoices)
-        function renderTime(endpoint?: 'start' | 'end') {
-          if (!hasTimePanes || !timeChoices) return
-          const label = endpoint === 'start' ? labels.startTime : endpoint === 'end' ? labels.endTime : labels.time
-          // The picker stops producing live time choices as soon as it closes.
-          return h(Transition, { css: false, onLeave: retainTimePane }, () => state.open
-            ? h('div', calendarTimeRecipe({ endpoint: endpoint ?? 'end' }).root, [
-              h('span', { class: 'opus-field-label', 'aria-hidden': true }, label),
-              h(timeChoices, {
-                label, endpoint, format: dateTimeFormat?.time, precision: dateTimeFormat?.time.precision ?? attrs['precision'] ?? 'minute',
-                hourOnly: props.timeChoices === 'hour',
-              }),
-            ])
-            : null)
-        }
-        const popup = () => h(PickerPopup, {
-          ...calendarStyles(state, {
-            layout: hasTimePanes ? range ? 'pickerRangeTime' : 'pickerTime' : 'date', paging: scrollsMonths(state) ? 'scroll' : undefined,
-          }).surface,
+        const timed = props.timeChoices ? TimePopup : undefined
+        const surface = {
+          ...calendarStyles(state, { layout: timed ? range ? 'pickerRangeTime' : 'pickerTime' : 'date', paging: scrollsMonths(state) ? 'scroll' : undefined }).surface,
           'aria-label': groupLabel,
-        }, () => [range ? renderTime('start') : undefined, calendar(state, labels), renderTime(range ? 'end' : undefined), footer(state)])
+        }
+        const popup = () => timed
+          ? h(timed, {
+            ...surface, state, range, format: dateTimeFormat?.time, precision: dateTimeFormat?.time.precision ?? attrs['precision'] ?? 'minute',
+            hourOnly: props.timeChoices === 'hour',
+          }, { calendar: () => calendar(state, labels), footer: () => footer(state) })
+          : h(PickerPopup, surface, () => [calendar(state, labels), footer(state)])
         return [
           h(anchor, mergeProps({ size: props.size }, inputStateAttrs(state.disabled, state.readonly), elementAttributes(attrs)), () => [
             renderPickerInputs(),

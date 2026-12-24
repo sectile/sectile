@@ -129,7 +129,8 @@ async function verifyCalendarLists(browser, url) {
   const scenarios = [
     ...calendars.flatMap(family => [390, 1000].map(width => [`${family} opening at ${width}px`, page => listOpening(page, url, family, width)])),
     ...calendars.map(family => [`${family} in a sheet`, page => listInSheet(page, url, family)]),
-    ['columns of two times at 360px', page => listTimes(page, url)],
+    ...['date-time', 'date-time-range'].flatMap(family => ['page', 'scroll'].map(paging =>
+      [`the time of a ${family} in a sheet (${paging})`, page => timeInSheet(page, url, { family, paging })])),
     ['fast scrolling', page => listFling(page, url)], ['a range across months', page => listRange(page, url)], ['another shape', page => listResize(page, url)],
   ]
   await runScenarios(browser, 'calendar list', scenarios)
@@ -214,9 +215,7 @@ async function listOpening(page, url, family, width) {
 
 /** The list takes the height the sheet leaves it in every view, and nothing but the list scrolls. */
 async function listInSheet(page, url, family) {
-  // Two times with a day period need a little more width to stand beside each other.
-  const width = family === 'date-time-range' ? 390 : 360
-  await resizeTo(page, width)
+  await resizeTo(page, 360)
   await openList(page, url, family)
   await settle(page)
   await page.evaluate(() => { document.body.style.minBlockSize = '3000px' })
@@ -228,9 +227,6 @@ async function listInSheet(page, url, family) {
   const days = await shape()
   assert.equal(days.height, Math.min(608, HEIGHT * 0.85))
   assert.equal(days.inner, 0, 'the sheet itself has nothing to scroll')
-  const times = await sheetSurface(page).locator('[role="listbox"]:visible').evaluateAll(lists => lists.map((list) => { const { left, right, top, bottom } = list.getBoundingClientRect(); return [left, right, top, bottom] }))
-  assert.equal(times.length > 0, family.startsWith('date-time'))
-  assert.ok(times.every(([left, right, top, bottom]) => left >= 0 && right <= width && top >= 0 && bottom <= HEIGHT && bottom - top > 100), `columns of time in reach: ${JSON.stringify(times)}`)
   const box = await page.locator('[data-part="month-list"]').boundingBox()
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   for (const distance of [900, -5000]) {
@@ -265,17 +261,66 @@ async function listInSheet(page, url, family) {
   assert.equal(await page.locator('[data-part="content"][data-state="open"]').count(), 0)
 }
 
-/** Where the columns of two times do not fit, the sheet scrolls to them. */
-async function listTimes(page, url) {
-  await resizeTo(page, 360)
-  await openList(page, url, 'date-time-range')
-  await settle(page)
-  const columns = sheetSurface(page).locator('[role="listbox"]')
-  assert.equal(await columns.count(), 6)
-  for (const column of await columns.all()) {
-    await column.evaluate(element => element.parentElement.scrollIntoView({ block: 'nearest' }))
-    const { x, y, width, height } = await column.boundingBox()
-    assert.ok(x >= 0 && x + width <= 360 && y >= 0 && y + height <= HEIGHT && height > 100, JSON.stringify({ x, y, width, height }))
+/** A sheet shows its calendar or one time in the same height, and one step back leads from the time to where it was. */
+async function timeInSheet(page, url, { family, paging }) {
+  const surface = page.locator('[data-part="content"][data-placement="edge"]'), buttons = page.locator('.opus-temporal-picker__times button')
+  const read = () => surface.evaluate(element => {
+    const frame = element.querySelector('.opus-overlay-part-frame'), box = node => { const { left, right, top, bottom } = node.getBoundingClientRect(); return { left, right, top, bottom } }
+    return {
+      height: element.getBoundingClientRect().height, still: frame.scrollHeight - frame.clientHeight + frame.scrollTop + window.scrollY === 0 && frame.scrollWidth === frame.clientWidth,
+      calendar: element.querySelector('.opus-temporal-picker__calendar').checkVisibility({ visibilityProperty: true }), list: element.querySelector('[data-part="month-list"]')?.scrollTop,
+      frame: box(frame), columns: [...element.querySelectorAll('[role="listbox"]')].map(column => ({ ...box(column), chosen: box(column.querySelector('[aria-selected="true"]')), position: column.scrollTop })),
+    }
+  })
+  for (const width of [360, 390]) {
+    await resizeTo(page, width)
+    await openList(page, url, family, { paging })
+    await settle(page)
+    await page.evaluate(() => { document.body.style.minBlockSize = '3000px' })
+    const days = await read(), focus = await page.evaluate(() => document.activeElement.getAttribute('aria-label'))
+    assert.deepEqual([days.calendar, days.still, days.columns.length], [true, true, 0], JSON.stringify(days))
+    assert.match(focus, /August 31, 2026/)
+    const count = await buttons.count()
+    assert.equal(count, family === 'date-time' ? 1 : 2)
+    for (let index = 0; index < count; index++) {
+      await buttons.nth(index).click()
+      await settle(page)
+      const time = await read()
+      assert.deepEqual([time.height, time.calendar, time.still, time.columns.length], [days.height, false, true, 3], `${width}px: ${JSON.stringify(time)}`)
+      for (const { left, right, top, bottom, chosen } of time.columns) {
+        assert.ok(left >= time.frame.left && right <= time.frame.right && top >= time.frame.top && bottom - top > 200, `a column in reach: ${JSON.stringify(time)}`)
+        assert.ok(chosen.top >= top - 1 && chosen.bottom <= bottom + 1 && chosen.bottom - chosen.top >= 44, `the chosen time in view: ${JSON.stringify(time)}`)
+      }
+      assert.ok(await page.evaluate(() => document.activeElement === document.querySelector('.opus-temporal-picker__time [role="listbox"]')), 'focus in the first column')
+      assert.deepEqual(await buttons.evaluateAll(all => all.map(button => button.ariaPressed)), Array.from({ length: count }, (_, at) => String(at === index)))
+    }
+    // The minutes scroll, and nothing around them does.
+    const [, minutes] = (await read()).columns
+    await page.mouse.move((minutes.left + minutes.right) / 2, (minutes.top + minutes.bottom) / 2)
+    for (const distance of [300, 9000]) {
+      await page.mouse.wheel(0, distance)
+      await settle(page)
+    }
+    const scrolled = await read()
+    assert.ok(scrolled.columns[1].position > minutes.position && scrolled.still, JSON.stringify(scrolled))
+    await page.keyboard.press('Escape')
+    await settle(page)
+    const back = await read()
+    assert.deepEqual([back.height, back.calendar, back.list, back.columns.length], [days.height, true, days.list, 0], JSON.stringify(back))
+    assert.ok(await buttons.last().evaluate(button => document.activeElement === button), 'focus on the button of the time')
+    // The choice of a year and a month keeps the height too, and Escape leaves it step by step.
+    await page.locator('[data-part="year-view-trigger"]:visible').click()
+    for (const step of ['years', 'months', 'days']) {
+      await settle(page)
+      const { height, still } = await read()
+      // Lengths in container units round to 1/64 pixel.
+      assert.ok(Math.abs(height - days.height) < 0.2 && still, `${step}: ${height} and not ${days.height}`)
+      if (step !== 'days') await page.keyboard.press('Escape')
+    }
+    assert.equal(await surface.getByRole('columnheader').filter({ visible: true }).count(), 7, 'the days again')
+    await page.keyboard.press('Escape')
+    await settle(page)
+    assert.equal(await page.locator('[data-part="content"][data-state="open"]').count(), 0)
   }
 }
 

@@ -80,6 +80,11 @@ sheet leaves. `DateField` grows by 234 bytes, from 103,759 to 103,993 gzip under
 esbuild, and Temporal to 153,362 JavaScript and 75,732 declaration bytes. Both
 stay within the budgets and ceilings above, which do not move.
 
+The sheet of a date-time field then showed its calendar or one time at a time. The
+popup of these fields has its own module, which a field without a time does not
+load, so `DateField` goes from 103,993 to 103,950 bytes. Temporal and DOM do not
+change.
+
 ## December 2026 carousel swipe
 
 Core's package JavaScript ceiling moves from 473,000 to 474,000 bytes. The

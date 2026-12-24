@@ -13,9 +13,9 @@ export interface TemporalMessages {
   readonly monthRange: string
   readonly yearRange: string
   readonly dateTimeRange: string
-  /** Start input of a time range field. */
+  /** Start input of a time range field, and the button with the start time in a sheet. */
   readonly start: string
-  /** End input of a time range field. */
+  /** End input of a time range field, and the button with the end time in a sheet. */
   readonly end: string
   readonly startDate: string
   readonly endDate: string
@@ -27,6 +27,8 @@ export interface TemporalMessages {
   readonly endTime: string
   readonly startDateTime: string
   readonly endDateTime: string
+  /** Leads from the time in a sheet back to its calendar; follows the date, whose place the placeholders below take. */
+  readonly chooseDate: string
   /** Placeholder of `DateFieldValue` without a date. */
   readonly datePlaceholder: string
   /** Placeholder of `DateRangeFieldValue` without a start date. */
@@ -87,6 +89,7 @@ export const temporalMessages: TemporalMessages = {
   endTime: 'End time',
   startDateTime: 'Start date and time',
   endDateTime: 'End date and time',
+  chooseDate: 'Choose date',
   datePlaceholder: 'Select date',
   startDatePlaceholder: 'Start date',
   endDatePlaceholder: 'End date',
@@ -134,6 +137,7 @@ export const temporalMessagesKo: TemporalMessages = {
   endTime: '종료 시간',
   startDateTime: '시작 일시',
   endDateTime: '종료 일시',
+  chooseDate: '날짜 선택',
   datePlaceholder: '날짜 선택',
   startDatePlaceholder: '시작일',
   endDatePlaceholder: '종료일',

@@ -42,7 +42,6 @@ const messages = useMessages('temporal', temporalMessages)
 const period = useTemplateRef<HTMLElement>('period')
 const title = useTemplateRef<HTMLButtonElement>('title')
 const periodOpen = ref(false)
-const yearsOpen = ref(false)
 const monthHighlight = ref(highlighted)
 const yearList = useTemplateRef<MonthPickerYearListExpose>('yearList')
 // The year a list of months has scrolled to; a page shows the year of its highlight.
@@ -58,7 +57,6 @@ provideFormBoundary()
 function openPeriod() {
   monthHighlight.value = highlighted
   scrolledYear.value = undefined
-  yearsOpen.value = false
   periodOpen.value = true
 }
 
@@ -71,14 +69,10 @@ function chooseYear(year: number, month: number) {
 }
 
 function toggleYears(open: boolean, { year, month }: { year: number; month: number }) {
-  yearsOpen.value = open
   if (open) chooseYear(scrolledYear.value ?? year, month)
 }
 
-/** Escape leaves the months for the days before it closes what holds the calendar. An open list of years takes it first. */
-async function leaveMonths(event: KeyboardEvent) {
-  if (!periodOpen.value || yearsOpen.value || event.defaultPrevented) return
-  event.preventDefault()
+async function leaveMonths() {
   periodOpen.value = false
   await nextTick()
   title.value?.focus({ preventScroll: true })
@@ -96,7 +90,7 @@ const monthHandlers = defineComponentHandlers(MonthPickerRoot, {
 </script>
 
 <template>
-  <div ref="period" @keydown.esc="leaveMonths">
+  <div ref="period">
     <MonthPickerRoot
       v-if="periodOpen"
       inline
@@ -115,6 +109,7 @@ const monthHandlers = defineComponentHandlers(MonthPickerRoot, {
         :disabled="disabled"
         :min="min"
         :max="max"
+        :leave="leaveMonths"
         @select-year="year => chooseYear(year, state.view.month)"
         @update:year-open="open => toggleYears(open, state.view)"
       >

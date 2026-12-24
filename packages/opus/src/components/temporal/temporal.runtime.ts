@@ -46,6 +46,7 @@ import { useCompositeValueForm } from '../form/composite-value'
 import { useMessages } from '../shared/opus.messages'
 import { withPolicyProps, type ClearablePolicyComponent, type WithPolicyProps } from '../shared/policy-props'
 import { timeColumnRecipe } from './calendar.style'
+import { withDateTimePopup } from './date-time-popup'
 import UIScrollFade from '../scroll/UIScrollFade.vue'
 import { useScrollArea } from '../scroll/scroll-area.controller'
 import { provideTemporalEditingFormat, useTemporalEditingFormat, withTemporalEditing, withTemporalEditingFormat, withTemporalInputAppearance } from './temporal.input'
@@ -157,7 +158,7 @@ const UIDateTimeRangePickerTimeChoices: typeof DateTimeRangePickerTimeChoices = 
 export const UIDateTimeField: ClearablePolicyComponent<CalendarFormComponent<typeof DateTimePicker, SingleDateTimePickerOptions>, typeof dateTimePickerPolicyProps> = /* @__PURE__ */ withClearableModel(/* @__PURE__ */ withPolicyProps(/* @__PURE__ */ withCalendarDefaults<typeof DateTimePicker, SingleDateTimePickerOptions>(DateTimePicker, {
   kind: 'date-time', anchor: UIDateTimePickerAnchor, inputs: [UIDateTimePickerDateInput, UIDateTimePickerTimeInput],
   alternateInputs: [UIDateTimePickerDateTimeInput],
-  timeChoices: UIDateTimePickerTimeChoices,
+  timePopup: popup => withDateTimePopup(popup, UIDateTimePickerTimeChoices),
 }), dateTimePickerPolicyProps, pickerExpose), null, { expose: pickerExpose })
 const DateTimeRangePicker: typeof DateTimeRangePickerRoot = /* @__PURE__ */ withTemporalEditingFormat(/* @__PURE__ */ withPickerInputPrecision(DateTimeRangePickerRoot))
 
@@ -498,7 +499,7 @@ export const UIDateTimeRangeField: ClearablePolicyComponent<CalendarFormComponen
   inputs: [UIDateTimeRangePickerStartDateTimeInput, UIDateTimeRangePickerEndDateTimeInput],
   alternateInputs: [UIDateTimeRangePickerStartDateInput, UIDateTimeRangePickerStartTimeInput, UIDateTimeRangePickerEndDateInput, UIDateTimeRangePickerEndTimeInput],
   grid: UIDateTimeRangePickerGrid, cell: UIDateTimeRangePickerCell, monthCell: UIDateTimeRangePickerMonthCell,
-  timeChoices: UIDateTimeRangePickerTimeChoices,
+  timePopup: popup => withDateTimePopup(popup, UIDateTimeRangePickerTimeChoices),
 }), dateTimeRangePickerPolicyProps, pickerExpose), null, { message: 'range', expose: pickerExpose })
 const UIMonthPickerAnchor: typeof MonthPickerAnchor = /* @__PURE__ */ withTemporalPickerAnchor(MonthPickerAnchor)
 const MonthField = /* @__PURE__ */ withCalendarDefaults(MonthPickerRoot, {

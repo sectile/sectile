@@ -1,12 +1,12 @@
 import { formatDateFieldValue, type DateValue } from '@sectile/temporal/date-field'
 import { formatDateTimeFieldValue, formatDateTimeValue, type DateTimeValue } from '@sectile/temporal/date-time-field'
-import { formatTimeFieldValue, type TimeValue } from '@sectile/temporal/time-field'
+import { formatTimeFieldValue, type TimeFieldPrecision, type TimeValue } from '@sectile/temporal/time-field'
 import { useTemporalEditingFormatter, useTemporalFormatter } from '@sectile/vue/temporal/temporal-provider'
 import { computed, inject, type InjectionKey, type Ref } from 'vue'
 
 type Year = Pick<DateValue, 'year'>
 type YearMonth = Pick<DateValue, 'year' | 'month'>
-type DisplayPart = 'yearMonth' | 'year' | 'month' | 'day' | 'weekday' | 'date' | 'dateTime'
+type DisplayPart = 'yearMonth' | 'year' | 'month' | 'monthDay' | 'day' | 'weekday' | 'date' | 'dateTime'
 
 type CivilDateFormat = Omit<Intl.DateTimeFormatOptions, 'calendar' | 'timeZone' | 'timeZoneName'>
 export type TemporalDisplayFormats = Partial<Record<DisplayPart, CivilDateFormat>>
@@ -21,6 +21,7 @@ const defaultFormats: TemporalDisplayFormats = {
   yearMonth: { year: 'numeric', month: 'long' },
   year: { year: 'numeric' },
   month: { month: 'long' },
+  monthDay: { month: 'long', day: 'numeric', weekday: 'short' },
   weekday: { weekday: 'short' },
 } satisfies TemporalDisplayFormats
 
@@ -53,7 +54,7 @@ export function useTemporalDisplay() {
     return date
   }
 
-  function label(part: 'year' | 'yearMonth' | 'month' | 'weekday', value: Year) {
+  function label(part: 'year' | 'yearMonth' | 'month' | 'monthDay' | 'weekday', value: Year) {
     return formatters.value(part)!.format(civilDate(value))
   }
 
@@ -66,6 +67,7 @@ export function useTemporalDisplay() {
     year,
     yearMonth: (value: YearMonth) => label('yearMonth', value),
     month: (value: YearMonth) => label('month', value),
+    monthDay: (value: DateValue) => label('monthDay', value),
     day: (value: DateValue) => formatters.value('day')?.format(civilDate(value)) ?? dayNumber.value.format(value.day),
     weekday: (value: DateValue) => label('weekday', value),
     yearRange(start: Year | undefined, end: Year | undefined) {
@@ -86,8 +88,7 @@ export function useTemporalDisplay() {
       const format = editing.dateTimeFieldFormat(precision)
       return format ? formatDateTimeFieldValue(value, format) : formatDateTimeValue(value).replace('T', ' ')
     },
-    time(value: TimeValue) {
-      const precision = value.millisecond ? 'millisecond' : value.second ? 'second' : 'minute'
+    time(value: TimeValue, precision: TimeFieldPrecision = value.millisecond ? 'millisecond' : value.second ? 'second' : 'minute') {
       return formatTimeFieldValue(value, editing.timeFieldFormat(precision))
     },
   }

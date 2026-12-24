@@ -22,7 +22,7 @@ import { calendarListRecipe, calendarPeriodRecipe } from './calendar.style'
 import { useTemporalDisplay } from './temporal-display'
 import { temporalMessages } from './temporal.messages'
 
-const { view, choosingMonth = false, yearFirst = false, min, max, labels } = defineProps<{
+const { view, choosingMonth = false, yearFirst = false, min, max, leave, labels } = defineProps<{
   view: { year: number; month: number }
   choosingMonth?: boolean
   yearFirst?: boolean
@@ -34,6 +34,8 @@ const { view, choosingMonth = false, yearFirst = false, min, max, labels } = def
   disabled?: boolean
   min?: DateValue | undefined
   max?: DateValue | undefined
+  /** Shows the days again. Escape does it in the months, unless the list of years is open and takes the key first. */
+  leave?: (() => void) | undefined
   labels?: { selectYear?: string; previousYears?: string; nextYears?: string }
 }>()
 
@@ -70,12 +72,24 @@ onMounted(async () => {
   await nextTick()
   yearOpen.value = choosingMonth && yearFirst
 })
+let leaving = false
+function leaveMonths(event: KeyboardEvent) {
+  if (!leave || !choosingMonth || yearOpen.value || event.defaultPrevented) return
+  event.preventDefault()
+  leaving = true
+  leave()
+}
+
 watch([yearOpen, () => choosingMonth], async ([showYears], _, onCleanup) => {
   let cancelled = false
   onCleanup(() => { cancelled = true })
   // Sectile assigns the grid's tab stop after the newly rendered cells register.
   await nextTick()
   if (cancelled) return
+  if (leaving) {
+    leaving = false
+    return period.value?.querySelector<HTMLElement>(':scope > header > .opus-opening-trigger')?.focus({ preventScroll: true })
+  }
   const selector = showYears ? ".opus-calendar-period-header__years [data-part='grid']" : ":scope > [data-part='grid']"
   const grid = period.value?.querySelector<HTMLElement>(selector)
   const cell = grid?.querySelector<HTMLElement>("[role='gridcell'][tabindex='0']")
@@ -92,7 +106,7 @@ function keepYearsOpen({ reason, event, cancel }: Parameters<YearPickerOpenChang
 </script>
 
 <template>
-  <div ref="period" v-bind="calendarPeriodRecipe({ navigation: yearFirst ? 'yearFirst' : undefined, days: joined ? 'joined' : undefined, yearList: yearOpen ? 'open' : undefined, view: week ? 'week' : undefined }).root">
+  <div ref="period" v-bind="calendarPeriodRecipe({ navigation: yearFirst ? 'yearFirst' : undefined, days: joined ? 'joined' : undefined, yearList: yearOpen ? 'open' : undefined, view: week ? 'week' : undefined }).root" @keydown.esc="leaveMonths">
     <header class="opus-calendar-period-header opus-calendar-navigation">
       <slot name="previous" />
       <slot v-if="!choosingMonth">

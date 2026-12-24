@@ -302,6 +302,12 @@
   gap: var(--opus-space-xs);
 }
 
+/* The content reaches both ends of the button, such as a name at the start and its value at the end. */
+[data-opus-button-layout="spread"] [data-opus-style-role="button"][data-opus-style-slot="content"] {
+  inline-size: 100%;
+  justify-content: space-between;
+}
+
 [data-opus-style-role="button"][data-opus-style-slot="root"][data-opus-button-layout="surface"] {
   --opus-button-fill: var(--opus-color-surface);
   --opus-control-size-radius: var(--opus-inset-radius);

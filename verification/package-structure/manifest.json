@@ -6717,6 +6717,10 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/temporal/date-time-popup.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/temporal/temporal-display.ts": {
           "role": "components",
           "kind": "owner"

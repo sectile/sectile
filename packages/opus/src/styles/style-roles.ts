@@ -31,7 +31,7 @@ export const styleRoles = {
 } as const
 
 export type StyleRole = keyof typeof styleRoles
-export type ButtonLayout = 'navigation' | 'inline' | 'neutral-icon' | 'field-action' | 'sidebar-toggle' | 'status-bar' | 'surface'
+export type ButtonLayout = 'navigation' | 'inline' | 'neutral-icon' | 'field-action' | 'sidebar-toggle' | 'status-bar' | 'surface' | 'spread'
 export type StyleRoleSlot<Role extends StyleRole> = keyof typeof styleRoles[Role] & string
 export type StyleRoleTarget = { [Role in StyleRole]: { readonly role: Role; readonly slot: StyleRoleSlot<Role> } }[StyleRole]
 

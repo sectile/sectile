@@ -158,10 +158,19 @@ list renders the months in view, one on each side and the month of the highlight
 The years and months behind the title scroll in the same way, without page buttons.
 A date field takes `paging` for the calendar it opens. In a popover the list is as high as a
 page. In a sheet it takes the height the sheet has left, so the sheet keeps one height in
-every view and nothing else scrolls; a sheet without room for a few weeks and the columns of
-time scrolls as a whole. A field opens at the selected day and draws no month while it is closed.
-With a list, <kbd>Escape</kbd> goes back from the years to the months, from the months to
-the days, and then closes the field.
+every view and nothing else scrolls; a sheet without room for a few weeks scrolls as a whole.
+A field opens at the selected day and draws no month while it is closed.
+
+A date-time field shows the calendar and the columns of time together in a popup beside it.
+Its sheet shows one of them at a time (`date-time-popup.ts`): the calendar, over a button for
+each time with its value, or the columns of one time in the place of the calendar, under a
+title with its date. The title and the marked button lead back to the calendar, and in a range
+the other button shows the other time. The calendar gives both views their height and is made
+invisible rather than removed, so a list keeps its place. The columns are drawn only while they
+are shown. A sheet opens at its calendar.
+
+<kbd>Escape</kbd> goes back one step before it closes a field, with pages and with a list: from
+the time to the calendar, from the years to the months and from the months to the days.
 
 Printing takes the light palette whatever the page shows, lets scroll areas,
 dashboard panels and tables print all their content, and leaves out toasts, tooltips and overlay feedback. A
