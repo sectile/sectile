@@ -4,6 +4,9 @@ import {
   PickerCell, PickerMonthCell, PickerContent, PickerGrid, createPickerInput, createPickerMove, createPickerRoot, createPickerViewTrigger, type PickerRootPartComponent,
   type PickerCellSlotProps, type PickerMonthCellSlotProps, type PickerPartProps, type PickerRootSlotProps,
 } from './picker.js'
+import {
+  PickerMonthList, type PickerMonthListComponent, type PickerMonthListExpose, type PickerMonthListProps, type PickerMonthListSlotProps,
+} from './internal/picker-months.js'
 import { rangeCalendarCapability } from './capabilities/range-calendar.capability.js'
 import type { PickerContentPartComponent, RangePickerContentSlotProps, RangePickerRootSlotProps } from './picker.js'
 
@@ -32,6 +35,10 @@ export const RangeCalendarContent = PickerContent as unknown as PickerContentPar
 export const RangeCalendarGrid = PickerGrid as unknown as PickerRootPartComponent<'date-range'>
 export const RangeCalendarCell = PickerCell
 export const RangeCalendarMonthCell = PickerMonthCell
+export const RangeCalendarMonthList: PickerMonthListComponent = PickerMonthList
+export type RangeCalendarMonthListProps = PickerMonthListProps
+export type RangeCalendarMonthListSlotProps = PickerMonthListSlotProps
+export type RangeCalendarMonthListExpose = PickerMonthListExpose
 export const RangeCalendarStartInput = /* @__PURE__ */ createPickerInput('start-input', 'SectileRangeCalendarStartInput', 'hidden')
 export const RangeCalendarEndInput = /* @__PURE__ */ createPickerInput('end-input', 'SectileRangeCalendarEndInput', 'hidden')
 export const RangeCalendarPreviousWeek = /* @__PURE__ */ createPickerMove('week', -1, 'SectileRangeCalendarPreviousWeek') as unknown as PickerRootPartComponent<'date-range'>

@@ -1,7 +1,7 @@
 import {
   Fragment, computed, defineComponent, h, inject, mergeProps, onBeforeUnmount, onMounted, onUpdated,
   nextTick, provide, shallowReactive, shallowRef, ssrContextKey, watch, type AllowedComponentProps, type Component,
-  type ComponentCustomProps, type ComputedRef, type DefineSetupFnComponent, type PropType, type SlotsType, type VNodeChild,
+  type ComponentCustomProps, type ComputedRef, type DefineSetupFnComponent, type InjectionKey, type PropType, type SlotsType, type VNodeChild,
   type VNodeProps, type ShallowRef,
 } from 'vue'
 import { getCalendarCellAttributes, getCalendarGridAttributes, getCalendarGridKey, type CalendarPolicies } from '@sectile/dom/temporal/calendar'
@@ -229,12 +229,17 @@ interface Context {
   selectMonth(value: CalendarMonthValue): void
   selectYear(value: PickerYearValue): void
   dayAvailable(value: DateValue): boolean
+  /** The policies of a day, which a date-time picker's own bounds also narrow. */
+  policies(): CalendarPolicies | undefined
+  gridHasFocus(): boolean
   /** The ISO weekday a selected week starts on, or null when cells select single days. */
   weekStartsOn(): 1 | 2 | 3 | 4 | 5 | 6 | 7 | null
   periodAvailable(value: CalendarMonthValue | PickerYearValue): boolean
 }
 interface PickerTimeChoiceSource { readonly value: TimeValue | null; readonly limits: DateTimeChoiceLimits; readonly composing: boolean }
 const key = Symbol('SectileDatePickerRoot')
+/** Provided to the cells of a list of months, where every day belongs to the month it stands in. */
+export const monthListKey: InjectionKey<boolean> = Symbol('SectilePickerMonthList')
 const noPendingPickerValue = Symbol('no-pending-picker-value')
 const partProps = { as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }, asChild: { type: Boolean, default: false } }
 
@@ -456,7 +461,8 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
       /** Carries out an event of a part; its connection publishes what came of it. */
       const handle = (event: unknown): void => { if (active.value) surface.connection()?.handleEvent(event) }
       let picking = false
-      const pickingFromGrid = (): boolean => picking || elements.get('grid')?.contains(document.activeElement) === true
+      const gridHasFocus = (): boolean => elements.get('grid')?.contains(document.activeElement) === true
+      const pickingFromGrid = (): boolean => picking || gridHasFocus()
       const pick = (event: { readonly type: string; readonly value: unknown }): void => {
         picking = true
         try { handle(event) } finally { picking = false }
@@ -592,7 +598,8 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
             : periodAvailable(granularity === 'month' ? { year: highlighted.year, month: highlighted.month } : { year: highlighted.year })
         }),
         weekStartsOn: () => weekSelection ? calendarPolicies()?.weekStartsOn ?? 1 : null,
-        dayAvailable,
+        dayAvailable, policies: calendarPolicies,
+        gridHasFocus,
         periodAvailable, formatInput: (granularity, part, inputValue) => {
           const value = !isEditable(part as PickerInputPart) && controlled.value ? controlledModel() ?? null : inputValue
           return value === null ? initialInputs.value?.[part] ?? ''
@@ -832,7 +839,12 @@ export const PickerCell = /* @__PURE__ */ defineComponent({
   name: 'SectilePickerCell', inheritAttrs: false,
   props: { value: { type: Object as PropType<DateValue>, required: true }, as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'button' }, asChild: { type: Boolean, default: false } },
   slots: Object as SlotsType<{ default: (props: PickerCellSlotProps) => VNodeChild }>,
-  setup(props, { attrs, slots }) { const root = useRoot('PickerCell'); const state = computed<PickerCellSlotProps>(() => cellState(root.state.value, props.value, root.dayAvailable(props.value), root.referenceDate.value, root.rangeAnchor.value, root.weekStartsOn())); return (): VNodeChild => h(Primitive, mergeProps(attrs, {
+  setup(props, { attrs, slots }) { const root = useRoot('PickerCell'), listed = inject(monthListKey, false); const state = computed<PickerCellSlotProps>(previous => {
+    const next = cellState(root.state.value, props.value, root.dayAvailable(props.value), root.referenceDate.value, root.rangeAnchor.value, root.weekStartsOn())
+    const current = listed && next.outsideMonth ? { ...next, outsideMonth: false } : next
+    // Any change of the picker reaches every cell, and one that stays the same does not render again.
+    return previous !== undefined && sameCell(previous, current) ? previous : current
+  }); return (): VNodeChild => h(Primitive, mergeProps(attrs, {
     as: props.as, asChild: props.asChild, type: props.as === 'button' ? 'button' : undefined,
     elementRef: (node: unknown) => { if (node instanceof HTMLElement) root.registerCell(node, props.value) },
     disabled: state.value.disabled,
@@ -1016,6 +1028,9 @@ function useRoot(part: string): Context { const root = inject<Context>(key); if 
 export function usePickerTimeChoices(part: string): Pick<Context, 'kind' | 'state' | 'active' | 'readTimeChoices' | 'selectTime'> {
   return useRoot(part)
 }
+export function usePickerMonthRoot(part: string): Pick<Context, 'scope' | 'state' | 'policies' | 'gridHasFocus'> {
+  return useRoot(part)
+}
 function firstPickerInput(
   elements: ReadonlyMap<string, HTMLElement>,
   kind: PickerKind,
@@ -1137,6 +1152,10 @@ function cellState(state: PickerRootSlotProps, value: DateValue, available: bool
   }
   selected ||= anchor !== null && compare(anchor, value) === 0
   return { value, selected, inRange, highlighted: compare(state.highlightedValue, value) === 0, current: compare(value, referenceDate) === 0, disabled: state.disabled || !available, outsideMonth: value.month !== state.view.month || value.year !== state.view.year }
+}
+function sameCell(first: PickerCellSlotProps, second: PickerCellSlotProps): boolean {
+  return first.value === second.value && first.selected === second.selected && first.inRange === second.inRange && first.highlighted === second.highlighted
+    && first.current === second.current && first.disabled === second.disabled && first.outsideMonth === second.outsideMonth
 }
 /** A cell of a week grid: a single value selects the days of its week; a range covers whole weeks and its end weeks are the selected ones. */
 function weekCellState(state: PickerRootSlotProps, value: DateValue, available: boolean, referenceDate: DateValue, anchor: DateValue | null, weekStartsOn: 1 | 2 | 3 | 4 | 5 | 6 | 7): PickerCellSlotProps {

@@ -5,6 +5,9 @@ import {
   PickerAnchor, PickerCell, PickerContent, PickerGrid, PickerMonthCell, PickerPortal, PickerTrigger, createPickerInput, createPickerMove, createPickerViewTrigger, type PickerRootPartComponent,
   createPickerRoot, dateTimeSubmissionLayout, type DateTimePickerPresentationProps, type PickerCellSlotProps, type PickerMonthCellSlotProps, type PickerPartProps, type PickerPortalProps, type PickerOpenChangeRequestHandler, type PickerPopupRootProps, type PickerRootExpose, type PickerRootSlotProps,
 } from './picker.js'
+import {
+  PickerMonthList, type PickerMonthListComponent, type PickerMonthListExpose, type PickerMonthListProps, type PickerMonthListSlotProps,
+} from './internal/picker-months.js'
 import { pickerPopup } from './internal/picker-popup.js'
 import { dateTimePickerCapability } from './capabilities/date-time-picker.capability.js'
 import { PickerClose, PickerHandle, PickerOverlay, type PickerContentPartComponent, type PickerContentSlotProps } from './picker.js'
@@ -36,6 +39,10 @@ export const DateTimePickerContent = PickerContent as unknown as PickerContentPa
 export const DateTimePickerGrid = PickerGrid as unknown as PickerRootPartComponent<'date-time'>
 export const DateTimePickerCell = PickerCell
 export const DateTimePickerMonthCell = PickerMonthCell
+export const DateTimePickerMonthList: PickerMonthListComponent = PickerMonthList
+export type DateTimePickerMonthListProps = PickerMonthListProps
+export type DateTimePickerMonthListSlotProps = PickerMonthListSlotProps
+export type DateTimePickerMonthListExpose = PickerMonthListExpose
 export const DateTimePickerDateTimeInput = /* @__PURE__ */ createPickerInput('date-time-input', 'SectileDateTimePickerDateTimeInput')
 export const DateTimePickerDateInput = /* @__PURE__ */ createPickerInput('date-input', 'SectileDateTimePickerDateInput')
 export const DateTimePickerTimeInput = /* @__PURE__ */ createPickerInput('time-input', 'SectileDateTimePickerTimeInput')

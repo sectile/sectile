@@ -20,6 +20,9 @@ import {
   type PickerPartProps,
   type PickerRootSlotProps,
 } from './picker.js'
+import {
+  PickerMonthList, type PickerMonthListComponent, type PickerMonthListExpose, type PickerMonthListProps, type PickerMonthListSlotProps,
+} from './internal/picker-months.js'
 import { calendarCapability } from './capabilities/calendar.capability.js'
 
 export interface CalendarRootProps {
@@ -62,6 +65,10 @@ export const CalendarContent = PickerContent as unknown as PickerRootPartCompone
 export const CalendarGrid = PickerGrid as unknown as PickerRootPartComponent<'calendar'>
 export const CalendarCell = PickerCell
 export const CalendarMonthCell = PickerMonthCell
+export const CalendarMonthList: PickerMonthListComponent = PickerMonthList
+export type CalendarMonthListProps = PickerMonthListProps
+export type CalendarMonthListSlotProps = PickerMonthListSlotProps
+export type CalendarMonthListExpose = PickerMonthListExpose
 export const CalendarInput = /* @__PURE__ */ createPickerInput('input', 'SectileCalendarInput', 'hidden')
 export const CalendarPreviousWeek = /* @__PURE__ */ createPickerMove('week', -1, 'SectileCalendarPreviousWeek') as unknown as PickerRootPartComponent<'calendar'>
 export const CalendarNextWeek = /* @__PURE__ */ createPickerMove('week', 1, 'SectileCalendarNextWeek') as unknown as PickerRootPartComponent<'calendar'>
