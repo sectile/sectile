@@ -5,7 +5,7 @@
 import type { Result } from '@sectile/core/result'
 import { createDOMTemporalController, createDOMTemporalFacadeConnection, type DOMTemporalController, type DOMTemporalResult } from './temporal.result.js'
 import type { RevisionSnapshot } from '@sectile/core/revision'
-import { compareDateValues, dateRangeContains, formatDateValue, parseDateFieldValue, reformatDateFieldState, tryCreateDateFieldState, type DateFieldFormat, type DateFieldGranularity, type DateFieldState, type DateRange, type DateValue } from '@sectile/temporal/date-field'
+import { applyDateFieldEvent, compareDateValues, dateRangeContains, formatDateFieldValue, formatDateValue, reformatDateFieldState, tryCreateDateFieldState, type DateFieldFormat, type DateFieldGranularity, type DateFieldState, type DateRange, type DateValue } from '@sectile/temporal/date-field'
 import { createCalendarMonth, createCalendarWeek, createCalendarYear, isCalendarValueAvailable, type CalendarMonthValue } from '@sectile/temporal/calendar'
 import type { DatePickerPolicies } from '@sectile/temporal/date-picker'
 import { applyDateRangePickerEvent, tryCreateDateRangePickerState, type DateRangePickerCommand, type DateRangePickerEvent, type DateRangePickerState, type DateRangePickerStateInput } from '@sectile/temporal/date-range-picker'
@@ -159,14 +159,15 @@ class DOMDateRangePicker implements Omit<DateRangePickerConnection, keyof Return
     for (const endpoint of ['start', 'end'] as const) {
       const field = this.#fields[endpoint]
       if (field === undefined) continue
-      const { inputState, format, granularity } = field.getSnapshot().state
-      if (inputState.composition !== null) return false
-      const text = inputState.snapshot.text
+      const { state } = field.getSnapshot()
+      if (state.inputState.composition !== null) return false
+      const text = state.inputState.snapshot.text
       if (text.trim() === '') { candidate[endpoint] = null; continue }
-      const parsed = parseDateFieldValue(format === undefined ? text.trim() : text, format, granularity)
-      if (!parsed.ok) return false
-      const stored = this.#normalize(parsed.value)
-      if (compareDateValues(stored, parsed.value) !== 0) normalized.push(endpoint)
+      // Read as the field would commit it; the range checks the limits of both ends together.
+      const read = applyDateFieldEvent(state, 'commit')
+      if (!read.ok || read.value.state.value === null) return false
+      const stored = this.#normalize(read.value.state.value)
+      if (text !== formatDateFieldValue(stored, state.format, state.granularity)) normalized.push(endpoint)
       candidate[endpoint] = stored
     }
     if ((candidate.start === null) !== (candidate.end === null)) return false

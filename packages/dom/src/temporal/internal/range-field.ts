@@ -222,6 +222,8 @@ class DOMRangeField<Value, Range extends RangeValue<Value>, State extends RangeS
       if (this.#bindings[endpoint]?.isComposing) return false
       if (this.#hasDraft(endpoint) && !this.handleEvent({ type: 'field', endpoint, event: 'commit' })) return false
     }
+    // An owner that refused the range, or has yet to answer, leaves the text a draft.
+    if (this.#hasDraft('start') || this.#hasDraft('end')) return false
     const { start, end } = this.getSnapshot().state
     return (start.value === null) === (end.value === null)
   }

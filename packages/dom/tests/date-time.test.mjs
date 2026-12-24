@@ -84,6 +84,47 @@ test('native submit is cancelled when an editor cannot confirm its value due to 
   } finally { field.destroy() }
 })
 
+test('a form waits until the owner of a range field accepts the entered range', () => {
+  for (const [create, start, end, next] of [
+    [createDateRangeField, createDateValue(2026, 10, 14), createDateValue(2026, 10, 20), createDateValue(2026, 10, 15)],
+    [createTimeRangeField, createTimeValue(9, 0), createTimeValue(12, 0), createTimeValue(10, 0)],
+    [createDateTimeRangeField, dateTimeAt(14, 9, 0), dateTimeAt(20, 9, 0), dateTimeAt(15, 9, 0)],
+  ]) {
+    const form = new FakeElement(), startInput = new FakeInput(), endInput = new FakeInput(), proposed = []
+    Object.assign(startInput, { form, name: 'start' })
+    Object.assign(endInput, { form, name: 'end' })
+    const field = create({ startInput, endInput, value: { start, end }, onValueChange: value => { proposed.push(value) } })
+    const submit = () => { let sent = true; form.emit('submit', { preventDefault: () => { sent = false } }); return sent }
+    try {
+      assert.equal(submit(), true)
+      field.handleEvent({ type: 'field', endpoint: 'start', event: { type: 'set-value', value: next } })
+      const entered = startInput.value
+      assert.equal(submit(), false)
+      assert.deepEqual([startInput.value, field.getValue()], [entered, { start, end }])
+      assert.equal(field.syncControlledValues({ value: proposed.at(-1) }).ok, true)
+      assert.deepEqual([submit(), startInput.value], [true, entered])
+    } finally { field.destroy() }
+  }
+})
+
+test('a form reads a date range picker draft as Enter does', () => {
+  const form = new FakeElement(), startInput = new FakeInput(), endInput = new FakeInput()
+  Object.assign(startInput, { form, name: 'start' })
+  Object.assign(endInput, { form, name: 'end' })
+  const picker = createDateRangePicker({ startInput, endInput, defaultValue: createDateRange(createDateValue(2026, 8, 22), createDateValue(2026, 8, 25)) })
+  const submit = () => { let sent = true; form.emit('submit', { preventDefault: () => { sent = false } }); return sent }
+  try {
+    replaceInput(startInput, '2026-9-3')
+    replaceInput(endInput, '2026-9-5')
+    assert.equal(submit(), true)
+    assert.deepEqual([startInput.value, endInput.value], ['2026-09-03', '2026-09-05'])
+    assert.deepEqual(picker.getSnapshot().state.value, createDateRange(createDateValue(2026, 9, 3), createDateValue(2026, 9, 5)))
+    replaceInput(startInput, '2026-0')
+    assert.equal(submit(), false)
+    assert.equal(startInput.value, '2026-0')
+  } finally { picker.destroy() }
+})
+
 test('all native range adapters preserve accepted partial endpoints through uncontrolled synchronization', () => {
   for (const [create, value] of [
     [createDateRangeField, createDateValue(2026, 10, 14)],
