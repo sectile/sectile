@@ -33,7 +33,8 @@ for (const path of await files('dist')) {
 // choices bring it to 137,703 bytes. The week pickers and the calendar period helpers bring it to 144,239 bytes.
 // Period-aware bounds, whole-period range commits and stricter picker policies bring it to 147,665 bytes.
 // Moving the time of a picked day into its bounds brings it to 148,916 bytes.
-const javascriptByteCeiling = 149_750
+// The list of months and the weeks of one month, for a calendar that scrolls, bring it to 151,175 bytes.
+const javascriptByteCeiling = 152_000
 assert.ok(javascriptBytes < javascriptByteCeiling, `JavaScript footprint ${javascriptBytes} exceeds the ${javascriptByteCeiling}-byte ceiling`)
 assert.ok(exportedTargets.size > 1)
 

@@ -252,7 +252,7 @@ export function createCalendarWeek(value: DateValue, weekStartsOn: 1 | 2 | 3 | 4
 export function tryCreateCalendarWeek(value: DateValue, weekStartsOn: 1 | 2 | 3 | 4 | 5 | 6 | 7 = 1): TemporalResult<readonly CalendarDateValue[]> {
   const valid = tryCreateDateValue(value.year, value.month, value.day)
   if (!valid.ok) return valid
-  if (!Number.isSafeInteger(weekStartsOn) || weekStartsOn < 1 || weekStartsOn > 7) return fail('construction', 'invalid-week-start', 'Week start must be an ISO weekday from 1 through 7.')
+  if (!isWeekStart(weekStartsOn)) return invalidWeekStart()
   const offset = (dateDayOfWeek(valid.value) - weekStartsOn + 7) % 7
   const start = addCalendarProjectionDays(valid.value, -offset)
   const days: CalendarDateValue[] = []
@@ -267,7 +267,7 @@ export function createCalendarMonth(view: CalendarView, weekStartsOn: 1 | 2 | 3 
 export function tryCreateCalendarMonth(view: CalendarView, weekStartsOn: 1 | 2 | 3 | 4 | 5 | 6 | 7 = 1): TemporalResult<readonly (readonly CalendarDateValue[])[]> {
   const first = tryCreateDateValue(view.year, view.month, 1)
   if (!first.ok) return first
-  if (!Number.isSafeInteger(weekStartsOn) || weekStartsOn < 1 || weekStartsOn > 7) return fail('construction', 'invalid-week-start', 'Week start must be an ISO weekday from 1 through 7.')
+  if (!isWeekStart(weekStartsOn)) return invalidWeekStart()
   const offset = (dateDayOfWeek(first.value) - weekStartsOn + 7) % 7
   const start = addCalendarProjectionDays(first.value, -offset)
   const rows: CalendarDateValue[][] = []
@@ -277,6 +277,94 @@ export function tryCreateCalendarMonth(view: CalendarView, weekStartsOn: 1 | 2 |
     rows.push(cells)
   }
   return ok(freezeArray(rows.map((row) => freezeArray(row))))
+}
+
+/** The weeks a month has, 4 to 6 of them; `null` stands where a week belongs to a neighboring month. */
+export function createCalendarMonthWeeks(view: CalendarView, weekStartsOn: 1 | 2 | 3 | 4 | 5 | 6 | 7 = 1): readonly (readonly (DateValue | null)[])[] {
+  return unwrap(tryCreateCalendarMonthWeeks(view, weekStartsOn))
+}
+
+export function tryCreateCalendarMonthWeeks(view: CalendarView, weekStartsOn: 1 | 2 | 3 | 4 | 5 | 6 | 7 = 1): TemporalResult<readonly (readonly (DateValue | null)[])[]> {
+  const first = tryCreateDateValue(view.year, view.month, 1)
+  if (!first.ok) return first
+  if (!isWeekStart(weekStartsOn)) return invalidWeekStart()
+  const offset = (dateDayOfWeek(first.value) - weekStartsOn + 7) % 7, days = daysInMonth(view.year, view.month)
+  const rows: (readonly (DateValue | null)[])[] = []
+  for (let start = 1 - offset; start <= days; start += 7) {
+    const cells: (DateValue | null)[] = []
+    for (let day = start; day < start + 7; day += 1) cells.push(day < 1 || day > days ? null : Object.freeze({ year: view.year, month: view.month, day }))
+    rows.push(freezeArray(cells))
+  }
+  return ok(freezeArray(rows))
+}
+
+export interface CalendarMonthListOptions {
+  /** The month the list is made around; one outside the bounds becomes the nearest month inside. */
+  readonly around: CalendarMonthValue
+  readonly min?: DateValue
+  readonly max?: DateValue
+  readonly weekStartsOn?: 1 | 2 | 3 | 4 | 5 | 6 | 7
+}
+
+/** The space one week and the title of a month take, in any one unit. */
+export interface CalendarMonthSizes {
+  readonly week: number
+  readonly title: number
+}
+
+/** The months one after another, each a title above its own weeks. */
+export interface CalendarMonthList {
+  readonly size: number
+  /** The index of the month the list was made around. */
+  readonly around: number
+  at(index: number): CalendarMonthValue
+  /** The index of a month, or -1 when the list does not reach it. */
+  indexOf(month: CalendarMonthValue): number
+  /** The weeks of all months before `index`, which may be `size` for the weeks of the whole list. */
+  weeksBefore(index: number): number
+  /** The month that covers a distance from the start of the list; the first or last one beyond its ends. */
+  indexAt(distance: number, sizes: CalendarMonthSizes): number
+}
+
+// An open side ends after a lifetime, and a bound is followed further. Beyond that the list would be longer than a browser can lay out.
+const OPEN_MONTHS = 100 * 12
+const BOUND_MONTHS = 500 * 12
+
+export function createCalendarMonthList(options: CalendarMonthListOptions): CalendarMonthList { return unwrap(tryCreateCalendarMonthList(options)) }
+
+/** Builds one number per month once; a lookup by month is constant and one by distance logarithmic. */
+export function tryCreateCalendarMonthList({ around, min, max, weekStartsOn = 1 }: CalendarMonthListOptions): TemporalResult<CalendarMonthList> {
+  const month = tryCreateDateValue(around.year, around.month, 1)
+  if (!month.ok) return month
+  if (!isWeekStart(weekStartsOn)) return invalidWeekStart()
+  const bounds = validateCalendarPolicies({ ...(min === undefined ? {} : { min }), ...(max === undefined ? {} : { max }) })
+  if (!bounds.ok) return bounds
+  const lowest = min === undefined ? 0 : monthNumber(min), highest = max === undefined ? monthNumber({ year: 9_999, month: 12 }) : monthNumber(max)
+  const center = Math.min(Math.max(monthNumber(around), lowest), highest)
+  const first = Math.max(lowest, center - (min === undefined ? OPEN_MONTHS : BOUND_MONTHS))
+  const last = Math.min(highest, center + (max === undefined ? OPEN_MONTHS : BOUND_MONTHS))
+  const size = last - first + 1, before = new Uint32Array(size + 1)
+  const at = (index: number): CalendarMonthValue => Object.freeze({ year: Math.floor((first + index) / 12) + 1, month: (first + index) % 12 + 1 })
+  let offset = (dateDayOfWeek({ ...at(0), day: 1 }) - weekStartsOn + 7) % 7
+  for (let index = 0; index < size; index += 1) {
+    const { year, month } = at(index), end = offset + daysInMonth(year, month)
+    before[index + 1] = before[index]! + Math.ceil(end / 7)
+    offset = end % 7
+  }
+  return ok(Object.freeze({
+    size, around: center - first, at,
+    indexOf: (month: CalendarMonthValue) => { const index = monthNumber(month) - first; return index >= 0 && index < size ? index : -1 },
+    weeksBefore: (index: number) => before[index]!,
+    indexAt: (distance: number, { week, title }: CalendarMonthSizes) => {
+      let low = 0, high = size - 1
+      while (low < high) {
+        const middle = Math.ceil((low + high) / 2)
+        if (before[middle]! * week + middle * title <= distance) low = middle
+        else high = middle - 1
+      }
+      return low
+    },
+  }))
 }
 
 export function createCalendarYear(year: number): readonly (readonly CalendarMonthValue[])[] {
@@ -321,7 +409,7 @@ export function tryCreateDatePeriodStart(value: DateValue, details: CalendarPeri
   if (details.unit === 'year') return tryCreateDateValue(valid.value.year, 1, 1)
   if (details.unit === 'month') return tryCreateDateValue(valid.value.year, valid.value.month, 1)
   const weekStartsOn = details.weekStartsOn ?? 1
-  if (!Number.isSafeInteger(weekStartsOn) || weekStartsOn < 1 || weekStartsOn > 7) return fail('construction', 'invalid-week-start', 'Week start must be an ISO weekday from 1 through 7.')
+  if (!isWeekStart(weekStartsOn)) return invalidWeekStart()
   return addDateDays(valid.value, -((dateDayOfWeek(valid.value) - weekStartsOn + 7) % 7))
 }
 
@@ -453,6 +541,9 @@ function validateCalendarPolicies(policies: CalendarPolicies): TemporalResult<tr
   return ok(true)
 }
 
+function monthNumber({ year, month }: CalendarMonthValue): number { return (year - 1) * 12 + month - 1 }
+function isWeekStart(value: number): boolean { return Number.isSafeInteger(value) && value >= 1 && value <= 7 }
+function invalidWeekStart() { return fail('construction', 'invalid-week-start', 'Week start must be an ISO weekday from 1 through 7.') }
 function calendarState(value: DateValue | null, highlighted: DateValue, view: CalendarView, viewMode: CalendarViewMode): CalendarState {
   return Object.freeze({ value, highlighted, view, viewMode })
 }
