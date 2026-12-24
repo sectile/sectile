@@ -18,19 +18,21 @@ const vite = await createViteServer({
   // The update socket shares this server: the Vue server of the same run owns the default port.
   server: { middlewareMode: true, host: '127.0.0.1', hmr: { server } },
 })
-const template = `<!doctype html>
+const template = fixture => `<!doctype html>
 <html lang="en">
   <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width"><link rel="icon" href="data:,"></head>
-  <body><div id="app"></div><script type="module" src="/overlay-fixture.mjs"></script></body>
+  <body><div id="app"></div><script type="module" src="/${fixture}"></script></body>
 </html>`
+const pages = { '/': template('overlay-fixture.mjs'), '/layout': template('layout-fixture.mjs') }
 
 server.on('request', async (request, response) => {
-  if (new URL(request.url ?? '/', 'http://localhost').pathname !== '/') {
+  const { pathname } = new URL(request.url ?? '/', 'http://localhost')
+  if (!Object.hasOwn(pages, pathname)) {
     vite.middlewares(request, response)
     return
   }
   response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
-  response.end(await vite.transformIndexHtml('/', template))
+  response.end(await vite.transformIndexHtml(pathname, pages[pathname]))
 })
 
 await new Promise((resolveListen) => server.listen(port, '127.0.0.1', resolveListen))

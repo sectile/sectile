@@ -1,0 +1,188 @@
+// Measures the layout of Opus components: preferred widths, control sizes, and the columns of a table and a grid.
+import {
+  Accordion, Calendar, CascadeSelect, CheckboxGroup, CheckboxTree, ColorPicker, Combobox, DateField, DateRangeField, DateTimeField, Disclosure,
+  DisclosureTrigger, Feed, FileUpload, Listbox, Menubar, Meter, MultiThumbSlider, NumberField, Pagination, PinInput, QuantityField, Rating,
+  SearchField, Slider, Stepper, Tabs, TextField, TimeRangeField, ToggleGroup, Transfer, TreeSelect, TreeView, createDataGridComponents,
+  createDataTableComponents, useDataGrid, useDataTable,
+} from '@sectile/opus'
+import { WorkspaceInspectorSection } from '@sectile/opus/workspace'
+import '@sectile/opus/styles.css'
+import { createApp, h, nextTick, shallowRef } from 'vue'
+
+const label = 'Label'
+const options = [{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta' }]
+const nodes = [{ id: 'a', label: 'Alpha', parentID: null }, { id: 'b', label: 'Beta', parentID: 'a' }]
+const lists = { sourceID: 'l', targetID: 'r', sourceLabel: 'Left', targetLabel: 'Right', nodes: [{ id: 'l', parentID: null }, { id: 'r', parentID: null }, { id: 'z', parentID: 'l' }] }
+const metres = { label, unit: 'metre', unitSystem: 'metric', modelValue: { value: '1', unit: 'metre' } }
+
+/** Controls that have a width of their own. */
+const preferred = {
+  'accordion': () => h(Accordion, { type: 'single', items: options }),
+  'calendar': () => h(Calendar, { label }),
+  'cascade-select': () => h(CascadeSelect, { inline: true, label, nodes }),
+  'checkbox-group': () => h(CheckboxGroup, { label, options }),
+  'checkbox-tree': () => h(CheckboxTree, { label, nodes }),
+  'color-picker': () => h(ColorPicker, { label }),
+  'combobox': () => h(Combobox, { label, options }),
+  'combobox-clearable': () => h(Combobox, { label, options, clearable: true }),
+  'date-field': () => h(DateField, { label }),
+  'date-range-field': () => h(DateRangeField, { label }),
+  'date-time-field': () => h(DateTimeField, { label }),
+  'disclosure': () => h(Disclosure, { variant: 'outline' }, () => h(DisclosureTrigger, null, () => label)),
+  'feed': () => h(Feed, { label, items: ['a'] }),
+  'file-upload': () => h(FileUpload, { label }),
+  'meter': () => h(Meter, { label, value: '3' }),
+  'multi-thumb-slider': () => h(MultiThumbSlider, { label, thumbs: ['a', 'b'], min: '0', max: '9', step: '1', modelValue: ['1', '2'] }),
+  'number-field': () => h(NumberField, { label, modelValue: '1' }),
+  'pagination': () => h(Pagination, { label, total: 200, pageSize: 10 }),
+  'quantity-field': () => h(QuantityField, metres),
+  'search-field': () => h(SearchField, { label }),
+  'slider': () => h(Slider, { label }),
+  'stepper': () => h(Stepper, { label, items: options }),
+  'text-field': () => h(TextField, { label }, { trailing: () => 'mm' }),
+  'time-range-field': () => h(TimeRangeField, { label }),
+  'tree-select': () => h(TreeSelect, { label, nodes }),
+  'tree-view': () => h(TreeView, { label, nodes }),
+}
+
+/** Containers that hold the content of an application. */
+const containers = {
+  'stepper': content => h(Stepper, { label, items: options }, { panel: content }),
+  'tabs': content => h(Tabs, { label, items: options }, { panel: content }),
+  'workspace-inspector-section': content => h(WorkspaceInspectorSection, { title: label }, content),
+}
+
+/** One row of each control with a `size`: how to draw it, and what the row is. */
+const sized = {
+  'cascade-select': [size => h(CascadeSelect, { ...size, inline: true, label, nodes }), '[data-part="item"]'],
+  'checkbox-group': [size => h(CheckboxGroup, { ...size, label, options }), '[data-part="item"]'],
+  'combobox': [size => h(Combobox, { ...size, label, options }), 'input'],
+  'listbox': [size => h(Listbox, { ...size, label, options }), '[data-part="item"]'],
+  'menubar': [size => h(Menubar, { ...size, label, items: nodes }), '[data-part="root"] > [data-part="item"]'],
+  'pin-input': [size => h(PinInput, { ...size, label, length: 2 }), 'input'],
+  'quantity-field': [size => h(QuantityField, { ...size, ...metres }), '.opus-quantity-control'],
+  'rating': [size => h(Rating, { ...size, label, options }), '.opus-rating__item'],
+  'stepper': [size => h(Stepper, { ...size, label, items: options, orientation: 'vertical' }), '[role="tab"]'],
+  'tabs': [size => h(Tabs, { ...size, label, items: options }), '[role="tab"]'],
+  'toggle-group': [size => h(ToggleGroup, { ...size, label, options }), '[data-part="root"]'],
+  'transfer': [size => h(Transfer, { ...size, ...lists }), '[role="option"]'],
+  'tree-view': [size => h(TreeView, { ...size, label, nodes }), '[role="treeitem"]'],
+}
+
+const sizes = { time: 100, a1: 160, a2: 300, b1: 200, z1: 120, z2: 140 }
+const pins = { time: 'start', z1: 'end', z2: 'end' }
+const column = id => ({ kind: 'column', id, columnID: id })
+const group = (id, ...children) => ({ kind: 'group', id, children: children.map(column) })
+const headers = [column('time'), group('A', 'a1', 'a2'), column('b1'), group('Z', 'z1', 'z2')]
+const hide = columnID => ({ dispatch }) => dispatch({ type: 'set-column-visibility', columnID, visible: false })
+/** What happens to the columns before the measurement. */
+const changes = {
+  'initial': () => {},
+  'resized': ({ columnSizes }) => { columnSizes.value = { a1: 250 } },
+  'first column hidden': hide('time'),
+  'column of a group hidden': hide('a1'),
+  'columns of a group swapped': ({ dispatch }) => dispatch({ type: 'move-column', columnID: 'a1', target: { after: 'a2' } }),
+}
+
+function table(kind) {
+  const [use, create] = kind === 'grid' ? [useDataGrid, createDataGridComponents] : [useDataTable, createDataTableComponents]
+  const columnSizes = shallowRef({})
+  let connection
+  const component = {
+    setup() {
+      connection = use({ columnSizeState: columnSizes, source: request => ({
+        ...request, viewRevision: request.requestID, removedRowIDs: [], matchingLeafCount: { kind: 'known', value: 1 }, visibleRowCount: { kind: 'known', value: 1 },
+        rows: [{ kind: 'leaf', id: 'row', cells: Object.fromEntries(Object.keys(sizes).map(id => [id, id])) }],
+        columnSchema: { revision: request.columnSchemaRevision, headers, columns: Object.entries(sizes).map(([id, size]) => ({ id, size, ...(pins[id] ? { initialPin: pins[id] } : {}) })) },
+      }) })
+      const { Body, Cell, ColumnHeader, Header, HeaderRow, Provider, Root } = create(connection)
+      return () => {
+        const snapshot = connection.snapshot.value
+        const state = (snapshot.tabular ?? snapshot).state?.columnState
+        const shown = (state?.order ?? Object.keys(sizes)).filter(id => !state?.hidden.includes(id))
+        const place = node => node.kind === 'group' ? Math.min(...node.children.map(place)) : shown.includes(node.id) ? shown.indexOf(node.id) : Infinity
+        const visible = row => row.filter(node => place(node) !== Infinity).toSorted((left, right) => place(left) - place(right))
+        const rows = [visible(headers), visible(headers.flatMap(node => node.children ?? []))]
+        return h('div', { 'id': 'scroller', 'data-opus-tabular-scroll': '', 'style': 'inline-size: 600px' }, h(Provider, null, () => h(Root, { 'aria-label': label }, () => [
+          h(Header, null, () => rows.map((row, index) => h(HeaderRow, { key: index }, () => row.map(node =>
+            h(ColumnHeader, { key: node.id, ...(node.kind === 'group' ? { header: node.id } : { column: node.id }) }, () => node.id))))),
+          h(Body, null, { default: ({ row }) => shown.map(id => h(Cell, { key: id, column: id }, () => row.cells[id])) }),
+        ])))
+      }
+    },
+  }
+  return { component, columnSizes, dispatch: event => connection.dispatch(event) }
+}
+
+let app
+async function mount(render, style = '') {
+  app?.unmount()
+  const errors = []
+  app = createApp({ render: () => h('div', { id: 'subject', style }, [render()]) })
+  app.config.errorHandler = error => errors.push(error)
+  app.mount('#app')
+  await nextTick()
+  if (errors.length > 0) throw errors[0]
+  return document.querySelector('#subject')
+}
+const frames = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+const box = (element) => {
+  const { left, right, top, bottom } = element.getBoundingClientRect()
+  return { left, right, top, bottom }
+}
+
+window.opusLayout = {
+  controls: Object.keys(preferred),
+  containers: Object.keys(containers),
+  sized: Object.keys(sized),
+  /** A container of 237 pixels, the width of a default inspector section, and the unit at the end of a field inside it. */
+  async held(name) {
+    const field = () => h(TextField, { label, size: 'xs', modelValue: '10' }, { trailing: () => h('span', { id: 'unit' }, 'mm') })
+    const subject = await mount(() => containers[name](field), 'inline-size: 237px')
+    return { container: box(subject.firstElementChild), unit: box(subject.querySelector('#unit')) }
+  },
+  /** A calendar and the time it holds, in a container of a width. */
+  async timed(width) {
+    const subject = await mount(() => h(Calendar, { label, time: null }), `inline-size: ${width}px`)
+    const [frame, calendar, time] = ['[data-part="content"]', '[data-part="grid"]', '[role="listbox"]'].map(part => box(subject.querySelector(part)))
+    return { container: box(subject), frame, calendar, time }
+  },
+  /** The width of a control where the container has room, where it fits its content, and in an `auto` track of 200 pixels. */
+  async width(name) {
+    const measured = {}
+    for (const [place, style] of Object.entries({ room: 'inline-size: 1100px', content: 'display: inline-block; max-inline-size: 1100px', track: 'display: grid; inline-size: 200px' })) {
+      const subject = await mount(preferred[name], style)
+      const control = subject.firstElementChild.getBoundingClientRect()
+      // A native input can stick out of a root that has the right width.
+      const inputs = [...subject.querySelectorAll('input[data-part="input"]')].map(input => input.getBoundingClientRect().right)
+      measured[place] = Math.max(control.right, ...inputs) - control.left
+    }
+    return measured
+  },
+  /** The height of one row of a control at a size. */
+  async height(name, size) {
+    const [render, row] = sized[name]
+    const subject = await mount(() => render({ size }), 'inline-size: 700px')
+    return subject.querySelector(row).getBoundingClientRect().height
+  },
+  /** Every header and body cell of a table with groups and pinned columns, at both ends of its scroll. */
+  async columns(kind, change, direction) {
+    const shown = table(kind)
+    const subject = await mount(() => h('div', { dir: direction }, h(shown.component)))
+    await frames()
+    changes[change](shown)
+    await frames()
+    const scroller = subject.querySelector('#scroller')
+    const measured = []
+    for (const offset of [0, 9999]) {
+      scroller.scrollLeft = direction === 'rtl' ? -offset : offset
+      await frames()
+      measured.push({
+        scrolled: Math.abs(scroller.scrollLeft), view: box(scroller),
+        heads: Object.fromEntries([...subject.querySelectorAll('[data-part="column-header"]')].map(head => [head.textContent, box(head)])),
+        cells: Object.fromEntries([...subject.querySelectorAll('[data-part="cell"]')].map(cell => [cell.textContent, box(cell)])),
+      })
+    }
+    return measured
+  },
+}

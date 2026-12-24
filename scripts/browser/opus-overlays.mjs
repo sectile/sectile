@@ -27,7 +27,7 @@ function openPicker(page) { return page.locator('#subject button[aria-haspopup]'
  * fields that scroll. All use one server, because two would rewrite each other's prepared dependencies.
  */
 export function verifyOpusOverlays(browser, aliases, update) {
-  return withFixture(aliases, async (url) => {
+  return withOpusFixture(aliases, async (url) => {
     // The first load prepares the dependencies, which can reload the page.
     const page = await browser.newPage()
     await page.goto(url)
@@ -39,7 +39,7 @@ export function verifyOpusOverlays(browser, aliases, update) {
   })
 }
 
-async function withFixture(aliases, run) {
+export async function withOpusFixture(aliases, run) {
   const server = spawn(process.execPath, ['packages/opus/scripts/serve-browser-verification.mjs'], {
     env: { ...process.env, SECTILE_BROWSER_PORT: '0', SECTILE_BROWSER_ALIASES: JSON.stringify(aliases) }, stdio: ['ignore', 'pipe', 'pipe'],
   })
