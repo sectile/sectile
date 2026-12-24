@@ -10,7 +10,7 @@ Every runtime ESM export inherits an explicit package public contract. Hot inter
 |---|---:|---:|---:|
 | core | 423 | 26 | 93 |
 | chart | 97 | 0 | 16 |
-| dom | 583 | 175 | 64 |
+| dom | 585 | 175 | 64 |
 | form | 27 | 0 | 12 |
 | tabular | 100 | 0 | 12 |
 | temporal | 166 | 13 | 5 |

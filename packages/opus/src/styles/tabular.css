@@ -519,17 +519,20 @@
     text-align: center;
   }
 
-  /* A header with buttons keeps room for them and a little of the title, however narrow its column is sized. */
-  :where([data-part="column-header"]):has(> .opus-tabular-heading > .opus-tabular-heading__actions) {
+  /*
+   * A header with buttons keeps room for them and a little of the title, however narrow the table makes its column.
+   * The columns of a grid have definite sizes, so a header wider than its column would leave the cells below it.
+   */
+  :where([data-scope="data-table"][data-part="column-header"]):has(> .opus-tabular-heading > .opus-tabular-heading__actions) {
     min-inline-size: calc(var(--opus-tabular-actions, 1) * var(--opus-tabular-action-size) + 2 * var(--opus-tabular-cell-padding) + 4rem);
   }
 
   /* A header built from parts holds its buttons beside the title text, and keeps the same room for one or two. */
-  :where([data-part="column-header"]):has(> .opus-tabular-column-action) {
+  :where([data-scope="data-table"][data-part="column-header"]):has(> .opus-tabular-column-action) {
     min-inline-size: calc(1 * var(--opus-tabular-action-size) + 2 * var(--opus-tabular-cell-padding) + 4rem);
   }
 
-  :where([data-part="column-header"]):has(> .opus-tabular-column-action ~ .opus-tabular-column-action) {
+  :where([data-scope="data-table"][data-part="column-header"]):has(> .opus-tabular-column-action ~ .opus-tabular-column-action) {
     min-inline-size: calc(2 * var(--opus-tabular-action-size) + 2 * var(--opus-tabular-cell-padding) + 4rem);
   }
 
@@ -747,7 +750,10 @@
       border-inline-start: var(--opus-tabular-column-line);
     }
 
-    &:where([data-part="cell"], [data-part="column-header"], [data-part="headerCell"]):where(:first-child:not([data-pin-edge="end"])) {
+    /* A tabular part names the first column, which a second header row or a merged row does not start with. */
+    &:where([data-part="cell"], [data-part="column-header"], [data-part="headerCell"]):where(
+      [data-first-column], :is([data-scope="grid"], [data-scope="tree-grid"]):first-child
+    ):where(:not([data-pin-edge="end"])) {
       border-inline-start: none;
     }
 
@@ -974,6 +980,26 @@
   :where([data-scope="data-grid"], [data-scope="data-tree-grid"]):where([data-part="cell"], [data-part="column-header"]) {
     flex: none;
     inline-size: auto;
+  }
+
+  /*
+   * The header of a tabular grid is one CSS grid. Sectile states the visible columns as its tracks and places each
+   * header by its column, depth and span, so a header beside a group covers every row the group has, however high the
+   * labels make them. The rows keep their meaning and have no box. Without a view there are no tracks, and the rows
+   * stay flex lines.
+   */
+  :where([data-scope="data-grid"], [data-scope="data-tree-grid"]):where([data-part="header"][style*="grid-template-columns"]) {
+    display: grid;
+
+    > :where([data-part="header-row"]) {
+      display: contents;
+
+      /* The tracks have the sizes, which a header must not resolve again against its own area. */
+      > :where([data-part="column-header"]) {
+        min-inline-size: 100%;
+        max-inline-size: 100%;
+      }
+    }
   }
 
   :where([data-scope="data-table"]):where([data-part="cell"], [data-part="column-header"]) {

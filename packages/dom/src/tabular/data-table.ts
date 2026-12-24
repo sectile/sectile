@@ -50,6 +50,7 @@ import {
   validateColumnSizeOptions,
   TabularColumnSurface,
 } from './bindings/columns.js'
+import { serverColumnCellStyle, serverColumnLayout } from './bindings/column-layout.js'
 import {
   ok,
   validateRegistrationGeneration,
@@ -251,6 +252,9 @@ export interface DataTableConnection {
 /** Accessibility attributes a DataTable connection projects on one part. */
 export type DataTableAttributes = Readonly<Record<string, string | undefined>>
 
+const NO_COLUMN_SIZES: Readonly<Record<TabularColumnID, number>> = Object.freeze({})
+const NO_COLUMNS: DataTableProjection['columns'] = Object.freeze({ start: [], center: [], end: [] })
+
 interface DataTableCellRegistration {
   readonly element: HTMLTableCellElement
   readonly options: DataTableCellOptions
@@ -373,9 +377,35 @@ function tableDisclosureAttributes(snapshot: TabularSnapshot, options: DataTable
   }
 }
 
-/** Root load-state attributes the connection projects, for server rendering and hydration. */
-export function getDataTableRootAttributes(snapshot: TabularSnapshot): DataTableAttributes {
-  return Object.freeze({ ...loadStateAttributes(snapshot), 'aria-rowcount': rowCountAttribute(snapshot) })
+/**
+ * Root attributes the connection projects, for server rendering and hydration: the load state and, with `layout`, the
+ * column sizes the connection starts with, such as a user's stored widths.
+ */
+export function getDataTableRootAttributes(
+  snapshot: TabularSnapshot,
+  layout?: { readonly columns: DataTableProjection['columns']; readonly columnSizes?: Readonly<Record<TabularColumnID, number>> },
+): DataTableAttributes {
+  const columns = layout === undefined ? undefined
+    : serverColumnLayout({ partitions: layout.columns, definitions: columnDefinitions(snapshot), sizes: layout.columnSizes ?? NO_COLUMN_SIZES }, 'content')
+  return Object.freeze({
+    ...loadStateAttributes(snapshot),
+    'aria-rowcount': rowCountAttribute(snapshot),
+    ...(columns === undefined ? {} : {
+      'data-column-sizing': columns.sized ? '' : undefined,
+      style: columns.style === '' ? undefined : columns.style,
+    }),
+  })
+}
+
+/**
+ * Attributes of the `<col>` element of a visible column. A table of a fixed layout reads its widths there, or from its
+ * first row only, which a header group takes; the element follows the column's size through a resize.
+ */
+export function getDataTableColumnAttributes(snapshot: TabularSnapshot, options: { readonly columnID: TabularColumnID }): DataTableAttributes {
+  return Object.freeze({
+    'data-column-id': options.columnID,
+    style: serverColumnCellStyle({ partitions: NO_COLUMNS, definitions: columnDefinitions(snapshot) }, options.columnID),
+  })
 }
 
 /** Column header cell attributes the connection projects, for server rendering and hydration. */
@@ -387,6 +417,7 @@ export function getDataTableHeaderCellAttributes(
   return Object.freeze({
     'data-header-node-id': resolved.headerNodeID,
     ...tableHeaderCellAttributes(snapshot, resolved.headerNodeID, resolved.metric, headerElementID(resolved.headerNodeID, reference.idPrefix)),
+    'data-first-column': resolved.metric?.columnIndex === 1 ? '' : undefined,
   })
 }
 
@@ -455,6 +486,7 @@ export function getDataTableCellAttributes(
     colspan: span.colspan,
     rowspan: span.rowspan,
     hidden: span.covered ? '' : undefined,
+    'data-first-column': metric?.columnIndex === 1 ? '' : undefined,
     'aria-disabled': options.disabled === true ? 'true' : undefined,
     ...cellStateAttributes(snapshot, options.cell, options.errorDescriptionID),
   })
@@ -507,6 +539,7 @@ class DOMDataTable implements DataTableConnection {
   readonly #headerMetricsByColumnID = new Map<TabularColumnID, TabularHeaderMetrics>()
   readonly #headerElementIDsByNodeID = new Map<string, string>()
   readonly #leafHeaderIDsByColumnID = new Map<TabularColumnID, string>()
+  readonly #headerOptions = new WeakMap<Element, DataTableHeaderCellOptions>()
   readonly #refreshers = new Set<() => void>()
   readonly #editors = new Map<string, { readonly commit: () => boolean; readonly revert: () => void }>()
   #projectedRows: readonly TabularProjectedRow[] | null = null
@@ -651,6 +684,7 @@ class DOMDataTable implements DataTableConnection {
   }
 
   public setHeaderCellAttributes(element: HTMLTableCellElement, options: DataTableHeaderCellOptions): void {
+    this.#headerOptions.set(element, options)
     const snapshot = this.getSnapshot()
     const projection = this.getProjection()
     this.#ensureProjectedColumns(projection, snapshot)
@@ -1030,6 +1064,13 @@ class DOMDataTable implements DataTableConnection {
       for (const { element, options } of this.#detailCells.values()) this.#setDetailCellAttributes(element, options, force)
     }
     if (columnsChanged || sizes !== this.#appliedColumnSizes) this.#columns.sync()
+    // A header is projected when it mounts, which can be before its column's pin is known.
+    if (columnsChanged) {
+      for (const header of this.#options.table.querySelectorAll<HTMLTableCellElement>('[data-part="column-header"]')) {
+        const options = this.#headerOptions.get(header)
+        if (options !== undefined) this.setHeaderCellAttributes(header, options)
+      }
+    }
     // Merged cells follow the projection generation, so a sort or a page reprojects them too.
     const cellsChanged = columnsChanged || previous.spans !== projection.spans
     if (this.#cells.size > 0 && cellsChanged) {

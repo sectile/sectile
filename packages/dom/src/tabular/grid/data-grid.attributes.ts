@@ -23,7 +23,7 @@ import type {
   GridDOMSortTriggerOptions,
   GridDOMState,
 } from './data-grid.contracts.js'
-import type { ResolvedTabularHeaderReference, TabularDOMElementIDOptions } from '../tabular.contracts.js'
+import type { ResolvedTabularHeaderReference, TabularDOMElementIDOptions, TabularHeaderMetrics } from '../tabular.contracts.js'
 import {
   type CellStateAttributes,
   cellStateAttributes,
@@ -42,7 +42,7 @@ import {
   rowCountAttribute,
   sortTriggerAttributes,
 } from '../projection.js'
-import { serverColumnCellStyle, serverColumnLayout } from '../bindings/column-layout.js'
+import { serverColumnCellStyle, serverColumnLayout, serverHeaderStyle, type ColumnCellRoom, type ColumnLayoutColumns } from '../bindings/column-layout.js'
 import { rowSelected } from '../bindings/selection.js'
 import { type SpanGroupRows, spanGroupActive } from '../bindings/span-groups.js'
 
@@ -198,22 +198,30 @@ export function spannedColumnIDs(projection: GridDOMProjection, columnIndex: num
 const NO_COLUMNS: readonly TabularColumnID[] = Object.freeze([])
 const NO_SIZES: Readonly<Record<TabularColumnID, number>> = Object.freeze({})
 
+const NO_ROOM: ColumnCellRoom = Object.freeze({ before: NO_COLUMNS, fill: false, through: undefined })
+
 /**
- * The columns immediately before a cell that a merged cell from an earlier row covers. A merged grid
- * omits them, so the cell leaves their room. Columns covered by an owner in this row are already part
- * of that owner's width and are not counted.
+ * The room a cell makes up for in a merged grid, which omits the cells a merged cell from an earlier row covers: the
+ * columns immediately before it, and all columns up to its own when it ends a row whose cells pinned to the end follow
+ * omitted ones (`ColumnCellRoom`). Columns covered by an owner in this row are already part of that owner's width and
+ * are not counted. `columnCount` is how many columns the cell spans.
  */
-export function omittedColumnIDsBefore(projection: GridDOMProjection, rowID: TabularRowID, columnIndex: number | undefined): readonly TabularColumnID[] {
-  const covered = columnIndex === undefined || projection.spans.count === 0 ? undefined : projection.spans.cells.get(rowID)
-  if (covered === undefined || columnIndex === undefined) return NO_COLUMNS
+export function omittedColumnRoom(projection: GridDOMProjection, cell: TabularCellAddress, columnIndex: number | undefined, columnCount: number): ColumnCellRoom {
+  const covered = columnIndex === undefined || projection.spans.count === 0 ? undefined : projection.spans.cells.get(cell.rowID)
+  if (covered === undefined || columnIndex === undefined) return NO_ROOM
   const ordered = orderedColumnIDs(projection.columns)
-  const lead: TabularColumnID[] = []
-  for (let index = Math.abs(columnIndex) - 2; index >= 0; index -= 1) {
+  const omitted = (index: number): boolean => {
     const span = covered.get(ordered[index]!)
-    if (span === undefined || span.owner.rowID === rowID) break
-    lead.push(ordered[index]!)
+    return span !== undefined && span.owner.rowID !== cell.rowID
   }
-  return lead
+  const first = Math.abs(columnIndex) - 1
+  const before: TabularColumnID[] = []
+  for (let index = first - 1; index >= 0 && omitted(index); index -= 1) before.push(ordered[index]!)
+  const pinned = ordered.length - projection.columns.end.length
+  if (first < pinned || pinned === 0 || !omitted(pinned - 1)) return { before, fill: false, through: undefined }
+  let next = first + columnCount
+  while (next < ordered.length && omitted(next)) next += 1
+  return { before, fill: first - before.length < pinned, through: next < ordered.length ? undefined : ordered.slice(0, first + columnCount) }
 }
 
 export function gridRootAttributes(snapshot: TabularSnapshot, projection: GridDOMProjection, tree: boolean): GridDOMAttributeValues {
@@ -248,6 +256,14 @@ export function gridColumnHeaderAttributes(
     'aria-rowspan': metric === undefined ? undefined : String(metric.rowSpan),
     'aria-sort': columnID === null ? undefined : primarySortDirection(snapshot, columnID),
   }
+}
+
+/** Where a header stands in the header's grid: its columns, and its rows from its depth down; empty while it has neither. */
+export function gridHeaderPlacement(metric: TabularHeaderMetrics | undefined): readonly (readonly ['grid-column' | 'grid-row', string])[] {
+  return [
+    ['grid-column', metric === undefined ? '' : `${metric.columnIndex} / span ${metric.colSpan}`],
+    ['grid-row', metric === undefined ? '' : `${metric.depth + 1} / span ${metric.rowSpan}`],
+  ]
 }
 
 /** The rows a merged group reads: the projection's rows in order, and the cursor's row or a selected row as active. */
@@ -406,10 +422,20 @@ export function gridEditorAttributes(edit: GridDOMEditState, cell: TabularCellAd
   return { hidden: active ? undefined : '', tabindex: active && disabled !== true ? 0 : -1 }
 }
 
-/** Grid or tree-grid root attributes the connection projects, for server rendering and hydration. */
-export function getTabularGridRootAttributes(context: TabularGridAttributeContext): TabularGridAttributes {
+function layoutColumns(context: TabularGridAttributeContext): ColumnLayoutColumns {
+  return { partitions: context.projection.columns, definitions: columnDefinitions(context.snapshot.tabular) }
+}
+
+/**
+ * Grid or tree-grid root attributes the connection projects, for server rendering and hydration. `columnSizes` are the
+ * sizes the connection starts with, such as a user's stored widths.
+ */
+export function getTabularGridRootAttributes(
+  context: TabularGridAttributeContext,
+  columnSizes: Readonly<Record<TabularColumnID, number>> = NO_SIZES,
+): TabularGridAttributes {
   const snapshot = context.snapshot.tabular
-  const layout = serverColumnLayout({ partitions: context.projection.columns, definitions: columnDefinitions(snapshot), sizes: NO_SIZES }, 'default')
+  const layout = serverColumnLayout({ ...layoutColumns(context), sizes: columnSizes }, 'default')
   // The column sizes a client writes once it mounts, so the first paint divides the row as the hydrated one does.
   return Object.freeze({
     ...gridRootAttributes(snapshot, context.projection, context.profile === 'data-tree-grid'),
@@ -418,19 +444,29 @@ export function getTabularGridRootAttributes(context: TabularGridAttributeContex
   })
 }
 
+/**
+ * Header attributes the connection projects, for server rendering and hydration: the visible columns as grid tracks.
+ * A stylesheet that lays the header out as a grid, with its rows as `display: contents`, gets every header over its
+ * columns whatever the depth of its neighbours.
+ */
+export function getTabularGridHeaderAttributes(context: TabularGridAttributeContext): TabularGridAttributes {
+  return Object.freeze({ style: serverHeaderStyle(layoutColumns(context)) })
+}
+
 /** Column header attributes the connection projects, for server rendering and hydration. */
 export function getTabularGridColumnHeaderAttributes(context: TabularGridAttributeContext, reference: GridDOMColumnHeaderAttributeOptions): TabularGridAttributes {
   const snapshot = context.snapshot.tabular
   const resolved = resolveHeaderReference(snapshot, reference)
   const metric = resolved.metric
-  const { start, center, end } = context.projection.columns
-  const partitions = context.projection.columns
-  const ids = [...start, ...center, ...end]
-  const span = metric === undefined || metric.columnID !== null ? undefined : ids.slice(metric.columnIndex - 1, metric.columnIndex + metric.colSpan - 1)
+  const span = metric === undefined || metric.columnID !== null ? undefined
+    : orderedColumnIDs(context.projection.columns).slice(metric.columnIndex - 1, metric.columnIndex + metric.colSpan - 1)
   const columnID = metric?.columnID ?? span?.[0]
+  const size = columnID === undefined ? undefined : serverColumnCellStyle(layoutColumns(context), columnID, span)
+  const placement = gridHeaderPlacement(metric).map(([property, value]) => value === '' ? '' : `${property}:${value};`).join('')
   return Object.freeze({
     ...gridColumnHeaderAttributes(snapshot, resolved, reference.idPrefix),
-    style: columnID === undefined ? undefined : serverColumnCellStyle(partitions, columnID, span),
+    'data-first-column': metric?.columnIndex === 1 ? '' : undefined,
+    style: size === undefined && placement === '' ? undefined : `${size ?? ''}${placement}`,
   })
 }
 
@@ -460,11 +496,12 @@ export function getTabularGridCellAttributes(context: TabularGridAttributeContex
   const columnSpan = attributes['data-column-span']
   return Object.freeze({
     ...attributes,
+    'data-first-column': columnIndex !== undefined && Math.abs(columnIndex) === 1 ? '' : undefined,
     style: serverColumnCellStyle(
-      projection.columns,
+      layoutColumns(context),
       options.cell.columnID,
       columnSpan === undefined || columnIndex === undefined ? undefined : spannedColumnIDs(projection, columnIndex, Number(columnSpan)),
-      projection.spanSemantics === 'merged' ? omittedColumnIDsBefore(projection, options.cell.rowID, columnIndex) : undefined,
+      projection.spanSemantics === 'merged' ? omittedColumnRoom(projection, options.cell, columnIndex, Number(columnSpan ?? 1)) : undefined,
     ),
   })
 }

@@ -3,8 +3,15 @@ import test from 'node:test'
 import { Window } from 'happy-dom'
 import { createClientTabularSource, resolveClientTabularRequest } from '@sectile/tabular/source'
 import { createDataGrid } from '../.verification-dist/tabular/data-grid.js'
-import { createDataTable } from '../.verification-dist/tabular/data-table.js'
-import { omittedColumnIDsBefore, spannedColumnIDs } from '../.verification-dist/tabular/grid/data-grid.attributes.js'
+import { createDataTable, getDataTableColumnAttributes, getDataTableRootAttributes } from '../.verification-dist/tabular/data-table.js'
+import {
+  getTabularGridCellAttributes,
+  getTabularGridColumnHeaderAttributes,
+  getTabularGridHeaderAttributes,
+  getTabularGridRootAttributes,
+  omittedColumnRoom,
+  spannedColumnIDs,
+} from '../.verification-dist/tabular/grid/data-grid.attributes.js'
 
 const schema = [
   { id: 'a', label: 'Alpha', capabilities: ['sort'], size: 100, minSize: 40, maxSize: 400, autoSize: true },
@@ -189,6 +196,42 @@ test('DOM DataGrid pointer resize writes only the cells of the changed columns w
   assert.equal(property(root, /var\((.+)\)/.exec(size(cells.get('a')))[1]), '140px')
   assert.equal(property(root, /var\((.+)\)/.exec(offset(cells.get('b')))[1]), '140px')
   connection.disconnect()
+})
+
+test('DOM a cell that its host renders again during a resize keeps the present size, and nothing watches it afterwards', async () => {
+  const env = setup()
+  const view = env.window
+  let watching = 0
+  const Observer = view.MutationObserver
+  view.MutationObserver = class extends Observer {
+    observe(...args) { watching += 1; return super.observe(...args) }
+    disconnect() { watching -= 1; return super.disconnect() }
+  }
+  const { connection, headers, cells } = mountGrid(env)
+  const handle = view.document.createElement('div')
+  headers.get('a').append(handle)
+  connection.bindColumnResizeHandle(handle, { columnID: 'a' })
+  const press = (type, clientX) => (type === 'pointerdown' ? handle : view).dispatchEvent(new view.PointerEvent(type, { button: 0, buttons: 1, isPrimary: true, pointerId: 3, clientX, clientY: 5, bubbles: true, cancelable: true }))
+  const cell = cells.get('a')
+  const rendered = cell.style.getPropertyValue('inline-size')
+  press('pointerdown', 100)
+  press('pointermove', 110)
+  press('pointermove', 130)
+  assert.equal(watching, 1)
+  cell.style.setProperty('inline-size', rendered)
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  assert.equal(cell.style.getPropertyValue('inline-size'), '130px')
+  cell.style.setProperty('inline-size', rendered)
+  press('pointermove', 140)
+  assert.equal(cell.style.getPropertyValue('inline-size'), '140px', 'a move that comes first answers it too')
+  press('pointerup', 140)
+  assert.equal(cell.style.getPropertyValue('inline-size'), rendered)
+  assert.equal(watching, 0)
+  press('pointerdown', 140)
+  press('pointermove', 150)
+  press('pointermove', 160)
+  connection.disconnect()
+  assert.equal(watching, 0, 'a connection that ends in the middle of a gesture leaves no observer')
 })
 
 test('DOM DataGrid columns that declare neither a size nor a weight share the remaining width', () => {
@@ -678,9 +721,194 @@ test('DOM span projection orders the visible columns once per partition object',
   const projection = { columns, spans: { count: 1, cells: new Map([['r1', covered]]) } }
   for (let call = 0; call < 5; call += 1) {
     assert.deepEqual(spannedColumnIDs(projection, 2, 2), ['b', 'c'])
-    assert.deepEqual(omittedColumnIDsBefore(projection, 'r1', 4), ['c', 'b'])
+    assert.deepEqual(omittedColumnRoom(projection, { rowID: 'r1', columnID: 'd' }, 4, 1), { before: ['c', 'b'], fill: true, through: ['a', 'b', 'c', 'd'] })
   }
   assert.equal(walks, 3, 'each partition is walked once however many cells ask')
+})
+
+test('DOM a merged row gives the free room to its first cell pinned to the end and the rest to its last one', () => {
+  const columns = { start: ['a'], center: ['b', 'c'], end: ['x', 'y', 'z'] }
+  const room = (covered, columnID, columnCount = 1) => {
+    const cells = new Map([['r1', new Map(covered.map((id) => [id, { owner: { rowID: 'r0' } }]))]])
+    const index = ['a', 'b', 'c', 'x', 'y', 'z'].indexOf(columnID) + 1
+    return omittedColumnRoom({ columns, spans: { count: 1, cells } }, { rowID: 'r1', columnID }, index, columnCount)
+  }
+  assert.deepEqual(room(['b'], 'c'), { before: ['b'], fill: false, through: undefined }, 'a scrolling cell keeps the exact room')
+  assert.deepEqual(room(['b'], 'x'), { before: [], fill: false, through: undefined }, 'a full row before the pinned cells leaves them alone')
+  assert.deepEqual(room(['c'], 'x'), { before: ['c'], fill: true, through: undefined }, 'a definite margin would hold the cell back')
+  assert.deepEqual(room(['c'], 'y'), { before: [], fill: false, through: undefined })
+  assert.deepEqual(room(['c'], 'z'), { before: [], fill: false, through: ['a', 'b', 'c', 'x', 'y', 'z'] }, 'the last cell keeps what the row has beyond its columns')
+  assert.deepEqual(room(['c', 'y'], 'z'), { before: ['y'], fill: false, through: ['a', 'b', 'c', 'x', 'y', 'z'] }, 'only one cell of a row takes the free room')
+  assert.deepEqual(room(['c', 'x', 'z'], 'y'), { before: ['x', 'c'], fill: true, through: ['a', 'b', 'c', 'x', 'y'] }, 'a left-out last column is beyond the cell too')
+  assert.deepEqual(room(['c'], 'x', 3), { before: ['c'], fill: true, through: ['a', 'b', 'c', 'x', 'y', 'z'] }, 'a cell that spans to the last column ends the row')
+})
+
+const slotsOf = (root) => Object.fromEntries(Array.from(root.style)
+  .filter((name) => name.startsWith('--sectile-column-size-')).map((name) => [name, property(root, name)]))
+const contextOf = (connection) => ({ profile: 'data-grid', snapshot: connection.getSnapshot(), projection: connection.getProjection() })
+const statedSlots = (style) => Object.fromEntries(Array.from(style.matchAll(/(--sectile-column-size-\d+):([^;]+)/g), ([, name, value]) => [name, value]))
+
+test('DOM a column keeps one number through hiding, moving and pinning, in the connection and in server markup', () => {
+  const env = setup()
+  const fixed = [{ id: 'a', size: 100 }, { id: 'b', size: 300 }, { id: 'c', size: 80 }, { id: 'd', size: 200 }]
+  const { connection, root, cells } = mountGrid(env, { columns: fixed })
+  const own = { '--sectile-column-size-0': '100px', '--sectile-column-size-1': '300px', '--sectile-column-size-2': '80px', '--sectile-column-size-3': '200px' }
+  assert.deepEqual(slotsOf(root), own)
+  const check = (step, expected) => {
+    assert.deepEqual(slotsOf(root), expected, `${step}: the connection`)
+    assert.deepEqual(statedSlots(getTabularGridRootAttributes(contextOf(connection)).style), expected, `${step}: the server`)
+    for (const [columnID, slot] of [['b', 1], ['d', 3]]) {
+      assert.equal(cells.get(columnID).style.getPropertyValue('inline-size'), `var(--sectile-column-size-${slot})`, `${step}: ${columnID}`)
+      assert.equal(getTabularGridCellAttributes(contextOf(connection), { cell: { rowID: 'r1', columnID } }).style, `inline-size:var(--sectile-column-size-${slot});`)
+    }
+  }
+  connection.handleEvent({ type: 'set-column-visibility', columnID: 'a', visible: false })
+  const { '--sectile-column-size-0': _hidden, ...shown } = own
+  check('hidden', shown)
+  connection.handleEvent({ type: 'move-column', columnID: 'd', target: { before: 'b' } })
+  check('moved', shown)
+  connection.handleEvent({ type: 'set-column-visibility', columnID: 'a', visible: true })
+  connection.handleEvent({ type: 'pin-column', columnID: 'c', region: 'start' })
+  assert.equal(cells.get('c').getAttribute('data-pinned'), 'start')
+  check('shown and pinned', own)
+  connection.disconnect()
+})
+
+test('DOM a changed schema numbers the columns anew and the mounted cells follow', () => {
+  const env = setup()
+  const before = [{ id: 'a', size: 100 }, { id: 'b', size: 300 }]
+  const after = [{ id: 'new', size: 60 }, ...before]
+  const { connection, root, headers, cells } = mountGrid(env, { columns: before })
+  assert.equal(connection.controller.requestView().ok, true)
+  const next = response(connection.controller, after)
+  assert.equal(connection.synchronizeView({ ...next, viewRevision: 2, columnSchema: { ...next.columnSchema, revision: 1 } }).ok, true)
+  assert.deepEqual(slotsOf(root), { '--sectile-column-size-0': '60px', '--sectile-column-size-1': '100px', '--sectile-column-size-2': '300px' })
+  for (const [columnID, slot] of [['a', 1], ['b', 2]]) {
+    for (const element of [headers.get(columnID), cells.get(columnID)]) assert.equal(element.style.getPropertyValue('inline-size'), `var(--sectile-column-size-${slot})`)
+  }
+  connection.disconnect()
+})
+
+test('DOM server markup states the column sizes the connection starts with', () => {
+  const env = setup()
+  const { connection, root } = mountGrid(env, { defaultColumnSizes: { a: 150 } })
+  const slot = '--sectile-column-size-0'
+  assert.equal(property(root, slot), '150px')
+  assert.equal(statedSlots(getTabularGridRootAttributes(contextOf(connection), { a: 150 }).style)[slot], '150px')
+  assert.equal(statedSlots(getTabularGridRootAttributes(contextOf(connection)).style)[slot], '100px')
+  connection.disconnect()
+})
+
+const mixedHeaders = [
+  { kind: 'column', id: 'h:a', columnID: 'a' },
+  { kind: 'group', id: 'bc', children: [{ kind: 'column', id: 'h:b', columnID: 'b' }, { kind: 'column', id: 'h:c', columnID: 'c' }] },
+  { kind: 'column', id: 'h:d', columnID: 'd' },
+]
+
+/** A view of `columns` under `headers`, for a connection of either kind. */
+function groupedResponse(controller, columns, headers) {
+  const source = createClientTabularSource({
+    records, columnSchema: { revision: 0, columns, headers }, getRowID: (record) => record.id, getValue: (record, columnID) => record[columnID],
+  })
+  const snapshot = controller.getSnapshot()
+  const result = resolveClientTabularRequest(source, (snapshot.tabular ?? snapshot).state.requestState.pendingRequest)
+  assert.equal(result.ok, true)
+  return result.value
+}
+
+test('DOM DataGrid places a header by its column, depth and span, the same in server markup', () => {
+  const env = setup()
+  const { window } = env
+  const root = window.document.createElement('div')
+  const header = window.document.createElement('div')
+  header.setAttribute('data-part', 'header')
+  root.append(header)
+  window.document.body.append(root)
+  const fixed = [{ id: 'a', size: 100 }, { id: 'b', size: 300 }, { id: 'c', size: 80 }, { id: 'd', size: 200 }]
+  const connection = createDataGrid({ columns: fixed, headers: mixedHeaders, root })
+  const elements = new Map([['a', { columnID: 'a' }], ['bc', { headerNodeID: 'bc' }], ['b', { columnID: 'b' }], ['c', { columnID: 'c' }], ['d', { columnID: 'd' }]].map(([name, reference]) => {
+    const element = window.document.createElement('div')
+    header.append(element)
+    connection.setColumnHeaderAttributes(element, reference)
+    return [name, { element, reference }]
+  }))
+  assert.equal(header.style.getPropertyValue('grid-template-columns'), '', 'without a view there is no schema to place a header by')
+  assert.equal(connection.synchronizeView(groupedResponse(connection.controller, fixed, mixedHeaders)).ok, true)
+  const placed = (name) => ['grid-column', 'grid-row'].map((property) => elements.get(name).element.style.getPropertyValue(property))
+  const check = (step, expected, tracks) => {
+    for (const [name, placement] of Object.entries(expected)) {
+      assert.deepEqual(placed(name), placement, `${step}: ${name}`)
+      const { style } = getTabularGridColumnHeaderAttributes(contextOf(connection), elements.get(name).reference)
+      assert.ok(style.endsWith(`grid-column:${placement[0]};grid-row:${placement[1]};`), `${step}: the server places ${name}`)
+    }
+    const stated = tracks.map((slot) => `var(--sectile-column-size-${slot})`).join(' ')
+    assert.equal(header.style.getPropertyValue('grid-template-columns'), stated, step)
+    assert.equal(getTabularGridHeaderAttributes(contextOf(connection)).style, `grid-template-columns:${stated};`)
+  }
+  check('at rest', { a: ['1 / span 1', '1 / span 2'], bc: ['2 / span 2', '1 / span 1'], b: ['2 / span 1', '2 / span 1'], c: ['3 / span 1', '2 / span 1'], d: ['4 / span 1', '1 / span 2'] }, [0, 1, 2, 3])
+  assert.equal(elements.get('a').element.hasAttribute('data-first-column'), true)
+  assert.equal(elements.get('b').element.hasAttribute('data-first-column'), false, 'the first header of the second row is not in the first column')
+  connection.handleEvent({ type: 'set-column-visibility', columnID: 'a', visible: false })
+  check('hidden', { bc: ['1 / span 2', '1 / span 1'], b: ['1 / span 1', '2 / span 1'], d: ['3 / span 1', '1 / span 2'] }, [1, 2, 3])
+  assert.equal(elements.get('b').element.hasAttribute('data-first-column'), true)
+  connection.disconnect()
+})
+
+test('DOM a header group and a merged cell pinned to the end stick by their last column', () => {
+  for (const create of [createDataGrid, createDataTable]) {
+    const env = setup()
+    const { window } = env
+    const table = create === createDataTable
+    const root = window.document.createElement(table ? 'table' : 'div')
+    window.document.body.append(root)
+    const pinned = [{ id: 'a', size: 100 }, { id: 'd', size: 200 }, { id: 'b', size: 300, initialPin: 'end' }, { id: 'c', size: 80, initialPin: 'end' }]
+    const connection = create({ columns: pinned, headers: mixedHeaders, ...(table ? { table: root } : { root }) })
+    const group = window.document.createElement(table ? 'th' : 'div')
+    root.append(group)
+    // It mounts before the view that says where its columns are pinned.
+    if (table) connection.setHeaderCellAttributes(group, { headerNodeID: 'bc' })
+    else connection.setColumnHeaderAttributes(group, { headerNodeID: 'bc' })
+    assert.equal(connection.synchronizeView(groupedResponse(connection.controller, pinned, mixedHeaders)).ok, true)
+    assert.equal(group.getAttribute('data-pinned'), 'end', `${create.name} projects the header again`)
+    assert.equal(property(root, /var\((.+)\)/.exec(group.style.getPropertyValue('--sectile-pin-offset'))[1]), '0px', `${create.name} reaches the edge`)
+    connection.disconnect()
+  }
+})
+
+test('DOM DataTable states its column sizes and columns in server markup as the connection writes them', () => {
+  const env = setup()
+  const { window } = env
+  const table = window.document.createElement('table')
+  window.document.body.append(table)
+  const sized = [{ id: 'x', size: 100 }, { id: 'y', size: 60 }]
+  const connection = createDataTable({ columns: sized, table, defaultColumnSizes: { y: 90 } })
+  assert.equal(connection.synchronizeView(response(connection.controller, sized)).ok, true)
+  const stated = getDataTableRootAttributes(connection.getSnapshot(), { columns: connection.getProjection().columns, columnSizes: { y: 90 } })
+  assert.equal(stated['data-column-sizing'], '')
+  assert.deepEqual(statedSlots(stated.style), slotsOf(table))
+  assert.match(stated.style, /--sectile-columns-size:190px;/)
+  assert.equal(property(table, '--sectile-columns-size'), '190px')
+  assert.deepEqual(getDataTableColumnAttributes(connection.getSnapshot(), { columnID: 'y' }), { 'data-column-id': 'y', style: 'inline-size:var(--sectile-column-size-1);' })
+  assert.equal('style' in getDataTableRootAttributes(connection.getSnapshot()), false, 'without a layout the attributes state no size')
+  connection.disconnect()
+})
+
+test('DOM DataTable with a column that grows is as wide as its columns may be', () => {
+  const env = setup()
+  const sizeOf = (columns, defaultColumnSizes) => {
+    const table = env.window.document.createElement('table')
+    env.window.document.body.append(table)
+    const connection = createDataTable({ columns, table, ...(defaultColumnSizes === undefined ? {} : { defaultColumnSizes }) })
+    assert.equal(connection.synchronizeView(response(connection.controller, columns)).ok, true)
+    const written = property(table, '--sectile-columns-size')
+    const stated = getDataTableRootAttributes(connection.getSnapshot(), { columns: connection.getProjection().columns, columnSizes: defaultColumnSizes })
+    connection.disconnect()
+    assert.equal(/--sectile-columns-size:([^;]+)/.exec(stated.style)[1], written, 'the server states the same')
+    return written
+  }
+  const open = [{ id: 'x', size: 100 }, { id: 'y', minSize: 120, grow: 1 }]
+  assert.equal(sizeOf(open), 'max(220px, 100%)', 'it fills its container and never squeezes a column')
+  assert.equal(sizeOf([open[0], { ...open[1], maxSize: 250 }]), 'clamp(220px, 100%, 350px)', 'a column at its maximum does not stretch the others')
 })
 
 test('DOM DataTable resizes and pins through the same layout without touching cells', () => {

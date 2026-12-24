@@ -18,11 +18,12 @@ import {
   type VNodeChild,
 } from 'vue'
 import type { TabularCellAddress, TabularCellDisplayState, TabularCellSpan, TabularColumnID, TabularGroupID, TabularGroupStatus, TabularHeaderNodeID, TabularProjectedRow, TabularQueryValue, TabularRow, TabularRowID, TabularSelectionRules, TabularSnapshot, TabularSpanProjection } from '@sectile/tabular'
-import { getAllMatchingSelectionState, getGroupSelectionState, getVisibleRowsSelectionState, rowSelectionContains, type TabularGroupSelectionAggregate } from '@sectile/tabular/data-table'
+import { getAllMatchingSelectionState, getGroupSelectionState, getVisibleRowsSelectionState, rowSelectionContains, type DataTableProjection, type TabularGroupSelectionAggregate } from '@sectile/tabular/data-table'
 import {
   getTabularGridCellAttributes,
   getTabularGridColumnHeaderAttributes,
   getTabularGridEditorAttributes,
+  getTabularGridHeaderAttributes,
   getTabularGridRootAttributes,
   getTabularGridRowAttributes,
   getTabularGridRowDisclosureAttributes,
@@ -32,6 +33,7 @@ import {
   getTabularGridDetailRowAttributes,
   getTabularGridSortTriggerAttributes,
   getDataTableCellAttributes,
+  getDataTableColumnAttributes,
   getDataTableDetailDisclosureAttributes,
   getDataTableDetailRowAttributes,
   getDataTableDisclosureAttributes,
@@ -191,9 +193,13 @@ export interface HostConnection {
 
 type HostColumnSizeOptions = Pick<DataTableConnectionOptions, 'columnSizes' | 'defaultColumnSizes' | 'onColumnSizesChange'>
 
+const NO_COLUMN_SIZES: Readonly<Record<string, number>> = Object.freeze({})
+
 export interface TabularHost {
   readonly columnSizes: Readonly<ShallowRef<Readonly<Record<string, number>>>>
   getOptions(): HostColumnSizeOptions
+  /** The sizes a connection starts with, for the render before it exists. */
+  startingColumnSizes(): Readonly<Record<string, number>>
   connectionChanged(connection: HostConnection | null): void
   synchronizeColumnSizes(values: Readonly<Record<string, number>>, controlled: object): void
 }
@@ -201,10 +207,12 @@ export interface TabularHost {
 export function createTabularHost(initialOptions: HostColumnSizeOptions): TabularHost {
   let options = initialOptions
   let connection: HostConnection | null = null
-  const columnSizes = shallowRef(options.columnSizes ?? options.defaultColumnSizes ?? Object.freeze({}))
+  const startingColumnSizes = (): Readonly<Record<string, number>> => options.columnSizes ?? options.defaultColumnSizes ?? NO_COLUMN_SIZES
+  const columnSizes = shallowRef(startingColumnSizes())
   return {
     columnSizes,
     getOptions: () => options,
+    startingColumnSizes,
     connectionChanged: (value) => {
       connection = value
       if (value !== null) columnSizes.value = value.getColumnSizeState().values
@@ -239,6 +247,8 @@ interface PartConfig<State, Event, Command> {
   readonly privateKey: InjectionKey<ProfileContext<State, Event, Command, HostConnection>>
   connect(element: HTMLElement, controller: VueProfileController<State, Event, Command>, callbacks: TabularConnectCallbacks): HostConnection
   connectionChanged?(controller: VueProfileController<State, Event, Command>, connection: HostConnection | null): void
+  /** The column sizes the next connection starts with, such as a user's stored widths. */
+  startingColumnSizes(controller: VueProfileController<State, Event, Command>): Readonly<Record<string, number>> | undefined
 }
 
 type PartAttributes = Readonly<Record<string, unknown>>
@@ -249,7 +259,11 @@ type PartAttributes = Readonly<Record<string, unknown>>
  */
 export interface TabularPartAttributes<Source extends object> {
   source(snapshot: object, controller: unknown): Source
-  root?(source: Source): PartAttributes
+  root(source: Source, columnSizes: Readonly<Record<string, number>> | undefined): PartAttributes
+  /** The element around the header rows; a grid states its columns there. */
+  headerGroup?(source: Source): PartAttributes
+  /** The visible columns in order, with the attributes of the `<col>` each has in a table. */
+  columns?(source: Source): readonly { readonly id: TabularColumnID; readonly attributes: PartAttributes }[]
   header(source: Source, reference: HeaderReference, nativeHeader: boolean, idPrefix: string): PartAttributes | undefined
   row(source: Source, options: { readonly rowID: TabularRowID; readonly disabled: boolean }): PartAttributes
   cell(source: Source, options: { readonly cell: TabularCellAddress; readonly disabled: boolean; readonly idPrefix: string }): PartAttributes
@@ -276,24 +290,22 @@ export interface TabularPartAttributes<Source extends object> {
 interface TabularTableAttributeContext {
   readonly snapshot: TabularSnapshot
   readonly spans: TabularSpanProjection
-  /** How many columns are visible, which a detail cell spans. */
-  readonly columnCount: number
+  /** The visible columns by pin region. */
+  readonly columns: DataTableProjection['columns']
 }
 
 export function dataTablePartAttributes(): TabularPartAttributes<TabularTableAttributeContext> {
   return {
     source: (snapshot, controller) => {
-      const projection = (controller as { getProjection(): { readonly spans: TabularSpanProjection; readonly columns: { readonly start: readonly unknown[]; readonly center: readonly unknown[]; readonly end: readonly unknown[] } } }).getProjection()
-      return Object.freeze({
-        snapshot: snapshotOf(snapshot as never),
-        spans: projection.spans,
-        columnCount: projection.columns.start.length + projection.columns.center.length + projection.columns.end.length,
-      })
+      const { spans, columns } = (controller as { getProjection(): DataTableProjection }).getProjection()
+      return Object.freeze({ snapshot: snapshotOf(snapshot as never), spans, columns })
     },
     detailDisclosure: (table, options) => getDataTableDetailDisclosureAttributes(table.snapshot, options),
     detailRow: (table, options) => getDataTableDetailRowAttributes(table.snapshot, options),
-    detailCell: (table) => ({ colspan: Math.max(1, table.columnCount) }),
-    root: (table) => getDataTableRootAttributes(table.snapshot),
+    // A detail is as wide as every visible column.
+    detailCell: ({ columns: { start, center, end } }) => ({ colspan: Math.max(1, start.length + center.length + end.length) }),
+    root: ({ snapshot, columns }, columnSizes) => getDataTableRootAttributes(snapshot, { columns, ...(columnSizes === undefined ? {} : { columnSizes }) }),
+    columns: ({ snapshot, columns: { start, center, end } }) => [...start, ...center, ...end].map((id) => ({ id, attributes: getDataTableColumnAttributes(snapshot, { columnID: id }) })),
     // The connection projects table header semantics only on native header cells.
     header: (table, reference, nativeHeader, idPrefix) => nativeHeader ? getDataTableHeaderCellAttributes(table.snapshot, { ...reference, idPrefix }) : undefined,
     row: (table, options) => getDataTableRowAttributes(table.snapshot, { ...options, spans: table.spans }),
@@ -312,7 +324,8 @@ export function tabularGridPartAttributes(profile: 'data-grid' | 'data-tree-grid
       snapshot: snapshot as TabularGridAttributeContext['snapshot'],
       projection: (controller as { getProjection(): TabularGridAttributeContext['projection'] }).getProjection(),
     }),
-    root: (grid) => getTabularGridRootAttributes(grid),
+    root: (grid, columnSizes) => getTabularGridRootAttributes(grid, columnSizes),
+    headerGroup: (grid) => getTabularGridHeaderAttributes(grid),
     detailDisclosure: (grid, options) => getTabularGridDetailDisclosureAttributes(grid, options),
     detailRow: (grid, options) => getTabularGridDetailRowAttributes(grid, options),
     detailCell: (grid, options) => getTabularGridDetailCellAttributes(grid, options),
@@ -363,6 +376,30 @@ function trackVirtualRow(body: TabularVirtualBody | null, key: () => string | un
   }
 }
 
+const COLUMN_LAYOUT_PREFIX = '--sectile-column'
+
+/** The column layout a connection wrote on its root, for a render that must leave it as it is. */
+function writtenColumnLayout(element: HTMLElement): PartAttributes {
+  const style: Record<string, string> = {}
+  for (let index = 0; index < element.style.length; index += 1) {
+    const name = element.style.item(index)
+    if (name.startsWith(COLUMN_LAYOUT_PREFIX)) style[name] = element.style.getPropertyValue(name)
+  }
+  return { style, 'data-column-sizing': element.getAttribute('data-column-sizing') ?? undefined }
+}
+
+/**
+ * Makes the column layout in the style of a root what the connection last wrote, once `owner` returns the connected
+ * element. The element also renders without its root, as when only the slot changes, and then states the style of the
+ * root's last render again, which is older than what the user resized since.
+ */
+function followColumnLayout(style: Record<string, unknown>, owner: () => HTMLElement | null): void {
+  for (const [name, stated] of Object.entries(style)) {
+    if (!name.startsWith(COLUMN_LAYOUT_PREFIX)) continue
+    Object.defineProperty(style, name, { enumerable: true, get: () => owner()?.style.getPropertyValue(name) ?? stated })
+  }
+}
+
 const asProp = { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }
 const asChildProp = { type: Boolean, default: false }
 const identityProps = {
@@ -396,13 +433,37 @@ export function createTabularParts<State, Event, Command, Source extends object>
     props: { as: { ...asProp, default: tag }, asChild: asChildProp },
     setup(props, { attrs, slots }) {
       const context = usePrivate(suffix)
-      return (): VNodeChild => h(Primitive, mergeProps(attrs, {
-        as: props.as,
-        asChild: props.asChild,
-        'data-scope': config.profile,
-        'data-part': part,
-        role: config.profile === 'data-table' ? undefined : part === 'header' || part === 'body' ? 'rowgroup' : undefined,
-      }), { default: () => slots['default']?.(context.slots.root()) })
+      return (): VNodeChild => {
+        const element = h(Primitive, mergeProps(attrs, {
+          ...(part === 'header' ? projection.headerGroup?.(attributeSource(context.controller)) : undefined),
+          as: props.as,
+          asChild: props.asChild,
+          'data-scope': config.profile,
+          'data-part': part,
+          role: config.profile === 'data-table' ? undefined : part === 'header' || part === 'body' ? 'rowgroup' : undefined,
+        }), { default: () => slots['default']?.(context.slots.root()) })
+        // The columns of a table come after its caption and before its header, so the header brings them along.
+        return part === 'header' && props.as === 'thead' && !props.asChild ? [h(Columns), element] : element
+      }
+    },
+  })
+  const Columns = defineComponent({
+    name: `Sectile${config.prefix}Columns`,
+    inheritAttrs: false,
+    setup() {
+      const context = usePrivate('Header')
+      // The elements follow the visible columns and the schema that numbers them, not every snapshot.
+      const schema = computed(() => {
+        const view = context.acceptedViewState.value
+        return view.kind === 'none' ? null : view.view.columnSchema
+      })
+      const columns = computed(() => {
+        void context.columnState.value
+        void schema.value
+        return projection.columns?.(attributeSource(context.controller)) ?? []
+      })
+      return (): VNodeChild => columns.value.length === 0 ? null : h('colgroup', { 'data-scope': config.profile, 'data-part': 'columns' },
+        columns.value.map(({ id, attributes }) => h('col', { key: id, 'data-scope': config.profile, 'data-part': 'column', ...attributes })))
     },
   })
   const boundPart = (
@@ -437,7 +498,6 @@ export function createTabularParts<State, Event, Command, Source extends object>
       let element: HTMLElement | null = null
       // The first projected tab index of this cell (always a number, so undefined means none yet).
       let firstTabindex: unknown
-      let firstStyle: { readonly value: unknown } | undefined
       const rebind = (): void => {
         release?.()
         release = undefined
@@ -485,12 +545,6 @@ export function createTabularParts<State, Event, Command, Source extends object>
         if ((part === 'cell' || part === 'detail') && projected !== undefined && 'tabindex' in projected) {
           firstTabindex ??= projected['tabindex']
           if (projected['tabindex'] !== firstTabindex) projected = { ...projected, tabindex: firstTabindex }
-        }
-        // The layout style is the server's and the hydrated one. Once mounted the connection owns it (measured sizes and
-        // resizes), so a later render must not patch it back to the server's statement.
-        if (projected !== undefined && 'style' in projected) {
-          firstStyle ??= { value: projected['style'] }
-          if (projected['style'] !== firstStyle.value) projected = { ...projected, style: firstStyle.value }
         }
         // Read before the slot so a part re-renders when its own state changes and not on every snapshot.
         const extra = readSlotState?.()
@@ -550,6 +604,8 @@ export function createTabularParts<State, Event, Command, Source extends object>
       const context = usePrivate('Root')
       let element: HTMLElement | null = null
       let mounted = false
+      // Read while rendering, so it does not subscribe the root to its own connection.
+      let connected = false
       let applied: { readonly connection: HostConnection; readonly snapshot: State } | null = null
       // External controlled values and accepted source responses publish through
       // Vue; refresh registered DOM recipients after their render has committed.
@@ -565,6 +621,7 @@ export function createTabularParts<State, Event, Command, Source extends object>
         config.connectionChanged?.(context.controller, null)
         context.connection.value?.disconnect()
         context.connection.value = null
+        connected = false
         if (element === null) return
         try {
           context.connection.value = config.connect(element, context.controller, {
@@ -587,6 +644,7 @@ export function createTabularParts<State, Event, Command, Source extends object>
               refreshVueProfileController(context.controller)
             },
           })
+          connected = true
           config.connectionChanged?.(context.controller, context.connection.value)
         } catch (error: unknown) {
           props.onError?.(error)
@@ -611,12 +669,14 @@ export function createTabularParts<State, Event, Command, Source extends object>
       // must not patch it back.
       let rootTabindex: unknown
       return (): VNodeChild => {
-        let projected = projection.root?.(attributeSource(context.controller))
-        if (projected !== undefined && 'tabindex' in projected) {
+        let projected = projection.root(attributeSource(context.controller), config.startingColumnSizes(context.controller))
+        if ('tabindex' in projected) {
           rootTabindex ??= projected['tabindex']
           if (projected['tabindex'] !== rootTabindex) projected = { ...projected, tabindex: rootTabindex }
         }
-        return h(Primitive, mergeProps(attrs, {
+        // So is the column layout, which holds the measured widths and what the user resized.
+        if (element !== null && connected) projected = { ...projected, ...writtenColumnLayout(element) }
+        const attributes = mergeProps(attrs, {
           ...projected,
           as: props.as,
           asChild: props.asChild,
@@ -631,7 +691,10 @@ export function createTabularParts<State, Event, Command, Source extends object>
           'data-scope': config.profile,
           'data-part': 'root',
           role: config.profile === 'data-grid' ? 'grid' : config.profile === 'data-tree-grid' ? 'treegrid' : undefined,
-        }), { default: () => slots['default']?.(context.slots.root()) })
+        })
+        // `mergeProps` makes a style object of its own.
+        if (attributes['style'] !== undefined) followColumnLayout(attributes['style'] as Record<string, unknown>, () => connected ? element : null)
+        return h(Primitive, attributes, { default: () => slots['default']?.(context.slots.root()) })
       }
     },
   })

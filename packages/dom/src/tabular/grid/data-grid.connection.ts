@@ -84,9 +84,10 @@ import {
   gridDetailCellAttributes,
   gridDetailDisclosureAttributes,
   gridDetailRowAttributes,
+  gridHeaderPlacement,
   gridRowDisclosureAttributes,
   gridEditorAttributes,
-  omittedColumnIDsBefore,
+  omittedColumnRoom,
   spannedColumnIDs,
 } from './data-grid.attributes.js'
 import {
@@ -428,6 +429,12 @@ export class DOMTabularGrid<
     projectAttributes(element, gridColumnHeaderAttributes(snapshot, resolved, this.#options.idPrefix), HEADER_ATTRIBUTES)
     const columnID = resolved.metric?.columnID ?? null
     const metric = resolved.metric
+    for (const [property, value] of gridHeaderPlacement(metric)) {
+      if (value === '') element.style.removeProperty(property)
+      else element.style.setProperty(property, value)
+    }
+    const header = element.closest<HTMLElement>('[data-part="header"]')
+    if (header !== null && this.#options.root.contains(header)) this.#columns.layout.projectHeader(header)
     if (columnID !== null) this.#columns.layout.projectCell(element, columnID)
     else if (metric !== undefined) {
       const { start, center, end } = this.getProjection().columns
@@ -1291,7 +1298,7 @@ export class DOMTabularGrid<
       element,
       options.cell.columnID,
       columnSpan === undefined || columnIndex === undefined ? undefined : spannedColumnIDs(projection, columnIndex, Number(columnSpan)),
-      projection.spanSemantics === 'merged' ? omittedColumnIDsBefore(projection, options.cell.rowID, columnIndex) : undefined,
+      projection.spanSemantics === 'merged' ? omittedColumnRoom(projection, options.cell, columnIndex, Number(columnSpan ?? 1)) : undefined,
     )
   }
 

@@ -2,26 +2,26 @@
 
 > Generated from `verification/algorithm-reuse/manifest.json` and all 10 package source trees.
 
-Findings: 757; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
+Findings: 760; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 
 ## Classifications
 
 | Classification | Count |
 |---|---:|
-| bounded-small | 67 |
+| bounded-small | 68 |
 | migration-required | 181 |
 | result-proportional | 223 |
-| reuse | 286 |
+| reuse | 288 |
 
 ## Categories
 
 | Category | Count |
 |---|---:|
 | controller-connection-rebuild | 44 |
-| discarded-canonical-index | 88 |
+| discarded-canonical-index | 89 |
 | measurement-authority | 82 |
 | private-algorithm-bypass | 13 |
-| raw-full-domain-scan | 477 |
+| raw-full-domain-scan | 479 |
 | repeated-immutable-view | 13 |
 | whole-domain-validation | 40 |
 
@@ -137,7 +137,7 @@ Findings: 757; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/selection/selection-thumb.ts:54` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/selection/selection-thumb.ts:64` | derived-index-construction |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/selection/selection.composition.ts:65` | derived-index-construction |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/shared/link-component.ts:77` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/shared/link-component.ts:78` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/shared/ordered-transition-group.ts:63` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/shared/policy-props.ts:44` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/local-data.ts:199` | serialization-signature |

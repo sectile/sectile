@@ -73,6 +73,82 @@ for (const [kind, name] of [['data-table', 'DataTable'], ['data-grid', 'DataGrid
   })
 }
 
+for (const [kind, name] of [['data-table', 'DataTable'], ['data-grid', 'DataGrid'], ['data-tree-grid', 'DataTreeGrid']]) {
+  test(`${name} server-renders the column layout its connection keeps after hydration, hiding and rendering again`, async () => {
+    const api = await import(`../.verification-dist/tabular/${kind}.js`), controllers = [], table = kind === 'data-table'
+    const title = shallowRef('first')
+    const headers = [{ kind: 'column', id: 'h:a', columnID: 'a' },
+      { kind: 'group', id: 'bc', children: [{ kind: 'column', id: 'h:b', columnID: 'b' }, { kind: 'column', id: 'h:c', columnID: 'c' }] }]
+    const component = { setup() {
+      const controller = api[`use${name}`]({ defaultColumnSizeState: { b: 150 } })
+      controllers.push(controller); assert.equal(controller.requestView().ok, true)
+      const snapshot = controller.getSnapshot(), request = (snapshot.tabular ?? snapshot).state.requestState.pendingRequest
+      assert.equal(controller.synchronizeView({ ...request, viewRevision: 1,
+        matchingLeafCount: { kind: 'known', value: 1 }, visibleRowCount: { kind: 'known', value: 1 }, rows: [{ kind: 'leaf', id: 'r', cells: { a: 'a', b: 'b', c: 'c' } }],
+        columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'a', size: 100 }, { id: 'b', size: 300 }, { id: 'c', size: 80 }], headers }, removedRowIDs: [],
+      }).ok, true)
+      const Members = api[`create${name}Components`](controller)
+      const header = (props) => h(Members.ColumnHeader, { ...props, title: title.value }, () => props.column ?? props.header)
+      return () => {
+        const { hidden } = (controller.snapshot.value.tabular ?? controller.snapshot.value).state.columnState
+        const shown = ['a', 'b', 'c'].filter((id) => !hidden.includes(id))
+        return h(Members.Provider, null, { default: () => h(Members.Root, { title: title.value }, { default: () => [
+          ...(table ? [h(Members.Caption, { key: 'caption' }, () => 'Caption')] : []),
+          h(Members.Header, { title: title.value }, { default: () => [
+            h(Members.HeaderRow, null, { default: () => [...shown.includes('a') ? [header({ key: 'a', column: 'a' })] : [], header({ key: 'bc', header: 'bc' })] }),
+            h(Members.HeaderRow, null, { default: () => [header({ key: 'b', column: 'b' }), header({ key: 'c', column: 'c' })] }),
+          ] }),
+          h(Members.Body, null, { default: ({ row }) => shown.map((id) => h(Members.Cell, { key: id, column: id, title: title.value }, () => row.cells[id])) }),
+        ] }) })
+      }
+    } }
+    const layout = (host) => {
+      const root = host.querySelector('[data-part="root"]')
+      const stated = (element, ...properties) => properties.map((property) => element.style.getPropertyValue(property))
+      return {
+        sizes: Object.fromEntries([0, 1, 2].map((slot) => [slot, root.style.getPropertyValue(`--sectile-column-size-${slot}`)])),
+        sized: root.hasAttribute('data-column-sizing'),
+        columns: [...host.querySelectorAll('col')].map((column) => [column.getAttribute('data-column-id'), ...stated(column, 'inline-size')]),
+        tracks: table ? '' : stated(host.querySelector('[data-part="header"]'), 'grid-template-columns')[0],
+        placed: table ? [] : [...host.querySelectorAll('[data-part="column-header"]')].map((header) => stated(header, 'grid-column', 'grid-row', 'inline-size')),
+        first: [...host.querySelectorAll('[data-first-column]')].map((element) => element.textContent),
+      }
+    }
+    const size = (slot) => `var(--sectile-column-size-${slot})`
+    const host = document.createElement('div'); let client
+    try {
+      host.innerHTML = await renderToString(createSSRApp(component)); document.body.append(host)
+      const server = layout(host)
+      assert.deepEqual(server, {
+        sizes: { 0: '100px', 1: '150px', 2: '80px' }, sized: true,
+        columns: table ? [['a', size(0)], ['b', size(1)], ['c', size(2)]] : [],
+        tracks: table ? '' : `${size(0)} ${size(1)} ${size(2)}`,
+        placed: table ? [] : [['1 / span 1', '1 / span 2', size(0)], ['2 / span 2', '1 / span 1', `calc(${size(1)} + ${size(2)})`], ['2 / span 1', '2 / span 1', size(1)], ['3 / span 1', '2 / span 1', size(2)]],
+        first: ['a', 'a'],
+      })
+      if (table) assert.deepEqual([...host.querySelector('table').children].map((element) => element.localName), ['caption', 'colgroup', 'thead', 'tbody'])
+      const warnings = []; client = createSSRApp(component); client.config.warnHandler = (message) => warnings.push(message)
+      client.mount(host); await nextTick(); await nextTick()
+      assert.deepEqual(warnings, [])
+      assert.deepEqual(layout(host), server, 'hydration and the connection leave the layout as it is')
+      controllers.at(-1).dispatch({ type: 'set-column-visibility', columnID: 'a', visible: false }); await nextTick(); await nextTick()
+      const hidden = {
+        sizes: { 0: '', 1: '150px', 2: '80px' }, sized: true, columns: server.columns.slice(1),
+        tracks: table ? '' : `${size(1)} ${size(2)}`,
+        placed: table ? [] : [['1 / span 2', '1 / span 1', `calc(${size(1)} + ${size(2)})`], ['1 / span 1', '2 / span 1', size(1)], ['2 / span 1', '2 / span 1', size(2)]],
+        first: ['bc', 'b', 'b'],
+      }
+      assert.deepEqual(layout(host), hidden)
+      title.value = 'second'; await nextTick(); await nextTick()
+      assert.equal(host.querySelector('[data-part="root"]').title, 'second')
+      assert.deepEqual(layout(host), hidden, 'rendering again writes no other column\'s size')
+      controllers.at(-1).dispatch({ type: 'set-column-visibility', columnID: 'a', visible: true }); await nextTick(); await nextTick()
+      title.value = 'third'; await nextTick(); await nextTick()
+      assert.deepEqual(layout(host), server, 'a column shown again has the size it had')
+    } finally { client?.unmount(); host.remove(); title.value = 'first'; for (const controller of controllers) controller.dispose() }
+  })
+}
+
 for (const [kind, name] of [['data-grid', 'DataGrid'], ['data-tree-grid', 'DataTreeGrid']]) {
   test(`${name} server-renders the accessibility projection its connection applies after hydration`, async () => {
     const api = await import(`../.verification-dist/tabular/${kind}.js`), controllers = [], tree = kind === 'data-tree-grid'

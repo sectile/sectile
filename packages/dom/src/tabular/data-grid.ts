@@ -50,6 +50,7 @@ import {
 
 export {
   getTabularGridRootAttributes,
+  getTabularGridHeaderAttributes,
   getTabularGridColumnHeaderAttributes,
   getTabularGridRowAttributes,
   getTabularGridCellAttributes,

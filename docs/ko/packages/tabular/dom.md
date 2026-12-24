@@ -59,6 +59,13 @@ DataTable은 `HTMLTableRowElement`와 `HTMLTableCellElement`를 사용하고 nat
 
 leaf header는 `{ columnID: 'name' }`으로 연결하면 실제 schema의 header node를 찾습니다. 여러 열을 묶는 중첩 group header만 `{ headerNodeID: 'employment' }`를 사용합니다. Vue에서는 각각 `column="name"`, `header="employment"`에 대응합니다.
 
+여러 줄로 된 header는 그 아래 열의 너비를 따릅니다. 페이지가 준비할 것은 root에 따라 다릅니다.
+
+- **DataTable.** `table-layout: fixed`인 native table은 `<col>`이나 첫 번째 행에서만 너비를 읽는데, group header가 있으면 첫 번째 행에 열 하나하나의 너비가 없습니다. 보이는 열마다 `<col>` 하나를 둔 `<colgroup>`을 렌더링하고 각 `<col>`에 `getDataTableColumnAttributes(snapshot, { columnID })`의 속성을 주세요. 그러면 크기 조절도 따라갑니다. table에 줄 너비는 root의 `--sectile-columns-size`에 있습니다.
+- **DataGrid와 DataTreeGrid.** header 행을 담는 element에 `data-part="header"`를 지정합니다. connection은 이 element에 보이는 열을 `grid-template-columns`로 쓰고, 각 header를 `grid-column`과 `grid-row`로 배치합니다. 이 element에는 `display: grid`를, 그 안의 행에는 `display: contents`를 주세요. 행의 role은 그대로 유지됩니다. 서버 HTML에는 `getTabularGridHeaderAttributes(context)`가 같은 값을 넣습니다.
+
+`data-first-column`은 header가 몇 번째 줄에 있든 첫 번째로 보이는 열의 header와 cell을 표시합니다.
+
 ## 기능 binding
 
 각 `bind*` 함수는 속성과 listener를 함께 연결하고 해제 함수를 반환합니다.

@@ -144,12 +144,34 @@ test('DOM DataGrid: server rendering states the column layout a client writes on
   const context = { profile: 'data-grid', snapshot: grid.connection.getSnapshot(), projection: grid.connection.getProjection() }
   const root = getTabularGridRootAttributes(context)
   assert.equal(root['data-column-sizing'], '', 'a grid with columns that share the row states that it is sized')
+  assert.equal(root.style.includes('--sectile-columns-size'), false, 'a grid takes the width of its container by itself')
   for (const slot of [0, 1, 2]) assert.match(root.style, new RegExp(`--sectile-column-size-${slot}:max\\(120px, calc\\(120px \\+ \\(100% - 360px\\) \\* 0\\.33333`), 'a column without a size shares the room of the row by its weight')
-  for (const [rowID, columnID] of [['a', 'group'], ['a', 'name'], ['b', 'name'], ['b', 'score'], ['c', 'score']]) {
-    const server = getTabularGridCellAttributes(context, { cell: { rowID, columnID } }).style
+  assertServerCells(grid, [['a', 'group'], ['a', 'name'], ['b', 'name'], ['b', 'score'], ['c', 'score']])
+  grid.connection.disconnect()
+})
+
+/** Compares the size and margins of a cell in server markup with those its connection has written; pins are the connection's alone. */
+function assertServerCells(grid, addresses) {
+  const context = { profile: 'data-grid', snapshot: grid.connection.getSnapshot(), projection: grid.connection.getProjection() }
+  for (const [rowID, columnID] of addresses) {
     const client = grid.cells.get(`${rowID}:${columnID}`).style
-    assert.equal(server, `inline-size:${client.getPropertyValue('inline-size')};${client.getPropertyValue('margin-inline-start') === '' ? '' : `margin-inline-start:${client.getPropertyValue('margin-inline-start')};`}`, `${rowID}:${columnID} takes the size and margin the connection writes`)
+    const written = ['inline-size', 'margin-inline-start', 'margin-inline-end']
+      .map((property) => [property, client.getPropertyValue(property)]).filter(([, value]) => value !== '').map(([property, value]) => `${property}:${value};`).join('')
+    assert.equal(getTabularGridCellAttributes(context, { cell: { rowID, columnID } }).style, written, `${rowID}:${columnID} takes the layout the connection writes`)
   }
+}
+
+test('DOM DataGrid: a cell pinned to the end after a merged one takes the free room, the same in server markup', () => {
+  const grid = mount(createDataGrid, { spanSemantics: 'merged' }, grouped)
+  // The columns stand as score, group, name: the merged group is right before the pinned name.
+  grid.connection.handleEvent({ type: 'move-column', columnID: 'score', target: 'start' })
+  grid.connection.handleEvent({ type: 'pin-column', columnID: 'name', region: 'end' })
+  assert.deepEqual(grid.connection.getProjection().columns, { start: [], center: ['score', 'group'], end: ['name'] })
+  const margins = (address) => ['margin-inline-start', 'margin-inline-end'].map((property) => grid.cells.get(address).style.getPropertyValue(property))
+  assert.equal(grid.cells.get('c:name').getAttribute('data-pinned'), 'end')
+  assert.deepEqual(margins('a:name'), ['', ''], 'the row that owns the merged cell leaves nothing out')
+  assert.deepEqual(margins('c:name'), ['auto', 'max(0px, 100% - (var(--sectile-column-size-2) + var(--sectile-column-size-0) + var(--sectile-column-size-1)))'])
+  assertServerCells(grid, [['a', 'score'], ['a', 'group'], ['a', 'name'], ['c', 'score'], ['c', 'name'], ['d', 'name']])
   grid.connection.disconnect()
 })
 

@@ -6,8 +6,9 @@ const OFFSET_PROPERTY = '--sectile-column-offset-'
 const TOTAL_PROPERTY = '--sectile-columns-size'
 /** The custom property a pinned cell reads its sticky offset from; the connection points it at the column's own offset. */
 export const PIN_OFFSET_PROPERTY = '--sectile-pin-offset'
-/** The cell properties that may read a column's custom properties. */
-const CELL_PROPERTIES = ['inline-size', 'margin-inline-start', PIN_OFFSET_PROPERTY] as const
+/** The properties of a cell, and of a grid's header, that may read a column's custom properties. */
+const READER_PROPERTIES = ['inline-size', 'margin-inline-start', 'margin-inline-end', PIN_OFFSET_PROPERTY, 'grid-template-columns'] as const
+const COLUMN_PREFIX = '--sectile-column-'
 const COLUMN_REFERENCE = /var\((--sectile-column-(?:size|offset)-\d+)\)/g
 
 export interface ColumnPartitions {
@@ -34,9 +35,8 @@ interface PinPlacement {
   readonly edge: boolean
 }
 
-/** One visible column's custom-property slot, definite extent (-1 while it takes its content) and pin, updated in place. */
+/** One visible column's definite extent (-1 while it takes its content) and pin, updated in place. */
 interface ColumnEntry {
-  readonly slot: number
   extent: number
   pin: PinPlacement | undefined
   seen: number
@@ -60,32 +60,124 @@ function defineColumns(inputs: ColumnLayoutInputs, intrinsic: 'content' | 'defau
   return { start: define(partitions.start, false), center: define(partitions.center, fill), end: define(partitions.end, false) }
 }
 
-// A client's first layout numbers the visible columns in order (start, center, end), so a server render names the same slots.
-const slots = new WeakMap<ColumnPartitions, ReadonlyMap<TabularColumnID, number>>()
+type ColumnSlots = ReadonlyMap<TabularColumnID, number>
 
-function columnSlots(partitions: ColumnPartitions): ReadonlyMap<TabularColumnID, number> {
-  let found = slots.get(partitions)
+/** The columns a layout is stated for: the visible ones by pin region and the schema that numbers them. */
+export type ColumnLayoutColumns = Pick<ColumnLayoutInputs, 'partitions' | 'definitions'>
+
+// A column's number in its custom properties is its position in the schema. Hiding, moving or pinning a column leaves
+// that alone, so the connection and a render that states the layout again give one column one number.
+const slots = new WeakMap<object, ColumnSlots>()
+const NO_SLOTS: ColumnSlots = new Map()
+
+function columnSlots({ definitions, partitions }: ColumnLayoutColumns): ColumnSlots {
+  // Columns declared before the first view have no schema yet and are numbered as they stand; the view numbers them anew.
+  const owner = definitions.size === 0 ? partitions : definitions
+  let found = slots.get(owner)
   if (found === undefined) {
-    found = new Map([...partitions.start, ...partitions.center, ...partitions.end].map((id, slot) => [id, slot]))
-    slots.set(partitions, found)
+    const ids = definitions.size === 0 ? [...partitions.start, ...partitions.center, ...partitions.end] : Array.from(definitions.keys())
+    found = new Map(ids.map((id, slot) => [id, slot]))
+    slots.set(owner, found)
   }
   return found
 }
 
+/** Whether every column of the schema still has its number, as after a view that changed only rows. */
+function holdsNumbers(known: ColumnSlots, definitions: ColumnLayoutColumns['definitions']): boolean {
+  if (definitions.size === 0 || known.size !== definitions.size) return false
+  let slot = 0
+  for (const id of definitions.keys()) if (known.get(id) !== slot++) return false
+  return true
+}
+
+/** The sizes of `ids` joined by `separator`, or empty when one of them has no number, as for a header that precedes its column. */
+function sizeReferences(known: ColumnSlots, ids: readonly TabularColumnID[], separator: string): string {
+  const references: string[] = []
+  for (const id of ids) {
+    const slot = known.get(id)
+    if (slot === undefined) return ''
+    references.push(`var(${SIZE_PROPERTY}${slot})`)
+  }
+  return references.join(separator)
+}
+
+/** The inline size of a cell or header: its column's, or those of the columns it spans together. */
+function cellSize(known: ColumnSlots, columnID: TabularColumnID, spanned: readonly TabularColumnID[] | undefined): string {
+  if (spanned === undefined || spanned.length < 2) return sizeReferences(known, [columnID], '')
+  const sum = sizeReferences(known, spanned, ' + ')
+  return sum === '' ? '' : `calc(${sum})`
+}
+
+/** The columns whose room a cell makes up for, because its row leaves their cells out. */
+export interface ColumnCellRoom {
+  /** The columns immediately before the cell. */
+  readonly before: readonly TabularColumnID[]
+  /**
+   * Whether the cell is the first of its row that is pinned to the end and follows left-out scrolling columns. It takes
+   * the room its row has free, since a margin of a definite size would hold it back from its edge while the row scrolls.
+   */
+  readonly fill: boolean
+  /**
+   * All columns up to the cell's last one, when it ends a row with such a cell. It keeps what the row has beyond it, so
+   * the free room is that of the left-out columns alone.
+   */
+  readonly through: readonly TabularColumnID[] | undefined
+}
+
+/** The margins of a cell that makes up for left-out ones. */
+function roomMargins(known: ColumnSlots, room: ColumnCellRoom): readonly (readonly ['margin-inline-start' | 'margin-inline-end', string])[] {
+  const before = sizeReferences(known, room.before, ' + ')
+  const through = room.through === undefined ? '' : sizeReferences(known, room.through, ' + ')
+  return [
+    ['margin-inline-start', room.fill ? 'auto' : before === '' ? '' : `calc(${before})`],
+    ['margin-inline-end', through === '' ? '' : `max(0px, 100% - (${through}))`],
+  ]
+}
+
 /**
- * The inline size, and the margin that skips omitted columns, of one header or body cell, as
+ * The visible columns as grid tracks, so a header of several rows lays out by the sizes the rows below it have. Before
+ * the first view there is no schema to place a header by, and so no tracks.
+ */
+function headerTracks(known: ColumnSlots, { definitions, partitions: { start, center, end } }: ColumnLayoutColumns): string {
+  return definitions.size === 0 ? '' : sizeReferences(known, [...start, ...center, ...end], ' ')
+}
+
+/**
+ * The inline size, and the margins that make up for omitted columns, of one header or body cell, as
  * `ColumnLayout.projectCell` writes them once a client mounts. A cell that spans columns lists them.
  */
 export function serverColumnCellStyle(
-  partitions: ColumnPartitions,
+  columns: ColumnLayoutColumns,
   columnID: TabularColumnID,
   spanned?: readonly TabularColumnID[],
-  lead?: readonly TabularColumnID[],
-): string {
-  const known = columnSlots(partitions)
-  const size = (ids: readonly TabularColumnID[]): string => `calc(${ids.map((id) => `var(${SIZE_PROPERTY}${known.get(id) ?? -1})`).join(' + ')})`
-  const margin = lead === undefined || lead.length === 0 ? '' : `margin-inline-start:${size(lead)};`
-  return `inline-size:${spanned === undefined || spanned.length < 2 ? `var(${SIZE_PROPERTY}${known.get(columnID) ?? -1})` : size(spanned)};${margin}`
+  room?: ColumnCellRoom,
+): string | undefined {
+  const known = columnSlots(columns)
+  let style = ''
+  for (const [property, value] of [['inline-size', cellSize(known, columnID, spanned)], ...(room === undefined ? [] : roomMargins(known, room))]) {
+    if (value !== '') style += `${property}:${value};`
+  }
+  return style === '' ? undefined : style
+}
+
+/** The tracks of a grid's header, as `ColumnLayout.projectHeader` writes them once a client mounts. */
+export function serverHeaderStyle(columns: ColumnLayoutColumns): string | undefined {
+  const tracks = headerTracks(columnSlots(columns), columns)
+  return tracks === '' ? undefined : `grid-template-columns:${tracks};`
+}
+
+/**
+ * The inline size of a native table with columns that grow: its container's, but no less than its columns have and no
+ * more than they may take, since a table of another size squeezes or stretches every column.
+ */
+function growingTableSize(columns: ColumnDefinitions, sizes: Readonly<Record<TabularColumnID, number>>, pinned: number): string {
+  const { extents, total } = resolveTabularColumnExtents(columns.center, sizes, 0)
+  const least = pinned + total
+  let room = 0
+  columns.center.forEach((column, index) => {
+    if ((column.grow ?? 0) > 0 && !Object.hasOwn(sizes, column.id)) room += (column.maxSize ?? Number.POSITIVE_INFINITY) - extents[index]!
+  })
+  return Number.isFinite(room) ? `clamp(${least}px, 100%, ${least + room}px)` : `max(${least}px, 100%)`
 }
 
 /**
@@ -97,7 +189,7 @@ export function serverColumnCellStyle(
 export function serverColumnLayout(inputs: ColumnLayoutInputs, intrinsic: 'content' | 'default'): { readonly sized: boolean; readonly style: string } {
   const columns = defineColumns(inputs, intrinsic)
   const { partitions, sizes } = inputs
-  const known = columnSlots(partitions)
+  const known = columnSlots(inputs)
   const start = getTabularPinOffsets(resolveTabularPinnedExtents(columns.start, sizes).extents, 'start')
   const end = getTabularPinOffsets(resolveTabularPinnedExtents(columns.end, sizes).extents, 'end')
   // With nothing to share the extents are the bases, and their total is what the growers leave out of the row.
@@ -107,7 +199,7 @@ export function serverColumnLayout(inputs: ColumnLayoutInputs, intrinsic: 'conte
   columns.center.forEach((column) => { if (!Object.hasOwn(sizes, column.id)) weight += column.grow ?? 0 })
   const declarations: string[] = []
   let sized = false
-  let complete = weight === 0
+  let complete = true
   const emit = (id: TabularColumnID, size: string | null, offset?: number): void => {
     const slot = known.get(id)!
     if (size === null) complete = false
@@ -127,7 +219,9 @@ export function serverColumnLayout(inputs: ColumnLayoutInputs, intrinsic: 'conte
     emit(column.id, column.maxSize === undefined ? grown : `min(${column.maxSize}px, ${grown})`)
   })
   partitions.end.forEach((id, index) => { total += end.sizes[index]!; emit(id, `${end.sizes[index]}px`, end.offsets[index]!) })
-  if (sized && complete) declarations.push(`${TOTAL_PROPERTY}:${total}px`)
+  if (sized && complete && (weight === 0 || intrinsic === 'content')) {
+    declarations.push(`${TOTAL_PROPERTY}:${weight === 0 ? `${total}px` : growingTableSize(columns, sizes, start.total + end.total)}`)
+  }
   return { sized, style: declarations.length === 0 ? '' : `${declarations.join(';')};` }
 }
 
@@ -150,7 +244,9 @@ export class ColumnLayout {
   readonly #entries = new Map<TabularColumnID, ColumnEntry>()
   readonly #written = new Map<string, string>()
   #pinned = false
-  #nextSlot = 0
+  #slots = NO_SLOTS
+  #tracks = ''
+  #first: TabularColumnID | undefined
   #generation = 0
   #inputs: ColumnLayoutInputs | null = null
   #partitions: ColumnPartitions | null = null
@@ -214,24 +310,18 @@ export class ColumnLayout {
 
   /**
    * Points one header or body cell at its column's size and pinned offset. A cell that spans columns
-   * lists them, itself first, and takes their sizes together; it pins with the first.
+   * lists them, itself first, takes their sizes together and pins as one box.
    */
-  public projectCell(element: HTMLElement, columnID: TabularColumnID, spanned?: readonly TabularColumnID[], lead?: readonly TabularColumnID[]): void {
-    // `lead` lists columns the host leaves out before this cell, whose room the cell skips; undefined leaves the margin alone.
-    if (lead !== undefined) {
-      const margin = lead.length === 0 ? '' : `calc(${lead.map((id) => `var(${SIZE_PROPERTY}${this.#entry(id).slot})`).join(' + ')})`
-      this.#point(element, 'margin-inline-start', margin)
-    }
-    const size = spanned === undefined || spanned.length < 2
-      ? `var(${SIZE_PROPERTY}${this.#entry(columnID).slot})`
-      : `calc(${spanned.map((id) => `var(${SIZE_PROPERTY}${this.#entry(id).slot})`).join(' + ')})`
-    this.#point(element, 'inline-size', size)
-    this.#projectPin(element, columnID, columnID)
+  public projectCell(element: HTMLElement, columnID: TabularColumnID, spanned?: readonly TabularColumnID[], room?: ColumnCellRoom): void {
+    // Without `room` the host renders every cell, and the margins are not the layout's.
+    if (room !== undefined) for (const [property, value] of roomMargins(this.#slots, room)) this.#point(element, property, value)
+    this.#point(element, 'inline-size', cellSize(this.#slots, columnID, spanned))
+    this.#projectPin(element, columnID, spanned?.[spanned.length - 1] ?? columnID)
   }
 
   /**
-   * Pins a header that spans several columns with the first of them. Its width follows its columns, so
-   * it takes no size; the edge divider goes on it only when it reaches the region's edge column.
+   * Pins a header that spans several columns as one box. Its width follows its columns, so it takes no
+   * size; the edge divider goes on it only when it reaches the region's edge column.
    */
   public projectSpan(element: HTMLElement, firstID: TabularColumnID, lastID: TabularColumnID): void {
     this.#projectPin(element, firstID, lastID)
@@ -242,13 +332,22 @@ export class ColumnLayout {
    * header takes it from its colspan. It follows the columns' sizes, so a resize moves it too.
    */
   public projectSpanSize(element: HTMLElement, spanned: readonly TabularColumnID[]): void {
-    const size = `calc(${spanned.map((id) => `var(${SIZE_PROPERTY}${this.#entry(id).slot})`).join(' + ')})`
-    this.#point(element, 'inline-size', size)
+    this.#point(element, 'inline-size', cellSize(this.#slots, spanned[0]!, spanned))
   }
 
+  /** Gives a grid's header the visible columns as its tracks, which its cells are placed on by column and depth. */
+  public projectHeader(element: HTMLElement): void {
+    this.#point(element, 'grid-template-columns', this.#tracks)
+  }
+
+  /**
+   * Pins a box over the columns from `firstID` to `lastID`; it holds the offset of the column nearest its edge. The box
+   * of the first column says so, since it is not always the first element of its row.
+   */
   #projectPin(element: HTMLElement, firstID: TabularColumnID, lastID: TabularColumnID): void {
-    const first = this.#entry(firstID)
-    const pin = first.pin
+    if (firstID === this.#first) element.setAttribute('data-first-column', '')
+    else element.removeAttribute('data-first-column')
+    const pin = this.#entry(firstID).pin
     if (pin === undefined) {
       element.removeAttribute('data-pinned')
       element.removeAttribute('data-pin-edge')
@@ -258,7 +357,7 @@ export class ColumnLayout {
     element.setAttribute('data-pinned', pin.region)
     if ((pin.region === 'start' ? this.#entry(lastID).pin : pin)?.edge === true) element.setAttribute('data-pin-edge', pin.region)
     else element.removeAttribute('data-pin-edge')
-    this.#point(element, PIN_OFFSET_PROPERTY, `var(${OFFSET_PROPERTY}${first.slot})`)
+    this.#point(element, PIN_OFFSET_PROPERTY, `var(${OFFSET_PROPERTY}${this.#slots.get(pin.region === 'start' ? firstID : lastID)})`)
   }
 
   /** Gives a cell property its expression over the column properties, or its present value during a gesture. */
@@ -293,7 +392,7 @@ export class ColumnLayout {
 
   #entry(columnID: TabularColumnID): ColumnEntry {
     let entry = this.#entries.get(columnID)
-    if (entry === undefined) this.#entries.set(columnID, entry = { slot: this.#nextSlot++, extent: -1, pin: undefined, seen: this.#generation })
+    if (entry === undefined) this.#entries.set(columnID, entry = { extent: -1, pin: undefined, seen: this.#generation })
     return entry
   }
 
@@ -301,6 +400,9 @@ export class ColumnLayout {
     const { partitions, definitions } = inputs
     this.#partitions = partitions
     this.#definitions = definitions
+    if (!holdsNumbers(this.#slots, definitions)) this.#slots = columnSlots(inputs)
+    this.#tracks = headerTracks(this.#slots, inputs)
+    this.#first = partitions.start[0] ?? partitions.center[0] ?? partitions.end[0]
     const columns = defineColumns(inputs, this.#intrinsic)
     this.#columns = columns
     const generation = ++this.#generation
@@ -317,7 +419,7 @@ export class ColumnLayout {
     visit(partitions.end, 'end')
     this.#pinned = partitions.start.length > 0 || partitions.end.length > 0
     this.#growing = columns.center.some((column) => (column.grow ?? 0) > 0)
-    // A column that was visible and is not keeps no slot, so churn in a wide schema cannot grow the table.
+    // A column that was visible and is not keeps no entry, so churn in a wide schema cannot grow the table.
     for (const [id, entry] of this.#entries) if (entry.seen !== generation) this.#entries.delete(id)
   }
 
@@ -333,20 +435,23 @@ export class ColumnLayout {
     const center = resolveTabularColumnExtents(columns.center, sizes, this.#available - start.total - end.total)
     let sized = false
     let total = 0
-    let complete = !this.#growing
+    let complete = true
     const emit = (id: TabularColumnID, size: number | null, offset?: number): void => {
-      const entry = this.#entry(id)
+      const slot = this.#slots.get(id)!
       const definite = size ?? (this.#intrinsic === 'default' ? TABULAR_PINNED_COLUMN_SIZE : null)
-      entry.extent = definite ?? -1
+      this.#entry(id).extent = definite ?? -1
       if (definite === null) complete = false
-      else { sized = true; total += definite; next.set(`${SIZE_PROPERTY}${entry.slot}`, `${definite}px`) }
-      if (offset !== undefined) next.set(`${OFFSET_PROPERTY}${entry.slot}`, `${offset}px`)
+      else { sized = true; total += definite; next.set(`${SIZE_PROPERTY}${slot}`, `${definite}px`) }
+      if (offset !== undefined) next.set(`${OFFSET_PROPERTY}${slot}`, `${offset}px`)
     }
     partitions.start.forEach((id, index) => emit(id, start.sizes[index]!, start.offsets[index]!))
     partitions.center.forEach((id, index) => emit(id, center.extents[index]!))
     partitions.end.forEach((id, index) => emit(id, end.sizes[index]!, end.offsets[index]!))
-    // When every column has a definite size and none grows, the table is exactly as wide as their sum.
-    if (sized && complete) next.set(TOTAL_PROPERTY, `${total}px`)
+    // When every column has a definite size and none grows, the table is exactly as wide as their sum. A grid with a
+    // column that grows fills its viewport by itself, while a native table takes its columns' sizes from its own.
+    if (sized && complete && (!this.#growing || this.#intrinsic === 'content')) {
+      next.set(TOTAL_PROPERTY, this.#growing ? growingTableSize(columns, sizes, start.total + end.total) : `${total}px`)
+    }
     const style = this.#root.style
     // Within a gesture the same columns keep their properties and only values change; anything else goes through the root.
     if (this.#live !== null && (sized !== this.#root.hasAttribute('data-column-sizing')
@@ -472,33 +577,67 @@ interface LiveTarget {
 /**
  * The cells of one root that read column properties, by the property they read, for the length of a
  * gesture. Collecting them reads the subtree once, O(cells); `set` then writes only the readers of
- * the property that changed. A cell projected meanwhile joins through `point`.
+ * the property that changed. A cell projected meanwhile joins through `point`. A host that renders its
+ * cells again writes the expressions back, which read what the root had before the gesture, so an
+ * observer that lives as long as the gesture gives those cells the present value before they are painted.
  */
 class LiveCells {
   public readonly values = new Map<string, string>()
+  readonly #root: HTMLElement
   readonly #targets = new Map<HTMLElement, Map<string, LiveTarget>>()
   readonly #readers = new Map<string, Set<LiveTarget>>()
+  readonly #observer: MutationObserver | undefined
 
   public constructor(root: HTMLElement) {
-    for (const element of root.querySelectorAll<HTMLElement>('[style*="--sectile-column-"]')) {
-      // A table inside a cell numbers its own columns with the same names.
-      if (element.closest('[data-column-sizing]') !== root) continue
-      for (const property of CELL_PROPERTIES) this.#track(element, property, element.style.getPropertyValue(property))
-    }
+    this.#root = root
+    for (const element of root.querySelectorAll<HTMLElement>(`[style*="${COLUMN_PREFIX}"]`)) this.#collect(element)
+    const Observer = root.ownerDocument.defaultView?.MutationObserver
+    if (Observer === undefined) return
+    this.#observer = new Observer((records) => this.#answer(records))
+    this.#observer.observe(root, { subtree: true, attributes: true, attributeFilter: ['style'] })
   }
 
   public set(property: string, value: string): void {
-    this.values.set(property, value)
-    for (const target of this.#readers.get(property) ?? []) this.#apply(target)
+    this.#own(() => {
+      this.values.set(property, value)
+      for (const target of this.#readers.get(property) ?? []) this.#apply(target)
+    })
   }
 
   public point(element: HTMLElement, property: string, expression: string): void {
-    const target = this.#track(element, property, expression)
-    if (target === undefined) assign(element.style, property, expression)
-    else this.#apply(target)
+    this.#own(() => {
+      const target = this.#track(element, property, expression)
+      if (target === undefined) assign(element.style, property, expression)
+      else this.#apply(target)
+    })
+  }
+
+  /** Makes a change of its own without being told of it, after answering what the host wrote before. */
+  #own(change: () => void): void {
+    const pending = this.#observer?.takeRecords() ?? []
+    if (pending.length > 0) this.#answer(pending)
+    change()
+    this.#observer?.takeRecords()
+  }
+
+  #answer(records: readonly MutationRecord[]): void {
+    for (const element of new Set(records.map((record) => record.target as HTMLElement))) this.#collect(element)
+    this.#observer?.takeRecords()
+  }
+
+  /** Tracks the column properties an element reads and gives it their present values. */
+  #collect(element: HTMLElement): void {
+    // A table inside a cell numbers its own columns with the same names.
+    if (element.closest('[data-column-sizing]') !== this.#root) return
+    for (const property of READER_PROPERTIES) {
+      const written = element.style.getPropertyValue(property)
+      const target = written.includes(COLUMN_PREFIX) ? this.#track(element, property, written) : undefined
+      if (target !== undefined) this.#apply(target)
+    }
   }
 
   public restore(): void {
+    this.#observer?.disconnect()
     for (const targets of this.#targets.values()) {
       for (const { element, property, expression } of targets.values()) assign(element.style, property, expression)
     }

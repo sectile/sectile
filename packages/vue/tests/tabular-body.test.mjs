@@ -311,6 +311,51 @@ for (const profile of ['data-table', 'data-grid', 'data-tree-grid']) {
     sizes.value = { name: 272 }; await nextTick()
     assert.equal(controller.columnSizes.value, disposed, 'scope disposal stops the controlled watcher')
   })
+
+  test(`${name} keeps a resized column when only the slot of its root renders again`, async () => {
+    const caption = shallowRef('one')
+    const rootStyle = shallowRef({ color: 'red' })
+    let controller
+    let rootRenders = 0
+    const app = createApp({ setup() {
+      controller = api[`use${name}`]({
+        defaultColumnSizeState: { name: 200 },
+      })
+      // The view is there before the first render, so the root states the layout itself, as in a server render.
+      controller.requestView()
+      const snapshot = controller.getSnapshot(), request = (snapshot.tabular ?? snapshot).state.requestState.pendingRequest
+      assert.equal(controller.synchronizeView({ ...request, viewRevision: 1, matchingLeafCount: { kind: 'known', value: 0 }, visibleRowCount: { kind: 'known', value: 0 }, rows: [], columnSchema: { revision: request.columnSchemaRevision, columns, headers: [] }, removedRowIDs: [] }).ok, true)
+      const parts = api[`create${name}Components`](controller)
+      return () => {
+        rootRenders += 1
+        return h(parts.Provider, null, { default: () => h(parts.Root, { style: rootStyle.value }, {
+          default: () => h(parts.Header, { title: caption.value }, () => h(parts.HeaderRow, null, () => h(parts.ColumnHeader, { column: 'name' }, () => h(parts.ColumnResizeHandle, { column: 'name' })))),
+        }) })
+      }
+    } })
+    const host = document.createElement('div'); document.body.append(host)
+    try {
+      app.mount(host); await nextTick()
+      const root = host.querySelector('[data-part="root"]')
+      const size = () => root.style.getPropertyValue('--sectile-column-size-0')
+      const resize = async () => {
+        host.querySelector('[data-part="column-resize-handle"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); await nextTick()
+      }
+      assert.equal(size(), '200px')
+      const renders = rootRenders
+      for (const [title, expected] of [['two', '208px'], ['three', '216px']]) {
+        await resize()
+        assert.equal(size(), expected)
+        caption.value = title; await nextTick()
+        assert.equal(host.querySelector('[data-part="header"]').getAttribute('title'), title)
+        assert.equal(size(), expected)
+      }
+      assert.equal(rootRenders, renders, 'only the slot rendered')
+      rootStyle.value = { color: 'blue' }; await nextTick()
+      assert.equal(root.style.color, 'blue')
+      assert.equal(size(), '216px')
+    } finally { app.unmount(); host.remove() }
+  })
 }
 
 const waitFor = async (read, expected) => {

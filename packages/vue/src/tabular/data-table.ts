@@ -279,6 +279,7 @@ const parts = createTabularParts({
     onSnapshotChange: callbacks.onSnapshotChange,
   }) as HostConnection,
   connectionChanged: (controller, connection) => hosts.get(controller)?.connectionChanged(connection),
+  startingColumnSizes: (controller) => hosts.get(controller)?.startingColumnSizes(),
 })
 
 export type DataTableExportOptions = Omit<TabularExportOptions, 'resolve'>

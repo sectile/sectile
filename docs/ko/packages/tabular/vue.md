@@ -155,6 +155,7 @@ Root/Provider/part slot은 source와 interaction state를 함께 제공합니다
 - Body는 accepted row를 기본으로 반복합니다. slot은 `{ row, rowIndex, isGroup }`를 제공하고 `manual`은 명시적인 저수준 Row 구성을 켭니다.
 - cell과 leaf header에는 `column="name"`을 사용합니다. 자동 Body 밖에서만 명시적인 `rowID`가 필요합니다.
 - 중첩 group header만 `header="employment"`로 schema node를 지정합니다. `HeaderRow`에는 depth prop이 없으며 schema가 중첩 깊이, span, ARIA metadata를 결정합니다.
+- `DataTable.Header`는 `<thead>` 앞에 보이는 열의 `<colgroup>`을 렌더링합니다. 첫 번째 header 행에 group이 있으면 고정 레이아웃 table이 너비를 여기서 읽기 때문입니다. grid의 `Header`는 보이는 열을 `grid-template-columns`로 갖고 각 `ColumnHeader`는 그 안의 자리를 갖습니다. 페이지나 theme은 `Header`에 `display: grid`를, `HeaderRow`에 `display: contents`를 줍니다.
 - Body slot의 row는 source response에서 추론한 leaf 또는 group cell schema를 보존합니다. Compound `column` prop은 중첩 object와 배열 path를 받습니다.
 - native DataTable은 `Caption`이나 `aria-labelledby`로 이름을 붙입니다. Grid와 TreeGrid는 `aria-label` 또는 `aria-labelledby`를 사용합니다.
 - DataTable은 native table 의미와 form submission을 유지합니다.

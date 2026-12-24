@@ -185,8 +185,9 @@ test('a header built from parts keeps room for the buttons it holds beside its t
   const container = document.createElement('div')
   document.body.append(container)
   t.after(() => container.remove())
-  const header = buttons => {
+  const header = (buttons, scope = 'data-table') => {
     const cell = document.createElement('th')
+    cell.setAttribute('data-scope', scope)
     cell.setAttribute('data-part', 'column-header')
     for (let index = 0; index < buttons; index += 1) {
       const button = document.createElement('button')
@@ -201,5 +202,6 @@ test('a header built from parts keeps room for the buttons it holds beside its t
   assert.deepEqual(factorsOf(header(0)), [], 'a header without buttons keeps only the floor of its column')
   assert.ok(factorsOf(header(1)).includes('1'), 'one button')
   assert.ok(factorsOf(header(2)).includes('2'), 'two buttons')
+  for (const scope of ['data-grid', 'data-tree-grid']) assert.deepEqual(factorsOf(header(2, scope)), [], `a ${scope} header is as wide as the cells below it, whatever it holds`)
   // happy-dom answers `~` inside `:has` loosely, so that one button does not take the room of two is measured in a browser.
 })

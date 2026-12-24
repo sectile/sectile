@@ -7158,6 +7158,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./tabular:getDataTableColumnAttributes",
+      "package": "dom",
+      "subpath": "./tabular",
+      "exportName": "getDataTableColumnAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./tabular:getDataTableDetailDisclosureAttributes",
       "package": "dom",
       "subpath": "./tabular",
@@ -7297,6 +7306,15 @@
       "package": "dom",
       "subpath": "./tabular",
       "exportName": "getTabularGridGroupTriggerAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./tabular:getTabularGridHeaderAttributes",
+      "package": "dom",
+      "subpath": "./tabular",
+      "exportName": "getTabularGridHeaderAttributes",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"

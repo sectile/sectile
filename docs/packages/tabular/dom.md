@@ -59,6 +59,13 @@ DataTable keeps native table elements. Grid profiles project grid/treegrid roles
 
 Bind a leaf header with `{ columnID: 'name' }`; the connection resolves its actual schema node. Only a nested group header uses `{ headerNodeID: 'employment' }`. The equivalent Vue props are `column="name"` and `header="employment"`.
 
+Headers of several rows take the widths of the columns below them. What the page adds depends on the root:
+
+- **DataTable.** A native table with `table-layout: fixed` reads widths from `<col>` elements or its first row only, and a group header takes that row. Render a `<colgroup>` with one `<col>` per visible column and give each the attributes of `getDataTableColumnAttributes(snapshot, { columnID })`; it then follows resizing. The root carries `--sectile-columns-size`, the inline size to give the table.
+- **DataGrid and DataTreeGrid.** Mark the element that holds the header rows with `data-part="header"`. The connection writes the visible columns on it as `grid-template-columns` and places each header with `grid-column` and `grid-row`. Give that element `display: grid` and its rows `display: contents`; the rows keep their role. `getTabularGridHeaderAttributes(context)` states the same in server markup.
+
+`data-first-column` marks the headers and cells of the first visible column at every header depth.
+
 ## Bind behavior
 
 Every `bind*` function applies attributes and listeners together and returns a release function.
