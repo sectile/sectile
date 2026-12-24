@@ -337,6 +337,7 @@ export function tryCreateCalendarMonthList({ around, min, max, weekStartsOn = 1 
   return ok(createCalendarList({
     size, around: center - first, at, rowsBefore: index => before[index]!,
     indexOf: month => { const index = monthNumber(month) - first; return index >= 0 && index < size ? index : -1 },
+    rowOf: date => Math.floor(((dateDayOfWeek({ ...date, day: 1 }) - weekStartsOn + 7) % 7 + date.day - 1) / 7),
   }))
 }
 
@@ -352,6 +353,7 @@ export function tryCreateCalendarYearList({ around, min, max }: CalendarYearList
   return ok(createCalendarList({
     size: last - first + 1, around: center - first, at: index => Object.freeze({ year: first + index + 1 }), rowsBefore: index => index * 4,
     indexOf: ({ year }) => year > first && year <= last + 1 ? year - first - 1 : -1,
+    rowOf: ({ month }) => Math.floor((month - 1) / 3),
   }))
 }
 

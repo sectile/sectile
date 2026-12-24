@@ -15,8 +15,8 @@ export interface PickerYearListSlotProps {
   readonly months: readonly (readonly CalendarMonthValue[])[]
 }
 export interface PickerYearListExpose {
-  /** Puts a year at the top, also when one of its months is highlighted already. */
-  showYear(value: PickerYearValue): void
+  /** Puts a year at the top, also when one of its months is highlighted already. With a month, that month is in view as well. */
+  showYear(value: PickerYearValue & { readonly month?: number }): void
 }
 export type PickerYearListComponent = DefineSetupFnComponent<PickerYearListProps, {
   /** The year at the top while the list scrolls. */
@@ -28,7 +28,7 @@ export interface PickerYearPagesSlotProps {
   readonly years: readonly (readonly PickerYearValue[])[]
 }
 export interface PickerYearPagesExpose {
-  /** Puts the page of a year in the middle. */
+  /** Puts the page of a year in the middle, or the year in view when the list is lower than a page. */
   showYear(value: PickerYearValue): void
 }
 export type PickerYearPagesComponent = DefineSetupFnComponent<{}, {}, SlotsType<{ default: (props: PickerYearPagesSlotProps) => VNodeChild }>>

@@ -19,20 +19,21 @@ export interface CalendarListScrollOptions {
    */
   readonly scale?: number
   readonly list: CalendarListLayout
-  /** The index shown first. Default is the period the list was made around. */
-  readonly index?: number
   /** Shows a requested period in the middle rather than at the top, for periods without a title. */
   readonly center?: boolean
   readonly onChange: (range: CalendarListScrollRange) => void
 }
 
 export interface CalendarListScroll {
-  /** Puts the start of a period at the top, or the period in the middle with `center`, at once or as soon as the list has a size. */
-  show(index: number): void
+  /**
+   * Puts the start of a period at the top, or the period in the middle with `center`, at once or as soon as the list has
+   * a size. A list too low for `row`, counted from 0 inside the period, scrolls on until that row is in view.
+   */
+  show(index: number, row?: number): void
   /** Whether any part of a period is in view; false while the list has no size. */
   isVisible(index: number): boolean
-  /** Takes over another list and shows one of its periods. */
-  setList(list: CalendarListLayout, index?: number): void
+  /** Takes over another list and shows the period it was made around. */
+  setList(list: CalendarListLayout): void
   disconnect(): void
 }
 
@@ -48,8 +49,8 @@ export function createCalendarListScroll(options: CalendarListScrollOptions): Ca
   const { scroller, row, title, scale = 1, center = false, onChange } = options
   let { list } = options
   // What the list shows at its top: a period and how far it has scrolled, as a part of its height. A period that was
-  // asked for has its place in the viewport instead, which a later change of size keeps.
-  let anchor = { index: options.index ?? list.around, part: 0, asked: true }
+  // asked for has the row to keep in view instead, and a later change of size places it again.
+  let anchor: { readonly index: number; readonly part: number; readonly row?: number } = { index: list.around, part: 0, row: 0 }
   let sizes: CalendarListSizes = { row: 0, title: 0 }
   let height = 0
   let range: CalendarListScrollRange | undefined
@@ -69,14 +70,15 @@ export function createCalendarListScroll(options: CalendarListScrollOptions): Ca
     onChange(range)
   }
   const place = (): void => {
-    const top = start(anchor.index), size = start(anchor.index + 1) - top
-    scroller.scrollTop = top + anchor.part * size - (center && anchor.asked ? Math.max(0, height - size) / 2 : 0)
+    const { index, part, row: asked } = anchor, top = start(index), size = start(index + 1) - top
+    scroller.scrollTop = asked === undefined ? top + part * size
+      : Math.max(top - (center ? Math.max(0, height - size) / 2 : 0), top + sizes.title + (asked + 1) * sizes.row - height)
     publish()
   }
   const scrolled = (): void => {
     if (!sized()) return
     const { scrollTop } = scroller, index = list.indexAt(scrollTop, sizes), top = start(index)
-    anchor = { index, part: Math.max(0, scrollTop - top) / (start(index + 1) - top), asked: false }
+    anchor = { index, part: Math.max(0, scrollTop - top) / (start(index + 1) - top) }
     publish()
   }
   // Border and content sizes are fractional and leave out the scale of an opening popup.
@@ -93,19 +95,19 @@ export function createCalendarListScroll(options: CalendarListScrollOptions): Ca
   })
   scroller.addEventListener('scroll', scrolled, { passive: true })
   for (const element of [scroller, row, title]) observer.observe(element)
-  const show = (index: number): void => {
+  const show = (index: number, row = 0): void => {
     if (!connected) return
-    anchor = { index: Math.min(Math.max(index, 0), list.size - 1), part: 0, asked: true }
+    anchor = { index: Math.min(Math.max(index, 0), list.size - 1), part: 0, row }
     if (sized()) place()
   }
   return {
     show,
     isVisible: index => sized() && index >= 0 && index < list.size
       && start(index) < scroller.scrollTop + height - 1 && start(index + 1) > scroller.scrollTop + 1,
-    setList: (next, index = next.around) => {
+    setList: (next) => {
       list = next
       range = undefined
-      show(index)
+      show(next.around)
     },
     disconnect: () => {
       if (!connected) return

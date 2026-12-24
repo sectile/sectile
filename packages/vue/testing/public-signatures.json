@@ -411,7 +411,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "f5b59555a2ecee83bc32c6e92597578f4e562e7dbc66c82b0d3eea929d7b05f5",
+  "fingerprint": "d0ebc67aaa2cd12fb50106d323d02c2794c7f00087d9b731ea3d1b775ebcce1f",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -823,11 +823,11 @@
     },
     {
       "path": "dist/temporal/internal/picker-months.d.ts",
-      "sha256": "f216a00b77423184305ecd2029ea5d8b2631a070fa988dc2b39a02b8db22092a"
+      "sha256": "b19dbe51b4fe03a8dfd414859548e493cadc85ad6b6ca04c003264d3da277ba1"
     },
     {
       "path": "dist/temporal/internal/picker-periods.d.ts",
-      "sha256": "6698f675cc264fed7774e02573a00a4ccd5888aeea097fb9c234959dbc6facc1"
+      "sha256": "4f95a0eae7250f353469624b9bcf1cced30e7ec8981854f0b1206c77ae6f6390"
     },
     {
       "path": "dist/temporal/internal/picker-popup.d.ts",

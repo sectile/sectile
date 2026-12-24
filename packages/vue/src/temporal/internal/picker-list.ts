@@ -10,6 +10,8 @@ import type { CalendarList } from '@sectile/temporal/calendar'
 import { monthListKey, usePickerMonthRoot } from '../picker.js'
 
 type PickerPeriod = CalendarMonthValue | { readonly year: number }
+/** A period, or a date in it that has to be in view as well. */
+export interface PickerListTarget { readonly year: number; readonly month?: number; readonly day?: number }
 type PickerListRoot = ReturnType<typeof usePickerMonthRoot>
 
 export interface PickerListConfig<Period extends PickerPeriod, Group extends object> {
@@ -32,8 +34,8 @@ export interface PickerListRender<Period, Group> {
 export interface PickerList<Period, Group> {
   /** The period being read, at the top of the list. */
   readonly visible: ComputedRef<Period>
-  /** Shows a period, also when it is highlighted already. */
-  show(period: PickerPeriod): void
+  /** Shows a period, also when it is highlighted already, and the row of its date in it. */
+  show(date: PickerListTarget): void
   render(options: PickerListRender<Period, Group>): VNodeChild
 }
 
@@ -62,7 +64,7 @@ export function usePickerList<Period extends PickerPeriod, Group extends object>
   const range = shallowRef(firstRange(list.value))
   // Until it is mounted the list starts at its first period, so that a server render shows it without a scroll position.
   const mounted = shallowRef(false)
-  const opened = shallowRef(root.state.value.open)
+  const opened = computed<boolean>(previous => previous === true || root.state.value.open)
   const visible = computed<Period>(previous => {
     const period = list.value.at(range.value.top)
     return previous !== undefined && samePeriod(previous, period) ? previous : period
@@ -84,15 +86,23 @@ export function usePickerList<Period extends PickerPeriod, Group extends object>
     return known?.length === next.length && next.every((entry, index) => entry === known[index]) ? known : next
   })
   let scroll: CalendarListScroll | undefined
+  /** Shows a date the list holds; one beyond the bounds leaves it at the nearest period. */
+  const place = (date: DateValue): boolean => {
+    const index = list.value.indexOf(date)
+    if (index >= 0) scroll?.show(index, list.value.rowOf(date))
+    return index >= 0
+  }
   const replace = (around: DateValue): void => {
     list.value = create(around, root)
     range.value = firstRange(list.value)
-    void nextTick(() => { scroll?.setList(list.value) })
+    void nextTick(() => {
+      scroll?.setList(list.value)
+      place(around)
+    })
   }
-  const show = (period: PickerPeriod): void => {
-    const date: DateValue = { month: 1, ...period, day: 1 }, index = list.value.indexOf(date)
-    if (index < 0) replace(date)
-    else scroll?.show(index)
+  const show = (target: PickerListTarget): void => {
+    const date: DateValue = { month: 1, day: 1, ...target }
+    if (!place(date)) replace(date)
   }
   watch(() => root.state.value.highlightedValue, value => { if (list.value.indexOf(value) < 0) replace(value) })
   watch(() => {
@@ -102,20 +112,17 @@ export function usePickerList<Period extends PickerPeriod, Group extends object>
   // Focus that moves inside the grid brings its cell into view itself. Every other change of period is shown here.
   watch(() => root.state.value.highlightedValue, value => {
     const index = list.value.indexOf(value)
-    if (index >= 0 && !root.gridHasFocus() && scroll !== undefined && !scroll.isVisible(index)) scroll.show(index)
+    if (index >= 0 && !root.gridHasFocus() && scroll !== undefined && !scroll.isVisible(index)) place(value)
   }, { flush: 'post' })
-  watch(() => root.state.value.open, open => {
-    if (!open) return
-    opened.value = true
-    show(root.state.value.highlightedValue)
-  }, { flush: 'post' })
+  watch(() => root.state.value.open, open => { if (open) show(root.state.value.highlightedValue) }, { flush: 'post' })
   watch(scroller, (element, _previous, onCleanup) => {
     if (element === null || rowProbe.value === null || titleProbe.value === null) return
     mounted.value = true
     const connection = scroll = createCalendarListScroll({
-      scroller: element, row: rowProbe.value, title: titleProbe.value, scale, list: list.value, index: range.value.top, center: !titled,
+      scroller: element, row: rowProbe.value, title: titleProbe.value, scale, list: list.value, center: !titled,
       onChange: next => { range.value = next },
     })
+    place(root.state.value.highlightedValue)
     onCleanup(() => { connection.disconnect(); scroll = undefined })
   }, { flush: 'post' })
   onBeforeUnmount(() => { scroll?.disconnect(); scroll = undefined })

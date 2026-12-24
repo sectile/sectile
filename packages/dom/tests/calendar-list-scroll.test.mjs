@@ -7,7 +7,7 @@ const sizes = { row: 40.5, title: 36.25 }
 
 const rounded = length => Math.round(length * 64) / 64
 
-function mount({ list = createCalendarMonthList({ around: { year: 2026, month: 5 } }), index, height = 300, scale = 1, center } = {}) {
+function mount({ list = createCalendarMonthList({ around: { year: 2026, month: 5 } }), height = 300, scale = 1, center } = {}) {
   const state = { writes: [], ranges: [], observers: 0, listeners: 0, position: 0, listener: undefined, callback: undefined }
   class ResizeObserver {
     constructor(callback) { state.callback = callback }
@@ -23,7 +23,7 @@ function mount({ list = createCalendarMonthList({ around: { year: 2026, month: 5
     removeEventListener(_type, listener) { if (listener === state.listener) state.listeners-- },
   }
   const row = {}, title = {}
-  const scroll = createCalendarListScroll({ scroller, row, title, list, scale, ...(center === undefined ? {} : { center }), ...(index === undefined ? {} : { index }), onChange: range => state.ranges.push(range) })
+  const scroll = createCalendarListScroll({ scroller, row, title, list, scale, ...(center === undefined ? {} : { center }), onChange: range => state.ranges.push(range) })
   const start = index => list.rowsBefore(index) * state.sizes.row + index * state.sizes.title
   state.sizes = sizes
   const resize = (next = sizes, viewport = height) => {
@@ -45,6 +45,18 @@ test('the list waits for its size and then shows its month first', () => {
   assert.deepEqual(state.ranges, [{ first: list.around - 1, last: list.around + 2, top: list.around }])
   assert.equal(scroll.isVisible(list.around), true)
   assert.equal(scroll.isVisible(list.around - 1), false)
+})
+
+test('a list too low for a requested row scrolls on until that row is in view', () => {
+  const { scroll, state, list, start, resize } = mount({ height: 200 })
+  resize()
+  scroll.show(list.around, 2)
+  assert.equal(state.position, start(list.around))
+  scroll.show(list.around, 4)
+  assert.equal(state.position + 200, start(list.around) + sizes.title + 5 * sizes.row)
+  resize(sizes, 0)
+  resize(sizes, 180)
+  assert.equal(state.position + 180, start(list.around) + sizes.title + 5 * sizes.row)
 })
 
 test('elements many weeks high place a month exactly where the browser rounds lengths', () => {

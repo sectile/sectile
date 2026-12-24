@@ -14,8 +14,8 @@ export interface PickerMonthListSlotProps {
   readonly weeks: readonly (readonly (DateValue | null)[])[]
 }
 export interface PickerMonthListExpose {
-  /** Puts a month at the top, also when its day is highlighted already. */
-  showMonth(value: CalendarMonthValue): void
+  /** Puts a month at the top, also when its day is highlighted already. With a day, that day is in view as well. */
+  showMonth(value: CalendarMonthValue & { readonly day?: number }): void
 }
 
 export type PickerMonthListComponent = DefineSetupFnComponent<PickerMonthListProps, {

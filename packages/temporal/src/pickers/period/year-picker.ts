@@ -90,6 +90,7 @@ export function tryCreateYearPickerPageList({ referenceYear, ...options }: YearP
     size: last - first + 1, around: page(at(around)) - first, rowsBefore: index => index * 3,
     at: index => Object.freeze({ year: reference + (first + index) * 12 }),
     indexOf: year => { const index = page(year); return index >= first && index <= last ? index - first : -1 },
+    rowOf: date => Math.floor((date.year - reference + 6 - page(date) * 12) / 4),
   }))
 }
 

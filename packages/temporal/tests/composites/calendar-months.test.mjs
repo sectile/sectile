@@ -43,7 +43,9 @@ test('a list of months counts the weeks before each month', () => {
     for (let index = 0; index < list.size; index += 1) {
       assert.equal(list.rowsBefore(index), weeks)
       assert.equal(list.indexOf(list.at(index)), index)
-      weeks += createCalendarMonthWeeks(list.at(index), weekStartsOn).length
+      const rows = createCalendarMonthWeeks(list.at(index), weekStartsOn)
+      weeks += rows.length
+      rows.forEach((days, row) => { for (const day of days) if (day !== null) assert.equal(list.rowOf(day), row) })
     }
     assert.equal(list.rowsBefore(list.size), weeks)
   }
@@ -86,6 +88,7 @@ test('a list of years reaches as far as one of months and has the rows of a year
     for (const index of [0, 7, years.size - 1]) assert.equal(years.indexOf(years.at(index)), index)
     assert.deepEqual([years.indexOf({ year: years.at(0).year - 1 }), years.indexOf({ year: years.at(years.size - 1).year + 1 })], [-1, -1])
     assert.equal(years.rowsBefore(years.size), years.size * createCalendarYear(2026).length)
+    createCalendarYear(2026).forEach((values, row) => { for (const month of values) assert.equal(years.rowOf({ ...month, day: 1 }), row) })
   }
   assert.equal(tryCreateCalendarYearList({ around: { year: 0 } }).ok, false)
   assert.equal(tryCreateCalendarYearList({ around, min: { year: 2027, month: 1, day: 1 }, max: { year: 2026, month: 1, day: 1 } }).ok, false)
@@ -100,6 +103,7 @@ test('a list of year pages holds every year once, in the columns of the pages ar
     assert.ok(years[0] <= 2020 && years[0] > 2008 && years.at(-1) >= 2040 && years.at(-1) < 2052)
     assert.ok((years[0] - createYearPickerPage(referenceYear ?? 2026)[0][0].year) % 12 === 0)
     pages.forEach((page, index) => { for (const year of page.flat()) assert.equal(list.indexOf(year), index) })
+    for (const page of pages) page.forEach((values, row) => { for (const { year } of values) assert.equal(list.rowOf({ year, month: 1, day: 1 }), row) })
     assert.equal(list.rowsBefore(list.size), pages.flat().length)
     assert.equal(list.indexOf({ year: years[0] - 1 }), -1)
   }

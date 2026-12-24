@@ -83,7 +83,7 @@
       "types": "dist/pickers/period/year-range-picker.d.ts"
     }
   ],
-  "fingerprint": "973e534af529f773d4222364895d3ff894bb603a99c360b8ff9b6d0ab44008a6",
+  "fingerprint": "76b99e7461741431f4e2faa3b1a1c36895ddd7edc1250791641a7ae79b567231",
   "files": [
     {
       "path": "dist/calendar.d.ts",
@@ -135,7 +135,7 @@
     },
     {
       "path": "dist/internal/calendar-list.d.ts",
-      "sha256": "078582678cf7af3a4deb9c636f4ceda1781a3e3b3b135dce681d7fef4352adbe"
+      "sha256": "1884c05dc18a77d55716628824c652662ac4450408c9bd9fa52506700141c9e2"
     },
     {
       "path": "dist/internal/field-format.d.ts",

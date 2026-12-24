@@ -1,3 +1,5 @@
+import type { DateValue } from '../values/date.js'
+
 /** The space one row and the title of a period take, in any one unit. */
 export interface CalendarListSizes {
   readonly row: number
@@ -20,6 +22,8 @@ export interface CalendarList<Period> extends CalendarListLayout {
   at(index: number): Period
   /** The index of a period, or -1 when the list does not reach it. */
   indexOf(period: Period): number
+  /** The row of a date inside its period, counted from 0. */
+  rowOf(date: DateValue): number
 }
 
 /** Finds a period by distance in logarithmic time, so a list only states the rows before each one. */
