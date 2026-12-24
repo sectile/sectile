@@ -186,6 +186,33 @@ test('a controlled empty date-time picker holds a chosen time until a day makes 
   } finally { app.unmount(); host.remove() }
 })
 
+test('the slot of a root tells the time before there is a day and changes the view', async () => {
+  for (const [file, prefix, keys] of [['date-picker', 'DatePicker', []], ['date-time-picker', 'DateTimePicker', ['time']], ['date-time-range-picker', 'DateTimeRangePicker', ['startTime', 'endTime']]]) {
+    const parts = await import(`../.verification-dist/temporal/${file}.js`)
+    const Root = parts[`${prefix}Root`], Content = parts[`${prefix}Content`], Grid = parts[`${prefix}Grid`], Month = parts[`${prefix}MonthCell`]
+    const host = document.body.appendChild(document.createElement('div'))
+    // Only a single time can start from another one than midnight.
+    const defaultTime = { hour: keys[0] === 'time' ? 9 : 0, minute: 0, second: 0, millisecond: 0 }
+    const policies = keys[0] === 'time' ? { defaultTime } : {}
+    let state
+    const app = createApp({ render: () => h(Root, { defaultHighlightedValue: { year: 2026, month: 8, day: 1 }, defaultOpen: true, position: false, policies },
+      { default: next => { state = next; return h(Content, {}, { default: () => h(Grid, {}, { default: () => state.months.flat().map(value => h(Month, { key: value.month, value })) }) }) } }) })
+    app.mount(host)
+    try {
+      await settle()
+      assert.equal(state.value, null, prefix)
+      assert.deepEqual(['time', 'startTime', 'endTime'].filter(key => key in state), keys, prefix)
+      for (const key of keys) assert.deepEqual(state[key], defaultTime, prefix)
+      assert.equal(host.querySelectorAll('[data-part=month-cell]').length, 0, prefix)
+      state.setViewMode('year'); await settle()
+      assert.equal(state.viewMode, 'year', prefix)
+      assert.equal(host.querySelectorAll('[data-part=month-cell]').length, 12, prefix)
+      state.setViewMode('month'); await settle()
+      assert.equal(state.viewMode, 'month', prefix)
+    } finally { app.unmount(); host.remove() }
+  }
+})
+
 test('range picker families retain their first endpoint through live and inactive configuration replacement', async () => {
   const { HostProvider } = await import('../.verification-dist/host-provider.js')
   for (const [file, prefix] of [['date-range-picker', 'DateRangePicker'], ['range-calendar', 'RangeCalendar'],

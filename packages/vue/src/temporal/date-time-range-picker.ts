@@ -13,7 +13,7 @@ import { dateTimeRangePickerCapability } from './capabilities/date-time-range-pi
 import {
   PickerClose, PickerHandle, PickerOverlay, type PickerContentPartComponent, type RangePickerContentSlotProps, type RangePickerRootSlotProps,
 } from './picker.js'
-import type { SheetRootSlotProps } from './picker.js'
+import type { DateTimeRangePickerTimeSlotProps, SheetRootSlotProps } from './picker.js'
 
 export interface DateTimeRangePickerRootProps extends PickerPartProps, PickerPopupRootProps, DateTimePickerPresentationProps {
   readonly modelValue?: DateTimeRange | null; readonly defaultValue?: DateTimeRange | null
@@ -26,7 +26,7 @@ export const DateTimeRangePickerRoot = /* @__PURE__ */ createPickerRoot(dateTime
 export interface DateTimeRangePickerRootExpose extends PickerRootExpose {}
 export type DateTimeRangePickerOpenChangeRequestHandler = PickerOpenChangeRequestHandler
 export { DateTimeRangePickerTimeChoices, type DateTimeRangePickerTimeChoicesProps, type DateTimeTimeChoicesSlotProps } from './date-time-time-choices.js'
-export type DateTimeRangePickerRootSlotProps = RangePickerRootSlotProps<DateTimeRange | null> & SheetRootSlotProps
+export type DateTimeRangePickerRootSlotProps = RangePickerRootSlotProps<DateTimeRange | null> & DateTimeRangePickerTimeSlotProps & SheetRootSlotProps
 export type DateTimeRangePickerContentSlotProps = RangePickerContentSlotProps<DateTimeRange | null>
 export type DateTimeRangePickerValueChangeHandler = NonNullable<InstanceType<typeof DateTimeRangePickerRoot>['$props']['onUpdate:modelValue']>
 export type DateTimeRangePickerOpenChangeHandler = NonNullable<InstanceType<typeof DateTimeRangePickerRoot>['$props']['onUpdate:open']>

@@ -66,18 +66,26 @@ export type PickerPoliciesFor<Kind extends PickerKind> =
 export type PickerInputPart = 'input' | 'start-input' | 'end-input' | 'date-time-input' | 'date-input' | 'time-input' | 'start-date-time-input' | 'end-date-time-input' | 'start-date-input' | 'end-date-input' | 'start-time-input' | 'end-time-input'
 export type PickerNavigationUnit = 'week' | 'month' | 'year'
 export interface PickerYearValue { readonly year: number }
-export interface PickerRootSlotProps<Value extends PickerValue = PickerValue> { readonly value: Value; readonly highlightedValue: DateValue; readonly open: boolean; readonly dates: readonly (readonly DateValue[])[]; readonly months: readonly (readonly CalendarMonthValue[])[]; readonly years: readonly (readonly PickerYearValue[])[]; readonly view: { readonly year: number; readonly month: number }; readonly viewMode: CalendarViewMode; readonly disabled: boolean; readonly: boolean }
+export interface PickerRootSlotProps<Value extends PickerValue = PickerValue> { readonly value: Value; readonly highlightedValue: DateValue; readonly open: boolean; readonly dates: readonly (readonly DateValue[])[]; readonly months: readonly (readonly CalendarMonthValue[])[]; readonly years: readonly (readonly PickerYearValue[])[]; readonly view: { readonly year: number; readonly month: number }; readonly viewMode: CalendarViewMode; readonly disabled: boolean; readonly: boolean
+  /** Shows the week, the month or the months of a year, as a view trigger does. */
+  readonly setViewMode: (value: CalendarViewMode) => void
+}
 export interface PickerContentSlotProps<Value extends PickerValue = PickerValue> extends PickerRootSlotProps<Value> {
   readonly presentation: DOMLayerPresentationSnapshot | undefined
 }
 export interface RangePickerRootSlotProps<Value extends DateRange | DateTimeRange | null> extends PickerRootSlotProps<Value> {
   readonly rangeAnchor: DateValue | null
 }
+/** The time a date-time picker holds, also before a day is chosen. It is null until the picker is mounted. */
+export interface DateTimePickerTimeSlotProps { readonly time: TimeValue | null }
+/** The times a date-time range picker holds, also before the days are chosen. They are null until the picker is mounted. */
+export interface DateTimeRangePickerTimeSlotProps { readonly startTime: TimeValue | null; readonly endTime: TimeValue | null }
 export interface RangePickerContentSlotProps<Value extends DateRange | DateTimeRange | null> extends PickerContentSlotProps<Value> {
   readonly rangeAnchor: DateValue | null
 }
-type RootSlotFor<Kind extends PickerKind> = Kind extends 'date-range' | 'date-time-range'
-  ? RangePickerRootSlotProps<PickerValueFor<Kind>> : PickerRootSlotProps<PickerValueFor<Kind>>
+type RootSlotFor<Kind extends PickerKind> = (Kind extends 'date-range' | 'date-time-range'
+  ? RangePickerRootSlotProps<PickerValueFor<Kind>> : PickerRootSlotProps<PickerValueFor<Kind>>)
+  & (Kind extends 'date-time' ? DateTimePickerTimeSlotProps : Kind extends 'date-time-range' ? DateTimeRangePickerTimeSlotProps : unknown)
 type ContentSlotFor<Kind extends PickerKind> = Kind extends 'date-range' | 'date-time-range'
   ? RangePickerContentSlotProps<PickerValueFor<Kind>> : PickerContentSlotProps<PickerValueFor<Kind>>
 export interface PickerCellSlotProps { readonly value: DateValue; readonly selected: boolean; readonly inRange: boolean; readonly highlighted: boolean; readonly current: boolean; readonly disabled: boolean; readonly outsideMonth: boolean }
@@ -224,7 +232,6 @@ interface Context {
   move(unit: PickerNavigationUnit, direction: -1 | 1): void
   calendarPeriodAvailable(unit: PickerNavigationUnit, direction: -1 | 1): boolean
   handleGridKey(event: KeyboardEvent): void
-  setViewMode(value: CalendarViewMode): void
   selectDate(value: DateValue): void
   selectMonth(value: CalendarMonthValue): void
   selectYear(value: PickerYearValue): void
@@ -382,11 +389,12 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
           value,
           highlightedValue: highlighted, open: surface.open.value, dates: dates.value, months: months.value, years: years.value,
           view: localView.value, viewMode: localViewMode.value, disabled: flags.value.disabled, readonly: flags.value.readonly,
+          setViewMode,
         })
       })
       const slotState = computed(() => {
         const current = withRangeAnchor(kind, state.value, rangeAnchor.value)
-        return fieldFirst ? Object.freeze({ ...current, sheet: surface.overlay?.sheet.value === true }) : current
+        return fieldFirst ? Object.freeze({ ...current, ...pickerTimes(kind, dateTimeState.value), sheet: surface.overlay?.sheet.value === true }) : current
       })
       const semanticTarget = (): HTMLElement | null => inline ? elements.get('content') ?? elements.get('grid') ?? null
         : elements.get('anchor') ?? firstPickerInput(elements, kind) ?? elements.get('trigger') ?? elements.get('content') ?? elements.get('grid') ?? null
@@ -460,6 +468,7 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
       }
       /** Carries out an event of a part; its connection publishes what came of it. */
       const handle = (event: unknown): void => { if (active.value) surface.connection()?.handleEvent(event) }
+      function setViewMode(value: CalendarViewMode): void { handle({ type: 'set-view-mode', value }) }
       let picking = false
       const gridHasFocus = (): boolean => elements.get('grid')?.contains(document.activeElement) === true
       const pickingFromGrid = (): boolean => picking || gridHasFocus()
@@ -695,7 +704,6 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
           if (years !== 0) moveBy('year', years)
           else if (months) moveBy('month', months)
         },
-        setViewMode: (value) => { handle({ type: 'set-view-mode', value }) },
         selectDate: value => pick({ type: selectionEventType, value }),
         selectMonth,
         selectYear,
@@ -1016,7 +1024,7 @@ export function createPickerViewTrigger(view: CalendarViewMode, name: string) {
     slots: Object as SlotsType<{ default: (props: PickerRootSlotProps) => VNodeChild }>,
     setup(props, { attrs, slots }) { const root = useRoot(name); return (): VNodeChild => h(Primitive, mergeProps(attrs, {
       as: props.as, asChild: props.asChild, type: props.as === 'button' ? 'button' : undefined,
-      disabled: root.state.value.disabled, onClick: () => root.setViewMode(view), 'aria-pressed': String(root.state.value.viewMode === view),
+      disabled: root.state.value.disabled, onClick: () => root.state.value.setViewMode(view), 'aria-pressed': String(root.state.value.viewMode === view),
       'data-scope': root.scope, 'data-part': `${view}-view-trigger`, 'data-state': root.state.value.viewMode === view ? 'active' : 'inactive',
     }), { default: () => slots['default']?.(root.state.value) }) },
   })
@@ -1132,6 +1140,12 @@ function timesOf(value: PickerValue): readonly TimeValue[] {
 function withRangeAnchor(kind: PickerKind, state: PickerRootSlotProps, rangeAnchor: DateValue | null): PickerRootSlotProps {
   if (kind !== 'date-range' && kind !== 'date-time-range') return state
   return Object.freeze({ ...state, rangeAnchor })
+}
+function pickerTimes(kind: PickerKind, state: DateTimePickerState | DateTimeRangePickerState | undefined): object | undefined {
+  if (kind === 'date-time') return { time: (state as DateTimePickerState | undefined)?.time ?? null } satisfies DateTimePickerTimeSlotProps
+  if (kind !== 'date-time-range') return undefined
+  const range = state as DateTimeRangePickerState | undefined
+  return { startTime: range?.startTime ?? null, endTime: range?.endTime ?? null } satisfies DateTimeRangePickerTimeSlotProps
 }
 function extractState(kind: PickerKind, raw: unknown): { value: PickerValue; anchor: DateValue | null; highlighted: DateValue; open: boolean; view: { readonly year: number; readonly month: number }; viewMode: CalendarViewMode } {
   const state = raw as Record<string, unknown>

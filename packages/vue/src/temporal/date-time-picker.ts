@@ -11,7 +11,7 @@ import {
 import { pickerPopup } from './internal/picker-popup.js'
 import { dateTimePickerCapability } from './capabilities/date-time-picker.capability.js'
 import { PickerClose, PickerHandle, PickerOverlay, type PickerContentPartComponent, type PickerContentSlotProps } from './picker.js'
-import type { SheetRootSlotProps } from './picker.js'
+import type { DateTimePickerTimeSlotProps, SheetRootSlotProps } from './picker.js'
 
 export interface DateTimePickerRootProps extends PickerPartProps, PickerPopupRootProps, DateTimePickerPresentationProps {
   readonly modelValue?: DateTimeValue | null; readonly defaultValue?: DateTimeValue | null
@@ -24,7 +24,7 @@ export const DateTimePickerRoot = /* @__PURE__ */ createPickerRoot(dateTimePicke
 export interface DateTimePickerRootExpose extends PickerRootExpose {}
 export type DateTimePickerOpenChangeRequestHandler = PickerOpenChangeRequestHandler
 export { DateTimePickerTimeChoices, type DateTimePickerTimeChoicesProps, type DateTimeTimeChoicesSlotProps } from './date-time-time-choices.js'
-export type DateTimePickerRootSlotProps = PickerRootSlotProps<DateTimeValue | null> & SheetRootSlotProps
+export type DateTimePickerRootSlotProps = PickerRootSlotProps<DateTimeValue | null> & DateTimePickerTimeSlotProps & SheetRootSlotProps
 export type DateTimePickerContentSlotProps = PickerContentSlotProps<DateTimeValue | null>
 export type DateTimePickerValueChangeHandler = NonNullable<InstanceType<typeof DateTimePickerRoot>['$props']['onUpdate:modelValue']>
 export type DateTimePickerOpenChangeHandler = NonNullable<InstanceType<typeof DateTimePickerRoot>['$props']['onUpdate:open']>
