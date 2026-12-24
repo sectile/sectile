@@ -1,5 +1,11 @@
 # @sectile/dom
 
+## 0.32.2
+
+### Changes
+
+- fix(dom): keep a refused range out of a form (e89a23b61)
+
 ## 0.32.1
 
 ### Changes
