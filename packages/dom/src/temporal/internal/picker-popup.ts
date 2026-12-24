@@ -5,12 +5,12 @@
 import type { Result } from '@sectile/core/result'
 import { attachedPopupLayer, ChoiceOpenState, revealControl, type ChoicePopupFamily, type ChoicePopupLayer, type ChoicePopupOptions, type ChoiceSurfaceLink, type createChoicePopupHost } from '../../choice/choice-popup.js'
 import { setInteractionAttributes } from '../../interaction/interaction.attributes.js'
-import { focusPopupItem } from '../../overlay/focus.js'
+import { focusElement, focusPopupItem } from '../../overlay/focus.js'
 import { switchablePlacement, type AnchoredPopupHost } from '../../overlay/host/anchored-popup.js'
 import type { PlacementSwitchable } from '../../overlay/host/capability.contracts.js'
 import type { LayerCloseReason, PopupEventCause, PopupOpenChangeRequestHandler } from '../../overlay/open-change.js'
 import { getDatePickerEntry } from './date-picker-cell.js'
-import { gridHasFocus, movesGridFocus } from './calendar-grid-input.js'
+import { gridHasFocus, movesGridFocus, picksShownDay } from './calendar-grid-input.js'
 import type { DOMTemporalResult } from './temporal.result.js'
 
 type PickerEvent = string | { readonly type: string }
@@ -108,6 +108,8 @@ export class PickerPopup {
   #generation = 0
   #focusPending = false
   #focusQueued = false
+  // Whether the focused entry is also brought into view.
+  #reveal = false
   #gridInput = false
   readonly #options: PopupOptions
   readonly #state: PickerOpenState
@@ -179,7 +181,7 @@ export class PickerPopup {
         project()
         const { commands } = result
         if (this.getActive() && (commands.some(command => command.type === 'open-changed' && command.open === true)
-          || movesGridFocus(event, { highlightChanged: commands.some(command => command.type === 'highlight-changed'), gridFocused }))) this.focusGrid()
+          || movesGridFocus(event, { highlightChanged: commands.some(command => command.type === 'highlight-changed'), gridFocused }))) this.focusGrid(!picksShownDay(event))
         return true
       }
       const { inline, disabled, readOnly } = this.#options
@@ -200,7 +202,7 @@ export class PickerPopup {
       current?.grid === elements?.grid && current?.anchor === elements?.anchor)) return
     this.#detach()
     if (elements === null) return
-    if (options.focusGrid === true) this.#focusPending = true
+    if (options.focusGrid === true) { this.#focusPending = true; this.#reveal = true }
     const { root, grid, trigger } = elements
     const surface: Surface = { elements, host: undefined, open: this.#readOpen(), bound: false }
     this.#surface = surface
@@ -270,7 +272,8 @@ export class PickerPopup {
   }
 
   // Focuses the entry of the grid once the popup is attached and placed.
-  focusGrid(): void {
+  focusGrid(reveal = true): void {
+    this.#reveal = reveal || (this.#focusPending && this.#reveal)
     this.#focusPending = true
     this.#scheduleFocus()
   }
@@ -301,7 +304,8 @@ export class PickerPopup {
     if (entry === null) return
     this.#focusPending = false
     // An inline calendar scrolls the page like any focus; a popup reveals its entry only inside itself.
-    if (inline) entry.focus()
+    if (!this.#reveal) focusElement(entry)
+    else if (inline) entry.focus()
     else focusPopupItem(entry, root)
   }
 

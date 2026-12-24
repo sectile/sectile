@@ -391,7 +391,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "bf6aced221f3016d684b35402680d712a783dec58a55128ae26fd77536d3542b",
+  "fingerprint": "5a54ca4747c532fee6eff9c5e28d945f301133a121a8008e3e910260ed125cdf",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -843,7 +843,7 @@
     },
     {
       "path": "dist/temporal/calendar.d.ts",
-      "sha256": "cc18ca0f9c7d119643e1a9d78dbcb2f5530866fe8e2cc32766da11a181e7cfdc"
+      "sha256": "0045e34b90c62167b35c69f0f3a6922a66550da9a4c51415a9389065a23ebc9a"
     },
     {
       "path": "dist/temporal/date-field.d.ts",
@@ -883,15 +883,19 @@
     },
     {
       "path": "dist/temporal/internal/calendar-grid-input.d.ts",
-      "sha256": "14845b95a4169342478a66e9cc265a91f67a41c84d08ee18157e3d62d4ff5b4d"
+      "sha256": "d318249608412da2e5700d7288d1178681cbb4e57c5687272460e9eca1c198e5"
     },
     {
       "path": "dist/temporal/internal/date-picker-cell.d.ts",
-      "sha256": "5d37bc7b22bd364a518164ef9f2a40e63b8e75d99fa98c961b4c78c751d7889c"
+      "sha256": "07b87ec7149a9c6ec512f44438a1769bdb7b90795970868a8fda84b195af32ab"
+    },
+    {
+      "path": "dist/temporal/internal/month-scroll.d.ts",
+      "sha256": "0f7f75d09e90e05dc3342d3397c933676ea3cf77217b2a7a17675744cfdd71b8"
     },
     {
       "path": "dist/temporal/internal/picker-popup.d.ts",
-      "sha256": "ab60c70f8a6787135010e822cf639a8aa8e69212e93bc6eac2162a9e1ab4a80e"
+      "sha256": "570ada4cc24cf56c7f947ec3ff1946bf0ce94ae6d6ae1ffbe69b46adc218737f"
     },
     {
       "path": "dist/temporal/internal/range-picker.d.ts",

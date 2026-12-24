@@ -22,7 +22,7 @@ import {
   getCalendarGridAttributes,
   setDatePickerCellAttributes,
 } from './internal/date-picker-cell.js'
-import { getCalendarGridKey, gridHasFocus, movesGridFocus, pickerInteractionIntent, toCalendarGridEvent } from './internal/calendar-grid-input.js'
+import { getCalendarGridKey, gridHasFocus, movesGridFocus, pickerInteractionIntent, picksShownDay, toCalendarGridEvent } from './internal/calendar-grid-input.js'
 import { setInteractionAttributes } from '../interaction/interaction.attributes.js'
 import { currentReferenceDate } from './internal/reference-date.js'
 
@@ -42,6 +42,13 @@ export {
   type CalendarCellAttributesOptions,
   type CalendarGridAttributesOptions,
 } from './internal/date-picker-cell.js'
+export {
+  createCalendarMonthScroll,
+  type CalendarMonthScroll,
+  type CalendarMonthScrollOptions,
+  type CalendarMonthScrollRange,
+} from './internal/month-scroll.js'
+export type { CalendarMonthList, CalendarMonthSizes } from '@sectile/temporal/calendar'
 export { getCalendarGridKey } from './internal/calendar-grid-input.js'
 
 export interface CalendarOptions {
@@ -243,7 +250,7 @@ class DOMCalendar implements CalendarConnection {
     this.#options.onUpdate?.()
     if (this.#active && movesGridFocus(event, { highlightChanged: result.commands.some((command) => command.type === 'highlight-changed'), gridFocused })) {
       const generation = this.#focusGeneration
-      queueMicrotask(() => { if (this.#active && generation === this.#focusGeneration) this.focusCurrent() })
+      queueMicrotask(() => { if (this.#active && generation === this.#focusGeneration) focusDatePickerEntry(this.#grid, { preventScroll: picksShownDay(event) }) })
     }
     return true
   }

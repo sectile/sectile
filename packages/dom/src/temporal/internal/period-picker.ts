@@ -1,10 +1,10 @@
 import type { PeriodPickerNavigationEvent, MonthPickerEvent } from '@sectile/temporal/month-picker'
 import { compareDateValues, dateRangeContains, type DateValue } from '@sectile/temporal/date-field'
-import { calendarID, createCalendarPeriodPolicies, isCalendarPeriodAvailable, tryCreateDatePeriodRange, tryCreateDatePeriodStart } from '@sectile/temporal/calendar'
+import { createCalendarPeriodPolicies, isCalendarPeriodAvailable, tryCreateDatePeriodRange, tryCreateDatePeriodStart } from '@sectile/temporal/calendar'
 import type { DatePickerPolicies, DatePickerState } from '@sectile/temporal/date-picker'
 import type { DateRangePickerState } from '@sectile/temporal/date-range-picker'
 import type { DOMTemporalResult } from './temporal.result.js'
-import { setDatePickerCellAttributes, setDatePickerCellAvailability } from './date-picker-cell.js'
+import { setDatePickerCellAttributes, setDatePickerCellID, setDatePickerCellAvailability } from './date-picker-cell.js'
 
 interface PeriodCellOptions { readonly policies?: DatePickerPolicies | undefined; readonly disabled?: boolean | undefined }
 
@@ -47,7 +47,7 @@ export function createPeriodPickerHost(
         ? (state.value !== null && dateRangeContains(state.value, canonical.value))
           || (state.anchor !== null && compareDateValues(state.anchor, canonical.value) === 0)
         : state.value !== null && compareDateValues(state.value, canonical.value) === 0
-      element.dataset['datePickerId'] = calendarID(canonical.value)
+      setDatePickerCellID(element, canonical.value)
       setDatePickerCellAttributes(element, {
         selected, highlighted: highlighted.ok && compareDateValues(highlighted.value, canonical.value) === 0,
         available: isPeriodAvailable(canonical.value, policies), rootDisabled: disabled,
@@ -85,7 +85,7 @@ export function createWeekPickerHost(): Omit<PeriodPickerHost<DatePickerState | 
           selected = state.value !== null && compareDateValues(state.value, start.value) === 0
         }
       }
-      element.dataset['datePickerId'] = calendarID(value)
+      setDatePickerCellID(element, value)
       setDatePickerCellAttributes(element, {
         selected, highlighted: compareDateValues(calendar.highlighted, value) === 0,
         available: isPeriodAvailable(value, policies), rootDisabled: disabled,

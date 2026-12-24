@@ -3,7 +3,7 @@ import { createDOMTemporalController, createDOMTemporalFacadeConnection, type DO
 import type { RevisionSnapshot } from '@sectile/core/revision'
 import { compareDateValues, type DateValue } from '@sectile/temporal/date-field'
 import { formatDateTimeRange, formatDateTimeFieldValue, type DateTimeFieldFormat, type DateTimeRange } from '@sectile/temporal/date-time-field'
-import { calendarID, createCalendarMonth, createCalendarWeek, createCalendarYear, isCalendarValueAvailable, type CalendarMonthValue } from '@sectile/temporal/calendar'
+import { createCalendarMonth, createCalendarWeek, createCalendarYear, isCalendarValueAvailable, type CalendarMonthValue } from '@sectile/temporal/calendar'
 import {
   applyDateTimeRangePickerEvent,
   tryCreateDateTimeRangePickerState,
@@ -18,7 +18,7 @@ import { compareTimeValues, type TimeValue } from '@sectile/temporal/time-field'
 import { type FacadeConnection } from '@sectile/core/adapter-runtime'
 import { setInteractionAttributes } from '../interaction/interaction.attributes.js'
 import {
-  setDatePickerCellAttributes,
+  setDatePickerCellAttributes, setDatePickerCellID,
   setDatePickerGridFocusEntry,
 } from './internal/date-picker-cell.js'
 import { createDateField, type DateFieldConnection } from './date-field.js'
@@ -407,7 +407,7 @@ class DOMDateTimeRangePicker implements Omit<DateTimeRangePickerConnection, keyo
 
   public setCellAttributes(element: HTMLElement, value: DateValue): void {
     const state = this.getSnapshot().state
-    element.dataset['datePickerId'] = calendarID(value)
+    setDatePickerCellID(element, value)
     setDatePickerCellAttributes(element, {
       selected: isSelected(state, value),
       highlighted: compareDateValues(state.calendar.highlighted, value) === 0,

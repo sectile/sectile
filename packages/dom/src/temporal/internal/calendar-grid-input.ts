@@ -41,6 +41,11 @@ export function pickerInteractionIntent(event: GridEvent): 'navigate' | 'mutate'
   return type === 'clear' || type === 'commit-range' || type.startsWith('select') || type.startsWith('set-') ? 'mutate' : 'navigate'
 }
 
+// Whether the event names the day it picks. That day was pressed, so it is in view and focus does not scroll to it.
+export function picksShownDay(event: GridEvent): boolean {
+  return typeof event !== 'string' && (event.type === 'select' || event.type === 'select-date')
+}
+
 // Whether focus is inside the grid, read from the document or shadow tree that holds it.
 export function gridHasFocus(grid: HTMLElement): boolean {
   const root = (grid.getRootNode?.() ?? grid.ownerDocument) as Partial<DocumentOrShadowRoot> | undefined

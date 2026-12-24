@@ -2,14 +2,14 @@ import { unwrap, type Result } from '@sectile/core/result'
 import { createDOMTemporalController, createDOMTemporalFacadeConnection, type DOMTemporalController, type DOMTemporalResult } from './internal/temporal.result.js'
 import type { RevisionSnapshot } from '@sectile/core/revision'
 import { compareDateValues, type DateValue } from '@sectile/temporal/date-field'
-import { calendarID, createCalendarMonth, createCalendarWeek, createCalendarYear, isCalendarValueAvailable, type CalendarMonthValue } from '@sectile/temporal/calendar'
+import { createCalendarMonth, createCalendarWeek, createCalendarYear, isCalendarValueAvailable, type CalendarMonthValue } from '@sectile/temporal/calendar'
 import { applyDatePickerEvent, tryCreateDatePickerState, type DatePickerCommand, type DatePickerEvent, type DatePickerPolicies, type DatePickerState, type DatePickerStateInput } from '@sectile/temporal/date-picker'
 export { calendarID, createCalendarMonth, createCalendarWeek, createCalendarYear, isCalendarValueAvailable } from '@sectile/temporal/calendar'
 export type { CalendarMonthValue, CalendarViewMode } from '@sectile/temporal/calendar'
 export type { DatePickerPolicies } from '@sectile/temporal/date-picker'
 import { type FacadeConnection } from '@sectile/core/adapter-runtime'
 import {
-  setDatePickerCellAttributes,
+  setDatePickerCellAttributes, setDatePickerCellID,
   setDatePickerGridFocusEntry,
 } from './internal/date-picker-cell.js'
 import { createDateField, type DateFieldConnection } from './date-field.js'
@@ -189,7 +189,7 @@ class DOMDatePicker implements Omit<DatePickerConnection, keyof ReturnType<Picke
     const state = this.getSnapshot().state
     const project = (this.options as InternalDatePickerOptions).projectCell
     if (project !== undefined) { project(element, value, state, this.options); return }
-    element.dataset['datePickerId'] = calendarID(value)
+    setDatePickerCellID(element, value)
     setDatePickerCellAttributes(element, {
       selected: state.value !== null && compareDateValues(state.value, value) === 0,
       highlighted: compareDateValues(state.highlighted, value) === 0,

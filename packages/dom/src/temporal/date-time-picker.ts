@@ -3,7 +3,7 @@ import { createDOMTemporalController, createDOMTemporalFacadeConnection, type DO
 import type { RevisionSnapshot } from '@sectile/core/revision'
 import { compareDateValues, formatDateFieldValue, type DateValue } from '@sectile/temporal/date-field'
 import { compareDateTimeValues, type DateTimeValue } from '@sectile/temporal/date-time-field'
-import { calendarID, createCalendarMonth, createCalendarWeek, createCalendarYear, isCalendarValueAvailable, type CalendarMonthValue } from '@sectile/temporal/calendar'
+import { createCalendarMonth, createCalendarWeek, createCalendarYear, isCalendarValueAvailable, type CalendarMonthValue } from '@sectile/temporal/calendar'
 import {
   applyDateTimePickerEvent,
   dateTimeCalendarPolicies,
@@ -17,7 +17,7 @@ export type { DateTimePickerPolicies } from '@sectile/temporal/date-time-picker'
 import { compareTimeValues, type TimeValue } from '@sectile/temporal/time-field'
 import { type FacadeConnection } from '@sectile/core/adapter-runtime'
 import {
-  setDatePickerCellAttributes,
+  setDatePickerCellAttributes, setDatePickerCellID,
   setDatePickerGridFocusEntry,
 } from './internal/date-picker-cell.js'
 import { createDateField, type DateFieldConnection } from './date-field.js'
@@ -392,7 +392,7 @@ class DOMDateTimePicker implements Omit<DateTimePickerConnection, keyof ReturnTy
 
   public setCellAttributes(element: HTMLElement, value: DateValue): void {
     const state = this.getSnapshot().state
-    element.dataset['datePickerId'] = calendarID(value)
+    setDatePickerCellID(element, value)
     setDatePickerCellAttributes(element, {
       selected: state.value !== null && compareDateValues(state.value.date, value) === 0,
       highlighted: compareDateValues(state.calendar.highlighted, value) === 0,

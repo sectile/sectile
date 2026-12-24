@@ -6,12 +6,12 @@ import type { Result } from '@sectile/core/result'
 import { createDOMTemporalController, createDOMTemporalFacadeConnection, type DOMTemporalController, type DOMTemporalResult } from './temporal.result.js'
 import type { RevisionSnapshot } from '@sectile/core/revision'
 import { compareDateValues, dateRangeContains, formatDateValue, parseDateFieldValue, reformatDateFieldState, tryCreateDateFieldState, type DateFieldFormat, type DateFieldGranularity, type DateFieldState, type DateRange, type DateValue } from '@sectile/temporal/date-field'
-import { calendarID, createCalendarMonth, createCalendarWeek, createCalendarYear, isCalendarValueAvailable, type CalendarMonthValue } from '@sectile/temporal/calendar'
+import { createCalendarMonth, createCalendarWeek, createCalendarYear, isCalendarValueAvailable, type CalendarMonthValue } from '@sectile/temporal/calendar'
 import type { DatePickerPolicies } from '@sectile/temporal/date-picker'
 import { applyDateRangePickerEvent, tryCreateDateRangePickerState, type DateRangePickerCommand, type DateRangePickerEvent, type DateRangePickerState, type DateRangePickerStateInput } from '@sectile/temporal/date-range-picker'
 import { type FacadeConnection } from '@sectile/core/adapter-runtime'
 import {
-  setDatePickerCellAttributes,
+  setDatePickerCellAttributes, setDatePickerCellID,
   setDatePickerGridFocusEntry,
 } from './date-picker-cell.js'
 import { getCalendarGridKey, pickerInteractionIntent, toPickerGridEvent } from './calendar-grid-input.js'
@@ -211,7 +211,7 @@ class DOMDateRangePicker implements Omit<DateRangePickerConnection, keyof Return
     const state = this.getSnapshot().state
     const project = (this.options as InternalDateRangePickerOptions).projectCell
     if (project !== undefined) { project(element, value, state, this.options); return }
-    element.dataset['datePickerId'] = calendarID(value)
+    setDatePickerCellID(element, value)
     setDatePickerCellAttributes(element, {
       selected: (state.value !== null && dateRangeContains(state.value, value)) || (state.anchor !== null && compareDateValues(state.anchor, value) === 0),
       highlighted: compareDateValues(state.calendar.highlighted, value) === 0,

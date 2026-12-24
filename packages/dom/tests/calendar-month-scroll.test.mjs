@@ -1,0 +1,121 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { createCalendarMonthList } from '@sectile/temporal/calendar'
+import { createCalendarMonthScroll } from '../.verification-dist/temporal/calendar.js'
+
+const sizes = { week: 40.5, title: 36.25 }
+
+const rounded = length => Math.round(length * 64) / 64
+
+function mount({ list = createCalendarMonthList({ around: { year: 2026, month: 5 } }), month, height = 300, scale = 1 } = {}) {
+  const state = { writes: [], ranges: [], observers: 0, listeners: 0, position: 0, listener: undefined, callback: undefined }
+  class ResizeObserver {
+    constructor(callback) { state.callback = callback }
+    observe() { state.observers++ }
+    disconnect() { state.observers = 0 }
+  }
+  const scroller = {
+    ownerDocument: { defaultView: { ResizeObserver } },
+    get scrollTop() { return state.position },
+    set scrollTop(value) { state.writes.push(value); state.position = value },
+    addEventListener(_type, listener) { state.listeners++; state.listener = listener },
+    removeEventListener(_type, listener) { if (listener === state.listener) state.listeners-- },
+  }
+  const week = {}, title = {}
+  const scroll = createCalendarMonthScroll({ scroller, week, title, months: list, scale, ...(month === undefined ? {} : { month }), onChange: range => state.ranges.push(range) })
+  const start = index => list.weeksBefore(index) * state.sizes.week + index * state.sizes.title
+  state.sizes = sizes
+  const resize = (next = sizes, viewport = height) => {
+    state.sizes = next
+    state.callback([
+      { target: scroller, contentRect: { height: viewport } }, { target: week, contentRect: { height: rounded(next.week * scale) } }, { target: title, contentRect: { height: rounded(next.title * scale) } },
+    ])
+  }
+  const scrollTo = position => { state.position = position; state.listener() }
+  return { scroll, state, list, start, resize, scrollTo }
+}
+
+test('the list waits for its size and then shows its month first', () => {
+  const { state, list, start, resize, scroll } = mount()
+  assert.deepEqual([state.writes, state.ranges], [[], []])
+  assert.equal(scroll.isVisible(list.around), false)
+  resize()
+  assert.deepEqual(state.writes, [start(list.around)])
+  assert.deepEqual(state.ranges, [{ first: list.around - 1, last: list.around + 2, top: list.around }])
+  assert.equal(scroll.isVisible(list.around), true)
+  assert.equal(scroll.isVisible(list.around - 1), false)
+})
+
+test('elements many weeks high place a month exactly where the browser rounds lengths', () => {
+  const { state, list, start, resize } = mount({ scale: 4096 })
+  for (const next of [{ week: 43.1428571, title: 40 }, { week: 41.4218751, title: 36.0077 }]) {
+    resize(next)
+    assert.ok(Math.abs(state.writes.at(-1) - start(list.around)) < 0.5, `${state.writes.at(-1) - start(list.around)}`)
+  }
+})
+
+test('a scroll writes no position and reports only another range', () => {
+  const { state, list, start, resize, scrollTo } = mount()
+  resize()
+  state.writes.length = state.ranges.length = 0
+  scrollTo(start(list.around) + 10)
+  scrollTo(start(list.around) + 20)
+  assert.deepEqual(state.ranges.length <= 1, true)
+  state.ranges.length = 0
+  const next = start(list.around + 1)
+  scrollTo(next - sizes.title / 2 - 1)
+  assert.equal(state.ranges.at(-1)?.top ?? list.around, list.around)
+  scrollTo(next - sizes.title / 2 + 1)
+  assert.equal(state.ranges.at(-1).top, list.around + 1)
+  scrollTo(0)
+  assert.deepEqual(state.ranges.at(-1), { first: 0, last: 2, top: 0 })
+  scrollTo(start(list.size) - 300)
+  assert.equal(state.ranges.at(-1).last, list.size - 1)
+  assert.deepEqual(state.writes, [])
+})
+
+test('a change of size keeps the place within its month, also after the list was hidden', () => {
+  const { state, list, start, resize, scrollTo } = mount()
+  resize()
+  const middle = index => (start(index) + start(index + 1)) / 2
+  scrollTo(middle(list.around + 3))
+  state.writes.length = 0
+  resize({ week: 60, title: 50 })
+  assert.equal(state.writes.length, 1)
+  assert.ok(Math.abs(state.position - middle(list.around + 3)) < 0.01)
+  resize({ week: 0, title: 0 }, 0)
+  scrollTo(0)
+  resize({ week: 60, title: 50 })
+  assert.ok(Math.abs(state.position - middle(list.around + 3)) < 0.01, 'a reset while hidden is not a scroll')
+  state.writes.length = 0
+  resize({ week: 60, title: 50 }, 320)
+  assert.deepEqual(state.writes, [], 'another height of the viewport moves nothing')
+})
+
+test('a month is shown on request, also one asked for while hidden and one of another list', () => {
+  const { state, start, resize, scroll, scrollTo, list } = mount()
+  scroll.showMonth(12)
+  resize()
+  assert.equal(state.position, start(12))
+  scrollTo(start(40))
+  scroll.showMonth(12)
+  assert.equal(state.position, start(12))
+  const next = createCalendarMonthList({ around: { year: 1800, month: 2 } })
+  scroll.setMonths(next)
+  assert.equal(state.position, next.weeksBefore(next.around) * sizes.week + next.around * sizes.title)
+  assert.equal(state.ranges.at(-1).top, next.around)
+  assert.equal(list.indexOf({ year: 1800, month: 2 }), -1)
+})
+
+test('nothing remains after disconnect', () => {
+  const { state, resize, scroll } = mount()
+  assert.deepEqual([state.observers, state.listeners], [3, 1])
+  resize()
+  const { length } = state.ranges
+  scroll.disconnect()
+  scroll.disconnect()
+  assert.deepEqual([state.observers, state.listeners], [0, 0])
+  scroll.showMonth(0)
+  resize({ week: 10, title: 10 })
+  assert.equal(state.ranges.length, length)
+})

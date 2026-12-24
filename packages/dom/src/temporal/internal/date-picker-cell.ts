@@ -1,3 +1,6 @@
+import { calendarID } from '@sectile/temporal/calendar'
+import type { DateValue } from '@sectile/temporal/date-field'
+
 export interface CalendarGridAttributesOptions {
   /** Effective accessible name; omit it to keep an author-supplied name. */
   readonly label?: string
@@ -33,6 +36,12 @@ export function getCalendarCellAttributes(options: CalendarCellAttributesOptions
   })
 }
 
+/** The date a press on the cell selects. */
+export function setDatePickerCellID(element: HTMLElement, value: DateValue): void {
+  const id = calendarID(value)
+  if (element.dataset['datePickerId'] !== id) element.dataset['datePickerId'] = id
+}
+
 /** Projects one day cell; `available` is the date policy result and `rootDisabled` the picker's disabled state. */
 export function setDatePickerCellAttributes(
   element: HTMLElement,
@@ -40,13 +49,13 @@ export function setDatePickerCellAttributes(
 ): void {
   const disabled = options.rootDisabled === true || !options.available
   const attributes = getCalendarCellAttributes({ selected: options.selected, highlighted: options.highlighted, disabled })
-  element.setAttribute('role', 'gridcell')
-  element.setAttribute('aria-selected', attributes['aria-selected'] as string)
-  element.setAttribute('aria-disabled', attributes['aria-disabled'] as string)
-  if ('disabled' in element) (element as HTMLElement & { disabled: boolean }).disabled = disabled
+  // A change of state visits every cell, and one that stays the same is not written, so its styles stay valid.
+  const changed = (name: string): boolean => element.getAttribute?.(name) !== String(attributes[name])
+  for (const name of ['role', 'aria-selected', 'aria-disabled']) if (changed(name)) element.setAttribute(name, String(attributes[name]))
+  if (changed('tabindex')) element.tabIndex = attributes['tabindex'] as number
+  if ('disabled' in element && element.disabled !== disabled) (element as HTMLElement & { disabled: boolean }).disabled = disabled
   if (options.available) delete element.dataset['unavailable']
-  else element.dataset['unavailable'] = ''
-  element.tabIndex = attributes['tabindex'] as number
+  else if (element.dataset['unavailable'] !== '') element.dataset['unavailable'] = ''
 }
 
 export function setDatePickerCellAvailability(element: HTMLElement, available: boolean): void {
@@ -64,6 +73,6 @@ export function getDatePickerEntry(grid: HTMLElement): HTMLElement | null {
   return grid.tabIndex === 0 ? grid : grid.querySelector<HTMLElement>('[tabindex="0"]')
 }
 
-export function focusDatePickerEntry(grid: HTMLElement): void {
-  getDatePickerEntry(grid)?.focus()
+export function focusDatePickerEntry(grid: HTMLElement, options?: FocusOptions): void {
+  getDatePickerEntry(grid)?.focus(options)
 }
