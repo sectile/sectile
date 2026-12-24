@@ -241,6 +241,14 @@ function commitDates(
   return range.ok ? commitRange(state, range.value, policies, highlighted) : transitionFailure(range)
 }
 
+/**
+ * A start entered alone fills in the end with the same moment. That end is not a choice, so a later start takes it along:
+ * a person enters the start date, then its time, before the end.
+ */
+function endMovesAlong({ start, end }: DateTimeRange, next: DateTimeValue): boolean {
+  return compareDateTimeValues(start, end) === 0 && compareDateTimeValues(next, end) > 0
+}
+
 function setEndpointTime(
   state: DateTimeRangePickerState,
   endpoint: 'start' | 'end',
@@ -265,7 +273,7 @@ function setEndpointTime(
   if (!start.ok) return start
   const end = endpoint === 'end'
     ? tryCreateDateTimeValue(state.value.end.date, time.value)
-    : ok(state.value.end)
+    : ok(endMovesAlong(state.value, start.value) ? start.value : state.value.end)
   if (!end.ok) return end
   const range = tryCreateDateTimeRange(start.value, end.value)
   return range.ok ? commitRange(state, range.value, policies) : transitionFailure(range)
@@ -279,7 +287,9 @@ function setEndpointDate(
 ): TemporalResult<DateTimeRangePickerUpdate> {
   const date = tryCreateDateValue(requested.year, requested.month, requested.day)
   if (!date.ok) return transitionFailure(date)
-  const fallback = state.value === null ? date.value : endpoint === 'start' ? state.value.end.date : state.value.start.date
+  const { value } = state
+  const fallback = value === null || endpoint === 'start' && endMovesAlong(value, { ...value.start, date: date.value })
+    ? date.value : endpoint === 'start' ? value.end.date : value.start.date
   return commitDates(state, endpoint === 'start' ? date.value : fallback, endpoint === 'end' ? date.value : fallback,
     { policies, highlighted: date.value })
 }

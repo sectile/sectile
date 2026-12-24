@@ -14,7 +14,10 @@ import {
   type ShallowRef,
   type VNodeChild,
 } from 'vue'
+import type { FormPreparationResult } from '@sectile/dom/form'
 import { connectNativeMessages, type FormControlMessages, type NativeMessagesConnection } from '@sectile/dom/form/messages'
+
+export type { FormPreparationResult } from '@sectile/dom/form'
 
 export type FormControlPathSegment = string | number
 export type FormControlRelativePath = FormControlPathSegment | readonly FormControlPathSegment[]
@@ -108,6 +111,13 @@ export type FormSubmissionSource =
   | readonly FormSubmissionRegistration[]
   | (() => readonly FormSubmissionRegistration[])
 
+/**
+ * Finishes what a control still holds back, such as a typed text, before a Form reads its value. `false` or an issue
+ * stops the submission with a message of the control, and a promise makes it wait, for instance for the owner of a
+ * controlled value.
+ */
+export type FormControlPreparation = () => FormPreparationResult | PromiseLike<FormPreparationResult>
+
 export interface FormControlRegistration {
   readonly element: FormElementSource
   readonly semanticControl?: FormElementSource
@@ -118,7 +128,7 @@ export interface FormControlRegistration {
   readonly capabilities?: FormControlCapabilities
   readonly explicit?: readonly FormMetadataAttribute[]
   readonly reset?: () => void
-  readonly prepareSubmission?: (() => void) | undefined
+  readonly prepareSubmission?: FormControlPreparation | undefined
   readonly getValue?: (() => unknown) | undefined
   readonly isValueEqual?: ((current: unknown, baseline: unknown) => boolean) | undefined
 }
@@ -126,6 +136,11 @@ export interface FormControlRegistration {
 export interface FormControlParticipation {
   readonly participating: boolean
   readonly controlProps: ComputedRef<Readonly<Record<string, unknown>>>
+  /**
+   * The provided text of an issue the control itself finds, such as an unreadable text: the text given to the control,
+   * else the text of its FormField. Empty when neither has one.
+   */
+  readonly message: FormControlMessages
   /** Publish accepted asynchronous control values, or their explicit reset baseline. */
   readonly refreshValue?: (mode?: 'value' | 'baseline') => void
 }
@@ -141,6 +156,7 @@ export interface FormControlFieldContext {
   readonly attributesFor: (registration: FormControlRegistration) => Readonly<Record<string, unknown>>
   readonly submissionAttributesFor: (submission: FormSubmissionRegistration) => Readonly<Record<string, unknown>>
   readonly defaults?: Readonly<ShallowRef<FormFieldDefaults>>
+  readonly messages?: FormControlMessages
   readonly refreshControl?: (registration: FormControlRegistration, mode?: 'value' | 'baseline') => void
 }
 
@@ -401,11 +417,12 @@ export function useFormControl(registration: FormControlRegistration): FormContr
   const reset = derived?.scope === scope
     ? () => { derived.reset(); registration.reset?.() } : registration.reset
   const messages = provided?.scope === scope ? provided.messages : undefined
+  const message: FormControlMessages = (issue, details) => messages?.(issue, details) || field?.messages?.(issue, details) || ''
   if (field === null) {
     if (reset) useNativeFormReset(registration, reset)
     if (messages) provided!.connect(registration, messages)
     return Object.freeze({
-      participating: false, controlProps: computed<Readonly<Record<string, unknown>>>(() => Object.freeze({})),
+      participating: false, message, controlProps: computed<Readonly<Record<string, unknown>>>(() => Object.freeze({})),
     })
   }
   const explicit = useFormMetadataPresence(registration.explicit)
@@ -419,7 +436,7 @@ export function useFormControl(registration: FormControlRegistration): FormContr
   let refresher: FormControlValueRefresh | undefined, disposed = false
   onMounted(() => { unregister = field.registerControl(normalized) })
   onBeforeUnmount(() => { disposed = true; try { unregister?.() } finally { unregister = undefined; refresher?.release() } })
-  return Object.freeze({ participating: true, controlProps, get refreshValue() {
+  return Object.freeze({ participating: true, message, controlProps, get refreshValue() {
     if (disposed) return inactiveRefresh
     refresher ??= new FormControlValueRefresh(field, normalized)
     return refresher.refresh
@@ -463,7 +480,7 @@ export function useNativeInputFormControl(
   element: Readonly<ShallowRef<HTMLInputElement | HTMLTextAreaElement | null | undefined>>,
   options: {
     readonly reset?: () => void
-    readonly prepareSubmission?: () => void
+    readonly prepareSubmission?: FormControlPreparation
     readonly getValue?: () => unknown
     readonly isValueEqual?: (current: unknown, baseline: unknown) => boolean
   } = {},
@@ -487,7 +504,7 @@ export function useCompositeFormControl(options: {
   readonly submissions?: FormSubmissionSource
   readonly labelMode?: FormLabelMode
   readonly reset?: () => void
-  readonly prepareSubmission?: () => void
+  readonly prepareSubmission?: FormControlPreparation
   readonly getValue?: () => unknown
   readonly isValueEqual?: (current: unknown, baseline: unknown) => boolean
 }): FormControlParticipation {

@@ -6,6 +6,7 @@ import { withPolicyProps, type WithPolicyProps } from '../shared/policy-props'
 import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
 import { useMessages } from '../shared/opus.messages'
 import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
+import { provideNumberIssues } from './text-field.composition'
 import { textInputMessages } from './text-input.messages'
 
 type Instance = InstanceType<typeof SpinButtonRoot>
@@ -38,6 +39,7 @@ const SpinButtonComposition = defineComponent({
   },
   setup(props, { attrs, slots }) {
     const messages = useMessages('textInput', textInputMessages)
+    provideNumberIssues()
     return () => {
       const root: Component = SpinButtonRoot
       const { id, name, form, required, placeholder, unit, size, layout } = props

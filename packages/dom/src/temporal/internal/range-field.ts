@@ -1,15 +1,16 @@
 import type { RevisionSnapshot } from '@sectile/core/revision'
 import { permitsInteraction } from '@sectile/core/interaction'
 import type { TextEditingState, TextEvent } from '@sectile/core/text'
-import { setFieldValidity, setInteractionAttributes } from '../../interaction/interaction.attributes.js'
+import { setInteractionAttributes } from '../../interaction/interaction.attributes.js'
 import { ConnectionListeners } from '../../internal/connection-listeners.js'
 import { TemporalFieldBinding } from './field-binding.js'
 import { cancelDraftOnEscape, settleDraftOnBlur } from '../../text/draft-settlement.js'
+import { bindDraftSubmission, type DraftSettlement, type SubmittedDraft } from '../../text/draft-submission.js'
+import { DraftValidity, draftDetails, type DraftMessageOptions } from '../../text/draft-validity.js'
 import { FieldTextSettlement, nativeFieldSelectionEvent } from '../../text/controlled-input.js'
 import { toTextEvent, type TextInput } from '../../text.js'
 import { createDOMTemporalController, type DOMTemporalController, type DOMTemporalResult } from './temporal.result.js'
 import { optionalInputState, rangeFormats } from './range-field-options.js'
-import { bindTemporalSubmit } from './submit.js'
 
 type Endpoint = 'start' | 'end'
 interface RangeValue<Value> { readonly start: Value; readonly end: Value }
@@ -48,7 +49,8 @@ interface ControlledValues<Range> {
   readonly startInputState?: TextEditingState
   readonly endInputState?: TextEditingState
 }
-interface FieldOptions<Range, State, Format, Policies> extends ControlledValues<Range> {
+interface FieldPolicies<Value> { readonly required?: boolean; readonly min?: Value; readonly max?: Value }
+interface FieldOptions<Range, State, Format, Policies> extends ControlledValues<Range>, DraftMessageOptions {
   readonly startInput: HTMLInputElement
   readonly endInput: HTMLInputElement
   readonly defaultValue?: Range | null
@@ -67,7 +69,7 @@ interface FieldOptions<Range, State, Format, Policies> extends ControlledValues<
   readonly onEndInputStateChange?: (value: TextEditingState) => void
   readonly onUpdate?: () => void
 }
-export interface RangeFieldAdapter<Value, Range extends RangeValue<Value>, State extends RangeState<Value, Range, Format>, Format, Policies extends { readonly required?: boolean }> {
+export interface RangeFieldAdapter<Value, Range extends RangeValue<Value>, State extends RangeState<Value, Range, Format>, Format, Policies extends FieldPolicies<Value>> {
   readonly initial: (input: StateInput<Value, Range, Format>) => DOMTemporalResult<State>
   readonly reduce: (state: State, event: RangeEvent<Value>, options: FieldOptions<Range, State, Format, Policies>) => DOMTemporalResult<{ readonly state: State; readonly commands: readonly RangeCommand<Range>[] }>
   readonly format: (value: Value, format?: Format) => string
@@ -91,7 +93,7 @@ interface Connection<Value, Range, State> {
 interface ControlledShape { readonly value: boolean; readonly start: boolean; readonly end: boolean }
 
 /** Shared native effects only. Each adapter supplies its canonical Temporal reducer. */
-export function constructRangeField<Value, Range extends RangeValue<Value>, State extends RangeState<Value, Range, Format>, Format, Policies extends { readonly required?: boolean }>(
+export function constructRangeField<Value, Range extends RangeValue<Value>, State extends RangeState<Value, Range, Format>, Format, Policies extends FieldPolicies<Value>>(
   adapter: RangeFieldAdapter<Value, Range, State, Format, Policies>,
   options: FieldOptions<Range, State, Format, Policies>,
 ): DOMTemporalResult<Connection<Value, Range, State>> {
@@ -127,7 +129,7 @@ export function constructRangeField<Value, Range extends RangeValue<Value>, Stat
   return runtime.ok ? { ok: true, value: new DOMRangeField(adapter, options, runtime.value, controlled) } : runtime
 }
 
-class DOMRangeField<Value, Range extends RangeValue<Value>, State extends RangeState<Value, Range, Format>, Format, Policies extends { readonly required?: boolean }> implements Connection<Value, Range, State> {
+class DOMRangeField<Value, Range extends RangeValue<Value>, State extends RangeState<Value, Range, Format>, Format, Policies extends FieldPolicies<Value>> implements Connection<Value, Range, State> {
   readonly #adapter: RangeFieldAdapter<Value, Range, State, Format, Policies>
   readonly #options: FieldOptions<Range, State, Format, Policies>
   readonly #runtime: DOMTemporalController<State, RangeEvent<Value>, RangeCommand<Range>>
@@ -138,8 +140,13 @@ class DOMRangeField<Value, Range extends RangeValue<Value>, State extends RangeS
   readonly #keydown: Record<Endpoint, (event: Event) => void>
   readonly #blur: Record<Endpoint, () => void>
   readonly #focus: Record<Endpoint, () => void>
-  readonly #startSubmission = bindTemporalSubmit(() => this.prepareSubmission())
-  readonly #endSubmission = bindTemporalSubmit(() => this.prepareSubmission())
+  readonly #validity: Readonly<Record<Endpoint, DraftValidity>>
+  readonly #submitted: SubmittedDraft = {
+    inputs: () => [this.#options.startInput, this.#options.endInput], settle: () => this.#settle(),
+    committedText: () => (['start', 'end'] as const).map(endpoint => this.#committedText(endpoint)).join('/'),
+  }
+  readonly #startSubmission = bindDraftSubmission(this.#submitted)
+  readonly #endSubmission = bindDraftSubmission(this.#submitted)
   readonly #listeners = new ConnectionListeners()
   #active = true
 
@@ -147,6 +154,11 @@ class DOMRangeField<Value, Range extends RangeValue<Value>, State extends RangeS
     runtime: DOMTemporalController<State, RangeEvent<Value>, RangeCommand<Range>>, controlled: ControlledShape) {
     this.#adapter = adapter; this.#options = options; this.#runtime = runtime; this.#controlled = controlled
     this.#settlements = { start: new FieldTextSettlement(options.startInput), end: new FieldTextSettlement(options.endInput) }
+    const validity = (endpoint: Endpoint): DraftValidity => new DraftValidity(this.#input(endpoint), options, () => {
+      const { format } = this.getSnapshot().state[endpoint]
+      return draftDetails<Value>(options.policies, value => adapter.format(value, format), adapter.placeholder(format))
+    })
+    this.#validity = { start: validity('start'), end: validity('end') }
     this.#editable = permitsInteraction({ disabled: options.disabled ?? false, readOnly: options.readOnly ?? false }, 'mutate')
     this.#keydown = { start: event => this.#key('start', event), end: event => this.#key('end', event) }
     this.#blur = { start: () => this.#commitOrCancel('start'), end: () => this.#commitOrCancel('end') }
@@ -196,16 +208,15 @@ class DOMRangeField<Value, Range extends RangeValue<Value>, State extends RangeS
       startValue, endValue, ...optionalInputState('startInputState', startInputState), ...optionalInputState('endInputState', endInputState),
       active: current.active, ...formats,
     }))
-    if (result.ok) { this.refresh(); this.#options.onUpdate?.() }
+    if (result.ok) { this.#settleReports(); this.refresh(); this.#options.onUpdate?.() }
     return result
   }
   handleEvent(event: RangeEvent<Value>): boolean {
     if (!this.#active) return false
     const result = this.#runtime.handle(event)
-    if (typeof event === 'object' && event.type === 'field') setFieldValidity(this.#input(event.endpoint), result)
-    // Cancelling returns both endpoints to their committed values.
-    else if (event === 'cancel' && result.ok) for (const endpoint of ['start', 'end'] as const) setFieldValidity(this.#input(endpoint), result)
+    if (typeof event === 'object' && event.type === 'field') this.#validity[event.endpoint].report(result)
     if (result.ok) {
+      this.#settleReports()
       for (const command of result.commands) {
         if (command.type === 'range-committed') {
           for (const endpoint of ['start', 'end'] as const) {
@@ -222,17 +233,35 @@ class DOMRangeField<Value, Range extends RangeValue<Value>, State extends RangeS
     return result.ok
   }
   /** Commits pending text; false keeps a form from sending text the range has not accepted, or one endpoint alone. */
-  prepareSubmission(): boolean {
+  prepareSubmission(): boolean { return this.#settle() === 'settled' }
+  #settle(): DraftSettlement {
     const { startInput, endInput } = this.#options
-    if (!this.#active || !this.#editable || !startInput.name && !endInput.name) return true
-    for (const endpoint of ['start', 'end'] as const) {
-      if (this.#bindings[endpoint]?.isComposing) return false
-      if (this.#hasDraft(endpoint) && !this.handleEvent({ type: 'field', endpoint, event: 'commit' })) return false
-    }
-    // An owner that refused the range, or has yet to answer, leaves the text a draft.
-    if (this.#hasDraft('start') || this.#hasDraft('end')) return false
+    if (!this.#active || !this.#editable || !startInput.name && !endInput.name) return 'settled'
+    if (this.#bindings.start?.isComposing || this.#bindings.end?.isComposing) return 'refused'
+    const committed = this.#commitDrafts()
+    if (committed !== 'settled') return committed
     const { start, end } = this.getSnapshot().state
-    return (start.value === null) === (end.value === null)
+    if ((start.value === null) === (end.value === null)) return 'settled'
+    this.#validity[start.value === null ? 'start' : 'end'].report({ ok: false, error: { code: 'missing', message: 'Both ends of the range are required.' } })
+    return 'refused'
+  }
+  #commitDrafts(): DraftSettlement {
+    const drafts = (['start', 'end'] as const).filter(endpoint => this.#hasDraft(endpoint))
+    if (drafts.length === 0) return 'settled'
+    // Each end is checked against the other one, so of two new ends the later one can have to come first.
+    const committed = drafts.find(endpoint => this.handleEvent({ type: 'field', endpoint, event: 'commit' }))
+    if (committed === undefined) return 'refused'
+    if (committed !== drafts[0]) this.#validity[drafts[0]!].settle()
+    // An owner that has yet to answer leaves the text a draft, and the other end joins the range it answers with.
+    if (this.#hasDraft(committed)) return this.#controlled.value ? 'unanswered' : 'refused'
+    return this.#commitDrafts()
+  }
+  /** Withdraws the report of an endpoint without a draft, unless it stands empty beside the other one. */
+  #settleReports(): void {
+    const { state } = this.getSnapshot(), text = (endpoint: Endpoint): string => state[endpoint].inputState.snapshot.text
+    if ((text('start').trim() === '') !== (text('end').trim() === '')) return
+    // The inputs are written after this, so the state tells what they will show.
+    for (const endpoint of ['start', 'end'] as const) if (text(endpoint) === this.#committedText(endpoint)) this.#validity[endpoint].settle()
   }
   refresh(): void {
     if (!this.#active) return
@@ -257,7 +286,7 @@ class DOMRangeField<Value, Range extends RangeValue<Value>, State extends RangeS
     if (!this.#active) return
     this.#active = false
     this.#startSubmission(); this.#endSubmission()
-    for (const endpoint of ['start', 'end'] as const) this.#bindings[endpoint]?.disconnect()
+    for (const endpoint of ['start', 'end'] as const) { this.#validity[endpoint].settle(); this.#bindings[endpoint]?.disconnect() }
     this.#listeners.remove()
   }
   #input(endpoint: Endpoint): HTMLInputElement { return endpoint === 'start' ? this.#options.startInput : this.#options.endInput }
@@ -290,9 +319,10 @@ class DOMRangeField<Value, Range extends RangeValue<Value>, State extends RangeS
       )
     }
   }
-  #hasDraft(endpoint: Endpoint): boolean {
+  #hasDraft(endpoint: Endpoint): boolean { return this.#bindings[endpoint]?.hasDraft(this.#committedText(endpoint)) === true }
+  #committedText(endpoint: Endpoint): string {
     const { value, format } = this.getSnapshot().state[endpoint]
-    return this.#bindings[endpoint]?.hasDraft(this.#display(value, format)) === true
+    return this.#display(value, format)
   }
   #display(value: Value | null, format?: Format): string { return value === null ? '' : this.#adapter.format(value, format) }
 }

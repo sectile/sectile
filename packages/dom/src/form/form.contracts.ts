@@ -16,7 +16,7 @@ import type {
   FormSchemaOutput,
 } from '@sectile/form/schema'
 import type { StableID } from '@sectile/core'
-import type { FormControlMessages } from './messages.js'
+import type { FormControlIssue, FormControlMessages } from './messages.js'
 
 export {
   appendFormFieldPath,
@@ -76,6 +76,9 @@ export type FormSubmissionElement =
   | HTMLSelectElement
   | HTMLTextAreaElement
 
+/** Nothing and `true` let the submission go on. `false` or an issue refuses it. */
+export type FormPreparationResult = void | boolean | FormControlIssue
+
 export interface FormParticipant<ID extends StableID = StableID> {
   readonly id: ID
   /** Physical interaction availability; accepted field data stays registered. */
@@ -88,8 +91,11 @@ export interface FormParticipant<ID extends StableID = StableID> {
   readonly name?: FormFieldPath | null
   readonly focus?: FormFocusHandler
   readonly reset?: FormResetHandler
-  /** Finish pending native control reactions before native FormData is read. */
-  readonly prepareSubmission?: (() => void) | undefined
+  /**
+   * Finishes what the control still holds back, such as a typed text, before a submission reads its value. A promise
+   * makes the submission wait, for instance until the owner of a controlled value answered.
+   */
+  readonly prepareSubmission?: (() => FormPreparationResult | PromiseLike<FormPreparationResult>) | undefined
   readonly getValue?: (() => unknown) | undefined
   readonly isValueEqual?: ((current: unknown, baseline: unknown) => boolean) | undefined
   /** The text of a failed native constraint. A `setCustomValidity` text of the application takes its place. */

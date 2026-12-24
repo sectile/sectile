@@ -43,7 +43,6 @@ import { PopoverPanel } from '../overlay/popover-panel'
 import { controlFlag, definedProps } from '../shared/control.attributes'
 import { controlSizeProp, type WithControlSize } from '../shared/control.style'
 import { useCompositeValueForm } from '../form/composite-value'
-import { provideRequiredMessage } from '../form/required-message'
 import { useMessages } from '../shared/opus.messages'
 import { withPolicyProps, type ClearablePolicyComponent, type WithPolicyProps } from '../shared/policy-props'
 import { timeColumnRecipe } from './calendar.style'
@@ -64,6 +63,7 @@ import {
 import { timeChoiceFormats, withPickerInputPrecision } from './temporal-input-format'
 import { withRangeGridPresentation, withRangeCellPresentation, withRangeContentPresentation } from './temporal-range-presentation'
 import { useTemporalDisplay } from './temporal-display'
+import { provideTemporalIssues } from './temporal-issue'
 import { temporalMessages } from './temporal.messages'
 import type { DateFieldGranularity } from '@sectile/temporal/date-field'
 import { createTimeFieldFormat, formatTimeFieldValue, parseTimeFieldValue, type TimeFieldFormat, type TimeFieldFormatPart, type TimeFieldPolicies, type TimeFieldPrecision, type TimeValue } from '@sectile/temporal/time-field'
@@ -268,7 +268,7 @@ const TimePickerComposition = /* @__PURE__ */ defineComponent({
     })
     provideTemporalEditingFormat(() => props.format, () => attrs['precision'] as TimeFieldPrecision | undefined)
     const messages = useMessages('temporal', temporalMessages)
-    provideRequiredMessage(() => messages.value.timeRequired)
+    provideTemporalIssues(messages, 'timeRequired')
     const clear = useFieldClear()
     const picker = shallowRef<TimePickerInstance>()
     const requestClose = (reason?: LayerCloseReason) => picker.value?.requestClose(reason)
@@ -429,7 +429,7 @@ const TimeRangeFieldComposition = /* @__PURE__ */ defineComponent({
   emits: { 'update:modelValue': (_value: TimeRange | null) => true, 'update:open': (_open: boolean) => true },
   setup(props, { attrs, emit, slots, expose }) {
     const messages = useMessages('temporal', temporalMessages)
-    provideRequiredMessage(() => messages.value.rangeRequired)
+    provideTemporalIssues(messages, 'rangeRequired')
     const formatter = useTemporalEditingFormatter()
     const clear = useFieldClear()
     const editor = shallowRef<{ $el?: unknown }>()

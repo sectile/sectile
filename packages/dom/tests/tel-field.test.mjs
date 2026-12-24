@@ -113,8 +113,11 @@ test('configure replaces the policies and the message function and keeps the dra
 test('prepareSubmission settles the pending draft and reports a draft that is not a number', () => {
   const { window, input, connection, values, state, type } = fixture({ text: '0212345678', connect: { value: '0212345678' } })
   assert.equal(connection.prepareSubmission(), true, 'nothing is pending'); assert.deepEqual(values, [])
-  type('010 1234 5678'); assert.equal(connection.prepareSubmission(), true); assert.deepEqual(values, ['01012345678']); assert.equal(connection.getValue(), '01012345678')
+  type('010 1234 5678'); assert.equal(connection.prepareSubmission(), false, 'the owner has yet to take the number'); assert.deepEqual(values, ['01012345678'])
+  connection.syncControlledValues({ value: '01012345678' }); assert.equal(connection.prepareSubmission(), true); assert.equal(connection.getValue(), '01012345678')
   type('12ab'); assert.equal(connection.prepareSubmission(), false); assert.equal(connection.getIssue(), 'invalid-format'); assert.equal(input.value, '12ab')
+  type('12a'); assert.equal(connection.getIssue(), null, 'the report ends with the text it was about'); assert.equal(input.validity.customError, false)
+  assert.equal(connection.prepareSubmission(), false)
   state.composing = true; assert.equal(connection.prepareSubmission(), false, 'a composing field cannot settle')
   connection.disconnect(); assert.equal(connection.prepareSubmission(), false); window.happyDOM.abort()
 })

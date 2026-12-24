@@ -1,6 +1,7 @@
 import type { FormConnection, FormParticipant } from '@sectile/dom/form'
 import { createFileInput, tryCreateFileInput, type FileInputChangeSource } from '@sectile/dom/form/file-input'
 import { connectNativeMessages, type FormControlMessages } from '@sectile/dom/form/messages'
+import { createNumberField } from '@sectile/dom/number-field'
 import { createFilePolicy } from '@sectile/form/files'
 
 declare const nativeFiles: FileList
@@ -39,6 +40,10 @@ const participant: FormParticipant<'file'> = { id: 'file', element: document.cre
   const ready = fileInput.refresh(); if (!ready.ok) throw ready.error
 } }
 void participant
+const refusing: readonly FormParticipant['prepareSubmission'][] = [() => false, () => 'incomplete', async () => true, () => Promise.resolve('unavailable')]
+// @ts-expect-error A refusal is `false` or an issue, not a text.
+const wordy: FormParticipant['prepareSubmission'] = () => 'Enter a date.'; void refusing; void wordy
+const ready: boolean = createNumberField({ input: document.createElement('input'), message: nativeText }).prepareSubmission(); void ready
 // @ts-expect-error Text values cannot stand in for native files.
 fileInput.syncControlledValue(['fake-file'])
 // @ts-expect-error The platform owner requires an actual input element.

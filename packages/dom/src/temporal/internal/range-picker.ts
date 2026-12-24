@@ -17,12 +17,13 @@ import {
 import { getCalendarGridKey, pickerInteractionIntent, toPickerGridEvent } from './calendar-grid-input.js'
 import { currentReferenceDate } from './reference-date.js'
 import type { PeriodPickerHost, PeriodPickerEvent } from './period-picker.js'
-import { createDateField, type DateFieldConnection } from '../date-field.js'
+import { createDateField, getDateFieldPlaceholder, type DateFieldConnection } from '../date-field.js'
 import { PickerOpenState, PickerPopup, pickerSurfaceElements, type PickerHostFactory, type PickerPopupAttachOptions, type PickerPopupElements, type PickerPopupLayer, type PickerPopupOptions } from './picker-popup.js'
 import type { PopupEventCause, PopupOpenChangeHandler } from '../../overlay/open-change.js'
-import { pickerFieldFormat, preparePickerFieldState } from './picker-field-options.js'
+import { PickerFieldRefusal, pickerFieldFormat, preparePickerFieldState } from './picker-field-options.js'
 import { detachedFieldState } from '../../text/controlled-input.js'
-import { bindTemporalSubmit } from './submit.js'
+import { bindDraftSubmission, type DraftSettlement, type SubmittedDraft } from '../../text/draft-submission.js'
+import { DraftValidity, draftDetails, type DraftMessageOptions } from '../../text/draft-validity.js'
 
 type Endpoint = 'start' | 'end'
 type DateRangeFieldStates = Readonly<Partial<Record<Endpoint, DateFieldState>>>
@@ -31,7 +32,7 @@ type DateRangePickerStateFactory = (input: DateRangePickerStateInput) => ReturnT
 type DateRangePickerReducer = (state: DateRangePickerState, event: DateRangePickerEvent, policies: DatePickerPolicies) => ReturnType<typeof applyDateRangePickerEvent>
 interface InternalDateRangePickerOptions extends DateRangePickerOptions, Partial<PeriodPickerHost<DateRangePickerState>> { readonly stateFactory?: DateRangePickerStateFactory; readonly reducer?: DateRangePickerReducer; readonly inline?: boolean }
 
-export interface DateRangePickerOptions {
+export interface DateRangePickerOptions extends DraftMessageOptions {
   readonly format?: DateFieldFormat | undefined
   readonly granularity?: DateFieldGranularity
   readonly defaultFieldStates?: DateRangeFieldStates
@@ -99,12 +100,24 @@ class DOMDateRangePicker implements Omit<DateRangePickerConnection, keyof Return
   readonly #openState: PickerOpenState
   readonly #reduce: DateRangePickerContext['reduce']
   readonly #fields: Partial<Record<Endpoint, FacadeConnection<DateFieldConnection>>> = {}
+  /** What a submission found wrong with the range as a whole. Each field reports its own text. */
+  readonly #reports: Partial<Record<Endpoint, DraftValidity>> = {}
+  readonly #refusal: PickerFieldRefusal
+  readonly #fieldPolicies: DatePickerPolicies | undefined
   #draft: Record<Endpoint, DateValue | null>
   #fieldBasis: DateRange | null
   /** Whether the typed ends make a range the owner has yet to answer. A lone end is none and waits for the other. */
   #proposed = false
-  readonly #startSubmission = bindTemporalSubmit(() => this.#prepareNativeSubmission())
-  readonly #endSubmission = bindTemporalSubmit(() => this.#prepareNativeSubmission())
+  readonly #submitted: SubmittedDraft = {
+    inputs: () => [this.options.startInput, this.options.endInput].filter(input => input !== undefined),
+    settle: () => {
+      const settlement = this.#settle(), { required = this.options.policies?.required } = this.options
+      return settlement === 'settled' && required === true && !this.#held() && this.getSnapshot().state.value === null ? 'refused' : settlement
+    },
+    committedText: () => rangeKey(this.getSnapshot().state.value),
+  }
+  readonly #startSubmission = bindDraftSubmission(this.#submitted)
+  readonly #endSubmission = bindDraftSubmission(this.#submitted)
   #disconnected = false
   #keyEvent: ReturnType<PeriodPickerHost<DateRangePickerState>['createKeyEvent']> | undefined
   readonly #keydown = (event: KeyboardEvent): void => { const grid = this.#popup.elements?.grid; if (grid === undefined || !this.getActive()) return; const semantic = this.#keyEvent!(event, getCalendarGridKey(event, grid)); if (semantic !== null) { event.preventDefault(); this.handleEvent(semantic) } }
@@ -122,12 +135,19 @@ class DOMDateRangePicker implements Omit<DateRangePickerConnection, keyof Return
       resume: () => { this.#fields.start?.resume(); this.#fields.end?.resume(); this.refresh(); options.onUpdate?.() },
     })
     const policies = options.policies === undefined ? undefined : (options as InternalDateRangePickerOptions).fieldPolicies?.(options.policies) ?? options.policies
+    this.#fieldPolicies = policies
+    this.#refusal = new PickerFieldRefusal(options.message)
     try {
       for (const [endpoint, input] of [['start', options.startInput], ['end', options.endInput]] as const) {
         if (input === undefined || input.type === 'hidden') continue
         const saved = options.defaultFieldStates?.[endpoint]
         if (saved !== undefined) this.#draft[endpoint] = saved.value
+        this.#reports[endpoint] = new DraftValidity(input, options, () => {
+          const { format, granularity } = this.#fields[endpoint]!.getSnapshot().state
+          return draftDetails(policies, value => formatDateFieldValue(value, format, granularity), getDateFieldPlaceholder(format, granularity))
+        })
         this.#fields[endpoint] = createDateField({
+          ...this.#refusal.options,
           input, prepareForm: false, value: this.#draft[endpoint],
           ...(options.granularity === undefined ? {} : { granularity: options.granularity }),
           ...pickerFieldFormat(options.format, saved, Object.hasOwn(options, 'format')),
@@ -137,6 +157,7 @@ class DOMDateRangePicker implements Omit<DateRangePickerConnection, keyof Return
           readOnly: options.readOnly === true || input.readOnly,
           required: options.required ?? false,
           onValueChange: value => this.#commitEndpoint(endpoint, value),
+          onInputStateChange: () => this.#settleReports(),
         })
       }
       this.#popup.attach(pickerSurfaceElements(options)); this.refresh()
@@ -154,35 +175,49 @@ class DOMDateRangePicker implements Omit<DateRangePickerConnection, keyof Return
       ...(this.#fields.end === undefined ? {} : { end: detachedFieldState(this.#fields.end.getSnapshot().state) }),
     }
   }
-  public prepareSubmission(): boolean {
-    if (!this.getActive() || this.options.disabled === true || this.options.readOnly === true) return true
-    const candidate = { ...this.#draft }
+  public prepareSubmission(): boolean { return this.#settle() === 'settled' }
+  /** Whether the picker takes no input, so that it has nothing to commit. */
+  #held(): boolean { return !this.getActive() || this.options.disabled === true || this.options.readOnly === true }
+  #settle(): DraftSettlement {
+    if (this.#held()) return 'settled'
+    this.#settleReports()
+    const previous = this.#draft, candidate = { ...previous }
     const normalized: Endpoint[] = []
     for (const endpoint of ['start', 'end'] as const) {
       const field = this.#fields[endpoint]
       if (field === undefined) continue
       const { state } = field.getSnapshot()
-      if (state.inputState.composition !== null) return false
+      if (state.inputState.composition !== null) return 'refused'
       const text = state.inputState.snapshot.text
       if (text.trim() === '') { candidate[endpoint] = null; continue }
-      // Read as the field would commit it; the range checks the limits of both ends together.
-      const read = applyDateFieldEvent(state, 'commit')
-      if (!read.ok || read.value.state.value === null) return false
+      // Read as the field would commit it; the range checks both ends together.
+      const read = applyDateFieldEvent(state, 'commit', this.#fieldPolicies)
+      if (!read.ok) return this.#refuse(endpoint, read)
+      if (read.value.state.value === null) return 'refused'
       const stored = this.#normalize(read.value.state.value)
       if (text !== formatDateFieldValue(stored, state.format, state.granularity)) normalized.push(endpoint)
       candidate[endpoint] = stored
     }
-    if ((candidate.start === null) !== (candidate.end === null)) return false
+    const missing = candidate.start === null ? 'start' : 'end'
+    if ((candidate.start === null) !== (candidate.end === null)) {
+      return this.#refuse(missing, { ok: false, error: { code: 'missing', message: 'Both ends of the range are required.' } })
+    }
     const value = candidate.start === null || candidate.end === null ? null : { start: candidate.start, end: candidate.end }
     const outcome = this.#propose(value)
+    if (outcome === 'rejected') {
+      const typed = (endpoint: Endpoint): boolean => endpointKey(candidate[endpoint]) !== endpointKey(previous[endpoint])
+      return this.#refuse(value === null || typed('start') && !typed('end') ? 'start' : 'end', this.#reduce(this.getSnapshot().state, { type: 'commit-range', value }))
+    }
     if (outcome === 'pending') {
       this.#draft = candidate
       for (const endpoint of ['start', 'end'] as const) {
         if (normalized.includes(endpoint)) this.#fields[endpoint]?.replaceDraft(candidate[endpoint])
         else this.#fields[endpoint]?.syncControlledValues({ value: candidate[endpoint] })
       }
+      return 'unanswered'
     }
-    if (outcome !== 'accepted') return false
+    // The inputs already show the other range the owner answered with.
+    if (outcome === 'replaced') return 'settled'
     for (const endpoint of normalized) this.#fields[endpoint]?.replaceDraft(candidate[endpoint])
     if (value === null) {
       this.#draft = candidate
@@ -192,12 +227,13 @@ class DOMDateRangePicker implements Omit<DateRangePickerConnection, keyof Return
         if (field.getText() !== '') field.handleEvent('cancel')
       }
     }
-    return true
+    return 'settled'
   }
-  #prepareNativeSubmission(): boolean {
-    if (this.options.disabled === true || this.options.readOnly === true) return true
-    return this.prepareSubmission() && (!(this.options.required ?? this.options.policies?.required) || this.getSnapshot().state.value !== null)
+  #refuse(endpoint: Endpoint, reason: Parameters<DraftValidity['report']>[0]): 'refused' {
+    this.#reports[endpoint]?.report(reason)
+    return 'refused'
   }
+  #settleReports(): void { this.#reports.start?.settle(); this.#reports.end?.settle() }
   /** A picker of periods stores the first day of a typed one. */
   #normalize(value: DateValue): DateValue {
     return (this.options as InternalDateRangePickerOptions).normalizeValue?.(value, this.options.policies) ?? value
@@ -215,8 +251,9 @@ class DOMDateRangePicker implements Omit<DateRangePickerConnection, keyof Return
     const value = typed === null ? null : this.#normalize(typed)
     const draft = { ...this.#draft, [endpoint]: value }
     if (draft.start !== null && draft.end !== null || draft.start === null && draft.end === null) {
-      const outcome = this.#propose(draft.start !== null && draft.end !== null ? { start: draft.start, end: draft.end } : null)
-      if (outcome === 'rejected') return false
+      const range = draft.start !== null && draft.end !== null ? { start: draft.start, end: draft.end } : null
+      const outcome = this.#propose(range)
+      if (outcome === 'rejected') return this.#refusal.because(this.#reduce(this.getSnapshot().state, { type: 'commit-range', value: range }))
       // The inputs already show the other range the owner answered with.
       if (outcome === 'replaced') return true
     }
@@ -257,6 +294,7 @@ class DOMDateRangePicker implements Omit<DateRangePickerConnection, keyof Return
     if (grid !== undefined) setDatePickerGridFocusEntry(grid, (internal.isPeriodAvailable ?? isCalendarValueAvailable)(state.calendar.highlighted, this.options.policies), this.options.disabled)
     if (answered || rangeKey(this.#fieldBasis) !== rangeKey(state.value)) {
       this.#fieldBasis = state.value; this.#proposed = false
+      this.#settleReports()
       this.#draft = { start: state.value?.start ?? null, end: state.value?.end ?? null }
       this.#fields.start?.syncControlledValues({ value: this.#draft.start })
       this.#fields.end?.syncControlledValues({ value: this.#draft.end })
@@ -276,8 +314,9 @@ class DOMDateRangePicker implements Omit<DateRangePickerConnection, keyof Return
     let failed = false, failure: unknown
     const drain = (operation: () => void): void => { try { operation() } catch (error) { if (!failed) { failed = true; failure = error } } }
     drain(() => this.#popup.disconnect()); drain(() => this.#fields.start?.disconnect()); drain(() => this.#fields.end?.disconnect())
-    this.#startSubmission(); this.#endSubmission()
+    this.#startSubmission(); this.#endSubmission(); this.#settleReports()
     if (failed) throw failure
   }
 }
+function endpointKey(value: DateValue | null): string { return value === null ? '' : formatDateValue(value) }
 function rangeKey(value: DateRange | null): string { return value === null ? '' : `${formatDateValue(value.start)}/${formatDateValue(value.end)}` }

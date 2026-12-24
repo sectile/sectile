@@ -12,10 +12,13 @@ import {
   type SpinButtonState,
 } from '@sectile/core/spin-button'
 import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime'
+import { permitsInteraction } from '@sectile/core/interaction'
 import { ConnectionListeners } from './internal/connection-listeners.js'
 import { cancelDraftOnEscape, settleDraftOnBlur } from './text/draft-settlement.js'
+import { bindDraftSubmission, settleDraft, type DraftSettlement } from './text/draft-submission.js'
+import { DraftValidity, type DraftMessageOptions } from './text/draft-validity.js'
 
-export interface SpinButtonOptions extends BoundedRangeInput {
+export interface SpinButtonOptions extends BoundedRangeInput, DraftMessageOptions {
   readonly input: HTMLInputElement
   readonly policies?: SpinButtonPolicies
   readonly value?: string
@@ -56,6 +59,8 @@ export interface SpinButtonConnection {
   getValue(): string
   syncControlledValues(values: { readonly value?: string; readonly draft?: string | null }): Result<RevisionSnapshot<SpinButtonState>>
   handleEvent(event: SpinButtonEvent): boolean
+  /** Commits typed text. False keeps a form from sending text the field refused, or a value its owner has yet to take. */
+  prepareSubmission(): boolean
   refresh(): void
   disconnect(): void
 }
@@ -113,6 +118,10 @@ class DOMSpinButton implements SpinButtonConnection {
   readonly #runtime: SemanticController<SpinButtonState, SpinButtonEvent, SpinButtonCommand>
   readonly #valueControlled: boolean
   readonly #draftControlled: boolean
+  readonly #validity: DraftValidity
+  readonly #submission = bindDraftSubmission({ inputs: () => [this.#options.input], settle: () => this.#settle(), committedText: () => this.getValue() })
+  /** The value the last event gave its owner. */
+  #proposed: string | undefined
   #composing = false
   #ignoreNextCompositionInput = false
   readonly #input = (event: Event): void => {
@@ -137,7 +146,7 @@ class DOMSpinButton implements SpinButtonConnection {
     if (event.defaultPrevented || this.#composing || event.isComposing) return
     const semantic = toSpinButtonEvent(event)
     if (semantic === 'cancel') {
-      cancelDraftOnEscape(event, !this.#options.disabled && !this.#options.readOnly && this.getSnapshot().state.draft !== null, () => this.handleEvent('cancel'))
+      cancelDraftOnEscape(event, this.#editable() && this.getSnapshot().state.draft !== null, () => this.handleEvent('cancel'))
     } else if (semantic !== null) { event.preventDefault(); this.handleEvent(semantic) }
   }
   readonly #blur = (): void => {
@@ -151,6 +160,7 @@ class DOMSpinButton implements SpinButtonConnection {
     this.#runtime = runtime
     this.#valueControlled = valueControlled
     this.#draftControlled = draftControlled
+    this.#validity = new DraftValidity(options.input, options, () => ({ min: range.lower, max: range.upper, step: range.step }))
     this.#listeners.add(options.input, 'input', this.#input)
     this.#listeners.add(options.input, 'compositionstart', this.#compositionStart)
     this.#listeners.add(options.input, 'compositionend', this.#compositionEnd)
@@ -168,15 +178,43 @@ class DOMSpinButton implements SpinButtonConnection {
     if (this.#valueControlled !== (values.value !== undefined) || this.#draftControlled !== (values.draft !== undefined)) return { ok: false, error: { class: 'construction', code: 'controlled-shape-mismatch', message: 'Controlled spin button values must preserve their construction-time shape.' } }
     const state = this.getSnapshot().state
     const result = this.#runtime.replace(tryCreateSpinButtonState(this.range, this.#valueControlled ? values.value as string : state.value, this.#draftControlled ? values.draft as string | null : state.draft))
-    if (result.ok) { this.refresh(); this.#options.onUpdate?.() }
+    if (result.ok) {
+      if (this.getSnapshot().state.draft === null) this.#validity.settle()
+      this.refresh(); this.#options.onUpdate?.()
+    }
     return result
   }
   public handleEvent(event: SpinButtonEvent): boolean {
     const result = this.#runtime.handle(event)
-    this.#options.input.setAttribute('aria-invalid', String(!result.ok && event === 'commit'))
+    this.#proposed = result.ok ? result.commands.find(command => command.type === 'announce-value')?.value : undefined
+    if (result.ok) this.#validity.report()
+    else if (event === 'commit') this.#validity.report({ ok: false, error: { code: this.#draftCode(result.error.code), message: result.error.message } })
     this.refresh()
     if (result.ok) this.#options.onUpdate?.()
     return result.ok
+  }
+  /** Core says only that the draft is no value of the range, so the reason is read from the text here. */
+  #draftCode(code: string): string {
+    const { draft } = this.getSnapshot().state
+    if (code !== 'spin-button-draft-invalid' || draft === null) return code
+    if (draft.trim() === '') return 'missing'
+    const { parse = (text: string): string | null => text } = this.#options.policies ?? {}, text = parse(draft)
+    const clamped = text === null ? null : this.range.clamp(text)
+    if (text === null || clamped === null) return code
+    // Both bounds are values of the range, so a refused text that clamps to one lies beyond it.
+    return clamped === this.range.lower || clamped === this.range.upper ? 'value-beyond-maximum' : 'value-off-step'
+  }
+  public prepareSubmission(): boolean { return this.#settle() === 'settled' }
+  #settle(): DraftSettlement {
+    if (!this.#editable() || this.#options.input.name === '') return 'settled'
+    if (this.#composing) return 'refused'
+    // A commit ends the draft at once, so an owner that has yet to answer shows only in the value it was given.
+    const settled = (): boolean => this.getText() === (this.#proposed ?? this.getValue())
+    this.#proposed = undefined
+    return settleDraft(settled, () => this.handleEvent('commit'), this.#valueControlled || this.#draftControlled)
+  }
+  #editable(): boolean {
+    return permitsInteraction({ disabled: this.#options.disabled ?? false, readOnly: this.#options.readOnly ?? false }, 'mutate')
   }
   public refresh(): void {
     this.#refresh(true)
@@ -187,6 +225,7 @@ class DOMSpinButton implements SpinButtonConnection {
       this.#refresh(true)
       return false
     }
+    this.#validity.settle()
     this.#refresh(false)
     this.#options.onUpdate?.()
     return true
@@ -203,8 +242,11 @@ class DOMSpinButton implements SpinButtonConnection {
     for (const name in attributes) { const value = attributes[name]; if (value !== undefined) this.#options.input.setAttribute(name, value) }
     const text = this.getText()
     if (writeText && !this.#composing && this.#options.input.value !== text) this.#options.input.value = text
+    if (this.#editable()) this.#submission(options.input.form)
   }
   public disconnect(): void {
+    this.#submission()
+    this.#validity.settle()
     this.#listeners.remove()
   }
 }

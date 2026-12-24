@@ -23,8 +23,10 @@ import {
   type SpinButtonOptions,
 } from '@sectile/dom/spin-button'
 import { replaceConnection } from '@sectile/dom/connection'
+import type { FormControlMessages } from '@sectile/dom/form/messages'
 import { Primitive, type PrimitiveAs } from './primitive.js'
-import { useFormControlFlags, useNativeInputFormControl } from './form/control.js'
+import { useFormControlFlags, useNativeInputFormControl, type FormControlPreparation } from './form/control.js'
+import { prepareDraft } from './input/draft-preparation.js'
 
 export interface SpinButtonRootProps {
   readonly min: number | string
@@ -64,8 +66,9 @@ interface SpinButtonContext {
   readonly max: ComputedRef<string>
   readonly label: ComputedRef<string | undefined>
   readonly connection: ShallowRef<SpinButtonConnection | undefined>
-  connect(input: HTMLInputElement): void
+  connect(input: HTMLInputElement, message: FormControlMessages): void
   disconnect(): void
+  readonly prepareSubmission: FormControlPreparation
   reset(): void
   setInputComposing(composing: boolean): void
   step(event: 'increment' | 'decrement'): void
@@ -117,6 +120,9 @@ export const SpinButtonRoot = defineComponent({
     const revision = shallowRef(0)
     const noDraftProposal = Symbol('no-draft-proposal')
     let proposedDraft: string | null | typeof noDraftProposal = noDraftProposal
+    let message: FormControlMessages | undefined
+    /** Whether the owner has yet to answer what the last submission committed. */
+    let unanswered = false
     let inputComposing = false
     let reconnectPending = false
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null
@@ -162,9 +168,14 @@ export const SpinButtonRoot = defineComponent({
           : { defaultDraft: draft.value }),
         disabled: flags.value.disabled,
         readOnly: flags.value.readonly,
+        message,
         ...(props.label === undefined ? {} : { label: props.label }),
-        onValueChange: (next) => emit('update:modelValue', next),
+        onValueChange: (next) => {
+          unanswered ||= valueControlled
+          emit('update:modelValue', next)
+        },
         onDraftChange: (next) => {
+          unanswered ||= draftControlled
           emit('update:draft', next)
           if (!draftControlled) return
           proposedDraft = next
@@ -235,7 +246,12 @@ export const SpinButtonRoot = defineComponent({
       else sync()
     })
     provide<SpinButtonContext>(spinButtonKey, {
-      state, min, max, label, connection, connect, disconnect, reset, setInputComposing,
+      state, min, max, label, connection, disconnect, reset, setInputComposing,
+      connect: (input, provided) => { message = provided; connect(input) },
+      prepareSubmission: () => prepareDraft({
+        prepare: () => { unanswered = false; return connection.value?.prepareSubmission() },
+        unanswered: () => unanswered, held: () => [props.modelValue, props.draft],
+      }),
       step: (event) => {
         if (connection.value?.handleEvent(event)) update()
       },
@@ -277,11 +293,11 @@ export const SpinButtonInput = defineComponent({
   setup(props, { attrs, slots }) {
     const root = useSpinButton('SpinButtonInput')
     const input = shallowRef<HTMLInputElement | null>(null)
-    const participation = useNativeInputFormControl(input, { reset: root.reset })
+    const participation = useNativeInputFormControl(input, { reset: root.reset, prepareSubmission: root.prepareSubmission })
     const renderServerValue = typeof window === 'undefined'
     onMounted(() => {
       if (input.value === null) throw new TypeError('SpinButtonInput must render an input element.')
-      root.connect(input.value)
+      root.connect(input.value, participation.message)
     })
     onBeforeUnmount(root.disconnect)
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {

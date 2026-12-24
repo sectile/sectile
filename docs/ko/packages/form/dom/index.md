@@ -139,6 +139,19 @@ form.registerParticipant({
 
 연결된 폼 밖의 컨트롤에는 `@sectile/dom/form/messages`의 `connectNativeMessages`를 사용하면 브라우저의 말풍선에 문구를 표시합니다.
 
+입력 중인 글자처럼 아직 값으로 바꾸지 않은 내용이 있는 participant는 `prepareSubmission`에서 이를 확정합니다. Form은 제출할 값을 읽기 전에 이 함수를 호출합니다. `false`나 오류 이름을 반환하면 제출을 멈추고 `messages`의 문구로 안내합니다. Promise를 반환하면 결과가 나올 때까지 제출을 기다립니다.
+
+```ts
+form.registerParticipant({
+  id: 'amount',
+  element: amount,
+  prepareSubmission: () => commitText() ? true : 'invalid-format',
+  messages: (issue) => issue === 'invalid-format' ? '금액을 입력하세요.' : '',
+})
+```
+
+글자를 입력받는 `@sectile/dom` 필드는 participant에 `prepareSubmission`이 없으면 제출 전에 스스로 값을 확정합니다. 필드가 받을 수 없는 글자에 대한 문구는 필드의 `message`로 정합니다.
+
 ## 현재 값을 새 기준으로 삼기
 
 `reinitialize()`는 컨트롤 값을 바꾸지 않고 모든 participant의 현재 값을 새 기준으로 삼습니다.

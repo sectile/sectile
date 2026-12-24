@@ -3,6 +3,7 @@ import {
   ColorPickerAlphaSlider, ColorPickerArea, ColorPickerAreaThumb, ColorPickerHueSlider,
   ColorPickerRoot, ColorPickerSwatch, ColorPickerTextInput, type ColorPickerRootSlotProps,
 } from '@sectile/vue/color-picker'
+import { provideFormControlMessages } from '@sectile/vue/form-boundary'
 import { defineComponent, h } from 'vue'
 import { controlFlag, hasCustomControlContent } from '../shared/control.attributes'
 import { controlRecipe, controlSizeProp, type WithControlSize } from '../shared/control.style'
@@ -17,6 +18,7 @@ export const UIColorPicker = defineComponent({
   props: { size: controlSizeProp },
   setup(props, { attrs, slots }) {
     const messages = useMessages('colorPicker', colorPickerMessages)
+    provideFormControlMessages(issue => issue === 'invalid-format' ? messages.value.invalid : '')
     return () => h(ColorPickerRoot, { ...attrs, ...(props.size && controlRecipe({ size: props.size }).root) }, hasCustomControlContent(attrs, slots)
       ? slots
       : {

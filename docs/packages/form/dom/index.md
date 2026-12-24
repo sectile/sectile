@@ -139,6 +139,19 @@ form.registerParticipant({
 
 For a control outside a connected form, `connectNativeMessages` from `@sectile/dom/form/messages` shows the text in the bubble of the browser.
 
+A participant that holds an entry it has not turned into a value yet, such as typed text, can settle it in `prepareSubmission`. Form calls it before it reads the values of a submission. Return `false` or the name of an issue to stop the submission, and `messages` words that issue. Return a promise to make the submission wait:
+
+```ts
+form.registerParticipant({
+  id: 'amount',
+  element: amount,
+  prepareSubmission: () => commitText() ? true : 'invalid-format',
+  messages: (issue) => issue === 'invalid-format' ? 'Enter an amount.' : '',
+})
+```
+
+The fields of `@sectile/dom` that take typed text settle it on their own, unless their participant has a `prepareSubmission`. Pass `message` to such a field to word a text it cannot take.
+
 ## Establish a new baseline
 
 `reinitialize()` adopts every participant's current value as its new baseline without changing the controls:

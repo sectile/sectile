@@ -2727,7 +2727,8 @@
         "temporal-support": {
           "reason": "Temporal-only DOM result, date-cell, reference-date and period host translation support.",
           "allows": [
-            "temporal-support"
+            "temporal-support",
+            "text-binding"
           ]
         },
         "temporal-field": {
@@ -2765,6 +2766,7 @@
             "temporal-field",
             "temporal-picker",
             "temporal-support",
+            "text-binding",
             "text-controlled"
           ]
         },
@@ -2853,10 +2855,12 @@
           "allows": [
             "form-reset-dispatch",
             "form-contracts",
+            "form-messages",
             "form-participants",
             "form-validation",
             "form-submission",
-            "form-connection"
+            "form-connection",
+            "text-binding"
           ]
         }
       },
@@ -3236,6 +3240,14 @@
           "role": "text-binding",
           "kind": "owner"
         },
+        "src/text/draft-submission.ts": {
+          "role": "text-binding",
+          "kind": "owner"
+        },
+        "src/text/draft-validity.ts": {
+          "role": "text-binding",
+          "kind": "owner"
+        },
         "src/text/validity.ts": {
           "role": "text-binding",
           "kind": "owner"
@@ -3503,7 +3515,6 @@
         "src/temporal/internal/list-scroll.ts": { "role": "temporal-support", "kind": "owner" },
         "src/temporal/internal/range-picker.ts": { "role": "temporal-picker", "kind": "owner" },
         "src/temporal/time-picker.ts": { "role": "temporal-time-picker", "kind": "owner" },
-        "src/temporal/internal/submit.ts": { "role": "temporal-support", "kind": "owner" },
         "src/temporal/internal/field-binding.ts": { "role": "temporal-field", "kind": "owner" },
         "src/temporal/internal/temporal.result.ts": {
           "role": "temporal-support",
@@ -4847,6 +4858,10 @@
         },
         "src/input/native-range-field.ts": {
           "role": "native-field",
+          "kind": "owner"
+        },
+        "src/input/draft-preparation.ts": {
+          "role": "form-control",
           "kind": "owner"
         },
         "src/input/native-text-state.ts": {
@@ -6768,6 +6783,10 @@
           "kind": "owner"
         },
         "src/components/temporal/temporal-display.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/temporal/temporal-issue.ts": {
           "role": "components",
           "kind": "owner"
         },

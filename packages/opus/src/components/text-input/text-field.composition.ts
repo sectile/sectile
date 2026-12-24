@@ -2,7 +2,7 @@ import type { EmailFieldMessages } from '@sectile/vue/email-field'
 import { provideFormControlMessages, type FormControlMessages } from '@sectile/vue/form-boundary'
 import { computed, ref, type Ref, type ShallowRef } from 'vue'
 import { useMessages } from '../shared/opus.messages'
-import { textConstraintMessages, textFormatMessages, type TextConstraintMessages, type TextFormatMessages } from './text-issue.messages'
+import { numberIssueMessages, textConstraintMessages, textFormatMessages, type TextConstraintMessages, type TextFormatMessages } from './text-issue.messages'
 
 type IssueArguments = Parameters<FormControlMessages>
 
@@ -40,6 +40,20 @@ export function useIssueMessages(): Readonly<Ref<EmailFieldMessages>> {
 export function provideNativeTextMessages(): void {
   const messages = useMessages('textInput', textConstraintMessages)
   provideFormControlMessages((issue, details) => constraintMessage(messages.value, issue, details))
+}
+
+/** Shows why the headless number, quantity or spin button field below the component cannot take the typed text. */
+export function provideNumberIssues(): void {
+  const constraints = useMessages('textInput', textConstraintMessages)
+  const numbers = useMessages('textInput', numberIssueMessages)
+  provideFormControlMessages((issue, details) => {
+    switch (issue) {
+      case 'invalid-format': return numbers.value.issueNumber
+      case 'out-of-range': return numbers.value.issueNumberRange(details.min, details.max)
+      case 'step-mismatch': return numbers.value.issueNumberStep(details.step)
+      default: return constraintMessage(constraints.value, issue, details)
+    }
+  })
 }
 
 interface TextFieldControl {

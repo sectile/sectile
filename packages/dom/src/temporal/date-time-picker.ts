@@ -30,12 +30,13 @@ import { createChoicePopupHost } from '../choice/choice-popup.js'
 import type { PopupEventCause, PopupOpenChangeHandler } from '../overlay/open-change.js'
 export type { LayerCloseReason, PopupEventCause, PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler } from '../overlay/open-change.js'
 import { detachedFieldState } from '../text/controlled-input.js'
-import { admitPickerTimes, pickerFieldFormat, preparePickerFieldState } from './internal/picker-field-options.js'
+import { PickerFieldRefusal, admitPickerTimes, pickerFieldBounds, pickerFieldFormat, preparePickerFieldState } from './internal/picker-field-options.js'
+import type { DraftMessageOptions } from '../text/draft-validity.js'
 import { tryCreateDateFieldState, reformatDateFieldState, type DateFieldState, type DateFieldFormat } from '@sectile/temporal/date-field'
 import { tryCreateTimeFieldState, reformatTimeFieldState, type TimeFieldState, type TimeFieldFormat } from '@sectile/temporal/time-field'
 import { tryCreateDateTimeFieldState, reformatDateTimeFieldState, type DateTimeFieldState, type DateTimeFieldFormat } from '@sectile/temporal/date-time-field'
 
-export interface DateTimePickerOptions extends PickerPopupOptions {
+export interface DateTimePickerOptions extends PickerPopupOptions, DraftMessageOptions {
   readonly defaultState?: DateTimePickerState
   readonly defaultFieldStates?: Readonly<{ dateTime?: DateTimeFieldState; date?: DateFieldState; time?: TimeFieldState }>
   readonly dateTimeInput?: HTMLInputElement
@@ -214,6 +215,7 @@ class DOMDateTimePicker implements Omit<DateTimePickerConnection, keyof ReturnTy
   readonly #openState: PickerOpenState
   readonly #reduce: DateTimePickerContext['reduce']
   readonly #calendarPolicies: ReturnType<typeof dateTimeCalendarPolicies>
+  readonly #refusal: PickerFieldRefusal
   #choice: { readonly value: TimeValue } | null = null
   #syncingFields = false
   #disconnected = false
@@ -250,6 +252,7 @@ class DOMDateTimePicker implements Omit<DateTimePickerConnection, keyof ReturnTy
     this.controls = controls
     this.#openState = popup
     this.#reduce = reduce
+    this.#refusal = new PickerFieldRefusal(options.message)
     this.#calendarPolicies = options.policies === undefined ? undefined : dateTimeCalendarPolicies(options.policies)
     this.#popup = new PickerPopup(options, popup, {
       createHost: createChoicePopupHost,
@@ -262,6 +265,7 @@ class DOMDateTimePicker implements Omit<DateTimePickerConnection, keyof ReturnTy
     const state = runtime.getSnapshot().state
     try {
       this.#dateTimeField = options.dateTimeInput === undefined ? null : createDateTimeField({
+        ...this.#refusal.options, ...pickerFieldBounds(options.policies),
         input: options.dateTimeInput,
         ...pickerFieldFormat(options.format, options.defaultFieldStates?.dateTime, Object.hasOwn(options, 'format')),
         value: options.defaultFieldStates?.dateTime === undefined ? state.value : options.defaultFieldStates.dateTime.value,
@@ -276,12 +280,10 @@ class DOMDateTimePicker implements Omit<DateTimePickerConnection, keyof ReturnTy
         readOnly: options.readOnly === true || options.dateTimeInput.readOnly,
         ...(options.required === undefined ? {} : { required: options.required }),
         ...(options.label === undefined ? {} : { label: options.label }),
-        onValueChange: (value) => {
-          if (!this.#syncingFields) return this.handleEvent({ type: 'set-value', value })
-          return true
-        },
+        onValueChange: value => this.#commitField({ type: 'set-value', value }),
       })
       this.#dateField = options.dateInput === undefined ? null : createDateField({
+        ...this.#refusal.options, ...pickerFieldBounds(this.#calendarPolicies),
         input: options.dateInput,
         ...pickerFieldFormat(options.dateFormat, options.defaultFieldStates?.date, Object.hasOwn(options, 'dateFormat')),
         value: options.defaultFieldStates?.date === undefined ? state.value?.date ?? null : options.defaultFieldStates.date.value,
@@ -291,12 +293,10 @@ class DOMDateTimePicker implements Omit<DateTimePickerConnection, keyof ReturnTy
         readOnly: options.readOnly === true || options.dateInput.readOnly,
         ...(options.required === undefined ? {} : { required: options.required }),
         ...(options.label === undefined ? {} : { label: options.label }),
-        onValueChange: (value) => {
-          if (this.#syncingFields) return true
-          return value === null ? this.handleEvent({ type: 'set-value', value: null }) : this.handleEvent({ type: 'set-date', value })
-        },
+        onValueChange: value => this.#commitField(value === null ? { type: 'set-value', value } : { type: 'set-date', value }),
       })
       this.#timeField = options.timeInput === undefined ? null : createTimeField({
+        ...this.#refusal.options, ...pickerFieldBounds(options.policies?.time),
         input: options.timeInput,
         ...pickerFieldFormat(options.timeFormat, options.defaultFieldStates?.time, Object.hasOwn(options, 'timeFormat')),
         value: options.defaultFieldStates?.time === undefined ? state.time : options.defaultFieldStates.time.value,
@@ -305,14 +305,15 @@ class DOMDateTimePicker implements Omit<DateTimePickerConnection, keyof ReturnTy
         ...(options.disabled === undefined ? {} : { disabled: options.disabled }),
         readOnly: options.readOnly === true || options.timeInput.readOnly,
         required: true,
-        onValueChange: (value) => {
-          if (!this.#syncingFields && value !== null) return this.handleEvent({ type: 'set-time', value })
-          return true
-        },
+        onValueChange: value => value === null || this.#commitField({ type: 'set-time', value }),
       })
       this.setPopup(pickerPopupElements(options))
       if (!this.getActive()) for (const field of [this.#dateTimeField, this.#dateField, this.#timeField]) field?.suspend()
     } catch (error) { this.disconnect(); throw error }
+  }
+
+  #commitField(event: DateTimePickerEvent): boolean {
+    return this.#syncingFields || this.handleEvent(event) || this.#refusal.because(this.#reduce(this.getSnapshot().state, event))
   }
 
   public getActive(): boolean { return !this.#disconnected && this.#popup.getActive() }

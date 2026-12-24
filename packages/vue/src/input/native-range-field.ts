@@ -5,10 +5,12 @@ import {
 } from 'vue'
 import type { TextEditingState } from '@sectile/core/text'
 import { replaceConnection } from '@sectile/dom/connection'
+import type { FormControlMessages } from '@sectile/dom/form/messages'
 import { hiddenInputSubmissionCapabilities, useCompositeFormControl, useFormControlFlags, useFormMetadataPresence, useFormSubmissionProps } from '../form/control.js'
 import { Primitive, type PrimitiveAs } from '../primitive.js'
 import { useControlledStateInvariant } from '../internal/controlled-state.js'
 import { useNextTickTask } from '../internal/scheduled-task.js'
+import { prepareDraft } from './draft-preparation.js'
 import { captureNativeTextState } from './native-text-state.js'
 
 interface RangeFieldState<Value> {
@@ -56,6 +58,7 @@ interface RangeFieldOptions<Value, Policies, State = never> {
   readonly required: boolean
   readonly startLabel?: string
   readonly endLabel?: string
+  readonly message: FormControlMessages
   onValueChange(value: Value | null): void
   onUpdate(): void
 }
@@ -143,9 +146,9 @@ export function setupNativeRangeField<Value, Policies, State extends RangeFieldS
     root,
     focusTarget: startInput,
     submissions,
-    prepareSubmission: () => {
-      if (connection?.prepareSubmission() === false) throw new TypeError('Complete the range before submitting.')
-    },
+    prepareSubmission: () => prepareDraft({
+      prepare: () => connection?.prepareSubmission(), unanswered: () => unanswered, held: () => props.modelValue,
+    }),
     ...(config.reset ? { reset: () => resetTask?.schedule() } : {}),
   })
   const refresh = (): void => {
@@ -183,6 +186,7 @@ export function setupNativeRangeField<Value, Policies, State extends RangeFieldS
       disabled: flags.value.disabled,
       readOnly: flags.value.readonly,
       required: flags.value.required,
+      message: participation.message,
       onValueChange: (value) => {
         unanswered = controlled
         emit('update:modelValue', value)

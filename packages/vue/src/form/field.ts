@@ -403,9 +403,7 @@ export const FormField = defineComponent({
         focus: () => {
           if (!active.value || disposed) return false
           const registration = activeControl.value
-          const control = registration === undefined || registration === null
-            ? null
-            : resolveElement(registration.focusTarget ?? registration.semanticControl ?? registration.element)
+          const control = registration === undefined || registration === null ? null : correctionTarget(registration)
           control?.focus()
           return control !== null && document.activeElement === control
         },
@@ -494,6 +492,7 @@ export const FormField = defineComponent({
       attributesFor,
     })
     provideFormControlFieldContext({ registerControl, attributesFor, submissionAttributesFor, defaults: controlDefaults,
+      messages: (issue, details) => props.messages?.(issue, details) ?? '',
       refreshControl(registration, mode = 'value') {
         if (active.value && !disposed && registeredId !== undefined && activeControl.value === registration)
           formContext.connection.value?.refreshParticipant(registeredId, mode)
@@ -518,6 +517,13 @@ export const FormField = defineComponent({
     } })
   },
 })
+
+/** The target of focus after a refused submission. Of the inputs a control submits itself, the invalid one needs the correction. */
+function correctionTarget(registration: FormControlRegistration): HTMLElement | null {
+  const target = resolveElement(registration.focusTarget ?? registration.semanticControl ?? registration.element)
+  const inputs = resolveSubmissionRegistrations(registration).map(submission => resolveElement(submission.element))
+  return inputs.some(input => input === target) && inputs.find(input => input?.validity?.valid === false) || target
+}
 
 // Read only already-created VNodes. Component slots belong to their owners and
 // must not be executed here; wrappers can declare the field's labelMode instead.

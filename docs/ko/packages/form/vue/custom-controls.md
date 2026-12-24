@@ -103,9 +103,23 @@ const participation = useCompositeFormControl({
 
 `reinitialize()`를 호출하면 그 시점의 `getValue()` 반환값이 새 기준이 됩니다. 사용자 정의 `reset()` 함수는 컨트롤 값을 바꾸고, Form은 모든 reset 함수가 끝난 뒤 결과값을 기준으로 기록합니다.
 
+## 제출 전에 입력 마무리하기
+
+입력 중인 글자처럼 아직 값으로 바꾸지 않은 내용이 있는 컨트롤은 `prepareSubmission()`에서 이를 확정합니다. Form은 제출할 값을 읽기 전에 이 함수를 호출합니다.
+
+```ts
+const participation = useCompositeFormControl({
+  root,
+  getValue: () => value.value,
+  prepareSubmission: () => commitText() ? true : 'invalid-format',
+})
+```
+
+`false`나 오류 이름을 반환하면 제출을 멈춥니다. 컨트롤이 포커스를 받고, [제공된 문구](#검증-문구-제공하기)로 오류를 안내합니다. `false`는 `incomplete` 오류로 처리합니다. 앱이 관리하는 값이 렌더링될 때까지 기다려야 한다면 Promise를 반환하세요. 사용자가 입력하거나 컨트롤을 벗어날 때 실행되는 검증은 `prepareSubmission()`을 호출하지 않습니다.
+
 ## 검증 문구 제공하기
 
-Sectile 입력을 감싼 컴포넌트는 `provideFormControlMessages()`로 네이티브 제약 조건의 문구를 정할 수 있습니다. 문구는 `FormField` 안에서는 `FormMessage`에, 밖에서는 브라우저의 말풍선에 표시됩니다.
+Sectile 입력을 감싼 컴포넌트는 `provideFormControlMessages()`로 네이티브 제약 조건과 [입력이 받을 수 없는 글자](./validation.md#입력-중인-값-제출하기)에 대한 문구를 정할 수 있습니다. 문구는 `FormField` 안에서는 `FormMessage`에, 밖에서는 브라우저의 말풍선에 표시됩니다.
 
 ```vue
 <script setup lang="ts">

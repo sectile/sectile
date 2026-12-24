@@ -1,6 +1,7 @@
 import { normalizeTelText, type TelFieldPolicies } from '@sectile/core/tel-text'
 import { connectTextValidity, type TextFieldIssue, type TextIssueDetails, type TextValidityConnection } from './text/validity.js'
 import { cancelDraftOnEscape } from './text/draft-settlement.js'
+import { bindDraftSubmission, type DraftSettlement } from './text/draft-submission.js'
 
 export type { TelFieldPolicies } from '@sectile/core/tel-text'
 // The Korean preset is owned by Core; it is offered here so a field and its preset share one subpath.
@@ -55,7 +56,8 @@ export interface TelFieldConnection {
   syncControlledValues(values: TelFieldControlledValues): void
   /**
    * Settle a pending draft before the form reads its values, as a programmatic submission does while the field is
-   * still being edited. False while the field is composing or when the draft is not a number.
+   * still being edited. False while the field is composing, when the draft is not a number, and when the owner of a
+   * controlled value has yet to take the number.
    */
   prepareSubmission(): boolean
   /** Read the validity attributes again after `required` changed. */
@@ -84,6 +86,10 @@ class DOMTelField implements TelFieldConnection, EventListenerObject {
   #value: string | null
   #resetTimer: ReturnType<typeof setTimeout> | null = null
   #connected = true
+  #refused = false
+  readonly #submission = bindDraftSubmission({
+    inputs: () => [this.#options.element], settle: () => this.#settle(), committedText: () => this.#display(this.#value),
+  })
 
   public constructor(options: TelFieldOptions) {
     this.#options = options
@@ -94,10 +100,12 @@ class DOMTelField implements TelFieldConnection, EventListenerObject {
       ...(options.message === undefined ? {} : { message: options.message }),
       ...(options.onIssueChange === undefined ? {} : { onIssueChange: options.onIssueChange }),
     })
+    options.element.addEventListener('input', this)
     options.element.addEventListener('keydown', this)
     options.element.addEventListener('change', this)
     options.element.addEventListener('blur', this)
     if (options.onFormReset !== undefined) options.element.ownerDocument.addEventListener('reset', this, true)
+    this.#submission(options.element.form)
   }
 
   public getValue(): string | null {
@@ -121,6 +129,7 @@ class DOMTelField implements TelFieldConnection, EventListenerObject {
     if (value === null) {
       this.#propose(null)
       this.#validity.refresh('invalid-format')
+      this.#refused = true
       return false
     }
     this.#validity.refresh(null)
@@ -144,7 +153,9 @@ class DOMTelField implements TelFieldConnection, EventListenerObject {
   }
 
   public refresh(): void {
-    if (this.#connected) this.#validity.refresh()
+    if (!this.#connected) return
+    this.#validity.refresh()
+    this.#submission(this.#options.element.form)
   }
 
   public configure(configuration: TelFieldConfiguration): void {
@@ -154,16 +165,27 @@ class DOMTelField implements TelFieldConnection, EventListenerObject {
   }
 
   public prepareSubmission(): boolean {
-    const text = this.#options.getText()
+    return this.#connected && this.#settle() === 'settled'
+  }
+
+  #settle(): DraftSettlement {
+    const { element, getText, value: controlled } = this.#options
+    // Its text stays as its owner wrote it.
+    if (element.disabled || element.readOnly) return 'settled'
+    const text = getText(), value = this.#value
     // A composing field has no settled draft to submit.
-    if (text === null || !this.#connected) return false
-    return text === this.#display(this.#value) || this.commit()
+    if (text === null) return 'refused'
+    if (text === this.#display(value)) return 'settled'
+    if (!this.commit()) return 'refused'
+    return controlled === undefined || this.#value === value ? 'settled' : 'unanswered'
   }
 
   public disconnect(): void {
     if (!this.#connected) return
     this.#connected = false
+    this.#submission()
     this.#validity.disconnect()
+    this.#options.element.removeEventListener('input', this)
     this.#options.element.removeEventListener('keydown', this)
     this.#options.element.removeEventListener('change', this)
     this.#options.element.removeEventListener('blur', this)
@@ -182,6 +204,12 @@ class DOMTelField implements TelFieldConnection, EventListenerObject {
           if (this.#connected && !event.defaultPrevented) this.#options.onFormReset?.()
         }, 0)
       }
+      return
+    }
+    if (event.type === 'input') {
+      // The report is about the refused text, so it ends with the next edit, as the report of a date or a number does.
+      if (this.#refused) this.#validity.refresh(null)
+      this.#refused = false
       return
     }
     if (event.type !== 'keydown') {

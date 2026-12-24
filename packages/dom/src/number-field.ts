@@ -12,10 +12,13 @@ import {
   type NumberFieldState,
 } from '@sectile/core/number-field'
 import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime'
+import { permitsInteraction } from '@sectile/core/interaction'
 import { setInteractionAttributes } from './interaction/interaction.attributes.js'
 import { ConnectionListeners } from './internal/connection-listeners.js'
 import { DOMTextElementBinding } from './text/element-binding.js'
 import { cancelDraftOnEscape, settleDraftOnBlur } from './text/draft-settlement.js'
+import { bindDraftSubmission, settleDraft, type DraftSettlement } from './text/draft-submission.js'
+import { DraftValidity, draftDetails, type DraftMessageOptions } from './text/draft-validity.js'
 import { FieldTextSettlement } from './text/controlled-input.js'
 import { toTextEvent, type TextInput } from './text.js'
 
@@ -29,7 +32,7 @@ export interface NumberFieldInputStateChangeDetails {
   readonly previousValue: TextEditingState
 }
 
-export interface NumberFieldOptions {
+export interface NumberFieldOptions extends DraftMessageOptions {
   readonly input: HTMLInputElement
   readonly policies?: NumberFieldPolicies
   readonly value?: string | null
@@ -61,6 +64,8 @@ export interface NumberFieldConnection {
   getValue(): string | null
   syncControlledValues(values: NumberFieldControlledValues): Result<RevisionSnapshot<NumberFieldState>>
   handleEvent(event: NumberFieldEvent): boolean
+  /** Commits typed text. False keeps a form from sending text the field refused, or a value its owner has yet to take. */
+  prepareSubmission(): boolean
   refresh(): void
   disconnect(): void
 }
@@ -115,13 +120,15 @@ class DOMNumberField implements NumberFieldConnection {
   readonly #inputControlled: boolean
   readonly #settlement: FieldTextSettlement
   readonly #binding: DOMTextElementBinding
+  readonly #validity: DraftValidity
+  readonly #submission = bindDraftSubmission({ inputs: () => [this.#options.input], settle: () => this.#settle(), committedText: () => this.#committedText() })
   readonly #keydown = (event: KeyboardEvent): void => {
     if (event.defaultPrevented || this.#binding.isComposing || event.isComposing) return
     if (event.key === 'Enter') {
       event.preventDefault()
       this.handleEvent('commit')
     } else if (event.key === 'Escape') {
-      cancelDraftOnEscape(event, !this.#options.disabled && !this.#options.readOnly && this.#hasDraft(), () => this.handleEvent('cancel'))
+      cancelDraftOnEscape(event, this.#editable() && this.#hasDraft(), () => this.handleEvent('cancel'))
     }
   }
   readonly #blur = (): void => {
@@ -129,7 +136,11 @@ class DOMNumberField implements NumberFieldConnection {
     settleDraftOnBlur(() => this.handleEvent('commit'), () => this.handleEvent('cancel'))
   }
 
-  #hasDraft(): boolean { return this.#binding.hasDraft(this.getSnapshot().state.value ?? '') }
+  #hasDraft(): boolean { return this.#binding.hasDraft(this.#committedText()) }
+  #committedText(): string { return this.getValue() ?? '' }
+  #editable(): boolean {
+    return permitsInteraction({ disabled: this.#options.disabled ?? false, readOnly: this.#options.readOnly ?? false }, 'mutate')
+  }
 
   public constructor(
     options: NumberFieldOptions,
@@ -142,6 +153,7 @@ class DOMNumberField implements NumberFieldConnection {
     this.#valueControlled = valueControlled
     this.#inputControlled = inputControlled
     this.#settlement = new FieldTextSettlement(options.input)
+    this.#validity = new DraftValidity(options.input, options, () => draftDetails(options.policies, value => value))
     this.#binding = new DOMTextElementBinding({
       element: options.input,
       getState: () => this.getSnapshot().state.inputState,
@@ -180,6 +192,7 @@ class DOMNumberField implements NumberFieldConnection {
         : this.#settlement.settle(state.inputState, state.value ?? '', normalized.value.value ?? ''),
     ))
     if (result.ok) {
+      if (this.getText() === this.#committedText()) this.#validity.settle()
       this.refresh()
       this.#options.onUpdate?.()
     }
@@ -188,7 +201,8 @@ class DOMNumberField implements NumberFieldConnection {
 
   public handleEvent(event: NumberFieldEvent): boolean {
     const result = this.#runtime.handle(event)
-    this.#options.input.setAttribute('aria-invalid', String(!result.ok && event === 'commit'))
+    // Only a commit reads the typed text; a refused command says nothing about it.
+    if (result.ok || event === 'commit') this.#validity.report(result)
     if (result.ok) {
       for (const command of result.commands) {
         if (command.type === 'value-committed') {
@@ -202,6 +216,14 @@ class DOMNumberField implements NumberFieldConnection {
     return result.ok
   }
 
+  public prepareSubmission(): boolean { return this.#settle() === 'settled' }
+
+  #settle(): DraftSettlement {
+    if (!this.#editable() || this.#options.input.name === '') return 'settled'
+    if (this.#binding.isComposing) return 'refused'
+    return settleDraft(() => this.getText() === this.#committedText(), () => this.handleEvent('commit'), this.#valueControlled)
+  }
+
   public refresh(): void {
     const input = this.#options.input
     input.type = 'text'
@@ -210,9 +232,12 @@ class DOMNumberField implements NumberFieldConnection {
     setInteractionAttributes(input, this.#options, true, true)
     if (this.#options.label !== undefined) input.setAttribute('aria-label', this.#options.label)
     this.#binding.render()
+    if (this.#editable()) this.#submission(input.form)
   }
 
   public disconnect(): void {
+    this.#submission()
+    this.#validity.settle()
     this.#binding.disconnect()
     this.#listeners.remove()
   }

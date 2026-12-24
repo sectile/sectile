@@ -54,6 +54,7 @@ export {
 } from './form/form.contracts.js'
 export type { FormIssueSource, FormReinitializeOptions } from '@sectile/form/state'
 export type { FormControlIssue, FormControlIssueDetails, FormControlMessages } from '@sectile/dom/form/messages'
+export type { FormControlPreparation, FormPreparationResult } from './form/control.js'
 export {
   compositeControlCapabilities,
   hiddenInputSubmissionCapabilities,

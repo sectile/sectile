@@ -15,7 +15,8 @@ import {
 import { createDateField, type DateFieldConnection } from './date-field.js'
 import { currentReferenceDate } from './internal/reference-date.js'
 import { detachedFieldState } from '../text/controlled-input.js'
-import { pickerFieldFormat, preparePickerFieldState } from './internal/picker-field-options.js'
+import { PickerFieldRefusal, pickerFieldFormat, preparePickerFieldState } from './internal/picker-field-options.js'
+import type { DraftMessageOptions } from '../text/draft-validity.js'
 import { formatDateFieldValue, tryCreateDateFieldState, reformatDateFieldState, type DateFieldState, type DateFieldFormat, type DateFieldGranularity } from '@sectile/temporal/date-field'
 import type { PeriodPickerHost, PeriodPickerEvent } from './internal/period-picker.js'
 import { PickerOpenState, PickerPopup, pickerSurfaceElements, type PickerPopupAttachOptions, type PickerPopupElements, type PickerPopupLayer, type PickerPopupOptions } from './internal/picker-popup.js'
@@ -32,7 +33,7 @@ type DatePickerStateFactory = (input: DatePickerStateInput) => ReturnType<typeof
 type DatePickerReducer = (state: DatePickerState, event: DatePickerEvent, policies: DatePickerPolicies) => ReturnType<typeof applyDatePickerEvent>
 interface InternalDatePickerOptions extends DatePickerOptions, Partial<PeriodPickerHost<DatePickerState>> { readonly stateFactory?: DatePickerStateFactory; readonly reducer?: DatePickerReducer; readonly inline?: boolean }
 
-export interface DatePickerOptions extends PickerPopupOptions {
+export interface DatePickerOptions extends PickerPopupOptions, DraftMessageOptions {
   readonly defaultState?: DatePickerState
   readonly defaultFieldStates?: Readonly<{ input?: DateFieldState }>
   readonly input?: HTMLInputElement
@@ -119,6 +120,7 @@ class DOMDatePicker implements Omit<DatePickerConnection, keyof ReturnType<Picke
   readonly #popup: PickerPopup
   readonly #openState: PickerOpenState
   readonly #reduce: DatePickerContext['reduce']
+  readonly #refusal: PickerFieldRefusal
   #syncingField = false
   #disconnected = false
   readonly #keyEvent: ReturnType<PeriodPickerHost<DatePickerState>['createKeyEvent']>
@@ -127,6 +129,7 @@ class DOMDatePicker implements Omit<DatePickerConnection, keyof ReturnType<Picke
   public constructor(options: DatePickerOptions, runtime: DOMTemporalController<DatePickerState, DatePickerEvent, DatePickerCommand>, { controls, stateFactory, reduce, popup }: DatePickerContext) {
     this.#openState = popup
     this.#reduce = reduce
+    this.#refusal = new PickerFieldRefusal(options.message)
     this.options = options
     this.runtime = runtime
     const internal = options as InternalDatePickerOptions
@@ -145,6 +148,7 @@ class DOMDatePicker implements Omit<DatePickerConnection, keyof ReturnType<Picke
     try {
       // A hidden input only submits the value; it has no text to edit.
       if (options.input !== undefined && options.input.type !== 'hidden') this.#field = createDateField({
+        ...this.#refusal.options,
         input: options.input,
         ...(options.granularity === undefined ? {} : { granularity: options.granularity }),
         ...pickerFieldFormat(options.format, options.defaultFieldStates?.input, Object.hasOwn(options, 'format')),
@@ -169,9 +173,10 @@ class DOMDatePicker implements Omit<DatePickerConnection, keyof ReturnType<Picke
   /** A picker of periods stores the first day of the typed one, and its input shows the stored day. */
   #commitText(typed: DateValue | null): boolean {
     const value = typed === null ? null : (this.options as InternalDatePickerOptions).normalizeValue?.(typed, this.options.policies) ?? typed
-    const accepted = this.handleEvent({ type: 'set-value', value })
-    if (accepted && compareNullable(value, typed) !== 0) this.#field?.replaceDraft(value)
-    return accepted
+    const event = { type: 'set-value', value } as const
+    if (!this.handleEvent(event)) return this.#refusal.because(this.#reduce(this.getSnapshot().state, event))
+    if (compareNullable(value, typed) !== 0) this.#field?.replaceDraft(value)
+    return true
   }
   public getActive(): boolean { return !this.#disconnected && this.#popup.getActive() }
   public layer(): ReturnType<PickerPopup['layer']> { return this.#popup.layer() }

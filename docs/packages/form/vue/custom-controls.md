@@ -103,9 +103,23 @@ Callers do not need these options for an ordinary native input. Form snapshots i
 
 When `reinitialize()` is called, the latest `getValue()` result becomes the new baseline. A custom `reset()` callback changes the control's value; after all reset callbacks finish, Form captures the resulting baseline.
 
+## Finish an entry before submission
+
+A control can hold an entry it has not turned into a value yet, such as text the user is still typing. Settle it in `prepareSubmission()`, which Form calls before it reads the values of a submission:
+
+```ts
+const participation = useCompositeFormControl({
+  root,
+  getValue: () => value.value,
+  prepareSubmission: () => commitText() ? true : 'invalid-format',
+})
+```
+
+Return `false` or the name of an issue to stop the submission. The control takes the focus, and [its messages](#provide-validation-messages) word the issue. `false` stands for the issue `incomplete`. Return a promise to make the submission wait, for instance until the application has rendered a controlled value. Validation while the user types or leaves the control does not call `prepareSubmission()`.
+
 ## Provide validation messages
 
-A component that wraps a Sectile input can name the text of its native constraints with `provideFormControlMessages()`. The text appears in `FormMessage` inside a `FormField`, and in the bubble of the browser outside one.
+A component that wraps a Sectile input can name the text of its native constraints, and of [text the input cannot take](./validation.md#submit-text-that-is-still-being-typed), with `provideFormControlMessages()`. The text appears in `FormMessage` inside a `FormField`, and in the bubble of the browser outside one.
 
 ```vue
 <script setup lang="ts">

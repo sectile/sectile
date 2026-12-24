@@ -47,6 +47,23 @@ Form calls the function each time it reads an error, so a changed language appli
 
 A control used in many fields can [provide its own messages](./custom-controls.md#provide-validation-messages).
 
+### Submit text that is still being typed
+
+Date, time, number, quantity, spin button, telephone, and color fields turn typed text into a value when the user leaves the field. A form can submit before that, for instance through a keyboard shortcut. The field then settles its text first, so the form sends the value the user sees. When the application controls the value, the submission waits until the application has rendered its answer.
+
+Some texts stop the submission: one the field cannot read, a value outside its bounds, and a range without one of its ends. The field keeps the text, takes the focus, and shows a message. `messages` receives these issues as well:
+
+| Issue | Meaning | `details` |
+| --- | --- | --- |
+| `invalid-format` | The text is not a date, a number, or whatever the field takes. | `format` |
+| `out-of-range` | The value is below the minimum or above the maximum. | `min`, `max` |
+| `step-mismatch` | The value lies between two steps. | `step` |
+| `unavailable` | The value cannot be chosen, or the application did not take it. | |
+| `reversed` | The range ends before it starts. | |
+| `missing` | The range lacks one of its ends. | |
+
+Each detail is present when the field has it. Without `messages` the text is in English. The fields work the same way in a plain `<form>`, where the bubble of the browser shows the message.
+
 ### Skip native validation
 
 Native `novalidate` on the form and `formnovalidate` on a submit button keep their normal HTML meaning. Application and schema validation can still run when native validation is skipped.

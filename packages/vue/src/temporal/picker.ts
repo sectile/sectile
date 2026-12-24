@@ -28,6 +28,7 @@ import {
   useFormSubmissionMetadata,
   visitFormComponents,
 } from '../form/control.js'
+import { prepareDraft } from '../input/draft-preparation.js'
 import { visuallyHiddenInputStyle } from '../input/native-input.js'
 import { Primitive, type PrimitiveAs } from '../primitive.js'
 import { useControlledStateInvariant } from '../internal/controlled-state.js'
@@ -412,9 +413,9 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
         validationTarget: () => constraint.value ?? semanticTarget(),
         submissions: () => pickerFormSubmissions(elements, kind),
         reset: () => resetTask.schedule(),
-        prepareSubmission: () => {
-          if (surface.connection()?.prepareSubmission?.() === false) throw new TypeError('Complete the date input before submitting.')
-        },
+        prepareSubmission: () => prepareDraft({
+          prepare: () => surface.connection()?.prepareSubmission?.(), unanswered: () => unanswered, held: () => runtimeProps.modelValue,
+        }),
       })
       let baselinePending = false
       const valueTask = useNextTickTask(() => {
@@ -512,6 +513,7 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
           ...(inline && kind !== 'calendar' ? { inline: true, defaultOpen: true } : {}),
           disabled: flags.value.disabled, readOnly: flags.value.readonly, required: flags.value.required,
           referenceDate: referenceDate.value,
+          message: participation.message,
           ...(runtimeProps.label === undefined ? {} : { label: runtimeProps.label }), ...(runtimeProps.policies === undefined ? {} : { policies: runtimeProps.policies }),
           ...(controlled.value ? { value: controlledModel() } : { defaultValue: localValue.value }),
           ...(controlled.highlighted ? { highlightedValue: runtimeProps.highlightedValue } : { defaultHighlightedValue: localHighlight.value }),

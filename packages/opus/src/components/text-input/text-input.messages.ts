@@ -1,4 +1,4 @@
-import { authoritySchemes, type TextConstraintMessages, type TextFormatMessages } from './text-issue.messages'
+import { authoritySchemes, type NumberIssueMessages, type TextConstraintMessages, type TextFormatMessages } from './text-issue.messages'
 
 export interface TextInputMessages {
   /** Save button of an editable with actions. */
@@ -46,10 +46,16 @@ export interface TextInputMessages {
   readonly issueTooLong: (max: number) => string
   /** Shown when a text does not match the requested pattern, before the `title` of the input. */
   readonly issuePattern: string
+  /** Shown when a number, quantity or spin button field holds text that is not a number it can read. */
+  readonly issueNumber: string
+  /** Shown when a typed number is below `min` or above `max`; a field without one of them passes `undefined`. */
+  readonly issueNumberRange: (min?: string, max?: string) => string
+  /** Shown when a typed number lies between two values the field takes; `step` is their distance. */
+  readonly issueNumberStep: (step?: string) => string
 }
 
 /** The defaults without the texts of an issue, which `text-issue.messages` holds. */
-export const textInputMessages: Omit<TextInputMessages, keyof TextConstraintMessages | keyof TextFormatMessages> = {
+export const textInputMessages: Omit<TextInputMessages, keyof TextConstraintMessages | keyof TextFormatMessages | keyof NumberIssueMessages> = {
   saveEdit: 'Save changes',
   cancelEdit: 'Cancel editing',
   edit: 'Edit',
@@ -87,4 +93,8 @@ export const textInputMessagesKo: TextInputMessages = {
   issueTooShort: min => `${min}자 이상 입력하세요.`,
   issueTooLong: max => `${max}자 이하로 입력하세요.`,
   issuePattern: '요청한 형식과 맞지 않습니다.',
+  issueNumber: '숫자를 입력하세요.',
+  issueNumberRange: (min, max) => min && max ? `${min} 이상 ${max} 이하로 입력하세요.`
+    : min ? `${min} 이상으로 입력하세요.` : max ? `${max} 이하로 입력하세요.` : '허용된 범위를 벗어났습니다.',
+  issueNumberStep: step => step ? `${step} 단위로 입력하세요.` : '입력할 수 없는 값입니다.',
 }

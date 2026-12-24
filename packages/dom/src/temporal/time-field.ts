@@ -5,17 +5,18 @@ import type { RevisionSnapshot } from '@sectile/core/revision'
 import { sameTextEditingState, type TextEditingState } from '@sectile/core/text'
 import { applyTimeFieldEvent, formatTimeValue, formatTimeFieldValue, parseTimeFieldValue, parseLenientTimeFieldValue, compareTimeValues, timeFieldMaximum, timeFieldNumericSegment, tryCreateTimeFieldState, type TimeFieldFormat, type TimeFieldCommand, type TimeFieldEvent, type TimeFieldPolicies, type TimeFieldState, type TimeValue } from '@sectile/temporal/time-field'
 import { type FacadeConnection } from '@sectile/core/adapter-runtime'
-import { setFieldValidity, setInteractionAttributes } from '../interaction/interaction.attributes.js'
+import { setInteractionAttributes } from '../interaction/interaction.attributes.js'
 import { TemporalFieldBinding, pastedFieldValue } from './internal/field-binding.js'
 import { cancelDraftOnEscape, settleDraftOnBlur } from '../text/draft-settlement.js'
+import { bindDraftSubmission, settleDraft, type DraftSettlement } from '../text/draft-submission.js'
+import { DraftValidity, draftDetails, type DraftMessageOptions } from '../text/draft-validity.js'
 import { FieldTextSettlement, nativeFieldSelectionEvent } from '../text/controlled-input.js'
 import { toTextEvent, type TextInput } from '../text.js'
-import { bindTemporalSubmit } from './internal/submit.js'
 
 export { formatTimeValue } from '@sectile/temporal/time-field'
 export type { TimeValue } from '@sectile/temporal/time-field'
 
-export interface TimeFieldOptions { readonly input: HTMLInputElement; readonly policies?: TimeFieldPolicies; readonly value?: TimeValue | null; readonly defaultValue?: TimeValue | null; readonly inputState?: TextEditingState; readonly defaultInputState?: TextEditingState; readonly disabled?: boolean; readonly readOnly?: boolean; readonly required?: boolean; readonly label?: string; readonly native?: boolean; readonly format?: TimeFieldFormat; readonly prepareForm?: false; readonly onValueChange?: (value: TimeValue | null) => boolean | void; readonly onInputStateChange?: (value: TextEditingState, previousValue: TextEditingState) => void; readonly onUpdate?: () => void }
+export interface TimeFieldOptions extends DraftMessageOptions { readonly input: HTMLInputElement; readonly policies?: TimeFieldPolicies; readonly value?: TimeValue | null; readonly defaultValue?: TimeValue | null; readonly inputState?: TextEditingState; readonly defaultInputState?: TextEditingState; readonly disabled?: boolean; readonly readOnly?: boolean; readonly required?: boolean; readonly label?: string; readonly native?: boolean; readonly format?: TimeFieldFormat; readonly prepareForm?: false; readonly onValueChange?: (value: TimeValue | null) => boolean | void; readonly onInputStateChange?: (value: TextEditingState, previousValue: TextEditingState) => void; readonly onUpdate?: () => void }
 
 export type TimeFieldValueChangeHandler = NonNullable<TimeFieldOptions['onValueChange']>
 export type TimeFieldInputStateChangeHandler = NonNullable<TimeFieldOptions['onInputStateChange']>
@@ -37,7 +38,8 @@ class DOMTimeField implements TimeFieldConnection {
   readonly #settlement: FieldTextSettlement
   readonly #binding: TemporalFieldBinding
   readonly #editable: boolean
-  readonly #submission = bindTemporalSubmit(() => this.prepareSubmission())
+  readonly #validity: DraftValidity
+  readonly #submission = bindDraftSubmission({ inputs: () => [this.#options.input], settle: () => this.#settle(), committedText: () => this.#committedText() })
   readonly #keydown = (event: KeyboardEvent): void => {
     if (event.defaultPrevented || !this.getActive() || !this.#editable || this.#binding.isComposing || event.isComposing) return
     const key = event.key
@@ -47,7 +49,7 @@ class DOMTimeField implements TimeFieldConnection {
     const semantic = increment ? 'increment-segment' : decrement ? 'decrement-segment' : key === 'Enter' ? 'commit' : key === 'Escape' ? 'cancel' : null
     if (semantic === null) return
     if (semantic === 'cancel') {
-      cancelDraftOnEscape(event, this.#hasDraft(), () => this.handleEvent('cancel'))
+      cancelDraftOnEscape(event, this.#binding.hasDraft(this.#committedText()), () => this.handleEvent('cancel'))
       return
     }
     event.preventDefault()
@@ -55,16 +57,20 @@ class DOMTimeField implements TimeFieldConnection {
     this.handleEvent(semantic)
   }
   readonly #blur = (): void => {
-    if (this.getActive() && this.#editable && !this.#binding.isComposing && this.#hasDraft()) {
+    if (this.getActive() && this.#editable && !this.#binding.isComposing && this.#binding.hasDraft(this.#committedText())) {
       settleDraftOnBlur(() => this.handleEvent('commit'), () => this.handleEvent('cancel'))
     }
   }
-  #hasDraft(): boolean {
+  #committedText(): string {
     const { value, format } = this.getSnapshot().state
-    return this.#binding.hasDraft(value === null ? '' : formatTimeFieldValue(value, format))
+    return value === null ? '' : formatTimeFieldValue(value, format)
   }
   public constructor(options: TimeFieldOptions, runtime: DOMTemporalController<TimeFieldState, TimeFieldEvent, TimeFieldCommand>, valueControlled: boolean, inputControlled: boolean) { this.#options = options; this.#runtime = runtime; this.#valueControlled = valueControlled; this.#inputControlled = inputControlled
     this.#settlement = new FieldTextSettlement(options.input)
+    this.#validity = new DraftValidity(options.input, options, () => {
+      const { format } = this.getSnapshot().state
+      return draftDetails(options.policies, value => formatTimeFieldValue(value, format), options.native === true ? '' : getTimeFieldPlaceholder(format))
+    })
     this.#editable = permitsInteraction({ disabled: options.disabled ?? false, readOnly: options.readOnly ?? false }, 'mutate')
     this.#binding = new TemporalFieldBinding({
       element: options.input, getState: () => this.getSnapshot().state.inputState,
@@ -88,13 +94,17 @@ class DOMTimeField implements TimeFieldConnection {
     const admitted = tryCreateTimeFieldState(value, this.#inputControlled ? values.inputState : state.inputState, state.format)
     if (!admitted.ok) return admitted
     const next = admitted.value.value
-    const inputState = this.#inputControlled ? values.inputState as TextEditingState : this.#settlement.settle(state.inputState, state.value === null ? '' : formatTimeFieldValue(state.value, state.format), next === null ? '' : formatTimeFieldValue(next, state.format))
+    const inputState = this.#inputControlled ? values.inputState as TextEditingState : this.#settlement.settle(state.inputState, this.#committedText(), next === null ? '' : formatTimeFieldValue(next, state.format))
     const result = this.#runtime.replace(tryCreateTimeFieldState(next, inputState, state.format))
-    if (result.ok) { this.refresh(); this.#options.onUpdate?.() } return result
+    if (result.ok) {
+      if (this.getText() === this.#committedText()) this.#validity.settle()
+      this.refresh(); this.#options.onUpdate?.()
+    }
+    return result
   }
   public handleEvent(event: TimeFieldEvent): boolean {
     const previous = this.getSnapshot()
-    const result = this.#runtime.handle(event); setFieldValidity(this.#options.input, result)
+    const result = this.#runtime.handle(event); this.#validity.report(result)
     if (result.ok) {
       for (const command of result.commands) {
         if (command.type !== 'value-committed') continue
@@ -103,7 +113,7 @@ class DOMTimeField implements TimeFieldConnection {
           this.#settlement.propose(null)
           this.#runtime.replace({ ok: true, value: previous.state })
           this.refresh()
-          setFieldValidity(this.#options.input, { ok: false, error: { message: 'The parent control rejected the time value.' } })
+          this.#validity.report({ ok: false, error: { code: 'unavailable', message: 'The parent control rejected the time value.' } })
           this.#options.onUpdate?.()
           return false
         }
@@ -112,29 +122,31 @@ class DOMTimeField implements TimeFieldConnection {
     }
     return result.ok
   }
-  public prepareSubmission(): boolean {
-    if (!this.getActive() || !this.#editable || this.#options.input.name === '') return true
-    if (this.#binding.isComposing) return false
-    const { format } = this.getSnapshot().state
-    const text = format === undefined ? this.getText().trim() : this.getText()
-    if (text.trim() === '') return this.getValue() === null || this.handleEvent('commit') && this.getValue() === null
-    const parsed = parseTimeFieldValue(text, format)
-    if (!parsed.ok) return this.handleEvent('commit')
-    const adopted = (): boolean => { const value = this.getValue(); return value !== null && compareTimeValues(value, parsed.value) === 0 }
-    return adopted() || this.handleEvent('commit') && adopted()
+  public prepareSubmission(): boolean { return this.#settle() === 'settled' }
+  #settle(): DraftSettlement {
+    if (!this.getActive() || !this.#editable || this.#options.input.name === '') return 'settled'
+    if (this.#binding.isComposing) return 'refused'
+    return settleDraft(() => this.#showsValue(), () => this.handleEvent('commit'), this.#valueControlled)
+  }
+  /** Whether the text stands for the value, also when it spells the same time another way. */
+  #showsValue(): boolean {
+    const { value, format } = this.getSnapshot().state, text = this.getText()
+    if (text.trim() === '') return value === null
+    const parsed = parseTimeFieldValue(format === undefined ? text.trim() : text, format)
+    return parsed.ok && value !== null && compareTimeValues(value, parsed.value) === 0
   }
 
   public replaceDraft(value: TimeValue | null): boolean {
     if (this.#binding.isComposing) return false
     const update = this.#runtime.replace(tryCreateTimeFieldState(value, undefined, this.getSnapshot().state.format))
-    if (update.ok) { setFieldValidity(this.#options.input, update); this.refresh(); this.#options.onUpdate?.() }
+    if (update.ok) { this.#validity.report(); this.refresh(); this.#options.onUpdate?.() }
     return update.ok
   }
 
   public refresh(): void { const input = this.#options.input; const native = this.#options.native === true, format = this.getSnapshot().state.format; input.type = native ? 'time' : 'text'; input.inputMode = native ? '' : format?.dayPeriods !== undefined ? 'text' : 'numeric'; const placeholder = native ? '' : getTimeFieldPlaceholder(format); if (input.placeholder !== placeholder) input.placeholder = placeholder; input.required = this.#options.required ?? this.#options.policies?.required ?? false; setInteractionAttributes(input, this.#options, true, true); if (this.#options.label !== undefined) input.setAttribute('aria-label', this.#options.label); this.#binding.render()
     if (this.#editable && this.#options.prepareForm !== false && this.getActive()) this.#submission(input.form)
   }
-  public disconnect(): void { this.#submission(); this.#binding.disconnect() }
+  public disconnect(): void { this.#submission(); this.#validity.settle(); this.#binding.disconnect() }
   #text(input: TextInput): boolean { const event = toTextEvent(input); return event !== null && this.handleEvent({ type: 'text', event }) }
   #paste(text: string): boolean {
     const value = pastedFieldValue(text, this.getSnapshot().state.format, parseTimeFieldValue, parseLenientTimeFieldValue)

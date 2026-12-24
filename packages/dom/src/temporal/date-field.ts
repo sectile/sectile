@@ -5,17 +5,18 @@ import type { RevisionSnapshot } from '@sectile/core/revision'
 import { sameTextEditingState, type TextEditingState } from '@sectile/core/text'
 import { applyDateFieldEvent, dateFieldMaximum, dateFieldNumericSegment, formatDateFieldValue, parseDateFieldValue, parseLenientDateFieldValue, tryCreateDateFieldState, type DateFieldFormat, type DateFieldGranularity, type DateFieldCommand, type DateFieldEvent, type DateFieldPolicies, type DateFieldState, type DateValue } from '@sectile/temporal/date-field'
 import { type FacadeConnection } from '@sectile/core/adapter-runtime'
-import { setFieldValidity, setInteractionAttributes } from '../interaction/interaction.attributes.js'
+import { setInteractionAttributes } from '../interaction/interaction.attributes.js'
 import { TemporalFieldBinding, pastedFieldValue } from './internal/field-binding.js'
 import { cancelDraftOnEscape, settleDraftOnBlur } from '../text/draft-settlement.js'
+import { bindDraftSubmission, settleDraft, type DraftSettlement } from '../text/draft-submission.js'
+import { DraftValidity, draftDetails, type DraftMessageOptions } from '../text/draft-validity.js'
 import { FieldTextSettlement, nativeFieldSelectionEvent } from '../text/controlled-input.js'
 import { toTextEvent, type TextInput } from '../text.js'
-import { bindTemporalSubmit } from './internal/submit.js'
 
 export { formatDateValue, parseDateValue } from '@sectile/temporal/date-field'
 export type { DateFieldFormat, DateFieldGranularity, DateRange, DateValue } from '@sectile/temporal/date-field'
 
-export interface DateFieldOptions {
+export interface DateFieldOptions extends DraftMessageOptions {
   readonly input: HTMLInputElement
   readonly policies?: DateFieldPolicies
   readonly value?: DateValue | null
@@ -83,7 +84,8 @@ class DOMDateField implements DateFieldConnection {
   readonly #settlement: FieldTextSettlement
   readonly #binding: TemporalFieldBinding
   readonly #editable: boolean
-  readonly #submission = bindTemporalSubmit(() => this.prepareSubmission())
+  readonly #validity: DraftValidity
+  readonly #submission = bindDraftSubmission({ inputs: () => [this.#options.input], settle: () => this.#settle(), committedText: () => this.#committedText() })
   readonly #keydown = (event: KeyboardEvent): void => {
     if (event.defaultPrevented || !this.getActive() || !this.#editable || this.#binding.isComposing || event.isComposing) return
     if (this.#options.native === true && (event.key.startsWith('Arrow') || event.key === 'Home' || event.key === 'End')) return
@@ -109,6 +111,10 @@ class DOMDateField implements DateFieldConnection {
   public constructor(options: DateFieldOptions, runtime: DOMTemporalController<DateFieldState, DateFieldEvent, DateFieldCommand>, valueControlled: boolean, inputControlled: boolean) {
     this.#options = options; this.#runtime = runtime; this.#valueControlled = valueControlled; this.#inputControlled = inputControlled
     this.#settlement = new FieldTextSettlement(options.input)
+    this.#validity = new DraftValidity(options.input, options, () => {
+      const { format, granularity } = this.getSnapshot().state
+      return draftDetails(options.policies, value => formatDateFieldValue(value, format, granularity), options.native === true ? '' : getDateFieldPlaceholder(format, granularity))
+    })
     this.#editable = permitsInteraction({ disabled: options.disabled ?? false, readOnly: options.readOnly ?? false }, 'mutate')
     this.#binding = new TemporalFieldBinding({
       element: options.input, getState: () => this.getSnapshot().state.inputState,
@@ -140,11 +146,15 @@ class DOMDateField implements DateFieldConnection {
         value === null ? '' : formatDateFieldValue(value, state.format, state.granularity),
       )
     const result = this.#runtime.replace(tryCreateDateFieldState(value, inputState, state.format, state.granularity))
-    if (result.ok) { this.refresh(); this.#options.onUpdate?.() } return result
+    if (result.ok) {
+      if (this.getText() === this.#committedText()) this.#validity.settle()
+      this.refresh(); this.#options.onUpdate?.()
+    }
+    return result
   }
   public handleEvent(event: DateFieldEvent): boolean {
     const previous = this.getSnapshot()
-    const result = this.#runtime.handle(event); setFieldValidity(this.#options.input, result)
+    const result = this.#runtime.handle(event); this.#validity.report(result)
     if (result.ok) {
       for (const command of result.commands) {
         if (command.type !== 'value-committed') continue
@@ -153,7 +163,7 @@ class DOMDateField implements DateFieldConnection {
           this.#settlement.propose(null)
           this.#runtime.replace({ ok: true, value: previous.state })
           this.refresh()
-          setFieldValidity(this.#options.input, { ok: false, error: { message: 'The parent control rejected the date value.' } })
+          this.#validity.report({ ok: false, error: { code: 'unavailable', message: 'The parent control rejected the date value.' } })
           this.#options.onUpdate?.()
           return false
         }
@@ -162,22 +172,23 @@ class DOMDateField implements DateFieldConnection {
     }
     return result.ok
   }
-  public prepareSubmission(): boolean {
-    if (!this.getActive() || !this.#editable || this.#options.input.name === '') return true
-    if (this.#binding.isComposing) return false
-    return this.getText() === this.#committedText() || this.handleEvent('commit') && this.getText() === this.#committedText()
+  public prepareSubmission(): boolean { return this.#settle() === 'settled' }
+  #settle(): DraftSettlement {
+    if (!this.getActive() || !this.#editable || this.#options.input.name === '') return 'settled'
+    if (this.#binding.isComposing) return 'refused'
+    return settleDraft(() => this.getText() === this.#committedText(), () => this.handleEvent('commit'), this.#valueControlled)
   }
   public replaceDraft(value: DateValue | null): boolean {
     if (this.#binding.isComposing) return false
     const { format, granularity } = this.getSnapshot().state
     const update = this.#runtime.replace(tryCreateDateFieldState(value, undefined, format, granularity))
-    if (update.ok) { setFieldValidity(this.#options.input, update); this.refresh(); this.#options.onUpdate?.() }
+    if (update.ok) { this.#validity.report(); this.refresh(); this.#options.onUpdate?.() }
     return update.ok
   }
   public refresh(): void { const input = this.#options.input; input.type = this.#options.native === true ? 'date' : 'text'; input.inputMode = this.#options.native === true ? '' : 'numeric'; const { format, granularity } = this.getSnapshot().state; const placeholder = this.#options.native === true ? '' : getDateFieldPlaceholder(format, granularity); if (input.placeholder !== placeholder) input.placeholder = placeholder; input.required = this.#options.required ?? this.#options.policies?.required ?? false; setInteractionAttributes(input, this.#options, true, true); if (this.#options.label !== undefined) input.setAttribute('aria-label', this.#options.label); this.#binding.render()
     if (this.#editable && this.#options.prepareForm !== false && this.getActive()) this.#submission(input.form)
   }
-  public disconnect(): void { this.#submission(); this.#binding.disconnect() }
+  public disconnect(): void { this.#submission(); this.#validity.settle(); this.#binding.disconnect() }
   #text(input: TextInput): boolean { const event = toTextEvent(input); return event !== null && this.handleEvent({ type: 'text', event }) }
   #paste(text: string): boolean {
     const { format, granularity = 'day' } = this.getSnapshot().state

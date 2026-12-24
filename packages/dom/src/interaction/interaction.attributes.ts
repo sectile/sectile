@@ -22,11 +22,6 @@ export function getDisclosureAccessibilityAttributes(options: DisclosureAccessib
   }
 }
 
-interface ValidationResult {
-  readonly ok: boolean
-  readonly error?: { readonly message: string }
-}
-
 export interface DOMAttributeBinding {
   apply(values: Readonly<Record<string, string | number | undefined>>): void
   disconnect(): void
@@ -118,13 +113,4 @@ export function setInteractionAttributes(
     else (element as Partial<HTMLElement>).removeAttribute?.('aria-readonly')
     if ('readOnly' in element) (element as HTMLInputElement).readOnly = readOnly
   }
-}
-
-export function setFieldValidity(
-  input: HTMLInputElement,
-  result: ValidationResult,
-): void {
-  const message = !result.ok ? result.error?.message ?? 'The value is invalid.' : ''
-  input.setAttribute('aria-invalid', String(message.length > 0))
-  ;(input as Partial<HTMLInputElement>).setCustomValidity?.(message)
 }

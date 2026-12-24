@@ -191,7 +191,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "54282cce75eeff3b4d744a36805026c79218ae11fda7750edfc3526b90bab9b7",
+  "fingerprint": "2cc5f69636ac0555caacc8afae41bd756b4b61af7d809c5e091bbebb2b73e71f",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -443,7 +443,7 @@
     },
     {
       "path": "dist/components/color-picker/color-picker.messages.d.ts",
-      "sha256": "19ff97749f7ba6e86e5bd5e95119a302263124db493762a904fd6d30841d99df"
+      "sha256": "c3861c15df4287dca56fab71252f114d52d78129db16e152582dd40b723ef5aa"
     },
     {
       "path": "dist/components/color-picker/color-picker.parts.d.ts",
@@ -547,7 +547,7 @@
     },
     {
       "path": "dist/components/form/UIFormControl.vue.d.ts",
-      "sha256": "676566ce4f332eca75499e0f5c02fac604235ea1f1bc5f96018a4dbd77d4a28e"
+      "sha256": "13221f3264616fd876a5a3a89bf8ab1bc86e4eb6a4c5898ed854647b3557749e"
     },
     {
       "path": "dist/components/form/UIFormField.vue.d.ts",
@@ -571,7 +571,7 @@
     },
     {
       "path": "dist/components/form/form-control.d.ts",
-      "sha256": "6826fb5b8d41c0b72dbe829823ad33f79326eabf43433319607e9b006b987877"
+      "sha256": "07783e8a225091bb7ec9567fdd44299282747e235c1ba05a7330c8b92daa4b33"
     },
     {
       "path": "dist/components/form/form-handlers.d.ts",
@@ -583,7 +583,7 @@
     },
     {
       "path": "dist/components/form/form.messages.d.ts",
-      "sha256": "2004442c4cb361427bff10666b7e3520a0baeb5f9b1ea2c39872859cc29d435b"
+      "sha256": "2becea6920c12f86a51f24f43516f61dedf4ce528146b5aaeb93826441e8fc45"
     },
     {
       "path": "dist/components/headless/UIAsyncAction.vue.d.ts",
@@ -1191,7 +1191,7 @@
     },
     {
       "path": "dist/components/temporal/temporal.messages.d.ts",
-      "sha256": "fae3d5b132bb59f7d9029f068b8a1d686236202ff9db2d910e0b1342996a8871"
+      "sha256": "25be1c3fefa04e664f8739a3dfe24a7bb5de0b17ec9cce7646434991e8ab4ffb"
     },
     {
       "path": "dist/components/temporal/temporal.parts.d.ts",
@@ -1255,11 +1255,11 @@
     },
     {
       "path": "dist/components/text-input/text-input.messages.d.ts",
-      "sha256": "275e5aab75dc0c0902dcbdeaa30b2e522f6a671bb87f8a84591fa2df1f62a61f"
+      "sha256": "86370a6b53cb3b1550e1c294043ecd65592cb498c0ab5e86032444d8e1be3e4b"
     },
     {
       "path": "dist/components/text-input/text-issue.messages.d.ts",
-      "sha256": "6b1276297cbcc70f6ff64523d4854d7b51aaee841a3731693d2ec868bd289b0d"
+      "sha256": "382bdb6496c73d568e4d73b569a4381be4b092fb41901add0bec396a33d7a0ec"
     },
     {
       "path": "dist/components/virtual/virtual.components.d.ts",

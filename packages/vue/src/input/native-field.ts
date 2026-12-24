@@ -20,8 +20,10 @@ import {
 import type { TextEditingState } from '@sectile/core/text'
 import { replaceConnection } from '@sectile/dom/connection'
 import { remapTextState } from '@sectile/dom/text'
+import type { FormControlMessages } from '@sectile/dom/form/messages'
 import { hiddenInputSubmissionCapabilities, useFormControlFlags, useFormSubmissionProps, useNativeInputFormControl } from '../form/control.js'
 import { useControlledStateInvariant } from '../internal/controlled-state.js'
+import { prepareDraft } from './draft-preparation.js'
 import { captureNativeTextState } from './native-text-state.js'
 import { useNextTickTask } from '../internal/scheduled-task.js'
 
@@ -61,6 +63,7 @@ export interface NativeFieldFactoryOptions<Value, Policies = Readonly<Record<str
   readonly required?: boolean
   readonly label?: string
   readonly native?: boolean
+  readonly message?: FormControlMessages
   readonly onValueChange: (value: Value | null) => void
   readonly onUpdate: () => void
 }
@@ -176,6 +179,7 @@ export function createNativeFieldComponent<Value, Policies = Readonly<Record<str
           readOnly: flags.value.readonly,
           required: flags.value.required,
           native: projected.value.native,
+          message: participation.message,
           onValueChange: (value) => {
             unanswered = controlled
             emit('update:modelValue', value)
@@ -241,9 +245,9 @@ export function createNativeFieldComponent<Value, Policies = Readonly<Record<str
         if (composingState !== undefined) composingState.value = false
         resetTask.schedule()
       }
-      const participation = useNativeInputFormControl(input, { prepareSubmission: () => {
-        if (connection?.prepareSubmission?.() === false) throw new TypeError('Complete the input before submitting.')
-      }, reset })
+      const participation = useNativeInputFormControl(input, { prepareSubmission: () => prepareDraft({
+        prepare: () => connection?.prepareSubmission?.(), unanswered: () => unanswered, held: () => props.modelValue,
+      }), reset })
       const submission = participation.participating
         ? useFormSubmissionProps({ element: input, capabilities: hiddenInputSubmissionCapabilities }) : undefined
       const requestConnect = (): void => {

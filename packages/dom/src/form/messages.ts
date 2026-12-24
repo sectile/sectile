@@ -1,17 +1,7 @@
-import type { TextFieldIssue, TextIssueDetails } from '../text/validity.js'
+import type { FormControlIssue, FormControlIssueDetails, FormControlMessages } from '../text/draft-validity.js'
 import { defaultSchemes, nativeTextIssue, textIssueDetails } from '../text/native-issue.js'
 
-/** What a form control reports about its value: a text issue, or a value beyond the bounds of the control. */
-export type FormControlIssue = TextFieldIssue | 'out-of-range'
-
-export interface FormControlIssueDetails extends TextIssueDetails {
-  /** The bounds as the control states them. */
-  readonly min?: string
-  readonly max?: string
-}
-
-/** The localized text of an issue. An empty text leaves the issue to the next text, last the message of the browser. */
-export type FormControlMessages = (issue: FormControlIssue, details: FormControlIssueDetails) => string
+export type { FormControlIssue, FormControlIssueDetails, FormControlMessages } from '../text/draft-validity.js'
 
 type ValidatedElement = HTMLInputElement
 
@@ -28,14 +18,16 @@ export function nativeIssueMessage(element: Element, messages: FormControlMessag
 // An input that cannot read its text also reports a missing value, so the unreadable text is named first.
 function nativeIssue(validity: ValidityState): FormControlIssue | null {
   return validity.badInput ? 'invalid-format'
-    : nativeTextIssue(validity) ?? (validity.rangeUnderflow || validity.rangeOverflow ? 'out-of-range' : null)
+    : nativeTextIssue(validity) ?? (validity.rangeUnderflow || validity.rangeOverflow ? 'out-of-range'
+      : validity.stepMismatch ? 'step-mismatch' : null)
 }
 
 function issueDetails(element: ValidatedElement, issue: FormControlIssue): FormControlIssueDetails {
   // A native `url` input accepts every scheme; the usual ones let a message give an example.
   const details = textIssueDetails(element, issue === 'type-mismatch' && element.type === 'url' ? defaultSchemes : undefined)
+  const { min, max, step } = element
+  if (issue === 'step-mismatch') return Object.freeze({ ...details, ...(step ? { step } : {}) })
   if (issue !== 'out-of-range') return details
-  const { min, max } = element
   return Object.freeze({ ...details, ...(min ? { min } : {}), ...(max ? { max } : {}) })
 }
 

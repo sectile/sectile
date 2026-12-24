@@ -26,6 +26,7 @@ import type {
   FormInteractionValidationTrigger,
   FormOptions,
   FormParticipant,
+  FormPreparationResult,
   FormReconfigureOptions,
   FormResetHandler,
   FormSelectionListener,
@@ -70,6 +71,8 @@ import {
   normalizeSubmissionIssues,
 } from './submission.js'
 import { createResetDispatchTask } from './reset-dispatch.js'
+import type { FormControlIssue } from './messages.js'
+import { preparedInputs } from '../text/draft-submission.js'
 
 // The summary is a permanent alert region so assistive technology registers it
 // before issue text arrives (WCAG technique ARIA19). The alert role already
@@ -78,6 +81,11 @@ import { createResetDispatchTask } from './reset-dispatch.js'
 const summaryAttributes = [
   ['data-scope', 'form'], ['data-part', 'summary'], ['role', 'alert'], ['tabindex', '-1'],
 ] as const
+
+interface FormPreparation<ID extends StableID> {
+  readonly refused: Map<ID, FormControlIssue>
+  readonly pending: readonly Promise<readonly [ID, FormPreparationResult]>[]
+}
 
 interface SelectorSubscription<Input> {
   readonly select: (input: Input) => unknown
@@ -164,6 +172,8 @@ export function tryCreateForm<
   let validationController: AbortController | null = null
   let nativeResume: { readonly token: number; readonly submitter: HTMLElement | null; readonly generation: number } | null = null
   let nativeResumeToken = 0
+  /** The submission that waits for the answers of its participants. */
+  let waitingSubmission: object | null = null
   let summary: HTMLElement | undefined = options.summary
   let renderSummaryContent = options.renderSummaryContent ?? true
   let manageSummaryVisibility = options.manageSummaryVisibility ?? true
@@ -514,6 +524,7 @@ export function tryCreateForm<
     retirePendingResets()
     const canceledPendingValidation = state.validation.status === 'validating'
     nativeResume = null
+    waitingSubmission = null
     pendingReinitializations.clear()
     captureAllCurrentValues()
     const transitionOptions = canceledPendingValidation && reinitializeOptions.preserve?.validation === true
@@ -721,18 +732,53 @@ export function tryCreateForm<
     submitter: HTMLElement | null = null,
   ): void => {
     if (!active || !observing) return
-    if (preparingParticipants) { event?.preventDefault(); return }
-    if (state.submission.status === 'submitting') {
+    if (preparingParticipants || state.submission.status === 'submitting') {
       event?.preventDefault()
       return
     }
-    try { prepareParticipants() }
+    // Only a submission settles what a control holds back: validation while a user types must leave the text alone.
+    if (trigger !== 'submit') { validateValues(trigger, intent, changedFieldID, event, submitter); return }
+    if (waitingSubmission !== null) { event?.preventDefault(); return }
+    let preparation: FormPreparation<ID>
+    try { preparation = prepareParticipants() }
     catch (error) {
       event?.preventDefault()
       if (active) transition({ type: 'validation-invalidated' }, true)
       throw error
     }
     if (!active || !observing) { event?.preventDefault(); return }
+    const { refused, pending } = preparation
+    if (pending.length === 0) {
+      validateValues(trigger, intent, changedFieldID, event, submitter, refused)
+      return
+    }
+    event?.preventDefault()
+    const waiting = waitingSubmission = {}
+    void Promise.all(pending).then((answers) => {
+      if (waitingSubmission !== waiting) return
+      waitingSubmission = null
+      for (const [id, answer] of answers) refuse(refused, id, answer)
+      validateValues(trigger, intent, changedFieldID, event, submitter, refused, true)
+    }, (error: unknown) => {
+      if (waitingSubmission !== waiting) return
+      waitingSubmission = null
+      transition({ type: 'validation-invalidated' }, true)
+      throw error
+    })
+  }
+  const refuse = (refused: Map<ID, FormControlIssue>, id: ID, answer: FormPreparationResult): void => {
+    if (answer === undefined || answer === true || (participants.get(id)?.active ?? true) === false) return
+    refused.set(id, answer === false ? 'incomplete' : answer)
+  }
+  const validateValues = (
+    trigger: FormValidationTrigger,
+    intent: FormValidationIntent,
+    changedFieldID: ID | null,
+    event: SubmitEvent | null,
+    submitter: HTMLElement | null,
+    refused?: ReadonlyMap<ID, FormControlIssue>,
+    waited = false,
+  ): void => {
     const retired = detachPendingValidationForTopologyChange()
     const sequence = validationSequence
     retired?.abort()
@@ -745,6 +791,17 @@ export function tryCreateForm<
     execute(commands)
     if (!active || sequence !== validationSequence) return
     const generation = state.validation.generation
+
+    if (refused !== undefined && refused.size > 0) {
+      // The values lack what the control refused, so neither `validate` nor `schema` has anything to say about them.
+      event?.preventDefault()
+      transition({ type: 'replace-issues', source: 'native', issues: collectNativeIssues(participants, refused), generation })
+      transition({ type: 'replace-issues', source: 'validate', issues: [], generation })
+      transition({ type: 'replace-issues', source: 'schema', issues: [], generation })
+      const completed = transition({ type: 'validation-completed', trigger, intent, generation })
+      if (completed !== null) execute(completed)
+      return
+    }
 
     let formData: FormData
     try { formData = createNativeFormData(options.form, submitter) }
@@ -854,7 +911,7 @@ export function tryCreateForm<
       custom,
       schema,
       includeNative,
-      false,
+      waited,
     )
   }
   const canStartSubmission = (generation: number): boolean => (
@@ -938,25 +995,25 @@ export function tryCreateForm<
     if (participant?.active === false) return
     if (participant === undefined) return
     const generation = observationGeneration
-    const updateValue = (): void => {
-      if (!active || !observing || participant.active === false || generation !== observationGeneration || participants.get(participant.id) !== participant) return
-      const previous = participantValues.get(participant.id)
-      const current = readValue(participant)
-      if (valuesEqual(participant, current, previous)) return
-      const previousIntent = state.validation.status === 'invalid'
-        ? state.validation.intent
-        : null
-      participantValues.set(participant.id, current)
-      const baseline = participantBaselines.get(participant.id)
-      updateParticipant(participant, {
-        dirty: !valuesEqual(participant, current, baseline),
-      })
-      const sequence = validationSequence
-      transition({ type: 'field-value-changed', id: participant.id })
-      if (sequence === validationSequence) invalidateAfterInteraction('input', participant, previousIntent)
-    }
-    if (event.type === 'input' || event.type === 'change') updateValue()
-    else queueMicrotask(updateValue)
+    if (event.type === 'input' || event.type === 'change') updateValue(participant, generation)
+    else queueMicrotask(() => { updateValue(participant, generation) })
+  }
+  const updateValue = (participant: FormParticipant<ID>, generation: number): void => {
+    if (!active || !observing || participant.active === false || generation !== observationGeneration || participants.get(participant.id) !== participant) return
+    const previous = participantValues.get(participant.id)
+    const current = readValue(participant)
+    if (valuesEqual(participant, current, previous)) return
+    const previousIntent = state.validation.status === 'invalid'
+      ? state.validation.intent
+      : null
+    participantValues.set(participant.id, current)
+    const baseline = participantBaselines.get(participant.id)
+    updateParticipant(participant, {
+      dirty: !valuesEqual(participant, current, baseline),
+    })
+    const sequence = validationSequence
+    transition({ type: 'field-value-changed', id: participant.id })
+    if (sequence === validationSequence) invalidateAfterInteraction('input', participant, previousIntent)
   }
   const onBlur = (event: Event): void => {
     if (!active || !observing) return
@@ -964,8 +1021,16 @@ export function tryCreateForm<
     handledParticipantEvents.add(event)
     const participant = participantFor(event.target)
     if (participant?.active === false) return
-    if (participant !== undefined) updateParticipant(participant, { touched: true })
-    invalidateAfterInteraction('blur', participant)
+    const generation = observationGeneration
+    // The control settles its text in its own listener and can restore the value it had, so it is read after that one.
+    event.target?.addEventListener('blur', () => {
+      if (!active || !observing || generation !== observationGeneration) return
+      if (participant !== undefined) {
+        updateValue(participant, generation)
+        updateParticipant(participant, { touched: true })
+      }
+      invalidateAfterInteraction('blur', participant)
+    }, { once: true })
   }
   const onInvalid = (event: Event): void => {
     if (!active || !observing) return
@@ -981,17 +1046,26 @@ export function tryCreateForm<
     queueMicrotask(() => { if (generation === observationGeneration && batchGeneration === invalidBatchGeneration) submitInvalidBatch() })
   }
   const onSubmit = (event: Event): void => { if (active && observing) submit(event as SubmitEvent) }
-  const prepareParticipants = (): void => {
+  const prepareParticipants = (): FormPreparation<ID> => {
     if (preparingParticipants) throw new TypeError('Form preparation cannot recursively serialize the same form.')
     preparingParticipants = true
+    const refused = new Map<ID, FormControlIssue>()
+    const pending: Promise<readonly [ID, FormPreparationResult]>[] = []
     try {
       for (const participant of [...participants.values()]) {
-        if (participants.get(participant.id) === participant) participant.prepareSubmission?.()
+        const { id } = participant
+        if (participants.get(id) !== participant) continue
+        const answer = participant.prepareSubmission?.()
+        if (typeof answer === 'object') pending.push(Promise.resolve(answer).then((settled) => [id, settled] as const))
+        else refuse(refused, id, answer)
       }
     } finally { preparingParticipants = false }
+    return { refused, pending }
   }
+  // Without a submission to delay, a value that waits for its owner is read as it stands.
   const prepareFormData = (submitter: HTMLElement | null): FormData => {
-    prepareParticipants()
+    const { refused: [refused] } = prepareParticipants()
+    if (refused !== undefined) throw new TypeError(`Field ${JSON.stringify(refused[0])} holds a value it cannot submit.`)
     return createNativeFormData(options.form, submitter)
   }
   const reset = (): void => {
@@ -1000,6 +1074,7 @@ export function tryCreateForm<
     applyingReset = true
     try {
       nativeResume = null
+      waitingSubmission = null
       pendingReinitializations.clear()
       const commands = transition('reset', true)
       if (!active || generation !== resetGeneration) return
@@ -1039,6 +1114,7 @@ export function tryCreateForm<
   }
 
   const bindForm = (): void => {
+    preparedInputs.set(options.form, (input) => participantTargetOwners.get(input)?.prepareSubmission !== undefined)
     options.form.addEventListener('input', onValueInteraction)
     options.form.addEventListener('change', onValueInteraction)
     options.form.addEventListener('blur', onBlur, true)
@@ -1183,7 +1259,8 @@ export function tryCreateForm<
   const stopObservation = (): void => {
     observing = false; observationGeneration += 1
     retirePendingResets()
-    invalidBatchPending = false; nativeResume = null
+    invalidBatchPending = false; nativeResume = null; waitingSubmission = null
+    preparedInputs.delete(options.form)
     options.form.removeEventListener('input', onValueInteraction)
     options.form.removeEventListener('change', onValueInteraction)
     options.form.removeEventListener('blur', onBlur, true)

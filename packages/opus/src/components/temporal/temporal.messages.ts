@@ -65,8 +65,16 @@ export interface TemporalMessages {
   readonly timeRequired: string
   /** Shown when a required date and time has no value. */
   readonly dateTimeRequired: string
-  /** Shown when a required range lacks its start or its end. */
+  /** Shown when a range lacks its start or its end. */
   readonly rangeRequired: string
+  /** Shown when a range ends before it starts. */
+  readonly rangeReversed: string
+  /** Shown when a typed text is not a date or a time; `format` is the pattern the field takes, if it has one. */
+  readonly formatInvalid: (format?: string) => string
+  /** Shown when a typed value is before `min` or after `max`; a field without one of them passes `undefined`. */
+  readonly outOfRange: (min?: string, max?: string) => string
+  /** Shown when a typed value lies within the bounds and cannot be chosen, such as a day the application excludes. */
+  readonly unavailable: string
   /** Heading of a time picker column; `unit` is the unit name in the temporal display locale. */
   readonly timeColumn: (unit: string, column: TimeColumnUnit) => string
   /** Heading of the day period column; `periods` are its choices in the temporal display locale. */
@@ -120,6 +128,11 @@ export const temporalMessages: TemporalMessages = {
   timeRequired: 'Choose a time.',
   dateTimeRequired: 'Choose a date and a time.',
   rangeRequired: 'Choose both the start and the end.',
+  rangeReversed: 'The end must not be before the start.',
+  formatInvalid: format => format ? `Enter a valid value as ${format}.` : 'Enter a valid value.',
+  outOfRange: (min, max) => min && max ? `Choose a value from ${min} to ${max}.`
+    : min ? `Choose ${min} or later.` : max ? `Choose ${max} or earlier.` : 'This value is outside the allowed range.',
+  unavailable: 'This value is not available.',
   timeColumn: unit => unit,
   dayPeriodColumn: periods => periods,
 }
@@ -171,6 +184,11 @@ export const temporalMessagesKo: TemporalMessages = {
   timeRequired: '시간을 선택하세요.',
   dateTimeRequired: '날짜와 시간을 선택하세요.',
   rangeRequired: '시작과 종료를 모두 선택하세요.',
+  rangeReversed: '종료가 시작보다 빠를 수 없습니다.',
+  formatInvalid: format => format ? `올바른 값을 ${format} 형식으로 입력하세요.` : '올바른 값을 입력하세요.',
+  outOfRange: (min, max) => min && max ? `${min}부터 ${max}까지 입력할 수 있습니다.`
+    : min ? `${min} 이후로 입력하세요.` : max ? `${max} 이전으로 입력하세요.` : '허용된 범위를 벗어났습니다.',
+  unavailable: '선택할 수 없는 값입니다.',
   timeColumn: (_unit, column) => ({ hour: '시', minute: '분', second: '초', millisecond: '밀리초' })[column],
   dayPeriodColumn: () => '구분',
 }

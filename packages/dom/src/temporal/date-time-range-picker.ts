@@ -30,11 +30,12 @@ import { createChoicePopupHost } from '../choice/choice-popup.js'
 import type { PopupEventCause, PopupOpenChangeHandler } from '../overlay/open-change.js'
 export type { LayerCloseReason, PopupEventCause, PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler } from '../overlay/open-change.js'
 import { detachedFieldState } from '../text/controlled-input.js'
-import { admitPickerTimes, pickerFieldFormat, preparePickerFieldState } from './internal/picker-field-options.js'
+import { PickerFieldRefusal, admitPickerTimes, pickerFieldBounds, pickerFieldFormat, preparePickerFieldState } from './internal/picker-field-options.js'
+import type { DraftMessageOptions } from '../text/draft-validity.js'
 import { tryCreateDateFieldState, reformatDateFieldState, type DateFieldState, type DateFieldFormat } from '@sectile/temporal/date-field'
 import { tryCreateTimeFieldState, reformatTimeFieldState, type TimeFieldState, type TimeFieldFormat } from '@sectile/temporal/time-field'
 
-export interface DateTimeRangePickerOptions extends PickerPopupOptions {
+export interface DateTimeRangePickerOptions extends PickerPopupOptions, DraftMessageOptions {
   readonly defaultState?: DateTimeRangePickerState
   readonly defaultFieldStates?: Readonly<{ startDate?: DateFieldState; endDate?: DateFieldState; startTime?: TimeFieldState; endTime?: TimeFieldState }>
   readonly startDateTimeInput?: HTMLInputElement
@@ -219,6 +220,7 @@ class DOMDateTimeRangePicker implements Omit<DateTimeRangePickerConnection, keyo
   readonly #openState: PickerOpenState
   readonly #reduce: DateTimeRangePickerContext['reduce']
   readonly #calendarPolicies: ReturnType<typeof dateTimeCalendarPolicies>
+  readonly #refusal: PickerFieldRefusal
   #choice: { readonly value: TimeValue; readonly endpoint: 'start' | 'end' } | null = null
   #syncingFields = false
   #disconnected = false
@@ -255,6 +257,7 @@ class DOMDateTimeRangePicker implements Omit<DateTimeRangePickerConnection, keyo
     this.controls = controls
     this.#openState = popup
     this.#reduce = reduce
+    this.#refusal = new PickerFieldRefusal(options.message)
     this.#calendarPolicies = options.policies === undefined ? undefined : dateTimeCalendarPolicies(options.policies)
     this.#popup = new PickerPopup(options, popup, {
       createHost: createChoicePopupHost, multiselectable: true,
@@ -267,6 +270,7 @@ class DOMDateTimeRangePicker implements Omit<DateTimeRangePickerConnection, keyo
     const state = runtime.getSnapshot().state
     try {
       this.#startDateField = options.startDateInput === undefined ? null : createDateField({
+        ...this.#refusal.options, ...pickerFieldBounds(this.#calendarPolicies),
         input: options.startDateInput,
         ...pickerFieldFormat(options.dateFormat, options.defaultFieldStates?.startDate, Object.hasOwn(options, 'dateFormat')),
         value: options.defaultFieldStates?.startDate === undefined ? state.value?.start.date ?? null : options.defaultFieldStates.startDate.value,
@@ -275,9 +279,11 @@ class DOMDateTimeRangePicker implements Omit<DateTimeRangePickerConnection, keyo
         ...(options.disabled === undefined ? {} : { disabled: options.disabled }),
         readOnly: options.readOnly === true || options.startDateInput.readOnly,
         required: options.required ?? options.policies?.required ?? false,
-        onValueChange: value => this.#commitDate('set-start-date', value),
+        // A range without one of its dates is no range, so emptying either date clears the value.
+        onValueChange: value => this.#commitField(value === null ? 'clear' : { type: 'set-start-date', value }),
       })
       this.#endDateField = options.endDateInput === undefined ? null : createDateField({
+        ...this.#refusal.options, ...pickerFieldBounds(this.#calendarPolicies),
         input: options.endDateInput,
         ...pickerFieldFormat(options.dateFormat, options.defaultFieldStates?.endDate, Object.hasOwn(options, 'dateFormat')),
         value: options.defaultFieldStates?.endDate === undefined ? state.value?.end.date ?? null : options.defaultFieldStates.endDate.value,
@@ -286,9 +292,10 @@ class DOMDateTimeRangePicker implements Omit<DateTimeRangePickerConnection, keyo
         ...(options.disabled === undefined ? {} : { disabled: options.disabled }),
         readOnly: options.readOnly === true || options.endDateInput.readOnly,
         required: options.required ?? options.policies?.required ?? false,
-        onValueChange: value => this.#commitDate('set-end-date', value),
+        onValueChange: value => this.#commitField(value === null ? 'clear' : { type: 'set-end-date', value }),
       })
       this.#startTimeField = options.startTimeInput === undefined ? null : createTimeField({
+        ...this.#refusal.options, ...pickerFieldBounds(options.policies?.startTime),
         input: options.startTimeInput,
         ...pickerFieldFormat(options.timeFormat, options.defaultFieldStates?.startTime, Object.hasOwn(options, 'timeFormat')),
         value: options.defaultFieldStates?.startTime === undefined ? state.startTime : options.defaultFieldStates.startTime.value,
@@ -297,12 +304,10 @@ class DOMDateTimeRangePicker implements Omit<DateTimeRangePickerConnection, keyo
         ...(options.disabled === undefined ? {} : { disabled: options.disabled }),
         readOnly: options.readOnly === true || options.startTimeInput.readOnly,
         required: true,
-        onValueChange: (value) => {
-          if (!this.#syncingFields && value !== null) return this.handleEvent({ type: 'set-start-time', value })
-          return true
-        },
+        onValueChange: value => value === null || this.#commitField({ type: 'set-start-time', value }),
       })
       this.#endTimeField = options.endTimeInput === undefined ? null : createTimeField({
+        ...this.#refusal.options, ...pickerFieldBounds(options.policies?.endTime),
         input: options.endTimeInput,
         ...pickerFieldFormat(options.timeFormat, options.defaultFieldStates?.endTime, Object.hasOwn(options, 'timeFormat')),
         value: options.defaultFieldStates?.endTime === undefined ? state.endTime : options.defaultFieldStates.endTime.value,
@@ -311,20 +316,15 @@ class DOMDateTimeRangePicker implements Omit<DateTimeRangePickerConnection, keyo
         ...(options.disabled === undefined ? {} : { disabled: options.disabled }),
         readOnly: options.readOnly === true || options.endTimeInput.readOnly,
         required: true,
-        onValueChange: (value) => {
-          if (!this.#syncingFields && value !== null) return this.handleEvent({ type: 'set-end-time', value })
-          return true
-        },
+        onValueChange: value => value === null || this.#commitField({ type: 'set-end-time', value }),
       })
       this.setPopup(pickerPopupElements(options))
       if (!this.getActive()) for (const field of [this.#startDateField, this.#endDateField, this.#startTimeField, this.#endTimeField]) field?.suspend()
     } catch (error) { this.disconnect(); throw error }
   }
 
-  /** A range without one of its dates is no range, so emptying either date clears the value. */
-  #commitDate(type: 'set-start-date' | 'set-end-date', value: DateValue | null): boolean {
-    if (this.#syncingFields) return true
-    return this.handleEvent(value === null ? 'clear' : { type, value })
+  #commitField(event: DateTimeRangePickerEvent): boolean {
+    return this.#syncingFields || this.handleEvent(event) || this.#refusal.because(this.#reduce(this.getSnapshot().state, event))
   }
 
   public getActive(): boolean { return !this.#disconnected && this.#popup.getActive() }

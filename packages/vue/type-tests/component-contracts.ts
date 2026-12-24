@@ -535,7 +535,11 @@ type _virtualGridValue = Assert<Equal<VirtualGridValue, VirtualRow>>
 type _virtualMasonryValue = Assert<Equal<VirtualMasonryValue, VirtualRow>>
 type _virtualSpatialValue = Assert<Equal<VirtualSpatialValue, VirtualRow>>
 import { provideFormControlMessages, provideFormControlReset } from '@sectile/vue/form-boundary'
-import type { FormControlMessages } from '@sectile/vue/form'
+import type { FormControlMessages, FormControlPreparation, FormControlRegistration, FormPreparationResult } from '@sectile/vue/form'
+const answers: readonly FormPreparationResult[] = [undefined, true, false, 'out-of-range']
+const prepares: readonly FormControlPreparation[] = [() => {}, () => false, async () => 'incomplete' as const]
+const prepared: FormControlRegistration = { element: () => null, prepareSubmission: () => Promise.resolve(false) }
+void answers; void prepares; void prepared
 const decorateNativeReset: (reset: () => void) => void = provideFormControlReset
 void decorateNativeReset
 const decorateNativeMessages: (messages: FormControlMessages) => void = provideFormControlMessages

@@ -8,9 +8,11 @@ import {
 import { createQuantityFieldState, getQuantityFieldDisplayUnits } from '@sectile/core/quantity-field'
 import type { TextEditingState } from '@sectile/core/text'
 import { replaceConnection } from '@sectile/dom/connection'
+import type { FormControlMessages } from '@sectile/dom/form/messages'
 import { remapTextState } from '@sectile/dom/text'
 import { Primitive, type PrimitiveAs } from './primitive.js'
-import { useFormControlFlags, useNativeInputFormControl } from './form/control.js'
+import { useFormControlFlags, useNativeInputFormControl, type FormControlPreparation } from './form/control.js'
+import { prepareDraft } from './input/draft-preparation.js'
 import { captureNativeTextState } from './input/native-text-state.js'
 import { useNextTickTask } from './internal/scheduled-task.js'
 
@@ -40,9 +42,10 @@ interface Context {
   readonly unitState: ComputedRef<Pick<QuantityFieldRootSlotProps, 'displayUnit' | 'disabled' | 'readonly'>>
   readonly label: ComputedRef<string | undefined>
   readonly units: ComputedRef<readonly { readonly id: string; readonly symbol: string }[]>
-  registerInput(element?: HTMLInputElement): void
+  registerInput(element: HTMLInputElement | undefined, message: FormControlMessages): void
   registerUnitSelect(element?: HTMLSelectElement): void
   setInputComposing(composing: boolean): void
+  readonly prepareSubmission: FormControlPreparation
   reset(): void
 }
 const key = Symbol('SectileQuantityFieldRoot')
@@ -93,6 +96,7 @@ export const QuantityFieldRoot = defineComponent({
       text.value = connection.value.getText(); invalid.value = input.value?.getAttribute('aria-invalid') === 'true'
     }
     let connectedPolicies = props.policies
+    let message: FormControlMessages | undefined
     const baseline = () => createQuantityFieldState(props.policies,
       valueControlled ? props.modelValue as QuantityValue | null : value.value, unitControlled ? props.displayUnit : unit.value)
     const connect = (preserveNative = false): void => replaceConnection(() => {
@@ -110,7 +114,7 @@ export const QuantityFieldRoot = defineComponent({
       connectedPolicies = props.policies
       connection.value = createQuantityField({
         input: element, ...(select.value === undefined ? {} : { unitSelect: select.value }), policies: props.policies,
-        manageUnitOptions: false,
+        manageUnitOptions: false, message,
         ...(valueControlled ? { quantity: props.modelValue as QuantityValue | null } : { defaultQuantity: value.value }),
         ...(unitControlled ? { displayUnit: props.displayUnit as string } : { defaultDisplayUnit: unit.value }),
         ...(inputState === undefined ? {} : { defaultInputState: inputState }),
@@ -183,8 +187,11 @@ export const QuantityFieldRoot = defineComponent({
     }
     provide<Context>(key, {
       state, unitState, units, label: computed(() => props.label),
-      registerInput: (element) => { input.value = element }, registerUnitSelect: (element) => { select.value = element },
+      registerInput: (element, provided) => { input.value = element; message = provided }, registerUnitSelect: (element) => { select.value = element },
       setInputComposing, reset,
+      prepareSubmission: () => prepareDraft({
+        prepare: () => connection.value?.prepareSubmission(), unanswered: () => unanswered, held: () => [props.modelValue, props.displayUnit],
+      }),
     })
     onMounted(() => {
       mounted = true
@@ -229,11 +236,11 @@ export const QuantityFieldInput = defineComponent({
     const root = useRoot('QuantityFieldInput')
     const renderServerValue = inject(ssrContextKey, undefined) !== undefined
     const input = shallowRef<HTMLInputElement | null>(null)
-    const participation = useNativeInputFormControl(input, { reset: root.reset })
+    const participation = useNativeInputFormControl(input, { reset: root.reset, prepareSubmission: root.prepareSubmission })
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
       as: props.as, asChild: props.asChild, elementRef: (node: unknown) => {
         input.value = node instanceof HTMLInputElement ? node : null
-        root.registerInput(input.value ?? undefined)
+        root.registerInput(input.value ?? undefined, participation.message)
       },
       type: 'text', name: props.name, form: props.form, required: props.required,
       ...(renderServerValue ? { value: root.state.value.text } : {}), 'aria-invalid': root.state.value.invalid ? 'true' : undefined,

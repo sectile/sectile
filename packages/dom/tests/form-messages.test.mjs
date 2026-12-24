@@ -29,7 +29,7 @@ test('a failed native constraint is one issue with the details its message needs
     ['<input data-control pattern="a" title="a letter">', { patternMismatch: true }, 'ko:pattern-mismatch:{"title":"a letter"}'],
     ['<input data-control type="number" min="1" max="9">', { rangeOverflow: true }, 'ko:out-of-range:{"min":"1","max":"9"}'],
     ['<input data-control type="number" required>', { badInput: true, valueMissing: true }, 'ko:invalid-format:{}'],
-    ['<input data-control type="number">', { stepMismatch: true }, ''],
+    ['<input data-control type="number" step="5">', { stepMismatch: true }, 'ko:step-mismatch:{"step":"5"}'],
     ['<input data-control>', {}, ''],
   ]) {
     const { window, element } = fixture(markup)

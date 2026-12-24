@@ -99,6 +99,23 @@ test('a time chosen while a range is being picked belongs to the new range', () 
   assert.equal(formatDateTimeRange(state.value), '2026-08-20T10:00/2026-08-22T18:00')
 })
 
+test('a start entered before its end keeps what was entered, and a chosen end stays', () => {
+  let state = createDateTimeRangePickerState({ referenceDate: date(2026, 8, 1) })
+  const enter = (type, value) => {
+    const result = applyDateTimeRangePickerEvent(state, { type, value })
+    if (!result.ok) return result.error.code
+    state = result.value.state
+    return formatDateTimeRange(state.value)
+  }
+  assert.equal(enter('set-start-date', date(2026, 8, 20)), '2026-08-20T00:00/2026-08-20T00:00')
+  assert.equal(enter('set-start-date', date(2026, 8, 21)), '2026-08-21T00:00/2026-08-21T00:00')
+  assert.equal(enter('set-start-time', createTimeValue(9)), '2026-08-21T09:00/2026-08-21T09:00')
+  assert.equal(enter('set-end-time', createTimeValue(8)), 'inverted-date-time-range', 'an end before the start is a mistake')
+  assert.equal(enter('set-end-date', date(2026, 8, 22)), '2026-08-21T09:00/2026-08-22T09:00')
+  assert.equal(enter('set-end-time', createTimeValue(18)), '2026-08-21T09:00/2026-08-22T18:00')
+  assert.equal(enter('set-start-date', date(2026, 8, 23)), 'inverted-date-time-range', 'an end that was chosen stays')
+})
+
 test('every day a date-time picker offers can be picked, at the nearest time the day allows', () => {
   const pick = (day, policies, time) => {
     const result = applyDateTimePickerEvent(

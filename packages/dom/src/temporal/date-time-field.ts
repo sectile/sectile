@@ -20,12 +20,13 @@ import {
   type DateTimeFieldFormat,
 } from '@sectile/temporal/date-time-field'
 import { type FacadeConnection } from '@sectile/core/adapter-runtime'
-import { setFieldValidity, setInteractionAttributes } from '../interaction/interaction.attributes.js'
+import { setInteractionAttributes } from '../interaction/interaction.attributes.js'
 import { TemporalFieldBinding, pastedFieldValue } from './internal/field-binding.js'
 import { cancelDraftOnEscape, settleDraftOnBlur } from '../text/draft-settlement.js'
+import { bindDraftSubmission, settleDraft, type DraftSettlement } from '../text/draft-submission.js'
+import { DraftValidity, draftDetails, type DraftMessageOptions } from '../text/draft-validity.js'
 import { FieldTextSettlement, nativeFieldSelectionEvent } from '../text/controlled-input.js'
 import { toTextEvent, type TextInput } from '../text.js'
-import { bindTemporalSubmit } from './internal/submit.js'
 import { getDateFieldPlaceholder } from './date-field.js'
 import { getTimeFieldPlaceholder } from './time-field.js'
 
@@ -38,7 +39,7 @@ export function getDateTimeFieldPlaceholder(format?: DateTimeFieldFormat): strin
   return format.order[0] === 'date' ? date + format.separator + time : time + format.separator + date
 }
 
-export interface DateTimeFieldOptions {
+export interface DateTimeFieldOptions extends DraftMessageOptions {
   readonly input: HTMLInputElement
   readonly policies?: DateTimeFieldPolicies
   readonly value?: DateTimeValue | null
@@ -139,7 +140,8 @@ class DOMDateTimeField implements DateTimeFieldConnection {
   readonly #settlement: FieldTextSettlement
   readonly #binding: TemporalFieldBinding
   readonly #editable: boolean
-  readonly #submission = bindTemporalSubmit(() => this.prepareSubmission())
+  readonly #validity: DraftValidity
+  readonly #submission = bindDraftSubmission({ inputs: () => [this.#options.input], settle: () => this.#settle(), committedText: () => this.#committedText() })
 
   readonly #keydown = (event: KeyboardEvent): void => {
     if (event.defaultPrevented || !this.getActive() || !this.#editable || this.#binding.isComposing || event.isComposing) return
@@ -155,7 +157,7 @@ class DOMDateTimeField implements DateTimeFieldConnection {
             : null
     if (semantic === null) return
     if (semantic === 'cancel') {
-      cancelDraftOnEscape(event, this.#hasDraft(), () => this.handleEvent('cancel'))
+      cancelDraftOnEscape(event, this.#binding.hasDraft(this.#committedText()), () => this.handleEvent('cancel'))
       return
     }
     event.preventDefault()
@@ -164,13 +166,13 @@ class DOMDateTimeField implements DateTimeFieldConnection {
   }
 
   readonly #blur = (): void => {
-    if (this.getActive() && this.#editable && !this.#binding.isComposing && this.#hasDraft()) {
+    if (this.getActive() && this.#editable && !this.#binding.isComposing && this.#binding.hasDraft(this.#committedText())) {
       settleDraftOnBlur(() => this.handleEvent('commit'), () => this.handleEvent('cancel'))
     }
   }
-  #hasDraft(): boolean {
+  #committedText(): string {
     const { value, format } = this.getSnapshot().state
-    return this.#binding.hasDraft(value === null ? '' : formatDateTimeFieldValue(value, format))
+    return value === null ? '' : formatDateTimeFieldValue(value, format)
   }
 
   public constructor(
@@ -184,6 +186,10 @@ class DOMDateTimeField implements DateTimeFieldConnection {
     this.#valueControlled = valueControlled
     this.#inputControlled = inputControlled
     this.#settlement = new FieldTextSettlement(options.input)
+    this.#validity = new DraftValidity(options.input, options, () => {
+      const { format } = this.getSnapshot().state
+      return draftDetails(options.policies, value => formatDateTimeFieldValue(value, format), options.native === true ? '' : getDateTimeFieldPlaceholder(format))
+    })
     this.#editable = permitsInteraction({ disabled: options.disabled ?? false, readOnly: options.readOnly ?? false }, 'mutate')
     this.#binding = new TemporalFieldBinding({
       element: options.input,
@@ -238,7 +244,7 @@ class DOMDateTimeField implements DateTimeFieldConnection {
       ? values.inputState as TextEditingState
       : this.#settlement.settle(
         state.inputState,
-        state.value === null ? '' : formatDateTimeFieldValue(state.value, state.format),
+        this.#committedText(),
         next === null ? '' : formatDateTimeFieldValue(next, state.format),
       )
     const result = this.#runtime.replace(tryCreateDateTimeFieldState(
@@ -247,6 +253,7 @@ class DOMDateTimeField implements DateTimeFieldConnection {
       state.format,
     ))
     if (result.ok) {
+      if (this.getText() === this.#committedText()) this.#validity.settle()
       this.refresh()
       this.#options.onUpdate?.()
     }
@@ -256,7 +263,7 @@ class DOMDateTimeField implements DateTimeFieldConnection {
   public handleEvent(event: DateTimeFieldEvent): boolean {
     const previous = this.getSnapshot()
     const result = this.#runtime.handle(event)
-    setFieldValidity(this.#options.input, result)
+    this.#validity.report(result)
     if (result.ok) {
       for (const command of result.commands) {
         if (command.type !== 'value-committed') continue
@@ -265,7 +272,7 @@ class DOMDateTimeField implements DateTimeFieldConnection {
           this.#settlement.propose(null)
           this.#runtime.replace({ ok: true, value: previous.state })
           this.refresh()
-          setFieldValidity(this.#options.input, { ok: false, error: { message: 'The parent control rejected the date-time value.' } })
+          this.#validity.report({ ok: false, error: { code: 'unavailable', message: 'The parent control rejected the date-time value.' } })
           this.#options.onUpdate?.()
           return false
         }
@@ -276,22 +283,26 @@ class DOMDateTimeField implements DateTimeFieldConnection {
     return result.ok
   }
 
-  public prepareSubmission(): boolean {
-    if (!this.getActive() || !this.#editable || this.#options.input.name === '') return true
-    if (this.#binding.isComposing) return false
-    const { format } = this.getSnapshot().state
-    const text = format === undefined ? this.getText().trim() : this.getText()
-    if (text.trim() === '') return this.getValue() === null || this.handleEvent('commit') && this.getValue() === null
-    const parsed = parseDateTimeFieldValue(text, format)
-    if (!parsed.ok) return this.handleEvent('commit')
-    const adopted = (): boolean => { const value = this.getValue(); return value !== null && compareDateTimeValues(value, parsed.value) === 0 }
-    return adopted() || this.handleEvent('commit') && adopted()
+  public prepareSubmission(): boolean { return this.#settle() === 'settled' }
+
+  #settle(): DraftSettlement {
+    if (!this.getActive() || !this.#editable || this.#options.input.name === '') return 'settled'
+    if (this.#binding.isComposing) return 'refused'
+    return settleDraft(() => this.#showsValue(), () => this.handleEvent('commit'), this.#valueControlled)
+  }
+
+  /** Whether the text stands for the value, also when it spells the same time another way. */
+  #showsValue(): boolean {
+    const { value, format } = this.getSnapshot().state, text = this.getText()
+    if (text.trim() === '') return value === null
+    const parsed = parseDateTimeFieldValue(format === undefined ? text.trim() : text, format)
+    return parsed.ok && value !== null && compareDateTimeValues(value, parsed.value) === 0
   }
 
   public replaceDraft(value: DateTimeValue | null): boolean {
     if (this.#binding.isComposing) return false
     const update = this.#runtime.replace(tryCreateDateTimeFieldState(value, undefined, this.getSnapshot().state.format))
-    if (update.ok) { setFieldValidity(this.#options.input, update); this.refresh(); this.#options.onUpdate?.() }
+    if (update.ok) { this.#validity.report(); this.refresh(); this.#options.onUpdate?.() }
     return update.ok
   }
 
@@ -310,6 +321,7 @@ class DOMDateTimeField implements DateTimeFieldConnection {
 
   public disconnect(): void {
     this.#submission()
+    this.#validity.settle()
     this.#binding.disconnect()
   }
 

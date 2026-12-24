@@ -1,11 +1,12 @@
-// One required Opus control per form, to submit it empty in an English browser while the application speaks Korean.
+// One Opus control per form, to submit it empty or with a text in an English browser while the application speaks Korean.
 import {
-  AppProvider, Calendar, CascadeSelect, Checkbox, CheckboxGroup, CheckboxTree, Combobox, DateField, DateRangeField, DateTimeField, DateTimeRangeField,
-  Editable, EmailField, FileInput, Form, FormField, FormSubmit, Listbox, NumberField, PasswordField, PinInput, QuantityField, RadioGroup, RangeCalendar,
-  Rating, SearchField, Select, Switch, TagsInput, TelField, TextField, TimeField, TimeRangeField, Transfer, TreeSelect, URLField, koMessages,
+  AppProvider, Calendar, CascadeSelect, Checkbox, CheckboxGroup, CheckboxTree, ColorPicker, Combobox, DateField, DateRangeField, DateTimeField,
+  DateTimeRangeField, Editable, EmailField, FileInput, Form, FormField, FormSubmit, Listbox, NumberField, PasswordField, PinInput, QuantityField,
+  RadioGroup, RangeCalendar, Rating, SearchField, Select, SpinButton, Switch, TagsInput, TelField, TextField, TimeField, TimeRangeField, Transfer,
+  TreeSelect, URLField, koMessages,
 } from '@sectile/opus'
 import '@sectile/opus/styles.css'
-import { createApp, h, nextTick } from 'vue'
+import { createApp, h, nextTick, shallowRef } from 'vue'
 
 const options = [{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta' }]
 const nodes = [{ id: 'a', label: 'Alpha', parentID: null }, { id: 'b', label: 'Beta', parentID: null }]
@@ -56,15 +57,52 @@ const controls = {
   'native': ['input'],
 }
 
+/** Controls that hold a typed text until it is settled, and the value they start from. */
+const typed = {
+  'tel': [TelField],
+  'number': [NumberField],
+  'quantity': [QuantityField, { unit: 'metre' }],
+  'spin': [SpinButton, { min: 0, max: 100 }, '0'],
+  'color': [ColorPicker, {}, '#000000'],
+  'date': [DateField, { picker: true }],
+  'time': [TimeField],
+  'date-time': [DateTimeField],
+  'date-range': [DateRangeField, { picker: true }],
+  'time-range': [TimeRangeField, { precision: 'minute' }],
+  'date-time-range': [DateTimeRangeField],
+}
+
 let app
 let submits = 0
+let sent
 addEventListener('submit', (event) => {
+  // A Form that refuses the submission prevents it as well.
+  if (event.defaultPrevented) return
   submits++
+  sent = [...new FormData(event.target).values()]
   event.preventDefault()
 })
 
 window.opusForm = {
   controls: Object.keys(controls),
+  typed: Object.keys(typed),
+  /** Shows a control that takes typed text, optional, with a value of its own or one the application owns. */
+  async mountTyped(name, plain, owned) {
+    app?.unmount()
+    submits = 0
+    sent = undefined
+    const [component, props, initial = null] = typed[name], value = shallowRef(initial)
+    const model = () => owned ? { 'modelValue': value.value, 'onUpdate:modelValue': (next) => { value.value = next } } : initial === null ? {} : { defaultValue: initial }
+    const content = () => plain
+      ? h('form', null, [h(component, { ...props, ...model(), name: 'x', 'aria-label': 'Label' })])
+      : h(Form, null, () => h(FormField, { name: 'x', label: 'Label' }, () => h(component, { ...props, ...model() })))
+    app = createApp({ render: () => h(AppProvider, { messages: koMessages, locale: 'ko-KR' }, content) })
+    app.mount('#app')
+    await nextTick()
+    document.querySelector('form input:not([type="hidden"], [type="range"])').focus()
+  },
+  /** Submits while the text is still being typed, as a shortcut of the application does. */
+  submit: () => document.querySelector('form').requestSubmit(),
   /** Shows a control in a form of Opus with a FormField, or in a plain form. */
   async mount(name, plain) {
     app?.unmount()
@@ -81,6 +119,7 @@ window.opusForm = {
     const form = document.querySelector('form')
     return {
       submits,
+      sent,
       shown: form.querySelector('.opus-form-field__error')?.textContent.trim() ?? '',
       native: [...form.elements].find(element => element.willValidate && !element.validity.valid)?.validationMessage ?? '',
       focused: document.activeElement !== document.body && document.activeElement.type !== 'submit' && form.contains(document.activeElement),

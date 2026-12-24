@@ -8,6 +8,7 @@ import {
   useFormSubmissionProps,
   useFormControlFlags,
 } from './form/control.js'
+import { prepareDraft } from './input/draft-preparation.js'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 
 export interface ColorPickerRootProps extends ColorPickerPolicies {
@@ -75,13 +76,20 @@ export const ColorPickerRoot = /* @__PURE__ */ defineComponent({
     const submissionProps = useFormSubmissionProps({ element: submission, capabilities: hiddenInputSubmissionCapabilities }, props)
     let areaAxes: ColorPickerAreaAxes | undefined
     let mounted = false, resetScheduled = false, connectScheduled = false
+    /** Whether the owner has yet to answer what the last submission committed. */
+    let unanswered = false
     const participation = useCompositeFormControl({
       root: () => root.value ?? null,
       focusTarget: () => text.value ?? native.value ?? areaAxes?.saturation ?? areaElement.value ?? root.value ?? null,
+      validationTarget: () => text.value ?? root.value ?? null,
       submissions: [{
         element: () => submission.value ?? null,
         capabilities: hiddenInputSubmissionCapabilities,
       }],
+      prepareSubmission: () => prepareDraft({
+        prepare: () => { unanswered = false; return connection.value?.prepareSubmission() },
+        unanswered: () => unanswered, held: () => [props.modelValue, props.draft],
+      }),
       reset: () => {
         if (resetScheduled) return
         resetScheduled = true
@@ -124,7 +132,9 @@ export const ColorPickerRoot = /* @__PURE__ */ defineComponent({
     }
     const coordinateValues = shallowRef<readonly ColorCoordinateValue[]>(coordinatesFor(initialState.format)); const revision = shallowRef(0)
     const state = computed<ColorPickerRootSlotProps>(() => ({ value: value.value, text: textValue.value, cssColor: cssColor.value, draft: draft.value, format: format.value, channel: channel.value, area: area.value, coordinates: coordinateValues.value, disabled: flags.value.disabled, readonly: flags.value.readonly }))
-    const refresh = (): void => { const target = connection.value; if (target === undefined) return; const snapshot = target.getSnapshot(); revision.value = snapshot.revision; value.value = snapshot.state.value; draft.value = snapshot.state.draft; format.value = snapshot.state.format; channel.value = snapshot.state.channel; textValue.value = target.getText(); cssColor.value = target.getCSSColor(); area.value = target.getAreaValue(); coordinateValues.value = coordinatesFor(snapshot.state.format) }
+    const refresh = (): void => { const target = connection.value; if (target === undefined) return; const snapshot = target.getSnapshot(); revision.value = snapshot.revision; value.value = snapshot.state.value; draft.value = snapshot.state.draft; format.value = snapshot.state.format; channel.value = snapshot.state.channel; textValue.value = target.getText(); cssColor.value = target.getCSSColor(); area.value = target.getAreaValue(); coordinateValues.value = coordinatesFor(snapshot.state.format)
+      // A form can read the hidden input before the next render writes it.
+      if (submission.value !== undefined) submission.value.value = textValue.value }
     const syncControlledValues = (): void => {
       const target = connection.value
       if (target === undefined) return
@@ -144,7 +154,7 @@ export const ColorPickerRoot = /* @__PURE__ */ defineComponent({
       connection.value?.disconnect(); connection.value = undefined; if (!mounted || root.value === undefined) return
       const resumed = unwrap(reconcileColorPickerState({ value: value.value, area: area.value, draft: draft.value, format: format.value, channel: channel.value },
         { value: props.modelValue ?? value.value }, { allowAlpha: props.allowAlpha, channelStep: props.channelStep, alphaStep: props.alphaStep }))
-      connection.value = createColorPicker({ root: root.value, ...(resumed.area === undefined ? {} : { area: resumed.area }), ...(valueControlled ? { value: props.modelValue as string } : { defaultValue: value.value }), ...(draftControlled ? { draft: proposedDraft === noDraftProposal ? props.draft as string | null : proposedDraft } : { defaultDraft: draft.value }), ...(formatControlled ? { format: props.format as ColorFormat } : { defaultFormat: format.value }), allowAlpha: props.allowAlpha, channelStep: props.channelStep, alphaStep: props.alphaStep, disabled: flags.value.disabled, readOnly: flags.value.readonly, ...(props.label === undefined ? {} : { label: props.label }), onValueChange: (next) => emit('update:modelValue', toHex(next)), onDraftChange: (next) => { emit('update:draft', next); if (!draftControlled) return; proposedDraft = next; const proposal = next; void nextTick(() => { if (connection.value === undefined || proposedDraft !== proposal) return; proposedDraft = noDraftProposal; syncControlledValues() }) }, onFormatChange: (next) => emit('update:format', next), onUpdate: refresh })
+      connection.value = createColorPicker({ root: root.value, ...(resumed.area === undefined ? {} : { area: resumed.area }), ...(valueControlled ? { value: props.modelValue as string } : { defaultValue: value.value }), ...(draftControlled ? { draft: proposedDraft === noDraftProposal ? props.draft as string | null : proposedDraft } : { defaultDraft: draft.value }), ...(formatControlled ? { format: props.format as ColorFormat } : { defaultFormat: format.value }), allowAlpha: props.allowAlpha, channelStep: props.channelStep, alphaStep: props.alphaStep, disabled: flags.value.disabled, readOnly: flags.value.readonly, ...(props.label === undefined ? {} : { label: props.label }), message: participation.message, onValueChange: (next) => { unanswered ||= valueControlled; emit('update:modelValue', toHex(next)) }, onDraftChange: (next) => { unanswered ||= draftControlled; emit('update:draft', next); if (!draftControlled) return; proposedDraft = next; const proposal = next; void nextTick(() => { if (connection.value === undefined || proposedDraft !== proposal) return; proposedDraft = noDraftProposal; syncControlledValues() }) }, onFormatChange: (next) => emit('update:format', next), onUpdate: refresh })
       connectParts(); refresh()
     }
     const requestConnect = (): void => {

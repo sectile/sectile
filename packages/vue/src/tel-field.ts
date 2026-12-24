@@ -4,6 +4,7 @@ import {
 } from 'vue'
 import { connectTelField, type TelFieldConnection, type TelFieldPolicies } from '@sectile/dom/tel-field'
 import type { TextFieldIssue, TextIssueDetails } from '@sectile/dom/text'
+import { prepareDraft } from './input/draft-preparation.js'
 import { visuallyHiddenInputStyle } from './input/native-input.js'
 import type { TextFieldMessages } from './input/validated-text.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
@@ -67,7 +68,9 @@ const TelFieldImplementation = defineComponent({
     const canonical = computed(() => controlled ? props.modelValue ?? null : own.value)
     let connection: TelFieldConnection | null = null
     // Read the latest messages at the time an issue is localized.
-    const localize = (issue: TextFieldIssue, details: TextIssueDetails): string => props.messages?.(issue, details) ?? ''
+    const localize = (issue: TextFieldIssue, details: TextIssueDetails): string => props.messages?.(issue, details) || participation.message(issue, details)
+    /** Whether the owner has yet to answer a number this field committed. */
+    let unanswered = false
     const connect = (): void => {
       connection?.disconnect()
       connection = null
@@ -79,13 +82,19 @@ const TelFieldImplementation = defineComponent({
         setText: (next) => { text.value = next },
         ...(props.policies === undefined ? {} : { policies: props.policies }),
         message: localize,
-        value: canonical.value,
+        ...(controlled ? { value: canonical.value } : { defaultValue: canonical.value }),
         onValueChange: (value) => {
           own.value = value
           emit('update:modelValue', value)
-          if (!controlled) return
+          if (!controlled) {
+            // A form can read the hidden input before the next render writes it.
+            if (hidden.value !== null) hidden.value.value = value ?? ''
+            return
+          }
+          unanswered = true
           // A parent that keeps its value refuses the proposal; the connection then returns to it.
           void nextTick(() => {
+            unanswered = false
             const accepted = props.modelValue ?? null
             if (connection !== null && connection.getValue() !== accepted) connection.syncControlledValues({ value: accepted })
           })
@@ -105,11 +114,9 @@ const TelFieldImplementation = defineComponent({
       labelMode: 'for',
       submissions: [{ element: hidden, capabilities: hiddenValueSubmissionCapabilities }],
       reset: () => { queueMicrotask(restore) },
-      prepareSubmission: () => {
-        // The hidden input is patched on the next render; the form reads it now.
-        if (connection?.prepareSubmission() === false) throw new TypeError('Complete the phone number before submitting.')
-        if (hidden.value !== null && connection !== null) hidden.value.value = connection.getValue() ?? ''
-      },
+      prepareSubmission: () => prepareDraft({
+        prepare: () => connection?.prepareSubmission(), unanswered: () => unanswered, held: () => props.modelValue,
+      }),
     })
     provideFormControlOwner()
     expose({

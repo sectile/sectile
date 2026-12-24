@@ -15,10 +15,13 @@ export type { QuantityFieldPolicies, QuantityValue } from '@sectile/core/quantit
 import type { RevisionSnapshot } from '@sectile/core/revision'
 import { sameTextEditingState, type TextEditingState } from '@sectile/core/text'
 import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime'
+import { permitsInteraction } from '@sectile/core/interaction'
 import { setInteractionAttributes } from './interaction/interaction.attributes.js'
 import { ConnectionListeners } from './internal/connection-listeners.js'
 import { DOMTextElementBinding } from './text/element-binding.js'
 import { cancelDraftOnEscape, settleDraftOnBlur } from './text/draft-settlement.js'
+import { bindDraftSubmission, settleDraft, type DraftSettlement } from './text/draft-submission.js'
+import { DraftValidity, draftDetails, type DraftMessageOptions } from './text/draft-validity.js'
 import { FieldTextSettlement } from './text/controlled-input.js'
 import { toTextEvent, type TextInput } from './text.js'
 import {
@@ -62,7 +65,7 @@ export function createStandardQuantityPolicies(
   })
 }
 
-export interface QuantityFieldOptions {
+export interface QuantityFieldOptions extends DraftMessageOptions {
   readonly input: HTMLInputElement
   readonly unitSelect?: HTMLSelectElement
   /** False when a rendering host owns the select's option nodes. Defaults to true. */
@@ -101,6 +104,8 @@ export interface QuantityFieldConnection {
   getDisplayUnit(): string
   syncControlledValues(values: QuantityFieldControlledValues): Result<RevisionSnapshot<QuantityFieldState>>
   handleEvent(event: QuantityFieldEvent): boolean
+  /** Commits typed text. False keeps a form from sending text the field refused, or a quantity its owner has yet to take. */
+  prepareSubmission(): boolean
   refresh(): void
   disconnect(): void
 }
@@ -157,21 +162,28 @@ class DOMQuantityField implements QuantityFieldConnection {
   readonly #inputControlled: boolean
   readonly #settlement: FieldTextSettlement
   readonly #binding: DOMTextElementBinding
+  readonly #validity: DraftValidity
+  readonly #submission = bindDraftSubmission({ inputs: () => [this.#options.input], settle: () => this.#settle(), committedText: () => this.#committedText() })
   readonly #keydown = (event: KeyboardEvent): void => {
     if (event.defaultPrevented || this.#binding.isComposing || event.isComposing) return
     if (event.key === 'Enter') { event.preventDefault(); this.handleEvent('commit') }
     else if (event.key === 'Escape') {
-      cancelDraftOnEscape(event, !this.#options.disabled && !this.#options.readOnly && this.#hasDraft(), () => this.handleEvent('cancel'))
+      cancelDraftOnEscape(event, this.#editable() && this.#hasDraft(), () => this.handleEvent('cancel'))
     }
   }
   readonly #blur = (): void => {
     if (this.#binding.isComposing || !this.#hasDraft()) return
     settleDraftOnBlur(() => this.handleEvent('commit'), () => this.handleEvent('cancel'))
   }
-  #hasDraft(): boolean {
+  #hasDraft(): boolean { return this.#binding.hasDraft(this.#committedText()) }
+  /** The quantity the field holds, in the unit it shows. */
+  #committedText(): string {
     const { quantity, displayUnit } = this.getSnapshot().state
     const accepted = tryCreateQuantityFieldState(this.#options.policies, quantity, displayUnit)
-    return accepted.ok && this.#binding.hasDraft(accepted.value.inputState.snapshot.text)
+    return accepted.ok ? accepted.value.inputState.snapshot.text : this.getText()
+  }
+  #editable(): boolean {
+    return permitsInteraction({ disabled: this.#options.disabled ?? false, readOnly: this.#options.readOnly ?? false }, 'mutate')
   }
   readonly #unitChange = (): void => {
     const unit = this.#options.unitSelect?.value
@@ -191,6 +203,10 @@ class DOMQuantityField implements QuantityFieldConnection {
     this.#displayUnitControlled = displayUnitControlled
     this.#inputControlled = inputControlled
     this.#settlement = new FieldTextSettlement(options.input)
+    // The bounds are canonical, and a converted one can be rounded, so they are named only beside the canonical unit.
+    this.#validity = new DraftValidity(options.input, options, () => draftDetails(
+      this.getDisplayUnit() === options.policies.canonicalUnit ? options.policies : undefined, value => value,
+    ))
     this.#binding = new DOMTextElementBinding({
       element: options.input,
       getState: () => this.getSnapshot().state.inputState,
@@ -236,13 +252,17 @@ class DOMQuantityField implements QuantityFieldConnection {
         ? values.inputState as TextEditingState
         : this.#settlement.settle(state.inputState, previousCommitted.value.inputState.snapshot.text, nextCommitted.value.inputState.snapshot.text),
     ))
-    if (result.ok) { this.refresh(); this.#options.onUpdate?.() }
+    if (result.ok) {
+      if (this.getText() === this.#committedText()) this.#validity.settle()
+      this.refresh(); this.#options.onUpdate?.()
+    }
     return result
   }
 
   public handleEvent(event: QuantityFieldEvent): boolean {
     const result = this.#runtime.handle(event)
-    this.#options.input.setAttribute('aria-invalid', String(!result.ok && event === 'commit'))
+    // Only a commit reads the typed text; a refused command says nothing about it.
+    if (result.ok || event === 'commit') this.#validity.report(result)
     if (result.ok) {
       for (const command of result.commands) {
         // Another unit shows the same quantity as another text.
@@ -261,6 +281,15 @@ class DOMQuantityField implements QuantityFieldConnection {
     return result.ok
   }
 
+  public prepareSubmission(): boolean { return this.#settle() === 'settled' }
+
+  #settle(): DraftSettlement {
+    if (!this.#editable() || this.#options.input.name === '') return 'settled'
+    if (this.#binding.isComposing) return 'refused'
+    return settleDraft(() => this.getText() === this.#committedText(), () => this.handleEvent('commit'),
+      this.#quantityControlled || this.#displayUnitControlled)
+  }
+
   public refresh(): void {
     const input = this.#options.input
     input.type = 'text'
@@ -268,6 +297,7 @@ class DOMQuantityField implements QuantityFieldConnection {
     setInteractionAttributes(input, this.#options, true, true)
     if (this.#options.label !== undefined) input.setAttribute('aria-label', this.#options.label)
     this.#binding.render()
+    if (this.#editable()) this.#submission(input.form)
     const select = this.#options.unitSelect
     if (select !== undefined) {
       if (this.#options.manageUnitOptions !== false) this.#populateUnits()
@@ -286,6 +316,8 @@ class DOMQuantityField implements QuantityFieldConnection {
   }
 
   public disconnect(): void {
+    this.#submission()
+    this.#validity.settle()
     this.#binding.disconnect()
     this.#listeners.remove()
   }

@@ -1,6 +1,35 @@
 import type { TextEditingState } from '@sectile/core/text'
 import type { DOMTemporalResult } from './temporal.result.js'
 import { tryCreateTimeFieldState, type TimeFieldFormat, type TimeValue } from '@sectile/temporal/time-field'
+import { draftIssue, type DraftMessageOptions, type FormControlMessages } from '../../text/draft-validity.js'
+
+/** The bounds a field checks itself, so that its message can name them. The picker decides everything else. */
+export function pickerFieldBounds<Value>(policies: { readonly min?: Value; readonly max?: Value } | undefined): { readonly policies?: { readonly min?: Value; readonly max?: Value } } {
+  if (policies?.min === undefined && policies?.max === undefined) return {}
+  const { min, max } = policies
+  return { policies: { ...(min === undefined ? {} : { min }), ...(max === undefined ? {} : { max }) } }
+}
+
+/** Carries the reason a picker refused a typed value to the message of the field it was typed into. */
+export class PickerFieldRefusal {
+  /** The message option of the fields. A field knows only that the picker refused its value. */
+  readonly options: DraftMessageOptions
+  #code: string | undefined
+
+  constructor(message: FormControlMessages | undefined) {
+    this.options = message === undefined ? {} : { message: (issue, details) => {
+      const code = this.#code
+      this.#code = undefined
+      return message(code === undefined ? issue : draftIssue(code), details)
+    } }
+  }
+
+  /** What a field gets for a refused value. `reason` is the result the picker had for it. */
+  because(reason: DOMTemporalResult<unknown>): false {
+    this.#code = reason.ok ? undefined : reason.error.code
+    return false
+  }
+}
 
 export function admitPickerTimes<T>(result: DOMTemporalResult<T>, format: TimeFieldFormat | undefined,
   project: (value: T) => readonly TimeValue[],

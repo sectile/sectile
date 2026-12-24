@@ -8,8 +8,9 @@ import { getDateFieldPlaceholder } from './date-field.js'
 import { createDOMTemporalFacadeConnection, type DOMTemporalResult } from './internal/temporal.result.js'
 import { constructRangeField, type RangeFieldAdapter } from './internal/range-field.js'
 import { pastedFieldValue } from './internal/field-binding.js'
+import type { DraftMessageOptions } from '../text/draft-validity.js'
 
-export interface DateRangeFieldOptions {
+export interface DateRangeFieldOptions extends DraftMessageOptions {
   readonly startInput: HTMLInputElement; readonly endInput: HTMLInputElement
   readonly policies?: DateRangeFieldPolicies; readonly value?: DateRange | null; readonly defaultValue?: DateRange | null
   readonly startInputState?: TextEditingState; readonly defaultStartInputState?: TextEditingState; readonly endInputState?: TextEditingState; readonly defaultEndInputState?: TextEditingState

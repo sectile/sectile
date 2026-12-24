@@ -5,8 +5,10 @@ import { unwrap } from '@sectile/core/result'
 import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime'
 import { cancelDraftOnEscape, settleDraftOnBlur } from './text/draft-settlement.js'
+import { bindDraftSubmission, settleDraft, type DraftSettlement } from './text/draft-submission.js'
+import { DraftValidity, type DraftMessageOptions } from './text/draft-validity.js'
 
-export interface ColorPickerOptions extends ColorPickerPolicies {
+export interface ColorPickerOptions extends ColorPickerPolicies, DraftMessageOptions {
   readonly root: HTMLElement
   readonly value?: ColorValue | string
   readonly defaultValue?: ColorValue | string
@@ -76,6 +78,8 @@ export interface ColorPickerConnection {
   getCoordinates(format?: ColorFormat): readonly ColorCoordinateValue[]
   syncControlledValues(values: { readonly value?: ColorValue | string; readonly draft?: string | null; readonly format?: ColorFormat }): Result<RevisionSnapshot<ColorPickerState>>
   handleEvent(event: ColorPickerEvent): boolean
+  /** Commits typed text. False keeps a form from sending text that is no color, or a color its owner has yet to take. */
+  prepareSubmission(): boolean
   setNativeInputAttributes(element: HTMLInputElement): void
   setTextInputAttributes(element: HTMLInputElement): void
   setChannelInputAttributes(element: HTMLInputElement, channel: ColorChannel): void
@@ -136,7 +140,8 @@ class DOMColorPicker implements ColorPickerConnection {
   readonly #controlled: readonly [boolean, boolean, boolean]
   readonly #proposal: { value: ColorPickerState | undefined }
   readonly #native = new Map<HTMLInputElement, readonly [() => void, () => void]>()
-  readonly #text = new Map<HTMLInputElement, readonly [() => void, (event: KeyboardEvent) => void, () => void, () => void, () => void]>()
+  readonly #text = new Map<HTMLInputElement, readonly [() => void, (event: KeyboardEvent) => void, () => void, () => void, () => void, DraftValidity]>()
+  readonly #submission = bindDraftSubmission({ inputs: () => [...this.#text.keys()], settle: () => this.#settle(), committedText: () => this.#committedText() })
   readonly #composingText = new Set<HTMLInputElement>()
   readonly #channels = new Map<HTMLInputElement, readonly [ColorChannel, () => void, () => void]>()
   readonly #coordinates = new Map<HTMLInputElement, readonly [ColorModel, ColorCoordinate, 'number' | 'range', () => void]>()
@@ -157,7 +162,8 @@ class DOMColorPicker implements ColorPickerConnection {
   }
 
   public getSnapshot(): RevisionSnapshot<ColorPickerState> { return this.#runtime.getSnapshot() }
-  public getText(): string { const state = this.getSnapshot().state; return state.draft ?? unwrap(formatColorValue(state.value, state.format)) }
+  public getText(): string { return this.getSnapshot().state.draft ?? this.#committedText() }
+  #committedText(): string { const state = this.getSnapshot().state; return unwrap(formatColorValue(state.value, state.format)) }
   public getCSSColor(): string { return unwrap(formatColorValue(this.getSnapshot().state.value, 'rgb')) }
   public getAreaValue(): ColorAreaValue { const state = this.getSnapshot().state; return unwrap(getColorAreaValue(state.value, state.area)) }
   public getCoordinates(format = this.getSnapshot().state.format): readonly ColorCoordinateValue[] { return unwrap(getColorCoordinates(this.getSnapshot().state.value, format, this.getSnapshot().state.area)) }
@@ -165,10 +171,32 @@ class DOMColorPicker implements ColorPickerConnection {
     if (this.#controlled[0] !== (values.value !== undefined) || this.#controlled[1] !== (values.draft !== undefined) || this.#controlled[2] !== (values.format !== undefined)) return { ok: false, error: { class: 'construction', code: 'controlled-shape-mismatch', message: 'Controlled color picker values must preserve their construction-time shape.' } }
     const state = this.getSnapshot().state
     const result = this.#runtime.replace(reconcileColorPickerState(state, values, this.#policies, this.#proposal.value))
-    if (result.ok) { this.#proposal.value = undefined; this.refresh(); this.#options.onUpdate?.() }
+    if (result.ok) {
+      this.#proposal.value = undefined
+      if (this.getSnapshot().state.draft === null) this.#settleReports()
+      this.refresh(); this.#options.onUpdate?.()
+    }
     return result
   }
-  public handleEvent(event: ColorPickerEvent): boolean { const result = this.#runtime.handle(event); this.refresh(); if (result.ok) this.#options.onUpdate?.(); return result.ok }
+  public handleEvent(event: ColorPickerEvent): boolean {
+    const result = this.#runtime.handle(event)
+    if (result.ok) this.#settleReports()
+    else if (event === 'commit') for (const binding of this.#text.values()) binding[5].report(result)
+    this.refresh()
+    if (result.ok) this.#options.onUpdate?.()
+    return result.ok
+  }
+  #settleReports(): void { for (const binding of this.#text.values()) binding[5].settle() }
+  public prepareSubmission(): boolean { return this.#settle() === 'settled' }
+  #settle(): DraftSettlement {
+    if (this.#options.disabled || this.#options.readOnly) return 'settled'
+    if (this.#composingText.size > 0) return 'refused'
+    const settled = (): boolean => {
+      const { draft, value } = this.getSnapshot().state, proposal = this.#proposal.value
+      return draft === null && (proposal === undefined || sameColor(proposal.value, value))
+    }
+    return settleDraft(settled, () => this.handleEvent('commit'), this.#controlled[0] || this.#controlled[1])
+  }
   public setNativeInputAttributes(element: HTMLInputElement): void {
     this.#removeNative(element)
     const input = (): void => { this.handleEvent({ type: 'set-color', value: element.value }) }
@@ -205,7 +233,7 @@ class DOMColorPicker implements ColorPickerConnection {
     element.addEventListener('blur', blur)
     element.addEventListener('compositionstart', compositionStart)
     element.addEventListener('compositionend', compositionEnd)
-    this.#text.set(element, [input, key, blur, compositionStart, compositionEnd])
+    this.#text.set(element, [input, key, blur, compositionStart, compositionEnd, new DraftValidity(element, this.#options, () => ({}))])
     this.refresh()
   }
   public setChannelInputAttributes(element: HTMLInputElement, channel: ColorChannel): void {
@@ -282,6 +310,7 @@ class DOMColorPicker implements ColorPickerConnection {
       this.#refresh()
       return false
     }
+    this.#settleReports()
     this.#refresh(element)
     this.#options.onUpdate?.()
     return true
@@ -294,6 +323,7 @@ class DOMColorPicker implements ColorPickerConnection {
     if (this.#options.readOnly) this.#options.root.dataset['readonly'] = ''; else delete this.#options.root.dataset['readonly']
     if (this.#native.size !== 0) { const attributes = getColorPickerInputAttributes(state, { ...inputOptions, part: 'native-input' }); for (const element of this.#native.keys()) applyInputAttributes(element, attributes) }
     if (this.#text.size !== 0) { const attributes = getColorPickerInputAttributes(state, { ...inputOptions, part: 'text-input' }); for (const element of this.#text.keys()) applyInputAttributes(element, attributes, element !== preserveText && !this.#composingText.has(element)) }
+    this.#submission(this.#options.disabled || this.#options.readOnly ? null : this.#text.keys().next().value?.form)
     for (const [element, [channel]] of this.#channels) { element.type = 'range'; element.min = '0'; element.max = '255'; element.step = '1'; element.value = String(state.value[channel]); element.disabled = (this.#options.disabled ?? false) || (channel === 'alpha' && this.#policies.allowAlpha === false); this.#projectFallback(element, 'aria-label', `${channel} channel`); this.#projectFallback(element, 'aria-valuetext', String(state.value[channel])) }
     for (const [element, [format, coordinate, kind]] of this.#coordinates) { const entry = unwrap(getColorCoordinates(state.value, format, state.area)).find((item) => item.coordinate === coordinate); if (entry === undefined) continue; element.type = kind; element.min = String(entry.min); element.max = String(entry.max); element.step = String(entry.step); if (kind === 'range' || typeof document === 'undefined' || document.activeElement !== element) element.value = String(entry.value); element.disabled = (this.#options.disabled ?? false) || (coordinate === 'alpha' && this.#policies.allowAlpha === false); element.readOnly = kind === 'number' && (this.#options.readOnly ?? false); element.setAttribute('aria-readonly', String(this.#options.readOnly ?? false)); this.#projectFallback(element, 'aria-label', entry.label); this.#projectFallback(element, 'aria-valuetext', `${entry.value}${entry.unit}`); element.dataset['coordinate'] = coordinate; element.dataset['format'] = format; element.style.setProperty('--sectile-color-coordinate-color', this.getCSSColor()) }
     const area = this.getAreaValue()
@@ -338,7 +368,7 @@ class DOMColorPicker implements ColorPickerConnection {
     element.setAttribute('aria-readonly', String(this.#options.readOnly ?? false))
     this.#projectFallback(element, 'aria-label', label); this.#projectFallback(element, 'aria-valuetext', text)
   }
-  public disconnect(): void { this.#proposal.value = undefined; for (const element of [...this.#native.keys()]) this.#removeNative(element); for (const element of [...this.#text.keys()]) this.#removeText(element); for (const element of [...this.#channels.keys()]) this.#removeChannel(element); for (const element of [...this.#coordinates.keys()]) this.#removeCoordinate(element); for (const element of [...this.#areas.keys()]) this.#removeArea(element); for (const element of [...this.#hues.keys()]) this.#removeHue(element); for (const element of [...this.#alphas.keys()]) this.#removeAlpha(element); this.#areaThumbs.clear(); this.#swatches.clear(); for (const element of this.#fallbackAttributes.keys()) this.#releaseFallback(element) }
+  public disconnect(): void { this.#proposal.value = undefined; this.#submission(); for (const element of [...this.#native.keys()]) this.#removeNative(element); for (const element of [...this.#text.keys()]) this.#removeText(element); for (const element of [...this.#channels.keys()]) this.#removeChannel(element); for (const element of [...this.#coordinates.keys()]) this.#removeCoordinate(element); for (const element of [...this.#areas.keys()]) this.#removeArea(element); for (const element of [...this.#hues.keys()]) this.#removeHue(element); for (const element of [...this.#alphas.keys()]) this.#removeAlpha(element); this.#areaThumbs.clear(); this.#swatches.clear(); for (const element of this.#fallbackAttributes.keys()) this.#releaseFallback(element) }
   #releaseFallback(element: HTMLElement): void {
     for (const attribute of ['role', 'aria-label', 'aria-valuetext', 'aria-description'] as const) this.#releaseFallbackAttribute(element, attribute)
   }
@@ -368,7 +398,7 @@ class DOMColorPicker implements ColorPickerConnection {
     if (owned === undefined) this.#fallbackAttributes.set(element, next)
   }
   #removeNative(element: HTMLInputElement): void { const current = this.#native.get(element); if (current !== undefined) { element.removeEventListener('input', current[0]); element.removeEventListener('focus', current[1]); this.#native.delete(element) } }
-  #removeText(element: HTMLInputElement): void { const current = this.#text.get(element); if (current !== undefined) { element.removeEventListener('input', current[0]); element.removeEventListener('keydown', current[1]); element.removeEventListener('blur', current[2]); element.removeEventListener('compositionstart', current[3]); element.removeEventListener('compositionend', current[4]); this.#composingText.delete(element); this.#text.delete(element) } }
+  #removeText(element: HTMLInputElement): void { const current = this.#text.get(element); if (current !== undefined) { element.removeEventListener('input', current[0]); element.removeEventListener('keydown', current[1]); element.removeEventListener('blur', current[2]); element.removeEventListener('compositionstart', current[3]); element.removeEventListener('compositionend', current[4]); current[5].settle(); this.#composingText.delete(element); this.#text.delete(element) } }
   #removeChannel(element: HTMLInputElement): void { const current = this.#channels.get(element); if (current !== undefined) { element.removeEventListener('input', current[1]); element.removeEventListener('focus', current[2]); this.#channels.delete(element) } }
   #removeCoordinate(element: HTMLInputElement): void { const current = this.#coordinates.get(element); if (current !== undefined) { element.removeEventListener('input', current[3]); this.#coordinates.delete(element) } }
   #removeArea(element: HTMLElement): void {

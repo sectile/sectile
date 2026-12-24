@@ -3,25 +3,28 @@ import type { FormFieldPath } from '@sectile/form/path'
 import type { StandardSchemaV1 } from '@sectile/form/schema'
 import type { StableID } from '@sectile/core'
 import type { FormParticipant, FormValidationIssue, FormValidationResult } from './form.contracts.js'
-import { nativeIssueMessage } from './messages.js'
+import { nativeIssueMessage, type FormControlIssue } from './messages.js'
 import { invalidValidationTarget, readParticipantName } from './participants.js'
 
 const noFieldIDs: readonly StableID[] = Object.freeze([])
 
+/** The issues of the invalid controls, and of the participants that refused to prepare a submission. */
 export function collectNativeIssues<ID extends StableID>(
   participants: ReadonlyMap<ID, FormParticipant<ID>>,
+  refused?: ReadonlyMap<ID, FormControlIssue>,
 ): readonly FormIssue<ID>[] {
   const issues: FormIssue<ID>[] = []
   for (const participant of participants.values()) {
     const control = invalidValidationTarget(participant) as (HTMLElement & {
       readonly validationMessage?: string
     }) | null
-    if (control === null) continue
+    const refusal = refused?.get(participant.id)
+    if (control === null && refusal === undefined) continue
     issues.push(Object.freeze({
       id: `${participant.id}:native`,
       fieldID: participant.id,
-      message: nativeIssueMessage(control, participant.messages)
-        || control.validationMessage?.trim()
+      message: control !== null && (nativeIssueMessage(control, participant.messages) || control.validationMessage?.trim())
+        || refusal !== undefined && participant.messages?.(refusal, {}).trim()
         || `${readParticipantName(participant) ?? participant.id} is invalid.`,
       source: 'native',
     }))

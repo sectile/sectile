@@ -22,9 +22,17 @@ const messages = useMessages('form', formMessages)
 // An Opus control provides its own text. This is the text of a native input and of a control without one.
 const textMessages = useIssueMessages()
 const nativeMessages: NonNullable<FormFieldProps['messages']> = (issue, details) => {
-  if (issue === 'missing') return messages.value.required
-  // The browser words what a native input cannot read or bounds, because only it knows the format it asks for.
-  return issue === 'invalid-format' || issue === 'out-of-range' ? '' : textMessages.value(issue, details)
+  switch (issue) {
+    case 'missing': return messages.value.required
+    case 'incomplete': return messages.value.incomplete
+    case 'unavailable':
+    case 'reversed': return messages.value.unavailable
+    // The browser words what a native input cannot read or bounds, because only it knows the format it asks for.
+    case 'invalid-format':
+    case 'out-of-range':
+    case 'step-mismatch': return ''
+    default: return textMessages.value(issue, details)
+  }
 }
 </script>
 

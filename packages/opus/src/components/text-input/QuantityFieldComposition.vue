@@ -15,7 +15,7 @@ import { definedProps } from '../shared/control.attributes'
 import { controlRecipe, type ControlSize } from '../shared/control.style'
 import { useMessages } from '../shared/opus.messages'
 import UISelect from '../select/UISelect.vue'
-import { provideNativeTextMessages } from './text-field.composition'
+import { provideNumberIssues } from './text-field.composition'
 import { textInputMessages } from './text-input.messages'
 
 defineOptions({ inheritAttrs: false })
@@ -83,7 +83,7 @@ const unitOptions = computed(() => [...new Set([...(props.displayUnits ?? []), r
     : []
 }))
 
-provideNativeTextMessages()
+provideNumberIssues()
 const clear = useFieldClear()
 if (usesDefaultContent.value) {
   provideFormControlReset(() => {

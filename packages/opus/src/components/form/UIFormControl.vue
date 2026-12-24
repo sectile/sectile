@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { FormControlPreparation } from '@sectile/vue/form'
 import { Primitive } from '@sectile/vue/primitive'
 import { computed, shallowRef } from 'vue'
 import { definedProps } from '../shared/control.attributes'
@@ -10,7 +11,7 @@ const props = withDefaults(defineProps<{
   required?: boolean | undefined
   getValue?: () => unknown
   reset?: () => void
-  prepareSubmission?: () => void
+  prepareSubmission?: FormControlPreparation
 }>(), { disabled: undefined, readonly: undefined, required: undefined })
 defineSlots<{ default(flags: FormControlFlags): unknown }>()
 
