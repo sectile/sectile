@@ -142,7 +142,7 @@
   }
 
   /* Every row of a list has one height, so the list is as long as its number of rows and titles. A week has the height
-     its cell ratio gives, a year of months fills the calendar, and of the years six rows are in view. */
+     its cell ratio gives. In the height of six weeks a year of months or six rows of years are in view. */
   .opus-calendar-list {
     --opus-calendar-list-columns: 7;
     --opus-calendar-list-column-gap: var(--opus-calendar-day-column-gap);
@@ -157,14 +157,14 @@
     &:is([data-cells="month"], [data-cells="year"]) {
       --opus-calendar-list-columns: 3;
       --opus-calendar-list-column-gap: var(--opus-calendar-grid-gap);
-      --sectile-calendar-row-size: calc((var(--opus-calendar-period-body) - var(--sectile-calendar-title-size)) / 4);
+      --sectile-calendar-row-size: calc((var(--opus-calendar-period-page) - var(--sectile-calendar-title-size)) / 4);
 
       block-size: var(--opus-calendar-period-body);
     }
 
     &[data-cells="year"] {
       --opus-calendar-list-columns: 4;
-      --sectile-calendar-row-size: calc(var(--opus-calendar-period-body) / 6);
+      --sectile-calendar-row-size: calc(var(--opus-calendar-period-page) / 6);
     }
 
     > * > [role="rowgroup"] { contain: layout style; }

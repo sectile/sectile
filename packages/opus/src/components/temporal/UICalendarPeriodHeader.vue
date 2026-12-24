@@ -175,7 +175,9 @@ function keepYearsOpen({ reason, event, cancel }: Parameters<YearPickerOpenChang
   .opus-calendar-period[data-year-first] > .opus-calendar-period-header,
   .opus-calendar-period[data-year-first] > :slotted([data-part="grid"]) {
     --opus-calendar-day-size: calc((100cqi - 6 * var(--opus-calendar-day-column-gap)) / 7 / var(--opus-calendar-cell-ratio, 1));
-    --opus-calendar-period-body: calc(var(--opus-calendar-weekday-height) + 6 * var(--opus-calendar-day-size) + 6 * var(--opus-calendar-grid-gap));
+    /* Six weeks, which every view of a paged calendar fills and the rows of a list are measured by. */
+    --opus-calendar-period-page: calc(var(--opus-calendar-weekday-height) + 6 * var(--opus-calendar-day-size) + 6 * var(--opus-calendar-grid-gap));
+    --opus-calendar-period-body: var(--opus-calendar-list-body, var(--opus-calendar-period-page));
   }
 }
 

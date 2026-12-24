@@ -20,13 +20,15 @@ const calendarRecipe = defineRecipe({
       pickerRangeTime: { surface: { class: 'opus-temporal-picker__with-time', 'data-time-layout': 'range' } },
     },
     view: attributeVariants('grid', ['data-view'], ['week', 'month', 'year']),
+    // Only a sheet reads this, to give the list the height that is left.
+    paging: attributeVariants('surface', ['data-paging'], ['scroll']),
   },
   defaults: { interaction: 'editable', layout: 'date' },
 })
 
 type CalendarVariants = Parameters<typeof calendarRecipe>[0]
 
-export function calendarStyles(state: { disabled: boolean; readonly: boolean }, variants: Pick<NonNullable<CalendarVariants>, 'layout' | 'view'> = {}) {
+export function calendarStyles(state: { disabled: boolean; readonly: boolean }, variants: Pick<NonNullable<CalendarVariants>, 'layout' | 'view' | 'paging'> = {}) {
   return calendarRecipe({ ...variants, interaction: state.disabled ? 'disabled' : state.readonly ? 'readonly' : 'editable' })
 }
 

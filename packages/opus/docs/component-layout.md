@@ -156,6 +156,12 @@ is cut off; give the days more room with `--opus-calendar-cell-ratio`. The names
 weekdays stay, the title follows the month at the top, and there are no page buttons. The
 list renders the months in view, one on each side and the month of the highlighted day.
 The years and months behind the title scroll in the same way, without page buttons.
+A date field takes `paging` for the calendar it opens. In a popover the list is as high as a
+page. In a sheet it takes the height the sheet has left, so the sheet keeps one height in
+every view and nothing else scrolls; a sheet without room for a few weeks and the columns of
+time scrolls as a whole. A field opens at the selected day and draws no month while it is closed.
+With a list, <kbd>Escape</kbd> goes back from the years to the months, from the months to
+the days, and then closes the field.
 
 Printing takes the light palette whatever the page shows, lets scroll areas,
 dashboard panels and tables print all their content, and leaves out toasts, tooltips and overlay feedback. A

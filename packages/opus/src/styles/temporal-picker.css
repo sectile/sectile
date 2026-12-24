@@ -231,6 +231,28 @@
   align-self: start;
 }
 
+/* A list of months takes the height a sheet leaves it, so the sheet is as high as it may be, keeps that height in every
+   view, and only the list scrolls. A sheet too low for a few weeks scrolls as a whole. */
+[data-placement="edge"][data-paging="scroll"] {
+  block-size: 100dvh;
+
+  > .opus-overlay-part-frame {
+    display: grid;
+    grid-template-rows: minmax(15rem, 1fr);
+    block-size: 100%;
+
+    > .opus-temporal-picker__calendar {
+      container-type: size;
+      align-self: stretch;
+    }
+
+    .opus-calendar-period { min-block-size: 0; }
+
+    /* The header of the calendar has the height of one cell. */
+    .opus-calendar-period > * { --opus-calendar-list-body: calc(100cqb - var(--opus-calendar-cell-height) - var(--opus-calendar-period-gap)); }
+  }
+}
+
 .opus-temporal-picker__time {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);

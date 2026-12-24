@@ -23,8 +23,8 @@ async function openByKey(page) {
 function openPicker(page) { return page.locator('#subject button[aria-haspopup]').first().click() }
 
 /**
- * The recorded look of every family, then every overlay that takes `sheet` on both sides of the narrow width. Both use one
- * server, because two would rewrite each other's prepared dependencies.
+ * The recorded look of every family, every overlay that takes `sheet` on both sides of the narrow width, and the date
+ * fields that scroll. All use one server, because two would rewrite each other's prepared dependencies.
  */
 export function verifyOpusOverlays(browser, aliases, update) {
   return withFixture(aliases, async (url) => {
@@ -35,7 +35,7 @@ export function verifyOpusOverlays(browser, aliases, update) {
     await page.waitForLoadState('networkidle')
     const families = await page.evaluate(() => window.opusSheetFamilies)
     await page.close()
-    return Promise.all([verifyStyles(browser, url, update), verifySheets(browser, url, families)])
+    return Promise.all([verifyStyles(browser, url, update), verifySheets(browser, url, families), verifyCalendarLists(browser, url)])
   })
 }
 
@@ -99,6 +99,11 @@ async function verifySheets(browser, url, families) {
     ['moved dialog', page => sheetMovedDialog(page, url)], ['close option', page => sheetCloseOption(page, url)],
     ['in place', page => sheetInPlace(page, url)], ['in a dialog', page => sheetInDialog(page, url)], ['submenu', page => sheetSubmenu(page, url)],
   ]
+  await runScenarios(browser, 'sheet', scenarios)
+  return { id: 'opus-overlay-sheets', families: families.length, scenarios: scenarios.length }
+}
+
+async function runScenarios(browser, kind, scenarios) {
   const pending = [...scenarios], failures = []
   // A few pages at once: every scenario mostly waits for motion.
   await Promise.all(Array.from({ length: 6 }, async () => {
@@ -112,12 +117,23 @@ async function verifySheets(browser, url, families) {
         await run(page)
         assert.deepEqual(errors, [])
       } catch (error) {
-        failures.push(`sheet ${name}: ${error.message}`)
+        failures.push(`${kind} ${name}: ${error.message}`)
       } finally { await context.close() }
     }
   }))
   assert.equal(failures.length, 0, failures.join('\n\n'))
-  return { id: 'opus-overlay-sheets', families: families.length, scenarios: scenarios.length }
+}
+
+/** Date fields whose calendar is a list of months: in a sheet, in a popover and beside a time. */
+async function verifyCalendarLists(browser, url) {
+  const scenarios = [
+    ...calendars.flatMap(family => [390, 1000].map(width => [`${family} opening at ${width}px`, page => listOpening(page, url, family, width)])),
+    ...calendars.map(family => [`${family} in a sheet`, page => listInSheet(page, url, family)]),
+    ['columns of two times at 360px', page => listTimes(page, url)],
+    ['fast scrolling', page => listFling(page, url)], ['a range across months', page => listRange(page, url)], ['another shape', page => listResize(page, url)],
+  ]
+  await runScenarios(browser, 'calendar list', scenarios)
+  return { id: 'opus-calendar-lists', scenarios: scenarios.length }
 }
 
 const sheetSurface = page => page.locator('[data-scope][data-part="content"][data-state="open"]').last()
@@ -141,6 +157,189 @@ const waitPlacement = (page, name) => page.waitForFunction(expected =>
 // A calendar's sheet draws no handle and no close control: a press outside closes it, and the control is there for assistive technology only.
 const calendar = family => family.startsWith('date')
 const base = family => family.startsWith('dialog') ? 'free' : 'anchored'
+
+const calendars = ['date', 'date-range', 'date-time', 'date-time-range']
+// The sixth week of its month, which a list with a title cannot show together with the first.
+const lastDay = { year: 2026, month: 8, day: 31 }
+const openList = (page, url, family, props = {}) => {
+  const time = { hour: 9, minute: 30, second: 0, millisecond: 0 }
+  const end = { year: 2026, month: 10, day: 2 }
+  const defaultValue = {
+    'date': lastDay, 'date-range': { start: lastDay, end }, 'date-time': { date: lastDay, time }, 'date-time-range': { start: { date: lastDay, time }, end: { date: end, time } },
+  }[family]
+  return openSheet(page, url, family, { props: JSON.stringify({ paging: 'scroll', defaultValue, ...props }) })
+}
+/** Reads the shown list: its month at the top, whether months cover it, how many are drawn, and the focused day. */
+const readList = page => page.evaluate(() => {
+  const list = document.querySelector('[data-part="month-list"]'), view = list.getBoundingClientRect(), cell = document.activeElement.getBoundingClientRect()
+  const months = [...list.querySelectorAll('[data-part="month"]')].map(month => ({ name: month.getAttribute('aria-label'), box: month.getBoundingClientRect() }))
+    .filter(({ box }) => box.bottom > view.top + 1 && box.top < view.bottom - 1).sort((first, second) => first.box.top - second.box.top)
+  return {
+    top: months[0]?.name, position: list.scrollTop, drawn: list.querySelectorAll('[data-part="month"]').length, seen: months.length,
+    covered: months.length > 0 && months[0].box.top <= view.top + 1 && months.at(-1).box.bottom >= view.bottom - 1
+      && months.every(({ box }, index) => index === 0 || Math.abs(box.top - months[index - 1].box.bottom) < 1),
+    focus: document.activeElement.getAttribute('aria-label'), focusSeen: list.contains(document.activeElement) && cell.top >= view.top - 1 && cell.bottom <= view.bottom + 1,
+  }
+})
+
+/** The first frame that shows the list has the month and the day in place, also while the popup still grows. */
+async function listOpening(page, url, family, width) {
+  await page.addInitScript(() => {
+    window.listFrames = []
+    const sample = () => {
+      const list = document.querySelector('[data-part="month-list"]'), view = list?.getBoundingClientRect()
+      if (view?.height > 0) window.listFrames.push([...list.querySelectorAll('[data-part="month"]')].find(month => month.getBoundingClientRect().bottom > view.top + 1)?.getAttribute('aria-label') ?? 'none')
+      requestAnimationFrame(sample)
+    }
+    requestAnimationFrame(sample)
+  })
+  await resizeTo(page, width)
+  await openList(page, url, family)
+  await settle(page)
+  assert.deepEqual(await page.evaluate(() => [...new Set(window.listFrames)]), ['August 2026'])
+  const opened = await readList(page)
+  assert.deepEqual([opened.focusSeen, opened.covered], [true, true], JSON.stringify(opened))
+  assert.match(opened.focus, /August 31, 2026/)
+  // Another opening starts at the value again.
+  await page.locator('[data-part="month-list"]').evaluate(list => { list.scrollTop += 3000 })
+  await settle(page)
+  assert.notEqual((await readList(page)).top, 'August 2026')
+  await page.keyboard.press('Escape')
+  await settle(page)
+  await openAgain(page, family)
+  await settle(page)
+  const again = await readList(page)
+  assert.deepEqual([again.top, again.focus, again.focusSeen], [opened.top, opened.focus, true])
+}
+
+/** The list takes the height the sheet leaves it in every view, and nothing but the list scrolls. */
+async function listInSheet(page, url, family) {
+  // Two times with a day period need a little more width to stand beside each other.
+  const width = family === 'date-time-range' ? 390 : 360
+  await resizeTo(page, width)
+  await openList(page, url, family)
+  await settle(page)
+  await page.evaluate(() => { document.body.style.minBlockSize = '3000px' })
+  // The choice of a year or month has a content part of its own inside the sheet.
+  const shape = () => page.locator('[data-part="content"][data-placement="edge"]').evaluate((element) => {
+    const frame = element.querySelector('.opus-overlay-part-frame'), list = [...element.querySelectorAll('.opus-calendar-list')].find(node => node.checkVisibility())
+    return { height: element.getBoundingClientRect().height, inner: frame.scrollHeight - frame.clientHeight, rest: frame.scrollTop + window.scrollY, list: list.clientHeight }
+  })
+  const days = await shape()
+  assert.equal(days.height, Math.min(608, HEIGHT * 0.85))
+  assert.equal(days.inner, 0, 'the sheet itself has nothing to scroll')
+  const times = await sheetSurface(page).locator('[role="listbox"]:visible').evaluateAll(lists => lists.map((list) => { const { left, right, top, bottom } = list.getBoundingClientRect(); return [left, right, top, bottom] }))
+  assert.equal(times.length > 0, family.startsWith('date-time'))
+  assert.ok(times.every(([left, right, top, bottom]) => left >= 0 && right <= width && top >= 0 && bottom <= HEIGHT && bottom - top > 100), `columns of time in reach: ${JSON.stringify(times)}`)
+  const box = await page.locator('[data-part="month-list"]').boundingBox()
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  for (const distance of [900, -5000]) {
+    const before = (await readList(page)).position
+    await page.mouse.wheel(0, distance)
+    await settle(page)
+    assert.notEqual((await readList(page)).position, before)
+    assert.equal((await shape()).rest, 0, 'the sheet and the page stay')
+  }
+  const choose = page.locator('[data-part="year-view-trigger"]:visible')
+  await choose.click()
+  for (const cells of ['year', 'month']) {
+    await settle(page)
+    const { height, inner } = await shape()
+    assert.deepEqual([height, inner], [days.height, 0], `the choice of a ${cells}`)
+    await page.locator(`.opus-calendar-list[data-cells="${cells}"] [data-part="cell"][tabindex="0"]`).click()
+  }
+  await settle(page)
+  const back = await readList(page)
+  assert.deepEqual([back.focusSeen, (await shape()).list], [true, days.list], JSON.stringify(back))
+  // Escape leaves the years, the months and then the sheet.
+  await choose.click()
+  for (const [left, right] of [['year', 'month'], ['month', 'day']]) {
+    await settle(page)
+    await page.keyboard.press('Escape')
+    await settle(page)
+    const seen = await page.locator('.opus-calendar-list:visible').evaluateAll(lists => lists.map(list => list.dataset.cells ?? 'day'))
+    assert.deepEqual(seen, [right], `Escape in the choice of a ${left}`)
+  }
+  await page.keyboard.press('Escape')
+  await settle(page)
+  assert.equal(await page.locator('[data-part="content"][data-state="open"]').count(), 0)
+}
+
+/** Where the columns of two times do not fit, the sheet scrolls to them. */
+async function listTimes(page, url) {
+  await resizeTo(page, 360)
+  await openList(page, url, 'date-time-range')
+  await settle(page)
+  const columns = sheetSurface(page).locator('[role="listbox"]')
+  assert.equal(await columns.count(), 6)
+  for (const column of await columns.all()) {
+    await column.evaluate(element => element.parentElement.scrollIntoView({ block: 'nearest' }))
+    const { x, y, width, height } = await column.boundingBox()
+    assert.ok(x >= 0 && x + width <= 360 && y >= 0 && y + height <= HEIGHT && height > 100, JSON.stringify({ x, y, width, height }))
+  }
+}
+
+async function listFling(page, url) {
+  await openList(page, url, 'date')
+  await settle(page)
+  const frames = await page.evaluate(async () => {
+    const list = document.querySelector('[data-part="month-list"]'), frame = () => new Promise(requestAnimationFrame), result = []
+    // A fling at five screens a tenth of a second, then a jump of the scrollbar.
+    for (const distance of [...Array.from({ length: 40 }, () => 280), ...Array.from({ length: 20 }, () => -900), 90_000]) {
+      const target = list.scrollTop + distance
+      list.scrollTop = target
+      await frame()
+      await frame()
+      const view = list.getBoundingClientRect(), months = [...list.querySelectorAll('[data-part="month"]')].map(month => month.getBoundingClientRect())
+      const seen = months.filter(box => box.bottom > view.top + 1 && box.top < view.bottom - 1).sort((first, second) => first.top - second.top)
+      result.push({
+        covered: seen.length > 0 && seen[0].top <= view.top + 1 && seen.at(-1).bottom >= view.bottom - 1 && seen.every((box, index) => index === 0 || Math.abs(box.top - seen[index - 1].bottom) < 1),
+        // One more on each side and the one of the highlighted day.
+        extra: months.length - seen.length, moved: Math.abs(list.scrollTop - target) > 1,
+      })
+    }
+    return result
+  })
+  assert.deepEqual([frames.filter(({ covered }) => !covered).length, Math.max(...frames.map(({ extra }) => extra)), frames.filter(({ moved }) => moved).length], [0, 3, 0])
+}
+
+async function listRange(page, url) {
+  await openList(page, url, 'date-range', { name: 'stay', form: 'booking', defaultValue: null, defaultHighlightedValue: lastDay })
+  await settle(page)
+  await page.evaluate(() => { document.body.insertAdjacentHTML('beforeend', '<form id="booking"></form>') })
+  const list = page.locator('[data-part="month-list"]')
+  // Only part of the day is in view, and a press still scrolls nothing.
+  const press = async (name) => {
+    const day = list.locator(`[data-part="cell"][aria-label*="${name}"]`)
+    await day.evaluate((element) => { const port = element.closest('[data-part="month-list"]'); port.scrollTop += element.getBoundingClientRect().top - port.getBoundingClientRect().top + element.clientHeight * 0.4 })
+    await page.waitForTimeout(100)
+    const before = (await readList(page)).position, box = await day.boundingBox()
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.8)
+    await settle(page)
+    assert.ok(Math.abs((await readList(page)).position - before) < 1, `pressing ${name} scrolled the list`)
+  }
+  await press('August 31, 2026')
+  await list.evaluate((element) => { element.scrollTop += 500 })
+  await page.waitForTimeout(100)
+  await press('October 6, 2026')
+  assert.deepEqual(await page.evaluate(() => Object.fromEntries(new FormData(document.getElementById('booking')))), { 'stay.start': '08/31/2026', 'stay.end': '10/06/2026' })
+}
+
+/** A sheet that becomes a popover and back keeps the month being read. */
+async function listResize(page, url) {
+  await openList(page, url, 'date')
+  await settle(page)
+  await page.locator('[data-part="month-list"]').evaluate(list => { list.scrollTop += 2000 })
+  await settle(page)
+  const { top } = await readList(page)
+  for (const [width, expected] of [[900, 'anchored'], [390, 'edge']]) {
+    await resizeTo(page, width)
+    await waitPlacement(page, expected)
+    await settle(page)
+    const { top: shown, covered } = await readList(page)
+    assert.deepEqual([shown, covered], [top, true], `at ${width}px`)
+  }
+}
 
 async function sheetShape(page, url, family) {
   // The placement of every frame since the surface appeared: a sheet never starts as something else.

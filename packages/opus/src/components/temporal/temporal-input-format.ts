@@ -112,10 +112,12 @@ type DateTimeRoot = typeof DateTimePickerRoot | typeof DateTimeRangePickerRoot
 const SplitDateFormatProvider = /* @__PURE__ */ defineComponent({
   setup(_, { slots }) {
     const formatter = useTemporalEditingFormatter()
-    return () => {
+    // Another object asks the picker for a new connection, so it stays the same while the format does.
+    const editingFormats = computed(() => {
       const date = formatter.dateFieldFormat()
-      return h(TemporalProvider, { editingFormats: date === undefined ? {} : { date } }, slots)
-    }
+      return date === undefined ? {} : { date }
+    })
+    return () => h(TemporalProvider, { editingFormats: editingFormats.value }, slots)
   },
 })
 

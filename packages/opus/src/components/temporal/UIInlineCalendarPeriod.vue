@@ -40,7 +40,9 @@ const slots = defineSlots<{
 const display = useTemporalDisplay()
 const messages = useMessages('temporal', temporalMessages)
 const period = useTemplateRef<HTMLElement>('period')
+const title = useTemplateRef<HTMLButtonElement>('title')
 const periodOpen = ref(false)
+const yearsOpen = ref(false)
 const monthHighlight = ref(highlighted)
 const yearList = useTemplateRef<MonthPickerYearListExpose>('yearList')
 // The year a list of months has scrolled to; a page shows the year of its highlight.
@@ -56,15 +58,30 @@ provideFormBoundary()
 function openPeriod() {
   monthHighlight.value = highlighted
   scrolledYear.value = undefined
+  yearsOpen.value = false
   periodOpen.value = true
 }
 
-/** Highlights a month of a year and shows that year from its start, also when the highlight is there already. */
+/** Highlights a month of a year and shows that year, also when the highlight is there already. */
 function chooseYear(year: number, month: number) {
   if (year === min?.year) month = Math.max(month, min.month)
   if (year === max?.year) month = Math.min(month, max.month)
   monthHighlight.value = { year, month, day: 1 }
-  yearList.value?.showYear({ year })
+  yearList.value?.showYear({ year, month })
+}
+
+function toggleYears(open: boolean, { year, month }: { year: number; month: number }) {
+  yearsOpen.value = open
+  if (open) chooseYear(scrolledYear.value ?? year, month)
+}
+
+/** Escape leaves the months for the days before it closes what holds the calendar. An open list of years takes it first. */
+async function leaveMonths(event: KeyboardEvent) {
+  if (!periodOpen.value || yearsOpen.value || event.defaultPrevented) return
+  event.preventDefault()
+  periodOpen.value = false
+  await nextTick()
+  title.value?.focus({ preventScroll: true })
 }
 
 const monthHandlers = defineComponentHandlers(MonthPickerRoot, {
@@ -79,7 +96,7 @@ const monthHandlers = defineComponentHandlers(MonthPickerRoot, {
 </script>
 
 <template>
-  <div ref="period">
+  <div ref="period" @keydown.esc="leaveMonths">
     <MonthPickerRoot
       v-if="periodOpen"
       inline
@@ -99,7 +116,7 @@ const monthHandlers = defineComponentHandlers(MonthPickerRoot, {
         :min="min"
         :max="max"
         @select-year="year => chooseYear(year, state.view.month)"
-        @update:year-open="open => { if (open) chooseYear(scrolledYear ?? state.view.year, state.view.month) }"
+        @update:year-open="open => toggleYears(open, state.view)"
       >
         <template v-if="!scroll" #previous>
           <UICalendarNavigationButton :direction="-1" :target="calendarNavigationTarget(state, 'month', -1, monthPolicies)"
@@ -133,6 +150,7 @@ const monthHandlers = defineComponentHandlers(MonthPickerRoot, {
     <UICalendarPeriodHeader v-show="!periodOpen" :view="highlighted" :week="week" :year-first="scroll" :joined="joined">
       <template #previous><slot name="previous" /></template>
       <button
+        ref="title"
         type="button"
         :data-scope="scope"
         data-part="year-view-trigger"

@@ -74,6 +74,12 @@ results exceed the budget of their older recording and take the measured values:
 97,785 → 103,759 bytes gzip under esbuild and 95,372 → 101,216 under Vite. Most
 of that growth is from the earlier work named above. No dependency is added.
 
+The date fields then took `paging` as well. A list finds the row of a date, so a
+low list keeps the selected day in view, and Opus gives the list the height a
+sheet leaves. `DateField` grows by 234 bytes, from 103,759 to 103,993 gzip under
+esbuild, and Temporal to 153,362 JavaScript and 75,732 declaration bytes. Both
+stay within the budgets and ceilings above, which do not move.
+
 ## December 2026 carousel swipe
 
 Core's package JavaScript ceiling moves from 473,000 to 474,000 bytes. The

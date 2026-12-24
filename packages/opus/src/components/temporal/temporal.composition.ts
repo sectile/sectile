@@ -94,6 +94,14 @@ export type CalendarPickerOptions = {
 /** How a day calendar moves between months: one at a time with buttons, or through a list that scrolls. */
 export type CalendarPaging = 'page' | 'scroll'
 
+export interface CalendarPagingOption {
+  /**
+   * How the calendar moves between months. `page` shows one month with previous and next buttons; `scroll` shows the
+   * months in a list that scrolls, for a phone and for ranges that cross months. Only days can scroll.
+   */
+  paging?: CalendarPaging | undefined
+}
+
 export type TimeChoiceMode = boolean | 'hour'
 
 export type ComposedCalendarComponent<Root, Extra> = Root extends abstract new (...args: never[]) => infer Instance
@@ -491,7 +499,9 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
             : null)
         }
         const popup = () => h(PickerPopup, {
-          ...calendarStyles(state, { layout: hasTimePanes ? range ? 'pickerRangeTime' : 'pickerTime' : 'date' }).surface,
+          ...calendarStyles(state, {
+            layout: hasTimePanes ? range ? 'pickerRangeTime' : 'pickerTime' : 'date', paging: scrollsMonths(state) ? 'scroll' : undefined,
+          }).surface,
           'aria-label': groupLabel,
         }, () => [range ? renderTime('start') : undefined, calendar(state, labels), renderTime(range ? 'end' : undefined), footer(state)])
         return [

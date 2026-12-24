@@ -28,7 +28,7 @@ Object.assign(globalThis, {
   MutationObserver: window.MutationObserver, ResizeObserver: SizeObserver,
 })
 const { createApp, h, nextTick, shallowRef } = await import('vue')
-const { Calendar, RangeCalendar } = await import('@sectile/opus')
+const { Calendar, DateField, DateRangeField, DateTimeField, DateTimeRangeField, RangeCalendar } = await import('@sectile/opus')
 
 const settle = () => new Promise(resolve => setTimeout(resolve, 50))
 const date = (year, month, day) => ({ year, month, day })
@@ -187,4 +187,94 @@ test('focus follows a key to another year of months, on a page and in a list', a
       assert.equal(document.activeElement.getAttribute('aria-label'), name, JSON.stringify(props))
     }
   }
+})
+
+async function openField(t, component, props) {
+  const drawn = all(document, '[data-part="month"]').length
+  const field = await mount(t, component, { picker: true, ...props })
+  assert.equal(all(document, '[data-part="month"]').length, drawn, 'a closed field draws no month')
+  field.container.querySelector('button[aria-haspopup]').click()
+  await settle()
+  return { ...field, popup: all(document, '[data-part="content"][data-state="open"]').at(-1) }
+}
+
+test('a field opens its list at the selected day', async t => {
+  const time = { hour: 9, minute: 30, second: 0, millisecond: 0 }
+  for (const [component, defaultValue] of [[DateField, date(2028, 2, 29)], [DateRangeField, { start: date(2028, 2, 29), end: date(2028, 4, 2) }], [DateTimeField, { date: date(2028, 2, 29), time }]]) {
+    const { popup } = await openField(t, component, { defaultValue, defaultHighlightedValue: undefined })
+    assert.equal(popup.dataset.paging, 'scroll')
+    assert.equal(title(popup), 'February 2028')
+    assert.match(document.activeElement.getAttribute('aria-label'), /February 29, 2028/)
+  }
+})
+
+test('a date-time field keeps its connection while its highlight moves', async t => {
+  let connected = 0
+  const listen = window.EventTarget.prototype.addEventListener
+  window.EventTarget.prototype.addEventListener = function (type, ...rest) {
+    if (type === 'keydown' && this.dataset?.part === 'grid') connected++
+    return listen.call(this, type, ...rest)
+  }
+  t.after(() => { window.EventTarget.prototype.addEventListener = listen })
+  for (const paging of ['page', 'scroll']) {
+    await openField(t, DateTimeField, { paging })
+    connected = 0
+    for (const day of [17, 18]) {
+      document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }))
+      await settle()
+      assert.match(document.activeElement.getAttribute('aria-label'), new RegExp(`December ${day}`))
+    }
+    assert.equal(connected, 0, paging)
+  }
+})
+
+test('a month chosen in a date-time field takes focus to its first day', async t => {
+  const { popup } = await openField(t, DateTimeField)
+  const press = async (selector, text) => { all(popup, selector).find(cell => cell.textContent.trim().startsWith(text)).click(); await settle() }
+  await press('[data-part="year-view-trigger"]', 'December')
+  await press('.opus-calendar-list[data-cells="year"] [data-part="cell"]', '2027')
+  await press('.opus-calendar-list[data-cells="month"] [aria-label="March 2027"]', 'Mar')
+  assert.match(document.activeElement.getAttribute('aria-label'), /March 1, 2027/)
+  assert.equal(title(popup), 'March 2027')
+})
+
+test('Escape leaves the years, then the months, then the calendar', async t => {
+  const press = async () => {
+    const event = new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    document.activeElement.dispatchEvent(event)
+    await settle()
+    return event.defaultPrevented
+  }
+  const focused = () => document.activeElement.getAttribute('aria-label')
+  const field = await openField(t, DateField), { popup } = field
+  popup.querySelector('[data-part="year-view-trigger"]').click()
+  await settle()
+  assert.equal(focused(), '2026')
+  await press()
+  assert.equal(focused(), 'December 2026')
+  await press()
+  assert.ok(document.activeElement === popup.querySelector('[data-part="year-view-trigger"]'), focused())
+  assert.equal(popup.dataset.state, 'open')
+  await press()
+  assert.equal(popup.dataset.state, 'closed')
+  assert.ok(document.activeElement === field.container.querySelector('button[aria-haspopup]'), focused())
+  // A calendar on the page has nothing left to close, so Escape goes on to what holds it.
+  const { container } = await mount(t, Calendar)
+  container.querySelector('[data-part="year-view-trigger"]').click()
+  await settle()
+  assert.deepEqual([await press(), await press(), await press()], [true, true, false])
+})
+
+test('date-time fields commit days of two months from their list', async t => {
+  const time = { hour: 9, minute: 30, second: 0, millisecond: 0 }
+  const single = shallowRef({ date: date(2026, 12, 16), time }), range = shallowRef(null)
+  const bind = value => ({ modelValue: value.value, 'onUpdate:modelValue': next => { value.value = next } })
+  const press = async (popup, text) => { labelled(popup, text).click(); await settle() }
+  const field = await openField(t, DateTimeField, bind(single))
+  await press(field.popup, 'January 5, 2027')
+  assert.deepEqual(single.value, { date: date(2027, 1, 5), time })
+  const stay = await openField(t, DateTimeRangeField, bind(range))
+  await press(stay.popup, 'December 30, 2026')
+  await press(stay.popup, 'January 2, 2027')
+  assert.deepEqual([range.value?.start.date, range.value?.end.date], [date(2026, 12, 30), date(2027, 1, 2)])
 })

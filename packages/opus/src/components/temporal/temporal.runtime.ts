@@ -52,7 +52,7 @@ import { provideTemporalEditingFormat, useTemporalEditingFormat, withTemporalEdi
 import { withTemporalPickerAnchor, withTimePickerTrigger } from './temporal.parts'
 import { temporalFrameStyle } from './temporal-field.style'
 import {
-  calendarSheetParts, withCalendarDefaults, type CalendarFormComponent, type CalendarPaging, type CalendarPickerOptions, type CalendarTimeModels,
+  calendarSheetParts, withCalendarDefaults, type CalendarFormComponent, type CalendarPagingOption, type CalendarPickerOptions, type CalendarTimeModels,
   type ComposedCalendarComponent, type RangeCalendarTimeModels, type TimeChoiceMode,
 } from './temporal.composition'
 import {
@@ -131,9 +131,10 @@ const UIYearRangePickerStartInput = /* @__PURE__ */ withTemporalInputAppearance(
 const UIYearRangePickerEndInput = /* @__PURE__ */ withTemporalInputAppearance(YearRangePickerEndInput, 'YYYY')
 
 export const UIDatePickerAnchor: typeof DatePickerAnchor = /* @__PURE__ */ withTemporalPickerAnchor(DatePickerAnchor)
-type DateFieldOptions = CalendarPickerOptions & { granularity?: DateFieldGranularity }
-type DateRangeFieldOptions = CalendarPickerOptions & {
-  granularity?: DateFieldGranularity; inputLayout?: 'summary'; startLabel?: string; endLabel?: string
+type DateFieldGranularityProps = { granularity?: DateFieldGranularity | undefined }
+type DateFieldOptions = CalendarPickerOptions & DateFieldGranularityProps
+type DateRangeFieldOptions = CalendarPickerOptions & DateFieldGranularityProps & {
+  inputLayout?: 'summary'; startLabel?: string; endLabel?: string
 }
 const DayField: CalendarFormComponent<typeof DatePickerRoot, DateFieldOptions> = /* @__PURE__ */ withCalendarDefaults(/* @__PURE__ */ withTemporalEditingFormat(DatePickerRoot), {
   anchor: UIDatePickerAnchor, inputs: [UIDatePickerInput],
@@ -146,7 +147,7 @@ const DayRangeField: CalendarFormComponent<typeof DateRangePickerRoot, DateRange
 })
 const UIDateTimePickerAnchor: typeof DateTimePickerAnchor = /* @__PURE__ */ withTemporalPickerAnchor(DateTimePickerAnchor)
 const DateTimePicker: typeof DateTimePickerRoot = /* @__PURE__ */ withTemporalEditingFormat(/* @__PURE__ */ withPickerInputPrecision(DateTimePickerRoot))
-type DateTimePickerOptions<Layout extends string> = CalendarPickerOptions & { timeChoices?: TimeChoiceMode; inputLayout?: Layout }
+type DateTimePickerOptions<Layout extends string> = CalendarPickerOptions & CalendarPagingOption & { timeChoices?: TimeChoiceMode; inputLayout?: Layout }
 type SingleDateTimePickerOptions = DateTimePickerOptions<'split' | 'combined'>
 type RangeDateTimePickerOptions = DateTimePickerOptions<'summary' | 'split'> & {
   summaryLayout?: 'inline' | 'stacked'; startLabel?: string; endLabel?: string
@@ -533,12 +534,12 @@ function withDateGranularity<Day extends Component>(day: Day, month: Component, 
   }) as unknown as Day
 }
 
-export const UIDateField: ClearablePolicyComponent<typeof DayField, typeof calendarPolicyProps> = /* @__PURE__ */ withClearableModel(/* @__PURE__ */ withPolicyProps(
+export const UIDateField: WithCalendarPaging<ClearablePolicyComponent<typeof DayField, typeof calendarPolicyProps>, DateFieldGranularityProps> = /* @__PURE__ */ withClearableModel(/* @__PURE__ */ withPolicyProps(
   /* @__PURE__ */ withDateGranularity(DayField, MonthField, YearField), calendarPolicyProps, pickerExpose,
-), null, { expose: pickerExpose })
-export const UIDateRangeField: ClearablePolicyComponent<typeof DayRangeField, typeof calendarPolicyProps> = /* @__PURE__ */ withClearableModel(/* @__PURE__ */ withPolicyProps(
+), null, { expose: pickerExpose }) as unknown as typeof UIDateField
+export const UIDateRangeField: WithCalendarPaging<ClearablePolicyComponent<typeof DayRangeField, typeof calendarPolicyProps>, DateFieldGranularityProps> = /* @__PURE__ */ withClearableModel(/* @__PURE__ */ withPolicyProps(
   /* @__PURE__ */ withDateGranularity(DayRangeField, MonthRangeField, YearRangeField), calendarPolicyProps, pickerExpose,
-), null, { message: 'range', expose: pickerExpose })
+), null, { message: 'range', expose: pickerExpose }) as unknown as typeof UIDateRangeField
 
 /** The unit a calendar selects: a day, a whole week, a month or a year. */
 export type CalendarGranularity = 'day' | 'week' | 'month' | 'year'
@@ -549,18 +550,14 @@ export interface CalendarGranularityProps {
    */
   granularity?: CalendarGranularity | undefined
 }
-export type CalendarPagingProps = Omit<CalendarGranularityProps, 'granularity'> & ({
-  granularity?: 'day' | undefined
-  /**
-   * How the calendar moves between months. `page` shows one month with previous and next buttons; `scroll` shows the
-   * months in a list that scrolls, for a phone and for ranges that cross months. Only days can scroll.
-   */
-  paging?: CalendarPaging | undefined
-} | (CalendarGranularityProps & { paging?: 'page' | undefined }))
+/** Only days scroll, so a longer unit goes with pages alone. */
+export type CalendarPagingProps<Unit extends CalendarGranularityProps = CalendarGranularityProps> = Omit<Unit, 'granularity'> & (
+  ({ granularity?: 'day' | undefined } & CalendarPagingOption) | (Unit & { paging?: 'page' | undefined })
+)
 
 // The choice stands outside every other mapped type, because those would merge its two sides.
-type WithCalendarPaging<Root> = Root extends abstract new (...args: never[]) => infer Instance
-  ? Instance extends { $props: infer Props } ? new () => Omit<Instance, '$props'> & { $props: Omit<Props, keyof CalendarGranularityProps> & CalendarPagingProps } : Root
+type WithCalendarPaging<Root, Unit extends CalendarGranularityProps = CalendarGranularityProps> = Root extends abstract new (...args: never[]) => infer Instance
+  ? Instance extends { $props: infer Props } ? new () => Omit<Instance, '$props'> & { $props: Omit<Props, 'granularity' | 'paging'> & CalendarPagingProps<Unit> } : Root
   : Root
 
 // Month and year calendars are the period pickers drawn in place, so they take the `inline` option the pickers declare.
