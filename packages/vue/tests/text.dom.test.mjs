@@ -429,6 +429,54 @@ test('Vue TextField lazy modifier emits only after the native change boundary', 
   host.remove()
 })
 
+for (const ownerChanges of [false, true]) test(`Vue TextField lazy modifier keeps composed text unless its owner changed meanwhile (${ownerChanges})`, async () => {
+  const host = document.createElement('div')
+  document.body.append(host)
+  const updates = []
+  const value = ref('초기')
+  const app = createApp({
+    render: () => h(TextField, {
+      modelValue: value.value,
+      modelModifiers: { lazy: true },
+      'onUpdate:modelValue': (nextValue) => {
+        updates.push(nextValue)
+        value.value = nextValue
+      },
+    }),
+  })
+
+  app.mount(host)
+  await nextTick()
+  const input = host.querySelector('input')
+  input.setSelectionRange(2, 2)
+  input.dispatchEvent(compositionEvent('compositionstart', ''))
+  input.value = '초기한'
+  input.setSelectionRange(3, 3)
+  input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertCompositionText' }))
+  await nextTick()
+  if (ownerChanges) value.value = '외부'
+  await nextTick()
+  assert.equal(input.value, '초기한')
+
+  input.dispatchEvent(compositionEvent('compositionend', '한'))
+  input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertCompositionText' }))
+  await Promise.resolve()
+  await nextTick()
+  await Promise.resolve()
+  assert.equal(input.value, ownerChanges ? '외부' : '초기한')
+  assert.deepEqual(updates, [])
+
+  if (!ownerChanges) {
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+    await nextTick()
+    assert.deepEqual(updates, ['초기한'])
+    assert.equal(input.value, '초기한')
+  }
+
+  app.unmount()
+  host.remove()
+})
+
 test('controlled Vue TextField commits Hangul once when Tab ends composition', async () => {
   const host = document.createElement('div')
   document.body.append(host)

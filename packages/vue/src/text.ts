@@ -140,7 +140,7 @@ const TextFieldImplementation = defineComponent({
     const clearPort: TextFieldActionPort = { request: null, read: null, query: null, replace: null }
     let clearing: TextEditOperation | null = null
     let frame: TextFrame | null = null
-    let synchronizedModelValue = props.modelValue
+    let synchronizedModelValue = props.modelValue // The owner value taken last; one set during a composition waits for its end.
     // Preserve existing public instance props while adding revocable text actions.
     Object.defineProperty(instance.proxy!, 'clear', { configurable: true, value: textFieldClear(clearPort) })
     Object.defineProperty(instance.proxy!, 'getTextSnapshot', { configurable: true, value: textFieldRead(clearPort) })
@@ -177,7 +177,7 @@ const TextFieldImplementation = defineComponent({
             return
           }
           if (props.modelModifiers.lazy) {
-            if (wasComposing) settleControlledProposal(change.value)
+            if (wasComposing && props.modelValue !== synchronizedModelValue) settleControlledProposal(change.value)
             notifySnapshotChange()
             return
           }

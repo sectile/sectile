@@ -14,6 +14,30 @@
 
 여러 상태 필드를 가진 컴포넌트는 필드마다 소유 방식을 따로 정할 수 있지만 각 선택은 생성 시점에 고정됩니다. 외부 관리 상태는 변경 제안을 보낸 뒤 소유자의 `update`, 컴포넌트별 동기화 함수, 또는 Vue 모델 갱신으로 현재 상태를 확정합니다. domain 변경으로 기존 값의 표현 범위가 달라지면 아래 보정 예외를 적용합니다.
 
+### 늦게 답하는 소유자
+
+컴포넌트는 소유자가 아직 답하지 않은 것과 변경을 거절한 것을 구분할 수 없어서, 두 경우 모두 다음 tick에 현재 값으로 돌아갑니다. 텍스트 필드는 글자를 칠 때마다 변경을 보내므로 서버, worker, 다른 프로세스의 답을 기다렸다가 값을 반영하면 그사이 입력한 글자가 사라집니다.
+
+응용 프로그램에서 변경을 바로 반영하고, 가장 최근 변경의 답이 오면 그 값으로 바꿉니다.
+
+```ts
+const text = ref('')
+let latest = 0
+
+async function change(value: string) {
+  text.value = value
+  const request = ++latest
+  const answer = await validate(value)
+  if (request === latest) text.value = answer
+}
+```
+
+```vue
+<TextField :model-value="text" @update:model-value="change" />
+```
+
+답으로 텍스트를 정리하거나 이전 값으로 되돌릴 수 있습니다. 이전 변경의 답에는 그 뒤에 입력한 글자가 없으므로 버립니다. 한글처럼 조합하는 글자를 입력하는 중에 답이 와도 필드는 조합 중인 글자를 유지합니다. 조합이 끝나면 그 텍스트가 새 변경으로 전달되고, 그 변경의 답이 반영됩니다.
+
 ## 동적 컬렉션 보정
 
 Vue 컬렉션의 domain이 바뀌면 Sectile은 host 연결을 다시 만들기 전에 identity 기반 상태를 보정합니다. 이 동작은 공개 semantic contract입니다.

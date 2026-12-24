@@ -14,6 +14,30 @@ Choose ownership when the controller or component is created and preserve that s
 
 For components with several mutable fields, ownership is independent per field but still fixed at construction. A controlled interaction emits a proposal; state changes only after the owner applies the value through `update`, the component-specific sync method, or Vue's model update. A value that becomes impossible after its domain changes follows the reconciliation exception below.
 
+### Owners that answer later
+
+An owner that has not answered yet looks the same as one that refused the change: a component returns to the current value on the next tick in both cases. In a text field every keystroke is a change, so an answer that takes longer than a tick, from a server, a worker, or another process, would cost the text typed meanwhile.
+
+Apply the change at once in the application, and replace it when the answer to the latest change arrives:
+
+```ts
+const text = ref('')
+let latest = 0
+
+async function change(value: string) {
+  text.value = value
+  const request = ++latest
+  const answer = await validate(value)
+  if (request === latest) text.value = answer
+}
+```
+
+```vue
+<TextField :model-value="text" @update:model-value="change" />
+```
+
+The answer may normalize the text or restore the previous one. Drop the answers to earlier changes, because they do not contain what was typed since. The field keeps the text that an input method is composing when an answer arrives. The composed text is then a change of its own, and its answer is the one that applies.
+
 ## Dynamic collection reconciliation
 
 When a Vue collection domain changes, Sectile reconciles identity-bearing state before rebuilding its host connection. This is a public semantic contract rather than a rendering detail.
