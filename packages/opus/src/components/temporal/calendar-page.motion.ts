@@ -1,5 +1,6 @@
 import type { ObjectDirective } from 'vue'
 import { isMotionEnabled, readCssDuration } from '../../styles/css-duration'
+import { observeReducedMotion } from '../../utils/reduced-motion'
 
 /** What a calendar grid shows, such as one month: `index` grows with time, and pages of one unit are compared. */
 export interface CalendarPage {
@@ -7,32 +8,91 @@ export interface CalendarPage {
   readonly index: number
 }
 
-/** How far a new page slides in, in pixels. It stays within the padding of a calendar's panel. */
-const SHIFT = 12
-const running = new WeakMap<HTMLElement, Animation>()
+/** The space between the page that leaves and the one that follows it, in pixels. */
+const GAP = 16
+
+interface Move {
+  /** The copy of the page that leaves, which lies over the grid. */
+  readonly leaving: HTMLElement
+  /** Where the page that leaves stands when the move starts, in pixels from its place. */
+  readonly from: number
+  readonly later: boolean
+}
+
+const captured = new WeakMap<HTMLElement, Move>()
+const running = new WeakMap<HTMLElement, () => void>()
+
+/** The rows that turn with the page: the names of the weekdays stay where they are. */
+const pageRows = (grid: HTMLElement) => (Array.from(grid.children) as HTMLElement[]).filter(row => row.querySelector('[role="columnheader"]') === null)
+
+const turns = (page: CalendarPage, old: CalendarPage | null | undefined): old is CalendarPage =>
+  old != null && page.unit === old.unit && page.index !== old.index
+
+function turnPage(grid: HTMLElement, { leaving, from }: Move, { duration, forward }: { readonly duration: number; readonly forward: boolean }): void {
+  grid.after(leaving)
+  const place = grid.getBoundingClientRect(), copy = leaving.getBoundingClientRect()
+  Object.assign(leaving.style, {
+    left: `${place.left - copy.left}px`, top: `${place.top - copy.top}px`, width: `${place.width}px`, height: `${place.height}px`,
+  })
+  grid.setAttribute('data-opus-calendar-page', 'arriving')
+  const distance = (place.width + GAP) * (forward ? 1 : -1)
+  // A turn from rest starts gently; one that takes over a moving page keeps its pace.
+  const options = { duration, easing: from === 0 ? 'cubic-bezier(0.4, 0, 0.2, 1)' : 'cubic-bezier(0.2, 0.8, 0.2, 1)' }
+  const slide = (rows: HTMLElement[], start: number, end: number) => rows.map(row => row.animate([{ translate: `${start}px 0` }, { translate: `${end}px 0` }], { ...options, fill: 'both' }))
+  const animations = [...slide(pageRows(leaving), from, from - distance), ...slide(pageRows(grid), from + distance, 0)]
+  const stop = () => {
+    if (running.get(grid) !== stop) return
+    running.delete(grid)
+    stopObserving?.()
+    for (const animation of animations) animation.cancel()
+    leaving.remove()
+    grid.removeAttribute('data-opus-calendar-page')
+  }
+  const stopObserving = observeReducedMotion(grid.ownerDocument, reduced => { if (reduced) stop() })
+  running.set(grid, stop)
+  const last = animations.at(-1)
+  if (last === undefined) stop()
+  else last.onfinish = stop
+}
 
 /**
- * Slides a calendar grid in from the side it moves toward when it shows an earlier or later page, whichever input moved
- * it. The grid keeps its elements and shows the new page at once, so a press during the motion acts on what is seen.
- * A page that replaces a moving one goes on from its present opacity, so fast presses do not make the grid blink. A
- * change of unit, such as from the days of a month to the months of a year, is no move.
+ * Turns the page of a calendar grid that shows an earlier or later one, whichever input moved it: the old page slides
+ * out and the new one follows it from the side the calendar moves toward. The grid itself shows the new page at once and
+ * a copy without input shows the old one, so a press during the motion acts on the page that arrives. A page that is
+ * turned while it moves goes on from where it stands. A change of unit, such as from the days of a month to the months
+ * of a year, turns no page.
+ *
+ * One turn copies one grid, animates its rows and removes the copy when it ends, is replaced or the grid goes.
  */
 export const vCalendarPage: ObjectDirective<HTMLElement, CalendarPage> = {
-  updated(grid, { value, oldValue }) {
-    if (!oldValue || value.unit !== oldValue.unit || value.index === oldValue.index) return
-    const view = grid.ownerDocument.defaultView
-    if (!view || typeof grid.animate !== 'function' || !isMotionEnabled(grid)) return
-    const style = view.getComputedStyle(grid), previous = running.get(grid)
-    const forward = value.index > oldValue.index === (style.direction !== 'rtl')
-    const opacity = previous === undefined ? '0' : style.opacity
-    const options = { duration: readCssDuration(style, '--opus-motion-standard'), easing: style.getPropertyValue('--opus-ease-out').trim() || 'ease-out' }
-    previous?.cancel()
-    if (!(options.duration > 0)) return
-    const animation = grid.animate([{ opacity, translate: `${forward ? SHIFT : -SHIFT}px 0` }, { opacity: '1', translate: '0 0' }], options)
-    running.set(grid, animation)
-    const settle = () => { if (running.get(grid) === animation) running.delete(grid) }
-    animation.onfinish = settle
-    animation.oncancel = settle
+  beforeUpdate(grid, { value, oldValue }) {
+    if (!turns(value, oldValue)) return
+    const stop = running.get(grid)
+    if (typeof grid.animate !== 'function' || !grid.offsetWidth || !isMotionEnabled(grid)) {
+      stop?.()
+      return
+    }
+    const row = stop === undefined ? undefined : pageRows(grid)[0]
+    const from = row === undefined ? 0 : row.getBoundingClientRect().left - grid.getBoundingClientRect().left
+    stop?.()
+    const leaving = grid.cloneNode(true) as HTMLElement
+    leaving.inert = true
+    leaving.setAttribute('aria-hidden', 'true')
+    leaving.setAttribute('data-opus-calendar-page', 'leaving')
+    for (const element of [leaving, ...leaving.querySelectorAll('[id]')]) element.removeAttribute('id')
+    captured.set(grid, { leaving, from, later: value.index > oldValue.index })
   },
-  beforeUnmount(grid) { running.get(grid)?.cancel() },
+  updated(grid) {
+    const move = captured.get(grid)
+    captured.delete(grid)
+    const view = grid.ownerDocument.defaultView
+    if (move === undefined || !view) return
+    const style = view.getComputedStyle(grid)
+    const duration = readCssDuration(style, '--opus-motion-standard') * 320 / 220
+    if (duration > 0) turnPage(grid, move, { duration, forward: move.later === (style.direction !== 'rtl') })
+  },
+  beforeUnmount(grid) {
+    captured.delete(grid)
+    running.get(grid)?.()
+  },
 }

@@ -238,35 +238,49 @@ test('a press beside the list of years keeps it open, and one outside the calend
   }
 })
 
-test('a calendar slides in from the side it moves toward, once per page and not for a change of view', async t => {
-  const moves = []
-  window.HTMLElement.prototype.animate = function (frames, options) {
-    moves.push([this.getAttribute('data-part'), Number.parseFloat(frames[0].translate), frames[0].opacity, options.duration])
-    return { cancel() {} }
+test('a calendar turns its page toward the side it moves, and not for a change of view', async t => {
+  const runs = []
+  const { animate } = window.HTMLElement.prototype
+  const width = Object.getOwnPropertyDescriptor(window.HTMLElement.prototype, 'offsetWidth')
+  Object.defineProperty(window.HTMLElement.prototype, 'offsetWidth', { configurable: true, get: () => 280 })
+  window.HTMLElement.prototype.animate = function (frames) {
+    const run = { leaving: this.closest('[data-opus-calendar-page="leaving"]') !== null, text: this.textContent, path: frames.map(frame => Number.parseFloat(frame.translate)), cancel() {} }
+    runs.push(run)
+    return run
   }
   const motion = document.head.appendChild(document.createElement('style'))
   motion.textContent = '* { --opus-motion-standard: 220ms }'
-  t.after(() => { delete window.HTMLElement.prototype.animate; motion.remove() })
-  const taken = async (container, part) => {
-    if (part) container.querySelector(`[data-part="${part}"]`).click()
+  t.after(() => {
+    window.HTMLElement.prototype.animate = animate
+    Object.defineProperty(window.HTMLElement.prototype, 'offsetWidth', width)
+    motion.remove()
+  })
+  const press = async (container, part) => {
+    container.querySelector(`[data-part="${part}"]`).click()
     await settle()
-    return moves.splice(0).map(([, offset]) => Math.sign(offset))
+    return runs.splice(0)
   }
+  const copies = container => all(container, '[data-opus-calendar-page="leaving"]')
   for (const [props, unit] of [[{}, 'month'], [{ defaultView: 'week' }, 'week'], [{ granularity: 'month' }, 'year'], [{ granularity: 'year' }, 'page']]) {
     const container = await mount(t, Calendar, props)
-    assert.deepEqual(await taken(container), [], `${unit}: the first page`)
-    assert.deepEqual(await taken(container, `next-${unit}`), [1], `${unit}: next`)
-    assert.deepEqual(await taken(container, `previous-${unit}`), [-1], `${unit}: previous`)
+    assert.deepEqual(runs.splice(0), [], `${unit}: the first page`)
+    for (const [part, side] of [[`next-${unit}`, 1], [`previous-${unit}`, -1]]) {
+      const old = all(all(container, '[role="grid"]').at(-1), '[role="gridcell"]').map(cell => cell.textContent).join('')
+      const moved = await press(container, part), out = moved.filter(run => run.leaving), arriving = moved.filter(run => !run.leaving)
+      assert.equal(out.map(run => run.text).join(''), old, `${part}: the copy shows the old page without the weekdays`)
+      assert.ok(arriving.length > 0 && out.every(run => Math.sign(run.path[1]) === -side) && arriving.every(run => Math.sign(run.path[0]) === side && run.path[1] === 0), part)
+      const [copy] = copies(container)
+      assert.deepEqual([copies(container).length, copy.getAttribute('aria-hidden'), copy.inert, copy.querySelector('[id]')], [1, 'true', true, null], part)
+      moved.at(-1).onfinish()
+      assert.deepEqual([copies(container).length, container.querySelector('[data-opus-calendar-page]')], [0, null], `${part}: nothing stays behind`)
+    }
   }
   const container = await mount(t, Calendar, {})
-  assert.deepEqual(await taken(container, 'year-view-trigger'), [], 'a change of view is no move')
-  // Only the first page fades in from nothing; one that replaces a moving page goes on from there.
-  container.querySelector('[data-part="next-page"]').click()
-  await settle()
-  container.querySelector('[data-part="next-page"]').click()
-  await settle()
-  assert.deepEqual([moves[0][2], moves[1][2] === '0', moves[0][3]], ['0', false, 220])
-  moves.length = 0
+  assert.deepEqual(await press(container, 'year-view-trigger'), [], 'a change of view turns no page')
+  await press(container, 'next-page')
+  await press(container, 'next-page')
+  assert.equal(copies(container).length, 1, 'a page turned while it moves replaces the copy')
   motion.textContent = '* { --opus-motion-standard: 0ms }'
-  assert.deepEqual(await taken(container, 'next-page'), [], 'nothing moves while motion is off')
+  assert.deepEqual(await press(container, 'next-page'), [], 'nothing moves while motion is off')
+  assert.equal(copies(container).length, 0)
 })

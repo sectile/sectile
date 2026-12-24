@@ -23,6 +23,21 @@
   }
 }
 
+/* A page that turns: the grid and the copy of the old page show only what lies inside the calendar. */
+[data-opus-calendar-page] {
+  overflow: clip;
+  overflow-clip-margin: var(--opus-space-sm);
+
+  &[data-opus-calendar-page="leaving"] {
+    position: absolute;
+    inset: 0 auto auto 0;
+    margin: 0;
+    pointer-events: none;
+
+    > :has(> [role="columnheader"]) { visibility: hidden; }
+  }
+}
+
 .opus-temporal-period-input {
   display: grid;
   min-inline-size: 0;

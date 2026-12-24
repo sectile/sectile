@@ -2,14 +2,14 @@
 
 > Generated from `verification/algorithm-reuse/manifest.json` and all 10 package source trees.
 
-Findings: 751; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
+Findings: 755; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 
 ## Classifications
 
 | Classification | Count |
 |---|---:|
 | bounded-small | 67 |
-| migration-required | 177 |
+| migration-required | 181 |
 | result-proportional | 223 |
 | reuse | 284 |
 
@@ -19,7 +19,7 @@ Findings: 751; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 |---|---:|
 | controller-connection-rebuild | 44 |
 | discarded-canonical-index | 88 |
-| measurement-authority | 78 |
+| measurement-authority | 82 |
 | private-algorithm-bypass | 13 |
 | raw-full-domain-scan | 475 |
 | repeated-immutable-view | 13 |
@@ -154,6 +154,10 @@ Findings: 751; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/tabular.components.ts:272` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/tabular.query.ts:98` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/temporal/calendar-day.ts:19` | linear-membership |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/temporal/calendar-page.motion.ts:33` | geometry-measurement |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/temporal/calendar-page.motion.ts:33` | geometry-measurement |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/temporal/calendar-page.motion.ts:76` | geometry-measurement |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/temporal/calendar-page.motion.ts:76` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/temporal/temporal-input-format.ts:42` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/temporal/temporal-input-format.ts:125` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/temporal/temporal-input-format.ts:126` | raw-identity-lookup |
