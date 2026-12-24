@@ -1,5 +1,11 @@
 # @sectile/dom
 
+## 0.32.1
+
+### Changes
+
+- fix(dom): let one Tab leave an overlay in every browser (3e35b9fc4)
+
 ## 0.32.0
 
 ### Changes

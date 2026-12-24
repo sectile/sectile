@@ -1,5 +1,12 @@
 # @sectile/vue
 
+## 0.33.1
+
+### Changes
+
+- test(browser): end the sheet drag inside the window (8cfc52850)
+- fix(dom): let one Tab leave an overlay in every browser (3e35b9fc4)
+
 ## 0.33.0
 
 ### Changes
