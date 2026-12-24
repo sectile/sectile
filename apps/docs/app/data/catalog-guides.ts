@@ -2894,12 +2894,13 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: 'range-calendar-granularity', sourceFile: 'range-calendar-granularity', framed: true, section: 'usage-options', title: '주, 월, 연 단위 범위', description: '`granularity`로 선택 단위를 고릅니다. 값의 시작과 끝은 각 기간의 첫날이며, 끝 기간은 통째로 포함됩니다.' },
       { id: 'range-calendar-week', section: 'usage-options', title: '주 단위 범위', description: '이전과 다음 버튼으로 주를 이동하거나 제목에서 다른 연도와 월로 건너뛴 뒤 기간을 고릅니다.' },
       { id: 'range-calendar-bounds', sourceFile: 'range-calendar-bounds', section: 'usage-options', framed: true, title: '범위 선택의 최소 및 최대 날짜', description: '최소 날짜와 최대 날짜를 지정하면 시작일과 종료일을 그 안에서 선택할 수 있습니다.' },
+      { id: 'range-calendar-scroll', sourceFile: 'range-calendar-scroll', section: 'usage-options', framed: true, title: '여러 달을 스크롤하며 고르기', description: '`paging`을 `scroll`로 지정하면 이전과 다음 버튼 대신 여러 달이 세로로 이어집니다. 제목은 보고 있는 달을 따라 바뀌며, 누르면 다른 연도와 월로 바로 이동합니다.' },
       { id: 'range-calendar-inputs', sourceFile: 'range-calendar-inputs', framed: true, section: 'examples-2', title: '선택한 기간 제출', description: '달력에 name을 지정하면 해당 필드의 start와 end에서 각 날짜를 읽습니다.' },
     ],
     title: '달력에서 시작일과 종료일 고르기',
     exampleLinks: {
       'v-model:start-time': 'range-calendar-with-time', 'v-model:end-time': 'range-calendar-with-time',
-      'granularity': 'range-calendar-granularity', 'name': 'range-calendar-inputs', 'readonly': 'basic-example',
+      'granularity': 'range-calendar-granularity', 'paging': 'range-calendar-scroll', 'name': 'range-calendar-inputs', 'readonly': 'basic-example',
     },
     description: '시작일과 종료일을 고릅니다. 제목에서 연도와 월을 바꿀 수 있습니다.',
     api: {
@@ -2907,6 +2908,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'v-model:start-time': { description: '시작 시간 목록을 표시하고 선택값을 연결합니다.', example: 'range-calendar-with-time' },
       'v-model:end-time': { description: '종료 시간 목록을 표시하고 선택값을 연결합니다.', example: 'range-calendar-with-time' },
       granularity: '선택 단위입니다. `day`(기본값), `week`, `month`, `year` 중 하나이며, 마운트할 때 한 번 읽습니다.',
+      paging: '달을 넘기는 방식입니다. `page`(기본값)는 한 달씩 버튼으로 넘기고, `scroll`은 여러 달을 세로로 스크롤합니다. 날짜를 고르는 달력에서만 `scroll`을 쓸 수 있습니다.',
       'time-precision': '양쪽 시간 목록에 사용할 정밀도를 지정합니다.',
       'min-time': '양쪽 시간 목록에서 선택할 수 있는 가장 이른 시각입니다.',
       'max-time': '양쪽 시간 목록에서 선택할 수 있는 가장 늦은 시각입니다.',
