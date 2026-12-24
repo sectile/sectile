@@ -7446,6 +7446,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./temporal/calendar:createCalendarListScroll",
+      "package": "dom",
+      "subpath": "./temporal/calendar",
+      "exportName": "createCalendarListScroll",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./temporal/calendar:getCalendarCellAttributes",
       "package": "dom",
       "subpath": "./temporal/calendar",
@@ -7459,6 +7468,15 @@
       "package": "dom",
       "subpath": "./temporal/calendar",
       "exportName": "getCalendarGridAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./temporal/calendar:getCalendarGridKey",
+      "package": "dom",
+      "subpath": "./temporal/calendar",
+      "exportName": "getCalendarGridKey",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -11361,6 +11379,24 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "temporal:./calendar:createCalendarMonthList",
+      "package": "temporal",
+      "subpath": "./calendar",
+      "exportName": "createCalendarMonthList",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "temporal:./calendar:createCalendarMonthWeeks",
+      "package": "temporal",
+      "subpath": "./calendar",
+      "exportName": "createCalendarMonthWeeks",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "temporal:./calendar:createCalendarPeriodPolicies",
       "package": "temporal",
       "subpath": "./calendar",
@@ -11392,6 +11428,15 @@
       "package": "temporal",
       "subpath": "./calendar",
       "exportName": "createCalendarYear",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "temporal:./calendar:createCalendarYearList",
+      "package": "temporal",
+      "subpath": "./calendar",
+      "exportName": "createCalendarYearList",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -11451,6 +11496,24 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "temporal:./calendar:tryCreateCalendarMonthList",
+      "package": "temporal",
+      "subpath": "./calendar",
+      "exportName": "tryCreateCalendarMonthList",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "temporal:./calendar:tryCreateCalendarMonthWeeks",
+      "package": "temporal",
+      "subpath": "./calendar",
+      "exportName": "tryCreateCalendarMonthWeeks",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "temporal:./calendar:tryCreateCalendarState",
       "package": "temporal",
       "subpath": "./calendar",
@@ -11473,6 +11536,15 @@
       "package": "temporal",
       "subpath": "./calendar",
       "exportName": "tryCreateCalendarYear",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "temporal:./calendar:tryCreateCalendarYearList",
+      "package": "temporal",
+      "subpath": "./calendar",
+      "exportName": "tryCreateCalendarYearList",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -12185,7 +12257,7 @@
       "subpath": "./month-picker",
       "exportName": "isMonthPickerValueAvailable",
       "kind": "function",
-      "aliasOf": "temporal:./calendar:isCalendarValueAvailable",
+      "aliasOf": null,
       "inherits": "public-callable-v1"
     },
     {
@@ -12666,6 +12738,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "temporal:./year-picker:createYearPickerPageList",
+      "package": "temporal",
+      "subpath": "./year-picker",
+      "exportName": "createYearPickerPageList",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "temporal:./year-picker:createYearPickerState",
       "package": "temporal",
       "subpath": "./year-picker",
@@ -12688,6 +12769,15 @@
       "package": "temporal",
       "subpath": "./year-picker",
       "exportName": "tryCreateYearPickerPage",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "temporal:./year-picker:tryCreateYearPickerPageList",
+      "package": "temporal",
+      "subpath": "./year-picker",
+      "exportName": "tryCreateYearPickerPageList",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -20397,6 +20487,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./temporal/calendar:CalendarMonthList",
+      "package": "vue",
+      "subpath": "./temporal/calendar",
+      "exportName": "CalendarMonthList",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./temporal/calendar:CalendarMonthViewTrigger",
       "package": "vue",
       "subpath": "./temporal/calendar",
@@ -20565,6 +20664,15 @@
       "exportName": "DatePickerMonthCell",
       "kind": "object",
       "aliasOf": "vue:./temporal/calendar:CalendarMonthCell",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/date-picker:DatePickerMonthList",
+      "package": "vue",
+      "subpath": "./temporal/date-picker",
+      "exportName": "DatePickerMonthList",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/calendar:CalendarMonthList",
       "inherits": "public-callable-v1"
     },
     {
@@ -20784,6 +20892,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./temporal/date-range-picker:DateRangePickerMonthList",
+      "package": "vue",
+      "subpath": "./temporal/date-range-picker",
+      "exportName": "DateRangePickerMonthList",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/calendar:CalendarMonthList",
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./temporal/date-range-picker:DateRangePickerMonthViewTrigger",
       "package": "vue",
       "subpath": "./temporal/date-range-picker",
@@ -20997,6 +21114,15 @@
       "exportName": "DateTimePickerMonthCell",
       "kind": "object",
       "aliasOf": "vue:./temporal/calendar:CalendarMonthCell",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/date-time-picker:DateTimePickerMonthList",
+      "package": "vue",
+      "subpath": "./temporal/date-time-picker",
+      "exportName": "DateTimePickerMonthList",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/calendar:CalendarMonthList",
       "inherits": "public-callable-v1"
     },
     {
@@ -21249,6 +21375,15 @@
       "exportName": "DateTimeRangePickerMonthCell",
       "kind": "object",
       "aliasOf": "vue:./temporal/calendar:CalendarMonthCell",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/date-time-range-picker:DateTimeRangePickerMonthList",
+      "package": "vue",
+      "subpath": "./temporal/date-time-range-picker",
+      "exportName": "DateTimeRangePickerMonthList",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/calendar:CalendarMonthList",
       "inherits": "public-callable-v1"
     },
     {
@@ -21522,6 +21657,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./temporal/month-picker:MonthPickerYearList",
+      "package": "vue",
+      "subpath": "./temporal/month-picker",
+      "exportName": "MonthPickerYearList",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./temporal/month-range-picker:MonthRangePickerAnchor",
       "package": "vue",
       "subpath": "./temporal/month-range-picker",
@@ -21690,6 +21834,15 @@
       "exportName": "RangeCalendarMonthCell",
       "kind": "object",
       "aliasOf": "vue:./temporal/calendar:CalendarMonthCell",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/range-calendar:RangeCalendarMonthList",
+      "package": "vue",
+      "subpath": "./temporal/range-calendar",
+      "exportName": "RangeCalendarMonthList",
+      "kind": "object",
+      "aliasOf": "vue:./temporal/calendar:CalendarMonthList",
       "inherits": "public-callable-v1"
     },
     {
@@ -22734,6 +22887,15 @@
       "exportName": "YearPickerTrigger",
       "kind": "object",
       "aliasOf": "vue:./temporal/date-picker:DatePickerTrigger",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./temporal/year-picker:YearPickerYearList",
+      "package": "vue",
+      "subpath": "./temporal/year-picker",
+      "exportName": "YearPickerYearList",
+      "kind": "object",
+      "aliasOf": null,
       "inherits": "public-callable-v1"
     },
     {
