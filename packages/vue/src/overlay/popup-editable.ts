@@ -3,6 +3,7 @@
  * root attaches to it only while the content is mounted. Text, listeners and a composition stay with the input.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, watch, type ShallowRef } from 'vue'
+import { replaceConnection } from '@sectile/dom/connection'
 import type { LayerCloseReason, PopupEventCause } from '@sectile/dom/dialog'
 import type { ChoicePopupOptions } from '@sectile/dom/combobox'
 import { okResult, type Result } from '@sectile/core/result'
@@ -107,12 +108,12 @@ export function useEditableChoicePopup<Connection extends EditableConnection>(
     connection = undefined
     current?.disconnect()
   }
-  const build = (): void => {
+  const build = (): void => replaceConnection(() => {
     if (connection !== undefined) { family.retire?.(connection); release() }
     connection = family.connect({ manageVisibility: false, ...(inline.value && element.value !== undefined ? { popup: element.value } : {}) })
     stale = false
     if (connection !== undefined) family.publish(connection)
-  }
+  })
   const create = (options: PopupFactoryOptions): PopupConnection | undefined => {
     if (stale || connection === undefined) build()
     const current = connection

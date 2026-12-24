@@ -7,6 +7,7 @@ import {
   createGridControl, getGridCellAttributes, getGridRootAttributes,
   type GridConnection, type GridEditMode, type GridPolicies,
 } from '@sectile/dom/grid'
+import { replaceConnection } from '@sectile/dom/connection'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import {
   invalidateItemProjection,
@@ -143,7 +144,7 @@ export const GridRoot = defineComponent({
     }
     const refreshParts = (): void => { if (element.value === undefined || connection.value === undefined) return; element.value.querySelectorAll<HTMLElement>('[data-sectile-grid-cell]').forEach((node) => { const id = node.dataset['sectileGridCell']; if (id !== undefined) connection.value?.setCellAttributes(node, id, { disabled: node.dataset['sectileGridItemDisabled'] !== undefined }) }) }
     const refresh = (): void => { const snapshot = connection.value?.getSnapshot().state; if (snapshot !== undefined) publishSnapshot(snapshot) }
-    const connect = (): void => {
+    const connect = (): void => replaceConnection(() => {
       const nextOwner = snapshotGridConnectionOwner(props)
       if (
         connection.value !== undefined
@@ -188,7 +189,7 @@ export const GridRoot = defineComponent({
       })
       connectionOwner = nextOwner
       refreshParts(); refresh()
-    }
+    })
     provide<Context>(key, {
       state,
       itemProjection,

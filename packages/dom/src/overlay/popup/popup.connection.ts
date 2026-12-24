@@ -12,6 +12,7 @@ import {
   type ControlledComponentController,
 } from '@sectile/core/adapter-runtime'
 import { setInteractionAttributes } from '../../interaction/interaction.attributes.js'
+import { ConnectionListeners } from '../../internal/connection-listeners.js'
 import {
   getDOMLayerManager,
   type LayerHostConnection,
@@ -168,6 +169,7 @@ export function createDOMPopup<State, Event, Command extends object>(options: DO
 class PopupController<State, Event, Command extends object> extends OverlayHost implements DOMPopupConnection<State, Event> {
   readonly #options: DOMPopupOptions<State, Event, Command>
   #runtime!: ControlledComponentController<State, Event, Command, boolean>
+  readonly #listeners = new ConnectionListeners()
   readonly #click: (event: MouseEvent) => void
   #focusHover: PopupFocusHoverBinding | undefined
   #behavior: PopupBehaviorOptions
@@ -286,10 +288,10 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
       if (!this.getActive()) { binding.disconnect(); return }
       this.#focusHover = binding
     }
-    if (options.triggerMode !== 'focus-hover') options.trigger?.addEventListener('click', this.#click)
+    if (options.triggerMode !== 'focus-hover') this.#listeners.add(options.trigger, 'click', this.#click)
   }
   protected unbindFamily(): void {
-    this.#options.trigger?.removeEventListener('click', this.#click)
+    this.#listeners.remove()
     const binding = this.#focusHover; this.#focusHover = undefined; binding?.disconnect()
   }
   protected suspended(): void { this.#options.onPresentationSuspend?.() }

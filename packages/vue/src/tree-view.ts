@@ -11,6 +11,7 @@ import {
   type TreeViewConnection,
   type TreeViewSelectionMode,
 } from '@sectile/dom/tree-view'
+import { replaceConnection } from '@sectile/dom/connection'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { captureCollectionSlot, collectionBranchIDs, reconcileCollectionState, sameIDs } from './internal/collection.js'
 import { createTreeGroup, createTreeItem, createTreeDisclosure, provideTreeParts } from './internal/tree-parts.js'
@@ -100,7 +101,7 @@ export const TreeViewRoot = defineComponent({
       element.value.querySelectorAll<HTMLElement>('[data-sectile-tree-view-disclosure]').forEach((node) => { const id = node.dataset['sectileTreeViewDisclosure']; if (id !== undefined) connection.value?.setDisclosureAttributes(node, id) })
     }
     const refresh = (): void => { const snapshot = connection.value?.getSnapshot().state; if (snapshot === undefined) return; localValue.value = snapshot.selection.selected; localExpanded.value = snapshot.expansion.ids; localHighlight.value = snapshot.cursor.current; refreshParts() }
-    const connect = (): void => {
+    const connect = (): void => replaceConnection(() => {
       const nextOwner = snapshotTreeViewConnectionOwner(props)
       if (
         connection.value !== undefined
@@ -148,7 +149,7 @@ export const TreeViewRoot = defineComponent({
       })
       connectionOwner = nextOwner
       connection.value.setTreeAttributes(nextOwner.label); refreshParts(); refresh()
-    }
+    })
     const disabledItems = computed<ReadonlySet<string>>(() => new Set(props.disabledItems))
     // One tree index per nodes identity keeps server-rendered levels and branch state O(1) per item.
     const structure = computed((): Tree<string> | undefined => {

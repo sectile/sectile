@@ -14,6 +14,7 @@ import {
 } from './choice/cascade-binding.js'
 import { ChoiceOpenState, choiceFocusTarget, readChoiceOpenIntent, revealControl, choicePopupLayer, createChoicePopupHost, type ChoiceOpenIntent, type ChoicePopupFamily, type ChoicePopupLayer } from './choice/choice-popup.js'
 import { findDelegatedStableID } from './identity/delegated-event.js'
+import { ConnectionListeners } from './internal/connection-listeners.js'
 import { switchablePlacement, type AnchoredPopupHost, type AnchoredPopupOptions } from './overlay/host/anchored-popup.js'
 import type { PlacementSwitchable } from './overlay/host/capability.contracts.js'
 export type { AnchoredPopupDismissalOptions, AnchoredPopupErrorCode, AnchoredPopupLayer, AnchoredPopupOptions } from './overlay/host/anchored-popup.js'
@@ -100,6 +101,10 @@ interface CascadeSelectOwnConnection<ID extends StableID> {
   /** Carries out an unmodified key as if the trigger had received it; false when it means nothing here. */
   handleKey(key: string): boolean
   refresh(): void
+  /** Focuses the highlighted item of an open popup, or its first one, once it can take focus. */
+  focusCurrent(): void
+  /** Hands over a focus request this popup has not carried out yet, for the connection that replaces it. */
+  takeFocusRequest(): boolean
   disconnect(): void
 }
 export interface CascadeSelectConnection<ID extends StableID = StableID> extends CascadeSelectOwnConnection<ID>, ChoicePopupLayer, PlacementSwitchable {}
@@ -186,6 +191,7 @@ class DOMCascadeSelectConnection<ID extends StableID> implements CascadeSelectOw
   public readonly tree: Tree<ID>
   readonly #context: DOMCascadeSelectContext<ID>
   readonly #family: ChoicePopupFamily
+  readonly #listeners = new ConnectionListeners()
   readonly #triggerClick: (event: MouseEvent) => void
   readonly #choice: DOMCascadeChoiceBinding<ID>
   #projectedOpen: boolean
@@ -243,7 +249,7 @@ class DOMCascadeSelectConnection<ID extends StableID> implements CascadeSelectOw
     })
     options.trigger.disabled = options.disabled === true
     this.#triggerClick = (event) => { popup.input(event, event.detail > 0 ? 'pointer' : 'keyboard', 'trigger', () => { this.handleEvent('toggle') }) }
-    options.trigger.addEventListener('click', this.#triggerClick)
+    this.#listeners.add(options.trigger, 'click', this.#triggerClick)
     this.#projectTrigger()
     host.connect({
       ...popup.port(this.#family, host),
@@ -255,7 +261,7 @@ class DOMCascadeSelectConnection<ID extends StableID> implements CascadeSelectOw
       suspend: () => { this.#suspendResources(); options.onUpdate?.() },
       resume: () => {
         this.#choice.resume()
-        options.trigger.addEventListener('click', this.#triggerClick)
+        this.#listeners.add(options.trigger, 'click', this.#triggerClick)
         this.#projectTrigger()
       },
     })
@@ -334,6 +340,14 @@ class DOMCascadeSelectConnection<ID extends StableID> implements CascadeSelectOw
     this.#choice.focusPending()
   }
 
+  public focusCurrent(): void {
+    const { open, highlighted } = this.getSnapshot().state
+    if (!open || !this.#context.host.getActive()) return
+    if (highlighted === null) this.handleEvent('first'); else this.#choice.focusItem(highlighted)
+  }
+
+  public takeFocusRequest(): boolean { return this.#choice.takeFocusRequest() }
+
   public disconnect(): void {
     if (this.#disconnected) return
     this.#disconnected = true
@@ -343,7 +357,7 @@ class DOMCascadeSelectConnection<ID extends StableID> implements CascadeSelectOw
 
   #suspendResources(): void {
     this.#choice.suspend()
-    this.#context.options.trigger.removeEventListener('click', this.#triggerClick)
+    this.#listeners.remove()
   }
 
   #projectTrigger(): void {

@@ -22,6 +22,7 @@ import { projectAccessibleLabel } from './interaction/interaction.attributes.js'
 export type { PaginationControl, PaginationItem, PaginationItemRange } from '@sectile/core/pagination'
 import { findDelegatedID } from './identity/delegated-event.js'
 import { setInteractionAttributes } from './interaction/interaction.attributes.js'
+import { ConnectionListeners } from './internal/connection-listeners.js'
 import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime'
 
 export interface PaginationOptions extends Omit<PaginationModelOptions, 'itemsPerPage'> {
@@ -199,6 +200,7 @@ class DOMPagination implements PaginationConnection {
   readonly #model: PaginationModel
   readonly #runtime: SemanticController<PaginationState, PaginationEvent, PaginationCommand>
   readonly #controlled: boolean
+  readonly #listeners = new ConnectionListeners()
   readonly #click: (event: MouseEvent) => void
 
   public constructor(
@@ -227,7 +229,7 @@ class DOMPagination implements PaginationConnection {
       const control = toPaginationControl(controlValue)
       if (control !== null) this.handleEvent(control)
     }
-    options.root.addEventListener('click', this.#click)
+    this.#listeners.add(options.root, 'click', this.#click)
     const rootAttributes = getPaginationRootAttributes(options.label === undefined ? {} : { label: options.label })
     options.root.setAttribute('role', String(rootAttributes['role']))
     options.root.setAttribute('aria-label', String(rootAttributes['aria-label']))
@@ -304,7 +306,7 @@ class DOMPagination implements PaginationConnection {
   }
 
   public disconnect(): void {
-    this.#options.root.removeEventListener('click', this.#click)
+    this.#listeners.remove()
   }
 }
 

@@ -16,6 +16,7 @@ import {
   type SlotsType,
   type VNodeChild,
 } from 'vue'
+import { replaceConnection } from '@sectile/dom/connection'
 import {
   createReorder,
   getReorderItemAttributes,
@@ -276,7 +277,7 @@ const SequenceRootImplementation = /* @__PURE__ */ defineComponent({
     const inheritedDirection = useHostDirection()
     const direction = computed(() => props.direction ?? inheritedDirection.value)
     const selection = useMoveSelection(props, value => emit('update:selected', value))
-    const connect = (): void => {
+    const connect = (): void => replaceConnection(() => {
       connection.value?.disconnect()
       connection.value = undefined; interaction.value = idleInteraction
       if (root.value === undefined || !active.value) return
@@ -303,7 +304,7 @@ const SequenceRootImplementation = /* @__PURE__ */ defineComponent({
       })
       for (const [id, element] of registrations) connection.value.setItemAttributes(element, id)
       current.value = connection.value.getSnapshot().state
-    }
+    })
     const items = computed(() => current.value.ids)
     provide<ReorderContext>(sequenceKey, {
       position: (id) => (getSequenceReorderOrder(current.value).indexOf(id) ?? -1) + 1,
@@ -469,7 +470,13 @@ const TreeRootImplementation = /* @__PURE__ */ defineComponent({
         else native.removeDropTarget(element)
       }
     }
-    const connect = (force = false): void => {
+    // Rules are read as the owner holds them now: one that renders inline rules while an item moves keeps the move.
+    const livePolicies = (): NonNullable<TreeReorderOptions<string>['policies']> => ({
+      ...props.policies,
+      ...(typeof props.policies?.canMove === 'function' ? { canMove: move => props.policies?.canMove?.(move) === true } : {}),
+      ...(typeof props.policies?.capacity === 'function' ? { capacity: parentID => props.policies?.capacity?.(parentID) } : {}),
+    })
+    const connect = (force = false): void => replaceConnection(() => {
       if (!force && connection.value && connectedElement === root.value && active.value) return
       retire()
       if (!alive || !mounted || !active.value || !root.value) return
@@ -486,7 +493,7 @@ const TreeRootImplementation = /* @__PURE__ */ defineComponent({
           ...reorderLabelOptions(props, attrs),
           orientation: props.orientation, disabled: props.disabled,
           readOnly: props.readonly, layout: props.layout, direction: direction.value,
-          ...(props.policies === undefined ? {} : { policies: props.policies }),
+          ...(props.policies === undefined ? {} : { policies: livePolicies() }),
           onOrderChange: (nodes) => {
             if (!isCurrent()) return
             if (connection.value) current.value = connection.value.getSnapshot().state
@@ -521,7 +528,7 @@ const TreeRootImplementation = /* @__PURE__ */ defineComponent({
         try { retire() } catch { /* Preserve the acquisition failure. */ }
         throw error
       }
-    }
+    })
     const nodes = computed(() => current.value.nodes)
     const context = treeContextPort({
       position: (id) => {
@@ -605,9 +612,14 @@ const TreeRootImplementation = /* @__PURE__ */ defineComponent({
       pendingFocus = undefined; repairFocus.cancel(); connect()
     }, { flush: 'post' })
     watch([() => props.keyboardMode, () => props.orientation, () => props.disabled, () => props.readonly, () => props.controlled, () => props.handleOnly,
-      () => props.label, () => props.roleDescription, () => props.layout, () => props.policies, direction, () => props.multiple],
+      () => props.label, () => props.roleDescription, () => props.layout, () => typeof props.policies?.canMove, () => typeof props.policies?.capacity,
+      direction, () => props.multiple],
     () => connect(true), { flush: 'post' })
     watch(() => props.nodes, (nodes) => {
+      // As in the sequence, the same tree in a new array keeps the move in progress.
+      const held = current.value.nodes
+      if (connection.value !== undefined && nodes.length === held.length
+        && nodes.every((node, index) => node.id === held[index]!.id && node.parentID === held[index]!.parentID)) return
       current.value = connection.value === undefined
         ? createTreeReorderState(nodes, props.layout === 'columns' ? { maxDepth: 1 } : undefined)
         : unwrap(connection.value.syncOrder(nodes)).state

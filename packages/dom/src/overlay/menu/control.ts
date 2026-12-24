@@ -19,6 +19,7 @@ import { OpenChangeCause, requestOpenChange, type LayerCloseReason, type PopupEv
 export type { LayerCloseReason, PopupEventCause, PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeHandler, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler } from '../open-change.js'
 import { createHiddenBinding, type HiddenBinding } from '../../interaction/visibility.js'
 import { DOMCompositeFocusEntry } from '../../composite/focus-entry.js'
+import { ConnectionListeners } from '../../internal/connection-listeners.js'
 import { captureSurfaceMoveFocus, restoreSurfaceMoveFocus, type SurfaceMoveFocus } from '../surface-move.js'
 import { readMenuOpenIntent, type MenuOpenIntent } from './open-intent.js'
 import type { AnchoredPopupPort } from '../host/anchored-popup.js'
@@ -66,6 +67,8 @@ type MenuControlPopupOptions = {
 type ResolvedMenuControlOptions<ID extends StableID> = MenuControlOptions<ID> & Omit<MenuControlPopupOptions, 'anchorRect' | 'opening' | 'popup'> & {
   readonly manageVisibility?: boolean
 }
+/** Where an open menu still has to move focus: to an end of its items, or to the current one. */
+export type MenuFocusRequest = 'first' | 'last' | 'current'
 export interface MenuControl<ID extends StableID> {
   getActive(): boolean
   getLayerOrder(): number | null
@@ -83,6 +86,10 @@ export interface MenuControl<ID extends StableID> {
   /** `cause` says what asked a popup menu to open or close; false when the change was refused. */
   handleEvent(event: MenuEvent<ID>, cause?: PopupEventCause): boolean
   refresh(parentID?: ID | null): void
+  /** Focus the current item of an open menu, or its first one, once it can take focus. */
+  focusCurrent(): void
+  /** Hand over a focus request this menu has not carried out yet, for the connection that replaces it. */
+  takeFocusRequest(): MenuFocusRequest | undefined
   /** Capture existing focus before moving the same retained surface. */
   prepareMove(): void
   /** Refresh native geometry and restore only the captured focus. False cancels. */
@@ -262,10 +269,13 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
   readonly #focusEntry: DOMCompositeFocusEntry<ID>
   #nextSubmenuID = 0
   #pendingFocus: ID | undefined
+  /** What asked for `#pendingFocus`; other items may be at that end once another connection carries it out. */
+  #focusRequest: MenuFocusRequest = 'current'
   #moveFocus: SurfaceMoveFocus | undefined
   #projectedState: MenuState<ID> | undefined
   readonly #keydown: (event: KeyboardEvent) => void; readonly #click: (event: MouseEvent) => void; readonly #triggerClick: (event: MouseEvent) => void; readonly #instanceID: string; readonly #submenuPositions = new Map<ID, SubmenuPosition>()
   readonly #triggerKeydown: (event: KeyboardEvent) => void
+  readonly #listeners = new ConnectionListeners()
   readonly #triggerContextMenu: ((event: MouseEvent) => void) | undefined
   #initialAnchorRect: PositionRect | undefined
   #contextOpening: ContextMenuOpenOptions | undefined
@@ -388,8 +398,9 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
         return
       }
       this.handleEvent('open-popup')
-      // A controlled owner may refuse opening. Do not move its closed cursor.
-      if (this.getSnapshot().state.open) this.handleEvent(intent.focus === 'last' ? 'last' : 'first')
+      const edge = intent.focus === 'last' ? 'last' : 'first'
+      // A controlled owner may refuse opening. Its closed cursor stays, and the menu it opens starts at this end.
+      if (this.getSnapshot().state.open) this.handleEvent(edge); else this.#focusRequest = edge
     }
     // Keyboard activation reports a click without a pointer detail.
     const clickMethod = (event: MouseEvent) => event.detail > 0 ? 'pointer' as const : 'keyboard' as const
@@ -494,6 +505,7 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
     const replaceOpening = this.#options.triggerMode === 'context-menu' && (!open || (!wasOpen && opening !== undefined))
     const nextOpening = !replaceOpening ? this.#contextOpening : open && opening != null ? snapshotContextOpening(opening) : undefined
     const focusOpening = open && !wasOpen && nextOpening !== undefined
+    const opensAtLast = open && !wasOpen && !focusOpening && this.#pendingFocus !== undefined && this.#focusRequest === 'last'
     const result = this.#syncOpen(open, focusOpening)
     if (result.ok) {
       if (replaceOpening && open) {
@@ -501,12 +513,13 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
         this.#initialAnchorRect = undefined
       }
       if (!open) { this.#pendingFocus = undefined; this.#pointerOpenFocus = undefined }
-      if (focusOpening) this.#pendingFocus = result.value.state.cursor.current ?? undefined
+      if (focusOpening) { this.#pendingFocus = result.value.state.cursor.current ?? undefined; this.#focusRequest = 'first' }
       this.#projectTransition()
       // A close keeps its opening until it is projected, which returns focus to the opening's target.
       if (replaceOpening && !open) { this.#contextOpening = undefined; this.#initialAnchorRect = undefined }
       this.#options.onUpdate?.()
       this.#focusPointerOpener()
+      if (opensAtLast) this.handleEvent('last')
     }
     return result
   }
@@ -644,7 +657,11 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
     for (const effect of result.commands) {
       if (!this.getActive()) continue
       if (effect.type === 'invoke') this.#options.onInvoke?.(effect.id)
-      if (effect.type === 'focus') { this.#pendingFocus = effect.id; this.#focusPending() }
+      if (effect.type === 'focus') {
+        this.#pendingFocus = effect.id
+        this.#focusRequest = event === 'last' ? 'last' : event === 'first' || event === 'open-popup' ? 'first' : 'current'
+        this.#focusPending()
+      }
       if (effect.type === 'restore-focus') {
         this.#pendingFocus = undefined
         // A popup's host returns focus when it projects the close.
@@ -669,6 +686,16 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
     else this.#submenuPositions.get(parentID)?.update()
     this.#focusPending()
   }
+  public focusCurrent(): void {
+    const { open, cursor: { current } } = this.getSnapshot().state
+    if (!this.getActive() || !open) return
+    if (current === null) this.handleEvent('first'); else this.#focusCursor(current)
+  }
+  public takeFocusRequest(): MenuFocusRequest | undefined {
+    const pending = this.#pendingFocus
+    this.#pendingFocus = undefined
+    return pending === undefined ? undefined : this.#focusRequest
+  }
   public disconnect(): void {
     if (this.#disconnected) return
     this.#disconnected = true
@@ -681,7 +708,7 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
     for (const [parentID, submenu] of [...this.#submenus]) drain(() => this.#releaseSubmenu(parentID, submenu))
     for (const position of this.#submenuPositions.values()) drain(() => position.disconnect())
     this.#submenuPositions.clear()
-    this.#unbindNative()
+    this.#listeners.remove()
     this.#pendingFocus = undefined
     this.#contextOpening = undefined
     this.#initialAnchorRect = undefined
@@ -693,18 +720,12 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
     if (failed) throw failure
   }
   #bindNative(): void {
-    this.#options.root.addEventListener('keydown', this.#keydown)
-    this.#options.root.addEventListener('click', this.#click)
-    if (this.#triggerContextMenu === undefined) this.#options.trigger?.addEventListener('click', this.#triggerClick)
-    else this.#options.trigger?.addEventListener('contextmenu', this.#triggerContextMenu)
-    this.#options.trigger?.addEventListener('keydown', this.#triggerKeydown)
-  }
-  #unbindNative(): void {
-    this.#options.root.removeEventListener('keydown', this.#keydown)
-    this.#options.root.removeEventListener('click', this.#click)
-    this.#options.trigger?.removeEventListener('click', this.#triggerClick)
-    if (this.#triggerContextMenu !== undefined) this.#options.trigger?.removeEventListener('contextmenu', this.#triggerContextMenu)
-    this.#options.trigger?.removeEventListener('keydown', this.#triggerKeydown)
+    const { root, trigger } = this.#options
+    this.#listeners.add(root, 'keydown', this.#keydown)
+    this.#listeners.add(root, 'click', this.#click)
+    if (this.#triggerContextMenu === undefined) this.#listeners.add(trigger, 'click', this.#triggerClick)
+    else this.#listeners.add(trigger, 'contextmenu', this.#triggerContextMenu)
+    this.#listeners.add(trigger, 'keydown', this.#triggerKeydown)
   }
   #openContext(opening: ContextMenuOpenOptions): boolean {
     const wasOpen = this.getSnapshot().state.open
@@ -715,15 +736,20 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
     if (wasOpen && this.getActive()) {
       const current = this.getSnapshot().state
       // Reinvocation requests focus, not a different cursor or submenu path.
-      if (current.open) { this.#pendingFocus = current.cursor.current ?? undefined; this.#focusPending() }
+      if (current.open) this.#focusCursor(current.cursor.current)
     }
     return true
+  }
+  #focusCursor(current: ID | null): void {
+    this.#pendingFocus = current ?? undefined
+    this.#focusRequest = 'current'
+    this.#focusPending()
   }
   #suspendResources(): void {
     this.#active = false; this.#pendingFocus = undefined; this.#moveFocus = undefined
     this.#pointerOpenFocus = undefined
     this.#typeaheadBuffer = ''; this.#lastTypeaheadAt = Number.NEGATIVE_INFINITY
-    this.#unbindNative()
+    this.#listeners.remove()
     let failed = false, failure: unknown
     const drain = (operation: () => void): void => { try { operation() } catch (error) { if (!failed) { failed = true; failure = error } } }
     for (const position of this.#submenuPositions.values()) drain(() => position.disconnect())

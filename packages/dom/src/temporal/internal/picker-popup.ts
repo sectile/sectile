@@ -5,6 +5,7 @@
 import type { Result } from '@sectile/core/result'
 import { attachedPopupLayer, ChoiceOpenState, revealControl, type ChoicePopupFamily, type ChoicePopupLayer, type ChoicePopupOptions, type ChoiceSurfaceLink, type createChoicePopupHost } from '../../choice/choice-popup.js'
 import { setInteractionAttributes } from '../../interaction/interaction.attributes.js'
+import { ConnectionListeners } from '../../internal/connection-listeners.js'
 import { focusElement, focusPopupItem } from '../../overlay/focus.js'
 import { switchablePlacement, type AnchoredPopupHost } from '../../overlay/host/anchored-popup.js'
 import type { PlacementSwitchable } from '../../overlay/host/capability.contracts.js'
@@ -116,6 +117,7 @@ export class PickerPopup {
   readonly #owner: PickerOwner
   readonly #family: ChoicePopupFamily
   // The host owns Escape for the whole popup, and an inline calendar has nothing to close.
+  readonly #listeners = new ConnectionListeners()
   readonly #keydown = (event: KeyboardEvent): void => {
     if (event.defaultPrevented || event.isComposing || event.key === 'Escape') return
     this.#state.input(event, 'keyboard', undefined, () => { this.#fromGrid(() => { this.#owner.keydown(event) }) })
@@ -372,18 +374,15 @@ export class PickerPopup {
   #bind(surface: Surface): void {
     if (surface.bound) return
     const { trigger, grid } = surface.elements
-    trigger?.addEventListener('click', this.#trigger)
-    grid.addEventListener('keydown', this.#keydown)
-    grid.addEventListener('click', this.#click)
+    this.#listeners.add(trigger, 'click', this.#trigger)
+    this.#listeners.add(grid, 'keydown', this.#keydown)
+    this.#listeners.add(grid, 'click', this.#click)
     surface.bound = true
   }
 
   #unbind(surface: Surface): void {
     if (!surface.bound) return
-    const { trigger, grid } = surface.elements
-    trigger?.removeEventListener('click', this.#trigger)
-    grid.removeEventListener('keydown', this.#keydown)
-    grid.removeEventListener('click', this.#click)
+    this.#listeners.remove()
     surface.bound = false
   }
 }

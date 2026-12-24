@@ -26,6 +26,7 @@ import { setInteractionAttributes, createDOMAttributeBinding, type DOMAttributeB
 import type { ReadingDirection } from './interaction/keyboard.js'
 import { stableIDToken } from './identity.js'
 import {findDelegatedIdentity,isNativeInteractionTarget} from './identity/delegated-event.js'
+import { ConnectionListeners } from './internal/connection-listeners.js'
 
 export type ReorderOrientation = 'horizontal' | 'vertical'
 
@@ -330,6 +331,7 @@ function liveTreePolicies<ID extends StableID>(scope: TreeRuntimeScope<ID>): Tre
 abstract class DOMReorderHost<ID extends StableID, State, Event> {
   #root: HTMLElement | undefined
   protected get root(): HTMLElement { return this.#root! }
+  protected readonly listeners = new ConnectionListeners()
   #active = true
   protected get active(): boolean { return this.#active }
   readonly #bindings: Map<HTMLElement, DOMAttributeBinding> | undefined
@@ -536,13 +538,13 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
           this.root.setAttribute('aria-roledescription', String(rootAttributes['aria-roledescription']))
         }
       }
-      this.root.addEventListener('keydown', this.#keydown)
-      this.root.addEventListener('pointerdown', this.#pointerdown)
-      this.root.addEventListener('pointermove', this.#pointermove)
-      this.root.addEventListener('pointerup', this.#pointerup)
-      this.root.addEventListener('pointercancel', this.#pointercancel)
-      this.root.addEventListener('lostpointercapture', this.#pointercancel)
-      this.root.addEventListener('focusout', this.#focusout)
+      this.listeners.add(this.root, 'keydown', this.#keydown)
+      this.listeners.add(this.root, 'pointerdown', this.#pointerdown)
+      this.listeners.add(this.root, 'pointermove', this.#pointermove)
+      this.listeners.add(this.root, 'pointerup', this.#pointerup)
+      this.listeners.add(this.root, 'pointercancel', this.#pointercancel)
+      this.listeners.add(this.root, 'lostpointercapture', this.#pointercancel)
+      this.listeners.add(this.root, 'focusout', this.#focusout)
       this.root.ownerDocument?.addEventListener?.('visibilitychange', this.#visibility)
       this.root.ownerDocument?.defaultView?.addEventListener?.('blur', this.#blur)
     } catch (error) { try { DOMReorderHost.prototype.disconnect.call(this) } catch { /* Preserve acquisition failure. */ } throw error }
@@ -751,9 +753,7 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
     const root = this.root; let failed = false, first: unknown
     const drain = (operation: () => void): void => { try { operation() } catch (error) { if (!failed) { failed = true; first = error } } }
     drain(() => this.clearDrag())
-    for (const [name, listener] of [['keydown', this.#keydown], ['pointerdown', this.#pointerdown], ['pointermove', this.#pointermove],
-      ['pointerup', this.#pointerup], ['pointercancel', this.#pointercancel], ['lostpointercapture', this.#pointercancel]] as const) drain(() => root.removeEventListener(name, listener as EventListener))
-    drain(() => root.removeEventListener('focusout', this.#focusout))
+    drain(() => this.listeners.remove())
     drain(() => root.ownerDocument?.removeEventListener?.('visibilitychange', this.#visibility))
     drain(() => root.ownerDocument?.defaultView?.removeEventListener?.('blur', this.#blur))
     this.elements.clear(); this.#elementOwners = new WeakMap(); this.#focusRecipient = undefined; this.#onUpdate = undefined; this.#onKeyboardFocus = undefined
@@ -970,7 +970,7 @@ class DOMTreeReorder<ID extends StableID>
   ) {
     super(options, runtime, scope.columns, options.readOnly, options.onKeyboardFocus); this.#scope = scope
     if (!scope.columns) {
-      try { this.root.addEventListener('focusin', this.#focusin) }
+      try { this.listeners.add(this.root, 'focusin', this.#focusin) }
       catch (error) { try { super.disconnect() } catch { /* Preserve acquisition failure. */ } throw error }
     }
   }
@@ -1245,10 +1245,9 @@ class DOMTreeReorder<ID extends StableID>
     return id === null ? zone ?? null : this.itemTarget(id, event)
   }
   public override disconnect(): void {
-    const root = this.active && !this.#scope.columns ? this.root : undefined
     retireTreeScope(this.#scope); this.#targets.clear(); this.#targetOwners = new WeakMap()
     this.#tabStop = undefined; this.#focusedID = null
-    try { root?.removeEventListener('focusin', this.#focusin) } finally { super.disconnect() }
+    super.disconnect()
   }
 }
 

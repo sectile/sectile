@@ -3,6 +3,7 @@ import { nextTick, onBeforeUnmount, watch } from 'vue'
 import type { SelectOpenIntent } from '@sectile/dom/select'
 import type { LayerCloseReason, PopupEventCause, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler } from '@sectile/dom/dialog'
 import { okResult, type Result } from '@sectile/core/result'
+import { containsFocus } from '../internal/focus.js'
 import type { AnchoredPopupRootProps } from '../internal/position-options.js'
 import { createSheet } from './sheet.js'
 import {
@@ -33,6 +34,8 @@ interface ChoiceConnection extends Omit<PopupConnection, 'getSnapshot' | 'syncCo
   getSnapshot(): { readonly revision: number; readonly state: { readonly open: boolean } }
   handleEvent(event: 'open' | 'close' | 'toggle', cause?: PopupEventCause): boolean
   handleKey(key: string): boolean
+  focusCurrent(): void
+  takeFocusRequest(): boolean
 }
 
 export type ChoicePopupConnectionOptions = Omit<PopupFactoryOptions, 'root' | 'trigger' | 'onAnchorPositioned'> & {
@@ -67,6 +70,8 @@ export function useChoicePopup<Connection extends ChoiceConnection>(
   let owner: Connection | undefined
   // The key that opened the list before there was a connection; the one its opening creates carries it out.
   let pendingKey: string | undefined
+  // The connection that was replaced had still to focus the option it highlighted.
+  let pendingFocus = false
   const create = (options: PopupFactoryOptions): PopupConnection | undefined => {
     const { root: popup, trigger, onAnchorPositioned: _, ...shared } = options
     if (!(trigger instanceof HTMLButtonElement)) return undefined
@@ -78,14 +83,17 @@ export function useChoicePopup<Connection extends ChoiceConnection>(
     if (connection === undefined) return undefined
     const release = (): void => {
       owner = undefined
+      pendingFocus = connection.takeFocusRequest()
       connection.disconnect()
     }
     owner = connection
-    const key = pendingKey
+    const key = pendingKey, focus = pendingFocus
     pendingKey = undefined
+    pendingFocus = false
     try {
       family.publish(connection)
       if (key !== undefined && connection.getSnapshot().state.open) connection.handleKey(key)
+      else if (focus) connection.focusCurrent()
     } catch (error) {
       // The root never sees a connection that could not be shown.
       release()
@@ -110,6 +118,8 @@ export function useChoicePopup<Connection extends ChoiceConnection>(
       },
       handleEvent: (event, cause) => connection.handleEvent(event, cause),
       refresh: () => { connection.refresh() },
+      holdsFocus: () => containsFocus(popup),
+      focusCurrent: () => { connection.focusCurrent() },
       prepareMove: () => { connection.prepareMove() },
       completeMove: (restoreFocus) => { connection.completeMove(restoreFocus) },
       disconnect: release,
@@ -122,7 +132,11 @@ export function useChoicePopup<Connection extends ChoiceConnection>(
   // A caller may still hold the trigger of a released root.
   let unmounted = false
   onBeforeUnmount(() => { unmounted = true })
-  watch(open, (next) => { if (!next) pendingKey = undefined })
+  watch(open, (next) => {
+    if (next) return
+    pendingKey = undefined
+    pendingFocus = false
+  })
   return {
     overlay,
     connection: () => owner,

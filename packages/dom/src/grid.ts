@@ -7,6 +7,7 @@ import type { RevisionSnapshot } from '@sectile/core/revision'
 import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime'
 import { setInteractionAttributes } from './interaction/interaction.attributes.js'
 import { DOMCompositeFocusEntry } from './composite/focus-entry.js'
+import { ConnectionListeners } from './internal/connection-listeners.js'
 
 export type { GridEditMode, GridPolicies } from '@sectile/core/grid-control'
 
@@ -123,6 +124,7 @@ function tryCreateGridControlConnection<ID extends StableID>(options: GridOption
 class DOMGrid<ID extends StableID> implements GridConnection<ID> {
   public readonly grid: Grid<ID>; readonly #options: GridOptions<ID>; readonly #runtime: SemanticController<GridState<ID>, GridEvent<ID>, GridCommand<ID>>; readonly #elements = new Map<ID, HTMLElement>()
   readonly #elementOwners = new WeakMap<HTMLElement, ID>()
+  readonly #listeners = new ConnectionListeners()
   readonly #focusEntry: DOMCompositeFocusEntry<ID>
   #active = true
   #completionContext: 'ordinary' | 'native-focus' | 'native-reentrant' = 'ordinary'
@@ -144,7 +146,7 @@ class DOMGrid<ID extends StableID> implements GridConnection<ID> {
     this.#keydown = (event) => { const semantic = toGridEvent(event, this.getSnapshot().state.editMode); if (semantic !== null && this.handleEvent(semantic)) event.preventDefault() }
     this.#click = (event) => { const id = this.#findID(event.target); if (id !== null) this.handleEvent({ type: 'select', id }) }
     this.#focus = (event) => { const id = this.#findID(event.target); if (id === null || id === this.getSnapshot().state.cursor.current) return; this.#dispatch({ type: 'focus', id }, true) }
-    options.root.addEventListener('keydown', this.#keydown); options.root.addEventListener('click', this.#click); options.root.addEventListener('focusin', this.#focus)
+    this.#listeners.add(options.root, 'keydown', this.#keydown); this.#listeners.add(options.root, 'click', this.#click); this.#listeners.add(options.root, 'focusin', this.#focus)
     const rootAttributes = getGridRootAttributes({ rowCount: grid.rowCount, columnCount: grid.columnCount, currentAvailable: false, ...(options.label === undefined ? {} : { label: options.label }) })
     for (const name of ['role', 'aria-rowcount', 'aria-colcount', 'aria-label'] as const) { const value = rootAttributes[name]; if (value !== undefined) options.root.setAttribute(name, String(value)) }
     setInteractionAttributes(options.root, options, false, true)
@@ -199,9 +201,7 @@ class DOMGrid<ID extends StableID> implements GridConnection<ID> {
   public focusCurrent(): void { queueMicrotask(() => { if (!this.#active) return; const current = this.getSnapshot().state.cursor.current; if (current === null) this.#options.root.focus(); else this.#elements.get(current)?.focus() }) }
   public disconnect(): void {
     this.#active = false
-    this.#options.root.removeEventListener('keydown', this.#keydown)
-    this.#options.root.removeEventListener('click', this.#click)
-    this.#options.root.removeEventListener('focusin', this.#focus)
+    this.#listeners.remove()
     this.#focusEntry.disconnect()
     this.#elements.clear()
     this.#itemDisabled.clear()

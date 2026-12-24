@@ -14,6 +14,7 @@ import {
   type Ref,
   type ShallowRef,
 } from 'vue'
+import { replaceConnection } from '@sectile/dom/connection'
 import type { TooltipGroup } from '@sectile/dom/tooltip'
 import type { PopoverHover } from '@sectile/dom/popover'
 import { positionSources, readPositionOptions, type ResolvedPositionProps } from '../internal/position-options.js'
@@ -33,6 +34,7 @@ import type { LayerHostConnection, LayerReservation } from '@sectile/dom/layer-h
 import { provideHostActive, provideHostLayerParent, useHostActive, useHostDirection, useHostID,useHostLayer, useHostLayerParent, useHostPopup } from '../host-provider.js'
 import { usePresence } from '../presence/presence.js'
 import { useControlledStateInvariant } from '../internal/controlled-state.js'
+import { isFocusDropped } from '../internal/focus.js'
 import { providePortalMove } from '../internal/portal-move.js'
 import type { EdgePlacement, PlacementErrorCode, PlacementOptions, SwipeToDismiss } from '@sectile/dom/placement'
 import type { CreateInlinePresentation } from './inline-presentation.js'
@@ -60,6 +62,10 @@ export interface PopupConnection {
   syncControlledValue(open: boolean): { readonly ok: boolean }
   handleEvent(event: 'open' | 'close' | 'toggle', cause?: PopupEventCause): boolean
   refresh(): void
+  /** Whether focus is in the popup. Present with `focusCurrent`, where changed options can take the focused item away. */
+  holdsFocus?(): boolean
+  /** Focuses the current item of the open popup. */
+  focusCurrent?(): void
   prepareMove(): void
   completeMove(restoreFocus?: boolean): void
   disconnect(): void
@@ -395,13 +401,16 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
   /** Elements or options changed while inactive, so resuming needs a new connection. */
   let optionsChangedInactive = false
   const replacing = shallowRef(false)
+  /** Focus was in the popup when its options changed, and rendering them may remove the item that had it. */
+  let heldFocus = false
   const connect = (preserveOpenLifecycle = false): void => {
     if (!availability.value) return
     if (connection.value !== undefined && localOpen.value) replacing.value = true
-    try { replaceConnection(preserveOpenLifecycle) }
+    try { replaceConnection(() => { renew(preserveOpenLifecycle) }) }
     finally { replacing.value = false }
+    if (heldFocus && content.value !== undefined && isFocusDropped(content.value)) connection.value?.focusCurrent?.()
   }
-  const replaceConnection = (preserveOpenLifecycle: boolean): void => {
+  const renew = (preserveOpenLifecycle: boolean): void => {
     if (inline.value) { disconnect(); return }
     // Exit paint belongs to the current adapter until both Presence owners release it.
     if (presentation.value?.phase === 'exiting' && !localOpen.value) { reconnectPending = true; return }
@@ -481,8 +490,11 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
     connectScheduled.value = true
   }
   const reconnect = (): void => {
-    if (availability.value) scheduleConnect()
-    else optionsChangedInactive = true
+    if (!availability.value) { optionsChangedInactive = true; return }
+    // An open popup without items keeps nothing to focus until it has some again.
+    heldFocus = connection.value?.holdsFocus?.() === true
+      || (heldFocus && content.value !== undefined && isFocusDropped(content.value))
+    scheduleConnect()
   }
   const elements = { trigger, anchor, arrow, overlay, handle, content, list }
   const syncPosition = (): boolean => {
@@ -499,6 +511,7 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
   // An anchor that unmounted stays connected so the open popup can answer for its removal.
   let droppedAnchor = false
   watch(localOpen, (open) => {
+    if (!open) heldFocus = false
     if (open || !droppedAnchor) return
     droppedAnchor = false
     scheduleConnect()
@@ -524,6 +537,8 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
   }
   const suspend = (): void => {
     if (destroyed) return
+    // A popup that its page put away gives up its focus; one suspended for its parent's new connection keeps it.
+    if (!availability.value) heldFocus = false
     region?.forget()
     const current = connection.value
     const exiting = presentation.value?.phase === 'exiting'

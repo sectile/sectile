@@ -6,7 +6,7 @@ export type { AnchoredPopupDismissalOptions, AnchoredPopupErrorCode, AnchoredPop
 import type { PlacementSwitchable } from './overlay/host/capability.contracts.js'
 import { createMenuPopup } from './overlay/menu/menu-popup.js'
 import type { MenuConstructionErrorCode } from './overlay/menu/control.js'
-export type { MenuConstructionErrorCode, MenuItemRegistration } from './overlay/menu/control.js'
+export type { MenuConstructionErrorCode, MenuFocusRequest, MenuItemRegistration } from './overlay/menu/control.js'
 export type { LayerCloseReason,PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeHandler } from './overlay/menu/control.js'
 export { getMenuTriggerAttributes, type MenuTriggerAttributesOptions } from './overlay/menu/control.js'
 import { createMenuControl, type MenuControl, type MenuHostOptions } from './overlay/menu/control.js'

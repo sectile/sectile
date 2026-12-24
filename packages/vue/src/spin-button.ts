@@ -22,6 +22,7 @@ import {
   type SpinButtonConnection,
   type SpinButtonOptions,
 } from '@sectile/dom/spin-button'
+import { replaceConnection } from '@sectile/dom/connection'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { useFormControlFlags, useNativeInputFormControl } from './form/control.js'
 
@@ -146,7 +147,7 @@ export const SpinButtonRoot = defineComponent({
       connection.value = undefined
       inputElement.value = undefined
     }
-    const connect = (input: HTMLInputElement): void => {
+    const connect = (input: HTMLInputElement): void => replaceConnection(() => {
       const pendingDraft = proposedDraft
       // Validate the whole replacement before retiring the accepted connection.
       const nextConnection = createSpinButton({
@@ -181,7 +182,7 @@ export const SpinButtonRoot = defineComponent({
       inputElement.value = input
       connection.value = nextConnection
       update()
-    }
+    })
     const reset = (): void => {
       queueMicrotask(() => {
         value.value = valueControlled ? String(props.modelValue) : initialValue
@@ -200,16 +201,24 @@ export const SpinButtonRoot = defineComponent({
       if (!result.ok) throw new TypeError('Controlled spin button state could not be synchronized.')
       update()
     }
+    // An owner that renders in its own input handler gets here before the connection has seen the event. The typed text is
+    // then in the element alone, and a connection that starts now would overwrite it, unless the owner answered already.
+    const holdsUnreadText = (): boolean => {
+      const target = connection.value
+      return target !== undefined && inputElement.value?.value !== target.getText()
+        && (!draftControlled || props.draft === target.getSnapshot().state.draft)
+    }
     const requestReconnect = (): void => {
-      if (inputComposing) {
-        reconnectPending = true
-        return
-      }
-      if (inputElement.value !== undefined) connect(inputElement.value)
+      if (inputComposing || holdsUnreadText()) reconnectLater()
+      else if (inputElement.value !== undefined) connect(inputElement.value)
     }
     const setInputComposing = (composing: boolean): void => {
       inputComposing = composing
-      if (composing || !reconnectPending || reconnectTimer !== null) return
+      if (!composing && reconnectPending) reconnectLater()
+    }
+    const reconnectLater = (): void => {
+      reconnectPending = true
+      if (inputComposing || reconnectTimer !== null) return
       reconnectTimer = setTimeout(() => {
         reconnectTimer = null
         if (inputComposing || inputElement.value === undefined) return
@@ -222,6 +231,7 @@ export const SpinButtonRoot = defineComponent({
       proposedDraft = noDraftProposal
       if (next.slice(0, 5).some((value, index) => value !== previous[index]) || next[7] !== previous[7] || next[8] !== previous[8]) requestReconnect()
       else if (inputComposing && reconnectPending) return
+      else if (!inputComposing && holdsUnreadText()) reconnectLater()
       else sync()
     })
     provide<SpinButtonContext>(spinButtonKey, {

@@ -12,6 +12,7 @@ import {
   type SpinButtonState,
 } from '@sectile/core/spin-button'
 import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime'
+import { ConnectionListeners } from './internal/connection-listeners.js'
 import { cancelDraftOnEscape, settleDraftOnBlur } from './text/draft-settlement.js'
 
 export interface SpinButtonOptions extends BoundedRangeInput {
@@ -108,6 +109,7 @@ export function toSpinButtonEvent(input: { readonly key: string; readonly altKey
 class DOMSpinButton implements SpinButtonConnection {
   readonly range: QuantizedRange
   readonly #options: SpinButtonOptions
+  readonly #listeners = new ConnectionListeners()
   readonly #runtime: SemanticController<SpinButtonState, SpinButtonEvent, SpinButtonCommand>
   readonly #valueControlled: boolean
   readonly #draftControlled: boolean
@@ -149,11 +151,11 @@ class DOMSpinButton implements SpinButtonConnection {
     this.#runtime = runtime
     this.#valueControlled = valueControlled
     this.#draftControlled = draftControlled
-    options.input.addEventListener('input', this.#input)
-    options.input.addEventListener('compositionstart', this.#compositionStart)
-    options.input.addEventListener('compositionend', this.#compositionEnd)
-    options.input.addEventListener('keydown', this.#key)
-    options.input.addEventListener('blur', this.#blur)
+    this.#listeners.add(options.input, 'input', this.#input)
+    this.#listeners.add(options.input, 'compositionstart', this.#compositionStart)
+    this.#listeners.add(options.input, 'compositionend', this.#compositionEnd)
+    this.#listeners.add(options.input, 'keydown', this.#key)
+    this.#listeners.add(options.input, 'blur', this.#blur)
     options.input.disabled = options.disabled ?? false
     options.input.readOnly = options.readOnly ?? false
     this.refresh()
@@ -203,10 +205,6 @@ class DOMSpinButton implements SpinButtonConnection {
     if (writeText && !this.#composing && this.#options.input.value !== text) this.#options.input.value = text
   }
   public disconnect(): void {
-    this.#options.input.removeEventListener('input', this.#input)
-    this.#options.input.removeEventListener('compositionstart', this.#compositionStart)
-    this.#options.input.removeEventListener('compositionend', this.#compositionEnd)
-    this.#options.input.removeEventListener('keydown', this.#key)
-    this.#options.input.removeEventListener('blur', this.#blur)
+    this.#listeners.remove()
   }
 }

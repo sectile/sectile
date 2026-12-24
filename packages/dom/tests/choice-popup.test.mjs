@@ -445,6 +445,27 @@ test('a popup its renderer has just shown is placed before it takes focus', asyn
   await eachPicker({ manageVisibility: false }, (view) => shown(view, () => { view.click(view.trigger, 0) }))
 })
 
+test('a choice hands over the focus it could not deliver to the connection that replaces it', async () => {
+  for (const [name, create] of Object.entries(families)) {
+    const view = fixture(), { surface, trigger, document } = view
+    surface.hidden = true; trigger.focus()
+    const previous = create(view, { manageVisibility: false, position: false })
+    view.key(trigger, 'ArrowDown')
+    assert.equal(previous.takeFocusRequest(), true, name)
+    assert.equal(previous.takeFocusRequest(), false, `${name}: once`)
+    previous.disconnect()
+    const next = create(view, { manageVisibility: false, position: false, defaultOpen: true })
+    next.focusCurrent(); await settle()
+    assert.equal(document.activeElement.id, 'trigger', `${name}: waits for its surface`)
+    surface.hidden = false; next.refresh(); await settle()
+    assert.equal(document.activeElement.id, 'a', name)
+    assert.equal(next.takeFocusRequest(), false, `${name}: delivered`)
+    next.handleEvent('close'); trigger.focus(); next.focusCurrent(); await settle()
+    assert.equal(document.activeElement.id, 'trigger', `${name}: closed`)
+    next.disconnect(); view.window.close()
+  }
+})
+
 test('a picker asks before every open change and names its cause', async () => {
   await eachPicker((log) => ({
     position: false,

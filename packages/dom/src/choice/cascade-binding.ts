@@ -3,6 +3,7 @@ import type { Tree } from '@sectile/core/tree'
 import { findDelegatedStableID } from '../identity/delegated-event.js'
 import { stableIDToken } from '../identity.js'
 import { setInteractionAttributes } from '../interaction/interaction.attributes.js'
+import { ConnectionListeners } from '../internal/connection-listeners.js'
 import { focusPopupItem } from '../overlay/focus.js'
 
 export type DOMCascadeChoiceEvent<ID extends StableID = StableID> =
@@ -53,6 +54,8 @@ export interface DOMCascadeChoiceBinding<ID extends StableID = StableID> {
   focusItem(id: ID): void
   /** Carries out a request that waited for the popup to be placed or for its item. */
   focusPending(): void
+  /** Forgets a request that was not carried out and says whether there was one. */
+  takeFocusRequest(): boolean
   disconnect(): void
 }
 
@@ -91,6 +94,7 @@ class DOMCascadeChoiceBindingImplementation<
   readonly #idDataKey: 'cascadeListId' | 'cascadeSelectId'
   readonly #parentDataKey: 'cascadeListParent' | 'cascadeSelectParent'
   readonly #itemSelector: '[data-cascade-list-id]' | '[data-cascade-select-id]'
+  readonly #listeners = new ConnectionListeners()
   readonly #keydown: (event: KeyboardEvent) => void
   readonly #click: (event: MouseEvent) => void
   #active = true
@@ -204,6 +208,12 @@ class DOMCascadeChoiceBindingImplementation<
     }
   }
 
+  public takeFocusRequest(): boolean {
+    const pending = this.#pendingFocus !== undefined
+    this.#pendingFocus = undefined
+    return pending
+  }
+
   /** A field or button beside the columns keeps its own keys. */
   #takesKey(target: EventTarget | null): boolean {
     const { surface, popup } = this.#options
@@ -217,8 +227,7 @@ class DOMCascadeChoiceBindingImplementation<
     this.#active = false
     this.#focusGeneration++
     this.#pendingFocus = undefined
-    for (const target of this.#keyTargets()) target.removeEventListener('keydown', this.#keydown)
-    this.#options.surface.removeEventListener('click', this.#click)
+    this.#listeners.remove()
   }
 
   #keyTargets(): readonly HTMLElement[] {
@@ -234,7 +243,7 @@ class DOMCascadeChoiceBindingImplementation<
   public disconnect(): void { this.#disconnected = true; this.suspend() }
 
   #bind(): void {
-    for (const target of this.#keyTargets()) target.addEventListener('keydown', this.#keydown)
-    this.#options.surface.addEventListener('click', this.#click)
+    for (const target of this.#keyTargets()) this.#listeners.add(target, 'keydown', this.#keydown)
+    this.#listeners.add(this.#options.surface, 'click', this.#click)
   }
 }

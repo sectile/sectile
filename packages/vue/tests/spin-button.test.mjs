@@ -23,8 +23,13 @@ class TestHTMLInputElement {
     this.listeners = new Map()
   }
 
-  addEventListener(type, listener) { this.listeners.set(type, listener) }
-  removeEventListener(type, listener) { if (this.listeners.get(type) === listener) this.listeners.delete(type) }
+  addEventListener(type, listener) { this.listeners.set(type, [...this.listeners.get(type) ?? [], listener]) }
+  removeEventListener(type, listener) {
+    const kept = (this.listeners.get(type) ?? []).filter((entry) => entry !== listener)
+    if (kept.length === 0) this.listeners.delete(type)
+    else this.listeners.set(type, kept)
+  }
+  emit(type, event) { for (const listener of this.listeners.get(type) ?? []) listener(event) }
   setAttribute(name, value) { this.props[name] = value }
 }
 
@@ -141,16 +146,17 @@ test('Vue spin button reconfigures interaction when readonly changes', async () 
     assert.equal(increment.props['aria-label'], 'Increment')
 
     input.value = '4'
-    input.listeners.get('input')({ inputType: 'insertText', isComposing: false })
-    input.listeners.get('blur')()
+    input.emit('input', { inputType: 'insertText', isComposing: false })
+    input.emit('blur')
     assert.deepEqual(updates, [])
 
     readonly.value = false
     await nextTick()
 
     input.value = '4'
-    input.listeners.get('input')({ inputType: 'insertText', isComposing: false })
-    input.listeners.get('blur')()
+    for (const type of input.listeners.keys()) assert.equal(input.listeners.get(type).length, 1, `${type} is heard once`)
+    input.emit('input', { inputType: 'insertText', isComposing: false })
+    input.emit('blur')
     assert.deepEqual(updates, ['4'])
 
     increment.props.onClick({ defaultPrevented: false })

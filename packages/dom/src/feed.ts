@@ -14,6 +14,8 @@ import { tryCreateSequence, type Sequence } from '@sectile/core/sequence'
 import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import { setInteractionAttributes } from './interaction/interaction.attributes.js'
 import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime'
+import { findDelegatedIdentity } from './identity/delegated-event.js'
+import { ConnectionListeners } from './internal/connection-listeners.js'
 import { readAxisAlignedScale } from './internal/viewport.js'
 
 export type { FeedDirection } from '@sectile/core/feed'
@@ -150,11 +152,9 @@ class DOMFeed<ID extends StableID> implements FeedConnection<ID> {
   readonly #options: FeedOptions<ID>
   readonly #model: { value: Sequence<ID> }
   readonly #runtime: SemanticController<FeedState<ID>, FeedEvent<ID>, FeedCommand<ID>>
-  readonly #elements = new Map<ID, {
-    readonly element: HTMLElement
-    readonly click: () => void
-  }>()
-  readonly #keydown: (event: KeyboardEvent) => void
+  readonly #elements = new Map<ID, HTMLElement>()
+  readonly #owners = new WeakMap<HTMLElement, ID>()
+  readonly #listeners = new ConnectionListeners()
   #active = true
   #earlierRequest: { readonly id: ID; readonly generation: number; readonly scrollport: HTMLElement } | undefined
   #scrollAnchor: { readonly id: ID; readonly scrollTop: number; readonly offset: number; readonly scrollport: HTMLElement } | undefined
@@ -168,7 +168,7 @@ class DOMFeed<ID extends StableID> implements FeedConnection<ID> {
     this.#options = options
     this.#model = model
     this.#runtime = runtime
-    this.#keydown = (event) => {
+    this.#listeners.add(options.root, 'keydown', (event) => {
       const semantic = event.key === 'ArrowDown' || event.key === 'PageDown'
         ? 'next'
         : event.key === 'ArrowUp' || event.key === 'PageUp' ? 'previous' : null
@@ -176,8 +176,11 @@ class DOMFeed<ID extends StableID> implements FeedConnection<ID> {
         this.handleEvent(semantic)
         event.preventDefault()
       }
-    }
-    options.root.addEventListener('keydown', this.#keydown)
+    })
+    this.#listeners.add(options.root, 'click', (event) => {
+      const id = findDelegatedIdentity(event.target, options.root, this.#owners)
+      if (id !== null) this.handleEvent({ type: 'focus', id })
+    })
     options.root.setAttribute('role', String(getFeedRootAttributes()['role']))
     setInteractionAttributes(options.root, options)
   }
@@ -204,7 +207,7 @@ class DOMFeed<ID extends StableID> implements FeedConnection<ID> {
     if (request !== undefined && state.value.pending === null) {
       const scrollport = request.scrollport
       this.#earlierRequest = undefined
-      const item = this.#elements.get(request.id)?.element
+      const item = this.#elements.get(request.id)
       const previousIndex = this.#model.value.indexOf(request.id)
       const nextIndex = items.value.indexOf(request.id)
       if (item !== undefined && scrollport.contains(item)
@@ -218,10 +221,10 @@ class DOMFeed<ID extends StableID> implements FeedConnection<ID> {
       }
     }
     this.#model.value = items.value
-    for (const [id, registration] of this.#elements) {
+    for (const [id, element] of this.#elements) {
       if (items.value.contains(id)) continue
-      registration.element.removeEventListener('click', registration.click)
       this.#elements.delete(id)
+      if (this.#owners.get(element) === id) this.#owners.delete(element)
     }
     const result = this.#runtime.replace(state)
     if (result.ok) {
@@ -238,7 +241,7 @@ class DOMFeed<ID extends StableID> implements FeedConnection<ID> {
     this.#scrollAnchor = undefined
     if (!this.#active || anchor === undefined) return
     const scrollport = anchor.scrollport
-    const item = this.#elements.get(anchor.id)?.element
+    const item = this.#elements.get(anchor.id)
     if (item === undefined || !scrollport.contains(item)) return
     const offset = item.getBoundingClientRect().top - scrollport.getBoundingClientRect().top
     // The native anchor, or the application, may already have adjusted the scrollport.
@@ -251,10 +254,9 @@ class DOMFeed<ID extends StableID> implements FeedConnection<ID> {
   public setItemAttributes(element: HTMLElement, id: ID): void {
     if (!this.#model.value.contains(id)) return
     const previous = this.#elements.get(id)
-    if (previous !== undefined) previous.element.removeEventListener('click', previous.click)
-    const click = (): void => { this.handleEvent({ type: 'focus', id }) }
-    element.addEventListener('click', click)
-    this.#elements.set(id, { element, click })
+    if (previous !== undefined && previous !== element && this.#owners.get(previous) === id) this.#owners.delete(previous)
+    this.#elements.set(id, element)
+    this.#owners.set(element, id)
     this.#refresh()
   }
 
@@ -262,7 +264,7 @@ class DOMFeed<ID extends StableID> implements FeedConnection<ID> {
   #scrollportFor(anchor: ID): HTMLElement | null {
     const authored = this.#options.scrollport
     if (authored !== undefined) return authored
-    const item = this.#elements.get(anchor)?.element, view = item?.ownerDocument?.defaultView
+    const item = this.#elements.get(anchor), view = item?.ownerDocument?.defaultView
     if (item === undefined || !view) return null
     for (let parent = item.parentElement; parent !== null; parent = parent.parentElement) {
       if (/^(auto|scroll|overlay)$/u.test(view.getComputedStyle(parent).overflowY)) return parent
@@ -286,7 +288,7 @@ class DOMFeed<ID extends StableID> implements FeedConnection<ID> {
             command.requestGeneration,
           )
         } else {
-          this.#elements.get(command.id)?.element.focus()
+          this.#elements.get(command.id)?.focus()
         }
       }
       this.#refresh()
@@ -314,7 +316,7 @@ class DOMFeed<ID extends StableID> implements FeedConnection<ID> {
       if (preserveScroll === undefined) return
       const current = this.getSnapshot().state.cursor.current
       if (current === null) this.#options.root.focus({ preventScroll: preserveScroll })
-      else this.#elements.get(current)?.element.focus({ preventScroll: preserveScroll })
+      else this.#elements.get(current)?.focus({ preventScroll: preserveScroll })
     })
   }
 
@@ -323,10 +325,7 @@ class DOMFeed<ID extends StableID> implements FeedConnection<ID> {
     this.#earlierRequest = undefined
     this.#scrollAnchor = undefined
     this.#pendingFocus = undefined
-    this.#options.root.removeEventListener('keydown', this.#keydown)
-    for (const { element, click } of this.#elements.values()) {
-      element.removeEventListener('click', click)
-    }
+    this.#listeners.remove()
     this.#elements.clear()
   }
 
@@ -336,7 +335,7 @@ class DOMFeed<ID extends StableID> implements FeedConnection<ID> {
       this.#options.root.setAttribute('aria-label', this.#options.label)
     }
     const setSize = this.#options.setSize
-    for (const [id, { element }] of this.#elements) {
+    for (const [id, element] of this.#elements) {
       const position = this.#options.getPosition?.(id)
       const attributes = getFeedItemAttributes({
         current: id === current,

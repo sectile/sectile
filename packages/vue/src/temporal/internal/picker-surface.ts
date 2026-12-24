@@ -3,6 +3,7 @@
  * surface decides when there is a connection and what the calendar is mounted in. This one is part of the page.
  */
 import { onBeforeUnmount, onMounted, shallowRef, watch, type Ref, type ShallowRef } from 'vue'
+import { replaceConnection } from '@sectile/dom/connection'
 import type { LayerCloseReason } from '@sectile/dom/temporal/date-picker'
 import type { Result } from '@sectile/core/result'
 import { provideHostLayerParent } from '../../host-provider.js'
@@ -73,7 +74,7 @@ export function useInlinePicker(family: PickerSurfaceFamily): PickerSurface {
   }
   const lifecycle = useInlineLifecycle({
     connection,
-    connect: () => {
+    connect: () => replaceConnection(() => {
       family.prepare()
       if (connection.value !== undefined) family.retire(connection.value)
       release()
@@ -88,7 +89,7 @@ export function useInlinePicker(family: PickerSurfaceFamily): PickerSurface {
       })
       connection.value = next
       if (next !== undefined) family.publish(next)
-    },
+    }),
     refresh: () => { if (connection.value !== undefined) family.publish(connection.value) },
   })
   const hold = useEditHold(lifecycle.reconnect)

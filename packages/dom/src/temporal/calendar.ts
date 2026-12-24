@@ -24,6 +24,7 @@ import {
 } from './internal/date-picker-cell.js'
 import { getCalendarGridKey, gridHasFocus, movesGridFocus, pickerInteractionIntent, picksShownDay, toCalendarGridEvent } from './internal/calendar-grid-input.js'
 import { setInteractionAttributes } from '../interaction/interaction.attributes.js'
+import { ConnectionListeners } from '../internal/connection-listeners.js'
 import { currentReferenceDate } from './internal/reference-date.js'
 
 export type {
@@ -155,6 +156,7 @@ class DOMCalendar implements CalendarConnection {
   #active = true
   #disconnected = false
   #focusGeneration = 0
+  readonly #listeners = new ConnectionListeners()
   readonly #keydown = (event: KeyboardEvent): void => {
     if (event.defaultPrevented || event.isComposing) return
     if (this.handleKeyboardEvent(event)) event.preventDefault()
@@ -188,7 +190,7 @@ class DOMCalendar implements CalendarConnection {
   public suspend(): void {
     if (!this.#active) return
     this.#active = false; this.#focusGeneration += 1
-    this.#grid.removeEventListener('keydown', this.#keydown); this.#grid.removeEventListener('click', this.#click)
+    this.#listeners.remove()
     this.#options.onUpdate?.()
   }
   public resume(): void {
@@ -284,7 +286,7 @@ class DOMCalendar implements CalendarConnection {
     this.#disconnected = true; this.suspend()
   }
   #bindNative(): void {
-    this.#grid.addEventListener('keydown', this.#keydown); this.#grid.addEventListener('click', this.#click)
+    this.#listeners.add(this.#grid, 'keydown', this.#keydown); this.#listeners.add(this.#grid, 'click', this.#click)
   }
 }
 

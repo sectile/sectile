@@ -20,6 +20,7 @@ import { setInteractionAttributes } from './interaction/interaction.attributes.j
 import type { KeyboardInput } from './interaction/keyboard.js'
 import { horizontalArrow, type ReadingDirection } from './interaction/keyboard.js'
 import { DOMCompositeFocusEntry } from './composite/focus-entry.js'
+import { ConnectionListeners } from './internal/connection-listeners.js'
 
 export type ToolbarEffect<ID extends StableID = StableID> =
   | { readonly type: 'focus-control'; readonly id: ID }
@@ -172,6 +173,7 @@ class DOMToolbarConnection<ID extends StableID> implements ToolbarConnection<ID>
   readonly #controlled: boolean
   readonly #disabledItems: ReadonlySet<ID>
   readonly #focusEntry: DOMCompositeFocusEntry<ID>
+  readonly #listeners = new ConnectionListeners()
   readonly #keydown: (event: KeyboardEvent) => void
   readonly #click: (event: MouseEvent) => void
   #active = true
@@ -210,8 +212,8 @@ class DOMToolbarConnection<ID extends StableID> implements ToolbarConnection<ID>
       const id = findDelegatedStableID(event.target, options.root, 'toolbarId')
       if (id !== null) this.handleEvent({ type: 'invoke', id: id as ID })
     }
-    options.root.addEventListener('keydown', this.#keydown)
-    options.root.addEventListener('click', this.#click)
+    this.#listeners.add(options.root, 'keydown', this.#keydown)
+    this.#listeners.add(options.root, 'click', this.#click)
   }
 
   public getSnapshot(): RevisionSnapshot<ToolbarState<ID>> { return this.#runtime.getSnapshot() }
@@ -258,8 +260,7 @@ class DOMToolbarConnection<ID extends StableID> implements ToolbarConnection<ID>
 
   public disconnect(): void {
     this.#active = false
-    this.#options.root.removeEventListener('keydown', this.#keydown)
-    this.#options.root.removeEventListener('click', this.#click)
+    this.#listeners.remove()
     this.#focusEntry.disconnect()
   }
 }

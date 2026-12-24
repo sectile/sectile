@@ -16,6 +16,7 @@ import {
 import type { RevisionResult, RevisionSnapshot } from '@sectile/core/revision'
 import { setInteractionAttributes } from './interaction/interaction.attributes.js'
 import { horizontalArrow, type ReadingDirection } from './interaction/keyboard.js'
+import { ConnectionListeners, releasePointer, retireDrag, takeDrag } from './internal/connection-listeners.js'
 
 export interface KeyboardInput {
   readonly key: string
@@ -280,6 +281,7 @@ class DOMSliderConnection implements SliderConnection {
   readonly #readOnly: boolean
   readonly #onTransition: ((details: SliderTransitionDetails) => void) | undefined
   readonly #onUpdate: (() => void) | undefined
+  readonly #listeners = new ConnectionListeners()
   readonly #handleKeydown: (event: KeyboardEvent) => void
   readonly #handlePointer: (event: PointerEvent) => void
   readonly #handlePointerUp: (event: PointerEvent) => void
@@ -333,12 +335,13 @@ class DOMSliderConnection implements SliderConnection {
     this.#handlePointerUp = (event): void => {
       if (event.pointerId === this.#pointerId) this.#endDrag()
     }
-    this.#root.addEventListener('keydown', this.#handleKeydown)
-    this.#pointerTarget.addEventListener('pointerdown', this.#handlePointer)
-    this.#pointerTarget.addEventListener('pointermove', this.#handlePointer)
-    this.#pointerTarget.addEventListener('pointerup', this.#handlePointerUp)
-    this.#pointerTarget.addEventListener('pointercancel', this.#handlePointerUp)
-    this.#pointerTarget.addEventListener('lostpointercapture', this.#handlePointerUp)
+    this.#listeners.add(this.#root, 'keydown', this.#handleKeydown)
+    this.#listeners.add(this.#pointerTarget, 'pointerdown', this.#handlePointer)
+    this.#listeners.add(this.#pointerTarget, 'pointermove', this.#handlePointer)
+    this.#listeners.add(this.#pointerTarget, 'pointerup', this.#handlePointerUp)
+    this.#listeners.add(this.#pointerTarget, 'pointercancel', this.#handlePointerUp)
+    this.#listeners.add(this.#pointerTarget, 'lostpointercapture', this.#handlePointerUp)
+    if (!this.#disabled && !this.#readOnly) this.#pointerId = takeDrag(this.#pointerTarget)?.pointerId ?? null
     setInteractionAttributes(this.#root, options, false, this.#role === 'slider')
     this.refreshAttributes()
   }
@@ -402,19 +405,14 @@ class DOMSliderConnection implements SliderConnection {
   }
 
   public disconnect(): void {
-    this.#root.removeEventListener('keydown', this.#handleKeydown)
-    this.#pointerTarget.removeEventListener('pointerdown', this.#handlePointer)
-    this.#pointerTarget.removeEventListener('pointermove', this.#handlePointer)
-    this.#pointerTarget.removeEventListener('pointerup', this.#handlePointerUp)
-    this.#pointerTarget.removeEventListener('pointercancel', this.#handlePointerUp)
-    this.#pointerTarget.removeEventListener('lostpointercapture', this.#handlePointerUp)
-    this.#endDrag()
+    this.#listeners.remove()
+    this.#endDrag(retireDrag)
   }
 
-  #endDrag(): void {
-    const id = this.#pointerId
+  #endDrag(end = releasePointer): void {
+    const pointerId = this.#pointerId
     this.#pointerId = null
-    if (id !== null && this.#pointerTarget.hasPointerCapture?.(id)) this.#pointerTarget.releasePointerCapture?.(id)
+    if (pointerId !== null) end(this.#pointerTarget, { pointerId })
   }
 }
 

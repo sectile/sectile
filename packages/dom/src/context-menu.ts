@@ -8,7 +8,7 @@ import type { PlacementSwitchable } from './overlay/host/capability.contracts.js
 import { createMenuPopup } from './overlay/menu/menu-popup.js'
 import { snapshotPositionRect } from './overlay/position/position.connection.js'
 import { createMenuControl, type ContextMenuControl, type ContextMenuOpenOptions, type MenuHostOptions, type MenuConstructionErrorCode } from './overlay/menu/control.js'
-export type { ContextMenuOpenOptions, MenuConstructionErrorCode, MenuItemRegistration } from './overlay/menu/control.js'
+export type { ContextMenuOpenOptions, MenuConstructionErrorCode, MenuFocusRequest, MenuItemRegistration } from './overlay/menu/control.js'
 export type { LayerCloseReason,PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeHandler } from './overlay/menu/control.js'
 
 /** A context-triggered Menu; the trigger owns keyboard access and focus return. */

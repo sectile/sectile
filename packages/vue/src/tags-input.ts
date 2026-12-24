@@ -6,6 +6,7 @@ import {
   createTagsInput, getTagsInputRemoveLabel, getTagsInputRootAttributes, getTagsInputTagAttributes,
   type TagsInputConnection, type TagsInputPolicies, type TagsInputRemoveLabelResolver,
 } from '@sectile/dom/tags-input'
+import { replaceConnection } from '@sectile/dom/connection'
 export type { TagsInputRemoveLabelResolver } from '@sectile/dom/tags-input'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { renderNamedPart } from './internal/part-contract.js'
@@ -113,6 +114,7 @@ export const TagsInputRoot = defineComponent({
     const current = shallowRef<number | null>(null)
     const valueControlled = props.modelValue !== undefined; const inputControlled = props.inputValue !== undefined
     let proposedInputValue: string | null = null
+    let connectedInput: HTMLInputElement | null = null
     let inputComposing = false
     let reconnectPending = false
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null
@@ -145,12 +147,13 @@ export const TagsInputRoot = defineComponent({
       }
       refresh()
     }
-    const connect = (): void => {
+    const connect = (): void => replaceConnection(() => {
       connection.value?.disconnect()
       connection.value = undefined
-      if (!mounted || root.value === null || input.value === null) return
+      connectedInput = input.value
+      if (!mounted || root.value === null || connectedInput === null) return
       connection.value = createTagsInput({
-        root: root.value, input: input.value, direction: direction.value,
+        root: root.value, input: connectedInput, direction: direction.value,
         removeLabel: (value, index) => props.removeLabel?.(value, index),
         ...(props.policies === undefined ? {} : { policies: props.policies }),
         splitPaste: props.splitPaste, onPaste: (added, skipped) => emit('paste', added, skipped),
@@ -175,17 +178,24 @@ export const TagsInputRoot = defineComponent({
         onUpdate: refresh,
       })
       refresh()
+    })
+    // An owner that renders in its own input handler gets here before the connection has seen the event. The typed text is
+    // then in the element alone, and a connection that starts now would overwrite it, unless the owner answered already.
+    const holdsUnreadText = (): boolean => {
+      const draft = connection.value?.getSnapshot().state.draft
+      return draft !== undefined && connectedInput?.value !== draft && (!inputControlled || props.inputValue === draft)
     }
     const requestConnect = (): void => {
-      if (inputComposing || reconnectPending) {
-        reconnectPending = true
-        return
-      }
-      connect()
+      if (inputComposing || reconnectPending || holdsUnreadText()) reconnectLater()
+      else connect()
     }
     const setInputComposing = (composing: boolean): void => {
       inputComposing = composing
-      if (composing || !reconnectPending || reconnectTimer !== null) return
+      if (!composing && reconnectPending) reconnectLater()
+    }
+    const reconnectLater = (): void => {
+      reconnectPending = true
+      if (inputComposing || reconnectTimer !== null) return
       reconnectTimer = setTimeout(() => {
         reconnectTimer = null
         if (!mounted || inputComposing) return
@@ -215,7 +225,8 @@ export const TagsInputRoot = defineComponent({
     watch(() => props.removeLabel, refreshDeletes, { flush: 'post' })
     watch([() => props.modelValue, () => props.inputValue], () => {
       proposedInputValue = null
-      syncControlledValues()
+      if (!inputComposing && holdsUnreadText()) reconnectLater()
+      else syncControlledValues()
     })
     return (): VNodeChild => {
       const visual = h(Primitive, mergeProps(attrs, {

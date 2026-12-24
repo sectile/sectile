@@ -155,6 +155,21 @@ to the replacement input/textarea.
 - Native undo history belongs to each browser element and cannot be transferred
   to a different element.
 
+## Rendering while a control is in use
+
+An application may render at any time, also in its own handler of the event a
+control is about to receive, and may write objects and functions inline.
+
+- The control still receives the key, click or input of that event.
+- A drag of a slider, splitter or reorder item goes on, and text that the control
+  has not read yet stays in its input.
+- A menu, context menu, select or cascade select may get other items while it
+  opens or is open. Opening ends on an item that is there: the first one, or the
+  last one after ArrowUp. When the focused item leaves the list, focus moves to
+  the current item of the new list.
+- A new `nodes` or `items` array with the order a reorder already has does not end
+  a move. Another order does.
+
 ## Number field edits
 
 A `NumberField` component ref exposes `getText()`, `commitValue(string | null)`,

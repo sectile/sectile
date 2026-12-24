@@ -10,6 +10,7 @@ import { tryCreateSequence } from '@sectile/core/sequence'
 import { sameStableIDOrder } from '@sectile/core/identity'
 import { unwrap } from '@sectile/core/result'
 import { createSliderControllerFromRange } from '@sectile/dom/slider'
+import { replaceConnection } from '@sectile/dom/connection'
 import type { FormSubmissionRegistration } from './form/control.js'
 import {
   hiddenValueSubmissionCapabilities,
@@ -153,7 +154,7 @@ export const MultiThumbSliderRoot = /* @__PURE__ */ defineComponent({
       if (connection.value === undefined) return
       local.value = connection.value.getValues(); active.value = connection.value.getSnapshot().state.cursor.current
     }
-    const connect = (): void => {
+    const connect = (): void => replaceConnection(() => {
       connectScheduled = false
       connection.value?.disconnect(); connection.value = undefined
       if (!mounted || root.value === undefined) return
@@ -178,7 +179,7 @@ export const MultiThumbSliderRoot = /* @__PURE__ */ defineComponent({
         onUpdate: refresh,
       })
       refreshThumbs(); refresh()
-    }
+    })
     const requestConnect = (): void => {
       if (!mounted || connectScheduled) return
       connectScheduled = true

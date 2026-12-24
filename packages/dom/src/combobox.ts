@@ -31,6 +31,7 @@ export type { ChoicePopupOptions } from './choice/choice-popup.js'
 import { findDelegatedStableID } from './identity/delegated-event.js'
 import { stableIDElementToken, stableIDToken } from './identity.js'
 import { createHiddenBinding, type HiddenBinding } from './interaction/visibility.js'
+import { ConnectionListeners } from './internal/connection-listeners.js'
 
 export interface KeyboardInput {
   readonly key: string
@@ -324,6 +325,7 @@ class DOMComboboxConnection<ID extends StableID> implements ComboboxConnection<I
   readonly #binding: DOMTextElementBinding | undefined
   #isInputComposing: (() => boolean) | undefined
   readonly #popup: EditableChoicePopup
+  readonly #listeners = new ConnectionListeners()
   readonly #handleKeydown: (event: Event) => void
   readonly #handleClick: (event: MouseEvent) => void
   // Pressing an option keeps focus in the input, where typing and the active descendant live.
@@ -436,7 +438,7 @@ class DOMComboboxConnection<ID extends StableID> implements ComboboxConnection<I
     const element = this.#element, visibility = this.#visibility
     this.#element = undefined
     this.#visibility = undefined
-    if (element !== undefined) this.#unbindPopup(element)
+    if (element !== undefined) this.#listeners.remove(element)
     try { this.#popup.release() }
     finally { visibility?.disconnect() }
   }
@@ -559,18 +561,13 @@ class DOMComboboxConnection<ID extends StableID> implements ComboboxConnection<I
   }
 
   #bindNative(): void {
-    this.#input.addEventListener('keydown', this.#handleKeydown)
+    this.#listeners.add(this.#input, 'keydown', this.#handleKeydown)
     if (this.#element !== undefined) this.#bindPopup(this.#element)
   }
 
   #bindPopup(popup: HTMLElement): void {
-    popup.addEventListener('click', this.#handleClick)
-    popup.addEventListener('pointerdown', this.#handlePointerdown)
-  }
-
-  #unbindPopup(popup: HTMLElement): void {
-    popup.removeEventListener('click', this.#handleClick)
-    popup.removeEventListener('pointerdown', this.#handlePointerdown)
+    this.#listeners.add(popup, 'click', this.#handleClick)
+    this.#listeners.add(popup, 'pointerdown', this.#handlePointerdown)
   }
 
   #resumeResources(): void {
@@ -584,8 +581,7 @@ class DOMComboboxConnection<ID extends StableID> implements ComboboxConnection<I
   #suspendResources(): void {
     this.#active = false
     this.#binding?.suspend()
-    this.#input.removeEventListener('keydown', this.#handleKeydown)
-    if (this.#element !== undefined) this.#unbindPopup(this.#element)
+    this.#listeners.remove()
     let failed = false, failure: unknown
     try { if (!this.#disconnected) this.#visibility?.setHidden(true) } catch (error) { if (!failed) { failed = true; failure = error } }
     try { this.#onUpdate?.() } catch (error) { if (!failed) { failed = true; failure = error } }

@@ -823,8 +823,8 @@ test('DOM text helpers stay below the public Text host and field adapters', asyn
 
   for (const [entry, allowed] of [
     ['text/text.contracts', ['text-contracts']],
-    ['text/element-binding', ['text-contracts', 'text-binding']],
-    ['text/controlled-input', ['text-controlled']],
+    ['text/element-binding', ['text-contracts', 'text-binding', 'foundation']],
+    ['text/controlled-input', ['text-contracts', 'text-binding', 'text-controlled', 'foundation']],
   ]) {
     const source = `packages/dom/src/${entry}.ts`
     const visited = new Set()

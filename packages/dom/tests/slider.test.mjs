@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { unwrap } from '@sectile/core/result'
 import { createRange } from '@sectile/core/range'
+import { replaceConnection } from '../.verification-dist/connection.js'
 import {
   createSlider,
   tryCreateSlider,
@@ -84,6 +85,38 @@ test('horizontal RTL slider hands a primary drag to the keyboard and retires onl
   root.emit('pointerdown', pointerEvent(75))
   slider.disconnect()
   assert.equal(root.capture, null)
+})
+
+test('a drag goes on in the connection that replaces the slider', () => {
+  const root = new FakeElement(), track = new FakeElement()
+  const connect = (options) => createSlider({ min: '0', max: '100', step: '1', root, track, ...options })
+  let slider = connect({ defaultValue: 10 })
+  const replace = (options) => replaceConnection(() => {
+    const value = slider.getSnapshot().state.tick
+    slider.disconnect()
+    slider = connect({ defaultValue: value, ...options })
+  })
+  track.emit('pointerdown', pointerEvent(30))
+  replace({ label: 'Volume' })
+  assert.equal(track.hasPointerCapture(1), true)
+  track.emit('pointermove', pointerEvent(60))
+  assert.equal(slider.getValue(), '60')
+  track.emit('pointerup', pointerEvent(60))
+  assert.equal(track.capture, null)
+  track.emit('pointermove', pointerEvent(90))
+  assert.equal(slider.getValue(), '60')
+
+  track.emit('pointerdown', pointerEvent(20))
+  replace({ disabled: true })
+  assert.equal(track.capture, null, 'a disabled slider ends the drag')
+  replace({})
+  track.emit('pointermove', pointerEvent(80))
+  assert.equal(slider.getValue(), '20')
+
+  track.emit('pointerdown', pointerEvent(40))
+  assert.throws(() => replace({ min: 'none' }))
+  assert.equal(track.capture, null, 'a replacement that fails ends the drag')
+  slider.disconnect()
 })
 
 test('DOM slider preserves a composed public scope and part across refreshes', () => {

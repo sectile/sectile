@@ -3,6 +3,7 @@ import {
   shallowRef, watch, type ComputedRef, type PropType, type SlotsType, type VNodeChild,
 } from 'vue'
 import { createFeed, getFeedItemAttributes, getFeedRootAttributes, type FeedConnection, type FeedDirection } from '@sectile/dom/feed'
+import { replaceConnection } from '@sectile/dom/connection'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { reconcileCollectionState } from './internal/collection.js'
 
@@ -54,7 +55,7 @@ export const FeedRoot = defineComponent({
       element.value.querySelectorAll<HTMLElement>('[data-sectile-feed-item]').forEach((node) => { const id = node.dataset['sectileFeedItem']; if (id !== undefined) connection.value?.setItemAttributes(node, id) })
     }
     const refresh = (): void => { const snapshot = connection.value?.getSnapshot().state; if (snapshot === undefined) return; highlighted.value = snapshot.cursor.current; pending.value = snapshot.pending; currentRevision.value = snapshot.revision; currentRequestGeneration.value = snapshot.requestGeneration; refreshParts() }
-    const connect = (): void => {
+    const connect = (): void => replaceConnection(() => {
       connection.value?.disconnect(); if (element.value === undefined) return
       const reconciled = reconcileCollectionState(props.items, [], highlighted.value, [], 'single')
       if (highlighted.value !== reconciled.current) emit('highlight', reconciled.current)
@@ -67,7 +68,7 @@ export const FeedRoot = defineComponent({
         onRequestWindow: (direction, anchor, revision, requestGeneration) => { pending.value = direction; currentRequestGeneration.value = requestGeneration; emit('requestWindow', direction, anchor, revision, requestGeneration) }, onUpdate: refresh,
       })
       refreshParts(); refresh()
-    }
+    })
     const itemAttributes = (id: string, current: boolean): ReturnType<typeof getFeedItemAttributes> => {
       const position = props.getPosition?.(id)
       return getFeedItemAttributes({ current, ...(props.setSize === undefined ? {} : { setSize: props.setSize }), ...(position === undefined ? {} : { position }) })

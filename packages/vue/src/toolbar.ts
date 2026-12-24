@@ -7,6 +7,7 @@ import {
   createToolbar, getToolbarItemAttributes, getToolbarRootAttributes,
   type ToolbarConnection, type ToolbarPolicies,
 } from '@sectile/dom/toolbar'
+import { replaceConnection } from '@sectile/dom/connection'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { useHostDirection } from './host-provider.js'
 import { reconcileCollectionState } from './internal/collection.js'
@@ -62,7 +63,7 @@ export const ToolbarRoot = defineComponent({
     })
     const refresh = (): void => { if (connection.value !== undefined) current.value = connection.value.getSnapshot().state.cursor.current; refreshItems() }
     const refreshItems = (): void => { if (root.value === undefined || connection.value === undefined) return; root.value.querySelectorAll<HTMLElement>('[data-sectile-toolbar-id]').forEach((element) => { const id = element.dataset['sectileToolbarId']; if (id !== undefined) connection.value?.setItemAttributes(element, id, props.disabledItems.includes(id)) }) }
-    const connect = (): void => {
+    const connect = (): void => replaceConnection(() => {
       connection.value?.disconnect(); if (root.value === undefined) return
       const requested = controlled ? props.modelValue as string | null : current.value
       const reconciled = reconcileCollectionState(
@@ -83,7 +84,7 @@ export const ToolbarRoot = defineComponent({
         onHighlightedValueChange: (value) => { current.value = value; emit('update:modelValue', value) },
         onInvoke: (value) => emit('invoke', value), onUpdate: refresh,
       }); refreshItems(); refresh()
-    }
+    })
     provide<Context>(key, { state, disabledItems, currentAvailable, firstAvailable, register: (element, id, disabled) => connection.value?.setItemAttributes(element, id, disabled) })
     onMounted(connect); onBeforeUnmount(() => connection.value?.disconnect())
     watch([() => props.items, () => props.disabledItems, () => props.disabled, () => props.orientation, () => props.label, () => props.policies, direction], connect)

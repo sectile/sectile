@@ -3,6 +3,7 @@ import {
   defineComponent, h, mergeProps, nextTick, onBeforeUnmount, onMounted, shallowRef, watch,
   type SlotsType, type VNodeChild,
 } from 'vue'
+import { replaceConnection } from '@sectile/dom/connection'
 import { getMenuRootAttributes, type MenuConnection } from '@sectile/dom/menu'
 import type { Result } from '@sectile/core/result'
 import { Primitive } from '../primitive.js'
@@ -55,7 +56,7 @@ export function createInlineMenuRoot<Props extends typeof inlineMenuProps | type
         menu.release()
         owner?.disconnect()
       }
-      const connect = (): void => {
+      const connect = (): void => replaceConnection(() => {
         disconnect()
         const element = root.value
         if (element === undefined) return
@@ -66,7 +67,7 @@ export function createInlineMenuRoot<Props extends typeof inlineMenuProps | type
           onUpdate: () => { menu.publish(); lifecycle.update() },
         }))
         lifecycle.update()
-      }
+      })
       let mounted = false
       let connectScheduled = false
       const registerRoot = (element?: HTMLElement): void => {

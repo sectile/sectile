@@ -3,7 +3,7 @@ import {
   Fragment, defineComponent, h, inject, mergeProps, onBeforeUnmount, provide, watch,
   type Component, type PropType, type SlotsType, type VNodeChild,
 } from 'vue'
-import { getMenuRootAttributes, readMenuOpenIntent, type MenuOpenIntent } from '@sectile/dom/menu'
+import { getMenuRootAttributes, readMenuOpenIntent, type MenuFocusRequest, type MenuOpenIntent } from '@sectile/dom/menu'
 import { tryCreateMenuButton, type MenuButtonConnection, type MenuButtonOptions } from '@sectile/dom/menu-button'
 import { tryCreateContextMenu, type ContextMenuConnection, type ContextMenuOpenOptions, type ContextMenuOptions } from '@sectile/dom/context-menu'
 import type { LayerCloseReason, PopupEventCause, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler } from '@sectile/dom/dialog'
@@ -95,8 +95,9 @@ function createPopupMenuRoot<Props extends typeof menuButtonProps | typeof conte
       let owner: Connection | undefined
       // The opening a new connection takes over: the one its predecessor held, or the one supplied with `open`.
       let opening = props.open === true ? props.opening ?? undefined : undefined
-      // What a trigger asked for while there was no connection; the one its opening creates carries it out.
-      let intent: { readonly focus: MenuOpenIntent['focus']; readonly focused: Element | null } | undefined
+      // What a trigger asked for while there was no connection, or what a connection had not carried out when another
+      // replaced it. The next one carries it out.
+      let intent: { readonly focus: MenuOpenIntent['focus'] | MenuFocusRequest; readonly focused: Element | null } | undefined
       const propose = (focus: MenuOpenIntent['focus'], cause: PopupEventCause, next?: ContextMenuOpenOptions): boolean => {
         const previous = { intent, opening }
         intent = { focus, focused: document.activeElement }
@@ -126,7 +127,8 @@ function createPopupMenuRoot<Props extends typeof menuButtonProps | typeof conte
         const pending = intent
         intent = undefined
         if (pending === undefined || !connection.getSnapshot().state.open) return
-        if (pending.focus !== 'trigger') connection.handleEvent(pending.focus)
+        if (pending.focus === 'current') connection.focusCurrent()
+        else if (pending.focus !== 'trigger') connection.handleEvent(pending.focus)
         // Some browsers leave a clicked button unfocused, and the menu keys start from it.
         else if (trigger.ownerDocument.activeElement === pending.focused) trigger.focus()
       }
@@ -164,10 +166,14 @@ function createPopupMenuRoot<Props extends typeof menuButtonProps | typeof conte
           },
           // Presence changes only this surface's geometry and focus readiness, not every item.
           refresh: () => { connection.refresh(null) },
+          holdsFocus: () => menu.holdsFocus(popup.root),
+          focusCurrent: () => { connection.focusCurrent() },
           prepareMove: () => { connection.prepareMove() },
           completeMove: (restoreFocus) => { connection.completeMove(restoreFocus) },
           disconnect: () => {
             opening = 'getOpening' in connection ? connection.getOpening() : undefined
+            const focus = connection.takeFocusRequest()
+            if (focus !== undefined) intent = { focus, focused: null }
             owner = undefined
             menu.release()
             connection.disconnect()

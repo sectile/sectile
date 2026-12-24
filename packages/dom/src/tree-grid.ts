@@ -19,6 +19,7 @@ import { findDelegatedStableID } from './identity/delegated-event.js'
 import { stableIDToken } from './identity.js'
 import { projectAccessibleLabel, setInteractionAttributes, setDisclosureAccessibility } from './interaction/interaction.attributes.js'
 import { DOMCompositeFocusEntry } from './composite/focus-entry.js'
+import { ConnectionListeners } from './internal/connection-listeners.js'
 
 export {
   getDisclosureAccessibilityAttributes,
@@ -386,6 +387,7 @@ class DOMTreeGridConnection<RowID extends StableID, CellID extends StableID>
   readonly #disabled: boolean
   readonly #readOnly: boolean
   readonly #focusEntry: DOMCompositeFocusEntry<CellID>
+  readonly #listeners = new ConnectionListeners()
   readonly #handleKeydown: (event: KeyboardEvent) => void
   readonly #handleClick: (event: MouseEvent) => void
   readonly #handleDoubleClick: (event: MouseEvent) => void
@@ -453,9 +455,9 @@ class DOMTreeGridConnection<RowID extends StableID, CellID extends StableID>
         this.handleEvent({ type: 'start-edit', id: id as CellID })
       }
     }
-    this.#root.addEventListener('keydown', this.#handleKeydown)
-    this.#root.addEventListener('click', this.#handleClick)
-    this.#root.addEventListener('dblclick', this.#handleDoubleClick)
+    this.#listeners.add(this.#root, 'keydown', this.#handleKeydown)
+    this.#listeners.add(this.#root, 'click', this.#handleClick)
+    this.#listeners.add(this.#root, 'dblclick', this.#handleDoubleClick)
   }
 
   public getSnapshot(): RevisionSnapshot<TreeGridState<RowID, CellID>> {
@@ -613,9 +615,7 @@ class DOMTreeGridConnection<RowID extends StableID, CellID extends StableID>
     this.#active = false
     if (this.#compositionCommitTimer !== null) clearTimeout(this.#compositionCommitTimer)
     this.#compositionCommitTimer = null
-    this.#root.removeEventListener('keydown', this.#handleKeydown)
-    this.#root.removeEventListener('click', this.#handleClick)
-    this.#root.removeEventListener('dblclick', this.#handleDoubleClick)
+    this.#listeners.remove()
     this.#focusEntry.disconnect()
     for (const element of this.#editors.keys()) this.unbindEditor(element)
   }

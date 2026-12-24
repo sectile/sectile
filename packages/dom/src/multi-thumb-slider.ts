@@ -9,6 +9,7 @@ export type { MultiThumbSliderPolicies } from '@sectile/core/multi-thumb-slider'
 import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime'
 import { setInteractionAttributes } from './interaction/interaction.attributes.js'
 import { horizontalArrow, type ReadingDirection } from './interaction/keyboard.js'
+import { ConnectionListeners, releasePointer, retireDrag, takeDrag } from './internal/connection-listeners.js'
 
 export interface MultiThumbSliderOptions<ID extends StableID = StableID> extends BoundedRangeInput {
   readonly root: HTMLElement
@@ -97,6 +98,7 @@ class DOMMultiThumbSlider<ID extends StableID> implements MultiThumbSliderConnec
   readonly #options: MultiThumbSliderOptions<ID>
   readonly #runtime: SemanticController<MultiThumbSliderState<ID>, MultiThumbSliderEvent<ID>, MultiThumbSliderCommand<ID>>
   readonly #elements = new Map<ID, HTMLElement>()
+  readonly #listeners = new ConnectionListeners()
   readonly #handleKeydown: (event: KeyboardEvent) => void
   readonly #handlePointer: (event: PointerEvent) => void
   readonly #handlePointerUp: (event: PointerEvent) => void
@@ -146,13 +148,16 @@ class DOMMultiThumbSlider<ID extends StableID> implements MultiThumbSliderConnec
     this.#handleFocus = (event): void => {
       for (const [id, element] of this.#elements) if (event.target === element) { this.handleEvent({ type: 'focus', id }); return }
     }
-    options.root.addEventListener('keydown', this.#handleKeydown)
-    options.root.addEventListener('focusin', this.#handleFocus)
-    ;(options.track ?? options.root).addEventListener('pointerdown', this.#handlePointer)
-    ;(options.track ?? options.root).addEventListener('pointermove', this.#handlePointer)
-    ;(options.track ?? options.root).addEventListener('pointerup', this.#handlePointerUp)
-    ;(options.track ?? options.root).addEventListener('pointercancel', this.#handlePointerUp)
-    ;(options.track ?? options.root).addEventListener('lostpointercapture', this.#handlePointerUp)
+    this.#listeners.add(options.root, 'keydown', this.#handleKeydown)
+    this.#listeners.add(options.root, 'focusin', this.#handleFocus)
+    const target = options.track ?? options.root
+    this.#listeners.add(target, 'pointerdown', this.#handlePointer)
+    this.#listeners.add(target, 'pointermove', this.#handlePointer)
+    this.#listeners.add(target, 'pointerup', this.#handlePointerUp)
+    this.#listeners.add(target, 'pointercancel', this.#handlePointerUp)
+    this.#listeners.add(target, 'lostpointercapture', this.#handlePointerUp)
+    const drag = options.disabled || options.readOnly ? undefined : takeDrag(target, (part) => thumbs.contains(part as ID))
+    if (drag !== undefined) { this.#pointerId = drag.pointerId; this.#draggingThumb = drag.part as ID }
     options.root.setAttribute('role', 'group')
     setInteractionAttributes(options.root, options)
     if (options.label !== undefined) options.root.setAttribute('aria-label', options.label)
@@ -172,21 +177,13 @@ class DOMMultiThumbSlider<ID extends StableID> implements MultiThumbSliderConnec
   }
   public handleEvent(event: MultiThumbSliderEvent<ID>): boolean { const result = this.#runtime.handle(event); if (result.ok) { this.#refreshAttributes(); this.#options.onUpdate?.() } return result.ok }
   public disconnect(): void {
-    this.#options.root.removeEventListener('keydown', this.#handleKeydown)
-    this.#options.root.removeEventListener('focusin', this.#handleFocus)
-    const target = this.#options.track ?? this.#options.root
-    target.removeEventListener('pointerdown', this.#handlePointer)
-    target.removeEventListener('pointermove', this.#handlePointer)
-    target.removeEventListener('pointerup', this.#handlePointerUp)
-    target.removeEventListener('pointercancel', this.#handlePointerUp)
-    target.removeEventListener('lostpointercapture', this.#handlePointerUp)
-    this.#endDrag(); this.#elements.clear()
+    this.#listeners.remove()
+    this.#endDrag(retireDrag); this.#elements.clear()
   }
-  #endDrag(): void {
-    const pointerId = this.#pointerId
+  #endDrag(end = releasePointer): void {
+    const pointerId = this.#pointerId, part = this.#draggingThumb
     this.#pointerId = null; this.#draggingThumb = null
-    const target = this.#options.track ?? this.#options.root
-    if (pointerId !== null && target.hasPointerCapture?.(pointerId)) target.releasePointerCapture?.(pointerId)
+    if (pointerId !== null) end(this.#options.track ?? this.#options.root, { pointerId, part })
   }
   #thumbForTarget(target: EventTarget | null): ID | null {
     for (const [id, element] of this.#elements) {

@@ -138,7 +138,8 @@ const CascadeSelectRootImplementation = /* @__PURE__ */ defineComponent({
       () => props.nodes, () => props.disabledItems, () => flags.value.disabled, () => flags.value.readonly, () => props.label, () => props.policies, direction,
     ], ([nodes], [previousNodes]) => {
       stale = true
-      if (popup.connection() === undefined && nodes !== previousNodes) {
+      // The columns follow in this render, before the connection for the new nodes.
+      if (nodes !== previousNodes) {
         const kept = navigated && hasNavigation() ? { path: path.value, highlighted: highlighted.value } : undefined
         showValue(props.modelValue !== undefined ? props.modelValue : localValue.value)
         if (kept !== undefined) {

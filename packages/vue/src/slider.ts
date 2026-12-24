@@ -10,6 +10,7 @@ import {
   type SliderConnection,
   type SliderController,
 } from '@sectile/dom/slider'
+import { replaceConnection } from '@sectile/dom/connection'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { useHostDirection } from './host-provider.js'
 import {
@@ -246,7 +247,7 @@ export const SliderThumb = /* @__PURE__ */ defineComponent({
       if (root.connection.value === owned) root.connection.value = undefined
       owned = undefined
     }
-    const connect = (): void => {
+    const connect = (): void => replaceConnection(() => {
       disconnect()
       if (!mounted || element.value === undefined) return
       owned = connectSlider({
@@ -265,7 +266,7 @@ export const SliderThumb = /* @__PURE__ */ defineComponent({
         onUpdate: root.refresh,
       })
       root.connection.value = owned
-    }
+    })
     onMounted(() => { mounted = true; connect() })
     onBeforeUnmount(() => {
       mounted = false; disconnect()

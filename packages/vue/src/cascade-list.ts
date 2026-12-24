@@ -21,6 +21,7 @@ import {
   type CascadeListItemDefinition,
   type CascadeListPolicies,
 } from '@sectile/dom/cascade-list'
+import { replaceConnection } from '@sectile/dom/connection'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { useHostDirection } from './host-provider.js'
 import { visuallyHiddenInputStyle } from './input/native-input.js'
@@ -173,7 +174,7 @@ export const CascadeListRoot = defineComponent({
       valuePath.value = connection.value?.getValuePath() ?? []
       refreshItems()
     }
-    const connect = (): void => {
+    const connect = (): void => replaceConnection(() => {
       connection.value?.disconnect()
       if (root.value === null) return
       const branches = cascadeBranchItems(props.nodes)
@@ -211,7 +212,7 @@ export const CascadeListRoot = defineComponent({
         onUpdate: refresh,
       })
       refresh()
-    }
+    })
     const branches = computed(() => cascadeBranchItems(props.nodes))
     provide<RootContext>(rootKey, {
       state,

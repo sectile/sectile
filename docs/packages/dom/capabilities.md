@@ -35,6 +35,37 @@ Headings use normal block flow, with h2/h3 observed by default.
   table of contents. Its size remains observed, but its headings and internal
   mutations do not feed back into the outline.
 
+## Replacing a connection during its own event
+
+A renderer that reacts to an event by replacing a connection can lose that event.
+The browser runs only the listeners it found when the event arrived, so a
+connection made during the event does not hear it. `replaceConnection`, from
+`@sectile/dom/connection`, hands the native listeners of the old connection to the
+new one:
+
+```ts
+import { replaceConnection } from '@sectile/dom/connection'
+
+replaceConnection(() => {
+  toolbar.disconnect()
+  toolbar = createToolbar({ root, items })
+})
+```
+
+- The new connection receives the event if the old one had not handled it yet,
+  and keeps the place of the old one among the listeners of an element.
+- A pointer drag of a slider or a splitter goes on in the new connection. It ends
+  when the new connection is disabled or no longer has the dragged thumb.
+- Either order works: create the new connection first when its options may be
+  invalid, and disconnect the old one after that.
+- The function returns the result of its callback. Listeners that no connection
+  took over are removed before it returns, also when the callback throws.
+
+A menu, menu button, context menu, select or cascade select that is replaced while
+it opens may still owe focus to an item that is not on screen yet. Call
+`takeFocusRequest()` on the old connection and `focusCurrent()` on the new one.
+Sectile's Vue components do both.
+
 ## Changing the placement of an overlay
 
 A popover, dialog, menu button, context menu, select, cascade select and the date

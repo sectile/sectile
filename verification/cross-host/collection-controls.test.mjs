@@ -117,7 +117,7 @@ test('Feed hosts publish null and empty windows once while rejecting stale respo
         assert.equal(rejected.error.code, code)
         assert.equal(feed.getSnapshot(), pending)
         assert.deepEqual(publications, [])
-        if (dom) assert.equal(a.listeners.get('click').size, 1)
+        if (dom) assert.equal(root.listeners.get('click').size, 1)
       }
       sync(response, null)
       assert.equal(feed.state.size, 0)
@@ -125,8 +125,12 @@ test('Feed hosts publish null and empty windows once while rejecting stale respo
       assert.equal(feed.state.pending, null)
       assert.equal(feed.state.requestGeneration, 1)
       if (dom) {
-        assert.equal(a.listeners.get('click').size, 0)
-        assert.equal(b.listeners.get('click').size, 0)
+        // Items that left the window may still be on the page until it renders; a click on them does nothing.
+        const empty = feed.getSnapshot()
+        publications.length = 0
+        for (const target of [a, b]) for (const listener of root.listeners.get('click')) listener({ target })
+        assert.equal(feed.getSnapshot(), empty)
+        assert.deepEqual(publications, [])
       }
       await Promise.resolve()
       assert.deepEqual(changes, [])

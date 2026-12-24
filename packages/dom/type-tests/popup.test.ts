@@ -7,7 +7,8 @@ const inlineComboboxOptions: ComboboxOptions<'open'> = { input: document.createE
 const invalidComboboxAnchor: ComboboxAnchorTo = 'cursor'
 void [inlineComboboxOptions, invalidComboboxAnchor]
 import type { MenuModel } from '@sectile/core/menu'
-import type { MenuOptions, MenuConstructionErrorCode, MenuConnection } from '@sectile/dom/menu'
+import type { MenuOptions, MenuConstructionErrorCode, MenuConnection, MenuFocusRequest } from '@sectile/dom/menu'
+import { replaceConnection } from '@sectile/dom/connection'
 import type { MenuButtonOptions } from '@sectile/dom/menu-button'
 import { tryCreateContextMenu, type ContextMenuOptions, type ContextMenuOpenOptions, type ContextMenuConstructionErrorCode } from '@sectile/dom/context-menu'
 import type { MenubarOptions } from '@sectile/dom/menubar'
@@ -45,6 +46,11 @@ declare const connectedMenu: MenuConnection<'file' | 'open'>
 connectedMenu.prepareMove(); connectedMenu.completeMove(); connectedMenu.completeMove(false)
 // @ts-expect-error Retained menu completion accepts cancellation, not a destination selector.
 connectedMenu.completeMove('body')
+const replacedMenu: MenuConnection<'file' | 'open'> = replaceConnection(() => { connectedMenu.disconnect(); return connectedMenu })
+const menuFocus: MenuFocusRequest | undefined = replacedMenu.takeFocusRequest(); void menuFocus
+replacedMenu.focusCurrent()
+// @ts-expect-error The end that opening asked for is a closed choice.
+const invalidMenuFocus: MenuFocusRequest = 'previous'; void invalidMenuFocus
 const registeredSubmenuID: string | undefined = connectedMenu.getSubmenuID('file'); void registeredSubmenuID
 // @ts-expect-error Registered submenu queries preserve the declared menu domain.
 connectedMenu.getSubmenuID('foreign')

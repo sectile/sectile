@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { replaceConnection } from '../.verification-dist/connection.js'
 import { createMultiThumbSlider, getMultiThumbSliderThumbAttributes } from '../.verification-dist/multi-thumb-slider.js'
 
 test('DOM multi-thumb pure projection and native registration share exact bounds and names', () => {
@@ -167,6 +168,29 @@ test('DOM multi-thumb slider owns one pointer and releases capture and handlers 
     assert.equal([...root.listeners.values(), ...track.listeners.values()].reduce((count, listeners) => count + listeners.size, 0), 0)
     track.emit('pointermove', pointerEvent(90, 'pointermove')); assert.deepEqual(slider.getValues(), ['55'])
   } finally { slider.disconnect() }
+})
+
+test('a dragged thumb stays with the pointer in the connection that replaces the slider', () => {
+  const root = new FakeElement(), track = new FakeElement()
+  const connect = (thumbs, defaultValues) => {
+    const slider = createMultiThumbSlider({ root, track, thumbs, min: '0', max: '100', step: '1', defaultValues })
+    for (const thumb of thumbs) slider.setThumbAttributes(new FakeElement(), thumb)
+    return slider
+  }
+  let slider = connect(['low', 'high'], [10, 90])
+  const replace = (thumbs, values) => replaceConnection(() => { slider.disconnect(); slider = connect(thumbs, values) })
+  track.emit('pointerdown', pointerEvent(70))
+  assert.deepEqual(slider.getValues(), ['10', '70'])
+  replace(['low', 'high'], [10, 70])
+  // Nearer to the other thumb, yet the pointer still holds the one it pressed.
+  track.emit('pointermove', pointerEvent(12, 'pointermove'))
+  assert.deepEqual(slider.getValues(), ['10', '12'])
+  assert.equal(track.captured.has(1), true)
+  replace(['low'], [10])
+  assert.equal(track.captured.size, 0, 'the drag ends with its thumb')
+  track.emit('pointermove', pointerEvent(50, 'pointermove'))
+  assert.deepEqual(slider.getValues(), ['10'])
+  slider.disconnect()
 })
 
 class FakeElement {

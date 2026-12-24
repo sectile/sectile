@@ -5,6 +5,7 @@ import {getTransferItems,synchronizeTransferState,type TransferState} from '@sec
 import {unwrap} from '@sectile/core/result'
 import {connectTransfer,createTransferController,type TransferConnection,type TransferController,type TransferControlledValues,
   type TransferControllerPolicies,type TransferMoveProposal,type TransferSide,type TransferTypeaheadOptions} from '@sectile/dom/transfer'
+import {replaceConnection} from '@sectile/dom/connection'
 import {getListboxItemAttributes,getListboxRootAttributes} from '@sectile/dom/listbox'
 import {stableIDElementToken} from '@sectile/dom/identity'
 import {Primitive,type PrimitiveAs} from './primitive.js'
@@ -142,8 +143,11 @@ const RootImplementation=/* @__PURE__ */ defineComponent({
         onHighlightedValueChange:(side,value)=>{if(current()){if(side==='source')emit('update:sourceHighlightedValue',value);else emit('update:targetHighlightedValue',value)}},
         onUpdate:()=>{if(current())publish()}}))
       const old=controller.value
-      try{retire()}catch(error){try{next.dispose()}catch{/* Preserve the old connection's cleanup failure. */}throw error}
-      generation=nextGeneration;controller.value=next;old?.dispose();publish();scheduleAttach()
+      replaceConnection(()=>{
+        try{retire()}catch(error){try{next.dispose()}catch{/* Preserve the old connection's cleanup failure. */}throw error}
+        generation=nextGeneration;controller.value=next;old?.dispose();publish()
+        if(mounted){attachment.cancel();attach()}
+      })
     }
     build()
     const state=computed<TransferRootSlotProps>(()=>({nodes:snapshot.value.nodes,sourceItems:sourceItems.value.ids,targetItems:targetItems.value.ids,

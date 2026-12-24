@@ -7,6 +7,7 @@ import {
   type PaginationConnection, type PaginationControl,
   type PaginationItem as PaginationViewItem, type PaginationItemRange,
 } from '@sectile/dom/pagination'
+import { replaceConnection } from '@sectile/dom/connection'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
 import { renderNamedPart } from './internal/part-contract.js'
@@ -98,7 +99,7 @@ export const PaginationRoot = defineComponent({
       itemsPerPage: effectiveItemsPerPage.value,
       pageCount: view.value.pageCount, range: view.value.range, items: view.value.items,
     }))
-    const connect = (): void => {
+    const connect = (): void => replaceConnection(() => {
       connection.value?.disconnect()
       if (element.value === undefined) return
       const requestedPage = props.modelValue ?? localPage.value
@@ -121,7 +122,7 @@ export const PaginationRoot = defineComponent({
         onUpdate: () => refreshItems(),
       })
       refreshItems()
-    }
+    })
     const refreshItems = (): void => {
       if (element.value === undefined || connection.value === undefined) return
       const rendered = element.value.querySelectorAll<HTMLElement>('[data-sectile-pagination-index]')

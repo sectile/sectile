@@ -7,6 +7,7 @@ import {
   createPinInput, getPinInputInputAttributes, getPinInputRootAttributes,
   type PinInputConnection, type PinInputPolicies,
 } from '@sectile/dom/pin-input'
+import { replaceConnection } from '@sectile/dom/connection'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { renderNamedPart } from './internal/part-contract.js'
 import { visuallyHiddenInputStyle } from './input/native-input.js'
@@ -103,6 +104,7 @@ export const PinInputRoot = defineComponent({
     const current = shallowRef(initialState.ok ? initialState.value.current : 0)
     const controlled = useControlledStateInvariant('PinInputRoot', 'modelValue', () => props.modelValue)
     let proposedValue: string | null = null
+    let connectedInputs: readonly HTMLInputElement[] = []
     let inputComposing = false
     let reconnectPending = false
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null
@@ -111,11 +113,12 @@ export const PinInputRoot = defineComponent({
       value: props.modelValue ?? value.value, complete: characters.value.length === props.length,
       disabled: flags.value.disabled, readonly: flags.value.readonly,
     }))
-    const connect = (): void => {
+    const connect = (): void => replaceConnection(() => {
       connection.value?.disconnect()
       connection.value = undefined
       const nodes = inputs.value.filter((input): input is HTMLInputElement => input !== undefined)
       if (!mounted || root.value === null || nodes.length !== props.length) return
+      connectedInputs = nodes
       connection.value = createPinInput({
         root: root.value, inputs: nodes, ...(props.policies === undefined ? {} : { policies: props.policies }),
         ...(controlled ? { value: proposedValue ?? props.modelValue as string } : { defaultValue: value.value }),
@@ -137,25 +140,33 @@ export const PinInputRoot = defineComponent({
         onComplete: (next) => emit('complete', next), onUpdate: refresh,
       })
       refresh()
+    })
+    // An owner that renders in its own input handler gets here before the connection has seen the event. The typed
+    // character is then in its cell alone, and a connection that starts now would overwrite it, unless the owner answered.
+    const holdsUnreadText = (): boolean => {
+      const values = connection.value?.getSnapshot().state.values
+      return values !== undefined && connectedInputs.some((input, index) => input.value !== (values[index] ?? ''))
+        && (!controlled || props.modelValue === values.join(''))
     }
     const requestConnect = (): void => {
       if (!mounted) return
-      if (inputComposing || reconnectPending) {
-        reconnectPending = true
-        return
-      }
+      if (inputComposing || reconnectPending) { reconnectLater(); return }
       if (connectScheduled) return
       connectScheduled = true
       void nextTick(() => {
         if (!mounted || !connectScheduled) return
         connectScheduled = false
-        if (inputComposing) { reconnectPending = true; return }
-        connect()
+        if (inputComposing || holdsUnreadText()) reconnectLater()
+        else connect()
       })
     }
     const setInputComposing = (composing: boolean): void => {
       inputComposing = composing
-      if (composing || !reconnectPending || reconnectTimer !== null) return
+      if (!composing && reconnectPending) reconnectLater()
+    }
+    const reconnectLater = (): void => {
+      reconnectPending = true
+      if (inputComposing || reconnectTimer !== null) return
       reconnectTimer = setTimeout(() => {
         reconnectTimer = null
         if (!mounted || inputComposing) return

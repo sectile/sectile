@@ -4,6 +4,7 @@ import type { CheckboxValue } from '@sectile/core/checkbox'
 import { createTree, type TreeNodeInput } from '@sectile/core/tree'
 import { unwrap } from '@sectile/core/result'
 import { connectCheckboxTree, createCheckboxTreeController, type CheckboxTreeController, type CheckboxTreeConnection } from '@sectile/dom/checkbox-tree'
+import { replaceConnection } from '@sectile/dom/connection'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { captureCollectionSlot, reconcileCollectionState, sameIDs } from './internal/collection.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
@@ -90,7 +91,7 @@ const CheckboxTreeRootImplementation = /* @__PURE__ */ defineComponent({
     }
     const refresh = (): void => { publish(); refreshParts() }
     const retire = (): void => { connection?.disconnect(); connection = undefined }
-    const attach = (): void => {
+    const attach = (): void => replaceConnection(() => {
       retire()
       if (!alive || !mounted || !active.value || !element.value || !controller.value) {
         if (!active.value || !alive) restoreFocus = false
@@ -98,7 +99,7 @@ const CheckboxTreeRootImplementation = /* @__PURE__ */ defineComponent({
       }
       connection = connectCheckboxTree({ root: element.value, controller: controller.value, disabled: props.disabled, readOnly: props.readonly, onUpdate: refresh })
       connection.setTreeAttributes(props.label); refreshParts()
-    }
+    })
     const build = (): void => {
       if (!alive || owner && sameOwner(owner, props)) return
       const previous = controller.value?.getSnapshot().state
@@ -130,9 +131,11 @@ const CheckboxTreeRootImplementation = /* @__PURE__ */ defineComponent({
         if (!focused.ok) throw new TypeError(focused.error.message)
       }
       restoreFocus = active.value && element.value !== undefined && element.value.contains(element.value.ownerDocument.activeElement)
-      retire(); generation = nextGeneration; controller.value = next
-      owner = { nodes: props.nodes.map(node => ({ id: node.id, parentID: node.parentID })), disabledItems: [...props.disabledItems], propagation: props.disabledPropagation, disabled: props.disabled, readonly: props.readonly }
-      publish(); attach()
+      replaceConnection(() => {
+        retire(); generation = nextGeneration; controller.value = next
+        owner = { nodes: props.nodes.map(node => ({ id: node.id, parentID: node.parentID })), disabledItems: [...props.disabledItems], propagation: props.disabledPropagation, disabled: props.disabled, readonly: props.readonly }
+        publish(); attach()
+      })
       const state = next.getSnapshot().state
       if (current() && !sameIDs(requestedValue, state.selection.selected) && (previous || controlled.value)) emit('update:modelValue', state.selection.selected)
       if (current() && !sameIDs(requestedExpanded, state.expansion.ids) && (previous || controlled.expanded)) emit('update:expandedValues', state.expansion.ids)

@@ -31,9 +31,10 @@ test('PIN input reconnects changed native topology and preserves localized cell 
   const drain = async () => { for (let turn = 0; turn < 5; turn++) await nextTick() }
   try {
     app.mount(host); await drain()
-    const firstInput = host.querySelector('input'), originalAdd = firstInput.addEventListener
+    // Every connection writes the role of the root once.
+    const root = host.querySelector('[role=group]'), originalSet = root.setAttribute
     let nativeConnections = 0
-    firstInput.addEventListener = function (type, ...args) { if (type === 'focus') nativeConnections += 1; return originalAdd.call(this, type, ...args) }
+    root.setAttribute = function (name, ...args) { if (name === 'role') nativeConnections += 1; return originalSet.call(this, name, ...args) }
     options.value = { ...options.value, length: 6 }; await drain()
     assert.equal(nativeConnections, 1, 'prop and reference changes coalesce into one native connection')
     const inputs = [...host.querySelectorAll('input')]; assert.equal(inputs.length, 6)

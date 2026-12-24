@@ -7,6 +7,7 @@ import type {InteractionState} from '@sectile/core/interaction'
 import {getListboxRootAttributes,getListboxItemAttributes} from '../listbox.js'
 import {stableIDElementToken} from '../identity.js'
 import {findDelegatedIdentity,isNativeInteractionTarget} from '../identity/delegated-event.js'
+import {ConnectionListeners} from '../internal/connection-listeners.js'
 import {createDOMAttributeBinding,type DOMAttributeBinding} from '../interaction/interaction.attributes.js'
 import type {ReadingDirection} from '../interaction/keyboard.js'
 import {createTransferController,type TransferController,type TransferControllerOptions,type TransferControlledValues,type TransferEffect} from './transfer.controller.js'
@@ -76,6 +77,7 @@ interface Presentation<ID extends StableID> {
 }
 const sides:readonly TransferSide[]=['source','target'];let nextTransferID=0
 class DOMTransferConnection<ID extends StableID> implements TransferConnection<ID> {
+  readonly #listeners=new ConnectionListeners()
   #scope:Presentation<ID>|undefined
   #snapshot:RevisionSnapshot<TransferState<ID>>
   public constructor(options:TransferConnectionOptions<ID>,owned?:TransferController<ID>,release?:()=>void){
@@ -194,13 +196,12 @@ class DOMTransferConnection<ID extends StableID> implements TransferConnection<I
     completeAll(operations);if(this.#scope!==scope)return
     scope.renderedRevision=snapshot.revision;scope.lastState=state;scope.lastInteraction=interaction;scope.lastActive=active
   }
-  #bind(scope:Presentation<ID>):void{for(const side of sides)for(const [type,listener]of Object.entries(scope.panes[side].listeners))scope.panes[side].root.addEventListener(type,listener)}
-  #unbind(scope:Presentation<ID>):void{completeAll(sides.flatMap(side=>Object.entries(scope.panes[side].listeners).map(([type,listener])=>()=>scope.panes[side].root.removeEventListener(type,listener))))}
-  public suspend():void{const scope=this.#scope;if(!scope||!scope.active)return;scope.active=false;completeAll([()=>this.#unbind(scope),()=>this.render()])}
+  #bind(scope:Presentation<ID>):void{for(const side of sides)for(const [type,listener]of Object.entries(scope.panes[side].listeners))this.#listeners.add(scope.panes[side].root,type,listener)}
+  public suspend():void{const scope=this.#scope;if(!scope||!scope.active)return;scope.active=false;completeAll([()=>this.#listeners.remove(),()=>this.render()])}
   public resume():void{const scope=this.#scope;if(!scope||scope.active||!scope.controller.getActive())return;scope.active=true;try{this.#bind(scope);this.render()}catch(error){try{this.suspend()}catch{/* Preserve resume failure. */}throw error}}
   public disconnect():void{
     const scope=this.#scope;if(!scope)return;this.#snapshot=scope.controller.getSnapshot();this.#scope=undefined
-    completeAll([()=>this.#unbind(scope),...Array.from(scope.rows.values(),row=>()=>row.attributes.disconnect()),()=>scope.rows.clear(),
+    completeAll([()=>this.#listeners.remove(),...Array.from(scope.rows.values(),row=>()=>row.attributes.disconnect()),()=>scope.rows.clear(),
       ...sides.map(side=>()=>scope.panes[side].attributes.disconnect()),()=>scope.owned?.dispose(),()=>scope.release?.()])
   }
 }

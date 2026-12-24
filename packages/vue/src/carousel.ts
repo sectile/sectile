@@ -18,6 +18,7 @@ import {
   type CarouselConnection,
   type CarouselPolicies,
 } from '@sectile/dom/carousel'
+import { replaceConnection } from '@sectile/dom/connection'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { useHostDirection, useHostID } from './host-provider.js'
 import { reconcileCollectionState } from './internal/collection.js'
@@ -122,7 +123,7 @@ export const CarouselRoot = defineComponent({
       const snapshot = connection.value?.getSnapshot().state; if (snapshot === undefined) return
       localValue.value = snapshot.cursor.current; localPaused.value = snapshot.paused; refreshParts()
     }
-    const connect = (): void => {
+    const connect = (): void => replaceConnection(() => {
       connection.value?.disconnect(); const root = elements.get('root'); if (root === undefined) return
       const requestedValue = controlled.value ? props.modelValue as string | null : localValue.value
       const reconciled = reconcileCollectionState(
@@ -155,7 +156,7 @@ export const CarouselRoot = defineComponent({
         onAnnounce: (value) => emit('announce', value), onUpdate: refresh,
       })
       refreshParts(); refresh()
-    }
+    })
     provide<Context>(key, {
       state,
       indicatorLabel(id, fallback) {

@@ -15,6 +15,7 @@ import { findDelegatedStableID } from './identity/delegated-event.js'
 import { stableIDToken } from './identity.js'
 import { projectAccessibleLabel, setInteractionAttributes, setDisclosureAccessibility } from './interaction/interaction.attributes.js'
 import { DOMCompositeFocusEntry } from './composite/focus-entry.js'
+import { ConnectionListeners } from './internal/connection-listeners.js'
 
 export {
   getDisclosureAccessibilityAttributes,
@@ -239,6 +240,7 @@ class DOMTreeViewConnection<ID extends StableID> implements TreeViewConnection<I
   public readonly tree: Tree<ID>
   #scope: TreeViewPresentation<ID> | undefined
   #snapshot: RevisionSnapshot<TreeViewState<ID>> | undefined
+  readonly #listeners = new ConnectionListeners()
   readonly #handleKeydown: (event: KeyboardEvent) => void
   readonly #handleClick: (event: MouseEvent) => void
 
@@ -268,8 +270,8 @@ class DOMTreeViewConnection<ID extends StableID> implements TreeViewConnection<I
       const id = findDelegatedStableID(event.target, scope.root, 'treeViewId')
       if (id !== null) this.handleEvent({ type: 'toggle-select', id: id as ID })
     }
-    scope.root.addEventListener('keydown', this.#handleKeydown)
-    scope.root.addEventListener('click', this.#handleClick)
+    this.#listeners.add(scope.root, 'keydown', this.#handleKeydown)
+    this.#listeners.add(scope.root, 'click', this.#handleClick)
   }
 
   public getSnapshot(): RevisionSnapshot<TreeViewState<ID>> {
@@ -369,8 +371,7 @@ class DOMTreeViewConnection<ID extends StableID> implements TreeViewConnection<I
     const scope = this.#scope; if (!scope) return
     this.#snapshot = scope.controller.getSnapshot()
     this.#scope = undefined
-    scope.root.removeEventListener('keydown', this.#handleKeydown)
-    scope.root.removeEventListener('click', this.#handleClick)
+    this.#listeners.remove()
     scope.focusEntry.disconnect()
   }
 }

@@ -1,7 +1,7 @@
 import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import { unwrap } from '@sectile/core/result'
 import type { MenuConstructionErrorCode } from './overlay/menu/control.js'
-export type { MenuConstructionErrorCode, MenuItemRegistration } from './overlay/menu/control.js'
+export type { MenuConstructionErrorCode, MenuFocusRequest, MenuItemRegistration } from './overlay/menu/control.js'
 export { getMenuFallbackItem, getMenuItemAttributes, getMenuRootAttributes } from './overlay/menu/control.js'
 export { readMenuOpenIntent, type MenuOpenIntent } from './overlay/menu/open-intent.js'
 export type { MenuFallbackItemOptions,MenuItemAttributesOptions, MenuKind, MenuRootAttributesOptions } from './overlay/menu/control.js'

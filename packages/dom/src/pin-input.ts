@@ -6,6 +6,7 @@ import { applyPinInputEvent, tryCreatePinInputState, type PinInputCommand, type 
 export type { PinInputPolicies } from '@sectile/core/pin-input'
 import { setInteractionAttributes } from './interaction/interaction.attributes.js'
 import { printableKey } from './interaction/keyboard.js'
+import { ConnectionListeners } from './internal/connection-listeners.js'
 import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime'
 
 export interface PinInputOptions { readonly root: HTMLElement; readonly inputs: readonly HTMLInputElement[]; readonly policies?: PinInputPolicies; readonly disabled?: boolean; readonly readOnly?: boolean; readonly value?: string; readonly defaultValue?: string; readonly label?: string; readonly onValueChange?: (value: string) => void; readonly onComplete?: (value: string) => void; readonly onUpdate?: () => void }
@@ -56,7 +57,8 @@ function tryCreatePinInputConnection(options: PinInputOptions): Result<PinInputC
   return runtime.ok ? { ok: true, value: new DOMPinInputConnection(options, runtime.value, controlled) } : runtime
 }
 class DOMPinInputConnection implements PinInputConnection {
-  readonly #listeners: Array<() => void> = []
+  readonly #listeners = new ConnectionListeners()
+  readonly #cleanups: Array<() => void> = []
   readonly #options: PinInputOptions
   readonly #runtime: SemanticController<PinInputState, PinInputEvent, PinInputEffect>
   readonly #controlled: boolean
@@ -72,7 +74,7 @@ class DOMPinInputConnection implements PinInputConnection {
       if (input.getAttribute('aria-label') === null && input.getAttribute('aria-labelledby') === null) {
         const generatedLabel = `${options.label ?? 'PIN'} digit ${index + 1} of ${options.inputs.length}`
         input.setAttribute('aria-label', generatedLabel)
-        this.#listeners.push(() => {
+        this.#cleanups.push(() => {
           if (input.getAttribute('aria-label') === generatedLabel) input.removeAttribute('aria-label')
         })
       }
@@ -131,23 +133,13 @@ class DOMPinInputConnection implements PinInputConnection {
         ignoreNextCompositionInput = true
         commitNativeValue()
       }
-      input.addEventListener('focus', focus)
-      input.addEventListener('keydown', keydown)
-      input.addEventListener('beforeinput', beforeInput)
-      input.addEventListener('input', changed)
-      input.addEventListener('paste', pasted)
-      input.addEventListener('compositionstart', compositionStart)
-      input.addEventListener('compositionend', compositionEnd)
-      this.#listeners.push(() => {
-        this.#composing.delete(input)
-        input.removeEventListener('focus', focus)
-        input.removeEventListener('keydown', keydown)
-        input.removeEventListener('beforeinput', beforeInput)
-        input.removeEventListener('input', changed)
-        input.removeEventListener('paste', pasted)
-        input.removeEventListener('compositionstart', compositionStart)
-        input.removeEventListener('compositionend', compositionEnd)
-      })
+      this.#listeners.add(input, 'focus', focus)
+      this.#listeners.add(input, 'keydown', keydown)
+      this.#listeners.add(input, 'beforeinput', beforeInput)
+      this.#listeners.add(input, 'input', changed)
+      this.#listeners.add(input, 'paste', pasted)
+      this.#listeners.add(input, 'compositionstart', compositionStart)
+      this.#listeners.add(input, 'compositionend', compositionEnd)
     })
     this.#render()
   }
@@ -161,7 +153,12 @@ class DOMPinInputConnection implements PinInputConnection {
     this.#options.onUpdate?.()
     return true
   }
-  disconnect(): void { this.#active = false; for (const remove of this.#listeners) remove(); this.#listeners.length = 0 }
+  disconnect(): void {
+    this.#active = false
+    this.#listeners.remove(); this.#composing.clear()
+    for (const cleanup of this.#cleanups) cleanup()
+    this.#cleanups.length = 0
+  }
   #handleNativeInput(input: HTMLInputElement, event: PinInputEvent): boolean {
     const result = this.#runtime.handle(event)
     if (!result.ok) {

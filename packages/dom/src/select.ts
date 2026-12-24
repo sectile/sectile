@@ -15,6 +15,7 @@ import type { PlacementSwitchable } from './overlay/host/capability.contracts.js
 export type { AnchoredPopupDismissalOptions, AnchoredPopupErrorCode, AnchoredPopupLayer, AnchoredPopupOptions } from './overlay/host/anchored-popup.js'
 import type { PopupEventCause, PopupOpenChangeHandler, PopupOpenChangeRequestHandler } from './overlay/open-change.js'
 export type { LayerCloseReason, PopupEventCause, PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler } from './overlay/open-change.js'
+import { ConnectionListeners } from './internal/connection-listeners.js'
 import { focusPopupItem } from './overlay/focus.js'
 import type { LayerHostConnection } from './layer-host.js'
 
@@ -90,6 +91,10 @@ interface SelectOwnConnection<ID extends StableID> {
   /** Carries out an unmodified key as if the trigger had received it; false when it means nothing here. */
   handleKey(key: string): boolean
   refresh(): void
+  /** Focuses the highlighted option of an open list, or its first one, once it can take focus. */
+  focusCurrent(): void
+  /** Hands over a focus request this list has not carried out yet, for the connection that replaces it. */
+  takeFocusRequest(): boolean
   disconnect(): void
 }
 export interface SelectConnection<ID extends StableID = StableID> extends SelectOwnConnection<ID>, ChoicePopupLayer, PlacementSwitchable {}
@@ -165,6 +170,7 @@ interface DOMSelectContext<ID extends StableID> {
 class DOMSelectConnection<ID extends StableID> implements SelectOwnConnection<ID> {
   readonly #context: DOMSelectContext<ID>
   readonly #family: ChoicePopupFamily
+  readonly #listeners = new ConnectionListeners()
   readonly #triggerClick: (event: MouseEvent) => void
   readonly #keydown: (event: KeyboardEvent) => void
   readonly #click: (event: MouseEvent) => void
@@ -319,6 +325,20 @@ class DOMSelectConnection<ID extends StableID> implements SelectOwnConnection<ID
     this.#focusPending()
   }
 
+  public focusCurrent(): void {
+    const { open, choice } = this.getSnapshot().state
+    if (!open || !this.#context.host.getActive()) return
+    if (choice.cursor.current === null) { this.handleEvent('first'); return }
+    this.#pendingFocus = choice.cursor.current
+    this.#scheduleFocus()
+  }
+
+  public takeFocusRequest(): boolean {
+    const pending = this.#pendingFocus !== null
+    this.#pendingFocus = null
+    return pending
+  }
+
   public disconnect(): void {
     if (this.#disconnected) return
     this.#disconnected = true
@@ -330,8 +350,8 @@ class DOMSelectConnection<ID extends StableID> implements SelectOwnConnection<ID
     if (this.#bound) return
     this.#bound = true
     const { trigger, list } = this.#context.options
-    trigger.addEventListener('click', this.#triggerClick); trigger.addEventListener('keydown', this.#keydown)
-    list.addEventListener('keydown', this.#keydown); list.addEventListener('click', this.#click)
+    this.#listeners.add(trigger, 'click', this.#triggerClick); this.#listeners.add(trigger, 'keydown', this.#keydown)
+    this.#listeners.add(list, 'keydown', this.#keydown); this.#listeners.add(list, 'click', this.#click)
   }
 
   #suspendResources(): void {
@@ -339,11 +359,8 @@ class DOMSelectConnection<ID extends StableID> implements SelectOwnConnection<ID
     this.#pendingFocus = null
     this.#focusQueued = false
     this.#clearTypeahead()
-    if (!this.#bound) return
     this.#bound = false
-    const { trigger, list } = this.#context.options
-    trigger.removeEventListener('click', this.#triggerClick); trigger.removeEventListener('keydown', this.#keydown)
-    list.removeEventListener('keydown', this.#keydown); list.removeEventListener('click', this.#click)
+    this.#listeners.remove()
   }
 
   #projectTrigger(): void { this.#context.options.trigger.setAttribute('aria-expanded', String(this.getSnapshot().state.open)) }

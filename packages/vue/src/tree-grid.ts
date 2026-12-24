@@ -14,6 +14,7 @@ import {
   type TreeGridPolicies,
   type TreeGridRowInput,
 } from '@sectile/dom/tree-grid'
+import { replaceConnection } from '@sectile/dom/connection'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { captureCollectionSlot, collectionBranchIDs, projectActiveItem, projectItemMembership, reconcileCollectionState, sameIDs } from './internal/collection.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
@@ -148,7 +149,7 @@ export const TreeGridRoot = defineComponent({
       element.value.querySelectorAll<HTMLInputElement>('[data-sectile-tree-grid-editor]').forEach((node) => { const id = node.dataset['sectileTreeGridEditor']; if (id !== undefined) connection.value?.bindEditor(node, { id, ...(node.getAttribute('aria-label') === null ? {} : { label: node.getAttribute('aria-label') as string }) }) })
     }
     const refresh = (): void => { const snapshot = connection.value?.getSnapshot().state; if (snapshot === undefined) return; localValue.value = snapshot.selection.selected[0] ?? null; localExpanded.value = snapshot.expansion.ids; localHighlight.value = snapshot.cursor.current; localEditMode.value = snapshot.editMode; refreshParts() }
-    const connect = (): void => {
+    const connect = (): void => replaceConnection(() => {
       const nextOwner = snapshotTreeGridConnectionOwner(props)
       if (
         connection.value !== undefined
@@ -205,7 +206,7 @@ export const TreeGridRoot = defineComponent({
       })
       connectionOwner = nextOwner
       refreshParts(); refresh()
-    }
+    })
     let mounted = false
     let editorFocused: HTMLInputElement | undefined
     let editorComposing: HTMLInputElement | undefined

@@ -18,6 +18,7 @@ import { createSemanticController, type SemanticController } from '@sectile/core
 import { projectAccessibleLabel, setInteractionAttributes } from './interaction/interaction.attributes.js'
 import { horizontalArrow, type ReadingDirection } from './interaction/keyboard.js'
 import { eventOrigin, protectsNativeInteraction } from './interaction/gesture.js'
+import { ConnectionListeners } from './internal/connection-listeners.js'
 
 export type { CarouselPolicies, CarouselPosition } from '@sectile/core/carousel'
 
@@ -238,7 +239,8 @@ class DOMCarousel<ID extends StableID> implements CarouselConnection<ID> {
   readonly #valueControlled: boolean
   readonly #pausedControlled: boolean
   readonly #slideElements = new Map<ID, HTMLElement>()
-  readonly #indicatorElements = new Map<ID, { readonly element: HTMLElement; readonly listener: () => void }>()
+  readonly #indicatorElements = new Map<ID, HTMLElement>()
+  readonly #listeners = new ConnectionListeners()
   readonly #baseID: string
   readonly #keydown: (event: KeyboardEvent) => void
   readonly #previous: () => void
@@ -304,21 +306,21 @@ class DOMCarousel<ID extends StableID> implements CarouselConnection<ID> {
       }
     }
 
-    options.root.addEventListener('keydown', this.#keydown)
+    this.#listeners.add(options.root, 'keydown', this.#keydown)
     setInteractionAttributes(options.root, options)
     if (options.previousButton !== undefined) setInteractionAttributes(options.previousButton, options, true)
     if (options.nextButton !== undefined) setInteractionAttributes(options.nextButton, options, true)
     if (options.pauseButton !== undefined) setInteractionAttributes(options.pauseButton, options, true)
-    options.previousButton?.addEventListener('click', this.#previous)
-    options.nextButton?.addEventListener('click', this.#next)
-    options.pauseButton?.addEventListener('click', this.#pause)
+    this.#listeners.add(options.previousButton, 'click', this.#previous)
+    this.#listeners.add(options.nextButton, 'click', this.#next)
+    this.#listeners.add(options.pauseButton, 'click', this.#pause)
     if (autoplay?.pauseOnHover) {
-      options.root.addEventListener('mouseenter', this.#mouseenter)
-      options.root.addEventListener('mouseleave', this.#mouseleave)
+      this.#listeners.add(options.root, 'mouseenter', this.#mouseenter)
+      this.#listeners.add(options.root, 'mouseleave', this.#mouseleave)
     }
     if (autoplay?.pauseOnFocus) {
-      options.root.addEventListener('focusin', this.#focusin)
-      options.root.addEventListener('focusout', this.#focusout)
+      this.#listeners.add(options.root, 'focusin', this.#focusin)
+      this.#listeners.add(options.root, 'focusout', this.#focusout)
     }
 
     const rootAttributes = getCarouselRootAttributes({
@@ -370,14 +372,13 @@ class DOMCarousel<ID extends StableID> implements CarouselConnection<ID> {
   public setIndicatorAttributes(element: HTMLElement, id: ID): void {
     if (!this.#slides.contains(id)) return
     const previous = this.#indicatorElements.get(id)
-    if (previous?.element === element) { this.#refresh(); return }
+    if (previous === element) { this.#refresh(); return }
     if (previous !== undefined) {
-      previous.element.removeEventListener('click', previous.listener)
-      projectAccessibleLabel(previous.element, carouselLabels, () => undefined)
+      this.#listeners.remove(previous)
+      projectAccessibleLabel(previous, carouselLabels, () => undefined)
     }
-    const listener = (): void => { this.#handleInteraction({ type: 'focus', id }) }
-    this.#indicatorElements.set(id, { element, listener })
-    element.addEventListener('click', listener)
+    this.#indicatorElements.set(id, element)
+    this.#listeners.add(element, 'click', () => { this.#handleInteraction({ type: 'focus', id }) })
     this.#refresh()
   }
 
@@ -397,18 +398,8 @@ class DOMCarousel<ID extends StableID> implements CarouselConnection<ID> {
   public disconnect(): void {
     this.#active = false
     this.#clearTimer()
-    this.#options.root.removeEventListener('keydown', this.#keydown)
-    this.#options.previousButton?.removeEventListener('click', this.#previous)
-    this.#options.nextButton?.removeEventListener('click', this.#next)
-    this.#options.pauseButton?.removeEventListener('click', this.#pause)
-    this.#options.root.removeEventListener('mouseenter', this.#mouseenter)
-    this.#options.root.removeEventListener('mouseleave', this.#mouseleave)
-    this.#options.root.removeEventListener('focusin', this.#focusin)
-    this.#options.root.removeEventListener('focusout', this.#focusout)
-    for (const { element, listener } of this.#indicatorElements.values()) {
-      element.removeEventListener('click', listener)
-      projectAccessibleLabel(element, carouselLabels, () => undefined)
-    }
+    this.#listeners.remove()
+    for (const element of this.#indicatorElements.values()) projectAccessibleLabel(element, carouselLabels, () => undefined)
     this.#slideElements.clear()
     this.#indicatorElements.clear()
   }
@@ -431,16 +422,16 @@ class DOMCarousel<ID extends StableID> implements CarouselConnection<ID> {
       for (const name of ['role', 'aria-roledescription', 'aria-label'] as const) element.setAttribute(name, String(attributes[name]))
       if (this.#options.manageVisibility !== false) element.hidden = id !== state.cursor.current
     }
-    for (const [id, binding] of this.#indicatorElements) {
+    for (const [id, element] of this.#indicatorElements) {
       const index = this.#slides.indexOf(id)
       if (index === null) continue
       const attributes = getCarouselIndicatorAttributes({ rootID, index, selected: id === state.cursor.current })
-      for (const name of ['role', 'aria-controls', 'aria-selected'] as const) binding.element.setAttribute(name, String(attributes[name]))
-      projectAccessibleLabel(binding.element, carouselLabels, () =>
-        this.#options.getIndicatorLabel !== undefined || !binding.element.textContent?.trim()
+      for (const name of ['role', 'aria-controls', 'aria-selected'] as const) element.setAttribute(name, String(attributes[name]))
+      projectAccessibleLabel(element, carouselLabels, () =>
+        this.#options.getIndicatorLabel !== undefined || !element.textContent?.trim()
           ? getCarouselIndicatorLabel(id, index, count, this.#options.getIndicatorLabel)
           : undefined)
-      binding.element.tabIndex = attributes['tabindex'] as number
+      element.tabIndex = attributes['tabindex'] as number
     }
     const wrap = this.#options.policies?.wrap, disabled = this.#options.disabled === true
     const previous = this.#options.previousButton, next = this.#options.nextButton

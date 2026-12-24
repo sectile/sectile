@@ -1137,6 +1137,62 @@ test('controlled menu focus waits for owner acceptance and survives renderer ref
   menu.destroy()
 })
 
+test('a menu hands over the focus it could not deliver, by the end that was asked for', () => {
+  const { root, trigger, file, child } = menuDOM(500, 300)
+  const items = ['one', 'two'], elements = [file, child]
+  const connect = (open) => {
+    const menu = createMenuButton({
+      root, trigger, manageVisibility: false, position: false, defaultOpen: open,
+      items: items.map(id => ({ id, parentID: null })),
+    })
+    items.forEach((id, index) => menu.setItemAttributes(elements[index], id))
+    return menu
+  }
+  root.append(child); root.hidden = true
+  for (const [event, request, focused] of [['open-popup', 'first', file], ['last', 'last', child]]) {
+    trigger.focus()
+    let menu = connect(false)
+    menu.handleEvent('open-popup')
+    if (event !== 'open-popup') menu.handleEvent(event)
+    assert.equal(document.activeElement, trigger)
+    assert.equal(menu.takeFocusRequest(), request)
+    assert.equal(menu.takeFocusRequest(), undefined, 'a request is handed over once')
+    menu.disconnect()
+    root.hidden = false
+    menu.refresh()
+    assert.equal(document.activeElement, trigger, 'the old menu leaves the focus to its successor')
+    menu = connect(true)
+    if (request === 'last') menu.handleEvent('last'); else menu.focusCurrent()
+    assert.equal(document.activeElement, focused)
+    assert.equal(menu.takeFocusRequest(), undefined, 'a delivered request is not handed over')
+    root.hidden = true
+    menu.disconnect()
+  }
+  const closed = connect(false)
+  trigger.focus()
+  closed.focusCurrent()
+  assert.equal(document.activeElement, trigger, 'a closed menu takes no focus')
+  closed.disconnect()
+})
+
+test('a controlled menu opened with ArrowUp starts at its last item once the owner accepts', () => {
+  const { window, root, trigger, file, child } = menuDOM(500, 300)
+  root.append(child)
+  const press = key => trigger.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+  for (const [key, expected] of [['ArrowUp', child], ['ArrowDown', file]]) {
+    const menu = createMenuButton({
+      root, trigger, open: false, position: false, items: [{ id: 'one', parentID: null }, { id: 'two', parentID: null }],
+    })
+    menu.setItemAttributes(file, 'one'); menu.setItemAttributes(child, 'two')
+    trigger.focus()
+    press(key)
+    assert.equal(menu.state.open, false)
+    menu.syncControlledValue(true)
+    assert.equal(document.activeElement, expected, key)
+    menu.destroy()
+  }
+})
+
 test('controlled menu rejection clears the pending host focus request', () => {
   const { root, trigger, file } = menuDOM(500, 300)
   const menu = createMenuButton({

@@ -17,6 +17,7 @@ import type { DOMLayerPresentationSnapshot } from '@sectile/dom/dialog'
 import { Primitive, type PrimitiveAs } from '../primitive.js'
 import { useHostDirection, useHostID } from '../host-provider.js'
 import { invalidateItemProjection, reconcileCollectionState, sameIDs } from './collection.js'
+import { containsFocus } from './focus.js'
 import { usePresence } from '../presence/presence.js'
 
 export type MenuKind = 'menu' | 'menu-button' | 'context-menu' | 'menubar' | 'navigation-menu'
@@ -133,6 +134,8 @@ export interface MenuModelOwner {
   connect<Host extends MenuHost, Code extends string>(root: HTMLElement, create: (options: MenuHostOptions) => Result<Host, Code>): Host
   /** Publishes the connection's cursor and open path. */
   publish(): void
+  /** Whether focus is in the menu; a portaled submenu sits outside its surface. */
+  holdsFocus(surface: HTMLElement): boolean
   /** Forgets the connection; the caller disconnects it. */
   release(): void
 }
@@ -289,6 +292,7 @@ export function useMenuModel(props: MenuModelProps, options: MenuModelOptions): 
       return owner
     },
     release: () => { connection.value = undefined },
+    holdsFocus: (surface) => containsFocus(surface) || [...submenus.values()].some(containsFocus),
   }
 }
 

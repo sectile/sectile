@@ -222,7 +222,7 @@ export const ColorPickerRoot = /* @__PURE__ */ defineComponent({
       root.value = undefined; native.value = undefined; text.value = undefined
       areaElement.value = undefined; areaSurface.value = undefined; areaThumb.value = undefined; areaAxes = undefined; hue.value = undefined; alpha.value = undefined; submission.value = undefined
     })
-    watch([() => props.allowAlpha, () => props.channelStep, () => props.alphaStep, () => flags.value.disabled, () => flags.value.readonly, () => props.label], requestConnect)
+    watch([() => props.allowAlpha, () => props.channelStep, () => props.alphaStep, () => flags.value.disabled, () => flags.value.readonly], requestConnect)
     watch([() => props.modelValue, () => props.draft, () => props.format], () => {
       proposedDraft = noDraftProposal
       syncControlledValues()
