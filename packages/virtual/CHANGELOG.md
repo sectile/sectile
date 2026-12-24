@@ -1,5 +1,11 @@
 # @sectile/virtual
 
+## 0.16.10
+
+### Changes
+
+- Update compatibility for @sectile/core.
+
 ## 0.16.9
 
 ### Changes

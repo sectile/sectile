@@ -1,5 +1,49 @@
 # @sectile/vue
 
+## 0.33.0
+
+### Changes
+
+- feat(vue): tell a date-time picker slot its times (9fb1fd304)
+- feat(calendar): keep the requested day of a list in view (535ed3aed)
+- feat(calendar): scroll through the years and months behind the title (e491016a2)
+- feat(vue): add a list of months to the day calendars (d10548919)
+- fix(vue): let Escape pass through tabs (66325e2e3)
+- fix(vue): keep a form inside a control from resetting that control (51d1d72a0)
+- fix(vue): answer a native form reset in every control (04c127207)
+- fix(temporal): settle date-time picks and answer native form resets (59d5a56ae)
+- fix(temporal): correct picker bounds, keyboard, focus and form behavior (7ac93abb5)
+- feat(opus)!: give the lightbox and command palette the dialog options and events (2aded3d9f)
+- feat!: share one hover intent between tooltip, hover popover and shared triggers (ed315288f)
+- feat!: use the common swipe gesture for toast (744d7d285)
+- feat(vue): present switching overlays as a sheet (94cc793b4)
+- refactor(vue): move the Drawer inline region out of the shared overlay root (62a72a109)
+- feat(dom): change the placement and modality of an open overlay (a3853b0f7)
+- fix: keep the focus request of a picker that is reconfigured as it opens (ec23ecac1)
+- feat!: move the date and time pickers to the shared overlay host (2240a01f2)
+- feat!: move combobox and tree select to the shared overlay host (2da86e591)
+- feat!: move select and cascade select to the shared overlay host (fe4d175be)
+- feat!: move both menus to the shared overlay composable (877d0695d)
+- feat(dom)!: run both menus on the overlay host (e49d9bc0b)
+- feat!: give menu button and context menu a list part (a107eb2ae)
+- test(dom): cover the hidden anchor cases in a real browser (be9de059b)
+- feat(dom)!: decide what a popup does while its anchor cannot be seen (b61acd6d7)
+- fix(dom)!: measure whether the anchor can be seen as it paints (a973d6254)
+- refactor(dom): give surface visibility one owner (cff138957)
+- feat(opus)!: give popovers and tooltips a portal prop (db20766b5)
+- test(dom): cover refused, accepted and abandoned swipe closes (5b732be82)
+- feat(vue)!: drop anchored options from dialog, alert dialog and drawer props (967c4ad78)
+- feat(vue)!: make an inline drawer a boolean prop (dbbf44c38)
+- refactor(dom)!: give the swipe gesture its own module (a95ee932c)
+- fix(dom): keep scroll offsets across a portal move (54654ca54)
+- feat(vue)!: reference overlay parts only while they are mounted (53dc8e18f)
+- refactor(vue): move overlay root behavior into composables (501b65c47)
+- feat(dom)!: close an overlay once focus leaves it (41582faf5)
+- feat(dom)!: ask before an overlay opens or closes (71cb1481c)
+- fix(core): keep an anchored popup on the requested axis when shift can repair overflow (5b1c44f23)
+- feat: let a URL field hold a fixed scheme in front of the typed address (b6594f102)
+- refactor!: spell the URL and ID acronyms in upper case in public names (a0d2a4c0f)
+
 ## 0.32.2
 
 ### Changes

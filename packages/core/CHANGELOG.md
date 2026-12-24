@@ -1,5 +1,14 @@
 # @sectile/core
 
+## 0.21.0
+
+### Changes
+
+- feat(dom)!: decide what a popup does while its anchor cannot be seen (b61acd6d7)
+- refactor(dom)!: give the swipe gesture its own module (a95ee932c)
+- feat(core)!: add close reasons, hidden layers and focus leaving to the layer stack (63d02b943)
+- fix(core): keep an anchored popup on the requested axis when shift can repair overflow (5b1c44f23)
+
 ## 0.20.0
 
 ### Changes

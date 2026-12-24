@@ -1,5 +1,11 @@
 # @sectile/form
 
+## 0.16.0
+
+### Changes
+
+- refactor!: spell the URL and ID acronyms in upper case in public names (a0d2a4c0f)
+
 ## 0.15.8
 
 ### Changes

@@ -1,6 +1,6 @@
 {
   "name": "@sectile/dom",
-  "version": "0.31.0",
+  "version": "0.32.0",
   "description": "DOM host adapters for Sectile semantic interaction machines.",
   "license": "MIT",
   "type": "module",
@@ -520,13 +520,13 @@
     "typecheck:public:prepared": "tsc --project type-tests/tsconfig.json --pretty false"
   },
   "dependencies": {
-    "@sectile/core": "workspace:^0.20.0"
+    "@sectile/core": "workspace:^0.21.0"
   },
   "peerDependencies": {
-    "@sectile/chart": "workspace:^0.21.0",
-    "@sectile/form": "workspace:^0.15.2",
+    "@sectile/chart": "workspace:^0.22.0",
+    "@sectile/form": "workspace:^0.16.0",
     "@sectile/tabular": "workspace:^0.20.0",
-    "@sectile/temporal": "workspace:^0.19.0",
+    "@sectile/temporal": "workspace:^0.20.0",
     "@sectile/virtual": "workspace:^0.16.1"
   },
   "peerDependenciesMeta": {

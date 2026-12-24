@@ -1,5 +1,11 @@
 # @sectile/terminal
 
+## 0.18.1
+
+### Changes
+
+- fix(temporal): settle date-time picks and answer native form resets (59d5a56ae)
+
 ## 0.18.0
 
 ### Changes

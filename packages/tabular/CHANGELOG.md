@@ -1,5 +1,11 @@
 # @sectile/tabular
 
+## 0.20.2
+
+### Changes
+
+- chore(verification): refresh the Tabular packed size in its implementation evidence (56d9a9b10)
+
 ## 0.20.1
 
 ### Changes

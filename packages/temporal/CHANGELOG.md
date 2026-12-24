@@ -1,5 +1,16 @@
 # @sectile/temporal
 
+## 0.20.0
+
+### Changes
+
+- feat(calendar): keep the requested day of a list in view (535ed3aed)
+- feat(calendar): scroll through the years and months behind the title (e491016a2)
+- feat(temporal): list the months around a date and the weeks of one month (10db27bba)
+- test(temporal): cover the week picker's public types (87af8c9bf)
+- fix(temporal): settle date-time picks and answer native form resets (59d5a56ae)
+- fix(temporal): correct picker bounds, keyboard, focus and form behavior (7ac93abb5)
+
 ## 0.19.1
 
 ### Changes
