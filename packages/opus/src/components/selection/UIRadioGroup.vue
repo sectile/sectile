@@ -92,6 +92,7 @@ const { values, disabledValues } = useSelectionOptions(() => options)
 <style scoped>
 .opus-radio-group {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--opus-space-sm);
   min-inline-size: 0;
 }

@@ -27,9 +27,11 @@ const motion = useAppearanceMotion(() => unmountOnExit || !forcePresent)
 [data-scope="accordion"][data-part="root"] {
   display: grid;
   gap: var(--opus-space-xs);
-  inline-size: 28rem;
+  inline-size: min(var(--opus-available-inline-size), 28rem);
   max-inline-size: 100%;
   min-inline-size: 0;
+  contain: inline-size;
+  contain-intrinsic-inline-size: 28rem;
 }
 
 [data-scope="accordion"][data-part="item"] {

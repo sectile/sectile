@@ -13,6 +13,18 @@
 
 :where(.opus-dashboard-navbar, .opus-dashboard-toolbar) {
   column-gap: var(--opus-space-md);
+  min-inline-size: 0;
+}
+
+/* An action wider than the whole row narrows to it instead of leaving it. */
+:where(
+  .opus-dashboard-navbar__leading,
+  .opus-dashboard-navbar__trailing,
+  .opus-dashboard-toolbar__controls,
+  .opus-workspace-header__leading,
+  .opus-workspace-header__trailing
+) > :where(*) {
+  max-inline-size: 100%;
 }
 
 :where(.opus-control-text[data-opus-control-size]) {

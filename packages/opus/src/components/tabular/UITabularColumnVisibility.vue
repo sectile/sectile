@@ -89,6 +89,7 @@ function update(next: readonly string[] | undefined) {
   .opus-tabular-visibility-popover [data-scope="checkbox-group"][data-part="root"] {
     gap: var(--opus-space-2xs);
     inline-size: 100%;
+    contain: none;
     padding: 0;
     border: 0;
     background: transparent;

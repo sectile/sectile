@@ -66,6 +66,12 @@
   --opus-popup-min-width: min(12rem, var(--opus-popup-available-width));
 }
 
+/* A list drawn in place takes no more than its container gives it, unlike a popup, which is held to the viewport. */
+:where([data-scope="listbox"], [data-scope="menu"]):where([data-part="root"]) {
+  inline-size: var(--opus-popup-width, fit-content);
+  max-inline-size: min(100%, var(--opus-popup-max-width, 25rem));
+}
+
 :where(.opus-select-item,
   [data-scope="menu"][data-part="item"],
   [data-part="sub-content"] :is([data-scope="menubar"], [data-scope="navigation-menu"])[data-part="item"],
@@ -88,7 +94,7 @@
   border-radius: var(--opus-popup-row-radius, var(--opus-control-radius));
   background: transparent;
   color: inherit;
-  font: 500 var(--opus-font-size-body-sm)/1.35 var(--opus-font-sans);
+  font: 500 var(--opus-option-row-font, var(--opus-font-size-body-sm))/1.35 var(--opus-font-sans);
   text-align: start;
   text-decoration: none;
   overflow-wrap: anywhere;
@@ -192,8 +198,13 @@
   }
 }
 
-:where([data-scope="listbox"], [data-scope="cascade-list"])[data-part="root"][data-opus-control-size] :where([data-part="item"]) {
+/* A row drawn in place takes the size of its control. A popup row keeps the height above at every size. */
+:where(
+  :is([data-scope="listbox"], [data-scope="cascade-list"])[data-part="root"][data-opus-control-size] [data-part="item"],
+  [data-scope="menubar"][data-part="root"] > [data-part="item"][data-opus-control-size]
+) {
   --opus-option-row-height: var(--opus-control-size-height);
+  --opus-option-row-font: var(--opus-control-size-font);
 }
 
 :where([data-scope="tree-select"][data-part="item"]) {
@@ -285,6 +296,9 @@
 
   &[data-opus-control-size] {
     --opus-segment-height: var(--opus-inset-size);
+
+    /* Stacked segments are not bound by the height of one row, so they stay large enough to press. */
+    &[data-orientation="vertical"] { --opus-segment-height: max(1.5rem, var(--opus-inset-size)); }
   }
 }
 
@@ -309,6 +323,7 @@
   /* A horizontal bar over a panel: where the tabs are given a height, the panel takes what the bar leaves. */
   &:has(> .opus-tabs__bar[data-orientation="horizontal"]) {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
     min-block-size: 0;
 
@@ -348,7 +363,7 @@
   border-radius: var(--opus-radius-sm);
   background: transparent;
   color: var(--opus-color-text-muted);
-  font: 600 var(--opus-font-size-body-sm)/1.35 var(--opus-font-sans);
+  font: 600 var(--opus-control-size-font, var(--opus-font-size-body-sm))/1.35 var(--opus-font-sans);
   overflow-wrap: anywhere;
   cursor: var(--opus-input-state-cursor, pointer);
 
@@ -793,12 +808,13 @@
   gap: var(--opus-space-xs);
   min-inline-size: 0;
   min-block-size: var(--opus-segment-height, var(--opus-control-height-sm));
-  padding: var(--opus-space-xs) var(--opus-control-padding-inline);
+  /* One line of text, 1.35em high, fits the height of the segment; more lines keep the padding. */
+  padding: clamp(0px, (var(--opus-segment-height, var(--opus-control-height-sm)) - 1.35em) / 2, var(--opus-space-xs)) var(--opus-control-padding-inline);
   border: 0;
   border-radius: calc(var(--opus-segmented-radius) - var(--opus-segmented-padding));
   background: transparent;
   color: var(--opus-color-text);
-  font: 600 var(--opus-font-size-body-sm)/1.35 var(--opus-font-sans);
+  font: 600 var(--opus-control-size-font, var(--opus-font-size-body-sm))/1.35 var(--opus-font-sans);
   overflow-wrap: anywhere;
   cursor: var(--opus-input-state-cursor, pointer);
 
@@ -898,7 +914,7 @@
   pointer-events: none;
   background: var(--opus-color-selected);
   color: var(--opus-color-accent);
-  font: 600 var(--opus-font-size-body-sm)/1.35 var(--opus-font-sans);
+  font: 600 var(--opus-control-size-font, var(--opus-font-size-body-sm))/1.35 var(--opus-font-sans);
   transition: clip-path var(--opus-motion-standard) var(--opus-ease-out);
 }
 
@@ -920,12 +936,15 @@
 :where([data-scope="menubar"][data-part="root"] > [data-part="item"]) {
   display: inline-flex;
   align-items: center;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   min-block-size: var(--opus-control-size-height, var(--opus-control-height-sm));
   padding: var(--opus-space-xs) var(--opus-control-padding-inline);
   border: 0;
   background: transparent;
   color: var(--opus-color-text);
-  font: 600 var(--opus-font-size-body-sm)/1.35 var(--opus-font-sans);
+  font: 600 var(--opus-option-row-font, var(--opus-font-size-body-sm))/1.35 var(--opus-font-sans);
+  overflow-wrap: anywhere;
   cursor: pointer;
 
   &[aria-expanded="true"]:not([aria-disabled="true"]) {

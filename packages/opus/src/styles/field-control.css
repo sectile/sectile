@@ -108,6 +108,15 @@
   &:where(input) {
     min-block-size: var(--opus-field-inner-height, 0);
   }
+
+  /* A percentage lets a native text control shrink below its own preferred width, which its frame still takes. */
+  &:where(.opus-input__control) {
+    inline-size: 100%;
+  }
+}
+
+:where([data-scope="combobox"][data-part="root"]) {
+  min-inline-size: 0;
 }
 
 input.opus-temporal-input {
@@ -254,7 +263,15 @@ input.opus-temporal-input:where(:not(.opus-temporal-field input, .opus-field-con
 }
 
 :where(.opus-number-control) {
-  inline-size: 14rem;
+  --opus-number-frame: calc(2 * var(--opus-frame-border-width));
+
+  inline-size: min(var(--opus-available-inline-size), 14rem);
+  contain: inline-size;
+  contain-intrinsic-inline-size: calc(14rem - var(--opus-number-frame));
+
+  &:has(> .opus-clear-button) {
+    --opus-number-frame: calc(2 * var(--opus-frame-border-width) + var(--opus-frame-padding));
+  }
 
   > .opus-numeric-unit {
     box-sizing: border-box;
@@ -346,9 +363,11 @@ input.opus-temporal-input:where(:not(.opus-temporal-field input, .opus-field-con
 :where([data-scope="quantity-field"][data-part="root"]) {
   display: inline-grid;
   gap: var(--opus-space-xs);
-  inline-size: 16rem;
+  inline-size: min(var(--opus-available-inline-size), 16rem);
   min-inline-size: 0;
   max-inline-size: 100%;
+  contain: inline-size;
+  contain-intrinsic-inline-size: 16rem;
 }
 
 :where(.opus-numeric-unit) {

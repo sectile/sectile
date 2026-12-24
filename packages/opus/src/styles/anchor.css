@@ -10,6 +10,7 @@
   text-decoration-color: transparent;
   text-decoration-thickness: max(1px, 0.0625em);
   text-underline-offset: 0.2em;
+  overflow-wrap: break-word;
   transition: var(--opus-transition-feedback), text-decoration-color var(--opus-motion-fast) var(--opus-ease-out);
 }
 

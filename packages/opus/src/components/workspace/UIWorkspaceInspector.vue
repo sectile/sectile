@@ -28,6 +28,7 @@ defineSlots<{ header?(): VNodeChild; default(): VNodeChild }>()
 
 .opus-workspace-inspector__header {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--opus-space-xs);
   padding: var(--opus-space-md) var(--opus-space-md) var(--opus-space-sm);
 }
@@ -49,6 +50,7 @@ defineSlots<{ header?(): VNodeChild; default(): VNodeChild }>()
 
 .opus-workspace-inspector__body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--opus-space-lg);
   padding: var(--opus-space-sm) var(--opus-space-md) var(--opus-space-md);
 }

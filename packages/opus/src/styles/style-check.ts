@@ -181,6 +181,19 @@ export function checkStyleSource(source: string, file: string, options: StyleChe
             at('redundant-feedback-transition', 'The base rule in interaction.css already fades fill, ink, border and shadow here. Remove this declaration.')
           }
         }
+        // Sources that arrange components of the library, as the documentation does, lay out their own elements.
+        if (options.library && !appearanceClasses && prop === 'inline-size') {
+          const beside = (name: string, matches: (text: string) => boolean) => declaration.parent?.nodes.some(node =>
+            node.type === 'decl' && node.prop.toLowerCase() === name && matches(node.value.trim())) ?? false
+          // A percentage maximum does not lower the least width an auto grid track gives the element, so the pair overflows it.
+          if (/^(?:[\d.]+(?:rem|em|px|ch)|var\([^%]*\))$/i.test(value.trim()) && beside('max-inline-size', text => text === '100%')) {
+            at('preferred-width', `inline-size: ${value} cannot shrink in a grid track. Write min(var(--opus-available-inline-size), ${value}) with min-inline-size: 0, contain: inline-size and contain-intrinsic-inline-size, so that it keeps its width where there is room.`)
+          }
+          // Safari before 17 contains the size without the stated one, so a container that fits its content gives it no width.
+          if (/^min\(\s*100%/i.test(value.trim()) && beside('contain-intrinsic-inline-size', () => true)) {
+            at('preferred-width', `inline-size: ${value} is no width in Safari before 17, which has no contain-intrinsic-inline-size. Write var(--opus-available-inline-size) in place of 100%.`)
+          }
+        }
         if (options.library && /^(?:transition|animation)(?:-duration)?$/.test(prop)) {
           const literal = findMotionLiteral(parseValue(value).nodes, prop.endsWith('-duration'))
           if (literal) {

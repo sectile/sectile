@@ -43,8 +43,10 @@ defineSlots<{ default?(state: DisclosureSlotProps): unknown }>()
 }
 
 .opus-disclosure[data-variant="outline"]:has(> :deep(.opus-disclosure-trigger)) {
-  inline-size: 26rem;
+  inline-size: min(var(--opus-available-inline-size), 26rem);
   max-inline-size: 100%;
   min-inline-size: 0;
+  contain: inline-size;
+  contain-intrinsic-inline-size: calc(26rem - 2px);
 }
 </style>

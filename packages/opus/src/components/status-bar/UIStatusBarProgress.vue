@@ -23,9 +23,11 @@ defineProps<{
 
   display: grid;
   gap: var(--opus-space-2xs);
-  inline-size: 10rem;
+  inline-size: min(var(--opus-available-inline-size), 10rem);
   min-inline-size: 0;
   max-inline-size: 100%;
+  contain: inline-size;
+  contain-intrinsic-inline-size: 10rem;
   font-variant-numeric: tabular-nums;
 }
 

@@ -78,7 +78,7 @@
   align-items: center;
   gap: var(--opus-temporal-gap);
   /* Like a native field: the frame width when sized by content, and whatever narrower width its container offers. */
-  inline-size: min(100%, var(--opus-temporal-frame-width));
+  inline-size: min(var(--opus-available-inline-size), var(--opus-temporal-frame-width));
   min-inline-size: 0;
   max-inline-size: 100%;
   contain: inline-size;
@@ -93,7 +93,7 @@
 
   &:has(> .opus-temporal-input--fit, > :is(label, [role="group"]) > .opus-temporal-input--fit) {
     --opus-temporal-track: minmax(0, max-content);
-    inline-size: max-content;
+    inline-size: fit-content;
     contain: none;
   }
 
@@ -299,7 +299,9 @@
   align-items: stretch;
   justify-content: center;
   gap: var(--opus-space-md);
-  inline-size: max-content;
+  /* It holds the times beside the calendar, so its content gives its width and not the width of one calendar. */
+  inline-size: fit-content;
+  contain: none;
 
   > .opus-temporal-picker__calendar {
     inline-size: calc(var(--opus-calendar-width, 20rem) - 2* (var(--opus-space-sm) + var(--opus-frame-border-width)));

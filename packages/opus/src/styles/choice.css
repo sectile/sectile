@@ -14,6 +14,11 @@
   font: inherit;
   text-align: start;
   cursor: var(--opus-input-state-cursor, pointer);
+
+  /* The default size keeps the text of the page around it, as a choice without a size does. */
+  &:where([data-opus-control-size]:not([data-opus-control-size="md"])) {
+    font-size: var(--opus-control-size-font);
+  }
 }
 
 .opus-choice[data-variant="card"]:where([role="radio"], [role="switch"]) {
@@ -63,16 +68,18 @@
 
 .opus-choice__description {
   color: var(--opus-color-text-muted);
-  font-size: 0.875em;
+  font-size: max(var(--opus-font-size-caption), 0.875em);
 }
 
 :where([data-scope="checkbox-group"][data-part="root"]) {
   box-sizing: border-box;
   display: grid;
   gap: var(--opus-space-2xs);
-  inline-size: 14rem;
+  inline-size: min(var(--opus-available-inline-size), 14rem);
   max-inline-size: 100%;
   min-inline-size: 0;
+  contain: inline-size;
+  contain-intrinsic-inline-size: calc(14rem - 2 * (var(--opus-space-xs) + 1px));
   margin: 0;
   padding: var(--opus-space-xs);
   border: 1px solid var(--opus-color-border);
@@ -100,6 +107,7 @@
   border-radius: var(--opus-radius-sm);
   background: transparent;
   color: var(--opus-color-text);
+  font-size: var(--opus-control-size-font, var(--opus-font-size-body-sm));
   text-align: start;
   cursor: var(--opus-input-state-cursor, pointer);
 

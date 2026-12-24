@@ -119,6 +119,7 @@ watchEffect(onCleanup => {
 ) {
   gap: var(--opus-space-2xs);
   inline-size: 100%;
+  contain: none;
   padding: 0;
   border: 0;
   background: transparent;

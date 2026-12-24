@@ -8,6 +8,15 @@
     box-shadow var(--opus-motion-fast) var(--opus-ease-out);
 }
 
+/* The width a control with a preferred width gives way to: `inline-size: min(var(--opus-available-inline-size), W)`.
+   Its container's, where a contained control can state its preferred width as its content size. Safari before 17
+   cannot, and would size the control by nothing in a container that fits its content, so there it is the viewport's. */
+:root { --opus-available-inline-size: 100vi; }
+
+@supports (contain-intrinsic-inline-size: 1px) {
+  :root { --opus-available-inline-size: 100%; }
+}
+
 @media (prefers-reduced-transparency: reduce) {
   :root, [data-opus-theme] {
     --opus-color-surface-floating: var(--opus-color-surface-muted);

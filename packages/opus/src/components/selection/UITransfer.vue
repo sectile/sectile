@@ -210,9 +210,14 @@ defineExpose({
   min-block-size: var(--opus-control-size-height, var(--opus-control-height-sm));
   padding: var(--opus-space-sm);
   border-radius: inherit;
-  font-size: var(--opus-font-size-body-sm);
+  font-size: var(--opus-control-size-font, var(--opus-font-size-body-sm));
   overflow-wrap: anywhere;
   cursor: var(--opus-input-state-cursor, pointer);
+
+  /* One line of text fits the height of the row; more lines keep the padding. */
+  @supports (block-size: 1lh) {
+    padding-block: clamp(0px, (var(--opus-control-size-height, var(--opus-control-height-sm)) - 1lh) / 2, var(--opus-space-sm));
+  }
 }
 
 .opus-transfer__item[data-highlighted]:not(:--opus-feedback-suppressed) {

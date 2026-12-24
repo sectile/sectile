@@ -136,8 +136,10 @@ defineSlots<{
 
 <style scoped>
 .opus-file-upload {
-  inline-size: 22rem;
+  inline-size: min(var(--opus-available-inline-size), 22rem);
   max-inline-size: 100%;
+  contain: inline-size;
+  contain-intrinsic-inline-size: calc(22rem - 2 * var(--opus-inset-distance));
 }
 
 .opus-file-upload__progress {

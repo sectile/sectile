@@ -10,6 +10,13 @@
   inline-size: 100%;
   min-inline-size: 0;
   padding: var(--opus-tag-inset);
+
+  /* The smallest field leaves too little height for a tag inside the usual inset. */
+  &[data-opus-control-size="xs"] {
+    --opus-frame-padding: var(--opus-space-2xs);
+    --opus-tag-font: var(--opus-control-size-font);
+    --opus-tag-line-height: 1.2;
+  }
 }
 
 .opus-tags-input__chips {
@@ -83,7 +90,7 @@
   border: var(--opus-frame-border-width) solid var(--opus-color-border);
   border-radius: var(--opus-frame-radius);
   background: var(--opus-tags-input-chip-background, var(--opus-color-surface-active));
-  font: 600 var(--opus-font-size-body-sm)/1.35 var(--opus-font-sans);
+  font: 600 var(--opus-tag-font, var(--opus-font-size-body-sm))/var(--opus-tag-line-height, 1.35) var(--opus-font-sans);
 }
 
 .opus-tags-input__chip-content {

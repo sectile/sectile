@@ -21,6 +21,34 @@
 - A control whose content changes lays out against the width its parent gives
   it. Compare the box dimensions before and after editing and before and after a
   step change, with short values, long values, and a narrow viewport.
+- A control with a preferred width keeps it wherever there is room and takes a
+  narrower width from its container, a grid track of `auto` included. Write
+  `inline-size: min(var(--opus-available-inline-size), W)` with
+  `min-inline-size: 0`, `max-inline-size: 100%`, `contain: inline-size` and
+  `contain-intrinsic-inline-size` of `W` less the control's own frame. A fixed
+  `inline-size` with `max-inline-size: 100%` widens the track instead, and a
+  plain `min(100%, W)` leaves the control without a width in Safari before 17,
+  which has no `contain-intrinsic-inline-size`; `check:styles` reports both.
+  There the control widens such a track. Whatever sizes the control by its
+  content sets `contain: none` with it: an application, or a variant that holds
+  more than the control does, such as a calendar with a time beside it. In
+  Firefox such a calendar widens an `auto` track that is narrower than the
+  calendar alone, and a PinInput one that is narrower than its fields. A native
+  text input in a frame has `inline-size: 100%`, which removes its own minimum
+  width. An element that an application wraps around a control keeps the
+  control's preferred width as its minimum, so in a grid or a flex row it needs
+  `min-inline-size: 0`.
+- A container with a slot states its column as `minmax(0, 1fr)`, so its content
+  takes the width of the container instead of widening it. A row of actions
+  wraps, and an action wider than the row narrows to it.
+- The `size` of a control sets its height, its text and its icons together. One
+  row of the control is as high as `--opus-control-size-height`, including the
+  rows of a list drawn in place and both orientations of a group; a horizontal
+  Stepper is taller because its label stands under the number. Padding that
+  would exceed the height gives way while the text is one line. A popup row
+  keeps `--opus-option-row-height` at every size. A control without a size
+  keeps its own height and text, and Checkbox, RadioGroup and PinInput take the
+  text of the page. `md`, the default of Checkbox and RadioGroup, does too.
 - Interactions with the same role share an effect, duration, and easing.
   Disclosure, Accordion, TreeView, CheckboxTree, and TreeSelect use one height
   transition and its motion tokens to expand and collapse. Reversing direction

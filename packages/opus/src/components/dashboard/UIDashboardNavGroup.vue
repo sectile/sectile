@@ -54,6 +54,7 @@ const collapsed = computed(() => sidebar?.collapsed.value ?? false)
 
 .opus-dashboard-nav-group__items {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--opus-space-2xs);
   margin: 0;
   padding: 0;

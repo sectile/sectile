@@ -72,6 +72,21 @@ test('a transition or animation takes its length from the motion tokens', () => 
   assert.equal(checkStyleSource('.a { animation: spin 1.4s linear infinite; }', 'motion.css').length, 0)
 })
 
+test('a preferred width is written so that a grid track can shrink the element', () => {
+  const issues = checkStyleSource(`.a { inline-size: 22rem; max-inline-size: 100%; }
+  .b { inline-size: var(--opus-calendar-width, 20rem); max-inline-size: 100%; }
+  .c { inline-size: min(100%, 22rem); max-inline-size: 100%; }
+  .d { inline-size: 100%; max-inline-size: 100%; }
+  .e { inline-size: calc(var(--text) + 1rem); max-inline-size: 100%; }
+  .f { inline-size: 1rem; }
+  .g { inline-size: min(100%, 22rem); contain: inline-size; contain-intrinsic-inline-size: 22rem; }
+  .h { inline-size: min(var(--opus-available-inline-size), 22rem); contain: inline-size; contain-intrinsic-inline-size: 22rem; }`, 'width.css', { library: true })
+  assert.deepEqual(issues.filter(issue => issue.rule === 'preferred-width').map(({ line }) => line), [1, 2, 7])
+  for (const options of [{}, { library: true, componentAppearanceClasses: new Set(['opus-button']) }]) {
+    assert.deepEqual(checkStyleSource('.a { inline-size: 22rem; max-inline-size: 100%; }', 'width.css', options), [], 'an application lays out its own elements')
+  }
+})
+
 test('the shared feedback transition alone is redundant unless it overrides or reaches what the base rule cannot', () => {
   const issues = checkStyleSource(`.opus-a { transition: var(--opus-transition-feedback); }
   .opus-b { transition: var(--opus-transition-feedback) !important; }

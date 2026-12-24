@@ -2,8 +2,11 @@
   :where([data-scope="feed"][data-part="root"]) {
     display: grid;
     gap: var(--opus-space-sm);
-    inline-size: 30rem;
+    inline-size: min(var(--opus-available-inline-size), 30rem);
+    min-inline-size: 0;
     max-inline-size: 100%;
+    contain: inline-size;
+    contain-intrinsic-inline-size: 30rem;
   }
 
   :where([data-scope="tabs"][data-part="content"]:not(.opus-stepper__content)) {
@@ -50,11 +53,18 @@
     display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    max-inline-size: 100%;
     gap: var(--opus-space-2xs);
     padding: var(--opus-space-xs);
     border: 1px solid var(--opus-color-border);
     border-radius: var(--opus-radius-md);
     background-color: var(--opus-color-surface);
+
+    > :where(*) {
+      max-inline-size: 100%;
+    }
   }
 
   :where([data-scope="toolbar"][data-part="root"][data-orientation="vertical"]) {
@@ -67,6 +77,7 @@
     border-color: transparent;
     border-radius: var(--opus-radius-sm);
     background: transparent;
+    font-size: var(--opus-control-size-font, var(--opus-font-size-body-sm));
   }
 
   :where([data-scope="toolbar"][data-part="item"][aria-pressed="true"]) {

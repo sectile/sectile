@@ -15,6 +15,7 @@ defineSlots<{ default(): VNodeChild }>()
 <style scoped>
 .opus-workspace-inspector-section {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--opus-space-sm);
   min-inline-size: 0;
 }

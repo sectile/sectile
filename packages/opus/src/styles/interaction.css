@@ -106,8 +106,11 @@
   display: grid;
   align-content: center;
   gap: var(--opus-space-sm);
-  inline-size: 18rem;
+  inline-size: min(var(--opus-available-inline-size), 18rem);
+  min-inline-size: 0;
   max-inline-size: 100%;
+  contain: inline-size;
+  contain-intrinsic-inline-size: 18rem;
   min-block-size: var(--opus-slider-track-size);
 
   &:where([data-opus-control-size]) {
@@ -229,6 +232,7 @@
   gap: var(--opus-space-sm);
   inline-size: max-content;
   min-inline-size: var(--opus-slider-track-size);
+  contain: none;
 }
 
 :where([data-scope="slider"], [data-scope="multi-thumb-slider"])[data-part="track"][data-orientation="vertical"] {

@@ -5,8 +5,11 @@
   display: grid;
   inline-size: 100%;
   min-inline-size: 0;
-  contain: inline-size;
-  contain-intrinsic-inline-size: var(--opus-file-input-width);
+
+  @supports (contain-intrinsic-inline-size: 1px) {
+    contain: inline-size;
+    contain-intrinsic-inline-size: var(--opus-file-input-width);
+  }
 }
 
 .opus-file-input > .opus-file-input__hint,
@@ -15,7 +18,7 @@
 }
 
 .opus-file-input[data-inline-file] {
-  inline-size: var(--opus-file-input-width);
+  inline-size: min(var(--opus-available-inline-size), var(--opus-file-input-width));
   max-inline-size: 100%;
 }
 

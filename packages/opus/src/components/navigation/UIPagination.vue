@@ -77,7 +77,9 @@ defineSlots<{ default?(state: PaginationRootSlotProps): unknown }>()
 <style>
 .opus-pagination--default {
   container: opus-pagination / inline-size;
-  inline-size: 30rem;
+  inline-size: min(var(--opus-available-inline-size), 30rem);
+  max-inline-size: 100%;
+  contain-intrinsic-inline-size: 30rem;
 }
 
 .opus-pagination,
