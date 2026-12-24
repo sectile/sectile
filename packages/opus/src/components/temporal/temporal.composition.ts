@@ -15,6 +15,7 @@ import { dateTimeCalendarPolicies, type DateTimePickerPolicies } from '@sectile/
 import type { DateTimeRangePickerPolicies } from '@sectile/temporal/date-time-range-picker'
 import type { TimeFieldPrecision, TimeValue } from '@sectile/temporal/time-field'
 import { computed, defineComponent, h, mergeProps, onBeforeUpdate, shallowRef, watch, withDirectives, type Component, type PropType } from 'vue'
+import { provideRequiredMessage } from '../form/required-message'
 import { controlFlag, definedProps, hasCustomControlContent, inputStateAttrs } from '../shared/control.attributes'
 import { controlSizeProp, type ControlSize } from '../shared/control.style'
 import { useMessages } from '../shared/opus.messages'
@@ -196,6 +197,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
       const reference = useTemporalReferenceDate()
       const display = useTemporalDisplay()
       const messages = useMessages('temporal', temporalMessages)
+      provideRequiredMessage(() => messages.value[range ? 'rangeRequired' : dateTimePicker ? 'dateTimeRequired' : 'dateRequired'])
       // Navigation stops at the days the owner offers, which a date-time picker's own bounds also narrow.
       const datePolicies = computed(() => dateTimePicker
         ? dateTimeCalendarPolicies((props.policies ?? {}) as DateTimePolicies) : props.policies as CalendarPolicies | undefined)

@@ -534,6 +534,10 @@ type _virtualRowValue = Assert<Equal<VirtualRowValue, VirtualRow>>
 type _virtualGridValue = Assert<Equal<VirtualGridValue, VirtualRow>>
 type _virtualMasonryValue = Assert<Equal<VirtualMasonryValue, VirtualRow>>
 type _virtualSpatialValue = Assert<Equal<VirtualSpatialValue, VirtualRow>>
-import { provideFormControlReset } from '@sectile/vue/form-boundary'
+import { provideFormControlMessages, provideFormControlReset } from '@sectile/vue/form-boundary'
+import type { FormControlMessages } from '@sectile/vue/form'
 const decorateNativeReset: (reset: () => void) => void = provideFormControlReset
 void decorateNativeReset
+const decorateNativeMessages: (messages: FormControlMessages) => void = provideFormControlMessages
+const localizedField: FormFieldProps = { name: 'email', messages: (issue, details) => issue === 'pattern-mismatch' ? details.title ?? '' : '' }
+void decorateNativeMessages; void localizedField

@@ -314,6 +314,7 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     schema: note('필드 값을 검증하고 지원하는 스키마 변환을 제출 데이터에 적용합니다.', 'form-schema'),
     'Field name': { ...note('제출 객체에서 사용할 필드 키입니다. 같은 필드 안에 라벨과 입력을 배치합니다.', form), owner: 'FormField', label: 'name' },
     'Field required': { ...note('라벨에 필수 표시를 추가합니다. PIN은 모든 자리, 다중 선택은 한 개 이상의 값이 필요합니다.', 'composite-fields'), owner: 'FormField', label: 'required' },
+    'Field messages': { owner: 'FormField', label: 'messages', description: '빈 값, 길이, 형식처럼 브라우저가 검사하는 조건의 문구를 이 필드에서만 바꿉니다. 오류 종류와 조건을 받아 문구를 반환하는 함수를 전달하세요. 빈 문자열을 반환하면 브라우저의 문구를 표시합니다. 문구를 직접 제공하는 Opus 입력에서는 입력의 문구가 우선합니다.' },
     'Field form': { owner: 'FormField', label: 'form', description: '입력을 연결할 폼의 id입니다.' },
     'Field #label': { owner: 'FormField', label: '#label', description: '입력과 연결된 라벨의 내용을 직접 구성합니다.' },
     'Field #description': { owner: 'FormField', label: '#description', description: '입력 방법이나 조건 등 입력에 연결할 보충 설명을 구성합니다.' },

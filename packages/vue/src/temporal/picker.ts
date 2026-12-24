@@ -399,10 +399,13 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
       })
       const semanticTarget = (): HTMLElement | null => inline ? elements.get('content') ?? elements.get('grid') ?? null
         : elements.get('anchor') ?? firstPickerInput(elements, kind) ?? elements.get('trigger') ?? elements.get('content') ?? elements.get('grid') ?? null
-      const focusTarget = (): HTMLElement | null => active.value
-        ? (fieldFirst ? firstPickerInput(elements, kind) : undefined)
-          ?? elements.get('trigger') ?? (kind === 'calendar' ? null : firstPickerInput(elements, kind)) ?? elements.get('grid') ?? null
-        : null
+      const focusTarget = (): HTMLElement | null => {
+        if (!active.value) return null
+        const first = kind === 'calendar' ? null : firstPickerInput(elements, kind)
+        // A calendar and a summary keep their inputs hidden, for the submission alone.
+        const input = first?.hidden ? null : first
+        return (fieldFirst ? input : null) ?? elements.get('trigger') ?? input ?? elements.get('grid') ?? null
+      }
       const participation = useCompositeFormControl({
         root: semanticTarget,
         focusTarget,

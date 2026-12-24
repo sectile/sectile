@@ -11,6 +11,7 @@ import type {
 } from '@sectile/form/state'
 import type { StandardSchemaV1 } from '@sectile/form/schema'
 import type { FormFieldPath } from '@sectile/form/path'
+import type { FormControlMessages } from '@sectile/dom/form/messages'
 import type {
   VNodeProps,
   AllowedComponentProps,
@@ -230,6 +231,11 @@ export interface FormFieldProps {
   readonly required?: boolean
   readonly disabled?: boolean
   readonly readonly?: boolean
+  /**
+   * The localized text of a native constraint the control fails, such as a missing value. A text the control provides
+   * and one set with `setCustomValidity` take its place; an empty text keeps the message of the browser.
+   */
+  readonly messages?: FormControlMessages
   readonly as?: PrimitiveAs
   readonly asChild?: boolean
 }

@@ -12,6 +12,7 @@ import { defineComponent, h, mergeProps, shallowRef, useId, type Component } fro
 import { omitComponentListeners } from '../../component.events'
 import UIFieldClear from '../clear/UIFieldClear.vue'
 import { useFieldClear } from '../clear/clearable'
+import { provideRequiredMessage } from '../form/required-message'
 import { controlFlag, inputStateAttrs, useInputState } from '../shared/control.attributes'
 import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
 import { BranchIcon, SelectedIcon } from '../shared/icons'
@@ -90,6 +91,7 @@ export const CascadeSelectComposition = defineComponent({
     const clear = useFieldClear()
     if (clear?.reset) provideFormControlReset(clear.reset)
     const messages = useMessages('hierarchical', hierarchicalMessages)
+    provideRequiredMessage(formMessages => formMessages.requiredChoice)
     return () => {
       const { columnLabels, 'column-labels': columnLabelsKebab, placeholder, ...rootAttrs } = attrs
       // The root's highlight event reaches the author unchanged.

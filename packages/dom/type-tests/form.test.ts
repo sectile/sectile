@@ -1,5 +1,6 @@
 import type { FormConnection, FormParticipant } from '@sectile/dom/form'
 import { createFileInput, tryCreateFileInput, type FileInputChangeSource } from '@sectile/dom/form/file-input'
+import { connectNativeMessages, type FormControlMessages } from '@sectile/dom/form/messages'
 import { createFilePolicy } from '@sectile/form/files'
 
 declare const nativeFiles: FileList
@@ -15,6 +16,11 @@ const existingRefresh: Pick<FormConnection<'email'>, 'refreshParticipant'> = { r
 // @ts-expect-error Refresh scopes are a closed public vocabulary.
 form.refreshParticipant('email', 'arbitrary')
 form.registerParticipant({ id: 'email', element: document.createElement('input'), get active() { return false } })
+const nativeText: FormControlMessages = (issue, details) => issue === 'out-of-range' ? `${details.min}–${details.max}` : issue === 'too-short' ? `${details.minLength}` : ''
+form.registerParticipant({ id: 'email', element: document.createElement('input'), messages: nativeText })
+connectNativeMessages({ root: document, owns: element => element.id === 'email', messages: nativeText }).disconnect()
+// @ts-expect-error A message is text, never markup or an element.
+const elementText: FormControlMessages = () => document.createElement('p'); void elementText
 void refreshed
 void active
 

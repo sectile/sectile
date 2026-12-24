@@ -7,6 +7,7 @@ import { defineComponent, h, type Component, type PropType, type VNode } from 'v
 import { controlFlag, useInputState } from '../shared/control.attributes'
 import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
 import { useCompositeValueForm } from '../form/composite-value'
+import { provideRequiredMessage } from '../form/required-message'
 import type { SelectionOption } from './selection-options'
 import { renderSegmentLabel, UISelectionThumb } from './selection-thumb'
 import UICheckboxGroupIndicator from './UICheckboxGroupIndicator.vue'
@@ -51,6 +52,8 @@ function withOptions<Root extends SelectionRoot>(
         values: () => (attrs['modelValue'] as readonly string[] | undefined) ?? [],
         focus: 'button:not(:disabled), [tabindex="0"]',
       }) : undefined
+      if (root === ListboxRoot) provideRequiredMessage(messages =>
+        (attrs['selectionMode'] ?? attrs['selection-mode']) === 'multiple' ? messages.requiredSelection : messages.requiredChoice)
       return () => {
         const options = props.options
         const items = options.map(option => option.value)

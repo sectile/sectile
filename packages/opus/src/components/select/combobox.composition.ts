@@ -10,6 +10,7 @@ import { computed, defineComponent, h, shallowRef, type Component, type PropType
 import { createSearchMatch } from '../../utils/search-text'
 import { useFieldClear } from '../clear/clearable'
 import { withClearableControl } from '../clear/clearable.composition'
+import { provideRequiredMessage } from '../form/required-message'
 import { definedProps } from '../shared/control.attributes'
 import { useControlValue } from '../shared/control-model'
 import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
@@ -60,6 +61,7 @@ export const ComboboxComposition = defineComponent({
     const items = computed(() => props.options.map(({ value, label }) => ({ id: value, label })))
     const popup = useControlValue(() => props.open, props.defaultOpen, value => emit('update:open', value))
     const clear = useFieldClear()
+    provideRequiredMessage(formMessages => formMessages.requiredChoice)
     provideFormControlReset(() => {
       clear?.reset?.()
       popup.reset()

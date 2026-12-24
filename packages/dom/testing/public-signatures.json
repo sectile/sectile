@@ -107,6 +107,10 @@
       "types": "dist/form/file-upload.d.ts"
     },
     {
+      "subpath": "./form/messages",
+      "types": "dist/form/messages.d.ts"
+    },
+    {
       "subpath": "./fullscreen",
       "types": "dist/fullscreen.d.ts"
     },
@@ -395,7 +399,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "e389763bc5a3d1a4b383ea84df8a77dbd8d6240221c6acbcd542c0ad403b5196",
+  "fingerprint": "da5dd0217b8618d41c6a23e326a078103ca14ad382b591f2578ac723b4990eb2",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -523,11 +527,15 @@
     },
     {
       "path": "dist/form/form.contracts.d.ts",
-      "sha256": "0f9f3ad52af4eb2fe4222d21cd9a6ccfea80577ea93a690008090f5cf565abff"
+      "sha256": "6357e1da8873db5be9fa694cc0336b0ec1f38b008cf044765c792b414a7b3a43"
     },
     {
       "path": "dist/form/form.d.ts",
       "sha256": "77c7699743a3e5cf3ceae100f50d36b3c32c5d3dddf30cf2d441388d2a36e19c"
+    },
+    {
+      "path": "dist/form/messages.d.ts",
+      "sha256": "1ad2acde6cd846cc1b05cfc3e524f5a345a758abf5db2735aed4283bef24c11d"
     },
     {
       "path": "dist/fullscreen.d.ts",
@@ -979,7 +987,7 @@
     },
     {
       "path": "dist/text/validity.d.ts",
-      "sha256": "0104bb8aaa2e51daa749c207ed18a92c69a128dfb005fc308ec0fe093dda8144"
+      "sha256": "6fa815e96f852a5922ec6b9f828cb0ab1eba923219f81e12c7f3a284766c1d48"
     },
     {
       "path": "dist/timer.d.ts",

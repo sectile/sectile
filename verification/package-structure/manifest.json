@@ -2798,7 +2798,15 @@
         "form-contracts": {
           "reason": "DOM Form public contracts and immutable submission definition without connection state.",
           "allows": [
-            "form-contracts"
+            "form-contracts",
+            "form-messages"
+          ]
+        },
+        "form-messages": {
+          "reason": "Localized text of native constraints for a participant, and the bubble connection of a control no Form registered.",
+          "allows": [
+            "form-messages",
+            "text-binding"
           ]
         },
         "form-participants": {
@@ -2812,6 +2820,7 @@
           "reason": "Native/schema validation issue and summary translation over participant projection.",
           "allows": [
             "form-contracts",
+            "form-messages",
             "form-participants",
             "form-validation"
           ]
@@ -2920,6 +2929,7 @@
           "role": "form-contracts",
           "kind": "owner"
         },
+        "src/form/messages.ts": { "role": "form-messages", "kind": "owner" },
         "src/form/reset-dispatch.ts": { "role": "form-reset-dispatch", "kind": "owner" },
         "src/form/file-input/native-files.ts": { "role": "form-native-files", "kind": "owner" },
         "src/form/file-input/file-input.ts": { "role": "form-file-input", "kind": "owner" },
@@ -3227,6 +3237,10 @@
           "kind": "owner"
         },
         "src/text/validity.ts": {
+          "role": "text-binding",
+          "kind": "owner"
+        },
+        "src/text/native-issue.ts": {
           "role": "text-binding",
           "kind": "owner"
         },
@@ -5890,6 +5904,14 @@
           "kind": "owner"
         },
         "src/components/form/form.messages.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/form/required-message.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/text-input/text-issue.messages.ts": {
           "role": "components",
           "kind": "owner"
         },

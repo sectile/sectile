@@ -43,6 +43,7 @@ import { PopoverPanel } from '../overlay/popover-panel'
 import { controlFlag, definedProps } from '../shared/control.attributes'
 import { controlSizeProp, type WithControlSize } from '../shared/control.style'
 import { useCompositeValueForm } from '../form/composite-value'
+import { provideRequiredMessage } from '../form/required-message'
 import { useMessages } from '../shared/opus.messages'
 import { withPolicyProps, type ClearablePolicyComponent, type WithPolicyProps } from '../shared/policy-props'
 import { timeColumnRecipe } from './calendar.style'
@@ -266,6 +267,8 @@ const TimePickerComposition = /* @__PURE__ */ defineComponent({
       defaultOpen: controlFlag(attrs['defaultOpen'] ?? attrs['default-open']),
     })
     provideTemporalEditingFormat(() => props.format, () => attrs['precision'] as TimeFieldPrecision | undefined)
+    const messages = useMessages('temporal', temporalMessages)
+    provideRequiredMessage(() => messages.value.timeRequired)
     const clear = useFieldClear()
     const picker = shallowRef<TimePickerInstance>()
     const requestClose = (reason?: LayerCloseReason) => picker.value?.requestClose(reason)
@@ -426,6 +429,7 @@ const TimeRangeFieldComposition = /* @__PURE__ */ defineComponent({
   emits: { 'update:modelValue': (_value: TimeRange | null) => true, 'update:open': (_open: boolean) => true },
   setup(props, { attrs, emit, slots, expose }) {
     const messages = useMessages('temporal', temporalMessages)
+    provideRequiredMessage(() => messages.value.rangeRequired)
     const formatter = useTemporalEditingFormatter()
     const clear = useFieldClear()
     const editor = shallowRef<{ $el?: unknown }>()

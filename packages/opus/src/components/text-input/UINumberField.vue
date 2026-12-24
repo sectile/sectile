@@ -9,6 +9,7 @@ import { clearMessages } from '../clear/clear.messages'
 import { definedProps, useInputState } from '../shared/control.attributes'
 import { useMessages } from '../shared/opus.messages'
 import { controlRecipe, type ControlSize } from '../shared/control.style'
+import { provideNativeTextMessages } from './text-field.composition'
 
 defineOptions({ inheritAttrs: false, __sectileFormLabelMode: 'for' })
 
@@ -32,6 +33,7 @@ const canClear = computed(() => clearable && text.value !== '' && state.editable
 watch(() => fieldProps.modelValue, value => {
   if (value !== undefined) text.value = value ?? ''
 })
+provideNativeTextMessages()
 provideFormControlReset(() => { text.value = fieldProps.modelValue === undefined ? initialText : fieldProps.modelValue ?? '' })
 
 defineExpose<NumberFieldExpose>({

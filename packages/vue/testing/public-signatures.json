@@ -411,7 +411,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "73b9eaa8b5d9f526596965dea3f8d382e8fe65e686728a662d9630a80d8312c6",
+  "fingerprint": "030a73f35747e373581efb892f14f78200f541af91fbd8e3c654c43b7312e488",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -483,15 +483,15 @@
     },
     {
       "path": "dist/form-boundary.d.ts",
-      "sha256": "fa0ba89e8df14a65ec87688176a80fc8868211b2e648c74d5dbbc835845c22e6"
+      "sha256": "9d4573ac076d7835c862b07a5a7a69eb7e9a6ae40228a60e806994ceaa9943a4"
     },
     {
       "path": "dist/form.d.ts",
-      "sha256": "10c8e468d2216ac0079f141c66db7f03e20b93e8dedeb86c94a9333a44b572fa"
+      "sha256": "a3105eb23fe5c2f6f812bd4201143c6fa744b72b2745eadbfa0417c85e498bcb"
     },
     {
       "path": "dist/form/control.d.ts",
-      "sha256": "f34bb92aff2236b23732f3148fa26208932e9700e566eb31ad12b096018c31cd"
+      "sha256": "69d4f37e02f973e6cb1c6c16b77113a4bb49e6c9282bde7201030932026bf8b8"
     },
     {
       "path": "dist/form/diagnostics.d.ts",
@@ -499,7 +499,7 @@
     },
     {
       "path": "dist/form/field.d.ts",
-      "sha256": "944361339b3e34ac36c53e1d1e27936b9d6ed2735638357b0b3e634f481e0586"
+      "sha256": "2a78210dd50b9d284e75cde8d8ae97db99e4270b478c3838ec5f34d94f79903f"
     },
     {
       "path": "dist/form/file-input.d.ts",
@@ -515,7 +515,7 @@
     },
     {
       "path": "dist/form/form.contracts.d.ts",
-      "sha256": "f12fa0878aef009c4d0dcb963194a0c89bd7a973febfa318998cb0ded4d33c9a"
+      "sha256": "331b4e631e803029e66a8eaaf9380fb6a1617c0604efa64a9f8906322b1bd7bd"
     },
     {
       "path": "dist/form/form.parts.d.ts",

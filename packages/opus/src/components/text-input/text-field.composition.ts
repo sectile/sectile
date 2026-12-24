@@ -1,31 +1,45 @@
 import type { EmailFieldMessages } from '@sectile/vue/email-field'
+import { provideFormControlMessages, type FormControlMessages } from '@sectile/vue/form-boundary'
 import { computed, ref, type Ref, type ShallowRef } from 'vue'
 import { useMessages } from '../shared/opus.messages'
-import { textInputMessages, type TextInputMessages } from './text-input.messages'
+import { textConstraintMessages, textFormatMessages, type TextConstraintMessages, type TextFormatMessages } from './text-issue.messages'
 
-type IssueArguments = Parameters<EmailFieldMessages>
+type IssueArguments = Parameters<FormControlMessages>
 
-/** The text of one validity issue, in the language of the provided messages. */
-export function textIssueMessage(messages: TextInputMessages, issue: IssueArguments[0], details: IssueArguments[1]): string {
+/** The text of a constraint every text input can have, or '' for another issue. */
+function constraintMessage(messages: TextConstraintMessages, issue: IssueArguments[0], details: IssueArguments[1]): string {
   switch (issue) {
     case 'missing': return messages.issueMissing
-    case 'type-mismatch': {
-      // Only a URL field reports its schemes, and its example names one of them.
-      const schemes = details.schemes
-      return schemes === undefined ? messages.issueEmail : messages.issueURL(schemes.includes('https') ? 'https' : schemes[0] ?? 'https')
-    }
-    case 'scheme-not-allowed': return messages.issueScheme(details.schemes ?? [])
     case 'too-short': return messages.issueTooShort(details.minLength ?? 0)
     case 'too-long': return messages.issueTooLong(details.maxLength ?? 0)
-    case 'pattern-mismatch': return messages.issuePattern
+    // Browsers add the title to their own message too: it says what the pattern asks for.
+    case 'pattern-mismatch': return details.title ? `${messages.issuePattern} ${details.title}` : messages.issuePattern
+    default: return ''
+  }
+}
+
+/** The text of the format an email, URL or phone field asks for, or '' for another issue. */
+function formatMessage(messages: TextFormatMessages, issue: IssueArguments[0], { schemes }: IssueArguments[1]): string {
+  switch (issue) {
+    // Only a URL field reports its schemes, and its example names one of them.
+    case 'type-mismatch': return schemes === undefined ? messages.issueEmail : messages.issueURL(schemes.includes('https') ? 'https' : schemes[0] ?? 'https')
+    case 'scheme-not-allowed': return messages.issueScheme(schemes ?? [])
     case 'invalid-format': return messages.issueTel
+    default: return ''
   }
 }
 
 /** The message function a validated text field takes, stable until the provided messages change. */
 export function useIssueMessages(): Readonly<Ref<EmailFieldMessages>> {
-  const messages = useMessages('textInput', textInputMessages)
-  return computed(() => (issue, details) => textIssueMessage(messages.value, issue, details))
+  const constraints = useMessages('textInput', textConstraintMessages)
+  const formats = useMessages('textInput', textFormatMessages)
+  return computed(() => (issue, details) => constraintMessage(constraints.value, issue, details) || formatMessage(formats.value, issue, details))
+}
+
+/** Shows the text of a missing value, a length and a pattern for the headless text field below the component. */
+export function provideNativeTextMessages(): void {
+  const messages = useMessages('textInput', textConstraintMessages)
+  provideFormControlMessages((issue, details) => constraintMessage(messages.value, issue, details))
 }
 
 interface TextFieldControl {

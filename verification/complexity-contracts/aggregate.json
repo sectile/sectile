@@ -5907,6 +5907,24 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./form/messages:connectNativeMessages",
+      "package": "dom",
+      "subpath": "./form/messages",
+      "exportName": "connectNativeMessages",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./form/messages:nativeIssueMessage",
+      "package": "dom",
+      "subpath": "./form/messages",
+      "exportName": "nativeIssueMessage",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./fullscreen:connectFullscreen",
       "package": "dom",
       "subpath": "./fullscreen",
@@ -18835,6 +18853,15 @@
       "package": "vue",
       "subpath": "./form-boundary",
       "exportName": "provideFormBoundary",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./form-boundary:provideFormControlMessages",
+      "package": "vue",
+      "subpath": "./form-boundary",
+      "exportName": "provideFormControlMessages",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"

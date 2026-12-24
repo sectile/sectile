@@ -103,8 +103,27 @@ const participation = useCompositeFormControl({
 
 `reinitialize()`를 호출하면 그 시점의 `getValue()` 반환값이 새 기준이 됩니다. 사용자 정의 `reset()` 함수는 컨트롤 값을 바꾸고, Form은 모든 reset 함수가 끝난 뒤 결과값을 기준으로 기록합니다.
 
+## 검증 문구 제공하기
+
+Sectile 입력을 감싼 컴포넌트는 `provideFormControlMessages()`로 네이티브 제약 조건의 문구를 정할 수 있습니다. 문구는 `FormField` 안에서는 `FormMessage`에, 밖에서는 브라우저의 말풍선에 표시됩니다.
+
+```vue
+<script setup lang="ts">
+import { TextField } from '@sectile/vue/text'
+import { provideFormControlMessages } from '@sectile/vue/form-boundary'
+
+provideFormControlMessages((issue) => issue === 'missing' ? '주문번호를 입력하세요.' : '')
+</script>
+
+<template>
+  <TextField />
+</template>
+```
+
+감싼 컴포넌트의 문구는 `FormField`의 `messages`보다 우선합니다. 빈 문자열을 반환하면 `FormField`의 문구를, 그것도 없으면 브라우저의 메시지를 표시합니다. 문구는 바로 아래의 컨트롤에만 적용되며, 그 컨트롤 안에 표시된 다른 컨트롤에는 전달되지 않습니다. 직접 만든 컨트롤에서 `useFormControl()` 계열 composable을 호출한다면 그 컴포넌트를 감싼 상위 컴포넌트에서 제공해야 합니다.
+
 ## 사용 경계
 
-`FormField` 밖에서 이 composable은 컨트롤을 감싼 네이티브 `<form>`이 초기화될 때 `reset()`을 호출하는 일만 합니다. 그 밖에는 아무것도 바꾸지 않으므로 사용자 정의 컨트롤을 폼 안팎에서 같은 방식으로 재사용할 수 있습니다.
+`FormField` 밖에서 이 composable은 컨트롤을 감싼 네이티브 `<form>`이 초기화될 때 `reset()`을 호출하고, 제공된 검증 문구를 브라우저의 말풍선에 표시하는 일만 합니다. 그 밖에는 아무것도 바꾸지 않으므로 사용자 정의 컨트롤을 폼 안팎에서 같은 방식으로 재사용할 수 있습니다.
 
 의미 요소, 포커스 대상, 검증 대상, 여러 이름 있는 제출 요소를 따로 지정해야 하는 저수준 컨트롤에는 `useFormControl()`을 사용하세요. `getValue`, `isValueEqual`을 포함한 전체 등록 옵션은 `@sectile/vue/form`의 타입 선언에서 확인할 수 있습니다.

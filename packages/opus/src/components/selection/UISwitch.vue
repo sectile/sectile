@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { SwitchRoot, SwitchThumb, type SwitchSlotProps } from '@sectile/vue/switch'
 import { mergeProps, useId, type Component } from 'vue'
+import { provideRequiredMessage } from '../form/required-message'
 import { definedProps, useInputState, type FormControlProps } from '../shared/control.attributes'
 import UIItemIcon from '../shared/UIItemIcon.vue'
 import { choiceRecipe, type ControlSize } from '../shared/control.style'
@@ -37,6 +38,7 @@ defineSlots<{
   thumb?(state: SwitchSlotProps): unknown
 }>()
 const id = useId()
+provideRequiredMessage(messages => messages.requiredCheck)
 const state = useInputState({ get disabled() { return disabled }, get readonly() { return readonly }, get required() { return required } })
 </script>
 

@@ -1,6 +1,7 @@
 import { StarIcon } from '../shared/icons'
 import { RadioGroupItem, RadioGroupRoot } from '@sectile/vue/radio-group'
 import { computed, defineComponent, h, type Component, type PropType } from 'vue'
+import { provideRequiredMessage } from '../form/required-message'
 import { controlFlag, useInputState } from '../shared/control.attributes'
 import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
 import type { SelectionOption } from './selection-options'
@@ -19,6 +20,7 @@ export const UIRating = defineComponent({
     icon: [Object, Function] as PropType<Component>,
   },
   setup(props, { attrs }) {
+    provideRequiredMessage(messages => messages.requiredChoice)
     const { required, editable } = useInputState({
       get required() { return controlFlag(attrs['required']) },
       get disabled() { return controlFlag(attrs['disabled']) },

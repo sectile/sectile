@@ -17,6 +17,7 @@ import {
 } from '@sectile/vue/tree-select'
 import { computed, getCurrentInstance, h, ref, useSlots, useTemplateRef } from 'vue'
 import { provideClearable, type ClearableProps } from '../clear/clearable'
+import { provideRequiredMessage } from '../form/required-message'
 import { useControlValue } from '../shared/control-model'
 import { definedProps, useInputState } from '../shared/control.attributes'
 import type { ControlSize } from '../shared/control.style'
@@ -80,6 +81,7 @@ const labelFor = (id: ID) => byID.value.get(id)?.label ?? id
 const selectedLabel = (ids: readonly ID[]) => ids.map(labelFor).join(', ')
 const fieldDefaults = useFormFieldDefaults()
 const messages = useMessages('hierarchical', hierarchicalMessages)
+provideRequiredMessage(formMessages => props.selectionMode === 'multiple' ? formMessages.requiredSelection : formMessages.requiredChoice)
 const { required, editable } = useInputState(props)
 
 const rootProps = computed(() => {

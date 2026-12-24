@@ -63,7 +63,7 @@ const { CascadeSelectRoot, CascadeSelectTrigger, CascadeSelectContent, CascadeSe
 const { MultiThumbSliderRoot, MultiThumbSliderThumb } = await import('../.verification-dist/multi-thumb-slider.js')
 const { PinInputInput, PinInputRoot } = await import('../.verification-dist/pin-input.js')
 const { RadioGroupRoot, RadioGroupItem } = await import('../.verification-dist/radio-group.js')
-const { provideFormControlReset } = await import('../.verification-dist/form/control.js')
+const { provideFormControlMessages, provideFormControlReset } = await import('../.verification-dist/form/control.js')
 const {
   SelectContent: SelectSurface,
   SelectItem,
@@ -351,6 +351,74 @@ test('TextField edit snapshots use one native Form value and retire after reset'
     assert.deepEqual(new FormData(form).getAll('query'), ['Address']); assert.deepEqual(updates, ['Ada'])
     const stale = await field.replaceText({ snapshot: result.snapshot, startCodeUnitOffset: 0, endCodeUnitOffset: 3, text: 'Other' })
     assert.equal(stale.reason, 'stale'); assert.deepEqual(new FormData(form).getAll('query'), ['Address'])
+  } finally { app.unmount(); host.remove() }
+})
+
+test('a control shows the messages of its wrapper, then of its FormField, and never those of an outer control', async () => {
+  const host = document.createElement('div'); document.body.append(host)
+  const language = ref('ko')
+  const Named = defineComponent({ props: { text: String }, setup(props, { slots }) {
+    provideFormControlMessages(issue => props.text ? `${language.value}:${props.text}:${issue}` : '')
+    return () => slots.default()
+  } })
+  const required = (name, props, control) => h(FormField, { name, required: true, ...props }, { default: () => [control, h(FormMessage)] })
+  const field = { messages: issue => `field:${issue}` }
+  const app = createApp({ render: () => h(FormRoot, {}, { default: () => [
+    required('own', field, h(Named, { text: 'own' }, () => h(TextField))),
+    required('field', field, h(TextField)),
+    required('native', field, h('input')),
+    required('silent', field, h(Named, {}, () => h(TextField))),
+    required('browser', { messages: () => '' }, h(Named, {}, () => h(TextField))),
+    required('nested', {}, h(Named, { text: 'outer' }, () => h(FormField, { name: 'inner', required: true }, { default: () => [h(TextField), h(FormMessage)] }))),
+  ] }) })
+  const drain = async () => { for (let turn = 0; turn < 5; turn++) await nextTick() }
+  const shown = () => Object.fromEntries([...host.querySelectorAll('[data-part="message"]')].map(message => [message.closest('[data-part="field"]').querySelector('input').name, message.textContent]))
+  try {
+    app.mount(host); await drain(); const form = host.querySelector('form')
+    form.requestSubmit(); await drain()
+    const browser = host.querySelector('input[name="browser"]').validationMessage || 'browser is invalid.'
+    const messages = shown()
+    assert.equal(messages.own, 'ko:own:missing'); assert.equal(messages.field, 'field:missing'); assert.equal(messages.native, 'field:missing')
+    assert.equal(messages.silent, 'field:missing', 'an empty text leaves the issue to the field')
+    assert.equal(messages.browser, browser, 'then to the browser')
+    assert.equal(messages.inner.includes('outer'), false)
+    assert.equal([...form.elements].some(element => element.validity.customError), false)
+    language.value = 'en'; form.requestSubmit(); await drain(); assert.equal(shown().own, 'en:own:missing')
+    form.reset(); await drain(); await new Promise(resolve => setTimeout(resolve)); await drain()
+    assert.equal(shown().own ?? '', '')
+  } finally { app.unmount(); host.remove() }
+})
+
+test('a control outside a FormField shows the messages of its wrapper in the native bubble', async () => {
+  const host = document.createElement('div'); document.body.append(host)
+  const value = ref(''), checked = ref(false)
+  const Named = defineComponent({ setup(_props, { slots }) { provideFormControlMessages(issue => `ko:${issue}`); return () => slots.default() } })
+  const app = createApp({ render: () => h('form', {}, [
+    h(Named, {}, () => h(TextField, { required: true, modelValue: value.value, 'onUpdate:modelValue': next => { value.value = next } })),
+    h(Named, {}, () => h(CheckboxRoot, { required: true, name: 'terms', modelValue: checked.value })),
+  ]) })
+  const drain = async () => { for (let turn = 0; turn < 5; turn++) await nextTick() }
+  try {
+    app.mount(host); await drain()
+    const [text, checkbox] = host.querySelectorAll('input')
+    const invalid = element => element.dispatchEvent(new Event('invalid', { cancelable: true }))
+    invalid(text); invalid(checkbox)
+    assert.equal(text.validationMessage, 'ko:missing'); assert.equal(checkbox.validationMessage, 'ko:missing')
+    value.value = 'filled by the application'; checked.value = true; await drain()
+    assert.equal(text.validity.valid, true); assert.equal(checkbox.validity.valid, true)
+    invalid(text); app.unmount(); assert.equal(text.validity.customError, false)
+    invalid(text); assert.equal(text.validity.customError, false)
+  } finally { host.remove() }
+})
+
+test('an empty required radio group takes focus at the item that Tab reaches', async () => {
+  const host = document.createElement('div'); document.body.append(host)
+  const app = createApp({ render: () => h(FormRoot, {}, { default: () => h(FormField, { name: 'plan', required: true }, { default: () =>
+    h(RadioGroupRoot, { items: ['a', 'b'], disabledItems: ['a'] }, () => ['a', 'b'].map(value => h(RadioGroupItem, { value }, () => value))) }) }) })
+  const drain = async () => { for (let turn = 0; turn < 5; turn++) await nextTick() }
+  try {
+    app.mount(host); await drain(); host.querySelector('form').requestSubmit(); await drain()
+    assert.equal(document.activeElement, host.querySelectorAll('[role="radio"]')[1])
   } finally { app.unmount(); host.remove() }
 })
 

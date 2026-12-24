@@ -14,6 +14,7 @@ import {
 import { computed, useTemplateRef, type Component } from 'vue'
 import UIButton from '../button/UIButton.vue'
 import UIItemIcon from '../shared/UIItemIcon.vue'
+import { provideRequiredMessage } from '../form/required-message'
 import { definedProps, useInputState } from '../shared/control.attributes'
 import { controlRecipe, type ControlSize } from '../shared/control.style'
 import { useMessages } from '../shared/opus.messages'
@@ -69,6 +70,7 @@ const rootProps = computed(() => {
   return { ...definedProps(optionalProps), ...(size && controlRecipe({ size }).root), nodes, sourceID, targetID, policies, required: required.value && editable.value }
 })
 const messages = useMessages('selection', selectionMessages)
+provideRequiredMessage(formMessages => formMessages.requiredSelection)
 const sideLabels = computed(() => ({
   source: props.sourceLabel ?? messages.value.availableItems,
   target: props.targetLabel ?? messages.value.selectedItems,

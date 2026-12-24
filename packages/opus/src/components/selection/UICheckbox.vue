@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { CheckboxIndicator, CheckboxRoot, type CheckboxSlotProps, type CheckboxValue as SectileCheckboxValue } from '@sectile/vue/checkbox'
 import { mergeProps, useId, type Component } from 'vue'
+import { provideRequiredMessage } from '../form/required-message'
 import { definedProps, useInputState, type FormControlProps } from '../shared/control.attributes'
 import UICheckboxBox from './UICheckboxBox.vue'
 import UIItemIcon from '../shared/UIItemIcon.vue'
@@ -38,6 +39,7 @@ defineSlots<{
   indicator?(state: CheckboxSlotProps): unknown
 }>()
 const id = useId()
+provideRequiredMessage(messages => messages.requiredCheck)
 const state = useInputState({ get disabled() { return disabled }, get readonly() { return readonly }, get required() { return required } })
 </script>
 

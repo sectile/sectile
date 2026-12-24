@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { RadioGroupItem, RadioGroupRoot, type RadioGroupItemSlotProps } from '@sectile/vue/radio-group'
 import { computed, useId } from 'vue'
+import { provideRequiredMessage } from '../form/required-message'
 import { definedProps, useInputState, type FormControlProps } from '../shared/control.attributes'
 import { useSelectionOptions, type SelectionOption } from './selection-options'
 import UIItemIcon from '../shared/UIItemIcon.vue'
@@ -38,6 +39,7 @@ defineSlots<{
   optionLabel?(state: RadioGroupItemSlotProps & { option: RadioGroupOption }): unknown
 }>()
 const id = useId()
+provideRequiredMessage(messages => messages.requiredChoice)
 const recipe = computed(() => choiceRecipe({ appearance: variant, size }))
 const state = useInputState({ get disabled() { return disabled }, get readonly() { return readonly }, get required() { return required } })
 const { values, disabledValues } = useSelectionOptions(() => options)

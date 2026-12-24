@@ -127,6 +127,18 @@ const unregister = form.registerParticipant({
 
 Call `refreshParticipant('range')` after a custom control changes outside a native `input` or `change` event.
 
+The message of a native constraint follows the language of the browser. Give a participant `messages` to return a text of the application instead. Form calls it when it reads the issue, and an empty string keeps the message of the browser:
+
+```ts
+form.registerParticipant({
+  id: 'email',
+  element: email,
+  messages: (issue) => issue === 'missing' ? 'Enter an email address.' : '',
+})
+```
+
+For a control outside a connected form, `connectNativeMessages` from `@sectile/dom/form/messages` shows the text in the bubble of the browser.
+
 ## Establish a new baseline
 
 `reinitialize()` adopts every participant's current value as its new baseline without changing the controls:

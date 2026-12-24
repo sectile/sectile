@@ -191,7 +191,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "7310a3e0520fd7c88e3a9490b63308264ec57ba6dc1a11fa146a0a08d98c4394",
+  "fingerprint": "54282cce75eeff3b4d744a36805026c79218ae11fda7750edfc3526b90bab9b7",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -535,7 +535,7 @@
     },
     {
       "path": "dist/components/file/file.messages.d.ts",
-      "sha256": "31563d73eb37049113e01e1c195e5a3cc1871bb0d6e78d0897dbaa2cde8a22b7"
+      "sha256": "1d6c4ff68be136c360cc73f3132cdc3572a0d89a1a424ea817a377b764e45a81"
     },
     {
       "path": "dist/components/form/UIForm.vue.d.ts",
@@ -583,7 +583,7 @@
     },
     {
       "path": "dist/components/form/form.messages.d.ts",
-      "sha256": "7e0f9fa0c7e1c9c3f0fece5e5a7a0f478854d580fb3a921b3081adb584f5b6b4"
+      "sha256": "2004442c4cb361427bff10666b7e3520a0baeb5f9b1ea2c39872859cc29d435b"
     },
     {
       "path": "dist/components/headless/UIAsyncAction.vue.d.ts",
@@ -995,7 +995,7 @@
     },
     {
       "path": "dist/components/shared/opus.messages.d.ts",
-      "sha256": "c8081de7e02723a13eb055f6bd8b70d2d03ba328fcc7d8f67a2948fef1817880"
+      "sha256": "6a1319a2b42d1bfa2a48cbf58db6fa018d917258c82923036582d5a790f3128e"
     },
     {
       "path": "dist/components/shared/policy-props.d.ts",
@@ -1191,7 +1191,7 @@
     },
     {
       "path": "dist/components/temporal/temporal.messages.d.ts",
-      "sha256": "14e48def6af111544517be5b47a95ddb40bfa75acc5f30e65393a50193a90c22"
+      "sha256": "fae3d5b132bb59f7d9029f068b8a1d686236202ff9db2d910e0b1342996a8871"
     },
     {
       "path": "dist/components/temporal/temporal.parts.d.ts",
@@ -1227,7 +1227,7 @@
     },
     {
       "path": "dist/components/text-input/UITextField.vue.d.ts",
-      "sha256": "65f20775c9d8e1c51e2791a96f18d8abdf0e272d8e2bd481ce619146486b3d5c"
+      "sha256": "b6b2e7da8ca167f43dd4fcac0e2bff3d16763237d77c1cd570b31e56a82bcccc"
     },
     {
       "path": "dist/components/text-input/UIURLField.vue.d.ts",
@@ -1239,7 +1239,7 @@
     },
     {
       "path": "dist/components/text-input/pin-input.d.ts",
-      "sha256": "90dc2e83dd19b54ad13b6ddab52ad64d700f9b3e3784aaed7d889a085d26d885"
+      "sha256": "c06a6c9209a1e0b2dfc671a4c6d63dd36eaa06f1b008a4fb629fd1688907a937"
     },
     {
       "path": "dist/components/text-input/quantity-field.d.ts",
@@ -1255,7 +1255,11 @@
     },
     {
       "path": "dist/components/text-input/text-input.messages.d.ts",
-      "sha256": "ce9b2855c7bf814af315375c4c4414d43fb5f220e4a8cecf9c20810df8cf8e35"
+      "sha256": "275e5aab75dc0c0902dcbdeaa30b2e522f6a671bb87f8a84591fa2df1f62a61f"
+    },
+    {
+      "path": "dist/components/text-input/text-issue.messages.d.ts",
+      "sha256": "6b1276297cbcc70f6ff64523d4854d7b51aaee841a3731693d2ec868bd289b0d"
     },
     {
       "path": "dist/components/virtual/virtual.components.d.ts",

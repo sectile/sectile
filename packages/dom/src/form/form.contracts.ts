@@ -16,6 +16,7 @@ import type {
   FormSchemaOutput,
 } from '@sectile/form/schema'
 import type { StableID } from '@sectile/core'
+import type { FormControlMessages } from './messages.js'
 
 export {
   appendFormFieldPath,
@@ -91,6 +92,8 @@ export interface FormParticipant<ID extends StableID = StableID> {
   readonly prepareSubmission?: (() => void) | undefined
   readonly getValue?: (() => unknown) | undefined
   readonly isValueEqual?: ((current: unknown, baseline: unknown) => boolean) | undefined
+  /** The text of a failed native constraint. A `setCustomValidity` text of the application takes its place. */
+  readonly messages?: FormControlMessages | undefined
 }
 
 export interface FormSubmitPayload<

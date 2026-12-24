@@ -59,8 +59,14 @@ export interface TemporalMessages {
   readonly chooseMonthYear: string
   /** Shown when no time can be chosen. */
   readonly noTimes: string
-  /** Shown when a required inline time has no value. */
+  /** Shown when a required date has no value. */
+  readonly dateRequired: string
+  /** Shown when a required time has no value. */
   readonly timeRequired: string
+  /** Shown when a required date and time has no value. */
+  readonly dateTimeRequired: string
+  /** Shown when a required range lacks its start or its end. */
+  readonly rangeRequired: string
   /** Heading of a time picker column; `unit` is the unit name in the temporal display locale. */
   readonly timeColumn: (unit: string, column: TimeColumnUnit) => string
   /** Heading of the day period column; `periods` are its choices in the temporal display locale. */
@@ -110,7 +116,10 @@ export const temporalMessages: TemporalMessages = {
   selectYear: 'Select year',
   chooseMonthYear: 'Choose year and month',
   noTimes: 'No available times.',
+  dateRequired: 'Choose a date.',
   timeRequired: 'Choose a time.',
+  dateTimeRequired: 'Choose a date and a time.',
+  rangeRequired: 'Choose both the start and the end.',
   timeColumn: unit => unit,
   dayPeriodColumn: periods => periods,
 }
@@ -158,7 +167,10 @@ export const temporalMessagesKo: TemporalMessages = {
   selectYear: '연도 선택',
   chooseMonthYear: '연도와 월 선택',
   noTimes: '선택할 수 있는 시간이 없습니다.',
+  dateRequired: '날짜를 선택하세요.',
   timeRequired: '시간을 선택하세요.',
+  dateTimeRequired: '날짜와 시간을 선택하세요.',
+  rangeRequired: '시작과 종료를 모두 선택하세요.',
   timeColumn: (_unit, column) => ({ hour: '시', minute: '분', second: '초', millisecond: '밀리초' })[column],
   dayPeriodColumn: () => '구분',
 }

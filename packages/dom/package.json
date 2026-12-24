@@ -336,6 +336,11 @@
       "import": "./dist/form/file-upload.js",
       "default": "./dist/form/file-upload.js"
     },
+    "./form/messages": {
+      "types": "./dist/form/messages.d.ts",
+      "import": "./dist/form/messages.js",
+      "default": "./dist/form/messages.js"
+    },
     "./form/file-input": {
       "types": "./dist/form/file-input/file-input.d.ts",
       "import": "./dist/form/file-input/file-input.js",

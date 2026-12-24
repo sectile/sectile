@@ -45,10 +45,12 @@ import {
   formLabelModeKey,
   formSubmissionMetadata,
   visitFormComponents,
+  formControlMessages,
   formControlMetadata,
 } from './control.js'
 import type { FormIssueSource } from '@sectile/form/state'
 import type { FormParticipant, FormSubmissionElement } from '@sectile/dom/form'
+import type { FormControlMessages } from '@sectile/dom/form/messages'
 import { useNextTickTask } from '../internal/scheduled-task.js'
 import { Primitive } from '../primitive.js'
 
@@ -63,6 +65,7 @@ export const FormField = defineComponent({
     disabled: { type: Boolean, default: undefined },
     readonly: { type: Boolean, default: undefined },
     labelMode: { type: String as PropType<FormLabelMode>, default: undefined },
+    messages: { type: Function as PropType<FormControlMessages>, default: undefined },
     ...partProps,
   },
   slots: Object as SlotsType<{ default: (props: FormFieldSlotProps) => VNodeChild }>,
@@ -410,6 +413,10 @@ export const FormField = defineComponent({
         get prepareSubmission() { return activeControl.value?.prepareSubmission },
         get getValue() { return activeControl.value?.getValue },
         get isValueEqual() { return activeControl.value?.isValueEqual },
+        messages: (issue, details) => {
+          const control = activeControl.value
+          return (control ? formControlMessages(control)?.(issue, details) : '') || props.messages?.(issue, details) || ''
+        },
         ...(nameKey.value === undefined ? {} : { name: nameKey.value }),
       }
       unregister = formContext.register(participant)

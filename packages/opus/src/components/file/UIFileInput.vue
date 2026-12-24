@@ -13,6 +13,7 @@ import { computed, useId, useTemplateRef } from 'vue'
 import UIButton from '../button/UIButton.vue'
 import UIClearButton from '../clear/UIClearButton.vue'
 import type { ClearableProps } from '../clear/clearable'
+import { provideRequiredMessage } from '../form/required-message'
 import { definedProps, inputStateAttrs } from '../shared/control.attributes'
 import { controlRecipe, type ControlSize } from '../shared/control.style'
 import { AttachIcon, DropIcon, ErrorIcon, NextIcon, SuccessIcon } from '../shared/icons'
@@ -82,6 +83,7 @@ const fileKeys = new WeakMap<File, number>()
 let nextFileKey = 0
 
 const messages = useMessages('file', fileMessages)
+provideRequiredMessage(() => messages.value.fileRequired)
 const errorMessages: Partial<Record<FileInputErrorCode, keyof FileMessages & `error${string}`>> = {
   'form-file-count-exceeded': 'errorCountExceeded',
   'form-file-size-exceeded': 'errorSizeExceeded',

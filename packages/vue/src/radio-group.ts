@@ -85,6 +85,8 @@ export const RadioGroupRoot = defineComponent({
     const submissionProps = useFormSubmissionProps({ element: () => null, capabilities: hiddenInputSubmissionCapabilities }, props)
     const participation = useCompositeFormControl({
       root: rootElement,
+      // The group itself takes no focus; the item that Tab reaches stands for it.
+      focusTarget: () => (rootElement.value && findItem(rootElement.value, highlighted.value)) ?? rootElement.value,
       submissions: () => props.items.map((_, index) => ({
         element: () => inputElements[index] ?? null,
         capabilities: hiddenInputSubmissionCapabilities,
@@ -164,7 +166,7 @@ export const RadioGroupRoot = defineComponent({
     const apply = (result: ReturnType<ListboxController<string>['handleEvent']>, root?: HTMLElement): boolean => {
       if (!result.ok) return false
       snapshot.value = controller.value.getSnapshot()
-      if (root !== undefined) void nextTick(() => focusItem(root, snapshot.value.state.cursor.current))
+      if (root !== undefined) void nextTick(() => findItem(root, snapshot.value.state.cursor.current)?.focus())
       return true
     }
     const part = usePartContract('radio-group', 'root')
@@ -281,13 +283,11 @@ function useRoot(part: string): RootContext {
   if (root === undefined) throw new TypeError(`${part} must be used inside RadioGroupRoot.`)
   return root
 }
-function focusItem(root: HTMLElement, id: string | null): void {
-  if (id === null) return
+function findItem(root: HTMLElement, id: string | null): HTMLElement | null {
+  if (id === null) return null
   const token = getRadioGroupItemAttributes({ id, checked: false, highlighted: false })['data-radio-group-id']
   for (const item of root.querySelectorAll<HTMLElement>('[data-radio-group-id]')) {
-    if (item.dataset['radioGroupId'] === token && item.closest('[role="radiogroup"]') === root) {
-      item.focus()
-      return
-    }
+    if (item.dataset['radioGroupId'] === token && item.closest('[role="radiogroup"]') === root) return item
   }
+  return null
 }

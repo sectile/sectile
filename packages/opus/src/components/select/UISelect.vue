@@ -5,6 +5,7 @@ import { SelectRoot, type PopupOpenChangeRequestDetails, type SelectRootExpose, 
 import { computed, mergeProps, provide, ref, shallowRef, useId, watch, type AriaAttributes } from 'vue'
 import { defineComponentHandlers } from '../../component-handlers'
 import { provideClearable, type ClearableProps } from '../clear/clearable'
+import { provideRequiredMessage } from '../form/required-message'
 import { useControlValue } from '../shared/control-model'
 import { definedProps, useInputState } from '../shared/control.attributes'
 import type { ControlSize } from '../shared/control.style'
@@ -90,6 +91,7 @@ const selection = useControlValue(
   value => emit('update:modelValue', value),
 )
 
+provideRequiredMessage(formMessages => formMessages.requiredChoice)
 provideFormControlReset(() => {
   selection.reset()
   if (props.open === undefined) localOpen.value = editable.value && initialOpen

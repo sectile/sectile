@@ -18,6 +18,8 @@ export interface FileMessages {
   /** Instructions of an empty card picker. */
   readonly dropOrPaste: string
   readonly pickerDisabled: string
+  /** Shown when a required file input has no file. */
+  readonly fileRequired: string
   readonly errorCountExceeded: string
   readonly errorSizeExceeded: string
   readonly errorTotalSizeExceeded: string
@@ -97,6 +99,7 @@ export const fileMessages: FileMessages = {
   dropFiles: 'Drop files here',
   dropOrPaste: 'Drag and drop or paste files.',
   pickerDisabled: 'File selection disabled',
+  fileRequired: 'Choose a file.',
   errorCountExceeded: 'Too many files selected.',
   errorSizeExceeded: 'A file exceeds the size limit.',
   errorTotalSizeExceeded: 'The files exceed the total size limit.',
@@ -163,6 +166,7 @@ export const fileMessagesKo: FileMessages = {
   dropFiles: '파일을 놓으세요',
   dropOrPaste: '파일을 끌어 놓거나 붙여넣을 수 있어요.',
   pickerDisabled: '파일 선택 비활성화',
+  fileRequired: '파일을 선택하세요.',
   errorCountExceeded: '선택할 수 있는 파일 개수를 초과했습니다.',
   errorSizeExceeded: '파일 하나가 허용 용량을 초과했습니다.',
   errorTotalSizeExceeded: '전체 파일 용량이 제한을 초과했습니다.',

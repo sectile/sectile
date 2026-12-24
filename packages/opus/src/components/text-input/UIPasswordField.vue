@@ -10,7 +10,7 @@ import { definedProps, useInputState, type FormControlProps } from '../shared/co
 import type { ControlSize } from '../shared/control.style'
 import { useFormFieldLabel } from '../shared/field-label'
 import { useMessages } from '../shared/opus.messages'
-import { textElementIn } from './text-field.composition'
+import { provideNativeTextMessages, textElementIn } from './text-field.composition'
 import type { InputFieldExpose } from './text-input.contracts'
 import { textInputMessages } from './text-input.messages'
 import UITextFieldFrame from './UITextFieldFrame.vue'
@@ -47,6 +47,7 @@ const emit = defineEmits<{
 }>()
 const frame = useTemplateRef<InstanceType<typeof UITextFieldFrame>>('frame')
 const messages = useMessages('textInput', textInputMessages)
+provideNativeTextMessages()
 // Without its own `label` the toggle is named after the label of the enclosing form field, so two fields differ.
 const fieldLabel = useFormFieldLabel()
 const state = useInputState({ get disabled() { return disabled }, get readonly() { return readonly } })

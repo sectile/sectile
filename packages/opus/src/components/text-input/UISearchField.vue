@@ -7,7 +7,7 @@ import UISpinner from '../progress/UISpinner.vue'
 import { definedProps, useInputState, type FormControlProps } from '../shared/control.attributes'
 import type { ControlSize } from '../shared/control.style'
 import { useMessages } from '../shared/opus.messages'
-import { textElementIn, useFieldText } from './text-field.composition'
+import { provideNativeTextMessages, textElementIn, useFieldText } from './text-field.composition'
 import type { ClearableInputFieldExpose } from './text-input.contracts'
 import { textInputMessages } from './text-input.messages'
 import UITextFieldFrame from './UITextFieldFrame.vue'
@@ -40,6 +40,7 @@ const emit = defineEmits<{
 const control = useTemplateRef<InstanceType<typeof SearchField>>('control')
 const frame = useTemplateRef<InstanceType<typeof UITextFieldFrame>>('frame')
 const messages = useMessages('textInput', textInputMessages)
+provideNativeTextMessages()
 const state = useInputState({ get disabled() { return disabled }, get readonly() { return readonly } })
 const { canClear, element, focus, sync, clear, clearFromButton } = useFieldText({
   control,

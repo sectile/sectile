@@ -5,6 +5,7 @@ import {
   onBeforeUpdate,
   onBeforeUnmount,
   onMounted,
+  onUpdated,
   provide,
   shallowRef,
   Fragment,
@@ -13,6 +14,7 @@ import {
   type ShallowRef,
   type VNodeChild,
 } from 'vue'
+import { connectNativeMessages, type FormControlMessages, type NativeMessagesConnection } from '@sectile/dom/form/messages'
 
 export type FormControlPathSegment = string | number
 export type FormControlRelativePath = FormControlPathSegment | readonly FormControlPathSegment[]
@@ -156,11 +158,19 @@ const inactiveRefresh = (): void => {}
 const formControlFieldContextKey = Symbol('SectileFormControlField')
 const formControlOwnerKey = Symbol('SectileFormControlOwner')
 const formControlResetKey = Symbol('SectileFormControlReset')
+const formControlMessagesKey = Symbol('SectileFormControlMessages')
 const formControlFlagsKey = Symbol('SectileFormControlFlags')
 const controlMetadataKey = /* @__PURE__ */ Symbol('SectileControlMetadata')
-type MetadataControlRegistration = FormControlRegistration & { [controlMetadataKey]?: Readonly<Record<string, unknown>> | undefined }
+type MetadataControlRegistration = FormControlRegistration & {
+  [controlMetadataKey]?: Readonly<Record<string, unknown>> | undefined
+  [formControlMessagesKey]?: FormControlMessages | undefined
+}
 export function formControlMetadata(registration: FormControlRegistration): Readonly<Record<string, unknown>> | undefined {
   return (registration as MetadataControlRegistration)[controlMetadataKey]
+}
+/** The messages a derived control provides for a registered control. */
+export function formControlMessages(registration: FormControlRegistration): FormControlMessages | undefined {
+  return (registration as MetadataControlRegistration)[formControlMessagesKey]
 }
 interface FormControlFlagsContext {
   readonly defaults: ComputedRef<FormFieldDefaults>
@@ -193,6 +203,12 @@ export function formSubmissionMetadata(element: HTMLElement): readonly FormMetad
 /** What speaks for the controls below it: the control that owns them, else their field. */
 type FormControlScope = symbol | FormControlFieldContext | null
 interface FormControlResetContext { readonly scope: FormControlScope; readonly reset: () => void }
+interface FormControlMessagesContext {
+  readonly scope: FormControlScope
+  readonly messages: FormControlMessages
+  /** Carried here so that only a bundle that provides messages contains the connection. */
+  readonly connect: (registration: FormControlRegistration, messages: FormControlMessages) => void
+}
 
 function useFormControlScope(): FormControlScope {
   return inject<symbol | false>(formControlOwnerKey, false) || inject<FormControlFieldContext | null>(formControlFieldContextKey, null)
@@ -232,6 +248,36 @@ export function useFormControlFlags(props: Readonly<{ [Key in keyof FormFieldDef
 /** A derived control decorates its inner owner's registration, not a second control. */
 export function provideFormControlReset(reset: () => void): void {
   provide<FormControlResetContext>(formControlResetKey, { scope: useFormControlScope(), reset })
+}
+
+/**
+ * Give the control below the text of its native constraints, such as a missing value. The text appears in the message
+ * of its FormField, or in the bubble of the browser outside one. It is read when an issue is reported, so it can
+ * follow a language that changes. An empty text leaves the issue to the FormField, then to the browser.
+ */
+export function provideFormControlMessages(messages: FormControlMessages): void {
+  provide<FormControlMessagesContext>(formControlMessagesKey, {
+    scope: useFormControlScope(), messages, connect: useNativeFormMessages,
+  })
+}
+
+/** Show the messages of a control no FormField registered, which only the browser validates. */
+function useNativeFormMessages(registration: FormControlRegistration, messages: FormControlMessages): void {
+  const instance = getCurrentInstance()
+  let connection: NativeMessagesConnection | undefined
+  onMounted(() => {
+    const root = (instance!.vnode.el as Partial<Node> | null)?.getRootNode?.()
+    if (root) connection = connectNativeMessages({
+      root, messages,
+      owns: element => submissionParts(registration).some(source => (typeof source === 'function' ? source() : source.value) === element),
+    })
+  })
+  onUpdated(() => connection?.refresh())
+  onBeforeUnmount(() => connection?.disconnect())
+}
+
+function submissionParts({ submissions = [], element, validationTarget = element }: FormControlRegistration): readonly FormElementSource[] {
+  return [validationTarget, ...(typeof submissions === 'function' ? submissions() : submissions).map(part => part.element), element]
 }
 
 /**
@@ -348,11 +394,16 @@ export function useFormControl(registration: FormControlRegistration): FormContr
   const derived = inject<FormControlResetContext | null>(formControlResetKey, null)
   // It decorates this control, not the ones shown inside it, which can sit in a form of their own.
   provide(formControlResetKey, null)
+  const provided = inject<FormControlMessagesContext | null>(formControlMessagesKey, null)
+  provide(formControlMessagesKey, null)
   // A derived control above an owner decorates that owner, not its parts.
-  const reset = derived?.scope === useFormControlScope()
+  const scope = useFormControlScope()
+  const reset = derived?.scope === scope
     ? () => { derived.reset(); registration.reset?.() } : registration.reset
+  const messages = provided?.scope === scope ? provided.messages : undefined
   if (field === null) {
     if (reset) useNativeFormReset(registration, reset)
+    if (messages) provided!.connect(registration, messages)
     return Object.freeze({
       participating: false, controlProps: computed<Readonly<Record<string, unknown>>>(() => Object.freeze({})),
     })
@@ -360,7 +411,7 @@ export function useFormControl(registration: FormControlRegistration): FormContr
   const explicit = useFormMetadataPresence(registration.explicit)
   const scoped = (registration as NativeControlRegistration)[formControlFlagsKey]
   const combinedExplicit = scoped === undefined ? explicit : computed(() => [...new Set([...scoped.value, ...explicit.value])])
-  const normalized = { ...registration, [controlMetadataKey]: getCurrentInstance()?.props, get explicit() { return combinedExplicit.value } }
+  const normalized = { ...registration, [controlMetadataKey]: getCurrentInstance()?.props, [formControlMessagesKey]: messages, get explicit() { return combinedExplicit.value } }
   if (reset) normalized.reset = reset
   Object.freeze(normalized)
   const controlProps = computed<Readonly<Record<string, unknown>>>(() => field.attributesFor(normalized))
@@ -475,6 +526,7 @@ export function provideFormControlBoundary(): void {
   provide(formControlOwnerKey, false)
   provide(formControlFlagsKey, null)
   provide(formControlResetKey, null)
+  provide(formControlMessagesKey, null)
 }
 
 const metadataAliases: Readonly<Record<FormMetadataAttribute, string>> = {

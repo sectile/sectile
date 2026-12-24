@@ -1,3 +1,5 @@
+import { defaultSchemes, nativeTextIssue, textIssueDetails } from './native-issue.js'
+
 export type TextFieldIssue =
   | 'missing'
   | 'type-mismatch'
@@ -11,6 +13,8 @@ export interface TextIssueDetails {
   readonly minLength?: number
   readonly maxLength?: number
   readonly schemes?: readonly string[]
+  /** The `title` of the element, which browsers add to the message of a pattern to describe it. */
+  readonly title?: string
 }
 
 export interface TextValidityOptions {
@@ -69,8 +73,6 @@ export interface TextValidityConnection {
   disconnect(): void
 }
 
-const defaultSchemes: readonly string[] = Object.freeze(['http', 'https'])
-
 /**
  * Map the platform `ValidityState` of a text input to one issue code, plant the localized message with
  * `setCustomValidity` so native collection and the browser bubble show it, and add the URL scheme allow-list.
@@ -97,6 +99,7 @@ class DOMTextValidity implements TextValidityConnection, EventListenerObject {
   #details: TextIssueDetails | null = null
   #detailsMin = -1
   #detailsMax = -1
+  #detailsTitle = ''
   #detailsSchemes: readonly string[] | undefined
   #connected = true
 
@@ -196,9 +199,8 @@ class DOMTextValidity implements TextValidityConnection, EventListenerObject {
 
   #detect(): TextFieldIssue | null {
     const element = this.#options.element
-    const validity = element.validity
-    if (validity.valueMissing) return 'missing'
-    if (validity.typeMismatch) return 'type-mismatch'
+    const native = nativeTextIssue(element.validity)
+    if (native === 'missing' || native === 'type-mismatch') return native
     if (this.#scheme !== undefined) {
       const url = composeSchemeURL(element.value, this.#scheme)
       if (url.length === 0) {
@@ -206,28 +208,22 @@ class DOMTextValidity implements TextValidityConnection, EventListenerObject {
       } else if (!parses(url)) return 'type-mismatch'
       else if (!schemeAllowed(url, this.#allowed())) return 'scheme-not-allowed'
     } else if (element.type === 'url' && element.value.length > 0 && !schemeAllowed(element.value, this.#allowed())) return 'scheme-not-allowed'
-    if (validity.tooShort) return 'too-short'
-    if (validity.tooLong) return 'too-long'
-    if (validity.patternMismatch) return 'pattern-mismatch'
-    return this.#hostIssue
+    return native ?? this.#hostIssue
   }
 
-  /** The frozen details of the element's bounds, rebuilt only when a bound or the allow-list changed. */
+  /** The frozen details of the element, rebuilt only when a bound, the title or the allow-list changed. */
   #detailsOf(): TextIssueDetails {
     const element = this.#options.element
-    const min = element.minLength
-    const max = element.maxLength
+    const { minLength, maxLength, title } = element
     const schemes = element.type === 'url' || this.#scheme !== undefined ? this.#allowed() : undefined
     const cached = this.#details
-    if (cached !== null && min === this.#detailsMin && max === this.#detailsMax && schemes === this.#detailsSchemes) return cached
-    const next: { minLength?: number; maxLength?: number; schemes?: readonly string[] } = {}
-    if (min >= 0) next.minLength = min
-    if (max >= 0) next.maxLength = max
-    if (schemes !== undefined) next.schemes = schemes
-    this.#detailsMin = min
-    this.#detailsMax = max
+    if (cached !== null && minLength === this.#detailsMin && maxLength === this.#detailsMax && title === this.#detailsTitle
+      && schemes === this.#detailsSchemes) return cached
+    this.#detailsMin = minLength
+    this.#detailsMax = maxLength
+    this.#detailsTitle = title
     this.#detailsSchemes = schemes
-    return this.#details = Object.freeze(next)
+    return this.#details = textIssueDetails(element, schemes)
   }
 }
 

@@ -639,6 +639,22 @@
       ]
     },
     {
+      "subpath": "./form/messages",
+      "classification": "optional-domain",
+      "platform": "browser",
+      "runtimeExports": [
+        "connectNativeMessages",
+        "nativeIssueMessage"
+      ],
+      "typeBearing": true,
+      "optionalPeer": "@sectile/form",
+      "rootEquivalentExport": null,
+      "fixtureModes": [
+        "side-effect",
+        "named"
+      ]
+    },
+    {
       "subpath": "./fullscreen",
       "classification": "named-subpath",
       "platform": "browser",

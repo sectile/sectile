@@ -103,8 +103,27 @@ Callers do not need these options for an ordinary native input. Form snapshots i
 
 When `reinitialize()` is called, the latest `getValue()` result becomes the new baseline. A custom `reset()` callback changes the control's value; after all reset callbacks finish, Form captures the resulting baseline.
 
+## Provide validation messages
+
+A component that wraps a Sectile input can name the text of its native constraints with `provideFormControlMessages()`. The text appears in `FormMessage` inside a `FormField`, and in the bubble of the browser outside one.
+
+```vue
+<script setup lang="ts">
+import { TextField } from '@sectile/vue/text'
+import { provideFormControlMessages } from '@sectile/vue/form-boundary'
+
+provideFormControlMessages((issue) => issue === 'missing' ? 'Enter an order number.' : '')
+</script>
+
+<template>
+  <TextField />
+</template>
+```
+
+The text of a wrapper takes the place of the `messages` of the `FormField`. An empty string leaves the issue to the `messages` of the `FormField`, then to the browser. The text applies to the control directly below, not to the controls shown inside that control. For a custom control that calls one of the `useFormControl()` composables, provide the text in the component around it.
+
 ## Usage boundary
 
-Outside `FormField`, these composables only call `reset()`, when the native `<form>` around the control is reset. They change nothing else, so a custom control is reusable in both form and non-form contexts.
+Outside `FormField`, these composables only call `reset()`, when the native `<form>` around the control is reset, and show provided validation messages in the bubble of the browser. They change nothing else, so a custom control is reusable in both form and non-form contexts.
 
 For a low-level control with separate semantic, focus, validation, or multiple named submission elements, use `useFormControl()`. Its type declaration in `@sectile/vue/form` lists the complete registration options, including `getValue` and `isValueEqual`.

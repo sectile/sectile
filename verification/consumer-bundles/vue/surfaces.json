@@ -834,6 +834,7 @@
       "runtimeExports": [
         "inheritFormComponentMetadata",
         "provideFormBoundary",
+        "provideFormControlMessages",
         "provideFormControlReset",
         "useFormFieldDefaults"
       ],

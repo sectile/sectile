@@ -53,6 +53,7 @@ export {
   type FormSummaryProps,
 } from './form/form.contracts.js'
 export type { FormIssueSource, FormReinitializeOptions } from '@sectile/form/state'
+export type { FormControlIssue, FormControlIssueDetails, FormControlMessages } from '@sectile/dom/form/messages'
 export {
   compositeControlCapabilities,
   hiddenInputSubmissionCapabilities,

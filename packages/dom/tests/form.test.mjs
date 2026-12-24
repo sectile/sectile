@@ -358,6 +358,34 @@ test('DOM Form coordinates native invalid submission and accessible focus recove
   }
 })
 
+test('DOM Form reports the messages of a participant without writing them to its control', async () => {
+  const dom = installDOM()
+  try {
+    const { document } = dom.window
+    const formElement = document.createElement('form')
+    const name = document.createElement('input')
+    name.name = 'name'; name.required = true
+    formElement.append(name); document.body.append(formElement)
+    let messages = (issue) => `ko:${issue}`
+    const form = createForm({
+      form: formElement,
+      participants: [{ id: 'name', element: name, get messages() { return messages } }],
+    })
+    const submit = async () => {
+      formElement.requestSubmit(); await Promise.resolve()
+      return form.state.allIssues.map((issue) => issue.message)
+    }
+    assert.deepEqual(await submit(), ['ko:missing'])
+    assert.equal(name.validity.customError, false)
+    name.setCustomValidity('Taken.'); assert.deepEqual(await submit(), ['Taken.'])
+    name.setCustomValidity(''); messages = () => ''
+    assert.deepEqual(await submit(), [name.validationMessage || 'name is invalid.'])
+    form.destroy()
+  } finally {
+    dom.restore()
+  }
+})
+
 test('DOM Form can leave summary visibility under renderer ownership', async () => {
   const dom = installDOM()
   try {

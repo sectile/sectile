@@ -1,5 +1,4 @@
-/** Schemes whose address carries a host after `//`, so `scheme://example.com` is an address a person can type. */
-const authoritySchemes: ReadonlySet<string> = new Set(['http', 'https', 'ftp', 'ftps', 'sftp', 'ws', 'wss', 'ssh'])
+import { authoritySchemes, type TextConstraintMessages, type TextFormatMessages } from './text-issue.messages'
 
 export interface TextInputMessages {
   /** Save button of an editable with actions. */
@@ -45,11 +44,12 @@ export interface TextInputMessages {
   readonly issueTooShort: (min: number) => string
   /** Shown when a text is longer than the maximum length. */
   readonly issueTooLong: (max: number) => string
-  /** Shown when a text does not match the requested pattern. */
+  /** Shown when a text does not match the requested pattern, before the `title` of the input. */
   readonly issuePattern: string
 }
 
-export const textInputMessages: TextInputMessages = {
+/** The defaults without the texts of an issue, which `text-issue.messages` holds. */
+export const textInputMessages: Omit<TextInputMessages, keyof TextConstraintMessages | keyof TextFormatMessages> = {
   saveEdit: 'Save changes',
   cancelEdit: 'Cancel editing',
   edit: 'Edit',
@@ -63,14 +63,6 @@ export const textInputMessages: TextInputMessages = {
   displayUnit: label => label ? `${label} display unit` : 'Display unit',
   showPassword: label => label ? `Show ${label}` : 'Show password',
   searching: 'Searching',
-  issueMissing: 'Enter a value.',
-  issueEmail: 'Enter an email address, for example name@example.com.',
-  issueURL: scheme => authoritySchemes.has(scheme) ? `Enter a full web address, for example ${scheme}://example.com.` : `Enter a full address that starts with ${scheme}:.`,
-  issueScheme: schemes => `Only ${schemes.join(', ')} addresses are accepted.`,
-  issueTel: 'Enter a valid phone number.',
-  issueTooShort: min => `Enter at least ${min} characters.`,
-  issueTooLong: max => `Enter at most ${max} characters.`,
-  issuePattern: 'Match the requested format.',
 }
 
 export const textInputMessagesKo: TextInputMessages = {

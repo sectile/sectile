@@ -674,11 +674,13 @@ test('DOM Form lower owners stay below connection orchestration', async () => {
   assertStructure(inspectStructure(graph, policy, classes))
   const dependencies = new Map(graph.modules.map(({ path }) => [path, []]))
   for (const edge of graph.edges) if (edge.target !== null) dependencies.get(edge.source).push(edge.target)
+  // A participant names its messages, whose issues include those of a text field.
+  const contracts = ['form-contracts', 'form-messages', 'text-binding']
   for (const [entry, allowed] of [
-    ['form/form.contracts', ['form-contracts']],
-    ['form/participants', ['form-contracts', 'form-participants']],
-    ['form/validation', ['form-contracts', 'form-participants', 'form-validation']],
-    ['form/submission', ['form-contracts', 'form-submission']],
+    ['form/form.contracts', contracts],
+    ['form/participants', [...contracts, 'form-participants']],
+    ['form/validation', [...contracts, 'form-participants', 'form-validation']],
+    ['form/submission', [...contracts, 'form-submission']],
   ]) {
     const source = `packages/dom/src/${entry}.ts`
     const visited = new Set()

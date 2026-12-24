@@ -3,9 +3,10 @@ import { FormDescription, FormField, FormLabel, FormMessage, type FormFieldProps
 import { definedProps } from '../shared/control.attributes'
 import { provideFormFieldLabel } from '../shared/field-label'
 import { useMessages } from '../shared/opus.messages'
+import { useIssueMessages } from '../text-input/text-field.composition'
 import { formMessages } from './form.messages'
 
-const { label, description, ...fieldProps } = defineProps<FormFieldProps & {
+const { label, description, messages: ownMessages, ...fieldProps } = defineProps<FormFieldProps & {
   label?: string | undefined
   description?: string | undefined
 }>()
@@ -18,10 +19,17 @@ defineSlots<{
   message?(state: FormFieldSlotProps): unknown
 }>()
 const messages = useMessages('form', formMessages)
+// An Opus control provides its own text. This is the text of a native input and of a control without one.
+const textMessages = useIssueMessages()
+const nativeMessages: NonNullable<FormFieldProps['messages']> = (issue, details) => {
+  if (issue === 'missing') return messages.value.required
+  // The browser words what a native input cannot read or bounds, because only it knows the format it asks for.
+  return issue === 'invalid-format' || issue === 'out-of-range' ? '' : textMessages.value(issue, details)
+}
 </script>
 
 <template>
-  <FormField v-bind="definedProps(fieldProps)" v-slot="state" class="opus-field opus-form-field" @invalid.capture.prevent>
+  <FormField v-bind="definedProps(fieldProps)" v-slot="state" :messages="ownMessages ?? nativeMessages" class="opus-field opus-form-field" @invalid.capture.prevent>
     <FormLabel v-if="label || $slots['label']" class="opus-field-label opus-form-field__label">
       <slot name="label" v-bind="state">{{ label }}</slot>
       <span v-if="fieldProps.required && !fieldProps.disabled && !fieldProps.readonly" class="opus-form-field__required"> {{ messages.requiredMarker }}</span>

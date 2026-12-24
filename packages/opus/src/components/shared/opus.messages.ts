@@ -86,12 +86,15 @@ function mergeMessages(inherited: OpusMessageOverrides | undefined, own: OpusMes
   return merged as OpusMessageOverrides
 }
 
-/** The messages of one area: provided text over the area's English defaults. */
-export function useMessages<Area extends keyof OpusMessages>(
+/**
+ * The messages of one area: provided text over the area's English defaults. A component that reads one part of an area
+ * passes the defaults of that part, so its bundle leaves out the others.
+ */
+export function useMessages<Area extends keyof OpusMessages, Messages extends Partial<OpusMessages[Area]> = OpusMessages[Area]>(
   area: Area,
-  defaults: OpusMessages[Area],
+  defaults: Messages,
   provided: Readonly<Ref<OpusMessageOverrides | undefined>> | undefined = inject(messagesKey, undefined),
-): ComputedRef<OpusMessages[Area]> {
+): ComputedRef<Messages> {
   return computed(() => {
     const own = provided?.value?.[area]
     return own === undefined ? defaults : { ...defaults, ...own }
@@ -101,10 +104,10 @@ export function useMessages<Area extends keyof OpusMessages>(
 /** Reads one message of an area during setup; for parts that take their default label as an argument. */
 export type MessageReader = () => Readonly<Ref<string>>
 
-export function messageText<Area extends keyof OpusMessages>(
+export function messageText<Area extends keyof OpusMessages, Messages extends Partial<OpusMessages[Area]>>(
   area: Area,
-  defaults: OpusMessages[Area],
-  key: { [Key in keyof OpusMessages[Area]]: OpusMessages[Area][Key] extends string ? Key : never }[keyof OpusMessages[Area]],
+  defaults: Messages,
+  key: { [Key in keyof Messages]: Messages[Key] extends string ? Key : never }[keyof Messages],
 ): MessageReader {
   return () => {
     const messages = useMessages(area, defaults)

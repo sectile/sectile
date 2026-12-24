@@ -3,6 +3,7 @@ import type { FormFieldPath } from '@sectile/form/path'
 import type { StandardSchemaV1 } from '@sectile/form/schema'
 import type { StableID } from '@sectile/core'
 import type { FormParticipant, FormValidationIssue, FormValidationResult } from './form.contracts.js'
+import { nativeIssueMessage } from './messages.js'
 import { invalidValidationTarget, readParticipantName } from './participants.js'
 
 const noFieldIDs: readonly StableID[] = Object.freeze([])
@@ -19,7 +20,8 @@ export function collectNativeIssues<ID extends StableID>(
     issues.push(Object.freeze({
       id: `${participant.id}:native`,
       fieldID: participant.id,
-      message: control.validationMessage?.trim()
+      message: nativeIssueMessage(control, participant.messages)
+        || control.validationMessage?.trim()
         || `${readParticipantName(participant) ?? participant.id} is invalid.`,
       source: 'native',
     }))

@@ -23,6 +23,32 @@ Form은 브라우저, 앱 코드, Standard Schema, 서버 응답에서 발생한
 </FormField>
 ```
 
+### 앱 언어로 안내하기
+
+브라우저 제약 조건의 메시지는 앱이 아니라 브라우저의 언어를 따릅니다. 앱의 언어로 보여 주려면 `FormField`의 `messages`에 문구를 반환하는 함수를 전달합니다.
+
+```ts
+import type { FormControlMessages } from '@sectile/vue/form'
+
+const messages: FormControlMessages = (issue, details) => {
+  if (issue === 'missing') return '이메일 주소를 입력하세요.'
+  if (issue === 'too-short') return `${details.minLength}자 이상 입력하세요.`
+  return ''
+}
+```
+
+```vue
+<FormField name="email" required :messages="messages">
+  …
+</FormField>
+```
+
+함수는 오류를 읽을 때마다 호출되므로 언어를 바꾸면 다음 검증부터 새 언어로 안내합니다. 빈 문자열을 반환한 오류에는 브라우저의 메시지가 표시됩니다. 앱이 `setCustomValidity()`로 지정한 메시지와 `validate`, 스키마, 서버의 메시지는 바꾸지 않습니다.
+
+여러 필드에서 쓸 컨트롤이라면 [컨트롤이 문구를 직접 제공](./custom-controls.md#검증-문구-제공하기)하게 할 수 있습니다.
+
+### 네이티브 검증 건너뛰기
+
 Form의 `novalidate`와 제출 버튼의 `formnovalidate`는 기존 HTML 의미를 유지합니다. 네이티브 검증을 건너뛰어도 앱과 스키마 검증은 실행할 수 있습니다.
 
 ## 검증 실패 뒤 포커스 이동

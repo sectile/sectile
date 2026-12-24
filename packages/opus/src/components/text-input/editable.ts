@@ -15,6 +15,7 @@ import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/cont
 import { messageText, useMessages } from '../shared/opus.messages'
 import { withPolicyProps, type WithPolicyProps } from '../shared/policy-props'
 import { iconButtonPart } from '../button/icon-button.composition'
+import { provideNativeTextMessages } from './text-field.composition'
 import { textInputMessages } from './text-input.messages'
 
 type EditableInstance = InstanceType<typeof EditableRoot>
@@ -49,6 +50,7 @@ const EditableComposition = defineComponent({
   setup(props, { attrs }) {
     const messageID = useId()
     const messages = useMessages('textInput', textInputMessages)
+    provideNativeTextMessages()
 
     function focusInvalidPreview(event: Event) {
       const input = event.target

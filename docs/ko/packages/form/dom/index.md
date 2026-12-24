@@ -127,6 +127,18 @@ const unregister = form.registerParticipant({
 
 사용자 정의 컨트롤이 네이티브 `input`이나 `change` 이벤트 없이 바뀌었다면 `refreshParticipant('range')`를 호출하세요.
 
+네이티브 제약 조건의 메시지는 브라우저의 언어를 따릅니다. 앱의 문구로 안내하려면 participant에 `messages`를 지정합니다. Form은 오류를 읽을 때 이 함수를 호출하며, 빈 문자열을 반환하면 브라우저의 메시지를 표시합니다.
+
+```ts
+form.registerParticipant({
+  id: 'email',
+  element: email,
+  messages: (issue) => issue === 'missing' ? '이메일 주소를 입력하세요.' : '',
+})
+```
+
+연결된 폼 밖의 컨트롤에는 `@sectile/dom/form/messages`의 `connectNativeMessages`를 사용하면 브라우저의 말풍선에 문구를 표시합니다.
+
 ## 현재 값을 새 기준으로 삼기
 
 `reinitialize()`는 컨트롤 값을 바꾸지 않고 모든 participant의 현재 값을 새 기준으로 삼습니다.

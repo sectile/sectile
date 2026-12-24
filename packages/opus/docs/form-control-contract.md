@@ -8,7 +8,7 @@
 | Accessible name and description | The `label` and `description` of `UIFormField` provide the name and the help text. A standalone control takes a connected HTML label, its own `label`, or an accessible name. |
 | Input guidance | Put an example shown only while the value is empty in `placeholder`, and a format or condition that stays visible in `description`. [W3C form instructions](https://www.w3.org/WAI/tutorials/forms/instructions/) |
 | Submission | `name` is the submission key. A control placed outside its form passes the form's ID to `form`. Multiple selected values repeat the same key, and each end of a time range submits under its own path. |
-| Required and errors | `required` asks for a value that suits the control. `UIFormField` shows the required mark with the label and shows validation errors as text. A composite control validates its actual value. |
+| Required and errors | `required` asks for a value that suits the control. `UIFormField` shows the required mark with the label and shows validation errors as text. A composite control validates its actual value. The text of an empty value, a length, a pattern, or a form of address comes from the messages of the application, English by default, and never from the browser. The text of a pattern ends with the `title` of the input. A text set with `setCustomValidity` and an issue of `validate` or `schema` stay as the application wrote them. |
 | Input state | `readonly` locks the value and keeps its existing submission. `disabled` stops interaction and removes the control from submission. Required checks apply to editable controls that users can reach. |
 | Clearing and reset | A control that offers `clearable` empties its current value with the clear button, and the empty value follows that control's model type. Resetting a form returns the control's own state to its default. State bound with `v-model` stays under application control. |
 | Browser input | `UITextField` is a plain text input and takes no `type`. A password, email address, web address, telephone number, or search query has its own field, which sets the native type, the keyboard, and the `autocomplete` default for its purpose. Other HTML options such as `autocomplete` and `inputmode` stay attributes. A PIN asks for one-time-code autofill with `otp`. |
@@ -25,7 +25,7 @@ items. After clearing, keyboard focus returns to the control.
 | Controls | Contract |
 | --- | --- |
 | `UITextField`, `UINumberField`, `UIQuantityField`, `UISpinButton` | The native input receives the name, help text, and required condition. The display unit and the submitted number are handled separately. The submission attributes of `UITextField` are part of its public type. |
-| `UIPasswordField`, `UIEmailField`, `UIURLField`, `UISearchField` | The native input receives the name, `form`, required condition, and the state of the surrounding `UIFormField`, like `UITextField`. The password field requires an explicit `autocomplete` (`current-password` or `new-password`), never blocks paste or autofill, and conceals itself when its form is submitted or reset and when the page is hidden. The reveal state and the `search` events are not form data. The email and URL fields write the localized validity message through `setCustomValidity`, so the form and the browser show the same text; the URL field accepts only the schemes in `schemes` (`http` and `https` by default). |
+| `UIPasswordField`, `UIEmailField`, `UIURLField`, `UISearchField` | The native input receives the name, `form`, required condition, and the state of the surrounding `UIFormField`, like `UITextField`. The password field requires an explicit `autocomplete` (`current-password` or `new-password`), never blocks paste or autofill, and conceals itself when its form is submitted or reset and when the page is hidden. The reveal state and the `search` events are not form data. The email and URL fields write the localized validity message through `setCustomValidity`; the other fields hand it to the form, or to the browser outside one. The form and the browser show the same text either way. The URL field accepts only the schemes in `schemes` (`http` and `https` by default). |
 | `UITelField` | The visible input receives `required` and the validity message. A hidden input submits the canonical value under `name`, and an invalid draft stays visible, submits nothing, and reports `invalid-format`. A form reset restores the default value and its formatted text. |
 | `UIEditable`, `UIGridEditor` | The default input of the inline editor receives attributes including `form` and `required`. A cell editor can take the label and error of `UIFormField`; inside a grid it follows the cell's edit and save flow. |
 | `UIPinInput`, `UITagsInput` | A PIN meets its required condition only when every digit is filled. Tags need at least one value committed with <kbd>Enter</kbd> or a similar key. A PIN submits one string, and tags submit a repeated name. |
@@ -58,5 +58,9 @@ items. After clearing, keyboard focus returns to the control.
   read-only and disabled submission, field metadata for search, inline, and cell
   editors, the submitted values of calendars and date ranges, and toggle groups
   submitting nothing (`tests/form.control-contract.test.mjs`).
-- In a browser, check empty-value validation, focus on the first error,
-  submission including selected IDs, and reset with the form guide's examples.
+- Every control that takes `required` shows the text of the messages in English
+  and Korean (`tests/form.required-messages.dom.test.mjs`). The browser
+  verification submits the same controls empty in an English browser
+  (`tests/browser/form-fixture.mjs`). Add a new control to both.
+- In a browser, check submission including selected IDs, and reset with the form
+  guide's examples.

@@ -1122,6 +1122,8 @@ async function runPlaywright(url) {
     if (shard[0] === 1) {
       const { verifyOpusLayout } = await import('./browser/opus-layout.mjs')
       report.results.push(...await verifyOpusLayout(browser, aliases))
+      const { verifyOpusForm } = await import('./browser/opus-form.mjs')
+      report.results.push(...await verifyOpusForm(browser, aliases))
     }
   }
   assert.deepEqual(warnings, [])

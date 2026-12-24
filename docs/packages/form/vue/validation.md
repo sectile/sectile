@@ -23,6 +23,32 @@ Use native attributes whenever they express the rule:
 </FormField>
 ```
 
+### Use the language of the application
+
+The message of a browser constraint follows the language of the browser, not of the application. Pass a function that returns the text as `messages` of the `FormField`:
+
+```ts
+import type { FormControlMessages } from '@sectile/vue/form'
+
+const messages: FormControlMessages = (issue, details) => {
+  if (issue === 'missing') return 'Enter an email address.'
+  if (issue === 'too-short') return `Enter at least ${details.minLength} characters.`
+  return ''
+}
+```
+
+```vue
+<FormField name="email" required :messages="messages">
+  …
+</FormField>
+```
+
+Form calls the function each time it reads an error, so a changed language applies from the next validation. An empty string keeps the message of the browser. A text the application set with `setCustomValidity()` and the messages of `validate`, a schema, and a server stay as they are.
+
+A control used in many fields can [provide its own messages](./custom-controls.md#provide-validation-messages).
+
+### Skip native validation
+
 Native `novalidate` on the form and `formnovalidate` on a submit button keep their normal HTML meaning. Application and schema validation can still run when native validation is skipped.
 
 ## Focus after failed validation
