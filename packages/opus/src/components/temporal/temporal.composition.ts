@@ -14,7 +14,7 @@ import { formatDateTimeFieldValue, type DateTimeFieldFormat, type DateTimeRange,
 import { dateTimeCalendarPolicies, type DateTimePickerPolicies } from '@sectile/temporal/date-time-picker'
 import type { DateTimeRangePickerPolicies } from '@sectile/temporal/date-time-range-picker'
 import type { TimeFieldPrecision, TimeValue } from '@sectile/temporal/time-field'
-import { computed, defineComponent, h, mergeProps, nextTick, onBeforeUpdate, shallowRef, Transition, watch, type Component, type PropType } from 'vue'
+import { computed, defineComponent, h, mergeProps, nextTick, onBeforeUpdate, shallowRef, Transition, watch, withDirectives, type Component, type PropType } from 'vue'
 import { controlFlag, definedProps, hasCustomControlContent, inputStateAttrs } from '../shared/control.attributes'
 import { controlSizeProp, type ControlSize } from '../shared/control.style'
 import { useMessages } from '../shared/opus.messages'
@@ -22,6 +22,7 @@ import UIOpeningIcon from '../shared/UIOpeningIcon.vue'
 import { describedLabel, provideCalendarDayLabel, useWeekdayName, withCalendarDayLabel } from './calendar-day'
 import type { CalendarCellDescription, CalendarCellProps, CalendarFooterSlotProps, CalendarSlots } from './calendar-slots'
 import { calendarStyles, calendarTimeRecipe } from './calendar.style'
+import { vCalendarPage, type CalendarPage } from './calendar-page.motion'
 import { calendarNavigationTarget } from './calendar.navigation'
 import UICalendarNavigationButton from './UICalendarNavigationButton.vue'
 import UICalendarPeriodHeader from './UICalendarPeriodHeader.vue'
@@ -278,7 +279,12 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
             return h('div', { ...calendarStyles(state).weekday, key: weekday, role: 'columnheader', 'aria-label': weekdayName(value) },
               [slots['weekday']?.({ weekday, text }) ?? text])
           }))
-        const cells = () => h(grid, {
+        const firstWeekDay = week ? state.dates[0]?.[0] : undefined
+        const page: CalendarPage = choosingYear ? { unit: 'years', index: state.years[0]?.[0]?.year ?? 0 }
+          : choosingMonth ? { unit: 'year', index: state.view.year }
+          : firstWeekDay ? { unit: 'week', index: Date.UTC(firstWeekDay.year, firstWeekDay.month - 1, firstWeekDay.day) }
+          : { unit: 'month', index: state.view.year * 12 + state.view.month }
+        const cells = () => withDirectives(h(grid, {
           ...calendarStyles(state, { view: choosingYear || kind === 'month' ? undefined : state.viewMode }).grid,
           ...inputStateAttrs(state.disabled, state.readonly),
         }, () =>
@@ -292,7 +298,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
                 'aria-label': describedLabel(display.yearMonth(value), kind === 'month' ? describe({ ...value, day: 1 }) : undefined),
               }, cellContent('month', display.month(value))))))
             : [weekdays(), ...state.dates.map((values, index) => row(index, values.map(value =>
-              h(cell, { key: `${value.year}-${value.month}-${value.day}`, value }, cellContent('day', display.day(value))))))])
+              h(cell, { key: `${value.year}-${value.month}-${value.day}`, value }, cellContent('day', display.day(value))))))]), [[vCalendarPage, page]])
 
         if (choosingYear) {
           const title = display.yearRange(state.years[0]?.[0], state.years.at(-1)?.at(-1))

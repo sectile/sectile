@@ -9,6 +9,7 @@ import { defineComponentHandlers } from '../../component-handlers'
 import UIOpeningIcon from '../shared/UIOpeningIcon.vue'
 import UICalendarNavigationButton from './UICalendarNavigationButton.vue'
 import UICalendarPeriodHeader from './UICalendarPeriodHeader.vue'
+import { vCalendarPage } from './calendar-page.motion'
 import { calendarNavigationTarget } from './calendar.navigation'
 import { useMessages } from '../shared/opus.messages'
 import { useTemporalDisplay } from './temporal-display'
@@ -108,7 +109,7 @@ function focusHighlightedCell(grid: ParentNode | null) {
             :label="messages.nextYear" scope="month-picker" unit="year" @navigate="monthHighlight = $event" />
         </template>
         <template #grid>
-          <MonthPickerGrid v-bind="calendarStyles({ disabled, readonly: false }, { view: 'year' }).grid">
+          <MonthPickerGrid v-calendar-page="{ unit: 'year', index: state.view.year }" v-bind="calendarStyles({ disabled, readonly: false }, { view: 'year' }).grid">
             <div v-for="(months, index) in state.months" :key="index" role="row">
               <MonthPickerCell v-for="month in months" :key="month.month" v-slot="cell" :value="month" :aria-label="display.yearMonth(month)">
                 <slot name="month" v-bind="cell" :text="display.month(month)">{{ display.month(month) }}</slot>

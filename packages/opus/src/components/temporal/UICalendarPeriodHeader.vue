@@ -6,12 +6,14 @@ import {
   YearPickerContent,
   YearPickerGrid,
   YearPickerTrigger,
+  type YearPickerOpenChangeRequestHandler,
 } from '@sectile/vue/temporal/year-picker'
 import type { DateValue } from '@sectile/temporal/date-field'
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useMessages } from '../shared/opus.messages'
 import UIOpeningIcon from '../shared/UIOpeningIcon.vue'
 import UICalendarNavigationButton from './UICalendarNavigationButton.vue'
+import { vCalendarPage } from './calendar-page.motion'
 import { calendarNavigationTarget } from './calendar.navigation'
 import type { CalendarYearSlotProps } from './calendar-slots'
 import { calendarPeriodRecipe } from './calendar.style'
@@ -71,6 +73,14 @@ watch([yearOpen, () => choosingMonth], async ([showYears], _, onCleanup) => {
   const cell = grid?.querySelector<HTMLElement>("[role='gridcell'][tabindex='0']")
   ;(cell ?? grid)?.focus({ preventScroll: true })
 }, { flush: 'post' })
+
+// The list of years is a view of the calendar rather than a panel over it, so a press beside it, such as one that just
+// misses a button, keeps it. A press outside the calendar or its panel still closes it.
+function keepYearsOpen({ reason, event, cancel }: Parameters<YearPickerOpenChangeRequestHandler>[0]) {
+  if (reason !== 'interact-outside' || !event) return
+  const calendar = period.value?.closest('[data-part="content"]') ?? period.value
+  if (calendar && event.composedPath().includes(calendar)) cancel()
+}
 </script>
 
 <template>
@@ -89,6 +99,7 @@ watch([yearOpen, () => choosingMonth], async ([showYears], _, onCleanup) => {
         :disabled="disabled"
         :position="false"
         :label="selectYearLabel"
+        @open-change-request="keepYearsOpen"
         v-slot="state"
         @update:model-value="value => { if (value) emit('select-year', value.year) }"
       >
@@ -103,7 +114,7 @@ watch([yearOpen, () => choosingMonth], async ([showYears], _, onCleanup) => {
             <UICalendarNavigationButton :direction="1" :target="calendarNavigationTarget(state, 'year', 1, yearPolicies)"
               :label="nextYearsLabel" scope="year-picker" unit="page" @navigate="highlightedYear = $event" />
           </header>
-          <YearPickerGrid>
+          <YearPickerGrid v-calendar-page="{ unit: 'years', index: state.years[0]?.[0]?.year ?? 0 }">
             <div v-for="(years, index) in state.years" :key="index" role="row">
               <YearPickerCell v-for="year in years" :key="year.year" v-slot="cell" :value="year" :aria-label="display.year(year)">
                 <slot name="year" v-bind="cell" :text="display.year(year)">{{ display.year(year) }}</slot>
@@ -170,6 +181,8 @@ watch([yearOpen, () => choosingMonth], async ([showYears], _, onCleanup) => {
   inline-size: 100%;
   min-block-size: var(--opus-calendar-period-body);
   max-block-size: none;
+  /* In flow it never scrolls, and a page that slides in is not something to scroll to. */
+  overflow: visible;
   padding: 0;
   border: 0;
   box-shadow: none;

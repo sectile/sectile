@@ -144,6 +144,11 @@ sheet, a toast and a switch thumb. Leaving uses `--opus-ease-out`, and so does t
 opening of a sheet flush with the top or bottom of the screen, which would otherwise show
 a gap there. Such a sheet leaves without fading and gathers speed, so its move stays in view.
 
+A calendar grid that shows an earlier or later week, month, year or list of years slides in
+12px from that side, whichever input moved it (`calendar-page.motion.ts`). The new page is
+there at once and can be pressed during the motion. The list of years is a view of its
+calendar: a press beside it inside the calendar keeps it open.
+
 Printing takes the light palette whatever the page shows, lets scroll areas,
 dashboard panels and tables print all their content, and leaves out toasts, tooltips and overlay feedback. A
 windowed list or table holds only the rows near its scroll position, so it prints as

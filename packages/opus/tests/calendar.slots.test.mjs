@@ -219,3 +219,54 @@ test('the year list titles only supported years', async t => {
     assert.equal(container.querySelector('header strong').textContent, title)
   }
 })
+
+test('a press beside the list of years keeps it open, and one outside the calendar closes it', async t => {
+  for (const [component, props] of [[Calendar, {}], [Calendar, { granularity: 'week' }], [DateField, { picker: true, portal: false, defaultOpen: true }]]) {
+    const name = `${component.name ?? 'calendar'} ${JSON.stringify(props)}`
+    const container = await mount(t, component, props)
+    container.querySelector('[data-part="year-view-trigger"]').click()
+    await settle()
+    const list = () => container.querySelector('.opus-calendar-period[data-year-first] .opus-calendar-period-header__years')?.dataset.state
+    const press = target => target.dispatchEvent(new window.PointerEvent('pointerdown', { bubbles: true, composed: true, pointerType: 'touch' }))
+    assert.equal(list(), 'open', name)
+    press(container.querySelector('.opus-calendar-period[data-year-first] > .opus-calendar-period-header'))
+    await settle()
+    assert.equal(list(), 'open', `${name}: the header of the calendar`)
+    press(document.body)
+    await settle()
+    assert.notEqual(list(), 'open', `${name}: the page`)
+  }
+})
+
+test('a calendar slides in from the side it moves toward, once per page and not for a change of view', async t => {
+  const moves = []
+  window.HTMLElement.prototype.animate = function (frames, options) {
+    moves.push([this.getAttribute('data-part'), Number.parseFloat(frames[0].translate), frames[0].opacity, options.duration])
+    return { cancel() {} }
+  }
+  const motion = document.head.appendChild(document.createElement('style'))
+  motion.textContent = '* { --opus-motion-standard: 220ms }'
+  t.after(() => { delete window.HTMLElement.prototype.animate; motion.remove() })
+  const taken = async (container, part) => {
+    if (part) container.querySelector(`[data-part="${part}"]`).click()
+    await settle()
+    return moves.splice(0).map(([, offset]) => Math.sign(offset))
+  }
+  for (const [props, unit] of [[{}, 'month'], [{ defaultView: 'week' }, 'week'], [{ granularity: 'month' }, 'year'], [{ granularity: 'year' }, 'page']]) {
+    const container = await mount(t, Calendar, props)
+    assert.deepEqual(await taken(container), [], `${unit}: the first page`)
+    assert.deepEqual(await taken(container, `next-${unit}`), [1], `${unit}: next`)
+    assert.deepEqual(await taken(container, `previous-${unit}`), [-1], `${unit}: previous`)
+  }
+  const container = await mount(t, Calendar, {})
+  assert.deepEqual(await taken(container, 'year-view-trigger'), [], 'a change of view is no move')
+  // Only the first page fades in from nothing; one that replaces a moving page goes on from there.
+  container.querySelector('[data-part="next-page"]').click()
+  await settle()
+  container.querySelector('[data-part="next-page"]').click()
+  await settle()
+  assert.deepEqual([moves[0][2], moves[1][2] === '0', moves[0][3]], ['0', false, 220])
+  moves.length = 0
+  motion.textContent = '* { --opus-motion-standard: 0ms }'
+  assert.deepEqual(await taken(container, 'next-page'), [], 'nothing moves while motion is off')
+})

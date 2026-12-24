@@ -6683,6 +6683,10 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/temporal/calendar-page.motion.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/temporal/calendar.navigation.ts": {
           "role": "components",
           "kind": "owner"

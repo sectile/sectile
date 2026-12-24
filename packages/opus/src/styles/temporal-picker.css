@@ -8,6 +8,19 @@
   > :where(strong, .opus-opening-trigger) { grid-area: 1 / 2; }
   > [data-part^="previous-"] { grid-area: 1 / 1; }
   > [data-part^="next-"] { grid-area: 1 / 3; }
+
+  /* A finger that lands in the space around the button still means the button, not the row below or the panel. */
+  @media (pointer: coarse) {
+    > :is([data-part^="previous-"], [data-part^="next-"]) {
+      position: relative;
+
+      &::before {
+        position: absolute;
+        inset: calc(-1 * var(--opus-calendar-period-gap, var(--opus-space-sm)));
+        content: "";
+      }
+    }
+  }
 }
 
 .opus-temporal-period-input {
