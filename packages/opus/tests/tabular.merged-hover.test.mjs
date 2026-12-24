@@ -1,46 +1,86 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import test from 'node:test'
+import test, { after } from 'node:test'
+import { Window } from 'happy-dom'
+
+const window = new Window({ url: 'https://sectile.test/table' })
+Object.assign(globalThis, { window, document: window.document, Element: window.Element, HTMLElement: window.HTMLElement, MutationObserver: window.MutationObserver })
+after(() => window.happyDOM.close())
+const { bindTabularMergedHighlight } = await import('../dist/components/tabular/tabular.connection.js')
 
 const css = await readFile(new URL('../src/styles/tabular.css', import.meta.url), 'utf8')
 
-// The group rules sit together at the end of the merged cell section: focus, hover (in the hover media query), then selected.
 const start = css.indexOf('The group of a merged cell takes one state')
-const end = css.indexOf('[data-column-span] {', start)
-const section = css.slice(start, end)
-const hoverStart = section.indexOf('@media (hover: hover)')
-const selectedStart = section.lastIndexOf(':where(:is([data-scope="data-table"]')
-const families = {
-  focus: section.slice(section.indexOf('*/'), hoverStart),
-  hover: section.slice(hoverStart, selectedStart),
-  selected: section.slice(selectedStart),
-}
-const rules = source => Array.from(source.matchAll(/:where\(&:has\(> :is\(\[rowspan="(\d+)"\], \[data-row-span="\1"\]\)\):is\(([^{]*)\)\) \{\s*([^}]*)\}/g), match => ({
-  span: Number(match[1]), reach: match[2], paint: match[3],
-}))
+const section = css.slice(css.indexOf('*/', start), css.indexOf('[data-column-span] {', start))
 
-test('a merged group takes one state when any row it covers is focused or hovered', () => {
-  assert.ok(start > 0 && end > start, 'the group rules are in the merged cell section')
-  const expected = { focus: ':focus-within', hover: ':hover' }
-  for (const name of ['focus', 'hover']) {
-    const found = rules(families[name])
-    assert.deepEqual(found.map(rule => rule.span), [2, 3, 4, 5, 6], `${name} has a rule per span`)
-    for (const { span, reach, paint } of found) {
-      // The owner row and each of the N - 1 rows after it count, and each of them is painted with the merged cell.
-      assert.equal(reach.split(expected[name]).length - 1, span, `${name} reaches ${span} rows for a span of ${span}`)
-      assert.equal(paint.split(' {')[0].replace('[rowspan], [data-row-span]', 'owner').split(', ').length, span + 1, `${name} paints ${span} rows and the merged cell for a span of ${span}`)
-    }
-  }
+test('a merged group paints the rows the table marks, and selected wins over hover and focus', () => {
+  assert.ok(start > 0 && section.length > 0, 'the group rules are in the merged cell section')
+  const rules = Array.from(section.matchAll(/:where\(&\[([\w-]+)\]\) \{\s*&, & > :is\(\[rowspan\], \[data-row-span\]\)\[data-part="cell"\] \{ background: var\((--[\w-]+)\); \}/g), match => [match[1], match[2]])
+  assert.deepEqual(rules, [
+    ['data-opus-span-highlight', '--opus-color-surface-hover'],
+    ['data-span-active', '--opus-color-accent-soft'],
+  ])
+  assert.doesNotMatch(section, /:has\(|:hover|:focus/)
 })
 
-test('a row the connection marks paints its merged group for any span, without a :has() of selection or cursor state', () => {
-  assert.match(families.selected, /&\[data-span-active\]/)
-  assert.match(families.selected, /& > :is\(\[rowspan\], \[data-row-span\]\)\[data-part="cell"\] \{ background: var\(--opus-color-accent-soft\)/)
-  assert.doesNotMatch(css, /:has\([^)]*(?:data-current|aria-selected|data-selected|:checked)/)
-  assert.doesNotMatch(families.focus + families.hover, /selection-control|data-current|aria-selected|data-span-active/)
-  assert.ok(section.indexOf(families.selected) > section.indexOf(families.hover), 'selected comes last so it wins')
-  assert.match(families.hover, /^@media \(hover: hover\)/)
-  assert.doesNotMatch(families.focus + families.selected, /@media/)
+// Rows b, c and d share a merged cell; a, e and f stand alone, and so does the row of the table inside a cell of e.
+function table(t, attribute) {
+  const cell = (id, extra = '') => `<div data-part="cell" ${extra}><button id="${id}"></button></div>`
+  const page = document.createElement('div')
+  document.body.append(page)
+  page.innerHTML = `<button id="outside"></button><div id="root">${['a', 'b', 'c', 'd', 'e', 'f'].map(id =>
+    `<div data-part="row" id="row-${id}">${id === 'b' ? cell('merged', `${attribute}="3"`) : ''}${cell(id)}${id === 'e' ? '<div data-part="row" id="inner"><i id="nested"></i></div>' : ''}</div>`).join('')}</div>`
+  const at = id => page.querySelector(`#${id}`)
+  const dispose = bindTabularMergedHighlight(at('root'))
+  t.after(() => { dispose(); page.remove() })
+  const pointer = (type, id, to = null, pointerType = 'mouse') => {
+    const event = new window.Event(type, { bubbles: true })
+    Object.assign(event, { pointerType, relatedTarget: to === null ? null : at(to) })
+    at(id).dispatchEvent(event)
+  }
+  return { at, dispose, pointer, marked: () => Array.from(page.querySelectorAll('[data-opus-span-highlight]'), row => row.id.slice(4)) }
+}
+
+for (const attribute of ['rowspan', 'data-row-span']) {
+  test(`any row of a group marks the whole group and no other row (${attribute})`, t => {
+    const { pointer, marked } = table(t, attribute)
+    for (const id of ['b', 'merged', 'c', 'd']) {
+      pointer('pointerover', id)
+      assert.deepEqual(marked(), ['b', 'c', 'd'], `the pointer on ${id}`)
+      pointer('pointerout', id, 'a')
+      assert.deepEqual(marked(), [], `the pointer leaves ${id} for a row outside the group`)
+    }
+    for (const id of ['a', 'e', 'f', 'nested']) {
+      pointer('pointerover', id)
+      assert.deepEqual(marked(), [], `${id} is in no group`)
+    }
+  })
+}
+
+test('focus marks a group on its own and a touch never does', t => {
+  const { at, pointer, marked } = table(t, 'rowspan')
+  pointer('pointerover', 'c', null, 'touch')
+  assert.deepEqual(marked(), [])
+  at('d').focus()
+  assert.deepEqual(marked(), ['b', 'c', 'd'])
+  pointer('pointerover', 'c')
+  pointer('pointerout', 'c')
+  assert.deepEqual(marked(), ['b', 'c', 'd'], 'the pointer leaves while the focus stays')
+  at('outside').focus()
+  assert.deepEqual(marked(), [])
+})
+
+test('a group clears when its row leaves the table without an event, and when the table goes', async t => {
+  const { at, dispose, pointer, marked } = table(t, 'rowspan')
+  pointer('pointerover', 'c')
+  assert.deepEqual(marked(), ['b', 'c', 'd'])
+  at('row-c').remove()
+  await new Promise(resolve => setTimeout(resolve, 0))
+  assert.deepEqual(marked(), [])
+  pointer('pointerover', 'b')
+  assert.notDeepEqual(marked(), [])
+  dispose()
+  assert.deepEqual(marked(), [])
 })
 
 test('a merged cell keeps the plain surface at rest and the pointer on it no longer excludes its row', () => {

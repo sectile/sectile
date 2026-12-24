@@ -1,7 +1,7 @@
 import { createDataGridComponents } from '@sectile/vue/data-grid'
 import { createDataTableComponents } from '@sectile/vue/data-table'
 import { createDataTreeGridComponents } from '@sectile/vue/data-tree-grid'
-import { bindTabularOverflowReveal } from './tabular.connection'
+import { bindTabularMergedHighlight, bindTabularOverflowReveal } from './tabular.connection'
 import { defineComponent, getCurrentInstance, h, mergeProps, onBeforeUnmount, onMounted, onUpdated, provide, shallowRef, useId, type Component, type PropType, type VNode } from 'vue'
 import UIButton from '../button/UIButton.vue'
 import { hasCustomControlContent, usesAsChild } from '../shared/control.attributes'
@@ -182,18 +182,20 @@ function styleRoot<Part extends Component>(Root: Part): WithRootPresentation<Par
       const root = shallowRef<Record<string, unknown> | null>(null)
       expose(reach(root))
       let unbindReveal: (() => void) | undefined
+      let unbindHighlight: (() => void) | undefined
       let unregisterRoot: (() => void) | undefined
       onMounted(() => {
         const element = instance?.vnode.el
         warnAboutSpanHeights(element)
         if (element instanceof Element) {
           unbindReveal = bindTabularOverflowReveal(element)
+          unbindHighlight = bindTabularMergedHighlight(element)
           // The filter summary finds the filter buttons of this table, whichever component renders them.
           const controller = root.value?.['controller']
           if (controller !== undefined && controller !== null) unregisterRoot = registerFilterRoot(controller as TabularFilterController, element)
         }
       })
-      onBeforeUnmount(() => { unbindReveal?.(); unregisterRoot?.() })
+      onBeforeUnmount(() => { unbindReveal?.(); unbindHighlight?.(); unregisterRoot?.() })
       onUpdated(() => warnAboutSpanHeights(instance?.vnode.el))
       const announce = (announcement: Parameters<typeof announceLoad>[1]) => announceLoad(messages.value, announcement)
       const announceColumnMove = (announcement: { readonly label: string; readonly position: number; readonly count: number }) => messages.value.columnMoved(announcement)

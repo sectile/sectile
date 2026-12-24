@@ -155,3 +155,99 @@ export function bindTabularOverflowReveal(root: Element): () => void {
     root.removeEventListener('focusout', focusOut as EventListener)
   }
 }
+
+const ROW = '[data-part="row"]'
+const MERGED = ':scope > :is([rowspan], [data-row-span])'
+const HIGHLIGHT = 'data-opus-span-highlight'
+/** The longest merged cell whose group shares hover and focus, which bounds the rows one event reads. */
+const LONGEST_GROUP = 6
+
+/** Adds the rows of every merged group that holds the row: the owner of a cell of N rows and the N - 1 rows after it. */
+function addMergedGroups(row: Element, group: Set<Element>): void {
+  let owner: Element | null = row
+  for (let distance = 0; owner !== null && distance < LONGEST_GROUP; distance += 1, owner = owner.previousElementSibling) {
+    for (const cell of owner.querySelectorAll(MERGED)) {
+      const span = Number(cell.getAttribute('rowspan') ?? cell.getAttribute('data-row-span'))
+      if (span < 2 || span > LONGEST_GROUP || distance >= span) continue
+      let member: Element | null = owner
+      for (let offset = 0; member !== null && offset < span; offset += 1, member = member.nextElementSibling) group.add(member)
+    }
+  }
+}
+
+/**
+ * Marks the rows of a merged group while the pointer or the focus is on one of them, for the stylesheet to paint the
+ * group as one row. A selector that asks an earlier row about the focus of a later one, `:has(+ *:focus-within)`, makes
+ * WebKit check the whole document whenever focus moves, on pages without a table too.
+ *
+ * An event that stays on its row does nothing. Another one reads at most `LONGEST_GROUP` rows and writes the rows whose
+ * mark changes. The one observer lives only while a group is marked: a row that leaves the table with the pointer or
+ * the focus sends no event. Returns the disposer that removes the listeners, the observer and the marks.
+ */
+export function bindTabularMergedHighlight(root: Element): () => void {
+  let hover: Element | null = null
+  let focus: Element | null = null
+  let marked = new Set<Element>()
+  let observer: MutationObserver | undefined
+
+  const unobserve = (): void => {
+    observer?.disconnect()
+    observer = undefined
+  }
+  const apply = (): void => {
+    const next = new Set<Element>()
+    if (hover !== null) addMergedGroups(hover, next)
+    if (focus !== null && focus !== hover) addMergedGroups(focus, next)
+    for (const row of marked) if (!next.has(row)) row.removeAttribute(HIGHLIGHT)
+    for (const row of next) if (!marked.has(row)) row.setAttribute(HIGHLIGHT, '')
+    marked = next
+    if (next.size === 0) unobserve()
+    else if (observer === undefined) {
+      observer = new MutationObserver(() => {
+        if (hover !== null && !root.contains(hover)) hover = null
+        if (focus !== null && !(root.contains(focus) && focus.contains(root.ownerDocument.activeElement))) focus = null
+        apply()
+      })
+      observer.observe(root, { childList: true, subtree: true })
+    }
+  }
+  /** The row of this table, not a row of a table inside one of its cells. */
+  const rowOf = (target: EventTarget | null): Element | null => {
+    let found: Element | null = null
+    let row = target instanceof Element ? target.closest(ROW) : null
+    while (row !== null && root.contains(row)) {
+      found = row
+      row = row.parentElement?.closest(ROW) ?? null
+    }
+    return found
+  }
+  const setHover = (row: Element | null): void => {
+    if (row === hover) return
+    hover = row
+    apply()
+  }
+  const setFocus = (row: Element | null): void => {
+    if (row === focus) return
+    focus = row
+    apply()
+  }
+  const over = (event: PointerEvent): void => { setHover(event.pointerType === 'touch' ? null : rowOf(event.target)) }
+  const out = (event: PointerEvent): void => { if (event.pointerType !== 'touch') setHover(rowOf(event.relatedTarget)) }
+  const focusIn = (event: FocusEvent): void => { setFocus(rowOf(event.target)) }
+  const focusOut = (event: FocusEvent): void => { setFocus(rowOf(event.relatedTarget)) }
+
+  const options = { passive: true } as const
+  root.addEventListener('pointerover', over as EventListener, options)
+  root.addEventListener('pointerout', out as EventListener, options)
+  root.addEventListener('focusin', focusIn as EventListener, options)
+  root.addEventListener('focusout', focusOut as EventListener, options)
+  return () => {
+    root.removeEventListener('pointerover', over as EventListener)
+    root.removeEventListener('pointerout', out as EventListener)
+    root.removeEventListener('focusin', focusIn as EventListener)
+    root.removeEventListener('focusout', focusOut as EventListener)
+    hover = null
+    focus = null
+    apply()
+  }
+}

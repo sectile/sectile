@@ -32,6 +32,17 @@ test('no selector asks :has() about selection, cursor or checked state', async (
   assert.deepEqual(found, [])
 })
 
+// WebKit checks the whole document whenever focus or the pointer moves while a sheet holds such a selector, on pages
+// without a matching element too: 150 to 230 ms on an iPhone, which hides the opening and closing of a sheet.
+test('no selector asks :has() about the focus or hover of a following sibling', async () => {
+  const found = []
+  for await (const url of sources(root)) {
+    const text = await readFile(url, 'utf8')
+    for (const selector of selectors(text)) if (/:has\(\s*[+~][^)]*:(?:focus|hover|active)/.test(selector)) found.push(`${url.pathname.split('/src/')[1]}: ${selector.slice(0, 120)}`)
+  }
+  assert.deepEqual(found, [])
+})
+
 test('no rule combines :has() with the feedback suppression list, which reads the selected state of any element', async () => {
   const found = []
   for await (const url of sources(root)) {

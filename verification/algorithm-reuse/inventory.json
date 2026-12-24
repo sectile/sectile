@@ -5198,7 +5198,7 @@
       "detector": "geometry-measurement",
       "category": "measurement-authority",
       "path": "packages/opus/src/components/tabular/tabular.components.ts",
-      "line": 270,
+      "line": 272,
       "evidence": "getBoundingClientRect(",
       "rule": "opus-audit-migration",
       "classification": "migration-required",
