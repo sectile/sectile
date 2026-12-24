@@ -43,6 +43,7 @@ const filters = ref({ status: 'open' })
       </p>
       <ul class="internal-guide-list">
         <li>Dialog, Popover, Select, CascadeSelect, MenuButton, ContextMenu와 날짜, 시간 필드에서 사용할 수 있습니다. 포인터를 올려 여는 팝오버에는 지정할 수 없습니다.</li>
+        <li>날짜 필드의 달력은 지정하지 않아도 시트로 열리며, 바깥을 누르면 닫힙니다. 손잡이와 닫기 버튼은 보이지 않습니다. 팝오버로 열려면 <code>sheet</code>를 <code>false</code>로 지정합니다.</li>
         <li>열려 있는 동안 화면 너비가 바뀌어도 포커스와 입력한 내용은 유지됩니다.</li>
         <li><code>show-close</code>를 <code>false</code>로 지정하면 시트에도 닫기 버튼이 없습니다. 본문에 다른 닫기 버튼을 넣으세요.</li>
         <li><code>portal</code>을 <code>false</code>로 지정하면 transform이나 잘림 영역이 있는 조상 안에 시트가 갇힐 수 있습니다.</li>

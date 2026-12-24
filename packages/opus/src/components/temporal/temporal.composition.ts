@@ -3,7 +3,7 @@ import { inheritFormComponentMetadata, provideFormBoundary } from '@sectile/vue/
 import { useTemporalReferenceDate } from '@sectile/vue/temporal/temporal-provider'
 import {
   DatePickerCell, DatePickerContent, DatePickerGrid, DatePickerMonthCell,
-  DatePickerClose, DatePickerHandle, DatePickerOverlay, DatePickerPortal,
+  DatePickerClose, DatePickerOverlay, DatePickerPortal,
   DatePickerYearViewTrigger, type DatePickerRootSlotProps,
 } from '@sectile/vue/temporal/date-picker'
 import { MonthPickerCell } from '@sectile/vue/temporal/month-picker'
@@ -82,7 +82,10 @@ export type RangeCalendarTimeModels = CalendarTimeProps & {
 
 export type CalendarPickerOptions = {
   picker?: boolean; portal?: boolean; size?: ControlSize; unmountOnExit?: boolean
-  /** Presents the picker as a sheet at the bottom of a narrow screen. The app provider sets that width. */
+  /**
+   * Presents the picker as a sheet at the bottom of a narrow screen. The app provider sets that width. A calendar does
+   * this unless it is `false`; a time picker does it when it is set.
+   */
   sheet?: boolean
 }
 
@@ -134,8 +137,8 @@ const CalendarTimeControl = /* @__PURE__ */ defineComponent({
   },
 })
 
-/** Every calendar picker family shares these parts. */
-export const calendarSheetParts = /* @__PURE__ */ overlaySheetParts(DatePickerOverlay, DatePickerHandle, DatePickerClose)
+/** Every calendar picker family shares these parts. A calendar fills its sheet, so nothing is drawn above it. */
+export const calendarSheetParts = /* @__PURE__ */ overlaySheetParts(DatePickerOverlay, undefined, DatePickerClose)
 
 export const UIDatePickerCell = /* @__PURE__ */ withCalendarDayLabel(DatePickerCell)
 
@@ -168,7 +171,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
       summaryLayout: String as PropType<'inline' | 'stacked'>,
       portal: { type: Boolean, default: true },
       picker: Boolean,
-      sheet: { type: Boolean, default: undefined },
+      sheet: { type: Boolean, default: true },
       unmountOnExit: Boolean,
       size: controlSizeProp,
       policies: Object as PropType<CalendarPolicies | DateTimePolicies>,

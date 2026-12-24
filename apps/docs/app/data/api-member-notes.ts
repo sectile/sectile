@@ -43,7 +43,7 @@ const sharedNotes: Readonly<Record<string, string>> = {
   open: '팝업이나 패널의 열림 상태를 외부에서 연결합니다.',
   'default-open': '열림 상태를 외부에서 제어하지 않을 때 사용할 초기값입니다.',
   'unmount-on-exit': '본문이 닫히거나 선택에서 벗어나고 전환이 끝나면 DOM에서 제거합니다. 기본값은 `false`입니다.',
-  sheet: '좁은 화면에서 화면 아래쪽의 모달 시트로 표시합니다. 기준 너비는 AppProvider의 `screens`에서 정하며, 열려 있는 동안 화면이 바뀌면 모양도 바뀝니다. 기본값은 `false`입니다.',
+  sheet: '좁은 화면에서 화면 아래쪽의 모달 시트로 표시합니다. 기준 너비는 AppProvider의 `screens`에서 정하며, 열려 있는 동안 화면이 바뀌면 모양도 바뀝니다. 날짜 필드는 기본값이 `true`이고 나머지는 `false`입니다.',
   clearable: '현재 값을 지우는 조작을 제공합니다.',
   'clear-label': '지우기 버튼의 접근성 이름을 지정합니다.',
   'highlighted-value': '키보드 탐색이나 포인터로 강조한 항목의 값을 연결합니다.',

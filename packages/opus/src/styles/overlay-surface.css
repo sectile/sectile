@@ -133,6 +133,17 @@
   &:is([data-side="top"], [data-side="bottom"]):not(.opus-drawer-panel) {
     --opus-edge-move-duration: var(--opus-motion-standard);
     --opus-edge-move-ease: var(--opus-ease-out);
+
+    /* It leaves in full view: fading while it starts fast would hide it before the move is seen. The shadow goes with it. */
+    &[data-state="closed"] {
+      --opus-edge-move-duration: calc(var(--opus-motion-standard) * 280 / 220);
+      --opus-edge-move-ease: cubic-bezier(0.4, 0, 0.6, 1);
+      --opus-drawer-offset: 0 calc(100% + var(--opus-space-xl));
+
+      opacity: 1;
+    }
+
+    &[data-side="top"][data-state="closed"] { --opus-drawer-offset: 0 calc(-100% - var(--opus-space-xl)); }
   }
 
   &[data-side="top"] {
@@ -286,6 +297,16 @@
   > :not([data-part="handle"]) {
     z-index: 1;
     justify-self: end;
+  }
+
+  /* Only for assistive technology, which cannot press outside a sheet that hides the rest of the page. */
+  &[data-opus-sheet-bar="hidden"] {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 

@@ -21,9 +21,9 @@ Object.assign(globalThis, {
     return { matches: true, addEventListener: () => { listeners += 1 }, removeEventListener: () => { listeners -= 1 } }
   },
 })
-const { createSSRApp, h } = await import('vue')
+const { createApp, createSSRApp, h } = await import('vue')
 const { renderToString } = await import('vue/server-renderer')
-const { CascadeSelect, DateField, Dialog, MenuButton, Popover, Select, TimeField } = await import('@sectile/opus')
+const { CascadeSelect, DateField, DateRangeField, DateTimeField, Dialog, MenuButton, Popover, Select, TimeField } = await import('@sectile/opus')
 
 const settle = () => new Promise(resolve => setTimeout(resolve, 60))
 const common = { sheet: true, portal: false, position: false }
@@ -81,4 +81,29 @@ for (const [name, [base, render]] of Object.entries(overlays)) {
       assert.equal(listeners, 0)
     })
   }
+}
+
+for (const [name, component, props, placement] of [
+  ['date field without `sheet` opens as a sheet', DateField, {}, 'edge'],
+  ['date range field without `sheet` opens as a sheet', DateRangeField, {}, 'edge'],
+  ['date-time field without `sheet` opens as a sheet', DateTimeField, {}, 'edge'],
+  ['date field with `sheet` off stays at its field', DateField, { sheet: false }, 'anchored'],
+  ['time field without `sheet` stays at its field', TimeField, {}, 'anchored'],
+]) {
+  test(`on a narrow screen a ${name}`, async () => {
+    const host = document.body.appendChild(document.createElement('main'))
+    const app = createApp({ render: () => h(component, { label: 'When', picker: true, portal: false, position: false, defaultOpen: true, ...props }) })
+    try {
+      app.mount(host)
+      await settle()
+      assert.equal(surface(host)?.getAttribute('data-placement'), placement)
+      assert.equal(host.querySelector('[data-part="handle"]'), null)
+      const close = host.querySelector('[data-part="close"]')
+      assert.equal(close?.closest('[data-opus-sheet-bar="hidden"]') != null, placement === 'edge', 'a calendar sheet keeps an undrawn close button')
+      if (close) assert.equal(close.getAttribute('tabindex'), '-1')
+    } finally {
+      app.unmount()
+      host.remove()
+    }
+  })
 }

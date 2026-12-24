@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "3799eeb3937df983e62d86f0910f262ba4df937482348cbe012ae49294b763c9",
+  "fingerprint": "5d7424a929eec106b7b7ccb0ca385c69dc0c6bcf2d85243b8c74452f035fd0ac",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -787,7 +787,7 @@
     },
     {
       "path": "dist/components/overlay/overlay-sheet-parts.d.ts",
-      "sha256": "cb3c7aabf49b0d620f8415c87c5645769acbac440732ff4241a2677ac2221321"
+      "sha256": "77bc8bd333c72c90006b5b6a8c27836f19c04bdb879ae432c76d3bad96f2906b"
     },
     {
       "path": "dist/components/overlay/overlay-sheet.d.ts",
@@ -1183,7 +1183,7 @@
     },
     {
       "path": "dist/components/temporal/temporal.composition.d.ts",
-      "sha256": "6e4a0699ec68a7faba1bda941dfc62a11180e7e10081d6aec0d9549837a43877"
+      "sha256": "ad25e9d8e129971815d4b3aea4d551269a11165be42455d1a212fd949990e9db"
     },
     {
       "path": "dist/components/temporal/temporal.messages.d.ts",

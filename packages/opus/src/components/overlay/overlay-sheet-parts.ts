@@ -8,6 +8,12 @@ export interface OverlaySheetParts {
   readonly bar?: () => VNode
 }
 
-export function overlaySheetParts(overlay: Component, handle: Component, close: Component): Required<OverlaySheetParts> {
-  return { overlay, bar: () => h('div', { key: 'bar', class: 'opus-sheet-bar' }, [h(handle), h(OverlayPanelClose, { part: close })]) }
+/** Without a handle the bar is not drawn: a press outside closes the sheet, and only assistive technology meets the close control. */
+export function overlaySheetParts(overlay: Component, handle: Component | undefined, close: Component): Required<OverlaySheetParts> {
+  return {
+    overlay,
+    bar: () => handle
+      ? h('div', { key: 'bar', class: 'opus-sheet-bar' }, [h(handle), h(OverlayPanelClose, { part: close })])
+      : h('div', { key: 'bar', class: 'opus-sheet-bar', 'data-opus-sheet-bar': 'hidden' }, [h(OverlayPanelClose, { part: close, tabindex: -1 })]),
+  }
 }

@@ -138,6 +138,8 @@ const placement = page => sheetSurface(page).evaluate(element => element.dataset
 const waitPlacement = (page, name) => page.waitForFunction(expected =>
   [...document.querySelectorAll('[data-scope][data-part="content"][data-state="open"]')].at(-1)?.dataset.placement === expected, name, { timeout: 3000 })
   .catch(async () => { throw new Error(`the placement is ${await placement(page)}, not ${name}`) })
+// A calendar's sheet draws no handle and no close control: a press outside closes it, and the control is there for assistive technology only.
+const calendar = family => family.startsWith('date')
 const base = family => family.startsWith('dialog') ? 'free' : 'anchored'
 
 async function sheetShape(page, url, family) {
@@ -164,7 +166,8 @@ async function sheetShape(page, url, family) {
       arrows: [...element.querySelectorAll('[data-part="arrow"]')].filter(node => node.checkVisibility()).length,
     }
   })
-  assert.deepEqual(shape, { box: [0, 390, HEIGHT], backdrops: 1, handles: 1, closes: ['Close'], closeInList: false, closeOnTop: true, arrows: 0 })
+  const drawn = !calendar(family)
+  assert.deepEqual(shape, { box: [0, 390, HEIGHT], backdrops: 1, handles: drawn ? 1 : 0, closes: ['Close'], closeInList: false, closeOnTop: drawn, arrows: 0 })
 }
 
 async function sheetResize(page, url, family) {
@@ -205,10 +208,13 @@ async function sheetClose(page, url, family) {
     }
     throw new Error('Tab never reaches the close control')
   }
-  for (const key of ['Enter', 'Space']) {
+  // Assistive technology clicks the control where the keyboard has Escape.
+  const ways = calendar(family)
+    ? [() => page.locator('[data-placement="edge"] [data-part="close"]').evaluate(element => element.click()), () => page.keyboard.press('Escape')]
+    : ['Enter', 'Space'].map(key => async () => { await toClose(); await page.keyboard.press(key) })
+  for (const close of ways) {
     await settle(page)
-    await toClose()
-    await page.keyboard.press(key)
+    await close()
     await closed()
     await settle(page)
     await openAgain(page, family)
@@ -217,6 +223,7 @@ async function sheetClose(page, url, family) {
   await page.mouse.click(195, 20)
   await closed()
   await settle(page)
+  if (calendar(family)) return
   await openAgain(page, family)
   await settle(page)
   const handle = await sheetSurface(page).locator('[data-part="handle"]').boundingBox()
@@ -364,7 +371,8 @@ async function sheetInDialog(page, url) {
       return [layer('[data-placement="free"][data-part="content"]'), layer('[data-placement="edge"][data-part="overlay"]'), layer('[data-placement="edge"][data-part="content"]')]
     })
     assert.ok(order[0] < order[1] && order[1] < order[2], `${family} layers: ${order}`)
-    await page.locator('[data-placement="edge"] [data-part="close"]').click()
+    if (calendar(family)) await page.mouse.click(195, 20)
+    else await page.locator('[data-placement="edge"] [data-part="close"]').click()
     await settle(page)
     assert.equal(await page.locator('[data-placement="free"][data-part="content"]').getAttribute('data-state'), 'open', 'the dialog stays open')
   }

@@ -30,9 +30,12 @@
 - Dialog, Drawer and Sheet show a close button unless `showClose` is false; an
   inline one never does, because it cannot be closed. A Popover shows it by
   default only while it is modal or a sheet. A Sheet that a swipe closes shows
-  a handle, unless its content places one.
+  a handle, unless its content places one. A calendar's sheet shows neither: a
+  press outside closes it, and its close button is there for assistive
+  technology only. With `closeOnInteractOutside` off, offer another way to close it.
 - Overlays with `sheet` become a sheet up to the `screens.narrow` width of
-  `UIAppProvider`, `36rem` by default. With `showClose` set to `false`, the sheet
+  `UIAppProvider`, `36rem` by default. A date field's calendar does so unless
+  `sheet` is `false`. With `showClose` set to `false`, the sheet
   has no close button either, so offer another way to close it.
 - Overlay styles select on `data-placement`. A surface paints at
   `--opus-layer-floating` plus twice its `--sectile-layer-order` plus one, and its
@@ -137,8 +140,9 @@ slows the indicators and fades with it.
 
 `--opus-ease-out` is the default easing. `--opus-ease-spring` passes its end by about
 4% and returns, and marks something arriving at its resting place: a drawer, a side
-sheet, a toast and a switch thumb. Leaving uses `--opus-ease-out`, and so does a sheet
-flush with the top or bottom of the screen, which would otherwise show a gap there.
+sheet, a toast and a switch thumb. Leaving uses `--opus-ease-out`, and so does the
+opening of a sheet flush with the top or bottom of the screen, which would otherwise show
+a gap there. Such a sheet leaves without fading and gathers speed, so its move stays in view.
 
 Printing takes the light palette whatever the page shows, lets scroll areas,
 dashboard panels and tables print all their content, and leaves out toasts, tooltips and overlay feedback. A
