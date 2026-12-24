@@ -23,6 +23,9 @@ const { renderToString } = await import('@vue/server-renderer')
 const { NumberField } = await import('../.verification-dist/number-field.js')
 const { QuantityFieldRoot } = await import('../.verification-dist/quantity-field.js')
 const { TextField } = await import('../.verification-dist/text.js')
+const { ComboboxInput, ComboboxRoot } = await import('../.verification-dist/combobox.js')
+const { TagsInputInput, TagsInputRoot } = await import('../.verification-dist/tags-input.js')
+const { TreeSelectInput, TreeSelectRoot } = await import('../.verification-dist/tree-select.js')
 
 const settleClear = async () => { for (let index = 0; index < 6; index++) await nextTick() }
 function collectClearError(errors) { return error => errors.push(error) }
@@ -429,6 +432,33 @@ test('Vue TextField lazy modifier emits only after the native change boundary', 
   host.remove()
 })
 
+const caretFields = {
+  TextField: (text, change) => h(TextField, { modelValue: text, 'onUpdate:modelValue': change }),
+  'multiline TextField': (text, change) => h(TextField, { multiline: true, modelValue: text, 'onUpdate:modelValue': change }),
+  Combobox: (text, change) => h(ComboboxRoot, { label: 'Pick', items: [], position: false, inputValue: text, 'onUpdate:inputValue': change }, () => h(ComboboxInput)),
+  TagsInput: (text, change) => h(TagsInputRoot, { label: 'Tags', inputValue: text, 'onUpdate:inputValue': change }, () => h(TagsInputInput)),
+  TreeSelect: (text, change) => h(TreeSelectRoot, { label: 'Pick', nodes: [{ id: 'a', parentID: null }], textValue: id => id, position: false, query: text, 'onUpdate:query': change }, () => h(TreeSelectInput)),
+}
+for (const [name, render] of Object.entries(caretFields)) test(`${name} keeps the caret beside the typed text when its owner changes it`, async () => {
+  const host = document.createElement('div'); document.body.append(host)
+  const text = ref('ABCD'), app = createApp({ render: () => render(text.value, value => { text.value = value.toUpperCase() }) })
+  const drain = async () => { for (let turn = 0; turn < 5; turn++) await nextTick() }
+  try {
+    app.mount(host); await drain()
+    const input = host.querySelector('input:not([type=hidden]), textarea')
+    input.focus(); input.setSelectionRange(1, 1); input.dispatchEvent(new Event('select', { bubbles: true })); await drain()
+    for (const [value, caret, expected] of [['AxBCD', 2, 'AXBCD'], ['AXyBCD', 3, 'AXYBCD']]) {
+      input.value = value; input.setSelectionRange(caret, caret)
+      input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: value[caret - 1] })); await drain()
+      assert.equal(input.value, expected)
+      assert.deepEqual([input.selectionStart, input.selectionEnd], [caret, caret])
+    }
+    input.blur(); text.value = 'OTHER'; await drain()
+    assert.equal(input.value, 'OTHER')
+    assert.notEqual(document.activeElement, input)
+  } finally { app.unmount(); host.remove() }
+})
+
 for (const ownerChanges of [false, true]) test(`Vue TextField lazy modifier keeps composed text unless its owner changed meanwhile (${ownerChanges})`, async () => {
   const host = document.createElement('div')
   document.body.append(host)
@@ -692,6 +722,19 @@ test('NumberField explicit edits settle accepted values independently of preserv
       app.unmount();assert.equal((await clear()).reason,'unavailable')
     }finally{if(host.firstChild)app.unmount();host.remove()}
   }
+})
+test('NumberField explicit edits settle although the update gives the field new policies', async () => {
+  const model = ref('1'), host = document.createElement('div'); let field
+  document.body.append(host)
+  const app = createApp({ render: () => h(NumberField, {
+    ref: value => { field = value }, policies: { min: '0' }, modelValue: model.value, 'onUpdate:modelValue': value => { model.value = value },
+  }) }); app.mount(host)
+  try {
+    assert.deepEqual(await field.commitValue('5'), { status: 'accepted', value: '5' })
+    assert.deepEqual(await field.stepBy('2'), { status: 'accepted', value: '7' })
+    assert.deepEqual(await field.clear(), { status: 'accepted', value: null })
+    assert.equal(host.querySelector('input').value, '')
+  } finally { app.unmount(); host.remove() }
 })
 test('NumberField explicit commands enforce flags, validation and one pending edit', async () => {
   const props=shallowRef({}), host=document.createElement('div');let field;document.body.append(host)

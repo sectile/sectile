@@ -17,7 +17,9 @@ import {
   type ShallowRef,
   type VNodeChild,
 } from 'vue'
-import { createTextEditingState, isTextCodeUnitBoundary, type TextEditingState } from '@sectile/core/text'
+import type { TextEditingState } from '@sectile/core/text'
+import { replaceConnection } from '@sectile/dom/connection'
+import { remapTextState } from '@sectile/dom/text'
 import { hiddenInputSubmissionCapabilities, useFormControlFlags, useFormSubmissionProps, useNativeInputFormControl } from '../form/control.js'
 import { useControlledStateInvariant } from '../internal/controlled-state.js'
 import { captureNativeTextState } from './native-text-state.js'
@@ -151,7 +153,7 @@ export function createNativeFieldComponent<Value, Policies = Readonly<Record<str
           inputState: captureNativeTextState(element, target.getText()),
         }
       }
-      const connect = (preserved?: PreservedNativeField<Value>, reset = false, replaceControlled = false): void => {
+      const connect = (preserved?: PreservedNativeField<Value>, reset = false, replaceControlled = false): void => replaceConnection(() => {
         const element = input.value
         if (element === undefined) return
         const wanted = requestedPresentation?.value ?? config
@@ -175,7 +177,10 @@ export function createNativeFieldComponent<Value, Policies = Readonly<Record<str
           required: flags.value.required,
           native: projected.value.native,
           onValueChange: (value) => {
+            unanswered = controlled
             emit('update:modelValue', value)
+            // After the event, so that the update the owner starts for it comes first.
+            if (controlled) answerTask.schedule()
           },
           onUpdate: () => {
             const target = connection
@@ -192,9 +197,32 @@ export function createNativeFieldComponent<Value, Policies = Readonly<Record<str
         connection = next.create(fieldOptions)
         if (replaceControlled) acceptedValue = fieldOptions.value
         projectedText.value = connection.getText()
-      }
+      })
       const resetTask = useNextTickTask(() => { if (mounted) connect(undefined, true) })
+      const synchronize = (value: Value | null): boolean => {
+        if (connection === undefined || !connection.syncControlledValues({ value }).ok) return false
+        acceptedValue = value
+        projectedText.value = connection.getText()
+        return true
+      }
+      /** Whether the owner has yet to answer a value this field committed. */
+      let unanswered = false
+      // The update after a commit is the owner's answer: its value replaces the committed text, also the value it kept.
+      const settleAnswer = (): void => {
+        const value = props.modelValue as Value | null | undefined
+        if (!unanswered || !mounted || value === undefined || connection === undefined) return
+        unanswered = false
+        const wanted = requestedPresentation?.value ?? config, preserved = capture()
+        if (wanted !== presentation.value && preserved !== undefined && !inputComposing) {
+          connect({ value, inputState: remapTextState(preserved.inputState, value === null ? '' : wanted.formatValue(value)) }, false, true)
+        } else if (!synchronize(value)) {
+          // The watcher of the model reported a value the field cannot hold; the last one it accepted stays.
+          synchronize(connection.getValue())
+        }
+      }
+      const answerTask = useNextTickTask(settleAnswer)
       const settlePresentation = (): void => {
+        settleAnswer()
         const wanted = requestedPresentation?.value ?? config
         if (!mounted || inputComposing || wanted === presentation.value) return
         const preserved = capture()
@@ -202,15 +230,7 @@ export function createNativeFieldComponent<Value, Policies = Readonly<Record<str
           || preserved.inputState.snapshot.text !== (preserved.value === null ? '' : presentation.value.formatValue(preserved.value))) return
         const candidate = props.modelValue as Value | null | undefined
         if (valueBinding !== undefined && controlled && candidate !== undefined && candidate !== acceptedValue) {
-          const text = candidate === null ? '' : wanted.formatValue(candidate)
-          const { snapshot } = preserved.inputState
-          const offset = (old: number): number => {
-            const mapped = old === snapshot.text.length ? text.length : Math.min(old, text.length)
-            return isTextCodeUnitBoundary(text, mapped) ? mapped : mapped - 1
-          }
-          connect({ value: candidate, inputState: createTextEditingState(text, {
-            anchorCodeUnitOffset: offset(snapshot.selection.anchorCodeUnitOffset), focusCodeUnitOffset: offset(snapshot.selection.focusCodeUnitOffset),
-          }) }, false, true)
+          connect({ value: candidate, inputState: remapTextState(preserved.inputState, candidate === null ? '' : wanted.formatValue(candidate)) }, false, true)
         } else connect(preserved)
       }
       const presentationTask = requestedPresentation === undefined ? undefined : useNextTickTask(settlePresentation)
@@ -232,6 +252,7 @@ export function createNativeFieldComponent<Value, Policies = Readonly<Record<str
           reconnectPending = true
           return
         }
+        settleAnswer()
         connect(capture())
       }
       const setInputComposing = (composing: boolean): void => {
@@ -268,7 +289,7 @@ export function createNativeFieldComponent<Value, Policies = Readonly<Record<str
         })
       })
       onBeforeUnmount(() => {
-        mounted = false; resetTask.cancel(); presentationTask?.cancel()
+        mounted = false; resetTask.cancel(); presentationTask?.cancel(); answerTask.cancel()
         detachValueControl?.(); detachValueControl = undefined
         if (composingState !== undefined) composingState.value = false
         if (reconnectTimer !== null) clearTimeout(reconnectTimer)
@@ -281,12 +302,10 @@ export function createNativeFieldComponent<Value, Policies = Readonly<Record<str
         if (!controlled || value === undefined || connection === undefined) return
         if (valueBinding !== undefined) {
           if ((requestedPresentation?.value ?? config) !== presentation.value) { settlePresentation(); return }
-          if (value === acceptedValue) return
+          if (value === acceptedValue && !unanswered) return
         }
-        const result = connection.syncControlledValues({ value: value as Value | null })
-        if (!result.ok) throw new TypeError('Controlled native field synchronization failed.')
-        acceptedValue = value as Value | null
-        projectedText.value = connection.getText()
+        if (!synchronize(value as Value | null)) throw new TypeError('Controlled native field synchronization failed.')
+        unanswered = false
       })
       watch(
         [() => props.policies, () => flags.value.disabled, () => flags.value.readonly,

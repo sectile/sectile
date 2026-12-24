@@ -107,6 +107,35 @@ test('a form waits until the owner of a range field accepts the entered range', 
   }
 })
 
+test('a controlled range shows the value its owner keeps for a committed endpoint', () => {
+  const day = (month, date) => createDateValue(2026, month, date)
+  const held = createDateRange(day(8, 1), day(12, 31)), limited = createDateRange(day(9, 9), day(12, 31))
+  for (const create of [createDateRangeField, createDateRangePicker]) {
+    const startInput = new FakeInput(), endInput = new FakeInput(), proposals = []
+    let answer = () => {}
+    const field = create({ startInput, endInput, value: held, onValueChange: (value) => { proposals.push(value); answer() } })
+    const texts = () => [startInput.value, endInput.value]
+    const commit = (text) => { replaceInput(startInput, text); startInput.emit('keydown', keyboard('Enter')) }
+    try {
+      commit('2026-10-10')
+      assert.deepEqual(texts(), ['2026-10-10', '2026-12-31'], create.name)
+      assert.equal(field.syncControlledValues({ value: held }).ok, true)
+      assert.deepEqual(texts(), ['2026-08-01', '2026-12-31'], create.name)
+
+      replaceInput(endInput, '2026-11')
+      commit('2026-10-10')
+      assert.equal(field.syncControlledValues({ value: held }).ok, true)
+      assert.equal(endInput.value, '2026-11', `${create.name}: an unfinished endpoint stays`)
+      endInput.emit('keydown', keyboard('Escape'))
+
+      // An owner that answers while it hears of the value.
+      answer = () => { assert.equal(field.syncControlledValues({ value: limited }).ok, true) }
+      commit('2026-10-10')
+      assert.deepEqual(texts(), ['2026-09-09', '2026-12-31'], create.name)
+    } finally { field.destroy() }
+  }
+})
+
 test('a form reads a date range picker draft as Enter does', () => {
   const form = new FakeElement(), startInput = new FakeInput(), endInput = new FakeInput()
   Object.assign(startInput, { form, name: 'start' })
@@ -294,7 +323,7 @@ test('civil scalar fields suspend native observation and retain IME drafts throu
       for (let cycle = 0; cycle < 3; cycle++) {
         const snapshot = field.getSnapshot(), staleKey = [...input.listeners.get('keydown')][0]
         field.suspend(); field.suspend(); assert.equal(listenerCount(), 0); assert.equal(field.getActive(), false)
-        replaceInput(input, 'unobserved'); input.emit('blur'); staleKey.handleEvent({ type: 'keydown', ...keyboard('ArrowUp') })
+        replaceInput(input, 'unobserved'); input.emit('blur'); staleKey({ type: 'keydown', ...keyboard('ArrowUp') })
         assert.equal(field.getSnapshot(), snapshot)
         field.resume(); field.resume(); assert.equal(field.getActive(), true); assert.equal(listenerCount(), 9)
         assert.equal(input.value, field.getText())

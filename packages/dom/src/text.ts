@@ -19,6 +19,7 @@ import { DOMTextElementBinding } from './text/element-binding.js'
 import { setInteractionAttributes } from './interaction/interaction.attributes.js'
 
 export type { TextElement, TextInput } from './text/text.contracts.js'
+export { remapTextState } from './text/controlled-input.js'
 export { observeTextInk, type TextInkMetrics, type TextInkConnection } from './text/metrics.js'
 export {
   composeSchemeURL,

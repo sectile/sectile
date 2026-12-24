@@ -354,7 +354,7 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
       onMounted(() => { mounted = true })
       onBeforeUnmount(() => {
         mounted = false
-        resetTask.cancel()
+        resetTask.cancel(); answerTask.cancel()
         initialState = undefined; initialFieldStates = undefined
         retainedState = undefined; retainedFieldStates = undefined
         focusedInputs.clear(); composingInputs.clear()
@@ -369,6 +369,7 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
           acceptedPresentation.value = requested
         },
         retire: (connection) => {
+          settleAnswer(connection)
           retainedState = connection.getSnapshot().state
           retainedFieldStates = connection.getFieldStates?.() ?? retainedFieldStates
         },
@@ -513,9 +514,12 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
           ...(controlled.highlighted ? { highlightedValue: runtimeProps.highlightedValue } : { defaultHighlightedValue: localHighlight.value }),
           onValueChange: (value: PickerValue) => {
             localValue.value = value
-            // Typed text stays as a draft until the owner answers; a picked cell shows only what the owner accepted.
+            // A typed value shows until the owner answers; a picked cell shows only what the owner accepted.
             if (controlled.value && granularity === 'day' && !pickingFromGrid()) pendingValue.value = value
+            unanswered = controlled.value
             emit('update:modelValue', value as PickerValueFor<Kind>)
+            // After the event, so that the update the owner starts for it comes first.
+            if (controlled.value) answerTask.schedule()
           },
           onHighlightedValueChange: (value: DateValue) => {
             if (steppedHighlight !== null) { steppedHighlight = value; return }
@@ -540,15 +544,34 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
         retainedFieldStates = undefined
         return connection
       }
+      const controlledValues = (value: PickerValue | undefined, open: boolean | undefined): Record<string, unknown> => ({
+        ...(controlled.value ? { value } : {}), ...(controlled.open ? { open } : {}),
+        ...(controlled.highlighted ? { highlightedValue: runtimeProps.highlightedValue } : {}),
+      })
+      /** The open state to pass on: the overlay root passes a controlled one to an attached popup itself. */
+      const currentOpen = (connection: PickerCapabilityConnection): boolean | undefined =>
+        surface.attached() ? extractState(kind, connection.getSnapshot().state).open : runtimeProps.open
       const synchronize = (connection: PickerCapabilityConnection, value: PickerValue | undefined, open: boolean | undefined): ReturnType<PickerCapabilityConnection['syncControlledValues']> => {
-        const result = connection.syncControlledValues({
-          ...(controlled.value ? { value } : {}), ...(controlled.open ? { open } : {}),
-          ...(controlled.highlighted ? { highlightedValue: runtimeProps.highlightedValue } : {}),
-        })
+        const result = connection.syncControlledValues(controlledValues(value, open))
         // A rejected time keeps its own error.
         if (dateTimeFormat) unwrap(result)
         return result
       }
+      /** Whether the owner has yet to answer a value this picker committed. */
+      let unanswered = false
+      // The update after a commit is the owner's answer: its value replaces the typed text, also the value it kept. A
+      // connection that is due to be replaced settles too, since the next one takes over its text. A value it cannot hold
+      // is left to the next one or was reported by the watcher of the model, so the last accepted one stays here.
+      const settleAnswer = (connection = surface.connection()): void => {
+        if (!unanswered || !mounted) return
+        unanswered = false
+        pendingValue.value = noPendingPickerValue
+        if (connection === undefined) return
+        const open = currentOpen(connection)
+        if (connection.syncControlledValues(controlledValues(runtimeProps.modelValue, open)).ok) return
+        connection.syncControlledValues(controlledValues(extractState(kind, connection.getSnapshot().state).value, open))
+      }
+      const answerTask = useNextTickTask(() => settleAnswer())
       const focusedInputs = new Set<PickerInputPart>()
       const composingInputs = shallowReactive(new Set<PickerInputPart>())
       const publishEditing = (): void => { surface.setEditing(focusedInputs.size > 0 || composingInputs.size > 0) }
@@ -724,7 +747,7 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
         ) localHighlight.value = value
         surface.rebuild()
       })
-      watch([() => runtimeProps.modelValue, () => runtimeProps.open, () => runtimeProps.highlightedValue], ([model, open], [previousModel]) => {
+      watch([() => runtimeProps.modelValue, () => runtimeProps.open, () => runtimeProps.highlightedValue], ([model], [previousModel]) => {
         if (model !== previousModel) pendingValue.value = noPendingPickerValue
         const connection = surface.connection()
         if (connection === undefined || surface.stale()) {
@@ -734,10 +757,10 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
           acceptedModel.value = model
           return
         }
-        // The overlay root passes an open state on to an attached popup itself.
-        const { state } = connection.getSnapshot()
-        const result = synchronize(connection, model, surface.attached() ? extractState(kind, state).open : open)
+        const result = synchronize(connection, model, currentOpen(connection))
         if (!result.ok) throw new TypeError(result.error.message)
+        unanswered = false
+        pendingValue.value = noPendingPickerValue
         if (acceptedModel !== undefined) acceptedModel.value = model
       })
       return (): VNodeChild => {

@@ -434,6 +434,20 @@
       ]
     },
     {
+      "subpath": "./connection",
+      "classification": "named-subpath",
+      "platform": "browser",
+      "runtimeExports": [
+        "replaceConnection"
+      ],
+      "typeBearing": true,
+      "optionalPeer": null,
+      "rootEquivalentExport": null,
+      "fixtureModes": [
+        "side-effect"
+      ]
+    },
+    {
       "subpath": "./context-menu",
       "classification": "named-subpath",
       "platform": "browser",
@@ -1705,6 +1719,7 @@
         "createTextController",
         "createTextState",
         "observeTextInk",
+        "remapTextState",
         "stripScheme",
         "toTextEvent",
         "tryCreateText",

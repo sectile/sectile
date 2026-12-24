@@ -184,7 +184,7 @@ class DOMDatePicker implements Omit<DatePickerConnection, keyof ReturnType<Picke
   public getMonth(): readonly (readonly DateValue[])[] { return createCalendarMonth(this.getSnapshot().state.view, this.options.policies?.weekStartsOn) }
   public getWeek(): readonly DateValue[] { return createCalendarWeek(this.getSnapshot().state.highlighted, this.options.policies?.weekStartsOn) }
   public getYear(): readonly (readonly CalendarMonthValue[])[] { return createCalendarYear(this.getSnapshot().state.view.year) }
-  public syncControlledValues(values: DatePickerControlledValues): DOMTemporalResult<RevisionSnapshot<DatePickerState>> { if (this.controls.value !== (values.value !== undefined) || this.controls.highlighted !== (values.highlightedValue !== undefined) || this.controls.open !== (values.open !== undefined)) return { ok: false, error: { class: 'construction', code: 'controlled-shape-mismatch', message: 'Controlled date picker values must preserve their construction-time shape.' } }; const state = this.getSnapshot().state; const highlighted = this.controls.highlighted ? values.highlightedValue as DateValue : state.highlighted; const result = this.runtime.replace(this.#openState.admit(this.stateFactory({ value: this.controls.value ? values.value as DateValue | null : state.value, highlighted, view: { year: highlighted.year, month: highlighted.month }, viewMode: state.viewMode, open: this.controls.open ? values.open as boolean : state.open }), readOpen)); if (result.ok) { this.refresh(); this.options.onUpdate?.() } return result }
+  public syncControlledValues(values: DatePickerControlledValues): DOMTemporalResult<RevisionSnapshot<DatePickerState>> { if (this.controls.value !== (values.value !== undefined) || this.controls.highlighted !== (values.highlightedValue !== undefined) || this.controls.open !== (values.open !== undefined)) return { ok: false, error: { class: 'construction', code: 'controlled-shape-mismatch', message: 'Controlled date picker values must preserve their construction-time shape.' } }; const state = this.getSnapshot().state; const highlighted = this.controls.highlighted ? values.highlightedValue as DateValue : state.highlighted; const result = this.runtime.replace(this.#openState.admit(this.stateFactory({ value: this.controls.value ? values.value as DateValue | null : state.value, highlighted, view: { year: highlighted.year, month: highlighted.month }, viewMode: state.viewMode, open: this.controls.open ? values.open as boolean : state.open }), readOpen)); if (result.ok) { this.#project(this.controls.value); this.options.onUpdate?.() } return result }
   public setCellAttributes(element: HTMLElement, value: DateValue): void {
     const state = this.getSnapshot().state
     const project = (this.options as InternalDatePickerOptions).projectCell
@@ -204,7 +204,9 @@ class DOMDatePicker implements Omit<DatePickerConnection, keyof ReturnType<Picke
       project: () => { this.refresh(); this.options.onUpdate?.() },
     })
   }
-  public refresh(): void {
+  public refresh(): void { this.#project(false) }
+  /** `answered`: the owner has said which value it holds, so the input settles even on the value it had. */
+  #project(answered: boolean): void {
     if (this.#disconnected) return
     const state = this.getSnapshot().state
     const grid = this.#popup.elements?.grid
@@ -214,7 +216,7 @@ class DOMDatePicker implements Omit<DatePickerConnection, keyof ReturnType<Picke
       const isAvailable = (this.options as InternalDatePickerOptions).isPeriodAvailable ?? isCalendarValueAvailable
       setDatePickerGridFocusEntry(grid, isAvailable(state.highlighted, this.options.policies), this.options.disabled)
     }
-    if (this.#field !== null && compareNullable(this.#field.getValue(), state.value) !== 0) {
+    if (this.#field !== null && (answered || compareNullable(this.#field.getValue(), state.value) !== 0)) {
       this.#syncingField = true
       try { this.#field.syncControlledValues({ value: state.value }) }
       finally { this.#syncingField = false }

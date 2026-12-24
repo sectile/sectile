@@ -101,6 +101,8 @@ class DOMDateRangePicker implements Omit<DateRangePickerConnection, keyof Return
   readonly #fields: Partial<Record<Endpoint, FacadeConnection<DateFieldConnection>>> = {}
   #draft: Record<Endpoint, DateValue | null>
   #fieldBasis: DateRange | null
+  /** Whether the typed ends make a range the owner has yet to answer. A lone end is none and waits for the other. */
+  #proposed = false
   readonly #startSubmission = bindTemporalSubmit(() => this.#prepareNativeSubmission())
   readonly #endSubmission = bindTemporalSubmit(() => this.#prepareNativeSubmission())
   #disconnected = false
@@ -172,9 +174,15 @@ class DOMDateRangePicker implements Omit<DateRangePickerConnection, keyof Return
     }
     if ((candidate.start === null) !== (candidate.end === null)) return false
     const value = candidate.start === null || candidate.end === null ? null : { start: candidate.start, end: candidate.end }
-    const key = rangeKey(value)
-    if (key !== rangeKey(this.getSnapshot().state.value) &&
-      (!this.handleEvent({ type: 'commit-range', value }) || key !== rangeKey(this.getSnapshot().state.value))) return false
+    const outcome = this.#propose(value)
+    if (outcome === 'pending') {
+      this.#draft = candidate
+      for (const endpoint of ['start', 'end'] as const) {
+        if (normalized.includes(endpoint)) this.#fields[endpoint]?.replaceDraft(candidate[endpoint])
+        else this.#fields[endpoint]?.syncControlledValues({ value: candidate[endpoint] })
+      }
+    }
+    if (outcome !== 'accepted') return false
     for (const endpoint of normalized) this.#fields[endpoint]?.replaceDraft(candidate[endpoint])
     if (value === null) {
       this.#draft = candidate
@@ -194,12 +202,23 @@ class DOMDateRangePicker implements Omit<DateRangePickerConnection, keyof Return
   #normalize(value: DateValue): DateValue {
     return (this.options as InternalDateRangePickerOptions).normalizeValue?.(value, this.options.policies) ?? value
   }
+  /** Commits a typed range. An owner answers at once, with this range or another one, or leaves it pending. */
+  #propose(value: DateRange | null): 'accepted' | 'pending' | 'rejected' | 'replaced' {
+    const key = rangeKey(value), accepted = (): boolean => key === rangeKey(this.getSnapshot().state.value)
+    if (accepted()) return 'accepted'
+    this.#proposed = true
+    const committed = this.handleEvent({ type: 'commit-range', value }), pending = this.#proposed
+    if (!committed || accepted()) this.#proposed = false
+    return !committed ? 'rejected' : accepted() ? 'accepted' : pending ? 'pending' : 'replaced'
+  }
   #commitEndpoint(endpoint: Endpoint, typed: DateValue | null): boolean {
     const value = typed === null ? null : this.#normalize(typed)
     const draft = { ...this.#draft, [endpoint]: value }
     if (draft.start !== null && draft.end !== null || draft.start === null && draft.end === null) {
-      const range = draft.start !== null && draft.end !== null ? { start: draft.start, end: draft.end } : null
-      if (rangeKey(range) !== rangeKey(this.getSnapshot().state.value) && !this.handleEvent({ type: 'commit-range', value: range })) return false
+      const outcome = this.#propose(draft.start !== null && draft.end !== null ? { start: draft.start, end: draft.end } : null)
+      if (outcome === 'rejected') return false
+      // The inputs already show the other range the owner answered with.
+      if (outcome === 'replaced') return true
     }
     this.#draft = draft
     if (value !== null && typed !== null && compareDateValues(value, typed) !== 0) this.#fields[endpoint]?.replaceDraft(value)
@@ -207,7 +226,7 @@ class DOMDateRangePicker implements Omit<DateRangePickerConnection, keyof Return
     return true
   }
   public getSnapshot(): RevisionSnapshot<DateRangePickerState> { return this.runtime.getSnapshot() } public getMonth(): readonly (readonly DateValue[])[] { const state = this.getSnapshot().state.calendar; return createCalendarMonth(state.view, this.options.policies?.weekStartsOn) } public getWeek(): readonly DateValue[] { const state = this.getSnapshot().state.calendar; return createCalendarWeek(state.highlighted, this.options.policies?.weekStartsOn) } public getYear(): readonly (readonly CalendarMonthValue[])[] { return createCalendarYear(this.getSnapshot().state.calendar.view.year) }
-  public syncControlledValues(values: DateRangePickerControlledValues): DOMTemporalResult<RevisionSnapshot<DateRangePickerState>> { if (this.controls.value !== (values.value !== undefined) || this.controls.highlighted !== (values.highlightedValue !== undefined) || this.controls.open !== (values.open !== undefined)) return { ok: false, error: { class: 'construction', code: 'controlled-shape-mismatch', message: 'Controlled date range picker values must preserve their construction-time shape.' } }; const state = this.getSnapshot().state; const highlighted = this.controls.highlighted ? values.highlightedValue as DateValue : state.calendar.highlighted; const result = this.runtime.replace(this.#openState.admit(this.stateFactory({ value: this.controls.value ? values.value as DateRange | null : state.value, anchor: state.anchor, calendar: { highlighted, view: { year: highlighted.year, month: highlighted.month }, viewMode: state.calendar.viewMode, open: this.controls.open ? values.open as boolean : state.calendar.open } }), readOpen)); if (result.ok) { this.refresh(); this.options.onUpdate?.() } return result }
+  public syncControlledValues(values: DateRangePickerControlledValues): DOMTemporalResult<RevisionSnapshot<DateRangePickerState>> { if (this.controls.value !== (values.value !== undefined) || this.controls.highlighted !== (values.highlightedValue !== undefined) || this.controls.open !== (values.open !== undefined)) return { ok: false, error: { class: 'construction', code: 'controlled-shape-mismatch', message: 'Controlled date range picker values must preserve their construction-time shape.' } }; const state = this.getSnapshot().state; const highlighted = this.controls.highlighted ? values.highlightedValue as DateValue : state.calendar.highlighted; const result = this.runtime.replace(this.#openState.admit(this.stateFactory({ value: this.controls.value ? values.value as DateRange | null : state.value, anchor: state.anchor, calendar: { highlighted, view: { year: highlighted.year, month: highlighted.month }, viewMode: state.calendar.viewMode, open: this.controls.open ? values.open as boolean : state.calendar.open } }), readOpen)); if (result.ok) { this.#project(this.#proposed); this.options.onUpdate?.() } return result }
   public setCellAttributes(element: HTMLElement, value: DateValue): void {
     const state = this.getSnapshot().state
     const project = (this.options as InternalDateRangePickerOptions).projectCell
@@ -227,15 +246,17 @@ class DOMDateRangePicker implements Omit<DateRangePickerConnection, keyof Return
       project: () => { this.refresh(); this.options.onUpdate?.() },
     })
   }
-  public refresh(): void {
+  public refresh(): void { this.#project(false) }
+  /** `answered`: the owner has said which range it holds, so typed ends settle even on the range it had. */
+  #project(answered: boolean): void {
     if (this.#disconnected) return
     const state = this.getSnapshot().state
     const internal = this.options as InternalDateRangePickerOptions
     this.#keyEvent ??= internal.createKeyEvent?.(state.calendar.highlighted.year) ?? toPickerGridEvent
     const grid = this.#popup.elements?.grid
     if (grid !== undefined) setDatePickerGridFocusEntry(grid, (internal.isPeriodAvailable ?? isCalendarValueAvailable)(state.calendar.highlighted, this.options.policies), this.options.disabled)
-    if (rangeKey(this.#fieldBasis) !== rangeKey(state.value)) {
-      this.#fieldBasis = state.value
+    if (answered || rangeKey(this.#fieldBasis) !== rangeKey(state.value)) {
+      this.#fieldBasis = state.value; this.#proposed = false
       this.#draft = { start: state.value?.start ?? null, end: state.value?.end ?? null }
       this.#fields.start?.syncControlledValues({ value: this.#draft.start })
       this.#fields.end?.syncControlledValues({ value: this.#draft.end })

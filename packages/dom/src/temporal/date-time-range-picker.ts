@@ -399,7 +399,7 @@ class DOMDateTimeRangePicker implements Omit<DateTimeRangePickerConnection, keyo
     })
     const result = this.runtime.replace(this.#openState.admit(admitRangePickerTimes(this.options, next, value => value), readOpen))
     if (result.ok) {
-      this.refresh()
+      this.#project(this.controls.value)
       this.options.onUpdate?.()
     }
     return result
@@ -424,7 +424,10 @@ class DOMDateTimeRangePicker implements Omit<DateTimeRangePickerConnection, keyo
     })
   }
 
-  public refresh(): void {
+  public refresh(): void { this.#project(false) }
+
+  /** `answered`: the owner has said which value it holds, so the inputs settle even on the value it had. */
+  #project(answered: boolean): void {
     if (this.#disconnected) return
     const state = this.getSnapshot().state
     const grid = this.#popup.elements?.grid
@@ -442,10 +445,10 @@ class DOMDateTimeRangePicker implements Omit<DateTimeRangePickerConnection, keyo
     }
     this.#syncingFields = true
     try {
-      syncDateField(this.#startDateField, state.value?.start.date ?? null)
-      syncDateField(this.#endDateField, state.value?.end.date ?? null)
-      syncTimeField(this.#startTimeField, state.startTime)
-      syncTimeField(this.#endTimeField, state.endTime)
+      syncDateField(this.#startDateField, state.value?.start.date ?? null, answered)
+      syncDateField(this.#endDateField, state.value?.end.date ?? null, answered)
+      syncTimeField(this.#startTimeField, state.startTime, answered)
+      syncTimeField(this.#endTimeField, state.endTime, answered)
       const choice = this.#choice
       if (choice !== null && compareTimeValues(choice.value, choice.endpoint === 'start' ? state.startTime : state.endTime) === 0) {
         this.#choice = null
@@ -474,11 +477,12 @@ function isSelected(state: DateTimeRangePickerState, value: DateValue): boolean 
     && compareDateValues(value, state.value.end.date) <= 0
 }
 
-function syncTimeField(field: FacadeConnection<TimeFieldConnection> | null, value: TimeValue): void {
+function syncTimeField(field: FacadeConnection<TimeFieldConnection> | null, value: TimeValue, answered: boolean): void {
   if (field === null) return
   const current = field.getValue()
   if (
-    current === null
+    answered
+    || current === null
     || current.hour !== value.hour
     || current.minute !== value.minute
     || current.second !== value.second
@@ -488,10 +492,10 @@ function syncTimeField(field: FacadeConnection<TimeFieldConnection> | null, valu
   }
 }
 
-function syncDateField(field: FacadeConnection<DateFieldConnection> | null, value: DateValue | null): void {
+function syncDateField(field: FacadeConnection<DateFieldConnection> | null, value: DateValue | null, answered: boolean): void {
   if (field === null) return
   const current = field.getValue()
-  if (current === null ? value !== null : value === null || compareDateValues(current, value) !== 0) {
+  if (answered || (current === null ? value !== null : value === null || compareDateValues(current, value) !== 0)) {
     field.syncControlledValues({ value })
   }
 }

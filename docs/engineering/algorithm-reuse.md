@@ -2,7 +2,7 @@
 
 > Generated from `verification/algorithm-reuse/manifest.json` and all 10 package source trees.
 
-Findings: 760; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
+Findings: 763; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 
 ## Classifications
 
@@ -11,7 +11,7 @@ Findings: 760; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | bounded-small | 68 |
 | migration-required | 181 |
 | result-proportional | 223 |
-| reuse | 288 |
+| reuse | 291 |
 
 ## Categories
 
@@ -21,7 +21,7 @@ Findings: 760; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | discarded-canonical-index | 89 |
 | measurement-authority | 82 |
 | private-algorithm-bypass | 13 |
-| raw-full-domain-scan | 479 |
+| raw-full-domain-scan | 482 |
 | repeated-immutable-view | 13 |
 | whole-domain-validation | 40 |
 
@@ -167,8 +167,8 @@ Findings: 760; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/utils/element-geometry.ts:33` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/utils/element-resize.ts:24` | raw-identity-lookup |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/accordion.ts:191` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/carousel.ts:196` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/cascade-list.ts:232` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/carousel.ts:197` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/cascade-list.ts:233` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/checkbox.ts:151` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/color-picker.ts:225` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/combobox.ts:297` | controller-rebuild |
@@ -176,37 +176,37 @@ Findings: 760; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/disclosure.ts:122` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/editable.ts:211` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/editable.ts:218` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/feed.ts:77` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/feed.ts:78` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/grid.ts:200` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/input/native-field.ts:291` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/input/native-range-field.ts:251` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/feed.ts:79` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/grid.ts:201` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/input/native-field.ts:310` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/input/native-range-field.ts:271` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/listbox.ts:352` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/multi-thumb-slider.ts:228` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/multi-thumb-slider.ts:286` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/overlay/overlay-root.ts:473` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/overlay/overlay-root.ts:560` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/pagination.ts:141` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/pin-input.ts:192` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/quantity-field.ts:132` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/quantity-field.ts:165` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/multi-thumb-slider.ts:229` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/multi-thumb-slider.ts:287` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/overlay/overlay-root.ts:482` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/overlay/overlay-root.ts:575` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/pagination.ts:142` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/pin-input.ts:203` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/quantity-field.ts:169` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/quantity-field.ts:202` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/radio-group.ts:159` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/reorder.ts:330` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/reorder.ts:603` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/slider.ts:275` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/spin-button.ts:220` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/reorder.ts:331` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/reorder.ts:610` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/slider.ts:276` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/spin-button.ts:229` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/switch.ts:133` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/tabs.ts:164` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/tabular/source.ts:62` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/tags-input.ts:214` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/temporal/picker.ts:715` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/temporal/picker.ts:719` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/tags-input.ts:224` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/temporal/picker.ts:738` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/temporal/picker.ts:742` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/text.ts:339` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/toast.ts:220` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/toggle-button.ts:83` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/toggle-group.ts:98` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/toolbar.ts:89` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/tree-grid.ts:275` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/toolbar.ts:90` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/tree-grid.ts:276` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/tree-select.ts:246` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/tree-view.ts:184` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/tree-view.ts:185` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/virtual/virtual-core.runtime.ts:330` | controller-rebuild |

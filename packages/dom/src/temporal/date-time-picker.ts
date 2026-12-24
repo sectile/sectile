@@ -384,7 +384,7 @@ class DOMDateTimePicker implements Omit<DateTimePickerConnection, keyof ReturnTy
     })
     const result = this.runtime.replace(this.#openState.admit(admitSinglePickerTime(this.options, next, value => value.time), readOpen))
     if (result.ok) {
-      this.refresh()
+      this.#project(this.controls.value)
       this.options.onUpdate?.()
     }
     return result
@@ -409,21 +409,24 @@ class DOMDateTimePicker implements Omit<DateTimePickerConnection, keyof ReturnTy
     })
   }
 
-  public refresh(): void {
+  public refresh(): void { this.#project(false) }
+
+  /** `answered`: the owner has said which value it holds, so the inputs settle even on the value it had. */
+  #project(answered: boolean): void {
     if (this.#disconnected) return
     const state = this.getSnapshot().state
     const grid = this.#popup.elements?.grid
     if (grid !== undefined) setDatePickerGridFocusEntry(grid, isCalendarValueAvailable(state.calendar.highlighted, this.#calendarPolicies), this.options.disabled)
     this.#syncingFields = true
     try {
-      if (this.#dateTimeField !== null && compareNullable(this.#dateTimeField.getValue(), state.value) !== 0) {
+      if (this.#dateTimeField !== null && (answered || compareNullable(this.#dateTimeField.getValue(), state.value) !== 0)) {
         this.#dateTimeField.syncControlledValues({ value: state.value })
       }
-      if (this.#dateField !== null && compareDateNullable(this.#dateField.getValue(), state.value?.date ?? null) !== 0) {
+      if (this.#dateField !== null && (answered || compareDateNullable(this.#dateField.getValue(), state.value?.date ?? null) !== 0)) {
         const value = state.value?.date ?? null
         this.#dateField.syncControlledValues({ value })
       }
-      if (this.#timeField !== null && compareTime(this.#timeField.getValue(), state.time) !== 0) {
+      if (this.#timeField !== null && (answered || compareTime(this.#timeField.getValue(), state.time) !== 0)) {
         this.#timeField.syncControlledValues({ value: state.time })
       }
       const choice = this.#choice

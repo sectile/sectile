@@ -2,9 +2,10 @@ import type { RevisionSnapshot } from '@sectile/core/revision'
 import { permitsInteraction } from '@sectile/core/interaction'
 import type { TextEditingState, TextEvent } from '@sectile/core/text'
 import { setFieldValidity, setInteractionAttributes } from '../../interaction/interaction.attributes.js'
+import { ConnectionListeners } from '../../internal/connection-listeners.js'
 import { TemporalFieldBinding } from './field-binding.js'
 import { cancelDraftOnEscape, settleDraftOnBlur } from '../../text/draft-settlement.js'
-import { nativeFieldSelectionEvent, synchronizeControlledFieldInput, synchronizeFieldInputSelection } from '../../text/controlled-input.js'
+import { FieldTextSettlement, nativeFieldSelectionEvent } from '../../text/controlled-input.js'
 import { toTextEvent, type TextInput } from '../../text.js'
 import { createDOMTemporalController, type DOMTemporalController, type DOMTemporalResult } from './temporal.result.js'
 import { optionalInputState, rangeFormats } from './range-field-options.js'
@@ -132,17 +133,20 @@ class DOMRangeField<Value, Range extends RangeValue<Value>, State extends RangeS
   readonly #runtime: DOMTemporalController<State, RangeEvent<Value>, RangeCommand<Range>>
   readonly #controlled: ControlledShape
   readonly #editable: boolean
+  readonly #settlements: Readonly<Record<Endpoint, FieldTextSettlement>>
   readonly #bindings: Partial<Record<Endpoint, TemporalFieldBinding>> = {}
   readonly #keydown: Record<Endpoint, (event: Event) => void>
   readonly #blur: Record<Endpoint, () => void>
   readonly #focus: Record<Endpoint, () => void>
   readonly #startSubmission = bindTemporalSubmit(() => this.prepareSubmission())
   readonly #endSubmission = bindTemporalSubmit(() => this.prepareSubmission())
+  readonly #listeners = new ConnectionListeners()
   #active = true
 
   constructor(adapter: RangeFieldAdapter<Value, Range, State, Format, Policies>, options: FieldOptions<Range, State, Format, Policies>,
     runtime: DOMTemporalController<State, RangeEvent<Value>, RangeCommand<Range>>, controlled: ControlledShape) {
     this.#adapter = adapter; this.#options = options; this.#runtime = runtime; this.#controlled = controlled
+    this.#settlements = { start: new FieldTextSettlement(options.startInput), end: new FieldTextSettlement(options.endInput) }
     this.#editable = permitsInteraction({ disabled: options.disabled ?? false, readOnly: options.readOnly ?? false }, 'mutate')
     this.#keydown = { start: event => this.#key('start', event), end: event => this.#key('end', event) }
     this.#blur = { start: () => this.#commitOrCancel('start'), end: () => this.#commitOrCancel('end') }
@@ -159,7 +163,7 @@ class DOMRangeField<Value, Range extends RangeValue<Value>, State extends RangeS
             at: (text, offset, key) => adapter.segment(text, offset, this.getSnapshot().state[endpoint].format, key),
           }, ...(adapter.pasted === undefined ? {} : { paste: (text: string) => this.#paste(endpoint, text) }) } : {}),
         })
-        input.addEventListener('focus', this.#focus[endpoint])
+        this.#listeners.add(input, 'focus', this.#focus[endpoint])
       }
       this.refresh()
     } catch (error) { this.disconnect(); throw error }
@@ -184,14 +188,10 @@ class DOMRangeField<Value, Range extends RangeValue<Value>, State extends RangeS
     })
     if (!admitted.ok) return admitted
     const startValue = admitted.value.start.value, endValue = admitted.value.end.value
-    const startInputState = this.#controlled.start ? values.startInputState : synchronizeControlledFieldInput(
-      synchronizeFieldInputSelection(current.start.inputState, this.#options.startInput),
-      current.start.value === null ? '' : this.#adapter.format(current.start.value, current.start.format),
-      startValue === null ? '' : this.#adapter.format(startValue, formats.startFormat))
-    const endInputState = this.#controlled.end ? values.endInputState : synchronizeControlledFieldInput(
-      synchronizeFieldInputSelection(current.end.inputState, this.#options.endInput),
-      current.end.value === null ? '' : this.#adapter.format(current.end.value, current.end.format),
-      endValue === null ? '' : this.#adapter.format(endValue, formats.endFormat))
+    const startInputState = this.#controlled.start ? values.startInputState : this.#settlements.start.settle(
+      current.start.inputState, this.#display(current.start.value, current.start.format), this.#display(startValue, formats.startFormat))
+    const endInputState = this.#controlled.end ? values.endInputState : this.#settlements.end.settle(
+      current.end.inputState, this.#display(current.end.value, current.end.format), this.#display(endValue, formats.endFormat))
     const result = this.#runtime.replace(this.#adapter.initial({
       startValue, endValue, ...optionalInputState('startInputState', startInputState), ...optionalInputState('endInputState', endInputState),
       active: current.active, ...formats,
@@ -207,7 +207,14 @@ class DOMRangeField<Value, Range extends RangeValue<Value>, State extends RangeS
     else if (event === 'cancel' && result.ok) for (const endpoint of ['start', 'end'] as const) setFieldValidity(this.#input(endpoint), result)
     if (result.ok) {
       for (const command of result.commands) {
-        if (command.type === 'range-committed') this.#options.onValueChange?.(command.value)
+        if (command.type === 'range-committed') {
+          for (const endpoint of ['start', 'end'] as const) {
+            const { inputState, format } = this.getSnapshot().state[endpoint], { text } = inputState.snapshot
+            // An endpoint that still holds a draft of its own is not part of the proposal.
+            this.#settlements[endpoint].propose(text === this.#display(command.value?.[endpoint] ?? null, format) ? text : null)
+          }
+          this.#options.onValueChange?.(command.value)
+        }
         if (command.type === 'focus-endpoint') this.#input(command.endpoint).focus()
       }
       this.refresh(); this.#options.onUpdate?.()
@@ -250,11 +257,8 @@ class DOMRangeField<Value, Range extends RangeValue<Value>, State extends RangeS
     if (!this.#active) return
     this.#active = false
     this.#startSubmission(); this.#endSubmission()
-    for (const endpoint of ['start', 'end'] as const) {
-      const input = this.#input(endpoint)
-      this.#bindings[endpoint]?.disconnect()
-      input.removeEventListener('focus', this.#focus[endpoint])
-    }
+    for (const endpoint of ['start', 'end'] as const) this.#bindings[endpoint]?.disconnect()
+    this.#listeners.remove()
   }
   #input(endpoint: Endpoint): HTMLInputElement { return endpoint === 'start' ? this.#options.startInput : this.#options.endInput }
   #text(endpoint: Endpoint, input: TextInput): boolean {
@@ -288,6 +292,7 @@ class DOMRangeField<Value, Range extends RangeValue<Value>, State extends RangeS
   }
   #hasDraft(endpoint: Endpoint): boolean {
     const { value, format } = this.getSnapshot().state[endpoint]
-    return this.#bindings[endpoint]?.hasDraft(value === null ? '' : this.#adapter.format(value, format)) === true
+    return this.#bindings[endpoint]?.hasDraft(this.#display(value, format)) === true
   }
+  #display(value: Value | null, format?: Format): string { return value === null ? '' : this.#adapter.format(value, format) }
 }

@@ -4,6 +4,7 @@ import {
   type ShallowRef, type SlotsType, type VNodeChild,
 } from 'vue'
 import type { TextEditingState } from '@sectile/core/text'
+import { replaceConnection } from '@sectile/dom/connection'
 import { hiddenInputSubmissionCapabilities, useCompositeFormControl, useFormControlFlags, useFormMetadataPresence, useFormSubmissionProps } from '../form/control.js'
 import { Primitive, type PrimitiveAs } from '../primitive.js'
 import { useControlledStateInvariant } from '../internal/controlled-state.js'
@@ -151,7 +152,7 @@ export function setupNativeRangeField<Value, Policies, State extends RangeFieldS
     if (connection !== null) snapshot.value = connection.getSnapshot().state
     if ((requested?.value ?? config) !== presentation.value) presentationTask?.schedule()
   }
-  const mount = (preserveNative = false, convertedState?: State): void => {
+  const mount = (preserveNative = false, convertedState?: State): void => replaceConnection(() => {
     if (!mounted || startInput.value === null || endInput.value === null) return
     let startState = preserveNative && connection !== null
       ? captureNativeTextState(startInput.value, snapshot.value.start.inputState.snapshot.text)
@@ -182,7 +183,12 @@ export function setupNativeRangeField<Value, Policies, State extends RangeFieldS
       disabled: flags.value.disabled,
       readOnly: flags.value.readonly,
       required: flags.value.required,
-      onValueChange: (value) => emit('update:modelValue', value),
+      onValueChange: (value) => {
+        unanswered = controlled
+        emit('update:modelValue', value)
+        // After the event, so that the update the owner starts for it comes first.
+        if (controlled) answerTask.schedule()
+      },
       onUpdate: refresh,
     }
     if (controlled) fieldOptions.value = props.modelValue as Value | null
@@ -197,8 +203,20 @@ export function setupNativeRangeField<Value, Policies, State extends RangeFieldS
     connection = next.create(fieldOptions)
     if (acceptedLabels.value.start !== startLabel || acceptedLabels.value.end !== endLabel) acceptedLabels.value = { start: startLabel, end: endLabel }
     refresh()
+  })
+  /** Whether the owner has yet to answer a range this field committed. */
+  let unanswered = false
+  // The update after a commit is the owner's answer: its range replaces the committed texts, also the range it kept.
+  const settleAnswer = (): void => {
+    if (!unanswered || !mounted || props.modelValue === undefined || connection === null) return
+    unanswered = false
+    const answered = connection.syncControlledValues({ value: props.modelValue })
+    // The watcher of the model reported a range the field cannot hold; the last one it accepted stays.
+    const result = answered.ok ? answered : connection.syncControlledValues({ value: connection.getSnapshot().state.value })
+    if (result.ok) snapshot.value = result.value.state
   }
-  const mountTask = useNextTickTask(() => mount(true))
+  const answerTask = useNextTickTask(settleAnswer)
+  const mountTask = useNextTickTask(() => { settleAnswer(); mount(true) })
   const resetTask = config.reset ? useNextTickTask(() => {
     if (!controlled) snapshot.value = initial.value
     mount()
@@ -207,6 +225,7 @@ export function setupNativeRangeField<Value, Policies, State extends RangeFieldS
   let reconnectPending = false
   let reconnectTimer: ReturnType<typeof setTimeout> | null = null
   const settlePresentation = (): void => {
+    settleAnswer()
     if (!mounted || composingInputs !== 0 || (requested?.value ?? config) === presentation.value || startInput.value === null || endInput.value === null) return
     const wanted = requested?.value ?? config
     const converted = wanted.rebase?.(snapshot.value, captureNativeTextState(startInput.value, snapshot.value.start.inputState.snapshot.text), captureNativeTextState(endInput.value, snapshot.value.end.inputState.snapshot.text))
@@ -237,7 +256,7 @@ export function setupNativeRangeField<Value, Policies, State extends RangeFieldS
     reconnectTimer = null
     reconnectPending = false
     composingInputs = 0
-    mountTask.cancel(); resetTask?.cancel(); presentationTask?.cancel()
+    mountTask.cancel(); resetTask?.cancel(); presentationTask?.cancel(); answerTask.cancel()
     connection?.disconnect()
     connection = null
   })
@@ -245,6 +264,7 @@ export function setupNativeRangeField<Value, Policies, State extends RangeFieldS
     if (!controlled || value === undefined || connection === null) return
     const result = connection.syncControlledValues({ value })
     if (!result.ok) throw new TypeError(result.error.message)
+    unanswered = false
     snapshot.value = result.value.state
     if ((requested?.value ?? config) !== presentation.value) presentationTask?.schedule()
   })

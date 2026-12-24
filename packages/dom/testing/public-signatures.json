@@ -59,6 +59,10 @@
       "types": "dist/combobox.d.ts"
     },
     {
+      "subpath": "./connection",
+      "types": "dist/connection.d.ts"
+    },
+    {
       "subpath": "./context-menu",
       "types": "dist/context-menu.d.ts"
     },
@@ -391,7 +395,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "602a39b99a15c0ec1b26ae0c6b0a4b44da7761b179209987a7c51929f02e2149",
+  "fingerprint": "e389763bc5a3d1a4b383ea84df8a77dbd8d6240221c6acbcd542c0ad403b5196",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -419,7 +423,7 @@
     },
     {
       "path": "dist/cascade-select.d.ts",
-      "sha256": "1e822277b31f2b8cfbd03fb52c37d58b9da1c06791ee8329b977fa2b0f9b3755"
+      "sha256": "12b159153f6472f3384d84db9a107b60b4f072fef6cb6a4e33e07c5c64f456c5"
     },
     {
       "path": "dist/chart.d.ts",
@@ -439,7 +443,7 @@
     },
     {
       "path": "dist/choice/cascade-binding.d.ts",
-      "sha256": "3212bac53d0d0002c8091127961b1f256afec3e4b783846567e45cd3bddaa1ed"
+      "sha256": "88c93689b9a792426148c3e77b6f9a79c39ee46256e3a1adebb84d93f3359604"
     },
     {
       "path": "dist/choice/choice-popup.d.ts",
@@ -458,8 +462,12 @@
       "sha256": "c2a88c06a7e6223bb09ef0c824bc05a75ddd7ace75d060b4d44be8f12b3f2884"
     },
     {
+      "path": "dist/connection.d.ts",
+      "sha256": "052ca3714e46077e00e516f17eed2fc5f803395b2129e15f68e9404a9f2d2045"
+    },
+    {
       "path": "dist/context-menu.d.ts",
-      "sha256": "253e49af0a1860ba1e0110ddb78e3c0e5796ea4dae0ea6b9a633d0e742551d7b"
+      "sha256": "9ffc6b9e5dac067aee63f083ee4ce8d4df122494ab08656cfc6487afb4cb0200"
     },
     {
       "path": "dist/dialog.d.ts",
@@ -566,6 +574,10 @@
       "sha256": "820c6438534400602298f999033cc77d01c4b73abc30231ba0e8daa1788422a9"
     },
     {
+      "path": "dist/internal/connection-listeners.d.ts",
+      "sha256": "6ddb88b64cb0d31352a4f725d0c7bb294a6415a9efe105ba91048eefbb278562"
+    },
+    {
       "path": "dist/layer-host.d.ts",
       "sha256": "20756090f826aaa4556ceea0c01fdb99a16dcf923a57e2a77ef6968c5edefb3a"
     },
@@ -587,15 +599,15 @@
     },
     {
       "path": "dist/menu-button.d.ts",
-      "sha256": "f509ddef96e49e0844e06c11c1813c1ee6f877c4152197651093669614d550b9"
+      "sha256": "dcded7a44c4f3531e9e6392efe2ce85b0fec8f3818e0e6ca689bea76030e38f8"
     },
     {
       "path": "dist/menu.d.ts",
-      "sha256": "f31d25955a50ead35c0d886b550bb70ea044dfbdc23ca983a1af84edda1c9bd4"
+      "sha256": "c29189e1848e1579726507287e955652e68b380054df1eb98da7864e86e674aa"
     },
     {
       "path": "dist/menubar.d.ts",
-      "sha256": "dac93f7f844fc63234e35aafd68f729fd59d168bc481bd464c627017be438241"
+      "sha256": "dc03560a1928d8ed172793275fca40f99dbc24d359b2ffd64abb1708158a635e"
     },
     {
       "path": "dist/meter-group.d.ts",
@@ -611,7 +623,7 @@
     },
     {
       "path": "dist/navigation-menu.d.ts",
-      "sha256": "3fcfd830c4509d4ff4f314c6c0b79e0563f5b5ecd45cda9c0b98fdddc76cfac1"
+      "sha256": "7646f5ae57a3e5f76c8634f4f721a56be3fc8e7e397523d1c0cb104ac675004c"
     },
     {
       "path": "dist/number-field.d.ts",
@@ -651,7 +663,7 @@
     },
     {
       "path": "dist/overlay/menu/control.d.ts",
-      "sha256": "58525a0286b1c8b785aead1b05f6b6572c441c7842d91d961767a07cf97b6408"
+      "sha256": "77139e3688f4c67e574197b1b1be7fbc4902e59585467f9220604ab83e6d07ca"
     },
     {
       "path": "dist/overlay/menu/menu-popup.d.ts",
@@ -763,7 +775,7 @@
     },
     {
       "path": "dist/select.d.ts",
-      "sha256": "4eb2ccaaac3081876c2df12c4ab7656977d0d076609a34f77d0d793d7f35eaff"
+      "sha256": "d73e39bcb18b19833d4323a62ce45a75e9e44f06cea5514422ddb447a60e1884"
     },
     {
       "path": "dist/slider.d.ts",
@@ -951,7 +963,11 @@
     },
     {
       "path": "dist/text.d.ts",
-      "sha256": "937bf07f7e7f86e0b359f8325a2233a26ebfba2648aef95fade3960ec86c5621"
+      "sha256": "9e83f0dac8f8cf41858043a5ce13754025baa7218b42985bf23110a3f16d9415"
+    },
+    {
+      "path": "dist/text/controlled-input.d.ts",
+      "sha256": "b8955ed82b13e2c012311b5aa2d794af75e95363b42676218cdf52a6883e3f8e"
     },
     {
       "path": "dist/text/metrics.d.ts",

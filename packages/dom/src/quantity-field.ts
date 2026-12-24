@@ -16,9 +16,10 @@ import type { RevisionSnapshot } from '@sectile/core/revision'
 import { sameTextEditingState, type TextEditingState } from '@sectile/core/text'
 import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime'
 import { setInteractionAttributes } from './interaction/interaction.attributes.js'
+import { ConnectionListeners } from './internal/connection-listeners.js'
 import { DOMTextElementBinding } from './text/element-binding.js'
 import { cancelDraftOnEscape, settleDraftOnBlur } from './text/draft-settlement.js'
-import { synchronizeControlledFieldInput, synchronizeFieldInputSelection } from './text/controlled-input.js'
+import { FieldTextSettlement } from './text/controlled-input.js'
 import { toTextEvent, type TextInput } from './text.js'
 import {
   createImperialUnitSystem,
@@ -149,10 +150,12 @@ function tryCreateQuantityFieldConnection(options: QuantityFieldOptions): Result
 
 class DOMQuantityField implements QuantityFieldConnection {
   readonly #options: QuantityFieldOptions
+  readonly #listeners = new ConnectionListeners()
   readonly #runtime: SemanticController<QuantityFieldState, QuantityFieldEvent, QuantityFieldCommand>
   readonly #quantityControlled: boolean
   readonly #displayUnitControlled: boolean
   readonly #inputControlled: boolean
+  readonly #settlement: FieldTextSettlement
   readonly #binding: DOMTextElementBinding
   readonly #keydown = (event: KeyboardEvent): void => {
     if (event.defaultPrevented || this.#binding.isComposing || event.isComposing) return
@@ -187,14 +190,15 @@ class DOMQuantityField implements QuantityFieldConnection {
     this.#quantityControlled = quantityControlled
     this.#displayUnitControlled = displayUnitControlled
     this.#inputControlled = inputControlled
+    this.#settlement = new FieldTextSettlement(options.input)
     this.#binding = new DOMTextElementBinding({
       element: options.input,
       getState: () => this.getSnapshot().state.inputState,
       dispatch: (input) => this.#handleTextInput(input),
     })
-    options.input.addEventListener('keydown', this.#keydown)
-    options.input.addEventListener('blur', this.#blur)
-    options.unitSelect?.addEventListener('change', this.#unitChange)
+    this.#listeners.add(options.input, 'keydown', this.#keydown)
+    this.#listeners.add(options.input, 'blur', this.#blur)
+    this.#listeners.add(options.unitSelect, 'change', this.#unitChange)
     this.refresh()
   }
 
@@ -230,11 +234,7 @@ class DOMQuantityField implements QuantityFieldConnection {
       displayUnit,
       this.#inputControlled
         ? values.inputState as TextEditingState
-        : synchronizeControlledFieldInput(
-          synchronizeFieldInputSelection(state.inputState, this.#options.input),
-          previousCommitted.value.inputState.snapshot.text,
-          nextCommitted.value.inputState.snapshot.text,
-        ),
+        : this.#settlement.settle(state.inputState, previousCommitted.value.inputState.snapshot.text, nextCommitted.value.inputState.snapshot.text),
     ))
     if (result.ok) { this.refresh(); this.#options.onUpdate?.() }
     return result
@@ -245,6 +245,8 @@ class DOMQuantityField implements QuantityFieldConnection {
     this.#options.input.setAttribute('aria-invalid', String(!result.ok && event === 'commit'))
     if (result.ok) {
       for (const command of result.commands) {
+        // Another unit shows the same quantity as another text.
+        if (command.type === 'quantity-committed' || command.type === 'display-unit-changed') this.#settlement.propose(this.getText())
         if (command.type === 'quantity-committed') {
           this.#options.onQuantityChange?.(Object.freeze({
             value: command.value,
@@ -285,9 +287,7 @@ class DOMQuantityField implements QuantityFieldConnection {
 
   public disconnect(): void {
     this.#binding.disconnect()
-    this.#options.input.removeEventListener('keydown', this.#keydown)
-    this.#options.input.removeEventListener('blur', this.#blur)
-    this.#options.unitSelect?.removeEventListener('change', this.#unitChange)
+    this.#listeners.remove()
   }
 
   #handleTextInput(input: TextInput): boolean {

@@ -1,4 +1,5 @@
 import { isWellFormedPlainText, type TextEditingState, type TextSelectionInput } from '@sectile/core/text'
+import { ConnectionListeners } from '../internal/connection-listeners.js'
 import type { TextElement, TextInput } from './text.contracts.js'
 
 export interface DOMTextElementBindingOptions {
@@ -36,6 +37,7 @@ export class DOMTextElementBinding implements EventListenerObject {
   readonly #observeSelection: boolean
   readonly #keydown: ((event: KeyboardEvent) => void) | undefined
   readonly #blur: ((event: FocusEvent) => void) | undefined
+  readonly #listeners = new ConnectionListeners()
   #event: Event | undefined
   #active = true
   #disconnected = false
@@ -136,10 +138,14 @@ export class DOMTextElementBinding implements EventListenerObject {
   public render(): void {
     if (!this.#active || this.isComposing) return
     const snapshot = this.#getState().snapshot
-    if (this.#element.value !== snapshot.text) this.#element.value = snapshot.text
+    const replaced = this.#element.value !== snapshot.text
+    if (replaced) this.#element.value = snapshot.text
     this.#lastObservedText = this.#element.value
+    const selection = selectionFromElement(this.#element), observed = this.#lastObservedSelection
+    // A state that repeats the last observed selection is older than another one on the element, whose event is still to
+    // come: Chromium announces the focus of `select()` before it selects.
+    if (!replaced && selection !== null && observed !== null && sameSelection(snapshot.selection, observed)) return
     if (this.#observeSelection) this.#lastObservedSelection = snapshot.selection
-    const selection = selectionFromElement(this.#element)
     if (selection === null || sameSelection(selection, snapshot.selection)) return
     this.#element.setSelectionRange(
       snapshot.selection.startCodeUnitOffset,
@@ -153,11 +159,9 @@ export class DOMTextElementBinding implements EventListenerObject {
     if (!this.#active) return
     this.#active = false
     this.#compositionGeneration += 1
-    for (const type of bindingEvents) this.#element.removeEventListener(type, this)
-    if (this.#observeSelection) for (const type of selectionEvents) this.#element.removeEventListener(type, this)
+    this.#lastObservedSelection = null
+    this.#listeners.remove()
     this.#releaseDocumentSelection()
-    if (this.#keydown) this.#element.removeEventListener('keydown', this)
-    if (this.#blur || this.#observeSelection) this.#element.removeEventListener('blur', this)
   }
 
   public resume(): void {
@@ -184,13 +188,14 @@ export class DOMTextElementBinding implements EventListenerObject {
     this.suspend()
   }
   #bind(): void {
-    for (const type of bindingEvents) this.#element.addEventListener(type, this)
+    const listen = (type: string): void => { this.#listeners.add(this.#element, type, (event) => { this.handleEvent(event) }) }
+    for (const type of bindingEvents) listen(type)
     if (this.#observeSelection) {
-      for (const type of selectionEvents) this.#element.addEventListener(type, this)
+      for (const type of selectionEvents) listen(type)
       if (this.#element.matches?.(':focus')) this.#observeDocumentSelection()
     }
-    if (this.#keydown) this.#element.addEventListener('keydown', this)
-    if (this.#blur || this.#observeSelection) this.#element.addEventListener('blur', this)
+    if (this.#keydown) listen('keydown')
+    if (this.#blur || this.#observeSelection) listen('blur')
   }
 
   #observeDocumentSelection(): void {

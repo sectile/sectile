@@ -1580,7 +1580,7 @@ test('Vue controlled date and date-time pickers preserve every stepped input seg
   host.remove()
 })
 
-test('Vue controlled picker retains a pending field proposal until delayed owner sync', async () => {
+test('Vue controlled picker returns to the value of an owner that answers later', async () => {
   const host = document.createElement('div')
   document.body.append(host)
   const value = ref({ year: 2026, month: 8, day: 18 })
@@ -1604,13 +1604,14 @@ test('Vue controlled picker retains a pending field proposal until delayed owner
   input.setSelectionRange(5, 7)
   input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }))
   await settle()
-  assert.equal(input.value, '2026-09-18')
+  // An owner that has not taken a value by the next update looks like one that refused it.
+  assert.equal(input.value, '2026-08-18')
   assert.deepEqual([input.selectionStart, input.selectionEnd], [5, 7])
   assert.deepEqual(value.value, { year: 2026, month: 8, day: 18 })
 
   open.value = false
   await settle()
-  assert.equal(input.value, '2026-09-18')
+  assert.equal(input.value, '2026-08-18')
   assert.deepEqual([input.selectionStart, input.selectionEnd], [5, 7])
 
   value.value = proposal

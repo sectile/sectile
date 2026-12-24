@@ -21,9 +21,10 @@ import {
   type TextController,
   type TextState,
 } from '@sectile/dom/text'
+import { replaceConnection } from '@sectile/dom/connection'
 import { useFormControlFlags, useNativeInputFormControl } from './form/control.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
-import { captureNativeTextState } from './input/native-text-state.js'
+import { captureNativeTextState, ownerTextState } from './input/native-text-state.js'
 import { cancelTextComposition, findTextQuery, type TextSnapshot, type TextQuery, type TextQueryOptions } from '@sectile/core/text'
 import { okResult, type Result } from '@sectile/core/result'
 
@@ -189,7 +190,7 @@ const TextFieldImplementation = defineComponent({
       if (!result.ok) throw new TypeError(result.error.message)
       return result.value
     }
-    const mountConnection = (state: TextState): void => {
+    const mountConnection = (state: TextState): void => replaceConnection(() => {
       if (!mounted || element.value === null) return
       frame = null
       synchronizedModelValue = props.modelValue
@@ -212,7 +213,7 @@ const TextFieldImplementation = defineComponent({
       })
       connection.render()
       notifySnapshotChange()
-    }
+    })
     const requestReconnect = (): void => {
       if (inputComposing) {
         reconnectPending = true
@@ -259,8 +260,7 @@ const TextFieldImplementation = defineComponent({
         if (connection === null || proposedState !== proposal || props.modelValue === undefined) return
         proposedState = null
         const text = String(props.modelValue)
-        const state = proposal.snapshot.text === text ? proposal
-          : restore?.snapshot.text === text ? restore : createTextState(text)
+        const state = restore?.snapshot.text === text && proposal.snapshot.text !== text ? restore : ownerTextState(text, proposal, element.value)
         synchronizeControlledState(state, proposal)
       })
     }
@@ -332,7 +332,7 @@ const TextFieldImplementation = defineComponent({
       if (proposedState !== null && proposedState.composition !== null) return
       const text = String(value)
       const proposal = proposedState
-      const state = proposal?.snapshot.text === text ? proposal : createTextState(text)
+      const state = ownerTextState(text, proposal ?? connection.getSnapshot().state, element.value)
       proposedState = null
       synchronizeControlledState(state, proposal)
     })

@@ -79,6 +79,29 @@ function nativeInput(input, value) {
   input.setSelectionRange(value.length, value.length)
   input.emit('input', { inputType: 'insertReplacementText' })
 }
+test('a controlled DOM number field shows the value its owner keeps for a committed text', () => {
+  const input = new FakeInput(), proposals = []
+  let owner = () => true
+  const field = createNumberField({ input, value: '12', onValueChange: ({ value }) => { proposals.push(value); return owner(value) } })
+  const commit = (text) => { nativeInput(input, text); input.emit('keydown', keyboard('Enter')) }
+
+  commit('99')
+  assert.equal(input.value, '99', 'the text waits for the owner')
+  assert.equal(field.syncControlledValues({ value: '12' }).ok, true)
+  assert.equal(input.value, '12')
+
+  nativeInput(input, '99')
+  assert.equal(field.syncControlledValues({ value: '12' }).ok, true)
+  assert.equal(input.value, '99', 'a text that nobody committed is no proposal')
+
+  // An owner that answers while it hears of the value.
+  owner = () => field.syncControlledValues({ value: '50' }).ok
+  commit('99')
+  assert.equal(input.value, '50')
+  assert.deepEqual(proposals, ['99', '99'])
+  field.destroy()
+})
+
 class FakeInput {
   attributes = new Map(); listeners = new Map(); value = ''; type = ''; inputMode = ''; disabled = false; readOnly = false; required = false; selectionStart = 0; selectionEnd = 0; selectionDirection = 'none'
   addEventListener(type, listener) { const listeners = this.listeners.get(type) ?? new Set(); listeners.add(listener); this.listeners.set(type, listeners) }

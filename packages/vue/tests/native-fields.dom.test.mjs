@@ -47,6 +47,13 @@ const {
   TimePickerTrigger, TimePickerContent, TimePickerClose,
 } = await import('../.verification-dist/temporal/time-picker.js')
 
+const { DatePickerRoot, DatePickerInput } = await import('../.verification-dist/temporal/date-picker.js')
+const { DateRangePickerRoot, DateRangePickerStartInput, DateRangePickerEndInput } = await import('../.verification-dist/temporal/date-range-picker.js')
+const { DateTimePickerRoot, DateTimePickerDateTimeInput } = await import('../.verification-dist/temporal/date-time-picker.js')
+const {
+  DateTimeRangePickerRoot, DateTimeRangePickerStartDateInput, DateTimeRangePickerEndDateInput,
+} = await import('../.verification-dist/temporal/date-time-range-picker.js')
+
 function timeChoiceColumns(parts) {
   return parts.map(part => h(TimePickerColumn, { key: part, part, label: part }, {
     default: state => state.choices.map(choice => h(TimePickerItem, { key: choice.id, value: choice.id })),
@@ -361,7 +368,7 @@ for (const controlled of [false, true]) test(`time selection command replaces dr
   const BoundInput = defineComponent({ setup() {
     provideNativeFieldValueControl(value => { port = value; return () => { port = null; detached++ } })
     return () => h(TimeField, { ...(controlled ? { modelValue: accepted.value } : { defaultValue: initial }), precision: precision.value,
-      disabled: disabled.value, readonly: readonly.value, 'onUpdate:modelValue': value => proposals.push(value) })
+      disabled: disabled.value, readonly: readonly.value, 'onUpdate:modelValue': value => { proposals.push(value); accepted.value = value } })
   } })
   const host = document.createElement('div'); document.body.append(host)
   const app = createApp(BoundInput); let unmounted = false
@@ -842,17 +849,22 @@ for (const [kind, Root, Start, End, time, text] of [
     end.value = text(19); end.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertReplacementText' }))
     end.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await nextTick()
     assert.equal(proposals.length, 1)
-    let reconnects = 0; const add = start.addEventListener.bind(start)
-    start.addEventListener = (...args) => { if (args[0] === 'keydown') reconnects++; return add(...args) }
     for (let index = 0; index < 20; index++) form.reset()
     await nextTick(); await nextTick()
-    assert.equal(reconnects, 1)
     const expected = controlled ? [text(10), text(18)] : [text(9), text(17)]
     assert.deepEqual([start.value, end.value], expected)
     assert.deepEqual([...new FormData(host.querySelector('form')).entries()], [['hours.start', expected[0]], ['hours.end', expected[1]]])
     assert.equal(proposals.length, 1, 'reset is not a new value proposal')
-    form.reset(); app.unmount(); await nextTick(); await nextTick()
-    assert.equal(reconnects, 1, 'unmount cancels the pending reset generation')
+    // Every connection projects its attributes on the inputs.
+    let writes = 0; const setAttribute = start.setAttribute.bind(start)
+    start.setAttribute = (...args) => { writes++; setAttribute(...args) }
+    form.reset(); await nextTick(); await nextTick()
+    const once = writes; assert.ok(once > 0); writes = 0
+    for (let index = 0; index < 20; index++) form.reset()
+    await nextTick(); await nextTick()
+    assert.equal(writes, once, 'resets of one turn share a connection')
+    form.reset(); app.unmount(); writes = 0; await nextTick(); await nextTick()
+    assert.equal(writes, 0, 'unmount cancels the pending reset generation')
     end.value = text(20); end.dispatchEvent(new InputEvent('input', { bubbles: true }))
     end.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
     assert.equal(proposals.length, 1)
@@ -1112,7 +1124,7 @@ test('quantity field keeps live composition across reactive reconfiguration', as
   host.remove()
 })
 
-test('controlled native fields retain pending proposals until delayed owner sync', async () => {
+test('controlled native fields return to the value of an owner that answers later', async () => {
   const host = document.createElement('div')
   document.body.append(host)
   const dateTime = ref({
@@ -1146,11 +1158,12 @@ test('controlled native fields retain pending proposals until delayed owner sync
   numberInput.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }))
   await nextTick()
 
+  // An owner that has not taken a value by the next update looks like one that refused it.
   assert.equal(dateTime.value.date.month, 8)
-  assert.equal(dateTimeInput.value, '2026-09-22T09:30')
+  assert.equal(dateTimeInput.value, '2026-08-22T09:30')
   assert.deepEqual([dateTimeInput.selectionStart, dateTimeInput.selectionEnd], [5, 7])
   assert.equal(number.value, '12')
-  assert.equal(numberInput.value, '34')
+  assert.equal(numberInput.value, '12')
 
   dateTime.value = dateTimeProposal
   number.value = numberProposal
@@ -1161,6 +1174,95 @@ test('controlled native fields retain pending proposals until delayed owner sync
 
   app.unmount()
   host.remove()
+})
+
+const civil = (month, day) => ({ year: 2026, month, day })
+const clock = (hour) => ({ hour, minute: 0, second: 0, millisecond: 0 })
+const yearEnd = { date: civil(12, 31), time: clock(9) }
+const metric = createStandardQuantityPolicies('metre', 'metric')
+/** Controls with a typed value: the value an owner holds, the one it settles on, and the text of each. */
+const committedFields = {
+  NumberField: { held: ['20', '20'], settled: ['50', '50'], typed: '999', view: (props) => h(NumberField, props) },
+  QuantityField: { held: [{ value: '20', unit: 'metre' }, '20'], settled: [{ value: '50', unit: 'metre' }, '50'], typed: '999', policies: metric,
+    view: (props) => h(QuantityFieldRoot, { displayUnit: 'metre', ...props }, () => h(QuantityFieldInput)) },
+  DateField: { held: [civil(8, 1), '2026-08-01'], settled: [civil(9, 9), '2026-09-09'], typed: '2026-12-31', view: (props) => h(DateField, props) },
+  TimeField: { held: [clock(9), '09:00'], settled: [clock(12), '12:00'], typed: '23:00', view: (props) => h(TimeField, props) },
+  DateTimeField: { held: [{ date: civil(8, 1), time: clock(9) }, '2026-08-01T09:00'], settled: [{ date: civil(9, 9), time: clock(12) }, '2026-09-09T12:00'],
+    typed: '2026-12-31T23:00', view: (props) => h(DateTimeField, props) },
+  TimeRangeField: { held: [{ start: clock(9), end: clock(23) }, '09:00'], settled: [{ start: clock(12), end: clock(23) }, '12:00'], typed: '15:00',
+    view: (props) => h(TimeRangeFieldRoot, props, () => [h(TimeRangeFieldStartInput), h(TimeRangeFieldEndInput)]) },
+  DateTimeRangeField: { held: [{ start: { date: civil(8, 1), time: clock(9) }, end: yearEnd }, '2026-08-01T09:00'],
+    settled: [{ start: { date: civil(9, 9), time: clock(12) }, end: yearEnd }, '2026-09-09T12:00'], typed: '2026-10-10T15:00',
+    view: (props) => h(DateTimeRangeFieldRoot, props, () => [h(DateTimeRangeFieldStartInput), h(DateTimeRangeFieldEndInput)]) },
+  TimePicker: { held: [clock(9), '09:00'], settled: [clock(12), '12:00'], typed: '23:00', view: (props) => h(TimePickerRoot, props, () => h(TimePickerInput)) },
+  DatePicker: { held: [civil(8, 1), '2026-08-01'], settled: [civil(9, 9), '2026-09-09'], typed: '2026-12-31',
+    view: (props) => h(DatePickerRoot, props, () => h(DatePickerInput)) },
+  DateRangePicker: { held: [{ start: civil(8, 1), end: civil(12, 31) }, '2026-08-01'], settled: [{ start: civil(9, 9), end: civil(12, 31) }, '2026-09-09'],
+    typed: '2026-10-10', view: (props) => h(DateRangePickerRoot, props, () => [h(DateRangePickerStartInput), h(DateRangePickerEndInput)]) },
+  DateTimePicker: { held: [{ date: civil(8, 1), time: clock(9) }, '2026-08-01T09:00'], settled: [{ date: civil(9, 9), time: clock(12) }, '2026-09-09T12:00'],
+    typed: '2026-12-31T23:00', view: (props) => h(DateTimePickerRoot, props, () => h(DateTimePickerDateTimeInput)) },
+  DateTimeRangePicker: { held: [{ start: { date: civil(8, 1), time: clock(9) }, end: yearEnd }, '2026-08-01'],
+    settled: [{ start: { date: civil(9, 9), time: clock(9) }, end: yearEnd }, '2026-09-09'], typed: '2026-10-10',
+    view: (props) => h(DateTimeRangePickerRoot, props, () => [h(DateTimeRangePickerStartDateInput), h(DateTimeRangePickerEndDateInput)]) },
+}
+for (const [name, field] of Object.entries(committedFields)) for (const inline of [false, true]) {
+  test(`${name} shows what its owner made of a typed value${inline ? ', with new policies in each render' : ''}`, async () => {
+    const { held, settled, typed } = field
+    for (const [owner, start, expected, later = expected] of [
+      ['accepts', held, typed], ['limits', held, settled[1]], ['limits to the value it holds', settled, settled[1]],
+      ['refuses', held, held[1]], ['answers later', held, held[1], typed],
+    ]) {
+      const host = document.createElement('div'), value = shallowRef(start[0]), renders = ref(0), proposals = []
+      document.body.append(host)
+      const app = createApp({ render: () => field.view({
+        modelValue: value.value, 'data-renders': renders.value,
+        ...(inline ? { policies: { ...field.policies } } : field.policies === undefined ? {} : { policies: field.policies }),
+        'onUpdate:modelValue': (next) => {
+          proposals.push(next)
+          if (owner === 'accepts') value.value = next
+          if (owner.startsWith('limits')) value.value = settled[0]
+          if (inline) renders.value++
+        },
+      }) })
+      try {
+        app.mount(host); await nextTick(); await nextTick()
+        const input = host.querySelector('input:not([type="hidden"])')
+        assert.equal(input.value, start[1], owner)
+        input.focus()
+        input.value = typed; input.setSelectionRange(typed.length, typed.length)
+        input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText' }))
+        // An update of the owner while the text is being typed is no answer to it.
+        renders.value++; await nextTick(); await nextTick()
+        assert.equal(input.value, typed, `${owner}: draft`)
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+        await nextTick(); await nextTick(); await nextTick()
+        assert.equal(proposals.length, 1, owner)
+        assert.equal(input.value, expected, owner)
+        assert.equal(input.selectionStart, expected.length, `${owner}: caret`)
+        if (owner === 'answers later') { value.value = proposals[0]; await nextTick(); await nextTick() }
+        assert.equal(input.value, later, owner)
+      } finally { app.unmount(); host.remove() }
+    }
+  })
+}
+
+test('QuantityField returns to the unit of an owner that refuses another one', async () => {
+  for (const inline of [false, true]) for (const accepts of [false, true]) {
+    const host = document.createElement('div'), unit = ref('metre'), renders = ref(0), proposals = []
+    document.body.append(host)
+    const app = createApp({ render: () => h(QuantityFieldRoot, {
+      modelValue: { value: '20', unit: 'metre' }, displayUnit: unit.value, policies: inline ? { ...metric } : metric, 'data-renders': renders.value,
+      'onUpdate:displayUnit': (next) => { proposals.push(next); if (accepts) unit.value = next; renders.value++ },
+    }, () => [h(QuantityFieldInput), h(QuantityFieldUnitSelect)]) })
+    try {
+      app.mount(host); await nextTick()
+      const input = host.querySelector('input'), select = host.querySelector('select')
+      select.value = 'kilometre'; select.dispatchEvent(new Event('change', { bubbles: true }))
+      await nextTick(); await nextTick()
+      assert.deepEqual(proposals, ['kilometre'])
+      assert.deepEqual([input.value, select.value], accepts ? ['0.02', 'kilometre'] : ['20', 'metre'])
+    } finally { app.unmount(); host.remove() }
+  }
 })
 
 test('controlled civil fields keep the last accepted value when owner synchronization rejects', async () => {
@@ -1217,9 +1319,11 @@ test('controlled civil fields keep the last accepted value when owner synchroniz
 
   dateInput.setSelectionRange(0, 4)
   dateInput.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowUp' }))
-  await nextTick()
   assert.deepEqual(dateProposal, { year: 2027, month: 9, day: 13 })
   assert.equal(dateInput.value, '2027-09-13')
+  await nextTick()
+  assert.equal(dateInput.value, '2026-09-13', 'an owner that still holds a rejected value answers with the accepted one')
+  assert.equal(errors.length, 3)
 
   app.unmount()
   host.remove()

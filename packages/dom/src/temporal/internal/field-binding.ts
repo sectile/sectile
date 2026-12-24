@@ -1,3 +1,4 @@
+import { ConnectionListeners } from '../../internal/connection-listeners.js'
 import { DOMTextElementBinding, type DOMTextElementBindingOptions } from '../../text/element-binding.js'
 type TextInput = Parameters<DOMTextElementBindingOptions['dispatch']>[0]
 
@@ -37,6 +38,7 @@ export function pastedFieldValue<Value, Format>(text: string, format: Format | u
 export class TemporalFieldBinding {
   readonly #options: Options
   readonly #binding: DOMTextElementBinding
+  readonly #listeners = new ConnectionListeners()
   #pending: PendingEdit | null = null
   #composition: PendingEdit | null = null
 
@@ -59,7 +61,7 @@ export class TemporalFieldBinding {
   }
   suspend(): void {
     this.#pending = this.#composition = null
-    this.#unbind()
+    this.#listeners.remove()
     this.#binding.suspend()
   }
   resume(): void {
@@ -70,16 +72,11 @@ export class TemporalFieldBinding {
   disconnect(): void { this.suspend(); this.#binding.disconnect() }
 
   #bind(): void {
-    if (this.#options.paste !== undefined) this.#options.element.addEventListener('paste', this.#paste)
-    if (this.#options.segments === undefined) return
-    this.#options.element.addEventListener('beforeinput', this.#beforeInput)
-    this.#options.element.addEventListener('click', this.#click)
-  }
-  #unbind(): void {
-    if (this.#options.paste !== undefined) this.#options.element.removeEventListener('paste', this.#paste)
-    if (this.#options.segments === undefined) return
-    this.#options.element.removeEventListener('beforeinput', this.#beforeInput)
-    this.#options.element.removeEventListener('click', this.#click)
+    const { element, paste, segments } = this.#options
+    if (paste !== undefined) this.#listeners.add(element, 'paste', this.#paste)
+    if (segments === undefined) return
+    this.#listeners.add(element, 'beforeinput', this.#beforeInput)
+    this.#listeners.add(element, 'click', this.#click)
   }
   #selection(): Selection | null {
     const { selectionStart: start, selectionEnd: end, selectionDirection } = this.#options.element

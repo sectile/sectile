@@ -170,6 +170,21 @@ control is about to receive, and may write objects and functions inline.
 - A new `nodes` or `items` array with the order a reorder already has does not end
   a move. Another order does.
 
+## Typed values of controlled fields
+
+Number, quantity, date, time and range fields and the inputs of the date and
+time pickers send a value when an edit ends: on Enter, on blur, on a step, or on
+a deliberate edit such as `commitValue`. The next update is the owner's answer.
+
+- The field then shows the owner's value, whether the owner accepted, limited or
+  kept its own value. An owner that needs longer looks like one that refused, and
+  its later answer is shown when it arrives.
+- Text that is still being typed is no proposal. It stays through updates of the
+  owner, and so does a composition or the other, unfinished end of a range.
+- The caret keeps its place beside the same characters when the owner's value
+  replaces the text.
+- `policies` may be a new object in every render.
+
 ## Number field edits
 
 A `NumberField` component ref exposes `getText()`, `commitValue(string | null)`,

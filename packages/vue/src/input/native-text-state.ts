@@ -1,4 +1,14 @@
 import { tryCreateTextEditingState, type TextEditingState } from '@sectile/core/text'
+import { createTextState, remapTextState } from '@sectile/dom/text'
+
+/** The state for the text its owner holds. A caret in use keeps its place in `current`; an idle field starts at the end. */
+export function ownerTextState(
+  text: string, current: TextEditingState | undefined, element: HTMLInputElement | HTMLTextAreaElement | null | undefined,
+): TextEditingState {
+  if (current?.snapshot.text === text) return current
+  if (current === undefined || element?.matches(':focus') !== true) return createTextState(text)
+  return remapTextState(element.value === current.snapshot.text ? captureNativeTextState(element, element.value) : current, text)
+}
 
 export function captureNativeTextState(
   element: HTMLInputElement | HTMLTextAreaElement,

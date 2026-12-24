@@ -8,7 +8,7 @@ import { type FacadeConnection } from '@sectile/core/adapter-runtime'
 import { setFieldValidity, setInteractionAttributes } from '../interaction/interaction.attributes.js'
 import { TemporalFieldBinding, pastedFieldValue } from './internal/field-binding.js'
 import { cancelDraftOnEscape, settleDraftOnBlur } from '../text/draft-settlement.js'
-import { nativeFieldSelectionEvent, synchronizeControlledFieldInput, synchronizeFieldInputSelection } from '../text/controlled-input.js'
+import { FieldTextSettlement, nativeFieldSelectionEvent } from '../text/controlled-input.js'
 import { toTextEvent, type TextInput } from '../text.js'
 import { bindTemporalSubmit } from './internal/submit.js'
 
@@ -80,6 +80,7 @@ class DOMDateField implements DateFieldConnection {
   readonly #runtime: DOMTemporalController<DateFieldState, DateFieldEvent, DateFieldCommand>
   readonly #valueControlled: boolean
   readonly #inputControlled: boolean
+  readonly #settlement: FieldTextSettlement
   readonly #binding: TemporalFieldBinding
   readonly #editable: boolean
   readonly #submission = bindTemporalSubmit(() => this.prepareSubmission())
@@ -107,6 +108,7 @@ class DOMDateField implements DateFieldConnection {
   }
   public constructor(options: DateFieldOptions, runtime: DOMTemporalController<DateFieldState, DateFieldEvent, DateFieldCommand>, valueControlled: boolean, inputControlled: boolean) {
     this.#options = options; this.#runtime = runtime; this.#valueControlled = valueControlled; this.#inputControlled = inputControlled
+    this.#settlement = new FieldTextSettlement(options.input)
     this.#editable = permitsInteraction({ disabled: options.disabled ?? false, readOnly: options.readOnly ?? false }, 'mutate')
     this.#binding = new TemporalFieldBinding({
       element: options.input, getState: () => this.getSnapshot().state.inputState,
@@ -128,11 +130,13 @@ class DOMDateField implements DateFieldConnection {
     if (this.#valueControlled !== (values.value !== undefined) || this.#inputControlled !== (values.inputState !== undefined)) return { ok: false, error: { class: 'construction', code: 'controlled-shape-mismatch', message: 'Controlled date field values must preserve their construction-time shape.' } }
     const state = this.getSnapshot().state
     const value = this.#valueControlled ? values.value as DateValue | null : state.value
+    const admitted = tryCreateDateFieldState(value, this.#inputControlled ? values.inputState : state.inputState, state.format, state.granularity)
+    if (!admitted.ok) return admitted
     const inputState = this.#inputControlled
       ? values.inputState as TextEditingState
-      : synchronizeControlledFieldInput(
-        synchronizeFieldInputSelection(state.inputState, this.#options.input),
-        state.value === null ? '' : formatDateFieldValue(state.value, state.format, state.granularity),
+      : this.#settlement.settle(
+        state.inputState,
+        this.#committedText(),
         value === null ? '' : formatDateFieldValue(value, state.format, state.granularity),
       )
     const result = this.#runtime.replace(tryCreateDateFieldState(value, inputState, state.format, state.granularity))
@@ -143,7 +147,10 @@ class DOMDateField implements DateFieldConnection {
     const result = this.#runtime.handle(event); setFieldValidity(this.#options.input, result)
     if (result.ok) {
       for (const command of result.commands) {
-        if (command.type === 'value-committed' && this.#options.onValueChange?.(command.value) === false) {
+        if (command.type !== 'value-committed') continue
+        this.#settlement.propose(this.getText())
+        if (this.#options.onValueChange?.(command.value) === false) {
+          this.#settlement.propose(null)
           this.#runtime.replace({ ok: true, value: previous.state })
           this.refresh()
           setFieldValidity(this.#options.input, { ok: false, error: { message: 'The parent control rejected the date value.' } })

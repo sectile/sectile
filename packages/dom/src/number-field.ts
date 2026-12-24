@@ -13,9 +13,10 @@ import {
 } from '@sectile/core/number-field'
 import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime'
 import { setInteractionAttributes } from './interaction/interaction.attributes.js'
+import { ConnectionListeners } from './internal/connection-listeners.js'
 import { DOMTextElementBinding } from './text/element-binding.js'
 import { cancelDraftOnEscape, settleDraftOnBlur } from './text/draft-settlement.js'
-import { synchronizeControlledFieldInput, synchronizeFieldInputSelection } from './text/controlled-input.js'
+import { FieldTextSettlement } from './text/controlled-input.js'
 import { toTextEvent, type TextInput } from './text.js'
 
 export interface NumberFieldValueChangeDetails {
@@ -108,9 +109,11 @@ function tryCreateNumberFieldConnection(options: NumberFieldOptions): Result<Num
 
 class DOMNumberField implements NumberFieldConnection {
   readonly #options: NumberFieldOptions
+  readonly #listeners = new ConnectionListeners()
   readonly #runtime: SemanticController<NumberFieldState, NumberFieldEvent, NumberFieldCommand>
   readonly #valueControlled: boolean
   readonly #inputControlled: boolean
+  readonly #settlement: FieldTextSettlement
   readonly #binding: DOMTextElementBinding
   readonly #keydown = (event: KeyboardEvent): void => {
     if (event.defaultPrevented || this.#binding.isComposing || event.isComposing) return
@@ -138,13 +141,14 @@ class DOMNumberField implements NumberFieldConnection {
     this.#runtime = runtime
     this.#valueControlled = valueControlled
     this.#inputControlled = inputControlled
+    this.#settlement = new FieldTextSettlement(options.input)
     this.#binding = new DOMTextElementBinding({
       element: options.input,
       getState: () => this.getSnapshot().state.inputState,
       dispatch: (input) => this.#handleTextInput(input),
     })
-    options.input.addEventListener('keydown', this.#keydown)
-    options.input.addEventListener('blur', this.#blur)
+    this.#listeners.add(options.input, 'keydown', this.#keydown)
+    this.#listeners.add(options.input, 'blur', this.#blur)
     this.refresh()
   }
 
@@ -173,11 +177,7 @@ class DOMNumberField implements NumberFieldConnection {
       value,
       this.#inputControlled
         ? values.inputState as TextEditingState
-        : synchronizeControlledFieldInput(
-          synchronizeFieldInputSelection(state.inputState, this.#options.input),
-          state.value ?? '',
-          normalized.value.value ?? '',
-        ),
+        : this.#settlement.settle(state.inputState, state.value ?? '', normalized.value.value ?? ''),
     ))
     if (result.ok) {
       this.refresh()
@@ -192,6 +192,7 @@ class DOMNumberField implements NumberFieldConnection {
     if (result.ok) {
       for (const command of result.commands) {
         if (command.type === 'value-committed') {
+          this.#settlement.propose(this.getText())
           this.#options.onValueChange?.(Object.freeze({ value: command.value, expression: command.expression }))
         }
       }
@@ -213,8 +214,7 @@ class DOMNumberField implements NumberFieldConnection {
 
   public disconnect(): void {
     this.#binding.disconnect()
-    this.#options.input.removeEventListener('keydown', this.#keydown)
-    this.#options.input.removeEventListener('blur', this.#blur)
+    this.#listeners.remove()
   }
 
   #handleTextInput(input: TextInput): boolean {

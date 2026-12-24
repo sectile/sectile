@@ -38,6 +38,8 @@ async function change(value: string) {
 
 The answer may normalize the text or restore the previous one. Drop the answers to earlier changes, because they do not contain what was typed since. The field keeps the text that an input method is composing when an answer arrives. The composed text is then a change of its own, and its answer is the one that applies.
 
+Number, date, time and range fields send a change only when an edit ends, for example on Enter or on blur. The same rule applies to them: a typed value that the owner limits or refuses gives way to the owner's value, and text that is still being typed stays.
+
 ## Dynamic collection reconciliation
 
 When a Vue collection domain changes, Sectile reconciles identity-bearing state before rebuilding its host connection. This is a public semantic contract rather than a rendering detail.

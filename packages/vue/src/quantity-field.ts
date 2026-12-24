@@ -6,9 +6,13 @@ import {
   createQuantityField, getQuantityFieldUnitSelectAttributes, type QuantityFieldConnection, type QuantityFieldPolicies, type QuantityValue,
 } from '@sectile/dom/quantity-field'
 import { createQuantityFieldState, getQuantityFieldDisplayUnits } from '@sectile/core/quantity-field'
+import type { TextEditingState } from '@sectile/core/text'
+import { replaceConnection } from '@sectile/dom/connection'
+import { remapTextState } from '@sectile/dom/text'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { useFormControlFlags, useNativeInputFormControl } from './form/control.js'
 import { captureNativeTextState } from './input/native-text-state.js'
+import { useNextTickTask } from './internal/scheduled-task.js'
 
 export {
   createStandardQuantityPolicies,
@@ -88,13 +92,22 @@ export const QuantityFieldRoot = defineComponent({
       value.value = connection.value.getQuantity(); unit.value = connection.value.getDisplayUnit()
       text.value = connection.value.getText(); invalid.value = input.value?.getAttribute('aria-invalid') === 'true'
     }
-    const connect = (preserveNative = false): void => {
+    let connectedPolicies = props.policies
+    const baseline = () => createQuantityFieldState(props.policies,
+      valueControlled ? props.modelValue as QuantityValue | null : value.value, unitControlled ? props.displayUnit : unit.value)
+    const connect = (preserveNative = false): void => replaceConnection(() => {
       const element = input.value
       if (element === undefined) return
-      const inputState = preserveNative && connection.value !== undefined
-        ? captureNativeTextState(element, connection.value.getText())
-        : undefined
+      let inputState: TextEditingState | undefined
+      if (preserveNative && connection.value !== undefined) {
+        const { quantity, displayUnit } = connection.value.getSnapshot().state
+        const shown = createQuantityFieldState(connectedPolicies, quantity, displayUnit).inputState.snapshot.text
+        inputState = captureNativeTextState(element, connection.value.getText())
+        // Only a draft outlives a value, a unit or policies that changed.
+        if (inputState.composition === null && inputState.snapshot.text === shown) inputState = remapTextState(inputState, baseline().inputState.snapshot.text)
+      }
       connection.value?.disconnect()
+      connectedPolicies = props.policies
       connection.value = createQuantityField({
         input: element, ...(select.value === undefined ? {} : { unitSelect: select.value }), policies: props.policies,
         manageUnitOptions: false,
@@ -102,10 +115,33 @@ export const QuantityFieldRoot = defineComponent({
         ...(unitControlled ? { displayUnit: props.displayUnit as string } : { defaultDisplayUnit: unit.value }),
         ...(inputState === undefined ? {} : { defaultInputState: inputState }),
         disabled: flags.value.disabled, readOnly: flags.value.readonly, ...(props.label === undefined ? {} : { label: props.label }),
-        onQuantityChange: (details) => { value.value = details.value; emit('update:modelValue', details.value); emit('commit', details) },
-        onDisplayUnitChange: (next) => { unit.value = next; emit('update:displayUnit', next) }, onUpdate: refresh,
+        onQuantityChange: (details) => { value.value = details.value; emit('update:modelValue', details.value); emit('commit', details); awaitAnswer() },
+        onDisplayUnitChange: (next) => { unit.value = next; emit('update:displayUnit', next); awaitAnswer() }, onUpdate: refresh,
       })
       refresh()
+    })
+    const synchronize = (target: QuantityFieldConnection, quantity: QuantityValue | null, displayUnit: string) => target.syncControlledValues({
+      ...(valueControlled ? { quantity } : {}), ...(unitControlled ? { displayUnit } : {}),
+    })
+    /** Whether the owner has yet to answer a quantity or a unit this field committed. */
+    let unanswered = false
+    // The update after a commit is the owner's answer: what it holds replaces the committed text, also what it kept.
+    const settleAnswer = (): void => {
+      const target = connection.value
+      if (!unanswered || target === undefined) return
+      unanswered = false
+      // The watcher of the model reported values the field cannot hold; the last ones it accepted stay.
+      if (!synchronize(target, props.modelValue as QuantityValue | null, props.displayUnit as string).ok) {
+        synchronize(target, target.getQuantity(), target.getDisplayUnit())
+      }
+      refresh()
+    }
+    const answerTask = useNextTickTask(settleAnswer)
+    // After the event, so that the update the owner starts for it comes first.
+    const awaitAnswer = (): void => {
+      if (!valueControlled && !unitControlled) return
+      unanswered = true
+      answerTask.schedule()
     }
     let mounted = false
     let inputComposing = false
@@ -116,6 +152,7 @@ export const QuantityFieldRoot = defineComponent({
         reconnectPending = true
         return
       }
+      settleAnswer()
       connect(true)
     }
     const setInputComposing = (composing: boolean): void => {
@@ -131,11 +168,11 @@ export const QuantityFieldRoot = defineComponent({
     const resetRequested = shallowRef<undefined>()
     watch(resetRequested, () => {
       if (!mounted) return
-      const baseline = createQuantityFieldState(props.policies,
+      const restored = createQuantityFieldState(props.policies,
         valueControlled ? props.modelValue as QuantityValue | null : resetQuantity,
         unitControlled ? props.displayUnit : resetDisplayUnit)
-      value.value = baseline.quantity
-      unit.value = baseline.displayUnit
+      value.value = restored.quantity
+      unit.value = restored.displayUnit
       connect()
     }, { flush: 'post' })
     const reset = (): void => {
@@ -163,13 +200,12 @@ export const QuantityFieldRoot = defineComponent({
       connection.value = undefined
     })
     watch([() => props.policies, () => flags.value.disabled, () => flags.value.readonly, () => props.label], requestConnect)
-    watch([() => props.modelValue, () => props.displayUnit], () => {
+    watch([() => props.modelValue, () => props.displayUnit], ([quantity, displayUnit]) => {
       if (connection.value === undefined) return
-      const result = connection.value.syncControlledValues({
-        ...(valueControlled ? { quantity: props.modelValue as QuantityValue | null } : {}),
-        ...(unitControlled ? { displayUnit: props.displayUnit as string } : {}),
-      })
-      if (!result.ok) throw new TypeError(result.error.message); refresh()
+      const result = synchronize(connection.value, quantity as QuantityValue | null, displayUnit as string)
+      if (!result.ok) throw new TypeError(result.error.message)
+      unanswered = false
+      refresh()
     })
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
       as: props.as, asChild: props.asChild, 'data-scope': 'quantity-field', 'data-part': 'root',

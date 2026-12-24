@@ -5565,6 +5565,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./connection:replaceConnection",
+      "package": "dom",
+      "subpath": "./connection",
+      "exportName": "replaceConnection",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./context-menu:createContextMenu",
       "package": "dom",
       "subpath": "./context-menu",
@@ -8080,6 +8089,15 @@
       "package": "dom",
       "subpath": "./text",
       "exportName": "observeTextInk",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./text:remapTextState",
+      "package": "dom",
+      "subpath": "./text",
+      "exportName": "remapTextState",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"

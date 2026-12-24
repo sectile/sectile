@@ -10,6 +10,7 @@ import { createTextState, type TextState } from '@sectile/dom/text'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { anchoredPopupProps } from './internal/position-options.js'
 import { overlayTriggerAttributes, useOverlayContent, type OverlayContext, type OverlayRootEmit } from './overlay/overlay-root.js'
+import { ownerTextState } from './input/native-text-state.js'
 import { choicePopupEmits, type ChoicePopupOpenChangeRequestHandler, type ChoicePopupRootExpose, type ChoicePopupRootProps } from './overlay/popup-choice.js'
 import { listPopupOperations, useEditableChoicePopup, type EditableChoicePopup } from './overlay/popup-editable.js'
 import { useFormControlFlags, useNativeInputFormControl } from './form/control.js'
@@ -168,8 +169,7 @@ const ComboboxRootImplementation = /* @__PURE__ */ defineComponent({
               const current = popup.connection()
               if (current === undefined || proposedInputState !== proposal) return
               proposedInputState = null
-              const text = props.inputValue as string
-              accept(current, { inputState: proposal.snapshot.text === text ? proposal : createTextState(text) })
+              accept(current, { inputState: ownerTextState(props.inputValue as string, proposal, input) })
               publish(current)
             })
           },
@@ -189,8 +189,8 @@ const ComboboxRootImplementation = /* @__PURE__ */ defineComponent({
     /** The text a controlled input shows; the accepted state keeps its selection and composition. */
     const acceptedInput = (current: TextState | undefined): TextState => {
       const text = props.inputValue as string
-      return proposedInputState?.snapshot.text === text ? proposedInputState
-        : current?.snapshot.text === text ? current : createTextState(text)
+      return current?.snapshot.text === text && proposedInputState?.snapshot.text !== text ? current
+        : ownerTextState(text, proposedInputState ?? current, input)
     }
     const synchronize = (connection: ComboboxConnection<string>, values: { readonly open?: boolean; readonly inputState?: TextState }) => {
       const { selection, text, popupOpen } = connection.getSnapshot().state

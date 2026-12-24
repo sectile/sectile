@@ -41,9 +41,11 @@ function numberCommands(port: CommandPort): NumberFieldExpose {
     try {
       if (!apply(target)) return reject('invalid')
       const proposal = target.getText(); await nextTick()
-      if (port.host !== host || !host.mounted || host.connection !== target) return reject('unavailable')
-      target.handleEvent('cancel')
-      return target.getText() === proposal ? { status: 'accepted', value: target.getValue() } : reject('refused')
+      // New policies in the update of the owner give the field another connection, which holds the answer as well.
+      const settled = host.connection as NumberFieldConnection | undefined
+      if (port.host !== host || !host.mounted || settled === undefined) return reject('unavailable')
+      settled.handleEvent('cancel')
+      return settled.getText() === proposal ? { status: 'accepted', value: settled.getValue() } : reject('refused')
     } finally { port.editing = false }
   }
   return { getText: () => port.host?.connection?.getText() ?? null,

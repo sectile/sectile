@@ -8,6 +8,8 @@ import { attachedPopupLayer, ChoiceOpenState, EditableChoicePopup, revealControl
 import type { PopupEventCause } from '../overlay/open-change.js'
 import { createTreeSelectController, getTreeSelectLink, toTreeSelectEvent, type TreeSelectController, type TreeSelectControllerOptions, type TreeSelectControlledValues } from './tree-select.controller.js'
 import { stableIDElementToken, stableIDToken } from '../identity.js'
+import { ConnectionListeners } from '../internal/connection-listeners.js'
+import { writeFieldText } from '../text/controlled-input.js'
 import { findDelegatedStableID } from '../identity/delegated-event.js'
 import { setDisclosureAccessibility, setInteractionAttributes } from '../interaction/interaction.attributes.js'
 
@@ -113,6 +115,7 @@ class DOMTreeSelectConnection<ID extends StableID> implements TreeSelectConnecti
   readonly syncPosition: ChoicePopupLayer['syncPosition']
   readonly prepareMove: ChoicePopupLayer['prepareMove']
   readonly completeMove: ChoicePopupLayer['completeMove']
+  readonly #listeners = new ConnectionListeners()
   readonly #keydown = (event: Event): void => {
     // Other controls in the popup keep their keys.
     if (this.#scope && this.#actsOn(this.#scope, event.target) && this.handleKeyboardEvent(event as KeyboardEvent)) event.preventDefault()
@@ -210,7 +213,7 @@ class DOMTreeSelectConnection<ID extends StableID> implements TreeSelectConnecti
     const popup = scope.element, generated = scope.generatedPopupID
     scope.element = undefined; scope.generatedPopupID = undefined
     if (popup === undefined) return
-    completeAll([() => { this.#unbindPopup(popup) }, () => { scope.popup.release() }, () => { if (generated !== undefined && popup.id === generated) popup.id = '' }])
+    completeAll([() => { this.#listeners.remove(popup) }, () => { scope.popup.release() }, () => { if (generated !== undefined && popup.id === generated) popup.id = '' }])
   }
   #actsOn(scope: Presentation<ID>, target: EventTarget | null): boolean {
     return target === scope.input || (scope.element !== undefined && (target === scope.element || findDelegatedStableID(target, scope.element, 'treeSelectId') !== null))
@@ -291,7 +294,7 @@ class DOMTreeSelectConnection<ID extends StableID> implements TreeSelectConnecti
     setInteractionAttributes(element, { disabled: scope.controller.isDisabled(id) !== false || state.pending })
   }
   #projectQuery(scope: Presentation<ID>, query: string): void {
-    if (!scope.composing && scope.nativeQuery === undefined && scope.input.value !== query) scope.input.value = query
+    if (!scope.composing && scope.nativeQuery === undefined) writeFieldText(scope.input, query)
   }
   #setInputEditing(scope: Presentation<ID>, interaction: boolean): void {
     if (scope.editing === undefined) return
@@ -323,20 +326,20 @@ class DOMTreeSelectConnection<ID extends StableID> implements TreeSelectConnecti
   public resume(): void { if (this.#scope?.active === false) this.#scope.popup.resume() }
   #bind(): void {
     const scope = this.#scope; if (!scope) return
+    const listeners = this.#listeners, { input } = scope
     if (scope.editing !== undefined) {
-      scope.input.addEventListener('focus', this.#beginInputEditing)
-      scope.input.addEventListener('pointerdown', this.#beginInputEditing)
-      scope.input.addEventListener('blur', this.#endInputEditing)
+      listeners.add(input, 'focus', this.#beginInputEditing)
+      listeners.add(input, 'pointerdown', this.#beginInputEditing)
+      listeners.add(input, 'blur', this.#endInputEditing)
     }
-    scope.input.addEventListener('keydown', this.#keydown); scope.input.addEventListener('input', this.#input)
-    scope.input.addEventListener('compositionstart', this.#compositionStart); scope.input.addEventListener('compositionend', this.#compositionEnd)
+    listeners.add(input, 'keydown', this.#keydown); listeners.add(input, 'input', this.#input)
+    listeners.add(input, 'compositionstart', this.#compositionStart); listeners.add(input, 'compositionend', this.#compositionEnd)
     if (scope.element) this.#bindPopup(scope.element)
   }
   #bindPopup(popup: HTMLElement): void {
-    popup.addEventListener('keydown', this.#keydown); popup.addEventListener('click', this.#click); popup.addEventListener('pointerdown', this.#pointerdown)
-  }
-  #unbindPopup(popup: HTMLElement): void {
-    popup.removeEventListener('keydown', this.#keydown); popup.removeEventListener('click', this.#click); popup.removeEventListener('pointerdown', this.#pointerdown)
+    this.#listeners.add(popup, 'keydown', this.#keydown)
+    this.#listeners.add(popup, 'click', this.#click)
+    this.#listeners.add(popup, 'pointerdown', this.#pointerdown)
   }
   #suspend(): void {
     const scope = this.#scope; if (!scope) return
@@ -347,13 +350,8 @@ class DOMTreeSelectConnection<ID extends StableID> implements TreeSelectConnecti
   #resume(): void { const scope = this.#scope; if (!scope) return; scope.active = true; this.#bind(); this.render(); scope.controller.activateSearch() }
   #unbind(scope: Presentation<ID>): void {
     this.#nativeGeneration++; scope.nativeQuery = undefined
-    scope.input.removeEventListener('keydown', this.#keydown); scope.input.removeEventListener('input', this.#input)
-    scope.input.removeEventListener('compositionstart', this.#compositionStart); scope.input.removeEventListener('compositionend', this.#compositionEnd)
-    if (scope.element) this.#unbindPopup(scope.element)
+    this.#listeners.remove()
     if (scope.editing !== undefined) {
-      scope.input.removeEventListener('focus', this.#beginInputEditing)
-      scope.input.removeEventListener('pointerdown', this.#beginInputEditing)
-      scope.input.removeEventListener('blur', this.#endInputEditing)
       scope.composing = false
       this.#setInputEditing(scope, false)
     }
