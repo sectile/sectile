@@ -2,7 +2,7 @@
 
 > Generated from `verification/algorithm-reuse/manifest.json` and all 10 package source trees.
 
-Findings: 755; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
+Findings: 756; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 
 ## Classifications
 
@@ -11,7 +11,7 @@ Findings: 755; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | bounded-small | 67 |
 | migration-required | 181 |
 | result-proportional | 223 |
-| reuse | 284 |
+| reuse | 285 |
 
 ## Categories
 
@@ -21,7 +21,7 @@ Findings: 755; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | discarded-canonical-index | 88 |
 | measurement-authority | 82 |
 | private-algorithm-bypass | 13 |
-| raw-full-domain-scan | 475 |
+| raw-full-domain-scan | 476 |
 | repeated-immutable-view | 13 |
 | whole-domain-validation | 40 |
 
@@ -162,7 +162,7 @@ Findings: 755; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/temporal/temporal-input-format.ts:125` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/temporal/temporal-input-format.ts:126` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/temporal/temporal-input-format.ts:135` | linear-membership |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/temporal/temporal.runtime.ts:671` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/temporal/temporal.runtime.ts:685` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/text-input/text-field.composition.ts:15` | linear-membership |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/utils/element-geometry.ts:33` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/utils/element-resize.ts:24` | raw-identity-lookup |
@@ -199,8 +199,8 @@ Findings: 755; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/tabs.ts:164` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/tabular/source.ts:62` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/tags-input.ts:214` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/temporal/picker.ts:700` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/temporal/picker.ts:704` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/temporal/picker.ts:707` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/temporal/picker.ts:711` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/text.ts:339` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/toast.ts:220` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/toggle-button.ts:83` | controller-rebuild |

@@ -2,13 +2,13 @@ import { appendFormFieldPath, encodeFormFieldPath } from '@sectile/form/path'
 import { inheritFormComponentMetadata, provideFormBoundary } from '@sectile/vue/form-boundary'
 import { useTemporalReferenceDate } from '@sectile/vue/temporal/temporal-provider'
 import {
-  DatePickerCell, DatePickerContent, DatePickerGrid, DatePickerMonthCell,
+  DatePickerCell, DatePickerContent, DatePickerGrid, DatePickerMonthCell, DatePickerMonthList,
   DatePickerClose, DatePickerOverlay, DatePickerPortal,
-  DatePickerYearViewTrigger, type DatePickerRootSlotProps,
+  DatePickerYearViewTrigger, type DatePickerMonthListExpose, type DatePickerMonthListSlotProps, type DatePickerRootSlotProps,
 } from '@sectile/vue/temporal/date-picker'
 import { MonthPickerCell } from '@sectile/vue/temporal/month-picker'
 import { YearPickerCell } from '@sectile/vue/temporal/year-picker'
-import type { CalendarPolicies } from '@sectile/temporal/calendar'
+import type { CalendarMonthValue, CalendarPolicies } from '@sectile/temporal/calendar'
 import { compareDateValues, dateDayOfWeek, type DateRange, type DateValue } from '@sectile/temporal/date-field'
 import { formatDateTimeFieldValue, type DateTimeFieldFormat, type DateTimeRange, type DateTimeValue } from '@sectile/temporal/date-time-field'
 import { dateTimeCalendarPolicies, type DateTimePickerPolicies } from '@sectile/temporal/date-time-picker'
@@ -22,6 +22,7 @@ import UIOpeningIcon from '../shared/UIOpeningIcon.vue'
 import { describedLabel, provideCalendarDayLabel, useWeekdayName, withCalendarDayLabel } from './calendar-day'
 import type { CalendarCellDescription, CalendarCellProps, CalendarFooterSlotProps, CalendarSlots } from './calendar-slots'
 import { calendarStyles, calendarTimeRecipe } from './calendar.style'
+import { CalendarMonthDays } from './calendar-month-days'
 import { vCalendarPage, type CalendarPage } from './calendar-page.motion'
 import { calendarNavigationTarget } from './calendar.navigation'
 import UICalendarNavigationButton from './UICalendarNavigationButton.vue'
@@ -90,6 +91,9 @@ export type CalendarPickerOptions = {
   sheet?: boolean
 }
 
+/** How a day calendar moves between months: one at a time with buttons, or through a list that scrolls. */
+export type CalendarPaging = 'page' | 'scroll'
+
 export type TimeChoiceMode = boolean | 'hour'
 
 export type ComposedCalendarComponent<Root, Extra> = Root extends abstract new (...args: never[]) => infer Instance
@@ -118,6 +122,11 @@ function selectedDate(value: Value | undefined): DateValue | undefined {
   if (!value) return
   if ('start' in value) return 'date' in value.start ? value.start.date : value.start
   return 'date' in value ? value.date : value
+}
+
+function rangeEnd(value: Value | undefined): DateValue | undefined {
+  if (!value || !('end' in value)) return
+  return 'date' in value.end ? value.end.date : value.end
 }
 
 async function retainTimePane(element: Element, done: () => void) {
@@ -177,6 +186,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
       size: controlSizeProp,
       policies: Object as PropType<CalendarPolicies | DateTimePolicies>,
       cellDescription: Function as PropType<CalendarCellDescription>,
+      paging: String as PropType<CalendarPaging>,
     },
     emits: ['update:open', 'update:highlightedValue', 'update:time', 'update:startTime', 'update:endTime'],
     setup(props, { attrs, slots, emit, expose }) {
@@ -217,11 +227,22 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
         first === second || Boolean(first && second && compareDateValues(first, second) === 0)
       let shownDate = boundDate()
       let picked: { readonly date: DateValue | undefined } | undefined
+      const monthList = shallowRef<DatePickerMonthListExpose>()
+      const visibleMonth = shallowRef<CalendarMonthValue>()
+      const boundEnd = () => rangeEnd((attrs['modelValue'] ?? attrs['model-value']) as Value | undefined)
+      let shownEnd = boundEnd()
+      let pickedEnd: DateValue | undefined
       function trackPick(value: Value) {
         picked = { date: selectedDate(value) }
+        pickedEnd = rangeEnd(value)
       }
       onBeforeUpdate(() => {
-        const date = boundDate()
+        const date = boundDate(), end = boundEnd()
+        // The paged calendar stays at the start of a range; a list goes to the end that changed.
+        const movedEnd = monthList.value && sameDate(date, shownDate) && end && !sameDate(end, shownEnd) && !(pickedEnd && sameDate(end, pickedEnd))
+        shownEnd = end
+        pickedEnd = undefined
+        if (movedEnd) highlight.value = end
         if (sameDate(date, shownDate)) return
         if (!date) {
           if (!(attrs['defaultHighlightedValue'] ?? attrs['default-highlighted-value'])) highlight.value ??= shownDate
@@ -237,12 +258,27 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
 
       function navigate(target: DateValue) {
         const { min, max } = datePolicies.value ?? {}
-        selectHighlight(min && compareDateValues(target, min) < 0 ? min : max && compareDateValues(target, max) > 0 ? max : target)
+        const date = min && compareDateValues(target, min) < 0 ? min : max && compareDateValues(target, max) > 0 ? max : target
+        selectHighlight(date)
+        // The highlight may be there already while the list shows another month.
+        monthList.value?.showMonth(date)
       }
+
+      // Without the slot a cell draws its text; with it, the slot also receives that text and the state of the cell.
+      const cellContent = (name: 'day' | 'month' | 'year', text: string) => ({
+        default: (cellState: object) => slots[name]?.({ ...cellState, text }) ?? text,
+      })
+      // A list draws its months again only for a slot that changed; one that reads new state follows it by itself.
+      let drawnDay = slots['day']
+      let dayRevision = 0
+
+      // Weeks, months and years have pages only.
+      const scrollsMonths = (state: State) => props.paging === 'scroll' && !periodPicker && !rootScope && state.viewMode === 'month'
+      const shownMonth = (state: State) => scrollsMonths(state) && visibleMonth.value || state.view
 
       function footer(state: State) {
         if (!slots['footer']) return
-        const { highlightedValue, view, viewMode, disabled, readonly } = state
+        const { highlightedValue, viewMode, disabled, readonly } = state, view = shownMonth(state)
         return h('div', calendarStyles(state).footer, [
           slots['footer']({ highlightedValue, view, viewMode, disabled, readonly, navigate: date => { if (!disabled) navigate(date) } } satisfies CalendarFooterSlotProps),
         ])
@@ -257,6 +293,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
         const scope = rootScope ?? (periodPicker ? `${kind}${range ? '-range' : ''}-picker` : inlineTime === 'range' ? 'range-calendar'
           : inlineTime ? 'calendar' : kind === 'day' ? range ? 'date-range' : 'date' : kind)
         const { min, max } = datePolicies.value ?? {}
+        const scrolls = scrollsMonths(state)
         const unit = choosingYear ? 'page' : choosingMonth ? 'year' : week ? 'week' : 'month'
         const [previous, next] = choosingYear ? [labels.previousYears, labels.nextYears]
           : choosingMonth ? [labels.previousYear, labels.nextYear]
@@ -267,10 +304,6 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
           onNavigate: selectHighlight,
         })
         const row = (key: number, children: ReturnType<typeof h>[]) => h('div', { key, role: 'row' }, children)
-        // Without the slot a cell draws its text; with it, the slot also receives that text and the state of the cell.
-        const cellContent = (name: 'day' | 'month' | 'year', text: string) => ({
-          default: (cellState: object) => slots[name]?.({ ...cellState, text }) ?? text,
-        })
         // The first and last supported weeks hold padding days, so the names come from a week in the middle.
         const weekdays = () => h('div', { key: 'weekdays', role: 'row' },
           state.dates[Math.floor(state.dates.length / 2)]?.map(value => {
@@ -279,12 +312,24 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
             return h('div', { ...calendarStyles(state).weekday, key: weekday, role: 'columnheader', 'aria-label': weekdayName(value) },
               [slots['weekday']?.({ weekday, text }) ?? text])
           }))
+        if (slots['day'] !== drawnDay) {
+          drawnDay = slots['day']
+          dayRevision++
+        }
+        const months = () => h(DatePickerMonthList, {
+          ref: monthList, class: 'opus-calendar-months', monthLabel: display.yearMonth,
+          'onUpdate:visibleMonth': (month: CalendarMonthValue) => { visibleMonth.value = month },
+        }, {
+          default: ({ value, weeks }: DatePickerMonthListSlotProps) => h(CalendarMonthDays, { value, weeks, cell, content: cellContent, revision: dayRevision }),
+        })
         const firstWeekDay = week ? state.dates[0]?.[0] : undefined
         const page: CalendarPage = choosingYear ? { unit: 'years', index: state.years[0]?.[0]?.year ?? 0 }
           : choosingMonth ? { unit: 'year', index: state.view.year }
           : firstWeekDay ? { unit: 'week', index: Date.UTC(firstWeekDay.year, firstWeekDay.month - 1, firstWeekDay.day) }
           : { unit: 'month', index: state.view.year * 12 + state.view.month }
-        const cells = () => withDirectives(h(grid, {
+        const days = () => state.dates.map((values, index) => row(index, values.map(value =>
+          h(cell, { key: `${value.year}-${value.month}-${value.day}`, value }, cellContent('day', display.day(value))))))
+        const gridNode = () => h(grid, {
           ...calendarStyles(state, { view: choosingYear || kind === 'month' ? undefined : state.viewMode }).grid,
           ...inputStateAttrs(state.disabled, state.readonly),
         }, () =>
@@ -297,8 +342,8 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
                 key: value.month, value,
                 'aria-label': describedLabel(display.yearMonth(value), kind === 'month' ? describe({ ...value, day: 1 }) : undefined),
               }, cellContent('month', display.month(value))))))
-            : [weekdays(), ...state.dates.map((values, index) => row(index, values.map(value =>
-              h(cell, { key: `${value.year}-${value.month}-${value.day}`, value }, cellContent('day', display.day(value))))))]), [[vCalendarPage, page]])
+            : [weekdays(), ...(scrolls ? [months()] : days())])
+        const cells = () => scrolls ? gridNode() : withDirectives(gridNode(), [[vCalendarPage, page]])
 
         if (choosingYear) {
           const title = display.yearRange(state.years[0]?.[0], state.years.at(-1)?.at(-1))
@@ -311,16 +356,15 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
 
         const { month: monthSlot, year: yearSlot } = slots
         const periodSlots = {
-          previous: () => arrow(-1, previous),
-          next: () => arrow(1, next),
+          ...(scrolls ? {} : { previous: () => arrow(-1, previous), next: () => arrow(1, next) }),
           grid: cells,
           ...(yearSlot ? { year: yearSlot } : {}),
         }
-        if (week || readonlyRange) {
+        if (week || readonlyRange || scrolls) {
           return h(UIInlineCalendarPeriod, {
             class: 'opus-temporal-picker__calendar',
-            highlighted: state.highlightedValue, disabled: state.disabled, min, max, week, onNavigate: navigate,
-            scope: rootScope ?? (inlineTime === 'range' ? 'range-calendar' : 'calendar'),
+            highlighted: scrolls ? { ...shownMonth(state), day: 1 } : state.highlightedValue,
+            disabled: state.disabled, min, max, week, scroll: scrolls, joined: scrolls && range, onNavigate: navigate, scope,
           }, { ...periodSlots, ...(monthSlot ? { month: monthSlot } : {}) })
         }
         return h(UICalendarPeriodHeader, {

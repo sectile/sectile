@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "5d7424a929eec106b7b7ccb0ca385c69dc0c6bcf2d85243b8c74452f035fd0ac",
+  "fingerprint": "c81c95ba523a25271e1563cb33fdc9818cbc471ff50d85ddc4068b9ed5775503",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -1183,7 +1183,7 @@
     },
     {
       "path": "dist/components/temporal/temporal.composition.d.ts",
-      "sha256": "ad25e9d8e129971815d4b3aea4d551269a11165be42455d1a212fd949990e9db"
+      "sha256": "9f7fca3448cbc410a31ea1124d0493b30dfe6afd7062684026f6383a97697486"
     },
     {
       "path": "dist/components/temporal/temporal.messages.d.ts",
@@ -1195,7 +1195,7 @@
     },
     {
       "path": "dist/components/temporal/temporal.runtime.d.ts",
-      "sha256": "d02d75a392fa3310f3b13254462e31f810925c01e5b2a9f2f336a801dac49ba3"
+      "sha256": "42584049fabcb61b874f990252755e2153d7b60fd7ade505c7e106a91db2b4e9"
     },
     {
       "path": "dist/components/text-input/QuantityFieldComposition.vue.d.ts",

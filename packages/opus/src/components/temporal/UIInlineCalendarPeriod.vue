@@ -21,6 +21,9 @@ const { highlighted, disabled, min, max, week, scope } = defineProps<{
   highlighted: DateValue
   scope: string
   week?: boolean | undefined
+  /** The grid holds a list of months, which takes the height of the calendar from its period. */
+  scroll?: boolean
+  joined?: boolean
   disabled: boolean
   min?: DateValue | undefined
   max?: DateValue | undefined
@@ -95,6 +98,7 @@ function focusHighlightedCell(grid: ParentNode | null) {
         :view="state.view"
         choosing-month
         year-first
+        :joined="joined"
         :disabled="disabled"
         :min="min"
         :max="max"
@@ -120,7 +124,7 @@ function focusHighlightedCell(grid: ParentNode | null) {
         <template v-if="slots.year" #year="cell"><slot name="year" v-bind="cell" /></template>
       </UICalendarPeriodHeader>
     </MonthPickerRoot>
-    <UICalendarPeriodHeader v-show="!periodOpen" :view="highlighted" :week="week">
+    <UICalendarPeriodHeader v-show="!periodOpen" :view="highlighted" :week="week" :year-first="scroll" :joined="joined">
       <template #previous><slot name="previous" /></template>
       <button
         type="button"

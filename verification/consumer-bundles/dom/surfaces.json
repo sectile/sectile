@@ -1354,6 +1354,7 @@
       "platform": "browser",
       "runtimeExports": [
         "createCalendar",
+        "createCalendarMonthScroll",
         "getCalendarCellAttributes",
         "getCalendarGridAttributes",
         "getCalendarGridKey",

@@ -150,6 +150,12 @@ it, while the names of the weekdays stay (`calendar-page.motion.ts`). The new pa
 once and can be pressed during the motion, because a copy without input shows the old one. The list of years is a view of its
 calendar: a press beside it inside the calendar keeps it open.
 
+`paging="scroll"` on a calendar of days replaces the pages with a list of months of the
+same height. Every week is as high as the cell ratio makes it, so taller content of a day
+is cut off; give the days more room with `--opus-calendar-cell-ratio`. The names of the
+weekdays stay, the title follows the month at the top, and there are no page buttons. The
+list renders the months in view, one on each side and the month of the highlighted day.
+
 Printing takes the light palette whatever the page shows, lets scroll areas,
 dashboard panels and tables print all their content, and leaves out toasts, tooltips and overlay feedback. A
 windowed list or table holds only the rows near its scroll position, so it prints as

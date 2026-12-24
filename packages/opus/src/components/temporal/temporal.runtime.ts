@@ -52,7 +52,7 @@ import { provideTemporalEditingFormat, useTemporalEditingFormat, withTemporalEdi
 import { withTemporalPickerAnchor, withTimePickerTrigger } from './temporal.parts'
 import { temporalFrameStyle } from './temporal-field.style'
 import {
-  calendarSheetParts, withCalendarDefaults, type CalendarFormComponent, type CalendarPickerOptions, type CalendarTimeModels,
+  calendarSheetParts, withCalendarDefaults, type CalendarFormComponent, type CalendarPaging, type CalendarPickerOptions, type CalendarTimeModels,
   type ComposedCalendarComponent, type RangeCalendarTimeModels, type TimeChoiceMode,
 } from './temporal.composition'
 import {
@@ -80,6 +80,7 @@ export { createTimeFieldFormat as createUITimeFieldFormat, type TimeFieldFormat 
 export { default as UIDatePickerValue } from './UIDatePickerValue.vue'
 export { default as UIDateRangePickerValue } from './UIDateRangePickerValue.vue'
 export { UIDatePickerCell } from './temporal.composition'
+export type { CalendarPaging } from './temporal.composition'
 export type {
   CalendarCellDescription, CalendarDaySlotProps, CalendarFooterSlotProps, CalendarMonthSlotProps, CalendarWeekdaySlotProps, CalendarYearSlotProps,
 } from './calendar-slots'
@@ -548,6 +549,19 @@ export interface CalendarGranularityProps {
    */
   granularity?: CalendarGranularity | undefined
 }
+export type CalendarPagingProps = Omit<CalendarGranularityProps, 'granularity'> & ({
+  granularity?: 'day' | undefined
+  /**
+   * How the calendar moves between months. `page` shows one month with previous and next buttons; `scroll` shows the
+   * months in a list that scrolls, for a phone and for ranges that cross months. Only days can scroll.
+   */
+  paging?: CalendarPaging | undefined
+} | (CalendarGranularityProps & { paging?: 'page' | undefined }))
+
+// The choice stands outside every other mapped type, because those would merge its two sides.
+type WithCalendarPaging<Root> = Root extends abstract new (...args: never[]) => infer Instance
+  ? Instance extends { $props: infer Props } ? new () => Omit<Instance, '$props'> & { $props: Omit<Props, keyof CalendarGranularityProps> & CalendarPagingProps } : Root
+  : Root
 
 // Month and year calendars are the period pickers drawn in place, so they take the `inline` option the pickers declare.
 function withCalendarGranularity<Day extends Component>(day: Day, week: Component, month: Component, year: Component): Day {
@@ -568,9 +582,9 @@ const WeekCalendar = /* @__PURE__ */ withCalendarDefaults(WeekCalendarRoot, {
 })
 const MonthCalendar = /* @__PURE__ */ withCalendarDefaults(MonthPickerRoot, { kind: 'month', inputs: [UIMonthPickerInput] })
 const YearCalendar = /* @__PURE__ */ withCalendarDefaults(YearPickerRoot, { kind: 'year', inputs: [UIYearPickerInput] })
-export const UICalendar: WithPolicyProps<ComposedCalendarComponent<typeof CalendarRoot, CalendarTimeModels & CalendarGranularityProps>, typeof calendarPolicyProps> = /* @__PURE__ */ withControlModel(/* @__PURE__ */ withPolicyProps(
+export const UICalendar: WithCalendarPaging<WithPolicyProps<ComposedCalendarComponent<typeof CalendarRoot, CalendarTimeModels & CalendarGranularityProps>, typeof calendarPolicyProps>> = /* @__PURE__ */ withControlModel(/* @__PURE__ */ withPolicyProps(
   /* @__PURE__ */ withCalendarGranularity(DayCalendar, WeekCalendar, MonthCalendar, YearCalendar), calendarPolicyProps,
-) as unknown as ComposedCalendarComponent<typeof CalendarRoot, CalendarTimeModels & CalendarGranularityProps>, null)
+) as unknown as ComposedCalendarComponent<typeof CalendarRoot, CalendarTimeModels & CalendarGranularityProps>, null) as unknown as typeof UICalendar
 
 export type { DateValue } from '@sectile/vue/temporal/calendar'
 export type { TimeValue } from '@sectile/temporal/time-field'
@@ -601,9 +615,9 @@ const YearRangeCalendar = /* @__PURE__ */ withCalendarDefaults(YearRangePickerRo
   kind: 'year', content: UIYearRangePickerContent, inputs: [UIYearRangePickerStartInput, UIYearRangePickerEndInput],
   grid: UIYearRangePickerGrid, yearCell: UIYearRangePickerCell,
 })
-export const UIRangeCalendar: WithPolicyProps<ComposedCalendarComponent<typeof RangeCalendarRoot, RangeCalendarTimeModels & CalendarGranularityProps>, typeof calendarPolicyProps> = /* @__PURE__ */ withControlModel(/* @__PURE__ */ withPolicyProps(
+export const UIRangeCalendar: WithCalendarPaging<WithPolicyProps<ComposedCalendarComponent<typeof RangeCalendarRoot, RangeCalendarTimeModels & CalendarGranularityProps>, typeof calendarPolicyProps>> = /* @__PURE__ */ withControlModel(/* @__PURE__ */ withPolicyProps(
   /* @__PURE__ */ withCalendarGranularity(DayRangeCalendar, WeekRangeCalendar, MonthRangeCalendar, YearRangeCalendar), calendarPolicyProps,
-) as unknown as ComposedCalendarComponent<typeof RangeCalendarRoot, RangeCalendarTimeModels & CalendarGranularityProps>, null)
+) as unknown as ComposedCalendarComponent<typeof RangeCalendarRoot, RangeCalendarTimeModels & CalendarGranularityProps>, null) as unknown as typeof UIRangeCalendar
 export {
   DatePickerPortal as UIDatePickerPortal,
   DatePickerGrid as UIDatePickerGrid,

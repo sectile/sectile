@@ -19,6 +19,49 @@ against an earlier ceiling, because the imported package recorded none. The
 package-structure manifest and `verification/semantic-authority.json` classify
 Opus as a presentation owner once the package exists in the workspace.
 
+## December 2026 scrolling calendar
+
+A day calendar can show its months in one list that scrolls. Temporal's package
+JavaScript ceiling moves from 149,750 to 152,000 bytes; the candidate contains
+151,175 bytes under Node 24.22.1. The additional bytes are in `calendar.js`: the
+weeks of one month, and the list of months that finds the position of a month
+without measuring it. Terminal can use both, so they do not belong in DOM. The
+new ceiling leaves 825 bytes of headroom. The declaration ceiling moves from
+72,000 to 74,000 bytes for a measured 73,169: the options, sizes and methods of
+the list with their documentation.
+
+The install baseline was last recorded at `e49d9bc0b`. These payloads have grown
+since, partly from picker and overlay work before this change:
+
+| Package | Previous → new payload in bytes | Growth |
+| --- | ---: | ---: |
+| Temporal | 324,350 → 341,218 | 5.20% |
+| DOM | 2,983,687 → 3,071,092 | 2.93% |
+| Vue | 2,795,502 → 2,892,974 | 3.49% |
+| Opus | 3,002,250 → 3,080,213 | 2.60% |
+
+Temporal exceeds the five-percent-plus-32-byte payload allowance and its
+source-map allowance (5.8%), and DOM its declaration allowance (5.3%). The
+installed Vue closure grows by 0.8% and the Opus closure by 0.5%. No dependency
+is added, and `@sectile/virtual` stays optional.
+
+An application that imports `Calendar` or `DateField` from Opus receives about
+2.4 KB more gzip JavaScript for the DOM, Vue and Opus parts of the list, also
+when it does not scroll. Loading them on demand would delay the first months of
+a calendar that opens, so the parts stay in the bundle while they cost less than
+6 KB gzip.
+
+Only the bundles of the calendar entries exceed their budgets, and only those
+eight results take the measured values. None gains a dependency, and the list
+stays out of `createCalendar` and `CalendarRoot`. The growth covers all work since
+the last recording, for Opus also the page turn and the calendar sheet.
+
+| Named fixture, gzip under esbuild | Previous → new build in bytes |
+| --- | ---: |
+| `dom:./temporal/calendar` | 7,349 → 7,774 |
+| `vue:./temporal/calendar` | 15,591 → 16,469 |
+| `opus:./temporal` | 127,412 → 133,864 |
+
 ## December 2026 carousel swipe
 
 Core's package JavaScript ceiling moves from 473,000 to 474,000 bytes. The

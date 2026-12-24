@@ -49,10 +49,11 @@ export function withRangeCellPresentation<T extends Component>(cell: T): T {
     props: { value: { type: Object as PropType<CellPeriod>, required: true } },
     setup(props, { attrs, slots }) {
       const anchor = inject(rangeAnchorKey, undefined)
+      const anchored = computed(() => isSamePeriod(props.value, anchor?.value))
       return () => h(cell, {
         ...attrs,
         value: props.value,
-        'data-opus-range-anchor': isSamePeriod(props.value, anchor?.value) ? '' : undefined,
+        'data-opus-range-anchor': anchored.value ? '' : undefined,
       }, slots)
     },
   }) as unknown as T

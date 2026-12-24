@@ -141,6 +141,43 @@
     text-align: center;
   }
 
+  /* Every week has the height its cell ratio gives, so a list of months is as long as its number of weeks and titles. */
+  .opus-calendar-months {
+    --sectile-calendar-week-size: calc(var(--opus-calendar-day-size) + var(--opus-calendar-grid-gap));
+    --sectile-calendar-title-size: var(--opus-calendar-cell-height);
+
+    grid-column: 1 / -1;
+    block-size: calc(var(--opus-calendar-period-body) - var(--opus-calendar-weekday-height) - var(--opus-calendar-grid-gap));
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+
+    > * > [data-part="month"] {
+      contain: layout style;
+
+      > [role="row"] {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        column-gap: var(--opus-calendar-day-column-gap);
+        block-size: var(--sectile-calendar-week-size);
+      }
+    }
+
+    [data-part="cell"] {
+      min-block-size: 0;
+      overflow: clip;
+    }
+  }
+
+  .opus-calendar-month-title {
+    display: grid;
+    align-items: center;
+    block-size: var(--sectile-calendar-title-size);
+    padding-inline: var(--opus-space-xs);
+    color: var(--opus-color-text);
+    font-size: var(--opus-font-size-caption);
+    font-weight: 600;
+  }
+
   .opus-calendar-footer {
     grid-column: 1 / -1;
     flex: 1 0 100%;
@@ -211,7 +248,7 @@
     [data-scope$="-range-picker"])[data-part="grid"] {
     column-gap: 0;
 
-    &, & > :where([role="row"]) {
+    &, & > :where([role="row"]), & :where(.opus-calendar-months [role="row"]) {
       > :where([data-in-range]:not([aria-disabled="true"])) {
         border-radius: var(--opus-control-radius);
       }

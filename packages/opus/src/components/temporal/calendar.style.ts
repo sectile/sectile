@@ -34,6 +34,8 @@ export const calendarPeriodRecipe = defineRecipe({
   slots: { root: { class: 'opus-calendar-period' } },
   variants: {
     navigation: { yearFirst: { root: { 'data-year-first': 'true' } } },
+    // The days of a range touch, so a row of days is higher than one with gaps between them.
+    days: { joined: { root: { 'data-days': 'joined' } } },
     yearList: { open: { root: { 'data-year-open': 'true' } } },
     view: attributeVariants('root', ['data-view'], ['week']),
   },

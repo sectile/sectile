@@ -25,6 +25,8 @@ const { view, choosingMonth = false, yearFirst = false, min, max, labels } = def
   choosingMonth?: boolean
   yearFirst?: boolean
   week?: boolean
+  /** The period stands in for days that touch, so it takes their height. */
+  joined?: boolean
   disabled?: boolean
   min?: DateValue | undefined
   max?: DateValue | undefined
@@ -84,7 +86,7 @@ function keepYearsOpen({ reason, event, cancel }: Parameters<YearPickerOpenChang
 </script>
 
 <template>
-  <div ref="period" v-bind="calendarPeriodRecipe({ navigation: yearFirst ? 'yearFirst' : undefined, yearList: yearOpen ? 'open' : undefined, view: week ? 'week' : undefined }).root">
+  <div ref="period" v-bind="calendarPeriodRecipe({ navigation: yearFirst ? 'yearFirst' : undefined, days: joined ? 'joined' : undefined, yearList: yearOpen ? 'open' : undefined, view: week ? 'week' : undefined }).root">
     <header class="opus-calendar-period-header opus-calendar-navigation">
       <slot name="previous" />
       <slot v-if="!choosingMonth">
@@ -154,6 +156,7 @@ function keepYearsOpen({ reason, event, cancel }: Parameters<YearPickerOpenChang
     container-type: inline-size;
   }
 
+  .opus-calendar-period[data-year-first][data-days="joined"],
   .opus-calendar-period[data-year-first]:has(> :is([data-scope="range-calendar"], [data-scope="week-calendar"], [data-scope="week-range-calendar"], [data-scope="date-range"], [data-scope="date-time-range"])[data-part="grid"]) {
     --opus-calendar-day-column-gap: 0px;
   }
