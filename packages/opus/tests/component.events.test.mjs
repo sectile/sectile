@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
-  AsyncAction, Chart, ChartPie, ChartRadial, CommandPalette, FileUpload, Form, IconButton, Tabs, VirtualMasonry, Virtualizer, createDenseTrackGridLayout, createUniformExtentIndex,
-  defineComponentHandlers, defineFormHandlers, trackGridLayoutStrategy, useComponentEvent,
+  Anchor, AsyncAction, Button, Chart, ChartPie, ChartRadial, CommandPalette, FileUpload, Form, IconButton, Tabs, VirtualMasonry, Virtualizer, createDenseTrackGridLayout,
+  createUniformExtentIndex, defineComponentHandlers, defineFormHandlers, trackGridLayoutStrategy, useComponentEvent,
 } from '@sectile/opus'
+import sectileOpus from '@sectile/opus/vue'
 import { applyMasonryMeasurements, masonryRectAt } from '@sectile/virtual/masonry-layout'
 import { createRenderer, createSSRApp, defineComponent, h, mergeProps, nextTick, shallowRef } from 'vue'
 import { renderToString } from 'vue/server-renderer'
@@ -58,6 +59,70 @@ test('a loading icon link releases its spinner when the router link replaces the
   await nextTick()
   assert.equal(root.children[0].props.id, 'router-link')
   assert.equal(hasSpinner(root), false)
+})
+
+/** A link component with the properties and the slot of vue-router's `RouterLink`, for an application served below /app. */
+function createRouterLink(visits) {
+  return defineComponent({
+    props: { to: [String, Object], replace: Boolean, custom: Boolean },
+    setup(props, { slots }) {
+      const navigate = () => { visits.push([props.to, Boolean(props.replace)]) }
+      return () => {
+        const href = `/app${typeof props.to === 'string' ? props.to : `/${props.to.name}`}`
+        const content = slots.default?.({ href, navigate })
+        return props.custom ? content : h('a', { href, class: 'router-link', onClick: navigate }, content)
+      }
+    },
+  })
+}
+
+test('a Vue application registers the link component of its router, also without registering components', async t => {
+  const visits = []
+  const routes = {
+    inside: { to: '/reports' }, route: { to: { name: 'reports' } }, replaced: { to: '/reports', replace: true },
+    site: { to: 'https://example.com/a' }, mail: { href: 'mailto:a@example.com' }, file: { to: '/files/a.pdf', external: true },
+    window: { to: '/reports', target: '_blank' }, relation: { to: '/reports', target: '_blank', rel: 'nofollow' }, part: { to: '#part' },
+  }
+  function mount(component) {
+    const root = createNode()
+    const app = createTestRenderer().createApp({
+      render: () => Object.entries(routes).map(([id, props]) => h(component, { id, ...props }, () => id)),
+    })
+    app.use(sectileOpus, { components: false, link: createRouterLink(visits) })
+    app.mount(root)
+    t.after(() => app.unmount())
+    assert.equal(app.component('UIButton'), undefined)
+    const links = {}
+    const collect = node => { if (node.props.id in routes) links[node.props.id] = node.props; node.children.forEach(collect) }
+    collect(root)
+    return links
+  }
+  for (const component of [Anchor, Button]) {
+    const links = mount(component)
+    assert.deepEqual(Object.fromEntries(Object.entries(links).map(([id, { href }]) => [id, href])), {
+      inside: '/app/reports', route: '/app/reports', replaced: '/app/reports',
+      site: 'https://example.com/a', mail: 'mailto:a@example.com', file: '/files/a.pdf',
+      window: '/app/reports', relation: '/app/reports', part: '#part',
+    })
+    assert.equal(links.site.rel, 'noopener noreferrer')
+    assert.equal(links.window.rel, 'noopener noreferrer')
+    assert.match(links.relation.rel, /^nofollow/)
+    for (const props of Object.values(links)) {
+      for (const name of ['external', 'custom', 'to', 'prefetch', 'prefetchOn', 'noPrefetch']) assert.equal(name in props, false, name)
+    }
+    visits.length = 0
+    const click = id => [].concat(links[id].onClick ?? []).flat().forEach(listener => listener?.({ defaultPrevented: false, preventDefault() {}, stopPropagation() {} }))
+    for (const id of Object.keys(routes)) click(id)
+    assert.deepEqual(visits, [['/reports', false], [{ name: 'reports' }, false], ['/reports', true]], 'only routes of this application, in this window')
+  }
+})
+
+test('the registered link component renders the same links on the server', async () => {
+  const app = createSSRApp({ render: () => [h(Anchor, { to: '/reports' }, () => 'A'), h(Button, { to: '/reports' }, () => 'B'), h(Anchor, { to: 'https://example.com' }, () => 'C')] })
+  app.use(sectileOpus, { components: false, link: createRouterLink([]) })
+  const html = await renderToString(app)
+  assert.equal(html.match(/href="\/app\/reports"/g).length, 2)
+  assert.match(html, /href="https:\/\/example\.com"[^>]* rel="noopener noreferrer"|rel="noopener noreferrer"[^>]* href="https:\/\/example\.com"/)
 })
 
 test('the same pie series can change from a full sector to a ring', async t => {

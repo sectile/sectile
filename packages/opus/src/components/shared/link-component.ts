@@ -29,7 +29,8 @@ export const linkProps = {
   noPrefetch: { type: Boolean as PropType<boolean | undefined>, default: undefined },
 }
 
-interface LinkSlot {
+/** What the link component gives the slot of a `custom` link. NuxtLink gives all of it. */
+export interface LinkSlot {
   href?: string
   target: string | null
   rel: string | null

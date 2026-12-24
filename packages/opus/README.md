@@ -19,6 +19,23 @@ The stylesheet supports Chrome and Edge 111, Firefox 114, and Safari and iOS 16.
 - **Framework integrations**: a Nuxt module, a Vite plugin, and a Vue plugin.
 - **Localization**: English by default, with a Korean locale included.
 
+## Links in a Vue application
+
+Components with a destination, such as `UIButton`, `UIAnchor` and `UIMenuItem`, follow it through the link component of
+your router. The Nuxt module registers `NuxtLink`. In a Vue application, pass `RouterLink` to the plugin:
+
+```ts
+import sectileOpus from '@sectile/opus/vue'
+import { createApp } from 'vue'
+import { RouterLink } from 'vue-router'
+
+createApp(App).use(router).use(sectileOpus, { link: RouterLink }).mount('#app')
+```
+
+A destination on another site, one with `external`, and one that opens in another window are plain links. Without `link`,
+every destination is a plain link that loads the page. The plugin adds the whole library to the bundle, also with
+`components: false`.
+
 ## Entry points
 
 | Area | Entries |

@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "52be1fabcf34b1836cf4453a7b96be9963364480927ff1cca30a6924da7a00bf",
+  "fingerprint": "416d46bf4e7bcf1fcc26c12d5313bb66387f312b0b86f05ba55f901198856b3f",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -987,7 +987,7 @@
     },
     {
       "path": "dist/components/shared/link-component.d.ts",
-      "sha256": "523df99cd884f09d68c9d0ab0c4e033f1e42a6511e67eb5cf6b9939a56365eee"
+      "sha256": "6b5b246c2f7119399489ef17cd5daae56f933812ab78599f3f9a6810b545fb52"
     },
     {
       "path": "dist/components/shared/opus.messages.d.ts",
@@ -1503,7 +1503,7 @@
     },
     {
       "path": "dist/vue.d.ts",
-      "sha256": "e575ccc5c015360b4260d246a7c4805fc0a32a349517a7ca61db3cc2455f1c87"
+      "sha256": "4b7762ea7315de86ac956eaa15e7266053aa5308b362b8c76cf5170124c128a1"
     }
   ]
 }

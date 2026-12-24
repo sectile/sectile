@@ -6461,6 +6461,10 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/shared/link-adapter.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
         "src/components/shared/link-component.ts": {
           "role": "foundation",
           "kind": "owner"
