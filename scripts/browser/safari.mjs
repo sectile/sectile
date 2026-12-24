@@ -56,9 +56,9 @@ export async function verifySafari(url, report) {
       const describe = element => element?.outerHTML?.split('>')[0];
       const record = event => window.safariMenuEvents.push({
         type: event.type, target: describe(event.target), active: describe(document.activeElement),
-        detail: event.detail, pointerType: event.pointerType, trusted: event.isTrusted,
+        detail: event.detail, pointerType: event.pointerType, key: event.key, trusted: event.isTrusted,
       });
-      for (const type of ['pointerdown', 'mousedown', 'pointerup', 'click', 'focusin', 'focusout'])
+      for (const type of ['pointerdown', 'mousedown', 'pointerup', 'click', 'focusin', 'focusout', 'keydown', 'keyup'])
         document.addEventListener(type, record, true);`)
     await click(opener)
     await waitFor(() => evaluate('return window.sectileProbe.composed.open;'), 'Safari menu opening')
@@ -68,7 +68,8 @@ export async function verifySafari(url, report) {
     };`)
     assert.equal(report.observed.focused, true, 'pointer-open menu trigger retains focus in Safari')
     await keys(opener, '\uE004')
-    await waitFor(() => evaluate('return !window.sectileProbe.composed.open;'), 'Safari menu Tab dismissal')
+    try { await waitFor(() => evaluate('return !window.sectileProbe.composed.open;'), 'Safari menu Tab dismissal') }
+    finally { report.observed.events = await evaluate('return window.safariMenuEvents;') }
     report.results.push({ id: 'safari-menu-pointer-and-tab', result: 'passed' })
 
     await mount('navigationMenu')

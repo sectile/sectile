@@ -471,7 +471,8 @@ window.sectileProbe = {
       const { module, name, props, body } = families[kind]
       const part = suffix => module[`${name}${suffix}`]
       const sheet = ref(false), log = [], sheetStyle = document.createElement('style')
-      sheetStyle.textContent = '[data-probe-sheet]{width:200px;background:#fff}[data-probe-sheet][data-placement=edge]{position:fixed;inset:auto 0 0;width:auto;margin:0}'
+      // High enough for a drag that closes it to end inside the window: Firefox reports wrong coordinates below it.
+      sheetStyle.textContent = '[data-probe-sheet]{width:200px;background:#fff}[data-probe-sheet][data-placement=edge]{position:fixed;inset:auto 0 0;width:auto;min-height:200px;margin:0}'
       document.head.append(sheetStyle)
       app = createApp({ render: () => h(part('Root'), {
         ...props, sheet: sheet.value,
