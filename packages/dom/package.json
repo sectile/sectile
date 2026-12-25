@@ -525,7 +525,7 @@
     "typecheck:public": "pnpm --silent run build && pnpm --silent run typecheck:public:prepared",
     "typecheck": "tsc --project tsconfig.json --pretty false",
     "test": "pnpm --silent run build:verification && pnpm --silent run test:prepared",
-    "test:prepared": "node --test --test-concurrency=4 tests/*.test.mjs",
+    "test:prepared": "node --test --expose-gc --test-concurrency=4 tests/*.test.mjs",
     "verify:reproducible-build": "sectile-check-build",
     "typecheck:public:prepared": "tsc --project type-tests/tsconfig.json --pretty false"
   },

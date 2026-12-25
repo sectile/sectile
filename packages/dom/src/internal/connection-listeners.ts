@@ -1,7 +1,8 @@
 /** The native listeners of a connection, and their handover to the connection that replaces it. */
 
 interface Listener {
-  readonly target: EventTarget
+  /** Undefined once detached, so whoever still holds the native listener does not hold the element. */
+  target: EventTarget | undefined
   readonly type: string
   /** Its place among the listeners of every connection, which a handover keeps. */
   readonly order: number
@@ -79,11 +80,13 @@ function detachAll(listeners: readonly Listener[]): void {
 }
 
 function detach(listener: Listener): void {
-  listener.target.removeEventListener(listener.type, listener.native)
+  const { target } = listener
+  listener.target = undefined
+  target?.removeEventListener(listener.type, listener.native)
 }
 
 /** A connection attaches its listeners in the order its predecessor did, so the earliest one of a type is its own. */
-function takeEarliest(listeners: Listener[], target: EventTarget, type: string): Listener | undefined {
+function takeEarliest(listeners: Listener[], target: EventTarget | undefined, type: string): Listener | undefined {
   let found = -1
   for (let index = 0; index < listeners.length; index += 1) {
     const candidate = listeners[index] as Listener
