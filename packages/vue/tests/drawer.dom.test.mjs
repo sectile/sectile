@@ -140,6 +140,7 @@ function pointer(type, x, y = 0) {
     composed: true,
     cancelable: true,
     button: 0,
+    buttons: type === 'pointerdown' || type === 'pointermove' ? 1 : 0,
     pointerId: 1,
     isPrimary: true,
     pointerType: 'mouse',

@@ -13,11 +13,13 @@ import {
 import { unwrap, type Result } from '@sectile/core/result'
 import { stableIDElementToken } from '@sectile/dom/identity'
 import { createMenuModel, type MenuModel } from '@sectile/core/menu'
+import type { TypeaheadOptions, TypeaheadRules } from '@sectile/core/typeahead'
 import type { DOMLayerPresentationSnapshot } from '@sectile/dom/dialog'
 import { Primitive, type PrimitiveAs } from '../primitive.js'
 import { useHostDirection, useHostID } from '../host-provider.js'
 import { invalidateItemProjection, reconcileCollectionState, sameIDs } from './collection.js'
 import { containsFocus } from './focus.js'
+import { useNamedTypeahead } from './typeahead.js'
 import { usePresence } from '../presence/presence.js'
 
 export type MenuKind = 'menu' | 'menu-button' | 'context-menu' | 'menubar' | 'navigation-menu'
@@ -28,7 +30,10 @@ export interface MenuModelProps {
   readonly disabled?: boolean
   readonly defaultHighlightedValue?: string | null
   readonly label?: string
+  /** The name of an item as a person reads it. Typed letters find items only when it is given. */
   readonly textValue?: (id: string) => string
+  /** How typed letters are compared with the names, and how long they wait for the next one. */
+  readonly typeahead?: TypeaheadRules
   readonly policies?: MenuPolicies<string>
   /** Removes popup and submenu content once it has closed. Default false. */
   readonly unmountOnExit?: boolean
@@ -74,6 +79,7 @@ export const menuModelProps = {
   disabledItems: { type: Array as PropType<readonly string[]>, default: () => [] }, disabled: { type: Boolean, default: false },
   defaultHighlightedValue: { type: String as PropType<string | null>, default: null }, label: { type: String, default: undefined },
   textValue: { type: Function as PropType<MenuTextValueResolver>, default: undefined },
+  typeahead: { type: Object as PropType<TypeaheadRules>, default: undefined },
   policies: { type: Object as PropType<MenuPolicies<string>>, default: undefined },
   unmountOnExit: { type: Boolean, default: false },
 } as const
@@ -125,7 +131,7 @@ export interface MenuHostOptions {
   readonly manageVisibility: false
   readonly policies?: MenuPolicies<string>
   readonly label?: string
-  readonly typeahead?: { readonly textValue: MenuTextValueResolver }
+  readonly typeahead?: TypeaheadOptions<string>
   readonly defaultHighlightedValue: string | null
   readonly defaultOpenPath?: readonly string[]
 }
@@ -192,6 +198,7 @@ export function useMenuModel(props: MenuModelProps, options: MenuModelOptions): 
     previous !== undefined && sameIDs(previous, modelProps.disabledItems) ? previous : modelProps.disabledItems)
   const submenuID = (id: string): string => `sectile-menu-${baseID}-submenu-${stableIDElementToken(id)}`
   const unmountOnExit = computed(() => modelProps.unmountOnExit === true)
+  const typeahead = useNamedTypeahead(modelProps)
   const current = computed(() => options.current?.())
   const currentPath = computed<ReadonlySet<string>>(() => {
     const id = current.value
@@ -307,7 +314,7 @@ export function useMenuModel(props: MenuModelProps, options: MenuModelOptions): 
     context, state, baseID, project, publish,
     sources: [
       model, disabledItems, () => modelProps.disabled, () => modelProps.label,
-      () => modelProps.textValue === undefined, () => modelProps.policies, direction,
+      typeahead, () => modelProps.policies, direction,
     ],
     connect(root, create) {
       project()
@@ -320,8 +327,7 @@ export function useMenuModel(props: MenuModelProps, options: MenuModelOptions): 
         direction: direction.value, baseID, manageVisibility: false as const,
         ...(modelProps.policies === undefined ? {} : { policies: modelProps.policies }),
         ...(modelProps.label === undefined ? {} : { label: modelProps.label }),
-        // Read when a letter is typed, so a function written inline does not need a new connection on every render.
-        ...(modelProps.textValue === undefined ? {} : { typeahead: { textValue: (id: string) => modelProps.textValue?.(id) ?? id } }),
+        ...(typeahead.value === undefined ? {} : { typeahead: typeahead.value }),
       }
       const candidate = create({ ...base, defaultHighlightedValue: cursor, defaultOpenPath: currentOpenPath })
       const owner = unwrap(!candidate.ok && staleStateCodes.has(candidate.error.code)

@@ -94,8 +94,8 @@ export const GridRoot = defineComponent({
         onEditCommit: (id) => { emit('editCommit', id) },
         onEditCancel: (id) => { emit('editCancel', id) },
       }),
-      connect: (controller, root, onUpdate) =>
-        connectGrid({ controller, root, onUpdate, ...(props.label === undefined ? {} : { label: props.label }) }),
+      connect: (controller, root) =>
+        connectGrid({ controller, root, ...(props.label === undefined ? {} : { label: props.label }) }),
     })
     watch(() => props.label, (label) => { connected.current()?.setLabel(label) })
 

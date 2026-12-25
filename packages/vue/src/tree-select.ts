@@ -145,7 +145,6 @@ const RootImplementation = /* @__PURE__ */ defineComponent({
         return okResult(undefined)
       },
       publish: () => {
-        control.publish()
         if (!unfilled) return
         unfilled = false
         items.refresh(); disclosures.refresh()
@@ -191,7 +190,7 @@ const RootImplementation = /* @__PURE__ */ defineComponent({
       create: (options) => createTreeSelectController({
         ...options, onOpenChangeRequest: popup.overlay.openChange.request, onOpenChange: popup.overlay.openChange.change,
         // An owner that finds the rows itself is asked for nothing.
-        onSearch: (request) => { if (props.matches === undefined) emit('search', request) }, onUpdate: () => { control.publish() },
+        onSearch: (request) => { if (props.matches === undefined) emit('search', request) },
       }),
       connection: () => popup.connection(),
     })

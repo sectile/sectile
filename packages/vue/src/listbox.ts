@@ -22,6 +22,7 @@ import {
   getListboxRootAttributes,
 } from '@sectile/dom/listbox'
 import type { ListboxEvent } from '@sectile/core/listbox'
+import type { TypeaheadRules } from '@sectile/core/typeahead'
 import { stableIDElementToken } from '@sectile/dom/identity'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { visuallyHiddenInputStyle } from './input/native-input.js'
@@ -30,6 +31,7 @@ import { useHostDirection, useHostID } from './host-provider.js'
 import { useChoiceControl, useRovingChoice, type ChoiceSnapshot } from './internal/choice-control.js'
 import { invalidateItemProjection, sameIDs, type ItemProjection } from './internal/collection.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
+import { useTypeahead } from './internal/typeahead.js'
 import {
   conditionalPresenceProps,
   useConditionalPresenceRegistry,
@@ -37,6 +39,7 @@ import {
   type ConditionalPresenceRegistry,
 } from './presence/conditional-presence.js'
 
+export type { TypeaheadRules } from '@sectile/core/typeahead'
 export type ListboxSelectionMode = 'single' | 'multiple'
 export type ListboxValue = string | readonly string[]
 
@@ -54,7 +57,10 @@ export interface ListboxRootProps {
   readonly name?: string
   readonly form?: string
   readonly required?: boolean
+  /** The name of an item as a person reads it, by which typed letters find it. Defaults to its ID. */
   readonly textValue?: (id: string) => string
+  /** How typed letters are compared with the names, and how long they wait for the next one. */
+  readonly typeahead?: TypeaheadRules
   /** Escape clears the selection; false lets Escape reach an enclosing popup. Defaults to true. */
   readonly clearOnEscape?: boolean
   readonly as?: PrimitiveAs
@@ -133,6 +139,7 @@ export const ListboxRoot = defineComponent({
     form: { type: String, default: undefined },
     required: { type: Boolean, default: false },
     textValue: { type: Function as PropType<ListboxTextValueResolver>, default: undefined },
+    typeahead: { type: Object as PropType<TypeaheadRules>, default: undefined },
     clearOnEscape: { type: Boolean, default: true },
     as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' },
     asChild: { type: Boolean, default: false },
@@ -153,6 +160,7 @@ export const ListboxRoot = defineComponent({
     useControlledStateInvariant('ListboxRoot', 'modelValue', () => props.modelValue)
     let disposed = false
     onBeforeUnmount(() => { disposed = true })
+    const typeahead = useTypeahead(props)
     const control = useChoiceControl({
       root: rootElement,
       items: () => props.items,
@@ -160,19 +168,18 @@ export const ListboxRoot = defineComponent({
       multiple: () => props.selectionMode === 'multiple',
       owned: () => props.modelValue === undefined ? undefined : toIDs(props.modelValue, props.selectionMode),
       initial: toIDs(props.defaultValue, props.selectionMode),
-      configuration: [() => flags.value.disabled, () => flags.value.readonly, () => props.orientation, () => props.clearOnEscape, direction],
+      configuration: [() => flags.value.disabled, () => flags.value.readonly, () => props.orientation, () => props.clearOnEscape, direction, typeahead],
       create: ({ controlled, items, disabledItems, selected, current, report }) => createListboxControllerFromItems({
         items, disabledItems,
         selectionMode: props.selectionMode,
         disabled: flags.value.disabled, readOnly: flags.value.readonly,
-        orientation: props.orientation, direction: direction.value,
-        // Read for each search, so a function that is made anew in each render does not end one.
-        typeahead: { textValue: (id) => props.textValue?.(id) ?? id },
+        orientation: props.orientation, direction: direction.value, typeahead: typeahead.value,
         clearOnEscape: props.clearOnEscape,
         ...(controlled ? { value: selected } : { defaultValue: selected }),
         defaultHighlightedValue: current,
         onValueChange: ({ value }) => { emit('update:modelValue', fromIDs(report(value), props.selectionMode)) },
         onHighlightedValueChange: ({ value }) => { emit('highlight', value) },
+        onActivate: (id) => { emit('activate', id) },
       }),
       sync: (controller, selected, focused) => controller.syncControlledValues({ value: selected, focused }),
       propose: (selected) => { emit('update:modelValue', fromIDs(selected, props.selectionMode)) },
@@ -183,9 +190,6 @@ export const ListboxRoot = defineComponent({
       press: (id) => ({ type: props.selectionMode === 'multiple' ? 'toggle' : 'activate', id }),
       enter: (id) => ({ type: 'focus', id }),
       leave: 'leave',
-      onEffects: (effects) => {
-        for (const { type, id } of effects) if (type === 'dispatch-activation' && id !== undefined) emit('activate', id)
-      },
       // The list keeps the focus and names its current item.
       focus: (root, mayFocus) => { void nextTick(() => { if (!disposed && mayFocus()) root.focus() }) },
     })

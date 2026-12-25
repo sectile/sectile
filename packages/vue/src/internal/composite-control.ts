@@ -13,6 +13,10 @@ interface HostedControl<State, Configuration, Values> {
   configure(configuration: Configuration, values?: Values): Result<RevisionSnapshot<State>>
 }
 
+interface FollowedControl<State, Configuration, Values> extends HostedControl<State, Configuration, Values> {
+  follow(listener: () => void): () => void
+}
+
 interface ValueUpdate<State, Configuration> {
   readonly next: Configuration
   /** What the control was configured with until now, or null while it is created. */
@@ -212,7 +216,7 @@ export interface OwnedControlOptions<State, Configuration, Values, Controller, C
   /** The values in the order in which they are read: where the person is comes before what is done there. */
   readonly values: { readonly [Name in keyof Values]: OwnedValue<State, Configuration, Exclude<Values[Name], undefined>> }
   /** Makes the controller from the configuration, the first values and the listeners of their changes. */
-  readonly create: (options: Configuration) => Result<Controller>
+  readonly create: (options: Configuration) => Result<Controller, string>
   /** The present connection of the controller, which also writes what an update changed. */
   readonly connection: () => Connection | undefined
 }
@@ -222,8 +226,6 @@ export interface OwnedControl<State, Configuration, Controller> {
   readonly state: ComputedRef<State>
   /** What the control works with now. It stays when a later configuration is refused. */
   readonly configuration: Readonly<ShallowRef<Configuration>>
-  /** Shows what the controller holds now. */
-  readonly publish: () => void
   /** Gives the control everything that its owner holds now. What did not change changes nothing. */
   readonly update: () => void
   /**
@@ -242,7 +244,7 @@ export interface OwnedControl<State, Configuration, Controller> {
  */
 export function useOwnedControl<
   State, Configuration extends object, Values extends object,
-  Controller extends HostedControl<State, Configuration, Partial<Values>>,
+  Controller extends FollowedControl<State, Configuration, Partial<Values>>,
   Connection extends HostedControl<State, Configuration, Partial<Values>>,
 >(
   options: OwnedControlOptions<State, Configuration, Required<Values>, Controller, Connection>,
@@ -258,7 +260,6 @@ export function useOwnedControl<
 
   const first = take(configuration.value, null, null)
   const listeners = values.map(([name, value]) => [`on${capitalize(name)}Change`, (change: unknown) => {
-    publish()
     value.hear(isChange(change) ? change.value : change, change)
   }])
   const controller = expect(options.create({
@@ -266,22 +267,23 @@ export function useOwnedControl<
     ...Object.fromEntries([...first.map((entry) => isOwned(entry) ? entry : [`default${capitalize(entry[0])}`, entry[1]]), ...listeners]),
   }))
   const snapshot = shallowRef(controller.getSnapshot())
-  const publish = (): void => { snapshot.value = controller.getSnapshot() }
+  // A new state and the items that it belongs to show before the application hears of them.
+  let arriving = configuration.value
+  controller.follow(() => {
+    configuration.value = arriving
+    snapshot.value = controller.getSnapshot()
+  })
 
   /** What the control took from its owner last. */
   let held = first.filter(isOwned)
   const give = (
     next: Configuration, given: Given, step: (target: Controller | Connection, values: Partial<Values>) => Result<RevisionSnapshot<State>>,
   ): void => {
-    const { revision } = controller.getSnapshot()
+    arriving = next
     try {
       expect(step(options.connection() ?? controller, Object.fromEntries(given) as Partial<Values>))
       held = given.filter(isOwned)
-    } finally {
-      // The new items are in place also when a listener of the application failed.
-      if (controller.getSnapshot().revision !== revision) configuration.value = next
-      publish()
-    }
+    } finally { arriving = configuration.value }
     for (const [, value] of values) value.settle?.()
   }
   const update = (): void => {
@@ -301,10 +303,9 @@ export function useOwnedControl<
     if (!target.syncControlledValues(Object.fromEntries(given) as Partial<Values>).ok) {
       target.syncControlledValues(Object.fromEntries(held) as Partial<Values>)
     }
-    publish()
   })
   return {
-    controller, configuration, publish, update,
+    controller, configuration, update,
     state: computed(() => snapshot.value.state),
     awaitAnswer: () => { if (owned) answer.schedule() },
     reset: () => {
@@ -317,7 +318,7 @@ export function useOwnedControl<
 export interface CompositeControlOptions<State, Configuration, Values, Controller, Connection>
   extends Omit<OwnedControlOptions<State, Configuration, Values, Controller, Connection>, 'connection'> {
   /** Makes no connection while an element that the control cannot do without is missing. */
-  readonly connect: (controller: Controller, root: HTMLElement, onUpdate: () => void) => Connection | undefined
+  readonly connect: (controller: Controller, root: HTMLElement) => Connection | undefined
 }
 
 export interface CompositeControl<State, Configuration, Controller, Connection>
@@ -328,13 +329,13 @@ export interface CompositeControl<State, Configuration, Controller, Connection>
 /** A control as in {@link useOwnedControl} that one element shows, with one connection to it. */
 export function useCompositeControl<
   State, Configuration extends object, Values extends object,
-  Controller extends HostedControl<State, Configuration, Partial<Values>>,
+  Controller extends FollowedControl<State, Configuration, Partial<Values>>,
   Connection extends HostedControl<State, Configuration, Partial<Values>> & { focusCurrent(): void; disconnect(): void },
 >(
   { connect, ...options }: CompositeControlOptions<State, Configuration, Required<Values>, Controller, Connection>,
 ): CompositeControl<State, Configuration, Controller, Connection> {
   // The connection is there before an owner hears of what the start changed.
-  const connected: ConnectedElement<Connection> = useConnectedElement((root) => connect(control.controller, root, control.publish))
+  const connected: ConnectedElement<Connection> = useConnectedElement((root) => connect(control.controller, root))
   const control = useOwnedControl<State, Configuration, Values, Controller, Connection>({
     ...options, connection: () => connected.current(),
   })

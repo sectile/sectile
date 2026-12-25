@@ -29,6 +29,7 @@ export type {
   MenuRootSlotProps as NavigationMenuRootSlotProps,
   MenuSubContentProps as NavigationMenuContentProps,
 } from './internal/menu-context.js'
+export type { TypeaheadRules } from '@sectile/core/typeahead'
 
 export interface NavigationMenuIndicatorProps extends ConditionalPresenceProps {
   readonly open?: boolean

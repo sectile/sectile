@@ -29,6 +29,9 @@ import {
 } from './presence/conditional-presence.js'
 import { captureCollectionSlot, projectActiveItem, reconcileCollectionState } from './internal/collection.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
+import { useTypeahead } from './internal/typeahead.js'
+import type { TypeaheadRules } from '@sectile/core/typeahead'
+export type { TypeaheadRules } from '@sectile/core/typeahead'
 export type { LayerCloseReason, PopupOpenChangeRequestDetails } from '@sectile/dom/dialog'
 
 export interface SelectRootProps extends ChoicePopupRootProps, SheetRootProps {
@@ -45,8 +48,10 @@ export interface SelectRootProps extends ChoicePopupRootProps, SheetRootProps {
   readonly formOptions?: 'all' | 'selected'
   /** Declared mounted IDs; undefined preserves complete-list ARIA publication. */
   readonly renderedItems?: readonly string[] | undefined
+  /** The name of an item as a person reads it, by which typed letters find it. Defaults to its ID. */
   readonly textValue?: (id: string) => string
-  readonly typeaheadTimeoutMs?: number
+  /** How typed letters are compared with the names, and how long they wait for the next one. */
+  readonly typeahead?: TypeaheadRules
   readonly policies?: SelectPolicies<string>
   readonly as?: PrimitiveAs
   readonly asChild?: boolean
@@ -97,7 +102,7 @@ const SelectRootImplementation = /* @__PURE__ */ defineComponent({
     formOptions: { type: String as PropType<'all' | 'selected'>, default: 'all' },
     renderedItems: { type: Array as PropType<readonly string[] | undefined>, default: undefined },
     textValue: { type: Function as PropType<SelectTextValueResolver>, default: undefined },
-    typeaheadTimeoutMs: { type: Number, default: 700 },
+    typeahead: { type: Object as PropType<TypeaheadRules>, default: undefined },
     ...anchoredPopupProps, ...sheetProps,
     unmountOnExit: { type: Boolean, default: false },
     policies: { type: Object as PropType<SelectPolicies<string>>, default: undefined },
@@ -136,6 +141,7 @@ const SelectRootImplementation = /* @__PURE__ */ defineComponent({
     // True while the connection still has the items and options of an earlier render.
     let stale = false
     let listElement: HTMLElement | undefined
+    const typeahead = useTypeahead(props)
     const disabledItems = (): readonly string[] => {
       if (props.disabledItems.length === 0) return props.disabledItems
       const items = new Set(props.items)
@@ -143,7 +149,7 @@ const SelectRootImplementation = /* @__PURE__ */ defineComponent({
     }
     watch([
       () => props.items, () => props.disabledItems, () => flags.value.disabled, () => flags.value.readonly, () => props.label,
-      () => props.textValue, () => props.typeaheadTimeoutMs, () => props.policies,
+      typeahead, () => props.policies,
     ], ([items], [previousItems]) => {
       stale = true
       const settled = reconcileCollectionState(items, held.value === null ? [] : [held.value], open.value ? highlighted.value : chosen.value,
@@ -164,8 +170,7 @@ const SelectRootImplementation = /* @__PURE__ */ defineComponent({
         stale = false
         listElement = list
         return createSelect({
-          ...options, root: root.value, list, items: props.items, disabledItems: disabledItems(),
-          textValue: props.textValue ?? ((value: string) => value), typeaheadTimeoutMs: props.typeaheadTimeoutMs,
+          ...options, root: root.value, list, items: props.items, disabledItems: disabledItems(), typeahead: typeahead.value,
           ...(props.policies === undefined ? {} : { policies: props.policies }),
           ...(valueControlled ? { value: chosen.value } : { defaultValue: chosen.value }),
           defaultHighlightedValue: opening ? null : highlighted.value, readOnly: flags.value.readonly,

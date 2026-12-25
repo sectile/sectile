@@ -6,6 +6,7 @@ export type {
   MenuItemProps, MenuItemSlotProps, MenuPartProps, MenuRootProps, MenuRootSlotProps, MenuSubContentProps, MenuTextValueResolver,
   NavigationMenuRootProps,
 } from './internal/menu-context.js'
+export type { TypeaheadRules } from '@sectile/core/typeahead'
 export {
   ContextMenuClose, ContextMenuContent, ContextMenuHandle, ContextMenuList, ContextMenuOverlay, ContextMenuPortal, ContextMenuRoot, ContextMenuTrigger,
   MenuButtonClose, MenuButtonContent, MenuButtonHandle, MenuButtonList, MenuButtonOverlay, MenuButtonPortal, MenuButtonRoot, MenuButtonTrigger,

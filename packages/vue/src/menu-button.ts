@@ -16,5 +16,6 @@ export {
   type MenuRootSlotProps,
   type MenuSubContentProps,
 } from './internal/menu-context.js'
+export type { TypeaheadRules } from '@sectile/core/typeahead'
 export type MenuButtonOpenChangeHandler = NonNullable<InstanceType<typeof MenuButtonRoot>['$props']['onUpdate:open']>
 export type MenuButtonInvokeHandler = NonNullable<InstanceType<typeof MenuButtonRoot>['$props']['onInvoke']>

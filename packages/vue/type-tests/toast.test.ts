@@ -1,6 +1,7 @@
 import { ToastProvider, ToastRoot, type ToastProviderProps, type ToastRootProps, type UseToastReturn } from '@sectile/vue/toast'
 
 const provider: ToastProviderProps = { toasts: [{ id: 'saved', title: 'Saved' }], defaultDurationMs: null }
+const uncontrolledProvider: ToastProviderProps = { defaultToasts: [{ id: 'saved', title: 'Saved', durationMs: null }], persistentOverflow: 'newest' }
 const root: ToastRootProps = { value: 'saved', as: 'li' }
 // @ts-expect-error Vue notification identities are strings.
 const invalidProvider: ToastProviderProps = { toasts: [{ id: 1, title: 'Numeric' }] }
@@ -20,4 +21,4 @@ declare const api: UseToastReturn
 api.toast({ id: 'saved', title: 'Saved' }); api.update('saved', { durationMs: null })
 // @ts-expect-error Runtime commands preserve the declared string identity input.
 api.dismiss(1)
-void [provider, root, invalidProvider, invalidRoot, id, active, title]
+void [provider, uncontrolledProvider, root, invalidProvider, invalidRoot, id, active, title]

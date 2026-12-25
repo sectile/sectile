@@ -4,7 +4,8 @@ import type {TreeNodeInput} from '@sectile/core/tree'
 import {getTransferItems,synchronizeTransferState,type TransferState} from '@sectile/core/transfer'
 import {unwrap} from '@sectile/core/result'
 import {connectTransfer,createTransferController,type TransferConnection,type TransferController,type TransferControlledValues,
-  type TransferControllerPolicies,type TransferMoveProposal,type TransferSide,type TransferTypeaheadOptions} from '@sectile/dom/transfer'
+  type TransferControllerPolicies,type TransferMoveProposal,type TransferSide} from '@sectile/dom/transfer'
+import type {TypeaheadRules} from '@sectile/core/typeahead'
 import {replaceConnection} from '@sectile/dom/connection'
 import {getListboxItemAttributes,getListboxRootAttributes} from '@sectile/dom/listbox'
 import {stableIDElementToken} from '@sectile/dom/identity'
@@ -12,11 +13,13 @@ import {Primitive,type PrimitiveAs} from './primitive.js'
 import {useHostActive,useHostDirection} from './host-provider.js'
 import {useControlledStateInvariant} from './internal/controlled-state.js'
 import {useNextTickTask} from './internal/scheduled-task.js'
+import {useTypeahead} from './internal/typeahead.js'
 import {sameIDs} from './internal/collection.js'
 import {hiddenSelectSubmissionCapabilities,provideFormControlOwner,useCompositeFormControl,useFormControlFlags,useFormSubmissionProps} from './form/control.js'
 import {visuallyHiddenInputStyle} from './input/native-input.js'
 
-export type {TransferSide,TransferMoveProposal,TransferControllerPolicies,TransferTypeaheadOptions} from '@sectile/dom/transfer'
+export type {TransferSide,TransferMoveProposal,TransferControllerPolicies} from '@sectile/dom/transfer'
+export type {TypeaheadRules} from '@sectile/core/typeahead'
 export interface TransferPartProps {readonly as?:PrimitiveAs;readonly asChild?:boolean}
 export interface TransferRootProps<ID extends string=string> extends TransferPartProps {
   readonly nodes:readonly TreeNodeInput<ID>[];readonly sourceID:NoInfer<ID>;readonly targetID:NoInfer<ID>;readonly controlled?:boolean
@@ -25,9 +28,13 @@ export interface TransferRootProps<ID extends string=string> extends TransferPar
   readonly sourceHighlightedValue?:NoInfer<ID>|null;readonly defaultSourceHighlightedValue?:NoInfer<ID>|null
   readonly targetHighlightedValue?:NoInfer<ID>|null;readonly defaultTargetHighlightedValue?:NoInfer<ID>|null
   readonly disabledItems?:readonly NoInfer<ID>[];readonly policies?:TransferControllerPolicies<NoInfer<ID>>
-  readonly typeahead?:TransferTypeaheadOptions<NoInfer<ID>>
+  /** The name of an item as a person reads it, by which typed letters find it. Defaults to its ID. */
+  readonly textValue?:(id:NoInfer<ID>)=>string
+  /** How typed letters are compared with the names, and how long they wait for the next one. */
+  readonly typeahead?:TypeaheadRules
   readonly disabled?:boolean;readonly?:boolean;readonly required?:boolean;readonly name?:string;readonly form?:string
 }
+export type TransferTextValueResolver<ID extends string=string>=NonNullable<TransferRootProps<ID>['textValue']>
 export interface TransferRootSlotProps<ID extends string=string> {
   readonly nodes:readonly TreeNodeInput<ID>[];readonly sourceItems:readonly ID[];readonly targetItems:readonly ID[]
   readonly sourceValue:readonly ID[];readonly targetValue:readonly ID[]
@@ -78,7 +85,7 @@ const RootImplementation=/* @__PURE__ */ defineComponent({
     sourceHighlightedValue:{type:String as PropType<string|null>,default:undefined},defaultSourceHighlightedValue:{type:String as PropType<string|null>,default:null},
     targetHighlightedValue:{type:String as PropType<string|null>,default:undefined},defaultTargetHighlightedValue:{type:String as PropType<string|null>,default:null},
     disabledItems:{type:Array as PropType<readonly string[]>,default:()=>empty},policies:{type:Object as PropType<TransferControllerPolicies<string>>,default:undefined},
-    typeahead:{type:Object as PropType<TransferTypeaheadOptions<string>>,default:undefined},
+    textValue:{type:Function as PropType<TransferTextValueResolver>,default:undefined},typeahead:{type:Object as PropType<TypeaheadRules>,default:undefined},
     disabled:{type:Boolean,default:undefined},readonly:{type:Boolean,default:undefined},required:{type:Boolean,default:undefined},name:String,form:String,
     as:{type:[String,Object,Function] as PropType<PrimitiveAs>,default:'div'},asChild:{type:Boolean,default:false}},
   emits:{'update:nodes':(_value:readonly TreeNodeInput<string>[])=>true,move:(_value:TransferMoveProposal<string>)=>true,
@@ -88,7 +95,7 @@ const RootImplementation=/* @__PURE__ */ defineComponent({
   setup(props,{attrs,emit,slots,expose}){
     const element=shallowRef<HTMLElement>(),sourceRoot=shallowRef<HTMLElement>(),targetRoot=shallowRef<HTMLElement>(),submission=shallowRef<HTMLSelectElement>()
     const controller=shallowRef<TransferController<string>>(),accepted=shallowRef<ReturnType<TransferController<string>['getSnapshot']>>()
-    const active=useHostActive(),direction=useHostDirection(),flags=useFormControlFlags(props)
+    const active=useHostActive(),direction=useHostDirection(),flags=useFormControlFlags(props),typeahead=useTypeahead(props)
     const disabled=computed(()=>flags.value.disabled),readonly=computed(()=>flags.value.readonly),required=computed(()=>flags.value.required)
     const snapshot=computed(()=>accepted.value!.state),sourceItems=computed(()=>getTransferItems(snapshot.value,'source')),targetItems=computed(()=>getTransferItems(snapshot.value,'target'))
     const prefix=`sectile-transfer-${useId()}`,elementID=(side:TransferSide,id:string):string=>`${prefix}-${side}-${stableIDElementToken(id)}`
@@ -135,7 +142,7 @@ const RootImplementation=/* @__PURE__ */ defineComponent({
       const nextGeneration=generation+1,current=():boolean=>alive&&generation===nextGeneration
       const next=unwrap(createTransferController({nodes,sourceID:props.sourceID,targetID:props.targetID,controlled:controlled.membership,direction:direction.value,disabled:disabled.value,readOnly:readonly.value,
         disabledItems:props.disabledItems,...(props.policies===undefined?{}:{policies:props.policies}),
-        typeahead:props.typeahead??{textValue:id=>id},
+        typeahead:typeahead.value,
         source:{...(controlled.sourceValue?{value:sourceValue}:{defaultValue:sourceValue}),...(controlled.sourceCursor?{highlightedValue:sourceCursor}:{defaultHighlightedValue:sourceCursor})},
         target:{...(controlled.targetValue?{value:targetValue}:{defaultValue:targetValue}),...(controlled.targetCursor?{highlightedValue:targetCursor}:{defaultHighlightedValue:targetCursor})},
         onMove:proposal=>{if(current()){emit('update:nodes',proposal.nodes);if(current())emit('move',proposal)}},
@@ -181,7 +188,7 @@ const RootImplementation=/* @__PURE__ */ defineComponent({
       try{retire()}finally{try{controller.value?.dispose()}finally{controller.value=undefined;rows.clear();element.value=undefined;sourceRoot.value=undefined;targetRoot.value=undefined;submission.value=undefined}}})
     watch(active,()=>{if(active.value){if(connection)connection.resume();else attach()}else{restore=undefined;connection?.suspend()}},{flush:'post'})
     watch([disabled,readonly],()=>{if(controller.value)unwrap(controller.value.syncInteraction({disabled:disabled.value,readOnly:readonly.value}));connection?.render()})
-    watch([()=>props.sourceID,()=>props.targetID,()=>props.disabledItems,()=>props.policies,()=>props.typeahead,direction],()=>build())
+    watch([()=>props.sourceID,()=>props.targetID,()=>props.disabledItems,()=>props.policies,typeahead,direction],()=>build())
     watch([()=>props.nodes,()=>props.sourceValue,()=>props.targetValue,()=>props.sourceHighlightedValue,()=>props.targetHighlightedValue],(next,before)=>{
       if(!alive||!controller.value)return
       if(!controlled.membership&&next[0]!==before[0]){

@@ -144,10 +144,9 @@ export const ColorPickerRoot = /* @__PURE__ */ defineComponent({
         }),
       },
       create: (options) => createColorPickerController(options),
-      connect: (picker, root, onUpdate) => connectColorPicker({
+      connect: (picker, root) => connectColorPicker({
         controller: picker, root, message: participation.message,
         onUpdate: () => {
-          onUpdate()
           // A form can read the hidden input before the next render writes it.
           if (submission.value !== null) submission.value.value = toHex(held.value.value)
         },

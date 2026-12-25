@@ -1,6 +1,7 @@
 import { computed, defineComponent, h, mergeProps, watch, type PropType, type SlotsType, type VNodeChild } from 'vue'
 import { tryCreateTree } from '@sectile/core/tree'
 import type { TreeViewState, TreeViewValues } from '@sectile/core/tree-view'
+import type { TypeaheadRules } from '@sectile/core/typeahead'
 import {
   connectTreeView,
   createTreeViewController,
@@ -17,7 +18,9 @@ import { Primitive, type PrimitiveAs } from './primitive.js'
 import { captureCollectionSlot, expect, keepIDs, useAccepted } from './internal/collection.js'
 import { keepNodes, useCompositeControl } from './internal/composite-control.js'
 import { createTreeGroup, createTreeItem, createTreeDisclosure, ownedTreeValues, provideTreeParts, treeRowPlace, treeSlotAccess } from './internal/tree-parts.js'
+import { useNamedTypeahead } from './internal/typeahead.js'
 import type { ConditionalPresenceProps } from './presence/conditional-presence.js'
+export type { TypeaheadRules } from '@sectile/core/typeahead'
 
 export interface TreeViewRootProps {
   readonly nodes: readonly TreeNodeInput<string>[]
@@ -33,6 +36,10 @@ export interface TreeViewRootProps {
   readonly disabled?: boolean
   readonly?: boolean
   readonly label?: string
+  /** The name of an item as a person reads it. Typed letters find items only when it is given. */
+  readonly textValue?: (id: string) => string
+  /** How typed letters are compared with the names, and how long they wait for the next one. */
+  readonly typeahead?: TypeaheadRules
   readonly policies?: TreeViewPolicies<string>
   readonly as?: PrimitiveAs
   readonly asChild?: boolean
@@ -41,6 +48,7 @@ export interface TreeViewRootProps {
 export interface TreeViewPolicies<ID extends string = string> { readonly eligible?: (id: ID) => boolean }
 
 export type TreeViewEligiblePredicate<ID extends string = string> = NonNullable<TreeViewPolicies<ID>['eligible']>
+export type TreeViewTextValueResolver = NonNullable<TreeViewRootProps['textValue']>
 export interface TreeViewRootSlotProps {
   readonly value: readonly string[]; readonly expandedValues: readonly string[]; readonly highlightedValue: string | null; readonly disabled: boolean; readonly: boolean
   /** Children of `parent`, or the roots for `null`, from the root's own tree index. */
@@ -68,6 +76,7 @@ export const TreeViewRoot = defineComponent({
     highlightedValue: { type: String as PropType<string | null>, default: undefined }, defaultHighlightedValue: { type: String as PropType<string | null>, default: null },
     disabledItems: { type: Array as PropType<readonly string[]>, default: () => [] }, disabled: { type: Boolean, default: false }, readonly: { type: Boolean, default: false },
     label: { type: String, default: undefined }, policies: { type: Object as PropType<TreeViewPolicies<string>>, default: undefined },
+    textValue: { type: Function as PropType<TreeViewTextValueResolver>, default: undefined }, typeahead: { type: Object as PropType<TypeaheadRules>, default: undefined },
     as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }, asChild: { type: Boolean, default: false },
   },
   emits: { 'update:modelValue': (_value: readonly string[]): boolean => true, 'update:expandedValues': (_value: readonly string[]): boolean => true, 'update:highlightedValue': (_value: string | null): boolean => true },
@@ -79,18 +88,20 @@ export const TreeViewRoot = defineComponent({
     const tree = useAccepted(() => expect(tryCreateTree(nodes.value)))
     const disabledItems = computed<readonly string[]>((previous) => keepIDs(previous, props.disabledItems.filter((id) => tree.value.has(id))))
     const eligible = computed(() => props.policies?.eligible)
+    const typeahead = useNamedTypeahead(props)
     const control = useCompositeControl<TreeViewState<string>, Configuration, TreeViewValues<string>, TreeViewController<string>, TreeViewConnection<string>>({
       configuration: computed<Configuration>(() => ({
         tree: tree.value, selectionMode: props.selectionMode, disabledItems: disabledItems.value,
         disabled: props.disabled, readOnly: props.readonly, direction: direction.value,
         ...(eligible.value === undefined ? {} : { policies: { eligible: eligible.value } }),
+        ...(typeahead.value === undefined ? {} : { typeahead: typeahead.value }),
       })),
       values: ownedTreeValues<TreeViewState<string>, Configuration>('TreeViewRoot', props, {
         emit, current: (state) => state.cursor.current, single: () => props.selectionMode === 'single',
       }),
       create: createTreeViewController<string>,
-      connect: (controller, root, onUpdate) => {
-        const connection = connectTreeView({ controller, root, onUpdate })
+      connect: (controller, root) => {
+        const connection = connectTreeView({ controller, root })
         connection.setTreeAttributes(props.label)
         return connection
       },

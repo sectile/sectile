@@ -28,7 +28,7 @@ test('toast viewport label updates cannot reattach an inactive cached host', asy
   t.mock.method(globalThis, 'setInterval', callback => { const handle = {}; intervals.set(handle, callback); return handle })
   t.mock.method(globalThis, 'clearInterval', handle => intervals.delete(handle))
   const Cached = defineComponent({ setup() { return () => h(ToastViewport, { label: label.value }) } })
-  const { app, host } = mount(() => h(ToastProvider, { initialToasts: [{ id: 'a', title: 'Saved' }], defaultDurationMs: 10000 }, {
+  const { app, host } = mount(() => h(ToastProvider, { defaultToasts: [{ id: 'a', title: 'Saved' }], defaultDurationMs: 10000 }, {
     default: () => h(KeepAlive, null, { default: () => shown.value ? h(Cached) : h('div', 'Inactive') }),
   }))
   try {
@@ -50,7 +50,7 @@ test('useToast exposes user-rendered toast state and commands to setup descendan
     default: ({ toasts }) => [
       h(Consumer),
       h(ToastViewport, { class: 'user-viewport' }, {
-        default: () => toasts.map((item) => h(ToastRoot, { value: item.id, class: 'user-toast' }, {
+        default: () => toasts.map((item) => h(ToastRoot, { value: item.id, 'data-id': item.id, class: 'user-toast' }, {
           default: () => [h(ToastTitle), h(ToastDescription)],
         })),
       }),
@@ -76,7 +76,7 @@ test('useToast exposes user-rendered toast state and commands to setup descendan
   await settle()
   assert.deepEqual(result, { version: '1.0.0' })
   assert.equal(toast.toasts.value.find((item) => item.id === 'request').title, 'Request complete')
-  assert.equal(host.querySelector('[data-sectile-toast-item="request"]').dataset.kind, 'success')
+  assert.equal(host.querySelector('[data-id="request"]').dataset.kind, 'success')
 
   const failure = new Error('Deployment failed')
   await assert.rejects(completeRequest(toast, 'failure', async () => { throw failure }), (error) => error === failure)
@@ -112,7 +112,7 @@ test('controlled Vue toast handles reorder, concurrent exits, and same-ID reacti
   const toasts = ref([a, b])
   const { app, host } = mount(() => h(ToastProvider, { toasts: toasts.value }, {
     default: ({ toasts: items }) => h(ToastViewport, null, {
-      default: () => items.map((item) => h(ToastRoot, { key: item.id, value: item.id, style: { transitionProperty: 'opacity', transitionDuration: '5ms' } }, {
+      default: () => items.map((item) => h(ToastRoot, { key: item.id, value: item.id, 'data-id': item.id, style: { transitionProperty: 'opacity', transitionDuration: '5ms' } }, {
         default: () => [h(ToastTitle), h(ToastClose)],
       })),
     }),
@@ -120,14 +120,14 @@ test('controlled Vue toast handles reorder, concurrent exits, and same-ID reacti
   t.after(() => unmount(app, host))
   await settle()
 
-  const firstA = host.querySelector('[data-sectile-toast-item="a"]')
-  const firstB = host.querySelector('[data-sectile-toast-item="b"]')
+  const firstA = host.querySelector('[data-id="a"]')
+  const firstB = host.querySelector('[data-id="b"]')
   assert.ok(firstA instanceof HTMLElement); assert.ok(firstB instanceof HTMLElement)
   toasts.value = [b, a]
   await settle()
-  assert.deepEqual([...host.querySelectorAll('[data-sectile-toast-item]')].map((item) => item.dataset.sectileToastItem), ['b', 'a'])
-  assert.equal(host.querySelector('[data-sectile-toast-item="a"]'), firstA)
-  assert.equal(host.querySelector('[data-sectile-toast-item="b"]'), firstB)
+  assert.deepEqual([...host.querySelectorAll('[data-id]')].map((item) => item.dataset.id), ['b', 'a'])
+  assert.ok(host.querySelector('[data-id="a"]') === firstA)
+  assert.ok(host.querySelector('[data-id="b"]') === firstB)
 
   toasts.value = []
   await settle()
@@ -138,15 +138,15 @@ test('controlled Vue toast handles reorder, concurrent exits, and same-ID reacti
 
   toasts.value = [{ ...a, title: 'A again' }]
   await settle()
-  assert.equal(host.querySelector('[data-sectile-toast-item="a"]'), firstA)
+  assert.ok(host.querySelector('[data-id="a"]') === firstA)
   assert.equal(firstA.dataset.state, 'open'); assert.equal(firstA.inert, false); assert.equal(firstA.getAttribute('aria-hidden'), null)
 
   await new Promise((resolve) => setTimeout(resolve, 10))
   firstB.dispatchEvent(new Event('transitionend', { bubbles: true }))
   firstA.dispatchEvent(new Event('transitionend', { bubbles: true }))
   await settle()
-  assert.equal(host.querySelector('[data-sectile-toast-item="b"]'), null)
-  assert.equal(host.querySelector('[data-sectile-toast-item="a"]'), firstA)
+  assert.ok(host.querySelector('[data-id="b"]') === null)
+  assert.ok(host.querySelector('[data-id="a"]') === firstA)
   assert.equal(firstA.dataset.state, 'open')
 })
 
@@ -160,7 +160,7 @@ test('uncontrolled Vue toast survives viewport replacement without resurrecting 
       h(Consumer),
       showViewport.value
         ? h(ToastViewport, { key: viewportKey.value }, {
-            default: () => toasts.map((item) => h(ToastRoot, { key: item.id, value: item.id }, { default: () => [h(ToastTitle), h(ToastClose)] })),
+            default: () => toasts.map((item) => h(ToastRoot, { key: item.id, value: item.id, 'data-id': item.id }, { default: () => [h(ToastTitle), h(ToastClose)] })),
           })
         : null,
     ],
@@ -169,7 +169,7 @@ test('uncontrolled Vue toast survives viewport replacement without resurrecting 
   await settle()
   toast.toast({ id: 'kept', title: 'Kept', durationMs: null })
   await settle()
-  assert.ok(host.querySelector('[data-sectile-toast-item="kept"]') instanceof HTMLElement)
+  assert.ok(host.querySelector('[data-id="kept"]') instanceof HTMLElement)
 
   showViewport.value = false
   await settle()
@@ -179,12 +179,12 @@ test('uncontrolled Vue toast survives viewport replacement without resurrecting 
   viewportKey.value += 1
   showViewport.value = true
   await settle()
-  assert.ok(host.querySelector('[data-sectile-toast-item="kept"]') instanceof HTMLElement)
+  assert.ok(host.querySelector('[data-id="kept"]') instanceof HTMLElement)
   assert.deepEqual(toast.toasts.value.map((item) => item.id), ['kept'])
 
   toast.dismiss('kept')
   await settle()
-  assert.equal(host.querySelector('[data-sectile-toast-item="kept"]'), null)
+  assert.ok(host.querySelector('[data-id="kept"]') === null)
   assert.deepEqual(toast.toasts.value, [])
 })
 
@@ -212,6 +212,67 @@ test('Vue Toast keeps persistent notifications on overflow in both ownership mod
   }
 })
 
+test('Vue Toast keeps every command of one tick although the owner answers at the next render', async t => {
+  const items = shallowRef([]), updates = []
+  let queue
+  const { app, host } = mount(() => h(ToastProvider, {
+    toasts: items.value, defaultDurationMs: null, 'onUpdate:toasts': next => { updates.push(next.map(item => item.id)); items.value = next },
+  }, { default: slot => { queue = slot; return h(ToastViewport, null, () => slot.toasts.map(item => h(ToastRoot, { key: item.id, value: item.id }, () => h(ToastTitle)))) } }))
+  t.after(() => unmount(app, host))
+  await settle()
+  queue.toast({ id: 'a', title: 'A' }); queue.toast({ id: 'b', title: 'B' }); queue.update('a', { title: 'A again' })
+  await settle()
+  assert.deepEqual(items.value.map(item => [item.id, item.title]), [['a', 'A again'], ['b', 'B']])
+  assert.deepEqual(updates, [['a'], ['a', 'b'], ['a', 'b']])
+  assert.match(host.textContent, /A again/)
+  queue.dismiss('a'); queue.toast({ id: 'c', title: 'C' })
+  await settle()
+  assert.deepEqual(items.value.map(item => item.id), ['b', 'c'])
+  assert.deepEqual(queue.toasts.map(item => item.id), ['b', 'c'])
+})
+
+test('Vue Toast goes back to the list of an owner that refuses a change', async t => {
+  const kept = [{ id: 'a', title: 'A' }], asked = []
+  let queue
+  const { app, host } = mount(() => h(ToastProvider, {
+    toasts: kept, defaultDurationMs: null, 'onUpdate:toasts': next => { asked.push(next.map(item => item.id)) },
+  }, { default: slot => { queue = slot; return h(ToastViewport) } }))
+  t.after(() => unmount(app, host))
+  await settle()
+  queue.dismiss('a'); await settle()
+  assert.deepEqual(asked, [[]]); assert.deepEqual(queue.toasts.map(item => item.id), ['a'])
+  // The refused dismissal is forgotten, so the next command starts from what the owner holds.
+  queue.toast({ id: 'b', title: 'B' }); await settle()
+  assert.deepEqual(asked, [[], ['a', 'b']]); assert.deepEqual(queue.toasts.map(item => item.id), ['a'])
+})
+
+test('Vue Toast tells its owner of the list and not of the time that passes', async t => {
+  const schedules = new Map(), updates = []
+  let now = 0, queue
+  t.mock.method(globalThis, 'setInterval', callback => { const id = {}; schedules.set(id, callback); return id })
+  t.mock.method(globalThis, 'clearInterval', id => schedules.delete(id)); t.mock.method(performance, 'now', () => now)
+  const { app, host } = mount(() => h(ToastProvider, {
+    defaultToasts: [{ id: 'a', title: 'A', durationMs: 300 }], 'onUpdate:toasts': next => { updates.push(next) },
+  }, { default: slot => { queue = slot; return h(ToastViewport) } }))
+  try {
+    await settle()
+    for (const time of [100, 200]) { now = time; [...schedules.values()][0](); await settle() }
+    assert.equal(queue.toasts[0].remainingMs, 100); assert.deepEqual(updates, [])
+    now = 300; [...schedules.values()][0](); await settle()
+    assert.deepEqual(updates, [[]]); assert.equal(schedules.size, 0)
+  } finally { unmount(app, host) }
+})
+
+test('a part of a toast names the part that it has to be in', () => {
+  const cases = [[ToastRoot, { value: 'a' }, 'ToastViewport'], [ToastViewport, null, 'ToastProvider']]
+  for (const [part, props, owner] of cases) {
+    const host = document.createElement('div')
+    const app = createApp({ render: () => owner === 'ToastProvider' ? h(part, props) : h(ToastProvider, null, () => h(part, props)) })
+    app.config.warnHandler = () => {}
+    assert.throws(() => app.mount(host), new RegExp(`must be used inside ${owner}`))
+  }
+})
+
 test('useToast rejects setup outside ToastProvider', () => {
   const host = document.createElement('div')
   document.body.append(host)
@@ -226,10 +287,10 @@ test('useToast rejects setup outside ToastProvider', () => {
 test('Vue Toast preserves remaining time across labels, configuration and viewport replacement', async t => {
   let toast, now = 0; const schedules = new Map()
   t.mock.method(globalThis, 'setInterval', callback => { const id = {}; schedules.set(id, callback); return id })
-  t.mock.method(globalThis, 'clearInterval', id => schedules.delete(id)); t.mock.method(Date, 'now', () => now)
+  t.mock.method(globalThis, 'clearInterval', id => schedules.delete(id)); t.mock.method(performance, 'now', () => now)
   const closeLabel = shallowRef('Close'), label = shallowRef('Notifications'), viewport = shallowRef(0), shown = shallowRef(true)
   const Consumer = defineComponent({ setup() { toast = useToast(); return () => null } })
-  const { app, host } = mount(() => h(ToastProvider, { closeLabel: closeLabel.value, initialToasts: [{ id: 'a', title: 'A', durationMs: 1000 }] }, {
+  const { app, host } = mount(() => h(ToastProvider, { closeLabel: closeLabel.value, defaultToasts: [{ id: 'a', title: 'A', durationMs: 1000 }] }, {
     default: ({ toasts }) => [h(Consumer), shown.value ? h(ToastViewport, { key: viewport.value, label: label.value }, {
       default: () => toasts.map(item => h(ToastRoot, { key: item.id, value: item.id }, { default: () => [h(ToastTitle), h(ToastClose)] })),
     }) : null],
@@ -260,11 +321,11 @@ test('Vue Toast has a bounded active queue before a viewport and while it is abs
   try {
     for (let index = 0; index < 10; index++) toast.toast({ id: String(index), title: String(index) })
     await settle(); assert.deepEqual(toast.toasts.value.map(item => item.id), ['7', '8', '9'])
-    shown.value = true; await settle(); assert.equal(host.querySelectorAll('[data-sectile-toast-item]').length, 3)
+    shown.value = true; await settle(); assert.equal(host.querySelectorAll('[data-part="root"]').length, 3)
     shown.value = false; await settle()
     for (let index = 10; index < 20; index++) toast.toast({ id: String(index), title: String(index) })
     await settle(); assert.deepEqual(toast.toasts.value.map(item => item.id), ['17', '18', '19'])
-    shown.value = true; await settle(); assert.equal(host.querySelectorAll('[data-sectile-toast-item]').length, 3)
+    shown.value = true; await settle(); assert.equal(host.querySelectorAll('[data-part="root"]').length, 3)
   } finally { unmount(app, host) }
 })
 
@@ -286,10 +347,10 @@ test('retained useToast commands release late inputs and detached viewport after
 test('Vue Toast row projection reads one published ID view without per-row array search', async t => {
   let now = 0, toast; const schedules = new Map()
   t.mock.method(globalThis, 'setInterval', callback => { const id = {}; schedules.set(id, callback); return id })
-  t.mock.method(globalThis, 'clearInterval', id => schedules.delete(id)); t.mock.method(Date, 'now', () => now)
+  t.mock.method(globalThis, 'clearInterval', id => schedules.delete(id)); t.mock.method(performance, 'now', () => now)
   const Consumer = defineComponent({ setup() { toast = useToast(); return () => null } })
   for (const size of [32, 128]) {
-    const { app, host } = mount(() => h(ToastProvider, { maxVisible: size, initialToasts: Array.from({ length: size }, (_, index) => ({ id: String(index), title: String(index), durationMs: 1000 })) }, {
+    const { app, host } = mount(() => h(ToastProvider, { maxVisible: size, defaultToasts: Array.from({ length: size }, (_, index) => ({ id: String(index), title: String(index), durationMs: 1000 })) }, {
       default: ({ toasts }) => [h(Consumer), h(ToastViewport, null, { default: () => toasts.map(item => h(ToastRoot, { key: item.id, value: item.id }, { default: () => h(ToastTitle) })) })],
     }))
     let visits = 0; const find = Array.prototype.find
@@ -300,7 +361,7 @@ test('Vue Toast row projection reads one published ID view without per-row array
         return find.call(this, (...args) => { visits++; return callback.call(receiver, ...args) })
       }
       now++; [...schedules.values()][0](); await settle()
-      assert.equal(host.querySelectorAll('[data-sectile-toast-item]').length, size)
+      assert.equal(host.querySelectorAll('[data-part="root"]').length, size)
       assert.equal(toast.toasts.value[0].remainingMs, 999)
     } finally { Array.prototype.find = find; unmount(app, host) }
     assert.equal(visits, 0, `${size} row projection uses the published ID view`)

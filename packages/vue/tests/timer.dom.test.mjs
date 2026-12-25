@@ -16,7 +16,7 @@ test('Vue Timer lends canonical parts/progress and stable actions to one DOM sch
   const schedules = new Map(), ticks = []
   t.mock.method(globalThis, 'setInterval', callback => { const handle = {}; schedules.set(handle, callback); return handle })
   t.mock.method(globalThis, 'clearInterval', handle => schedules.delete(handle))
-  t.mock.method(Date, 'now', () => now)
+  t.mock.method(performance, 'now', () => now)
   const props = shallowRef({ countdown: true, startMs: 90000, targetMs: 0 }), key = shallowRef(0)
   const host = document.createElement('div')
   const app = createApp({ render: () => h(TimerRoot, { ...props.value, key: key.value, onTick: value => ticks.push(value) }, {

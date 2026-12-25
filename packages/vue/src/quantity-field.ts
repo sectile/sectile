@@ -153,17 +153,14 @@ export const QuantityFieldRoot = defineComponent({
         },
       },
       create: (options) => createQuantityFieldController(options),
-      connect: (field, input, onUpdate) => {
+      connect: (field, input) => {
         if (!(input instanceof HTMLInputElement)) throw new TypeError('QuantityFieldInput must render an input element.')
         connectedSelect = select.value
         const readValidity = (): void => { invalid.value = input.getAttribute('aria-invalid') === 'true' }
         const connection = connectQuantityField({
           controller: field, input, manageUnitOptions: false, message: (issue, details) => messages?.(issue, details) ?? '',
           ...(connectedSelect === undefined ? {} : { unitSelect: connectedSelect }),
-          onUpdate: () => {
-            onUpdate()
-            readValidity()
-          },
+          onUpdate: readValidity,
         })
         readValidity()
         return connection

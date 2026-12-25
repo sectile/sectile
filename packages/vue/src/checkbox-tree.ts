@@ -3,6 +3,7 @@ import { computed, defineComponent, h, mergeProps, watch,
 import type { CheckboxValue } from '@sectile/core/checkbox'
 import { tryCreateTree, type TreeNodeInput } from '@sectile/core/tree'
 import type { TreeViewState, TreeViewValues } from '@sectile/core/tree-view'
+import type { TypeaheadRules } from '@sectile/core/typeahead'
 import {
   connectCheckboxTree, createCheckboxTreeController, getCheckboxTreeItemAttributes,
   type CheckboxTreeConfiguration, type CheckboxTreeConnection, type CheckboxTreeController,
@@ -13,7 +14,9 @@ import { Primitive, type PrimitiveAs } from './primitive.js'
 import { captureCollectionSlot, expect, keepIDs, useAccepted } from './internal/collection.js'
 import { keepNodes, useCompositeControl } from './internal/composite-control.js'
 import { createTreeGroup, createTreeItem, createTreeDisclosure, ownedTreeValues, provideTreeParts, treeRowPlace, treeSlotAccess } from './internal/tree-parts.js'
+import { useNamedTypeahead } from './internal/typeahead.js'
 import type { TreeViewRootSlotProps, TreeViewItemSlotProps, TreeViewPartProps, TreeViewGroupProps } from './tree-view.js'
+export type { TypeaheadRules } from '@sectile/core/typeahead'
 
 export interface CheckboxTreeRootProps<ID extends string = string> {
   readonly nodes: readonly TreeNodeInput<ID>[]
@@ -29,9 +32,14 @@ export interface CheckboxTreeRootProps<ID extends string = string> {
   readonly disabled?: boolean
   readonly?: boolean
   readonly label?: string
+  /** The name of a row as a person reads it. Typed letters find rows only when it is given. */
+  readonly textValue?: (id: NoInfer<ID>) => string
+  /** How typed letters are compared with the names, and how long they wait for the next one. */
+  readonly typeahead?: TypeaheadRules
   readonly as?: PrimitiveAs
   readonly asChild?: boolean
 }
+export type CheckboxTreeTextValueResolver<ID extends string = string> = NonNullable<CheckboxTreeRootProps<ID>['textValue']>
 export type CheckboxTreeRootSlotProps<ID extends string = string> = Omit<TreeViewRootSlotProps, 'value' | 'expandedValues' | 'highlightedValue'> & {
   readonly value: readonly ID[]; readonly expandedValues: readonly ID[]; readonly highlightedValue: ID | null
 }
@@ -58,6 +66,7 @@ const CheckboxTreeRootImplementation = /* @__PURE__ */ defineComponent({
     highlightedValue: { type: String as PropType<string | null>, default: undefined }, defaultHighlightedValue: { type: String as PropType<string | null>, default: null },
     disabledItems: { type: Array as PropType<readonly string[]>, default: () => empty }, disabledPropagation: { type: String as PropType<'self' | 'subtree'>, default: 'subtree' },
     disabled: { type: Boolean, default: false }, readonly: { type: Boolean, default: false }, label: String,
+    textValue: { type: Function as PropType<CheckboxTreeTextValueResolver>, default: undefined }, typeahead: { type: Object as PropType<TypeaheadRules>, default: undefined },
     as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }, asChild: { type: Boolean, default: false },
   },
   emits: { 'update:modelValue': (_value: readonly string[]): boolean => true, 'update:expandedValues': (_value: readonly string[]): boolean => true, 'update:highlightedValue': (_value: string | null): boolean => true },
@@ -68,17 +77,19 @@ const CheckboxTreeRootImplementation = /* @__PURE__ */ defineComponent({
     const nodes = computed<readonly TreeNodeInput<string>[]>((previous) => keepNodes(previous, props.nodes))
     const tree = useAccepted(() => expect(tryCreateTree(nodes.value)))
     const disabledItems = computed<readonly string[]>((previous) => keepIDs(previous, props.disabledItems.filter((id) => tree.value.has(id))))
+    const typeahead = useNamedTypeahead(props)
     const { controller, state: accepted, configuration, connected } = useCompositeControl<TreeViewState<string>, Configuration, TreeViewValues<string>, CheckboxTreeController<string>, CheckboxTreeConnection<string>>({
       configuration: computed<Configuration>(() => ({
         tree: tree.value, disabledItems: disabledItems.value, disabledPropagation: props.disabledPropagation,
         disabled: props.disabled, readOnly: props.readonly, direction: direction.value,
+        ...(typeahead.value === undefined ? {} : { typeahead: typeahead.value }),
       })),
       values: ownedTreeValues<TreeViewState<string>, Configuration>('CheckboxTreeRoot', props, {
         emit, current: (state) => state.cursor.current, holds: (rows, id) => rows.isLeaf(id) === true,
       }),
       create: createCheckboxTreeController<string>,
-      connect: (control, root, onUpdate) => {
-        const connection = connectCheckboxTree({ controller: control, root, onUpdate })
+      connect: (control, root) => {
+        const connection = connectCheckboxTree({ controller: control, root })
         connection.setTreeAttributes(props.label)
         return connection
       },

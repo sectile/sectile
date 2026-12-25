@@ -128,9 +128,9 @@ export const MultiThumbSliderRoot = /* @__PURE__ */ defineComponent({
         },
       },
       create: (options) => createMultiThumbSliderController(options),
-      connect: (slider, root, onUpdate) => {
+      connect: (slider, root) => {
         connectedTrack = track.value
-        return connectMultiThumbSlider({ controller: slider, root, ...(connectedTrack === undefined ? {} : { track: connectedTrack }), onUpdate })
+        return connectMultiThumbSlider({ controller: slider, root, ...(connectedTrack === undefined ? {} : { track: connectedTrack }) })
       },
     })
     watch(track, () => { if (track.value !== connectedTrack) connected.reconnect() }, { flush: 'post' })

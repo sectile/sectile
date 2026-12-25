@@ -141,7 +141,7 @@ export const CarouselRoot = defineComponent({
         }),
       },
       create: createCarouselController<string>,
-      connect: (carousel, root, onUpdate) => connectCarousel({ controller: carousel, root, onUpdate }),
+      connect: (carousel, root) => connectCarousel({ controller: carousel, root }),
     })
 
     /** What the controller makes of its state and its slides, both of which it only holds. */

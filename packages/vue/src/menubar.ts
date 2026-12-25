@@ -12,6 +12,7 @@ export {
   type MenuRootSlotProps as MenubarRootSlotProps,
   type MenuSubContentProps as MenubarContentProps,
 } from './internal/menu-context.js'
+export type { TypeaheadRules } from '@sectile/core/typeahead'
 
 export const MenubarRoot = /* @__PURE__ */ createInlineMenuRoot('menubar', inlineMenuProps, tryCreateMenubar)
 export type MenubarOpenChangeHandler = NonNullable<InstanceType<typeof MenubarRoot>['$props']['onUpdate:open']>

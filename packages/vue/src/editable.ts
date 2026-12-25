@@ -130,10 +130,10 @@ export const EditableRoot = defineComponent({
         }),
       },
       create: (options) => createEditableController({ ...options, onEditingChange: (editing) => { emit('update:editing', editing) } }),
-      connect: (editable, root, onUpdate) => {
+      connect: (editable, root) => {
         const parts = readParts()
         return parts === undefined ? undefined : connectEditable({
-          ...parts, controller: editable, root, onUpdate, message: (issue, details) => messages?.(issue, details) ?? '',
+          ...parts, controller: editable, root, message: (issue, details) => messages?.(issue, details) ?? '',
         })
       },
     })

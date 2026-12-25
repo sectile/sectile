@@ -102,6 +102,7 @@ export const TabsRoot = defineComponent({
         defaultHighlightedValue: current,
         onValueChange: (next) => { emit('update:modelValue', next ?? '') },
         onHighlightedValueChange: (next) => { emit('highlight', next) },
+        onActivate: (id) => { emit('activate', id) },
       }),
       sync: (controller, selected, focused) => controller.syncControlledValues({ value: selected[0] ?? null, focused }),
       propose: (selected) => { emit('update:modelValue', selected[0] ?? '') },
@@ -146,7 +147,6 @@ export const TabsRoot = defineComponent({
       press: (id) => ({ type: 'activate', id }),
       enter: (id) => ({ type: 'focus', id }),
       leave: 'leave',
-      onEffects: (effects) => { for (const { type, id } of effects) if (type === 'activate-tab' && id !== undefined) emit('activate', id) },
       focus: (root, allowed) => { mayFocus = allowed; scheduleFocus(root) },
     })
     const value = computed(() => control.snapshot.value.state.selection.selected[0] ?? '')

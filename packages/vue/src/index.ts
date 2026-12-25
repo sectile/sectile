@@ -542,6 +542,7 @@ export type {
 } from './feed.js'
 export type {
   ListboxTextValueResolver,
+  TypeaheadRules,
 } from './listbox.js'
 export type {
   MenuTextValueResolver,
@@ -570,6 +571,7 @@ export type {
 } from './tree-grid.js'
 export type {
   TreeViewEligiblePredicate,
+  TreeViewTextValueResolver,
 } from './tree-view.js'
 
 export type {

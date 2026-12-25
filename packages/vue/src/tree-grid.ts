@@ -156,8 +156,8 @@ export const TreeGridRoot = defineComponent({
         ...(props.getCellValue === undefined ? {} : { getCellValue: (id) => props.getCellValue?.(id) ?? '' }),
         ...(props.setCellValue === undefined ? {} : { setCellValue: (id, value) => { props.setCellValue?.(id, value) } }),
       }),
-      connect: (control, root, onUpdate) => {
-        const connection = connectTreeGrid({ controller: control, root, onUpdate })
+      connect: (control, root) => {
+        const connection = connectTreeGrid({ controller: control, root })
         connection.setGridAttributes(gridAttributes.value)
         return connection
       },

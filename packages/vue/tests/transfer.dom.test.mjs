@@ -115,8 +115,8 @@ test('Transfer immutable source replacement prunes through Core without replayin
   }finally{mounted.close()}
 })
 test('Transfer Vue typeahead uses configured labels and the same accepted native focus owner',async()=>{
-  let state;const labels={a:'Alpha',b:'Beta',c:'Charlie'},settings={textValue:id=>labels[id]}
-  const mounted=mount(()=>h(Root,{nodes,sourceID:'left',targetID:'right',typeahead:settings},{default:current=>{state=current;return parts(current)}}))
+  let state;const labels={a:'Alpha',b:'Beta',c:'Charlie'}
+  const mounted=mount(()=>h(Root,{nodes,sourceID:'left',targetID:'right',textValue:id=>labels[id]},{default:current=>{state=current;return parts(current)}}))
   try{
     await drain();const source=pane(mounted.host,'source');source.focus();key(source,'b');await drain();assert.equal(state.sourceHighlightedValue,'b');assert.equal(source.getAttribute('aria-activedescendant'),item(mounted.host,'b').id)
     assert.deepEqual(state.sourceValue,[]);key(source,'a',{isComposing:true});await drain();assert.equal(state.sourceHighlightedValue,'b');assert.equal(document.activeElement,source)

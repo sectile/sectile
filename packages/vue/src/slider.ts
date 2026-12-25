@@ -118,9 +118,9 @@ export const SliderRoot = /* @__PURE__ */ defineComponent({
         }),
       },
       create: (options) => createSliderController({ ...options, role: props.role }),
-      connect: (slider, thumb, onUpdate) => {
+      connect: (slider, thumb) => {
         connectedTrack = track.value ?? root.value ?? thumb
-        return connectSlider({ controller: slider, root: thumb, track: connectedTrack, ...thumbPart, onUpdate })
+        return connectSlider({ controller: slider, root: thumb, track: connectedTrack, ...thumbPart })
       },
     })
     watch([track, root], () => {

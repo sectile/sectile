@@ -110,8 +110,8 @@ export const TagsInputRoot = defineComponent({
         }),
       },
       create: (options) => createTagsInputController({ ...options, onAnnounce: (change) => { emit('announce', change) } }),
-      connect: (controller, root, onUpdate) => input.value === undefined ? undefined
-        : connectTagsInput({ controller, root, input: input.value, onUpdate }),
+      connect: (controller, root) => input.value === undefined ? undefined
+        : connectTagsInput({ controller, root, input: input.value }),
     })
     watch(input, connected.reconnect, { flush: 'sync' })
 

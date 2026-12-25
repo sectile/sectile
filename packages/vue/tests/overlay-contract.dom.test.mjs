@@ -300,7 +300,8 @@ const switching = [
 
 function swipeDown(target) {
   for (const [type, clientY, timeStamp] of [['pointerdown', 0, 0], ['pointermove', 100, 300], ['pointerup', 120, 400]]) {
-    const event = new window.PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0, pointerType: 'touch', clientX: 0, clientY })
+    const buttons = type === 'pointerup' ? 0 : 1
+    const event = new window.PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0, buttons, pointerType: 'touch', clientX: 0, clientY })
     Object.defineProperty(event, 'timeStamp', { value: timeStamp })
     target.dispatchEvent(event)
   }

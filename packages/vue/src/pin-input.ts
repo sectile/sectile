@@ -93,7 +93,7 @@ export const PinInputRoot = /* @__PURE__ */ defineComponent({
         }),
       },
       create: (options) => createPinInputController({ ...options, onComplete: (value) => { emit('complete', value) } }),
-      connect: (pin, root, onUpdate) => connectPinInput({ controller: pin, root, onUpdate }),
+      connect: (pin, root) => connectPinInput({ controller: pin, root }),
     })
     const state = computed<PinInputRootSlotProps>(() => {
       const { values } = held.value, { disabled = false, readOnly = false } = configuration.value

@@ -161,8 +161,6 @@ export interface RovingChoiceOptions<Event> {
   readonly enter: (id: string) => Event
   /** The event of the focus that left, when the next visit starts somewhere else. */
   readonly leave?: Event
-  /** Runs for the effects of an accepted event. */
-  readonly onEffects?: (effects: readonly { readonly type: string; readonly id?: string }[]) => void
   /** Moves the focus to the current item, if it still may then. Defaults to doing so once the items are rendered. */
   readonly focus?: (root: HTMLElement, mayFocus: () => boolean) => void
 }
@@ -210,7 +208,6 @@ export function useRovingChoice<Event>(options: RovingChoiceOptions<Event>): Rov
     try { result = handle(control.controller.value) }
     finally { control.accept() }
     if (!result.ok) return result
-    options.onEffects?.(result.commands)
     if (root != null && mayFocus !== undefined && (source === 'click' || result.commands.some(({ type }) => type.startsWith('focus-')))) focus(root, mayFocus)
     return result
   }
@@ -220,7 +217,7 @@ export function useRovingChoice<Event>(options: RovingChoiceOptions<Event>): Rov
         const root = event.currentTarget as HTMLElement
         if (!alive || !ownsKey(event, root, itemOf(root, event.target))) return
         let used = true
-        try { used = usesKey(run(root, 'key', (controller) => controller.handleKeyboardInput(event))) }
+        try { used = usesKey(run(root, 'key', (controller) => controller.handleKeyboardInput(event)), event) }
         finally { if (used) event.preventDefault() }
       },
       // Some browsers click a button as Space is released, even after the pressed key was prevented.

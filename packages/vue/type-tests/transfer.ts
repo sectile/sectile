@@ -39,6 +39,6 @@ const value:readonly ('available'|'assigned'|'item')[]=slot.targetItems;void val
 type ItemProps=InstanceType<typeof TransferItem>['$props']
 // @ts-expect-error Root owns disabled eligibility, including unmounted IDs.
 const invalid:ItemProps={value:'item',disabled:true};void invalid
-new TransferRoot({nodes,sourceID:'available',targetID:'assigned',typeahead:{textValue:id=>{const exact:'available'|'assigned'|'item'=id;return exact},maxQueryLength:16}})
+new TransferRoot({nodes,sourceID:'available',targetID:'assigned',textValue:id=>{const exact:'available'|'assigned'|'item'=id;return exact},typeahead:{timeoutMs:500,matches:(name,typed)=>name.startsWith(typed)}})
 // @ts-expect-error Text resolution cannot widen source IDs.
-new TransferRoot({nodes,sourceID:'available',targetID:'assigned',typeahead:{textValue:(id:'missing')=>id}})
+new TransferRoot({nodes,sourceID:'available',targetID:'assigned',textValue:(id:'missing')=>id})

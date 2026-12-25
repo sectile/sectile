@@ -131,8 +131,8 @@ const NumberFieldImplementation = defineComponent({
         }),
       },
       create: (options) => createNumberFieldController(options),
-      connect: (field, element, onUpdate) => connectNumberField({
-        controller: field, input: element as HTMLInputElement, onUpdate, message: participation.message,
+      connect: (field, element) => connectNumberField({
+        controller: field, input: element as HTMLInputElement, message: participation.message,
       }),
     })
     const participation = useNativeInputFormControl(input, {

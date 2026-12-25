@@ -137,10 +137,10 @@ export const SpinButtonRoot = defineComponent({
         }),
       },
       create: (options) => createSpinButtonController(options),
-      connect: (spin, input, onUpdate) => {
+      connect: (spin, input) => {
         if (!(input instanceof HTMLInputElement)) throw new TypeError('SpinButtonInput must render an input element.')
         return connectSpinButton({
-          controller: spin, input, onUpdate, message: (issue, details) => messages?.(issue, details) ?? '',
+          controller: spin, input, message: (issue, details) => messages?.(issue, details) ?? '',
           onStepRequest: (details) => { emit('stepRequest', details) },
         })
       },

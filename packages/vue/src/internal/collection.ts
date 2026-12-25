@@ -48,7 +48,7 @@ export function keepIDs(previous: readonly string[] | undefined, next: readonly 
 }
 
 /** The value of a result that only a mistake of the application can refuse. */
-export function expect<Value>(result: Result<Value>): Value {
+export function expect<Value>(result: Result<Value, string>): Value {
   if (!result.ok) throw new TypeError(result.error.message)
   return result.value
 }

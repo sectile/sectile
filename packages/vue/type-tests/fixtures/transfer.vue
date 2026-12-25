@@ -5,7 +5,7 @@ const count=(values:readonly ('available'|'assigned'|'item')[]):number=>values.l
 const moved=(proposal:TransferMoveProposal<'available'|'assigned'|'item'>):number=>proposal.nodes.length
 </script>
 <template>
-  <TransferRoot :nodes="nodes" sourceID="available" targetID="assigned" :typeahead="{ textValue: id => id, maxQueryLength: 16 }" @move="moved">
+  <TransferRoot :nodes="nodes" sourceID="available" targetID="assigned" :text-value="id => id" :typeahead="{ timeoutMs: 500 }" @move="moved">
     <template #default="state">
       {{ count(state.targetItems) }}
       <TransferList side="source" label="Available">
