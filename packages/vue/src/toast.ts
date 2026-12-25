@@ -3,7 +3,7 @@ import {
   onMounted, onActivated, onDeactivated, onScopeDispose, provide, shallowRef, watch, type Component, type ComputedRef, type PropType,
   type ShallowRef, type SlotsType, type VNodeChild,
 } from 'vue'
-import { createToast, type ToastInput, type ToastItem } from '@sectile/dom/toast'
+import { createToast, type ToastInput, type ToastItem, type ToastPersistentOverflow } from '@sectile/dom/toast'
 import { getToastInputs, type ToastState } from '@sectile/core/toast'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { renderNamedPart } from './internal/part-contract.js'
@@ -15,7 +15,10 @@ export interface ToastProviderProps {
   readonly toasts?: readonly ToastInput<string>[]
   readonly initialToasts?: readonly ToastInput<string>[]
   readonly defaultDurationMs?: number | null
+  /** The most toasts shown at a time. A new one beyond it removes the oldest visible toast that has a duration. */
   readonly maxVisible?: number
+  /** Which toast leaves when no visible one has a duration. Default `oldest`; with `newest` the new toast is not shown. */
+  readonly persistentOverflow?: ToastPersistentOverflow
   readonly closeLabel?: string
   readonly hotkey?: readonly string[] | false
   readonly pauseOnWindowBlur?: boolean
@@ -66,6 +69,7 @@ export const ToastProvider = /* @__PURE__ */ defineComponent({
     initialToasts: { type: Array as PropType<readonly ToastInput<string>[]>, default: () => [] },
     defaultDurationMs: { type: Number as PropType<number | null>, default: 5_000 },
     maxVisible: { type: Number, default: 3 },
+    persistentOverflow: { type: String as PropType<ToastPersistentOverflow>, default: 'oldest' },
     closeLabel: { type: String, default: 'Dismiss notification' },
     hotkey: { type: [Array, Boolean] as PropType<readonly string[] | false>, default: () => ['F8'] },
     pauseOnWindowBlur: { type: Boolean, default: true }, closeOnEscape: { type: Boolean, default: true },
@@ -120,7 +124,7 @@ export const ToastProvider = /* @__PURE__ */ defineComponent({
     }
     connection.value = createToast<string>({
       ...(controlled ? { items: props.toasts as readonly ToastInput<string>[] } : { initialToasts: props.initialToasts }),
-      closeLabel: props.closeLabel, defaultDurationMs: props.defaultDurationMs, maxVisible: props.maxVisible,
+      closeLabel: props.closeLabel, defaultDurationMs: props.defaultDurationMs, maxVisible: props.maxVisible, persistentOverflow: props.persistentOverflow,
       hotkey: props.hotkey, pauseOnWindowBlur: props.pauseOnWindowBlur, closeOnEscape: props.closeOnEscape,
       swipeDirection: props.swipeDirection, swipeThreshold: props.swipeThreshold, manageVisibility: false,
       onItemsChange: items => { if (disposed) return; refresh(); if (!disposed) emit('update:toasts', getToastInputs(items)) }, onUpdate: refresh,
@@ -159,11 +163,11 @@ export const ToastProvider = /* @__PURE__ */ defineComponent({
         closeOnEscape: props.closeOnEscape, swipeDirection: props.swipeDirection, swipeThreshold: props.swipeThreshold })
       if (result && !result.ok) throw new TypeError(result.error.message)
     })
-    watch([() => props.defaultDurationMs, () => props.maxVisible], (_next, previous) => {
+    watch([() => props.defaultDurationMs, () => props.maxVisible, () => props.persistentOverflow], (_next, previous) => {
       if (disposed) return
-      const result = connection.value?.syncConfiguration({ defaultDurationMs: props.defaultDurationMs, maxVisible: props.maxVisible })
+      const result = connection.value?.syncConfiguration({ defaultDurationMs: props.defaultDurationMs, maxVisible: props.maxVisible, persistentOverflow: props.persistentOverflow })
       if (result && !result.ok) throw new TypeError(result.error.message)
-      if (controlled && props.toasts !== undefined && props.maxVisible !== previous[1]) {
+      if (controlled && props.toasts !== undefined && (props.maxVisible !== previous[1] || props.persistentOverflow !== previous[2])) {
         const synchronized = connection.value?.syncItems(props.toasts); if (synchronized && !synchronized.ok) throw new TypeError(synchronized.error.message)
       }
     })

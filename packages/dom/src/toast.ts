@@ -9,7 +9,7 @@ import { createIntervalClock, isNativeIntervalDelay, type NativeIntervalClock } 
 import { projectAccessibleLabel } from './interaction/interaction.attributes.js'
 import { attachTopLayerRegion, repaintTopLayerRegion } from './overlay/layer/regions.js'
 import { createSwipeGesture, movementProperties, type SwipeGesture, type SwipeSide } from './overlay/swipe-gesture.js'
-export type { ToastInput, ToastItem, ToastKind } from '@sectile/core/toast'
+export type { ToastInput, ToastItem, ToastKind, ToastPersistentOverflow } from '@sectile/core/toast'
 export { createToastState } from '@sectile/core/toast'
 export type ToastErrorCode = CoreErrorCode | 'dom.toast-interval-invalid'
 const swipeSides = { up: 'top', right: 'right', down: 'bottom', left: 'left' } as const satisfies Record<string, SwipeSide>
@@ -44,8 +44,12 @@ export interface ToastOptions<ID extends StableID = StableID> extends ToastPolic
 }
 /** A notification queue can exist before a native viewport is attached. */
 export interface ToastQueueOptions<ID extends StableID = StableID> extends Omit<ToastOptions<ID>, 'root'> { readonly root?: undefined }
-export type ToastConfiguration = Pick<ToastOptions, 'label' | 'closeLabel' | 'autoDismiss' | 'hotkey' | 'pauseOnWindowBlur' | 'closeOnEscape' | 'swipeDirection' | 'swipeThreshold' | 'defaultDurationMs' | 'maxVisible'>
-const configurationKeys = ['label', 'closeLabel', 'autoDismiss', 'hotkey', 'pauseOnWindowBlur', 'closeOnEscape', 'swipeDirection', 'swipeThreshold', 'defaultDurationMs', 'maxVisible'] as const satisfies readonly (keyof ToastConfiguration)[]
+export type ToastConfiguration = Pick<ToastOptions, 'label' | 'closeLabel' | 'autoDismiss' | 'hotkey' | 'pauseOnWindowBlur' | 'closeOnEscape' | 'swipeDirection' | 'swipeThreshold' | 'defaultDurationMs' | 'maxVisible' | 'persistentOverflow'>
+const configurationKeys = ['label', 'closeLabel', 'autoDismiss', 'hotkey', 'pauseOnWindowBlur', 'closeOnEscape', 'swipeDirection', 'swipeThreshold', 'defaultDurationMs', 'maxVisible', 'persistentOverflow'] as const satisfies readonly (keyof ToastConfiguration)[]
+const policyKeys = ['defaultDurationMs', 'maxVisible', 'persistentOverflow'] as const satisfies readonly (keyof ToastPolicies)[]
+function toastPolicies(options: ToastPolicies): ToastPolicies {
+  return Object.fromEntries(policyKeys.flatMap(key => options[key] === undefined ? [] : [[key, options[key]]]))
+}
 
 export type ToastItemsChangeHandler<ID extends StableID = StableID> = NonNullable<ToastOptions<ID>['onItemsChange']>
 export type ToastAnnounceHandler<ID extends StableID = StableID> = NonNullable<ToastOptions<ID>['onAnnounce']>
@@ -74,7 +78,7 @@ function tryCreateToastConnection<ID extends StableID>(options: ToastOptions<ID>
   if (!isNativeIntervalDelay(intervalMs)) return failResult('construction', 'dom.toast-interval-invalid', 'Toast tick interval must be finite and between 1 and 2147483647 milliseconds.')
   let connection: DOMToast<ID> | undefined
   const controlled = options.items !== undefined
-  const policies: ToastPolicySource = { value: { ...(options.defaultDurationMs === undefined ? {} : { defaultDurationMs: options.defaultDurationMs }), ...(options.maxVisible === undefined ? {} : { maxVisible: options.maxVisible }) } }
+  const policies: ToastPolicySource = { value: toastPolicies(options) }
   let ticking = false
   const runtime = createSemanticController<ToastState<ID>, ToastEvent<ID>, ToastCommand<ID>, ToastCommand<ID>>({
     initial: tryCreateToastState(options.items ?? options.initialToasts ?? [], false, options),
@@ -186,11 +190,8 @@ class DOMToast<ID extends StableID> implements ToastConnection<ID> {
     const next = { ...options }
     for (const key of configurationKeys) { const value = configuration[key]; if (value !== undefined) Object.assign(next, { [key]: value }) }
     if (this.#options !== options) return { ok: true, value: this.getSnapshot() }
-    const policyChanged = next.defaultDurationMs !== this.#policies.value.defaultDurationMs || next.maxVisible !== this.#policies.value.maxVisible
-    const nextPolicies: ToastPolicies = {
-      ...(next.defaultDurationMs === undefined ? {} : { defaultDurationMs: next.defaultDurationMs }),
-      ...(next.maxVisible === undefined ? {} : { maxVisible: next.maxVisible }) }
-    if (policyChanged) {
+    const nextPolicies = toastPolicies(next)
+    if (policyKeys.some(key => nextPolicies[key] !== this.#policies.value[key])) {
       const result = this.#runtime.replace(reconcileToastState(this.getSnapshot().state, getToastInputs(this.getSnapshot().state.items), nextPolicies))
       if (!result.ok) return result
       this.#policies.value = nextPolicies

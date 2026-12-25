@@ -9,7 +9,15 @@ export interface ToastItem<ID extends StableID = StableID> { readonly id: ID; re
 export interface ToastState<ID extends StableID = StableID> { readonly items: readonly ToastItem<ID>[]; readonly paused: boolean }
 export type ToastEvent<ID extends StableID = StableID> = { readonly type: 'push'; readonly toast: ToastInput<ID> } | { readonly type: 'update'; readonly id: ID; readonly toast: Partial<Omit<ToastInput<ID>, 'id'>> } | { readonly type: 'dismiss'; readonly id: ID } | { readonly type: 'tick'; readonly elapsedMs: number } | 'dismiss-all' | 'pause' | 'resume'
 export type ToastCommand<ID extends StableID = StableID> = { readonly type: 'announce-toast'; readonly id: ID; readonly kind: ToastKind } | { readonly type: 'toast-dismissed'; readonly id: ID; readonly reason: 'manual' | 'timeout' | 'overflow' }
-export interface ToastPolicies { readonly defaultDurationMs?: number | null; readonly maxVisible?: number }
+/** Which toast leaves when every visible one stays until dismissed: the first one shown, or the new one. */
+export type ToastPersistentOverflow = 'oldest' | 'newest'
+export interface ToastPolicies {
+  readonly defaultDurationMs?: number | null
+  /** The most toasts shown at a time. A new one beyond it removes the oldest visible toast that has a duration. */
+  readonly maxVisible?: number
+  /** Which toast leaves when no visible one has a duration. Default `oldest`; with `newest` the new toast is not shown. */
+  readonly persistentOverflow?: ToastPersistentOverflow
+}
 export interface ToastUpdate<ID extends StableID = StableID> { readonly state: ToastState<ID>; readonly commands: readonly ToastCommand<ID>[] }
 
 /** Materialize controlled input values without exposing internal countdown progress. O(n). */
@@ -34,7 +42,23 @@ export function tryCreateToastState<ID extends StableID>(items: readonly ToastIn
   }
   const maxVisible = policies.maxVisible ?? Number.POSITIVE_INFINITY
   if (maxVisible !== Number.POSITIVE_INFINITY && (!Number.isInteger(maxVisible) || maxVisible < 1)) return fail('construction', 'toast-max-visible-invalid', 'Toast maxVisible must be a positive integer.')
-  return ok(bindCanonicalState(tryCreateToastState, Object.freeze({ items: Object.freeze(normalized.slice(-maxVisible)), paused })))
+  return ok(bindCanonicalState(tryCreateToastState, Object.freeze({ items: Object.freeze(withoutOverflow(normalized, overflowingToasts(normalized, maxVisible, policies))), paused })))
+}
+
+/** The toasts beyond `maxVisible`, as if the items had been pushed one by one. O(n), and constant without overflow. */
+function overflowingToasts<ID extends StableID>(items: readonly ToastItem<ID>[], maxVisible: number, policies: ToastPolicies): ReadonlySet<ToastItem<ID>> {
+  const overflow = new Set<ToastItem<ID>>()
+  const excess = items.length - maxVisible
+  if (excess <= 0) return overflow
+  // The last item is the new one: it was not visible yet, so its duration does not decide.
+  for (let index = 0; index < items.length - 1 && overflow.size < excess; index += 1) if (items[index]!.durationMs !== null) overflow.add(items[index]!)
+  const newest = policies.persistentOverflow === 'newest'
+  for (let index = 0; overflow.size < excess; index += 1) overflow.add(items[newest ? items.length - 1 - index : index]!)
+  return overflow
+}
+
+function withoutOverflow<ID extends StableID>(items: readonly ToastItem<ID>[], overflow: ReadonlySet<ToastItem<ID>>): readonly ToastItem<ID>[] {
+  return overflow.size === 0 ? items : items.filter(item => !overflow.has(item))
 }
 
 export function applyToastEvent<ID extends StableID>(state: ToastState<ID>, event: ToastEvent<ID>, policies: ToastPolicies = {}): Result<ToastUpdate<ID>> {
@@ -52,8 +76,11 @@ export function applyToastEvent<ID extends StableID>(state: ToastState<ID>, even
     const normalized = normalizeToast(event.toast, policies.defaultDurationMs)
     if (!normalized.ok) return fail('transition-rejection', normalized.error.code, normalized.error.message)
     const next = [...state.items, normalized.value]
-    const overflow = next.length > maxVisible ? next.splice(0, next.length - maxVisible) : []
-    return update(state, Object.freeze({ items: Object.freeze(next), paused: state.paused }), [...overflow.map((item) => ({ type: 'toast-dismissed' as const, id: item.id, reason: 'overflow' as const })), { type: 'announce-toast', id: normalized.value.id, kind: normalized.value.kind }])
+    const overflow = overflowingToasts(next, maxVisible, policies)
+    const dismissed = next.filter(item => overflow.has(item)).map((item) => ({ type: 'toast-dismissed' as const, id: item.id, reason: 'overflow' as const }))
+    // A toast that is not shown is not announced either.
+    if (overflow.has(normalized.value)) return update(state, dismissed.length === 1 ? state : Object.freeze({ items: Object.freeze(withoutOverflow(next, overflow)), paused: state.paused }), dismissed)
+    return update(state, Object.freeze({ items: Object.freeze(withoutOverflow(next, overflow)), paused: state.paused }), [...dismissed, { type: 'announce-toast', id: normalized.value.id, kind: normalized.value.kind }])
   }
   if (event.type === 'update') {
     const index = state.items.findIndex((item) => item.id === event.id)

@@ -37,6 +37,37 @@ test('toast queue applies a visible limit and rejects duplicate identifiers', ()
   assert.equal(applyToastEvent(pushed.state, { type: 'push', toast: { id: 'two', title: 'Again' } }, { maxVisible: 1 }).ok, false)
 })
 
+test('toast overflow keeps persistent toasts while a visible toast has a duration', () => {
+  const input = (id) => ({ id, title: id, durationMs: id.startsWith('p') ? null : 1_000 })
+  const push = (ids, added, policies) => {
+    const { state, commands } = applyToastEvent(createToastState(ids.map(input), false, policies), { type: 'push', toast: input(added) }, policies).value
+    return { items: state.items.map(item => item.id), left: commands.filter(command => command.type === 'toast-dismissed').map(({ id, reason }) => [id, reason]),
+      announced: commands.filter(command => command.type === 'announce-toast').map(command => command.id) }
+  }
+  const oldest = { maxVisible: 3 }, newest = { maxVisible: 3, persistentOverflow: 'newest' }
+  for (const policies of [oldest, newest]) {
+    assert.deepEqual(push(['p1', 't1', 't2'], 'p2', policies), { items: ['p1', 't2', 'p2'], left: [['t1', 'overflow']], announced: ['p2'] })
+    assert.deepEqual(push(['p1', 'p2', 't1'], 't2', policies), { items: ['p1', 'p2', 't2'], left: [['t1', 'overflow']], announced: ['t2'] })
+    assert.deepEqual(push(['p1', 'p2'], 't1', policies), { items: ['p1', 'p2', 't1'], left: [], announced: ['t1'] })
+  }
+  for (const added of ['p4', 't1']) {
+    assert.deepEqual(push(['p1', 'p2', 'p3'], added, oldest), { items: ['p2', 'p3', added], left: [['p1', 'overflow']], announced: [added] })
+    assert.deepEqual(push(['p1', 'p2', 'p3'], added, newest), { items: ['p1', 'p2', 'p3'], left: [[added, 'overflow']], announced: [] })
+  }
+})
+
+test('a list of toasts beyond the limit ends where pushing them one by one ends', () => {
+  const kinds = ['p', 't']
+  for (const persistentOverflow of [undefined, 'oldest', 'newest']) for (const maxVisible of [1, 2, 3]) {
+    const policies = { maxVisible, ...(persistentOverflow && { persistentOverflow }) }
+    for (let mask = 0; mask < 64; mask += 1) {
+      const inputs = Array.from({ length: 6 }, (_, index) => ({ id: `${kinds[(mask >> index) & 1]}${index}`, title: 'x', durationMs: (mask >> index) & 1 ? 1_000 : null }))
+      const pushed = inputs.reduce((state, toast) => applyToastEvent(state, { type: 'push', toast }, policies).value.state, createToastState([], false, policies))
+      assert.deepEqual(createToastState(inputs, false, policies).items.map(item => item.id), pushed.items.map(item => item.id), `${persistentOverflow} ${maxVisible} ${inputs.map(item => item.id)}`)
+    }
+  }
+})
+
 test('toast persistent default applies to initial and pushed items while explicit durations and manual dismissal remain available', () => {
   const policies = { defaultDurationMs: null }
   let state = createToastState([{ id: 'initial', title: 'Initial' }], false, policies)

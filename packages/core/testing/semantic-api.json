@@ -10,7 +10,7 @@
     "errorRemoved": "breaking"
   },
   "baseline": {
-    "publicSignatureFingerprint": "db2354173046856b7c5667e7f8416f8f84f60b2d6f40832ffdc3ef127c19565b",
+    "publicSignatureFingerprint": "4bac114074304e2b1b4c4f5a5f5c5d4a7a1b7dec62ef74464a1e8f9aa1b6ef91",
     "subpaths": [
       ".",
       "./accordion",
@@ -565,6 +565,6 @@
   ],
   "acceptance": {
     "classification": "minor",
-    "reason": "Add isLayerHidden, which answers whether a layer is hidden itself or through an ancestor."
+    "reason": "A toast policy decides which toast leaves when every visible one stays until dismissed; the policy is optional and its default keeps removing the first one shown."
   }
 }

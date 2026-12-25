@@ -188,6 +188,30 @@ test('uncontrolled Vue toast survives viewport replacement without resurrecting 
   assert.deepEqual(toast.toasts.value, [])
 })
 
+test('Vue Toast keeps persistent notifications on overflow in both ownership modes', async (t) => {
+  const input = (id, durationMs) => ({ id, title: id, durationMs })
+  for (const controlled of [false, true]) {
+    const items = shallowRef([]), persistentOverflow = ref(undefined), updates = []
+    let queue
+    const { app, host } = mount(() => h(ToastProvider, {
+      maxVisible: 2, persistentOverflow: persistentOverflow.value,
+      ...(controlled ? { toasts: items.value } : {}), 'onUpdate:toasts': next => { updates.push(next.map(item => item.id)); items.value = next },
+    }, { default: slot => { queue = slot; return h(ToastViewport) } }))
+    t.after(() => unmount(app, host))
+    const push = async (...input_) => { queue.toast(input(...input_)); await settle(); return queue.toasts.map(item => item.id) }
+
+    assert.deepEqual(await push('saved', 5_000), ['saved'])
+    assert.deepEqual(await push('first', null), ['saved', 'first'])
+    assert.deepEqual(await push('second', null), ['first', 'second'], 'the timed notification leaves first')
+    assert.deepEqual(await push('later', 5_000), ['second', 'later'], 'without a timed one the oldest leaves')
+
+    assert.deepEqual(await push('third', null), ['second', 'third'])
+    persistentOverflow.value = 'newest'; await settle(); updates.length = 0
+    assert.deepEqual(await push('refused', 5_000), ['second', 'third'])
+    assert.equal(updates.flat().includes('refused'), false, 'a notification that is not shown is in no list')
+  }
+})
+
 test('useToast rejects setup outside ToastProvider', () => {
   const host = document.createElement('div')
   document.body.append(host)

@@ -5,7 +5,8 @@ import assert from 'node:assert/strict'
 const absoluteCategoryCeilings = Object.freeze({
   // The layer close reasons, the hidden and focus-leave policies and the leave-focus event bring the
   // declarations to 201,695 bytes, past the former 201,000 ceiling. They are public types of the layer stack.
-  core: { declarations: 202_000, sourceMaps: 570_000 },
+  // The toast policy for persistent toasts, with its documentation, brings them to 202,322 bytes.
+  core: { declarations: 203_000, sourceMaps: 570_000 },
   chart: { declarations: 120_000, sourceMaps: 350_000 },
   form: { declarations: 35_000, sourceMaps: 80_000 },
   // Declarations were 118,450 bytes before the virtual layouts and are 125,203 after them (docs/decisions/tabular-async-first-budgets.md).
