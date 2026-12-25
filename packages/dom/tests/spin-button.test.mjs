@@ -44,6 +44,74 @@ test('DOM spin button steps from the accepted value instead of an invalid draft'
   assert.notEqual(input.value, 'NaN')
 })
 
+test('DOM spin button keys step from typed text that is a value of the range', () => {
+  const input = new FakeInput(), values = []
+  const spin = createSpinButton({ input, min: '0', max: '100', step: '1', defaultValue: '3', policies: { page: 10 }, onValueChange: value => values.push(value) })
+  const type = (text) => { input.value = text; input.emit('input', {}) }
+  type('50'); input.emit('keydown', keyboard('ArrowUp'))
+  assert.equal(input.value, '51')
+  type('20'); input.emit('keydown', keyboard('PageDown'))
+  assert.equal(input.value, '10')
+  type('100'); input.emit('keydown', keyboard('ArrowUp'))
+  assert.deepEqual(spin.getSnapshot().state, { value: '100', draft: null })
+  type('x'); input.emit('keydown', keyboard('ArrowDown'))
+  assert.deepEqual(values, ['51', '10', '100', '99'])
+})
+
+test('a step request comes before the value of a step, and only the handler can take it over', () => {
+  const input = new FakeInput(), log = []
+  let take = false, kept
+  const spin = createSpinButton({
+    input, min: '0', max: '100', step: '1', defaultValue: '3', policies: { page: 10 },
+    onValueChange: value => log.push(value), onDraftChange: draft => log.push(['draft', draft]),
+    onStepRequest: (details) => {
+      kept = details
+      log.push([details.step, details.value, details.draft])
+      if (take) details.cancel()
+    },
+  })
+  const type = (text) => { input.value = text; input.emit('input', {}) }
+  input.emit('keydown', keyboard('ArrowUp'))
+  assert.deepEqual(log.splice(0), [['increment', '3', null], '4'])
+  assert.equal(Object.isFrozen(kept), true)
+  kept.cancel()
+  assert.equal(spin.handleEvent('page-up'), true)
+  assert.deepEqual(log.splice(0), [['page-up', '4', null], '14'], 'a refusal after the request changes nothing')
+
+  take = true
+  type('50')
+  assert.equal(spin.handleEvent('decrement'), false)
+  assert.equal(spin.handleEvent('decrement'), false)
+  assert.deepEqual(log.splice(0), [['draft', '50'], ['decrement', '14', '50'], ['draft', null], ['decrement', '14', null]])
+  assert.equal(input.value, '14')
+
+  // Home, End and a commit name a value.
+  for (const event of ['home', 'end']) assert.equal(spin.handleEvent(event), true)
+  type('7'); input.emit('keydown', keyboard('Enter'))
+  assert.deepEqual(log.splice(0), ['0', '100', ['draft', '7'], '7', ['draft', null]])
+})
+
+test('a step request is made only for a step that is available', () => {
+  for (const [state, events] of [
+    [{ defaultValue: '10' }, ['increment', 'page-up']], [{ defaultValue: '0' }, ['decrement', 'page-down']],
+    [{ defaultValue: '4', defaultDraft: '10' }, ['increment']], [{ defaultValue: '4', defaultDraft: '0' }, ['decrement']],
+    [{ defaultValue: '4', disabled: true }, ['increment']], [{ defaultValue: '4', readOnly: true }, ['decrement']],
+  ]) {
+    const requests = []
+    const spin = createSpinButton({ input: new FakeInput(), min: '0', max: '10', step: '1', ...state, onStepRequest: details => requests.push(details.step) })
+    for (const event of events) spin.handleEvent(event)
+    assert.deepEqual(requests, [], JSON.stringify(state))
+  }
+})
+
+test('a step ends with the connection that its request closed', () => {
+  const input = new FakeInput(), values = []
+  const spin = createSpinButton({ input, min: '0', max: '10', step: '1', defaultValue: '4', onStepRequest: () => spin.disconnect(), onValueChange: value => values.push(value) })
+  input.emit('keydown', keyboard('ArrowUp'))
+  assert.deepEqual(values, [])
+  assert.equal(input.value, '4')
+})
+
 test('controlled DOM spin button leaves native draft text until owner settlement', () => {
   const input = new FakeInput()
   const proposals = []

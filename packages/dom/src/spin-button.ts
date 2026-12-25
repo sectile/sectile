@@ -5,6 +5,7 @@ import { tryCreateBoundedRange, type BoundedRangeInput, type QuantizedRange } fr
 import type { RevisionSnapshot } from '@sectile/core/revision'
 import {
   applySpinButtonEvent,
+  getSpinButtonStepStart,
   tryCreateSpinButtonState,
   type SpinButtonCommand,
   type SpinButtonEvent,
@@ -17,6 +18,21 @@ import { ConnectionListeners } from './internal/connection-listeners.js'
 import { cancelDraftOnEscape, settleDraftOnBlur } from './text/draft-settlement.js'
 import { bindDraftSubmission, settleDraft, type DraftSettlement } from './text/draft-submission.js'
 import { DraftValidity, type DraftMessageOptions } from './text/draft-validity.js'
+export { createPressRepeat, type PressRepeatConnection, type PressRepeatOptions } from './interaction/press-repeat.js'
+
+/** Moves by a distance, unlike `home` and `end`, which name a value. */
+export type SpinButtonStep = 'increment' | 'decrement' | 'page-up' | 'page-down'
+
+/** One request to step, made before its value is calculated. */
+export interface SpinButtonStepRequestDetails {
+  readonly step: SpinButtonStep
+  /** The committed value. */
+  readonly value: string
+  /** The typed text that is not committed yet, or null. A step that is taken over uses it up. */
+  readonly draft: string | null
+  /** Takes the step over: no value is proposed for it. Only during the request. */
+  cancel(): void
+}
 
 export interface SpinButtonOptions extends BoundedRangeInput, DraftMessageOptions {
   readonly input: HTMLInputElement
@@ -30,6 +46,8 @@ export interface SpinButtonOptions extends BoundedRangeInput, DraftMessageOption
   readonly label?: string
   readonly onValueChange?: (value: string) => void
   readonly onDraftChange?: (draft: string | null) => void
+  /** Asked before a step from a key or `handleEvent`, as long as one is left; `cancel` takes it over. */
+  readonly onStepRequest?: (details: SpinButtonStepRequestDetails) => void
   readonly onUpdate?: () => void
 }
 
@@ -50,6 +68,7 @@ export function getSpinButtonInputAttributes(options: SpinButtonInputAttributesO
 
 export type SpinButtonValueChangeHandler = NonNullable<SpinButtonOptions['onValueChange']>
 export type SpinButtonDraftChangeHandler = NonNullable<SpinButtonOptions['onDraftChange']>
+export type SpinButtonStepRequestHandler = NonNullable<SpinButtonOptions['onStepRequest']>
 export type SpinButtonUpdateHandler = NonNullable<SpinButtonOptions['onUpdate']>
 
 export interface SpinButtonConnection {
@@ -111,6 +130,10 @@ export function toSpinButtonEvent(input: { readonly key: string; readonly altKey
   return null
 }
 
+function isStep(event: SpinButtonEvent): event is SpinButtonStep {
+  return event === 'increment' || event === 'decrement' || event === 'page-up' || event === 'page-down'
+}
+
 class DOMSpinButton implements SpinButtonConnection {
   readonly range: QuantizedRange
   readonly #options: SpinButtonOptions
@@ -122,6 +145,7 @@ class DOMSpinButton implements SpinButtonConnection {
   readonly #submission = bindDraftSubmission({ inputs: () => [this.#options.input], settle: () => this.#settle(), committedText: () => this.getValue() })
   /** The value the last event gave its owner. */
   #proposed: string | undefined
+  #connected = true
   #composing = false
   #ignoreNextCompositionInput = false
   readonly #input = (event: Event): void => {
@@ -185,6 +209,7 @@ class DOMSpinButton implements SpinButtonConnection {
     return result
   }
   public handleEvent(event: SpinButtonEvent): boolean {
+    if (isStep(event) && !this.#requestStep(event)) return false
     const result = this.#runtime.handle(event)
     this.#proposed = result.ok ? result.commands.find(command => command.type === 'announce-value')?.value : undefined
     if (result.ok) this.#validity.report()
@@ -192,6 +217,21 @@ class DOMSpinButton implements SpinButtonConnection {
     this.refresh()
     if (result.ok) this.#options.onUpdate?.()
     return result.ok
+  }
+  /** Asks the owner before one step. False when the owner took it over, or when it ended this connection. */
+  #requestStep(step: SpinButtonStep): boolean {
+    const { onStepRequest, policies } = this.#options
+    if (onStepRequest === undefined || !this.#editable()) return true
+    const state = this.getSnapshot().state
+    const bound = step === 'increment' || step === 'page-up' ? this.range.count : 0
+    if (getSpinButtonStepStart(this.range, state, policies?.parse) === bound) return true
+    let taken = false, asking = true
+    try {
+      onStepRequest(Object.freeze({ step, value: state.value, draft: state.draft, cancel(): void { if (asking) taken = true } }))
+    } finally { asking = false }
+    if (!this.#connected) return false
+    if (taken && this.getSnapshot().state.draft !== null) this.handleEvent('cancel')
+    return !taken
   }
   /** Core says only that the draft is no value of the range, so the reason is read from the text here. */
   #draftCode(code: string): string {
@@ -245,6 +285,7 @@ class DOMSpinButton implements SpinButtonConnection {
     if (this.#editable()) this.#submission(options.input.form)
   }
   public disconnect(): void {
+    this.#connected = false
     this.#submission()
     this.#validity.settle()
     this.#listeners.remove()

@@ -1293,6 +1293,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     ],
     examples: [
       { id: 'spin-button-page-step', section: 'settings', title: '큰 단위 증감', description: '<kbd>Page Up</kbd>과 <kbd>Page Down</kbd>으로 기본 증감보다 큰 간격만큼 값을 바꿀 수 있습니다.' },
+      { id: 'spin-button-own-steps', section: 'settings', title: '정해 둔 값을 따라 증감', description: 'step-request에서 증감 요청을 넘겨받아 다음 값을 직접 정합니다. 목록에 없는 크기는 직접 입력할 수 있고, 증감하면 목록의 가까운 값으로 옮겨 갑니다.' },
       { id: 'spin-button-boundary', section: 'settings', title: '최솟값과 최댓값 경계', description: 'min과 max를 지정하면 증감 동작이 범위의 양 끝에서 멈춥니다.' },
       { id: 'spin-button-readonly', section: 'settings', title: '읽기 전용 숫자', description: '현재 값을 표시하고 버튼이나 키보드로 값을 바꾸는 동작을 막습니다.' },
       { id: 'spin-button-draft', sourceFile: 'spin-button-draft', section: 'editing', framed: true, title: '직접 편집과 값 확정', description: '소수 간격으로 값을 조절하거나 입력란에 숫자를 직접 입력합니다. <kbd>Enter</kbd>로 편집 중인 값을 확정합니다.' },
@@ -1302,8 +1303,9 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'v-model': 'spin-button-page-step', 'min': 'spin-button-page-step', 'max': 'spin-button-page-step',
       'step': 'spin-button-page-step', 'page-step': 'spin-button-page-step', 'layout': 'spin-button-draft',
       'unit': 'spin-button-draft', 'placeholder': 'spin-button-draft', 'readonly': 'spin-button-readonly',
+      '@step-request': 'spin-button-own-steps',
     },
-    description: '배치에 따라 좌우 또는 위아래에 증감 버튼을 표시합니다. 입력에 포커스를 두고 <kbd>↑</kbd> 또는 <kbd>↓</kbd>로도 값을 조절할 수 있습니다.',
+    description: '배치에 따라 좌우 또는 위아래에 증감 버튼을 표시합니다. 버튼을 누르고 있으면 값이 계속 바뀝니다. 입력에 포커스를 두고 <kbd>↑</kbd> 또는 <kbd>↓</kbd>로도 값을 조절할 수 있습니다.',
     api: {
       'v-model': '증감 버튼과 입력이 공유하는 값입니다.',
       min: '값이 내려갈 수 있는 하한입니다.',
@@ -1313,6 +1315,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       layout: '`field`를 지정하면 증감 버튼을 입력 오른쪽에 세로로 배치합니다.',
       unit: '입력값 옆에 표시할 단위입니다.',
       placeholder: { description: '입력 중 초안이 비었을 때 표시합니다.', example: 'spin-button-draft' },
+      '@step-request': '버튼이나 키로 값을 증감하기 전에 방향, 현재 값, 확정하지 않은 입력을 전달합니다. `cancel()`을 호출하면 기본 계산을 멈추고 다음 값을 직접 정할 수 있습니다. 이때 확정하지 않은 입력은 지워집니다.',
     },
   },
   stepper: {

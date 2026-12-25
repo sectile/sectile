@@ -16,11 +16,14 @@ import {
   type SlotsType,
   type VNodeChild,
 } from 'vue'
+import { getSpinButtonStepStart } from '@sectile/core/spin-button'
 import {
+  createPressRepeat,
   createSpinButton,
   getSpinButtonInputAttributes,
   type SpinButtonConnection,
   type SpinButtonOptions,
+  type SpinButtonStepRequestDetails,
 } from '@sectile/dom/spin-button'
 import { replaceConnection } from '@sectile/dom/connection'
 import type { FormControlMessages } from '@sectile/dom/form/messages'
@@ -105,6 +108,8 @@ export const SpinButtonRoot = defineComponent({
   emits: {
     'update:modelValue': (_value: string): boolean => true,
     'update:draft': (_value: string | null): boolean => true,
+    /** Before a step from a button or a key; `cancel` takes it over. */
+    stepRequest: (_details: SpinButtonStepRequestDetails): boolean => true,
   },
   slots: Object as SlotsType<{ default: (props: SpinButtonSlotProps) => VNodeChild }>,
   setup(props, { attrs, emit, slots }) {
@@ -186,6 +191,7 @@ export const SpinButtonRoot = defineComponent({
             sync()
           })
         },
+        onStepRequest: (details) => { emit('stepRequest', details) },
         onUpdate: update,
       })
       disconnect()
@@ -255,12 +261,11 @@ export const SpinButtonRoot = defineComponent({
       step: (event) => {
         if (connection.value?.handleEvent(event)) update()
       },
-      // A step is available until the value reaches the bound in its direction.
+      // A step is available until its start, typed or committed, reaches the bound in its direction.
       canStep: (event) => {
         const range = connection.value?.range
         if (range === undefined) return Number(value.value) !== Number(event === 'increment' ? props.max : props.min)
-        const tick = range.tickOf(value.value)
-        return tick === null || (event === 'increment' ? tick < range.count : tick > 0)
+        return getSpinButtonStepStart(range, state.value, props.policies?.parse) !== (event === 'increment' ? range.count : 0)
       },
       focusInput: () => inputElement.value?.focus({ preventScroll: true }),
     })
@@ -278,6 +283,7 @@ export const SpinButtonRoot = defineComponent({
 
 export type SpinButtonValueChangeHandler = (value: string) => void
 export type SpinButtonDraftChangeHandler = (value: string | null) => void
+export type { SpinButtonStep, SpinButtonStepRequestDetails, SpinButtonStepRequestHandler } from '@sectile/dom/spin-button'
 
 export const SpinButtonInput = defineComponent({
   name: 'SectileSpinButtonInput',
@@ -336,26 +342,42 @@ function createTrigger(name: string, event: 'increment' | 'decrement') {
     slots: Object as SlotsType<{ default: (props: SpinButtonSlotProps) => VNodeChild }>,
     setup(props, { attrs, slots }) {
       const root = useSpinButton(`SpinButton${name}`)
+      const element = shallowRef<HTMLElement | null>(null)
+      const available = (): boolean => !root.state.value.disabled && !root.state.value.readonly && root.canStep(event)
+      const step = (control: HTMLButtonElement | null): void => {
+        const focused = control?.ownerDocument.activeElement === control
+        root.step(event)
+        // The step that reaches the bound disables this control, so focus moves to the value it changed.
+        // A controlled value settles after the owner renders, so the check waits for the render.
+        if (!control || !focused) return
+        void nextTick(() => {
+          const active = control.ownerDocument.activeElement
+          if (control.disabled && (active === control || active === control.ownerDocument.body)) root.focusInput()
+        })
+      }
+      watch(element, (button, _previous, onCleanup) => {
+        if (button === null) return
+        const repeat = createPressRepeat({
+          button,
+          onRepeat: () => {
+            if (!available()) return false
+            step(button as HTMLButtonElement)
+            return true
+          },
+        })
+        onCleanup(() => repeat.disconnect())
+      }, { flush: 'post' })
       return (): VNodeChild => h(Primitive, mergeProps(attrs, {
         as: props.as,
         asChild: props.asChild,
+        elementRef: (node: unknown) => { element.value = node instanceof HTMLElement ? node : null },
         type: props.as === 'button' ? 'button' : undefined,
-        ...(root.state.value.disabled || root.state.value.readonly || !root.canStep(event) ? { disabled: true } : {}),
+        ...(available() ? {} : { disabled: true }),
         'aria-label': props.label ?? attrs['aria-label'] ?? name,
         'data-scope': 'spin-button',
         'data-part': event,
         onClick: (click: MouseEvent) => {
-          if (click.defaultPrevented) return
-          const control = click.currentTarget as HTMLButtonElement | null
-          const focused = control?.ownerDocument.activeElement === control
-          root.step(event)
-          // The press that reaches the bound disables this control, so focus moves to the value it changed.
-          // A controlled value settles after the owner renders, so the check waits for the render.
-          if (!control || !focused) return
-          void nextTick(() => {
-            const active = control.ownerDocument.activeElement
-            if (control.disabled && (active === control || active === control.ownerDocument.body)) root.focusInput()
-          })
+          if (!click.defaultPrevented) step(click.currentTarget as HTMLButtonElement | null)
         },
       }), { default: () => slots['default']?.(root.state.value) })
     },

@@ -32,6 +32,8 @@ class TestHTMLInputElement {
   emit(type, event) { for (const listener of this.listeners.get(type) ?? []) listener(event) }
   setAttribute(name, value) { this.props[name] = value }
 }
+// The buttons of this host are plain records, which take no pointer.
+globalThis.HTMLElement ??= class {}
 
 test('Vue spin button renders a native input and optional compound controls', async () => {
   const app = createSSRApp({

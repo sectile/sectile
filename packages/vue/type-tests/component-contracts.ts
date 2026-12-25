@@ -349,6 +349,16 @@ h(CascadeSelectRoot, {
   tracking: 'events',
 })
 h(SpinButtonRoot, { min: 0, max: 10, draft: null, defaultDraft: null })
+h(SpinButtonRoot, {
+  min: 0, max: 10, onStepRequest: (details) => {
+    const step: 'increment' | 'decrement' | 'page-up' | 'page-down' = details.step
+    const typed: string | null = details.draft
+    // @ts-expect-error A step hands over the committed value as decimal text.
+    const value: number = details.value
+    void step; void typed; void value
+    details.cancel()
+  },
+})
 h(SpinButtonInput, { name: 'quantity', form: 'order', required: true })
 h(SpinButtonIncrement, { label: 'Increase quantity' })
 h(SpinButtonDecrement, { label: 'Decrease quantity' })

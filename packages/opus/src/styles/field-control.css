@@ -288,6 +288,13 @@ input.opus-temporal-input:where(:not(.opus-temporal-field input, .opus-field-con
     padding: var(--opus-frame-padding);
   }
 
+  /* Holding a button repeats its step, so a long touch neither selects text nor opens a callout. */
+  > :is([data-part="increment"], [data-part="decrement"]) {
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
   :where(.opus-numeric-value) {
     display: flex;
     align-items: stretch;
