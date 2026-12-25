@@ -137,9 +137,9 @@
       "id": "WI-030:terminal-root-grid-control-closure",
       "change": "signature-changed",
       "before": { "subpath": "." },
-      "symbols": ["GridEditMode", "GridPolicies", "GridState", "GridEvent", "Rating and Stepper root re-exports", "AccordionOpenChangeHandler", "ToolbarEffect"],
+      "symbols": ["GridEditMode", "GridPolicies", "GridState", "GridEvent", "Rating and Stepper root re-exports", "AccordionOpenChangeHandler", "ToolbarEffect", "CarouselAnnounceHandler", "CarouselScheduleHandler"],
       "replacement": { "package": "@sectile/terminal", "subpath": "." },
-      "removalReason": "Rating and Stepper root re-exports were removed with their subpaths; use the radio-group and tabs exports instead. AccordionValueChangeHandler replaces AccordionOpenChangeHandler, and ToolbarEffect is gone. The names of the tree grid and the feed that changed in their own subpaths changed here as well; see those entries."
+      "removalReason": "Rating and Stepper root re-exports were removed with their subpaths; use the radio-group and tabs exports instead. AccordionValueChangeHandler replaces AccordionOpenChangeHandler, and ToolbarEffect is gone. The names of the tree grid, the feed, the carousel, the tags input and the editable that changed in their own subpaths changed here as well; see those entries."
     },
     {
       "id": "WI-002:alert-dialog-foundation-closure",
@@ -249,6 +249,30 @@
       "symbols": ["FeedOptions.onRequestWindow", "FeedWindow.requestGeneration", "clear-request"],
       "replacement": { "package": "@sectile/terminal", "subpath": "./feed" },
       "removalReason": "onRequestWindow takes one object with direction, anchor, revision and requestGeneration. New items that come while a request is open name it in requestGeneration, or null when they answer none. A failed request ends with clear-request and its requestGeneration. canRequest tells whether an end can be extended, and configure changes the interaction in place."
+    },
+    {
+      "id": "carousel-rotation",
+      "change": "signature-changed",
+      "before": { "subpath": "./carousel" },
+      "symbols": ["CarouselOptions.onAnnounce", "CarouselAnnounceHandler", "CarouselScheduleHandler"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./carousel" },
+      "removalReason": "onAnnounce gave the ID of a slide, which is no text to read out, and is gone with CarouselAnnounceHandler; use onValueChange. CarouselScheduleHandler is () => void. A rotation keeps its time through syncControlledValues and configure where nothing about it changed, and does not start again after disconnect. onUpdate runs only for a new state."
+    },
+    {
+      "id": "tags-input-changes",
+      "change": "signature-changed",
+      "before": { "subpath": "./tags-input" },
+      "symbols": ["TagsInputOptions.onAnnounce", "TagsInputConnection.configure"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./tags-input" },
+      "removalReason": "onAnnounce is new and gives one change with added, removed and skipped. Backspace takes a whole character. The owner may give any list of tags at any time. configure gives other rules in place, and connection implementations and mocks must provide it. onUpdate runs only for a new state."
+    },
+    {
+      "id": "editable-leave",
+      "change": "signature-changed",
+      "before": { "subpath": "./editable" },
+      "symbols": ["EditableConnection.syncControlledValue", "leave"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./editable" },
+      "removalReason": "syncControlledValues takes { value } in place of syncControlledValue. A terminal has no focus of its own, so an application that goes on to something else sends leave. Escape is left to the application while no edit is open. An editable that becomes disabled or read-only ends an open edit without a change. configure and canCommit are new, and onUpdate runs only for a new state."
     },
     {
       "id": "WI-008:terminal-stepper-removal",

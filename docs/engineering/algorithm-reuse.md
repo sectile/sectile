@@ -9,21 +9,21 @@ Findings: 787; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | Classification | Count |
 |---|---:|
 | bounded-small | 68 |
-| migration-required | 178 |
-| result-proportional | 243 |
-| reuse | 298 |
+| migration-required | 174 |
+| result-proportional | 244 |
+| reuse | 301 |
 
 ## Categories
 
 | Category | Count |
 |---|---:|
-| controller-connection-rebuild | 34 |
+| controller-connection-rebuild | 30 |
 | discarded-canonical-index | 91 |
 | measurement-authority | 89 |
 | private-algorithm-bypass | 15 |
-| raw-full-domain-scan | 505 |
+| raw-full-domain-scan | 508 |
 | repeated-immutable-view | 13 |
-| whole-domain-validation | 40 |
+| whole-domain-validation | 41 |
 
 ## Migration-required findings
 
@@ -173,15 +173,12 @@ Findings: 787; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/text-input/text-field.composition.ts:25` | linear-membership |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/utils/element-geometry.ts:33` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/utils/element-resize.ts:24` | raw-identity-lookup |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/carousel.ts:197` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/cascade-list.ts:202` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/checkbox.ts:151` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/color-picker.ts:229` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/combobox.ts:297` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/combobox.ts:300` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/disclosure.ts:123` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/editable.ts:211` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/editable.ts:218` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/input/native-field.ts:323` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/input/native-range-field.ts:273` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/internal/choice-control.ts:122` | controller-rebuild |
@@ -199,7 +196,6 @@ Findings: 787; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/spin-button.ts:239` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/switch.ts:133` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/tabular/source.ts:71` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/tags-input.ts:224` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/temporal/picker.ts:741` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/temporal/picker.ts:745` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/text.ts:339` | controller-rebuild |

@@ -92,11 +92,16 @@
       "platform": "browser",
       "runtimeExports": [
         "applyCarouselEvent",
+        "canMoveCarousel",
+        "carouselIntent",
+        "createCarouselController",
+        "createCarouselRotation",
         "createCarouselState",
         "getCarouselPosition",
         "isCarouselRotationPaused",
         "resolveCarouselSwipe",
         "resolveCarouselSwipeEnd",
+        "synchronizeCarouselState",
         "tryCreateCarouselState"
       ],
       "typeBearing": true,
@@ -378,7 +383,10 @@
       "platform": "browser",
       "runtimeExports": [
         "applyEditableEvent",
+        "createEditableController",
         "createEditableState",
+        "editableIntent",
+        "synchronizeEditableState",
         "tryCreateEditableState"
       ],
       "typeBearing": true,
@@ -1165,7 +1173,10 @@
       "platform": "browser",
       "runtimeExports": [
         "applyTagsInputEvent",
+        "createTagsInputController",
         "createTagsInputState",
+        "synchronizeTagsInputState",
+        "tagsInputIntent",
         "tryCreateTagsInputState"
       ],
       "typeBearing": true,

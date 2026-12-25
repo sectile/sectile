@@ -19,6 +19,28 @@ against an earlier ceiling, because the imported package recorded none. The
 package-structure manifest and `verification/semantic-authority.json` classify
 Opus as a presentation owner once the package exists in the workspace.
 
+## December 2026 carousels, tags inputs and editables
+
+A carousel, a tags input and an editable had no step for a change that comes
+from their owner either. A carousel started its time again with every render, and
+its pause was lost with a new connection. A tags input refused a shorter list,
+and an editable lost the text of an open edit. Core has one controller for each
+of them now, and decides when a slide turns. DOM and Terminal give it a clock,
+translate the input and run the commands.
+
+| Package | JavaScript in bytes | Payload in bytes | Growth |
+| --- | ---: | ---: | ---: |
+| Core | 570,287 → 582,669 | 1,286,905 → 1,320,544 | 2.61% |
+| DOM | 1,447,910 → 1,447,074 | 3,244,869 → 3,254,658 | 0.30% |
+| Terminal | 226,330 → 220,790 | 554,765 → 544,722 | -1.81% |
+| Vue | 1,024,980 → 1,018,715 | 2,966,958 → 2,956,495 | -0.35% |
+
+The four packages lose 259 bytes of JavaScript together. No fixture leaves its
+bundle budget. The absolute ceilings of Core move: the declarations from 291,000
+to 302,000 bytes for a measured 299,878, the payload from 1,292,000 to 1,327,000
+bytes, and the JavaScript from 571,500 to 584,000 bytes. The declarations are the
+contracts of the controllers and their documentation, which no bundle carries.
+
 ## December 2026 trees, grids and feeds
 
 A tree, a grid, a tree grid and a feed had no step for a change that comes from

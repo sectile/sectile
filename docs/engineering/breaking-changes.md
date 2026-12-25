@@ -4,9 +4,12 @@
 
 | Work item | Package | Previous surface | Symbols | Replacement or removal |
 |---|---|---|---|---|
+| — | @sectile/terminal | `./carousel` | `CarouselOptions.onAnnounce`, `CarouselAnnounceHandler`, `CarouselScheduleHandler` | @sectile/terminal/carousel |
+| — | @sectile/terminal | `./editable` | `EditableConnection.syncControlledValue`, `leave` | @sectile/terminal/editable |
 | — | @sectile/terminal | `./feed` | `FeedOptions.onRequestWindow`, `FeedWindow.requestGeneration`, `clear-request` | @sectile/terminal/feed |
 | — | @sectile/dom | `./number-field` | `NumberFieldConnection.prepareSubmission` | @sectile/dom/number-field |
 | — | @sectile/terminal | `./pagination` | `PaginationControlledValues`, `PaginationItemRange.end`, `PaginationItemRange.total` | @sectile/terminal/pagination |
+| — | @sectile/terminal | `./tags-input` | `TagsInputOptions.onAnnounce`, `TagsInputConnection.configure` | @sectile/terminal/tags-input |
 | — | @sectile/terminal | `./accordion` | `AccordionOptions`, `openIDs`, `defaultOpenIDs`, `onOpenChange`, `AccordionOpenChangeHandler`, `AccordionUpdateHandler`, `AccordionConnection.syncControlledValues` | @sectile/terminal/accordion |
 | — | @sectile/terminal | `./cascade-list` | `CascadeListControlledValues.focused` | @sectile/terminal/cascade-list |
 | — | @sectile/terminal | `./cascade-select` | `CascadeSelectConnection.syncControlledValues`, `CascadeSelectControlledValues` | @sectile/terminal/cascade-select |
@@ -38,7 +41,7 @@
 | WI-002 | @sectile/terminal | `./dialog` | `Core Result declaration closure` | @sectile/terminal/dialog |
 | WI-002 | @sectile/core | `./disclosure` | `Result and machine-update declaration closure` | @sectile/core/disclosure |
 | WI-002 | @sectile/terminal | `./drawer` | `Core Result declaration closure` | @sectile/terminal/drawer |
-| WI-002 | @sectile/core | `./editable` | `Result and machine-update declaration closure` | @sectile/core/editable |
+| WI-002 | @sectile/core | `./editable` | `Result and machine-update declaration closure`, `EditableEvent leave` | @sectile/core/editable |
 | WI-002 | @sectile/virtual | `./extent-index` | `VirtualErrorCode declaration closure` | @sectile/virtual/extent-index |
 | WI-002 | @sectile/core | `./feed` | `Result and revision declaration closure`, `clear-request`, `FeedCommand`, `FeedWindowReplacement` | @sectile/core/feed |
 | WI-002 | @sectile/core | `./layer-stack` | `Result declaration closure` | @sectile/core/layer-stack |
@@ -50,7 +53,7 @@
 | WI-002 | @sectile/core | `./result` | `okResult`, `failResult`, `invalid-drawer-swipe-threshold`, `invalid-drawer-swipe-velocity-threshold` | @sectile/core/result |
 | WI-002 | @sectile/core | `./accordion` | `StableID declaration closure`, `AccordionState.openIDs`, `AccordionState.has`, `AccordionStateInput.openIDs`, `open-changed`, `createAccordionState`, `tryCreateAccordionState`, `accordion error codes` | @sectile/core/accordion |
 | WI-002 | @sectile/core | `./alert-dialog` | `StableID declaration closure` | @sectile/core/alert-dialog |
-| WI-002 | @sectile/core | `./carousel` | `StableID declaration closure` | @sectile/core/carousel |
+| WI-002 | @sectile/core | `./carousel` | `StableID declaration closure`, `createCarouselState`, `tryCreateCarouselState`, `CarouselCommand`, `toggle-pause`, `interact` | @sectile/core/carousel |
 | WI-002 | @sectile/core | `./checkbox-group` | `StableID declaration closure`, `CheckboxGroupEvent`, `CheckboxGroupCommand`, `CheckboxGroupPolicies.selectOnActivate`, `clear` | @sectile/core/checkbox-group |
 | WI-002 | @sectile/core | `./combobox` | `StableID declaration closure` | @sectile/core/combobox |
 | WI-002 | @sectile/core | `./dialog` | `StableID declaration closure` | @sectile/core/dialog |
@@ -67,7 +70,7 @@
 | WI-002 | @sectile/core | `./selection` | `StableID declaration closure` | @sectile/core/selection |
 | WI-002 | @sectile/core | `./sequence` | `StableID declaration closure` | @sectile/core/sequence |
 | WI-002 | @sectile/core | `./tabs` | `StableID declaration closure` | @sectile/core/tabs |
-| WI-002 | @sectile/core | `./tags-input` | `StableID declaration closure` | @sectile/core/tags-input |
+| WI-002 | @sectile/core | `./tags-input` | `StableID declaration closure`, `TagsInputCommand announce-tag`, `TagsInputCommand announce-tags`, `TagsInputEvent type`, `TagsInputEvent clear` | @sectile/core/tags-input |
 | WI-002 | @sectile/core | `./text` | `StableID declaration closure` | @sectile/core/text |
 | WI-002 | @sectile/core | `./timer` | `StableID declaration closure` | @sectile/core/timer |
 | WI-002 | @sectile/core | `./toast` | `StableID declaration closure` | @sectile/core/toast |
@@ -92,8 +95,8 @@
 | WI-003 | @sectile/temporal | `./time-field` | `TemporalErrorCode` | @sectile/temporal/time-field |
 | WI-003 | @sectile/temporal | `./time-range-field` | `TemporalErrorCode` | @sectile/temporal/time-range-field |
 | WI-005 | @sectile/vue | `./accordion` | `AccordionContent.forcePresent`, `AccordionItemProps.disabled` | @sectile/vue/accordion |
-| WI-005 | @sectile/vue | `./carousel` | `CarouselSlide.forcePresent` | @sectile/vue/carousel |
-| WI-005 | @sectile/dom | `./carousel` | `CarouselOptions.manageVisibility`, `getCarouselIndicatorLabel`, `getCarouselControlLabel` | @sectile/dom/carousel |
+| WI-005 | @sectile/vue | `./carousel` | `CarouselSlide.forcePresent`, `CarouselRoot announce`, `CarouselAnnounceHandler`, `CarouselPrevious disabled`, `CarouselNext disabled`, `CarouselViewport aria-live` | @sectile/vue/carousel |
+| WI-005 | @sectile/dom | `./carousel` | `CarouselOptions.manageVisibility`, `CarouselOptions.onAnnounce`, `CarouselAnnounceHandler`, `CarouselScheduleHandler`, `getCarouselControlAttributes`, `CarouselControlAttributesOptions`, `getCarouselIndicatorLabel`, `getCarouselControlLabel` | @sectile/dom/carousel |
 | WI-005 | @sectile/vue | `./disclosure` | `DisclosureContent.forcePresent` | @sectile/vue/disclosure |
 | WI-005 | @sectile/vue | `./tabs` | `TabsContent.forcePresent`, `TabsTriggerProps.disabled`, `TabsRootProps.boundary` | @sectile/vue/tabs |
 | WI-005 | @sectile/vue | `./tree-view` | `TreeViewGroup.forcePresent`, `TreeViewItem.disabled` | @sectile/vue/tree-view |
@@ -106,7 +109,7 @@
 | WI-008 | @sectile/dom | `./checkbox-group` | `DOM keyboard declaration closure`, `CheckboxGroupOptions`, `CheckboxGroupConnection.setItemAttributes` | @sectile/dom/checkbox-group |
 | WI-008 | @sectile/dom | `./color-picker` | `ColorPickerOptions`, `getColorPickerInputAttributes` | @sectile/dom/color-picker |
 | WI-008 | @sectile/dom | `./disclosure` | `DisclosureContentAttributes`, `DisclosureOptions`, `getDisclosureContentAttributes` | @sectile/dom/disclosure |
-| WI-008 | @sectile/dom | `./editable` | `EditableConnection`, `EditableBindingOptions` | @sectile/dom/editable |
+| WI-008 | @sectile/dom | `./editable` | `EditableConnection`, `EditableConnection.syncControlledValue`, `EditableOptions.disabled`, `EditableOptions.submitOnBlur` | @sectile/dom/editable |
 | WI-008 | @sectile/dom | `./listbox` | `DOM keyboard declaration closure`, `connectListbox disabledItems`, `ListboxController`, `syncControlledValues` | @sectile/dom/listbox |
 | WI-008 | @sectile/dom | `./meter-group` | `MeterGroupAttributes`, `getMeterGroupAttributes` | @sectile/dom/meter-group |
 | WI-008 | @sectile/dom | `./meter` | `MeterRootAttributesOptions`, `getMeterRootAttributes` | @sectile/dom/meter |
@@ -120,7 +123,7 @@
 | WI-008 | @sectile/dom | `./spin-button` | `SpinButtonInputAttributesOptions`, `getSpinButtonInputAttributes` | @sectile/dom/spin-button |
 | WI-008 | @sectile/dom | `./stepper` | `all runtime and type exports` | Stepper only projected tabs with a stepper role description. Use @sectile/dom/tabs with the default manual activation and set aria-roledescription on the tab list when needed. |
 | WI-008 | @sectile/dom | `./tabs` | `DOM keyboard declaration closure`, `TabsConnection.setItemAttributes disabled`, `TabsPolicies.boundary default` | @sectile/dom/tabs |
-| WI-008 | @sectile/dom | `./tags-input` | `DOM keyboard declaration closure`, `getTagsInputRemoveLabel` | @sectile/dom/tags-input |
+| WI-008 | @sectile/dom | `./tags-input` | `DOM keyboard declaration closure`, `getTagsInputRemoveLabel`, `TagsInputOptions.onPaste`, `TagsInputPasteHandler`, `TagsInputConnection.setTagAttributes` | @sectile/dom/tags-input |
 | WI-008 | @sectile/dom | `./timer` | `TimerConnection`, `TimerErrorCode`, `tryCreateTimer`, `getTimerRootAttributes` | @sectile/dom/timer |
 | WI-008 | @sectile/dom | `./toast` | `ToastConnection`, `ToastQueueOptions`, `ToastConfiguration`, `ToastErrorCode`, `dismissOnEscape`, `--sectile-toast-swipe-move-x`, `--sectile-toast-swipe-end-x` | @sectile/dom/toast |
 | WI-008 | @sectile/dom | `./toggle-group` | `DOM keyboard declaration closure`, `ToggleGroupOptions`, `ToggleGroupConnection.setItemAttributes` | @sectile/dom/toggle-group |
@@ -184,16 +187,16 @@
 | WI-017 | @sectile/dom | `./tabular` | `Tabular DOM activation declaration closure`, `DataTableSelectionControlOptions`, `DataGridRowSelectionControlOptions`, `DataTreeGridRowSelectionControlOptions` | @sectile/dom/tabular |
 | WI-020 | @sectile/terminal | `./node` | `TerminalScreenWriter.render: TerminalFrame declaration closure` | @sectile/terminal/node#createTerminalScreenWriter |
 | WI-020 | @sectile/terminal | `./screen` | `RenderTerminalScreenOptions.columns`, `RenderTerminalScreenOptions.rows`, `renderTerminalScreen` | @sectile/terminal/screen#renderTerminalScreen |
-| WI-025 | @sectile/vue | `.` | `tabular, temporal, and virtual aggregate declaration closures`, `conditional presence component prop declaration closures`, `DOM popup move lifecycle declaration closure`, `Rating and Stepper root re-exports`, `InteractOutsideEvent`, `InteractOutsideHandler`, `DialogInteractOutsideHandler`, `closeRequest`, `interactOutside`, `usePopoverTriggers`, `useTooltipTriggers`, `PopupRootProps.describedBy null`, `DrawerPresentation`, `DrawerRootProps.presentation`, `data-presentation`, `DialogRootProps anchored options`, `AlertDialogRootProps anchored options`, `DrawerRootProps.anchor` | @sectile/vue |
+| WI-025 | @sectile/vue | `.` | `tabular, temporal, and virtual aggregate declaration closures`, `conditional presence component prop declaration closures`, `DOM popup move lifecycle declaration closure`, `Rating and Stepper root re-exports`, `InteractOutsideEvent`, `InteractOutsideHandler`, `DialogInteractOutsideHandler`, `closeRequest`, `interactOutside`, `usePopoverTriggers`, `useTooltipTriggers`, `PopupRootProps.describedBy null`, `DrawerPresentation`, `DrawerRootProps.presentation`, `data-presentation`, `DialogRootProps anchored options`, `AlertDialogRootProps anchored options`, `DrawerRootProps.anchor`, `CarouselAnnounceHandler`, `TagsInputPasteHandler` | @sectile/vue |
 | WI-025 | @sectile/vue | `./tabular` | `all runtime and type exports` | Replaced by the checked data-table, data-grid, and data-tree-grid mapping in verification/entrypoint-migrations/WI-025.json. |
 | WI-025 | @sectile/dom | `./temporal` | `all runtime and type exports` | Replaced by the complete checked @sectile/dom/temporal/* mapping in verification/entrypoint-migrations/WI-025.json. |
 | WI-025 | @sectile/vue | `./temporal` | `all runtime and type exports` | Replaced by the complete checked @sectile/vue/temporal/* mapping in verification/entrypoint-migrations/WI-025.json. |
 | WI-025 | @sectile/vue | `./virtual` | `all runtime and type exports` | Replaced by the complete checked core/list/grid/masonry/spatial mapping in verification/entrypoint-migrations/WI-025.json. |
 | WI-030 | @sectile/dom | `./grid` | `GridEditMode`, `GridPolicies`, `GridState`, `GridEvent`, `GridConnection.setCellAttributes`, `GridCellAttributes`, `GridCellAttributesOptions.rootDisabled` | @sectile/dom/grid |
-| WI-030 | @sectile/dom | `.` | `GridEditMode`, `GridPolicies`, `GridState`, `GridEvent`, `TextConnection.handleEvent`, `FacadeConnection<TextConnection>.send`, `GridConnection.setCellAttributes`, `DOMPopupConnection.prepareMove`, `DOMPopupConnection.completeMove`, `Rating and Stepper root re-exports`, `onInteractOutside`, `InteractOutsideEvent`, `InteractOutsideHandler`, `PopupCloseReason`, `data-swiping`, `data-sectile-drawer-swipe-ignore`, `--sectile-drawer-swipe-movement-x`, `connectAccordion`, `AccordionHighlightChangeDetails`, `AccordionTriggerAttributes`, `AccordionValueChangeDetails`, `AccordionControllerHighlightedValueChangeHandler`, `AccordionControllerValueChangeHandler`, `AccordionOpenChangeHandler`, `ToolbarEffect` | @sectile/dom |
+| WI-030 | @sectile/dom | `.` | `GridEditMode`, `GridPolicies`, `GridState`, `GridEvent`, `TextConnection.handleEvent`, `FacadeConnection<TextConnection>.send`, `GridConnection.setCellAttributes`, `DOMPopupConnection.prepareMove`, `DOMPopupConnection.completeMove`, `Rating and Stepper root re-exports`, `onInteractOutside`, `InteractOutsideEvent`, `InteractOutsideHandler`, `PopupCloseReason`, `data-swiping`, `data-sectile-drawer-swipe-ignore`, `--sectile-drawer-swipe-movement-x`, `connectAccordion`, `AccordionHighlightChangeDetails`, `AccordionTriggerAttributes`, `AccordionValueChangeDetails`, `AccordionControllerHighlightedValueChangeHandler`, `AccordionControllerValueChangeHandler`, `AccordionOpenChangeHandler`, `ToolbarEffect`, `CarouselAnnounceHandler`, `CarouselScheduleHandler`, `TagsInputPasteHandler` | @sectile/dom |
 | WI-030 | @sectile/core | `./grid` | `applyGridEvent`, `createGridState`, `tryCreateGridState`, `GridCommand`, `GridEditMode`, `GridEvent`, `GridPolicies`, `GridState`, `GridStateInput`, `GridUpdate` | @sectile/core/grid-control |
 | WI-030 | @sectile/terminal | `./grid` | `GridEditMode`, `GridPolicies`, `GridState`, `GridEvent`, `GridConnection`, `Home and End`, `read-only select` | @sectile/terminal/grid |
-| WI-030 | @sectile/terminal | `.` | `GridEditMode`, `GridPolicies`, `GridState`, `GridEvent`, `Rating and Stepper root re-exports`, `AccordionOpenChangeHandler`, `ToolbarEffect` | @sectile/terminal |
+| WI-030 | @sectile/terminal | `.` | `GridEditMode`, `GridPolicies`, `GridState`, `GridEvent`, `Rating and Stepper root re-exports`, `AccordionOpenChangeHandler`, `ToolbarEffect`, `CarouselAnnounceHandler`, `CarouselScheduleHandler` | @sectile/terminal |
 | WI-030 | @sectile/core | `./tree-grid` | `GridControl declaration closure`, `Tree declaration closure`, `TreeGridCommand`, `TreeGridPolicies`, `set-expanded`, `createTreeGridModel`, `createTreeGridModelFromRows` | @sectile/core/grid-control |
 | WI-031 | @sectile/core | `./meter-group` | `ExactRatio declaration closure` | @sectile/core/meter-group |
 | WI-031 | @sectile/core | `./meter` | `ExactRatio declaration closure` | @sectile/core/meter |
@@ -251,7 +254,7 @@
 | WI-040 | @sectile/vue | `./slider` | `Primitive declaration closure` | @sectile/vue/slider |
 | WI-040 | @sectile/vue | `./spin-button` | `SpinButtonTriggerProps`, `Primitive declaration closure` | @sectile/vue/spin-button |
 | WI-040 | @sectile/vue | `./switch` | `Primitive declaration closure` | @sectile/vue/switch |
-| WI-040 | @sectile/vue | `./tags-input` | `TagsInputRootProps`, `TagsInputRemoveLabelResolver`, `Primitive declaration closure` | @sectile/vue/tags-input |
+| WI-040 | @sectile/vue | `./tags-input` | `TagsInputRootProps`, `TagsInputRemoveLabelResolver`, `TagsInputRoot paste`, `TagsInputPasteHandler`, `TagsInputClear`, `Primitive declaration closure` | @sectile/vue/tags-input |
 | WI-040 | @sectile/vue | `./text` | `TextFieldExpose`, `TextFieldSnapshot`, `TextFieldQuery`, `TextFieldReplacement`, `TextFieldEditResult` | @sectile/vue/text |
 | WI-040 | @sectile/vue | `./timer` | `TimerRootProps`, `TimerRoot`, `Primitive declaration closure` | @sectile/vue/timer |
 | WI-040 | @sectile/vue | `./toast` | `Primitive declaration closure`, `ToastProvider dismissOnEscape` | @sectile/vue/toast |

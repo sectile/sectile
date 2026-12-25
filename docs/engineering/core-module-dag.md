@@ -2,7 +2,7 @@
 
 > Generated from `verification/core-layers/manifest.json` and Core source imports.
 
-Modules: 136; edges: 643; public subpaths: 78; cycles: 0; upward edges: 0.
+Modules: 136; edges: 648; public subpaths: 78; cycles: 0; upward edges: 0.
 
 ## Layers
 
@@ -27,19 +27,19 @@ Modules: 136; edges: 643; public subpaths: 78; cycles: 0; upward edges: 0.
 | `src/shared.ts` | 131 | 77 |
 | `src/internal/kernel/foundation.ts` | 125 | 72 |
 | `src/internal/kernel/machine.ts` | 88 | 50 |
-| `src/internal/kernel/indexed-sequence.ts` | 65 | 31 |
-| `src/structures/sequence.ts` | 63 | 31 |
+| `src/internal/kernel/indexed-sequence.ts` | 67 | 33 |
+| `src/structures/sequence.ts` | 65 | 33 |
 | `src/internal/state/cursor.state.ts` | 53 | 23 |
-| `src/interaction.ts` | 21 | 17 |
+| `src/interaction.ts` | 25 | 20 |
+| `src/identity.ts` | 22 | 17 |
+| `src/internal/runtime/revision.runtime.ts` | 23 | 17 |
+| `src/revision.ts` | 22 | 17 |
+| `src/adapter-runtime.ts` | 21 | 16 |
 | `src/internal/state/selection.state.ts` | 37 | 16 |
-| `src/identity.ts` | 17 | 13 |
-| `src/internal/runtime/revision.runtime.ts` | 18 | 13 |
+| `src/owned-controller.ts` | 20 | 15 |
 | `src/internal/state/choice.state.ts` | 29 | 13 |
-| `src/revision.ts` | 17 | 13 |
 | `src/structures/tree.ts` | 24 | 13 |
-| `src/adapter-runtime.ts` | 16 | 12 |
 | `src/internal/kernel/decimal.ts` | 18 | 12 |
-| `src/owned-controller.ts` | 15 | 11 |
 | `src/choice-controller.ts` | 12 | 10 |
 | `src/internal/kernel/bounded-scalar.ts` | 14 | 9 |
 
@@ -52,7 +52,7 @@ Modules: 136; edges: 643; public subpaths: 78; cycles: 0; upward edges: 0.
 | `./adapter-runtime` | `src/adapter-runtime.ts` | public | `src/error-code.ts`, `src/identity.ts`, `src/interaction.ts`, `src/internal/kernel/foundation.ts`, `src/revision.ts`, `src/shared.ts`, `src/structures/sequence.ts` |
 | `./alert-dialog` | `src/alert-dialog.ts` | public | `src/dialog.ts`, `src/shared.ts` |
 | `./anchored-layout` | `src/structures/anchored-layout.ts` | structures | `src/internal/kernel/foundation.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/geometry.ts` |
-| `./carousel` | `src/carousel.ts` | public | `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/internal/state/cursor.state.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/sequence.ts` |
+| `./carousel` | `src/carousel.ts` | public | `src/interaction.ts`, `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/internal/state/cursor.state.ts`, `src/owned-controller.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/sequence.ts` |
 | `./cascade-list` | `src/cascade-list.ts` | public | `src/interaction.ts`, `src/internal/composites/cascade-choice.composite.ts`, `src/internal/kernel/foundation.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/tree.ts` |
 | `./cascade-select` | `src/cascade-select.ts` | public | `src/interaction.ts`, `src/internal/composites/cascade-choice.composite.ts`, `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/tree.ts` |
 | `./checkbox` | `src/checkbox.ts` | public | `src/internal/state/checked.state.ts`, `src/internal/state/checked.state.ts` |
@@ -66,7 +66,7 @@ Modules: 136; edges: 643; public subpaths: 78; cycles: 0; upward edges: 0.
 | `./dialog` | `src/dialog.ts` | public | `src/internal/composites/popup.composite.ts`, `src/shared.ts` |
 | `./disclosure` | `src/disclosure.ts` | public | `src/internal/state/open.state.ts`, `src/internal/state/open.state.ts` |
 | `./drawer` | `src/drawer.ts` | public | `src/internal/composites/popup.composite.ts`, `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/result.ts`, `src/shared.ts` |
-| `./editable` | `src/editable.ts` | public | `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/result.ts`, `src/shared.ts` |
+| `./editable` | `src/editable.ts` | public | `src/interaction.ts`, `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/owned-controller.ts`, `src/result.ts`, `src/shared.ts` |
 | `./feed` | `src/feed.ts` | public | `src/collection-window.ts`, `src/identity.ts`, `src/interaction.ts`, `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/internal/state/cursor.state.ts`, `src/owned-controller.ts`, `src/result.ts`, `src/revision.ts`, `src/shared.ts`, `src/structures/sequence.ts` |
 | `./geometry` | `src/structures/geometry.ts` | structures | `src/internal/kernel/foundation.ts`, `src/result.ts`, `src/shared.ts` |
 | `./grid` | `src/structures/grid.ts` | structures | `src/internal/kernel/foundation.ts`, `src/internal/kernel/indexed-sequence.ts`, `src/result.ts`, `src/shared.ts`, `src/shared.ts`, `src/structures/sequence.ts` |
@@ -107,7 +107,7 @@ Modules: 136; edges: 643; public subpaths: 78; cycles: 0; upward edges: 0.
 | `./spin-button` | `src/spin-button.ts` | public | `src/internal/composites/slider.composite.ts`, `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/range.ts` |
 | `./switch` | `src/switch.ts` | public | `src/internal/state/checked.state.ts`, `src/result.ts`, `src/shared.ts` |
 | `./tabs` | `src/tabs.ts` | public | `src/choice-controller.ts`, `src/interaction.ts`, `src/internal/composites/linear-choice.composite.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/sequence.ts` |
-| `./tags-input` | `src/tags-input.ts` | public | `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/result.ts`, `src/shared.ts` |
+| `./tags-input` | `src/tags-input.ts` | public | `src/interaction.ts`, `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/owned-controller.ts`, `src/result.ts`, `src/shared.ts` |
 | `./tel-format` | `src/editing/tel-format.ts` | editing | `src/editing/tel-text.ts` |
 | `./tel-text` | `src/editing/tel-text.ts` | editing | `src/internal/kernel/digit.ts`, `src/result.ts`, `src/shared.ts` |
 | `./text` | `src/text.ts` | public | `src/internal/editing/text.editing.ts`, `src/internal/editing/text.editing.ts`, `src/internal/editing/text.editing.ts` |

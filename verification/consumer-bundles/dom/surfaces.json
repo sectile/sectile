@@ -7,11 +7,14 @@
       "classification": "root",
       "platform": "browser",
       "runtimeExports": [
+        "connectCarousel",
         "connectCombobox",
+        "connectEditable",
         "connectFeed",
         "connectGrid",
         "connectListbox",
         "connectSlider",
+        "connectTagsInput",
         "connectText",
         "connectTreeGrid",
         "connectTreeView",
@@ -19,6 +22,7 @@
         "createAccordionController",
         "createAlertDialog",
         "createCarousel",
+        "createCarouselController",
         "createCascadeList",
         "createCascadeSelect",
         "createCheckbox",
@@ -33,6 +37,7 @@
         "createDisclosureController",
         "createDrawer",
         "createEditable",
+        "createEditableController",
         "createFeed",
         "createFeedController",
         "createGridControl",
@@ -64,6 +69,7 @@
         "createSwitchController",
         "createTabs",
         "createTagsInput",
+        "createTagsInputController",
         "createText",
         "createTextController",
         "createTextState",
@@ -281,7 +287,9 @@
       "classification": "named-subpath",
       "platform": "browser",
       "runtimeExports": [
+        "connectCarousel",
         "createCarousel",
+        "createCarouselController",
         "getCarouselControlAttributes",
         "getCarouselControlLabel",
         "getCarouselIndicatorAttributes",
@@ -290,11 +298,12 @@
         "getCarouselPauseAttributes",
         "getCarouselRootAttributes",
         "getCarouselSlideAttributes",
+        "getCarouselViewportAttributes",
         "tryCreateCarousel"
       ],
       "typeBearing": true,
       "optionalPeer": null,
-      "rootEquivalentExport": "createCarousel",
+      "rootEquivalentExport": "connectCarousel",
       "fixtureModes": [
         "side-effect"
       ]
@@ -580,13 +589,15 @@
       "classification": "named-subpath",
       "platform": "browser",
       "runtimeExports": [
+        "connectEditable",
         "createEditable",
+        "createEditableController",
         "getEditableInputAttributes",
         "tryCreateEditable"
       ],
       "typeBearing": true,
       "optionalPeer": null,
-      "rootEquivalentExport": "createEditable",
+      "rootEquivalentExport": "connectEditable",
       "fixtureModes": [
         "side-effect"
       ]
@@ -1436,7 +1447,9 @@
       "classification": "named-subpath",
       "platform": "browser",
       "runtimeExports": [
+        "connectTagsInput",
         "createTagsInput",
+        "createTagsInputController",
         "getTagsInputRemoveLabel",
         "getTagsInputRootAttributes",
         "getTagsInputTagAttributes",
@@ -1444,7 +1457,7 @@
       ],
       "typeBearing": true,
       "optionalPeer": null,
-      "rootEquivalentExport": "createTagsInput",
+      "rootEquivalentExport": "connectTagsInput",
       "fixtureModes": [
         "side-effect"
       ]

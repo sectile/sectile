@@ -639,6 +639,11 @@
     },
     {
       "source": "src/carousel.ts",
+      "target": "src/interaction.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/carousel.ts",
       "target": "src/internal/kernel/foundation.ts",
       "kind": "import"
     },
@@ -650,6 +655,11 @@
     {
       "source": "src/carousel.ts",
       "target": "src/internal/state/cursor.state.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/carousel.ts",
+      "target": "src/owned-controller.ts",
       "kind": "import"
     },
     {
@@ -984,12 +994,22 @@
     },
     {
       "source": "src/editable.ts",
+      "target": "src/interaction.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/editable.ts",
       "target": "src/internal/kernel/foundation.ts",
       "kind": "import"
     },
     {
       "source": "src/editable.ts",
       "target": "src/internal/kernel/machine.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/editable.ts",
+      "target": "src/owned-controller.ts",
       "kind": "import"
     },
     {
@@ -1885,11 +1905,6 @@
     {
       "source": "src/internal/reference/composites/carousel.reference.ts",
       "target": "src/shared.ts",
-      "kind": "import"
-    },
-    {
-      "source": "src/internal/reference/composites/carousel.reference.ts",
-      "target": "src/structures/sequence.ts",
       "kind": "import"
     },
     {
@@ -3369,12 +3384,22 @@
     },
     {
       "source": "src/tags-input.ts",
+      "target": "src/interaction.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/tags-input.ts",
       "target": "src/internal/kernel/foundation.ts",
       "kind": "import"
     },
     {
       "source": "src/tags-input.ts",
       "target": "src/internal/kernel/machine.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/tags-input.ts",
+      "target": "src/owned-controller.ts",
       "kind": "import"
     },
     {
@@ -3846,9 +3871,11 @@
       "source": "src/carousel.ts",
       "layer": "public",
       "facadeTargets": [
+        "src/interaction.ts",
         "src/internal/kernel/foundation.ts",
         "src/internal/kernel/machine.ts",
         "src/internal/state/cursor.state.ts",
+        "src/owned-controller.ts",
         "src/result.ts",
         "src/shared.ts",
         "src/structures/sequence.ts"
@@ -4005,8 +4032,10 @@
       "source": "src/editable.ts",
       "layer": "public",
       "facadeTargets": [
+        "src/interaction.ts",
         "src/internal/kernel/foundation.ts",
         "src/internal/kernel/machine.ts",
+        "src/owned-controller.ts",
         "src/result.ts",
         "src/shared.ts"
       ]
@@ -4493,8 +4522,10 @@
       "source": "src/tags-input.ts",
       "layer": "public",
       "facadeTargets": [
+        "src/interaction.ts",
         "src/internal/kernel/foundation.ts",
         "src/internal/kernel/machine.ts",
+        "src/owned-controller.ts",
         "src/result.ts",
         "src/shared.ts"
       ]
@@ -4721,16 +4752,20 @@
         "src/choice-controller.ts",
         "src/owned-controller.ts"
       ],
-      "transitiveDependentCount": 16,
+      "transitiveDependentCount": 21,
       "publicSubpaths": [
+        ".",
         "./accordion",
         "./adapter-runtime",
+        "./carousel",
         "./checkbox-group",
+        "./editable",
         "./feed",
         "./grid-control",
         "./listbox",
         "./radio-group",
         "./tabs",
+        "./tags-input",
         "./toggle-group",
         "./toolbar",
         "./tree-grid",
@@ -5071,17 +5106,21 @@
         "src/tree-grid.ts",
         "src/tree-view.ts"
       ],
-      "transitiveDependentCount": 17,
+      "transitiveDependentCount": 22,
       "publicSubpaths": [
+        ".",
         "./accordion",
         "./adapter-runtime",
+        "./carousel",
         "./checkbox-group",
+        "./editable",
         "./feed",
         "./grid-control",
         "./identity",
         "./listbox",
         "./radio-group",
         "./tabs",
+        "./tags-input",
         "./toggle-group",
         "./toolbar",
         "./tree-grid",
@@ -5101,28 +5140,33 @@
       "directDependents": [
         "src/accordion.ts",
         "src/adapter-runtime.ts",
+        "src/carousel.ts",
         "src/cascade-list.ts",
         "src/cascade-select.ts",
         "src/cell-controller.ts",
         "src/checkbox-group.ts",
         "src/choice-controller.ts",
+        "src/editable.ts",
         "src/feed.ts",
         "src/index.ts",
         "src/owned-controller.ts",
         "src/radio-group.ts",
         "src/select.ts",
         "src/tabs.ts",
+        "src/tags-input.ts",
         "src/toggle-group.ts",
         "src/tree-view.ts"
       ],
-      "transitiveDependentCount": 21,
+      "transitiveDependentCount": 25,
       "publicSubpaths": [
         ".",
         "./accordion",
         "./adapter-runtime",
+        "./carousel",
         "./cascade-list",
         "./cascade-select",
         "./checkbox-group",
+        "./editable",
         "./feed",
         "./grid-control",
         "./interaction",
@@ -5130,6 +5174,7 @@
         "./radio-group",
         "./select",
         "./tabs",
+        "./tags-input",
         "./toggle-group",
         "./toolbar",
         "./tree-grid",
@@ -5582,7 +5627,7 @@
         "src/structures/sequence.ts",
         "src/structures/tree.ts"
       ],
-      "transitiveDependentCount": 65,
+      "transitiveDependentCount": 67,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5592,6 +5637,7 @@
         "./cascade-select",
         "./checkbox-group",
         "./combobox",
+        "./editable",
         "./feed",
         "./grid",
         "./grid-control",
@@ -5608,6 +5654,7 @@
         "./selection-expression",
         "./sequence",
         "./tabs",
+        "./tags-input",
         "./toggle-group",
         "./toolbar",
         "./transfer",
@@ -5886,17 +5933,21 @@
       "directDependents": [
         "src/revision.ts"
       ],
-      "transitiveDependentCount": 18,
+      "transitiveDependentCount": 23,
       "publicSubpaths": [
+        ".",
         "./accordion",
         "./adapter-runtime",
+        "./carousel",
         "./checkbox-group",
+        "./editable",
         "./feed",
         "./grid-control",
         "./listbox",
         "./radio-group",
         "./revision",
         "./tabs",
+        "./tags-input",
         "./toggle-group",
         "./toolbar",
         "./tree-grid",
@@ -6179,23 +6230,30 @@
     {
       "module": "src/owned-controller.ts",
       "directDependents": [
+        "src/carousel.ts",
         "src/cell-controller.ts",
         "src/choice-controller.ts",
+        "src/editable.ts",
         "src/feed.ts",
         "src/grid-control.ts",
+        "src/tags-input.ts",
         "src/toolbar.ts",
         "src/tree-grid.ts",
         "src/tree-view.ts"
       ],
-      "transitiveDependentCount": 15,
+      "transitiveDependentCount": 20,
       "publicSubpaths": [
+        ".",
         "./accordion",
+        "./carousel",
         "./checkbox-group",
+        "./editable",
         "./feed",
         "./grid-control",
         "./listbox",
         "./radio-group",
         "./tabs",
+        "./tags-input",
         "./toggle-group",
         "./toolbar",
         "./tree-grid",
@@ -6441,17 +6499,21 @@
         "src/owned-controller.ts",
         "src/toolbar.ts"
       ],
-      "transitiveDependentCount": 17,
+      "transitiveDependentCount": 22,
       "publicSubpaths": [
+        ".",
         "./accordion",
         "./adapter-runtime",
+        "./carousel",
         "./checkbox-group",
+        "./editable",
         "./feed",
         "./grid-control",
         "./listbox",
         "./radio-group",
         "./revision",
         "./tabs",
+        "./tags-input",
         "./toggle-group",
         "./toolbar",
         "./tree-grid",
@@ -6824,7 +6886,6 @@
         "src/internal/composites/tree-grid.composite.ts",
         "src/internal/composites/tree-selection.composite.ts",
         "src/internal/composites/tree-view.composite.ts",
-        "src/internal/reference/composites/carousel.reference.ts",
         "src/internal/reference/composites/combobox.reference.ts",
         "src/internal/reference/composites/feed.reference.ts",
         "src/internal/reference/composites/linear-action.reference.ts",
@@ -6849,7 +6910,7 @@
         "src/tree-grid.ts",
         "src/tree-view.ts"
       ],
-      "transitiveDependentCount": 63,
+      "transitiveDependentCount": 65,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -6859,6 +6920,7 @@
         "./cascade-select",
         "./checkbox-group",
         "./combobox",
+        "./editable",
         "./feed",
         "./grid",
         "./grid-control",
@@ -6875,6 +6937,7 @@
         "./selection-expression",
         "./sequence",
         "./tabs",
+        "./tags-input",
         "./toggle-group",
         "./toolbar",
         "./transfer",

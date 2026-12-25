@@ -8,9 +8,9 @@ Every runtime ESM export inherits an explicit package public contract. Hot inter
 
 | Package | Runtime export keys | Aliases | Internal hot operations |
 |---|---:|---:|---:|
-| core | 475 | 26 | 94 |
+| core | 486 | 26 | 94 |
 | chart | 97 | 0 | 16 |
-| dom | 625 | 179 | 64 |
+| dom | 638 | 185 | 64 |
 | form | 27 | 0 | 12 |
 | tabular | 102 | 0 | 12 |
 | temporal | 166 | 13 | 5 |

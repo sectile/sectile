@@ -17,8 +17,10 @@ import { join } from 'node:path'
 // changes them, bring it to 540,475 bytes. DOM, Terminal and Vue carried them before and are 40,984 bytes smaller.
 // One controller each for the tree, the grid, the tree grid and the feed, and the rules for a cell that is edited or that
 // goes away, bring it to 570,287 bytes. DOM, Terminal and Vue decided these and are 40,427 bytes smaller.
+// One controller each for a carousel, a tags input and an editable, and the time of a rotation, bring it to 582,669 bytes.
+// DOM, Terminal and Vue decided these and are 12,641 bytes smaller.
 const ceilings = Object.freeze({
-  javascriptBytes: 571_500,
+  javascriptBytes: 584_000,
 })
 
 async function files(directory) {

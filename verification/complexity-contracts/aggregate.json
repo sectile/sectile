@@ -462,6 +462,42 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./carousel:canMoveCarousel",
+      "package": "core",
+      "subpath": "./carousel",
+      "exportName": "canMoveCarousel",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./carousel:carouselIntent",
+      "package": "core",
+      "subpath": "./carousel",
+      "exportName": "carouselIntent",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./carousel:createCarouselController",
+      "package": "core",
+      "subpath": "./carousel",
+      "exportName": "createCarouselController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./carousel:createCarouselRotation",
+      "package": "core",
+      "subpath": "./carousel",
+      "exportName": "createCarouselRotation",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./carousel:createCarouselState",
       "package": "core",
       "subpath": "./carousel",
@@ -502,6 +538,15 @@
       "package": "core",
       "subpath": "./carousel",
       "exportName": "resolveCarouselSwipeEnd",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./carousel:synchronizeCarouselState",
+      "package": "core",
+      "subpath": "./carousel",
+      "exportName": "synchronizeCarouselState",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -1371,10 +1416,37 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./editable:createEditableController",
+      "package": "core",
+      "subpath": "./editable",
+      "exportName": "createEditableController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./editable:createEditableState",
       "package": "core",
       "subpath": "./editable",
       "exportName": "createEditableState",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./editable:editableIntent",
+      "package": "core",
+      "subpath": "./editable",
+      "exportName": "editableIntent",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./editable:synchronizeEditableState",
+      "package": "core",
+      "subpath": "./editable",
+      "exportName": "synchronizeEditableState",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -3639,10 +3711,37 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./tags-input:createTagsInputController",
+      "package": "core",
+      "subpath": "./tags-input",
+      "exportName": "createTagsInputController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./tags-input:createTagsInputState",
       "package": "core",
       "subpath": "./tags-input",
       "exportName": "createTagsInputState",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./tags-input:synchronizeTagsInputState",
+      "package": "core",
+      "subpath": "./tags-input",
+      "exportName": "synchronizeTagsInputState",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./tags-input:tagsInputIntent",
+      "package": "core",
+      "subpath": "./tags-input",
+      "exportName": "tagsInputIntent",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -5583,10 +5682,28 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./carousel:connectCarousel",
+      "package": "dom",
+      "subpath": "./carousel",
+      "exportName": "connectCarousel",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./carousel:createCarousel",
       "package": "dom",
       "subpath": "./carousel",
       "exportName": "createCarousel",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./carousel:createCarouselController",
+      "package": "dom",
+      "subpath": "./carousel",
+      "exportName": "createCarouselController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -5659,6 +5776,15 @@
       "package": "dom",
       "subpath": "./carousel",
       "exportName": "getCarouselSlideAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./carousel:getCarouselViewportAttributes",
+      "package": "dom",
+      "subpath": "./carousel",
+      "exportName": "getCarouselViewportAttributes",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -6285,10 +6411,28 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./editable:connectEditable",
+      "package": "dom",
+      "subpath": "./editable",
+      "exportName": "connectEditable",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./editable:createEditable",
       "package": "dom",
       "subpath": "./editable",
       "exportName": "createEditable",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./editable:createEditableController",
+      "package": "dom",
+      "subpath": "./editable",
+      "exportName": "createEditableController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -8157,10 +8301,28 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./tags-input:connectTagsInput",
+      "package": "dom",
+      "subpath": "./tags-input",
+      "exportName": "connectTagsInput",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./tags-input:createTagsInput",
       "package": "dom",
       "subpath": "./tags-input",
       "exportName": "createTagsInput",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./tags-input:createTagsInputController",
+      "package": "dom",
+      "subpath": "./tags-input",
+      "exportName": "createTagsInputController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -9480,12 +9642,30 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:.:connectCarousel",
+      "package": "dom",
+      "subpath": ".",
+      "exportName": "connectCarousel",
+      "kind": "function",
+      "aliasOf": "dom:./carousel:connectCarousel",
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:.:connectCombobox",
       "package": "dom",
       "subpath": ".",
       "exportName": "connectCombobox",
       "kind": "function",
       "aliasOf": "dom:./combobox:connectCombobox",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:.:connectEditable",
+      "package": "dom",
+      "subpath": ".",
+      "exportName": "connectEditable",
+      "kind": "function",
+      "aliasOf": "dom:./editable:connectEditable",
       "inherits": "public-callable-v1"
     },
     {
@@ -9522,6 +9702,15 @@
       "exportName": "connectSlider",
       "kind": "function",
       "aliasOf": "dom:./slider:connectSlider",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:.:connectTagsInput",
+      "package": "dom",
+      "subpath": ".",
+      "exportName": "connectTagsInput",
+      "kind": "function",
+      "aliasOf": "dom:./tags-input:connectTagsInput",
       "inherits": "public-callable-v1"
     },
     {
@@ -9585,6 +9774,15 @@
       "exportName": "createCarousel",
       "kind": "function",
       "aliasOf": "dom:./carousel:createCarousel",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:.:createCarouselController",
+      "package": "dom",
+      "subpath": ".",
+      "exportName": "createCarouselController",
+      "kind": "function",
+      "aliasOf": "dom:./carousel:createCarouselController",
       "inherits": "public-callable-v1"
     },
     {
@@ -9711,6 +9909,15 @@
       "exportName": "createEditable",
       "kind": "function",
       "aliasOf": "dom:./editable:createEditable",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:.:createEditableController",
+      "package": "dom",
+      "subpath": ".",
+      "exportName": "createEditableController",
+      "kind": "function",
+      "aliasOf": "dom:./editable:createEditableController",
       "inherits": "public-callable-v1"
     },
     {
@@ -9990,6 +10197,15 @@
       "exportName": "createTagsInput",
       "kind": "function",
       "aliasOf": "dom:./tags-input:createTagsInput",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:.:createTagsInputController",
+      "package": "dom",
+      "subpath": ".",
+      "exportName": "createTagsInputController",
+      "kind": "function",
+      "aliasOf": "dom:./tags-input:createTagsInputController",
       "inherits": "public-callable-v1"
     },
     {

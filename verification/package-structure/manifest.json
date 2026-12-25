@@ -3079,6 +3079,7 @@
         "src/internal/drag-scroll.ts": { "role": "foundation", "kind": "owner" },
         "src/internal/focus-loss.ts": { "role": "foundation", "kind": "owner" },
         "src/internal/live-region.ts": { "role": "foundation", "kind": "owner" },
+        "src/internal/page-configuration.ts": { "role": "foundation", "kind": "owner" },
         "src/async-content.ts": { "role": "controls", "kind": "owner" },
         "src/data-source.ts": { "role": "data-source", "kind": "owner" },
         "src/overflow-reveal.ts": { "role": "overlays", "kind": "owner" },
