@@ -163,7 +163,13 @@ test('Vue cascade list keeps disabled items visible and read-only values unchang
 
   assert.equal(option(host, 'europe').getAttribute('aria-disabled'), 'true')
   assert.equal(option(host, 'europe').tabIndex, -1)
+  // To look at another branch is no change, to pick one of its values would be.
   option(host, 'japan').click()
+  await settle()
+  option(host, 'tokyo').click()
+  await settle()
+  assert.equal(option(host, 'tokyo').getAttribute('aria-selected'), 'false')
+  option(host, 'korea').click()
   await settle()
   assert.deepEqual(changes, [])
   assert.equal(option(host, 'seoul').getAttribute('aria-selected'), 'true')

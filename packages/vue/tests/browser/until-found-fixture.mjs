@@ -23,5 +23,5 @@ window.sectileUntilFound = () => ({
   supported: 'onbeforematch' in HTMLElement.prototype,
   log,
   disclosure: { open: disclosure.getSnapshot().state.open, hidden: element('disclosure-panel').getAttribute('hidden') },
-  accordion: { open: accordion.getSnapshot().state.openIDs.length !== 0, hidden: element('accordion-panel').getAttribute('hidden') },
+  accordion: { open: accordion.getSnapshot().state.selection.size !== 0, hidden: element('accordion-panel').getAttribute('hidden') },
 })

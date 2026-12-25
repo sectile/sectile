@@ -60,7 +60,7 @@ test('Vue accordion owns single expansion without removing content DOM', async (
   assert.equal(firstTrigger.props['aria-expanded'], 'true')
   assert.equal(firstContent.props.hidden, false)
   assert.equal(secondContent.props.hidden, true)
-  secondTrigger.props.onClick({ defaultPrevented: false })
+  secondTrigger.props.onClick({ defaultPrevented: false, currentTarget: { closest: () => undefined } })
   await nextTick()
   assert.equal(firstTrigger.props['aria-expanded'], 'false')
   assert.equal(secondTrigger.props['aria-expanded'], 'true')

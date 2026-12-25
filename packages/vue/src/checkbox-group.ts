@@ -3,10 +3,10 @@ import {
   type ComputedRef, type PropType, type SlotsType, type VNodeChild,
 } from 'vue'
 import { applyCheckboxGroupEvent, tryCreateCheckboxGroupState } from '@sectile/core/checkbox-group'
-import { tryReconcileCollectionIdentities } from '@sectile/core/adapter-runtime'
 import { createSequence } from '@sectile/core/sequence'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { CheckboxIndicator, CheckboxRoot, type CheckboxValue } from './checkbox.js'
+import { keepIDs, reconcileCollectionState } from './internal/collection.js'
 import { providePartContract } from './internal/part-contract.js'
 import { visuallyHiddenInputStyle } from './input/native-input.js'
 import { provideFormControlOwner } from './form/control.js'
@@ -74,11 +74,20 @@ export const CheckboxGroupRoot = defineComponent({
       'modelValue',
       () => props.modelValue,
     )
-    const initialValue = Object.freeze([...(controlled ? props.modelValue ?? [] : props.defaultValue)])
-    const domain = shallowRef(createSequence(props.items))
-    const initialState = tryCreateCheckboxGroupState(domain.value, { selected: initialValue })
-    if (!initialState.ok) throw new TypeError(initialState.error.message)
-    const selectedValue = shallowRef<readonly string[]>(initialState.value.selection.selected)
+    const items = computed<readonly string[]>((previous) => keepIDs(previous, props.items))
+    const owned = computed<readonly string[] | undefined>((previous) => (
+      props.modelValue === undefined ? undefined : keepIDs(previous, props.modelValue)
+    ))
+    const initialValue = owned.value ?? Object.freeze([...props.defaultValue])
+    const domain = computed(() => createSequence(items.value))
+    // Values whose item is not there yet. They stay with the owner, and no checkbox shows them.
+    let awaited: readonly string[] = []
+    const settle = (value: readonly string[], previousItems: readonly string[]) => {
+      const settled = reconcileCollectionState(items.value, value, null, [], 'multiple', { preserveNullCurrent: true, previousItems })
+      awaited = settled.awaited
+      return settled
+    }
+    const selectedValue = shallowRef<readonly string[]>(settle(initialValue, []).selected)
     const selected = computed<ReadonlySet<string>>(() => new Set(selectedValue.value))
     const submissionProps = useFormSubmissionProps({ element: () => null, capabilities: hiddenValueSubmissionCapabilities }, props)
     const participation = useCompositeFormControl({
@@ -88,48 +97,19 @@ export const CheckboxGroupRoot = defineComponent({
         capabilities: hiddenValueSubmissionCapabilities,
       })),
       reset: () => {
-        if (!controlled) {
-          const reconciled = tryReconcileCollectionIdentities(
-            props.items,
-            initialValue,
-            null,
-            [],
-            'multiple',
-            { preserveNullCurrent: true },
-          )
-          if (!reconciled.ok) throw new TypeError(reconciled.error.message)
-          selectedValue.value = reconciled.value.selected
-        }
+        if (!controlled) selectedValue.value = settle(initialValue, []).selected
       },
     })
     provideFormControlOwner()
     const state = computed<CheckboxGroupRootSlotProps>(() => Object.freeze({
       value: selectedValue.value, disabled: flags.value.disabled, readonly: flags.value.readonly,
     }))
-    watch(() => props.items, () => {
-      const nextDomain = createSequence(props.items)
-      const requested = controlled ? props.modelValue ?? [] : selectedValue.value
-      const reconciled = tryReconcileCollectionIdentities(
-        props.items,
-        requested,
-        null,
-        [],
-        'multiple',
-        { preserveNullCurrent: true },
-      )
-      if (!reconciled.ok) throw new TypeError(reconciled.error.message)
-      domain.value = nextDomain
-      selectedValue.value = reconciled.value.selected
-      if (controlled && reconciled.value.selectionChanged) {
-        emit('update:modelValue', reconciled.value.selected)
-      }
-    }, { flush: 'sync' })
-    watch(() => props.modelValue, (value) => {
-      if (!controlled || value === undefined) return
-      const next = tryCreateCheckboxGroupState(domain.value, { selected: value })
-      if (!next.ok) throw new TypeError(next.error.message)
-      selectedValue.value = next.value.selection.selected
-    }, { flush: 'sync' })
+    // One watcher reads the value together with the items, so the order in which a template names them does not matter.
+    watch([items, owned], (_next, [previousItems]) => {
+      const settled = settle(owned.value ?? [...selectedValue.value, ...awaited], previousItems)
+      selectedValue.value = settled.selected
+      if (controlled && settled.selectionChanged) emit('update:modelValue', [...settled.selected, ...settled.awaited])
+    })
     provide<Context>(key, {
       state, selected, name: computed(() => props.name), form: computed(() => props.form), required: computed(() => flags.value.required),
       toggle: (value, checked) => {
@@ -145,7 +125,7 @@ export const CheckboxGroupRoot = defineComponent({
         if (!update.ok) throw new TypeError(update.error.message)
         const next = update.value.state.selection.selected
         if (!controlled) selectedValue.value = next
-        emit('update:modelValue', next)
+        emit('update:modelValue', awaited.length === 0 ? next : [...next, ...awaited])
       },
     })
     return (): VNodeChild => {

@@ -22,6 +22,7 @@ import {
   type CascadeListPolicies,
 } from '@sectile/dom/cascade-list'
 import { replaceConnection } from '@sectile/dom/connection'
+import { holdsFocus } from '@sectile/dom/interaction'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { useHostDirection } from './host-provider.js'
 import { visuallyHiddenInputStyle } from './input/native-input.js'
@@ -35,11 +36,9 @@ import {
 import { useControlledStateInvariant } from './internal/controlled-state.js'
 import { useConditionalPresenceRegistry } from './presence/conditional-presence.js'
 import {
-  cascadeBranchItems,
   cascadeChoicePartProps,
-  cascadeItemPath,
   createCascadeChoiceParts,
-  initialCascadeColumns,
+  useCascadeChoiceOwner,
   type CascadeChoiceColumnProps,
   type CascadeChoiceColumnSlotProps,
   type CascadeChoiceItemContext,
@@ -114,7 +113,14 @@ export const CascadeListRoot = defineComponent({
     const root = shallowRef<HTMLElement | null>(null)
     const submission = shallowRef<HTMLSelectElement | null>(null)
     const connection = shallowRef<CascadeListConnection<string>>()
-    const initialValue = props.modelValue !== undefined ? props.modelValue : props.defaultValue
+    useControlledStateInvariant('CascadeListRoot', 'modelValue', () => props.modelValue)
+    const choice = useCascadeChoiceOwner({
+      nodes: () => props.nodes,
+      disabledItems: () => props.disabledItems,
+      owned: () => props.modelValue,
+      initial: props.defaultValue,
+      policies: () => props.policies,
+    })
     let mounted = false
     const submissionProps = useFormSubmissionProps({ element: submission, capabilities: hiddenSelectSubmissionCapabilities }, props)
     const participation = useCompositeFormControl({
@@ -127,121 +133,89 @@ export const CascadeListRoot = defineComponent({
       reset: () => {
         queueMicrotask(() => {
           if (!mounted) return
-          localValue.value = valueControlled ? props.modelValue as string | null : initialValue
-          highlighted.value = null
+          choice.rest()
           connect()
-          if (submission.value !== null) submission.value.value = state.value.value ?? ''
+          choice.submit(submission.value)
         })
       },
     })
     provideFormControlOwner()
-    const localValue = shallowRef<string | null>(props.modelValue !== undefined ? props.modelValue : props.defaultValue)
-    const initialValuePath = cascadeItemPath(props.nodes, localValue.value)
-    const initialBranchPath = initialValuePath.slice(0, -1)
-    const highlighted = shallowRef<string | null>(localValue.value ?? firstAvailableRoot(props.nodes, props.disabledItems))
-    const path = shallowRef<readonly string[]>(initialBranchPath)
-    const columns = shallowRef<readonly (readonly string[])[]>(initialCascadeColumns(props.nodes, initialBranchPath))
-    const valuePath = shallowRef<readonly string[]>(initialValuePath)
-    const valueControlled = useControlledStateInvariant('CascadeListRoot', 'modelValue', () => props.modelValue)
     const state = computed<CascadeListRootSlotProps>(() => Object.freeze({
-      value: props.modelValue !== undefined ? props.modelValue : localValue.value,
-      valuePath: valuePath.value,
-      highlightedValue: highlighted.value,
-      path: path.value,
-      columns: columns.value,
+      value: choice.value.value,
+      valuePath: choice.valuePath.value,
+      highlightedValue: choice.state.value.highlighted,
+      path: choice.state.value.path,
+      columns: choice.columns.value,
       disabled: flags.value.disabled,
       readonly: flags.value.readonly,
     }))
-    const selectedIDSet = computed<ReadonlySet<string>>(() => {
-      const value = props.modelValue !== undefined ? props.modelValue : localValue.value
-      return value === null ? new Set() : new Set([value])
-    })
+    const selectedIDSet = computed<ReadonlySet<string>>(() => new Set(choice.value.value === null ? [] : [choice.value.value]))
     const indicatorPresence = useConditionalPresenceRegistry(selectedIDSet)
-    const refreshItems = (): void => {
-      if (root.value === null || connection.value === undefined) return
+    const refresh = (): void => {
+      const current = connection.value
+      if (current === undefined || root.value === null) return
+      choice.accept(current.getSnapshot().state)
       root.value.querySelectorAll<HTMLElement>('[data-sectile-cascade-list-id]').forEach((element) => {
         const id = element.dataset['sectileCascadeListId']
-        if (id !== undefined) connection.value?.setItemAttributes(element, id, props.disabledItems.includes(id))
+        // The next render takes away the items whose nodes left.
+        if (id !== undefined && current.tree.has(id)) current.setItemAttributes(element, id)
       })
-    }
-    const refresh = (): void => {
-      const current = connection.value?.getSnapshot().state
-      if (current === undefined) return
-      localValue.value = current.value
-      highlighted.value = current.highlighted
-      path.value = current.path
-      columns.value = connection.value?.getColumns() ?? []
-      valuePath.value = connection.value?.getValuePath() ?? []
-      refreshItems()
     }
     const connect = (): void => replaceConnection(() => {
       connection.value?.disconnect()
       if (root.value === null) return
-      const branches = cascadeBranchItems(props.nodes)
-      const leaves = new Set(props.nodes.filter((node) => !branches.has(node.id)).map((node) => node.id))
-      const requestedValue = valueControlled ? props.modelValue as string | null : localValue.value
-      const value = requestedValue !== null && leaves.has(requestedValue) ? requestedValue : null
-      const ids = new Set(props.nodes.map((node) => node.id))
-      const requestedHighlight = highlighted.value
-      const defaultHighlightedValue = requestedHighlight !== null
-        && ids.has(requestedHighlight)
-        && !props.disabledItems.includes(requestedHighlight)
-        ? requestedHighlight
-        : value ?? firstAvailableRoot(props.nodes, props.disabledItems)
-      localValue.value = value
-      if (valueControlled && requestedValue !== value) emit('update:modelValue', value)
+      const { highlighted, path } = choice.state.value
       connection.value = createCascadeList({
         root: root.value,
         direction: direction.value,
-        nodes: props.nodes,
-        disabledItems: props.disabledItems,
+        nodes: choice.nodes.value,
+        disabledItems: choice.disabledItems.value,
         ...(props.policies === undefined ? {} : { policies: props.policies }),
-        ...(valueControlled ? { value } : { defaultValue: value }),
-        defaultHighlightedValue,
+        ...(choice.controlled ? { value: choice.known() } : { defaultValue: choice.known() }),
+        defaultHighlightedValue: highlighted,
+        defaultPath: path,
         disabled: flags.value.disabled,
         readOnly: flags.value.readonly,
         ...(props.label === undefined ? {} : { label: props.label }),
-        onValueChange: (next) => {
-          localValue.value = next
-          emit('update:modelValue', next)
-        },
-        onHighlightedValueChange: (next) => {
-          highlighted.value = next
-          emit('highlight', next)
-        },
+        onValueChange: (next) => { emit('update:modelValue', next) },
+        onHighlightedValueChange: (next) => { emit('highlight', next) },
         onUpdate: refresh,
       })
       refresh()
     })
-    const branches = computed(() => cascadeBranchItems(props.nodes))
     provide<RootContext>(rootKey, {
       state,
       label: computed(() => props.label),
       textValue: computed(() => props.textValue ?? ((id: string) => id)),
-      disabledItems: computed(() => new Set(props.disabledItems)),
-      branchItems: branches,
+      disabledItems: choice.disabledIDs,
+      branchItems: choice.branchItems,
       indicatorPresence,
       registerColumn: (element, depth, label) => connection.value?.setColumnAttributes(
         element,
         depth === 0 ? null : state.value.path[depth - 1] ?? null,
         label,
       ),
-      registerItem: (element, id, disabled) => connection.value?.setItemAttributes(element, id, disabled),
+      registerItem: (element, id) => connection.value?.setItemAttributes(element, id),
     })
-    onMounted(() => { mounted = true; connect() })
+    onMounted(() => { mounted = true; connect(); choice.submit(submission.value) })
     onBeforeUnmount(() => { mounted = false; connection.value?.disconnect() })
     watch([
-      () => props.nodes,
-      () => props.disabledItems,
+      choice.tree,
+      choice.disabledItems,
       () => flags.value.disabled,
       () => flags.value.readonly,
       () => props.label,
       () => props.policies,
       direction,
-    ], connect)
+    ], ([tree], [previous]) => {
+      const left = tree !== previous && choice.follow(previous, root.value !== null && holdsFocus(root.value))
+      connect()
+      // Only a node that left takes the value along.
+      if (left && choice.controlled) emit('update:modelValue', null)
+    })
     watch(() => props.modelValue, () => {
-      if (connection.value === undefined || !valueControlled) return
-      const result = connection.value.syncControlledValues({ value: props.modelValue as string | null })
+      if (connection.value === undefined) return
+      const result = connection.value.syncControlledValues({ value: choice.known() })
       if (!result.ok) throw new TypeError(result.error.message)
       refresh()
     })
@@ -265,20 +239,11 @@ export const CascadeListRoot = defineComponent({
       return [visual, h('select', {
         ref: (element: unknown) => { submission.value = element instanceof HTMLSelectElement ? element : null },
         ...submissionProps.value,
-        value: state.value.value ?? '',
+        value: choice.known() ?? '',
         tabindex: -1,
         'aria-hidden': 'true',
         style: visuallyHiddenInputStyle,
-      }, [
-        h('option', { value: '', selected: state.value.value === null }),
-        ...props.nodes
-          .filter((node) => !branches.value.has(node.id))
-          .map((node) => h('option', {
-            value: node.id,
-            selected: state.value.value === node.id,
-            disabled: props.disabledItems.includes(node.id),
-          }, props.textValue?.(node.id) ?? node.id)),
-      ])]
+      }, choice.submissionOptions(props.textValue))]
     }
   },
 })
@@ -302,10 +267,10 @@ export const CascadeListValue = defineComponent({
       asChild: props.asChild,
       'data-scope': 'cascade-list',
       'data-part': 'value',
-      'data-placeholder': root.state.value.value === null ? '' : undefined,
+      'data-placeholder': root.state.value.valuePath.length === 0 ? '' : undefined,
     }), {
       default: () => slots['default']?.(root.state.value)
-        ?? (root.state.value.value === null
+        ?? (root.state.value.valuePath.length === 0
           ? props.placeholder
           : root.state.value.valuePath.map(root.textValue.value).join(props.separator)),
     })
@@ -330,12 +295,4 @@ function useRoot(part: string): RootContext {
   const root = inject(rootKey)
   if (root === undefined) throw new TypeError(`${part} must be used inside CascadeListRoot.`)
   return root
-}
-
-function firstAvailableRoot(
-  nodes: readonly CascadeListItemDefinition<string>[],
-  disabledItems: readonly string[],
-): string | null {
-  const disabled = new Set(disabledItems)
-  return nodes.find((node) => node.parentID === null && !disabled.has(node.id))?.id ?? null
 }

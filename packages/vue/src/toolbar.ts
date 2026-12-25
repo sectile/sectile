@@ -1,6 +1,6 @@
 import {
-  computed, defineComponent, h, inject, mergeProps, onBeforeUnmount, onMounted, provide,
-  shallowRef, watch, type ComputedRef, type PropType, type SlotsType, type VNodeChild,
+  computed, defineComponent, h, inject, mergeProps, onBeforeUnmount, onMounted, onScopeDispose, provide,
+  shallowReactive, shallowRef, watch, type ComputedRef, type PropType, type SlotsType, type VNodeChild,
 } from 'vue'
 import { tryCreateSequence } from '@sectile/core/sequence'
 import {
@@ -10,7 +10,7 @@ import {
 import { replaceConnection } from '@sectile/dom/connection'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { useHostDirection } from './host-provider.js'
-import { reconcileCollectionState } from './internal/collection.js'
+import { keepIDs, reconcileCollectionState } from './internal/collection.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
 
 export interface ToolbarRootProps { readonly items: readonly string[]; readonly modelValue?: string | null; readonly defaultValue?: string | null; readonly disabledItems?: readonly string[]; readonly disabled?: boolean; readonly orientation?: 'horizontal' | 'vertical'; readonly label?: string; readonly policies?: ToolbarPolicies<string>; readonly as?: PrimitiveAs; readonly asChild?: boolean }
@@ -25,9 +25,10 @@ export interface ToolbarItemSlotProps { readonly value: string; readonly highlig
 export interface ToolbarPartProps { readonly as?: PrimitiveAs; readonly asChild?: boolean }
 interface Context {
   readonly state: ComputedRef<ToolbarRootSlotProps>; readonly disabledItems: ComputedRef<ReadonlySet<string>>
-  /** Root-known focus entry facts; item-level disabled flags are applied by each item. */
   readonly currentAvailable: ComputedRef<boolean>; readonly firstAvailable: ComputedRef<string | null>
-  register(element: HTMLElement, id: string, disabled: boolean): void
+  register(element: HTMLElement, id: string): void
+  /** Tells which identity an item disables itself, or null for none. */
+  setDisabled(item: symbol, id: string | null): void
 }
 const key = Symbol('SectileToolbarRoot'); const partProps = { as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }, asChild: { type: Boolean, default: false } }
 
@@ -48,12 +49,19 @@ export const ToolbarRoot = defineComponent({
     const current = shallowRef<string | null>(props.modelValue !== undefined ? props.modelValue : props.defaultValue)
     const controlled = useControlledStateInvariant('ToolbarRoot', 'modelValue', () => props.modelValue)
     const state = computed<ToolbarRootSlotProps>(() => ({ highlightedValue: props.modelValue !== undefined ? props.modelValue : current.value, disabled: props.disabled, orientation: props.orientation }))
-    const disabledItems = computed<ReadonlySet<string>>(() => new Set(props.disabledItems))
+    // Items say themselves that they are disabled, as one does while its action cannot run.
+    const itemsDisabled = shallowReactive(new Map<symbol, string>())
+    const items = computed<readonly string[]>((previous) => keepIDs(previous, props.items))
+    const disabledList = computed<readonly string[]>((previous) => {
+      const disabled = new Set([...props.disabledItems, ...itemsDisabled.values()])
+      return keepIDs(previous, items.value.filter((id) => disabled.has(id)))
+    })
+    const disabledItems = computed<ReadonlySet<string>>(() => new Set(disabledList.value))
     // One sequence index per items identity keeps current membership O(1).
-    const order = computed(() => { const result = tryCreateSequence(props.items); return result.ok ? result.value : undefined })
+    const order = computed(() => { const result = tryCreateSequence(items.value); return result.ok ? result.value : undefined })
     const firstAvailable = computed(() => {
       if (props.disabled) return null
-      for (const id of props.items) if (!disabledItems.value.has(id)) return id
+      for (const id of items.value) if (!disabledItems.value.has(id)) return id
       return null
     })
     // A boolean keeps the fallback independent of ordinary highlight movement.
@@ -61,34 +69,43 @@ export const ToolbarRoot = defineComponent({
       const value = state.value.highlightedValue
       return value !== null && !props.disabled && order.value?.contains(value) === true && !disabledItems.value.has(value)
     })
-    const refresh = (): void => { if (connection.value !== undefined) current.value = connection.value.getSnapshot().state.cursor.current; refreshItems() }
-    const refreshItems = (): void => { if (root.value === undefined || connection.value === undefined) return; root.value.querySelectorAll<HTMLElement>('[data-sectile-toolbar-id]').forEach((element) => { const id = element.dataset['sectileToolbarId']; if (id !== undefined) connection.value?.setItemAttributes(element, id, props.disabledItems.includes(id)) }) }
+    const refresh = (): void => { if (connection.value !== undefined) current.value = connection.value.getSnapshot().state.cursor.current }
+    /** An action that cannot run for a moment keeps the highlight, which only an item that left passes on. */
+    const keptHighlight = (requested: string | null): string | null => requested !== null && order.value?.contains(requested) === true
+      ? requested
+      : reconcileCollectionState(items.value, [], requested, disabledList.value, 'single', { preserveNullCurrent: true }).current
     const connect = (): void => replaceConnection(() => {
       connection.value?.disconnect(); if (root.value === undefined) return
       const requested = controlled ? props.modelValue as string | null : current.value
-      const reconciled = reconcileCollectionState(
-        props.items,
-        [],
-        requested,
-        props.disabledItems,
-        'single',
-        { preserveNullCurrent: true },
-      )
-      current.value = reconciled.current
-      if (controlled && requested !== reconciled.current) emit('update:modelValue', reconciled.current)
-      connection.value = createToolbar({
-        root: root.value, items: props.items, disabledItems: props.disabledItems,
+      const highlighted = keptHighlight(requested)
+      current.value = highlighted
+      if (controlled && requested !== highlighted) emit('update:modelValue', highlighted)
+      const next = connection.value = createToolbar({
+        root: root.value, items: items.value, disabledItems: disabledList.value,
         ...(props.policies === undefined ? {} : { policies: props.policies }),
-        ...(controlled ? { highlightedValue: reconciled.current } : { defaultHighlightedValue: reconciled.current }),
+        ...(controlled ? { highlightedValue: highlighted } : { defaultHighlightedValue: highlighted }),
         disabled: props.disabled, orientation: props.orientation, direction: direction.value, ...(props.label === undefined ? {} : { label: props.label }),
         onHighlightedValueChange: (value) => { current.value = value; emit('update:modelValue', value) },
         onInvoke: (value) => emit('invoke', value), onUpdate: refresh,
-      }); refreshItems(); refresh()
+      })
+      for (const element of root.value.querySelectorAll<HTMLElement>('[data-sectile-toolbar-id]')) {
+        const id = element.dataset['sectileToolbarId']
+        if (id !== undefined) next.setItemAttributes(element, id)
+      }
     })
-    provide<Context>(key, { state, disabledItems, currentAvailable, firstAvailable, register: (element, id, disabled) => connection.value?.setItemAttributes(element, id, disabled) })
-    onMounted(connect); onBeforeUnmount(() => connection.value?.disconnect())
-    watch([() => props.items, () => props.disabledItems, () => props.disabled, () => props.orientation, () => props.label, () => props.policies, direction], connect)
-    watch(() => props.modelValue, (value) => { if (!controlled || value === undefined || connection.value === undefined) return; const result = connection.value.syncControlledValue(value); if (!result.ok) throw new TypeError(result.error.message); refresh() })
+    provide<Context>(key, {
+      state, disabledItems, currentAvailable, firstAvailable,
+      register: (element, id) => { connection.value?.setItemAttributes(element, id) },
+      setDisabled: (item, id) => { if (id === null) itemsDisabled.delete(item); else itemsDisabled.set(item, id) },
+    })
+    let mounted = false
+    onMounted(() => { mounted = true; connect() }); onBeforeUnmount(() => connection.value?.disconnect())
+    watch([items, disabledList, () => props.disabled, () => props.orientation, () => props.label, () => props.policies, direction], () => { if (mounted) connect() })
+    watch(() => props.modelValue, (value) => {
+      if (!controlled || value === undefined || connection.value === undefined) return
+      const result = connection.value.syncControlledValue(value); if (!result.ok) throw new TypeError(result.error.message)
+      refresh()
+    })
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
       as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { root.value = node instanceof HTMLElement ? node : undefined },
       ...getToolbarRootAttributes({ orientation: props.orientation, direction: direction.value, disabled: props.disabled, ...(props.label === undefined ? {} : { label: props.label }) }),
@@ -104,17 +121,26 @@ export const ToolbarItem = defineComponent({
   name: 'SectileToolbarItem', inheritAttrs: false,
   props: { value: { type: String, required: true }, disabled: { type: Boolean, default: false }, pressed: { type: Boolean, default: undefined }, as:{ type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'button' }, asChild: { type: Boolean, default: false } },
   slots: Object as SlotsType<{ default: (props: ToolbarItemSlotProps) => VNodeChild }>,
-  setup(props, { attrs, slots }) { const root = useRoot(); const state = computed<ToolbarItemSlotProps>(() => ({ value: props.value, highlighted: root.state.value.highlightedValue === props.value, disabled: root.state.value.disabled || props.disabled || root.disabledItems.value.has(props.value) })); return (): VNodeChild => h(Primitive, mergeProps(attrs, {
-    as: props.as, asChild: props.asChild, type: props.as === 'button' ? 'button' : undefined,
-    elementRef: (node: unknown) => { if (node instanceof HTMLElement) root.register(node, props.value, state.value.disabled) },
-    disabled: state.value.disabled && props.as === 'button' ? true : undefined,
-    ...getToolbarItemAttributes({
-      disabled: state.value.disabled, current: state.value.highlighted,
-      currentAvailable: root.currentAvailable.value, first: root.firstAvailable.value === props.value, pressed: props.pressed,
-    }),
-    'data-sectile-toolbar-id': props.value, 'data-scope': 'toolbar', 'data-part': 'item', 'data-highlighted': state.value.highlighted ? '' : undefined,
-    'data-pressed': props.pressed ? '' : undefined,
-  }), { default: () => slots['default']?.(state.value) }) },
+  setup(props, { attrs, slots }) {
+    const root = useRoot(), item = Symbol('ToolbarItem')
+    const state = computed<ToolbarItemSlotProps>(() => ({
+      value: props.value, highlighted: root.state.value.highlightedValue === props.value,
+      disabled: root.state.value.disabled || props.disabled || root.disabledItems.value.has(props.value),
+    }))
+    watch(() => props.disabled ? props.value : null, (id) => { root.setDisabled(item, id) }, { immediate: true, flush: 'sync' })
+    onScopeDispose(() => { root.setDisabled(item, null) })
+    return (): VNodeChild => h(Primitive, mergeProps(attrs, {
+      as: props.as, asChild: props.asChild, type: props.as === 'button' ? 'button' : undefined,
+      elementRef: (node: unknown) => { if (node instanceof HTMLElement) root.register(node, props.value) },
+      disabled: state.value.disabled && props.as === 'button' ? true : undefined,
+      ...getToolbarItemAttributes({
+        disabled: state.value.disabled, current: state.value.highlighted,
+        currentAvailable: root.currentAvailable.value, first: root.firstAvailable.value === props.value, pressed: props.pressed,
+      }),
+      'data-sectile-toolbar-id': props.value, 'data-scope': 'toolbar', 'data-part': 'item', 'data-highlighted': state.value.highlighted ? '' : undefined,
+      'data-pressed': props.pressed ? '' : undefined,
+    }), { default: () => slots['default']?.(state.value) })
+  },
 })
 
 export const ToolbarSeparator = defineComponent({

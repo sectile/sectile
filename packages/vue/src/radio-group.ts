@@ -1,20 +1,22 @@
 import {
-  computed, defineComponent, h, inject, mergeProps, nextTick, provide, shallowRef, watch,
+  computed, defineComponent, h, inject, mergeProps, provide, shallowRef,
   type ComputedRef, type PropType, type SlotsType, type VNodeChild,
 } from 'vue'
 import {
+  createRadioGroupController,
   getRadioGroupInputAttributes,
   getRadioGroupItemAttributes,
   getRadioGroupRootAttributes,
 } from '@sectile/dom/radio-group'
-import { createListboxControllerFromItems, type ListboxController } from '@sectile/dom/listbox'
+import type { RadioGroupEvent } from '@sectile/core/radio-group'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { visuallyHiddenInputStyle } from './input/native-input.js'
 import { usePartContract, type PartContract } from './internal/part-contract.js'
 import { provideFormControlOwner } from './form/control.js'
 import { hiddenInputSubmissionCapabilities, useCompositeFormControl, useFormSubmissionProps, useFormControlFlags } from './form/control.js'
 import { useHostDirection } from './host-provider.js'
-import { captureCollectionSlot, projectActiveItem, reconcileCollectionState } from './internal/collection.js'
+import { findRovingItem, useChoiceControl, useRovingChoice } from './internal/choice-control.js'
+import { captureCollectionSlot, projectActiveItem } from './internal/collection.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
 import {
   conditionalPresenceProps,
@@ -37,7 +39,8 @@ export interface RadioGroupRootProps {
   readonly asChild?: boolean
 }
 export interface RadioGroupRootSlotProps { readonly value: string; readonly highlightedValue: string | null; readonly disabled: boolean; readonly: boolean }
-export interface RadioGroupItemProps { readonly value: string; readonly disabled?: boolean; readonly as?: PrimitiveAs; readonly asChild?: boolean }
+/** An item is disabled through `disabledItems` of the root, which the arrow keys follow as well. */
+export interface RadioGroupItemProps { readonly value: string; readonly disabled?: never; readonly as?: PrimitiveAs; readonly asChild?: boolean }
 export interface RadioGroupItemSlotProps { readonly value: string; readonly checked: boolean; readonly highlighted: boolean; readonly disabled: boolean }
 export interface RadioGroupIndicatorProps extends ConditionalPresenceProps { readonly as?: PrimitiveAs; readonly asChild?: boolean }
 
@@ -47,12 +50,13 @@ interface RootContext {
   readonly disabled: ComputedRef<boolean>
   readonly disabledItems: ComputedRef<ReadonlySet<string>>
   readonly partContract: PartContract
-  focus(value: string): void
-  select(value: string, target: HTMLElement): void
+  enter(value: string): void
+  press(value: string, event: MouseEvent): void
 }
 interface ItemContext { readonly state: ComputedRef<RadioGroupItemSlotProps>; readonly partContract: PartContract }
 const rootKey = Symbol('SectileRadioGroupRoot')
 const itemKey = Symbol('SectileRadioGroupItem')
+const parts = Object.freeze({ item: 'data-radio-group-id', root: '[role="radiogroup"]' } as const)
 
 export const RadioGroupRoot = defineComponent({
   __sectileFormLabelMode: 'labelledby',
@@ -86,96 +90,53 @@ export const RadioGroupRoot = defineComponent({
     const participation = useCompositeFormControl({
       root: rootElement,
       // The group itself takes no focus; the item that Tab reaches stands for it.
-      focusTarget: () => (rootElement.value && findItem(rootElement.value, highlighted.value)) ?? rootElement.value,
+      focusTarget: () => (rootElement.value && findRovingItem(rootElement.value, parts, highlighted.value)) ?? rootElement.value,
       submissions: () => props.items.map((_, index) => ({
         element: () => inputElements[index] ?? null,
         capabilities: hiddenInputSubmissionCapabilities,
       })),
       reset: () => {
-        if (controlled) return
-        const reconciled = reconcileCollectionState(props.items, initialValue === '' ? [] : [initialValue],
-          initialValue || null, props.disabledItems, 'single')
-        controller.value = makeController(reconciled.selected[0] ?? '', reconciled.current)
-        snapshot.value = controller.value.getSnapshot()
+        control.reset()
+        // The browser put back the radios as they were first rendered.
+        props.items.forEach((id, index) => { const input = inputElements[index]; if (input) input.checked = value.value === id })
       },
     })
     provideFormControlOwner()
-    const controlled = useControlledStateInvariant('RadioGroupRoot', 'modelValue', () => props.modelValue)
-    const initialValue = controlled ? props.modelValue as string : props.defaultValue
-    const makeController = (value: string, highlightedValue = value || null): ListboxController<string> => {
-      const selected = value === '' ? [] : [value]
-      const result = createListboxControllerFromItems({
-        items: props.items,
-        selectionMode: 'single',
-        // A radio group has no Escape action; leave Escape to an enclosing popup.
-        clearOnEscape: false,
-        disabledItems: props.disabledItems,
-        disabled: flags.value.disabled,
-        readOnly: flags.value.readonly,
-        orientation: props.orientation,
-        direction: direction.value,
-        policies: { selectionFollowsFocus: true },
-        ...(controlled ? { value: selected } : { defaultValue: selected }),
-        highlightedValue: highlightedValue ?? props.items.find((id) => !props.disabledItems.includes(id)) ?? null,
-        onValueChange: ({ value: next }) => emit('update:modelValue', next[0] ?? ''),
-        onHighlightedValueChange: ({ value: next }) => syncHighlight(next),
-      })
-      if (!result.ok) throw new TypeError(result.error.message)
-      return result.value
-    }
-    const controller = shallowRef(makeController(controlled ? props.modelValue as string : props.defaultValue))
-    const snapshot = shallowRef(controller.value.getSnapshot())
-    const syncHighlight = (current: string | null): void => {
-      const previous = controller.value.getSnapshot()
-      if (previous.state.cursor.current === current) return
-      const result = controller.value.syncControlledValues({
-        ...(controlled ? { value: previous.state.selection.selected } : {}),
-        highlightedValue: current,
-      })
-      if (!result.ok) throw new TypeError(result.error.message)
-      snapshot.value = result.value
-      emit('highlight', current)
-    }
-    const rebuild = (): void => {
-      const requested = controlled ? props.modelValue as string : snapshot.value.state.selection.selected[0] ?? ''
-      const reconciled = reconcileCollectionState(
-        props.items,
-        requested === '' ? [] : [requested],
-        snapshot.value.state.cursor.current,
-        props.disabledItems,
-        'single',
-      )
-      const current = reconciled.selected[0] ?? ''
-      controller.value = makeController(current, reconciled.current)
-      snapshot.value = controller.value.getSnapshot()
-      if (controlled && current !== requested) emit('update:modelValue', current)
-    }
-    watch(() => props.modelValue, (next) => {
-      if (!controlled || next === undefined) return
-      const result = controller.value.syncControlledValues({
-        value: next === '' ? [] : [next], highlightedValue: controller.value.getSnapshot().state.cursor.current,
-      })
-      if (!result.ok) throw new TypeError(result.error.message)
-      snapshot.value = result.value
+    useControlledStateInvariant('RadioGroupRoot', 'modelValue', () => props.modelValue)
+    const control = useChoiceControl({
+      root: rootElement,
+      items: () => props.items,
+      disabledItems: () => props.disabledItems,
+      multiple: () => false,
+      owned: () => props.modelValue === undefined ? undefined : listOf(props.modelValue),
+      initial: listOf(props.defaultValue),
+      configuration: [() => flags.value.disabled, () => flags.value.readonly, () => props.orientation, direction],
+      create: ({ controlled, items, disabledItems, selected, current }) => createRadioGroupController<string>({
+        items, disabledItems,
+        disabled: flags.value.disabled, readOnly: flags.value.readonly,
+        orientation: props.orientation, direction: direction.value,
+        ...(controlled ? { value: selected[0] ?? null } : { defaultValue: selected[0] ?? null }),
+        defaultHighlightedValue: current,
+        onValueChange: (next) => { emit('update:modelValue', next ?? '') },
+        onHighlightedValueChange: (next) => { emit('highlight', next) },
+      }),
+      sync: (controller, selected, focused) => controller.syncControlledValues({ value: selected[0] ?? null, focused }),
+      propose: (selected) => { emit('update:modelValue', selected[0] ?? '') },
     })
-    watch([() => props.items, () => props.disabledItems, () => flags.value.disabled, () => flags.value.readonly, () => props.orientation, direction], rebuild)
-    const value = computed(() => snapshot.value.state.selection.selected[0] ?? '')
-    const highlighted = computed(() => snapshot.value.state.cursor.current)
-    const disabled = computed(() => flags.value.disabled)
-    const disabledItems = computed<ReadonlySet<string>>(() => new Set(props.disabledItems))
-    const apply = (result: ReturnType<ListboxController<string>['handleEvent']>, root?: HTMLElement): boolean => {
-      if (!result.ok) return false
-      snapshot.value = controller.value.getSnapshot()
-      if (root !== undefined) void nextTick(() => findItem(root, snapshot.value.state.cursor.current)?.focus())
-      return true
-    }
+    const roving = useRovingChoice<RadioGroupEvent<string>>({
+      control, parts,
+      press: (id) => ({ type: 'check', id }),
+      enter: (id) => ({ type: 'focus', id }),
+      leave: 'leave',
+    })
+    const value = computed(() => control.snapshot.value.state.selection.selected[0] ?? '')
+    const highlighted = computed(() => control.snapshot.value.state.cursor.current)
     const part = usePartContract('radio-group', 'root')
     provide<RootContext>(rootKey, {
       isSelected: projectActiveItem(() => value.value),
       isHighlighted: projectActiveItem(() => highlighted.value),
-      disabled, disabledItems, partContract: part,
-      focus: syncHighlight,
-      select: (id, target) => apply(controller.value.handleEvent({ type: 'activate', id }), target.closest('[role="radiogroup"]') as HTMLElement | undefined),
+      disabled: computed(() => flags.value.disabled), disabledItems: control.disabledItems, partContract: part,
+      enter: roving.enter, press: roving.press,
     })
     const rootAttributes = computed(() => getRadioGroupRootAttributes({ orientation: props.orientation, direction: direction.value, disabled: flags.value.disabled, readOnly: flags.value.readonly }))
     const slotProps = captureCollectionSlot<RadioGroupRootSlotProps>(() => ({ value: value.value, highlightedValue: highlighted.value, disabled: flags.value.disabled, readonly: flags.value.readonly }))
@@ -185,32 +146,26 @@ export const RadioGroupRoot = defineComponent({
         as: props.as, asChild: props.asChild,
         elementRef: (element: unknown) => { rootElement.value = element as HTMLElement | null },
         'data-scope': part.scope,
-        onKeydown: (event: KeyboardEvent) => {
-          if (event.defaultPrevented) return
-          const root = event.currentTarget as HTMLElement
-          if (event.target !== root) {
-            const item = (event.target as Element | null)?.closest?.('[data-radio-group-id]')
-            if (item?.closest('[role="radiogroup"]') !== root) return
-          }
-          if (!apply(controller.value.handleKeyboardInput(event), root)) return
-          event.preventDefault()
-        },
+        ...roving.listeners,
       }, participation.controlProps.value), { default: () => slots['default']?.(slotProps.live) })
       if (!participation.participating && props.name === undefined && props.form === undefined && !props.required) return root
-      return [root, ...props.items.map((id, index) => h('input', mergeProps(getRadioGroupInputAttributes({
-        ...(props.name === undefined ? {} : { name: props.name }),
-        ...(props.form === undefined ? {} : { form: props.form }),
-        value: id,
-        checked: value.value === id,
-        required: props.required,
-        disabled: submissionProps.value['disabled'] === true || props.disabledItems.includes(id),
-      }) as Record<string, unknown>, submissionProps.value, {
-        disabled: submissionProps.value['disabled'] === true || props.disabledItems.includes(id),
-        ref: (element: unknown) => {
-          inputElements[index] = element instanceof HTMLInputElement ? element : null
-        },
-        style: visuallyHiddenInputStyle,
-      })))]
+      return [root, ...props.items.map((id, index) => {
+        const checked = value.value === id
+        return h('input', mergeProps(getRadioGroupInputAttributes({
+          ...(props.name === undefined ? {} : { name: props.name }),
+          ...(props.form === undefined ? {} : { form: props.form }),
+          value: id,
+          checked,
+          required: props.required,
+        }) as Record<string, unknown>, submissionProps.value, {
+          // A disabled item cannot be chosen, but the form still sends one that is chosen.
+          disabled: submissionProps.value['disabled'] === true || (!checked && control.disabledItems.value.has(id)),
+          ref: (element: unknown) => {
+            inputElements[index] = element instanceof HTMLInputElement ? element : null
+          },
+          style: visuallyHiddenInputStyle,
+        }))
+      })]
     }
   },
 })
@@ -223,7 +178,7 @@ export const RadioGroupItem = defineComponent({
   inheritAttrs: false,
   props: {
     value: { type: String, required: true },
-    disabled: { type: Boolean, default: false },
+    disabled: { type: null as unknown as PropType<never> },
     as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'button' },
     asChild: { type: Boolean, default: false },
   },
@@ -235,17 +190,15 @@ export const RadioGroupItem = defineComponent({
       value: props.value,
       checked: root.isSelected(props.value),
       highlighted: root.isHighlighted(props.value),
-      disabled: root.disabled.value || props.disabled || root.disabledItems.value.has(props.value),
+      disabled: root.disabled.value || root.disabledItems.value.has(props.value),
     }))
     provide<ItemContext>(itemKey, { state, partContract: root.partContract })
     const attributes = computed(() => getRadioGroupItemAttributes({ id: props.value, checked: state.value.checked, highlighted: state.value.highlighted, disabled: state.value.disabled }))
     return (): VNodeChild => h(Primitive, mergeProps(attrs, attributes.value as Record<string, unknown>, {
       as: props.as, asChild: props.asChild,
       'data-scope': part.scope,
-      onFocus: () => { if (!state.value.disabled) root.focus(props.value) },
-      onClick: (event: MouseEvent) => {
-        if (!event.defaultPrevented && !state.value.disabled) root.select(props.value, event.currentTarget as HTMLElement)
-      },
+      onFocus: () => { root.enter(props.value) },
+      onClick: (event: MouseEvent) => { root.press(props.value, event) },
     }), { default: () => slots['default']?.(state.value) })
   },
 })
@@ -283,11 +236,7 @@ function useRoot(part: string): RootContext {
   if (root === undefined) throw new TypeError(`${part} must be used inside RadioGroupRoot.`)
   return root
 }
-function findItem(root: HTMLElement, id: string | null): HTMLElement | null {
-  if (id === null) return null
-  const token = getRadioGroupItemAttributes({ id, checked: false, highlighted: false })['data-radio-group-id']
-  for (const item of root.querySelectorAll<HTMLElement>('[data-radio-group-id]')) {
-    if (item.dataset['radioGroupId'] === token && item.closest('[role="radiogroup"]') === root) return item
-  }
-  return null
+/** The empty text of the prop stands for no choice. */
+function listOf(value: string): readonly string[] {
+  return value === '' ? [] : [value]
 }

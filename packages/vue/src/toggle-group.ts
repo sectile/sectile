@@ -1,12 +1,13 @@
 import {
-  computed, defineComponent, h, inject, mergeProps, nextTick, provide, shallowRef, watch,
+  computed, defineComponent, h, inject, mergeProps, provide, shallowRef,
   type ComputedRef, type PropType, type SlotsType, type VNodeChild,
 } from 'vue'
-import { getToggleGroupItemAttributes, getToggleGroupRootAttributes } from '@sectile/dom/toggle-group'
-import { createListboxControllerFromItems, type ListboxController } from '@sectile/dom/listbox'
+import { createToggleGroupController, getToggleGroupItemAttributes, getToggleGroupRootAttributes } from '@sectile/dom/toggle-group'
+import type { ToggleGroupEvent } from '@sectile/core/toggle-group'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { useHostDirection } from './host-provider.js'
-import { captureCollectionSlot, projectActiveItem, projectItemMembership, reconcileCollectionState, sameIDs } from './internal/collection.js'
+import { useChoiceControl, useRovingChoice } from './internal/choice-control.js'
+import { captureCollectionSlot, projectActiveItem, projectItemMembership } from './internal/collection.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
 
 export interface ToggleGroupRootProps {
@@ -24,7 +25,8 @@ export interface ToggleGroupRootProps {
   readonly asChild?: boolean
 }
 export interface ToggleGroupRootSlotProps { readonly value: readonly string[]; readonly highlightedValue: string | null; readonly disabled: boolean; readonly: boolean }
-export interface ToggleGroupItemProps { readonly value: string; readonly disabled?: boolean; readonly as?: PrimitiveAs; readonly asChild?: boolean }
+/** An item is disabled through `disabledItems` of the root, which the arrow keys follow as well. */
+export interface ToggleGroupItemProps { readonly value: string; readonly disabled?: never; readonly as?: PrimitiveAs; readonly asChild?: boolean }
 export interface ToggleGroupItemSlotProps { readonly value: string; readonly pressed: boolean; readonly highlighted: boolean; readonly disabled: boolean; readonly: boolean }
 
 interface RootContext {
@@ -33,10 +35,11 @@ interface RootContext {
   readonly disabled: ComputedRef<boolean>
   readonly readonly: ComputedRef<boolean>
   readonly disabledItems: ComputedRef<ReadonlySet<string>>
-  focus(value: string): void
-  press(value: string, target: HTMLElement): void
+  enter(value: string): void
+  press(value: string, event: MouseEvent): void
 }
 const rootKey = Symbol('SectileToggleGroupRoot')
+const parts = Object.freeze({ item: 'data-toggle-group-id', root: '[data-scope="toggle-group"][data-part="root"]' } as const)
 
 export const ToggleGroupRoot = defineComponent({
   name: 'SectileToggleGroupRoot', inheritAttrs: false,
@@ -58,67 +61,51 @@ export const ToggleGroupRoot = defineComponent({
     const disabled = computed(() => props.disabled)
     const readonly = computed(() => props.readonly)
     const direction = useHostDirection()
-    const controlled = useControlledStateInvariant('ToggleGroupRoot', 'modelValue', () => props.modelValue)
-    const makeController = (value: readonly string[], highlightedValue = value[0] ?? null): ListboxController<string> => {
-      const result = createListboxControllerFromItems({
-        items: props.items,
-        selectionMode: props.multiple ? 'multiple' : 'single',
-        disabledItems: props.disabledItems, disabled: disabled.value, readOnly: readonly.value,
-        orientation: props.orientation, direction: direction.value, activationMode: 'toggle', clearOnEscape: false,
-        policies: { deselectable: props.deselectable, boundary: 'wrap' },
-        ...(controlled ? { value } : { defaultValue: value }),
-        defaultHighlightedValue: highlightedValue ?? props.items.find((id) => !props.disabledItems.includes(id)) ?? null,
-        onValueChange: ({ value: next }) => emit('update:modelValue', next),
-        onHighlightedValueChange: ({ value: next }) => emit('highlight', next),
-      })
-      if (!result.ok) throw new TypeError(result.error.message)
-      return result.value
-    }
-    const controller = shallowRef(makeController(props.modelValue ?? props.defaultValue))
-    const snapshot = shallowRef(controller.value.getSnapshot())
-    const rebuild = (): void => {
-      const requested = controlled ? props.modelValue as readonly string[] : snapshot.value.state.selection.selected
-      const reconciled = reconcileCollectionState(
-        props.items,
-        requested,
-        snapshot.value.state.cursor.current,
-        props.disabledItems,
-        props.multiple ? 'multiple' : 'single',
-      )
-      controller.value = makeController(reconciled.selected, reconciled.current)
-      snapshot.value = controller.value.getSnapshot()
-      if (controlled && !sameIDs(requested, reconciled.selected)) emit('update:modelValue', reconciled.selected)
-    }
-    watch(() => props.modelValue, (next) => {
-      if (!controlled || next === undefined) return
-      const result = controller.value.syncControlledValues({ value: next })
-      if (!result.ok) throw new TypeError(result.error.message)
-      snapshot.value = result.value
+    const rootElement = shallowRef<HTMLElement | null>(null)
+    useControlledStateInvariant('ToggleGroupRoot', 'modelValue', () => props.modelValue)
+    const control = useChoiceControl({
+      root: rootElement,
+      items: () => props.items,
+      disabledItems: () => props.disabledItems,
+      multiple: () => props.multiple,
+      owned: () => props.modelValue,
+      initial: props.defaultValue,
+      configuration: [disabled, readonly, () => props.orientation, () => props.deselectable, direction],
+      create: ({ controlled, items, disabledItems, selected, current, report }) => createToggleGroupController<string>({
+        items, disabledItems,
+        multiple: props.multiple, deselectable: props.deselectable,
+        disabled: disabled.value, readOnly: readonly.value,
+        orientation: props.orientation, direction: direction.value,
+        ...(controlled ? { value: selected } : { defaultValue: selected }),
+        defaultHighlightedValue: current,
+        onValueChange: ({ value: next }) => { emit('update:modelValue', report(next)) },
+        onHighlightedValueChange: ({ value: next }) => { emit('highlight', next) },
+      }),
+      sync: (controller, selected, focused) => controller.syncControlledValues({ value: selected, focused }),
+      propose: (selected) => { emit('update:modelValue', selected) },
     })
-    watch([() => props.items, () => props.disabledItems, disabled, readonly, () => props.orientation, () => props.multiple, () => props.deselectable, direction], rebuild)
-    const value = computed(() => snapshot.value.state.selection.selected)
-    const highlighted = computed(() => snapshot.value.state.cursor.current)
-    const disabledItems = computed<ReadonlySet<string>>(() => new Set(props.disabledItems))
-    const apply = (result: ReturnType<ListboxController<string>['handleEvent']>, root?: HTMLElement): boolean => {
-      if (!result.ok) return false
-      snapshot.value = result.snapshot
-      if (root !== undefined) void nextTick(() => focusItem(root, result.snapshot.state.cursor.current))
-      return true
-    }
+    const roving = useRovingChoice<ToggleGroupEvent<string>>({
+      control, parts,
+      press: (id) => ({ type: 'press', id }),
+      enter: (id) => ({ type: 'focus', id }),
+    })
+    const value = computed(() => control.snapshot.value.state.selection.selected)
+    const highlighted = computed(() => control.snapshot.value.state.cursor.current)
     provide<RootContext>(rootKey, {
       isPressed: projectItemMembership(() => value.value),
       isHighlighted: projectActiveItem(() => highlighted.value),
-      disabled, readonly, disabledItems,
-      focus: (id) => { if (snapshot.value.state.cursor.current !== id) apply(controller.value.handleEvent({ type: 'focus', id })) },
-      press: (id, target) => apply(controller.value.handleEvent({ type: 'toggle', id }), target.closest('[data-scope="toggle-group"][data-part="root"]') as HTMLElement | undefined),
+      disabled, readonly, disabledItems: control.disabledItems,
+      enter: roving.enter, press: roving.press,
     })
     const slotProps = captureCollectionSlot<ToggleGroupRootSlotProps>(() => ({ value: value.value, highlightedValue: highlighted.value, disabled: disabled.value, readonly: readonly.value }))
-    return (): VNodeChild => {
-      return h(Primitive, mergeProps(attrs, getToggleGroupRootAttributes({ orientation: props.orientation, direction: direction.value, ...(props.label === undefined ? {} : { label: props.label }), disabled: disabled.value, readOnly: readonly.value }) as Record<string, unknown>, {
+    return (): VNodeChild => h(Primitive, mergeProps(attrs, getToggleGroupRootAttributes({
+      orientation: props.orientation, direction: direction.value, ...(props.label === undefined ? {} : { label: props.label }),
+      disabled: disabled.value, readOnly: readonly.value,
+    }) as Record<string, unknown>, {
       as: props.as, asChild: props.asChild,
-      onKeydown: (event: KeyboardEvent) => { if (apply(controller.value.handleKeyboardInput(event), event.currentTarget as HTMLElement)) event.preventDefault() },
-      }), { default: () => slots['default']?.(slotProps.live) })
-    }
+      elementRef: (element: unknown) => { rootElement.value = element as HTMLElement | null },
+      ...roving.listeners,
+    }), { default: () => slots['default']?.(slotProps.live) })
   },
 })
 
@@ -128,7 +115,7 @@ export type ToggleGroupHighlightHandler = (value: string | null) => void
 export const ToggleGroupItem = defineComponent({
   name: 'SectileToggleGroupItem', inheritAttrs: false,
   props: {
-    value: { type: String, required: true }, disabled: { type: Boolean, default: false },
+    value: { type: String, required: true }, disabled: { type: null as unknown as PropType<never> },
     as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'button' }, asChild: { type: Boolean, default: false },
   },
   slots: Object as SlotsType<{ default: (props: ToggleGroupItemSlotProps) => VNodeChild }>,
@@ -136,12 +123,12 @@ export const ToggleGroupItem = defineComponent({
     const root = useRoot()
     const state = computed<ToggleGroupItemSlotProps>(() => ({
       value: props.value, pressed: root.isPressed(props.value), highlighted: root.isHighlighted(props.value),
-      disabled: root.disabled.value || props.disabled || root.disabledItems.value.has(props.value), readonly: root.readonly.value,
+      disabled: root.disabled.value || root.disabledItems.value.has(props.value), readonly: root.readonly.value,
     }))
     return (): VNodeChild => h(Primitive, mergeProps(attrs, getToggleGroupItemAttributes({ id: props.value, pressed: state.value.pressed, highlighted: state.value.highlighted, disabled: state.value.disabled }) as Record<string, unknown>, {
       as: props.as, asChild: props.asChild,
-      onFocus: () => { if (!state.value.disabled) root.focus(props.value) },
-      onClick: (event: MouseEvent) => { if (!event.defaultPrevented && !state.value.disabled && !state.value.readonly) root.press(props.value, event.currentTarget as HTMLElement) },
+      onFocus: () => { root.enter(props.value) },
+      onClick: (event: MouseEvent) => { root.press(props.value, event) },
     }), { default: () => slots['default']?.(state.value) })
   },
 })
@@ -150,9 +137,4 @@ function useRoot(): RootContext {
   const root = inject<RootContext>(rootKey)
   if (root === undefined) throw new TypeError('ToggleGroupItem must be used inside ToggleGroupRoot.')
   return root
-}
-function focusItem(root: HTMLElement, id: string | null): void {
-  if (id === null) return
-  const token = getToggleGroupItemAttributes({ id, pressed: false, highlighted: false })['data-toggle-group-id']
-  for (const item of root.querySelectorAll<HTMLElement>('[data-toggle-group-id]')) if (item.dataset['toggleGroupId'] === token) item.focus()
 }

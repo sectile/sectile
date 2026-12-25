@@ -93,8 +93,8 @@ for (const [name, label, act, inputMethod] of openings) for (const controlled of
       await escape()
     }
     mounted.dispose()
-    // A click opens on the current option, and there is none yet.
-    assert.equal(expected[0] === 'trigger', act.name === 'press')
+    // An opening always enters the list, also when nothing is chosen yet.
+    assert.notEqual(expected[0], 'trigger')
 
     const open = ref(false), refuse = ref(true), requests = []
     const view = await mount(() => families[name].render({
@@ -194,6 +194,9 @@ for (const [name, family] of Object.entries(families)) {
     const view = await mount(() => family.render({ position: false, defaultValue: 'alpha' }, values.value))
     try {
       key('ArrowDown')(view)
+      await settle()
+      assert.equal(focused(), 'alpha', 'the list opens on its value')
+      view.probe('alpha').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
       await settle()
       assert.equal(focused(), 'beta')
       values.value = [...ids, 'delta']

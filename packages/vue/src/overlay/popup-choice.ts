@@ -50,8 +50,11 @@ export interface ChoicePopupFamily<Connection extends ChoiceConnection> {
   readonly disabled: () => boolean
   /** What a trigger event asks for while the content is not mounted. */
   readonly readIntent: (event: Event) => SelectOpenIntent | null
-  /** Undefined while a part the family needs is not mounted. */
-  connect(options: ChoicePopupConnectionOptions): Connection | undefined
+  /**
+   * Undefined while a part the family needs is not mounted. `opening` says that the connection comes with a list that
+   * opens: it starts without a highlight and is entered. Any other connection takes over the highlight there is.
+   */
+  connect(options: ChoicePopupConnectionOptions, opening: boolean): Connection | undefined
   syncOpen(connection: Connection, open: boolean): Result<unknown>
   /** Takes over what the connection now holds. */
   publish(connection: Connection): void
@@ -72,22 +75,26 @@ export function useChoicePopup<Connection extends ChoiceConnection>(
   let pendingKey: string | undefined
   // The connection that was replaced had still to focus the option it highlighted.
   let pendingFocus = false
+  // The connection that was replaced showed the list, and it has stayed open since.
+  let shown = false
   const create = (options: PopupFactoryOptions): PopupConnection | undefined => {
     const { root: popup, trigger, onAnchorPositioned: _, ...shared } = options
     if (!(trigger instanceof HTMLButtonElement)) return undefined
+    const opening = open.value && !shown
     const connection = family.connect({
       ...shared, popup, trigger,
       // A connection also reports its own release, which says nothing about the root.
       onUpdate: () => { if (owner !== undefined) { family.publish(owner); options.onUpdate() } },
-    })
+    }, opening)
     if (connection === undefined) return undefined
     const release = (): void => {
       owner = undefined
       pendingFocus = connection.takeFocusRequest()
+      shown = open.value && connection.getSnapshot().state.open
       connection.disconnect()
     }
     owner = connection
-    const key = pendingKey, focus = pendingFocus
+    const key = pendingKey, focus = pendingFocus || opening
     pendingKey = undefined
     pendingFocus = false
     try {

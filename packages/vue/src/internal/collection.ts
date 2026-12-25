@@ -1,8 +1,10 @@
 import {
   tryReconcileCollectionIdentities,
   type CollectionSelectionMode,
+  type ReconcileCollectionIdentitiesOptions,
   type ReconciledCollectionIdentities,
 } from '@sectile/core/adapter-runtime'
+import type { Result } from '@sectile/core'
 import { sameStableIDOrder } from '@sectile/core/identity'
 import { tryCreateTree } from '@sectile/core/tree'
 import { shallowReactive, watch } from 'vue'
@@ -12,9 +14,7 @@ export type { CollectionSelectionMode } from '@sectile/core/adapter-runtime'
 export type ReconciledCollectionState = ReconciledCollectionIdentities<string>
 export type ItemProjection = Map<string, true>
 
-export interface ReconcileCollectionOptions {
-  readonly preserveNullCurrent?: boolean
-}
+export type ReconcileCollectionOptions = ReconcileCollectionIdentitiesOptions<string>
 
 /**
  * Reconciles a collection in O(n + s + d) time and O(n + s + d) auxiliary
@@ -28,20 +28,29 @@ export function reconcileCollectionState(
   mode: CollectionSelectionMode,
   options: ReconcileCollectionOptions = {},
 ): ReconciledCollectionState {
-  const result = tryReconcileCollectionIdentities(
+  return expect(tryReconcileCollectionIdentities(
     items,
     selected,
     current,
     disabledItems,
     mode,
     options,
-  )
-  if (!result.ok) throw new TypeError(result.error.message)
-  return result.value
+  ))
 }
 
 export function sameIDs(left: readonly string[], right: readonly string[]): boolean {
   return sameStableIDOrder(left, right)
+}
+
+/** The previous list while the next one holds the same. The copy also notices a list that is changed in place. */
+export function keepIDs(previous: readonly string[] | undefined, next: readonly string[]): readonly string[] {
+  return previous !== undefined && sameIDs(previous, next) ? previous : Object.freeze([...next])
+}
+
+/** The value of a result that only a mistake of the application can refuse. */
+export function expect<Value>(result: Result<Value>): Value {
+  if (!result.ok) throw new TypeError(result.error.message)
+  return result.value
 }
 
 export function invalidateItemProjection(

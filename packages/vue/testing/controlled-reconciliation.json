@@ -4,11 +4,13 @@
     "selection": "prune-to-domain-order",
     "current": "retain-eligible-else-selected-else-first-eligible",
     "disabledSelection": "preserve",
+    "awaitedSelection": "keep-with-owner",
     "controlledNotification": "emit-update-proposal",
     "ownership": "owner-must-apply"
   },
   "evidence": [
     "tests/collection-reconciliation.test.mjs",
+    "tests/choice-controls.dom.test.mjs",
     "tests/dynamic-collections.dom.test.mjs",
     "tests/listbox.test.mjs",
     "tests/tree-view.dom.test.mjs",
@@ -25,6 +27,7 @@
   "components": [
     { "id": "accordion", "source": "src/accordion.ts", "models": ["modelValue"] },
     { "id": "carousel", "source": "src/carousel.ts", "models": ["modelValue"] },
+    { "id": "checkbox-group", "source": "src/checkbox-group.ts", "models": ["modelValue"] },
     { "id": "checkbox-tree", "source": "src/checkbox-tree.ts", "models": ["modelValue", "expandedValues", "highlightedValue"] },
     { "id": "combobox", "source": "src/combobox.ts", "models": ["modelValue"] },
     { "id": "grid", "source": "src/grid.ts", "models": ["modelValue", "highlightedValue"], "dependentResets": ["editMode"] },

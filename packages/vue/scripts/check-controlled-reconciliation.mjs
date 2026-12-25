@@ -7,6 +7,7 @@ assert.deepEqual(contract.policy, {
   selection: 'prune-to-domain-order',
   current: 'retain-eligible-else-selected-else-first-eligible',
   disabledSelection: 'preserve',
+  awaitedSelection: 'keep-with-owner',
   controlledNotification: 'emit-update-proposal',
   ownership: 'owner-must-apply',
 })
@@ -19,9 +20,11 @@ const sourceFiles = (await readdir('src', { withFileTypes: true }))
   .filter((entry) => entry.isFile() && entry.name.endsWith('.ts'))
   .map((entry) => `src/${entry.name}`)
 const actual = []
+// The choice controls reconcile through the owner that they share.
+const reconcilers = ['reconcileCollectionState', 'useChoiceControl']
 for (const sourcePath of sourceFiles) {
   const source = await readFile(sourcePath, 'utf8')
-  if (source.includes('reconcileCollectionState') && source.includes('useControlledStateInvariant')) {
+  if (reconcilers.some((name) => source.includes(name)) && source.includes('useControlledStateInvariant')) {
     actual.push(sourcePath)
   }
 }

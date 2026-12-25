@@ -1,6 +1,7 @@
 import { inject, type ComputedRef } from 'vue'
 import type { Sequence } from '@sectile/core/sequence'
 import { stableIDElementToken } from '@sectile/dom/identity'
+import type { RovingChoice } from './choice-control.js'
 import type { PartContract } from './part-contract.js'
 import type { HostDirection } from '../host-provider.js'
 
@@ -49,15 +50,14 @@ export interface TabsRootContext {
   readonly disabled: ComputedRef<boolean>
   readonly readonly: ComputedRef<boolean>
   readonly disabledItems: ComputedRef<ReadonlySet<string>>
-  readonly items: ComputedRef<readonly string[]>
   readonly orientation: ComputedRef<'horizontal' | 'vertical'>
   readonly direction: ComputedRef<HostDirection>
   readonly partContract: PartContract
-  select(value: string, target: HTMLElement): void
-  focus(value: string): void
-  keydown(event: KeyboardEvent): void
+  /** What the element around the triggers listens to. */
+  readonly listeners: RovingChoice['listeners']
+  press(value: string, event: MouseEvent): void
+  enter(value: string): void
   ids(value: string): TabsIDs
-  activateTarget(value: string): boolean
 }
 
 export const tabsRootContextKey = Symbol('SectileTabsRoot')

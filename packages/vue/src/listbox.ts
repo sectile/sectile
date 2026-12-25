@@ -20,20 +20,15 @@ import {
   createListboxControllerFromItems,
   getListboxItemAttributes,
   getListboxRootAttributes,
-  type ListboxController,
-  type ListboxEffect,
 } from '@sectile/dom/listbox'
+import type { ListboxEvent } from '@sectile/core/listbox'
 import { stableIDElementToken } from '@sectile/dom/identity'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { visuallyHiddenInputStyle } from './input/native-input.js'
 import { hiddenSelectSubmissionCapabilities, useCompositeFormControl, useFormSubmissionProps, useFormControlFlags } from './form/control.js'
-import { useHostDirection, useHostID, type HostDirection } from './host-provider.js'
-import {
-  invalidateItemProjection,
-  reconcileCollectionState,
-  sameIDs,
-  type ItemProjection,
-} from './internal/collection.js'
+import { useHostDirection, useHostID } from './host-provider.js'
+import { useChoiceControl, useRovingChoice, type ChoiceSnapshot } from './internal/choice-control.js'
+import { invalidateItemProjection, sameIDs, type ItemProjection } from './internal/collection.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
 import {
   conditionalPresenceProps,
@@ -77,7 +72,7 @@ export interface ListboxRootSlotProps {
 
 export interface ListboxItemProps {
   readonly value: string
-  readonly disabled?: boolean
+  readonly disabled?: never
   readonly as?: PrimitiveAs
   readonly asChild?: boolean
 }
@@ -106,29 +101,11 @@ interface ListboxRootContext {
   isSelected(id: string): boolean
   isHighlighted(id: string): boolean
   isItemDisabled(id: string): boolean
-  select(id: string, target: HTMLElement): void
+  press(id: string, event: MouseEvent): void
 }
 
 interface ListboxItemContext {
   readonly slotProps: ListboxItemSlotProps
-}
-
-interface ListboxEmit {
-  (event: 'update:modelValue', value: ListboxValue): void;
-  (event: 'highlight', value: string | null): void;
-  (event: 'activate', value: string): void
-}
-
-interface ListboxControllerProps {
-  readonly items: readonly string[]
-  readonly selectionMode: ListboxSelectionMode
-  readonly disabledItems: readonly string[]
-  readonly disabled: boolean
-  readonly readonly: boolean
-  readonly orientation: 'horizontal' | 'vertical'
-  readonly direction: HostDirection
-  readonly textValue: ((id: string) => string) | undefined
-  readonly clearOnEscape: boolean
 }
 
 const listboxRootContextKey = Symbol('SectileListboxRoot')
@@ -173,32 +150,54 @@ export const ListboxRoot = defineComponent({
     const itemID = (id: string): string => `sectile-listbox-${instanceID}-option-${stableIDElementToken(id)}`
     const rootElement = shallowRef<HTMLElement | null>(null)
     const submissionElement = shallowRef<HTMLSelectElement | null>(null)
-    let controllerProps = snapshotListboxControllerProps({
-      ...props,
-      ...flags.value,
-      direction: direction.value,
-    })
-    const controlled = useControlledStateInvariant('ListboxRoot', 'modelValue', () => props.modelValue)
-    const initialValue = Object.freeze([...toIDs(controlled ? props.modelValue : props.defaultValue, props.selectionMode)])
+    useControlledStateInvariant('ListboxRoot', 'modelValue', () => props.modelValue)
     let disposed = false
     onBeforeUnmount(() => { disposed = true })
-    const controller = shallowRef(createController(
-      controlled,
-      initialValue,
-      initialValue[0] ?? firstEnabledItem(controllerProps) ?? null,
-      controllerProps,
-      emit,
-    ))
-    const snapshot = shallowRef(controller.value.getSnapshot())
-    const selectedIDs = shallowRef<readonly string[]>(snapshot.value.state.selection.selected)
+    const control = useChoiceControl({
+      root: rootElement,
+      items: () => props.items,
+      disabledItems: () => props.disabledItems,
+      multiple: () => props.selectionMode === 'multiple',
+      owned: () => props.modelValue === undefined ? undefined : toIDs(props.modelValue, props.selectionMode),
+      initial: toIDs(props.defaultValue, props.selectionMode),
+      configuration: [() => flags.value.disabled, () => flags.value.readonly, () => props.orientation, () => props.clearOnEscape, direction],
+      create: ({ controlled, items, disabledItems, selected, current, report }) => createListboxControllerFromItems({
+        items, disabledItems,
+        selectionMode: props.selectionMode,
+        disabled: flags.value.disabled, readOnly: flags.value.readonly,
+        orientation: props.orientation, direction: direction.value,
+        // Read for each search, so a function that is made anew in each render does not end one.
+        typeahead: { textValue: (id) => props.textValue?.(id) ?? id },
+        clearOnEscape: props.clearOnEscape,
+        ...(controlled ? { value: selected } : { defaultValue: selected }),
+        defaultHighlightedValue: current,
+        onValueChange: ({ value }) => { emit('update:modelValue', fromIDs(report(value), props.selectionMode)) },
+        onHighlightedValueChange: ({ value }) => { emit('highlight', value) },
+      }),
+      sync: (controller, selected, focused) => controller.syncControlledValues({ value: selected, focused }),
+      propose: (selected) => { emit('update:modelValue', fromIDs(selected, props.selectionMode)) },
+    })
+    const roving = useRovingChoice<ListboxEvent<string>>({
+      control,
+      parts: { item: 'data-listbox-id', root: '[role="listbox"]' },
+      press: (id) => ({ type: props.selectionMode === 'multiple' ? 'toggle' : 'activate', id }),
+      enter: (id) => ({ type: 'focus', id }),
+      leave: 'leave',
+      onEffects: (effects) => {
+        for (const { type, id } of effects) if (type === 'dispatch-activation' && id !== undefined) emit('activate', id)
+      },
+      // The list keeps the focus and names its current item.
+      focus: (root, mayFocus) => { void nextTick(() => { if (!disposed && mayFocus()) root.focus() }) },
+    })
+    const selectedIDs = shallowRef<readonly string[]>(control.snapshot.value.state.selection.selected)
     const selectedIDSet = computed<ReadonlySet<string>>(() => new Set(selectedIDs.value))
     const indicatorPresence = useConditionalPresenceRegistry(selectedIDSet)
     const itemProjection = shallowReactive(new Map<string, true>())
     let currentSelectedSet = new Set(selectedIDs.value)
     let currentSelectionMode = props.selectionMode
-    let currentHighlighted = snapshot.value.state.cursor.current
-    let disabledItemSet = new Set(controllerProps.disabledItems)
-    let itemIndex = new Map(controllerProps.items.map((id, index) => [id, index] as const))
+    let currentHighlighted = control.snapshot.value.state.cursor.current
+    let disabledItemSet = control.disabledItems.value
+    const itemIndex = computed(() => new Map(control.items.value.map((id, index) => [id, index] as const)))
     const renderedItems = computed(() => props.renderedItems === undefined ? undefined : new Set(props.renderedItems))
     const activeDescendantID = (): string | undefined => currentHighlighted === null
       || (renderedItems.value !== undefined && !renderedItems.value.has(currentHighlighted))
@@ -206,8 +205,8 @@ export const ListboxRoot = defineComponent({
     const mutableState = shallowReactive({
       value: fromIDs(selectedIDs.value, props.selectionMode),
       highlightedValue: currentHighlighted,
-      disabled: controllerProps.disabled,
-      readonly: controllerProps.readonly,
+      disabled: flags.value.disabled,
+      readonly: flags.value.readonly,
     })
     const state: ListboxRootSlotProps = shallowReadonly(mutableState)
     const syncActiveDescendant = (): void => {
@@ -226,7 +225,7 @@ export const ListboxRoot = defineComponent({
       const element = submissionElement.value
       if (element === null) return
       for (const id of changedIDs) {
-        const index = itemIndex.get(id)
+        const index = itemIndex.value.get(id)
         if (index === undefined) continue
         const option = element.options.item(index + (props.selectionMode === 'single' ? 1 : 0))
         if (option !== null && option.value === id) option.selected = currentSelectedSet.has(id)
@@ -236,9 +235,8 @@ export const ListboxRoot = defineComponent({
         if (empty !== null) empty.selected = currentSelectedSet.size === 0
       }
     }
-    const publishSnapshot = (
-      nextSnapshot: ReturnType<ListboxController<string>['getSnapshot']>,
-    ): void => {
+    const publishSnapshot = (nextSnapshot: ChoiceSnapshot): void => {
+      publishAvailability()
       const nextSelectedIDs = nextSnapshot.state.selection.selected
       const previousSelectedIDs = selectedIDs.value
       const selectionReferenceChanged = previousSelectedIDs !== nextSelectedIDs
@@ -256,7 +254,6 @@ export const ListboxRoot = defineComponent({
       currentSelectedSet = nextSelectedSet
       currentSelectionMode = props.selectionMode
       currentHighlighted = nextSnapshot.state.cursor.current
-      snapshot.value = nextSnapshot
       if (selectionOrderChanged) selectedIDs.value = nextSelectedIDs
       if (selectionOrderChanged || selectionModeChanged) {
         mutableState.value = fromIDs(nextSelectedIDs, props.selectionMode)
@@ -277,16 +274,17 @@ export const ListboxRoot = defineComponent({
       if (disposed || element === null || id === undefined || element.ownerDocument?.activeElement !== element) return
       element.ownerDocument.getElementById(id)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
     }
-    const updateControllerProjection = (nextControllerProps: ListboxControllerProps): void => {
-      const nextDisabledItems = new Set(nextControllerProps.disabledItems)
-      if (controllerProps.disabled === nextControllerProps.disabled) {
-        for (const id of disabledItemSet) if (!nextDisabledItems.has(id)) invalidateItemProjection(itemProjection, id)
-        for (const id of nextDisabledItems) if (!disabledItemSet.has(id)) invalidateItemProjection(itemProjection, id)
-      } else mutableState.disabled = nextControllerProps.disabled
-      mutableState.readonly = nextControllerProps.readonly
-      disabledItemSet = nextDisabledItems
-      itemIndex = new Map(nextControllerProps.items.map((id, index) => [id, index] as const))
+    const publishAvailability = (): void => {
+      const previous = disabledItemSet
+      disabledItemSet = control.disabledItems.value
+      if (previous !== disabledItemSet && mutableState.disabled === flags.value.disabled) {
+        for (const id of previous) if (!disabledItemSet.has(id)) invalidateItemProjection(itemProjection, id)
+        for (const id of disabledItemSet) if (!previous.has(id)) invalidateItemProjection(itemProjection, id)
+      }
+      mutableState.disabled = flags.value.disabled
+      mutableState.readonly = flags.value.readonly
     }
+    watch(control.snapshot, publishSnapshot, { flush: 'sync' })
     const submissionProps = useFormSubmissionProps({ element: submissionElement, capabilities: hiddenSelectSubmissionCapabilities }, props)
     const participation = useCompositeFormControl({
       root: rootElement,
@@ -294,96 +292,15 @@ export const ListboxRoot = defineComponent({
       reset: () => {
         queueMicrotask(() => {
           if (disposed) return
-          const next = controlled
-            ? toIDs(props.modelValue, props.selectionMode)
-            : initialValue
-          const reconciled = reconcileCollectionState(controllerProps.items, next, next[0] ?? null,
-            controllerProps.disabledItems, props.selectionMode)
-          controller.value = createController(
-            controlled,
-            reconciled.selected,
-            reconciled.current,
-            controllerProps,
-            emit,
-          )
-          publishSnapshot(controller.value.getSnapshot())
+          control.reset()
+          // The browser reset the options to those of the first render, which are not the first value any more.
+          syncSubmissionSelection(control.items.value)
         })
       },
     })
-    const rebuild = (): void => {
-      const nextControllerProps = snapshotListboxControllerProps({
-        ...props,
-        ...flags.value,
-        direction: direction.value,
-      })
-      if (sameListboxControllerProps(controllerProps, nextControllerProps)) return
-      const requested = controlled
-        ? toIDs(props.modelValue, props.selectionMode)
-        : snapshot.value.state.selection.selected
-      const reconciled = reconcileCollectionState(
-        nextControllerProps.items,
-        requested,
-        snapshot.value.state.cursor.current,
-        nextControllerProps.disabledItems,
-        nextControllerProps.selectionMode,
-      )
-      controller.value = createController(
-        controlled,
-        reconciled.selected,
-        reconciled.current,
-        nextControllerProps,
-        emit,
-      )
-      updateControllerProjection(nextControllerProps)
-      controllerProps = nextControllerProps
-      publishSnapshot(controller.value.getSnapshot())
-      if (controlled && !sameIDs(requested, reconciled.selected)) {
-        emit('update:modelValue', fromIDs(reconciled.selected, props.selectionMode))
-      }
-    }
-    watch(() => props.modelValue, (value) => {
-      if (!controlled || value === undefined) return
-      const result = controller.value.syncControlledValues({
-        value: toIDs(value, props.selectionMode),
-      })
-      if (!result.ok) throw new TypeError(result.error.message)
-      publishSnapshot(result.value)
-    })
-    watch(
-      [() => props.items, () => props.selectionMode, () => props.disabledItems,
-        () => flags.value.disabled, () => flags.value.readonly, () => props.orientation, () => props.textValue, () => props.clearOnEscape, direction],
-      rebuild,
-    )
     watch(() => props.renderedItems, syncActiveDescendant, { flush: 'post' })
     // For a popup of this package that shows the list again; not part of the public types.
-    expose({
-      resetHighlight: () => {
-        controller.value = createController(controlled, selectedIDs.value,
-          selectedIDs.value[0] ?? firstEnabledItem(controllerProps) ?? null, controllerProps, emit)
-        publishSnapshot(controller.value.getSnapshot())
-      },
-    })
-    const applyResult = (
-      result: ReturnType<ListboxController<string>['handleEvent']>,
-      root?: HTMLElement,
-    ): boolean => {
-      if (!result.ok) return false
-      publishSnapshot(result.snapshot)
-      applyEffects(result.commands, emit)
-      if (root !== undefined) void nextTick(() => root.focus())
-      return true
-    }
-    const select = (id: string, target: HTMLElement): void => {
-      const event = props.selectionMode === 'multiple'
-        ? { type: 'toggle' as const, id }
-        : { type: 'activate' as const, id }
-      applyResult(controller.value.handleEvent(event), target.closest('[role="listbox"]') as HTMLElement | undefined)
-    }
-    const handleKeydown = (event: KeyboardEvent): void => {
-      const result = controller.value.handleKeyboardInput(event)
-      if (!applyResult(result, event.currentTarget as HTMLElement)) return
-      event.preventDefault()
-    }
+    expose({ resetHighlight: control.rest })
     provide<ListboxRootContext>(listboxRootContextKey, {
       state,
       itemProjection,
@@ -392,15 +309,13 @@ export const ListboxRoot = defineComponent({
       get itemCount() { return props.renderedItems === undefined ? undefined : props.items.length },
       itemPosition(id) {
         if (props.renderedItems === undefined) return undefined
-        // Track domain replacement while reusing its existing canonical index.
-        void props.items
-        const index = itemIndex.get(id)
+        const index = itemIndex.value.get(id)
         return index === undefined ? undefined : index + 1
       },
       isSelected: (id) => currentSelectedSet.has(id),
       isHighlighted: (id) => currentHighlighted === id,
       isItemDisabled: (id) => disabledItemSet.has(id),
-      select,
+      press: roving.press,
     })
     return (): VNodeChild => {
       const activeID = activeDescendantID()
@@ -417,14 +332,14 @@ export const ListboxRoot = defineComponent({
         attrs,
         rootAttributes as Record<string, unknown>,
         {
-          as: props.as, asChild: props.asChild, onKeydown: handleKeydown,
+          as: props.as, asChild: props.asChild, ...roving.listeners,
           elementRef: (element: unknown) => { rootElement.value = element as HTMLElement | null; syncActiveDescendant() },
         },
         participation.controlProps.value,
       ), { default: () => slots['default']?.(state) })
       if (!participation.participating && props.name === undefined && props.form === undefined && !props.required) return root
       const options = props.selectionMode === 'single' ? [h('option', { value: '', selected: currentSelectedSet.size === 0 })] : []
-      for (const id of props.items) options.push(h('option', { value: id, selected: currentSelectedSet.has(id) }, id))
+      for (const id of control.items.value) options.push(h('option', { value: id, selected: currentSelectedSet.has(id) }, id))
       return [root, h('select', {
         ref: submissionElement,
         ...submissionProps.value,
@@ -446,7 +361,7 @@ export const ListboxItem = defineComponent({
   inheritAttrs: false,
   props: {
     value: { type: String, required: true },
-    disabled: { type: Boolean, default: false },
+    disabled: { type: null as unknown as PropType<never> },
     as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' },
     asChild: { type: Boolean, default: false },
   },
@@ -457,7 +372,7 @@ export const ListboxItem = defineComponent({
       get value() { return props.value },
       get selected() { root.itemProjection.get(props.value); return root.isSelected(props.value) },
       get highlighted() { root.itemProjection.get(props.value); return root.isHighlighted(props.value) },
-      get disabled() { root.itemProjection.get(props.value); return root.state.disabled || props.disabled || root.isItemDisabled(props.value) },
+      get disabled() { root.itemProjection.get(props.value); return root.state.disabled || root.isItemDisabled(props.value) },
     })
     provide<ListboxItemContext>(listboxItemContextKey, { slotProps })
     const attributes = computed(() => {
@@ -469,19 +384,14 @@ export const ListboxItem = defineComponent({
           cursor: { current: highlighted ? props.value : null },
           selection: { has: (id: string) => id === props.value && selected },
         },
-        { id: props.value, disabled: props.disabled },
+        { id: props.value },
         { disabled, elementID: root.itemID(props.value) },
       )
     })
-    const handleClick = (event: MouseEvent): void => {
-      if (!event.defaultPrevented && !slotProps.disabled) {
-        root.select(props.value, event.currentTarget as HTMLElement)
-      }
-    }
     return (): VNodeChild => h(Primitive, mergeProps(
       attrs,
       attributes.value as Record<string, unknown>,
-      { as: props.as, asChild: props.asChild, onClick: handleClick,
+      { as: props.as, asChild: props.asChild, onClick: (event: MouseEvent) => { root.press(props.value, event) },
         ...(root.itemCount === undefined ? {} : { 'aria-setsize': root.itemCount, 'aria-posinset': root.itemPosition(props.value) }) },
     ), { default: () => slots['default']?.(slotProps) })
   },
@@ -534,73 +444,10 @@ function useListboxRootContext(part: string): ListboxRootContext {
   return context
 }
 
-function snapshotListboxControllerProps(
-  props: ListboxControllerProps,
-): ListboxControllerProps {
-  return Object.freeze({
-    ...props,
-    items: Object.freeze([...props.items]),
-    disabledItems: Object.freeze([...props.disabledItems]),
-  })
-}
-
-function sameListboxControllerProps(
-  left: ListboxControllerProps,
-  right: ListboxControllerProps,
-): boolean {
-  return sameIDs(left.items, right.items)
-    && sameIDs(left.disabledItems, right.disabledItems)
-    && left.selectionMode === right.selectionMode
-    && left.disabled === right.disabled
-    && left.readonly === right.readonly
-    && left.orientation === right.orientation
-    && left.direction === right.direction
-    && left.textValue === right.textValue
-    && left.clearOnEscape === right.clearOnEscape
-}
-
-function firstEnabledItem(props: ListboxControllerProps): string | undefined {
-  if (props.disabledItems.length === 0) return props.items[0]
-  const disabled = new Set(props.disabledItems)
-  return props.items.find((id) => !disabled.has(id))
-}
-
 function useListboxItemContext(part: string): ListboxItemContext {
   const context = inject<ListboxItemContext>(listboxItemContextKey)
   if (context === undefined) throw new TypeError(`${part} must be used inside ListboxItem.`)
   return context
-}
-
-function createController(
-  controlled: boolean,
-  value: readonly string[],
-  highlightedValue: string | null,
-  props: ListboxControllerProps,
-  emit: ListboxEmit,
-): ListboxController<string> {
-  const result = createListboxControllerFromItems({
-    items: props.items,
-    selectionMode: props.selectionMode,
-    disabledItems: props.disabledItems,
-    disabled: props.disabled,
-    readOnly: props.readonly,
-    orientation: props.orientation,
-    direction: props.direction,
-    typeahead: { textValue: props.textValue ?? ((id) => id) },
-    clearOnEscape: props.clearOnEscape,
-    ...(controlled ? { value } : { defaultValue: value }),
-    defaultHighlightedValue: highlightedValue,
-    onValueChange: (change) => emit('update:modelValue', fromIDs(change.value, props.selectionMode)),
-    onHighlightedValueChange: (change) => emit('highlight', change.value),
-  })
-  if (!result.ok) throw new TypeError(result.error.message)
-  return result.value
-}
-
-function applyEffects(effects: readonly ListboxEffect<string>[], emit: ListboxEmit): void {
-  for (const effect of effects) {
-    if (effect.type === 'dispatch-activation') emit('activate', effect.id)
-  }
 }
 
 function toIDs(value: ListboxValue | undefined, mode: ListboxSelectionMode): readonly string[] {

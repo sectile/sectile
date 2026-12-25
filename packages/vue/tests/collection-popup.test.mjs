@@ -111,9 +111,12 @@ test('Vue Select selected Form options keep bounded native SSR and reject foreig
     assert.equal(labels, value === 'row-4999' ? 1 : 0)
     assert.deepEqual(new window.FormData(window.document.querySelector('form')).getAll('service'), [value === 'row-4999' ? value : ''])
   }
-  const disabled = await render(() => h(SelectRoot, { items: ['a'], defaultValue: 'a', disabledItems: ['a'], name: 'service', formOptions: 'selected' }))
-  window.document.body.innerHTML = disabled
-  assert.equal(window.document.querySelector('option[value=a]').disabled, true)
+  // A disabled option is left out of the form, and the value counts also when nobody can choose it any more.
+  const disabled = await render(() => h(SelectRoot, { items: ['a', 'b'], defaultValue: 'a', disabledItems: ['a', 'b'], name: 'service' }))
+  window.document.body.innerHTML = '<form>' + disabled + '</form>'
+  assert.equal(window.document.querySelector('option[value=a]').disabled, false)
+  assert.equal(window.document.querySelector('option[value=b]').disabled, true)
+  assert.deepEqual(new window.FormData(window.document.querySelector('form')).getAll('service'), ['a'])
   await assert.rejects(render(() => h(SelectRoot, { items: [], formOptions: 'visible' })), /formOptions requires all or selected/u)
 })
 

@@ -5,15 +5,22 @@ import {
   inject,
   mergeProps,
   provide,
+  shallowRef,
   type ComputedRef,
   type InjectionKey,
   type PropType,
+  type ShallowRef,
   type SlotsType,
+  type VNode,
   type VNodeChild,
 } from 'vue'
-import { tryCreateTree, type TreeNodeInput } from '@sectile/core/tree'
+import {
+  createCascadeListState, getCascadeListColumns, getCascadeListValuePath, isCascadeListSelectable, synchronizeCascadeListState,
+  type CascadeListPolicies, type CascadeListState,
+} from '@sectile/core/cascade-list'
+import { tryCreateTree, type Tree, type TreeNodeInput } from '@sectile/core/tree'
 import { Primitive, type PrimitiveAs } from '../primitive.js'
-import { collectionBranchIDs } from './collection.js'
+import { expect, keepIDs } from './collection.js'
 import {
   conditionalPresenceProps,
   type ConditionalPresenceProps,
@@ -45,7 +52,7 @@ export interface CascadeChoiceColumnSlotProps {
 
 export interface CascadeChoiceItemProps {
   readonly value: string
-  readonly disabled?: boolean
+  readonly disabled?: never
   readonly as?: PrimitiveAs
   readonly asChild?: boolean
 }
@@ -74,7 +81,7 @@ export interface CascadeChoiceRootContext<State extends CascadeChoiceRootState =
   readonly branchItems: ComputedRef<ReadonlySet<string>>
   readonly indicatorPresence: ConditionalPresenceRegistry
   registerColumn(element: HTMLElement, depth: number, label?: string): void
-  registerItem(element: HTMLElement, id: string, disabled: boolean): void
+  registerItem(element: HTMLElement, id: string): void
 }
 
 export interface CascadeChoiceItemContext {
@@ -147,7 +154,7 @@ export function createCascadeChoiceParts<State extends CascadeChoiceRootState>(o
     inheritAttrs: false,
     props: {
       value: { type: String, required: true },
-      disabled: { type: Boolean, default: false },
+      disabled: { type: null as unknown as PropType<never> },
       as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' },
       asChild: { type: Boolean, default: false },
     },
@@ -160,14 +167,14 @@ export function createCascadeChoiceParts<State extends CascadeChoiceRootState>(o
         highlighted: root.state.value.highlightedValue === props.value,
         expanded: root.state.value.path.includes(props.value),
         branch: root.branchItems.value.has(props.value),
-        disabled: root.state.value.disabled || props.disabled || root.disabledItems.value.has(props.value),
+        disabled: root.state.value.disabled || root.disabledItems.value.has(props.value),
       }))
       provide<CascadeChoiceItemContext>(options.itemKey, { state })
       return (): VNodeChild => h(Primitive, mergeProps(attrs, {
         as: props.as,
         asChild: props.asChild,
         elementRef: (node: unknown) => {
-          if (node instanceof HTMLElement) root.registerItem(node, props.value, state.value.disabled)
+          if (node instanceof HTMLElement) root.registerItem(node, props.value)
         },
         ...options.itemAttributes(state.value),
         'aria-expanded': undefined,
@@ -228,31 +235,95 @@ export function createCascadeChoiceParts<State extends CascadeChoiceRootState>(o
   return Object.freeze({ Column, Item, ItemIndicator, ItemChevron })
 }
 
-export function initialCascadeColumns(
-  nodes: readonly TreeNodeInput<string>[],
-  path: readonly string[] = [],
-): readonly (readonly string[])[] {
-  const tree = tryCreateTree(nodes)
-  if (!tree.ok) throw new TypeError(tree.error.message)
-  const columns: (readonly string[])[] = [tree.value.roots.ids]
-  for (const id of path) {
-    const children = tree.value.childrenOf(id)?.ids ?? []
-    if (children.length > 0) columns.push(children)
+export interface CascadeChoiceOwnerOptions {
+  readonly nodes: () => readonly TreeNodeInput<string>[]
+  readonly disabledItems: () => readonly string[]
+  /** What the owner holds, or undefined for a control that keeps the value itself. */
+  readonly owned: () => string | null | undefined
+  readonly initial: string | null
+  readonly policies: () => CascadeListPolicies<string> | undefined
+}
+
+export interface CascadeChoiceOwner {
+  readonly controlled: boolean
+  /** Equal nodes that a wrapper builds in each render count as one tree. */
+  readonly nodes: ComputedRef<readonly TreeNodeInput<string>[]>
+  readonly tree: ComputedRef<Tree<string>>
+  readonly disabledItems: ComputedRef<readonly string[]>
+  readonly disabledIDs: ComputedRef<ReadonlySet<string>>
+  readonly branchItems: ComputedRef<ReadonlySet<string>>
+  readonly state: Readonly<ShallowRef<CascadeListState<string>>>
+  readonly columns: ComputedRef<readonly (readonly string[])[]>
+  readonly valuePath: ComputedRef<readonly string[]>
+  /** The value to show. What an owner gave shows also while its item is not there yet. */
+  readonly value: ComputedRef<string | null>
+  /** The value for a connection and for a form. A value whose item is not there yet waits for it. */
+  known(): string | null
+  /** Shows what a connection holds. */
+  accept(state: CascadeListState<string>): void
+  /** Starts again from the value of the owner, or from the first value. */
+  rest(): void
+  /** Takes over changed nodes, and says whether the value left with them. `focused` keeps a new value from moving the highlight. */
+  follow(previous: Tree<string>, focused: boolean): boolean
+  /** The options of the native select that submits the value: every item a person can pick, and the value itself. */
+  submissionOptions(textValue: ((id: string) => string) | undefined): VNode[]
+  /** Writes the value into that select. A browser that comes back to a page restores what the select held before. */
+  submit(select: HTMLSelectElement | null): void
+}
+
+/** The value, the open columns and the highlight of a cascade. They stay while its nodes and its connection change. */
+export function useCascadeChoiceOwner(options: CascadeChoiceOwnerOptions): CascadeChoiceOwner {
+  const nodes = computed<readonly TreeNodeInput<string>[]>((previous) => {
+    const next = options.nodes()
+    return previous !== undefined && sameNodes(previous, next)
+      ? previous
+      : Object.freeze(next.map(({ id, parentID }) => ({ id, parentID })))
+  })
+  const tree = computed(() => expect(tryCreateTree(nodes.value)))
+  const local = shallowRef(options.initial)
+  const controlled = options.owned() !== undefined
+  const held = computed(() => controlled ? options.owned() as string | null : local.value)
+  const chosen = computed(() => held.value !== null && tree.value.has(held.value) ? held.value : null)
+  const value = computed(() => controlled ? held.value : chosen.value)
+  const start = (): CascadeListState<string> => createCascadeListState(tree.value, { value: chosen.value })
+  const state = shallowRef(start())
+  const disabledItems = computed<readonly string[]>((previous) => keepIDs(previous, options.disabledItems().filter((id) => tree.value.has(id))))
+  const disabledIDs = computed(() => new Set(disabledItems.value))
+  const selectable = computed(() => new Set(nodes.value.map(({ id }) => id)
+    .filter((id) => isCascadeListSelectable(tree.value, id, options.policies()))))
+  return {
+    controlled, nodes, tree, value, state, disabledItems, disabledIDs,
+    branchItems: computed(() => new Set(nodes.value.filter(({ id }) => tree.value.isLeaf(id) === false).map(({ id }) => id))),
+    submissionOptions: (textValue) => [
+      h('option', { value: '', selected: chosen.value === null }),
+      ...nodes.value.filter(({ id }) => id === chosen.value || selectable.value.has(id)).map(({ id }) => h('option', {
+        // The value counts for the form also when nobody can choose it any more.
+        value: id, selected: id === chosen.value, disabled: id !== chosen.value && disabledIDs.value.has(id),
+      }, textValue?.(id) ?? id)),
+    ],
+    columns: computed(() => getCascadeListColumns(tree.value, state.value)),
+    valuePath: computed(() => getCascadeListValuePath(tree.value, chosen.value)),
+    submit: (select) => { if (select !== null) select.value = chosen.value ?? '' },
+    known: () => chosen.value,
+    accept: (next) => {
+      state.value = next
+      // A value that waits for its item stays until a person or the owner replaces it.
+      if (next.value !== null || chosen.value !== null) local.value = next.value
+    },
+    rest: () => {
+      local.value = options.initial
+      state.value = start()
+    },
+    follow: (previous, focused) => {
+      state.value = expect(synchronizeCascadeListState(tree.value, state.value, { value: chosen.value, focused }))
+      const left = held.value !== null && chosen.value === null && previous.has(held.value)
+      if (left) local.value = null
+      return left
+    },
   }
-  return columns
 }
 
-export function cascadeItemPath(
-  nodes: readonly TreeNodeInput<string>[],
-  value: string | null,
-): readonly string[] {
-  if (value === null) return []
-  const tree = tryCreateTree(nodes)
-  if (!tree.ok) throw new TypeError(tree.error.message)
-  const ancestors = tree.value.ancestorsOf(value)
-  return ancestors === null ? [] : Object.freeze([...ancestors].reverse().concat(value))
-}
-
-export function cascadeBranchItems(nodes: readonly TreeNodeInput<string>[]): ReadonlySet<string> {
-  return new Set(collectionBranchIDs(nodes))
+function sameNodes(left: readonly TreeNodeInput<string>[], right: readonly TreeNodeInput<string>[]): boolean {
+  return left.length === right.length
+    && left.every((node, index) => node.id === right[index]!.id && node.parentID === right[index]!.parentID)
 }
