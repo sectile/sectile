@@ -6,9 +6,9 @@ export function createTrackPage(t) {
   t.after(() => window.happyDOM.close())
   const listeners = new Set()
 
-  /** Adds a focusable element. Without a place of its own it covers 0 to 100 in both directions. */
-  const add = (parent = document.body, { left = 0, top = 0, width = 100, height = 100 } = {}) => {
-    const element = document.createElement('div'), captured = new Set()
+  /** Adds an element. Without a place of its own it covers 0 to 100 in both directions. */
+  const add = (parent = document.body, { left = 0, top = 0, width = 100, height = 100 } = {}, tag = 'div') => {
+    const element = document.createElement(tag), captured = new Set()
     element.place = { left, top, width, height }
     element.measured = 0
     element.captured = captured

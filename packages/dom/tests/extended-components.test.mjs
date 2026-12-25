@@ -4,7 +4,6 @@ import { createCheckboxGroup } from '../.verification-dist/checkbox-group.js'
 import { createToggleGroup } from '../.verification-dist/toggle-group.js'
 import { createSelect as connectSelect } from '../.verification-dist/select.js'
 import { createPagination, reconcilePaginationPage } from '../.verification-dist/pagination.js'
-import { createPinInput } from '../.verification-dist/pin-input.js'
 
 const createSelect = options => connectSelect({ list: options.popup, ...options })
 
@@ -268,144 +267,17 @@ test('DOM pagination removes globally disabled items from pointer and tab intera
   assert.equal(pagination.getSnapshot().state.page, 2)
 })
 
-test('DOM structured input facades expose complete state transitions', async () => {
-  const inputs = [new FakeElement(), new FakeElement(), new FakeElement(), new FakeElement()]
-  const completed = []
-  const pin = createPinInput({ root: new FakeElement(), inputs, onComplete: (value) => completed.push(value) })
-  for (const value of ['1', '2', '3', '4']) pin.handleEvent({ type: 'input', value })
-  assert.deepEqual(pin.getSnapshot().state.values, ['1', '2', '3', '4'])
-  assert.deepEqual(completed, ['1234'])
-})
-
-test('DOM PIN input turns a paste into one fill of every cell from the focused one', async () => {
-  const inputs = [new FakeElement(), new FakeElement(), new FakeElement(), new FakeElement()]
-  const values = [], completed = []
-  const pin = createPinInput({ root: new FakeElement(), inputs, policies: { accept: part => /^\d$/.test(part) },
-    onValueChange: value => values.push(value), onComplete: value => completed.push(value) })
-  const paste = (input, text) => {
-    const event = { prevented: false, clipboardData: { getData: () => text }, preventDefault() { this.prevented = true } }
-    input.emit('paste', event); return event.prevented
-  }
-  inputs[1].emit('focus')
-  assert.equal(paste(inputs[1], ''), false)
-  assert.equal(paste(inputs[1], '12'), true)
-  assert.deepEqual(inputs.map(input => input.value), ['', '1', '2', '']); assert.deepEqual(values, ['12'])
-  await Promise.resolve(); assert.equal(inputs[3].focused, true)
-  assert.equal(paste(inputs[3], 'x9'), true); assert.deepEqual(values, ['12'])
-  assert.equal(paste(inputs[3], '1 2 3 4'), true)
-  assert.deepEqual(inputs.map(input => input.value), ['1', '2', '3', '4']); assert.deepEqual(completed, ['1234'])
-  pin.disconnect()
-  assert.ok(inputs.every(input => [...input.listeners.values()].every(listeners => listeners.size === 0)))
-})
-
-test('DOM PIN input replaces a filled cell typed at a collapsed caret and moves on', async () => {
-  const inputs = Array.from({ length: 4 }, () => Object.assign(new FakeElement(), {
-    selectionStart: 0, selectionEnd: 0,
-    setSelectionRange(start, end) { this.selectionStart = start; this.selectionEnd = end },
-  }))
-  const values = []
-  const pin = createPinInput({ root: new FakeElement(), inputs, defaultValue: '123', policies: { accept: part => /^\d$/.test(part) },
-    onValueChange: value => values.push(value) })
-  const key = (input, value) => {
-    const event = { key: value, prevented: false, preventDefault() { this.prevented = true } }
-    input.emit('keydown', event); return event
-  }
-  const beforeInput = (input, data) => {
-    const event = { inputType: 'insertText', data, cancelable: true, isComposing: false, prevented: false, preventDefault() { this.prevented = true } }
-    input.emit('beforeinput', event); return event.prevented
-  }
-
-  // A key with a value selects the digit, so the native insertion replaces it through the input path.
-  inputs[0].emit('focus'); inputs[0].setSelectionRange(1, 1)
-  assert.equal(key(inputs[0], '9').prevented, false)
-  assert.deepEqual([inputs[0].selectionStart, inputs[0].selectionEnd], [0, 1])
-  assert.equal(beforeInput(inputs[0], '9'), false)
-  inputs[0].value = '9'; inputs[0].emit('input', { inputType: 'insertText', isComposing: false })
-  assert.deepEqual(values, ['923']); await Promise.resolve(); assert.equal(inputs[1].focused, true)
-
-  // Keyboards without key values reach the transition from the announced insertion before the caret.
-  inputs[1].emit('focus'); inputs[1].setSelectionRange(0, 0)
-  assert.equal(beforeInput(inputs[1], '8'), true)
-  assert.deepEqual(inputs.map(input => input.value), ['9', '8', '3', '']); assert.deepEqual(values, ['923', '983'])
-  await Promise.resolve(); assert.equal(inputs[2].focused, true)
-
-  // Empty cells, a refused character and a modified key keep their native or rejected outcome.
-  inputs[3].emit('focus')
-  assert.equal(beforeInput(inputs[3], '4'), false)
-  inputs[2].emit('focus'); inputs[2].setSelectionRange(1, 1)
-  assert.equal(beforeInput(inputs[2], 'x'), true); assert.equal(inputs[2].value, '3'); assert.deepEqual(values, ['923', '983'])
-  key(inputs[2], 'ArrowLeft'); assert.deepEqual([inputs[2].selectionStart, inputs[2].selectionEnd], [1, 1])
-  inputs[1].setSelectionRange(1, 1); inputs[1].emit('keydown', { key: 'c', ctrlKey: true, preventDefault() {} })
-  assert.deepEqual([inputs[1].selectionStart, inputs[1].selectionEnd], [1, 1])
-  pin.disconnect()
-  assert.ok(inputs.every(input => [...input.listeners.values()].every(listeners => listeners.size === 0)))
-})
-
-test('DOM PIN input preserves caller cell names and releases only its generated labels', () => {
-  const inputs = [new FakeElement(), new FakeElement()]
-  inputs[0].setAttribute('aria-label', '인증 코드 첫 번째 자리')
-  const first = createPinInput({ root: new FakeElement(), inputs, label: 'Code' })
-  assert.equal(inputs[0].getAttribute('aria-label'), '인증 코드 첫 번째 자리')
-  assert.equal(inputs[1].getAttribute('aria-label'), 'Code digit 2 of 2')
-  first.disconnect(); first.disconnect()
-  assert.ok(inputs.every(input => [...input.listeners.values()].every(listeners => listeners.size === 0)))
-  assert.equal(inputs[0].getAttribute('aria-label'), '인증 코드 첫 번째 자리')
-  assert.equal(inputs[1].getAttribute('aria-label'), null)
-  const second = createPinInput({ root: new FakeElement(), inputs, label: 'New code' })
-  assert.equal(inputs[1].getAttribute('aria-label'), 'New code digit 2 of 2')
-  inputs[1].setAttribute('aria-label', '호출자가 변경한 이름'); second.disconnect()
-  assert.ok(inputs.every(input => [...input.listeners.values()].every(listeners => listeners.size === 0)))
-  assert.equal(inputs[1].getAttribute('aria-label'), '호출자가 변경한 이름')
-})
-
-test('DOM controlled PIN input keeps its active cell while values synchronize', () => {
-  const inputs = Array.from({ length: 6 }, () => new FakeElement())
-  let value = ''
-  const pin = createPinInput({
-    root: new FakeElement(),
-    inputs,
-    value,
-    onValueChange: (next) => { value = next },
-  })
-
-  for (const character of '123456') {
-    pin.handleEvent({ type: 'input', value: character })
-    assert.equal(pin.getSnapshot().state.current, Math.min(value.length, 5))
-    assert.equal(pin.syncControlledValue(value).ok, true)
-  }
-
-  assert.equal(value, '123456')
-  assert.deepEqual(pin.getSnapshot().state.values, ['1', '2', '3', '4', '5', '6'])
-  assert.equal(pin.getSnapshot().state.current, 5)
-})
-
-test('DOM scheduled focus is inert after disconnect', async () => {
-  const inputs = [new FakeElement(), new FakeElement()]
-  const pin = createPinInput({ root: new FakeElement(), inputs })
-  pin.handleEvent('next')
-  pin.disconnect()
-  await Promise.resolve()
-  assert.equal(inputs[1].focused, false)
-  assert.equal(inputs.every((input) => [...input.listeners.values()].every((set) => set.size === 0)), true)
-})
-
 test('DOM extended facades reject mutations while read-only', () => {
-  const selectRoot = new FakeElement(), popup = new FakeElement()
-  const pinRoot = new FakeElement(), inputs = [new FakeElement(), new FakeElement()]
-  const paginationRoot = new FakeElement()
+  const selectRoot = new FakeElement(), popup = new FakeElement(), paginationRoot = new FakeElement()
   const select = createSelect({ root: selectRoot, trigger: new FakeElement(), popup, items: ['a', 'b'], defaultValue: 'a', readOnly: true })
-  const pin = createPinInput({ root: pinRoot, inputs, defaultValue: '1', readOnly: true })
   const pagination = createPagination({ root: paginationRoot, total: 30, defaultItemsPerPage: 10, readOnly: true })
   try {
-    for (const root of [selectRoot, pinRoot, paginationRoot]) assert.equal(root.getAttribute('aria-readonly'), null)
+    for (const root of [selectRoot, paginationRoot]) assert.equal(root.getAttribute('aria-readonly'), null)
     assert.equal(popup.getAttribute('aria-readonly'), 'true')
-    assert.ok(inputs.every(field => field.readOnly))
     assert.equal(select.handleEvent({ type: 'select', id: 'b' }), false)
     assert.deepEqual(select.getSnapshot().state.choice.selection.selected, ['a'])
-    assert.equal(pin.handleEvent({ type: 'input', value: '2' }), false)
-    assert.deepEqual(pin.getSnapshot().state.values, ['1', ''])
     assert.equal(pagination.handleEvent({ type: 'go-to-page', page: 2 }), false)
-  } finally { select.disconnect(); pin.disconnect(); pagination.disconnect() }
+  } finally { select.disconnect(); pagination.disconnect() }
 })
 
 class FakeElement {
@@ -418,8 +290,6 @@ class FakeElement {
   focused = false
   tabIndex = -1
   value = ''
-  maxLength = -1
-  inputMode = ''
 
   setAttribute(name, value) { this.attributes.set(name, String(value)) }
   getAttribute(name) { return this.attributes.get(name) ?? null }

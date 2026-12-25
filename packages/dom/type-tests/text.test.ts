@@ -10,20 +10,23 @@ writeClipboardText({ text: 'Address' })
 writeClipboardText({ document, text: 150 })
 // @ts-expect-error Native clipboard writes cannot be cancelled after invocation.
 writeClipboardText({ document, text: 'Address', signal: new AbortController().signal })
-import { getColorPickerInputAttributes, createColorPicker, type ColorPickerInputAttributes, type ColorPickerState, type ColorPickerAreaAxes } from '@sectile/dom/color-picker'
-declare const colorState: ColorPickerState
-const colorInput: ColorPickerInputAttributes = getColorPickerInputAttributes(colorState, { part: 'text-input', readOnly: true })
-const colorText: string = colorInput.value
+import { createColorPicker, getColorPickerPartProjection, type ColorPickerController, type ColorPickerPart, type ColorPickerPartProjection } from '@sectile/dom/color-picker'
+declare const colorController: ColorPickerController
+const colorInput: ColorPickerPartProjection = getColorPickerPartProjection(colorController, 'text-input')
+const colorText: string | undefined = colorInput.value
 void colorText
 const colorConnection = createColorPicker({ root: document.createElement('div') })
-colorConnection.setAreaAttributes(document.createElement('div'), document.createElement('div'))
-const areaAxes: ColorPickerAreaAxes = { saturation: document.createElement('input'), brightness: document.createElement('input') }
-colorConnection.setAreaAttributes(document.createElement('div'), undefined, areaAxes)
-// @ts-expect-error Axis recipients must be native inputs, not generic surfaces.
-colorConnection.setAreaAttributes(document.createElement('div'), undefined, { saturation: document.createElement('div'), brightness: document.createElement('input') })
+colorConnection.setPartAttributes(document.createElement('div'), 'area')
+colorConnection.setPartAttributes(document.createElement('input'), 'area-saturation')
+colorConnection.setPartAttributes(document.createElement('input'), { format: 'oklch', coordinate: 'chroma', control: 'slider' })
+// @ts-expect-error Only an input has a value that a person can change.
+colorConnection.setPartAttributes(document.createElement('div'), 'area-saturation')
+// @ts-expect-error A channel is one of the four that a color has.
+colorConnection.setPartAttributes(document.createElement('input'), { channel: 'hue' })
 colorConnection.disconnect()
-// @ts-expect-error Native input kinds are a closed semantic domain.
-getColorPickerInputAttributes(colorState, { part: 'anything' })
+// @ts-expect-error The parts are a closed semantic domain.
+const unknownColorPart: ColorPickerPart = 'anything'
+void unknownColorPart
 // @ts-expect-error Projected attributes are readonly caller facts.
 colorInput.value = '#000000'
 import { createTagsInput, type TagsInputAnnounceHandler, type TagsInputRemoveLabelResolver } from '@sectile/dom/tags-input'

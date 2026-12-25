@@ -52,7 +52,20 @@ export {
   type PaginationControlledValues,
   type PaginationOptions,
 } from './pagination.js'
-export { createPinInput, tryCreatePinInput, type PinInputConnection, type PinInputEffect, type PinInputOptions } from './pin-input.js'
+export {
+  connectPinInput,
+  createPinInput,
+  createPinInputController,
+  tryCreatePinInput,
+  type PinInputConfiguration,
+  type PinInputConnection,
+  type PinInputConnectionOptions,
+  type PinInputControlledValues,
+  type PinInputController,
+  type PinInputControllerOptions,
+  type PinInputEffect,
+  type PinInputOptions,
+} from './pin-input.js'
 export {
   connectTagsInput,
   createTagsInput, tryCreateTagsInput,
@@ -407,7 +420,27 @@ export { createToast, tryCreateToast, type ToastConnection, type ToastOptions } 
 export { createTimer, getTimerActionAttributes, getTimerRootAttributes, tryCreateTimer, tryResolveTimerInterval, type TimerAction, type TimerAttributeRecord, type TimerConnection, type TimerErrorCode, type TimerItemType, type TimerOptions, type TimerRootAttributesOptions } from './timer.js'
 export { createCascadeList, tryCreateCascadeList, toCascadeListEvent, type CascadeListConnection, type CascadeListControlledValues, type CascadeListItemDefinition, type CascadeListOptions, type CascadeListPolicies } from './cascade-list.js'
 export { createCascadeSelect, tryCreateCascadeSelect, toCascadeSelectEvent, type CascadeSelectConnection, type CascadeSelectControlledValues, type CascadeSelectItemDefinition, type CascadeSelectOptions, type CascadeSelectPolicies } from './cascade-select.js'
-export { createColorPicker, tryCreateColorPicker, type ColorAreaValue, type ColorChannel, type ColorCoordinate, type ColorCoordinateValue, type ColorFormat, type ColorModel, type ColorPickerConnection, type ColorPickerOptions, type ColorValue } from './color-picker.js'
+export {
+  connectColorPicker,
+  createColorPicker,
+  createColorPickerController,
+  tryCreateColorPicker,
+  type ColorAreaValue,
+  type ColorChannel,
+  type ColorCoordinate,
+  type ColorCoordinateValue,
+  type ColorFormat,
+  type ColorModel,
+  type ColorPickerConfiguration,
+  type ColorPickerConnection,
+  type ColorPickerConnectionOptions,
+  type ColorPickerControlledValues,
+  type ColorPickerController,
+  type ColorPickerControllerOptions,
+  type ColorPickerOptions,
+  type ColorPickerPart,
+  type ColorValue,
+} from './color-picker.js'
 
 export type {
   AccordionHighlightedValueChangeHandler,

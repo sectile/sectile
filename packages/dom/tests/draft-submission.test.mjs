@@ -70,7 +70,7 @@ const fields = {
   spin: { names: ['value'], typed: ['07'], sent: ['7'], held: '3', create: ([input], options) => createSpinButton({ input, min: '0', max: '10', step: '1', ...options }) },
   color: {
     names: ['value'], typed: ['#ABC'], sent: ['#aabbcc'], held: '#000000',
-    create: ([input], options) => { const field = createColorPicker({ root: document.createElement('div'), ...options }); field.setTextInputAttributes(input); return field },
+    create: ([input], options) => { const field = createColorPicker({ root: document.createElement('div'), ...options }); field.setPartAttributes(input, 'text-input'); return field },
   },
   phone: {
     names: ['value'], typed: ['010 1234 5678'], sent: ['01012345678'], held: '0212345678',

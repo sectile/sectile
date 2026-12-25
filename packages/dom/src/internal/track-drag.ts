@@ -1,6 +1,7 @@
 /** A pointer that moves the thumbs of a control along a track. */
 import type { ReadingDirection } from '../interaction/keyboard.js'
-import { releasePointer, retireDrag, takeDrag, type ConnectionListeners } from './connection-listeners.js'
+import type { ConnectionListeners } from './connection-listeners.js'
+import { HeldPointer } from './held-pointer.js'
 
 export interface TrackLayout {
   readonly orientation?: 'horizontal' | 'vertical'
@@ -37,71 +38,30 @@ export interface TrackDragOptions<Part> {
 
 interface Grip<Part> {
   readonly part: Part
-  /** How far the pointer is from where the part stands. */
-  readonly offset: number
+  /** How far the pointer is from where the part stands, or null for a part that comes to the pointer. */
+  readonly offset: number | null
 }
 
-/** Owns one pointer from its press to its release, also over the connection that takes the place of this one. */
-export class TrackDrag<Part> {
-  readonly #target: HTMLElement
-  readonly #options: TrackDragOptions<Part>
-  #held: { readonly pointerId: number; readonly part: Grip<Part> } | null = null
-  #active = true
-
+/** Moves one part along a track from the press of a pointer to its release. */
+export class TrackDrag<Part> extends HeldPointer<Grip<Part>> {
   public constructor(listeners: ConnectionListeners, target: HTMLElement, options: TrackDragOptions<Part>) {
-    this.#target = target
-    this.#options = options
-    const release = (event: PointerEvent): void => { if (event.pointerId === this.#held?.pointerId) this.end() }
-    listeners.add(target, 'pointerdown', this.#press)
-    listeners.add(target, 'pointermove', this.#move)
-    listeners.add(target, 'pointerup', release)
-    listeners.add(target, 'pointercancel', release)
-    listeners.add(target, 'lostpointercapture', release)
-    takeDrag(target, ({ pointerId, part }) => {
-      const grip = part as Grip<Part>
-      if (!this.#active || !options.accepts(grip.part)) return false
-      this.#held = { pointerId, part: grip }
-      return true
+    const { position: read, take, press, move, accepts } = options
+    super(listeners, target, {
+      take: (event) => {
+        const position = read(event), taken = position === null ? null : take(event, position)
+        if (position === null || taken === null) return null
+        return { part: taken.part, offset: taken.at === undefined ? null : position - taken.at }
+      },
+      press: ({ part }) => { press(part) },
+      move: ({ part, offset }, event) => {
+        if (offset !== null && event.type === 'pointerdown') return
+        const position = read(event)
+        if (position !== null) move(part, position - (offset ?? 0))
+      },
+      accepts: ({ part }) => accepts(part),
     })
   }
 
   /** Lets the pointer go on with another part. */
-  public hold(part: Part): void {
-    if (this.#held !== null) this.#held = { ...this.#held, part: { ...this.#held.part, part } }
-  }
-
-  public end(): void { this.#leave(releasePointer) }
-
-  /** Ends for good, and leaves the pointer to the connection that takes the place of this one. */
-  public disconnect(): void {
-    this.#active = false
-    this.#leave(retireDrag)
-  }
-
-  readonly #press = (event: PointerEvent): void => {
-    if (this.#held !== null || event.defaultPrevented || event.button !== 0 || event.isPrimary === false) return
-    const { position: read, take, press, move } = this.#options
-    const position = read(event), taken = position === null ? null : take(event, position)
-    if (position === null || taken === null) return
-    const { part, at } = taken, { pointerId } = event
-    this.#target.setPointerCapture?.(pointerId)
-    this.#held = { pointerId, part: { part, offset: at === undefined ? 0 : position - at } }
-    event.preventDefault()
-    press(part)
-    // The application may have ended the drag when it heard of the press.
-    if (at === undefined && this.#held?.pointerId === pointerId) move(part, position)
-  }
-
-  readonly #move = (event: PointerEvent): void => {
-    if (this.#held === null || event.pointerId !== this.#held.pointerId) return
-    event.preventDefault()
-    const { part, offset } = this.#held.part, position = this.#options.position(event)
-    if (position !== null) this.#options.move(part, position - offset)
-  }
-
-  #leave(end: typeof releasePointer): void {
-    const held = this.#held
-    this.#held = null
-    if (held !== null) end(this.#target, held)
-  }
+  public hold(part: Part): void { this.replace((grip) => ({ ...grip, part })) }
 }

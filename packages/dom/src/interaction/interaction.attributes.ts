@@ -44,22 +44,24 @@ export function projectAccessibleLabel(
   owned: WeakMap<HTMLElement, string>,
   resolve: () => string | undefined,
 ): void {
-  const current = element.getAttribute('aria-label')
-  const previous = owned.get(element)
-  if (element.getAttribute('aria-labelledby') !== null || (current !== null && current !== previous)) {
-    if (current !== null && current === previous) element.removeAttribute('aria-label')
-    owned.delete(element)
+  projectFallback(element, 'aria-label', owned, () => element.getAttribute('aria-labelledby') === null ? resolve() : undefined)
+}
+
+/** Writes an attribute that the application left out. `owned` knows what was written here before, by the element. */
+export function projectFallback(
+  element: HTMLElement, name: string, owned: WeakMap<HTMLElement, string>, resolve: () => string | undefined,
+): void {
+  const current = element.getAttribute(name)
+  const next = current === null || current === owned.get(element) ? resolve() : undefined
+  if (next !== undefined) {
+    if (current !== next) element.setAttribute(name, next)
+    owned.set(element, next)
     return
   }
-  const next = resolve()
-  if (next === undefined) {
-    if (current !== null) element.removeAttribute('aria-label')
-    owned.delete(element)
-  } else {
-    if (current !== next) element.setAttribute('aria-label', next)
-    owned.set(element, next)
-  }
+  if (current !== null && current === owned.get(element)) element.removeAttribute(name)
+  owned.delete(element)
 }
+
 /** Internal bounded part projection; restore only values still owned by this binding. */
 export function createDOMAttributeBinding(input: HTMLElement): DOMAttributeBinding {
   let element: HTMLElement | undefined = input

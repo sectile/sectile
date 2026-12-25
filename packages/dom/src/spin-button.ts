@@ -16,9 +16,9 @@ import { projectAccessibleLabel, writeAttributes } from './interaction/interacti
 import { takesKey, unsupportedKey, usesKey, type KeyboardInput } from './interaction/keyboard.js'
 import { ConnectionListeners } from './internal/connection-listeners.js'
 import { withPageConfiguration, type PageConfiguration, type PageConfigured } from './internal/page-configuration.js'
-import { writeFieldText } from './text/controlled-input.js'
 import { settleDraftOnBlur } from './text/draft-settlement.js'
 import { bindDraftSubmission, type DraftPreparation, type DraftSettlement } from './text/draft-submission.js'
+import { DraftText } from './text/draft-text.js'
 import { DraftValidity, type DraftMessageOptions } from './text/draft-validity.js'
 
 export { createPressRepeat, type PressRepeatConnection, type PressRepeatOptions } from './interaction/press-repeat.js'
@@ -161,33 +161,33 @@ class DOMSpinButton implements SpinButtonConnection {
   readonly #submission = bindDraftSubmission({
     inputs: () => [this.#input], settle: () => this.#settle(), committedText: () => this.getSnapshot().state.value,
   })
+  readonly #text: DraftText
   #active = true
-  #composing = false
-  /** The text that the field and the state last agreed on. Another one in the field has yet to be heard. */
-  #heard: string
-  /** Whether the owner has yet to answer to the text that was typed. */
-  #answering = false
 
   public constructor({ controller, input, message, onStepRequest, onUpdate }: SpinButtonConnectionOptions) {
     this.#controller = controller
     this.#input = input
     this.#onStepRequest = onStepRequest
     this.#onUpdate = onUpdate
-    this.#heard = input.value
     this.#validity = new DraftValidity(input, { message }, () => {
       const { lower, upper, step } = controller.range
       return { min: lower, max: upper, step }
     })
     const listeners = this.#listeners
-    listeners.add(input, 'input', (event) => { if (!this.#composing && !(event as InputEvent).isComposing) this.#read() })
-    listeners.add(input, 'compositionstart', () => { this.#composing = true })
-    listeners.add(input, 'compositionend', () => {
-      this.#composing = false
-      this.#read()
+    this.#text = new DraftText(listeners, input, {
+      text: () => {
+        const { value, draft } = this.getSnapshot().state
+        return draft ?? value
+      },
+      type: (text) => {
+        // A report is about the text that was refused, so it ends with the next change.
+        this.#validity.settle()
+        this.#publish(() => this.#controller.handleEvent({ type: 'input', text }))
+      },
     })
     listeners.add(input, 'keydown', this.#keydown)
     listeners.add(input, 'blur', () => {
-      if (!this.#composing) settleDraftOnBlur(() => this.handleEvent('commit'), () => this.handleEvent('cancel'))
+      if (!this.#text.composing) settleDraftOnBlur(() => this.handleEvent('commit'), () => this.handleEvent('cancel'))
     })
     this.#project()
   }
@@ -214,7 +214,7 @@ class DOMSpinButton implements SpinButtonConnection {
 
   public refresh(): void {
     if (!this.#active) return
-    this.#heard = this.#input.value
+    this.#text.refresh()
     this.#project()
   }
 
@@ -222,12 +222,13 @@ class DOMSpinButton implements SpinButtonConnection {
     if (!this.#active) return
     this.#active = false
     this.#listeners.remove()
+    this.#text.disconnect()
     this.#submission()
     this.#validity.settle()
   }
 
   readonly #keydown = (event: KeyboardEvent): void => {
-    if (this.#composing || !takesKey(event)) return
+    if (this.#text.composing || !takesKey(event)) return
     const { key, altKey, ctrlKey, metaKey, shiftKey } = event, pressed = { key, altKey, ctrlKey, metaKey, shiftKey }
     const step = toSpinButtonEvent(pressed), taken = isStep(step) && !this.#requestStep(step)
     if (taken || usesKey(this.#act(() => this.#controller.handleKeyboardInput(pressed)))) event.preventDefault()
@@ -247,28 +248,9 @@ class DOMSpinButton implements SpinButtonConnection {
     return !taken
   }
 
-  /** Takes the text that a person or the browser has just changed. */
-  #read(): void {
-    const { value } = this.#input
-    // Some browsers tell of the end of a composition twice.
-    if (value === this.#heard && value === this.#text()) return
-    this.#heard = value
-    this.#answering = true
-    // A report is about the text that was refused, so it ends with the next change.
-    this.#validity.settle()
-    try { this.#publish(() => this.#controller.handleEvent({ type: 'input', text: value })) }
-    finally {
-      // An owner renders in a microtask that was asked for before this one.
-      queueMicrotask(() => {
-        this.#answering = false
-        if (this.#active) this.#projectText()
-      })
-    }
-  }
-
   /** Handles what is no typed text. It ends the wait for an answer to one, so the field shows at once what became of it. */
   #act(step: () => RevisionResult<SpinButtonState, never>): RevisionResult<SpinButtonState, never> {
-    this.#answering = false
+    this.#text.settle()
     const result = this.#publish(step)
     if (result.ok) this.#validity.settle()
     else if (JUDGED.test(result.error.code)) this.#validity.report(result)
@@ -291,17 +273,12 @@ class DOMSpinButton implements SpinButtonConnection {
     const { value: held, draft } = this.getSnapshot().state
     if (draft === null || this.#input.name === '') return 'settled'
     // A composing field has no settled text to submit.
-    if (this.#composing) return 'refused'
+    if (this.#text.composing) return 'refused'
     const typed = this.#controller.getDraftValue()
     if (!this.handleEvent('commit')) return 'refused'
     const { state } = this.getSnapshot()
     // The owner of the text may still show it, which says nothing about a value that stays the same.
     return state.value === typed && (state.draft === null || typed === held) ? 'settled' : 'unanswered'
-  }
-
-  #text(): string {
-    const { value, draft } = this.getSnapshot().state
-    return draft ?? value
   }
 
   #project(): void {
@@ -312,15 +289,7 @@ class DOMSpinButton implements SpinButtonConnection {
     input.disabled = disabled
     input.readOnly = readOnly
     if (this.getSnapshot().state.draft === null) this.#validity.settle()
-    this.#projectText()
+    this.#text.project()
     this.#submission(input.form)
-  }
-
-  #projectText(): void {
-    const input = this.#input, text = this.#text()
-    if (this.#composing || this.#answering) return
-    if (input.value !== this.#heard && text === this.#heard) return
-    writeFieldText(input, text)
-    this.#heard = text
   }
 }

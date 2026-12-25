@@ -1,437 +1,638 @@
 import type { Result } from '@sectile/core'
-import { applyColorPickerEvent, tryCreateColorPickerState, reconcileColorPickerState, formatColorValue, getColorAreaValue, getColorCoordinates, type ColorAreaSelection, type ColorAreaValue, type ColorChannel, type ColorCoordinate, type ColorCoordinateValue, type ColorFormat, type ColorModel, type ColorPickerCommand, type ColorPickerEvent, type ColorPickerPolicies, type ColorPickerState, type ColorValue } from '@sectile/core/color-picker'
-import type { RevisionSnapshot } from '@sectile/core/revision'
-import { unwrap } from '@sectile/core/result'
 import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
-import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime'
-import { cancelDraftOnEscape, settleDraftOnBlur } from './text/draft-settlement.js'
-import { bindDraftSubmission, settleDraft, type DraftPreparation, type DraftSettlement } from './text/draft-submission.js'
+import {
+  applyColorPickerEvent,
+  createColorPickerController as createCoreColorPickerController,
+  formatColorValue,
+  getColorAreaValue,
+  getColorCoordinates,
+  getColorPickerText,
+  setColorCoordinate,
+  type ColorChannel,
+  type ColorCoordinate,
+  type ColorCoordinateEdit,
+  type ColorModel,
+  type ColorPickerConfiguration as CoreColorPickerConfiguration,
+  type ColorPickerControlledValues,
+  type ColorPickerController as CoreColorPickerController,
+  type ColorPickerControllerOptions as CoreColorPickerControllerOptions,
+  type ColorPickerEvent,
+  type ColorPickerState,
+  type EditedColor,
+} from '@sectile/core/color-picker'
+import { unwrap } from '@sectile/core/result'
+import type { RevisionResult, RevisionSnapshot } from '@sectile/core/revision'
+import { projectAccessibleLabel, projectFallback, writeAttributes } from './interaction/interaction.attributes.js'
+import { horizontalArrow, takesKey, unsupportedKey, usesKey, type KeyboardInput } from './interaction/keyboard.js'
+import { ConnectionListeners } from './internal/connection-listeners.js'
+import { focusedElementOf } from './internal/focus-loss.js'
+import { HeldPointer } from './internal/held-pointer.js'
+import { withPageConfiguration, type PageConfiguration, type PageConfigured } from './internal/page-configuration.js'
+import { settleDraftOnBlur } from './text/draft-settlement.js'
+import { bindDraftSubmission, type DraftPreparation, type DraftSettlement } from './text/draft-submission.js'
+import { DraftText } from './text/draft-text.js'
 import { DraftValidity, type DraftMessageOptions } from './text/draft-validity.js'
 
-export interface ColorPickerOptions extends ColorPickerPolicies, DraftMessageOptions {
-  readonly root: HTMLElement
-  readonly value?: ColorValue | string
-  readonly defaultValue?: ColorValue | string
-  /** Restore a canonical editing selection without changing controlled value ownership. */
-  readonly area?: ColorAreaSelection
-  readonly draft?: string | null
-  readonly defaultDraft?: string | null
-  readonly format?: ColorFormat
-  readonly defaultFormat?: ColorFormat
-  readonly disabled?: boolean
-  readonly readOnly?: boolean
+export {
+  formatColorValue, getColorAreaValue, getColorCoordinates, getColorPickerText, parseColorValue, setColorCoordinate,
+} from '@sectile/core/color-picker'
+export type {
+  ColorAreaValue, ColorChannel, ColorCoordinate, ColorCoordinateEdit, ColorCoordinateValue, ColorFormat, ColorModel, ColorPickerControlledValues,
+  ColorPickerEvent, ColorPickerPolicies, ColorPickerState, ColorSource, ColorValue, EditedColor,
+} from '@sectile/core/color-picker'
+
+/**
+ * What an application can change while the color picker is in use. What it leaves out takes its default. The arrow keys
+ * move a channel by the steps that are named here, and by those of a native range or number input otherwise.
+ */
+export interface ColorPickerConfiguration extends CoreColorPickerConfiguration {
   readonly label?: string
-  readonly onValueChange?: (value: ColorValue) => void
-  readonly onDraftChange?: (draft: string | null) => void
-  readonly onFormatChange?: (format: ColorFormat) => void
+}
+
+export interface ColorPickerControllerOptions
+  extends ColorPickerConfiguration, Omit<CoreColorPickerControllerOptions, keyof CoreColorPickerConfiguration> {}
+
+export interface ColorPickerController
+  extends Omit<CoreColorPickerController<KeyboardInput>, 'configure'>,
+  PageConfigured<ColorPickerConfiguration, ColorPickerControlledValues, RevisionSnapshot<ColorPickerState>> {}
+
+export interface ColorPickerConnectionOptions extends DraftMessageOptions {
+  readonly controller: ColorPickerController
+  readonly root: HTMLElement
   readonly onUpdate?: () => void
 }
 
-export type ColorPickerInputPart = 'native-input' | 'text-input' | 'hue-slider' | 'alpha-slider'
-export interface ColorPickerInputOptions extends ColorPickerPolicies {
-  readonly part: ColorPickerInputPart
-  readonly disabled?: boolean
-  readonly readOnly?: boolean
-}
-export interface ColorPickerInputAttributes {
-  readonly type: 'color' | 'text' | 'range'
-  readonly value: string
-  readonly disabled: boolean
-  readonly readonly: boolean
-  readonly inputmode?: 'text'
-  readonly min?: number
-  readonly max?: number
-  readonly step?: number
-  readonly 'aria-readonly': 'true' | 'false'
-  readonly 'aria-invalid'?: 'true' | 'false'
-}
-
-export function getColorPickerInputAttributes(state: ColorPickerState, options: ColorPickerInputOptions): ColorPickerInputAttributes {
-  const base = { disabled: options.disabled ?? false, readonly: false, 'aria-readonly': options.readOnly ? 'true' as const : 'false' as const }
-  switch (options.part) {
-    case 'native-input': return Object.freeze({ ...base, type: 'color', value: unwrap(formatColorValue({ ...state.value, alpha: 255 }, 'hex')) })
-    case 'text-input': return Object.freeze({ ...base, type: 'text', inputmode: 'text', readonly: options.readOnly ?? false,
-      value: state.draft ?? unwrap(formatColorValue(state.value, state.format)), 'aria-invalid': state.draft !== null && !isValidDraft(state.draft, options) ? 'true' : 'false' })
-    case 'hue-slider': return Object.freeze({ ...base, type: 'range', min: 0, max: 360, step: 1, value: String(unwrap(getColorAreaValue(state.value, state.area)).hue) })
-    case 'alpha-slider': return Object.freeze({ ...base, type: 'range', min: 0, max: 100, step: 1,
-      disabled: base.disabled || options.allowAlpha === false, value: String(Math.round(unwrap(getColorAreaValue(state.value)).alpha * 100)) })
-    default: throw new TypeError('Unsupported ColorPicker input part.')
-  }
-}
+export type ColorPickerOptions = ColorPickerControllerOptions & Omit<ColorPickerConnectionOptions, 'controller'>
 
 export type ColorPickerValueChangeHandler = NonNullable<ColorPickerOptions['onValueChange']>
 export type ColorPickerDraftChangeHandler = NonNullable<ColorPickerOptions['onDraftChange']>
 export type ColorPickerFormatChangeHandler = NonNullable<ColorPickerOptions['onFormatChange']>
 export type ColorPickerUpdateHandler = NonNullable<ColorPickerOptions['onUpdate']>
 
-/** Borrowed native inputs for the two dimensions of a color area. */
-export interface ColorPickerAreaAxes {
-  readonly saturation: HTMLInputElement
-  readonly brightness: HTMLInputElement
+/**
+ * What an element shows of the color and lets a person change. An area may have a surface that its two dimensions
+ * stretch over, a thumb, and a range input for each dimension, which give it names, values and keys.
+ */
+export type ColorPickerPart = ColorPickerInputPart | ColorPickerShapePart
+
+/** The parts that only an input can be. */
+export type ColorPickerInputPart =
+  | 'native-input' | 'text-input' | 'hue-slider' | 'alpha-slider' | 'area-saturation' | 'area-brightness'
+  | ColorPickerChannelPart | ColorPickerCoordinatePart
+
+/** The parts that any element can be. */
+export type ColorPickerShapePart = 'swatch' | 'area' | 'area-surface' | 'area-thumb'
+
+export interface ColorPickerChannelPart { readonly channel: ColorChannel }
+
+export interface ColorPickerCoordinatePart {
+  readonly format: ColorModel
+  readonly coordinate: ColorCoordinate
+  readonly control: 'number' | 'slider'
+}
+
+type ColorPickerAttributes = Readonly<Record<string, string | number | undefined>>
+type FallbackName = 'role' | 'aria-label' | 'aria-valuetext' | 'aria-description'
+
+export interface ColorPickerPartProjection {
+  readonly attributes: ColorPickerAttributes
+  /** What the element says while the application says nothing of its own. */
+  readonly fallbacks: Readonly<Partial<Record<FallbackName, string>>>
+  /** The value of an input. */
+  readonly value?: string
+  readonly style: Readonly<Record<`--${string}`, string>>
 }
 
 export interface ColorPickerConnection {
   getSnapshot(): RevisionSnapshot<ColorPickerState>
+  /** The text that is being typed, or that of the color. */
   getText(): string
   getCSSColor(): string
-  getAreaValue(): ColorAreaValue
-  getCoordinates(format?: ColorFormat): readonly ColorCoordinateValue[]
-  syncControlledValues(values: { readonly value?: ColorValue | string; readonly draft?: string | null; readonly format?: ColorFormat }): Result<RevisionSnapshot<ColorPickerState>>
+  syncControlledValues(values: ColorPickerControlledValues): Result<RevisionSnapshot<ColorPickerState>>
+  /** Puts other rules and names in the place of the old ones. A drag and a typed text go on while they are allowed. */
+  configure(configuration: ColorPickerConfiguration, values?: ColorPickerControlledValues): Result<RevisionSnapshot<ColorPickerState>>
+  /** Makes an element a part of the color picker, also one outside its root. */
+  setPartAttributes(element: HTMLInputElement, part: ColorPickerInputPart): void
+  setPartAttributes(element: HTMLElement, part: ColorPickerShapePart): void
+  /** Lets go of a part that leaves the page. */
+  releasePart(element: HTMLElement): void
   handleEvent(event: ColorPickerEvent): boolean
   /** Commits typed text and waits while the owner of a controlled color answers. False: the text is no color. */
   prepareSubmission(): DraftPreparation
-  setNativeInputAttributes(element: HTMLInputElement): void
-  setTextInputAttributes(element: HTMLInputElement): void
-  setChannelInputAttributes(element: HTMLInputElement, channel: ColorChannel): void
-  setCoordinateInputAttributes(element: HTMLInputElement, format: ColorModel, coordinate: ColorCoordinate): void
-  setCoordinateSliderAttributes(element: HTMLInputElement, format: ColorModel, coordinate: ColorCoordinate): void
-  setAreaAttributes(element: HTMLElement, surface?: HTMLElement, axes?: ColorPickerAreaAxes): void
-  setAreaThumbAttributes(element: HTMLElement): void
-  setHueInputAttributes(element: HTMLInputElement): void
-  setAlphaInputAttributes(element: HTMLInputElement): void
-  setSwatchAttributes(element: HTMLElement): void
+  /** Moves the focus to the part that had it last, or to the first one that a person types or chooses a color in. */
+  focusCurrent(options?: FocusOptions): void
+  /** Shows the state again after something else wrote to the elements. */
   refresh(): void
   disconnect(): void
 }
 
-export function createColorPicker(options: ColorPickerOptions): FacadeConnection<ColorPickerConnection> { return unwrap(tryCreateColorPicker(options)) }
-export function tryCreateColorPicker(options: ColorPickerOptions): Result<FacadeConnection<ColorPickerConnection>> { return createFacadeConnection(options, tryCreateColorPickerConnection) }
-
-function tryCreateColorPickerConnection(options: ColorPickerOptions): Result<ColorPickerConnection> {
-  const valueControlled = options.value !== undefined
-  const draftControlled = options.draft !== undefined
-  const formatControlled = options.format !== undefined
-  const proposal: { value: ColorPickerState | undefined } = { value: undefined }
-  const policies: ColorPickerPolicies = {
-    ...(options.allowAlpha === undefined ? {} : { allowAlpha: options.allowAlpha }),
-    ...(options.channelStep === undefined ? {} : { channelStep: options.channelStep }),
-    ...(options.alphaStep === undefined ? {} : { alphaStep: options.alphaStep }),
-  }
-  const runtime = createSemanticController<ColorPickerState, ColorPickerEvent, ColorPickerCommand, ColorPickerCommand>({
-    initial: tryCreateColorPickerState({ value: options.value ?? options.defaultValue ?? '#000000', ...(options.area === undefined ? {} : { area: options.area }), draft: options.draft !== undefined ? options.draft : options.defaultDraft ?? null, format: options.format ?? options.defaultFormat ?? 'hex' }, policies),
-    reducer: (state, event) => { const result = applyColorPickerEvent(state, event, policies); if (result.ok) proposal.value = result.value.state; return result },
-    reconcile: (previous, proposed) => reconcileColorPickerState(previous, {
-      value: valueControlled ? previous.value : proposed.value,
-      draft: draftControlled ? previous.draft : proposed.draft,
-      format: formatControlled ? previous.format : proposed.format,
-      channel: proposed.channel,
-    }, policies, proposed),
-    notify: [
-      (previous, proposed) => {
-        if (!sameColor(previous.value, proposed.value)) options.onValueChange?.(proposed.value)
-      },
-      (previous, proposed) => {
-        if (previous.draft !== proposed.draft) options.onDraftChange?.(proposed.draft)
-      },
-      (previous, proposed) => {
-        if (previous.format !== proposed.format) options.onFormatChange?.(proposed.format)
-      },
-    ],
-    toEffect: (command) => command,
-    interaction: options,
+export function createColorPickerController(options: ColorPickerControllerOptions): Result<ColorPickerController> {
+  const page: PageConfiguration<ColorPickerConfiguration> = { current: options }
+  const created = createCoreColorPickerController<KeyboardInput>(options, {
+    toEvent: toColorPickerEvent, toEffect: (command) => command, unsupported: unsupportedKey,
   })
-  return runtime.ok ? { ok: true, value: new DOMColorPicker(options, policies, runtime.value, valueControlled, draftControlled, formatControlled, proposal) } : runtime
+  return created.ok ? { ok: true, value: withPageConfiguration(created.value, page) } : created
+}
+
+/** Attributes the connection projects on the root, for server rendering and hydration. */
+export function getColorPickerRootAttributes(controller: ColorPickerController): ColorPickerAttributes {
+  const { state: { value, format, channel } } = controller.getSnapshot(), { disabled, readOnly } = controller.getInteraction()
+  const { label } = controller.configuration
+  return Object.freeze({
+    role: 'group', ...(label === undefined ? {} : { 'aria-label': label }),
+    'aria-disabled': disabled ? 'true' : undefined,
+    'data-readonly': readOnly ? '' : undefined,
+    'data-color': toCSS(value), 'data-format': format, 'data-channel': channel,
+  })
+}
+
+/** What the connection projects on a part, for server rendering and hydration. */
+export function getColorPickerPartProjection(controller: ColorPickerController, part: ColorPickerPart): ColorPickerPartProjection {
+  const { state } = controller.getSnapshot(), { disabled, readOnly } = controller.getInteraction(), { allowAlpha = false } = controller.configuration
+  const color = toCSS(state.value), area = unwrap(getColorAreaValue(state))
+  const x = Math.round(area.x * 100), y = Math.round(area.y * 100), place = `${x}% saturation, ${y}% brightness`
+  const interaction = { disabled: disabled ? '' : undefined, 'aria-readonly': readOnly ? 'true' : undefined }
+  const alpha = allowAlpha ? interaction : { ...interaction, disabled: '' }
+  const range = (max: number, flags: ColorPickerAttributes = interaction, step = 1) => ({ type: 'range', min: 0, max, step, ...flags })
+  const show = (attributes: ColorPickerAttributes, rest: Omit<Partial<ColorPickerPartProjection>, 'attributes'> = {}): ColorPickerPartProjection =>
+    Object.freeze({ attributes: Object.freeze(attributes), fallbacks: {}, style: {}, ...rest })
+  if (typeof part === 'object') {
+    if ('channel' in part) {
+      const { channel } = part, value = String(state.value[channel])
+      return show({ ...range(255, channel === 'alpha' ? alpha : interaction), 'data-channel': channel }, {
+        fallbacks: { 'aria-label': `${channel} channel`, 'aria-valuetext': value }, value,
+      })
+    }
+    const { format, coordinate, control } = part, entry = readCoordinate(state, part)
+    if (entry === undefined) throw new TypeError(`The color model "${format}" has no coordinate "${coordinate}".`)
+    return show({
+      ...range(entry.max, coordinate === 'alpha' ? alpha : interaction, entry.step),
+      ...(control === 'number' ? { type: 'number', readonly: readOnly ? '' : undefined } : {}),
+      'data-format': format, 'data-coordinate': coordinate,
+    }, {
+      fallbacks: { 'aria-label': entry.label, 'aria-valuetext': `${entry.value}${entry.unit}` },
+      value: String(entry.value), style: { '--sectile-color-coordinate-color': color },
+    })
+  }
+  switch (part) {
+    case 'native-input': return show({ type: 'color', ...interaction }, { value: unwrap(formatColorValue({ ...state.value, alpha: 255 })) })
+    case 'text-input':
+      return show({ type: 'text', inputmode: 'text', ...interaction, readonly: readOnly ? '' : undefined }, { value: getColorPickerText(state) })
+    case 'hue-slider': {
+      const hue = Math.round(area.hue)
+      return show(range(360), { fallbacks: { 'aria-label': 'Hue', 'aria-valuetext': `${hue}°` }, value: String(hue) })
+    }
+    case 'alpha-slider': {
+      const opacity = Math.round(area.alpha * 100)
+      return show(range(100, alpha), {
+        fallbacks: { 'aria-label': 'Alpha', 'aria-valuetext': `${opacity}%` }, value: String(opacity), style: { '--sectile-color-alpha': color },
+      })
+    }
+    case 'area':
+      return show({
+        role: 'group', 'aria-disabled': disabled ? 'true' : undefined, 'data-readonly': readOnly ? '' : undefined,
+      }, {
+        fallbacks: { 'aria-label': 'Color saturation and brightness', 'aria-description': place },
+        style: { '--sectile-color-area-hue': `hsl(${area.hue} 100% 50%)` },
+      })
+    case 'area-saturation': case 'area-brightness': {
+      const horizontal = part === 'area-saturation'
+      return show({ ...range(100), tabindex: horizontal ? 0 : -1, 'aria-orientation': horizontal ? 'horizontal' : 'vertical' }, {
+        fallbacks: { 'aria-label': horizontal ? 'Saturation' : 'Brightness', 'aria-valuetext': place }, value: String(horizontal ? x : y),
+      })
+    }
+    case 'area-surface': return show({})
+    case 'area-thumb':
+      return show({ 'aria-hidden': 'true', 'data-color': color }, {
+        style: { '--sectile-color-area-x': `${area.x * 100}%`, '--sectile-color-area-y': `${(1 - area.y) * 100}%` },
+      })
+    case 'swatch':
+      return show({ 'data-color': color }, { fallbacks: { role: 'img', 'aria-label': unwrap(formatColorValue(state.value, state.format)) } })
+    default: throw new TypeError(`The color picker has no part "${String(part)}".`)
+  }
+}
+
+/** Connects a color picker to its root. Its parts come with `setPartAttributes`. */
+export function connectColorPicker(options: ColorPickerConnectionOptions): ColorPickerConnection {
+  return new DOMColorPicker(options)
+}
+
+export function createColorPicker(options: ColorPickerOptions): FacadeConnection<ColorPickerConnection> {
+  return unwrap(tryCreateColorPicker(options))
+}
+
+export function tryCreateColorPicker(options: ColorPickerOptions): Result<FacadeConnection<ColorPickerConnection>> {
+  return createFacadeConnection(options, (connected: ColorPickerOptions): Result<ColorPickerConnection> => {
+    const controller = createColorPickerController(connected)
+    return controller.ok ? { ok: true, value: connectColorPicker({ ...connected, controller: controller.value }) } : controller
+  })
+}
+
+/** The keys of the text. Those of the other parts depend on what they show. */
+function toColorPickerEvent({ key, altKey, ctrlKey, metaKey }: KeyboardInput): ColorPickerEvent | null {
+  if (altKey === true || ctrlKey === true || metaKey === true) return null
+  if (key === 'Enter') return 'commit'
+  return key === 'Escape' ? 'cancel' : null
+}
+
+function toCSS(value: ColorPickerState['value']): string { return unwrap(formatColorValue(value, 'rgb')) }
+
+function readCoordinate(color: EditedColor, { format, coordinate }: Pick<ColorCoordinateEdit, 'format' | 'coordinate'>) {
+  return unwrap(getColorCoordinates(color, format)).find((entry) => entry.coordinate === coordinate)
+}
+
+/** Two objects that name the same part have the same key. */
+function keyOf(part: ColorPickerPart): string {
+  if (typeof part === 'string') return part
+  return 'channel' in part ? part.channel : `${part.control} ${part.format} ${part.coordinate}`
+}
+
+/** The channel that the arrow keys of a part step through. */
+function channelOf(part: ColorPickerPart): ColorChannel | null {
+  if (typeof part === 'string') return part === 'alpha-slider' ? 'alpha' : null
+  if ('channel' in part) return part.channel
+  return part.format === 'rgb' || part.coordinate === 'alpha' ? part.coordinate as ColorChannel : null
+}
+
+const LABELS: WeakMap<HTMLElement, string> = /* @__PURE__ */ new WeakMap()
+const ROLES: WeakMap<HTMLElement, string> = /* @__PURE__ */ new WeakMap()
+const VALUE_TEXTS: WeakMap<HTMLElement, string> = /* @__PURE__ */ new WeakMap()
+const DESCRIPTIONS: WeakMap<HTMLElement, string> = /* @__PURE__ */ new WeakMap()
+
+type AreaAxis = 'area-saturation' | 'area-brightness'
+/** Where an arrow key goes in an area, which is the same for every reader because the colors are. */
+const AREA_KEYS: ReadonlyMap<string, readonly [axis: AreaAxis, step: number]> = /* @__PURE__ */ new Map([
+  ['ArrowLeft', ['area-saturation', -0.01]], ['ArrowRight', ['area-saturation', 0.01]],
+  ['ArrowDown', ['area-brightness', -0.01]], ['ArrowUp', ['area-brightness', 0.01]],
+])
+
+interface ConnectedPart {
+  readonly part: ColorPickerPart
+  readonly key: string
+  readonly text?: DraftText
+  readonly validity?: DraftValidity
+  readonly pointer?: HeldPointer<true>
 }
 
 class DOMColorPicker implements ColorPickerConnection {
-  readonly #options: ColorPickerOptions
-  readonly #policies: ColorPickerPolicies
-  readonly #runtime: SemanticController<ColorPickerState, ColorPickerEvent, ColorPickerCommand>
-  readonly #controlled: readonly [boolean, boolean, boolean]
-  readonly #proposal: { value: ColorPickerState | undefined }
-  readonly #native = new Map<HTMLInputElement, readonly [() => void, () => void]>()
-  readonly #text = new Map<HTMLInputElement, readonly [() => void, (event: KeyboardEvent) => void, () => void, () => void, () => void, DraftValidity]>()
-  readonly #submission = bindDraftSubmission({ inputs: () => [...this.#text.keys()], settle: () => this.#settle(), committedText: () => this.#committedText() })
-  readonly #composingText = new Set<HTMLInputElement>()
-  readonly #channels = new Map<HTMLInputElement, readonly [ColorChannel, () => void, () => void]>()
-  readonly #coordinates = new Map<HTMLInputElement, readonly [ColorModel, ColorCoordinate, 'number' | 'range', () => void]>()
-  readonly #areas = new Map<HTMLElement, readonly [(event: PointerEvent) => void, (event: PointerEvent) => void, () => void, () => void, (event: KeyboardEvent) => void,
-    ColorPickerAreaAxes | undefined, (() => void) | undefined, (() => void) | undefined]>()
-  readonly #areaThumbs = new Set<HTMLElement>()
-  readonly #hues = new Map<HTMLInputElement, () => void>()
-  readonly #alphas = new Map<HTMLInputElement, () => void>()
-  readonly #swatches = new Set<HTMLElement>()
-  readonly #fallbackAttributes = new Map<HTMLElement, Partial<Record<'role' | 'aria-label' | 'aria-valuetext' | 'aria-description', string>>>()
+  readonly #controller: ColorPickerController
+  readonly #root: HTMLElement
+  readonly #message: DraftMessageOptions['message']
+  readonly #onUpdate: (() => void) | undefined
+  readonly #listeners = new ConnectionListeners()
+  readonly #parts = new Map<HTMLElement, ConnectedPart>()
+  readonly #submission = bindDraftSubmission({
+    inputs: () => [...this.#elements('text-input')] as HTMLInputElement[], settle: () => this.#settle(),
+    committedText: () => unwrap(formatColorValue(this.getSnapshot().state.value)),
+  })
+  /** The inputs that a person has just changed, whose owner has yet to answer. */
+  readonly #answering = new Set<HTMLElement>()
+  /** What the state may say of a number that is being typed, without a change to its text. */
+  readonly #typed = new Map<HTMLElement, readonly string[]>()
+  #axis: AreaAxis = 'area-saturation'
+  #current: HTMLElement | undefined
+  #active = true
 
-  public constructor(options: ColorPickerOptions, policies: ColorPickerPolicies, runtime: SemanticController<ColorPickerState, ColorPickerEvent, ColorPickerCommand>, valueControlled: boolean, draftControlled: boolean, formatControlled: boolean, proposal: { value: ColorPickerState | undefined }) {
-    this.#options = options; this.#policies = policies; this.#runtime = runtime; this.#controlled = [valueControlled, draftControlled, formatControlled]
-    this.#proposal = proposal
-    options.root.setAttribute('role', 'group')
-    if (options.label !== undefined) options.root.setAttribute('aria-label', options.label)
-    this.refresh()
+  public constructor({ controller, root, message, onUpdate }: ColorPickerConnectionOptions) {
+    this.#controller = controller
+    this.#root = root
+    this.#message = message
+    this.#onUpdate = onUpdate
+    this.#project()
   }
 
-  public getSnapshot(): RevisionSnapshot<ColorPickerState> { return this.#runtime.getSnapshot() }
-  public getText(): string { return this.getSnapshot().state.draft ?? this.#committedText() }
-  #committedText(): string { const state = this.getSnapshot().state; return unwrap(formatColorValue(state.value, state.format)) }
-  public getCSSColor(): string { return unwrap(formatColorValue(this.getSnapshot().state.value, 'rgb')) }
-  public getAreaValue(): ColorAreaValue { const state = this.getSnapshot().state; return unwrap(getColorAreaValue(state.value, state.area)) }
-  public getCoordinates(format = this.getSnapshot().state.format): readonly ColorCoordinateValue[] { return unwrap(getColorCoordinates(this.getSnapshot().state.value, format, this.getSnapshot().state.area)) }
-  public syncControlledValues(values: { readonly value?: ColorValue | string; readonly draft?: string | null; readonly format?: ColorFormat }): Result<RevisionSnapshot<ColorPickerState>> {
-    if (this.#controlled[0] !== (values.value !== undefined) || this.#controlled[1] !== (values.draft !== undefined) || this.#controlled[2] !== (values.format !== undefined)) return { ok: false, error: { class: 'construction', code: 'controlled-shape-mismatch', message: 'Controlled color picker values must preserve their construction-time shape.' } }
-    const state = this.getSnapshot().state
-    const result = this.#runtime.replace(reconcileColorPickerState(state, values, this.#policies, this.#proposal.value))
-    if (result.ok) {
-      this.#proposal.value = undefined
-      if (this.getSnapshot().state.draft === null) this.#settleReports()
-      this.refresh(); this.#options.onUpdate?.()
+  public getSnapshot(): RevisionSnapshot<ColorPickerState> { return this.#controller.getSnapshot() }
+  public getText(): string { return getColorPickerText(this.getSnapshot().state) }
+  public getCSSColor(): string { return toCSS(this.getSnapshot().state.value) }
+
+  public syncControlledValues(values: ColorPickerControlledValues): Result<RevisionSnapshot<ColorPickerState>> {
+    return this.#publish(() => this.#controller.syncControlledValues(values))
+  }
+
+  public configure(
+    configuration: ColorPickerConfiguration, values?: ColorPickerControlledValues,
+  ): Result<RevisionSnapshot<ColorPickerState>> {
+    return this.#publish(() => this.#controller.configure(configuration, values))
+  }
+
+  public setPartAttributes(element: HTMLElement, part: ColorPickerPart): void {
+    if (!this.#active) return
+    const key = keyOf(part)
+    if (this.#parts.get(element)?.key !== key) {
+      this.releasePart(element)
+      this.#parts.set(element, { part, key, ...this.#connect(element, part) })
     }
+    this.#projectPart(element)
+    this.#projectRelated(key)
+    if (focusedElementOf(element) === element) this.#enter(element)
+  }
+
+  public releasePart(element: HTMLElement): void {
+    const held = this.#parts.get(element)
+    if (held === undefined) return
+    if (held.text !== undefined) this.#submission()
+    this.#listeners.remove(element)
+    this.#leave(element, held)
+    this.#parts.delete(element)
+    if (this.#current === element) this.#current = undefined
+    this.#projectRelated(held.key)
+  }
+
+  public handleEvent(event: ColorPickerEvent): boolean {
+    if (!this.#active) return false
+    this.#answering.clear()
+    return this.#act(() => this.#controller.handleEvent(event), event === 'commit').ok
+  }
+
+  public prepareSubmission(): DraftPreparation { return this.#submission.prepare() }
+
+  public focusCurrent(options?: FocusOptions): void {
+    if (!this.#active) return
+    const [first] = [...this.#elements('text-input'), ...this.#elements('native-input')], [area] = this.#elements('area')
+    if (this.#current === undefined && first === undefined && area !== undefined) this.#focusArea(area, this.#axis)
+    else (this.#current ?? first)?.focus(options)
+  }
+
+  public refresh(): void {
+    if (!this.#active) return
+    this.#answering.clear()
+    this.#typed.clear()
+    for (const { text } of this.#parts.values()) text?.refresh()
+    this.#project()
+  }
+
+  public disconnect(): void {
+    if (!this.#active) return
+    this.#active = false
+    this.#submission()
+    this.#listeners.remove()
+    projectAccessibleLabel(this.#root, LABELS, () => undefined)
+    for (const [element, held] of this.#parts) this.#leave(element, held)
+    this.#parts.clear()
+    this.#current = undefined
+  }
+
+  /** Lets a part tell of what a person does with it. */
+  #connect(element: HTMLElement, part: ColorPickerPart): Pick<ConnectedPart, 'text' | 'validity' | 'pointer'> {
+    const listeners = this.#listeners, input = element as HTMLInputElement, channel = channelOf(part)
+    const change = (toEvent: (value: number) => ColorPickerEvent): void => {
+      listeners.add(element, 'input', () => { this.#send(element, toEvent(Number(input.value))) })
+    }
+    listeners.add(element, 'focus', () => { this.#enter(element) })
+    if (channel !== null) listeners.add(element, 'keydown', (event) => { this.#stepChannel(event, element, channel) })
+    if (typeof part === 'object') {
+      if ('channel' in part) change((value) => ({ type: 'set-channel', channel: part.channel, value }))
+      else if (part.control === 'slider') change((value) => ({ type: 'set-coordinate', format: part.format, coordinate: part.coordinate, value }))
+      else this.#connectNumber(input, part)
+      return {}
+    }
+    switch (part) {
+      case 'native-input': listeners.add(element, 'input', () => { this.#send(element, { type: 'set-rgb', value: input.value }) }); break
+      case 'hue-slider': change((value) => ({ type: 'set-hue', value })); break
+      case 'alpha-slider': change((value) => ({ type: 'set-alpha', value: value / 100 })); break
+      case 'area-saturation': change((value) => ({ type: 'set-area', x: value / 100, y: this.#area().y })); break
+      case 'area-brightness': change((value) => ({ type: 'set-area', x: this.#area().x, y: value / 100 })); break
+      case 'text-input': return this.#connectText(input)
+      case 'area': return { pointer: this.#connectArea(element) }
+      default: break
+    }
+    return {}
+  }
+
+  #connectText(input: HTMLInputElement): Required<Pick<ConnectedPart, 'text' | 'validity'>> {
+    const listeners = this.#listeners, validity = new DraftValidity(input, { message: this.#message }, () => ({}))
+    const text = new DraftText(listeners, input, {
+      text: () => this.getText(),
+      type: (typed) => {
+        // A report is about the text that was refused, so it ends with the next change.
+        this.#settleValidity()
+        this.#publish(() => this.#controller.handleEvent({ type: 'input', text: typed }))
+      },
+    })
+    listeners.add(input, 'keydown', (event) => {
+      if (text.composing || !takesKey(event)) return
+      const { key, altKey, ctrlKey, metaKey } = event
+      if (usesKey(this.#act(() => this.#controller.handleKeyboardInput({ key, altKey, ctrlKey, metaKey }), true))) event.preventDefault()
+    })
+    listeners.add(input, 'blur', () => {
+      if (!text.composing) settleDraftOnBlur(() => this.handleEvent('commit'), () => this.handleEvent('cancel'))
+    })
+    return { text, validity }
+  }
+
+  /** A number is not written over while it is being typed. An empty or half typed one changes nothing. */
+  #connectNumber(input: HTMLInputElement, { format, coordinate }: ColorPickerCoordinatePart): void {
+    this.#listeners.add(input, 'input', () => {
+      const edit = { format, coordinate, value: input.value === '' ? Number.NaN : Number(input.value) }, { state } = this.getSnapshot()
+      const edited = setColorCoordinate(state, edit), shown = [state, ...(edited.ok ? [edited.value] : [])]
+      this.#typed.set(input, shown.map((color) => String(readCoordinate(color, edit)?.value)))
+      if (edited.ok) this.#send(input, { type: 'set-coordinate', ...edit })
+    })
+    const settle = (): void => {
+      if (this.#typed.delete(input)) this.#projectPart(input)
+    }
+    this.#listeners.add(input, 'change', settle)
+    this.#listeners.add(input, 'blur', settle)
+  }
+
+  #connectArea(element: HTMLElement): HeldPointer<true> {
+    this.#listeners.add(element, 'keydown', (event) => {
+      const { key, altKey, ctrlKey, metaKey, target } = event, found = AREA_KEYS.get(key)
+      if (found === undefined || !takesKey(event) || altKey || ctrlKey || metaKey || this.#controller.getInteraction().disabled) return
+      const [axis, step] = found, { x, y } = this.#area(), horizontal = axis === 'area-saturation'
+      if (target !== element && !this.#axesOf(element).includes(target as HTMLElement)) return
+      event.preventDefault()
+      this.#move(horizontal ? x + step : x, horizontal ? y : y + step)
+      this.#focusArea(element, axis)
+    })
+    return new HeldPointer(this.#listeners, element, {
+      take: (event) => this.#isEditable() && this.#readPlace(element, event) !== null ? true : null,
+      press: () => { this.#focusArea(element, this.#axis) },
+      move: (_held, event) => {
+        const place = this.#readPlace(element, event)
+        if (place !== null) this.#move(...place)
+      },
+      accepts: () => this.#isEditable(),
+    })
+  }
+
+  /** Where a pointer is on the surface of an area, or null for a surface that takes no room. */
+  #readPlace(area: HTMLElement, { clientX, clientY }: PointerEvent): readonly [x: number, y: number] | null {
+    const surface = this.#elements('area-surface').find((element) => area.contains(element)) ?? area
+    const { left, top, width, height } = surface.getBoundingClientRect()
+    return width > 0 && height > 0 ? [(clientX - left) / width, 1 - (clientY - top) / height] : null
+  }
+
+  #move(x: number, y: number): void {
+    const limit = (value: number): number => Math.min(1, Math.max(0, value))
+    this.#act(() => this.#controller.handleEvent({ type: 'set-area', x: limit(x), y: limit(y) }))
+  }
+
+  /** Moves the focus to the input of one dimension, or to the area itself while it has none. */
+  #focusArea(area: HTMLElement, axis: AreaAxis): void {
+    const axes = this.#axesOf(area), next = axes.find((element) => this.#parts.get(element)?.key === axis) ?? axes[0] ?? area
+    if (this.#active && focusedElementOf(area) !== next) next.focus({ preventScroll: true })
+  }
+
+  #axesOf(area: HTMLElement): readonly HTMLElement[] {
+    return [...this.#elements('area-saturation'), ...this.#elements('area-brightness')].filter((element) => area.contains(element))
+  }
+
+  /** Steps through a channel as far as the application says. Without a word from it, the native input steps by itself. */
+  #stepChannel(event: KeyboardEvent, element: HTMLElement, channel: ColorChannel): void {
+    const { channelStep, alphaStep } = this.#controller.configuration, { key, altKey, ctrlKey, metaKey } = event
+    if ((channel === 'alpha' ? alphaStep : channelStep) === undefined || !takesKey(event) || altKey || ctrlKey || metaKey) return
+    const range = (element as HTMLInputElement).type === 'range', direction = range && getComputedStyle(element).direction === 'rtl' ? 'rtl' : 'ltr'
+    const arrow = range ? horizontalArrow(key, direction) : null
+    const step = key === 'ArrowUp' || arrow === 'next' ? 'increment' : key === 'ArrowDown' || arrow === 'previous' ? 'decrement' : null
+    if (step === null) return
+    event.preventDefault()
+    this.#typed.delete(element)
+    this.#enter(element)
+    this.#send(element, step)
+  }
+
+  /** Notes where the person is. */
+  #enter(element: HTMLElement): void {
+    const held = this.#parts.get(element)
+    if (held === undefined) return
+    const { part } = held, channel = channelOf(part)
+    this.#current = element
+    if (part === 'area-saturation' || part === 'area-brightness') {
+      this.#axis = part
+      this.#projectRelated(part)
+    }
+    if (channel !== null && channel !== this.getSnapshot().state.channel) {
+      this.#act(() => this.#controller.handleEvent({ type: 'focus-channel', channel }))
+    }
+  }
+
+  /** Tells of a change that a person made to a native input, which shows it until the owner has answered. */
+  #send(element: HTMLElement, event: ColorPickerEvent): void {
+    this.#answering.add(element)
+    try { this.#act(() => this.#controller.handleEvent(event)) }
+    finally {
+      // An owner renders in a microtask that was asked for before this one.
+      queueMicrotask(() => {
+        this.#answering.delete(element)
+        this.#projectPart(element)
+      })
+    }
+  }
+
+  /** Handles what is no typed text. It ends the wait for an answer to one, so the field shows at once what became of it. */
+  #act(step: () => RevisionResult<ColorPickerState, never>, commits = false): RevisionResult<ColorPickerState, never> {
+    for (const { text } of this.#parts.values()) text?.settle()
+    const result = this.#publish(step)
+    if (result.ok) this.#settleValidity()
+    else if (commits && result.error.code === 'color-text-invalid') for (const { validity } of this.#parts.values()) validity?.report(result)
     return result
   }
-  public handleEvent(event: ColorPickerEvent): boolean {
-    const result = this.#runtime.handle(event)
-    if (result.ok) this.#settleReports()
-    else if (event === 'commit') for (const binding of this.#text.values()) binding[5].report(result)
-    this.refresh()
-    if (result.ok) this.#options.onUpdate?.()
-    return result.ok
+
+  /** Shows what a step changed, also when a callback of the application failed in it. */
+  #publish<Outcome>(step: () => Outcome): Outcome {
+    const before = this.getSnapshot()
+    try { return step() }
+    finally {
+      if (this.#active && this.getSnapshot() !== before) {
+        this.#project()
+        this.#onUpdate?.()
+      }
+    }
   }
-  #settleReports(): void { for (const binding of this.#text.values()) binding[5].settle() }
-  public prepareSubmission(): DraftPreparation { return this.#submission.prepare() }
+
   #settle(): DraftSettlement {
-    if (this.#options.disabled || this.#options.readOnly) return 'settled'
-    if (this.#composingText.size > 0) return 'refused'
-    const settled = (): boolean => {
-      const { draft, value } = this.getSnapshot().state, proposal = this.#proposal.value
-      return draft === null && (proposal === undefined || sameColor(proposal.value, value))
-    }
-    return settleDraft(settled, () => this.handleEvent('commit'), this.#controlled[0] || this.#controlled[1])
+    const { state } = this.getSnapshot()
+    if (state.draft === null) return 'settled'
+    // A composing field has no settled text to submit.
+    for (const { text } of this.#parts.values()) if (text?.composing === true) return 'refused'
+    const typed = applyColorPickerEvent(state, 'commit', this.#controller.configuration)
+    if (!this.handleEvent('commit') || !typed.ok) return 'refused'
+    const { value, draft } = this.getSnapshot().state, color = toCSS(typed.value.state.value)
+    // The owner of the text may still show it, which says nothing about a color that stays the same.
+    return toCSS(value) === color && (draft === null || color === toCSS(state.value)) ? 'settled' : 'unanswered'
   }
-  public setNativeInputAttributes(element: HTMLInputElement): void {
-    this.#removeNative(element)
-    const input = (): void => { this.handleEvent({ type: 'set-color', value: element.value }) }
-    const focus = (): void => { this.handleEvent({ type: 'focus-channel', channel: 'red' }) }
-    element.addEventListener('input', input); element.addEventListener('focus', focus); this.#native.set(element, [input, focus]); this.refresh()
+
+  #settleValidity(): void { for (const { validity } of this.#parts.values()) validity?.settle() }
+
+  #area() { return unwrap(getColorAreaValue(this.getSnapshot().state)) }
+
+  #elements(part: Extract<ColorPickerPart, string>): readonly HTMLElement[] {
+    return [...this.#parts].flatMap(([element, { key }]) => key === part ? [element] : [])
   }
-  public setTextInputAttributes(element: HTMLInputElement): void {
-    if (this.#text.has(element)) {
-      this.refresh()
-      return
-    }
-    this.#removeText(element)
-    const input = (): void => { this.#handleNativeTextInput(element) }
-    const key = (event: KeyboardEvent): void => {
-      if (event.defaultPrevented || this.#composingText.has(element) || event.isComposing) return
-      if (event.key === 'Enter') {
-        event.preventDefault()
-        this.handleEvent('commit')
-      } else if (event.key === 'Escape') {
-        cancelDraftOnEscape(event, !this.#options.disabled && !this.#options.readOnly && this.getSnapshot().state.draft !== null, () => this.handleEvent('cancel'))
-      }
-    }
-    const blur = (): void => {
-      if (this.#composingText.has(element)) return
-      settleDraftOnBlur(() => this.handleEvent('commit'), () => this.handleEvent('cancel'))
-    }
-    const compositionStart = (): void => { this.#composingText.add(element) }
-    const compositionEnd = (): void => {
-      if (!this.#composingText.delete(element)) return
-      this.#handleNativeTextInput(element)
-    }
-    element.addEventListener('input', input)
-    element.addEventListener('keydown', key)
-    element.addEventListener('blur', blur)
-    element.addEventListener('compositionstart', compositionStart)
-    element.addEventListener('compositionend', compositionEnd)
-    this.#text.set(element, [input, key, blur, compositionStart, compositionEnd, new DraftValidity(element, this.#options, () => ({}))])
-    this.refresh()
+
+  #isEditable(): boolean {
+    const { disabled, readOnly } = this.#controller.getInteraction()
+    return !disabled && !readOnly
   }
-  public setChannelInputAttributes(element: HTMLInputElement, channel: ColorChannel): void {
-    this.#removeChannel(element)
-    const input = (): void => { this.handleEvent({ type: 'set-channel', channel, value: Number(element.value) }) }
-    const focus = (): void => { this.handleEvent({ type: 'focus-channel', channel }) }
-    element.addEventListener('input', input); element.addEventListener('focus', focus); this.#channels.set(element, [channel, input, focus]); this.refresh()
-  }
-  public setCoordinateInputAttributes(element: HTMLInputElement, format: ColorModel, coordinate: ColorCoordinate): void {
-    this.#setCoordinateAttributes(element, format, coordinate, 'number')
-  }
-  public setCoordinateSliderAttributes(element: HTMLInputElement, format: ColorModel, coordinate: ColorCoordinate): void {
-    this.#setCoordinateAttributes(element, format, coordinate, 'range')
-  }
-  #setCoordinateAttributes(element: HTMLInputElement, format: ColorModel, coordinate: ColorCoordinate, kind: 'number' | 'range'): void {
-    this.#removeCoordinate(element)
-    const input = (): void => { this.handleEvent({ type: 'set-coordinate', format, coordinate, value: Number(element.value) }) }
-    element.addEventListener('input', input); this.#coordinates.set(element, [format, coordinate, kind, input]); this.refresh()
-  }
-  public setAreaAttributes(element: HTMLElement, surface?: HTMLElement, axes?: ColorPickerAreaAxes): void {
-    if (axes && (axes.saturation === axes.brightness || axes.saturation === element || axes.brightness === element)) throw new TypeError('Color area axes require two distinct native inputs')
-    this.#removeArea(element)
-    const previousValueText = element.getAttribute('aria-valuetext')
-    if (previousValueText !== null && element.getAttribute('aria-description') === null) element.setAttribute('aria-description', previousValueText)
-    element.removeAttribute('aria-valuetext')
-    const focusAxis = (axis: 'saturation' | 'brightness'): void => {
-      if (!axes || this.#options.disabled) return
-      axes.saturation.tabIndex = axis === 'saturation' ? 0 : -1
-      axes.brightness.tabIndex = axis === 'brightness' ? 0 : -1
-      axes[axis].focus({ preventScroll: true })
+
+  #project(): void {
+    const { 'aria-label': label, ...attributes } = getColorPickerRootAttributes(this.#controller), editable = this.#isEditable()
+    writeAttributes(this.#root, attributes)
+    projectAccessibleLabel(this.#root, LABELS, () => label as string | undefined)
+    for (const [element, { pointer }] of this.#parts) {
+      this.#projectPart(element)
+      if (!editable) pointer?.end()
     }
-    let saturationInput: (() => void) | undefined, brightnessInput: (() => void) | undefined
-    if (axes) {
-      const brightnessFocused = axes.brightness.ownerDocument?.activeElement === axes.brightness
-      axes.saturation.tabIndex = brightnessFocused ? -1 : 0; axes.brightness.tabIndex = brightnessFocused ? 0 : -1
-      for (const axis of ['saturation', 'brightness'] as const) {
-        const input = axes[axis]; input.type = 'range'; input.min = '0'; input.max = '100'; input.step = '1'
-        input.setAttribute('aria-orientation', axis === 'saturation' ? 'horizontal' : 'vertical')
-      }
-      saturationInput = (): void => { this.handleEvent({ type: 'set-area', x: Number(axes.saturation.value) / 100, y: this.getAreaValue().y }) }
-      brightnessInput = (): void => { this.handleEvent({ type: 'set-area', x: this.getAreaValue().x, y: Number(axes.brightness.value) / 100 }) }
-      axes.saturation.addEventListener('input', saturationInput); axes.brightness.addEventListener('input', brightnessInput)
-    }
-    let dragging = false
-    const update = (event: PointerEvent): void => {
-      const bounds = (surface ?? element).getBoundingClientRect()
-      if (bounds.width <= 0 || bounds.height <= 0) return
-      const x = Math.min(1, Math.max(0, (event.clientX - bounds.left) / bounds.width))
-      const y = 1 - Math.min(1, Math.max(0, (event.clientY - bounds.top) / bounds.height))
-      this.handleEvent({ type: 'set-area', x, y })
-    }
-    const down = (event: PointerEvent): void => { if (event.button !== 0) return; event.preventDefault(); dragging = true; element.setPointerCapture?.(event.pointerId); update(event); focusAxis('saturation') }
-    const move = (event: PointerEvent): void => { if (dragging) update(event) }
-    const end = (): void => { dragging = false }
-    const key = (event: KeyboardEvent): void => {
-      const current = this.getAreaValue(); let x = current.x; let y = current.y
-      if (event.key === 'ArrowLeft') x -= 0.01; else if (event.key === 'ArrowRight') x += 0.01; else if (event.key === 'ArrowDown') y -= 0.01; else if (event.key === 'ArrowUp') y += 0.01; else return
-      event.preventDefault(); this.handleEvent({ type: 'set-area', x: Math.min(1, Math.max(0, x)), y: Math.min(1, Math.max(0, y)) })
-      focusAxis(event.key === 'ArrowLeft' || event.key === 'ArrowRight' ? 'saturation' : 'brightness')
-    }
-    element.addEventListener('pointerdown', down); element.addEventListener('pointermove', move); element.addEventListener('pointerup', end); element.addEventListener('pointercancel', end); element.addEventListener('keydown', key)
-    this.#areas.set(element, [down, move, end, end, key, axes, saturationInput, brightnessInput]); this.refresh()
+    if (this.getSnapshot().state.draft === null) this.#settleValidity()
+    this.#projectRelated('text-input')
   }
-  public setAreaThumbAttributes(element: HTMLElement): void { this.#areaThumbs.add(element); this.refresh() }
-  public setHueInputAttributes(element: HTMLInputElement): void { this.#removeHue(element); const input = (): void => { this.handleEvent({ type: 'set-hue', value: Number(element.value) }) }; element.addEventListener('input', input); this.#hues.set(element, input); this.refresh() }
-  public setAlphaInputAttributes(element: HTMLInputElement): void { this.#removeAlpha(element); const input = (): void => { this.handleEvent({ type: 'set-alpha', value: Number(element.value) / 100 }) }; element.addEventListener('input', input); this.#alphas.set(element, input); this.refresh() }
-  public setSwatchAttributes(element: HTMLElement): void { this.#swatches.add(element); this.refresh() }
-  public refresh(): void {
-    this.#refresh()
-  }
-  #handleNativeTextInput(element: HTMLInputElement): boolean {
-    const result = this.#runtime.handle({ type: 'input', text: element.value })
-    if (!result.ok) {
-      this.#refresh()
-      return false
-    }
-    this.#settleReports()
-    this.#refresh(element)
-    this.#options.onUpdate?.()
-    return true
-  }
-  #refresh(preserveText?: HTMLInputElement): void {
-    const state = this.getSnapshot().state
-    const inputOptions = { ...this.#policies, disabled: this.#options.disabled ?? false, readOnly: this.#options.readOnly ?? false }
-    this.#options.root.dataset['color'] = this.getCSSColor(); this.#options.root.dataset['format'] = state.format; this.#options.root.dataset['channel'] = state.channel
-    this.#options.root.setAttribute('aria-disabled', String(this.#options.disabled ?? false)); this.#options.root.removeAttribute('aria-readonly')
-    if (this.#options.readOnly) this.#options.root.dataset['readonly'] = ''; else delete this.#options.root.dataset['readonly']
-    if (this.#native.size !== 0) { const attributes = getColorPickerInputAttributes(state, { ...inputOptions, part: 'native-input' }); for (const element of this.#native.keys()) applyInputAttributes(element, attributes) }
-    if (this.#text.size !== 0) { const attributes = getColorPickerInputAttributes(state, { ...inputOptions, part: 'text-input' }); for (const element of this.#text.keys()) applyInputAttributes(element, attributes, element !== preserveText && !this.#composingText.has(element)) }
-    this.#submission(this.#options.disabled || this.#options.readOnly ? null : this.#text.keys().next().value?.form)
-    for (const [element, [channel]] of this.#channels) { element.type = 'range'; element.min = '0'; element.max = '255'; element.step = '1'; element.value = String(state.value[channel]); element.disabled = (this.#options.disabled ?? false) || (channel === 'alpha' && this.#policies.allowAlpha === false); this.#projectFallback(element, 'aria-label', `${channel} channel`); this.#projectFallback(element, 'aria-valuetext', String(state.value[channel])) }
-    for (const [element, [format, coordinate, kind]] of this.#coordinates) { const entry = unwrap(getColorCoordinates(state.value, format, state.area)).find((item) => item.coordinate === coordinate); if (entry === undefined) continue; element.type = kind; element.min = String(entry.min); element.max = String(entry.max); element.step = String(entry.step); if (kind === 'range' || typeof document === 'undefined' || document.activeElement !== element) element.value = String(entry.value); element.disabled = (this.#options.disabled ?? false) || (coordinate === 'alpha' && this.#policies.allowAlpha === false); element.readOnly = kind === 'number' && (this.#options.readOnly ?? false); element.setAttribute('aria-readonly', String(this.#options.readOnly ?? false)); this.#projectFallback(element, 'aria-label', entry.label); this.#projectFallback(element, 'aria-valuetext', `${entry.value}${entry.unit}`); element.dataset['coordinate'] = coordinate; element.dataset['format'] = format; element.style.setProperty('--sectile-color-coordinate-color', this.getCSSColor()) }
-    const area = this.getAreaValue()
-    for (const [element, binding] of this.#areas) {
-      const axes = binding[5]
-      element.setAttribute('role', 'group'); element.tabIndex = axes || this.#options.disabled ? -1 : 0
-      this.#projectFallback(element, 'aria-label', 'Color saturation and brightness')
-      this.#projectFallback(element, 'aria-description', `${Math.round(area.x * 100)}% saturation, ${Math.round(area.y * 100)}% brightness`)
-      element.removeAttribute('aria-valuetext'); element.removeAttribute('aria-readonly')
-      element.setAttribute('aria-disabled', String(this.#options.disabled ?? false))
-      if (this.#options.readOnly) element.dataset['readonly'] = ''; else delete element.dataset['readonly']
-      element.style.setProperty('--sectile-color-area-hue', `hsl(${area.hue} 100% 50%)`)
-      if (axes) {
-        const valueText = element.getAttribute('aria-description')!
-        this.#projectAreaAxis(axes.saturation, area.x, 'Saturation', valueText)
-        this.#projectAreaAxis(axes.brightness, area.y, 'Brightness', valueText)
-        if (this.#options.disabled) { axes.saturation.tabIndex = -1; axes.brightness.tabIndex = -1 }
-        else if (axes.saturation.tabIndex < 0 && axes.brightness.tabIndex < 0) axes.saturation.tabIndex = 0
-      }
-    }
-    for (const element of this.#areaThumbs) { element.style.setProperty('--sectile-color-area-x', `${area.x * 100}%`); element.style.setProperty('--sectile-color-area-y', `${(1 - area.y) * 100}%`); element.dataset['color'] = this.getCSSColor() }
-    if (this.#hues.size !== 0) { const attributes = getColorPickerInputAttributes(state, { ...inputOptions, part: 'hue-slider' }); for (const element of this.#hues.keys()) { applyInputAttributes(element, attributes); this.#projectFallback(element, 'aria-label', 'Hue') } }
-    if (this.#alphas.size !== 0) { const attributes = getColorPickerInputAttributes(state, { ...inputOptions, part: 'alpha-slider' }); for (const element of this.#alphas.keys()) { applyInputAttributes(element, attributes); this.#projectFallback(element, 'aria-label', 'Alpha'); element.style.setProperty('--sectile-color-alpha', this.getCSSColor()) } }
-    for (const element of this.#swatches) {
-      element.dataset['color'] = this.getCSSColor()
-      const role = element.getAttribute('role')
-      const visible = element.getAttribute('aria-hidden') !== 'true' && element.getAttribute('hidden') === null
-      const genericSample = (role === null || this.#fallbackAttributes.get(element)?.role === role)
-        && (element.tagName === 'SPAN' || element.tagName === 'DIV')
-        && element.childElementCount === 0 && !element.textContent?.trim()
-      if (visible && genericSample) this.#projectFallback(element, 'role', 'img')
-      else this.#releaseFallbackAttribute(element, 'role')
-      const namedImage = (element.getAttribute('role') === 'img' || (role === null && element.tagName === 'IMG'))
-        && (element.tagName !== 'IMG' || element.getAttribute('alt') === null)
-      if (visible && namedImage) this.#projectFallback(element, 'aria-label', this.getText())
-      else this.#releaseFallbackAttribute(element, 'aria-label')
+
+  /** Shows what depends on the other parts that are there. */
+  #projectRelated(key: string): void {
+    if (!this.#active) return
+    if (key === 'text-input') this.#submission((this.#elements(key)[0] as HTMLInputElement | undefined)?.form ?? null)
+    if (!key.startsWith('area')) return
+    for (const area of this.#elements('area')) {
+      const axes = this.#axesOf(area), current = axes.find((element) => this.#parts.get(element)?.key === this.#axis) ?? axes[0]
+      for (const element of axes) element.tabIndex = element === current ? 0 : -1
+      if (current !== undefined) area.removeAttribute('tabindex')
+      else area.tabIndex = this.#controller.getInteraction().disabled ? -1 : 0
     }
   }
-  #projectAreaAxis(element: HTMLInputElement, value: number, label: string, text: string): void {
-    const projected = String(Math.round(value * 100)); if (element.value !== projected) element.value = projected
-    element.disabled = this.#options.disabled ?? false
-    element.setAttribute('aria-readonly', String(this.#options.readOnly ?? false))
-    this.#projectFallback(element, 'aria-label', label); this.#projectFallback(element, 'aria-valuetext', text)
+
+  #projectPart(element: HTMLElement): void {
+    const held = this.#parts.get(element)
+    if (held === undefined || !this.#active) return
+    const { part, key, text } = held, { attributes, fallbacks, value, style } = getColorPickerPartProjection(this.#controller, part)
+    writeAttributes(element, attributes)
+    projectFallbacks(element, key === 'swatch' ? getSwatchFallbacks(element, fallbacks) : fallbacks)
+    for (const [name, next] of Object.entries(style)) element.style.setProperty(name, next)
+    if (key === 'area') this.#projectRelated(key)
+    if (text !== undefined) text.project()
+    else if (value !== undefined && !this.#answering.has(element)) this.#projectValue(element as HTMLInputElement, value)
   }
-  public disconnect(): void { this.#proposal.value = undefined; this.#submission(); for (const element of [...this.#native.keys()]) this.#removeNative(element); for (const element of [...this.#text.keys()]) this.#removeText(element); for (const element of [...this.#channels.keys()]) this.#removeChannel(element); for (const element of [...this.#coordinates.keys()]) this.#removeCoordinate(element); for (const element of [...this.#areas.keys()]) this.#removeArea(element); for (const element of [...this.#hues.keys()]) this.#removeHue(element); for (const element of [...this.#alphas.keys()]) this.#removeAlpha(element); this.#areaThumbs.clear(); this.#swatches.clear(); for (const element of this.#fallbackAttributes.keys()) this.#releaseFallback(element) }
-  #releaseFallback(element: HTMLElement): void {
-    for (const attribute of ['role', 'aria-label', 'aria-valuetext', 'aria-description'] as const) this.#releaseFallbackAttribute(element, attribute)
+
+  #projectValue(input: HTMLInputElement, value: string): void {
+    if (this.#typed.get(input)?.includes(value) === true) return
+    this.#typed.delete(input)
+    if (input.value !== value) input.value = value
   }
-  #releaseFallbackAttribute(element: HTMLElement, attribute: 'role' | 'aria-label' | 'aria-valuetext' | 'aria-description'): void {
-    const owned = this.#fallbackAttributes.get(element)
-    const value = owned?.[attribute]
-    if (owned === undefined || value === undefined) return
-    if (element.getAttribute(attribute) === value) element.removeAttribute(attribute)
-    delete owned[attribute]
-    if (Object.keys(owned).length === 0) this.#fallbackAttributes.delete(element)
+
+  #leave(element: HTMLElement, { text, validity, pointer }: ConnectedPart): void {
+    text?.disconnect()
+    validity?.settle()
+    pointer?.disconnect()
+    this.#typed.delete(element)
+    this.#answering.delete(element)
+    projectFallbacks(element, {})
   }
-  #projectFallback(element: HTMLElement, attribute: 'role' | 'aria-label' | 'aria-valuetext' | 'aria-description', value: string): void {
-    const owned = this.#fallbackAttributes.get(element)
-    const previous = owned?.[attribute], current = element.getAttribute(attribute)
-    if (attribute === 'aria-label' && element.getAttribute('aria-labelledby') !== null) {
-      if (previous !== undefined && current === previous) element.removeAttribute(attribute)
-      if (owned !== undefined) delete owned[attribute]
-      return
-    }
-    if (current !== null && current !== previous) {
-      if (owned !== undefined) delete owned[attribute]
-      return
-    }
-    if (current !== value) element.setAttribute(attribute, value)
-    const next = owned ?? {}
-    next[attribute] = value
-    if (owned === undefined) this.#fallbackAttributes.set(element, next)
-  }
-  #removeNative(element: HTMLInputElement): void { const current = this.#native.get(element); if (current !== undefined) { element.removeEventListener('input', current[0]); element.removeEventListener('focus', current[1]); this.#native.delete(element) } }
-  #removeText(element: HTMLInputElement): void { const current = this.#text.get(element); if (current !== undefined) { element.removeEventListener('input', current[0]); element.removeEventListener('keydown', current[1]); element.removeEventListener('blur', current[2]); element.removeEventListener('compositionstart', current[3]); element.removeEventListener('compositionend', current[4]); current[5].settle(); this.#composingText.delete(element); this.#text.delete(element) } }
-  #removeChannel(element: HTMLInputElement): void { const current = this.#channels.get(element); if (current !== undefined) { element.removeEventListener('input', current[1]); element.removeEventListener('focus', current[2]); this.#channels.delete(element) } }
-  #removeCoordinate(element: HTMLInputElement): void { const current = this.#coordinates.get(element); if (current !== undefined) { element.removeEventListener('input', current[3]); this.#coordinates.delete(element) } }
-  #removeArea(element: HTMLElement): void {
-    const current = this.#areas.get(element)
-    if (!current) return
-    element.removeEventListener('pointerdown', current[0]); element.removeEventListener('pointermove', current[1])
-    element.removeEventListener('pointerup', current[2]); element.removeEventListener('pointercancel', current[3]); element.removeEventListener('keydown', current[4])
-    const axes = current[5]
-    if (axes) {
-      if (current[6]) axes.saturation.removeEventListener('input', current[6])
-      if (current[7]) axes.brightness.removeEventListener('input', current[7])
-      this.#releaseFallback(axes.saturation); this.#releaseFallback(axes.brightness)
-    }
-    this.#releaseFallback(element); this.#areas.delete(element)
-  }
-  #removeHue(element: HTMLInputElement): void { const current = this.#hues.get(element); if (current !== undefined) { element.removeEventListener('input', current); this.#hues.delete(element) } }
-  #removeAlpha(element: HTMLInputElement): void { const current = this.#alphas.get(element); if (current !== undefined) { element.removeEventListener('input', current); this.#alphas.delete(element) } }
 }
 
-function applyInputAttributes(element: HTMLInputElement, attributes: ColorPickerInputAttributes, publishValue = true): void {
-  element.type = attributes.type; element.disabled = attributes.disabled; element.readOnly = attributes.readonly
-  if (publishValue && element.value !== attributes.value) element.value = attributes.value
-  if (attributes.inputmode !== undefined) element.inputMode = attributes.inputmode
-  if (attributes.min !== undefined) element.min = String(attributes.min)
-  if (attributes.max !== undefined) element.max = String(attributes.max)
-  if (attributes.step !== undefined) element.step = String(attributes.step)
-  element.setAttribute('aria-readonly', attributes['aria-readonly'])
-  if (attributes['aria-invalid'] !== undefined) element.setAttribute('aria-invalid', attributes['aria-invalid'])
+function projectFallbacks(element: HTMLElement, fallbacks: ColorPickerPartProjection['fallbacks']): void {
+  projectAccessibleLabel(element, LABELS, () => fallbacks['aria-label'])
+  projectFallback(element, 'role', ROLES, () => fallbacks.role)
+  projectFallback(element, 'aria-valuetext', VALUE_TEXTS, () => fallbacks['aria-valuetext'])
+  projectFallback(element, 'aria-description', DESCRIPTIONS, () => fallbacks['aria-description'])
 }
-function isValidDraft(text: string, policies: ColorPickerPolicies): boolean {
-  const result = tryCreateColorPickerState({ value: text }, policies); return result.ok
-}
-function sameColor(left: ColorValue, right: ColorValue): boolean { return left.red === right.red && left.green === right.green && left.blue === right.blue && left.alpha === right.alpha }
 
-export type { ColorAreaValue, ColorChannel, ColorCoordinate, ColorCoordinateValue, ColorFormat, ColorModel, ColorPickerEvent, ColorPickerPolicies, ColorPickerState, ColorValue } from '@sectile/core/color-picker'
-export { formatColorValue, getColorAreaValue, getColorCoordinates, parseColorValue, setColorCoordinate } from '@sectile/core/color-picker'
+/** A swatch that is nothing but a sample is an image of its color. One with a content or a meaning of its own speaks for itself. */
+function getSwatchFallbacks(element: HTMLElement, fallbacks: ColorPickerPartProjection['fallbacks']): ColorPickerPartProjection['fallbacks'] {
+  if (element.getAttribute('aria-hidden') === 'true' || element.hasAttribute('hidden')) return {}
+  const { tagName } = element, role = element.getAttribute('role'), generated = role === null || role === ROLES.get(element)
+  if (tagName === 'IMG' ? (role === null || role === 'img') && !element.hasAttribute('alt') : role === 'img' && !generated) {
+    return { 'aria-label': fallbacks['aria-label'] as string }
+  }
+  const plain = generated && (tagName === 'SPAN' || tagName === 'DIV') && element.childElementCount === 0 && !element.textContent?.trim()
+  return plain ? fallbacks : {}
+}

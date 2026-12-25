@@ -415,7 +415,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "ae9967a0ca3815967deac3dca1f2cafcbe9a5f74d04a174bfda768e43d72092f",
+  "fingerprint": "ea97911491ff67847280d27aee3743908b0737ab78978e9a5f707285ff7154be",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -475,7 +475,7 @@
     },
     {
       "path": "dist/color-picker.d.ts",
-      "sha256": "32d10a4ec80f430ee83c5b8e7d41254be20ceaea8b47dfd74d2aeac01561de1d"
+      "sha256": "490a7c4013b08eeafb67f3d0ad2bddcbf4cbb47004cb2a5edfd9b34e13cc0c50"
     },
     {
       "path": "dist/combobox.d.ts",
@@ -587,7 +587,7 @@
     },
     {
       "path": "dist/index.d.ts",
-      "sha256": "9c19f7ab7262458873a606ae416c7014463ae06aeb97f5b6baaef71995d93c15"
+      "sha256": "bce4c7d00ca87bdf94d576006391e6ed5e7c68948c23135b7b24ff6d7c3a03a0"
     },
     {
       "path": "dist/interaction.d.ts",
@@ -595,7 +595,7 @@
     },
     {
       "path": "dist/interaction/interaction.attributes.d.ts",
-      "sha256": "78a3857c6683b4f9840b27b0f3ca7dfadb13eca2bdea87b203450f21a8726c5e"
+      "sha256": "dd1ce75fe546e666449016d6081b9fde18c05828bf3351a9b248357b300015e7"
     },
     {
       "path": "dist/interaction/keyboard.d.ts",
@@ -630,12 +630,16 @@
       "sha256": "d2a89d2293ad6dc577e543af29f7060d84891fdd784e5858eb68b708d64ebc71"
     },
     {
+      "path": "dist/internal/held-pointer.d.ts",
+      "sha256": "4b5719152fcd72359af4ef207cf747fcc5f0b97472271148b5f454e3415074dd"
+    },
+    {
       "path": "dist/internal/page-configuration.d.ts",
       "sha256": "b60c857ebe1f30f91341b0e989385cd9e0c5cd908c387de3266ca71e1c3677f9"
     },
     {
       "path": "dist/internal/track-drag.d.ts",
-      "sha256": "3744fe41b62f6731576c397bf3db2aa1f907da753e830dfccdae64f264022aa1"
+      "sha256": "dac9ca0744f4b506106483665c951c9721f46435de31e2bbf42f39d5b9123953"
     },
     {
       "path": "dist/layer-host.d.ts",
@@ -803,7 +807,7 @@
     },
     {
       "path": "dist/pin-input.d.ts",
-      "sha256": "77f78a3653e947b58eef34c5bcc0b0227bbb66d6270873866fc17aa06f5dca9b"
+      "sha256": "b5b1d140305317d0866327ba8f0687e26f8669260c0f035eee94fa3f9e85ffc7"
     },
     {
       "path": "dist/placement.d.ts",
