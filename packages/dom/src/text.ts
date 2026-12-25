@@ -20,6 +20,7 @@ import { setInteractionAttributes } from './interaction/interaction.attributes.j
 
 export type { TextElement, TextInput } from './text/text.contracts.js'
 export { remapTextState } from './text/controlled-input.js'
+export type { DraftPreparation, DraftReadiness } from './text/draft-submission.js'
 export { observeTextInk, type TextInkMetrics, type TextInkConnection } from './text/metrics.js'
 export {
   composeSchemeURL,

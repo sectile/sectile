@@ -23,6 +23,7 @@ import {
 import { createDateField, type DateFieldConnection } from './date-field.js'
 import { createDateTimeField, type DateTimeFieldConnection } from './date-time-field.js'
 import { createTimeField, type TimeFieldConnection } from './time-field.js'
+import { prepareInputs, type DraftPreparation } from '../text/draft-submission.js'
 import { currentReferenceDate } from './internal/reference-date.js'
 import { PickerOpenState, PickerPopup, pickerPopupElements, type PickerPopupAttachOptions, type PickerPopupElements, type PickerPopupLayer, type PickerPopupOptions } from './internal/picker-popup.js'
 import { getCalendarGridKey, pickerInteractionIntent, toPickerGridEvent } from './internal/calendar-grid-input.js'
@@ -75,7 +76,7 @@ export interface DateTimePickerControlledValues {
 }
 
 export interface DateTimePickerConnection extends PickerPopupLayer {
-  prepareSubmission(): boolean
+  prepareSubmission(): DraftPreparation
   selectTime(value: TimeValue, endpoint?: 'start' | 'end'): boolean
   getSnapshot(): RevisionSnapshot<DateTimePickerState>
   getFieldStates(): NonNullable<DateTimePickerOptions['defaultFieldStates']>
@@ -321,7 +322,7 @@ class DOMDateTimePicker implements Omit<DateTimePickerConnection, keyof ReturnTy
   public suspend(): void { this.#popup.suspend() }
   public resume(): void { this.#popup.resume() }
   public setPopup(elements: PickerPopupElements | null, options?: PickerPopupAttachOptions): void { this.#popup.attach(elements, options); this.refresh() }
-  public prepareSubmission(): boolean { return [this.#dateTimeField, this.#dateField, this.#timeField].every(field => field?.prepareSubmission() ?? true) }
+  public prepareSubmission(): DraftPreparation { return prepareInputs([this.options.dateTimeInput, this.options.dateInput, this.options.timeInput]) }
 
   public selectTime(value: TimeValue): boolean {
     if (!this.getActive() || this.options.disabled === true || this.options.readOnly === true) return false

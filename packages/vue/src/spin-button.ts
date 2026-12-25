@@ -29,7 +29,6 @@ import { replaceConnection } from '@sectile/dom/connection'
 import type { FormControlMessages } from '@sectile/dom/form/messages'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { useFormControlFlags, useNativeInputFormControl, type FormControlPreparation } from './form/control.js'
-import { prepareDraft } from './input/draft-preparation.js'
 
 export interface SpinButtonRootProps {
   readonly min: number | string
@@ -126,8 +125,6 @@ export const SpinButtonRoot = defineComponent({
     const noDraftProposal = Symbol('no-draft-proposal')
     let proposedDraft: string | null | typeof noDraftProposal = noDraftProposal
     let message: FormControlMessages | undefined
-    /** Whether the owner has yet to answer what the last submission committed. */
-    let unanswered = false
     let inputComposing = false
     let reconnectPending = false
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null
@@ -175,12 +172,8 @@ export const SpinButtonRoot = defineComponent({
         readOnly: flags.value.readonly,
         message,
         ...(props.label === undefined ? {} : { label: props.label }),
-        onValueChange: (next) => {
-          unanswered ||= valueControlled
-          emit('update:modelValue', next)
-        },
+        onValueChange: (next) => { emit('update:modelValue', next) },
         onDraftChange: (next) => {
-          unanswered ||= draftControlled
           emit('update:draft', next)
           if (!draftControlled) return
           proposedDraft = next
@@ -254,10 +247,7 @@ export const SpinButtonRoot = defineComponent({
     provide<SpinButtonContext>(spinButtonKey, {
       state, min, max, label, connection, disconnect, reset, setInputComposing,
       connect: (input, provided) => { message = provided; connect(input) },
-      prepareSubmission: () => prepareDraft({
-        prepare: () => { unanswered = false; return connection.value?.prepareSubmission() },
-        unanswered: () => unanswered, held: () => [props.modelValue, props.draft],
-      }),
+      prepareSubmission: () => connection.value?.prepareSubmission(),
       step: (event) => {
         if (connection.value?.handleEvent(event)) update()
       },

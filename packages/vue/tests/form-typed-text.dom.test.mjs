@@ -120,15 +120,21 @@ test('a refused text is worded by the control, then by its FormField, then in En
 
 test('a Form waits for an owner that answers later, and a reset ends the wait', async t => {
   const sent = [], model = ref(null)
+  let answer = next => { void nextTick(() => { model.value = next }) }
   const { form, inputs, submit, type } = await mount(t, () => forms['a Form'](sent, h(NumberField, {
-    modelValue: model.value, 'onUpdate:modelValue': next => { void nextTick(() => { model.value = next }) },
+    modelValue: model.value, 'onUpdate:modelValue': next => answer(next),
   })))
   await type(['12']); await submit()
-  // The owner did not answer in the render after its proposal, so it kept its value at that time.
-  assert.deepEqual([sent, model.value], [[], '12'])
-  await submit()
-  assert.deepEqual(sent, ['12'])
+  assert.deepEqual([sent, model.value], [['12'], '12'], 'an answer in a later microtask is waited for')
+  const late = []
+  answer = next => { late.push(next) }
+  await type(['13']); await submit()
+  // The owner did not answer by the next task, so it kept its value at that time.
+  assert.deepEqual([sent, late], [['12'], ['13']])
+  model.value = '13'; await settle(); await submit()
+  assert.deepEqual(sent, ['12', '13'])
+  answer = next => { model.value = next }
   await type(['15']); form.requestSubmit(); form.reset(); await settle()
-  assert.deepEqual(sent, ['12'], 'a reset ends the submission that waited')
+  assert.deepEqual(sent, ['12', '13'], 'a reset ends the submission that waited')
   assert.equal(inputs[0].validationMessage, '')
 })

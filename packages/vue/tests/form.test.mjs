@@ -337,6 +337,7 @@ test('text field family controls inherit Form names and flags: the input carries
       if (kind === 'tel') {
         assert.equal(visible.getAttribute('name'), null, kind); assert.equal(hidden.getAttribute('name'), 'profile.value', kind)
         assert.equal(hidden.getAttribute('form'), 'external', kind); assert.equal(hidden.value, '0212345678', kind)
+        assert.equal(visible.getAttribute('form'), 'external', 'the form checks the input a person types into')
       } else {
         assert.equal(visible.getAttribute('name'), 'profile.value', kind); assert.equal(visible.getAttribute('form'), 'external', kind)
         assert.equal(hidden, null, kind)

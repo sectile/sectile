@@ -10,7 +10,7 @@ import { hiddenInputSubmissionCapabilities, useCompositeFormControl, useFormCont
 import { Primitive, type PrimitiveAs } from '../primitive.js'
 import { useControlledStateInvariant } from '../internal/controlled-state.js'
 import { useNextTickTask } from '../internal/scheduled-task.js'
-import { prepareDraft } from './draft-preparation.js'
+import type { DraftPreparation } from '@sectile/dom/text'
 import { captureNativeTextState } from './native-text-state.js'
 
 interface RangeFieldState<Value> {
@@ -69,7 +69,7 @@ type RangeResult<State> = { readonly ok: true; readonly value: State }
 interface RangeFieldConnection<Value, State> {
   getSnapshot(): { readonly state: State }
   syncControlledValues(values: { readonly value: Value | null }): RangeResult<{ readonly state: State }>
-  prepareSubmission(): boolean
+  prepareSubmission(): DraftPreparation
   disconnect(): void
 }
 
@@ -146,9 +146,7 @@ export function setupNativeRangeField<Value, Policies, State extends RangeFieldS
     root,
     focusTarget: startInput,
     submissions,
-    prepareSubmission: () => prepareDraft({
-      prepare: () => connection?.prepareSubmission(), unanswered: () => unanswered, held: () => props.modelValue,
-    }),
+    prepareSubmission: () => connection?.prepareSubmission(),
     ...(config.reset ? { reset: () => resetTask?.schedule() } : {}),
   })
   const refresh = (): void => {

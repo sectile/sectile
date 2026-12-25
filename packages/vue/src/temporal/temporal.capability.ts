@@ -1,4 +1,5 @@
 import type { Result } from '@sectile/core/result'
+import type { DraftPreparation } from '@sectile/dom/text'
 import type { PickerPopupLayer, PopupEventCause } from '@sectile/dom/temporal/date-picker'
 import type { DateFieldFormat } from '@sectile/temporal/date-field'
 import type { DateTimeFieldFormat } from '@sectile/temporal/date-time-field'
@@ -21,7 +22,7 @@ export interface PickerInputPresentation {
 
 export interface PickerCapabilityConnection extends Pick<import('@sectile/dom/temporal/calendar').CalendarConnection, 'getActive' | 'suspend' | 'resume'>,
   Partial<Omit<PickerPopupLayer, 'getActive' | 'suspend' | 'resume'>> {
-  prepareSubmission?(): boolean
+  prepareSubmission?(): DraftPreparation
   getSnapshot(): { readonly revision: number; readonly state: unknown }
   getFieldStates?(): unknown
   selectTime?(value: TimeValue, endpoint?: 'start' | 'end'): boolean

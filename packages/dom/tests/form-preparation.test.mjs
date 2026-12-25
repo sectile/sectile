@@ -3,6 +3,7 @@ import test from 'node:test'
 import { Window } from 'happy-dom'
 import { createForm } from '../.verification-dist/form/form.js'
 import { createDateField } from '../.verification-dist/temporal/date-field.js'
+import { createDateTimePicker } from '../.verification-dist/temporal/date-time-picker.js'
 
 const say = (issue, details) => `ko:${issue}:${JSON.stringify(details)}`
 const task = () => new Promise(resolve => { setTimeout(resolve) })
@@ -148,6 +149,34 @@ test('a field the Form prepares is settled by the Form alone', () => withForm(['
   assert.deepEqual(nativeIssues(form), [], 'the report ends with the text it was about')
   root.requestSubmit(); await task()
   assert.deepEqual(calls.submitted, [{ day: '2026-02-03' }])
+}))
+
+test('a Form waits for the owner of a controlled field, and names an owner that keeps its value', () => withForm(['day', 'time'], async ({ window, document, root, inputs: [day, hour], calls, create, connections }) => {
+  const surface = document.createElement('div'), trigger = document.createElement('button'), grid = document.createElement('div')
+  surface.append(grid); root.append(trigger, surface)
+  const at = (date, hour) => ({ date: { year: 2026, month: 2, day: date }, time: { hour, minute: 0, second: 0, millisecond: 0 } })
+  let keeps = false, picker
+  // Its owner answers with a new picker, so the second field that is settled belongs to that one.
+  const connect = (value, typed) => createDateTimePicker({
+    root: surface, trigger, grid, position: false, dateInput: day, timeInput: hour, value, ...(typed === undefined ? {} : { defaultFieldStates: typed }),
+    onValueChange: next => {
+      queueMicrotask(() => {
+        const { time } = picker.getFieldStates()
+        picker.disconnect(); picker = connect(keeps ? value : next, { time })
+      })
+    },
+  })
+  picker = connect(at(1, 9)); connections.push({ destroy: () => picker.disconnect() })
+  const form = create([{ id: 'day', element: day, submissionElements: [day, hour], messages: say, prepareSubmission: () => picker.prepareSubmission() }])
+  root.noValidate = true
+  type(window, day, '2026-02-03'); type(window, hour, '10:00'); root.requestSubmit()
+  assert.deepEqual(calls.submitted, [], 'the owner has not answered')
+  await task(); await task(); await task()
+  assert.deepEqual(calls.submitted, [{ day: '2026-02-03', time: '10:00' }])
+  keeps = true
+  type(window, day, '2026-02-04'); root.requestSubmit(); await task(); await task()
+  assert.equal(calls.submitted.length, 1)
+  assert.match(nativeIssues(form)[0].join(' '), /^day ko:unavailable/u)
 }))
 
 test('a text the control restores on blur is read again', () => withForm(['day'], ({ window, inputs: [day], create, connections }) => {

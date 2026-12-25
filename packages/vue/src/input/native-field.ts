@@ -19,19 +19,18 @@ import {
 } from 'vue'
 import type { TextEditingState } from '@sectile/core/text'
 import { replaceConnection } from '@sectile/dom/connection'
-import { remapTextState } from '@sectile/dom/text'
+import { remapTextState, type DraftPreparation } from '@sectile/dom/text'
 import type { FormControlMessages } from '@sectile/dom/form/messages'
 import { hiddenInputSubmissionCapabilities, useFormControlFlags, useFormSubmissionProps, useNativeInputFormControl } from '../form/control.js'
 import { useControlledStateInvariant } from '../internal/controlled-state.js'
-import { prepareDraft } from './draft-preparation.js'
-import { captureNativeTextState } from './native-text-state.js'
+import { captureNativeTextState, heldText } from './native-text-state.js'
 import { useNextTickTask } from '../internal/scheduled-task.js'
 
 export interface NativeFieldConnection<Value> {
   getSnapshot(): { readonly revision: number }
   getText(): string
   getValue(): Value | null
-  prepareSubmission?(): boolean
+  prepareSubmission?(): DraftPreparation
   syncControlledValues(values: { readonly value?: Value | null }): { readonly ok: boolean }
   disconnect(): void
 }
@@ -245,9 +244,14 @@ export function createNativeFieldComponent<Value, Policies = Readonly<Record<str
         if (composingState !== undefined) composingState.value = false
         resetTask.schedule()
       }
-      const participation = useNativeInputFormControl(input, { prepareSubmission: () => prepareDraft({
-        prepare: () => connection?.prepareSubmission?.(), unanswered: () => unanswered, held: () => props.modelValue,
-      }), reset })
+      const participation = useNativeInputFormControl(input, { prepareSubmission: () => connection?.prepareSubmission?.(), reset, ...(config.submitText === undefined ? {} : {
+        // Focus alone can change the text the input shows, which is no edit of the form.
+        getValue: () => {
+          const element = input.value
+          const text = element === undefined ? '' : connection === undefined ? element.value : heldText(element, connection.getText(), shownText(connection.getValue()))
+          return presentation.value.submitText?.(text) ?? text
+        },
+      }) })
       const submission = participation.participating
         ? useFormSubmissionProps({ element: input, capabilities: hiddenInputSubmissionCapabilities }) : undefined
       const requestConnect = (): void => {

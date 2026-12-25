@@ -20,7 +20,7 @@ import { setInteractionAttributes } from './interaction/interaction.attributes.j
 import { ConnectionListeners } from './internal/connection-listeners.js'
 import { DOMTextElementBinding } from './text/element-binding.js'
 import { cancelDraftOnEscape, settleDraftOnBlur } from './text/draft-settlement.js'
-import { bindDraftSubmission, settleDraft, type DraftSettlement } from './text/draft-submission.js'
+import { bindDraftSubmission, settleDraft, type DraftPreparation, type DraftSettlement } from './text/draft-submission.js'
 import { DraftValidity, draftDetails, type DraftMessageOptions } from './text/draft-validity.js'
 import { FieldTextSettlement } from './text/controlled-input.js'
 import { toTextEvent, type TextInput } from './text.js'
@@ -104,8 +104,8 @@ export interface QuantityFieldConnection {
   getDisplayUnit(): string
   syncControlledValues(values: QuantityFieldControlledValues): Result<RevisionSnapshot<QuantityFieldState>>
   handleEvent(event: QuantityFieldEvent): boolean
-  /** Commits typed text. False keeps a form from sending text the field refused, or a quantity its owner has yet to take. */
-  prepareSubmission(): boolean
+  /** Commits typed text and waits while the owner of a controlled quantity answers. False: the field refused the text. */
+  prepareSubmission(): DraftPreparation
   refresh(): void
   disconnect(): void
 }
@@ -281,7 +281,7 @@ class DOMQuantityField implements QuantityFieldConnection {
     return result.ok
   }
 
-  public prepareSubmission(): boolean { return this.#settle() === 'settled' }
+  public prepareSubmission(): DraftPreparation { return this.#submission.prepare() }
 
   #settle(): DraftSettlement {
     if (!this.#editable() || this.#options.input.name === '') return 'settled'

@@ -4,7 +4,6 @@ import {
 } from 'vue'
 import { connectTelField, type TelFieldConnection, type TelFieldPolicies } from '@sectile/dom/tel-field'
 import type { TextFieldIssue, TextIssueDetails } from '@sectile/dom/text'
-import { prepareDraft } from './input/draft-preparation.js'
 import { visuallyHiddenInputStyle } from './input/native-input.js'
 import type { TextFieldMessages } from './input/validated-text.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
@@ -69,8 +68,6 @@ const TelFieldImplementation = defineComponent({
     let connection: TelFieldConnection | null = null
     // Read the latest messages at the time an issue is localized.
     const localize = (issue: TextFieldIssue, details: TextIssueDetails): string => props.messages?.(issue, details) || participation.message(issue, details)
-    /** Whether the owner has yet to answer a number this field committed. */
-    let unanswered = false
     const connect = (): void => {
       connection?.disconnect()
       connection = null
@@ -91,10 +88,8 @@ const TelFieldImplementation = defineComponent({
             if (hidden.value !== null) hidden.value.value = value ?? ''
             return
           }
-          unanswered = true
           // A parent that keeps its value refuses the proposal; the connection then returns to it.
           void nextTick(() => {
-            unanswered = false
             const accepted = props.modelValue ?? null
             if (connection !== null && connection.getValue() !== accepted) connection.syncControlledValues({ value: accepted })
           })
@@ -114,9 +109,7 @@ const TelFieldImplementation = defineComponent({
       labelMode: 'for',
       submissions: [{ element: hidden, capabilities: hiddenValueSubmissionCapabilities }],
       reset: () => { queueMicrotask(restore) },
-      prepareSubmission: () => prepareDraft({
-        prepare: () => connection?.prepareSubmission(), unanswered: () => unanswered, held: () => props.modelValue,
-      }),
+      prepareSubmission: () => connection?.prepareSubmission(),
     })
     provideFormControlOwner()
     expose({
@@ -148,6 +141,8 @@ const TelFieldImplementation = defineComponent({
         required: flags.value.required,
         placeholder: props.placeholder,
         autocomplete: props.autocomplete,
+        // The form checks and settles the input a person types into, although the hidden one carries the value.
+        form: submissionProps.value['form'],
         'onUpdate:modelValue': (value: string | number) => { text.value = String(value) },
       }))
       if (!participation.participating && props.name === undefined && props.form === undefined) return visible

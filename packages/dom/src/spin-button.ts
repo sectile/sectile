@@ -16,7 +16,7 @@ import { createSemanticController, type SemanticController } from '@sectile/core
 import { permitsInteraction } from '@sectile/core/interaction'
 import { ConnectionListeners } from './internal/connection-listeners.js'
 import { cancelDraftOnEscape, settleDraftOnBlur } from './text/draft-settlement.js'
-import { bindDraftSubmission, settleDraft, type DraftSettlement } from './text/draft-submission.js'
+import { bindDraftSubmission, settleDraft, type DraftPreparation, type DraftSettlement } from './text/draft-submission.js'
 import { DraftValidity, type DraftMessageOptions } from './text/draft-validity.js'
 export { createPressRepeat, type PressRepeatConnection, type PressRepeatOptions } from './interaction/press-repeat.js'
 
@@ -78,8 +78,8 @@ export interface SpinButtonConnection {
   getValue(): string
   syncControlledValues(values: { readonly value?: string; readonly draft?: string | null }): Result<RevisionSnapshot<SpinButtonState>>
   handleEvent(event: SpinButtonEvent): boolean
-  /** Commits typed text. False keeps a form from sending text the field refused, or a value its owner has yet to take. */
-  prepareSubmission(): boolean
+  /** Commits typed text and waits while the owner of a controlled value answers. False: the field refused the text. */
+  prepareSubmission(): DraftPreparation
   refresh(): void
   disconnect(): void
 }
@@ -244,7 +244,7 @@ class DOMSpinButton implements SpinButtonConnection {
     // Both bounds are values of the range, so a refused text that clamps to one lies beyond it.
     return clamped === this.range.lower || clamped === this.range.upper ? 'value-beyond-maximum' : 'value-off-step'
   }
-  public prepareSubmission(): boolean { return this.#settle() === 'settled' }
+  public prepareSubmission(): DraftPreparation { return this.#submission.prepare() }
   #settle(): DraftSettlement {
     if (!this.#editable() || this.#options.input.name === '') return 'settled'
     if (this.#composing) return 'refused'

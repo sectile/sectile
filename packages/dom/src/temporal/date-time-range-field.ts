@@ -9,6 +9,7 @@ import { createDOMTemporalFacadeConnection, type DOMTemporalResult } from './int
 import { constructRangeField, type RangeFieldAdapter } from './internal/range-field.js'
 import { pastedFieldValue } from './internal/field-binding.js'
 import type { DraftMessageOptions } from '../text/draft-validity.js'
+import type { DraftPreparation } from '../text/draft-submission.js'
 
 export type { DateTimeRange, DateTimeValue } from '@sectile/temporal/date-time-range-field'
 export interface DateTimeRangeFieldOptions extends DraftMessageOptions { readonly startInput: HTMLInputElement; readonly endInput: HTMLInputElement; readonly policies?: DateTimeRangeFieldPolicies; readonly value?: DateTimeRange | null; readonly defaultValue?: DateTimeRange | null; readonly defaultState?: DateTimeRangeFieldState; readonly format?: DateTimeFieldFormat; readonly startInputState?: TextEditingState; readonly defaultStartInputState?: TextEditingState; readonly endInputState?: TextEditingState; readonly defaultEndInputState?: TextEditingState; readonly disabled?: boolean; readonly readOnly?: boolean; readonly required?: boolean; readonly startLabel?: string; readonly endLabel?: string; readonly onValueChange?: (value: DateTimeRange | null) => void; readonly onStartInputStateChange?: (value: TextEditingState) => void; readonly onEndInputStateChange?: (value: TextEditingState) => void; readonly onUpdate?: () => void }
@@ -18,7 +19,7 @@ export type DateTimeRangeFieldStartInputStateChangeHandler = NonNullable<DateTim
 export type DateTimeRangeFieldEndInputStateChangeHandler = NonNullable<DateTimeRangeFieldOptions['onEndInputStateChange']>
 export type DateTimeRangeFieldUpdateHandler = NonNullable<DateTimeRangeFieldOptions['onUpdate']>
 export interface DateTimeRangeFieldControlledValues { readonly value?: DateTimeRange | null; readonly startInputState?: TextEditingState; readonly endInputState?: TextEditingState }
-export interface DateTimeRangeFieldConnection { getSnapshot(): RevisionSnapshot<DateTimeRangeFieldState>; getValue(): DateTimeRange | null; syncControlledValues(values: DateTimeRangeFieldControlledValues): DOMTemporalResult<RevisionSnapshot<DateTimeRangeFieldState>>; handleEvent(event: DateTimeRangeFieldEvent): boolean; prepareSubmission(): boolean; refresh(): void; disconnect(): void }
+export interface DateTimeRangeFieldConnection { getSnapshot(): RevisionSnapshot<DateTimeRangeFieldState>; getValue(): DateTimeRange | null; syncControlledValues(values: DateTimeRangeFieldControlledValues): DOMTemporalResult<RevisionSnapshot<DateTimeRangeFieldState>>; handleEvent(event: DateTimeRangeFieldEvent): boolean; prepareSubmission(): DraftPreparation; refresh(): void; disconnect(): void }
 export function createDateTimeRangeField(options: DateTimeRangeFieldOptions): FacadeConnection<DateTimeRangeFieldConnection> {
   return unwrap(tryCreateDateTimeRangeField(options))
 }

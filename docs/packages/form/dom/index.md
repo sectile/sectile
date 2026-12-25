@@ -150,7 +150,7 @@ form.registerParticipant({
 })
 ```
 
-The fields of `@sectile/dom` that take typed text settle it on their own, unless their participant has a `prepareSubmission`. Pass `message` to such a field to word a text it cannot take.
+The fields of `@sectile/dom` that take typed text settle it on their own, unless their participant has a `prepareSubmission`. Pass `message` to such a field to word a text it cannot take. A participant of your own can return the `prepareSubmission()` of the field: it answers at once, or with a promise while the owner of a controlled value has yet to take it.
 
 ## Establish a new baseline
 

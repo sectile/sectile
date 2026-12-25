@@ -67,7 +67,7 @@ function usePickerPopup(family: PickerSurfaceFamily, props: OverlayRootProps, em
       }
     },
     toggle: (event) => {
-      if (readPopupOpenIntent(event, 'popup') === null || popup.attached() || !context.active.value) return
+      if (readPopupOpenIntent(event) === null || popup.attached() || !context.active.value) return
       popup.connection()?.handleEvent('toggle', { ...overlayTriggerCause(event), reason: 'trigger' })
     },
     requestClose: popup.requestClose,

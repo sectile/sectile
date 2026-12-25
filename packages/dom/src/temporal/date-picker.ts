@@ -17,6 +17,7 @@ import { currentReferenceDate } from './internal/reference-date.js'
 import { detachedFieldState } from '../text/controlled-input.js'
 import { PickerFieldRefusal, pickerFieldFormat, preparePickerFieldState } from './internal/picker-field-options.js'
 import type { DraftMessageOptions } from '../text/draft-validity.js'
+import { prepareInputs, type DraftPreparation } from '../text/draft-submission.js'
 import { formatDateFieldValue, tryCreateDateFieldState, reformatDateFieldState, type DateFieldState, type DateFieldFormat, type DateFieldGranularity } from '@sectile/temporal/date-field'
 import type { PeriodPickerHost, PeriodPickerEvent } from './internal/period-picker.js'
 import { PickerOpenState, PickerPopup, pickerSurfaceElements, type PickerPopupAttachOptions, type PickerPopupElements, type PickerPopupLayer, type PickerPopupOptions } from './internal/picker-popup.js'
@@ -63,7 +64,7 @@ export type DatePickerOpenChangeHandler = NonNullable<DatePickerOptions['onOpenC
 export type DatePickerUpdateHandler = NonNullable<DatePickerOptions['onUpdate']>
 export interface DatePickerControlledValues { readonly value?: DateValue | null; readonly highlightedValue?: DateValue; readonly open?: boolean }
 export interface DatePickerConnection extends PickerPopupLayer {
-  prepareSubmission(): boolean
+  prepareSubmission(): DraftPreparation
   getSnapshot(): RevisionSnapshot<DatePickerState>
   getFieldStates(): NonNullable<DatePickerOptions['defaultFieldStates']>
   getMonth(): readonly (readonly DateValue[])[]
@@ -183,7 +184,7 @@ class DOMDatePicker implements Omit<DatePickerConnection, keyof ReturnType<Picke
   public suspend(): void { this.#popup.suspend() }
   public resume(): void { this.#popup.resume() }
   public setPopup(elements: PickerPopupElements | null, options?: PickerPopupAttachOptions): void { this.#popup.attach(elements, options); this.refresh() }
-  public prepareSubmission(): boolean { return this.#field?.prepareSubmission() ?? true }
+  public prepareSubmission(): DraftPreparation { return prepareInputs([this.options.input]) }
   public getSnapshot(): RevisionSnapshot<DatePickerState> { return this.runtime.getSnapshot() }
   public getFieldStates(): NonNullable<DatePickerOptions['defaultFieldStates']> { return Object.freeze(this.#field === null ? {} : { input: detachedFieldState(this.#field.getSnapshot().state) }) }
   public getMonth(): readonly (readonly DateValue[])[] { return createCalendarMonth(this.getSnapshot().state.view, this.options.policies?.weekStartsOn) }

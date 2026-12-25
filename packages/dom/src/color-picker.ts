@@ -5,7 +5,7 @@ import { unwrap } from '@sectile/core/result'
 import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime'
 import { cancelDraftOnEscape, settleDraftOnBlur } from './text/draft-settlement.js'
-import { bindDraftSubmission, settleDraft, type DraftSettlement } from './text/draft-submission.js'
+import { bindDraftSubmission, settleDraft, type DraftPreparation, type DraftSettlement } from './text/draft-submission.js'
 import { DraftValidity, type DraftMessageOptions } from './text/draft-validity.js'
 
 export interface ColorPickerOptions extends ColorPickerPolicies, DraftMessageOptions {
@@ -78,8 +78,8 @@ export interface ColorPickerConnection {
   getCoordinates(format?: ColorFormat): readonly ColorCoordinateValue[]
   syncControlledValues(values: { readonly value?: ColorValue | string; readonly draft?: string | null; readonly format?: ColorFormat }): Result<RevisionSnapshot<ColorPickerState>>
   handleEvent(event: ColorPickerEvent): boolean
-  /** Commits typed text. False keeps a form from sending text that is no color, or a color its owner has yet to take. */
-  prepareSubmission(): boolean
+  /** Commits typed text and waits while the owner of a controlled color answers. False: the text is no color. */
+  prepareSubmission(): DraftPreparation
   setNativeInputAttributes(element: HTMLInputElement): void
   setTextInputAttributes(element: HTMLInputElement): void
   setChannelInputAttributes(element: HTMLInputElement, channel: ColorChannel): void
@@ -187,7 +187,7 @@ class DOMColorPicker implements ColorPickerConnection {
     return result.ok
   }
   #settleReports(): void { for (const binding of this.#text.values()) binding[5].settle() }
-  public prepareSubmission(): boolean { return this.#settle() === 'settled' }
+  public prepareSubmission(): DraftPreparation { return this.#submission.prepare() }
   #settle(): DraftSettlement {
     if (this.#options.disabled || this.#options.readOnly) return 'settled'
     if (this.#composingText.size > 0) return 'refused'

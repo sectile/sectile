@@ -28,7 +28,6 @@ import {
   useFormSubmissionMetadata,
   visitFormComponents,
 } from '../form/control.js'
-import { prepareDraft } from '../input/draft-preparation.js'
 import { visuallyHiddenInputStyle } from '../input/native-input.js'
 import { Primitive, type PrimitiveAs } from '../primitive.js'
 import { useControlledStateInvariant } from '../internal/controlled-state.js'
@@ -414,9 +413,7 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
         validationTarget: () => constraint.value ?? semanticTarget(),
         submissions: () => pickerFormSubmissions(elements, kind),
         reset: () => resetTask.schedule(),
-        prepareSubmission: () => prepareDraft({
-          prepare: () => surface.connection()?.prepareSubmission?.(), unanswered: () => unanswered, held: () => runtimeProps.modelValue,
-        }),
+        prepareSubmission: () => surface.connection()?.prepareSubmission?.(),
       })
       let baselinePending = false
       const valueTask = useNextTickTask(() => {

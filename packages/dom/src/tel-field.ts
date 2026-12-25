@@ -1,7 +1,7 @@
 import { normalizeTelText, type TelFieldPolicies } from '@sectile/core/tel-text'
 import { connectTextValidity, type TextFieldIssue, type TextIssueDetails, type TextValidityConnection } from './text/validity.js'
 import { cancelDraftOnEscape } from './text/draft-settlement.js'
-import { bindDraftSubmission, type DraftSettlement } from './text/draft-submission.js'
+import { bindDraftSubmission, type DraftPreparation, type DraftSettlement } from './text/draft-submission.js'
 
 export type { TelFieldPolicies } from '@sectile/core/tel-text'
 // The Korean preset is owned by Core; it is offered here so a field and its preset share one subpath.
@@ -56,10 +56,10 @@ export interface TelFieldConnection {
   syncControlledValues(values: TelFieldControlledValues): void
   /**
    * Settle a pending draft before the form reads its values, as a programmatic submission does while the field is
-   * still being edited. False while the field is composing, when the draft is not a number, and when the owner of a
-   * controlled value has yet to take the number.
+   * still being edited. False while the field is composing and when the draft is not a number. It waits while the owner
+   * of a controlled value answers, and tells an owner that kept its value as `'unavailable'`.
    */
-  prepareSubmission(): boolean
+  prepareSubmission(): DraftPreparation
   /** Read the validity attributes again after `required` changed. */
   refresh(): void
   /**
@@ -164,8 +164,8 @@ class DOMTelField implements TelFieldConnection, EventListenerObject {
     if ('message' in configuration) this.#validity.configure({ message: configuration.message })
   }
 
-  public prepareSubmission(): boolean {
-    return this.#connected && this.#settle() === 'settled'
+  public prepareSubmission(): DraftPreparation {
+    return this.#connected && this.#submission.prepare()
   }
 
   #settle(): DraftSettlement {

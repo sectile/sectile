@@ -8,7 +8,7 @@ import { type FacadeConnection } from '@sectile/core/adapter-runtime'
 import { setInteractionAttributes } from '../interaction/interaction.attributes.js'
 import { TemporalFieldBinding, pastedFieldValue } from './internal/field-binding.js'
 import { cancelDraftOnEscape, settleDraftOnBlur } from '../text/draft-settlement.js'
-import { bindDraftSubmission, settleDraft, type DraftSettlement } from '../text/draft-submission.js'
+import { bindDraftSubmission, settleDraft, type DraftPreparation, type DraftSettlement } from '../text/draft-submission.js'
 import { DraftValidity, draftDetails, type DraftMessageOptions } from '../text/draft-validity.js'
 import { FieldTextSettlement, nativeFieldSelectionEvent } from '../text/controlled-input.js'
 import { toTextEvent, type TextInput } from '../text.js'
@@ -22,7 +22,7 @@ export type TimeFieldValueChangeHandler = NonNullable<TimeFieldOptions['onValueC
 export type TimeFieldInputStateChangeHandler = NonNullable<TimeFieldOptions['onInputStateChange']>
 export type TimeFieldUpdateHandler = NonNullable<TimeFieldOptions['onUpdate']>
 export interface TimeFieldControlledValues { readonly value?: TimeValue | null; readonly inputState?: TextEditingState }
-export interface TimeFieldConnection { getActive(): boolean; suspend(): void; resume(): void; getSnapshot(): RevisionSnapshot<TimeFieldState>; getText(): string; getValue(): TimeValue | null; syncControlledValues(values: TimeFieldControlledValues): DOMTemporalResult<RevisionSnapshot<TimeFieldState>>; handleEvent(event: TimeFieldEvent): boolean; prepareSubmission(): boolean; replaceDraft(value: TimeValue | null): boolean; refresh(): void; disconnect(): void }
+export interface TimeFieldConnection { getActive(): boolean; suspend(): void; resume(): void; getSnapshot(): RevisionSnapshot<TimeFieldState>; getText(): string; getValue(): TimeValue | null; syncControlledValues(values: TimeFieldControlledValues): DOMTemporalResult<RevisionSnapshot<TimeFieldState>>; handleEvent(event: TimeFieldEvent): boolean; prepareSubmission(): DraftPreparation; replaceDraft(value: TimeValue | null): boolean; refresh(): void; disconnect(): void }
 
 export function createTimeField(options: TimeFieldOptions): FacadeConnection<TimeFieldConnection> { return unwrap(tryCreateTimeField(options)) }
 export function tryCreateTimeField(options: TimeFieldOptions): DOMTemporalResult<FacadeConnection<TimeFieldConnection>> { return createDOMTemporalFacadeConnection(options, construct) }
@@ -122,7 +122,7 @@ class DOMTimeField implements TimeFieldConnection {
     }
     return result.ok
   }
-  public prepareSubmission(): boolean { return this.#settle() === 'settled' }
+  public prepareSubmission(): DraftPreparation { return this.#submission.prepare() }
   #settle(): DraftSettlement {
     if (!this.getActive() || !this.#editable || this.#options.input.name === '') return 'settled'
     if (this.#binding.isComposing) return 'refused'

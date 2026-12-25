@@ -150,7 +150,7 @@ form.registerParticipant({
 })
 ```
 
-글자를 입력받는 `@sectile/dom` 필드는 participant에 `prepareSubmission`이 없으면 제출 전에 스스로 값을 확정합니다. 필드가 받을 수 없는 글자에 대한 문구는 필드의 `message`로 정합니다.
+글자를 입력받는 `@sectile/dom` 필드는 participant에 `prepareSubmission`이 없으면 제출 전에 스스로 값을 확정합니다. 필드가 받을 수 없는 글자에 대한 문구는 필드의 `message`로 정합니다. 직접 만든 participant에서는 필드의 `prepareSubmission()`을 그대로 반환하면 됩니다. 이 함수는 결과를 바로 반환하고, 값을 외부에서 제어할 때는 바뀐 값이 반영될 때까지 기다리는 Promise를 반환합니다.
 
 ## 현재 값을 새 기준으로 삼기
 

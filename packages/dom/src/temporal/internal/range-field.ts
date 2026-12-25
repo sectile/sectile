@@ -5,7 +5,7 @@ import { setInteractionAttributes } from '../../interaction/interaction.attribut
 import { ConnectionListeners } from '../../internal/connection-listeners.js'
 import { TemporalFieldBinding } from './field-binding.js'
 import { cancelDraftOnEscape, settleDraftOnBlur } from '../../text/draft-settlement.js'
-import { bindDraftSubmission, type DraftSettlement, type SubmittedDraft } from '../../text/draft-submission.js'
+import { bindDraftSubmission, type DraftPreparation, type DraftSettlement, type SubmittedDraft } from '../../text/draft-submission.js'
 import { DraftValidity, draftDetails, type DraftMessageOptions } from '../../text/draft-validity.js'
 import { FieldTextSettlement, nativeFieldSelectionEvent } from '../../text/controlled-input.js'
 import { toTextEvent, type TextInput } from '../../text.js'
@@ -86,7 +86,7 @@ interface Connection<Value, Range, State> {
   getValue(): Range | null
   syncControlledValues(values: ControlledValues<Range>): DOMTemporalResult<RevisionSnapshot<State>>
   handleEvent(event: RangeEvent<Value>): boolean
-  prepareSubmission(): boolean
+  prepareSubmission(): DraftPreparation
   refresh(): void
   disconnect(): void
 }
@@ -233,7 +233,7 @@ class DOMRangeField<Value, Range extends RangeValue<Value>, State extends RangeS
     return result.ok
   }
   /** Commits pending text; false keeps a form from sending text the range has not accepted, or one endpoint alone. */
-  prepareSubmission(): boolean { return this.#settle() === 'settled' }
+  prepareSubmission(): DraftPreparation { return this.#startSubmission.prepare() }
   #settle(): DraftSettlement {
     const { startInput, endInput } = this.#options
     if (!this.#active || !this.#editable || !startInput.name && !endInput.name) return 'settled'

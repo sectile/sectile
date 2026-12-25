@@ -22,7 +22,7 @@ import { PickerOpenState, PickerPopup, pickerSurfaceElements, type PickerHostFac
 import type { PopupEventCause, PopupOpenChangeHandler } from '../../overlay/open-change.js'
 import { PickerFieldRefusal, pickerFieldFormat, preparePickerFieldState } from './picker-field-options.js'
 import { detachedFieldState } from '../../text/controlled-input.js'
-import { bindDraftSubmission, type DraftSettlement, type SubmittedDraft } from '../../text/draft-submission.js'
+import { bindDraftSubmission, type DraftPreparation, type DraftSettlement, type SubmittedDraft } from '../../text/draft-submission.js'
 import { DraftValidity, draftDetails, type DraftMessageOptions } from '../../text/draft-validity.js'
 
 type Endpoint = 'start' | 'end'
@@ -46,7 +46,7 @@ export type DateRangePickerOpenChangeHandler = NonNullable<DateRangePickerOption
 export type DateRangePickerUpdateHandler = NonNullable<DateRangePickerOptions['onUpdate']>
 export interface DateRangePickerControlledValues { readonly value?: DateRange | null; readonly highlightedValue?: DateValue; readonly open?: boolean }
 export interface DateRangePickerConnection extends PickerPopupLayer {
-  prepareSubmission(): boolean
+  prepareSubmission(): DraftPreparation
   getFieldStates(): DateRangeFieldStates
   getSnapshot(): RevisionSnapshot<DateRangePickerState>; getMonth(): readonly (readonly DateValue[])[]; getWeek(): readonly DateValue[]; getYear(): readonly (readonly CalendarMonthValue[])[]; syncControlledValues(values: DateRangePickerControlledValues): DOMTemporalResult<RevisionSnapshot<DateRangePickerState>>; setCellAttributes(element: HTMLElement, value: DateValue): void; handleEvent(event: DateRangePickerEvent, cause?: PopupEventCause): boolean; refresh(): void; disconnect(): void
 }
@@ -110,11 +110,12 @@ class DOMDateRangePicker implements Omit<DateRangePickerConnection, keyof Return
   #proposed = false
   readonly #submitted: SubmittedDraft = {
     inputs: () => [this.options.startInput, this.options.endInput].filter(input => input !== undefined),
-    settle: () => {
-      const settlement = this.#settle(), { required = this.options.policies?.required } = this.options
-      return settlement === 'settled' && required === true && !this.#held() && this.getSnapshot().state.value === null ? 'refused' : settlement
-    },
+    settle: () => this.#settle(),
     committedText: () => rangeKey(this.getSnapshot().state.value),
+    complete: () => {
+      const { required = this.options.policies?.required } = this.options
+      return required !== true || this.#held() || this.getSnapshot().state.value !== null
+    },
   }
   readonly #startSubmission = bindDraftSubmission(this.#submitted)
   readonly #endSubmission = bindDraftSubmission(this.#submitted)
@@ -175,7 +176,7 @@ class DOMDateRangePicker implements Omit<DateRangePickerConnection, keyof Return
       ...(this.#fields.end === undefined ? {} : { end: detachedFieldState(this.#fields.end.getSnapshot().state) }),
     }
   }
-  public prepareSubmission(): boolean { return this.#settle() === 'settled' }
+  public prepareSubmission(): DraftPreparation { return this.#startSubmission.prepare() }
   /** Whether the picker takes no input, so that it has nothing to commit. */
   #held(): boolean { return !this.getActive() || this.options.disabled === true || this.options.readOnly === true }
   #settle(): DraftSettlement {

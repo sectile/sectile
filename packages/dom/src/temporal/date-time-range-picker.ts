@@ -23,6 +23,7 @@ import {
 } from './internal/date-picker-cell.js'
 import { createDateField, type DateFieldConnection } from './date-field.js'
 import { createTimeField, type TimeFieldConnection } from './time-field.js'
+import { prepareInputs, type DraftPreparation } from '../text/draft-submission.js'
 import { currentReferenceDate } from './internal/reference-date.js'
 import { PickerOpenState, PickerPopup, pickerPopupElements, type PickerPopupAttachOptions, type PickerPopupElements, type PickerPopupLayer, type PickerPopupOptions } from './internal/picker-popup.js'
 import { getCalendarGridKey, pickerInteractionIntent, toPickerGridEvent } from './internal/calendar-grid-input.js'
@@ -77,7 +78,7 @@ export interface DateTimeRangePickerControlledValues {
 }
 
 export interface DateTimeRangePickerConnection extends PickerPopupLayer {
-  prepareSubmission(): boolean
+  prepareSubmission(): DraftPreparation
   selectTime(value: TimeValue, endpoint?: 'start' | 'end'): boolean
   getSnapshot(): RevisionSnapshot<DateTimeRangePickerState>
   getFieldStates(): NonNullable<DateTimeRangePickerOptions['defaultFieldStates']>
@@ -332,7 +333,10 @@ class DOMDateTimeRangePicker implements Omit<DateTimeRangePickerConnection, keyo
   public suspend(): void { this.#popup.suspend() }
   public resume(): void { this.#popup.resume() }
   public setPopup(elements: PickerPopupElements | null, options?: PickerPopupAttachOptions): void { this.#popup.attach(elements, options); this.refresh() }
-  public prepareSubmission(): boolean { return [this.#startDateField, this.#endDateField, this.#startTimeField, this.#endTimeField].every(field => field?.prepareSubmission() ?? true) }
+  public prepareSubmission(): DraftPreparation {
+    const { startDateInput, endDateInput, startTimeInput, endTimeInput } = this.options
+    return prepareInputs([startDateInput, endDateInput, startTimeInput, endTimeInput])
+  }
 
   public selectTime(value: TimeValue, endpoint?: 'start' | 'end'): boolean {
     if (!this.getActive() || this.options.disabled === true || this.options.readOnly === true || endpoint === undefined) return false

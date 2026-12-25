@@ -9,6 +9,7 @@ import { createDOMTemporalFacadeConnection, type DOMTemporalResult } from './int
 import { constructRangeField, type RangeFieldAdapter } from './internal/range-field.js'
 import { pastedFieldValue } from './internal/field-binding.js'
 import type { DraftMessageOptions } from '../text/draft-validity.js'
+import type { DraftPreparation } from '../text/draft-submission.js'
 
 export interface DateRangeFieldOptions extends DraftMessageOptions {
   readonly startInput: HTMLInputElement; readonly endInput: HTMLInputElement
@@ -26,7 +27,7 @@ export type DateRangeFieldStartInputStateChangeHandler = NonNullable<DateRangeFi
 export type DateRangeFieldEndInputStateChangeHandler = NonNullable<DateRangeFieldOptions['onEndInputStateChange']>
 export type DateRangeFieldUpdateHandler = NonNullable<DateRangeFieldOptions['onUpdate']>
 export interface DateRangeFieldControlledValues { readonly value?: DateRange | null; readonly startInputState?: TextEditingState; readonly endInputState?: TextEditingState }
-export interface DateRangeFieldConnection { getSnapshot(): RevisionSnapshot<DateRangeFieldState>; getValue(): DateRange | null; syncControlledValues(values: DateRangeFieldControlledValues): DOMTemporalResult<RevisionSnapshot<DateRangeFieldState>>; handleEvent(event: DateRangeFieldEvent): boolean; prepareSubmission(): boolean; refresh(): void; disconnect(): void }
+export interface DateRangeFieldConnection { getSnapshot(): RevisionSnapshot<DateRangeFieldState>; getValue(): DateRange | null; syncControlledValues(values: DateRangeFieldControlledValues): DOMTemporalResult<RevisionSnapshot<DateRangeFieldState>>; handleEvent(event: DateRangeFieldEvent): boolean; prepareSubmission(): DraftPreparation; refresh(): void; disconnect(): void }
 
 export function createDateRangeField(options: DateRangeFieldOptions): FacadeConnection<DateRangeFieldConnection> {
   return unwrap(tryCreateDateRangeField(options))

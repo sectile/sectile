@@ -1,4 +1,5 @@
 import { defaultSchemes, nativeTextIssue, textIssueDetails } from './native-issue.js'
+import { SubmittedText } from './submitted-text.js'
 
 export type TextFieldIssue =
   | 'missing'
@@ -87,8 +88,8 @@ class DOMTextValidity implements TextValidityConnection, EventListenerObject {
   #scheme: string | undefined
   // The allow-list of a fixed scheme without an explicit one, kept so its details are not rebuilt on every keystroke.
   #ownSchemes: readonly string[] | undefined
-  // Where the `formdata` listener sits while a scheme is set; the event bubbles from the form to its tree.
-  #submissionRoot: Node | null = null
+  // The form submits the composed URL while a scheme is set.
+  readonly #submission: SubmittedText
   #localize: TextValidityOptions['message']
   #issue: TextFieldIssue | null = null
   #hostIssue: TextFieldIssue | null = null
@@ -107,6 +108,7 @@ class DOMTextValidity implements TextValidityConnection, EventListenerObject {
     this.#options = options
     this.#schemes = options.schemes
     this.#localize = options.message
+    this.#submission = new SubmittedText(options.element, () => composeSchemeURL(options.element.value, this.#scheme ?? ''))
     options.element.addEventListener('input', this)
     options.element.addEventListener('change', this)
     this.#setScheme(options.scheme)
@@ -141,9 +143,8 @@ class DOMTextValidity implements TextValidityConnection, EventListenerObject {
     this.#localized = null
   }
 
-  public handleEvent(event: Event): void {
-    if (event.type === 'formdata') this.#submit(event as FormDataEvent)
-    else this.#update(true, false)
+  public handleEvent(): void {
+    this.#update(true, false)
   }
 
   #setScheme(scheme: string | undefined): void {
@@ -151,20 +152,8 @@ class DOMTextValidity implements TextValidityConnection, EventListenerObject {
       this.#scheme = scheme
       this.#ownSchemes = scheme === undefined ? undefined : Object.freeze([scheme.toLowerCase()])
     }
-    const root = scheme === undefined ? null : this.#options.element.getRootNode()
-    if (root === this.#submissionRoot) return
-    this.#submissionRoot?.removeEventListener('formdata', this)
-    this.#submissionRoot = root
-    root?.addEventListener('formdata', this)
-  }
-
-  /** Replace this element's own entry with the composed URL. A name shared by several entries is left alone. */
-  #submit(event: FormDataEvent): void {
-    const element = this.#options.element
-    const name = element.name
-    if (this.#scheme === undefined || name.length === 0 || event.target !== element.form) return
-    if (element.disabled || event.formData.getAll(name).length !== 1) return
-    event.formData.set(name, composeSchemeURL(element.value, this.#scheme))
+    if (scheme === undefined) this.#submission.disconnect()
+    else this.#submission.connect()
   }
 
   #allowed(): readonly string[] {
