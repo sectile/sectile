@@ -17,7 +17,7 @@ import { createPopover } from '@sectile/dom/popover'
 import { createDialog } from '@sectile/dom/dialog'
 import { createTooltip } from '@sectile/dom/tooltip'
 import { connectLayerHost } from '@sectile/dom/layer-host'
-import { createToast } from '@sectile/dom/toast'
+import { createToast, isToastCountdownPaused } from '@sectile/dom/toast'
 import { PopoverRoot, PopoverTrigger, PopoverContent, PopoverPortal } from '@sectile/vue/popover'
 import { TooltipRoot, TooltipTrigger, TooltipContent } from '@sectile/vue/tooltip'
 import { MenuButtonRoot, MenuButtonTrigger, MenuButtonContent, MenuButtonList } from '@sectile/vue/menu-button'
@@ -552,7 +552,7 @@ window.sectileProbe = {
     let state = topLayerToastState
     // (200,450) is the toast under both popovers; (60,360) and (45,520) are each popover over the cover strip.
     const read = () => (state = topLayerToastState, { region: state.viewport.matches(':popover-open'), attribute: state.viewport.getAttribute('popover'),
-      focused: document.activeElement === state.action, paused: state.toast.getSnapshot().state.paused,
+      focused: document.activeElement === state.action, paused: isToastCountdownPaused(state.toast.getSnapshot().state),
       focusouts: state.focusouts, leaves: state.leaves, hits: [hit(200, 450), hit(60, 360), hit(45, 520)] })
     if (stage === 'prepare') {
       reset()
@@ -570,7 +570,7 @@ window.sectileProbe = {
       document.head.append(style); document.body.append(cover, popover, second, viewport)
       const host = connectLayerHost({ element: document.body, policy: { key: 'probe-top-layer-toast', capacity: 2, topLayer: true } })
       if (!host.ok) throw new Error(host.error.message)
-      const toast = createToast({ root: viewport, initialToasts: [{ id: 'saved', title: 'Saved', durationMs: null }], autoDismiss: false })
+      const toast = createToast({ root: viewport, defaultItems: [{ id: 'saved', title: 'Saved', durationMs: null }], autoDismiss: false })
       toast.setToastAttributes(item, 'saved')
       const make = (root, label) => createPopover({ root, layerHost: host.value, defaultOpen: false, autoFocus: false, closeOnInteractOutside: false, label })
       topLayerToastState = { style, cover, popover, second, viewport, action, host: host.value, toast,

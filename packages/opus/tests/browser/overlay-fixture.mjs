@@ -144,7 +144,7 @@ if (parameters.has('branch')) {
 // A toast has no trigger and no content part, so it is no family of the record; its swipe has a scenario of its own.
 if (parameters.has('toast')) {
   createApp({
-    render: () => h(UIToastProvider, { defaultDurationMs: null, initialToasts: [{ id: 'saved', title: 'Saved to the shared folder' }] }, {
+    render: () => h(UIToastProvider, { defaultDurationMs: null, defaultToasts: [{ id: 'saved', title: 'Saved to the shared folder' }] }, {
       default: ({ toasts }) => h(UIToastViewport, { label: 'Notifications' }, {
         default: () => toasts.map(item => h(UIToast, { key: item.id, value: item.id }, { default: () => h(UIToastTitle) })),
       }),

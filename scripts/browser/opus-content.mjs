@@ -266,8 +266,11 @@ async function menus(page) {
     await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Space')
     assert.deepEqual([(await read(scope, 'small')).checked, (await read(scope, 'large')).checked], ['false', 'true'], scope)
-    await page.keyboard.type('cl'); await page.waitForTimeout(600)
+    await page.keyboard.type('cl')
     assert.equal((await read(scope, 'plain')).focused, true, `${scope}: typed letters find an item`)
+    // A Space right after the letters belongs to the name. No name goes on with it, so the next one acts.
+    await page.keyboard.press('Space')
+    assert.deepEqual(await invoked(), ['grid', 'large'], `${scope}: Space goes on with a typed name`)
     await page.keyboard.press('Space')
     assert.deepEqual(await invoked(), ['grid', 'large', 'plain'], `${scope}: Space runs a plain item`)
     // A plain item closes the menu; an inline one has nothing to close.

@@ -18,17 +18,18 @@ export function verifyOpusControls(browser, aliases) {
     await page.waitForLoadState('networkidle')
     const { choices, popups } = await page.evaluate(() => ({ choices: window.opusControls.choices, popups: window.opusControls.popups }))
     const problems = [...await verifyChoices(page, choices), ...await verifyPopups(page, popups)]
-    const collections = stepsOn(page), fields = stepsOn(page), codes = stepsOn(page), colors = stepsOn(page), ranges = stepsOn(page), numbers = stepsOn(page)
+    const collections = stepsOn(page), fields = stepsOn(page), codes = stepsOn(page), colors = stepsOn(page), ranges = stepsOn(page), numbers = stepsOn(page), names = stepsOn(page)
     await verifyCollections(page, collections)
+    await verifyNames(page, names)
     await verifyFields(page, fields)
     await verifyCodes(page, codes)
     await verifyColors(page, colors)
     await verifyRanges(page, ranges)
     await verifyNumbers(page, numbers)
     await page.close()
-    assert.deepEqual([...problems, ...[collections, fields, codes, colors, ranges, numbers].flatMap(steps => steps.problems), ...errors], [])
+    assert.deepEqual([...problems, ...[collections, names, fields, codes, colors, ranges, numbers].flatMap(steps => steps.problems), ...errors], [])
     return [{
-      id: 'opus-controls', choices: choices.length, popups: popups.length, collectionSteps: collections.count(), fieldSteps: fields.count(),
+      id: 'opus-controls', choices: choices.length, popups: popups.length, collectionSteps: collections.count(), nameSteps: names.count(), fieldSteps: fields.count(),
       codeSteps: codes.count(), colorSteps: colors.count(), rangeSteps: ranges.count(), numberSteps: numbers.count(), result: 'passed',
     }]
   })
@@ -558,6 +559,28 @@ async function verifyRanges(page, { press, button, change, show, check }) {
   await check('Escape gives the number back', { modelValue: '7', caret: '7|' })
   await change({}, { max: 6 })
   await check('the page moves a bound', { focus: 'spinbutton Guests', modelValue: '6', caret: '6|', changes: [['modelValue', '6']] })
+}
+
+/** Names that a person types to find an item, while the page renders again after each letter. A select of the browser does the same. */
+async function verifyNames(page, { press, change, show, check }) {
+  const typed = [['new y', 'New York'], ['s', 'Save as'], ['ss', 'Saved'], ['sss', 'Save as'], ['save a', 'Save as'], ['saved', 'Saved']]
+  // The browsers go round at once for the same letter, which leads to 10 days here, and know no letter without its mark.
+  const own = [['11', '11 days'], ['ecole', 'École']]
+  for (const name of ['native', 'listbox', 'select', 'tree-view', 'checkbox-tree', 'menu']) {
+    await show(`${name}-by-name`)
+    await press('Tab')
+    if (name === 'select') await press('ArrowDown')
+    for (const [text, place] of name === 'native' ? typed : [...typed, ...own]) {
+      await press('Home')
+      // A key like Home does not end what was typed in a select of the browser.
+      if (name === 'native') await page.waitForTimeout(1100)
+      for (const [turn, key] of [...text].entries()) {
+        await page.keyboard.type(key)
+        await change({}, { 'data-turn': `${text}-${turn}` })
+      }
+      await check(`typing ${text}`, { place })
+    }
+  }
 }
 
 /** Numbers and amounts that a person types, while the page changes their format, their unit and their rules. */

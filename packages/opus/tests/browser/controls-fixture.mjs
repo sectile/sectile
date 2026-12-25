@@ -1,7 +1,7 @@
 // Controls of Opus between two buttons of the page, to see what one key or press does and who holds the focus.
 import {
   Accordion, AppProvider, Carousel, CascadeSelect, CheckboxGroup, CheckboxTree, ColorPicker, ColorPickerCoordinateInput, ColorPickerNativeInput, Editable, Feed, FeedItem, FeedLoadEarlier, Grid, GridCell, GridRow, Listbox,
-  MultiThumbSlider, NumberField, PinInput, QuantityField, RadioGroup, Select, Slider, SpinButton, TabularEditTrigger, Tabs, TagsInput, ToggleGroup,
+  Menu, MultiThumbSlider, NumberField, PinInput, QuantityField, RadioGroup, Select, Slider, SpinButton, TabularEditTrigger, Tabs, TagsInput, ToggleGroup,
   TreeGrid, TreeGridCell, TreeGridDisclosure, TreeGridEditor, TreeGridRow, TreeSelect, TreeView, WindowSplitter,
 } from '@sectile/opus'
 import '@sectile/opus/styles.css'
@@ -55,7 +55,15 @@ const pin = given => h(PinInput, {
   ...given,
 })
 const lengths = { label: 'Length', name: 'length', unit: 'metre', unitSystem: 'metric', displayUnits: ['centimetre', 'metre'] }
+const places = ['Oslo', 'New Haven', 'New York', 'Save as', 'Saved', '1 day', '10 days', '11 days', 'École']
+  .map((label, index) => ({ id: `place-${index}`, value: `place-${index}`, label, parentID: null }))
 const controls = {
+  'native-by-name': () => h('select', { 'size': 6, 'aria-label': 'Places', ...props.value }, places.map(({ label }) => h('option', label))),
+  'listbox-by-name': () => h(Listbox, { options: places, label: 'Places', ...props.value }),
+  'select-by-name': () => h(Select, { options: places, label: 'Places', ...props.value }),
+  'tree-view-by-name': () => h(TreeView, { nodes: places, label: 'Places', ...props.value }),
+  'checkbox-tree-by-name': () => h(CheckboxTree, { nodes: places, label: 'Places', ...props.value }),
+  'menu-by-name': () => h(Menu, { items: places, label: 'Places', ...props.value }),
   'carousel': () => h(Carousel, {
     slides: ['one', 'two', 'three'], label: 'Photos', indicators: true, wrap: false, ...model('modelValue'), ...props.value,
   }, { slide: ({ slide }) => [h('span', `Photo ${slide.id}`), h('input', { 'aria-label': `Note ${slide.id}` })] }),
@@ -181,6 +189,9 @@ window.opusControls = {
       code: [...document.querySelectorAll('#subject [data-scope="pin-input"][data-part="input"]')].map(cell => cell.value || '_').join(''),
       /** The values of all inputs of a color picker. */
       color: [...document.querySelectorAll('#subject [data-scope="color-picker"] input, #subject input[data-scope="color-picker"]')].map(input => input.value).join(' '),
+      /** The item where a typed name led. */
+      place: document.querySelector('#subject select[size]')?.selectedOptions[0]?.text
+        ?? document.querySelector('[data-part="item"][data-highlighted]')?.innerText.trim(),
       selected: active.localName === 'input' ? text.slice(caret, active.selectionEnd) : null,
       ...kept, names: { ...names }, changes: changes.splice(0),
       shown: [...document.querySelectorAll('#subject [aria-valuenow]')].map(control => control.getAttribute('aria-valuenow')),
