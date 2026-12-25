@@ -14,6 +14,7 @@ import {
   type OwnedController,
   type OwnedMachine,
   type OwnedValues,
+  type SearchedController,
 } from './owned-controller.js'
 import type { RevisionSnapshot } from './revision.js'
 import type { Result, StableID } from './shared.js'
@@ -88,7 +89,7 @@ export interface ChoiceController<
 }
 
 export interface ChoiceMachine<ID extends StableID, Event, Command, Input>
-  extends Pick<OwnedMachine<ChoiceState<ID>, Event, Command, Input, object>, 'name' | 'apply' | 'intent' | 'refine' | 'search'> {
+  extends Pick<OwnedMachine<ChoiceState<ID>, Event, Command, Input, object>, 'name' | 'apply' | 'intent' | 'report' | 'refine' | 'search'> {
   readonly domain: Sequence<ID>
   readonly policies: ChoiceOwnerPolicies<ID>
   readonly create: (input: { readonly selected: readonly ID[]; readonly current: ID | null }) => Result<ChoiceState<ID>>
@@ -109,7 +110,7 @@ export function createChoiceController<ID extends StableID, Event, Command, Inpu
   machine: ChoiceMachine<ID, Event, Command, Input>,
   options: ChoiceValueOptions<ID> & InteractionStateInput,
   host: ChoiceHost<Input, Event, Command, Effect>,
-): Result<ChoiceController<ID, Event, Input, Effect>> {
+): Result<ChoiceController<ID, Event, Input, Effect> & SearchedController<Event, Input>> {
   const { value, defaultValue, highlightedValue, defaultHighlightedValue } = options
   return connectChoice(machine, options, host, {
     selected: value !== undefined ? value : defaultValue ?? [],
@@ -178,7 +179,10 @@ function connectChoice<ID extends StableID, Event, Command, Input, Effect, Value
   interaction: InteractionStateInput,
   host: ChoiceHost<Input, Event, Command, Effect>,
   owner: ChoiceOwner<ID, Value>,
-): Result<ChoiceController<ID, Event, Input, Effect, OwnedChoice<ID, Value> & { readonly focused?: boolean }>> {
+): Result<
+  & ChoiceController<ID, Event, Input, Effect, OwnedChoice<ID, Value> & { readonly focused?: boolean }>
+  & SearchedController<Event, Input>
+> {
   const { domain, policies } = machine
   const { selected, current, listOf, values } = owner
   const controlled = { selected: values.value.controlled, current: values.highlightedValue.controlled }
@@ -189,14 +193,16 @@ function connectChoice<ID extends StableID, Event, Command, Input, Effect, Value
     apply: machine.apply,
     reconcile: (previous, proposed) => ({ ok: true, value: reconcileChoiceState(domain, previous, proposed, controlled) }),
     intent: machine.intent,
+    report: machine.report,
     refine: machine.refine,
     search: machine.search,
   }, interaction, host)
   if (!created.ok) return created
-  const { getInteraction, getSnapshot, handleEvent, handleKeyboardInput, take } = created.value
+  const { follow, getInteraction, getSnapshot, handleEvent, handleKeyboardInput, search, take } = created.value
   return { ok: true, value: Object.freeze({
     domain,
     available: (id: ID) => !getInteraction().disabled && domain.contains(id) && policies.eligible?.(id) !== false,
+    follow,
     getSnapshot,
     syncControlledValues: ({ focused, ...given }: OwnedChoice<ID, Value> & { readonly focused?: boolean }) => take(given, (state) => {
       const next = synchronizeChoiceState(domain, state, {
@@ -206,6 +212,7 @@ function connectChoice<ID extends StableID, Event, Command, Input, Effect, Value
       }, policies)
       return next.ok ? { ok: true, value: { state: next.value, commands: [] } } : next
     }),
+    search,
     handleKeyboardInput,
     handleEvent,
   }) }

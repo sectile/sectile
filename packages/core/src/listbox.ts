@@ -6,11 +6,9 @@ import {
   type ChoiceHost,
   type ChoiceValueOptions,
 } from './choice-controller.js'
-import { fail } from './internal/kernel/foundation.js'
 import {
   DEFAULT_LISTBOX_SELECTION_MODE,
   applyListboxEvent,
-  findListboxTypeaheadMatch,
   listboxIntent,
   tryCreateListboxState,
   type ListboxCommand,
@@ -19,14 +17,15 @@ import {
   type ListboxSelectionMode,
   type ListboxState,
 } from './internal/composites/listbox.composite.js'
+import type { OwnedSearch, SearchedController } from './owned-controller.js'
 import type { Result, StableID } from './shared.js'
 import type { Sequence } from './structures/sequence.js'
+import { tryCreateTypeahead, type TypeaheadOptions } from './typeahead.js'
 
 export {
   DEFAULT_LISTBOX_SELECTION_MODE,
   applyListboxEvent,
   createListboxState,
-  findListboxTypeaheadMatch,
   listboxIntent,
   tryCreateListboxState,
   type ListboxCommand,
@@ -35,17 +34,8 @@ export {
   type ListboxSelectionMode,
   type ListboxState,
   type ListboxStateInput,
-  type ListboxTypeaheadOptions,
   type ListboxUpdate,
 } from './internal/composites/listbox.composite.js'
-
-/** How a listbox finds an item by the text that a person types. */
-export interface ListboxSearchOptions<ID extends StableID = StableID> {
-  readonly textValue: (id: ID) => string
-  readonly normalize?: (text: string) => string
-  readonly timeoutMs?: number
-  readonly now?: () => number
-}
 
 export interface ListboxControllerOptions<ID extends StableID = StableID> extends ChoiceValueOptions<ID> {
   readonly domain: Sequence<ID>
@@ -59,7 +49,10 @@ export interface ListboxControllerOptions<ID extends StableID = StableID> extend
   readonly disabled?: boolean
   /** The arrow keys still move through a list that cannot change. */
   readonly readOnly?: boolean
-  readonly typeahead?: ListboxSearchOptions<ID>
+  /** Finds an item by the text that a person types. */
+  readonly typeahead?: TypeaheadOptions<ID>
+  /** Runs for an item that a person activated, after the owner has heard of the new value. */
+  readonly onActivate?: (id: ID) => void
 }
 
 /** The values of a listbox that its owner holds. */
@@ -67,19 +60,17 @@ export type ListboxControlledValues<ID extends StableID = StableID> = ChoiceCont
 
 /** A listbox without a screen. */
 export type ListboxController<ID extends StableID, Input, Effect> =
-  ChoiceController<ID, ListboxEvent<ID>, Input, Effect>
+  & ChoiceController<ID, ListboxEvent<ID>, Input, Effect>
+  & SearchedController<ListboxEvent<ID>, Input>
 
-export interface ListboxHost<Input, ID extends StableID, Effect>
-  extends ChoiceHost<Input, ListboxEvent<ID>, ListboxCommand<ID>, Effect> {
-  /** The text that a key types, or null for a key that types none. */
-  readonly toText: (input: Input) => string | null
-}
+export type ListboxHost<Input, ID extends StableID, Effect> =
+  ChoiceHost<Input, ListboxEvent<ID>, ListboxCommand<ID>, Effect>
 
 export function createListboxController<ID extends StableID, Input, Effect>(
   options: ListboxControllerOptions<ID>,
   host: ListboxHost<Input, ID, Effect>,
 ): Result<ListboxController<ID, Input, Effect>> {
-  const { domain, typeahead } = options
+  const { domain } = options
   const eligible = choiceEligibility(domain, options)
   if (!eligible.ok) return eligible
   const selectionMode = options.selectionMode ?? options.policies?.selectionMode ?? DEFAULT_LISTBOX_SELECTION_MODE
@@ -95,6 +86,17 @@ export function createListboxController<ID extends StableID, Input, Effect>(
     const cleared = apply(state, 'clear')
     return cleared.ok && cleared.value.state.selection.size < state.selection.size
   }
+  const typeahead = options.typeahead === undefined ? undefined : tryCreateTypeahead(options.typeahead)
+  if (typeahead?.ok === false) return typeahead
+  const search: OwnedSearch<ListboxState<ID>, ListboxEvent<ID>> | undefined = typeahead === undefined ? undefined : {
+    type: (key, state) => {
+      const found = typeahead.value.type(key, {
+        items: domain, current: state.cursor.current, eligible: policies.eligible, maxScan: policies.maxScan,
+      })
+      return found?.ok === true ? { ok: true, value: { type: 'focus', id: found.value } } : found
+    },
+    end: typeahead.value.end,
+  }
   return createChoiceController({
     name: 'listbox',
     domain,
@@ -102,45 +104,11 @@ export function createListboxController<ID extends StableID, Input, Effect>(
     create: (input) => tryCreateListboxState(domain, input, selectionMode),
     apply,
     intent: (event) => listboxIntent(event, policies),
+    report: ({ type, id }) => { if (type === 'activate') options.onActivate?.(id) },
     refine: (event, state) => {
       if (event === 'clear') return clears(state) ? event : null
       return event === 'activate' && options.activationMode === 'toggle' ? 'toggle' : event
     },
-    search: typeahead === undefined ? undefined : createListboxSearch(domain, typeahead, policies, host.toText),
+    search: () => search,
   }, options, host)
-}
-
-function createListboxSearch<ID extends StableID, Input>(
-  domain: Sequence<ID>,
-  typeahead: ListboxSearchOptions<ID>,
-  { eligible, maxScan }: ListboxPolicies<ID>,
-  toText: (input: Input) => string | null,
-): (input: Input, state: ListboxState<ID>) => Result<ListboxEvent<ID>> | null {
-  let buffer = ''
-  let typedAt = Number.NEGATIVE_INFINITY
-  return (input, state) => {
-    const typed = toText(input)
-    if (typed === null) return null
-    const now = typeahead.now?.() ?? Date.now()
-    const timeoutMs = typeahead.timeoutMs ?? 500
-    if (!Number.isFinite(timeoutMs) || timeoutMs < 0) {
-      return fail('transition-rejection', 'invalid-typeahead-timeout',
-        'Listbox typeahead timeout must be a non-negative finite number.')
-    }
-    // The same letter typed again stays a search of one letter, which goes to the next match.
-    const repeats = buffer.length > 0 && Array.from(buffer).every((character) => character === typed)
-    buffer = now - typedAt > timeoutMs || repeats ? typed : `${buffer}${typed}`
-    typedAt = now
-    const match = findListboxTypeaheadMatch(domain, state.cursor.current, buffer, {
-      textValue: typeahead.textValue,
-      ...(typeahead.normalize === undefined ? {} : { normalize: typeahead.normalize }),
-      ...(eligible === undefined ? {} : { eligible }),
-      ...(maxScan === undefined ? {} : { maxScan }),
-    })
-    if (!match.ok) return match
-    return match.value === null
-      ? fail('transition-rejection', 'typeahead-no-match',
-          'Listbox typeahead did not match an eligible item.', { query: buffer })
-      : { ok: true, value: { type: 'focus', id: match.value } }
-  }
 }

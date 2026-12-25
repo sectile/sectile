@@ -28,12 +28,15 @@ import {
   createConfiguredController,
   type ConfiguredController,
   type ControlHost,
+  type OwnedSearch,
   type OwnedValues,
   type OwnerPresence,
+  type SearchedController,
 } from './owned-controller.js'
 import type { Result, StableID } from './shared.js'
 import type { Sequence } from './structures/sequence.js'
 import type { Tree } from './structures/tree.js'
+import { createTypeaheadSession, tryCreateTypeahead, type TypeaheadOptions } from './typeahead.js'
 
 export {
   applyTreeViewEvent,
@@ -82,9 +85,15 @@ export interface TreeViewValueOptions<ID extends StableID = StableID> extends Tr
 /** What the owner holds now. Each value is given exactly when the tree was created with it. */
 export interface TreeViewControlledValues<ID extends StableID = StableID> extends TreeViewValues<ID>, OwnerPresence {}
 
-/** The rows of a tree and the rules for them. */
-export interface TreeViewConfiguration<ID extends StableID = StableID> extends InteractionStateInput {
+/** The rows of a tree and how a person finds one by its name. */
+export interface TreeRows<ID extends StableID = StableID> extends InteractionStateInput {
   readonly tree: Tree<ID>
+  /** Finds one of the rows that are shown by the text that a person types. */
+  readonly typeahead?: TypeaheadOptions<NoInfer<ID>>
+}
+
+/** The rows of a tree and the rules for them. */
+export interface TreeViewConfiguration<ID extends StableID = StableID> extends TreeRows<ID> {
   /** Defaults to `single`. */
   readonly selectionMode?: TreeViewSelectionMode
   readonly policies?: TreeViewPolicies<NoInfer<ID>>
@@ -97,7 +106,8 @@ export interface TreeViewControllerOptions<ID extends StableID = StableID>
 
 /** The part that a tree and a tree with checkboxes have in common. */
 export interface TreeController<ID extends StableID, Configuration, Input, Effect>
-  extends ConfiguredController<Configuration, TreeViewState<ID>, TreeViewEvent<ID>, Input, Effect, TreeViewValues<ID>> {
+  extends ConfiguredController<Configuration, TreeViewState<ID>, TreeViewEvent<ID>, Input, Effect, TreeViewValues<ID>>,
+    SearchedController<TreeViewEvent<ID>, Input> {
   readonly tree: Tree<ID>
   /** The rows that are shown now, in the order of the tree. */
   rows(): Sequence<ID>
@@ -118,16 +128,19 @@ export function createTreeViewController<ID extends StableID, Input, Effect>(
   options: TreeViewControllerOptions<ID>,
   host: TreeViewHost<ID, Input, Effect>,
 ): Result<TreeViewController<ID, Input, Effect>> {
-  const controlled = treeControlledParts(options)
+  const controlled = treeControlledParts(options), prepareSearch = createTreeSearch(options)
   const created = createConfiguredController({
     name: 'tree',
     prepare: (configuration: TreeViewConfiguration<ID>) => {
       const { tree } = configuration
       const eligible = choiceEligibility(tree.preorder(), configuration)
+      if (!eligible.ok) return eligible
+      const search = prepareSearch(configuration, eligible.value)
+      if (!search.ok) return search
       const selectionMode = configuration.selectionMode ?? configuration.policies?.selectionMode ?? 'single'
-      return eligible.ok
-        ? { ok: true, value: { tree, policies: Object.freeze({ selectionMode, eligible: eligible.value }) } }
-        : eligible
+      return { ok: true, value: {
+        tree, search: search.value, policies: Object.freeze({ selectionMode, eligible: eligible.value }),
+      } }
     },
     create: ({ tree, policies }) =>
       startTree(tree, options, (input) => tryCreateTreeViewState(tree, input, policies.selectionMode), policies),
@@ -138,6 +151,7 @@ export function createTreeViewController<ID extends StableID, Input, Effect>(
     synchronize: ({ tree, policies }, state, values) =>
       withoutCommands(synchronizeTreeViewState(tree, state, treeOwnerInput(values), policies)),
     intent: treeViewIntent,
+    search: ({ search }) => search,
   }, options, host)
   if (!created.ok) return created
   const { controller, setup } = created.value
@@ -152,8 +166,7 @@ export function createTreeViewController<ID extends StableID, Input, Effect>(
 }
 
 /** The rows of a tree with checkboxes. Its values are the checked rows without children. */
-export interface CheckboxTreeConfiguration<ID extends StableID = StableID> extends InteractionStateInput {
-  readonly tree: Tree<ID>
+export interface CheckboxTreeConfiguration<ID extends StableID = StableID> extends TreeRows<ID> {
   /** Rows whose checkbox cannot be changed. A person still goes to them and opens their branch. */
   readonly disabledItems?: readonly NoInfer<ID>[]
   /** Whether a disabled row disables the checkboxes in its branch too. Defaults to `subtree`. */
@@ -176,15 +189,18 @@ export function createCheckboxTreeController<ID extends StableID, Input, Effect>
   options: CheckboxTreeControllerOptions<ID>,
   host: TreeViewHost<ID, Input, Effect>,
 ): Result<CheckboxTreeController<ID, Input, Effect>> {
-  const controlled = treeControlledParts(options)
+  const controlled = treeControlledParts(options), prepareSearch = createTreeSearch(options)
   const created = createConfiguredController({
     name: 'checkbox tree',
-    prepare: ({ tree, disabledItems, disabledPropagation }: CheckboxTreeConfiguration<ID>) => {
+    prepare: (configuration: CheckboxTreeConfiguration<ID>) => {
+      const { tree, disabledItems, disabledPropagation } = configuration
       const checking = tryCreateTreeSelection(tree, {
         ...(disabledItems === undefined ? {} : { disabled: disabledItems }),
         ...(disabledPropagation === undefined ? {} : { disabledPropagation }),
       })
-      return checking.ok ? { ok: true, value: { tree, checking: checking.value } } : checking
+      if (!checking.ok) return checking
+      const search = prepareSearch(configuration)
+      return search.ok ? { ok: true, value: { tree, search: search.value, checking: checking.value } } : search
     },
     create: ({ tree, checking }) =>
       startTree(tree, options, (input) => tryCreateTreeViewCheckState(tree, checking, input), { checking }),
@@ -198,6 +214,7 @@ export function createCheckboxTreeController<ID extends StableID, Input, Effect>
       ...treeOwnerInput(values),
     }, { checking })),
     intent: treeViewIntent,
+    search: ({ search }) => search,
   }, options, host)
   if (!created.ok) return created
   const { controller, setup } = created.value
@@ -211,6 +228,26 @@ export function createCheckboxTreeController<ID extends StableID, Input, Effect>
     getChecked: (id: ID) => checked().getChecked(id),
     isDisabled: (id: ID) => setup().checking.isDisabled(id),
   }) }
+}
+
+/** What a person has typed goes on while the owner puts other rows and rules in place. */
+function createTreeSearch<ID extends StableID>(
+  { typeahead: first }: TreeRows<ID>,
+): (rows: TreeRows<ID>, eligible?: (id: ID) => boolean) => Result<OwnedSearch<TreeViewState<ID>, TreeViewEvent<ID>> | undefined> {
+  const session = first?.session ?? createTypeaheadSession()
+  return ({ tree, typeahead }, eligible) => {
+    if (typeahead === undefined) return { ok: true, value: undefined }
+    const created = tryCreateTypeahead<ID>({ ...typeahead, session: typeahead.session ?? session })
+    if (!created.ok) return created
+    const { type, end } = created.value
+    return { ok: true, value: {
+      type: (key, state) => {
+        const found = type(key, { items: visibleTreeViewRows(tree, state), current: state.cursor.current, eligible })
+        return found?.ok === true ? { ok: true, value: { type: 'focus', id: found.value } } : found
+      },
+      end,
+    } }
+  }
 }
 
 /** Brings the live checkboxes to the values of the state, which stays the only owner of them. */

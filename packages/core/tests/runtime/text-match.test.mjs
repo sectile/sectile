@@ -13,6 +13,19 @@ test('plain matching folds case without the host locale and keeps accents by def
   assert.equal(matches('alp', 'alpha', { anchor: 'start' }), true)
 })
 
+test('a word in capitals finds the word in small letters, also where a capital is two characters', () => {
+  for (const word of ['ẖnmw', 'ΐχνος', 'ΰδωρ', 'ǰani', 'οδος', 'ΣΊΣΥΦΟΣ', 'µg', 'μg', 'İzmir']) {
+    for (const other of [word.toUpperCase(), word.toLowerCase(), word.normalize('NFD')]) {
+      assert.equal(matches(word, other), true, `${word} in ${other}`)
+      assert.equal(matches(other, word), true, `${other} in ${word}`)
+      assert.equal(matches(other, `A${word}b`, { sensitivity: 'base' }), true, `${other} in A${word}b`)
+    }
+  }
+  // The dotless letter and the sharp s stay letters of their own, as in `Intl.Collator`.
+  assert.equal(matches('ısı', 'ISI'), false)
+  assert.equal(matches('strasse', 'Straße'), false)
+})
+
 test('sensitivity follows the Intl.Collator vocabulary', () => {
   assert.equal(matches('cafe', 'Café', { sensitivity: 'base' }), true)
   assert.equal(matches('CAFE', 'café', { sensitivity: 'case' }), false)

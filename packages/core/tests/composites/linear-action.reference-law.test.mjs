@@ -55,7 +55,7 @@ const host = (more = {}) => ({
   ...more,
 })
 
-test('a toolbar controller reports the move, then shows it, then runs the action', () => {
+test('a toolbar controller reports the move, then runs the action, and then the host goes on', () => {
   const trace = [], failure = new Error('refused by the application')
   const make = (options, own) => unwrap(createToolbarController({ items: ['a', 'b', 'c'], ...options }, host(own)))
   const toolbar = make({
@@ -63,7 +63,7 @@ test('a toolbar controller reports the move, then shows it, then runs the action
   }, { complete: (commands) => trace.push(commands.map(({ type }) => type).join('+')) })
   toolbar.handleEvent({ type: 'invoke', id: 'c' })
   toolbar.handleKeyboardInput('invoke')
-  assert.deepEqual(trace, ['highlight:c', 'focus+invoke', 'invoke:c', 'invoke', 'invoke:c'])
+  assert.deepEqual(trace, ['highlight:c', 'invoke:c', 'focus+invoke', 'invoke:c', 'invoke'])
   let ran = 0
   const failing = make({ onHighlightedValueChange: () => { throw failure }, onInvoke: () => { ran += 1 } })
   assert.throws(() => failing.handleEvent({ type: 'invoke', id: 'b' }), (error) => error === failure)

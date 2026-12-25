@@ -7,7 +7,6 @@ import {
   type ListboxPolicies,
   type ListboxState,
   type ListboxStateInput,
-  type ListboxTypeaheadOptions,
   type ListboxUpdate,
 } from '../../composites/listbox.composite.js'
 import { ReferenceSelectionState, referenceClearSelection, referenceSelectOne, referenceToggleMultipleSelection } from '../state/selection.reference.js'
@@ -159,32 +158,6 @@ function referenceChosen<ID extends StableID>(
   return last && policies.deselectable === false
     ? state.selection
     : referenceToggleMultipleSelection(state.selection, id, domain)
-}
-
-export function findReferenceListboxTypeaheadMatch<ID extends StableID>(
-  domain: Sequence<ID>,
-  current: ID | null,
-  query: string,
-  options: ListboxTypeaheadOptions<ID>,
-): ID | null {
-  if (query.length === 0 || domain.size === 0) return null
-  const normalize = options.normalize ?? ((text: string) => text.toLowerCase())
-  const needle = normalize(query)
-  if (needle.length === 0) return null
-  const index = current === null ? 0 : referenceIndexOf(domain, current) as number
-  const start = (current !== null && [...query].length === 1 ? index + 1 : index) % domain.size
-  const eligible = options.eligible ?? (() => true)
-  const limit = options.maxScan ?? Number.MAX_SAFE_INTEGER
-  let scanned = 0
-  for (let offset = 0; offset < domain.size; offset += 1) {
-    if (scanned === limit) throw new RangeError('reference typeahead scan ceiling reached')
-    const id = domain.at((start + offset) % domain.size)
-    scanned += 1
-    if (id !== null && eligible(id) && normalize(options.textValue(id)).startsWith(needle)) {
-      return id
-    }
-  }
-  return null
 }
 
 function referenceTarget<ID extends StableID>(

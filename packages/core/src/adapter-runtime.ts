@@ -1,7 +1,8 @@
 import type { Result, SectileError, StableID } from './shared.js'
 import type { CoreErrorCode } from './error-code.js'
 import { tryNormalizeStableIDs } from './identity.js'
-import { drain } from './internal/kernel/foundation.js'
+import { attemptAll } from './internal/kernel/foundation.js'
+import { Publisher } from './internal/kernel/publication.js'
 import { tryCreateSequence } from './structures/sequence.js'
 import {
   tryCreateInteractionState,
@@ -20,12 +21,14 @@ import {
   type RevisionSnapshot,
 } from './revision.js'
 
+export { attemptAll } from './internal/kernel/foundation.js'
+
 function prepareControllerEvent<State, Event, Command, Effect, Code extends string>(
   current: RevisionSnapshot<State>,
   expectedRevision: number,
   event: Event,
   reducer: EventReducer<State, Event, Command, Code>,
-  reconcile: (previous: State, proposed: State) => Result<State, Code>,
+  reconcile: SemanticControllerOptions<State, Event, Command, Effect, Code>['reconcile'],
   toEffect: (command: Command) => Effect,
 ): {
   readonly result: RevisionResult<State, Effect, CoreErrorCode | Code>
@@ -34,7 +37,8 @@ function prepareControllerEvent<State, Event, Command, Effect, Code extends stri
 } {
   const semantic = applyRevisionedEvent(current, expectedRevision, event, reducer)
   if (!semantic.ok) return { result: semantic, proposed: current.state, commands: [] }
-  const committed = reconcile(current.state, semantic.snapshot.state)
+  const committed: Result<State, Code> = reconcile?.(current.state, semantic.snapshot.state, event)
+    ?? { ok: true, value: semantic.snapshot.state }
   if (!committed.ok) {
     return {
       result: rejectRevisionInput(current, committed.error),
@@ -136,21 +140,43 @@ export interface ReplacedStatePublication {
   readonly commit?: () => void
   /** What the control does for the change and what the owner has to hear, in this order. */
   readonly notices?: readonly (() => void)[]
+  /** Runs once all of it is told, after everything that the owner did meanwhile. */
+  readonly complete?: () => void
 }
 
+/**
+ * Holds the state of a control and tells of its changes in the order in which they were made.
+ *
+ * A callback can send an event to the control that called it. What the running event still has to tell is told first.
+ * Then the new event is worked out from the state as it is now and told completely, and its result returned. A callback
+ * that answers for a value of the control, or keeps a copy of it, therefore stores the new value before it sends. An
+ * event that depends on what the sender read before comes with that revision, and is refused when it is out of date.
+ *
+ * An event from inside a rule of the application, such as whether an item can be used, is refused, since the change
+ * that asks is not made yet. So is one that follows from a change which already led to too many others.
+ */
 export interface SemanticController<State, Event, Effect, Code extends string = CoreErrorCode> {
   getSnapshot(): RevisionSnapshot<State>
+  /** Runs the listener for every new state, before the application hears of the change. Returns the way to stop it. */
+  follow(listener: () => void): () => void
   syncInteraction(input: InteractionStateInput): Result<InteractionState>
-  /** Takes a state from the owner, who knows its own change. Only what `publication` names is published. */
+  /**
+   * Takes a state from the owner, who knows its own change. Only what `publication` names is published. The state is in
+   * place at once, also while an event is still told, and what it has to say comes after that event.
+   */
   replace(
     state: Result<State, Code>,
     publication?: ReplacedStatePublication,
   ): Result<RevisionSnapshot<State>, CoreErrorCode | Code>
   handle(event: Event, expectedRevision?: number): RevisionResult<State, Effect, CoreErrorCode | Code>
+  /** Tells what a running event still has to tell, for a host that reads the state before it can name an event. */
+  settle(): void
+  /** Works something out from the present state with the rules of the application, which cannot change it meanwhile. */
+  compute<Value, Failure extends string>(run: () => Result<Value, Failure>): Result<Value, CoreErrorCode | Failure>
   reject<Code extends string>(code: Code, message: string, details?: Readonly<Record<string, unknown>>): RevisionResult<State, Effect, Code>
 }
 
-type SemanticControllerNotifier<State> = (previous: State, proposed: State) => void
+type SemanticControllerNotifier<State, Event> = (previous: State, proposed: State, event: Event) => void
 type SemanticControllerCompletion<State, Effect> = (
   effects: readonly Effect[],
   previous: State,
@@ -160,16 +186,23 @@ type SemanticControllerCompletion<State, Effect> = (
 export interface SemanticControllerOptions<State, Event, Command, Effect, Code extends string = CoreErrorCode> {
   readonly initial: Result<State, Code>
   readonly reducer: EventReducer<State, Event, Command, Code>
-  readonly reconcile?: (previous: State, proposed: State) => Result<State, Code>
+  /** Keeps the parts that an owner holds and takes the others from the proposal. */
+  readonly reconcile?: ((previous: State, proposed: State, event: Event) => Result<State, Code>) | undefined
   /** What the control itself does for a command. It runs before the effect of the command is published. */
-  readonly execute?: (command: Command) => void
-  readonly publishEffect?: (effect: Effect) => void
-  readonly notify?: SemanticControllerNotifier<State> | readonly SemanticControllerNotifier<State>[]
-  readonly complete?: SemanticControllerCompletion<State, Effect>
+  readonly execute?: ((command: Command) => void) | undefined
+  readonly publishEffect?: ((effect: Effect) => void) | undefined
+  readonly notify?: SemanticControllerNotifier<State, Event> | readonly SemanticControllerNotifier<State, Event>[] | undefined
+  /** Tells the application of a command, once it has heard of the new values. */
+  readonly report?: ((command: Command) => void) | undefined
+  /**
+   * Runs once an accepted event has been told, also when a callback failed. Events of its callbacks are complete by
+   * then, so it reads the state from the controller. The two states are the ones that this event was about.
+   */
+  readonly complete?: SemanticControllerCompletion<State, Effect> | undefined
   readonly toEffect: (command: Command) => Effect
   readonly interaction?: InteractionStateInput | undefined
   /** What the event would do in the accepted state. A disabled or read-only control refuses it by this. */
-  readonly interactionIntent?: (event: Event, state: State) => InteractionIntent
+  readonly interactionIntent?: ((event: Event, state: State) => InteractionIntent) | undefined
 }
 
 export function createSemanticController<State, Event, Command, Effect, Code extends string = CoreErrorCode>(
@@ -181,16 +214,34 @@ export function createSemanticController<State, Event, Command, Effect, Code ext
   let interaction = initialInteraction.value
   const snapshot = tryCreateRevisionSnapshot(options.initial.value)
   if (!snapshot.ok) return snapshot
-  const notifiers: readonly SemanticControllerNotifier<State>[] = options.notify === undefined
+  const notifiers: readonly SemanticControllerNotifier<State, Event>[] = options.notify === undefined
     ? Object.freeze([])
     : typeof options.notify === 'function'
       ? Object.freeze([options.notify])
       : Object.freeze([...options.notify])
+  const { execute, publishEffect, report, complete } = options
+  const publisher = new Publisher()
+  const followers = new Set<{ readonly listener: () => void }>()
+  const show = (): readonly (() => void)[] | undefined => followers.size === 0
+    ? undefined
+    : [...followers].map((follower) => () => { if (followers.has(follower)) follower.listener() })
   let current = snapshot.value
   return {
     ok: true,
     value: Object.freeze({
       getSnapshot: (): RevisionSnapshot<State> => current,
+      follow: (listener: () => void): (() => void) => {
+        const follower = { listener }
+        followers.add(follower)
+        return () => { followers.delete(follower) }
+      },
+      settle: (): void => { publisher.settle() },
+      compute: <Value, Failure extends string>(
+        run: () => Result<Value, Failure>,
+      ): Result<Value, CoreErrorCode | Failure> => {
+        const refused = publisher.refusal()
+        return refused === null ? publisher.compute(run) : { ok: false, error: refused }
+      },
       syncInteraction: (input: InteractionStateInput): Result<InteractionState> => {
         const next = tryCreateInteractionState(input)
         if (next.ok) interaction = next.value
@@ -200,42 +251,56 @@ export function createSemanticController<State, Event, Command, Effect, Code ext
         state: Result<State, Code>,
         publication?: ReplacedStatePublication,
       ): Result<RevisionSnapshot<State>, CoreErrorCode | Code> => {
+        const { commit, notices: tell, complete: finish } = publication ?? {}
+        const refused = publisher.refusal({ tell, complete: finish })
+        if (refused !== null) return { ok: false, error: refused }
         const next = synchronizeControllerState(current, state)
         if (!next.ok) return next
         current = next.value
-        publication?.commit?.()
-        if (publication?.notices !== undefined) drain((attempt) => { publication.notices?.forEach(attempt) })
+        commit?.()
+        publisher.publish({ show: show(), tell, complete: finish })
         return next
       },
       handle: (
         event: Event,
-        expectedRevision = current.revision,
+        expectedRevision?: number,
       ): RevisionResult<State, Effect, CoreErrorCode | Code> => {
-        const permitted = requireInteraction(
-          interaction,
-          options.interactionIntent?.(event, current.state) ?? 'mutate',
-        )
-        if (!permitted.ok) return rejectRevisionInput(current, permitted.error)
+        const refused = publisher.refusal()
+        if (refused !== null) return rejectRevisionInput(current, refused)
+        publisher.settle()
         const previous = current
-        const prepared = prepareControllerEvent(
-          current,
-          expectedRevision,
-          event,
-          options.reducer,
-          options.reconcile ?? ((_previous, proposed) => ({ ok: true, value: proposed })),
-          options.toEffect,
-        )
-        const { result, proposed, commands } = prepared
+        const { result, proposed, commands } = publisher.compute(() => {
+          const permitted = requireInteraction(
+            interaction,
+            options.interactionIntent?.(event, previous.state) ?? 'mutate',
+          )
+          return permitted.ok
+            ? prepareControllerEvent(
+                previous,
+                expectedRevision ?? previous.revision,
+                event,
+                options.reducer,
+                options.reconcile,
+                options.toEffect,
+              )
+            : {
+                result: rejectRevisionInput<State, Effect, CoreErrorCode | Code>(previous, permitted.error),
+                proposed: previous.state,
+                commands: [] as readonly Command[],
+              }
+        })
         if (!result.ok) return result
         current = result.snapshot
-        const { execute, publishEffect, complete } = options
-        drain((attempt) => {
-          result.commands.forEach((effect, index) => {
-            if (execute !== undefined) attempt(() => { execute(commands[index] as Command) })
-            if (publishEffect !== undefined) attempt(() => { publishEffect(effect) })
-          })
-          for (const notify of notifiers) attempt(() => { notify(previous.state, proposed) })
-          if (complete !== undefined) attempt(() => { complete(result.commands, previous.state, proposed) })
+        const tell: (() => void)[] = []
+        result.commands.forEach((effect, index) => {
+          if (execute !== undefined) tell.push(() => { execute(commands[index] as Command) })
+          if (publishEffect !== undefined) tell.push(() => { publishEffect(effect) })
+        })
+        for (const notify of notifiers) tell.push(() => { notify(previous.state, proposed, event) })
+        if (report !== undefined) for (const command of commands) tell.push(() => { report(command) })
+        publisher.publish({
+          show: show(), tell,
+          complete: complete === undefined ? undefined : () => { complete(result.commands, previous.state, proposed) },
         })
         return result
       },
@@ -253,17 +318,64 @@ export function createSemanticController<State, Event, Command, Effect, Code ext
   }
 }
 
+/**
+ * What a host shows of its controller, and when the application hears of it.
+ *
+ * `show` runs for every new state before a callback of the application, also for one that the application gave the
+ * controller itself. `onUpdate` runs once the change of a step is told, and not again for one that the callbacks
+ * already led past.
+ */
+export class ControllerView {
+  readonly #controller: Pick<SemanticController<unknown, never, unknown>, 'getSnapshot' | 'follow'>
+  #told: number
+  /** Dropped at the end, so whoever still holds the host does not hold what it showed. */
+  #live: { readonly unfollow: (() => void) | undefined; readonly onUpdate: (() => void) | undefined } | undefined
+
+  public constructor(
+    controller: Pick<SemanticController<unknown, never, unknown>, 'getSnapshot' | 'follow'>,
+    show: (() => void) | undefined,
+    onUpdate: (() => void) | undefined,
+  ) {
+    this.#controller = controller
+    this.#told = controller.getSnapshot().revision
+    this.#live = { unfollow: show === undefined ? undefined : controller.follow(show), onUpdate }
+  }
+
+  /** Runs a step that may change the controller. What failed in it, or in `onUpdate`, goes to whoever asked for the step. */
+  public run<Outcome>(step: () => Outcome): Outcome {
+    let outcome!: Outcome
+    attemptAll((attempt) => {
+      attempt(() => { outcome = step() })
+      attempt(() => { this.tell() })
+    })
+    return outcome
+  }
+
+  /** Runs `onUpdate` for a state that it was not told of yet, or for other news of the host. */
+  public tell(news = false): void {
+    const { revision } = this.#controller.getSnapshot()
+    if (this.#live === undefined || (revision === this.#told && !news)) return
+    this.#told = revision
+    this.#live.onUpdate?.()
+  }
+
+  public disconnect(): void {
+    this.#live?.unfollow?.()
+    this.#live = undefined
+  }
+}
+
 export interface ControlledComponentController<
   State,
   Event,
   Command,
   Value,
   Code extends string = CoreErrorCode,
+> extends Pick<
+  SemanticController<State, Event, Command, Code>,
+  'getSnapshot' | 'follow' | 'syncInteraction' | 'handle' | 'settle'
 > {
-  getSnapshot(): RevisionSnapshot<State>
-  syncInteraction(input: InteractionStateInput): Result<InteractionState>
   syncControlledValue(value: Value): Result<RevisionSnapshot<State>, CoreErrorCode | Code>
-  handle(event: Event, expectedRevision?: number): RevisionResult<State, Command, CoreErrorCode | Code>
 }
 
 export interface ControlledComponentControllerOptions<
@@ -278,12 +390,15 @@ export interface ControlledComponentControllerOptions<
   readonly reducer: EventReducer<State, Event, Command, Code>
   readonly create: (value: Value, reference: State) => Result<State, Code>
   readonly read: (state: State) => Value
-  /** Publishes committed commands before onChange, draining both phases before rethrowing. */
-  readonly publishEffect?: (command: Command) => void
-  readonly onChange?: (value: Value, previous: Value) => void
-  readonly interaction?: InteractionStateInput
+  /** Publishes committed commands before onChange. */
+  readonly publishEffect?: ((command: Command) => void) | undefined
+  readonly onChange?: ((value: Value, previous: Value) => void) | undefined
+  /** Tells the application of a command after onChange. */
+  readonly report?: ((command: Command) => void) | undefined
+  readonly complete?: SemanticControllerCompletion<State, Command> | undefined
+  readonly interaction?: InteractionStateInput | undefined
   /** What the event would do in the accepted state. A disabled or read-only control refuses it by this. */
-  readonly interactionIntent?: (event: Event, state: State) => InteractionIntent
+  readonly interactionIntent?: ((event: Event, state: State) => InteractionIntent) | undefined
 }
 
 export function createControlledComponentController<
@@ -308,14 +423,14 @@ export function createControlledComponentController<
       if (!Object.is(before, after)) options.onChange?.(after, before)
     },
     toEffect: (command) => command,
-    ...(options.publishEffect === undefined ? {} : { publishEffect: options.publishEffect }),
-    ...(options.interaction === undefined ? {} : { interaction: options.interaction }),
-    ...(options.interactionIntent === undefined
-      ? {}
-      : { interactionIntent: options.interactionIntent }),
+    publishEffect: options.publishEffect,
+    report: options.report,
+    complete: options.complete,
+    interaction: options.interaction,
+    interactionIntent: options.interactionIntent,
   })
   if (!runtime.ok) return runtime
-  const getSnapshot = (): RevisionSnapshot<State> => runtime.value.getSnapshot()
+  const { getSnapshot, follow, syncInteraction, handle, settle, compute, replace } = runtime.value
   const syncControlledValue = (
     value: Value,
   ): Result<RevisionSnapshot<State>, CoreErrorCode | Code> => {
@@ -329,16 +444,12 @@ export function createControlledComponentController<
         },
       }
     }
-    return runtime.value.replace(options.create(value, getSnapshot().state))
+    const state = compute(() => options.create(value, getSnapshot().state))
+    return state.ok ? replace(state) : state
   }
   return {
     ok: true,
-    value: Object.freeze({
-      getSnapshot,
-      syncInteraction: (input: InteractionStateInput): Result<InteractionState> => runtime.value.syncInteraction(input),
-      syncControlledValue,
-      handle: (event: Event, expectedRevision?: number) => runtime.value.handle(event, expectedRevision),
-    }),
+    value: Object.freeze({ getSnapshot, follow, syncInteraction, syncControlledValue, handle, settle }),
   }
 }
 
@@ -531,33 +642,20 @@ export function createFacadeConnection<
   let activePublication: object | undefined
   const onUpdate = (): void => {
     if (!active) return
+    // What a subscriber changes is told at once and to all of them, so the rest of this publication is out of date.
     const publication = {}
     activePublication = publication
-    let firstError: unknown
-    let hasError = false
-    if (connection !== undefined) {
+    attemptAll((attempt) => {
       let snapshot: SnapshotOf<Connection> | undefined
-      try { snapshot = connection.getSnapshot() as SnapshotOf<Connection> }
-      catch (error) { hasError = true; firstError = error }
-      if (snapshot !== undefined && activePublication === publication) {
-        for (const subscriber of [...subscribers.keys()]) {
-          if (!subscribers.has(subscriber)) continue
-          try { subscriber(snapshot) }
-          catch (error) {
-            if (!hasError) { hasError = true; firstError = error }
-          }
-          if (activePublication !== publication) break
-        }
+      attempt(() => { snapshot = connection?.getSnapshot() as SnapshotOf<Connection> | undefined })
+      if (snapshot !== undefined) for (const subscriber of [...subscribers.keys()]) {
+        if (activePublication !== publication) return
+        if (subscribers.has(subscriber)) attempt(() => { subscriber(snapshot as SnapshotOf<Connection>) })
       }
-    }
-    if (activePublication === publication) {
-      try { applicationUpdate?.() }
-      catch (error) {
-        if (!hasError) { hasError = true; firstError = error }
-      }
+      if (activePublication !== publication) return
+      attempt(() => { applicationUpdate?.() })
       if (activePublication === publication) activePublication = undefined
-    }
-    if (hasError) throw firstError
+    })
   }
   const constructed = construct({ ...options, onUpdate } as Options)
   if (!constructed.ok) return constructed
@@ -617,7 +715,7 @@ export function createFacadeConnection<
       const forwarded = (...args: readonly unknown[]): unknown => {
         if (active || isPostDestroyRead(property)) return Reflect.apply(value, target, args)
         if (typeof property === 'string' && property.startsWith('handle')) return false
-        if (typeof property === 'string' && property.startsWith('sync')) {
+        if (property === 'configure' || (typeof property === 'string' && property.startsWith('sync'))) {
           return destroyedConnectionResult()
         }
         // A disconnected host answers for the rest itself, in the type that its method promises.

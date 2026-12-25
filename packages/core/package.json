@@ -401,6 +401,11 @@
       "import": "./dist/text-match.js",
       "default": "./dist/text-match.js"
     },
+    "./typeahead": {
+      "types": "./dist/typeahead.d.ts",
+      "import": "./dist/typeahead.js",
+      "default": "./dist/typeahead.js"
+    },
     "./editable": {
       "types": "./dist/editable.d.ts",
       "import": "./dist/editable.js",

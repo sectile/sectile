@@ -111,6 +111,25 @@ for (const [name, control] of Object.entries(CONTROLS)) {
   })
 }
 
+for (const name of ['tabs', 'listbox']) test(`${name}: tells of an activation once the owner has heard of the value, also when it was the value before`, () => {
+  const control = CONTROLS[name], heard = []
+  const controller = unwrap(control.create({
+    items: IDS,
+    onValueChange: (change) => { heard.push(`value ${control.single ? change : change.value}`) },
+    onHighlightedValueChange: () => { heard.push('highlight') },
+    onActivate: (id) => {
+      heard.push(`activate ${id}`)
+      // An application that goes on from here starts from what the owner was told.
+      if (id === 'b') assert.equal(controller.handleEvent({ type: 'activate', id: 'c' }).ok, true)
+    },
+  }, host({ publishEffect: () => { heard.push('effect') }, complete: () => { heard.push('complete') } })))
+  controller.handleEvent({ type: 'activate', id: 'b' })
+  const once = (id) => [`value ${id}`, 'highlight', `activate ${id}`]
+  assert.deepEqual(heard.splice(0).filter((entry) => entry !== 'effect'), [...once('b'), ...once('c'), 'complete', 'complete'])
+  controller.handleEvent({ type: 'activate', id: 'c' })
+  assert.ok(heard.includes('activate c'))
+})
+
 test('listbox: Escape clears a choice, and is refused when there is nothing to clear', () => {
   const create = options => unwrap(CONTROLS.listbox.create({ items: IDS, selectionMode: 'multiple', ...options }, host()))
   const some = create({ defaultValue: ['a', 'b'] })

@@ -87,6 +87,8 @@ export interface TabsControllerOptions<ID extends StableID = StableID> extends S
   readonly readOnly?: boolean
   readonly policies?: TabsPolicies<ID>
   readonly disabledItems?: readonly ID[]
+  /** Runs for a tab that a person activated, after the owner has heard of the new value. */
+  readonly onActivate?: (id: ID) => void
 }
 
 /** The values of tabs that their owner holds. */
@@ -116,5 +118,6 @@ export function createTabsController<ID extends StableID, Input, Effect>(
     create: (input) => tryCreateTabsState(domain.value, input),
     apply: (state, event: TabsEvent<ID>) => applyTabsEvent(domain.value, state, event, policies),
     intent: tabsIntent,
+    report: ({ type, id }) => { if (type === 'activate') options.onActivate?.(id) },
   }, options, host)
 }

@@ -7,16 +7,18 @@ import {
   type InteractionState,
   type InteractionStateInput,
 } from './interaction.js'
-import { drain } from './internal/kernel/foundation.js'
 import { rejectRevisionInput, type MachineUpdate, type RevisionResult, type RevisionSnapshot } from './revision.js'
 import type { Result, SectileError } from './shared.js'
 import type { TextSelectionInput } from './text.js'
+import type { TypedKey } from './typeahead.js'
 
 /** What a host adds to a control: how it reads its keys and how it names what the machine asks for. */
 export interface ControlHost<Input, Event, Command, Effect, State = unknown> {
   /** The event that a key names in this state, or null for a key that means nothing here. */
   readonly toEvent: (input: Input, state: State) => Event | null
   readonly toEffect: (command: Command) => Effect
+  /** The text that a key types, or null for a key that types none. A control finds items by it, if it does so at all. */
+  readonly toText?: ((input: Input) => string | null) | undefined
   /** Refuses a key that means nothing here. `name` is the name of the control. */
   readonly unsupported: (input: Input, name: string) => SectileError
   /** Runs for each effect of an accepted change, before the application hears of the change. */
@@ -47,13 +49,20 @@ export type OwnedValues<State, Values extends object> = {
   readonly [Name in keyof Values]-?: OwnedValue<State, Exclude<Values[Name], undefined>>
 }
 
+/** How a control finds an item by the text that a person types. */
+export interface OwnedSearch<State, Event> {
+  /** The event that goes to the item found, a failure when there is none, or null for a key that is no text now. */
+  readonly type: (key: TypedKey, state: State) => Result<Event> | null
+  readonly end: () => void
+}
+
 export interface OwnedMachine<State, Event, Command, Input, Values extends object> {
   readonly name: string
   readonly initial: Result<State>
   readonly values: OwnedValues<State, Values>
   readonly apply: (state: State, event: Event) => Result<MachineUpdate<State, Command>>
   /** Keeps the parts that the owner holds and takes the others from the proposal. */
-  readonly reconcile: (previous: State, proposed: State) => Result<State>
+  readonly reconcile: (previous: State, proposed: State, event: Event) => Result<State>
   readonly intent: (event: Event) => InteractionIntent
   /** What the control itself does for a command, before the host and the application hear of it. */
   readonly execute?: ((command: Command) => void) | undefined
@@ -61,8 +70,8 @@ export interface OwnedMachine<State, Event, Command, Input, Values extends objec
   readonly report?: ((command: Command) => void) | undefined
   /** What the event of a key becomes in this state. Null leaves the key to whatever is around the control. */
   readonly refine?: ((event: Event, state: State) => Event | null) | undefined
-  /** Reads a key that names no event, such as a letter that searches. Null means that it is no such key. */
-  readonly search?: ((input: Input, state: State) => Result<Event> | null) | undefined
+  /** The search that is in place now, for a control whose items have names to type. */
+  readonly search?: (() => OwnedSearch<State, Event> | undefined) | undefined
 }
 
 export interface OwnedConfiguration {
@@ -71,14 +80,30 @@ export interface OwnedConfiguration {
   readonly commit: () => void
 }
 
+/**
+ * A control that a host connects to a screen. How an event from inside a callback is ordered is told at
+ * `SemanticController`.
+ */
 export interface OwnedController<State, Event, Input, Effect> {
   getSnapshot(): RevisionSnapshot<State>
+  /** Runs the listener for every new state, before the application hears of the change. Returns the way to stop it. */
+  follow(listener: () => void): () => void
   handleKeyboardInput(input: Input, expectedRevision?: number): RevisionResult<State, Effect>
   handleEvent(event: Event, expectedRevision?: number): RevisionResult<State, Effect>
 }
 
+/** A control whose items a person finds by typing their names. */
+export interface SearchedController<Event, Input> {
+  /**
+   * Takes a key that types a part of a name, for a host that sends events itself: the event that goes to the item
+   * found, or a failure when there is none. Null for every other key; one that means something here ends the search.
+   * `handleKeyboardInput` does this too.
+   */
+  search(input: Input): Result<Event> | null
+}
+
 export interface OwnedRuntime<State, Event, Command, Input, Effect, Values extends object>
-  extends OwnedController<State, Event, Input, Effect> {
+  extends OwnedController<State, Event, Input, Effect>, SearchedController<Event, Input> {
   /** Whether a person may use the control, and whether they may change something in it. */
   getInteraction(): InteractionState
   /**
@@ -108,9 +133,7 @@ export function createOwnedController<State, Event, Command, Input, Effect, Valu
   const same = (value: OwnedValue<State, unknown>, left: unknown, right: unknown): boolean =>
     Object.is(left, right) || value.same?.(left, right) === true
   const { execute, report } = machine
-  const { complete } = host
-  // The commands of the event that is being published. An event inside a callback first reports what came before it.
-  const unreported: Command[] = []
+  const { publishEffect, complete } = host
   const built = createSemanticController<State, Event, Command, Effect>({
     initial: machine.initial,
     reducer: machine.apply,
@@ -120,44 +143,49 @@ export function createOwnedController<State, Event, Command, Input, Effect, Valu
       if (!same(value, before, after)) value.notify(after, before)
     }),
     toEffect: host.toEffect,
-    ...(report !== undefined
-      ? { execute: (command: Command) => { unreported.push(command); execute?.(command) } }
-      : execute === undefined ? {} : { execute }),
-    ...(host.publishEffect === undefined ? {} : { publishEffect: host.publishEffect }),
-    ...(report !== undefined
-      ? { complete: (effects: readonly Effect[]) => {
-          drain((attempt) => {
-            for (const command of unreported.splice(0)) attempt(() => { report(command) })
-            attempt(() => { complete?.(effects) })
-          })
-        } }
-      : complete === undefined ? {} : { complete }),
+    execute, publishEffect, report, complete,
     interaction,
     interactionIntent: machine.intent,
   })
   if (!built.ok) return built
   const runtime = built.value
-  // Reading the values of an owner may run its code, which must not change the state that they are compared with.
-  let taking = false
-  const handleEvent = (event: Event, expectedRevision?: number): RevisionResult<State, Effect> => taking
-    ? rejectRevisionInput(runtime.getSnapshot(), busy(machine.name))
-    : runtime.handle(event, expectedRevision)
+  const searchFor = (key: Input, named: Event | null, state: State): Result<Event> | null => {
+    const search = interaction.disabled ? undefined : machine.search?.()
+    if (search === undefined) return null
+    const text = host.toText?.(key) ?? null
+    const found = text === null ? null : search.type({ text, acts: named !== null }, state)
+    if (found === null && named !== null) search.end()
+    return found
+  }
+  const eventOf = (key: Input, state: State): Result<Event> => {
+    const named = host.toEvent(key, state)
+    // A person can always get out of something, also of a control that was disabled meanwhile.
+    const leaves = named !== null && machine.intent(named) === 'configure'
+    const permitted = requireInteraction(interaction, leaves ? 'configure' : 'navigate')
+    if (!permitted.ok) return permitted
+    const found = searchFor(key, named, state)
+    if (found !== null) return found
+    const event = named === null || machine.refine === undefined ? named : machine.refine(named, state)
+    return event === null ? { ok: false, error: host.unsupported(key, machine.name) } : { ok: true, value: event }
+  }
   return { ok: true, value: {
+    follow: runtime.follow,
+    search: (key) => {
+      runtime.settle()
+      const { state } = runtime.getSnapshot()
+      const found = runtime.compute<Result<Event> | null, never>(
+        () => ({ ok: true, value: searchFor(key, host.toEvent(key, state), state) }),
+      )
+      return found.ok ? found.value : found
+    },
     getInteraction: () => interaction,
-    getSnapshot: () => runtime.getSnapshot(),
-    handleEvent,
+    getSnapshot: runtime.getSnapshot,
+    handleEvent: runtime.handle,
     handleKeyboardInput: (key, expectedRevision) => {
-      const snapshot = runtime.getSnapshot()
-      const named = host.toEvent(key, snapshot.state)
-      // A person can always get out of something, also of a control that was disabled meanwhile.
-      const leaves = named !== null && machine.intent(named) === 'configure'
-      const permitted = requireInteraction(interaction, leaves ? 'configure' : 'navigate')
-      if (!permitted.ok) return rejectRevisionInput(snapshot, permitted.error)
-      const event = named === null || machine.refine === undefined ? named : machine.refine(named, snapshot.state)
-      if (event !== null) return handleEvent(event, expectedRevision)
-      const found = named === null ? machine.search?.(key, snapshot.state) ?? null : null
-      if (found === null) return rejectRevisionInput(snapshot, host.unsupported(key, machine.name))
-      return found.ok ? handleEvent(found.value, expectedRevision) : rejectRevisionInput(snapshot, found.error)
+      // A key means what it does in the state that the application already knows.
+      runtime.settle()
+      const snapshot = runtime.getSnapshot(), event = runtime.compute(() => eventOf(key, snapshot.state))
+      return event.ok ? runtime.handle(event.value, expectedRevision) : rejectRevisionInput(snapshot, event.error)
     },
     take: (values, step, configuration) => {
       const given = values as Partial<Readonly<Record<keyof Values & string, unknown>>>
@@ -167,12 +195,8 @@ export function createOwnedController<State, Event, Command, Input, Effect, Valu
       if (error !== null) return { ok: false, error }
       const next = configuration === undefined ? created : tryCreateInteractionState(configuration.interaction)
       if (!next.ok) return next
-      if (taking) return { ok: false, error: busy(machine.name) }
       const accepted = runtime.getSnapshot()
-      taking = true
-      let update: Result<MachineUpdate<State, Command>>
-      try { update = step(accepted.state) }
-      finally { taking = false }
+      const update = runtime.compute(() => step(accepted.state))
       if (!update.ok) return update
       const { state, commands } = update.value
       const notices = owned.flatMap(({ name, value }) => {
@@ -189,26 +213,21 @@ export function createOwnedController<State, Event, Command, Input, Effect, Valu
           runtime.syncInteraction(next.value)
           configuration.commit()
         },
-        notices: [
-          ...commands.flatMap((command, index) => [
-            () => { execute?.(command) },
-            () => { host.publishEffect?.(effects[index] as Effect) },
-          ]),
-          ...notices,
-          ...commands.map((command) => () => { report?.(command) }),
-          ...(effects.length === 0 ? [] : [() => { complete?.(effects) }]),
-        ],
+        // An update that asks for nothing and that the owner knows all of has nothing to say.
+        ...(effects.length === 0 && notices.length === 0 ? {} : {
+          notices: [
+            ...commands.flatMap((command, index) => [
+              () => { execute?.(command) },
+              () => { publishEffect?.(effects[index] as Effect) },
+            ]),
+            ...notices,
+            ...commands.map((command) => () => { report?.(command) }),
+          ],
+        }),
+        ...(effects.length === 0 || complete === undefined ? {} : { complete: () => { complete(effects) } }),
       })
     },
   } }
-}
-
-function busy(name: string): SectileError<'controller-busy'> {
-  return {
-    class: 'transition-rejection',
-    code: 'controller-busy',
-    message: `The ${name} is taking the values of its owner.`,
-  }
 }
 
 /** What an owner gives together with its values. */
@@ -230,9 +249,10 @@ export interface ConfiguredMachine<Configuration, Setup, State, Event, Command, 
   readonly prepare: (configuration: Configuration) => Result<Setup>
   readonly create: (setup: Setup) => Result<State>
   readonly apply: (setup: Setup, state: State, event: Event) => Result<MachineUpdate<State, Command>>
-  readonly reconcile: (setup: Setup, previous: State, proposed: State) => Result<State>
+  readonly reconcile: (setup: Setup, previous: State, proposed: State, event: Event) => Result<State>
   /** Takes the values of the owner for these items, which may be other ones than the state was made for. */
   readonly synchronize: (setup: Setup, state: State, values: Values & HostPresence) => Result<MachineUpdate<State, Command>>
+  readonly search?: ((setup: Setup) => OwnedSearch<State, Event> | undefined) | undefined
 }
 
 export interface ConfiguredController<Configuration, State, Event, Input, Effect, Values extends object>
@@ -251,7 +271,7 @@ export interface ConfiguredController<Configuration, State, Event, Input, Effect
 }
 
 export interface ConfiguredRuntime<Configuration, Setup, State, Event, Input, Effect, Values extends object> {
-  readonly controller: ConfiguredController<Configuration, State, Event, Input, Effect, Values>
+  readonly controller: ConfiguredController<Configuration, State, Event, Input, Effect, Values> & SearchedController<Event, Input>
   /** The items and rules that are in place now. */
   setup(): Setup
 }
@@ -271,21 +291,24 @@ export function createConfiguredController<
     initial: machine.create(setup),
     values: machine.values,
     apply: (state, event) => machine.apply(setup, state, event),
-    reconcile: (previous, proposed) => machine.reconcile(setup, previous, proposed),
+    reconcile: (previous, proposed, event) => machine.reconcile(setup, previous, proposed, event),
     intent: machine.intent,
     execute: machine.execute,
     report: machine.report,
     refine: machine.refine,
+    search: () => machine.search?.(setup),
   }, configuration, host)
   if (!created.ok) return created
-  const { getInteraction, getSnapshot, handleEvent, handleKeyboardInput, take } = created.value
+  const { follow, getInteraction, getSnapshot, handleEvent, handleKeyboardInput, search, take } = created.value
   return { ok: true, value: {
     setup: () => setup,
     controller: {
+      follow,
       getInteraction,
       getSnapshot,
       handleEvent,
       handleKeyboardInput,
+      search,
       syncControlledValues: (values) => take(values, (state) => machine.synchronize(setup, state, values)),
       configure: (next, values = {} as Values) => {
         const prepared = machine.prepare(next)

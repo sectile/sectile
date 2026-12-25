@@ -83,20 +83,14 @@ export function createToolbarController<ID extends StableID, Input>(
     apply: (state, event) => applyLinearActionEvent(domain.value, state, event, policies),
     reconcile: (previous, proposed) => ({ ok: true, value: controlled ? previous : proposed }),
     intent: () => 'navigate',
-  }, options, {
-    toEvent: host.toEvent,
-    unsupported: host.unsupported,
-    toEffect: (command) => command,
-    complete: (commands) => {
-      try { host.complete?.(commands) }
-      finally { for (const { type, id } of commands) if (type === 'invoke') options.onInvoke?.(id) }
-    },
-  })
+    report: ({ type, id }) => { if (type === 'invoke') options.onInvoke?.(id) },
+  }, options, { ...host, toEffect: (command) => command })
   if (!created.ok) return created
-  const { getInteraction, getSnapshot, handleEvent, handleKeyboardInput, take } = created.value
+  const { follow, getInteraction, getSnapshot, handleEvent, handleKeyboardInput, take } = created.value
   return { ok: true, value: Object.freeze({
     domain: domain.value,
     available: (id: ID) => !getInteraction().disabled && domain.value.contains(id) && eligible.value(id),
+    follow,
     getSnapshot,
     syncControlledValues: (values: ToolbarControlledValues<ID>) => take(values, (state) => {
       const { highlightedValue: current = null } = values

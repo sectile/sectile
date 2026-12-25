@@ -4,12 +4,11 @@ import test from 'node:test'
 import {
   createListboxState,
   applyListboxEvent,
-  findListboxTypeaheadMatch, tryCreateListboxState
+  tryCreateListboxState,
 } from '../../.verification-dist/internal/composites/listbox.composite.js'
 import {
   createReferenceListboxState,
   applyReferenceListboxEvent,
-  findReferenceListboxTypeaheadMatch,
 } from '../../.verification-dist/internal/reference/composites/listbox.reference.js'
 import { createSequence } from '../../.verification-dist/structures/sequence.js'
 import { canonicalIDs, powerset, unwrap } from '../support.mjs'
@@ -196,7 +195,7 @@ test('listbox policies control movement, selection following, boundaries, and co
   assert.equal(unwrap(applyListboxEvent(domain, cleared.state, 'clear')).state, cleared.state)
 })
 
-test('listbox supports single selection, edge movement, and deterministic typeahead', () => {
+test('listbox supports single selection and edge movement', () => {
   const domain = createSequence(['alpha', 'beta', 'blocked', 'bravo'])
   const initial = createListboxState(domain, {
     current: 'beta',
@@ -215,20 +214,6 @@ test('listbox supports single selection, edge movement, and deterministic typeah
     'alpha')
   assert.equal(unwrap(applyListboxEvent(domain, initial, 'last', policies)).state.cursor.current,
     'bravo')
-
-  const options = {
-    textValue: (id) => id,
-    eligible: policies.eligible,
-  }
-  for (const current of [null, 'beta', 'bravo']) for (const query of ['a', 'b', 'be', 'br', 'z']) {
-    const actual = unwrap(findListboxTypeaheadMatch(domain, current, query, options))
-    const reference = findReferenceListboxTypeaheadMatch(domain, current, query, options)
-    assert.equal(actual, reference)
-  }
-  assert.equal(unwrap(findListboxTypeaheadMatch(domain, 'beta', 'b', options)), 'bravo')
-  assert.equal(unwrap(findListboxTypeaheadMatch(domain, 'beta', 'be', options)), 'beta')
-  assert.equal(findListboxTypeaheadMatch(domain, 'beta', 'b', { ...options, maxScan: 1 }).error.code,
-    'scan-ceiling-reached')
 })
 
 test('listbox rejects invalid snapshots and unknown semantics without partial state or commands', () => {

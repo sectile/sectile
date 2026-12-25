@@ -1,6 +1,17 @@
 import { unwrap } from './result.js'
 import type { Result } from './shared.js'
 import { fail, ok } from './internal/kernel/foundation.js'
+import {
+  compatibleFirst,
+  initialOf,
+  initialsOf,
+  isStandaloneJamo,
+  jamo,
+  jamoOf,
+  standaloneJamoLast,
+  syllableFirst,
+  syllableLast,
+} from './internal/kernel/hangul.js'
 
 /** Intl.Collator sensitivity vocabulary: which differences make two characters unequal. */
 export type TextMatchSensitivity = 'base' | 'accent' | 'case' | 'variant'
@@ -22,88 +33,6 @@ export interface TextMatcher {
   readonly empty: boolean
   /** Tests one text. Allocates the folded text, plus two intermediate strings when accents are ignored; O(n + m). */
   test(text: string): boolean
-}
-
-const syllableBase = 0xAC00
-const syllableLast = 0xD7A3
-const medialFinalCount = 21 * 28
-const compatibleFirst = 0x3131
-const compatibleVowelFirst = 0x314F
-const compatibleLast = 0x3163
-const standaloneJamoLast = 0x318E
-
-// Compatibility consonants for the 19 initials and the 27 finals of a precomposed syllable.
-const initials = [0x3131, 0x3132, 0x3134, 0x3137, 0x3138, 0x3139, 0x3141, 0x3142, 0x3143, 0x3145, 0x3146, 0x3147, 0x3148, 0x3149, 0x314A, 0x314B, 0x314C, 0x314D, 0x314E]
-const finals = [0, 0x3131, 0x3132, 0x3133, 0x3134, 0x3135, 0x3136, 0x3137, 0x3139, 0x313A, 0x313B, 0x313C, 0x313D, 0x313E, 0x313F, 0x3140, 0x3141, 0x3142, 0x3144, 0x3145, 0x3146, 0x3147, 0x3148, 0x314A, 0x314B, 0x314C, 0x314D, 0x314E]
-
-// Compound compatibility jamo that a two-set input method composes from two keys: compound, first, second.
-const compounds: readonly (readonly [number, number, number])[] = [
-  [0x3133, 0x3131, 0x3145], [0x3135, 0x3134, 0x3148], [0x3136, 0x3134, 0x314E],
-  [0x313A, 0x3139, 0x3131], [0x313B, 0x3139, 0x3141], [0x313C, 0x3139, 0x3142],
-  [0x313D, 0x3139, 0x3145], [0x313E, 0x3139, 0x314C], [0x313F, 0x3139, 0x314D],
-  [0x3140, 0x3139, 0x314E], [0x3144, 0x3142, 0x3145],
-  [0x3158, 0x3157, 0x314F], [0x3159, 0x3157, 0x3150], [0x315A, 0x3157, 0x3163],
-  [0x315D, 0x315C, 0x3153], [0x315E, 0x315C, 0x3154], [0x315F, 0x315C, 0x3163],
-  [0x3162, 0x3161, 0x3163],
-]
-
-// The two keys of each compound packed as `first << 16 | second`, indexed from the first compatibility
-// jamo; 0 marks a single jamo. A flat table keeps the per-code lookup of the matching loop a typed-array read.
-const compoundKeys = new Int32Array(compatibleLast - compatibleFirst + 1)
-for (const [code, first, second] of compounds) compoundKeys[code - compatibleFirst] = first << 16 | second
-
-// Reused output of one code unit's jamo; a precomposed syllable yields at most five.
-const scratch = new Int32Array(5)
-
-function emitCompatible(code: number, at: number): number {
-  const pair = code >= compatibleFirst && code <= compatibleLast ? compoundKeys[code - compatibleFirst]! : 0
-  if (pair === 0) {
-    scratch[at] = code
-    return at + 1
-  }
-  scratch[at] = pair >> 16
-  scratch[at + 1] = pair & 0xFFFF
-  return at + 2
-}
-
-/** Writes the jamo of one code unit into `scratch` and returns their count. */
-function jamoOf(code: number): number {
-  // Every code unit below the conjoining jamo block is its own single code.
-  if (code < 0x1100) {
-    scratch[0] = code
-    return 1
-  }
-  if (code >= syllableBase && code <= syllableLast) {
-    const index = code - syllableBase
-    const final = index % 28
-    scratch[0] = initials[(index / medialFinalCount) | 0]!
-    const end = emitCompatible(compatibleVowelFirst + (((index % medialFinalCount) / 28) | 0), 1)
-    return final === 0 ? end : emitCompatible(finals[final]!, end)
-  }
-  if (code >= compatibleFirst && code <= compatibleLast) return emitCompatible(code, 0)
-  if (code >= 0x1100 && code <= 0x1112) return emitCompatible(initials[code - 0x1100]!, 0)
-  if (code >= 0x1161 && code <= 0x1175) return emitCompatible(compatibleVowelFirst + code - 0x1161, 0)
-  if (code >= 0x11A8 && code <= 0x11C2) return emitCompatible(finals[code - 0x11A7]!, 0)
-  scratch[0] = code
-  return 1
-}
-
-/** The initial of one code unit, `-1` for whitespace, or the code unit itself. */
-function initialOf(code: number): number {
-  if (isSpace(code)) return -1
-  if (code >= syllableBase && code <= syllableLast) return initials[((code - syllableBase) / medialFinalCount) | 0]!
-  if (code >= 0x1100 && code <= 0x1112) return initials[code - 0x1100]!
-  return code
-}
-
-function isSpace(code: number): boolean {
-  return code === 0x20 || (code >= 0x09 && code <= 0x0D) || code === 0xA0 || code === 0x1680
-    || (code >= 0x2000 && code <= 0x200A) || code === 0x2028 || code === 0x2029 || code === 0x202F
-    || code === 0x205F || code === 0x3000 || code === 0xFEFF
-}
-
-function isStandaloneJamo(code: number): boolean {
-  return (code >= compatibleFirst && code <= standaloneJamoLast) || (code >= 0x1100 && code <= 0x11FF)
 }
 
 function failureTable(pattern: Int32Array): Int32Array {
@@ -140,7 +69,7 @@ function matchJamo(text: string, pattern: StreamPattern, anchored: boolean): boo
   for (let index = 0; index < text.length; index++) {
     const count = jamoOf(text.charCodeAt(index))
     for (let offset = 0; offset < count; offset++) {
-      const code = scratch[offset]!
+      const code = jamo[offset]!
       if (anchored) {
         if (codes[matched] !== code) return false
         matched++
@@ -175,6 +104,8 @@ function matchInitials(text: string, pattern: StreamPattern, anchored: boolean):
 // Combining diacritical blocks only: `\p{M}` would also erase Indic and Thai vowel signs, which
 // `Intl.Collator` keeps distinct at base sensitivity.
 const marks = /[̀-ͯ᪰-᫿᷀-᷿⃐-⃿︠-︯]/gu
+// Small letters that a capital does not lead back to: the sigma at the end of a word, and the micro sign.
+const variants = /[ςµ]/gu
 const sensitivities: readonly TextMatchSensitivity[] = ['base', 'accent', 'case', 'variant']
 const anchors: readonly TextMatchAnchor[] = ['anywhere', 'start']
 
@@ -182,26 +113,27 @@ function createFold(sensitivity: TextMatchSensitivity): (text: string) => string
   const ignoresCase = sensitivity === 'base' || sensitivity === 'accent'
   const ignoresAccents = sensitivity === 'base' || sensitivity === 'case'
   return text => {
-    let value = text.normalize('NFC')
+    // Locale-independent case folding keeps server and browser results equal. Some capitals become a letter with a
+    // mark beside it, so it comes before the marks are dropped or joined with their letters.
+    let value = ignoresCase ? text.toLowerCase().replace(variants, letter => letter === 'ς' ? 'σ' : 'μ') : text
+    if (ignoresAccents) value = value.normalize('NFD').replace(marks, '')
     // Conjoining jamo are letters, not marks, so recomposition keeps Hangul syllables whole.
-    if (ignoresAccents) value = value.normalize('NFD').replace(marks, '').normalize('NFC')
-    // Locale-independent case folding keeps server and browser results equal.
-    return ignoresCase ? value.toLowerCase() : value
+    return value.normalize('NFC')
   }
 }
 
 /**
  * -1 when the text needs the full fold; otherwise bit 1 marks ASCII capitals and bit 2 Hangul. Below
- * U+00C0 no code unit decomposes, composes, or carries a combining mark, and only A–Z change case;
- * precomposed syllables and compatibility jamo are NFC, caseless, and survive the accent fold's
- * NFD/NFC round trip, so text made only of these folds to itself apart from ASCII case.
+ * U+00C0 no code unit decomposes, composes, or carries a combining mark, and only A–Z and the micro sign
+ * change with case; precomposed syllables and compatibility jamo are NFC, caseless, and survive the accent
+ * fold's NFD/NFC round trip, so text made only of these folds to itself apart from ASCII case.
  */
 function classify(text: string): number {
   let classes = 0
   for (let index = 0; index < text.length; index++) {
     const code = text.charCodeAt(index)
-    if (code < 0xC0) classes |= code >= 0x41 && code <= 0x5A ? 1 : 0
-    else if ((code >= syllableBase && code <= syllableLast) || (code >= compatibleFirst && code <= standaloneJamoLast)) classes |= 2
+    if (code < 0xC0 && code !== 0xB5) classes |= code >= 0x41 && code <= 0x5A ? 1 : 0
+    else if ((code >= syllableFirst && code <= syllableLast) || (code >= compatibleFirst && code <= standaloneJamoLast)) classes |= 2
     else return -1
   }
   return classes
@@ -212,7 +144,7 @@ function composingPattern(query: string): StreamPattern | null {
   let syllable = false
   for (let index = 0; index < query.length; index++) {
     const code = query.charCodeAt(index)
-    if (code >= syllableBase && code <= syllableLast) syllable = true
+    if (code >= syllableFirst && code <= syllableLast) syllable = true
     else if (isStandaloneJamo(code) && index < query.length - 1) return null
   }
   // A query with no syllable still composes when a standalone jamo follows other text (`3ㄷ`, `iphone ㅋ`).
@@ -220,22 +152,15 @@ function composingPattern(query: string): StreamPattern | null {
   const codes: number[] = []
   for (let index = 0; index < query.length; index++) {
     const count = jamoOf(query.charCodeAt(index))
-    for (let offset = 0; offset < count; offset++) codes.push(scratch[offset]!)
+    for (let offset = 0; offset < count; offset++) codes.push(jamo[offset]!)
   }
   return streamPattern(codes)
 }
 
 /** The initials pattern, or null unless the query is only Hangul initial consonants and spaces. */
 function initialsPattern(query: string): StreamPattern | null {
-  const codes: number[] = []
-  for (let index = 0; index < query.length; index++) {
-    const code = query.charCodeAt(index)
-    if (isSpace(code)) continue
-    if (code >= 0x1100 && code <= 0x1112) codes.push(initials[code - 0x1100]!)
-    else if (initials.includes(code)) codes.push(code)
-    else return null
-  }
-  return codes.length === 0 ? null : streamPattern(codes)
+  const codes = initialsOf(query)
+  return codes === null ? null : streamPattern(codes)
 }
 
 const everything: TextMatcher = Object.freeze({ empty: true, test: () => true })

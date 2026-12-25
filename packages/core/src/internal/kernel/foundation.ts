@@ -52,17 +52,35 @@ const safeCeilingErrorCodes: Readonly<Record<SafeCeilingName, CoreErrorCode>> = 
   total: 'invalid-total',
 })
 
-/** Runs every step, also after one that failed, and then throws the first failure. */
-export function drain(run: (attempt: (step: () => void) => void) => void): void {
-  let firstError: unknown
-  let hasError = false
-  run((step) => {
-    try { step() }
-    catch (error) {
-      if (!hasError) { hasError = true; firstError = error }
-    }
-  })
-  if (hasError) throw firstError
+/** The errors that {@link throwAll} made. An `AggregateError` of an application is one failure. */
+const collected = new WeakSet<object>()
+
+/**
+ * Runs every step that is attempted, also after one that failed. Then it throws one failure as it is, and several
+ * together in the order in which they happened. One of these inside another gives its failures one by one.
+ */
+export function attemptAll(run: (attempt: (step: () => void) => void) => void): void {
+  const errors: unknown[] = []
+  run((step) => { attempt(errors, step) })
+  throwAll(errors)
+}
+
+/** Runs a step and keeps what it throws, so that the steps after it can run. */
+export function attempt(errors: unknown[], step: () => void): void {
+  try { step() }
+  catch (error) {
+    if (error instanceof AggregateError && collected.has(error)) errors.push(...error.errors)
+    else errors.push(error)
+  }
+}
+
+/** Throws what failed as {@link attemptAll} does. */
+export function throwAll(errors: readonly unknown[]): void {
+  if (errors.length === 1) throw errors[0]
+  if (errors.length < 2) return
+  const error = new AggregateError(errors, 'Several callbacks failed.')
+  collected.add(error)
+  throw error
 }
 
 const canonicalOwners = new WeakMap<object, object>()

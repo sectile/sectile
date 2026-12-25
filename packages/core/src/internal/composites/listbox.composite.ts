@@ -232,64 +232,6 @@ export function applyListboxEvent<ID extends StableID>(
   }
 }
 
-export interface ListboxTypeaheadOptions<ID extends StableID = StableID> {
-  readonly textValue: (id: ID) => string
-  readonly eligible?: (id: ID) => boolean
-  readonly normalize?: (text: string) => string
-  readonly maxScan?: number
-}
-
-export function findListboxTypeaheadMatch<ID extends StableID>(
-  domain: Sequence<ID>,
-  current: ID | null,
-  query: string,
-  options: ListboxTypeaheadOptions<ID>,
-): Result<ID | null> {
-  if (typeof query !== 'string' || query.length === 0) return ok(null)
-  if (typeof options.textValue !== 'function') {
-    return fail('transition-rejection', 'invalid-typeahead-text-value',
-      'Listbox typeahead requires a textValue function.')
-  }
-  if (options.eligible !== undefined && typeof options.eligible !== 'function') {
-    return fail('transition-rejection', 'invalid-eligibility-policy',
-      'Listbox typeahead eligibility must be a function.')
-  }
-  if (options.normalize !== undefined && typeof options.normalize !== 'function') {
-    return fail('transition-rejection', 'invalid-typeahead-normalizer',
-      'Listbox typeahead normalize must be a function.')
-  }
-  if (options.maxScan !== undefined
-    && (!Number.isSafeInteger(options.maxScan) || options.maxScan < 0)) {
-    return fail('resource-rejection', 'invalid-scan-ceiling',
-      'Listbox typeahead maxScan must be a non-negative safe integer.')
-  }
-  if (current !== null && !domain.contains(current)) {
-    return fail('transition-rejection', 'listbox-cursor-outside-domain',
-      'Listbox typeahead cursor must exist in the sequence domain.', { current })
-  }
-  const normalize = options.normalize ?? ((text: string) => text.toLowerCase())
-  const needle = normalize(query)
-  if (needle.length === 0 || domain.size === 0) return ok(null)
-  const eligible = options.eligible ?? (() => true)
-  const maxScan = options.maxScan ?? Number.MAX_SAFE_INTEGER
-  // One character moves on to the next match; a longer query keeps the current item while it still matches.
-  const step = query.length > ((query.codePointAt(0) as number) > 0xffff ? 2 : 1) ? 0 : 1
-  const start = current === null ? 0 : ((domain.indexOf(current) as number) + step) % domain.size
-  let scanned = 0
-  for (let offset = 0; offset < domain.size; offset += 1) {
-    if (scanned === maxScan) {
-      return fail('resource-rejection', 'scan-ceiling-reached',
-        'Listbox typeahead reached maxScan before its result was determined.', { maxScan })
-    }
-    const id = domain.at((start + offset) % domain.size)
-    scanned += 1
-    if (id !== null && eligible(id) && normalize(options.textValue(id)).startsWith(needle)) {
-      return ok(id)
-    }
-  }
-  return ok(null)
-}
-
 function moveListbox<ID extends StableID>(
   domain: Sequence<ID>,
   state: ListboxState<ID>,

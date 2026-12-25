@@ -340,7 +340,7 @@ test('a grid tells of each edit after its new values, also when a callback fails
     onEditModeChange: (mode) => { trace.push(mode); if (mode === 'editing') unwrap(answering.handleEvent('cancel-edit')) },
   }, host()))
   unwrap(answering.handleEvent({ type: 'start-edit', id: 'a' }))
-  assert.deepEqual(parts(), ['highlight a', 'editing', 'navigation', 'start a', 'cancel a'], 'each edit starts before it ends')
+  assert.deepEqual(parts(), ['highlight a', 'editing', 'start a', 'navigation', 'cancel a'], 'the start of an edit is told before its end')
 })
 
 test('an edit of a control that became read-only is dropped when the person leaves, and Escape still ends it', () => {

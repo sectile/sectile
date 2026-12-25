@@ -1,7 +1,16 @@
 import type { InteractionIntent, InteractionStateInput } from './interaction.js'
-import { fail, freezeArray, ok } from './internal/kernel/foundation.js'
+import { fail, ok } from './internal/kernel/foundation.js'
 import { createMachineUpdate, type MachineUpdate } from './internal/kernel/machine.js'
 import { createCursorState, type CursorState } from './internal/state/cursor.state.js'
+import {
+  applyPauseEvent,
+  createPauseState,
+  isPaused,
+  isPauseEvent,
+  type PauseEvent,
+  type PauseReason,
+  type PauseState,
+} from './internal/state/pause.state.js'
 import {
   createConfiguredController,
   type ConfiguredController,
@@ -13,19 +22,14 @@ import type { Result, StableID } from './shared.js'
 import { tryCreateSequence, type Sequence } from './structures/sequence.js'
 
 /** Why a carousel waits for now. It goes on by itself once every reason is gone. */
-export type CarouselPauseReason = 'focus' | 'hover' | 'visibility'
+export type CarouselPauseReason = PauseReason
 
-export interface CarouselState<ID extends StableID = StableID> {
+export interface CarouselState<ID extends StableID = StableID> extends PauseState {
   readonly cursor: CursorState<ID>
-  /** Whether a person or the owner stopped the rotation. The reasons to wait for a while are kept in `pauseReasons`. */
-  readonly paused: boolean
-  readonly pauseReasons: readonly CarouselPauseReason[]
 }
 
-export interface CarouselStateInput<ID extends StableID = StableID> {
+export interface CarouselStateInput<ID extends StableID = StableID> extends Partial<PauseState> {
   readonly current?: ID | null
-  readonly paused?: boolean
-  readonly pauseReasons?: readonly CarouselPauseReason[]
 }
 
 export type CarouselMove<ID extends StableID = StableID> =
@@ -37,14 +41,11 @@ export type CarouselMove<ID extends StableID = StableID> =
 
 export type CarouselEvent<ID extends StableID = StableID> =
   | CarouselMove<ID>
-  | 'pause'
-  | 'resume'
+  | PauseEvent
   /** The button that stops and starts the rotation. It starts it also while the focus is on the button. */
   | 'toggle-pause'
   /** A move that a person made, which also stops the rotation where the policy `stopOnInteraction` says so. */
   | { readonly type: 'interact'; readonly move: CarouselMove<ID> }
-  | { readonly type: 'pause-for'; readonly reason: CarouselPauseReason }
-  | { readonly type: 'resume-for'; readonly reason: CarouselPauseReason }
 
 export interface CarouselPolicies {
   /** Whether the first slide follows the last one. Defaults to true. */
@@ -61,8 +62,6 @@ export interface CarouselPosition { readonly index: number | null; readonly coun
 /** Every move is told by the new state, so a carousel asks its host for nothing else. */
 export type CarouselUpdate<ID extends StableID = StableID> = MachineUpdate<CarouselState<ID>, never>
 
-const PAUSE_REASONS: readonly unknown[] = ['focus', 'hover', 'visibility'] satisfies readonly CarouselPauseReason[]
-
 export function createCarouselState<ID extends StableID>(
   slides: Sequence<ID>,
   input: CarouselStateInput<NoInfer<ID>> = {},
@@ -77,12 +76,10 @@ export function tryCreateCarouselState<ID extends StableID>(
   if (current !== null && !slides.contains(current)) {
     return fail('construction', 'carousel-cursor-outside-slides', 'Carousel cursor must identify a slide.')
   }
-  if (typeof paused !== 'boolean' || !Array.isArray(pauseReasons) || !pauseReasons.every((reason) => PAUSE_REASONS.includes(reason))) {
-    return fail('construction', 'invalid-carousel-pause', 'A carousel is paused or not, and waits only for the focus, a pointer or its visibility.')
-  }
-  return ok(Object.freeze({
-    cursor: createCursorState(current), paused, pauseReasons: freezeArray([...new Set(pauseReasons)]),
-  }))
+  const pause = createPauseState(paused, pauseReasons)
+  return pause === null
+    ? fail('construction', 'invalid-carousel-pause', 'A carousel is paused or not, and waits only for the focus, a pointer or its visibility.')
+    : ok(Object.freeze({ cursor: createCursorState(current), ...pause }))
 }
 
 export function getCarouselPosition<ID extends StableID>(slides: Sequence<ID>, state: CarouselState<NoInfer<ID>>): CarouselPosition {
@@ -91,7 +88,7 @@ export function getCarouselPosition<ID extends StableID>(slides: Sequence<ID>, s
 }
 
 export function isCarouselRotationPaused(state: CarouselState): boolean {
-  return state.paused || state.pauseReasons.length > 0
+  return isPaused(state)
 }
 
 /** Whether another slide follows in that direction. */
@@ -171,22 +168,17 @@ export function applyCarouselEvent<ID extends StableID>(
     return fail('transition-rejection', 'invalid-carousel-event', 'Carousel event must be a move, a pause or the end of one.', { event })
   }
 
-  if (event === 'pause' || event === 'resume') return createMachineUpdate(change(state, { paused: event === 'pause' }))
+  if (isPauseEvent(event)) return createMachineUpdate(change(state, applyPauseEvent(state, event)))
   if (event === 'toggle-pause') {
-    return createMachineUpdate(change(state, paused
-      ? { paused: false, pauseReasons: pauseReasons.filter((reason) => reason !== 'focus') }
-      : { paused: true }))
+    return createMachineUpdate(change(state, applyPauseEvent(
+      paused ? applyPauseEvent(state, { type: 'resume-for', reason: 'focus' }) : state, paused ? 'resume' : 'pause',
+    )))
   }
   if (typeof event === 'object' && event.type === 'interact') {
     const moved = applyCarouselEvent(slides, state, event.move, policies)
     return moved.ok && policies.stopOnInteraction === true
       ? createMachineUpdate(change(moved.value.state, { paused: true }))
       : moved
-  }
-  if (typeof event === 'object' && event.type !== 'focus') {
-    const others = pauseReasons.filter((reason) => reason !== event.reason)
-    if (event.type === 'resume-for') return createMachineUpdate(change(state, { pauseReasons: others }))
-    return createMachineUpdate(others.length < pauseReasons.length ? state : change(state, { pauseReasons: [...others, event.reason] }))
   }
 
   let id: ID | null
@@ -234,11 +226,10 @@ function change<ID extends StableID>(
   state: CarouselState<ID>,
   { current = state.cursor.current, paused = state.paused, pauseReasons = state.pauseReasons }: CarouselStateInput<ID>,
 ): CarouselState<ID> {
-  const waits = pauseReasons.length === state.pauseReasons.length ? state.pauseReasons : freezeArray(pauseReasons)
   const cursor = current === state.cursor.current ? state.cursor : createCursorState(current)
-  return cursor === state.cursor && paused === state.paused && waits === state.pauseReasons
+  return cursor === state.cursor && paused === state.paused && pauseReasons === state.pauseReasons
     ? state
-    : Object.freeze({ cursor, paused, pauseReasons: waits })
+    : Object.freeze({ cursor, paused, pauseReasons })
 }
 
 function isCarouselMove(value: unknown): boolean {
@@ -248,10 +239,8 @@ function isCarouselMove(value: unknown): boolean {
 }
 
 function isCarouselEvent<ID extends StableID>(value: unknown): value is CarouselEvent<ID> {
-  if (value === 'pause' || value === 'resume' || value === 'toggle-pause' || isCarouselMove(value)) return true
-  if (typeof value !== 'object' || value === null || !('type' in value)) return false
-  if (value.type === 'interact') return 'move' in value && isCarouselMove(value.move)
-  return (value.type === 'pause-for' || value.type === 'resume-for') && 'reason' in value && PAUSE_REASONS.includes(value.reason)
+  return value === 'toggle-pause' || isPauseEvent(value) || isCarouselMove(value)
+    || (typeof value === 'object' && value !== null && 'type' in value && value.type === 'interact' && 'move' in value && isCarouselMove(value.move))
 }
 
 /** How a carousel turns by itself. */

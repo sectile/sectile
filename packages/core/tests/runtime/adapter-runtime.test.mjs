@@ -122,7 +122,7 @@ test('controlled component controller preserves external ownership and callback 
 test('controlled component controller drains committed effects before change callbacks', () => {
   for (const controlled of [false, true]) {
     const trace = []
-    const first = new Error('first effect failed')
+    const failures = [new Error('first effect failed'), new Error('later effect failed'), new Error('later change failed')]
     const controller = createControlledComponentController({
       controlled,
       initial: { ok: true, value: 0 },
@@ -135,16 +135,17 @@ test('controlled component controller drains committed effects before change cal
         trace.push(`effect:${command.id}`)
         assert.equal(controller.value.getSnapshot().revision, 1)
         assert.equal(controller.value.getSnapshot().state, controlled ? 0 : 1)
-        throw command.id === 1 ? first : new Error('later effect failed')
+        throw failures[command.id - 1]
       },
       onChange: (value, previous) => {
         trace.push(['change', previous, value])
-        throw new Error('later change failed')
+        throw failures[2]
       },
+      complete: (commands) => { trace.push(`complete:${commands.length}`) },
     })
     assert.equal(controller.ok, true)
-    assert.throws(() => controller.value.handle(1), (error) => error === first)
-    assert.deepEqual(trace, ['effect:1', 'effect:2', ['change', 0, 1]])
+    assert.throws(() => controller.value.handle(1), ({ errors }) => { assert.deepEqual(errors, failures); return true })
+    assert.deepEqual(trace, ['effect:1', 'effect:2', ['change', 0, 1], 'complete:2'])
     const committed = controller.value.getSnapshot()
     trace.length = 0
     assert.equal(controller.value.handle(1, 0).ok, false)
@@ -246,10 +247,11 @@ test('semantic controller retains its committed snapshot when notification throw
   assert.equal(constructed.value.getSnapshot().revision, 1)
 })
 
-test('semantic controller drains notifier cohorts after host effects and preserves the first error', () => {
+test('semantic controller drains notifier cohorts after host effects and keeps every error', () => {
   const first = new Error('first host effect failed')
   const later = new Error('first application notifier failed')
   const latest = new Error('later application notifier failed')
+  const last = new Error('completion failed')
   const trace = []
   const constructed = createSemanticController({
     initial: { ok: true, value: 0 },
@@ -268,12 +270,15 @@ test('semantic controller drains notifier cohorts after host effects and preserv
     ],
     complete: (effects, previous, proposed) => {
       trace.push(`complete:${effects.length}:${previous}->${proposed}`)
-      throw new Error('completion failed')
+      throw last
     },
   })
   assert.equal(constructed.ok, true)
 
-  assert.throws(() => constructed.value.handle('increment'), (error) => error === first)
+  assert.throws(() => constructed.value.handle('increment'), ({ errors }) => {
+    assert.deepEqual(errors, [first, later, latest, last])
+    return true
+  })
   assert.equal(constructed.value.getSnapshot().state, 1)
   assert.deepEqual(trace, [
     'effect:1',
@@ -489,7 +494,7 @@ for (const phase of ['disconnect call', 'disconnect lookup']) {
   })
 }
 
-test('facade connection completes subscribers before application update and preserves the first error', () => {
+test('facade connection completes subscribers before application update and keeps every error', () => {
   let state = 0
   let onUpdate = () => undefined
   const first = new Error('first subscriber failed')
@@ -512,7 +517,7 @@ test('facade connection completes subscribers before application update and pres
   constructed.value.subscribe(() => { trace.push('subscriber:first'); throw first })
   constructed.value.subscribe(() => trace.push('subscriber:second'))
 
-  assert.throws(() => constructed.value.send(3), (error) => error === first)
+  assert.throws(() => constructed.value.send(3), ({ errors }) => { assert.deepEqual(errors, [first, later]); return true })
   assert.equal(constructed.value.state, 3)
   assert.deepEqual(trace, ['subscriber:first', 'subscriber:second', 'onUpdate'])
 })
