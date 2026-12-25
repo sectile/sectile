@@ -415,7 +415,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "b503ccebc9b81c0c2aba9861c62428e69c37a9c87a483d1d389794d1bd704b42",
+  "fingerprint": "ae9967a0ca3815967deac3dca1f2cafcbe9a5f74d04a174bfda768e43d72092f",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -587,7 +587,7 @@
     },
     {
       "path": "dist/index.d.ts",
-      "sha256": "5c8c3967f85bd04cd49f57f366cc0bba3b3f9cedb986aec04217dc50f0ba5be7"
+      "sha256": "9c19f7ab7262458873a606ae416c7014463ae06aeb97f5b6baaef71995d93c15"
     },
     {
       "path": "dist/interaction.d.ts",
@@ -687,7 +687,7 @@
     },
     {
       "path": "dist/number-field.d.ts",
-      "sha256": "ac8fcde0d0f9b8e74b12922099dc1b1a59c29fc94e6ddc85a8aebdb6e0b941c9"
+      "sha256": "ccee250dd29466a4485e0c7d4d64858a7c39d31a6947cbbe2babbff18eea4282"
     },
     {
       "path": "dist/overflow-reveal.d.ts",
@@ -827,7 +827,7 @@
     },
     {
       "path": "dist/quantity-field.d.ts",
-      "sha256": "0021111567b4a72aba7925ab604c01c2883633519553e0c5654e2713282d3ad5"
+      "sha256": "1aa8dee2063ac2bb48264e123ea0c8356450c4f985f193e43149e690a23563ed"
     },
     {
       "path": "dist/radio-group.d.ts",
@@ -1039,11 +1039,7 @@
     },
     {
       "path": "dist/text.d.ts",
-      "sha256": "e46cf73b5a8f36b70d24e089af95d9c9b3a4364a1410e33237f0c27f0cebcba0"
-    },
-    {
-      "path": "dist/text/controlled-input.d.ts",
-      "sha256": "b8955ed82b13e2c012311b5aa2d794af75e95363b42676218cdf52a6883e3f8e"
+      "sha256": "c110e15ed99e90a0bd2f66ceafe5ceebf630c57480d8ffea7bcbcca341c466d5"
     },
     {
       "path": "dist/text/draft-submission.d.ts",
@@ -1056,6 +1052,10 @@
     {
       "path": "dist/text/metrics.d.ts",
       "sha256": "0e42dd781a283498631f1c062a6934978e1d7f427872578e6b1420cffac78393"
+    },
+    {
+      "path": "dist/text/number-input.d.ts",
+      "sha256": "fdff043c0eb1eca19c499a1367888c9636a37f0f65cb440779324aaa7d8caed4"
     },
     {
       "path": "dist/text/text.contracts.d.ts",

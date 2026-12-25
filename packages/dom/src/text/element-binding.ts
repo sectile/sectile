@@ -118,6 +118,11 @@ export class DOMTextElementBinding implements EventListenerObject {
       || (this.#element.type === 'text' && this.#element.value !== (this.#shown ?? committedText))
   }
 
+  /** Where the caret is now. Null while the element shows another text than that of the state, or when it has no caret. */
+  public get selection(): TextSelectionInput | null {
+    return this.isComposing || this.#element.value !== this.#getState().snapshot.text ? null : selectionFromElement(this.#element)
+  }
+
   public handleBeforeInput(_event: InputEvent): boolean {
     return false
   }

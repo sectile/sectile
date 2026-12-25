@@ -1,78 +1,96 @@
-import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
-import { unwrap } from '@sectile/core/result'
 import type { Result } from '@sectile/core'
-import type { RevisionSnapshot } from '@sectile/core/revision'
-import { sameTextEditingState, type TextEditingState } from '@sectile/core/text'
+import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import {
-  applyNumberFieldEvent,
-  tryCreateNumberFieldState,
+  createNumberFieldController as createCoreNumberFieldController,
   type NumberFieldCommand,
+  type NumberFieldConfiguration as CoreNumberFieldConfiguration,
+  type NumberFieldControlledValues,
+  type NumberFieldController as CoreNumberFieldController,
+  type NumberFieldControllerOptions as CoreNumberFieldControllerOptions,
   type NumberFieldEvent,
-  type NumberFieldPolicies,
   type NumberFieldState,
 } from '@sectile/core/number-field'
-import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime'
-import { permitsInteraction } from '@sectile/core/interaction'
-import { setInteractionAttributes } from './interaction/interaction.attributes.js'
-import { ConnectionListeners } from './internal/connection-listeners.js'
-import { DOMTextElementBinding } from './text/element-binding.js'
-import { cancelDraftOnEscape, settleDraftOnBlur } from './text/draft-settlement.js'
-import { bindDraftSubmission, settleDraft, type DraftPreparation, type DraftSettlement } from './text/draft-submission.js'
-import { DraftValidity, draftDetails, type DraftMessageOptions } from './text/draft-validity.js'
-import { FieldTextSettlement } from './text/controlled-input.js'
-import { FormattedText } from './text/formatted-text.js'
-import { toTextEvent, type TextInput } from './text.js'
+import { unwrap } from '@sectile/core/result'
+import type { RevisionSnapshot } from '@sectile/core/revision'
+import { unsupportedKey, type KeyboardInput } from './interaction/keyboard.js'
+import { withPageConfiguration, type PageConfiguration, type PageConfigured } from './internal/page-configuration.js'
+import { draftDetails, type FormControlIssueDetails } from './text/draft-validity.js'
+import {
+  DOMNumberInput,
+  getNumberInputAttributes,
+  readInputText,
+  readSubmittedText,
+  toNumberInputEvent,
+  type NumberInputConnection,
+  type NumberInputOptions,
+} from './text/number-input.js'
 
-export interface NumberFieldValueChangeDetails {
-  readonly value: string | null
-  readonly expression: string
-}
+export type { NumberFieldControlledValues, NumberFieldState, NumberFieldValueChangeDetails } from '@sectile/core/number-field'
 
-export interface NumberFieldInputStateChangeDetails {
-  readonly value: TextEditingState
-  readonly previousValue: TextEditingState
-}
-
-export interface NumberFieldOptions extends DraftMessageOptions {
-  readonly input: HTMLInputElement
-  /**
-   * With a `format` the input shows a settled value in it, and the text to edit while it has the focus. Its form still
-   * submits plain decimal text.
-   */
-  readonly policies?: NumberFieldPolicies
-  readonly value?: string | null
-  readonly defaultValue?: string | null
-  readonly inputState?: TextEditingState
-  readonly defaultInputState?: TextEditingState
-  readonly disabled?: boolean
-  readonly readOnly?: boolean
+/** What an application can change while the field is in use. What it leaves out takes its default. */
+export interface NumberFieldConfiguration extends CoreNumberFieldConfiguration {
+  /** Takes the place of `required` in the policies. */
   readonly required?: boolean
   readonly label?: string
+  /** The keys that a screen keyboard offers. Defaults to those of a decimal, or to all while there is an evaluator. */
   readonly inputMode?: 'decimal' | 'text'
-  readonly onValueChange?: (details: NumberFieldValueChangeDetails) => void
-  readonly onInputStateChange?: (details: NumberFieldInputStateChangeDetails) => void
-  readonly onUpdate?: () => void
 }
+
+export interface NumberFieldControllerOptions
+  extends NumberFieldConfiguration, Omit<CoreNumberFieldControllerOptions, keyof CoreNumberFieldConfiguration> {}
+
+export interface NumberFieldController
+  extends Omit<CoreNumberFieldController<KeyboardInput, NumberFieldCommand>, 'configure'>,
+  PageConfigured<NumberFieldConfiguration, NumberFieldControlledValues, RevisionSnapshot<NumberFieldState>> {
+  /** What the input shows while nobody edits it: the settled value in the format, or a text that is still a draft. */
+  getInputText(): string
+  /** What a form reads now: the value that the text stands for as a plain decimal, or a text that stands for none as it is. */
+  getSubmittedText(): string
+}
+
+/**
+ * With a `format` in its policies the input shows a settled value in it, and the text to edit while it has the focus.
+ * Its form reads a plain decimal, whatever the input shows.
+ */
+export type NumberFieldConnectionOptions = NumberInputOptions<NumberFieldController>
+export type NumberFieldOptions = NumberFieldControllerOptions & Omit<NumberFieldConnectionOptions, 'controller'>
 
 export type NumberFieldValueChangeHandler = NonNullable<NumberFieldOptions['onValueChange']>
 export type NumberFieldInputStateChangeHandler = NonNullable<NumberFieldOptions['onInputStateChange']>
 export type NumberFieldUpdateHandler = NonNullable<NumberFieldOptions['onUpdate']>
 
-export interface NumberFieldControlledValues {
-  readonly value?: string | null
-  readonly inputState?: TextEditingState
+export interface NumberFieldConnection
+  extends NumberInputConnection<NumberFieldState, NumberFieldEvent, NumberFieldConfiguration, NumberFieldControlledValues> {
+  getValue(): string | null
 }
 
-export interface NumberFieldConnection {
-  getSnapshot(): RevisionSnapshot<NumberFieldState>
-  getText(): string
-  getValue(): string | null
-  syncControlledValues(values: NumberFieldControlledValues): Result<RevisionSnapshot<NumberFieldState>>
-  handleEvent(event: NumberFieldEvent): boolean
-  /** Commits typed text and waits while the owner of a controlled value answers. False: the field refused the text. */
-  prepareSubmission(): DraftPreparation
-  refresh(): void
-  disconnect(): void
+export function createNumberFieldController(options: NumberFieldControllerOptions): Result<NumberFieldController> {
+  const page: PageConfiguration<NumberFieldConfiguration> = { current: options }
+  const created = createCoreNumberFieldController<KeyboardInput, NumberFieldCommand>({ ...options, policies: policiesOf(options) }, {
+    toEvent: toNumberInputEvent,
+    toEffect: (command) => command,
+    unsupported: unsupportedKey,
+  })
+  if (!created.ok) return created
+  const { value: controller } = created
+  return { ok: true, value: withPageConfiguration({
+    ...controller,
+    configure: (next: NumberFieldConfiguration, values?: NumberFieldControlledValues) =>
+      controller.configure({ ...next, policies: policiesOf(next) }, values),
+    getInputText: () => readInputText(controller, page.current.policies?.format),
+    getSubmittedText: () => readSubmittedText(controller, ({ value }) => value, (value) => value),
+  }, page) }
+}
+
+/** Accessibility attributes the number field connection projects on its input, for server rendering and hydration. */
+export function getNumberFieldInputAttributes(controller: NumberFieldController): Readonly<Record<string, string | undefined>> {
+  const { inputMode, policies } = controller.configuration
+  return getNumberInputAttributes(controller, inputMode ?? (policies?.evaluator === undefined ? 'decimal' : 'text'))
+}
+
+/** Connects a number field to its input. */
+export function connectNumberField(options: NumberFieldConnectionOptions): NumberFieldConnection {
+  return new DOMNumberField(options)
 }
 
 export function createNumberField(options: NumberFieldOptions): FacadeConnection<NumberFieldConnection> {
@@ -80,189 +98,36 @@ export function createNumberField(options: NumberFieldOptions): FacadeConnection
 }
 
 export function tryCreateNumberField(options: NumberFieldOptions): Result<FacadeConnection<NumberFieldConnection>> {
-  return createFacadeConnection(options, tryCreateNumberFieldConnection)
+  return createFacadeConnection(options, (connected: NumberFieldOptions): Result<NumberFieldConnection> => {
+    const controller = createNumberFieldController(connected)
+    return controller.ok ? { ok: true, value: connectNumberField({ ...connected, controller: controller.value }) } : controller
+  })
 }
 
-function tryCreateNumberFieldConnection(options: NumberFieldOptions): Result<NumberFieldConnection> {
-  const valueControlled = options.value !== undefined
-  const inputControlled = options.inputState !== undefined
-  const required = options.required ?? options.policies?.required
-  const policies: NumberFieldPolicies = Object.freeze({
-    ...options.policies,
-    ...(required === undefined ? {} : { required }),
-  })
-  const runtime = createSemanticController<NumberFieldState, NumberFieldEvent, NumberFieldCommand, NumberFieldCommand>({
-    initial: tryCreateNumberFieldState(
-      options.value !== undefined ? options.value : options.defaultValue ?? null,
-      options.inputState !== undefined ? options.inputState : options.defaultInputState,
-      policies.format,
-    ),
-    reducer: (state, event) => applyNumberFieldEvent(state, event, policies),
-    reconcile: (previous, proposed) => tryCreateNumberFieldState(
-      valueControlled ? previous.value : proposed.value,
-      inputControlled ? previous.inputState : proposed.inputState,
-    ),
-    notify: (previous, proposed) => {
-      if (!sameTextEditingState(previous.inputState, proposed.inputState)) {
-        options.onInputStateChange?.(Object.freeze({
-          value: proposed.inputState,
-          previousValue: previous.inputState,
-        }))
-      }
-    },
-    toEffect: (command) => command,
-    interaction: options,
-  })
-  return runtime.ok
-    ? { ok: true, value: new DOMNumberField(options, runtime.value, valueControlled, inputControlled) }
-    : runtime
+function policiesOf({ policies = {}, required }: NumberFieldConfiguration): NonNullable<NumberFieldConfiguration['policies']> {
+  return required === undefined ? policies : { ...policies, required }
 }
 
-class DOMNumberField implements NumberFieldConnection {
-  readonly #options: NumberFieldOptions
-  readonly #listeners = new ConnectionListeners()
-  readonly #runtime: SemanticController<NumberFieldState, NumberFieldEvent, NumberFieldCommand>
-  readonly #valueControlled: boolean
-  readonly #inputControlled: boolean
-  readonly #settlement: FieldTextSettlement
-  readonly #formatted: FormattedText | undefined
-  readonly #binding: DOMTextElementBinding
-  readonly #validity: DraftValidity
-  readonly #submission = bindDraftSubmission({ inputs: () => [this.#options.input], settle: () => this.#settle(), committedText: () => this.#committedText() })
-  readonly #keydown = (event: KeyboardEvent): void => {
-    if (event.defaultPrevented || this.#binding.isComposing || event.isComposing) return
-    if (event.key === 'Enter') {
-      event.preventDefault()
-      this.handleEvent('commit')
-    } else if (event.key === 'Escape') {
-      cancelDraftOnEscape(event, this.#editable() && this.#hasDraft(), () => this.handleEvent('cancel'))
-    }
-  }
-  readonly #blur = (): void => {
-    if (!this.#binding.isComposing && this.#hasDraft()) settleDraftOnBlur(() => this.handleEvent('commit'), () => this.handleEvent('cancel'))
-    this.#formatted?.leave()
-  }
-
-  #hasDraft(): boolean { return this.#binding.hasDraft(this.#committedText()) }
-  #committedText(): string {
-    const value = this.getValue()
-    return value === null ? '' : this.#options.policies?.format?.edit(value) ?? value
-  }
-  #editable(): boolean {
-    return permitsInteraction({ disabled: this.#options.disabled ?? false, readOnly: this.#options.readOnly ?? false }, 'mutate')
-  }
-
-  public constructor(
-    options: NumberFieldOptions,
-    runtime: SemanticController<NumberFieldState, NumberFieldEvent, NumberFieldCommand>,
-    valueControlled: boolean,
-    inputControlled: boolean,
-  ) {
-    this.#options = options
-    this.#runtime = runtime
-    this.#valueControlled = valueControlled
-    this.#inputControlled = inputControlled
-    this.#settlement = new FieldTextSettlement(options.input)
-    const format = options.policies?.format
-    this.#validity = new DraftValidity(options.input, options, () => draftDetails(options.policies, value => format?.format(value) ?? value))
-    if (format !== undefined) this.#formatted = new FormattedText({
-      element: options.input, format, editable: () => this.#editable(),
-      getText: () => this.getText(), getCommittedText: () => this.#committedText(), render: () => this.#binding.render(),
-    }, this.#listeners)
-    this.#binding = new DOMTextElementBinding({
-      element: options.input,
-      getState: () => this.getSnapshot().state.inputState,
-      dispatch: (input) => this.#handleTextInput(input),
-      shown: () => this.#formatted?.shown ?? null,
-    })
-    this.#listeners.add(options.input, 'keydown', this.#keydown)
-    this.#listeners.add(options.input, 'blur', this.#blur)
+class DOMNumberField
+  extends DOMNumberInput<NumberFieldConfiguration, NumberFieldState, NumberFieldEvent, NumberFieldControlledValues, NumberFieldController>
+  implements NumberFieldConnection {
+  public constructor(options: NumberFieldConnectionOptions) {
+    super(options)
     this.refresh()
   }
 
-  public getSnapshot(): RevisionSnapshot<NumberFieldState> {
-    return this.#runtime.getSnapshot()
+  public getValue(): string | null { return this.getSnapshot().state.value }
+
+  protected hold(): string { return this.getValue() ?? '' }
+  protected attributes(): Readonly<Record<string, string | undefined>> { return getNumberFieldInputAttributes(this.controller) }
+
+  protected describe(): FormControlIssueDetails {
+    const { policies } = this.controller.configuration
+    return draftDetails(policies, (bound) => policies?.format?.format(bound) ?? bound)
   }
 
-  public getText(): string {
-    return this.getSnapshot().state.inputState.snapshot.text
+  protected project(): void {
+    const { policies, required = policies?.required } = this.controller.configuration
+    this.input.required = required ?? false
   }
-
-  public getValue(): string | null {
-    return this.getSnapshot().state.value
-  }
-
-  public syncControlledValues(values: NumberFieldControlledValues): Result<RevisionSnapshot<NumberFieldState>> {
-    if (this.#valueControlled !== (values.value !== undefined)
-      || this.#inputControlled !== (values.inputState !== undefined)) {
-      return { ok: false, error: { class: 'construction', code: 'controlled-shape-mismatch', message: 'Controlled number field values must preserve their construction-time shape.' } }
-    }
-    const state = this.getSnapshot().state
-    const value = this.#valueControlled ? values.value as string | null : state.value
-    const normalized = tryCreateNumberFieldState(value, undefined, this.#options.policies?.format)
-    if (!normalized.ok) return normalized
-    const result = this.#runtime.replace(tryCreateNumberFieldState(
-      value,
-      this.#inputControlled
-        ? values.inputState as TextEditingState
-        : this.#settlement.settle(state.inputState, this.#committedText(), normalized.value.inputState.snapshot.text),
-    ))
-    if (result.ok) {
-      if (this.getText() === this.#committedText()) this.#validity.settle()
-      this.refresh()
-      this.#options.onUpdate?.()
-    }
-    return result
-  }
-
-  public handleEvent(event: NumberFieldEvent): boolean {
-    const result = this.#runtime.handle(event)
-    // Only a commit reads the typed text; a refused command says nothing about it.
-    if (result.ok || event === 'commit') this.#validity.report(result)
-    if (result.ok) {
-      for (const command of result.commands) {
-        if (command.type === 'value-committed') {
-          this.#settlement.propose(this.getText())
-          this.#options.onValueChange?.(Object.freeze({ value: command.value, expression: command.expression }))
-        }
-      }
-      this.refresh()
-      this.#options.onUpdate?.()
-    }
-    return result.ok
-  }
-
-  public prepareSubmission(): DraftPreparation { return this.#submission.prepare() }
-
-  #settle(): DraftSettlement {
-    if (!this.#editable() || this.#options.input.name === '') return 'settled'
-    if (this.#binding.isComposing) return 'refused'
-    return settleDraft(() => this.getText() === this.#committedText(), () => this.handleEvent('commit'), this.#valueControlled)
-  }
-
-  public refresh(): void {
-    const input = this.#options.input
-    input.type = 'text'
-    input.inputMode = this.#options.inputMode ?? 'decimal'
-    input.required = this.#options.required ?? this.#options.policies?.required ?? false
-    setInteractionAttributes(input, this.#options, true, true)
-    if (this.#options.label !== undefined) input.setAttribute('aria-label', this.#options.label)
-    this.#binding.render()
-    if (this.#editable()) this.#submission(input.form)
-    this.#formatted?.refresh()
-  }
-
-  public disconnect(): void {
-    this.#submission()
-    this.#formatted?.disconnect()
-    this.#validity.settle()
-    this.#binding.disconnect()
-    this.#listeners.remove()
-  }
-
-  #handleTextInput(input: TextInput): boolean {
-    const event = toTextEvent(input)
-    return event !== null && this.handleEvent({ type: 'text', event })
-  }
-
 }

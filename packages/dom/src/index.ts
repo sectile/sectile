@@ -193,8 +193,32 @@ export {
   type SpinButtonKeyboardInput,
   type SpinButtonOptions,
 } from './spin-button.js'
-export { createNumberField, tryCreateNumberField, type NumberFieldConnection, type NumberFieldOptions, type NumberFieldValueChangeDetails } from './number-field.js'
-export { createQuantityField, tryCreateQuantityField, type QuantityFieldConnection, type QuantityFieldOptions, type QuantityFieldValueChangeDetails } from './quantity-field.js'
+export {
+  connectNumberField,
+  createNumberField, tryCreateNumberField,
+  createNumberFieldController,
+  type NumberFieldConfiguration,
+  type NumberFieldConnection,
+  type NumberFieldConnectionOptions,
+  type NumberFieldControlledValues,
+  type NumberFieldController,
+  type NumberFieldControllerOptions,
+  type NumberFieldOptions,
+  type NumberFieldValueChangeDetails,
+} from './number-field.js'
+export {
+  connectQuantityField,
+  createQuantityField, tryCreateQuantityField,
+  createQuantityFieldController,
+  type QuantityFieldConfiguration,
+  type QuantityFieldConnection,
+  type QuantityFieldConnectionOptions,
+  type QuantityFieldControlledValues,
+  type QuantityFieldController,
+  type QuantityFieldControllerOptions,
+  type QuantityFieldOptions,
+  type QuantityFieldValueChangeDetails,
+} from './quantity-field.js'
 export { createDialog, tryCreateDialog, type DialogConnection, type DialogOptions } from './dialog.js'
 export { createDrawer, tryCreateDrawer, type DrawerConnection, type DrawerOptions, type DrawerSide } from './drawer.js'
 export { createPopover, tryCreatePopover, type PopoverAlign, type PopoverConnection, type PopoverOptions, type PopoverSide } from './popover.js'

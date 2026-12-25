@@ -1,176 +1,141 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createCalculatorExpression } from '@sectile/core/number-field'
-import { unwrap } from '@sectile/core/result'
 import {
-  createImperialUnitSystem,
   createStandardUnitRegistry,
   createUnitRegistry,
+  createUSCustomaryUnitSystem,
 } from '@sectile/core/units'
-import {
-  createQuantityField,
-  createStandardQuantityPolicies,
-} from '../.verification-dist/quantity-field.js'
+import { createQuantityField, createStandardQuantityPolicies, getQuantityFieldUnitSelectAttributes } from '../.verification-dist/quantity-field.js'
+import { formPage, selection } from './support/form-page.mjs'
 
 const registry = createUnitRegistry([
   { id: 'meter', symbol: 'm', dimension: { length: 1 }, scale: '1' },
   { id: 'centimeter', symbol: 'cm', dimension: { length: 1 }, scale: '0.01' },
   { id: 'inch', symbol: 'in', dimension: { length: 1 }, scale: '0.0254' },
   { id: 'second', symbol: 's', dimension: { time: 1 }, scale: '1' },
-])
+]), policies = { registry, canonicalUnit: 'meter' }
 
-test('DOM quantity field preserves host-owned options and publishes rejected commits', () => {
-  const input = new FakeInput(), unitSelect = new FakeSelect()
-  const option = { value: 'meter', textContent: 'm' }
-  unitSelect.append(option)
-  let updates = 0
-  const field = createQuantityField({ input, unitSelect, manageUnitOptions: false,
-    policies: { registry, canonicalUnit: 'meter' }, onUpdate: () => updates++ })
-  field.refresh()
-  assert.equal(unitSelect.children[0], option)
-  nativeInput(input, 'not a quantity')
-  const previous = updates
-  assert.equal(field.handleEvent('commit'), false)
-  assert.equal(input.attributes.get('aria-invalid'), 'true')
-  assert.equal(updates, previous + 1)
-  field.disconnect()
-  assert.equal(unitSelect.children[0], option)
-  assert.ok([...input.listeners.values(), ...unitSelect.listeners.values()].every(listeners => listeners.size === 0))
-})
+function page(options = {}) {
+  const created = formPage(), input = created.addInput({ name: 'length' }), unitSelect = created.document.createElement('select')
+  created.form.append(unitSelect)
+  const field = createQuantityField({ input, unitSelect, policies, ...options })
+  return {
+    ...created, input, unitSelect, field,
+    units: () => [...unitSelect.options].map(({ value }) => value),
+    choose(unit) { unitSelect.value = unit; created.send(unitSelect, 'change') },
+  }
+}
 
-test('DOM quantity field owns compatible unit options, text editing, and canonical commit', () => {
-  const input = new FakeInput()
-  const unitSelect = new FakeSelect()
-  const field = createQuantityField({
-    input,
-    unitSelect,
-    policies: { registry, canonicalUnit: 'meter' },
-    defaultQuantity: { value: '1', unit: 'meter' },
-    defaultDisplayUnit: 'centimeter',
-  })
-  assert.deepEqual(unitSelect.children.map(({ value }) => value), ['meter', 'centimeter', 'inch'])
-  assert.equal(input.value, '100')
-  nativeInput(input, '250.5')
-  input.emit('keydown', keyboard('Enter'))
+test('the select offers the units of the amount, and another one shows the same amount', () => {
+  const { input, field, unitSelect, units, choose, type, press, close } = page({ defaultQuantity: { value: '1', unit: 'meter' }, defaultDisplayUnit: 'centimeter' })
+  assert.deepEqual([units(), unitSelect.value, input.value], [['meter', 'centimeter', 'inch'], 'centimeter', '100'])
+  const [option] = unitSelect.options
+  type(input, '250.5'); press(input, 'Enter')
   assert.deepEqual(field.getQuantity(), { value: '2.505', unit: 'meter' })
-  unitSelect.value = 'meter'
-  unitSelect.emit('change', {})
-  assert.equal(field.getText(), '2.505')
-  nativeInput(input, '2+2')
-  input.emit('blur', {})
-  assert.equal(field.getText(), '2.505')
-  assert.equal(input.attributes.get('aria-invalid'), 'false')
+  choose('meter')
+  assert.equal(input.value, '2.505')
+  assert.equal(unitSelect.options[0] === option, false)
+  const [kept] = unitSelect.options
+  type(input, '2+2')
+  assert.equal(unitSelect.options[0] === kept, true, 'typing leaves the units alone')
+  input.focus(); input.blur()
+  assert.deepEqual([input.value, input.getAttribute('aria-invalid')], ['2.505', 'false'])
+  close()
 })
 
-test('DOM read-only quantity field rejects text mutation but allows display conversion', () => {
-  const input = new FakeInput()
-  const unitSelect = new FakeSelect()
-  const field = createQuantityField({
-    input,
-    unitSelect,
-    readOnly: true,
-    policies: { registry, canonicalUnit: 'meter' },
-    defaultQuantity: { value: '1', unit: 'meter' },
-  })
-  assert.equal(field.handleEvent({ type: 'text', event: replaceAll('1', '2') }), false)
-  unitSelect.value = 'centimeter'
-  unitSelect.emit('change', {})
-  assert.equal(field.getDisplayUnit(), 'centimeter')
-  assert.equal(field.getText(), '100')
+test('a unit that is refused or that its owner keeps does not stay in the select', () => {
+  const { input, unitSelect, choose, type, close, field } = page({ defaultQuantity: { value: '1', unit: 'meter' } })
+  type(input, 'x'); choose('centimeter')
+  assert.deepEqual([unitSelect.value, input.value, field.getDisplayUnit()], ['meter', 'x', 'meter'])
+  close()
+  const asked = [], held = page({ defaultQuantity: { value: '1', unit: 'meter' }, displayUnit: 'meter', onDisplayUnitChange: (unit) => asked.push(unit) })
+  held.choose('centimeter')
+  assert.deepEqual([asked, held.unitSelect.value, held.input.value], [['centimeter'], 'meter', '1'])
+  held.field.syncControlledValues({ displayUnit: 'centimeter' })
+  assert.deepEqual([held.unitSelect.value, held.input.value], ['centimeter', '100'])
+  held.close()
 })
 
-test('DOM quantity field applies unit-system defaults and commits inline unit expressions', () => {
+test('a read-only amount can be seen in another unit, and a disabled one cannot', () => {
+  const { input, field, unitSelect, choose, type, close } = page({ readOnly: true, defaultQuantity: { value: '1', unit: 'meter' }, label: 'Width' })
+  type(input, '2')
+  assert.deepEqual([input.value, field.getText()], ['1', '1'])
+  choose('centimeter')
+  assert.deepEqual([field.getDisplayUnit(), input.value], ['centimeter', '100'])
+  assert.deepEqual([unitSelect.disabled, unitSelect.getAttribute('aria-readonly'), unitSelect.getAttribute('aria-label')], [false, null, 'Width unit'])
+  field.configure({ policies, disabled: true })
+  assert.deepEqual([unitSelect.disabled, unitSelect.getAttribute('aria-disabled'), unitSelect.getAttribute('aria-label')], [true, 'true', null])
+  assert.deepEqual(getQuantityFieldUnitSelectAttributes({ label: 'Width' }), { 'aria-disabled': undefined, 'aria-label': 'Width unit' })
+  close()
+})
+
+test('a unit in the text becomes the one that shows, beside those of the unit system', () => {
   const standard = createStandardUnitRegistry()
-  const imperial = createImperialUnitSystem(standard)
-  const input = new FakeInput()
-  const unitSelect = new FakeSelect()
-  const field = createQuantityField({
-    input,
-    unitSelect,
-    policies: {
-      registry: standard,
-      canonicalUnit: 'metre',
-      unitSystem: imperial,
-      evaluator: createCalculatorExpression(),
-    },
+  const { input, field, unitSelect, units, type, press, close } = page({
+    policies: { registry: standard, canonicalUnit: 'metre', unitSystem: createUSCustomaryUnitSystem(standard), evaluator: createCalculatorExpression() },
     defaultQuantity: { value: '1', unit: 'metre' },
   })
-  assert.equal(field.getDisplayUnit(), 'foot')
-  assert.deepEqual(unitSelect.children.map(({ value }) => value), ['inch', 'foot', 'yard', 'mile'])
-  nativeInput(input, '100-20% cm')
-  input.emit('keydown', keyboard('Enter'))
-  assert.deepEqual(field.getQuantity(), { value: '0.8', unit: 'metre' })
-  assert.equal(field.getDisplayUnit(), 'centimetre')
-  assert.equal(input.value, '80')
-  assert.deepEqual(unitSelect.children.map(({ value }) => value), ['inch', 'foot', 'yard', 'mile', 'centimetre'])
+  assert.deepEqual([field.getDisplayUnit(), units(), input.inputMode], ['foot', ['inch', 'foot', 'yard', 'mile'], 'text'])
+  type(input, '100-20% cm'); press(input, 'Enter')
+  assert.deepEqual([field.getQuantity(), field.getDisplayUnit(), input.value], [{ value: '0.8', unit: 'metre' }, 'centimetre', '80'])
+  assert.deepEqual([units(), unitSelect.value], [['inch', 'foot', 'yard', 'mile', 'centimetre'], 'centimetre'])
+  close()
 })
 
-test('DOM quantity field exposes standard policies without a core dependency', () => {
-  const metric = createStandardQuantityPolicies('metre', 'metric')
-  const all = createStandardQuantityPolicies('metre')
+test('a form reads the amount in the canonical unit, whatever unit shows', () => {
+  const { input, type, choose, submitted, close } = page({ defaultQuantity: { value: '1.5', unit: 'meter' }, defaultDisplayUnit: 'centimeter' })
+  assert.deepEqual([input.value, submitted()], ['150', [['length', '1.5']]])
+  choose('inch')
+  assert.deepEqual(submitted(), [['length', '1.5']])
+  type(input, '25 cm')
+  assert.deepEqual(submitted(), [['length', '0.25']], 'a typed text is read with its unit')
+  type(input, '3 s')
+  assert.deepEqual(submitted(), [['length', '3 s']])
+  close()
+})
 
-  assert.equal(metric.canonicalUnit, 'metre')
-  assert.equal(metric.unitSystem.id, 'metric')
-  assert.equal(all.canonicalUnit, 'metre')
-  assert.equal(all.unitSystem, undefined)
+test('rules that require an amount also mark the input, and give back what the page said', () => {
+  for (const authored of [false, true]) {
+    const { document, form, addInput, close } = formPage(), input = addInput({ name: 'length' })
+    input.required = authored
+    const field = createQuantityField({ input, policies: { ...policies, required: true } })
+    assert.deepEqual([input.required, form.checkValidity(), document.activeElement === input], [true, false, false])
+    field.configure({ policies })
+    assert.equal(input.required, authored)
+    field.configure({ policies: { ...policies, required: true } }); field.refresh(); field.configure({ policies })
+    assert.equal(input.required, authored)
+    close()
+  }
+})
+
+test('a page that writes its own options keeps them', () => {
+  const { document, input, unitSelect, close } = page(), option = document.createElement('option')
+  option.value = 'meter'
+  unitSelect.replaceChildren(option)
+  const field = createQuantityField({ input, unitSelect, manageUnitOptions: false, policies })
+  field.refresh()
+  field.disconnect()
+  assert.equal(unitSelect.children.length === 1 && unitSelect.children[0] === option, true)
+  close()
+})
+
+test('standard policies come with the units of a system or with all of them', () => {
+  const [metric, customary, all] = ['metric', 'us-customary', undefined].map((system) => createStandardQuantityPolicies('metre', system))
+  assert.deepEqual([metric, customary, all].map(({ canonicalUnit, unitSystem }) => [canonicalUnit, unitSystem?.id]), [['metre', 'metric'], ['metre', 'us-customary'], ['metre', undefined]])
   assert.equal(metric.registry.get('centimetre')?.symbol, 'cm')
 })
 
-test('controlled DOM quantity field rebases clean display text and preserves active drafts', () => {
-  const input = new FakeInput()
-  const field = createQuantityField({
-    input,
-    policies: { registry, canonicalUnit: 'meter' },
-    quantity: { value: '1', unit: 'meter' },
-    displayUnit: 'centimeter',
-  })
-  input.setSelectionRange(0, 3)
-  assert.equal(field.syncControlledValues({
-    quantity: { value: '2', unit: 'meter' },
-    displayUnit: 'centimeter',
-  }).ok, true)
-  assert.equal(input.value, '200')
-  assert.deepEqual([input.selectionStart, input.selectionEnd], [0, 3])
-
-  nativeInput(input, '2+')
-  assert.equal(field.syncControlledValues({
-    quantity: { value: '3', unit: 'meter' },
-    displayUnit: 'meter',
-  }).ok, true)
+test('an owner changes the amount and the unit together, and a typed number stays the same amount', () => {
+  const { input, field, type, close } = page({ quantity: { value: '1', unit: 'meter' }, displayUnit: 'centimeter' })
+  input.focus(); input.setSelectionRange(0, 3)
+  field.syncControlledValues({ quantity: { value: '2', unit: 'meter' }, displayUnit: 'centimeter' })
+  assert.deepEqual([input.value, selection(input)], ['200', [0, 3]])
+  type(input, '250')
+  field.syncControlledValues({ quantity: { value: '3', unit: 'meter' }, displayUnit: 'meter' })
+  assert.equal(input.value, '2.5')
+  type(input, '2+')
+  field.syncControlledValues({ quantity: { value: '3', unit: 'meter' }, displayUnit: 'centimeter' })
   assert.equal(input.value, '2+')
+  close()
 })
-
-function replaceAll(previous, text) {
-  return { type: 'replace', startCodeUnitOffset: 0, endCodeUnitOffset: previous.length, text, selection: { anchorCodeUnitOffset: text.length, focusCodeUnitOffset: text.length } }
-}
-function keyboard(key) { return { key, isComposing: false, preventDefault() {} } }
-function nativeInput(input, value) {
-  input.value = value
-  input.setSelectionRange(value.length, value.length)
-  input.emit('input', { inputType: 'insertReplacementText' })
-}
-class FakeElement {
-  attributes = new Map(); listeners = new Map(); disabled = false
-  addEventListener(type, listener) { const listeners = this.listeners.get(type) ?? new Set(); listeners.add(listener); this.listeners.set(type, listeners) }
-  removeEventListener(type, listener) { this.listeners.get(type)?.delete(listener) }
-  emit(type, event = {}) {
-    const dispatched = { ...event, type }
-    for (const listener of this.listeners.get(type) ?? []) {
-      if (typeof listener === 'function') listener.call(this, dispatched)
-      else listener.handleEvent(dispatched)
-    }
-  }
-  setAttribute(name, value) { this.attributes.set(name, value) }
-  removeAttribute(name) { this.attributes.delete(name) }
-}
-class FakeInput extends FakeElement {
-  value = ''; type = ''; inputMode = ''; readOnly = false; required = false
-  selectionStart = 0; selectionEnd = 0; selectionDirection = 'none'
-  setSelectionRange(start, end, direction = 'none') { this.selectionStart = start; this.selectionEnd = end; this.selectionDirection = direction }
-}
-class FakeSelect extends FakeElement {
-  value = ''; children = []
-  ownerDocument = { createElement: () => ({ value: '', textContent: '' }) }
-  replaceChildren() { this.children = [] }
-  append(option) { this.children.push(option) }
-}

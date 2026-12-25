@@ -1,13 +1,12 @@
 import {
   applyTextEvent,
-  createTextEditingState,
-  isTextCodeUnitBoundary,
+  remapTextSelection,
+  remapTextState,
   tryCreateTextEditingState,
   type TextEditingState,
   type TextEvent,
 } from '@sectile/core/text'
 import { unwrap } from '@sectile/core/result'
-import { deriveNativeReplacement } from './element-binding.js'
 
 /** A transferred field owns its recorded text, not the former native IME session. */
 export function detachedFieldState<State extends { readonly inputState: TextEditingState }>(state: State): State {
@@ -49,28 +48,6 @@ function withNativeSelection(
   return result.ok ? result.value : inputState
 }
 
-/** Where an offset of `previous` belongs in `next`: beside the same text, or at the end when it was there. */
-function mapTextOffset(previous: string, next: string): (offset: number) => number {
-  const { startCodeUnitOffset: start } = deriveNativeReplacement(previous, next)
-  return (offset) => {
-    if (offset === previous.length) return next.length
-    if (offset <= start) return offset
-    // An owner changes what was just typed, before the caret; the text after it was settled earlier and keeps its length.
-    const mapped = Math.max(start, next.length - (previous.length - offset))
-    return isTextCodeUnitBoundary(next, mapped) ? mapped : mapped - 1
-  }
-}
-
-/** The state with the text its owner answered instead. The selection keeps its place beside the same text. */
-export function remapTextState(state: TextEditingState, text: string): TextEditingState {
-  const { selection, text: previous } = state.snapshot
-  const map = mapTextOffset(previous, text)
-  return createTextEditingState(text, {
-    anchorCodeUnitOffset: map(selection.anchorCodeUnitOffset),
-    focusCodeUnitOffset: map(selection.focusCodeUnitOffset),
-  })
-}
-
 /** Writes an owner's text into a field without a text state of its own; a caret in use keeps its place. */
 export function writeFieldText(element: HTMLInputElement, text: string): void {
   const previous = element.value
@@ -78,8 +55,10 @@ export function writeFieldText(element: HTMLInputElement, text: string): void {
   const { selectionStart, selectionEnd, selectionDirection } = element
   element.value = text
   if (selectionStart === null || selectionEnd === null || element.matches?.(':focus') !== true) return
-  const map = mapTextOffset(previous, text)
-  element.setSelectionRange(map(selectionStart), map(selectionEnd), selectionDirection ?? 'none')
+  const { anchorCodeUnitOffset: start, focusCodeUnitOffset: end } = remapTextSelection(
+    { anchorCodeUnitOffset: selectionStart, focusCodeUnitOffset: selectionEnd }, previous, text,
+  )
+  element.setSelectionRange(start, end, selectionDirection ?? 'none')
 }
 
 /**

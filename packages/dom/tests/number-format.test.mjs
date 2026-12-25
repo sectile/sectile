@@ -2,43 +2,14 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createNumberFieldFormat } from '@sectile/core/number-field-format'
 import { createUnitRegistry } from '@sectile/core/units'
-import { Window } from 'happy-dom'
 import { createNumberField } from '../.verification-dist/number-field.js'
 import { createQuantityField } from '../.verification-dist/quantity-field.js'
 import { connectTextValidity } from '../.verification-dist/text.js'
 import { alignedOffset } from '../.verification-dist/text/formatted-text.js'
+import { formPage as page, selection } from './support/form-page.mjs'
 
 const won = createNumberFieldFormat({ locale: 'ko-KR', style: 'currency', currency: 'KRW' })
 const german = createNumberFieldFormat({ locale: 'de-DE' })
-
-function page() {
-  const window = new Window({ url: 'http://localhost/' }), { document } = window
-  const form = document.createElement('form')
-  document.body.append(form)
-  const addInput = (attributes = {}) => {
-    const input = document.createElement('input')
-    for (const [name, value] of Object.entries(attributes)) input.setAttribute(name, value)
-    form.append(input)
-    return input
-  }
-  const send = (target, type, init = {}) => target.dispatchEvent(new window[type.startsWith('mouse') ? 'MouseEvent' : type === 'keydown' ? 'KeyboardEvent' : 'Event'](type, { bubbles: true, ...init }))
-  return {
-    window, document, form, addInput, send,
-    type(input, value, caret = value.length) {
-      input.value = value; input.setSelectionRange(caret, caret); send(input, 'input')
-    },
-    // happy-dom does not announce the entries of a form.
-    submitted() {
-      const formData = new window.FormData(form), event = new window.Event('formdata', { bubbles: true })
-      Object.defineProperty(event, 'formData', { value: formData })
-      form.dispatchEvent(event)
-      return [...formData].map(([name, value]) => [name, typeof value === 'string' ? value : value.name])
-    },
-    close: () => window.happyDOM.abort(),
-  }
-}
-
-const selection = ({ selectionStart, selectionEnd }) => [selectionStart, selectionEnd]
 
 test('a settled number shows in its format, and focus shows the text to edit', () => {
   const { addInput, type, close } = page(), input = addInput(), changes = []
@@ -112,7 +83,14 @@ test('a selection keeps its digits, a whole one stays whole, and a caret waits f
   assert.deepEqual(selection(input), [2, 4])
   input.blur(); input.setSelectionRange(1, 6); input.focus()
   assert.deepEqual(selection(input), [0, 4])
-  field.disconnect(); close()
+  field.disconnect()
+  // A number that looks the same in both texts keeps what the Tab key selected, and the page that comes back too.
+  const short = createNumberField({ input, defaultValue: '12', policies: { format: german } })
+  input.blur(); input.setSelectionRange(0, 2); input.focus()
+  assert.deepEqual(selection(input), [0, 2])
+  input.setSelectionRange(1, 1); input.blur()
+  assert.deepEqual(selection(input), [1, 1])
+  short.disconnect(); close()
   for (const [shown, text, offsets] of [
     ['₩1,234,567', '1234567', { 0: 0, 1: 0, 2: 1, 3: 1, 4: 2, 7: 4, 10: 7 }],
     ['1.234,50 €', '1234,5', { 2: 1, 5: 4, 6: 5, 7: 6, 8: 6, 10: 6 }],
@@ -193,7 +171,7 @@ test('a refused number names its bounds in the format', () => {
   field.disconnect(); close()
 })
 
-test('a quantity shows its number in the format and submits it as a plain decimal', () => {
+test('a quantity shows its number in the format and submits its amount as a plain decimal', () => {
   const { addInput, type, submitted, close } = page(), input = addInput({ name: 'weight' })
   const registry = createUnitRegistry([
     { id: 'gram', symbol: 'g', dimension: { mass: 1 }, scale: '1' },
@@ -204,7 +182,7 @@ test('a quantity shows its number in the format and submits it as a plain decima
     policies: { registry, canonicalUnit: 'gram', format: createNumberFieldFormat({ locale: 'de-DE', minimumFractionDigits: 2 }) },
   })
   assert.equal(input.value, '1.234,50')
-  assert.deepEqual(submitted(), [['weight', '1234.5']])
+  assert.deepEqual(submitted(), [['weight', '1234500']])
   input.focus()
   assert.equal(input.value, '1234,5')
   type(input, '1.500 g'); input.blur()
@@ -212,6 +190,6 @@ test('a quantity shows its number in the format and submits it as a plain decima
   assert.equal(input.value, '1.500,00')
   field.handleEvent({ type: 'set-display-unit', unit: 'kilogram' })
   assert.equal(input.value, '1,50')
-  assert.deepEqual(submitted(), [['weight', '1.5']])
+  assert.deepEqual(submitted(), [['weight', '1500']])
   field.disconnect(); close()
 })

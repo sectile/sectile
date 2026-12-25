@@ -4,7 +4,7 @@ import { Window } from 'happy-dom'
 import { unwrap } from '@sectile/core/result'
 import { createTextEditingState } from '@sectile/core/text'
 import { DOMTextElementBinding, deriveNativeReplacement } from '../.verification-dist/text/element-binding.js'
-import { createText, createTextController, createTextState, remapTextState, toTextEvent, writeClipboardText, observeTextInk } from '../.verification-dist/text.js'
+import { createText, createTextController, createTextState, toTextEvent,writeClipboardText, observeTextInk } from '../.verification-dist/text.js'
 
 test('text ink measures changed labels, freezes native editing and releases font/blur callbacks', () => {
   const window = new Window(), document = window.document, element = document.createElement('input')
@@ -784,21 +784,6 @@ test('an update keeps a native selection whose event is still to come', () => {
   state = createTextEditingState('Report', selection(2)); binding.render()
   assert.deepEqual(element.selection, [2, 2])
   binding.disconnect()
-})
-
-test('a text its owner changed keeps the selection beside the same characters', () => {
-  const mapped = (text, caret, next) => {
-    const { snapshot } = remapTextState(createTextEditingState(text, selection(caret)), next)
-    return `${snapshot.text.slice(0, snapshot.selection.focusCodeUnitOffset)}|${snapshot.text.slice(snapshot.selection.focusCodeUnitOffset)}`
-  }
-  assert.equal(mapped('AxBCD', 2, 'AXBCD'), 'AX|BCD')
-  assert.equal(mapped('12a34', 3, '1234'), '12|34')
-  assert.equal(mapped('123-48567', 6, '123-48567'), '123-48|567')
-  assert.equal(mapped('1234', 4, '123-4'), '123-4|')
-  assert.equal(mapped('abc', 1, 'aXYbc'), 'a|XYbc')
-  assert.equal(mapped('abcd', 2, ''), '|')
-  // A caret never lands inside a surrogate pair.
-  assert.equal(mapped('ab', 1, '😀'), '|😀')
 })
 
 test('native selection refuses unobserved text, invalid boundaries and disabled interaction', async () => {

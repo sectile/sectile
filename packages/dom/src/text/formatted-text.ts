@@ -1,14 +1,11 @@
-import type { NumberFieldFormat } from '@sectile/core/number-field'
 import type { ConnectionListeners } from '../internal/connection-listeners.js'
-import { SubmittedText } from './submitted-text.js'
 
 export interface FormattedTextOptions {
   readonly element: HTMLInputElement
-  readonly format: NumberFieldFormat
   readonly editable: () => boolean
-  /** The text of the state, and that of the value the field holds. They differ while the text is a draft. */
+  /** The text of the state, and the one to show while nobody edits it. They are the same for a draft or without a format. */
   readonly getText: () => string
-  readonly getCommittedText: () => string
+  readonly getRestingText: () => string
   /** Writes `shown`, or the text of the state without one, into the element. */
   readonly render: () => void
 }
@@ -27,15 +24,13 @@ interface LeftSelection extends Selection {
 }
 
 /**
- * The texts of a number field with a format: a settled number shows in the format until someone edits it, and its form
- * always submits plain decimal text.
+ * The texts of a number field with a format: a settled number shows in the format until someone edits it.
  *
  * Focus shows the text to edit. A press waits for its end, because the browser places the caret by the text that is
  * under the pointer; the caret then goes beside the same digit.
  */
 export class FormattedText {
   readonly #options: FormattedTextOptions
-  readonly #submission: SubmittedText
   #editing: boolean
   #press: Document | null = null
   #left: LeftSelection | null = null
@@ -43,29 +38,19 @@ export class FormattedText {
   public constructor(options: FormattedTextOptions, listeners: ConnectionListeners) {
     const { element } = options
     this.#options = options
-    this.#submission = new SubmittedText(element, () => this.plain)
     this.#editing = options.editable() && element.matches?.(':focus') === true
     listeners.add(element, 'mousedown', (event) => { this.#startPress(event) })
     listeners.add(element, 'focus', () => { if (this.#press === null) this.#edit(this.#left) })
     listeners.add(element, 'keydown', () => { this.#edit(null) })
   }
 
-  /** The text to show instead of that of the state, or null while someone edits it. */
+  /** The text to show instead of that of the state, or null when that one shows. */
   public get shown(): string | null {
-    if (this.#editing) return null
-    const { format, getText, getCommittedText } = this.#options, text = getText()
-    if (text === '' || text !== getCommittedText()) return null
-    const value = format.read(text)
-    return value === null ? null : format.format(value)
+    const { editable, getText, getRestingText } = this.#options
+    if (this.#editing && editable()) return null
+    const shown = getRestingText()
+    return shown === getText() ? null : shown
   }
-
-  /** What the field submits: the text a field without a format would hold. */
-  public get plain(): string {
-    const { format, getText } = this.#options, text = getText()
-    return format.read(text) ?? text
-  }
-
-  public refresh(): void { this.#submission.connect() }
 
   /** The field lost its focus and settled its text. */
   public leave(): void {
@@ -73,24 +58,25 @@ export class FormattedText {
     if (!this.#editing) return
     const { element, render } = this.#options, text = element.value, selection = selectionOf(element)
     this.#editing = false
+    this.#left = null
+    // Only another text moves the caret, which the browser otherwise keeps itself.
+    if (this.shown === null) return
     render()
-    this.#left = selection === null ? null : { ...selection, text, idle: element.selectionStart }
+    if (selection !== null) this.#left = { ...selection, text, idle: element.selectionStart }
   }
 
-  public disconnect(): void {
-    this.#endPress()
-    this.#submission.disconnect()
-  }
+  public disconnect(): void { this.#endPress() }
 
   #edit(left: LeftSelection | null): void {
     this.#endPress()
     const { element, editable, render } = this.#options
     if (this.#editing || !editable()) return
-    const shown = element.value, selection = selectionOf(element)
+    const shown = this.shown, selection = selectionOf(element)
     this.#editing = true
+    if (shown === null) return
     render()
     const text = element.value
-    if (text === shown || selection === null) return
+    if (selection === null) return
     const untouched = left?.text === text && selection.start === left.idle && selection.end === left.idle
     const { start, end, direction } = untouched ? left
       : { start: alignedOffset(shown, text, selection.start), end: alignedOffset(shown, text, selection.end), direction: selection.direction }
@@ -99,7 +85,7 @@ export class FormattedText {
 
   #startPress(event: MouseEvent): void {
     // Another button opens a menu, which can take the end of the press and then pastes into the text.
-    if (this.#editing || event.button !== 0 || !this.#options.editable()) return
+    if (this.#editing || event.button !== 0 || !this.#options.editable() || this.shown === null) return
     this.#endPress()
     this.#press = this.#options.element.ownerDocument
     this.#press.addEventListener('mouseup', this.#finishPress, true)

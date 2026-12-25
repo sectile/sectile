@@ -211,12 +211,12 @@ test('a date and time picker names the reason of the picker at the input it was 
   rangePicker.disconnect()
 })
 
-test('a quantity is sent in the unit it shows, and only bounds in that unit are named', async () => {
+test('a submission settles a typed quantity, and only bounds in the unit that shows are named', async () => {
   const policies = { ...createStandardQuantityPolicies('centimetre'), min: '1', max: '10' }
   const { form, inputs: [input], sent } = fixture(['length'])
   const field = createQuantityField({ input, policies, message: say })
   type(input, '25 mm'); form.requestSubmit(); await task()
-  assert.deepEqual(sent, [['25']]); assert.equal(field.getDisplayUnit(), 'millimetre')
+  assert.deepEqual([sent.length, input.value, field.getDisplayUnit(), field.getSubmittedText()], [1, '25', 'millimetre', '2.5'])
   type(input, '200'); form.requestSubmit()
   assert.equal(input.validationMessage, 'ko:out-of-range:{}')
   type(input, '2 cm'); form.requestSubmit(); type(input, '20'); form.requestSubmit()
