@@ -1,60 +1,91 @@
 import type { CoreErrorCode, Result, StableID } from '@sectile/core'
-import { applyToastEvent, areToastInputsEqual, getToastInputs, reconcileToastProposal, reconcileToastState, tryCreateToastState, type ToastCommand, type ToastEvent, type ToastInput, type ToastItem, type ToastPolicies, type ToastState } from '@sectile/core/toast'
-import type { RevisionSnapshot } from '@sectile/core/revision'
+import { attemptAll, ControllerView, createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import { failResult, unwrap } from '@sectile/core/result'
-import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
-import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime'
+import type { RevisionSnapshot } from '@sectile/core/revision'
+import {
+  createToastController as createCoreToastController,
+  isToastCountdownPaused,
+  isToastCountdownRunning,
+  type ToastController as CoreToastController,
+  type ToastControlledValues,
+  type ToastControllerOptions as CoreToastControllerOptions,
+  type ToastEvent,
+  type ToastInput,
+  type ToastItem,
+  type ToastPauseReason,
+  type ToastPolicies,
+  type ToastState,
+} from '@sectile/core/toast'
+import { isEventInside } from './interact-outside.js'
+import { createIntervalClock, isNativeIntervalDelay, type IntervalClock } from './interaction/clock.js'
+import { projectAccessibleLabel, writeAttributes } from './interaction/interaction.attributes.js'
+import { takesKey, unsupportedKey, type KeyboardInput } from './interaction/keyboard.js'
 import { createHiddenBinding, type HiddenBinding } from './interaction/visibility.js'
-import { createIntervalClock, isNativeIntervalDelay, type NativeIntervalClock } from './interaction/clock.js'
-import { projectAccessibleLabel } from './interaction/interaction.attributes.js'
-import { attachTopLayerRegion, repaintTopLayerRegion } from './overlay/layer/regions.js'
+import { ConnectionListeners } from './internal/connection-listeners.js'
+import { holdsFocus, leavesRoot, watchFocusLoss } from './internal/focus-loss.js'
+import { withPageConfiguration, type PageConfiguration, type PageConfigured } from './internal/page-configuration.js'
+import { attachTopLayerRegion } from './overlay/layer/regions.js'
 import { createSwipeGesture, movementProperties, type SwipeGesture, type SwipeSide } from './overlay/swipe-gesture.js'
-export type { ToastInput, ToastItem, ToastKind, ToastPersistentOverflow } from '@sectile/core/toast'
-export { createToastState } from '@sectile/core/toast'
-export type ToastErrorCode = CoreErrorCode | 'dom.toast-interval-invalid'
-const swipeSides = { up: 'top', right: 'right', down: 'bottom', left: 'left' } as const satisfies Record<string, SwipeSide>
-/** What the application had set on a toast before a swipe painted it. */
-interface SwipeBaseline { readonly phase: string | null; readonly properties: readonly { readonly name: string; readonly value: string; readonly priority: string }[] }
-interface ToastRegistration<ID extends StableID> { readonly element: HTMLElement; item: ToastItem<ID> | undefined; projectedOpen: boolean | undefined }
-interface ToastPolicySource { value: ToastPolicies }
 
-export interface ToastOptions<ID extends StableID = StableID> extends ToastPolicies {
+export type {
+  ToastControlledValues, ToastDismissReason, ToastEvent, ToastInput, ToastItem, ToastKind, ToastPersistentOverflow, ToastPolicies, ToastState,
+} from '@sectile/core/toast'
+export { createToastState, isToastCountdownPaused } from '@sectile/core/toast'
+
+export type ToastErrorCode = CoreErrorCode | 'dom.toast-interval-invalid'
+export type ToastSwipeDirection = 'up' | 'right' | 'down' | 'left'
+
+/** What an application can change while toasts are shown. What it leaves out takes its default. */
+export interface ToastConfiguration extends ToastPolicies {
+  /** Names the viewport. Defaults to `Notifications`. */
+  readonly label?: string
+  readonly closeLabel?: string
+  /** Whether the time of the toasts passes by itself. Without it the application sends `tick`. Defaults to true. */
+  readonly autoDismiss?: boolean
+  /** The keys that move the focus to the viewport. Defaults to F8. */
+  readonly hotkey?: readonly string[] | false
+  /** Whether toasts wait while the window does not have the focus. Defaults to true. */
+  readonly pauseOnWindowBlur?: boolean
+  readonly closeOnEscape?: boolean
+  readonly swipeDirection?: ToastSwipeDirection
+  /** The distance in pixels that closes a toast. A quick flick closes it earlier. Default 50. */
+  readonly swipeThreshold?: number
+  /** Whether the connection hides the element of a toast that is gone. Read when the element is given. Defaults to true. */
+  readonly manageVisibility?: boolean
+}
+
+export interface ToastControllerOptions<ID extends StableID = StableID>
+  extends ToastConfiguration, Omit<CoreToastControllerOptions<ID>, keyof ToastPolicies> {
+  /** How often the time is counted, in milliseconds. Defaults to 100. */
+  readonly tickIntervalMs?: number
+}
+
+/** The toasts of an application, which can be there before a viewport shows them. Their time passes only in a viewport. */
+export interface ToastController<ID extends StableID = StableID>
+  extends Omit<CoreToastController<ID, KeyboardInput, never>, 'configure'>,
+  PageConfigured<ToastConfiguration, ToastControlledValues<ID>, RevisionSnapshot<ToastState<ID>>> {
+  readonly tickIntervalMs: number
+}
+
+export interface ToastConnectionOptions<ID extends StableID = StableID> {
+  readonly controller: ToastController<ID>
   /**
    * The viewport, which receives the named region and its single polite live region. Use a sectioning or
    * generic element and place notification items in a list inside it; HTML does not allow `region` on `ol`/`ul`.
    */
   readonly root: HTMLElement
-  readonly items?: readonly ToastInput<ID>[]
-  readonly initialToasts?: readonly ToastInput<ID>[]
-  readonly label?: string
-  readonly closeLabel?: string
-  readonly autoDismiss?: boolean
-  readonly tickIntervalMs?: number
-  readonly hotkey?: readonly string[] | false
-  readonly pauseOnWindowBlur?: boolean
-  readonly closeOnEscape?: boolean
-  readonly swipeDirection?: 'up' | 'right' | 'down' | 'left'
-  /** The distance in pixels that closes a toast. A quick flick closes it earlier. Default 50. */
-  readonly swipeThreshold?: number
-  readonly manageVisibility?: boolean
-  readonly onItemsChange?: (items: readonly ToastItem<ID>[]) => void
-  readonly onAnnounce?: (item: ToastItem<ID>) => void
-  readonly onDismiss?: (id: ID, reason: 'manual' | 'timeout' | 'overflow') => void
   readonly onUpdate?: () => void
 }
-/** A notification queue can exist before a native viewport is attached. */
-export interface ToastQueueOptions<ID extends StableID = StableID> extends Omit<ToastOptions<ID>, 'root'> { readonly root?: undefined }
-export type ToastConfiguration = Pick<ToastOptions, 'label' | 'closeLabel' | 'autoDismiss' | 'hotkey' | 'pauseOnWindowBlur' | 'closeOnEscape' | 'swipeDirection' | 'swipeThreshold' | 'defaultDurationMs' | 'maxVisible' | 'persistentOverflow'>
-const configurationKeys = ['label', 'closeLabel', 'autoDismiss', 'hotkey', 'pauseOnWindowBlur', 'closeOnEscape', 'swipeDirection', 'swipeThreshold', 'defaultDurationMs', 'maxVisible', 'persistentOverflow'] as const satisfies readonly (keyof ToastConfiguration)[]
-const policyKeys = ['defaultDurationMs', 'maxVisible', 'persistentOverflow'] as const satisfies readonly (keyof ToastPolicies)[]
-function toastPolicies(options: ToastPolicies): ToastPolicies {
-  return Object.fromEntries(policyKeys.flatMap(key => options[key] === undefined ? [] : [[key, options[key]]]))
-}
+
+export type ToastOptions<ID extends StableID = StableID> =
+  & ToastControllerOptions<ID>
+  & Omit<ToastConnectionOptions<ID>, 'controller'>
 
 export type ToastItemsChangeHandler<ID extends StableID = StableID> = NonNullable<ToastOptions<ID>['onItemsChange']>
 export type ToastAnnounceHandler<ID extends StableID = StableID> = NonNullable<ToastOptions<ID>['onAnnounce']>
 export type ToastDismissHandler<ID extends StableID = StableID> = NonNullable<ToastOptions<ID>['onDismiss']>
 export type ToastUpdateHandler<ID extends StableID = StableID> = NonNullable<ToastOptions<ID>['onUpdate']>
+
 export interface ToastConnection<ID extends StableID = StableID> {
   getSnapshot(): RevisionSnapshot<ToastState<ID>>
   handleEvent(event: ToastEvent<ID>): boolean
@@ -62,355 +93,334 @@ export interface ToastConnection<ID extends StableID = StableID> {
   updateToast(id: ID, toast: Partial<Omit<ToastInput<ID>, 'id'>>): boolean
   dismiss(id: ID): boolean
   dismissAll(): boolean
-  syncItems(items: readonly ToastInput<ID>[]): Result<RevisionSnapshot<ToastState<ID>>>
-  setViewport(element: HTMLElement | undefined, label?: string): void
-  syncConfiguration(configuration: ToastConfiguration): Result<RevisionSnapshot<ToastState<ID>>>
+  syncControlledValues(values: ToastControlledValues<ID>): Result<RevisionSnapshot<ToastState<ID>>>
+  /** Puts other rules and names in the place of the old ones. A toast that stays keeps the time that it has left. */
+  configure(configuration: ToastConfiguration, values?: ToastControlledValues<ID>): Result<RevisionSnapshot<ToastState<ID>>>
   getToastElement(id: ID): HTMLElement | undefined
-  setToastAttributes(element: HTMLElement | undefined, id: ID): void
-  setCloseButtonAttributes(element: HTMLButtonElement | undefined, id: ID): void
+  setToastAttributes(element: HTMLElement, id: ID): void
+  /** Lets go of a toast whose element leaves the page, and puts back what the application had set on it. */
+  releaseToast(element: HTMLElement, id: ID): void
+  setCloseButtonAttributes(element: HTMLButtonElement, id: ID): void
+  releaseCloseButton(element: HTMLButtonElement, id: ID): void
   disconnect(): void
 }
-export function createToast<ID extends StableID>(options: ToastOptions<ID> | ToastQueueOptions<ID>): FacadeConnection<ToastConnection<ID>> { return unwrap(tryCreateToast(options)) }
-export function tryCreateToast<ID extends StableID>(options: ToastOptions<ID> | ToastQueueOptions<ID>): Result<FacadeConnection<ToastConnection<ID>>, ToastErrorCode> { return createFacadeConnection(options, tryCreateToastConnection) }
 
-function tryCreateToastConnection<ID extends StableID>(options: ToastOptions<ID> | ToastQueueOptions<ID>): Result<ToastConnection<ID>, ToastErrorCode> {
-  const intervalMs = options.tickIntervalMs ?? 100
-  if (!isNativeIntervalDelay(intervalMs)) return failResult('construction', 'dom.toast-interval-invalid', 'Toast tick interval must be finite and between 1 and 2147483647 milliseconds.')
-  let connection: DOMToast<ID> | undefined
-  const controlled = options.items !== undefined
-  const policies: ToastPolicySource = { value: toastPolicies(options) }
-  let ticking = false
-  const runtime = createSemanticController<ToastState<ID>, ToastEvent<ID>, ToastCommand<ID>, ToastCommand<ID>>({
-    initial: tryCreateToastState(options.items ?? options.initialToasts ?? [], false, options),
-    reducer: (state, event) => { ticking = typeof event === 'object' && event.type === 'tick'; return applyToastEvent(state, event, policies.value) },
-    ...(controlled ? { reconcile: (previous: ToastState<ID>, proposed: ToastState<ID>) => reconcileToastProposal(previous, proposed, ticking ? 'clock' : 'input', policies.value) } : {}),
-    notify: (previous, proposed) => { connection?.publishItemsChange(previous, proposed, controlled) },
-    toEffect: (command) => command,
+export function createToastController<ID extends StableID>(options: ToastControllerOptions<ID>): Result<ToastController<ID>, ToastErrorCode> {
+  const { tickIntervalMs = 100 } = options
+  if (!isNativeIntervalDelay(tickIntervalMs)) {
+    return failResult('construction', 'dom.toast-interval-invalid', 'Toast tick interval must be finite and between 1 and 2147483647 milliseconds.')
+  }
+  const page: PageConfiguration<ToastConfiguration> = { current: options }
+  const created = createCoreToastController<ID, KeyboardInput, never>(options, {
+    toEvent: ({ key }, { items }) => {
+      const last = items.at(-1)
+      return key === 'Escape' && page.current.closeOnEscape !== false && last !== undefined ? { type: 'dismiss', id: last.id } : null
+    },
+    toEffect: (command) => command as never,
+    unsupported: unsupportedKey,
   })
-  if (!runtime.ok) return runtime
-  connection = new DOMToast(options, policies, intervalMs, runtime.value)
-  return { ok: true, value: connection }
+  return created.ok ? { ok: true, value: withPageConfiguration(created.value, page, { tickIntervalMs }) } : created
+}
+
+/** Shows toasts in a viewport. */
+export function connectToast<ID extends StableID>(options: ToastConnectionOptions<ID>): ToastConnection<ID> {
+  return new DOMToast(options)
+}
+
+export function createToast<ID extends StableID>(options: ToastOptions<ID>): FacadeConnection<ToastConnection<ID>> {
+  return unwrap(tryCreateToast(options))
+}
+
+export function tryCreateToast<ID extends StableID>(options: ToastOptions<ID>): Result<FacadeConnection<ToastConnection<ID>>, ToastErrorCode> {
+  return createFacadeConnection(options, (connected: ToastOptions<ID>): Result<ToastConnection<ID>, ToastErrorCode> => {
+    const controller = createToastController(connected)
+    return controller.ok ? { ok: true, value: connectToast({ ...connected, controller: controller.value }) } : controller
+  })
+}
+
+const LABELS: WeakMap<HTMLElement, string> = /* @__PURE__ */ new WeakMap()
+const REASONS = ['focus', 'hover', 'visibility'] as const satisfies readonly ToastPauseReason[]
+const SWIPE_SIDES = { up: 'top', right: 'right', down: 'bottom', left: 'left' } as const satisfies Record<ToastSwipeDirection, SwipeSide>
+const MODIFIERS = ['alt', 'control', 'ctrl', 'meta', 'shift']
+
+/** What the application had set on a toast before a swipe painted it. */
+interface SwipeBaseline {
+  readonly phase: string | null
+  readonly properties: readonly { readonly name: string; readonly value: string; readonly priority: string }[]
+}
+
+interface ToastElement {
+  readonly element: HTMLElement
+  readonly visibility: HiddenBinding | undefined
+  /** Undefined until it is shown once. */
+  open: boolean | undefined
+  /** What this connection wrote, or undefined for an element whose application decides. */
+  touchAction: string | undefined
+  swipe: SwipeBaseline | undefined
 }
 
 class DOMToast<ID extends StableID> implements ToastConnection<ID> {
-  #options: Omit<ToastOptions<ID>, 'root' | 'items' | 'initialToasts'> | undefined
-  #root: HTMLElement | undefined
-  /** Keeps the viewport above top-layer hosted layers while any are painted. */
-  #releaseRegion: (() => void) | undefined
-  #viewportEpoch: object | undefined
-  readonly #policies: ToastPolicySource
-  readonly #runtime: SemanticController<ToastState<ID>, ToastEvent<ID>, ToastCommand<ID>>
-  readonly #toasts = new Map<ID, ToastRegistration<ID>>()
-  readonly #closes = new Map<ID, { readonly element: HTMLButtonElement; readonly click: () => void; active: boolean }>()
-  readonly #closeLabels = new WeakMap<HTMLElement, string>()
-  #projectionEpoch: object | undefined
-  readonly #touchActions = new Map<HTMLElement, { readonly previous: string; readonly applied: string }>()
-  readonly #visibility = new Map<HTMLElement, HiddenBinding>()
-  readonly #swipeBaselines = new Map<HTMLElement, SwipeBaseline>()
-  readonly #mouseenter: (event: MouseEvent) => void
-  readonly #mouseleave: (event: MouseEvent) => void
-  readonly #focusin: (event: FocusEvent) => void
-  readonly #focusout: (event: FocusEvent) => void
-  readonly #clock: NativeIntervalClock
-  #scheduleItems: readonly ToastItem<ID>[] | undefined
-  #pendingTimed = false
-  readonly #keydown: (event: KeyboardEvent) => void
-  readonly #windowBlur: (event: Event) => void
-  readonly #windowFocus: (event: Event) => void
-  /** One per viewport, so one toast moves at a time. */
-  #swipe: SwipeGesture | undefined
-  #hovered = false
-  #focused = false
-  #windowBlurred = false
-  public constructor(options: ToastOptions<ID> | ToastQueueOptions<ID>, policies: ToastPolicySource, intervalMs: number, runtime: SemanticController<ToastState<ID>, ToastEvent<ID>, ToastCommand<ID>>) {
-    const { root, items: _items, initialToasts: _initial, ...liveOptions } = options
-    this.#options = liveOptions; this.#policies = policies; this.#runtime = runtime
-    this.#clock = createIntervalClock(intervalMs, elapsedMs => { this.handleEvent({ type: 'tick', elapsedMs }) })
-    this.#mouseenter = (event): void => { if (!this.#acceptRootEvent(event)) return; this.#hovered = true; this.#syncPause() }
-    this.#mouseleave = (event): void => { if (!this.#acceptRootEvent(event)) return; this.#hovered = false; this.#syncPause() }
-    this.#focusin = (event): void => { if (!this.#acceptRootEvent(event)) return; this.#focused = true; this.#syncPause() }
-    this.#focusout = (event): void => { const root = this.#root; if (!this.#acceptRootEvent(event) || !root || contains(root, event.relatedTarget)) return; this.#focused = false; this.#syncPause() }
-    this.#keydown = (event): void => {
-      const options = this.#options, root = this.#root; if (!options || !root || (event.currentTarget != null && event.currentTarget !== root.ownerDocument)) return
-      if (!event.defaultPrevented && matchesHotkey(event, options.hotkey ?? ['F8'])) {
-        event.preventDefault(); root.focus(); return
-      }
-      if (event.key !== 'Escape' || options.closeOnEscape === false) return
-      const toast = this.#toastAt(event.target)
-      const id = toast?.id ?? (event.target === root ? this.getSnapshot().state.items.at(-1)?.id : undefined)
-      if (id === undefined) return
-      event.preventDefault(); this.dismiss(id)
-    }
-    this.#windowBlur = (event): void => { if (this.#acceptWindowEvent(event) && this.#options?.pauseOnWindowBlur !== false) { this.#windowBlurred = true; this.#syncPause() } }
-    this.#windowFocus = (event): void => { if (this.#acceptWindowEvent(event) && this.#options?.pauseOnWindowBlur !== false) { this.#windowBlurred = false; this.#syncPause() } }
-    this.setViewport(root)
-  }
-  public getSnapshot(): RevisionSnapshot<ToastState<ID>> { return this.#runtime.getSnapshot() }
-  public getToastElement(id: ID): HTMLElement | undefined { return this.#toasts.get(id)?.element }
-  public setViewport(root: HTMLElement | undefined, label?: string): void {
-    const options = this.#options; if (!options) return
-    if (label !== undefined) this.#options = { ...options, label }
-    if (root === this.#root) {
-      // A re-announced viewport may have moved, which hides a top-layer region.
-      if (root !== undefined && this.#releaseRegion !== undefined) repaintTopLayerRegion(root)
-      this.#refresh()
-      return
-    }
-    const epoch = {}; this.#viewportEpoch = epoch
-    const retainPause = this.getSnapshot().state.paused && !(this.#hovered || this.#focused || this.#windowBlurred)
-    const previousWindow = this.#root?.ownerDocument?.defaultView, blurred = this.#windowBlurred
-    this.#clearViewport()
-    if (!this.#options || this.#viewportEpoch !== epoch) return
+  readonly #controller: ToastController<ID>
+  readonly #root: HTMLElement
+  readonly #view: ControllerView
+  readonly #clock: IntervalClock
+  readonly #listeners = new ConnectionListeners()
+  readonly #swipe: SwipeGesture
+  readonly #release: readonly (() => void)[]
+  readonly #toasts = new Map<ID, ToastElement>()
+  readonly #closes = new Map<ID, HTMLButtonElement>()
+  readonly #present: Record<ToastPauseReason, boolean>
+  /** What the toasts were last told to wait for. A person who lets them go on is not made to wait for the same twice. */
+  readonly #waits: Record<ToastPauseReason, boolean> = { focus: false, hover: false, visibility: false }
+  /** Each showing has its own number, so one that the page interrupts with a newer state ends there. */
+  #showing = 0
+  #active = true
+
+  public constructor({ controller, root, onUpdate }: ToastConnectionOptions<ID>) {
+    this.#controller = controller
     this.#root = root
-    try {
-      if (root !== undefined) {
-        root.setAttribute('role', 'region'); if (!this.#options || this.#viewportEpoch !== epoch) return
-        root.setAttribute('aria-live', 'polite'); if (!this.#options || this.#viewportEpoch !== epoch) return
-        root.tabIndex = -1
-        if (!this.#options || this.#viewportEpoch !== epoch) return
-        root.addEventListener('mouseenter', this.#mouseenter); root.addEventListener('mouseleave', this.#mouseleave)
-        root.addEventListener('focusin', this.#focusin); root.addEventListener('focusout', this.#focusout)
-        this.#swipe = this.#createSwipe(root); this.#swipe.setEnabled(true)
-        root.ownerDocument?.addEventListener?.('keydown', this.#keydown, true)
-        root.ownerDocument?.defaultView?.addEventListener?.('blur', this.#windowBlur)
-        root.ownerDocument?.defaultView?.addEventListener?.('focus', this.#windowFocus)
-        this.#releaseRegion = attachTopLayerRegion(root)
-        this.#windowBlurred = this.#options.pauseOnWindowBlur !== false && blurred && previousWindow === root.ownerDocument?.defaultView
-      }
-      if (!retainPause) this.#syncPause()
-      if (!this.#options || this.#viewportEpoch !== epoch) return
-      this.#syncSchedule(); this.#refresh()
-    } catch (error) {
-      if (this.#viewportEpoch === epoch) { try { this.#clearViewport() } catch {} }
-      throw error
-    }
+    this.#clock = createIntervalClock(controller.tickIntervalMs, (elapsedMs) => { this.handleEvent({ type: 'tick', elapsedMs }) })
+    this.#view = new ControllerView(controller, () => { this.#show() }, onUpdate)
+    this.#swipe = this.#createSwipe()
+    writeAttributes(root, { role: 'region', 'aria-live': 'polite' })
+    root.tabIndex = -1
+    // A finger that is lifted leaves as well, while the mouse events that a browser makes of it would not tell so.
+    this.#listeners.add(root, 'pointerenter', () => { this.#notice('hover', true) })
+    this.#listeners.add(root, 'pointerleave', () => { this.#notice('hover', false) })
+    this.#listeners.add(root, 'focusin', () => { this.#notice('focus', true) })
+    this.#listeners.add(root, 'focusout', (event) => { if (leavesRoot(root, event)) this.#notice('focus', false) })
+    this.#swipe.setEnabled(true)
+    const document = root.ownerDocument, window = document.defaultView
+    const blur = (): void => { this.#notice('visibility', true) }, focus = (): void => { this.#notice('visibility', false) }
+    document.addEventListener('keydown', this.#keydown, true)
+    window?.addEventListener('blur', blur)
+    window?.addEventListener('focus', focus)
+    this.#release = [
+      () => { document.removeEventListener('keydown', this.#keydown, true) },
+      () => { window?.removeEventListener('blur', blur) },
+      () => { window?.removeEventListener('focus', focus) },
+      // Firefox sends no `focusout` for a focused element that is removed.
+      watchFocusLoss(root, { place: () => undefined, lost: () => { this.#notice('focus', false) } }),
+      // Keeps the viewport above top-layer hosted layers while any are painted.
+      attachTopLayerRegion(root),
+    ]
+    this.#present = { focus: holdsFocus(root), hover: root.matches(':hover'), visibility: !document.hasFocus() }
+    this.#show()
+    this.#wait()
   }
-  public syncConfiguration(configuration: ToastConfiguration): Result<RevisionSnapshot<ToastState<ID>>> {
-    const options = this.#options; if (!options) return { ok: true, value: this.getSnapshot() }
-    const next = { ...options }
-    for (const key of configurationKeys) { const value = configuration[key]; if (value !== undefined) Object.assign(next, { [key]: value }) }
-    if (this.#options !== options) return { ok: true, value: this.getSnapshot() }
-    const nextPolicies = toastPolicies(next)
-    if (policyKeys.some(key => nextPolicies[key] !== this.#policies.value[key])) {
-      const result = this.#runtime.replace(reconcileToastState(this.getSnapshot().state, getToastInputs(this.getSnapshot().state.items), nextPolicies))
-      if (!result.ok) return result
-      this.#policies.value = nextPolicies
-    }
-    this.#options = next
-    if (options.swipeDirection !== next.swipeDirection) {
-      this.#swipe?.cancel()
-      if (this.#options !== next) return { ok: true, value: this.getSnapshot() }
-      for (const [element, binding] of this.#touchActions) {
-        if (element.style.touchAction !== binding.applied) continue
-        element.style.touchAction = optionsTouchAction(next.swipeDirection ?? 'right')
-        if (this.#options !== next || this.#touchActions.get(element) !== binding) return { ok: true, value: this.getSnapshot() }
-        this.#touchActions.set(element, { previous: binding.previous, applied: element.style.touchAction })
-      }
-    }
-    const nativePause = this.#hovered || this.#focused || this.#windowBlurred
-    if (next.pauseOnWindowBlur === false) this.#windowBlurred = false
-    if (nativePause) this.#syncPause()
-    if (this.#options === next) { this.#syncSchedule(); this.#refresh(); if (this.#options === next) next.onUpdate?.() }
-    return { ok: true, value: this.getSnapshot() }
-  }
-  public publishItemsChange(previous: ToastState<ID>, proposed: ToastState<ID>, controlled: boolean): void {
-    const options = this.#options; if (!options) return
-    // The controller has committed; resource state precedes application callbacks.
-    this.#syncSchedule(); this.#refresh()
-    if (this.#options !== options) return
-    if (!controlled || !areToastInputsEqual(previous.items, proposed.items)) options.onItemsChange?.(proposed.items)
-  }
+
+  public getSnapshot(): RevisionSnapshot<ToastState<ID>> { return this.#controller.getSnapshot() }
+
   public handleEvent(event: ToastEvent<ID>): boolean {
-    const options = this.#options; if (!options) return false
-    const result = this.#runtime.handle(event)
-    if (!result.ok) return false
-    if (this.#options !== options || this.getSnapshot().revision !== result.snapshot.revision) return true
-    for (const command of result.commands) {
-      if (command.type === 'announce-toast') { const item = result.snapshot.state.items.find((candidate) => candidate.id === command.id); if (item !== undefined) options.onAnnounce?.(item) }
-      else options.onDismiss?.(command.id, command.reason)
-      if (this.#options !== options || this.getSnapshot().revision !== result.snapshot.revision) return true
-    }
-    options.onUpdate?.(); return true
+    if (!this.#active) return false
+    // The time until now belongs to the toasts and the pause that were there.
+    if (typeof event !== 'object' || event.type !== 'tick') this.#clock.flush()
+    return this.#active && this.#view.run(() => this.#controller.handleEvent(event)).ok
   }
+
   public push(toast: ToastInput<ID>): boolean { return this.handleEvent({ type: 'push', toast }) }
   public updateToast(id: ID, toast: Partial<Omit<ToastInput<ID>, 'id'>>): boolean { return this.handleEvent({ type: 'update', id, toast }) }
   public dismiss(id: ID): boolean { return this.handleEvent({ type: 'dismiss', id }) }
   public dismissAll(): boolean { return this.handleEvent('dismiss-all') }
-  public syncItems(items: readonly ToastInput<ID>[]): Result<RevisionSnapshot<ToastState<ID>>> {
-    const options = this.#options; if (!options) return { ok: true, value: this.getSnapshot() }
-    const result = this.#runtime.replace(reconcileToastState(this.getSnapshot().state, items, this.#policies.value))
-    if (result.ok) { this.#syncSchedule(); this.#refresh(); if (this.#options === options) options.onUpdate?.() }
+
+  public syncControlledValues(values: ToastControlledValues<ID>): Result<RevisionSnapshot<ToastState<ID>>> {
+    return this.#view.run(() => this.#controller.syncControlledValues(values))
+  }
+
+  public configure(
+    configuration: ToastConfiguration, values?: ToastControlledValues<ID>,
+  ): Result<RevisionSnapshot<ToastState<ID>>> {
+    const result = this.#view.run(() => this.#controller.configure(configuration, values))
+    this.#wait()
     return result
   }
-  public setToastAttributes(element: HTMLElement | undefined, id: ID): void {
-    const options = this.#options; if (!options || !this.#root) return
-    const current = this.#toasts.get(id)
-    if (current?.element === element) { this.#refresh(); return }
-    if (current !== undefined) this.#releaseToast(id, current.element)
-    if (element === undefined) { this.#refresh(); return }
-    for (const [candidate, registered] of [...this.#toasts]) {
-      if (candidate !== id && registered.element === element) this.#releaseToast(candidate, registered.element)
+
+  public getToastElement(id: ID): HTMLElement | undefined { return this.#toasts.get(id)?.element }
+
+  public setToastAttributes(element: HTMLElement, id: ID): void {
+    if (!this.#active) return
+    if (this.#toasts.get(id)?.element !== element) {
+      for (const [held, toast] of this.#toasts) if (held === id || toast.element === element) this.releaseToast(toast.element, held)
+      this.#toasts.set(id, {
+        element, open: undefined, swipe: undefined,
+        visibility: this.#controller.configuration.manageVisibility === false ? undefined : createHiddenBinding(element),
+        touchAction: element.style.touchAction === '' ? '' : undefined,
+      })
     }
-    this.#toasts.set(id, { element, item: undefined, projectedOpen: undefined })
-    if (options.manageVisibility !== false) this.#visibility.set(element, createHiddenBinding(element))
-    if (element.style.touchAction === '') {
-      const previous = element.style.touchAction
-      element.style.touchAction = optionsTouchAction(options.swipeDirection ?? 'right')
-      this.#touchActions.set(element, { previous, applied: element.style.touchAction })
-    }
-    this.#refresh()
+    this.#show()
   }
-  public setCloseButtonAttributes(element: HTMLButtonElement | undefined, id: ID): void {
-    if (!this.#options || !this.#root) return
-    const current = this.#closes.get(id)
-    if (current?.element === element) { this.#refresh(); return }
-    if (current !== undefined) this.#releaseClose(id, current.element)
-    if (element === undefined) { this.#refresh(); return }
-    for (const [candidate, registered] of [...this.#closes]) {
-      if (candidate !== id && registered.element === element) this.#releaseClose(candidate, registered.element)
-    }
-    const click = (): void => { if (this.#closes.get(id)?.click === click) this.dismiss(id) }
-    element.addEventListener('click', click)
-    this.#closes.set(id, { element, click, active: false })
-    this.#refresh()
-  }
-  public disconnect(): void {
-    if (!this.#options) return
-    this.#options = undefined; this.#viewportEpoch = undefined; this.#clock.disconnect()
-    this.#clearViewport()
-  }
-  #clearViewport(): void {
-    const root = this.#root; this.#root = undefined; this.#projectionEpoch = undefined
-    this.#clock.sync(false); this.#scheduleItems = undefined; this.#pendingTimed = false
-    this.#hovered = false; this.#focused = false; this.#windowBlurred = false
-    const swipe = this.#swipe; this.#swipe = undefined
-    const releaseRegion = this.#releaseRegion; this.#releaseRegion = undefined
-    const cleanup: (() => void)[] = releaseRegion === undefined ? [] : [releaseRegion]
-    if (root !== undefined) cleanup.push(
-      () => root.removeEventListener('mouseenter', this.#mouseenter), () => root.removeEventListener('mouseleave', this.#mouseleave),
-      () => root.removeEventListener('focusin', this.#focusin), () => root.removeEventListener('focusout', this.#focusout),
-      () => root.ownerDocument?.removeEventListener?.('keydown', this.#keydown, true),
-      () => root.ownerDocument?.defaultView?.removeEventListener?.('blur', this.#windowBlur), () => root.ownerDocument?.defaultView?.removeEventListener?.('focus', this.#windowFocus),
-    )
-    for (const [id, registration] of this.#closes) cleanup.push(() => this.#releaseClose(id, registration.element))
-    for (const [id, registration] of this.#toasts) cleanup.push(() => this.#releaseToast(id, registration.element, swipe))
-    cleanup.push(() => swipe?.setEnabled(false))
-    releaseResources(cleanup)
-  }
-  #releaseToast(id: ID, element: HTMLElement, swipe = this.#swipe): void {
-    if (this.#toasts.get(id)?.element !== element) return
+
+  public releaseToast(element: HTMLElement, id: ID): void {
+    const toast = this.#toasts.get(id)
+    if (toast?.element !== element) return
     this.#toasts.delete(id)
-    const visibility = this.#visibility.get(element)
-    this.#visibility.delete(element)
-    const touchAction = this.#touchActions.get(element)
-    this.#touchActions.delete(element)
-    releaseResources([() => visibility?.disconnect(), () => this.#releaseSwipe(element, swipe),
-      () => { if (touchAction !== undefined && element.style.touchAction === touchAction.applied) element.style.touchAction = touchAction.previous }])
-  }
-  #releaseClose(id: ID, element: HTMLButtonElement): void {
-    const registration = this.#closes.get(id)
-    if (registration === undefined || registration.element !== element) return
-    this.#closes.delete(id)
-    registration.element.removeEventListener('click', registration.click)
-  }
-  #syncSchedule(): void {
-    const options = this.#options
-    if (!options || !this.#root) { this.#clock.sync(false); this.#scheduleItems = undefined; this.#pendingTimed = false; return }
-    const state = this.getSnapshot().state
-    if (this.#scheduleItems !== state.items) {
-      this.#scheduleItems = state.items
-      this.#pendingTimed = state.items.some(item => item.remainingMs !== null && item.remainingMs > 0)
-    }
-    this.#clock.sync(options.autoDismiss !== false && !state.paused && this.#pendingTimed)
-  }
-  #refresh(): void {
-    const options = this.#options, root = this.#root; if (!options || !root) return
-    const epoch = {}; this.#projectionEpoch = epoch
-    const current = (): boolean => this.#projectionEpoch === epoch
-    const state = this.getSnapshot().state
-    root.setAttribute('aria-label', options.label ?? 'Notifications')
-    if (!current()) return
-    root.dataset['paused'] = String(state.paused)
-    if (!current()) return
-    for (const registration of this.#toasts.values()) registration.item = undefined
-    for (const registration of this.#closes.values()) registration.active = false
-    let unresolved = this.#toasts.size + this.#closes.size
-    if (unresolved > 0) for (const item of state.items) {
-      const toast = this.#toasts.get(item.id), close = this.#closes.get(item.id)
-      if (toast !== undefined) { toast.item = item; unresolved-- }
-      if (close !== undefined) { close.active = true; unresolved-- }
-      if (unresolved === 0) break
-    }
-    for (const registration of this.#toasts.values()) {
-      const { element, item } = registration
-      const open = item !== undefined
-      if (!open && registration.projectedOpen !== false) {
-        const scope = element.getRootNode?.() as Document | ShadowRoot | undefined
-        const focused = scope?.activeElement ?? element.ownerDocument?.activeElement ?? null
-        if (contains(element, focused)) {
-          root.focus({ preventScroll: true })
-          if (!current()) return
-        }
-      }
-      registration.projectedOpen = open
-      this.#visibility.get(element)?.setHidden(item === undefined, current)
-      if (!current()) return
-      element.dataset['state'] = item === undefined ? 'closed' : 'open'
-      if (!current()) return
-      if (item === undefined) { if (this.#swipe?.pressed === element) this.#swipe.cancel(); if (!current()) return; continue }
-      // Items carry no live role: the persistent viewport is the one live region that announces additions.
-      element.dataset['kind'] = item.kind
-      if (!current()) return
-    }
-    for (const { element, active } of this.#closes.values()) {
-      element.type = 'button'; if (!current()) return
-      projectAccessibleLabel(element, this.#closeLabels, () => options.closeLabel ?? 'Dismiss notification'); if (!current()) return
-      element.disabled = !active; if (!current()) return
-    }
-  }
-  #createSwipe(root: HTMLElement): SwipeGesture {
-    const itemAt = (surface: HTMLElement): ToastItem<ID> | undefined => {
-      const toast = this.#toastAt(surface)
-      return toast === null ? undefined : this.#toasts.get(toast.id)?.item
-    }
-    return createSwipeGesture({
-      targets: [root],
-      find: (event) => {
-        const surface = this.#toastAt(event.target)?.element
-        if (surface === undefined || itemAt(surface) === undefined) return undefined
-        this.#keepSwipeBaseline(surface)
-        return { surface, handle: undefined, painted: [surface], side: swipeSides[this.#options?.swipeDirection ?? 'right'] }
-      },
-      thresholds: () => ({ distance: this.#options?.swipeThreshold ?? 50, velocity: 0.5 }),
-      dismiss: ({ surface }) => { const item = itemAt(surface); return item !== undefined && this.dismiss(item.id) },
-      open: ({ surface }) => itemAt(surface) !== undefined,
+    attemptAll((attempt) => {
+      attempt(() => { toast.visibility?.disconnect() })
+      attempt(() => { this.#releaseSwipe(toast) })
+      attempt(() => { if (element.style.touchAction === toast.touchAction) element.style.touchAction = '' })
     })
   }
-  #keepSwipeBaseline(element: HTMLElement): void {
-    const phase = element.getAttribute('data-swipe'), kept = this.#swipeBaselines.get(element)
-    // A phase of its own means that a swipe has painted this toast since.
-    if (kept !== undefined && kept.phase !== phase) return
-    this.#swipeBaselines.set(element, { phase, properties: movementProperties.map(name => ({ name, value: element.style.getPropertyValue(name), priority: element.style.getPropertyPriority(name) })) })
+
+  public setCloseButtonAttributes(element: HTMLButtonElement, id: ID): void {
+    if (!this.#active) return
+    if (this.#closes.get(id) !== element) {
+      for (const [held, button] of this.#closes) if (held === id || button === element) this.releaseCloseButton(button, held)
+      this.#closes.set(id, element)
+      this.#listeners.add(element, 'click', () => { this.dismiss(id) })
+    }
+    this.#show()
   }
-  #releaseSwipe(element: HTMLElement, swipe: SwipeGesture | undefined): void {
-    const baseline = this.#swipeBaselines.get(element); if (baseline === undefined) return
-    this.#swipeBaselines.delete(element)
-    if (element.getAttribute('data-swipe') === baseline.phase) { if (swipe?.pressed === element) swipe.cancel(); return }
-    swipe?.reset([element])
+
+  public releaseCloseButton(element: HTMLButtonElement, id: ID): void {
+    if (this.#closes.get(id) !== element) return
+    this.#closes.delete(id)
+    this.#listeners.remove(element)
+  }
+
+  public disconnect(): void {
+    if (!this.#active) return
+    this.#active = false
+    this.#showing += 1
+    this.#clock.sync(false)
+    this.#view.disconnect()
+    attemptAll((attempt) => {
+      for (const release of this.#release) attempt(release)
+      for (const [id, { element }] of this.#toasts) attempt(() => { this.releaseToast(element, id) })
+      attempt(() => { this.#swipe.setEnabled(false) })
+      attempt(() => { this.#listeners.remove() })
+      this.#closes.clear()
+      // Nobody can be told here that the person left, so the next connection looks for itself.
+      for (const reason of REASONS) if (this.#waits[reason]) attempt(() => { this.#controller.handleEvent({ type: 'resume-for', reason }) })
+    })
+  }
+
+  readonly #keydown = (event: KeyboardEvent): void => {
+    if (!takesKey(event)) return
+    const { hotkey = ['F8'], closeOnEscape } = this.#controller.configuration
+    if (matchesHotkey(event, hotkey)) {
+      event.preventDefault()
+      this.#root.focus()
+      return
+    }
+    if (event.key !== 'Escape' || closeOnEscape === false || !isEventInside(event, this.#root)) return
+    const id = this.#toastOf(event)?.id ?? (event.target === this.#root ? this.getSnapshot().state.items.at(-1)?.id : undefined)
+    if (id === undefined) return
+    event.preventDefault()
+    this.dismiss(id)
+  }
+
+  #notice(reason: ToastPauseReason, present: boolean): void {
+    this.#present[reason] = present
+    this.#wait()
+  }
+
+  #wait(): void {
+    for (const reason of REASONS) {
+      if (!this.#active) return
+      const waits = this.#present[reason] && (reason !== 'visibility' || this.#controller.configuration.pauseOnWindowBlur !== false)
+      if (waits === this.#waits[reason]) continue
+      this.#waits[reason] = waits
+      this.handleEvent({ type: waits ? 'pause-for' : 'resume-for', reason })
+    }
+  }
+
+  #show(): void {
+    if (!this.#active) return
+    const showing = this.#showing += 1
+    const current = (): boolean => this.#showing === showing
+    const { state } = this.getSnapshot(), { label, closeLabel, autoDismiss, swipeDirection = 'right' } = this.#controller.configuration
+    this.#clock.sync(autoDismiss !== false && isToastCountdownRunning(state))
+    projectAccessibleLabel(this.#root, LABELS, () => label ?? 'Notifications')
+    writeAttributes(this.#root, { 'data-paused': String(isToastCountdownPaused(state)) })
+    const items = new Map(state.items.map((item) => [item.id, item] as const))
+    for (const [id, toast] of this.#toasts) {
+      if (!current()) return
+      const { element } = toast, item = items.get(id), open = item !== undefined
+      if (!open && toast.open !== false && holdsFocus(element)) {
+        // A person who closed a toast stays among the others.
+        this.#root.focus({ preventScroll: true })
+        if (!current()) return
+      }
+      if (toast.open !== open) {
+        toast.open = open
+        toast.visibility?.setHidden(!open, current)
+        if (!open && this.#swipe.pressed === element) this.#swipe.cancel()
+      }
+      if (current()) writeAttributes(element, { 'data-state': open ? 'open' : 'closed' })
+      // The persistent viewport is the one live region that announces additions, so a toast has no live role.
+      if (current() && open) writeAttributes(element, { 'data-kind': item.kind })
+      this.#steer(toast, swipeDirection)
+    }
+    for (const [id, button] of this.#closes) {
+      if (!current()) return
+      button.type = 'button'
+      projectAccessibleLabel(button, LABELS, () => closeLabel ?? 'Dismiss notification')
+      button.disabled = !items.has(id)
+    }
+  }
+
+  /** Leaves the browser only the scrolling across the way of a swipe. */
+  #steer(toast: ToastElement, direction: ToastSwipeDirection): void {
+    const { style } = toast.element
+    // The application took it over.
+    if (toast.touchAction === undefined || style.touchAction !== toast.touchAction) return
+    const next = direction === 'left' || direction === 'right' ? 'pan-y' : 'pan-x'
+    if (next !== toast.touchAction) toast.touchAction = style.touchAction = next
+  }
+
+  #toastOf(event: Event): { readonly id: ID; readonly toast: ToastElement } | undefined {
+    for (const [id, toast] of this.#toasts) if (toast.open && isEventInside(event, toast.element)) return { id, toast }
+    return undefined
+  }
+
+  #createSwipe(): SwipeGesture {
+    const heldBy = (surface: HTMLElement): ID | undefined => {
+      for (const [id, { element, open }] of this.#toasts) if (element === surface && open) return id
+      return undefined
+    }
+    return createSwipeGesture({
+      targets: [this.#root],
+      find: (event) => {
+        const toast = this.#toastOf(event)?.toast
+        if (toast === undefined) return undefined
+        const { element } = toast
+        keepSwipeBaseline(toast)
+        return { surface: element, handle: undefined, painted: [element], side: SWIPE_SIDES[this.#controller.configuration.swipeDirection ?? 'right'] }
+      },
+      thresholds: () => ({ distance: this.#controller.configuration.swipeThreshold ?? 50, velocity: 0.5 }),
+      dismiss: ({ surface }) => { const id = heldBy(surface); return id !== undefined && this.dismiss(id) },
+      open: ({ surface }) => heldBy(surface) !== undefined,
+    })
+  }
+
+  #releaseSwipe({ element, swipe: baseline }: ToastElement): void {
+    if (baseline === undefined) return
+    if (element.getAttribute('data-swipe') === baseline.phase) {
+      if (this.#swipe.pressed === element) this.#swipe.cancel()
+      return
+    }
+    this.#swipe.reset([element])
     if (baseline.phase !== null) element.setAttribute('data-swipe', baseline.phase)
     for (const { name, value, priority } of baseline.properties) if (value !== '') element.style.setProperty(name, value, priority)
   }
-  #toastAt(target: EventTarget | null): { readonly id: ID; readonly element: HTMLElement } | null { for (const [id, { element }] of this.#toasts) { try { if (element === target || (target !== null && element.contains(target as Node))) return { id, element } } catch { continue } } return null }
-  #acceptRootEvent(event: Event): boolean { return this.#options !== undefined && this.#root !== undefined && (event.currentTarget == null || event.currentTarget === this.#root) }
-  #acceptWindowEvent(event: Event): boolean { return this.#options !== undefined && this.#root !== undefined && (event.currentTarget == null || event.currentTarget === this.#root.ownerDocument?.defaultView) }
-  #syncPause(): void { if (!this.#options) return; const paused = this.#hovered || this.#focused || this.#windowBlurred; if (this.getSnapshot().state.paused === paused) return; this.handleEvent(paused ? 'pause' : 'resume') }
 }
 
-function matchesHotkey(event: KeyboardEvent, hotkey: readonly string[] | false): boolean { if (typeof event.key !== 'string' || hotkey === false || hotkey.length === 0) return false; const modifiers = new Set(hotkey.map((key) => key.toLowerCase())); const key = hotkey.find((candidate) => !['alt', 'control', 'ctrl', 'meta', 'shift'].includes(candidate.toLowerCase())); if (key === undefined || event.key.toLowerCase() !== key.toLowerCase()) return false; return event.altKey === modifiers.has('alt') && event.ctrlKey === (modifiers.has('control') || modifiers.has('ctrl')) && event.metaKey === modifiers.has('meta') && event.shiftKey === modifiers.has('shift') }
-function optionsTouchAction(direction: 'up' | 'right' | 'down' | 'left'): string { return direction === 'left' || direction === 'right' ? 'pan-y' : 'pan-x' }
-function contains(root: HTMLElement, target: EventTarget | null): boolean { if (target === null) return false; try { return root === target || root.contains(target as Node) } catch { return false } }
-function releaseResources(resources: readonly (() => void)[]): void {
-  let failed = false, first: unknown
-  for (const release of resources) { try { release() } catch (error) { if (!failed) first = error; failed = true } }
-  if (failed) throw first
+function keepSwipeBaseline(toast: ToastElement): void {
+  const { element, swipe } = toast, phase = element.getAttribute('data-swipe')
+  // A phase of its own means that a swipe has painted this toast since.
+  if (swipe !== undefined && swipe.phase !== phase) return
+  toast.swipe = {
+    phase,
+    properties: movementProperties.map((name) => ({
+      name, value: element.style.getPropertyValue(name), priority: element.style.getPropertyPriority(name),
+    })),
+  }
+}
+
+function matchesHotkey(event: KeyboardEvent, hotkey: readonly string[] | false): boolean {
+  if (typeof event.key !== 'string' || hotkey === false) return false
+  const names = hotkey.map((name) => name.toLowerCase()), key = names.find((name) => !MODIFIERS.includes(name))
+  return event.key.toLowerCase() === key
+    && event.altKey === names.includes('alt') && event.metaKey === names.includes('meta') && event.shiftKey === names.includes('shift')
+    && event.ctrlKey === (names.includes('control') || names.includes('ctrl'))
 }

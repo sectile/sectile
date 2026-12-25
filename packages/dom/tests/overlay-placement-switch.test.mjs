@@ -28,7 +28,7 @@ function setup() {
 }
 
 function pointer(window, target, type, y, timeStamp) {
-  const event = new window.PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0, pointerType: 'touch', clientX: 0, clientY: y })
+  const event = new window.PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, pointerType: 'touch', clientX: 0, clientY: y })
   Object.defineProperty(event, 'timeStamp', { value: timeStamp })
   target.dispatchEvent(event)
   return event

@@ -1,4 +1,4 @@
-import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
+import { attemptAll, ControllerView, createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import { unwrap } from '@sectile/core/result'
 import type { Result, StableID } from '@sectile/core'
 import {
@@ -9,7 +9,6 @@ import {
   type ListboxControllerOptions as CoreListboxControllerOptions,
   type ListboxControlledValues,
   type ListboxEvent,
-  type ListboxSearchOptions,
   type ListboxSelectionMode,
   type ListboxState,
 } from '@sectile/core/listbox'
@@ -25,6 +24,7 @@ import { ConnectionListeners } from './internal/connection-listeners.js'
 import { holdsFocus, leavesRoot, watchFocusTurn } from './internal/focus-loss.js'
 
 export { DEFAULT_LISTBOX_SELECTION_MODE, type ListboxControlledValues } from '@sectile/core/listbox'
+export type { TypeaheadOptions } from '@sectile/core/typeahead'
 export type { KeyboardInput } from './interaction/keyboard.js'
 
 export type ListboxEffect<ID extends StableID = StableID> =
@@ -38,23 +38,20 @@ export interface ListboxControllerOptions<ID extends StableID = StableID> extend
 
 export type ListboxControllerValueChangeHandler<ID extends StableID = StableID> = NonNullable<ListboxControllerOptions<ID>['onValueChange']>
 export type ListboxControllerHighlightedValueChangeHandler<ID extends StableID = StableID> = NonNullable<ListboxControllerOptions<ID>['onHighlightedValueChange']>
+export type ListboxControllerActivateHandler<ID extends StableID = StableID> = NonNullable<ListboxControllerOptions<ID>['onActivate']>
 export type ListboxValueChangeDetails<ID extends StableID = StableID> = Parameters<ListboxControllerValueChangeHandler<ID>>[0]
 export type ListboxHighlightChangeDetails<ID extends StableID = StableID> = Parameters<ListboxControllerHighlightedValueChangeHandler<ID>>[0]
 
 export type ListboxItemsControllerOptions<ID extends StableID = StableID> =
   Omit<ListboxControllerOptions<ID>, 'domain'> & { readonly items: readonly ID[] }
 
-export type ListboxTypeaheadOptions<ID extends StableID = StableID> = ListboxSearchOptions<ID>
-export type ListboxTypeaheadTextValueResolver<ID extends StableID = StableID> = NonNullable<ListboxTypeaheadOptions<ID>['textValue']>
-export type ListboxTypeaheadNormalizer<ID extends StableID = StableID> = NonNullable<ListboxTypeaheadOptions<ID>['normalize']>
-export type ListboxTypeaheadClock<ID extends StableID = StableID> = NonNullable<ListboxTypeaheadOptions<ID>['now']>
-
 /** The listbox without elements, for a host that renders the items itself. */
 export type ListboxController<ID extends StableID = StableID> =
   CoreListboxController<ID, KeyboardInput, ListboxEffect<ID>>
 
 export interface ListboxTransitionDetails<ID extends StableID = StableID> {
-  readonly event: ListboxEvent<ID> | { readonly type: 'typeahead'; readonly query: string }
+  /** What happened. A name that a person types shows as the focus that goes to the item found. */
+  readonly event: ListboxEvent<ID>
   readonly result: RevisionResult<ListboxState<ID>, ListboxEffect<ID>>
 }
 
@@ -67,14 +64,11 @@ export interface ListboxConnectionOptions<ID extends StableID = StableID> {
   readonly activationMode?: 'activate' | 'toggle'
   readonly disabled?: boolean
   readonly readOnly?: boolean
-  readonly typeahead?: ListboxTypeaheadOptions<ID>
   readonly label?: string
-  readonly onActivate?: (id: ID) => void
   readonly onTransition?: (details: ListboxTransitionDetails<ID>) => void
   readonly onUpdate?: () => void
 }
 
-export type ListboxConnectionActivateHandler<ID extends StableID = StableID> = NonNullable<ListboxConnectionOptions<ID>['onActivate']>
 export type ListboxConnectionTransitionHandler<ID extends StableID = StableID> = NonNullable<ListboxConnectionOptions<ID>['onTransition']>
 export type ListboxConnectionUpdateHandler<ID extends StableID = StableID> = NonNullable<ListboxConnectionOptions<ID>['onUpdate']>
 
@@ -125,7 +119,12 @@ export type ListboxOptions<ID extends StableID = StableID> =
 export function createListboxController<ID extends StableID>(
   options: ListboxControllerOptions<ID>,
 ): Result<ListboxController<ID>> {
-  return createController(options)
+  return createCoreListboxController<ID, KeyboardInput, ListboxEffect<ID>>(options, {
+    toEvent: (input) => toListboxEvent<ID>(input, options.orientation, options.direction),
+    toEffect: toListboxEffect,
+    toText: printableKey,
+    unsupported: unsupportedKey,
+  })
 }
 
 export function createListboxControllerFromItems<ID extends StableID>(
@@ -194,15 +193,13 @@ function tryCreateListboxConnection<ID extends StableID>(
 ): Result<ListboxConnection<ID>> {
   const domain = tryCreateSequence(options.items)
   if (!domain.ok) return domain
-  const controller = createController({ ...options, domain: domain.value }, (effect) => {
-    if (effect.type === 'dispatch-activation') options.onActivate?.(effect.id)
-  })
+  const controller = createListboxController({ ...options, domain: domain.value })
   if (!controller.ok) return controller
   return { ok: true, value: new DOMListboxConnection({
     ...options,
     selectionMode: options.selectionMode ?? options.policies?.selectionMode ?? DEFAULT_LISTBOX_SELECTION_MODE,
     controller: controller.value,
-  }, true) }
+  }) }
 }
 
 export function connectListbox<ID extends StableID>(
@@ -239,42 +236,26 @@ export function toListboxEffect<ID extends StableID>(
     : { type: 'dispatch-activation', id: command.id })
 }
 
-function createController<ID extends StableID>(
-  options: ListboxControllerOptions<ID>,
-  publishEffect?: (effect: ListboxEffect<ID>) => void,
-): Result<ListboxController<ID>> {
-  return createCoreListboxController<ID, KeyboardInput, ListboxEffect<ID>>(options, {
-    toEvent: (input) => toListboxEvent<ID>(input, options.orientation, options.direction),
-    toEffect: toListboxEffect,
-    toText: printableKey,
-    unsupported: unsupportedKey,
-    publishEffect,
-  })
-}
-
 class DOMListboxConnection<ID extends StableID> implements ListboxConnection<ID> {
   readonly #options: ListboxConnectionOptions<ID>
   readonly #controller: ListboxController<ID>
   readonly #root: HTMLElement
-  /** Whether the controller was made for this connection. It then reports what is activated itself. */
-  readonly #owned: boolean
   readonly #baseID: string
   readonly #itemIDs = new Map<ID, string>()
   readonly #owners = new WeakMap<HTMLElement, ID>()
   readonly #listeners = new ConnectionListeners()
-  #publishedRevision: number
+  readonly #view: ControllerView
   #label: string | undefined
   #originalLabel: string | null = null
   #active = true
 
-  public constructor(options: ListboxConnectionOptions<ID>, owned = false) {
+  public constructor(options: ListboxConnectionOptions<ID>) {
     this.#options = options
     this.#controller = options.controller
     this.#root = options.root
-    this.#owned = owned
-    this.#publishedRevision = this.#controller.getSnapshot().revision
     this.#baseID = options.root.id || `sectile-listbox-${nextListboxID++}`
     if (!options.root.id) options.root.id = this.#baseID
+    this.#view = new ControllerView(this.#controller, () => { this.#projectCurrent() }, options.onUpdate)
     this.#listeners.add(this.#root, 'keydown', (event) => {
       let used = true
       // An accepted key is used also when a callback of the application fails.
@@ -300,9 +281,7 @@ class DOMListboxConnection<ID extends StableID> implements ListboxConnection<ID>
   public syncControlledValues(
     values: ListboxControlledValues<ID>,
   ): Result<RevisionSnapshot<ListboxState<ID>>> {
-    const result = this.#controller.syncControlledValues({ focused: holdsFocus(this.#root), ...values })
-    if (result.ok) this.#publish()
-    return result
+    return this.#view.run(() => this.#controller.syncControlledValues({ focused: holdsFocus(this.#root), ...values }))
   }
 
   public setListboxAttributes(label?: string): void {
@@ -337,13 +316,12 @@ class DOMListboxConnection<ID extends StableID> implements ListboxConnection<ID>
 
   public handleKeyboardEvent(event: KeyboardEvent): boolean {
     if (!ownsKey(event, this.#root, findDelegatedElement(event.target, this.#root, this.#owners))) return false
+    const found = this.#controller.search(event)
+    if (found !== null) {
+      return usesKey(found.ok ? this.#dispatch(found.value, () => this.#controller.handleEvent(found.value)) : found, event)
+    }
     const semantic = toListboxEvent<ID>(event, this.#options.orientation, this.#options.direction)
-    const query = semantic === null && this.#options.typeahead !== undefined ? printableKey(event) : null
-    if (semantic === null && query === null) return false
-    return usesKey(this.#dispatch(
-      semantic ?? { type: 'typeahead', query: query as string },
-      () => this.#controller.handleKeyboardInput(event),
-    ))
+    return semantic !== null && usesKey(this.#dispatch(semantic, () => this.#controller.handleKeyboardInput(event)))
   }
 
   public handleEvent(event: ListboxEvent<ID>): boolean {
@@ -360,6 +338,7 @@ class DOMListboxConnection<ID extends StableID> implements ListboxConnection<ID>
 
   public disconnect(): void {
     this.#active = false
+    this.#view.disconnect()
     this.#listeners.remove()
     this.#itemIDs.clear()
     this.#setLabel(undefined)
@@ -378,44 +357,28 @@ class DOMListboxConnection<ID extends StableID> implements ListboxConnection<ID>
     else this.#root.setAttribute('aria-label', next)
   }
 
-  /** Every step runs also when a callback of the application failed. The first failure is thrown at the end. */
+  /** Every step runs also when a callback of the application failed. What failed is thrown at the end. */
   #dispatch(
     event: ListboxTransitionDetails<ID>['event'],
     run: () => RevisionResult<ListboxState<ID>, ListboxEffect<ID>>,
     mayFocus = watchFocusTurn(this.#root),
   ): RevisionResult<ListboxState<ID>, ListboxEffect<ID>> {
+    const { onTransition } = this.#options
     const { revision } = this.#controller.getSnapshot()
-    const failures: unknown[] = []
-    const attempt = (step: () => void): void => {
-      try { step() } catch (error) { failures.push(error) }
-    }
-    let result: RevisionResult<ListboxState<ID>, ListboxEffect<ID>> | undefined
-    attempt(() => { result = run() })
-    const { onActivate, onTransition } = this.#options
-    if (result?.ok === true && !this.#owned) {
-      for (const effect of result.commands) {
-        if (effect.type === 'dispatch-activation') attempt(() => { onActivate?.(effect.id) })
+    let outcome!: RevisionResult<ListboxState<ID>, ListboxEffect<ID>>
+    attemptAll((attempt) => {
+      let result: RevisionResult<ListboxState<ID>, ListboxEffect<ID>> | undefined
+      attempt(() => { result = outcome = run() })
+      const settled = result
+      // A key that means nothing here, such as an Escape with nothing to clear, is no transition.
+      if (settled !== undefined && (settled.ok || settled.error.code !== 'unsupported-dom-key')) {
+        attempt(() => { onTransition?.(Object.freeze({ event, result: settled })) })
       }
-    }
-    const accepted = result === undefined ? this.#controller.getSnapshot().revision !== revision : result.ok
-    if (accepted && event !== 'leave') this.#scheduleFocus(mayFocus)
-    const settled = result
-    // A key that means nothing here, such as an Escape with nothing to clear, is no transition.
-    if (settled !== undefined && (settled.ok || settled.error.code !== 'unsupported-dom-key')) {
-      attempt(() => { onTransition?.(Object.freeze({ event, result: settled })) })
-    }
-    if (accepted) attempt(() => { this.#publish() })
-    if (failures.length > 0) throw failures[0]
-    return settled as RevisionResult<ListboxState<ID>, ListboxEffect<ID>>
-  }
-
-  #publish(): void {
-    this.#projectCurrent()
-    const { revision } = this.#controller.getSnapshot()
-    // The owner may have answered inside the event and published this state already.
-    if (revision === this.#publishedRevision) return
-    this.#publishedRevision = revision
-    this.#options.onUpdate?.()
+      attempt(() => { this.#view.tell() })
+      const accepted = settled === undefined ? this.#controller.getSnapshot().revision !== revision : settled.ok
+      if (accepted && event !== 'leave') this.#scheduleFocus(mayFocus)
+    })
+    return outcome
   }
 
   #projectCurrent(): void {

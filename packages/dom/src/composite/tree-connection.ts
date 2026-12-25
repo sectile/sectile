@@ -11,7 +11,7 @@ import type {
   TreeViewState,
 } from '@sectile/core/tree-view'
 import { setDisclosureAccessibility } from '../interaction/interaction.attributes.js'
-import { unsupportedKey, type KeyboardInput, type ReadingDirection } from '../interaction/keyboard.js'
+import { printableKey, unsupportedKey, type KeyboardInput, type ReadingDirection } from '../interaction/keyboard.js'
 import { DOMCompositeHost, type HostAttributes } from './composite-host.js'
 import {
   directionOf,
@@ -117,6 +117,7 @@ export function createPageTree<ID extends StableID, Configuration, Controller ex
   const created = create({
     toEvent: (input) => toTreeViewEvent<ID>(input, direction.current),
     toEffect: toTreeViewEffect,
+    toText: printableKey,
     unsupported: unsupportedKey,
   })
   return created.ok

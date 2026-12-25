@@ -12,6 +12,28 @@ test('DOM disclosure owns click projection and panel visibility', () => {
   assert.equal(trigger.attributes.get('aria-expanded'), 'true'); assert.equal(panel.hidden, false)
 })
 
+test('DOM disclosure shows a change before the application hears of it, and tells an update once', () => {
+  const trigger = new FakeElement(), panel = new FakeElement(), trace = [], failure = new Error('told')
+  const shown = () => [trigger.attributes.get('aria-expanded'), panel.hidden]
+  const disclosure = createDisclosure({
+    trigger, panel, open: false,
+    onOpenChange: (open) => {
+      trace.push(['change', open, ...shown()])
+      assert.equal(disclosure.update(open).ok, true)
+      trace.push(['answered', ...shown()])
+      if (!open) throw failure
+    },
+    onUpdate: () => { trace.push(['update', ...shown()]) },
+  })
+  trigger.emit('click')
+  assert.deepEqual(trace.splice(0), [
+    ['change', true, 'false', true], ['update', 'true', false], ['answered', 'true', false],
+  ])
+  assert.throws(() => { trigger.emit('click') }, (error) => error === failure)
+  assert.deepEqual(trace.splice(0).at(-1), ['answered', 'false', true])
+  disclosure.destroy()
+})
+
 test('DOM disclosure exposes declarative trigger and content projections', () => {
   const controller = unwrap(createDisclosureController({ defaultOpen: true, readOnly: true }))
   const state = controller.getSnapshot().state

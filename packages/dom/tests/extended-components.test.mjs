@@ -72,7 +72,7 @@ test('DOM select handles keyboard and typeahead events on a portalled popup', ()
   const root = new FakeElement()
   const trigger = new FakeElement()
   const popup = new FakeElement()
-  const select = createSelect({ root, trigger, popup, items: ['alpha', 'beta', 'gamma'], textValue: (id) => ({ alpha: 'Apple', beta: 'Banana', gamma: 'Grape' })[id], position: false })
+  const select = createSelect({ root, trigger, popup, items: ['alpha', 'beta', 'gamma'], typeahead: { textValue: (id) => ({ alpha: 'Apple', beta: 'Banana', gamma: 'Grape' })[id] }, position: false })
   let prevented = false
   popup.emit('keydown', { key: 'b', target: popup, altKey: false, ctrlKey: false, metaKey: false, preventDefault() { prevented = true } })
   assert.equal(prevented, true)
@@ -85,7 +85,7 @@ test('DOM select handles keyboard and typeahead events on a portalled popup', ()
 
 test('DOM select keeps the option a longer name still matches and goes round the matches of one letter', () => {
   const popup = new FakeElement()
-  const select = createSelect({ root: new FakeElement(), trigger: new FakeElement(), popup, items: ['San Diego', 'San Francisco', 'École', 'Été'], textValue: (id) => id, position: false })
+  const select = createSelect({ root: new FakeElement(), trigger: new FakeElement(), popup, items: ['San Diego', 'San Francisco', 'École', 'Été'], typeahead: { textValue: (id) => id }, position: false })
   const type = (...keys) => keys.map((key) => {
     popup.emit('keydown', { key, target: popup, altKey: false, ctrlKey: false, metaKey: false, preventDefault() {} })
     return select.getSnapshot().state.choice.cursor.current
@@ -254,6 +254,27 @@ test('DOM pagination lets an owner hold the page or the page size alone', () => 
 
   const list = { total: 100, itemsPerPage: 25 }
   assert.deepEqual([reconcilePaginationPage(list, 10), reconcilePaginationPage(list, 7, 10), reconcilePaginationPage(list, 2)], [4, 3, 2])
+})
+
+test('DOM pagination tells once of the page that is shown last, also when the page is moved on or a callback fails', () => {
+  const told = [], failure = new Error('page callback failed')
+  const pagination = createPagination({
+    root: new FakeElement(), total: 50, page: 1,
+    onPageChange: (page) => {
+      told.push(page)
+      if (page < 4) pagination.syncControlledValues({ page })
+      if (page < 3) pagination.handleEvent('next-page')
+      if (page === 4) throw failure
+    },
+    onUpdate: () => { told.push(`shows ${pagination.getSnapshot().state.page}`) },
+  })
+  pagination.handleEvent('next-page')
+  assert.deepEqual(told.splice(0), [2, 'shows 2', 3, 'shows 3'])
+  assert.throws(() => pagination.handleEvent('next-page'), failure)
+  assert.deepEqual(told.splice(0), [4, 'shows 3'])
+  assert.equal(pagination.syncControlledValues({ page: 9 }).ok, true)
+  assert.deepEqual(told, [5, 'shows 5'], 'an owner that gives a page past the end hears of the last one first')
+  pagination.destroy()
 })
 
 test('DOM pagination removes globally disabled items from pointer and tab interaction', () => {

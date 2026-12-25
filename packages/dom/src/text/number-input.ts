@@ -1,4 +1,5 @@
 import type { Result } from '@sectile/core'
+import { attemptAll, ControllerView } from '@sectile/core/adapter-runtime'
 import type { InteractionState } from '@sectile/core/interaction'
 import type { NumberFieldEvent, NumberFieldFormat } from '@sectile/core/number-field'
 import type { RevisionResult, RevisionSnapshot } from '@sectile/core/revision'
@@ -25,6 +26,7 @@ interface NumberInputController<Configuration, State, Event, Values>
   getInputText(): string
   getInteraction(): InteractionState
   getSnapshot(): RevisionSnapshot<State>
+  follow(listener: () => void): () => void
   getSubmittedText(): string
   getValueText(): string
   handleEvent(event: Event | NumberFieldEvent): RevisionResult<State, unknown>
@@ -109,7 +111,7 @@ export abstract class DOMNumberInput<
   protected readonly controller: Controller
   protected readonly input: HTMLInputElement
   protected readonly listeners: ConnectionListeners = new ConnectionListeners()
-  readonly #onUpdate: (() => void) | undefined
+  readonly #view: ControllerView
   readonly #binding: DOMTextElementBinding
   readonly #formatted: FormattedText
   readonly #validity: DraftValidity
@@ -122,7 +124,7 @@ export abstract class DOMNumberInput<
   protected constructor({ controller, input, message, onUpdate }: NumberInputOptions<Controller>) {
     this.controller = controller
     this.input = input
-    this.#onUpdate = onUpdate
+    this.#view = new ControllerView(controller, () => { this.refresh() }, onUpdate)
     this.#validity = new DraftValidity(input, { message }, () => this.describe())
     this.#submitted = new SubmittedText(input, () => this.getSubmittedText())
     this.#formatted = new FormattedText({
@@ -217,6 +219,7 @@ export abstract class DOMNumberInput<
   public disconnect(): void {
     if (!this.#active) return
     this.#active = false
+    this.#view.disconnect()
     this.#submission()
     this.#submitted.disconnect()
     this.#formatted.disconnect()
@@ -225,17 +228,17 @@ export abstract class DOMNumberInput<
     this.listeners.remove()
   }
 
-  /** Shows what a step came to, also when a callback of the application failed in it. A refused commit is news as well. */
+  /** Runs a step that may change the state. A refused commit is news as well, because it is reported at the input. */
   #publish<Outcome extends { readonly ok: boolean }>(step: () => Outcome, reported = false): Outcome {
-    let refused = false
-    try {
-      const outcome = step()
-      refused = !outcome.ok
-      return outcome
-    } finally {
-      if (this.#active && !refused) this.refresh()
-      if (this.#active && (!refused || reported)) this.#onUpdate?.()
-    }
+    let outcome: Outcome | undefined
+    attemptAll((attempt) => {
+      attempt(() => { outcome = step() })
+      const refused = outcome?.ok === false
+      // The browser wrote a typed text itself. Where the owner did not take it, the input shows the held one again.
+      if (!refused) attempt(() => { this.refresh() })
+      attempt(() => { this.#view.tell(refused && reported) })
+    })
+    return outcome as Outcome
   }
 
   #caret(): CaretPresence {

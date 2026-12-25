@@ -105,7 +105,8 @@ export function createSwipeGesture(options: SwipeGestureOptions): SwipeGesture {
   const revoked = (current: Press): boolean => current.ownsCapture && !current.capture.hasPointerCapture(current.pointerID)
 
   const begin = (event: PointerEvent): void => {
-    if (press && revoked(press)) cancel()
+    // A pointer that presses again was released where this surface could not see it.
+    if (press && (event.pointerId === press.pointerID || revoked(press))) cancel()
     if (press || !enabled || event.defaultPrevented || event.button !== 0 || event.isPrimary === false || isIgnored(event.target)) return
     const target = options.find(event)
     if (!target) return
@@ -128,6 +129,12 @@ export function createSwipeGesture(options: SwipeGestureOptions): SwipeGesture {
   }
 
   const move = (event: PointerEvent): void => {
+    // A press is captured only once it moves the surface, so a release beside the surface shows by the next movement.
+    if (event.pointerId === press?.pointerID && (event.buttons & 1) === 0) cancel()
+    else track(event)
+  }
+
+  const track = (event: PointerEvent): void => {
     const current = press
     if (current === undefined || event.pointerId !== current.pointerID) return
     if (revoked(current)) { cancel(); return }
@@ -157,7 +164,7 @@ export function createSwipeGesture(options: SwipeGestureOptions): SwipeGesture {
 
   const finish = (event: PointerEvent): void => {
     if (event.pointerId !== press?.pointerID) return
-    if (press.active) move(event)
+    if (press.active) track(event)
     const current = press
     if (current === undefined || event.pointerId !== current.pointerID) return
     const velocity = current.movement / Math.max(1, event.timeStamp - current.startTime)

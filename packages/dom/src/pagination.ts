@@ -1,4 +1,10 @@
-import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
+import {
+  ControllerView,
+  createFacadeConnection,
+  createSemanticController,
+  type FacadeConnection,
+  type SemanticController,
+} from '@sectile/core/adapter-runtime'
 import { unwrap } from '@sectile/core/result'
 import type { Result } from '@sectile/core'
 import {
@@ -28,7 +34,6 @@ export type { PaginationControl, PaginationItem, PaginationItemRange } from '@se
 import { findDelegatedID } from './identity/delegated-event.js'
 import { setInteractionAttributes } from './interaction/interaction.attributes.js'
 import { ConnectionListeners } from './internal/connection-listeners.js'
-import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime'
 
 export interface PaginationOptions extends Omit<PaginationModelOptions, 'itemsPerPage'> {
   readonly root: HTMLElement
@@ -219,6 +224,7 @@ class DOMPagination implements PaginationConnection {
   readonly #model: PaginationModel
   readonly #runtime: SemanticController<PaginationState, PaginationEvent, PaginationCommand>
   readonly #controlled: PaginationHeldValues
+  readonly #view: ControllerView
   readonly #listeners = new ConnectionListeners()
   readonly #click: (event: MouseEvent) => void
 
@@ -232,6 +238,7 @@ class DOMPagination implements PaginationConnection {
     this.#model = model
     this.#runtime = runtime
     this.#controlled = controlled
+    this.#view = new ControllerView(runtime, undefined, options.onUpdate)
     this.#click = (event): void => {
       const unavailable = findDelegatedID(event.target, options.root, 'paginationUnavailable')
       if (unavailable === 'true' || options.readOnly === true) {
@@ -280,12 +287,12 @@ class DOMPagination implements PaginationConnection {
       } }
     }
     const { state } = this.getSnapshot()
-    const result = this.#runtime.replace(takePaginationValues(this.#model, state, values))
-    if (!result.ok) return result
+    const next = takePaginationValues(this.#model, state, values)
     // An owner that gave a page past the end is told the one that is shown.
-    if (result.value.state.page !== (values.page ?? state.page)) this.#options.onPageChange?.(result.value.state.page)
-    this.#options.onUpdate?.()
-    return result
+    const shown = next.ok && next.value.page !== (values.page ?? state.page) ? next.value.page : undefined
+    return this.#view.run(() => this.#runtime.replace(next, shown === undefined ? undefined : {
+      notices: [() => { this.#options.onPageChange?.(shown) }],
+    }))
   }
 
   public setItemAttributes(element: HTMLElement, item: PaginationItem): void {
@@ -319,13 +326,12 @@ class DOMPagination implements PaginationConnection {
   }
 
   public handleEvent(event: PaginationEvent): boolean {
-    const result = this.#runtime.handle(event)
-    if (result.ok) this.#options.onUpdate?.()
-    return result.ok
+    return this.#view.run(() => this.#runtime.handle(event).ok)
   }
 
   public disconnect(): void {
     this.#listeners.remove()
+    this.#view.disconnect()
   }
 }
 

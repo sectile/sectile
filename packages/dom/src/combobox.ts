@@ -1,4 +1,4 @@
-import { createFacadeConnection, createSemanticController, type FacadeConnection, type SemanticController } from '@sectile/core/adapter-runtime'
+import { attemptAll, createFacadeConnection, createSemanticController, type FacadeConnection, type SemanticController } from '@sectile/core/adapter-runtime'
 import { controlledFieldError as fieldError } from '@sectile/core/adapter-runtime'
 import { failResult, okResult, unwrap } from '@sectile/core/result'
 import type { Result, SectileError, StableID, CoreErrorCode } from '@sectile/core'
@@ -553,11 +553,11 @@ class DOMComboboxConnection<ID extends StableID> implements ComboboxConnection<I
     this.#isItemRendered = undefined
     this.#isInputComposing = undefined
     if (this.#link.surface === this.#surface) { this.#link.surface = undefined; this.#link.popup.trigger = undefined }
-    let failed = false, failure: unknown
-    for (const step of [() => { this.#releasePopup() }, () => { this.#suspendResources() }, () => { this.#binding?.disconnect() }]) {
-      try { step() } catch (error) { if (!failed) { failed = true; failure = error } }
-    }
-    if (failed) throw failure
+    attemptAll((attempt) => {
+      attempt(() => { this.#releasePopup() })
+      attempt(() => { this.#suspendResources() })
+      attempt(() => { this.#binding?.disconnect() })
+    })
   }
 
   #bindNative(): void {
@@ -582,10 +582,10 @@ class DOMComboboxConnection<ID extends StableID> implements ComboboxConnection<I
     this.#active = false
     this.#binding?.suspend()
     this.#listeners.remove()
-    let failed = false, failure: unknown
-    try { if (!this.#disconnected) this.#visibility?.setHidden(true) } catch (error) { if (!failed) { failed = true; failure = error } }
-    try { this.#onUpdate?.() } catch (error) { if (!failed) { failed = true; failure = error } }
-    if (failed) throw failure
+    attemptAll((attempt) => {
+      attempt(() => { if (!this.#disconnected) this.#visibility?.setHidden(true) })
+      attempt(() => { this.#onUpdate?.() })
+    })
   }
 
   #dispatchTextInput(

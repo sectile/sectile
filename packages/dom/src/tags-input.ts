@@ -1,5 +1,5 @@
 import type { Result } from '@sectile/core'
-import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
+import { ControllerView, createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import { unwrap } from '@sectile/core/result'
 import type { RevisionSnapshot } from '@sectile/core/revision'
 import {
@@ -147,7 +147,7 @@ class DOMTagsInput implements TagsInputConnection {
   readonly #controller: TagsInputController
   readonly #root: HTMLElement
   readonly #input: HTMLInputElement
-  readonly #onUpdate: (() => void) | undefined
+  readonly #view: ControllerView
   readonly #listeners = new ConnectionListeners()
   readonly #tags = new Map<HTMLElement, number>()
   readonly #stopWatching: () => void
@@ -164,7 +164,7 @@ class DOMTagsInput implements TagsInputConnection {
     this.#controller = controller
     this.#root = root
     this.#input = input
-    this.#onUpdate = onUpdate
+    this.#view = new ControllerView(controller, () => { this.#project() }, onUpdate)
     this.#heard = input.value
     const listeners = this.#listeners
     listeners.add(input, 'focus', () => { if (this.getSnapshot().state.current !== null) this.handleEvent('focus-input') })
@@ -191,13 +191,13 @@ class DOMTagsInput implements TagsInputConnection {
   public getSnapshot(): RevisionSnapshot<TagsInputState> { return this.#controller.getSnapshot() }
 
   public syncControlledValues(values: TagsInputControlledValues): Result<RevisionSnapshot<TagsInputState>> {
-    return this.#publish(() => this.#controller.syncControlledValues(values))
+    return this.#view.run(() => this.#controller.syncControlledValues(values))
   }
 
   public configure(
     configuration: TagsInputConfiguration, values?: TagsInputControlledValues,
   ): Result<RevisionSnapshot<TagsInputState>> {
-    return this.#publish(() => this.#controller.configure(configuration, values))
+    return this.#view.run(() => this.#controller.configure(configuration, values))
   }
 
   public setTagAttributes(element: HTMLElement, index: number): void {
@@ -236,6 +236,7 @@ class DOMTagsInput implements TagsInputConnection {
   public disconnect(): void {
     if (!this.#active) return
     this.#active = false
+    this.#view.disconnect()
     this.#listeners.remove()
     this.#stopWatching()
     for (const element of this.#tags.keys()) projectAccessibleLabel(element, LABELS, () => undefined)
@@ -307,24 +308,12 @@ class DOMTagsInput implements TagsInputConnection {
   /** Follows an event with the focus, which the application may have given to something else meanwhile. */
   #act<Outcome extends ReturnType<TagsInputController['handleEvent']>>(step: () => Outcome): Outcome {
     const mayFocus = watchFocusTurn(this.#root)
-    const result = this.#publish(step)
+    const result = this.#view.run(step)
     if (result.ok && result.commands.some(({ type }) => type !== 'announce-tags')) {
       // The tags are there once their owner has rendered them.
       queueMicrotask(() => { if (mayFocus()) this.focusCurrent() })
     }
     return result
-  }
-
-  /** Shows what a step changed, also when a callback of the application failed in it. */
-  #publish<Outcome>(step: () => Outcome): Outcome {
-    const before = this.getSnapshot()
-    try { return step() }
-    finally {
-      if (this.#active && this.getSnapshot() !== before) {
-        this.#project()
-        this.#onUpdate?.()
-      }
-    }
   }
 
   #project(): void {

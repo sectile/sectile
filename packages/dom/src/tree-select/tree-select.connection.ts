@@ -1,5 +1,5 @@
 import type { Result, StableID } from '@sectile/core'
-import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
+import { attemptAll, createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import { unwrap } from '@sectile/core/result'
 import type { RevisionSnapshot } from '@sectile/core/revision'
 import { tryCreateTree, type Tree, type TreeNodeInput } from '@sectile/core/tree'
@@ -87,9 +87,7 @@ function updateRelay(onUpdate: (() => void) | undefined): {
 }
 /** Cleanup/publication phases drain even when an earlier application hook fails. */
 function completeAll(operations: readonly (() => void)[]): void {
-  let failed = false, first: unknown
-  for (const operation of operations) { try { operation() } catch (error) { if (!failed) { failed = true; first = error } } }
-  if (failed) throw first
+  attemptAll((attempt) => { for (const operation of operations) attempt(operation) })
 }
 /** The rows that were chosen, given up, opened or closed between two states of one tree. */
 function changedRows<ID extends StableID>(before: TreeSelectState<ID>, after: TreeSelectState<ID>): ReadonlySet<ID> {

@@ -79,7 +79,7 @@ test('Native keyboard, interaction and completion failure preserve accepted stat
   assert.equal(readonly.handleEvent('close').ok, true); readonly.dispose()
   const first = Error('notification failed'), second = Error('search failed'); let searched = 0, updated = 0
   const owner = controller({ onQueryChange() { throw first }, onSearch() { searched++; throw second }, onUpdate() { updated++ } })
-  assert.throws(() => owner.handleEvent({ type: 'query', query: 'x' }), error => error === first)
+  assert.throws(() => owner.handleEvent({ type: 'query', query: 'x' }), error => { assert.deepEqual(error.errors, [first, second]); return true })
   assert.equal(owner.getSnapshot().state.request.query, 'x'); assert.equal(searched, 1); assert.equal(updated, 1); owner.dispose()
 })
 test('disposal retires saved input handles before decoding and clears hooks even if final update throws', () => {

@@ -535,14 +535,12 @@ export type {
   GridValueChangeHandler,
 } from './grid.js'
 export type {
-  ListboxConnectionActivateHandler,
   ListboxConnectionTransitionHandler,
   ListboxConnectionUpdateHandler,
+  ListboxControllerActivateHandler,
   ListboxControllerHighlightedValueChangeHandler,
   ListboxControllerValueChangeHandler,
-  ListboxTypeaheadClock,
-  ListboxTypeaheadNormalizer,
-  ListboxTypeaheadTextValueResolver,
+  TypeaheadOptions,
 } from './listbox.js'
 export type {
   MultiThumbSliderThumbLabelResolver,

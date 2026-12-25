@@ -1,5 +1,6 @@
 /** The page side that a feed, a tree, a tree with checkboxes, a grid and a tree grid share. */
 import type { Result, StableID } from '@sectile/core'
+import { attemptAll, ControllerView } from '@sectile/core/adapter-runtime'
 import type { InteractionState } from '@sectile/core/interaction'
 import type { RevisionResult, RevisionSnapshot } from '@sectile/core/revision'
 import { CONTROLS } from '../interaction/gesture.js'
@@ -9,7 +10,7 @@ import {
   writeAttributes,
   type DOMAttributeBinding,
 } from '../interaction/interaction.attributes.js'
-import { EDITED, endsEdit, ownsKey, usesKey } from '../interaction/keyboard.js'
+import { EDITED, endsEdit, ownsKey, printableKey, usesKey } from '../interaction/keyboard.js'
 import { ConnectionListeners } from '../internal/connection-listeners.js'
 import { focusedElementOf, focusIsNowhere, holdsFocus, leavesRoot, watchFocusTurn } from '../internal/focus-loss.js'
 import { availableFocusTarget } from '../overlay/focus.js'
@@ -29,9 +30,12 @@ export interface HostedController<ID extends StableID, State extends HostedState
   available(id: ID): boolean
   getInteraction(): InteractionState
   getSnapshot(): RevisionSnapshot<State>
+  follow(listener: () => void): () => void
   syncControlledValues(values: Values): Result<RevisionSnapshot<State>>
   configure(configuration: Configuration, values?: Values): Result<RevisionSnapshot<State>>
   handleEvent(event: Event): RevisionResult<State, Effect>
+  /** The event of a key that types a part of the name of an item, or null for every other key. */
+  search?(input: KeyboardEvent): Result<Event> | null
 }
 
 /** An element that shows something of a row without being an item, such as the button that opens it. */
@@ -85,7 +89,8 @@ interface Live<
   /** The row of each element. A row can have several, such as a button and an arrow beside its name. */
   readonly parts: Map<Part, Map<HTMLElement, Row>>
   projected: State
-  publishedRevision: number
+  /** Whether new rules come with the state, so that every item can show something else. */
+  configured: boolean
   /** Whether a direction was ever given. Until then the one that the author wrote on the root stands. */
   directed: boolean
   /** The element inside the root that has the focus, or had it until it was removed. */
@@ -106,6 +111,7 @@ export class DOMCompositeHost<
   Row extends StableID = ID, Part extends string = never,
 > {
   readonly #controller: HostedController<ID, State, Event, Effect, Configuration, Values>
+  readonly #view: ControllerView
   readonly #listeners = new ConnectionListeners()
   readonly #invalid = new InvalidFields()
   /** Dropped with the connection, so whoever still holds the connection does not hold the page. */
@@ -114,7 +120,8 @@ export class DOMCompositeHost<
   public constructor(options: CompositeHostOptions<ID, State, Event, Effect, Configuration, Values, Row, Part>) {
     const { root, controller } = options
     this.#controller = controller
-    const { revision, state } = controller.getSnapshot()
+    const { state } = controller.getSnapshot()
+    this.#view = new ControllerView(controller, () => { if (this.#live !== undefined) this.#show(this.#live) }, () => { this.#live?.options.onUpdate?.() })
     this.#live = {
       options,
       entry: new DOMCompositeFocusEntry({
@@ -123,7 +130,7 @@ export class DOMCompositeHost<
       attributes: createDOMAttributeBinding(root),
       parts: new Map(),
       projected: state,
-      publishedRevision: revision,
+      configured: false,
       directed: false,
       held: undefined,
       invited: false,
@@ -218,10 +225,13 @@ export class DOMCompositeHost<
     const inEditor = isEditing(state) && item !== undefined && event.target !== item && item === live.entry.elementFor(state.cursor.current)
     if (inEditor ? !endsEdit(event) : !ownsKey(event, live.options.root, item)) return false
     const named = live.options.toEvent(event, state)
-    if (named === null) return false
+    if (named === null && (this.#controller.search === undefined || printableKey(event) === null)) return false
     // The page can move the focus itself, and the key starts from the item that holds it.
     this.#enter(event.target)
-    return usesKey(this.#dispatch(named, this.#turn('effects')))
+    const found = this.#controller.search?.(event) ?? null
+    if (found?.ok === false) return usesKey(found, event)
+    const meant = found?.value ?? named
+    return meant !== null && usesKey(this.#dispatch(meant, this.#turn('effects')))
   }
 
   /** Moves the focus to where the person is in the control, or to its first item before the first visit. */
@@ -242,6 +252,7 @@ export class DOMCompositeHost<
     if (live.options.leave !== undefined) showCells(this.#controller, undefined)
     live.entry.disconnect()
     this.setLabel(undefined)
+    this.#view.disconnect()
     this.#live = undefined
     live.attributes.disconnect()
   }
@@ -250,33 +261,30 @@ export class DOMCompositeHost<
     return { follows, mayFocus: this.#live === undefined ? NO_TURN.mayFocus : watchFocusTurn(this.#live.options.root, click) }
   }
 
-  /** Every step runs also when a callback of the application failed. The first failure is thrown at the end. */
   #dispatch(event: Event, { follows, mayFocus }: Turn): RevisionResult<State, Effect> {
     const before = this.getSnapshot()
-    let result: RevisionResult<State, Effect> | undefined
-    const failures: unknown[] = []
-    const attempt = (step: () => void): void => {
-      try { step() } catch (error) { failures.push(error) }
-    }
-    attempt(() => { result = this.#controller.handleEvent(event) })
-    const settled = result, after = this.getSnapshot()
-    if (settled !== undefined) attempt(() => { this.#live?.options.onTransition?.(Object.freeze({ event, result: settled })) })
-    if (settled === undefined ? after.revision !== before.revision : settled.ok) {
-      attempt(() => { this.#publish() })
-      // A callback that failed took the effects along, so what they are for tells whether there were any.
-      const asked = settled?.ok === true
-        ? settled.commands.some((effect) => this.#live?.options.moves?.(effect) !== false)
-        : before.state.cursor.current !== after.state.cursor.current || before.state.editMode !== after.state.editMode
-      if (follows === 'always' || (follows === 'effects' && asked)) this.#scheduleFocus(mayFocus)
-    } else if (isEditing(after.state)) {
-      // The fields that keep the edit open are why nothing happened.
-      const cell = this.#live?.entry.elementFor(after.state.cursor.current)
-      if (cell !== undefined) this.#invalid.mark(cell)
-      // A refused press leads back to them, also from a button of the control, which had nothing else to do.
-      if (follows === 'always') this.#scheduleFocus(mayFocus)
-    }
-    if (failures.length > 0) throw failures[0]
-    return settled as RevisionResult<State, Effect>
+    return this.#view.run(() => {
+      let result: RevisionResult<State, Effect> | undefined
+      attemptAll((attempt) => {
+        attempt(() => { result = this.#controller.handleEvent(event) })
+        const settled = result, after = this.getSnapshot()
+        if (settled !== undefined) attempt(() => { this.#live?.options.onTransition?.(Object.freeze({ event, result: settled })) })
+        if (settled === undefined ? after.revision !== before.revision : settled.ok) {
+          // A callback that failed took the effects along, so what they are for tells whether there were any.
+          const asked = settled?.ok === true
+            ? settled.commands.some((effect) => this.#live?.options.moves?.(effect) !== false)
+            : before.state.cursor.current !== after.state.cursor.current || before.state.editMode !== after.state.editMode
+          if (follows === 'always' || (follows === 'effects' && asked)) this.#scheduleFocus(mayFocus)
+        } else if (isEditing(after.state)) {
+          // The fields that keep the edit open are why nothing happened.
+          const cell = this.#live?.entry.elementFor(after.state.cursor.current)
+          if (cell !== undefined) this.#invalid.mark(cell)
+          // A refused press leads back to them, also from a button of the control, which had nothing else to do.
+          if (follows === 'always') this.#scheduleFocus(mayFocus)
+        }
+      })
+      return result as RevisionResult<State, Effect>
+    })
   }
 
   #take(
@@ -290,18 +298,17 @@ export class DOMCompositeHost<
     const focused = holdsFocus(root) || (live.held?.isConnected === false && focusIsNowhere(root.ownerDocument))
     live.held = focused ? live.held : undefined
     const { revision, state: before } = this.getSnapshot()
-    let accepted = false
-    try {
-      const result = step(focused)
-      accepted = result.ok
-      return result
-    } finally {
-      // The new state is in place also when a callback of the application failed.
-      if (accepted || this.getSnapshot().revision !== revision) {
-        if (focused) this.#keepFocus(!isEditing(before) && isEditing(this.getSnapshot().state))
-        this.#publish(configured)
+    return this.#view.run(() => {
+      live.configured = configured
+      try { return step(focused) }
+      finally {
+        live.configured = false
+        // The new state is in place also when a callback of the application failed.
+        if (focused && this.getSnapshot().revision !== revision) {
+          this.#keepFocus(!isEditing(before) && isEditing(this.getSnapshot().state))
+        }
       }
-    }
+    })
   }
 
   #click(event: MouseEvent): void {
@@ -425,20 +432,15 @@ export class DOMCompositeHost<
     if (focused === null || focused === item || !item.contains(focused)) focusEditor(item, options)
   }
 
-  #publish(configured = false): void {
-    const live = this.#live
-    if (live === undefined) return
-    const { revision, state } = this.getSnapshot()
-    const changed = configured ? null : live.options.changed(live.projected, state)
+  /** Shows a new state, before a callback of the application hears of it. */
+  #show(live: Live<ID, State, Event, Effect, Configuration, Values, Row, Part>): void {
+    const { state } = this.getSnapshot()
+    const changed = live.configured ? null : live.options.changed(live.projected, state)
     live.projected = state
     live.entry.setCurrent(state.cursor.current)
     if (!isEditing(state)) { this.#invalid.clear(); live.entry.setEdited(false) }
     if (changed === null) this.#projectAll(live, state)
     else for (const id of changed) this.#projectItem(live, id, state)
-    // The owner may have answered inside the event and published this state already.
-    if (revision === live.publishedRevision) return
-    live.publishedRevision = revision
-    live.options.onUpdate?.()
   }
 
   #projectItem(

@@ -97,23 +97,23 @@ rectPopup.syncPosition({ anchor: contextPoint })
 // @ts-expect-error Coordinates are CSS-pixel numbers, not CSS text.
 const invalidPoint: PositionRect = { x: '10px', y: 20, width: 0, height: 0 }
 void [rectPopover, rectTooltip, unchangedElementAnchor, invalidPoint]
-import { tryCreateToast, type ToastErrorCode } from '@sectile/dom/toast'
-const nativeToast = tryCreateToast({ root: document.createElement('ol'), tickIntervalMs: 100 })
-const detachedToast = tryCreateToast<'saved'>({ initialToasts: [{ id: 'saved', title: 'Saved' }] })
-if (detachedToast.ok) {
-  detachedToast.value.setViewport(document.createElement('ol'), 'Notifications')
-  detachedToast.value.setViewport(undefined)
-  detachedToast.value.setToastAttributes(undefined, 'saved'); detachedToast.value.setCloseButtonAttributes(undefined, 'saved')
-  const element: HTMLElement | undefined = detachedToast.value.getToastElement('saved'); void element
-  detachedToast.value.syncConfiguration({ closeLabel: 'Close', maxVisible: 3, defaultDurationMs: null })
+import { connectToast, createToastController, tryCreateToast, type ToastErrorCode } from '@sectile/dom/toast'
+const nativeToast = tryCreateToast({ root: document.createElement('section'), tickIntervalMs: 100 })
+const toasts = createToastController<'saved'>({ defaultItems: [{ id: 'saved', title: 'Saved' }] })
+if (toasts.ok) {
+  const shown = connectToast({ controller: toasts.value, root: document.createElement('section') })
+  const element: HTMLElement | undefined = shown.getToastElement('saved')
+  if (element !== undefined) shown.releaseToast(element, 'saved')
+  shown.configure({ closeLabel: 'Close', maxVisible: 3, defaultDurationMs: null })
+  toasts.value.handleEvent({ type: 'push', toast: { id: 'saved', title: 'Saved' } })
   // @ts-expect-error Viewport attachment needs an HTMLElement, not a selector.
-  detachedToast.value.setViewport('#toasts')
+  connectToast({ controller: toasts.value, root: '#toasts' })
   // @ts-expect-error Native configuration does not reconstruct the construction interval.
-  detachedToast.value.syncConfiguration({ tickIntervalMs: 10 })
+  shown.configure({ tickIntervalMs: 10 })
   // @ts-expect-error Callback lifetime remains constructor-owned.
-  detachedToast.value.syncConfiguration({ onUpdate() {} })
+  shown.configure({ onUpdate() {} })
   // @ts-expect-error Native registrations keep their queue identity domain.
-  detachedToast.value.getToastElement('foreign')
+  shown.getToastElement('foreign')
 }
 if (!nativeToast.ok) { const code: ToastErrorCode = nativeToast.error.code; void code }
 // @ts-expect-error Native clock inputs are numeric durations.

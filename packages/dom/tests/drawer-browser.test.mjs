@@ -24,7 +24,7 @@ function setup(side = 'right', options = {}, observeHandle) {
 }
 
 function pointer(window, type, init) {
-  return new window.PointerEvent(type, { bubbles: true, composed: true, cancelable: true, button: 0, pointerId: 1, pointerType: 'mouse', isPrimary: true, ...init })
+  return new window.PointerEvent(type, { bubbles: true, composed: true, cancelable: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, pointerId: 1, pointerType: 'mouse', isPrimary: true, ...init })
 }
 
 test('live drawer gesture configuration preserves paint and cancels obsolete captures with bounded listeners', () => {
@@ -172,7 +172,7 @@ test('a swipe whose accepted request leaves a controlled drawer open returns the
   window.document.body.append(root)
   const drawer = createDrawer({ root, open: true })
   const send = (type, clientY) => {
-    const event = new window.MouseEvent(type, { bubbles: true, cancelable: true, clientY, button: 0 })
+    const event = new window.MouseEvent(type, { bubbles: true, cancelable: true, clientY, button: 0, buttons: type === 'pointerup' ? 0 : 1 })
     Object.defineProperties(event, { pointerId: { value: 1 }, isPrimary: { value: true }, pointerType: { value: 'touch' } })
     root.dispatchEvent(event)
   }
@@ -200,7 +200,7 @@ test('a swipe returns at once after cancel(), stays after an accepted close, and
     window.document.body.append(root)
     const drawer = createDrawer({ root, open: true, ...options(() => drawer) })
     const send = (type, clientY) => {
-      const event = new window.MouseEvent(type, { bubbles: true, cancelable: true, clientY, button: 0 })
+      const event = new window.MouseEvent(type, { bubbles: true, cancelable: true, clientY, button: 0, buttons: type === 'pointerup' ? 0 : 1 })
       Object.defineProperties(event, { pointerId: { value: 1 }, isPrimary: { value: true }, pointerType: { value: 'touch' } })
       root.dispatchEvent(event)
     }

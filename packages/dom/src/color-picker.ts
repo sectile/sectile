@@ -1,5 +1,5 @@
 import type { Result } from '@sectile/core'
-import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
+import { ControllerView, createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import {
   applyColorPickerEvent,
   createColorPickerController as createCoreColorPickerController,
@@ -278,7 +278,7 @@ class DOMColorPicker implements ColorPickerConnection {
   readonly #controller: ColorPickerController
   readonly #root: HTMLElement
   readonly #message: DraftMessageOptions['message']
-  readonly #onUpdate: (() => void) | undefined
+  readonly #view: ControllerView
   readonly #listeners = new ConnectionListeners()
   readonly #parts = new Map<HTMLElement, ConnectedPart>()
   readonly #submission = bindDraftSubmission({
@@ -297,7 +297,7 @@ class DOMColorPicker implements ColorPickerConnection {
     this.#controller = controller
     this.#root = root
     this.#message = message
-    this.#onUpdate = onUpdate
+    this.#view = new ControllerView(controller, () => { this.#project() }, onUpdate)
     this.#project()
   }
 
@@ -306,13 +306,13 @@ class DOMColorPicker implements ColorPickerConnection {
   public getCSSColor(): string { return toCSS(this.getSnapshot().state.value) }
 
   public syncControlledValues(values: ColorPickerControlledValues): Result<RevisionSnapshot<ColorPickerState>> {
-    return this.#publish(() => this.#controller.syncControlledValues(values))
+    return this.#view.run(() => this.#controller.syncControlledValues(values))
   }
 
   public configure(
     configuration: ColorPickerConfiguration, values?: ColorPickerControlledValues,
   ): Result<RevisionSnapshot<ColorPickerState>> {
-    return this.#publish(() => this.#controller.configure(configuration, values))
+    return this.#view.run(() => this.#controller.configure(configuration, values))
   }
 
   public setPartAttributes(element: HTMLElement, part: ColorPickerPart): void {
@@ -364,6 +364,7 @@ class DOMColorPicker implements ColorPickerConnection {
   public disconnect(): void {
     if (!this.#active) return
     this.#active = false
+    this.#view.disconnect()
     this.#submission()
     this.#listeners.remove()
     projectAccessibleLabel(this.#root, LABELS, () => undefined)
@@ -406,7 +407,7 @@ class DOMColorPicker implements ColorPickerConnection {
       type: (typed) => {
         // A report is about the text that was refused, so it ends with the next change.
         this.#settleValidity()
-        this.#publish(() => this.#controller.handleEvent({ type: 'input', text: typed }))
+        this.#view.run(() => this.#controller.handleEvent({ type: 'input', text: typed }))
       },
     })
     listeners.add(input, 'keydown', (event) => {
@@ -523,22 +524,10 @@ class DOMColorPicker implements ColorPickerConnection {
   /** Handles what is no typed text. It ends the wait for an answer to one, so the field shows at once what became of it. */
   #act(step: () => RevisionResult<ColorPickerState, never>, commits = false): RevisionResult<ColorPickerState, never> {
     for (const { text } of this.#parts.values()) text?.settle()
-    const result = this.#publish(step)
+    const result = this.#view.run(step)
     if (result.ok) this.#settleValidity()
     else if (commits && result.error.code === 'color-text-invalid') for (const { validity } of this.#parts.values()) validity?.report(result)
     return result
-  }
-
-  /** Shows what a step changed, also when a callback of the application failed in it. */
-  #publish<Outcome>(step: () => Outcome): Outcome {
-    const before = this.getSnapshot()
-    try { return step() }
-    finally {
-      if (this.#active && this.getSnapshot() !== before) {
-        this.#project()
-        this.#onUpdate?.()
-      }
-    }
   }
 
   #settle(): DraftSettlement {

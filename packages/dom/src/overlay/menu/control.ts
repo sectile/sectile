@@ -8,8 +8,9 @@ import {
   tryCreateDisabledIdentitySet,
   type ControlledComponentController,
 } from '@sectile/core/adapter-runtime'
+import { tryCreateTypeahead, type Typeahead, type TypeaheadOptions } from '@sectile/core/typeahead'
 import { createDisabledOwner, isTriggerDisabled, setInteractionAttributes } from '../../interaction/interaction.attributes.js'
-import { horizontalArrow, printableKey, repeatedTypeahead, type ReadingDirection } from '../../interaction/keyboard.js'
+import { horizontalArrow, printableKey, type ReadingDirection } from '../../interaction/keyboard.js'
 import type { DOMLayerReparentErrorCode, DOMLayerPresentationListener, DOMLayerPresentationSubscription, LayerHostConnection } from '../layer/manager.js'
 import type { OverlayCloseRequest } from '../host/capability.contracts.js'
 import type { PositionRect } from '../../position.js'
@@ -26,7 +27,6 @@ import type { AnchoredPopupPort } from '../host/anchored-popup.js'
 import type { CreateMenuPopup, MenuPopup } from './menu-popup.js'
 
 export type MenuKind = 'menu' | 'menubar' | 'navigation-menu' | 'menu-button'
-export interface MenuTypeaheadOptions<ID extends StableID> { readonly textValue: (id: ID) => string; readonly timeout?: number; readonly now?: () => number; readonly normalize?: (text: string) => string }
 interface MenuControlBaseOptions<ID extends StableID> {
   readonly root: HTMLElement
   /** Null while the host of a popup is not available yet; the popup then ignores input. */
@@ -43,7 +43,8 @@ interface MenuControlBaseOptions<ID extends StableID> {
   readonly defaultHighlightedValue?: ID | null
   /** Initial submenu branch chain, validated by Core/menu. */
   readonly defaultOpenPath?: readonly ID[]
-  readonly typeahead?: MenuTypeaheadOptions<ID>
+  /** Finds an item of the open row by the text that a person types. */
+  readonly typeahead?: TypeaheadOptions<ID>
   readonly label?: string
   readonly onOpenChange?: PopupOpenChangeHandler
   /** Asked before a popup menu changes its open state for an input; `cancel` keeps it. */
@@ -213,6 +214,8 @@ export function createMenuControl<ID extends StableID>({ anchorRect, opening, po
     options.disabledItems,
   )
   if (!disabledResult.ok) return disabledResult
+  const typeahead = options.typeahead === undefined ? undefined : tryCreateTypeahead(options.typeahead)
+  if (typeahead?.ok === false) return typeahead
   const disabled = disabledResult.value
   const suppliedDisabled = options.policies?.disabled
   const itemDisabled = new Set<ID>()
@@ -259,7 +262,7 @@ export function createMenuControl<ID extends StableID>({ anchorRect, opening, po
     }
     return runtime.value.syncControlledValue(open)
   }
-  return okResult(new DOMMenuControl(options as ResolvedMenuControlOptions<ID>, model.value.tree, runtime.value, policies, itemDisabled, syncOpen, anchorRect, snapshot, cause, popup))
+  return okResult(new DOMMenuControl(options as ResolvedMenuControlOptions<ID>, model.value.tree, runtime.value, policies, itemDisabled, syncOpen, anchorRect, snapshot, cause, popup, typeahead?.value))
 }
 
 class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
@@ -288,7 +291,7 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
   #contextOpening: ContextMenuOpenOptions | undefined
   readonly #syncOpen: SyncOpen<ID>
   #pointerOpenFocus: Element | null | undefined
-  #typeaheadBuffer = ''; #lastTypeaheadAt = Number.NEGATIVE_INFINITY
+  readonly #typeahead: Typeahead<ID> | undefined
   #active = true
   #disconnected = false
   #pausedRootVisibility: HiddenBinding | undefined
@@ -296,8 +299,9 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
   /** The checkable items with their state. */
   readonly #checks = new Map<ID, Pick<MenuItemRegistration, 'checked' | 'radio'>>()
   readonly #cause: OpenChangeCause
-  public constructor(options: ResolvedMenuControlOptions<ID>, tree: Tree<ID>, runtime: ControlledComponentController<MenuState<ID>, MenuEvent<ID>, MenuCommand<ID>, boolean>, policies: MenuPolicies<ID>, itemDisabled: Set<ID>, syncOpen: SyncOpen<ID>, anchorRect: PositionRect | undefined, opening: ContextMenuOpenOptions | undefined, cause: OpenChangeCause, popup: MenuPopup | undefined) {
+  public constructor(options: ResolvedMenuControlOptions<ID>, tree: Tree<ID>, runtime: ControlledComponentController<MenuState<ID>, MenuEvent<ID>, MenuCommand<ID>, boolean>, policies: MenuPolicies<ID>, itemDisabled: Set<ID>, syncOpen: SyncOpen<ID>, anchorRect: PositionRect | undefined, opening: ContextMenuOpenOptions | undefined, cause: OpenChangeCause, popup: MenuPopup | undefined, typeahead: Typeahead<ID> | undefined) {
     this.#cause = cause
+    this.#typeahead = typeahead
     this.#popup = popup
     this.#options = options; this.#tree = tree; this.#runtime = runtime; this.#policies = policies; this.#itemDisabled = itemDisabled; this.#syncOpen = syncOpen
     this.#initialAnchorRect = anchorRect
@@ -334,7 +338,10 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
         this.handleEvent('close-popup')
         return
       }
-      if (this.#handleTypeahead(event)) { event.preventDefault(); return }
+      let semantic = toMenuEvent(event, kind, options.direction)
+      if (this.#search(event, semantic !== null)) { event.preventDefault(); return }
+      // Any other menu key ends a typed name, so Space right after an arrow activates the item.
+      if (semantic !== null) this.#typeahead?.end()
       if (event.key === 'Enter' || event.key === ' ') {
         const current = this.getSnapshot().state.cursor.current
         const element = current === null || !this.#tree.isLeaf(current) ? undefined : this.#elements.get(current)
@@ -351,9 +358,6 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
           }
         }
       }
-      let semantic = toMenuEvent(event, kind, options.direction)
-      // Any other menu key ends a search, so Space right after an arrow activates the item.
-      if (semantic !== null) this.#typeaheadBuffer = ''
       const current = this.getSnapshot().state.cursor.current
       if (semantic === 'invoke' && event.key === ' ' && current !== null && this.#checks.has(current)) {
         // Space changes a checkable item and leaves the menu open; holding it does not change it again.
@@ -773,7 +777,6 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
   #suspendResources(): void {
     this.#active = false; this.#pendingFocus = undefined; this.#moveFocus = undefined
     this.#pointerOpenFocus = undefined
-    this.#typeaheadBuffer = ''; this.#lastTypeaheadAt = Number.NEGATIVE_INFINITY
     this.#listeners.remove()
     let failed = false, failure: unknown
     const drain = (operation: () => void): void => { try { operation() } catch (error) { if (!failed) { failed = true; failure = error } } }
@@ -876,7 +879,7 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
     for (let index = shared; index < before.length; index += 1) this.#projectBranch(before[index] as ID, false)
     for (let index = shared; index < after.length; index += 1) this.#projectBranch(after[index] as ID, true)
     if (previous.open !== state.open) {
-      if (!state.open) this.#moveFocus = undefined
+      if (!state.open) { this.#moveFocus = undefined; this.#typeahead?.end() }
       this.#rootVisibility?.setHidden(!this.getActive() || !state.open)
       const context = this.#options.triggerMode === 'context-menu'
       if (!context) this.#options.trigger?.setAttribute('aria-expanded', String(state.open))
@@ -1006,23 +1009,15 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
       disconnect: () => { hiding?.reset(); position.disconnect() },
     })
   }
-  #handleTypeahead(event: KeyboardEvent): boolean {
-    const config = this.#options.typeahead, typed = printableKey(event)
-    if (config === undefined || typed === null) return false
-    const now = config.now?.() ?? Date.now()
-    const searching = this.#typeaheadBuffer !== '' && now - this.#lastTypeaheadAt <= (config.timeout ?? 500)
-    // Space activates the item unless it belongs to a name that is being typed.
-    if (typed === ' ' && !searching) return false
-    this.#typeaheadBuffer = searching ? repeatedTypeahead(this.#typeaheadBuffer, typed) : typed; this.#lastTypeaheadAt = now
-    const normalize = config.normalize ?? ((text: string) => text.normalize('NFKC').toLowerCase())
-    const current = this.getSnapshot().state.cursor.current
-    const siblings = current === null || this.#tree.parentOf(current) === null ? this.#tree.roots.ids : this.#tree.childrenOf(this.#tree.parentOf(current) as ID)?.ids ?? []
-    if (siblings.length === 0) return true
-    // One letter moves on to the next match; a longer query keeps the current item while it still matches.
-    const start = current === null ? 0 : siblings.indexOf(current) + (this.#typeaheadBuffer === typed ? 1 : 0)
-    const query = normalize(this.#typeaheadBuffer)
-    for (let offset = 0; offset < siblings.length; offset += 1) { const id = siblings[(start + offset) % siblings.length] as ID; if (normalize(config.textValue(id)).startsWith(query)) { this.handleEvent({ type: 'focus', id }); break } }
-    return true
+  /** Goes to the item of the open row whose name a person types, among the ones that the arrows reach. */
+  #search(event: KeyboardEvent, acts: boolean): boolean {
+    const typeahead = this.#typeahead, text = typeahead === undefined || event.isComposing ? null : printableKey(event)
+    if (typeahead === undefined || text === null) return false
+    const { current } = this.getSnapshot().state.cursor, parent = current === null ? null : this.#tree.parentOf(current)
+    const items = (parent === null ? null : this.#tree.childrenOf(parent)) ?? this.#tree.roots
+    const found = typeahead.type({ text, acts }, { items, current })
+    if (found?.ok === true) this.handleEvent({ type: 'focus', id: found.value })
+    return found !== null
   }
 }
 

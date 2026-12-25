@@ -1,3 +1,4 @@
+import { attemptAll } from '@sectile/core/adapter-runtime'
 import { SectileResultError, failResult, okResult, type Result } from '@sectile/core/result'
 import type { LayerPolicy } from '@sectile/core/layer-stack'
 import {
@@ -361,16 +362,14 @@ export abstract class OverlayHost implements OverlaySwitchHost, PlacementSwitcha
   public suspend(): void {
     this.layers.assertWritable()
     if (this.#dormant) return
-    let failed = false, failure: unknown
-    try {
-      const result = this.layers.suspend(this.layerID)
-      if (!result.ok) throw new SectileResultError(result.error)
-    } catch (error) { failed = true; failure = error }
-    // Publication callbacks may throw after retirement; native teardown still drains.
-    if (this.layers.getOrder(this.layerID) === null) {
-      try { this.#retire() } catch (error) { if (!failed) { failed = true; failure = error } }
-    }
-    if (failed) throw failure
+    drain([
+      () => {
+        const result = this.layers.suspend(this.layerID)
+        if (!result.ok) throw new SectileResultError(result.error)
+      },
+      // Publication callbacks may throw after retirement; native teardown still drains.
+      () => { if (this.layers.getOrder(this.layerID) === null) this.#retire() },
+    ])
   }
 
   #retire(exits = false): void {
@@ -454,12 +453,7 @@ export abstract class OverlayHost implements OverlaySwitchHost, PlacementSwitcha
   }
 }
 
-/** Runs every release step and rethrows the first failure. */
-function drain(steps: readonly (() => unknown)[]): void {
-  let failed = false, failure: unknown
-  for (const step of steps) {
-    try { step() }
-    catch (error) { if (!failed) { failed = true; failure = error } }
-  }
-  if (failed) throw failure
+/** Runs every release step, also after one that failed. */
+function drain(steps: readonly (() => void)[]): void {
+  attemptAll((attempt) => { for (const step of steps) attempt(step) })
 }

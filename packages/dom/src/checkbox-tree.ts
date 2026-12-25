@@ -24,6 +24,7 @@ import type { KeyboardInput } from './interaction/keyboard.js'
 import { getTreeViewRootAttributes } from './tree-view.js'
 
 export type { TreeNodeInput } from '@sectile/core/tree'
+export type { TypeaheadOptions } from '@sectile/core/typeahead'
 
 /** The rows of a tree with checkboxes, the rules for them and the reading direction, which the arrows follow. */
 export interface CheckboxTreeConfiguration<ID extends StableID = StableID>

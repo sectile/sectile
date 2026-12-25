@@ -147,27 +147,28 @@ for (const { name, create, change, value, field, attribute } of [
   { name: 'switch', create: createSwitch, change: 'onCheckedChange', value: 'checked', field: 'checked', attribute: 'aria-checked' },
   { name: 'toggle button', create: createToggleButton, change: 'onPressedChange', value: 'pressed', field: 'pressed', attribute: 'aria-pressed' },
 ]) {
-  test(`DOM ${name} completes committed projection and all observers before the first callback error escapes`, () => {
+  test(`DOM ${name} completes committed projection and all observers before the callback errors escape in order`, () => {
     for (const failure of [new Error('value failed'), undefined, null]) {
       const element = new FakeCheckboxInput()
       const trace = []
+      const observed = new Error('later observer failure'), updated = new Error('later update failure')
       const control = create({
         element,
         ...(name === 'checkbox' ? { defaultValue: 'mixed' } : {}),
         [change]: () => { trace.push('value'); throw failure },
-        onUpdate: () => { trace.push('update'); throw new Error('later update failure') },
+        onUpdate: () => { trace.push('update'); throw updated },
       })
       control.subscribe((snapshot) => {
         trace.push(['observer', snapshot.revision, snapshot.state[field], projected(element, attribute)])
         trace.push(['projection', element.attributes.get('data-state'),
           name === 'checkbox' ? [element.checked, element.indeterminate] : null])
-        throw new Error('later observer failure')
+        throw observed
       })
       control.subscribe((snapshot) => trace.push(['later observer', snapshot.revision]))
 
       for (const [revision, checked] of [[1, true], [2, false]]) {
         trace.length = 0
-        assert.throws(() => element.emit('click'), (error) => Object.is(error, failure))
+        assert.throws(() => element.emit('click'), (error) => { assert.deepEqual(error.errors, [failure, observed, updated]); return true })
         assert.equal(control.state[field], checked)
         assert.equal(control.getSnapshot().revision, revision)
         assert.deepEqual(trace, [
@@ -178,6 +179,45 @@ for (const { name, create, change, value, field, attribute } of [
       }
       control.destroy()
     }
+  })
+
+  test(`DOM ${name} shows a new value before the application hears of it, also one that the owner gives while it hears`, () => {
+    const element = new FakeElement(), shown = () => element.attributes.get(attribute), seen = []
+    const free = create({ element, [change]: () => { seen.push(shown()) } })
+    element.emit('click')
+    free.destroy()
+    const held = create({ element, [value]: false, [change]: (proposed) => {
+      seen.push(shown())
+      held.update(proposed)
+      seen.push(shown())
+    } })
+    element.emit('click')
+    assert.deepEqual(seen, ['true', 'false', 'true'])
+    held.destroy()
+  })
+
+  if (attribute === 'aria-checked') test(`DOM ${name}: a native checkbox keeps what the browser made of it until the change is told, and then shows what is held`, () => {
+    for (const [answer, end] of [['refuse', false], ['accept', true], ['fail', false]]) {
+      const element = new FakeCheckboxInput(), seen = []
+      const control = create({ element, [value]: false, [change]: (proposed) => {
+        seen.push(element.checked)
+        if (answer === 'accept') control.update(proposed)
+        seen.push(element.checked)
+        if (answer === 'fail') throw new Error('refused')
+      } })
+      element.checked = true
+      if (answer === 'fail') assert.throws(() => element.emit('click'), { message: 'refused' })
+      else element.emit('click')
+      assert.deepEqual([seen, element.checked, element.attributes.get('data-state')], [[true, true], end, end ? 'checked' : 'unchecked'], answer)
+      control.update(true)
+      assert.equal(element.checked, true)
+      control.destroy()
+    }
+    const element = new FakeCheckboxInput(), locked = create({ element, readOnly: true })
+    element.checked = true
+    element.emit('click')
+    assert.equal(element.checked, false)
+    locked.destroy()
   })
 
   test(`DOM ${name} publishes the current controlled revision once after proposal callbacks`, () => {

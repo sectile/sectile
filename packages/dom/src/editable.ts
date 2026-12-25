@@ -1,5 +1,5 @@
 import type { Result } from '@sectile/core'
-import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
+import { ControllerView, createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import {
   createEditableController as createCoreEditableController,
   type EditableCommand,
@@ -139,7 +139,7 @@ const JUDGED = /^editable-(?:empty|invalid)-value$/u
 class DOMEditable implements EditableConnection {
   readonly #controller: EditableController
   readonly #root: HTMLElement
-  readonly #onUpdate: (() => void) | undefined
+  readonly #view: ControllerView
   readonly #messages: DraftMessageOptions
   readonly #listeners = new ConnectionListeners()
   readonly #submission = bindDraftSubmission({
@@ -157,7 +157,7 @@ class DOMEditable implements EditableConnection {
   public constructor({ controller, root, onUpdate, message, ...parts }: EditableConnectionOptions) {
     this.#controller = controller
     this.#root = root
-    this.#onUpdate = onUpdate
+    this.#view = new ControllerView(controller, () => { this.refresh() }, onUpdate)
     this.#messages = { message }
     this.#parts = parts
     this.#validity = this.#connect()
@@ -173,12 +173,12 @@ class DOMEditable implements EditableConnection {
   public canCommit(): boolean { return this.#controller.canCommit() }
 
   public syncControlledValues(values: EditableControlledValues): Result<RevisionSnapshot<EditableState>> {
-    return this.#publish(() => this.#controller.syncControlledValues(values))
+    return this.#view.run(() => this.#controller.syncControlledValues(values))
   }
 
   public configure(configuration: EditableConfiguration, values?: EditableControlledValues): Result<RevisionSnapshot<EditableState>> {
     const { editing } = this.getSnapshot().state, inside = holdsFocus(this.#root)
-    const result = this.#publish(() => this.#controller.configure(configuration, values))
+    const result = this.#view.run(() => this.#controller.configure(configuration, values))
     // An edit that is no longer allowed takes its text away from the person who was in it.
     if (editing && inside && !this.getSnapshot().state.editing) this.focusCurrent()
     return result
@@ -236,6 +236,7 @@ class DOMEditable implements EditableConnection {
     if (!this.#active) return
     this.#release()
     this.#active = false
+    this.#view.disconnect()
     this.#listeners.remove()
     this.#stopWatching()
   }
@@ -286,7 +287,7 @@ class DOMEditable implements EditableConnection {
     if (!this.#active || value === this.getSnapshot().state.draft) return
     // A report is about the text that was refused, so it ends with the next change.
     this.#validity.settle()
-    const typed = this.#publish(() => this.#controller.handleEvent({ type: 'input', text: value }))
+    const typed = this.#view.run(() => this.#controller.handleEvent({ type: 'input', text: value }))
     if (!typed.ok) this.refresh()
   }
 
@@ -294,7 +295,7 @@ class DOMEditable implements EditableConnection {
   #act<Outcome extends ReturnType<EditableController['handleEvent']>>(step: () => Outcome): Outcome {
     const root = this.#root, mayFocus = watchFocusTurn(root)
     const inside = holdsFocus(root) || focusIsNowhere(root.ownerDocument)
-    const result = this.#publish(step)
+    const result = this.#view.run(step)
     if (!result.ok) {
       if (JUDGED.test(result.error.code)) this.#validity.report(result)
       return result
@@ -304,18 +305,6 @@ class DOMEditable implements EditableConnection {
     // Within the event that asked for it, or a phone opens no keyboard.
     if (follows && mayFocus()) this.focusCurrent()
     return result
-  }
-
-  /** Shows what a step changed, also when a callback of the application failed in it. */
-  #publish<Outcome>(step: () => Outcome): Outcome {
-    const before = this.getSnapshot()
-    try { return step() }
-    finally {
-      if (this.#active && this.getSnapshot() !== before) {
-        this.refresh()
-        this.#onUpdate?.()
-      }
-    }
   }
 
   #settle(): DraftSettlement {

@@ -1,5 +1,6 @@
 /** A group of items that keeps its place, as radios, tabs, toggles, the headers of an accordion and tools are. */
 import type { Result, StableID } from '@sectile/core'
+import { attemptAll, ControllerView } from '@sectile/core/adapter-runtime'
 import type { ListboxState as ChoiceState } from '@sectile/core/listbox'
 import type { RevisionResult, RevisionSnapshot } from '@sectile/core/revision'
 import type { Sequence } from '@sectile/core/sequence'
@@ -18,6 +19,7 @@ export interface RovingChoiceController<ID extends StableID, Event, Values, Stat
   readonly domain: Pick<Sequence<ID>, 'indexOf'>
   available(id: ID): boolean
   getSnapshot(): RevisionSnapshot<State>
+  follow(listener: () => void): () => void
   syncControlledValues(values: Values): Result<RevisionSnapshot<State>>
   handleKeyboardInput(input: KeyboardInput): RevisionResult<State, unknown>
   handleEvent(event: Event): RevisionResult<State, unknown>
@@ -52,24 +54,24 @@ const NO_TURN: Turn = { follows: 'never', mayFocus: () => false }
 export class DOMRovingChoice<ID extends StableID, Event, Values extends object, State extends RovingState<ID> = ChoiceState<ID>> {
   readonly #options: RovingChoiceOptions<ID, Event, Values, State>
   readonly #entry: DOMCompositeFocusEntry<ID>
+  readonly #view: ControllerView
   readonly #listeners = new ConnectionListeners()
   readonly #replaced = new Map<string, string | null>()
   #active = true
   #turn: Turn = NO_TURN
-  #publishedRevision: number
 
   public constructor(options: RovingChoiceOptions<ID, Event, Values, State>) {
     this.#options = options
     const { root, controller } = options
-    const snapshot = controller.getSnapshot()
-    this.#publishedRevision = snapshot.revision
     for (const name of Object.keys(options.rootAttributes)) {
       if (typeof root.getAttribute === 'function') this.#replaced.set(name, root.getAttribute(name))
     }
     applyChoiceAttributes(root, options.rootAttributes)
     this.#entry = new DOMCompositeFocusEntry({
-      mode: options.tabStops === 'each' ? 'each' : 'item', root, current: snapshot.state.cursor.current, rank: (id) => controller.domain.indexOf(id),
+      mode: options.tabStops === 'each' ? 'each' : 'item', root, current: controller.getSnapshot().state.cursor.current,
+      rank: (id) => controller.domain.indexOf(id),
     })
+    this.#view = new ControllerView(controller, () => { this.#entry.setCurrent(this.getSnapshot().state.cursor.current) }, options.onUpdate)
     this.#listeners.add(root, 'keydown', (event) => { this.#keydown(event) })
     // Some browsers click a button as Space is released, even after the pressed key was prevented.
     this.#listeners.add(root, 'keyup', (event) => {
@@ -87,9 +89,7 @@ export class DOMRovingChoice<ID extends StableID, Event, Values extends object, 
   public getSnapshot(): RevisionSnapshot<State> { return this.#options.controller.getSnapshot() }
 
   public syncControlledValues(values: Values): Result<RevisionSnapshot<State>> {
-    const result = this.#options.controller.syncControlledValues({ focused: holdsFocus(this.#options.root), ...values })
-    if (result.ok) this.#publish()
-    return result
+    return this.#view.run(() => this.#options.controller.syncControlledValues({ focused: holdsFocus(this.#options.root), ...values }))
   }
 
   public setItemAttributes(element: HTMLElement, id: ID, attributes: ChoiceAttributes): void {
@@ -111,13 +111,14 @@ export class DOMRovingChoice<ID extends StableID, Event, Values extends object, 
   public complete(moved: boolean): void {
     if (!this.#active) return
     const { follows, mayFocus } = this.#turn
-    try { this.#publish() }
+    try { this.#view.tell() }
     finally { if (follows === 'always' || (follows === 'moves' && moved)) this.#scheduleFocus(mayFocus) }
   }
 
   public disconnect(): void {
     if (!this.#active) return
     this.#active = false
+    this.#view.disconnect()
     this.#listeners.remove()
     this.#entry.disconnect()
     for (const [name, value] of this.#replaced) {
@@ -129,12 +130,14 @@ export class DOMRovingChoice<ID extends StableID, Event, Values extends object, 
   #keydown(event: KeyboardEvent): void {
     const { root, controller } = this.#options
     if (!ownsKey(event, root, this.itemOf(event.target))) return
-    // The page can move the focus itself, and the key starts from the item that holds it.
-    this.#enter(event.target)
-    let used = true
-    // An accepted key is used also when a callback of the application fails.
-    try { used = usesKey(this.#during(this.#turnOf('moves'), () => controller.handleKeyboardInput(event))) }
-    finally { if (used) event.preventDefault() }
+    attemptAll((attempt) => {
+      // The page can move the focus itself, and the key starts from the item that holds it.
+      attempt(() => { this.#enter(event.target) })
+      // An accepted key is used also when a callback of the application fails.
+      let used = true
+      attempt(() => { used = usesKey(this.#during(this.#turnOf('moves'), () => controller.handleKeyboardInput(event))) })
+      if (used) event.preventDefault()
+    })
   }
 
   #turnOf(follows: 'moves' | 'always'): Turn { return { follows, mayFocus: watchFocusTurn(this.#options.root) } }
@@ -166,15 +169,6 @@ export class DOMRovingChoice<ID extends StableID, Event, Values extends object, 
       const { current } = this.getSnapshot().state.cursor
       if (this.#active && current !== null && mayFocus()) this.#entry.elementFor(current)?.focus()
     })
-  }
-
-  #publish(): void {
-    const { revision, state } = this.getSnapshot()
-    this.#entry.setCurrent(state.cursor.current)
-    // The owner may have answered inside the event and published this state already.
-    if (revision === this.#publishedRevision) return
-    this.#publishedRevision = revision
-    this.#options.onUpdate?.()
   }
 }
 

@@ -1,18 +1,19 @@
 import type { CoreErrorCode, Result, SectileError, StableID } from '@sectile/core'
-import { createSemanticController, controlledFieldError, type SemanticController } from '@sectile/core/adapter-runtime'
+import { attemptAll, createSemanticController, controlledFieldError, type SemanticController } from '@sectile/core/adapter-runtime'
 import { sameStableIDOrder } from '@sectile/core/identity'
 import { tryCreateInteractionState, requireInteraction, type InteractionState, type InteractionStateInput } from '@sectile/core/interaction'
-import { findListboxTypeaheadMatch } from '@sectile/core/listbox'
 import { rejectRevisionInput, type RevisionResult, type RevisionSnapshot } from '@sectile/core/revision'
 import type { Sequence } from '@sectile/core/sequence'
 import type { TreeNodeInput } from '@sectile/core/tree'
 import { applyTransferEvent, canMoveAllTransferItems, getTransferItems, reconcileTransferState, synchronizeTransferState, tryCreateTransferState,
   type TransferCommand, type TransferControlledParts, type TransferEvent, type TransferPolicies, type TransferSide, type TransferState, type TransferSyncInput } from '@sectile/core/transfer'
 import { createDisabledItems } from '../choice/disabled-items.js'
-import { toListboxEvent, type KeyboardInput, type ListboxTypeaheadOptions } from '../listbox.js'
-import { horizontalArrow, printableKey, repeatedTypeahead, type ReadingDirection } from '../interaction/keyboard.js'
+import { tryCreateTypeahead, type Typeahead, type TypeaheadOptions } from '@sectile/core/typeahead'
+import { toListboxEvent, type KeyboardInput } from '../listbox.js'
+import { horizontalArrow, printableKey, type ReadingDirection } from '../interaction/keyboard.js'
 
 export type { TransferSide } from '@sectile/core/transfer'
+export type { TypeaheadOptions } from '@sectile/core/typeahead'
 export type TransferControllerPolicies<ID extends StableID = StableID> = Omit<TransferPolicies<ID>, 'disabled' | 'readonly'>
 export interface TransferPaneOptions<ID extends StableID = StableID> {
   readonly value?: readonly ID[]
@@ -37,10 +38,6 @@ export type TransferEffect<ID extends StableID = StableID> =
   | { readonly type: 'focus-element'; readonly side: TransferSide; readonly id: ID | null }
   | { readonly type: 'dispatch-activation'; readonly side: TransferSide; readonly id: ID }
 export interface TransferKeyboardInput extends KeyboardInput { readonly isComposing?: boolean; readonly shiftKey?: boolean }
-export type TransferTypeaheadOptions<ID extends StableID = StableID> = ListboxTypeaheadOptions<ID> & {
-  /** Maximum buffered Unicode code points before restarting from the latest key. Default256. */
-  readonly maxQueryLength?: number
-}
 export interface TransferControllerOptions<ID extends StableID = StableID> extends InteractionStateInput {
   readonly nodes: readonly TreeNodeInput<ID>[]
   readonly sourceID: NoInfer<ID>; readonly targetID: NoInfer<ID>
@@ -50,7 +47,8 @@ export interface TransferControllerOptions<ID extends StableID = StableID> exten
   readonly direction?: ReadingDirection
   readonly disabledItems?: readonly NoInfer<ID>[]
   readonly policies?: TransferControllerPolicies<NoInfer<ID>>
-  readonly typeahead?: TransferTypeaheadOptions<NoInfer<ID>>
+  /** Finds an item of the pane that holds the person by the text that they type. */
+  readonly typeahead?: TypeaheadOptions<NoInfer<ID>>
   readonly onMove?: (proposal: TransferMoveProposal<NoInfer<ID>>) => void
   readonly onValueChange?: (side: TransferSide, value: readonly NoInfer<ID>[]) => void
   readonly onHighlightedValueChange?: (side: TransferSide, value: NoInfer<ID> | null) => void
@@ -79,14 +77,8 @@ interface Scope<ID extends StableID> {
   retired: boolean; admitting: boolean; interaction: InteractionState
   hooks: Hooks<ID> | undefined; policies: TransferControllerPolicies<ID> | undefined; disabled: ReadonlySet<ID> | undefined
   complete: ((effects: readonly (TransferEffect<ID> | null)[]) => void) | undefined
-  typeahead: TypeaheadSettings<ID> | undefined
+  typeahead: Typeahead<ID> | undefined
 }
-interface TypeaheadSettings<ID extends StableID> {
-  readonly textValue: (id: ID) => string; readonly normalize: ((text: string) => string) | undefined
-  readonly now: (() => number) | undefined; readonly timeoutMs: number; readonly maxQueryLength: number
-}
-interface QueryFrame { query: string; length: number; at: number }
-const retiredSearch = /* @__PURE__ */ Symbol('retired Transfer input')
 interface EffectFrame<ID extends StableID> { readonly revision: number; readonly effects: TransferEffect<ID>[] }
 type Runtime<ID extends StableID> = SemanticController<TransferState<ID>, TransferEvent<ID>, TransferEffect<ID> | null>
 const sides: readonly TransferSide[] = ['source', 'target']
@@ -104,7 +96,7 @@ export function toTransferEvent<ID extends StableID = StableID>(side: TransferSi
 export function createTransferController<ID extends StableID>(options: TransferControllerOptions<ID>): Result<TransferController<ID>> {
   const { nodes, sourceID, targetID, controlled = false, direction = 'ltr' } = options
   if (typeof controlled !== 'boolean' || (direction !== 'ltr' && direction !== 'rtl')) return rejected('invalid-boundary', 'Transfer controlled mode and reading direction must be valid.', 'construction')
-  const typeahead = prepareTypeahead(options.typeahead); if (!typeahead.ok) return typeahead
+  const typeahead = options.typeahead === undefined ? undefined : tryCreateTypeahead(options.typeahead); if (typeahead?.ok === false) return typeahead
   const source = paneSettings(options.source), target = paneSettings(options.target)
   const initial = tryCreateTransferState(nodes, { sourceID, targetID, source: source.input, target: target.input })
   if (!initial.ok) return initial
@@ -127,30 +119,21 @@ export function createTransferController<ID extends StableID>(options: TransferC
     ...(capacity === undefined ? {} : { capacity: Object.freeze({ ...(sourceCapacity === undefined ? {} : { source: sourceCapacity }), ...(targetCapacity === undefined ? {} : { target: targetCapacity }) }) }),
   }
   const scope: Scope<ID> = { retired: false, admitting: false, interaction: interaction.value, disabled: disabled.value, policies,
-    hooks: { move: options.onMove, value: options.onValueChange, highlight: options.onHighlightedValueChange, effect: options.onEffect, update: options.onUpdate }, complete: undefined, typeahead: typeahead.value }
+    hooks: { move: options.onMove, value: options.onValueChange, highlight: options.onHighlightedValueChange, effect: options.onEffect, update: options.onUpdate }, complete: undefined, typeahead: typeahead?.value }
   const flags: TransferControlledParts = { membership: controlled, sourceSelection: source.selection, targetSelection: target.selection, sourceCursor: source.cursor, targetCursor: target.cursor }
   const accepted = synchronizeTransferState(initial.value, { source: { current: initial.value.source.cursor.current }, target: { current: initial.value.target.cursor.current } }, activePolicies(scope))
   const runtime = createRuntime(accepted, flags, scope)
   return runtime.ok ? { ok: true, value: new DOMTransferController(runtime.value, flags, scope, direction) } : runtime
 }
-function prepareTypeahead<ID extends StableID>(input: TransferTypeaheadOptions<ID> | undefined): Result<TypeaheadSettings<ID> | undefined> {
-  if (input === undefined) return { ok: true, value: undefined }
-  if (!input || typeof input !== 'object' || Array.isArray(input)) return rejected('invalid-boundary', 'Transfer typeahead requires named options.', 'construction')
-  const { textValue, normalize, now, timeoutMs = 500, maxQueryLength = 256 } = input
-  if (typeof textValue !== 'function') return rejected('invalid-typeahead-text-value', 'Transfer typeahead requires a text resolver.', 'construction')
-  if (normalize !== undefined && typeof normalize !== 'function') return rejected('invalid-typeahead-normalizer', 'Transfer typeahead normalize must be a function.', 'construction')
-  if (!Number.isFinite(timeoutMs) || timeoutMs < 0) return rejected('invalid-typeahead-timeout', 'Transfer typeahead timeout must be nonnegative and finite.', 'construction')
-  if ((now !== undefined && typeof now !== 'function') || !Number.isSafeInteger(maxQueryLength) || maxQueryLength < 1) return rejected('invalid-boundary', 'Transfer typeahead clock and query ceiling must be valid.', 'construction')
-  return { ok: true, value: Object.freeze({ textValue, normalize, now, timeoutMs, maxQueryLength }) }
-}
 function captureKeyboard(input: TransferKeyboardInput, scope: { readonly retired: boolean }): Result<TransferKeyboardInput> {
   const key = input.key; if (scope.retired) return rejected('interaction-disabled', 'Transfer was disposed during keyboard admission.')
   if (typeof key !== 'string') return rejected('invalid-boundary', 'Transfer keyboard keys must be strings.')
-  const captured: { key: string; isComposing?: boolean; shiftKey?: boolean; altKey?: boolean; ctrlKey?: boolean; metaKey?: boolean } = { key }
+  const captured: { -readonly [Name in keyof TransferKeyboardInput]: TransferKeyboardInput[Name] } = { key }
   for (const name of ['isComposing', 'shiftKey', 'altKey', 'ctrlKey', 'metaKey'] as const) {
     const value = input[name]; if (scope.retired) return rejected('interaction-disabled', 'Transfer was disposed during keyboard admission.')
     if (value !== undefined) captured[name] = value
   }
+  if (input.getModifierState?.('AltGraph') === true) captured.getModifierState = (name) => name === 'AltGraph'
   return { ok: true, value: captured }
 }
 function paneSettings<ID extends StableID>(options: TransferPaneOptions<ID> = {}) {
@@ -193,7 +176,7 @@ function createRuntime<ID extends StableID>(initial: Result<TransferState<ID>>, 
 class DOMTransferController<ID extends StableID> implements TransferController<ID> {
   readonly #runtime: Runtime<ID>; readonly #flags: TransferControlledParts; readonly #scope: Scope<ID>; readonly #direction: ReadingDirection
   #frame: EffectFrame<ID> | undefined
-  readonly #queries: Record<TransferSide, QueryFrame> = { source: { query: '', length: 0, at: -Infinity }, target: { query: '', length: 0, at: -Infinity } }
+  #searched: TransferSide | undefined
   public constructor(runtime: Runtime<ID>, flags: TransferControlledParts, scope: Scope<ID>, direction: ReadingDirection) {
     this.#runtime = runtime; this.#flags = flags; this.#scope = scope; this.#direction = direction
     scope.complete = effects => { if (this.#frame) this.#finish(effects, this.#frame) }
@@ -220,7 +203,7 @@ class DOMTransferController<ID extends StableID> implements TransferController<I
     try { const captured = captureInteraction(input, this.#scope); result = captured.ok ? this.#runtime.syncInteraction(captured.value) : captured }
     finally { this.#scope.admitting = false }
     if (this.#scope.retired) { this.#runtime.syncInteraction(this.#scope.interaction); return this.#retired() }
-    if (result.ok) { this.#scope.interaction = result.value; if (result.value.disabled) this.#resetQueries(); if (before.disabled !== result.value.disabled || before.readOnly !== result.value.readOnly) this.#scope.hooks?.update?.() }
+    if (result.ok) { this.#scope.interaction = result.value; if (result.value.disabled) this.#scope.typeahead?.end(); if (before.disabled !== result.value.disabled || before.readOnly !== result.value.readOnly) this.#scope.hooks?.update?.() }
     return result
   }
   public handleKeyboardInput(side: TransferSide, input: TransferKeyboardInput, expectedRevision?: number): RevisionResult<TransferState<ID>, TransferEffect<ID>> {
@@ -234,41 +217,37 @@ class DOMTransferController<ID extends StableID> implements TransferController<I
     try {
       const captured = captureKeyboard(input, this.#scope); if (!captured.ok) return rejectRevisionInput(this.getSnapshot(), captured.error)
       const mapped = toTransferEvent<ID>(side, captured.value, this.#direction)
-      if (mapped !== null) event = mapped
-      else {
-        const typed = this.#typeaheadEvent(side, captured.value); if (!typed.ok) return rejectRevisionInput(this.getSnapshot(), typed.error)
-        event = typed.value
-      }
-    } catch (error) { if (error === retiredSearch) return rejectRevisionInput(this.getSnapshot(), this.#retired().error); throw error }
-    finally { this.#scope.admitting = false }
+      const typed = this.#search(side, captured.value, mapped !== null)
+      if (this.#scope.retired) return rejectRevisionInput(this.getSnapshot(), this.#retired().error)
+      if (typed?.ok === false) return rejectRevisionInput(this.getSnapshot(), typed.error)
+      if (typed === null && mapped !== null) this.#scope.typeahead?.end()
+      const meant = typed?.value ?? mapped
+      if (meant === null) return rejectRevisionInput(this.getSnapshot(), rejected('unsupported-dom-key', 'DOM keyboard input does not map to a Transfer event.').error)
+      event = meant
+    } finally { this.#scope.admitting = false }
     return this.handleEvent(event, revision)
   }
-  #typeaheadEvent(side: TransferSide, input: TransferKeyboardInput): Result<TransferEvent<ID>> {
-    const settings = this.#scope.typeahead, part = input.isComposing === true || (input.shiftKey === true && input.key === ' ') ? null : printableKey(input)
-    if (!settings || part === null) return rejected('unsupported-dom-key', 'DOM keyboard input does not map to a Transfer event.')
-    const live = (): void => { if (this.#scope.retired) throw retiredSearch }
-    const now = settings.now?.() ?? Date.now(); live()
-    if (!Number.isFinite(now)) return rejected('invalid-boundary', 'Transfer typeahead clock must return a finite value.')
-    const frame = this.#queries[side], restart = now < frame.at || now - frame.at > settings.timeoutMs || frame.length >= settings.maxQueryLength
-    const query = restart ? part : repeatedTypeahead(frame.query, part), length = query === part ? 1 : frame.length + 1
-    const match = findListboxTypeaheadMatch(this.getItems(side), this.getSnapshot().state[side].cursor.current, query, {
-      textValue: id => { live(); const value = settings.textValue(id); live(); return value },
-      ...(settings.normalize === undefined ? {} : { normalize: (text: string) => { live(); const value = settings.normalize!(text); live(); return value } }),
-      eligible: id => { live(); const enabled = this.isDisabled(id) === false; live(); return enabled },
-      ...(this.#scope.policies?.maxScan === undefined ? {} : { maxScan: this.#scope.policies.maxScan }),
+  /** The move to an item of the pane whose name a person types there, or null for a key that types none. */
+  #search(side: TransferSide, input: TransferKeyboardInput, acts: boolean): Result<TransferEvent<ID>> | null {
+    const { typeahead, policies } = this.#scope
+    const text = input.isComposing === true || (input.shiftKey === true && input.key === ' ') ? null : printableKey(input)
+    if (typeahead === undefined || text === null) return null
+    // A name that was begun in one pane does not go on in the other. A controller that has just taken over goes on with it.
+    if (side !== (this.#searched ?? side)) typeahead.end()
+    this.#searched = side
+    const found = typeahead.type({ text, acts }, {
+      items: this.getItems(side), current: this.getSnapshot().state[side].cursor.current,
+      eligible: id => this.isDisabled(id) === false && !this.#scope.retired, maxScan: policies?.maxScan,
     })
-    live(); frame.query = query; frame.length = length; frame.at = now
-    if (!match.ok) return match
-    return match.value === null ? rejected('typeahead-no-match', 'Transfer typeahead did not match an eligible item.') : { ok: true, value: { type: 'listbox', side, event: { type: 'focus', id: match.value } } }
+    return found?.ok === true ? { ok: true, value: { type: 'listbox', side, event: { type: 'focus', id: found.value } } } : found
   }
-  #resetQueries(): void { for (const side of sides) { const frame = this.#queries[side]; frame.query = ''; frame.length = 0; frame.at = -Infinity } }
   public handleEvent(event: TransferEvent<ID>, expectedRevision = this.getSnapshot().revision): RevisionResult<TransferState<ID>, TransferEffect<ID>> {
     if (this.#scope.retired) return rejectRevisionInput(this.getSnapshot(), this.#retired().error)
     if (this.#scope.admitting) return rejectRevisionInput(this.getSnapshot(), this.#busy().error)
     const previous = this.#frame, frame: EffectFrame<ID> = { revision: this.getSnapshot().revision + 1, effects: [] }
     this.#frame = frame; this.#scope.admitting = true
     const nodes = this.getSnapshot().state.nodes
-    try { const result = this.#runtime.handle(event, expectedRevision); if (result.ok && result.snapshot.state.nodes !== nodes) this.#resetQueries(); return result.ok ? Object.freeze({ ...result, commands: Object.freeze(frame.effects) }) : result }
+    try { const result = this.#runtime.handle(event, expectedRevision); if (result.ok && result.snapshot.state.nodes !== nodes) this.#scope.typeahead?.end(); return result.ok ? Object.freeze({ ...result, commands: Object.freeze(frame.effects) }) : result }
     finally { this.#scope.admitting = false; this.#frame = previous }
   }
   public syncControlledValues(values: TransferControlledValues<ID>): Result<RevisionSnapshot<TransferState<ID>>> {
@@ -278,7 +257,6 @@ class DOMTransferController<ID extends StableID> implements TransferController<I
     const before = this.getSnapshot(); let result: Result<RevisionSnapshot<TransferState<ID>>>
     try { result = this.#synchronize(values) } finally { this.#scope.admitting = false }
     if (!result.ok) return result
-    if (result.value.state.nodes !== before.state.nodes) this.#resetQueries()
     const effects: TransferEffect<ID>[] = []
     for (const side of sides) if (before.state[side].cursor.current !== result.value.state[side].cursor.current) effects.push({ type: 'focus-element', side, id: result.value.state[side].cursor.current })
     this.#finish(effects, { revision: result.value.revision, effects: [] })
@@ -305,23 +283,21 @@ class DOMTransferController<ID extends StableID> implements TransferController<I
     const result = this.#runtime.syncInteraction({ disabled: true, readOnly: true })
     if (result.ok) this.#scope.interaction = result.value
     try { this.#scope.hooks?.update?.() }
-    finally { this.#scope.hooks = undefined; this.#scope.policies = undefined; this.#scope.disabled = undefined; this.#scope.complete = undefined; this.#scope.typeahead = undefined; this.#resetQueries() }
+    finally { this.#scope.hooks = undefined; this.#scope.policies = undefined; this.#scope.disabled = undefined; this.#scope.complete = undefined; this.#scope.typeahead = undefined }
   }
   #retired() { return rejected('interaction-disabled', 'Transfer controller is disposed.') }
   #busy() { return rejected('invalid-boundary', 'Transfer is admitting another input.') }
   #finish(effects: readonly (TransferEffect<ID> | null)[], frame: EffectFrame<ID>): void {
-    let failed = false, firstError: unknown
-    for (const effect of effects) {
-      const snapshot = this.getSnapshot(); if (this.#scope.retired || snapshot.revision !== frame.revision) break
-      if (effect === null || this.#scope.interaction.disabled || snapshot.state[effect.side].cursor.current !== effect.id
-        || (effect.type === 'dispatch-activation' && this.#scope.interaction.readOnly)) continue
-      frame.effects.push(effect)
-      try { this.#scope.hooks?.effect?.(effect) } catch (error) { if (!failed) { failed = true; firstError = error } }
-    }
-    if (!this.#scope.retired && this.getSnapshot().revision === frame.revision) {
-      try { this.#scope.hooks?.update?.() } catch (error) { if (!failed) { failed = true; firstError = error } }
-    }
-    if (failed) throw firstError
+    attemptAll((attempt) => {
+      for (const effect of effects) {
+        const snapshot = this.getSnapshot(); if (this.#scope.retired || snapshot.revision !== frame.revision) break
+        if (effect === null || this.#scope.interaction.disabled || snapshot.state[effect.side].cursor.current !== effect.id
+          || (effect.type === 'dispatch-activation' && this.#scope.interaction.readOnly)) continue
+        frame.effects.push(effect)
+        attempt(() => { this.#scope.hooks?.effect?.(effect) })
+      }
+      if (!this.#scope.retired && this.getSnapshot().revision === frame.revision) attempt(() => { this.#scope.hooks?.update?.() })
+    })
   }
 }
 function rejected(code: CoreErrorCode, message: string, errorClass: 'construction' | 'transition-rejection' = 'transition-rejection'): { readonly ok: false; readonly error: SectileError } {

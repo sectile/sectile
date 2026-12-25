@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import {createTypeaheadSession} from '@sectile/core/typeahead'
 import {createTransfer,tryCreateTransfer,connectTransfer,createTransferController,toTransferEvent} from '../.verification-dist/transfer.js'
 const nodes=[{id:'left',parentID:null},{id:'right',parentID:null},{id:'a',parentID:'left'},{id:'b',parentID:'left'},{id:'c',parentID:'right'}]
 const create=options=>{const result=createTransferController({nodes,sourceID:'left',targetID:'right',...options});assert.equal(result.ok,true,result.error?.message);return result.value}
@@ -78,10 +79,10 @@ test('Native Transfer move-all skips disabled and ineligible items and reports w
     owner.syncInteraction({});owner.dispose();assert.equal(owner.canMoveAll('target'),false)
   }finally{owner.dispose()}
 })
-test('Native Transfer drains committed callback failures and preserves the first exception',()=>{
+test('Native Transfer runs every callback of a committed move and throws all that failed, in order',()=>{
   const first=Error('move'),effect=Error('effect'),last=Error('update');let updates=0
   const owner=create({source:{defaultValue:['a'],defaultHighlightedValue:'a'},onMove:()=>{throw first},onEffect:()=>{throw effect},onUpdate:()=>{updates++;throw last}})
-  assert.throws(()=>owner.handleEvent({type:'move',from:'source'}),error=>error===first)
+  assert.throws(()=>owner.handleEvent({type:'move',from:'source'}),error=>{assert.deepEqual(error.errors,[first,effect,last]);return true})
   assert.deepEqual(owner.getItems('source').ids,['b']);assert.equal(updates,1)
   assert.throws(()=>owner.dispose(),error=>error===last);owner.dispose();assert.equal(owner.getActive(),false)
   assert.equal(owner.handleEvent({get type(){throw Error('retired event')}}).error.code,'interaction-disabled')
@@ -121,20 +122,22 @@ test('held retired Native Transfer controllers release callbacks and policy payl
   for(let i=0;i<25;i++){await new Promise(resolve=>setImmediate(resolve));global.gc()}
   assert.equal(retained.payload.deref(),undefined);assert.equal(retained.saved({get type(){throw Error('retired saved method')}}).ok,false)
 })
-function retiredOwner(){const payload={message:'payload'};const owner=create({unused:payload,onMove:()=>payload,onValueChange:()=>payload,onEffect:()=>payload,policies:{canMove:()=>!!payload},typeahead:{textValue:()=>payload.message,normalize:text=>payload.message+text,now:()=>payload.message.length}});return{owner,payload:new WeakRef(payload),saved:owner.handleEvent.bind(owner)}}
+function retiredOwner(){const payload={message:'payload'};const owner=create({unused:payload,onMove:()=>payload,onValueChange:()=>payload,onEffect:()=>payload,policies:{canMove:()=>!!payload},typeahead:{textValue:()=>payload.message,matches:(name,typed)=>name===payload.message+typed,now:()=>payload.message.length}});return{owner,payload:new WeakRef(payload),saved:owner.handleEvent.bind(owner)}}
 
-test('Transfer typeahead keeps pane prefixes independent and cycles repeated keys without changing selection',()=>{
+test('Transfer typeahead begins anew in the other pane and goes round one letter without changing selection',()=>{
   let now=0;const input=[...nodes,{id:'d',parentID:'left'},{id:'e',parentID:'right'}],labels={a:'Alpha',b:'Alpine',c:'Beta',d:'Gamma',e:'Bravo'}
   const owner=create({nodes:input,source:{defaultValue:['d']},target:{defaultValue:['e']},typeahead:{textValue:id=>labels[id],now:()=>now}})
   try{
     const sourceSelection=owner.getSnapshot().state.source.selection,targetSelection=owner.getSnapshot().state.target.selection
     assert.equal(owner.handleKeyboardInput('source',{key:'a'}).ok,true);assert.equal(owner.getSnapshot().state.source.cursor.current,'a')
     assert.equal(owner.handleKeyboardInput('source',{key:'a'}).ok,true);assert.equal(owner.getSnapshot().state.source.cursor.current,'b')
-    for(const key of['l','p']){assert.equal(owner.handleKeyboardInput('source',{key}).ok,true);assert.equal(owner.getSnapshot().state.source.cursor.current,'b','a longer prefix keeps the item it still matches')}
-    assert.equal(owner.handleKeyboardInput('source',{key:'h'}).ok,true);assert.equal(owner.getSnapshot().state.source.cursor.current,'a')
+    now=1001
+    for(const key of['a','l','p']){assert.equal(owner.handleKeyboardInput('source',{key}).ok,true);assert.equal(owner.getSnapshot().state.source.cursor.current,'a','a longer prefix keeps the item it still matches')}
+    assert.equal(owner.handleKeyboardInput('source',{key:'i'}).ok,true);assert.equal(owner.getSnapshot().state.source.cursor.current,'b')
     assert.equal(owner.handleKeyboardInput('target',{key:'b'}).ok,true);assert.equal(owner.getSnapshot().state.target.cursor.current,'c')
     assert.equal(owner.handleKeyboardInput('target',{key:'b'}).ok,true);assert.equal(owner.getSnapshot().state.target.cursor.current,'e')
-    now=501;assert.equal(owner.handleKeyboardInput('source',{key:'G',shiftKey:true}).ok,true);assert.equal(owner.getSnapshot().state.source.cursor.current,'d')
+    assert.equal(owner.handleKeyboardInput('source',{key:'n'}).error.code,'typeahead-no-match','the name begun in the other pane is over')
+    now=2002;assert.equal(owner.handleKeyboardInput('source',{key:'G',shiftKey:true}).ok,true);assert.equal(owner.getSnapshot().state.source.cursor.current,'d')
     assert.equal(owner.getSnapshot().state.source.selection,sourceSelection);assert.equal(owner.getSnapshot().state.target.selection,targetSelection)
     assert.equal(owner.getSnapshot().state.nodes.length,input.length)
   }finally{owner.dispose()}
@@ -150,17 +153,30 @@ test('Transfer typeahead respects controlled cursors and readonly navigation whi
     owner.syncInteraction({disabled:true});assert.equal(owner.handleKeyboardInput('source',{get key(){throw Error('disabled keyboard')}}).error.code,'interaction-disabled');assert.equal(reads,before)
   }finally{owner.dispose()}
 })
-test('Transfer typeahead bounds retained Unicode queries and restarts after membership or clock changes',()=>{
-  let now=0;const queries=[],owner=create({typeahead:{textValue:id=>id,normalize:text=>{queries.push(text);return text},maxQueryLength:2,now:()=>now}})
-  const type=key=>{queries.length=0;owner.handleKeyboardInput('source',{key});return queries[0]}
+test('Transfer typeahead begins anew after a move, a named key, a disabled time or a clock that went back',()=>{
+  let now=0;const typed=[],owner=create({typeahead:{textValue:id=>id,matches:(name,text)=>{typed.push(text);return name===text},now:()=>now}})
+  const type=(key,input)=>{typed.length=0;owner.handleKeyboardInput('source',{key,...input});return typed[0]}
   try{
-    assert.equal(type('b'),'b');assert.equal(type('a'),'ba');assert.equal(type('a'),'a')
+    assert.equal(type('b'),'b');assert.equal(type('a'),'ba');assert.equal(type('a'),'baa')
     now=-1;assert.equal(type('b'),'b');now=0;owner.handleEvent({type:'move',from:'source',ids:['a']});assert.equal(type('b'),'b')
     owner.syncInteraction({disabled:true});owner.syncInteraction({disabled:false});assert.equal(type('a'),'a')
+    type('Home');assert.equal(type('b'),'b','a named key ends the name')
+    assert.equal(type('ł',{altKey:true,ctrlKey:true,getModifierState:name=>name==='AltGraph'}),'bł','a letter typed with AltGraph is text')
+    assert.equal(type('a',{altKey:true}),undefined,'a shortcut is not')
   }finally{owner.dispose()}
-  const emoji=create({typeahead:{textValue:()=> '😀',maxQueryLength:1}})
+  const emoji=create({typeahead:{textValue:()=> '😀'}})
   try{assert.equal(emoji.handleKeyboardInput('source',{key:'😀'}).ok,true);assert.equal(emoji.getSnapshot().state.source.cursor.current,'a')}
   finally{emoji.dispose()}
+})
+test('Transfer typeahead goes on when the owner changes the items or makes the controller anew',()=>{
+  const labels={a:'New Haven',b:'New York',d:'Newark'},session=createTypeaheadSession(),typeahead={textValue:id=>labels[id]??id,now:()=>0,session}
+  const type=(owner,text)=>{for(const key of text)owner.handleKeyboardInput('source',{key});return owner.getSnapshot().state.source.cursor.current}
+  const owner=create({controlled:true,typeahead});let next
+  try{
+    assert.equal(type(owner,'new'),'a');assert.equal(owner.syncControlledValues({nodes:[...nodes,{id:'d',parentID:'left'}]}).ok,true);assert.equal(type(owner,' y'),'b')
+    next=create({typeahead});assert.equal(type(next,'o'),'b');assert.equal(session.text,'new yo')
+    next.handleKeyboardInput('target',{key:'c'});assert.equal(session.text,'c')
+  }finally{owner.dispose();next?.dispose()}
 })
 test('Transfer typeahead uses the shared scan ceiling at small and large pane cardinalities',()=>{
   for(const size of [16,128,4096]){
@@ -171,16 +187,16 @@ test('Transfer typeahead uses the shared scan ceiling at small and large pane ca
   }
 })
 test('Transfer typeahead rejects invalid settings and retires admission before reading stale callback tails',()=>{
-  for(const [typeahead,code]of[[{textValue:1},'invalid-typeahead-text-value'],[{textValue:id=>id,normalize:1},'invalid-typeahead-normalizer'],[{textValue:id=>id,timeoutMs:-1},'invalid-typeahead-timeout'],[{textValue:id=>id,maxQueryLength:0},'invalid-boundary'],[{textValue:id=>id,now:1},'invalid-boundary']]){
+  for(const [typeahead,code]of[[{textValue:1},'invalid-typeahead-text-value'],[{textValue:id=>id,matches:1},'invalid-typeahead-matches'],[{textValue:id=>id,timeoutMs:-1},'invalid-typeahead-timeout']]){
     assert.equal(createTransferController({nodes,sourceID:'left',targetID:'right',typeahead}).error.code,code)
   }
   let owner,reentrant,texts=0
-  owner=create({typeahead:{now:()=>{reentrant=owner.handleKeyboardInput('target',{get key(){throw Error('reentrant key')}});owner.dispose();return 0},textValue:()=>{texts++;throw Error('retired text')}}})
+  owner=create({typeahead:{now:()=>{reentrant=owner.handleKeyboardInput('target',{get key(){throw Error('reentrant key')}});owner.dispose();return 0},textValue:id=>{texts++;return id}}})
   assert.equal(owner.handleKeyboardInput('source',{key:'b'}).error.code,'interaction-disabled');assert.equal(reentrant.error.code,'invalid-boundary');assert.equal(texts,0)
-  for(const retireAt of ['normalize','textValue','eligible']){
+  for(const retireAt of ['matches','textValue','eligible']){
     let current,armed=false,calls=0
     const retire=()=>{if(armed){calls++;current.dispose()}}
-    current=create({policies:{eligible:()=>{if(retireAt==='eligible')retire();return true}},typeahead:{textValue:id=>{if(retireAt==='textValue')retire();return id},normalize:text=>{if(retireAt==='normalize')retire();return text}}})
+    current=create({policies:{eligible:()=>{if(retireAt==='eligible')retire();return true}},typeahead:{textValue:id=>{if(retireAt==='textValue')retire();return id},matches:(name,typed)=>{if(retireAt==='matches')retire();return name===typed}}})
     armed=true;const before=current.getSnapshot().state;assert.equal(current.handleKeyboardInput('source',{key:'b'}).error.code,'interaction-disabled');assert.equal(calls,1);assert.equal(current.getSnapshot().state,before)
   }
   const captured=create();assert.equal(captured.handleKeyboardInput('source',{get key(){captured.dispose();return 'b'},get isComposing(){throw Error('retired key tail')}}).error.code,'interaction-disabled')

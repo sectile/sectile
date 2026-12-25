@@ -25,8 +25,6 @@ export type TabsEffect<ID extends StableID = StableID> =
 export interface TabsControllerOptions<ID extends StableID = StableID> extends CoreTabsControllerOptions<ID> {
   readonly orientation?: 'horizontal' | 'vertical'
   readonly direction?: ReadingDirection
-  /** Runs for a tab that a person activated, after the owner has heard of the new value. */
-  readonly onActivate?: (id: ID) => void
 }
 
 /** The tabs without elements, for a host that renders them itself. */
@@ -181,11 +179,7 @@ function createController<ID extends StableID>(
     toEvent: (input) => toTabsEvent<ID>(input, options.orientation, options.direction),
     toEffect: toTabsEffect,
     unsupported: unsupportedKey,
-    complete: (effects) => {
-      try {
-        for (const effect of effects) if (effect.type === 'activate-tab') options.onActivate?.(effect.id)
-      } finally { complete?.(effects.some((effect) => effect.type === 'focus-tab')) }
-    },
+    complete: (effects) => { complete?.(effects.some((effect) => effect.type === 'focus-tab')) },
   })
 }
 

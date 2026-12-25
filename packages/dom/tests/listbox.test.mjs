@@ -158,23 +158,23 @@ test('DOM facade exposes state, send, update, subscribe, and destroy aliases', (
   assert.equal(connection.send('previous'), false)
 })
 
-test('DOM ready listbox publishes host effects and observers before callback errors escape', async () => {
+test('DOM ready listbox tells of the value, then of the activation, before callback errors escape in order', async () => {
   const root = new FakeElement()
   const item = new FakeElement()
   const trace = []
-  const callbackError = new Error('value callback failed')
+  const callbackError = new Error('value callback failed'), updateError = new Error('update callback failed')
   const connection = createListbox({
     items: ['a', 'b'],
     root,
     defaultHighlightedValue: 'a',
-    onActivate: (id) => trace.push(`effect:${id}`),
+    onActivate: (id) => trace.push(`activate:${id}`),
     onValueChange: () => {
-      trace.push('value')
+      trace.push('value', root.attributes.get('aria-activedescendant') === item.id)
       throw callbackError
     },
     onUpdate: () => {
       trace.push('update')
-      throw new Error('secondary update callback failed')
+      throw updateError
     },
   })
   connection.setItemAttributes(item, { id: 'b' })
@@ -182,11 +182,11 @@ test('DOM ready listbox publishes host effects and observers before callback err
 
   assert.throws(
     () => connection.handleEvent({ type: 'activate', id: 'b' }),
-    (error) => error === callbackError,
+    (error) => { assert.deepEqual(error.errors, [callbackError, updateError]); return true },
   )
   assert.deepEqual(connection.getSnapshot().state.selection.selected, ['b'])
   assert.equal(root.attributes.get('aria-activedescendant'), item.id)
-  assert.deepEqual(trace, ['effect:b', 'value', 'observer:1', 'update'])
+  assert.deepEqual(trace, ['value', true, 'activate:b', 'observer:1', 'update'])
 
   connection.destroy()
   await Promise.resolve()

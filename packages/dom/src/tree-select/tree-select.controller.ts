@@ -1,5 +1,5 @@
 import type { Result, StableID } from '@sectile/core'
-import { createSemanticController, controlledShapeError, type SemanticController } from '@sectile/core/adapter-runtime'
+import { attemptAll, createSemanticController, controlledShapeError, type SemanticController } from '@sectile/core/adapter-runtime'
 import { sameStableIDOrder } from '@sectile/core/identity'
 import { requireInteraction, tryCreateInteractionState, type InteractionState, type InteractionStateInput } from '@sectile/core/interaction'
 import { rejectRevisionInput, type RevisionResult, type RevisionSnapshot } from '@sectile/core/revision'
@@ -50,6 +50,8 @@ export interface TreeSelectControlledValues<ID extends StableID = StableID> {
 export interface TreeSelectController<ID extends StableID = StableID> {
   readonly tree: Tree<ID>
   getSnapshot(): RevisionSnapshot<TreeSelectState<ID>>
+  /** Runs the listener for every new state, before the application hears of the change. Returns the way to stop it. */
+  follow(listener: () => void): () => void
   getActive(): boolean
   getInteraction(): InteractionState
   isDisabled(id: ID): boolean | null
@@ -203,6 +205,7 @@ class DOMTreeSelectController<ID extends StableID> implements TreeSelectControll
   }
   public get tree(): Tree<ID> { return this.#scope.rules.tree }
   public getSnapshot(): RevisionSnapshot<TreeSelectState<ID>> { return this.#runtime.getSnapshot() }
+  public follow(listener: () => void): () => void { return this.#runtime.follow(listener) }
   public getActive(): boolean { return !this.#scope.retired }
   public getInteraction(): InteractionState { return this.#scope.interaction }
   public isDisabled(id: ID): boolean | null {
@@ -349,21 +352,20 @@ class DOMTreeSelectController<ID extends StableID> implements TreeSelectControll
     return { ok: false, error: { class: 'transition-rejection', code: 'controller-busy', message: 'TreeSelect is admitting another input.' } }
   }
   #finish(effects: readonly TreeSelectEffect<ID>[], frame: EffectFrame<ID>): void {
-    let failed = false, firstError: unknown
-    for (const effect of effects) {
-      const snapshot = this.getSnapshot(); if (this.#scope.retired || snapshot.revision !== frame.revision) break
-      const state = snapshot.state
-      if (effect.type === 'search' ? state.request !== effect.request || !state.pending
-        : effect.type === 'close-popup' ? state.open : this.#scope.interaction.disabled || !state.open || state.pending || state.view.cursor.current !== effect.id) continue
-      if (effect.type === 'search') {
-        if (this.#deliveredSearch === effect.request) continue
-        this.#deliveredSearch = effect.request
+    attemptAll((attempt) => {
+      for (const effect of effects) {
+        const snapshot = this.getSnapshot(); if (this.#scope.retired || snapshot.revision !== frame.revision) break
+        const state = snapshot.state
+        if (effect.type === 'search' ? state.request !== effect.request || !state.pending
+          : effect.type === 'close-popup' ? state.open : this.#scope.interaction.disabled || !state.open || state.pending || state.view.cursor.current !== effect.id) continue
+        if (effect.type === 'search') {
+          if (this.#deliveredSearch === effect.request) continue
+          this.#deliveredSearch = effect.request
+        }
+        frame.effects.push(effect)
+        attempt(() => { if (effect.type === 'search') this.#scope.hooks?.search?.(effect.request); else this.#scope.hooks?.effect?.(effect) })
       }
-      frame.effects.push(effect)
-      try { if (effect.type === 'search') this.#scope.hooks?.search?.(effect.request); else this.#scope.hooks?.effect?.(effect) }
-      catch (error) { if (!failed) { failed = true; firstError = error } }
-    }
-    try { this.#scope.hooks?.update?.() } catch (error) { if (!failed) { failed = true; firstError = error } }
-    if (failed) throw firstError
+      attempt(() => { this.#scope.hooks?.update?.() })
+    })
   }
 }

@@ -38,6 +38,7 @@ export {
 export type { KeyboardInput } from './interaction/keyboard.js'
 export type { TreeNodeInput } from '@sectile/core/tree'
 export type { TreeViewControlledValues, TreeViewPolicies, TreeViewSelectionMode } from '@sectile/core/tree-view'
+export type { TypeaheadOptions } from '@sectile/core/typeahead'
 
 export type TreeViewValueChangeDetails<ID extends StableID = StableID> = TreeViewChange<readonly ID[]>
 export type TreeViewExpandedValuesChangeDetails<ID extends StableID = StableID> = TreeViewChange<readonly ID[]>

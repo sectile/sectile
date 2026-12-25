@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Window } from 'happy-dom'
 import { createDrawer } from '../.verification-dist/drawer.js'
-import { createToast } from '../.verification-dist/toast.js'
+import { connectToast, createToast, createToastController } from '../.verification-dist/toast.js'
 
 const properties = ['--sectile-swipe-movement-x', '--sectile-swipe-movement-y', '--sectile-swipe-progress']
 const frame = window => new Promise((resolve) => { window.requestAnimationFrame(() => resolve()) })
@@ -16,9 +16,9 @@ function capture(element) {
 }
 
 /** Time is part of the gesture, so every event states its own. */
-function send(target, type, { at = 0, x = 0, y = 0, id = 1 }) {
+function send(target, type, { at = 0, x = 0, y = 0, id = 1, buttons = type === 'pointerup' ? 0 : 1 }) {
   const event = new target.ownerDocument.defaultView.PointerEvent(type, {
-    bubbles: true, composed: true, cancelable: true, button: 0, pointerId: id, pointerType: 'mouse', isPrimary: true, clientX: x, clientY: y,
+    bubbles: true, composed: true, cancelable: true, button: 0, buttons, pointerId: id, pointerType: 'mouse', isPrimary: true, clientX: x, clientY: y,
   })
   Object.defineProperty(event, 'timeStamp', { value: at })
   target.dispatchEvent(event)
@@ -42,7 +42,7 @@ const families = {
       viewport.append(surface)
       window.document.body.append(viewport)
       const items = [{ id: 'saved', title: 'Saved' }]
-      const toast = createToast({ root: viewport, autoDismiss: false, ...(refused ? { items } : { initialToasts: items }) })
+      const toast = createToast({ root: viewport, autoDismiss: false, ...(refused ? { items } : { defaultItems: items }) })
       toast.setToastAttributes(surface, 'saved')
       return { surface, open: () => toast.getSnapshot().state.items.length === 1, destroy: () => { toast.destroy() } }
     },
@@ -128,6 +128,19 @@ for (const [name, { distance, mount }] of Object.entries(families)) {
     }
   })
 
+  run('a press that was released beside the surface swipes nothing, and the next one starts again', ({ surface, captured, open }) => {
+    send(surface, 'pointerdown', {})
+    send(surface, 'pointermove', { x: 100, buttons: 0 })
+    send(surface, 'pointerup', { x: 100 })
+    assert.deepEqual([surface.hasAttribute('data-swipe'), captured.size, open()], [false, 0, true])
+    send(surface, 'pointerdown', {})
+    send(surface, 'pointerdown', { x: 200 })
+    send(surface, 'pointermove', { x: 230 })
+    assert.equal(surface.style.getPropertyValue(properties[0]), '30px')
+    send(surface, 'pointermove', { x: 300, buttons: 0 })
+    assert.deepEqual([surface.getAttribute('data-swipe'), captured.size, open()], ['cancel', 0, true])
+  })
+
   run('a controlled surface that stays open returns at the next frame', async ({ window, surface, swipe, open }) => {
     swipe(150, 1000)
     assert.equal(surface.getAttribute('data-swipe'), 'end')
@@ -163,7 +176,7 @@ function mountToasts(ids, options = {}) {
 }
 
 test('a toast that leaves during its swipe releases the pointer, and another one keeps moving', () => {
-  const { toast, elements: [first, second], window } = mountToasts(['first', 'second'], initialToasts => ({ initialToasts }))
+  const { toast, elements: [first, second], window } = mountToasts(['first', 'second'], defaultItems => ({ defaultItems }))
   const captures = [capture(first), capture(second)]
   send(first, 'pointerdown', {}); send(first, 'pointermove', { x: 30 })
   toast.dismiss('first')
@@ -171,12 +184,12 @@ test('a toast that leaves during its swipe releases the pointer, and another one
   assert.equal(first.getAttribute('data-swipe'), 'cancel')
 
   send(second, 'pointerdown', {}); send(second, 'pointermove', { x: 30 })
-  toast.setToastAttributes(undefined, 'first')
+  toast.releaseToast(first, 'first')
   assert.equal(first.hasAttribute('data-swipe'), false)
   assert.equal(captures[1].size, 1)
   send(second, 'pointermove', { x: 60 })
   assert.equal(second.style.getPropertyValue(properties[0]), '60px')
-  toast.setToastAttributes(undefined, 'second')
+  toast.releaseToast(second, 'second')
   assert.equal(captures[1].size, 0)
   assert.equal(second.hasAttribute('data-swipe'), false)
   toast.destroy(); window.close()
@@ -195,10 +208,10 @@ test('a press on the next toast still returns the one that a controlled list kep
 })
 
 test('a toast press that never became a swipe leaves the values of the application alone', () => {
-  const { toast, elements: [element], window } = mountToasts(['saved'], initialToasts => ({ initialToasts }))
+  const { toast, elements: [element], window } = mountToasts(['saved'], defaultItems => ({ defaultItems }))
   send(element, 'pointerdown', {}); send(element, 'pointerup', {})
   element.style.setProperty(properties[1], '7px')
-  toast.setToastAttributes(undefined, 'saved')
+  toast.releaseToast(element, 'saved')
   assert.equal(element.style.getPropertyValue(properties[1]), '7px')
   toast.destroy(); window.close()
 })
@@ -211,23 +224,23 @@ test('repeated toast swipes leave no listener, inline style or attribute behind'
     const native = viewport[method].bind(viewport)
     viewport[method] = (type, ...rest) => { listeners.set(type, (listeners.get(type) ?? 0) + change); native(type, ...rest) }
   }
-  const toast = createToast({ autoDismiss: false })
+  const { value: controller } = createToastController({ autoDismiss: false })
   for (let round = 0; round < 50; round++) {
-    toast.setViewport(viewport)
+    const toast = connectToast({ controller, root: viewport })
     const element = window.document.createElement('div')
     viewport.append(element)
     toast.push({ id: 'saved', title: 'Saved' })
     toast.setToastAttributes(element, 'saved')
     send(element, 'pointerdown', {}); send(element, 'pointermove', { x: 60 })
     if (round % 2 === 0) send(element, 'pointerup', { at: 1000, x: 60 })
-    if (round % 3 === 0) toast.setToastAttributes(undefined, 'saved')
-    toast.setViewport(undefined)
+    if (round % 3 === 0) toast.releaseToast(element, 'saved')
+    toast.disconnect()
     assert.equal(element.style.length, 0, `round ${round}`)
     assert.equal(element.hasAttribute('data-swipe'), false, `round ${round}`)
     element.remove()
-    toast.dismissAll()
+    controller.handleEvent('dismiss-all')
   }
   assert.ok(listeners.get('pointerdown') === 0)
   assert.deepEqual([...listeners.values()].filter(count => count !== 0), [])
-  toast.destroy(); window.close()
+  window.close()
 })

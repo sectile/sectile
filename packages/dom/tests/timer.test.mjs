@@ -40,7 +40,36 @@ test('DOM Timer synchronizes completion resources before throwing or disposing c
     onTick: () => disposed.disconnect(), onComplete: () => completion++, onUpdate: () => updates++,
   })
   clock.advance(10); clock.callback()()
-  assert.equal(clock.intervals.size, 0); assert.equal(completion, 0); assert.equal(updates, 0)
+  // The end was reached, so it is told, while the update of a connection that ended is not.
+  assert.equal(clock.intervals.size, 0); assert.equal(completion, 1); assert.equal(updates, 0)
+})
+
+test('DOM Timer counts the time until a person acts, and only once', t => {
+  const clock = scheduler(t), ticks = [], timer = createTimer({ root: new FakeElement(), autoStart: true, targetMs: 1000, onTick: value => ticks.push(value) })
+  t.mock.method(Date, 'now', () => 0)
+  for (const action of ['pause', 'toggle']) {
+    clock.advance(90.5); timer.handleEvent(action)
+    assert.equal(timer.getSnapshot().state.running, false); clock.advance(5000)
+    timer.resume()
+  }
+  assert.deepEqual(ticks, [90, 180])
+  clock.advance(1000); timer.pause()
+  assert.deepEqual(timer.getSnapshot().state, { valueMs: 1000, running: false, completed: true }, 'an end that was reached before the pause is an end')
+  timer.restart(); clock.advance(40); timer.restart(); clock.advance(30); clock.callback()()
+  assert.equal(timer.getSnapshot().state.valueMs, 30); timer.disconnect()
+})
+
+test('DOM Timer shows a change before it is told, and one that starts it again last', t => {
+  const clock = scheduler(t), root = new FakeElement(), toggle = new FakeElement(), trace = []
+  const timer = createTimer({ root, autoStart: true, targetMs: 100,
+    onTick: value => trace.push(`${value} ${root.attributes.get('data-state')} ${toggle.disabled}`),
+    onRunningChange: (running, cause) => trace.push(`${cause} ${running} ${clock.intervals.size}`),
+    onComplete: () => timer.restart(), onUpdate: () => trace.push(`update ${root.attributes.get('data-state')}`),
+  })
+  timer.setActionAttributes(toggle, 'toggle')
+  clock.advance(100); clock.callback()()
+  assert.deepEqual(trace, ['100 complete true', 'complete false 0', 'restart true 1', 'update running'])
+  assert.equal(toggle.disabled, false); timer.disconnect()
 })
 
 test('DOM Timer rejects native delay overflow instead of scheduling unintended immediate work', t => {
@@ -108,7 +137,7 @@ test('DOM Timer reports each running change with the action or completion that c
   timer.handleEvent({ type: 'tick', elapsedMs: 40 })
   order.length = 0
   timer.handleEvent({ type: 'tick', elapsedMs: 60 })
-  assert.deepEqual(order, ['complete', 'running', 'update'])
+  assert.deepEqual(order, ['running', 'complete', 'update'])
   timer.restart(); timer.reset(); timer.reset()
   assert.deepEqual(changes, [[true, 'start'], [false, 'pause'], [true, 'toggle'], [false, 'complete'], [true, 'restart'], [false, 'reset']])
   timer.disconnect()

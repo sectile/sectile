@@ -1,3 +1,4 @@
+import { attemptAll } from '@sectile/core/adapter-runtime'
 import { acquireModalEffects, type ModalEffects } from '../modal/effects.js'
 import { focusElement } from '../focus.js'
 import { firstFocusable, lastFocusable } from './focusable.js'
@@ -51,10 +52,10 @@ class Modality implements OverlayModality {
   }
 
   public dispose(): void {
-    let failed = false, failure: unknown
-    try { this.#detachEffects()?.release() } catch (error) { failed = true; failure = error }
-    try { this.#removeGuards(true) } catch (error) { if (!failed) { failed = true; failure = error } }
-    if (failed) throw failure
+    attemptAll((attempt) => {
+      attempt(() => { this.#detachEffects()?.release() })
+      attempt(() => { this.#removeGuards(true) })
+    })
   }
 
   public observesOutsidePointer(): boolean {

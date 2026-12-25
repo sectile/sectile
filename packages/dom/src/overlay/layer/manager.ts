@@ -11,6 +11,7 @@ import {
   type LayerPolicy,
   type LayerPresentationState,
 } from '@sectile/core/layer-stack'
+import { attemptAll } from '@sectile/core/adapter-runtime'
 import { failResult, okResult, SectileResultError, type Result } from '@sectile/core/result'
 import type { CoreErrorCode } from '@sectile/core'
 import { isEventInside } from '../../interact-outside.js'
@@ -770,43 +771,34 @@ class ManagedDOMLayers implements DOMLayerManager {
       this.#document?.removeEventListener?.('keydown', this.#captureEscape, true)
       this.#document?.removeEventListener?.('keydown', this.#bubbleEscape)
     }
-    let failed = false
-    let firstError: unknown
-    this.#notifying = true
-    try {
-      // Before presentation listeners, so they read a surface that already carries its order.
-      for (const [id, entry] of this.#orderObservers) {
-        const generation = generations.get(id)
-        const order = generation === undefined ? null : presentations.get(generation)?.order ?? null
-        if (order === entry.order) continue
-        entry.order = order
-        try { entry.observer(order) }
-        catch (error) { if (!failed) { failed = true; firstError = error } }
-      }
-      for (const [generation, subscriber] of this.#subscribers) {
-        const next = presentations.get(generation) ?? Object.freeze({
-          revision, generation, phase: 'closed' as const, order: null,
-        })
-        if (next === subscriber.snapshot) continue
-        subscriber.snapshot = next
-        try { subscriber.listener?.(next) }
-        catch (error) { if (!failed) { failed = true; firstError = error } }
-        finally {
+    attemptAll((attempt) => {
+      this.#notifying = true
+      try {
+        // Before presentation listeners, so they read a surface that already carries its order.
+        for (const [id, entry] of this.#orderObservers) {
+          const generation = generations.get(id)
+          const order = generation === undefined ? null : presentations.get(generation)?.order ?? null
+          if (order === entry.order) continue
+          entry.order = order
+          attempt(() => { entry.observer(order) })
+        }
+        for (const [generation, subscriber] of this.#subscribers) {
+          const next = presentations.get(generation) ?? Object.freeze({
+            revision, generation, phase: 'closed' as const, order: null,
+          })
+          if (next === subscriber.snapshot) continue
+          subscriber.snapshot = next
+          attempt(() => { subscriber.listener?.(next) })
           if (next.phase === 'closed') {
             subscriber.listener = undefined
             this.#subscribers.delete(generation)
           }
         }
-      }
-    } finally { this.#notifying = false }
-    try { this.#executeClosures(closed, initiatingID, effect) }
-    catch (error) { if (!failed) { failed = true; firstError = error } }
-    // After closures, so a closing layer can return focus before it is isolated again.
-    for (const observer of this.#layerObservers) {
-      try { observer() }
-      catch (error) { if (!failed) { failed = true; firstError = error } }
-    }
-    if (failed) throw firstError
+      } finally { this.#notifying = false }
+      attempt(() => { this.#executeClosures(closed, initiatingID, effect) })
+      // After closures, so a closing layer can return focus before it is isolated again.
+      for (const observer of this.#layerObservers) attempt(observer)
+    })
   }
 
   /** Elements outside this manager's ownership must not carry a caller popover attribute. */
@@ -848,28 +840,19 @@ class ManagedDOMLayers implements DOMLayerManager {
   }
 
   #executeClosures(ids: readonly string[], initiatingID?: string, effect: 'close' | 'suspend' = 'close'): void {
-    // Every callback completes an already-committed closure; drain before rethrowing.
-    let failed = false
-    let firstError: unknown
-    for (const id of ids) {
-      const effects = this.#close.get(id)
-      const close = effect === 'close' ? effects?.close : effects?.suspend
-      this.#close.delete(id)
-      this.#surfaces.delete(id)
-      this.#dismissRequests.delete(id)
-      if (id === initiatingID || close === undefined) continue
-      this.#closing.add(id)
-      try {
-        close()
-      } catch (error) {
-        if (!failed) {
-          failed = true
-          firstError = error
-        }
-      } finally {
+    // Every callback completes an already-committed closure, so the rest runs also when one fails.
+    attemptAll((attempt) => {
+      for (const id of ids) {
+        const effects = this.#close.get(id)
+        const close = effect === 'close' ? effects?.close : effects?.suspend
+        this.#close.delete(id)
+        this.#surfaces.delete(id)
+        this.#dismissRequests.delete(id)
+        if (id === initiatingID || close === undefined) continue
+        this.#closing.add(id)
+        attempt(close)
         this.#closing.delete(id)
       }
-    }
-    if (failed) throw firstError
+    })
   }
 }

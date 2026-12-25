@@ -1,17 +1,19 @@
-import { createFacadeConnection, createSemanticController, type FacadeConnection, type SemanticController } from '@sectile/core/adapter-runtime'
+import { attemptAll, createFacadeConnection, createSemanticController, type FacadeConnection, type SemanticController } from '@sectile/core/adapter-runtime'
 import { okResult, unwrap } from '@sectile/core/result'
 import type { Result, StableID } from '@sectile/core'
 import { tryCreateSequence, type Sequence } from '@sectile/core/sequence'
 import type { RevisionSnapshot } from '@sectile/core/revision'
 import { permitsInteraction, type InteractionIntent } from '@sectile/core/interaction'
 import { applySelectEvent, reconcileSelectState, selectIntent, synchronizeSelectState, tryCreateSelectState, type SelectCommand, type SelectEvent, type SelectPolicies, type SelectState } from '@sectile/core/select'
+import { tryCreateTypeahead, type Typeahead, type TypeaheadOptions } from '@sectile/core/typeahead'
 export type { SelectPolicies } from '@sectile/core/select'
+export type { TypeaheadOptions } from '@sectile/core/typeahead'
 import { findDelegatedStableID } from './identity/delegated-event.js'
 import { stableIDToken } from './identity.js'
 import { createDisabledItems } from './choice/disabled-items.js'
 import { ChoiceOpenState, choiceFocusTarget, readChoiceOpenIntent, revealControl, choicePopupLayer, createChoicePopupHost, type ChoiceOpenIntent, type ChoicePopupFamily, type ChoicePopupLayer } from './choice/choice-popup.js'
 import { createDisabledOwner, isTriggerDisabled, setInteractionAttributes } from './interaction/interaction.attributes.js'
-import { repeatedTypeahead, takesKey } from './interaction/keyboard.js'
+import { printableKey, takesKey, usesKey, type KeyboardInput } from './interaction/keyboard.js'
 import { switchablePlacement, type AnchoredPopupHost, type AnchoredPopupOptions } from './overlay/host/anchored-popup.js'
 import type { PlacementSwitchable } from './overlay/host/capability.contracts.js'
 export type { AnchoredPopupDismissalOptions, AnchoredPopupErrorCode, AnchoredPopupLayer, AnchoredPopupOptions } from './overlay/host/anchored-popup.js'
@@ -41,8 +43,8 @@ export interface SelectOptions<ID extends StableID = StableID> extends AnchoredP
   readonly open?: boolean
   readonly defaultOpen?: boolean
   readonly label?: string
-  readonly textValue?: (id: ID) => string
-  readonly typeaheadTimeoutMs?: number
+  /** Finds an option by the text that a person types, also while the popup is closed. */
+  readonly typeahead?: TypeaheadOptions<ID>
   readonly manageVisibility?: boolean
   readonly onValueChange?: (value: ID | null) => void
   readonly onHighlightedValueChange?: (value: ID | null) => void
@@ -112,6 +114,7 @@ export function tryCreateSelect<ID extends StableID>(options: SelectOptions<ID>)
 function tryCreateSelectConnection<ID extends StableID>(options: SelectOptions<ID>): Result<SelectConnection<ID>> {
   const domain = tryCreateSequence(options.items); if (!domain.ok) return domain
   const disabled = createDisabledItems(domain.value, options.disabledItems); if (!disabled.ok) return disabled
+  const typeahead = options.typeahead === undefined ? undefined : tryCreateTypeahead(options.typeahead); if (typeahead?.ok === false) return typeahead
   const suppliedEligibility = options.policies?.eligible
   const policies: SelectPolicies<ID> = { ...options.policies, eligible: (id) => !disabled.value.has(id) && (suppliedEligibility?.(id) ?? true) }
   const controlled = { value: options.value !== undefined, highlighted: options.highlightedValue !== undefined, open: options.open !== undefined }
@@ -148,7 +151,7 @@ function tryCreateSelectConnection<ID extends StableID>(options: SelectOptions<I
     complete: (effects) => connection?.complete(effects),
   })
   if (!runtime.ok) return runtime
-  connection = new DOMSelectConnection({ options, domain: domain.value, runtime: runtime.value, disabled: disabled.value, policies, controlled, admit, popup, host })
+  connection = new DOMSelectConnection({ options, domain: domain.value, runtime: runtime.value, disabled: disabled.value, policies, typeahead: typeahead?.value, controlled, admit, popup, host })
   return okResult(Object.assign(connection, choicePopupLayer(host), switchablePlacement(() => host)))
 }
 
@@ -160,6 +163,7 @@ interface DOMSelectContext<ID extends StableID> {
   readonly runtime: SemanticController<SelectState<ID>, SelectEvent<ID>, SelectEffect<ID>>
   readonly disabled: ReadonlySet<ID>
   readonly policies: SelectPolicies<ID>
+  readonly typeahead: Typeahead<ID> | undefined
   readonly controlled: { readonly value: boolean; readonly highlighted: boolean; readonly open: boolean }
   readonly admit: (state: Result<SelectState<ID>>) => Result<SelectState<ID>>
   readonly popup: ChoiceOpenState
@@ -182,8 +186,6 @@ class DOMSelectConnection<ID extends StableID> implements SelectOwnConnection<ID
   #focusGeneration = 0
   #pendingFocus: ID | null = null
   #focusQueued = false
-  #typeahead = ''
-  #typeaheadTimer: ReturnType<typeof setTimeout> | undefined
 
   public constructor(context: DOMSelectContext<ID>) {
     this.#context = context
@@ -231,28 +233,36 @@ class DOMSelectConnection<ID extends StableID> implements SelectOwnConnection<ID
     if (!takesKey(event)) return
     const closedTrigger = event.target === this.#context.options.trigger && !this.getSnapshot().state.open
     if (closedTrigger && isTriggerDisabled(event.target)) return
-    const semantic = this.#keyEvent(event)
-    if (semantic === null) return
-    event.preventDefault()
+    const { typeahead, options, policies } = this.#context
+    if (toSelectEvent(event) === null && (typeahead === undefined || printableKey(event) === null)) return
     // Browser focus is input: an item can hold it before anything is highlighted.
     const { open, choice } = this.getSnapshot().state
     if (open && choice.cursor.current === null) {
-      const id = findDelegatedStableID(event.target, this.#context.options.list, 'selectId') as ID | null
-      if (id !== null && this.#context.policies.eligible!(id)) this.handleEvent({ type: 'focus', id })
+      const id = findDelegatedStableID(event.target, options.list, 'selectId') as ID | null
+      if (id !== null && policies.eligible!(id)) this.handleEvent({ type: 'focus', id })
     }
-    this.handleEvent(semantic)
+    const meant = this.#keyEvent(event)
+    if (meant === null) return
+    if (usesKey(meant, event)) event.preventDefault()
+    if (meant.ok) this.handleEvent(meant.value)
   }
 
-  #keyEvent(input: KeyInput): SelectEvent<ID> | null {
-    const semantic = toSelectEvent<ID>(input)
-    if (semantic !== null || !isTypeaheadKey(input)) return semantic
-    const id = this.#typeaheadTarget(input.key)
-    return id === null ? null : { type: 'focus', id }
+  /** What a key means: it types a part of the name of an item, or it names an event, which ends the typed name. */
+  #keyEvent(input: KeyboardInput): Result<SelectEvent<ID>> | null {
+    const { typeahead, domain, policies } = this.#context
+    const named = toSelectEvent<ID>(input), text = typeahead === undefined ? null : printableKey(input)
+    const found = text === null ? null : typeahead?.type({ text, acts: named !== null }, {
+      items: domain, current: this.getSnapshot().state.choice.cursor.current, eligible: policies.eligible,
+    }) ?? null
+    if (found !== null) return found.ok ? okResult({ type: 'focus', id: found.value }) : found
+    if (named === null) return null
+    typeahead?.end()
+    return okResult(named)
   }
 
   public handleKey(key: string): boolean {
-    const event = this.#keyEvent({ key, altKey: false, ctrlKey: false, metaKey: false })
-    return event !== null && this.handleEvent(event)
+    const event = this.#keyEvent({ key })
+    return event?.ok === true && this.handleEvent(event.value)
   }
 
   public getSnapshot(): RevisionSnapshot<SelectState<ID>> { return this.#context.runtime.getSnapshot() }
@@ -305,15 +315,14 @@ class DOMSelectConnection<ID extends StableID> implements SelectOwnConnection<ID
 
   // The host returns focus as it closes, so only focus requests are left to carry out.
   public complete(effects: readonly SelectEffect<ID>[]): void {
-    let failed = false, failure: unknown
-    const attempt = (action: () => void): void => { try { action() } catch (error) { if (!failed) { failed = true; failure = error } } }
-    attempt(() => { this.#render() })
-    for (const effect of effects) {
-      // An owner of the open state may accept it only after this; the request drops itself if it did not.
-      if (effect.type === 'focus-option') attempt(() => { this.#pendingFocus = effect.id; this.#scheduleFocus() })
-    }
-    attempt(() => { this.#publishUpdate() })
-    if (failed) throw failure
+    attemptAll((attempt) => {
+      attempt(() => { this.#render() })
+      for (const effect of effects) {
+        // An owner of the open state may accept it only after this; the request drops itself if it did not.
+        if (effect.type === 'focus-option') attempt(() => { this.#pendingFocus = effect.id; this.#scheduleFocus() })
+      }
+      attempt(() => { this.#publishUpdate() })
+    })
   }
 
   public refresh(): void {
@@ -357,7 +366,6 @@ class DOMSelectConnection<ID extends StableID> implements SelectOwnConnection<ID
     this.#focusGeneration++
     this.#pendingFocus = null
     this.#focusQueued = false
-    this.#clearTypeahead()
     this.#bound = false
     this.#listeners.remove()
   }
@@ -371,7 +379,7 @@ class DOMSelectConnection<ID extends StableID> implements SelectOwnConnection<ID
     const previous = this.#projectedOpen
     this.#projectedOpen = open
     if (previous === open) return
-    if (!open) this.#clearTypeahead()
+    if (!open) this.#context.typeahead?.end()
     this.#projectTrigger()
     if (this.#connected) this.#context.host.reconcile(previous)
   }
@@ -412,32 +420,9 @@ class DOMSelectConnection<ID extends StableID> implements SelectOwnConnection<ID
     this.#publishedRevision = revision
     this.#context.options.onUpdate?.()
   }
-
-  #clearTypeahead(): void {
-    if (this.#typeaheadTimer !== undefined) clearTimeout(this.#typeaheadTimer)
-    this.#typeaheadTimer = undefined
-    this.#typeahead = ''
-  }
-
-  #typeaheadTarget(key: string): ID | null {
-    const { options, domain, policies } = this.#context
-    if (options.textValue === undefined) return null
-    if (this.#typeaheadTimer !== undefined) clearTimeout(this.#typeaheadTimer)
-    const typed = normalizeTypeahead(key), query = this.#typeahead = repeatedTypeahead(this.#typeahead, typed)
-    this.#typeaheadTimer = setTimeout(() => { this.#clearTypeahead() }, options.typeaheadTimeoutMs ?? 700)
-    const { current } = this.getSnapshot().state.choice.cursor
-    // One letter moves on to the next match; a longer query keeps the current item while it still matches.
-    const start = current === null ? 0 : (domain.indexOf(current) ?? -1) + (query === typed ? 1 : 0)
-    for (let offset = 0; offset < domain.size; offset += 1) {
-      const id = domain.at((start + offset) % domain.size)
-      if (id !== null && policies.eligible?.(id) !== false && normalizeTypeahead(options.textValue(id)).startsWith(query)) return id
-    }
-    return null
-  }
 }
 
-type KeyInput = Pick<KeyboardEvent, 'key' | 'altKey' | 'ctrlKey' | 'metaKey'>
-function toSelectEvent<ID extends StableID>(input: KeyInput): SelectEvent<ID> | null {
+function toSelectEvent<ID extends StableID>(input: KeyboardInput): SelectEvent<ID> | null {
   if (input.altKey || input.ctrlKey || input.metaKey) return null
   switch (input.key) {
     case 'ArrowDown': return 'next'
@@ -448,5 +433,3 @@ function toSelectEvent<ID extends StableID>(input: KeyInput): SelectEvent<ID> | 
     default: return null
   }
 }
-function isTypeaheadKey(input: KeyInput): boolean { return !input.altKey && !input.ctrlKey && !input.metaKey && input.key.length === 1 && input.key !== ' ' }
-function normalizeTypeahead(value: string): string { return value.normalize('NFKD').toLowerCase() }

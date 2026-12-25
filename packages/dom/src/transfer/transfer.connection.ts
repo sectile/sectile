@@ -1,5 +1,5 @@
 import type {Result,StableID} from '@sectile/core'
-import {createFacadeConnection,type FacadeConnection} from '@sectile/core/adapter-runtime'
+import {attemptAll,createFacadeConnection,type FacadeConnection} from '@sectile/core/adapter-runtime'
 import {unwrap} from '@sectile/core/result'
 import type {RevisionResult,RevisionSnapshot} from '@sectile/core/revision'
 import {getTransferItems,type TransferEvent,type TransferSide,type TransferState} from '@sectile/core/transfer'
@@ -9,7 +9,7 @@ import {stableIDElementToken} from '../identity.js'
 import {findDelegatedIdentity,isNativeInteractionTarget} from '../identity/delegated-event.js'
 import {ConnectionListeners} from '../internal/connection-listeners.js'
 import {createDOMAttributeBinding,type DOMAttributeBinding} from '../interaction/interaction.attributes.js'
-import type {ReadingDirection} from '../interaction/keyboard.js'
+import {usesKey,type ReadingDirection} from '../interaction/keyboard.js'
 import {createTransferController,type TransferController,type TransferControllerOptions,type TransferControlledValues,type TransferEffect} from './transfer.controller.js'
 
 export interface TransferConnectionOptions<ID extends StableID = StableID> {
@@ -104,16 +104,16 @@ class DOMTransferConnection<ID extends StableID> implements TransferConnection<I
   }
   public handleEvent(event:TransferEvent<ID>):boolean{
     const scope=this.#scope;if(!scope||!this.getActive())return false
-    return this.#invoke(scope,()=>scope.controller.handleEvent(event))
+    return this.#invoke(scope,()=>scope.controller.handleEvent(event))?.ok===true
   }
   public move(from:TransferSide,ids?:readonly ID[]):boolean{return this.handleEvent({type:'move',from,...(ids===undefined?{}:{ids})})}
   public moveAll(from:TransferSide):boolean{return this.handleEvent({type:'move-all',from})}
   public handleKeyboardEvent(side:TransferSide,event:KeyboardEvent):boolean{
     const scope=this.#scope;if(!scope||!this.getActive()||event.defaultPrevented)return false
     if(!this.#allowed(scope,side,event.target)||this.#scope!==scope)return false
-    return this.#invoke(scope,()=>scope.controller.handleKeyboardInput(side,event))
+    const result=this.#invoke(scope,()=>scope.controller.handleKeyboardInput(side,event));return result!==undefined&&usesKey(result,event)
   }
-  #invoke(scope:Presentation<ID>,action:()=>RevisionResult<TransferState<ID>,TransferEffect<ID>>):boolean{
+  #invoke(scope:Presentation<ID>,action:()=>RevisionResult<TransferState<ID>,TransferEffect<ID>>):RevisionResult<TransferState<ID>,TransferEffect<ID>>|undefined{
     const before=scope.controller.getSnapshot();let result:RevisionResult<TransferState<ID>,TransferEffect<ID>>|undefined
     completeAll([()=>{result=action()},()=>this.#ensureRender(scope),()=>{
       if(this.#scope!==scope||scope.owned)return
@@ -121,7 +121,7 @@ class DOMTransferConnection<ID extends StableID> implements TransferConnection<I
       else if(!result&&scope.controller.getSnapshot().revision!==before.revision){
         for(const side of sides){const id=scope.controller.getSnapshot().state[side].cursor.current;if(id!==before.state[side].cursor.current)this.publishEffect({type:'focus-element',side,id})}
       }
-    },()=>{if(this.#scope===scope&&(result?.ok||scope.controller.getSnapshot().revision!==before.revision))scope.onUpdate?.()}]);return result?.ok===true
+    },()=>{if(this.#scope===scope&&(result?.ok||scope.controller.getSnapshot().revision!==before.revision))scope.onUpdate?.()}]);return result
   }
   #click(side:TransferSide,event:Event):void{
     const scope=this.#scope;if(!scope||!this.getActive()||event.defaultPrevented)return
@@ -205,7 +205,7 @@ class DOMTransferConnection<ID extends StableID> implements TransferConnection<I
       ...sides.map(side=>()=>scope.panes[side].attributes.disconnect()),()=>scope.owned?.dispose(),()=>scope.release?.()])
   }
 }
-function completeAll(operations:readonly (()=>void)[]):void{let failed=false,first:unknown;for(const operation of operations){try{operation()}catch(error){if(!failed){failed=true;first=error}}}if(failed)throw first}
+function completeAll(operations:readonly (()=>void)[]):void{attemptAll(attempt=>{for(const operation of operations)attempt(operation)})}
 function validateRoots(source:HTMLElement,target:HTMLElement):Result<void>{
   if(!source||!target||source===target||typeof source.addEventListener!=='function'||typeof target.addEventListener!=='function'||source.contains?.(target)||target.contains?.(source)||source.ownerDocument!==target.ownerDocument)
     return {ok:false,error:{class:'construction',code:'invalid-boundary',message:'Transfer requires two distinct nonnested roots in one document.'}}

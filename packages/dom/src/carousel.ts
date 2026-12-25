@@ -1,5 +1,5 @@
 import type { Result, StableID } from '@sectile/core'
-import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
+import { ControllerView, createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import {
   createCarouselController as createCoreCarouselController,
   createCarouselRotation,
@@ -256,7 +256,7 @@ type Presence = 'focus' | 'hover'
 class DOMCarousel<ID extends StableID> implements CarouselConnection<ID> {
   readonly #controller: CarouselController<ID>
   readonly #root: HTMLElement
-  readonly #onUpdate: (() => void) | undefined
+  readonly #view: ControllerView
   readonly #listeners = new ConnectionListeners()
   readonly #parts = new Map<keyof CarouselParts, HTMLElement>()
   readonly #slides = new Map<ID, HTMLElement>()
@@ -272,9 +272,12 @@ class DOMCarousel<ID extends StableID> implements CarouselConnection<ID> {
     const { controller, root, onUpdate } = options
     this.#controller = controller
     this.#root = root
-    this.#onUpdate = onUpdate
     if (!root.id) root.id = `sectile-carousel-${nextCarouselID++}`
     this.#rotation = createCarouselRotation(controller, () => this.#scheduler(), () => { this.handleEvent('next') })
+    this.#view = new ControllerView(controller, () => {
+      this.#project()
+      this.#rotation.update()
+    }, onUpdate)
     this.#listeners.add(root, 'keydown', this.#keydown)
     // A finger that is lifted leaves as well, while the mouse events that a browser makes of it would not tell so.
     this.#listeners.add(root, 'pointerenter', () => { this.#notice('hover', true) })
@@ -295,13 +298,13 @@ class DOMCarousel<ID extends StableID> implements CarouselConnection<ID> {
   public getPosition(): CarouselPosition { return this.#controller.getPosition() }
 
   public syncControlledValues(values: CarouselControlledValues<ID>): Result<RevisionSnapshot<CarouselState<ID>>> {
-    return this.#publish(() => this.#controller.syncControlledValues(values))
+    return this.#view.run(() => this.#controller.syncControlledValues(values))
   }
 
   public configure(
     configuration: CarouselConfiguration<ID>, values?: CarouselControlledValues<ID>,
   ): Result<RevisionSnapshot<CarouselState<ID>>> {
-    const result = this.#publish(() => this.#controller.configure(configuration, values))
+    const result = this.#view.run(() => this.#controller.configure(configuration, values))
     this.#wait()
     return result
   }
@@ -352,7 +355,7 @@ class DOMCarousel<ID extends StableID> implements CarouselConnection<ID> {
   }
 
   public handleEvent(event: CarouselEvent<ID>): boolean {
-    return this.#active && this.#publish(() => this.#controller.handleEvent(event)).ok
+    return this.#active && this.#view.run(() => this.#controller.handleEvent(event)).ok
   }
 
   public focusCurrent(options?: FocusOptions): void {
@@ -363,6 +366,7 @@ class DOMCarousel<ID extends StableID> implements CarouselConnection<ID> {
   public disconnect(): void {
     if (!this.#active) return
     this.#active = false
+    this.#view.disconnect()
     this.#rotation.stop()
     this.#listeners.remove()
     this.#stopWatching()
@@ -382,7 +386,7 @@ class DOMCarousel<ID extends StableID> implements CarouselConnection<ID> {
     const onIndicator = this.#ownIndicator(origin)
     if (!onIndicator && origin !== undefined && origin !== root && protectsNativeInteraction(origin, root)) return
     if (event.key === ' ' && event.target !== root) return
-    if (!usesKey(this.#publish(() => this.#controller.handleKeyboardInput(event)))) return
+    if (!usesKey(this.#view.run(() => this.#controller.handleKeyboardInput(event)))) return
     event.preventDefault()
     // An owner that renders its answer does so in a microtask that was asked for before this one.
     if (onIndicator) queueMicrotask(() => { if (this.#ownIndicator(focusedElementOf(root))) this.focusCurrent() })
@@ -431,19 +435,6 @@ class DOMCarousel<ID extends StableID> implements CarouselConnection<ID> {
     return {
       schedule: (callback, delayMs) => view.setTimeout(callback, delayMs),
       cancel: (token) => { view.clearTimeout(token as number) },
-    }
-  }
-
-  /** Shows what a step changed, also when a callback of the application failed in it. */
-  #publish<Outcome>(step: () => Outcome): Outcome {
-    const before = this.getSnapshot()
-    try { return step() }
-    finally {
-      if (this.#active && this.getSnapshot() !== before) {
-        this.#project()
-        this.#rotation.update()
-        this.#onUpdate?.()
-      }
     }
   }
 

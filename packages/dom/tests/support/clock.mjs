@@ -4,6 +4,6 @@ export function scheduler(t) {
   const intervals = new Map()
   t.mock.method(globalThis, 'setInterval', (callback, delay) => { const handle = {}; intervals.set(handle, { callback, delay }); return handle })
   t.mock.method(globalThis, 'clearInterval', handle => intervals.delete(handle))
-  t.mock.method(Date, 'now', () => now)
+  t.mock.method(performance, 'now', () => now)
   return { intervals, advance(value) { now += value }, callback() { return [...intervals.values()][0]?.callback } }
 }

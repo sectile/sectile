@@ -61,6 +61,6 @@ if(result.ok){const borrowed=connectTransfer({controller:result.value,sourceRoot
 borrowed.move('source',['missing'])
 borrowed.disconnect()}
 connection.destroy()
-createTransferController({nodes,sourceID:'left',targetID:'right',typeahead:{textValue:id=>{const exact:'left'|'right'|'a'=id;return exact},maxQueryLength:32}})
+createTransferController({nodes,sourceID:'left',targetID:'right',typeahead:{textValue:id=>{const exact:'left'|'right'|'a'=id;return exact},matches:(name,typed)=>name.startsWith(typed),timeoutMs:500}})
 // @ts-expect-error Typeahead text cannot widen source node identities.
 createTransferController({nodes,sourceID:'left',targetID:'right',typeahead:{textValue:(id:'missing')=>id}})

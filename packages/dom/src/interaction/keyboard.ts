@@ -7,6 +7,7 @@ export interface KeyboardInput {
   readonly altKey?: boolean
   readonly ctrlKey?: boolean
   readonly metaKey?: boolean
+  readonly getModifierState?: (key: string) => boolean
 }
 
 const TYPED = 'textarea,select,[contenteditable]:not([contenteditable="false"]),[role="textbox"]'
@@ -51,10 +52,14 @@ export function endsEdit(event: KeyboardEvent): boolean {
 
 /**
  * Whether a control used a key, so the browser must not act on it as well. A key that means something to the control
- * is used also when nothing can move or change, or Space would scroll the page of a list that has no current item.
+ * is used also when nothing can move or change, or Space would scroll the page of a list that has no current item. For
+ * the same reason a Space is used that was typed into a name and found nothing.
  */
-export function usesKey(result: { readonly ok: true } | { readonly ok: false; readonly error: { readonly code: string } }): boolean {
-  return result.ok || !LEFT_KEYS.has(result.error.code)
+export function usesKey(
+  result: { readonly ok: true } | { readonly ok: false; readonly error: { readonly code: string } },
+  input?: Pick<KeyboardInput, 'key'>,
+): boolean {
+  return result.ok || !LEFT_KEYS.has(result.error.code) || (result.error.code === 'typeahead-no-match' && input?.key === ' ')
 }
 
 /** Refuses a key that means nothing to the control `name`. */
@@ -67,16 +72,13 @@ export function unsupportedKey(input: KeyboardInput, name: string): SectileError
   }
 }
 
+/** The letter that a key types, or null for a key that types none and for a shortcut. */
 export function printableKey(input: KeyboardInput): string | null {
-  if (input.altKey === true || input.ctrlKey === true || input.metaKey === true) return null
-  const key = input.key
-  return key.length === 1 || (key.length === 2 && key.codePointAt(0)! > 0xffff) ? key : null
-}
-
-export function repeatedTypeahead(buffer: string, next: string): string {
-  if (buffer.length === 0) return next
-  for (const character of buffer) if (character !== next) return `${buffer}${next}`
-  return next
+  const { key } = input
+  if (key.length !== 1 && (key.length !== 2 || key.codePointAt(0)! <= 0xffff)) return null
+  // Windows reports the key for a third letter, such as the ł of a Polish keyboard, as Control and Alt together.
+  const shortcut = input.altKey === true || input.ctrlKey === true || input.metaKey === true
+  return shortcut && input.getModifierState?.('AltGraph') !== true ? null : key
 }
 
 export function horizontalArrow(

@@ -2,29 +2,41 @@
 export function isNativeIntervalDelay(value: number): boolean {
   return Number.isFinite(value) && value >= 1 && value <= 2147483647
 }
-export interface NativeIntervalClock { sync(active: boolean): void; resetElapsed(): void; disconnect(): void }
 
-/** One owner-local native schedule. Retirement invalidates even already-queued callbacks. */
-export function createIntervalClock(intervalMs: number, onTick: ((elapsedMs: number) => void) | undefined): NativeIntervalClock {
-  return new IntervalClock(intervalMs, onTick)
+export interface IntervalClock {
+  /** Counts the time from now on, or stops. */
+  sync(active: boolean): void
+  /** Tells at once of the time that passed since the last tick, so that whatever comes next finds it counted. */
+  flush(): void
 }
-class IntervalClock implements NativeIntervalClock {
-  readonly #intervalMs: number
-  #tick: ((elapsedMs: number) => void) | undefined
-  #interval: ReturnType<typeof setInterval> | undefined
-  #generation = 0
-  #last = 0
-  constructor(intervalMs: number, onTick: ((elapsedMs: number) => void) | undefined) { this.#intervalMs = intervalMs; this.#tick = onTick }
-  sync(active: boolean): void {
-    if (!active || this.#tick === undefined) { this.#stop(); return }
-    if (this.#interval !== undefined) return
-    this.#last = Date.now(); const admitted = ++this.#generation
-    this.#interval = setInterval(() => {
-      if (admitted !== this.#generation || this.#tick === undefined) return
-      const now = Date.now(), elapsed = now - this.#last; this.#last = now; this.#tick(elapsed)
-    }, this.#intervalMs)
+
+/**
+ * Tells of the time that passes, in whole milliseconds, on the one native schedule of its owner. It reads a clock that
+ * only goes forward, so neither a late tick nor another time of the day changes how long something takes.
+ */
+export function createIntervalClock(intervalMs: number, onTick: (elapsedMs: number) => void): IntervalClock {
+  let schedule: ReturnType<typeof setInterval> | undefined
+  let counted = 0
+  const flush = (): void => {
+    if (schedule === undefined) return
+    const elapsedMs = Math.floor(performance.now() - counted)
+    if (elapsedMs <= 0) return
+    // A part of a millisecond counts next time.
+    counted += elapsedMs
+    onTick(elapsedMs)
   }
-  resetElapsed(): void { this.#last = Date.now() }
-  disconnect(): void { this.#tick = undefined; this.#stop() }
-  #stop(): void { this.#generation++; if (this.#interval !== undefined) clearInterval(this.#interval); this.#interval = undefined }
+  return Object.freeze({
+    flush,
+    sync: (active: boolean): void => {
+      if (active === (schedule !== undefined)) return
+      if (!active) {
+        clearInterval(schedule)
+        schedule = undefined
+        return
+      }
+      counted = performance.now()
+      // A callback of an earlier schedule may still be queued.
+      const own = schedule = setInterval(() => { if (schedule === own) flush() }, intervalMs)
+    },
+  })
 }

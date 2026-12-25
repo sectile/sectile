@@ -174,10 +174,10 @@ class DOMFeed<ID extends StableID> implements FeedConnection<ID> {
     this.#controller = controller
     this.#presentation = presentation
     this.#shown = controller.items
-    const { available, configure, getInteraction, getSnapshot, handleEvent, syncWindow } = controller
+    const { available, configure, follow, getInteraction, getSnapshot, handleEvent, syncWindow } = controller
     this.#host = new DOMCompositeHost({
       root,
-      controller: { available, configure, getInteraction, getSnapshot, handleEvent, syncControlledValues: syncWindow },
+      controller: { available, configure, follow, getInteraction, getSnapshot, handleEvent, syncControlledValues: syncWindow },
       rootAttributes: () => getFeedRootAttributes({
         busy: getSnapshot().state.pending !== null, disabled: getInteraction().disabled, currentAvailable: false,
       }),

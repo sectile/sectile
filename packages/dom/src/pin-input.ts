@@ -1,5 +1,5 @@
 import type { Result } from '@sectile/core'
-import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
+import { ControllerView, createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import {
   createPinInputController as createCorePinInputController,
   type PinInputCommand,
@@ -70,15 +70,10 @@ type PinInputAttributes = Readonly<Record<string, string | number | undefined>>
 
 export function createPinInputController(options: PinInputControllerOptions): Result<PinInputController> {
   const page: PageConfiguration<PinInputConfiguration> = { current: options }
-  let controller: PinInputController | undefined
   const created = createCorePinInputController<KeyboardInput, PinInputEffect>(options, {
     toEvent: toPinInputEvent, toEffect: (command) => command, unsupported: unsupportedKey,
-    // The focus moves before the application hears of the change, which may send it somewhere else.
-    publishEffect: ({ type }) => { if (type === 'focus-cell' && controller !== undefined) FOLLOWERS.get(controller)?.() },
   })
-  if (!created.ok) return created
-  controller = withPageConfiguration(created.value, page)
-  return { ok: true, value: controller }
+  return created.ok ? { ok: true, value: withPageConfiguration(created.value, page) } : created
 }
 
 /**
@@ -128,13 +123,11 @@ function toPinInputEvent({ key, altKey, ctrlKey, metaKey }: KeyboardInput): PinI
 }
 
 const LABELS: WeakMap<HTMLElement, string> = /* @__PURE__ */ new WeakMap()
-/** What takes the focus to the current cell of a controller, while its elements are on the page. */
-const FOLLOWERS: WeakMap<PinInputController, () => void> = /* @__PURE__ */ new WeakMap()
 
 class DOMPinInput implements PinInputConnection {
   readonly #controller: PinInputController
   readonly #root: HTMLElement
-  readonly #onUpdate: (() => void) | undefined
+  readonly #view: ControllerView
   readonly #cells = new Map<HTMLInputElement, number>()
   readonly #listeners = new ConnectionListeners()
   /**
@@ -146,12 +139,18 @@ class DOMPinInput implements PinInputConnection {
   readonly #heard = new Map<HTMLInputElement, string>()
   /** The cell whose text belongs to an input method now. */
   #composing: HTMLInputElement | undefined
+  /** The cell that the focus last went along to. */
+  #followed: number
   #active = true
 
   public constructor({ controller, root, onUpdate }: PinInputConnectionOptions) {
     this.#controller = controller
     this.#root = root
-    this.#onUpdate = onUpdate
+    this.#followed = controller.getSnapshot().state.current
+    this.#view = new ControllerView(controller, () => {
+      this.#project()
+      this.#follow()
+    }, onUpdate)
     this.#listeners.add(root, 'keydown', this.#keydown)
     this.#listeners.add(root, 'beforeinput', this.#beforeInput)
     this.#listeners.add(root, 'input', (event) => {
@@ -180,7 +179,6 @@ class DOMPinInput implements PinInputConnection {
       // A script may take the focus out of a cell just before it gives it back.
       queueMicrotask(() => { if (this.#active && !holdsFocus(root)) this.#dropWaiting() })
     })
-    FOLLOWERS.set(controller, this.#follow)
     this.#project()
   }
 
@@ -233,7 +231,7 @@ class DOMPinInput implements PinInputConnection {
   public disconnect(): void {
     if (!this.#active) return
     this.#active = false
-    if (FOLLOWERS.get(this.#controller) === this.#follow) FOLLOWERS.delete(this.#controller)
+    this.#view.disconnect()
     this.#listeners.remove()
     for (const element of [this.#root, ...this.#cells.keys()]) projectAccessibleLabel(element, LABELS, () => undefined)
     this.#cells.clear()
@@ -322,22 +320,18 @@ class DOMPinInput implements PinInputConnection {
     return this.#publish(() => this.#controller.handleEvent(event))
   }
 
-  /** Goes along to the current cell, unless the person is elsewhere, or an input method has their cell. */
-  readonly #follow = (): void => {
-    if (this.#composing === undefined && this.#cells.has(focusedElementOf(this.#root) as HTMLInputElement)) this.focusCurrent()
+  /**
+   * Goes along to another cell, unless the person is elsewhere, or an input method has their cell. The application may
+   * send the focus somewhere else as it hears of the change.
+   */
+  #follow(): void {
+    const { current } = this.getSnapshot().state, moved = current !== this.#followed
+    this.#followed = current
+    if (moved && this.#composing === undefined && this.#cells.has(focusedElementOf(this.#root) as HTMLInputElement)) this.focusCurrent()
   }
 
-  /** Shows what a step changed, also when a callback of the application failed in it. */
   #publish<Outcome>(step: () => Outcome): Outcome {
-    const before = this.getSnapshot()
-    let outcome: Outcome
-    try { outcome = step() }
-    finally {
-      if (this.#active && this.getSnapshot() !== before) {
-        this.#project()
-        this.#onUpdate?.()
-      }
-    }
+    const outcome = this.#view.run(step)
     this.#fill()
     return outcome
   }

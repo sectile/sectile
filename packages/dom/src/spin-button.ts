@@ -1,5 +1,5 @@
 import type { Result } from '@sectile/core'
-import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
+import { ControllerView, createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import type { QuantizedRange } from '@sectile/core/range'
 import { unwrap } from '@sectile/core/result'
 import type { RevisionResult, RevisionSnapshot } from '@sectile/core/revision'
@@ -155,7 +155,7 @@ class DOMSpinButton implements SpinButtonConnection {
   readonly #controller: SpinButtonController
   readonly #input: HTMLInputElement
   readonly #onStepRequest: SpinButtonStepRequestHandler | undefined
-  readonly #onUpdate: (() => void) | undefined
+  readonly #view: ControllerView
   readonly #validity: DraftValidity
   readonly #listeners = new ConnectionListeners()
   readonly #submission = bindDraftSubmission({
@@ -168,7 +168,7 @@ class DOMSpinButton implements SpinButtonConnection {
     this.#controller = controller
     this.#input = input
     this.#onStepRequest = onStepRequest
-    this.#onUpdate = onUpdate
+    this.#view = new ControllerView(controller, () => { this.#project() }, onUpdate)
     this.#validity = new DraftValidity(input, { message }, () => {
       const { lower, upper, step } = controller.range
       return { min: lower, max: upper, step }
@@ -182,7 +182,7 @@ class DOMSpinButton implements SpinButtonConnection {
       type: (text) => {
         // A report is about the text that was refused, so it ends with the next change.
         this.#validity.settle()
-        this.#publish(() => this.#controller.handleEvent({ type: 'input', text }))
+        this.#view.run(() => this.#controller.handleEvent({ type: 'input', text }))
       },
     })
     listeners.add(input, 'keydown', this.#keydown)
@@ -196,13 +196,13 @@ class DOMSpinButton implements SpinButtonConnection {
   public getSnapshot(): RevisionSnapshot<SpinButtonState> { return this.#controller.getSnapshot() }
 
   public syncControlledValues(values: SpinButtonControlledValues): Result<RevisionSnapshot<SpinButtonState>> {
-    return this.#publish(() => this.#controller.syncControlledValues(values))
+    return this.#view.run(() => this.#controller.syncControlledValues(values))
   }
 
   public configure(
     configuration: SpinButtonConfiguration, values?: SpinButtonControlledValues,
   ): Result<RevisionSnapshot<SpinButtonState>> {
-    return this.#publish(() => this.#controller.configure(configuration, values))
+    return this.#view.run(() => this.#controller.configure(configuration, values))
   }
 
   public handleEvent(event: SpinButtonEvent): boolean {
@@ -221,6 +221,7 @@ class DOMSpinButton implements SpinButtonConnection {
   public disconnect(): void {
     if (!this.#active) return
     this.#active = false
+    this.#view.disconnect()
     this.#listeners.remove()
     this.#text.disconnect()
     this.#submission()
@@ -251,22 +252,10 @@ class DOMSpinButton implements SpinButtonConnection {
   /** Handles what is no typed text. It ends the wait for an answer to one, so the field shows at once what became of it. */
   #act(step: () => RevisionResult<SpinButtonState, never>): RevisionResult<SpinButtonState, never> {
     this.#text.settle()
-    const result = this.#publish(step)
+    const result = this.#view.run(step)
     if (result.ok) this.#validity.settle()
     else if (JUDGED.test(result.error.code)) this.#validity.report(result)
     return result
-  }
-
-  /** Shows what a step changed, also when a callback of the application failed in it. */
-  #publish<Outcome>(step: () => Outcome): Outcome {
-    const before = this.getSnapshot()
-    try { return step() }
-    finally {
-      if (this.#active && this.getSnapshot() !== before) {
-        this.#project()
-        this.#onUpdate?.()
-      }
-    }
   }
 
   #settle(): DraftSettlement {

@@ -1,5 +1,5 @@
 import type { Result } from '@sectile/core'
-import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
+import { ControllerView, createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import type { QuantizedRange } from '@sectile/core/range'
 import { unwrap } from '@sectile/core/result'
 import type { RevisionSnapshot } from '@sectile/core/revision'
@@ -181,7 +181,7 @@ class DOMSlider implements SliderConnection {
   readonly #controller: SliderController
   readonly #root: HTMLElement
   readonly #names: SliderAttributesOptions
-  readonly #onUpdate: (() => void) | undefined
+  readonly #view: ControllerView
   readonly #listeners = new ConnectionListeners()
   readonly #drag: TrackDrag<null>
   #active = true
@@ -190,7 +190,7 @@ class DOMSlider implements SliderConnection {
     this.#controller = controller
     this.#root = root
     this.#names = { ...(scope === undefined ? {} : { scope }), ...(part === undefined ? {} : { part }) }
-    this.#onUpdate = onUpdate
+    this.#view = new ControllerView(controller, () => { this.refresh() }, onUpdate)
     const separator = controller.role === 'separator'
     this.#listeners.add(root, 'keydown', this.#keydown)
     this.#drag = new TrackDrag<null>(this.#listeners, separator ? root : track, {
@@ -219,15 +219,15 @@ class DOMSlider implements SliderConnection {
   public getSnapshot(): RevisionSnapshot<SliderState> { return this.#controller.getSnapshot() }
 
   public syncControlledValues(values: SliderControlledValues): Result<RevisionSnapshot<SliderState>> {
-    return this.#publish(() => this.#controller.syncControlledValues(values))
+    return this.#view.run(() => this.#controller.syncControlledValues(values))
   }
 
   public configure(configuration: SliderConfiguration, values?: SliderControlledValues): Result<RevisionSnapshot<SliderState>> {
-    return this.#publish(() => this.#controller.configure(configuration, values))
+    return this.#view.run(() => this.#controller.configure(configuration, values))
   }
 
   public handleEvent(event: SliderEvent): boolean {
-    return this.#active && this.#publish(() => this.#controller.handleEvent(event)).ok
+    return this.#active && this.#view.run(() => this.#controller.handleEvent(event)).ok
   }
 
   public focusCurrent(options?: FocusOptions): void { if (this.#active) this.#root.focus(options) }
@@ -244,13 +244,14 @@ class DOMSlider implements SliderConnection {
   public disconnect(): void {
     if (!this.#active) return
     this.#active = false
+    this.#view.disconnect()
     this.#listeners.remove()
     this.#drag.disconnect()
   }
 
   readonly #keydown = (event: KeyboardEvent): void => {
     const { key, altKey, ctrlKey, metaKey } = event
-    if (takesKey(event) && usesKey(this.#publish(() => this.#controller.handleKeyboardInput({ key, altKey, ctrlKey, metaKey })))) {
+    if (takesKey(event) && usesKey(this.#view.run(() => this.#controller.handleKeyboardInput({ key, altKey, ctrlKey, metaKey })))) {
       event.preventDefault()
     }
   }
@@ -258,17 +259,5 @@ class DOMSlider implements SliderConnection {
   #isEditable(): boolean {
     const { disabled, readOnly } = this.#controller.getInteraction()
     return !disabled && !readOnly
-  }
-
-  /** Shows what a step changed, also when a callback of the application failed in it. */
-  #publish<Outcome>(step: () => Outcome): Outcome {
-    const before = this.getSnapshot()
-    try { return step() }
-    finally {
-      if (this.#active && this.getSnapshot() !== before) {
-        this.refresh()
-        this.#onUpdate?.()
-      }
-    }
   }
 }

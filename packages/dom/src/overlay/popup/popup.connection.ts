@@ -8,6 +8,7 @@ export { requestOpenChange } from '../open-change.js'
 export type { LayerCloseReason, PopupEventCause, PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeHandler, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler } from '../open-change.js'
 import type { MachineUpdate, RevisionSnapshot } from '@sectile/core/revision'
 import {
+  attemptAll,
   createControlledComponentController,
   type ControlledComponentController,
 } from '@sectile/core/adapter-runtime'
@@ -329,35 +330,32 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
   public getSnapshot(): RevisionSnapshot<State> { return this.#runtime.getSnapshot() }
   /** Controlled requests keep their old state; publish only accepted transitions. */
   #publishCommittedOpen(open: boolean, previous: boolean): void {
-    let failed = false, failure: unknown
-    try { if (this.readOpen() !== previous) this.reconcile(previous) }
-    catch (error) { failed = true; failure = error }
-    try { this.#options.onOpenChange?.(open, getPopupOpenChangeDetails(this.#inputMethod, open ? undefined : this.#closeReason)) }
-    catch (error) { if (!failed) { failed = true; failure = error } }
-    if (failed) throw failure
+    attemptAll((attempt) => {
+      attempt(() => { if (this.readOpen() !== previous) this.reconcile(previous) })
+      attempt(() => { this.#options.onOpenChange?.(open, getPopupOpenChangeDetails(this.#inputMethod, open ? undefined : this.#closeReason)) })
+    })
   }
   protected ancestorClosed(): void {
     const previous = this.#closeReason
     this.#closeReason = 'ancestor-closed'
-    let failed = false, failure: unknown
     try {
-      try {
-        if (!this.#blocked && this.readOpen()) requestOpenChange(this.#options.onOpenChangeRequest, false, { reason: 'ancestor-closed' })
-      } catch (error) { failed = true; failure = error }
-      try {
-        const result = this.#runtime.handle(this.#options.close)
-        if (result.ok) for (const command of result.commands) this.#options.command?.(command)
-      } catch (error) { if (!failed) { failed = true; failure = error } }
-      try {
-        // A refused close retains its model, not permission to revive a branch
-        // whose canonical ancestor has already closed.
-        if (this.readOpen()) this.quarantine()
-        else this.reconcile(true)
-      } catch (error) { if (!failed) { failed = true; failure = error } }
-      try { this.#options.onUpdate?.() }
-      catch (error) { if (!failed) { failed = true; failure = error } }
+      attemptAll((attempt) => {
+        attempt(() => {
+          if (!this.#blocked && this.readOpen()) requestOpenChange(this.#options.onOpenChangeRequest, false, { reason: 'ancestor-closed' })
+        })
+        attempt(() => {
+          const result = this.#runtime.handle(this.#options.close)
+          if (result.ok) for (const command of result.commands) this.#options.command?.(command)
+        })
+        attempt(() => {
+          // A refused close retains its model, not permission to revive a branch
+          // whose canonical ancestor has already closed.
+          if (this.readOpen()) this.quarantine()
+          else this.reconcile(true)
+        })
+        attempt(() => { this.#options.onUpdate?.() })
+      })
     } finally { this.#closeReason = previous }
-    if (failed) throw failure
   }
   public syncDismissal(options: PopupDismissalOptions): Result<void> {
     const result = this.configure({ mode: this.policy.mode,
@@ -452,21 +450,18 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
   #handleEvent(event: Event): boolean {
     const previous = this.readOpen()
     let accepted = false
-    let failed = false
-    let firstError: unknown
+    // The controller may have committed before an application callback failed, so its host projection still completes.
     try {
-      const result = this.#runtime.handle(event)
-      accepted = result.ok
-      if (result.ok) for (const command of result.commands) this.#options.command?.(command)
-    } catch (error) { failed = true; firstError = error }
-    // The controller may have committed before an application callback failed.
-    // Complete its host projection and retain the original failure.
-    try {
-      this.reconcile(previous)
-      if (accepted) this.#options.onUpdate?.()
-    } catch (error) { if (!failed) { failed = true; firstError = error } }
-    this.clearAdmission()
-    if (failed) throw firstError
+      attemptAll((attempt) => {
+        attempt(() => {
+          const result = this.#runtime.handle(event)
+          accepted = result.ok
+          if (result.ok) for (const command of result.commands) this.#options.command?.(command)
+        })
+        attempt(() => { this.reconcile(previous) })
+        attempt(() => { if (accepted) this.#options.onUpdate?.() })
+      })
+    } finally { this.clearAdmission() }
     return accepted
   }
   public refresh(): void {

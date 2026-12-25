@@ -790,7 +790,7 @@ test('DOM menu button owns disabled, edge, typeahead, and controlled open state'
   assert.equal(menu.getSnapshot().state.cursor.current, 'build')
   root.emit('keydown', { key: 'a', altKey: false, ctrlKey: false, metaKey: false, preventDefault() {} })
   assert.equal(menu.getSnapshot().state.cursor.current, 'alpha')
-  now = 600
+  now = 1001
   root.emit('keydown', { key: 'b', altKey: false, ctrlKey: false, metaKey: false, preventDefault() {} })
   assert.equal(menu.getSnapshot().state.cursor.current, 'beta')
   menu.handleEvent('invoke')
@@ -822,14 +822,16 @@ test('Space activates an item next to typeahead and continues only a name that i
     assert.equal(current(), 'save as', 'a longer name keeps the item it already matches')
     press(' ')
     assert.equal(current(), 'save as'); assert.deepEqual(invoked, ['link'], 'Space belongs to the name')
-    now = 2000; press(' ')
+    now = 2001; press(' ')
     assert.deepEqual(invoked, ['link', 'save as'])
-    now = 3000; press('s', 's', 's')
+    now = 4000; press('s', 's', 's')
     assert.equal(current(), 'save as', 'the same letter goes round its matches')
     press('ArrowDown', ' ')
     assert.deepEqual(invoked, ['link', 'save as', 'save'], 'an arrow ends the search')
-    now = 4000; press('l', ' ')
+    now = 6000; press('l', ' ')
     assert.equal(current(), 'link'); assert.equal(invoked.length, 3, 'a link takes no Space of a name either')
+    press(' ')
+    assert.equal(invoked.length, 4, 'a Space that led to no name ended the search')
   } finally { menu.disconnect(); window.close() }
 })
 

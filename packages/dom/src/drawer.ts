@@ -12,7 +12,7 @@ import {
   type DrawerState,
 } from '@sectile/core/drawer'
 import { failResult, okResult, unwrap } from '@sectile/core/result'
-import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
+import { attemptAll, createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import { assertPopupWritable, createDOMPopup, type DOMPopupConnection, type DOMLayerReparentErrorCode, type DOMLayerPresentationListener, type DOMLayerPresentationSubscription } from './overlay/popup/popup.connection.js'
 import { createSurfaceSwipe, resolveSwipeThresholds } from './overlay/surface-swipe.js'
 import type { SwipeGesture, SwipeThresholds } from './overlay/swipe-gesture.js'
@@ -205,21 +205,19 @@ class ManagedDrawer implements DrawerConnection {
     const previousSide = this.#popup.getSnapshot().state.side
     if (previousSide === side && enabled === this.#swipeRequested && thresholds.value.distance === this.#thresholds.distance && thresholds.value.velocity === this.#thresholds.velocity) return okResult(undefined)
     let accepted = previousSide === side
-    let failed = false, firstError: unknown
     this.#configuring = true
     try {
-      if (!accepted) accepted = this.#popup.handleEvent({ type: 'set-side', side })
-    } catch (error) { failed = true; firstError = error }
-    try {
-      // A callback can throw after Core has committed the direction.
-      if (this.#connected && (accepted || (previousSide !== side && this.#popup.getSnapshot().state.side === side))) {
-        this.#thresholds = thresholds.value
-        this.#swipeRequested = enabled
-        this.#placement.setSwipeEnabled(enabled)
-      }
-    } catch (error) { if (!failed) { failed = true; firstError = error } }
-    finally { this.#configuring = false }
-    if (failed) throw firstError
+      attemptAll((attempt) => {
+        attempt(() => { if (!accepted) accepted = this.#popup.handleEvent({ type: 'set-side', side }) })
+        attempt(() => {
+          // A callback can throw after Core has committed the direction.
+          if (!this.#connected || !(accepted || (previousSide !== side && this.#popup.getSnapshot().state.side === side))) return
+          this.#thresholds = thresholds.value
+          this.#swipeRequested = enabled
+          this.#placement.setSwipeEnabled(enabled)
+        })
+      })
+    } finally { this.#configuring = false }
     return accepted ? okResult(undefined) : failResult('resource-rejection', 'dom.drawer-options-invalid', 'Drawer direction could not be synchronized.')
   }
   public syncControlledValue(open: boolean) {

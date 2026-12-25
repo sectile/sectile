@@ -1,4 +1,6 @@
-import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
+import {
+  ControllerView, createFacadeConnection, createSemanticController, type FacadeConnection, type SemanticController,
+} from '@sectile/core/adapter-runtime'
 import { unwrap } from '@sectile/core/result'
 import type { Result } from '@sectile/core'
 import type { RevisionSnapshot } from '@sectile/core/revision'
@@ -6,7 +8,6 @@ import {
   applyDisclosureEvent, tryCreateDisclosureState,
   type DisclosureCommand, type DisclosureEvent, type DisclosureState,
 } from '@sectile/core/disclosure'
-import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime'
 import { createDisabledOwner, isTriggerDisabled } from './interaction/interaction.attributes.js'
 import { applyHiddenValue, connectFoundReveal, type HiddenValue } from './interaction/visibility.js'
 export type { HiddenValue } from './interaction/visibility.js'
@@ -42,6 +43,8 @@ export interface DisclosureControllerOptions {
 export type DisclosureControllerOpenChangeHandler = NonNullable<DisclosureControllerOptions['onOpenChange']>
 export interface DisclosureController {
   getSnapshot(): RevisionSnapshot<DisclosureState>
+  /** Runs the listener for every new state, before the application hears of the change. Returns the way to stop it. */
+  follow(listener: () => void): () => void
   syncControlledValue(open: boolean): Result<RevisionSnapshot<DisclosureState>>
   handleEvent(event: DisclosureEvent): boolean
 }
@@ -154,6 +157,7 @@ class DOMDisclosureConnection implements DisclosureConnection {
   readonly #click: () => void
   readonly #disableTrigger: (disabled: boolean) => void
   readonly #disconnectReveal: (() => void) | undefined
+  readonly #view: ControllerView
 
   public constructor(
     options: DisclosureOptions,
@@ -172,19 +176,15 @@ class DOMDisclosureConnection implements DisclosureConnection {
       : undefined
     this.#disableTrigger = createDisabledOwner(options.trigger)
     this.#disableTrigger(options.disabled === true)
+    this.#view = new ControllerView(controller, () => { this.updateAttributes() }, options.onUpdate)
     this.updateAttributes()
   }
   public getSnapshot(): RevisionSnapshot<DisclosureState> { return this.#controller.getSnapshot() }
   public syncControlledValue(open: boolean): Result<RevisionSnapshot<DisclosureState>> {
-    const result = this.#controller.syncControlledValue(open)
-    if (result.ok) { this.updateAttributes(); this.#options.onUpdate?.() }
-    return result
+    return this.#view.run(() => this.#controller.syncControlledValue(open))
   }
   public handleEvent(event: DisclosureEvent): boolean {
-    const accepted = this.#controller.handleEvent(event)
-    this.updateAttributes()
-    if (accepted) this.#options.onUpdate?.()
-    return accepted
+    return this.#view.run(() => this.#controller.handleEvent(event))
   }
   public updateAttributes(): void {
     const state = this.#controller.getSnapshot().state
@@ -209,6 +209,7 @@ class DOMDisclosureConnection implements DisclosureConnection {
     }
   }
   public disconnect(): void {
+    this.#view.disconnect()
     this.#options.trigger.removeEventListener('click', this.#click)
     this.#disableTrigger(false)
     this.#disconnectReveal?.()
@@ -223,6 +224,7 @@ class DisclosureControllerImpl implements DisclosureController {
     this.#controlled = controlled
   }
   public getSnapshot(): RevisionSnapshot<DisclosureState> { return this.#runtime.getSnapshot() }
+  public follow(listener: () => void): () => void { return this.#runtime.follow(listener) }
   public syncControlledValue(open: boolean): Result<RevisionSnapshot<DisclosureState>> {
     if (!this.#controlled) return { ok: false, error: { class: 'construction', code: 'uncontrolled-controller-sync', message: 'An uncontrolled disclosure cannot be synchronized externally.' } }
     return this.#runtime.replace(tryCreateDisclosureState(open))

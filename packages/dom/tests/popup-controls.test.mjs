@@ -79,7 +79,7 @@ test('Select refuses delayed native focus when its controlled cursor refuses the
   } finally { select.destroy() }
 })
 
-test('native Select suspension releases typeahead and listeners and invalidates stale focus across resumption', () => {
+test('native Select types without a timer, releases its listeners when suspended and drops stale focus when resumed', () => {
   const document = new Fake(), parentRoot = new Fake(document), root = new Fake(document), trigger = new Fake(document), popup = new Fake(document)
   parentRoot.children.add(trigger)
   const a = new Fake(document), b = new Fake(document); popup.querySelectorAll = () => [a, b]
@@ -90,13 +90,13 @@ test('native Select suspension releases typeahead and listeners and invalidates 
   globalThis.queueMicrotask = callback => { queued.push(callback) }
   const parent = createPopover({ root: parentRoot, defaultOpen: true, position: false, autoFocus: false })
   const select = createSelect({ root, trigger, popup, items: ['a', 'b'], defaultValue: 'a', open: true, position: false,
-    textValue: value => value, onOpenChange: value => requests.push(value), onUpdate() { if (failUpdate) throw failure } })
+    typeahead: { textValue: value => value }, onOpenChange: value => requests.push(value), onUpdate() { if (failUpdate) throw failure } })
   select.setItemAttributes(a, 'a'); select.setItemAttributes(b, 'b')
   const listeners = () => [document, root, trigger, popup].reduce((sum, element) => sum + [...element.listeners.values()].reduce((n, set) => n + set.size, 0), 0)
   const type = () => trigger.emit('keydown', { target: trigger, key: 'b', preventDefault() {} })
   try {
     for (let turn = 0; turn < 3; turn++) {
-      select.handleEvent({ type: 'focus', id: 'a' }); type(); assert.equal(timers.size, 1)
+      select.handleEvent({ type: 'focus', id: 'a' }); type(); assert.equal(select.getSnapshot().state.choice.cursor.current, 'b'); assert.equal(timers.size, 0)
       const snapshot = select.getSnapshot(); const stale = queued.splice(0); assert.ok(stale.length > 0)
       parent.suspend(); assert.equal(select.getActive(), false); assert.equal(select.getSnapshot(), snapshot)
       assert.equal(timers.size, 0); assert.equal(listeners(), 0); assert.equal(popup.hidden, true)
@@ -1136,7 +1136,7 @@ test('failed accepted popup close still commits its canonical removal and owned 
   assert.equal(document.listeners.get('keydown')?.size ?? 0, 0)
 })
 
-test('canonical publication failure drains the application callback and retains the first failure', () => {
+test('canonical publication failure drains the application callback, and both failures come out in order', () => {
   const document = new Fake(), root = new Fake(document)
   const failure = new Error('canonical observer failed'), later = new Error('application callback failed')
   let changes = 0
@@ -1146,7 +1146,7 @@ test('canonical publication failure drains the application callback and retains 
     throw later
   } })
   popup.subscribeLayerPresentation(snapshot => { if (snapshot.phase === 'closed') throw failure })
-  assert.throws(() => popup.handleEvent('close'), error => error === failure)
+  assert.throws(() => popup.handleEvent('close'), error => { assert.deepEqual(error.errors, [failure, later]); return true })
   assert.equal(changes, 1); assert.equal(popup.getSnapshot().state.open, false); assert.equal(root.hidden, true)
   popup.destroy(); assert.equal(document.listeners.get('keydown')?.size ?? 0, 0)
 })
@@ -1802,8 +1802,8 @@ for (const [label, firstError] of [
   ['undefined', undefined],
   ['null', null],
 ]) {
-  test(`DOM layer cascade drains cleanup and preserves the first ${label} through ownership churn`, () => {
-    const ownerDocument = {}
+  test(`DOM layer cascade drains cleanup and tells ${label} and every later failure through ownership churn`, () => {
+    const ownerDocument = {}, laterError = new Error('later close failed')
     const manager = getDOMLayerManager(new Fake(ownerDocument))
     for (let cycle = 0; cycle < 16; cycle += 1) {
       const closed = []
@@ -1820,7 +1820,7 @@ for (const [label, firstError] of [
             topmost.push(manager.isTop('independent'))
             reentrant.push([id, manager.close(id), manager.close('root')])
             if (id === 'leaf') throw firstError
-            if (id === 'grandchild') throw new Error('later close failed')
+            if (id === 'grandchild') throw laterError
           },
         }), true)
       }
@@ -1830,7 +1830,7 @@ for (const [label, firstError] of [
         close: () => closed.push('independent'),
       }), true)
 
-      assert.throws(() => manager.close('root'), (error) => Object.is(error, firstError))
+      assert.throws(() => manager.close('root'), (error) => { assert.deepEqual(error.errors, [firstError, laterError]); return true })
       assert.deepEqual(closed, ['leaf', 'grandchild', 'child'])
       assert.deepEqual(topmost, [true, true, true])
       assert.deepEqual(reentrant, [

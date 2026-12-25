@@ -7,6 +7,7 @@ import { failResult, type Result } from '@sectile/core/result'
 import type { LayerCloseReason } from '@sectile/core/layer-stack'
 import { stableIDToken } from '../identity.js'
 import { isTriggerDisabled } from '../interaction/interaction.attributes.js'
+import { printableKey, takesKey } from '../interaction/keyboard.js'
 import { holdsFocus } from '../internal/focus-loss.js'
 import type { DOMLayerPresentationListener, DOMLayerPresentationSubscription, DOMLayerReparentErrorCode, LayerHostConnection } from '../overlay/layer/manager.js'
 import { AnchoredPopupHost, anchoredPopupLayer, type AnchoredPopupContext, type AnchoredPopupLayer, type AnchoredPopupOptions, type AnchoredPopupPort, type PopupPositionOptions } from '../overlay/host/anchored-popup.js'
@@ -83,14 +84,13 @@ export interface ChoiceOpenIntent {
 
 /** Null when the event does not open a choice list. It neither consumes the event nor changes state. */
 export function readChoiceOpenIntent(event: Event, typeahead: boolean): ChoiceOpenIntent | null {
-  if (event.defaultPrevented || isTriggerDisabled(event.currentTarget)) return null
+  if (!takesKey(event as KeyboardEvent) || isTriggerDisabled(event.currentTarget)) return null
   // Enter and Space activate the native button, which reports a click without a pointer detail.
   if (event.type === 'click') return { inputMethod: (event as MouseEvent).detail > 0 ? 'pointer' : 'keyboard' }
   if (event.type !== 'keydown') return null
-  const { key, altKey, ctrlKey, metaKey, isComposing } = event as KeyboardEvent
-  if (altKey || ctrlKey || metaKey || isComposing) return null
-  return key === 'ArrowDown' || key === 'ArrowUp' || key === 'Home' || key === 'End' || (typeahead && key.length === 1 && key !== ' ')
-    ? { inputMethod: 'keyboard', key } : null
+  const { key, altKey, ctrlKey, metaKey } = event as KeyboardEvent
+  const moves = !altKey && !ctrlKey && !metaKey && (key === 'ArrowDown' || key === 'ArrowUp' || key === 'Home' || key === 'End')
+  return moves || (typeahead && key !== ' ' && printableKey(event as KeyboardEvent) !== null) ? { inputMethod: 'keyboard', key } : null
 }
 
 /** Brings the control of a popup that is hidden with it back into view, for a key that moves within the options. */

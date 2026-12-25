@@ -1,5 +1,5 @@
 import type { Result, StableID } from '@sectile/core'
-import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
+import { ControllerView, createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import {
   createMultiThumbSliderController as createCoreMultiThumbSliderController,
   type MultiThumbSliderCommand,
@@ -162,7 +162,7 @@ interface PressedThumb<ID extends StableID> {
 class DOMMultiThumbSlider<ID extends StableID> implements MultiThumbSliderConnection<ID> {
   readonly #controller: MultiThumbSliderController<ID>
   readonly #root: HTMLElement
-  readonly #onUpdate: (() => void) | undefined
+  readonly #view: ControllerView
   readonly #thumbs = new Map<HTMLElement, ID>()
   readonly #listeners = new ConnectionListeners()
   readonly #drag: TrackDrag<PressedThumb<ID>>
@@ -171,7 +171,7 @@ class DOMMultiThumbSlider<ID extends StableID> implements MultiThumbSliderConnec
   public constructor({ controller, root, track = root, onUpdate }: MultiThumbSliderConnectionOptions<ID>) {
     this.#controller = controller
     this.#root = root
-    this.#onUpdate = onUpdate
+    this.#view = new ControllerView(controller, () => { this.refresh() }, onUpdate)
     this.#listeners.add(root, 'keydown', this.#keydown)
     this.#listeners.add(root, 'focusin', ({ target }) => { this.#enter(this.#thumbs.get(target as HTMLElement)) })
     this.#drag = new TrackDrag(this.#listeners, track, {
@@ -189,13 +189,13 @@ class DOMMultiThumbSlider<ID extends StableID> implements MultiThumbSliderConnec
   public getSnapshot(): RevisionSnapshot<MultiThumbSliderState<ID>> { return this.#controller.getSnapshot() }
 
   public syncControlledValues(values: MultiThumbSliderControlledValues): Result<RevisionSnapshot<MultiThumbSliderState<ID>>> {
-    return this.#publish(() => this.#controller.syncControlledValues(values))
+    return this.#view.run(() => this.#controller.syncControlledValues(values))
   }
 
   public configure(
     configuration: MultiThumbSliderConfiguration<ID>, values?: MultiThumbSliderControlledValues,
   ): Result<RevisionSnapshot<MultiThumbSliderState<ID>>> {
-    return this.#publish(() => this.#controller.configure(configuration, values))
+    return this.#view.run(() => this.#controller.configure(configuration, values))
   }
 
   public setThumbAttributes(element: HTMLElement, id: ID): void {
@@ -234,6 +234,7 @@ class DOMMultiThumbSlider<ID extends StableID> implements MultiThumbSliderConnec
   public disconnect(): void {
     if (!this.#active) return
     this.#active = false
+    this.#view.disconnect()
     this.#listeners.remove()
     this.#drag.disconnect()
     this.#thumbs.clear()
@@ -291,21 +292,9 @@ class DOMMultiThumbSlider<ID extends StableID> implements MultiThumbSliderConnec
 
   /** Follows an event with the focus, which the application may have given to something else meanwhile. */
   #act(step: () => RevisionResult<MultiThumbSliderState<ID>, MultiThumbSliderCommand<ID>>) {
-    const mayFocus = watchFocusTurn(this.#root), result = this.#publish(step)
+    const mayFocus = watchFocusTurn(this.#root), result = this.#view.run(step)
     if (result.ok && result.commands.length > 0 && mayFocus()) this.focusCurrent({ preventScroll: true })
     return result
-  }
-
-  /** Shows what a step changed, also when a callback of the application failed in it. */
-  #publish<Outcome>(step: () => Outcome): Outcome {
-    const before = this.getSnapshot()
-    try { return step() }
-    finally {
-      if (this.#active && this.getSnapshot() !== before) {
-        this.refresh()
-        this.#onUpdate?.()
-      }
-    }
   }
 
   #projectThumb(element: HTMLElement, id: ID): void {

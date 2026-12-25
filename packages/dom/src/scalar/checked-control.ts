@@ -2,6 +2,8 @@ import type { Result } from '@sectile/core'
 import type { InteractionStateInput } from '@sectile/core/interaction'
 import type { MachineUpdate, RevisionSnapshot } from '@sectile/core/revision'
 import {
+  attemptAll,
+  ControllerView,
   createControlledComponentController,
   type ControlledComponentController,
 } from '@sectile/core/adapter-runtime'
@@ -15,6 +17,8 @@ export interface DOMCheckedControl<State, Event, Value> {
 }
 export interface CheckedControlController<State, Event, Value> {
   getSnapshot(): RevisionSnapshot<State>
+  /** Runs the listener for every new state, before the application hears of the change. Returns the way to stop it. */
+  follow(listener: () => void): () => void
   syncControlledValue(value: Value): Result<RevisionSnapshot<State>>
   handleEvent(event: Event): boolean
 }
@@ -119,52 +123,38 @@ class DOMCheckedControlImpl<State, Event, Command extends object, Value> impleme
   readonly #options: DOMCheckedControlOptions<State, Event, Command, Value>
   readonly #controller: CheckedControlController<State, Event, Value>; readonly #click: () => void
   readonly #nativeCheckbox: boolean
-  #publishedRevision: number
+  readonly #view: ControllerView
+  /** True while the change that the browser has already made to a native checkbox is told. */
+  #switched = false
   public constructor(options: DOMCheckedControlOptions<State, Event, Command, Value>, controller: CheckedControlController<State, Event, Value>) {
-    this.#options = options; this.#controller = controller; this.#click = (): void => { this.handleEvent(options.toggleEvent) }
+    this.#options = options; this.#controller = controller
+    this.#click = (): void => {
+      this.#switched = this.#nativeCheckbox
+      try { this.handleEvent(options.toggleEvent) } finally { this.#switched = false }
+    }
     const element = options.element as HTMLElement & { readonly type?: unknown }
     this.#nativeCheckbox = element.localName === 'input' && element.namespaceURI === 'http://www.w3.org/1999/xhtml' && element.type === 'checkbox'
-    this.#publishedRevision = controller.getSnapshot().revision
+    this.#view = new ControllerView(controller, () => { this.#project(!this.#switched) }, options.onUpdate)
     options.element.addEventListener('click', this.#click); this.updateAttributes()
   }
   public getSnapshot(): RevisionSnapshot<State> { return this.#controller.getSnapshot() }
   public syncControlledValue(value: Value): Result<RevisionSnapshot<State>> {
-    const result = this.#controller.syncControlledValue(value)
-    if (result.ok) this.#publishUpdate()
-    return result
+    return this.#view.run(() => this.#controller.syncControlledValue(value))
   }
   public handleEvent(event: Event): boolean {
-    const previousRevision = this.#controller.getSnapshot().revision
-    let accepted: boolean
-    try {
-      accepted = this.#controller.handleEvent(event)
-    } catch (error) {
-      if (this.#controller.getSnapshot().revision !== previousRevision) {
-        try { this.#publishUpdate() }
-        catch { /* Preserve the first callback error after completing publication. */ }
-      }
-      throw error
-    }
-    if (accepted) this.#publishUpdate()
-    else this.updateAttributes()
-    return accepted
+    return this.#view.run(() => {
+      let accepted = false
+      attemptAll((attempt) => {
+        attempt(() => { accepted = this.#controller.handleEvent(event) })
+        // The browser has switched a native checkbox before the click, also one whose change is refused.
+        attempt(() => { this.updateAttributes() })
+      })
+      return accepted
+    })
   }
-  #publishUpdate(): void {
-    const revision = this.#controller.getSnapshot().revision
-    // Nested dispatch or controlled synchronization may already have published it.
-    if (revision === this.#publishedRevision) return
-    this.#publishedRevision = revision
-    let failed = false
-    let firstError: unknown
-    try { this.updateAttributes() }
-    catch (error) { failed = true; firstError = error }
-    try { this.#options.onUpdate?.() }
-    catch (error) {
-      if (!failed) { failed = true; firstError = error }
-    }
-    if (failed) throw firstError
-  }
-  public updateAttributes(): void {
+  public updateAttributes(): void { this.#project(true) }
+  /** The application reads from a native checkbox what the browser made of it, until the change is told. */
+  #project(native: boolean): void {
     const value = this.#options.read(this.#controller.getSnapshot().state)
     applyCheckedControlAttributes(this.#options.element, getCheckedControlAttributes({
       attribute: this.#options.attribute,
@@ -178,7 +168,7 @@ class DOMCheckedControlImpl<State, Event, Command extends object, Value> impleme
       ...(this.#options.interaction?.readOnly === undefined ? {} : { readOnly: this.#options.interaction.readOnly }),
       ...(this.#options.supportsReadOnly === undefined ? {} : { supportsReadOnly: this.#options.supportsReadOnly }),
     }))
-    if (this.#nativeCheckbox && this.#options.attribute === 'aria-checked') {
+    if (native && this.#nativeCheckbox && this.#options.attribute === 'aria-checked') {
       // Native checked state replaces aria-checked, so it always mirrors the canonical value.
       const formatted = this.#options.format(value), input = this.#options.element as HTMLInputElement
       input.checked = formatted === 'true'
@@ -186,7 +176,10 @@ class DOMCheckedControlImpl<State, Event, Command extends object, Value> impleme
     }
     this.#options.applyValue?.(this.#options.element, value)
   }
-  public disconnect(): void { this.#options.element.removeEventListener('click', this.#click) }
+  public disconnect(): void {
+    this.#view.disconnect()
+    this.#options.element.removeEventListener('click', this.#click)
+  }
 }
 
 function checkedControlAdapter<State, Event, Command, Value>(
@@ -194,6 +187,7 @@ function checkedControlAdapter<State, Event, Command, Value>(
 ): CheckedControlController<State, Event, Value> {
   return Object.freeze({
     getSnapshot: () => controller.getSnapshot(),
+    follow: (listener: () => void) => controller.follow(listener),
     syncControlledValue: (value: Value) => controller.syncControlledValue(value),
     handleEvent: (event: Event) => controller.handle(event).ok,
   })

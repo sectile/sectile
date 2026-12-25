@@ -23,8 +23,11 @@ export function withDirection<Configuration, Values, Snapshot, Controller extend
   adapt: (configuration: Configuration) => Configuration = (configuration) => configuration,
 ): Omit<Controller, 'configure'> & PageController<Configuration, Values, Snapshot> {
   const configure = (configuration: Configuration & PageConfiguration, values?: Values): Result<Snapshot> => {
+    // What is shown of the new rules reads the new direction, and it stays when the owner fails then.
+    const previous = direction.current
+    direction.current = configuration.direction
     const result = controller.configure(adapt(configuration), values)
-    if (result.ok) direction.current = configuration.direction
+    if (!result.ok) direction.current = previous
     return result
   }
   return Object.freeze(Object.defineProperties({}, {

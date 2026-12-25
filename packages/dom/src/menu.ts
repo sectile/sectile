@@ -10,6 +10,7 @@ import type { Result, StableID } from '@sectile/core'; import { createMenuContro
 }
 export type { MenuPolicies } from '@sectile/core/menu'
 export type { TreeNodeInput as MenuItemDefinition } from '@sectile/core/tree'
+export type { TypeaheadOptions } from '@sectile/core/typeahead'
 
 export function tryCreateMenu<ID extends StableID>(options: MenuOptions<ID>): Result<FacadeConnection<MenuConnection<ID>>, MenuConstructionErrorCode> {
   return createFacadeConnection(options, tryCreateMenuConnection)
