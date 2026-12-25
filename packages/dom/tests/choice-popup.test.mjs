@@ -4,11 +4,14 @@ import { Window } from 'happy-dom'
 import { createCascadeSelect } from '../.verification-dist/cascade-select.js'
 import { createSelect } from '../.verification-dist/select.js'
 import { createCombobox } from '../.verification-dist/combobox.js'
+import { createMenuButton } from '../.verification-dist/menu-button.js'
+import { createPopover } from '../.verification-dist/popover.js'
 import { createTreeSelect } from '../.verification-dist/tree-select.js'
 import { createDatePicker } from '../.verification-dist/temporal/date-picker.js'
 import { createDateRangePicker } from '../.verification-dist/temporal/date-range-picker.js'
 import { createDateTimePicker } from '../.verification-dist/temporal/date-time-picker.js'
 import { createDateTimeRangePicker } from '../.verification-dist/temporal/date-time-range-picker.js'
+import { createTimePickerPopup } from '../.verification-dist/temporal/time-picker.js'
 
 const settle = async () => { for (let turn = 0; turn < 4; turn++) await new Promise((resolve) => setTimeout(resolve, 0)) }
 
@@ -443,6 +446,26 @@ test('a popup its renderer has just shown is placed before it takes focus', asyn
   }
   await each({ manageVisibility: false }, (view) => shown(view, () => { view.key(view.trigger, 'ArrowDown') }))
   await eachPicker({ manageVisibility: false }, (view) => shown(view, () => { view.click(view.trigger, 0) }))
+})
+
+test('a dialog popup whose anchor changes as it opens takes focus when it has its place, and only then', async () => {
+  for (const [name, create] of [['popover', createPopover], ['time picker', createTimePickerPopup]]) {
+    const view = fixture(), { surface, trigger, input, list, outside, document } = view
+    const focused = () => document.activeElement.id
+    if (name !== 'popover') { list.setAttribute('role', 'listbox'); list.tabIndex = 0 }
+    surface.hidden = true; trigger.focus()
+    const popup = create({ root: surface, trigger, open: false, autoFocus: true, manageVisibility: false })
+    try {
+      popup.syncControlledValue(true)
+      surface.hidden = false; popup.syncPosition({ anchor: input }); popup.refresh()
+      assert.deepEqual([surface.style.visibility, focused()], ['hidden', 'trigger'], `${name}: concealed until placed`)
+      view.flush(); await settle()
+      assert.equal(focused(), name === 'popover' ? 'beside' : 'list', name)
+      outside.focus()
+      popup.syncPosition({ anchor: trigger }); view.flush(); await settle()
+      assert.equal(focused(), 'outside', `${name}: a later placement moves no focus`)
+    } finally { popup.disconnect(); view.window.close() }
+  }
 })
 
 test('a choice hands over the focus it could not deliver to the connection that replaces it', async () => {

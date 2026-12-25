@@ -47,6 +47,8 @@ export interface OverlayPlacementHost {
   // A hidden layer keeps its place but takes no dismissal or interaction.
   setHidden(hidden: boolean): void
   requestClose(reason: 'anchor-hidden'): void
+  // The surface has its place and is no longer concealed for want of one.
+  positioned(): void
 }
 
 export type PlacementErrorCode = CoreErrorCode | 'dom.layer-inactive' | 'dom.placement-invalid' | 'dom.placement-anchor-missing' | 'dom.placement-unsupported'
@@ -163,6 +165,8 @@ export type CreateOverlayModality = (context: OverlayModalityContext) => Overlay
 export interface OverlayOpeningFocus {
   /** Focuses the opening target once per opening. */
   apply(): void
+  /** Focuses a surface that was still concealed when it opened, now that its first placement has shown it. */
+  positioned(): void
   /** A closed surface takes focus again when it next opens. */
   reset(): void
   /** The current opening is not a new focus request. */

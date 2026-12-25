@@ -191,6 +191,7 @@ export abstract class OverlayHost implements OverlaySwitchHost, PlacementSwitcha
       surface: this.surface, layers: this.layers, layerID: this.layerID, shown,
       setHidden: (hidden) => { this.#setLayerHidden(hidden) },
       requestClose: (reason) => { this.requestClose(reason, undefined) },
+      positioned: () => { if (!this.#dormant && this.readOpen()) this.capabilities.openingFocus?.positioned() },
     })
   }
 

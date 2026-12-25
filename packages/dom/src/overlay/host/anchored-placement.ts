@@ -72,6 +72,8 @@ export function createAnchoredPlacement(surface: AnchoredSurface, options: Ancho
   /** The surface came from another placement and is placed without being concealed first. */
   let shown = false
   let hiding: AnchorHiding | undefined
+  let settled: (() => void) | undefined
+  const onPositioned = (): void => { surface.onPositioned?.(); settled?.() }
   const policyOf = (next: PopupPositionOptions): AnchorHiddenPolicy => {
     const policy = next.whenAnchorHidden ?? surface.whenAnchorHidden
     if (policy !== 'keep' && policy !== 'hide' && policy !== 'close') throw new TypeError('whenAnchorHidden must be keep, hide or close.')
@@ -106,7 +108,7 @@ export function createAnchoredPlacement(surface: AnchoredSurface, options: Ancho
     shift: next.shift,
     arrowPadding: next.arrowPadding,
     onAnchorVisibility: policy === 'keep' ? undefined : report,
-    onPositioned: surface.onPositioned,
+    onPositioned,
     strategy: next.strategy,
     tracking: next.tracking,
   })
@@ -146,6 +148,7 @@ export function createAnchoredPlacement(surface: AnchoredSurface, options: Ancho
     else position.disconnect()
     hiding?.reset()
     hiding = undefined
+    settled = undefined
   }
 
   return {
@@ -155,6 +158,7 @@ export function createAnchoredPlacement(surface: AnchoredSurface, options: Ancho
     connect(host) {
       connected = true
       shown = host.shown
+      settled = host.positioned
       hiding = createAnchorHiding(host, {
         anchor: () => reference,
         fallback: () => trigger ?? reference,
