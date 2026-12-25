@@ -12,8 +12,9 @@ export interface KeyboardInput {
 const TYPED = 'textarea,select,[contenteditable]:not([contenteditable="false"]),[role="textbox"]'
 const FIELDS = `input,${TYPED}`
 /** An input that a person presses is a button by another name. Any other one uses the arrows and the letters itself. */
-const EDITED = `input${['button', 'checkbox', 'color', 'file', 'image', 'radio', 'reset', 'submit'].map((type) => `:not([type="${type}"])`).join('')},${TYPED}`
+export const EDITED: string = `input${['button', 'checkbox', 'color', 'file', 'hidden', 'image', 'radio', 'reset', 'submit'].map((type) => `:not([type="${type}"])`).join('')},${TYPED}`
 const PRESSED = 'button,a[href],summary'
+const MULTILINE = 'textarea,[contenteditable]:not([contenteditable="false"])'
 /** A disabled control has no keys. The others name nothing here, so the page or an outer control may use the key. */
 const LEFT_KEYS: ReadonlySet<string> = /* @__PURE__ */ new Set(['interaction-disabled', 'unsupported-dom-key', 'typeahead-no-match'])
 
@@ -35,6 +36,17 @@ export function ownsKey(event: KeyboardEvent, root: Element, item: Element | nul
   if (target === item) return target.matches?.(EDITED) !== true
   if (item == null || target.matches?.(FIELDS)) return false
   return !((event.key === 'Enter' || event.key === ' ') && target.matches?.(PRESSED))
+}
+
+/**
+ * Whether a key inside the editor of a cell ends the edit. Every other key belongs to the editor: Enter still presses
+ * a button beside the field, and still breaks the line of a longer text together with Shift.
+ */
+export function endsEdit(event: KeyboardEvent): boolean {
+  if (!takesKey(event)) return false
+  const target = event.target as Element | null
+  if (event.key !== 'Enter') return event.key === 'Escape'
+  return target?.matches?.(PRESSED) !== true && !(event.shiftKey && target?.matches?.(MULTILINE) === true)
 }
 
 /**

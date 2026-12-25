@@ -105,8 +105,13 @@ test('DOM tree-view keeps authored root labels and exposes its server attributes
   ownedConnection.setTreeAttributes(undefined)
   assert.equal(owned.attributes.has('aria-label'), false)
   assert.deepEqual({ ...getTreeViewRootAttributes({ selectionMode: 'multiple', label: 'Files', currentAvailable: false }) }, {
-    role: 'tree', 'aria-multiselectable': 'true', 'aria-label': 'Files', 'aria-disabled': undefined, tabindex: 0,
+    role: 'tree', 'aria-multiselectable': 'true', 'aria-label': 'Files', 'aria-disabled': undefined, 'data-readonly': undefined, dir: undefined, tabindex: 0,
   })
+  // ARIA has no read-only state for a tree, so only the page's styles learn of it.
+  const fixed = new FakeElement()
+  createTreeView({ nodes: nodes(), root: fixed, readOnly: true })
+  assert.equal(fixed.attributes.get('data-readonly'), '')
+  assert.equal(fixed.attributes.has('aria-readonly'), false)
   assert.deepEqual({ ...getTreeViewItemAttributes({ level: 2, leaf: false, selected: true, expanded: false, current: true, disabled: false }) }, {
     role: 'treeitem', 'aria-level': '2', 'aria-selected': 'true', 'aria-expanded': 'false', 'aria-disabled': undefined, tabindex: 0,
   })
@@ -128,12 +133,15 @@ test('DOM tree-view derives disabled semantics and skips unavailable items', () 
   assert.equal(connection.getSnapshot().state.cursor.current, 'grandchild')
   connection.handleEvent('next')
   assert.equal(connection.getSnapshot().state.cursor.current, 'grandchild')
-  assert.equal(connection.handleEvent({ type: 'toggle-select', id: 'child-b' }), true)
+  assert.equal(connection.handleEvent({ type: 'toggle-select', id: 'child-b' }), false)
   assert.deepEqual(connection.getSnapshot().state.selection.selected, [])
   const dynamic = new FakeElement()
-  connection.setItemAttributes(dynamic, { id: 'grandchild', disabled: true })
+  connection.setItemAttributes(dynamic, { id: 'grandchild' })
+  assert.equal(dynamic.attributes.has('aria-disabled'), false)
+  unwrap(connection.configure({ tree: connection.tree, disabledItems: ['child-b', 'grandchild'] }))
   assert.equal(dynamic.attributes.get('aria-disabled'), 'true')
-  assert.equal(connection.handleEvent({ type: 'toggle-select', id: 'grandchild' }), true)
+  assert.equal(connection.getSnapshot().state.cursor.current, 'child-a', 'the person goes on from the nearest row that can be used')
+  assert.equal(connection.handleEvent({ type: 'toggle-select', id: 'grandchild' }), false)
   assert.deepEqual(connection.getSnapshot().state.selection.selected, [])
 })
 
@@ -189,17 +197,17 @@ test('controlled DOM tree-view emits expansion proposals until synchronized', ()
   assert.deepEqual(synchronized.state.expansion.ids, ['root'])
 })
 
-test('invalid controlled tree-view synchronization is failure-atomic', () => {
+test('an owner that closes a branch leaves the person at its row, and unknown rows change nothing', () => {
   const controller = unwrap(createTreeViewController({
     tree: tree(),
+    value: [],
     expandedValues: ['root'],
     defaultHighlightedValue: 'child-a',
   }))
   const initial = controller.getSnapshot()
-  const result = controller.syncControlledValues({ expandedValues: [] })
-  assert.equal(result.ok, false)
-  assert.equal(result.error.code, 'tree-view-cursor-hidden')
+  assert.equal(controller.syncControlledValues({ value: ['elsewhere'], expandedValues: [] }).ok, false)
   assert.equal(controller.getSnapshot(), initial)
+  assert.equal(unwrap(controller.syncControlledValues({ value: [], expandedValues: [] })).state.cursor.current, 'root')
 })
 
 test('DOM checkbox tree aggregates unmounted leaves and publishes accepted checks before callbacks', () => {
@@ -222,7 +230,7 @@ test('DOM controlled checkbox tree separates proposals and admits complete leaf 
   assert.equal(controller.handleEvent({ type: 'toggle-select', id: 'root' }).ok, true)
   assert.deepEqual(proposals, [['grandchild', 'child-b']]); assert.deepEqual(controller.getSnapshot().state.selection.selected, ['grandchild']); assert.equal(controller.getChecked('root'), 'mixed')
   const before = controller.getSnapshot()
-  assert.equal(controller.syncControlledValues({ value: ['child-b'], expandedValues: [], highlightedValue: 'child-a' }).ok, false)
+  assert.equal(controller.syncControlledValues({ value: ['child-b', 'elsewhere'], expandedValues: [], highlightedValue: 'root' }).ok, false)
   assert.equal(controller.getSnapshot(), before); assert.equal(controller.getChecked('grandchild'), true)
   assert.equal(controller.syncControlledValues({ value: ['root'], expandedValues: ['root'], highlightedValue: 'root' }).ok, false)
   assert.equal(controller.getSnapshot(), before); assert.equal(controller.getChecked('root'), 'mixed')
@@ -245,13 +253,14 @@ test('DOM checkbox tree projects checked treeitems through existing delegated fo
 test('DOM checkbox tree refuses reentrant controlled admission while allowing accepted callback synchronization', () => {
   let controller; const nested = []
   controller = unwrap(createCheckboxTreeController({ tree: tree(), value: [], defaultExpandedValues: ['root', 'child-a'], defaultHighlightedValue: 'root', onValueChange: ({ value }) => { assert.equal(controller.syncControlledValues({ value }).ok, true) } }))
-  const values = { get value() {
+  const value = ['grandchild']
+  Object.defineProperty(value, 0, { enumerable: true, get() {
     nested.push(controller.handleEvent('toggle-select').error.code)
     nested.push(controller.syncControlledValues({ value: [] }).error.code)
-    return ['grandchild']
-  } }
-  assert.equal(controller.syncControlledValues(values).ok, true)
-  assert.ok(nested.length > 0); assert.ok(nested.every(code => code === 'tree-selection-reentrant'))
+    return 'grandchild'
+  } })
+  assert.equal(controller.syncControlledValues({ value }).ok, true)
+  assert.ok(nested.length > 0); assert.ok(nested.every(code => code === 'controller-busy'))
   assert.deepEqual(controller.getSnapshot().state.selection.selected, ['grandchild']); assert.equal(controller.getChecked('root'), 'mixed')
   assert.equal(controller.handleEvent('toggle-select').ok, true)
   assert.deepEqual(controller.getSnapshot().state.selection.selected, ['grandchild', 'child-b']); assert.equal(controller.getChecked('root'), true)
@@ -277,14 +286,20 @@ test('DOM checkbox tree attaches an accepted controller and releases virtualized
   assert.equal(next.getChecked('root'), 'mixed'); assert.deepEqual(next.getSnapshot().state.selection.selected, ['grandchild'])
   next.focusCurrent(); await Promise.resolve(); assert.equal(nextFocus, 1); assert.equal(retiredFocus, 0)
   next.disconnect()
-  const legacy = createTreeView({ root: new FakeElement(), nodes: nodes(), defaultExpandedValues: ['root', 'child-a'] })
+})
+
+test('an element that is released late does not take the row from the element that replaced it', () => {
+  const root = new FakeElement()
+  const connection = createTreeView({ root, nodes: nodes(), defaultExpandedValues: ['root', 'child-a'] })
   const oldRow = new FakeElement(), currentRow = new FakeElement()
-  legacy.setItemAttributes(oldRow, { id: 'grandchild', disabled: true })
-  legacy.setItemAttributes(currentRow, { id: 'grandchild', disabled: true })
-  legacy.releaseItem(oldRow, 'grandchild')
-  legacy.handleEvent({ type: 'toggle-select', id: 'grandchild' })
-  assert.deepEqual(legacy.getSnapshot().state.selection.selected, [])
-  legacy.disconnect()
+  connection.setItemAttributes(oldRow, { id: 'grandchild' })
+  connection.setItemAttributes(currentRow, { id: 'grandchild' })
+  connection.releaseItem(oldRow, 'grandchild')
+  root.emit('click', { target: oldRow })
+  assert.deepEqual(connection.getSnapshot().state.selection.selected, [])
+  root.emit('click', { target: currentRow })
+  assert.deepEqual(connection.getSnapshot().state.selection.selected, ['grandchild'])
+  connection.disconnect()
 })
 
 test('checked Native handoff materializes selected values at most once and preserves canonical navigation', () => {
@@ -337,7 +352,8 @@ function retiredTreePresentation() {
   const root = new FakeElement(), marker = { updates: 0 }, controller = unwrap(createCheckboxTreeController({ tree: tree() }))
   const connection = connectCheckboxTree({ root, controller, onUpdate: () => { marker.updates++ } })
   const item = new FakeElement(); connection.setItemAttributes(item, { id: 'root' }); connection.focusCurrent()
-  assert.equal(connection.syncControlledValues({}).ok, true); assert.equal(marker.updates, 1)
+  assert.equal(connection.syncControlledValues({}).ok, true); assert.equal(marker.updates, 0, 'nothing changed')
+  assert.equal(connection.handleEvent({ type: 'set-expanded', id: 'root', open: true }), true); assert.equal(marker.updates, 1)
   return { connection, handlers: [...root.listeners.get('click'), ...root.listeners.get('keydown')], references: [new WeakRef(root), new WeakRef(item), new WeakRef(marker)] }
 }
 

@@ -13,7 +13,7 @@ test('Native TreeSelect delegates controlled proposals and suppresses refused qu
   owner.handleEvent('open'); const result = owner.handleEvent({ type: 'query', query: 'delivery' })
   assert.equal(result.ok, true); assert.deepEqual(queries, ['delivery']); assert.equal(owner.getSnapshot().state.request.query, '')
   assert.deepEqual(result.commands, []); assert.deepEqual(searches, []); assert.equal(owner.isDisabled('locked'), true); assert.equal(owner.isDisabled('missing'), null)
-  assert.equal(owner.syncControlledValues({ query: '' }).error.code, 'controlled-value-required'); owner.dispose()
+  const missing = owner.syncControlledValues({ query: '' }); assert.equal(missing.error.code, 'controlled-shape-mismatch'); assert.deepEqual(missing.error.details, { field: 'value' }); owner.dispose()
 })
 test('TreeSelect reports a typed query, Escape and a chosen row as its open-change causes', () => {
   const changes = []
@@ -43,11 +43,12 @@ test('request and revision rejection precede raw result payload access', () => {
   assert.equal(owner.resolveSearch(first, matches).error.code, 'tree-select-stale-results')
   assert.equal(owner.getSnapshot().state.request.query, 'second'); owner.dispose()
 })
-test('controlled expansion repairs only uncontrolled hidden highlights', () => {
+test('a highlight that a closing branch hides goes to the nearest row, and its owner hears of it', () => {
   const owner = controller({ expandedValues: ['root'], defaultHighlightedValue: 'a', defaultOpen: true })
   const result = owner.syncControlledValues({ expandedValues: [] }); assert.equal(result.ok, true); assert.equal(result.value.state.view.cursor.current, 'root'); owner.dispose()
-  const controlled = controller({ expandedValues: ['root'], highlightedValue: 'a' })
-  assert.equal(controlled.syncControlledValues({ expandedValues: [], highlightedValue: 'a' }).error.code, 'tree-view-cursor-hidden'); controlled.dispose()
+  const heard = [], controlled = controller({ expandedValues: ['root'], highlightedValue: 'a', defaultOpen: true, onHighlightedValueChange: id => heard.push(id) })
+  assert.equal(controlled.syncControlledValues({ expandedValues: [], highlightedValue: 'a' }).value.state.view.cursor.current, 'root')
+  assert.deepEqual(heard, ['root']); controlled.dispose()
   const disabled = controller({ expandedValues: ['root'], defaultHighlightedValue: 'a', disabledItems: ['root'] })
   const fallback = disabled.syncControlledValues({ expandedValues: [] }); assert.equal(fallback.ok, true); assert.equal(fallback.value.state.view.cursor.current, 'locked'); disabled.dispose()
 })
@@ -65,10 +66,10 @@ test('admission refuses predicate/getter reentrancy and publication permits sync
   owner = controller({ value: ['a'], defaultOpen: true, defaultExpandedValues: ['root'], policies: { eligible() {
     if (policy) nested = owner.handleEvent('clear'); return true
   } } })
-  policy = true; assert.equal(owner.handleEvent({ type: 'focus', id: 'a' }).ok, true); assert.equal(nested.error.code, 'invalid-boundary')
+  policy = true; assert.equal(owner.handleEvent({ type: 'focus', id: 'a' }).ok, true); assert.equal(nested.error.code, 'controller-busy')
   policy = false
   const synced = owner.syncControlledValues({ get value() { nested = owner.handleEvent('clear'); return ['b'] } })
-  assert.equal(synced.ok, true); assert.equal(nested.error.code, 'invalid-boundary'); assert.deepEqual(owner.getSnapshot().state.selection.selected, ['b']); owner.dispose()
+  assert.equal(synced.ok, true); assert.equal(nested.error.code, 'controller-busy'); assert.deepEqual(owner.getSnapshot().state.selection.selected, ['b']); owner.dispose()
 })
 test('Native keyboard, interaction and completion failure preserve accepted state and cleanup', () => {
   assert.equal(toTreeSelectEvent({ key: 'Home' }), 'first'); assert.equal(toTreeSelectEvent({ key: 'End' }), 'last')
@@ -133,7 +134,9 @@ test('TreeSelect DOM facade projects a hierarchical editable popup and accepts s
   assert.equal(input.getAttribute('role'), 'combobox'); assert.equal(input.getAttribute('aria-haspopup'), 'tree')
   assert.equal(input.getAttribute('aria-controls'), popup.id); assert.equal(popup.getAttribute('role'), 'tree')
   assert.equal(a.getAttribute('aria-level'), '2'); assert.equal(root.getAttribute('aria-expanded'), 'true')
-  assert.equal(connection.handleEvent({ type: 'select', id: 'root' }), false, 'a source branch is not a selectable leaf')
+  assert.equal(connection.handleEvent({ type: 'select', id: 'root' }), true, 'a branch that cannot be chosen closes')
+  assert.equal(root.getAttribute('aria-expanded'), 'false'); assert.equal(connection.state.selection.size, 0)
+  connection.handleEvent({ type: 'set-expanded', id: 'root', open: true })
   assert.equal(connection.handleEvent({ type: 'focus', id: 'a' }), true)
   assert.equal(input.getAttribute('aria-activedescendant'), a.id); assert.equal(a.focuses, 0, 'results do not move DOM focus')
   assert.equal(connection.handleKeyboardEvent({ key: 'Home', target: input }), false, 'native caret keys remain native')

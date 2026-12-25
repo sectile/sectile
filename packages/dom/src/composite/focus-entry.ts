@@ -20,13 +20,14 @@ interface FocusBinding {
 export class DOMCompositeFocusEntry<ID extends StableID> {
   readonly #mode: CompositeFocusEntryMode
   readonly #root: HTMLElement
-  readonly #rootEnabled: boolean
+  #rootEnabled: boolean
   readonly #rank: ((id: ID) => number | null) | undefined
   readonly #bindings = new Map<ID, FocusBinding>()
   readonly #owners = new WeakMap<HTMLElement, ID>()
   /** The tabindex each element had before, which it gets back. */
   readonly #originals = new WeakMap<HTMLElement, string | null>()
   #current: ID | null
+  #edited = false
   #fallback: ID | null = null
 
   public constructor(options: {
@@ -72,9 +73,9 @@ export class DOMCompositeFocusEntry<ID extends StableID> {
     this.#updateFallback(id)
     const nextEntry = this.#entryElement()
     // A host that writes the attributes of the item again may have written its tabindex as well.
-    if (this.#mode === 'each') element.tabIndex = available ? 0 : -1
-    else if (element !== previousEntry && element !== nextEntry) element.tabIndex = -1
-    else if (previousEntry === nextEntry) element.tabIndex = 0
+    if (this.#mode === 'each') setTabIndex(element, available ? 0 : -1)
+    else if (element !== previousEntry && element !== nextEntry) setTabIndex(element, -1)
+    else if (previousEntry === nextEntry) setTabIndex(element, 0)
     this.#projectEntry(previousEntry, nextEntry)
     if (replaced !== null && !this.#owners.has(replaced)) this.#restore(replaced)
   }
@@ -95,9 +96,34 @@ export class DOMCompositeFocusEntry<ID extends StableID> {
     this.#projectEntry(previousEntry)
   }
 
+  /** Whether the focus is in an editor inside the current item. Going back with Tab then leaves the item too. */
+  public setEdited(edited: boolean): void {
+    if (this.#edited === edited) return
+    const previousEntry = this.#entryElement()
+    this.#edited = edited
+    this.#projectEntry(previousEntry)
+  }
+
+  /** Whether the root is a tab stop while no item is one. */
+  public setRootEnabled(enabled: boolean): void {
+    if (this.#rootEnabled === enabled) return
+    const previousEntry = this.#entryElement()
+    this.#rootEnabled = enabled
+    this.#projectEntry(previousEntry)
+  }
+
+  /** Whether the item can be a tab stop. Nothing is written for an item that stays as it is. */
+  public setAvailable(id: ID, available: boolean): void {
+    const binding = this.#bindings.get(id)
+    if (binding !== undefined && binding.available !== available) this.bind(binding.element, id, { available })
+  }
+
   public elementFor(id: ID): HTMLElement | undefined {
     return this.#bindings.get(id)?.element
   }
+
+  /** The items that have an element, in the order in which they got it. */
+  public ids(): readonly ID[] { return [...this.#bindings.keys()] }
 
   /** The item that holds the target of an event. An item of a composite inside it is not asked. */
   public ownerOf(target: EventTarget | null): ID | null {
@@ -171,7 +197,7 @@ export class DOMCompositeFocusEntry<ID extends StableID> {
     if (this.#mode === 'each') return null
     if (this.#current !== null) {
       const current = this.#bindings.get(this.#current)
-      if (current?.available === true) return current.element
+      if (current?.available === true) return this.#edited ? null : current.element
     }
     if (this.#mode === 'root') return this.#rootEnabled ? this.#root : null
     if (this.#fallback === null) return null
@@ -187,4 +213,9 @@ export class DOMCompositeFocusEntry<ID extends StableID> {
     if (previousEntry !== null) previousEntry.tabIndex = -1
     if (nextEntry !== null) nextEntry.tabIndex = 0
   }
+}
+
+/** An element without the attribute says -1 as well, so the attribute is asked and not the property. */
+function setTabIndex(element: HTMLElement, value: 0 | -1): void {
+  if (element.getAttribute?.('tabindex') !== String(value)) element.tabIndex = value
 }

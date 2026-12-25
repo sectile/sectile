@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { unwrap } from '@sectile/core/result'
 import { createGridControl } from '../.verification-dist/grid.js'
 
 const settle = async () => { await Promise.resolve(); await Promise.resolve() }
@@ -15,10 +16,10 @@ test('Grid registration is linear and cursor/selection projection is bounded at 
     try {
       for (const id of ids) grid.setCellAttributes(cells[id], id)
       assert.equal(stats.roles, size)
-      assert.equal(stats.attributes, size * 5)
+      assert.equal(stats.attributes, size * 4, 'role, row, column and selection')
       assert.equal(stats.tabs, size)
       reset(stats)
-      for (const id of ids) grid.setCellAttributes(cells[id], id, { disabled: false })
+      for (const id of ids) grid.setCellAttributes(cells[id], id)
       assert.deepEqual(stats, counters(), 'unchanged refs perform no host writes')
       stats.record = true
       grid.send('right')
@@ -36,12 +37,12 @@ test('Grid registration is linear and cursor/selection projection is bounded at 
       grid.send('select')
       assert.deepEqual(stats.selectionChanges, [[0, 'true']])
       reset(stats, true)
-      cells.at(-1).parentNode = root
+      cells.at(-1).parentElement = root
       let ancestorReads = 0
-      const label = { get parentNode() { ancestorReads += 1; return cells.at(-1) } }
+      const label = { get parentElement() { ancestorReads += 1; return cells.at(-1) } }
       root.emit('click', { target: label })
       await settle()
-      assert.equal(ancestorReads, 1, 'target routing reads the fixed-depth ancestry once')
+      assert.equal(ancestorReads, 2, 'the way to the cell is read for the cell and for the controls on it')
       assert.deepEqual(stats.tabChanges, [[0, -1], [size - 1, 0]])
       assert.deepEqual(stats.selectionChanges, [[0, 'false'], [size - 1, 'true']])
       assert.equal(stats.roles, 0)
@@ -61,12 +62,13 @@ test('Grid cell ownership follows replacement, identity transfer, disabled updat
   try {
     grid.setCellAttributes(shared, 0)
     assert.equal(shared.tabIndex, 0)
-    grid.setCellAttributes(shared, '0', { disabled: true })
+    unwrap(grid.configure({ grid: grid.grid, disabledItems: ['0', 'disabled'] }))
+    grid.setCellAttributes(shared, '0')
     assert.equal(shared.tabIndex, -1)
     assert.equal(shared.attributes.get('aria-colindex'), '2')
     assert.equal(shared.attributes.get('aria-disabled'), 'true')
     assert.equal(grid.handleEvent({ type: 'select', id: '0' }), false)
-    grid.setCellAttributes(shared, '0', { disabled: false })
+    unwrap(grid.configure({ grid: grid.grid, disabledItems: ['disabled'] }))
     assert.equal(shared.attributes.has('aria-disabled'), false)
     grid.send({ type: 'select', id: '0' })
     grid.setCellAttributes(replacement, '0')
@@ -75,16 +77,17 @@ test('Grid cell ownership follows replacement, identity transfer, disabled updat
     const before = grid.getSnapshot()
     root.emit('click', { target: shared })
     assert.equal(grid.getSnapshot(), before, 'replaced host has no event ownership')
-    grid.setCellAttributes(replacement, '0', { disabled: true })
-    grid.setCellAttributes(undefined, '0')
-    grid.setCellAttributes(undefined, '0')
+    grid.releaseCell(shared, '0')
+    assert.equal(replacement.tabIndex, 0, 'an element that the cell has left takes nothing along')
+    grid.releaseCell(replacement, '0')
+    grid.releaseCell(replacement, '0')
     assert.equal(replacement.tabIndex, -1)
-    assert.equal(grid.handleEvent({ type: 'select', id: '0' }), true, 'released local disabled state does not poison the domain')
+    assert.equal(grid.handleEvent({ type: 'select', id: '0' }), true, 'a cell without an element is still a cell')
     const released = grid.getSnapshot()
     root.emit('click', { target: replacement })
     assert.equal(grid.getSnapshot(), released)
     grid.setCellAttributes(replacement, 'disabled')
-    assert.equal(replacement.attributes.get('aria-disabled'), 'true', 'root disabled policy survives host release')
+    assert.equal(replacement.attributes.get('aria-disabled'), 'true', 'a cell that is disabled stays so on another element')
     grid.setCellAttributes(replacement, 'missing')
     assert.equal(replacement.attributes.get('aria-colindex'), '3')
     await settle()
@@ -115,21 +118,29 @@ test('Grid mixed controlled shapes project live canonical values and reject mism
       grid.setCellAttributes(a, 'a'); grid.setCellAttributes(b, 'b')
       reset(stats)
       grid.send({ type: 'start-edit', id: 'b' })
-      assert.deepEqual(trace, [['value', 'b'], ['highlight', 'b'], ['mode', 'editing'], ['start', 'b']])
+      assert.deepEqual(trace, [['highlight', 'b'], ['mode', 'editing'], ['start', 'b']])
       assert.equal(b.tabIndex, mask & 2 ? -1 : 0)
-      assert.equal(b.attributes.get('aria-selected'), mask & 1 ? 'false' : 'true')
       const accepted = {
-        ...(mask & 1 ? { value: 'b' } : {}),
+        ...(mask & 1 ? { value: null } : {}),
         ...(mask & 2 ? { highlightedValue: 'b' } : {}),
         ...(mask & 4 ? { editMode: 'editing' } : {}),
       }
       assert.equal(grid.syncControlledValues(accepted).ok, true)
       assert.equal(a.tabIndex, -1); assert.equal(b.tabIndex, 0)
-      assert.equal(b.attributes.get('aria-selected'), 'true')
-      assert.equal(stats.roles, 0)
+      assert.equal(grid.state.editMode, 'editing')
       const before = grid.getSnapshot()
       assert.equal(grid.syncControlledValues({ ...accepted, value: mask & 1 ? undefined : null }).ok, false)
       assert.equal(grid.getSnapshot(), before)
+      grid.send('select')
+      assert.deepEqual(trace.at(-1), ['value', 'b'])
+      assert.equal(b.attributes.get('aria-selected'), mask & 1 ? 'false' : 'true')
+      if (mask & 1) {
+        accepted.value = 'b'
+        assert.equal(grid.syncControlledValues(accepted).ok, true)
+      }
+      assert.equal(b.attributes.get('aria-selected'), 'true')
+      assert.equal(grid.state.editMode, 'editing', 'choosing the edited cell keeps its edit')
+      assert.equal(stats.roles, 0)
       trace.length = 0
       grid.send('commit-edit')
       assert.deepEqual(trace, [['mode', 'navigation'], ['commit', 'b']])
@@ -242,6 +253,7 @@ test('Grid disconnect cancels pending focus and detached handlers across ownersh
     const focus = [...root.listeners.get('focusin')][0]
     const click = [...root.listeners.get('click')][0]
     root.emit('focusin', { target: cell })
+    assert.equal(updates, 1)
     grid.focusCurrent()
     grid.destroy(); grid.destroy()
     const before = grid.getSnapshot()
@@ -249,7 +261,7 @@ test('Grid disconnect cancels pending focus and detached handlers across ownersh
     await settle()
     assert.equal(cell.focusCalls, 0)
     assert.equal(root.focusCalls, 0)
-    assert.equal(updates, 0)
+    assert.equal(updates, 1)
     assert.equal(grid.getSnapshot(), before)
     assert.ok([...root.listeners.values()].every((listeners) => listeners.size === 0))
   }
@@ -260,14 +272,15 @@ function reset(stats, record = false) { Object.assign(stats, counters(), { recor
 class Cell {
   attributes = new Map()
   listeners = new Map()
-  parentNode = null
+  parentElement = null
+  written = undefined
   focusCalls = 0
   constructor(stats = counters(), id = null) {
     this.stats = stats; this.id = id
     let tabIndex = -1
     Object.defineProperty(this, 'tabIndex', {
       get: () => tabIndex,
-      set: (value) => { tabIndex = value; stats.tabs += 1; if (stats.record) stats.tabChanges.push([id, value]) },
+      set: (value) => { tabIndex = value; this.written = String(value); stats.tabs += 1; if (stats.record) stats.tabChanges.push([id, value]) },
     })
   }
   setAttribute(name, value) {
@@ -277,9 +290,13 @@ class Cell {
     this.attributes.set(name, value)
   }
   removeAttribute(name) { this.stats.attributes += 1; this.attributes.delete(name) }
+  getAttribute(name) { return (name === 'tabindex' ? this.written : this.attributes.get(name)) ?? null }
+  querySelector() { return null }
+  querySelectorAll() { return [] }
   addEventListener(type, callback) { const listeners = this.listeners.get(type) ?? new Set(); listeners.add(callback); this.listeners.set(type, listeners) }
   removeEventListener(type, callback) { this.listeners.get(type)?.delete(callback) }
   emit(type, event) { for (const callback of this.listeners.get(type) ?? []) callback(event) }
-  focus() { this.focusCalls += 1 }
+  /** An element that has the focus already does not get it again. */
+  focus() { this.focusCalls = 1 }
   contains(target) { this.stats.contains += 1; return target === this }
 }

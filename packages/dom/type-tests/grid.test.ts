@@ -1,4 +1,5 @@
-import { createGridControl, type GridConnection } from '@sectile/dom/grid'
+import { createGrid } from '@sectile/core/grid'
+import { createGridControl, createGridController, type GridConnection } from '@sectile/dom/grid'
 import type { TreeGridConnection } from '@sectile/dom/tree-grid'
 import type { DataGridEditorOptions, DataTreeGridEditorOptions } from '@sectile/dom/tabular'
 import type { SequenceReorderConnection, TreeReorderConnection, SequenceReorderOptions, TreeReorderOptions, TreeReorderDropTarget } from '@sectile/dom/reorder'
@@ -7,16 +8,27 @@ declare const root: HTMLElement
 declare const cell: HTMLElement
 const grid: GridConnection<'a' | 'b'> = createGridControl<'a' | 'b'>({ root, rows: [['a', 'b']] })
 grid.setCellAttributes(cell, 'a')
-grid.setCellAttributes(cell, 'b', { disabled: true })
-grid.setCellAttributes(undefined, 'a')
+grid.releaseCell(cell, 'a')
 // @ts-expect-error Cell release keeps the grid's stable identity type.
-grid.setCellAttributes(undefined, 0)
-// @ts-expect-error Attribute updates require a boolean disabled state.
-grid.setCellAttributes(cell, 'a', { disabled: 'true' })
-// @ts-expect-error Null is not an HTMLElement or the explicit release marker.
-grid.setCellAttributes(null, 'a')
+grid.releaseCell(cell, 0)
+// @ts-expect-error A cell is released by its element, which another cell may have taken over.
+grid.releaseCell(undefined, 'a')
+// @ts-expect-error A cell that leaves is released, not set to nothing.
+grid.setCellAttributes(undefined, 'a')
+grid.configure({ grid: grid.grid, disabledItems: ['b'], direction: 'rtl' }, { value: 'a' })
+// @ts-expect-error Disabled cells belong to the grid.
+grid.configure({ grid: grid.grid, disabledItems: ['missing'] })
+const cells = createGrid([['a', 'b']])
+createGridController({ grid: cells, value: 'a', disabledItems: ['b'], policies: { editValid: id => id === 'a' } })
+// @ts-expect-error Values cannot widen the identities of the grid.
+createGridController({ grid: cells, value: 'missing' })
 
 declare const treeGrid: TreeGridConnection<'row', 'cell'>
+treeGrid.configure({ model: treeGrid.model, disabledItems: ['cell'] }, { expandedValue: ['row'] })
+// @ts-expect-error Open branches are rows, not cells.
+treeGrid.configure({ model: treeGrid.model }, { expandedValue: ['cell'] })
+treeGrid.setRowAttributes(cell, 'row'); treeGrid.releaseRow(cell, 'row')
+treeGrid.setCellAttributes(cell, 'cell'); treeGrid.releaseCell(cell, 'cell')
 declare const editor: HTMLInputElement
 const tabularChange: DataGridEditorOptions = { cell: { rowID: 'row', columnID: 'name' }, commitOn: 'change' }
 const tabularBlur: DataTreeGridEditorOptions = { ...tabularChange, blur: 'keep' }

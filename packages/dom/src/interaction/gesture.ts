@@ -22,9 +22,12 @@ export function gestureParent(element: Element): Element | null {
   return element.assignedSlot ?? element.parentElement ?? (element.getRootNode() as ShadowRoot).host ?? null
 }
 
+/** What a person presses for its own sake, wherever it stands. */
+export const CONTROLS = 'input, textarea, select, button, a[href], summary, audio[controls], video[controls], [contenteditable]:not([contenteditable="false"]), [role="button"], [role="slider"], [role="spinbutton"], [role="textbox"], [role="combobox"], [role="checkbox"], [role="radio"], [role="switch"], [role="listbox"], [role="grid"], [role="tree"], [role="treegrid"], [role="menu"], [role="tablist"]'
+
 export function protectsNativeInteraction(origin: Element, root: HTMLElement, ignoreAttribute?: string): boolean {
   for (let element: Element | null = origin; element !== null; element = gestureParent(element)) {
-    if (element.matches('input, textarea, select, button, a[href], summary, audio[controls], video[controls], [contenteditable]:not([contenteditable="false"]), [role="button"], [role="slider"], [role="spinbutton"], [role="textbox"], [role="combobox"], [role="checkbox"], [role="radio"], [role="switch"], [role="listbox"], [role="grid"], [role="tree"], [role="treegrid"], [role="menu"], [role="tablist"]')
+    if (element.matches(CONTROLS)
       || (ignoreAttribute !== undefined && element.hasAttribute(ignoreAttribute))) return true
     if (element === root) break
   }

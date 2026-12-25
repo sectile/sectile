@@ -1,50 +1,54 @@
 import type { Result, StableID } from '@sectile/core'
+import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import {
-  applyFeedEvent,
-  synchronizeFeedWindow,
-  tryCreateFeedState,
+  createFeedController as createCoreFeedController,
   type FeedCommand,
+  type FeedController as CoreFeedController,
+  type FeedControllerOptions,
   type FeedDirection,
   type FeedEvent,
+  type FeedInteraction,
   type FeedState,
+  type FeedWindow,
 } from '@sectile/core/feed'
 import { unwrap } from '@sectile/core/result'
 import type { RevisionSnapshot } from '@sectile/core/revision'
-import { tryCreateSequence, type Sequence } from '@sectile/core/sequence'
-import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
-import { setInteractionAttributes } from './interaction/interaction.attributes.js'
-import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime'
-import { findDelegatedIdentity } from './identity/delegated-event.js'
-import { ConnectionListeners } from './internal/connection-listeners.js'
+import type { Sequence } from '@sectile/core/sequence'
+import { DOMCompositeHost, type HostAttributes } from './composite/composite-host.js'
+import { unsupportedKey, type KeyboardInput } from './interaction/keyboard.js'
 import { readAxisAlignedScale } from './internal/viewport.js'
 
-export type { FeedDirection } from '@sectile/core/feed'
+export type { FeedControllerOptions, FeedDirection, FeedWindow, FeedWindowRequest } from '@sectile/core/feed'
 
-export interface FeedOptions<ID extends StableID = StableID> {
-  readonly root: HTMLElement
-  readonly items: readonly ID[]
-  readonly revision?: number
-  readonly start?: number
-  readonly total?: number | null
-  readonly defaultHighlightedValue?: ID | null
-  readonly disabled?: boolean
-  readonly label?: string
-  readonly setSize?: number
-  readonly getPosition?: (id: ID) => number
+export interface FeedController<ID extends StableID = StableID>
+  extends CoreFeedController<ID, KeyboardInput, FeedCommand<ID>> {}
+
+/** How the articles of a feed stand on the page. */
+export interface FeedPresentation<ID extends StableID = StableID> {
+  readonly label?: string | undefined
+  /** The number of items that assistive technology hears in the place of the total. */
+  readonly setSize?: number | undefined
+  /** The one-based position that assistive technology hears in the place of the one in the window. */
+  readonly getPosition?: ((id: ID) => number) | undefined
   /**
-   * Scroll owner kept in place after an accepted earlier window. Omitted, it is the anchor
-   * item's nearest scrolling ancestor or the page; `null` turns compensation off.
+   * Scroll owner kept in place after an accepted earlier window. Omitted, it is the nearest scrolling ancestor of the
+   * article that is kept in place, or the page; `null` turns compensation off.
    */
-  readonly scrollport?: HTMLElement | null
-  readonly onHighlightedValueChange?: (value: ID | null) => void
-  readonly onRequestWindow?: (
-    direction: FeedDirection,
-    anchor: ID | null,
-    revision: number,
-    requestGeneration: number,
-  ) => void
+  readonly scrollport?: HTMLElement | null | undefined
+}
+
+/** What an application can change while the feed is in use. What it leaves out takes its default. */
+export interface FeedConfiguration<ID extends StableID = StableID> extends FeedPresentation<ID>, FeedInteraction {}
+
+export interface FeedConnectionOptions<ID extends StableID = StableID> extends FeedPresentation<ID> {
+  readonly controller: FeedController<ID>
+  readonly root: HTMLElement
   readonly onUpdate?: () => void
 }
+
+export type FeedOptions<ID extends StableID = StableID> =
+  & FeedControllerOptions<ID>
+  & Omit<FeedConnectionOptions<ID>, 'controller'>
 
 export type FeedPositionResolver<ID extends StableID = StableID> =
   NonNullable<FeedOptions<ID>['getPosition']>
@@ -55,57 +59,79 @@ export type FeedRequestWindowHandler<ID extends StableID = StableID> =
 export type FeedUpdateHandler<ID extends StableID = StableID> =
   NonNullable<FeedOptions<ID>['onUpdate']>
 
-export interface FeedWindow<ID extends StableID = StableID> {
-  readonly items: readonly ID[]
-  readonly revision: number
-  readonly requestGeneration?: number
-  readonly start?: number
-  readonly total?: number | null
-  readonly highlightedValue?: ID | null
-}
-
 export interface FeedRootAttributesOptions {
   readonly label?: string
   readonly disabled?: boolean
+  /** Whether items were asked for and have not come yet. */
+  readonly busy?: boolean
+  /** Whether there is a current article that can receive focus; otherwise the root is the Tab entry. */
+  readonly currentAvailable: boolean
 }
 
 export interface FeedItemAttributesOptions {
   /** Whether the article is the current article, which is the feed's only Tab stop. */
   readonly current: boolean
-  readonly setSize?: number
+  /** The number of items in the whole feed, or null while it is not known. */
+  readonly setSize?: number | null
   /** The one-based position resolved for the article. */
   readonly position?: number
 }
 
-type FeedAttributeRecord = Readonly<Record<string, string | number | undefined>>
-
 /** Accessibility attributes the feed connection projects on its root, for server rendering and hydration. */
-export function getFeedRootAttributes(options: FeedRootAttributesOptions = {}): FeedAttributeRecord {
+export function getFeedRootAttributes(options: FeedRootAttributesOptions): HostAttributes {
   return Object.freeze({
-    role: 'feed', ...(options.label === undefined ? {} : { 'aria-label': options.label }),
+    role: 'feed', 'aria-label': options.label,
+    'aria-busy': options.busy === true ? 'true' : undefined,
     'aria-disabled': options.disabled === true ? 'true' : undefined,
+    tabindex: options.disabled !== true && !options.currentAvailable ? 0 : -1,
   })
 }
 
 /** Accessibility attributes the feed connection projects on one article, for server rendering and hydration. */
-export function getFeedItemAttributes(options: FeedItemAttributesOptions): FeedAttributeRecord {
+export function getFeedItemAttributes(options: FeedItemAttributesOptions): HostAttributes {
   return Object.freeze({
     role: 'article',
-    ...(options.setSize === undefined ? {} : { 'aria-setsize': String(options.setSize) }),
-    ...(options.position === undefined ? {} : { 'aria-posinset': String(options.position) }),
+    'aria-setsize': options.setSize === undefined ? undefined : String(options.setSize ?? -1),
+    'aria-posinset': options.position === undefined ? undefined : String(options.position),
     tabindex: options.current ? 0 : -1,
   })
 }
 
 export interface FeedConnection<ID extends StableID = StableID> {
+  readonly items: Sequence<ID>
   getSnapshot(): RevisionSnapshot<FeedState<ID>>
+  /** Whether a person may ask for more items on that side now. */
+  canRequest(direction: FeedDirection): boolean
+  /** Puts another window in the place of the present one. A window that changes nothing makes no revision. */
   syncWindow(window: FeedWindow<ID>): Result<RevisionSnapshot<FeedState<ID>>>
+  /** Changes how the feed stands on the page. The items, the person's place and a pending request stay. */
+  configure(configuration: FeedConfiguration<ID>): Result<RevisionSnapshot<FeedState<ID>>>
   /** Apply pending compensation after the accepted items have been rendered. */
   restoreScrollAnchor(): void
+  /** Gives an item its article. The feed writes the article again whenever its place changes. */
   setItemAttributes(element: HTMLElement, id: ID): void
+  /** Lets go of an item whose article leaves the page. */
+  releaseItem(element: HTMLElement, id: ID): void
   handleEvent(event: FeedEvent<ID>): boolean
-  focusCurrent(): void
+  /** Whether the feed used the key, so the browser must not act on it as well. */
+  handleKeyboardEvent(event: KeyboardEvent): boolean
+  focusCurrent(options?: FocusOptions): void
   disconnect(): void
+}
+
+export function createFeedController<ID extends StableID>(
+  options: FeedControllerOptions<ID>,
+): Result<FeedController<ID>> {
+  return createCoreFeedController(options, {
+    toEvent: (input) => toFeedEvent(input),
+    toEffect: (command) => command,
+    unsupported: unsupportedKey,
+  })
+}
+
+/** Connects a feed to its elements. */
+export function connectFeed<ID extends StableID>(options: FeedConnectionOptions<ID>): FeedConnection<ID> {
+  return new DOMFeed(options)
 }
 
 export function createFeed<ID extends StableID>(
@@ -117,133 +143,94 @@ export function createFeed<ID extends StableID>(
 export function tryCreateFeed<ID extends StableID>(
   options: FeedOptions<ID>,
 ): Result<FacadeConnection<FeedConnection<ID>>> {
-  return createFacadeConnection(options, tryCreateFeedConnection)
+  return createFacadeConnection(options, (connected: FeedOptions<ID>): Result<FeedConnection<ID>> => {
+    const controller = createFeedController(connected)
+    return controller.ok ? { ok: true, value: connectFeed({ ...connected, controller: controller.value }) } : controller
+  })
 }
 
-function tryCreateFeedConnection<ID extends StableID>(
-  options: FeedOptions<ID>,
-): Result<FeedConnection<ID>> {
-  const items = tryCreateSequence(options.items)
-  if (!items.ok) return items
-  const model = { value: items.value }
-  const runtime = createSemanticController<FeedState<ID>, FeedEvent<ID>, FeedCommand<ID>, FeedCommand<ID>>({
-    initial: tryCreateFeedState(
-      items.value,
-      options.defaultHighlightedValue === undefined ? items.value.at(0) : options.defaultHighlightedValue,
-      options.revision ?? 0,
-      null,
-      { start: options.start ?? 0, total: options.total ?? options.setSize ?? null },
-    ),
-    reducer: (state, event) => applyFeedEvent(model.value, state, event),
-    notify: (previous, proposed) => {
-      if (previous.cursor.current !== proposed.cursor.current) {
-        options.onHighlightedValueChange?.(proposed.cursor.current)
-      }
-    },
-    toEffect: (command) => command,
-    interaction: options,
-  })
-  return runtime.ok
-    ? { ok: true, value: new DOMFeed(options, model, runtime.value) }
-    : runtime
+function toFeedEvent(input: KeyboardInput): 'next' | 'previous' | null {
+  if (input.altKey === true || input.ctrlKey === true || input.metaKey === true) return null
+  if (input.key === 'ArrowDown' || input.key === 'PageDown') return 'next'
+  return input.key === 'ArrowUp' || input.key === 'PageUp' ? 'previous' : null
+}
+
+/** An article that a person saw before earlier ones came, with its place at that time. */
+interface ScrollAnchor {
+  readonly element: HTMLElement
+  readonly scrollport: HTMLElement
+  readonly scrollTop: number
+  readonly offset: number
 }
 
 class DOMFeed<ID extends StableID> implements FeedConnection<ID> {
-  readonly #options: FeedOptions<ID>
-  readonly #model: { value: Sequence<ID> }
-  readonly #runtime: SemanticController<FeedState<ID>, FeedEvent<ID>, FeedCommand<ID>>
-  readonly #elements = new Map<ID, HTMLElement>()
-  readonly #owners = new WeakMap<HTMLElement, ID>()
-  readonly #listeners = new ConnectionListeners()
-  #active = true
-  #earlierRequest: { readonly id: ID; readonly generation: number; readonly scrollport: HTMLElement } | undefined
-  #scrollAnchor: { readonly id: ID; readonly scrollTop: number; readonly offset: number; readonly scrollport: HTMLElement } | undefined
-  #pendingFocus: boolean | undefined
+  readonly #controller: FeedController<ID>
+  readonly #host: DOMCompositeHost<ID, FeedState<ID>, FeedEvent<ID>, FeedCommand<ID>, FeedInteraction, FeedWindow<ID>>
+  #presentation: FeedPresentation<ID>
+  #shown: Sequence<ID>
+  #scrollAnchor: ScrollAnchor | undefined
 
-  public constructor(
-    options: FeedOptions<ID>,
-    model: { value: Sequence<ID> },
-    runtime: SemanticController<FeedState<ID>, FeedEvent<ID>, FeedCommand<ID>>,
-  ) {
-    this.#options = options
-    this.#model = model
-    this.#runtime = runtime
-    this.#listeners.add(options.root, 'keydown', (event) => {
-      const semantic = event.key === 'ArrowDown' || event.key === 'PageDown'
-        ? 'next'
-        : event.key === 'ArrowUp' || event.key === 'PageUp' ? 'previous' : null
-      if (semantic !== null) {
-        this.handleEvent(semantic)
-        event.preventDefault()
-      }
+  public constructor({ controller, root, onUpdate, ...presentation }: FeedConnectionOptions<ID>) {
+    this.#controller = controller
+    this.#presentation = presentation
+    this.#shown = controller.items
+    const { available, configure, getInteraction, getSnapshot, handleEvent, syncWindow } = controller
+    this.#host = new DOMCompositeHost({
+      root,
+      controller: { available, configure, getInteraction, getSnapshot, handleEvent, syncControlledValues: syncWindow },
+      rootAttributes: () => getFeedRootAttributes({
+        busy: getSnapshot().state.pending !== null, disabled: getInteraction().disabled, currentAvailable: false,
+      }),
+      itemAttributes: (id, state) => {
+        const index = controller.items.indexOf(id), { getPosition, setSize = state.total } = this.#presentation
+        return index === null ? null : getFeedItemAttributes({
+          current: false, setSize, position: getPosition?.(id) ?? state.start + index + 1,
+        })
+      },
+      changed: (previous, state) => {
+        const { items } = controller
+        const placed = items === this.#shown && previous.start === state.start && previous.total === state.total
+        this.#shown = items
+        return placed && previous.pending === state.pending ? [] : null
+      },
+      toEvent: toFeedEvent,
+      press: (id) => ({ type: 'focus', id }),
+      enter: (id) => ({ type: 'focus', id }),
+      start: 'next',
+      moves: ({ type }) => type === 'focus',
+      onUpdate,
     })
-    this.#listeners.add(options.root, 'click', (event) => {
-      const id = findDelegatedIdentity(event.target, options.root, this.#owners)
-      if (id !== null) this.handleEvent({ type: 'focus', id })
-    })
-    options.root.setAttribute('role', String(getFeedRootAttributes()['role']))
-    setInteractionAttributes(options.root, options)
+    this.#host.setLabel(presentation.label)
   }
 
-  public getSnapshot(): RevisionSnapshot<FeedState<ID>> {
-    return this.#runtime.getSnapshot()
-  }
+  public get items(): Sequence<ID> { return this.#controller.items }
+  public getSnapshot(): RevisionSnapshot<FeedState<ID>> { return this.#controller.getSnapshot() }
+  public canRequest(direction: FeedDirection): boolean { return this.#host.active && this.#controller.canRequest(direction) }
 
   public syncWindow(window: FeedWindow<ID>): Result<RevisionSnapshot<FeedState<ID>>> {
-    const items = tryCreateSequence(window.items)
-    if (!items.ok) return items
-    const state = synchronizeFeedWindow(items.value, this.getSnapshot().state, {
-      revision: window.revision,
-      ...(window.requestGeneration === undefined ? {} : { requestGeneration: window.requestGeneration }),
-      ...(window.start === undefined ? {} : { start: window.start }),
-      ...(window.total === undefined ? {} : { total: window.total }),
-      current: window.highlightedValue === undefined
-        ? resolveCurrent(items.value, this.getSnapshot().state.cursor.current)
-        : window.highlightedValue,
-    })
-    if (!state.ok) return state
-    this.#scrollAnchor = undefined
-    const request = this.#earlierRequest
-    if (request !== undefined && state.value.pending === null) {
-      const scrollport = request.scrollport
-      this.#earlierRequest = undefined
-      const item = this.#elements.get(request.id)
-      const previousIndex = this.#model.value.indexOf(request.id)
-      const nextIndex = items.value.indexOf(request.id)
-      if (item !== undefined && scrollport.contains(item)
-        && window.requestGeneration === request.generation && previousIndex !== null && nextIndex !== null && nextIndex > previousIndex) {
-        this.#scrollAnchor = {
-          id: request.id,
-          offset: item.getBoundingClientRect().top - scrollport.getBoundingClientRect().top,
-          scrollTop: scrollport.scrollTop,
-          scrollport,
-        }
-      }
-    }
-    this.#model.value = items.value
-    for (const [id, element] of this.#elements) {
-      if (items.value.contains(id)) continue
-      this.#elements.delete(id)
-      if (this.#owners.get(element) === id) this.#owners.delete(element)
-    }
-    const result = this.#runtime.replace(state)
-    if (result.ok) {
-      this.#refresh()
-      const preserveScroll = this.#scrollAnchor !== undefined
-      this.#options.onUpdate?.()
-      this.#queueFocus(preserveScroll)
-    }
+    const before = this.#scrollAnchor
+    // The application may render the new items as soon as it hears of them.
+    this.#scrollAnchor = this.#measureAnchor(window.items)
+    const result = this.#host.syncControlledValues(window)
+    if (!result.ok) this.#scrollAnchor = before
     return result
+  }
+
+  public configure({ disabled = false, ...presentation }: FeedConfiguration<ID>): Result<RevisionSnapshot<FeedState<ID>>> {
+    this.#presentation = presentation
+    this.#host.setLabel(presentation.label)
+    if (disabled !== this.#controller.getInteraction().disabled) return this.#host.configure({ disabled })
+    this.#host.project()
+    return { ok: true, value: this.getSnapshot() }
   }
 
   public restoreScrollAnchor(): void {
     const anchor = this.#scrollAnchor
     this.#scrollAnchor = undefined
-    if (!this.#active || anchor === undefined) return
-    const scrollport = anchor.scrollport
-    const item = this.#elements.get(anchor.id)
-    if (item === undefined || !scrollport.contains(item)) return
-    const offset = item.getBoundingClientRect().top - scrollport.getBoundingClientRect().top
+    if (!this.#host.active || anchor === undefined) return
+    const { element, scrollport } = anchor
+    if (!scrollport.contains(element)) return
+    const offset = element.getBoundingClientRect().top - scrollport.getBoundingClientRect().top
     // The native anchor, or the application, may already have adjusted the scrollport.
     if (scrollport.scrollTop === anchor.scrollTop && offset !== anchor.offset) {
       const delta = (offset - anchor.offset) / readAxisAlignedScale(scrollport).y
@@ -251,105 +238,43 @@ class DOMFeed<ID extends StableID> implements FeedConnection<ID> {
     }
   }
 
-  public setItemAttributes(element: HTMLElement, id: ID): void {
-    if (!this.#model.value.contains(id)) return
-    const previous = this.#elements.get(id)
-    if (previous !== undefined && previous !== element && this.#owners.get(previous) === id) this.#owners.delete(previous)
-    this.#elements.set(id, element)
-    this.#owners.set(element, id)
-    this.#refresh()
-  }
-
-  /** The authored scrollport, or the anchor's nearest scrolling ancestor; `null` opts out. */
-  #scrollportFor(anchor: ID): HTMLElement | null {
-    const authored = this.#options.scrollport
-    if (authored !== undefined) return authored
-    const item = this.#elements.get(anchor), view = item?.ownerDocument?.defaultView
-    if (item === undefined || !view) return null
-    for (let parent = item.parentElement; parent !== null; parent = parent.parentElement) {
-      if (/^(auto|scroll|overlay)$/u.test(view.getComputedStyle(parent).overflowY)) return parent
-    }
-    const page = item.ownerDocument.scrollingElement
-    return page instanceof view.HTMLElement ? page : null
-  }
-
-  public handleEvent(event: FeedEvent<ID>): boolean {
-    const result = this.#runtime.handle(event)
-    if (result.ok) {
-      for (const command of result.commands) {
-        if (command.type === 'request-window') {
-          const scrollport = command.direction === 'before' && command.anchor !== null ? this.#scrollportFor(command.anchor) : null
-          this.#earlierRequest = scrollport !== null && command.anchor !== null
-            ? { id: command.anchor, generation: command.requestGeneration, scrollport } : undefined
-          this.#options.onRequestWindow?.(
-            command.direction,
-            command.anchor,
-            command.revision,
-            command.requestGeneration,
-          )
-        } else {
-          this.#elements.get(command.id)?.focus()
-        }
-      }
-      this.#refresh()
-    }
-    this.#options.onUpdate?.()
-    this.focusCurrent()
-    return result.ok
-  }
-
-  public focusCurrent(): void {
-    this.#queueFocus(this.#scrollAnchor !== undefined)
-  }
-
-  #queueFocus(preventScroll: boolean): void {
-    if (!this.#active) return
-    if (this.#pendingFocus !== undefined) {
-      // A window accepted during the same update also owns the queued focus.
-      this.#pendingFocus ||= preventScroll
-      return
-    }
-    this.#pendingFocus = preventScroll
-    queueMicrotask(() => {
-      const preserveScroll = this.#pendingFocus
-      this.#pendingFocus = undefined
-      if (preserveScroll === undefined) return
-      const current = this.getSnapshot().state.cursor.current
-      if (current === null) this.#options.root.focus({ preventScroll: preserveScroll })
-      else this.#elements.get(current)?.focus({ preventScroll: preserveScroll })
-    })
-  }
+  public setItemAttributes(element: HTMLElement, id: ID): void { this.#host.setItem(element, id) }
+  public releaseItem(element: HTMLElement, id: ID): void { this.#host.releaseItem(id, element) }
+  public handleEvent(event: FeedEvent<ID>): boolean { return this.#host.handleEvent(event) }
+  public handleKeyboardEvent(event: KeyboardEvent): boolean { return this.#host.handleKeyboardEvent(event) }
+  public focusCurrent(options?: FocusOptions): void { this.#host.focusCurrent(options) }
 
   public disconnect(): void {
-    this.#active = false
-    this.#earlierRequest = undefined
     this.#scrollAnchor = undefined
-    this.#pendingFocus = undefined
-    this.#listeners.remove()
-    this.#elements.clear()
+    this.#host.disconnect()
   }
 
-  #refresh(): void {
-    const current = this.getSnapshot().state.cursor.current
-    if (this.#options.label !== undefined) {
-      this.#options.root.setAttribute('aria-label', this.#options.label)
-    }
-    const setSize = this.#options.setSize
-    for (const [id, element] of this.#elements) {
-      const position = this.#options.getPosition?.(id)
-      const attributes = getFeedItemAttributes({
-        current: id === current,
-        ...(setSize === undefined ? {} : { setSize }),
-        ...(position === undefined ? {} : { position }),
-      })
-      for (const name of ['role', 'aria-setsize', 'aria-posinset'] as const) {
-        const value = attributes[name]; if (value !== undefined) element.setAttribute(name, String(value))
+  /** The article to keep in place when earlier items come: the current one, or else the first that is shown now. */
+  #measureAnchor(next: readonly ID[]): ScrollAnchor | undefined {
+    const { items } = this.#controller, { cursor, pending } = this.getSnapshot().state
+    if (pending !== 'before') return undefined
+    for (const id of [cursor.current, items.at(0)]) {
+      const element = id === null ? undefined : this.#host.itemElement(id)
+      if (id === null || element === undefined || next.indexOf(id) <= (items.indexOf(id) ?? 0)) continue
+      const scrollport = this.#scrollportOf(element)
+      return scrollport?.contains(element) !== true ? undefined : {
+        element,
+        scrollport,
+        scrollTop: scrollport.scrollTop,
+        offset: element.getBoundingClientRect().top - scrollport.getBoundingClientRect().top,
       }
-      element.tabIndex = attributes['tabindex'] as number
     }
+    return undefined
   }
-}
 
-function resolveCurrent<ID extends StableID>(items: Sequence<ID>, current: ID | null): ID | null {
-  return current !== null && items.contains(current) ? current : items.at(0)
+  /** The authored scrollport, or the article's nearest scrolling ancestor; `null` opts out. */
+  #scrollportOf(element: HTMLElement): HTMLElement | null {
+    const authored = this.#presentation.scrollport, view = element.ownerDocument?.defaultView
+    if (authored !== undefined || !view) return authored ?? null
+    for (let parent = element.parentElement; parent !== null; parent = parent.parentElement) {
+      if (/^(auto|scroll|overlay)$/u.test(view.getComputedStyle(parent).overflowY)) return parent
+    }
+    const page = element.ownerDocument.scrollingElement
+    return page instanceof view.HTMLElement ? page : null
+  }
 }
