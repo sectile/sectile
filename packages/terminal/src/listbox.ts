@@ -17,6 +17,7 @@ import {
 import { tryCreateSequence, type Sequence } from '@sectile/core/sequence'
 import { rejectRevisionInput, type RevisionResult, type RevisionSnapshot } from '@sectile/core/revision'
 import { createDisabledItems } from './choice/disabled-items.js'
+import { repeatedTypeahead } from './choice/typeahead.js'
 import type { TerminalKeyboardInput } from './keyboard.js'
 
 export type KeyboardInput = TerminalKeyboardInput
@@ -511,12 +512,6 @@ function printableText(input: KeyboardInput): string | null {
     || input.text === undefined || input.text.length === 0
     ? null
     : input.text
-}
-
-function repeatedTypeahead(buffer: string, next: string): string {
-  return buffer.length > 0 && Array.from(buffer).every((character) => character === next)
-    ? next
-    : `${buffer}${next}`
 }
 
 function controlledInputError<ID extends StableID>(

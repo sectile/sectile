@@ -11,6 +11,7 @@ import {
   type MenuPolicies,
   type MenuState,
 } from '@sectile/core/menu'
+import { repeatedTypeahead } from '../choice/typeahead.js'
 import type { TerminalKeyboardInput } from '../keyboard.js'
 import {
   createControlledComponentController,
@@ -177,7 +178,7 @@ class TerminalMenuControl<ID extends StableID> implements MenuControl<ID> {
     const timeout = config.timeout ?? 500
     this.#typeaheadBuffer = now - this.#lastTypeaheadAt > timeout
       ? input.key
-      : `${this.#typeaheadBuffer}${input.key}`
+      : repeatedTypeahead(this.#typeaheadBuffer, input.key)
     this.#lastTypeaheadAt = now
     const normalize = config.normalize
       ?? ((text: string) => text.normalize('NFKC').toLowerCase())
@@ -187,7 +188,8 @@ class TerminalMenuControl<ID extends StableID> implements MenuControl<ID> {
       : this.#tree.childrenOf(this.#tree.parentOf(current) as ID)?.ids ?? []
     if (siblings.length === 0) return true
 
-    const start = current === null ? 0 : (siblings.indexOf(current) + 1) % siblings.length
+    // One letter moves on to the next match; a longer query keeps the current item while it still matches.
+    const start = current === null ? 0 : siblings.indexOf(current) + (this.#typeaheadBuffer === input.key ? 1 : 0)
     const query = normalize(this.#typeaheadBuffer)
     for (let offset = 0; offset < siblings.length; offset += 1) {
       const id = siblings[(start + offset) % siblings.length] as ID

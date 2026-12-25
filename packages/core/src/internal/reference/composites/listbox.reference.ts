@@ -162,7 +162,8 @@ export function findReferenceListboxTypeaheadMatch<ID extends StableID>(
   const normalize = options.normalize ?? ((text: string) => text.toLowerCase())
   const needle = normalize(query)
   if (needle.length === 0) return null
-  const start = current === null ? 0 : ((referenceIndexOf(domain, current) as number) + 1) % domain.size
+  const index = current === null ? 0 : referenceIndexOf(domain, current) as number
+  const start = (current !== null && [...query].length === 1 ? index + 1 : index) % domain.size
   const eligible = options.eligible ?? (() => true)
   const limit = options.maxScan ?? Number.MAX_SAFE_INTEGER
   let scanned = 0

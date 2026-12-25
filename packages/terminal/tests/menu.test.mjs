@@ -15,6 +15,17 @@ test('terminal menu typeahead folds case the same way on every host locale', () 
   }
 })
 test('terminal menu button owns disabled, edge, typeahead, and controlled open state',()=>{let now=0;let external=false;let menu;menu=createMenuButton({items:[{id:'alpha',parentID:null},{id:'beta',parentID:null},{id:'build',parentID:null}],disabledItems:['beta'],open:external,typeahead:{textValue:(id)=>id,now:()=>now},onOpenChange:(open)=>{external=open;queueMicrotask(()=>menu.syncControlledValue(external))}});menu.handleEvent('open-popup');menu.syncControlledValue(true);menu.handleKeyboardInput({key:'end'});assert.equal(menu.getSnapshot().state.cursor.current,'build');menu.handleKeyboardInput({key:'a'});assert.equal(menu.getSnapshot().state.cursor.current,'alpha');now=600;menu.handleKeyboardInput({key:'b'});assert.equal(menu.getSnapshot().state.cursor.current,'beta');menu.handleEvent('invoke');assert.equal(menu.getSnapshot().state.open,true)})
+test('terminal menu typeahead repeats a letter and keeps an item that a longer name still matches', () => {
+  let now = 0
+  const menu = createMenuButton({ items: ['copy', 'cut', 'close'].map(id => ({ id, parentID: null })), typeahead: { textValue: id => id, now: () => now } })
+  const type = text => { for (const key of text) menu.handleKeyboardInput({ key }); return menu.getSnapshot().state.cursor.current }
+  menu.handleEvent('open-popup')
+  assert.deepEqual([type('c'), type('c'), type('c')], ['cut', 'close', 'copy'])
+  now = 1000
+  assert.equal(type('cu'), 'cut')
+  now = 2000
+  assert.deepEqual([type('c'), type('l'), type('o')], ['close', 'close', 'close'])
+})
 test('terminal menubar follows its vertical tree projection', () => {
   const menubar = createMenubar({
     items: [

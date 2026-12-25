@@ -287,7 +287,9 @@ export function findListboxTypeaheadMatch<ID extends StableID>(
   if (needle.length === 0 || domain.size === 0) return ok(null)
   const eligible = options.eligible ?? (() => true)
   const maxScan = options.maxScan ?? Number.MAX_SAFE_INTEGER
-  const start = current === null ? 0 : ((domain.indexOf(current) as number) + 1) % domain.size
+  // One character moves on to the next match; a longer query keeps the current item while it still matches.
+  const step = query.length > ((query.codePointAt(0) as number) > 0xffff ? 2 : 1) ? 0 : 1
+  const start = current === null ? 0 : ((domain.indexOf(current) as number) + step) % domain.size
   let scanned = 0
   for (let offset = 0; offset < domain.size; offset += 1) {
     if (scanned === maxScan) {

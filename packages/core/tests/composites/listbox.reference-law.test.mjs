@@ -165,12 +165,13 @@ test('listbox supports single selection, edge movement, and deterministic typeah
     textValue: (id) => id,
     eligible: policies.eligible,
   }
-  for (const query of ['a', 'b', 'br', 'z']) {
-    const actual = unwrap(findListboxTypeaheadMatch(domain, 'beta', query, options))
-    const reference = findReferenceListboxTypeaheadMatch(domain, 'beta', query, options)
+  for (const current of [null, 'beta', 'bravo']) for (const query of ['a', 'b', 'be', 'br', 'z']) {
+    const actual = unwrap(findListboxTypeaheadMatch(domain, current, query, options))
+    const reference = findReferenceListboxTypeaheadMatch(domain, current, query, options)
     assert.equal(actual, reference)
   }
   assert.equal(unwrap(findListboxTypeaheadMatch(domain, 'beta', 'b', options)), 'bravo')
+  assert.equal(unwrap(findListboxTypeaheadMatch(domain, 'beta', 'be', options)), 'beta')
   assert.equal(findListboxTypeaheadMatch(domain, 'beta', 'b', { ...options, maxScan: 1 }).error.code,
     'scan-ceiling-reached')
 })

@@ -130,7 +130,8 @@ test('Transfer typeahead keeps pane prefixes independent and cycles repeated key
     const sourceSelection=owner.getSnapshot().state.source.selection,targetSelection=owner.getSnapshot().state.target.selection
     assert.equal(owner.handleKeyboardInput('source',{key:'a'}).ok,true);assert.equal(owner.getSnapshot().state.source.cursor.current,'a')
     assert.equal(owner.handleKeyboardInput('source',{key:'a'}).ok,true);assert.equal(owner.getSnapshot().state.source.cursor.current,'b')
-    assert.equal(owner.handleKeyboardInput('source',{key:'l'}).ok,true);assert.equal(owner.getSnapshot().state.source.cursor.current,'a')
+    for(const key of['l','p']){assert.equal(owner.handleKeyboardInput('source',{key}).ok,true);assert.equal(owner.getSnapshot().state.source.cursor.current,'b','a longer prefix keeps the item it still matches')}
+    assert.equal(owner.handleKeyboardInput('source',{key:'h'}).ok,true);assert.equal(owner.getSnapshot().state.source.cursor.current,'a')
     assert.equal(owner.handleKeyboardInput('target',{key:'b'}).ok,true);assert.equal(owner.getSnapshot().state.target.cursor.current,'c')
     assert.equal(owner.handleKeyboardInput('target',{key:'b'}).ok,true);assert.equal(owner.getSnapshot().state.target.cursor.current,'e')
     now=501;assert.equal(owner.handleKeyboardInput('source',{key:'G',shiftKey:true}).ok,true);assert.equal(owner.getSnapshot().state.source.cursor.current,'d')

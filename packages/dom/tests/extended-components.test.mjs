@@ -84,6 +84,22 @@ test('DOM select handles keyboard and typeahead events on a portalled popup', ()
   select.disconnect()
 })
 
+test('DOM select keeps the option a longer name still matches and goes round the matches of one letter', () => {
+  const popup = new FakeElement()
+  const select = createSelect({ root: new FakeElement(), trigger: new FakeElement(), popup, items: ['San Diego', 'San Francisco', 'École', 'Été'], textValue: (id) => id, position: false })
+  const type = (...keys) => keys.map((key) => {
+    popup.emit('keydown', { key, target: popup, altKey: false, ctrlKey: false, metaKey: false, preventDefault() {} })
+    return select.getSnapshot().state.choice.cursor.current
+  })
+  try {
+    assert.deepEqual(type('s', 'a', 'n'), ['San Diego', 'San Diego', 'San Diego'])
+    select.handleEvent('close'); select.handleEvent('open')
+    assert.deepEqual(type('s', 's', 's'), ['San Francisco', 'San Diego', 'San Francisco'])
+    select.handleEvent('close'); select.handleEvent('open')
+    assert.deepEqual(type('é', 'c'), ['École', 'École'], 'a letter that normalizes to two characters is still one letter')
+  } finally { select.disconnect() }
+})
+
 test('DOM select restores exact hidden ownership and opt-out never restores consumer state', () => {
   const root = new FakeElement()
   const trigger = new FakeElement()

@@ -10,6 +10,7 @@ import { stableIDToken } from './identity.js'
 import { createDisabledItems } from './choice/disabled-items.js'
 import { ChoiceOpenState, choiceFocusTarget, readChoiceOpenIntent, revealControl, choicePopupLayer, createChoicePopupHost, type ChoiceOpenIntent, type ChoicePopupFamily, type ChoicePopupLayer } from './choice/choice-popup.js'
 import { createDisabledOwner, isTriggerDisabled, setInteractionAttributes } from './interaction/interaction.attributes.js'
+import { repeatedTypeahead } from './interaction/keyboard.js'
 import { switchablePlacement, type AnchoredPopupHost, type AnchoredPopupOptions } from './overlay/host/anchored-popup.js'
 import type { PlacementSwitchable } from './overlay/host/capability.contracts.js'
 export type { AnchoredPopupDismissalOptions, AnchoredPopupErrorCode, AnchoredPopupLayer, AnchoredPopupOptions } from './overlay/host/anchored-popup.js'
@@ -426,12 +427,11 @@ class DOMSelectConnection<ID extends StableID> implements SelectOwnConnection<ID
     const { options, domain, policies } = this.#context
     if (options.textValue === undefined) return null
     if (this.#typeaheadTimer !== undefined) clearTimeout(this.#typeaheadTimer)
-    this.#typeahead += normalizeTypeahead(key)
-    const repeated = [...this.#typeahead].every((character) => character === this.#typeahead[0])
-    const query = repeated ? this.#typeahead[0] ?? '' : this.#typeahead
+    const typed = normalizeTypeahead(key), query = this.#typeahead = repeatedTypeahead(this.#typeahead, typed)
     this.#typeaheadTimer = setTimeout(() => { this.#clearTypeahead() }, options.typeaheadTimeoutMs ?? 700)
     const { current } = this.getSnapshot().state.choice.cursor
-    const start = current === null ? 0 : (domain.indexOf(current) ?? -1) + 1
+    // One letter moves on to the next match; a longer query keeps the current item while it still matches.
+    const start = current === null ? 0 : (domain.indexOf(current) ?? -1) + (query === typed ? 1 : 0)
     for (let offset = 0; offset < domain.size; offset += 1) {
       const id = domain.at((start + offset) % domain.size)
       if (id !== null && policies.eligible?.(id) !== false && normalizeTypeahead(options.textValue(id)).startsWith(query)) return id

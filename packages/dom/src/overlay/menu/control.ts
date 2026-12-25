@@ -9,7 +9,7 @@ import {
   type ControlledComponentController,
 } from '@sectile/core/adapter-runtime'
 import { createDisabledOwner, isTriggerDisabled, setInteractionAttributes } from '../../interaction/interaction.attributes.js'
-import { horizontalArrow, type ReadingDirection } from '../../interaction/keyboard.js'
+import { horizontalArrow, printableKey, repeatedTypeahead, type ReadingDirection } from '../../interaction/keyboard.js'
 import type { DOMLayerReparentErrorCode, DOMLayerPresentationListener, DOMLayerPresentationSubscription, LayerHostConnection } from '../layer/manager.js'
 import type { OverlayCloseRequest } from '../host/capability.contracts.js'
 import type { PositionRect } from '../../position.js'
@@ -326,6 +326,7 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
         this.handleEvent('close-popup')
         return
       }
+      if (this.#handleTypeahead(event)) { event.preventDefault(); return }
       if (event.key === 'Enter' || event.key === ' ') {
         const current = this.getSnapshot().state.cursor.current
         const element = current === null || !this.#tree.isLeaf(current) ? undefined : this.#elements.get(current)
@@ -342,8 +343,9 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
           }
         }
       }
-      if (this.#handleTypeahead(event)) { event.preventDefault(); return }
       let semantic = toMenuEvent(event, kind, options.direction)
+      // Any other menu key ends a search, so Space right after an arrow activates the item.
+      if (semantic !== null) this.#typeaheadBuffer = ''
       const current = this.getSnapshot().state.cursor.current
       if (semantic === 'invoke' && current !== null && this.#tree.isLeaf(current) === false) semantic = 'open-submenu'
       if ((options.kind === 'menubar' || options.kind === 'navigation-menu') && semantic !== null) {
@@ -982,15 +984,19 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
     })
   }
   #handleTypeahead(event: KeyboardEvent): boolean {
-    const config = this.#options.typeahead
-    if (config === undefined || event.altKey || event.ctrlKey || event.metaKey || event.key.length !== 1) return false
-    const now = config.now?.() ?? Date.now(); const timeout = config.timeout ?? 500
-    this.#typeaheadBuffer = now - this.#lastTypeaheadAt > timeout ? event.key : `${this.#typeaheadBuffer}${event.key}`; this.#lastTypeaheadAt = now
+    const config = this.#options.typeahead, typed = printableKey(event)
+    if (config === undefined || typed === null) return false
+    const now = config.now?.() ?? Date.now()
+    const searching = this.#typeaheadBuffer !== '' && now - this.#lastTypeaheadAt <= (config.timeout ?? 500)
+    // Space activates the item unless it belongs to a name that is being typed.
+    if (typed === ' ' && !searching) return false
+    this.#typeaheadBuffer = searching ? repeatedTypeahead(this.#typeaheadBuffer, typed) : typed; this.#lastTypeaheadAt = now
     const normalize = config.normalize ?? ((text: string) => text.normalize('NFKC').toLowerCase())
     const current = this.getSnapshot().state.cursor.current
     const siblings = current === null || this.#tree.parentOf(current) === null ? this.#tree.roots.ids : this.#tree.childrenOf(this.#tree.parentOf(current) as ID)?.ids ?? []
     if (siblings.length === 0) return true
-    const start = current === null ? 0 : ((siblings.indexOf(current) + 1) % siblings.length)
+    // One letter moves on to the next match; a longer query keeps the current item while it still matches.
+    const start = current === null ? 0 : siblings.indexOf(current) + (this.#typeaheadBuffer === typed ? 1 : 0)
     const query = normalize(this.#typeaheadBuffer)
     for (let offset = 0; offset < siblings.length; offset += 1) { const id = siblings[(start + offset) % siblings.length] as ID; if (normalize(config.textValue(id)).startsWith(query)) { this.handleEvent({ type: 'focus', id }); break } }
     return true
