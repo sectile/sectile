@@ -7,6 +7,8 @@ import {
   applyNumberFieldEvent,
   createNumberFieldState,
   type NumberFieldEvent,
+  type NumberFieldFormat,
+  type NumberFieldPolicies,
   type NumericExpressionEvaluator,
   tryCreateNumberFieldState,
 } from './number-field.js'
@@ -43,6 +45,8 @@ export interface QuantityFieldPolicies {
   readonly canonicalUnit: UnitID
   readonly unitSystem?: UnitSystemProfile
   readonly evaluator?: NumericExpressionEvaluator
+  /** The texts of the number in the display unit. Quantities, bounds and the evaluator keep plain decimals. */
+  readonly format?: NumberFieldFormat
   readonly precision?: number
   readonly rounding?: DecimalRounding
   readonly min?: string
@@ -53,6 +57,7 @@ export interface QuantityFieldPolicies {
 export interface QuantityInputParserOptions {
   readonly registry: UnitRegistry
   readonly evaluator?: NumericExpressionEvaluator
+  readonly format?: NumberFieldFormat
 }
 
 export interface ParsedQuantityInput {
@@ -115,11 +120,7 @@ export function tryCreateQuantityFieldState(
   if (input === undefined) {
     const displayed = displayValue(normalizedQuantity, resolvedDisplayUnit, policies)
     if (!displayed.ok) return displayed
-    const text = displayed.value ?? ''
-    const created = tryCreateTextEditingState(text, {
-      anchorCodeUnitOffset: text.length,
-      focusCodeUnitOffset: text.length,
-    })
+    const created = createCommittedInput(displayed.value, policies)
     if (!created.ok) return created
     input = created.value
   }
@@ -150,7 +151,7 @@ export function applyQuantityFieldEvent(
   const numberState = tryCreateNumberFieldState(displayed.value, valid.value.inputState)
   if (!numberState.ok) return numberState
   const reduced = applyNumberFieldEvent(numberState.value, event, {
-    ...(policies.evaluator === undefined ? {} : { evaluator: policies.evaluator }),
+    ...numberPolicies(policies),
     ...(policies.required === undefined ? {} : { required: policies.required }),
   })
   if (!reduced.ok) return reduced
@@ -168,7 +169,7 @@ export function parseQuantityInput(
   if (typeof input !== 'string') return fail('transition-rejection', 'invalid-quantity-input', 'Quantity input must be text.')
   const expression = input.trim()
   if (expression.length === 0) return ok(Object.freeze({ value: null, expression: input, unitExpression: null }))
-  const direct = evaluateQuantityExpression(expression, options.evaluator)
+  const direct = evaluateQuantityExpression(expression, options)
   if (direct.ok) return ok(Object.freeze({ value: direct.value, expression: input, unitExpression: null }))
   for (let position = expression.length - 1; position > 0; position -= 1) {
     const numeric = expression.slice(0, position).trimEnd()
@@ -176,7 +177,7 @@ export function parseQuantityInput(
     if (numeric.length === 0 || unitSource.length === 0) continue
     const unitExpression = options.registry.parse(unitSource)
     if (!unitExpression.ok) continue
-    const value = evaluateQuantityExpression(numeric, options.evaluator)
+    const value = evaluateQuantityExpression(numeric, options)
     if (!value.ok) continue
     return ok(Object.freeze({ value: value.value, expression: input, unitExpression: unitExpression.value }))
   }
@@ -194,14 +195,11 @@ function commitQuantityField(
   if (state.inputState.composition !== null) {
     return fail('transition-rejection', 'quantity-commit-during-composition', 'Quantity field cannot commit during active composition.')
   }
-  const parsedInput = parseQuantityInput(state.inputState.snapshot.text, {
-    registry: policies.registry,
-    ...(policies.evaluator === undefined ? {} : { evaluator: policies.evaluator }),
-  })
+  const parsedInput = parseQuantityInput(state.inputState.snapshot.text, { registry: policies.registry, ...numberPolicies(policies) })
   if (!parsedInput.ok) return parsedInput
   if (parsedInput.value.value === null) {
     if (policies.required === true) return fail('transition-rejection', 'required-quantity', 'Quantity field requires a value.')
-    const input = tryCreateTextEditingState('', { anchorCodeUnitOffset: 0, focusCodeUnitOffset: 0 })
+    const input = createCommittedInput(null, policies)
     if (!input.ok) return input
     return createMachineUpdate(
       Object.freeze({ ...state, quantity: null, inputState: input.value }),
@@ -241,10 +239,7 @@ function commitQuantityField(
     : state.displayUnit
   const display = policies.registry.convert(canonicalValue, policies.canonicalUnit, displayUnit, conversionOptions(policies))
   if (!display.ok) return display
-  const input = tryCreateTextEditingState(display.value.value, {
-    anchorCodeUnitOffset: display.value.value.length,
-    focusCodeUnitOffset: display.value.value.length,
-  })
+  const input = createCommittedInput(display.value.value, policies)
   if (!input.ok) return input
   const quantity = Object.freeze({ value: canonicalValue, unit: policies.canonicalUnit })
   return createMachineUpdate(
@@ -257,9 +252,20 @@ function commitQuantityField(
   )
 }
 
+/** The input state that shows a committed value in the display unit. */
+function createCommittedInput(value: string | null, { format }: QuantityFieldPolicies): Result<TextEditingState> {
+  const number = tryCreateNumberFieldState(value, undefined, format)
+  return number.ok ? ok(number.value.inputState) : number
+}
+
+/** How the number of a quantity is read and written. */
+function numberPolicies({ evaluator, format }: Pick<QuantityFieldPolicies, 'evaluator' | 'format'>): Pick<NumberFieldPolicies, 'evaluator' | 'format'> {
+  return { ...(evaluator === undefined ? {} : { evaluator }), ...(format === undefined ? {} : { format }) }
+}
+
 function evaluateQuantityExpression(
   expression: string,
-  evaluator: NumericExpressionEvaluator | undefined,
+  policies: Pick<QuantityFieldPolicies, 'evaluator' | 'format'>,
 ): Result<string | null> {
   const input = tryCreateTextEditingState(expression, {
     anchorCodeUnitOffset: expression.length,
@@ -268,9 +274,7 @@ function evaluateQuantityExpression(
   if (!input.ok) return input
   const state = tryCreateNumberFieldState(null, input.value)
   if (!state.ok) return state
-  const committed = applyNumberFieldEvent(state.value, 'commit', {
-    ...(evaluator === undefined ? {} : { evaluator }),
-  })
+  const committed = applyNumberFieldEvent(state.value, 'commit', numberPolicies(policies))
   if (!committed.ok) return committed
   const command = committed.value.commands.find((candidate) => candidate.type === 'value-committed')
   return command === undefined
@@ -292,11 +296,7 @@ function changeDisplayUnit(
   if (displayUnit === state.displayUnit) return createMachineUpdate(state)
   const displayed = displayValue(state.quantity, displayUnit, policies)
   if (!displayed.ok) return displayed
-  const text = displayed.value ?? ''
-  const input = tryCreateTextEditingState(text, {
-    anchorCodeUnitOffset: text.length,
-    focusCodeUnitOffset: text.length,
-  })
+  const input = createCommittedInput(displayed.value, policies)
   if (!input.ok) return input
   return createMachineUpdate(
     Object.freeze({ ...state, displayUnit, inputState: input.value }),

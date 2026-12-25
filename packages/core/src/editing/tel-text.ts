@@ -1,3 +1,4 @@
+import { digitValue } from '../internal/kernel/digit.js'
 import { failResult, okResult } from '../result.js'
 import type { Result } from '../shared.js'
 
@@ -56,14 +57,6 @@ export function normalizeTelText(text: string, options: TelTextOptions = {}): Re
   }
   if (count < minDigits) return failResult('construction', 'too-short', 'Telephone text has fewer digits than required.', { minDigits })
   return okResult(plus ? `+${digits}` : digits)
-}
-
-/** The value of an ASCII, fullwidth, Arabic-Indic (U+0660) or Extended Arabic-Indic (U+06F0) digit, or -1. */
-function digitValue(unit: number): number {
-  return unit >= 48 && unit <= 57 ? unit - 48
-    : unit >= 0xff10 && unit <= 0xff19 ? unit - 0xff10
-    : unit >= 0x660 && unit <= 0x669 ? unit - 0x660
-    : unit >= 0x6f0 && unit <= 0x6f9 ? unit - 0x6f0 : -1
 }
 
 /** The separators a person types, and their fullwidth forms from a Japanese or Chinese IME: space, hyphens, dot, slash, parentheses and the prolonged sound mark. */

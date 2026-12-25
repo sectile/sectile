@@ -197,6 +197,7 @@ export type CoreErrorCode =
   | 'invalid-node'
   | 'invalid-number-evaluator'
   | 'invalid-number-field-evaluation'
+  | 'invalid-number-field-format'
   | 'invalid-number-field-maximum'
   | 'invalid-number-field-minimum'
   | 'invalid-number-field-text-event'

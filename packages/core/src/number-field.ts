@@ -23,6 +23,9 @@ import {
   type TextEvent,
   tryCreateTextEditingState,
 } from './text.js'
+import type { NumberFieldFormat } from './editing/number-field-format.js'
+
+export type { NumberFieldFormat } from './editing/number-field-format.js'
 
 export interface NumericExpressionResult {
   readonly expression: string
@@ -61,6 +64,8 @@ export type NumberFieldCommand =
 
 export interface NumberFieldPolicies {
   readonly evaluator?: NumericExpressionEvaluator
+  /** The texts the input state holds and a commit reads. The value and the evaluator keep plain decimals. */
+  readonly format?: NumberFieldFormat
   readonly min?: string
   readonly max?: string
   readonly required?: boolean
@@ -115,13 +120,15 @@ export function tryCreateCalculatorExpression(
 export function createNumberFieldState(
   value: string | null = null,
   inputState?: TextEditingState,
+  format?: NumberFieldFormat,
 ): NumberFieldState {
-  return unwrap(tryCreateNumberFieldState(value, inputState))
+  return unwrap(tryCreateNumberFieldState(value, inputState, format))
 }
 
 export function tryCreateNumberFieldState(
   value: string | null = null,
   inputState?: TextEditingState,
+  format?: NumberFieldFormat,
 ): Result<NumberFieldState> {
   if (value !== null && typeof value !== 'string') {
     return fail('construction', 'invalid-number-field-value', 'Number field value must be decimal text or null.')
@@ -132,7 +139,7 @@ export function tryCreateNumberFieldState(
   }
   const canonicalValue = parsed === null ? null : decimalToString(parsed)
   const input = inputState === undefined
-    ? createCommittedInput(canonicalValue)
+    ? createCommittedInput(canonicalValue, format)
     : normalizeTextEditingState(inputState)
   if (!input.ok) return input
   return ok(Object.freeze({
@@ -161,7 +168,7 @@ export function applyNumberFieldEvent(
         if (delta === null) return fail('transition-rejection', 'invalid-number-field-value', 'Number field step requires finite decimal text.')
         value = decimalToString(addDecimal(parseDecimal(base.value.state.value ?? '0')!, delta))
       } else value = event.value
-      const next = tryCreateNumberFieldState(value)
+      const next = tryCreateNumberFieldState(value, undefined, policies.format)
       return next.ok ? applyNumberFieldEvent(next.value, 'commit', { ...policies, evaluator: literalEvaluator }) : next
     }
     if (event.type !== 'text' || typeof event.event !== 'object' || event.event === null) {
@@ -175,7 +182,7 @@ export function applyNumberFieldEvent(
     )
   }
   if (event === 'cancel') {
-    const restored = createCommittedInput(valid.value.value)
+    const restored = createCommittedInput(valid.value.value, policies.format)
     if (!restored.ok) return restored
     if (sameTextEditingState(restored.value, valid.value.inputState)) return createMachineUpdate(valid.value)
     return createMachineUpdate(
@@ -189,7 +196,11 @@ export function applyNumberFieldEvent(
   if (valid.value.inputState.composition !== null) {
     return fail('transition-rejection', 'number-field-composition-active', 'Number field cannot commit while text composition is active.')
   }
-  const expression = valid.value.inputState.snapshot.text.trim()
+  const typed = valid.value.inputState.snapshot.text.trim()
+  const expression = typed.length === 0 || policies.format === undefined ? typed : policies.format.read(typed)
+  if (expression === null) {
+    return fail('transition-rejection', 'invalid-number-literal', 'Number field draft must hold numbers in the format of the field.', { expression: typed })
+  }
   if (expression.length === 0) {
     if (policies.required === true) {
       return fail('transition-rejection', 'number-field-value-required', 'Number field requires a value.')
@@ -217,7 +228,7 @@ export function applyNumberFieldEvent(
     return fail('transition-rejection', 'number-field-value-above-maximum', 'Number field value is above its maximum.', { value: evaluated.value.value, max: policies.max })
   }
   const value = decimalToString(parsed)
-  const input = createCommittedInput(value)
+  const input = createCommittedInput(value, policies.format)
   if (!input.ok) return input
   return createMachineUpdate(
     Object.freeze({ value, inputState: input.value }),
@@ -228,8 +239,8 @@ export function applyNumberFieldEvent(
   )
 }
 
-function createCommittedInput(value: string | null): Result<TextEditingState> {
-  const text = value ?? ''
+function createCommittedInput(value: string | null, format?: NumberFieldFormat): Result<TextEditingState> {
+  const text = value === null ? '' : format?.edit(value) ?? value
   return tryCreateTextEditingState(text, {
     anchorCodeUnitOffset: text.length,
     focusCodeUnitOffset: text.length,
