@@ -195,7 +195,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "c7ebfcbe9981c6f1f88c25d76132acf414cc2ca2be4a089a5710ccb866a7bafb",
+  "fingerprint": "4f0113a909a4a2548c5c158c7fb67d4e551a6fdd9114cfacca50b2116d887dae",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -711,7 +711,7 @@
     },
     {
       "path": "dist/components/menu/menu.composition.d.ts",
-      "sha256": "19f0c401344c3132c6b7c380cc05b502d854dfac3c2669901414965523061d36"
+      "sha256": "aaa0eafa70b86e13784ba7c819c62199953130a7eb16d03c806aff7746702a47"
     },
     {
       "path": "dist/components/menu/menu.messages.d.ts",
@@ -747,7 +747,7 @@
     },
     {
       "path": "dist/components/navigation/tabs.composition.d.ts",
-      "sha256": "62402dd764fd80c0c429d1ebb7eb71db8e018190982c89f7a41af2a26135947d"
+      "sha256": "c711c5e9cdae1a6bef897f59f46d76b7e25778836c7049dc996b76fce8dc57a3"
     },
     {
       "path": "dist/components/overflow-text/UIOverflowText.vue.d.ts",
@@ -971,7 +971,7 @@
     },
     {
       "path": "dist/components/selection/selection.composition.d.ts",
-      "sha256": "be7c667feb875a51ad242dba5f9f04dc60718482c971aef66bce41a66884ae10"
+      "sha256": "ff5c447d9eb4f3340f41f0f0eb77539f192b3dea1d43fd96223f245dcef0e3ce"
     },
     {
       "path": "dist/components/selection/selection.messages.d.ts",

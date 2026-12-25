@@ -80,6 +80,8 @@ const StepperRoot = defineComponent({
       orientation: props.orientation,
       as: props.as,
       activationMode: 'manual',
+      // Steps have a first and a last, so the arrow keys do not go round.
+      boundary: 'stop',
       role: 'group',
       'aria-roledescription': 'stepper',
       'onUpdate:modelValue': update,
@@ -103,11 +105,13 @@ const StepperAction = defineComponent({
       const domain = tryCreateSequence(root.items())
       if (!domain.ok) throw new TypeError(domain.error.message)
       const selected = root.value() || null
+      // A selected step that is not there yet, or that just left, has no neighbours until the owner names another.
+      if (selected !== null && !domain.value.contains(selected)) return null
       const state = tryCreateTabsState(domain.value, { current: selected, selected: selected === null ? [] : [selected] })
       if (!state.ok) throw new TypeError(state.error.message)
       const disabledItems = new Set(root.disabledItems())
       const moved = applyTabsEvent(domain.value, state.value, props.direction < 0 ? 'previous' : 'next', {
-        eligible: id => !disabledItems.has(id),
+        eligible: id => !disabledItems.has(id), boundary: 'stop',
       })
       if (!moved.ok) throw new TypeError(moved.error.message)
       const candidate = moved.value.state.cursor.current

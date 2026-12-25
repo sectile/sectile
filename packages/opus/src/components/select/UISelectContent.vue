@@ -30,7 +30,7 @@ useOverlayLayoutMotion(() => surface.value?.parentElement, () => surface.value, 
     <div ref="surface" v-bind="roleAttributes('overlay-surface', 'root')" class="opus-overlay-part-frame">
       <SelectViewport v-bind="roleAttributes('selection-panel', 'viewport')">
         <UISelectItem v-for="option in options" :key="option.value" :value="option.value" :label="option.label"
-          :description="option.description" :disabled="option.disabled" :icon="option.icon">
+          :description="option.description" :icon="option.icon">
           <template v-if="$slots['option-leading']" #leading="{ selected, disabled }">
             <slot name="option-leading" :option="option" :selected="selected" :disabled="disabled" />
           </template>

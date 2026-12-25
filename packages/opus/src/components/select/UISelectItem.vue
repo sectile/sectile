@@ -13,7 +13,6 @@ defineProps<{
   value: string
   label: string
   description?: string | undefined
-  disabled?: boolean | undefined
   icon?: Component | undefined
 }>()
 defineSlots<{ leading?(state: { selected: boolean; disabled: boolean }): unknown }>()
@@ -24,7 +23,6 @@ const { readonly } = useSelectContext()
 <template>
   <SelectItem
     :value="value"
-    :disabled="disabled"
     :aria-label="label"
     :aria-describedby="description ? id : undefined"
     as-child

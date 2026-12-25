@@ -123,15 +123,11 @@ export const CheckboxGroupComposition = withOptions(CheckboxGroupRoot, ({ value,
   h(CheckboxGroupItem, { key: value, value, ...(disabled === undefined ? {} : { disabled }) }, () => [h(UICheckboxGroupIndicator), icon && h(UIItemIcon, { icon }), label]))
 
 export const ToggleGroupComposition = withOptions(ToggleGroupRoot, option =>
-  h(ToggleGroupItem, {
-    key: option.value, value: option.value,
-    ...(option.disabled === undefined ? {} : { disabled: option.disabled }), 'data-opus-segment': option.value,
-  },
-    () => renderSegmentLabel(option)))
+  h(ToggleGroupItem, { key: option.value, value: option.value, 'data-opus-segment': option.value }, () => renderSegmentLabel(option)))
 
 export const ListboxComposition = withOptions(ListboxRoot, (option, { indicatorIcon = SelectedIcon, content }) => {
-  const { value, label, disabled, icon } = option
-  return h(ListboxItem, { key: value, value, ...(disabled === undefined ? {} : { disabled }) }, {
+  const { value, label, icon } = option
+  return h(ListboxItem, { key: value, value }, {
     default: (item: ListboxItemSlotProps) => [
       content ? content({ option, selected: item.selected, disabled: item.disabled }) : [icon && h(UIItemIcon, { icon }), h(ListboxItemText, null, () => label)],
       h(ListboxItemIndicator, { forcePresent: true }, () => h(indicatorIcon, { 'aria-hidden': 'true' })),
