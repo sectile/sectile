@@ -896,12 +896,22 @@
     },
     {
       "source": "src/color-picker.ts",
+      "target": "src/interaction.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/color-picker.ts",
       "target": "src/internal/kernel/foundation.ts",
       "kind": "import"
     },
     {
       "source": "src/color-picker.ts",
       "target": "src/internal/kernel/machine.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/color-picker.ts",
+      "target": "src/owned-controller.ts",
       "kind": "import"
     },
     {
@@ -2966,12 +2976,22 @@
     },
     {
       "source": "src/pin-input.ts",
+      "target": "src/interaction.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/pin-input.ts",
       "target": "src/internal/kernel/foundation.ts",
       "kind": "import"
     },
     {
       "source": "src/pin-input.ts",
       "target": "src/internal/kernel/machine.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/pin-input.ts",
+      "target": "src/owned-controller.ts",
       "kind": "import"
     },
     {
@@ -4200,8 +4220,10 @@
       "layer": "public",
       "facadeTargets": [
         "src/editing/color-text.ts",
+        "src/interaction.ts",
         "src/internal/kernel/foundation.ts",
         "src/internal/kernel/machine.ts",
+        "src/owned-controller.ts",
         "src/result.ts",
         "src/shared.ts",
         "src/structures/color.ts"
@@ -4573,8 +4595,10 @@
       "source": "src/pin-input.ts",
       "layer": "public",
       "facadeTargets": [
+        "src/interaction.ts",
         "src/internal/kernel/foundation.ts",
         "src/internal/kernel/machine.ts",
+        "src/owned-controller.ts",
         "src/result.ts",
         "src/shared.ts"
       ]
@@ -5022,19 +5046,21 @@
         "src/choice-controller.ts",
         "src/owned-controller.ts"
       ],
-      "transitiveDependentCount": 29,
+      "transitiveDependentCount": 31,
       "publicSubpaths": [
         ".",
         "./accordion",
         "./adapter-runtime",
         "./carousel",
         "./checkbox-group",
+        "./color-picker",
         "./editable",
         "./feed",
         "./grid-control",
         "./listbox",
         "./multi-thumb-slider",
         "./number-field",
+        "./pin-input",
         "./quantity-field",
         "./radio-group",
         "./slider",
@@ -5385,13 +5411,14 @@
         "src/tree-grid.ts",
         "src/tree-view.ts"
       ],
-      "transitiveDependentCount": 30,
+      "transitiveDependentCount": 32,
       "publicSubpaths": [
         ".",
         "./accordion",
         "./adapter-runtime",
         "./carousel",
         "./checkbox-group",
+        "./color-picker",
         "./editable",
         "./feed",
         "./grid-control",
@@ -5399,6 +5426,7 @@
         "./listbox",
         "./multi-thumb-slider",
         "./number-field",
+        "./pin-input",
         "./quantity-field",
         "./radio-group",
         "./slider",
@@ -5431,12 +5459,14 @@
         "src/cell-controller.ts",
         "src/checkbox-group.ts",
         "src/choice-controller.ts",
+        "src/color-picker.ts",
         "src/editable.ts",
         "src/feed.ts",
         "src/index.ts",
         "src/multi-thumb-slider.ts",
         "src/number-field.ts",
         "src/owned-controller.ts",
+        "src/pin-input.ts",
         "src/quantity-field.ts",
         "src/radio-group.ts",
         "src/select.ts",
@@ -5447,7 +5477,7 @@
         "src/toggle-group.ts",
         "src/tree-view.ts"
       ],
-      "transitiveDependentCount": 33,
+      "transitiveDependentCount": 35,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5456,6 +5486,7 @@
         "./cascade-list",
         "./cascade-select",
         "./checkbox-group",
+        "./color-picker",
         "./editable",
         "./feed",
         "./grid-control",
@@ -5463,6 +5494,7 @@
         "./listbox",
         "./multi-thumb-slider",
         "./number-field",
+        "./pin-input",
         "./quantity-field",
         "./radio-group",
         "./select",
@@ -5702,12 +5734,13 @@
         "src/internal/reference/editing/text.reference.ts",
         "src/text.ts"
       ],
-      "transitiveDependentCount": 37,
+      "transitiveDependentCount": 39,
       "publicSubpaths": [
         ".",
         "./accordion",
         "./carousel",
         "./checkbox-group",
+        "./color-picker",
         "./combobox",
         "./editable",
         "./feed",
@@ -5715,6 +5748,7 @@
         "./listbox",
         "./multi-thumb-slider",
         "./number-field",
+        "./pin-input",
         "./quantity-field",
         "./radio-group",
         "./slider",
@@ -5993,7 +6027,7 @@
         "src/structures/sequence.ts",
         "src/structures/tree.ts"
       ],
-      "transitiveDependentCount": 73,
+      "transitiveDependentCount": 75,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -6002,6 +6036,7 @@
         "./cascade-list",
         "./cascade-select",
         "./checkbox-group",
+        "./color-picker",
         "./combobox",
         "./editable",
         "./feed",
@@ -6015,6 +6050,7 @@
         "./multi-thumb-slider",
         "./navigation-menu",
         "./number-field",
+        "./pin-input",
         "./quantity-field",
         "./radio-group",
         "./reorder",
@@ -6306,19 +6342,21 @@
       "directDependents": [
         "src/revision.ts"
       ],
-      "transitiveDependentCount": 31,
+      "transitiveDependentCount": 33,
       "publicSubpaths": [
         ".",
         "./accordion",
         "./adapter-runtime",
         "./carousel",
         "./checkbox-group",
+        "./color-picker",
         "./editable",
         "./feed",
         "./grid-control",
         "./listbox",
         "./multi-thumb-slider",
         "./number-field",
+        "./pin-input",
         "./quantity-field",
         "./radio-group",
         "./revision",
@@ -6609,11 +6647,13 @@
         "src/carousel.ts",
         "src/cell-controller.ts",
         "src/choice-controller.ts",
+        "src/color-picker.ts",
         "src/editable.ts",
         "src/feed.ts",
         "src/grid-control.ts",
         "src/multi-thumb-slider.ts",
         "src/number-field.ts",
+        "src/pin-input.ts",
         "src/quantity-field.ts",
         "src/slider.ts",
         "src/spin-button.ts",
@@ -6622,18 +6662,20 @@
         "src/tree-grid.ts",
         "src/tree-view.ts"
       ],
-      "transitiveDependentCount": 28,
+      "transitiveDependentCount": 30,
       "publicSubpaths": [
         ".",
         "./accordion",
         "./carousel",
         "./checkbox-group",
+        "./color-picker",
         "./editable",
         "./feed",
         "./grid-control",
         "./listbox",
         "./multi-thumb-slider",
         "./number-field",
+        "./pin-input",
         "./quantity-field",
         "./radio-group",
         "./slider",
@@ -6887,19 +6929,21 @@
         "src/owned-controller.ts",
         "src/toolbar.ts"
       ],
-      "transitiveDependentCount": 30,
+      "transitiveDependentCount": 32,
       "publicSubpaths": [
         ".",
         "./accordion",
         "./adapter-runtime",
         "./carousel",
         "./checkbox-group",
+        "./color-picker",
         "./editable",
         "./feed",
         "./grid-control",
         "./listbox",
         "./multi-thumb-slider",
         "./number-field",
+        "./pin-input",
         "./quantity-field",
         "./radio-group",
         "./revision",
@@ -7313,7 +7357,7 @@
         "src/tree-grid.ts",
         "src/tree-view.ts"
       ],
-      "transitiveDependentCount": 71,
+      "transitiveDependentCount": 73,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -7322,6 +7366,7 @@
         "./cascade-list",
         "./cascade-select",
         "./checkbox-group",
+        "./color-picker",
         "./combobox",
         "./editable",
         "./feed",
@@ -7335,6 +7380,7 @@
         "./multi-thumb-slider",
         "./navigation-menu",
         "./number-field",
+        "./pin-input",
         "./quantity-field",
         "./radio-group",
         "./reorder",
@@ -7438,18 +7484,20 @@
         "src/owned-controller.ts",
         "src/quantity-field.ts"
       ],
-      "transitiveDependentCount": 29,
+      "transitiveDependentCount": 31,
       "publicSubpaths": [
         ".",
         "./accordion",
         "./carousel",
         "./checkbox-group",
+        "./color-picker",
         "./editable",
         "./feed",
         "./grid-control",
         "./listbox",
         "./multi-thumb-slider",
         "./number-field",
+        "./pin-input",
         "./quantity-field",
         "./radio-group",
         "./slider",

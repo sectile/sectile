@@ -35,6 +35,14 @@
       "removalReason": "The options no longer extend those of a listbox: activationMode, clearOnEscape and typeahead are gone, because a checkbox answers Space only. Send toggle for one item, and set orientation for a row of checkboxes."
     },
     {
+      "id": "color-picker-owner",
+      "change": "signature-changed",
+      "before": { "subpath": "./color-picker" },
+      "symbols": ["ColorPickerPolicies.allowAlpha", "ColorPickerState.area", "ColorPickerConnection.handleTextInput"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./color-picker" },
+      "removalReason": "A color is opaque unless allowAlpha is true, which was the default. The state has source, the exact numbers of the model edited last, in place of area. Escape is left to the application while no text is typed, and so is a key with Ctrl or Alt. configure is new, and onUpdate runs only for a new state."
+    },
+    {
       "id": "terminal-choice-listbox",
       "change": "signature-changed",
       "before": { "subpath": "./listbox" },
@@ -112,6 +120,14 @@
       "symbols": ["NumberFieldOptions.onValueChange", "NumberFieldOptions.onInputStateChange", "NumberFieldInputStateChangeDetails"],
       "replacement": { "package": "@sectile/terminal", "subpath": "./number-field" },
       "removalReason": "onInputStateChange receives (value, previousValue) in place of NumberFieldInputStateChangeDetails. onValueChange tells only another value. The caret keys work in a read-only field. Escape without a typed text is left to the application. configure is new, and onUpdate runs only for a new state."
+    },
+    {
+      "id": "pin-input-owner",
+      "change": "signature-changed",
+      "before": { "subpath": "./pin-input" },
+      "symbols": ["PinInputConnection.syncControlledValue"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./pin-input" },
+      "removalReason": "Call syncControlledValues({ value }) in place of syncControlledValue(value). The person keeps the place in a controlled code. The text of an input may be a pasted code. A key with Ctrl or Alt is left to the application, configure is new, and onUpdate runs only for a new state."
     },
     {
       "id": "quantity-field-owner",

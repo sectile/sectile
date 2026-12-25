@@ -55,6 +55,7 @@
         "CheckboxRoot",
         "ColorPickerAlphaSlider",
         "ColorPickerArea",
+        "ColorPickerAreaSurface",
         "ColorPickerAreaThumb",
         "ColorPickerChannelInput",
         "ColorPickerControl",

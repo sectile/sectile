@@ -212,6 +212,7 @@
       "classification": "named-subpath",
       "platform": "browser",
       "runtimeExports": [
+        "OKLCH_CHROMA_LIMIT",
         "OKLCH_GAMUT_ITERATIONS",
         "createDeviceCmykColor",
         "createHslColor",
@@ -221,7 +222,9 @@
         "createRgba8",
         "createSrgbColor",
         "deviceCmykToSrgb",
+        "hslToHsv",
         "hslToSrgb",
+        "hsvToHsl",
         "hsvToSrgb",
         "isSrgbInGamut",
         "linearSrgbToOklab",
@@ -231,6 +234,7 @@
         "oklabToOklch",
         "oklchToOklab",
         "oklchToSrgb",
+        "reduceOklchChroma",
         "rgba8ToSrgb",
         "srgbToDeviceCmyk",
         "srgbToHsl",
@@ -260,11 +264,13 @@
       "platform": "browser",
       "runtimeExports": [
         "applyColorPickerEvent",
+        "createColorPickerController",
         "createColorPickerState",
         "createColorValue",
         "formatColorValue",
         "getColorAreaValue",
         "getColorCoordinates",
+        "getColorPickerText",
         "parseColorValue",
         "reconcileColorPickerState",
         "setColorCoordinate",
@@ -285,7 +291,6 @@
       "platform": "browser",
       "runtimeExports": [
         "MAX_COLOR_TEXT_CODE_UNITS",
-        "createColorTextValue",
         "formatColorText",
         "parseColorText"
       ],
@@ -851,6 +856,7 @@
       "platform": "browser",
       "runtimeExports": [
         "applyPinInputEvent",
+        "createPinInputController",
         "createPinInputState",
         "tryCreatePinInputState"
       ],

@@ -840,6 +840,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./color:OKLCH_CHROMA_LIMIT",
+      "package": "core",
+      "subpath": "./color",
+      "exportName": "OKLCH_CHROMA_LIMIT",
+      "kind": "primitive",
+      "aliasOf": null,
+      "inherits": "public-value-v1"
+    },
+    {
       "key": "core:./color:OKLCH_GAMUT_ITERATIONS",
       "package": "core",
       "subpath": "./color",
@@ -921,10 +930,28 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./color:hslToHsv",
+      "package": "core",
+      "subpath": "./color",
+      "exportName": "hslToHsv",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./color:hslToSrgb",
       "package": "core",
       "subpath": "./color",
       "exportName": "hslToSrgb",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./color:hsvToHsl",
+      "package": "core",
+      "subpath": "./color",
+      "exportName": "hsvToHsl",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -1006,6 +1033,15 @@
       "package": "core",
       "subpath": "./color",
       "exportName": "oklchToSrgb",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./color:reduceOklchChroma",
+      "package": "core",
+      "subpath": "./color",
+      "exportName": "reduceOklchChroma",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -1146,6 +1182,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./color-picker:createColorPickerController",
+      "package": "core",
+      "subpath": "./color-picker",
+      "exportName": "createColorPickerController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./color-picker:createColorPickerState",
       "package": "core",
       "subpath": "./color-picker",
@@ -1186,6 +1231,15 @@
       "package": "core",
       "subpath": "./color-picker",
       "exportName": "getColorCoordinates",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./color-picker:getColorPickerText",
+      "package": "core",
+      "subpath": "./color-picker",
+      "exportName": "getColorPickerText",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -1243,15 +1297,6 @@
       "kind": "primitive",
       "aliasOf": null,
       "inherits": "public-value-v1"
-    },
-    {
-      "key": "core:./color-text:createColorTextValue",
-      "package": "core",
-      "subpath": "./color-text",
-      "exportName": "createColorTextValue",
-      "kind": "function",
-      "aliasOf": "core:./color:createRgba8",
-      "inherits": "public-callable-v1"
     },
     {
       "key": "core:./color-text:formatColorText",
@@ -2824,6 +2869,15 @@
       "package": "core",
       "subpath": "./pin-input",
       "exportName": "applyPinInputEvent",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./pin-input:createPinInputController",
+      "package": "core",
+      "subpath": "./pin-input",
+      "exportName": "createPinInputController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -6024,10 +6078,28 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./color-picker:connectColorPicker",
+      "package": "dom",
+      "subpath": "./color-picker",
+      "exportName": "connectColorPicker",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./color-picker:createColorPicker",
       "package": "dom",
       "subpath": "./color-picker",
       "exportName": "createColorPicker",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./color-picker:createColorPickerController",
+      "package": "dom",
+      "subpath": "./color-picker",
+      "exportName": "createColorPickerController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -6060,10 +6132,28 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "dom:./color-picker:getColorPickerInputAttributes",
+      "key": "dom:./color-picker:getColorPickerPartProjection",
       "package": "dom",
       "subpath": "./color-picker",
-      "exportName": "getColorPickerInputAttributes",
+      "exportName": "getColorPickerPartProjection",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./color-picker:getColorPickerRootAttributes",
+      "package": "dom",
+      "subpath": "./color-picker",
+      "exportName": "getColorPickerRootAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./color-picker:getColorPickerText",
+      "package": "dom",
+      "subpath": "./color-picker",
+      "exportName": "getColorPickerText",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -7320,10 +7410,28 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./pin-input:connectPinInput",
+      "package": "dom",
+      "subpath": "./pin-input",
+      "exportName": "connectPinInput",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./pin-input:createPinInput",
       "package": "dom",
       "subpath": "./pin-input",
       "exportName": "createPinInput",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./pin-input:createPinInputController",
+      "package": "dom",
+      "subpath": "./pin-input",
+      "exportName": "createPinInputController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -9651,6 +9759,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:.:connectColorPicker",
+      "package": "dom",
+      "subpath": ".",
+      "exportName": "connectColorPicker",
+      "kind": "function",
+      "aliasOf": "dom:./color-picker:connectColorPicker",
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:.:connectCombobox",
       "package": "dom",
       "subpath": ".",
@@ -9711,6 +9828,15 @@
       "exportName": "connectNumberField",
       "kind": "function",
       "aliasOf": "dom:./number-field:connectNumberField",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:.:connectPinInput",
+      "package": "dom",
+      "subpath": ".",
+      "exportName": "connectPinInput",
+      "kind": "function",
+      "aliasOf": "dom:./pin-input:connectPinInput",
       "inherits": "public-callable-v1"
     },
     {
@@ -9873,6 +9999,15 @@
       "exportName": "createColorPicker",
       "kind": "function",
       "aliasOf": "dom:./color-picker:createColorPicker",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:.:createColorPickerController",
+      "package": "dom",
+      "subpath": ".",
+      "exportName": "createColorPickerController",
+      "kind": "function",
+      "aliasOf": "dom:./color-picker:createColorPickerController",
       "inherits": "public-callable-v1"
     },
     {
@@ -10125,6 +10260,15 @@
       "exportName": "createPinInput",
       "kind": "function",
       "aliasOf": "dom:./pin-input:createPinInput",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:.:createPinInputController",
+      "package": "dom",
+      "subpath": ".",
+      "exportName": "createPinInputController",
+      "kind": "function",
+      "aliasOf": "dom:./pin-input:createPinInputController",
       "inherits": "public-callable-v1"
     },
     {
@@ -25191,6 +25335,15 @@
       "exportName": "ColorPickerArea",
       "kind": "object",
       "aliasOf": "vue:./color-picker:ColorPickerArea",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:.:ColorPickerAreaSurface",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "ColorPickerAreaSurface",
+      "kind": "object",
+      "aliasOf": "vue:./color-picker:ColorPickerAreaSurface",
       "inherits": "public-callable-v1"
     },
     {

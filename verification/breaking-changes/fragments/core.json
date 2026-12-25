@@ -202,8 +202,9 @@
       "id": "WI-037:color-picker-rgba8-closure",
       "change": "signature-changed",
       "before": { "subpath": "./color-picker" },
-      "symbols": ["ColorValue is the canonical Rgba8 declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./color-picker" }
+      "symbols": ["ColorValue is the canonical Rgba8 declaration closure", "ColorPickerState.area", "ColorPickerStateInput.area", "ColorAreaSelection", "ColorPickerCommand", "ColorPickerPolicies.allowAlpha", "getColorAreaValue", "getColorCoordinates", "setColorCoordinate"],
+      "replacement": { "package": "@sectile/core", "subpath": "./color-picker" },
+      "removalReason": "A color is opaque unless allowAlpha is true, which was the default: name it to keep translucent colors. The state keeps the exact numbers of the model edited last as source in place of area, and ColorAreaSelection is gone. getColorAreaValue(color) and getColorCoordinates(color, format) read { value, source }, so give them the state. setColorCoordinate(color, { format, coordinate, value }) returns { value, source }. An update has no commands; compare the state, or use createColorPickerController, which keeps a color with its owner. An edit changes only the number that it names, and an OKLCH edit that leaves sRGB lowers the chroma instead of being refused. parseColorValue limits a color to sRGB instead of refusing it. formatColorValue writes as many decimals as it takes to read the same color back."
     },
     {
       "id": "WI-002:checkbox-foundation-closure",
@@ -359,8 +360,9 @@
       "id": "WI-002:stable-id-pin-input",
       "change": "signature-changed",
       "before": { "subpath": "./pin-input" },
-      "symbols": ["StableID declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./pin-input" }
+      "symbols": ["StableID declaration closure", "applyPinInputEvent length", "PinInputEvent paste", "PinInputState.inserting"],
+      "replacement": { "package": "@sectile/core", "subpath": "./pin-input" },
+      "removalReason": "A code is one text without gaps: a removed character takes no empty cell along, and a list with an empty cell before a filled one is refused. applyPinInputEvent reads the count of cells from the state, so call applyPinInputEvent(state, event, policies). Send { type: 'input', value } for a pasted text too; it drops white space, and dashes that accept refuses. PinInputState has inserting, which says that the next character goes in front of the current one. A move that goes nowhere has no focus-cell command. A length above 128 is refused. createPinInputController is new and keeps a code with its owner."
     },
     {
       "id": "WI-002:stable-id-popover",
