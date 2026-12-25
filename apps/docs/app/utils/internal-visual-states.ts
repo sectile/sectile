@@ -24,7 +24,7 @@ export function visualStateStylesheet(baseURL: string) {
   return `${baseURL.replace(/\/$/, '')}/_docs-interactions/styles.css`
 }
 
-const menuItem = '[role="menuitem"][data-scope="menu"][data-part="item"]'
+const menuItem = '[role^="menuitem"][data-scope="menu"][data-part="item"]'
 // Menu items acquire their roving tabindex when Sectile connects in the browser.
 const focusable = `button, input:not([type=hidden]), select, textarea, a[href], [tabindex], [contenteditable=true], ${menuItem}`
 const virtualScrollport = '[data-opus-virtual-scrollport], [data-scope="virtualizer"][data-part="root"]'

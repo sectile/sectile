@@ -131,6 +131,10 @@ export interface MenuItemAttributesOptions {
   readonly expanded: boolean
   /** Item-level disabled state from disabled items or the disabled policy. */
   readonly disabled?: boolean
+  /** A boolean makes an item without a submenu checkable and is its state. Navigation menus have no such items. */
+  readonly checked?: boolean | undefined
+  /** The checkable item is one of a set in which one is checked. */
+  readonly radio?: boolean
   /** Whether this item is the menu cursor. */
   readonly current: boolean
   /** Whether the cursor item is open, visible, and available; otherwise the fallback item is the Tab entry. */
@@ -164,8 +168,10 @@ export function getMenuTriggerAttributes(options: MenuTriggerAttributesOptions):
 /** Accessibility attributes the menu connection projects on one item, for server rendering and hydration. */
 export function getMenuItemAttributes(options: MenuItemAttributesOptions): MenuAttributeRecord {
   const navigation = options.kind === 'navigation-menu'
+  const checkable = !navigation && !options.branch && (options.radio === true || options.checked !== undefined)
   return Object.freeze({
-    role: navigation ? undefined : 'menuitem',
+    role: navigation ? undefined : !checkable ? 'menuitem' : options.radio === true ? 'menuitemradio' : 'menuitemcheckbox',
+    'aria-checked': checkable ? String(options.checked === true) : undefined,
     'aria-disabled': options.disabled === true ? 'true' : undefined,
     'aria-haspopup': options.branch && !navigation ? 'menu' : undefined,
     'aria-expanded': options.branch ? String(options.expanded) : undefined,
@@ -194,7 +200,7 @@ function snapshotContextOpening(opening: ContextMenuOpenOptions): ContextMenuOpe
   })
 }
 
-export interface MenuItemRegistration { readonly disabled?: boolean }
+export interface MenuItemRegistration extends Pick<MenuItemAttributesOptions, 'checked' | 'radio'> { readonly disabled?: boolean }
 type SyncOpen<ID extends StableID> = (open: boolean, focusOpening: boolean) => Result<RevisionSnapshot<MenuState<ID>>>
 
 export function createMenuControl<ID extends StableID>(options: MenuControlOptions<ID> & MenuControlPopupOptions & { readonly triggerMode: 'context-menu' }): Result<ContextMenuControl<ID>, MenuConstructionErrorCode>
@@ -287,6 +293,8 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
   #disconnected = false
   #pausedRootVisibility: HiddenBinding | undefined
   readonly #itemDisabled: Set<ID>
+  /** The checkable items with their state. */
+  readonly #checks = new Map<ID, Pick<MenuItemRegistration, 'checked' | 'radio'>>()
   readonly #cause: OpenChangeCause
   public constructor(options: ResolvedMenuControlOptions<ID>, tree: Tree<ID>, runtime: ControlledComponentController<MenuState<ID>, MenuEvent<ID>, MenuCommand<ID>, boolean>, policies: MenuPolicies<ID>, itemDisabled: Set<ID>, syncOpen: SyncOpen<ID>, anchorRect: PositionRect | undefined, opening: ContextMenuOpenOptions | undefined, cause: OpenChangeCause, popup: MenuPopup | undefined) {
     this.#cause = cause
@@ -347,6 +355,12 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
       // Any other menu key ends a search, so Space right after an arrow activates the item.
       if (semantic !== null) this.#typeaheadBuffer = ''
       const current = this.getSnapshot().state.cursor.current
+      if (semantic === 'invoke' && event.key === ' ' && current !== null && this.#checks.has(current)) {
+        // Space changes a checkable item and leaves the menu open; holding it does not change it again.
+        event.preventDefault()
+        if (!event.repeat) this.handleEvent({ type: 'invoke', close: false })
+        return
+      }
       if (semantic === 'invoke' && current !== null && this.#tree.isLeaf(current) === false) semantic = 'open-submenu'
       if ((options.kind === 'menubar' || options.kind === 'navigation-menu') && semantic !== null) {
         // Direction maps the physical key; Core resolves the arrow from the tree position.
@@ -533,10 +547,15 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
     if (!this.#tree.has(id)) return
     const current = this.#elements.get(id)
     const disabled = element !== undefined && attributes?.disabled === true
-    if (current === element && this.#itemDisabled.has(id) === disabled) return
+    const radio = attributes?.radio === true, checked = attributes?.checked ?? (radio ? false : undefined)
+    const checkable = element !== undefined && checked !== undefined && this.#options.kind !== 'navigation-menu' && this.#tree.isLeaf(id) === true
+    const held = this.#checks.get(id)
+    if (current === element && this.#itemDisabled.has(id) === disabled
+      && (checkable ? held?.checked === checked && held.radio === radio : held === undefined)) return
     if (disabled) this.#itemDisabled.add(id); else this.#itemDisabled.delete(id)
+    if (checkable) this.#checks.set(id, { checked, radio }); else this.#checks.delete(id)
     if (current === element && element !== undefined) {
-      // Only the item's own availability changed: re-project it without releasing the binding.
+      // Only the item's own availability or checked state changed: re-project it without releasing the binding.
       this.#projectItem(id, element, this.getSnapshot().state)
       this.#focusEntry.bind(element, id, {
         available: this.#options.disabled !== true && this.#policies.disabled?.(id) !== true,
@@ -557,6 +576,7 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
         this.#focusEntry.release(candidate, element)
         this.#clearSubmenuControl(candidate, element)
         this.#elements.delete(candidate)
+        this.#checks.delete(candidate)
         this.#disconnectSubmenuPosition(candidate)
       }
       this.#elements.set(id, element)
@@ -643,8 +663,7 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
       })
       if (!accepted) {
         // A kept-open menu still carries out the chosen command.
-        if (type === 'invoke' && before.cursor.current !== null) this.#options.onInvoke?.(before.cursor.current)
-        return type === 'invoke'
+        return type === 'invoke' && this.#dispatch({ type: 'invoke', close: false })
       }
       // The handler may have changed or released this menu itself.
       if (this.getSnapshot().revision !== revision || this.getActive() !== active) return false
@@ -814,14 +833,18 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
     const branch = this.#tree.isLeaf(id) === false
     // Tab entry is owned by the focus entry; the helper's tabindex is for server rendering.
     const attributes = getMenuItemAttributes({
-      kind: this.#options.kind, branch, expanded: state.openPath[depth] === id,
+      kind: this.#options.kind, branch, expanded: state.openPath[depth] === id, ...this.#checks.get(id),
       disabled: this.#policies.disabled?.(id) === true, current: false, currentAvailable: false, fallback: false,
     })
     const role = attributes['role']
     // Navigation does not replace the native control owner's role, e.g. a
     // disabled Anchor without href. Remove only this menu owner's role.
-    if (role !== undefined) element.setAttribute('role', String(role))
-    else if (element.getAttribute('role') === 'menuitem') element.removeAttribute('role')
+    if (role !== undefined) {
+      element.setAttribute('role', String(role))
+      const checked = attributes['aria-checked']
+      if (checked !== undefined) element.setAttribute('aria-checked', String(checked))
+      else if (element.getAttribute('aria-checked') != null) element.removeAttribute('aria-checked')
+    } else if (element.getAttribute('role') === 'menuitem') element.removeAttribute('role')
     const disabled = attributes['aria-disabled']
     if (disabled !== undefined) element.setAttribute('aria-disabled', String(disabled)); else element.removeAttribute('aria-disabled')
     if (branch) {

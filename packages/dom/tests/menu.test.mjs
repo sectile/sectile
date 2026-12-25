@@ -797,6 +797,96 @@ test('DOM menu button owns disabled, edge, typeahead, and controlled open state'
   assert.equal(menu.getSnapshot().state.open, true)
 })
 
+test('Space activates an item next to typeahead and continues only a name that is being typed', () => {
+  const { window, root } = menuDOM(600, 400), invoked = []
+  const ids = ['save as', 'save', 'scale', 'link'], elements = ids.map((id) => window.document.createElement(id === 'link' ? 'a' : 'div'))
+  elements[3].href = '#link'; root.replaceChildren(...elements)
+  let now = 0
+  const menu = createMenu({ root, items: ids.map((id) => ({ id, parentID: null })), defaultHighlightedValue: 'link',
+    typeahead: { textValue: (id) => id, now: () => now }, onInvoke: (id) => invoked.push(id) })
+  ids.forEach((id, index) => menu.setItemAttributes(elements[index], id))
+  const current = () => menu.getSnapshot().state.cursor.current
+  const press = (...keys) => {
+    for (const key of keys) {
+      const event = new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+      elements[ids.indexOf(current())].dispatchEvent(event)
+      assert.equal(event.defaultPrevented, true, key)
+    }
+  }
+  try {
+    press(' ')
+    assert.deepEqual(invoked, ['link'], 'a link is followed through its click')
+    now = 1000; press('s')
+    assert.equal(current(), 'save as')
+    press('a', 'v', 'e')
+    assert.equal(current(), 'save as', 'a longer name keeps the item it already matches')
+    press(' ')
+    assert.equal(current(), 'save as'); assert.deepEqual(invoked, ['link'], 'Space belongs to the name')
+    now = 2000; press(' ')
+    assert.deepEqual(invoked, ['link', 'save as'])
+    now = 3000; press('s', 's', 's')
+    assert.equal(current(), 'save as', 'the same letter goes round its matches')
+    press('ArrowDown', ' ')
+    assert.deepEqual(invoked, ['link', 'save as', 'save'], 'an arrow ends the search')
+    now = 4000; press('l', ' ')
+    assert.equal(current(), 'link'); assert.equal(invoked.length, 3, 'a link takes no Space of a name either')
+  } finally { menu.disconnect(); window.close() }
+})
+
+test('checkable items show their state in every menu, and only Space keeps the menu open', () => {
+  for (const create of [createMenu, createMenubar, createMenuButton, createContextMenu, createNavigationMenu]) {
+    const { window, root, trigger } = menuDOM(600, 400), invoked = [], changes = []
+    const popup = create === createMenuButton || create === createContextMenu, navigation = create === createNavigationMenu
+    const ids = ['grid', 'small', 'plain', 'more', 'inner', 'off'], items = ids.map((id) => ({ id, parentID: id === 'inner' ? 'more' : null }))
+    const elements = Object.fromEntries(ids.map((id) => [id, window.document.createElement('div')])), submenu = window.document.createElement('div')
+    root.replaceChildren(...ids.filter((id) => id !== 'inner').map((id) => elements[id]), submenu); submenu.append(elements.inner)
+    let refuse = false
+    const menu = create({ root, items, disabledItems: ['off'], defaultHighlightedValue: 'grid', typeahead: { textValue: (id) => id }, onInvoke: (id) => invoked.push(id),
+      ...(popup ? { trigger, defaultOpen: true, position: false, onOpenChange: (open) => changes.push(open), onOpenChangeRequest: (details) => { if (refuse) details.cancel() } } : {}) })
+    const read = (id) => [elements[id].getAttribute('role'), elements[id].getAttribute('aria-checked')]
+    const press = (id, key, init) => {
+      const event = new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init })
+      elements[id].dispatchEvent(event)
+      return event.defaultPrevented
+    }
+    try {
+      menu.setItemAttributes(elements.grid, 'grid', { checked: true })
+      menu.setItemAttributes(elements.small, 'small', { radio: true })
+      menu.setItemAttributes(elements.plain, 'plain')
+      menu.setItemAttributes(elements.more, 'more', { checked: true })
+      menu.setItemAttributes(elements.inner, 'inner', { checked: false })
+      menu.setItemAttributes(elements.off, 'off', { checked: true })
+      menu.setSubmenuAttributes(submenu, 'more')
+      const state = ids.map(read)
+      if (navigation) { assert.deepEqual(state, ids.map(() => [null, null])); continue }
+      assert.deepEqual(state, [['menuitemcheckbox', 'true'], ['menuitemradio', 'false'], ['menuitem', null], ['menuitem', null], ['menuitemcheckbox', 'false'], ['menuitemcheckbox', 'true']])
+
+      assert.equal(press('grid', ' '), true); assert.equal(press('grid', ' ', { repeat: true }), true)
+      assert.deepEqual(invoked, ['grid'], 'a held key invokes once')
+      assert.deepEqual([menu.getSnapshot().state.open, menu.getSnapshot().state.cursor.current], [true, 'grid'])
+      menu.setItemAttributes(elements.grid, 'grid', { checked: false }); menu.setItemAttributes(elements.small, 'small', { checked: true, radio: true })
+      assert.deepEqual([read('grid'), read('small')], [['menuitemcheckbox', 'false'], ['menuitemradio', 'true']])
+      menu.setItemAttributes(elements.small, 'small', { checked: true })
+      assert.deepEqual(read('small'), ['menuitemcheckbox', 'true'])
+
+      menu.handleEvent({ type: 'focus', id: 'more' }); menu.handleEvent('open-submenu')
+      press('inner', ' ')
+      assert.deepEqual(invoked, ['grid', 'inner']); assert.deepEqual(menu.getSnapshot().state.openPath, ['more'], 'the submenu stays open')
+      assert.deepEqual(read('inner'), ['menuitemcheckbox', 'false'], 'an open submenu projects the state again')
+      press('off', ' ')
+      assert.equal(invoked.length, 2, 'a disabled item is not invoked')
+
+      menu.setItemAttributes(elements.grid, 'grid')
+      assert.deepEqual(read('grid'), ['menuitem', null])
+      refuse = true; press('small', 'Enter')
+      assert.deepEqual(invoked, ['grid', 'inner', 'small'], 'a refused close still invokes')
+      assert.equal(menu.getSnapshot().state.open, true)
+      refuse = false; press('small', 'Enter')
+      assert.equal(invoked.length, 4); assert.equal(menu.getSnapshot().state.open, !popup); assert.deepEqual(changes, popup ? [false] : [])
+    } finally { menu.disconnect(); window.close() }
+  }
+})
+
 test('DOM menu typeahead folds case the same way on every host locale', () => {
   const root = new FakeElement()
   const trigger = new FakeElement()

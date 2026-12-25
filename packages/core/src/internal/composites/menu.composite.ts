@@ -8,7 +8,7 @@ import { createCursorState, type CursorState } from '../state/cursor.state.js'
 const menuVisibleViews = new WeakMap<object, WeakMap<object, ReturnType<Tree<StableID>['visible']>>>()
 
 export interface MenuState<ID extends StableID = StableID> { readonly open: boolean; readonly cursor: CursorState<ID>; readonly openPath: readonly ID[] }
-export type MenuEvent<ID extends StableID = StableID> = 'open-popup' | 'close-popup' | 'next' | 'previous' | 'next-root' | 'previous-root' | 'first' | 'last' | 'open-submenu' | 'close-submenu' | 'invoke' | 'escape' | { readonly type: 'focus'; readonly id: ID } | { readonly type: 'open-popup' | 'open-submenu'; readonly focus: false }
+export type MenuEvent<ID extends StableID = StableID> = 'open-popup' | 'close-popup' | 'next' | 'previous' | 'next-root' | 'previous-root' | 'first' | 'last' | 'open-submenu' | 'close-submenu' | 'invoke' | 'escape' | { readonly type: 'focus'; readonly id: ID } | { readonly type: 'open-popup' | 'open-submenu'; readonly focus: false } | { readonly type: 'invoke'; readonly close: false }
 export type MenuCommand<ID extends StableID = StableID> = { readonly type: 'focus' | 'invoke'; readonly id: ID } | { readonly type: 'restore-focus' }
 export interface MenuUpdate<ID extends StableID = StableID> { readonly state: MenuState<ID>; readonly commands: readonly MenuCommand<ID>[] }
 export interface MenuPolicies<ID extends StableID = StableID> { readonly disabled?: (id: ID) => boolean }
@@ -44,6 +44,7 @@ export function applyMenuEvent<ID extends StableID>(tree: Tree<ID>, state: MenuS
     : createMachineUpdate(menuState(tree, true, current, path)) }
   if (event === 'close-submenu') return closeLevel(tree, state)
   if (tree.isLeaf(current) !== true || policies.disabled?.(current) === true) return createMachineUpdate(state)
+  if (typeof event === 'object') return createMachineUpdate(state, [{ type: 'invoke', id: current }])
   return createMachineUpdate(menuState(tree, false, null, []), [{ type: 'invoke', id: current }, { type: 'restore-focus' }])
 }
 

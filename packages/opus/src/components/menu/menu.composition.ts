@@ -33,6 +33,10 @@ type Command = MenuRootProps['items'][number] & {
   readonly to?: LinkDestination
   readonly href?: string
   readonly separatorBefore?: boolean
+  /** A boolean makes the command checkable and is its state; change it on `invoke`. */
+  readonly checked?: boolean
+  /** The checkable command is one of a set in which one is checked. Separate the set with `separatorBefore`. */
+  readonly radio?: boolean
 }
 type PopupMenuOptions = {
   portal?: boolean
@@ -91,6 +95,7 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
 
       // Structure comes from the root's menu tree; this map only finds each item's presentation data.
       const itemsByID = computed(() => new Map<string, Command>(props.items.map(item => [item.id, item])))
+      const display = (id: string) => itemsByID.value.get(id)?.label ?? id
 
       return () => {
         // The root's invoke event reaches the author unchanged; the item actions run alongside it.
@@ -102,7 +107,6 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
         }
 
         const byID = itemsByID.value
-        const display = (id: string) => byID.get(id)?.label ?? id
 
         function renderRows(tree: MenuRootSlotProps['model']['tree'], parent: string | null) {
           const ids = parent === null ? tree.roots.ids : tree.childrenOf(parent)?.ids ?? []
@@ -111,6 +115,7 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
             if (!item) return []
             const nodes = [h(UIMenuItem, {
               key: `item:${item.id}`, value: item.id, icon: item.icon, tone: item.tone, to: item.to, href: item.href,
+              checked: item.checked, radio: item.radio === true,
               ...(parts.menubar && parent === null && props.size && controlRecipe({ size: props.size }).root),
               ...(parts.menubar && !item.to && !item.href ? { as: 'button' } : {}),
             }, () => [display(item.id), item.shortcut && h('kbd', item.shortcut)])]

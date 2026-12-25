@@ -143,7 +143,7 @@ import { MonthPickerRoot, type MonthPickerValue } from '@sectile/vue/temporal/mo
 import { YearPickerRoot, type YearPickerValue } from '@sectile/vue/temporal/year-picker'
 import { DateTimeField } from '@sectile/vue/temporal/date-time-field'
 import type { DateTimeRange } from '@sectile/vue/temporal/date-time-range-picker'
-import { MenuButtonRoot, MenuRoot } from '@sectile/vue/menu'
+import { MenuButtonRoot, MenuItem, MenuRoot, type MenuItemSlotProps } from '@sectile/vue/menu'
 import {
   MeterGroupRoot,
   MeterGroupSegment,
@@ -173,7 +173,7 @@ import { TreeGridGroup, TreeGridRoot, TreeGridHeader, TreeGridHeaderCell, type T
 import { CheckboxIndicator } from '@sectile/vue/checkbox'
 import { DisclosureContent } from '@sectile/vue/disclosure'
 import { ListboxItemIndicator } from '@sectile/vue/listbox'
-import { NavigationMenuIndicator } from '@sectile/vue/navigation-menu'
+import { NavigationMenuIndicator, NavigationMenuLink, NavigationMenuTrigger, type NavigationMenuItemSlotProps } from '@sectile/vue/navigation-menu'
 import { RadioGroupIndicator } from '@sectile/vue/radio-group'
 import { SelectItemIndicator, SelectRoot } from '@sectile/vue/select'
 import { ComboboxEditor, ComboboxEmpty, ComboboxResults, ComboboxRoot, type ComboboxRootProps, type ComboboxResultsSlotProps } from '@sectile/vue/combobox'
@@ -348,6 +348,20 @@ h(CascadeSelectRoot, {
   strategy: 'absolute',
   tracking: 'events',
 })
+h(MenuItem, { value: 'grid', checked: true, radio: false }, { default: (state: MenuItemSlotProps) => {
+  const checked: boolean | undefined = state.checked
+  return String(checked)
+} })
+// @ts-expect-error A checkable item has two states.
+h(MenuItem, { value: 'grid', checked: 'mixed' })
+h(NavigationMenuTrigger, { value: 'guides', class: 'entry', onFocus: () => {} }, { default: (state: NavigationMenuItemSlotProps) => state.open ? 'open' : 'closed' })
+// @ts-expect-error A navigation menu has no checkable items.
+void new NavigationMenuLink({ value: 'home', checked: true })
+const navigationLink = new NavigationMenuLink({ value: 'home', disabled: true, as: 'a' })
+const navigationValue: string = navigationLink.$props.value
+// @ts-expect-error A navigation menu has no checkable items.
+void navigationLink.$props.checked
+void navigationValue
 h(SpinButtonRoot, { min: 0, max: 10, draft: null, defaultDraft: null })
 h(SpinButtonRoot, {
   min: 0, max: 10, onStepRequest: (details) => {

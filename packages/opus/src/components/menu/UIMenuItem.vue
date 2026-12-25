@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BranchIcon } from '../shared/icons'
+import { BranchIcon, CheckedIcon } from '../shared/icons'
 import type { MenuItemProps, MenuItemSlotProps } from '@sectile/vue/menu'
 import { useTemplateRef, type Component, type ComponentPublicInstance } from 'vue'
 import type { LinkDestination, LinkPrefetchProps } from '../shared/link-component'
@@ -21,7 +21,7 @@ const props = withDefaults(defineProps<MenuItemProps & LinkPrefetchProps & {
   to?: LinkDestination | undefined
   external?: boolean
   replace?: boolean
-}>(), { prefetch: undefined, noPrefetch: undefined })
+}>(), { checked: undefined, prefetch: undefined, noPrefetch: undefined })
 const element = useTemplateRef<ComponentPublicInstance>('element')
 const action = useCollectionActionItem(
   () => props.value,
@@ -42,6 +42,8 @@ defineSlots<{
     v-bind="{ ...$attrs, ...menuItemRecipe({ tone }).root, 'aria-busy': action?.pending.value || undefined }"
     :value="value"
     :disabled="disabled || action?.canInvoke.value === false"
+    :checked="checked"
+    :radio="radio"
     :as="as"
     :as-child="asChild"
     :href="href"
@@ -53,6 +55,12 @@ defineSlots<{
     :no-prefetch="noPrefetch"
     v-slot="state"
   >
+    <span v-if="!asChild && state.checked !== undefined" class="opus-menu-item__check" aria-hidden="true">
+      <template v-if="state.checked">
+        <span v-if="radio" class="opus-menu-item__dot" />
+        <CheckedIcon v-else />
+      </template>
+    </span>
     <span v-if="!asChild && (icon || $slots['leading'])" class="opus-menu-item__leading" aria-hidden="true">
       <slot name="leading" v-bind="state"><component :is="icon" v-if="icon" /></slot>
     </span>

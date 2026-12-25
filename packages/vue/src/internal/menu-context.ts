@@ -8,7 +8,7 @@ import {
 } from 'vue'
 import {
   getMenuFallbackItem, getMenuItemAttributes,
-  type MenuConnection, type MenuItemDefinition, type MenuKind as MenuConnectionKind, type MenuPolicies,
+  type MenuConnection, type MenuItemDefinition, type MenuItemRegistration, type MenuKind as MenuConnectionKind, type MenuPolicies,
 } from '@sectile/dom/menu'
 import { unwrap, type Result } from '@sectile/core/result'
 import { stableIDElementToken } from '@sectile/dom/identity'
@@ -43,8 +43,28 @@ export interface NavigationMenuRootProps extends MenuRootProps {
 }
 export type MenuTextValueResolver = NonNullable<MenuRootProps['textValue']>
 export interface MenuRootSlotProps { readonly open: boolean; readonly highlightedValue: string | null; readonly openPath: readonly string[]; readonly disabled: boolean; readonly model: MenuModel<string>; readonly presentation: DOMLayerPresentationSnapshot | undefined }
-export interface MenuItemProps { readonly value: string; readonly disabled?: boolean; readonly as?: PrimitiveAs; readonly asChild?: boolean }
-export interface MenuItemSlotProps { readonly value: string; readonly highlighted: boolean; readonly open: boolean; readonly disabled: boolean; readonly branch: boolean }
+export interface MenuItemProps {
+  readonly value: string
+  readonly disabled?: boolean
+  /**
+   * A boolean makes the item checkable and is its state; change it on `invoke`. Space keeps the menu open. Items with a
+   * submenu and navigation menus take no state.
+   */
+  readonly checked?: boolean | undefined
+  /** The checkable item is one of a set in which one is checked. A separator before and after the set limits it. */
+  readonly radio?: boolean
+  readonly as?: PrimitiveAs
+  readonly asChild?: boolean
+}
+export interface MenuItemSlotProps {
+  readonly value: string
+  readonly highlighted: boolean
+  readonly open: boolean
+  readonly disabled: boolean
+  readonly branch: boolean
+  /** The state of a checkable item, undefined for any other. */
+  readonly checked: boolean | undefined
+}
 export interface MenuSubContentProps { readonly for: string; readonly as?: PrimitiveAs; readonly asChild?: boolean }
 export interface MenuPartProps { readonly as?: PrimitiveAs; readonly asChild?: boolean }
 
@@ -90,7 +110,7 @@ export interface MenuContext {
   /** The navigation menu's current item and its ancestors. */
   readonly currentPath: ComputedRef<ReadonlySet<string>>
   readonly current: ComputedRef<string | undefined>
-  registerItem(element: HTMLElement | undefined, id: string, disabled: boolean): void
+  registerItem(element: HTMLElement | undefined, id: string, registration: MenuItemRegistration): void
   registerSubmenu(element: HTMLElement | undefined, parent: string): void
   refresh(parentID?: string): void
 }
@@ -147,6 +167,11 @@ const staleStateCodes: ReadonlySet<string> = new Set([
   'invalid-menu-open-path', 'disconnected-menu-open-path', 'closed-menu-has-active-state', 'menu-cursor-hidden',
 ])
 
+function sameNodes(nodes: readonly MenuItemDefinition<string>[], items: readonly MenuItemDefinition<string>[]): boolean {
+  return nodes.length === items.length
+    && nodes.every((node, index) => node.id === items[index]?.id && node.parentID === items[index]?.parentID)
+}
+
 export function useMenuModel(props: MenuModelProps, options: MenuModelOptions): MenuModelOwner {
   const modelProps = props as ResolvedModelProps
   const { kind, active } = options
@@ -154,7 +179,17 @@ export function useMenuModel(props: MenuModelProps, options: MenuModelOptions): 
   const baseID = useHostID()
   const connectionKind: MenuConnectionKind = kind === 'context-menu' ? 'menu-button' : kind
   const connection = shallowRef<MenuHost>()
-  const model = computed(() => createMenuModel(modelProps.items))
+  // Items that differ only in labels, checked states and the like keep the model, and with it the connection.
+  let nodes: readonly MenuItemDefinition<string>[] = []
+  const model = computed<MenuModel<string>>((previous) => {
+    const { items } = modelProps
+    if (previous !== undefined && sameNodes(nodes, items)) return previous
+    const next = createMenuModel(items)
+    nodes = items.map(({ id, parentID }) => ({ id, parentID }))
+    return next
+  })
+  const disabledItems = computed<readonly string[]>((previous) =>
+    previous !== undefined && sameIDs(previous, modelProps.disabledItems) ? previous : modelProps.disabledItems)
   const submenuID = (id: string): string => `sectile-menu-${baseID}-submenu-${stableIDElementToken(id)}`
   const unmountOnExit = computed(() => modelProps.unmountOnExit === true)
   const current = computed(() => options.current?.())
@@ -230,7 +265,11 @@ export function useMenuModel(props: MenuModelProps, options: MenuModelOptions): 
     const registerItems = (scope: HTMLElement): void => {
       scope.querySelectorAll<HTMLElement>('[data-sectile-menu-id]').forEach((element) => {
         const id = element.dataset['sectileMenuId']
-        if (id !== undefined) owner.setItemAttributes(element, id, { disabled: element.dataset['sectileMenuItemDisabled'] !== undefined })
+        const checked = element.getAttribute('aria-checked')
+        if (id !== undefined) owner.setItemAttributes(element, id, {
+          disabled: element.dataset['sectileMenuItemDisabled'] !== undefined,
+          ...(checked === null ? {} : { checked: checked === 'true', radio: element.getAttribute('role') === 'menuitemradio' }),
+        })
       })
     }
     registerItems(root)
@@ -253,7 +292,7 @@ export function useMenuModel(props: MenuModelProps, options: MenuModelOptions): 
     isItemPolicyDisabled: (id) => disabledItemSet.has(id) || modelProps.policies?.disabled?.(id) === true,
     isItemBranch: (id) => model.value.tree.isLeaf(id) === false,
     refresh: (parentID) => { connection.value?.refresh(parentID ?? null) },
-    registerItem: (element, id, disabled) => { connection.value?.setItemAttributes(element, id, { disabled }) },
+    registerItem: (element, id, registration) => { connection.value?.setItemAttributes(element, id, registration) },
     registerSubmenu: (element, parent) => {
       if (element === undefined) submenus.delete(parent)
       else submenus.set(parent, element)
@@ -267,8 +306,8 @@ export function useMenuModel(props: MenuModelProps, options: MenuModelOptions): 
   return {
     context, state, baseID, project, publish,
     sources: [
-      () => modelProps.items, () => modelProps.disabledItems, () => modelProps.disabled, () => modelProps.label,
-      () => modelProps.textValue, () => modelProps.policies, direction,
+      model, disabledItems, () => modelProps.disabled, () => modelProps.label,
+      () => modelProps.textValue === undefined, () => modelProps.policies, direction,
     ],
     connect(root, create) {
       project()
@@ -281,7 +320,8 @@ export function useMenuModel(props: MenuModelProps, options: MenuModelOptions): 
         direction: direction.value, baseID, manageVisibility: false as const,
         ...(modelProps.policies === undefined ? {} : { policies: modelProps.policies }),
         ...(modelProps.label === undefined ? {} : { label: modelProps.label }),
-        ...(modelProps.textValue === undefined ? {} : { typeahead: { textValue: modelProps.textValue } }),
+        // Read when a letter is typed, so a function written inline does not need a new connection on every render.
+        ...(modelProps.textValue === undefined ? {} : { typeahead: { textValue: (id: string) => modelProps.textValue?.(id) ?? id } }),
       }
       const candidate = create({ ...base, defaultHighlightedValue: cursor, defaultOpenPath: currentOpenPath })
       const owner = unwrap(!candidate.ok && staleStateCodes.has(candidate.error.code)
@@ -298,7 +338,12 @@ export function useMenuModel(props: MenuModelProps, options: MenuModelOptions): 
 
 export const MenuItem = defineComponent({
   name: 'SectileMenuItem', inheritAttrs: false,
-  props: { value: { type: String, required: true }, disabled: { type: Boolean, default: false }, ...menuPartProps },
+  props: {
+    value: { type: String, required: true }, disabled: { type: Boolean, default: false },
+    // Without a default an absent boolean would read as unchecked.
+    checked: { type: Boolean as PropType<boolean | undefined>, default: undefined }, radio: { type: Boolean, default: false },
+    ...menuPartProps,
+  },
   slots: Object as SlotsType<{ default: (props: MenuItemSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) {
     const root = useMenuContext('MenuItem')
@@ -308,16 +353,19 @@ export const MenuItem = defineComponent({
       get open() { root.trackItem(props.value); return root.isItemOpen(props.value) },
       get disabled() { root.trackItem(props.value); return props.disabled || root.isItemDisabled(props.value) },
       get branch() { return root.isItemBranch(props.value) },
+      get checked() {
+        return root.kind === 'navigation-menu' || root.isItemBranch(props.value) ? undefined : props.checked ?? (props.radio ? false : undefined)
+      },
     })
     return (): VNodeChild => {
       // Item-local highlight keeps cursor movement to the old and new items; the
       // fallback is read only while the cursor cannot be the Tab entry.
       const currentAvailable = root.currentAvailable.value
       return h(Primitive, mergeProps(attrs, {
-        as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { root.registerItem(node instanceof HTMLElement ? node : undefined, props.value, props.disabled) },
+        as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { root.registerItem(node instanceof HTMLElement ? node : undefined, props.value, props) },
         ...getMenuItemAttributes({
           kind: root.connectionKind, branch: state.branch, expanded: state.open,
-          disabled: props.disabled || root.isItemPolicyDisabled(props.value),
+          disabled: props.disabled || root.isItemPolicyDisabled(props.value), checked: props.checked, radio: props.radio,
           current: state.highlighted, currentAvailable, fallback: !currentAvailable && root.fallbackItem.value === props.value,
         }),
         'data-sectile-menu-id': props.value, 'data-sectile-menu-item-disabled': props.disabled ? '' : undefined,

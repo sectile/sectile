@@ -161,6 +161,39 @@ refuses to exit a different target. Handle the returned Results and call
 calls with `dom.fullscreen-disposed`. It does not cancel a browser request or
 implicitly exit fullscreen.
 
+## Checkable menu items
+
+A menu item whose registration has `checked` is a `menuitemcheckbox`, and a
+`menuitemradio` with `radio: true`. Register it again when the state changes;
+`getMenuItemAttributes()` takes the same options for server markup.
+
+- Space sends `{ type: 'invoke', close: false }`: `onInvoke` runs and a popup menu
+  stays open. Enter and a click send `invoke`, which closes it.
+- An item with a submenu and an item of a navigation menu are never checkable.
+
+With `typeahead`, Space is part of the search only while one is in progress, that
+is after a letter and before the timeout. Otherwise it activates the item, and any
+other menu key ends the search. The same letter again moves to the next match,
+while a longer query stays on the current item for as long as that matches.
+
+## Repeating a held button
+
+`createPressRepeat({ button, onRepeat })`, from `@sectile/dom/spin-button`, runs
+an action again while the primary pointer holds a button: after 400 ms, and then
+every 50 ms.
+
+- The first run stays with the `click` of the button, so a touch that becomes
+  scrolling runs nothing. The `click` that ends a press which has repeated
+  arrives with its default prevented; a handler that respects that adds no run.
+- `onRepeat` returns false when nothing is left to repeat. Releasing, leaving or
+  disabling the button, a cancelled pointer and a window that loses its focus
+  end the repetition as well.
+- `disconnect()` ends a press in progress and removes every listener.
+
+`createSpinButton` asks `onStepRequest` before a step from a key or from
+`handleEvent`. Its `cancel()` takes the step over: `handleEvent` returns false
+and no value is proposed.
+
 ## Media gestures
 
 `connectMediaGesture`, from `@sectile/dom/media-gesture`, observes one HTML

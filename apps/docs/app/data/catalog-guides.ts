@@ -53,6 +53,16 @@ const treeReorderBoardExamples = [
 
 const itemIconDescription = '이름 앞에 표시할 Vue 아이콘 컴포넌트입니다.'
 const triggerIconDescription = '기본 열기 버튼의 텍스트 앞에 표시할 아이콘입니다.'
+const checkedCommandNotes = {
+  'items[].checked': guideTopic({
+    description: '켜고 끄는 명령으로 만들고 현재 상태를 표시합니다. `@invoke`에서 받은 id에 맞춰 값을 바꿉니다. <kbd>Space</kbd>로 바꾸면 메뉴가 열린 채로 있고, <kbd>Enter</kbd>나 클릭은 메뉴를 닫습니다.',
+    example: 'menu-button#menu-button-checked',
+  }),
+  'items[].radio': guideTopic({
+    description: '여러 명령 중 하나만 고르는 묶음에 지정합니다. 묶음의 첫 명령과 다음 묶음의 첫 명령에 `separatorBefore`를 지정해 범위를 나눕니다.',
+    example: 'menu-button#menu-button-checked',
+  }),
+}
 function composedPortalTopic(owner: string): ApiNote {
   return guideTopic({
     description: `기본 슬롯으로 직접 조립할 때는 \`${owner}Portal\`에 배경과 \`${owner}Content\`를 함께 넣습니다. 포털을 빼면 상위 요소의 영역에서 잘리거나 배경이 화면 전체를 덮지 못할 수 있습니다.`,
@@ -1817,6 +1827,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     description: '대문자나 소문자 명령을 고르면 `invoke`에서 받은 ID에 따라 문서 제목의 표기가 바뀝니다.',
     api: {
       'items[].icon': guideTopic({ description: itemIconDescription, example: 'menu-icons' }),
+      ...checkedCommandNotes,
       items: 'id와 parentID로 명령을 배치합니다. label은 명령 이름, icon은 이름 앞의 아이콘입니다.',
       '@invoke': '실행한 명령의 id를 반환합니다.',
     },
@@ -1844,6 +1855,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     description: '항목을 우클릭하거나 포커스를 둔 채 <kbd>Shift+F10</kbd>을 누릅니다. 명령을 고르면 해당 항목의 표시가 바뀝니다. <kbd>Escape</kbd>로 닫으면 포커스가 항목으로 돌아갑니다.',
     api: {
       'items[].icon': guideTopic({ description: itemIconDescription, example: 'context-menu-icons' }),
+      ...checkedCommandNotes,
       items: '우클릭 메뉴에 표시할 명령을 지정합니다. 항목에 icon을 넣으면 명령 이름 앞에 표시합니다.',
       label: '메뉴의 접근성 이름입니다. `#trigger` 슬롯으로 기존 요소를 트리거에 연결할 때 지정합니다.',
       portal: '`false`이면 포털 대상 대신 컴포넌트가 있는 자리에 메뉴를 렌더링합니다.',
@@ -1862,6 +1874,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     sections: [{ section: 'usage-options' }],
     examples: [
       { id: 'menu-button-icons', section: 'usage-options', title: '열기 버튼과 명령의 아이콘', description: 'trigger-icon은 열기 버튼에, items의 icon은 목록의 각 명령에 표시됩니다.' },
+      { id: 'menu-button-checked', sourceFile: 'menu-button-checked', section: 'usage-options', framed: true, title: '메뉴에서 설정을 켜고 끄기', description: '표시할 정보는 각각 켜고 끄고, 사진 크기는 하나만 고릅니다. <kbd>Space</kbd>를 누르면 메뉴를 연 채로 여러 설정을 바꿀 수 있습니다.' },
       { id: 'menu-button-links', section: 'usage-options', title: '메뉴 항목을 링크로 쓰기', description: 'MenuItem에 to나 href를 지정합니다. 항목을 클릭하거나 키보드로 선택하면 해당 위치로 이동합니다.', parts: ['MenuItem'] },
       { id: 'menu-button-disabled', sourceFile: 'menu-button-disabled', section: 'usage-options', framed: true, title: '실행할 수 없는 명령', description: '새 파일과 새 폴더는 목록에 추가할 수 있습니다. 가져오기는 비활성 상태로 표시됩니다.' },
       { id: 'menu-button-focus', sourceFile: 'menu-button-focus', section: 'usage-options', framed: true, title: '메뉴가 닫힐 때 트리거로 돌아가기', description: '<kbd>Escape</kbd>로 닫거나 명령을 실행하면 포커스가 열기 버튼으로 돌아갑니다.' },
@@ -1876,6 +1889,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     description: '만들기 버튼에서 새 파일이나 새 폴더를 고르면 `invoke`에서 받은 ID에 따라 폴더 내용이 갱신됩니다.',
     api: {
       'items[].icon': guideTopic({ description: itemIconDescription, example: 'menu-button-icons' }),
+      ...checkedCommandNotes,
       items: '버튼에서 열리는 메뉴의 명령입니다. 각 항목에 label, icon, shortcut을 지정할 수 있습니다.',
       'trigger-icon': { description: triggerIconDescription, example: 'menu-button-icons' },
       portal: '`false`이면 포털 대상 대신 컴포넌트가 있는 자리에 메뉴를 렌더링합니다.',
@@ -1902,6 +1916,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     description: '초안 제목을 수정한 뒤 파일 메뉴에서 저장합니다. 편집 메뉴에서 저장한 초안을 다시 불러올 수 있습니다.',
     api: {
       'items[].icon': guideTopic({ description: itemIconDescription, example: 'menubar-icons' }),
+      ...checkedCommandNotes,
       items: 'id와 parentID로 최상위 메뉴와 하위 명령을 구성합니다. icon으로 명령 이름 앞에 아이콘을 표시합니다.',
       'text-value': '각 id의 이름을 키보드 탐색에 사용할 텍스트로 변환합니다.',
       'Content for': partApiNote('MenuSubContent', 'for', '이 콘텐츠가 속한 상위 메뉴 id입니다.'),

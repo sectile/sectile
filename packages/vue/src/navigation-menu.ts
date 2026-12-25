@@ -1,7 +1,7 @@
 import { computed, defineComponent, h, mergeProps, type PropType, type SlotsType, type VNodeChild } from 'vue'
 import { tryCreateNavigationMenu } from '@sectile/dom/navigation-menu'
 import { createInlineMenuRoot, navigationMenuProps } from './internal/inline-menu.js'
-import { MenuItem, MenuSubContent } from './internal/menu-context.js'
+import { MenuItem, MenuSubContent, type MenuItemProps, type MenuItemSlotProps } from './internal/menu-context.js'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import {
   conditionalPresenceProps,
@@ -12,10 +12,19 @@ import {
 export const NavigationMenuRoot = /* @__PURE__ */ createInlineMenuRoot('navigation-menu', navigationMenuProps, tryCreateNavigationMenu)
 export type NavigationMenuOpenChangeHandler = NonNullable<InstanceType<typeof NavigationMenuRoot>['$props']['onUpdate:open']>
 export type NavigationMenuInvokeHandler = NonNullable<InstanceType<typeof NavigationMenuRoot>['$props']['onInvoke']>
-export { MenuItem as NavigationMenuLink, MenuItem as NavigationMenuTrigger, MenuSubContent as NavigationMenuContent }
+// The items of a navigation menu lead somewhere, so they offer no checked state.
+export type NavigationMenuItemProps = Omit<MenuItemProps, 'checked' | 'radio'>
+export type NavigationMenuItemSlotProps = Omit<MenuItemSlotProps, 'checked'>
+type ItemInstance = InstanceType<typeof MenuItem>
+type ItemPublicProps = Omit<ItemInstance['$props'], 'checked' | 'radio'>
+type NavigationItem = new (props: ItemPublicProps) => Omit<ItemInstance, '$props' | '$slots' | 'checked' | 'radio'> & {
+  readonly $props: ItemPublicProps
+  readonly $slots: { readonly default?: (props: NavigationMenuItemSlotProps) => VNodeChild }
+}
+export const NavigationMenuLink: NavigationItem = MenuItem as unknown as NavigationItem
+export const NavigationMenuTrigger: NavigationItem = MenuItem as unknown as NavigationItem
+export { MenuSubContent as NavigationMenuContent }
 export type {
-  MenuItemProps as NavigationMenuItemProps,
-  MenuItemSlotProps as NavigationMenuItemSlotProps,
   NavigationMenuRootProps,
   MenuRootSlotProps as NavigationMenuRootSlotProps,
   MenuSubContentProps as NavigationMenuContentProps,

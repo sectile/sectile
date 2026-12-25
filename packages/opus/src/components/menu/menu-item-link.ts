@@ -10,6 +10,8 @@ export const MenuItemLink = defineComponent({
     ...linkProps,
     value: { type: String, required: true },
     disabled: Boolean,
+    checked: { type: Boolean as PropType<boolean | undefined>, default: undefined },
+    radio: Boolean,
     as: [String, Object, Function] as PropType<string | Component | undefined>,
     asChild: Boolean,
     icon: [Object, Function] as PropType<Component | undefined>,
@@ -18,8 +20,8 @@ export const MenuItemLink = defineComponent({
   setup(props, { attrs, slots }) {
     const renderLink = useLinkRenderer()
     return () => {
-      const { value, disabled, as, asChild, href, to } = props
-      const part = { disabled, as, asChild, href }
+      const { value, disabled, checked, radio, as, asChild, href, to } = props
+      const part = { disabled, checked, radio, as, asChild, href }
       const renderItem = (attributes: Record<string, unknown>) => h(MenuItem, { ...attributes, value }, props.icon && !asChild ? {
         default: (state: MenuItemSlotProps) => [
           h(UIItemIcon, { icon: props.icon!, class: 'opus-menu-item__leading' }), slots.default?.(state),

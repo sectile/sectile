@@ -205,6 +205,37 @@ live draft.
 - Core NumberField exposes the corresponding `set-value` and `step` events
   through the existing DOM `handleEvent` connection.
 
+## Spin button steps
+
+`SpinButtonRoot` emits `stepRequest` before a button, an arrow key or a page key
+steps, as long as a step is left. The details carry `step`, the committed
+`value`, the typed `draft` and `cancel()`.
+
+- An owner with steps of its own calls `cancel()` and sets the model itself. No
+  value is proposed for that step, and quick presses arrive as one request each
+  even when the owner answers later.
+- A step starts from the typed text when that is a value of the range, and from
+  the committed value otherwise. A step that is taken over uses the typed text
+  up: the next request carries `draft: null`.
+- Home and End name a value of the range, so they propose it without a request.
+- The increment and decrement buttons repeat their step while a press holds
+  them, until the bound. The `click` that ends such a press still arrives, with
+  its default prevented.
+
+## Checkable menu items
+
+`MenuItem` takes `checked` in every menu: Menu, Menu Button, Context Menu,
+Menubar and submenus. With `radio` the item is one choice of a set. The owner
+keeps the state and changes it on `invoke`; the default slot receives `checked`.
+
+- The item is a `menuitemcheckbox` or a `menuitemradio` with `aria-checked`,
+  also in the server render. An item that opens a submenu keeps its own role.
+- Space invokes the item and leaves the menu open, so several settings can change
+  in one visit. Enter and a click invoke it and close the menu. Refuse
+  `openChangeRequest` with the reason `select` to stay open after those too.
+- Put a `MenuSeparator` before and after a set of radio items. Assistive
+  technology counts a set from one separator to the next.
+
 ## Tooltip delays
 
 `TooltipRoot` accepts `openDelay` and `closeDelay` in milliseconds, both defaulting

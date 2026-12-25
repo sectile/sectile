@@ -232,7 +232,7 @@
   overflow-wrap: anywhere;
 }
 
-.opus-menu-item__leading {
+:is(.opus-menu-item__check, .opus-menu-item__leading) {
   display: grid;
   flex: none;
   place-items: center;
@@ -240,16 +240,37 @@
   block-size: 1em;
 }
 
-.opus-menu-item__leading > svg {
+:is(.opus-menu-item__check, .opus-menu-item__leading) > svg {
   inline-size: 100%;
   block-size: 100%;
 }
 
-/* A popup menu's list is left out: its items keep their own inset. */
-:where([role="menu"]:not([data-part="list"]):has(> [data-part="item"] > .opus-menu-item__leading))
+/* The mark comes before the space an item without an icon keeps. */
+.opus-menu-item__check {
+  order: -1;
+
+  [data-part="item"]:not([aria-disabled="true"]) > & { color: var(--opus-color-accent); }
+}
+
+/* Drawn with a border, which forced colors keep. */
+.opus-menu-item__dot {
+  border: 0.1875rem solid;
+  border-radius: 50%;
+}
+
+/* A popup menu's list and a submenu are left out: their items keep their own inset, unless marks set up columns. */
+:where(:is([role="menu"]:not([data-part="list"]), :is([role="menu"], .opus-overlay-part-frame):has(> [data-part="item"] > .opus-menu-item__check)):has(> [data-part="item"] > .opus-menu-item__leading))
   > [data-part="item"]:not(:has(> .opus-menu-item__leading))::before {
   content: "";
   flex: 0 0 1em;
+}
+
+/* The items of a submenu are in its frame. */
+:where(:is([role="menu"], .opus-overlay-part-frame):has(> [data-part="item"] > .opus-menu-item__check))
+  > [data-part="item"]:not(:has(> .opus-menu-item__check))::after {
+  content: "";
+  flex: 0 0 1em;
+  order: -1;
 }
 
 [data-part="item"][data-opus-menu-tone="danger"]:not([aria-disabled="true"]) {
