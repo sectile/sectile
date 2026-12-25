@@ -1,5 +1,8 @@
-// Shows content that depends on a real layout or a real press: cut-off text, options with content of their own, rulers, steps, menus, and panels.
-import { CanvasViewport, Dialog, Drawer, Listbox, Menu, MenuButton, Menubar, OverflowText, Popover, Ruler, SpinButton, useControlledOverlay } from '@sectile/opus'
+// Shows content that depends on a real layout or a real press: cut-off text, options with content of their own, rulers, steps, menus, panels, and a table of a server.
+import {
+  CanvasViewport, Dialog, Drawer, Listbox, Menu, MenuButton, Menubar, OverflowText, Popover, RemoteDataTable, Ruler, SpinButton, TabularFilterPopover,
+  useControlledOverlay,
+} from '@sectile/opus'
 import '@sectile/opus/styles.css'
 import { createApp, h, nextTick, onMounted, shallowRef } from 'vue'
 
@@ -25,6 +28,26 @@ const Owned = {
     }, { body: () => h(Body) }))
   },
 }
+
+const bookColumns = [{ id: 'title', label: 'Title' }, { id: 'loans', label: 'Loans', type: 'number', filterable: false }]
+const books = Array.from({ length: 23 }, (_, index) => ({ id: `b${index + 1}`, cells: { title: `Book ${index + 1}`, loans: index } }))
+const answers = {
+  cursors({ cursor, itemsPerPage }, rows) {
+    const start = cursor === null ? 0 : Number(cursor)
+    return { rows: rows.slice(start, start + itemsPerPage), nextCursor: start + itemsPerPage < rows.length ? String(start + itemsPerPage) : null }
+  },
+  total: ({ page, itemsPerPage }, rows) => ({ rows: rows.slice((page - 1) * itemsPerPage, page * itemsPerPage), total: rows.length }),
+}
+/** Servers that keep each request until the page answers it, also after the table gave it up. */
+const servers = Object.fromEntries(Object.entries(answers).map(([kind, answer]) => [kind, {
+  read: ({ access, query }, { signal }) => new Promise((resolve, reject) => {
+    const rows = books.filter(({ cells }) => query.filters.every(({ value }) => cells.title.includes(value)))
+    if (query.sort[0]?.direction === 'descending') rows.reverse()
+    window.opusContent.requests.push({
+      signal, page: access.page, cursor: access.cursor, answer: () => resolve(answer(access, rows)), fail: () => reject(new Error('The server is away.')),
+    })
+  }),
+}]))
 
 const views = {
   /** A cut-off name in a scrolling column that clips it, next to a button it may cover, and a name that fits. */
@@ -77,17 +100,23 @@ const views = {
   steps: ({ value, max }) => h(SpinButton, {
     'label': 'Copies', 'min': 0, max, 'modelValue': state.value.value ?? value, 'onUpdate:modelValue': (next) => { state.value = { value: next } },
   }),
+  /** A table of 23 books whose server waits for the page to answer, with cursors or with a total. */
+  remote: ({ cursors }) => h(RemoteDataTable, {
+    label: 'Books', columns: bookColumns, source: cursors ? servers.cursors : servers.total, pageSize: 5, filterPopover: TabularFilterPopover,
+  }),
 }
 
 window.opusContent = {
   long: `${long}.pdf`,
   invoked: [],
+  requests: [],
   bodies: 0,
   set(next) { state.value = { ...state.value, ...next } },
   async mount(kind, options = {}) {
     app?.unmount()
     state.value = {}
     this.invoked = []
+    this.requests = []
     this.bodies = 0
     app = createApp({ render: () => views[kind](options) })
     app.mount('#app')

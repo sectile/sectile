@@ -1,6 +1,6 @@
 // Reads Opus content that depends on a real layout or a real press: cut-off text without motion, listbox options with a slot,
-// reversed rulers, the steps of a button that is held, checkable menu items, and panels that
-// follow an open state of the page.
+// reversed rulers, the steps of a button that is held, checkable menu items, panels that
+// follow an open state of the page, and the pages of a table that a server answers.
 import assert from 'node:assert/strict'
 import { withOpusFixture } from './opus-overlays.mjs'
 
@@ -9,7 +9,7 @@ export function verifyOpusContent(browser, aliases) {
     // The first load prepares the dependencies, which can reload the page.
     await (await openContent(browser, url)).close()
     // One page for each group: Firefox does not load many of them at the same time.
-    const groups = [[stillText, slidingText, owned], [options, rulers, holding], [canvas, menus]], problems = []
+    const groups = [[stillText, slidingText, owned], [options, rulers, holding], [canvas, menus, remote]], problems = []
     await Promise.all(groups.map(async (group) => {
       const page = await openContent(browser, url)
       page.on('pageerror', error => problems.push(error.message))
@@ -316,6 +316,80 @@ async function owned(page) {
     assert.equal(await trigger.evaluate(element => element === document.activeElement), true, `${family}: focus returns to the trigger`)
     assert.deepEqual(await asked(), [], family)
   }
+}
+
+/** A table asks its server for one page at a time: the rows and the focus stay until the answer, and only the newest request counts. */
+async function remote(page) {
+  const asked = async (count) => {
+    await page.waitForFunction(count => window.opusContent.requests.length >= count, count, { timeout: 5000 })
+    const requests = await page.evaluate(() => window.opusContent.requests.map(({ page, cursor, signal }) => ({ page, cursor, aborted: signal.aborted })))
+    assert.equal(requests.length, count, 'requests')
+    return requests.at(-1)
+  }
+  const reply = (index, kind = 'answer') => page.evaluate(([index, kind]) => window.opusContent.requests[index][kind](), [index, kind])
+  const titles = () => page.evaluate(() => [...document.querySelectorAll('tbody tr')].map(row => row.querySelector('td')?.textContent.trim()).filter(text => text?.startsWith('Book')))
+  const book = (from, to) => Array.from({ length: Math.abs(to - from) + 1 }, (_, index) => `Book ${from + (from <= to ? index : -index)}`)
+  const shows = async (expected, context) => {
+    await page.waitForFunction(first => document.querySelector('tbody td')?.textContent.trim() === first, expected[0], { timeout: 5000 }).catch(() => {})
+    assert.deepEqual(await titles(), expected, context)
+  }
+  const focused = () => page.evaluate(() => document.activeElement.getAttribute('aria-label'))
+  const button = name => page.getByRole('button', { name, exact: true })
+
+  await mount(page, 'remote', { cursors: true })
+  assert.deepEqual(await asked(1), { page: 1, cursor: null, aborted: false })
+  await reply(0)
+  await shows(book(1, 5), 'the first page')
+  await button('Next page').focus()
+  // Four pages forward and two back with the same button under the finger; the cursors come from the answers.
+  for (const [step, [name, target, cursor]] of [
+    ['Next page', 2, '5'], ['Next page', 3, '10'], ['Next page', 4, '15'], ['Next page', 5, '20'], ['Previous page', 4, '15'], ['Previous page', 3, '10'],
+  ].entries()) {
+    if (await focused() !== name) await button(name).focus()
+    const before = await titles()
+    await page.keyboard.press('Enter')
+    assert.deepEqual(await asked(step + 2), { page: target, cursor, aborted: false }, name)
+    assert.deepEqual([await titles(), await focused()], [before, name], 'the rows and the focus wait for the page')
+    // A second press finds the page on its way.
+    await page.keyboard.press('Enter')
+    await asked(step + 2)
+    await reply(step + 1)
+    await shows(book(target * 5 - 4, Math.min(23, target * 5)), `page ${target}`)
+    assert.equal(await focused(), name, 'the focus stays when the page has arrived')
+    if (target === 5) assert.equal(await button(name).getAttribute('aria-disabled'), 'true', 'no page follows the last one')
+  }
+
+  await mount(page, 'remote', { cursors: false })
+  await reply(0)
+  await shows(book(1, 5), 'the first page with a total')
+  await button('Page 3').click()
+  await asked(2)
+  await reply(1, 'fail')
+  await button('Try again').waitFor()
+  assert.deepEqual(await titles(), book(1, 5), 'a failed page leaves the rows')
+  await button('Try again').click()
+  assert.equal((await asked(3)).page, 3)
+  await reply(2)
+  await shows(book(11, 15), 'the page after a second try')
+
+  // Two sort requests in a row: the first is given up, and its late answer changes nothing.
+  await button('Sort by Title').click()
+  await asked(4)
+  await button('Sort by Title').click()
+  assert.deepEqual(await asked(5), { page: 1, cursor: null, aborted: false })
+  assert.equal(await page.evaluate(() => window.opusContent.requests[3].signal.aborted), true, 'the replaced request is given up')
+  await reply(3)
+  await page.waitForTimeout(100)
+  assert.deepEqual(await titles(), book(11, 15), 'a late answer changes nothing')
+  await reply(4)
+  await shows(book(23, 19), 'the newest answer')
+
+  await button('Filter Title').click()
+  await page.getByRole('searchbox').fill('Book 2')
+  assert.equal((await asked(6)).page, 1)
+  await reply(5)
+  await shows(book(23, 20).concat('Book 2'), 'the matching books')
+  assert.equal(await button('Page 1').count(), 0, 'one page needs no pager')
 }
 
 /** The marks of a canvas keep to its content while it moves, whichever edge an axis counts from, and the grid follows them. */
