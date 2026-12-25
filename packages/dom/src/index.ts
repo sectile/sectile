@@ -87,11 +87,9 @@ export {
   createToolbar, tryCreateToolbar,
   toToolbarEvent,
   type ToolbarConnection,
-  type ToolbarEffect,
   type ToolbarOptions,
 } from './toolbar.js'
 export {
-  connectAccordion,
   createAccordion, tryCreateAccordion,
   createAccordionController,
   getAccordionPanelAttributes,
@@ -103,13 +101,10 @@ export {
   type AccordionController,
   type AccordionControllerOptions,
   type AccordionEffect,
-  type AccordionHighlightChangeDetails,
   type AccordionOptions,
   type AccordionPanelAttributesOptions,
   type AccordionRootAttributesOptions,
-  type AccordionTriggerAttributes,
   type AccordionTriggerAttributesOptions,
-  type AccordionValueChangeDetails,
 } from './accordion.js'
 export {
   createDisclosure, tryCreateDisclosure,
@@ -314,10 +309,9 @@ export { createCascadeSelect, tryCreateCascadeSelect, toCascadeSelectEvent, type
 export { createColorPicker, tryCreateColorPicker, type ColorAreaValue, type ColorChannel, type ColorCoordinate, type ColorCoordinateValue, type ColorFormat, type ColorModel, type ColorPickerConnection, type ColorPickerOptions, type ColorValue } from './color-picker.js'
 
 export type {
-  AccordionControllerHighlightedValueChangeHandler,
-  AccordionControllerValueChangeHandler,
-  AccordionOpenChangeHandler,
+  AccordionHighlightedValueChangeHandler,
   AccordionUpdateHandler,
+  AccordionValueChangeHandler,
 } from './accordion.js'
 export type {
   AlertDialogAnnounceHandler,

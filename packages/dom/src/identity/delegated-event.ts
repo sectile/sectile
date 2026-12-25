@@ -1,15 +1,19 @@
 import type { StableID } from '@sectile/core'
 import { stableIDFromToken } from './token.js'
 
-/** Registered identity only; stale or caller-written data markers do not confer ownership. */
-export function findDelegatedIdentity<ID>(target: EventTarget | null, root: HTMLElement, owners: WeakMap<HTMLElement, ID>): ID | null {
+/** The registered element that holds the target; stale or caller-written data markers do not confer ownership. */
+export function findDelegatedElement(target: EventTarget | null, root: HTMLElement, owners: WeakMap<HTMLElement, unknown>): HTMLElement | null {
   let element = target as HTMLElement | null
   while (element && element !== root) {
-    const id = owners.get(element)
-    if (id !== undefined) return id
+    if (owners.has(element)) return element
     element = element.parentElement ?? null
   }
   return null
+}
+
+export function findDelegatedIdentity<ID>(target: EventTarget | null, root: HTMLElement, owners: WeakMap<HTMLElement, ID>): ID | null {
+  const element = findDelegatedElement(target, root, owners)
+  return element === null ? null : owners.get(element) as ID
 }
 
 export function isNativeInteractionTarget(target: EventTarget | null): boolean {

@@ -1,6 +1,9 @@
 import type { StableID } from '@sectile/core'
+import { findDelegatedIdentity } from '../identity/delegated-event.js'
+import { focusedElementOf } from '../internal/focus-loss.js'
 
-export type CompositeFocusEntryMode = 'root' | 'item'
+/** Where Tab stops: at the root, at the current item, or at each item. */
+export type CompositeFocusEntryMode = 'root' | 'item' | 'each'
 
 export interface CompositeFocusEntryBindingOptions {
   readonly available?: boolean
@@ -21,6 +24,8 @@ export class DOMCompositeFocusEntry<ID extends StableID> {
   readonly #rank: ((id: ID) => number | null) | undefined
   readonly #bindings = new Map<ID, FocusBinding>()
   readonly #owners = new WeakMap<HTMLElement, ID>()
+  /** The tabindex each element had before, which it gets back. */
+  readonly #originals = new WeakMap<HTMLElement, string | null>()
   #current: ID | null
   #fallback: ID | null = null
 
@@ -36,6 +41,8 @@ export class DOMCompositeFocusEntry<ID extends StableID> {
     this.#current = options.current
     this.#rootEnabled = options.rootEnabled ?? true
     this.#rank = options.rank
+    if (this.#mode === 'each') return
+    this.#remember(this.#root)
     this.#root.tabIndex = this.#mode === 'root' && this.#rootEnabled ? 0 : -1
   }
 
@@ -46,13 +53,14 @@ export class DOMCompositeFocusEntry<ID extends StableID> {
   ): void {
     const previousEntry = this.#entryElement()
     const previous = this.#bindings.get(id)
-    if (previous !== undefined && previous.element !== element) {
-      previous.element.tabIndex = -1
+    const replaced = previous !== undefined && previous.element !== element ? previous.element : null
+    this.#remember(element)
+    if (previous !== undefined && replaced !== null) {
       if (this.#owners.get(previous.element) === id) this.#owners.delete(previous.element)
     }
     const previousOwner = this.#owners.get(element)
     if (previousOwner !== undefined && previousOwner !== id) {
-      this.#releaseBinding(previousOwner, element)
+      this.#dropBinding(previousOwner, element)
     }
     const available = options.available ?? true
     const fallbackEligible = options.fallbackEligible ?? available
@@ -63,16 +71,21 @@ export class DOMCompositeFocusEntry<ID extends StableID> {
     this.#owners.set(element, id)
     this.#updateFallback(id)
     const nextEntry = this.#entryElement()
-    if (element !== previousEntry && element !== nextEntry) element.tabIndex = -1
+    // A host that writes the attributes of the item again may have written its tabindex as well.
+    if (this.#mode === 'each') element.tabIndex = available ? 0 : -1
+    else if (element !== previousEntry && element !== nextEntry) element.tabIndex = -1
+    else if (previousEntry === nextEntry) element.tabIndex = 0
     this.#projectEntry(previousEntry, nextEntry)
+    if (replaced !== null && !this.#owners.has(replaced)) this.#restore(replaced)
   }
 
   public release(id: ID, element?: HTMLElement): void {
     const binding = this.#bindings.get(id)
     if (binding === undefined || (element !== undefined && binding.element !== element)) return
     const previousEntry = this.#entryElement()
-    this.#releaseBinding(id, binding.element)
+    this.#dropBinding(id, binding.element)
     this.#projectEntry(previousEntry)
+    this.#restore(binding.element)
   }
 
   public setCurrent(current: ID | null): void {
@@ -86,18 +99,37 @@ export class DOMCompositeFocusEntry<ID extends StableID> {
     return this.#bindings.get(id)?.element
   }
 
+  /** The item that holds the target of an event. An item of a composite inside it is not asked. */
+  public ownerOf(target: EventTarget | null): ID | null {
+    return findDelegatedIdentity(target, this.#root, this.#owners)
+  }
+
   public disconnect(): void {
-    if (this.#mode === 'root') this.#root.tabIndex = -1
-    for (const binding of this.#bindings.values()) binding.element.tabIndex = -1
+    for (const binding of this.#bindings.values()) this.#restore(binding.element)
+    if (this.#mode !== 'each') this.#restore(this.#root)
     this.#bindings.clear()
     this.#current = null
     this.#fallback = null
   }
 
-  #releaseBinding(id: ID, element: HTMLElement): void {
+  #remember(element: HTMLElement): void {
+    if (this.#originals.has(element) || typeof element.getAttribute !== 'function') return
+    this.#originals.set(element, element.getAttribute('tabindex'))
+  }
+
+  /** Gives an element its own tabindex back, so a button that stays on the page can be reached again. */
+  #restore(element: HTMLElement): void {
+    const original = this.#originals.get(element)
+    this.#originals.delete(element)
+    // A browser takes the focus from an element whose tabindex is removed, and a new connection may follow at once.
+    if (original === undefined || (original === null && focusedElementOf(element) === element)) element.tabIndex = -1
+    else if (original === null) element.removeAttribute('tabindex')
+    else element.setAttribute('tabindex', original)
+  }
+
+  #dropBinding(id: ID, element: HTMLElement): void {
     const binding = this.#bindings.get(id)
     if (binding === undefined || binding.element !== element) return
-    binding.element.tabIndex = -1
     this.#bindings.delete(id)
     if (this.#owners.get(element) === id) this.#owners.delete(element)
     if (this.#fallback === id) this.#repairFallback()
@@ -136,6 +168,7 @@ export class DOMCompositeFocusEntry<ID extends StableID> {
   }
 
   #entryElement(): HTMLElement | null {
+    if (this.#mode === 'each') return null
     if (this.#current !== null) {
       const current = this.#bindings.get(this.#current)
       if (current?.available === true) return current.element

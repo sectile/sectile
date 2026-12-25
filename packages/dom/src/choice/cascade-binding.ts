@@ -1,9 +1,12 @@
 import type { StableID } from '@sectile/core'
 import type { Tree } from '@sectile/core/tree'
+import { DOMCompositeFocusEntry } from '../composite/focus-entry.js'
 import { findDelegatedStableID } from '../identity/delegated-event.js'
 import { stableIDToken } from '../identity.js'
 import { setInteractionAttributes } from '../interaction/interaction.attributes.js'
+import { ownsKey, takesKey } from '../interaction/keyboard.js'
 import { ConnectionListeners } from '../internal/connection-listeners.js'
+import { watchFocusTurn } from '../internal/focus-loss.js'
 import { focusPopupItem } from '../overlay/focus.js'
 
 export type DOMCascadeChoiceEvent<ID extends StableID = StableID> =
@@ -26,6 +29,8 @@ export interface DOMCascadeChoiceBindingOptions<
   readonly surface: HTMLElement
   readonly tree: Tree<ID>
   readonly disabledItems: ReadonlySet<ID>
+  /** Whether a person may use an item, by the disabled items and the policy of the application. */
+  readonly eligible: (id: ID) => boolean
   readonly disabled: boolean | undefined
   readonly readOnly: boolean | undefined
   readonly label: string | undefined
@@ -50,7 +55,9 @@ export interface DOMCascadeChoiceBinding<ID extends StableID = StableID> {
   suspend(): void
   resume(): void
   setColumnAttributes(element: HTMLElement, parentID?: ID | null, label?: string): void
-  setItemAttributes(element: HTMLElement, id: ID, disabled?: boolean): void
+  setItemAttributes(element: HTMLElement, id: ID): void
+  /** Follows an accepted state: the tab stop of an inline list, and the items whose column closed. */
+  update(): void
   focusItem(id: ID): void
   /** Carries out a request that waited for the popup to be placed or for its item. */
   focusPending(): void
@@ -64,7 +71,7 @@ export interface CascadeChoiceItemAttributesOptions {
   readonly highlighted: boolean
   /** Whether the item has children and opens the next column. */
   readonly branch: boolean
-  /** Item-level, disabled-item, or whole-control unavailability. */
+  /** Whether the item or the whole control is disabled. */
   readonly disabled: boolean
 }
 
@@ -97,10 +104,15 @@ class DOMCascadeChoiceBindingImplementation<
   readonly #listeners = new ConnectionListeners()
   readonly #keydown: (event: KeyboardEvent) => void
   readonly #click: (event: MouseEvent) => void
+  /** The tab stop of an inline list. A popup is entered through its control instead. */
+  readonly #entry: DOMCompositeFocusEntry<ID> | undefined
+  readonly #bound = new Set<ID>()
+  #path: readonly ID[]
   #active = true
   #disconnected = false
   #focusGeneration = 0
   #pendingFocus: ID | undefined
+  #mayFocus = (): boolean => true
 
   public constructor(options: DOMCascadeChoiceBindingOptions<ID, Event>) {
     this.#options = options
@@ -116,17 +128,23 @@ class DOMCascadeChoiceBindingImplementation<
     options.surface.dataset['scope'] = options.scope
     options.surface.dataset['part'] = list ? 'root' : 'content'
     if (options.label !== undefined) options.surface.setAttribute('aria-label', options.label)
+    const { highlighted, path } = options.readState()
+    this.#path = path
+    this.#entry = options.popup === undefined
+      ? new DOMCompositeFocusEntry<ID>({ mode: 'item', root: options.root, current: highlighted, rank: (id) => this.#rank(id) })
+      : undefined
     this.#keydown = (event): void => {
-      if (options.popup !== undefined && !this.#takesKey(event.target)) return
+      if (!this.#owns(event)) return
       const semantic = options.toEvent(event)
-      if (semantic !== null) {
-        event.preventDefault()
-        options.handleEvent(semantic, event)
-      }
+      if (semantic === null) return
+      // A key that means something here is used, also when nothing can move, unless the control is disabled.
+      if (options.disabled !== true) event.preventDefault()
+      this.#followFocus(event)
+      options.handleEvent(semantic, event)
     }
     this.#click = (event): void => {
       const id = findDelegatedStableID(event.target, options.surface, this.#idDataKey) as ID | null
-      if (id !== null && !options.disabledItems.has(id)) options.handleEvent({ type: 'select', id } as Event, event)
+      if (id !== null && options.eligible(id)) options.handleEvent({ type: 'select', id } as Event, event)
     }
     this.#bind()
   }
@@ -142,13 +160,13 @@ class DOMCascadeChoiceBindingImplementation<
     else element.removeAttribute('aria-label')
   }
 
-  public setItemAttributes(element: HTMLElement, id: ID, disabled = false): void {
+  public setItemAttributes(element: HTMLElement, id: ID): void {
     const state = this.#options.readState()
     const selected = state.value === id
     const highlighted = state.highlighted === id
     const expanded = state.path.includes(id)
     const branch = this.#options.tree.isLeaf(id) === false
-    const unavailable = disabled || this.#options.disabledItems.has(id) || this.#options.disabled === true
+    const unavailable = this.#options.disabledItems.has(id) || this.#options.disabled === true
     element.dataset[this.#idDataKey] = stableIDToken(id)
     element.dataset['scope'] = this.#options.scope
     element.dataset['part'] = 'item'
@@ -159,7 +177,12 @@ class DOMCascadeChoiceBindingImplementation<
       if (value === undefined) element.removeAttribute(name)
       else element.setAttribute(name, String(value))
     }
-    element.tabIndex = Number(attributes['tabindex'])
+    if (this.#entry === undefined) element.tabIndex = Number(attributes['tabindex'])
+    else if (this.#active) {
+      this.update()
+      this.#bound.add(id)
+      this.#entry.bind(element, id, { available: !unavailable && this.#options.eligible(id) })
+    }
     element.removeAttribute('aria-expanded')
     if (unavailable) element.dataset['disabled'] = ''
     else delete element.dataset['disabled']
@@ -172,9 +195,26 @@ class DOMCascadeChoiceBindingImplementation<
     if (this.#pendingFocus === id) this.#scheduleFocus()
   }
 
+  public update(): void {
+    if (this.#entry === undefined) return
+    const { highlighted, path } = this.#options.readState()
+    if (path !== this.#path) {
+      this.#path = path
+      const open = new Set<ID | null>([null, ...path])
+      for (const id of this.#bound) {
+        if (open.has(this.#options.tree.parentOf(id) ?? null)) continue
+        this.#bound.delete(id)
+        this.#entry.release(id)
+      }
+    }
+    this.#entry.setCurrent(highlighted)
+  }
+
   public focusItem(id: ID): void {
     if (!this.#active) return
     this.#pendingFocus = id
+    // A popup asks its layer whether the focus may enter.
+    if (this.#options.popup === undefined) this.#mayFocus = watchFocusTurn(this.#options.root)
     this.#scheduleFocus()
   }
 
@@ -196,7 +236,7 @@ class DOMCascadeChoiceBindingImplementation<
     if (readiness === 'wait') return
     // An item of a popup that is not registered yet is still to come; an inline list has all of them.
     if (readiness === 'drop' || popup === undefined) this.#pendingFocus = undefined
-    if (readiness === 'drop') return
+    if (readiness === 'drop' || !this.#mayFocus()) return
     const token = stableIDToken(id)
     for (const element of surface.querySelectorAll<HTMLElement>(this.#itemSelector)) {
       if (element.dataset[this.#idDataKey] !== token) continue
@@ -214,12 +254,30 @@ class DOMCascadeChoiceBindingImplementation<
     return pending
   }
 
-  /** A field or button beside the columns keeps its own keys. */
-  #takesKey(target: EventTarget | null): boolean {
-    const { surface, popup } = this.#options
-    if (target === popup!.trigger || target === surface || target === null) return true
-    const column = (target as Element).closest?.('[role="listbox"]')
-    return column != null && surface.contains(column)
+  /** Browser focus is input: a key starts from the item that holds it, which the page may have chosen itself. */
+  #followFocus(event: KeyboardEvent): void {
+    const { eligible, handleEvent, readState, surface } = this.#options
+    const id = findDelegatedStableID(event.target, surface, this.#idDataKey) as ID | null
+    if (id !== null && id !== readState().highlighted && eligible(id)) handleEvent({ type: 'focus', id } as Event, event)
+  }
+
+  /** Tab enters at the highest item that can be used, and at the first one of its column. */
+  #rank(id: ID): number | null {
+    const { tree } = this.#options
+    const depth = tree.depthOf(id)
+    const index = tree.preorder().indexOf(id)
+    return depth === null || index === null ? null : depth * tree.size + index
+  }
+
+  /** A field or a button beside the columns keeps its own keys. The control of a popup and a column answer for the items. */
+  #owns(event: KeyboardEvent): boolean {
+    const { root, surface, popup } = this.#options
+    const target = event.target as Element | null | undefined
+    const item = target?.closest?.(this.#itemSelector)
+    if (item != null && surface.contains(item)) return ownsKey(event, root, item)
+    const own = target == null || target === root || target === surface || target === popup?.trigger
+      || (target.matches?.('[role="listbox"]') === true && surface.contains(target))
+    return own && takesKey(event)
   }
 
   public suspend(): void {
@@ -240,7 +298,13 @@ class DOMCascadeChoiceBindingImplementation<
     this.#active = true; this.#bind()
   }
 
-  public disconnect(): void { this.#disconnected = true; this.suspend() }
+  public disconnect(): void {
+    if (this.#disconnected) return
+    this.#disconnected = true
+    this.suspend()
+    this.#entry?.disconnect()
+    this.#bound.clear()
+  }
 
   #bind(): void {
     for (const target of this.#keyTargets()) this.#listeners.add(target, 'keydown', this.#keydown)

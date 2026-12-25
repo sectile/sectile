@@ -7,6 +7,7 @@ import { failResult, type Result } from '@sectile/core/result'
 import type { LayerCloseReason } from '@sectile/core/layer-stack'
 import { stableIDToken } from '../identity.js'
 import { isTriggerDisabled } from '../interaction/interaction.attributes.js'
+import { holdsFocus } from '../internal/focus-loss.js'
 import type { DOMLayerPresentationListener, DOMLayerPresentationSubscription, DOMLayerReparentErrorCode, LayerHostConnection } from '../overlay/layer/manager.js'
 import { AnchoredPopupHost, anchoredPopupLayer, type AnchoredPopupContext, type AnchoredPopupLayer, type AnchoredPopupOptions, type AnchoredPopupPort, type PopupPositionOptions } from '../overlay/host/anchored-popup.js'
 import { OpenChangeCause, requestOpenChange, type PopupEventCause, type PopupInputMethod, type PopupOpenChangeRequestHandler } from '../overlay/open-change.js'
@@ -109,7 +110,6 @@ export function choiceFocusTarget(popup: HTMLElement, attribute: string, ids: re
 
 /** What the open state needs from the family that owns it. */
 export interface ChoicePopupFamily {
-  readonly disabled: boolean
   readOpen(): boolean
   revision(): number
   getActive(): boolean
@@ -204,7 +204,7 @@ export class ChoiceOpenState {
           const previous = this.#closeReason
           this.#closeReason = 'ancestor-closed'
           try {
-            if (!family.disabled && family.readOpen()) requestOpenChange(this.#handler, false, { reason: 'ancestor-closed' })
+            if (family.readOpen()) requestOpenChange(this.#handler, false, { reason: 'ancestor-closed' })
             family.forceClose()
             // A refused close keeps its model, not the right to show a branch whose ancestor closed.
             if (family.readOpen()) host.quarantine()
@@ -292,10 +292,4 @@ export class EditableChoicePopup {
       throw error
     }
   }
-}
-
-function holdsFocus(surface: HTMLElement): boolean {
-  const root = surface.getRootNode?.() as Partial<DocumentOrShadowRoot> | undefined
-  const focused = root?.activeElement ?? surface.ownerDocument?.activeElement
-  return focused != null && surface.contains(focused)
 }

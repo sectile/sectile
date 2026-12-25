@@ -12,13 +12,15 @@ async function find(panel) {
   await new Promise(resolve => setTimeout(resolve, 0))
 }
 
+const openIDs = accordion => [...accordion.getSnapshot().state.selection.selected]
+
 test('until-found projections stay opt-in and closed-only', () => {
   assert.equal(getDisclosureContentAttributes({ open: false }).hidden, true)
   assert.equal(getDisclosureContentAttributes({ open: false }, { hiddenUntilFound: true }).hidden, 'until-found')
   assert.equal(getDisclosureContentAttributes({ open: true }, { hiddenUntilFound: true }).hidden, false)
-  const state = { has: id => id === 'open' }
-  assert.equal(getAccordionPanelAttributes(state, 'closed', { hiddenUntilFound: true }).hidden, 'until-found')
-  assert.equal(getAccordionPanelAttributes(state, 'open', { hiddenUntilFound: true }).hidden, false)
+  assert.equal(getAccordionPanelAttributes({ open: false }).hidden, true)
+  assert.equal(getAccordionPanelAttributes({ open: false, hiddenUntilFound: true }).hidden, 'until-found')
+  assert.equal(getAccordionPanelAttributes({ open: true, hiddenUntilFound: true }).hidden, false)
 })
 
 test('a found disclosure opens through Core and a controlled refusal re-hides after the reveal', async () => {
@@ -52,14 +54,14 @@ test('a found accordion panel follows Core expansion and refusal', async () => {
   paint()
   assert.equal(first.hasAttribute('hidden'), false); assert.equal(second.getAttribute('hidden'), 'until-found')
   await find(second); paint()
-  assert.deepEqual(accordion.getSnapshot().state.openIDs, ['b'], 'single expansion stays with Core')
+  assert.deepEqual(openIDs(accordion), ['b'], 'single expansion stays with Core')
   assert.equal(first.getAttribute('hidden'), 'until-found')
 
   const refused = createAccordion({ root, items: ['a', 'b'], value: ['b'], hiddenUntilFound: true })
   accordion.disconnect()
   refused.setPanelAttributes(first, 'a')
   await find(first)
-  assert.deepEqual(refused.getSnapshot().state.openIDs, ['b'])
+  assert.deepEqual(openIDs(refused), ['b'])
   assert.equal(first.getAttribute('hidden'), 'until-found')
   refused.disconnect()
   window.close()
@@ -79,10 +81,10 @@ test('nested accordions handle only their own found panels and keep focus in pla
   innerAccordion.setPanelAttributes(innerA, 'a'); innerAccordion.setPanelAttributes(innerB, 'b')
   elsewhere.focus()
   await find(innerB)
-  assert.deepEqual(outerAccordion.getSnapshot().state.openIDs, ['a'])
-  assert.deepEqual(innerAccordion.getSnapshot().state.openIDs, ['b'])
+  assert.deepEqual(openIDs(outerAccordion), ['a'])
+  assert.deepEqual(openIDs(innerAccordion), ['b'])
   await find(outerB)
-  assert.deepEqual(outerAccordion.getSnapshot().state.openIDs, ['b'])
+  assert.deepEqual(openIDs(outerAccordion), ['b'])
   assert.ok(document.activeElement === elsewhere, 'a find-in-page match does not move focus to the trigger')
   outerAccordion.disconnect(); innerAccordion.disconnect()
   window.close()

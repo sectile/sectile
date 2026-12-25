@@ -1,46 +1,41 @@
 import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import { unwrap } from '@sectile/core/result'
 import type { Result, StableID } from '@sectile/core'
-import { tryCreateSequence, type Sequence } from '@sectile/core/sequence'
-import type { RevisionResult, RevisionSnapshot } from '@sectile/core/revision'
+import type { RevisionSnapshot } from '@sectile/core/revision'
 import {
-  applyTabsEvent,
-  tryCreateTabsState,
+  createTabsController as createCoreTabsController,
   type TabsCommand,
+  type TabsController as CoreTabsController,
+  type TabsControllerOptions as CoreTabsControllerOptions,
+  type TabsControlledValues,
   type TabsEvent,
-  type TabsPolicies,
   type TabsState,
 } from '@sectile/core/tabs'
-import { findDelegatedStableID } from './identity/delegated-event.js'
 import { stableIDToken } from './identity.js'
-import { createDisabledItems } from './choice/disabled-items.js'
-import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime'
-import { horizontalArrow, type ReadingDirection, type KeyboardInput } from './interaction/keyboard.js'
-import { DOMCompositeFocusEntry } from './composite/focus-entry.js'
+import { applyChoiceAttributes, DOMRovingChoice, strayed } from './choice/roving-choice.js'
+import { horizontalArrow, unsupportedKey, type ReadingDirection, type KeyboardInput } from './interaction/keyboard.js'
 
+export type { TabsControlledValues } from '@sectile/core/tabs'
 export type { KeyboardInput } from './interaction/keyboard.js'
 
 export type TabsEffect<ID extends StableID = StableID> =
   | { readonly type: 'focus-tab'; readonly id: ID }
   | { readonly type: 'activate-tab'; readonly id: ID }
 
-export interface TabsOptions<ID extends StableID = StableID> {
-  readonly root: HTMLElement
-  readonly disabled?: boolean
-  readonly readOnly?: boolean
-  readonly items: readonly ID[]
-  readonly policies?: TabsPolicies<ID>
-  readonly disabledItems?: readonly ID[]
-  readonly value?: ID | null
-  readonly defaultValue?: ID | null
-  readonly highlightedValue?: ID | null
-  readonly defaultHighlightedValue?: ID | null
+export interface TabsControllerOptions<ID extends StableID = StableID> extends CoreTabsControllerOptions<ID> {
   readonly orientation?: 'horizontal' | 'vertical'
   readonly direction?: ReadingDirection
-  readonly label?: string
-  readonly onValueChange?: (value: ID | null) => void
-  readonly onHighlightedValueChange?: (value: ID | null) => void
+  /** Runs for a tab that a person activated, after the owner has heard of the new value. */
   readonly onActivate?: (id: ID) => void
+}
+
+/** The tabs without elements, for a host that renders them itself. */
+export type TabsController<ID extends StableID = StableID> =
+  CoreTabsController<ID, KeyboardInput, TabsEffect<ID>>
+
+export interface TabsOptions<ID extends StableID = StableID> extends TabsControllerOptions<ID> {
+  readonly root: HTMLElement
+  readonly label?: string
   readonly onUpdate?: () => void
 }
 
@@ -125,19 +120,21 @@ export function getTabsContentAttributes(options: TabsContentAttributesOptions):
 export interface TabsItemAttributes<ID extends StableID = StableID> {
   readonly id: ID
   readonly panelID?: string
-  readonly disabled?: boolean
 }
 
 export interface TabsConnection<ID extends StableID = StableID> {
   getSnapshot(): RevisionSnapshot<TabsState<ID>>
-  syncControlledValues(values: {
-    readonly value?: ID | null
-    readonly highlightedValue?: ID | null
-  }): Result<RevisionSnapshot<TabsState<ID>>>
+  syncControlledValues(values: TabsControlledValues<ID>): Result<RevisionSnapshot<TabsState<ID>>>
   setItemAttributes(element: HTMLElement, attributes: TabsItemAttributes<ID>): void
   setPanelAttributes(element: HTMLElement, id: ID, tabID?: string): void
   handleEvent(event: TabsEvent<ID>): boolean
   disconnect(): void
+}
+
+export function createTabsController<ID extends StableID>(
+  options: TabsControllerOptions<ID>,
+): Result<TabsController<ID>> {
+  return createController(options)
 }
 
 export function createTabs<ID extends StableID>(
@@ -150,69 +147,6 @@ export function tryCreateTabs<ID extends StableID>(
   options: TabsOptions<ID>,
 ): Result<FacadeConnection<TabsConnection<ID>>> {
   return createFacadeConnection(options, tryCreateTabsConnection)
-}
-
-function tryCreateTabsConnection<ID extends StableID>(
-  options: TabsOptions<ID>,
-): Result<TabsConnection<ID>> {
-  const domain = tryCreateSequence(options.items)
-  if (!domain.ok) return domain
-  const disabled = createDisabledItems(domain.value, options.disabledItems)
-  if (!disabled.ok) return disabled
-  const suppliedEligibility = options.policies?.eligible
-  const policies: TabsPolicies<ID> = Object.freeze({
-    ...options.policies,
-    eligible: (id: ID) => !disabled.value.has(id) && (suppliedEligibility?.(id) ?? true),
-  })
-  const valueControlled = options.value !== undefined
-  const highlightControlled = options.highlightedValue !== undefined
-  const initial = tryCreateTabsState(domain.value, {
-    selected: selected(options.value ?? options.defaultValue ?? null),
-    current: options.highlightedValue !== undefined
-      ? options.highlightedValue
-      : options.defaultHighlightedValue ?? null,
-  })
-  const runtime = createSemanticController<
-    TabsState<ID>,
-    TabsEvent<ID>,
-    TabsCommand<ID>,
-    TabsEffect<ID>
-  >({
-    interaction: options,
-    interactionIntent: tabsIntent,
-    initial,
-    reducer: (state, event) => applyTabsEvent(domain.value, state, event, policies),
-    reconcile: (previous, proposed) => tryCreateTabsState(domain.value, {
-      selected: valueControlled || options.readOnly === true ? previous.selection.selected : proposed.selection.selected,
-      anchor: valueControlled || options.readOnly === true ? previous.selection.anchor : proposed.selection.anchor,
-      current: highlightControlled ? previous.cursor.current : proposed.cursor.current,
-    }),
-    notify: [
-      (previous, proposed) => {
-        if (previous.selection.selected[0] !== proposed.selection.selected[0]) {
-          options.onValueChange?.(proposed.selection.selected[0] ?? null)
-        }
-      },
-      (previous, proposed) => {
-        if (previous.cursor.current !== proposed.cursor.current) {
-          options.onHighlightedValueChange?.(proposed.cursor.current)
-        }
-      },
-    ],
-    toEffect: toTabsEffect,
-  })
-  if (!runtime.ok) return runtime
-  return {
-    ok: true,
-    value: new DOMTabsConnection(
-      options,
-      domain.value,
-      runtime.value,
-      valueControlled,
-      highlightControlled,
-      disabled.value,
-    ),
-  }
 }
 
 export function toTabsEvent<ID extends StableID = StableID>(
@@ -239,148 +173,60 @@ export function toTabsEffect<ID extends StableID>(command: TabsCommand<ID>): Tab
     : Object.freeze({ type: 'activate-tab', id: command.id })
 }
 
-class DOMTabsConnection<ID extends StableID> implements TabsConnection<ID> {
-  readonly #options: TabsOptions<ID>
-  readonly #domain: Sequence<ID>
-  readonly #runtime: SemanticController<TabsState<ID>, TabsEvent<ID>, TabsEffect<ID>>
-  readonly #valueControlled: boolean
-  readonly #highlightControlled: boolean
-  readonly #disabledItems: ReadonlySet<ID>
-  readonly #focusEntry: DOMCompositeFocusEntry<ID>
-  readonly #keydown: (event: KeyboardEvent) => void
-  readonly #click: (event: MouseEvent) => void
-  #active = true
+function createController<ID extends StableID>(
+  options: TabsControllerOptions<ID>,
+  complete?: (moved: boolean) => void,
+): Result<TabsController<ID>> {
+  return createCoreTabsController<ID, KeyboardInput, TabsEffect<ID>>(options, {
+    toEvent: (input) => toTabsEvent<ID>(input, options.orientation, options.direction),
+    toEffect: toTabsEffect,
+    unsupported: unsupportedKey,
+    complete: (effects) => {
+      try {
+        for (const effect of effects) if (effect.type === 'activate-tab') options.onActivate?.(effect.id)
+      } finally { complete?.(effects.some((effect) => effect.type === 'focus-tab')) }
+    },
+  })
+}
 
-  public constructor(
-    options: TabsOptions<ID>,
-    domain: Sequence<ID>,
-    runtime: SemanticController<TabsState<ID>, TabsEvent<ID>, TabsEffect<ID>>,
-    valueControlled: boolean,
-    highlightControlled: boolean,
-    disabledItems: ReadonlySet<ID>,
-  ) {
-    this.#options = options
-    this.#domain = domain
-    this.#runtime = runtime
-    this.#valueControlled = valueControlled
-    this.#highlightControlled = highlightControlled
-    this.#disabledItems = disabledItems
-    this.#focusEntry = new DOMCompositeFocusEntry({
-      mode: 'item', root: options.root, current: runtime.getSnapshot().state.cursor.current,
-      rank: (id) => domain.indexOf(id),
-    })
-    applyAttributes(options.root, getTabsListAttributes(options))
-    this.#keydown = (event): void => {
-      const semantic = toTabsEvent<ID>(event, options.orientation, options.direction)
-      if (semantic === null) return
-      event.preventDefault()
-      this.handleEvent(semantic)
-    }
-    this.#click = (event): void => {
-      const id = findDelegatedStableID(event.target, options.root, 'tabsId')
-      if (id !== null) this.handleEvent({ type: 'activate', id: id as ID })
-    }
-    options.root.addEventListener('keydown', this.#keydown)
-    options.root.addEventListener('click', this.#click)
-  }
-
-  public getSnapshot(): RevisionSnapshot<TabsState<ID>> { return this.#runtime.getSnapshot() }
-
-  public syncControlledValues(values: {
-    readonly value?: ID | null
-    readonly highlightedValue?: ID | null
-  }): Result<RevisionSnapshot<TabsState<ID>>> {
-    if (this.#valueControlled !== (values.value !== undefined)
-      || this.#highlightControlled !== (values.highlightedValue !== undefined)) {
-      return controlledError('tabs')
-    }
-    const current = this.#runtime.getSnapshot().state
-    const nextSelected = this.#valueControlled ? selected(values.value ?? null) : current.selection.selected
-    const nextID = nextSelected[0] ?? null
-    const result = this.#runtime.replace(tryCreateTabsState(this.#domain, {
-      selected: nextSelected,
-      anchor: this.#valueControlled && current.selection.selected[0] !== nextID
-        ? nextID
-        : current.selection.anchor,
-      current: this.#highlightControlled
-        ? (values.highlightedValue ?? null)
-        : current.cursor.current,
-    }))
-    if (result.ok) {
-      this.#focusEntry.setCurrent(result.value.state.cursor.current)
-      this.#options.onUpdate?.()
-    }
-    return result
-  }
-
-  public setItemAttributes(element: HTMLElement, attributes: TabsItemAttributes<ID>): void {
-    const state = this.#runtime.getSnapshot().state
-    const active = state.selection.has(attributes.id)
-    const disabled = this.#options.disabled === true || attributes.disabled === true || this.#disabledItems.has(attributes.id)
-    element.dataset['tabsId'] = stableIDToken(attributes.id)
-    applyAttributes(element, getTabsTriggerAttributes({
-      id: attributes.id,
-      selected: active,
-      highlighted: state.cursor.current === attributes.id,
-      disabled,
-      ...(attributes.panelID === undefined ? {} : { panelID: attributes.panelID }),
-    }))
-    this.#focusEntry.bind(element, attributes.id, { available: !disabled })
-  }
-
-  public setPanelAttributes(element: HTMLElement, id: ID, tabID?: string): void {
-    applyAttributes(element, getTabsContentAttributes({
-      selected: this.#runtime.getSnapshot().state.selection.has(id),
-      ...(tabID === undefined ? {} : { triggerID: tabID }),
-    }))
-  }
-
-  public handleEvent(event: TabsEvent<ID>): boolean {
-    const result = this.#runtime.handle(event)
-    if (result.ok) {
-      this.#focusEntry.setCurrent(result.snapshot.state.cursor.current)
-      for (const effect of result.commands) {
-        if (effect.type === 'activate-tab') this.#options.onActivate?.(effect.id)
-      }
-      queueMicrotask(() => {
-        if (!this.#active || result.snapshot.state.cursor.current === null) return
-        this.#focusEntry.elementFor(result.snapshot.state.cursor.current)?.focus()
+function tryCreateTabsConnection<ID extends StableID>(
+  options: TabsOptions<ID>,
+): Result<TabsConnection<ID>> {
+  let choice: DOMRovingChoice<ID, TabsEvent<ID>, TabsControlledValues<ID>>
+  const created = createController(options, (moved) => { choice.complete(moved) })
+  if (!created.ok) return created
+  const controller = created.value
+  choice = new DOMRovingChoice({
+    root: options.root,
+    controller,
+    rootAttributes: getTabsListAttributes(options),
+    press: (id) => ({ type: 'activate', id }),
+    enter: (id) => ({ type: 'focus', id }),
+    leave: (state) => strayed(state) ? 'leave' : null,
+    onUpdate: options.onUpdate,
+  })
+  return { ok: true, value: {
+    getSnapshot: () => choice.getSnapshot(),
+    syncControlledValues: (values) => choice.syncControlledValues(values),
+    setItemAttributes: (element, { id, panelID }) => {
+      const { selection, cursor } = choice.getSnapshot().state
+      const { id: _triggerID, ...attributes } = getTabsTriggerAttributes({
+        id,
+        selected: selection.has(id),
+        highlighted: cursor.current === id,
+        disabled: !controller.available(id),
+        ...(panelID === undefined ? {} : { panelID }),
       })
-    }
-    if (result.ok) this.#options.onUpdate?.()
-    return result.ok
-  }
-
-  public disconnect(): void {
-    this.#active = false
-    this.#options.root.removeEventListener('keydown', this.#keydown)
-    this.#options.root.removeEventListener('click', this.#click)
-    this.#focusEntry.disconnect()
-  }
-}
-
-function tabsIntent<ID extends StableID>(event: TabsEvent<ID>): 'navigate' | 'mutate' {
-  return event === 'activate' || (typeof event === 'object' && event.type === 'activate') ? 'mutate' : 'navigate'
-}
-
-function applyAttributes(element: HTMLElement, attributes: Readonly<Record<string, string | number | boolean | undefined>>): void {
-  for (const [name, value] of Object.entries(attributes)) {
-    if (name === 'tabindex') { element.tabIndex = Number(value ?? -1); continue }
-    if (name === 'hidden') { element.hidden = value === true; continue }
-    if (name === 'disabled' && 'disabled' in element) { (element as HTMLButtonElement).disabled = value === true; continue }
-    if (value === undefined || value === false) element.removeAttribute(name)
-    else element.setAttribute(name, value === true ? '' : String(value))
-  }
-}
-
-function selected<ID extends StableID>(value: ID | null): readonly ID[] {
-  return value === null ? [] : [value]
-}
-
-function controlledError<State>(name: string): Result<RevisionSnapshot<State>> {
-  return { ok: false, error: {
-    class: 'construction',
-    code: 'controlled-shape-mismatch',
-    message: `Controlled ${name} values must preserve their construction-time shape.`,
+      choice.setItemAttributes(element, id, attributes)
+    },
+    setPanelAttributes: (element, id, tabID) => {
+      const { id: _contentID, ...attributes } = getTabsContentAttributes({
+        selected: choice.getSnapshot().state.selection.has(id),
+        ...(tabID === undefined ? {} : { triggerID: tabID }),
+      })
+      applyChoiceAttributes(element, attributes)
+    },
+    handleEvent: (event) => choice.handleEvent(event),
+    disconnect: () => { choice.disconnect() },
   } }
 }

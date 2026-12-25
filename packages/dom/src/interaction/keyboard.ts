@@ -1,3 +1,5 @@
+import type { SectileError } from '@sectile/core'
+
 export type ReadingDirection = 'ltr' | 'rtl'
 
 export interface KeyboardInput {
@@ -5,6 +7,52 @@ export interface KeyboardInput {
   readonly altKey?: boolean
   readonly ctrlKey?: boolean
   readonly metaKey?: boolean
+}
+
+const TYPED = 'textarea,select,[contenteditable]:not([contenteditable="false"]),[role="textbox"]'
+const FIELDS = `input,${TYPED}`
+/** An input that a person presses is a button by another name. Any other one uses the arrows and the letters itself. */
+const EDITED = `input${['button', 'checkbox', 'color', 'file', 'image', 'radio', 'reset', 'submit'].map((type) => `:not([type="${type}"])`).join('')},${TYPED}`
+const PRESSED = 'button,a[href],summary'
+/** A disabled control has no keys. The others name nothing here, so the page or an outer control may use the key. */
+const LEFT_KEYS: ReadonlySet<string> = /* @__PURE__ */ new Set(['interaction-disabled', 'unsupported-dom-key', 'typeahead-no-match'])
+
+/** False for a key that an inner control used already, or that belongs to the input method. */
+export function takesKey(event: Partial<Pick<KeyboardEvent, 'defaultPrevented' | 'isComposing'>>): boolean {
+  return event.defaultPrevented !== true && event.isComposing !== true
+}
+
+/**
+ * Whether a group of items takes a key that reached its `root`. `item` is the own item that holds the target.
+ *
+ * The innermost control that uses a key has it: a field inside an item, or an item that is a field, keeps every key, a
+ * button or a link inside an item keeps Enter and Space, and a control beside the items keeps all of its keys.
+ */
+export function ownsKey(event: KeyboardEvent, root: Element, item: Element | null | undefined): boolean {
+  if (!takesKey(event)) return false
+  const target = event.target as Element | null | undefined
+  if (target == null || target === root) return true
+  if (target === item) return target.matches?.(EDITED) !== true
+  if (item == null || target.matches?.(FIELDS)) return false
+  return !((event.key === 'Enter' || event.key === ' ') && target.matches?.(PRESSED))
+}
+
+/**
+ * Whether a control used a key, so the browser must not act on it as well. A key that means something to the control
+ * is used also when nothing can move or change, or Space would scroll the page of a list that has no current item.
+ */
+export function usesKey(result: { readonly ok: true } | { readonly ok: false; readonly error: { readonly code: string } }): boolean {
+  return result.ok || !LEFT_KEYS.has(result.error.code)
+}
+
+/** Refuses a key that means nothing to the control `name`. */
+export function unsupportedKey(input: KeyboardInput, name: string): SectileError {
+  return {
+    class: 'transition-rejection',
+    code: 'unsupported-dom-key',
+    message: `DOM keyboard input does not map to a ${name} semantic event.`,
+    details: { key: input.key },
+  }
 }
 
 export function printableKey(input: KeyboardInput): string | null {

@@ -134,7 +134,6 @@ export class PickerPopup {
     this.#state = state
     this.#owner = owner
     this.#family = {
-      disabled: options.disabled === true,
       readOpen: () => owner.readOpen(), revision: () => owner.revision(), getActive: () => owner.getActive(),
       close: (cause) => { owner.close(cause) }, forceClose: () => { owner.forceClose() },
     }
@@ -186,8 +185,8 @@ export class PickerPopup {
         return true
       }
       const { inline, disabled, readOnly } = this.#options
-      // A read-only picker opens and closes like any other, and refuses to choose.
-      if (inline === true || disabled === true || (readOnly === true && chosen !== undefined)
+      // A read-only picker opens and closes like any other, and refuses to choose. A disabled one only closes.
+      if (inline === true || (disabled === true && event !== 'close') || (readOnly === true && chosen !== undefined)
         || (chosen === undefined && event !== 'open' && event !== 'close' && event !== 'toggle')) return run()
       const open = openAfter()
       return open === undefined || open === this.#owner.readOpen() ? run()

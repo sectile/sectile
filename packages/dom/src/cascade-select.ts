@@ -3,9 +3,10 @@ import { failResult, okResult, unwrap } from '@sectile/core/result'
 import type { Result, StableID } from '@sectile/core'
 import { tryCreateTree, type Tree, type TreeNodeInput } from '@sectile/core/tree'
 import type { RevisionSnapshot } from '@sectile/core/revision'
+import { permitsInteraction, type InteractionIntent } from '@sectile/core/interaction'
 import {
-  applyCascadeSelectEvent, tryCreateCascadeSelectState, getCascadeSelectColumns,
-  getCascadeSelectValuePath, type CascadeSelectCommand, type CascadeSelectEvent,
+  applyCascadeSelectEvent, cascadeSelectIntent, tryCreateCascadeSelectState, getCascadeSelectColumns,
+  getCascadeSelectValuePath, reconcileCascadeSelectState, synchronizeCascadeSelectState, type CascadeSelectCommand, type CascadeSelectEvent,
   type CascadeSelectPolicies, type CascadeSelectState,
 } from '@sectile/core/cascade-select'
 import {
@@ -13,7 +14,6 @@ import {
   type DOMCascadeChoiceBinding,
 } from './choice/cascade-binding.js'
 import { ChoiceOpenState, choiceFocusTarget, readChoiceOpenIntent, revealControl, choicePopupLayer, createChoicePopupHost, type ChoiceOpenIntent, type ChoicePopupFamily, type ChoicePopupLayer } from './choice/choice-popup.js'
-import { findDelegatedStableID } from './identity/delegated-event.js'
 import { ConnectionListeners } from './internal/connection-listeners.js'
 import { switchablePlacement, type AnchoredPopupHost, type AnchoredPopupOptions } from './overlay/host/anchored-popup.js'
 import type { PlacementSwitchable } from './overlay/host/capability.contracts.js'
@@ -51,6 +51,7 @@ export interface CascadeSelectOptions<ID extends StableID = StableID> extends An
   /** The popup surface around the columns. It takes keys from its columns only. */
   readonly popup: HTMLElement
   readonly nodes: readonly TreeNodeInput<ID>[]
+  /** The items that cannot be used. Keys pass over them, also in a column that is not rendered yet. */
   readonly disabledItems?: readonly ID[]
   readonly policies?: CascadeSelectPolicies<ID>
   readonly disabled?: boolean
@@ -96,7 +97,7 @@ interface CascadeSelectOwnConnection<ID extends StableID> {
   getValuePath(): readonly ID[]
   syncControlledValues(values: CascadeSelectControlledValues<ID>): Result<RevisionSnapshot<CascadeSelectState<ID>>>
   setColumnAttributes(element: HTMLElement, parentID?: ID | null, label?: string): void
-  setItemAttributes(element: HTMLElement, id: ID, disabled?: boolean): void
+  setItemAttributes(element: HTMLElement, id: ID): void
   /** `cause` says what asked the popup to open or close; false when the change was refused. */
   handleEvent(event: CascadeSelectEvent<ID>, cause?: PopupEventCause): boolean
   /** Carries out an unmodified key as if the trigger had received it; false when it means nothing here. */
@@ -136,25 +137,20 @@ function tryCreateCascadeSelectConnection<ID extends StableID>(options: CascadeS
     const admitted = host.admit(state.value.open)
     return admitted.ok ? state : admitted
   }
-  const mutates = (event: CascadeSelectEvent<ID>): boolean => event === 'select'
-    || (typeof event === 'object' && event.type === 'select' && tree.value.isLeaf(event.id) === true)
+  const intent = (event: CascadeSelectEvent<ID>, state: CascadeSelectState<ID>): InteractionIntent =>
+    cascadeSelectIntent(tree.value, event, { ...policies, open: state.open, highlighted: state.highlighted })
   const runtime = createSemanticController<CascadeSelectState<ID>, CascadeSelectEvent<ID>, CascadeSelectCommand<ID>, CascadeSelectEffect<ID>>({
     interaction: options,
-    interactionIntent: (event) => mutates(event) ? 'mutate' : 'navigate',
+    interactionIntent: intent,
     initial: admit(tryCreateCascadeSelectState(tree.value, {
       value: options.value === undefined ? options.defaultValue ?? null : options.value,
       ...(options.highlightedValue !== undefined ? { highlighted: options.highlightedValue }
         : options.defaultHighlightedValue !== undefined ? { highlighted: options.defaultHighlightedValue } : {}),
       open: options.open ?? options.defaultOpen ?? false,
       ...(options.defaultPath === undefined ? {} : { path: options.defaultPath }),
-    })),
+    }, policies)),
     reducer: (state, event) => applyCascadeSelectEvent(tree.value, state, event, policies),
-    reconcile: (previous, proposed) => admit(tryCreateCascadeSelectState(tree.value, {
-      value: controlled.value ? previous.value : proposed.value,
-      highlighted: controlled.highlighted ? previous.highlighted : proposed.highlighted,
-      open: controlled.open || popup.held ? previous.open : proposed.open,
-      path: proposed.path,
-    })),
+    reconcile: (previous, proposed) => admit(okResult(reconcileCascadeSelectState(tree.value, previous, proposed, { ...controlled, open: controlled.open || popup.held }))),
     notify: [
       (previous, proposed) => {
         if (previous.value !== proposed.value) options.onValueChange?.(proposed.value)
@@ -171,7 +167,7 @@ function tryCreateCascadeSelectConnection<ID extends StableID>(options: CascadeS
       : command,
   })
   if (!runtime.ok) return runtime
-  const connection = new DOMCascadeSelectConnection({ options, tree: tree.value, runtime: runtime.value, disabled, policies, mutates, controlled, admit, popup, host })
+  const connection = new DOMCascadeSelectConnection({ options, tree: tree.value, runtime: runtime.value, disabled, policies, intent, controlled, admit, popup, host })
   return okResult(Object.assign(connection, choicePopupLayer(host), switchablePlacement(() => host)))
 }
 
@@ -181,7 +177,7 @@ interface DOMCascadeSelectContext<ID extends StableID> {
   readonly runtime: SemanticController<CascadeSelectState<ID>, CascadeSelectEvent<ID>, CascadeSelectEffect<ID>>
   readonly disabled: ReadonlySet<ID>
   readonly policies: CascadeSelectPolicies<ID>
-  readonly mutates: (event: CascadeSelectEvent<ID>) => boolean
+  readonly intent: (event: CascadeSelectEvent<ID>, state: CascadeSelectState<ID>) => InteractionIntent
   readonly controlled: { readonly value: boolean; readonly highlighted: boolean; readonly open: boolean }
   readonly admit: (state: Result<CascadeSelectState<ID>>) => Result<CascadeSelectState<ID>>
   readonly popup: ChoiceOpenState
@@ -206,7 +202,6 @@ class DOMCascadeSelectConnection<ID extends StableID> implements CascadeSelectOw
     const { options, runtime, popup, host } = context
     this.#projectedOpen = runtime.getSnapshot().state.open
     this.#family = {
-      disabled: options.disabled === true,
       readOpen: () => this.getSnapshot().state.open,
       revision: () => this.getSnapshot().revision,
       getActive: () => host.getActive(),
@@ -218,6 +213,7 @@ class DOMCascadeSelectConnection<ID extends StableID> implements CascadeSelectOw
       surface: options.popup,
       tree: context.tree,
       disabledItems: context.disabled,
+      eligible: context.policies.eligible!,
       disabled: options.disabled,
       readOnly: options.readOnly,
       label: options.label,
@@ -226,20 +222,12 @@ class DOMCascadeSelectConnection<ID extends StableID> implements CascadeSelectOw
       handleEvent: (event, source) => {
         // Keyboard activation of an item reports a click without a pointer detail.
         const keyboard = 'key' in source || source.detail === 0
-        let handled = false
-        popup.input(source, keyboard ? 'keyboard' : 'pointer', undefined, () => {
-          // Browser focus is input: an item can hold it before anything is highlighted.
-          const { open, highlighted } = this.getSnapshot().state
-          const id = open && highlighted === null && 'key' in source ? findDelegatedStableID(source.target, options.popup, 'cascadeSelectId') as ID | null : null
-          if (id !== null) this.handleEvent({ type: 'focus', id })
-          handled = this.handleEvent(event)
-        })
-        return handled
+        return popup.input(source, keyboard ? 'keyboard' : 'pointer', undefined, () => this.handleEvent(event))
       },
       toEvent: (event) => {
         // The host owns Escape for the whole popup.
         if (event.key === 'Escape') return null
-        // Closed native triggers activate through their click, not item selection.
+        // A closed native trigger turns these keys into its own click.
         if (event.target === options.trigger && !this.getSnapshot().state.open
           && (event.key === 'Enter' || event.key === ' ' || isTriggerDisabled(options.trigger))) return null
         return toCascadeSelectEvent(event, options.direction)
@@ -277,29 +265,28 @@ class DOMCascadeSelectConnection<ID extends StableID> implements CascadeSelectOw
   public getValuePath(): readonly ID[] { return getCascadeSelectValuePath(this.tree, this.getSnapshot().state.value) }
 
   public syncControlledValues(values: CascadeSelectControlledValues<ID>): Result<RevisionSnapshot<CascadeSelectState<ID>>> {
-    const { controlled, runtime, admit, options } = this.#context
+    const { controlled, runtime, admit, options, policies } = this.#context
     if (controlled.value !== (values.value !== undefined) || controlled.highlighted !== (values.highlightedValue !== undefined) || controlled.open !== (values.open !== undefined)) {
       return { ok: false, error: { class: 'construction', code: 'controlled-shape-mismatch', message: 'Controlled cascade select values must preserve their construction-time shape.' } }
     }
-    const { state } = this.getSnapshot()
-    const result = runtime.replace(admit(tryCreateCascadeSelectState(this.tree, {
-      value: controlled.value ? values.value ?? null : state.value,
-      highlighted: controlled.highlighted ? values.highlightedValue ?? null : state.highlighted,
-      open: controlled.open ? values.open ?? false : state.open,
-    })))
+    const result = runtime.replace(admit(synchronizeCascadeSelectState(this.tree, this.getSnapshot().state, {
+      ...(values.value === undefined ? {} : { value: values.value }),
+      ...(values.highlightedValue === undefined ? {} : { highlighted: values.highlightedValue }),
+      ...(values.open === undefined ? {} : { open: values.open }),
+    }, policies)))
     if (result.ok) { this.#render(); options.onUpdate?.() }
     return result
   }
 
   public setColumnAttributes(element: HTMLElement, parentID: ID | null = null, label?: string): void { this.#choice.setColumnAttributes(element, parentID, label) }
-  public setItemAttributes(element: HTMLElement, id: ID, disabled = false): void { this.#choice.setItemAttributes(element, id, disabled) }
+  public setItemAttributes(element: HTMLElement, id: ID): void { this.#choice.setItemAttributes(element, id) }
 
   public handleEvent(event: CascadeSelectEvent<ID>, cause?: PopupEventCause): boolean {
     const { popup } = this.#context
-    const selecting = event === 'select' || (typeof event === 'object' && event.type === 'select')
+    const intent = this.#context.intent(event, this.getSnapshot().state), selecting = intent === 'mutate'
     return popup.cause.run(cause?.inputMethod, cause?.reason ?? (selecting ? 'select' : undefined), () => {
       const apply = (): boolean => this.#dispatch(event)
-      const open = this.#nextOpen(event, selecting)
+      const open = this.#nextOpen(event, intent)
       return open === undefined ? apply() : popup.change(this.#family, open, { cause, apply, keepsRefused: selecting })
     })
   }
@@ -314,11 +301,11 @@ class DOMCascadeSelectConnection<ID extends StableID> implements CascadeSelectOw
   }
 
   /** The open state an accepted event would change to; undefined when it changes nothing or is rejected. */
-  #nextOpen(event: CascadeSelectEvent<ID>, selecting: boolean): boolean | undefined {
-    const { options, policies, mutates } = this.#context
+  #nextOpen(event: CascadeSelectEvent<ID>, intent: InteractionIntent): boolean | undefined {
+    const { options: { disabled = false, readOnly = false }, policies } = this.#context
     const { state } = this.getSnapshot()
-    if ((state.open && !selecting && event !== 'close' && event !== 'toggle')
-      || options.disabled === true || (options.readOnly === true && mutates(event))) return undefined
+    // While open, moving keeps it open.
+    if ((state.open && intent === 'navigate') || !permitsInteraction({ disabled, readOnly }, intent)) return undefined
     const preview = applyCascadeSelectEvent(this.tree, state, event, policies)
     return preview.ok && preview.value.state.open !== state.open ? preview.value.state.open : undefined
   }
@@ -347,7 +334,7 @@ class DOMCascadeSelectConnection<ID extends StableID> implements CascadeSelectOw
   public focusCurrent(): void {
     const { open, highlighted } = this.getSnapshot().state
     if (!open || !this.#context.host.getActive()) return
-    if (highlighted === null) this.handleEvent('first'); else this.#choice.focusItem(highlighted)
+    if (highlighted === null) this.handleEvent('next'); else this.#choice.focusItem(highlighted)
   }
 
   public takeFocusRequest(): boolean { return this.#choice.takeFocusRequest() }
@@ -390,7 +377,7 @@ export function toCascadeSelectEvent<ID extends StableID>(input: Pick<KeyboardEv
   if (horizontal !== null) return horizontal === 'next' ? 'right' : 'left'
   if (input.key === 'Home') return 'first'
   if (input.key === 'End') return 'last'
-  if (input.key === 'Enter' || input.key === ' ') return 'select'
+  if (input.key === 'Enter' || input.key === ' ') return 'activate'
   if (input.key === 'Escape') return 'close'
   return null
 }

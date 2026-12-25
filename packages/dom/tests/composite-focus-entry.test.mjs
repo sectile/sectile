@@ -190,7 +190,7 @@ test('Toolbar deferred focus follows acknowledged controlled current, refusal an
   } finally { dom.restore() }
 })
 
-test('Toolbar keys act on the item that holds the focus before anything is highlighted', async () => {
+test('Toolbar keys act on the item that holds the focus, which is the highlighted one', async () => {
   const dom = installDOM()
   try {
     const { document, KeyboardEvent } = dom.window
@@ -215,12 +215,13 @@ test('Toolbar keys act on the item that holds the focus before anything is highl
         prepare?.(event); document.activeElement.dispatchEvent(event); await Promise.resolve(); await Promise.resolve()
       }
       try {
-        elements[0].focus()
         assert.equal(toolbar.getSnapshot().state.cursor.current, null)
+        elements[0].focus(); await Promise.resolve()
+        assert.deepEqual([proposals, toolbar.getSnapshot().state.cursor.current], [['first'], 'first'])
         await press('ArrowRight')
-        assert.deepEqual([proposals, document.activeElement.id], [['second'], 'second'])
+        assert.deepEqual([proposals, document.activeElement.id], [['first', 'second'], 'second'])
         await press('ArrowRight')
-        assert.deepEqual([proposals, document.activeElement.id], [['second', 'third'], 'third'])
+        assert.deepEqual([proposals, document.activeElement.id], [['first', 'second', 'third'], 'third'])
 
         // A page can move the focus itself; the key then starts from that item.
         elements[0].focus(); await press('Enter')
@@ -248,10 +249,11 @@ test('ISSUE-127: controlled null and unavailable fallback keep host entry separa
     const toolbar = createToolbar({
       root,
       items: ['first', 'second'],
+      disabledItems: ['first'],
       highlightedValue: null,
       onHighlightedValueChange: (value) => changes.push(value),
     })
-    toolbar.setItemAttributes(first, 'first', true)
+    toolbar.setItemAttributes(first, 'first')
     toolbar.setItemAttributes(second, 'second')
 
     assert.equal(toolbar.getSnapshot().state.cursor.current, null)

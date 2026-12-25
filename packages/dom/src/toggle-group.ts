@@ -1,22 +1,44 @@
 import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import { unwrap } from '@sectile/core/result'
 import type { Result, StableID } from '@sectile/core'
-import type { ToggleGroupEvent, ToggleGroupState } from '@sectile/core/toggle-group'
 import type { RevisionSnapshot } from '@sectile/core/revision'
-import { tryCreateListbox, type ListboxConnection, type ListboxOptions } from './listbox.js'
-import type { ReadingDirection } from './interaction/keyboard.js'
+import {
+  createToggleGroupController as createCoreToggleGroupController,
+  type ToggleGroupController as CoreToggleGroupController,
+  type ToggleGroupControllerOptions as CoreToggleGroupControllerOptions,
+  type ToggleGroupControlledValues,
+  type ToggleGroupEvent,
+  type ToggleGroupState,
+} from '@sectile/core/toggle-group'
 import { stableIDToken } from './identity.js'
+import { DOMRovingChoice } from './choice/roving-choice.js'
+import { horizontalArrow, unsupportedKey, type KeyboardInput, type ReadingDirection } from './interaction/keyboard.js'
 
-export type ToggleGroupOptions<ID extends StableID = StableID> =
-  Omit<ListboxOptions<ID>, 'selectionMode' | 'activationMode' | 'clearOnEscape'>
-  & { readonly multiple?: boolean; readonly deselectable?: boolean }
+export type { ToggleGroupControlledValues } from '@sectile/core/toggle-group'
+
+export type ToggleGroupEffect<ID extends StableID = StableID> =
+  { readonly type: 'focus-toggle'; readonly id: ID }
+
+export interface ToggleGroupControllerOptions<ID extends StableID = StableID> extends CoreToggleGroupControllerOptions<ID> {
+  readonly orientation?: 'horizontal' | 'vertical'
+  readonly direction?: ReadingDirection
+}
+
+/** The toggle group without elements, for a host that renders the items itself. */
+export type ToggleGroupController<ID extends StableID = StableID> =
+  CoreToggleGroupController<ID, KeyboardInput, ToggleGroupEffect<ID>>
+
+export interface ToggleGroupOptions<ID extends StableID = StableID> extends ToggleGroupControllerOptions<ID> {
+  readonly root: HTMLElement
+  readonly label?: string
+  readonly onUpdate?: () => void
+}
 
 export interface ToggleGroupConnection<ID extends StableID = StableID> {
   getSnapshot(): RevisionSnapshot<ToggleGroupState<ID>>
-  syncControlledValues(values: { readonly value?: readonly ID[]; readonly highlightedValue?: ID | null }): Result<RevisionSnapshot<ToggleGroupState<ID>>>
-  setItemAttributes(element: HTMLElement, attributes: { readonly id: ID; readonly disabled?: boolean }): void
+  syncControlledValues(values: ToggleGroupControlledValues<ID>): Result<RevisionSnapshot<ToggleGroupState<ID>>>
+  setItemAttributes(element: HTMLElement, attributes: { readonly id: ID }): void
   handleEvent(event: ToggleGroupEvent<ID>): boolean
-  handleKeyboardEvent(event: KeyboardEvent): boolean
   disconnect(): void
 }
 
@@ -66,6 +88,12 @@ export function getToggleGroupItemAttributes<ID extends StableID>(options: Toggl
   })
 }
 
+export function createToggleGroupController<ID extends StableID>(
+  options: ToggleGroupControllerOptions<ID>,
+): Result<ToggleGroupController<ID>> {
+  return createController(options)
+}
+
 export function createToggleGroup<ID extends StableID>(options: ToggleGroupOptions<ID>): FacadeConnection<ToggleGroupConnection<ID>> {
   return unwrap(tryCreateToggleGroup(options))
 }
@@ -74,55 +102,57 @@ export function tryCreateToggleGroup<ID extends StableID>(options: ToggleGroupOp
   return createFacadeConnection(options, tryCreateToggleGroupConnection)
 }
 
+export function toToggleGroupEvent<ID extends StableID = StableID>(
+  input: KeyboardInput,
+  orientation: 'horizontal' | 'vertical' = 'horizontal',
+  direction: ReadingDirection = 'ltr',
+): ToggleGroupEvent<ID> | null {
+  if (input.altKey || input.ctrlKey || input.metaKey) return null
+  if (input.key === 'Home') return 'first'
+  if (input.key === 'End') return 'last'
+  if (input.key === ' ' || input.key === 'Enter') return 'press'
+  if (orientation === 'horizontal') return horizontalArrow(input.key, direction)
+  if (input.key === 'ArrowDown') return 'next'
+  if (input.key === 'ArrowUp') return 'previous'
+  return null
+}
+
+function createController<ID extends StableID>(
+  options: ToggleGroupControllerOptions<ID>,
+  complete?: (moved: boolean) => void,
+): Result<ToggleGroupController<ID>> {
+  return createCoreToggleGroupController<ID, KeyboardInput, ToggleGroupEffect<ID>>(options, {
+    toEvent: (input) => toToggleGroupEvent<ID>(input, options.orientation, options.direction),
+    toEffect: (command) => Object.freeze({ type: 'focus-toggle', id: command.id }),
+    unsupported: unsupportedKey,
+    complete: (effects) => { complete?.(effects.length > 0) },
+  })
+}
+
 function tryCreateToggleGroupConnection<ID extends StableID>(options: ToggleGroupOptions<ID>): Result<ToggleGroupConnection<ID>> {
-  const result = tryCreateListbox({
-    ...options,
-    activationMode: 'toggle', clearOnEscape: false,
-    orientation: options.orientation ?? 'horizontal',
-    selectionMode: options.multiple === true ? 'multiple' : 'single',
-    policies: { ...options.policies, deselectable: options.deselectable ?? options.policies?.deselectable ?? true },
+  let choice: DOMRovingChoice<ID, ToggleGroupEvent<ID>, ToggleGroupControlledValues<ID>>
+  const created = createController(options, (moved) => { choice.complete(moved) })
+  if (!created.ok) return created
+  const controller = created.value
+  choice = new DOMRovingChoice({
+    root: options.root,
+    controller,
+    rootAttributes: getToggleGroupRootAttributes(options),
+    press: (id) => ({ type: 'press', id }),
+    enter: (id) => ({ type: 'focus', id }),
+    onUpdate: options.onUpdate,
   })
-  if (!result.ok) return result
-  setRootAttributes(options.root, options)
-  return { ok: true, value: wrap(result.value, options.root) }
-}
-
-function wrap<ID extends StableID>(connection: ListboxConnection<ID>, root: HTMLElement): ToggleGroupConnection<ID> {
-  return Object.freeze({
-    getSnapshot: () => connection.getSnapshot(),
-    syncControlledValues: (values: { readonly value?: readonly ID[]; readonly highlightedValue?: ID | null }) => connection.syncControlledValues(values),
-    setItemAttributes: (element: HTMLElement, attributes: { readonly id: ID; readonly disabled?: boolean }): void => {
-      connection.setItemAttributes(element, attributes)
-      const pressed = element.getAttribute('aria-selected') ?? 'false'
-      element.setAttribute('role', 'button')
-      if (element.tagName === 'BUTTON') element.setAttribute('type', 'button')
-      element.setAttribute('aria-pressed', pressed)
-      element.setAttribute('data-scope', 'toggle-group')
-      element.setAttribute('data-part', 'item')
-      element.setAttribute('data-state', pressed === 'true' ? 'on' : 'off')
-      element.setAttribute('data-toggle-group-id', stableIDToken(attributes.id))
-      element.removeAttribute('aria-selected')
+  return { ok: true, value: {
+    getSnapshot: () => choice.getSnapshot(),
+    syncControlledValues: (values) => choice.syncControlledValues(values),
+    setItemAttributes: (element, { id }) => {
+      const { selection, cursor } = choice.getSnapshot().state
+      const { type, ...attributes } = getToggleGroupItemAttributes({
+        id, pressed: selection.has(id), highlighted: cursor.current === id, disabled: !controller.available(id),
+      })
+      choice.setItemAttributes(element, id, element.tagName === 'BUTTON' ? { ...attributes, type } : attributes)
     },
-    handleEvent: (event: ToggleGroupEvent<ID>) => connection.handleEvent(mapEvent(event)),
-    handleKeyboardEvent: (event: KeyboardEvent) => connection.handleKeyboardEvent(event),
-    disconnect: (): void => { connection.disconnect(); clearRootAttributes(root) },
-  })
-}
-
-function mapEvent<ID extends StableID>(event: ToggleGroupEvent<ID>) {
-  return typeof event === 'object'
-    ? event.type === 'press' ? { type: 'toggle' as const, id: event.id } : event
-    : event === 'press' ? 'toggle' as const : event
-}
-
-function setRootAttributes<ID extends StableID>(root: HTMLElement, options: ToggleGroupOptions<ID>): void {
-  for (const [name, value] of Object.entries(getToggleGroupRootAttributes(options))) {
-    if (name === 'aria-label') continue
-    if (value === undefined) root.removeAttribute(name); else root.setAttribute(name, value)
-  }
-  root.removeAttribute('aria-multiselectable')
-}
-
-function clearRootAttributes(root: HTMLElement): void {
-  for (const name of ['role', 'aria-orientation', 'data-orientation', 'data-scope', 'data-part']) root.removeAttribute(name)
+    handleEvent: (event) => choice.handleEvent(event),
+    disconnect: () => { choice.disconnect() },
+  } }
 }

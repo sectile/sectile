@@ -206,7 +206,7 @@ test('a popup lines up with the start of its control, also after its position op
 })
 
 test('a popup hides with its control, and a key on the control brings both back', async () => {
-  await each({ defaultOpen: true }, async ({ name, connection, trigger, a, surface, place, flush, key, document }) => {
+  await each({ defaultOpen: true }, async ({ name, connection, trigger, surface, place, flush, key, document }) => {
     connection.refresh(); flush()
     place(trigger, 100, -200)
     connection.refresh(); flush()
@@ -219,7 +219,7 @@ test('a popup hides with its control, and a key on the control brings both back'
     assert.equal(scrolled, 1, name)
     for (let turn = 0; turn < 3; turn++) { connection.refresh(); flush(); await settle() }
     assert.equal(surface.hasAttribute('data-anchor-concealed'), false, name)
-    assert.equal(document.activeElement, a, name)
+    assert.equal(document.activeElement.id, 'b', `${name}: a list that starts open stands on its first item`)
   })
 })
 
@@ -515,6 +515,26 @@ test('a picker asks before every open change and names its cause', async () => {
     connection.handleEvent('open'); connection.handleEvent('close')
     assert.deepEqual(take().map(([, reason, , , , cancelable]) => [reason, cancelable]), [[undefined, true], ['programmatic', false]], name)
   })
+})
+
+test('a control that is disabled while its popup is open can still close it, and nothing else', async () => {
+  const options = (log) => ({
+    position: false, disabled: true, defaultOpen: true,
+    onOpenChangeRequest: ({ reason }) => { log.push(reason) }, onValueChange: (value) => { log.push(value) },
+  })
+  const check = async ({ name, connection, log, trigger, a, beside, key, click }, open) => {
+    await settle()
+    click(a); key(a, 'Enter')
+    assert.deepEqual([log.splice(0), open(connection)], [[], true], `${name}: no item is picked`)
+    beside.focus()
+    assert.equal(key(beside, 'Escape').defaultPrevented, true, name)
+    assert.deepEqual([log.splice(0), open(connection)], [['escape'], false], name)
+    click(trigger); connection.handleEvent('open')
+    assert.deepEqual([log, open(connection)], [[], false], `${name}: it does not open again`)
+  }
+  await each(options, (view) => check(view, isOpen))
+  await eachEditable(options, (view) => check(view, editableOpen))
+  await eachPicker(options, (view) => check(view, pickerOpen))
 })
 
 test('a press outside and a closing parent name their cause to every choice, picker and menu', async () => {

@@ -118,7 +118,7 @@ test('Toast disconnect removes native and close listeners and makes saved callba
   for (const node of [root, document, view, close]) for (const listeners of node.listeners.values()) assert.equal(listeners.size, 0)
   const revision = toast.getSnapshot().revision
   assert.equal(toast.push({ id: 'b', title: 'B' }), false)
-  assert.equal(toast.syncItems([]).value.revision, revision)
+  assert.equal(toast.syncItems([]).error.code, 'connection-destroyed'); assert.equal(toast.getSnapshot().revision, revision)
   toast.setCloseButtonAttributes(close, 'a'); assert.equal(close.listeners.get('click').size, 0)
 })
 

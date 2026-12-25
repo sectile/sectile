@@ -1,3 +1,4 @@
+import type { InteractionIntent } from '@sectile/core/interaction'
 import type { CalendarEvent } from '@sectile/temporal/calendar'
 
 type CalendarKeyInput = Pick<KeyboardEvent, 'key' | 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey'>
@@ -34,9 +35,10 @@ export function toPickerGridEvent(input: CalendarKeyInput, key: string = input.k
   return key === 'Escape' && !input.altKey && !input.ctrlKey && !input.metaKey ? 'close' : toCalendarGridEvent(input, key)
 }
 
-// Whether a picker event changes the value. A read-only picker still opens, closes and browses.
-export function pickerInteractionIntent(event: GridEvent): 'navigate' | 'mutate' {
+// Whether a picker event changes the value. A read-only picker still opens, closes and browses, and a disabled one closes.
+export function pickerInteractionIntent(event: GridEvent): InteractionIntent {
   const type = typeof event === 'string' ? event : event.type
+  if (type === 'close') return 'configure'
   if (type === 'set-view-mode' || type === 'select-month') return 'navigate'
   return type === 'clear' || type === 'commit-range' || type.startsWith('select') || type.startsWith('set-') ? 'mutate' : 'navigate'
 }

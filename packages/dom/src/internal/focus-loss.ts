@@ -59,7 +59,39 @@ export function watchFocusLoss<Place>(root: HTMLElement, { place, lost }: FocusL
 
 /** The focused element in the tree that holds `node`. For focus inside a shadow tree the document only names the host. */
 export function focusedElementOf(node: Node): Element | null {
-  return (node.getRootNode() as Document | ShadowRoot).activeElement ?? null
+  const scope = node.getRootNode?.() as Partial<DocumentOrShadowRoot> | undefined
+  return scope?.activeElement ?? node.ownerDocument?.activeElement ?? null
+}
+
+/** Whether the focus is on `root` or inside it. */
+export function holdsFocus(root: HTMLElement): boolean {
+  const focused = focusedElementOf(root)
+  return focused !== null && (focused === root || root.contains(focused))
+}
+
+/**
+ * Notes where the focus is before a control handles an event. The returned function says whether the control may take
+ * the focus into `root` for it: not once the application gave it to another control, and after a `click` not while
+ * another control kept it, as an editor does beside its tools.
+ */
+export function watchFocusTurn(root: HTMLElement, click = false): () => boolean {
+  const before = click ? null : focusedElsewhere(root)
+  return () => {
+    const now = focusedElsewhere(root)
+    return now === null || now === before
+  }
+}
+
+/** The focused control outside `root`. An element around `root`, such as the page or a dialog, is no other control. */
+function focusedElsewhere(root: HTMLElement): Element | null {
+  const focused = focusedElementOf(root)
+  return focused === null || focused.contains(root) || root.contains(focused) ? null : focused
+}
+
+/** Whether a `focusout` takes the focus out of `root`. A window that loses the focus keeps its place for later. */
+export function leavesRoot(root: HTMLElement, event: FocusEvent): boolean {
+  const next = event.relatedTarget as Node | null
+  return next === null ? root.ownerDocument.hasFocus() : !root.contains(next)
 }
 
 /** Whether no element holds the focus, as after the focused one was removed. */

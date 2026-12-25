@@ -91,6 +91,11 @@
       "import": "./dist/layout-basis.js",
       "default": "./dist/layout-basis.js"
     },
+    "./interaction": {
+      "types": "./dist/interaction.d.ts",
+      "import": "./dist/interaction.js",
+      "default": "./dist/interaction.js"
+    },
     "./focus-visibility": {
       "types": "./dist/focus-visibility.d.ts",
       "import": "./dist/focus-visibility.js",

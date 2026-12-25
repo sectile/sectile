@@ -3,14 +3,15 @@ import { okResult, unwrap } from '@sectile/core/result'
 import type { Result, StableID } from '@sectile/core'
 import { tryCreateSequence, type Sequence } from '@sectile/core/sequence'
 import type { RevisionSnapshot } from '@sectile/core/revision'
-import { applySelectEvent, tryCreateSelectState, type SelectCommand, type SelectEvent, type SelectPolicies, type SelectState } from '@sectile/core/select'
+import { permitsInteraction, type InteractionIntent } from '@sectile/core/interaction'
+import { applySelectEvent, reconcileSelectState, selectIntent, synchronizeSelectState, tryCreateSelectState, type SelectCommand, type SelectEvent, type SelectPolicies, type SelectState } from '@sectile/core/select'
 export type { SelectPolicies } from '@sectile/core/select'
 import { findDelegatedStableID } from './identity/delegated-event.js'
 import { stableIDToken } from './identity.js'
 import { createDisabledItems } from './choice/disabled-items.js'
 import { ChoiceOpenState, choiceFocusTarget, readChoiceOpenIntent, revealControl, choicePopupLayer, createChoicePopupHost, type ChoiceOpenIntent, type ChoicePopupFamily, type ChoicePopupLayer } from './choice/choice-popup.js'
 import { createDisabledOwner, isTriggerDisabled, setInteractionAttributes } from './interaction/interaction.attributes.js'
-import { repeatedTypeahead } from './interaction/keyboard.js'
+import { repeatedTypeahead, takesKey } from './interaction/keyboard.js'
 import { switchablePlacement, type AnchoredPopupHost, type AnchoredPopupOptions } from './overlay/host/anchored-popup.js'
 import type { PlacementSwitchable } from './overlay/host/capability.contracts.js'
 export type { AnchoredPopupDismissalOptions, AnchoredPopupErrorCode, AnchoredPopupLayer, AnchoredPopupOptions } from './overlay/host/anchored-popup.js'
@@ -86,7 +87,7 @@ export interface SelectControlledValues<ID extends StableID = StableID> {
 interface SelectOwnConnection<ID extends StableID> {
   getSnapshot(): RevisionSnapshot<SelectState<ID>>
   syncControlledValues(values: SelectControlledValues<ID>): Result<RevisionSnapshot<SelectState<ID>>>
-  setItemAttributes(element: HTMLElement, id: ID, disabled?: boolean): void
+  setItemAttributes(element: HTMLElement, id: ID): void
   /** `cause` says what asked the popup to open or close; false when the change was refused. */
   handleEvent(event: SelectEvent<ID>, cause?: PopupEventCause): boolean
   /** Carries out an unmodified key as if the trigger had received it; false when it means nothing here. */
@@ -127,19 +128,17 @@ function tryCreateSelectConnection<ID extends StableID>(options: SelectOptions<I
   }
   let connection: DOMSelectConnection<ID> | undefined
   const runtime = createSemanticController<SelectState<ID>, SelectEvent<ID>, SelectCommand<ID>, SelectEffect<ID>>({
-    interaction: options, interactionIntent: (event) => isSelecting(event) ? 'mutate' : 'navigate',
+    interaction: options, interactionIntent: selectIntent,
     initial: admit(tryCreateSelectState(domain.value, {
       value: options.value === undefined ? options.defaultValue ?? null : options.value,
       ...(options.highlightedValue !== undefined ? { current: options.highlightedValue }
         : options.defaultHighlightedValue !== undefined ? { current: options.defaultHighlightedValue } : {}),
       open: options.open ?? options.defaultOpen ?? false,
-    })),
+    }, policies)),
     reducer: (state, event) => applySelectEvent(domain.value, state, event, policies),
-    reconcile: (previous, proposed) => admit(tryCreateSelectState(domain.value, {
-      value: selectedValue(controlled.value ? previous : proposed),
-      current: (controlled.highlighted ? previous : proposed).choice.cursor.current,
-      open: (controlled.open || popup.held ? previous : proposed).open,
-    })),
+    reconcile: (previous, proposed) => admit(okResult(reconcileSelectState(domain.value, previous, proposed, {
+      open: controlled.open || popup.held, value: controlled.value, current: controlled.highlighted,
+    }))),
     notify: [
       (previous, proposed) => { const value = selectedValue(proposed); if (selectedValue(previous) !== value) options.onValueChange?.(value) },
       (previous, proposed) => { if (previous.choice.cursor.current !== proposed.choice.cursor.current) options.onHighlightedValueChange?.(proposed.choice.cursor.current) },
@@ -154,7 +153,6 @@ function tryCreateSelectConnection<ID extends StableID>(options: SelectOptions<I
 }
 
 function selectedValue<ID extends StableID>(state: SelectState<ID>): ID | null { return state.choice.selection.selected[0] ?? null }
-function isSelecting<ID extends StableID>(event: SelectEvent<ID>): boolean { return event === 'select' || (typeof event === 'object' && event.type === 'select') }
 
 interface DOMSelectContext<ID extends StableID> {
   readonly options: SelectOptions<ID>
@@ -194,7 +192,6 @@ class DOMSelectConnection<ID extends StableID> implements SelectOwnConnection<ID
     this.#publishedRevision = snapshot.revision
     this.#projectedOpen = snapshot.state.open
     this.#family = {
-      disabled: options.disabled === true,
       readOpen: () => this.getSnapshot().state.open,
       revision: () => this.getSnapshot().revision,
       getActive: () => host.getActive(),
@@ -212,7 +209,7 @@ class DOMSelectConnection<ID extends StableID> implements SelectOwnConnection<ID
     this.#keydown = (event) => { popup.input(event, 'keyboard', undefined, () => { this.#handleKeydown(event) }) }
     this.#click = (event) => {
       const id = findDelegatedStableID(event.target, options.list, 'selectId') as ID | null
-      if (id !== null && !context.disabled.has(id)) popup.input(event, 'pointer', undefined, () => { this.handleEvent({ type: 'select', id }) })
+      if (id !== null && context.policies.eligible!(id)) popup.input(event, 'pointer', undefined, () => { this.handleEvent({ type: 'select', id }) })
     }
     this.#bindNative()
     this.#projectTrigger()
@@ -231,17 +228,17 @@ class DOMSelectConnection<ID extends StableID> implements SelectOwnConnection<ID
 
   // The host owns Escape for the whole popup.
   #handleKeydown(event: KeyboardEvent): void {
-    if (event.defaultPrevented || event.isComposing) return
+    if (!takesKey(event)) return
     const closedTrigger = event.target === this.#context.options.trigger && !this.getSnapshot().state.open
     if (closedTrigger && isTriggerDisabled(event.target)) return
-    const semantic = closedTrigger && (event.key === 'Enter' || event.key === ' ') ? 'open' : this.#keyEvent(event)
+    const semantic = this.#keyEvent(event)
     if (semantic === null) return
     event.preventDefault()
     // Browser focus is input: an item can hold it before anything is highlighted.
     const { open, choice } = this.getSnapshot().state
     if (open && choice.cursor.current === null) {
       const id = findDelegatedStableID(event.target, this.#context.options.list, 'selectId') as ID | null
-      if (id !== null) this.handleEvent({ type: 'focus', id })
+      if (id !== null && this.#context.policies.eligible!(id)) this.handleEvent({ type: 'focus', id })
     }
     this.handleEvent(semantic)
   }
@@ -261,24 +258,23 @@ class DOMSelectConnection<ID extends StableID> implements SelectOwnConnection<ID
   public getSnapshot(): RevisionSnapshot<SelectState<ID>> { return this.#context.runtime.getSnapshot() }
 
   public syncControlledValues(values: SelectControlledValues<ID>): Result<RevisionSnapshot<SelectState<ID>>> {
-    const { controlled, runtime, domain, admit } = this.#context
+    const { controlled, runtime, domain, admit, policies } = this.#context
     if (controlled.value !== (values.value !== undefined) || controlled.highlighted !== (values.highlightedValue !== undefined) || controlled.open !== (values.open !== undefined)) {
       return { ok: false, error: { class: 'construction', code: 'controlled-shape-mismatch', message: 'Controlled select values must preserve their construction-time shape.' } }
     }
-    const { state } = runtime.getSnapshot()
-    const result = runtime.replace(admit(tryCreateSelectState(domain, {
-      value: controlled.value ? values.value ?? null : selectedValue(state),
-      current: controlled.highlighted ? values.highlightedValue ?? null : state.choice.cursor.current,
-      open: controlled.open ? values.open ?? false : state.open,
-    })))
+    const result = runtime.replace(admit(synchronizeSelectState(domain, runtime.getSnapshot().state, {
+      ...(values.value === undefined ? {} : { value: values.value }),
+      ...(values.highlightedValue === undefined ? {} : { current: values.highlightedValue }),
+      ...(values.open === undefined ? {} : { open: values.open }),
+    }, policies)))
     if (result.ok) { this.#render(); this.#publishUpdate() }
     return result
   }
 
-  public setItemAttributes(element: HTMLElement, id: ID, disabled = false): void {
+  public setItemAttributes(element: HTMLElement, id: ID): void {
     const { state } = this.getSnapshot()
     element.dataset['selectId'] = stableIDToken(id)
-    const attributes = getSelectItemAttributes({ selected: state.choice.selection.has(id), highlighted: state.choice.cursor.current === id, disabled: disabled || this.#context.disabled.has(id) })
+    const attributes = getSelectItemAttributes({ selected: state.choice.selection.has(id), highlighted: state.choice.cursor.current === id, disabled: this.#context.disabled.has(id) })
     for (const name of ['role', 'aria-selected', 'aria-disabled'] as const) {
       const value = attributes[name]
       if (value === undefined) element.removeAttribute(name); else element.setAttribute(name, String(value))
@@ -289,20 +285,20 @@ class DOMSelectConnection<ID extends StableID> implements SelectOwnConnection<ID
 
   public handleEvent(event: SelectEvent<ID>, cause?: PopupEventCause): boolean {
     const { popup, runtime } = this.#context
-    const selecting = isSelecting(event)
+    const intent = selectIntent(event, runtime.getSnapshot().state), selecting = intent === 'mutate'
     return popup.cause.run(cause?.inputMethod, cause?.reason ?? (selecting ? 'select' : undefined), () => {
       const apply = (): boolean => runtime.handle(event).ok
-      const open = this.#nextOpen(event, selecting)
+      const open = this.#nextOpen(event, intent)
       return open === undefined ? apply() : popup.change(this.#family, open, { cause, apply, keepsRefused: selecting })
     })
   }
 
   /** The open state an accepted event would change to; undefined when it changes nothing or is rejected. */
-  #nextOpen(event: SelectEvent<ID>, selecting: boolean): boolean | undefined {
-    const { options, domain, policies } = this.#context
+  #nextOpen(event: SelectEvent<ID>, intent: InteractionIntent): boolean | undefined {
+    const { options: { disabled = false, readOnly = false }, domain, policies } = this.#context
     const { state } = this.getSnapshot()
-    if ((state.open && !selecting && event !== 'close' && event !== 'toggle')
-      || options.disabled === true || (selecting && options.readOnly === true)) return undefined
+    // While open, moving keeps it open.
+    if ((state.open && intent === 'navigate') || !permitsInteraction({ disabled, readOnly }, intent)) return undefined
     const preview = applySelectEvent(domain, state, event, policies)
     return preview.ok && preview.value.state.open !== state.open ? preview.value.state.open : undefined
   }
@@ -331,7 +327,7 @@ class DOMSelectConnection<ID extends StableID> implements SelectOwnConnection<ID
   public focusCurrent(): void {
     const { open, choice } = this.getSnapshot().state
     if (!open || !this.#context.host.getActive()) return
-    if (choice.cursor.current === null) { this.handleEvent('first'); return }
+    if (choice.cursor.current === null) { this.handleEvent('next'); return }
     this.#pendingFocus = choice.cursor.current
     this.#scheduleFocus()
   }
@@ -448,7 +444,7 @@ function toSelectEvent<ID extends StableID>(input: KeyInput): SelectEvent<ID> | 
     case 'ArrowUp': return 'previous'
     case 'Home': return 'first'
     case 'End': return 'last'
-    case 'Enter': case ' ': return 'select'
+    case 'Enter': case ' ': return 'activate'
     default: return null
   }
 }

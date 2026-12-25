@@ -11,6 +11,7 @@ import {
   type ComboboxState,
 } from '@sectile/core/combobox'
 export type { ComboboxPolicies } from '@sectile/core/combobox'
+import { permitsInteraction, type InteractionIntent } from '@sectile/core/interaction'
 import type { RevisionResult, RevisionSnapshot } from '@sectile/core/revision'
 import { tryCreateSequence, type Sequence } from '@sectile/core/sequence'
 import {
@@ -375,7 +376,6 @@ class DOMComboboxConnection<ID extends StableID> implements ComboboxConnection<I
     this.#popup = new EditableChoicePopup({
       input: this.#input,
       state: link.popup,
-      disabled: options.disabled === true,
       ...(caret ? { measureAnchor: textCaretAnchor(this.#input) } : {}),
       readOpen: () => this.#controller.getSnapshot().state.popupOpen,
       revision: () => this.#controller.getSnapshot().revision,
@@ -734,11 +734,11 @@ class DOMComboboxController<ID extends StableID> implements ComboboxController<I
 
   /** The open state an accepted event would change to; undefined when it changes nothing or is rejected. */
   #nextOpen(event: ComboboxEvent<ID>): boolean | undefined {
-    const { disabled, readOnly } = this.#options
+    const { disabled = false, readOnly = false } = this.#options
     const { state } = this.#runtime.getSnapshot()
     // While open, typing and moving keep it open.
     if ((state.popupOpen && event !== 'close' && event !== 'accept' && !(typeof event === 'object' && event.type === 'accept'))
-      || disabled === true || (readOnly === true && comboboxIntent(event) === 'mutate')) return undefined
+      || !permitsInteraction({ disabled, readOnly }, comboboxIntent(event))) return undefined
     const preview = this.#apply(state, event)
     return preview.ok && preview.value.state.popupOpen !== state.popupOpen ? preview.value.state.popupOpen : undefined
   }
@@ -832,8 +832,9 @@ function isComboboxTextEvent<ID extends StableID>(event: ComboboxEvent<ID>): boo
   return typeof event === 'object' && event.type === 'text'
 }
 
-function comboboxIntent<ID extends StableID>(event: ComboboxEvent<ID>): 'navigate' | 'mutate' {
-  return event === 'next' || event === 'previous' || event === 'close' ? 'navigate' : 'mutate'
+// A control that is disabled while its popup is open can still close it.
+function comboboxIntent<ID extends StableID>(event: ComboboxEvent<ID>): InteractionIntent {
+  return event === 'close' ? 'configure' : event === 'next' || event === 'previous' ? 'navigate' : 'mutate'
 }
 
 function controlledState<ID extends StableID>(

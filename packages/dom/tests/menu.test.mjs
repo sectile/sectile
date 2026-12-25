@@ -393,7 +393,7 @@ test('menu families suspend actual root and submenu work while retaining registr
       failUpdate = true; assert.throws(() => menu.disconnect(), error => error === failure)
       menu.resume(); menu.refresh(); menu.setSubmenuAttributes(submenu, 'file'); menu.setItemAttributes(child, 'open')
       assert.equal(menu.getActive(), false); assert.deepEqual(readPositionSourceRegistryDiagnostics(), before)
-      assert.equal(file.getAttribute('aria-controls'), null); assert.equal(submenu.id, ''); assert.equal(child.tabIndex, -1)
+      assert.equal(file.getAttribute('aria-controls'), null); assert.equal(submenu.id, ''); assert.equal(child.getAttribute('tabindex'), null, 'an item gets its own tabindex back')
       assert.deepEqual(requests, [])
     } finally { failUpdate = false; menu.destroy(); window.close() }
   }

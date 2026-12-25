@@ -27,6 +27,8 @@ test('DOM selection facades project checkbox, select, pagination, and step seman
   const select = createSelect({ root: selectRoot, trigger, popup, items: ['alpha', 'beta'], defaultValue: 'alpha' })
   select.handleEvent('next')
   assert.equal(select.getSnapshot().state.open, true)
+  assert.equal(select.getSnapshot().state.choice.cursor.current, 'alpha', 'the key that opens the popup does not move in it')
+  select.handleEvent('next')
   select.handleEvent('select')
   assert.deepEqual(select.getSnapshot().state.choice.selection.selected, ['beta'])
   assert.equal(popup.hidden, true)

@@ -2,17 +2,21 @@ import { createFacadeConnection, createSemanticController, type FacadeConnection
 import type { Result, StableID } from '@sectile/core'
 import {
   applyCascadeListEvent,
+  cascadeListIntent,
   getCascadeListColumns,
   getCascadeListValuePath,
+  reconcileCascadeListState,
+  synchronizeCascadeListState,
   tryCreateCascadeListState,
   type CascadeListCommand,
   type CascadeListEvent,
   type CascadeListPolicies,
   type CascadeListState,
 } from '@sectile/core/cascade-list'
-import { unwrap } from '@sectile/core/result'
+import { okResult, unwrap } from '@sectile/core/result'
 import type { RevisionSnapshot } from '@sectile/core/revision'
 import { horizontalArrow, type ReadingDirection } from './interaction/keyboard.js'
+import { holdsFocus } from './internal/focus-loss.js'
 import { tryCreateTree, type Tree, type TreeNodeInput } from '@sectile/core/tree'
 import {
   createDOMCascadeChoiceBinding,
@@ -30,6 +34,7 @@ export interface CascadeListOptions<ID extends StableID = StableID> {
   readonly root: HTMLElement
   readonly direction?: ReadingDirection
   readonly nodes: readonly TreeNodeInput<ID>[]
+  /** The items that cannot be used. Keys pass over them, also in a column that is not rendered yet. */
   readonly disabledItems?: readonly ID[]
   readonly policies?: CascadeListPolicies<ID>
   readonly disabled?: boolean
@@ -38,6 +43,8 @@ export interface CascadeListOptions<ID extends StableID = StableID> {
   readonly defaultValue?: ID | null
   readonly highlightedValue?: ID | null
   readonly defaultHighlightedValue?: ID | null
+  /** The branches that are open at first. Defaults to those that show the highlighted item, or the value. */
+  readonly defaultPath?: readonly ID[]
   readonly label?: string
   readonly onValueChange?: (value: ID | null) => void
   readonly onHighlightedValueChange?: (value: ID | null) => void
@@ -64,7 +71,7 @@ export interface CascadeListConnection<ID extends StableID = StableID> {
   getValuePath(): readonly ID[]
   syncControlledValues(values: CascadeListControlledValues<ID>): Result<RevisionSnapshot<CascadeListState<ID>>>
   setColumnAttributes(element: HTMLElement, parentID?: ID | null, label?: string): void
-  setItemAttributes(element: HTMLElement, id: ID, disabled?: boolean): void
+  setItemAttributes(element: HTMLElement, id: ID): void
   handleEvent(event: CascadeListEvent<ID>): boolean
   disconnect(): void
 }
@@ -111,20 +118,15 @@ function tryCreateCascadeListConnection<ID extends StableID>(
   }
   const runtime = createSemanticController<CascadeListState<ID>, CascadeListEvent<ID>, CascadeListCommand<ID>, CascadeListEffect<ID>>({
     interaction: options,
-    interactionIntent: (event) => event === 'select' || (typeof event === 'object' && event.type === 'select')
-      ? 'mutate'
-      : 'navigate',
+    interactionIntent: (event, state) => cascadeListIntent(tree.value, event, { ...policies, highlighted: state.highlighted }),
     initial: tryCreateCascadeListState(tree.value, {
       value: options.value === undefined ? options.defaultValue ?? null : options.value,
       ...(options.highlightedValue !== undefined ? { highlighted: options.highlightedValue }
         : options.defaultHighlightedValue !== undefined ? { highlighted: options.defaultHighlightedValue } : {}),
+      ...(options.defaultPath === undefined ? {} : { path: options.defaultPath }),
     }),
     reducer: (state, event) => applyCascadeListEvent(tree.value, state, event, policies),
-    reconcile: (previous, proposed) => tryCreateCascadeListState(tree.value, {
-      value: controlled.value ? previous.value : proposed.value,
-      highlighted: controlled.highlighted ? previous.highlighted : proposed.highlighted,
-      path: proposed.path,
-    }),
+    reconcile: (previous, proposed) => okResult(reconcileCascadeListState(tree.value, previous, proposed, controlled)),
     notify: [
       (previous, proposed) => {
         if (previous.value !== proposed.value) options.onValueChange?.(proposed.value)
@@ -140,24 +142,27 @@ function tryCreateCascadeListConnection<ID extends StableID>(
   if (!runtime.ok) return runtime
   return {
     ok: true,
-    value: new DOMCascadeListConnection(options, tree.value, runtime.value, disabled, controlled),
+    value: new DOMCascadeListConnection({ options, tree: tree.value, runtime: runtime.value, disabled, controlled, eligible: policies.eligible! }),
   }
+}
+
+interface DOMCascadeListContext<ID extends StableID> {
+  readonly options: CascadeListOptions<ID>
+  readonly tree: Tree<ID>
+  readonly runtime: SemanticController<CascadeListState<ID>, CascadeListEvent<ID>, CascadeListEffect<ID>>
+  readonly disabled: ReadonlySet<ID>
+  readonly controlled: { readonly value: boolean; readonly highlighted: boolean }
+  readonly eligible: (id: ID) => boolean
 }
 
 class DOMCascadeListConnection<ID extends StableID> implements CascadeListConnection<ID> {
   public readonly tree: Tree<ID>
   readonly #options: CascadeListOptions<ID>
   readonly #runtime: SemanticController<CascadeListState<ID>, CascadeListEvent<ID>, CascadeListEffect<ID>>
-  readonly #controlled: { value: boolean; highlighted: boolean }
+  readonly #controlled: { readonly value: boolean; readonly highlighted: boolean }
   readonly #choice: DOMCascadeChoiceBinding<ID>
 
-  public constructor(
-    options: CascadeListOptions<ID>,
-    tree: Tree<ID>,
-    runtime: SemanticController<CascadeListState<ID>, CascadeListEvent<ID>, CascadeListEffect<ID>>,
-    disabled: ReadonlySet<ID>,
-    controlled: { value: boolean; highlighted: boolean },
-  ) {
+  public constructor({ options, tree, runtime, disabled, controlled, eligible }: DOMCascadeListContext<ID>) {
     this.#options = options
     this.tree = tree
     this.#runtime = runtime
@@ -167,6 +172,7 @@ class DOMCascadeListConnection<ID extends StableID> implements CascadeListConnec
       surface: options.root,
       tree,
       disabledItems: disabled,
+      eligible,
       disabled: options.disabled,
       readOnly: options.readOnly,
       label: options.label,
@@ -201,12 +207,15 @@ class DOMCascadeListConnection<ID extends StableID> implements CascadeListConnec
         },
       }
     }
-    const state = this.getSnapshot().state
-    const result = this.#runtime.replace(tryCreateCascadeListState(this.tree, {
-      value: this.#controlled.value ? values.value ?? null : state.value,
-      highlighted: this.#controlled.highlighted ? values.highlightedValue ?? null : state.highlighted,
+    const result = this.#runtime.replace(synchronizeCascadeListState(this.tree, this.getSnapshot().state, {
+      ...(values.value === undefined ? {} : { value: values.value }),
+      ...(values.highlightedValue === undefined ? {} : { highlighted: values.highlightedValue }),
+      focused: holdsFocus(this.#options.root),
     }))
-    if (result.ok) this.#options.onUpdate?.()
+    if (result.ok) {
+      this.#choice.update()
+      this.#options.onUpdate?.()
+    }
     return result
   }
 
@@ -214,13 +223,14 @@ class DOMCascadeListConnection<ID extends StableID> implements CascadeListConnec
     this.#choice.setColumnAttributes(element, parentID, label)
   }
 
-  public setItemAttributes(element: HTMLElement, id: ID, disabled = false): void {
-    this.#choice.setItemAttributes(element, id, disabled)
+  public setItemAttributes(element: HTMLElement, id: ID): void {
+    this.#choice.setItemAttributes(element, id)
   }
 
   public handleEvent(event: CascadeListEvent<ID>): boolean {
     const result = this.#runtime.handle(event)
     if (!result.ok) return false
+    this.#choice.update()
     for (const effect of result.commands) {
       if (effect.type === 'focus-option') this.#choice.focusItem(effect.id)
     }

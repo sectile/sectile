@@ -189,7 +189,6 @@ class DOMTreeSelectConnection<ID extends StableID> implements TreeSelectConnecti
   }
   #createPopup(input: HTMLInputElement, controller: TreeSelectController<ID>, state: ChoiceOpenState): EditableChoicePopup {
     return new EditableChoicePopup({ input, state,
-      get disabled() { return controller.getInteraction().disabled },
       readOpen: () => controller.getSnapshot().state.open, revision: () => controller.getSnapshot().revision,
       getActive: () => this.getActive(), isComposing: () => this.#scope?.composing === true,
       close: (cause) => { this.handleEvent('close', cause) },

@@ -345,7 +345,7 @@ test('controlled DOM callback synchronization and nested events preserve the lat
   assert.equal(controller.getSnapshot().state.cursor.current, 'c')
 })
 
-test('controlled null highlight overrides defaults and uncontrolled controllers reject sync', () => {
+test('controlled null highlight overrides defaults and an update names only what the owner holds', () => {
   const domain = createSequence(['a'])
   const controlled = unwrap(createListboxController({
     domain,
@@ -355,9 +355,19 @@ test('controlled null highlight overrides defaults and uncontrolled controllers 
   assert.equal(controlled.getSnapshot().state.cursor.current, null)
 
   const uncontrolled = unwrap(createListboxController({ domain }))
-  const sync = uncontrolled.syncControlledValues({})
-  assert.equal(sync.ok, false)
-  assert.equal(sync.error.code, 'uncontrolled-controller-sync')
+  assert.equal(uncontrolled.syncControlledValues({}).ok, true)
+  for (const [controller, values, field] of [
+    [uncontrolled, { value: ['a'] }, 'value'],
+    [uncontrolled, { highlightedValue: 'a' }, 'highlightedValue'],
+    [controlled, {}, 'highlightedValue'],
+    [controlled, { value: [], highlightedValue: null }, 'value'],
+  ]) {
+    const before = controller.getSnapshot()
+    const sync = controller.syncControlledValues(values)
+    assert.equal(sync.error.code, 'controlled-shape-mismatch')
+    assert.equal(sync.error.details.field, field)
+    assert.equal(controller.getSnapshot(), before)
+  }
 })
 
 function keyboardEvent(key) {

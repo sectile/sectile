@@ -42,19 +42,20 @@ test('DOM disclosure exposes declarative trigger and content projections', () =>
 
 test('DOM accordion owns header click, keyboard movement, and ARIA projection', () => {
   const root = new FakeElement(); const accordion = createAccordion({
-    root, items: ['a', 'b'], defaultHighlightedValue: 'a', defaultOpenIDs: ['a'],
+    root, items: ['a', 'b'], defaultHighlightedValue: 'a', defaultValue: ['a'],
   })
-  const b = new FakeElement(); accordion.setHeaderAttributes(b, 'b', 'panel-b')
+  const b = new FakeElement(); accordion.setTriggerAttributes(b, { id: 'b', panelID: 'panel-b' })
+  assert.equal(b.attributes.get('aria-controls'), 'panel-b'); assert.equal(b.attributes.get('aria-expanded'), 'false')
   root.emit('keydown', { key: 'ArrowDown', altKey: false, ctrlKey: false, metaKey: false, preventDefault() {} })
   assert.equal(accordion.getSnapshot().state.cursor.current, 'b')
-  root.emit('click', { target: b }); assert.deepEqual(accordion.getSnapshot().state.openIDs, ['b'])
+  root.emit('click', { target: b }); assert.deepEqual([...accordion.getSnapshot().state.selection.selected], ['b'])
 })
 
 test('DOM accordion derives disabled header semantics and skips it', () => {
   const root = new FakeElement(); const accordion = createAccordion({
     root, items: ['a', 'b', 'c'], disabledItems: ['b'], defaultHighlightedValue: 'a',
   })
-  const b = new FakeElement(); accordion.setHeaderAttributes(b, 'b')
+  const b = new FakeElement(); accordion.setTriggerAttributes(b, { id: 'b' })
   assert.equal(b.attributes.get('aria-disabled'), 'true')
   root.emit('keydown', { key: 'ArrowDown', altKey: false, ctrlKey: false, metaKey: false, preventDefault() {} })
   assert.equal(accordion.getSnapshot().state.cursor.current, 'c')
