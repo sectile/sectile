@@ -17,6 +17,8 @@ const TYPED = {
   'tel': [['010 1234 5678'], ['01012345678']],
   'number': [['12'], ['12']],
   'quantity': [['12'], ['12']],
+  'price': [['₩12,000'], ['12000']],
+  'weight': [['1.200,5'], ['1200.5']],
   'spin': [['12'], ['12']],
   'color': [['#112233'], ['#112233']],
   'date': [['2026-01-02'], ['2026. 01. 02.']],
@@ -37,7 +39,7 @@ export function verifyOpusForm(browser, aliases) {
     assert.deepEqual(typed, Object.keys(TYPED))
     const problems = (await Promise.all([
       onPage(browser, url, page => verifyFields(page, controls)),
-      onPage(browser, url, verifyBubbles),
+      onPage(browser, url, async page => [...await verifyBubbles(page), ...await verifyNumbers(page)]),
       onPage(browser, url, page => verifyTyped(page, false)),
       onPage(browser, url, page => verifyTyped(page, true)),
     ])).flat()
@@ -94,6 +96,61 @@ async function verifyBubbles(page) {
     const sent = await read(page)
     if (sent.submits !== 1) problems.push(`${name} with a value: ${JSON.stringify(sent)}`)
   }
+  return problems
+}
+
+/** Where the browser puts the caret by the text under the pointer, and what a form sends, for numbers that show in a format. */
+async function verifyNumbers(page) {
+  const problems = [], price = page.getByLabel('Price 1')
+  const check = (what, actual, expected) => {
+    if (JSON.stringify(actual) !== JSON.stringify(expected)) problems.push(`${what}: ${JSON.stringify(actual)} instead of ${JSON.stringify(expected)}`)
+  }
+  const texts = () => page.evaluate(() => [...document.querySelectorAll('form input:not([type="hidden"])')].map(input => input.value))
+  const active = () => page.evaluate(() => { const { value, selectionStart, selectionEnd } = document.activeElement; return [value, selectionStart, selectionEnd] })
+  const events = () => page.evaluate(() => window.opusForm.events.splice(0))
+  /** Where the text of the first price has this many characters before it. */
+  const place = count => price.evaluate((input, count) => {
+    const style = getComputedStyle(input), box = input.getBoundingClientRect(), text = document.body.appendChild(document.createElement('span'))
+    for (const name of ['font', 'fontFamily', 'fontSize', 'fontWeight', 'fontVariantNumeric', 'letterSpacing']) text.style[name] = style[name]
+    text.textContent = input.value.slice(0, count)
+    const { width } = text.getBoundingClientRect()
+    text.remove()
+    return { x: box.left + Number.parseFloat(style.paddingLeft) + width, y: box.top + box.height / 2 }
+  }, count)
+  const leave = () => page.getByRole('button', { name: 'Before' }).focus()
+  const rest = ['₩1,234,567', '₩1,000', '1.234,50', '₩5,000']
+
+  await page.evaluate(() => window.opusForm.mountNumbers())
+  check('at rest', await texts(), rest)
+  for (const [count, digits] of [[6, 4], [3, 1], [10, 7]]) {
+    const { x, y } = await place(count)
+    await page.mouse.click(x, y)
+    check(`a press after ${count} characters`, await active(), ['1234567', digits, digits])
+    await leave()
+  }
+  const from = await place(3), to = await place(8)
+  await page.mouse.move(from.x, from.y); await page.mouse.down()
+  check('while the press lasts', (await active())[0], '₩1,234,567')
+  await page.mouse.move(to.x, to.y, { steps: 4 }); await page.mouse.up()
+  check('a selection by the pointer', await active(), ['1234567', 1, 5])
+  await leave()
+  await page.mouse.dblclick(from.x, from.y)
+  check('a double press', await active(), ['1234567', 0, 7])
+  await leave()
+  await page.keyboard.press('Tab')
+  check('the Tab key', await active(), ['1234567', 0, 7])
+  check('one field in use', await texts(), ['1234567', ...rest.slice(1)])
+  await page.keyboard.press('End'); await page.keyboard.press('ArrowLeft'); await leave()
+  await price.focus()
+  check('a return to the field', await active(), ['1234567', 6, 6])
+  await page.getByLabel('Fixed').focus()
+  check('a field that is only read', await texts(), rest)
+  check('without an edit', await events(), [])
+
+  await price.focus(); await page.keyboard.press('ControlOrMeta+A'); await page.keyboard.type('25'); await leave()
+  check('an edit', [await events(), (await texts())[0]], [['input 2', 'input 25', 'change 25', 'value 25'], '₩25'])
+  check('the entries of the form', await page.evaluate(() => [...new FormData(document.querySelector('form'))].map(entry => entry.join())),
+    ['price,25', 'price,1000', 'weight,1234.5', 'fixed,5000'])
   return problems
 }
 

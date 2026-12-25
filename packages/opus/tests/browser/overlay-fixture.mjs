@@ -68,11 +68,13 @@ const families = {
 }
 
 // The overlays that open from a resting pointer, far enough from the trigger that the pointer can stop on the way.
+const hoverTooltip = props => () => h(UITooltip, { sideOffset: 60, ...props }, { default: () => [
+  h(UITooltipTrigger, { asChild: true }, { default: () => button('Open') }), h(UITooltipContent, null, { default: () => 'Hint' }),
+] })
+const hoverPopover = props => () => h(UIPopover, { mode: 'hover', sideOffset: 60, triggerLabel: 'Open', title: 'Popover', ...props }, { body: () => 'Content' })
 const hovers = {
-  'tooltip': () => h(UITooltip, { sideOffset: 60 }, { default: () => [
-    h(UITooltipTrigger, { asChild: true }, { default: () => button('Open') }), h(UITooltipContent, null, { default: () => 'Hint' }),
-  ] }),
-  'popover': () => h(UIPopover, { mode: 'hover', sideOffset: 60, triggerLabel: 'Open', title: 'Popover' }, { body: () => 'Content' }),
+  'tooltip': hoverTooltip(), 'tooltip-mounting': hoverTooltip({ unmountOnExit: true }),
+  'popover': hoverPopover(), 'popover-mounting': hoverPopover({ unmountOnExit: true }),
   'shared-tooltip': () => h(UISharedTooltip, { sideOffset: 60 }, {
     default: ({ trigger }) => button('Open', trigger('a')), content: () => 'Hint',
   }),

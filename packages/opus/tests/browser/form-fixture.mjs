@@ -62,6 +62,8 @@ const typed = {
   'tel': [TelField],
   'number': [NumberField],
   'quantity': [QuantityField, { unit: 'metre' }],
+  'price': [NumberField, { format: { style: 'currency', currency: 'KRW' } }],
+  'weight': [QuantityField, { unit: 'kilogram', format: { locale: 'de-DE', minimumFractionDigits: 2 } }],
   'spin': [SpinButton, { min: 0, max: 100 }, '0'],
   'color': [ColorPicker, {}, '#000000'],
   'date': [DateField, { picker: true }],
@@ -100,6 +102,23 @@ window.opusForm = {
     app.mount('#app')
     await nextTick()
     document.querySelector('form input:not([type="hidden"], [type="range"])').focus()
+  },
+  /** Shows numbers in a format, two of them under one name, and lists what the inputs report. */
+  async mountNumbers() {
+    app?.unmount()
+    const events = window.opusForm.events = [], price = { style: 'currency', currency: 'KRW' }
+    const report = { onInput: event => events.push(`input ${event.target.value}`), onChange: event => events.push(`change ${event.target.value}`) }
+    app = createApp({ render: () => h(AppProvider, { locale: 'ko-KR' }, () => h('form', report, [
+      h('button', { type: 'button' }, 'Before'),
+      ...['1234567', '1000'].map((defaultValue, index) => h(NumberField, {
+        defaultValue, 'name': 'price', 'format': price, 'aria-label': `Price ${index + 1}`, 'onUpdate:modelValue': value => events.push(`value ${value}`),
+      })),
+      h(QuantityField, { name: 'weight', unit: 'kilogram', label: 'Weight', format: { locale: 'de-DE', minimumFractionDigits: 2 }, defaultValue: { value: '1234.5', unit: 'kilogram' } }),
+      h(NumberField, { 'defaultValue': '5000', 'name': 'fixed', 'format': price, 'readonly': true, 'aria-label': 'Fixed' }),
+      h('button', { type: 'button' }, 'After'),
+    ])) })
+    app.mount('#app')
+    await nextTick()
   },
   /** Submits while the text is still being typed, as a shortcut of the application does. */
   submit: () => document.querySelector('form').requestSubmit(),

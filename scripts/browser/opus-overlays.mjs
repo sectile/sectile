@@ -77,7 +77,7 @@ async function verifyStyles(browser, url, update) {
       }
     }
     await verifyToastSwipe(page, url)
-    for (const hover of ['tooltip', 'popover', 'shared-tooltip']) await verifyHoverPath(page, url, hover)
+    for (const hover of ['tooltip', 'tooltip-mounting', 'popover', 'popover-mounting', 'shared-tooltip']) await verifyHoverPath(page, url, hover)
     assert.deepEqual(errors, [])
     if (update) writeFileSync(RECORD, `${JSON.stringify(record, null, 2)}\n`)
     else assert.deepEqual(record, JSON.parse(readFileSync(RECORD, 'utf8')), 'Opus overlay styles differ from the record')
@@ -763,13 +763,29 @@ async function verifyToastSwipe(page, url) {
   assert.ok(exit.length > 0 && exit.every((left, index) => left >= (exit[index - 1] ?? 89.5)), `toast exit: ${exit.join(', ')}`)
 }
 
-/** A pointer that stops between trigger and surface, on the way there and back, keeps the overlay open; leaving closes it. */
+/**
+ * A resting pointer opens the overlay after its delay. One that stops between trigger and surface, on the way there and
+ * back, keeps it open; leaving closes it.
+ */
 async function verifyHoverPath(page, url, hover) {
+  const mounting = hover.endsWith('-mounting')
   await page.mouse.move(0, 0)
   await page.goto(`${url}/?hover=${hover}`)
   const trigger = page.locator('#subject button').first(), surface = page.locator('[data-scope][data-part="content"]')
+  await trigger.evaluate((element) => {
+    window.hoverTimes = {}
+    element.addEventListener('pointerenter', () => { window.hoverTimes.entered ??= performance.now() }, { capture: true })
+    new MutationObserver((_records, observer) => {
+      if (document.querySelector('[data-scope][data-part="content"][data-state="open"]') === null) return
+      window.hoverTimes.opened = performance.now(); observer.disconnect()
+    }).observe(document.body, { attributes: true, attributeFilter: ['data-state'], childList: true, subtree: true })
+  })
+  assert.equal(await surface.count(), mounting ? 0 : 1, `${hover}: mounted before it opens`)
   await trigger.hover()
   await page.locator('[data-scope][data-part="content"][data-state="open"]').waitFor({ timeout: 5000 })
+  const rested = await page.evaluate(() => window.hoverTimes.opened - window.hoverTimes.entered)
+  // A timer may run early by less than a millisecond, and late by any time on a busy machine.
+  assert.ok(rested > (hover.startsWith('popover') ? 140 : 500) - 2, `${hover} opened after ${rested} ms`)
   await settle(page)
   // Every state the surface goes through from here on, so a close that reopens is seen as well.
   await surface.evaluate((element) => {
@@ -789,6 +805,7 @@ async function verifyHoverPath(page, url, hover) {
   await page.mouse.move(900, 1300, { steps: 6 })
   await page.waitForFunction(() => window.hoverStates.at(-1) === 'closed', null, { timeout: 5000 })
     .catch(() => { throw new Error(`${hover} stayed open after the pointer left`) })
+  if (mounting) await surface.waitFor({ state: 'detached', timeout: 5000 })
 }
 
 function visibleSurfaces(page) {

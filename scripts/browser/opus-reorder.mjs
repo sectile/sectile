@@ -7,7 +7,7 @@ export function verifyOpusReorder(browser, aliases) {
     // The first load prepares the dependencies, which can reload the page.
     await (await openReorder(browser, url)).close()
     // One after the other: the pages of a Firefox process share the pointer capture, so drags at the same time end each other's.
-    const scenarios = [press, fixed, scrollVertical, scrollHorizontal, scrollStops, scrollBoard, scrollTabs], problems = []
+    const scenarios = [press, fixed, scrollVertical, scrollHorizontal, scrollStops, scrollBoard, scrollTabs, scrollTable, scrollPage, scrollWheel, scrollHeading, scrollOff], problems = []
     const page = await openReorder(browser, url)
     page.on('pageerror', error => problems.push(error.message))
     for (const run of scenarios) await run(page).catch(error => problems.push(`${run.name}: ${error.message}`))
@@ -172,4 +172,82 @@ async function scrollTabs(page) {
   await page.mouse.up()
   const { order } = await read(page)
   assert.ok(order.indexOf('r1') >= 17, `the tab landed at ${order.indexOf('r1')}`)
+}
+
+/** A dragged column reaches the ones that were out of view and stays under the pointer, and the rows do not scroll away. */
+async function scrollTable(page) {
+  await mount(page, 'table')
+  await page.locator('[data-part="cell"]').first().waitFor()
+  await page.evaluate(() => { document.querySelector('#scroller').scrollTop = 200 })
+  const box = await page.locator('#scroller').boundingBox(), header = id => page.locator('[data-part="column-header"]', { hasText: new RegExp(`^${id}$`) })
+  const [, y] = await drag(page, header('r1'), [10, 0])
+  await page.mouse.move(box.x + box.width - 8, y - 6, { steps: 4 })
+  await page.waitForFunction(() => document.querySelector('#scroller').scrollLeft > 400, null, { timeout: 10000 })
+  const lifted = await center(header('r1'))
+  assert.ok(Math.abs(lifted[0] - (box.x + box.width - 8)) < 24, `the column is at ${lifted[0]} and the pointer at ${box.x + box.width - 8}`)
+  await settled(page, '#scroller', 'x', 'end')
+  assert.equal(await offset(page, '#scroller'), 200, 'the rows stay')
+  await page.mouse.up()
+  await page.waitForTimeout(100)
+  const { order } = await read(page)
+  assert.ok(order.indexOf('r1') >= 10, `r1 landed at ${order.indexOf('r1')} of ${order.join(' ')}`)
+  await page.waitForFunction(() => document.querySelector('[data-reorder-lifted]') === null)
+}
+
+/** A list without a container of its own scrolls the page, and only as far as the list goes. */
+async function scrollPage(page) {
+  await mount(page, 'list', { count: 40, before: 300, after: 1500 })
+  const { height } = page.viewportSize()
+  const [x] = await drag(page, button(page, 'r1'), [0, 20])
+  await page.mouse.move(x, height - 6, { steps: 4 })
+  const end = () => page.evaluate(() => document.querySelector('ul').getBoundingClientRect().bottom)
+  await page.waitForFunction(height => document.querySelector('ul').getBoundingClientRect().bottom <= height + 1, height, { timeout: 10000 })
+    .catch(async () => { throw new Error(`the page did not scroll to the end of the list, which is at ${await end()} of ${height}`) })
+  await page.waitForTimeout(200)
+  assert.ok(await end() > height - 40, `the page went on past the list, whose end is at ${await end()} of ${height}`)
+  await page.mouse.up()
+  const { order } = await read(page)
+  assert.ok(order.indexOf('r1') >= 38, `r1 landed at ${order.indexOf('r1')}`)
+}
+
+/** The drop place follows a wheel while the pointer rests, also for a list that leaves the edges alone. */
+async function scrollWheel(page) {
+  for (const edgeScroll of [true, false]) {
+    await mount(page, 'list', { count: 60, size: 200, edgeScroll })
+    await drag(page, button(page, 'r0'), [0, 20], [0, 70])
+    await page.mouse.wheel(0, 420)
+    await page.waitForFunction(() => document.querySelector('#scroller').scrollTop >= 400, null, { timeout: 5000 })
+    await page.waitForTimeout(150)
+    await page.mouse.up()
+    const place = (await read(page)).order.indexOf('r0')
+    assert.ok(place >= 10 && place <= 14, `r0 landed at ${place} with edgeScroll ${edgeScroll}`)
+  }
+}
+
+/** A row that rests at an edge can be picked up and taken away from it without scrolling the list. */
+async function scrollHeading(page) {
+  await mount(page, 'list', { count: 60, size: 200 })
+  await page.evaluate(() => { document.querySelector('#scroller').scrollTop = 400 })
+  const box = await page.locator('#scroller').boundingBox()
+  await page.mouse.move(box.x + 60, box.y + 8)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 60, box.y + 16, { steps: 4 })
+  await page.waitForTimeout(200)
+  assert.equal(await offset(page, '#scroller'), 400, 'heading away from the edge')
+  await page.mouse.move(box.x + 60, box.y + 6, { steps: 3 })
+  await page.waitForFunction(() => document.querySelector('#scroller').scrollTop < 400, null, { timeout: 5000 })
+    .catch(() => { throw new Error('heading for the edge does not scroll') })
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+}
+
+/** An application that scrolls on its own turns the edges off. */
+async function scrollOff(page) {
+  await mount(page, 'list', { count: 30, size: 200, edgeScroll: false })
+  const box = await page.locator('#scroller').boundingBox()
+  await drag(page, button(page, 'r1'), [0, 20])
+  await page.mouse.move(box.x + 60, box.y + 194, { steps: 3 })
+  await page.waitForTimeout(300)
+  assert.equal(await offset(page, '#scroller'), 0)
+  await page.mouse.up()
 }

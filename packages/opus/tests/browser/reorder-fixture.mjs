@@ -1,46 +1,50 @@
 // Lists that are dragged with a real pointer: rows that are also buttons, a row that keeps its place, and lists that scroll.
 import {
-  ReorderEdgeScroll, ReorderFeedback, ReorderGroup, SequenceReorder, SequenceReorderHandle, SequenceReorderItem, Tabs, TreeReorder, TreeReorderItem,
+  ReorderFeedback, ReorderGroup, SequenceReorder, SequenceReorderHandle, SequenceReorderItem, Tabs, TreeReorder, TreeReorderItem,
+  createDataTableComponents, createTabularSource, useDataTable,
 } from '@sectile/opus'
 import '@sectile/opus/styles.css'
 import { createApp, h, nextTick, shallowRef } from 'vue'
 
 const rows = count => Array.from({ length: count }, (_, index) => `r${index}`)
 const block = style => ({ boxSizing: 'border-box', ...style })
-let app, items, clicks, scroller
+let app, items, clicks
 
-/** A list whose rows are buttons, as in the reports: a click selects a row and a drag moves it. */
-function list({ count, orientation = 'vertical', fixed, size }) {
+/**
+ * A list whose rows are buttons, as in the reports: a click selects a row and a drag moves it. `size` puts it in a
+ * container that scrolls, `before` and `after` leave room around the list inside it.
+ */
+function list({ count, orientation = 'vertical', fixed, size, before = 0, after = 0, edgeScroll = true }) {
   const horizontal = orientation === 'horizontal'
   items = shallowRef(rows(count))
   return () => h('div', {
-    id: 'scroller', ref: (element) => { scroller = element },
+    id: 'scroller',
     style: size && block({ [horizontal ? 'width' : 'height']: `${size}px`, [horizontal ? 'height' : 'width']: '240px', overflow: 'auto' }),
-  }, [h(SequenceReorder, {
-    'items': items.value, 'onUpdate:items': (next) => { items.value = next }, 'handleOnly': true, 'semantics': 'none', 'activationDistance': 4, orientation,
-  }, { default: ({ interaction, refreshDropTarget }) => [
-    h('ul', { style: block({ display: 'flex', flexDirection: horizontal ? 'row' : 'column', width: horizontal ? 'max-content' : 'auto', margin: 0, padding: 0 }) },
-      items.value.map(id => h(SequenceReorderItem, { key: id, value: id, as: 'li', fixed: id === fixed, style: block({ padding: 0, minHeight: 0, flex: 'none' }) }, () =>
-        h(SequenceReorderHandle, { asChild: true, label: id }, () =>
-          h('button', { style: block({ width: horizontal ? '80px' : '100%', height: '40px' }), onClick: () => clicks.push(id) }, id))))),
-    size && h(ReorderEdgeScroll, { viewport: scroller ?? null, interaction, refreshDropTarget }),
-    h(ReorderFeedback, { interaction }),
-  ] })])
+  }, [
+    before > 0 && h('div', { style: { height: `${before}px` } }),
+    h(SequenceReorder, {
+      'items': items.value, 'onUpdate:items': (next) => { items.value = next }, 'handleOnly': true, 'semantics': 'none', 'activationDistance': 4, orientation, edgeScroll,
+    }, { default: ({ interaction }) => [
+      h('ul', { style: block({ display: 'flex', flexDirection: horizontal ? 'row' : 'column', width: horizontal ? 'max-content' : 'auto', margin: 0, padding: 0 }) },
+        items.value.map(id => h(SequenceReorderItem, { key: id, value: id, as: 'li', fixed: id === fixed, style: block({ padding: 0, minHeight: 0, flex: 'none' }) }, () =>
+          h(SequenceReorderHandle, { asChild: true, label: id }, () =>
+            h('button', { style: block({ width: horizontal ? '80px' : '100%', height: '40px' }), onClick: () => clicks.push(id) }, id))))),
+      h(ReorderFeedback, { interaction }),
+    ] }),
+    after > 0 && h('div', { style: { height: `${after}px` } }),
+  ])
 }
 
-/** Two columns that scroll on their own, with one part for each. */
+/** Two columns that scroll on their own. */
 function board() {
   const ids = side => rows(12).map(id => `${side}-${id}`)
   items = shallowRef([...['left', 'right'].map(id => ({ id, parentID: null })), ...['left', 'right'].flatMap(parentID => ids(parentID).map(id => ({ id, parentID })))])
-  const columns = shallowRef({})
   return () => h(TreeReorder, {
     'nodes': items.value, 'onUpdate:nodes': (next) => { items.value = next }, 'layout': 'columns', 'label': 'Board', 'style': { display: 'flex' },
-  }, { default: ({ getChildren, interaction, getPreviewState, refreshDropTarget }) => [
+  }, { default: ({ getChildren, interaction, getPreviewState }) => [
     ...['left', 'right'].map(side => h('div', {
       id: side, key: side, style: block({ width: '200px', height: '200px', overflowY: 'auto' }),
-      ref: (element) => { if (columns.value[side] !== element) columns.value = { ...columns.value, [side]: element } },
     }, [h(ReorderGroup, { parentID: side, interaction, getPreviewState }, () => getChildren(side).map(id => h(TreeReorderItem, { key: id, value: id }, () => id)))])),
-    ...['left', 'right'].map(side => h(ReorderEdgeScroll, { key: `${side} edge`, viewport: columns.value[side] ?? null, interaction, refreshDropTarget })),
     h(ReorderFeedback, { interaction }),
   ] })
 }
@@ -52,16 +56,35 @@ function tabs() {
   })])
 }
 
+/** A table that is wider and taller than its place, whose first column is pinned and whose columns move by their headers. */
+function table() {
+  const ids = rows(12)
+  const columns = ids.map((id, index) => ({ id, size: 140, minSize: 140, ...index === 0 && { initialPin: 'start' } }))
+  const Table = createDataTableComponents(useDataTable({
+    source: createTabularSource({ columns, source: { read: () => ({
+      rows: Array.from({ length: 30 }, (_, row) => ({ kind: 'leaf', id: `row-${row}`, parentGroupID: null, depth: 0, cells: Object.fromEntries(ids.map(id => [id, `${id} ${row}`])) })),
+    }) } }),
+    defaultAccessState: { kind: 'page', page: 1, itemsPerPage: 30, cursor: null, visibleRowCount: null, pagination: null },
+  }))
+  items = shallowRef(ids)
+  return () => h('div', { 'id': 'scroller', 'data-opus-tabular-scroll': '', 'style': block({ width: '480px', height: '240px', overflow: 'auto' }) }, [
+    h(Table.Provider, () => h(Table.Root, { 'aria-label': 'Table' }, { default: ({ columns: shown }) => {
+      items.value = [...shown]
+      return [
+        h(Table.Header, () => h(Table.HeaderRow, () => shown.map(id => h(Table.ColumnHeader, { key: id, column: id, reorderable: true }, () => id)))),
+        h(Table.Body, null, { default: ({ row }) => shown.map(id => h(Table.Cell, { key: id, column: id }, () => row.cells[id])) }),
+      ]
+    } })),
+  ])
+}
+
 window.opusReorder = {
   async mount(kind, options) {
     app?.unmount()
     clicks = []
-    scroller = undefined
-    const view = { list, board, tabs }[kind](options ?? {}), started = shallowRef(0)
-    app = createApp({ render: () => (started.value, view()) })
+    window.scrollTo(0, 0)
+    app = createApp({ setup: () => ({ list, board, tabs, table }[kind](options ?? {})) })
     app.mount('#app')
-    // The first render has no scroll container yet.
-    started.value = 1
     await nextTick()
   },
   read: () => ({ order: items.value.map(item => item.id ?? item), clicks: [...clicks] }),

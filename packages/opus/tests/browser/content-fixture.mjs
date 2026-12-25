@@ -1,7 +1,7 @@
-// Shows content that depends on a real layout or a real press: cut-off text, options with content of their own, rulers, steps, menus, panels, and a table of a server.
+// Shows content that depends on a real layout or a real press: cut-off text, options with content of their own, rulers, steps, menus, panels, the rows and pages of a server, and content that is waited for.
 import {
-  CanvasViewport, Dialog, Drawer, Listbox, Menu, MenuButton, Menubar, OverflowText, Popover, RemoteDataTable, Ruler, SpinButton, TabularFilterPopover,
-  useControlledOverlay,
+  AsyncContent, BarChart, CanvasViewport, DataGrid, DataTable, Dialog, Drawer, Listbox, Menu, MenuButton, Menubar, OverflowText, Pagination, Popover, Ruler, SpinButton,
+  TabularFilterPopover, createChartData, createRemoteTableData, useControlledOverlay, usePagedSource,
 } from '@sectile/opus'
 import '@sectile/opus/styles.css'
 import { createApp, h, nextTick, onMounted, shallowRef } from 'vue'
@@ -29,6 +29,9 @@ const Owned = {
   },
 }
 
+const sales = createChartData('bar', {
+  data: [{ id: 'apr', month: 'April', sold: 24 }, { id: 'may', month: 'May', sold: 31 }], category: 'month', series: [{ field: 'sold', label: 'Sold' }],
+})
 const bookColumns = [{ id: 'title', label: 'Title' }, { id: 'loans', label: 'Loans', type: 'number', filterable: false }]
 const books = Array.from({ length: 23 }, (_, index) => ({ id: `b${index + 1}`, cells: { title: `Book ${index + 1}`, loans: index } }))
 const answers = {
@@ -38,16 +41,32 @@ const answers = {
   },
   total: ({ page, itemsPerPage }, rows) => ({ rows: rows.slice((page - 1) * itemsPerPage, page * itemsPerPage), total: rows.length }),
 }
-/** Servers that keep each request until the page answers it, also after the table gave it up. */
+/** Keeps a request until the page answers it, also after it was given up. */
+const hold = ({ page, cursor }, signal, answer) => new Promise((resolve, reject) => {
+  window.opusContent.requests.push({ signal, page, cursor, answer: () => resolve(answer()), fail: () => reject(new Error('The server is away.')) })
+})
+/** The same books for a table or a grid, and for a list that has only pages. */
 const servers = Object.fromEntries(Object.entries(answers).map(([kind, answer]) => [kind, {
-  read: ({ access, query }, { signal }) => new Promise((resolve, reject) => {
-    const rows = books.filter(({ cells }) => query.filters.every(({ value }) => cells.title.includes(value)))
-    if (query.sort[0]?.direction === 'descending') rows.reverse()
-    window.opusContent.requests.push({
-      signal, page: access.page, cursor: access.cursor, answer: () => resolve(answer(access, rows)), fail: () => reject(new Error('The server is away.')),
-    })
-  }),
+  data: createRemoteTableData({ columns: bookColumns, source: {
+    read({ access, query }, { signal }) {
+      const rows = books.filter(({ cells }) => query.filters.every(({ value }) => cells.title.includes(value)))
+      if (query.sort[0]?.direction === 'descending') rows.reverse()
+      return hold(access, signal, () => answer(access, rows))
+    },
+  } }),
+  pages: { read: (request, { signal }) => hold(request, signal, () => { const { rows, ...rest } = answer(request, books); return { items: rows, ...rest } }) },
 }]))
+/** A list of the books with the pager that belongs to it. */
+const Pages = {
+  props: ['kind'],
+  setup({ kind }) {
+    const { content, pagination } = usePagedSource(servers[kind].pages, { itemsPerPage: 5 })
+    return () => [
+      h(AsyncContent, { state: content.value }, { default: ({ data }) => h('ul', data.map(book => h('li', { key: book.id }, book.cells.title))) }),
+      h(Pagination, pagination.value),
+    ]
+  },
+}
 
 const views = {
   /** A cut-off name in a scrolling column that clips it, next to a button it may cover, and a name that fits. */
@@ -97,13 +116,29 @@ const views = {
     ])
   },
   owned: ({ family }) => h(Owned, { family }),
+  /** What the pointer shows for a moment in a dialog: the whole of a cut-off name, and the values of a chart. */
+  covered: () => h(Dialog, { title: 'Release', triggerLabel: 'Ask', style: { '--opus-motion-standard': '0s' } }, { body: () => [
+    h('button', { id: 'long', style: { width: '160px' } }, h(OverflowText, { trigger: 'parent', text: long })),
+    h('div', { id: 'chart', style: { width: '320px' } }, h(BarChart, { ...sales, label: 'Sales', tooltip: true })),
+  ] }),
   steps: ({ value, max }) => h(SpinButton, {
     'label': 'Copies', 'min': 0, max, 'modelValue': state.value.value ?? value, 'onUpdate:modelValue': (next) => { state.value = { value: next } },
   }),
-  /** A table of 23 books whose server waits for the page to answer, with cursors or with a total. */
-  remote: ({ cursors }) => h(RemoteDataTable, {
-    label: 'Books', columns: bookColumns, source: cursors ? servers.cursors : servers.total, pageSize: 5, filterPopover: TabularFilterPopover,
+  /** 23 books in a table, a grid or a list, whose server waits for the page to answer, with cursors or with a total. */
+  books: ({ shape, kind }) => shape === 'list' ? h(Pages, { kind }) : h(shape === 'grid' ? DataGrid : DataTable, {
+    label: 'Books', data: servers[kind].data, pageSize: 5, filterPopover: TabularFilterPopover,
   }),
+  /** Content with a height of its own, whose state the page sets, above a paragraph that must not move. */
+  content: ({ shaped }) => h('div', { style: 'inline-size: 400px;' }, [
+    h('p', { id: 'before' }, 'Before'),
+    h(AsyncContent, {
+      id: 'content', style: 'min-block-size: 200px;', state: { status: 'idle', ...state.value, retry: () => { window.opusContent.invoked.push('retry') } },
+    }, {
+      default: ({ data }) => h('ul', { style: 'margin: 0; padding: 0; list-style: none;' }, data.map(item => h('li', [item, h('button', 'Open')]))),
+      ...shaped && { loading: () => h('ul', { 'style': 'margin: 0; padding: 0; list-style: none;', 'aria-hidden': 'true' }, [h('li', 'Order'), h('li', 'Order')]) },
+    }),
+    h('p', { id: 'after' }, h('button', 'After')),
+  ]),
 }
 
 window.opusContent = {
