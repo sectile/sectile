@@ -167,6 +167,7 @@ const analytics = createCheckbox({
 | 가로 목록 | <kbd>←</kbd> / <kbd>→</kbd> |
 | 세로 계층 | <kbd>→</kbd>로 진입과 펼치기, <kbd>←</kbd> 또는 <kbd>Esc</kbd>로 돌아가기 |
 | 현재 단계의 처음과 끝 | <kbd>Home</kbd> / <kbd>End</kbd> |
+| 이름으로 항목 찾기 | `typeahead: { textValue }`를 지정하고 이름의 앞 글자 입력 |
 | 실행 | <kbd>Enter</kbd> / <kbd>Space</kbd> |
 
 편집, 페이지 이동, 범위 조절처럼 추가 입력이 필요한 경우에는 각 컴포넌트 문서에서 해당 키를 설명합니다. `@sectile/terminal/reorder`는 순서와 트리 구조를 옮기는 입력을 제공하고, `@sectile/terminal/layer-stack`은 애플리케이션이 소유한 팝업 레이어의 닫기 순서를 맞춥니다.

@@ -8,9 +8,9 @@ Every runtime ESM export inherits an explicit package public contract. Hot inter
 
 | Package | Runtime export keys | Aliases | Internal hot operations |
 |---|---:|---:|---:|
-| core | 487 | 26 | 92 |
+| core | 496 | 26 | 93 |
 | chart | 97 | 0 | 16 |
-| dom | 657 | 193 | 64 |
+| dom | 660 | 193 | 64 |
 | form | 27 | 0 | 12 |
 | tabular | 102 | 0 | 12 |
 | temporal | 166 | 13 | 5 |
@@ -32,7 +32,7 @@ Every runtime ESM export inherits an explicit package public contract. Hot inter
 |---|---|---:|---:|---:|---:|---|---|
 | core:adapter.collection-reconcile | external | `O(nDomain + sSelected + dDisabled)` expected | `O(nDomain + sSelected + dDisabled)` | `O(sSelected)` | `O(sSelected)` | allowed | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | core:adapter.controlled-component-sync | trusted | `O(oCreate)` worst-case | `O(1)` | `O(1)` | `O(1)` | forbidden | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
-| core:adapter.controller-handle | trusted | `O(cCommand)` worst-case | `O(cCommand)` | `O(cCommand)` | `O(cCommand)` | forbidden | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
+| core:adapter.controller-handle | trusted | `O(cCommand)` worst-case | `O(cCommand)` | `O(cCommand)` | `O(cCommand)` | forbidden | packages/core/tests/runtime/adapter-runtime.test.mjs, packages/core/tests/runtime/change-order.reference-law.test.mjs |
 | core:adapter.disabled-identities | external | `O(nDisabled)` expected | `O(nDisabled)` | `O(1)` | `O(nDisabled)` | allowed | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | core:adapter.facade-destroy | connected | `O(pSubscriber + rResource)` worst-case | `O(1)` | `O(1)` | `O(1)` | forbidden | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | core:adapter.facade-method-read | connected | `O(1)` expected | `O(1)` | `O(1)` | `O(pMethod)` | forbidden | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
@@ -122,6 +122,7 @@ Every runtime ESM export inherits an explicit package public contract. Hot inter
 | core:tree.subtree-interval | trusted | `O(1)` expected | `O(1)` | `O(1)` | `O(n)` | forbidden | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | core:tree.views | trusted | `O(n)` worst-case | `O(n)` | `O(n)` | `O(n)` | allowed | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | core:tree.visible | external | `O(n + k)` expected | `O(n)` | `O(k)` | `O(k)` | allowed | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
+| core:typeahead.type | external | `O(q + s + c)` worst-case | `O(q + c)` | `O(1)` | `O(q)` | allowed | packages/core/tests/composites/typeahead.test.mjs, packages/core/tests/composites/listbox.reference-law.test.mjs |
 | chart:candlestick.project | external | `O(log n + k)` worst-case | `O(1)` | `O(k)` | `O(k)` | forbidden | packages/chart/tests/projection/candlestick.test.mjs |
 | chart:controller.project.cached | trusted | `O(1)` worst-case | `O(1)` | `O(1)` | `O(kRepresentative)` | forbidden | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | chart:controller.publish | mounted | `O(q*(sSnapshot + cCommand*sCommand))` worst-case | `O(q*(sSnapshot + sCommand + cCommand))` | `O(q)` | `O(q*(sSnapshot + sCommand + cCommand))` | forbidden | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
@@ -191,11 +192,11 @@ Every runtime ESM export inherits an explicit package public contract. Hot inter
 | dom:temporal.day-focus-entry | connected | `O(1)` worst-case | `O(1)` | `O(1)` | `O(1)` | forbidden | packages/dom/tests/calendar.test.mjs, packages/dom/tests/date-time.test.mjs |
 | dom:text.native-reconcile | connected | `O(n)` worst-case | `O(1)` | `O(n)` | `O(1)` | allowed | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | dom:text.native-selection | connected | `O(n)` worst-case | `O(n)` | `O(1)` | `O(n)` | allowed | packages/dom/tests/text.test.mjs, packages/vue/tests/text.dom.test.mjs |
-| dom:toast.project | connected | `O(1 + s + r + c)` expected | `O(1)` | `O(1)` | `O(1 + r + c)` | allowed | packages/dom/tests/toast.test.mjs, packages/dom/tests/toast-browser.test.mjs |
+| dom:toast.project | connected | `O(1 + s + r + c)` expected | `O(1 + s)` | `O(1)` | `O(1 + r + c)` | allowed | packages/dom/tests/toast.test.mjs, packages/dom/tests/toast-browser.test.mjs |
 | dom:tooltip.timing | connected | `O(1)` expected | `O(1)` | `O(1)` | `O(1)` | forbidden | packages/dom/tests/popup-controls.test.mjs, packages/dom/tests/hover-intent.test.mjs |
 | dom:transfer.controller | all | `O(n + d + s * log(s + 1) + q + t + c)` expected | `O(n + d + s + h + t + c)` | `O(n + s)` | `O(n + d + s + t)` | allowed | packages/dom/tests/transfer.test.mjs, packages/dom/type-tests/transfer.test.ts, packages/core/tests/runtime/transfer.test.mjs |
 | dom:transfer.presentation | connected | `O(1 + m + h)` expected | `O(m)` | `O(1)` | `O(n + m)` | allowed | packages/dom/tests/transfer.test.mjs, packages/dom/type-tests/transfer.test.ts |
-| dom:transfer.typeahead | connected | `O(q + s + c)` expected | `O(q + c)` | `O(1)` | `O(q)` | allowed | packages/dom/tests/transfer.test.mjs, packages/dom/tests/listbox.test.mjs, packages/dom/type-tests/transfer.test.ts, packages/vue/tests/transfer.dom.test.mjs |
+| dom:transfer.typeahead | connected | `O(q + s + c)` expected | `O(q + c)` | `O(1)` | `O(q)` | allowed | packages/dom/tests/transfer.test.mjs, packages/dom/tests/typeahead.test.mjs, packages/dom/type-tests/transfer.test.ts, packages/vue/tests/transfer.dom.test.mjs |
 | dom:tree-select.controller | external | `O(n + r + d + e + s * log(s + 1) + q)` expected | `O(n + r + d + e + s + h)` | `O(n + r + s + q)` | `O(n + r + d + s + q)` | allowed | packages/dom/tests/tree-select.test.mjs, packages/dom/type-tests/tree-select.test.ts, packages/core/tests/composites/tree-select.test.mjs |
 | dom:tree-select.presentation | connected | `O(1 + m + q)` expected | `O(1)` | `O(1)` | `O(n + r + s + q + m)` | allowed | packages/dom/tests/tree-select.test.mjs, packages/dom/type-tests/tree-select.test.ts |
 | dom:tree-select.retire | trusted | `O(1)` expected | `O(1)` | `O(1)` | `O(n + r + s + q)` | forbidden | packages/dom/tests/tree-select.test.mjs |

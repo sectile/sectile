@@ -481,10 +481,77 @@ A menu item whose registration has `checked` is a `menuitemcheckbox`, and a
   stays open. Enter and a click send `invoke`, which closes it.
 - An item with a submenu and an item of a navigation menu are never checkable.
 
-With `typeahead`, Space is part of the search only while one is in progress, that
-is after a letter and before the timeout. Otherwise it activates the item, and any
-other menu key ends the search. The same letter again moves to the next match,
-while a longer query stays on the current item for as long as that matches.
+## Finding an item by its name
+
+A listbox, a select, a tree view, a checkbox tree, a transfer and every kind of
+menu take `typeahead: { textValue }`, where `textValue` gives the name of an item.
+A person who types while the control has the focus then gets to the item with that
+name. All of them, and those of Terminal, follow the same rules:
+
+- Keys belong to one text while each follows the last within `timeoutMs`, 1000 by
+  default. A key that does something else in the control ends the text.
+- One letter goes on to the next name that begins with it. A longer text stays at
+  the current item as long as that matches.
+- The same letter typed again finds a name that begins with all of them, so `11`
+  finds the eleventh day. When there is none, each press goes on to the next name
+  with that letter.
+- When nothing matches, the current item stays and so does the text until the
+  pause. A typing mistake therefore does not make a new search of the rest of a
+  word.
+- Space belongs to the text only while a person is typing one. A Space that finds
+  no name does nothing and ends the text, so pressed again it acts on the item.
+- A listbox, a select, a transfer and a tree view skip what cannot be chosen. A
+  menu and a checkbox tree can stop at a disabled item, as their arrow keys do.
+
+Names are compared letter by letter in the same way for every language. Case and
+width do not matter. A mark that was not typed is forgiven, so `e` finds `École`,
+while a typed mark has to be there. Hangul is found by the keys that make a
+syllable, and by initial consonants alone.
+
+A language can want another rule. Its speakers may take `ö` for a letter of its
+own rather than an `o` with a mark, as in Swedish or Turkish, or expect a typed `ی`
+to find `ي`. Pass `matches(name, typed)` for that. `matchesTypedText`, from
+`@sectile/core/typeahead`, is the rule that it replaces:
+
+```ts
+import { matchesTypedText } from '@sectile/core/typeahead'
+
+const own = /[åäö]/iu
+const typeahead = {
+  textValue: id => names[id],
+  matches: (name, typed) => matchesTypedText(name, typed) && own.test(typed[0]) === own.test(name[0]),
+}
+```
+
+A control that the page makes anew while a person types loses the text. Give both
+the same `session`, from `createTypeaheadSession()`, to keep it. The Vue components
+do so by themselves.
+
+## Toasts
+
+`createToast`, from `@sectile/dom/toast`, shows notices in a viewport and counts
+how long each stays.
+
+- `durationMs` of a toast is its time, `defaultDurationMs` that of the others, and
+  `null` keeps one until it is dismissed. Use `null` while something is loading, and
+  name a duration in the update that brings the result.
+- A toast has its whole time again when its text, kind or duration changes, or when
+  an update names a duration.
+- The time stands still while the focus or a pointer is in the viewport, and while
+  the window does not have the focus unless `pauseOnWindowBlur` is `false`. An
+  application pauses and resumes it with `pause` and `resume` as well, and each
+  reason ends for itself.
+- A toast beyond `maxVisible` removes the oldest one that has a duration. When all of
+  them stay until dismissed, `persistentOverflow` tells which one leaves.
+- `onItemsChange` tells of another list, and not of the time that passes. `onAnnounce`
+  and `onDismiss` follow it, the latter with `manual`, `timeout` or `overflow`.
+- The viewport is one polite live region. A toast about an error waits, like any
+  other, until assistive technology has finished what it is saying. Show a message
+  that a person must not miss where they are, for example in an alert dialog.
+
+The pause and the restart are a convenience. A page whose toasts hold something a
+person has to read or do still needs a way to turn off or extend the time limit, or
+another place where the same thing can be found.
 
 ## Repeating a held button
 

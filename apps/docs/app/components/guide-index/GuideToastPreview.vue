@@ -6,17 +6,19 @@ const notices = [
 </script>
 
 <template>
-  <UIToastProvider :initial-toasts="notices" :default-duration-ms="null" :hotkey="false" :close-on-escape="false">
-    <div class="guide-toast-preview">
+  <UIToastProvider :default-toasts="notices" :default-duration-ms="null" :hotkey="false" :close-on-escape="false">
+    <UIToastViewport class="guide-toast-preview">
       <UIToast v-for="notice in notices" :key="notice.id" :value="notice.id" />
-    </div>
+    </UIToastViewport>
   </UIToastProvider>
 </template>
 
 <style scoped>
+/* A thumbnail has no screen edge, so the notice stays where the thumbnail puts it. */
 .guide-toast-preview {
-  display: grid;
-  gap: var(--opus-space-sm);
+  position: static;
   inline-size: min(100%, 24rem);
+  block-size: auto;
 }
+.guide-toast-preview :deep([data-part="root"]) { position: static; }
 </style>

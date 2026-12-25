@@ -886,7 +886,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: 'toast-queue', sourceFile: 'toast-queue', framed: true, section: 'placement', title: '표시 개수와 스택 펼침', description: '동시에 보이는 알림 수를 제한합니다. 스택을 항상 펼쳐 두거나 표시 중인 알림을 한꺼번에 닫을 수 있습니다.' },
       { id: 'toast-portal', section: 'composition', title: '알림 영역을 포털에 렌더링', description: '점선 영역 안에서 알림을 띄우면 화면 가장자리에 표시됩니다.', parts: ['ToastPortal'] },
       { id: 'toast-description', section: 'content', title: '제목과 상세 설명', description: 'title로 알림의 요지를 표시하고 description으로 필요한 상세 정보를 덧붙입니다.', parts: ['ToastDescription'] },
-      { id: 'toast-kinds', section: 'content', title: '알림 유형별 표시', description: '작업의 결과에 따라 아이콘과 문구를 바꿉니다. 오류 알림은 보조 기술에서 즉시 알릴 수 있도록 alert로 표시됩니다.' },
+      { id: 'toast-kinds', section: 'content', title: '알림 유형별 표시', description: '작업의 결과에 따라 아이콘과 문구를 바꿉니다. 보조 기술은 유형과 관계없이 하던 말을 마친 뒤 알림을 읽습니다.' },
       { id: 'toast-content', section: 'composition', title: '알림 본문 직접 구성하기', description: '알림 본문에 여러 줄의 정보와 부가 데이터를 배치할 수 있습니다.' },
       { id: 'toast-action', sourceFile: 'toast-action', framed: true, section: 'workflows', restore: { model: 'archived', delay: 10000 }, title: '알림에 실행 취소 동작 연결하기', description: '문서를 보관하면 실행 취소 버튼이 있는 알림이 표시됩니다. 알림에서 실행 취소를 누르면 문서가 작업 목록으로 돌아가고 포커스가 문서의 버튼으로 돌아옵니다.' },
       { id: 'toast-update', sourceFile: 'toast-update', section: 'workflows', title: '작업 단계에 따라 같은 알림 갱신하기', description: '첫 모의 요청은 실패합니다. 알림의 다시 시도를 누르면 같은 알림이 진행 중, 완료 상태로 갱신됩니다. 복사한 코드에는 `createReport`를 연결합니다.' },
@@ -918,7 +918,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'Provider swipe-threshold': partApiNote('ToastProvider', 'swipe-threshold', { description: '알림을 밀어서 닫는 데 필요한 이동 거리입니다. 기본값은 `50px`이며, 빠르게 튕기면 더 짧아도 닫힙니다.', example: 'toast-swipe' }),
       'Provider close-label': partApiNote('ToastProvider', 'close-label', '닫기 버튼에 보조 기술이 읽을 이름을 설정합니다. 아이콘만 있는 버튼에도 적용됩니다.'),
       'Provider v-model:toasts': partApiNote('ToastProvider', 'v-model:toasts', '표시할 알림 목록을 외부 상태에 양방향으로 연결합니다.'),
-      'Provider initial-toasts': partApiNote('ToastProvider', 'initial-toasts', 'Provider가 처음 표시할 알림 목록을 지정합니다.'),
+      'Provider default-toasts': partApiNote('ToastProvider', 'default-toasts', 'Provider가 처음 표시할 알림 목록을 지정합니다.'),
       'Provider #default': partApiNote('ToastProvider', '#default', '표시할 toasts와 toast, update, dismiss, dismissAll 함수를 받습니다.'),
       '#default': '제목과 설명 외에 앱의 버튼, 파일 정보 등 필요한 콘텐츠를 배치합니다.',
     },
@@ -1556,7 +1556,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     exampleLinks: {
       'v-model:nodes': 'transfer-icons', 'source-i-d': 'transfer-icons', 'target-i-d': 'transfer-icons',
       'source-label': 'transfer-selection', 'target-label': 'transfer-selection', 'icon-for': 'transfer-icons',
-      '#item': 'transfer-typeahead',
+      '#item': 'transfer-typeahead', 'text-value': 'transfer-typeahead',
     },
     description: '가운데 화살표는 선택한 항목을, 겹화살표는 해당 목록에서 이동 가능한 모든 항목을 옮깁니다.',
     api: {

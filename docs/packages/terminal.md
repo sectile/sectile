@@ -167,6 +167,7 @@ Terminal navigation follows the spatial structure the user sees rather than a br
 | Horizontal list | <kbd>←</kbd> / <kbd>→</kbd> |
 | Vertical hierarchy | <kbd>→</kbd> enters or expands; <kbd>←</kbd> or <kbd>Esc</kbd> returns |
 | Current level | <kbd>Home</kbd> / <kbd>End</kbd> |
+| Item by name | Its first letters, with `typeahead: { textValue }` |
 | Activation | <kbd>Enter</kbd> / <kbd>Space</kbd> |
 
 Individual component pages document additional editing, paging, and range commands. `@sectile/terminal/reorder` provides explicit movement inputs for reorderable sequences and trees, while `@sectile/terminal/layer-stack` coordinates dismissal order for application-owned popup layers.

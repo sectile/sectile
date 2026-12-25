@@ -40,6 +40,21 @@ The answer may normalize the text or restore the previous one. Drop the answers 
 
 Number, date, time and range fields send a change only when an edit ends, for example on Enter or on blur. The same rule applies to them: a typed value that the owner limits or refuses gives way to the owner's value, and text that is still being typed stays.
 
+### Changes from inside a callback
+
+A callback may change the same control again, for example to refuse a choice by taking another one. The control makes that change at once and returns its result, and every callback still hears of each change once, in the order in which the changes were made:
+
+1. The control shows a new state before the callbacks hear of it.
+2. What the running change still has to tell is told.
+3. The next change is worked out from the state that follows, and told completely.
+4. The callback that made it goes on.
+
+Store the value that a callback brings before making another change in it. The other change starts from the value that the control has at that moment, and an older value stored afterwards takes its place. A Vue component receives a controlled value with the next render, so two changes in one tick both start from the earlier value.
+
+A rule of the application, such as a policy or a function that tells which items are disabled, only answers. A change that it makes is refused with `controller-busy`. When a change leads to 10,000 others, or to 100 of them inside each other, the next one is refused with `change-ceiling-exceeded`, which ends callbacks that answer each other forever.
+
+A callback that throws neither undoes the change nor keeps the other callbacks from running. The error reaches whoever made the change, and several errors reach it as one `AggregateError`.
+
 ## Dynamic collection reconciliation
 
 When a Vue collection domain changes, Sectile reconciles identity-bearing state before rebuilding its host connection. This is a public semantic contract rather than a rendering detail.

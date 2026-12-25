@@ -229,7 +229,6 @@ const guideNotes: Readonly<Record<string, Notes>> = {
   },
   select: {
     'form-options': '선택값이 폼에 참여할 때 적용할 옵션을 지정합니다.',
-    'typeahead-timeout-ms': '연속으로 입력한 키를 한 검색어로 이어서 처리할 대기 시간을 밀리초로 지정합니다.',
   },
   sheet: panel,
   slider: {
@@ -263,8 +262,8 @@ const guideNotes: Readonly<Record<string, Notes>> = {
   },
   toast: {
     toasts: '표시 중인 알림 목록을 외부 상태와 연결합니다.',
-    'initial-toasts': '알림 영역에 처음 표시할 목록을 지정합니다.',
-    'default-duration-ms': '알림이 자동으로 닫히기까지의 기본 시간을 밀리초로 지정합니다.',
+    'default-toasts': '목록을 외부에서 제어하지 않을 때 처음 표시할 알림을 지정합니다.',
+    'default-duration-ms': '알림이 자동으로 닫히기까지의 기본 시간을 밀리초로 지정합니다. 진행 중인 작업처럼 끝나는 때를 모르는 알림에는 알림별 durationMs를 `null`로 두고, 결과로 갱신할 때 시간을 지정합니다.',
     'max-visible': '동시에 표시할 알림의 최대 개수를 지정합니다. 새 알림으로 개수를 넘으면 표시 시간이 정해진 알림 가운데 가장 오래된 것부터 닫고, 직접 닫을 때까지 남는 알림은 유지합니다.',
     'persistent-overflow': '보이는 알림이 모두 직접 닫을 때까지 남는 알림일 때, 개수를 넘으면 어느 것을 닫을지 정합니다. 기본값 `oldest`는 가장 오래된 알림을 닫고, `newest`는 새 알림을 표시하지 않습니다.',
     hotkey: '알림 영역으로 이동하는 키 조합을 지정합니다.',
@@ -272,7 +271,7 @@ const guideNotes: Readonly<Record<string, Notes>> = {
     'close-on-escape': '<kbd>Escape</kbd>를 누르면 알림을 닫습니다.',
     'swipe-direction': '알림을 밀어 닫을 수 있는 방향을 지정합니다.',
     'swipe-threshold': '알림을 밀어 닫는 동작을 확정하기 위한 이동 거리 기준입니다.',
-    '@update:toasts': '알림의 추가나 닫기가 반영된 새 목록을 전달합니다.',
+    '@update:toasts': '알림을 추가하거나 갱신하거나 닫으면 새 목록을 전달합니다. 남은 표시 시간이 줄어드는 동안에는 전달하지 않습니다.',
     position: '화면에서 알림을 쌓는 가장자리와 정렬을 지정합니다.',
     expand: '겹쳐 있는 알림을 펼친 상태로 표시합니다.',
   },
@@ -297,7 +296,7 @@ const guideNotes: Readonly<Record<string, Notes>> = {
     'target-highlighted-value': '도착 목록에서 강조 중인 항목을 연결합니다.',
     'default-source-highlighted-value': '출발 목록에서 처음 강조할 항목을 지정합니다.',
     'default-target-highlighted-value': '도착 목록에서 처음 강조할 항목을 지정합니다.',
-    typeahead: '입력한 문자로 목록의 항목을 탐색하는 기능을 켭니다.',
+    'text-value': '항목에 표시하고 글자를 입력해 찾을 때 쓸 이름을 반환합니다. 지정하지 않으면 id를 사용합니다.',
     'can-move': '현재 항목을 반대편 목록으로 이동할 수 있는지 판단하는 콜백입니다.',
     'source-capacity': '출발 목록에 수용할 수 있는 항목 수의 상한을 지정합니다.',
     'target-capacity': '도착 목록에 수용할 수 있는 항목 수의 상한을 지정합니다.',

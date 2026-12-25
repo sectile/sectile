@@ -3,23 +3,18 @@
 const nodes = [
   { id: 'available', parentID: null },
   { id: 'selected', parentID: null },
-  { id: 'Calendar', parentID: 'available' },
-  { id: 'Documents', parentID: 'available' },
-  { id: 'Reports', parentID: 'available' },
-  { id: 'Settings', parentID: 'selected' },
+  { id: 'menu-1', parentID: 'available' },
+  { id: 'menu-2', parentID: 'available' },
+  { id: 'menu-3', parentID: 'available' },
+  { id: 'menu-4', parentID: 'selected' },
 ] as const
 
-const typeahead = { textValue: (id: string) => id }
-const labels: Record<string, string> = {
-  Calendar: '일정 (Calendar)',
-  Documents: '문서 (Documents)',
-  Reports: '보고서 (Reports)',
-  Settings: '설정 (Settings)',
-}
+const names: Record<string, string> = { 'menu-1': 'Calendar', 'menu-2': 'Documents', 'menu-3': 'Reports', 'menu-4': 'Settings' }
+const labels: Record<string, string> = { 'menu-1': '일정', 'menu-2': '문서', 'menu-3': '보고서', 'menu-4': '설정' }
 </script>
 
 <template>
-  <UITransfer :nodes="nodes" sourceID="available" targetID="selected" :typeahead="typeahead">
-    <template #item="{ id }">{{ labels[id] }}</template>
+  <UITransfer :nodes="nodes" sourceID="available" targetID="selected" :text-value="id => names[id] ?? id">
+    <template #item="{ id }">{{ labels[id] }} ({{ names[id] }})</template>
   </UITransfer>
 </template>

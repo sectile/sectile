@@ -3949,17 +3949,27 @@ Pagination의 상태는 1부터 시작하는 `page`와 `itemsPerPage`뿐이다. 
 
 Timer의 상태는 현재 값 `valueMs`, `running`, `completed`다. 방향, 시작값, 목표값은 상태가 아니라 정책이다. countdown은 목표값 기본이 0이고, 증가 timer는 목표값이 없으면 끝이 없다. 값은 유한한 음이 아닌 millisecond이며 목표값을 지나칠 수 없다. countdown은 목표값 아래로, 증가 timer는 목표값 위로 갈 수 없다. 완료된 timer는 실행 중일 수 없다.
 
-시간의 출처는 Core가 아니다. host가 경과 시간을 `tick`으로 전달하고, Core는 실행 중일 때만 값을 옮기며 목표값에서 멈춘다. 완료로 넘어가는 순간에만 `timer-completed` 명령을 한 번 내보낸다. `reset`은 멈춘 채 시작값으로, `restart`는 시작값에서 다시 실행한다. 완료된 뒤의 `start`, `resume`, `toggle`은 아무것도 바꾸지 않는다. 표시용 일, 시, 분, 초, millisecond 분해와 진행률은 상태에서 파생한다. 목표값이 없으면 진행률도 없다.
+시간의 출처는 Core가 아니다. host가 경과 시간을 `tick`으로 전달하고, Core는 실행 중일 때만 값을 옮기며 목표값에서 멈춘다. 완료로 넘어가는 순간에만 `timer-completed` 명령을 한 번 내보낸다. 완료 여부는 저장된 상태가 아니라 현재 정책의 목표값과 값을 비교해 정한다. 목표값이 `null`이면 증가 timer는 끝나지 않는다. `reset`은 멈춘 채 시작값으로, `restart`는 시작값에서 다시 실행한다. 완료된 뒤의 `start`, `resume`, `toggle`은 아무것도 바꾸지 않는다. 표시용 일, 시, 분, 초, millisecond 분해와 진행률은 상태에서 파생한다. 목표값이 없으면 진행률도 없다.
 
-DOM은 `role="timer"`와 `aria-live="off"`, 상태에 따른 action button 비활성, `Date.now()` 차이로 tick을 만드는 interval clock을 소유한다. Terminal은 clock을 갖지 않고 host가 tick을 전달하며, Space, `r`, Escape를 각각 toggle, restart, reset으로 번역한다.
+DOM은 `role="timer"`와 `aria-live="off"`, 상태에 따른 action button 비활성, 뒤로 가지 않는 시계의 차이로 tick을 만드는 interval clock을 소유한다. 사용자나 앱의 동작이 들어오면 그때까지 지난 시간을 먼저 전달하므로, 멈춘 순간까지의 시간이 빠지지 않는다. Terminal은 clock을 갖지 않고 host가 tick을 전달하며, Space, `r`, Escape를 각각 toggle, restart, reset으로 번역한다.
 
 ## Toast
 
-Toast의 상태는 순서 있는 알림 목록과 전체 `paused` 여부다. 알림마다 id, 제목, 설명, 종류, 지속 시간, 남은 시간을 가진다. 지속 시간이 `null`이면 자동으로 닫히지 않는다. 시각이나 clock은 저장하지 않는다. 제목은 trim 후 비어 있으면 안 되고, id는 중복될 수 없으며, 지속 시간은 양의 유한값이나 `null`이다.
+Toast의 상태는 순서 있는 알림 목록과 멈춤 상태다. 알림마다 id, 제목, 설명, 종류, 지속 시간, 남은 시간을 가진다. 지속 시간이 `null`이면 자동으로 닫히지 않는다. 시각이나 clock은 저장하지 않는다. 제목은 trim 후 비어 있으면 안 되고, id는 중복될 수 없으며, 지속 시간은 양의 유한값이나 `null`이다.
 
-`push`는 알림을 뒤에 덧붙인다. 표시 한도를 넘으면 가장 오래된 알림부터 `overflow` 사유로 닫은 뒤 새 알림의 안내 명령을 내보낸다. `tick`은 paused가 아닐 때 모든 시간 제한 알림의 남은 시간을 함께 줄이고, 0에 이른 알림을 목록 순서대로 `timeout` 사유로 닫는다. 수동 닫기는 `manual` 사유다. `update`는 내용을 바꾸고 남은 시간을 새 지속 시간으로 되돌린다.
+멈춤 상태는 owner가 정한 `paused`와, host가 알린 사유 `focus`, `hover`, `visibility`의 집합이다. 사유는 각각 시작하고 끝나며, `paused`가 아니고 사유가 하나도 없을 때만 시간이 흐른다. 자동으로 넘어가는 Carousel도 같은 상태와 사건을 쓴다.
 
-제어 모드에서 목록과 내용은 owner에게 속한다. Core는 제안에서 countdown 진행과 paused 여부만 받아들이고, 같은 id와 지속 시간을 가진 알림의 경과 시간은 외부 목록이 바뀌어도 유지한다. DOM은 viewport 하나를 `aria-live="polite"` region으로 두고, hover, focus, 창 blur 동안 멈추며, F8 hotkey, Escape 닫기, swipe 닫기, 닫힌 알림의 focus 복구, interval clock을 소유한다. viewport는 top-layer 위에 그려지도록 layer region으로 등록된다. Terminal은 clock 없이 host tick을 받고 안내와 닫기를 callback으로 내보낸다.
+`push`는 알림을 뒤에 덧붙인다. 표시 한도를 넘으면 지속 시간이 있는 알림 가운데 가장 오래된 것부터 `overflow` 사유로 닫는다. 모두 `null`이면 정책에 따라 가장 오래된 알림을 닫거나 새 알림을 받지 않는다. `tick`은 멈추지 않았을 때 시간 제한이 있는 알림의 남은 시간을 함께 줄이고, 0에 이른 알림을 목록 순서대로 `timeout` 사유로 닫는다. 수동 닫기는 `manual` 사유다. `update`는 지정한 값만 바꾼다. 제목, 설명, 종류, 지속 시간 중 하나라도 달라지거나 update가 지속 시간을 지정하면 남은 시간을 처음으로 되돌린다.
+
+owner는 목록 자체가 바뀔 때만 새 목록을 전달받고, 안내와 닫기 명령은 그 뒤에 나온다. 제어 모드에서 목록과 내용은 owner에게 속한다. Core는 제안에서 countdown 진행과 멈춤 상태만 받아들이고, 내용과 지속 시간이 같은 알림의 경과 시간은 외부 목록이 바뀌어도 유지한다. DOM은 viewport 하나를 `aria-live="polite"` region으로 두고, hover, focus, 창 blur를 멈춤 사유로 알리며, F8 hotkey, Escape 닫기, swipe 닫기, 닫힌 알림의 focus 복구, interval clock을 소유한다. viewport는 top-layer 위에 그려지도록 layer region으로 등록된다. Terminal은 clock 없이 host tick을 받고 안내와 닫기를 callback으로 내보낸다.
+
+## Typeahead
+
+Typeahead의 상태는 지금까지 입력한 text와 마지막 입력 시각이다. 항목의 순서, 현재 항목, eligibility, 항목의 이름은 입력마다 전달받으며 저장하지 않는다. 같은 규칙을 Listbox, Select, Transfer, Menu 계열, Tree View, Checkbox Tree가 DOM과 Terminal에서 함께 쓴다.
+
+앞 입력에서 `timeoutMs`가 지나지 않은 문자는 text에 이어진다. 한 글자는 현재 항목 다음부터 찾고, 두 글자 이상은 현재 항목부터 찾는다. 이름이 입력한 text 전체로 시작하는 항목이 먼저이고, 그런 항목이 없으며 같은 글자를 반복했으면 그 글자로 시작하는 다음 항목으로 간다. 찾지 못하면 현재 항목과 text를 유지한다. Space처럼 고유한 동작이 있는 key는 text가 진행 중일 때만 문자이며, 찾지 못하면 text를 끝낸다. 다른 동작을 하는 key도 text를 끝낸다. 한 번의 입력은 후보를 최대 `maxScan`개까지 보고, 답을 정하기 전에 한도에 이르면 resource rejection으로 거부한다.
+
+이름 비교는 모든 언어에서 같다. 대소문자와 폭을 접고 글자 단위로 견주며, 입력하지 않은 결합 문자는 용서하고 입력한 결합 문자는 요구한다. 한글은 자모와 초성으로도 견준다. host의 locale은 쓰지 않는다. 같은 문자를 별개의 글자로 보는 언어는 `matches` 정책으로 규칙을 바꾼다.
 
 ## 참고문헌
 

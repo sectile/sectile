@@ -412,6 +412,30 @@ keeps the state and changes it on `invoke`; the default slot receives `checked`.
 - Put a `MenuSeparator` before and after a set of radio items. Assistive
   technology counts a set from one separator to the next.
 
+## Finding an item by its name
+
+`textValue` gives the name of an item to `ListboxRoot`, `SelectRoot`,
+`TransferRoot`, `TreeViewRoot`, `CheckboxTreeRoot` and the root of every menu, so a
+person can type it. The first three compare the ID without it, the others then
+find nothing. `typeahead` changes the rules with `matches` and `timeoutMs`, as
+[DOM capabilities](../dom/capabilities.md#finding-an-item-by-its-name) describes.
+
+A typed text goes on while the page renders again, also when the items change in
+between.
+
+## Toasts
+
+`ToastProvider` holds the toasts, and a `ToastViewport` inside it shows them. Put
+`ToastRoot` and its parts in the viewport.
+
+- Start with `defaultToasts`, or keep the list with `v-model:toasts`. A bound list
+  receives `update:toasts` when the list changes, and not while time passes.
+- `useToast()` and the default slot give `toast`, `update`, `dismiss` and
+  `dismissAll`. Several of them in one tick all count, also with a bound list.
+- Time passes only while a viewport shows the toasts.
+- [DOM capabilities](../dom/capabilities.md#toasts) describes how long a toast
+  stays and what assistive technology says.
+
 ## Tooltip delays
 
 `TooltipRoot` accepts `openDelay` and `closeDelay` in milliseconds, both defaulting
