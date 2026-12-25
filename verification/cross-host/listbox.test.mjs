@@ -124,7 +124,8 @@ function observe(result) {
         ok: false,
         revision: result.snapshot.revision,
         errorClass: result.error.class,
-        errorCode: result.error.code,
+        // Each host names the keys that it does not know itself.
+        errorCode: result.error.code.replace(/^unsupported-(dom|terminal)-key$/, 'unsupported-host-key'),
       }
 }
 

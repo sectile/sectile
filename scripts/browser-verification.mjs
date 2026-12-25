@@ -1124,6 +1124,8 @@ async function runPlaywright(url) {
       report.results.push(...await verifyOpusLayout(browser, aliases))
       const { verifyOpusForm } = await import('./browser/opus-form.mjs')
       report.results.push(...await verifyOpusForm(browser, aliases))
+      const { verifyOpusControls } = await import('./browser/opus-controls.mjs')
+      report.results.push(...await verifyOpusControls(browser, aliases))
       const { verifyOpusReorder } = await import('./browser/opus-reorder.mjs')
       report.results.push(...await verifyOpusReorder(browser, aliases))
       const { verifyOpusContent } = await import('./browser/opus-content.mjs')

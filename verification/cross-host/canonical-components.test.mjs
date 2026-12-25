@@ -135,10 +135,15 @@ for (const [name, create, popup] of nullableChoiceFactories) {
       try {
         assert.deepEqual(readChoice(control), { value, highlight })
         if (typeof control.setItemAttributes === 'function') {
-          for (const id of choiceItems) {
+          const elements = choiceItems.map((id) => {
             const element = new FakeElement()
             control.setItemAttributes(element, id)
-            assert.equal(element.tabIndex, highlight === id ? 0 : -1)
+            return [id, element]
+          })
+          for (const [id, element] of elements) {
+            // An inline list without a highlight is still entered with Tab. A popup is entered as it opens.
+            const enters = highlight === id || (highlight === null && !popup && id === choiceItems[0])
+            assert.equal(element.tabIndex, enters ? 0 : -1)
             assert.equal(element.getAttribute('aria-selected'), String(value === id))
             if (name.includes('Cascade')) assert.equal('highlighted' in element.dataset, highlight === id)
           }
@@ -187,23 +192,23 @@ for (const [name, create, popup] of nullableChoiceFactories) {
           assert.equal(control.syncControlledValues(accepted).ok, true)
           assert.equal(readChoice(control).highlight, null)
         }
+        // A list without a highlight is entered at its value: a popup as it opens, an inline list with its first key.
+        assert.equal(control.send(popup ? 'open' : 'right'), true)
+        assert.equal(readChoice(control).highlight, ownsHighlight ? null : 'last')
+        assert.deepEqual(highlightChanges.splice(0), ['last'])
         if (popup) {
-          assert.equal(control.send('open'), true)
-          assert.equal(readChoice(control).highlight, null)
           assert.equal(control.send('close'), true)
-          assert.equal(readChoice(control).highlight, null)
-        } else {
-          assert.equal(control.send('right'), true)
-          assert.equal(readChoice(control).highlight, null)
+          assert.equal(readChoice(control).highlight, ownsHighlight ? null : 'last')
+          assert.equal(control.send({ type: 'select', id: '0' }), false, 'a closed popup chooses nothing')
+          assert.equal(control.send('open'), true)
+          if (ownsOpen) assert.equal(control.syncControlledValues({ ...accepted, open: true }).ok, true)
+          highlightChanges.length = 0
         }
-        assert.equal(control.send('next'), true)
+        assert.equal(control.send({ type: 'focus', id: '0' }), true)
         assert.deepEqual(readChoice(control), { value: 'last', highlight: ownsHighlight ? null : '0' })
         assert.deepEqual(highlightChanges, ['0'])
         assert.deepEqual(valueChanges, [])
-        if (ownsHighlight) {
-          assert.equal(control.syncControlledValues({ ...accepted, highlightedValue: '0' }).ok, true)
-        }
-        assert.equal(control.send('select'), true)
+        assert.equal(control.send({ type: 'select', id: '0' }), true)
         assert.equal(readChoice(control).value, ownsValue ? 'last' : '0')
         assert.deepEqual(valueChanges, ['0'])
       } finally { control.destroy() }

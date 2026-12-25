@@ -10,8 +10,8 @@ test('DOM and terminal accordions preserve cursor and expansion parity', () => {
     items: ['one', 'disabled', 'three'],
     disabledItems: ['disabled'],
     defaultHighlightedValue: 'one',
-    defaultOpenIDs: ['one'],
-    policies: { multiple: true },
+    defaultValue: ['one'],
+    expansion: 'multiple',
   }
   const DOM = createDOMAccordion({ ...options, root: new FakeElement() })
   const terminal = createTerminalAccordion(options)
@@ -19,10 +19,12 @@ test('DOM and terminal accordions preserve cursor and expansion parity', () => {
     'next',
     'toggle',
     'first',
-    { type: 'open', id: 'three' },
-    { type: 'close', id: 'one' },
+    { type: 'set-open', id: 'three', open: true },
+    { type: 'set-open', id: 'one', open: false },
     'last',
+    'close',
   ])
+  assert.deepEqual([...terminal.getSnapshot().state.selection.selected], ['three'])
 })
 
 test('DOM and terminal disclosures preserve uncontrolled and controlled parity', () => {
