@@ -1004,8 +1004,8 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     },
     description: '색상 영역과 텍스트로 값을 바꾸고 allow-alpha로 투명도 조절을 추가합니다.',
     api: {
-      'v-model': '선택된 색상 문자열을 연결합니다.',
-      'allow-alpha': '투명도 채널을 사용할지 지정합니다.',
+      'v-model': '선택한 색을 HEX 문자열로 연결합니다. HSL, OKLCH 같은 다른 표기로 전달해도 읽습니다.',
+      'allow-alpha': '투명도를 바꿀 수 있게 합니다. 지정하지 않으면 모든 색을 불투명하게 다룹니다.',
       'TextInput placeholder': guideTopic({ owner: 'ColorPickerTextInput', label: 'placeholder', description: '빈 색상 입력에 서식의 예를 표시합니다. 기본 색상 선택기는 현재 표시 형식에 맞춰 예를 생성합니다.', example: 'color-picker-text' }),
       '#default': 'text 등 현재 색상 상태를 읽습니다.',
     },
@@ -1685,8 +1685,8 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     },
     description: 'length로 자리 수를 정합니다. 직접 입력하거나 붙여넣은 코드가 완성되면 complete 이벤트로 확인할 수 있습니다.',
     api: {
-      length: '입력할 코드 자리 수를 지정합니다.',
-      'v-model': '입력한 코드를 문자열로 연결합니다.',
+      length: '입력할 코드 자리 수를 지정합니다. 자리 수가 줄어 코드가 길어지면 앞에서부터 남기고 `v-model`에 알립니다.',
+      'v-model': '입력한 코드를 문자열로 연결합니다. 가운데 문자를 지우면 뒤 문자를 당겨 빈칸 없는 문자열을 유지합니다.',
       placeholder: { default: '◦', description: '아직 채우지 않은 각 칸에 표시할 기호입니다.', example: 'basic-example' },
       mask: '입력한 문자를 가립니다.',
       readonly: { description: '입력한 코드를 표시하고 칸의 포커스를 유지합니다. 타이핑, 붙여넣기, <kbd>Backspace</kbd> 입력은 값을 바꾸지 않습니다.', example: 'basic-example' },

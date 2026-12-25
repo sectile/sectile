@@ -3875,11 +3875,19 @@ valuePath(tree, leaf) = ancestors(leaf) ++ [leaf]
 
 ## Color Picker
 
-Color Picker는 네 개의 유한 정수 range와 text editing의 합성이다. 저장 상태는 `{ red, green, blue, alpha } ∈ [0,255]⁴`이며 CSS 문자열이나 host 색상 객체를 canonical 값으로 사용하지 않는다. 이 표현은 RGB와 alpha 채널의 폐쇄성, 순서, bounded stepping을 그대로 보존하고 binary floating-point opacity 오차를 피한다.
+Color Picker는 네 개의 유한 정수 range와 text editing의 합성이다. 저장 상태의 `value`는 `{ red, green, blue, alpha } ∈ [0,255]⁴`이며 CSS 문자열이나 host 색상 객체를 canonical 값으로 사용하지 않는다. 이 표현은 RGB와 alpha 채널의 폐쇄성, 순서, bounded stepping을 그대로 보존하고 binary floating-point opacity 오차를 피한다.
 
-hex, rgb, rgba text는 draft로 유지하다 commit 시에만 canonical RGBA로 바뀐다. invalid draft는 기존 값을 변경하지 않는다. `format`은 값이 아니라 관찰 projection이므로 hex와 rgb 전환은 색상을 바꾸지 않는다. `allowAlpha=false` 정책은 alpha를 255로 고정하며 alpha focus와 mutation을 거부한다.
+한 색은 HSL, HSV, CMYK, OKLCH의 여러 좌표에서 나올 수 있다. 회색에는 hue가 없고 검정에는 saturation도 없으므로, 바이트에서 좌표를 다시 계산하면 사용자가 정한 수가 사라진다. 그래서 상태는 마지막으로 편집한 모델의 정확한 좌표를 `source`에 함께 둔다. 한 모델 안에서 이어지는 편집은 그 좌표에서 출발하므로 반올림이 쌓이지 않고, 회색에서 고른 hue가 남는다. 같은 색이 다시 들어오면 `source`를 유지하고, RGB가 다른 색이 들어오면 버린다. HSL과 HSV는 hue와 회색을 서로에게서 이어받는다.
 
-DOM은 native `input[type=color]`, text input, range input과 form submission을 소유한다. native color input이 alpha를 표현하지 못하므로 alpha는 독립 range로 투영한다. terminal은 같은 channel cursor와 reducer를 방향키와 text input에 투영한다. 색 공간 변환, gamut mapping, eye-dropper permission, 화면상 2차원 geometry는 host 또는 상위 정책 책임이다.
+```text
+value(state) = rgba8(rgb(source(state)))    if source(state) ≠ null
+```
+
+text는 draft로 유지하다 commit 시에만 canonical RGBA로 바뀐다. invalid draft는 기존 값을 변경하지 않는다. `format`은 값이 아니라 관찰 projection이므로 전환해도 색상이 바뀌지 않고, 각 format이 쓴 text를 다시 읽으면 같은 바이트가 나온다. 범위를 벗어난 text는 거부하지 않고 sRGB 안으로 제한한다. 채널마다 자르는 이 규칙은 HTML의 native color input이 쓰는 것과 같다. OKLCH 좌표를 하나씩 편집할 때는 lightness와 hue를 지키고 chroma를 보이는 만큼만 줄인다. 두 바이트의 정확히 가운데에 놓인 채널은 큰 쪽으로 간다.
+
+`allowAlpha`는 이름을 붙여 켜는 정책이고 기본값은 `false`다. 꺼져 있으면 들어오는 모든 색을 불투명하게 바꾸어 소유자에게 알리며, alpha를 편집하는 event는 `color-alpha-disabled`로 거부한다. HTML의 `alpha` 속성도 같은 방식으로 동작한다.
+
+Core는 색 공간 변환, 좌표의 범위와 단위, 편집, 소유자의 응답까지 정한다. DOM은 native `input[type=color]`, text input, range와 number input, 2차원 area를 요소와 pointer에 투영하고 form submission을 소유한다. native color input이 alpha를 표현하지 못하므로 그 입력은 RGB만 바꾼다. terminal은 같은 channel cursor와 controller를 방향키와 text input에 투영한다. eye-dropper permission과 색의 시각적 비교는 host 또는 상위 정책 책임이다.
 
 ## Progress
 
@@ -3907,11 +3915,15 @@ DOM은 preview, input, trigger 표시와 Escape, Enter, focus 이탈의 번역, 
 
 ## Pin Input
 
-Pin Input은 길이 `n`인 셀 배열과 현재 셀 위치로 이루어진다. 셀마다 비어 있거나 code point 하나를 담는다. 셀 단위는 grapheme cluster가 아니라 code point다. 허용 문자는 `accept` 정책이 정하며, Core에는 숫자 전용 규칙이 없다. 초기 위치는 주어진 값의 길이와 `n - 1` 중 작은 값이다.
+Pin Input의 코드는 여러 셀에 나눠 보이는 하나의 text다. 상태는 길이 `n`인 셀 배열, 현재 셀 위치 `current`, 끼워 넣는 중인지를 뜻하는 `inserting`으로 이루어진다. 셀마다 비어 있거나 code point 하나를 담으며, 문자는 앞 셀부터 빈틈없이 놓인다. 셀 단위는 grapheme cluster가 아니라 code point다. 허용 문자는 `accept` 정책이 정하며, Core에는 숫자 전용 규칙이 없다. `n`은 1 이상 128 이하이고, 초기 위치는 주어진 값의 길이와 `n - 1` 중 작은 값이다.
 
-`input`은 code point가 정확히 하나이고 정책이 허용할 때만 현재 셀을 채우고 다음 셀로 움직인다. 마지막 셀에서는 위치를 유지한다. 모든 셀이 채워질 때마다 `complete` 명령을 내보내며, 이미 채워진 셀을 다시 채운 경우도 포함한다. `backspace`는 현재 셀이 비어 있으면 앞 셀을 지우고 그 셀로 움직이며, 아니면 현재 셀만 지운다. `delete`는 현재 셀만 지운다. 셀 이동 사건은 위치를 범위 안으로 clamp하며, 위치가 그대로여도 `focus-cell` 명령을 내보낸다. `input`은 위치가 바뀔 때만 이 명령을 내보낸다.
+현재 셀은 첫 빈 셀보다 뒤에 있을 수 있지만, 편집은 언제나 text의 끝을 넘지 않는 자리에서 일어난다. `input`은 입력한 text와 붙여 넣은 text를 함께 받는다. 공백은 버리고, 하이픈 같은 dash는 `accept`가 그 text 전체를 받지 않는 한 버린다. 남은 문자가 `n`개 이상이면 코드 전체를 바꾸고, 그보다 적으면 현재 자리부터 하나씩 채우며 들어갈 셀이 없는 문자는 버린다. 새로 놓일 문자 하나라도 정책이 거부하면 text 전체를 거부한다. 받은 text가 모든 셀을 채우면 `complete` 명령을 내보낸다.
 
-DOM은 셀마다 하나의 native input과 `maxLength=1`, `inputMode="numeric"` 힌트, 접근 가능한 이름, IME 처리를 소유한다. 여러 문자 붙여넣기를 셀에 나누지 않고 마지막 문자만 받는다. Terminal은 같은 사건을 방향키, Backspace, Delete, text input으로 번역한다. 마스킹은 host 책임이다.
+`delete`는 현재 셀의 문자를 빼고 뒤 문자를 당긴다. `backspace`는 현재 셀에 바꿀 문자가 있으면 그 문자를 빼고, 빈 셀이거나 끼워 넣는 중이면 앞 문자를 뺀다. 문자를 빼면 `inserting`이 켜져 다음 문자가 현재 셀의 문자를 바꾸지 않고 그 앞에 들어간다. 코드가 가득 차거나 다른 셀로 옮기면 꺼진다. `next`는 첫 빈 셀까지, `previous`는 첫 셀까지만 움직인다. 위치가 바뀔 때만 `focus-cell` 명령을 내보내며, 아무것도 바꾸지 않는 사건은 같은 상태를 돌려준다.
+
+제어 모드에서 text는 owner에게 속한다. owner가 아직 답하지 않은 제안은 기억해 두었다가, 제안한 text가 오면 입력한 뒤의 위치를 쓰고 이전 text가 그대로 오면 입력하기 전의 위치로 돌아간다. text의 끝에 있던 사람은 owner가 다른 text를 주어도 그 끝을 따라간다. 셀 수보다 긴 값은 앞에서부터 셀 수만큼 남기고 owner에게 알린다.
+
+DOM은 셀마다 하나의 native input과 접근 가능한 이름, 왼쪽에서 오른쪽으로 고정한 방향, 숫자 자판 힌트, IME와 붙여넣기의 번역, focus 이동을 소유한다. 첫 셀은 브라우저가 채우는 코드 전체를 받을 수 있다. 뒤쪽 빈 셀을 누르면 첫 빈 셀로 보낸다. script가 뒤쪽 셀부터 채우면 그 문자를 셀에 둔 채 앞 셀이 찰 때까지 상태에 넣지 않는다. Terminal은 같은 사건을 방향키, Backspace, Delete, text input으로 번역한다. 마스킹은 host 책임이다.
 
 ## Tags Input
 

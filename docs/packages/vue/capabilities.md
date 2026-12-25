@@ -301,6 +301,57 @@ calls `setDisplayUnit(unit)` from the slot of the root:
 - `policies.required` marks the input as required, as `required` on
   `QuantityFieldInput` does.
 
+## Codes in several cells
+
+`PinInputRoot` keeps a code of `length` characters, and a `PinInputInput` shows
+the one at its `index`:
+
+```vue
+<PinInputRoot v-slot v-model="code" :length="length" otp name="code">
+  <PinInputInput v-for="index in length" :key="index" :index="index - 1" />
+</PinInputRoot>
+```
+
+- The model is one text without gaps, also while someone corrects the middle.
+- A model that is longer than `length` is cut, and `update:modelValue` tells what
+  is left. The application need not cut it when `length` changes.
+- `complete` follows each typed or pasted text that fills the code, not a code
+  that the application sets. An application may clear the model there, and the
+  person starts again in the first cell.
+- `otp` marks the first input as the place for a one-time code of the browser.
+- Inputs ask for the number pad. Set `inputmode="text"` on each `PinInputInput`
+  when a code has letters.
+
+## Colors
+
+`ColorPickerRoot` keeps one color, and its parts show it:
+
+```vue
+<ColorPickerRoot v-model="color" label="Accent" allow-alpha name="accent">
+  <ColorPickerArea aria-label="Saturation and brightness">
+    <ColorPickerAreaSurface><ColorPickerAreaThumb /></ColorPickerAreaSurface>
+  </ColorPickerArea>
+  <ColorPickerHueSlider aria-label="Hue" />
+  <ColorPickerAlphaSlider aria-label="Opacity" />
+  <ColorPickerTextInput aria-label="Color" />
+</ColorPickerRoot>
+```
+
+- The model and the form value are hex texts. The model may be given in any format
+  that `parseColorValue` reads.
+- `allow-alpha` lets people change the opacity. Without it every color is opaque,
+  and `update:modelValue` tells of a model that was not.
+- `v-model:format` chooses the format of `ColorPickerTextInput` and
+  `ColorPickerValueText`. A `ColorPickerFormatTrigger` works in a read-only picker
+  too, since the color stays the same.
+- `ColorPickerCoordinateInput` and `ColorPickerCoordinateSlider` edit one number of
+  a model, such as `format="oklch" coordinate="chroma"`. Each has the bounds and the
+  step of that number.
+- `channel-step` and `alpha-step` are what one arrow key moves. Leave them out to
+  move by the step of the number.
+- `v-model:draft` holds the text while someone types. It is `null` when the color
+  shows, and it is dropped when the picker is disabled or read-only.
+
 ## Number formats
 
 `NumberField` and `QuantityFieldRoot` take a `format` in their policies. A

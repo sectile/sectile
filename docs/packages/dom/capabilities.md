@@ -348,6 +348,70 @@ in the canonical one:
   States. The British ones are other amounts, and an application that needs them
   names them in a registry of its own with `createUnitRegistry`.
 
+## Codes in several cells
+
+`createPinInput({ root, inputs })` shows one code in as many inputs as it has
+characters. Inputs that come and go need the two steps on their own:
+`createPinInputController({ length })` keeps the code, and
+`connectPinInput({ controller, root })` shows it. Give each input to the
+connection with `setInputAttributes(input, index)`, and take it back with
+`releaseInput(input, index)`.
+
+- A code is one text without gaps. A removed character pulls the ones after it
+  forward, and the next one goes in where it was.
+- White space in a pasted code is left out. So are dashes, unless `accept` takes
+  them. One character that `accept` refuses refuses the whole text.
+- A press on an empty cell goes to the first one, so nobody types behind a gap.
+- A script may fill the cells in any order, as password managers do. A character
+  after a gap stays in its cell and is not reported until the cells before it are
+  filled.
+- The first input takes a whole code from the browser. Set
+  `autocomplete="one-time-code"` on it alone.
+- Inputs ask for the number pad. For a code with letters set `inputmode="text"`
+  on them; an `inputmode` of the page stays.
+- `configure({ length })` takes another count of cells. A code that is too long is
+  cut, and the owner of a controlled one hears of it. Inputs without a place are
+  disabled until they have one again.
+- The cells and the arrow keys run from left to right on every page.
+- A character that `onValueChange` told of shows once the owner answers with
+  `syncControlledValues({ value })`. Answer also when the code stays as it was, so
+  the person goes back to where they typed.
+
+## Colors
+
+`createColorPicker({ root, label })` keeps one color and shows it in the parts
+that the page gives it. `setPartAttributes(element, part)` makes an element a
+part, and `releasePart(element)` lets go of one that leaves the page:
+
+```ts
+const picker = createColorPicker({ root, label: 'Accent', defaultValue, onValueChange })
+
+picker.setPartAttributes(area, 'area')
+picker.setPartAttributes(thumb, 'area-thumb')
+picker.setPartAttributes(hue, 'hue-slider')
+picker.setPartAttributes(text, 'text-input')
+picker.setPartAttributes(lightness, { kind: 'number', format: 'oklch', coordinate: 'lightness' })
+```
+
+- A color has 256 steps for each of red, green and blue. The connection also keeps
+  the numbers that a person set in another model, so a hue chosen for a gray stays
+  and a row of small steps does not drift.
+- `parseColorValue` reads a color text of the page, and `formatColorValue` writes
+  one. Both know hex, `rgb()`, `hsl()`, `hsv()`, `device-cmyk()` and `oklch()`, and
+  a text that one of them wrote gives the same color back. A color outside sRGB is
+  limited to it, as a color input of the browser does.
+- A color is opaque unless `allowAlpha` is set. Without it a color of the page
+  loses its opacity, and `onValueChange` tells the owner.
+- Arrow keys move the coordinate of a part by its own step. `channelStep` and
+  `alphaStep` replace that step for red, green, blue and for the opacity.
+- A typed text is taken with Enter or when the person leaves the field, and Escape
+  gives it up. A text that is no color stays and marks the field as invalid. Typed
+  numbers count at once, and an empty number field changes nothing.
+- A color input of the browser has no opacity, so it leaves that of the color
+  alone.
+- `configure({ ... })` takes other rules and names while a drag or a typed text goes
+  on.
+
 ## Layer host and the browser top layer
 
 `connectLayerHost`, from `@sectile/dom/layer-host`, admits popups, dialogs and

@@ -19,6 +19,30 @@ against an earlier ceiling, because the imported package recorded none. The
 package-structure manifest and `verification/semantic-authority.json` classify
 Opus as a presentation owner once the package exists in the workspace.
 
+## December 2026 codes and colors
+
+A code in several cells could have empty cells in its middle, and a color was
+rebuilt from its bytes after each step. A hue was lost over a gray, small steps
+drifted, and Vue made a new control for each changed prop, which ended a drag.
+Core has one controller for each of them now. It keeps a code as one text and a
+color with the exact numbers of the model that a person edited last. DOM and
+Terminal translate the input, and Vue forwards its props.
+
+| Package | JavaScript in bytes | Payload in bytes | Growth |
+| --- | ---: | ---: | ---: |
+| Core | 593,695 → 595,193 | 1,366,747 → 1,376,956 | 0.75% |
+| DOM | 1,434,838 → 1,434,226 | 3,254,631 → 3,266,437 | 0.36% |
+| Terminal | 202,453 → 198,527 | 514,595 → 507,049 | -1.47% |
+| Vue | 1,006,958 → 993,311 | 2,937,393 → 2,913,417 | -0.82% |
+
+The four packages lose 16,687 bytes of JavaScript together, and no fixture leaves
+its bundle budget. The declarations of Core exceed the five-percent-plus-32-byte
+allowance over the last recorded baseline, which predates the number and the
+quantity field, so the measured artifact becomes the new baseline. The absolute
+ceilings of Core move: the declarations from 324,500 to 330,500 bytes for a
+measured 328,166, the payload from 1,373,000 to 1,383,500 bytes, and the
+JavaScript from 595,000 to 597,000 bytes.
+
 ## December 2026 number and quantity fields
 
 A number field and a quantity field took a change of their owner by making a new

@@ -5,11 +5,13 @@
 | Work item | Package | Previous surface | Symbols | Replacement or removal |
 |---|---|---|---|---|
 | — | @sectile/terminal | `./carousel` | `CarouselOptions.onAnnounce`, `CarouselAnnounceHandler`, `CarouselScheduleHandler` | @sectile/terminal/carousel |
+| — | @sectile/terminal | `./color-picker` | `ColorPickerPolicies.allowAlpha`, `ColorPickerState.area`, `ColorPickerConnection.handleTextInput` | @sectile/terminal/color-picker |
 | — | @sectile/terminal | `./editable` | `EditableConnection.syncControlledValue`, `leave` | @sectile/terminal/editable |
 | — | @sectile/terminal | `./feed` | `FeedOptions.onRequestWindow`, `FeedWindow.requestGeneration`, `clear-request` | @sectile/terminal/feed |
 | — | @sectile/dom | `./number-field` | `NumberFieldConnection.prepareSubmission`, `NumberFieldOptions.onValueChange`, `NumberFieldOptions.onInputStateChange`, `NumberFieldInputStateChangeDetails` | @sectile/dom/number-field |
 | — | @sectile/terminal | `./number-field` | `NumberFieldOptions.onValueChange`, `NumberFieldOptions.onInputStateChange`, `NumberFieldInputStateChangeDetails` | @sectile/terminal/number-field |
 | — | @sectile/terminal | `./pagination` | `PaginationControlledValues`, `PaginationItemRange.end`, `PaginationItemRange.total` | @sectile/terminal/pagination |
+| — | @sectile/terminal | `./pin-input` | `PinInputConnection.syncControlledValue` | @sectile/terminal/pin-input |
 | — | @sectile/terminal | `./quantity-field` | `QuantityFieldOptions.onQuantityChange`, `QuantityFieldOptions.onInputStateChange` | @sectile/terminal/quantity-field |
 | — | @sectile/terminal | `./multi-thumb-slider` | `MultiThumbSliderOptions.values`, `MultiThumbSliderOptions.defaultValues`, `MultiThumbSliderOptions.onValuesChange`, `MultiThumbSliderConnection.getValues` | @sectile/terminal/multi-thumb-slider |
 | — | @sectile/terminal | `./spin-button` | `SpinButtonOptions.onValueChange`, `SpinButtonOptions.onDraftChange`, `SpinButtonConnection.getValue`, `toSpinButtonEvent` | @sectile/terminal/spin-button |
@@ -69,7 +71,7 @@
 | WI-002 | @sectile/core | `./listbox` | `StableID declaration closure`, `clear`, `deselectable` | @sectile/core/listbox |
 | WI-002 | @sectile/core | `./number-field` | `StableID declaration closure`, `NumberFieldCommand input-state-changed`, `NumberFieldEvent step`, `CalculatorExpressionOptions.precision`, `CalculatorExpressionOptions.maxDepth` | @sectile/core/number-field |
 | WI-002 | @sectile/core | `./pagination` | `StableID declaration closure`, `PaginationModel.total`, `PaginationItemRange.end`, `PaginationItemRange.total` | @sectile/core/pagination |
-| WI-002 | @sectile/core | `./pin-input` | `StableID declaration closure` | @sectile/core/pin-input |
+| WI-002 | @sectile/core | `./pin-input` | `StableID declaration closure`, `applyPinInputEvent length`, `PinInputEvent paste`, `PinInputState.inserting` | @sectile/core/pin-input |
 | WI-002 | @sectile/core | `./popover` | `StableID declaration closure` | @sectile/core/popover |
 | WI-002 | @sectile/core | `./quantity-field` | `StableID declaration closure`, `createQuantityFieldState`, `tryCreateQuantityFieldState`, `QuantityFieldCommand input-state-changed`, `QuantityFieldEvent set-display-unit`, `QuantityFieldPolicies.precision`, `parseQuantityInput` | @sectile/core/quantity-field |
 | WI-002 | @sectile/core | `./radio-group` | `StableID declaration closure`, `RadioGroupEvent`, `RadioGroupPolicies` | @sectile/core/radio-group |
@@ -114,14 +116,14 @@
 | WI-008 | @sectile/dom | `./accordion` | `DOM keyboard declaration closure`, `connectAccordion`, `openIDs`, `defaultOpenIDs`, `onOpenChange`, `AccordionConnection.setRootAttributes`, `AccordionConnection.setHeaderAttributes`, `AccordionConnection.setTriggerAttributes`, `getAccordionTriggerAttributes`, `getAccordionPanelAttributes`, `AccordionTriggerAttributes`, `AccordionTriggerAttributesOptions.disabled`, `AccordionValueChangeDetails`, `AccordionHighlightChangeDetails`, `AccordionControllerValueChangeHandler`, `AccordionControllerHighlightedValueChangeHandler`, `AccordionOpenChangeHandler`, `AccordionUpdateHandler`, `open-changed effect` | @sectile/dom/accordion |
 | WI-008 | @sectile/dom | `./cascade-list` | `CascadeListOptions`, `toCascadeListEvent`, `CascadeListConnection.setItemAttributes`, `CascadeListOptions.defaultPath` | @sectile/dom/cascade-list |
 | WI-008 | @sectile/dom | `./checkbox-group` | `DOM keyboard declaration closure`, `CheckboxGroupOptions`, `CheckboxGroupConnection.setItemAttributes` | @sectile/dom/checkbox-group |
-| WI-008 | @sectile/dom | `./color-picker` | `ColorPickerOptions`, `getColorPickerInputAttributes` | @sectile/dom/color-picker |
+| WI-008 | @sectile/dom | `./color-picker` | `ColorPickerOptions`, `ColorPickerPolicies.allowAlpha`, `ColorPickerConnection.getAreaValue`, `ColorPickerConnection.getCoordinates`, `ColorPickerConnection.setNativeInputAttributes`, `ColorPickerConnection.setTextInputAttributes`, `ColorPickerConnection.setChannelInputAttributes`, `ColorPickerConnection.setCoordinateInputAttributes`, `ColorPickerConnection.setCoordinateSliderAttributes`, `ColorPickerConnection.setAreaAttributes`, `ColorPickerConnection.setAreaThumbAttributes`, `ColorPickerConnection.setHueInputAttributes`, `ColorPickerConnection.setAlphaInputAttributes`, `ColorPickerConnection.setSwatchAttributes`, `getColorPickerInputAttributes` | @sectile/dom/color-picker |
 | WI-008 | @sectile/dom | `./disclosure` | `DisclosureContentAttributes`, `DisclosureOptions`, `getDisclosureContentAttributes` | @sectile/dom/disclosure |
 | WI-008 | @sectile/dom | `./editable` | `EditableConnection`, `EditableConnection.syncControlledValue`, `EditableOptions.disabled`, `EditableOptions.submitOnBlur` | @sectile/dom/editable |
 | WI-008 | @sectile/dom | `./listbox` | `DOM keyboard declaration closure`, `connectListbox disabledItems`, `ListboxController`, `syncControlledValues` | @sectile/dom/listbox |
 | WI-008 | @sectile/dom | `./meter-group` | `MeterGroupAttributes`, `getMeterGroupAttributes` | @sectile/dom/meter-group |
 | WI-008 | @sectile/dom | `./meter` | `MeterRootAttributesOptions`, `getMeterRootAttributes` | @sectile/dom/meter |
 | WI-008 | @sectile/dom | `./pagination` | `getPaginationItemLabel`, `PaginationControlledValues`, `PaginationView.range` | @sectile/dom/pagination |
-| WI-008 | @sectile/dom | `./pin-input` | `PinInputRootAttributesOptions`, `PinInputInputAttributesOptions`, `getPinInputRootAttributes`, `getPinInputInputAttributes` | @sectile/dom/pin-input |
+| WI-008 | @sectile/dom | `./pin-input` | `PinInputRootAttributesOptions`, `PinInputInputAttributesOptions`, `getPinInputRootAttributes`, `getPinInputInputAttributes`, `PinInputConnection.syncControlledValue` | @sectile/dom/pin-input |
 | WI-008 | @sectile/dom | `./progress` | `ProgressRootAttributesOptions`, `getProgressRootAttributes` | @sectile/dom/progress |
 | WI-008 | @sectile/dom | `./quantity-field` | `QuantityFieldOptions`, `QuantityFieldOptions.onQuantityChange`, `StandardQuantityUnitSystem imperial`, `getQuantityFieldUnitSelectAttributes readOnly`, `submitted number` | @sectile/dom/quantity-field |
 | WI-008 | @sectile/dom | `./radio-group` | `DOM keyboard declaration closure`, `RadioGroupConnection.setItemAttributes` | @sectile/dom/radio-group |
@@ -239,12 +241,12 @@
 | WI-036 | @sectile/dom | `./select` | `middleware`, `autoUpdate`, `onPositionChange`, `Floating UI declaration closure`, `SelectOptions.layerHost`, `SelectConnection.setItemAttributes` | @sectile/dom/position |
 | WI-036 | @sectile/vue | `./tooltip` | `middleware`, `autoUpdate`, `positionChange`, `Floating UI-derived props`, `TooltipRootProps.position` | @sectile/dom/position |
 | WI-036 | @sectile/dom | `./tooltip` | `middleware`, `autoUpdate`, `onPositionChange`, `Floating UI type re-exports`, `TooltipOptions.position` | @sectile/dom/position |
-| WI-037 | @sectile/core | `./color-picker` | `ColorValue is the canonical Rgba8 declaration closure` | @sectile/core/color-picker |
+| WI-037 | @sectile/core | `./color-picker` | `ColorValue is the canonical Rgba8 declaration closure`, `ColorPickerState.area`, `ColorPickerStateInput.area`, `ColorAreaSelection`, `ColorPickerCommand`, `ColorPickerPolicies.allowAlpha`, `getColorAreaValue`, `getColorCoordinates`, `setColorCoordinate` | @sectile/core/color-picker |
 | WI-038 | @sectile/form | `./schema` | `StandardSchemaV1 structural declaration` | @sectile/form/schema |
 | WI-039 | @sectile/virtual | `./track-grid-layout` | `TrackGridLayoutState.regions readonly array`, `Virtual geometry declaration closure` | @sectile/virtual/track-grid-layout |
 | WI-039 | @sectile/virtual | `./partitioned-track-grid-layout` | `PartitionedTrackGridLayoutState.rows and columns readonly arrays`, `Virtual geometry declaration closure` | @sectile/virtual/partitioned-track-grid-layout |
 | WI-039 | @sectile/virtual | `./spatial-layout` | `SpatialLayoutState.items readonly array`, `SpatialLayoutInput.domain`, `Virtual geometry declaration closure` | @sectile/virtual/spatial-layout |
-| WI-040 | @sectile/vue | `./color-picker` | `ColorPickerAreaSurface`, `ColorPickerHueSlider`, `ColorPickerAlphaSlider`, `Primitive declaration closure` | @sectile/vue/color-picker |
+| WI-040 | @sectile/vue | `./color-picker` | `ColorPickerRoot allowAlpha`, `ColorPickerRoot modelValue`, `ColorPickerAreaSurface`, `ColorPickerHueSlider`, `ColorPickerAlphaSlider`, `Primitive declaration closure` | @sectile/vue/color-picker |
 | WI-040 | @sectile/vue | `./editable` | `EditableInputExpose`, `EditableInput`, `EditableArea`, `Primitive declaration closure` | @sectile/vue/editable |
 | WI-040 | @sectile/vue | `./feed` | `Primitive declaration closure`, `FeedRoot requestWindow`, `FeedRequestWindowHandler`, `FeedRootProps.requestGeneration`, `FeedRootProps.defaultHighlightedValue` | @sectile/vue/feed |
 | WI-040 | @sectile/vue | `./grid` | `Primitive declaration closure`, `GridCell.disabled`, `GridRoot editStart`, `GridRoot editCommit`, `GridRoot editCancel` | @sectile/vue/grid |
@@ -253,7 +255,7 @@
 | WI-040 | @sectile/vue | `./meter` | `Primitive declaration closure` | @sectile/vue/meter |
 | WI-040 | @sectile/vue | `./multi-thumb-slider` | `Primitive declaration closure` | @sectile/vue/multi-thumb-slider |
 | WI-040 | @sectile/vue | `./pagination` | `Primitive declaration closure`, `PaginationRootSlotProps.range` | @sectile/vue/pagination |
-| WI-040 | @sectile/vue | `./pin-input` | `Primitive declaration closure` | @sectile/vue/pin-input |
+| WI-040 | @sectile/vue | `./pin-input` | `Primitive declaration closure`, `PinInputRoot modelValue`, `PinInputInput inputmode` | @sectile/vue/pin-input |
 | WI-040 | @sectile/vue | `./primitive` | `Anchor`, `AnchorProps`, `AnchorSlots`, `AnchorExpose`, `renderPrimitive`, `Primitive`, `PrimitiveElementExpose` | @sectile/vue/primitive |
 | WI-040 | @sectile/vue | `./progress` | `Primitive declaration closure` | @sectile/vue/progress |
 | WI-040 | @sectile/vue | `./quantity-field` | `Primitive declaration closure`, `QuantityFieldRootSlotProps.setDisplayUnit`, `submitted number`, `QuantityFieldUnitSelect readonly` | @sectile/vue/quantity-field |

@@ -11,9 +11,7 @@ const code = defineModel<string>('code', { default: '123' })
 
 const completed = defineModel<boolean>('completed', { default: false })
 
-watch(() => length, count => { code.value = code.value.slice(0, count) })
-
-watch(code, value => { if (Array.from(value).length < length) completed.value = false })
+watch([code, () => length], ([value, count]) => { if (Array.from(value).length < count) completed.value = false })
 
 const attributes = computed(() => ({
   label: '인증 코드',
