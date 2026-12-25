@@ -203,8 +203,8 @@
   color: var(--opus-color-accent);
 }
 
-/* Once no tag fits, the input closes: there is nothing left to type into. */
-.opus-tags-input[data-full] [data-scope="tags-input"][data-part="input"] {
+/* Once no tag fits, the input closes: there is nothing left to type into. A text that is still there stays in view. */
+.opus-tags-input[data-full]:not([data-draft]) [data-scope="tags-input"][data-part="input"] {
   flex: none;
   inline-size: 0;
   min-inline-size: 0;

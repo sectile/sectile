@@ -1,3 +1,5 @@
+import type { TagsInputChange } from '@sectile/vue/tags-input'
+
 export interface TagsInputMessages {
   /** Placeholder of the tag input without a `placeholder`. */
   readonly placeholder: string
@@ -9,11 +11,13 @@ export interface TagsInputMessages {
   readonly order: string
   /** Validation message of a required tags input without tags. */
   readonly required: string
-  /** Announcement after a paste splits into tags; `skipped` counts the tags the input rejected. */
-  readonly pasted: (added: number, skipped: number) => string
+  /** Announcement of tags that a person added or removed. `skipped` holds the pasted texts that were not taken. */
+  readonly changed: (change: TagsInputChange) => string
 }
 
 const tagCount = (count: number) => `${count} ${count === 1 ? 'tag' : 'tags'}`
+const tagNames = (tags: readonly string[]) => tags.length === 1 ? tags[0] : tagCount(tags.length)
+const tagNamesKo = (tags: readonly string[]) => tags.length === 1 ? tags[0] : `${tags.length}개`
 
 export const tagsInputMessages: TagsInputMessages = {
   placeholder: 'Add tag',
@@ -21,7 +25,11 @@ export const tagsInputMessages: TagsInputMessages = {
   move: tag => `Move ${tag}`,
   order: 'Tag order',
   required: 'Add at least one tag.',
-  pasted: (added, skipped) => skipped ? `Added ${tagCount(added)} and skipped ${skipped}.` : `Added ${tagCount(added)}.`,
+  changed: ({ added, removed, skipped }) => [
+    added.length > 0 && `Added ${tagNames(added)}.`,
+    removed.length > 0 && `Removed ${tagNames(removed)}.`,
+    skipped.length > 0 && `Skipped ${tagCount(skipped.length)}.`,
+  ].filter(Boolean).join(' '),
 }
 
 export const tagsInputMessagesKo: TagsInputMessages = {
@@ -30,5 +38,9 @@ export const tagsInputMessagesKo: TagsInputMessages = {
   move: tag => `${tag} 이동`,
   order: '태그 순서',
   required: '태그를 하나 이상 추가하세요.',
-  pasted: (added, skipped) => skipped ? `${added}개를 추가하고 ${skipped}개를 제외했습니다.` : `${added}개 추가`,
+  changed: ({ added, removed, skipped }) => [
+    added.length > 0 && `${tagNamesKo(added)} 추가`,
+    removed.length > 0 && `${tagNamesKo(removed)} 삭제`,
+    skipped.length > 0 && `${skipped.length}개 제외`,
+  ].filter(Boolean).join(', '),
 }

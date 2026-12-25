@@ -50,7 +50,7 @@ const EditableComposition = defineComponent({
   setup(props, { attrs }) {
     const messageID = useId()
     const messages = useMessages('textInput', textInputMessages)
-    provideNativeTextMessages()
+    provideNativeTextMessages(() => props.invalidMessage)
 
     function focusInvalidPreview(event: Event) {
       const input = event.target

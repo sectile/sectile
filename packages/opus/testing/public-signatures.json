@@ -195,7 +195,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "4f0113a909a4a2548c5c158c7fb67d4e551a6fdd9114cfacca50b2116d887dae",
+  "fingerprint": "67e158155a8d58d62b99702bac82fa3dd02f374182811f924372679e3141ead5",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -747,7 +747,7 @@
     },
     {
       "path": "dist/components/navigation/tabs.composition.d.ts",
-      "sha256": "c711c5e9cdae1a6bef897f59f46d76b7e25778836c7049dc996b76fce8dc57a3"
+      "sha256": "8a7eb53d3007648aa8f357383c04a68b930efa7ff264463ccfadea5a491e2ce6"
     },
     {
       "path": "dist/components/overflow-text/UIOverflowText.vue.d.ts",
@@ -971,7 +971,7 @@
     },
     {
       "path": "dist/components/selection/selection.composition.d.ts",
-      "sha256": "ff5c447d9eb4f3340f41f0f0eb77539f192b3dea1d43fd96223f245dcef0e3ce"
+      "sha256": "9f7906f36cc02e2c2e0188e5b37358d2fe400fb4d24bdb8df836bfda07029e0e"
     },
     {
       "path": "dist/components/selection/selection.messages.d.ts",
@@ -1175,11 +1175,11 @@
     },
     {
       "path": "dist/components/tags-input/UITagsInput.vue.d.ts",
-      "sha256": "2249d7f2562729876c102eca4fb02d9df9fa39428a76290e2c47ad34d155cd30"
+      "sha256": "7d4385d88f28922cfd975814ede80346d6e16179cebb43e74d54444accafb7ef"
     },
     {
       "path": "dist/components/tags-input/tags-input.messages.d.ts",
-      "sha256": "8006ce4ed19e31b122e1ace4413192a86d3dfbd93c0c08157395febd2cfe57c6"
+      "sha256": "3a82aa318a5ac7a8cb1acce0121a7ce51288362ca1ea9cd4c89b3674c9446a17"
     },
     {
       "path": "dist/components/temporal/UIDatePickerValue.vue.d.ts",

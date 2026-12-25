@@ -36,10 +36,15 @@ export function useIssueMessages(): Readonly<Ref<EmailFieldMessages>> {
   return computed(() => (issue, details) => constraintMessage(constraints.value, issue, details) || formatMessage(formats.value, issue, details))
 }
 
-/** Shows the text of a missing value, a length and a pattern for the headless text field below the component. */
-export function provideNativeTextMessages(): void {
+/**
+ * Shows the text of a missing value, a length and a pattern for the headless text field below the component. A field
+ * with a check of the application gives the text for what that check refuses, or nothing for the text of a pattern.
+ */
+export function provideNativeTextMessages(refused?: () => string | undefined): void {
   const messages = useMessages('textInput', textConstraintMessages)
-  provideFormControlMessages((issue, details) => constraintMessage(messages.value, issue, details))
+  provideFormControlMessages((issue, details) => refused !== undefined && issue === 'invalid-format'
+    ? refused() || messages.value.issuePattern
+    : constraintMessage(messages.value, issue, details))
 }
 
 /** Shows why the headless number, quantity or spin button field below the component cannot take the typed text. */

@@ -46,7 +46,21 @@ test('a full tags input closes its input and nudges the field when typing is ref
 
   const input = container.querySelector('[data-scope="tags-input"][data-part="input"]')
   assert.equal(input.getAttribute('aria-disabled'), 'true')
-  const typing = new window.Event('beforeinput', { cancelable: true, bubbles: true })
+  const change = inputType => new window.InputEvent('beforeinput', { cancelable: true, bubbles: true, inputType })
+  // A text that was there before the last tag came can still be taken away, and stays in view until then.
+  assert.equal(root.hasAttribute('data-draft'), false)
+  input.value = 'gam'
+  input.dispatchEvent(new window.InputEvent('input', { bubbles: true, inputType: 'insertText' }))
+  await drain()
+  assert.deepEqual([root.hasAttribute('data-draft'), input.hasAttribute('aria-disabled')], [true, false])
+  for (const inputType of ['deleteContentBackward', 'deleteByCut', 'historyUndo']) {
+    const taking = change(inputType)
+    input.dispatchEvent(taking)
+    assert.equal(taking.defaultPrevented, false, inputType)
+  }
+  await drain()
+  assert.equal(root.hasAttribute('data-opus-nudge'), false)
+  const typing = change('insertText')
   input.dispatchEvent(typing)
   assert.equal(typing.defaultPrevented, true)
   await drain()
@@ -82,7 +96,39 @@ test('overflow chooses between wrapping and a single scrolling row', async t => 
   assert.equal(scrolled.root.getAttribute('data-overflow'), 'scroll')
 })
 
-test('the paste result is announced to assistive technology without drawing a line', async () => {
+test('a tags input says which tags came and went, and only what their owner took', async t => {
+  let takes = true
+  const { tags, container } = await mount(t, {
+    splitPaste: true, removeLabel: undefined, 'onUpdate:modelValue': (value) => { if (takes) tags.value = value },
+  })
+  const status = container.querySelector('[role="status"]'), input = container.querySelector('[data-part="input"]')
+  const type = async (value) => {
+    input.value = value
+    input.dispatchEvent(new window.InputEvent('input', { bubbles: true, inputType: 'insertText' }))
+    await drain()
+  }
+  const paste = async (text) => {
+    const event = new window.Event('paste', { bubbles: true, cancelable: true })
+    Object.defineProperty(event, 'clipboardData', { value: { getData: () => text } })
+    input.dispatchEvent(event)
+    await drain()
+  }
+  assert.equal(status.textContent, '')
+  await type('beta,')
+  assert.deepEqual([tags.value, status.textContent], [['alpha', 'beta'], 'Added beta.'])
+  container.querySelector('[data-part="item-delete"]').click()
+  await drain()
+  assert.equal(status.textContent, 'Removed alpha.')
+  await paste('beta, gamma, delta')
+  assert.equal(status.textContent, 'Added 2 tags. Skipped 1 tag.')
+  await paste('gamma, delta')
+  assert.equal(status.textContent, 'Skipped 2 tags.')
+  takes = false
+  await type('epsilon,')
+  assert.deepEqual([tags.value, status.textContent], [['beta', 'gamma', 'delta'], ''])
+})
+
+test('the announcement of a change is for assistive technology and draws no line', async () => {
   const css = await readFile(new URL('../src/styles/tags-input.css', import.meta.url), 'utf8')
   const rule = css.match(/\.opus-tags-input__announcement\s*\{([^}]*)\}/)?.[1] ?? ''
   assert.match(rule, /clip-path:\s*inset\(50%\)/)

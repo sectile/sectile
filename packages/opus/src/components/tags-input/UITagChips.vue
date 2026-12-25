@@ -33,15 +33,6 @@ const tags = computed(() => {
 const ids = computed(() => tags.value.map(({ id }) => id))
 const textById = computed(() => new Map(tags.value.map(({ id, text }) => [id, text])))
 
-function isolateReorderArrows(event: KeyboardEvent) {
-  const target = event.target
-  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
-  // The tags input also owns horizontal arrows for navigating its delete buttons.
-  if (target instanceof Element && (target.matches('.opus-tags-input__chip') || target.closest('.opus-tags-input__handle'))) {
-    event.stopPropagation()
-  }
-}
-
 const reorderHandlers = defineComponentHandlers(UISequenceReorder, {
   async 'update:items'(order) {
     const next = order.map(id => textById.value.get(id))
@@ -55,7 +46,7 @@ const reorderHandlers = defineComponentHandlers(UISequenceReorder, {
     emit('reorder', next)
     if (!(handle instanceof HTMLElement) || !sorter || !handle.matches('.opus-tags-input__handle')) return
 
-    // Updating the tag indexes also refreshes Sectile's delete-button focus.
+    // A browser takes the focus from an element that is put in another place.
     await nextTick()
     const active = handle.ownerDocument.activeElement
     if (handle.isConnected && (active === handle.ownerDocument.body || sorter.contains(active))) {
@@ -76,7 +67,6 @@ const reorderHandlers = defineComponentHandlers(UISequenceReorder, {
     orientation="horizontal"
     :label="messages.order"
     class="opus-tags-input__sorter"
-    @keydown="isolateReorderArrows"
     v-bind="reorderHandlers"
   >
     <UIReorderGroup

@@ -206,7 +206,8 @@ windowed list or table holds only the rows near its scroll position, so it print
 the reader sees it; an application that prints one renders it without the window.
 
 A field that refuses what was typed or pasted, such as a full tags input, does not
-draw a message for it. It calls `useNudge` from `components/shared/nudge.ts` and
+draw a message for it. A text that is already in the field stays in view and can
+still be deleted. The field calls `useNudge` from `components/shared/nudge.ts` and
 spreads the returned `attributes` onto the element that moves. The shared
 `[data-opus-nudge]` rule in `styles/interaction.css` nudges the element sideways and
 flashes its border, and with reduced motion keeps only the flash.

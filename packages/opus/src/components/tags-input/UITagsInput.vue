@@ -2,6 +2,7 @@
 import {
   TagsInputInput,
   TagsInputRoot,
+  type TagsInputChange,
   type TagsInputRootProps,
 } from '@sectile/vue/tags-input'
 import { computed, mergeProps, nextTick, ref, watch, type SetupContext } from 'vue'
@@ -33,7 +34,7 @@ const props = withDefaults(defineProps<Omit<TagsInputRootProps, 'asChild' | 'pol
 const emit = defineEmits<{
   'update:modelValue': [value: readonly string[]]
   'update:inputValue': [value: string]
-  paste: [added: readonly string[], skipped: readonly string[]]
+  announce: [change: TagsInputChange]
 }>()
 defineSlots<{
   'tag-icon'?(state: { tag: string }): unknown
@@ -54,10 +55,11 @@ const tags = useControlValue(() => props.modelValue, props.defaultValue ?? [], v
 const full = computed(() => props.maxTags !== undefined && tags.value.value.length >= props.maxTags)
 const rootRef = ref<{ $el?: Element | null } | null>(null)
 
-// Typing or pasting past the limit is refused with a short nudge of the field instead of any text.
+// Typing or pasting past the limit is refused with a short nudge of the field instead of any text. A text that is
+// already there can still be deleted, cut or undone.
 const { nudge, attributes: nudgeAttributes } = useNudge()
 function refuse(event: Event) {
-  if (!full.value) return
+  if (!full.value || ('inputType' in event && !String(event.inputType).startsWith('insert'))) return
   event.preventDefault()
   nudge()
 }
@@ -92,11 +94,25 @@ function updateValue(value: readonly string[]) {
 const inputHandlers = defineComponentHandlers(TagsInputRoot, { 'update:modelValue': updateValue })
 const chipHandlers = defineComponentHandlers(UITagChips, { reorder: updateValue })
 
-function paste(added: readonly string[], skipped: readonly string[]) {
-  notice.value = messages.value.pasted(added.length, skipped.length)
-  emit('paste', added, skipped)
+/** The tags that are not among `others`, where the same text may stand several times. */
+function beyond(list: readonly string[], others: readonly string[]) {
+  const rest = [...others]
+  return list.filter((tag) => {
+    const place = rest.indexOf(tag)
+    if (place !== -1) rest.splice(place, 1)
+    return place === -1
+  })
 }
 
+/** Says what became of the tags, once their owner has decided on the change. */
+async function announce(change: TagsInputChange) {
+  const before = tags.value.value
+  notice.value = ''
+  emit('announce', change)
+  await nextTick()
+  const now = tags.value.value
+  notice.value = messages.value.changed({ added: beyond(now, before), removed: beyond(before, now), skipped: change.skipped })
+}
 </script>
 
 <template>
@@ -107,11 +123,12 @@ function paste(added: readonly string[], skipped: readonly string[]) {
       v-slot="state"
       :data-overflow="overflow"
       :data-full="full || undefined"
+      :data-draft="draft.value.value !== '' || undefined"
       :as-child="false"
       :model-value="tags.value.value"
       :input-value="draft.value.value"
       @update:input-value="draft.set"
-      @paste="paste"
+      @announce="announce"
     >
       <UITagChips
         :value="state.value"
@@ -129,11 +146,11 @@ function paste(added: readonly string[], skipped: readonly string[]) {
         :aria-labelledby="$attrs['aria-labelledby'] ?? bindings['aria-labelledby']"
         :aria-describedby="$attrs['aria-describedby'] ?? bindings['aria-describedby']"
         :aria-invalid="$attrs['aria-invalid'] ?? bindings['aria-invalid']"
-        :aria-disabled="full || undefined"
+        :aria-disabled="(full && draft.value.value === '') || undefined"
         @beforeinput="refuse"
         @paste="refuse"
       />
-      <span v-if="splitPaste" class="opus-tags-input__announcement" role="status">{{ notice }}</span>
+      <span class="opus-tags-input__announcement" role="status">{{ notice }}</span>
     </TagsInputRoot>
   </FormValue>
 </template>

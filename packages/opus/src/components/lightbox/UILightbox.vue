@@ -129,7 +129,7 @@ const slides = computed(() => {
 function neighbor(offset: -1 | 1): number | undefined {
   const sequence = slides.value, item = current.value
   if (!sequence || !item) return undefined
-  const update = applyCarouselEvent(sequence, createCarouselState(sequence, item.id), offset === 1 ? 'next' : 'previous', { wrap: loop })
+  const update = applyCarouselEvent(sequence, createCarouselState(sequence, { current: item.id }), offset === 1 ? 'next' : 'previous', { wrap: loop })
   const id = update.ok ? update.value.state.cursor.current : null
   return id === null || id === item.id ? undefined : sequence.indexOf(id) ?? undefined
 }
