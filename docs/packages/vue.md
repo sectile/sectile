@@ -246,9 +246,34 @@ Nested providers inherit omitted values. A component-specific portal target stil
 
 Set `direction="rtl"` on a horizontal `SliderRoot` or `MultiThumbSliderRoot` whose minimum is at the right edge. Pointer input and the horizontal arrow keys follow the same direction. Use logical positioning such as `inset-inline-start` with RTL styles on the track. The input direction defaults to `ltr`.
 
-## Preserve position while prepending feed items
+## Load more items into a feed
 
-Pass the scrolling element as `:scrollport` to `FeedRoot`. When accepting an earlier window, update the items and revision and pass back the request generation. If the anchor remains in the list, Feed compensates for its movement after Vue renders the new items. The scrollport's own adjustment takes precedence when the browser or application has already moved it.
+`FeedRoot` asks for more items when a person reaches an end of the ones that it has. `request-window` gives one object: the `direction`, the `anchor` item at that end, the `revision` of the items, and the `requestGeneration` that numbers the request.
+
+```vue
+<FeedRoot
+  :items="ids" :start="start" :total="total" :revision="revision" :request-generation="answered"
+  aria-label="Activity" @request-window="load"
+>
+```
+
+```ts
+async function load({ direction, anchor, requestGeneration }: FeedWindowRequest) {
+  const page = await fetchActivity(direction, anchor).catch(() => null)
+  if (page !== null) {
+    ids.value = page.ids
+    start.value = page.start
+    revision.value += 1
+  }
+  answered.value = requestGeneration
+}
+```
+
+An answer changes the items and the revision together with `request-generation`. A failed request changes `request-generation` alone, and the person can ask again. Items that answer no request, such as one that the application adds, come with a higher revision and `:request-generation="null"`, which leaves an open request open. Items of another feed start again from a lower revision.
+
+Give `start`, the place of the first item in the whole collection, and `total` as soon as the server tells them. The feed then never asks for items beyond the first or last one, and assistive technology hears the true place of every item. Leave `total` out while it is unknown.
+
+After an earlier window the feed keeps the item that a person is reading in place, in the nearest scrolling ancestor. Pass another scrolling element as `:scrollport`, or `null` to leave the position alone. The scrollport's own adjustment takes precedence when the browser or application has already moved it.
 
 ## Move selected items together
 

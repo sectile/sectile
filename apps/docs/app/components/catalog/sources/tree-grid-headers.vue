@@ -2,7 +2,6 @@
 export interface DriveRow {
   id: string
   parentID: string | null
-  depth: number
   name: string
   kind: string
   sizeBytes: number
@@ -29,16 +28,17 @@ const treeRows = computed(() => rows.map(row => ({
   parentID: row.parentID,
   cells: [`${row.id}:name`, `${row.id}:size`, `${row.id}:shared`],
 })))
-const values = computed(() => new Map(rows.flatMap(row => [
-  [`${row.id}:name`, row.name], [`${row.id}:size`, formatSize(row.sizeBytes)], [`${row.id}:shared`, row.shared ? '공유 중' : '나만 보기'],
-])))
-const parents = computed(() => new Set(rows.flatMap(row => row.parentID === null ? [] : [row.parentID])))
+const byID = computed(() => new Map(rows.map(row => [row.id, row])))
+
+// The grid tells which rows its open folders show; this adds what the drive knows of each.
+const entries = (shown: readonly { id: string; expandable: boolean }[]) =>
+  shown.map(({ id, expandable }) => ({ ...byID.value.get(id)!, expandable }))
 </script>
 
 <template>
   <UITreeGrid
     v-model:highlighted-value="highlighted" :rows="treeRows" :headers="['이름', '크기', '공유']" readonly :default-expanded-value="['drive-001']" aria-label="공유 상태"
-    :get-cell-value="id => values.get(id) ?? ''" :set-cell-value="() => {}" v-slot="{ expandedValue }"
+    v-slot="{ rows: shown }"
   >
     <UITreeGridHeader>
       <UITreeGridHeaderCell :column-index="1">이름</UITreeGridHeaderCell>
@@ -48,18 +48,15 @@ const parents = computed(() => new Set(rows.flatMap(row => row.parentID === null
       </UITreeGridHeaderCell>
     </UITreeGridHeader>
     <UITabularRows>
-      <UITreeGridRow
-        v-for="(row, index) in rows.filter(row => row.parentID === null || expandedValue.includes(row.parentID))" :key="row.id"
-        :value="row.id" :row-index="index + 1" :level="row.depth + 1" :expandable="parents.has(row.id)"
-      >
-        <UITreeGridCell :value="`${row.id}:name`" :column-index="1">
-          <UITreeGridDisclosure v-if="parents.has(row.id)" as="button" type="button" :for="row.id" :aria-label="`${row.name} 하위 항목`">
+      <UITreeGridRow v-for="row in entries(shown)" :key="row.id" :value="row.id">
+        <UITreeGridCell :value="`${row.id}:name`">
+          <UITreeGridDisclosure v-if="row.expandable" as="button" type="button" :for="row.id" :aria-label="`${row.name} 하위 항목`">
             <ChevronRight aria-hidden="true" />
           </UITreeGridDisclosure>
           <span class="drive-name">{{ row.name }}</span>
         </UITreeGridCell>
-        <UITreeGridCell :value="`${row.id}:size`" :column-index="2" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ formatSize(row.sizeBytes) }}</UITreeGridCell>
-        <UITreeGridCell :value="`${row.id}:shared`" :column-index="3">
+        <UITreeGridCell :value="`${row.id}:size`" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ formatSize(row.sizeBytes) }}</UITreeGridCell>
+        <UITreeGridCell :value="`${row.id}:shared`">
           <UIBadge dot :tone="row.shared ? 'success' : 'neutral'">{{ row.shared ? '공유 중' : '나만 보기' }}</UIBadge>
         </UITreeGridCell>
       </UITreeGridRow>

@@ -3,8 +3,6 @@ import { History } from '@lucide/vue'
 import { computed, ref, shallowRef, useId, useTemplateRef } from 'vue'
 import { defineComponentHandlers, useDataSource } from '@sectile/opus'
 
-type WindowQuery = { direction: 'before' | 'after'; anchor: string | null; revision: number; generation: number }
-
 const prefix = useId()
 
 const scrollport = useTemplateRef<HTMLElement>('scrollport')
@@ -13,14 +11,14 @@ type Activity = { id: string; title: string; actor: string; time: string; detail
 const { initialHistory, total, readEarlier } = defineProps<{
   initialHistory: readonly Activity[]
   total: number
-  readEarlier: (before: string, signal: AbortSignal) => Promise<readonly Activity[]>
+  // Reads what stands before the entry; `null` asks for the latest ones.
+  readEarlier: (before: string | null, signal: AbortSignal) => Promise<readonly Activity[]>
 }>()
 const visible = shallowRef(initialHistory)
-const hasEarlier = computed(() => visible.value.length < total)
 
 const items = computed(() => visible.value.map(({ id }) => id))
 
-const getPosition = (id: string) => total - visible.value.length + visible.value.findIndex(event => event.id === id) + 1
+const start = computed(() => total - visible.value.length)
 
 const revision = ref(0)
 
@@ -30,41 +28,27 @@ const failed = defineModel<boolean>('failed', { default: false })
 
 const status = defineModel<string>('status', { default: '' })
 
-let activeGeneration: number | undefined
-
 const reader = useDataSource({
-  async read(query: WindowQuery, { signal }) {
-    const first = visible.value[0]
-    if (query.direction !== 'before' || !first || !hasEarlier.value) return []
-    return readEarlier(first.id, signal)
-  },
-}, { key: query => JSON.stringify([query.direction, query.anchor, query.revision, query.generation]) })
+  read: (before: string | null, { signal }) => readEarlier(before, signal),
+})
 
 const feedHandlers = defineComponentHandlers('Feed', {
-  async 'requestWindow'(direction, anchor, fromRevision, generation) {
-    if (revision.value !== fromRevision) return
-    activeGeneration = generation
-    if (direction !== 'before' || !hasEarlier.value) {
-      reader.cancel()
-      requestGeneration.value = generation
-      revision.value = fromRevision + 1
-      return
-    }
+  async requestWindow({ anchor, requestGeneration: generation }) {
     failed.value = false
     status.value = '이전 상담 기록을 불러오는 중입니다.'
-    const outcome = await reader.request({ direction, anchor, revision: fromRevision, generation })
-    if (activeGeneration !== generation || revision.value !== fromRevision || outcome.status === 'canceled') return
+    const outcome = await reader.request(anchor)
+    if (outcome.status === 'canceled') return
     if (outcome.status === 'failed') {
       failed.value = true
       status.value = '이전 기록을 불러오지 못했습니다. 다시 시도할 수 있습니다.'
     } else {
       visible.value = [...outcome.result, ...visible.value]
-      status.value = hasEarlier.value
+      revision.value += 1
+      status.value = start.value > 0
         ? `이전 상담 기록 ${outcome.result.length}건을 추가했습니다.`
         : '전체 상담 기록을 불러왔습니다.'
     }
     requestGeneration.value = generation
-    revision.value = fromRevision + 1
   },
 })
 </script>
@@ -76,11 +60,12 @@ const feedHandlers = defineComponentHandlers('Feed', {
       <span class="feed-demo__meta">CS-1042 ({{ visible.length }} / {{ total }}건)</span>
     </header>
     <UIFeed
-      v-slot="{ pending }" :items="items" :revision="revision" :request-generation="requestGeneration"
-      :get-position="getPosition" :scrollport="scrollport ?? undefined" label="배송지 정정 상담 기록"
+      v-slot="{ pending }" :items="items" :start="start" :total="total"
+      :revision="revision" :request-generation="requestGeneration"
+      :scrollport="scrollport ?? undefined" label="배송지 정정 상담 기록"
       class="feed-demo__list" v-bind="feedHandlers"
     >
-      <UIFeedLoadEarlier v-if="hasEarlier" as-child>
+      <UIFeedLoadEarlier v-if="start > 0" as-child>
         <UIButton :icon="History" variant="outline" size="sm">
           {{ pending === "before" ? "이전 기록 불러오는 중…" : failed ? "이전 기록 다시 시도" : "이전 상담 기록 불러오기" }}
         </UIButton>
@@ -88,7 +73,7 @@ const feedHandlers = defineComponentHandlers('Feed', {
       <div ref="scrollport" class="feed-demo__scroll">
         <UIFeedItem
           v-for="event in visible" :key="event.id" :value="event.id"
-          :aria-labelledby="`${prefix}-${event.id}`" :aria-setsize="total" class="feed-demo__entry"
+          :aria-labelledby="`${prefix}-${event.id}`" class="feed-demo__entry"
         >
           <div class="feed-demo__row">
             <h4 :id="`${prefix}-${event.id}`" class="feed-demo__title">{{ event.title }}</h4>

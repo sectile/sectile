@@ -47,15 +47,24 @@ When a Vue collection domain changes, Sectile reconciles identity-bearing state 
 | State | Reconciliation |
 | --- | --- |
 | Single or multiple selection | Remove an identity whose item leaves the domain, and preserve the new domain's order. Single selection keeps at most the first remaining identity. |
-| Selected identity whose item has not arrived | Keep it. Choice controls accept a value before its item, as a form does that knows its values before a list has loaded. Nothing is shown as chosen until the item arrives, a form submits an empty value for it, and no change is proposed. Another choice replaces a single awaited value and leaves several awaited values as they are. |
+| Selected identity whose item has not arrived | Keep it. Choice controls, trees, and grids accept a value before its item, as a form does that knows its values before a list has loaded. Nothing is shown as chosen until the item arrives, a form submits an empty value for it, and no change is proposed. Another choice replaces a single awaited value and leaves several awaited values as they are. |
 | Disabled selected identity | Preserve the selection. Disabled state affects interaction eligibility, not ownership of an existing value. |
 | Current or highlighted identity | Retain it when it remains eligible. Otherwise prefer an eligible selected identity, then the first eligible domain identity, then `null`. Components that accept an explicit `null` highlight preserve that absence. |
-| Tree expansion | Remove identities that are no longer branches and preserve branch-domain order. |
-| Grid editing | Return to navigation when reconciliation leaves no current cell. |
+| Current row of a tree that a closed branch hides | Move to the nearest row above it that still shows. A Tree Grid stays in the same column. An application that holds the highlight is told of the new one. |
+| Tree expansion | Remove identities that are no longer branches. One whose children have not arrived waits for them. The order in which an application names its open branches has no meaning and is never proposed back. |
+| Grid editing | An edit goes on while its cell is there, also when other rows arrive, leave, or move. When the data takes the cell away, the edit is canceled once and the grid returns to navigation. An edit that an application opens without a current cell is not opened, and `navigation` is proposed. |
 
 For controlled state, reconciliation emits the corresponding `update:*` proposal. The component projects the reconciled candidate immediately so it never constructs a host controller with stale identities, but ownership remains with the application: the owner must apply the proposal. Uncontrolled state adopts the same candidate internally. Reconciliation never invents a value.
 
-This contract covers Accordion, Calendar, Carousel, Cascade List, Cascade Select, Checkbox Group, Combobox, Grid, Listbox, Radio Group, Select, Tabs, Toggle Group, Toolbar, Tree Grid, and Tree View. The choice controls that accept a value before its item are Accordion, Cascade List, Cascade Select, Checkbox Group, Listbox, Radio Group, Select, Tabs, and Toggle Group. Pagination has a separate numeric contract: a controlled page past the end gives way to the last page, whether `total`, `itemsPerPage` or the page itself changed, and its owner is told through `update:modelValue`. An uncontrolled page keeps its first item in view when `itemsPerPage` changes.
+This contract covers Accordion, Calendar, Carousel, Cascade List, Cascade Select, Checkbox Group, Checkbox Tree, Combobox, Grid, Listbox, Radio Group, Select, Tabs, Toggle Group, Toolbar, Tree Grid, Tree Select, and Tree View. The choice controls that accept a value before its item are Accordion, Cascade List, Cascade Select, Checkbox Group, Listbox, Radio Group, Select, Tabs, and Toggle Group. The trees and grids are Checkbox Tree, Grid, Tree Grid, Tree Select, and Tree View. When their new nodes, rows, or cells do not fit together, such as a row whose parent is missing, they keep the last ones that did and report the error once. Pagination has a separate numeric contract: a controlled page past the end gives way to the last page, whether `total`, `itemsPerPage` or the page itself changed, and its owner is told through `update:modelValue`. An uncontrolled page keeps its first item in view when `itemsPerPage` changes.
+
+### Focus after a change
+
+When a person's own action moves the current item, the focus goes with it. When the application changes the current item, the items, or the edit mode, the focus follows only if it was already inside the control, so a page that updates its data never takes the focus from elsewhere. If an application opens an edit while a button of the cell has the focus, the editor takes the focus. A text field that a person is typing in keeps it.
+
+`FeedRoot`, `GridRoot`, `TreeGridRoot`, `TreeViewRoot`, and `CheckboxTreeRoot` expose `focus()` for an application that wants to send the person there. It focuses the current item. While there is none, the selected item or else the first one becomes the current item and takes the focus. The same happens when a person comes to the control with the keyboard for the first time. A control without any item takes the focus itself.
+
+### Cost
 
 For a domain of `n` items, `s` selected identities, and `d` disabled identities, reconciliation takes `O(n + s + d)` time and auxiliary space. Sectile intentionally rebuilds membership data from current props instead of retaining a cache across Vue renders.
 

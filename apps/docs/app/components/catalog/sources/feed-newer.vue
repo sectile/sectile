@@ -3,8 +3,6 @@ import { defineComponentHandlers, useDataSource } from '@sectile/opus'
 import { ArrowDown } from '@lucide/vue'
 import { computed, ref, shallowRef, useId } from 'vue'
 
-type WindowQuery = { direction: 'before' | 'after'; anchor: string | null; revision: number; generation: number }
-
 type Notice = { id: string; title: string; time: string }
 
 const prefix = useId()
@@ -12,7 +10,8 @@ const prefix = useId()
 const { initialNotifications, total, readNewer } = defineProps<{
   initialNotifications: readonly Notice[]
   total: number
-  readNewer: (after: string, signal: AbortSignal) => Promise<readonly Notice[]>
+  // Reads what stands after the notification; `null` asks for the first ones.
+  readNewer: (after: string | null, signal: AbortSignal) => Promise<readonly Notice[]>
 }>()
 
 const visible = shallowRef(initialNotifications)
@@ -20,8 +19,6 @@ const visible = shallowRef(initialNotifications)
 const items = computed(() => visible.value.map(({ id }) => id))
 
 const queued = computed(() => total - visible.value.length)
-
-const getPosition = (id: string) => visible.value.findIndex(entry => entry.id === id) + 1
 
 const revision = ref(0)
 
@@ -31,39 +28,25 @@ const failed = ref(false)
 
 const status = defineModel<string>('status', { default: '' })
 
-let activeGeneration: number | undefined
-
 const reader = useDataSource({
-  async read(query: WindowQuery, { signal }) {
-    const last = visible.value.at(-1)
-    if (query.direction !== 'after' || !last || queued.value === 0) return []
-    return readNewer(last.id, signal)
-  },
-}, { key: query => JSON.stringify([query.direction, query.anchor, query.revision, query.generation]) })
+  read: (after: string | null, { signal }) => readNewer(after, signal),
+})
 
 const feedHandlers = defineComponentHandlers('Feed', {
-  async 'requestWindow'(direction, anchor, fromRevision, generation) {
-    if (revision.value !== fromRevision) return
-    activeGeneration = generation
-    if (direction !== 'after' || queued.value === 0) {
-      reader.cancel()
-      requestGeneration.value = generation
-      revision.value = fromRevision + 1
-      return
-    }
+  async requestWindow({ anchor, requestGeneration: generation }) {
     failed.value = false
     status.value = '새 알림을 불러오는 중입니다.'
-    const outcome = await reader.request({ direction, anchor, revision: fromRevision, generation })
-    if (activeGeneration !== generation || revision.value !== fromRevision || outcome.status === 'canceled') return
+    const outcome = await reader.request(anchor)
+    if (outcome.status === 'canceled') return
     if (outcome.status === 'failed') {
       failed.value = true
       status.value = '새 알림을 불러오지 못했습니다. 다시 시도할 수 있습니다.'
     } else {
       visible.value = [...visible.value, ...outcome.result]
+      revision.value += 1
       status.value = `새 알림 ${outcome.result.length}개를 추가했습니다.`
     }
     requestGeneration.value = generation
-    revision.value = fromRevision + 1
   },
 })
 </script>
@@ -71,9 +54,8 @@ const feedHandlers = defineComponentHandlers('Feed', {
 <template>
   <div class="feed-demo">
     <UIFeed
-      v-slot="{ pending }" :items="items" :revision="revision" :request-generation="requestGeneration"
-      :set-size="total" :get-position="getPosition" label="정산 알림"
-      class="feed-demo__list" v-bind="feedHandlers"
+      v-slot="{ pending }" :items="items" :total="total" :revision="revision" :request-generation="requestGeneration"
+      label="정산 알림" class="feed-demo__list" v-bind="feedHandlers"
     >
       <UIFeedItem
         v-for="notice in visible" :key="notice.id" :value="notice.id"

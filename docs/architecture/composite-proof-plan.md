@@ -171,17 +171,21 @@ slide focus, position projection, and pause algebra; both hosts witness projecti
 
 Feed is deliberately finite and windowed. Its state is `cursor × loaded range × window
 revision × request generation`; request events emit capabilities without fabricating loaded
-items, and hosts replace the window only through a strictly newer revision and the active
-request generation. This keeps network and stream ownership outside primitives while making
-duplicate requests, stale responses, and impossible requests at known bounds observable. A
-genuinely unbounded feed remains out of scope until stream theory is added.
+items, and an answer replaces the window only through a strictly newer revision and the active
+request generation. A window that the application changes by itself says so and leaves a
+pending request open. A request names the item at the edge of the window, so its answer holds
+no item that is loaded already. This keeps network and stream ownership outside primitives
+while making duplicate requests, stale responses, and impossible requests at known bounds
+observable. The current item stays, or goes to the nearest one that is left. A genuinely
+unbounded feed remains out of scope until stream theory is added.
 
 ## Verified coordination theories
 
 `collection-window` generalizes Feed's loaded-range ownership without owning transport or
 item storage. It maintains one pending generation-bound request, strict replacement
 revisions, and known total bounds. Resolving a pending request requires the exact request
-generation; omitting the token cannot bypass stale-response protection.
+generation; omitting the token cannot bypass stale-response protection. A null token says that
+the replacement answers no request: the pending one stays open and the revision may stay.
 
 `layer-stack` gives every trigger-owned popup one deterministic ownership order.
 Nested layers form a contiguous parent chain, only the top layer handles dismissal, and an

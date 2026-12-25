@@ -15,12 +15,12 @@ const initialNotifications = notifications.slice(0, 2)
 const status = ref('')
 
 // The preview harness answers with the notifications after the last one shown, as a server would.
-const harness = createInternalPreviewHarness<string, typeof notifications>(
+const harness = createInternalPreviewHarness<string | null, typeof notifications>(
   after => notifications.slice(notifications.findIndex(notice => notice.id === after) + 1),
   { settings: { delayMs: 500 }, empty: () => [] },
 )
 
-const readNewer = (after: string, signal: AbortSignal) => harness.read(after, { signal })
+const readNewer = (after: string | null, signal: AbortSignal) => harness.read(after, { signal })
 </script>
 
 <template>

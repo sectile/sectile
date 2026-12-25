@@ -15,16 +15,16 @@ const history = [
 const initialHistory = history.slice(4)
 
 // The preview harness owns the latency and the failure; the first request fails once so the retry shows.
-const harness = createInternalPreviewHarness<string, typeof history>(
+const harness = createInternalPreviewHarness<string | null, typeof history>(
   before => {
-    const offset = history.findIndex(event => event.id === before)
+    const offset = before === null ? history.length : history.findIndex(event => event.id === before)
     return offset <= 0 ? [] : history.slice(Math.max(0, offset - 2), offset)
   },
   { settings: { delayMs: 600 }, empty: () => [] },
 )
 harness.failNext()
 
-const readEarlier = (before: string, signal: AbortSignal) => harness.read(before, { signal })
+const readEarlier = (before: string | null, signal: AbortSignal) => harness.read(before, { signal })
 
 const failed = ref(false)
 const status = ref('')

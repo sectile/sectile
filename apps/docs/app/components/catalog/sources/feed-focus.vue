@@ -3,7 +3,6 @@ export type ReviewComment = { id: string; title: string; time: string; message: 
 </script>
 
 <script setup lang="ts">
-import { defineComponentHandlers } from '@sectile/opus'
 import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 
 const prefix = useId()
@@ -21,19 +20,10 @@ const comments = ref<ReviewComment[]>([
 
 const items = computed(() => comments.value.map(({ id }) => id))
 
-const getPosition = (id: string) => items.value.indexOf(id) + 1
-
-const revision = ref(0)
-
-const requestGeneration = ref<number>()
-
 const status = defineModel<string>('status', { default: '' })
 
-// A comment that arrives on its own is a new revision no window request asked for.
 function receive(comment: ReviewComment) {
   comments.value = [comment, ...comments.value]
-  requestGeneration.value = undefined
-  revision.value++
   status.value = '새 댓글 1개가 맨 위에 추가됐습니다.'
 }
 
@@ -42,13 +32,6 @@ let disconnect: (() => void) | undefined
 onMounted(() => { disconnect = subscribe(receive) })
 
 onBeforeUnmount(() => disconnect?.())
-
-const feedHandlers = defineComponentHandlers('Feed', {
-  'requestWindow'(_direction, _anchor, fromRevision, generation) {
-    requestGeneration.value = generation
-    revision.value = fromRevision + 1
-  },
-})
 </script>
 
 <template>
@@ -57,13 +40,12 @@ const feedHandlers = defineComponentHandlers('Feed', {
       <strong>검토 댓글</strong>
     </header>
     <UIFeed
-      v-slot="{ highlightedValue }" :items="items" :revision="revision" :request-generation="requestGeneration"
-      :get-position="getPosition" label="검토 댓글" class="feed-demo__list" v-bind="feedHandlers"
+      v-slot="{ highlightedValue }" :items="items" :total="items.length" label="검토 댓글" class="feed-demo__list"
     >
       <div class="feed-demo__scroll">
         <UIFeedItem
           v-for="comment in comments" :key="comment.id" :value="comment.id"
-          :aria-labelledby="`${prefix}-${comment.id}`" :aria-setsize="comments.length" class="feed-demo__entry"
+          :aria-labelledby="`${prefix}-${comment.id}`" class="feed-demo__entry"
         >
           <div class="feed-demo__row">
             <h4 :id="`${prefix}-${comment.id}`" class="feed-demo__title">{{ comment.title }}</h4>

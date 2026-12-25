@@ -2,7 +2,6 @@
 export interface DriveRow {
   id: string
   parentID: string | null
-  depth: number
   name: string
   owner: string
 }
@@ -53,8 +52,8 @@ const startEditing = (id: string) => defineComponentHandlers('TabularEditTrigger
   >
     <UITreeGridHeader />
     <template v-for="folder in rows.filter(row => row.parentID === null)" :key="folder.id">
-      <UITreeGridRow :value="folder.id" :row-index="rows.indexOf(folder) + 1" :level="1" :expandable="parents.has(folder.id)">
-        <UITreeGridCell :value="`${folder.id}:name`" :column-index="1">
+      <UITreeGridRow :value="folder.id">
+        <UITreeGridCell :value="`${folder.id}:name`">
           <UITreeGridDisclosure v-if="parents.has(folder.id)" as="button" type="button" :for="folder.id" :aria-label="`${names.get(folder.id)} 하위 항목`">
             <ChevronRight aria-hidden="true" />
           </UITreeGridDisclosure>
@@ -63,20 +62,17 @@ const startEditing = (id: string) => defineComponentHandlers('TabularEditTrigger
           </UITabularEditTrigger>
           <UITreeGridEditor :for="`${folder.id}:name`" :label="`${folder.name} 새 이름`" />
         </UITreeGridCell>
-        <UITreeGridCell :value="`${folder.id}:owner`" :column-index="2">{{ folder.owner }}</UITreeGridCell>
+        <UITreeGridCell :value="`${folder.id}:owner`">{{ folder.owner }}</UITreeGridCell>
       </UITreeGridRow>
       <UITreeGridGroup v-if="parents.has(folder.id)" :for="folder.id">
-        <UITreeGridRow
-          v-for="child in rows.filter(row => row.parentID === folder.id)" :key="child.id"
-          :value="child.id" :row-index="rows.indexOf(child) + 1" :level="2"
-        >
-          <UITreeGridCell :value="`${child.id}:name`" :column-index="1">
+        <UITreeGridRow v-for="child in rows.filter(row => row.parentID === folder.id)" :key="child.id" :value="child.id">
+          <UITreeGridCell :value="`${child.id}:name`">
             <UITabularEditTrigger :aria-label="`${names.get(child.id)} 이름 바꾸기`" v-bind="startEditing(`${child.id}:name`)">
               <span class="drive-name">{{ names.get(child.id) }}</span>
             </UITabularEditTrigger>
             <UITreeGridEditor :for="`${child.id}:name`" :label="`${child.name} 새 이름`" />
           </UITreeGridCell>
-          <UITreeGridCell :value="`${child.id}:owner`" :column-index="2">{{ child.owner }}</UITreeGridCell>
+          <UITreeGridCell :value="`${child.id}:owner`">{{ child.owner }}</UITreeGridCell>
         </UITreeGridRow>
       </UITreeGridGroup>
     </template>

@@ -2,7 +2,6 @@
 export interface DriveRow {
   id: string
   parentID: string | null
-  depth: number
   name: string
   kind: string
   modifiedAt: string
@@ -31,18 +30,11 @@ const icons: Readonly<Record<string, typeof File>> = {
 const modified = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeZone: 'Asia/Seoul' })
 
 const byID = computed(() => new Map(rows.map(row => [row.id, row])))
-const parents = computed(() => new Set(rows.flatMap(row => row.parentID === null ? [] : [row.parentID])))
 const treeRows = computed(() => rows.map(row => ({ id: row.id, parentID: row.parentID, cells: [`${row.id}:name`, `${row.id}:modified`] })))
-const values = computed(() => new Map(rows.flatMap(row => [
-  [`${row.id}:name`, row.name], [`${row.id}:modified`, modified.format(new Date(row.modifiedAt))],
-])))
 
-function shown(row: DriveRow, open: readonly string[]) {
-  for (let parent = row.parentID; parent !== null; parent = byID.value.get(parent)!.parentID) {
-    if (!open.includes(parent)) return false
-  }
-  return true
-}
+// The grid tells which rows the open folders show; this adds what the drive knows of each.
+const entries = (shown: readonly { id: string; expandable: boolean }[]) =>
+  shown.map(({ id, expandable }) => ({ ...byID.value.get(id)!, expandable }))
 </script>
 
 <template>
@@ -51,19 +43,13 @@ function shown(row: DriveRow, open: readonly string[]) {
   </div>
   <UITreeGrid
     v-model:expanded-value="expanded" :rows="treeRows" :headers="['이름', '수정일']" readonly aria-label="드라이브 폴더"
-    :get-cell-value="id => values.get(id) ?? ''" :set-cell-value="() => {}"
+    v-slot="{ rows: shown }"
   >
-    <UITreeGridHeader>
-      <UITreeGridHeaderCell :column-index="1" />
-      <UITreeGridHeaderCell :column-index="2" />
-    </UITreeGridHeader>
+    <UITreeGridHeader />
     <UITabularRows>
-      <UITreeGridRow
-        v-for="(row, index) in rows.filter(row => shown(row, expanded))" :key="row.id"
-        :value="row.id" :row-index="index + 1" :level="row.depth + 1" :expandable="parents.has(row.id)"
-      >
-        <UITreeGridCell :value="`${row.id}:name`" :column-index="1">
-          <UITreeGridDisclosure v-if="parents.has(row.id)" as="button" type="button" :for="row.id" :aria-label="`${row.name} 하위 항목`">
+      <UITreeGridRow v-for="row in entries(shown)" :key="row.id" :value="row.id">
+        <UITreeGridCell :value="`${row.id}:name`">
+          <UITreeGridDisclosure v-if="row.expandable" as="button" type="button" :for="row.id" :aria-label="`${row.name} 하위 항목`">
             <ChevronRight aria-hidden="true" />
           </UITreeGridDisclosure>
           <span class="drive-name">
@@ -71,7 +57,7 @@ function shown(row: DriveRow, open: readonly string[]) {
             <span class="drive-name__label">{{ row.name }}</span>
           </span>
         </UITreeGridCell>
-        <UITreeGridCell :value="`${row.id}:modified`" :column-index="2" data-opus-tabular-numeric>{{ modified.format(new Date(row.modifiedAt)) }}</UITreeGridCell>
+        <UITreeGridCell :value="`${row.id}:modified`" data-opus-tabular-numeric>{{ modified.format(new Date(row.modifiedAt)) }}</UITreeGridCell>
       </UITreeGridRow>
     </UITabularRows>
   </UITreeGrid>
