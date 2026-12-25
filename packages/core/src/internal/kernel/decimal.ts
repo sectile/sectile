@@ -6,6 +6,7 @@ export interface ExactDecimal {
 export type DecimalRounding = 'half-even' | 'half-up' | 'toward-zero'
 
 const DECIMAL = /^([+-]?)(?:(\d+)(?:\.(\d*))?|\.(\d+))$/u
+const ZERO = 48
 
 export function parseDecimal(value: string): ExactDecimal | null {
   const match = DECIMAL.exec(value)
@@ -13,14 +14,10 @@ export function parseDecimal(value: string): ExactDecimal | null {
   const sign = match[1] === '-' ? -1n : 1n
   const integer = match[2] ?? '0'
   const fraction = match[3] ?? match[4] ?? ''
-  let coefficient = sign * BigInt(`${integer}${fraction}`)
+  // Zeros at the end say nothing, and leaving them out as text costs far less than dividing by ten for each.
   let scale = fraction.length
-  if (coefficient === 0n) return { coefficient: 0n, scale: 0 }
-  while (scale > 0 && coefficient % 10n === 0n) {
-    coefficient /= 10n
-    scale -= 1
-  }
-  return { coefficient, scale }
+  while (scale > 0 && fraction.charCodeAt(scale - 1) === ZERO) scale -= 1
+  return { coefficient: sign * BigInt(`${integer}${fraction.slice(0, scale)}`), scale }
 }
 
 export function decimalToString(value: ExactDecimal): string {
@@ -142,12 +139,6 @@ export function reduceFraction(numerator: bigint, denominator: bigint): readonly
   const gcd = greatestCommonDivisor(numerator, denominator)
   if (gcd === 0n) return [0n, 1n]
   return [(numerator / gcd) * sign, (denominator / gcd) * sign]
-}
-
-export function floorFraction(numerator: bigint, denominator: bigint): bigint {
-  if (denominator <= 0n) throw new RangeError('positive denominator required')
-  if (numerator >= 0n) return numerator / denominator
-  return -((-numerator + denominator - 1n) / denominator)
 }
 
 export function pow10(exponent: number): bigint {

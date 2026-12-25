@@ -492,9 +492,9 @@ function verifyListbox(rng, iteration) {
 function verifySlider(rng) {
   const count = rng.int(0, 81)
   const range = createRange({ origin: '-2', step: '0.5', count })
-  const initial = rng.int(0, count + 1)
+  const initial = range.valueAt(rng.int(0, count + 1))
   let optimized = createSliderState(range, initial)
-  let reference = createReferenceSliderState(range, initial)
+  let reference = createReferenceSliderState(initial)
   for (let step = 0; step < 10; step += 1) {
     const event = rng.pick(['increment', 'decrement', 'page-up', 'page-down', 'home', 'end'])
     const page = rng.int(1, count + 4)

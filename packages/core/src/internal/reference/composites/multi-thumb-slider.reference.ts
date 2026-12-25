@@ -7,6 +7,7 @@ import type {
   MultiThumbSliderState,
 } from '../../../multi-thumb-slider.js'
 import type { StableID } from '../../../shared.js'
+import { listReferenceValues } from './slider.reference.js'
 
 export type ReferenceMultiThumbSliderResult<ID extends StableID> =
   | { readonly ok: true; readonly value: { readonly state: MultiThumbSliderState<ID>; readonly commands: readonly MultiThumbSliderCommand<ID>[] } }
@@ -14,11 +15,12 @@ export type ReferenceMultiThumbSliderResult<ID extends StableID> =
 
 export function createReferenceMultiThumbSliderState<ID extends StableID>(
   current: ID | null,
-  ticks: readonly number[],
+  values: readonly string[],
 ): MultiThumbSliderState<ID> {
-  return Object.freeze({ cursor: Object.freeze({ current }), ticks: Object.freeze([...ticks]) })
+  return Object.freeze({ cursor: Object.freeze({ current }), values: Object.freeze([...values]) })
 }
 
+/** Tries every value of the range for the thumb that moves and keeps the allowed one that is nearest to the target. */
 export function applyReferenceMultiThumbSliderEvent<ID extends StableID>(
   thumbs: Sequence<ID>,
   range: QuantizedRange,
@@ -26,81 +28,38 @@ export function applyReferenceMultiThumbSliderEvent<ID extends StableID>(
   event: MultiThumbSliderEvent<ID>,
   policies: MultiThumbSliderPolicies = {},
 ): ReferenceMultiThumbSliderResult<ID> {
-  const gap = policies.minGap ?? 0
-  if (!isValid(thumbs, range, state, gap, policies.allowCross === true)) {
-    return rejected('invalid-multi-thumb-state')
-  }
+  const { cursor: { current }, values } = state, texts = listReferenceValues(range)
   if (event === 'next-thumb' || event === 'previous-thumb') {
-    if (thumbs.size === 0) return accepted(state)
-    const currentIndex = state.cursor.current === null ? null : thumbs.indexOf(state.cursor.current)
-    const delta = event === 'next-thumb' ? 1 : -1
-    const index = currentIndex === null
-      ? (delta === 1 ? 0 : thumbs.size - 1)
-      : (currentIndex + delta + thumbs.size) % thumbs.size
-    const id = thumbs.at(index)
-    if (id === null) return accepted(state)
-    return accepted(referenceState(id, state.ticks), [{ type: 'focus', id }])
+    // The thumbs in the order in which this event reaches them, over and over again.
+    const order = event === 'next-thumb' ? [...thumbs.ids] : [...thumbs.ids].reverse()
+    const id = current === null ? order[0] : [...order, ...order][order.indexOf(current) + 1]
+    return id === undefined || id === current ? accepted(state) : accepted(createReferenceMultiThumbSliderState(id, values), id)
   }
-
-  const id = typeof event === 'object' ? event.id : state.cursor.current
+  const id = typeof event === 'object' && event !== null ? event.id : current
+  if (typeof event !== 'object' && !['increment', 'decrement', 'home', 'end'].includes(event)) {
+    return rejected('invalid-multi-thumb-slider-event')
+  }
   if (id === null) return rejected('no-cursor')
-  const index = thumbs.indexOf(id)
-  if (index === null) return rejected('multi-thumb-target-unavailable')
-  if (typeof event === 'object' && event.type === 'focus') {
-    return accepted(referenceState(id, state.ticks), [{ type: 'focus', id }])
-  }
+  if (!thumbs.ids.includes(id)) return rejected('multi-thumb-target-unavailable')
+  if (typeof event === 'object' && event.type === 'focus') return accepted(createReferenceMultiThumbSliderState(id, values), id)
 
-  const previous = state.ticks[index] as number
-  let tick = typeof event === 'object'
+  const index = thumbs.ids.indexOf(id), from = texts.indexOf(values[index] as string)
+  if (typeof event === 'object' && texts[event.tick] === undefined) return rejected('slider-tick-outside-range')
+  const target = typeof event === 'object'
     ? event.tick
-    : event === 'increment'
-      ? previous + 1
-      : event === 'decrement'
-        ? previous - 1
-        : event === 'home'
-          ? 0
-          : range.count
-  tick = Math.max(0, Math.min(range.count, tick))
-  if (policies.allowCross !== true) {
-    const lower = index === 0 ? 0 : (state.ticks[index - 1] as number) + gap
-    const upper = index === state.ticks.length - 1 ? range.count : (state.ticks[index + 1] as number) - gap
-    tick = Math.max(lower, Math.min(upper, tick))
-  }
-  if (!Number.isSafeInteger(tick)) return rejected('thumb-tick-outside-range')
-  const ticks = [...state.ticks]
-  ticks[index] = tick
-  const commands: MultiThumbSliderCommand<ID>[] = []
-  if (state.cursor.current !== id) commands.push({ type: 'focus', id })
-  if (previous !== tick) commands.push({ type: 'announce-tick', id, tick })
-  return accepted(referenceState(id, ticks), commands)
+    : { increment: from + 1, decrement: from - 1, home: 0, end: texts.length - 1 }[event]
+  const allowed = texts.flatMap((text, tick) => {
+    const moved = values.map((value, place) => place === index ? tick : texts.indexOf(value))
+    return policies.allowCross === true || moved.every((at, place) => place === 0 || at - (moved[place - 1] as number) >= (policies.minGap ?? 0))
+      ? [{ text, distance: Math.abs(tick - target) }]
+      : []
+  }).sort((left, right) => left.distance - right.distance)
+  const next = createReferenceMultiThumbSliderState(id, values.map((value, place) => place === index ? (allowed[0]?.text ?? value) : value))
+  return id === current ? accepted(next) : accepted(next, id)
 }
 
-function isValid<ID extends StableID>(
-  thumbs: Sequence<ID>,
-  range: QuantizedRange,
-  state: MultiThumbSliderState<ID>,
-  gap: number,
-  allowCross: boolean,
-): boolean {
-  if (!Number.isSafeInteger(gap) || gap < 0 || state.ticks.length !== thumbs.size) return false
-  if (state.cursor.current !== null && !thumbs.contains(state.cursor.current)) return false
-  return state.ticks.every((tick, index) => (
-    Number.isSafeInteger(tick)
-    && tick >= 0
-    && tick <= range.count
-    && (allowCross || index === 0 || (state.ticks[index - 1] as number) + gap <= tick)
-  ))
-}
-
-function referenceState<ID extends StableID>(current: ID | null, ticks: readonly number[]): MultiThumbSliderState<ID> {
-  return createReferenceMultiThumbSliderState(current, ticks)
-}
-
-function accepted<ID extends StableID>(
-  state: MultiThumbSliderState<ID>,
-  commands: readonly MultiThumbSliderCommand<ID>[] = [],
-): ReferenceMultiThumbSliderResult<ID> {
-  return { ok: true, value: { state, commands: Object.freeze([...commands]) } }
+function accepted<ID extends StableID>(state: MultiThumbSliderState<ID>, focused?: ID): ReferenceMultiThumbSliderResult<ID> {
+  return { ok: true, value: { state, commands: focused === undefined ? [] : [{ type: 'focus', id: focused }] } }
 }
 
 function rejected<ID extends StableID>(errorCode: string): ReferenceMultiThumbSliderResult<ID> {

@@ -5,17 +5,17 @@ import {
   type Result,
   type StableID,
 } from './shared.js'
-import { tryCreateMeterState, type MeterZone } from './meter.js'
+import { tryReadMeter, type MeterZone } from './internal/composites/meter.composite.js'
 import {
   addDecimal,
   boundedRatio,
   compareDecimal,
+  DECIMAL_ZERO,
   decimalToString,
   DEFAULT_SCALAR_MAX,
-  parseDecimal,
   subtractDecimal,
-  tryParseBoundedScalar,
-  type ExactDecimal,
+  tryDecimalLimits,
+  tryReadDecimals,
 } from './internal/kernel/bounded-scalar.js'
 import {
   fail,
@@ -82,78 +82,46 @@ export function tryCreateMeterGroupState<ID extends StableID>(input: MeterGroupI
   const ids = validateUniqueIDs(input.items.map((item) => item.id), maxIDCodeUnits)
   if (!ids.ok) return ids
 
-  const ceilings = {
-    ...(input.maxDecimalCodeUnits === undefined ? {} : { maxDecimalCodeUnits: input.maxDecimalCodeUnits }),
-    ...(input.maxScale === undefined ? {} : { maxScale: input.maxScale }),
-  }
-  const maxInput = input.max ?? DEFAULT_SCALAR_MAX
-  const maximum = tryParseBoundedScalar({ min: maxInput, max: maxInput, value: maxInput }, ceilings)
+  const limits = tryDecimalLimits(input)
+  if (!limits.ok) return limits
+  const maximum = tryReadDecimals({ max: input.max ?? DEFAULT_SCALAR_MAX }, limits.value)
   if (!maximum.ok) return maximum
-  const zero = parseDecimal('0')
-  if (zero === null) throw new Error('Internal invariant breach: zero decimal failed to parse.')
-  if (compareDecimal(maximum.value.value, zero) <= 0) {
-    return fail('construction', 'meter-group-maximum-not-positive', 'MeterGroup max must be greater than zero.', {
-      max: maximum.value.canonicalValue,
-    })
+  const { max } = maximum.value, maxText = decimalToString(max)
+  if (compareDecimal(max, DECIMAL_ZERO) <= 0) {
+    return fail('construction', 'meter-group-maximum-not-positive', 'MeterGroup max must be greater than zero.', { max: maxText })
   }
 
-  let total = zero
-  const canonicalItems: MeterGroupItemInput<ID>[] = []
+  let total = DECIMAL_ZERO, end = '0', endRatio = boundedRatio(total, DECIMAL_ZERO, max)
+  const items: MeterGroupItemInput<ID>[] = []
   const segments: MeterGroupSegment<ID>[] = []
-  for (const item of input.items) {
-    const parsed = tryParseBoundedScalar({ min: item.value, max: item.value, value: item.value }, ceilings)
-    if (!parsed.ok) return parsed
-    const value = parsed.value.value
-    if (compareDecimal(value, zero) < 0) {
-      return fail('construction', 'meter-group-value-negative', 'MeterGroup item values must not be negative.', {
-        id: item.id,
-        value: parsed.value.canonicalValue,
-      })
+  for (const { id, value: given } of input.items) {
+    const read = tryReadDecimals({ value: given }, limits.value)
+    if (!read.ok) return read
+    const number = read.value.value, value = decimalToString(number)
+    if (compareDecimal(number, DECIMAL_ZERO) < 0) {
+      return fail('construction', 'meter-group-value-negative', 'MeterGroup item values must not be negative.', { id, value })
     }
-    const start = total
-    total = addDecimal(total, value)
-    if (compareDecimal(total, maximum.value.value) > 0) {
-      return fail('construction', 'meter-group-total-exceeds-maximum', 'MeterGroup total must not exceed max.', {
-        max: maximum.value.canonicalValue,
-        total: decimalToString(total),
-      })
+    const start = end, startRatio = endRatio
+    total = addDecimal(total, number)
+    end = decimalToString(total)
+    if (compareDecimal(total, max) > 0) {
+      return fail('construction', 'meter-group-total-exceeds-maximum', 'MeterGroup total must not exceed max.', { max: maxText, total: end })
     }
-    const canonicalItem = Object.freeze({ id: item.id, value: parsed.value.canonicalValue })
-    canonicalItems.push(canonicalItem)
-    segments.push(Object.freeze({
-      id: item.id,
-      value: canonicalItem.value,
-      start: decimalToString(start),
-      end: decimalToString(total),
-      valueRatio: exactRatio(value, zero, maximum.value.value),
-      startRatio: exactRatio(start, zero, maximum.value.value),
-      endRatio: exactRatio(total, zero, maximum.value.value),
-    }))
+    endRatio = boundedRatio(total, DECIMAL_ZERO, max)
+    items.push(Object.freeze({ id, value }))
+    segments.push(Object.freeze({ id, value, start, end, valueRatio: boundedRatio(number, DECIMAL_ZERO, max), startRatio, endRatio }))
   }
 
-  const canonicalTotal = decimalToString(total)
-  const aggregate = tryCreateMeterState({
-    min: '0',
-    max: maximum.value.canonicalValue,
-    value: canonicalTotal,
-    ...(input.low === undefined ? {} : { low: input.low }),
-    ...(input.high === undefined ? {} : { high: input.high }),
-    ...(input.optimum === undefined ? {} : { optimum: input.optimum }),
-    ...ceilings,
-  })
-  if (!aggregate.ok) return aggregate
-  return ok(Object.freeze({
-    max: maximum.value.canonicalValue,
-    items: freezeArray(canonicalItems),
-    segments: freezeArray(segments),
-    total: canonicalTotal,
-    remaining: decimalToString(subtractDecimal(maximum.value.value, total)),
-    ratio: exactRatio(total, zero, maximum.value.value),
-    zone: aggregate.value.zone,
-  }))
-}
-
-function exactRatio(value: ExactDecimal, min: ExactDecimal, max: ExactDecimal): ExactRatio {
-  const ratio = boundedRatio(value, min, max)
-  return Object.freeze({ numerator: ratio.numerator, denominator: ratio.denominator })
+  const reading = tryReadMeter({ value: total, min: DECIMAL_ZERO, max }, input, limits.value)
+  return reading.ok
+    ? ok(Object.freeze({
+      max: maxText,
+      items: freezeArray(items),
+      segments: freezeArray(segments),
+      total: end,
+      remaining: decimalToString(subtractDecimal(max, total)),
+      ratio: endRatio,
+      zone: reading.value.zone,
+    }))
+    : reading
 }

@@ -1,100 +1,50 @@
 import type { QuantizedRange } from '../../../structures/range.js'
-import type {
-  SliderCommand,
-  SliderEvent,
-  SliderState,
-  SliderUpdate,
-} from '../../composites/slider.composite.js'
-
-interface ReferenceSliderRejection {
-  readonly ok: false
-  readonly errorClass: 'transition-rejection'
-  readonly errorCode: string
-}
+import type { SliderEvent, SliderState } from '../../composites/slider.composite.js'
 
 export type ReferenceSliderResult =
-  | { readonly ok: true; readonly value: SliderUpdate }
-  | ReferenceSliderRejection
+  | { readonly ok: true; readonly value: { readonly state: SliderState; readonly commands: readonly never[] } }
+  | { readonly ok: false; readonly errorClass: 'transition-rejection'; readonly errorCode: string }
 
-export function createReferenceSliderState(
-  range: QuantizedRange,
-  tick = 0,
-): SliderState {
-  if (!referenceTickExists(range, tick)) {
-    throw new TypeError('reference slider tick outside range')
-  }
-  return referenceState(tick)
+export function createReferenceSliderState(value: string): SliderState {
+  return Object.freeze({ value })
 }
 
+/** Lists every value of the range and moves along the list, without a calculation of its own. */
 export function applyReferenceSliderEvent(
   range: QuantizedRange,
   state: SliderState,
   event: SliderEvent,
-  page = 2,
+  page = 10,
 ): ReferenceSliderResult {
-  if (!referenceTickExists(range, state.tick)) {
-    return referenceRejected('slider-tick-outside-range')
+  const values = listReferenceValues(range), from = values.indexOf(state.value)
+  if (from === -1) return referenceRejected('slider-value-off-range')
+  if (typeof event === 'object' && event !== null && event.type === 'set-tick') {
+    if (!Number.isSafeInteger(page) || page < 1) return referenceRejected('invalid-slider-page')
+    const value = values[event.tick]
+    return value === undefined ? referenceRejected('slider-tick-outside-range') : referenceAccepted(value)
   }
-  if (!referenceEventExists(event)) return referenceRejected('invalid-slider-event')
-  if (!Number.isSafeInteger(page) || page < 1) {
-    return referenceRejected('invalid-slider-page')
+  const path: Partial<Record<string, readonly string[]>> = {
+    increment: values.slice(from, from + 2),
+    decrement: values.slice(Math.max(0, from - 1), from + 1).reverse(),
+    'page-up': values.slice(from, from + page + 1),
+    'page-down': values.slice(Math.max(0, from - page), from + 1).reverse(),
+    home: values.slice(0, 1),
+    end: values.slice(-1),
   }
-
-  let tick = state.tick
-  if (typeof event === 'object') {
-    if (!referenceTickExists(range, event.tick)) {
-      return referenceRejected('slider-tick-outside-range')
-    }
-    tick = event.tick
-  } else if (event === 'increment') tick += 1
-  else if (event === 'decrement') tick -= 1
-  else if (event === 'page-up') tick += page
-  else if (event === 'page-down') tick -= page
-  else if (event === 'home') tick = 0
-  else tick = range.count
-  tick = Math.max(0, Math.min(range.count, tick))
-
-  if (tick === state.tick) return referenceAccepted(state)
-  return referenceAccepted(
-    referenceState(tick),
-    [{ type: 'announce-tick', tick }],
-  )
+  const steps = typeof event === 'string' ? path[event] : undefined
+  if (steps === undefined) return referenceRejected('invalid-slider-event')
+  if (!Number.isSafeInteger(page) || page < 1) return referenceRejected('invalid-slider-page')
+  return referenceAccepted(steps.at(-1) as string)
 }
 
-function referenceTickExists(range: QuantizedRange, tick: number): boolean {
-  return Number.isSafeInteger(tick) && range.valueAt(tick) !== null
+export function listReferenceValues(range: QuantizedRange): readonly string[] {
+  return Array.from({ length: range.cardinality }, (_, tick) => range.valueAt(tick) as string)
 }
 
-function referenceEventExists(value: unknown): value is SliderEvent {
-  return typeof value === 'string' ? (
-    value === 'increment' ||
-    value === 'decrement' ||
-    value === 'page-up' ||
-    value === 'page-down' ||
-    value === 'home' ||
-    value === 'end'
-  ) : typeof value === 'object' && value !== null
-    && 'type' in value && value.type === 'set-tick'
-    && 'tick' in value && typeof value.tick === 'number'
+function referenceAccepted(value: string): ReferenceSliderResult {
+  return { ok: true, value: { state: createReferenceSliderState(value), commands: [] } }
 }
 
-function referenceState(tick: number): SliderState {
-  return Object.freeze({ tick })
-}
-
-function referenceAccepted(
-  state: SliderState,
-  commands: readonly SliderCommand[] = [],
-): ReferenceSliderResult {
-  return {
-    ok: true,
-    value: Object.freeze({
-      state,
-      commands: Object.freeze(commands.map((command) => Object.freeze({ ...command }))),
-    }),
-  }
-}
-
-function referenceRejected(errorCode: string): ReferenceSliderRejection {
+function referenceRejected(errorCode: string): ReferenceSliderResult {
   return { ok: false, errorClass: 'transition-rejection', errorCode }
 }

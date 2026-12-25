@@ -77,7 +77,7 @@
   "slider": {
     "models": 2000,
     "transitions": 20000,
-    "commands": 15059
+    "changes": 15059
   },
   "treeView": {
     "models": 2000,

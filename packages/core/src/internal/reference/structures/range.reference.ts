@@ -63,6 +63,20 @@ export class ReferenceRange implements QuantizedRange {
   }
 
   public snap(value: string, tie: TiePolicy = 'lower'): string | null {
+    const tick = this.nearestTick(value, tie)
+    return tick === null ? null : render(this.value(tick))
+  }
+
+  public tickAtPosition(position: number): number | null {
+    if (Number.isNaN(position)) return null
+    let best = 0
+    for (let tick = 1; tick <= this.count; tick += 1) {
+      if (Math.abs(tick - position * this.count) <= Math.abs(best - position * this.count)) best = tick
+    }
+    return position < 0 ? 0 : position > 1 ? this.count : best
+  }
+
+  public nearestTick(value: string, tie: TiePolicy = 'lower'): number | null {
     const parsed = parse(value)
     if (parsed === null) return null
     const clamped =
@@ -90,7 +104,7 @@ export class ReferenceRange implements QuantizedRange {
       else if (tie === 'even-tick') bestTick = tied.find((tick) => tick % 2 === 0) ?? tied[0] ?? bestTick
       else bestTick = tied[0] ?? bestTick
     }
-    return render(this.value(bestTick))
+    return bestTick
   }
 
   public ratioOfTick(tick: number): ExactRatio | null {

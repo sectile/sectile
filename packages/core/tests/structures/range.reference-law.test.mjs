@@ -90,6 +90,47 @@ test('RNG-02..06: clamp and snap are closed, idempotent, monotone, and use expli
   assert.equal(model.snap('-0.25', 'even-tick'), '0')
 })
 
+test('RNG-02..06: the nearest tick of a text and of a position agree with a search over all ticks', () => {
+  let ties = 0
+  for (const [origin, step, count] of [['0', '1', 0], ['0', '1', 5], ['-3.25', '0.25', 24], ['0.1', '0.2', 15], ['-7', '3', 4]]) {
+    const range = createRange({ origin, step, count }), model = new ReferenceRange(origin, step, count)
+    for (let sample = -400; sample <= 700; sample += 5) {
+      const text = `${sample < 0 ? '-' : ''}${Math.floor(Math.abs(sample) / 40)}.${String((Math.abs(sample) % 40) * 25).padStart(3, '0')}`
+      const near = ['lower', 'upper', 'even-tick'].map((tie) => range.nearestTick(text, tie))
+      assert.deepEqual(near, ['lower', 'upper', 'even-tick'].map((tie) => model.nearestTick(text, tie)), text)
+      assert.equal(range.nearestTick(text), near[0])
+      assert.equal(range.snap(text, 'upper'), range.valueAt(near[1]))
+      if (near[0] !== near[1]) ties += 1
+    }
+    for (let position = -0.25; position <= 1.25; position += 1 / 64) {
+      assert.equal(range.tickAtPosition(position), model.tickAtPosition(position), String(position))
+    }
+    assert.deepEqual([Number.NaN, -Infinity, Infinity].map((position) => range.tickAtPosition(position)), [null, 0, count])
+    for (const text of ['x', '', undefined, null, 3]) assert.equal(range.nearestTick(text), null)
+    assert.equal(range.nearestTick('0', 'closest'), null)
+  }
+  assert.ok(ties > 20)
+})
+
+test('a range of ordinary prices needs no option, and one that is given still limits it', () => {
+  const prices = createBoundedRange({ min: '0', max: '1000000', step: '0.01' })
+  assert.equal(prices.count, 100_000_000)
+  assert.equal(prices.valueAt(99_999_999), '999999.99')
+  assert.equal(tryCreateBoundedRange({ min: '0', max: '1000000', step: '0.01', maxCount: 1_000 }).error.code, 'count-ceiling-exceeded')
+  assert.equal(tryCreateBoundedRange({ min: '0', max: String(2n ** 53n), step: '1' }).error.code, 'cardinality-not-safe')
+})
+
+test('a missing text is refused, never thrown', () => {
+  for (const missing of ['min', 'max', 'step']) {
+    const { error } = tryCreateBoundedRange({ min: '0', max: '1', step: '1', [missing]: undefined })
+    assert.deepEqual([error.code, error.details.name], ['invalid-decimal', missing])
+  }
+  for (const missing of ['origin', 'step']) {
+    assert.equal(tryCreateRange({ origin: '0', step: '1', count: 1, [missing]: undefined }).error.code, 'invalid-decimal')
+  }
+  assert.equal(tryCreateBoundedRange({ min: '2', max: '1', step: '1' }).error.code, 'inverted-bounds')
+})
+
 test('RNG-09: a billion-tick range remains intensional and exact', () => {
   const range = createRange({ origin: '10', step: '0.5', count: 1_000_000_000, maxCount: 1_000_000_000 })
   assert.equal(range.cardinality, 1_000_000_001)

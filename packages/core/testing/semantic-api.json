@@ -10,7 +10,7 @@
     "errorRemoved": "breaking"
   },
   "baseline": {
-    "publicSignatureFingerprint": "faba3434e7abce26a61fdae5bb41cf7954dbc2e605a21486239118f3513899c5",
+    "publicSignatureFingerprint": "466f773b097b033034f4a495ddb983c0464427b360af2a2e421fc6804496f239",
     "subpaths": [
       ".",
       "./accordion",
@@ -284,6 +284,7 @@
       "invalid-max-scale",
       "invalid-max-tokens",
       "invalid-menu-open-path",
+      "invalid-multi-thumb-slider-event",
       "invalid-node",
       "invalid-number-evaluator",
       "invalid-number-field-evaluation",
@@ -326,8 +327,8 @@
       "invalid-slider-event",
       "invalid-slider-page",
       "invalid-spin-button-draft",
+      "invalid-spin-button-event",
       "invalid-spin-button-input",
-      "invalid-spin-button-value",
       "invalid-swipe-threshold",
       "invalid-swipe-velocity-threshold",
       "invalid-tabs-activation",
@@ -456,7 +457,10 @@
       "sequence-patch-invalid",
       "slider-tick-outside-range",
       "slider-value-off-range",
+      "spin-button-draft-empty",
       "spin-button-draft-invalid",
+      "spin-button-draft-off-step",
+      "spin-button-draft-outside-range",
       "spin-button-value-outside-lattice",
       "stale-data-request",
       "stale-page-answer",
@@ -464,7 +468,6 @@
       "surrogate-boundary",
       "tags-input-index-outside-domain",
       "thumb-order-violation",
-      "thumb-tick-outside-range",
       "thumb-value-count-mismatch",
       "timer-countdown-order-invalid",
       "timer-countup-order-invalid",
@@ -569,10 +572,22 @@
       "occurrences": 1
     },
     {
-      "id": "range.resourceCeilings",
+      "id": "range.count",
       "source": "src/structures/range.ts",
-      "evidence": "const maxCount = input.maxCount ?? 10_000_000\n  const maxDecimalCodeUnits = input.maxDecimalCodeUnits ?? 1_024\n  const maxScale = input.maxScale ?? 100\n",
-      "occurrences": 2
+      "evidence": "{ maxCount = Number.MAX_SAFE_INTEGER, maxDecimalCodeUnits, maxScale }: RangeOptions",
+      "occurrences": 1
+    },
+    {
+      "id": "decimal.resourceCeilings",
+      "source": "src/internal/kernel/bounded-scalar.ts",
+      "evidence": "export const DEFAULT_MAX_DECIMAL_CODE_UNITS = 1_024\nexport const DEFAULT_MAX_DECIMAL_SCALE = 100\n",
+      "occurrences": 1
+    },
+    {
+      "id": "slider.page",
+      "source": "src/internal/composites/slider.composite.ts",
+      "evidence": "export const DEFAULT_RANGE_PAGE = 10\n",
+      "occurrences": 1
     },
     {
       "id": "revision.initial",
@@ -589,6 +604,6 @@
   ],
   "acceptance": {
     "classification": "breaking",
-    "reason": "A carousel, a tags input and an editable have one controller that keeps them with their owner; their events for typing, leaving, clearing and moving by a person are new, and events that nobody defined are refused under their own codes."
+    "reason": "Sliders, window splitters and spin buttons keep a decimal value instead of a tick, so it survives another range; each has one controller that keeps it with its owner. A spin button names why it refuses a typed text, unknown events are refused under their own codes, the ratio algebra without a user is gone, and a range has no count ceiling unless the caller names one."
   }
 }

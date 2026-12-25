@@ -73,13 +73,13 @@ export function referenceListboxResultObservation(result) {
 
 export function sliderResultObservation(result) {
   return result.ok
-    ? { ok: true, tick: result.value.state.tick, commands: result.value.commands }
+    ? { ok: true, state: result.value.state, commands: result.value.commands }
     : resultObservationError(result)
 }
 
 export function referenceSliderResultObservation(result) {
   return result.ok
-    ? { ok: true, tick: result.value.state.tick, commands: result.value.commands }
+    ? { ok: true, state: result.value.state, commands: result.value.commands }
     : referenceResultObservationError(result)
 }
 

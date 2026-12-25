@@ -1,51 +1,44 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {
-  addExactRatios,
-  clampExactRatio,
-  compareExactRatios,
-  createExactRatio,
-  divideExactRatios,
-  interpolateExactRatios,
-  invertExactRatio,
-  mapExactRatio,
-  multiplyExactRatios,
-  subtractExactRatios,
-  tryCreateExactRatio,
-} from '../../.verification-dist/structures/range.js'
+import { formatExactRatioPercentage, getNearestTick } from '../../.verification-dist/structures/range.js'
 
-const ratio = (numerator, denominator = 1n) => createExactRatio(numerator, denominator)
+const TIES = ['lower', 'upper', 'even-tick']
 
-test('exact ratios reduce signs and zero to one canonical representation', () => {
-  assert.deepEqual(ratio(6n, -8n), { numerator: -3n, denominator: 4n })
-  assert.deepEqual(ratio(0n, -999n), { numerator: 0n, denominator: 1n })
-  assert.equal(Object.isFrozen(ratio(1n, 2n)), true)
+test('the nearest tick of a ratio agrees with a search over all ticks', () => {
+  let ties = 0
+  for (let count = 0; count <= 9; count += 1) {
+    for (let denominator = -6; denominator <= 6; denominator += 1) {
+      if (denominator === 0) continue
+      for (let numerator = -8; numerator <= 8; numerator += 1) {
+        // Compared as whole numbers of 1 / |denominator|, so that no half is lost.
+        const scale = Math.abs(denominator), at = Math.max(0, Math.min(scale, numerator * Math.sign(denominator))) * count
+        const ticks = Array.from({ length: count + 1 }, (_, tick) => tick)
+        const least = Math.min(...ticks.map((tick) => Math.abs(tick * scale - at)))
+        const near = ticks.filter((tick) => Math.abs(tick * scale - at) === least)
+        if (near.length === 2) ties += 1
+        const expected = [near[0], near.at(-1), near.find((tick) => near.length === 1 || tick % 2 === 0)]
+        const ratio = { numerator: BigInt(numerator), denominator: BigInt(denominator) }
+        assert.deepEqual(TIES.map((tie) => getNearestTick(ratio, count, tie)), expected, `${numerator}/${denominator} of ${count}`)
+        assert.equal(getNearestTick(ratio, count), expected[0])
+      }
+    }
+  }
+  assert.ok(ties > 20)
 })
 
-test('exact-ratio algebra agrees with rational identities', () => {
-  const a = ratio(2n, 3n)
-  const b = ratio(-5n, 7n)
-  assert.deepEqual(addExactRatios(a, b), ratio(-1n, 21n))
-  assert.deepEqual(subtractExactRatios(a, b), ratio(29n, 21n))
-  assert.deepEqual(multiplyExactRatios(a, b), ratio(-10n, 21n))
-  assert.deepEqual(divideExactRatios(a, b), ratio(-14n, 15n))
-  assert.deepEqual(invertExactRatio(a), ratio(3n, 2n))
-  assert.equal(compareExactRatios(a, b), 1)
-  assert.deepEqual(clampExactRatio(ratio(2n), ratio(0n), ratio(1n)), ratio(1n))
+test('the nearest tick is null for what is no ratio, no count or no policy', () => {
+  const half = { numerator: 1n, denominator: 2n }
+  for (const [ratio, count, tie] of [
+    [{ numerator: 1, denominator: 2n }, 4], [{ numerator: 1n, denominator: 0n }, 4], [{}, 4],
+    [half, -1], [half, 1.5], [half, Number.MAX_SAFE_INTEGER + 1], [half, 4, 'nearest'],
+  ]) assert.equal(getNearestTick(ratio, count, tie), null)
 })
 
-test('interpolation and range mapping preserve endpoints and exact midpoints', () => {
-  assert.deepEqual(interpolateExactRatios(ratio(10n), ratio(20n), ratio(0n)), ratio(10n))
-  assert.deepEqual(interpolateExactRatios(ratio(10n), ratio(20n), ratio(1n)), ratio(20n))
-  assert.deepEqual(interpolateExactRatios(ratio(10n), ratio(20n), ratio(1n, 2n)), ratio(15n))
-  assert.deepEqual(mapExactRatio(ratio(15n), ratio(10n), ratio(20n), ratio(-1n), ratio(1n)), ratio(0n))
-})
-
-test('exact-ratio ceilings reject operands before unbounded work', () => {
-  assert.equal(tryCreateExactRatio(256n, 1n, { maxNumeratorBits: 8 }).error.code, 'count-ceiling-exceeded')
-  assert.equal(tryCreateExactRatio(1n, 256n, { maxDenominatorBits: 8 }).error.code, 'count-ceiling-exceeded')
-  assert.equal(tryCreateExactRatio(1n, 0n).error.code, 'invalid-boundary')
-  assert.throws(() => multiplyExactRatios(ratio(128n), ratio(2n), { maxNumeratorBits: 8 }), { code: 'count-ceiling-exceeded' })
-  assert.throws(() => invertExactRatio(ratio(0n)), { code: 'invalid-boundary' })
-  assert.throws(() => divideExactRatios(ratio(1n), ratio(0n)), { code: 'invalid-boundary' })
+test('a ratio is formatted as a percentage whatever its size or sign', () => {
+  assert.equal(formatExactRatioPercentage({ numerator: 29n, denominator: 100n }), '29')
+  assert.equal(formatExactRatioPercentage({ numerator: -1n, denominator: -4n }), '25')
+  assert.equal(formatExactRatioPercentage({ numerator: 10n ** 2_000n, denominator: 4n * 10n ** 2_000n }), '25')
+  for (const ratio of [{ numerator: 1n, denominator: 0n }, { numerator: 1, denominator: 2 }]) {
+    assert.throws(() => formatExactRatioPercentage(ratio), { code: 'invalid-boundary' })
+  }
 })

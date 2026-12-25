@@ -1,142 +1,120 @@
 import { unwrap } from '../../result.js'
 import type { Result } from '../../shared.js'
-import type { QuantizedRange } from '../../structures/range.js'
+import { tryCreateBoundedRange, type BoundedRangeInput, type QuantizedRange } from '../../structures/range.js'
 import { fail, ok } from '../kernel/foundation.js'
-import { createMachineUpdate } from '../kernel/machine.js'
+import { createMachineUpdate, type MachineUpdate } from '../kernel/machine.js'
 
-export type SliderEvent =
-  | 'increment'
-  | 'decrement'
-  | 'page-up'
-  | 'page-down'
-  | 'home'
-  | 'end'
-  | { readonly type: 'set-tick'; readonly tick: number }
+export type SliderStep = 'increment' | 'decrement' | 'page-up' | 'page-down' | 'home' | 'end'
 
+export type SliderEvent = SliderStep | { readonly type: 'set-tick'; readonly tick: number }
+
+/** The value is a decimal text, which means the same when another range takes the place of this one. A tick would not. */
 export interface SliderState {
-  readonly tick: number
+  readonly value: string
 }
 
-export interface SliderCommand {
-  readonly type: 'announce-tick'
-  readonly tick: number
+/** A slider asks its host for nothing. What it shows follows from the state. */
+export type SliderUpdate = MachineUpdate<SliderState, never>
+
+/** How many steps a page has where nobody says so. */
+export const DEFAULT_RANGE_PAGE = 10
+
+export function createSliderState(range: QuantizedRange, value: string = range.lower): SliderState {
+  return unwrap(tryCreateSliderState(range, value))
 }
 
-export interface SliderUpdate {
-  readonly state: SliderState
-  readonly commands: readonly SliderCommand[]
-}
-
-export function createSliderState(
-  range: QuantizedRange,
-  tick = 0,
-): SliderState {
-  return unwrap(tryCreateSliderState(range, tick))
-}
-
-export function tryCreateSliderState(
-  range: QuantizedRange,
-  tick = 0,
-): Result<SliderState> {
-  if (!isSliderTick(range, tick)) {
-    return fail(
-      'construction',
-      'slider-tick-outside-range',
-      'Slider tick must be a safe integer inside the quantized range.',
-      { tick, count: range.count },
-    )
-  }
-  return ok(sliderState(tick))
+export function tryCreateSliderState(range: QuantizedRange, value: string = range.lower): Result<SliderState> {
+  const tick = range.tickOf(value)
+  return tick === null
+    ? fail('construction', 'slider-value-off-range', 'Slider value must be a value of the range.', describe(range, value))
+    : ok(stateAt(range, tick))
 }
 
 export function applySliderEvent(
   range: QuantizedRange,
   state: SliderState,
   event: SliderEvent,
-  page = 2,
+  page: number = DEFAULT_RANGE_PAGE,
 ): Result<SliderUpdate> {
-  if (!isSliderTick(range, state.tick)) {
-    return fail(
-      'transition-rejection',
-      'slider-tick-outside-range',
-      'Slider tick must be a safe integer inside the quantized range.',
-      { tick: state.tick, count: range.count },
-    )
+  const tick = range.tickOf(state.value)
+  if (tick === null) {
+    return fail('transition-rejection', 'slider-value-off-range', 'Slider value must be a value of the range.', describe(range, state.value))
   }
-  if (!isSliderEvent(event)) {
-    return fail(
-      'transition-rejection',
-      'invalid-slider-event',
-      'Slider event must be increment, decrement, page-up, page-down, home, or end.',
-      { event },
-    )
+  const direct = isTickEvent(event)
+  if (!direct && !isSliderStep(event)) {
+    return fail('transition-rejection', 'invalid-slider-event', 'Slider event must name a step or a tick.', { event })
   }
-  if (!Number.isSafeInteger(page) || page < 1) {
-    return fail(
-      'transition-rejection',
-      'invalid-slider-page',
-      'Slider page must be a positive safe integer.',
-      { page },
-    )
+  if (!isPage(page)) {
+    return fail('transition-rejection', 'invalid-slider-page', 'Slider page must be a positive safe integer.', { page })
   }
-
-  if (typeof event === 'object') {
-    if (!isSliderTick(range, event.tick)) {
-      return fail(
-        'transition-rejection',
-        'slider-tick-outside-range',
-        'Direct slider input requires a tick inside the quantized range.',
-        { tick: event.tick, count: range.count },
-      )
-    }
-    if (event.tick === state.tick) return createMachineUpdate(state)
-    return createMachineUpdate(sliderState(event.tick), [{ type: 'announce-tick', tick: event.tick }])
+  if (direct && !isTick(range, event.tick)) {
+    return fail('transition-rejection', 'slider-tick-outside-range', 'A slider goes only to a tick of its range.', {
+      tick: event.tick, count: range.count,
+    })
   }
-
-  let tick: number
-  switch (event) {
-    case 'increment':
-      tick = state.tick === range.count ? range.count : state.tick + 1
-      break
-    case 'decrement':
-      tick = state.tick === 0 ? 0 : state.tick - 1
-      break
-    case 'page-up':
-      tick = page >= range.count - state.tick ? range.count : state.tick + page
-      break
-    case 'page-down':
-      tick = page >= state.tick ? 0 : state.tick - page
-      break
-    case 'home':
-      tick = 0
-      break
-    case 'end':
-      tick = range.count
-      break
-  }
-
-  if (tick === state.tick) return createMachineUpdate(state)
-  const next = sliderState(tick)
-  return createMachineUpdate(next, [{ type: 'announce-tick', tick }])
+  const next = direct ? event.tick : moveTick(range, tick, event, page)
+  return createMachineUpdate(next === tick ? state : stateAt(range, next))
 }
 
-function isSliderTick(range: QuantizedRange, tick: number): boolean {
-  return Number.isSafeInteger(tick) && tick >= 0 && tick <= range.count
+/**
+ * Takes the value of the owner, which may lie beside the range or come from another one. The nearest value of the range
+ * takes its place, and the upper one of two that are equally near.
+ */
+export function synchronizeSliderState(
+  range: QuantizedRange,
+  state: SliderState,
+  value: string = state.value,
+): Result<SliderState> {
+  const tick = range.nearestTick(value, 'upper')
+  if (tick === null) return fail('construction', 'invalid-decimal', 'Slider value must be a decimal text.', { value })
+  const next = stateAt(range, tick)
+  return ok(next.value === state.value ? state : next)
 }
 
-function isSliderEvent(value: unknown): value is SliderEvent {
-  return typeof value === 'string' ? (
-    value === 'increment' ||
-    value === 'decrement' ||
-    value === 'page-up' ||
-    value === 'page-down' ||
-    value === 'home' ||
-    value === 'end'
-  ) : typeof value === 'object' && value !== null
-    && 'type' in value && value.type === 'set-tick'
-    && 'tick' in value && typeof value.tick === 'number'
+/** Where a step leads. It stops at the bounds. */
+export function moveTick({ count }: QuantizedRange, tick: number, step: SliderStep, page: number = DEFAULT_RANGE_PAGE): number {
+  switch (step) {
+    case 'increment': return tick === count ? count : tick + 1
+    case 'decrement': return tick === 0 ? 0 : tick - 1
+    case 'page-up': return page >= count - tick ? count : tick + page
+    case 'page-down': return page >= tick ? 0 : tick - page
+    case 'home': return 0
+    case 'end': return count
+  }
 }
 
-function sliderState(tick: number): SliderState {
-  return Object.freeze({ tick })
+export function isTick({ count }: QuantizedRange, tick: unknown): boolean {
+  return Number.isSafeInteger(tick) && (tick as number) >= 0 && (tick as number) <= count
+}
+
+export function isPage(page: unknown): boolean {
+  return Number.isSafeInteger(page) && (page as number) >= 1
+}
+
+export function isSliderStep(event: unknown): event is SliderStep {
+  return event === 'increment' || event === 'decrement' || event === 'page-up' || event === 'page-down'
+    || event === 'home' || event === 'end'
+}
+
+export function isTickEvent(event: unknown): event is Exclude<SliderEvent, SliderStep> {
+  return typeof event === 'object' && event !== null && 'type' in event && event.type === 'set-tick' && 'tick' in event
+}
+
+function stateAt(range: QuantizedRange, tick: number): SliderState {
+  return Object.freeze({ value: range.valueAt(tick) as string })
+}
+
+function describe({ lower, upper, step }: QuantizedRange, value: unknown) {
+  return { value, lower, upper, step }
+}
+
+export interface RangeSetup { readonly range: QuantizedRange; readonly page: number }
+
+/** The range and the page of a configuration. */
+export function tryRangeSetup(configuration: BoundedRangeInput & { readonly page?: number }): Result<RangeSetup> {
+  const range = tryCreateBoundedRange(configuration), { page = DEFAULT_RANGE_PAGE } = configuration
+  if (!range.ok) return range
+  return isPage(page)
+    ? ok({ range: range.value, page })
+    : fail('construction', 'invalid-slider-page', 'A page must be a positive safe integer.', { page })
 }

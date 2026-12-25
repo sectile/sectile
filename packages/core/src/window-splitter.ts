@@ -1,10 +1,15 @@
 export {
   applySliderEvent as applyWindowSplitterEvent,
+  createSliderController as createWindowSplitterController,
   createSliderState as createWindowSplitterState,
-  type SliderCommand as WindowSplitterCommand,
+  tryCreateSliderState as tryCreateWindowSplitterState,
+  type SliderConfiguration as WindowSplitterConfiguration,
+  type SliderControlledValues as WindowSplitterControlledValues,
+  type SliderController as WindowSplitterController,
+  type SliderControllerOptions as WindowSplitterControllerOptions,
   type SliderEvent as WindowSplitterEvent,
   type SliderState as WindowSplitterState,
+  type SliderStep as WindowSplitterStep,
   type SliderUpdate as WindowSplitterUpdate,
-} from './internal/composites/slider.composite.js'
-
-export { tryCreateSliderState as tryCreateWindowSplitterState } from './internal/composites/slider.composite.js'
+  type SliderValueChangeDetails as WindowSplitterValueChangeDetails,
+} from './slider.js'

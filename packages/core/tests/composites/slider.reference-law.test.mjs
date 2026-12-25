@@ -1,177 +1,125 @@
-/* Composite evidence: bounded ticks, determinism, purity, failure atomicity, ordered commands */
+/* Composite evidence: values on the range, determinism, purity, failure atomicity, the step of the owner */
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
+  applySliderEvent,
+  createSliderController,
   createSliderState,
   tryCreateSliderState,
-  applySliderEvent,
-} from '../../.verification-dist/internal/composites/slider.composite.js'
+} from '../../.verification-dist/slider.js'
 import {
-  createReferenceSliderState,
   applyReferenceSliderEvent,
+  createReferenceSliderState,
 } from '../../.verification-dist/internal/reference/composites/slider.reference.js'
 import { createRange } from '../../.verification-dist/structures/range.js'
 import { unwrap } from '../support.mjs'
 
-const EVENTS = ['increment', 'decrement', 'page-up', 'page-down', 'home', 'end']
-
-test('slider direct events set an exact bounded tick', () => {
-  const range = quantizedRange(4)
-  const state = createSliderState(range, 0)
-  const set = unwrap(applySliderEvent(range, state, { type: 'set-tick', tick: 3 }))
-  assert.equal(set.state.tick, 3)
-  assert.deepEqual(set.commands, [{ type: 'announce-tick', tick: 3 }])
-  assert.equal(
-    applySliderEvent(range, state, { type: 'set-tick', tick: 5 }).error.code,
-    'slider-tick-outside-range',
-  )
-})
+const STEPS = ['increment', 'decrement', 'page-up', 'page-down', 'home', 'end']
+const quantizedRange = (count) => createRange({ origin: '-2', step: '0.5', count })
+const observe = (result) => result.ok
+  ? { ok: true, state: result.value.state, commands: result.value.commands }
+  : { ok: false, class: result.error?.class ?? result.errorClass, code: result.error?.code ?? result.errorCode }
 
 test('slider composition is deterministic, bounded, and matches its independent reference', () => {
-  let states = 0
   let transitions = 0
-
   for (let count = 0; count <= 8; count += 1) {
     const range = quantizedRange(count)
-    for (let initial = 0; initial <= count; initial += 1) {
-      const start = createSliderState(range, initial)
-      assert.deepEqual(start, createReferenceSliderState(range, initial))
-      const queue = [{ state: start, depth: 0 }]
-      const seen = new Set([stateKey(start, 0)])
-
-      for (let cursor = 0; cursor < queue.length; cursor += 1) {
-        const { state, depth } = queue[cursor]
-        states += 1
-        assertTickInRange(state, range)
-        if (depth === 6) continue
-
-        for (const event of EVENTS) {
-          const left = applySliderEvent(range, state, event)
-          const repeated = applySliderEvent(range, state, event)
-          const reference = applyReferenceSliderEvent(range, state, event)
-          assert.deepEqual(observeResult(left), observeResult(repeated))
-          assert.deepEqual(observeResult(left), observeReferenceResult(reference))
+    const events = [...STEPS, 'unknown', null, {}, ...[-1, 0, 3, 8, 9, 0.5, Number.NaN, Infinity].map((tick) => ({ type: 'set-tick', tick }))]
+    for (let tick = 0; tick <= count; tick += 1) {
+      const state = createSliderState(range, range.valueAt(tick))
+      assert.deepEqual(state, createReferenceSliderState(range.valueAt(tick)))
+      for (const event of events) {
+        for (const page of [undefined, 1, 2, 3, Number.MAX_SAFE_INTEGER, 0, -1, 1.5]) {
+          const result = applySliderEvent(range, state, event, page)
+          assert.deepEqual(observe(result), observe(applySliderEvent(range, state, event, page)))
+          assert.deepEqual(observe(result), observe(applyReferenceSliderEvent(range, state, event, page)))
           transitions += 1
-
-          const accepted = unwrap(left)
-          assertTickInRange(accepted.state, range)
-          assert.equal(Object.isFrozen(accepted), true)
-          assert.equal(Object.isFrozen(accepted.commands), true)
-          for (const command of accepted.commands) assert.equal(Object.isFrozen(command), true)
-          const key = stateKey(accepted.state, depth + 1)
-          if (!seen.has(key)) {
-            seen.add(key)
-            queue.push({ state: accepted.state, depth: depth + 1 })
-          }
+          if (!result.ok) continue
+          assert.notEqual(range.tickOf(result.value.state.value), null)
+          assert.equal(result.value.state === state, result.value.state.value === state.value)
+          assert.ok(Object.isFrozen(result.value) && Object.isFrozen(result.value.state))
         }
       }
     }
   }
-
-  assert.equal(states, 1_655)
-  assert.equal(transitions, 8_220)
+  assert.equal(transitions, 45 * 17 * 8)
 })
 
-test('slider events clamp to boundaries and announce only changed ticks', () => {
+test('slider refuses a state that is not on its range', () => {
   const range = quantizedRange(5)
-  const initial = createSliderState(range, 2)
-
-  const incremented = unwrap(applySliderEvent(range, initial, 'increment'))
-  assert.equal(incremented.state.tick, 3)
-  assert.deepEqual(incremented.commands, [{ type: 'announce-tick', tick: 3 }])
-
-  const paged = unwrap(applySliderEvent(range, initial, 'page-up'))
-  assert.equal(paged.state.tick, 4)
-  assert.deepEqual(paged.commands, [{ type: 'announce-tick', tick: 4 }])
-
-  const clamped = unwrap(applySliderEvent(range, initial, 'page-up', 10))
-  assert.equal(clamped.state.tick, 5)
-  assert.deepEqual(clamped.commands, [{ type: 'announce-tick', tick: 5 }])
-
-  const first = unwrap(applySliderEvent(range, initial, 'home'))
-  assert.equal(first.state.tick, 0)
-  const stopped = unwrap(applySliderEvent(range, first.state, 'decrement'))
-  assert.equal(stopped.state, first.state)
-  assert.deepEqual(stopped.commands, [])
-
-  const last = unwrap(applySliderEvent(range, initial, 'end'))
-  assert.equal(last.state.tick, 5)
-  const ended = unwrap(applySliderEvent(range, last.state, 'end'))
-  assert.equal(ended.state, last.state)
-  assert.deepEqual(ended.commands, [])
-
-  const singleton = quantizedRange(0)
-  const only = createSliderState(singleton)
-  for (const event of EVENTS) {
-    const result = unwrap(applySliderEvent(singleton, only, event))
-    assert.equal(result.state, only)
-    assert.deepEqual(result.commands, [])
+  for (const value of ['-2.5', '1', '0.25', 'x', '', null, 3]) {
+    const { error } = tryCreateSliderState(range, value)
+    assert.deepEqual([error.class, error.code], ['construction', 'slider-value-off-range'])
+    const rejected = applySliderEvent(range, Object.freeze({ value }), 'home').error
+    assert.deepEqual([rejected.class, rejected.code], ['transition-rejection', 'slider-value-off-range'])
   }
+  assert.deepEqual(createSliderState(range), { value: '-2' })
+  assert.deepEqual(createSliderState(range, '-1.50'), { value: '-1.5' })
 })
 
-test('slider rejects invalid snapshots, events, and page sizes atomically', () => {
-  const range = quantizedRange(5)
-  for (const tick of [-1, 6, 1.5]) {
-    const result = tryCreateSliderState(range, tick)
-    assert.equal(result.ok, false)
-    assert.equal(result.error.class, 'construction')
-    assert.equal(result.error.code, 'slider-tick-outside-range')
+const host = {
+  toEvent: (key) => (STEPS.includes(key) ? key : null),
+  toEffect: (command) => command,
+  unsupported: (key, name) => ({ class: 'transition-rejection', code: 'no-key', message: `${name} ${key}` }),
+}
+const percent = { min: '0', max: '100', step: '1' }
+
+test('a slider takes the nearest value of its range for the value of the owner', () => {
+  // The value sanitization of a range input in HTML: into the bounds, to the nearest step, and up from the middle.
+  for (const [value, expected] of [['47', '45'], ['47.5', '50'], ['48', '50'], ['-10', '0'], ['1000', '100'], ['50.00', '50']]) {
+    for (const given of [{ value }, { defaultValue: value }]) {
+      const controller = unwrap(createSliderController({ ...percent, step: '5', ...given }, host))
+      assert.equal(controller.getSnapshot().state.value, expected)
+    }
   }
-
-  const invalidState = Object.freeze({ tick: 6 })
-  const rejectedState = applySliderEvent(range, invalidState, 'home')
-  assert.equal(rejectedState.ok, false)
-  assert.equal(rejectedState.error.class, 'transition-rejection')
-  assert.equal(rejectedState.error.code, 'slider-tick-outside-range')
-  assert.equal(invalidState.tick, 6)
-
-  const state = createSliderState(range, 2)
-  const invalidEvent = applySliderEvent(range, state, 'unknown')
-  assert.deepEqual(observeResult(invalidEvent), {
-    ok: false,
-    errorClass: 'transition-rejection',
-    errorCode: 'invalid-slider-event',
-  })
-  assert.deepEqual(observeResult(invalidEvent), observeReferenceResult(
-    applyReferenceSliderEvent(range, state, 'unknown'),
-  ))
-
-  for (const page of [0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
-    const result = applySliderEvent(range, state, 'page-up', page)
-    assert.deepEqual(observeResult(result), {
-      ok: false,
-      errorClass: 'transition-rejection',
-      errorCode: 'invalid-slider-page',
-    })
-    assert.deepEqual(observeResult(result), observeReferenceResult(
-      applyReferenceSliderEvent(range, state, 'page-up', page),
-    ))
-    assert.equal(state.tick, 2)
-  }
+  assert.equal(unwrap(createSliderController(percent, host)).getSnapshot().state.value, '0')
+  assert.equal(createSliderController({ ...percent, value: 'x' }, host).error.code, 'invalid-decimal')
+  assert.equal(createSliderController({ ...percent, page: 0 }, host).error.code, 'invalid-slider-page')
 })
 
-function quantizedRange(count) {
-  return createRange({ origin: '-2', step: '0.5', count })
-}
+test('another range keeps the value where it can and else the nearest one', () => {
+  const heard = []
+  const controller = unwrap(createSliderController({ ...percent, defaultValue: '40', onValueChange: (change) => heard.push(change) }, host))
+  unwrap(controller.configure({ ...percent, max: '200' }))
+  assert.deepEqual([controller.getSnapshot().state.value, controller.range.upper], ['40', '200'])
+  unwrap(controller.configure({ min: '50', max: '90', step: '20' }))
+  assert.equal(controller.getSnapshot().state.value, '50')
+  unwrap(controller.configure({ min: '0', max: '90', step: '30' }))
+  assert.equal(controller.getSnapshot().state.value, '60')
+  assert.equal(controller.configure({ min: '0', max: '90', step: '7' }).ok, false)
+  assert.equal(controller.range.step, '30')
+  // A value that the slider keeps itself changes in silence.
+  assert.deepEqual(heard, [])
+  unwrap(controller.handleEvent('increment'))
+  assert.deepEqual(heard, [{ value: '90', previousValue: '60' }])
+})
 
-function assertTickInRange(state, range) {
-  assert.equal(Number.isSafeInteger(state.tick), true)
-  assert.equal(state.tick >= 0 && state.tick <= range.count, true)
-  assert.notEqual(range.valueAt(state.tick), null)
-}
+test('the owner of a value hears which one took its place, and keeps the last word', () => {
+  const heard = []
+  const controller = unwrap(createSliderController({
+    ...percent, value: '40', onValueChange: ({ value, previousValue }) => heard.push([previousValue, value]),
+  }, host))
+  const { revision } = controller.getSnapshot()
+  assert.ok(controller.handleKeyboardInput('page-up').ok)
+  assert.deepEqual([heard.splice(0), controller.getSnapshot().state.value], [[['40', '50']], '40'])
+  unwrap(controller.syncControlledValues({ value: '40.0' }))
+  assert.deepEqual([heard, controller.getSnapshot().state.value], [[], '40'])
+  unwrap(controller.configure({ ...percent, step: '25' }, { value: '40' }))
+  assert.deepEqual([heard.splice(0), controller.getSnapshot().state.value], [[['40', '50']], '50'])
+  assert.ok(controller.getSnapshot().revision > revision)
+  assert.equal(controller.configure(percent).error.code, 'controlled-shape-mismatch')
+  assert.equal(controller.syncControlledValues({ value: 'x' }).error.code, 'invalid-decimal')
+  assert.equal(controller.getSnapshot().state.value, '50')
+})
 
-function stateKey(state, depth) {
-  return `${state.tick}:${depth}`
-}
-
-function observeResult(result) {
-  return result.ok
-    ? { ok: true, tick: result.value.state.tick, commands: result.value.commands }
-    : { ok: false, errorClass: result.error.class, errorCode: result.error.code }
-}
-
-function observeReferenceResult(result) {
-  return result.ok
-    ? { ok: true, tick: result.value.state.tick, commands: result.value.commands }
-    : { ok: false, errorClass: result.errorClass, errorCode: result.errorCode }
-}
+test('a slider that is disabled or read-only moves for its owner only', () => {
+  for (const flag of ['disabled', 'readOnly']) {
+    const controller = unwrap(createSliderController({ ...percent, [flag]: true }, host))
+    assert.equal(controller.handleEvent('increment').ok, false)
+    assert.equal(controller.handleKeyboardInput('increment').ok, false)
+    unwrap(controller.configure(percent, { value: '7' }))
+    assert.ok(controller.handleEvent('increment').ok)
+    assert.equal(controller.getSnapshot().state.value, '8')
+  }
+  assert.equal(unwrap(createSliderController(percent, host)).handleKeyboardInput('a').error.code, 'no-key')
+})

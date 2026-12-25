@@ -4,10 +4,12 @@ import type { Result } from './shared.js'
 import {
   boundedRatio,
   compareDecimal,
+  DECIMAL_ZERO,
   decimalInClosedRange,
+  decimalToString,
   DEFAULT_SCALAR_MAX,
-  parseDecimal,
-  tryParseBoundedScalar,
+  tryDecimalLimits,
+  tryReadDecimals,
 } from './internal/kernel/bounded-scalar.js'
 import { fail, ok } from './internal/kernel/foundation.js'
 
@@ -32,43 +34,27 @@ export function createProgressState(input: ProgressInput = {}): ProgressState {
 }
 
 export function tryCreateProgressState(input: ProgressInput = {}): Result<ProgressState> {
-  const maxInput = input.max ?? DEFAULT_SCALAR_MAX
-  const ceilings = {
-    ...(input.maxDecimalCodeUnits === undefined ? {} : { maxDecimalCodeUnits: input.maxDecimalCodeUnits }),
-    ...(input.maxScale === undefined ? {} : { maxScale: input.maxScale }),
-  }
-  const maximum = tryParseBoundedScalar({ min: maxInput, max: maxInput, value: maxInput }, ceilings)
+  const limits = tryDecimalLimits(input)
+  if (!limits.ok) return limits
+  const maximum = tryReadDecimals({ max: input.max ?? DEFAULT_SCALAR_MAX }, limits.value)
   if (!maximum.ok) return maximum
-  const zero = parseDecimal('0')
-  if (zero === null) throw new Error('Internal invariant breach: zero decimal failed to parse.')
-  if (compareDecimal(maximum.value.value, zero) <= 0) {
-    return fail('construction', 'progress-maximum-not-positive', 'Progress max must be greater than zero.', {
-      max: maximum.value.canonicalValue,
-    })
+  const { max } = maximum.value, maxText = decimalToString(max)
+  if (compareDecimal(max, DECIMAL_ZERO) <= 0) {
+    return fail('construction', 'progress-maximum-not-positive', 'Progress max must be greater than zero.', { max: maxText })
   }
 
-  if (input.value === undefined || input.value === null) {
-    return ok(Object.freeze({
-      max: maximum.value.canonicalValue,
-      value: null,
-      ratio: null,
-      status: 'indeterminate' as const,
-    }))
+  const given = input.value ?? null
+  if (given === null) return ok(Object.freeze({ max: maxText, value: null, ratio: null, status: 'indeterminate' as const }))
+  const read = tryReadDecimals({ value: given }, limits.value)
+  if (!read.ok) return read
+  const { value } = read.value, text = decimalToString(value)
+  if (!decimalInClosedRange(value, DECIMAL_ZERO, max)) {
+    return fail('construction', 'progress-value-outside-range', 'Progress value must be within zero and max.', { max: maxText, value: text })
   }
-
-  const parsed = tryParseBoundedScalar({ min: '0', max: maximum.value.canonicalValue, value: input.value }, ceilings)
-  if (!parsed.ok) return parsed
-  if (!decimalInClosedRange(parsed.value.value, parsed.value.min, parsed.value.max)) {
-    return fail('construction', 'progress-value-outside-range', 'Progress value must be within zero and max.', {
-      max: parsed.value.canonicalMax,
-      value: parsed.value.canonicalValue,
-    })
-  }
-  const ratio = boundedRatio(parsed.value.value, parsed.value.min, parsed.value.max)
   return ok(Object.freeze({
-    max: parsed.value.canonicalMax,
-    value: parsed.value.canonicalValue,
-    ratio: Object.freeze({ numerator: ratio.numerator, denominator: ratio.denominator }),
-    status: compareDecimal(parsed.value.value, parsed.value.max) === 0 ? 'complete' as const : 'progressing' as const,
+    max: maxText,
+    value: text,
+    ratio: boundedRatio(value, DECIMAL_ZERO, max),
+    status: compareDecimal(value, max) === 0 ? 'complete' as const : 'progressing' as const,
   }))
 }

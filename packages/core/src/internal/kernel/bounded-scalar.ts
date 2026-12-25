@@ -1,4 +1,4 @@
-import type { Result } from '../../shared.js'
+import type { Result, TiePolicy } from '../../shared.js'
 import type { ExactRatio } from './exact-ratio.js'
 import {
   addDecimal,
@@ -18,74 +18,52 @@ export const DEFAULT_SCALAR_MAX = '100'
 export const DEFAULT_MAX_DECIMAL_CODE_UNITS = 1_024
 export const DEFAULT_MAX_DECIMAL_SCALE = 100
 export const DEFAULT_PERCENTAGE_SCALE = 12
+export const DECIMAL_ZERO: ExactDecimal = { coefficient: 0n, scale: 0 }
 
-export interface BoundedScalarCeilings {
+/** Limits for the texts that a caller hands in. What is calculated from them has no limit of its own. */
+export interface DecimalCeilings {
   readonly maxDecimalCodeUnits?: number
   readonly maxScale?: number
 }
 
-export interface ParsedBoundedScalar {
-  readonly min: ExactDecimal
-  readonly max: ExactDecimal
-  readonly value: ExactDecimal
-  readonly canonicalMin: string
-  readonly canonicalMax: string
-  readonly canonicalValue: string
+export function tryDecimalLimits(
+  { maxDecimalCodeUnits = DEFAULT_MAX_DECIMAL_CODE_UNITS, maxScale = DEFAULT_MAX_DECIMAL_SCALE }: DecimalCeilings,
+): Result<Required<DecimalCeilings>> {
+  const error = validateSafeCeiling(maxDecimalCodeUnits, 'maxDecimalCodeUnits', 1) ?? validateSafeCeiling(maxScale, 'maxScale')
+  return error === null ? ok({ maxDecimalCodeUnits, maxScale }) : { ok: false, error }
 }
 
-export function tryParseBoundedScalar(
-  values: { readonly min: string; readonly max: string; readonly value: string },
-  ceilings: BoundedScalarCeilings = {},
-): Result<ParsedBoundedScalar> {
-  const maxDecimalCodeUnits = ceilings.maxDecimalCodeUnits ?? DEFAULT_MAX_DECIMAL_CODE_UNITS
-  const maxScale = ceilings.maxScale ?? DEFAULT_MAX_DECIMAL_SCALE
-  const codeUnitError = validateSafeCeiling(maxDecimalCodeUnits, 'maxDecimalCodeUnits', 1)
-  if (codeUnitError !== null) return { ok: false, error: codeUnitError }
-  const scaleError = validateSafeCeiling(maxScale, 'maxScale')
-  if (scaleError !== null) return { ok: false, error: scaleError }
-
-  for (const [name, value] of Object.entries(values)) {
-    if (typeof value !== 'string') {
-      return fail('construction', 'invalid-decimal', `${name} must be a decimal string.`, {
-        name,
-        receivedType: typeof value,
+/** Reads the texts that a caller handed in, each under its name, and stops at the first that is no decimal. */
+export function tryReadDecimals<Name extends string>(
+  texts: Readonly<Record<Name, string>>,
+  { maxDecimalCodeUnits, maxScale }: Required<DecimalCeilings>,
+): Result<Readonly<Record<Name, ExactDecimal>>> {
+  const decimals: Partial<Record<Name, ExactDecimal>> = {}
+  for (const name in texts) {
+    const text: unknown = texts[name]
+    if (typeof text !== 'string') {
+      return fail('construction', 'invalid-decimal', `${name} must be a decimal string.`, { name, receivedType: typeof text })
+    }
+    if (text.length > maxDecimalCodeUnits) {
+      return fail('resource-rejection', 'decimal-code-unit-ceiling-exceeded', `${name} exceeds maxDecimalCodeUnits.`, {
+        name, codeUnits: text.length, maxDecimalCodeUnits,
       })
     }
-    if (value.length > maxDecimalCodeUnits) {
-      return fail(
-        'resource-rejection',
-        'decimal-code-unit-ceiling-exceeded',
-        `${name} exceeds maxDecimalCodeUnits.`,
-        { name, codeUnits: value.length, maxDecimalCodeUnits },
-      )
+    const decimal = parseDecimal(text)
+    if (decimal === null) return fail('construction', 'invalid-decimal', `${name} must be a finite decimal spelling.`, { name })
+    if (decimal.scale > maxScale) {
+      return fail('resource-rejection', 'decimal-scale-ceiling-exceeded', `${name} exceeds maxScale.`, { name, maxScale })
     }
+    decimals[name] = decimal
   }
+  return ok(decimals as Record<Name, ExactDecimal>)
+}
 
-  const min = parseDecimal(values.min)
-  const max = parseDecimal(values.max)
-  const value = parseDecimal(values.value)
-  if (min === null || max === null || value === null) {
-    return fail('construction', 'invalid-decimal', 'min, max, and value must be finite decimal spellings.')
-  }
-  if (min.scale > maxScale || max.scale > maxScale || value.scale > maxScale) {
-    return fail(
-      'resource-rejection',
-      'decimal-scale-ceiling-exceeded',
-      'Decimal scale exceeds maxScale.',
-      { maxScale },
-    )
-  }
-  if (compareDecimal(max, min) < 0) {
-    return fail('construction', 'inverted-bounds', 'max must be greater than or equal to min.')
-  }
-  return ok(Object.freeze({
-    min,
-    max,
-    value,
-    canonicalMin: decimalToString(min),
-    canonicalMax: decimalToString(max),
-    canonicalValue: decimalToString(value),
-  }))
+/** Whether two texts name the same number, however each is spelled. */
+export function sameDecimal(left: string, right: string): boolean {
+  if (left === right) return true
+  const a = parseDecimal(left), b = parseDecimal(right)
+  return a !== null && b !== null && compareDecimal(a, b) === 0
 }
 
 export function boundedRatio(
@@ -100,6 +78,19 @@ export function boundedRatio(
   )
   const [reducedNumerator, reducedDenominator] = reduceFraction(numerator, denominator)
   return Object.freeze({ numerator: reducedNumerator, denominator: reducedDenominator })
+}
+
+/** The whole number nearest to `numerator / denominator`. The policy decides only when two are equally near. */
+export function nearestInteger(numerator: bigint, denominator: bigint, tie: TiePolicy): bigint {
+  const remainder = ((numerator % denominator) + denominator) % denominator
+  const floor = (numerator - remainder) / denominator
+  const comparison = remainder * 2n - denominator
+  if (comparison !== 0n) return comparison < 0n ? floor : floor + 1n
+  return tie === 'lower' || (tie === 'even-tick' && floor % 2n === 0n) ? floor : floor + 1n
+}
+
+export function isTiePolicy(value: unknown): value is TiePolicy {
+  return value === 'lower' || value === 'upper' || value === 'even-tick'
 }
 
 export function midpointDecimal(min: ExactDecimal, max: ExactDecimal): ExactDecimal {

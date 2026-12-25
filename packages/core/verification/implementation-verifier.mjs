@@ -150,7 +150,7 @@ const counts = {
   listbox: { models: 0, transitions: 0, accepted: 0, rejected: 0, commands: 0 },
   linearChoice: { models: 0, transitions: 0, accepted: 0, rejected: 0, commands: 0 },
   linearAction: { models: 0, transitions: 0, accepted: 0, rejected: 0, commands: 0 },
-  slider: { models: 0, transitions: 0, commands: 0 },
+  slider: { models: 0, transitions: 0, changes: 0 },
   treeView: { models: 0, transitions: 0, accepted: 0, rejected: 0, commands: 0 },
   combobox: { models: 0, accepted: 0, rejected: 0, commands: 0 },
   revision: { cases: 0 },
@@ -714,9 +714,9 @@ const sliderRng = createRng(seed ^ 0x511de)
 for (let iteration = 0; iteration < iterations; iteration += 1) {
   const count = sliderRng.int(0, 81)
   const range = createRange({ origin: '-2', step: '0.5', count })
-  const initial = sliderRng.int(0, count + 1)
+  const initial = range.valueAt(sliderRng.int(0, count + 1))
   let optimized = createSliderState(range, initial)
-  let reference = createReferenceSliderState(range, initial)
+  let reference = createReferenceSliderState(initial)
   for (let step = 0; step < 10; step += 1) {
     const target = sliderRng.int(-1, count + 2)
     const event = sliderRng.pick([
@@ -734,9 +734,9 @@ for (let iteration = 0; iteration < iterations; iteration += 1) {
     assert.deepEqual(sliderResultObservation(left), referenceSliderResultObservation(right))
     counts.slider.transitions += 1
     if (left.ok && right.ok) {
+      if (left.value.state !== optimized) counts.slider.changes += 1
       optimized = left.value.state
       reference = right.value.state
-      counts.slider.commands += left.value.commands.length
     }
   }
   counts.slider.models += 1
