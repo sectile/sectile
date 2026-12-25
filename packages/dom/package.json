@@ -41,6 +41,16 @@
       "import": "./dist/connection.js",
       "default": "./dist/connection.js"
     },
+    "./async-content": {
+      "types": "./dist/async-content.d.ts",
+      "import": "./dist/async-content.js",
+      "default": "./dist/async-content.js"
+    },
+    "./data-source": {
+      "types": "./dist/data-source.d.ts",
+      "import": "./dist/data-source.js",
+      "default": "./dist/data-source.js"
+    },
     "./identity": {
       "types": "./dist/identity.d.ts",
       "import": "./dist/identity.js",
@@ -85,6 +95,11 @@
       "types": "./dist/focus-visibility.d.ts",
       "import": "./dist/focus-visibility.js",
       "default": "./dist/focus-visibility.js"
+    },
+    "./overflow-reveal": {
+      "types": "./dist/overflow-reveal.d.ts",
+      "import": "./dist/overflow-reveal.js",
+      "default": "./dist/overflow-reveal.js"
     },
     "./layout-motion": {
       "types": "./dist/layout-motion.d.ts",
