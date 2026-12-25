@@ -12,6 +12,7 @@ import type {
   NormalizedDOMChartNavigation,
 } from './chart.contracts.js'
 import { tryNormalizeDOMChartNavigation } from './navigation-options.js'
+import { clientScale } from '../client-scale.js'
 
 type ChartWindow = Window & typeof globalThis
 type GestureMode = Exclude<NormalizedDOMChartNavigation['drag'], 'none'> | 'pinch'
@@ -552,7 +553,10 @@ export class ChartNavigationAdapter<ID extends StableID> {
 
   #position(event: MouseEvent | PointerEvent | WheelEvent): PointerPosition {
     const rect = this.#canvas.getBoundingClientRect()
-    return { x: event.clientX - rect.left, y: event.clientY - rect.top }
+    return {
+      x: (event.clientX - rect.left) / clientScale(rect.width, this.#canvas.offsetWidth),
+      y: (event.clientY - rect.top) / clientScale(rect.height, this.#canvas.offsetHeight),
+    }
   }
 }
 

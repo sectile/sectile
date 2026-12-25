@@ -641,6 +641,62 @@ test('failed DOM Chart construction rolls back every acquired host resource', ()
   assert.equal(value.disconnected(), 0, 'borrowed renderer remains caller-owned')
 })
 
+test('a DOM Chart without a box waits for one, and keeps its drawing when it loses it', () => {
+  const value = fixture()
+  let resize
+  value.window.ResizeObserver = class {
+    constructor(callback) { resize = callback }
+    observe() {}
+    disconnect() {}
+  }
+  const frames = []
+  value.window.requestAnimationFrame = (callback) => frames.push(callback)
+  const settle = () => { resize([]); for (const frame of frames.splice(0)) frame(0) }
+  let size = 0
+  value.canvas.getBoundingClientRect = value.root.getBoundingClientRect = () => new value.window.DOMRect(0, 0, size, size)
+  value.controller.replaceDefinition({
+    coordinate: { kind: 'cartesian', axes: [
+      { id: 'x', orientation: 'x', scale: 'linear', field: 'x' }, { id: 'y', orientation: 'y', scale: 'linear', field: 'y' },
+    ] },
+    layers: [{ id: 'points', kind: 'scatter', xAxis: 'x', yAxis: 'y', data: [{ id: 1, x: 0, y: 0 }, { id: 2, x: 1, y: 1 }] }],
+  })
+  const changes = []
+  const connection = createDOMChart({
+    root: value.root, canvas: value.canvas, controller: value.controller, renderer: value.renderer,
+    onProjectionChange: ({ viewport }) => changes.push(viewport.width), onProjectionError: ({ message }) => changes.push(message),
+  })
+  assert.deepEqual([connection.getProjection(), value.renders.length], [null, 0])
+  assert.equal(value.root.querySelectorAll('[role="option"]').length, 2, 'its data can be read already')
+  settle()
+  size = 200
+  settle()
+  assert.deepEqual([changes, value.renders.length], [[200], 1])
+  size = 0
+  settle()
+  connection.refresh()
+  assert.deepEqual([changes, connection.getProjection().viewport.width], [[200], 200])
+  size = 300
+  settle()
+  assert.deepEqual(changes, [200, 300])
+  connection.disconnect()
+})
+
+test('a DOM Chart that a transform scales keeps the size of its layout and finds the datum under the pointer', () => {
+  const value = fixture('point', [{ id: 'a', x: 0, y: 0 }, { id: 'b', x: 1, y: 0 }, { id: 'c', x: 2, y: 0 }])
+  for (const [element, left] of [[value.root, 20], [value.canvas, 24]]) {
+    Object.defineProperties(element, { offsetWidth: { value: element === value.root ? 210 : 200 }, offsetHeight: { value: 100 } })
+    element.getBoundingClientRect = () => new value.window.DOMRect(left, 10, element.offsetWidth * 2, 200)
+  }
+  const connection = createDOMChart({ root: value.root, canvas: value.canvas, controller: value.controller, renderer: value.renderer })
+  assert.deepEqual([connection.getViewport().width, connection.getViewport().height], [200, 100])
+  const { style } = value.root.querySelector('svg')
+  assert.deepEqual([style.left, style.top, style.width, style.height], ['2px', '0px', '200px', '100px'])
+  const { positions } = connection.getProjection().batches.find((batch) => batch.type === 'point')
+  value.canvas.dispatchEvent(new value.window.MouseEvent('click', { clientX: 24 + positions[4] * 2, clientY: 10 + positions[5] * 2 }))
+  assert.equal(value.controller.getSnapshot().state.cursor, 'c')
+  connection.disconnect()
+})
+
 test('initial DOM Chart projection failure stays typed and rolls back acquired host resources', () => {
   const value = fixture()
   let listeners = 0

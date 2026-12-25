@@ -405,9 +405,6 @@ onMounted(() => {
   host.ownerDocument.addEventListener('pointerdown', event => {
     if (mode.value === 'touch' && event.target instanceof Node && !currentHost.contains(event.target)) setMode()
   }, { signal, capture: true })
-  host.ownerDocument.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && mode.value === 'pointer' && open.value) dismissed.value = targetKey.value ?? undefined
-  }, { signal })
   host.addEventListener('focusin', event => {
     if (!isChartFocus(event.target)) return
     focus.value = event.target
@@ -418,10 +415,11 @@ onMounted(() => {
     focus.value = undefined
     if (mode.value === 'focus') setMode()
   }, { signal })
-  // Escape dismisses the tooltip itself. Keyboard navigation reaches it through focusin,
-  // because the chart moves focus to the datum it navigates to.
-  host.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || !open.value || targetKey.value == null) return
+  // Escape dismisses the tooltip and nothing below it, such as a dialog that holds the chart. A tooltip that the
+  // pointer opened takes it wherever the focus is; another one only from inside the chart.
+  host.ownerDocument.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || event.isComposing || !open.value || targetKey.value == null) return
+    if (mode.value !== 'pointer' && !event.composedPath().includes(currentHost)) return
     dismissed.value = targetKey.value
     event.stopPropagation()
     event.preventDefault()

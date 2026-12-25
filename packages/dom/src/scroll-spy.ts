@@ -2,6 +2,7 @@ import { failResult, okResult, type Result } from '@sectile/core/result'
 import { intersectRects, type Rect } from '@sectile/core/geometry'
 import { isWellFormedPlainText } from '@sectile/core/text'
 import { createExtentIndex, type ExtentIndex } from '@sectile/virtual/extent-index'
+import { clientScale } from './internal/client-scale.js'
 import { readViewportRect } from './internal/viewport.js'
 
 export type ScrollSpyErrorCode = 'dom.scroll-spy-invalid' | 'dom.scroll-spy-unavailable' | 'dom.scroll-spy-disposed' | 'dom.scroll-spy-reentrant'
@@ -119,8 +120,6 @@ function sectionLabel(element: HTMLElement): string {
 
 interface Frame { readonly left: number; readonly top: number; readonly x: number; readonly y: number }
 const documentFrame: Frame = /* @__PURE__ */ Object.freeze({ left: 0, top: 0, x: 1, y: 1 })
-/** Transform scale from layout to client pixels. Differences within a pixel are layout rounding, not a transform. */
-const clientScale = (client: number, layout: number): number => client > 0 && layout > 0 && Math.abs(client - layout) > 1 ? client / layout : 1
 
 /** Pixel length of a computed block-start scroll padding or margin; percentages and `auto` count as zero. */
 function scrollInset(value: string): number {

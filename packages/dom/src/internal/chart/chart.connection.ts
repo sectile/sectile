@@ -21,17 +21,22 @@ import { ChartNavigationAdapter } from './chart.navigation.js'
 import { ChartOverlay } from './overlay.js'
 import { invalidRenderer } from './chart.result.js'
 import { stableIDElementToken } from '../../identity.js'
+import { clientScale } from '../client-scale.js'
 
 let connectionID = 0
 
 type ChartWindow = Window & typeof globalThis
 
+/** The canvas in the layout of the root. A transform, such as that of a dialog that opens, changes none of its sizes. */
 interface ChartElementGeometry {
   readonly width: number
   readonly height: number
   readonly left: number
   readonly top: number
+  /** Where the canvas is on the screen, and how much a transform scales it there. */
   readonly canvasRect: DOMRect
+  readonly scaleX: number
+  readonly scaleY: number
 }
 
 interface ChartProjectionBasis<ID extends StableID> {
@@ -239,6 +244,12 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
   #refresh(geometry: ChartElementGeometry, explicit: boolean, refreshLabels = false): void {
     const ratio = Math.max(0.25, Math.min(8, this.#view.devicePixelRatio || 1)) * this.#renderScale
     const { width, height } = geometry
+    // A chart without a box, such as one in a dialog that is still closed, is drawn when it gets one.
+    if (width === 0 || height === 0) {
+      this.#paintPending ||= !this.#ownsRenderer && explicit
+      this.#refreshAccessibility(undefined, refreshLabels)
+      return
+    }
     this.#viewport = Object.freeze({ width, height, devicePixelRatio: ratio })
     const startedAt = this.#view.performance.now()
     const basis = this.#readProjectionBasis()
@@ -264,7 +275,7 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
     if (pointer !== null && this.#navigation.getPointerNavigation() === null) {
       this.#handlingPointer = true
       try {
-        this.controller.dispatch({ type: 'pointer-candidate', id: hitAt(projected.value, geometry.canvasRect, pointer.clientX, pointer.clientY) })
+        this.controller.dispatch({ type: 'pointer-candidate', id: hitAt(projected.value, geometry, pointer.clientX, pointer.clientY) })
       } catch (error) { failure ??= [error] }
       finally { this.#handlingPointer = false }
     }
@@ -429,7 +440,7 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
       geometry = this.#readGeometry()
       if (!this.#matchesProjection(projection, geometry)) return null
     }
-    return hitAt(projection, geometry.canvasRect, clientX, clientY)
+    return hitAt(projection, geometry, clientX, clientY)
   }
 
   #readProjectionBasis(): ChartProjectionBasis<ID> {
@@ -447,12 +458,13 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
     const { root, canvas } = this.#options
     const canvasRect = canvas.getBoundingClientRect()
     const rootRect = root.getBoundingClientRect()
+    const scaleX = clientScale(canvasRect.width, canvas.offsetWidth), scaleY = clientScale(canvasRect.height, canvas.offsetHeight)
     return {
-      canvasRect,
-      width: Math.max(1, canvasRect.width || canvas.clientWidth || rootRect.width || 1),
-      height: Math.max(1, canvasRect.height || canvas.clientHeight || rootRect.height || 1),
-      left: canvasRect.left - rootRect.left - root.clientLeft + root.scrollLeft,
-      top: canvasRect.top - rootRect.top - root.clientTop + root.scrollTop,
+      canvasRect, scaleX, scaleY,
+      width: canvasRect.width / scaleX || canvas.offsetWidth || rootRect.width,
+      height: canvasRect.height / scaleY || canvas.offsetHeight || rootRect.height,
+      left: (canvasRect.left - rootRect.left) / scaleX - root.clientLeft + root.scrollLeft,
+      top: (canvasRect.top - rootRect.top) / scaleY - root.clientTop + root.scrollTop,
     }
   }
 
@@ -576,8 +588,10 @@ function syncAttribute(element: Element, name: string, value: string | null): vo
   else element.setAttribute(name, value)
 }
 
-function hitAt<ID extends StableID>(projection: ChartProjection<ID>, rect: DOMRect, clientX: number, clientY: number): ID | null {
-  const hit = hitTestChartProjection(projection, { x: clientX - rect.left, y: clientY - rect.top, maximumHits: 1 })[0]
+function hitAt<ID extends StableID>(projection: ChartProjection<ID>, geometry: ChartElementGeometry, clientX: number, clientY: number): ID | null {
+  const { canvasRect, scaleX, scaleY } = geometry
+  const x = (clientX - canvasRect.left) / scaleX, y = (clientY - canvasRect.top) / scaleY
+  const hit = hitTestChartProjection(projection, { x, y, maximumHits: 1 })[0]
   return hit?.kind === 'datum' ? hit.id : null
 }
 
