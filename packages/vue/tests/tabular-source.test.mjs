@@ -193,7 +193,7 @@ test('Vue pagination follows cursor pages while the total is unknown', async () 
   app.mount(document.createElement('div'))
   try {
     await waitFor(() => table.status.value, 'ready')
-    assert.deepEqual(table.pagination.value, { page: 1, itemsPerPage: 2, total: null, pageCount: null, hasPrevious: false, hasNext: true })
+    assert.deepEqual(table.pagination.value, { page: 1, itemsPerPage: 2, total: null, firstPage: 1, pageCount: 2, ended: false, hasPrevious: false, hasNext: true })
     assert.equal(table.dispatch({ type: 'set-access', accessState: { kind: 'page', page: 2, itemsPerPage: 2, visibleRowCount: null, pagination: null } }).ok, true)
     await waitFor(() => table.pagination.value?.page === 2 && table.status.value === 'ready', true)
     assert.equal(table.pagination.value.hasNext, false)

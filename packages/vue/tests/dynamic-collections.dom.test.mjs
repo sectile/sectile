@@ -17,7 +17,7 @@ Object.assign(globalThis, {
   MutationObserver: browserWindow.MutationObserver,
 })
 
-const { createApp, h, nextTick, ref, shallowRef, KeepAlive } = await import('vue')
+const { createApp, h, nextTick, reactive, ref, shallowRef, KeepAlive } = await import('vue')
 const { HostProvider } = await import('../.verification-dist/host-provider.js')
 const { CarouselRoot, CarouselPause, CarouselIndicatorGroup } = await import('../.verification-dist/carousel.js')
 const { CascadeSelectContent, CascadeSelectRoot, CascadeSelectTrigger } = await import('../.verification-dist/cascade-select.js')
@@ -216,6 +216,32 @@ test('Vue sequence reorder forwards the activation distance to the DOM owner', a
     assert.deepEqual(changes.slice(0, 2), ['start', 'preview'])
     pointer('pointercancel', 16)
   } finally { unmount(fixture.app, fixture.host) }
+})
+test('Vue sequence reorder looks at the edges during a drag unless edgeScroll is off, also when that changes', async () => {
+  const edgeScroll = ref(undefined), request = window.requestAnimationFrame
+  let frames = 0
+  window.requestAnimationFrame = () => ++frames
+  const fixture = mount(() => h(SequenceReorderRoot, { items: ['a', 'b'], ...(edgeScroll.value === undefined ? {} : { edgeScroll: edgeScroll.value }) }, {
+    default: () => ['a', 'b'].map(value => h(SequenceReorderItem, { key: value, value })),
+  }))
+  try {
+    await settle()
+    const root = fixture.host.querySelector('[data-part="root"]'), item = fixture.host.querySelector('[data-value="a"]')
+    const drag = () => {
+      frames = 0
+      for (const [type, clientY, target] of [['pointerdown', 10, item], ['pointermove', 20, root], ['pointercancel', 20, root]]) {
+        target.dispatchEvent(new window.PointerEvent(type, { pointerId: 4, button: 0, buttons: 1, isPrimary: true, clientX: 5, clientY, bubbles: true, cancelable: true }))
+      }
+      return frames
+    }
+    assert.equal(drag(), 1, 'on without the prop')
+    edgeScroll.value = false
+    await settle()
+    assert.equal(drag(), 0)
+    edgeScroll.value = true
+    await settle()
+    assert.equal(drag(), 1)
+  } finally { window.requestAnimationFrame = request; unmount(fixture.app, fixture.host) }
 })
 test('Vue sequence reorder keeps a drag when its host renders again with the same order', async () => {
   const changes = [], items = ref(['a', 'b', 'c'])
@@ -1091,6 +1117,54 @@ test('Vue pagination clamps a controlled page when total shrinks', async () => {
   assert.equal(host.querySelector('[aria-current=page]').dataset.paginationPage, '2')
   assert.equal(host.querySelectorAll('[aria-current=page]').length, 1)
   unmount(app, host)
+})
+
+test('Vue pagination takes a page or a page size of its owner alone', async () => {
+  const size = ref(10), page = ref(4), told = []
+  const current = (host) => host.querySelector('[aria-current=page]').dataset.paginationPage
+  const items = { default: ({ items }) => items.map(item => h(PaginationItem, { item })) }
+  const bySize = mount(() => h(PaginationRoot, { total: 100, itemsPerPage: size.value, defaultValue: 4, 'onUpdate:modelValue': (next) => { told.push(next) } }, items))
+  const byPage = mount(() => h(PaginationRoot, { total: 100, modelValue: page.value, 'onUpdate:modelValue': (next) => { page.value = next } }, items))
+  await settle()
+  assert.deepEqual([current(bySize.host), current(byPage.host)], ['4', '4'])
+  size.value = 25
+  byPage.host.querySelector('[data-pagination-page="5"]').click()
+  await settle()
+  assert.deepEqual([current(bySize.host), current(byPage.host)], ['2', '5'], 'a page of its own keeps its first item in view')
+  assert.deepEqual([told, page.value], [[2], 5])
+  for (const { app, host } of [bySize, byPage]) unmount(app, host)
+})
+
+test('Vue pagination takes a list, a page size and a page that change together', async () => {
+  const list = reactive({ total: 100, itemsPerPage: 10, modelValue: 10 }), told = []
+  const answer = (next) => { told.push(next); list.modelValue = next }
+  const items = { default: ({ items }) => items.map(item => h(PaginationItem, { item })) }
+  const current = (host) => host.querySelector('[aria-current=page]').dataset.paginationPage
+  const { app, host } = mount(() => h(PaginationRoot, { ...list, 'onUpdate:modelValue': answer }, items))
+  await settle()
+  list.itemsPerPage = 25
+  await settle()
+  assert.deepEqual([current(host), told.splice(0)], ['4', [4]], 'the last page of the larger size')
+  host.querySelector('[data-pagination-control="previous-page"]').click()
+  await settle()
+  assert.deepEqual([current(host), told.splice(0)], ['3', [3]])
+  Object.assign(list, { total: 500, modelValue: 18 })
+  await settle()
+  assert.deepEqual([current(host), told], ['18', []], 'a page of the longer list is not held against the shorter one')
+  Object.assign(list, { modelValue: 99 })
+  await settle()
+  assert.deepEqual([current(host), told], ['20', [20]])
+  unmount(app, host)
+
+  // A count of pages belongs to the size it is given with.
+  const size = ref(10), last = []
+  const counted = mount(() => h(PaginationRoot, { total: null, pageCount: 9, ended: true, itemsPerPage: size.value, modelValue: 7, 'onUpdate:modelValue': (next) => { last.push(next) } }, items))
+  await settle()
+  size.value = 20
+  await settle()
+  counted.host.querySelector('[data-pagination-control="last-page"]').click()
+  assert.deepEqual([current(counted.host), last], ['7', [9]])
+  unmount(counted.app, counted.host)
 })
 
 test('Vue Select fulfills pending keyboard focus when a windowed option mounts', async () => {

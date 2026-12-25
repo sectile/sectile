@@ -17,7 +17,8 @@ const leaves = () => [
   { kind: 'leaf', id: 'b', cells: { name: '=Beta', score: 2 } },
   { kind: 'leaf', id: 'c', cells: { name: 'Gamma', score: 3 } },
 ]
-const response = (request, rows) => ({ protocolVersion: 1, requestID: request.requestID, sourceGeneration: request.sourceGeneration, queryRevision: request.queryRevision, expansionRevision: request.expansionRevision, viewRevision: request.requestID, access: request.access, matchingLeafCount: { kind: 'known', value: rows.length }, visibleRowCount: { kind: 'known', value: rows.length }, rows, columnSchema: { revision: request.columnSchemaRevision, columns, headers: [] }, removedRowIDs: [] })
+const pageOf = ({ access: { kind, page, itemsPerPage } }, rows) => (kind === 'page' ? rows.slice((page - 1) * itemsPerPage, page * itemsPerPage) : rows)
+const response = (request, rows) => ({ protocolVersion: 1, requestID: request.requestID, sourceGeneration: request.sourceGeneration, queryRevision: request.queryRevision, expansionRevision: request.expansionRevision, viewRevision: request.requestID, access: request.access, matchingLeafCount: { kind: 'known', value: rows.length }, visibleRowCount: { kind: 'known', value: rows.length }, rows: pageOf(request, rows), columnSchema: { revision: request.columnSchemaRevision, columns, headers: [] }, removedRowIDs: [] })
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 const waitFor = async (read, expected) => { for (let index = 0; index < 60; index += 1) { if (read() === expected) return; await sleep(0) } assert.equal(read(), expected) }
 const key = (init) => new browserWindow.KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init })
@@ -109,8 +110,8 @@ test('exportDataGrid streams the view, the selection and all matching rows throu
     const all = await exportDataGrid(grid(), createTabularCSVExportAdapter({ header: false }), { scope: 'all-matching', chunkSize: 2, columns: ['score'] })
     assert.equal(all.value.rowCount, 3)
     assert.equal(all.value.text, '1\r\n2\r\n3\r\n')
-    assert.equal(requests.length > before, true, 'the grid source answered the export windows')
-    assert.deepEqual(requests.at(-1).access.kind, 'window')
+    assert.deepEqual(requests.slice(before).map(({ access }) => [access.kind, access.page, access.itemsPerPage]), [['page', 1, 2], ['page', 2, 2]],
+      'a grid of pages reads the export as pages, which its source answers')
     const selected = grid().dispatch({ type: 'set-row-selection', selection: { kind: 'explicit-rows', rowIDs: ['c', 'a'] } })
     assert.equal(selected.ok, true)
     const picked = await exportDataGrid(grid(), createTabularCSVExportAdapter({ header: false }), { scope: 'selection', columns: ['name'] })
@@ -118,8 +119,9 @@ test('exportDataGrid streams the view, the selection and all matching rows throu
     const replaced = []
     grid().replaceResolver((request) => { replaced.push(request); return response(request, leaves().slice(0, 1)) })
     await waitFor(() => grid().status.value, 'ready')
+    const shown = replaced.length
     const after = await exportDataGrid(grid(), createTabularCSVExportAdapter({ header: false }), { scope: 'all-matching', columns: ['name'] })
     assert.equal(after.value.text, 'Alpha\r\n', 'a replaced resolver answers the export too')
-    assert.equal(replaced.some((request) => request.access.kind === 'window'), true)
+    assert.equal(replaced.length > shown, true)
   } finally { dispose() }
 })

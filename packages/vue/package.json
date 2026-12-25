@@ -31,6 +31,16 @@
       "import": "./dist/accordion.js",
       "default": "./dist/accordion.js"
     },
+    "./async-content": {
+      "types": "./dist/async-content.d.ts",
+      "import": "./dist/async-content.js",
+      "default": "./dist/async-content.js"
+    },
+    "./data-source": {
+      "types": "./dist/data-source.d.ts",
+      "import": "./dist/data-source.js",
+      "default": "./dist/data-source.js"
+    },
     "./alert-dialog": {
       "types": "./dist/overlay/alert-dialog.d.ts",
       "import": "./dist/overlay/alert-dialog.js",
@@ -80,6 +90,11 @@
       "types": "./dist/media-gesture.d.ts",
       "import": "./dist/media-gesture.js",
       "default": "./dist/media-gesture.js"
+    },
+    "./overflow-reveal": {
+      "types": "./dist/overflow-reveal.d.ts",
+      "import": "./dist/overflow-reveal.js",
+      "default": "./dist/overflow-reveal.js"
     },
     "./scroll-spy": {
       "types": "./dist/scroll-spy.d.ts",

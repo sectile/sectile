@@ -3,7 +3,7 @@ import {
   shallowRef, watch, type Component, type ComputedRef, type PropType, type SlotsType, type VNodeChild,
 } from 'vue'
 import {
-  createPagination, getPaginationItemAttributes, getPaginationItemLabel, getPaginationRootAttributes, getPaginationView,
+  createPagination, getPaginationItemAttributes, getPaginationItemLabel, getPaginationRootAttributes, getPaginationView, reconcilePaginationPage,
   type PaginationConnection, type PaginationControl,
   type PaginationItem as PaginationViewItem, type PaginationItemRange,
 } from '@sectile/dom/pagination'
@@ -13,7 +13,16 @@ import { useControlledStateInvariant } from './internal/controlled-state.js'
 import { renderNamedPart } from './internal/part-contract.js'
 
 export interface PaginationRootProps {
-  readonly total: number
+  /** How many items there are, or null when that is unknown. */
+  readonly total: number | null
+  /** How many pages can be reached. Defaults to all of a total, and to 1 without one. The shown page always counts. */
+  readonly pageCount?: number | undefined
+  /** Whether the last of those pages ends the list. Defaults to whether they hold a known total. */
+  readonly ended?: boolean | undefined
+  /** The earliest page that can be reached going back, for a list that is read by cursor. */
+  readonly firstPage?: number | undefined
+  /** The items of the shown page are on their way. It marks the pagination as busy and holds back nothing. */
+  readonly loading?: boolean
   readonly modelValue?: number
   readonly defaultValue?: number
   readonly itemsPerPage?: number
@@ -53,7 +62,9 @@ const key = Symbol('SectilePaginationRoot')
 export const PaginationRoot = defineComponent({
   name: 'SectilePaginationRoot', inheritAttrs: false,
   props: {
-    total: { type: Number, required: true },
+    total: { type: [Number, null] as PropType<number | null>, required: true },
+    pageCount: { type: Number, default: undefined }, ended: { type: Boolean, default: undefined },
+    firstPage: { type: Number, default: undefined }, loading: { type: Boolean, default: false },
     modelValue: { type: Number, default: undefined }, defaultValue: { type: Number, default: 1 },
     itemsPerPage: { type: Number, default: undefined }, defaultItemsPerPage: { type: Number, default: 10 },
     siblingCount: { type: Number, default: 1 }, showEdges: { type: Boolean, default: true },
@@ -75,22 +86,27 @@ export const PaginationRoot = defineComponent({
     const localItemsPerPage = shallowRef(props.itemsPerPage ?? props.defaultItemsPerPage)
     const pageControlled = useControlledStateInvariant('PaginationRoot', 'modelValue', () => props.modelValue)
     const sizeControlled = useControlledStateInvariant('PaginationRoot', 'itemsPerPage', () => props.itemsPerPage)
-    const controlled = pageControlled || sizeControlled
-    if (controlled && (props.modelValue === undefined || props.itemsPerPage === undefined)) {
-      throw new TypeError('Controlled pagination requires both modelValue and itemsPerPage.')
-    }
     const effectiveItemsPerPage = computed(() => props.itemsPerPage ?? localItemsPerPage.value)
-    const effectivePage = computed(() => reconcilePage(
-      props.modelValue ?? localPage.value,
-      props.total,
-      effectiveItemsPerPage.value,
-    ))
+    /** What the list tells about its length, and how much of it the pager shows. */
+    const list = computed(() => ({
+      total: props.total,
+      ...(props.pageCount === undefined ? {} : { pageCount: props.pageCount }),
+      ...(props.ended === undefined ? {} : { ended: props.ended }),
+      ...(props.firstPage === undefined ? {} : { firstPage: props.firstPage }),
+      siblingCount: props.siblingCount, showEdges: props.showEdges, showControls: props.showControls,
+    }))
+    /** All but the page: another one of these needs another connection. */
+    const configuration = computed(() => ({
+      ...list.value, itemsPerPage: effectiveItemsPerPage.value,
+      disabled: props.disabled, readOnly: props.readonly, label: props.label,
+      ...(props.getPageLabel === undefined ? {} : { getPageLabel: props.getPageLabel }),
+      ...(props.getControlLabel === undefined ? {} : { getControlLabel: props.getControlLabel }),
+    }))
+    const shownPage = (page: number, from?: number): number =>
+      reconcilePaginationPage({ ...list.value, itemsPerPage: effectiveItemsPerPage.value }, page, from)
+    const effectivePage = computed(() => shownPage(props.modelValue ?? localPage.value))
     const view = computed(() => {
-      const result = getPaginationView({
-        total: props.total, page: effectivePage.value,
-        itemsPerPage: effectiveItemsPerPage.value,
-        siblingCount: props.siblingCount, showEdges: props.showEdges, showControls: props.showControls,
-      })
+      const result = getPaginationView({ ...list.value, page: effectivePage.value, itemsPerPage: effectiveItemsPerPage.value })
       if (!result.ok) throw new TypeError(result.error.message)
       return result.value
     })
@@ -100,23 +116,20 @@ export const PaginationRoot = defineComponent({
       pageCount: view.value.pageCount, range: view.value.range, items: view.value.items,
     }))
     const connect = (): void => replaceConnection(() => {
+      const formerItemsPerPage = connection.value?.getSnapshot().state.itemsPerPage
       connection.value?.disconnect()
       if (element.value === undefined) return
+      const { itemsPerPage, ...configured } = configuration.value
       const requestedPage = props.modelValue ?? localPage.value
-      const itemsPerPage = effectiveItemsPerPage.value
-      const page = reconcilePage(requestedPage, props.total, itemsPerPage)
+      // An owner gives a page of the size it is given with. A page of its own keeps its first item in view.
+      const page = shownPage(requestedPage, pageControlled ? undefined : formerItemsPerPage)
       localPage.value = page
       localItemsPerPage.value = itemsPerPage
-      if (pageControlled && requestedPage !== page) emit('update:modelValue', page)
+      if (requestedPage !== page) emit('update:modelValue', page)
       connection.value = createPagination({
-        root: element.value, total: props.total,
-        ...(controlled
-          ? { page, itemsPerPage }
-          : { defaultPage: page, defaultItemsPerPage: itemsPerPage }),
-        siblingCount: props.siblingCount, showEdges: props.showEdges, showControls: props.showControls,
-        disabled: props.disabled, readOnly: props.readonly, label: props.label,
-        ...(props.getPageLabel === undefined ? {} : { getPageLabel: props.getPageLabel }),
-        ...(props.getControlLabel === undefined ? {} : { getControlLabel: props.getControlLabel }),
+        root: element.value, ...configured, loading: props.loading,
+        ...(pageControlled ? { page } : { defaultPage: page }),
+        ...(sizeControlled ? { itemsPerPage } : { defaultItemsPerPage: itemsPerPage }),
         onPageChange: (page) => { localPage.value = page; emit('update:modelValue', page) },
         onItemsPerPageChange: (value) => { localItemsPerPage.value = value; emit('update:itemsPerPage', value) },
         onUpdate: () => refreshItems(),
@@ -139,20 +152,20 @@ export const PaginationRoot = defineComponent({
       itemLabel: item => getPaginationItemLabel(item, props.getPageLabel, props.getControlLabel),
     })
     onMounted(connect); onBeforeUnmount(() => connection.value?.disconnect())
-    watch([() => props.total, () => props.siblingCount, () => props.showEdges, () => props.showControls,
-      () => props.disabled, () => props.readonly, () => props.label,
-      () => props.getPageLabel, () => props.getControlLabel], connect)
-    watch([() => props.modelValue, () => props.itemsPerPage], () => {
-      if (!controlled || connection.value === undefined) return
+    // One watcher for both, so that a page is never read against the list or the size of another moment.
+    watch([configuration, () => props.modelValue], ([next], [former]) => {
+      if (next !== former) { connect(); return }
+      if (connection.value === undefined) return
       const result = connection.value.syncControlledValues({
-        page: props.modelValue as number, itemsPerPage: props.itemsPerPage as number,
+        ...(pageControlled ? { page: props.modelValue as number } : {}),
+        ...(sizeControlled ? { itemsPerPage: props.itemsPerPage as number } : {}),
       })
       if (!result.ok) throw new TypeError(result.error.message)
       refreshItems()
     })
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
       as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { element.value = node instanceof HTMLElement ? node : undefined },
-      ...getPaginationRootAttributes({ label: props.label, disabled: props.disabled }), 'data-scope': 'pagination', 'data-part': 'root',
+      ...getPaginationRootAttributes({ label: props.label, disabled: props.disabled, loading: props.loading }), 'data-scope': 'pagination', 'data-part': 'root',
       'data-disabled': props.disabled ? '' : undefined, 'data-readonly': props.readonly ? '' : undefined,
     }), { default: () => slots['default']?.(state.value) })
   },
@@ -160,12 +173,6 @@ export const PaginationRoot = defineComponent({
 
 export type PaginationValueChangeHandler = (value: number) => void
 
-function reconcilePage(page: number, total: number, itemsPerPage: number): number {
-  if (!Number.isSafeInteger(page) || !Number.isSafeInteger(total) || total < 0
-    || !Number.isSafeInteger(itemsPerPage) || itemsPerPage < 1) return page
-  const pageCount = Math.max(1, Math.ceil(total / itemsPerPage))
-  return Math.min(pageCount, Math.max(1, page))
-}
 export type PaginationItemsPerPageChangeHandler = (value: number) => void
 
 export const PaginationItem = defineComponent({

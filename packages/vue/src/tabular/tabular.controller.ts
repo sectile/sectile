@@ -1,7 +1,7 @@
 import { computed, shallowRef, type ComputedRef, type ShallowRef, type WritableComputedRef } from 'vue'
 import type { TabularCommitCommand, TabularSourceResolver } from '@sectile/dom/tabular'
 import { exportTabular, type TabularExportAdapter, type TabularExportController, type TabularExportOptions } from '@sectile/tabular/interchange'
-import type { TabularAcceptedViewState, TabularAccessState, TabularCellAddress, TabularColumnState, TabularControlledValues, TabularQuery, TabularQueryValue, TabularRequestFailure, TabularRequestState, TabularResult, TabularRowSelection, TabularSnapshot, TabularViewResponse } from '@sectile/tabular'
+import type { TabularAbandonOptions, TabularAcceptedViewState, TabularAccessState, TabularCellAddress, TabularColumnState, TabularControlledValues, TabularQuery, TabularQueryValue, TabularRequestFailure, TabularRequestState, TabularResult, TabularRowSelection, TabularSnapshot, TabularViewResponse } from '@sectile/tabular'
 
 export interface SemanticController<State, Event, Command, ControlledValues extends TabularControlledValues = TabularControlledValues> {
   getSnapshot(): State
@@ -10,7 +10,7 @@ export interface SemanticController<State, Event, Command, ControlledValues exte
   syncControlledValues(values: ControlledValues): TabularResult<State>
   requestView(): TabularResult<State>
   failRequest(requestID: number, details: TabularRequestFailure): TabularResult<State>
-  abandonRequest(requestID: number): TabularResult<State>
+  abandonRequest(requestID: number, options?: TabularAbandonOptions): TabularResult<State>
   subscribeCommands(listener: (command: Command) => void): () => void
   attachRequestExecutor(listener: (command: Extract<Command, { readonly type: 'request-view' }>) => void): TabularResult<() => void>
   dispose(): void
@@ -67,8 +67,8 @@ export function createVueProfileController<State, Event, Command, ControlledValu
       if (result.ok) refresh()
       return result
     },
-    abandonRequest: (requestID: number) => {
-      const result = semantic.abandonRequest(requestID)
+    abandonRequest: (requestID: number, options?: TabularAbandonOptions) => {
+      const result = semantic.abandonRequest(requestID, options)
       if (result.ok) refresh()
       return result
     },

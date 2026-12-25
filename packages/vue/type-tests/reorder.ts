@@ -9,7 +9,8 @@ new TreeReorderRoot({ nodes, layout: 'columns', policies: { canMove: move => { c
 new TreeReorderRoot({ nodes, policies: { canMove: (move: { id: 'missing' }) => !!move.id } })
 // @ts-expect-error Parent IDs must belong to the source node domain.
 new TreeReorderRoot({ nodes: [{ id: 'a', parentID: 'missing' }] })
-new SequenceReorderRoot({ items: ['a', 'b'] as const, keyboardMode: 'preview',
+new TreeReorderRoot({ nodes, edgeScroll: false })
+new SequenceReorderRoot({ items: ['a', 'b'] as const, keyboardMode: 'preview', edgeScroll: false,
   'onInteraction-change': change => { const exact: 'a' | 'b' | null = change.interaction.sourceID; void exact },
   'onUpdate:items': values => { const exact: readonly ('a' | 'b')[] = values; void exact } })
 declare const root: TreeReorderExpose<ID>, slot: TreeReorderRootSlotProps<ID>

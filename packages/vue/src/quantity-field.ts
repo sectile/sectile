@@ -12,8 +12,7 @@ import type { FormControlMessages } from '@sectile/dom/form/messages'
 import { remapTextState } from '@sectile/dom/text'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { useFormControlFlags, useNativeInputFormControl, type FormControlPreparation } from './form/control.js'
-import { prepareDraft } from './input/draft-preparation.js'
-import { captureNativeTextState } from './input/native-text-state.js'
+import { captureNativeTextState, heldText } from './input/native-text-state.js'
 import { useNextTickTask } from './internal/scheduled-task.js'
 
 export {
@@ -47,6 +46,8 @@ interface Context {
   setInputComposing(composing: boolean): void
   readonly prepareSubmission: FormControlPreparation
   reset(): void
+  getShownText(): string
+  getSubmittedText(): string
 }
 const key = Symbol('SectileQuantityFieldRoot')
 const partProps = { as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'span' }, asChild: { type: Boolean, default: false } }
@@ -94,26 +95,36 @@ export const QuantityFieldRoot = defineComponent({
       if (connection.value === undefined) return
       value.value = connection.value.getQuantity(); unit.value = connection.value.getDisplayUnit()
       text.value = connection.value.getText(); invalid.value = input.value?.getAttribute('aria-invalid') === 'true'
+      if (connectedPolicies.format !== props.policies.format && text.value === settledText(connection.value)) formatTask.schedule()
     }
     let connectedPolicies = props.policies
     let message: FormControlMessages | undefined
     const baseline = () => createQuantityFieldState(props.policies,
       valueControlled ? props.modelValue as QuantityValue | null : value.value, unitControlled ? props.displayUnit : unit.value)
+    /** The text of the quantity a connection holds, which a draft differs from. */
+    const settledText = (target: QuantityFieldConnection): string => {
+      const { quantity, displayUnit } = target.getSnapshot().state
+      return createQuantityFieldState(connectedPolicies, quantity, displayUnit).inputState.snapshot.text
+    }
     const connect = (preserveNative = false): void => replaceConnection(() => {
       const element = input.value
       if (element === undefined) return
-      let inputState: TextEditingState | undefined
+      let inputState: TextEditingState | undefined, policies = props.policies
       if (preserveNative && connection.value !== undefined) {
-        const { quantity, displayUnit } = connection.value.getSnapshot().state
-        const shown = createQuantityFieldState(connectedPolicies, quantity, displayUnit).inputState.snapshot.text
-        inputState = captureNativeTextState(element, connection.value.getText())
+        const settled = settledText(connection.value)
+        inputState = captureNativeTextState(element, connection.value.getText(), shownText(connectedPolicies, settled))
         // Only a draft outlives a value, a unit or policies that changed.
-        if (inputState.composition === null && inputState.snapshot.text === shown) inputState = remapTextState(inputState, baseline().inputState.snapshot.text)
+        if (inputState.composition === null && inputState.snapshot.text === settled) inputState = remapTextState(inputState, baseline().inputState.snapshot.text)
+        // It keeps the format it was typed in, which another one would read as another number.
+        else if (policies.format !== connectedPolicies.format) {
+          const { format } = connectedPolicies, { format: _requested, ...others } = policies
+          policies = format === undefined ? others : { ...others, format }
+        }
       }
       connection.value?.disconnect()
-      connectedPolicies = props.policies
+      connectedPolicies = policies
       connection.value = createQuantityField({
-        input: element, ...(select.value === undefined ? {} : { unitSelect: select.value }), policies: props.policies,
+        input: element, ...(select.value === undefined ? {} : { unitSelect: select.value }), policies,
         manageUnitOptions: false, message,
         ...(valueControlled ? { quantity: props.modelValue as QuantityValue | null } : { defaultQuantity: value.value }),
         ...(unitControlled ? { displayUnit: props.displayUnit as string } : { defaultDisplayUnit: unit.value }),
@@ -159,6 +170,7 @@ export const QuantityFieldRoot = defineComponent({
       settleAnswer()
       connect(true)
     }
+    const formatTask = useNextTickTask(() => { if (mounted) requestConnect() })
     const setInputComposing = (composing: boolean): void => {
       inputComposing = composing
       if (composing || !reconnectPending || reconnectTimer !== null) return
@@ -188,10 +200,15 @@ export const QuantityFieldRoot = defineComponent({
     provide<Context>(key, {
       state, unitState, units, label: computed(() => props.label),
       registerInput: (element, provided) => { input.value = element; message = provided }, registerUnitSelect: (element) => { select.value = element },
-      setInputComposing, reset,
-      prepareSubmission: () => prepareDraft({
-        prepare: () => connection.value?.prepareSubmission(), unanswered: () => unanswered, held: () => [props.modelValue, props.displayUnit],
-      }),
+      setInputComposing, reset, getShownText: () => shownText(props.policies, text.value),
+      // Focus alone can change the text the input shows, which is no edit of the form.
+      getSubmittedText: () => {
+        const element = input.value, target = connection.value
+        const current = element === undefined ? text.value : target === undefined ? element.value
+          : heldText(element, target.getText(), shownText(connectedPolicies, settledText(target)))
+        return connectedPolicies.format?.read(current) ?? current
+      },
+      prepareSubmission: () => connection.value?.prepareSubmission(),
     })
     onMounted(() => {
       mounted = true
@@ -222,6 +239,12 @@ export const QuantityFieldRoot = defineComponent({
   },
 })
 
+/** What the input shows for the text of a settled number while nobody edits it. */
+function shownText({ format }: QuantityFieldPolicies, text: string): string {
+  const value = format?.read(text) ?? null
+  return format === undefined || value === null ? text : format.format(value)
+}
+
 export type QuantityFieldValueChangeHandler = (value: QuantityValue | null) => void
 export type QuantityFieldDisplayUnitChangeHandler = (value: string) => void
 export type QuantityFieldCommitHandler = (details: { value: QuantityValue | null; expression: string; displayUnit: string }) => void
@@ -236,14 +259,14 @@ export const QuantityFieldInput = defineComponent({
     const root = useRoot('QuantityFieldInput')
     const renderServerValue = inject(ssrContextKey, undefined) !== undefined
     const input = shallowRef<HTMLInputElement | null>(null)
-    const participation = useNativeInputFormControl(input, { reset: root.reset, prepareSubmission: root.prepareSubmission })
+    const participation = useNativeInputFormControl(input, { reset: root.reset, prepareSubmission: root.prepareSubmission, getValue: root.getSubmittedText })
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
       as: props.as, asChild: props.asChild, elementRef: (node: unknown) => {
         input.value = node instanceof HTMLInputElement ? node : null
         root.registerInput(input.value ?? undefined, participation.message)
       },
       type: 'text', name: props.name, form: props.form, required: props.required,
-      ...(renderServerValue ? { value: root.state.value.text } : {}), 'aria-invalid': root.state.value.invalid ? 'true' : undefined,
+      ...(renderServerValue ? { value: root.getShownText() } : {}), 'aria-invalid': root.state.value.invalid ? 'true' : undefined,
       disabled: root.state.value.disabled, readonly: root.state.value.readonly,
       onCompositionstart: () => root.setInputComposing(true),
       onCompositionend: () => root.setInputComposing(false),

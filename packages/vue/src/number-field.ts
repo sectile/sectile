@@ -1,10 +1,11 @@
-import { nextTick, onBeforeUnmount, type PropType } from 'vue'
+import { computed, nextTick, onBeforeUnmount, type PropType } from 'vue'
 import {
   createNumberField,
   type NumberFieldConnection,
   type NumberFieldOptions,
 } from '@sectile/dom/number-field'
-import { createNativeFieldComponent, type NativeFieldFactoryOptions, type NativeFieldCommandHost } from './input/native-field.js'
+import { remapTextState } from '@sectile/dom/text'
+import { createNativeFieldComponent, type NativeFieldCommandHost, type NativeFieldPresentation } from './input/native-field.js'
 
 export interface NumberFieldProps {
   readonly modelValue?: string | null
@@ -53,25 +54,36 @@ function numberCommands(port: CommandPort): NumberFieldExpose {
     clear: () => command(target => target.handleEvent({ type: 'set-value', value: null })),
     stepBy: delta => command(target => target.handleEvent({ type: 'step', delta })) }
 }
-const NumberFieldImplementation = createNativeFieldComponent<string, NumberFieldPolicies>({
+type NumberFieldFormat = NonNullable<NumberFieldPolicies['format']>
+/** A draft keeps the format it was typed in, so the presentation decides on the format and not the current policies. */
+function numberPresentation(format?: NumberFieldFormat): NativeFieldPresentation<string, NumberFieldPolicies, NumberFieldFormat> {
+  const formatValue = (value: string): string => format?.edit(value) ?? value
+  return {
+    ...(format === undefined ? {} : { format, displayValue: (value: string) => format.format(value) }),
+    formatValue,
+    submitText: (text) => format?.read(text) ?? text,
+    create: ({ onValueChange, policies: { format: _requested, ...policies } = {}, ...options }) => createNumberField({
+      ...options,
+      policies: format === undefined ? policies : { ...policies, format },
+      onValueChange: ({ value }) => onValueChange(value),
+    }),
+    rebase: (value, inputState) => remapTextState(inputState, value === null ? '' : formatValue(value)),
+  }
+}
+const NumberFieldImplementation = createNativeFieldComponent<string, NumberFieldPolicies, NumberFieldFormat>({
+  ...numberPresentation(),
   name: 'SectileNumberField',
   scope: 'number-field',
   inputMode: 'decimal',
-  formatValue: (value) => value,
   valueType: String as unknown as PropType<string | null>,
   exposeValueCommands(host, expose) {
     const port: CommandPort = { host, editing: false }; expose(numberCommands(port)); onBeforeUnmount(() => { port.host = undefined })
   },
   commitValue: (connection, value) => (connection as NumberFieldConnection).handleEvent({ type: 'set-value', value }),
-  create: (options: NativeFieldFactoryOptions<string, NumberFieldPolicies>): NumberFieldConnection => {
-    const { onValueChange, policies, ...rest } = options
-    return createNumberField({
-      ...rest,
-      ...(policies === undefined
-        ? {}
-        : { policies }),
-      onValueChange: ({ value }) => onValueChange(value),
-    })
+  usePresentation(props) {
+    // Other policies can change without another format.
+    const format = computed(() => props.policies?.format)
+    return computed(() => format.value === undefined ? undefined : numberPresentation(format.value))
   },
 })
 export const NumberField = NumberFieldImplementation as typeof NumberFieldImplementation & {

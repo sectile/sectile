@@ -71,7 +71,12 @@ export interface NativeFieldPresentation<Value, Policies, Format = undefined> {
   readonly format?: Format
   readonly inputMode?: 'decimal' | 'numeric' | 'text'
   readonly placeholder?: string
+  /** The text of a value while someone edits it. */
   formatValue(value: Value): string
+  /** The text of a value while nobody edits it, when it is another one. */
+  displayValue?(value: Value): string
+  /** What a form reads for a text of the field, when it is another one. */
+  submitText?(text: string): string
   create(options: NativeFieldFactoryOptions<Value, Policies>): NativeFieldConnection<Value>
   rebase?(value: Value | null, inputState: TextEditingState, previousFormat: Format | undefined): TextEditingState
 }
@@ -137,7 +142,7 @@ export function createNativeFieldComponent<Value, Policies = Readonly<Record<str
       const projectedText = shallowRef(
         initialProjectedValue === null || initialProjectedValue === undefined
           ? ''
-          : presentation.value.formatValue(initialProjectedValue as Value),
+          : presentation.value.displayValue?.(initialProjectedValue as Value) ?? presentation.value.formatValue(initialProjectedValue as Value),
       )
       const renderServerValue = inject(ssrContextKey, undefined) !== undefined, defaultText = projectedText.value
       const projectOptions = () => ({ native: props.native, ...flags.value })
@@ -146,14 +151,14 @@ export function createNativeFieldComponent<Value, Policies = Readonly<Record<str
       let reconnectPending = false
       let reconnectTimer: ReturnType<typeof setTimeout> | null = null
 
+      /** What the input shows for a value while nobody edits it, when that is another text than the one to edit. */
+      const shownText = (value: Value | null): string | undefined => value === null ? undefined : presentation.value.displayValue?.(value)
       const capture = (): PreservedNativeField<Value> | undefined => {
         const target = connection
         const element = input.value
         if (target === undefined || element === undefined) return undefined
-        return {
-          value: target.getValue(),
-          inputState: captureNativeTextState(element, target.getText()),
-        }
+        const value = target.getValue()
+        return { value, inputState: captureNativeTextState(element, target.getText(), shownText(value)) }
       }
       const connect = (preserved?: PreservedNativeField<Value>, reset = false, replaceControlled = false): void => replaceConnection(() => {
         const element = input.value

@@ -1,6 +1,6 @@
 import { computed, getCurrentInstance, onBeforeUnmount, onMounted, watch, type ComputedRef } from 'vue'
 import { connectTabularSource, type TabularSourceConnection, type TabularSourceResolver, type TabularSourceTarget, type TabularValueCommitHandler } from '@sectile/dom/tabular'
-import type { TabularColumnSchema, TabularLoadStatus, TabularViewResponse } from '@sectile/tabular'
+import type { TabularAbandonOptions, TabularColumnSchema, TabularLoadStatus, TabularViewResponse } from '@sectile/tabular'
 import { getTabularLoadStatus, getTabularPageNavigation, type TabularPageNavigation } from '@sectile/tabular/model'
 import { rememberProfileResolver, snapshotOf, stateOf, type VueProfileController } from './tabular.controller.js'
 
@@ -84,10 +84,13 @@ export function useProfileSource<State, Event, Command>(
       ...(options.onCommitError === undefined ? {} : { onCommitError: options.onCommitError }),
     })
   }
-  const cancel = (): void => {
-    if (connection !== null) { connection.cancel(); return }
+  const abandon = (options?: TabularAbandonOptions): void => {
     const pending = controller.requestState.value.pendingRequest
-    if (pending !== null) controller.abandonRequest(pending.requestID)
+    if (pending !== null) controller.abandonRequest(pending.requestID, options)
+  }
+  const cancel = (): void => {
+    if (connection !== null) connection.cancel()
+    else abandon()
   }
   const reload = (): void => {
     const requested = controller.requestView()
@@ -96,7 +99,7 @@ export function useProfileSource<State, Event, Command>(
   const replaceResolver = (next: SourceResolver): void => {
     resolver = next
     if (connection !== null) connection.replaceResolver(next)
-    else cancel()
+    else abandon({ goBack: false })
     if (disposed) return
     const replaced = controller.dispatch({ type: 'replace-source' } as Event)
     if (!replaced.ok) throw new TypeError(replaced.error.message)
@@ -106,7 +109,7 @@ export function useProfileSource<State, Event, Command>(
     disposed = true
     stopStatus?.()
     if (connection !== null) connection.dispose()
-    else cancel()
+    else abandon({ goBack: false })
     connection = null
   }
 

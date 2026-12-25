@@ -241,6 +241,21 @@ test('tel field commits a canonical value, submits it through a hidden input and
   } finally { await unmount() }
 })
 
+test('a tel field outside its form is checked and settled by it', async () => {
+  const sent = []
+  const { host, errors, unmount } = await mount(() => [
+    h('form', { id: 'contact', onSubmit: event => { event.preventDefault(); sent.push([...new FormData(event.target).entries()]) } }),
+    h(TelField, { name: 'phone', form: 'contact', required: true }),
+  ])
+  try {
+    const form = host.querySelector('form'), input = host.querySelector('input[type="tel"]')
+    form.requestSubmit(); await drain()
+    assert.deepEqual(sent, [], 'an empty required number holds the form back')
+    await type(input, '010 1234 5678'); form.requestSubmit(); await drain()
+    assert.deepEqual([sent, errors], [[[['phone', '01012345678']]], []])
+  } finally { await unmount() }
+})
+
 test('email, url and tel fields expose clear: the text empties and the committed value follows', async () => {
   const emails = [], phones = []
   let email, url, tel, locked

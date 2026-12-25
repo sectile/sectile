@@ -49,6 +49,8 @@ export interface SequenceReorderRootProps<ID extends string = string> {
   readonly getSourceIDs?: (primaryID: NoInfer<ID>) => readonly NoInfer<ID>[] | undefined
   readonly controlled?: boolean
   readonly handleOnly?: boolean
+  /** Scrolls the containers of the list, up to the page, while a dragged item is held at their edge; defaults to true. */
+  readonly edgeScroll?: boolean
   readonly label?: string
   readonly roleDescription?: string
   readonly orientation?: ReorderOrientation
@@ -79,6 +81,8 @@ export interface TreeReorderRootProps<ID extends string = string> {
   readonly getSourceIDs?: (primaryID: NoInfer<ID>) => readonly NoInfer<ID>[] | undefined
   readonly controlled?: boolean
   readonly handleOnly?: boolean
+  /** Scrolls the containers of the tree, up to the page, while a dragged item is held at their edge; defaults to true. */
+  readonly edgeScroll?: boolean
   readonly label?: string
   readonly roleDescription?: string
   readonly orientation?: ReorderOrientation
@@ -257,6 +261,7 @@ const rootProps = {
   keyboardMode: { type: String as PropType<'immediate' | 'preview'>, default: 'immediate' },
   getSourceIDs: { type: Function as PropType<(primaryID: string) => readonly string[] | undefined>, default: undefined },
   handleOnly: { type: Boolean, default: false },
+  edgeScroll: { type: Boolean, default: true },
   label: { type: String, default: undefined },
   roleDescription: { type: String, default: undefined },
   controlled: { type: Boolean, default: false },
@@ -302,6 +307,7 @@ const SequenceRootImplementation = /* @__PURE__ */ defineComponent({
         ...(props.multiple ? { onSelectionToggle: selection.toggle } : {}),
         controlled: props.controlled,
         handleOnly: props.handleOnly,
+        edgeScroll: props.edgeScroll,
         ...reorderLabelOptions(props, attrs),
         orientation: props.orientation,
         semantics: props.semantics,
@@ -340,7 +346,7 @@ const SequenceRootImplementation = /* @__PURE__ */ defineComponent({
     onMounted(connect)
     onBeforeUnmount(() => { preview.retire(); const previous = connection.value; connection.value = undefined
       try { previous?.disconnect() } finally { root.value = undefined; registrations.clear() } })
-    watch([active, () => props.keyboardMode, () => props.orientation, () => props.disabled, () => props.controlled, () => props.handleOnly, () => props.label, () => props.roleDescription, direction, () => props.semantics, () => props.activationDistance, () => props.multiple], connect)
+    watch([active, () => props.keyboardMode, () => props.orientation, () => props.disabled, () => props.controlled, () => props.handleOnly, () => props.edgeScroll, () => props.label, () => props.roleDescription, direction, () => props.semantics, () => props.activationDistance, () => props.multiple], connect)
     watch(() => props.items, (items) => {
       // A host that renders again often passes a new array of the order it already has; replacing the state would end a drag in progress.
       const ids = current.value.ids
@@ -499,7 +505,7 @@ const TreeRootImplementation = /* @__PURE__ */ defineComponent({
         const native = createReorder({
           root: root.value,
           nodes: props.controlled ? props.nodes : current.value.nodes,
-          controlled: props.controlled, handleOnly: props.handleOnly,
+          controlled: props.controlled, handleOnly: props.handleOnly, edgeScroll: props.edgeScroll,
           keyboardMode: props.keyboardMode,
           getSourceIDs: id => props.getSourceIDs?.(id) ?? selection.sources(id),
           ...(props.multiple ? { onSelectionToggle: (id: string) => { if (isCurrent()) selection.toggle(id) } } : {}),
@@ -624,7 +630,7 @@ const TreeRootImplementation = /* @__PURE__ */ defineComponent({
     watch(active, () => {
       pendingFocus = undefined; repairFocus.cancel(); connect()
     }, { flush: 'post' })
-    watch([() => props.keyboardMode, () => props.orientation, () => props.disabled, () => props.readonly, () => props.controlled, () => props.handleOnly,
+    watch([() => props.keyboardMode, () => props.orientation, () => props.disabled, () => props.readonly, () => props.controlled, () => props.handleOnly, () => props.edgeScroll,
       () => props.label, () => props.roleDescription, () => props.layout, () => typeof props.policies?.canMove, () => typeof props.policies?.capacity,
       direction, () => props.multiple],
     () => connect(true), { flush: 'post' })
