@@ -53,7 +53,18 @@ export {
   type PaginationOptions,
 } from './pagination.js'
 export { createPinInput, tryCreatePinInput, type PinInputConnection, type PinInputEffect, type PinInputOptions } from './pin-input.js'
-export { createTagsInput, tryCreateTagsInput, type TagsInputConnection, type TagsInputOptions } from './tags-input.js'
+export {
+  connectTagsInput,
+  createTagsInput, tryCreateTagsInput,
+  createTagsInputController,
+  type TagsInputChange,
+  type TagsInputConfiguration,
+  type TagsInputConnection,
+  type TagsInputConnectionOptions,
+  type TagsInputController,
+  type TagsInputControllerOptions,
+  type TagsInputOptions,
+} from './tags-input.js'
 export {
   createTabs, tryCreateTabs,
   getTabsContentAttributes,
@@ -179,12 +190,18 @@ export { createNavigationMenu, tryCreateNavigationMenu, type NavigationMenuConne
 export { createMenuButton, tryCreateMenuButton, type MenuButtonConnection, type MenuButtonOptions } from './menu-button.js'
 export { createContextMenu, tryCreateContextMenu, type ContextMenuConnection, type ContextMenuOptions, type ContextMenuConstructionErrorCode } from './context-menu.js'
 export {
+  connectCarousel,
   createCarousel, tryCreateCarousel,
+  createCarouselController,
   type CarouselAutoplayOptions,
+  type CarouselConfiguration,
   type CarouselConnection,
+  type CarouselConnectionOptions,
   type CarouselControlledValues,
+  type CarouselController,
+  type CarouselControllerOptions,
   type CarouselOptions,
-  type CarouselScheduleHandler,
+  type CarouselParts,
   type CarouselScheduler,
 } from './carousel.js'
 export {
@@ -327,7 +344,18 @@ export {
   type TextTransitionDetails,
   type TextValueChangeDetails,
 } from './text.js'
-export { createEditable, tryCreateEditable, type EditableConnection, type EditableOptions } from './editable.js'
+export {
+  connectEditable,
+  createEditable, tryCreateEditable,
+  createEditableController,
+  type EditableConfiguration,
+  type EditableConnection,
+  type EditableConnectionOptions,
+  type EditableController,
+  type EditableControllerOptions,
+  type EditableOptions,
+  type EditableParts,
+} from './editable.js'
 export { createToast, tryCreateToast, type ToastConnection, type ToastOptions } from './toast.js'
 export { createTimer, getTimerActionAttributes, getTimerRootAttributes, tryCreateTimer, tryResolveTimerInterval, type TimerAction, type TimerAttributeRecord, type TimerConnection, type TimerErrorCode, type TimerItemType, type TimerOptions, type TimerRootAttributesOptions } from './timer.js'
 export { createCascadeList, tryCreateCascadeList, toCascadeListEvent, type CascadeListConnection, type CascadeListControlledValues, type CascadeListItemDefinition, type CascadeListOptions, type CascadeListPolicies } from './cascade-list.js'
@@ -348,8 +376,8 @@ export type {
   AlertDialogUpdateHandler,
 } from './alert-dialog.js'
 export type {
-  CarouselAnnounceHandler,
   CarouselIndicatorLabelResolver,
+  CarouselPauseLabelResolver,
   CarouselPausedChangeHandler,
   CarouselSlideLabelResolver,
   CarouselUpdateHandler,
@@ -508,8 +536,8 @@ export type {
   TabsValueChangeHandler,
 } from './tabs.js'
 export type {
+  TagsInputAnnounceHandler,
   TagsInputInputValueChangeHandler,
-  TagsInputPasteHandler,
   TagsInputUpdateHandler,
   TagsInputValueChangeHandler,
 } from './tags-input.js'

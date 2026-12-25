@@ -31,7 +31,7 @@ type DraftResult = { readonly ok: true } | {
 
 const accepted: DraftResult = Object.freeze({ ok: true })
 const issues: readonly (readonly [RegExp, FormControlIssue])[] = [
-  [/required|missing/u, 'missing'],
+  [/required|missing|empty-value$/u, 'missing'],
   [/(?:minimum|maximum)$/u, 'out-of-range'],
   [/off-step$/u, 'step-mismatch'],
   [/unavailable$/u, 'unavailable'],

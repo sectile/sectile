@@ -415,7 +415,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "a2f4d1fadaa507e5bc334a7c7c97564085e4e1f275941dec63e0871e37858379",
+  "fingerprint": "b796b6bea0bd5337a120f235d2821ea48f68da388e9f2e53a56f841cf1b2a40e",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -439,7 +439,7 @@
     },
     {
       "path": "dist/carousel.d.ts",
-      "sha256": "397bcc7a3f1a2fbb81d85e80f0883ec3d66a678697a41b717112486ccb3d738f"
+      "sha256": "bb6b827e24b02801b6b25077104d77783bea4ae13a861edd201411e5f4e935c0"
     },
     {
       "path": "dist/cascade-list.d.ts",
@@ -483,7 +483,7 @@
     },
     {
       "path": "dist/composite/composite-host.d.ts",
-      "sha256": "a9988dd85797fe8c080f06f1756943ae2675bf7a52ceb328f8cb185018ae39da"
+      "sha256": "75830f086efaf4222bb0dbfce8c3c85bea9ec42b7503f1e8f8e04e68b843c927"
     },
     {
       "path": "dist/composite/reading-direction.d.ts",
@@ -527,7 +527,7 @@
     },
     {
       "path": "dist/editable.d.ts",
-      "sha256": "624901089cf64bb53909bfaf2260725ea5acbd15dbff7291f39b9203ea6b9e11"
+      "sha256": "78c6413c7419f48fc68dd60b9dcbbb308c78f499cf94efe18ff0ead7d8fcbb16"
     },
     {
       "path": "dist/feed.d.ts",
@@ -587,7 +587,7 @@
     },
     {
       "path": "dist/index.d.ts",
-      "sha256": "51bf5e873a5b0d949af6eec5c200e805f24b3970e49a5f69cbf984c973dd52fe"
+      "sha256": "4b18871c8acfa7a96f2e4d230b7a16526af23b9e04295ed5a7f62718cd2d6d47"
     },
     {
       "path": "dist/interaction.d.ts",
@@ -595,7 +595,7 @@
     },
     {
       "path": "dist/interaction/interaction.attributes.d.ts",
-      "sha256": "f374c707129451159406be876fcca9781a358bb84fea664c3819561e09670588"
+      "sha256": "78a3857c6683b4f9840b27b0f3ca7dfadb13eca2bdea87b203450f21a8726c5e"
     },
     {
       "path": "dist/interaction/keyboard.d.ts",
@@ -628,6 +628,10 @@
     {
       "path": "dist/internal/focus-loss.d.ts",
       "sha256": "d2a89d2293ad6dc577e543af29f7060d84891fdd784e5858eb68b708d64ebc71"
+    },
+    {
+      "path": "dist/internal/page-configuration.d.ts",
+      "sha256": "b9006c8f3f95100cd6c78ffda37ecb080cb8b9f8855ee3f59e265a15b0b2a55d"
     },
     {
       "path": "dist/layer-host.d.ts",
@@ -919,7 +923,7 @@
     },
     {
       "path": "dist/tags-input.d.ts",
-      "sha256": "b322f25d90ccbfe789d7b9801b3391698f7712568e1852555a0b5b7738e00be7"
+      "sha256": "b359254c1601fc4c89f4dda2d6f75add68240bd41b97bf3c03d8ab3a9961acb9"
     },
     {
       "path": "dist/tel-field.d.ts",

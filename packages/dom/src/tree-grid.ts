@@ -19,12 +19,13 @@ import {
   type TreeGridText,
 } from '@sectile/core/tree-grid'
 import { createPageCells } from './composite/cell-edit.js'
-import { DOMCompositeHost, writeAttributes, type HostAttributes } from './composite/composite-host.js'
+import { DOMCompositeHost, type HostAttributes } from './composite/composite-host.js'
 import { directionOf, readArrow, type PageConfiguration, type PageController } from './composite/reading-direction.js'
 import {
   projectAccessibleLabel,
   setDisclosureAccessibility,
   setInteractionAttributes,
+  writeAttributes,
 } from './interaction/interaction.attributes.js'
 import {
   unsupportedKey,

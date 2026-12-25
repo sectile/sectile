@@ -27,6 +27,17 @@ export interface DOMAttributeBinding {
   disconnect(): void
 }
 
+/** Writes what differs. The tab stop is left out, because whoever moves the focus owns it. */
+export function writeAttributes(element: HTMLElement, attributes: Readonly<Record<string, string | number | undefined>>): void {
+  for (const [name, value] of Object.entries(attributes)) {
+    if (name === 'tabindex') continue
+    const next = value === undefined ? null : String(value)
+    if ((element.getAttribute?.(name) ?? null) === next) continue
+    if (next === null) element.removeAttribute(name)
+    else element.setAttribute(name, next)
+  }
+}
+
 /** Update generated names while leaving authored label sources in place. */
 export function projectAccessibleLabel(
   element: HTMLElement,

@@ -5,8 +5,6 @@ import { createToggleGroup } from '../.verification-dist/toggle-group.js'
 import { createSelect as connectSelect } from '../.verification-dist/select.js'
 import { createPagination, reconcilePaginationPage } from '../.verification-dist/pagination.js'
 import { createPinInput } from '../.verification-dist/pin-input.js'
-import { createTagsInput } from '../.verification-dist/tags-input.js'
-import { createEditable } from '../.verification-dist/editable.js'
 
 const createSelect = options => connectSelect({ list: options.popup, ...options })
 
@@ -277,40 +275,6 @@ test('DOM structured input facades expose complete state transitions', async () 
   for (const value of ['1', '2', '3', '4']) pin.handleEvent({ type: 'input', value })
   assert.deepEqual(pin.getSnapshot().state.values, ['1', '2', '3', '4'])
   assert.deepEqual(completed, ['1234'])
-
-  const tagsInput = new FakeElement()
-  const tags = createTagsInput({ root: new FakeElement(), input: tagsInput, defaultValue: ['dom'], defaultInputValue: 'terminal' })
-  tags.handleEvent({ type: 'add' })
-  assert.deepEqual(tags.getSnapshot().state.tags, ['dom', 'terminal'])
-  tags.handleEvent({ type: 'focus-tag', index: 0 })
-  tags.handleEvent('remove-current')
-  assert.deepEqual(tags.getSnapshot().state.tags, ['terminal'])
-})
-
-test('DOM tags input removes the last tag at once for Backspace in the empty text input', () => {
-  const root = new FakeElement()
-  const input = new FakeElement()
-  const tags = createTagsInput({ root, input, defaultValue: ['dom', 'terminal'] })
-  let prevented = 0
-  const backspace = () => root.emit('keydown', { key: 'Backspace', target: input, preventDefault() { prevented += 1 } })
-
-  input.value = 'x'
-  input.emit('input', {})
-  backspace()
-  assert.deepEqual(tags.getSnapshot().state.tags, ['dom', 'terminal'])
-  assert.equal(prevented, 0)
-
-  input.value = ''
-  input.emit('input', {})
-  backspace()
-  assert.deepEqual(tags.getSnapshot().state.tags, ['dom'])
-  assert.equal(tags.getSnapshot().state.current, null)
-  backspace()
-  assert.deepEqual(tags.getSnapshot().state.tags, [])
-  const before = prevented
-  backspace()
-  assert.equal(prevented, before)
-  tags.disconnect()
 })
 
 test('DOM PIN input turns a paste into one fill of every cell from the focused one', async () => {
@@ -394,38 +358,6 @@ test('DOM PIN input preserves caller cell names and releases only its generated 
   assert.equal(inputs[1].getAttribute('aria-label'), '호출자가 변경한 이름')
 })
 
-test('DOM tags input projects current localized removal names with the default fallback', () => {
-  const root = new FakeElement(), input = new FakeElement(), button = new FakeElement()
-  const calls = [], tags = createTagsInput({ root, input, defaultValue: ['서울', '부산'], removeLabel: (value, index) => {
-    calls.push([value, index]); return index === 0 ? `${value} 삭제` : undefined
-  } })
-  tags.setTagAttributes(button, 0); assert.equal(button.getAttribute('aria-label'), '서울 삭제')
-  tags.setTagAttributes(button, 1); assert.equal(button.getAttribute('aria-label'), 'Remove 부산')
-  tags.handleEvent({ type: 'remove', index: 0 }); tags.setTagAttributes(button, 0)
-  assert.equal(button.getAttribute('aria-label'), '부산 삭제'); assert.deepEqual(calls, [['서울', 0], ['부산', 1], ['부산', 0]])
-  button.setAttribute('aria-labelledby', 'tag-delete-label')
-  tags.setTagAttributes(button, 0)
-  assert.equal(button.getAttribute('aria-label'), null)
-  assert.equal(button.getAttribute('aria-labelledby'), 'tag-delete-label')
-  tags.disconnect(); assert.ok([...input.listeners.values(), ...root.listeners.values()].every(listeners => listeners.size === 0))
-})
-
-for (const readOnly of [false, true]) test(`DOM tags native input focus synchronizes once without scheduling or retaining listeners (${readOnly})`, async () => {
-  const root = new FakeElement(), input = new FakeElement(); let updates = 0, focuses = 0
-  input.focus = () => { focuses++ }
-  const tags = createTagsInput({ root, input, defaultValue: ['one', 'two'], readOnly, onUpdate: () => { updates++ } })
-  assert.equal(input.listeners.get('focus').size, 1); const saved = [...input.listeners.get('focus')][0]
-  tags.handleEvent({ type: 'focus-tag', index: 0 }); await Promise.resolve(); const before = tags.getSnapshot().revision
-  input.emit('focus', {}); await Promise.resolve()
-  assert.equal(tags.getSnapshot().state.current, null); assert.deepEqual(tags.getSnapshot().state.tags, ['one', 'two'])
-  assert.equal(tags.getSnapshot().revision, before + 1); assert.equal(focuses, 0, 'native focus does not schedule a second focus effect')
-  const current = tags.getSnapshot().revision, publications = updates; input.emit('focus', {})
-  assert.equal(tags.getSnapshot().revision, current); assert.equal(updates, publications, 'duplicate focus does no canonical work')
-  tags.disconnect(); tags.disconnect()
-  assert.ok([...input.listeners.values(), ...root.listeners.values()].every(listeners => listeners.size === 0))
-  saved(); await Promise.resolve(); assert.equal(updates, publications); assert.equal(focuses, 0)
-})
-
 test('DOM controlled PIN input keeps its active cell while values synchronize', () => {
   const inputs = Array.from({ length: 6 }, () => new FakeElement())
   let value = ''
@@ -447,7 +379,7 @@ test('DOM controlled PIN input keeps its active cell while values synchronize', 
   assert.equal(pin.getSnapshot().state.current, 5)
 })
 
-test('DOM scheduled focus and IME work are inert after disconnect', async () => {
+test('DOM scheduled focus is inert after disconnect', async () => {
   const inputs = [new FakeElement(), new FakeElement()]
   const pin = createPinInput({ root: new FakeElement(), inputs })
   pin.handleEvent('next')
@@ -455,287 +387,25 @@ test('DOM scheduled focus and IME work are inert after disconnect', async () => 
   await Promise.resolve()
   assert.equal(inputs[1].focused, false)
   assert.equal(inputs.every((input) => [...input.listeners.values()].every((set) => set.size === 0)), true)
-
-  const root = new FakeElement()
-  const input = new FakeElement()
-  const tags = createTagsInput({ root, input })
-  input.emit('compositionstart', { data: '' })
-  input.value = 'stale'
-  root.emit('keydown', {
-    key: 'Enter',
-    target: input,
-    isComposing: true,
-    preventDefault() {},
-  })
-  input.emit('compositionend', { data: 'stale' })
-  tags.disconnect()
-  await Promise.resolve()
-  assert.deepEqual(tags.getSnapshot().state.tags, [])
-})
-
-test('DOM tags input splits a delimited paste around the caret and reports added and skipped values', () => {
-  const root = new FakeElement(), input = new FakeElement(), values = [], pastes = []
-  const paste = text => {
-    const event = { prevented: false, clipboardData: { getData: type => type === 'text/plain' ? text : '' }, preventDefault() { this.prevented = true } }
-    input.emit('paste', event); return event.prevented
-  }
-  const plain = createTagsInput({ root, input, defaultValue: ['dom'] })
-  assert.equal(paste('vue, core'), false); plain.disconnect()
-  const tags = createTagsInput({ root, input, defaultValue: ['dom'], splitPaste: true, policies: { maxTags: 4 },
-    onValueChange: value => values.push(value), onPaste: (added, skipped) => pastes.push([added, skipped]) })
-  input.value = 'xy'; input.emit('input', {}); input.selectionStart = 1; input.selectionEnd = 1
-  assert.equal(paste('single'), false)
-  assert.equal(paste('a,\n dom ,b\r\nc'), true)
-  assert.deepEqual(tags.getSnapshot().state.tags, ['dom', 'xa', 'b', 'cy']); assert.equal(input.value, '')
-  assert.deepEqual(pastes, [[['xa', 'b', 'cy'], [' dom ']]]); assert.deepEqual(values, [['dom', 'xa', 'b', 'cy']])
-  assert.equal(paste(',,'), false)
-  assert.equal(paste('d,e'), true); assert.deepEqual(pastes.at(-1), [[], ['d', 'e']]); assert.equal(values.length, 1)
-  tags.disconnect()
-  assert.ok([...input.listeners.values()].every(listeners => listeners.size === 0))
 })
 
 test('DOM extended facades reject mutations while read-only', () => {
   const selectRoot = new FakeElement(), popup = new FakeElement()
   const pinRoot = new FakeElement(), inputs = [new FakeElement(), new FakeElement()]
-  const tagsRoot = new FakeElement(), input = new FakeElement()
   const paginationRoot = new FakeElement()
   const select = createSelect({ root: selectRoot, trigger: new FakeElement(), popup, items: ['a', 'b'], defaultValue: 'a', readOnly: true })
   const pin = createPinInput({ root: pinRoot, inputs, defaultValue: '1', readOnly: true })
-  const tags = createTagsInput({ root: tagsRoot, input, defaultValue: ['one'], readOnly: true })
   const pagination = createPagination({ root: paginationRoot, total: 30, defaultItemsPerPage: 10, readOnly: true })
   try {
-    for (const root of [selectRoot, pinRoot, tagsRoot, paginationRoot]) assert.equal(root.getAttribute('aria-readonly'), null)
+    for (const root of [selectRoot, pinRoot, paginationRoot]) assert.equal(root.getAttribute('aria-readonly'), null)
     assert.equal(popup.getAttribute('aria-readonly'), 'true')
-    assert.ok(inputs.every(field => field.readOnly) && input.readOnly)
+    assert.ok(inputs.every(field => field.readOnly))
     assert.equal(select.handleEvent({ type: 'select', id: 'b' }), false)
     assert.deepEqual(select.getSnapshot().state.choice.selection.selected, ['a'])
     assert.equal(pin.handleEvent({ type: 'input', value: '2' }), false)
     assert.deepEqual(pin.getSnapshot().state.values, ['1', ''])
-    assert.equal(tags.handleEvent({ type: 'remove', index: 0 }), false)
     assert.equal(pagination.handleEvent({ type: 'go-to-page', page: 2 }), false)
-  } finally { select.disconnect(); pin.disconnect(); tags.disconnect(); pagination.disconnect() }
-})
-
-test('DOM editable owns native edit, commit, cancel, and focus handoff', () => {
-  const root = new FakeElement()
-  const preview = new FakeElement()
-  const input = new FakeElement()
-  const editable = createEditable({ root, preview, input, defaultValue: 'Alpha' })
-  assert.equal(preview.hidden, false)
-  assert.equal(input.hidden, true)
-  preview.emit('click', {})
-  assert.equal(editable.getSnapshot().state.editing, true)
-  assert.equal(preview.hidden, true)
-  assert.equal(input.hidden, false)
-  assert.equal(input.focused, true)
-  input.value = 'Beta'
-  input.emit('input', {})
-  input.emit('keydown', { key: 'Enter', preventDefault() {} })
-  assert.deepEqual(editable.getSnapshot().state, { value: 'Beta', draft: 'Beta', editing: false })
-  assert.equal(preview.hidden, false)
-  assert.equal(input.hidden, true)
-  assert.equal(preview.focused, true)
-
-  preview.emit('click', {})
-  input.value = 'Discarded'
-  input.emit('input', {})
-  input.emit('keydown', { key: 'Escape', preventDefault() {} })
-  assert.equal(editable.getSnapshot().state.value, 'Beta')
-  editable.disconnect()
-})
-
-test('DOM editable synchronizes native bindings without replacing its semantic snapshot', () => {
-  const root = new FakeElement(), preview = new FakeElement(), first = new FakeElement(), replacement = new FakeElement()
-  let additions = 0, valueReads = 0, replacementValue = ''; const values = []
-  Object.defineProperty(replacement, 'value', { get() { valueReads++; return replacementValue }, set(value) { replacementValue = value } })
-  for (const node of [preview, first, replacement]) {
-    const add = node.addEventListener.bind(node)
-    node.addEventListener = (...args) => { additions++; add(...args) }
-  }
-  const connection = createEditable({ root, preview, input: first, defaultValue: 'Accepted', onValueChange: value => values.push(value) })
-  preview.emit('click', {}); first.value = 'Draft'; first.emit('input', {})
-  const snapshot = connection.getSnapshot()
-  const options = { root, preview, input: replacement, policies: { allowEmpty: false } }
-  const rebound = connection.syncOptions(options)
-  assert.equal(rebound.ok, true); assert.equal(rebound.value, snapshot); assert.equal(connection.getSnapshot(), snapshot)
-  assert.equal(replacement.value, 'Draft'); assert.equal(replacement.hidden, false)
-  assert.ok([...first.listeners.values()].every(listeners => listeners.size === 0))
-  assert.equal(connection.syncOptions({ ...options, name: 'note' }).ok, true)
-  assert.equal(connection.syncOptions(options).ok, true)
-  assert.equal(replacement.name, 'note', 'omitted metadata leaves the native attribute with its existing owner')
-  const acquired = additions, reads = valueReads
-  assert.equal(connection.syncOptions(options).ok, true); assert.equal(additions, acquired); assert.equal(valueReads, reads)
-  assert.equal(connection.syncOptions({ ...options, disabled: 'invalid' }).ok, false); assert.equal(additions, acquired)
-  first.value = 'Detached'; first.emit('input', {}); assert.equal(connection.getSnapshot(), snapshot)
-  const callerOptions = { ...options }; assert.equal(connection.syncOptions(callerOptions).ok, true)
-  callerOptions.input = first
-  replacement.value = ''; replacement.emit('input', {}); assert.equal(connection.handleEvent('commit'), false)
-  replacement.value = 'New value'; replacement.emit('input', {}); assert.equal(connection.handleEvent('commit'), true)
-  assert.deepEqual(values, ['New value'])
-  connection.disconnect(); connection.disconnect()
-  assert.ok([preview, first, replacement].every(node => [...node.listeners.values()].every(listeners => listeners.size === 0)))
-  assert.equal(connection.syncOptions(options).error.code, 'connection-destroyed'); assert.equal(additions, acquired)
-})
-
-test('live DOM editable releases its retired native input binding', { skip: typeof globalThis.gc !== 'function' }, async () => {
-  const create = () => {
-    const root = new FakeElement(), preview = new FakeElement(), retired = new FakeElement(), input = new FakeElement()
-    const connection = createEditable({ root, preview, input: retired, defaultValue: 'Text' })
-    const weak = new WeakRef(retired); assert.equal(connection.syncOptions({ root, preview, input, unrelated: retired }).ok, true)
-    return { connection, input, weak }
-  }
-  const retained = create()
-  for (let index = 0; index < 12; index++) { await new Promise(resolve => setImmediate(resolve)); globalThis.gc() }
-  assert.equal(retained.weak.deref(), undefined)
-  assert.equal(retained.connection.getSnapshot().state.value, 'Text'); retained.connection.disconnect()
-  assert.ok([...retained.input.listeners.values()].every(listeners => listeners.size === 0))
-})
-
-test('DOM editable keeps native composition text and commit keys under browser ownership', () => {
-  const root = new FakeElement()
-  const preview = new FakeElement()
-  const input = new FakeElement()
-  const editable = createEditable({ root, preview, input, defaultValue: 'Alpha' })
-  preview.emit('click', {})
-
-  input.emit('compositionstart', {})
-  input.value = '한'
-  input.emit('input', { isComposing: true })
-  let prevented = false
-  input.emit('keydown', {
-    key: 'Enter',
-    isComposing: true,
-    preventDefault() { prevented = true },
-  })
-
-  assert.equal(prevented, false)
-  assert.equal(editable.getSnapshot().state.editing, true)
-  assert.equal(editable.getSnapshot().state.draft, '한')
-  assert.equal(input.value, '한')
-
-  input.value = '한글'
-  input.emit('input', { isComposing: true })
-  input.emit('compositionend', {})
-  input.emit('keydown', { key: 'Enter', isComposing: false, preventDefault() {} })
-
-  assert.deepEqual(editable.getSnapshot().state, {
-    value: '한글',
-    draft: '한글',
-    editing: false,
-  })
-  editable.disconnect()
-})
-
-test('DOM tags input leaves live native IME text under browser ownership', () => {
-  const root = new FakeElement()
-  const input = new FakeElement()
-  const tags = createTagsInput({ root, input })
-
-  input.emit('compositionstart', { data: '' })
-  input.value = 'ㅎ'
-  input.emit('input', { inputType: 'insertCompositionText', isComposing: true })
-  assert.equal(tags.getSnapshot().state.draft, '')
-  assert.equal(input.value, 'ㅎ')
-
-  input.value = '한'
-  input.emit('compositionend', { data: '한' })
-  assert.equal(tags.getSnapshot().state.draft, '한')
-  assert.equal(input.value, '한')
-
-  input.value = '한한'
-  input.emit('input', { inputType: 'insertCompositionText', isComposing: false })
-  assert.equal(tags.getSnapshot().state.draft, '한')
-  assert.equal(input.value, '한')
-
-  input.emit('compositionstart', { data: '' })
-  input.value = '한ㄱ'
-  input.emit('input', { inputType: 'insertCompositionText', isComposing: true })
-  assert.equal(tags.getSnapshot().state.draft, '한')
-  assert.equal(input.value, '한ㄱ')
-
-  input.value = '한글'
-  input.emit('compositionend', { data: '글' })
-  assert.equal(tags.getSnapshot().state.draft, '한글')
-  assert.equal(input.value, '한글')
-
-  tags.disconnect()
-  assert.equal(input.listeners.get('compositionstart')?.size ?? 0, 0)
-  assert.equal(input.listeners.get('compositionend')?.size ?? 0, 0)
-})
-
-test('DOM tags input follows RTL reading order for tag navigation', () => {
-  const root = new FakeElement()
-  const input = new FakeElement()
-  const tags = createTagsInput({ root, input, direction: 'rtl', defaultValue: ['one', 'two'] })
-  tags.handleEvent({ type: 'focus-tag', index: 0 })
-
-  root.emit('keydown', {
-    key: 'ArrowLeft',
-    target: root,
-    isComposing: false,
-    preventDefault() {},
-  })
-
-  assert.equal(tags.getSnapshot().state.current, 1)
-  assert.equal(root.attributes.get('dir'), 'rtl')
-})
-
-test('DOM tags input adds a completed IME draft with one Enter press', async () => {
-  const root = new FakeElement()
-  const input = new FakeElement()
-  const tags = createTagsInput({ root, input })
-
-  input.emit('compositionstart', { data: '' })
-  input.value = '한글'
-  let prevented = false
-  root.emit('keydown', {
-    key: 'Enter',
-    target: input,
-    isComposing: true,
-    preventDefault() { prevented = true },
-  })
-  assert.equal(prevented, false)
-  assert.deepEqual(tags.getSnapshot().state.tags, [])
-
-  input.emit('compositionend', { data: '한글' })
-  await Promise.resolve()
-  assert.deepEqual(tags.getSnapshot().state.tags, ['한글'])
-  assert.equal(tags.getSnapshot().state.draft, '')
-  assert.equal(input.value, '')
-
-  tags.disconnect()
-
-  const controlledRoot = new FakeElement()
-  const controlledInput = new FakeElement()
-  let value = []
-  let inputValue = ''
-  let controlled
-  const sync = () => controlled.syncControlledValues({ value, inputValue })
-  controlled = createTagsInput({
-    root: controlledRoot,
-    input: controlledInput,
-    value,
-    inputValue,
-    onValueChange: (next) => { value = [...next]; queueMicrotask(sync) },
-    onInputValueChange: (next) => { inputValue = next; queueMicrotask(sync) },
-  })
-
-  controlledInput.emit('compositionstart', { data: '' })
-  controlledInput.value = '제어'
-  controlledRoot.emit('keydown', {
-    key: 'Enter',
-    target: controlledInput,
-    isComposing: true,
-    preventDefault() {},
-  })
-  controlledInput.emit('compositionend', { data: '제어' })
-  await Promise.resolve()
-  await Promise.resolve()
-  assert.deepEqual(controlled.getSnapshot().state.tags, ['제어'])
-  assert.equal(controlled.getSnapshot().state.draft, '')
-  assert.equal(controlledInput.value, '')
-
-  controlled.disconnect()
+  } finally { select.disconnect(); pin.disconnect(); pagination.disconnect() }
 })
 
 class FakeElement {

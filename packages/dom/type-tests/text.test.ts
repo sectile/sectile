@@ -26,25 +26,27 @@ colorConnection.disconnect()
 getColorPickerInputAttributes(colorState, { part: 'anything' })
 // @ts-expect-error Projected attributes are readonly caller facts.
 colorInput.value = '#000000'
-import { createTagsInput, type TagsInputRemoveLabelResolver } from '@sectile/dom/tags-input'
+import { createTagsInput, type TagsInputAnnounceHandler, type TagsInputRemoveLabelResolver } from '@sectile/dom/tags-input'
 const removeTag: TagsInputRemoveLabelResolver = (value, index) => index ? undefined : `Remove ${value}`
-createTagsInput({ root: document.createElement('div'), input: document.createElement('input'), removeLabel: removeTag }).disconnect()
+const announceTags: TagsInputAnnounceHandler = ({ added, removed, skipped }) => { const texts: readonly string[] = [...added, ...removed, ...skipped]; void texts }
+createTagsInput({ root: document.createElement('div'), input: document.createElement('input'), removeLabel: removeTag, onAnnounce: announceTags }).disconnect()
 // @ts-expect-error Accessible names are text, not numeric values.
 const invalidTagLabel: TagsInputRemoveLabelResolver = () => 1
 void invalidTagLabel
-import { createEditable, type EditableBindingOptions } from '@sectile/dom/editable'
+import { createEditable, type EditableConfiguration } from '@sectile/dom/editable'
 
 declare const element: HTMLInputElement
 declare const nativeBeforeInput: InputEvent
 declare const preview: HTMLElement
 const editable = createEditable({ root: preview, preview, input: element, defaultValue: 'Text' })
-const binding: EditableBindingOptions = { root: preview, preview, input: element, policies: { allowEmpty: false } }
-const rebound = editable.syncOptions(binding)
-if (rebound.ok) { const draft: string = rebound.value.state.draft; void draft }
-// @ts-expect-error Binding synchronization preserves the existing control/value mode.
-editable.syncOptions({ ...binding, value: 'New controlled value' })
-// @ts-expect-error Native bindings remain readonly caller facts.
-binding.input = element
+const configuration: EditableConfiguration = { policies: { allowEmpty: false }, submitOnBlur: true }
+const configured = editable.configure(configuration)
+if (configured.ok) { const draft: string = configured.value.state.draft; void draft }
+editable.configure(configuration, { value: 'New value' })
+// @ts-expect-error The values of the owner come beside the configuration, not inside it.
+editable.configure({ ...configuration, value: 'New value' })
+// @ts-expect-error A configuration stays as the owner gave it.
+configuration.submitOnBlur = false
 
 const connection = createText({ element })
 const selectionInput: TextInput = { type: 'select', selection: { anchorCodeUnitOffset: 0, focusCodeUnitOffset: 0 } }

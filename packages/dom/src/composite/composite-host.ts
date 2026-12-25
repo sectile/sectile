@@ -6,6 +6,7 @@ import { CONTROLS } from '../interaction/gesture.js'
 import {
   createDOMAttributeBinding,
   projectAccessibleLabel,
+  writeAttributes,
   type DOMAttributeBinding,
 } from '../interaction/interaction.attributes.js'
 import { EDITED, endsEdit, ownsKey, usesKey } from '../interaction/keyboard.js'
@@ -489,15 +490,4 @@ function controlsNode(from: Element, root: HTMLElement, node: Node): boolean {
     for (const id of ids.split(/\s+/u)) if (id !== '' && scope.getElementById(id)?.contains(node) === true) return true
   }
   return false
-}
-
-/** Writes what differs. The tab stop is left out, because the focus entry owns it. */
-export function writeAttributes(element: HTMLElement, attributes: HostAttributes): void {
-  for (const [name, value] of Object.entries(attributes)) {
-    if (name === 'tabindex') continue
-    const next = value === undefined ? null : String(value)
-    if ((element.getAttribute?.(name) ?? null) === next) continue
-    if (next === null) element.removeAttribute(name)
-    else element.setAttribute(name, next)
-  }
 }
