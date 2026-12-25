@@ -1,5 +1,5 @@
 import { unwrap } from '@sectile/core/result'
-import { fail, ok, validateID } from '../foundation.js'
+import { fail, ok, sameQueryValue, validateID } from '../foundation.js'
 import type {
   TabularAggregate,
   TabularDescriptorID,
@@ -51,17 +51,6 @@ export function sameTabularQuery(left: TabularQuery, right: TabularQuery): boole
 /** Whether two queries match the same rows: sorting, aggregates and pivots do not change membership. */
 export function sameTabularMatch(left: TabularQuery, right: TabularQuery): boolean {
   return sameQueryValue(left.filters, right.filters) && sameQueryValue(left.groups, right.groups)
-}
-
-function sameQueryValue(left: unknown, right: unknown): boolean {
-  if (Object.is(left, right)) return true
-  if (left === null || right === null || typeof left !== 'object' || typeof right !== 'object'
-    || Array.isArray(left) !== Array.isArray(right)) return false
-  const leftRecord = left as Readonly<Record<string, unknown>>
-  const rightRecord = right as Readonly<Record<string, unknown>>
-  const keys = Object.keys(leftRecord)
-  return keys.length === Object.keys(rightRecord).length && keys.every(key =>
-    Object.hasOwn(rightRecord, key) && sameQueryValue(leftRecord[key], rightRecord[key]))
 }
 
 export function createTabularQuery(

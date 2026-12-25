@@ -1,5 +1,5 @@
 import { unwrap } from '@sectile/core/result'
-import { fail, ok, validateID } from '../foundation.js'
+import { fail, ok, sameQueryValue, validateID } from '../foundation.js'
 import { canonicalizeTabularAccessState, EMPTY_PAGE_CURSORS } from './access.js'
 import { canonicalizeTabularColumnState } from './columns.js'
 export {
@@ -333,26 +333,29 @@ export function reconcileTabularState(
   }))
 }
 
+/**
+ * The query, provided its columns exist and allow what it asks of them. A descriptor the state already holds stays
+ * valid when an answer or a new source no longer names its column, until the owner of the query removes it.
+ */
 export function canonicalizeTabularStateQuery(
   model: Pick<TabularModel, 'columns' | 'limits'>,
   input: TabularQuery,
-  state?: Pick<TabularState, 'acceptedViewState'>,
+  state?: Pick<TabularState, 'acceptedViewState' | 'query'>,
 ): TabularResult<TabularQuery> {
   const query = tryCreateTabularQuery(input, model.limits)
   if (!query.ok) return query
   const schema = state?.acceptedViewState
   const columns = new Map((schema === undefined || schema.kind === 'none' ? model.columns : schema.view.columnSchema.columns)
     .map(column => [column.id, column]))
-  const slices: readonly (readonly [TabularColumnCapability, readonly { readonly id: string; readonly columnID?: string }[]])[] = [
-    ['sort', query.value.sort],
-    ['group', query.value.groups],
-    ['aggregate', query.value.aggregates],
-    ['pivot', query.value.pivots],
-    ['filter', query.value.filters.filter((filter) => filter.scope === 'column')],
+  const slices: readonly (readonly [TabularColumnCapability, keyof TabularQuery])[] = [
+    ['sort', 'sort'], ['group', 'groups'], ['aggregate', 'aggregates'], ['pivot', 'pivots'], ['filter', 'filters'],
   ]
-  for (const [capability, descriptors] of slices) {
-    for (const descriptor of descriptors) {
+  for (const [capability, slice] of slices) {
+    for (const descriptor of query.value[slice] as readonly { readonly id: string; readonly columnID?: string; readonly scope?: string }[]) {
+      if (descriptor.scope !== undefined && descriptor.scope !== 'column') continue
       const column = columns.get(descriptor.columnID as string)
+      if (column?.capabilities?.includes(capability) !== true
+        && state?.query[slice].some(held => sameQueryValue(held, descriptor)) === true) continue
       if (column === undefined) {
         return fail('construction', 'invalid-query-descriptor', 'Query descriptor column must exist in the Tabular model.', {
           id: descriptor.id,

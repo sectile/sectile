@@ -211,6 +211,37 @@ test('Q6: onQueryChange receives the reason of the event that changed a controll
   assert.deepEqual(seen, ['sort', 'filter', 'search', 'search', 'filter', 'replace'])
 })
 
+test('a rule on a column the source no longer names stays until its owner removes it, and blocks no other change', () => {
+  const rule = (id, value) => ({ id, scope: 'column', columnID: id, predicate: 'equals', value, enabled: true })
+  const query = { sort: [], filters: [rule('name', 'a')], groups: [], aggregates: [], pivots: [] }
+  const access = { kind: 'page', page: 1, itemsPerPage: 25, visibleRowCount: null, pagination: null }
+  for (const controlled of [false, true]) {
+    const controller = table({ initialValues: { query, accessState: access }, controlled: { query: controlled, accessState: controlled } })
+    const answer = (names) => {
+      const pending = controller.getSnapshot().state.requestState.pendingRequest
+      return controller.synchronizeView({ ...pending, viewRevision: pending.requestID, removedRowIDs: [],
+        rows: Array.from({ length: 25 }, (_, index) => ({ kind: 'leaf', id: `r${index}`, cells: { score: index, rank: index } })),
+        matchingLeafCount: { kind: 'known', value: 60 }, visibleRowCount: { kind: 'known', value: 60 },
+        columnSchema: { revision: pending.columnSchemaRevision, columns: columns.filter((column) => names.includes(column.id)), headers: [] } })
+    }
+    assert.equal(controller.requestView().ok, true)
+    assert.equal(answer(['score', 'rank']).ok, true)
+    if (controlled) {
+      const moved = controller.syncControlledValues({ query: { ...query }, accessState: { ...access, page: 2 } })
+      assert.equal(moved.ok, true, moved.error?.message)
+      assert.equal(controller.syncControlledValues({ query: { ...query, filters: [rule('name', 'b')] }, accessState: access }).error.code, 'invalid-query-descriptor')
+      continue
+    }
+    assert.deepEqual(toggle(controller, 'score', 'replace'), ['score:descending'])
+    assert.deepEqual(controller.getSnapshot().state.query.filters.map((filter) => filter.columnID), ['name'])
+    assert.equal(controller.dispatch({ type: 'set-filter', filter: rule('name', 'b') }).error.code, 'invalid-query-descriptor')
+    assert.equal(controller.dispatch({ type: 'remove-filter', id: 'name' }).ok, true)
+    assert.equal(controller.dispatch({ type: 'set-filter', filter: rule('name', 'a') }).error.code, 'invalid-query-descriptor')
+    assert.equal(controller.dispatch({ type: 'replace-source' }).ok, true)
+    assert.deepEqual(toggle(controller, 'name', 'replace'), ['name:ascending'], 'a new source starts from the columns of the table')
+  }
+})
+
 test('Q1: the grid profile reduces the same query events through the shared table', () => {
   const grid = createDataGrid({ columns })
   const update = grid.dispatch({ type: 'toggle-column-sort', columnID: 'name', mode: 'replace' })

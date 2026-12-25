@@ -36,6 +36,18 @@ export function fail<T = never>(
   return failResult<T, TabularErrorCode>(errorClass, code, message, details)
 }
 
+/** Compares admitted query data by its contents, without serializing or retaining it. */
+export function sameQueryValue(left: unknown, right: unknown): boolean {
+  if (Object.is(left, right)) return true
+  if (left === null || right === null || typeof left !== 'object' || typeof right !== 'object'
+    || Array.isArray(left) !== Array.isArray(right)) return false
+  const leftRecord = left as Readonly<Record<string, unknown>>
+  const rightRecord = right as Readonly<Record<string, unknown>>
+  const keys = Object.keys(leftRecord)
+  return keys.length === Object.keys(rightRecord).length && keys.every(key =>
+    Object.hasOwn(rightRecord, key) && sameQueryValue(leftRecord[key], rightRecord[key]))
+}
+
 /**
  * An event that fails a construction-time check is a rejected transition, not a failed construction:
  * the same code is reported as `transition-rejection`. Other classes, and successes, pass unchanged.
