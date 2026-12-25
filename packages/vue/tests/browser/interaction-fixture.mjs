@@ -1149,8 +1149,11 @@ window.sectileProbe = {
     const input = host.querySelector('input'); input.focus(); input.setSelectionRange(1, 1)
     min.value = '0.16'; model.value = '0.16'; await settle()
     const spin = { errors: errors.slice(), text: input.value, focused: document.activeElement === input }
-    // An invalid replacement keeps the prior connection usable.
+    // A value that the new bounds do not hold gives way to the nearest one.
     min.value = '2'; model.value = '0'; await settle()
+    const moved = { errors: errors.slice(), text: input.value }
+    // Bounds that make no range are refused, and the ones before them stay in place.
+    min.value = '2000'; await settle()
     const rejected = { errors: errors.slice(), text: input.value }; reset()
     const keys = []
     for (const scenario of ['input', 'range', 'alt', 'prevented', 'root']) {
@@ -1163,7 +1166,7 @@ window.sectileProbe = {
       keys.push({ scenario, value: carousel.getSnapshot().state.cursor.current })
       carousel.destroy(); root.remove()
     }
-    return { initialFocus, placeholder, spin, rejected, keys }
+    return { initialFocus, placeholder, spin, moved, rejected, keys }
   },
   async retainedDrawer(compound) {
     reset()

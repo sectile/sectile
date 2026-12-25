@@ -18,13 +18,15 @@ export function verifyOpusControls(browser, aliases) {
     await page.waitForLoadState('networkidle')
     const { choices, popups } = await page.evaluate(() => ({ choices: window.opusControls.choices, popups: window.opusControls.popups }))
     const problems = [...await verifyChoices(page, choices), ...await verifyPopups(page, popups)]
-    const collections = stepsOn(page), fields = stepsOn(page)
+    const collections = stepsOn(page), fields = stepsOn(page), ranges = stepsOn(page)
     await verifyCollections(page, collections)
     await verifyFields(page, fields)
+    await verifyRanges(page, ranges)
     await page.close()
-    assert.deepEqual([...problems, ...collections.problems, ...fields.problems, ...errors], [])
+    assert.deepEqual([...problems, ...collections.problems, ...fields.problems, ...ranges.problems, ...errors], [])
     return [{
-      id: 'opus-controls', choices: choices.length, popups: popups.length, collectionSteps: collections.count(), fieldSteps: fields.count(), result: 'passed',
+      id: 'opus-controls', choices: choices.length, popups: popups.length, collectionSteps: collections.count(), fieldSteps: fields.count(),
+      rangeSteps: ranges.count(), result: 'passed',
     }]
   })
 }
@@ -325,4 +327,87 @@ async function verifyFields(page, { press, button, change, show, check }) {
   await page.getByRole('textbox', { name: 'Note two' }).focus()
   await page.waitForTimeout(500)
   await check('the focus in a slide', { focus: 'textbox Note two', modelValue: 'two' })
+}
+
+/** Numbers on a track and in a field. A press moves nothing by itself, and new bounds take the value along. */
+async function verifyRanges(page, { press, button, change, show, check }) {
+  const boxOf = locator => locator.boundingBox()
+  /** Holds a thumb off its center and drags it by a part of the track. The caller lets go. */
+  const drag = async (thumb, track, { x = 0, y = 0 }) => {
+    const from = await boxOf(thumb), { width, height } = await boxOf(track)
+    const start = { x: from.x + from.width / 2 + Math.min(4, from.width / 4), y: from.y + from.height / 2 + Math.min(4, from.height / 4) }
+    await page.mouse.move(start.x, start.y)
+    await page.mouse.down()
+    await check('a held press on the thumb', { changes: [] })
+    await page.mouse.move(start.x + width * x, start.y + height * y, { steps: 4 })
+  }
+  const subject = page.locator('#subject'), track = subject.locator('[data-part="track"]').first()
+
+  await show('slider', { modelValue: '30' })
+  await press('Tab', 'ArrowRight', 'PageUp')
+  await check('an arrow and a page', { focus: 'slider Volume', modelValue: '85', shown: ['85'], changes: [['modelValue', '35'], ['modelValue', '85']] })
+  await drag(page.getByRole('slider'), track, { x: -0.5 })
+  await check('a drag', { focus: 'slider Volume', modelValue: '35' })
+  await change({}, { max: 30 })
+  await check('the page moves a bound during a drag', { modelValue: '30', shown: ['30'], changes: [['modelValue', '30']] })
+  await page.mouse.up()
+  await change({ modelValue: '10' }, { direction: 'rtl' })
+  const { x, y, width, height } = await boxOf(track)
+  await page.mouse.click(x + width * 0.1, y + height / 2)
+  await check('a press on the track from right to left', { focus: 'slider Volume', modelValue: '90' })
+  await press('ArrowRight')
+  await check('an arrow from right to left', { modelValue: '85' })
+
+  await show('slider-form')
+  await press('Tab', 'End')
+  await button('Read').click()
+  await check('the value of the form', { shown: ['100'], changes: [['volume', '100']] })
+  await button('Reset').click()
+  await button('Read').click()
+  await check('the value after a reset', { shown: ['30'], changes: [['volume', '30']] })
+
+  await show('multi-thumb-slider', { modelValue: ['100', '100'] })
+  await page.getByRole('slider').last().focus()
+  await press('ArrowRight', 'ArrowLeft')
+  await check('a thumb at its neighbor', { focus: 'slider high', modelValue: ['100', '100'], changes: [] })
+  await drag(page.getByRole('slider').last(), track, { x: -0.5 })
+  await page.mouse.up()
+  await check('a drag of two thumbs that meet', { focus: 'slider low', modelValue: ['50', '100'], shown: ['50', '100'] })
+
+  const handle = page.getByRole('separator')
+  const panels = subject.locator('[data-scope="window-splitter"][data-part="root"]')
+  await show('window-splitter', { modelValue: '50' })
+  await press('Tab', 'ArrowRight', 'PageUp')
+  await check('an arrow and a page', { focus: 'separator Panels', line: 'vertical', modelValue: '61' })
+  await drag(handle, panels, { x: -0.2 })
+  await page.mouse.up()
+  await check('a drag', { focus: 'separator Panels', modelValue: '41' })
+  await change({}, { direction: 'rtl' })
+  await press('ArrowRight')
+  await check('an arrow from right to left', { modelValue: '40' })
+  await drag(handle, panels, { x: 0.2 })
+  await page.mouse.up()
+  await check('a drag from right to left', { modelValue: '20' })
+  await change({ modelValue: '50' }, { orientation: 'vertical' })
+  await handle.focus()
+  await press('ArrowDown', 'PageDown')
+  await check('the keys that go down', { line: 'horizontal', modelValue: '61' })
+  await drag(handle, panels, { y: -0.2 })
+  await page.mouse.up()
+  await check('a drag that goes up', { modelValue: '41' })
+
+  await show('spin-button', { modelValue: '4' })
+  await page.getByRole('spinbutton').click()
+  await press('ArrowUp', 'ControlOrMeta+a')
+  await page.keyboard.type(' 7 ')
+  await press('Enter')
+  await check('a typed number', { focus: 'spinbutton Guests', modelValue: '7', caret: '7|', changes: [['modelValue', '5'], ['modelValue', '7']] })
+  await press('ControlOrMeta+a')
+  await page.keyboard.type('70')
+  await press('Enter')
+  await check('a number outside the range', { focus: 'spinbutton Guests', caret: '70|', changes: [] })
+  await press('Escape')
+  await check('Escape gives the number back', { modelValue: '7', caret: '7|' })
+  await change({}, { max: 6 })
+  await check('the page moves a bound', { focus: 'spinbutton Guests', modelValue: '6', caret: '6|', changes: [['modelValue', '6']] })
 }

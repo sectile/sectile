@@ -1,8 +1,8 @@
 // Controls of Opus between two buttons of the page, to see what one key or press does and who holds the focus.
 import {
   Accordion, AppProvider, Carousel, CascadeSelect, CheckboxGroup, CheckboxTree, Editable, Feed, FeedItem, FeedLoadEarlier, Grid, GridCell, GridRow, Listbox,
-  RadioGroup, Select, TabularEditTrigger, Tabs, TagsInput, ToggleGroup, TreeGrid, TreeGridCell, TreeGridDisclosure, TreeGridEditor, TreeGridRow, TreeSelect,
-  TreeView,
+  MultiThumbSlider, RadioGroup, Select, Slider, SpinButton, TabularEditTrigger, Tabs, TagsInput, ToggleGroup, TreeGrid, TreeGridCell, TreeGridDisclosure,
+  TreeGridEditor, TreeGridRow, TreeSelect, TreeView, WindowSplitter,
 } from '@sectile/opus'
 import '@sectile/opus/styles.css'
 import { createApp, h, nextTick, shallowReactive, shallowRef } from 'vue'
@@ -46,6 +46,20 @@ const controls = {
   'editable': () => h(Editable, {
     label: 'Title', submitOnBlur: true, showActions: true, validate: text => text.length > 1, ...model('modelValue'), ...props.value,
   }),
+  'slider': () => h(Slider, { label: 'Volume', step: 5, ...model('modelValue'), ...props.value }),
+  // The slider keeps its own value here, and the browser resets the form.
+  'slider-form': () => h('form', null, [
+    h(Slider, { label: 'Volume', name: 'volume', step: 5, defaultValue: 30 }),
+    h('button', { type: 'reset' }, 'Reset'),
+    h('button', { type: 'button', onClick: ({ target }) => { changes.push(['volume', new FormData(target.form).get('volume')]) } }, 'Read'),
+  ]),
+  'multi-thumb-slider': () => h(MultiThumbSlider, {
+    thumbs: ['low', 'high'], getThumbLabel: id => id, step: 5, ...model('modelValue'), ...props.value,
+  }),
+  'window-splitter': () => h(WindowSplitter, { label: 'Panels', style: 'height: 500px', ...model('modelValue'), ...props.value }, {
+    before: () => 'First', after: () => 'Second',
+  }),
+  'spin-button': () => h(SpinButton, { label: 'Guests', min: 0, max: 10, ...model('modelValue'), ...props.value }),
   'tree-grid': () => h(TreeGrid, {
     'rows': files.map(({ id, parentID }) => ({ id, parentID, cells: [`${id}:name`, `${id}:note`] })), 'label': 'Files',
     'getCellValue': id => names[id.split(':')[0]], 'setCellValue': (id, text) => { names[id.split(':')[0]] = text; changes.push(['text', text]) },
@@ -124,6 +138,8 @@ window.opusControls = {
     const active = document.activeElement, { value: text, selectionStart: caret } = active
     return {
       ...kept, names: { ...names }, changes: changes.splice(0),
+      shown: [...document.querySelectorAll('#subject [aria-valuenow]')].map(control => control.getAttribute('aria-valuenow')),
+      line: document.querySelector('#subject [role="separator"]')?.getAttribute('aria-orientation'),
       caret: active.localName === 'input' ? `${text.slice(0, caret)}|${text.slice(caret)}` : null,
       focus: active.id === 'before' || active.id === 'after' ? active.id : active === document.body ? 'nowhere'
         : `${active.getAttribute('role') ?? (active.localName === 'input' ? 'textbox' : active.localName)} ${active.getAttribute('aria-label') ?? active.innerText.trim().replace(/\s+/gu, ' ')}`.trim(),
