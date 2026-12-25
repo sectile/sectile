@@ -20,7 +20,7 @@ test('a controlled terminal number field claims Escape for a draft its owner has
   scope.open({ layer: { id: 'dialog', mode: 'modal' }, close: reason => closed.push(reason) })
   const draft = createTextEditingState('57', { anchorCodeUnitOffset: 2, focusCodeUnitOffset: 2 })
   // The owner applies proposals on a later render, not inside the callback.
-  const field = createNumberField({ value: '5', inputState: draft, onInputStateChange: details => proposals.push(details.value.snapshot.text) })
+  const field = createNumberField({ value: '5', inputState: draft, onInputStateChange: state => proposals.push(state.snapshot.text) })
   if (!field.handleKeyboardInput({ key: 'escape' })) scope.dismissTop('escape')
   assert.deepEqual(proposals, ['5'])
   assert.deepEqual(closed, [], 'the restoring cancel keeps Escape from the layer')

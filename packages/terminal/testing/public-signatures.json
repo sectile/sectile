@@ -287,7 +287,7 @@
       "types": "dist/temporal/year-range-picker.d.ts"
     }
   ],
-  "fingerprint": "807cb64f945584e05fa8df84adc665ff31a746ce826e7aaa53848abd07fe3f32",
+  "fingerprint": "8d93659579a5cd5a1804505c92ef37780684f6a26d218748054d1b0ec4e5e4de",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -359,7 +359,7 @@
     },
     {
       "path": "dist/index.d.ts",
-      "sha256": "85999492c148183ec9169c5c64f4a012a6e6b9e09facaa6c38dd50fe8442d5aa"
+      "sha256": "21b86c57f5220acdb9d6ce156ee121ef09ebe374ff8f6388c3122fbf13c87215"
     },
     {
       "path": "dist/keyboard.d.ts",
@@ -411,7 +411,7 @@
     },
     {
       "path": "dist/number-field.d.ts",
-      "sha256": "19f47f5f9f8abb6c68ced040602d4a9bd5baa647c7f80f18d019efb7171202e9"
+      "sha256": "41ea3c5ab853311df56bc3ef475a5595c0a39f75416eb0fe63334d029c55f2b7"
     },
     {
       "path": "dist/overlay/menu-control.d.ts",
@@ -439,7 +439,7 @@
     },
     {
       "path": "dist/quantity-field.d.ts",
-      "sha256": "0f56f7d77181385aeabd250e606d4e828016bcd68888e82cb720def7f62e40a7"
+      "sha256": "aaea8489b18e4c9458bc920c6207d0f48f8ca5f13af53fb3caced38e32b26598"
     },
     {
       "path": "dist/radio-group.d.ts",
@@ -570,8 +570,12 @@
       "sha256": "74326a426d105fb2fcaa47336f588ba4998247e856c5e9f68ecccc8fb8c8c74f"
     },
     {
+      "path": "dist/text/number-input.d.ts",
+      "sha256": "a305644d62f61604d8873163702182c07b336090864c745fe15c586005b01f75"
+    },
+    {
       "path": "dist/text/text.input.d.ts",
-      "sha256": "717e387722ab1468dd978d840988af154751166da56c49fa03708fa592758e08"
+      "sha256": "0c3a399873a124e162f2e858881207b9078e1864b14bf3a67a11556d61bbf91d"
     },
     {
       "path": "dist/timer.d.ts",

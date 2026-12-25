@@ -102,8 +102,22 @@ export {
   type SpinButtonControlledValues,
   type SpinButtonOptions,
 } from './spin-button.js'
-export { createNumberField, tryCreateNumberField, type NumberFieldConnection, type NumberFieldOptions, type NumberFieldValueChangeDetails } from './number-field.js'
-export { createQuantityField, tryCreateQuantityField, type QuantityFieldConnection, type QuantityFieldOptions, type QuantityFieldValueChangeDetails } from './quantity-field.js'
+export {
+  createNumberField, tryCreateNumberField,
+  type NumberFieldConfiguration,
+  type NumberFieldConnection,
+  type NumberFieldControlledValues,
+  type NumberFieldOptions,
+  type NumberFieldValueChangeDetails,
+} from './number-field.js'
+export {
+  createQuantityField, tryCreateQuantityField,
+  type QuantityFieldConfiguration,
+  type QuantityFieldConnection,
+  type QuantityFieldControlledValues,
+  type QuantityFieldOptions,
+  type QuantityFieldValueChangeDetails,
+} from './quantity-field.js'
 export { createDialog, tryCreateDialog, type DialogConnection, type DialogOptions } from './dialog.js'
 export { createDrawer, tryCreateDrawer, type DrawerConnection, type DrawerOptions, type DrawerSide } from './drawer.js'
 export { createPopover, tryCreatePopover, type PopoverConnection, type PopoverOptions } from './popover.js'

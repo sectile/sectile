@@ -61,6 +61,26 @@ export function toTerminalTextInput(
     : { type, text, startCodeUnitOffset: start, endCodeUnitOffset: end, selection }
 }
 
+/** What a key does to the caret of a text. With Shift it moves one end of the selection. */
+export function toCaretEvent({ snapshot: { selection, text } }: TextEditingState, { key, shiftKey }: TerminalKeyboardInput): TextEvent | null {
+  const { startCodeUnitOffset: start, endCodeUnitOffset: end, focusCodeUnitOffset: caret } = selection
+  const leaves = start !== end && shiftKey !== true
+  let focus: number
+  switch (key) {
+    case 'home': focus = 0; break
+    case 'end': focus = text.length; break
+    case 'left': focus = leaves ? start : previousGraphemeOffset(text, caret); break
+    case 'right': focus = leaves ? end : nextGraphemeOffset(text, caret); break
+    default: return null
+  }
+  return Object.freeze({
+    type: 'select',
+    selection: shiftKey === true
+      ? Object.freeze({ anchorCodeUnitOffset: selection.anchorCodeUnitOffset, focusCodeUnitOffset: focus })
+      : collapsedSelection(focus),
+  })
+}
+
 function collapsedSelection(offset: number): TextSelectionInput {
   return Object.freeze({ anchorCodeUnitOffset: offset, focusCodeUnitOffset: offset })
 }
