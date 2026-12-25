@@ -54,6 +54,7 @@ function createTreeChoice<Root extends typeof CheckboxTreeRoot | typeof TreeView
       const messages = useMessages('hierarchical', hierarchicalMessages)
       const nodes = () => attrs['nodes'] as readonly LabeledTreeNode[]
       const byID = computed(() => new Map(nodes().map(node => [node.id, node])))
+      const label = (id: string) => byID.value.get(id)?.label ?? id
       const renderForm = root === CheckboxTreeRoot ? useCompositeValueForm({
         get name() { return attrs['name'] as string | undefined },
         get form() { return attrs['form'] as string | undefined },
@@ -72,7 +73,7 @@ function createTreeChoice<Root extends typeof CheckboxTreeRoot | typeof TreeView
         const content = { default: (state: TreeViewRootSlotProps) => renderTreeChoiceRows({
           ...parts,
           unmountOnExit: props.unmountOnExit,
-          label: id => byID.value.get(id)?.label ?? id,
+          label,
           disclosureLabel: messages.value.subitems,
           renderLabel: (id, label, item) => slots['item']?.({
             id, label, node: byID.value.get(id), disabled: item.disabled, expanded: item.expanded,
@@ -82,11 +83,14 @@ function createTreeChoice<Root extends typeof CheckboxTreeRoot | typeof TreeView
           children: state.getChildren,
           isBranch: state.isBranch,
         }) }
-        const sizeAttrs = { ...props.size && controlRecipe({ size: props.size }).root, ...props.flush && { 'data-flush': '' } }
-        if (!renderForm) return h(root as Component, { ...attrs, ...sizeAttrs, asChild: false, ref: handle }, content)
+        const own = {
+          ...props.size && controlRecipe({ size: props.size }).root, ...props.flush && { 'data-flush': '' },
+          textValue: attrs['textValue'] ?? attrs['text-value'] ?? label, asChild: false,
+        }
+        if (!renderForm) return h(root as Component, { ...attrs, ...own, ref: handle }, content)
         const { name: _name, form: _form, required: _required, ...visual } = attrs
         return renderForm(metadata => h(root as Component, {
-          ...metadata, ...visual, ...sizeAttrs, asChild: false, disabled: metadata['disabled'], readonly: metadata['readonly'], ref: handle,
+          ...metadata, ...visual, ...own, disabled: metadata['disabled'], readonly: metadata['readonly'], ref: handle,
         }, content))
       }
     },

@@ -51,6 +51,7 @@ export const UINavigationMenu: NavigationMenuComponent = defineComponent({
     unmountOnExit: Boolean,
     disabledItems: Array as PropType<readonly string[]>,
     textValue: Function as PropType<NavigationMenuRootProps['textValue']>,
+    typeahead: Object as PropType<NavigationMenuRootProps['typeahead']>,
   },
   setup(props, { attrs, slots }) {
     const messages = useMessages('navigation', navigationMessages)
@@ -127,6 +128,7 @@ export const UINavigationMenu: NavigationMenuComponent = defineComponent({
         disabledItems: menu.value.disabledItems,
         ...(props.current === undefined ? {} : { current: props.current }),
         ...(props.textValue === undefined ? {} : { textValue: props.textValue }),
+        ...(props.typeahead === undefined ? {} : { typeahead: props.typeahead }),
       }
       if (slots['default']) return h(Menu, bindings, slots)
       return h(Menu, { as: 'nav', ...bindings, textValue: props.textValue ?? textValue }, {

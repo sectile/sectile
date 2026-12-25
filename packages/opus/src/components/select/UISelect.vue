@@ -25,7 +25,7 @@ type SelectPosition = Pick<SelectRootProps,
 
 const props = withDefaults(defineProps<Pick<SelectRootProps,
   'modelValue' | 'defaultValue' | 'defaultOpen' |
-  'formOptions' | 'renderedItems' | 'textValue' | 'typeaheadTimeoutMs' | 'unmountOnExit' | 'name' | 'form'
+  'formOptions' | 'renderedItems' | 'textValue' | 'typeahead' | 'unmountOnExit' | 'name' | 'form'
 > & SelectPosition & ClearableProps & {
   open?: boolean | undefined
   disabled?: boolean | undefined
@@ -166,7 +166,7 @@ provide(selectKey, {
       v-bind="mergeProps({
         ...positioning,
         ...definedProps({ disabled: options.length === 0 ? true : disabled, readonly, name, form, required: isRequired && editable }),
-        ...definedProps({ label: ariaLabel ?? label, defaultValue, formOptions, typeaheadTimeoutMs }),
+        ...definedProps({ label: ariaLabel ?? label, defaultValue, formOptions, typeahead }),
         ...rootHandlers,
       }, overlaySheet.bindings())"
       :items="values"

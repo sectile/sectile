@@ -15,7 +15,7 @@ import {
   Popover, PopoverContent, PopoverTitle,
   AngleScale, CanvasViewport, CoordinateAxes, PathScale, Ruler as UIRuler,
   Select as UISelect, Stepper as UIStepper, TemporalProvider as UITemporalProvider, TimeField as UITimeField, TimeRangeField as UITimeRangeField, ToggleButton as UIToggleButton, Toolbar as UIToolbar, ToolbarItem as UIToolbarItem,
-  Sheet, SheetContent, SheetHandle, SheetTitle, koMessages,
+  Sheet, SheetContent, SheetHandle, SheetTitle, Timer, koMessages,
 } from '@sectile/opus'
 
 const date = { year: 2026, month: 8, day: 22 }
@@ -36,6 +36,17 @@ const koreanFormatting = { locale: 'ko-KR-u-hc-h23', timeZone: 'Asia/Seoul' }
 function renderKorean(component, props, content) {
   return render(UITemporalProvider, { formatting: koreanFormatting }, () => h(component, props, content))
 }
+
+test('a timer shows the days of a longer time in the locale of the app', async () => {
+  const shown = async (startMs, locale) => renderedElements(await render(AppProvider, { locale }, () => h(Timer, { countdown: true, startMs })))
+    .filter(({ attrs }) => attrs.get('data-part') === 'item').map(({ text }) => text)
+  const day = 86_400_000
+  assert.deepEqual(await shown(0), ['00', '00'])
+  assert.deepEqual(await shown(day - 1_000), ['23', '59', '59'])
+  assert.deepEqual(await shown(day), ['1 day', '00', '00', '00'])
+  assert.deepEqual(await shown(2 * day + 3_605_000), ['2 days', '01', '00', '05'])
+  assert.deepEqual(await shown(2 * day + 3_605_000, 'ko-KR'), ['2일', '01', '00', '05'])
+})
 
 test('inactive panel bodies stay mounted by default and opt out with unmount-on-exit', async () => {
   const items = ['active', 'inactive']

@@ -146,8 +146,8 @@ defineExpose({
             >
               <slot name="item" :id="id" :side="side" :node="nodeUnder(id, side === 'source' ? sourceID : targetID)"
                 :selected="selected" :disabled="itemDisabled">
-                <span v-if="iconFor" class="opus-transfer__item-label"><UIItemIcon :icon="iconFor(id)" />{{ id }}</span>
-                <template v-else>{{ id }}</template>
+                <span v-if="iconFor" class="opus-transfer__item-label"><UIItemIcon :icon="iconFor(id)" />{{ textValue?.(id) ?? id }}</span>
+                <template v-else>{{ textValue?.(id) ?? id }}</template>
               </slot>
             </TransferItem>
             <div v-if="!(side === 'source' ? state.sourceItems : state.targetItems).length" class="opus-transfer__empty">

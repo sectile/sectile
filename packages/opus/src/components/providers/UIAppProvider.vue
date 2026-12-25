@@ -10,7 +10,7 @@ import type { IconOverrides } from '../shared/icons'
 import type { OpusMessageOverrides } from '../shared/opus.messages'
 
 export interface AppProviderToastOptions {
-  provider?: Omit<ToastProviderProps, 'toasts' | 'initialToasts'>
+  provider?: Omit<ToastProviderProps, 'toasts' | 'defaultToasts'>
   position?: ToastPosition
   label?: string
   expand?: boolean

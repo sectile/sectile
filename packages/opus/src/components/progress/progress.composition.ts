@@ -8,8 +8,8 @@ import {
   TimerActionTrigger, TimerArea, TimerControl, TimerItem, TimerRoot, TimerSeparator,
   type TimerCompleteHandler, type TimerRootProps, type TimerRunningChangeHandler, type TimerSlotProps, type TimerTickHandler,
 } from '@sectile/vue/timer'
-import { defineComponent, h, type Component, type PublicProps, type Ref, type VNodeChild } from 'vue'
-import { useMessages } from '../shared/opus.messages'
+import { computed, defineComponent, h, type Component, type PublicProps, type Ref, type VNodeChild } from 'vue'
+import { useLocale, useMessages } from '../shared/opus.messages'
 import { progressMessages, type ProgressMessages } from './progress.messages'
 
 type StatusSlots<State, Name extends string> = Partial<Record<Name, (state: State) => VNodeChild>>
@@ -65,17 +65,30 @@ export const UIMeterGroup = withStatusContent<MeterGroupRootProps, MeterGroupRoo
   slots.footer?.(state),
 ])
 
-function renderTimer(state: TimerSlotProps, attrs: Record<string, unknown>, slots: TimerSlots, messages: Readonly<Ref<ProgressMessages>>) {
+interface TimerText {
+  readonly messages: Readonly<Ref<ProgressMessages>>
+  readonly days: Readonly<Ref<Intl.NumberFormat>>
+}
+
+function useTimerText(): TimerText {
+  const locale = useLocale()
+  return {
+    messages: useMessages('progress', progressMessages),
+    days: computed(() => new Intl.NumberFormat(locale.value, { style: 'unit', unit: 'day', unitDisplay: 'long' })),
+  }
+}
+
+function renderTimer(state: TimerSlotProps, attrs: Record<string, unknown>, slots: TimerSlots, { messages, days }: TimerText) {
   const startMs = Number(attrs['startMs'] ?? attrs['start-ms'] ?? 0)
   const atStart = state.valueMs === startMs
-  const text = messages.value
+  const text = messages.value, { parts } = state
   const [action, label, icon] = state.running ? ['pause', text.pause, PauseIcon] as const
     : state.completed ? ['restart', text.restart, PlayIcon] as const
       : atStart ? ['start', text.start, PlayIcon] as const : ['resume', text.resume, PlayIcon] as const
   return [
     h(TimerArea, null, () => slots.display?.(state) ?? [
-      state.parts.hours > 0 && h(TimerItem, { type: 'hours' }),
-      state.parts.hours > 0 && h(TimerSeparator, null, () => ':'),
+      parts.days > 0 && [h(TimerItem, { type: 'days' }, () => days.value.format(parts.days)), h(TimerSeparator, null, () => ' ')],
+      (parts.days > 0 || parts.hours > 0) && [h(TimerItem, { type: 'hours' }), h(TimerSeparator, null, () => ':')],
       h(TimerItem, { type: 'minutes' }),
       h(TimerSeparator, null, () => ':'),
       h(TimerItem, { type: 'seconds' }),
@@ -90,5 +103,4 @@ function renderTimer(state: TimerSlotProps, attrs: Record<string, unknown>, slot
   ]
 }
 
-export const UITimer = withStatusContent<TimerProps, TimerSlotProps, TimerSlots, Readonly<Ref<ProgressMessages>>>(
-  TimerRoot, renderTimer, () => useMessages('progress', progressMessages))
+export const UITimer = withStatusContent<TimerProps, TimerSlotProps, TimerSlots, TimerText>(TimerRoot, renderTimer, useTimerText)
