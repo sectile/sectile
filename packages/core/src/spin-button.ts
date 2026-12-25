@@ -63,6 +63,16 @@ export function tryCreateSpinButtonState(
   return ok(Object.freeze({ value: range.valueAt(tick) as string, draft }))
 }
 
+/** The tick a step starts from: the typed text when it is a value of the range, and the committed value otherwise. */
+export function getSpinButtonStepStart(range: QuantizedRange, state: SpinButtonState, parse?: SpinButtonParser): number {
+  return (state.draft === null ? null : tickOfDraft(range, state.draft, parse)) ?? range.tickOf(state.value) as number
+}
+
+function tickOfDraft(range: QuantizedRange, draft: string, parse?: SpinButtonParser): number | null {
+  const parsed = parse === undefined ? draft : parse(draft)
+  return parsed === null ? null : range.tickOf(parsed)
+}
+
 export function applySpinButtonEvent(
   range: QuantizedRange,
   state: SpinButtonState,
@@ -90,8 +100,7 @@ export function applySpinButtonEvent(
   }
   if (event === 'commit') {
     if (state.draft === null) return createMachineUpdate(state)
-    const parsed = (policies.parse ?? ((text: string): string => text))(state.draft)
-    const tick = parsed === null ? null : range.tickOf(parsed)
+    const tick = tickOfDraft(range, state.draft, policies.parse)
     if (tick === null) {
       return fail('transition-rejection', 'spin-button-draft-invalid', 'Spin button draft must parse to a value on the range lattice.', { draft: state.draft })
     }
@@ -104,8 +113,7 @@ export function applySpinButtonEvent(
       ],
     )
   }
-  const currentTick = range.tickOf(state.value) as number
-  const sliderState = tryCreateSliderState(range, currentTick)
+  const sliderState = tryCreateSliderState(range, getSpinButtonStepStart(range, state, policies.parse))
   if (!sliderState.ok) return sliderState
   const moved = applySliderEvent(range, sliderState.value, event, policies.page)
   if (!moved.ok) return moved

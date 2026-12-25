@@ -38,7 +38,9 @@ export function applyReferenceSpinButtonEvent(
       ...(value === state.value ? [] : [{ type: 'announce-value' as const, value }]),
     ])
   }
-  const tick = range.tickOf(state.value) as number
+  // A step first commits the typed text, unless that text would be refused.
+  const committed = applyReferenceSpinButtonEvent(range, state, 'commit', policies)
+  const tick = range.tickOf(committed.ok ? committed.value.state.value : state.value) as number
   const moved = applyReferenceSliderEvent(range, createReferenceSliderState(range, tick), event, policies.page)
   if (!moved.ok) return { ok: false, errorClass: moved.errorClass, errorCode: moved.errorCode }
   const value = range.valueAt(moved.value.state.tick) as string
