@@ -86,7 +86,7 @@ import {
 } from '@sectile/core/listbox'
 import { createSequence } from '@sectile/core/sequence'
 
-const items = createSequence(['all', 'open', 'closed'])
+const items = createSequence<string>(['all', 'open', 'closed'])
 
 let state = createListboxState(items, {
   current: 'all',

@@ -278,7 +278,7 @@ const guideNotes: Readonly<Record<string, Notes>> = {
   },
   'toggle-group': {
     multiple: '여러 항목을 동시에 선택할 수 있게 합니다.',
-    deselectable: '이미 선택한 항목을 다시 눌러 선택 해제할 수 있게 합니다.',
+    deselectable: '이미 선택한 항목을 다시 눌러 선택 해제할 수 있는지 정합니다. `false`이면 마지막으로 선택된 항목은 다시 눌러도 남습니다.',
   },
   toolbar: { pressed: '이 항목을 현재 누른 상태의 토글 버튼으로 표시합니다.' },
   tooltip: {

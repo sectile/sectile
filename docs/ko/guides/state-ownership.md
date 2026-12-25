@@ -46,18 +46,21 @@ Vue 컬렉션의 domain이 바뀌면 Sectile은 host 연결을 다시 만들기 
 
 | 상태 | 보정 방식 |
 | --- | --- |
-| 단일 또는 다중 선택 | 새 domain과 겹치는 identity를 새 domain 순서로 유지합니다. 단일 선택은 첫 identity 하나를 유지합니다. |
+| 단일 또는 다중 선택 | 항목이 domain에서 빠지면 그 identity를 선택에서 제거하고 새 domain 순서를 따릅니다. 단일 선택은 첫 identity 하나를 유지합니다. |
+| 항목이 아직 오지 않은 선택 identity | 그대로 유지합니다. 목록보다 값을 먼저 아는 폼처럼, 선택 컨트롤은 항목보다 먼저 온 값을 받습니다. 항목이 올 때까지 선택된 것이 없는 상태로 보이고 폼에는 빈 값이 제출되며 변경을 제안하지 않습니다. 다른 항목을 고르면 기다리던 단일 값은 새 값으로 바뀌고, 다중 선택에서 기다리던 값은 그대로 남습니다. |
 | 비활성화된 선택 identity | 선택과 기존 값의 소유권을 유지합니다. 비활성 상태는 조작 가능성에만 영향을 줍니다. |
 | 현재 또는 강조 identity | 계속 조작할 수 있으면 유지합니다. 대체값은 조작 가능한 선택 identity, 첫 번째로 조작 가능한 domain identity, `null` 순서로 정합니다. 명시적인 `null` 강조를 허용하는 컴포넌트는 그 부재를 유지합니다. |
 | 트리 펼침 | 현재 branch identity만 유지하고 branch domain 순서를 따릅니다. |
 | 그리드 편집 | 보정 과정에서 현재 cell이 제거되면 탐색 상태로 돌아갑니다. |
 
-외부 관리 상태는 보정된 값을 해당 `update:*` 이벤트로 제안합니다. 컴포넌트는 보정 후보를 즉시 투영해 최신 identity로 host controller를 만들고, 소유권은 응용 프로그램에 유지합니다. 소유자는 제안을 실제 값에 반영해야 합니다. 내부 관리 상태는 같은 후보를 내부에서 채택합니다. 보정 결과는 현재 domain 안의 값으로 구성됩니다.
+외부 관리 상태는 보정된 값을 해당 `update:*` 이벤트로 제안합니다. 컴포넌트는 보정 후보를 즉시 투영해 최신 identity로 host controller를 만들고, 소유권은 응용 프로그램에 유지합니다. 소유자는 제안을 실제 값에 반영해야 합니다. 내부 관리 상태는 같은 후보를 내부에서 채택합니다. 보정이 없던 값을 만들어 내는 일은 없습니다.
 
-이 계약은 Accordion, Calendar, Carousel, Combobox, Grid, Listbox, Radio Group, Select, Tabs, Toggle Group, Toolbar, Tree Grid, Tree View에 적용됩니다. Pagination은 별도의 수치 계약을 사용합니다. `total`이나 `itemsPerPage`, page 값 중 무엇이 바뀌든 외부 관리 page가 끝을 넘으면 마지막 page를 보여 주고 `update:modelValue`로 소유자에게 알립니다. 내부 관리 page는 `itemsPerPage`가 바뀌어도 첫 항목이 보이는 page에 머무릅니다.
+이 계약은 Accordion, Calendar, Carousel, Cascade List, Cascade Select, Checkbox Group, Combobox, Grid, Listbox, Radio Group, Select, Tabs, Toggle Group, Toolbar, Tree Grid, Tree View에 적용됩니다. 항목보다 먼저 온 값을 받는 선택 컨트롤은 Accordion, Cascade List, Cascade Select, Checkbox Group, Listbox, Radio Group, Select, Tabs, Toggle Group입니다. Pagination은 별도의 수치 계약을 사용합니다. `total`이나 `itemsPerPage`, page 값 중 무엇이 바뀌든 외부 관리 page가 끝을 넘으면 마지막 page를 보여 주고 `update:modelValue`로 소유자에게 알립니다. 내부 관리 page는 `itemsPerPage`가 바뀌어도 첫 항목이 보이는 page에 머무릅니다.
 
 Domain 항목 수를 `n`, 선택 identity 수를 `s`, 비활성 identity 수를 `d`라고 할 때 보정의 시간 및 보조 공간 복잡도는 `O(n + s + d)`입니다. Sectile은 각 Vue render에서 현재 prop을 기준으로 membership data를 다시 만듭니다.
 
 ## 비활성 상태와 읽기 전용 상태
 
-비활성 상태에서는 입력과 포커스가 비활성화됩니다. 읽기 전용 상태에서는 포커스로 현재 값을 확인하며 값은 고정됩니다. 각 실행 환경은 이 차이를 해당 환경의 기본 관례에 맞춰 표현합니다.
+비활성 상태에서는 입력과 포커스가 비활성화됩니다. 읽기 전용 상태에서는 포커스로 현재 값을 확인하며 값은 고정됩니다. 닫기는 언제나 허용됩니다. 선택 팝업이나 날짜 선택기가 열린 채로 컨트롤이 비활성화되어도 Escape, 바깥 누르기, 코드로 닫을 수 있으며 다시 열리지는 않습니다. 각 실행 환경은 이 차이를 해당 환경의 기본 관례에 맞춰 표현합니다.
+
+비활성화된 항목은 가지고 있던 값을 유지합니다. 사용자는 그 항목을 새로 고르거나 뺄 수 없고, 여러 값을 한꺼번에 지워도 그 항목은 선택된 채로 남습니다. 화살표 키도 건너뛰도록 비활성 항목은 컨트롤의 `disabledItems`에 적습니다.

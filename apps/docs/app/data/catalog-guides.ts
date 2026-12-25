@@ -1936,7 +1936,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'items[].icon': guideTopic({ description: itemIconDescription, example: 'accordion-icons' }),
       items: 'value와 label로 섹션을 구성합니다. icon은 섹션 이름 앞에 표시합니다.',
       type: '`single`은 한 섹션, `multiple`은 여러 섹션을 펼칠 수 있습니다.',
-      collapsible: '열린 섹션을 닫아 선택이 없는 상태를 허용합니다.',
+      collapsible: '열린 섹션을 모두 닫을 수 있는지 정합니다. `false`이면 사용자가 마지막으로 열린 섹션을 닫을 수 없습니다. 모델 값으로는 언제나 모두 닫을 수 있습니다.',
       'heading-level': '문서의 제목 계층에 맞춰 각 섹션의 제목 수준을 지정합니다. 기본값은 `3`입니다.',
       '#panel': 'item을 받아 섹션에 표시할 본문을 지정합니다.',
     },

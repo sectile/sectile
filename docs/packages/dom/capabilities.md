@@ -112,6 +112,35 @@ it opens may still owe focus to an item that is not on screen yet. Call
 `takeFocusRequest()` on the old connection and `focusCurrent()` on the new one.
 Sectile's Vue components do both.
 
+## Keys and focus of a control that you render
+
+A host that renders its own elements around a controller answers the same questions
+as the connections of this package. `@sectile/dom/interaction` has the answers:
+
+```ts
+import { ownsKey, usesKey, watchFocusTurn } from '@sectile/dom/interaction'
+
+root.addEventListener('keydown', (event) => {
+  if (!ownsKey(event, root, itemOf(event.target))) return
+  const mayFocus = watchFocusTurn(root)
+  const result = controller.handleKeyboardInput(event)
+  if (usesKey(result)) event.preventDefault()
+  if (result.ok && mayFocus()) focusCurrentItem()
+})
+```
+
+- `ownsKey` gives a key to the innermost control that uses it. A text field inside
+  an item keeps every key, a button or a link inside an item keeps Enter and Space,
+  and a control beside the items keeps all of its keys.
+- `usesKey` says whether the browser must not act on the key as well. A disabled
+  control uses no key. A key that means something to the control is used also when
+  nothing can move.
+- `watchFocusTurn` notes where the focus is before the event. The function that it
+  returns is false once the application has moved the focus to another control, and
+  after a click (`watchFocusTurn(root, true)`) while another control keeps it.
+- `holdsFocus` says whether the focus is inside a control, and `leavesRoot` whether
+  a `focusout` takes it out. Both look into the shadow tree that holds the control.
+
 ## Changing the placement of an overlay
 
 A popover, dialog, menu button, context menu, select, cascade select and the date

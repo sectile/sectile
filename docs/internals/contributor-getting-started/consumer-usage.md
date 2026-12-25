@@ -47,3 +47,5 @@ DOM connections own keyboard and pointer translation, delegated item targeting, 
 The application still owns its data and presentation. It supplies cell getters and setters to a connection, renders its chosen markup or terminal rows, and reacts to the connection's transition callback when it needs logging or external synchronization.
 
 The host-level `createTreeGrid` facade accepts rows shaped as `{ id, parentID, cells }` and performs core model, controller, and connection construction in one direct factory. Use `tryCreateTreeGrid` for a recoverable construction failure. Use the separate core and adapter factories only when the tree, grid, model, or controller has an independent owner.
+
+A host that renders its own elements takes a controller without a connection. `createListboxController`, `createRadioGroupController`, `createTabsController`, `createToggleGroupController` and `createAccordionController` of `@sectile/dom` decide what a key or an event does, and `@sectile/dom/interaction` answers whether a key belongs to the control (`ownsKey`, `usesKey`) and whether the control may take the focus (`watchFocusTurn`).
