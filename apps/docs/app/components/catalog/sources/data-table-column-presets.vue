@@ -36,9 +36,7 @@ const data = computed(() => createTableData({
 <template>
   <div class="example-surface">
     <div class="example-surface__bar"><strong>이번 주 신착 도서</strong></div>
-    <div data-opus-tabular-scroll tabindex="0" role="region" aria-label="신착 도서 스크롤 영역">
-      <UIDataTable :data="data" class="new-books" label="신착 도서" />
-    </div>
+    <UIDataTable :data="data" class="new-books" label="신착 도서" />
   </div>
 </template>
 

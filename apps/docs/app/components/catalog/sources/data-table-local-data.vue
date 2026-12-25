@@ -40,20 +40,18 @@ const books = createTableData({
 </script>
 
 <template>
-  <div data-opus-tabular-scroll tabindex="0" role="region" aria-label="소장 도서 스크롤 영역">
-    <UIDataTable
-      v-model:selected="selected"
-      :data="books"
-      label="소장 도서"
-      :page-size="8"
-      :filter-popover="TabularFilterPopover"
-      :column-menu="TabularColumnMenu"
-      :export-menu="TabularExportMenu"
-      export-file-name="소장도서"
-      transfer-status="hidden"
-      selection-mode="multiple"
-      lines="columns"
-      @transfer="transfer = $event"
-    />
-  </div>
+  <UIDataTable
+    v-model:selected="selected"
+    :data="books"
+    label="소장 도서"
+    :page-size="8"
+    :filter-popover="TabularFilterPopover"
+    :column-menu="TabularColumnMenu"
+    :export-menu="TabularExportMenu"
+    export-file-name="소장도서"
+    transfer-status="hidden"
+    selection-mode="multiple"
+    lines="columns"
+    @transfer="transfer = $event"
+  />
 </template>

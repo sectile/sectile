@@ -25,28 +25,26 @@ const date = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeZone: '
 </script>
 
 <template>
-  <div data-opus-tabular-scroll tabindex="0" role="region" aria-label="도서 대출 현황 표 스크롤 영역">
-    <UIDataTable :data="loans" class="loans" label="도서 대출 현황" striped>
-      <template #cell="{ columnID, row, value }">
-        <span v-if="columnID === 'title'" class="example-label">
-          <span class="example-label__text">
-            <strong>{{ value }}</strong>
-            <span class="example-label__detail">{{ row.id }}</span>
-          </span>
+  <UIDataTable :data="loans" class="loans" label="도서 대출 현황" striped>
+    <template #cell="{ columnID, row, value }">
+      <span v-if="columnID === 'title'" class="example-label">
+        <span class="example-label__text">
+          <strong>{{ value }}</strong>
+          <span class="example-label__detail">{{ row.id }}</span>
         </span>
-        <UIBadge dot v-else-if="columnID === 'status'" :tone="status[value].tone">
-          {{ status[value].label }}
-        </UIBadge>
-        <span v-else-if="columnID === 'loanCount'">
-          {{ number.format(value) }}회
-        </span>
-        <time v-else-if="value !== null" :datetime="value">
-          {{ date.format(new Date(value)) }}
-        </time>
-        <span v-else>서가에 있음</span>
-      </template>
-    </UIDataTable>
-  </div>
+      </span>
+      <UIBadge dot v-else-if="columnID === 'status'" :tone="status[value].tone">
+        {{ status[value].label }}
+      </UIBadge>
+      <span v-else-if="columnID === 'loanCount'">
+        {{ number.format(value) }}회
+      </span>
+      <time v-else-if="value !== null" :datetime="value">
+        {{ date.format(new Date(value)) }}
+      </time>
+      <span v-else>서가에 있음</span>
+    </template>
+  </UIDataTable>
 </template>
 
 <style scoped>

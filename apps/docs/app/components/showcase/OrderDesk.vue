@@ -188,23 +188,21 @@ const resetSearchHandlers = defineComponentHandlers('Button', {
             </div>
             <UISelect v-model="sort" :options="sortOptions" label="정렬" />
           </div>
-          <div v-if="table.rows.length" data-opus-tabular-scroll tabindex="0" role="region" aria-label="주문 표 스크롤 영역">
-            <UIDataTable :data="table" class="order-table" label="주문 목록">
-              <template #cell="{ columnID, row, value }">
-                <UIButton v-if="columnID === 'customer'" :action="detailActions.get(row.id)"
-                  size="sm" variant="ghost" :label="`${row.id} 주문 상세`" aria-haspopup="dialog">
-                  <span class="order-customer">
-                    <strong>{{ value }}</strong>
-                    <small>{{ row.id }}<span>{{ row.cells.destination }}</span></small>
-                  </span>
-                  <template #trailing><ArrowUpRight aria-hidden="true" /></template>
-                </UIButton>
-                <UIBadge v-else-if="columnID === 'status'" :tone="orderStatus[value].tone" dot>{{ orderStatus[value].label }}</UIBadge>
-                <span v-else-if="columnID === 'total'">{{ currency.format(value) }}</span>
-                <template v-else>{{ value }}</template>
-              </template>
-            </UIDataTable>
-          </div>
+          <UIDataTable v-if="table.rows.length" :data="table" class="order-table" label="주문 목록">
+            <template #cell="{ columnID, row, value }">
+              <UIButton v-if="columnID === 'customer'" :action="detailActions.get(row.id)"
+                size="sm" variant="ghost" :label="`${row.id} 주문 상세`" aria-haspopup="dialog">
+                <span class="order-customer">
+                  <strong>{{ value }}</strong>
+                  <small>{{ row.id }}<span>{{ row.cells.destination }}</span></small>
+                </span>
+                <template #trailing><ArrowUpRight aria-hidden="true" /></template>
+              </UIButton>
+              <UIBadge v-else-if="columnID === 'status'" :tone="orderStatus[value].tone" dot>{{ orderStatus[value].label }}</UIBadge>
+              <span v-else-if="columnID === 'total'">{{ currency.format(value) }}</span>
+              <template v-else>{{ value }}</template>
+            </template>
+          </UIDataTable>
           <div v-else class="order-empty">
             <strong>조건에 맞는 주문이 없습니다.</strong>
             <UIButton size="sm" variant="outline" v-bind="resetSearchHandlers">검색과 필터 초기화</UIButton>
