@@ -46,7 +46,7 @@ const onRequest: DialogOpenChangeRequestHandler = async details => {
 
 Call `cancel()` before the first `await`; it has no effect after the event returns. Setting `open` yourself sends no request, so the confirmed close is not asked again.
 
-The panels of Opus (`Dialog`, `AlertDialog`, `Drawer`, `Sheet` and `Popover`) take no `open` and send no `update:open`. They open through their trigger or a `useOverlay` controller, and `close()` of the controller sends no request either.
+The panels of Opus (`Dialog`, `AlertDialog`, `Drawer`, `Sheet` and `Popover`) take no `open` and send no `update:open`. They open through their trigger or a `useOverlay` controller, and `close()` of that controller sends no request either.
 
 ```vue
 <script setup lang="ts">
@@ -69,6 +69,25 @@ const handlers = defineComponentHandlers('Dialog', {
   <UIDialog :controller="dialog" v-bind="handlers" title="Edit note" trigger-label="Edit">
     <!-- ... -->
   </UIDialog>
+</template>
+```
+
+When something else owns the open state, such as a native process or a store that other views change, use `useControlledOverlay`. The panel opens as soon as it can while `open` is true. A press of the trigger, Escape and every other input arrive in `requestChange`, and the panel changes when `open` does.
+
+```vue
+<script setup lang="ts">
+import { useControlledOverlay } from '@sectile/opus'
+
+const release = useControlledOverlay({
+  open: () => store.releaseRequest !== null,
+  requestChange: open => { if (!open) store.dismissRelease() },
+})
+</script>
+
+<template>
+  <UIAlertDialog :controller="release" title="Release version 4?">
+    <!-- ... -->
+  </UIAlertDialog>
 </template>
 ```
 

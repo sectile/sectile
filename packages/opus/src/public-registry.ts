@@ -380,6 +380,7 @@ export const composableNames = [
   'useComponentEvent',
   'useCommandPalette',
   'useConfirm',
+  'useControlledOverlay',
   'useDataGrid',
   'useDataGridContext',
   'useDataSource',

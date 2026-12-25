@@ -71,7 +71,7 @@ function composedPortalTopic(owner: string): ApiNote {
 }
 
 const overlayAsyncGuide ='[비동기 작업으로 오버레이 열고 닫기](/design-system/overlay-async)'
-const overlayControllerDescription = `\`useOverlay()\`가 반환한 컨트롤러를 연결합니다. \`load\`를 지정하면 준비가 끝난 뒤에 열고, \`closeAfter()\`로 작업을 마친 뒤에 닫습니다. ${overlayAsyncGuide}`
+const overlayControllerDescription = `\`useOverlay()\`가 반환한 컨트롤러를 연결합니다. \`load\`를 지정하면 준비가 끝난 뒤에 열고, \`closeAfter()\`로 작업을 마친 뒤에 닫습니다. 다른 곳에서 열림 상태를 정하면 \`useControlledOverlay()\`의 컨트롤러를 연결합니다. ${overlayAsyncGuide}`
 const listTypeaheadDescription = '목록에 포커스를 두고 항목의 영문 이름을 입력하면 해당 항목으로 이동합니다.'
 
 const chartStylesApi = {

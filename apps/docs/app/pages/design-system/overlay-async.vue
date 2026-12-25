@@ -37,6 +37,35 @@ watch(detail.open, open => {
   if (!open && orderID.value === shownID) void clear()
 })
 <\/script>`
+
+const ownedElsewhere = `<script setup lang="ts">
+import { useControlledOverlay } from '@sectile/opus'
+import { computed, shallowRef, watchEffect } from 'vue'
+import { native, type ReleaseRequest } from './native'
+
+// 배포 승인이 필요한지는 네이티브 프로세스가 정합니다.
+const request = shallowRef<ReleaseRequest | null>(null)
+native.onReleaseRequest(next => { request.value = next })
+
+const release = useControlledOverlay({
+  open: () => request.value !== null,
+  requestChange: open => { if (!open) native.answer('later') },
+})
+
+// 닫는 동안에도 마지막 요청을 보여 줍니다.
+const shown = shallowRef<ReleaseRequest | null>(null)
+watchEffect(() => { if (request.value) shown.value = request.value })
+const title = computed(() => \`\${shown.value?.version} 버전을 배포할까요?\`)
+<\/script>
+
+<template>
+  <UIAlertDialog :controller="release" :title="title">
+    <template #actions>
+      <UIButton variant="outline" @click="native.answer('later')">나중에</UIButton>
+      <UIButton @click="native.answer('release')">배포</UIButton>
+    </template>
+  </UIAlertDialog>
+</template>`
 </script>
 
 <template>
@@ -61,6 +90,13 @@ watch(detail.open, open => {
       <h2 id="open-from-route" data-internal-heading tabindex="-1">주소의 값으로 열기</h2>
       <p>값이 바뀔 때 <code>requestOpen()</code>과 <code>close()</code>를 호출합니다. 다른 데이터로 열려 있으면 먼저 닫습니다.</p>
       <InternalCodeBlock class="internal-guide__code" filename="Orders.vue" :code="routeQuery" />
+    </section>
+
+    <section aria-labelledby="owned-elsewhere">
+      <h2 id="owned-elsewhere" data-internal-heading tabindex="-1">다른 곳에서 정하는 열림 상태 따르기</h2>
+      <p>네이티브 프로세스나 여러 화면이 함께 바꾸는 스토어가 여닫는 시점을 정한다면 <code>useOverlay</code> 대신 <code>useControlledOverlay</code>의 컨트롤러를 연결합니다. 패널은 <code>open</code>을 그대로 따르고, 아직 열 수 없으면 트리거가 나타나는 즉시 엽니다.</p>
+      <p>사용자가 Escape, 닫기 버튼, 트리거 등으로 바꾸려 하면 <code>requestChange</code>를 한 번 호출합니다. <code>open</code>을 바꾸지 않으면 패널은 그대로 있습니다.</p>
+      <InternalCodeBlock class="internal-guide__code" filename="ReleaseRequest.vue" :code="ownedElsewhere" />
     </section>
 
     <section aria-labelledby="outcomes">

@@ -14,6 +14,7 @@ import UIDialogContent from './UIDialogContent.vue'
 import UIDrawerContent from './UIDrawerContent.vue'
 import UISheetContent from './UISheetContent.vue'
 import OverlayFeedbackRegion from './OverlayFeedbackRegion.vue'
+import type { ControlledOverlay } from './controlled-overlay'
 import type { OverlayListeners } from './overlay.events'
 import { provideOverlaySheet } from './overlay-sheet'
 import { PopoverPanel, type PopoverPanelOptions } from './popover-panel'
@@ -60,7 +61,7 @@ type PanelEvents = OverlayListeners & { open?: never; 'onUpdate:open'?: never; i
 type PanelProps<Props, Input, Data> = Props extends unknown ?
   | (Omit<Props, ReplacedProps> & PanelOptions & PanelEvents & { controller?: never })
   | (Omit<Props, 'defaultOpen' | ReplacedProps> & PanelOptions & PanelEvents & {
-    controller: OverlayController<Input, Data>
+    controller: OverlayController<Input, Data> | ControlledOverlay
     defaultOpen?: never
   }) : never
 type AsyncPanelComponent<Props> = new <Input = never, Data = undefined>(props: PanelProps<Props, Input, Data>) =>
@@ -71,7 +72,7 @@ type OpenListener = { 'onUpdate:open'?: (open: boolean) => void }
 type ControlledPanelComponent<Props> = new (props: Props & PanelOptions & OverlayListeners & OpenListener) =>
   PanelInstance<Props & PanelOptions & OverlayListeners & OpenListener, undefined>
 
-type AttachedController = OverlayController<never, unknown>
+type AttachedController = Pick<OverlayController<never, unknown>, 'open' | 'close' | typeof overlayRuntime>
 
 function focusReturnCandidate(element: unknown): HTMLElement | undefined {
   if (typeof HTMLElement === 'undefined' || !(element instanceof HTMLElement)) return
@@ -164,10 +165,16 @@ function withPanelComposition(root: Component, parts: PanelParts, owned = false)
       const positioning = () => parts.positioned && attrs['position'] !== false && (attrs['anchorRect'] ?? attrs['anchor-rect']) === undefined
       // The open panel itself makes its anchor inert when it is modal, which is no reason to close it.
       const anchorCandidate = (element: unknown) => runtime.value?.view.value.open ? focusReturnCandidate(element) : focusCandidate(element)
+      const anchors = () => [attrs['anchor'], trigger.anchor.value, trigger.currentTrigger()]
       function anchor() {
-        return anchorCandidate(attrs['anchor']) ?? anchorCandidate(trigger.anchor.value) ?? anchorCandidate(trigger.currentTrigger())
+        for (const element of anchors()) {
+          const candidate = anchorCandidate(element)
+          if (candidate) return candidate
+        }
+        return undefined
       }
       const port = {
+        anchors: () => positioning() ? anchors() : [],
         available: () => mounted.value && hostActive.value && (!positioning() || Boolean(preparationAnchor.value ? anchorCandidate(preparationAnchor.value) : anchor())),
         presented: () => admitted,
         message: (key: 'loading' | 'loadFailed') => messages.value[key],

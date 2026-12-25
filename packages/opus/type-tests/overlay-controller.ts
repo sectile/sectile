@@ -1,4 +1,23 @@
-import { useOverlay, type AsyncWork, type OverlayCloseOutcome, type OverlayController, type OverlayOpenOutcome, type OverlayOptions } from '@sectile/opus'
+import { Dialog, Popover, useControlledOverlay, useOverlay, type AsyncWork, type ControlledOverlay, type OverlayCloseOutcome, type OverlayController, type OverlayOpenOutcome, type OverlayOptions } from '@sectile/opus'
+import { ref } from 'vue'
+
+const shown = ref(false)
+const owned: ControlledOverlay = useControlledOverlay({ open: shown, requestChange: next => { shown.value = next } })
+const ownedOpen: boolean = owned.open.value
+void ownedOpen
+void useControlledOverlay({ open: () => shown.value, requestChange: () => {} })
+// A panel takes either controller, and the data in its slots follows the one it got.
+const ownedPanel = new Popover({ controller: owned })
+const ownedData: Parameters<NonNullable<typeof ownedPanel['$slots']['body']>>[0]['data'] = undefined
+const loadedPanel = new Dialog({ controller: useOverlay({ load: (id: string) => ({ id }) }) })
+type LoadedData = Parameters<NonNullable<typeof loadedPanel['$slots']['body']>>[0]['data']
+const loadedData: LoadedData = { id: 'a' }
+void ownedData
+void loadedData
+// @ts-expect-error the owner opens the panel
+void owned.requestOpen()
+// @ts-expect-error an owner that is never asked keeps the panel from closing
+void useControlledOverlay({ open: shown })
 
 // Without `load` the overlay opens with its input as data.
 const plain: OverlayController<undefined, undefined> = useOverlay()

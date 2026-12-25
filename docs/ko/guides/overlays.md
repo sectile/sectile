@@ -72,6 +72,25 @@ const handlers = defineComponentHandlers('Dialog', {
 </template>
 ```
 
+네이티브 프로세스나 여러 화면이 함께 바꾸는 스토어처럼 다른 곳에서 열림 상태를 정한다면 `useControlledOverlay`를 사용합니다. `open`이 참인 동안 패널은 열 수 있게 되는 즉시 열립니다. 트리거와 Escape를 비롯한 사용자의 조작은 `requestChange`로 전달되고, 패널은 `open`이 바뀔 때 열리거나 닫힙니다.
+
+```vue
+<script setup lang="ts">
+import { useControlledOverlay } from '@sectile/opus'
+
+const release = useControlledOverlay({
+  open: () => store.releaseRequest !== null,
+  requestChange: open => { if (!open) store.dismissRelease() },
+})
+</script>
+
+<template>
+  <UIAlertDialog :controller="release" title="버전 4를 배포할까요?">
+    <!-- ... -->
+  </UIAlertDialog>
+</template>
+```
+
 | 필드 | 값 |
 | --- | --- |
 | `open` | 요청한 열림 상태 |

@@ -32,9 +32,11 @@ export interface OverlayFeedback extends OverlayFeedbackState {
   readonly startedAt: number
 }
 
-interface OverlayPort {
+export interface OverlayPort {
   available(): boolean
   presented(): boolean
+  /** What the panel is placed next to, whether or not that can be used now. Empty for a panel that needs none. */
+  anchors(): readonly unknown[]
   /** Built-in feedback text of the attached root, used when the controller's own `messages` has none; English otherwise. */
   message?(key: 'loading' | 'loadFailed'): string
 }
