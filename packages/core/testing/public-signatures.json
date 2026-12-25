@@ -311,7 +311,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "fb4893575de726d47b104d196fbd0d1a0d62a3d485e085f807e58b9de7bf7e19",
+  "fingerprint": "d791ab742db94effe14529e73e26c3ac928e4b7dd7da79fdc5f7a818dfa1bfc4",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -359,7 +359,7 @@
     },
     {
       "path": "dist/color-picker.d.ts",
-      "sha256": "1a88326790ad4f4d067773726dcff6afbfbe653536f9888c6b445c3bb03e129b"
+      "sha256": "9708a648dc2092dcf5db1f77dd34d177f1929deefb2bbc089715ffc1d32b0581"
     },
     {
       "path": "dist/combobox.d.ts",
@@ -387,7 +387,7 @@
     },
     {
       "path": "dist/editing/color-text.d.ts",
-      "sha256": "d5c232c4b95bf24ba08aee7ad524ef9a3ab38ff25a7281d0138be1ee2001444d"
+      "sha256": "9d2a45a22904fd77257964ded68e3ad9427985eca4ef3e8a2df40edd61c818fd"
     },
     {
       "path": "dist/editing/number-field-format.d.ts",
@@ -403,7 +403,7 @@
     },
     {
       "path": "dist/error-code.d.ts",
-      "sha256": "dfb5dab78d60c7275055fc87efdb50d740508094f3d4a193027e075dffaf4d09"
+      "sha256": "27456d20782c48b4ef296e50281e29b4ddb12ba86af675fb8f0dc1fbd37b2303"
     },
     {
       "path": "dist/feed.d.ts",
@@ -599,7 +599,7 @@
     },
     {
       "path": "dist/pin-input.d.ts",
-      "sha256": "ff082d71daa683f23dcf4aea63f2b3b83f9d7c5ce6e9bf3221b9d5cd06f1aa2b"
+      "sha256": "5a557bc17c54447ef46c3fdac2d4936a445d1b027f59a4be22124503411cc2a3"
     },
     {
       "path": "dist/popover.d.ts",
@@ -655,7 +655,7 @@
     },
     {
       "path": "dist/structures/color.d.ts",
-      "sha256": "9f1339cb2d47696e12fbc2c5fafdea54deca8cc5160e4bac18fe5bddae3cd87c"
+      "sha256": "fa7141597e7377a2339cc24a1194574a0a60413e882afbac2f5c3ccd4865a359"
     },
     {
       "path": "dist/structures/geometry.d.ts",

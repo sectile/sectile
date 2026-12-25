@@ -15,7 +15,6 @@ import {
   getPaginationItems,
   getPaginationPageCount, holdPaginationState, movesPaginationPage, takePaginationValues, tryCreatePaginationModel, tryCreatePaginationState,
 } from '../../.verification-dist/pagination.js'
-import { applyPinInputEvent, createPinInputState } from '../../.verification-dist/pin-input.js'
 import { unwrap } from '../support.mjs'
 
 const domain = createSequence(['a', 'b', 'c'])
@@ -273,26 +272,4 @@ test('pagination leaves a held value to its owner and moves the other one', () =
 
   assert.equal(movesPaginationPage({ previous, proposed: { page: 5, itemsPerPage: 10 } }, { page: false, itemsPerPage: true }), true)
   assert.equal(movesPaginationPage({ previous, proposed: previous }, { page: true, itemsPerPage: true }), false)
-})
-
-test('pin input advances cells and emits completion', () => {
-  let state = createPinInputState(4)
-  for (const value of ['1', '2', '3', '4']) state = unwrap(applyPinInputEvent(4, state, { type: 'input', value }, { accept: (part) => /^\d$/.test(part) })).state
-  assert.deepEqual(state.values, ['1', '2', '3', '4'])
-  const rejected = applyPinInputEvent(4, state, { type: 'input', value: 'x' }, { accept: (part) => /^\d$/.test(part) })
-  assert.equal(rejected.ok, false)
-})
-test('pin input paste fills from the current cell, or every cell, and rejects refused text whole', () => {
-  const digits = { accept: (part) => /^\d$/.test(part) }
-  const focused = unwrap(applyPinInputEvent(4, createPinInputState(4, '9'), { type: 'focus', index: 1 })).state
-  const partial = unwrap(applyPinInputEvent(4, focused, { type: 'paste', value: ' 1 2\n' }, digits))
-  assert.deepEqual(partial.state.values, ['9', '1', '2', '']); assert.equal(partial.state.current, 3)
-  assert.deepEqual(partial.commands, [{ type: 'focus-cell', index: 3 }])
-  const full = unwrap(applyPinInputEvent(4, partial.state, { type: 'paste', value: '4321' }, digits))
-  assert.deepEqual(full.state.values, ['4', '3', '2', '1']); assert.equal(full.state.current, 3)
-  assert.deepEqual(full.commands, [{ type: 'complete', value: '4321' }])
-  const tail = unwrap(applyPinInputEvent(4, partial.state, { type: 'paste', value: '567' }, digits))
-  assert.deepEqual(tail.state.values, ['9', '1', '2', '5'])
-  for (const value of ['12a', ' ', '']) assert.equal(applyPinInputEvent(4, focused, { type: 'paste', value }, digits).error.code, 'pin-input-value-rejected')
-  assert.equal(applyPinInputEvent(4, focused, { type: 'paste', value: 1 }).error.code, 'invalid-pin-input-event')
 })

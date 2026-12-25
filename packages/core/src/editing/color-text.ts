@@ -1,7 +1,6 @@
 import type { Result } from '../shared.js'
 import { fail, ok } from '../internal/kernel/foundation.js'
 import {
-  createRgba8,
   deviceCmykToSrgb,
   hslToSrgb,
   hsvToSrgb,
@@ -15,12 +14,65 @@ import {
   srgbToRgba8,
   tryCreateRgba8,
   type Rgba8,
+  type SrgbColor,
 } from '../structures/color.js'
 
 export type ColorTextFormat = 'hex' | 'rgb' | 'hsl' | 'hsv' | 'cmyk' | 'oklch'
 export const MAX_COLOR_TEXT_CODE_UNITS = 256
-const NUMBER_SOURCE = '[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)'
-const SPACE_HSL_PATTERN = new RegExp(`^hsla?\\(\\s*(${NUMBER_SOURCE})(deg|grad|rad|turn)?\\s+(${NUMBER_SOURCE})%\\s+(${NUMBER_SOURCE})%(?:\\s*\\/\\s*(${NUMBER_SOURCE})(%)?)?\\s*\\)$`, 'i')
+
+type ComponentReader = (token: string) => number | null
+
+interface ColorFunction {
+  readonly components: readonly ComponentReader[]
+  /** Null for numbers that make no color. */
+  readonly toSrgb: (components: readonly number[], alpha: number) => SrgbColor | null
+  readonly message: string
+}
+
+const NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/
+const HUE = /^([+-]?(?:\d+(?:\.\d*)?|\.\d+))(deg|grad|rad|turn)?$/i
+const DEGREES: Readonly<Record<string, number>> = { deg: 1, grad: 0.9, rad: 180 / Math.PI, turn: 360 }
+
+const RGB: ColorFunction = {
+  components: [readRgbChannel, readRgbChannel, readRgbChannel],
+  toSrgb: ([red, green, blue], alpha) => ({ red: red as number, green: green as number, blue: blue as number, alpha }),
+  message: 'RGB requires three channels, as whole numbers or percentages, and an optional alpha channel.',
+}
+const HSL: ColorFunction = {
+  components: [readHue, readLimitedPercentage, readLimitedPercentage],
+  toSrgb: ([hue, saturation, lightness], alpha) =>
+    hslToSrgb({ hue: hue as number, saturation: saturation as number, lightness: lightness as number, alpha }),
+  message: 'HSL requires a hue, a saturation and a lightness as percentages, and an optional alpha channel.',
+}
+const HSV: ColorFunction = {
+  components: [readHue, readPercentage, readPercentage],
+  toSrgb: ([hue, saturation, value], alpha) =>
+    hsvToSrgb({ hue: hue as number, saturation: saturation as number, value: value as number, alpha }),
+  message: 'HSV requires a hue, a saturation and a value from 0% through 100%, and an optional alpha channel.',
+}
+
+/**
+ * The CSS functions limit a component that is beyond its range, as CSS Color 4 does. An OKLCH color beyond sRGB is
+ * limited channel by channel, as a browser limits it for a color input. hsv() and device-cmyk() have no such rule.
+ */
+const FUNCTIONS: ReadonlyMap<string, ColorFunction> = /* @__PURE__ */ new Map([
+  ['rgb', RGB], ['rgba', RGB], ['hsl', HSL], ['hsla', HSL], ['hsv', HSV], ['hsva', HSV],
+  ['device-cmyk', {
+    components: [readPercentage, readPercentage, readPercentage, readPercentage],
+    toSrgb: ([cyan, magenta, yellow, black], alpha) => deviceCmykToSrgb({
+      cyan: cyan as number, magenta: magenta as number, yellow: yellow as number, black: black as number, alpha,
+    }),
+    message: 'CMYK requires cyan, magenta, yellow and black from 0% through 100%, and an optional alpha channel.',
+  }],
+  ['oklch', {
+    components: [readLightness, readChroma, readHue],
+    toSrgb: ([lightness, chroma, hue], alpha) => {
+      const converted = oklchToSrgb({ lightness: lightness as number, chroma: chroma as number, hue: hue as number, alpha }, 'clip')
+      return converted.ok ? converted.value : null
+    },
+    message: 'OKLCH requires a lightness, a chroma, a hue, and an optional alpha channel.',
+  }],
+])
 
 export function parseColorText(text: string): Result<Rgba8> {
   if (typeof text !== 'string' || text.length > MAX_COLOR_TEXT_CODE_UNITS) return fail('resource-rejection', 'color-text-invalid', 'Color text exceeds the supported code-unit ceiling.', { length: typeof text === 'string' ? text.length : null, maxCodeUnits: MAX_COLOR_TEXT_CODE_UNITS })
@@ -30,153 +82,96 @@ export function parseColorText(text: string): Result<Rgba8> {
     const expanded = hex.length <= 4 ? [...hex].map((character) => character + character).join('') : hex
     return tryCreateRgba8(Number.parseInt(expanded.slice(0, 2), 16), Number.parseInt(expanded.slice(2, 4), 16), Number.parseInt(expanded.slice(4, 6), 16), expanded.length === 8 ? Number.parseInt(expanded.slice(6, 8), 16) : 255)
   }
-  const family = source.slice(0, 12).toLowerCase()
-  let parsed: Result<Rgba8> | null = null
-  if (family.startsWith('rgb')) parsed = parseRgb(source)
-  else if (family.startsWith('hsl')) parsed = parseSpaceHsl(source) ?? parseHsl(source)
-  else if (family.startsWith('hsv')) parsed = parseHsv(source)
-  else if (family.startsWith('device-cmyk')) parsed = parseCmyk(source)
-  else if (family.startsWith('oklch')) parsed = parseOklch(source)
-  return parsed ?? fail('construction', 'color-text-invalid', 'Color text must use hex, rgb(), hsl(), hsv(), device-cmyk(), or oklch().', { text })
+  const [, name = '', body = ''] = /^([a-z-]+)\(([^()]*)\)$/i.exec(source) ?? []
+  const found = FUNCTIONS.get(name.toLowerCase())
+  if (found === undefined) return invalid(text, 'Color text must use hex, rgb(), hsl(), hsv(), device-cmyk(), or oklch().')
+  const { components, toSrgb, message } = found, tokens = split(body, components.length)
+  const read = tokens?.values.map((token, index) => (components[index] as ComponentReader)(token)) ?? [null]
+  const alpha = tokens?.alpha === undefined ? 1 : readAlpha(tokens.alpha)
+  const color = alpha === null || read.includes(null) ? null : toSrgb(read as readonly number[], alpha)
+  return color === null ? invalid(text, message) : ok(srgbToRgba8(color))
 }
 
-function parseSpaceHsl(source: string): Result<Rgba8> | null {
-  const match = SPACE_HSL_PATTERN.exec(source)
-  if (match === null) return null
-  const rawHue = Number(match[1])
-  const unit = match[2]?.toLowerCase()
-  const saturation = Number(match[3])
-  const lightness = Number(match[4])
-  const rawAlpha = match[5] === undefined ? 1 : Number(match[5])
-  const alpha = match[6] === '%' ? rawAlpha / 100 : rawAlpha
-  if (!Number.isFinite(rawHue) || !Number.isFinite(saturation) || saturation < 0 || saturation > 100 || !Number.isFinite(lightness) || lightness < 0 || lightness > 100 || !Number.isFinite(alpha) || alpha < 0 || alpha > 1) return invalid(source, 'HSL saturation and lightness must be 0%..100%, with a valid hue and alpha.')
-  const hue = normalizeHue(unit === 'turn' ? rawHue * 360 : unit === 'rad' ? rawHue * 180 / Math.PI : unit === 'grad' ? rawHue * 0.9 : rawHue)
-  return ok(srgbToRgba8(hslToSrgb({ hue, saturation: saturation / 100, lightness: lightness / 100, alpha })))
-}
-
+/** The text of a color, which reads back as the same color in every format. */
 export function formatColorText(value: Rgba8, format: ColorTextFormat = 'hex'): Result<string> {
-  if (!validRgba8(value)) {
-    const invalid = tryCreateRgba8(value.red, value.green, value.blue, value.alpha)
-    if (!invalid.ok) return invalid
-  }
-  const alpha = value.alpha / 255
+  const checked = tryCreateRgba8(value.red, value.green, value.blue, value.alpha)
+  if (!checked.ok) return checked
+  const { red, green, blue } = value, srgb = rgba8ToSrgb(value), alpha = round(srgb.alpha, 3)
   if (format === 'hex') {
-    const hex = [value.red, value.green, value.blue, ...(value.alpha === 255 ? [] : [value.alpha])].map((channel) => channel.toString(16).padStart(2, '0')).join('')
-    return ok(`#${hex}`)
+    return ok(`#${[red, green, blue, ...(value.alpha === 255 ? [] : [value.alpha])].map((channel) => channel.toString(16).padStart(2, '0')).join('')}`)
   }
-  if (format === 'rgb') return ok(alpha === 1 ? `rgb(${value.red}, ${value.green}, ${value.blue})` : `rgba(${value.red}, ${value.green}, ${value.blue}, ${round(alpha, 3)})`)
+  if (format === 'rgb') return ok(value.alpha === 255 ? `rgb(${red}, ${green}, ${blue})` : `rgba(${red}, ${green}, ${blue}, ${alpha})`)
+  const suffix = value.alpha === 255 ? '' : ` / ${alpha}`
   if (format === 'cmyk') {
-    const red = value.red / 255
-    const green = value.green / 255
-    const blue = value.blue / 255
-    const black = 1 - Math.max(red, green, blue)
-    const denominator = 1 - black
-    const cyan = denominator === 0 ? 0 : (1 - red - black) / denominator
-    const magenta = denominator === 0 ? 0 : (1 - green - black) / denominator
-    const yellow = denominator === 0 ? 0 : (1 - blue - black) / denominator
-    return ok(`device-cmyk(${round(cyan * 100)}% ${round(magenta * 100)}% ${round(yellow * 100)}% ${round(black * 100)}%${formatAlpha(alpha)})`)
+    const { cyan, magenta, yellow, black } = srgbToDeviceCmyk(srgb)
+    return ok(`device-cmyk(${percent(cyan)} ${percent(magenta)} ${percent(yellow)} ${percent(black)}${suffix})`)
   }
-  const srgb = rgba8ToSrgb(value)
   if (format === 'hsl') {
-    const hsl = srgbToHsl(srgb)
-    const body = `${round(hsl.hue)}, ${round(hsl.saturation * 100)}%, ${round(hsl.lightness * 100)}%`
-    return ok(alpha === 1 ? `hsl(${body})` : `hsla(${body}, ${round(alpha, 3)})`)
+    const { hue, saturation, lightness } = srgbToHsl(srgb), body = `${round(hue, 1)}, ${percent(saturation)}, ${percent(lightness)}`
+    return ok(value.alpha === 255 ? `hsl(${body})` : `hsla(${body}, ${alpha})`)
   }
   if (format === 'hsv') {
-    const hsv = srgbToHsv(srgb)
-    return ok(`hsv(${round(hsv.hue)} ${round(hsv.saturation * 100)}% ${round(hsv.value * 100)}%${formatAlpha(alpha)})`)
+    const { hue, saturation, value: brightness } = srgbToHsv(srgb)
+    return ok(`hsv(${round(hue, 1)} ${percent(saturation)} ${percent(brightness)}${suffix})`)
   }
   if (format === 'oklch') {
-    const oklch = srgbToOklch(srgb)
-    return ok(`oklch(${round(oklch.lightness * 100, 2)}% ${round(oklch.chroma, 4)} ${round(oklch.hue, 2)}${formatAlpha(alpha)})`)
+    const { lightness, chroma, hue } = srgbToOklch(srgb)
+    return ok(`oklch(${percent(lightness, 2)} ${round(chroma, 5)} ${round(hue, 2)}${suffix})`)
   }
   return fail('construction', 'color-format-invalid', 'Color format is unsupported.')
 }
 
-function parseRgb(source: string): Result<Rgba8> | null {
-  const call = /^(rgba?)\((.*)\)$/i.exec(source)
-  if (call === null) return null
-  const components = split(call[2] ?? '')
-  if (components === null || components.values.length !== 3) return invalid(source, 'RGB requires three channels and an optional alpha channel.')
-  const channels = components.values.map(parseRgbChannel)
-  const alpha = parseAlpha(components.alpha)
-  if (channels.some((value) => value === null) || alpha === null) return invalid(source, 'RGB channels must be 0..255 or 0%..100%, and alpha must be 0..1 or 0%..100%.')
-  return tryCreateRgba8(channels[0] as number, channels[1] as number, channels[2] as number, alpha)
+/** Splits components that are divided by white space or by commas. With commas the alpha channel may be one more. */
+function split(body: string, count: number): { readonly values: readonly string[]; readonly alpha: string | undefined } | null {
+  const [colors = '', after, ...rest] = body.split('/')
+  const values = colors.includes(',') ? colors.split(',').map((value) => value.trim()) : colors.split(/\s+/).filter(Boolean)
+  const alpha = after === undefined && colors.includes(',') && values.length === count + 1 ? values.pop() : after?.trim()
+  return rest.length > 0 || values.length !== count || values.includes('') || alpha === '' ? null : { values, alpha }
 }
 
-function parseHsl(source: string): Result<Rgba8> | null {
-  const call = /^(hsla?)\((.*)\)$/i.exec(source)
-  if (call === null) return null
-  const components = split(call[2] ?? '')
-  if (components === null || components.values.length !== 3) return invalid(source, 'HSL requires hue, saturation, lightness, and an optional alpha channel.')
-  const hue = parseHue(components.values[0] ?? '')
-  const saturation = parsePercentage(components.values[1] ?? '')
-  const lightness = parsePercentage(components.values[2] ?? '')
-  const alpha = parseAlpha(components.alpha)
-  if (hue === null || saturation === null || lightness === null || alpha === null) return invalid(source, 'HSL saturation and lightness must be 0%..100%, with a valid hue and alpha.')
-  return ok(srgbToRgba8(hslToSrgb({ hue, saturation: saturation / 100, lightness: lightness / 100, alpha: alpha / 255 })))
+function readNumber(token: string): number | null {
+  const value = NUMBER.test(token) ? Number(token) : Number.NaN
+  return Number.isFinite(value) ? value : null
 }
 
-function parseHsv(source: string): Result<Rgba8> | null {
-  const call = /^hsva?\((.*)\)$/i.exec(source)
-  if (call === null) return null
-  const components = split(call[1] ?? '')
-  if (components === null || components.values.length !== 3) return invalid(source, 'HSV requires hue, saturation, value, and an optional alpha channel.')
-  const hue = parseHue(components.values[0] ?? '')
-  const saturation = parsePercentage(components.values[1] ?? '')
-  const value = parsePercentage(components.values[2] ?? '')
-  const alpha = parseAlpha(components.alpha)
-  if (hue === null || saturation === null || value === null || alpha === null) return invalid(source, 'HSV saturation and value must be 0%..100%, with a valid hue and alpha.')
-  return ok(srgbToRgba8(hsvToSrgb({ hue, saturation: saturation / 100, value: value / 100, alpha: alpha / 255 })))
+/** A percentage as a part of 1. */
+function readAnyPercentage(token: string): number | null {
+  const value = token.endsWith('%') ? readNumber(token.slice(0, -1)) : null
+  return value === null ? null : value / 100
 }
 
-function parseCmyk(source: string): Result<Rgba8> | null {
-  const call = /^device-cmyk\((.*)\)$/i.exec(source)
-  if (call === null) return null
-  const components = split(call[1] ?? '')
-  if (components === null || components.values.length !== 4) return invalid(source, 'CMYK requires cyan, magenta, yellow, black, and an optional alpha channel.')
-  const channels = components.values.map(parsePercentage)
-  const alpha = parseAlpha(components.alpha)
-  if (channels.some((value) => value === null) || alpha === null) return invalid(source, 'CMYK channels must be percentages from 0% through 100%.')
-  return ok(srgbToRgba8(deviceCmykToSrgb({ cyan: (channels[0] as number) / 100, magenta: (channels[1] as number) / 100, yellow: (channels[2] as number) / 100, black: (channels[3] as number) / 100, alpha: alpha / 255 })))
+function readPercentage(token: string): number | null {
+  const value = readAnyPercentage(token)
+  return value === null || value < 0 || value > 1 ? null : value
 }
 
-function parseOklch(source: string): Result<Rgba8> | null {
-  const call = /^oklch\((.*)\)$/i.exec(source)
-  if (call === null) return null
-  const components = split(call[1] ?? '')
-  if (components === null || components.values.length !== 3) return invalid(source, 'OKLCH requires lightness, chroma, hue, and an optional alpha channel.')
-  const lightness = parseLightness(components.values[0] ?? '')
-  const chroma = parseFinite(components.values[1] ?? '')
-  const hue = parseHue(components.values[2] ?? '')
-  const alpha = parseAlpha(components.alpha)
-  if (lightness === null || chroma === null || chroma < 0 || hue === null || alpha === null) return invalid(source, 'OKLCH requires lightness 0..1 or 0%..100%, non-negative chroma, a valid hue, and alpha.')
-  const converted = oklchToSrgb({ lightness, chroma, hue, alpha: alpha / 255 })
-  return converted.ok ? ok(srgbToRgba8(converted.value)) : converted
+function readLimitedPercentage(token: string): number | null { return limit(readAnyPercentage(token)) }
+
+function readLightness(token: string): number | null { return limit(readAnyPercentage(token) ?? readNumber(token)) }
+
+function readChroma(token: string): number | null {
+  const value = readNumber(token)
+  return value === null ? null : Math.max(0, value)
 }
 
-function split(body: string): { readonly values: readonly string[]; readonly alpha?: string } | null {
-  const slash = body.split('/')
-  if (slash.length > 2) return null
-  const beforeAlpha = slash[0]?.trim() ?? ''
-  let values: string[]
-  let alpha = slash[1]?.trim()
-  if (beforeAlpha.includes(',')) { values = beforeAlpha.split(',').map((value) => value.trim()); if (alpha === undefined && values.length > 3) alpha = values.pop() }
-  else values = beforeAlpha.split(/\s+/).filter(Boolean)
-  if (values.some((value) => value.length === 0) || alpha === '') return null
-  return alpha === undefined ? { values } : { values, alpha }
+/** The alpha channel in the step that a color can hold. */
+function readAlpha(token: string): number | null {
+  const value = limit(readAnyPercentage(token) ?? readNumber(token))
+  return value === null ? null : Math.round(value * 255) / 255
 }
 
-function parseRgbChannel(token: string): number | null { if (token.endsWith('%')) { const value = parsePercentage(token); return value === null ? null : Math.round(value / 100 * 255) } const value = parseFinite(token); return value !== null && Number.isInteger(value) && value >= 0 && value <= 255 ? value : null }
-function parseAlpha(token: string | undefined): number | null { if (token === undefined) return 255; if (token.endsWith('%')) { const value = parsePercentage(token); return value === null ? null : Math.round(value / 100 * 255) } const value = parseFinite(token); return value !== null && value >= 0 && value <= 1 ? Math.round(value * 255) : null }
-function parsePercentage(token: string): number | null { if (!token.endsWith('%')) return null; const value = parseFinite(token.slice(0, -1)); return value !== null && value >= 0 && value <= 100 ? value : null }
-function parseLightness(token: string): number | null { if (token.endsWith('%')) { const value = parsePercentage(token); return value === null ? null : value / 100 } const value = parseFinite(token); return value !== null && value >= 0 && value <= 1 ? value : null }
-function parseHue(token: string): number | null { const match = /^([+-]?(?:\d+(?:\.\d*)?|\.\d+))(deg|grad|rad|turn)?$/i.exec(token); if (match === null) return null; const value = Number(match[1]); const unit = match[2]?.toLowerCase(); return normalizeHue(unit === 'turn' ? value * 360 : unit === 'rad' ? value * 180 / Math.PI : unit === 'grad' ? value * 0.9 : value) }
-function parseFinite(token: string): number | null { if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(token)) return null; const value = Number(token); return Number.isFinite(value) ? value : null }
-function validRgba8(value: Rgba8): boolean { return validChannel(value.red) && validChannel(value.green) && validChannel(value.blue) && validChannel(value.alpha) }
-function validChannel(value: number): boolean { return Number.isInteger(value) && value >= 0 && value <= 255 }
+function readRgbChannel(token: string): number | null {
+  const part = limit(readAnyPercentage(token)), value = readNumber(token)
+  if (part !== null) return Math.round(part * 255) / 255
+  return value !== null && Number.isInteger(value) ? limit(value / 255) : null
+}
+
+function readHue(token: string): number | null {
+  const [, number = '', unit = 'deg'] = HUE.exec(token) ?? [], hue = Number(number) * (DEGREES[unit.toLowerCase()] as number)
+  return number === '' || !Number.isFinite(hue) ? null : normalizeHue(hue)
+}
+
+function limit(value: number | null): number | null { return value === null ? null : Math.min(1, Math.max(0, value)) }
 function invalid(text: string, message: string): Result<Rgba8> { return fail('construction', 'color-text-invalid', message, { text }) }
-function round(value: number, precision = 0): number { return Number(value.toFixed(precision)) }
-function formatAlpha(alpha: number): string { return alpha === 1 ? '' : ` / ${round(alpha, 3)}` }
-
-export { createRgba8 as createColorTextValue }
+function round(value: number, precision: number): number { return Number(value.toFixed(precision)) }
+function percent(value: number, precision = 1): string { return `${round(value * 100, precision)}%` }

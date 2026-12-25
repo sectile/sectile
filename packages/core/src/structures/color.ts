@@ -13,6 +13,8 @@ export interface OklchColor { readonly lightness: number; readonly chroma: numbe
 export type SrgbGamutPolicy = 'reject' | 'clip' | 'reduce-chroma'
 
 export const OKLCH_GAMUT_ITERATIONS = 12
+/** No sRGB color has more chroma than about 0.323. */
+export const OKLCH_CHROMA_LIMIT = 0.4
 
 export function createRgba8(red: number, green: number, blue: number, alpha = 255): Rgba8 {
   return unwrap(tryCreateRgba8(red, green, blue, alpha))
@@ -52,8 +54,11 @@ export function rgba8ToSrgb(value: Rgba8): SrgbColor {
 }
 
 export function srgbToRgba8(value: SrgbColor): Rgba8 {
-  return createRgba8(Math.round(value.red * 255), Math.round(value.green * 255), Math.round(value.blue * 255), Math.round(value.alpha * 255))
+  return createRgba8(toByte(value.red), toByte(value.green), toByte(value.blue), toByte(value.alpha))
 }
+
+/** The nearest byte, where a half goes up. The conversions leave many a half a little below itself. */
+function toByte(part: number): number { return Math.round(part * 255 + 1e-9) }
 
 export function srgbToLinearSrgb(value: SrgbColor): LinearSrgbColor {
   return Object.freeze({ red: decode(value.red), green: decode(value.green), blue: decode(value.blue), alpha: value.alpha })
@@ -92,18 +97,24 @@ export function hsvToSrgb(value: HsvColor): SrgbColor {
   return Object.freeze({ red, green, blue, alpha: clamp01(value.alpha) })
 }
 
-export function srgbToHsl(value: SrgbColor): HslColor {
-  const hsv = srgbToHsv(value)
-  const lightness2 = (2 - hsv.saturation) * hsv.value
-  const saturation = lightness2 > 0 && lightness2 < 2 ? hsv.saturation * hsv.value / (lightness2 <= 1 ? lightness2 : 2 - lightness2) : 0
-  return Object.freeze({ hue: hsv.hue, saturation, lightness: lightness2 / 2, alpha: value.alpha })
+export function srgbToHsl(value: SrgbColor): HslColor { return hsvToHsl(srgbToHsv(value)) }
+
+export function hslToSrgb(value: HslColor): SrgbColor { return hsvToSrgb(hslToHsv(value)) }
+
+/** Keeps the hue also of a gray, which its sRGB channels cannot hold. */
+export function hsvToHsl(value: HsvColor): HslColor {
+  const saturation = clamp01(value.saturation)
+  const brightness = clamp01(value.value)
+  const doubled = (2 - saturation) * brightness
+  const scaled = doubled > 0 && doubled < 2 ? saturation * brightness / (doubled <= 1 ? doubled : 2 - doubled) : 0
+  return Object.freeze({ hue: value.hue, saturation: clamp01(scaled), lightness: doubled / 2, alpha: value.alpha })
 }
 
-export function hslToSrgb(value: HslColor): SrgbColor {
-  const saturation = clamp01(value.saturation)
+/** Keeps the hue also of a gray, which its sRGB channels cannot hold. */
+export function hslToHsv(value: HslColor): HsvColor {
   const lightness = clamp01(value.lightness)
-  const scaled = saturation * (lightness < 0.5 ? lightness : 1 - lightness)
-  return hsvToSrgb({ hue: value.hue, saturation: scaled > 0 ? 2 * scaled / (lightness + scaled) : 0, value: lightness + scaled, alpha: value.alpha })
+  const scaled = clamp01(value.saturation) * (lightness < 0.5 ? lightness : 1 - lightness)
+  return Object.freeze({ hue: value.hue, saturation: scaled > 0 ? clamp01(2 * scaled / (lightness + scaled)) : 0, value: clamp01(lightness + scaled), alpha: value.alpha })
 }
 
 export function srgbToDeviceCmyk(value: SrgbColor): DeviceCmykColor {
@@ -164,15 +175,27 @@ export function oklchToSrgb(value: OklchColor, policy: SrgbGamutPolicy = 'reject
   if (policy === 'reject') return outOfGamut(value)
   if (policy === 'clip') return linearSrgbToSrgb(direct, 'clip')
   if (policy !== 'reduce-chroma') return invalid('Unknown sRGB gamut policy.', policy)
+  return linearSrgbToSrgb(oklabToLinearSrgb(oklchToOklab(reduceChroma(value))), 'clip')
+}
+
+/** The color of the same lightness and hue that has the most chroma, up to its own, that sRGB can show. */
+export function reduceOklchChroma(value: OklchColor): Result<OklchColor> {
+  return unit(value.lightness) && finiteNonNegative(value.chroma) && Number.isFinite(value.hue) && unit(value.alpha)
+    ? ok(reduceChroma(value))
+    : invalid('OKLCH components are invalid.', value)
+}
+
+function reduceChroma(value: OklchColor): OklchColor {
+  if (inLinearGamut(oklabToLinearSrgb(oklchToOklab(value)))) return value
   let low = 0
-  let high = value.chroma
-  let best = oklabToLinearSrgb(oklchToOklab({ ...value, chroma: 0 }))
+  // Halving a chroma that is far beyond every color would end before it comes near one.
+  let high = Math.min(value.chroma, OKLCH_CHROMA_LIMIT)
   for (let iteration = 0; iteration < OKLCH_GAMUT_ITERATIONS; iteration += 1) {
     const chroma = (low + high) / 2
-    const candidate = oklabToLinearSrgb(oklchToOklab({ ...value, chroma }))
-    if (inLinearGamut(candidate)) { low = chroma; best = candidate } else high = chroma
+    if (inLinearGamut(oklabToLinearSrgb(oklchToOklab({ ...value, chroma })))) low = chroma
+    else high = chroma
   }
-  return linearSrgbToSrgb(best, 'clip')
+  return Object.freeze({ ...value, chroma: low })
 }
 
 export function normalizeHue(value: number): number { return (value % 360 + 360) % 360 }

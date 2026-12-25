@@ -10,7 +10,7 @@
     "errorRemoved": "breaking"
   },
   "baseline": {
-    "publicSignatureFingerprint": "fb4893575de726d47b104d196fbd0d1a0d62a3d485e085f807e58b9de7bf7e19",
+    "publicSignatureFingerprint": "d791ab742db94effe14529e73e26c3ac928e4b7dd7da79fdc5f7a818dfa1bfc4",
     "subpaths": [
       ".",
       "./accordion",
@@ -228,6 +228,7 @@
       "invalid-checked-event",
       "invalid-checked-value",
       "invalid-collection-window-event",
+      "invalid-color-picker-event",
       "invalid-column-count",
       "invalid-combobox-boundary",
       "invalid-combobox-event",
@@ -603,6 +604,6 @@
   ],
   "acceptance": {
     "classification": "breaking",
-    "reason": "Number and quantity fields keep their value with its owner, a typed quantity keeps its number, and the unit system of the United States has its own name"
+    "reason": "A color keeps the numbers of the model that a person edited, one controller keeps it with its owner, and opacity is opt-in"
   }
 }

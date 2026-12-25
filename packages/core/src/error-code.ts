@@ -145,6 +145,7 @@ export type CoreErrorCode =
   | 'invalid-checked-event'
   | 'invalid-checked-value'
   | 'invalid-collection-window-event'
+  | 'invalid-color-picker-event'
   | 'invalid-column-count'
   | 'invalid-combobox-boundary'
   | 'invalid-combobox-event'

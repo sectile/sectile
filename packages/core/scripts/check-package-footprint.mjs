@@ -22,8 +22,10 @@ import { join } from 'node:path'
 // One controller each for a number and a quantity, a calculator without recursion, a typed number that comes back as it
 // was typed and a typed text that goes over into another unit or format bring it to 593,695 bytes. DOM, Terminal and Vue
 // decided these and are 14,384 bytes smaller.
+// One controller each for a code in several cells and a color that keeps the numbers a person chose bring it to 595,193
+// bytes. DOM, Terminal and Vue decided these and are 18,185 bytes smaller.
 const ceilings = Object.freeze({
-  javascriptBytes: 595_000,
+  javascriptBytes: 597_000,
 })
 
 async function files(directory) {

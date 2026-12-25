@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
+  OKLCH_CHROMA_LIMIT,
   OKLCH_GAMUT_ITERATIONS,
   deviceCmykToSrgb,
+  hslToHsv,
   hslToSrgb,
+  hsvToHsl,
   hsvToSrgb,
   oklchToSrgb,
+  reduceOklchChroma,
   rgba8ToSrgb,
   srgbToDeviceCmyk,
   srgbToHsl,
@@ -40,18 +44,77 @@ test('OKLCH gamut policy is explicit and reduction work is fixed', () => {
   assert.equal(OKLCH_GAMUT_ITERATIONS, 12)
 })
 
-test('narrow color text grammar round-trips every documented format', () => {
-  const value = { red: 51, green: 102, blue: 153, alpha: 128 }
+test('less chroma is the whole answer of a color that sRGB cannot show', () => {
+  const visible = { lightness: 0.6, chroma: 0.05, hue: 200, alpha: 0.5 }
+  assert.deepEqual(reduceOklchChroma(visible).value, visible)
+  for (let hue = 0; hue <= 360; hue += 15) {
+    for (const lightness of [0, 0.2, 0.5, 0.8, 1]) {
+      const { value } = reduceOklchChroma({ lightness, chroma: 0.4, hue, alpha: 1 }), label = `${lightness} ${hue}`
+      assert.deepEqual([value.lightness, value.hue, value.alpha], [lightness, hue, 1], label)
+      assert.equal(reduceOklchChroma(value).value.chroma, value.chroma, label)
+      assert.deepEqual(reduceOklchChroma({ ...value, chroma: 7 }).value, value, label)
+      const color = oklchToSrgb({ lightness, chroma: 0.4, hue, alpha: 1 }, 'reduce-chroma').value
+      assert.ok([color.red, color.green, color.blue].every((channel) => channel >= 0 && channel <= 1), label)
+      if (lightness === 0 || lightness === 1) assert.deepEqual(srgbToRgba8(color), { red: 255 * lightness, green: 255 * lightness, blue: 255 * lightness, alpha: 255 }, label)
+      else assert.ok(!oklchToSrgb({ ...value, chroma: value.chroma + 0.001 }).ok, label)
+    }
+  }
+  assert.equal(OKLCH_CHROMA_LIMIT, 0.4)
+  assert.equal(reduceOklchChroma({ ...visible, hue: Number.NaN }).ok, false)
+})
+
+test('HSL and HSV take each other over without a loss of the hue', () => {
+  for (const [hsl, hsv] of [
+    [{ hue: 210, saturation: 0.5, lightness: 0.4, alpha: 1 }, { hue: 210, saturation: 2 / 3, value: 0.6, alpha: 1 }],
+    [{ hue: 77, saturation: 0, lightness: 0.5, alpha: 0.5 }, { hue: 77, saturation: 0, value: 0.5, alpha: 0.5 }],
+    [{ hue: 360, saturation: 0, lightness: 1, alpha: 1 }, { hue: 360, saturation: 0, value: 1, alpha: 1 }],
+    [{ hue: 12, saturation: 0, lightness: 0, alpha: 1 }, { hue: 12, saturation: 0, value: 0, alpha: 1 }],
+  ]) {
+    for (const [actual, expected] of [[hslToHsv(hsl), hsv], [hsvToHsl(hsv), hsl]]) {
+      assert.equal(actual.hue, expected.hue)
+      for (const name of Object.keys(expected)) assert.ok(Math.abs(actual[name] - expected[name]) < 1e-12, name)
+    }
+  }
+})
+
+test('narrow color text grammar gives every color back exactly', () => {
   for (const format of ['hex', 'rgb', 'hsl', 'hsv', 'cmyk', 'oklch']) {
-    const text = formatColorText(value, format)
-    assert.equal(text.ok, true)
-    const parsed = parseColorText(text.value)
-    assert.equal(parsed.ok, true)
-    assertChannelsNear(parsed.value, value, format === 'oklch' ? 1 : 2)
+    for (let step = 0; step < 6_000; step += 1) {
+      const value = { red: step * 7_919 % 256, green: step * 104_729 % 251, blue: step * 1_299_709 % 253, alpha: step % 256 }
+      const text = formatColorText(value, format)
+      assert.deepEqual(parseColorText(text.value).value, value, text.value)
+    }
   }
   assert.equal(parseColorText('red').error.code, 'color-text-invalid')
   assert.equal(parseColorText('color(display-p3 1 0 0)').error.code, 'color-text-invalid')
   assert.equal(parseColorText('x'.repeat(MAX_COLOR_TEXT_CODE_UNITS + 1)).error.code, 'color-text-invalid')
+})
+
+test('a color text is limited to sRGB as a native color field limits it', () => {
+  for (const [text, hex] of [
+    ['oklch(80% 0.5 120)', '#a2d800'], ['oklch(62.8% 0.25768 29.23)', '#ff0000'], ['oklch(0.628 0.25768 29.23deg)', '#ff0000'],
+    ['oklch(150% 0 0)', '#ffffff'], ['oklch(-10% 0.2 0)', '#070000'], ['oklch(100% 0.3 264)', '#93f1ff'], ['oklch(50% -1 90)', '#636363'],
+    ['hsl(30 150% 30%)', '#994d00'], ['hsl(0 -5% 50%)', '#808080'], ['hsl(0 0% 180%)', '#ffffff'], ['hsl(-240 100% 50%)', '#00ff00'],
+    ['rgb(300 -5 0)', '#ff0000'], ['rgb(120%, 0%, 50%)', '#ff0080'], ['RGB(1, 2, 3, 200%)', '#010203'], ['rgb(1 2 3 / -1)', '#01020300'],
+    ['hsv(120 100% 100%)', '#00ff00'], ['device-cmyk(100% 0% 0% 0%)', '#00ffff'],
+  ]) assert.equal(formatColorText(parseColorText(text).value).value, hex, text)
+  for (const text of [
+    'hsv(0 101% 50%)', 'device-cmyk(0% 0% 0% 101%)', 'oklch(50% 1e999 0)', `oklch(50% ${'9'.repeat(150)} 0)`, 'rgb(1.5 2 3)', 'rgb(1 2)', 'rgb(1 2 3 4)',
+    'rgb(1, 2 3)', 'rgb(1 2 3 / )', 'hsl(0 50 50)', '#12345', '# 123', 'rgb 1 2 3', 'rgb(1 2 3', '',
+  ]) assert.equal(parseColorText(text).error?.code, 'color-text-invalid', text)
+})
+
+test('a channel that lies between two bytes goes to the higher one', () => {
+  // The same formula as in CSS Color 4, in whole numbers of a thirtieth of a hundredth of a hundredth.
+  const unit = 30 * 100 * 100
+  for (let hue = 0; hue < 360; hue += 1) for (const [saturation, lightness] of [[100, 50], [50, 50], [100, 30], [33, 45], [10, 95], [1, 1]]) {
+    const channels = [0, 240, 120].map((turn) => {
+      const place = (hue + turn) % 360, slope = Math.max(-30, Math.min(place - 90, 270 - place, 30))
+      return lightness * 3000 - saturation * Math.min(lightness, 100 - lightness) * slope
+    })
+    const text = `hsl(${hue} ${saturation}% ${lightness}%)`, { red, green, blue } = parseColorText(text).value
+    assert.deepEqual([red, green, blue], channels.map((channel) => Math.floor((channel * 255 * 2 + unit) / (unit * 2))), text)
+  }
 })
 
 test('RGBA8 rejects fractional and out-of-range channels', () => {
