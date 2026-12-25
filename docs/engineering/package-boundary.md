@@ -19,6 +19,44 @@ against an earlier ceiling, because the imported package recorded none. The
 package-structure manifest and `verification/semantic-authority.json` classify
 Opus as a presentation owner once the package exists in the workspace.
 
+## December 2026 choice controls
+
+Lists, radios, tabs, toggles, checkboxes, sections, tools and the popups that
+choose decided their rules in Core, in each host and in Vue, and the answers
+differed. Core has one controller for them now, and DOM, Terminal and Vue read
+their keys and run its commands.
+
+| Package | JavaScript in bytes | Payload in bytes | Growth |
+| --- | ---: | ---: | ---: |
+| Core | 512,414 → 540,475 | 1,114,537 → 1,192,981 | 7.04% |
+| DOM | 1,472,710 → 1,457,473 | 3,255,444 → 3,236,875 | -0.57% |
+| Terminal | 259,541 → 240,957 | 610,116 → 579,742 | -4.98% |
+| Vue | 1,047,334 → 1,040,171 | 2,977,331 → 2,974,314 | -0.10% |
+
+The four packages lose 12,923 bytes of JavaScript together, and the installed Vue
+closure grows by 0.23%. Core exceeds the five-percent-plus-32-byte allowance for
+its payload, its JavaScript (5.5%), its declarations (14.0%) and its source maps
+(5.1%). The hosts give up 40,984 bytes of JavaScript for the 28,061 that Core
+gains. The 30,711 bytes of declarations are the contracts of the controllers and
+their documentation, which no bundle carries. The ceilings move with it: declarations from 220,000 to 251,000 bytes
+for a measured 250,194, the payload from 1,140,000 to 1,200,000 bytes, and the
+JavaScript from 513,500 to 541,500 bytes.
+
+Named bundles that exceed the five-percent-plus-16-byte budget take the measured
+values, in gzip bytes under esbuild:
+
+| Named fixture | Previous → new | What it pays for |
+| --- | ---: | --- |
+| `vue:./listbox` | 14,405 → 16,732 | a value whose item has not arrived, disabled items in the machine, the focus rule |
+| `vue:./cascade-select` | 51,508 → 54,147 | the same, and columns that stay open when the items change |
+| `dom:./cascade-select` | 34,194 → 36,600 | read-only columns, one way into an open popup, the focus rule |
+| `core:./transfer` | 8,659 → 9,309 | the rule by which an owner changes a choice |
+| `dom:./listbox` | 2,770 → 2,939 | its share of the module for controls with one tab stop |
+| `terminal:./listbox` | 720 → 809 | the same for a terminal |
+
+A page that uses several choice controls carries the shared part once: the whole
+Vue namespace grows by 2.0% and the whole DOM namespace by 2.3%.
+
 ## December 2026 loaded content, pages and number formats
 
 A list that is read page by page, a value that is read from a source and the
@@ -405,7 +443,7 @@ The August 2026 Core foundation expansion replaced the previous 1,125,000-byte t
 
 The same work replaced Form's 40,000-byte JavaScript ceiling with 55,000 bytes after the built engine reached 52,462 bytes. The measured increase owns retained field/source indexes, chunked structural sharing, and selector-routed state publication; these remove whole-form work from field updates but add 4,653 bytes gzip in the largest measured `@sectile/vue/form` named fixture. Side-effect fixtures remained empty, optional Form installation remains isolated, and this explicit cost is accepted because runtime work and allocation take priority over compatibility and package convenience.
 
-`@sectile/core/adapter-runtime` owns host-independent controller revision, reconciliation, notification, command projection, facade, and destruction behavior. Its public `createHostAdapter` contract connects deterministic host decoding to semantic reduction and projected effects without executing platform work. DOM and terminal packages retain host input decoding, listener lifecycle, and effect execution. Host state equality is semantic and component-specific; adapter runtime code must not serialize arbitrary state to compare it.
+`@sectile/core/adapter-runtime` owns host-independent controller revision, reconciliation, notification, command projection, facade, and destruction behavior. Its public `createSemanticController` contract connects semantic reduction to projected effects without executing platform work. DOM and terminal packages decode host input into events before they call it, and retain listener lifecycle and effect execution. Host state equality is semantic and component-specific; adapter runtime code must not serialize arbitrary state to compare it.
 
 Node-specific terminal integration is isolated behind `@sectile/terminal/node`; importing the terminal package root or another terminal subpath does not load `node:*` modules. Portable terminal keyboard and layout helpers remain separate exported subpaths so browser terminals can provide their own byte source while sharing normalized adapter input.
 

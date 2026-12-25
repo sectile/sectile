@@ -861,8 +861,9 @@ test('DOM identity, choice, and composite helpers stay below control owners', as
     ['identity/token', ['foundation', 'identity-token']],
     ['identity/delegated-event', ['foundation', 'identity-token', 'identity-delegated']],
     ['choice/disabled-items', ['choice-disabled']],
-    ['choice/cascade-binding', ['foundation', 'interaction-attributes', 'identity-token', 'identity-delegated', 'overlay-focus', 'choice-cascade']],
-    ['composite/focus-entry', ['composite-focus']],
+    ['choice/cascade-binding', ['foundation', 'interaction-attributes', 'interaction-keyboard', 'identity-token', 'identity-delegated', 'overlay-focus', 'composite-focus', 'choice-cascade']],
+    ['choice/roving-choice', ['foundation', 'interaction-keyboard', 'identity-token', 'identity-delegated', 'composite-focus', 'choice-roving']],
+    ['composite/focus-entry', ['foundation', 'identity-token', 'identity-delegated', 'composite-focus']],
   ]) {
     const source = `packages/dom/src/${entry}.ts`
     const visited = new Set()
@@ -920,7 +921,7 @@ test('DOM scalar and interaction support remain below public control profiles', 
   }
   for (const name of ['accordion', 'radio-group', 'toolbar']) {
     const source = `packages/dom/src/${name}.ts`
-    assert.ok(graph.edges.some((edge) => edge.source === source && edge.target === 'packages/dom/src/interaction/keyboard.ts' && edge.phase === 'type'), source)
+    assert.ok(graph.edges.some((edge) => edge.source === source && edge.target === 'packages/dom/src/interaction/keyboard.ts'), source)
     assert.ok(!graph.edges.some((edge) => edge.source === source && edge.target === 'packages/dom/src/tabs.ts'), source)
   }
 })

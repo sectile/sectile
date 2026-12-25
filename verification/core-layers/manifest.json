@@ -16,6 +16,7 @@
       "src/error-code.ts": "foundation",
       "src/result.ts": "foundation",
       "src/shared.ts": "foundation",
+      "src/choice-controller.ts": "public",
       "src/editing/color-text.ts": "editing",
       "src/editing/tel-text.ts": "editing",
       "src/editing/tel-format.ts": "editing",

@@ -5,53 +5,6 @@
   "kind": "internal-operations",
   "operations": [
     {
-      "id": "adapter.collection-domain-replace",
-      "inherits": "linear-v1",
-      "source": "packages/core/src/adapter-runtime.ts",
-      "benchmarkIDs": [
-        "VAL-020:collection-domain-replace"
-      ],
-      "specificationCeiling": "O(nDomain + kState)",
-      "contract": {
-        "variables": [
-          {
-            "name": "nDomain",
-            "meaning": "replacement domain cardinality",
-            "ceiling": "component domain ceiling"
-          },
-          {
-            "name": "kState",
-            "meaning": "canonical state output cardinality",
-            "ceiling": "component state ceiling"
-          }
-        ],
-        "time": {
-          "bound": "O(nDomain + kState)",
-          "kind": "worst-case",
-          "runtimeState": "external"
-        },
-        "space": {
-          "auxiliary": "O(1)",
-          "output": "O(kState)",
-          "retained": "O(nDomain + kState)"
-        },
-        "resources": {
-          "allocations": "O(kState)",
-          "cacheEntries": "O(1)",
-          "listeners": "0",
-          "observers": "0",
-          "timers": "0",
-          "subscriptions": "0"
-        },
-        "proof": "Domain replacement is an explicit boundary that invokes the component's one canonical reconciliation constructor and retains only the new domain and snapshot; identical owner replacement is O(1).",
-        "adversarialWitness": "A disjoint maximum domain forces the component reconciliation to emit its complete canonical state exactly once.",
-        "fullScan": {
-          "allowed": true,
-          "rationale": "A distinct external domain must be validated and reconciled; ordinary handle calls retain the owner."
-        }
-      }
-    },
-    {
       "id": "adapter.collection-reconcile",
       "inherits": "linear-v1",
       "source": "packages/core/src/adapter-runtime.ts",
@@ -106,7 +59,7 @@
     {
       "id": "adapter.controlled-component-sync",
       "inherits": "constant-v1",
-      "source": "packages/core/src/adapter-runtime.ts",
+      "source": "packages/core/src/choice-controller.ts",
       "benchmarkIDs": [
         "VAL-020:controlled-component-sync"
       ],
@@ -397,7 +350,7 @@
           "The stable non-reentrant path attempts each captured subscriber once and application onUpdate once in subscriber-before-application order."
         ],
         "resourceRationale": "Each invocation materializes one bounded subscriber cohort O(pSubscriber) plus one O(1) publication token. The facade retains only its existing subscriber Set; generation fencing adds no queue, timer, observer, listener, or per-generation retained history.",
-        "proof": "One stable onUpdate relay installs a current publication token, captures the current subscriber Set once, and attempts that cohort in order. After each external subscriber callback it checks whether nested publication replaced the token. A superseded outer invocation stops before delivering further stale snapshots or application completion; the current generation attempts application onUpdate and clears its token before rethrowing the first captured user error. Per invocation time remains O(pSubscriber) and temporary space O(pSubscriber).",
+        "proof": "One stable onUpdate relay installs a current publication token, captures the current subscriber Set once, and attempts that cohort in order. A subscriber that an earlier one of the cohort removed is passed over by one Set lookup. After each external subscriber callback it checks whether nested publication replaced the token. A superseded outer invocation stops before delivering further stale snapshots or application completion; the current generation attempts application onUpdate and clears its token before rethrowing the first captured user error. Per invocation time remains O(pSubscriber) and temporary space O(pSubscriber).",
         "adversarialWitness": "ISSUE-176 nests a second committed publication from the first outer subscriber, then throws from a later nested subscriber. The latest generation still reaches later subscribers and application completion exactly once while the superseded outer generation publishes no stale remainder. Existing non-reentrant first-error and destruction tests cover stable and exceptional controls.",
         "evidence": [
           "packages/core/tests/runtime/adapter-runtime.test.mjs"

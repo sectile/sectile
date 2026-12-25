@@ -34,6 +34,10 @@
       "layer": "public"
     },
     {
+      "path": "src/choice-controller.ts",
+      "layer": "public"
+    },
+    {
       "path": "src/collection-window.ts",
       "layer": "public"
     },
@@ -294,6 +298,10 @@
       "layer": "state"
     },
     {
+      "path": "src/internal/state/choice.state.ts",
+      "layer": "state"
+    },
+    {
       "path": "src/internal/state/cursor.state.ts",
       "layer": "state"
     },
@@ -525,7 +533,17 @@
   "edges": [
     {
       "source": "src/accordion.ts",
-      "target": "src/internal/composites/linear-action.composite.ts",
+      "target": "src/choice-controller.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/accordion.ts",
+      "target": "src/interaction.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/accordion.ts",
+      "target": "src/internal/composites/listbox.composite.ts",
       "kind": "import"
     },
     {
@@ -540,7 +558,7 @@
     },
     {
       "source": "src/accordion.ts",
-      "target": "src/internal/state/cursor.state.ts",
+      "target": "src/internal/state/choice.state.ts",
       "kind": "import"
     },
     {
@@ -630,6 +648,11 @@
     },
     {
       "source": "src/cascade-list.ts",
+      "target": "src/interaction.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/cascade-list.ts",
       "target": "src/internal/composites/cascade-choice.composite.ts",
       "kind": "import"
     },
@@ -651,6 +674,11 @@
     {
       "source": "src/cascade-list.ts",
       "target": "src/structures/tree.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/cascade-select.ts",
+      "target": "src/interaction.ts",
       "kind": "import"
     },
     {
@@ -685,7 +713,22 @@
     },
     {
       "source": "src/checkbox-group.ts",
+      "target": "src/choice-controller.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/checkbox-group.ts",
+      "target": "src/interaction.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/checkbox-group.ts",
       "target": "src/internal/composites/listbox.composite.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/checkbox-group.ts",
+      "target": "src/internal/kernel/foundation.ts",
       "kind": "import"
     },
     {
@@ -712,6 +755,41 @@
       "source": "src/checkbox.ts",
       "target": "src/internal/state/checked.state.ts",
       "kind": "export"
+    },
+    {
+      "source": "src/choice-controller.ts",
+      "target": "src/adapter-runtime.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/choice-controller.ts",
+      "target": "src/identity.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/choice-controller.ts",
+      "target": "src/interaction.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/choice-controller.ts",
+      "target": "src/internal/state/choice.state.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/choice-controller.ts",
+      "target": "src/revision.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/choice-controller.ts",
+      "target": "src/shared.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/choice-controller.ts",
+      "target": "src/structures/sequence.ts",
+      "kind": "import"
     },
     {
       "source": "src/collection-window.ts",
@@ -1096,6 +1174,11 @@
     {
       "source": "src/interaction.ts",
       "target": "src/shared.ts",
+      "kind": "export"
+    },
+    {
+      "source": "src/interaction.ts",
+      "target": "src/shared.ts",
       "kind": "import"
     },
     {
@@ -1110,7 +1193,17 @@
     },
     {
       "source": "src/internal/composites/cascade-choice.composite.ts",
+      "target": "src/internal/kernel/indexed-sequence.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/internal/composites/cascade-choice.composite.ts",
       "target": "src/shared.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/internal/composites/cascade-choice.composite.ts",
+      "target": "src/structures/sequence.ts",
       "kind": "import"
     },
     {
@@ -1260,6 +1353,11 @@
     },
     {
       "source": "src/internal/composites/linear-choice.composite.ts",
+      "target": "src/internal/state/choice.state.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/internal/composites/linear-choice.composite.ts",
       "target": "src/internal/state/cursor.state.ts",
       "kind": "import"
     },
@@ -1291,6 +1389,11 @@
     {
       "source": "src/internal/composites/listbox.composite.ts",
       "target": "src/internal/kernel/machine.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/internal/composites/listbox.composite.ts",
+      "target": "src/internal/state/choice.state.ts",
       "kind": "import"
     },
     {
@@ -1666,11 +1769,6 @@
     {
       "source": "src/internal/reference/composites/accordion.reference.ts",
       "target": "src/shared.ts",
-      "kind": "import"
-    },
-    {
-      "source": "src/internal/reference/composites/accordion.reference.ts",
-      "target": "src/structures/sequence.ts",
       "kind": "import"
     },
     {
@@ -2079,6 +2177,31 @@
       "kind": "import"
     },
     {
+      "source": "src/internal/state/choice.state.ts",
+      "target": "src/internal/kernel/foundation.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/internal/state/choice.state.ts",
+      "target": "src/internal/kernel/indexed-sequence.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/internal/state/choice.state.ts",
+      "target": "src/internal/state/cursor.state.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/internal/state/choice.state.ts",
+      "target": "src/internal/state/selection.state.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/internal/state/choice.state.ts",
+      "target": "src/shared.ts",
+      "kind": "import"
+    },
+    {
       "source": "src/internal/state/cursor.state.ts",
       "target": "src/internal/kernel/foundation.ts",
       "kind": "import"
@@ -2165,13 +2288,33 @@
     },
     {
       "source": "src/listbox.ts",
+      "target": "src/choice-controller.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/listbox.ts",
       "target": "src/internal/composites/listbox.composite.ts",
       "kind": "export"
     },
     {
       "source": "src/listbox.ts",
       "target": "src/internal/composites/listbox.composite.ts",
-      "kind": "export"
+      "kind": "import"
+    },
+    {
+      "source": "src/listbox.ts",
+      "target": "src/internal/kernel/foundation.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/listbox.ts",
+      "target": "src/shared.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/listbox.ts",
+      "target": "src/structures/sequence.ts",
+      "kind": "import"
     },
     {
       "source": "src/menu-button.ts",
@@ -2535,6 +2678,16 @@
     },
     {
       "source": "src/radio-group.ts",
+      "target": "src/choice-controller.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/radio-group.ts",
+      "target": "src/interaction.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/radio-group.ts",
       "target": "src/internal/composites/linear-choice.composite.ts",
       "kind": "import"
     },
@@ -2620,6 +2773,11 @@
     },
     {
       "source": "src/select.ts",
+      "target": "src/interaction.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/select.ts",
       "target": "src/internal/composites/linear-choice.composite.ts",
       "kind": "import"
     },
@@ -2630,7 +2788,22 @@
     },
     {
       "source": "src/select.ts",
+      "target": "src/internal/kernel/indexed-sequence.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/select.ts",
       "target": "src/internal/kernel/machine.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/select.ts",
+      "target": "src/internal/state/choice.state.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/select.ts",
+      "target": "src/internal/state/cursor.state.ts",
       "kind": "import"
     },
     {
@@ -2960,6 +3133,16 @@
     },
     {
       "source": "src/tabs.ts",
+      "target": "src/choice-controller.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/tabs.ts",
+      "target": "src/interaction.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/tabs.ts",
       "target": "src/internal/composites/linear-choice.composite.ts",
       "kind": "import"
     },
@@ -3075,6 +3258,16 @@
     },
     {
       "source": "src/toggle-group.ts",
+      "target": "src/choice-controller.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/toggle-group.ts",
+      "target": "src/interaction.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/toggle-group.ts",
       "target": "src/internal/composites/listbox.composite.ts",
       "kind": "import"
     },
@@ -3100,6 +3293,21 @@
     },
     {
       "source": "src/toolbar.ts",
+      "target": "src/adapter-runtime.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/toolbar.ts",
+      "target": "src/choice-controller.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/toolbar.ts",
+      "target": "src/interaction.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/toolbar.ts",
       "target": "src/internal/composites/linear-action.composite.ts",
       "kind": "export"
     },
@@ -3107,6 +3315,26 @@
       "source": "src/toolbar.ts",
       "target": "src/internal/composites/linear-action.composite.ts",
       "kind": "export"
+    },
+    {
+      "source": "src/toolbar.ts",
+      "target": "src/internal/composites/linear-action.composite.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/toolbar.ts",
+      "target": "src/revision.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/toolbar.ts",
+      "target": "src/shared.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/toolbar.ts",
+      "target": "src/structures/sequence.ts",
+      "kind": "import"
     },
     {
       "source": "src/tooltip.ts",
@@ -3131,6 +3359,11 @@
     {
       "source": "src/transfer.ts",
       "target": "src/internal/kernel/machine.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/transfer.ts",
+      "target": "src/internal/state/choice.state.ts",
       "kind": "import"
     },
     {
@@ -3292,10 +3525,12 @@
       "source": "src/accordion.ts",
       "layer": "public",
       "facadeTargets": [
-        "src/internal/composites/linear-action.composite.ts",
+        "src/choice-controller.ts",
+        "src/interaction.ts",
+        "src/internal/composites/listbox.composite.ts",
         "src/internal/kernel/foundation.ts",
         "src/internal/kernel/machine.ts",
-        "src/internal/state/cursor.state.ts",
+        "src/internal/state/choice.state.ts",
         "src/result.ts",
         "src/shared.ts",
         "src/structures/sequence.ts"
@@ -3352,6 +3587,7 @@
       "source": "src/cascade-list.ts",
       "layer": "public",
       "facadeTargets": [
+        "src/interaction.ts",
         "src/internal/composites/cascade-choice.composite.ts",
         "src/internal/kernel/foundation.ts",
         "src/result.ts",
@@ -3364,6 +3600,7 @@
       "source": "src/cascade-select.ts",
       "layer": "public",
       "facadeTargets": [
+        "src/interaction.ts",
         "src/internal/composites/cascade-choice.composite.ts",
         "src/internal/kernel/foundation.ts",
         "src/internal/kernel/machine.ts",
@@ -3386,7 +3623,10 @@
       "source": "src/checkbox-group.ts",
       "layer": "public",
       "facadeTargets": [
+        "src/choice-controller.ts",
+        "src/interaction.ts",
         "src/internal/composites/listbox.composite.ts",
+        "src/internal/kernel/foundation.ts",
         "src/result.ts",
         "src/shared.ts",
         "src/structures/sequence.ts"
@@ -3574,6 +3814,7 @@
       "layer": "public",
       "facadeTargets": [
         "src/result.ts",
+        "src/shared.ts",
         "src/shared.ts"
       ]
     },
@@ -3605,8 +3846,12 @@
       "source": "src/listbox.ts",
       "layer": "public",
       "facadeTargets": [
+        "src/choice-controller.ts",
         "src/internal/composites/listbox.composite.ts",
-        "src/internal/composites/listbox.composite.ts"
+        "src/internal/composites/listbox.composite.ts",
+        "src/internal/kernel/foundation.ts",
+        "src/shared.ts",
+        "src/structures/sequence.ts"
       ]
     },
     {
@@ -3811,6 +4056,8 @@
       "source": "src/radio-group.ts",
       "layer": "public",
       "facadeTargets": [
+        "src/choice-controller.ts",
+        "src/interaction.ts",
         "src/internal/composites/linear-choice.composite.ts",
         "src/result.ts",
         "src/shared.ts",
@@ -3871,9 +4118,13 @@
       "source": "src/select.ts",
       "layer": "public",
       "facadeTargets": [
+        "src/interaction.ts",
         "src/internal/composites/linear-choice.composite.ts",
         "src/internal/kernel/foundation.ts",
+        "src/internal/kernel/indexed-sequence.ts",
         "src/internal/kernel/machine.ts",
+        "src/internal/state/choice.state.ts",
+        "src/internal/state/cursor.state.ts",
         "src/result.ts",
         "src/shared.ts",
         "src/structures/sequence.ts"
@@ -3948,6 +4199,8 @@
       "source": "src/tabs.ts",
       "layer": "public",
       "facadeTargets": [
+        "src/choice-controller.ts",
+        "src/interaction.ts",
         "src/internal/composites/linear-choice.composite.ts",
         "src/result.ts",
         "src/shared.ts",
@@ -4038,6 +4291,8 @@
       "source": "src/toggle-group.ts",
       "layer": "public",
       "facadeTargets": [
+        "src/choice-controller.ts",
+        "src/interaction.ts",
         "src/internal/composites/listbox.composite.ts",
         "src/internal/kernel/foundation.ts",
         "src/result.ts",
@@ -4050,8 +4305,15 @@
       "source": "src/toolbar.ts",
       "layer": "public",
       "facadeTargets": [
+        "src/adapter-runtime.ts",
+        "src/choice-controller.ts",
+        "src/interaction.ts",
         "src/internal/composites/linear-action.composite.ts",
-        "src/internal/composites/linear-action.composite.ts"
+        "src/internal/composites/linear-action.composite.ts",
+        "src/internal/composites/linear-action.composite.ts",
+        "src/revision.ts",
+        "src/shared.ts",
+        "src/structures/sequence.ts"
       ]
     },
     {
@@ -4071,6 +4333,7 @@
         "src/internal/composites/listbox.composite.ts",
         "src/internal/kernel/foundation.ts",
         "src/internal/kernel/machine.ts",
+        "src/internal/state/choice.state.ts",
         "src/reorder.ts",
         "src/result.ts",
         "src/shared.ts",
@@ -4160,10 +4423,20 @@
     },
     {
       "module": "src/adapter-runtime.ts",
-      "directDependents": [],
-      "transitiveDependentCount": 0,
+      "directDependents": [
+        "src/choice-controller.ts",
+        "src/toolbar.ts"
+      ],
+      "transitiveDependentCount": 9,
       "publicSubpaths": [
-        "./adapter-runtime"
+        "./accordion",
+        "./adapter-runtime",
+        "./checkbox-group",
+        "./listbox",
+        "./radio-group",
+        "./tabs",
+        "./toggle-group",
+        "./toolbar"
       ]
     },
     {
@@ -4220,6 +4493,28 @@
       "transitiveDependentCount": 0,
       "publicSubpaths": [
         "./checkbox"
+      ]
+    },
+    {
+      "module": "src/choice-controller.ts",
+      "directDependents": [
+        "src/accordion.ts",
+        "src/checkbox-group.ts",
+        "src/listbox.ts",
+        "src/radio-group.ts",
+        "src/tabs.ts",
+        "src/toggle-group.ts",
+        "src/toolbar.ts"
+      ],
+      "transitiveDependentCount": 8,
+      "publicSubpaths": [
+        "./accordion",
+        "./checkbox-group",
+        "./listbox",
+        "./radio-group",
+        "./tabs",
+        "./toggle-group",
+        "./toolbar"
       ]
     },
     {
@@ -4353,7 +4648,7 @@
         "src/shared.ts",
         "src/structures/json.ts"
       ],
-      "transitiveDependentCount": 126,
+      "transitiveDependentCount": 128,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -4455,12 +4750,20 @@
     {
       "module": "src/identity.ts",
       "directDependents": [
-        "src/adapter-runtime.ts"
+        "src/adapter-runtime.ts",
+        "src/choice-controller.ts"
       ],
-      "transitiveDependentCount": 1,
+      "transitiveDependentCount": 10,
       "publicSubpaths": [
+        "./accordion",
         "./adapter-runtime",
-        "./identity"
+        "./checkbox-group",
+        "./identity",
+        "./listbox",
+        "./radio-group",
+        "./tabs",
+        "./toggle-group",
+        "./toolbar"
       ]
     },
     {
@@ -4474,14 +4777,34 @@
     {
       "module": "src/interaction.ts",
       "directDependents": [
+        "src/accordion.ts",
         "src/adapter-runtime.ts",
-        "src/index.ts"
+        "src/cascade-list.ts",
+        "src/cascade-select.ts",
+        "src/checkbox-group.ts",
+        "src/choice-controller.ts",
+        "src/index.ts",
+        "src/radio-group.ts",
+        "src/select.ts",
+        "src/tabs.ts",
+        "src/toggle-group.ts",
+        "src/toolbar.ts"
       ],
-      "transitiveDependentCount": 2,
+      "transitiveDependentCount": 14,
       "publicSubpaths": [
         ".",
+        "./accordion",
         "./adapter-runtime",
-        "./interaction"
+        "./cascade-list",
+        "./cascade-select",
+        "./checkbox-group",
+        "./interaction",
+        "./listbox",
+        "./radio-group",
+        "./select",
+        "./tabs",
+        "./toggle-group",
+        "./toolbar"
       ]
     },
     {
@@ -4524,13 +4847,11 @@
     {
       "module": "src/internal/composites/linear-action.composite.ts",
       "directDependents": [
-        "src/accordion.ts",
         "src/internal/reference/composites/linear-action.reference.ts",
         "src/toolbar.ts"
       ],
-      "transitiveDependentCount": 4,
+      "transitiveDependentCount": 2,
       "publicSubpaths": [
-        "./accordion",
         "./toolbar"
       ]
     },
@@ -4552,14 +4873,16 @@
     {
       "module": "src/internal/composites/listbox.composite.ts",
       "directDependents": [
+        "src/accordion.ts",
         "src/checkbox-group.ts",
         "src/internal/reference/composites/listbox.reference.ts",
         "src/listbox.ts",
         "src/toggle-group.ts",
         "src/transfer.ts"
       ],
-      "transitiveDependentCount": 5,
+      "transitiveDependentCount": 7,
       "publicSubpaths": [
+        "./accordion",
         "./checkbox-group",
         "./listbox",
         "./toggle-group",
@@ -4768,6 +5091,7 @@
         "src/carousel.ts",
         "src/cascade-list.ts",
         "src/cascade-select.ts",
+        "src/checkbox-group.ts",
         "src/collection-window.ts",
         "src/color-picker.ts",
         "src/data-source.ts",
@@ -4799,10 +5123,12 @@
         "src/internal/reference/structures/tree.reference.ts",
         "src/internal/runtime/revision.runtime.ts",
         "src/internal/state/checked.state.ts",
+        "src/internal/state/choice.state.ts",
         "src/internal/state/cursor.state.ts",
         "src/internal/state/open.state.ts",
         "src/internal/state/selection.state.ts",
         "src/layer-stack.ts",
+        "src/listbox.ts",
         "src/meter-group.ts",
         "src/meter.ts",
         "src/multi-thumb-slider.ts",
@@ -4833,7 +5159,7 @@
         "src/transfer.ts",
         "src/units.ts"
       ],
-      "transitiveDependentCount": 119,
+      "transitiveDependentCount": 121,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -4912,18 +5238,21 @@
     {
       "module": "src/internal/kernel/indexed-sequence.ts",
       "directDependents": [
+        "src/internal/composites/cascade-choice.composite.ts",
         "src/internal/composites/combobox.composite.ts",
         "src/internal/composites/grid-control.composite.ts",
         "src/internal/composites/linear-action.composite.ts",
         "src/internal/composites/linear-choice.composite.ts",
         "src/internal/composites/listbox.composite.ts",
         "src/internal/composites/tree-grid.composite.ts",
+        "src/internal/state/choice.state.ts",
         "src/layer-stack.ts",
+        "src/select.ts",
         "src/structures/grid.ts",
         "src/structures/sequence.ts",
         "src/structures/tree.ts"
       ],
-      "transitiveDependentCount": 59,
+      "transitiveDependentCount": 61,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -4999,7 +5328,7 @@
         "src/tags-input.ts",
         "src/transfer.ts"
       ],
-      "transitiveDependentCount": 83,
+      "transitiveDependentCount": 84,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5216,10 +5545,17 @@
       "directDependents": [
         "src/revision.ts"
       ],
-      "transitiveDependentCount": 2,
+      "transitiveDependentCount": 11,
       "publicSubpaths": [
+        "./accordion",
         "./adapter-runtime",
-        "./revision"
+        "./checkbox-group",
+        "./listbox",
+        "./radio-group",
+        "./revision",
+        "./tabs",
+        "./toggle-group",
+        "./toolbar"
       ]
     },
     {
@@ -5241,9 +5577,31 @@
       ]
     },
     {
-      "module": "src/internal/state/cursor.state.ts",
+      "module": "src/internal/state/choice.state.ts",
       "directDependents": [
         "src/accordion.ts",
+        "src/choice-controller.ts",
+        "src/internal/composites/linear-choice.composite.ts",
+        "src/internal/composites/listbox.composite.ts",
+        "src/select.ts",
+        "src/transfer.ts"
+      ],
+      "transitiveDependentCount": 15,
+      "publicSubpaths": [
+        "./accordion",
+        "./checkbox-group",
+        "./listbox",
+        "./radio-group",
+        "./select",
+        "./tabs",
+        "./toggle-group",
+        "./toolbar",
+        "./transfer"
+      ]
+    },
+    {
+      "module": "src/internal/state/cursor.state.ts",
+      "directDependents": [
         "src/carousel.ts",
         "src/feed.ts",
         "src/internal/composites/combobox.composite.ts",
@@ -5255,10 +5613,12 @@
         "src/internal/composites/tree-grid.composite.ts",
         "src/internal/composites/tree-view.composite.ts",
         "src/internal/reference/state/cursor.reference.ts",
+        "src/internal/state/choice.state.ts",
         "src/internal/state/selection.state.ts",
-        "src/multi-thumb-slider.ts"
+        "src/multi-thumb-slider.ts",
+        "src/select.ts"
       ],
-      "transitiveDependentCount": 48,
+      "transitiveDependentCount": 50,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5326,11 +5686,13 @@
         "src/internal/composites/tree-view.composite.ts",
         "src/internal/reference/composites/listbox.reference.ts",
         "src/internal/reference/state/selection.reference.ts",
+        "src/internal/state/choice.state.ts",
         "src/selection.ts"
       ],
-      "transitiveDependentCount": 29,
+      "transitiveDependentCount": 34,
       "publicSubpaths": [
         ".",
+        "./accordion",
         "./checkbox-group",
         "./combobox",
         "./grid-control",
@@ -5340,6 +5702,7 @@
         "./selection",
         "./tabs",
         "./toggle-group",
+        "./toolbar",
         "./transfer",
         "./tree-grid",
         "./tree-select",
@@ -5595,7 +5958,7 @@
         "src/tree-grid.ts",
         "src/units.ts"
       ],
-      "transitiveDependentCount": 124,
+      "transitiveDependentCount": 126,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5679,12 +6042,21 @@
     {
       "module": "src/revision.ts",
       "directDependents": [
-        "src/adapter-runtime.ts"
+        "src/adapter-runtime.ts",
+        "src/choice-controller.ts",
+        "src/toolbar.ts"
       ],
-      "transitiveDependentCount": 1,
+      "transitiveDependentCount": 10,
       "publicSubpaths": [
+        "./accordion",
         "./adapter-runtime",
-        "./revision"
+        "./checkbox-group",
+        "./listbox",
+        "./radio-group",
+        "./revision",
+        "./tabs",
+        "./toggle-group",
+        "./toolbar"
       ]
     },
     {
@@ -5716,6 +6088,7 @@
         "src/cascade-list.ts",
         "src/cascade-select.ts",
         "src/checkbox-group.ts",
+        "src/choice-controller.ts",
         "src/collection-window.ts",
         "src/color-picker.ts",
         "src/combobox.ts",
@@ -5770,11 +6143,13 @@
         "src/internal/reference/structures/tree.reference.ts",
         "src/internal/runtime/revision.runtime.ts",
         "src/internal/state/checked.state.ts",
+        "src/internal/state/choice.state.ts",
         "src/internal/state/cursor.state.ts",
         "src/internal/state/expansion.state.ts",
         "src/internal/state/open.state.ts",
         "src/internal/state/selection.state.ts",
         "src/layer-stack.ts",
+        "src/listbox.ts",
         "src/menu.ts",
         "src/meter-group.ts",
         "src/meter.ts",
@@ -5810,11 +6185,12 @@
         "src/toast.ts",
         "src/toggle-button.ts",
         "src/toggle-group.ts",
+        "src/toolbar.ts",
         "src/transfer.ts",
         "src/tree-grid.ts",
         "src/units.ts"
       ],
-      "transitiveDependentCount": 125,
+      "transitiveDependentCount": 127,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -6030,9 +6406,11 @@
         "src/adapter-runtime.ts",
         "src/carousel.ts",
         "src/checkbox-group.ts",
+        "src/choice-controller.ts",
         "src/combobox.ts",
         "src/feed.ts",
         "src/index.ts",
+        "src/internal/composites/cascade-choice.composite.ts",
         "src/internal/composites/combobox.composite.ts",
         "src/internal/composites/grid-control.composite.ts",
         "src/internal/composites/linear-action.composite.ts",
@@ -6040,7 +6418,6 @@
         "src/internal/composites/listbox.composite.ts",
         "src/internal/composites/tree-grid.composite.ts",
         "src/internal/composites/tree-selection.composite.ts",
-        "src/internal/reference/composites/accordion.reference.ts",
         "src/internal/reference/composites/carousel.reference.ts",
         "src/internal/reference/composites/combobox.reference.ts",
         "src/internal/reference/composites/feed.reference.ts",
@@ -6050,6 +6427,7 @@
         "src/internal/reference/composites/multi-thumb-slider.reference.ts",
         "src/internal/reference/structures/sequence.reference.ts",
         "src/layer-stack.ts",
+        "src/listbox.ts",
         "src/multi-thumb-slider.ts",
         "src/radio-group.ts",
         "src/reorder.ts",
@@ -6059,9 +6437,10 @@
         "src/structures/tree.ts",
         "src/tabs.ts",
         "src/toggle-group.ts",
+        "src/toolbar.ts",
         "src/transfer.ts"
       ],
-      "transitiveDependentCount": 58,
+      "transitiveDependentCount": 59,
       "publicSubpaths": [
         ".",
         "./accordion",

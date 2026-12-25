@@ -7,7 +7,6 @@
       "classification": "root",
       "platform": "browser",
       "runtimeExports": [
-        "connectAccordion",
         "connectCombobox",
         "connectListbox",
         "connectSlider",
@@ -193,7 +192,6 @@
       "classification": "named-subpath",
       "platform": "browser",
       "runtimeExports": [
-        "connectAccordion",
         "createAccordion",
         "createAccordionController",
         "getAccordionPanelAttributes",
@@ -204,7 +202,7 @@
       ],
       "typeBearing": true,
       "optionalPeer": null,
-      "rootEquivalentExport": "connectAccordion",
+      "rootEquivalentExport": "createAccordion",
       "fixtureModes": [
         "side-effect"
       ]
@@ -380,6 +378,7 @@
       "platform": "browser",
       "runtimeExports": [
         "createCheckboxGroup",
+        "toCheckboxGroupEvent",
         "tryCreateCheckboxGroup"
       ],
       "typeBearing": true,
@@ -751,6 +750,25 @@
       "fixtureModes": [
         "side-effect",
         "named"
+      ]
+    },
+    {
+      "subpath": "./interaction",
+      "classification": "named-subpath",
+      "platform": "browser",
+      "runtimeExports": [
+        "holdsFocus",
+        "leavesRoot",
+        "ownsKey",
+        "takesKey",
+        "usesKey",
+        "watchFocusTurn"
+      ],
+      "typeBearing": true,
+      "optionalPeer": null,
+      "rootEquivalentExport": null,
+      "fixtureModes": [
+        "side-effect"
       ]
     },
     {
@@ -1176,6 +1194,7 @@
       "platform": "browser",
       "runtimeExports": [
         "createRadioGroup",
+        "createRadioGroupController",
         "getRadioGroupInputAttributes",
         "getRadioGroupItemAttributes",
         "getRadioGroupRootAttributes",
@@ -1339,6 +1358,7 @@
       "platform": "browser",
       "runtimeExports": [
         "createTabs",
+        "createTabsController",
         "getTabsContentAttributes",
         "getTabsListAttributes",
         "getTabsRootAttributes",
@@ -1865,8 +1885,10 @@
       "platform": "browser",
       "runtimeExports": [
         "createToggleGroup",
+        "createToggleGroupController",
         "getToggleGroupItemAttributes",
         "getToggleGroupRootAttributes",
+        "toToggleGroupEvent",
         "tryCreateToggleGroup"
       ],
       "typeBearing": true,

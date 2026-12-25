@@ -19,7 +19,9 @@
       "classification": "named-subpath",
       "platform": "browser",
       "runtimeExports": [
+        "accordionIntent",
         "applyAccordionEvent",
+        "createAccordionController",
         "createAccordionState",
         "tryCreateAccordionState"
       ],
@@ -36,10 +38,9 @@
       "platform": "browser",
       "runtimeExports": [
         "controlledFieldError",
-        "createCollectionComponentController",
+        "controlledShapeError",
         "createControlledComponentController",
         "createFacadeConnection",
-        "createHostAdapter",
         "createSemanticController",
         "synchronizeControllerState",
         "tryCreateDisabledIdentitySet",
@@ -111,9 +112,13 @@
       "platform": "browser",
       "runtimeExports": [
         "applyCascadeListEvent",
+        "cascadeListIntent",
         "createCascadeListState",
         "getCascadeListColumns",
         "getCascadeListValuePath",
+        "isCascadeListSelectable",
+        "reconcileCascadeListState",
+        "synchronizeCascadeListState",
         "tryCreateCascadeListState"
       ],
       "typeBearing": true,
@@ -129,9 +134,13 @@
       "platform": "browser",
       "runtimeExports": [
         "applyCascadeSelectEvent",
+        "cascadeSelectIntent",
         "createCascadeSelectState",
         "getCascadeSelectColumns",
         "getCascadeSelectValuePath",
+        "isCascadeSelectSelectable",
+        "reconcileCascadeSelectState",
+        "synchronizeCascadeSelectState",
         "tryCreateCascadeSelectState"
       ],
       "typeBearing": true,
@@ -163,6 +172,8 @@
       "platform": "browser",
       "runtimeExports": [
         "applyCheckboxGroupEvent",
+        "checkboxGroupIntent",
+        "createCheckboxGroupController",
         "createCheckboxGroupState",
         "tryCreateCheckboxGroupState"
       ],
@@ -578,8 +589,10 @@
       "runtimeExports": [
         "DEFAULT_LISTBOX_SELECTION_MODE",
         "applyListboxEvent",
+        "createListboxController",
         "createListboxState",
         "findListboxTypeaheadMatch",
+        "listboxIntent",
         "tryCreateListboxState"
       ],
       "typeBearing": true,
@@ -889,7 +902,9 @@
       "platform": "browser",
       "runtimeExports": [
         "applyRadioGroupEvent",
+        "createRadioGroupController",
         "createRadioGroupState",
+        "radioGroupIntent",
         "tryCreateRadioGroupState"
       ],
       "typeBearing": true,
@@ -999,6 +1014,9 @@
       "runtimeExports": [
         "applySelectEvent",
         "createSelectState",
+        "reconcileSelectState",
+        "selectIntent",
+        "synchronizeSelectState",
         "tryCreateSelectState"
       ],
       "typeBearing": true,
@@ -1125,7 +1143,9 @@
       "platform": "browser",
       "runtimeExports": [
         "applyTabsEvent",
+        "createTabsController",
         "createTabsState",
+        "tabsIntent",
         "tryCreateTabsState"
       ],
       "typeBearing": true,
@@ -1286,7 +1306,9 @@
       "platform": "browser",
       "runtimeExports": [
         "applyToggleGroupEvent",
+        "createToggleGroupController",
         "createToggleGroupState",
+        "toggleGroupIntent",
         "tryCreateToggleGroupState"
       ],
       "typeBearing": true,
@@ -1302,6 +1324,7 @@
       "platform": "browser",
       "runtimeExports": [
         "applyToolbarEvent",
+        "createToolbarController",
         "createToolbarState",
         "tryCreateToolbarState"
       ],

@@ -282,10 +282,28 @@
   },
   "runtimeExports": [
     {
+      "key": "core:./accordion:accordionIntent",
+      "package": "core",
+      "subpath": "./accordion",
+      "exportName": "accordionIntent",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./accordion:applyAccordionEvent",
       "package": "core",
       "subpath": "./accordion",
       "exportName": "applyAccordionEvent",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./accordion:createAccordionController",
+      "package": "core",
+      "subpath": "./accordion",
+      "exportName": "createAccordionController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -318,10 +336,10 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "core:./adapter-runtime:createCollectionComponentController",
+      "key": "core:./adapter-runtime:controlledShapeError",
       "package": "core",
       "subpath": "./adapter-runtime",
-      "exportName": "createCollectionComponentController",
+      "exportName": "controlledShapeError",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -340,15 +358,6 @@
       "package": "core",
       "subpath": "./adapter-runtime",
       "exportName": "createFacadeConnection",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "core:./adapter-runtime:createHostAdapter",
-      "package": "core",
-      "subpath": "./adapter-runtime",
-      "exportName": "createHostAdapter",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -516,6 +525,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./cascade-list:cascadeListIntent",
+      "package": "core",
+      "subpath": "./cascade-list",
+      "exportName": "cascadeListIntent",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./cascade-list:createCascadeListState",
       "package": "core",
       "subpath": "./cascade-list",
@@ -543,6 +561,33 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./cascade-list:isCascadeListSelectable",
+      "package": "core",
+      "subpath": "./cascade-list",
+      "exportName": "isCascadeListSelectable",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./cascade-list:reconcileCascadeListState",
+      "package": "core",
+      "subpath": "./cascade-list",
+      "exportName": "reconcileCascadeListState",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./cascade-list:synchronizeCascadeListState",
+      "package": "core",
+      "subpath": "./cascade-list",
+      "exportName": "synchronizeCascadeListState",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./cascade-list:tryCreateCascadeListState",
       "package": "core",
       "subpath": "./cascade-list",
@@ -556,6 +601,15 @@
       "package": "core",
       "subpath": "./cascade-select",
       "exportName": "applyCascadeSelectEvent",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./cascade-select:cascadeSelectIntent",
+      "package": "core",
+      "subpath": "./cascade-select",
+      "exportName": "cascadeSelectIntent",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -583,6 +637,33 @@
       "package": "core",
       "subpath": "./cascade-select",
       "exportName": "getCascadeSelectValuePath",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./cascade-select:isCascadeSelectSelectable",
+      "package": "core",
+      "subpath": "./cascade-select",
+      "exportName": "isCascadeSelectSelectable",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./cascade-select:reconcileCascadeSelectState",
+      "package": "core",
+      "subpath": "./cascade-select",
+      "exportName": "reconcileCascadeSelectState",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./cascade-select:synchronizeCascadeSelectState",
+      "package": "core",
+      "subpath": "./cascade-select",
+      "exportName": "synchronizeCascadeSelectState",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -628,6 +709,24 @@
       "package": "core",
       "subpath": "./checkbox-group",
       "exportName": "applyCheckboxGroupEvent",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./checkbox-group:checkboxGroupIntent",
+      "package": "core",
+      "subpath": "./checkbox-group",
+      "exportName": "checkboxGroupIntent",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./checkbox-group:createCheckboxGroupController",
+      "package": "core",
+      "subpath": "./checkbox-group",
+      "exportName": "createCheckboxGroupController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -1150,6 +1249,33 @@
       "package": "core",
       "subpath": "./combobox",
       "exportName": "tryCreateComboboxState",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./data-source:applyDataSourceEvent",
+      "package": "core",
+      "subpath": "./data-source",
+      "exportName": "applyDataSourceEvent",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./data-source:createDataSourceState",
+      "package": "core",
+      "subpath": "./data-source",
+      "exportName": "createDataSourceState",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./data-source:getContentView",
+      "package": "core",
+      "subpath": "./data-source",
+      "exportName": "getContentView",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -1947,6 +2073,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./listbox:createListboxController",
+      "package": "core",
+      "subpath": "./listbox",
+      "exportName": "createListboxController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./listbox:createListboxState",
       "package": "core",
       "subpath": "./listbox",
@@ -1960,6 +2095,15 @@
       "package": "core",
       "subpath": "./listbox",
       "exportName": "findListboxTypeaheadMatch",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./listbox:listboxIntent",
+      "package": "core",
+      "subpath": "./listbox",
+      "exportName": "listboxIntent",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -2343,10 +2487,109 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./number-field-format:createNumberFieldFormat",
+      "package": "core",
+      "subpath": "./number-field-format",
+      "exportName": "createNumberFieldFormat",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./number-field-format:tryCreateNumberFieldFormat",
+      "package": "core",
+      "subpath": "./number-field-format",
+      "exportName": "tryCreateNumberFieldFormat",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./page-source:EMPTY_PAGE_TRAIL",
+      "package": "core",
+      "subpath": "./page-source",
+      "exportName": "EMPTY_PAGE_TRAIL",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./page-source:applyPageAnswer",
+      "package": "core",
+      "subpath": "./page-source",
+      "exportName": "applyPageAnswer",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./page-source:applyPageSourceEvent",
+      "package": "core",
+      "subpath": "./page-source",
+      "exportName": "applyPageSourceEvent",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./page-source:createPageSourceState",
+      "package": "core",
+      "subpath": "./page-source",
+      "exportName": "createPageSourceState",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./page-source:getPageCursor",
+      "package": "core",
+      "subpath": "./page-source",
+      "exportName": "getPageCursor",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./page-source:getPageRequest",
+      "package": "core",
+      "subpath": "./page-source",
+      "exportName": "getPageRequest",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./page-source:getPageSourcePagination",
+      "package": "core",
+      "subpath": "./page-source",
+      "exportName": "getPageSourcePagination",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./page-source:tryCreatePageSourceState",
+      "package": "core",
+      "subpath": "./page-source",
+      "exportName": "tryCreatePageSourceState",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./pagination:applyPaginationEvent",
       "package": "core",
       "subpath": "./pagination",
       "exportName": "applyPaginationEvent",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./pagination:clampPaginationPage",
+      "package": "core",
+      "subpath": "./pagination",
+      "exportName": "clampPaginationPage",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -2392,6 +2635,42 @@
       "package": "core",
       "subpath": "./pagination",
       "exportName": "getPaginationPageCount",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./pagination:holdPaginationState",
+      "package": "core",
+      "subpath": "./pagination",
+      "exportName": "holdPaginationState",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./pagination:movesPaginationPage",
+      "package": "core",
+      "subpath": "./pagination",
+      "exportName": "movesPaginationPage",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./pagination:pageOfFirstItem",
+      "package": "core",
+      "subpath": "./pagination",
+      "exportName": "pageOfFirstItem",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./pagination:takePaginationValues",
+      "package": "core",
+      "subpath": "./pagination",
+      "exportName": "takePaginationValues",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -2541,10 +2820,28 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./radio-group:createRadioGroupController",
+      "package": "core",
+      "subpath": "./radio-group",
+      "exportName": "createRadioGroupController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./radio-group:createRadioGroupState",
       "package": "core",
       "subpath": "./radio-group",
       "exportName": "createRadioGroupState",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./radio-group:radioGroupIntent",
+      "package": "core",
+      "subpath": "./radio-group",
+      "exportName": "radioGroupIntent",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -2937,6 +3234,33 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./select:reconcileSelectState",
+      "package": "core",
+      "subpath": "./select",
+      "exportName": "reconcileSelectState",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./select:selectIntent",
+      "package": "core",
+      "subpath": "./select",
+      "exportName": "selectIntent",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./select:synchronizeSelectState",
+      "package": "core",
+      "subpath": "./select",
+      "exportName": "synchronizeSelectState",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./select:tryCreateSelectState",
       "package": "core",
       "subpath": "./select",
@@ -3180,6 +3504,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./spin-button:getSpinButtonStepStart",
+      "package": "core",
+      "subpath": "./spin-button",
+      "exportName": "getSpinButtonStepStart",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./spin-button:tryCreateSpinButtonState",
       "package": "core",
       "subpath": "./spin-button",
@@ -3225,10 +3558,28 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./tabs:createTabsController",
+      "package": "core",
+      "subpath": "./tabs",
+      "exportName": "createTabsController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./tabs:createTabsState",
       "package": "core",
       "subpath": "./tabs",
       "exportName": "createTabsState",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./tabs:tabsIntent",
+      "package": "core",
+      "subpath": "./tabs",
+      "exportName": "tabsIntent",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -3603,10 +3954,28 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./toggle-group:createToggleGroupController",
+      "package": "core",
+      "subpath": "./toggle-group",
+      "exportName": "createToggleGroupController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./toggle-group:createToggleGroupState",
       "package": "core",
       "subpath": "./toggle-group",
       "exportName": "createToggleGroupState",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./toggle-group:toggleGroupIntent",
+      "package": "core",
+      "subpath": "./toggle-group",
+      "exportName": "toggleGroupIntent",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -3625,6 +3994,15 @@
       "package": "core",
       "subpath": "./toolbar",
       "exportName": "applyToolbarEvent",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./toolbar:createToolbarController",
+      "package": "core",
+      "subpath": "./toolbar",
+      "exportName": "createToolbarController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -4962,15 +5340,6 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "dom:./accordion:connectAccordion",
-      "package": "dom",
-      "subpath": "./accordion",
-      "exportName": "connectAccordion",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "dom:./accordion:createAccordion",
       "package": "dom",
       "subpath": "./accordion",
@@ -5056,6 +5425,42 @@
       "package": "dom",
       "subpath": "./appearance",
       "exportName": "connectSystemAppearance",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./async-content:asyncContentTexts",
+      "package": "dom",
+      "subpath": "./async-content",
+      "exportName": "asyncContentTexts",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./async-content:createAsyncContent",
+      "package": "dom",
+      "subpath": "./async-content",
+      "exportName": "createAsyncContent",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./async-content:getAsyncContentAttributes",
+      "package": "dom",
+      "subpath": "./async-content",
+      "exportName": "getAsyncContentAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./async-content:getContentView",
+      "package": "dom",
+      "subpath": "./async-content",
+      "exportName": "getContentView",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -5385,6 +5790,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./checkbox-group:toCheckboxGroupEvent",
+      "package": "dom",
+      "subpath": "./checkbox-group",
+      "exportName": "toCheckboxGroupEvent",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./checkbox-group:tryCreateCheckboxGroup",
       "package": "dom",
       "subpath": "./checkbox-group",
@@ -5592,10 +6006,64 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./data-source:createDataSource",
+      "package": "dom",
+      "subpath": "./data-source",
+      "exportName": "createDataSource",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./data-source:createPagedSource",
+      "package": "dom",
+      "subpath": "./data-source",
+      "exportName": "createPagedSource",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./data-source:getContentView",
+      "package": "dom",
+      "subpath": "./data-source",
+      "exportName": "getContentView",
+      "kind": "function",
+      "aliasOf": "dom:./async-content:getContentView",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./data-source:isRetryableError",
+      "package": "dom",
+      "subpath": "./data-source",
+      "exportName": "isRetryableError",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./data-source:startAsyncWork",
+      "package": "dom",
+      "subpath": "./data-source",
+      "exportName": "startAsyncWork",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./dialog:createDialog",
       "package": "dom",
       "subpath": "./dialog",
       "exportName": "createDialog",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./dialog:readPopupOpenIntent",
+      "package": "dom",
+      "subpath": "./dialog",
+      "exportName": "readPopupOpenIntent",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -5992,6 +6460,60 @@
       "package": "dom",
       "subpath": "./image",
       "exportName": "connectImage",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./interaction:holdsFocus",
+      "package": "dom",
+      "subpath": "./interaction",
+      "exportName": "holdsFocus",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./interaction:leavesRoot",
+      "package": "dom",
+      "subpath": "./interaction",
+      "exportName": "leavesRoot",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./interaction:ownsKey",
+      "package": "dom",
+      "subpath": "./interaction",
+      "exportName": "ownsKey",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./interaction:takesKey",
+      "package": "dom",
+      "subpath": "./interaction",
+      "exportName": "takesKey",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./interaction:usesKey",
+      "package": "dom",
+      "subpath": "./interaction",
+      "exportName": "usesKey",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./interaction:watchFocusTurn",
+      "package": "dom",
+      "subpath": "./interaction",
+      "exportName": "watchFocusTurn",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -6402,6 +6924,24 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./overflow-reveal:createOverflowReveal",
+      "package": "dom",
+      "subpath": "./overflow-reveal",
+      "exportName": "createOverflowReveal",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./overflow-reveal:placeWholeText",
+      "package": "dom",
+      "subpath": "./overflow-reveal",
+      "exportName": "placeWholeText",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./pagination:createPagination",
       "package": "dom",
       "subpath": "./pagination",
@@ -6442,6 +6982,15 @@
       "package": "dom",
       "subpath": "./pagination",
       "exportName": "getPaginationView",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./pagination:reconcilePaginationPage",
+      "package": "dom",
+      "subpath": "./pagination",
+      "exportName": "reconcilePaginationPage",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -6564,6 +7113,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./popover:createPopoverTrigger",
+      "package": "dom",
+      "subpath": "./popover",
+      "exportName": "createPopoverTrigger",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./popover:createPopupTriggerGroup",
       "package": "dom",
       "subpath": "./popover",
@@ -6573,10 +7131,28 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./popover:isAnchorAvailable",
+      "package": "dom",
+      "subpath": "./popover",
+      "exportName": "isAnchorAvailable",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./popover:tryCreatePopover",
       "package": "dom",
       "subpath": "./popover",
       "exportName": "tryCreatePopover",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./popover:watchAnchorAvailability",
+      "package": "dom",
+      "subpath": "./popover",
+      "exportName": "watchAnchorAvailability",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -6703,6 +7279,15 @@
       "package": "dom",
       "subpath": "./radio-group",
       "exportName": "createRadioGroup",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./radio-group:createRadioGroupController",
+      "package": "dom",
+      "subpath": "./radio-group",
+      "exportName": "createRadioGroupController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -6951,6 +7536,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./spin-button:createPressRepeat",
+      "package": "dom",
+      "subpath": "./spin-button",
+      "exportName": "createPressRepeat",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./spin-button:createSpinButton",
       "package": "dom",
       "subpath": "./spin-button",
@@ -7045,6 +7639,15 @@
       "package": "dom",
       "subpath": "./tabs",
       "exportName": "createTabs",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./tabs:createTabsController",
+      "package": "dom",
+      "subpath": "./tabs",
+      "exportName": "createTabsController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -8274,6 +8877,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./toggle-group:createToggleGroupController",
+      "package": "dom",
+      "subpath": "./toggle-group",
+      "exportName": "createToggleGroupController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./toggle-group:getToggleGroupItemAttributes",
       "package": "dom",
       "subpath": "./toggle-group",
@@ -8287,6 +8899,15 @@
       "package": "dom",
       "subpath": "./toggle-group",
       "exportName": "getToggleGroupRootAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./toggle-group:toToggleGroupEvent",
+      "package": "dom",
+      "subpath": "./toggle-group",
+      "exportName": "toToggleGroupEvent",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -8377,6 +8998,15 @@
       "package": "dom",
       "subpath": "./tooltip",
       "exportName": "createTooltipGroup",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./tooltip:createTooltipTrigger",
+      "package": "dom",
+      "subpath": "./tooltip",
+      "exportName": "createTooltipTrigger",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -8712,15 +9342,6 @@
       "exportName": "tryCreateWindowSplitter",
       "kind": "function",
       "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "dom:.:connectAccordion",
-      "package": "dom",
-      "subpath": ".",
-      "exportName": "connectAccordion",
-      "kind": "function",
-      "aliasOf": "dom:./accordion:connectAccordion",
       "inherits": "public-callable-v1"
     },
     {
@@ -11136,6 +11757,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "tabular:./params:createTabularQueryParams",
+      "package": "tabular",
+      "subpath": "./params",
+      "exportName": "createTabularQueryParams",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "tabular:./policies:createTabularAggregations",
       "package": "tabular",
       "subpath": "./policies",
@@ -11204,6 +11834,15 @@
       "subpath": "./query",
       "exportName": "sameTabularQuery",
       "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./query:tabularFilterPredicates",
+      "package": "tabular",
+      "subpath": "./query",
+      "exportName": "tabularFilterPredicates",
+      "kind": "object",
       "aliasOf": null,
       "inherits": "public-callable-v1"
     },
@@ -17175,6 +17814,24 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./async-content:AsyncContent",
+      "package": "vue",
+      "subpath": "./async-content",
+      "exportName": "AsyncContent",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./async-content:getContentView",
+      "package": "vue",
+      "subpath": "./async-content",
+      "exportName": "getContentView",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./carousel:CarouselIndicator",
       "package": "vue",
       "subpath": "./carousel",
@@ -18205,6 +18862,51 @@
       "package": "vue",
       "subpath": "./data-grid",
       "exportName": "useDataGridContext",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./data-source:getContentView",
+      "package": "vue",
+      "subpath": "./data-source",
+      "exportName": "getContentView",
+      "kind": "function",
+      "aliasOf": "vue:./async-content:getContentView",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./data-source:isRetryableError",
+      "package": "vue",
+      "subpath": "./data-source",
+      "exportName": "isRetryableError",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./data-source:startAsyncWork",
+      "package": "vue",
+      "subpath": "./data-source",
+      "exportName": "startAsyncWork",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./data-source:useDataSource",
+      "package": "vue",
+      "subpath": "./data-source",
+      "exportName": "useDataSource",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./data-source:usePagedSource",
+      "package": "vue",
+      "subpath": "./data-source",
+      "exportName": "usePagedSource",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -19758,6 +20460,24 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./overflow-reveal:placeWholeText",
+      "package": "vue",
+      "subpath": "./overflow-reveal",
+      "exportName": "placeWholeText",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./overflow-reveal:useOverflowReveal",
+      "package": "vue",
+      "subpath": "./overflow-reveal",
+      "exportName": "useOverflowReveal",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./pagination:PaginationFirst",
       "package": "vue",
       "subpath": "./pagination",
@@ -19965,10 +20685,28 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./popover:isAnchorAvailable",
+      "package": "vue",
+      "subpath": "./popover",
+      "exportName": "isAnchorAvailable",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./popover:usePopoverTriggers",
       "package": "vue",
       "subpath": "./popover",
       "exportName": "usePopoverTriggers",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./popover:watchAnchorAvailability",
+      "package": "vue",
+      "subpath": "./popover",
+      "exportName": "watchAnchorAvailability",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -23808,6 +24546,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:.:AsyncContent",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "AsyncContent",
+      "kind": "object",
+      "aliasOf": "vue:./async-content:AsyncContent",
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:.:CarouselIndicator",
       "package": "vue",
       "subpath": ".",
@@ -26157,6 +26904,51 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:.:getContentView",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "getContentView",
+      "kind": "function",
+      "aliasOf": "vue:./async-content:getContentView",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:.:isRetryableError",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "isRetryableError",
+      "kind": "function",
+      "aliasOf": "vue:./data-source:isRetryableError",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:.:placeWholeText",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "placeWholeText",
+      "kind": "function",
+      "aliasOf": "vue:./overflow-reveal:placeWholeText",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:.:startAsyncWork",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "startAsyncWork",
+      "kind": "function",
+      "aliasOf": "vue:./data-source:startAsyncWork",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:.:useDataSource",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "useDataSource",
+      "kind": "function",
+      "aliasOf": "vue:./data-source:useDataSource",
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:.:useHostDirection",
       "package": "vue",
       "subpath": ".",
@@ -26184,6 +26976,24 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:.:useOverflowReveal",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "useOverflowReveal",
+      "kind": "function",
+      "aliasOf": "vue:./overflow-reveal:useOverflowReveal",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:.:usePagedSource",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "usePagedSource",
+      "kind": "function",
+      "aliasOf": "vue:./data-source:usePagedSource",
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:.:useToast",
       "package": "vue",
       "subpath": ".",
@@ -26194,74 +27004,6 @@
     }
   ],
   "internalOperations": [
-    {
-      "package": "core",
-      "surface": "hot",
-      "id": "adapter.collection-domain-replace",
-      "source": "packages/core/src/adapter-runtime.ts",
-      "benchmarkIDs": [
-        "VAL-020:collection-domain-replace"
-      ],
-      "specificationCeiling": "O(nDomain + kState)",
-      "reviewedWeakening": null,
-      "contract": {
-        "variables": [
-          {
-            "name": "nDomain",
-            "meaning": "replacement domain cardinality",
-            "ceiling": "component domain ceiling"
-          },
-          {
-            "name": "kState",
-            "meaning": "canonical state output cardinality",
-            "ceiling": "component state ceiling"
-          }
-        ],
-        "time": {
-          "bound": "O(nDomain + kState)",
-          "kind": "worst-case",
-          "runtimeState": "external"
-        },
-        "space": {
-          "auxiliary": "O(1)",
-          "output": "O(kState)",
-          "retained": "O(nDomain + kState)"
-        },
-        "resources": {
-          "allocations": "O(kState)",
-          "cacheEntries": "O(1)",
-          "listeners": "0",
-          "observers": "0",
-          "timers": "0",
-          "subscriptions": "0"
-        },
-        "assumptions": [
-          "hash lookup is expected O(1)",
-          "external input is validated exactly once at its boundary"
-        ],
-        "ceilings": [
-          "operation item and output ceilings"
-        ],
-        "benchmarkIDs": [
-          "VAL-017:linear-work"
-        ],
-        "deterministicWork": [
-          "visited entries do not exceed the declared input/state cardinality",
-          "emitted and retained entries do not exceed the declared output cardinality"
-        ],
-        "resourceRationale": "Linear construction/projection may allocate one bounded entry per visited or emitted item.",
-        "proof": "Domain replacement is an explicit boundary that invokes the component's one canonical reconciliation constructor and retains only the new domain and snapshot; identical owner replacement is O(1).",
-        "adversarialWitness": "A disjoint maximum domain forces the component reconciliation to emit its complete canonical state exactly once.",
-        "evidence": [
-          "scripts/complexity-contracts.test.mjs",
-          "scripts/complexity-witnesses.test.mjs"
-        ],
-        "fullScan": {
-          "allowed": true,
-          "rationale": "A distinct external domain must be validated and reconciled; ordinary handle calls retain the owner."
-        }
-      }
-    },
     {
       "package": "core",
       "surface": "hot",
@@ -26339,7 +27081,7 @@
       "package": "core",
       "surface": "hot",
       "id": "adapter.controlled-component-sync",
-      "source": "packages/core/src/adapter-runtime.ts",
+      "source": "packages/core/src/choice-controller.ts",
       "benchmarkIDs": [
         "VAL-020:controlled-component-sync"
       ],
@@ -26763,7 +27505,7 @@
           "The stable non-reentrant path attempts each captured subscriber once and application onUpdate once in subscriber-before-application order."
         ],
         "resourceRationale": "Each invocation materializes one bounded subscriber cohort O(pSubscriber) plus one O(1) publication token. The facade retains only its existing subscriber Set; generation fencing adds no queue, timer, observer, listener, or per-generation retained history.",
-        "proof": "One stable onUpdate relay installs a current publication token, captures the current subscriber Set once, and attempts that cohort in order. After each external subscriber callback it checks whether nested publication replaced the token. A superseded outer invocation stops before delivering further stale snapshots or application completion; the current generation attempts application onUpdate and clears its token before rethrowing the first captured user error. Per invocation time remains O(pSubscriber) and temporary space O(pSubscriber).",
+        "proof": "One stable onUpdate relay installs a current publication token, captures the current subscriber Set once, and attempts that cohort in order. A subscriber that an earlier one of the cohort removed is passed over by one Set lookup. After each external subscriber callback it checks whether nested publication replaced the token. A superseded outer invocation stops before delivering further stale snapshots or application completion; the current generation attempts application onUpdate and clears its token before rethrowing the first captured user error. Per invocation time remains O(pSubscriber) and temporary space O(pSubscriber).",
         "adversarialWitness": "ISSUE-176 nests a second committed publication from the first outer subscriber, then throws from a later nested subscriber. The latest generation still reaches later subscribers and application completion exactly once while the superseded outer generation publishes no stale remainder. Existing non-reentrant first-error and destruction tests cover stable and exceptional controls.",
         "evidence": [
           "packages/core/tests/runtime/adapter-runtime.test.mjs"

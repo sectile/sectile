@@ -127,6 +127,10 @@
           "role": "public",
           "kind": "owner"
         },
+        "src/choice-controller.ts": {
+          "role": "public",
+          "kind": "owner"
+        },
         "src/collection-window.ts": {
           "role": "public",
           "kind": "owner"
@@ -374,6 +378,10 @@
           "kind": "owner"
         },
         "src/internal/state/checked.state.ts": {
+          "role": "state",
+          "kind": "owner"
+        },
+        "src/internal/state/choice.state.ts": {
           "role": "state",
           "kind": "owner"
         },
@@ -2228,9 +2236,20 @@
           "allows": [
             "foundation",
             "interaction-attributes",
+            "interaction-keyboard",
             "identity-delegated",
+            "composite-focus",
             "overlay-focus",
             "choice-cascade"
+          ]
+        },
+        "choice-roving": {
+          "reason": "Attributes, keys and focus of a group whose items take the focus in turn, over the shared focus entry and the choice controllers of Core.",
+          "allows": [
+            "foundation",
+            "interaction-keyboard",
+            "composite-focus",
+            "choice-roving"
           ]
         },
         "choice-popup": {
@@ -2248,6 +2267,8 @@
         "composite-focus": {
           "reason": "Retained roving-focus entry bindings and fallback ownership for composite controls.",
           "allows": [
+            "foundation",
+            "identity-delegated",
             "composite-focus"
           ]
         },
@@ -2474,6 +2495,7 @@
             "overlay-position-connection",
             "identity-delegated",
             "choice-disabled",
+            "choice-roving",
             "choice-cascade",
             "choice-popup",
             "overlay-host-contracts",
@@ -3075,6 +3097,14 @@
         "src/choice/choice-popup.ts": {
           "role": "choice-popup",
           "kind": "owner"
+        },
+        "src/choice/roving-choice.ts": {
+          "role": "choice-roving",
+          "kind": "owner"
+        },
+        "src/interaction.ts": {
+          "role": "controls",
+          "kind": "facade"
         },
         "src/internal/chart/chart.connection.ts": {
           "role": "chart-connection",
@@ -3954,6 +3984,8 @@
           "role": "choice-disabled",
           "kind": "owner"
         },
+        "src/choice/publication.ts": { "role": "foundation", "kind": "owner" },
+        "src/choice/terminal-choice.ts": { "role": "foundation", "kind": "owner" },
         "src/choice/typeahead.ts": { "role": "foundation", "kind": "owner" },
         "src/text/grapheme.ts": {
           "role": "text-grapheme",
@@ -4788,6 +4820,10 @@
         "src/data-source.ts": { "role": "controls", "kind": "owner" },
         "src/internal/loaded-content.ts": { "role": "foundation", "kind": "owner" },
         "src/overflow-reveal.ts": { "role": "foundation", "kind": "owner" },
+        "src/internal/choice-control.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
         "src/internal/collection.ts": {
           "role": "foundation",
           "kind": "owner"

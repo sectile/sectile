@@ -8,15 +8,15 @@ Every runtime ESM export inherits an explicit package public contract. Hot inter
 
 | Package | Runtime export keys | Aliases | Internal hot operations |
 |---|---:|---:|---:|
-| core | 423 | 26 | 93 |
+| core | 465 | 26 | 92 |
 | chart | 97 | 0 | 16 |
-| dom | 589 | 175 | 64 |
+| dom | 616 | 175 | 64 |
 | form | 27 | 0 | 12 |
-| tabular | 100 | 0 | 12 |
+| tabular | 102 | 0 | 12 |
 | temporal | 166 | 13 | 5 |
 | terminal | 347 | 167 | 9 |
 | virtual | 115 | 0 | 38 |
-| vue | 1015 | 429 | 18 |
+| vue | 1034 | 438 | 18 |
 
 ## Variables
 
@@ -30,7 +30,6 @@ Every runtime ESM export inherits an explicit package public contract. Hot inter
 
 | Operation | Runtime state | Time | Auxiliary | Output | Retained | Full scan | Evidence |
 |---|---|---:|---:|---:|---:|---|---|
-| core:adapter.collection-domain-replace | external | `O(nDomain + kState)` worst-case | `O(1)` | `O(kState)` | `O(nDomain + kState)` | allowed | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | core:adapter.collection-reconcile | external | `O(nDomain + sSelected + dDisabled)` expected | `O(nDomain + sSelected + dDisabled)` | `O(sSelected)` | `O(sSelected)` | allowed | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | core:adapter.controlled-component-sync | trusted | `O(oCreate)` worst-case | `O(1)` | `O(1)` | `O(1)` | forbidden | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | core:adapter.controller-handle | trusted | `O(cCommand)` worst-case | `O(cCommand)` | `O(cCommand)` | `O(cCommand)` | forbidden | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
