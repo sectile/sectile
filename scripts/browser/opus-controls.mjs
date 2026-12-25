@@ -18,16 +18,18 @@ export function verifyOpusControls(browser, aliases) {
     await page.waitForLoadState('networkidle')
     const { choices, popups } = await page.evaluate(() => ({ choices: window.opusControls.choices, popups: window.opusControls.popups }))
     const problems = [...await verifyChoices(page, choices), ...await verifyPopups(page, popups)]
-    const collections = stepsOn(page), fields = stepsOn(page), ranges = stepsOn(page), numbers = stepsOn(page)
+    const collections = stepsOn(page), fields = stepsOn(page), codes = stepsOn(page), colors = stepsOn(page), ranges = stepsOn(page), numbers = stepsOn(page)
     await verifyCollections(page, collections)
     await verifyFields(page, fields)
+    await verifyCodes(page, codes)
+    await verifyColors(page, colors)
     await verifyRanges(page, ranges)
     await verifyNumbers(page, numbers)
     await page.close()
-    assert.deepEqual([...problems, ...[collections, fields, ranges, numbers].flatMap(steps => steps.problems), ...errors], [])
+    assert.deepEqual([...problems, ...[collections, fields, codes, colors, ranges, numbers].flatMap(steps => steps.problems), ...errors], [])
     return [{
       id: 'opus-controls', choices: choices.length, popups: popups.length, collectionSteps: collections.count(), fieldSteps: fields.count(),
-      rangeSteps: ranges.count(), numberSteps: numbers.count(), result: 'passed',
+      codeSteps: codes.count(), colorSteps: colors.count(), rangeSteps: ranges.count(), numberSteps: numbers.count(), result: 'passed',
     }]
   })
 }
@@ -328,6 +330,151 @@ async function verifyFields(page, { press, button, change, show, check }) {
   await page.getByRole('textbox', { name: 'Note two' }).focus()
   await page.waitForTimeout(500)
   await check('the focus in a slide', { focus: 'textbox Note two', modelValue: 'two' })
+}
+
+/** A code in several cells works as one text: typed, corrected, pasted, filled by a script and cut by the page. */
+async function verifyCodes(page, { press, button, change, show, check }) {
+  const type = text => page.keyboard.type(text), cell = number => page.getByRole('textbox', { name: `Code ${number} of 4` })
+  const at = (number, length = 4) => `textbox Code ${number} of ${length}`
+  const note = page.getByRole('textbox', { name: 'Note' })
+  /** Copies a text from another field and pastes it into a cell. */
+  const paste = async (text, number) => {
+    await note.fill(text)
+    await press('ControlOrMeta+a', 'ControlOrMeta+c')
+    await cell(number).focus()
+    await press('ControlOrMeta+v')
+  }
+
+  await show('pin-input', { modelValue: '' })
+  await press('Tab')
+  await type('1x23')
+  await check('typed digits', { focus: at(4), code: '123_', changes: [['modelValue', '1'], ['modelValue', '12'], ['modelValue', '123']] })
+  await press('ArrowLeft', 'ArrowLeft')
+  await check('the arrows', { focus: at(2), selected: '2', changes: [] })
+  await press('Delete')
+  await check('a removed digit', { focus: at(2), code: '13__', caret: '|3', selected: '', modelValue: '13' })
+  await type('2')
+  await check('the digit that belongs there', { focus: at(3), code: '123_', caret: '|3', selected: '' })
+  await press('Backspace', 'Backspace')
+  await check('Backspace takes the digits in front of the caret', { focus: at(1), code: '3___', caret: '|3' })
+  await cell(4).click()
+  await check('a press on a cell that is empty', { focus: at(2), code: '3___' })
+  await cell(1).click()
+  await check('a press on a digit', { focus: at(1), selected: '3' })
+  await type('9')
+  await check('another digit in its place', { focus: at(2), code: '9___' })
+  await press('Shift+Tab')
+  await check('the code is one stop of the Tab key', { focus: 'before' })
+
+  await change({ modelValue: '56' })
+  await check('a code of the page', { focus: 'before', code: '56__', changes: [] })
+  await paste('12 - 34', 1)
+  await check('a pasted code with spaces and dashes', { focus: at(4), code: '1234', changes: [['modelValue', '1234'], ['complete', '1234']] })
+  await paste('12a4', 2)
+  await check('a pasted text that is no code', { focus: at(2), code: '1234', changes: [] })
+  await paste('78', 2)
+  await check('a pasted part', { focus: at(4), code: '1784' })
+  await cell(1).focus()
+  await page.keyboard.insertText('5678')
+  await check('a code that a phone puts into the first cell', { focus: at(4), code: '5678', modelValue: '5678' })
+
+  await change({}, { length: 3 })
+  await check('the page shortens the code', { focus: at(3, 3), code: '567', changes: [['modelValue', '567']] })
+  await change({ modelValue: '123' }, { then: 'clear' })
+  await cell(4).click()
+  await type('4')
+  await check('the page clears a full code', { focus: at(1), code: '____', changes: [['modelValue', '1234'], ['complete', '1234']] })
+  await change({ modelValue: '123' }, { then: 'leave' })
+  await cell(4).click()
+  await type('4')
+  await check('the page goes on after a full code', { focus: 'after', code: '1234' })
+
+  for (const order of [[1, 2, 3, 4], [4, 3, 2, 1], [3, 1, 4, 2]]) {
+    await show('pin-input', { modelValue: '' })
+    await page.evaluate(order => window.opusControls.fill(order), order)
+    await check(`a password manager fills the cells ${order.join(' ')}`, { code: '1234', modelValue: '1234' })
+  }
+
+  await show('pin-form')
+  await press('Tab')
+  await type('34')
+  await button('Read').click()
+  await check('what the form sends', { code: '1234', changes: [['complete', '1234'], ['code', '1234']] })
+  await button('Reset').click()
+  await button('Read').click()
+  await check('the code after a reset', { code: '12__', changes: [['code', '12']] })
+}
+
+/** Colors by key, by pointer and as text. What a person sees stays what they chose, although a color has only 256 steps for each channel. */
+async function verifyColors(page, { press, button, change, show, check }) {
+  const type = text => page.keyboard.type(text), text = page.getByRole('textbox', { name: 'Color value' })
+  /** Drags over the area from its center by a part of its size, also beyond its edges. */
+  const drag = async (x, y) => {
+    const { left, top, width, height } = await page.getByRole('group', { name: 'Color area' }).evaluate(area => area.getBoundingClientRect().toJSON())
+    await page.mouse.move(left + width / 2, top + height / 2)
+    await page.mouse.down()
+    await page.mouse.move(left + width * (0.5 + x), top + height * (0.5 + y), { steps: 4 })
+    await page.mouse.up()
+  }
+
+  await show('color-picker', { modelValue: '#ff0000' })
+  await press('Tab', 'ArrowLeft', 'ArrowDown')
+  await check('the arrows of the area', { focus: 'group Color area', color: '0 #fc0303', changes: [['modelValue', '#ff0303'], ['modelValue', '#fc0303']] })
+  await drag(0.7, -0.7)
+  await check('a drag beyond the corner', { focus: 'group Color area', color: '0 #ff0000', modelValue: '#ff0000' })
+  await press('Tab', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight')
+  await check('each key is one step of the hue', { focus: 'textbox Hue', color: '5 #ff1500' })
+  await drag(-0.7, 0.7)
+  await check('a black color', { color: '5 #000000', modelValue: '#000000' })
+  await press('Tab', 'ArrowRight')
+  await check('a black color keeps the hue that is chosen for it', { focus: 'textbox Hue', color: '6 #000000', changes: [] })
+  await drag(0.7, -0.7)
+  await check('the color of that hue', { color: '6 #ff1a00' })
+
+  await text.click()
+  await press('ControlOrMeta+a')
+  await type('#12')
+  await press('Enter')
+  await check('a text that is no color', { focus: 'textbox Color value', color: '6 #12', modelValue: '#ff1a00' })
+  await press('Escape')
+  await check('the text is given up', { color: '6 #ff1a00' })
+  await press('ControlOrMeta+a')
+  await type('rgb(0 128 255)')
+  await press('Enter')
+  await check('a typed color', { focus: 'textbox Color value', color: '210 #0080ff', modelValue: '#0080ff' })
+  await press('ControlOrMeta+a')
+  await type('#fff')
+  await change({ modelValue: '#00ff00' })
+  await change({}, { allowAlpha: true })
+  await check('the page changes the color and the rules while a text is typed', { focus: 'textbox Color value', color: '120 100 #fff', changes: [] })
+  await press('Escape')
+  await check('the color of the page', { focus: 'textbox Color value', color: '120 100 #00ff00', changes: [] })
+
+  await show('color-parts', { modelValue: '#ff000080' })
+  await page.locator('#subject input[type="color"]').fill('#8a6b3c')
+  await check('a color of the browser leaves the opacity alone', { modelValue: '#8a6b3c80' })
+  await page.getByRole('spinbutton', { name: 'Lightness' }).focus()
+  await press('ControlOrMeta+a')
+  await type('41.55')
+  await check('a number that is typed', { focus: 'textbox Lightness', color: '#634614 41.55 0.075' })
+  await press('Tab')
+  await check('the number that the color has', { focus: 'textbox Chroma', color: '#634614 41.5 0.075' })
+  await press('Shift+Tab', 'ArrowUp', 'ArrowUp')
+  await check('each key is one step of the number', { focus: 'textbox Lightness', color: '#634615 41.7 0.075' })
+  await press('ControlOrMeta+a', 'Delete')
+  await check('an empty number', { color: '#634615  0.075', changes: [] })
+  await press('Tab')
+  await check('an empty number that is left', { color: '#634615 41.7 0.075', changes: [] })
+
+  await show('color-form')
+  await text.click()
+  await press('ControlOrMeta+a')
+  await type('#ff0000')
+  await button('Read').click()
+  await check('what the form sends', { color: '0 hsl(0, 100%, 50%)', changes: [['accent', '#ff0000']] })
+  await button('Reset').click()
+  await button('Read').click()
+  await check('the color after a reset', { color: '210 hsl(210, 50%, 40%)', changes: [['accent', '#336699']] })
 }
 
 /** Numbers on a track and in a field. A press moves nothing by itself, and new bounds take the value along. */

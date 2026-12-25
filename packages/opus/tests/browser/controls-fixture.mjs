@@ -1,8 +1,8 @@
 // Controls of Opus between two buttons of the page, to see what one key or press does and who holds the focus.
 import {
-  Accordion, AppProvider, Carousel, CascadeSelect, CheckboxGroup, CheckboxTree, Editable, Feed, FeedItem, FeedLoadEarlier, Grid, GridCell, GridRow, Listbox,
-  MultiThumbSlider, NumberField, QuantityField, RadioGroup, Select, Slider, SpinButton, TabularEditTrigger, Tabs, TagsInput, ToggleGroup, TreeGrid,
-  TreeGridCell, TreeGridDisclosure, TreeGridEditor, TreeGridRow, TreeSelect, TreeView, WindowSplitter,
+  Accordion, AppProvider, Carousel, CascadeSelect, CheckboxGroup, CheckboxTree, ColorPicker, ColorPickerCoordinateInput, ColorPickerNativeInput, Editable, Feed, FeedItem, FeedLoadEarlier, Grid, GridCell, GridRow, Listbox,
+  MultiThumbSlider, NumberField, PinInput, QuantityField, RadioGroup, Select, Slider, SpinButton, TabularEditTrigger, Tabs, TagsInput, ToggleGroup,
+  TreeGrid, TreeGridCell, TreeGridDisclosure, TreeGridEditor, TreeGridRow, TreeSelect, TreeView, WindowSplitter,
 } from '@sectile/opus'
 import '@sectile/opus/styles.css'
 import { createApp, h, nextTick, shallowReactive, shallowRef } from 'vue'
@@ -44,6 +44,16 @@ const inForm = (name, control) => h('form', null, [
   h('button', { type: 'reset' }, 'Reset'),
   h('button', { type: 'button', onClick: ({ target }) => { changes.push([name, new FormData(target.form).get(name)]) } }, 'Read'),
 ])
+/** A code of digits. The page can clear a full one, or go on to something else. */
+const pin = given => h(PinInput, {
+  label: 'Code', name: 'code', length: 4, accept: character => /^\d$/u.test(character),
+  onComplete: (code) => {
+    changes.push(['complete', code])
+    if (props.value.then === 'clear') kept.modelValue = ''
+    if (props.value.then === 'leave') document.querySelector('#after').focus()
+  },
+  ...given,
+})
 const lengths = { label: 'Length', name: 'length', unit: 'metre', unitSystem: 'metric', displayUnits: ['centimetre', 'metre'] }
 const controls = {
   'carousel': () => h(Carousel, {
@@ -62,6 +72,17 @@ const controls = {
   'quantity-field': () => inForm('length', h(QuantityField, { ...lengths, ...model('modelValue'), ...model('displayUnit'), ...props.value })),
   // The field keeps its own amount and unit here.
   'quantity-form': () => inForm('length', h(QuantityField, { ...lengths, defaultValue: { value: '1', unit: 'metre' } })),
+  'pin-input': () => [pin({ ...model('modelValue'), length: props.value.length ?? 4 }), h('input', { 'aria-label': 'Note' })],
+  // The code belongs to the control here.
+  'pin-form': () => inForm('code', pin({ defaultValue: '12' })),
+  // Narrow enough for a pointer to leave it on every side and still be on the page.
+  'color-picker': () => h(ColorPicker, { label: 'Accent', style: 'width: 300px; margin: 100px', ...model('modelValue'), ...props.value }),
+  'color-parts': () => h(ColorPicker, { label: 'Accent', allowAlpha: true, ...model('modelValue'), ...props.value }, () => [
+    h(ColorPickerNativeInput, { 'aria-label': 'Swatch' }), h(ColorPickerCoordinateInput, { format: 'oklch', coordinate: 'lightness' }),
+    h(ColorPickerCoordinateInput, { format: 'oklch', coordinate: 'chroma' }),
+  ]),
+  // The color belongs to the control here.
+  'color-form': () => inForm('accent', h(ColorPicker, { label: 'Accent', name: 'accent', defaultValue: '#336699', defaultFormat: 'hsl' })),
   'multi-thumb-slider': () => h(MultiThumbSlider, {
     thumbs: ['low', 'high'], getThumbLabel: id => id, step: 5, ...model('modelValue'), ...props.value,
   }),
@@ -142,10 +163,25 @@ window.opusControls = {
     if (given !== undefined) props.value = given
     await nextTick()
   },
+  /** Fills the cells of a code one by one as a password manager does, in the order of their numbers. */
+  fill(cells) {
+    const inputs = document.querySelectorAll('#subject [data-scope="pin-input"][data-part="input"]')
+    for (const number of cells) {
+      const input = inputs[number - 1]
+      input.focus()
+      input.value = String(number)
+      input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+    }
+  },
   /** What a person meets: the values, what the control reported, and the element that takes the keys, with the caret in its text. */
   state() {
     const active = document.activeElement, { value: text, selectionStart: caret } = active
     return {
+      /** The cells of a code, and the character of one that typing takes the place of. */
+      code: [...document.querySelectorAll('#subject [data-scope="pin-input"][data-part="input"]')].map(cell => cell.value || '_').join(''),
+      /** The values of all inputs of a color picker. */
+      color: [...document.querySelectorAll('#subject [data-scope="color-picker"] input, #subject input[data-scope="color-picker"]')].map(input => input.value).join(' '),
+      selected: active.localName === 'input' ? text.slice(caret, active.selectionEnd) : null,
       ...kept, names: { ...names }, changes: changes.splice(0),
       shown: [...document.querySelectorAll('#subject [aria-valuenow]')].map(control => control.getAttribute('aria-valuenow')),
       line: document.querySelector('#subject [role="separator"]')?.getAttribute('aria-orientation'),
