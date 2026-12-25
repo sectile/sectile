@@ -182,7 +182,6 @@ const guideNotes: Readonly<Record<string, Notes>> = {
   },
   'multi-thumb-slider': { 'allow-cross': '슬라이더 손잡이가 서로의 위치를 지나갈 수 있게 합니다.' },
   'number-field': {
-    native: '브라우저의 네이티브 숫자 입력 요소를 사용합니다.',
     getText: '편집 중인 글자를 반환합니다. `format`을 지정한 필드도 편집용 숫자를 돌려줍니다.',
     commitValue: '지정한 값을 필드에 확정하고 처리 결과를 반환합니다.',
     clear: '현재 입력 값을 지웁니다.',
@@ -211,8 +210,8 @@ const guideNotes: Readonly<Record<string, Notes>> = {
   progress: { 'show-value': '진행 상태 표시와 함께 현재 값을 텍스트로 보여 줍니다.' },
   'quantity-field': {
     'default-display-unit': '표시 단위를 외부에서 제어하지 않을 때 시작할 단위를 지정합니다.',
-    precision: '수량의 소수점 정밀도를 지정합니다.',
-    rounding: '지정한 정밀도로 값을 변환할 때 사용할 반올림 방식을 지정합니다.',
+    precision: '표시 단위로 보여 줄 소수 자릿수를 지정합니다. 저장하는 수량은 더 많은 자릿수를 가지므로 입력한 숫자가 그대로 다시 보입니다.',
+    rounding: '지정한 자릿수에 맞춰 숫자를 보여 줄 때 사용할 반올림 방식을 지정합니다.',
     '@commit': '사용자가 편집을 끝내고 수량을 확정할 때 결과를 전달합니다.',
     '@update:display-unit': '수량의 표시 단위가 바뀌면 새 단위를 전달합니다.',
   },

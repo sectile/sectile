@@ -7,8 +7,10 @@
 | — | @sectile/terminal | `./carousel` | `CarouselOptions.onAnnounce`, `CarouselAnnounceHandler`, `CarouselScheduleHandler` | @sectile/terminal/carousel |
 | — | @sectile/terminal | `./editable` | `EditableConnection.syncControlledValue`, `leave` | @sectile/terminal/editable |
 | — | @sectile/terminal | `./feed` | `FeedOptions.onRequestWindow`, `FeedWindow.requestGeneration`, `clear-request` | @sectile/terminal/feed |
-| — | @sectile/dom | `./number-field` | `NumberFieldConnection.prepareSubmission` | @sectile/dom/number-field |
+| — | @sectile/dom | `./number-field` | `NumberFieldConnection.prepareSubmission`, `NumberFieldOptions.onValueChange`, `NumberFieldOptions.onInputStateChange`, `NumberFieldInputStateChangeDetails` | @sectile/dom/number-field |
+| — | @sectile/terminal | `./number-field` | `NumberFieldOptions.onValueChange`, `NumberFieldOptions.onInputStateChange`, `NumberFieldInputStateChangeDetails` | @sectile/terminal/number-field |
 | — | @sectile/terminal | `./pagination` | `PaginationControlledValues`, `PaginationItemRange.end`, `PaginationItemRange.total` | @sectile/terminal/pagination |
+| — | @sectile/terminal | `./quantity-field` | `QuantityFieldOptions.onQuantityChange`, `QuantityFieldOptions.onInputStateChange` | @sectile/terminal/quantity-field |
 | — | @sectile/terminal | `./multi-thumb-slider` | `MultiThumbSliderOptions.values`, `MultiThumbSliderOptions.defaultValues`, `MultiThumbSliderOptions.onValuesChange`, `MultiThumbSliderConnection.getValues` | @sectile/terminal/multi-thumb-slider |
 | — | @sectile/terminal | `./spin-button` | `SpinButtonOptions.onValueChange`, `SpinButtonOptions.onDraftChange`, `SpinButtonConnection.getValue`, `toSpinButtonEvent` | @sectile/terminal/spin-button |
 | — | @sectile/terminal | `./meter` | `MeterConnection`, `createMeter`, `tryCreateMeter` | @sectile/terminal/meter |
@@ -65,11 +67,11 @@
 | WI-002 | @sectile/core | `./drawer` | `StableID declaration closure` | @sectile/core/drawer |
 | WI-002 | @sectile/core | `./interaction` | `StableID declaration closure` | @sectile/core/interaction |
 | WI-002 | @sectile/core | `./listbox` | `StableID declaration closure`, `clear`, `deselectable` | @sectile/core/listbox |
-| WI-002 | @sectile/core | `./number-field` | `StableID declaration closure` | @sectile/core/number-field |
+| WI-002 | @sectile/core | `./number-field` | `StableID declaration closure`, `NumberFieldCommand input-state-changed`, `NumberFieldEvent step`, `CalculatorExpressionOptions.precision`, `CalculatorExpressionOptions.maxDepth` | @sectile/core/number-field |
 | WI-002 | @sectile/core | `./pagination` | `StableID declaration closure`, `PaginationModel.total`, `PaginationItemRange.end`, `PaginationItemRange.total` | @sectile/core/pagination |
 | WI-002 | @sectile/core | `./pin-input` | `StableID declaration closure` | @sectile/core/pin-input |
 | WI-002 | @sectile/core | `./popover` | `StableID declaration closure` | @sectile/core/popover |
-| WI-002 | @sectile/core | `./quantity-field` | `StableID declaration closure` | @sectile/core/quantity-field |
+| WI-002 | @sectile/core | `./quantity-field` | `StableID declaration closure`, `createQuantityFieldState`, `tryCreateQuantityFieldState`, `QuantityFieldCommand input-state-changed`, `QuantityFieldEvent set-display-unit`, `QuantityFieldPolicies.precision`, `parseQuantityInput` | @sectile/core/quantity-field |
 | WI-002 | @sectile/core | `./radio-group` | `StableID declaration closure`, `RadioGroupEvent`, `RadioGroupPolicies` | @sectile/core/radio-group |
 | WI-002 | @sectile/core | `./select` | `StableID declaration closure`, `SelectEvent`, `SelectCommand`, `createSelectState`, `tryCreateSelectState` | @sectile/core/select |
 | WI-002 | @sectile/core | `./selection` | `StableID declaration closure` | @sectile/core/selection |
@@ -82,7 +84,7 @@
 | WI-002 | @sectile/core | `./toggle-button` | `StableID declaration closure` | @sectile/core/toggle-button |
 | WI-002 | @sectile/core | `./toggle-group` | `StableID declaration closure`, `ToggleGroupPolicies` | @sectile/core/toggle-group |
 | WI-002 | @sectile/core | `./toolbar` | `StableID declaration closure`, `invoke` | @sectile/core/toolbar |
-| WI-002 | @sectile/core | `./units` | `StableID declaration closure` | @sectile/core/units |
+| WI-002 | @sectile/core | `./units` | `StableID declaration closure`, `createImperialUnitSystem`, `tryCreateImperialUnitSystem`, `UnitConversionOptions.precision` | @sectile/core/units |
 | WI-002 | @sectile/core | `./switch` | `Result and machine-update declaration closure` | @sectile/core/switch |
 | WI-002 | @sectile/dom | `./switch` | `Core Result declaration closure` | @sectile/dom/switch |
 | WI-002 | @sectile/terminal | `./layer-stack` | `StableID declaration closure` | @sectile/terminal/layer-stack |
@@ -121,7 +123,7 @@
 | WI-008 | @sectile/dom | `./pagination` | `getPaginationItemLabel`, `PaginationControlledValues`, `PaginationView.range` | @sectile/dom/pagination |
 | WI-008 | @sectile/dom | `./pin-input` | `PinInputRootAttributesOptions`, `PinInputInputAttributesOptions`, `getPinInputRootAttributes`, `getPinInputInputAttributes` | @sectile/dom/pin-input |
 | WI-008 | @sectile/dom | `./progress` | `ProgressRootAttributesOptions`, `getProgressRootAttributes` | @sectile/dom/progress |
-| WI-008 | @sectile/dom | `./quantity-field` | `QuantityFieldOptions` | @sectile/dom/quantity-field |
+| WI-008 | @sectile/dom | `./quantity-field` | `QuantityFieldOptions`, `QuantityFieldOptions.onQuantityChange`, `StandardQuantityUnitSystem imperial`, `getQuantityFieldUnitSelectAttributes readOnly`, `submitted number` | @sectile/dom/quantity-field |
 | WI-008 | @sectile/dom | `./radio-group` | `DOM keyboard declaration closure`, `RadioGroupConnection.setItemAttributes` | @sectile/dom/radio-group |
 | WI-008 | @sectile/dom | `./rating` | `all runtime and type exports` | Rating only projected radio-group semantics with a clear command. Use @sectile/dom/radio-group with ordered score values, and clear by setting the controlled value to null. |
 | WI-008 | @sectile/dom | `./multi-thumb-slider` | `MultiThumbSliderConnection`, `MultiThumbSliderConnection.getValues`, `MultiThumbSliderOptions.values`, `MultiThumbSliderOptions.defaultValues`, `MultiThumbSliderOptions.onValuesChange`, `MultiThumbSliderThumbAttributeOptions`, `getMultiThumbSliderThumbAttributes` | @sectile/dom/multi-thumb-slider |
@@ -172,7 +174,7 @@
 | WI-009 | @sectile/terminal | `./time-field` | `TimeField declaration owner` | @sectile/terminal/time-field |
 | WI-009 | @sectile/terminal | `./time-range-field` | `TimeRangeField declaration owner` | @sectile/terminal/time-range-field |
 | WI-010 | @sectile/tabular | `./virtual` | `TabularVirtualErrorCode.extent-policy-failed`, `TabularRowSelection declaration closure`, `DataTableVirtualAdapterOptions.crossExtent`, `DataTable linear row crossExtent placeholder`, `TabularLeafRow.contextOnly declaration closure` | @sectile/tabular/virtual |
-| WI-010 | @sectile/vue | `./number-field` | `NumberField native-field declaration closure` | @sectile/vue/number-field#NumberField |
+| WI-010 | @sectile/vue | `./number-field` | `NumberField native-field declaration closure`, `NumberFieldProps.native`, `NumberField exposed props` | @sectile/vue/number-field#NumberField |
 | WI-013 | @sectile/terminal | `./checkbox` | `Checkbox controller declaration closure` | @sectile/terminal/checkbox |
 | WI-013 | @sectile/terminal | `./switch` | `Switch controller declaration closure` | @sectile/terminal/switch |
 | WI-013 | @sectile/terminal | `./toggle-button` | `Toggle-button controller declaration closure` | @sectile/terminal/toggle-button |
@@ -254,7 +256,7 @@
 | WI-040 | @sectile/vue | `./pin-input` | `Primitive declaration closure` | @sectile/vue/pin-input |
 | WI-040 | @sectile/vue | `./primitive` | `Anchor`, `AnchorProps`, `AnchorSlots`, `AnchorExpose`, `renderPrimitive`, `Primitive`, `PrimitiveElementExpose` | @sectile/vue/primitive |
 | WI-040 | @sectile/vue | `./progress` | `Primitive declaration closure` | @sectile/vue/progress |
-| WI-040 | @sectile/vue | `./quantity-field` | `Primitive declaration closure` | @sectile/vue/quantity-field |
+| WI-040 | @sectile/vue | `./quantity-field` | `Primitive declaration closure`, `QuantityFieldRootSlotProps.setDisplayUnit`, `submitted number`, `QuantityFieldUnitSelect readonly` | @sectile/vue/quantity-field |
 | WI-040 | @sectile/vue | `./reorder` | `SequenceReorderRoot`, `TreeReorderRoot`, `TreeReorderExpose`, `TreeReorderDropTarget`, `SequenceReorderHandle`, `TreeReorderHandle` | @sectile/vue/reorder |
 | WI-040 | @sectile/vue | `./slider` | `Primitive declaration closure` | @sectile/vue/slider |
 | WI-040 | @sectile/vue | `./spin-button` | `SpinButtonTriggerProps`, `Primitive declaration closure` | @sectile/vue/spin-button |
@@ -268,7 +270,7 @@
 | WI-040 | @sectile/vue | `./toolbar` | `Primitive declaration closure` | @sectile/vue/toolbar |
 | WI-040 | @sectile/vue | `./window-splitter` | `Primitive declaration closure` | @sectile/vue/window-splitter |
 | WI-046 | @sectile/dom | `./combobox` | `TextInput declaration closure`, `ComboboxConnectionOptions positioning options`, `automatic input-relative positioning`, `ComboboxOptions.manageVisibility`, `ComboboxConnectionOptions.layerHost` | @sectile/dom/combobox |
-| WI-046 | @sectile/dom | `./text` | `TextConnection.handleEvent`, `FacadeConnection<TextConnection>.send` | @sectile/dom/text |
+| WI-046 | @sectile/dom | `./text` | `TextConnection.handleEvent`, `FacadeConnection<TextConnection>.send`, `remapTextState` | @sectile/dom/text |
 | WI-047 | @sectile/form | `./state` | `FormEvent update-field`, `FormFieldInput.valid`, `getFormFieldIDsByIssueSource`, `FormState flat validation and submission fields`, `FormStateInput flat validation and submission fields`, `FormIssue`, `FormFieldState`, `FormEvent submit-failed` | @sectile/form/state |
 | WI-047 | @sectile/dom | `./form` | `FormConnection.subscribe`, `FormConnection field mutation surface`, `FormValidationIssue`, `FormSubmitResult`, `FormSubmitErrorMapper`, `FormSubmitFailureResult`, `FormConnection.submitFailed`, `FormAnnounceSummaryHandler`, `FormOptions.manageSummaryVisibility` | @sectile/dom/form |
 | WI-047 | @sectile/vue | `./form` | `FormRootSlotProps`, `FormRoot default slot`, `FormSummary default slot`, `FormReset default slot`, `FormSubmit default slot`, `FormSubmitSlotProps.submissionStatus`, `FormFieldSlotProps`, `FormIssueInput`, `FormSubmitResult`, `FormSubmitErrorMapper`, `FormMessage.forcePresent`, `FormSummary.forcePresent` | @sectile/vue/form |

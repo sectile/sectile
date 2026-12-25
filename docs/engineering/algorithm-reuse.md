@@ -2,28 +2,28 @@
 
 > Generated from `verification/algorithm-reuse/manifest.json` and all 10 package source trees.
 
-Findings: 781; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
+Findings: 774; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 
 ## Classifications
 
 | Classification | Count |
 |---|---:|
 | bounded-small | 68 |
-| migration-required | 170 |
-| result-proportional | 245 |
-| reuse | 298 |
+| migration-required | 168 |
+| result-proportional | 241 |
+| reuse | 297 |
 
 ## Categories
 
 | Category | Count |
 |---|---:|
-| controller-connection-rebuild | 26 |
+| controller-connection-rebuild | 24 |
 | discarded-canonical-index | 91 |
 | measurement-authority | 88 |
 | private-algorithm-bypass | 15 |
-| raw-full-domain-scan | 508 |
+| raw-full-domain-scan | 505 |
 | repeated-immutable-view | 13 |
-| whole-domain-validation | 40 |
+| whole-domain-validation | 38 |
 
 ## Migration-required findings
 
@@ -179,15 +179,13 @@ Findings: 781; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/combobox.ts:297` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/combobox.ts:300` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/disclosure.ts:123` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/input/native-field.ts:323` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/input/native-field.ts:297` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/input/native-range-field.ts:273` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/internal/choice-control.ts:122` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/overlay/overlay-root.ts:520` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/overlay/overlay-root.ts:620` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/pagination.ts:156` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/pin-input.ts:203` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/quantity-field.ts:185` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/quantity-field.ts:226` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/reorder.ts:349` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/reorder.ts:629` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/switch.ts:133` | controller-rebuild |

@@ -2,14 +2,14 @@
 
 > Generated from `verification/core-layers/manifest.json` and Core source imports.
 
-Modules: 137; edges: 667; public subpaths: 78; cycles: 0; upward edges: 0.
+Modules: 139; edges: 694; public subpaths: 78; cycles: 0; upward edges: 0.
 
 ## Layers
 
 | Layer | Modules |
 |---|---:|
 | composites | 14 |
-| editing | 5 |
+| editing | 7 |
 | foundation | 3 |
 | kernel | 7 |
 | public | 64 |
@@ -22,26 +22,26 @@ Modules: 137; edges: 667; public subpaths: 78; cycles: 0; upward edges: 0.
 
 | Module | Transitive dependents | Public subpaths |
 |---|---:|---:|
-| `src/error-code.ts` | 133 | 77 |
-| `src/result.ts` | 131 | 77 |
-| `src/shared.ts` | 132 | 77 |
-| `src/internal/kernel/foundation.ts` | 126 | 72 |
-| `src/internal/kernel/machine.ts` | 88 | 50 |
-| `src/internal/kernel/indexed-sequence.ts` | 71 | 36 |
-| `src/structures/sequence.ts` | 69 | 36 |
-| `src/interaction.ts` | 31 | 24 |
+| `src/error-code.ts` | 136 | 77 |
+| `src/result.ts` | 134 | 77 |
+| `src/shared.ts` | 135 | 77 |
+| `src/internal/kernel/foundation.ts` | 129 | 72 |
+| `src/internal/kernel/machine.ts` | 89 | 50 |
+| `src/internal/kernel/indexed-sequence.ts` | 73 | 38 |
+| `src/structures/sequence.ts` | 71 | 38 |
+| `src/interaction.ts` | 33 | 26 |
+| `src/internal/editing/text.editing.ts` | 37 | 24 |
+| `src/identity.ts` | 30 | 23 |
+| `src/internal/runtime/revision.runtime.ts` | 31 | 23 |
 | `src/internal/state/cursor.state.ts` | 53 | 23 |
-| `src/identity.ts` | 28 | 21 |
-| `src/internal/runtime/revision.runtime.ts` | 29 | 21 |
-| `src/revision.ts` | 28 | 21 |
-| `src/adapter-runtime.ts` | 27 | 20 |
-| `src/owned-controller.ts` | 26 | 19 |
+| `src/revision.ts` | 30 | 23 |
+| `src/adapter-runtime.ts` | 29 | 22 |
+| `src/text.ts` | 29 | 22 |
+| `src/owned-controller.ts` | 28 | 21 |
 | `src/internal/state/selection.state.ts` | 37 | 16 |
 | `src/internal/state/choice.state.ts` | 29 | 13 |
 | `src/structures/tree.ts` | 24 | 13 |
-| `src/internal/kernel/decimal.ts` | 19 | 12 |
-| `src/choice-controller.ts` | 12 | 10 |
-| `src/internal/kernel/bounded-scalar.ts` | 15 | 9 |
+| `src/internal/kernel/decimal.ts` | 21 | 12 |
 
 ## Public subpaths
 
@@ -85,7 +85,7 @@ Modules: 137; edges: 667; public subpaths: 78; cycles: 0; upward edges: 0.
 | `./metric-index` | `src/structures/metric-index.ts` | structures | `src/internal/kernel/foundation.ts`, `src/result.ts`, `src/shared.ts` |
 | `./multi-thumb-slider` | `src/multi-thumb-slider.ts` | public | `src/interaction.ts`, `src/internal/composites/slider.composite.ts`, `src/internal/kernel/bounded-scalar.ts`, `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/internal/state/cursor.state.ts`, `src/owned-controller.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/range.ts`, `src/structures/sequence.ts` |
 | `./navigation-menu` | `src/navigation-menu.ts` | public | `src/internal/composites/menu.composite.ts`, `src/internal/composites/menu.composite.ts`, `src/menu.ts`, `src/menu.ts`, `src/structures/tree.ts` |
-| `./number-field` | `src/number-field.ts` | public | `src/editing/number-field-format.ts`, `src/editing/number-field-format.ts`, `src/internal/kernel/decimal.ts`, `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/result.ts`, `src/shared.ts`, `src/text.ts` |
+| `./number-field` | `src/number-field.ts` | public | `src/editing/number-field-format.ts`, `src/editing/number-field-format.ts`, `src/interaction.ts`, `src/internal/editing/calculator.editing.ts`, `src/internal/editing/calculator.editing.ts`, `src/internal/editing/number.editing.ts`, `src/internal/kernel/decimal.ts`, `src/internal/kernel/decimal.ts`, `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/owned-controller.ts`, `src/result.ts`, `src/shared.ts`, `src/text.ts` |
 | `./number-field-format` | `src/editing/number-field-format.ts` | editing | `src/internal/kernel/digit.ts`, `src/internal/kernel/foundation.ts`, `src/result.ts`, `src/shared.ts` |
 | `./package.json` | package metadata | metadata | none |
 | `./page-source` | `src/page-source.ts` | public | `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/pagination.ts`, `src/result.ts`, `src/shared.ts` |
@@ -93,7 +93,7 @@ Modules: 137; edges: 667; public subpaths: 78; cycles: 0; upward edges: 0.
 | `./pin-input` | `src/pin-input.ts` | public | `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/result.ts`, `src/shared.ts` |
 | `./popover` | `src/popover.ts` | public | `src/internal/composites/popup.composite.ts`, `src/shared.ts` |
 | `./progress` | `src/progress.ts` | public | `src/internal/kernel/bounded-scalar.ts`, `src/internal/kernel/foundation.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/range.ts` |
-| `./quantity-field` | `src/quantity-field.ts` | public | `src/internal/kernel/decimal.ts`, `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/number-field.ts`, `src/result.ts`, `src/shared.ts`, `src/text.ts`, `src/units.ts` |
+| `./quantity-field` | `src/quantity-field.ts` | public | `src/editing/number-field-format.ts`, `src/interaction.ts`, `src/internal/editing/calculator.editing.ts`, `src/internal/editing/number.editing.ts`, `src/internal/kernel/decimal.ts`, `src/internal/kernel/decimal.ts`, `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/number-field.ts`, `src/owned-controller.ts`, `src/result.ts`, `src/shared.ts`, `src/text.ts`, `src/units.ts` |
 | `./radio-group` | `src/radio-group.ts` | public | `src/choice-controller.ts`, `src/interaction.ts`, `src/internal/composites/linear-choice.composite.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/sequence.ts` |
 | `./range` | `src/structures/range.ts` | structures | `src/internal/kernel/bounded-scalar.ts`, `src/internal/kernel/decimal.ts`, `src/internal/kernel/exact-ratio.ts`, `src/internal/kernel/exact-ratio.ts`, `src/internal/kernel/foundation.ts`, `src/result.ts`, `src/shared.ts`, `src/shared.ts` |
 | `./reorder` | `src/reorder.ts` | public | `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/sequence.ts`, `src/structures/tree.ts` |
@@ -123,5 +123,5 @@ Modules: 137; edges: 667; public subpaths: 78; cycles: 0; upward edges: 0.
 | `./tree-grid` | `src/tree-grid.ts` | public | `src/cell-controller.ts`, `src/identity.ts`, `src/internal/composites/tree-grid.composite.ts`, `src/internal/composites/tree-grid.composite.ts`, `src/internal/composites/tree-grid.composite.ts`, `src/internal/composites/tree-grid.composite.ts`, `src/owned-controller.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/grid.ts`, `src/structures/sequence.ts`, `src/structures/tree.ts` |
 | `./tree-select` | `src/tree-select.ts` | public | `src/internal/composites/tree-select.composite.ts`, `src/internal/composites/tree-select.composite.ts`, `src/internal/composites/tree-select.composite.ts` |
 | `./tree-view` | `src/tree-view.ts` | public | `src/choice-controller.ts`, `src/identity.ts`, `src/interaction.ts`, `src/internal/composites/tree-selection.composite.ts`, `src/internal/composites/tree-selection.composite.ts`, `src/internal/composites/tree-view.composite.ts`, `src/internal/composites/tree-view.composite.ts`, `src/internal/composites/tree-view.composite.ts`, `src/internal/state/checked.state.ts`, `src/owned-controller.ts`, `src/shared.ts`, `src/structures/sequence.ts`, `src/structures/tree.ts` |
-| `./units` | `src/units.ts` | public | `src/internal/kernel/decimal.ts`, `src/internal/kernel/foundation.ts`, `src/result.ts`, `src/shared.ts` |
+| `./units` | `src/units.ts` | public | `src/internal/kernel/decimal.ts`, `src/internal/kernel/decimal.ts`, `src/internal/kernel/foundation.ts`, `src/result.ts`, `src/shared.ts` |
 | `./window-splitter` | `src/window-splitter.ts` | public | `src/slider.ts` |

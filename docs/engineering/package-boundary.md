@@ -19,6 +19,39 @@ against an earlier ceiling, because the imported package recorded none. The
 package-structure manifest and `verification/semantic-authority.json` classify
 Opus as a presentation owner once the package exists in the workspace.
 
+## December 2026 number and quantity fields
+
+A number field and a quantity field took a change of their owner by making a new
+control in Vue, and lost what someone typed. A quantity rebuilt its value from the
+text that shows, so a typed number could come back as another one, and a form
+read the number of the unit that shows without its unit. Core has one controller
+for each of them now and one place for the rules of a typed number: how it is
+read, checked, stepped, rounded and carried over into another unit or format. The
+calculator evaluates without recursion. DOM and Terminal translate the input, and
+Vue forwards its props.
+
+| Package | JavaScript in bytes | Payload in bytes | Growth |
+| --- | ---: | ---: | ---: |
+| Core | 582,533 → 593,695 | 1,330,833 → 1,366,747 | 2.70% |
+| DOM | 1,439,816 → 1,434,838 | 3,252,615 → 3,254,631 | 0.06% |
+| Terminal | 209,552 → 202,453 | 526,090 → 514,595 | -2.18% |
+| Vue | 1,009,265 → 1,006,958 | 2,939,671 → 2,937,393 | -0.08% |
+
+The four packages lose 3,222 bytes of JavaScript together. The absolute ceilings
+of Core move: the declarations from 311,000 to 324,500 bytes for a measured
+322,371, the payload from 1,337,000 to 1,373,000 bytes, and the JavaScript from
+584,000 to 595,000 bytes. The declarations are the contracts of the controllers
+and their documentation, which no bundle carries.
+
+One fixture leaves its bundle budget: a page with nothing but the Vue number field
+grows from 50,907 to 55,744 bytes, or from 16,103 to 18,053 with gzip. It now
+carries the controller of Core that keeps a value with its owner (2,952 bytes) and
+the Vue part that gives it the props (2,155 bytes), which every other control of
+Sectile carries already, so an application with a second control pays them once.
+Without them a new format, bound or label made a new control and dropped the typed
+text. A smaller path for the number field alone would be a second set of the same
+rules, so the measured size becomes the baseline.
+
 ## December 2026 sliders, splitters and spin buttons
 
 A slider, a slider with several thumbs, a window splitter and a spin button threw

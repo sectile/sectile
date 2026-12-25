@@ -301,6 +301,52 @@ createNumberField({ input, defaultValue: '1234.5', policies: { format } })
 - The input keeps its `name`. The connection replaces its entry while a form
   collects its entries. A script that reads `input.value` gets the text that is
   shown; read `getValue()` instead.
+- `configure()` puts another format in place while someone types. The typed
+  number stays the same number, so `1.500` in `de-DE` becomes `1500` in `en-US`.
+  A text that says no number stays as it is.
+
+## Number and quantity fields
+
+`createNumberField` and `createQuantityField` make a control and connect it to
+its input. An input that comes and goes needs the two steps on their own:
+`createNumberFieldController(options)` keeps the value and the typed text, and
+`connectNumberField({ controller, input })` shows them in one input until
+`disconnect()`. `getNumberFieldInputAttributes(controller)` and
+`controller.getInputText()` give what a server renders. The quantity field has
+the same functions under its own name.
+
+- `configure(configuration)` takes other rules, a label, `disabled` and
+  `readOnly`. What it leaves out takes its default. A typed text stays while the
+  field can be edited, and a disabled or read-only field shows its value.
+- A text of a controlled value that a person committed shows until the owner
+  answers with `syncControlledValues()`, also with the value that it had. The
+  answer then takes its place.
+- <kbd>Escape</kbd> gives a typed text up. Without one the key belongs to what is
+  around the field, such as a dialog.
+- Bounds and precision that no number can meet are refused when the field is made
+  or configured, not while someone types.
+- A text of more than 1,024 characters is refused.
+
+A quantity field shows its amount in any unit of the same dimension and keeps it
+in the canonical one:
+
+- Its form submits the number of the canonical unit, whatever unit shows. The
+  server needs no unit beside it.
+- A person who chooses another unit commits a typed number first, and a text that
+  names no amount keeps the unit. An application that gives another
+  `displayUnit` changes a typed number to the same amount in that unit and
+  commits nothing.
+- A read-only field can still show its amount in another unit, so its unit select
+  stays in use. Only `disabled` stops it.
+- A unit in the text counts, so `30 cm` in a field of metres is 0.3 metres, and
+  the field then shows centimetres.
+- Without a unit of its own the field shows the one of its unit system, also
+  after `configure()` puts another system in place. A unit that somebody chose
+  stays.
+- `createStandardQuantityPolicies(unit, system)` knows `metric`, `us-customary`
+  and `all`. A gallon, a cup and a fluid ounce there are those of the United
+  States. The British ones are other amounts, and an application that needs them
+  names them in a registry of its own with `createUnitRegistry`.
 
 ## Layer host and the browser top layer
 

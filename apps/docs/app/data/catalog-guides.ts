@@ -1702,8 +1702,8 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { section: 'conversion', phase: 'examples' },
     ],
     examples: [
-      { id: 'quantity-field-readonly', section: 'states', title: '읽기 전용 수량과 단위', description: 'readonly로 수량이나 단위를 변경하는 동작을 막습니다.' },
-      { id: 'quantity-field-unit', sourceFile: 'quantity-field-unit', section: 'conversion', framed: true, title: '표시 단위 환산', description: '표시 단위를 바꾸면 입력 숫자가 새 단위로 환산됩니다. v-model에 전달되는 기준 수량은 유지됩니다.' },
+      { id: 'quantity-field-readonly', section: 'states', title: '읽기 전용 수량과 단위', description: '`readonly`로 수량을 고칠 수 없게 합니다. `display-units`를 지정하면 같은 수량을 다른 단위로 바꿔 볼 수 있습니다.' },
+      { id: 'quantity-field-unit', sourceFile: 'quantity-field-unit', section: 'conversion', framed: true, title: '표시 단위 환산', description: '표시 단위를 바꾸면 입력 숫자가 새 단위로 환산됩니다. `v-model`의 기준 수량은 유지되고, 폼에는 어떤 단위로 보이든 기준 단위의 숫자가 제출됩니다. `30 cm`처럼 단위를 붙여 입력하면 표시 단위도 그 단위로 바뀝니다.' },
     ],
     title: '단위가 붙은 수량 입력',
     exampleLinks: {
@@ -1715,7 +1715,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     description: '숫자를 편집하고 <kbd>Enter</kbd>를 누르면 `v-model`에 수치와 기준 단위가 함께 전달됩니다.',
     api: {
       unit: '확정값에 사용할 기준 단위입니다.',
-      'unit-system': '표준 단위계를 지정합니다. `metric`, `imperial`, `all`을 지원하며 기본값은 `all`입니다.',
+      'unit-system': '표준 단위계를 지정합니다. 미터법인 `metric`, 미국 단위인 `us-customary`, 둘을 모두 쓰는 `all`을 지원하며 기본값은 `all`입니다. 표시 단위를 고르지 않으면 단위계의 기본 단위로 보여 줍니다.',
       format: { description: '확정한 수치를 보여 줄 형식을 `Intl.NumberFormat`의 옵션으로 지정합니다. 입력란에 포커스가 있는 동안에는 편집용 숫자를 보여 줍니다. 로캘은 `UIAppProvider`를 따르며 `locale`로 따로 정할 수 있습니다. 모델과 폼에는 형식과 상관없이 숫자 문자열이 전달됩니다.', example: 'number-field#number-field-format' },
       'unit-registry': '사용자 정의 단위와 변환이 담긴 등록부를 전달합니다.',
       'unit-profile': '사용자 정의 단위 체계의 기본 표시 단위를 지정합니다.',

@@ -277,6 +277,29 @@ live draft.
 - Concurrent edits return `busy`; saved methods become unavailable after unmount.
 - Core NumberField exposes the corresponding `set-value` and `step` events
   through the existing DOM `handleEvent` connection.
+- A computed value that reads `getText()` follows what is typed, for a button
+  that only an empty field hides.
+- The ref has these methods and `$el`. Read the value from the model.
+
+## Units of a quantity
+
+`QuantityFieldRoot` keeps an amount in the canonical unit of its policies.
+`QuantityFieldUnitSelect` is a native select of the units. A list of another kind
+calls `setDisplayUnit(unit)` from the slot of the root:
+
+```vue
+<QuantityFieldRoot v-model="weight" :policies="policies" v-slot="{ displayUnit, setDisplayUnit }">
+  <QuantityFieldInput name="weight" />
+  <UnitMenu :value="displayUnit" @select="setDisplayUnit" />
+</QuantityFieldRoot>
+```
+
+- The form submits the number of the canonical unit, whatever unit shows.
+- Choosing a unit commits a typed number first. With `v-model:display-unit` the
+  application decides, and a unit that it refuses does not show.
+- A read-only quantity can still be seen in another unit.
+- `policies.required` marks the input as required, as `required` on
+  `QuantityFieldInput` does.
 
 ## Number formats
 
@@ -292,8 +315,8 @@ const policies = { format: createNumberFieldFormat({ locale: 'ko-KR', style: 'cu
 ```
 
 - Create the format once and keep the object: another object is another format.
-  A settled number takes the new one at once, and a draft keeps the one it was
-  typed in until it settles.
+  A settled number takes the new one at once, and a number that is being typed
+  stays the same number in it. A text that says no number stays as it is.
 - The server renders the formatted text. `getText()` and the `text` of the
   quantity slot are the text to edit.
 - A `FormField` counts the number as changed after an edit, not after a focus.
