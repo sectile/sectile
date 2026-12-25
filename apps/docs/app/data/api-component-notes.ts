@@ -43,12 +43,11 @@ const guideNotes: Readonly<Record<string, Notes>> = {
   carousel: {
     paused: '자동 재생을 일시 정지할지 외부 상태와 연결합니다.',
     'default-paused': '자동 재생의 초기 일시 정지 상태를 지정합니다.',
-    autoplay: '슬라이드를 자동으로 넘길지와 재생 옵션을 지정합니다.',
+    autoplay: '슬라이드를 자동으로 넘길지와 재생 옵션을 지정합니다. `delayMs`는 슬라이드마다 머무는 시간이며 기본값은 5000입니다. 포인터가 올라와 있거나 포커스가 안에 있는 동안에는 기다리며, `pauseOnHover`와 `pauseOnFocus`로 끌 수 있습니다. 사용자가 직접 슬라이드를 옮기면 자동 재생을 멈추며, `stopOnInteraction`을 `false`로 두면 계속합니다.',
     'get-slide-label': '식별자와 현재 순서, 전체 개수로 각 슬라이드의 접근성 이름을 만듭니다.',
     'get-indicator-label': '해당 슬라이드로 이동하는 인디케이터의 접근성 이름을 만듭니다.',
     'indicator-group-label': '슬라이드 인디케이터를 묶는 영역의 접근성 이름입니다.',
     'get-pause-label': '일시 정지 여부에 따라 재생 버튼의 접근성 이름을 만듭니다.',
-    '@announce': '보조 기술에 읽어 줄 활성 슬라이드 안내 문구를 전달합니다.',
     '@update:paused': '자동 재생의 일시 정지 상태가 바뀌면 새 값을 전달합니다.',
     wrap: '마지막 슬라이드 다음에 첫 슬라이드로 순환할 수 있게 합니다.',
   },

@@ -49,9 +49,9 @@ A control used in many fields can [provide its own messages](./custom-controls.m
 
 ### Submit text that is still being typed
 
-Date, time, number, quantity, spin button, telephone, and color fields turn typed text into a value when the user leaves the field. A form can submit before that, for instance through a keyboard shortcut. The field then settles its text first, so the form sends the value the user sees. When the application controls the value, the submission waits until the application has rendered its answer.
+Date, time, number, quantity, spin button, telephone, and color fields turn typed text into a value when the user leaves the field. A form can submit before that, for instance through a keyboard shortcut. The field then settles its text first, so the form sends the value the user sees. When the application controls the value, the submission waits until the application has rendered its answer. An `Editable` whose edit is open commits it in the same way.
 
-Some texts stop the submission: one the field cannot read, a value outside its bounds, and a range without one of its ends. The field keeps the text, takes the focus, and shows a message. `messages` receives these issues as well:
+Some texts stop the submission: one the field cannot read, a value outside its bounds, a range without one of its ends, and a text that the policies of an `Editable` refuse. The field keeps the text, takes the focus, and shows a message. `messages` receives these issues as well:
 
 | Issue | Meaning | `details` |
 | --- | --- | --- |

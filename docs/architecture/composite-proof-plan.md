@@ -42,7 +42,7 @@ Every candidate passes these gates in order:
 | Dialog | popup state + commands | open/close algebra; modality and focus scope stay host capabilities |
 | Alert dialog | popup state + announce command | dialog algebra plus initial-focus and announcement obligations |
 | Tooltip | popup state + commands | deterministic open/close events; delay and hover geometry stay host capabilities |
-| Carousel | sequence + cursor + rotation policy | manual/automatic movement, pause, wrapping, and announcement laws |
+| Carousel | sequence + cursor + rotation policy | manual/automatic movement, pause, and wrapping laws |
 | Feed | sequence window + cursor + revision + request command | finite/windowed access laws; a genuinely unbounded feed requires a separate stream theory |
 
 The static APG patterns—alert, breadcrumb, landmarks, link, meter, and table—do not
@@ -162,10 +162,13 @@ Menubar changes directional key meaning; neither duplicates the renderer-neutral
 
 Carousel owns a slide cursor, user-owned pause state, and a set of independent host pause
 reasons. Manual movement remains valid while paused; composed pause reasons prevent hover or
-focus resumption from overriding an explicit user pause. The primitive contains no clock:
-DOM and terminal adapters schedule automatic movement, expose interval configuration, and
-clean up timers. Bounded reference comparison covers wrapping, stopped boundaries, direct
-slide focus, position projection, and pause algebra; both hosts witness projection.
+focus resumption from overriding an explicit user pause. A move of a person stops the rotation
+where the application asks for that, and the button that stops it also starts it again. The
+primitive also decides when a slide has to turn: a rotation waits its whole time once, goes on
+where nothing about it changed, and ends at the last slide of a carousel that does not wrap.
+It contains no clock: the DOM and terminal hosts give it a scheduler and stop it when they
+disconnect. Bounded reference comparison covers wrapping, stopped boundaries, direct slide
+focus, position projection, and pause algebra; both hosts witness projection.
 
 ## Verified composite: feed
 

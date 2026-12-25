@@ -3897,11 +3897,13 @@ Terminal은 항목과 잔여 용량을 함께 하나의 완전한 partition으�
 
 ## Editable
 
-Editable은 확정된 `value`, 편집 중인 `draft`, `editing` 여부로 이루어진 상태다. 편집 중이 아니면 `draft`는 항상 `value`와 같아야 하며, 이 불변식이 깨진 입력은 구성 단계에서 거부한다. `start-edit`는 `draft`를 `value`로 초기화하고 입력 focus를 요청한다. `cancel`은 `draft`를 `value`로 되돌리고 preview focus를 요청한다. 편집 중이 아닐 때 `commit`과 `cancel`은 아무것도 바꾸지 않고, `input`은 거부한다.
+Editable은 확정된 `value`, 편집 중인 `draft`, `editing` 여부로 이루어진 상태다. 편집 중이 아니면 `draft`는 항상 `value`와 같아야 하며, 이 불변식이 깨진 입력은 구성 단계에서 거부한다. `start-edit`는 `draft`를 `value`로 초기화하고 입력 focus를 요청한다. `cancel`은 `draft`를 `value`로 되돌리고 preview focus를 요청한다. 편집 중이 아닐 때 `commit`, `leave`, `cancel`은 아무것도 바꾸지 않고, `input`은 거부한다.
 
-`commit`은 `draft`를 정규화한 뒤 빈 값 정책과 검증 정책을 차례로 적용한다. 통과하면 값이 바뀌지 않았더라도 `commit` 명령과 preview focus를 내보낸다. 실패하면 편집 상태와 draft를 그대로 둔다. 제어 모드에서는 `value`가 owner에게 속하므로 편집이 끝나면 draft를 owner가 준 값으로 되돌린다.
+`commit`은 `draft`를 정규화한 뒤 빈 값 정책과 검증 정책을 차례로 적용한다. 통과하면 값이 바뀌지 않았더라도 `commit` 명령과 preview focus를 내보낸다. 실패하면 편집 상태와 draft를 그대로 둔다. `leave`는 사람이 다른 곳으로 옮겨 갔을 때의 저장이다. 규칙은 `commit`과 같지만 focus를 되찾지 않는다. `cancel`과 `leave`는 값을 새로 쓰는 사건이 아니라 편집을 끝내는 사건이므로 비활성 상태나 읽기 전용 상태에서도 받는다.
 
-DOM은 preview, input, trigger 표시와 Escape, Enter, blur 번역, 실패한 commit의 `aria-invalid`를 소유한다. Terminal은 같은 사건을 Enter, Escape와 text input으로 번역한다. 정규화와 검증 규칙의 내용은 host 정책이다.
+owner가 값을 바꾸면 `value`만 따라가고 열린 편집의 `draft`는 남는다. 편집할 수 없는 상태가 되면 `draft`를 버리고 편집을 끝낸다. 제어 모드에서는 `value`가 owner에게 속하므로 편집이 끝나면 draft를 owner가 준 값으로 되돌린다.
+
+DOM은 preview, input, trigger 표시와 Escape, Enter, focus 이탈의 번역, 거절된 글자의 `aria-invalid`와 폼 제출 전 저장을 소유한다. 창 전체가 focus를 잃은 것과 입력 요소가 교체된 것은 이탈이 아니다. Terminal은 같은 사건을 Enter, Escape와 text input으로 번역한다. 정규화와 검증 규칙의 내용은 host 정책이다.
 
 ## Pin Input
 
@@ -3915,9 +3917,13 @@ DOM은 셀마다 하나의 native input과 `maxLength=1`, `inputMode="numeric"` 
 
 Tags Input은 확정된 tag 목록, 아직 tag가 아닌 text `draft`, 현재 tag 위치로 이루어진다. 현재 위치가 `null`이면 text input이 focus를 가진다. tag는 비어 있지 않은 문자열이어야 한다. 중복과 최대 개수는 구성 단계가 아니라 추가할 때 검사한다.
 
-`add`는 draft를 정규화(기본값은 trim)한 뒤 빈 값, 중복(정확히 같은 문자열, `allowDuplicate`로 해제), 최대 개수를 이 순서로 검사한다. 통과하면 tag를 덧붙이고 draft를 비우고 추가 안내 명령을 내보낸다. 제거는 해당 tag를 빼고 현재 위치를 남은 범위 안으로 옮긴 뒤 제거 안내와 focus 명령을 내보낸다. 비어 있는 text input의 Backspace는 `remove-last`로, 마지막 tag를 바로 빼고 focus를 input에 둔 채 제거 안내만 내보낸다. tag가 하나도 없으면 거부한다. tag 사이의 이동은 마지막 tag 다음을 input으로, input 이전을 마지막 tag로 잇는다.
+`add`는 draft를 정규화(기본값은 trim)한 뒤 빈 값, 중복(정확히 같은 문자열, `allowDuplicate`로 해제), 최대 개수를 이 순서로 검사한다. 통과하면 tag를 덧붙이고 draft를 비운다. `add-all`은 여러 값을 차례로 검사하여 하나씩 `add`했을 때 받을 값을 모두 받고 나머지를 건너뛴다. `type`은 사람이 입력한 뒤의 text 전체를 받는다. 새로 들어온 글자에 쉼표가 있으면 쉼표 앞을 tag로 확정하고 뒤를 draft로 남긴다. 확정할 수 없는 tag는 쉼표만 빠진 채 draft에 남는다. `input`은 쉼표를 해석하지 않고 draft를 바꾼다.
 
-DOM은 roving tabindex를 갖는 tag button, Enter와 쉼표 추가, Backspace와 Delete 제거, 읽기 방향에 따른 화살표, IME 처리를 소유한다. 추가와 제거 안내를 어떤 live region으로 읽을지는 host가 정한다. Terminal은 같은 사건을 text input, Enter와 쉼표, Backspace, 좌우 방향키로 번역한다. 제어 모드에서 tag 목록과 draft는 독립적으로 제어된다.
+제거는 해당 tag를 빼고 현재 위치를 남은 범위 안으로 옮긴 뒤 focus 명령을 내보낸다. 비어 있는 text input의 Backspace는 `remove-last`로, 마지막 tag를 바로 빼고 focus를 input에 둔다. tag가 하나도 없으면 거부한다. `clear`는 모든 tag를 한 번에 빼고 draft는 남긴다. tag 사이의 이동은 마지막 tag 다음을 input으로, input 이전을 마지막 tag로 잇는다. tag 목록이 바뀌는 사건마다 추가한 tag, 제거한 tag, 건너뛴 값을 담은 안내 명령을 하나 내보낸다.
+
+owner가 목록을 바꾸면 현재 위치는 서 있던 tag를 따라간다. 그 tag가 없어졌으면 그 자리에 온 tag, 마지막 tag, text input 순서로 옮긴다. 제어 모드에서 tag 목록과 draft는 독립적으로 제어된다.
+
+DOM은 roving tabindex를 갖는 tag button, Enter 추가, Backspace와 Delete 제거, 읽기 방향에 따른 화살표, IME 처리를 소유한다. text가 있으면 화살표는 text의 caret에 속하고, caret이 맨 앞에 있을 때만 앞 tag로 넘어간다. 안내를 어떤 live region으로 읽을지는 host가 정한다. Terminal은 같은 사건을 text input, Enter, Backspace, 좌우 방향키로 번역한다.
 
 ## Pagination
 

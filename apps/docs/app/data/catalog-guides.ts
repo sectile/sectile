@@ -1205,7 +1205,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     api: {
       'v-model': '마지막으로 확정한 텍스트를 연결합니다.',
       placeholder: { description: '값이 없을 때 기본 미리보기와 편집 입력에 표시할 문구입니다.', example: 'basic-example' },
-      'submit-on-blur': '입력에서 포커스가 벗어날 때 값을 확정합니다.',
+      'submit-on-blur': '포커스가 컴포넌트 밖으로 나갈 때 값을 확정합니다. 확정할 수 없는 글자라면 편집을 끝내지 않습니다.',
       readonly: '현재 값을 표시하고 편집을 막습니다.',
       validate: '확정할 수 있는 초안인지 판단하는 함수입니다.',
       'allow-empty': '편집 내용을 비운 상태로 저장할 수 있는지 지정합니다.',
@@ -1736,17 +1736,17 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'reorderable': 'tags-input-reorder', 'overflow': 'tags-input-overflow', '#tag-icon': 'tags-input-composition',
       'max-tags': 'tags-input-limit', 'normalize': 'tags-input-normalize', 'readonly': 'tags-input-readonly',
     },
-    description: '<kbd>Enter</kbd>로 태그를 추가하고 삭제 버튼을 눌러 지웁니다. 순서 바꾸기를 켜면 손잡이를 끌거나 <kbd>Alt</kbd>+<kbd>방향키</kbd>로 옮길 수 있습니다.',
+    description: '<kbd>Enter</kbd>나 쉼표로 태그를 추가하고 삭제 버튼을 눌러 지웁니다. 입력창이 비었거나 커서가 맨 앞에 있으면 <kbd>방향키</kbd>로 태그 사이를 옮겨 다닙니다. 순서 바꾸기를 켜면 손잡이를 끌거나 <kbd>Alt</kbd>+<kbd>방향키</kbd>로 옮길 수 있습니다.',
     api: {
       'v-model': '태그 배열을 외부에서 읽거나 변경합니다.',
       'v-model:input-value': '아직 등록하지 않은 입력 내용을 연결합니다.',
       placeholder: { default: '태그 추가', description: '추가할 태그의 입력창이 비었을 때 표시합니다.', example: 'basic-example' },
       'split-paste': '쉼표 또는 줄바꿈으로 나뉜 텍스트를 여러 태그로 추가합니다.',
-      '@paste': { description: '`split-paste`로 붙여넣으면 추가한 태그와 제외한 값을 차례로 받습니다.', example: 'tags-input-paste' },
+      '@announce': '태그를 추가하거나 제거하면 추가한 태그 `added`, 제거한 태그 `removed`, 붙여넣을 때 건너뛴 값 `skipped`를 객체 하나로 받습니다. 값을 직접 관리한다면 제안한 변경이므로, 받아들이지 않은 태그도 들어 있습니다.',
       reorderable: '칩의 이동 손잡이를 표시합니다.',
       overflow: { default: 'wrap', description: '태그가 한 줄을 넘을 때 `wrap`은 여러 줄로 나누고, `scroll`은 한 줄에 두고 가로로 스크롤합니다.', example: 'tags-input-overflow' },
       '#tag-icon': 'tag를 받아 칩 이름 앞에 장식 아이콘을 표시합니다.',
-      'max-tags': '한 번에 등록할 수 있는 태그 수를 제한합니다. 한도에 닿으면 입력창이 닫히고, 더 입력하거나 붙여넣으면 입력칸이 살짝 흔들립니다.',
+      'max-tags': '한 번에 등록할 수 있는 태그 수를 제한합니다. 한도에 닿으면 입력창이 닫히고, 더 입력하거나 붙여넣으면 입력칸이 살짝 흔들립니다. 입력하던 글자가 남아 있으면 지울 때까지 입력창이 열려 있습니다.',
       normalize: '추가할 태그에 적용할 정규화 함수입니다.',
     },
     sections: [
@@ -1972,7 +1972,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     ],
     examples: [
       { id: 'carousel-indicators', section: 'usage-options', title: '인디케이터로 바로 이동', description: '점 버튼을 눌러 해당 슬라이드로 이동합니다. 채워진 점이 현재 슬라이드를 나타냅니다.' },
-      { id: 'carousel-autoplay', section: 'usage-options', title: '자동 전환과 일시 정지', description: '자동 전환을 켜면 일정 시간마다 다음 슬라이드로 이동합니다. 일시 정지 버튼으로 전환을 멈추거나 다시 시작합니다.' },
+      { id: 'carousel-autoplay', section: 'usage-options', title: '자동 전환과 일시 정지', description: '자동 전환을 켜면 일정 시간마다 다음 슬라이드로 이동합니다. 일시 정지 버튼으로 전환을 멈추거나 다시 시작합니다. 슬라이드를 직접 옮겨도 전환이 멈춥니다.' },
       { id: 'carousel-viewport', section: 'usage-options', title: '슬라이드 슬롯으로 본문 배치하기', description: 'slide 슬롯에서 본문 아래에 캡션을 배치합니다. 슬라이드를 바꾸면 선택한 항목의 캡션이 표시됩니다.' },
     ],
   },

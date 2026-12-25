@@ -62,7 +62,9 @@ This contract covers Accordion, Calendar, Carousel, Cascade List, Cascade Select
 
 When a person's own action moves the current item, the focus goes with it. When the application changes the current item, the items, or the edit mode, the focus follows only if it was already inside the control, so a page that updates its data never takes the focus from elsewhere. If an application opens an edit while a button of the cell has the focus, the editor takes the focus. A text field that a person is typing in keeps it.
 
-`FeedRoot`, `GridRoot`, `TreeGridRoot`, `TreeViewRoot`, and `CheckboxTreeRoot` expose `focus()` for an application that wants to send the person there. It focuses the current item. While there is none, the selected item or else the first one becomes the current item and takes the focus. The same happens when a person comes to the control with the keyboard for the first time. A control without any item takes the focus itself.
+When a tag that has the focus is removed, the tag that takes its place gets the focus, then the last tag, and then the text of the `TagsInput`. An `Editable` gives the focus to its preview when a person commits or cancels with a key or a button, and leaves it alone when they went on to something else. If the application makes the `Editable` read-only during an edit, the edit ends without a change and the preview takes the focus.
+
+`FeedRoot`, `GridRoot`, `TreeGridRoot`, `TreeViewRoot`, and `CheckboxTreeRoot` expose `focus()` for an application that wants to send the person there. It focuses the current item. While there is none, the selected item or else the first one becomes the current item and takes the focus. The same happens when a person comes to the control with the keyboard for the first time. A control without any item takes the focus itself. `focus()` of `TagsInputRoot` goes to the current tag or the text, that of `EditableRoot` to the text of an open edit or the preview, and that of `CarouselRoot` to the indicator of the slide that shows.
 
 ### Cost
 
