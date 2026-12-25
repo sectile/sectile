@@ -47,8 +47,13 @@ export type CollectionWindowUpdate<ID extends StableID = StableID> =
   MachineUpdate<CollectionWindowState<ID>, CollectionWindowCommand<ID>>
 
 export interface CollectionWindowReplacement {
+  /** Newer than the revision of the window that it replaces. Only a window that answers no request may keep it. */
   readonly revision: number
-  readonly requestGeneration?: number
+  /**
+   * The request that the window answers. Null says that it answers none, as when the owner of the collection adds an
+   * item, so a pending request stays open. While a request is pending, one of the two has to be given.
+   */
+  readonly requestGeneration?: number | null
   readonly start: number
   readonly size: number
   readonly total?: number | null
@@ -166,7 +171,12 @@ export function synchronizeCollectionWindow<ID extends StableID>(
 ): Result<CollectionWindowState<ID>> {
   const valid = tryCreateCollectionWindowState(state)
   if (!valid.ok) return transitionFailure(valid)
-  if (!Number.isSafeInteger(replacement.revision) || replacement.revision <= state.revision) {
+  const answersNone = replacement.requestGeneration === null
+  if (
+    !Number.isSafeInteger(replacement.revision)
+    || replacement.revision < state.revision
+    || (replacement.revision === state.revision && !answersNone)
+  ) {
     return fail(
       'transition-rejection',
       'collection-window-revision-stale',
@@ -178,12 +188,13 @@ export function synchronizeCollectionWindow<ID extends StableID>(
     return fail(
       'transition-rejection',
       'collection-window-request-generation-required',
-      'A replacement that resolves a pending request must identify its generation.',
+      'A replacement must identify the pending request that it answers, or say with null that it answers none.',
       { currentGeneration: state.pending.generation },
     )
   }
   if (
     replacement.requestGeneration !== undefined
+    && !answersNone
     && replacement.requestGeneration !== state.pending?.generation
   ) {
     return fail(
@@ -202,12 +213,15 @@ export function synchronizeCollectionWindow<ID extends StableID>(
     start: replacement.start,
     size: replacement.size,
     total: replacement.total ?? null,
-    pending: null,
+    pending: answersNone && state.pending !== null
+      ? Object.freeze({ ...state.pending, revision: replacement.revision })
+      : null,
   })
 }
 
-export function canRequestCollectionWindow<ID extends StableID>(
-  state: CollectionWindowState<ID>,
+/** Whether the collection can have more items on that side. An unknown total leaves both sides open. */
+export function canRequestCollectionWindow(
+  state: Pick<CollectionWindowState, 'start' | 'size' | 'total'>,
   direction: CollectionWindowDirection,
 ): boolean {
   if (direction === 'before') return state.total === null || state.start > 0

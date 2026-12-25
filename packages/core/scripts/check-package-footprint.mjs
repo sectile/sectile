@@ -15,8 +15,10 @@ import { join } from 'node:path'
 // 512,414 bytes. A table, its export and a list read the pages by them, and every platform the numbers.
 // One controller for lists, radios, tabs, toggles, checkboxes, sections and tools, and the rules by which an owner
 // changes them, bring it to 540,475 bytes. DOM, Terminal and Vue carried them before and are 40,984 bytes smaller.
+// One controller each for the tree, the grid, the tree grid and the feed, and the rules for a cell that is edited or that
+// goes away, bring it to 570,287 bytes. DOM, Terminal and Vue decided these and are 40,427 bytes smaller.
 const ceilings = Object.freeze({
-  javascriptBytes: 541_500,
+  javascriptBytes: 571_500,
 })
 
 async function files(directory) {

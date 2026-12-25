@@ -1,11 +1,14 @@
 import { unwrap } from '../../result.js'
-import type { Result, SectileError, StableID } from '../../shared.js'
+import type { InteractionIntent, Result, StableID } from '../../shared.js'
+import type { Sequence } from '../../structures/sequence.js'
 import type { Tree } from '../../structures/tree.js'
 import { bindCanonicalState, fail, hasCanonicalState, isStableID, memoizeWeakPair, ok } from '../kernel/foundation.js'
 import { createMachineUpdate } from '../kernel/machine.js'
+import { firstUsable, keepSelection, takeSelection } from '../state/choice.state.js'
 import { createCursorState, type CursorState } from '../state/cursor.state.js'
 import {
   createExpansionState,
+  reconcileExpansion,
   setExpansionOpen,
   type ExpansionState,
 } from '../state/expansion.state.js'
@@ -28,6 +31,7 @@ export type TreeViewEvent<ID extends StableID = StableID> =
   | 'toggle-select'
   | { readonly type: 'focus'; readonly id: ID }
   | { readonly type: 'toggle-select'; readonly id: ID }
+  /** Opens or closes any branch of the tree, also one inside a branch that is closed. */
   | { readonly type: 'set-expanded'; readonly id: ID; readonly open: boolean }
 
 export interface TreeViewCommand<ID extends StableID = StableID> {
@@ -54,6 +58,7 @@ export interface TreeViewCheckStateInput<ID extends StableID = StableID> extends
 export interface TreeViewControlledParts {
   readonly selection?: boolean
   readonly expansion?: boolean
+  /** A kept cursor that the accepted branches hide gives way to the proposed one. */
   readonly cursor?: boolean
 }
 
@@ -62,6 +67,20 @@ export type TreeViewSelectionMode = 'single' | 'multiple'
 export interface TreeViewPolicies<ID extends StableID = StableID> {
   readonly eligible?: (id: ID) => boolean
   readonly selectionMode?: TreeViewSelectionMode
+}
+
+/** What the owner of a tree gives. A part that is left out follows the rule of the control. */
+export interface TreeViewOwnerInput<ID extends StableID = StableID> {
+  readonly selected?: readonly ID[]
+  readonly expanded?: Iterable<ID>
+  readonly current?: ID | null
+  /** Whether the control holds the focus. The cursor then stays where the person put it. */
+  readonly focused?: boolean
+}
+
+export interface TreeViewOwnerPolicies<ID extends StableID = StableID> extends TreeViewPolicies<ID> {
+  /** The checked values of a tree with checkboxes, which decide what can be selected. */
+  readonly checking?: TreeSelection<ID>
 }
 
 export interface TreeViewUpdate<ID extends StableID = StableID> {
@@ -84,20 +103,8 @@ export function tryCreateTreeViewState<ID extends StableID>(
   input: TreeViewStateInput<ID> = {},
   selectionMode: TreeViewSelectionMode = 'multiple',
 ): Result<TreeViewState<ID>> {
-  const expansion = createExpansionState(tree, input.expanded ?? [])
-  const visible = treeVisible(tree, expansion)
-  const current = input.current ?? null
-  if (current !== null && !visible.contains(current)) {
-    return fail(
-      'construction',
-      'tree-view-cursor-hidden',
-      'Tree-view cursor must be visible under the requested expansion.',
-      { current },
-    )
-  }
   const selection = createSelectionState(tree.preorder(), selectionMode, input)
-  if (!selection.ok) return selection
-  return ok(treeViewState(tree, expansion, createCursorState(current), selection.value))
+  return selection.ok ? placeState(tree, input, selection.value) : selection
 }
 
 export function createTreeViewCheckState<ID extends StableID>(
@@ -113,16 +120,81 @@ export function tryCreateTreeViewCheckState<ID extends StableID>(
   const selection = normalizeTreeSelectionState(tree, checking, input)
   if (!selection.ok) return selection
   if (input.anchor !== undefined && input.anchor !== null) return fail('construction', 'selection-anchor-outside-domain', 'Checked tree selection does not use a range anchor.')
-  const expansion = createExpansionState(tree, input.expanded ?? []), current = input.current ?? null
-  if (current !== null && !treeVisible(tree, expansion).contains(current)) {
-    return fail('construction', 'tree-view-cursor-hidden', 'Tree-view cursor must be visible under the requested expansion.', { current })
-  }
-  return ok(treeViewState(tree, expansion, createCursorState(current), selection.value))
+  return placeState(tree, input, selection.value)
 }
 
 /** Takes the cursor away from an issued state, so the next visit starts from the selection. */
 export function releaseTreeViewCursor<ID extends StableID>(tree: Tree<ID>, state: TreeViewState<ID>): TreeViewState<ID> {
-  return state.cursor.current === null ? state : treeViewState(tree, state.expansion, createCursorState<ID>(), state.selection)
+  return change(tree, state, { current: null })
+}
+
+/** Where a cursor goes that cannot stay: to the nearest usable row above it, to a chosen row and then to the first one. */
+export interface TreeViewResting<ID extends StableID> {
+  readonly selected: readonly ID[]
+  readonly eligible?: ((id: ID) => boolean) | undefined
+  /** The owner named the row, so it stays also when a person could not use it. */
+  readonly given?: boolean
+}
+
+/** Shows other branches or another row. A row that they hide has another one stand in for it. */
+export function showTreeView<ID extends StableID>(
+  tree: Tree<ID>,
+  state: TreeViewState<ID>,
+  parts: { readonly expansion?: ExpansionState<ID>; readonly current?: ID | null },
+  resting: TreeViewResting<ID> = { selected: state.selection.selected },
+): TreeViewState<ID> {
+  const { expansion = state.expansion, current = state.cursor.current } = parts
+  return change(tree, state, { expansion, current: placeRow(tree, treeVisible(tree, expansion), current, resting) })
+}
+
+/** The rows that are shown now, in the order of the tree. */
+export function visibleTreeViewRows<ID extends StableID>(
+  tree: Tree<ID>,
+  state: Pick<TreeViewState<ID>, 'expansion'>,
+): Sequence<ID> {
+  return treeVisible(tree, state.expansion)
+}
+
+/** Whether an event moves through the tree and opens its branches, or changes the selection. */
+export function treeViewIntent<ID extends StableID>(event: TreeViewEvent<ID>): InteractionIntent {
+  return (typeof event === 'object' ? event.type : event) === 'toggle-select' ? 'mutate' : 'navigate'
+}
+
+/**
+ * Takes new values or a new tree from the owner.
+ *
+ * A cursor that is given wins while its row is shown. A newly chosen row of a single choice takes the cursor, because
+ * the next visit enters there, unless the control holds the focus. A cursor whose row is hidden, gone or not usable
+ * goes to the nearest row above it, then to a chosen row and then to the first one, also when the owner gave it: the
+ * rows can change before the owner knows of its cursor. An empty cursor stays empty.
+ */
+export function synchronizeTreeViewState<ID extends StableID>(
+  tree: Tree<ID>,
+  state: TreeViewState<NoInfer<ID>>,
+  input: TreeViewOwnerInput<NoInfer<ID>> = {},
+  policies: TreeViewOwnerPolicies<NoInfer<ID>> = {},
+): Result<TreeViewState<ID>> {
+  const { checking, eligible, selectionMode = 'multiple' } = policies
+  const known = hasCanonicalState(tree, state)
+  const selection = ownerSelection(tree, state, input, { checking, selectionMode })
+  if (!selection.ok) return selection
+  const expansion = known && input.expanded === undefined
+    ? state.expansion
+    : reconcileExpansion(state.expansion, tree, input.expanded)
+  const visible = treeVisible(tree, expansion)
+  const chosen = selection.value.selected[0]
+  const enters = selectionMode === 'single' && input.selected !== undefined && input.focused !== true
+    && chosen !== undefined && chosen !== state.selection.selected[0]
+  const wanted = input.current !== undefined
+    ? input.current
+    : (enters ? firstUsable(visible, [chosen], eligible) : null) ?? state.cursor.current
+  const current = placeRow(tree, visible, wanted, {
+    selected: selection.value.selected, eligible, given: input.current !== undefined,
+  })
+  const cursor = current === state.cursor.current ? state.cursor : createCursorState(current)
+  return known && cursor === state.cursor && expansion === state.expansion && selection.value === state.selection
+    ? ok(state)
+    : ok(treeViewState(tree, expansion, cursor, selection.value))
 }
 
 /** Compose accepted/proposed canonical parts without materializing their values. */
@@ -134,27 +206,30 @@ export function reconcileTreeViewState<ID extends StableID>(
   if (typeof keepSelection !== 'boolean' || typeof keepExpansion !== 'boolean' || typeof keepCursor !== 'boolean') {
     return fail('construction', 'invalid-boundary', 'Controlled tree parts must be boolean.')
   }
-  const selection = keepSelection ? previous.selection : proposed.selection
-  const expansion = keepExpansion ? previous.expansion : proposed.expansion
-  const cursor = keepCursor ? previous.cursor : proposed.cursor
-  if (!hasCanonicalState(tree, previous) || !hasCanonicalState(tree, proposed)) {
-    return tryCreateTreeViewState(tree, { selected: selection.selected, anchor: selection.anchor, expanded: expansion.ids, current: cursor.current }, selectionMode)
-  }
-  const visibleInPrevious = expansion === previous.expansion && cursor.current === previous.cursor.current
-  const visibleInProposed = expansion === proposed.expansion && cursor.current === proposed.cursor.current
-  if (cursor.current !== null && !visibleInPrevious && !visibleInProposed && !treeVisible(tree, expansion).contains(cursor.current)) {
-    return fail('construction', 'tree-view-cursor-hidden', 'Tree-view cursor must be visible under the requested expansion.', { current: cursor.current })
-  }
   if (selectionMode !== 'single' && selectionMode !== 'multiple') return fail('construction', 'invalid-selection-mode', 'Selection mode must be single or multiple.', { mode: selectionMode })
+  const before = adoptState(tree, previous, 'multiple')
+  if (!before.ok) return before
+  const after = adoptState(tree, proposed, 'multiple')
+  if (!after.ok) return after
+  const selection = keepSelection ? before.value.selection : after.value.selection
   if (selectionMode === 'single' && selection.size > 1) return fail('construction', 'invalid-selection-cardinality', 'Single selection must contain at most one identity.', { selectedCount: selection.size })
-  if (selection === previous.selection && expansion === previous.expansion && cursor === previous.cursor) return ok(previous)
-  if (selection === proposed.selection && expansion === proposed.expansion && cursor === proposed.cursor) return ok(proposed)
+  const expansion = keepExpansion ? before.value.expansion : after.value.expansion
+  const wanted = keepCursor ? before.value.cursor : after.value.cursor
+  const isShown = (cursor: CursorState<ID>): boolean => cursor.current === null
+    || [before.value, after.value].some((state) => state.expansion === expansion && state.cursor.current === cursor.current)
+    || treeVisible(tree, expansion).contains(cursor.current)
+  const cursor = isShown(wanted) ? wanted
+    : isShown(after.value.cursor) ? after.value.cursor
+      : createCursorState(placeRow(tree, treeVisible(tree, expansion), wanted.current, { selected: selection.selected }))
+  for (const state of [before.value, after.value]) {
+    if (selection === state.selection && expansion === state.expansion && cursor === state.cursor) return ok(state)
+  }
   return ok(treeViewState(tree, expansion, cursor, selection))
 }
 
 export function applyTreeViewEvent<ID extends StableID>(
   tree: Tree<ID>,
-  state: TreeViewState<ID>,
+  given: TreeViewState<ID>,
   event: TreeViewEvent<ID>,
   policies: TreeViewPolicies<ID> = {},
 ): Result<TreeViewUpdate<ID>> {
@@ -162,144 +237,56 @@ export function applyTreeViewEvent<ID extends StableID>(
     return fail(
       'transition-rejection',
       'invalid-tree-view-event',
-      'Tree-view event must be next, previous, right, left, or toggle-select.',
+      'Tree-view event must be a movement, focus, set-expanded, or toggle-select.',
       { event },
     )
   }
-  const canonical = hasCanonicalState(tree, state)
-  const expansion = canonical ? state.expansion : createExpansionState(tree, state.expansion.ids)
-  if (policies.eligible !== undefined && typeof policies.eligible !== 'function') {
+  const { eligible, selectionMode = 'multiple' } = policies
+  if (eligible !== undefined && typeof eligible !== 'function') {
     return fail('transition-rejection', 'invalid-eligibility-policy', 'Tree-view eligibility policy must be a function.')
   }
-  const eligible = policies.eligible ?? (() => true)
-  const selectionMode = policies.selectionMode ?? 'multiple'
   if (selectionMode !== 'single' && selectionMode !== 'multiple') {
     return fail('transition-rejection', 'invalid-selection-mode', 'Tree-view selection mode must be single or multiple.', { selectionMode })
   }
-  const visible = treeVisible(tree, expansion)
-  // The selection mode belongs to the call, so a state that Core made for several choices is checked too.
-  const stateError = canonical && (selectionMode === 'multiple' || state.selection.size <= 1)
-    ? null
-    : validateTreeViewState(tree, visible, state, selectionMode)
-  if (stateError !== null) return { ok: false, error: stateError }
-  const normalized = sameExpansion(expansion, state.expansion)
-    ? state
-    : treeViewState(tree, expansion, state.cursor, state.selection)
-  const current = state.cursor.current
+  const adopted = adoptState(tree, given, selectionMode)
+  if (!adopted.ok) return adopted
+  const state = adopted.value, current = state.cursor.current
+  const visible = treeVisible(tree, state.expansion)
 
   if (typeof event === 'object') {
-    if (!tree.has(event.id)) {
-      return fail(
-        'transition-rejection',
-        'tree-view-target-outside-tree',
-        'Direct tree-view events require an identity in the tree.',
-        { id: event.id },
-      )
+    const { id } = event
+    if (!tree.has(id)) {
+      return fail('transition-rejection', 'tree-view-target-outside-tree', 'Direct tree-view events require an identity in the tree.', { id })
     }
-    if (event.type === 'set-expanded') {
-      if (!visible.contains(event.id)) return fail('transition-rejection', 'tree-view-target-hidden', 'Expansion changes require a visible tree-view item.', { id: event.id })
-      if (!eligible(event.id)) return fail('transition-rejection', 'tree-view-target-ineligible', 'Disabled tree-view items cannot change expansion.', { id: event.id })
-      const nextExpansion = setExpansionOpen(expansion, event.id, event.open, tree)
-      const nextVisible = treeVisible(tree, nextExpansion)
-      const target = current !== null && nextVisible.contains(current) ? current : event.id
-      return createMachineUpdate(
-        treeViewState(tree, nextExpansion, createCursorState(target), state.selection),
-        target === current ? [] : [{ type: 'focus', id: target }],
-      )
+    if (event.type !== 'set-expanded' && !visible.contains(id)) {
+      return fail('transition-rejection', 'tree-view-target-hidden', 'Direct tree-view focus and selection require a visible identity.', { id })
     }
-    if (!visible.contains(event.id)) {
-      return fail(
-        'transition-rejection',
-        'tree-view-target-hidden',
-        'Direct tree-view focus and selection require a visible identity.',
-        { id: event.id },
-      )
+    if (eligible?.(id) === false) {
+      return fail('transition-rejection', 'tree-view-target-ineligible', 'A disabled tree-view item takes no direct event.', { id })
     }
-    if (!eligible(event.id)) return fail('transition-rejection', 'tree-view-target-ineligible', 'Direct tree-view focus and selection require an eligible identity.', { id: event.id })
-    if (event.type === 'focus') {
-      return createMachineUpdate(
-        treeViewState(tree, expansion, createCursorState(event.id), state.selection),
-        [{ type: 'focus', id: event.id }],
-      )
-    }
-    return createMachineUpdate(treeViewState(tree,
-      expansion,
-      createCursorState(event.id),
-      selectForMode(state.selection, event.id, tree.preorder(), selectionMode),
-    ), [{ type: 'focus', id: event.id }])
+    if (event.type === 'set-expanded') return setExpanded(tree, state, event, eligible)
+    const selection = event.type === 'focus' ? state.selection : selectForMode(state.selection, id, tree, selectionMode)
+    return createMachineUpdate(change(tree, state, { current: id, selection }), [{ type: 'focus', id }])
   }
 
-  if (event === 'next' || event === 'previous' || event === 'first' || event === 'last') {
-    const target = current === null || event === 'first' || event === 'last'
-      ? eligibleFromEdge(visible, event === 'next' || event === 'first' ? 1 : -1, eligible)
-      : movementTarget(visible, current, event === 'next' ? 1 : -1, eligible)
-    if (target === null) return createMachineUpdate(normalized)
-    return createMachineUpdate(
-      treeViewState(tree, expansion, createCursorState(target), state.selection),
-      [{ type: 'focus', id: target }],
-    )
+  if (event === 'toggle-select') {
+    if (current === null) return fail('transition-rejection', 'no-cursor', 'Tree-view selection requires a cursor.')
+    if (eligible?.(current) === false) return fail('transition-rejection', 'tree-view-target-ineligible', 'Tree-view selection requires an eligible cursor.', { id: current })
+    return createMachineUpdate(change(tree, state, { selection: selectForMode(state.selection, current, tree, selectionMode) }))
   }
-
-  if (event === 'right') {
-    if (current === null) return createMachineUpdate(normalized)
-    const children = tree.childrenOf(current)
-    if (children === null || children.size === 0) return createMachineUpdate(normalized)
-    if (!expansion.has(current)) {
-      return createMachineUpdate(treeViewState(tree,
-        setExpansionOpen(expansion, current, true, tree),
-        state.cursor,
-        state.selection,
-      ))
+  if (event === 'right' || event === 'left') {
+    if (current === null) return createMachineUpdate(state)
+    const open = event === 'right'
+    if (tree.isLeaf(current) === false && state.expansion.has(current) !== open) {
+      return eligible?.(current) === false
+        ? createMachineUpdate(state)
+        : createMachineUpdate(change(tree, state, { expansion: setExpansionOpen(state.expansion, current, open, tree) }))
     }
-    const target = eligibleFromEdge(children, 1, eligible)
-    if (target === null) return createMachineUpdate(normalized)
-    return createMachineUpdate(
-      treeViewState(tree, expansion, createCursorState(target), state.selection),
-      [{ type: 'focus', id: target }],
-    )
+    return moveTo(tree, state, open
+      ? edgeRow(tree.childrenOf(current)!, 1, eligible)
+      : usableAncestor(tree, current, eligible))
   }
-
-  if (event === 'left') {
-    if (current === null) return createMachineUpdate(normalized)
-    if (expansion.has(current)) {
-      return createMachineUpdate(treeViewState(tree,
-        setExpansionOpen(expansion, current, false, tree),
-        state.cursor,
-        state.selection,
-      ))
-    }
-    const parent = eligibleAncestor(tree, current, eligible)
-    if (parent === null) return createMachineUpdate(normalized)
-    return createMachineUpdate(
-      treeViewState(tree, expansion, createCursorState(parent), state.selection),
-      [{ type: 'focus', id: parent }],
-    )
-  }
-
-  if (current === null) {
-    return fail('transition-rejection', 'no-cursor', 'Tree-view selection requires a cursor.')
-  }
-  if (!eligible(current)) return fail('transition-rejection', 'tree-view-target-ineligible', 'Tree-view selection requires an eligible cursor.', { id: current })
-  return createMachineUpdate(treeViewState(tree,
-    expansion,
-    state.cursor,
-    selectForMode(state.selection, current, tree.preorder(), selectionMode),
-  ))
-}
-
-function movementTarget<ID extends StableID>(
-  visible: ReturnType<Tree<ID>['visible']>,
-  current: ID,
-  direction: -1 | 1,
-  eligible: (id: ID) => boolean,
-): ID | null {
-  const index = visible.indexOf(current)
-  if (index === null) return null
-  for (let candidate = index + direction; candidate >= 0 && candidate < visible.size; candidate += direction) {
-    const id = visible.at(candidate)
-    if (id !== null && eligible(id)) return id
-  }
-  return null
+  return moveTo(tree, state, moveTarget(visible, state, event, eligible))
 }
 
 /**
@@ -323,91 +310,161 @@ export function applyTreeViewCheckEvent<ID extends StableID>(
   if (!focused.ok) return focused
   const selection = proposeTreeSelectionToggle(tree, checking, focused.value.state.selection.selected, id)
   if (!selection.ok) return selection
-  return createMachineUpdate(treeViewState(tree, focused.value.state.expansion, focused.value.state.cursor, selection.value),
+  return createMachineUpdate(change(tree, focused.value.state, { selection: selection.value }),
     typeof event === 'object' ? focused.value.commands : [])
 }
 
-function eligibleFromEdge<ID extends StableID>(domain: { readonly size: number; at(index: number): ID | null }, direction: -1 | 1, eligible: (id: ID) => boolean): ID | null {
-  for (let index = direction === 1 ? 0 : domain.size - 1; index >= 0 && index < domain.size; index += direction) {
-    const id = domain.at(index); if (id !== null && eligible(id)) return id
+/** Keeps the cursor while its row is shown. A tree that has no cursor yet gets one at the row that was used. */
+function setExpanded<ID extends StableID>(
+  tree: Tree<ID>,
+  state: TreeViewState<ID>,
+  event: { readonly id: ID; readonly open: boolean },
+  eligible: ((id: ID) => boolean) | undefined,
+): Result<TreeViewUpdate<ID>> {
+  const expansion = setExpansionOpen(state.expansion, event.id, event.open, tree)
+  if (expansion === state.expansion) return createMachineUpdate(state)
+  const visible = treeVisible(tree, expansion), current = state.cursor.current
+  if (current === null) {
+    return createMachineUpdate(change(tree, state, { expansion, current: visible.contains(event.id) ? event.id : null }))
+  }
+  if (visible.contains(current)) return createMachineUpdate(change(tree, state, { expansion }))
+  const target = placeRow(tree, visible, current, { selected: state.selection.selected, eligible })
+  return createMachineUpdate(
+    change(tree, state, { expansion, current: target }),
+    target === null ? [] : [{ type: 'focus', id: target }],
+  )
+}
+
+function moveTo<ID extends StableID>(
+  tree: Tree<ID>,
+  state: TreeViewState<ID>,
+  target: ID | null,
+): Result<TreeViewUpdate<ID>> {
+  return target === null
+    ? createMachineUpdate(state)
+    : createMachineUpdate(change(tree, state, { current: target }), [{ type: 'focus', id: target }])
+}
+
+function moveTarget<ID extends StableID>(
+  visible: ReturnType<Tree<ID>['visible']>,
+  state: TreeViewState<ID>,
+  event: 'next' | 'previous' | 'first' | 'last',
+  eligible: ((id: ID) => boolean) | undefined,
+): ID | null {
+  const direction = event === 'next' || event === 'first' ? 1 : -1
+  if (event === 'first' || event === 'last') return edgeRow(visible, direction, eligible)
+  const { current } = state.cursor
+  if (current === null) return firstUsable(visible, state.selection.selected, eligible) ?? edgeRow(visible, direction, eligible)
+  return usableFrom(visible, visible.indexOf(current)! + direction, direction, eligible)
+}
+
+/** The row itself, or the row that stands in for one that is hidden, gone or not usable. */
+function placeRow<ID extends StableID>(
+  tree: Tree<ID>,
+  visible: ReturnType<Tree<ID>['visible']>,
+  current: ID | null,
+  resting: TreeViewResting<ID>,
+): ID | null {
+  const { eligible, selected, given = false } = resting
+  if (current === null || (visible.contains(current) && (given || eligible?.(current) !== false))) return current
+  return usableAncestor(tree, current, (id) => visible.contains(id) && eligible?.(id) !== false)
+    ?? firstUsable(visible, selected, eligible)
+    ?? edgeRow(visible, 1, eligible)
+}
+
+type Rows<ID extends StableID> = { readonly size: number; at(index: number): ID | null }
+
+function edgeRow<ID extends StableID>(rows: Rows<ID>, direction: -1 | 1, eligible: ((id: ID) => boolean) | undefined): ID | null {
+  return usableFrom(rows, direction === 1 ? 0 : rows.size - 1, direction, eligible)
+}
+
+function usableFrom<ID extends StableID>(
+  rows: Rows<ID>,
+  start: number,
+  direction: -1 | 1,
+  eligible: ((id: ID) => boolean) | undefined,
+): ID | null {
+  for (let index = start; index >= 0 && index < rows.size; index += direction) {
+    const id = rows.at(index)
+    if (id !== null && eligible?.(id) !== false) return id
   }
   return null
 }
 
-function eligibleAncestor<ID extends StableID>(tree: Tree<ID>, id: ID, eligible: (id: ID) => boolean): ID | null {
+function usableAncestor<ID extends StableID>(tree: Tree<ID>, id: ID, eligible: ((id: ID) => boolean) | undefined): ID | null {
   let parent = tree.parentOf(id)
-  while (parent !== null && !eligible(parent)) parent = tree.parentOf(parent)
+  while (parent !== null && eligible?.(parent) === false) parent = tree.parentOf(parent)
   return parent
 }
 
-function validateTreeViewState<ID extends StableID>(
+function ownerSelection<ID extends StableID>(
   tree: Tree<ID>,
-  visible: ReturnType<Tree<ID>['visible']>,
+  state: TreeViewState<ID>,
+  input: TreeViewOwnerInput<ID>,
+  policies: { readonly checking: TreeSelection<ID> | undefined; readonly selectionMode: TreeViewSelectionMode },
+): Result<SelectionState<ID>> {
+  const { checking, selectionMode } = policies
+  if (checking !== undefined) return normalizeTreeSelectionState(tree, checking, input)
+  return input.selected === undefined
+    ? keepSelection(tree.preorder(), state.selection, selectionMode)
+    : takeSelection(tree.preorder(), state.selection, input.selected, selectionMode)
+}
+
+/**
+ * Passes a state of this tree, and makes one from the plain values of any other object. The selection mode belongs to
+ * the call, so a state that Core made for several choices is checked too.
+ */
+function adoptState<ID extends StableID>(
+  tree: Tree<ID>,
   state: TreeViewState<ID>,
   selectionMode: TreeViewSelectionMode,
-): SectileError | null {
-  if (state.cursor.current !== null && !visible.contains(state.cursor.current)) {
-    return {
-      class: 'transition-rejection',
-      code: 'tree-view-cursor-hidden',
-      message: 'Tree-view cursor must remain visible.',
-      details: { current: state.cursor.current },
-    }
+): Result<TreeViewState<ID>> {
+  if (hasCanonicalState(tree, state) && (selectionMode === 'multiple' || state.selection.size <= 1)) return ok(state)
+  const created = tryCreateTreeViewState(tree, {
+    expanded: state.expansion.ids,
+    current: state.cursor.current,
+    selected: state.selection.selected,
+    anchor: state.selection.anchor,
+  }, selectionMode)
+  return created.ok ? created : { ok: false, error: { ...created.error, class: 'transition-rejection' } }
+}
+
+function placeState<ID extends StableID>(
+  tree: Tree<ID>,
+  input: { readonly expanded?: Iterable<ID>; readonly current?: ID | null },
+  selection: SelectionState<ID>,
+): Result<TreeViewState<ID>> {
+  const expansion = createExpansionState(tree, input.expanded ?? []), current = input.current ?? null
+  if (current !== null && !tree.has(current)) {
+    return fail('construction', 'tree-view-cursor-outside-tree', 'Tree-view cursor must be a row of the tree.', { current })
   }
-  const preorder = tree.preorder()
-  const unique = new Set(state.selection.selected)
-  if (selectionMode === 'single' && unique.size > 1) {
-    return {
-      class: 'transition-rejection',
-      code: 'invalid-selection-cardinality',
-      message: 'Single-selection tree-view state must contain at most one identity.',
-      details: { selectedCount: unique.size },
-    }
+  if (current !== null && !treeVisible(tree, expansion).contains(current)) {
+    return fail('construction', 'tree-view-cursor-hidden', 'Tree-view cursor must be visible under the requested expansion.', { current })
   }
-  if (unique.size !== state.selection.selected.length || unique.size !== state.selection.size) {
-    return {
-      class: 'transition-rejection',
-      code: 'invalid-tree-view-selection',
-      message: 'Tree-view selection must contain unique identities with matching observations.',
-    }
-  }
-  for (const id of unique) {
-    if (!preorder.contains(id) || !state.selection.has(id)) {
-      return {
-        class: 'transition-rejection',
-        code: 'tree-view-selection-outside-tree',
-        message: 'Tree-view selection must belong to the tree.',
-        details: { id },
-      }
-    }
-  }
-  if (state.selection.anchor !== null && !preorder.contains(state.selection.anchor)) {
-    return {
-      class: 'transition-rejection',
-      code: 'tree-view-anchor-outside-tree',
-      message: 'Tree-view anchor must belong to the tree.',
-      details: { anchor: state.selection.anchor },
-    }
-  }
-  return null
+  return ok(treeViewState(tree, expansion, createCursorState(current), selection))
 }
 
 function selectForMode<ID extends StableID>(
   state: SelectionState<ID>,
   id: ID,
-  domain: ReturnType<Tree<ID>['preorder']>,
+  tree: Tree<ID>,
   selectionMode: TreeViewSelectionMode,
 ): SelectionState<ID> {
   return selectionMode === 'single'
-    ? selectOne(state, id, domain)
-    : toggleMultipleSelection(state, id, domain)
+    ? selectOne(state, id, tree.preorder())
+    : toggleMultipleSelection(state, id, tree.preorder())
 }
 
-function sameExpansion<ID extends StableID>(
-  left: ExpansionState<ID>,
-  right: ExpansionState<ID>,
-): boolean {
-  return left.ids.length === right.ids.length && left.ids.every((id, index) => id === right.ids[index])
+/** The state with some parts replaced, or the state itself when they are the same. */
+function change<ID extends StableID>(
+  tree: Tree<ID>,
+  state: TreeViewState<ID>,
+  parts: { readonly expansion?: ExpansionState<ID>; readonly current?: ID | null; readonly selection?: SelectionState<ID> },
+): TreeViewState<ID> {
+  const { expansion = state.expansion, selection = state.selection, current = state.cursor.current } = parts
+  return expansion === state.expansion && selection === state.selection && current === state.cursor.current
+    ? state
+    : treeViewState(tree, expansion, current === state.cursor.current ? state.cursor : createCursorState(current), selection)
 }
 
 function treeViewState<ID extends StableID>(

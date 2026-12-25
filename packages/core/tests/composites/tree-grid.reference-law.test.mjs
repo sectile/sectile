@@ -30,6 +30,20 @@ const EVENTS = [
   'start-edit',
   'commit-edit',
   'cancel-edit',
+  'leave',
+]
+const secondColumn = (id) => id.endsWith('-1')
+const MOVING = [
+  {},
+  { boundary: 'wrap-axis' },
+  { eligible: secondColumn },
+  { boundary: 'wrap-axis', eligible: secondColumn, maxScan: 1 },
+]
+const EDITING = [
+  {},
+  { editValid: secondColumn },
+  { editLeave: 'cancel', eligible: secondColumn },
+  { editLeave: 'keep' },
 ]
 
 test('tree-grid direct events target cells, editing, and row expansion', () => {
@@ -71,8 +85,47 @@ test('tree-grid row input constructs and validates its tree, grid, and mapping a
   assert.equal(invalid.error.code, 'missing-parent')
 })
 
-test('tree-grid composition matches its independent reference across bounded row trees and cell grids', () => {
-  let models = 0
+test('tree-grid rows may be given in any order and stand below their parents', () => {
+  const model = createTreeGridModelFromRows([
+    { id: 'leaf', parentID: 'child', cells: ['leaf-name'] },
+    { id: 'second', parentID: null, cells: ['second-name'] },
+    { id: 'child', parentID: 'root', cells: ['child-name'] },
+    { id: 'root', parentID: null, cells: ['root-name'] },
+    { id: 'other', parentID: 'root', cells: ['other-name'] },
+  ])
+  assert.deepEqual(model.rowIDs, ['second', 'root', 'child', 'leaf', 'other'])
+  assert.deepEqual(model.rowIDs.map((_, row) => model.grid.cellAt(row, 0)), ['second-name', 'root-name', 'child-name', 'leaf-name', 'other-name'])
+  const many = Array.from({ length: 3 }, (_, index) => ({ id: `r${index}`, parentID: null, cells: [`c${index}`] }))
+  assert.equal(tryCreateTreeGridModelFromRows(many, { maxItems: 2 }).error.code, 'item-ceiling-exceeded')
+  assert.equal(tryCreateTreeGridModelFromRows(many, { grid: { maxRows: 2 } }).ok, false)
+  assert.equal(tryCreateTreeGridModelFromRows(many, { maxItems: 3 }).value.grid.rowCount, 3)
+})
+
+test('a closed row moves the cursor to the nearest cell above it, and settles an edit that it would hide', () => {
+  const model = createTreeGridModelFromRows([
+    { id: 'root', parentID: null, cells: ['root-a', null, 'root-c'] },
+    { id: 'child', parentID: 'root', cells: [null, null, null] },
+    { id: 'leaf', parentID: 'child', cells: ['leaf-a', 'leaf-b', 'leaf-c'] },
+    { id: 'second', parentID: null, cells: ['second-a', 'second-b', 'second-c'] },
+  ])
+  const at = (current, more = {}) => createTreeGridState(model, { expanded: ['root', 'child'], current, ...more })
+  const close = (state, id, policies) => applyTreeGridEvent(model, state, { type: 'set-expanded', id, open: false }, policies)
+  assert.equal(unwrap(close(at('leaf-b'), 'root')).state.cursor.current, 'root-c', 'a later column stands in for an empty one')
+  assert.equal(unwrap(close(at('leaf-c'), 'root', { eligible: (id) => id !== 'root-c' })).state.cursor.current, 'root-a', 'then an earlier one')
+  assert.equal(unwrap(close(at('leaf-a'), 'child')).state.cursor.current, 'root-a', 'a row without cells gives way to the one above it')
+  assert.equal(unwrap(close(at('leaf-a'), 'root', { eligible: (id) => !id.startsWith('root') })).state.cursor.current, 'second-a')
+
+  const editing = at('leaf-b', { editMode: 'editing' })
+  assert.deepEqual(unwrap(close(editing, 'root')).commands, [{ type: 'commit-edit', id: 'leaf-b' }, { type: 'focus', id: 'root-c' }])
+  assert.deepEqual(unwrap(close(editing, 'root', { editLeave: 'cancel' })).commands[0], { type: 'cancel-edit', id: 'leaf-b' })
+  assert.equal(close(editing, 'root', { editLeave: 'keep' }).error.code, 'tree-grid-edit-active')
+  assert.equal(close(editing, 'root', { editValid: () => false }).error.code, 'tree-grid-edit-invalid')
+  const shown = unwrap(applyTreeGridEvent(model, at('second-a', { editMode: 'editing' }), { type: 'set-expanded', id: 'root', open: false }))
+  assert.deepEqual([shown.state.editMode, shown.state.cursor.current, shown.commands], ['editing', 'second-a', []], 'an edit in a row that stays goes on')
+})
+
+test('every event in every state of every small tree grid matches the independent reference', () => {
+  let states = 0
   let transitions = 0
   for (let size = 0; size <= 3; size += 1) {
     for (const raw of enumerateOrderedForests(size)) {
@@ -83,43 +136,36 @@ test('tree-grid composition matches its independent reference across bounded row
           const index = row * 2 + column
           return (mask & 2 ** index) === 0 ? null : `c${row}-${column}`
         }))
-        const grid = createGrid(rows, { columnCount: 2 })
-        const model = createTreeGridModel(tree, grid, rowIDs)
-        const branches = rowIDs.filter((id) => tree.isLeaf(id) === false)
-        for (const expanded of powerset(branches)) {
+        const model = createTreeGridModel(tree, createGrid(rows, { columnCount: 2 }), rowIDs)
+        const all = cells(model)
+        const events = [
+          ...EVENTS,
+          ...rowIDs.flatMap((id) => [{ type: 'set-expanded', id, open: true }, { type: 'set-expanded', id, open: false }]),
+          ...all.flatMap((id) => [{ type: 'focus', id }, { type: 'start-edit', id }]),
+          ...all.slice(0, 1).map((id) => ({ type: 'select', id })),
+        ]
+        for (const expanded of powerset(rowIDs.filter((id) => tree.isLeaf(id) === false))) {
           const visibleRows = new Set(tree.visible(expanded).ids)
-          const visibleCells = cells(model).filter((id) => visibleRows.has(model.rowOfCell(id)))
-          for (const current of [null, ...visibleCells]) {
-            const start = createTreeGridState(model, { expanded, current })
-            const referenceStart = createReferenceTreeGridState(model, { expanded, current })
-            assert.deepEqual(stateObservation(start), stateObservation(referenceStart))
-            models += 1
-            for (const boundary of ['stop', 'wrap-axis']) {
-              for (const eligible of [() => true, (id) => id.endsWith('-1')]) {
-                const policies = { boundary, eligible }
-                for (const event of EVENTS) {
-                  const left = applyTreeGridEvent(model, start, event, policies)
-                  const repeated = applyTreeGridEvent(model, start, event, policies)
-                  const reference = applyReferenceTreeGridEvent(model, start, event, policies)
-                  assert.deepEqual(observe(left), observe(repeated))
-                  assert.deepEqual(observe(left), observeReference(reference))
-                  assertState(model, left.ok ? left.value.state : start)
-                  transitions += 1
+          for (const current of [null, ...all.filter((id) => visibleRows.has(model.rowOfCell(id)))]) {
+            for (const selected of size < 3 ? [[], all.slice(-1)] : [all.slice(-1)]) {
+              for (const editMode of current === null ? ['navigation'] : ['navigation', 'editing']) {
+                const input = { expanded, current, selected, editMode }
+                const state = createTreeGridState(model, input)
+                assert.deepEqual(stateObservation(state), stateObservation(createReferenceTreeGridState(model, input)))
+                states += 1
+                for (const policies of editMode === 'editing' ? EDITING : MOVING) {
+                  for (const event of events) {
+                    const result = applyTreeGridEvent(model, state, event, policies)
+                    assert.deepEqual(observe(result), observeReference(applyReferenceTreeGridEvent(model, state, event, policies)))
+                    transitions += 1
+                    if (!result.ok) continue
+                    assertState(model, result.value.state)
+                    assertEditEnds(state, result.value)
+                    if (JSON.stringify(stateObservation(result.value.state)) === JSON.stringify(stateObservation(state))) {
+                      assert.equal(result.value.state, state, 'an event that changes nothing keeps the state itself')
+                    }
+                  }
                 }
-              }
-            }
-            if (current !== null) {
-              const editing = createTreeGridState(model, {
-                expanded,
-                current,
-                editMode: 'editing',
-              })
-              for (const event of EVENTS) {
-                const left = applyTreeGridEvent(model, editing, event)
-                const reference = applyReferenceTreeGridEvent(model, editing, event)
-                assert.deepEqual(observe(left), observeReference(reference))
-                assertState(model, left.ok ? left.value.state : editing)
-                transitions += 1
               }
             }
           }
@@ -127,8 +173,8 @@ test('tree-grid composition matches its independent reference across bounded row
       }
     }
   }
-  assert.equal(models, 5_881)
-  assert.equal(transitions, 387_408)
+  assert.equal(states, 10_330)
+  assert.equal(transitions, 1_180_840)
 })
 
 test('tree-grid keeps expansion, cell movement, selection, and editing distinct', () => {
@@ -190,9 +236,11 @@ test('tree-grid validates mapping and rejects malformed state atomically', () =>
     'tree-grid-row-outside-tree',
   )
 
-  const reversed = createTreeGridModel(tree, grid, ['child', 'root'])
-  assert.equal(reversed.rowOfCell('a'), 'child')
-  assert.equal(reversed.rowIndexOf('root'), 1)
+  const reversed = tryCreateTreeGridModel(tree, grid, ['child', 'root'])
+  assert.deepEqual([reversed.error.code, reversed.error.details], [
+    'tree-grid-row-order-mismatch',
+    { index: 0, id: 'child', expected: 'root' },
+  ])
 
   const model = createTreeGridModel(tree, grid, ['root', 'child'])
   assert.equal(tryCreateTreeGridState(model, { current: 'c' }).error.code, 'tree-grid-cursor-hidden')
@@ -209,7 +257,9 @@ test('tree-grid validates mapping and rejects malformed state atomically', () =>
     'invalid-tree-grid-boundary',
   )
 
-  const current = createTreeGridState(model, { current: 'a' })
+  const closed = createTreeGridState(model, { current: 'a' })
+  assert.equal(unwrap(applyTreeGridEvent(model, closed, 'down', { maxScan: 0 })).state, closed, 'a hidden row costs no scan')
+  const current = createTreeGridState(model, { expanded: ['root'], current: 'a' })
   const ceiling = applyTreeGridEvent(model, current, 'down', { maxScan: 0 })
   assert.equal(ceiling.ok, false)
   assert.equal(ceiling.error.class, 'resource-rejection')
@@ -252,6 +302,14 @@ function assertState(model, state) {
   assert.equal(state.selection.selected.length <= 1, true)
   assert.equal(state.selection.selected.every((id) => model.grid.positionOf(id) !== null), true)
   assert.equal(state.editMode !== 'editing' || state.cursor.current !== null, true)
+}
+
+/** A running edit ends with exactly one word about it, before anything else happens. */
+function assertEditEnds(before, { state, commands }) {
+  const ends = commands.filter(({ type }) => type === 'commit-edit' || type === 'cancel-edit')
+  const ended = before.editMode === 'editing' && (state.editMode !== 'editing' || state.cursor.current !== before.cursor.current)
+  assert.deepEqual(ends.map(({ id }) => id), ended ? [before.cursor.current] : [])
+  if (ended) assert.equal(commands[0], ends[0])
 }
 
 function stateObservation(state) {

@@ -1,6 +1,7 @@
 import type { Result, SectileError, StableID } from './shared.js'
 import type { CoreErrorCode } from './error-code.js'
 import { tryNormalizeStableIDs } from './identity.js'
+import { drain } from './internal/kernel/foundation.js'
 import { tryCreateSequence } from './structures/sequence.js'
 import {
   tryCreateInteractionState,
@@ -29,14 +30,16 @@ function prepareControllerEvent<State, Event, Command, Effect, Code extends stri
 ): {
   readonly result: RevisionResult<State, Effect, CoreErrorCode | Code>
   readonly proposed: State
+  readonly commands: readonly Command[]
 } {
   const semantic = applyRevisionedEvent(current, expectedRevision, event, reducer)
-  if (!semantic.ok) return { result: semantic, proposed: current.state }
+  if (!semantic.ok) return { result: semantic, proposed: current.state, commands: [] }
   const committed = reconcile(current.state, semantic.snapshot.state)
   if (!committed.ok) {
     return {
       result: rejectRevisionInput(current, committed.error),
       proposed: semantic.snapshot.state,
+      commands: [],
     }
   }
   const snapshot = Object.freeze({
@@ -49,6 +52,7 @@ function prepareControllerEvent<State, Event, Command, Effect, Code extends stri
       toEffect,
     ),
     proposed: semantic.snapshot.state,
+    commands: semantic.commands,
   }
 }
 
@@ -126,10 +130,22 @@ export function controlledFieldError(
   }
 }
 
+/** What a state that the owner replaced still has to say. */
+export interface ReplacedStatePublication {
+  /** Runs with the new state in place, before anything is published. */
+  readonly commit?: () => void
+  /** What the control does for the change and what the owner has to hear, in this order. */
+  readonly notices?: readonly (() => void)[]
+}
+
 export interface SemanticController<State, Event, Effect, Code extends string = CoreErrorCode> {
   getSnapshot(): RevisionSnapshot<State>
   syncInteraction(input: InteractionStateInput): Result<InteractionState>
-  replace(state: Result<State, Code>): Result<RevisionSnapshot<State>, CoreErrorCode | Code>
+  /** Takes a state from the owner, who knows its own change. Only what `publication` names is published. */
+  replace(
+    state: Result<State, Code>,
+    publication?: ReplacedStatePublication,
+  ): Result<RevisionSnapshot<State>, CoreErrorCode | Code>
   handle(event: Event, expectedRevision?: number): RevisionResult<State, Effect, CoreErrorCode | Code>
   reject<Code extends string>(code: Code, message: string, details?: Readonly<Record<string, unknown>>): RevisionResult<State, Effect, Code>
 }
@@ -145,6 +161,8 @@ export interface SemanticControllerOptions<State, Event, Command, Effect, Code e
   readonly initial: Result<State, Code>
   readonly reducer: EventReducer<State, Event, Command, Code>
   readonly reconcile?: (previous: State, proposed: State) => Result<State, Code>
+  /** What the control itself does for a command. It runs before the effect of the command is published. */
+  readonly execute?: (command: Command) => void
   readonly publishEffect?: (effect: Effect) => void
   readonly notify?: SemanticControllerNotifier<State> | readonly SemanticControllerNotifier<State>[]
   readonly complete?: SemanticControllerCompletion<State, Effect>
@@ -178,9 +196,15 @@ export function createSemanticController<State, Event, Command, Effect, Code ext
         if (next.ok) interaction = next.value
         return next
       },
-      replace: (state: Result<State, Code>): Result<RevisionSnapshot<State>, CoreErrorCode | Code> => {
+      replace: (
+        state: Result<State, Code>,
+        publication?: ReplacedStatePublication,
+      ): Result<RevisionSnapshot<State>, CoreErrorCode | Code> => {
         const next = synchronizeControllerState(current, state)
-        if (next.ok) current = next.value
+        if (!next.ok) return next
+        current = next.value
+        publication?.commit?.()
+        if (publication?.notices !== undefined) drain((attempt) => { publication.notices?.forEach(attempt) })
         return next
       },
       handle: (
@@ -201,17 +225,19 @@ export function createSemanticController<State, Event, Command, Effect, Code ext
           options.reconcile ?? ((_previous, proposed) => ({ ok: true, value: proposed })),
           options.toEffect,
         )
-        if (!prepared.result.ok) return prepared.result
-        current = prepared.result.snapshot
-        publishControllerUpdate(
-          prepared.result.commands,
-          options.publishEffect,
-          notifiers,
-          options.complete,
-          previous.state,
-          prepared.proposed,
-        )
-        return prepared.result
+        const { result, proposed, commands } = prepared
+        if (!result.ok) return result
+        current = result.snapshot
+        const { execute, publishEffect, complete } = options
+        drain((attempt) => {
+          result.commands.forEach((effect, index) => {
+            if (execute !== undefined) attempt(() => { execute(commands[index] as Command) })
+            if (publishEffect !== undefined) attempt(() => { publishEffect(effect) })
+          })
+          for (const notify of notifiers) attempt(() => { notify(previous.state, proposed) })
+          if (complete !== undefined) attempt(() => { complete(result.commands, previous.state, proposed) })
+        })
+        return result
       },
       reject: <Code extends string>(
         code: Code,
@@ -602,37 +628,6 @@ export function createFacadeConnection<
     },
   })
   return { ok: true, value: facade as unknown as FacadeConnection<Connection> }
-}
-
-function publishControllerUpdate<State, Effect>(
-  effects: readonly Effect[],
-  publishEffect: ((effect: Effect) => void) | undefined,
-  notifiers: readonly SemanticControllerNotifier<State>[],
-  complete: SemanticControllerCompletion<State, Effect> | undefined,
-  previous: State,
-  proposed: State,
-): void {
-  let firstError: unknown
-  let hasError = false
-  if (publishEffect !== undefined) {
-    for (const effect of effects) {
-      try { publishEffect(effect) }
-      catch (error) {
-        if (!hasError) { hasError = true; firstError = error }
-      }
-    }
-  }
-  for (const notify of notifiers) {
-    try { notify(previous, proposed) }
-    catch (error) {
-      if (!hasError) { hasError = true; firstError = error }
-    }
-  }
-  try { complete?.(effects, previous, proposed) }
-  catch (error) {
-    if (!hasError) { hasError = true; firstError = error }
-  }
-  if (hasError) throw firstError
 }
 
 function destroyedConnectionResult(): Result<never> {

@@ -52,7 +52,39 @@ test('WIN-05: pending collection replacement requires its request generation', (
   assert.equal(missing.error.code, 'collection-window-request-generation-required')
 })
 
+test('WIN-02, WIN-06: a window that answers no request keeps the pending one and may keep the revision', () => {
+  const requested = applyCollectionWindowEvent(
+    createCollectionWindowState({ revision: 3, start: 20, size: 10, total: 100 }),
+    { type: 'request-window', direction: 'before', anchor: 'item-20' },
+  ).value.state
+  for (const revision of [3, 7]) {
+    const changed = synchronizeCollectionWindow(requested, { revision, requestGeneration: null, start: 20, size: 11, total: 101 }).value
+    assert.deepEqual(changed, {
+      revision, requestGeneration: 1, start: 20, size: 11, total: 101,
+      pending: { generation: 1, direction: 'before', anchor: 'item-20', revision },
+    })
+    // The answer still finds its request, and an older window does not come through.
+    assert.equal(synchronizeCollectionWindow(changed, { revision: revision + 1, requestGeneration: 1, start: 10, size: 21, total: 101 }).value.pending, null)
+    assert.equal(synchronizeCollectionWindow(changed, { revision: revision - 1, requestGeneration: null, start: 20, size: 10 }).error.code, 'collection-window-revision-stale')
+  }
+  assert.equal(synchronizeCollectionWindow(requested, { revision: 3, requestGeneration: 1, start: 10, size: 20 }).error.code, 'collection-window-revision-stale')
+})
+
 test('WIN-04: known collection bounds suppress impossible requests', () => {
+  for (const start of [0, 1, 5]) {
+    for (const [size, total] of [[5, null], [5, start + 5], [5, start + 6], [0, start]]) {
+      const state = createCollectionWindowState({ start, size, total })
+      for (const [direction, open] of [['before', total === null || start > 0], ['after', total === null || start + size < total]]) {
+        assert.equal(canRequestCollectionWindow(state, direction), open)
+        const update = applyCollectionWindowEvent(state, { type: 'request-window', direction, anchor: null }).value
+        assert.equal(update.commands.length, open ? 1 : 0)
+        if (!open) assert.equal(update.state, state)
+      }
+    }
+  }
+  assert.equal(applyCollectionWindowEvent(createCollectionWindowState(), {
+    type: 'request-window', direction: 'sideways', anchor: null,
+  }).error.code, 'collection-window-direction-invalid')
   const first = createCollectionWindowState({ start: 0, size: 10, total: 10 })
   assert.equal(canRequestCollectionWindow(first, 'before'), false)
   assert.equal(canRequestCollectionWindow(first, 'after'), false)

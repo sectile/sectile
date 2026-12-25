@@ -3,11 +3,12 @@ import type { Expansion, Tree } from '../../../structures/tree.js'
 import type {
   TreeViewCommand,
   TreeViewEvent,
+  TreeViewPolicies,
   TreeViewState,
   TreeViewStateInput,
   TreeViewUpdate,
 } from '../../composites/tree-view.composite.js'
-import { ReferenceSelectionState, referenceToggleMultipleSelection } from '../state/selection.reference.js'
+import { ReferenceSelectionState, referenceSelectOne, referenceToggleMultipleSelection } from '../state/selection.reference.js'
 
 interface ReferenceTreeViewRejection {
   readonly ok: false
@@ -39,97 +40,67 @@ export function applyReferenceTreeViewEvent<ID extends StableID>(
   tree: Tree<ID>,
   state: TreeViewState<ID>,
   event: TreeViewEvent<ID>,
+  policies: TreeViewPolicies<ID> = {},
 ): ReferenceTreeViewResult<ID> {
   if (!referenceEvent(event)) return rejected('invalid-tree-view-event')
-  const expansion = referenceExpansion(tree, state.expansion.ids)
-  const visible = referenceVisible(tree, expansion)
+  const usable = (id: ID): boolean => policies.eligible?.(id) !== false
+  const { expansion } = state
+  const visible = referenceVisible(tree, expansion), preorder = tree.preorder().ids
   const current = state.cursor.current
-  if (current !== null && !visible.includes(current)) return rejected('tree-view-cursor-hidden')
-  const normalized = sameExpansion(expansion, state.expansion)
-    ? state
-    : referenceState(expansion, current, state.selection)
+  if (policies.selectionMode === 'single' && state.selection.size > 1) return rejected('invalid-selection-cardinality')
+  const chosen = (id: ID) => (policies.selectionMode === 'single' ? referenceSelectOne : referenceToggleMultipleSelection)(
+    state.selection, id, referenceDomain(preorder),
+  )
+  const moved = (id: ID | undefined): ReferenceTreeViewResult<ID> => id === undefined
+    ? accepted(state)
+    : accepted(referenceState(expansion, id, state.selection), [{ type: 'focus', id }])
+  const toggled = (id: ID, open: boolean): Expansion<ID> => referenceExpansion(tree, open
+    ? [...expansion.ids, id]
+    : expansion.ids.filter((other) => other !== id))
 
   if (typeof event === 'object') {
-    if (!tree.has(event.id)) return rejected('tree-view-target-outside-tree')
-    if (event.type === 'set-expanded') {
-      if (!visible.includes(event.id)) return rejected('tree-view-target-hidden')
-      const requested = event.open
-        ? [...expansion.ids, event.id]
-        : expansion.ids.filter((id) => id !== event.id)
-      const nextExpansion = referenceExpansion(tree, requested)
-      const target = current !== null && referenceVisible(tree, nextExpansion).includes(current)
-        ? current
-        : event.id
-      return accepted(
-        referenceState(nextExpansion, target, state.selection),
-        target === current ? [] : [{ type: 'focus', id: target }],
-      )
+    const { id } = event
+    if (!preorder.includes(id)) return rejected('tree-view-target-outside-tree')
+    if (event.type !== 'set-expanded') {
+      if (!visible.includes(id)) return rejected('tree-view-target-hidden')
+      if (!usable(id)) return rejected('tree-view-target-ineligible')
+      return accepted(referenceState(expansion, id, event.type === 'focus' ? state.selection : chosen(id)), [{ type: 'focus', id }])
     }
-    if (!visible.includes(event.id)) return rejected('tree-view-target-hidden')
-    if (event.type === 'focus') {
-      return accepted(referenceState(expansion, event.id, state.selection), [
-        { type: 'focus', id: event.id },
-      ])
-    }
-    const selection = referenceToggleMultipleSelection(
-      state.selection,
-      event.id,
-      referenceDomain(tree.preorder().ids),
-    )
-    return accepted(referenceState(expansion, event.id, selection), [
-      { type: 'focus', id: event.id },
-    ])
+    if (!usable(id)) return rejected('tree-view-target-ineligible')
+    const next = toggled(id, event.open)
+    if (next.ids.length === expansion.ids.length) return accepted(state)
+    const shown = referenceVisible(tree, next)
+    if (current === null) return accepted(referenceState(next, shown.includes(id) ? id : null, state.selection))
+    if (shown.includes(current)) return accepted(referenceState(next, current, state.selection))
+    const above = tree.ancestorsOf(current) ?? []
+    const target = [...above, ...state.selection.selected, ...shown].find((other) => shown.includes(other) && usable(other)) ?? null
+    return accepted(referenceState(next, target, state.selection), target === null ? [] : [{ type: 'focus', id: target }])
   }
 
-  if (event === 'next' || event === 'previous') {
-    const currentIndex = current === null ? null : visible.indexOf(current)
-    const targetIndex = currentIndex === null
-      ? (event === 'next' ? 0 : visible.length - 1)
-      : currentIndex + (event === 'next' ? 1 : -1)
-    const target = visible[targetIndex] ?? null
-    return target === null
-      ? accepted(normalized)
-      : accepted(referenceState(expansion, target, state.selection), [{ type: 'focus', id: target }])
+  if (event === 'toggle-select') {
+    if (current === null) return rejected('no-cursor')
+    return usable(current)
+      ? accepted(referenceState(expansion, current, chosen(current)))
+      : rejected('tree-view-target-ineligible')
   }
-
-  if (event === 'right') {
-    if (current === null) return accepted(normalized)
+  if (event === 'right' || event === 'left') {
+    if (current === null) return accepted(state)
     const children = tree.childrenOf(current)?.ids ?? []
-    if (children.length === 0) return accepted(normalized)
-    if (!expansion.has(current)) {
-      return accepted(referenceState(
-        referenceExpansion(tree, [...expansion.ids, current]),
-        current,
-        state.selection,
-      ))
+    if (children.length > 0 && expansion.has(current) !== (event === 'right')) {
+      return usable(current)
+        ? accepted(referenceState(toggled(current, event === 'right'), current, state.selection))
+        : accepted(state)
     }
-    const target = children[0]
-    if (target === undefined) return accepted(normalized)
-    return accepted(referenceState(expansion, target, state.selection), [{ type: 'focus', id: target }])
+    return moved((event === 'right' ? children : tree.ancestorsOf(current) ?? []).find(usable))
   }
 
-  if (event === 'left') {
-    if (current === null) return accepted(normalized)
-    if (expansion.has(current)) {
-      return accepted(referenceState(
-        referenceExpansion(tree, expansion.ids.filter((id) => id !== current)),
-        current,
-        state.selection,
-      ))
-    }
-    const parent = tree.parentOf(current)
-    return parent === null
-      ? accepted(normalized)
-      : accepted(referenceState(expansion, parent, state.selection), [{ type: 'focus', id: parent }])
+  const forward = event === 'next' || event === 'first'
+  const ordered = forward ? visible : [...visible].reverse()
+  if (event === 'first' || event === 'last') return moved(ordered.find(usable))
+  if (current === null) {
+    return moved(visible.find((id) => state.selection.has(id) && usable(id)) ?? ordered.find(usable))
   }
-
-  if (current === null) return rejected('no-cursor')
-  const selection = referenceToggleMultipleSelection(
-    state.selection,
-    current,
-    referenceDomain(tree.preorder().ids),
-  )
-  return accepted(referenceState(expansion, current, selection))
+  return moved(ordered.slice(ordered.indexOf(current) + 1).find(usable))
 }
 
 function referenceExpansion<ID extends StableID>(
@@ -175,10 +146,6 @@ function referenceState<ID extends StableID>(
   return Object.freeze({ expansion, cursor: Object.freeze({ current }), selection })
 }
 
-function sameExpansion<ID extends StableID>(left: Expansion<ID>, right: Expansion<ID>): boolean {
-  return left.ids.length === right.ids.length && left.ids.every((id, index) => id === right.ids[index])
-}
-
 function accepted<ID extends StableID>(
   state: TreeViewState<ID>,
   commands: readonly TreeViewCommand<ID>[] = [],
@@ -192,7 +159,7 @@ function rejected(errorCode: string): ReferenceTreeViewRejection {
 
 function referenceEvent<ID extends StableID>(value: unknown): value is TreeViewEvent<ID> {
   if (typeof value === 'string') {
-    return ['next', 'previous', 'right', 'left', 'toggle-select'].includes(value)
+    return ['next', 'previous', 'first', 'last', 'right', 'left', 'toggle-select'].includes(value)
   }
   return typeof value === 'object' && value !== null && 'type' in value && 'id' in value
     && isReferenceStableID(value.id)

@@ -137,7 +137,8 @@ function ownerCursor<ID extends StableID>(
   return usable === null ? findEligibleFromEdge(domain, 1, policies) : ok(usable)
 }
 
-function keepSelection<ID extends StableID>(
+/** The selection of an owner that gives none, without the items that are gone. */
+export function keepSelection<ID extends StableID>(
   domain: SequenceView<ID>,
   selection: SelectionState<ID>,
   mode: SelectionMode,
@@ -147,7 +148,8 @@ function keepSelection<ID extends StableID>(
     : reconcileSelection(selection, domain, mode)
 }
 
-function takeSelection<ID extends StableID>(
+/** The selection that an owner gives. It keeps the anchor and the state itself where it can. */
+export function takeSelection<ID extends StableID>(
   domain: SequenceView<ID>,
   previous: SelectionState<ID>,
   selected: readonly ID[],

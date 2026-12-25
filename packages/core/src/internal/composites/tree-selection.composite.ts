@@ -107,7 +107,10 @@ export function normalizeTreeSelectionState<ID extends StableID>(
   if (!(selection instanceof TreeSelectionProjection) || !hasCanonicalState(tree, selection)) {
     return fail('construction', 'tree-selection-owner-mismatch', 'Checked selection must belong to the same tree.')
   }
-  return selection.normalizeState(input.selected ?? selection.selected)
+  const normalized = selection.normalizeState(input.selected ?? selection.selected)
+  // The projection answers a proposal. Here it helps to make a state.
+  return normalized.ok || normalized.error.class !== 'transition-rejection' ? normalized
+    : { ok: false, error: { ...normalized.error, class: 'construction' } }
 }
 export function proposeTreeSelectionToggle<ID extends StableID>(
   tree: Tree<ID>, selection: TreeSelection<ID>, accepted: readonly ID[], id: ID,

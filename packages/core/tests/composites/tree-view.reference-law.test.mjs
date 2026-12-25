@@ -12,7 +12,13 @@ import {
 import { createTree } from '../../.verification-dist/structures/tree.js'
 import { enumerateOrderedForests, powerset, unwrap } from '../support.mjs'
 
-const EVENTS = ['next', 'previous', 'right', 'left', 'toggle-select']
+const MOVES = ['next', 'previous', 'first', 'last', 'right', 'left', 'toggle-select']
+const FAMILY = [
+  { id: 'root', parentID: null },
+  { id: 'child', parentID: 'root' },
+  { id: 'leaf', parentID: 'child' },
+  { id: 'second', parentID: null },
+]
 
 test('tree-view direct events target visible nodes and expansion', () => {
   const tree = createTree([
@@ -48,46 +54,39 @@ test('tree-view selection mode separates replacement from accumulation', () => {
   assert.deepEqual(accumulated.state.selection.selected, ['first', 'second'])
 })
 
-test('tree-view composition matches accepted exhaustive transition counts', () => {
+test('every event in every state of every small tree matches the independent reference', () => {
   let states = 0
   let transitions = 0
   for (let size = 0; size <= 4; size += 1) {
     for (const raw of enumerateOrderedForests(size)) {
       const tree = createTree(stringTree(raw))
       const ids = tree.preorder().ids
-      const branches = ids.filter((id) => tree.childrenOf(id).size > 0)
-      for (const expanded of powerset(branches)) {
-        const visible = tree.visible(expanded).ids
-        for (const current of [null, ...visible]) {
-          const start = createTreeViewState(tree, { expanded, current })
-          const referenceStart = createReferenceTreeViewState(tree, { expanded, current })
-          assert.deepEqual(stateObservation(start), stateObservation(referenceStart))
-          const queue = [{ state: start, depth: 0 }]
-          const seen = new Set([stateKey(start, 0)])
-
-          for (let cursor = 0; cursor < queue.length; cursor += 1) {
-            const { state, depth } = queue[cursor]
+      const events = [...MOVES, ...ids.flatMap((id) => [
+        { type: 'focus', id },
+        { type: 'toggle-select', id },
+        { type: 'set-expanded', id, open: true },
+        { type: 'set-expanded', id, open: false },
+      ])]
+      const selections = size < 4 ? [...powerset(ids)] : [[], ...ids.map((id) => [id])]
+      for (const expanded of powerset(ids.filter((id) => tree.isLeaf(id) === false))) {
+        for (const current of [null, ...tree.visible(expanded).ids]) {
+          for (const selected of selections) {
+            const state = createTreeViewState(tree, { expanded, current, selected })
+            assert.deepEqual(stateObservation(state), stateObservation(createReferenceTreeViewState(tree, { expanded, current, selected })))
             states += 1
-            assertState(tree, state)
-            if (depth === 4) continue
-            for (const event of EVENTS) {
-              const left = applyTreeViewEvent(tree, state, event)
-              const repeated = applyTreeViewEvent(tree, state, event)
-              const reference = applyReferenceTreeViewEvent(tree, state, event)
-              assert.deepEqual(resultObservation(left), resultObservation(repeated))
-              assert.deepEqual(resultObservation(left), referenceResultObservation(reference))
-              transitions += 1
-              const next = left.ok ? left.value.state : state
-              if (!left.ok) assert.deepEqual(resultObservation(left), {
-                ok: false,
-                errorClass: 'transition-rejection',
-                errorCode: 'no-cursor',
-              })
-              assertState(tree, next)
-              const key = stateKey(next, depth + 1)
-              if (!seen.has(key)) {
-                seen.add(key)
-                queue.push({ state: next, depth: depth + 1 })
+            for (const selectionMode of ['multiple', 'single']) {
+              for (const eligible of [undefined, (id) => id !== 'i0', (id) => id === 'i1']) {
+                const policies = { selectionMode, ...(eligible === undefined ? {} : { eligible }) }
+                for (const event of events) {
+                  const result = applyTreeViewEvent(tree, state, event, policies)
+                  assert.deepEqual(resultObservation(result), referenceResultObservation(applyReferenceTreeViewEvent(tree, state, event, policies)))
+                  transitions += 1
+                  if (!result.ok) continue
+                  assertState(tree, result.value.state)
+                  if (JSON.stringify(stateObservation(result.value.state)) === JSON.stringify(stateObservation(state))) {
+                    assert.equal(result.value.state, state, 'an event that changes nothing keeps the state itself')
+                  }
+                }
               }
             }
           }
@@ -95,8 +94,46 @@ test('tree-view composition matches accepted exhaustive transition counts', () =
       }
     }
   }
-  assert.equal(states, 73_649)
-  assert.equal(transitions, 169_835)
+  assert.equal(states, 5_536)
+  assert.equal(transitions, 744_384)
+})
+
+test('a branch opens and closes wherever it stands, and the cursor stays while its row is shown', () => {
+  const tree = createTree(FAMILY)
+  const closed = createTreeViewState(tree, { current: 'root' })
+  const inner = unwrap(applyTreeViewEvent(tree, closed, { type: 'set-expanded', id: 'child', open: true }))
+  assert.deepEqual([inner.state.expansion.ids, inner.state.cursor.current, inner.commands], [['child'], 'root', []])
+  assert.equal(unwrap(applyTreeViewEvent(tree, inner.state, { type: 'set-expanded', id: 'child', open: true })).state, inner.state)
+
+  const deep = createTreeViewState(tree, { expanded: ['root', 'child'], current: 'leaf', selected: ['second'] })
+  const above = unwrap(applyTreeViewEvent(tree, deep, { type: 'set-expanded', id: 'child', open: false }))
+  assert.deepEqual([above.state.cursor.current, above.commands], ['child', [{ type: 'focus', id: 'child' }]])
+  const far = unwrap(applyTreeViewEvent(tree, deep, { type: 'set-expanded', id: 'root', open: false }))
+  assert.deepEqual([far.state.expansion.ids, far.state.cursor.current], [['child'], 'root'], 'an inner branch stays open in a closed one')
+
+  const fresh = unwrap(applyTreeViewEvent(tree, createTreeViewState(tree), { type: 'set-expanded', id: 'root', open: true }))
+  assert.deepEqual([fresh.state.cursor.current, fresh.commands], ['root', []], 'a first press on a branch starts there and moves no focus')
+})
+
+test('a first arrow key enters at the chosen row', () => {
+  const tree = createTree(FAMILY)
+  const chosen = createTreeViewState(tree, { selected: ['second'] })
+  for (const event of ['next', 'previous']) {
+    assert.equal(unwrap(applyTreeViewEvent(tree, chosen, event)).state.cursor.current, 'second')
+  }
+  const hidden = createTreeViewState(tree, { selected: ['leaf'] })
+  assert.equal(unwrap(applyTreeViewEvent(tree, hidden, 'next')).state.cursor.current, 'root')
+  assert.equal(unwrap(applyTreeViewEvent(tree, hidden, 'previous')).state.cursor.current, 'second')
+})
+
+test('no direct event acts on a disabled row, and a disabled current row keeps its branch as it is', () => {
+  const tree = createTree(FAMILY)
+  const policies = { eligible: (id) => id !== 'root' }
+  const state = createTreeViewState(tree, { current: 'root' })
+  for (const event of [{ type: 'focus', id: 'root' }, { type: 'toggle-select', id: 'root' }, { type: 'set-expanded', id: 'root', open: true }, 'toggle-select']) {
+    assert.equal(applyTreeViewEvent(tree, state, event, policies).error.code, 'tree-view-target-ineligible')
+  }
+  assert.equal(unwrap(applyTreeViewEvent(tree, state, 'right', policies)).state, state)
 })
 
 test('tree-view right and left separate expansion from focus movement', () => {
@@ -170,16 +207,6 @@ function assertState(tree, state) {
   const visible = tree.visible(state.expansion).ids
   assert.equal(state.cursor.current === null || visible.includes(state.cursor.current), true)
   assert.equal(state.selection.selected.every((id) => tree.has(id)), true)
-}
-
-function stateKey(state, depth) {
-  return JSON.stringify([
-    depth,
-    state.expansion.ids,
-    state.cursor.current,
-    state.selection.selected,
-    state.selection.anchor,
-  ])
 }
 
 function stateObservation(state) {

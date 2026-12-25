@@ -27,9 +27,9 @@ applyTreeSelectEvent(tree, state, { type: 'select', id: 'missing' })
 applyTreeSelectEvent(tree, state, { type: 'results', request: { query: '' }, results })
 reconcileTreeSelectState(tree, state, state, { selection: true, query: true })
 synchronizeTreeSelectState(tree, state, { selected: ['a'], current: null, open: false })
-synchronizeTreeSelectState(tree, state, { expanded: [], cursorFallback: 'first' })
-// @ts-expect-error Cursor fallback uses explicit supported choices.
-synchronizeTreeSelectState(tree, state, { cursorFallback: 'nearest' })
+synchronizeTreeSelectState(tree, state, { expanded: [], selectionMode: 'multiple' })
+// @ts-expect-error Where the cursor goes is a rule of the tree select, not a choice of its host.
+synchronizeTreeSelectState(tree, state, { cursorFallback: 'first' })
 applyTreeSelectEvent(tree, state, { type: 'results', request: state.request, results: ['a'] })
 // @ts-expect-error Raw matches cannot enlarge the original ID domain.
 applyTreeSelectEvent(tree, state, { type: 'results', request: state.request, results: ['missing'] })

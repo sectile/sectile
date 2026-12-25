@@ -2,8 +2,8 @@ import type { FeedCommand, FeedEvent, FeedState, FeedUpdate } from '../../../fee
 import type { StableID } from '../../../shared.js'
 import type { Sequence } from '../../../structures/sequence.js'
 
-export type ReferenceFeedResult<ID extends StableID> =
-  | { readonly ok: true; readonly value: FeedUpdate<ID> }
+export type ReferenceFeedResult<Value> =
+  | { readonly ok: true; readonly value: Value }
   | { readonly ok: false; readonly errorClass: string; readonly errorCode: string }
 
 export function createReferenceFeedState<ID extends StableID>(
@@ -30,42 +30,29 @@ export function applyReferenceFeedEvent<ID extends StableID>(
   items: Sequence<ID>,
   state: FeedState<ID>,
   event: FeedEvent<ID>,
-): ReferenceFeedResult<ID> {
-  if (event === 'clear-request') {
-    return accepted(createReferenceFeedState(
-      state.cursor.current,
-      state.revision,
-      null,
-      state.requestGeneration,
-      state.start,
-      state.size,
-      state.total,
-    ))
+): ReferenceFeedResult<FeedUpdate<ID>> {
+  const ids = items.ids
+  if (typeof event === 'object' && event.type === 'clear-request') {
+    return state.pending !== null && event.requestGeneration === state.requestGeneration
+      ? accepted(changed(state, { pending: null }))
+      : rejected('collection-window-request-stale')
   }
   if (event === 'request-before' || event === 'request-after') {
-    if (state.pending !== null) return accepted(state)
     const direction = event === 'request-before' ? 'before' : 'after'
+    // Counted item by item, so the rule does not repeat the arithmetic of the window.
+    const places = state.total === null ? null : Array.from({ length: state.total }, (_, place) => place)
+    const loaded = new Set(ids.map((_, index) => state.start + index))
+    const missing = places?.filter((place) => !loaded.has(place) && (direction === 'before' ? place < state.start : place >= state.start))
+    if (state.pending !== null || missing?.length === 0) return accepted(state)
     const requestGeneration = state.requestGeneration + 1
-    return accepted(
-      createReferenceFeedState(
-        state.cursor.current,
-        state.revision,
-        direction,
-        requestGeneration,
-        state.start,
-        state.size,
-        state.total,
-      ),
-      [{
-        type: 'request-window',
-        direction,
-        anchor: state.cursor.current,
-        revision: state.revision,
-        requestGeneration,
-      }],
-    )
+    return accepted(changed(state, { pending: direction, requestGeneration }), [{
+      type: 'request-window',
+      direction,
+      anchor: (direction === 'before' ? ids[0] : ids.at(-1)) ?? null,
+      revision: state.revision,
+      requestGeneration,
+    }])
   }
-  const ids = items.ids
   let id: ID | null
   if (typeof event === 'object') {
     if (!ids.includes(event.id)) return rejected('feed-target-unavailable')
@@ -78,27 +65,64 @@ export function applyReferenceFeedEvent<ID extends StableID>(
   }
   return id === null || id === state.cursor.current
     ? accepted(state)
-    : accepted(
-        createReferenceFeedState(
-          id,
-          state.revision,
-          state.pending,
-          state.requestGeneration,
-          state.start,
-          state.size,
-          state.total,
-        ),
-        [{ type: 'focus', id }],
-      )
+    : accepted(changed(state, { cursor: Object.freeze({ current: id }) }), [{ type: 'focus', id }])
+}
+
+export interface ReferenceFeedWindow<ID extends StableID> {
+  readonly revision: number
+  readonly requestGeneration?: number | null
+  readonly start?: number
+  readonly total?: number | null
+  readonly current?: ID | null
+}
+
+/** Decides on another window in the order in which Core names what is wrong with it. */
+export function synchronizeReferenceFeed<ID extends StableID>(
+  previousIDs: readonly ID[],
+  ids: readonly ID[],
+  state: FeedState<ID>,
+  window: ReferenceFeedWindow<ID>,
+): ReferenceFeedResult<FeedState<ID>> {
+  const total = 'total' in window && window.total !== undefined ? window.total : state.total
+  const placed = total !== null || state.start !== 0
+  if (window.start === undefined && placed) return rejected('feed-start-required')
+  const asked = window.requestGeneration
+  if (window.revision < state.revision || (window.revision === state.revision && asked !== null)) {
+    return rejected('collection-window-revision-stale')
+  }
+  if (state.pending !== null && asked === undefined) return rejected('collection-window-request-generation-required')
+  if (typeof asked === 'number' && (state.pending === null || asked !== state.requestGeneration)) {
+    return rejected('collection-window-request-stale')
+  }
+  const start = window.start ?? 0
+  if (total !== null && ids.some((_, index) => start + index >= total)) {
+    return rejected('collection-window-total-invalid', 'construction')
+  }
+  if (total !== null && start > total) return rejected('collection-window-total-invalid', 'construction')
+  let current = window.current
+  if (current === undefined) {
+    const place = state.cursor.current === null ? -1 : previousIDs.indexOf(state.cursor.current)
+    const near = place < 0
+      ? []
+      : [...previousIDs.slice(place), ...previousIDs.slice(0, place).reverse()].filter((id) => ids.includes(id))
+    current = near[0] ?? ids[0] ?? null
+  } else if (current !== null && !ids.includes(current)) return rejected('feed-cursor-outside-window')
+  return { ok: true, value: createReferenceFeedState(
+    current, window.revision, asked === null ? state.pending : null, state.requestGeneration, start, ids.length, total,
+  ) }
+}
+
+function changed<ID extends StableID>(state: FeedState<ID>, parts: Partial<FeedState<ID>>): FeedState<ID> {
+  return Object.freeze({ ...state, ...parts })
 }
 
 function accepted<ID extends StableID>(
   state: FeedState<ID>,
   commands: readonly FeedCommand<ID>[] = [],
-): ReferenceFeedResult<ID> {
+): ReferenceFeedResult<FeedUpdate<ID>> {
   return { ok: true, value: { state, commands } }
 }
 
-function rejected<ID extends StableID>(errorCode: string): ReferenceFeedResult<ID> {
-  return { ok: false, errorClass: 'transition-rejection', errorCode }
+function rejected(errorCode: string, errorClass = 'transition-rejection'): ReferenceFeedResult<never> {
+  return { ok: false, errorClass, errorCode }
 }

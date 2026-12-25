@@ -1,17 +1,22 @@
 import {
   applyCollectionWindowEvent,
+  canRequestCollectionWindow,
   createCollectionWindowState,
   synchronizeCollectionWindow,
   tryCreateCollectionWindowState,
   type CollectionWindowDirection,
   type CollectionWindowState,
 } from './collection-window.js'
+import { sameStableIDOrder } from './identity.js'
+import type { InteractionState, InteractionStateInput } from './interaction.js'
 import { createCursorState, type CursorState } from './internal/state/cursor.state.js'
 import { createMachineUpdate } from './internal/kernel/machine.js'
 import { fail, ok } from './internal/kernel/foundation.js'
+import { createOwnedController, type ControlHost, type OwnedController } from './owned-controller.js'
 import { unwrap } from './result.js'
-import type { Sequence } from './structures/sequence.js'
-import type { Result, StableID } from './shared.js'
+import type { RevisionSnapshot } from './revision.js'
+import { tryCreateSequence, type Sequence } from './structures/sequence.js'
+import type { InteractionIntent, Result, StableID } from './shared.js'
 
 export type FeedDirection = CollectionWindowDirection
 
@@ -36,18 +41,22 @@ export type FeedEvent<ID extends StableID = StableID> =
   | 'previous'
   | 'request-before'
   | 'request-after'
-  | 'clear-request'
+  /** The request came to nothing. It names its request, because a failure can be late as well as an answer. */
+  | { readonly type: 'clear-request'; readonly requestGeneration: number }
   | { readonly type: 'focus'; readonly id: ID }
+
+/** What a feed asks for: the items on one side of the item that stands at that edge of the window. */
+export interface FeedWindowRequest<ID extends StableID = StableID> {
+  readonly direction: FeedDirection
+  /** The first item of the window for the items before it, the last one for the items after it. */
+  readonly anchor: ID | null
+  readonly revision: number
+  readonly requestGeneration: number
+}
 
 export type FeedCommand<ID extends StableID = StableID> =
   | { readonly type: 'focus'; readonly id: ID }
-  | {
-      readonly type: 'request-window'
-      readonly direction: FeedDirection
-      readonly anchor: ID | null
-      readonly revision: number
-      readonly requestGeneration: number
-    }
+  | { readonly type: 'request-window' } & FeedWindowRequest<ID>
 
 export interface FeedUpdate<ID extends StableID = StableID> {
   readonly state: FeedState<ID>
@@ -55,11 +64,18 @@ export interface FeedUpdate<ID extends StableID = StableID> {
 }
 
 export interface FeedWindowReplacement<ID extends StableID = StableID> {
+  /** Newer than the revision of the window that it replaces. Only a window that answers no request may keep it. */
   readonly revision: number
-  readonly requestGeneration?: number
-  readonly start?: number
-  readonly total?: number | null
-  readonly current?: ID | null
+  /** The request that the window answers, or null for one that answers none and leaves a pending request open. */
+  readonly requestGeneration?: number | null | undefined
+  /** The place of the first item. It has to be given once the total is known or items stand before the window. */
+  readonly start?: number | undefined
+  /** Null for an unknown total. Left out, it stays as it was. */
+  readonly total?: number | null | undefined
+  /** Where the person is. Left out, they stay at their item, or go to the nearest one that is left. */
+  readonly current?: ID | null | undefined
+  /** The items of the window that is replaced, which tell what stood near an item that left. */
+  readonly previousItems?: Sequence<ID> | undefined
 }
 
 export function createFeedState<ID extends StableID>(
@@ -83,27 +99,27 @@ export function tryCreateFeedState<ID extends StableID>(
     return fail('construction', 'feed-cursor-outside-window', 'Feed cursor must identify an item in the current window.')
   }
   const requestGeneration = metadata.requestGeneration ?? (pending === null ? 0 : 1)
-  const collectionWindow = tryCreateCollectionWindowState<ID>({
+  const collectionWindow = tryCreateCollectionWindowState({
     revision,
     requestGeneration,
     start: metadata.start ?? 0,
     size: items.size,
     total: metadata.total ?? null,
-    pending: pending === null ? null : {
-      generation: requestGeneration,
-      direction: pending,
-      anchor: current,
-      revision,
-    },
+    pending: pending === null ? null : { generation: requestGeneration, direction: pending, anchor: null, revision },
   })
   if (!collectionWindow.ok) return collectionWindow
   return ok(fromWindow(createCursorState(current), collectionWindow.value))
 }
 
+/** Whether a person moves in the feed, or the application ends a request, which a disabled feed takes as well. */
+export function feedIntent<ID extends StableID>(event: FeedEvent<ID>): InteractionIntent {
+  return typeof event === 'object' && event.type === 'clear-request' ? 'configure' : 'navigate'
+}
+
 export function applyFeedEvent<ID extends StableID>(
   items: Sequence<ID>,
-  state: FeedState<ID>,
-  event: FeedEvent<ID>,
+  state: FeedState<NoInfer<ID>>,
+  event: FeedEvent<NoInfer<ID>>,
 ): Result<FeedUpdate<ID>> {
   const valid = tryCreateFeedState(
     items,
@@ -122,15 +138,16 @@ export function applyFeedEvent<ID extends StableID>(
     )
   }
 
-  if (event === 'clear-request' || event === 'request-before' || event === 'request-after') {
-    const updated = applyCollectionWindowEvent(toWindow(state), event === 'clear-request'
-      ? { type: 'clear-request' }
-      : {
-          type: 'request-window',
-          direction: event === 'request-before' ? 'before' : 'after',
-          anchor: state.cursor.current,
-        })
+  if (event === 'request-before' || event === 'request-after') {
+    const direction = event === 'request-before' ? 'before' : 'after'
+    const collectionWindow = toWindow(state)
+    const updated = applyCollectionWindowEvent(collectionWindow, {
+      type: 'request-window',
+      direction,
+      anchor: items.at(direction === 'before' ? 0 : items.size - 1),
+    })
     if (!updated.ok) return updated
+    if (updated.value.state === collectionWindow) return createMachineUpdate(state)
     const commands: FeedCommand<ID>[] = updated.value.commands.map(({ request }) => ({
       type: 'request-window',
       direction: request.direction,
@@ -139,6 +156,10 @@ export function applyFeedEvent<ID extends StableID>(
       requestGeneration: request.generation,
     }))
     return createMachineUpdate(fromWindow(state.cursor, updated.value.state), commands)
+  }
+  if (typeof event === 'object' && event.type === 'clear-request') {
+    const updated = applyCollectionWindowEvent(toWindow(state), { type: 'clear-request', generation: event.requestGeneration })
+    return updated.ok ? createMachineUpdate(fromWindow(state.cursor, updated.value.state)) : updated
   }
 
   let id: ID | null
@@ -161,34 +182,166 @@ export function applyFeedEvent<ID extends StableID>(
       )
 }
 
+/** Puts another window in the place of the one that `state` stands for. A window that changes nothing keeps the state. */
 export function synchronizeFeedWindow<ID extends StableID>(
   items: Sequence<ID>,
-  state: FeedState<ID>,
-  replacement: FeedWindowReplacement<ID>,
+  state: FeedState<NoInfer<ID>>,
+  replacement: FeedWindowReplacement<NoInfer<ID>>,
 ): Result<FeedState<ID>> {
+  const { start, total = state.total, previousItems } = replacement
+  if (start === undefined && (total !== null || state.start > 0)) {
+    return fail(
+      'transition-rejection',
+      'feed-start-required',
+      'A window of a feed whose place is known must give the place of its first item.',
+      { start: state.start, total },
+    )
+  }
   const synchronized = synchronizeCollectionWindow(toWindow(state), {
     revision: replacement.revision,
     ...(replacement.requestGeneration === undefined
       ? {}
       : { requestGeneration: replacement.requestGeneration }),
-    start: replacement.start ?? state.start,
+    start: start ?? 0,
     size: items.size,
-    total: replacement.total === undefined ? state.total : replacement.total,
+    total,
   })
   if (!synchronized.ok) return synchronized
   const current = replacement.current === undefined
-    ? state.cursor.current ?? items.at(0)
+    ? remainingItem(items, state.cursor.current, previousItems)
     : replacement.current
   if (current !== null && !items.contains(current)) {
     return fail('transition-rejection', 'feed-cursor-outside-window', 'Replacement cursor must identify an item in the new feed window.')
   }
-  return ok(fromWindow(createCursorState(current), synchronized.value))
+  const next = fromWindow(current === state.cursor.current ? state.cursor : createCursorState(current), synchronized.value)
+  return ok(sameFeedState(state, next) ? state : next)
+}
+
+/** The item itself, the next one after it that is left, the nearest one before it, or else the first of the window. */
+function remainingItem<ID extends StableID>(
+  items: Sequence<ID>,
+  current: ID | null,
+  previousItems: Sequence<ID> | undefined,
+): ID | null {
+  if (current !== null && items.contains(current)) return current
+  const index = current === null ? null : previousItems?.indexOf(current) ?? null
+  if (index === null || previousItems === undefined) return items.at(0)
+  for (let next = index + 1; next < previousItems.size; next += 1) {
+    const id = previousItems.at(next)
+    if (id !== null && items.contains(id)) return id
+  }
+  for (let before = index - 1; before >= 0; before -= 1) {
+    const id = previousItems.at(before)
+    if (id !== null && items.contains(id)) return id
+  }
+  return items.at(0)
+}
+
+/** The items of a feed now, with what is known of their place in the whole collection. */
+export interface FeedWindow<ID extends StableID = StableID>
+  extends Pick<FeedWindowReplacement<ID>, 'revision' | 'requestGeneration' | 'start' | 'total'> {
+  readonly items: readonly ID[]
+  /** Where the person is. Left out, they stay at their item, or go to the nearest one that is left. */
+  readonly highlightedValue?: ID | null | undefined
+}
+
+/** A person reads a feed and changes nothing in it, so there is nothing that could be read-only. */
+export type FeedInteraction = Pick<InteractionStateInput, 'disabled'>
+
+export interface FeedControllerOptions<ID extends StableID = StableID> extends FeedInteraction {
+  readonly items: readonly ID[]
+  readonly revision?: number
+  /** The last request of a feed that stood here before, so a late answer to it answers none of this one. Defaults to 0. */
+  readonly requestGeneration?: number
+  /** The place of the first item in the whole collection. Defaults to 0. */
+  readonly start?: number
+  /** How many items the whole collection has. A known total ends the requests at both ends. */
+  readonly total?: number | null
+  readonly defaultHighlightedValue?: NoInfer<ID> | null
+  readonly onHighlightedValueChange?: (value: NoInfer<ID> | null) => void
+  readonly onRequestWindow?: (request: FeedWindowRequest<NoInfer<ID>>) => void
+}
+
+/** A feed without a screen. */
+export interface FeedController<ID extends StableID, Input, Effect>
+  extends OwnedController<FeedState<ID>, FeedEvent<ID>, Input, Effect> {
+  readonly items: Sequence<ID>
+  getInteraction(): InteractionState
+  /** Whether a person may go to the item now: it is in the window, and the feed is not disabled. */
+  available(id: ID): boolean
+  /** Whether a person may ask for more items on that side now. */
+  canRequest(direction: FeedDirection): boolean
+  /** Puts another window in the place of the present one. A window that changes nothing makes no revision. */
+  syncWindow(window: FeedWindow<ID>): Result<RevisionSnapshot<FeedState<ID>>>
+  configure(interaction: FeedInteraction): Result<RevisionSnapshot<FeedState<ID>>>
+}
+
+export function createFeedController<ID extends StableID, Input, Effect>(
+  options: FeedControllerOptions<ID>,
+  host: ControlHost<Input, FeedEvent<ID>, FeedCommand<ID>, Effect, FeedState<ID>>,
+): Result<FeedController<ID, Input, Effect>> {
+  const first = tryCreateSequence(options.items)
+  if (!first.ok) return first
+  let items = first.value
+  const { defaultHighlightedValue = items.at(0), revision = 0, requestGeneration = 0, start = 0, total = null } = options
+  const created = createOwnedController<FeedState<ID>, FeedEvent<ID>, FeedCommand<ID>, Input, Effect, { readonly highlightedValue?: ID | null }>({
+    name: 'feed',
+    initial: tryCreateFeedState(items, defaultHighlightedValue, revision, null, { requestGeneration, start, total }),
+    values: { highlightedValue: {
+      controlled: false,
+      read: (state) => state.cursor.current,
+      notify: (value) => { options.onHighlightedValueChange?.(value) },
+    } },
+    apply: (state, event) => applyFeedEvent(items, state, event),
+    reconcile: (_previous, proposed) => ok(proposed),
+    intent: feedIntent,
+    report: (command) => {
+      if (command.type !== 'request-window') return
+      const { type: _type, ...request } = command
+      options.onRequestWindow?.(Object.freeze(request))
+    },
+  }, options, host)
+  if (!created.ok) return created
+  const { take, ...controller } = created.value
+  const { getInteraction, getSnapshot } = controller
+  return ok(Object.freeze({
+    ...controller,
+    get items() { return items },
+    available: (id: ID) => !getInteraction().disabled && items.contains(id),
+    canRequest: (direction: FeedDirection) => {
+      const { state } = getSnapshot()
+      return !getInteraction().disabled && state.pending === null && canRequestCollectionWindow(state, direction)
+    },
+    syncWindow: ({ items: ids, highlightedValue, ...place }: FeedWindow<ID>) => {
+      const next = tryCreateSequence(ids)
+      if (!next.ok) return next
+      const step = (state: FeedState<ID>): ReturnType<typeof createMachineUpdate<FeedState<ID>, FeedCommand<ID>>> => {
+        const synchronized = synchronizeFeedWindow(next.value, state, { ...place, current: highlightedValue, previousItems: items })
+        return synchronized.ok ? createMachineUpdate(synchronized.value) : synchronized
+      }
+      return sameStableIDOrder(items.ids, next.value.ids)
+        ? take({}, step)
+        : take({}, step, { interaction: getInteraction(), commit: () => { items = next.value } })
+    },
+    configure: (interaction: FeedInteraction) =>
+      take({}, (state) => createMachineUpdate(state), { interaction, commit: () => {} }),
+  }))
+}
+
+function sameFeedState<ID extends StableID>(left: FeedState<ID>, right: FeedState<ID>): boolean {
+  return left.cursor === right.cursor
+    && left.revision === right.revision
+    && left.requestGeneration === right.requestGeneration
+    && left.start === right.start
+    && left.size === right.size
+    && left.total === right.total
+    && left.pending === right.pending
 }
 
 function toWindow<ID extends StableID>(
   state: FeedState<ID>,
 ): CollectionWindowState<ID> {
-  return createCollectionWindowState({
+  return createCollectionWindowState<ID>({
     revision: state.revision,
     requestGeneration: state.requestGeneration,
     start: state.start,
@@ -197,7 +350,7 @@ function toWindow<ID extends StableID>(
     pending: state.pending === null ? null : {
       generation: state.requestGeneration,
       direction: state.pending,
-      anchor: state.cursor.current,
+      anchor: null,
       revision: state.revision,
     },
   })
@@ -205,7 +358,7 @@ function toWindow<ID extends StableID>(
 
 function fromWindow<ID extends StableID>(
   cursor: CursorState<ID>,
-  collectionWindow: CollectionWindowState<ID>,
+  collectionWindow: CollectionWindowState,
 ): FeedState<ID> {
   return Object.freeze({
     cursor,

@@ -1,4 +1,91 @@
-import assert from 'node:assert/strict'; import test from 'node:test'; import { createSequence } from '../../.verification-dist/structures/sequence.js'; import { createFeedState, applyFeedEvent, synchronizeFeedWindow } from '../../.verification-dist/feed.js'; import { createReferenceFeedState, applyReferenceFeedEvent } from '../../.verification-dist/internal/reference/composites/feed.reference.js'; import { unwrap } from '../support.mjs'; test('finite feed window transitions match an independent reference', () => { const items = createSequence(['a', 'b']); for (const current of [null, 'a', 'b']) for (const pending of [null, 'before', 'after']) for (const event of ['next', 'previous', 'request-before', 'request-after', 'clear-request', { type: 'focus', id: 'b' }]) { const actual = applyFeedEvent(items, createFeedState(items, current, 2, pending), event); const expected = applyReferenceFeedEvent(items, createReferenceFeedState(current, 2, pending), event); assert.deepEqual(observe(actual), observeRef(expected)) } }); function observe(r) { return r.ok ? { ok: true, state: r.value.state, commands: r.value.commands } : { ok: false, errorClass: r.error.class, errorCode: r.error.code } } function observeRef(r) { return r.ok ? { ok: true, state: r.value.state, commands: r.value.commands } : { ok: false, errorClass: r.errorClass, errorCode: r.errorCode } }
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { createSequence } from '../../.verification-dist/structures/sequence.js'
+import {
+  applyFeedEvent,
+  createFeedController,
+  createFeedState,
+  synchronizeFeedWindow,
+} from '../../.verification-dist/feed.js'
+import {
+  applyReferenceFeedEvent,
+  synchronizeReferenceFeed,
+} from '../../.verification-dist/internal/reference/composites/feed.reference.js'
+import { powerset, unwrap } from '../support.mjs'
+
+const observe = (result) => result.ok
+  ? { ok: true, value: result.value }
+  : { ok: false, errorClass: result.error?.class ?? result.errorClass, errorCode: result.error?.code ?? result.errorCode }
+
+/** Every state of a feed over the ids, with windows at the start, in the middle and at the end of the collection. */
+function* feedStates(ids, revision) {
+  const items = createSequence(ids)
+  for (const current of [null, ...ids]) {
+    for (const pending of [null, 'before', 'after']) {
+      for (const start of [0, 1, 3]) {
+        for (const total of [null, start + ids.length, start + ids.length + 2]) {
+          yield { items, state: createFeedState(items, current, revision, pending, { requestGeneration: 4, start, total }) }
+        }
+      }
+    }
+  }
+}
+
+test('every event of a feed matches an independent reference, also at the known ends', () => {
+  let transitions = 0
+  const seen = new Set()
+  for (const ids of [[], ['a'], ['a', 'b'], ['a', 'b', 'c']]) {
+    const events = [
+      'next', 'previous', 'request-before', 'request-after',
+      ...[3, 4, 5].map((requestGeneration) => ({ type: 'clear-request', requestGeneration })),
+      ...['a', 'b', 'c', 'missing'].map((id) => ({ type: 'focus', id })),
+    ]
+    for (const { items, state } of feedStates(ids, 2)) {
+      for (const event of events) {
+        const actual = applyFeedEvent(items, state, event)
+        assert.deepEqual(observe(actual), observe(applyReferenceFeedEvent(items, state, event)))
+        // Hosts compare the state itself to find out whether there is anything to show.
+        if (actual.ok && actual.value.commands.length === 0 && event.type !== 'clear-request') assert.equal(actual.value.state, state)
+        seen.add(actual.ok ? actual.value.commands[0]?.type ?? 'nothing' : actual.error.code)
+        transitions += 1
+      }
+    }
+  }
+  assert.equal(transitions, 2_970)
+  assert.deepEqual([...seen].sort(), ['collection-window-request-stale', 'feed-target-unavailable', 'focus', 'nothing', 'request-window'])
+})
+
+test('every other window of a feed matches an independent reference', () => {
+  let windows = 0
+  const seen = new Set()
+  const previousIDs = ['a', 'b', 'c']
+  const changes = [...powerset(['a', 'b', 'c', 'd'])]
+  for (const { items, state } of feedStates(previousIDs, 2)) {
+    for (const ids of changes) {
+      for (const revision of [1, 2, 3]) {
+        for (const requestGeneration of [undefined, null, 3, 4]) {
+          for (const place of [{}, { start: 0 }, { start: 2 }, { start: 2, total: 4 }, { total: null }, { start: 1, total: null }]) {
+            for (const current of [undefined, null, 'b']) {
+              const window = { revision, requestGeneration, ...place, current }
+              const actual = synchronizeFeedWindow(createSequence(ids), state, { ...window, previousItems: items })
+              const expected = synchronizeReferenceFeed(previousIDs, ids, state, window)
+              if (actual.ok !== expected.ok || !actual.ok || actual.value !== state) {
+                assert.deepEqual(observe(actual), observe(expected), JSON.stringify({ state, ids, window }))
+              } else assert.deepEqual(state, expected.value)
+              seen.add(actual.ok ? 'window' : actual.error.code)
+              windows += 1
+            }
+          }
+        }
+      }
+    }
+  }
+  assert.equal(windows, 373_248)
+  assert.deepEqual([...seen].sort(), [
+    'collection-window-request-generation-required', 'collection-window-request-stale', 'collection-window-revision-stale',
+    'collection-window-total-invalid', 'feed-cursor-outside-window', 'feed-start-required', 'window',
+  ])
+})
 
 test('feed replacement distinguishes explicit null from omitted and undefined cursors', () => {
   const items = createSequence([0, '0', 'last'])
@@ -34,8 +121,7 @@ test('feed accepts an explicit empty replacement and navigates from a cleared cu
   assert.equal(empty.total, 0)
   assert.equal(unwrap(applyFeedEvent(emptyItems, empty, 'next')).state, empty)
   assert.equal(unwrap(synchronizeFeedWindow(items, empty, { revision: 3, total: null })).cursor.current, 'a')
-  // Omission still validates a retained non-null cursor against the new Core domain.
-  assert.equal(synchronizeFeedWindow(emptyItems, state, { revision: 2 }).error.code, 'feed-cursor-outside-window')
+  assert.equal(unwrap(synchronizeFeedWindow(emptyItems, state, { revision: 2 })).cursor.current, null)
 })
 
 test('explicit null keeps Feed generation, revision, range and total validation intact', () => {
@@ -48,6 +134,7 @@ test('explicit null keeps Feed generation, revision, range and total validation 
     [{ revision: 1 }, 'collection-window-revision-stale'],
     [{ requestGeneration: undefined }, 'collection-window-request-generation-required'],
     [{ requestGeneration: 2 }, 'collection-window-request-stale'],
+    [{ start: undefined }, 'feed-start-required'],
     [{ start: -1 }, 'collection-window-start-invalid'],
     [{ start: Number.MAX_SAFE_INTEGER, total: null }, 'collection-window-range-invalid'],
     [{ total: 1 }, 'collection-window-total-invalid'],
@@ -62,4 +149,99 @@ test('explicit null keeps Feed generation, revision, range and total validation 
   assert.equal(empty.pending, null)
   assert.equal(empty.requestGeneration, 1)
   assert.equal(empty.revision, 2)
+})
+
+function createFeed(options) {
+  const requests = [], highlights = []
+  const controller = unwrap(createFeedController({
+    items: ['b', 'c', 'd'],
+    onRequestWindow: (request) => { requests.push(request) },
+    onHighlightedValueChange: (id) => { highlights.push(id) },
+    ...options,
+  }, {
+    toEvent: (key) => ({ down: 'next', up: 'previous' })[key] ?? null,
+    toEffect: (command) => command,
+    unsupported: (_key, name) => ({ class: 'transition-rejection', code: 'unsupported-key', message: name }),
+  }))
+  return { controller, requests, highlights, state: () => controller.getSnapshot().state }
+}
+
+test('a feed asks from the edge of its window, wherever the person is', () => {
+  const { controller, requests, state } = createFeed({ defaultHighlightedValue: 'c', start: 1, total: 6 })
+  assert.equal(controller.canRequest('before'), true)
+  controller.handleEvent('request-before')
+  assert.deepEqual(requests, [{ direction: 'before', anchor: 'b', revision: 0, requestGeneration: 1 }])
+  assert.equal(Object.isFrozen(requests[0]), true)
+  assert.equal(controller.canRequest('before'), false, 'one request at a time')
+  unwrap(controller.syncWindow({ items: ['a', 'b', 'c', 'd'], revision: 1, requestGeneration: 1, start: 0 }))
+  assert.equal(state().cursor.current, 'c')
+  assert.equal(controller.canRequest('before'), false, 'nothing stands before the first item')
+  controller.handleEvent('request-before')
+  controller.handleEvent('request-after')
+  assert.deepEqual(requests.slice(1), [{ direction: 'after', anchor: 'd', revision: 1, requestGeneration: 2 }])
+})
+
+test('a feed that takes over from another one numbers its requests after it', () => {
+  const { controller, requests, state } = createFeed({ requestGeneration: 4, revision: 2 })
+  controller.handleEvent('request-after')
+  assert.deepEqual(requests, [{ direction: 'after', anchor: 'd', revision: 2, requestGeneration: 5 }])
+  assert.equal(controller.syncWindow({ items: ['b', 'c', 'd', 'x'], revision: 3, requestGeneration: 4 }).ok, false, 'an answer to the feed before')
+  unwrap(controller.syncWindow({ items: ['b', 'c', 'd', 'e'], revision: 3, requestGeneration: 5 }))
+  assert.deepEqual([state().pending, controller.items.ids], [null, ['b', 'c', 'd', 'e']])
+  for (const requestGeneration of [-1, 1.5, Number.NaN]) {
+    assert.equal(createFeedController({ items: ['b'], requestGeneration }, {}).ok, false)
+  }
+})
+
+test('an item that the application adds leaves the request of a feed open', () => {
+  const { controller, state } = createFeed({})
+  controller.handleEvent('request-after')
+  for (const [items, revision] of [[['live', 'b', 'c', 'd'], 1], [['live', 'b', 'c'], 1]]) {
+    unwrap(controller.syncWindow({ items, revision, requestGeneration: null }))
+    assert.deepEqual([state().pending, state().requestGeneration, state().revision], ['after', 1, 1])
+  }
+  unwrap(controller.syncWindow({ items: ['live', 'b', 'c', 'e'], revision: 2, requestGeneration: 1 }))
+  assert.equal(state().pending, null)
+})
+
+test('a failure ends its own request, also one that comes too late or while the feed is disabled', () => {
+  const { controller, state } = createFeed({})
+  controller.handleEvent('request-after')
+  assert.equal(controller.handleEvent({ type: 'clear-request', requestGeneration: 1 }).ok, true)
+  controller.handleEvent('request-before')
+  assert.equal(controller.handleEvent({ type: 'clear-request', requestGeneration: 1 }).error.code, 'collection-window-request-stale')
+  assert.equal(state().pending, 'before')
+  unwrap(controller.configure({ disabled: true }))
+  assert.equal(controller.handleEvent('next').error.code, 'interaction-disabled')
+  assert.equal(controller.handleKeyboardInput('down').error.code, 'interaction-disabled')
+  assert.equal(controller.handleEvent({ type: 'clear-request', requestGeneration: 2 }).ok, true)
+  assert.deepEqual([state().pending, controller.canRequest('before'), controller.available('b')], [null, false, false])
+})
+
+test('a person whose item leaves the window goes to the nearest one that is left', () => {
+  for (const [current, items, expected] of [
+    ['d', ['a', 'b', 'c'], 'c'], ['b', ['c', 'd', 'e'], 'c'], ['c', ['b', 'd'], 'd'], ['c', ['x'], 'x'], ['c', [], null],
+  ]) {
+    const { controller, highlights, state } = createFeed({ defaultHighlightedValue: current })
+    unwrap(controller.syncWindow({ items, revision: 1 }))
+    assert.equal(state().cursor.current, expected)
+    assert.deepEqual(highlights, [], 'the window came from the application')
+    assert.deepEqual(controller.items.ids, items)
+  }
+})
+
+test('a window that changes nothing makes no revision, and one that is refused leaves everything', () => {
+  const { controller } = createFeed({ total: 3 })
+  const before = controller.getSnapshot()
+  assert.equal(unwrap(controller.syncWindow({ items: ['b', 'c', 'd'], revision: 0, requestGeneration: null, start: 0 })), before)
+  for (const window of [
+    { items: ['b', 'b'], revision: 1, start: 0 }, { items: ['b'], revision: 1 }, { items: ['b', 'c', 'd', 'e'], revision: 1, start: 0 },
+  ]) {
+    assert.equal(controller.syncWindow(window).ok, false)
+    assert.equal(controller.getSnapshot(), before)
+    assert.deepEqual(controller.items.ids, ['b', 'c', 'd'])
+  }
+  const reordered = unwrap(controller.syncWindow({ items: ['d', 'c', 'b'], revision: 0, requestGeneration: null, start: 0 }))
+  assert.notEqual(reordered, before)
+  assert.deepEqual(controller.items.ids, ['d', 'c', 'b'])
 })

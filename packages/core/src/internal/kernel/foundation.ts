@@ -54,6 +54,19 @@ const safeCeilingErrorCodes: Readonly<Record<SafeCeilingName, CoreErrorCode>> = 
   total: 'invalid-total',
 })
 
+/** Runs every step, also after one that failed, and then throws the first failure. */
+export function drain(run: (attempt: (step: () => void) => void) => void): void {
+  let firstError: unknown
+  let hasError = false
+  run((step) => {
+    try { step() }
+    catch (error) {
+      if (!hasError) { hasError = true; firstError = error }
+    }
+  })
+  if (hasError) throw firstError
+}
+
 const canonicalOwners = new WeakMap<object, object>()
 
 export function bindCanonicalState<State extends object>(owner: object, state: State): State {

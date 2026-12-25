@@ -269,7 +269,7 @@
     {
       "id": "WIN-02",
       "theory": "collection-window",
-      "statement": "replacement revisions increase strictly"
+      "statement": "replacement revisions never go back and increase strictly, unless the replacement answers no request"
     },
     {
       "id": "WIN-03",
@@ -285,6 +285,11 @@
       "id": "WIN-05",
       "theory": "collection-window",
       "statement": "a pending request can be resolved only by an explicitly identified generation"
+    },
+    {
+      "id": "WIN-06",
+      "theory": "collection-window",
+      "statement": "a replacement that says it answers no request leaves the pending request open"
     },
     {
       "id": "ORD-01",

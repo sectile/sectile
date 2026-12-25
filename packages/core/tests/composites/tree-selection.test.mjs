@@ -40,13 +40,13 @@ test('canonical TreeView reconciliation preserves constructor semantics for ever
   const previous = createTreeViewState(tree, { selected: ['a'], expanded: ['root', 'branch'], current: 'a' })
   const proposed = createTreeViewState(tree, { selected: ['b'], expanded: ['root'], current: 'c' })
   for (const selection of [false, true]) for (const expansion of [false, true]) for (const cursor of [false, true]) {
-    const expected = tryCreateTreeViewState(tree, { selected: (selection ? previous : proposed).selection.selected,
-      expanded: (expansion ? previous : proposed).expansion.ids, current: (cursor ? previous : proposed).cursor.current })
-    const result = reconcileTreeViewState(tree, previous, proposed, { selection, expansion, cursor })
-    assert.equal(result.ok, expected.ok)
-    if (!expected.ok) assert.equal(result.error.code, expected.error.code)
-    else { assert.equal(result.value.selection, (selection ? previous : proposed).selection); assert.equal(result.value.expansion, (expansion ? previous : proposed).expansion); assert.equal(result.value.cursor, (cursor ? previous : proposed).cursor) }
+    const result = unwrap(reconcileTreeViewState(tree, previous, proposed, { selection, expansion, cursor }))
+    assert.equal(result.selection, (selection ? previous : proposed).selection); assert.equal(result.expansion, (expansion ? previous : proposed).expansion)
+    // The kept cursor is in a branch that only the kept branches show.
+    assert.equal(result.cursor, (cursor && expansion ? previous : proposed).cursor)
   }
+  const closed = createTreeViewState(tree, { expanded: [] }), deep = createTreeViewState(tree, { expanded: ['root', 'branch'], current: 'a' })
+  assert.equal(unwrap(reconcileTreeViewState(tree, closed, deep, { expansion: true })).cursor.current, 'root', 'a proposed row that the kept branches hide has the row above it stand in')
   const forged = { ...previous, selection: { selected: ['outside'], anchor: null } }
   assert.equal(reconcileTreeViewState(tree, previous, forged).error.code, 'selected-id-outside-domain')
   const many = createTreeViewState(tree, { selected: ['a', 'b'] })
@@ -60,6 +60,7 @@ test('pure checked-state construction bounds external values and refuses hidden 
   const proposed = unwrap(tryCreateTreeViewCheckState(tree, checking, { selected })); assert.deepEqual(proposed.selection.selected, ['b']); assert.equal(checking.selected, before)
   assert.equal(tryCreateTreeViewCheckState(tree, checking, { selected, current: 'b' }).error.code, 'tree-view-cursor-hidden'); assert.equal(checking.selected, before)
   assert.equal(tryCreateTreeViewCheckState(tree, checking, { anchor: 'a' }).error.code, 'selection-anchor-outside-domain')
+  assert.equal(tryCreateTreeViewCheckState(tree, checking, { selected: ['branch'] }).error.class, 'construction')
   const oversized = []; oversized.length = tree.preorder().maxItems + 1; Object.defineProperty(oversized, 0, { get() { throw Error('over-ceiling read') } })
   assert.equal(tryCreateTreeViewCheckState(tree, checking, { selected: oversized }).error.code, 'item-ceiling-exceeded')
 })

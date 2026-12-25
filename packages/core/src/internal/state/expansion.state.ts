@@ -10,11 +10,13 @@ export function createExpansionState<ID extends StableID>(
   return tree.normalizeExpansion(expanded)
 }
 
+/** Takes the open branches that the owner gives, or keeps the present ones, without those that are gone. */
 export function reconcileExpansion<ID extends StableID>(
   state: ExpansionState<ID>,
   tree: Tree<ID>,
+  expanded: Iterable<ID> = state.ids,
 ): ExpansionState<ID> {
-  const result = tree.normalizeExpansion(state.ids)
+  const result = tree.normalizeExpansion(expanded)
   return sameExpansion(state, result) ? state : result
 }
 

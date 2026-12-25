@@ -32,9 +32,9 @@ test('canonical provenance skips validation and is bound to the exact domain own
 test('canonical grid and tree derivations are retained by immutable owner identity', () => {
   const grid = counted(createGrid([['a', 'b'], ['c', 'd']]))
   const gridState = createGridState(grid.value, { current: 'a', selected: ['a'] })
-  const cellReads = grid.calls.cellAt ?? 0
+  grid.reset()
   assert.equal(applyGridEvent(grid.value, gridState, 'right').ok, true)
-  assert.equal(grid.calls.cellAt ?? 0, cellReads)
+  assert.deepEqual([grid.calls.cellAt, grid.calls.row ?? 0], [2, 0], 'a step reads the cell it looks at and no other')
 
   const tree = counted(createTree([
     { id: 'root', parentID: null },
@@ -50,8 +50,9 @@ test('canonical grid and tree derivations are retained by immutable owner identi
 
   const hiddenBranch = createTreeViewState(tree.value, { expanded: [], current: 'root' })
   const hiddenExpansion = applyTreeViewEvent(tree.value, hiddenBranch, { type: 'set-expanded', id: 'child', open: true })
-  assert.equal(hiddenExpansion.ok, false)
-  assert.equal(hiddenExpansion.error.code, 'tree-view-target-hidden')
+  assert.equal(hiddenExpansion.ok, true)
+  assert.equal(hiddenExpansion.value.state, hiddenBranch, 'a leaf has no branch to open')
+  assert.equal(applyTreeViewEvent(tree.value, hiddenBranch, { type: 'focus', id: 'child' }).error.code, 'tree-view-target-hidden')
 
   const menuState = createMenuState(tree.value, true, 'root')
   const menuVisibleReads = tree.calls.visible ?? 0
@@ -81,11 +82,9 @@ test('tree-grid retains flattened all-cell and visible-cell domains', () => {
   const grid = counted(createGrid([['a', 'b'], ['c', 'd']]))
   const model = createTreeGridModel(tree.value, grid.value, ['r0', 'r1'])
   const state = createTreeGridState(model, { current: 'a' })
-  const cellReads = grid.calls.cellAt ?? 0
-  const visibleReads = tree.calls.visible ?? 0
+  grid.reset(); tree.reset()
   assert.equal(applyTreeGridEvent(model, state, 'right').ok, true)
-  assert.equal(grid.calls.cellAt ?? 0, cellReads)
-  assert.equal(tree.calls.visible ?? 0, visibleReads)
+  assert.deepEqual([grid.calls.cellAt, grid.calls.row ?? 0, tree.calls.visible ?? 0], [2, 0, 0])
 })
 
 function counted(target) {
