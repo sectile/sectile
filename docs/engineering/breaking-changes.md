@@ -4,6 +4,7 @@
 
 | Work item | Package | Previous surface | Symbols | Replacement or removal |
 |---|---|---|---|---|
+| — | @sectile/terminal | `./feed` | `FeedOptions.onRequestWindow`, `FeedWindow.requestGeneration`, `clear-request` | @sectile/terminal/feed |
 | — | @sectile/dom | `./number-field` | `NumberFieldConnection.prepareSubmission` | @sectile/dom/number-field |
 | — | @sectile/terminal | `./pagination` | `PaginationControlledValues`, `PaginationItemRange.end`, `PaginationItemRange.total` | @sectile/terminal/pagination |
 | — | @sectile/terminal | `./accordion` | `AccordionOptions`, `openIDs`, `defaultOpenIDs`, `onOpenChange`, `AccordionOpenChangeHandler`, `AccordionUpdateHandler`, `AccordionConnection.syncControlledValues` | @sectile/terminal/accordion |
@@ -33,13 +34,13 @@
 | WI-002 | @sectile/vue | `./checkbox` | `CheckboxIndicator.forcePresent` | @sectile/vue/checkbox |
 | WI-002 | @sectile/core | `./checkbox` | `Result and machine-update declaration closure` | @sectile/core/checkbox |
 | WI-002 | @sectile/dom | `./checkbox` | `Core Result declaration closure` | @sectile/dom/checkbox |
-| WI-002 | @sectile/core | `./collection-window` | `Result declaration closure` | @sectile/core/collection-window |
+| WI-002 | @sectile/core | `./collection-window` | `Result declaration closure`, `CollectionWindowReplacement.requestGeneration` | @sectile/core/collection-window |
 | WI-002 | @sectile/terminal | `./dialog` | `Core Result declaration closure` | @sectile/terminal/dialog |
 | WI-002 | @sectile/core | `./disclosure` | `Result and machine-update declaration closure` | @sectile/core/disclosure |
 | WI-002 | @sectile/terminal | `./drawer` | `Core Result declaration closure` | @sectile/terminal/drawer |
 | WI-002 | @sectile/core | `./editable` | `Result and machine-update declaration closure` | @sectile/core/editable |
 | WI-002 | @sectile/virtual | `./extent-index` | `VirtualErrorCode declaration closure` | @sectile/virtual/extent-index |
-| WI-002 | @sectile/core | `./feed` | `Result and revision declaration closure` | @sectile/core/feed |
+| WI-002 | @sectile/core | `./feed` | `Result and revision declaration closure`, `clear-request`, `FeedCommand`, `FeedWindowReplacement` | @sectile/core/feed |
 | WI-002 | @sectile/core | `./layer-stack` | `Result declaration closure` | @sectile/core/layer-stack |
 | WI-002 | @sectile/core | `./revision` | `createMachineUpdate` | @sectile/core/revision |
 | WI-002 | @sectile/form | `./path` | `Core Result declaration closure` | @sectile/form/path |
@@ -95,8 +96,8 @@
 | WI-005 | @sectile/dom | `./carousel` | `CarouselOptions.manageVisibility`, `getCarouselIndicatorLabel`, `getCarouselControlLabel` | @sectile/dom/carousel |
 | WI-005 | @sectile/vue | `./disclosure` | `DisclosureContent.forcePresent` | @sectile/vue/disclosure |
 | WI-005 | @sectile/vue | `./tabs` | `TabsContent.forcePresent`, `TabsTriggerProps.disabled`, `TabsRootProps.boundary` | @sectile/vue/tabs |
-| WI-005 | @sectile/vue | `./tree-view` | `TreeViewGroup.forcePresent` | @sectile/vue/tree-view |
-| WI-007 | @sectile/vue | `./tree-grid` | `TreeGridEditor.forcePresent` | @sectile/vue/tree-grid |
+| WI-005 | @sectile/vue | `./tree-view` | `TreeViewGroup.forcePresent`, `TreeViewItem.disabled` | @sectile/vue/tree-view |
+| WI-007 | @sectile/vue | `./tree-grid` | `TreeGridEditor.forcePresent`, `TreeGridRow rowIndex, level and expandable`, `TreeGridCell.columnIndex`, `TreeGridRowSlotProps`, `TreeGridRoot aria-rowcount`, `data-row-index`, `data-column-index` | @sectile/vue/tree-grid |
 | WI-008 | @sectile/terminal | `./combobox` | `Combobox controller declaration closure` | @sectile/terminal/combobox |
 | WI-008 | @sectile/core | `./rating` | `all runtime and type exports` | Rating only renamed radio-group events and added a clear command. Use @sectile/core/radio-group with ordered score IDs, and clear by creating a state with no selected value. |
 | WI-008 | @sectile/core | `./stepper` | `all runtime and type exports` | Stepper only renamed tabs events under manual activation. Use @sectile/core/tabs with the default manual activation; express step gating through eligibility policies. |
@@ -132,10 +133,10 @@
 | WI-008 | @sectile/terminal | `./slider` | `Slider controller declaration closure` | @sectile/terminal/slider |
 | WI-008 | @sectile/terminal | `./rating` | `all runtime and type exports` | Rating only translated radio-group input with a clear command. Use @sectile/terminal/radio-group with ordered score values, and clear by setting the controlled value to null. |
 | WI-008 | @sectile/terminal | `./stepper` | `all runtime and type exports` | Stepper only translated tabs input under manual activation. Use @sectile/terminal/tabs with the default manual activation. |
-| WI-008 | @sectile/dom | `./tree-grid` | `TreeGrid controller declaration closure` | @sectile/dom/tree-grid |
-| WI-008 | @sectile/terminal | `./tree-grid` | `TreeGrid controller declaration closure` | @sectile/terminal/tree-grid |
-| WI-008 | @sectile/dom | `./tree-view` | `TreeView controller declaration closure` | @sectile/dom/tree-view |
-| WI-008 | @sectile/terminal | `./tree-view` | `TreeView controller declaration closure` | @sectile/terminal/tree-view |
+| WI-008 | @sectile/dom | `./tree-grid` | `TreeGrid controller declaration closure`, `TreeGridConnectionOptions.getCellValue`, `TreeGridConnectionOptions.setCellValue`, `TreeGridConnectionOptions.disabled`, `TreeGridConnectionOptions.readOnly`, `TreeGridConnectionCellValueResolver`, `TreeGridConnectionCellValueSetter`, `TreeGridConnection.setGridAttributes`, `TreeGridConnection.setRowAttributes`, `TreeGridConnection.setCellAttributes`, `TreeGridRowAttributes`, `TreeGridCellAttributes` | @sectile/dom/tree-grid |
+| WI-008 | @sectile/terminal | `./tree-grid` | `TreeGrid controller declaration closure`, `TreeGridConnectionOptions.getCellValue`, `TreeGridConnectionOptions.setCellValue`, `TreeGridConnectionOptions.disabled`, `TreeGridConnectionOptions.readOnly`, `TreeGridConnectionCellValueResolver`, `TreeGridConnectionCellValueSetter`, `edit during an edit` | @sectile/terminal/tree-grid |
+| WI-008 | @sectile/dom | `./tree-view` | `TreeView controller declaration closure`, `TreeViewConnectionOptions.disabled`, `TreeViewConnectionOptions.readOnly`, `TreeViewConnectionOptions.disabledItems`, `TreeViewItemAttributes.disabled`, `TreeViewConnection.releaseItem` | @sectile/dom/tree-view |
+| WI-008 | @sectile/terminal | `./tree-view` | `TreeView controller declaration closure`, `TreeViewConnectionOptions.disabled` | @sectile/terminal/tree-view |
 | WI-008 | @sectile/vue | `./rating` | `all runtime and type exports` | Rating only aliased radio-group parts with a clear control. Use @sectile/vue/radio-group with ordered score values, and clear with an application button that sets v-model to an empty string. |
 | WI-008 | @sectile/vue | `./stepper` | `all runtime and type exports` | Stepper only aliased tabs parts with manual activation and previous/next controls. Use @sectile/vue/tabs with activationMode="manual" and render application previous/next controls. |
 | WI-008 | @sectile/dom | `./window-splitter` | `WindowSplitter controller declaration closure` | @sectile/dom/window-splitter |
@@ -143,7 +144,7 @@
 | WI-009 | @sectile/vue | `./cascade-list` | `stable item-domain reconciliation declaration closure`, `CascadeListItemIndicator.forcePresent`, `CascadeListItemProps.disabled` | @sectile/vue/cascade-list |
 | WI-009 | @sectile/vue | `./cascade-select` | `stable item-domain reconciliation declaration closure`, `CascadeSelectRoot positioning props`, `automatic trigger-relative positioning`, `CascadeSelectItemIndicator.forcePresent`, `CascadeSelectItemProps.disabled` | @sectile/vue/cascade-select |
 | WI-009 | @sectile/vue | `./checkbox-group` | `CheckboxGroupRootProps.items`, `CheckboxGroupIndicator.forcePresent`, `checked values without an item` | @sectile/vue/checkbox-group |
-| WI-009 | @sectile/core | `./adapter-runtime` | `tryReconcileCollectionIdentities`, `ReconcileCollectionIdentitiesOptions`, `createHostAdapter`, `HostAdapter`, `HostAdapterOptions`, `HostInputDecoder`, `HostEffectProjector`, `createCollectionComponentController`, `CollectionComponentController`, `CollectionComponentControllerOptions`, `SemanticControllerOptions.interactionIntent` | @sectile/core/adapter-runtime |
+| WI-009 | @sectile/core | `./adapter-runtime` | `tryReconcileCollectionIdentities`, `ReconcileCollectionIdentitiesOptions`, `createHostAdapter`, `HostAdapter`, `HostAdapterOptions`, `HostInputDecoder`, `HostEffectProjector`, `createCollectionComponentController`, `CollectionComponentController`, `CollectionComponentControllerOptions`, `SemanticControllerOptions.interactionIntent`, `ReconciledCollectionIdentities.awaited`, `controlled-shape-mismatch` | @sectile/core/adapter-runtime |
 | WI-009 | @sectile/form | `./error` | `FormErrorCode form-event-invalid`, `Core Result declaration closure` | @sectile/form/error |
 | WI-009 | @sectile/form | `.` | `FormErrorCode form-event-invalid`, `typed field-state commands`, `local StandardSchema declaration closure` | @sectile/form |
 | WI-009 | @sectile/terminal | `./calendar` | `Calendar declaration owner` | @sectile/terminal/calendar |
@@ -179,7 +180,7 @@
 | WI-014 | @sectile/core | `.` | `Grid.domain`, `Tree.subtreeIntervalOf`, `TreeSubtreeInterval` | @sectile/core |
 | WI-014 | @sectile/tabular | `./source` | `Partial<TabularLimits>.maxLiveRequestGenerations`, `TabularLeafRow.contextOnly declaration closure`, `answers for a page past the end` | @sectile/tabular/source |
 | WI-014 | @sectile/core | `./tree` | `Tree.subtreeIntervalOf`, `TreeSubtreeInterval` | @sectile/core/tree |
-| WI-014 | @sectile/core | `./tree-view` | `Tree declaration closure` | @sectile/core/tree-view |
+| WI-014 | @sectile/core | `./tree-view` | `Tree declaration closure`, `applyTreeViewEvent`, `set-expanded`, `reconcileTreeViewState` | @sectile/core/tree-view |
 | WI-017 | @sectile/dom | `./tabular` | `Tabular DOM activation declaration closure`, `DataTableSelectionControlOptions`, `DataGridRowSelectionControlOptions`, `DataTreeGridRowSelectionControlOptions` | @sectile/dom/tabular |
 | WI-020 | @sectile/terminal | `./node` | `TerminalScreenWriter.render: TerminalFrame declaration closure` | @sectile/terminal/node#createTerminalScreenWriter |
 | WI-020 | @sectile/terminal | `./screen` | `RenderTerminalScreenOptions.columns`, `RenderTerminalScreenOptions.rows`, `renderTerminalScreen` | @sectile/terminal/screen#renderTerminalScreen |
@@ -188,12 +189,12 @@
 | WI-025 | @sectile/dom | `./temporal` | `all runtime and type exports` | Replaced by the complete checked @sectile/dom/temporal/* mapping in verification/entrypoint-migrations/WI-025.json. |
 | WI-025 | @sectile/vue | `./temporal` | `all runtime and type exports` | Replaced by the complete checked @sectile/vue/temporal/* mapping in verification/entrypoint-migrations/WI-025.json. |
 | WI-025 | @sectile/vue | `./virtual` | `all runtime and type exports` | Replaced by the complete checked core/list/grid/masonry/spatial mapping in verification/entrypoint-migrations/WI-025.json. |
-| WI-030 | @sectile/dom | `./grid` | `GridEditMode`, `GridPolicies`, `GridState`, `GridEvent`, `GridConnection.setCellAttributes` | @sectile/dom/grid |
+| WI-030 | @sectile/dom | `./grid` | `GridEditMode`, `GridPolicies`, `GridState`, `GridEvent`, `GridConnection.setCellAttributes`, `GridCellAttributes`, `GridCellAttributesOptions.rootDisabled` | @sectile/dom/grid |
 | WI-030 | @sectile/dom | `.` | `GridEditMode`, `GridPolicies`, `GridState`, `GridEvent`, `TextConnection.handleEvent`, `FacadeConnection<TextConnection>.send`, `GridConnection.setCellAttributes`, `DOMPopupConnection.prepareMove`, `DOMPopupConnection.completeMove`, `Rating and Stepper root re-exports`, `onInteractOutside`, `InteractOutsideEvent`, `InteractOutsideHandler`, `PopupCloseReason`, `data-swiping`, `data-sectile-drawer-swipe-ignore`, `--sectile-drawer-swipe-movement-x`, `connectAccordion`, `AccordionHighlightChangeDetails`, `AccordionTriggerAttributes`, `AccordionValueChangeDetails`, `AccordionControllerHighlightedValueChangeHandler`, `AccordionControllerValueChangeHandler`, `AccordionOpenChangeHandler`, `ToolbarEffect` | @sectile/dom |
 | WI-030 | @sectile/core | `./grid` | `applyGridEvent`, `createGridState`, `tryCreateGridState`, `GridCommand`, `GridEditMode`, `GridEvent`, `GridPolicies`, `GridState`, `GridStateInput`, `GridUpdate` | @sectile/core/grid-control |
-| WI-030 | @sectile/terminal | `./grid` | `GridEditMode`, `GridPolicies`, `GridState`, `GridEvent` | @sectile/terminal/grid |
+| WI-030 | @sectile/terminal | `./grid` | `GridEditMode`, `GridPolicies`, `GridState`, `GridEvent`, `GridConnection`, `Home and End`, `read-only select` | @sectile/terminal/grid |
 | WI-030 | @sectile/terminal | `.` | `GridEditMode`, `GridPolicies`, `GridState`, `GridEvent`, `Rating and Stepper root re-exports`, `AccordionOpenChangeHandler`, `ToolbarEffect` | @sectile/terminal |
-| WI-030 | @sectile/core | `./tree-grid` | `GridControl declaration closure`, `Tree declaration closure` | @sectile/core/grid-control |
+| WI-030 | @sectile/core | `./tree-grid` | `GridControl declaration closure`, `Tree declaration closure`, `TreeGridCommand`, `TreeGridPolicies`, `set-expanded`, `createTreeGridModel`, `createTreeGridModelFromRows` | @sectile/core/grid-control |
 | WI-031 | @sectile/core | `./meter-group` | `ExactRatio declaration closure` | @sectile/core/meter-group |
 | WI-031 | @sectile/core | `./meter` | `ExactRatio declaration closure` | @sectile/core/meter |
 | WI-031 | @sectile/core | `./multi-thumb-slider` | `QuantizedRange declaration closure` | @sectile/core/multi-thumb-slider |
@@ -235,8 +236,8 @@
 | WI-039 | @sectile/virtual | `./spatial-layout` | `SpatialLayoutState.items readonly array`, `SpatialLayoutInput.domain`, `Virtual geometry declaration closure` | @sectile/virtual/spatial-layout |
 | WI-040 | @sectile/vue | `./color-picker` | `ColorPickerAreaSurface`, `ColorPickerHueSlider`, `ColorPickerAlphaSlider`, `Primitive declaration closure` | @sectile/vue/color-picker |
 | WI-040 | @sectile/vue | `./editable` | `EditableInputExpose`, `EditableInput`, `EditableArea`, `Primitive declaration closure` | @sectile/vue/editable |
-| WI-040 | @sectile/vue | `./feed` | `Primitive declaration closure` | @sectile/vue/feed |
-| WI-040 | @sectile/vue | `./grid` | `Primitive declaration closure` | @sectile/vue/grid |
+| WI-040 | @sectile/vue | `./feed` | `Primitive declaration closure`, `FeedRoot requestWindow`, `FeedRequestWindowHandler`, `FeedRootProps.requestGeneration`, `FeedRootProps.defaultHighlightedValue` | @sectile/vue/feed |
+| WI-040 | @sectile/vue | `./grid` | `Primitive declaration closure`, `GridCell.disabled`, `GridRoot editStart`, `GridRoot editCommit`, `GridRoot editCancel` | @sectile/vue/grid |
 | WI-040 | @sectile/vue | `./host-provider` | `HostProviderProps`, `HostLayerParent`, `HostPopupBinding`, `HostPortal`, `useHostLayer`, `useHostActive` | @sectile/vue/host-provider |
 | WI-040 | @sectile/vue | `./meter-group` | `Primitive declaration closure` | @sectile/vue/meter-group |
 | WI-040 | @sectile/vue | `./meter` | `Primitive declaration closure` | @sectile/vue/meter |
@@ -263,4 +264,4 @@
 | WI-047 | @sectile/form | `./state` | `FormEvent update-field`, `FormFieldInput.valid`, `getFormFieldIDsByIssueSource`, `FormState flat validation and submission fields`, `FormStateInput flat validation and submission fields`, `FormIssue`, `FormFieldState`, `FormEvent submit-failed` | @sectile/form/state |
 | WI-047 | @sectile/dom | `./form` | `FormConnection.subscribe`, `FormConnection field mutation surface`, `FormValidationIssue`, `FormSubmitResult`, `FormSubmitErrorMapper`, `FormSubmitFailureResult`, `FormConnection.submitFailed`, `FormAnnounceSummaryHandler`, `FormOptions.manageSummaryVisibility` | @sectile/dom/form |
 | WI-047 | @sectile/vue | `./form` | `FormRootSlotProps`, `FormRoot default slot`, `FormSummary default slot`, `FormReset default slot`, `FormSubmit default slot`, `FormSubmitSlotProps.submissionStatus`, `FormFieldSlotProps`, `FormIssueInput`, `FormSubmitResult`, `FormSubmitErrorMapper`, `FormMessage.forcePresent`, `FormSummary.forcePresent` | @sectile/vue/form |
-| WI-254 | @sectile/dom | `./feed` | `FeedOptions`, `FeedConnection` | @sectile/dom/feed |
+| WI-254 | @sectile/dom | `./feed` | `FeedOptions`, `FeedConnection`, `FeedOptions.onRequestWindow`, `FeedWindow.requestGeneration`, `getFeedRootAttributes`, `FeedRootAttributesOptions.currentAvailable`, `clear-request` | @sectile/dom/feed |

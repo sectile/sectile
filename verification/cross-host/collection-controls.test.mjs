@@ -30,12 +30,16 @@ test('DOM and terminal carousels preserve boundaries, pause state, and controlle
 
 test('DOM and terminal feeds preserve revisioned request and window traces', () => {
   const requests = { DOM: [], terminal: [] }
-  const DOM = createDOMFeed({ root: new FakeElement(), items: ['a', 'b'], revision: 1, onRequestWindow: (...request) => requests.DOM.push(request) })
-  const terminal = createTerminalFeed({ items: ['a', 'b'], revision: 1, onRequestWindow: (...request) => requests.terminal.push(request) })
+  const DOM = createDOMFeed({ root: new FakeElement(), items: ['a', 'b'], revision: 1, onRequestWindow: (request) => requests.DOM.push(request) })
+  const terminal = createTerminalFeed({ items: ['a', 'b'], revision: 1, onRequestWindow: (request) => requests.terminal.push(request) })
   assertTrace(DOM, terminal, ['next', 'request-after'])
-  assert.deepEqual(requests.DOM, requests.terminal)
-  assert.deepEqual(DOM.syncWindow({ items: ['b', 'c'], revision: 2, highlightedValue: 'b' }), terminal.syncWindow({ items: ['b', 'c'], revision: 2, highlightedValue: 'b' }))
-  assertTrace(DOM, terminal, ['next', 'request-before', 'clear-request'])
+  const answer = { items: ['b', 'c'], revision: 2, requestGeneration: 1, highlightedValue: 'b' }
+  assert.deepEqual(DOM.syncWindow(answer), terminal.syncWindow(answer))
+  assertTrace(DOM, terminal, ['next', 'request-before', { type: 'clear-request', requestGeneration: 1 }, { type: 'clear-request', requestGeneration: 2 }])
+  assert.deepEqual(requests.DOM, [
+    { direction: 'after', anchor: 'b', revision: 1, requestGeneration: 1 }, { direction: 'before', anchor: 'b', revision: 2, requestGeneration: 2 },
+  ])
+  assert.deepEqual(requests.terminal, requests.DOM)
 })
 
 test('Feed hosts preserve nullable initialization and explicit window ownership', async () => {
@@ -74,7 +78,7 @@ test('Feed hosts publish null and empty windows once while rejecting stale respo
     const feed = create({
       root, items: ['a', 'b'], revision: 1, total: 4, defaultHighlightedValue: 'b',
       onHighlightedValueChange: (id) => changes.push(id),
-      onRequestWindow: (...request) => requests.push(request),
+      onRequestWindow: (request) => requests.push(request),
       onUpdate: () => publications.push(['update', feed.state.cursor.current]),
     })
     feed.subscribe((snapshot) => publications.push(['snapshot', snapshot.state.cursor.current]))
@@ -90,17 +94,17 @@ test('Feed hosts publish null and empty windows once while rejecting stale respo
       return result
     }
     try {
-      sync({ items: ['a', 'b'], revision: 2, highlightedValue: null }, null)
+      sync({ items: ['a', 'b'], revision: 2, start: 0, highlightedValue: null }, null)
       await Promise.resolve()
       assert.deepEqual(changes, [])
       if (dom) {
         assert.equal(a.tabIndex, -1)
         assert.equal(b.tabIndex, -1)
-        assert.equal(root.focusCalls, 1)
-        assert.equal(b.focusCalls, 0)
+        assert.equal(root.tabIndex, 0, 'without a current article the feed itself is the place to enter')
+        assert.deepEqual([root, a, b].map(({ focusCalls }) => focusCalls), [0, 0, 0], 'a new window takes no focus')
       }
       assert.equal(feed.handleEvent('request-after'), true)
-      assert.deepEqual(requests, [['after', null, 2, 1]])
+      assert.deepEqual(requests, [{ direction: 'after', anchor: 'b', revision: 2, requestGeneration: 1 }])
       await Promise.resolve()
       const pending = feed.getSnapshot()
       const response = { items: [], revision: 3, requestGeneration: 1, highlightedValue: null, start: 0, total: 0 }
@@ -160,6 +164,8 @@ class FakeElement {
   addEventListener(type, listener) { const listeners = this.listeners.get(type) ?? new Set(); listeners.add(listener); this.listeners.set(type, listeners) }
   removeEventListener(type, listener) { this.listeners.get(type)?.delete(listener) }
   setAttribute(name, value) { this.attributes.set(name, value) }
+  getAttribute(name) { return this.attributes.get(name) ?? null }
+  contains(node) { return node === this }
   removeAttribute(name) { this.attributes.delete(name) }
   focus() { this.focusCalls += 1 }
 }

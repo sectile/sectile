@@ -2,26 +2,26 @@
 
 > Generated from `verification/algorithm-reuse/manifest.json` and all 10 package source trees.
 
-Findings: 773; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
+Findings: 787; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 
 ## Classifications
 
 | Classification | Count |
 |---|---:|
 | bounded-small | 68 |
-| migration-required | 181 |
-| result-proportional | 232 |
-| reuse | 292 |
+| migration-required | 178 |
+| result-proportional | 243 |
+| reuse | 298 |
 
 ## Categories
 
 | Category | Count |
 |---|---:|
-| controller-connection-rebuild | 40 |
-| discarded-canonical-index | 89 |
+| controller-connection-rebuild | 34 |
+| discarded-canonical-index | 91 |
 | measurement-authority | 89 |
 | private-algorithm-bypass | 15 |
-| raw-full-domain-scan | 487 |
+| raw-full-domain-scan | 505 |
 | repeated-immutable-view | 13 |
 | whole-domain-validation | 40 |
 
@@ -31,11 +31,14 @@ Findings: 773; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 |---|---|---|---|
 | WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/cascade-choice.composite.ts:311` | linear-membership |
 | WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/cascade-choice.composite.ts:354` | linear-membership |
+| WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/grid-control.composite.ts:105` | raw-identity-lookup |
 | WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/menu.composite.ts:22` | raw-identity-lookup |
-| WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/tree-grid.composite.ts:445` | immutable-view-construction |
-| WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/tree-select.composite.ts:249` | linear-membership |
-| WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/tree-select.composite.ts:349` | raw-identity-lookup |
-| WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/tree-selection.composite.ts:119` | raw-identity-lookup |
+| WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/tree-grid.composite.ts:318` | raw-identity-lookup |
+| WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/tree-grid.composite.ts:356` | raw-identity-lookup |
+| WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/tree-grid.composite.ts:376` | immutable-view-construction |
+| WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/tree-select.composite.ts:330` | linear-membership |
+| WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/tree-selection.composite.ts:122` | raw-identity-lookup |
+| WI-020 | core-composite-derived-views | `packages/core/src/internal/composites/tree-view.composite.ts:219` | raw-identity-lookup |
 | WI-027 | form-indexed-field-state | `packages/form/src/files.ts:78` | linear-membership |
 | WI-027 | form-indexed-field-state | `packages/form/src/internal/construction/path.construction.ts:139` | linear-membership |
 | WI-027 | form-indexed-field-state | `packages/form/src/internal/state/create.ts:148` | raw-identity-lookup |
@@ -140,7 +143,7 @@ Findings: 773; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/selection/selection.composition.ts:86` | derived-index-construction |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/shared/link-component.ts:78` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/shared/ordered-transition-group.ts:63` | geometry-measurement |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/shared/policy-props.ts:44` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/shared/policy-props.ts:45` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/data-view.ts:98` | derived-index-construction |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/local-data.ts:29` | derived-index-construction |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/local-data.ts:58` | raw-identity-lookup |
@@ -179,9 +182,6 @@ Findings: 773; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/disclosure.ts:123` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/editable.ts:211` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/editable.ts:218` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/feed.ts:78` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/feed.ts:79` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/grid.ts:201` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/input/native-field.ts:323` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/input/native-range-field.ts:273` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/internal/choice-control.ts:122` | controller-rebuild |
@@ -206,7 +206,4 @@ Findings: 773; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/toast.ts:224` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/toggle-button.ts:83` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/toolbar.ts:103` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/tree-grid.ts:276` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/tree-select.ts:246` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/tree-view.ts:185` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/virtual/virtual-core.runtime.ts:330` | controller-rebuild |

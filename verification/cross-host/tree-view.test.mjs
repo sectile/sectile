@@ -11,6 +11,8 @@ const INPUTS = [
   [{ key: 'ArrowRight' }, { key: 'right' }],
   [{ key: 'ArrowLeft' }, { key: 'left' }],
   [{ key: ' ' }, { key: 'space' }],
+  [{ key: 'Home' }, { key: 'home' }],
+  [{ key: 'End' }, { key: 'end' }],
 ]
 
 test('DOM and terminal tree-view controllers produce equivalent semantic traces', () => {

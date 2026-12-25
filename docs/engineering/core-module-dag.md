@@ -2,7 +2,7 @@
 
 > Generated from `verification/core-layers/manifest.json` and Core source imports.
 
-Modules: 132; edges: 592; public subpaths: 78; cycles: 0; upward edges: 0.
+Modules: 136; edges: 643; public subpaths: 78; cycles: 0; upward edges: 0.
 
 ## Layers
 
@@ -12,36 +12,36 @@ Modules: 132; edges: 592; public subpaths: 78; cycles: 0; upward edges: 0.
 | editing | 5 |
 | foundation | 3 |
 | kernel | 7 |
-| public | 62 |
-| reference | 24 |
+| public | 64 |
+| reference | 25 |
 | runtime | 1 |
-| state | 6 |
+| state | 7 |
 | structures | 11 |
 
 ## Highest public blast radius
 
 | Module | Transitive dependents | Public subpaths |
 |---|---:|---:|
-| `src/error-code.ts` | 128 | 77 |
-| `src/result.ts` | 126 | 77 |
-| `src/shared.ts` | 127 | 77 |
-| `src/internal/kernel/foundation.ts` | 121 | 72 |
-| `src/internal/kernel/machine.ts` | 84 | 50 |
-| `src/internal/kernel/indexed-sequence.ts` | 61 | 31 |
-| `src/structures/sequence.ts` | 59 | 31 |
-| `src/internal/state/cursor.state.ts` | 50 | 23 |
-| `src/internal/state/selection.state.ts` | 34 | 16 |
-| `src/interaction.ts` | 14 | 13 |
+| `src/error-code.ts` | 132 | 77 |
+| `src/result.ts` | 130 | 77 |
+| `src/shared.ts` | 131 | 77 |
+| `src/internal/kernel/foundation.ts` | 125 | 72 |
+| `src/internal/kernel/machine.ts` | 88 | 50 |
+| `src/internal/kernel/indexed-sequence.ts` | 65 | 31 |
+| `src/structures/sequence.ts` | 63 | 31 |
+| `src/internal/state/cursor.state.ts` | 53 | 23 |
+| `src/interaction.ts` | 21 | 17 |
+| `src/internal/state/selection.state.ts` | 37 | 16 |
+| `src/identity.ts` | 17 | 13 |
+| `src/internal/runtime/revision.runtime.ts` | 18 | 13 |
+| `src/internal/state/choice.state.ts` | 29 | 13 |
+| `src/revision.ts` | 17 | 13 |
 | `src/structures/tree.ts` | 24 | 13 |
+| `src/adapter-runtime.ts` | 16 | 12 |
 | `src/internal/kernel/decimal.ts` | 18 | 12 |
-| `src/identity.ts` | 10 | 9 |
+| `src/owned-controller.ts` | 15 | 11 |
+| `src/choice-controller.ts` | 12 | 10 |
 | `src/internal/kernel/bounded-scalar.ts` | 14 | 9 |
-| `src/internal/kernel/exact-ratio.ts` | 15 | 9 |
-| `src/internal/runtime/revision.runtime.ts` | 11 | 9 |
-| `src/internal/state/choice.state.ts` | 15 | 9 |
-| `src/revision.ts` | 10 | 9 |
-| `src/structures/range.ts` | 13 | 9 |
-| `src/adapter-runtime.ts` | 9 | 8 |
 
 ## Public subpaths
 
@@ -49,7 +49,7 @@ Modules: 132; edges: 592; public subpaths: 78; cycles: 0; upward edges: 0.
 |---|---|---|---|
 | `.` | `src/index.ts` | public | `src/cascade-list.ts`, `src/cascade-select.ts`, `src/collection-window.ts`, `src/editable.ts`, `src/error-code.ts`, `src/interaction.ts`, `src/layer-stack.ts`, `src/number-field.ts`, `src/pin-input.ts`, `src/quantity-field.ts`, `src/reorder.ts`, `src/selection.ts`, `src/shared.ts`, `src/shared.ts`, `src/spin-button.ts`, `src/structures/sequence.ts`, `src/tags-input.ts`, `src/units.ts` |
 | `./accordion` | `src/accordion.ts` | public | `src/choice-controller.ts`, `src/interaction.ts`, `src/internal/composites/listbox.composite.ts`, `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/internal/state/choice.state.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/sequence.ts` |
-| `./adapter-runtime` | `src/adapter-runtime.ts` | public | `src/error-code.ts`, `src/identity.ts`, `src/interaction.ts`, `src/revision.ts`, `src/shared.ts`, `src/structures/sequence.ts` |
+| `./adapter-runtime` | `src/adapter-runtime.ts` | public | `src/error-code.ts`, `src/identity.ts`, `src/interaction.ts`, `src/internal/kernel/foundation.ts`, `src/revision.ts`, `src/shared.ts`, `src/structures/sequence.ts` |
 | `./alert-dialog` | `src/alert-dialog.ts` | public | `src/dialog.ts`, `src/shared.ts` |
 | `./anchored-layout` | `src/structures/anchored-layout.ts` | structures | `src/internal/kernel/foundation.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/geometry.ts` |
 | `./carousel` | `src/carousel.ts` | public | `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/internal/state/cursor.state.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/sequence.ts` |
@@ -67,10 +67,10 @@ Modules: 132; edges: 592; public subpaths: 78; cycles: 0; upward edges: 0.
 | `./disclosure` | `src/disclosure.ts` | public | `src/internal/state/open.state.ts`, `src/internal/state/open.state.ts` |
 | `./drawer` | `src/drawer.ts` | public | `src/internal/composites/popup.composite.ts`, `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/result.ts`, `src/shared.ts` |
 | `./editable` | `src/editable.ts` | public | `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/result.ts`, `src/shared.ts` |
-| `./feed` | `src/feed.ts` | public | `src/collection-window.ts`, `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/internal/state/cursor.state.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/sequence.ts` |
+| `./feed` | `src/feed.ts` | public | `src/collection-window.ts`, `src/identity.ts`, `src/interaction.ts`, `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/internal/state/cursor.state.ts`, `src/owned-controller.ts`, `src/result.ts`, `src/revision.ts`, `src/shared.ts`, `src/structures/sequence.ts` |
 | `./geometry` | `src/structures/geometry.ts` | structures | `src/internal/kernel/foundation.ts`, `src/result.ts`, `src/shared.ts` |
 | `./grid` | `src/structures/grid.ts` | structures | `src/internal/kernel/foundation.ts`, `src/internal/kernel/indexed-sequence.ts`, `src/result.ts`, `src/shared.ts`, `src/shared.ts`, `src/structures/sequence.ts` |
-| `./grid-control` | `src/grid-control.ts` | public | `src/internal/composites/grid-control.composite.ts`, `src/shared.ts`, `src/structures/grid.ts` |
+| `./grid-control` | `src/grid-control.ts` | public | `src/cell-controller.ts`, `src/internal/composites/grid-control.composite.ts`, `src/internal/composites/grid-control.composite.ts`, `src/owned-controller.ts`, `src/shared.ts`, `src/shared.ts`, `src/structures/grid.ts`, `src/structures/grid.ts` |
 | `./identity` | `src/identity.ts` | public | `src/internal/kernel/foundation.ts`, `src/shared.ts`, `src/shared.ts`, `src/shared.ts`, `src/shared.ts` |
 | `./index-span` | `src/structures/index-span.ts` | structures | `src/internal/kernel/foundation.ts`, `src/result.ts`, `src/shared.ts` |
 | `./interaction` | `src/interaction.ts` | public | `src/result.ts`, `src/shared.ts`, `src/shared.ts` |
@@ -116,12 +116,12 @@ Modules: 132; edges: 592; public subpaths: 78; cycles: 0; upward edges: 0.
 | `./toast` | `src/toast.ts` | public | `src/internal/kernel/foundation.ts`, `src/result.ts`, `src/shared.ts` |
 | `./toggle-button` | `src/toggle-button.ts` | public | `src/internal/state/checked.state.ts`, `src/result.ts`, `src/shared.ts` |
 | `./toggle-group` | `src/toggle-group.ts` | public | `src/choice-controller.ts`, `src/interaction.ts`, `src/internal/composites/listbox.composite.ts`, `src/internal/kernel/foundation.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/sequence.ts` |
-| `./toolbar` | `src/toolbar.ts` | public | `src/adapter-runtime.ts`, `src/choice-controller.ts`, `src/interaction.ts`, `src/internal/composites/linear-action.composite.ts`, `src/internal/composites/linear-action.composite.ts`, `src/internal/composites/linear-action.composite.ts`, `src/revision.ts`, `src/shared.ts`, `src/structures/sequence.ts` |
+| `./toolbar` | `src/toolbar.ts` | public | `src/choice-controller.ts`, `src/internal/composites/linear-action.composite.ts`, `src/internal/composites/linear-action.composite.ts`, `src/internal/composites/linear-action.composite.ts`, `src/owned-controller.ts`, `src/revision.ts`, `src/shared.ts`, `src/structures/sequence.ts` |
 | `./tooltip` | `src/tooltip.ts` | public | `src/internal/state/open.state.ts`, `src/internal/state/open.state.ts` |
 | `./transfer` | `src/transfer.ts` | public | `src/internal/composites/listbox.composite.ts`, `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/internal/state/choice.state.ts`, `src/reorder.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/sequence.ts`, `src/structures/tree.ts` |
 | `./tree` | `src/structures/tree.ts` | structures | `src/internal/kernel/foundation.ts`, `src/internal/kernel/indexed-sequence.ts`, `src/result.ts`, `src/shared.ts`, `src/shared.ts`, `src/structures/sequence.ts` |
-| `./tree-grid` | `src/tree-grid.ts` | public | `src/internal/composites/tree-grid.composite.ts`, `src/internal/composites/tree-grid.composite.ts`, `src/internal/composites/tree-grid.composite.ts`, `src/internal/composites/tree-grid.composite.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/grid.ts`, `src/structures/tree.ts` |
+| `./tree-grid` | `src/tree-grid.ts` | public | `src/cell-controller.ts`, `src/identity.ts`, `src/internal/composites/tree-grid.composite.ts`, `src/internal/composites/tree-grid.composite.ts`, `src/internal/composites/tree-grid.composite.ts`, `src/internal/composites/tree-grid.composite.ts`, `src/owned-controller.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/grid.ts`, `src/structures/sequence.ts`, `src/structures/tree.ts` |
 | `./tree-select` | `src/tree-select.ts` | public | `src/internal/composites/tree-select.composite.ts`, `src/internal/composites/tree-select.composite.ts`, `src/internal/composites/tree-select.composite.ts` |
-| `./tree-view` | `src/tree-view.ts` | public | `src/internal/composites/tree-selection.composite.ts`, `src/internal/composites/tree-view.composite.ts`, `src/internal/composites/tree-view.composite.ts` |
+| `./tree-view` | `src/tree-view.ts` | public | `src/choice-controller.ts`, `src/identity.ts`, `src/interaction.ts`, `src/internal/composites/tree-selection.composite.ts`, `src/internal/composites/tree-selection.composite.ts`, `src/internal/composites/tree-view.composite.ts`, `src/internal/composites/tree-view.composite.ts`, `src/internal/composites/tree-view.composite.ts`, `src/internal/state/checked.state.ts`, `src/owned-controller.ts`, `src/shared.ts`, `src/structures/sequence.ts`, `src/structures/tree.ts` |
 | `./units` | `src/units.ts` | public | `src/internal/kernel/decimal.ts`, `src/internal/kernel/foundation.ts`, `src/result.ts`, `src/shared.ts` |
 | `./window-splitter` | `src/window-splitter.ts` | public | `src/internal/composites/slider.composite.ts`, `src/internal/composites/slider.composite.ts` |

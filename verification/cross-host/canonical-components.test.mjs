@@ -79,14 +79,14 @@ for (const [name, create, DOM] of [
 ]) {
   test(`${name} completes edit effects and facade publication before rethrowing proposal failure`, () => {
     const trace = []
-    const firstError = new Error('value callback failed')
+    const firstError = new Error('highlight callback failed')
     const control = create({
       rows: [['a', 'b']],
       defaultValue: 'a',
       defaultHighlightedValue: 'a',
       defaultEditMode: 'navigation',
-      onValueChange: (value) => { trace.push(`value:${value}`); throw firstError },
-      onHighlightedValueChange: (value) => trace.push(`highlight:${value}`),
+      onValueChange: (value) => trace.push(`value:${value}`),
+      onHighlightedValueChange: (value) => { trace.push(`highlight:${value}`); throw firstError },
       onEditModeChange: (mode) => trace.push(`mode:${mode}`),
       onEditStart: (id) => trace.push(`start:${id}`),
       onUpdate: () => trace.push('update'),
@@ -94,8 +94,8 @@ for (const [name, create, DOM] of [
     })
     control.subscribe((snapshot) => trace.push(`subscriber:${snapshot.revision}`))
     assert.throws(() => control.handleEvent({ type: 'start-edit', id: 'b' }), (error) => error === firstError)
-    assert.deepEqual(trace, ['value:b', 'highlight:b', 'mode:editing', 'start:b', 'subscriber:1', 'update'])
-    assert.deepEqual(control.getSnapshot().state.selection.selected, ['b'])
+    assert.deepEqual(trace, ['highlight:b', 'mode:editing', 'start:b', 'subscriber:1', 'update'])
+    assert.deepEqual(control.getSnapshot().state.selection.selected, ['a'], 'opening an edit does not choose its cell')
     assert.equal(control.getSnapshot().state.cursor.current, 'b')
     assert.equal(control.getSnapshot().state.editMode, 'editing')
     control.destroy()

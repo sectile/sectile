@@ -362,6 +362,27 @@
       }
     },
     {
+      "id": "adapter.owner-take",
+      "inherits": "linear-v1",
+      "source": "packages/core/src/owned-controller.ts",
+      "benchmarkIDs": ["VAL-020:controlled-component-sync"],
+      "specificationCeiling": "O(v + oStep + cCommand)",
+      "contract": {
+        "variables": [
+          { "name": "v", "meaning": "values that an owner of the control may hold", "ceiling": "fixed per control" },
+          { "name": "oStep", "meaning": "work of the one owner step of the control", "ceiling": "its own contract, such as cells.owner-update" },
+          { "name": "cCommand", "meaning": "commands that the owner step gives", "ceiling": "fixed per control, such as the end of an edit" }
+        ],
+        "time": { "bound": "O(v + oStep + cCommand)", "kind": "expected", "runtimeState": "external" },
+        "space": { "auxiliary": "O(v + cCommand)", "output": "O(1)", "retained": "O(1)" },
+        "resources": { "allocations": "O(v + cCommand)", "cacheEntries": "0", "listeners": "0", "observers": "0", "timers": "0", "subscriptions": "0" },
+        "proof": "The shape of the given values is compared once per name, the owner step runs once, and each value that the control replaced is compared once. A frame that changes nothing makes no revision and runs no callback. A configuration is put in place together with the state, without a second pass. Code of the owner that runs while the step reads its values is refused, so a step never runs twice for one frame.",
+        "adversarialWitness": "Every combination of held values with a wrong shape, a value that the control keeps itself, a getter that sends an event, a cursor that the owner step replaces and callbacks that throw.",
+        "evidence": ["packages/core/tests/composites/tree-and-grid-controller.test.mjs"],
+        "fullScan": { "allowed": false, "rationale": "Work on the items belongs to the owner step of the control." }
+      }
+    },
+    {
       "id": "anchored-layout.solve",
       "inherits": "constant-v1",
       "source": "packages/core/src/structures/anchored-layout.ts",
@@ -565,6 +586,27 @@
           "allowed": true,
           "rationale": "Cold row views may scan coordinates only in visible rows, and the derived visible-cell index must visit its complete output once."
         }
+      }
+    },
+    {
+      "id": "cells.owner-update",
+      "inherits": "linear-v1",
+      "source": "packages/core/src/internal/state/cell.state.ts",
+      "benchmarkIDs": ["core:grid-control:right:100000", "core:tree-grid:right:100000"],
+      "specificationCeiling": "O(1 + a * c + s)",
+      "contract": {
+        "variables": [
+          { "name": "a", "meaning": "rows that can stand in for the row of the cursor: the row itself and those above it that it belongs to", "ceiling": "depth of the row tree plus one; one in a grid" },
+          { "name": "c", "meaning": "columns", "ceiling": "grid.columnCount" },
+          { "name": "s", "meaning": "shown cells read until the first usable one", "ceiling": "shown cells" }
+        ],
+        "time": { "bound": "O(1 + a * c + s)", "kind": "expected", "runtimeState": "trusted" },
+        "space": { "auxiliary": "O(a)", "output": "O(1)", "retained": "O(1)" },
+        "resources": { "allocations": "O(a)", "cacheEntries": "0", "listeners": "0", "observers": "0", "timers": "0", "subscriptions": "0" },
+        "proof": "A cursor whose cell is shown and usable is kept after one lookup, and equal parts give back the same state. Only a cursor that lost its cell is placed again: the columns of each standing-in row are read once, nearest first, then the chosen cell, then the shown cells up to the first usable one. The shown cells of a tree grid are the view that canonical-state.view-cache accounts for.",
+        "adversarialWitness": "Every subset of open rows, cells that cannot be used and removed rows of small tree grids against the slow reference, with a cursor and an edit in each cell, and an owner who holds each combination of the values.",
+        "evidence": ["packages/core/tests/composites/tree-and-grid-owner.test.mjs"],
+        "fullScan": { "allowed": true, "rationale": "A cursor without a usable cell near it looks for the first usable one. An ordinary event never does." }
       }
     },
     {
@@ -2887,7 +2929,7 @@
         "time": { "bound": "O(n + r + e + s * log(s + 1) + q)", "kind": "expected", "runtimeState": "external" },
         "space": { "auxiliary": "O(n + r + e + s)", "output": "O(n + r + s + q)", "retained": "O(n + r + s + q)" },
         "resources": { "allocations": "O(n + r + e + s)", "cacheEntries": "0", "listeners": "0", "observers": "0", "timers": "0", "subscriptions": "0" },
-        "proof": "Capture one optional external frame, delegate query/results events and Selection/Expansion/TreeView admission, validate all parts before returning effects. Unchanged query preserves its request; absent or identical selected arrays skip normalization. Canonically equal external values reuse prior owners. Stale result payloads are refused before access; rejected frames cannot mutate accepted snapshots. An explicit first fallback repairs only an omitted hidden cursor through existing TreeView first-eligible navigation; the default preserve and explicit cursor admission remain strict.",
+        "proof": "Capture one optional external frame, delegate query/results events and Selection/Expansion/TreeView admission, validate all parts before returning effects. Unchanged query preserves its request; absent or identical selected arrays skip normalization. Canonically equal external values reuse prior owners. Stale result payloads are refused before access; rejected frames cannot mutate accepted snapshots. A cursor whose row is hidden, gone or not usable is placed by the owner step of the tree view, which reads the rows above it, the chosen rows and then the shown rows up to the first usable one, once per frame.",
         "adversarialWitness": "Coordinated results/current changes, same-query value-only updates, pending request preservation, invalid cardinality after a proposed query change, indexed iterator/ceiling refusal and zero selected sorts on unrelated frames.",
         "evidence": ["packages/core/tests/composites/tree-select.test.mjs", "packages/core/type-tests/tree-select.test.ts"],
         "fullScan": { "allowed": true, "rationale": "Explicit external value/projection admission may validate full supplied data; absent/identity-equal selected values are borrowed." }
@@ -3187,7 +3229,7 @@
         "time": { "bound": "O(1 + v)", "kind": "expected", "runtimeState": "trusted" },
         "space": { "auxiliary": "O(v)", "output": "O(1)", "retained": "O(n)" },
         "resources": { "allocations": "O(1 + v)", "cacheEntries": "O(v)", "listeners": "0", "observers": "0", "timers": "0", "subscriptions": "0" },
-        "proof": "Existing TreeView canonical-owner proof permits reuse of immutable selection/expansion/cursor objects. Single-mode cardinality and mixed-pair visibility remain validated. Unchanged compositions return their input state; no selected values are enumerated or materialized. Foreign inputs take the existing full constructor boundary instead of this trusted bound.",
+        "proof": "Existing TreeView canonical-owner proof permits reuse of immutable selection/expansion/cursor objects. Single-mode cardinality and mixed-pair visibility remain validated. Unchanged compositions return their input state; no selected values are enumerated or materialized. A cursor that the held branches hide takes the one of the proposed state when that is shown, and is placed by one walk over the rows above it otherwise. Foreign inputs take the existing full constructor boundary instead of this trusted bound.",
         "adversarialWitness": "Every controlled-part combination agrees with full construction, including a cursor hidden by a mixed expansion. Foreign invalid selected values and invalid single cardinality still refuse.",
         "evidence": ["packages/core/tests/composites/tree-selection.test.mjs", "packages/core/type-tests/tree-selection.test.ts", "packages/dom/tests/tree-view.test.mjs"],
         "fullScan": { "allowed": true, "rationale": "Only a newly combined cursor/expansion relationship may need the existing visible-domain view; canonical navigation does not scan selected values." }

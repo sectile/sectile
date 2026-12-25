@@ -10,7 +10,9 @@ const absoluteCategoryCeilings = Object.freeze({
   // (docs/engineering/package-boundary.md).
   // The controllers of the choice controls, which DOM, Terminal and Vue share, bring them to 250,194 bytes
   // (docs/engineering/package-boundary.md).
-  core: { declarations: 251_000, sourceMaps: 570_000 },
+  // The controllers of the tree, the grids and the feed, and the rules of an edited cell, bring them to 289,050 bytes
+  // (docs/engineering/package-boundary.md).
+  core: { declarations: 291_000, sourceMaps: 570_000 },
   chart: { declarations: 120_000, sourceMaps: 350_000 },
   form: { declarations: 35_000, sourceMaps: 80_000 },
   // Declarations were 118,450 bytes before the virtual layouts and are 125,203 after them (docs/decisions/tabular-async-first-budgets.md).
@@ -92,8 +94,9 @@ export function validateInstallBaseline(baseline, current) {
     // Packed metadata is reported separately; the same allowance now protects
     // only the delivered payload, in addition to the individual category gates.
     assert.ok(payloadBytes(report) <= packedPayloadCeiling(before), `${packageName}: payload budget exceeded`)
-    // Core measures 1,192,981 bytes with the controllers of the choice controls (docs/engineering/package-boundary.md).
-    if (packageName === 'core') assert.ok(payloadBytes(report) < 1_200_000, 'core: absolute payload ceiling exceeded')
+    // Core measures 1,286,905 bytes with the controllers of the choice controls, the tree, the grids and the feed
+    // (docs/engineering/package-boundary.md).
+    if (packageName === 'core') assert.ok(payloadBytes(report) < 1_292_000, 'core: absolute payload ceiling exceeded')
     for (const category of payloadCategories) {
       const actualBytes = report.categories[category].bytes
       const baselineBytes = before.categories[category].bytes

@@ -394,7 +394,9 @@
       "platform": "browser",
       "runtimeExports": [
         "applyFeedEvent",
+        "createFeedController",
         "createFeedState",
+        "feedIntent",
         "synchronizeFeedWindow",
         "tryCreateFeedState"
       ],
@@ -468,7 +470,9 @@
       "platform": "browser",
       "runtimeExports": [
         "applyGridEvent",
+        "createGridController",
         "createGridState",
+        "gridIntent",
         "tryCreateGridState"
       ],
       "typeBearing": true,
@@ -1393,9 +1397,11 @@
       "platform": "browser",
       "runtimeExports": [
         "applyTreeGridEvent",
+        "createTreeGridController",
         "createTreeGridModel",
         "createTreeGridModelFromRows",
         "createTreeGridState",
+        "treeGridIntent",
         "tryCreateTreeGridModel",
         "tryCreateTreeGridModelFromRows",
         "tryCreateTreeGridState"
@@ -1417,6 +1423,7 @@
         "createTreeSelectState",
         "reconcileTreeSelectState",
         "synchronizeTreeSelectState",
+        "treeSelectIntent",
         "tryCreateTreeSelectResults",
         "tryCreateTreeSelectState"
       ],
@@ -1434,10 +1441,13 @@
       "runtimeExports": [
         "applyTreeViewCheckEvent",
         "applyTreeViewEvent",
+        "createCheckboxTreeController",
         "createTreeSelection",
         "createTreeViewCheckState",
+        "createTreeViewController",
         "createTreeViewState",
         "reconcileTreeViewState",
+        "treeViewIntent",
         "tryCreateTreeSelection",
         "tryCreateTreeViewCheckState",
         "tryCreateTreeViewState"

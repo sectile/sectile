@@ -8,6 +8,8 @@
       "platform": "browser",
       "runtimeExports": [
         "connectCombobox",
+        "connectFeed",
+        "connectGrid",
         "connectListbox",
         "connectSlider",
         "connectText",
@@ -32,7 +34,9 @@
         "createDrawer",
         "createEditable",
         "createFeed",
+        "createFeedController",
         "createGridControl",
+        "createGridController",
         "createListbox",
         "createListboxController",
         "createListboxControllerFromItems",
@@ -396,6 +400,7 @@
         "connectCheckboxTree",
         "createCheckboxTree",
         "createCheckboxTreeController",
+        "getCheckboxTreeItemAttributes",
         "tryCreateCheckboxTree"
       ],
       "typeBearing": true,
@@ -591,14 +596,16 @@
       "classification": "named-subpath",
       "platform": "browser",
       "runtimeExports": [
+        "connectFeed",
         "createFeed",
+        "createFeedController",
         "getFeedItemAttributes",
         "getFeedRootAttributes",
         "tryCreateFeed"
       ],
       "typeBearing": true,
       "optionalPeer": null,
-      "rootEquivalentExport": "createFeed",
+      "rootEquivalentExport": "connectFeed",
       "fixtureModes": [
         "side-effect"
       ]
@@ -709,14 +716,16 @@
       "classification": "named-subpath",
       "platform": "browser",
       "runtimeExports": [
+        "connectGrid",
         "createGridControl",
+        "createGridController",
         "getGridCellAttributes",
         "getGridRootAttributes",
         "tryCreateGridControl"
       ],
       "typeBearing": true,
       "optionalPeer": null,
-      "rootEquivalentExport": "createGridControl",
+      "rootEquivalentExport": "connectGrid",
       "fixtureModes": [
         "side-effect"
       ]

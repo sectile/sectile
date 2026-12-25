@@ -21,8 +21,11 @@ test('Core source and public DAG is complete and exception-free', async () => {
   const grid = graph.publicSubpaths.find(({ subpath }) => subpath === './grid')
   const control = graph.publicSubpaths.find(({ subpath }) => subpath === './grid-control')
   assert.deepEqual(grid.facadeTargets.filter((target) => target.includes('composites')), [])
-  assert.deepEqual(control.facadeTargets, [
+  // A module that is imported for its types as well is listed once for each statement.
+  assert.deepEqual([...new Set(control.facadeTargets)], [
+    'src/cell-controller.ts',
     'src/internal/composites/grid-control.composite.ts',
+    'src/owned-controller.ts',
     'src/shared.ts',
     'src/structures/grid.ts',
   ])

@@ -8,9 +8,9 @@ Every runtime ESM export inherits an explicit package public contract. Hot inter
 
 | Package | Runtime export keys | Aliases | Internal hot operations |
 |---|---:|---:|---:|
-| core | 465 | 26 | 92 |
+| core | 475 | 26 | 94 |
 | chart | 97 | 0 | 16 |
-| dom | 616 | 175 | 64 |
+| dom | 625 | 179 | 64 |
 | form | 27 | 0 | 12 |
 | tabular | 102 | 0 | 12 |
 | temporal | 166 | 13 | 5 |
@@ -38,10 +38,12 @@ Every runtime ESM export inherits an explicit package public contract. Hot inter
 | core:adapter.facade-method-read | connected | `O(1)` expected | `O(1)` | `O(1)` | `O(pMethod)` | forbidden | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | core:adapter.facade-subscribe | trusted | `O(1)` worst-case | `O(1)` | `O(1)` | `O(1)` | forbidden | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | core:adapter.facade-update-publication | mounted | `O(pSubscriber)` worst-case | `O(pSubscriber)` | `O(1)` | `O(pSubscriber)` | forbidden | packages/core/tests/runtime/adapter-runtime.test.mjs |
+| core:adapter.owner-take | external | `O(v + oStep + cCommand)` expected | `O(v + cCommand)` | `O(1)` | `O(1)` | forbidden | packages/core/tests/composites/tree-and-grid-controller.test.mjs |
 | core:anchored-layout.solve | external | `O(cAnchor)` worst-case | `O(1)` | `O(1)` | `O(1)` | forbidden | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | core:canonical-state.transition | trusted | `O(sMove + oResult)` expected | `O(1)` | `O(oResult)` | `O(oResult)` | forbidden | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | core:canonical-state.validation-external | external | `O(n + k + sMove)` worst-case | `O(n + k)` | `O(1)` | `O(1)` | allowed | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | core:canonical-state.view-cache | trusted | `O(vRow * cColumn + vCell)` amortized | `O(vRow + vCell)` | `O(vCell)` | `O(vRow + vCell)` | allowed | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
+| core:cells.owner-update | trusted | `O(1 + a * c + s)` expected | `O(a)` | `O(1)` | `O(1)` | allowed | packages/core/tests/composites/tree-and-grid-owner.test.mjs |
 | core:color-text.parse | external | `O(tColor)` worst-case | `O(tColor)` | `O(1)` | `O(1)` | allowed | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | core:color.convert | trusted | `O(1)` worst-case | `O(1)` | `O(1)` | `O(1)` | forbidden | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | core:color.gamut | external | `O(kGamut)` worst-case | `O(1)` | `O(1)` | `O(1)` | forbidden | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |

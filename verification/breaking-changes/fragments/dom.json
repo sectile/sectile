@@ -6,9 +6,9 @@
       "id": "WI-254:dom-feed-scroll-anchor",
       "change": "signature-changed",
       "before": { "subpath": "./feed" },
-      "symbols": ["FeedOptions", "FeedConnection"],
+      "symbols": ["FeedOptions", "FeedConnection", "FeedOptions.onRequestWindow", "FeedWindow.requestGeneration", "getFeedRootAttributes", "FeedRootAttributesOptions.currentAvailable", "clear-request"],
       "replacement": { "package": "@sectile/dom", "subpath": "./feed" },
-      "removalReason": "An optional scrollport enables earlier-window anchor compensation. Call restoreScrollAnchor after rendering the accepted items."
+      "removalReason": "onRequestWindow takes one object with direction, anchor, revision and requestGeneration. New items that come while a request is open name it in requestGeneration, or null when they answer none. A failed request ends with clear-request and its requestGeneration. getFeedRootAttributes needs currentAvailable and gives a tabindex, because a feed without a current item takes the focus itself. New items and a press inside an item no longer take the focus, and keys from a control inside an item stay with it. createFeedController with connectFeed is new, for a host that renders the items itself. An optional scrollport enables earlier-window anchor compensation. Call restoreScrollAnchor after rendering the accepted items."
     },
     {
       "id": "WI-008:dom-cascade-list-direction",
@@ -124,9 +124,9 @@
       "id": "WI-030:dom-grid-control-closure",
       "change": "signature-changed",
       "before": { "subpath": "./grid" },
-      "symbols": ["GridEditMode", "GridPolicies", "GridState", "GridEvent", "GridConnection.setCellAttributes"],
+      "symbols": ["GridEditMode", "GridPolicies", "GridState", "GridEvent", "GridConnection.setCellAttributes", "GridCellAttributes", "GridCellAttributesOptions.rootDisabled"],
       "replacement": { "package": "@sectile/dom", "subpath": "./grid" },
-      "removalReason": "Grid cell registration accepts undefined to release a host and its per-cell disabled state. Existing HTMLElement registration calls remain valid; see GitHub #13."
+      "removalReason": "setCellAttributes takes an element and an id only. A cell is disabled through disabledItems, and releaseCell(element, id) releases an element, where setCellAttributes(undefined, id) did. A disabled grid gives getGridCellAttributes disabled for every cell. Leaving a cell that is being edited commits it unless policies.editLeave says otherwise. A new value from the owner moves the focus only from inside the grid, and keys from a control inside a cell stay with it. The first focus of the grid goes to the chosen cell or the first one, as in a tree grid and a tree. onTransition also reports refused events. createGridController with connectGrid is new, for a host that renders the cells itself."
     },
     {
       "id": "WI-030:dom-root-grid-control-closure",
@@ -134,7 +134,7 @@
       "before": { "subpath": "." },
       "symbols": ["GridEditMode", "GridPolicies", "GridState", "GridEvent", "TextConnection.handleEvent", "FacadeConnection<TextConnection>.send", "GridConnection.setCellAttributes", "DOMPopupConnection.prepareMove", "DOMPopupConnection.completeMove", "Rating and Stepper root re-exports", "onInteractOutside", "InteractOutsideEvent", "InteractOutsideHandler", "PopupCloseReason", "data-swiping", "data-sectile-drawer-swipe-ignore", "--sectile-drawer-swipe-movement-x", "connectAccordion", "AccordionHighlightChangeDetails", "AccordionTriggerAttributes", "AccordionValueChangeDetails", "AccordionControllerHighlightedValueChangeHandler", "AccordionControllerValueChangeHandler", "AccordionOpenChangeHandler", "ToolbarEffect"],
       "replacement": { "package": "@sectile/dom", "subpath": "." },
-      "removalReason": "The accordion and toolbar names that their own subpaths no longer have are gone here as well; see those entries. Programmatic text transitions use handleEvent or send; handleBeforeInput is reserved for observing native beforeinput without cancellation. Popup connection implementations and mocks must supply prepareMove/completeMove; standard Dialog, AlertDialog, Drawer, Popover and Tooltip factories provide them. Pair a retained native move with these operations, or completeMove(false) to cancel; ordinary openings and close-focus defaults remain unchanged. Rating and Stepper root re-exports were removed with their subpaths; use the radio-group and tabs exports instead. Popup factories take onOpenChangeRequest(details), called before a change, instead of onInteractOutside; read details.reason and call details.cancel(). PopupCloseReason is LayerCloseReason, popup handleEvent takes one cause record, and interactOutsideExclusions remains on popover only. PopupDismissalOptions requires closeOnFocusLeave; alert dialog omits it, and tooltip keeps closeOnEscape only, without closeOnInteractOutside. The drawer swipe styles with data-swipe only (data-swiping is removed) and --sectile-swipe-movement-x, --sectile-swipe-movement-y and --sectile-swipe-progress; mark elements to ignore with data-sectile-swipe-ignore."
+      "removalReason": "The names of the accordion, the toolbar, the grid, the tree grid and the feed that their own subpaths no longer have are gone here as well; see those entries. Programmatic text transitions use handleEvent or send; handleBeforeInput is reserved for observing native beforeinput without cancellation. Popup connection implementations and mocks must supply prepareMove/completeMove; standard Dialog, AlertDialog, Drawer, Popover and Tooltip factories provide them. Pair a retained native move with these operations, or completeMove(false) to cancel; ordinary openings and close-focus defaults remain unchanged. Rating and Stepper root re-exports were removed with their subpaths; use the radio-group and tabs exports instead. Popup factories take onOpenChangeRequest(details), called before a change, instead of onInteractOutside; read details.reason and call details.cancel(). PopupCloseReason is LayerCloseReason, popup handleEvent takes one cause record, and interactOutsideExclusions remains on popover only. PopupDismissalOptions requires closeOnFocusLeave; alert dialog omits it, and tooltip keeps closeOnEscape only, without closeOnInteractOutside. The drawer swipe styles with data-swipe only (data-swiping is removed) and --sectile-swipe-movement-x, --sectile-swipe-movement-y and --sectile-swipe-progress; mark elements to ignore with data-sectile-swipe-ignore."
     },
     {
       "id": "WI-047:dom-form-outcomes",
@@ -269,15 +269,17 @@
       "id": "WI-008:tree-grid-semantic-controller-closure",
       "change": "signature-changed",
       "before": { "subpath": "./tree-grid" },
-      "symbols": ["TreeGrid controller declaration closure"],
-      "replacement": { "package": "@sectile/dom", "subpath": "./tree-grid" }
+      "symbols": ["TreeGrid controller declaration closure", "TreeGridConnectionOptions.getCellValue", "TreeGridConnectionOptions.setCellValue", "TreeGridConnectionOptions.disabled", "TreeGridConnectionOptions.readOnly", "TreeGridConnectionCellValueResolver", "TreeGridConnectionCellValueSetter", "TreeGridConnection.setGridAttributes", "TreeGridConnection.setRowAttributes", "TreeGridConnection.setCellAttributes", "TreeGridRowAttributes", "TreeGridCellAttributes"],
+      "replacement": { "package": "@sectile/dom", "subpath": "./tree-grid" },
+      "removalReason": "The controller owns the texts and the interaction: give getCellValue, setCellValue, disabled and readOnly to createTreeGridController, whose handler types are TreeGridControllerCellValueResolver and TreeGridControllerCellValueSetter. createTreeGrid takes them as before. The connection reads the place, the depth and the branch of a row and the column of a cell from the model, so setRowAttributes and setCellAttributes take an element and an id, and setGridAttributes takes one object. releaseRow, releaseCell and releaseDisclosure release an element. onTransition reports every event, also the focus, leaving and a refused one."
     },
     {
       "id": "WI-008:tree-view-semantic-controller-closure",
       "change": "signature-changed",
       "before": { "subpath": "./tree-view" },
-      "symbols": ["TreeView controller declaration closure"],
-      "replacement": { "package": "@sectile/dom", "subpath": "./tree-view" }
+      "symbols": ["TreeView controller declaration closure", "TreeViewConnectionOptions.disabled", "TreeViewConnectionOptions.readOnly", "TreeViewConnectionOptions.disabledItems", "TreeViewItemAttributes.disabled", "TreeViewConnection.releaseItem"],
+      "replacement": { "package": "@sectile/dom", "subpath": "./tree-view" },
+      "removalReason": "Give disabled, readOnly and disabledItems to createTreeViewController; createTreeView takes them as before. An item is disabled through disabledItems, not on its element. releaseItem is there on every connection and names the element. A new value from the owner moves the focus only from inside the tree. onTransition reports every event, also the focus, leaving and a refused one."
     },
     {
       "id": "WI-008:window-splitter-semantic-controller-closure",

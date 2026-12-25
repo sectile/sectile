@@ -127,7 +127,15 @@
           "role": "public",
           "kind": "owner"
         },
+        "src/cell-controller.ts": {
+          "role": "public",
+          "kind": "owner"
+        },
         "src/choice-controller.ts": {
+          "role": "public",
+          "kind": "owner"
+        },
+        "src/owned-controller.ts": {
           "role": "public",
           "kind": "owner"
         },
@@ -337,6 +345,10 @@
           "role": "reference",
           "kind": "reference"
         },
+        "src/internal/reference/state/cell.reference.ts": {
+          "role": "reference",
+          "kind": "reference"
+        },
         "src/internal/reference/state/checked.reference.ts": {
           "role": "reference",
           "kind": "reference"
@@ -375,6 +387,10 @@
         },
         "src/internal/runtime/revision.runtime.ts": {
           "role": "runtime",
+          "kind": "owner"
+        },
+        "src/internal/state/cell.state.ts": {
+          "role": "state",
           "kind": "owner"
         },
         "src/internal/state/checked.state.ts": {
@@ -3158,7 +3174,19 @@
           "role": "composite-focus",
           "kind": "owner"
         },
-        "src/composite/tree-controller.ts": {
+        "src/composite/cell-edit.ts": {
+          "role": "controls",
+          "kind": "owner"
+        },
+        "src/composite/composite-host.ts": {
+          "role": "controls",
+          "kind": "owner"
+        },
+        "src/composite/reading-direction.ts": {
+          "role": "controls",
+          "kind": "owner"
+        },
+        "src/composite/tree-connection.ts": {
           "role": "controls",
           "kind": "owner"
         },
@@ -3985,6 +4013,7 @@
           "kind": "owner"
         },
         "src/choice/publication.ts": { "role": "foundation", "kind": "owner" },
+        "src/composite/terminal-control.ts": { "role": "foundation", "kind": "owner" },
         "src/choice/terminal-choice.ts": { "role": "foundation", "kind": "owner" },
         "src/choice/typeahead.ts": { "role": "foundation", "kind": "owner" },
         "src/text/grapheme.ts": {
@@ -4807,6 +4836,14 @@
           "kind": "owner"
         },
         "src/internal/tree-parts.ts": {
+          "role": "controls",
+          "kind": "owner"
+        },
+        "src/internal/composite-control.ts": {
+          "role": "controls",
+          "kind": "owner"
+        },
+        "src/internal/element-connection.ts": {
           "role": "controls",
           "kind": "owner"
         },
@@ -6583,6 +6620,10 @@
           "kind": "owner"
         },
         "src/components/shared/control.style.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/components/shared/exposed-members.ts": {
           "role": "foundation",
           "kind": "owner"
         },

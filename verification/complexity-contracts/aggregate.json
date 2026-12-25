@@ -1398,10 +1398,28 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./feed:createFeedController",
+      "package": "core",
+      "subpath": "./feed",
+      "exportName": "createFeedController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./feed:createFeedState",
       "package": "core",
       "subpath": "./feed",
       "exportName": "createFeedState",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./feed:feedIntent",
+      "package": "core",
+      "subpath": "./feed",
+      "exportName": "feedIntent",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -1704,10 +1722,28 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./grid-control:createGridController",
+      "package": "core",
+      "subpath": "./grid-control",
+      "exportName": "createGridController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./grid-control:createGridState",
       "package": "core",
       "subpath": "./grid-control",
       "exportName": "createGridState",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./grid-control:gridIntent",
+      "package": "core",
+      "subpath": "./grid-control",
+      "exportName": "gridIntent",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -4143,6 +4179,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./tree-grid:createTreeGridController",
+      "package": "core",
+      "subpath": "./tree-grid",
+      "exportName": "createTreeGridController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./tree-grid:createTreeGridModel",
       "package": "core",
       "subpath": "./tree-grid",
@@ -4165,6 +4210,15 @@
       "package": "core",
       "subpath": "./tree-grid",
       "exportName": "createTreeGridState",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./tree-grid:treeGridIntent",
+      "package": "core",
+      "subpath": "./tree-grid",
+      "exportName": "treeGridIntent",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -4242,6 +4296,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./tree-select:treeSelectIntent",
+      "package": "core",
+      "subpath": "./tree-select",
+      "exportName": "treeSelectIntent",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./tree-select:tryCreateTreeSelectResults",
       "package": "core",
       "subpath": "./tree-select",
@@ -4278,6 +4341,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./tree-view:createCheckboxTreeController",
+      "package": "core",
+      "subpath": "./tree-view",
+      "exportName": "createCheckboxTreeController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./tree-view:createTreeSelection",
       "package": "core",
       "subpath": "./tree-view",
@@ -4296,6 +4368,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./tree-view:createTreeViewController",
+      "package": "core",
+      "subpath": "./tree-view",
+      "exportName": "createTreeViewController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./tree-view:createTreeViewState",
       "package": "core",
       "subpath": "./tree-view",
@@ -4309,6 +4390,15 @@
       "package": "core",
       "subpath": "./tree-view",
       "exportName": "reconcileTreeViewState",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./tree-view:treeViewIntent",
+      "package": "core",
+      "subpath": "./tree-view",
+      "exportName": "treeViewIntent",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -5835,6 +5925,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./checkbox-tree:getCheckboxTreeItemAttributes",
+      "package": "dom",
+      "subpath": "./checkbox-tree",
+      "exportName": "getCheckboxTreeItemAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./checkbox-tree:tryCreateCheckboxTree",
       "package": "dom",
       "subpath": "./checkbox-tree",
@@ -6213,10 +6312,28 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./feed:connectFeed",
+      "package": "dom",
+      "subpath": "./feed",
+      "exportName": "connectFeed",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./feed:createFeed",
       "package": "dom",
       "subpath": "./feed",
       "exportName": "createFeed",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./feed:createFeedController",
+      "package": "dom",
+      "subpath": "./feed",
+      "exportName": "createFeedController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -6402,10 +6519,28 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./grid:connectGrid",
+      "package": "dom",
+      "subpath": "./grid",
+      "exportName": "connectGrid",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./grid:createGridControl",
       "package": "dom",
       "subpath": "./grid",
       "exportName": "createGridControl",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./grid:createGridController",
+      "package": "dom",
+      "subpath": "./grid",
+      "exportName": "createGridController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -9354,6 +9489,24 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:.:connectFeed",
+      "package": "dom",
+      "subpath": ".",
+      "exportName": "connectFeed",
+      "kind": "function",
+      "aliasOf": "dom:./feed:connectFeed",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:.:connectGrid",
+      "package": "dom",
+      "subpath": ".",
+      "exportName": "connectGrid",
+      "kind": "function",
+      "aliasOf": "dom:./grid:connectGrid",
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:.:connectListbox",
       "package": "dom",
       "subpath": ".",
@@ -9570,12 +9723,30 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:.:createFeedController",
+      "package": "dom",
+      "subpath": ".",
+      "exportName": "createFeedController",
+      "kind": "function",
+      "aliasOf": "dom:./feed:createFeedController",
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:.:createGridControl",
       "package": "dom",
       "subpath": ".",
       "exportName": "createGridControl",
       "kind": "function",
       "aliasOf": "dom:./grid:createGridControl",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:.:createGridController",
+      "package": "dom",
+      "subpath": ".",
+      "exportName": "createGridController",
+      "kind": "function",
+      "aliasOf": "dom:./grid:createGridController",
       "inherits": "public-callable-v1"
     },
     {
@@ -27519,6 +27690,78 @@
     {
       "package": "core",
       "surface": "hot",
+      "id": "adapter.owner-take",
+      "source": "packages/core/src/owned-controller.ts",
+      "benchmarkIDs": [
+        "VAL-020:controlled-component-sync"
+      ],
+      "specificationCeiling": "O(v + oStep + cCommand)",
+      "reviewedWeakening": null,
+      "contract": {
+        "variables": [
+          {
+            "name": "v",
+            "meaning": "values that an owner of the control may hold",
+            "ceiling": "fixed per control"
+          },
+          {
+            "name": "oStep",
+            "meaning": "work of the one owner step of the control",
+            "ceiling": "its own contract, such as cells.owner-update"
+          },
+          {
+            "name": "cCommand",
+            "meaning": "commands that the owner step gives",
+            "ceiling": "fixed per control, such as the end of an edit"
+          }
+        ],
+        "time": {
+          "bound": "O(v + oStep + cCommand)",
+          "kind": "expected",
+          "runtimeState": "external"
+        },
+        "space": {
+          "auxiliary": "O(v + cCommand)",
+          "output": "O(1)",
+          "retained": "O(1)"
+        },
+        "resources": {
+          "allocations": "O(v + cCommand)",
+          "cacheEntries": "0",
+          "listeners": "0",
+          "observers": "0",
+          "timers": "0",
+          "subscriptions": "0"
+        },
+        "assumptions": [
+          "hash lookup is expected O(1)",
+          "external input is validated exactly once at its boundary"
+        ],
+        "ceilings": [
+          "operation item and output ceilings"
+        ],
+        "benchmarkIDs": [
+          "VAL-017:linear-work"
+        ],
+        "deterministicWork": [
+          "visited entries do not exceed the declared input/state cardinality",
+          "emitted and retained entries do not exceed the declared output cardinality"
+        ],
+        "resourceRationale": "Linear construction/projection may allocate one bounded entry per visited or emitted item.",
+        "proof": "The shape of the given values is compared once per name, the owner step runs once, and each value that the control replaced is compared once. A frame that changes nothing makes no revision and runs no callback. A configuration is put in place together with the state, without a second pass. Code of the owner that runs while the step reads its values is refused, so a step never runs twice for one frame.",
+        "adversarialWitness": "Every combination of held values with a wrong shape, a value that the control keeps itself, a getter that sends an event, a cursor that the owner step replaces and callbacks that throw.",
+        "evidence": [
+          "packages/core/tests/composites/tree-and-grid-controller.test.mjs"
+        ],
+        "fullScan": {
+          "allowed": false,
+          "rationale": "Work on the items belongs to the owner step of the control."
+        }
+      }
+    },
+    {
+      "package": "core",
+      "surface": "hot",
       "id": "anchored-layout.solve",
       "source": "packages/core/src/structures/anchored-layout.ts",
       "benchmarkIDs": [
@@ -27802,6 +28045,79 @@
         "fullScan": {
           "allowed": true,
           "rationale": "Cold row views may scan coordinates only in visible rows, and the derived visible-cell index must visit its complete output once."
+        }
+      }
+    },
+    {
+      "package": "core",
+      "surface": "hot",
+      "id": "cells.owner-update",
+      "source": "packages/core/src/internal/state/cell.state.ts",
+      "benchmarkIDs": [
+        "core:grid-control:right:100000",
+        "core:tree-grid:right:100000"
+      ],
+      "specificationCeiling": "O(1 + a * c + s)",
+      "reviewedWeakening": null,
+      "contract": {
+        "variables": [
+          {
+            "name": "a",
+            "meaning": "rows that can stand in for the row of the cursor: the row itself and those above it that it belongs to",
+            "ceiling": "depth of the row tree plus one; one in a grid"
+          },
+          {
+            "name": "c",
+            "meaning": "columns",
+            "ceiling": "grid.columnCount"
+          },
+          {
+            "name": "s",
+            "meaning": "shown cells read until the first usable one",
+            "ceiling": "shown cells"
+          }
+        ],
+        "time": {
+          "bound": "O(1 + a * c + s)",
+          "kind": "expected",
+          "runtimeState": "trusted"
+        },
+        "space": {
+          "auxiliary": "O(a)",
+          "output": "O(1)",
+          "retained": "O(1)"
+        },
+        "resources": {
+          "allocations": "O(a)",
+          "cacheEntries": "0",
+          "listeners": "0",
+          "observers": "0",
+          "timers": "0",
+          "subscriptions": "0"
+        },
+        "assumptions": [
+          "hash lookup is expected O(1)",
+          "external input is validated exactly once at its boundary"
+        ],
+        "ceilings": [
+          "operation item and output ceilings"
+        ],
+        "benchmarkIDs": [
+          "VAL-017:linear-work"
+        ],
+        "deterministicWork": [
+          "visited entries do not exceed the declared input/state cardinality",
+          "emitted and retained entries do not exceed the declared output cardinality"
+        ],
+        "resourceRationale": "Linear construction/projection may allocate one bounded entry per visited or emitted item.",
+        "proof": "A cursor whose cell is shown and usable is kept after one lookup, and equal parts give back the same state. Only a cursor that lost its cell is placed again: the columns of each standing-in row are read once, nearest first, then the chosen cell, then the shown cells up to the first usable one. The shown cells of a tree grid are the view that canonical-state.view-cache accounts for.",
+        "adversarialWitness": "Every subset of open rows, cells that cannot be used and removed rows of small tree grids against the slow reference, with a cursor and an edit in each cell, and an owner who holds each combination of the values.",
+        "evidence": [
+          "packages/core/tests/composites/tree-and-grid-owner.test.mjs"
+        ],
+        "fullScan": {
+          "allowed": true,
+          "rationale": "A cursor without a usable cell near it looks for the first usable one. An ordinary event never does."
         }
       }
     },
@@ -32281,7 +32597,7 @@
           "emitted and retained entries do not exceed the declared output cardinality"
         ],
         "resourceRationale": "Linear construction/projection may allocate one bounded entry per visited or emitted item.",
-        "proof": "Capture one optional external frame, delegate query/results events and Selection/Expansion/TreeView admission, validate all parts before returning effects. Unchanged query preserves its request; absent or identical selected arrays skip normalization. Canonically equal external values reuse prior owners. Stale result payloads are refused before access; rejected frames cannot mutate accepted snapshots. An explicit first fallback repairs only an omitted hidden cursor through existing TreeView first-eligible navigation; the default preserve and explicit cursor admission remain strict.",
+        "proof": "Capture one optional external frame, delegate query/results events and Selection/Expansion/TreeView admission, validate all parts before returning effects. Unchanged query preserves its request; absent or identical selected arrays skip normalization. Canonically equal external values reuse prior owners. Stale result payloads are refused before access; rejected frames cannot mutate accepted snapshots. A cursor whose row is hidden, gone or not usable is placed by the owner step of the tree view, which reads the rows above it, the chosen rows and then the shown rows up to the first usable one, once per frame.",
         "adversarialWitness": "Coordinated results/current changes, same-query value-only updates, pending request preservation, invalid cardinality after a proposed query change, indexed iterator/ceiling refusal and zero selected sorts on unrelated frames.",
         "evidence": [
           "packages/core/tests/composites/tree-select.test.mjs",
@@ -32930,7 +33246,7 @@
           "emitted and retained entries do not exceed the declared output cardinality"
         ],
         "resourceRationale": "Linear construction/projection may allocate one bounded entry per visited or emitted item.",
-        "proof": "Existing TreeView canonical-owner proof permits reuse of immutable selection/expansion/cursor objects. Single-mode cardinality and mixed-pair visibility remain validated. Unchanged compositions return their input state; no selected values are enumerated or materialized. Foreign inputs take the existing full constructor boundary instead of this trusted bound.",
+        "proof": "Existing TreeView canonical-owner proof permits reuse of immutable selection/expansion/cursor objects. Single-mode cardinality and mixed-pair visibility remain validated. Unchanged compositions return their input state; no selected values are enumerated or materialized. A cursor that the held branches hide takes the one of the proposed state when that is shown, and is placed by one walk over the rows above it otherwise. Foreign inputs take the existing full constructor boundary instead of this trusted bound.",
         "adversarialWitness": "Every controlled-part combination agrees with full construction, including a cursor hidden by a mixed expansion. Foreign invalid selected values and invalid single cardinality still refuse.",
         "evidence": [
           "packages/core/tests/composites/tree-selection.test.mjs",
@@ -34905,7 +35221,7 @@
         "resources": {
           "allocations": "O(n)",
           "cacheEntries": "O(n)",
-          "listeners": "2",
+          "listeners": "5",
           "observers": "0",
           "timers": "0",
           "subscriptions": "0"
@@ -34925,7 +35241,7 @@
           "emitted and retained entries do not exceed the declared output cardinality"
         ],
         "resourceRationale": "Linear construction/projection may allocate one bounded entry per visited or emitted item.",
-        "proof": "One shared TreeView controller and existing delegated connection call Core checked transitions and live aggregation. Existing controlled reconciliation admits expanded and selected arrays; accepted leaf aggregation uses Core sparse ancestors or a bounded dense fold. No host descendant walk or duplicate selection reducer. Attribute checked/disabled reads remain constant-time.",
+        "proof": "The tree controller of Core and the page host that trees and grids share call Core checked transitions and live aggregation. The owner step of Core admits expanded and selected arrays; accepted leaf aggregation uses Core sparse ancestors or a bounded dense fold. No host descendant walk or duplicate selection reducer. Attribute checked/disabled reads remain constant-time.",
         "adversarialWitness": "Unrendered eligible descendants, preserved disabled selected leaves, mixed parent states, invalid combined controlled sync and synchronous callback acceptance; external admission refuses reentrant writes.",
         "evidence": [
           "packages/dom/tests/tree-view.test.mjs",
@@ -34974,7 +35290,7 @@
         "resources": {
           "allocations": "O(m)",
           "cacheEntries": "O(m)",
-          "listeners": "2",
+          "listeners": "5",
           "observers": "0",
           "timers": "0",
           "subscriptions": "0"
@@ -34994,7 +35310,7 @@
           "emitted and retained entries do not exceed the declared output cardinality"
         ],
         "resourceRationale": "Linear construction/projection may allocate one bounded entry per visited or emitted item.",
-        "proof": "Attach borrows an already admitted controller in constant time. Item registration/release uses the existing expected-constant focus binding owner. Disconnect retires its scope before clearing mounted bindings, listeners, DOM, callbacks and borrowed-controller references; saved input/focus callbacks cannot reuse that scope. Only the public portable tree and last snapshot remain readable, without reconstructing or resetting a separately held controller.",
+        "proof": "Attach borrows an already admitted controller in constant time. A change of the cursor writes no row; a change of the branches or the checked values writes the m mounted rows once. Item registration/release uses the existing expected-constant focus binding owner. Disconnect retires its scope before clearing mounted bindings, listeners, DOM, callbacks and borrowed-controller references; saved input/focus callbacks cannot reuse that scope. Only the public portable tree and last snapshot remain readable, without reconstructing or resetting a separately held controller.",
         "adversarialWitness": "Release a focused virtual row, retain its old element and connection, reattach the same controller to another root, and focus only the new binding.",
         "evidence": [
           "packages/dom/tests/tree-view.test.mjs",
@@ -35002,7 +35318,7 @@
         ],
         "fullScan": {
           "allowed": true,
-          "rationale": "Retirement releases this connection's m owned mounted bindings; it never scans tree nodes or selected leaves."
+          "rationale": "Retirement releases and a change of branches or checked values rewrites this connection's m owned mounted bindings; neither scans tree nodes or selected leaves."
         }
       }
     },
@@ -35580,12 +35896,12 @@
         ],
         "deterministicWork": [
           "At 1000, 10000 and 100000 cells, bulk registration writes exactly r roles and r tabIndex values.",
-          "Re-registering the same host and disabled value performs zero host writes.",
+          "Re-registering the same host performs zero host writes.",
           "Replacement or identity transfer releases at most two old registrations and projects only the new host."
         ],
-        "resourceRationale": "Each registration performs expected O(1) work and allocations, so registering r independent hosts takes O(r) total work. The forward Map owns live hosts; the WeakMap maps hosts to primitive stable IDs without retaining detached elements. Release deletes forward/reverse ownership and per-cell disabled state. Disconnect clears strong host ownership and local eligibility state and removes the three root listeners.",
-        "proof": "setCellAttributes uses canonical positionOf and direct ownership lookups, returns for unchanged registrations, and calls projectCell for one element. Passing undefined releases one registration and its local disabled state. There is no registered-domain traversal in the per-cell operation.",
-        "adversarialWitness": "Maximum-size registration, numeric 0 versus textual 0, duplicate-host transfer, replacement, disabled toggles, unknown IDs, repeated release, and 32 disconnect cycles with captured callbacks.",
+        "resourceRationale": "Each registration performs expected O(1) work and allocations, so registering r independent hosts takes O(r) total work. The forward Map owns live hosts; the WeakMap maps hosts to primitive stable IDs without retaining detached elements. Release deletes forward and reverse ownership. Whether a cell can be used is asked from Core, not kept. Disconnect clears strong host ownership and removes the six root listeners.",
+        "proof": "setCellAttributes uses canonical positionOf and direct ownership lookups, compares the attributes of one element with what it shows and writes the ones that differ. releaseCell releases one registration, and only for the element that holds it. There is no registered-domain traversal in the per-cell operation.",
+        "adversarialWitness": "Maximum-size registration, numeric 0 versus textual 0, duplicate-host transfer, replacement, unknown IDs, repeated release, and 32 disconnect cycles with captured callbacks.",
         "evidence": [
           "packages/dom/tests/grid-projection.test.mjs",
           "packages/dom/type-tests/grid.test.ts"
@@ -35647,7 +35963,7 @@
           "Traversal reads each visited parentNode at most once; replaced and released hosts have no live forward owner."
         ],
         "resourceRationale": "Event routing retains no event target or path and allocates no registry snapshot.",
-        "proof": "findID follows parentNode, probes the WeakMap and confirms the matching forward Map entry, stopping at the first live host or the listening root. It never enumerates registered cells.",
+        "proof": "The focus entry follows parentNode, probes the WeakMap and confirms the matching forward Map entry, stopping at the first live host or the listening root. A press then walks from the target to that host once, to see whether a control of its own was pressed. Neither enumerates registered cells.",
         "adversarialWitness": "Text-like descendants of late-registered cells, numeric/string IDs, detached replacement targets and stale handlers after disconnect.",
         "evidence": [
           "packages/dom/tests/grid-projection.test.mjs"
@@ -35682,7 +35998,7 @@
         },
         "resources": {
           "allocations": "0 projection arrays or per-cell snapshots",
-          "cacheEntries": "two primitive projected IDs",
+          "cacheEntries": "the last projected state of Core",
           "listeners": "0 new listeners",
           "observers": "0",
           "timers": "0",
@@ -35690,7 +36006,8 @@
         },
         "assumptions": [
           "Core Grid selection has at most one selected ID.",
-          "The contract covers host attribute projection; canonical transitions, application callbacks, focus dispatch and Vue rendering retain their separate costs."
+          "The contract covers host attribute projection; canonical transitions, application callbacks, focus dispatch and Vue rendering retain their separate costs.",
+          "An edit that ends asks the browser once whether a field of its cell is invalid, which reads the elements of that one cell."
         ],
         "ceilings": [
           "safe-integer and package resource ceilings"
@@ -35703,8 +36020,8 @@
           "Unchanged state writes nothing and no transition rewrites role, row/column indices or disabled attributes.",
           "All eight controlled ownership shapes project accepted canonical state, including synchronous owner acceptance."
         ],
-        "resourceRationale": "Only the last projected current and selected IDs are retained. No duplicate domain state or per-transition index is built.",
-        "proof": "projectTransition compares two stored scalar IDs with the live Core snapshot and directly updates the previous and next hosts of each changed value. Controlled synchronization and focus events use the same projection owner.",
+        "resourceRationale": "Only the immutable state that was projected last is retained. No duplicate domain state or per-transition index is built.",
+        "proof": "The host compares the selection of the state it projected last with the accepted one and writes the previously and the newly chosen cell. The focus entry moves the tab stop from the previous to the next cell. Controlled synchronization and focus events use the same projection owner. New rows or rules are an explicit reconfiguration, which writes the registered cells once.",
         "adversarialWitness": "Maximum domain movement, stopped boundary moves, selection across distant cells, synchronous controlled acceptance, edit callbacks and disconnect with queued focus work.",
         "evidence": [
           "packages/dom/tests/grid-projection.test.mjs",
@@ -44559,7 +44876,7 @@
         "resources": {
           "allocations": "O(n + m)",
           "cacheEntries": "O(n + m)",
-          "listeners": "2",
+          "listeners": "5",
           "observers": "0",
           "timers": "0",
           "subscriptions": "O(1 + m)"
@@ -44924,7 +45241,7 @@
         "resources": {
           "allocations": "O(r)",
           "cacheEntries": "one registered primitive ID and one ref-counted Vue invalidation token per mounted identity",
-          "listeners": "three DOM-owner root listeners",
+          "listeners": "six DOM-owner root listeners",
           "observers": "0",
           "timers": "0",
           "subscriptions": "O(r)"
@@ -44932,7 +45249,7 @@
         "assumptions": [
           "Core and DOM own transitions and host attributes. The rows and root policies are stable during ordinary interaction.",
           "Ordinary root state publication mutates a stable property-granular slot object and invalidates only identity channels whose item-local projection changed.",
-          "Construction and explicit owner reconfiguration may scan the domain, discover mounted parts, or invalidate all mounted identities when a genuinely global item state such as root disabled changes."
+          "Construction and explicit owner reconfiguration may scan the domain, or invalidate all mounted identities when a genuinely global item state such as root disabled changes."
         ],
         "ceilings": [
           "operation item and output ceilings"
@@ -44947,7 +45264,7 @@
           "Per-cell refs register identity and disabled changes, release the old ID on reuse, and release host ownership plus the Vue projection channel on unmount."
         ],
         "resourceRationale": "Mounted component subscriptions and identity channels are O(r). Ordinary item-local publication is O(j) and retains no historical identity entries; connection setup and explicit global reconfiguration are the only r-sized branches.",
-        "proof": "GridRoot publishes canonical scalar changes into one stable shallow-reactive root slot projection and invalidates previous/new identity channels without calling refreshParts. GridCell local getters subscribe to only their identity token while root-wide public getters remain lazy reactive dependencies. Discovery is restricted to connection setup and stable cell refs feed single-cell registration into the DOM owner.",
+        "proof": "GridRoot publishes canonical scalar changes into one stable shallow-reactive root slot projection and invalidates previous/new identity channels. GridCell local getters subscribe to only their identity token while root-wide public getters remain lazy reactive dependencies. Each cell gives its own element to the DOM owner; nothing searches the page. New rows, rules or values reach the controller as one in-place configuration, so an edit and the place of a person survive them.",
         "adversarialWitness": "Mount 4000 cells, move the cursor by one cell, and count consumer slot executions separately from DOM writes. Exactly the old/new cell slots execute while part discovery remains zero. Then exercise controlled-state combinations, disabled changes, reused IDs, removal/remount, read-only and disabled gates, edit callbacks and unmount cleanup.",
         "evidence": [
           "packages/vue/tests/dynamic-collections.dom.test.mjs",
@@ -45377,7 +45694,7 @@
           "emitted and retained entries do not exceed the declared output cardinality"
         ],
         "resourceRationale": "Linear construction/projection may allocate one bounded entry per visited or emitted item.",
-        "proof": "One SSR-created Native controller owns Core selection/query/expansion. Vue publishes immutable snapshots through shallowRef and borrows Core membership without rebuilding selected Sets. Explicit topology/policy replacement uses existing Tree and collection admission; Host/KeepAlive and element replacement only reattach presentation. One cached native-select vnode depends on selected owner/topology, not every cursor/query revision. Shared cancellable next-tick tasks own attachment/reset; unmount retires them, detaches Native work and disposes the controller. Core alone repairs uncontrolled hidden cursors.",
+        "proof": "One SSR-created Native controller owns Core selection/query/expansion. Vue publishes immutable snapshots through shallowRef and borrows Core membership without rebuilding selected Sets. New nodes, policies and values reach the controller as one in-place configuration, which keeps the request that is open; Host/KeepAlive and element replacement only reattach presentation. One cached native-select vnode depends on selected owner/topology, not every cursor/query revision. A shared cancellable next-tick task owns the reset; unmount retires it, detaches Native work and disposes the controller. Core alone places a cursor whose row is hidden or gone.",
         "adversarialWitness": "SSR with initial selected options and no transport; controlled refusal/acceptance, stale responses with later query acceptance, live IME through unrelated render, old requests after source replacement, Host/KeepAlive listener churn and exactly one Form submission owner/reset.",
         "evidence": [
           "packages/vue/tests/tree-select.dom.test.mjs",

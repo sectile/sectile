@@ -403,8 +403,8 @@
         "variables": [{ "name": "n", "meaning": "canonical tree nodes bounding expanded IDs, selected leaves and targeted subtree", "ceiling": "Tree preorder maxItems" }],
         "time": { "bound": "O(n * log(n + 1))", "kind": "expected", "runtimeState": "connected" },
         "space": { "auxiliary": "O(n)", "output": "O(n)", "retained": "O(n)" },
-        "resources": { "allocations": "O(n)", "cacheEntries": "O(n)", "listeners": "2", "observers": "0", "timers": "0", "subscriptions": "0" },
-        "proof": "One shared TreeView controller and existing delegated connection call Core checked transitions and live aggregation. Existing controlled reconciliation admits expanded and selected arrays; accepted leaf aggregation uses Core sparse ancestors or a bounded dense fold. No host descendant walk or duplicate selection reducer. Attribute checked/disabled reads remain constant-time.",
+        "resources": { "allocations": "O(n)", "cacheEntries": "O(n)", "listeners": "5", "observers": "0", "timers": "0", "subscriptions": "0" },
+        "proof": "The tree controller of Core and the page host that trees and grids share call Core checked transitions and live aggregation. The owner step of Core admits expanded and selected arrays; accepted leaf aggregation uses Core sparse ancestors or a bounded dense fold. No host descendant walk or duplicate selection reducer. Attribute checked/disabled reads remain constant-time.",
         "adversarialWitness": "Unrendered eligible descendants, preserved disabled selected leaves, mixed parent states, invalid combined controlled sync and synchronous callback acceptance; external admission refuses reentrant writes.",
         "evidence": ["packages/dom/tests/tree-view.test.mjs", "packages/dom/type-tests/checkbox-tree.test.ts", "packages/core/tests/composites/tree-selection.test.mjs"],
         "fullScan": { "allowed": true, "rationale": "A parent request can emit all leaves. Existing TreeView controlled reconciliation admits complete bounded arrays; Core alone owns aggregate work and sparse/dense crossover." }
@@ -423,11 +423,11 @@
         ],
         "time": { "bound": "O(1 + m)", "kind": "expected", "runtimeState": "connected" },
         "space": { "auxiliary": "O(1)", "output": "O(1)", "retained": "O(n + m)" },
-        "resources": { "allocations": "O(m)", "cacheEntries": "O(m)", "listeners": "2", "observers": "0", "timers": "0", "subscriptions": "0" },
-        "proof": "Attach borrows an already admitted controller in constant time. Item registration/release uses the existing expected-constant focus binding owner. Disconnect retires its scope before clearing mounted bindings, listeners, DOM, callbacks and borrowed-controller references; saved input/focus callbacks cannot reuse that scope. Only the public portable tree and last snapshot remain readable, without reconstructing or resetting a separately held controller.",
+        "resources": { "allocations": "O(m)", "cacheEntries": "O(m)", "listeners": "5", "observers": "0", "timers": "0", "subscriptions": "0" },
+        "proof": "Attach borrows an already admitted controller in constant time. A change of the cursor writes no row; a change of the branches or the checked values writes the m mounted rows once. Item registration/release uses the existing expected-constant focus binding owner. Disconnect retires its scope before clearing mounted bindings, listeners, DOM, callbacks and borrowed-controller references; saved input/focus callbacks cannot reuse that scope. Only the public portable tree and last snapshot remain readable, without reconstructing or resetting a separately held controller.",
         "adversarialWitness": "Release a focused virtual row, retain its old element and connection, reattach the same controller to another root, and focus only the new binding.",
         "evidence": ["packages/dom/tests/tree-view.test.mjs", "packages/dom/type-tests/checkbox-tree.test.ts"],
-        "fullScan": { "allowed": true, "rationale": "Retirement releases this connection's m owned mounted bindings; it never scans tree nodes or selected leaves." }
+        "fullScan": { "allowed": true, "rationale": "Retirement releases and a change of branches or checked values rewrites this connection's m owned mounted bindings; neither scans tree nodes or selected leaves." }
       }
     },
     {
@@ -821,10 +821,10 @@
         "space": { "auxiliary": "O(1)", "output": "O(1)", "retained": "O(r)" },
         "resources": { "allocations": "O(1)", "cacheEntries": "O(r)", "listeners": "0 new listeners", "observers": "0", "timers": "0", "subscriptions": "0" },
         "assumptions": ["Canonical Grid position lookup, Map and WeakMap operations have expected constant cost.", "Core owns navigation and eligibility semantics; registration projects host state only."],
-        "deterministicWork": ["At 1000, 10000 and 100000 cells, bulk registration writes exactly r roles and r tabIndex values.", "Re-registering the same host and disabled value performs zero host writes.", "Replacement or identity transfer releases at most two old registrations and projects only the new host."],
-        "resourceRationale": "Each registration performs expected O(1) work and allocations, so registering r independent hosts takes O(r) total work. The forward Map owns live hosts; the WeakMap maps hosts to primitive stable IDs without retaining detached elements. Release deletes forward/reverse ownership and per-cell disabled state. Disconnect clears strong host ownership and local eligibility state and removes the three root listeners.",
-        "proof": "setCellAttributes uses canonical positionOf and direct ownership lookups, returns for unchanged registrations, and calls projectCell for one element. Passing undefined releases one registration and its local disabled state. There is no registered-domain traversal in the per-cell operation.",
-        "adversarialWitness": "Maximum-size registration, numeric 0 versus textual 0, duplicate-host transfer, replacement, disabled toggles, unknown IDs, repeated release, and 32 disconnect cycles with captured callbacks.",
+        "deterministicWork": ["At 1000, 10000 and 100000 cells, bulk registration writes exactly r roles and r tabIndex values.", "Re-registering the same host performs zero host writes.", "Replacement or identity transfer releases at most two old registrations and projects only the new host."],
+        "resourceRationale": "Each registration performs expected O(1) work and allocations, so registering r independent hosts takes O(r) total work. The forward Map owns live hosts; the WeakMap maps hosts to primitive stable IDs without retaining detached elements. Release deletes forward and reverse ownership. Whether a cell can be used is asked from Core, not kept. Disconnect clears strong host ownership and removes the six root listeners.",
+        "proof": "setCellAttributes uses canonical positionOf and direct ownership lookups, compares the attributes of one element with what it shows and writes the ones that differ. releaseCell releases one registration, and only for the element that holds it. There is no registered-domain traversal in the per-cell operation.",
+        "adversarialWitness": "Maximum-size registration, numeric 0 versus textual 0, duplicate-host transfer, replacement, unknown IDs, repeated release, and 32 disconnect cycles with captured callbacks.",
         "evidence": ["packages/dom/tests/grid-projection.test.mjs", "packages/dom/type-tests/grid.test.ts"],
         "fullScan": { "allowed": false, "rationale": "One cell registration affects its requested ID and a directly indexed previous owner only." }
       }
@@ -843,7 +843,7 @@
         "assumptions": ["Host event target ancestry is acyclic; the existing weak reverse index and forward ownership Map are reused.", "The bound describes light-DOM target resolution, separately from Core transitions, focus events and application callbacks."],
         "deterministicWork": ["Descendant clicks at the last of 1000, 10000 and 100000 registered cells perform zero contains calls.", "Traversal reads each visited parentNode at most once; replaced and released hosts have no live forward owner."],
         "resourceRationale": "Event routing retains no event target or path and allocates no registry snapshot.",
-        "proof": "findID follows parentNode, probes the WeakMap and confirms the matching forward Map entry, stopping at the first live host or the listening root. It never enumerates registered cells.",
+        "proof": "The focus entry follows parentNode, probes the WeakMap and confirms the matching forward Map entry, stopping at the first live host or the listening root. A press then walks from the target to that host once, to see whether a control of its own was pressed. Neither enumerates registered cells.",
         "adversarialWitness": "Text-like descendants of late-registered cells, numeric/string IDs, detached replacement targets and stale handlers after disconnect.",
         "evidence": ["packages/dom/tests/grid-projection.test.mjs"],
         "fullScan": { "allowed": false, "rationale": "Only target ancestors participate in event routing." }
@@ -858,11 +858,11 @@
       "contract": {
         "time": { "bound": "O(1)", "kind": "expected", "runtimeState": "connected" },
         "space": { "auxiliary": "O(1)", "output": "O(1)", "retained": "O(1)" },
-        "resources": { "allocations": "0 projection arrays or per-cell snapshots", "cacheEntries": "two primitive projected IDs", "listeners": "0 new listeners", "observers": "0", "timers": "0", "subscriptions": "0" },
-        "assumptions": ["Core Grid selection has at most one selected ID.", "The contract covers host attribute projection; canonical transitions, application callbacks, focus dispatch and Vue rendering retain their separate costs."],
+        "resources": { "allocations": "0 projection arrays or per-cell snapshots", "cacheEntries": "the last projected state of Core", "listeners": "0 new listeners", "observers": "0", "timers": "0", "subscriptions": "0" },
+        "assumptions": ["Core Grid selection has at most one selected ID.", "The contract covers host attribute projection; canonical transitions, application callbacks, focus dispatch and Vue rendering retain their separate costs.", "An edit that ends asks the browser once whether a field of its cell is invalid, which reads the elements of that one cell."],
         "deterministicWork": ["An ordinary cursor move writes at most two tabIndex values; a selection change writes at most two aria-selected attributes.", "Unchanged state writes nothing and no transition rewrites role, row/column indices or disabled attributes.", "All eight controlled ownership shapes project accepted canonical state, including synchronous owner acceptance."],
-        "resourceRationale": "Only the last projected current and selected IDs are retained. No duplicate domain state or per-transition index is built.",
-        "proof": "projectTransition compares two stored scalar IDs with the live Core snapshot and directly updates the previous and next hosts of each changed value. Controlled synchronization and focus events use the same projection owner.",
+        "resourceRationale": "Only the immutable state that was projected last is retained. No duplicate domain state or per-transition index is built.",
+        "proof": "The host compares the selection of the state it projected last with the accepted one and writes the previously and the newly chosen cell. The focus entry moves the tab stop from the previous to the next cell. Controlled synchronization and focus events use the same projection owner. New rows or rules are an explicit reconfiguration, which writes the registered cells once.",
         "adversarialWitness": "Maximum domain movement, stopped boundary moves, selection across distant cells, synchronous controlled acceptance, edit callbacks and disconnect with queued focus work.",
         "evidence": ["packages/dom/tests/grid-projection.test.mjs", "packages/dom/tests/grid.test.mjs"],
         "fullScan": { "allowed": false, "rationale": "Current and selected IDs completely identify the affected host state." }

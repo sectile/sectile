@@ -38,7 +38,8 @@
       "replacement": {
         "package": "@sectile/core",
         "subpath": "./grid-control"
-      }
+      },
+      "removalReason": "A running edit ends with exactly one commit-edit or cancel-edit before the commands of the action that ends it. Focus, select or start-edit on another cell and the new event leave settle it by policies.editLeave, which commits unless it says cancel or keep; policies.editValid keeps an invalid one open and refuses the action. start-edit with an id no longer selects the cell. A direct event for a cell that cannot be used is refused. GridState may have awaited while an owner has yet to agree to a move into an editor."
     },
     {
       "id": "WI-030:tree-grid-grid-closure",
@@ -48,12 +49,18 @@
       },
       "symbols": [
         "GridControl declaration closure",
-        "Tree declaration closure"
+        "Tree declaration closure",
+        "TreeGridCommand",
+        "TreeGridPolicies",
+        "set-expanded",
+        "createTreeGridModel",
+        "createTreeGridModelFromRows"
       ],
       "replacement": {
         "package": "@sectile/core",
         "subpath": "./grid-control"
-      }
+      },
+      "removalReason": "Edits end as those of a grid do. Closing a row whose branch holds the cursor moves it to the same column of that row, or to the nearest cell that can be used, and no longer refuses; an edit that this would hide is settled first. createTreeGridModelFromRows puts rows below their parents, and createTreeGridModel refuses rows in another order than those of its tree. A direct event for a row that no open branch shows is refused."
     },
     {
       "id": "WI-014:root-structure-closure",
@@ -125,8 +132,9 @@
       "id": "WI-014:tree-view-tree-closure",
       "change": "signature-changed",
       "before": { "subpath": "./tree-view" },
-      "symbols": ["Tree declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./tree-view" }
+      "symbols": ["Tree declaration closure", "applyTreeViewEvent", "set-expanded", "reconcileTreeViewState"],
+      "replacement": { "package": "@sectile/core", "subpath": "./tree-view" },
+      "removalReason": "Closing a branch that holds the cursor moves it to that branch, or to the nearest row above it that can be used, and no longer refuses. The first arrow key enters a tree at its chosen row. A direct event for a row that is hidden or cannot be used is refused. createTreeViewController and createCheckboxTreeController are new and keep a tree with its owner."
     },
     {
       "id": "WI-031:range-exact-ratio-algebra",
@@ -202,8 +210,9 @@
       "id": "WI-002:collection-window-foundation-closure",
       "change": "signature-changed",
       "before": { "subpath": "./collection-window" },
-      "symbols": ["Result declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./collection-window" }
+      "symbols": ["Result declaration closure", "CollectionWindowReplacement.requestGeneration"],
+      "replacement": { "package": "@sectile/core", "subpath": "./collection-window" },
+      "removalReason": "A replacement names the request that it answers in requestGeneration, or null when it answers none. Leaving it out while a request is open is still refused. A replacement that answers none keeps the open request and may keep the revision. canRequestCollectionWindow needs only start, size and total."
     },
     {
       "id": "WI-002:disclosure-foundation-closure",
@@ -223,8 +232,9 @@
       "id": "WI-002:feed-foundation-closure",
       "change": "signature-changed",
       "before": { "subpath": "./feed" },
-      "symbols": ["Result and revision declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./feed" }
+      "symbols": ["Result and revision declaration closure", "clear-request", "FeedCommand", "FeedWindowReplacement"],
+      "replacement": { "package": "@sectile/core", "subpath": "./feed" },
+      "removalReason": "clear-request names the request that failed in requestGeneration, and one that is no longer open changes nothing. request-window names the item at the end of the window that is extended, wherever the cursor is, and is refused at a known first or last item. A window replacement names the request that it answers, or null, and gives start once the total is known or the window starts after the first item. A cursor whose item left goes to the nearest one that is left. createFeedController is new and keeps a feed with its owner."
     },
     {
       "id": "WI-002:layer-stack-foundation-closure",
@@ -251,9 +261,9 @@
       "id": "WI-009:collection-reconciliation",
       "change": "signature-changed",
       "before": { "subpath": "./adapter-runtime" },
-      "symbols": ["tryReconcileCollectionIdentities", "ReconcileCollectionIdentitiesOptions", "createHostAdapter", "HostAdapter", "HostAdapterOptions", "HostInputDecoder", "HostEffectProjector", "createCollectionComponentController", "CollectionComponentController", "CollectionComponentControllerOptions", "SemanticControllerOptions.interactionIntent"],
+      "symbols": ["tryReconcileCollectionIdentities", "ReconcileCollectionIdentitiesOptions", "createHostAdapter", "HostAdapter", "HostAdapterOptions", "HostInputDecoder", "HostEffectProjector", "createCollectionComponentController", "CollectionComponentController", "CollectionComponentControllerOptions", "SemanticControllerOptions.interactionIntent", "ReconciledCollectionIdentities.awaited", "controlled-shape-mismatch"],
       "replacement": { "package": "@sectile/core", "subpath": "./adapter-runtime" },
-      "removalReason": "createHostAdapter and createCollectionComponentController are removed with their types; use createSemanticController, which has the same reducer, reconcile, notify and interaction options, and translate input and commands in the host. interactionIntent also receives the accepted state. Reconciled identities have an awaited list for chosen values whose item has not arrived, a repeated identity counts once, and selectionChanged is no longer true for a new order alone."
+      "removalReason": "createHostAdapter and createCollectionComponentController are removed with their types; use createSemanticController, which has the same reducer, reconcile, notify and interaction options, and translate input and commands in the host. interactionIntent also receives the accepted state. Reconciled identities have an awaited list for chosen values whose item has not arrived, a repeated identity counts once, and selectionChanged is no longer true for a new order alone. An owner that gives a value which the control keeps itself, or leaves out one that it holds, gets controlled-shape-mismatch from every control, which controlledShapeError makes."
     },
     {
       "id": "WI-002:stable-id-accordion",

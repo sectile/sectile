@@ -129,8 +129,9 @@
       "id": "WI-030:terminal-grid-control-closure",
       "change": "signature-changed",
       "before": { "subpath": "./grid" },
-      "symbols": ["GridEditMode", "GridPolicies", "GridState", "GridEvent"],
-      "replacement": { "package": "@sectile/terminal", "subpath": "./grid" }
+      "symbols": ["GridEditMode", "GridPolicies", "GridState", "GridEvent", "GridConnection", "Home and End", "read-only select"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./grid" },
+      "removalReason": "Home and End go to the ends of the row, and with ctrl to those of the grid. Alt with an arrow key is left to the application. A read-only grid selects nothing. onUpdate runs only for a new state. The connection gained handleEvent and configure; a terminal has no focus of its own, so an application that leaves the grid sends leave."
     },
     {
       "id": "WI-030:terminal-root-grid-control-closure",
@@ -138,7 +139,7 @@
       "before": { "subpath": "." },
       "symbols": ["GridEditMode", "GridPolicies", "GridState", "GridEvent", "Rating and Stepper root re-exports", "AccordionOpenChangeHandler", "ToolbarEffect"],
       "replacement": { "package": "@sectile/terminal", "subpath": "." },
-      "removalReason": "Rating and Stepper root re-exports were removed with their subpaths; use the radio-group and tabs exports instead. AccordionValueChangeHandler replaces AccordionOpenChangeHandler, and ToolbarEffect is gone."
+      "removalReason": "Rating and Stepper root re-exports were removed with their subpaths; use the radio-group and tabs exports instead. AccordionValueChangeHandler replaces AccordionOpenChangeHandler, and ToolbarEffect is gone. The names of the tree grid and the feed that changed in their own subpaths changed here as well; see those entries."
     },
     {
       "id": "WI-002:alert-dialog-foundation-closure",
@@ -229,15 +230,25 @@
       "id": "WI-008:tree-grid-semantic-controller-closure",
       "change": "signature-changed",
       "before": { "subpath": "./tree-grid" },
-      "symbols": ["TreeGrid controller declaration closure"],
-      "replacement": { "package": "@sectile/terminal", "subpath": "./tree-grid" }
+      "symbols": ["TreeGrid controller declaration closure", "TreeGridConnectionOptions.getCellValue", "TreeGridConnectionOptions.setCellValue", "TreeGridConnectionOptions.disabled", "TreeGridConnectionOptions.readOnly", "TreeGridConnectionCellValueResolver", "TreeGridConnectionCellValueSetter", "edit during an edit"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./tree-grid" },
+      "removalReason": "The controller owns the texts and the interaction: give getCellValue, setCellValue, disabled and readOnly to createTreeGridController, whose handler types are TreeGridControllerCellValueResolver and TreeGridControllerCellValueSetter. createTreeGrid takes them as before. A grid that nobody edits may leave the texts out. The edit key does nothing during an edit. Home and End go to the ends of the row, and with ctrl to those of the grid."
     },
     {
       "id": "WI-008:tree-view-semantic-controller-closure",
       "change": "signature-changed",
       "before": { "subpath": "./tree-view" },
-      "symbols": ["TreeView controller declaration closure"],
-      "replacement": { "package": "@sectile/terminal", "subpath": "./tree-view" }
+      "symbols": ["TreeView controller declaration closure", "TreeViewConnectionOptions.disabled"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./tree-view" },
+      "removalReason": "Give disabled and disabledItems to createTreeViewController; createTreeView takes them as before. The keys and direct events refuse the same rows. onUpdate runs only for a new state. The connection gained handleEvent and configure."
+    },
+    {
+      "id": "feed-window-requests",
+      "change": "signature-changed",
+      "before": { "subpath": "./feed" },
+      "symbols": ["FeedOptions.onRequestWindow", "FeedWindow.requestGeneration", "clear-request"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./feed" },
+      "removalReason": "onRequestWindow takes one object with direction, anchor, revision and requestGeneration. New items that come while a request is open name it in requestGeneration, or null when they answer none. A failed request ends with clear-request and its requestGeneration. canRequest tells whether an end can be extended, and configure changes the interaction in place."
     },
     {
       "id": "WI-008:terminal-stepper-removal",

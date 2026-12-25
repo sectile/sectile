@@ -17,6 +17,10 @@ const INPUTS = [
   [{ key: ' ' }, { key: 'space' }],
   [{ key: 'Enter' }, { key: 'enter' }],
   [{ key: 'Escape' }, { key: 'escape' }],
+  [{ key: 'Home' }, { key: 'home' }],
+  [{ key: 'End' }, { key: 'end' }],
+  [{ key: 'Home', ctrlKey: true }, { key: 'home', ctrlKey: true }],
+  [{ key: 'End', ctrlKey: true }, { key: 'end', ctrlKey: true }],
 ]
 
 test('DOM and terminal tree-grid controllers produce equivalent semantic traces', () => {

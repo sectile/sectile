@@ -19,6 +19,45 @@ against an earlier ceiling, because the imported package recorded none. The
 package-structure manifest and `verification/semantic-authority.json` classify
 Opus as a presentation owner once the package exists in the workspace.
 
+## December 2026 trees, grids and feeds
+
+A tree, a grid, a tree grid and a feed had no step for a change that comes from
+their owner, so each host repaired the cursor, the edit and a hidden row by its
+own rule. Core has one controller for each of them now. It takes the values and
+the items of an owner in one step, places a cursor whose row or cell is gone and
+ends an edit that is left. DOM and Terminal translate the input and run the
+commands, and Vue forwards its props.
+
+| Package | JavaScript in bytes | Payload in bytes | Growth |
+| --- | ---: | ---: | ---: |
+| Core | 540,475 → 570,287 | 1,192,981 → 1,286,905 | 7.87% |
+| DOM | 1,457,473 → 1,447,910 | 3,236,875 → 3,244,869 | 0.25% |
+| Terminal | 240,957 → 226,330 | 579,742 → 554,765 | -4.31% |
+| Vue | 1,040,171 → 1,024,980 | 2,974,314 → 2,966,958 | -0.25% |
+
+The four packages lose 9,569 bytes of JavaScript together, and the installed Vue
+closure grows by 0.39%. Core exceeds the five-percent-plus-32-byte allowance for
+its payload, its JavaScript (5.5%), its declarations (15.5%) and its source maps
+(6.3%). The hosts give up 39,381 bytes of JavaScript for the 29,812 that Core
+gains. The 38,856 bytes of declarations are the contracts of the controllers and
+their documentation, which no bundle carries. The ceilings move with it:
+declarations from 251,000 to 291,000 bytes for a measured 289,050, the payload
+from 1,200,000 to 1,292,000 bytes, and the JavaScript from 541,500 to 571,500
+bytes.
+
+Named bundles that exceed the five-percent-plus-16-byte budget take the measured
+values, in gzip bytes under esbuild:
+
+| Fixture | Previous → new | What it pays for |
+| --- | ---: | --- |
+| `dom:./checkbox-tree` | 14,049 → 18,506 | the module that every composite control shares, and the controller with its owner step |
+| `vue:./checkbox-tree` | 17,991 → 22,527 | the same |
+| `terminal:.` as a namespace | 90,053 → 95,310 | the Core controllers, while the package itself loses 14,627 bytes |
+
+A checkbox tree on its own carries the whole shared module, which a page with a
+grid, a feed or another tree carries once: the whole Vue namespace grows by 2.0%
+and the whole DOM namespace by 3.9%.
+
 ## December 2026 choice controls
 
 Lists, radios, tabs, toggles, checkboxes, sections, tools and the popups that
