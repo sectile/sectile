@@ -1,7 +1,21 @@
+import { formatExactRatioPercentage, type BoundedRangeInput, type ExactRatio, type QuantizedRange } from '@sectile/core/range'
+
 export function normalizeDecimalInput(value: number | string): string {
   if (typeof value === 'string') return value
   if (!Number.isFinite(value)) throw new TypeError('Decimal number input must be finite.')
   return expandExponent(String(value))
+}
+
+/** The bounds and the step that the props of a control name. */
+export function normalizeRangeInput(
+  { min, max, step }: Readonly<Record<'min' | 'max' | 'step', number | string>>,
+): Pick<BoundedRangeInput, 'min' | 'max' | 'step'> {
+  return { min: normalizeDecimalInput(min), max: normalizeDecimalInput(max), step: normalizeDecimalInput(step) }
+}
+
+/** How far a value of a range lies between its bounds, in percent. */
+export function percentageOnRange(range: QuantizedRange, value: string): number {
+  return Number(formatExactRatioPercentage(range.ratioOfTick(range.tickOf(value) as number) as ExactRatio))
 }
 
 function expandExponent(value: string): string {

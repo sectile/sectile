@@ -1,16 +1,18 @@
 import {
-  computed, defineComponent, h, inject, mergeProps, onBeforeUnmount, onMounted, provide, shallowRef, watch,
+  computed, defineComponent, h, inject, mergeProps, provide, shallowRef, watch,
   type ComputedRef, type PropType, type ShallowRef, type SlotsType, type VNodeChild,
 } from 'vue'
 import {
   connectSlider,
-  createSliderControllerFromRange,
+  createSliderController,
   getSliderAttributes,
   getSliderInputAttributes,
+  type SliderConfiguration,
   type SliderConnection,
+  type SliderControlledValues,
   type SliderController,
 } from '@sectile/dom/slider'
-import { replaceConnection } from '@sectile/dom/connection'
+import type { SliderState } from '@sectile/core/slider'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { useHostDirection } from './host-provider.js'
 import {
@@ -19,9 +21,10 @@ import {
   useFormSubmissionProps,
   useFormControlFlags,
 } from './form/control.js'
+import { normalizeDecimalInput, normalizeRangeInput, percentageOnRange } from './input/decimal-input.js'
 import { visuallyHiddenInputStyle } from './input/native-input.js'
+import { ownedValue, useCompositeControl } from './internal/composite-control.js'
 import { usePartContract, type PartContract } from './internal/part-contract.js'
-import { useControlledStateInvariant } from './internal/controlled-state.js'
 
 export interface SliderRootProps {
   readonly min?: number | string
@@ -32,6 +35,7 @@ export interface SliderRootProps {
   readonly pageStep?: number
   readonly orientation?: 'horizontal' | 'vertical'
   readonly direction?: 'ltr' | 'rtl'
+  /** What the thumb is. It stays what it was when the slider was created. */
   readonly role?: 'slider' | 'separator'
   readonly disabled?: boolean
   readonly?: boolean
@@ -49,19 +53,12 @@ export interface SliderSlotProps { readonly value: string; readonly percentage: 
 export interface SliderPartProps { readonly as?: PrimitiveAs; readonly asChild?: boolean }
 
 interface SliderContext {
-  readonly controller: ShallowRef<SliderController>
   readonly state: ComputedRef<SliderSlotProps>
   readonly orientation: ComputedRef<'horizontal' | 'vertical'>
-  readonly direction: ComputedRef<'ltr' | 'rtl'>
-  readonly role: ComputedRef<'slider' | 'separator'>
-  readonly root: ShallowRef<HTMLElement | undefined>
+  readonly thumbAttributes: ComputedRef<Readonly<Record<string, string | number | undefined>>>
   readonly track: ShallowRef<HTMLElement | undefined>
-  readonly thumb: ShallowRef<HTMLElement | undefined>
-  readonly connection: ShallowRef<SliderConnection | undefined>
-  readonly label: ComputedRef<string | undefined>
-  readonly formatValue: ComputedRef<((value: string) => string) | undefined>
+  readonly setThumb: (node: unknown) => void
   readonly partContract: PartContract
-  refresh(): void
 }
 const sliderKey = Symbol('SectileSliderRoot')
 const partProps = {
@@ -78,8 +75,9 @@ export const SliderRoot = /* @__PURE__ */ defineComponent({
     max: { type: [Number, String], default: 100 },
     step: { type: [Number, String], default: 1 },
     modelValue: { type: [Number, String], default: undefined },
-    defaultValue: { type: [Number, String], default: 0 },
-    pageStep: { type: Number, default: 10 },
+    // Without a value the slider starts at its lower bound.
+    defaultValue: { type: [Number, String], default: undefined },
+    pageStep: { type: Number, default: undefined },
     orientation: { type: String as PropType<'horizontal' | 'vertical'>, default: 'horizontal' },
     // Without a direction the slider follows the host's reading direction.
     direction: { type: String as PropType<'ltr' | 'rtl'>, default: undefined },
@@ -97,104 +95,76 @@ export const SliderRoot = /* @__PURE__ */ defineComponent({
   emits: { 'update:modelValue': (_value: string): boolean => true },
   slots: Object as SlotsType<{ default: (props: SliderSlotProps) => VNodeChild }>,
   setup(props, { attrs, emit, slots }) {
-    const flags = useFormControlFlags(props)
-    const controlled = useControlledStateInvariant('SliderRoot', 'modelValue', () => props.modelValue)
-    const createController = (value: string): SliderController => {
-      const result = createSliderControllerFromRange({
-        min: String(props.min),
-        max: String(props.max),
-        step: String(props.step),
-        page: props.pageStep,
-        ...(controlled ? { value } : { defaultValue: value }),
-        disabled: flags.value.disabled,
-        readOnly: flags.value.readonly,
-        onValueChange: ({ value: next }) => emit('update:modelValue', String(next)),
-      })
-      if (!result.ok) throw new TypeError(result.error.message)
-      return result.value
-    }
-    const initialValue = String(controlled ? props.modelValue : props.defaultValue)
-    const controller = shallowRef(createController(initialValue))
-    const snapshot = shallowRef(controller.value.getSnapshot())
-    const rootElement = shallowRef<HTMLElement>()
-    const track = shallowRef<HTMLElement>()
-    const thumb = shallowRef<HTMLElement>()
-    const submission = shallowRef<HTMLInputElement>()
-    const connection = shallowRef<SliderConnection>()
-    const refresh = (): void => { snapshot.value = controller.value.getSnapshot() }
-    watch([() => props.min, () => props.max, () => props.step, () => props.pageStep,
-      () => flags.value.disabled, () => flags.value.readonly, () => props.modelValue], (next, previous) => {
-      if (next[0] !== previous[0] || next[1] !== previous[1] || next[2] !== previous[2] || next[3] !== previous[3]
-        || next[4] !== previous[4] || next[5] !== previous[5]) {
-        const current = controlled ? String(props.modelValue) : controller.value.range.valueAt(snapshot.value.state.tick) as string
-        controller.value = createController(current)
-        snapshot.value = controller.value.getSnapshot()
-        return
-      }
-      if (!controlled || props.modelValue === undefined) return
-      const tick = controller.value.range.tickOf(String(props.modelValue))
-      if (tick === null) throw new TypeError('Slider modelValue must be an exact value in the configured range.')
-      const synced = controller.value.syncControlledValues({ value: tick })
-      if (!synced.ok) throw new TypeError(synced.error.message)
-      snapshot.value = synced.value
-      connection.value?.refreshAttributes()
+    const flags = useFormControlFlags(props), hostDirection = useHostDirection()
+    const root = shallowRef<HTMLElement>(), track = shallowRef<HTMLElement>(), submission = shallowRef<HTMLInputElement>()
+    const part = usePartContract('slider', 'root'), thumbPart = { scope: part.scope, part: part.parts['thumb'] ?? 'thumb' }
+    let connectedTrack: HTMLElement | undefined
+    const { controller, state: held, configuration, reset, connected } = useCompositeControl<
+      SliderState, SliderConfiguration, SliderControlledValues, SliderController, SliderConnection
+    >({
+      configuration: computed<SliderConfiguration>(() => ({
+        ...normalizeRangeInput(props),
+        ...(props.pageStep === undefined ? {} : { page: props.pageStep }),
+        orientation: props.orientation, direction: props.direction ?? hostDirection.value,
+        disabled: flags.value.disabled, readOnly: flags.value.readonly,
+        ...(props.label === undefined ? {} : { label: props.label }),
+        ...(props.formatValue === undefined ? {} : { formatValue: props.formatValue }),
+      })),
+      values: {
+        value: ownedValue<SliderState, SliderConfiguration, string>({
+          name: ['SliderRoot', 'modelValue'], initial: normalizeDecimalInput(props.defaultValue ?? props.min),
+          read: () => props.modelValue === undefined ? undefined : normalizeDecimalInput(props.modelValue),
+          tell: (value) => { emit('update:modelValue', value) },
+        }),
+      },
+      create: (options) => createSliderController({ ...options, role: props.role }),
+      connect: (slider, thumb, onUpdate) => {
+        connectedTrack = track.value ?? root.value ?? thumb
+        return connectSlider({ controller: slider, root: thumb, track: connectedTrack, ...thumbPart, onUpdate })
+      },
     })
-    const value = computed(() => controller.value.range.valueAt(snapshot.value.state.tick) as string)
-    const state = computed<SliderSlotProps>(() => ({
-      value: value.value,
-      percentage: controller.value.range.count === 0 ? 0 : snapshot.value.state.tick / controller.value.range.count * 100,
-      disabled: flags.value.disabled,
-      readonly: flags.value.readonly,
-    }))
-    const orientation = computed(() => props.orientation)
-    const hostDirection = useHostDirection(), direction = computed(() => props.direction ?? hostDirection.value)
-    const role = computed(() => props.role)
-    const label = computed(() => props.label)
-    const formatValue = computed(() => props.formatValue)
-    const part = usePartContract('slider', 'root')
-    let mounted = false, resetScheduled = false
-    onMounted(() => { mounted = true })
-    onBeforeUnmount(() => {
-      mounted = false; resetScheduled = false
-      connection.value?.disconnect(); connection.value = undefined
-      rootElement.value = undefined; track.value = undefined; thumb.value = undefined; submission.value = undefined
+    watch([track, root], () => {
+      if ((track.value ?? root.value) !== connectedTrack) connected.reconnect()
+    }, { flush: 'post' })
+
+    const state = computed<SliderSlotProps>(() => {
+      const { value } = held.value, { disabled = false, readOnly = false } = configuration.value
+      return Object.freeze({ value, percentage: percentageOnRange(controller.range, value), disabled, readonly: readOnly })
     })
     const submissionProps = useFormSubmissionProps({ element: submission, capabilities: hiddenInputSubmissionCapabilities }, props)
     const participation = useCompositeFormControl({
-      root: () => rootElement.value ?? null,
-      focusTarget: () => thumb.value ?? null,
+      root: () => root.value ?? null,
+      focusTarget: () => connected.element.value ?? null,
       submissions: [{
         element: () => submission.value ?? null,
         capabilities: hiddenInputSubmissionCapabilities,
       }],
       reset: () => {
-        if (controlled || resetScheduled) return
-        resetScheduled = true
-        queueMicrotask(() => {
-          resetScheduled = false
-          if (!mounted) return
-          controller.value = createController(initialValue)
-          snapshot.value = controller.value.getSnapshot()
-        })
+        reset()
+        // The browser put its own input to the middle of the range, where Vue still believes the value to be.
+        if (submission.value !== undefined) submission.value.value = state.value.value
       },
     })
-    provide<SliderContext>(sliderKey, { controller, state, orientation, direction, role, root: rootElement, track, thumb, connection, label, formatValue, partContract: part, refresh })
+    provide<SliderContext>(sliderKey, {
+      state, track, orientation: computed(() => props.orientation), partContract: part, setThumb: connected.setElement,
+      thumbAttributes: computed(() => {
+        void held.value; void configuration.value
+        return getSliderAttributes(controller, thumbPart)
+      }),
+    })
     return (): VNodeChild => {
-      const root = h(Primitive, mergeProps(participation.controlProps.value, attrs, {
+      const { percentage, disabled, readonly } = state.value
+      const visual = h(Primitive, mergeProps(participation.controlProps.value, attrs, {
         as: props.as, asChild: props.asChild,
-        elementRef: (element: unknown) => { rootElement.value = element instanceof HTMLElement ? element : undefined },
+        elementRef: (element: unknown) => { root.value = element instanceof HTMLElement ? element : undefined },
         'data-scope': part.scope, 'data-part': part.part,
         'data-orientation': props.orientation,
-        'data-disabled': flags.value.disabled ? '' : undefined,
-        'data-readonly': flags.value.readonly ? '' : undefined,
-        style: { '--sectile-slider-percentage': `${state.value.percentage}%` },
+        'data-disabled': disabled ? '' : undefined,
+        'data-readonly': readonly ? '' : undefined,
+        style: { '--sectile-slider-percentage': `${percentage}%` },
       }), { default: () => slots['default']?.(state.value) })
-      if (props.name === undefined && props.form === undefined && !props.required && !participation.participating) return root
-      return [root, h('input', mergeProps(getSliderInputAttributes(controller.value, {
-        ...(props.name === undefined ? {} : { name: props.name }),
-        ...(props.form === undefined ? {} : { form: props.form }),
-        disabled: props.disabled,
-      }) as Record<string, unknown>, {
+      if (props.name === undefined && props.form === undefined && !props.required && !participation.participating) return visual
+      return [visual, h('input', mergeProps(getSliderInputAttributes(controller) as Record<string, unknown>, {
         ref: (element: unknown) => { submission.value = element instanceof HTMLInputElement ? element : undefined },
         ...submissionProps.value,
         style: visuallyHiddenInputStyle,
@@ -239,59 +209,8 @@ export const SliderThumb = /* @__PURE__ */ defineComponent({
   slots: Object as SlotsType<{ default: (props: SliderSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) {
     const root = useSlider('SliderThumb')
-    const part = { scope: root.partContract.scope, part: root.partContract.parts['thumb'] ?? 'thumb' }
-    const element = shallowRef<HTMLElement>()
-    let mounted = false, owned: SliderConnection | undefined
-    const disconnect = (): void => {
-      owned?.disconnect()
-      if (root.connection.value === owned) root.connection.value = undefined
-      owned = undefined
-    }
-    const connect = (): void => replaceConnection(() => {
-      disconnect()
-      if (!mounted || element.value === undefined) return
-      owned = connectSlider({
-        controller: root.controller.value,
-        root: element.value,
-        track: root.track.value ?? root.root.value ?? element.value,
-        scope: part.scope,
-        part: part.part,
-        orientation: root.orientation.value,
-        direction: root.direction.value,
-        role: root.role.value,
-        disabled: root.state.value.disabled,
-        readOnly: root.state.value.readonly,
-        ...(root.label.value === undefined ? {} : { label: root.label.value }),
-        ...(root.formatValue.value === undefined ? {} : { formatValue: root.formatValue.value }),
-        onUpdate: root.refresh,
-      })
-      root.connection.value = owned
-    })
-    onMounted(() => { mounted = true; connect() })
-    onBeforeUnmount(() => {
-      mounted = false; disconnect()
-      if (root.thumb.value === element.value) root.thumb.value = undefined
-      element.value = undefined
-    })
-    watch([root.controller, root.track, root.root, root.orientation, root.direction, root.role, root.label, root.formatValue, element], connect, { flush: 'post' })
-    const attributes = computed(() => getSliderAttributes(root.controller.value, {
-      scope: part.scope,
-      part: part.part,
-      orientation: root.orientation.value,
-      role: root.role.value,
-      disabled: root.state.value.disabled,
-      readOnly: root.state.value.readonly,
-      ...(root.label.value === undefined ? {} : { label: root.label.value }),
-      ...(root.formatValue.value === undefined ? {} : { formatValue: root.formatValue.value }),
-    }))
-    return (): VNodeChild => h(Primitive, mergeProps(attrs, attributes.value as Record<string, unknown>, {
-      as: props.as, asChild: props.asChild,
-      elementRef: (node: unknown) => {
-        element.value = node instanceof HTMLElement ? node : undefined
-        root.thumb.value = element.value
-      },
-      'data-scope': part.scope,
-      'data-part': part.part,
+    return (): VNodeChild => h(Primitive, mergeProps(attrs, root.thumbAttributes.value as Record<string, unknown>, {
+      as: props.as, asChild: props.asChild, elementRef: root.setThumb,
       'data-percentage': String(root.state.value.percentage),
       style: { '--sectile-slider-percentage': `${root.state.value.percentage}%` },
     }), { default: () => slots['default']?.(root.state.value) })

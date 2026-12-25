@@ -140,7 +140,7 @@ test('native control owners inherit SSR names and form association while preserv
   const controls = [
     metadata => h(TextField, { defaultValue: 'hello', ...metadata }),
     metadata => h(ComboboxRoot, { items: [{ id: 'a', label: 'Alpha' }], defaultInputValue: 'Alpha' }, () => h(ComboboxInput, metadata)),
-    metadata => h(SpinButtonRoot, { defaultValue: 5 }, () => h(SpinButtonInput, metadata)),
+    metadata => h(SpinButtonRoot, { min: 0, max: 9, defaultValue: 5 }, () => h(SpinButtonInput, metadata)),
     metadata => h(EditableRoot, { defaultValue: 'hello', defaultEditing: true }, () => h(EditableInput, metadata)),
   ]
   const browser = createTestWindow()
@@ -181,7 +181,7 @@ test('native parts retain explicit interaction overrides from their Sectile owne
   const { QuantityFieldRoot, QuantityFieldInput, createStandardQuantityPolicies } = await import('../.verification-dist/quantity-field.js')
   const cases = [
     [ComboboxRoot, ComboboxInput, { items: [{ id: 'a', label: 'Alpha' }] }],
-    [SpinButtonRoot, SpinButtonInput, {}],
+    [SpinButtonRoot, SpinButtonInput, { min: 0, max: 9 }],
     [EditableRoot, EditableInput, { defaultEditing: true }],
     [QuantityFieldRoot, QuantityFieldInput, { policies: createStandardQuantityPolicies('metre') }],
   ]

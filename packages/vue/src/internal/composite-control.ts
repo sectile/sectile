@@ -189,7 +189,8 @@ export function ownedValue<State, Configuration, Value>(
   const source = computed<Value | undefined>((previous) => read(previous))
   return {
     controlled: useControlledStateInvariant(component, prop, () => source.value), source, hear: tell,
-    take: ({ state }) => source.value ?? (state === null ? initial : undefined),
+    // Null is a value of its own, as the text of a field that holds none.
+    take: ({ state }) => source.value !== undefined ? source.value : state === null ? initial : undefined,
   }
 }
 

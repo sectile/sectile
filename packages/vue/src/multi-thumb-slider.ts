@@ -1,26 +1,31 @@
 import {
-  computed, defineComponent, h, inject, mergeProps, nextTick, onBeforeUnmount, onMounted, provide,
-  shallowRef, watch, type ComputedRef, type PropType, type SlotsType, type VNodeChild,
+  computed, defineComponent, h, inject, mergeProps, provide, shallowRef, watch,
+  type ComputedRef, type PropType, type ShallowRef, type SlotsType, type VNodeChild,
 } from 'vue'
 import {
-  createMultiThumbSlider, getMultiThumbSliderThumbAttributes, type MultiThumbSliderConnection, type MultiThumbSliderPolicies,
+  connectMultiThumbSlider,
+  createMultiThumbSliderController,
+  getMultiThumbSliderThumbAttributes,
+  type MultiThumbSliderConfiguration,
+  type MultiThumbSliderConnection,
+  type MultiThumbSliderControlledValues,
+  type MultiThumbSliderController,
+  type MultiThumbSliderPolicies,
+  type MultiThumbSliderState,
 } from '@sectile/dom/multi-thumb-slider'
-import { tryCreateMultiThumbSliderState } from '@sectile/core/multi-thumb-slider'
-import { tryCreateSequence } from '@sectile/core/sequence'
-import { sameStableIDOrder } from '@sectile/core/identity'
-import { unwrap } from '@sectile/core/result'
-import { createSliderControllerFromRange } from '@sectile/dom/slider'
-import { replaceConnection } from '@sectile/dom/connection'
-import type { FormSubmissionRegistration } from './form/control.js'
 import {
   hiddenValueSubmissionCapabilities,
   useCompositeFormControl,
   useFormSubmissionProjection,
   useFormControlFlags,
+  type FormSubmissionRegistration,
 } from './form/control.js'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { useHostDirection } from './host-provider.js'
-import { useControlledStateInvariant } from './internal/controlled-state.js'
+import { normalizeDecimalInput, normalizeRangeInput, percentageOnRange } from './input/decimal-input.js'
+import { keepIDs, sameIDs } from './internal/collection.js'
+import { keepRules, ownedValue, useCompositeControl } from './internal/composite-control.js'
+import { useItemElement, type ElementRegistry } from './internal/element-connection.js'
 
 export interface MultiThumbSliderRootProps {
   readonly thumbs: readonly string[]
@@ -53,13 +58,10 @@ export interface MultiThumbSliderPartProps { readonly as?: PrimitiveAs; readonly
 
 interface Context {
   readonly state: ComputedRef<MultiThumbSliderRootSlotProps>
-  readonly thumbs: ComputedRef<readonly string[]>
   readonly orientation: ComputedRef<'horizontal' | 'vertical'>
-  readonly connection: ComputedRef<MultiThumbSliderConnection<string> | undefined>
-  registerTrack(element?: HTMLElement): void
-  registerThumb(id: string, element?: HTMLElement): void
-  requestConnect(): void
-  thumbIndex(id: string): number | null
+  readonly track: ShallowRef<HTMLElement | undefined>
+  readonly thumbs: ElementRegistry
+  thumbIndex(id: string): number
   attributesFor(id: string): Readonly<Record<string, string | number | undefined>>
 }
 const key = Symbol('SectileMultiThumbSliderRoot')
@@ -71,6 +73,7 @@ export const MultiThumbSliderRoot = /* @__PURE__ */ defineComponent({
   props: {
     thumbs: { type: Array as PropType<readonly string[]>, required: true },
     modelValue: { type: Array as PropType<readonly (number | string)[]>, default: undefined },
+    // Without values every thumb starts as low as the gap lets it be.
     defaultValue: { type: Array as PropType<readonly (number | string)[]>, default: undefined },
     min: { type: [Number, String], default: 0 }, max: { type: [Number, String], default: 100 }, step: { type: [Number, String], default: 1 },
     orientation: { type: String as PropType<'horizontal' | 'vertical'>, default: 'horizontal' },
@@ -87,36 +90,66 @@ export const MultiThumbSliderRoot = /* @__PURE__ */ defineComponent({
   emits: { 'update:modelValue': (_values: readonly string[]): boolean => true },
   slots: Object as SlotsType<{ default: (props: MultiThumbSliderRootSlotProps) => VNodeChild }>,
   setup(props, { attrs, emit, slots }) {
-    const flags = useFormControlFlags(props)
-    const hostDirection = useHostDirection(), direction = computed(() => props.direction ?? hostDirection.value)
-    const thumbs = computed<readonly string[]>((previous) => {
-      const next = props.thumbs
-      return previous !== undefined && (previous === next || sameStableIDOrder(previous, next)) ? previous : next
+    type State = MultiThumbSliderState<string>
+    type Configuration = MultiThumbSliderConfiguration<string>
+    const flags = useFormControlFlags(props), hostDirection = useHostDirection()
+    const track = shallowRef<HTMLElement>(), submissions = new Map<number, HTMLInputElement>()
+    const thumbs = computed<readonly string[]>((previous) => keepIDs(previous, props.thumbs))
+    const policies = computed<MultiThumbSliderPolicies | undefined>((previous) => keepRules(previous, props.policies))
+    const firstThumbs = thumbs.value, firstValues = (props.defaultValue ?? firstThumbs.map(() => props.min)).map(normalizeDecimalInput)
+    const values = ownedValue<State, Configuration, readonly string[]>({
+      name: ['MultiThumbSliderRoot', 'modelValue'], initial: firstValues,
+      read: (previous) => props.modelValue === undefined ? undefined : keepIDs(previous, props.modelValue.map(normalizeDecimalInput)),
+      tell: (next) => { emit('update:modelValue', next) },
     })
-    const root = shallowRef<HTMLElement>(); const track = shallowRef<HTMLElement>()
-    const submissions = new Map<number, HTMLInputElement>()
-    const connection = shallowRef<MultiThumbSliderConnection<string>>()
-    const initialValues = normalizeValues(props.modelValue ?? props.defaultValue ?? props.thumbs.map(() => props.min))
-    const local = shallowRef<readonly string[]>(initialValues)
-    let mounted = false, resetScheduled = false, connectScheduled = false
-    const controlled = useControlledStateInvariant('MultiThumbSliderRoot', 'modelValue', () => props.modelValue)
-    const rangeController = computed(() => {
-      const result = createSliderControllerFromRange({ min: String(props.min), max: String(props.max), step: String(props.step) })
-      if (!result.ok) throw new TypeError(result.error.message)
-      return result.value
+    let connectedTrack: HTMLElement | undefined
+    const { controller, state: held, configuration, reset, connected } = useCompositeControl<
+      State, Configuration, MultiThumbSliderControlledValues, MultiThumbSliderController<string>, MultiThumbSliderConnection<string>
+    >({
+      configuration: computed<Configuration>(() => ({
+        ...normalizeRangeInput(props), thumbs: thumbs.value,
+        orientation: props.orientation, direction: props.direction ?? hostDirection.value,
+        disabled: flags.value.disabled, readOnly: flags.value.readonly,
+        ...(policies.value === undefined ? {} : { policies: policies.value }),
+        ...(props.label === undefined ? {} : { label: props.label }),
+        ...(props.getThumbLabel === undefined ? {} : { getThumbLabel: props.getThumbLabel }),
+        ...(props.formatValue === undefined ? {} : { formatValue: props.formatValue }),
+      })),
+      values: {
+        values: {
+          ...values,
+          take: (update) => {
+            const taken = values.take(update), { thumbs: present, min } = update.next
+            // A reset gives each thumb the value that it had at first, also when others came or went since.
+            return taken !== firstValues || sameIDs(present, firstThumbs)
+              ? taken
+              : present.map((id) => firstValues[firstThumbs.indexOf(id)] ?? min)
+          },
+        },
+      },
+      create: (options) => createMultiThumbSliderController(options),
+      connect: (slider, root, onUpdate) => {
+        connectedTrack = track.value
+        return connectMultiThumbSlider({ controller: slider, root, ...(connectedTrack === undefined ? {} : { track: connectedTrack }), onUpdate })
+      },
     })
-    const current = computed(() => normalizeValues(props.modelValue ?? local.value))
-    const percentages = computed(() => current.value.map((value) => {
-      const tick = rangeController.value.range.tickOf(value)
-      if (tick === null) throw new TypeError(`Multi-thumb slider value ${value} is outside its exact range.`)
-      return rangeController.value.range.count === 0 ? 0 : tick / rangeController.value.range.count * 100
-    }))
-    const active = shallowRef<string | null>(props.thumbs[0] ?? null)
+    watch(track, () => { if (track.value !== connectedTrack) connected.reconnect() }, { flush: 'post' })
+
+    const state = computed<MultiThumbSliderRootSlotProps>(() => {
+      const { values, cursor } = held.value, { disabled = false, readOnly = false } = configuration.value
+      return Object.freeze({
+        values, percentages: Object.freeze(values.map((value) => percentageOnRange(controller.range, value))),
+        activeThumb: cursor.current, disabled, readonly: readOnly,
+      })
+    })
     const submissionProps = useFormSubmissionProjection(props)
     const participation = useCompositeFormControl({
-      root: () => root.value ?? null,
-      focusTarget: () => root.value?.querySelector<HTMLElement>('[data-sectile-multi-thumb]') ?? root.value ?? null,
-      submissions: () => current.value.flatMap<FormSubmissionRegistration>((_value, index) => {
+      root: () => connected.element.value ?? null,
+      focusTarget: () => {
+        const root = connected.element.value ?? null
+        return root?.querySelector<HTMLElement>('[data-sectile-multi-thumb]') ?? root
+      },
+      submissions: () => state.value.values.flatMap<FormSubmissionRegistration>((_value, index) => {
         const element = submissions.get(index)
         return element === undefined ? [] : [{
           element: () => element,
@@ -124,118 +157,28 @@ export const MultiThumbSliderRoot = /* @__PURE__ */ defineComponent({
           capabilities: hiddenValueSubmissionCapabilities,
         }]
       }),
-      reset: () => {
-        if (controlled || resetScheduled) return
-        resetScheduled = true
-        queueMicrotask(() => {
-          resetScheduled = false
-          if (!mounted) return
-          local.value = initialValues
-          connect()
-        })
-      },
+      reset,
     })
-    const state = computed<MultiThumbSliderRootSlotProps>(() => Object.freeze({
-      values: current.value, percentages: percentages.value, activeThumb: active.value,
-      disabled: flags.value.disabled, readonly: flags.value.readonly,
-    }))
-    const ticks = (values: readonly string[]): readonly number[] => values.map((value) => {
-      const tick = rangeController.value.range.tickOf(value)
-      if (tick === null) throw new TypeError(`Multi-thumb slider value ${value} is outside its exact range.`)
-      return tick
-    })
-    const domain = computed(() => connection.value?.domain ?? unwrap(tryCreateSequence(thumbs.value)))
-    const projection = computed(() => {
-      const values = current.value
-      return connection.value?.getSnapshot().state
-        ?? unwrap(tryCreateMultiThumbSliderState(domain.value, rangeController.value.range, ticks(values), null, props.policies))
-    })
-    const refresh = (): void => {
-      if (connection.value === undefined) return
-      local.value = connection.value.getValues(); active.value = connection.value.getSnapshot().state.cursor.current
-    }
-    const connect = (): void => replaceConnection(() => {
-      connectScheduled = false
-      connection.value?.disconnect(); connection.value = undefined
-      if (!mounted || root.value === undefined) return
-      connection.value = createMultiThumbSlider({
-        root: root.value, ...(track.value === undefined ? {} : { track: track.value }), thumbs: thumbs.value,
-        min: String(props.min), max: String(props.max), step: String(props.step),
-        ...(controlled ? { values: ticks(current.value) } : { defaultValues: ticks(current.value) }),
-        disabled: flags.value.disabled, readOnly: flags.value.readonly, orientation: props.orientation, direction: direction.value,
-        ...(props.label === undefined ? {} : { label: props.label }),
-        ...(props.getThumbLabel === undefined ? {} : { getThumbLabel: props.getThumbLabel }),
-        ...(props.formatValue === undefined ? {} : { formatValue: props.formatValue }),
-        ...(props.policies === undefined ? {} : { policies: props.policies }),
-        onValuesChange: (nextTicks) => {
-          const next = Object.freeze(nextTicks.map((tick) => {
-            const value = rangeController.value.range.valueAt(tick)
-            if (value === null) throw new TypeError(`Multi-thumb slider tick ${tick} is outside its exact range.`)
-            return value
-          }))
-          local.value = next
-          emit('update:modelValue', next)
-        },
-        onUpdate: refresh,
-      })
-      refreshThumbs(); refresh()
-    })
-    const requestConnect = (): void => {
-      if (!mounted || connectScheduled) return
-      connectScheduled = true
-      void nextTick(() => {
-        if (!mounted || !connectScheduled) return
-        connect()
-      })
-    }
-    const refreshThumbs = (): void => {
-      if (root.value === undefined || connection.value === undefined) return
-      root.value.querySelectorAll<HTMLElement>('[data-sectile-multi-thumb]').forEach((element) => {
-        const id = element.dataset['sectileMultiThumb']; if (id !== undefined) connection.value?.setThumbAttributes(element, id)
-      })
-    }
     provide<Context>(key, {
-      state, thumbs, orientation: computed(() => props.orientation), connection: computed(() => connection.value),
-      registerTrack: (element) => { track.value = element },
-      registerThumb: (id, element) => {
-        if (element === undefined) requestConnect(); else connection.value?.setThumbAttributes(element, id)
+      state, track, orientation: computed(() => props.orientation),
+      thumbs: connected.registry((connection, element, id) => { connection.setThumbAttributes(element, id) },
+        (connection, element, id) => { connection.releaseThumb(element, id) }),
+      thumbIndex: (id) => { void configuration.value; return controller.domain.indexOf(id) ?? -1 },
+      attributesFor: (id) => {
+        void held.value; void configuration.value
+        return getMultiThumbSliderThumbAttributes(controller, id)
       },
-      requestConnect,
-      thumbIndex: id => domain.value.indexOf(id),
-      attributesFor: id => getMultiThumbSliderThumbAttributes({ domain: domain.value, range: connection.value?.range ?? rangeController.value.range, state: projection.value, id,
-        orientation: props.orientation, disabled: flags.value.disabled, readOnly: flags.value.readonly,
-        ...(props.policies === undefined ? {} : { policies: props.policies }),
-        ...(props.getThumbLabel === undefined ? {} : { label: props.getThumbLabel(id) }),
-        ...(props.formatValue === undefined ? {} : { formatValue: props.formatValue }),
-      }),
     })
-    onMounted(() => { mounted = true; requestConnect() })
-    onBeforeUnmount(() => {
-      mounted = false; resetScheduled = false; connectScheduled = false
-      connection.value?.disconnect(); connection.value = undefined
-      root.value = undefined; track.value = undefined; submissions.clear()
-    })
-    watch([thumbs, () => props.min, () => props.max, () => props.step, () => props.orientation, direction,
-      () => flags.value.disabled, () => flags.value.readonly, () => props.policies, () => props.label,
-      () => props.getThumbLabel, () => props.formatValue, () => props.modelValue], (next, previous) => {
-      if (!mounted) return
-      for (let index = 0; index < next.length - 1; index++) {
-        if (next[index] !== previous[index]) { connect(); return }
-      }
-      if (connectScheduled || !controlled || props.modelValue === undefined || connection.value === undefined) return
-      const result = connection.value.syncControlledValues({ values: ticks(normalizeValues(props.modelValue)), highlightedValue: active.value })
-      if (!result.ok) throw new TypeError(result.error.message); refresh()
-    })
-    watch([root, track], requestConnect, { flush: 'post' })
     return (): VNodeChild => {
-      const style = Object.fromEntries(percentages.value.map((value, index) => [`--sectile-thumb-${index}-percentage`, `${value}%`]))
+      const { values, percentages } = state.value
+      const style = Object.fromEntries(percentages.map((value, index) => [`--sectile-thumb-${index}-percentage`, `${value}%`]))
       const visual = h(Primitive, mergeProps(participation.controlProps.value, attrs, {
-        as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { root.value = node instanceof HTMLElement ? node : undefined },
+        as: props.as, asChild: props.asChild, elementRef: connected.setElement,
         role: 'group', ...(props.label === undefined ? {} : { 'aria-label': props.label }), 'data-scope': 'multi-thumb-slider', 'data-part': 'root',
         'data-orientation': props.orientation, style,
       }), { default: () => slots['default']?.(state.value) })
       if (props.name === undefined && props.form === undefined && !props.required && !participation.participating) return visual
-      return [visual, ...current.value.map((value, index) => h('input', {
+      return [visual, ...values.map((value, index) => h('input', {
         key: index,
         ref: (element: unknown) => {
           if (element instanceof HTMLInputElement) submissions.set(index, element)
@@ -254,10 +197,14 @@ export type MultiThumbSliderValueChangeHandler = (values: readonly string[]) => 
 export const MultiThumbSliderTrack = /* @__PURE__ */ defineComponent({
   name: 'SectileMultiThumbSliderTrack', inheritAttrs: false, props: partProps,
   slots: Object as SlotsType<{ default: (props: MultiThumbSliderRootSlotProps) => VNodeChild }>,
-  setup(props, { attrs, slots }) { const root = useRoot('MultiThumbSliderTrack'); return (): VNodeChild => h(Primitive, mergeProps(attrs, {
-    as: props.as, asChild: props.asChild, elementRef: (node: unknown) => root.registerTrack(node instanceof HTMLElement ? node : undefined),
-    'data-scope': 'multi-thumb-slider', 'data-part': 'track', 'data-orientation': root.orientation.value,
-  }), { default: () => slots['default']?.(root.state.value) }) },
+  setup(props, { attrs, slots }) {
+    const root = useRoot('MultiThumbSliderTrack')
+    return (): VNodeChild => h(Primitive, mergeProps(attrs, {
+      as: props.as, asChild: props.asChild,
+      elementRef: (node: unknown) => { root.track.value = node instanceof HTMLElement ? node : undefined },
+      'data-scope': 'multi-thumb-slider', 'data-part': 'track', 'data-orientation': root.orientation.value,
+    }), { default: () => slots['default']?.(root.state.value) })
+  },
 })
 
 export const MultiThumbSliderRange = /* @__PURE__ */ defineComponent({
@@ -272,9 +219,10 @@ export const MultiThumbSliderRange = /* @__PURE__ */ defineComponent({
       return { '--sectile-range-start': `${start}%`, '--sectile-range-end': `${end}%` }
     })
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
-    as: props.as, asChild: props.asChild, 'aria-hidden': 'true', 'data-scope': 'multi-thumb-slider', 'data-part': 'range',
-    style: style.value,
-  }), { default: () => slots['default']?.(root.state.value) }) },
+      as: props.as, asChild: props.asChild, 'aria-hidden': 'true', 'data-scope': 'multi-thumb-slider', 'data-part': 'range',
+      style: style.value,
+    }), { default: () => slots['default']?.(root.state.value) })
+  },
 })
 
 export const MultiThumbSliderThumb = /* @__PURE__ */ defineComponent({
@@ -282,24 +230,21 @@ export const MultiThumbSliderThumb = /* @__PURE__ */ defineComponent({
   props: { value: { type: String, required: true }, ...partProps },
   slots: Object as SlotsType<{ default: (props: MultiThumbSliderThumbSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) {
-    const root = useRoot('MultiThumbSliderThumb')
-    onBeforeUnmount(root.requestConnect)
-    watch(() => props.value, root.requestConnect, { flush: 'post' })
+    const root = useRoot('MultiThumbSliderThumb'), elementRef = useItemElement(() => props.value, root.thumbs)
     const slot = computed<MultiThumbSliderThumbSlotProps>(() => {
-      const index = root.thumbIndex(props.value) ?? -1
+      const index = root.thumbIndex(props.value)
       return { ...root.state.value, value: props.value, index, percentage: root.state.value.percentages[index] ?? 0 }
     })
-    return (): VNodeChild => {
-      const index = root.thumbIndex(props.value) ?? -1
-      return h(Primitive, mergeProps(attrs, root.attributesFor(props.value), {
-        as: props.as, asChild: props.asChild,
-        elementRef: (node: unknown) => root.registerThumb(props.value, node instanceof HTMLElement ? node : undefined),
-        'data-sectile-multi-thumb': props.value, 'data-scope': 'multi-thumb-slider', 'data-part': 'thumb',
-        'data-index': index, style: { '--sectile-thumb-percentage': `${root.state.value.percentages[index] ?? 0}%` },
-      }), { default: () => slots['default']?.({ ...slot.value, index, percentage: root.state.value.percentages[index] ?? 0 }) })
-    }
+    return (): VNodeChild => h(Primitive, mergeProps(attrs, root.attributesFor(props.value), {
+      as: props.as, asChild: props.asChild, elementRef,
+      'data-sectile-multi-thumb': props.value, 'data-scope': 'multi-thumb-slider', 'data-part': 'thumb',
+      'data-index': slot.value.index, style: { '--sectile-thumb-percentage': `${slot.value.percentage}%` },
+    }), { default: () => slots['default']?.(slot.value) })
   },
 })
 
-function normalizeValues(values: readonly (number | string)[]): readonly string[] { return Object.freeze(values.map(String)) }
-function useRoot(part: string): Context { const root = inject<Context>(key); if (root === undefined) throw new TypeError(`${part} must be used inside MultiThumbSliderRoot.`); return root }
+function useRoot(part: string): Context {
+  const root = inject<Context>(key)
+  if (root === undefined) throw new TypeError(`${part} must be used inside MultiThumbSliderRoot.`)
+  return root
+}

@@ -18,7 +18,9 @@ export const WindowSplitterRoot = defineComponent({
   props: {
     min: { type: [Number, String], default: 0 }, max: { type: [Number, String], default: 100 }, step: { type: [Number, String], default: 1 },
     modelValue: { type: [Number, String], default: undefined }, defaultValue: { type: [Number, String], default: 50 },
-    pageStep: { type: Number, default: 10 }, orientation: { type: String as PropType<'horizontal' | 'vertical'>, default: 'horizontal' },
+    pageStep: { type: Number, default: undefined }, orientation: { type: String as PropType<'horizontal' | 'vertical'>, default: 'horizontal' },
+    // Without a direction the splitter follows the host's reading direction.
+    direction: { type: String as PropType<'ltr' | 'rtl'>, default: undefined },
     disabled: { type: Boolean, default: false }, label: { type: String, default: 'Resize panels' },
     name: { type: String, default: undefined }, form: { type: String, default: undefined },
     formatValue: { type: Function as PropType<WindowSplitterValueFormatter>, default: undefined },

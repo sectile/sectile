@@ -20,7 +20,7 @@ Object.assign(globalThis, {
   MutationObserver: browserWindow.MutationObserver,
 })
 
-const { createApp, h, nextTick, ref, shallowRef } = await import('vue')
+const { createApp, h, nextTick, ref, shallowReactive, shallowRef } = await import('vue')
 const { SpinButtonDecrement, SpinButtonIncrement, SpinButtonInput, SpinButtonRoot } = await import('../.verification-dist/spin-button.js')
 const {
   SliderRange,
@@ -39,6 +39,7 @@ const {
   WindowSplitterPane,
   WindowSplitterRoot,
 } = await import('../.verification-dist/window-splitter.js')
+const { HostProvider } = await import('../.verification-dist/host-provider.js')
 
 async function settle() {
   await nextTick()
@@ -151,7 +152,6 @@ test('Vue slider reconfigures interaction when readonly and disabled change', as
 })
 
 test('Vue sliders follow the host reading direction unless they set their own', async () => {
-  const { HostProvider } = await import('../.verification-dist/host-provider.js')
   const host = document.createElement('div')
   document.body.append(host)
   const hostDirection = shallowRef('rtl'), own = shallowRef(undefined)
@@ -292,6 +292,100 @@ test('Vue multi-thumb slider accepts simultaneous controlled range and values ag
   } finally { app.unmount(); host.remove() }
 })
 
+/** Renders a slider whose owner reads `props` on every render, and records what it is told. */
+async function mountSlider(t, Root, parts, initial) {
+  const host = document.createElement('div'), props = shallowReactive(initial), log = [], errors = []
+  document.body.append(host)
+  const app = createApp({
+    render: () => h('form', null, [h(Root, { ...props, 'onUpdate:modelValue': (value) => { log.push(value) } }, parts)]),
+  })
+  app.config.errorHandler = (error) => { errors.push(error) }
+  app.mount(host)
+  await settle()
+  t.after(() => { app.unmount(); host.remove(); assert.deepEqual(errors, []) })
+  const values = () => [...host.querySelectorAll('[role="slider"]')].map((thumb) => thumb.getAttribute('aria-valuenow'))
+  return {
+    host, props, log, values, thumbs: () => [...host.querySelectorAll('[role="slider"]')],
+    // The controls hear of a reset once nobody can cancel it any more.
+    async reset() { host.querySelector('form').reset(); await new Promise((resolve) => setTimeout(resolve, 5)) },
+  }
+}
+const singleParts = () => h(SliderTrack, null, () => h(SliderThumb))
+
+test('a slider follows its bounds, and only an owner that holds the value is asked', async (t) => {
+  for (const controlled of [false, true]) {
+    const slider = await mountSlider(t, SliderRoot, singleParts, { [controlled ? 'modelValue' : 'defaultValue']: 80, name: 'volume' })
+    Object.assign(slider.props, { max: 120, step: 30 })
+    await settle()
+    assert.deepEqual(slider.values(), ['90'], 'a value that no longer exists is shown as the nearest one')
+    assert.deepEqual(slider.log, controlled ? ['90'] : [])
+    assert.equal(slider.host.querySelector('input').value, '90')
+
+    if (controlled) continue
+    Object.assign(slider.props, { max: 100, step: 1 })
+    await settle()
+    await slider.reset()
+    assert.deepEqual(slider.values(), ['80'], 'a reset puts back the value of the start')
+    assert.equal(slider.host.querySelector('input').value, '80')
+  }
+})
+
+test('a slider starts at the nearest value of its range, and reads numbers in exponent form', async (t) => {
+  const outside = await mountSlider(t, SliderRoot, singleParts, { min: 10, max: 20, defaultValue: 90 })
+  assert.deepEqual(outside.values(), ['20'])
+  await outside.reset()
+  assert.deepEqual(outside.values(), ['20'])
+
+  const fine = await mountSlider(t, SliderRoot, singleParts, { min: 0, max: 1e-6, step: 1e-7, modelValue: 5e-7 })
+  assert.equal(fine.host.querySelector('[data-part="root"]').style.getPropertyValue('--sectile-slider-percentage'), '50%')
+  fine.thumbs()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+  assert.deepEqual(fine.log, ['0.0000006'])
+
+  // 0.29 times 100 is 28.999999999999996 in floating point.
+  const part = await mountSlider(t, SliderRoot, singleParts, { min: 0, max: 1, step: 0.01, defaultValue: 0.29 })
+  assert.equal(part.host.querySelector('[data-part="root"]').style.getPropertyValue('--sectile-slider-percentage'), '29%')
+})
+
+test('a drag goes on over new bounds and ends when the slider is switched off', async (t) => {
+  const slider = await mountSlider(t, SliderRoot, singleParts, { defaultValue: 0 })
+  const track = slider.host.querySelector('[data-part="track"]')
+  horizontalTrack(track)
+  const pointer = (type, clientX) => track.dispatchEvent(new PointerEvent(type, { bubbles: true, isPrimary: true, pointerId: 3, clientX, clientY: 5 }))
+  pointer('pointerdown', 10)
+  slider.props.max = 200
+  await settle()
+  pointer('pointermove', 20)
+  assert.deepEqual(slider.log, ['10', '40'])
+  slider.props.disabled = true
+  await settle()
+  slider.props.disabled = false
+  await settle()
+  pointer('pointermove', 50)
+  assert.deepEqual(slider.log, ['10', '40'])
+})
+
+test('thumbs without values keep their gap, follow their bounds and come and go', async (t) => {
+  const props = shallowReactive({ thumbs: ['a', 'b'], policies: { minGap: 5 } })
+  const slider = await mountSlider(t, MultiThumbSliderRoot, () => props.thumbs.map((value) => h(MultiThumbSliderThumb, { key: value, value })), props)
+  assert.deepEqual(slider.values(), ['0', '5'])
+  slider.thumbs()[1].focus()
+  slider.thumbs()[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }))
+  await settle()
+  assert.deepEqual(slider.log, [['0', '100']])
+
+  slider.props.max = 50
+  await settle()
+  assert.deepEqual(slider.values(), ['0', '50'])
+  slider.props.thumbs = ['a', 'c', 'b']
+  await settle()
+  assert.equal(slider.values().length, 3)
+  slider.props.thumbs = ['b', 'c']
+  await settle()
+  await slider.reset()
+  assert.deepEqual(slider.values(), ['0', '5'], 'a thumb that came later starts as low as it can')
+  assert.equal(slider.log.length, 1, 'nobody is told of what the application did itself')
+})
+
 test('Vue window splitter updates its constrained surface with live range and orientation', async () => {
   const host = document.createElement('div'); document.body.append(host)
   const options = shallowRef({ min: 20, max: 80, orientation: 'horizontal' })
@@ -307,13 +401,36 @@ test('Vue window splitter updates its constrained surface with live range and or
     assert.equal(track.style.insetBlockStart, '30%')
     assert.equal(track.style.insetBlockEnd, '30%')
     assert.equal(track.style.insetInlineStart, '')
-    assert.equal(handle.getAttribute('aria-orientation'), 'vertical')
+    // The panes stand on top of each other, so the line between them is a horizontal one.
+    assert.equal(handle.getAttribute('aria-orientation'), 'horizontal')
     track.getBoundingClientRect = () => ({ x: 0, y: 30, left: 0, top: 30, right: 10, bottom: 70,
       width: 10, height: 40, toJSON: () => ({}) })
-    handle.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, isPrimary: true, clientX: 5, clientY: 60, pointerId: 9 }))
+    pull(handle, { clientX: 5, clientY: 50 }, { clientX: 5, clientY: 60 })
     await settle()
     assert.equal(handle.getAttribute('aria-valuenow'), '60')
     assert.deepEqual(updates, ['60'])
+  } finally { app.unmount(); host.remove() }
+})
+
+/** Takes the handle at one place, moves it to another and lets it go. */
+function pull(handle, from, to) {
+  const pointer = (type, place) => handle.dispatchEvent(new PointerEvent(type, { bubbles: true, isPrimary: true, pointerId: 9, ...place }))
+  pointer('pointerdown', from); pointer('pointermove', to); pointer('pointerup', to)
+}
+
+test('Vue window splitter follows the reading direction of its host', async () => {
+  const host = document.createElement('div'), updates = []
+  document.body.append(host)
+  const app = createApp({ render: () => h(HostProvider, { direction: 'rtl' }, () => h(WindowSplitterRoot, {
+    defaultValue: 30, 'onUpdate:modelValue': (value) => { updates.push(value) },
+  }, () => [h(WindowSplitterPane, { side: 'before' }), h(WindowSplitterHandle), h(WindowSplitterPane, { side: 'after' })])) })
+  try {
+    app.mount(host); await settle()
+    const handle = host.querySelector('[data-part="handle"]')
+    horizontalTrack(host.querySelector('[data-constraint-track]'))
+    pull(handle, { clientX: 70, clientY: 5 }, { clientX: 60, clientY: 5 })
+    handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }))
+    assert.deepEqual(updates, ['40', '41'])
   } finally { app.unmount(); host.remove() }
 })
 
@@ -356,12 +473,7 @@ test('Vue window splitter drags against the complete pane surface', async () => 
   await settle()
   assert.equal(handle.getAttribute('aria-valuenow'), '35')
 
-  handle.dispatchEvent(new PointerEvent('pointerdown', {
-    bubbles: true, isPrimary: true,
-    clientX: 72,
-    clientY: 5,
-    pointerId: 4,
-  }))
+  pull(handle, { clientX: 35, clientY: 5 }, { clientX: 72, clientY: 5 })
   await settle()
   assert.equal(handle.getAttribute('aria-valuenow'), '72')
   assert.deepEqual(updates, ['72'])
@@ -401,17 +513,12 @@ test('Vue window splitter keeps the visual separator inside min and max pane per
     width: 50, height: 10, toJSON: () => ({}),
   })
 
-  handle.dispatchEvent(new PointerEvent('pointerdown', {
-    bubbles: true, isPrimary: true, clientX: 0, clientY: 5, pointerId: 5,
-  }))
+  pull(handle, { clientX: 34, clientY: 5 }, { clientX: 0, clientY: 5 })
   await settle()
   assert.equal(handle.getAttribute('aria-valuenow'), '22')
   assert.match(root.getAttribute('style') ?? '', /--sectile-window-splitter-percentage:\s*22%/)
 
-  handle.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 5 }))
-  handle.dispatchEvent(new PointerEvent('pointerdown', {
-    bubbles: true, isPrimary: true, clientX: 100, clientY: 5, pointerId: 6,
-  }))
+  pull(handle, { clientX: 22, clientY: 5 }, { clientX: 100, clientY: 5 })
   await settle()
   assert.equal(handle.getAttribute('aria-valuenow'), '72')
   assert.match(root.getAttribute('style') ?? '', /--sectile-window-splitter-percentage:\s*72%/)

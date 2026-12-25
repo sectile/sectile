@@ -93,6 +93,42 @@ for (const controlled of [false, true]) test(`holding a button steps until the b
   assert.equal(spin.input.value, '9')
 })
 
+test('a control that stops being read-only takes the text that it refused before', async (t) => {
+  const spin = await mount(t, { modelValue: 3, readonly: true, label: 'Quantity' })
+  assert.deepEqual(['aria-valuenow', 'aria-label'].map((name) => spin.input.getAttribute(name)), ['3', 'Quantity'])
+  assert.deepEqual([spin.decrement, spin.increment].map((button) => button.getAttribute('aria-label')), ['Decrement', 'Increment'])
+  const type = (text) => { spin.type(text); spin.input.dispatchEvent(new window.FocusEvent('blur')) }
+  type('4')
+  assert.deepEqual(spin.log, [])
+
+  spin.props.readonly = false
+  await nextTick()
+  type('4')
+  assert.deepEqual(spin.log, [['draft', '4'], '4', ['draft', null]])
+  spin.increment.click()
+  assert.deepEqual(spin.log.slice(3), ['4'], 'the owner still holds the former value')
+})
+
+test('the value follows its bounds, and only an owner that holds it is asked', async (t) => {
+  for (const controlled of [false, true]) {
+    const spin = await mount(t, { [controlled ? 'modelValue' : 'defaultValue']: 9 })
+    spin.props.max = 5
+    await nextTick()
+    assert.equal(spin.input.value, '5')
+    assert.deepEqual(spin.log, controlled ? ['5'] : [])
+    spin.app.unmount()
+    t.mock.timers.reset()
+  }
+  const late = await mount(t, { defaultValue: 12 })
+  assert.equal(late.input.value, '10')
+})
+
+test('numbers in exponent form are bounds, steps and values', async (t) => {
+  const spin = await mount(t, { min: 0, max: 1e-6, step: 1e-7, defaultValue: 5e-7 })
+  spin.increment.click()
+  assert.deepEqual(spin.log, ['0.0000006'])
+})
+
 test('a hold ends when the control becomes read-only and when it is removed', async (t) => {
   const spin = await mount(t, { defaultValue: '4' })
   spin.pointer('pointerdown', spin.increment)

@@ -134,13 +134,15 @@ for (const [name, view, track, thumb] of [
   const values = [], fixture = await mount(() => view((value) => { values.push(Number(value)) }))
   try {
     const target = fixture.host.querySelector(thumb ?? track), captured = [track, thumb ?? track].map((part) => surface(fixture.host.querySelector(part)))
-    pointer(target, 'pointerdown', 10)
+    // The handle of a splitter is where its value is, so a press on it moves nothing.
+    pointer(target, 'pointerdown', thumb === undefined ? 10 : 0)
     for (const x of [20, 30, 40]) { await fixture.render(); pointer(target, 'pointermove', x) }
-    assert.deepEqual(values, [10, 20, 30, 40])
+    const expected = thumb === undefined ? [10, 20, 30, 40] : [20, 30, 40]
+    assert.deepEqual(values, expected)
     pointer(target, 'pointerup', 40)
     await fixture.render()
     pointer(target, 'pointermove', 80)
-    assert.deepEqual(values, [10, 20, 30, 40])
+    assert.deepEqual(values, expected)
     assert.deepEqual(captured.map(({ size }) => size), [0, 0])
     assert.deepEqual(fixture.errors, [])
   } finally { fixture.dispose() }
