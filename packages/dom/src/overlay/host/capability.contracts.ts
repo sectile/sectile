@@ -31,6 +31,8 @@ export interface OverlayPlacementStrategy {
   update?(): void
   // Follows an explicit refresh, a completed portal move and a finished exit, open or not.
   reconcile?(): void
+  // Stops following the surface but keeps where it is, for an exit that outlasts its layer. `disconnect` ends it.
+  retain?(): void
   // Releases everything `connect` acquired.
   disconnect?(): void
 }

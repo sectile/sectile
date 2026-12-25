@@ -17,6 +17,7 @@ import { swipeToDismiss } from '@sectile/dom/placement'
 import { HostPortal } from '../host-provider.js'
 import { createSheet, sheetProps, type SheetRootProps, type SheetRootSlotProps } from './sheet.js'
 import { createClosePart, createHandlePart, createOverlayPart } from './surface-parts.js'
+import { triggerDisabledAttributes } from '../internal/part-contract.js'
 import {
   overlayTriggerAttributes, useOverlayContent, useOverlayRoot,
   type OverlayContext, type OverlayRootEmit, type OverlayRootProps, type PopupConnection, type PopupFactoryOptions,
@@ -258,11 +259,11 @@ function createPopupMenuTrigger(kind: PopupMenuKind) {
           ...listeners,
           // A borrowed child keeps its own purpose; the menu is a second action on it.
           ...(borrowed ? overlayTriggerAttributes(open) : {
-            type: props.as === 'button' ? 'button' : undefined, ...(disabled ? { disabled: true } : {}),
+            type: props.as === 'button' ? 'button' : undefined,
+            // The context-menu connection leaves its trigger's interaction state to the author.
+            ...(kind === 'menu-button' ? triggerDisabledAttributes(disabled) : disabled ? { disabled: true } : {}),
             id: triggerID,
             ...overlayTriggerAttributes(open, { haspopup: 'menu', controls: overlay.controls.value }),
-            // The context-menu connection leaves its trigger's interaction state to the author.
-            'aria-disabled': kind === 'menu-button' && disabled ? 'true' : undefined,
             'data-scope': kind, 'data-part': 'trigger',
           }),
         }), { default: () => slots['default']?.(menu.state) })
@@ -280,8 +281,8 @@ function createPopupMenuContent(kind: PopupMenuKind) {
     slots: Object as SlotsType<{ default: (props: MenuRootSlotProps) => VNodeChild }>,
     setup(props, { attrs, slots }) {
       const { menu, overlay } = usePopupMenu(part)
-      const { present, elementRef, attributes } = useOverlayContent(overlay)
-      return (): VNodeChild => overlay.unmountOnExit.value && !present.value ? null : h(Primitive, mergeProps(attrs, {
+      const { mounted, elementRef, attributes } = useOverlayContent(overlay)
+      return (): VNodeChild => !mounted.value ? null : h(Primitive, mergeProps(attrs, {
         as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { elementRef(node) },
         ...attributes(),
       }), { default: () => slots['default']?.(menu.state) })

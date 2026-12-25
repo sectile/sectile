@@ -18,6 +18,7 @@ import { ConnectionListeners } from './internal/connection-listeners.js'
 import { switchablePlacement, type AnchoredPopupHost, type AnchoredPopupOptions } from './overlay/host/anchored-popup.js'
 import type { PlacementSwitchable } from './overlay/host/capability.contracts.js'
 export type { AnchoredPopupDismissalOptions, AnchoredPopupErrorCode, AnchoredPopupLayer, AnchoredPopupOptions } from './overlay/host/anchored-popup.js'
+import { createDisabledOwner, isTriggerDisabled } from './interaction/interaction.attributes.js'
 import { horizontalArrow, type ReadingDirection } from './interaction/keyboard.js'
 import type { PopupEventCause, PopupOpenChangeHandler, PopupOpenChangeRequestHandler } from './overlay/open-change.js'
 export type { LayerCloseReason, PopupEventCause, PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler } from './overlay/open-change.js'
@@ -193,6 +194,7 @@ class DOMCascadeSelectConnection<ID extends StableID> implements CascadeSelectOw
   readonly #family: ChoicePopupFamily
   readonly #listeners = new ConnectionListeners()
   readonly #triggerClick: (event: MouseEvent) => void
+  readonly #disableTrigger: (disabled: boolean) => void
   readonly #choice: DOMCascadeChoiceBinding<ID>
   #projectedOpen: boolean
   #connected = false
@@ -238,7 +240,8 @@ class DOMCascadeSelectConnection<ID extends StableID> implements CascadeSelectOw
         // The host owns Escape for the whole popup.
         if (event.key === 'Escape') return null
         // Closed native triggers activate through their click, not item selection.
-        if (event.target === options.trigger && !this.getSnapshot().state.open && (event.key === 'Enter' || event.key === ' ')) return null
+        if (event.target === options.trigger && !this.getSnapshot().state.open
+          && (event.key === 'Enter' || event.key === ' ' || isTriggerDisabled(options.trigger))) return null
         return toCascadeSelectEvent(event, options.direction)
       },
       popup: {
@@ -247,8 +250,9 @@ class DOMCascadeSelectConnection<ID extends StableID> implements CascadeSelectOw
         focusReadiness: () => !this.getSnapshot().state.open ? 'drop' : host.acceptsFocus() ? 'ready' : 'wait',
       },
     })
-    options.trigger.disabled = options.disabled === true
-    this.#triggerClick = (event) => { popup.input(event, event.detail > 0 ? 'pointer' : 'keyboard', 'trigger', () => { this.handleEvent('toggle') }) }
+    this.#disableTrigger = createDisabledOwner(options.trigger)
+    this.#disableTrigger(options.disabled === true)
+    this.#triggerClick = (event) => { popup.press(event, () => { this.handleEvent('toggle') }) }
     this.#listeners.add(options.trigger, 'click', this.#triggerClick)
     this.#projectTrigger()
     host.connect({
@@ -352,7 +356,7 @@ class DOMCascadeSelectConnection<ID extends StableID> implements CascadeSelectOw
     if (this.#disconnected) return
     this.#disconnected = true
     try { this.#context.host.disconnect() }
-    finally { this.#suspendResources(); this.#choice.disconnect() }
+    finally { this.#suspendResources(); this.#choice.disconnect(); this.#disableTrigger(false) }
   }
 
   #suspendResources(): void {

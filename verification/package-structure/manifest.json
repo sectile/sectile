@@ -2209,9 +2209,10 @@
           ]
         },
         "choice-popup": {
-          "reason": "Open-state requests, close causes and layer methods shared by the choice controls that open a popup, over the anchored popup host.",
+          "reason": "Open-state requests, close causes and layer methods shared by the choice controls that open a popup, over the anchored popup host. It reads whether the trigger is disabled.",
           "allows": [
             "foundation",
+            "interaction-attributes",
             "overlay-layer-manager",
             "overlay-open-change",
             "overlay-anchored-placement",
@@ -3174,6 +3175,7 @@
           "role": "overlay-popup",
           "kind": "owner"
         },
+        "src/overlay/popup/popup-open-intent.ts": { "role": "overlay-popup", "kind": "owner" },
         "src/overlay/host/capability.contracts.ts": { "role": "overlay-host-contracts", "kind": "owner" },
         "src/overlay/host/overlay-host.ts": { "role": "overlay-host", "kind": "owner" },
         "src/overlay/host/dialog-capabilities.ts": { "role": "overlay-host-capability", "kind": "owner" },

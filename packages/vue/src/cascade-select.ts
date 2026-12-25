@@ -9,6 +9,7 @@ import {
 import { unwrap } from '@sectile/core/result'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { anchoredPopupProps } from './internal/position-options.js'
+import { triggerDisabledAttributes } from './internal/part-contract.js'
 import { overlayTriggerAttributes, useOverlayContent, type OverlayContext, type OverlayRootEmit } from './overlay/overlay-root.js'
 import { choicePopupEmits, useChoicePopup, type ChoicePopupOpenChangeRequestHandler, type ChoicePopupRootExpose, type ChoicePopupRootProps } from './overlay/popup-choice.js'
 import { visuallyHiddenInputStyle } from './input/native-input.js'
@@ -276,7 +277,7 @@ export const CascadeSelectTrigger = defineComponent({
       as: props.as, asChild: props.asChild,
       elementRef: (node: unknown) => { root.registerTrigger(node instanceof HTMLButtonElement ? node : undefined) },
       onClick: root.openFromTrigger, onKeydown: root.openFromTrigger,
-      type: props.as === 'button' ? 'button' : undefined, ...(root.state.value.disabled ? { disabled: true } : {}),
+      type: props.as === 'button' ? 'button' : undefined, ...triggerDisabledAttributes(root.state.value.disabled),
       ...getCascadeSelectTriggerAttributes({ open: root.state.value.open, ...(root.label.value === undefined ? {} : { label: root.label.value }) }),
       ...overlayTriggerAttributes(root.state.value.open, { haspopup: 'listbox', controls: overlay.controls.value }),
       'data-scope': 'cascade-select', 'data-part': 'trigger',
@@ -292,8 +293,8 @@ export const CascadeSelectContent = defineComponent({
   slots: Object as SlotsType<{ default: (props: CascadeSelectRootSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) {
     const root = useRoot('CascadeSelectContent')
-    const { present, elementRef, attributes } = useOverlayContent(root.overlay)
-    return (): VNodeChild => root.overlay.unmountOnExit.value && !present.value ? null : h(Primitive, mergeProps(attrs, {
+    const { mounted, elementRef, attributes } = useOverlayContent(root.overlay)
+    return (): VNodeChild => !mounted.value ? null : h(Primitive, mergeProps(attrs, {
       as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { elementRef(node) },
       role: 'group', ...(root.label.value === undefined ? {} : { 'aria-label': root.label.value }),
       ...attributes(),

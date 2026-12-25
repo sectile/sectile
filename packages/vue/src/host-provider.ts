@@ -62,6 +62,8 @@ export interface HostLayerParent {
   readonly presentation: Readonly<ShallowRef<DOMLayerPresentationSnapshot | undefined>>
   /** True while an open ancestor replaces its connection. A popup on it steps aside instead of closing with the old layer. */
   readonly replacing?: Readonly<ShallowRef<boolean>>
+  /** How many popups opened from it still play their exit; each counts itself. Its own close ends after theirs. */
+  readonly exits?: ShallowRef<number>
   readonly available: ComputedRef<boolean>
 }
 

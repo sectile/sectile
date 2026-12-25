@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Window } from 'happy-dom'
+import { readPopupOpenIntent } from '../.verification-dist/dialog.js'
+import { createDisabledOwner } from '../.verification-dist/interaction/interaction.attributes.js'
 import { createPopoverHover, createPopupTriggerGroup } from '../.verification-dist/popover.js'
 
 function setup(kind, options = {}) {
@@ -60,6 +62,48 @@ test('popover triggers open the shared popup for their own value and mark only t
   assert.deepEqual([a.getAttribute('aria-haspopup'), a.getAttribute('aria-expanded'), a.getAttribute('aria-controls')], [null, null, 'author'])
   a.dispatchEvent(new window.MouseEvent('click', { detail: 1, bubbles: true }))
   assert.equal(proposals.length, count + 1)
+})
+
+test('owners of a trigger add a disabled state and take back only what they added', () => {
+  const document = new Window().document
+  const read = (element) => [element.disabled, element.getAttribute('aria-disabled')]
+  const cases = [
+    [() => {}, [false, null]], [(element) => { element.disabled = true }, [true, null]],
+    [(element) => { element.setAttribute('aria-disabled', 'true') }, [false, 'true']], [(element) => { element.setAttribute('aria-disabled', 'false') }, [false, 'false']],
+  ]
+  for (const [author, authored] of cases) {
+    const element = document.createElement('button')
+    author(element)
+    const [first, second] = [createDisabledOwner(element), createDisabledOwner(element)]
+    first(false); assert.deepEqual(read(element), authored, 'an owner that added nothing takes nothing back')
+    first(true); first(true); assert.deepEqual(read(element), [true, 'true'])
+    second(true); first(false); assert.deepEqual(read(element), [true, 'true'], 'another owner still disables it')
+    second(false); second(false); assert.deepEqual(read(element), authored)
+  }
+  const link = document.createElement('a'), owner = createDisabledOwner(link)
+  owner(true); assert.equal(link.getAttribute('aria-disabled'), 'true'); assert.equal('disabled' in link, false)
+  owner(false); assert.equal(link.hasAttribute('aria-disabled'), false)
+  createDisabledOwner(undefined)(true)
+})
+
+test('an event on an unconnected trigger opens only what the connection would open', () => {
+  const window = new Window(), trigger = window.document.createElement('button')
+  window.document.body.append(trigger)
+  const read = (kind, event) => {
+    let intent
+    const listen = (received) => { intent = readPopupOpenIntent(received, kind) }
+    trigger.addEventListener(event.type, listen); trigger.dispatchEvent(event); trigger.removeEventListener(event.type, listen)
+    return intent?.inputMethod ?? null
+  }
+  const click = (detail) => new window.MouseEvent('click', { detail, bubbles: true, cancelable: true })
+  const pointer = (pointerType) => new window.PointerEvent('pointerenter', { pointerType })
+  const focus = (visible) => { trigger.matches = (selector) => selector === ':focus-visible' && visible; return new window.FocusEvent('focus') }
+  assert.deepEqual([read('popup', click(1)), read('popup', click(0)), read('popup', pointer('mouse')), read('popup', focus(true))], ['pointer', 'keyboard', null, null])
+  assert.deepEqual([read('tooltip', pointer('mouse')), read('tooltip', pointer('touch')), read('tooltip', focus(true)), read('tooltip', focus(false)), read('tooltip', click(1))], ['pointer', null, 'keyboard', null, null])
+  const prevented = click(1); prevented.preventDefault()
+  assert.equal(read('popup', prevented), null)
+  trigger.setAttribute('aria-disabled', 'true')
+  assert.deepEqual([read('popup', click(1)), read('tooltip', pointer('mouse'))], [null, 'pointer'], 'an unavailable control can still be explained')
 })
 
 test('removing the active popover trigger closes the shared popup', () => {

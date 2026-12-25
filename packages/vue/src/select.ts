@@ -6,6 +6,7 @@ import { stableIDElementToken } from '@sectile/dom/identity'
 import { createSelect, getSelectItemAttributes, getSelectListAttributes, readSelectOpenIntent, type SelectConnection, type SelectPolicies } from '@sectile/dom/select'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { anchoredPopupProps } from './internal/position-options.js'
+import { triggerDisabledAttributes } from './internal/part-contract.js'
 import { overlayTriggerAttributes, useOverlayContent, type OverlayContext, type OverlayRootEmit } from './overlay/overlay-root.js'
 import { choicePopupEmits, useChoicePopup, type ChoicePopupOpenChangeRequestHandler, type ChoicePopupRootExpose, type ChoicePopupRootProps } from './overlay/popup-choice.js'
 import { swipeToDismiss } from '@sectile/dom/placement'
@@ -305,7 +306,7 @@ export const SelectTrigger = defineComponent({
     return (): VNodeChild => h(Primitive, mergeProps(participation.controlProps.value, attrs, {
     as: props.as, asChild: props.asChild, elementRef: (node: unknown) => root.registerTrigger(node instanceof HTMLButtonElement ? node : undefined),
     onClick: root.openFromTrigger, onKeydown: root.openFromTrigger,
-    type: props.as === 'button' ? 'button' : undefined, ...(root.state.value.disabled ? { disabled: true } : {}),
+    type: props.as === 'button' ? 'button' : undefined, ...triggerDisabledAttributes(root.state.value.disabled),
     ...overlayTriggerAttributes(root.state.value.open, { haspopup: 'listbox', controls: root.overlay.controls.value }),
     ...(root.overlay.label.value === undefined ? {} : { 'aria-label': root.overlay.label.value }),
     'data-scope': 'select', 'data-part': 'trigger',
@@ -327,8 +328,8 @@ export const SelectContent = defineComponent({
   slots: Object as SlotsType<{ default: (props: SelectRootSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) {
     const root = useRoot('SelectContent')
-    const { present, elementRef, attributes } = useOverlayContent(root.overlay)
-    return (): VNodeChild => root.overlay.unmountOnExit.value && !present.value ? null : h(Primitive, mergeProps(attrs, {
+    const { mounted, elementRef, attributes } = useOverlayContent(root.overlay)
+    return (): VNodeChild => !mounted.value ? null : h(Primitive, mergeProps(attrs, {
       as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { elementRef(node) },
       ...attributes(),
     }), { default: () => slots['default']?.(root.slot()) })

@@ -299,8 +299,8 @@ export const TreeSelectContent = /* @__PURE__ */ defineComponent({
   setup(props, { attrs, slots }) {
     const root = useRoot('TreeSelectContent'), { overlay } = root
     const selectionMode = computed(() => root.snapshot.value.selectionMode)
-    const { present, elementRef, attributes } = useOverlayContent(overlay)
-    return (): VNodeChild => overlay.unmountOnExit.value && !present.value ? null : h(Primitive, mergeProps(attrs, { as: props.as, asChild: props.asChild,
+    const { mounted, elementRef, attributes } = useOverlayContent(overlay)
+    return (): VNodeChild => !mounted.value ? null : h(Primitive, mergeProps(attrs, { as: props.as, asChild: props.asChild,
       elementRef: (node: unknown) => { elementRef(node) },
       role: 'tree', tabindex: -1, ...(overlay.label.value === undefined ? {} : { 'aria-label': overlay.label.value }), 'aria-busy': root.slot().pending,
       'aria-multiselectable': selectionMode.value === 'multiple' ? 'true' : undefined,

@@ -194,7 +194,7 @@ export abstract class OverlayHost implements OverlaySwitchHost, PlacementSwitcha
     })
   }
 
-  #unbind(): void {
+  #unbind(retain = false): void {
     const { surface, trigger } = this.#options
     surface.removeEventListener('keydown', this.#keydown)
     trigger?.removeEventListener('keydown', this.#keydown)
@@ -203,7 +203,8 @@ export abstract class OverlayHost implements OverlaySwitchHost, PlacementSwitcha
     this.unbindFamily()
     this.layers.setOutsidePointerObserver(this.#pointerDown, false)
     this.capabilities.focusLeave?.sync(false)
-    this.placement.disconnect?.()
+    if (retain) this.placement.retain?.()
+    else this.placement.disconnect?.()
   }
 
   public modalityContext(): OverlayModalityContext {
@@ -314,7 +315,8 @@ export abstract class OverlayHost implements OverlaySwitchHost, PlacementSwitcha
       return result
     } finally {
       // A finished exit leaves a placement free to release what it kept for it.
-      if (!this.readOpen() && this.#options.surface.hidden) this.placement.reconcile?.()
+      if (this.#suspended) this.placement.disconnect?.()
+      else if (!this.readOpen() && this.#options.surface.hidden) this.placement.reconcile?.()
       this.#switch?.settle()
     }
   }
@@ -346,6 +348,15 @@ export abstract class OverlayHost implements OverlaySwitchHost, PlacementSwitcha
     if (!result.ok) throw new SectileResultError(result.error)
   }
 
+  /**
+   * Retires a layer whose ancestor closed while its model stays open. It gives up input, focus and its place at once,
+   * and a retained surface keeps only what its own exit needs until `completeLayerExit` ends that.
+   */
+  public quarantine(): void {
+    if (this.layers.getGeneration(this.layerID) === undefined) this.suspend()
+    else this.#retire(true)
+  }
+
   public suspend(): void {
     this.layers.assertWritable()
     if (this.#dormant) return
@@ -361,13 +372,13 @@ export abstract class OverlayHost implements OverlaySwitchHost, PlacementSwitcha
     if (failed) throw failure
   }
 
-  #retire(): void {
+  #retire(exits = false): void {
     if (this.#dormant) return
     this.#held = undefined
     this.#suspended = true
-    this.#stopPresentation?.(); this.#stopPresentation = undefined
+    if (!exits) { this.#stopPresentation?.(); this.#stopPresentation = undefined }
     drain([
-      () => this.#unbind(),
+      () => this.#unbind(exits),
       () => this.capabilities.modality?.dispose(),
       () => this.#isolation!.set(true),
       () => this.#visibility?.setHidden(true),

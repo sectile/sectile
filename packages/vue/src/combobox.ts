@@ -388,8 +388,8 @@ export const ComboboxContent = /* @__PURE__ */ defineComponent({
   slots: Object as SlotsType<{ default: (props: ComboboxRootSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) {
     const root = useRoot('ComboboxContent')
-    const { present, elementRef, attributes } = useOverlayContent(root.overlay)
-    return (): VNodeChild => root.overlay.unmountOnExit.value && !present.value ? null : h(Primitive, mergeProps(attrs, {
+    const { mounted, elementRef, attributes } = useOverlayContent(root.overlay)
+    return (): VNodeChild => !mounted.value ? null : h(Primitive, mergeProps(attrs, {
       as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { elementRef(node) },
       role: 'listbox',
       ...(root.overlay.label.value === undefined ? {} : { 'aria-label': root.overlay.label.value }),

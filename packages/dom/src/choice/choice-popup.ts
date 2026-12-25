@@ -6,6 +6,7 @@ import type { StableID } from '@sectile/core'
 import { failResult, type Result } from '@sectile/core/result'
 import type { LayerCloseReason } from '@sectile/core/layer-stack'
 import { stableIDToken } from '../identity.js'
+import { isTriggerDisabled } from '../interaction/interaction.attributes.js'
 import type { DOMLayerPresentationListener, DOMLayerPresentationSubscription, DOMLayerReparentErrorCode, LayerHostConnection } from '../overlay/layer/manager.js'
 import { AnchoredPopupHost, anchoredPopupLayer, type AnchoredPopupContext, type AnchoredPopupLayer, type AnchoredPopupOptions, type AnchoredPopupPort, type PopupPositionOptions } from '../overlay/host/anchored-popup.js'
 import { OpenChangeCause, requestOpenChange, type PopupEventCause, type PopupInputMethod, type PopupOpenChangeRequestHandler } from '../overlay/open-change.js'
@@ -81,7 +82,7 @@ export interface ChoiceOpenIntent {
 
 /** Null when the event does not open a choice list. It neither consumes the event nor changes state. */
 export function readChoiceOpenIntent(event: Event, typeahead: boolean): ChoiceOpenIntent | null {
-  if (event.defaultPrevented) return null
+  if (event.defaultPrevented || isTriggerDisabled(event.currentTarget)) return null
   // Enter and Space activate the native button, which reports a click without a pointer detail.
   if (event.type === 'click') return { inputMethod: (event as MouseEvent).detail > 0 ? 'pointer' : 'keyboard' }
   if (event.type !== 'keydown') return null
@@ -157,6 +158,11 @@ export class ChoiceOpenState {
     finally { this.#event = previous }
   }
 
+  /** Runs a click on the trigger; keyboard activation reports one without a pointer detail. */
+  public press(event: MouseEvent, action: () => void): void {
+    if (!isTriggerDisabled(this.trigger)) this.input(event, event.detail > 0 ? 'pointer' : 'keyboard', 'trigger', action)
+  }
+
   /**
    * Asks before `apply` changes the open state. A refused change is dropped, or applied with the open state held when
    * the rest of it stands, such as a chosen value.
@@ -201,7 +207,7 @@ export class ChoiceOpenState {
             if (!family.disabled && family.readOpen()) requestOpenChange(this.#handler, false, { reason: 'ancestor-closed' })
             family.forceClose()
             // A refused close keeps its model, not the right to show a branch whose ancestor closed.
-            if (family.readOpen()) host.suspend()
+            if (family.readOpen()) host.quarantine()
           } finally { this.#closeReason = previous }
         })
       },

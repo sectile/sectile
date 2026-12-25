@@ -25,6 +25,7 @@ import type {
 } from '@sectile/dom/dialog'
 import { Primitive, renderPrimitive, type PrimitiveAs } from '../primitive.js'
 import { HostPortal, type HostPortalProps } from '../host-provider.js'
+import { triggerDisabledAttributes } from '../internal/part-contract.js'
 import { overlayTriggerAttributes, useOverlayContent, useOverlayRoot, type OverlayContext, type PopupComponentConfig } from './overlay-root.js'
 import type { SheetRootProps, SheetRootSlotProps } from './sheet.js'
 import { buttonPartProps, createClosePart, createOverlayPart, edgeSideAttributes, type PopupPartComponent } from './surface-parts.js'
@@ -180,17 +181,15 @@ export function createPopupParts(config: PopupComponentConfig): PopupParts {
     setup(props, { attrs, slots }) {
       const root = useRoot('Trigger')
       // The DOM connection follows the pointer; these serve a tooltip whose content is not mounted yet.
-      const enter = (event: PointerEvent): void => { if (event.pointerType !== 'touch') root.activateTrigger(event) }
       const leave = (event: PointerEvent): void => { if (event.pointerType !== 'touch') root.deactivateTrigger(event) }
       return (): VNodeChild => {
         const elementRef = (element: unknown): void => { root.registerElement('trigger', element instanceof HTMLElement ? element : undefined) }
         const attributes = mergeProps(attrs, {
           ...(config.triggerMode === 'click'
             ? { onClick: root.activateTrigger }
-            : { onFocus: root.activateTrigger, onBlur: root.deactivateTrigger, onPointerenter: enter, onPointerleave: leave }),
+            : { onFocus: root.activateTrigger, onBlur: root.deactivateTrigger, onPointerenter: root.activateTrigger, onPointerleave: leave }),
           ...(config.role === 'tooltip' && props.asChild ? {} : { type: props.as === 'button' ? 'button' : undefined }),
-          // A disabled root disables the trigger; otherwise the caller's or adopted child's own `disabled` stays in effect.
-          ...(root.disabled.value ? { disabled: true } : {}),
+          ...triggerDisabledAttributes(root.disabled.value),
           ...overlayTriggerAttributes(root.open.value, config.role === 'tooltip' ? undefined
             : { haspopup: root.inline.value ? undefined : 'dialog', controls: root.controls.value }),
           'data-scope': config.scope, 'data-part': 'trigger',
@@ -209,9 +208,9 @@ export function createPopupParts(config: PopupComponentConfig): PopupParts {
     name: `Sectile${pascal(config.scope)}Content`, inheritAttrs: false, props: primitiveProps,
     setup(props, { attrs, slots }) {
       const root = useRoot('Content')
-      const { present, elementRef, attributes } = useOverlayContent(root)
+      const { mounted, elementRef, attributes } = useOverlayContent(root)
       return (): VNodeChild => {
-        if (root.unmountOnExit.value && !present.value) return null
+        if (!mounted.value) return null
         const labelledBy = root.labelledBy.value, describedBy = root.describedBy.value
         return h(Primitive, mergeProps(attrs, {
           as: props.as, asChild: props.asChild,

@@ -4,7 +4,7 @@
  */
 import type { Result } from '@sectile/core/result'
 import { attachedPopupLayer, ChoiceOpenState, revealControl, type ChoicePopupFamily, type ChoicePopupLayer, type ChoicePopupOptions, type ChoiceSurfaceLink, type createChoicePopupHost } from '../../choice/choice-popup.js'
-import { setInteractionAttributes } from '../../interaction/interaction.attributes.js'
+import { createDisabledOwner, setInteractionAttributes } from '../../interaction/interaction.attributes.js'
 import { ConnectionListeners } from '../../internal/connection-listeners.js'
 import { focusElement, focusPopupItem } from '../../overlay/focus.js'
 import { switchablePlacement, type AnchoredPopupHost } from '../../overlay/host/anchored-popup.js'
@@ -86,6 +86,7 @@ interface PickerEventSteps {
 interface Surface {
   readonly elements: PickerSurfaceElements
   host: AnchoredPopupHost | undefined
+  disableTrigger?: (disabled: boolean) => void
   open: boolean
   bound: boolean
 }
@@ -122,10 +123,8 @@ export class PickerPopup {
     if (event.defaultPrevented || event.isComposing || event.key === 'Escape') return
     this.#state.input(event, 'keyboard', undefined, () => { this.#fromGrid(() => { this.#owner.keydown(event) }) })
   }
-  // Keyboard activation of a button or cell reports a click without a pointer detail.
-  readonly #trigger = (event: MouseEvent): void => {
-    this.#state.input(event, event.detail > 0 ? 'pointer' : 'keyboard', 'trigger', () => { this.#owner.toggle() })
-  }
+  readonly #trigger = (event: MouseEvent): void => { this.#state.press(event, () => { this.#owner.toggle() }) }
+  // Keyboard activation of a cell reports a click without a pointer detail.
   readonly #click = (event: MouseEvent): void => {
     this.#state.input(event, event.detail > 0 ? 'pointer' : 'keyboard', undefined, () => { this.#fromGrid(() => { this.#owner.click(event) }) })
   }
@@ -217,7 +216,8 @@ export class PickerPopup {
         if (this.#options.label !== undefined && !root.hasAttribute?.('aria-labelledby') && !root.hasAttribute?.('aria-label')) {
           root.setAttribute('aria-label', this.#options.label)
         }
-        setInteractionAttributes(trigger, this.#options, true)
+        surface.disableTrigger = createDisabledOwner(trigger)
+        surface.disableTrigger(this.#options.disabled === true)
         this.#state.trigger = trigger
         this.#connect(surface, trigger, options)
       }
@@ -355,6 +355,7 @@ export class PickerPopup {
     this.#focusQueued = false
     this.#unbind(old)
     old.elements.trigger?.setAttribute('aria-expanded', 'false')
+    old.disableTrigger?.(false)
     old.host?.disconnect()
   }
 

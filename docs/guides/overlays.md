@@ -14,6 +14,8 @@ Every open overlay has one of three placements. The surface and its backdrop rep
 
 The trigger opens an overlay and gets focus back. The anchor decides where it appears. They are the same element unless you set `anchor`. [Floating positioning](positioning.md) covers the anchored placement.
 
+A trigger keeps the `disabled` or `aria-disabled` you give it. A disabled root disables its trigger as well, and enabling the root brings back what you gave. A trigger with `aria-disabled="true"` can still take focus and show a tooltip, but it opens no popup.
+
 An overlay with `inline` is part of the page. It has no `data-placement` and does not open, close or stack. The Opus drawer and sheet have no `inline`; use an `aside` for a panel that is part of the page.
 
 ## Refuse or delay closing

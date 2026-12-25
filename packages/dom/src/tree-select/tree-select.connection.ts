@@ -345,7 +345,8 @@ class DOMTreeSelectConnection<ID extends StableID> implements TreeSelectConnecti
     const scope = this.#scope; if (!scope) return
     scope.active = false
     completeAll([() => this.#unbind(scope),
-      () => { scope.input.removeAttribute('aria-activedescendant'); scope.input.setAttribute('aria-expanded', 'false') }])
+      () => { scope.input.removeAttribute('aria-activedescendant'); scope.input.setAttribute('aria-expanded', 'false') },
+      () => { scope.onUpdate?.() }])
   }
   #resume(): void { const scope = this.#scope; if (!scope) return; scope.active = true; this.#bind(); this.render(); scope.controller.activateSearch() }
   #unbind(scope: Presentation<ID>): void {

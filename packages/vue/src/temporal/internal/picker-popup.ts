@@ -2,6 +2,7 @@
  * The surface of a picker that opens from its field, on the overlay root the other fields with a popup use. A picker
  * receives it as a value, so that a calendar that is part of the page carries none of it.
  */
+import { readPopupOpenIntent } from '@sectile/dom/dialog'
 import type { PickerPopupLayer } from '@sectile/dom/temporal/date-picker'
 import { anchoredPopupProps } from '../../internal/position-options.js'
 import { overlayTriggerCause, useOverlayContent, type OverlayRootEmit, type OverlayRootProps } from '../../overlay/overlay-root.js'
@@ -58,15 +59,15 @@ function usePickerPopup(family: PickerSurfaceFamily, props: OverlayRootProps, em
       if (part !== 'content') context.registerElement(part === 'grid' ? 'list' : part, element)
     },
     useContent: () => {
-      const { present, elementRef, attributes } = useOverlayContent(context)
+      const { mounted, elementRef, attributes } = useOverlayContent(context)
       return {
-        rendered: () => !context.unmountOnExit.value || present.value,
+        rendered: () => mounted.value,
         elementRef,
         attributes: () => ({ role: 'dialog', 'aria-modal': String(context.modal.value), ...attributes() }),
       }
     },
     toggle: (event) => {
-      if (event.defaultPrevented || popup.attached() || !context.active.value) return
+      if (readPopupOpenIntent(event, 'popup') === null || popup.attached() || !context.active.value) return
       popup.connection()?.handleEvent('toggle', { ...overlayTriggerCause(event), reason: 'trigger' })
     },
     requestClose: popup.requestClose,

@@ -11,7 +11,7 @@ import {
   createControlledComponentController,
   type ControlledComponentController,
 } from '@sectile/core/adapter-runtime'
-import { setInteractionAttributes } from '../../interaction/interaction.attributes.js'
+import { createDisabledOwner, isTriggerDisabled, setInteractionAttributes } from '../../interaction/interaction.attributes.js'
 import { ConnectionListeners } from '../../internal/connection-listeners.js'
 import {
   getDOMLayerManager,
@@ -171,6 +171,7 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
   #runtime!: ControlledComponentController<State, Event, Command, boolean>
   readonly #listeners = new ConnectionListeners()
   readonly #click: (event: MouseEvent) => void
+  readonly #disableTrigger: (disabled: boolean) => void
   #focusHover: PopupFocusHoverBinding | undefined
   #behavior: PopupBehaviorOptions
   #inputMethod: PopupInputMethod = 'programmatic'
@@ -202,8 +203,9 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
       initialFocus: options.initialFocus, label: options.label, labelledBy: options.labelledBy,
       describedBy: options.describedBy, interactOutsideExclusions: options.interactOutsideExclusions?.slice(),
     }
+    this.#disableTrigger = createDisabledOwner(options.trigger)
     this.#click = (event): void => {
-      this.handleEvent(options.toggle, { inputMethod: event.detail === 0 ? 'keyboard' : 'pointer', reason: 'trigger', event, trigger: options.trigger })
+      if (!isTriggerDisabled(options.trigger)) this.handleEvent(options.toggle, { inputMethod: event.detail === 0 ? 'keyboard' : 'pointer', reason: 'trigger', event, trigger: options.trigger })
     }
   }
 
@@ -246,7 +248,7 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
     if (options.labelledBy !== undefined) root.setAttribute('aria-labelledby', options.labelledBy)
     if (options.describedBy !== undefined) root.setAttribute('aria-describedby', options.describedBy)
     setInteractionAttributes(root, options.interaction)
-    if (options.trigger !== undefined) setInteractionAttributes(options.trigger, options.interaction, true)
+    this.#disableTrigger(options.interaction.disabled === true)
     this.bind()
     this.reconcile(false)
     return { ok: true, value: this }
@@ -325,7 +327,7 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
       try {
         // A refused close retains its model, not permission to revive a branch
         // whose canonical ancestor has already closed.
-        if (this.readOpen()) this.suspend()
+        if (this.readOpen()) this.quarantine()
         else this.reconcile(true)
       } catch (error) { if (!failed) { failed = true; failure = error } }
       try { this.#options.onUpdate?.() }
@@ -388,7 +390,7 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
     if (!result.ok) return result
     this.#blocked = result.value.disabled || result.value.readOnly
     setInteractionAttributes(this.#options.root, result.value)
-    if (this.#options.trigger !== undefined) setInteractionAttributes(this.#options.trigger, result.value, true)
+    this.#disableTrigger(result.value.disabled)
     return okResult(undefined)
   }
   public syncControlledValue(open: boolean): Result<RevisionSnapshot<State>> {
@@ -451,5 +453,9 @@ class PopupController<State, Event, Command extends object> extends OverlayHost 
   public override completeMove(restoreFocus = true): void {
     super.completeMove(restoreFocus)
     if (restoreFocus) this.placement.reconcile?.()
+  }
+  public override disconnect(): void {
+    try { super.disconnect() }
+    finally { this.#disableTrigger(false) }
   }
 }

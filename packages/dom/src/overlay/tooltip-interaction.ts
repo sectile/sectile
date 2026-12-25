@@ -1,5 +1,6 @@
 import { focusIsVisible } from './focus.js'
-import { claimPointerTooltip, createHoverIntent, dismissPointerTooltip, hoverDelay, pointerRests, releasePointerTooltip, type PointerTooltip } from './hover-intent.js'
+import { claimPointerTooltip, createHoverIntent, dismissPointerTooltip, hoverDelay, releasePointerTooltip, type PointerTooltip } from './hover-intent.js'
+import { pointerRests } from './popup/popup-open-intent.js'
 import type { PopupFocusHoverBinding, PopupFocusHoverHooks } from './popup/popup.connection.js'
 
 declare const tooltipGroupBrand: unique symbol

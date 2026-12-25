@@ -399,7 +399,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "b163a71a65357755a24a94f6c624526be795397273a9f39a70adc6bf9289efc9",
+  "fingerprint": "c9a878b1bbe4fc84f6cd7209ac2c6045dc81bf9b88a78fa8c06e1d8523502c75",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -451,7 +451,7 @@
     },
     {
       "path": "dist/choice/choice-popup.d.ts",
-      "sha256": "6de500f1b51673cd63b38143d8d27cd07dff0bc23639b35e8f0ee304da37e288"
+      "sha256": "b42d7c9ec4618d3c6757381c190d617efdd3427afa7ede41dd8c1b83472873a5"
     },
     {
       "path": "dist/color-picker.d.ts",
@@ -475,7 +475,7 @@
     },
     {
       "path": "dist/dialog.d.ts",
-      "sha256": "cc6d6c478b0d4c5eaded9a9cbf4c8c8e1615304316a756b89a79377ef789e4db"
+      "sha256": "865e0c6bf6abaa49602fd0692af87e3ae9098cf7fcbe7cb4727b7be118237339"
     },
     {
       "path": "dist/disclosure.d.ts",
@@ -559,7 +559,7 @@
     },
     {
       "path": "dist/interaction/interaction.attributes.d.ts",
-      "sha256": "79d3a4f5a4e979f2b014c85b67524ab2945ed455f021ebdefaab61c6375d6284"
+      "sha256": "f374c707129451159406be876fcca9781a358bb84fea664c3819561e09670588"
     },
     {
       "path": "dist/interaction/keyboard.d.ts",
@@ -655,11 +655,11 @@
     },
     {
       "path": "dist/overlay/host/capability.contracts.d.ts",
-      "sha256": "4a9529cf91113f5d4aaf4b75ad6c80d788670b6363b73d9e8852bb2b89c705a3"
+      "sha256": "cfbe02344bfb775b73593650f68623ee8727ff67ef7633f0a5a958eabc2b3e6d"
     },
     {
       "path": "dist/overlay/host/overlay-host.d.ts",
-      "sha256": "e3e8a26b736e181ed404bf28c9b9a86253e168e73382e967e05ed6ddc06edcd3"
+      "sha256": "848d340c34ad11c549e26821f6d4a5667d2be65b2cd898b15919f2be7b4c5dce"
     },
     {
       "path": "dist/overlay/layer/manager.d.ts",
@@ -696,6 +696,10 @@
     {
       "path": "dist/overlay/popup-triggers.d.ts",
       "sha256": "8d18ef05e3f088ac95242811203bace2869b5c1770b416454667a3ad6bd3d15a"
+    },
+    {
+      "path": "dist/overlay/popup/popup-open-intent.d.ts",
+      "sha256": "96240989a55369aa8f28cbd017ac9d718192168a8249a7273b1394fc76a157ff"
     },
     {
       "path": "dist/overlay/popup/popup.connection.d.ts",

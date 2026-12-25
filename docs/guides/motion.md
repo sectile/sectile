@@ -8,6 +8,8 @@ Use motion to explain a state change, not to make every component move. Keep the
 
 Dialog, Alert Dialog, Drawer, Popover, Tooltip, Select, Combobox, Menu, Cascade Select, and date-picker popups expose `data-state="open|closed"` on their rendered popup parts. Presence-managed popup content stays available long enough for a finite CSS exit animation to finish. Set `unmountOnExit` when you want that content removed after the exit motion completes.
 
+A popup that closes takes everything opened from it along, and each surface plays its own exit. A nested popup takes no input and holds no focus from the moment its parent closes. The parent is removed, and reports `afterClose`, after the last nested popup has left.
+
 ```vue
 <DialogRoot :unmount-on-exit="true">
   <DialogTrigger>Open settings</DialogTrigger>

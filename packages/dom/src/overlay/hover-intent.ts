@@ -4,6 +4,7 @@
  */
 import { boundRects, isFiniteRect, rectContainsPoint, type Rect } from '@sectile/core/geometry'
 import { isEventInside } from '../interact-outside.js'
+import { pointerRests } from './popup/popup-open-intent.js'
 
 export function hoverDelay(value: number | undefined, fallback = 0): number {
   const delay = value ?? fallback
@@ -12,9 +13,6 @@ export function hoverDelay(value: number | undefined, fallback = 0): number {
 }
 
 // No consumer can import this module, so its notes are line comments, which stay out of the published declarations.
-
-// A touch never rests on an element, so it neither opens nor holds a popup.
-export function pointerRests(event: Event): boolean { return (event as PointerEvent).pointerType !== 'touch' }
 
 export interface HoverIntent {
   // Whether the pointer has left one part and is still on its way to the other.

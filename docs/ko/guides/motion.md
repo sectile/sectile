@@ -8,6 +8,8 @@ Sectile은 애니메이션 런타임이나 시각 테마를 제공하지 않습�
 
 Dialog, Alert Dialog, Drawer, Popover, Tooltip, Select, Combobox, Menu, Cascade Select, date picker 계열의 팝업 part는 `data-state="open|closed"`를 노출합니다. Presence가 관리하는 팝업 콘텐츠는 유한한 CSS exit animation이 끝날 때까지 유지됩니다. 종료 모션 뒤 DOM에서 제거하고 싶다면 `unmountOnExit`을 사용합니다.
 
+팝업을 닫으면 그 안에서 연 팝업도 함께 닫히고, 저마다 자기 종료 모션을 보여 줍니다. 안쪽 팝업은 바깥 팝업이 닫히는 순간부터 입력과 포커스를 받지 않습니다. 바깥 팝업은 안쪽 팝업이 모두 사라진 뒤에 DOM에서 제거되고 `afterClose`를 보냅니다.
+
 ```vue
 <DialogRoot :unmount-on-exit="true">
   <DialogTrigger>설정 열기</DialogTrigger>

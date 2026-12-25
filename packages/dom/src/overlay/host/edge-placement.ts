@@ -45,6 +45,10 @@ export function createEdgePlacement(options: EdgePlacementOptions): EdgePlacemen
       update()
     },
     update,
+    retain() {
+      connected = false
+      swipe?.setEnabled(false)
+    },
     disconnect() {
       connected = false
       try { swipe?.setEnabled(false) }

@@ -9,6 +9,7 @@ import { dialogCapabilities } from './overlay/host/dialog-capabilities.js'
 import type { PlacementSwitchable } from './overlay/host/capability.contracts.js'
 import { freePlacement } from './overlay/host/placement-strategy.js'
 export { requestOpenChange } from './overlay/popup/popup.connection.js'
+export { readPopupOpenIntent, type PopupOpenIntent } from './overlay/popup/popup-open-intent.js'
 export type { LayerCloseReason, PopupEventCause, PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeHandler, PopupOpenChangeRequestDetails, PopupOpenChangeRequestHandler } from './overlay/popup/popup.connection.js'
 
 export type { PopupDismissalOptions } from './overlay/popup/popup.connection.js'

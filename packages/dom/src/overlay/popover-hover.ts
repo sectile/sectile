@@ -1,4 +1,5 @@
-import { createHoverIntent, hoverDelay, pointerRests } from './hover-intent.js'
+import { createHoverIntent, hoverDelay } from './hover-intent.js'
+import { pointerRests } from './popup/popup-open-intent.js'
 import type { PopupFocusHoverBinding, PopupFocusHoverHooks } from './popup/popup.connection.js'
 
 export interface PopoverHoverOptions {

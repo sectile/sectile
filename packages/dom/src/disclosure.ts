@@ -7,7 +7,7 @@ import {
   type DisclosureCommand, type DisclosureEvent, type DisclosureState,
 } from '@sectile/core/disclosure'
 import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime'
-import { setInteractionAttributes } from './interaction/interaction.attributes.js'
+import { createDisabledOwner, isTriggerDisabled } from './interaction/interaction.attributes.js'
 import { applyHiddenValue, connectFoundReveal, type HiddenValue } from './interaction/visibility.js'
 export type { HiddenValue } from './interaction/visibility.js'
 
@@ -152,6 +152,7 @@ class DOMDisclosureConnection implements DisclosureConnection {
   readonly #options: DisclosureOptions
   readonly #controller: DisclosureController
   readonly #click: () => void
+  readonly #disableTrigger: (disabled: boolean) => void
   readonly #disconnectReveal: (() => void) | undefined
 
   public constructor(
@@ -160,7 +161,7 @@ class DOMDisclosureConnection implements DisclosureConnection {
   ) {
     this.#options = options
     this.#controller = controller
-    this.#click = (): void => { this.handleEvent('toggle') }
+    this.#click = (): void => { if (!isTriggerDisabled(options.trigger)) this.handleEvent('toggle') }
     options.trigger.addEventListener('click', this.#click)
     this.#disconnectReveal = options.hiddenUntilFound === true && options.panel !== undefined
       ? connectFoundReveal(options.panel, {
@@ -169,7 +170,8 @@ class DOMDisclosureConnection implements DisclosureConnection {
         restore: () => { this.updateAttributes() },
       })
       : undefined
-    setInteractionAttributes(options.trigger, options, true)
+    this.#disableTrigger = createDisabledOwner(options.trigger)
+    this.#disableTrigger(options.disabled === true)
     this.updateAttributes()
   }
   public getSnapshot(): RevisionSnapshot<DisclosureState> { return this.#controller.getSnapshot() }
@@ -190,17 +192,12 @@ class DOMDisclosureConnection implements DisclosureConnection {
       ...(this.#options.panelID === undefined ? {} : { panelID: this.#options.panelID }),
       ...(this.#options.disabled === undefined ? {} : { disabled: this.#options.disabled }),
       ...(this.#options.readOnly === undefined ? {} : { readOnly: this.#options.readOnly }),
-      native: true,
     })
     setOptionalAttribute(this.#options.trigger, 'aria-expanded', trigger['aria-expanded'])
     setOptionalAttribute(this.#options.trigger, 'aria-controls', trigger['aria-controls'])
-    setOptionalAttribute(this.#options.trigger, 'aria-disabled', trigger['aria-disabled'])
     setOptionalAttribute(this.#options.trigger, 'data-state', trigger['data-state'])
     setOptionalAttribute(this.#options.trigger, 'data-disabled', trigger['data-disabled'])
     setOptionalAttribute(this.#options.trigger, 'data-readonly', trigger['data-readonly'])
-    if (trigger.disabled !== undefined && 'disabled' in this.#options.trigger) {
-      (this.#options.trigger as HTMLButtonElement).disabled = trigger.disabled
-    }
     if (this.#options.panel !== undefined) {
       const content = getDisclosureContentAttributes(state, {
         ...(this.#options.panelID === undefined ? {} : { id: this.#options.panelID }),
@@ -213,6 +210,7 @@ class DOMDisclosureConnection implements DisclosureConnection {
   }
   public disconnect(): void {
     this.#options.trigger.removeEventListener('click', this.#click)
+    this.#disableTrigger(false)
     this.#disconnectReveal?.()
   }
 }

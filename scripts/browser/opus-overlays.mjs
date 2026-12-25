@@ -35,7 +35,7 @@ export function verifyOpusOverlays(browser, aliases, update) {
     await page.waitForLoadState('networkidle')
     const families = await page.evaluate(() => window.opusSheetFamilies)
     await page.close()
-    return Promise.all([verifyStyles(browser, url, update), verifySheets(browser, url, families), verifyCalendarLists(browser, url)])
+    return Promise.all([verifyStyles(browser, url, update), verifySheets(browser, url, families), verifyCalendarLists(browser, url), verifyBranches(browser, url)])
   })
 }
 
@@ -112,7 +112,10 @@ async function runScenarios(browser, kind, scenarios) {
       const context = await browser.newContext({ viewport: { width: 390, height: HEIGHT }, reducedMotion: 'no-preference' })
       const page = await context.newPage()
       page.on('pageerror', error => errors.push(error.message))
-      page.on('console', message => { if (['error', 'warning'].includes(message.type())) errors.push(message.text()) })
+      page.on('console', message => {
+        // Firefox reports its own view of the local server once a page stays open for a while.
+        if (['error', 'warning'].includes(message.type()) && !message.text().includes('classified as a bounce tracker')) errors.push(message.text())
+      })
       try {
         await run(page)
         assert.deepEqual(errors, [])
@@ -135,6 +138,84 @@ async function verifyCalendarLists(browser, url) {
   ]
   await runScenarios(browser, 'calendar list', scenarios)
   return { id: 'opus-calendar-lists', scenarios: scenarios.length }
+}
+
+/** Overlays that are open, or take focus, inside one that a controller opens and closes. */
+async function verifyBranches(browser, url) {
+  const scenarios = [
+    ...['popover', 'select', 'cascade-select', 'date', 'menu-button', 'context-menu', 'dialog'].map(family => [`${family} in a dialog`, page => branchExit(page, url, family, 'dialog')]),
+    ['popover in a popover', page => branchExit(page, url, 'popover', 'popover')], ['tooltip in a dialog', page => branchTooltip(page, url)],
+  ]
+  await runScenarios(browser, 'branch', scenarios)
+  return { id: 'opus-overlay-branches', scenarios: scenarios.length }
+}
+
+async function openBranch(page, url, family, outer) {
+  await page.setViewportSize({ width: 1000, height: HEIGHT })
+  await page.goto(`${url}/?${new URLSearchParams({ branch: family, outer })}`)
+  await page.locator('#open').click()
+  await page.locator('#subject').waitFor({ timeout: 10000 })
+  await settle(page)
+}
+
+async function branchExit(page, url, family, outer) {
+  await openBranch(page, url, family, outer)
+  // Long enough to read several frames of every exit, also when the machine is busy. The dialog leaves before what it holds.
+  await page.addStyleTag({ content: `@media (prefers-reduced-motion: no-preference) {
+    :root { --opus-motion-fast: 400ms !important; --opus-motion-standard: 400ms !important; }
+    [data-scope="dialog"][data-part="content"]:has(#subject) { transition-duration: 200ms !important; animation-duration: 200ms !important; }
+  }` })
+  for (const reducedMotion of ['no-preference', 'reduce']) {
+    await page.emulateMedia({ reducedMotion })
+    if (reducedMotion === 'reduce') {
+      await page.locator('#open').click()
+      await settle(page)
+    }
+    await page.locator('#subject [tabindex="0"], #subject button').last().click({ button: family === 'context-menu' ? 'right' : 'left' })
+    await settle(page)
+    const { surfaces, closed } = await page.evaluate(async () => {
+      const surfaces = [...document.querySelectorAll('[data-scope][data-part="content"][data-state="open"]')]
+        .sort((left, right) => Number(right.querySelector('#subject') !== null) - Number(left.querySelector('#subject') !== null))
+        .map(element => ({ element, frames: 0, accepts: false, faded: false }))
+      const until = performance.now() + 900
+      window.opusBranch.closed.length = 0
+      window.opusBranch.outer.close()
+      while (performance.now() < until) {
+        await new Promise(resolve => requestAnimationFrame(resolve))
+        for (const surface of surfaces) {
+          const { element } = surface
+          if (!element.isConnected || element.hidden || element.dataset.state !== 'closed') continue
+          surface.frames += 1
+          surface.accepts ||= !element.inert || element.contains(document.activeElement)
+          surface.faded ||= Number(getComputedStyle(element).opacity) < 0.9
+        }
+      }
+      return { surfaces: surfaces.map(({ frames, accepts, faded }) => ({ frames, accepts, faded })), closed: [...window.opusBranch.closed] }
+    })
+    assert.equal(surfaces.length, 2)
+    for (const { frames, accepts, faded } of surfaces) {
+      assert.equal(accepts, false, 'a leaving surface takes no input or focus')
+      if (reducedMotion === 'reduce') assert.ok(frames <= 2, `reduced motion shows ${frames} frames`)
+      else assert.ok(frames > 2 && faded, `exits: ${JSON.stringify(surfaces)}`)
+    }
+    assert.deepEqual(closed, ['inner', 'outer'])
+  }
+}
+
+// The focus a dialog moves after a mouse click is not visible, so a tooltip that mounts with it stays closed.
+async function branchTooltip(page, url) {
+  await openBranch(page, url, 'tooltip', 'dialog')
+  const open = () => page.evaluate(() => [...document.querySelectorAll('[data-scope][data-part="content"][data-state="open"]')].map(element => element.dataset.scope).sort())
+  assert.deepEqual(await open(), ['dialog'])
+  assert.equal(await page.evaluate(() => document.activeElement.closest('#subject') !== null), true)
+  await page.keyboard.press('Escape')
+  await settle(page)
+  assert.deepEqual(await open(), [])
+  // The keyboard opens it from the same focus.
+  await page.locator('#open').focus()
+  await page.keyboard.press('Enter')
+  await settle(page)
+  assert.deepEqual(await open(), ['dialog', 'tooltip'])
 }
 
 const sheetSurface = page => page.locator('[data-scope][data-part="content"][data-state="open"]').last()

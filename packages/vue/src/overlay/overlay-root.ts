@@ -20,7 +20,7 @@ import type { PopoverHover } from '@sectile/dom/popover'
 import { positionSources, readPositionOptions, type ResolvedPositionProps } from '../internal/position-options.js'
 import type { PopupAnchorPositionedHandler, PositionStrategy } from '@sectile/dom/position'
 import type { AnchoredPositionOptions, AnchorHiddenPolicy } from '@sectile/dom/popover'
-import { requestOpenChange } from '@sectile/dom/dialog'
+import { readPopupOpenIntent, requestOpenChange } from '@sectile/dom/dialog'
 import type { DOMLayerPresentationSnapshot, DOMLayerPresentationListener, DOMLayerPresentationSubscription, DOMLayerReparentErrorCode } from '@sectile/dom/dialog'
 import type { PopupBehaviorErrorCode, PopupBehaviorOptions, PopupDismissalOptions } from '@sectile/dom/dialog'
 import type {
@@ -196,6 +196,10 @@ export interface OverlayContext {
   readonly scope: string
   readonly active: Readonly<ShallowRef<boolean>>
   readonly open: ComputedRef<boolean>
+  /** What the surfaces present: the open state, until an ancestor that closes takes them with it. */
+  readonly shown: ComputedRef<boolean>
+  /** Counted by the overlays opened from this one while they play their exit. */
+  readonly exits: ShallowRef<number>
   readonly inline: Readonly<ShallowRef<boolean>>
   /** Whether the overlay is presented as a sheet now. */
   readonly sheet: Readonly<Ref<boolean>>
@@ -280,6 +284,11 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
   const availability = computed(() => hostAvailability.value && (!localOpen.value || parentAllowsPresentation()))
   const active = shallowRef(availability.value)
   provideHostActive(active)
+  /** The surface plays its exit because an ancestor closed, while the model may still say open. */
+  const leaving = shallowRef(false)
+  const shown = computed(() => localOpen.value && !leaving.value)
+  /** Overlays opened from this one that still play their exit. */
+  const exits = shallowRef(0)
   const invocation = config.scope === 'dialog' || config.scope === 'drawer' || config.scope === 'alert-dialog' ? useHostPopup() : undefined
   const presentation = shallowRef<DOMLayerPresentationSnapshot>()
   const restoreFocusTarget = (): HTMLElement | undefined => props.restoreFocusTarget === undefined
@@ -359,7 +368,8 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
   const update = (): void => {
     const current = connection.value
     if (current && !current.getActive()) {
-      active.value = false
+      if (localOpen.value && presentation.value?.phase === 'exiting') leaving.value = true
+      if (!leaving.value) active.value = false
       invocation?.onActiveChange?.(false)
       return
     }
@@ -386,15 +396,22 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
     try { invocation?.onAfterClose() }
     finally { emit('afterClose') }
   }
-  watch([active, presentation, () => contentPresence.value?.value, () => overlayPresence.value?.value], ([available, snapshot, panel, backdrop]) => {
-    if (!available || localOpen.value || panel === true || backdrop === true) return
-    if (inactiveClosePending && snapshot?.phase !== 'exiting') { afterClose(); return }
-    if (snapshot?.phase !== 'exiting') return
+  /** Ends the exit of the layer; true when it ended now. */
+  const completeExit = (): boolean => {
+    const snapshot = presentation.value
+    if (snapshot?.phase !== 'exiting') return false
     const result = connection.value?.completeLayerExit(snapshot.generation)
     if (result !== undefined && !result.ok) throw new SectileResultError(result.error)
-    if (result?.ok && presentation.value?.phase === 'closed' && presentation.value.generation === snapshot.generation) {
-      afterClose()
-    }
+    return result?.ok === true && presentation.value?.phase === 'closed' && presentation.value.generation === snapshot.generation
+  }
+  const parentExits = parentLayer?.exits
+  if (parentExits) watch(() => active.value && presentation.value?.phase === 'exiting', (next) => { parentExits.value += next ? 1 : -1 }, { flush: 'sync' })
+  watch([active, shown, presentation, () => contentPresence.value?.value, () => overlayPresence.value?.value, exits], ([available, visible, snapshot, panel, backdrop, descendants]) => {
+    if (!available || visible || panel === true || backdrop === true || descendants > 0) return
+    // An open model has not closed; its surface only left with the ancestor.
+    if (localOpen.value) { completeExit(); leaving.value = false; return }
+    if (inactiveClosePending && snapshot?.phase !== 'exiting') { afterClose(); return }
+    if (completeExit()) afterClose()
   }, { flush: 'post' })
   let restoreAutoFocusOnClose = false
   let reconnectPending = false
@@ -541,7 +558,8 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
     if (!availability.value) heldFocus = false
     region?.forget()
     const current = connection.value
-    const exiting = presentation.value?.phase === 'exiting'
+    const exiting = !localOpen.value && presentation.value?.phase === 'exiting'
+    if (leaving.value) { completeExit(); leaving.value = false }
     try { current?.suspend() }
     finally {
       // A publication error may follow successful native retirement.
@@ -555,17 +573,20 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
   }
   watch(hostAvailability, (next) => { if (!next) suspend() }, { flush: 'sync' })
   const resume = (): void => {
+    leaving.value = false
     if (optionsChangedInactive) { optionsChangedInactive = false; connect(true) }
     else if (connection.value) { connection.value.resume(); update() }
     else scheduleConnect()
     active.value = true
     invocation?.onActiveChange?.(connection.value?.getActive() === true)
   }
-  watch(availability, (next) => {
+  watch([availability, leaving], ([next, left], [previous]) => {
     if (destroyed) return
     // Ancestor eligibility changes after native publication has drained.
-    if (next) resume()
-    else suspend()
+    if (next) {
+      // The connection retired with the ancestor, also when its model closed in the same render.
+      if (!previous || left) resume()
+    } else if (!left) suspend()
   }, { flush: 'post' })
   if (parentLayer?.replacing) watch(parentLayer.replacing, (next) => {
     if (destroyed || !localOpen.value || connection.value === undefined) return
@@ -599,7 +620,8 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
     }
   }, { flush: 'post' })
   const activateTrigger = (event?: Event): void => {
-    if (inline.value || event?.defaultPrevented === true || connection.value !== undefined || disabled.value) return
+    if (inline.value || connection.value !== undefined || disabled.value) return
+    if (event !== undefined && readPopupOpenIntent(event, config.triggerMode === 'click' ? 'popup' : 'tooltip') === null) return
     proposeOpen(true, overlayTriggerCause(event))
   }
   const deactivateTrigger = (event?: Event): void => {
@@ -615,7 +637,6 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
     // A simultaneous return to overlay precedes acceptance of its opening.
     region?.yield()
     const current = connection.value
-    if (current?.syncDisabled) unwrap(current.syncDisabled(disabled.value))
     // Apply the current render's behavior before accepting its open/close transition.
     if (current?.syncBehavior && config.triggerMode !== 'focus-hover') unwrap(current.syncBehavior({
       modal: props.modal === true, autoFocus: props.autoFocus !== false, restoreFocus: props.restoreFocus !== false, trapFocus: props.trapFocus,
@@ -652,6 +673,11 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
     () => props.anchor,
     ...positionSources(props), () => props.arrowPadding, () => props.whenAnchorHidden,
   ], syncPosition, { flush: 'post' })
+  // After rendering, so that the trigger already shows its own state or that of the root.
+  watch(disabled, (next) => {
+    const current = connection.value
+    if (current?.syncDisabled) unwrap(current.syncDisabled(next))
+  }, { flush: 'post' })
   watch([() => props.closeOnEscape, () => props.closeOnInteractOutside, () => props.closeOnFocusLeave], () => {
     const current = connection.value
     if (current) unwrap(current.syncDismissal({ closeOnEscape: props.closeOnEscape, closeOnInteractOutside: props.closeOnInteractOutside, closeOnFocusLeave: props.closeOnFocusLeave }))
@@ -673,7 +699,7 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
   })
   return {
     context: {
-      scope: config.scope, active, open, inline, presentation, replacing, inputMethod, disabled, modal, unmountOnExit, label, labelledBy, describedBy, controls, contentID, listID, titleID, descriptionID, side, position, strategy,
+      scope: config.scope, active, open, shown, exits, inline, presentation, replacing, inputMethod, disabled, modal, unmountOnExit, label, labelledBy, describedBy, controls, contentID, listID, titleID, descriptionID, side, position, strategy,
       sheet: presentedSheet, placement: placementName, registerPresence, registerLabel, registerElement, activateTrigger, deactivateTrigger,
       registerSwipe: (swipe) => sheet?.registerSwipe(swipe) ?? (() => {}),
       close: (event) => { requestClose({ inputMethod: popupInputMethod(event), reason: 'close-button', event }) },
@@ -701,7 +727,8 @@ export function useOverlayRoot(config: OverlayRootConfig, props: OverlayRootProp
 
 export interface OverlayContent {
   readonly element: Readonly<ShallowRef<HTMLElement | undefined>>
-  readonly present: Readonly<ShallowRef<boolean>>
+  /** False once a closed surface that unmounts has left, and everything opened from it as well. */
+  readonly mounted: ComputedRef<boolean>
   /** Registers the rendered element with its root. */
   readonly elementRef: (candidate: unknown) => void
   /** What every family writes on its surface; read it while rendering. The family adds its role, name and own state. */
@@ -713,22 +740,22 @@ export function useOverlayContent(root: OverlayContext): OverlayContent {
   const element = shallowRef<HTMLElement>()
   const retainedReopen = shallowRef(0)
   const direction = useHostDirection()
-  provideHostLayerParent({ element, presentation: root.presentation, replacing: root.replacing, open: root.open, inline: root.inline, active: root.active })
-  const visible = computed(() => root.open.value || root.inline.value)
+  provideHostLayerParent({ element, presentation: root.presentation, replacing: root.replacing, exits: root.exits, open: root.open, inline: root.inline, active: root.active })
+  const visible = computed(() => root.shown.value || root.inline.value)
   const present = usePresence(visible, element, () => { retainedReopen.value += 1 }, root.active)
   onBeforeUnmount(root.registerPresence('content', present))
   const refreshAfterRender = async (): Promise<void> => { await nextTick(); root.refresh() }
   // A resumed connection measures while the surface is still rendered hidden, so it measures again afterwards.
   watch([present, retainedReopen, root.active], refreshAfterRender, { flush: 'post' })
   return {
-    element, present,
+    element, mounted: computed(() => !root.unmountOnExit.value || present.value || root.exits.value > 0),
     elementRef: (candidate) => {
       const node = candidate instanceof HTMLElement ? candidate : undefined
       element.value = node
       root.registerElement('content', node)
     },
     attributes: () => {
-      const retiring = !root.active.value || (!root.inline.value && !root.open.value && present.value)
+      const retiring = !root.active.value || (!visible.value && present.value)
       return {
         id: root.contentID, hidden: !root.active.value || !present.value, dir: direction.value,
         ...(retiring ? { inert: true, 'aria-hidden': 'true' } : {}),
@@ -736,7 +763,7 @@ export function useOverlayContent(root: OverlayContext): OverlayContent {
         style: root.position.value
           ? { position: root.strategy.value, ...(element.value === undefined ? { visibility: 'hidden' } : {}) }
           : undefined,
-        'data-scope': root.scope, 'data-part': 'content', 'data-state': root.open.value ? 'open' : 'closed',
+        'data-scope': root.scope, 'data-part': 'content', 'data-state': root.shown.value ? 'open' : 'closed',
         'data-input-method': root.inputMethod.value,
       }
     },

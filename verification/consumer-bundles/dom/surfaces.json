@@ -470,6 +470,7 @@
       "platform": "browser",
       "runtimeExports": [
         "createDialog",
+        "readPopupOpenIntent",
         "requestOpenChange",
         "tryCreateDialog"
       ],

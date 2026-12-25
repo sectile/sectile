@@ -423,6 +423,128 @@ for (const family of switching) {
   })
 }
 
+// A context menu opens from an area and the editable families from their input, so neither has a trigger to disable.
+for (const { scope, trigger, props, Root, Trigger, Content, body, describes } of families.filter((family) => family.trigger === undefined && family.scope !== 'context-menu')) {
+  test(`${scope}: the trigger keeps its own disabled state and adds that of the root`, async () => {
+    const writes = {
+      disabled: (own) => h(Trigger, { disabled: own }, { default: () => 'Open' }),
+      'aria-disabled': (own) => h(Trigger, { 'aria-disabled': own ? 'true' : undefined }, { default: () => 'Open' }),
+      child: (own) => h(Trigger, { asChild: true }, { default: () => h('button', { disabled: own }, 'Open') }),
+    }
+    // The date picker of this table renders its trigger itself, so nothing reaches it from outside.
+    if (scope === 'date-picker') {
+      writes.disabled = (own) => h(dates.DatePickerTrigger, { disabled: own }, { default: () => 'Open' })
+      writes['aria-disabled'] = (own) => h(dates.DatePickerTrigger, { 'aria-disabled': own ? 'true' : undefined }, { default: () => 'Open' })
+      writes.child = (own) => h(dates.DatePickerTrigger, { asChild: true }, { default: () => h('button', { disabled: own }, 'Open') })
+    }
+    for (const [way, write] of Object.entries(writes)) {
+      const own = ref(true), root = ref(false), open = ref(false), position = ref(false)
+      const view = await mount(() => h(Root, { ...props, disabled: root.value, open: open.value, position: position.value && {} }, {
+        default: () => [write(own.value), h(Content, null, { default: body })],
+      }))
+      const state = () => { const element = view.part('trigger'); return [element.disabled, element.getAttribute('aria-disabled')] }
+      const authored = way === 'aria-disabled' ? [false, 'true'] : [true, null]
+      assert.deepEqual(state(), authored, `${way}: connected`)
+      open.value = true; await settle(); assert.deepEqual(state(), authored, `${way}: open`)
+      open.value = false; await settle(); assert.deepEqual(state(), authored, `${way}: closed`)
+      root.value = true; await settle(); assert.deepEqual(state(), [true, 'true'], `${way}: disabled root`)
+      root.value = false; await settle(); assert.deepEqual(state(), authored, `${way}: enabled root`)
+      own.value = false; await settle(); assert.deepEqual(state(), [false, null], `${way}: enabled by the application`)
+      root.value = true; await settle(); assert.deepEqual(state(), [true, 'true'], `${way}: disabled root again`)
+      own.value = true; await settle(); assert.deepEqual(state(), [true, 'true'], `${way}: disabled by both`)
+      root.value = false; await settle(); assert.deepEqual(state(), authored, `${way}: left by the root`)
+      view.dispose()
+    }
+  })
+
+  // Focus alone explains a trigger, also one that is not available.
+  if (!describes) test(`${scope}: a trigger marked as unavailable opens nothing`, async () => {
+    for (const unmountOnExit of [false, true]) {
+      const { events, listeners } = recorder()
+      const view = await mount(() => h(Root, { ...props, unmountOnExit, position: false, ...listeners }, {
+        default: () => [h(scope === 'date-picker' ? dates.DatePickerTrigger : Trigger, { 'aria-disabled': 'true' }, { default: () => 'Open' }), h(Content, null, { default: body })],
+      }))
+      press(view)
+      await settle()
+      assert.deepEqual(events, [])
+      view.dispose()
+    }
+  })
+}
+
+// The tooltip closes with its trigger, which its owner makes inert.
+for (const { scope, props, Root, Trigger, Content, body } of families.filter((family) => !family.describes)) {
+  test(`${scope}: a child plays its own exit when its owner closes`, async () => {
+    const [{ Root: OwnerRoot, Content: OwnerContent }] = families
+    // An exit ends with an event after its duration, so the child ends first and the owner not on its own.
+    const motion = (milliseconds) => ({ style: { transitionProperty: 'opacity', transitionDuration: `${milliseconds}ms` } })
+    for (const accepts of [true, false]) {
+      const owner = ref(true), open = ref(true), closed = []
+      const view = await mount(() => h(OwnerRoot, { open: owner.value, autoFocus: false, onAfterClose: () => { closed.push('owner') } }, {
+        default: () => h(OwnerContent, { ...motion(100), 'data-probe': 'owner' }, { default: () => h(Root, {
+          ...props, open: open.value, position: false, autoFocus: false, unmountOnExit: false,
+          'onUpdate:open': (next) => { if (accepts) open.value = next }, onAfterClose: () => { closed.push('child') },
+        }, { default: () => [h(Trigger, null, { default: () => 'Open' }), h(Content, { ...motion(20), 'data-probe': 'child' }, { default: body })] }) }),
+      }))
+      const surfaces = [view.probe('owner'), view.probe('child')]
+      const read = (surface) => [surface.dataset.state, surface.hidden, surface.inert]
+      const end = async (surface) => {
+        await new Promise((resolve) => setTimeout(resolve, Number.parseInt(surface.style.transitionDuration, 10) + 5))
+        surface.dispatchEvent(new Event('transitionend'))
+        await settle()
+      }
+      for (const surface of surfaces) assert.deepEqual(read(surface), ['open', false, false])
+      owner.value = false
+      await settle()
+      for (const surface of surfaces) assert.deepEqual(read(surface), ['closed', false, true])
+      if (!accepts) {
+        // The owner returns during the exit, and the child with it.
+        owner.value = true
+        await settle()
+        for (const surface of surfaces) assert.deepEqual(read(surface), ['open', false, false])
+        owner.value = false
+        await settle()
+      }
+      await end(surfaces[1])
+      assert.equal(surfaces[1].hidden, true)
+      assert.deepEqual(closed, accepts ? ['child'] : [])
+      await end(surfaces[0])
+      assert.deepEqual(closed, accepts ? ['child', 'owner'] : ['owner'])
+      owner.value = true
+      await settle()
+      assert.deepEqual(read(surfaces[1]).slice(0, 2), accepts ? ['closed', true] : ['open', false])
+      view.dispose()
+    }
+  })
+}
+
+test('an owner that unmounts on exit waits for everything opened from it', async () => {
+  const { PopoverRoot, PopoverContent } = popoverModule, [{ Root: OwnerRoot, Content: OwnerContent }] = families
+  const motion = (milliseconds) => ({ style: { transitionProperty: 'opacity', transitionDuration: `${milliseconds}ms` } })
+  const owner = ref(true), closed = []
+  const level = (name, milliseconds, body) => h(PopoverRoot, { defaultOpen: true, unmountOnExit: true, position: false, onAfterClose: () => { closed.push(name) } }, {
+    default: () => h(PopoverContent, { ...motion(milliseconds), 'data-probe': name }, { default: body }),
+  })
+  const view = await mount(() => h(OwnerRoot, { open: owner.value, unmountOnExit: true, onAfterClose: () => { closed.push('owner') } }, {
+    default: () => h(OwnerContent, { ...motion(10), 'data-probe': 'owner' }, { default: () => level('middle', 20, () => level('last', 60, () => 'Text')) }),
+  }))
+  const surfaces = ['owner', 'middle', 'last'].map(view.probe)
+  owner.value = false
+  await settle()
+  await new Promise((resolve) => setTimeout(resolve, 25))
+  for (const surface of surfaces.slice(0, 2)) surface.dispatchEvent(new Event('transitionend'))
+  await settle()
+  assert.deepEqual(surfaces.map((surface) => [surface.isConnected, surface.hidden]), [[true, true], [true, true], [true, false]])
+  assert.deepEqual(closed, [])
+  await new Promise((resolve) => setTimeout(resolve, 40))
+  surfaces[2].dispatchEvent(new Event('transitionend'))
+  await settle()
+  await settle()
+  assert.deepEqual(closed, ['last', 'middle', 'owner'])
+  assert.deepEqual(surfaces.map((surface) => surface.isConnected), [false, false, false])
+  view.dispose()
+})
+
 test('popover: hover keeps the anchored placement', async () => {
   const { createPopoverHover, PopoverRoot, PopoverTrigger, PopoverContent, PopoverOverlay } = popoverModule
   const hover = shallowRef(createPopoverHover())

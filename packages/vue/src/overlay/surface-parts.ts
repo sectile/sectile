@@ -32,11 +32,11 @@ export function createOverlayPart(name: string, useRoot: UseOverlayRootPart, she
       const root = useRoot('Overlay')
       if (root === undefined) return (): VNodeChild => null
       const element = shallowRef<HTMLElement>()
-      const present = usePresence(root.open, element, undefined, root.active)
+      const present = usePresence(root.shown, element, undefined, root.active)
       onBeforeUnmount(root.registerPresence('overlay', present))
       return (): VNodeChild => {
         if (sheetOnly && !root.sheet.value || root.unmountOnExit.value && !present.value) return null
-        const exiting = !root.open.value && present.value
+        const exiting = !root.shown.value && present.value
         return h(Primitive, mergeProps(attrs, {
           as: props.as, asChild: props.asChild,
           elementRef: (candidate: unknown) => {
@@ -46,7 +46,7 @@ export function createOverlayPart(name: string, useRoot: UseOverlayRootPart, she
           hidden: !root.active.value || !present.value, 'aria-hidden': 'true',
           ...(exiting || !root.active.value ? { inert: true } : {}),
           'data-placement': root.placement.value,
-          'data-scope': root.scope, 'data-part': 'overlay', 'data-state': root.open.value ? 'open' : 'closed',
+          'data-scope': root.scope, 'data-part': 'overlay', 'data-state': root.shown.value ? 'open' : 'closed',
           'data-input-method': root.inputMethod.value,
           ...edgeSideAttributes(root),
         }), slots)
@@ -81,7 +81,7 @@ export function createHandlePart(name: string, useRoot: UseOverlayRootPart, swip
         as: props.as, asChild: props.asChild,
         elementRef: (candidate: unknown) => { root.registerElement('handle', candidate instanceof HTMLElement ? candidate : undefined) },
         'aria-hidden': 'true', 'data-scope': root.scope, 'data-part': 'handle',
-        'data-state': root.open.value ? 'open' : 'closed',
+        'data-state': root.shown.value ? 'open' : 'closed',
         ...edgeSideAttributes(root),
       }), slots)
     },

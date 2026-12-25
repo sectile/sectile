@@ -93,6 +93,39 @@ export function setDisclosureAccessibility(element: HTMLElement, expanded: boole
   setInteractionAttributes(element, { disabled }, true)
 }
 
+interface AddedDisabled { owners: number; native: boolean; aria: string | null | undefined }
+const addedDisabled = /* @__PURE__ */ new WeakMap<HTMLElement, AddedDisabled>()
+
+/**
+ * Lets an owner disable a control that the application wrote, such as the trigger of a popup. The control keeps a
+ * disabled state of its own, and its owners take back only what they added. An owner releases it with `false`.
+ */
+export function createDisabledOwner(element: HTMLElement | undefined): (disabled: boolean) => void {
+  let disables = false
+  return (disabled) => {
+    if (element === undefined || disabled === disables) return
+    disables = disabled
+    const added = addedDisabled.get(element) ?? { owners: 0, native: false, aria: undefined }
+    added.owners += disabled ? 1 : -1
+    if (disabled && added.owners === 1) {
+      const aria = element.getAttribute('aria-disabled')
+      if (aria !== 'true') { added.aria = aria; element.setAttribute('aria-disabled', 'true') }
+      if ('disabled' in element && element.disabled !== true) { added.native = true; element.disabled = true }
+      addedDisabled.set(element, added)
+    } else if (added.owners === 0) {
+      addedDisabled.delete(element)
+      if (added.aria === null) element.removeAttribute('aria-disabled')
+      else if (added.aria !== undefined) element.setAttribute('aria-disabled', added.aria)
+      if (added.native) (element as HTMLButtonElement).disabled = false
+    }
+  }
+}
+
+/** A trigger its author marked as unavailable does not act. A natively disabled one receives no input at all. */
+export function isTriggerDisabled(trigger: EventTarget | null | undefined): boolean {
+  return (trigger as Element | null | undefined)?.getAttribute?.('aria-disabled') === 'true'
+}
+
 export function setInteractionAttributes(
   element: HTMLElement,
   interaction: InteractionStateInput,

@@ -1,6 +1,7 @@
 import { isEventInside } from '../interact-outside.js'
 import { focusIsVisible } from './focus.js'
-import { claimPointerTooltip, createHoverIntent, dismissPointerTooltip, hoverDelay, pointerRests, releasePointerTooltip, type PointerTooltip } from './hover-intent.js'
+import { claimPointerTooltip, createHoverIntent, dismissPointerTooltip, hoverDelay, releasePointerTooltip, type PointerTooltip } from './hover-intent.js'
+import { pointerRests } from './popup/popup-open-intent.js'
 import { popoverHoverTiming, type PopoverHover } from './popover-hover.js'
 import { requestOpenChange, type PopupOpenChangeRequestHandler } from './open-change.js'
 

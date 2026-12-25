@@ -228,6 +228,32 @@ test('Tooltip keeps pre-connection focus and content hover while maintaining cal
   } finally { app.unmount(); host.remove() }
 })
 
+test('a tooltip that mounts with a dialog opens only from a visible focus, and Escape then closes the dialog', async () => {
+  for (const visible of [false, true]) {
+    const host = document.createElement('div'); document.body.append(host)
+    const open = shallowRef(false), requests = []
+    const app = createApp({ render: () => h(DialogRoot, { open: open.value, unmountOnExit: true, 'onUpdate:open': next => { requests.push(['dialog', next]); open.value = next } }, {
+      default: () => h(DialogContent, null, { default: () => h(TooltipRoot, { position: false, 'onUpdate:open': next => { requests.push(['tooltip', next]) } }, { default: () => [
+        // happy-dom matches every focus as visible.
+        h(TooltipTrigger, { asChild: true }, { default: () => h('button', {
+          onVnodeBeforeMount: ({ el }) => { const matches = el.matches.bind(el); el.matches = selector => selector === ':focus-visible' ? visible : matches(selector) },
+        }, 'Snap') }),
+        h(TooltipContent, null, { default: () => 'Snap to grid' }),
+      ] }) }),
+    }) })
+    app.mount(host)
+    try {
+      open.value = true
+      for (let turn = 0; turn < 8; turn++) await nextTick()
+      assert.equal(document.activeElement.textContent, 'Snap')
+      assert.deepEqual(requests, visible ? [['tooltip', true]] : [])
+      document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+      for (let turn = 0; turn < 8; turn++) await nextTick()
+      assert.deepEqual(requests.at(-1), visible ? ['tooltip', false] : ['dialog', false])
+    } finally { app.unmount(); host.remove() }
+  }
+})
+
 test('cached Select retains values and children while paused configuration and nested Portal resources stay inactive', async () => {
   const host = document.createElement('div'), target = document.createElement('div'); document.body.append(host, target)
   const shown = shallowRef(true), value = shallowRef('a'), items = shallowRef(['a', 'b'])

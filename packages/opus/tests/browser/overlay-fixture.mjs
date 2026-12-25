@@ -12,7 +12,7 @@ import {
   TreeSelect as UITreeSelect, AppProvider as UIAppProvider, DateTimeField as UIDateTimeField, DateTimeRangeField as UIDateTimeRangeField, TimeRangeField as UITimeRangeField,
   DialogContent as UIDialogContent, DialogOverlay as UIDialogOverlay, DialogPortal as UIDialogPortal, DialogTitle as UIDialogTitle, DialogTrigger as UIDialogTrigger,
   PopoverArrow as UIPopoverArrow, PopoverContent as UIPopoverContent, PopoverPortal as UIPopoverPortal, PopoverTitle as UIPopoverTitle, PopoverTrigger as UIPopoverTrigger,
-  MenuButtonContent as UIMenuButtonContent, MenuButtonTrigger as UIMenuButtonTrigger, MenuItem as UIMenuItem,
+  MenuButtonContent as UIMenuButtonContent, MenuButtonTrigger as UIMenuButtonTrigger, MenuItem as UIMenuItem, useOverlay,
 } from '@sectile/opus'
 import '@sectile/opus/styles.css'
 import { createApp, h, reactive } from 'vue'
@@ -119,6 +119,24 @@ if (family !== undefined) {
     render: () => parameters.has('nested')
       ? h(UIDialog, { defaultOpen: true, title: 'Outer' }, { body: subject })
       : subject(),
+  }).mount('#app')
+}
+// An overlay inside one that a controller opens and closes, which closes everything opened from it.
+if (parameters.has('branch')) {
+  createApp({
+    setup() {
+      const outer = useOverlay(), closed = [], inner = parameters.get('branch')
+      const [Outer, bindings] = parameters.get('outer') === 'popover' ? [UIPopover, { triggerLabel: 'Outer' }] : [UIDialog, { showClose: false }]
+      window.opusBranch = { outer, closed }
+      return () => [
+        button('Open', { id: 'open', onClick: () => { void outer.requestOpen() } }),
+        h(Outer, { controller: outer, title: 'Outer', ...bindings, onAfterClose: () => { closed.push('outer') } }, {
+          body: () => h('div', { id: 'subject', style: 'inline-size: 320px; margin: 40px;' }, [
+            sheets[inner]?.({ sheet: false, onAfterClose: () => { closed.push('inner') } }) ?? families[inner](),
+          ]),
+        }),
+      ]
+    },
   }).mount('#app')
 }
 // A toast has no trigger and no content part, so it is no family of the record; its swipe has a scenario of its own.

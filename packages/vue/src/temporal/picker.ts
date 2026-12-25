@@ -35,6 +35,7 @@ import { useControlledStateInvariant } from '../internal/controlled-state.js'
 import { useNextTickTask } from '../internal/scheduled-task.js'
 import { HostPortal } from '../host-provider.js'
 import type { DOMLayerPresentationSnapshot } from '@sectile/dom/dialog'
+import { triggerDisabledAttributes } from '../internal/part-contract.js'
 import { overlayTriggerAttributes, type OverlayContext, type OverlayRootEmit, type OverlayRootProps } from '../overlay/overlay-root.js'
 import type { ChoicePopupRootExpose, ChoicePopupRootProps } from '../overlay/popup-choice.js'
 import { useTemporalReferenceDate, useTemporalEditingFormatter } from './temporal-provider.js'
@@ -792,8 +793,7 @@ export const PickerTrigger = /* @__PURE__ */ defineComponent({
   slots: Object as SlotsType<{ default: (props: PickerRootSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) { const root = useRoot('PickerTrigger'); return (): VNodeChild => h(Primitive, mergeProps(attrs, {
     as: props.as, asChild: props.asChild, elementRef: (node: unknown) => root.register('trigger', node instanceof HTMLElement ? node : undefined),
-    type: props.as === 'button' ? 'button' : undefined, disabled: root.state.value.disabled,
-    'aria-disabled': root.state.value.disabled ? 'true' : undefined,
+    type: props.as === 'button' ? 'button' : undefined, ...triggerDisabledAttributes(root.state.value.disabled),
     ...overlayTriggerAttributes(root.state.value.open, { haspopup: 'dialog', controls: root.surface.overlay?.controls.value }),
     onClick: root.surface.toggle, 'data-scope': root.scope, 'data-part': 'trigger',
   }), { default: () => slots['default']?.(root.state.value) }) },

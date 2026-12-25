@@ -9,7 +9,7 @@ import { findDelegatedStableID } from './identity/delegated-event.js'
 import { stableIDToken } from './identity.js'
 import { createDisabledItems } from './choice/disabled-items.js'
 import { ChoiceOpenState, choiceFocusTarget, readChoiceOpenIntent, revealControl, choicePopupLayer, createChoicePopupHost, type ChoiceOpenIntent, type ChoicePopupFamily, type ChoicePopupLayer } from './choice/choice-popup.js'
-import { setInteractionAttributes } from './interaction/interaction.attributes.js'
+import { createDisabledOwner, isTriggerDisabled, setInteractionAttributes } from './interaction/interaction.attributes.js'
 import { switchablePlacement, type AnchoredPopupHost, type AnchoredPopupOptions } from './overlay/host/anchored-popup.js'
 import type { PlacementSwitchable } from './overlay/host/capability.contracts.js'
 export type { AnchoredPopupDismissalOptions, AnchoredPopupErrorCode, AnchoredPopupLayer, AnchoredPopupOptions } from './overlay/host/anchored-popup.js'
@@ -172,6 +172,7 @@ class DOMSelectConnection<ID extends StableID> implements SelectOwnConnection<ID
   readonly #family: ChoicePopupFamily
   readonly #listeners = new ConnectionListeners()
   readonly #triggerClick: (event: MouseEvent) => void
+  readonly #disableTrigger: (disabled: boolean) => void
   readonly #keydown: (event: KeyboardEvent) => void
   readonly #click: (event: MouseEvent) => void
   #bound = false
@@ -200,13 +201,13 @@ class DOMSelectConnection<ID extends StableID> implements SelectOwnConnection<ID
       forceClose: () => { runtime.handle('close') },
     }
     setInteractionAttributes(options.root, options)
-    options.trigger.disabled = options.disabled === true
+    this.#disableTrigger = createDisabledOwner(options.trigger)
+    this.#disableTrigger(options.disabled === true)
     options.trigger.setAttribute('aria-haspopup', 'listbox')
     if (options.label !== undefined) options.trigger.setAttribute('aria-label', options.label)
     const listAttributes = getSelectListAttributes(options)
     for (const name in listAttributes) { const value = listAttributes[name]; if (value !== undefined) options.list.setAttribute(name, value) }
-    // Keyboard activation of the trigger button reports a click without a pointer detail.
-    this.#triggerClick = (event) => { popup.input(event, event.detail > 0 ? 'pointer' : 'keyboard', 'trigger', () => { this.handleEvent('toggle') }) }
+    this.#triggerClick = (event) => { popup.press(event, () => { this.handleEvent('toggle') }) }
     this.#keydown = (event) => { popup.input(event, 'keyboard', undefined, () => { this.#handleKeydown(event) }) }
     this.#click = (event) => {
       const id = findDelegatedStableID(event.target, options.list, 'selectId') as ID | null
@@ -231,6 +232,7 @@ class DOMSelectConnection<ID extends StableID> implements SelectOwnConnection<ID
   #handleKeydown(event: KeyboardEvent): void {
     if (event.defaultPrevented || event.isComposing) return
     const closedTrigger = event.target === this.#context.options.trigger && !this.getSnapshot().state.open
+    if (closedTrigger && isTriggerDisabled(event.target)) return
     const semantic = closedTrigger && (event.key === 'Enter' || event.key === ' ') ? 'open' : this.#keyEvent(event)
     if (semantic === null) return
     event.preventDefault()
@@ -343,7 +345,7 @@ class DOMSelectConnection<ID extends StableID> implements SelectOwnConnection<ID
     if (this.#disconnected) return
     this.#disconnected = true
     try { this.#context.host.disconnect() }
-    finally { this.#suspendResources() }
+    finally { this.#suspendResources(); this.#disableTrigger(false) }
   }
 
   #bindNative(): void {

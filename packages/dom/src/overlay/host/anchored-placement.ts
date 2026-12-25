@@ -139,6 +139,15 @@ export function createAnchoredPlacement(surface: AnchoredSurface, options: Ancho
     else position.pause()
   }
 
+  const release = (retain: boolean): void => {
+    connected = false
+    pending = undefined
+    if (retain) position.pause()
+    else position.disconnect()
+    hiding?.reset()
+    hiding = undefined
+  }
+
   return {
     placement: 'anchored',
     get anchor() { return reference },
@@ -159,13 +168,8 @@ export function createAnchoredPlacement(surface: AnchoredSurface, options: Ancho
       anchorRect = snapshotPositionRect(rect)
       position.syncAnchorRect(anchorRect, connected)
     },
-    disconnect() {
-      connected = false
-      pending = undefined
-      position.disconnect()
-      hiding?.reset()
-      hiding = undefined
-    },
+    retain: () => { release(true) },
+    disconnect: () => { release(false) },
     sync(next) {
       getDOMLayerManager(root).assertWritable()
       assertPositionOptions(next)

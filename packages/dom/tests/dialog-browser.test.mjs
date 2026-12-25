@@ -151,6 +151,41 @@ test('accepted ancestor closure quarantines a controlled child that refuses mode
   } finally { child.destroy(); parent.destroy(); window.close() }
 })
 
+test('a refusing child keeps its place for its exit after an ancestor closed, and nothing else', () => {
+  const window = new Window(), document = window.document
+  const parentRoot = document.createElement('section'), trigger = document.createElement('button'), root = document.createElement('section')
+  parentRoot.append(trigger); document.body.append(parentRoot, root)
+  let generation
+  const phases = [], placed = () => [root.hasAttribute('data-side'), root.style.position]
+  const parent = createDialog({ root: parentRoot, defaultOpen: true, retainExit: true, manageVisibility: false, autoFocus: false })
+  const child = createPopover({ root, trigger, open: true, retainExit: true, manageVisibility: false, autoFocus: false })
+  // A subscription lasts for one opening.
+  const follow = () => child.subscribeLayerPresentation(snapshot => { generation = snapshot.generation; if (snapshot.phase !== phases.at(-1)) phases.push(snapshot.phase) })
+  follow()
+  try {
+    const open = placed()
+    assert.notEqual(open[1], '')
+    for (const end of ['complete', 'reopen', 'complete']) {
+      phases.length = 0
+      parent.handleEvent('close')
+      assert.deepEqual(phases, ['exiting'], end)
+      assert.equal(child.getActive(), false); assert.equal(child.getLayerOrder(), null); assert.equal(root.inert, true)
+      assert.deepEqual(placed(), open, 'an exit plays where the popup was')
+      document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      assert.equal(child.getSnapshot().state.open, true)
+      if (end !== 'reopen') {
+        assert.equal(child.completeLayerExit(generation).ok, true)
+        assert.deepEqual(phases, ['exiting', 'closed'])
+        assert.deepEqual(placed(), [false, ''], 'the finished exit gives its place back')
+      }
+      parent.handleEvent('open'); child.resume(); assert.equal(follow().ok, true)
+      assert.equal(phases.at(-1), 'active'); assert.equal(child.getActive(), true); assert.equal(root.inert, false)
+      assert.deepEqual(placed(), open)
+    }
+  } finally { child.destroy(); parent.destroy(); window.close() }
+  assert.deepEqual(placed(), [false, ''])
+})
+
 test('native modal suspension releases isolation and guards without a close or focus-return effect', () => {
   const window = new Window(), document = window.document
   const background = document.createElement('main'), trigger = document.createElement('button'), root = document.createElement('section')

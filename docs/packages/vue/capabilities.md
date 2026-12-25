@@ -206,7 +206,9 @@ live draft.
 ## Tooltip delays
 
 `TooltipRoot` accepts `openDelay` and `closeDelay` in milliseconds, both defaulting
-to zero. Keyboard focus opens immediately. A touch does not open a tooltip.
+to zero. Keyboard focus opens immediately. A touch does not open a tooltip, and
+neither does focus that is not visible, such as the focus a dialog moves after a
+mouse click.
 
 - A tooltip, a popover with `hover` and shared triggers stay open while the
   pointer moves between trigger and surface; the close delay counts from

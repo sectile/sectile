@@ -4,6 +4,7 @@
  */
 import type { PositionRect } from '../../position.js'
 import type { PopupInputMethod } from '../open-change.js'
+import { isTriggerDisabled } from '../../interaction/interaction.attributes.js'
 
 export interface MenuOpenIntent {
   readonly inputMethod: Exclude<PopupInputMethod, 'programmatic'>
@@ -15,7 +16,8 @@ export interface MenuOpenIntent {
 
 /** Null when the event does not open this kind of menu. It neither consumes the event nor changes state. */
 export function readMenuOpenIntent(event: Event, kind: 'menu-button' | 'context-menu'): MenuOpenIntent | null {
-  if (event.defaultPrevented) return null
+  // The trigger of a context menu keeps its own purpose, and so its own state.
+  if (event.defaultPrevented || (kind === 'menu-button' && isTriggerDisabled(event.currentTarget))) return null
   if (event.type === 'keydown') {
     const { key, shiftKey, altKey, ctrlKey, metaKey } = event as KeyboardEvent
     if (altKey || ctrlKey || metaKey) return null

@@ -21,6 +21,7 @@ import {
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { useHostID } from './host-provider.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
+import { triggerDisabledAttributes } from './internal/part-contract.js'
 import {
   conditionalPresenceProps,
   presenceHidden,
@@ -162,17 +163,13 @@ export const DisclosureTrigger = defineComponent({
   }>,
   setup(props, { attrs, slots }) {
     const context = useDisclosureContext('DisclosureTrigger')
-    const attributes = computed(() => getDisclosureTriggerAttributes(
-      { open: context.slotProps.value.open },
-      {
-        panelID: context.contentID,
-        disabled: context.slotProps.value.disabled,
-        readOnly: context.slotProps.value.readonly,
-        native: true,
-      },
-    ))
+    const attributes = computed(() => {
+      const { open, disabled, readonly: readOnly } = context.slotProps.value
+      const { disabled: _, 'aria-disabled': __, ...own } = getDisclosureTriggerAttributes({ open }, { panelID: context.contentID, disabled, readOnly })
+      return { ...own, ...triggerDisabledAttributes(disabled) }
+    })
     const handleClick = (event: MouseEvent): void => {
-      if (!event.defaultPrevented) context.toggle()
+      if (!event.defaultPrevented && (event.currentTarget as Element | null)?.getAttribute('aria-disabled') !== 'true') context.toggle()
     }
     return (): VNodeChild => h(Primitive, mergeProps(
       attrs,

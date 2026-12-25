@@ -8,7 +8,7 @@ import {
   tryCreateDisabledIdentitySet,
   type ControlledComponentController,
 } from '@sectile/core/adapter-runtime'
-import { setInteractionAttributes } from '../../interaction/interaction.attributes.js'
+import { createDisabledOwner, isTriggerDisabled, setInteractionAttributes } from '../../interaction/interaction.attributes.js'
 import { horizontalArrow, type ReadingDirection } from '../../interaction/keyboard.js'
 import type { DOMLayerReparentErrorCode, DOMLayerPresentationListener, DOMLayerPresentationSubscription, LayerHostConnection } from '../layer/manager.js'
 import type { OverlayCloseRequest } from '../host/capability.contracts.js'
@@ -275,6 +275,7 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
   #projectedState: MenuState<ID> | undefined
   readonly #keydown: (event: KeyboardEvent) => void; readonly #click: (event: MouseEvent) => void; readonly #triggerClick: (event: MouseEvent) => void; readonly #instanceID: string; readonly #submenuPositions = new Map<ID, SubmenuPosition>()
   readonly #triggerKeydown: (event: KeyboardEvent) => void
+  readonly #disableTrigger: (disabled: boolean) => void
   readonly #listeners = new ConnectionListeners()
   readonly #triggerContextMenu: ((event: MouseEvent) => void) | undefined
   #initialAnchorRect: PositionRect | undefined
@@ -302,7 +303,9 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
     this.#surface = surface
     // A popup without a host yet has no binding that would hide its surface.
     this.#rootVisibility = popup !== undefined || options.manageVisibility === false || options.kind !== 'menu-button' ? undefined : createHiddenBinding(surface)
-    setInteractionAttributes(options.root, options); if (options.trigger !== undefined && options.triggerMode !== 'context-menu') setInteractionAttributes(options.trigger, options, true)
+    setInteractionAttributes(options.root, options)
+    this.#disableTrigger = createDisabledOwner(options.triggerMode === 'context-menu' ? undefined : options.trigger)
+    this.#disableTrigger(options.disabled === true)
     this.#instanceID = options.baseID ?? String(nextMenuControlID += 1)
     const keydown = (event: KeyboardEvent): void => {
       if (!this.getActive() || event.defaultPrevented) return
@@ -368,7 +371,7 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
       else if (!wasOpen) this.handleEvent(event.detail > 0 ? { type: 'open-submenu', focus: false } : 'open-submenu')
     }
     const triggerClick = (event: MouseEvent): void => {
-      if (!this.getActive() || event.defaultPrevented) return
+      if (!this.getActive() || event.defaultPrevented || isTriggerDisabled(options.trigger)) return
       if (this.getSnapshot().state.open) { this.handleEvent('close-popup'); return }
       const trigger = this.#options.trigger
       const pointer = readMenuOpenIntent(event, 'menu-button')?.focus === 'trigger'
@@ -462,7 +465,7 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
         if (this.#options.disabled !== true && this.getSnapshot().state.open) requestOpenChange(this.#options.onOpenChangeRequest, false, { reason: 'ancestor-closed' })
         this.#runtime.handle('close-popup')
         // A refused close keeps its model, not the right to show a branch whose ancestor closed.
-        if (this.getSnapshot().state.open) this.#popup!.suspend()
+        if (this.getSnapshot().state.open) this.#popup!.quarantine()
         else { this.#projectTransition(); this.#options.onUpdate?.() }
       } finally { this.#closeReason = previous }
     })
@@ -709,6 +712,7 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
     for (const position of this.#submenuPositions.values()) drain(() => position.disconnect())
     this.#submenuPositions.clear()
     this.#listeners.remove()
+    this.#disableTrigger(false)
     this.#pendingFocus = undefined
     this.#contextOpening = undefined
     this.#initialAnchorRect = undefined

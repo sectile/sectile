@@ -18,6 +18,14 @@ export function usePartContract(defaultScope: string, defaultPart: string): Part
   return { ...contract, part: contract.parts[defaultPart] ?? defaultPart }
 }
 
+/**
+ * The disabled state of a trigger. A disabled root disables it; otherwise what the caller or an adopted child wrote
+ * stays in effect.
+ */
+export function triggerDisabledAttributes(disabled: boolean): { readonly disabled?: true; readonly 'aria-disabled'?: 'true' } {
+  return disabled ? { disabled: true, 'aria-disabled': 'true' } : {}
+}
+
 export function renderNamedPart(
   props: { readonly as: PrimitiveAs; readonly asChild: boolean },
   attrs: Readonly<Record<string, unknown>>,
