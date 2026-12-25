@@ -18,15 +18,16 @@ export function verifyOpusControls(browser, aliases) {
     await page.waitForLoadState('networkidle')
     const { choices, popups } = await page.evaluate(() => ({ choices: window.opusControls.choices, popups: window.opusControls.popups }))
     const problems = [...await verifyChoices(page, choices), ...await verifyPopups(page, popups)]
-    const collections = stepsOn(page), fields = stepsOn(page), ranges = stepsOn(page)
+    const collections = stepsOn(page), fields = stepsOn(page), ranges = stepsOn(page), numbers = stepsOn(page)
     await verifyCollections(page, collections)
     await verifyFields(page, fields)
     await verifyRanges(page, ranges)
+    await verifyNumbers(page, numbers)
     await page.close()
-    assert.deepEqual([...problems, ...collections.problems, ...fields.problems, ...ranges.problems, ...errors], [])
+    assert.deepEqual([...problems, ...[collections, fields, ranges, numbers].flatMap(steps => steps.problems), ...errors], [])
     return [{
       id: 'opus-controls', choices: choices.length, popups: popups.length, collectionSteps: collections.count(), fieldSteps: fields.count(),
-      rangeSteps: ranges.count(), result: 'passed',
+      rangeSteps: ranges.count(), numberSteps: numbers.count(), result: 'passed',
     }]
   })
 }
@@ -410,4 +411,72 @@ async function verifyRanges(page, { press, button, change, show, check }) {
   await check('Escape gives the number back', { modelValue: '7', caret: '7|' })
   await change({}, { max: 6 })
   await check('the page moves a bound', { focus: 'spinbutton Guests', modelValue: '6', caret: '6|', changes: [['modelValue', '6']] })
+}
+
+/** Numbers and amounts that a person types, while the page changes their format, their unit and their rules. */
+async function verifyNumbers(page, { press, button, change, show, check }) {
+  const german = { locale: 'de-DE', minimumFractionDigits: 2 }, metres = value => ({ value, unit: 'metre' })
+  const choose = async (unit) => {
+    await page.locator('#subject [aria-haspopup]').click()
+    await page.getByRole('option', { name: unit, exact: true }).click()
+    await page.waitForFunction(() => document.querySelector('[role="option"]') === null, null, { timeout: 2000 }).catch(() => {})
+  }
+
+  await show('number-field', { modelValue: '1234.5' })
+  await change({}, { format: german })
+  await check('a number at rest', { text: '1.234,50', changes: [] })
+  await press('Tab', 'End')
+  await page.keyboard.type('75')
+  await check('a typed number', { focus: 'textbox Price', caret: '1234,575|', changes: [] })
+  await change({}, { format: { ...german, locale: 'en-US' } })
+  await check('the page changes the format while someone types', { focus: 'textbox Price', caret: '1234.575|', changes: [] })
+  await button('Read').click()
+  await check('what the form sends', { text: '1,234.575', changes: [['modelValue', '1234.575'], ['price', '1234.575']] })
+  await page.locator('#subject input').focus()
+  await press('End')
+  await page.keyboard.type('9')
+  await press('Escape')
+  await check('Escape gives the number back', { focus: 'textbox Price', text: '1234.575', modelValue: '1234.575', changes: [] })
+  await press('End')
+  await page.keyboard.type('x')
+  await press('Enter')
+  await check('a text that is no number', { focus: 'textbox Price', caret: '1234.575x|', changes: [] })
+  await page.locator('#subject [data-part="clear"], #subject [aria-label*="lear"], #subject [aria-label*="지우기"]').first().click()
+  await check('the clear button', { focus: 'textbox Price', text: '', modelValue: null, changes: [['modelValue', null]] })
+
+  await show('quantity-field', { modelValue: metres('1.25'), displayUnit: 'metre' })
+  await press('Tab', 'ControlOrMeta+a')
+  await page.keyboard.type('2.5')
+  await choose('cm')
+  await check('another unit takes a typed number along', {
+    text: '250', unit: 'cm', modelValue: metres('2.5'), changes: [['modelValue', metres('2.5')], ['displayUnit', 'centimetre']],
+  })
+  await button('Read').click()
+  await check('the form sends the amount in the unit of the field', { changes: [['length', '2.5']] })
+  await page.locator('#subject input').focus()
+  await press('ControlOrMeta+a')
+  await page.keyboard.type('30 mm')
+  await press('Enter')
+  await check('a number with its own unit', {
+    focus: 'textbox Length', text: '30', unit: 'mm', modelValue: metres('0.03'), changes: [['displayUnit', 'millimetre'], ['modelValue', metres('0.03')]],
+  })
+  await press('End')
+  await page.keyboard.type('0')
+  await change({ displayUnit: 'metre' })
+  await check('the page changes the unit while someone types', { focus: 'textbox Length', caret: '0.3|', unit: 'm', modelValue: metres('0.03'), changes: [] })
+  await press('Enter')
+  await check('the same amount is taken', { modelValue: metres('0.3') })
+  await change({}, { readonly: true })
+  await choose('cm')
+  await check('a read-only amount in another unit', { text: '30', unit: 'cm', modelValue: metres('0.3'), changes: [['displayUnit', 'centimetre']] })
+
+  await show('quantity-form')
+  await press('Tab', 'ControlOrMeta+a')
+  await page.keyboard.type('2.5')
+  await choose('cm')
+  await button('Read').click()
+  await check('an amount that the field keeps itself', { text: '250', unit: 'cm', changes: [['length', '2.5']] })
+  await button('Reset').click()
+  await button('Read').click()
+  await check('the amount after a reset', { text: '1', unit: 'm', changes: [['length', '1']] })
 }

@@ -1,8 +1,8 @@
 // Controls of Opus between two buttons of the page, to see what one key or press does and who holds the focus.
 import {
   Accordion, AppProvider, Carousel, CascadeSelect, CheckboxGroup, CheckboxTree, Editable, Feed, FeedItem, FeedLoadEarlier, Grid, GridCell, GridRow, Listbox,
-  MultiThumbSlider, RadioGroup, Select, Slider, SpinButton, TabularEditTrigger, Tabs, TagsInput, ToggleGroup, TreeGrid, TreeGridCell, TreeGridDisclosure,
-  TreeGridEditor, TreeGridRow, TreeSelect, TreeView, WindowSplitter,
+  MultiThumbSlider, NumberField, QuantityField, RadioGroup, Select, Slider, SpinButton, TabularEditTrigger, Tabs, TagsInput, ToggleGroup, TreeGrid,
+  TreeGridCell, TreeGridDisclosure, TreeGridEditor, TreeGridRow, TreeSelect, TreeView, WindowSplitter,
 } from '@sectile/opus'
 import '@sectile/opus/styles.css'
 import { createApp, h, nextTick, shallowReactive, shallowRef } from 'vue'
@@ -38,6 +38,13 @@ const model = (name, event = `onUpdate:${name}`) => ({
   [name]: kept[name], [event]: (next) => { kept[name] = next; changes.push([name, next]) },
 })
 const names = shallowReactive({}), news = ['third', 'fourth']
+/** A form with a button that resets it and one that reads what it would send. */
+const inForm = (name, control) => h('form', null, [
+  control,
+  h('button', { type: 'reset' }, 'Reset'),
+  h('button', { type: 'button', onClick: ({ target }) => { changes.push([name, new FormData(target.form).get(name)]) } }, 'Read'),
+])
+const lengths = { label: 'Length', name: 'length', unit: 'metre', unitSystem: 'metric', displayUnits: ['centimetre', 'metre'] }
 const controls = {
   'carousel': () => h(Carousel, {
     slides: ['one', 'two', 'three'], label: 'Photos', indicators: true, wrap: false, ...model('modelValue'), ...props.value,
@@ -48,11 +55,13 @@ const controls = {
   }),
   'slider': () => h(Slider, { label: 'Volume', step: 5, ...model('modelValue'), ...props.value }),
   // The slider keeps its own value here, and the browser resets the form.
-  'slider-form': () => h('form', null, [
-    h(Slider, { label: 'Volume', name: 'volume', step: 5, defaultValue: 30 }),
-    h('button', { type: 'reset' }, 'Reset'),
-    h('button', { type: 'button', onClick: ({ target }) => { changes.push(['volume', new FormData(target.form).get('volume')]) } }, 'Read'),
-  ]),
+  'slider-form': () => inForm('volume', h(Slider, { label: 'Volume', name: 'volume', step: 5, defaultValue: 30 })),
+  'number-field': () => inForm('price', h(NumberField, {
+    'aria-label': 'Price', 'name': 'price', 'clearable': true, ...model('modelValue'), ...props.value,
+  })),
+  'quantity-field': () => inForm('length', h(QuantityField, { ...lengths, ...model('modelValue'), ...model('displayUnit'), ...props.value })),
+  // The field keeps its own amount and unit here.
+  'quantity-form': () => inForm('length', h(QuantityField, { ...lengths, defaultValue: { value: '1', unit: 'metre' } })),
   'multi-thumb-slider': () => h(MultiThumbSlider, {
     thumbs: ['low', 'high'], getThumbLabel: id => id, step: 5, ...model('modelValue'), ...props.value,
   }),
@@ -140,6 +149,9 @@ window.opusControls = {
       ...kept, names: { ...names }, changes: changes.splice(0),
       shown: [...document.querySelectorAll('#subject [aria-valuenow]')].map(control => control.getAttribute('aria-valuenow')),
       line: document.querySelector('#subject [role="separator"]')?.getAttribute('aria-orientation'),
+      /** The text of the first input, and the last word of the first list beside it, such as a unit. */
+      text: document.querySelector('#subject input')?.value,
+      unit: document.querySelector('#subject [aria-haspopup]')?.innerText.trim().split(/\s+/u).at(-1),
       caret: active.localName === 'input' ? `${text.slice(0, caret)}|${text.slice(caret)}` : null,
       focus: active.id === 'before' || active.id === 'after' ? active.id : active === document.body ? 'nowhere'
         : `${active.getAttribute('role') ?? (active.localName === 'input' ? 'textbox' : active.localName)} ${active.getAttribute('aria-label') ?? active.innerText.trim().replace(/\s+/gu, ' ')}`.trim(),
