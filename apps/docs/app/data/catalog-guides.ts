@@ -2387,6 +2387,34 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'data-opus-tabular-density': guideTopic('`compact`를 지정하면 같은 열과 행을 더 좁은 간격으로 표시합니다. `data-opus-tabular-striped`로 번갈아 행 배경을 적용할 수 있습니다.'),
     },
   },
+  'remote-data-table': {
+    title: '서버가 정렬하고 거른 도서를 페이지로 보기',
+    description: '열 정의와 한 페이지를 읽는 `source`만 넘기면 정렬 버튼과 열 필터, 페이지 이동, 불러오는 중과 실패 표시까지 표가 맡습니다. 행을 모두 브라우저에 담아 두었다면 `UIDataTable`의 `data`를, 셀과 머리글을 직접 배치하려면 `useDataTable`을 쓰세요.',
+    framed: true,
+    sourceFile: 'remote-data-table',
+    exampleLinks: {
+      columns: 'basic-example', source: 'basic-example', 'page-size': 'basic-example', 'filter-popover': 'basic-example',
+      TabularFilterPopover: 'basic-example', TabularColumnMenu: 'data-table#data-table-reorder-columns',
+      query: 'remote-data-table-address', '@update:query': 'remote-data-table-address', createTableQueryParams: 'remote-data-table-address',
+      selected: 'remote-data-table-reload', 'selection-mode': 'remote-data-table-reload', reload: 'remote-data-table-reload',
+      'is-row-selectable': 'remote-data-table-reload', '#cell': 'data-table#data-table-invoice-cells',
+    },
+    api: {
+      source: guideTopic({ description: '`read(request, { signal })`로 한 페이지를 읽는 객체입니다. `request.query`에는 필터와 정렬 규칙이, `request.access`에는 `page`, `itemsPerPage`, `cursor`가 들어 있습니다. 새 요청이 앞선 요청을 대신하면 `signal`이 중단을 알립니다. 표가 화면에 붙은 뒤에 읽기 시작하므로 서버 렌더링에서는 요청하지 않습니다. 다른 객체로 바꾸면 첫 페이지부터 다시 읽습니다.', example: 'basic-example' }),
+      'read() total': guideTopic({ description: '모든 페이지에서 조건에 맞는 행의 개수입니다. 이 값을 돌려주면 페이지 번호가 있는 `Pagination`이 나타납니다. 보고 있던 페이지가 줄어든 전체 범위를 벗어나면 남은 마지막 페이지로 옮깁니다.', example: 'basic-example' }),
+      'read() nextCursor': guideTopic({ description: '다음 페이지의 커서이며, 마지막 페이지에서는 `null`입니다. 이 값을 돌려주면 이전과 다음 버튼만 있는 `CursorPagination`이 나타나고, 다음 페이지의 요청에 `access.cursor`로 다시 전달됩니다. 지나온 페이지의 커서는 표가 기억합니다.', example: 'remote-data-table-cursor-pages' }),
+      'read() hasNextPage': guideTopic('전체 개수도 커서도 없는 서버가 다음 페이지가 있는지만 알려 줄 때 씁니다. 표는 `access.page`를 하나씩 늘려 요청합니다.'),
+      createTableQueryParams: { group: '팩토리와 유틸리티', description: '표의 열 정의로 필터와 정렬 규칙을 URL parameter로 바꾸는 `toParams`와 되돌리는 `fromParams`를 만듭니다. parameter 이름은 열의 ID이며 `names`로 바꿀 수 있습니다. 열에 맞지 않는 값은 버리므로 잘못 고친 주소도 오류를 내지 않습니다. 페이지는 포함하지 않습니다.', example: 'remote-data-table-address' },
+    },
+    sections: [
+      { section: 'source', phase: 'examples' },
+    ],
+    examples: [
+      { id: 'remote-data-table-cursor-pages', sourceFile: 'remote-data-table-cursor-pages', section: 'source', framed: true, title: '커서로 다음 페이지를 여는 API 연결하기', description: 'API의 요청과 응답 형식을 `source.read` 안에서 바꿉니다. 응답에 `nextCursor`만 있으면 전체 권수를 모르는 채로 앞뒤로 이동합니다. 미리보기 도구로 응답을 실패시키면 앞서 받은 도서 위에 다시 시도 버튼이 나타납니다.' },
+      { id: 'remote-data-table-address', sourceFile: 'remote-data-table-address', section: 'source', framed: true, title: '필터와 정렬을 주소에 담기', description: '주소에 담긴 조건으로 표가 시작하고, 필터나 정렬을 바꾸면 주소가 따라 바뀝니다. API에도 같은 parameter를 보냅니다. 마지막 주소의 없는 분류와 존재하지 않는 날짜는 버려지고 정렬만 적용됩니다.' },
+      { id: 'remote-data-table-reload', sourceFile: 'remote-data-table-reload', section: 'source', framed: true, title: '선택한 행을 바꾼 뒤 다시 불러오기', description: '선택은 페이지를 옮겨도 유지됩니다. 저장이 끝나면 `reload()`로 보고 있던 페이지를 다시 읽으며, 새 행이 도착할 때까지 이전 행을 그대로 보여 줍니다. 이미 정리 중인 도서는 선택할 수 없습니다.' },
+    ],
+  },
   'data-grid': {
     sections: [
       { section: 'navigation' },

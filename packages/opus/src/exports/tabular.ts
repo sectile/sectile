@@ -29,6 +29,11 @@ export {
   type TabularSelectOption,
   UIDataTable as DataTable,
   UIDataGrid as DataGrid,
+  UIRemoteDataTable as RemoteDataTable,
+  type RemoteTableRequest,
+  type RemoteTableResult,
+  createTableQueryParams,
+  type TableQueryParamsOptions,
   createTableData,
   type TableCell,
   type TabularTransferOutcome,
@@ -73,7 +78,8 @@ export {
   UITreeGridEditor as TreeGridEditor,
 } from '../components/tabular/tabular.runtime'
 export { createTabularAggregations, createTabularComparators, createTabularGroupings, createTabularPredicates } from '@sectile/tabular/policies'
-export type { TabularClientSourceOptions } from '@sectile/tabular'
+export type { TabularClientSourceOptions, TabularQuery } from '@sectile/tabular'
+export type { TabularQueryParamInput, TabularQueryParamName, TabularQueryParamRecord, TabularQueryParams } from '@sectile/tabular/params'
 // Import, export and clipboard interchange: the codecs, the export and import adapters, and the range reads a paste uses.
 export {
   createTabularCSVExportAdapter,

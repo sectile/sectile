@@ -39,6 +39,13 @@ test('a select does not carry the panel layout or the parts of the dialog, alert
   assert.deepEqual(modules.filter(path => /\/(dom|vue)\/dist\/(overlay\/)?(alert-dialog|dialog|drawer)\b|OverlayPanelSections/u.test(path)), [])
 })
 
+test('a table of local rows carries nothing of the remote table, and neither carries the filter controls', async () => {
+  const [local, remote] = await Promise.all([bundle('tabular', 'DataTable'), bundle('tabular', 'RemoteDataTable')])
+  assert.deepEqual(local.modules.filter(path => /remote-data|RemoteDataTable|CursorPagination|tabular\/dist\/source\/params/u.test(path)), [])
+  assert.deepEqual(remote.modules.filter(path => /local-data|interchange|tabular\/dist\/source\/params/u.test(path)), [])
+  assert.deepEqual([...local.modules, ...remote.modules].filter(path => /FilterPopover|FilterControl/u.test(path)), [])
+})
+
 test('the Vue plugin connects the router without bringing a component into the bundle', async () => {
   const { raw, modules } = await bundle('vue', 'default')
   assert.deepEqual(modules.filter(path => /(^|\/)components\/(?!shared\/link-)/u.test(path)), [])

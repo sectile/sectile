@@ -184,6 +184,7 @@ const families: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   'data-grid': tabular,
   'data-table': tabular,
   'data-tree-grid': tabular,
+  'remote-data-table': tabular,
   reorder,
   'tree-reorder': reorder,
   'virtual-grid': virtual,

@@ -102,6 +102,7 @@ component by a believable screen.
 | Page | Subject | Data module | Columns |
 | --- | --- | --- | --- |
 | DataTable (`data-table`) | A city library's catalog, 1,200 titles | `internal-subject-library.ts` | call number, title, author, category, publication year, branch, loan status, due date (empty on the shelf), loan count |
+| RemoteDataTable (`remote-data-table`), CursorPagination (`cursor-pagination`) | The same library catalog, answered by a service one page at a time | `internal-subject-library.ts` | the columns each example needs |
 | DataGrid (`data-grid`) | A music streaming service's playlist tracks, 600 rows | `internal-subject-playlist.ts` | title, artist, genre, tempo, length, release date, plays, explicit, featured |
 | DataTreeGrid (`data-tree-grid`) | A stay-booking service's room inventory, 120 properties with 2 or 3 room types each | `internal-subject-lodging.ts` | region, property type, property (all groupable), room, nightly rate, capacity, remaining rooms, occupancy, rating (aggregated) |
 | Grid (`grid`) | A yoga and Pilates studio's weekly timetable, 9 start times by 7 weekdays with empty cells | `internal-subject-studio.ts` | start time and one column per weekday; a cell holds class, instructor, capacity, booked count and status |

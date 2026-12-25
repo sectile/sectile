@@ -128,6 +128,7 @@ const directPorts = {
   RadioGroup: { form: model },
   RangeCalendar: { form: model },
   Rating: { form: model },
+  RemoteDataTable: { data: ['prop:source', 'prop:pageSize', 'prop:query', 'slot:cell', 'expose:reload'] },
   ScrollArea: { host: ['prop:axis', 'expose:controller'] },
   ScrollSpy: { host: ['prop:root', 'prop:content', 'prop:selector', 'slot:default'] },
   Select: { collection: ['prop:options', 'prop:onHighlight', 'slot:value'], overlay: popup, form: model, presence },

@@ -537,6 +537,17 @@ export const catalog: readonly CatalogEntry[] = [
     ],
   },
   {
+    slug: 'remote-data-table',
+    title: 'RemoteDataTable',
+    description: '열 정의와 데이터 소스만으로 서버의 행을 페이지 단위로 보여 주는 표를 그립니다.',
+    wide: true,
+    visualStates: false,
+    parts: [
+      'TabularFilterPopover',
+      'TabularColumnMenu',
+    ],
+  },
+  {
     slug: 'data-grid',
     title: 'DataGrid',
     description: 'Sectile의 팩토리로 상호작용 가능한 데이터 그리드를 구성합니다.',
