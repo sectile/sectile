@@ -105,8 +105,21 @@ export {
   type CarouselScheduleHandler,
   type CarouselScheduler,
 } from './carousel.js'
-export { createFeed, tryCreateFeed, type FeedConnection, type FeedOptions, type FeedWindow } from './feed.js'
-export { createGridControl, tryCreateGridControl, type GridConnection, type GridControlledValues, type GridOptions } from './grid.js'
+export {
+  createFeed, tryCreateFeed,
+  type FeedConnection,
+  type FeedInteraction,
+  type FeedOptions,
+  type FeedWindow,
+  type FeedWindowRequest,
+} from './feed.js'
+export {
+  createGridControl, tryCreateGridControl,
+  type GridConfiguration,
+  type GridConnection,
+  type GridControlledValues,
+  type GridOptions,
+} from './grid.js'
 export {
   createCalendar, tryCreateCalendar,
   toCalendarEvent,
@@ -162,6 +175,7 @@ export {
   toTreeViewEffect,
   toTreeViewEvent,
   type KeyboardInput as TreeViewKeyboardInput,
+  type TreeViewConfiguration,
   type TreeViewControlledValues,
   type TreeViewConnection,
   type TreeViewConnectionOptions,
@@ -182,6 +196,7 @@ export {
   toTreeGridEffect,
   toTreeGridEvent,
   type KeyboardInput as TreeGridKeyboardInput,
+  type TreeGridConfiguration,
   type TreeGridControlledValues,
   type TreeGridConnection,
   type TreeGridConnectionOptions,
@@ -192,6 +207,7 @@ export {
   type TreeGridExpandedChangeDetails,
   type TreeGridHighlightChangeDetails,
   type TreeGridOptions,
+  type TreeGridText,
   type TreeGridTransitionDetails,
   type TreeGridValueChangeDetails,
 } from './tree-grid.js'
@@ -480,10 +496,10 @@ export type {
   TooltipUpdateHandler,
 } from './tooltip.js'
 export type {
-  TreeGridConnectionCellValueResolver,
-  TreeGridConnectionCellValueSetter,
   TreeGridConnectionTransitionHandler,
   TreeGridConnectionUpdateHandler,
+  TreeGridControllerCellValueResolver,
+  TreeGridControllerCellValueSetter,
   TreeGridControllerEditModeChangeHandler,
   TreeGridControllerExpandedValueChangeHandler,
   TreeGridControllerHighlightedValueChangeHandler,

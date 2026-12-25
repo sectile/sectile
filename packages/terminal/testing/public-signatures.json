@@ -287,7 +287,7 @@
       "types": "dist/temporal/year-range-picker.d.ts"
     }
   ],
-  "fingerprint": "922e41e46f610ccec49e27c8e96c9d067efec00550a0a01ed52aacd38cd6a89e",
+  "fingerprint": "49eed756feee44fe5fa5e6a84eb5888d61c16d60c2da78d7f077607136454eed",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -330,6 +330,10 @@
       "sha256": "d34364604b313d31fa1cfcda7eabecf87ee07282694b61cf9e7e24edc5d4ad99"
     },
     {
+      "path": "dist/composite/terminal-control.d.ts",
+      "sha256": "dce68e4cd6f9a3b2457ec722be9d18f5052f2e5ce5a2ae7f35e030d938939e96"
+    },
+    {
       "path": "dist/dialog.d.ts",
       "sha256": "efdbc1d9e751afce06d1d9cceaa84a17ffa6afbbd86a663dbe3b847a1e3dcb21"
     },
@@ -347,15 +351,15 @@
     },
     {
       "path": "dist/feed.d.ts",
-      "sha256": "d473c9f9cc3ba96788613a20d8eb87b153633e3954e8a8bc657abc94dfeaa8ff"
+      "sha256": "89b0d43efa75840727d13f36d920ba524d13d1c34cf7c38c637885884fabd6d7"
     },
     {
       "path": "dist/grid.d.ts",
-      "sha256": "ebf827322f8200a563027a3349c969ec72c4edf17133067b66f0a331db771539"
+      "sha256": "c764aca2cbbcaa8098df8dde279b8ceb7a1d2e20ab8fcb9335dd14a092baecdd"
     },
     {
       "path": "dist/index.d.ts",
-      "sha256": "ab2f51caaa95ae9d045721846cc996beb75d1407ecf6bee3a54b945153c505eb"
+      "sha256": "19752dfa988640e5a7bc6509c5cd23ec7f96deae15d93ec9271531a42321e147"
     },
     {
       "path": "dist/keyboard.d.ts",
@@ -587,11 +591,11 @@
     },
     {
       "path": "dist/tree-grid.d.ts",
-      "sha256": "309eda86fff65778f3240044aab1e0e127ab050c9396a0954ef622c79abbdb3b"
+      "sha256": "3592ea3dece034141882e79e551756b8d83f04b4623a9236a6e8201425a0b34d"
     },
     {
       "path": "dist/tree-view.d.ts",
-      "sha256": "adf7893f55eb665ce763c201500cb010837d9af19a8b5f9c8e076c2c7463ca47"
+      "sha256": "dcde9af481c61e72a1c975be650fb59fb4be8b48e3727187d80acb75ba6ac852"
     },
     {
       "path": "dist/window-splitter.d.ts",

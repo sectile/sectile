@@ -25,6 +25,38 @@ test('terminal keys map onto tree-grid navigation and edit modes', () => {
   assert.equal(toTreeGridEvent({ key: 'right', altKey: true }), 'expand')
   assert.equal(toTreeGridEvent({ key: 'b', altKey: true }), null)
   assert.equal(toTreeGridEvent({ key: 'down', ctrlKey: true }), null)
+  assert.equal(toTreeGridEvent({ key: 'home' }), 'row-start')
+  assert.equal(toTreeGridEvent({ key: 'end' }), 'row-end')
+  assert.equal(toTreeGridEvent({ key: 'home', ctrlKey: true }), 'first')
+  assert.equal(toTreeGridEvent({ key: 'end', ctrlKey: true }), 'last')
+  assert.equal(toTreeGridEvent({ key: 'home' }, 'editing'), null)
+})
+
+test('an edit that became read-only takes no text, and Escape still ends it with the old text', () => {
+  const values = new Map([['root-name', 'Root']]), trace = []
+  const connection = createTreeGrid({
+    rows: modelRows(),
+    defaultHighlightedValue: 'root-name',
+    getCellValue: (id) => values.get(id) ?? '',
+    setCellValue: (id, value) => values.set(id, value),
+    onTransition: ({ event, result }) => trace.push([event, result.ok]),
+  })
+  connection.handleKeyboardInput({ key: 'enter' })
+  assert.equal(connection.handleKeyboardInput({ key: 'x', text: 'x' }), true)
+  unwrap(connection.configure({ model: model(), readOnly: true }))
+  assert.equal(connection.handleKeyboardInput({ key: 'y', text: 'y' }), false)
+  assert.equal(values.get('root-name'), 'Rootx')
+  assert.equal(connection.handleKeyboardInput({ key: 'enter' }), false)
+  assert.equal(connection.handleKeyboardInput({ key: 'escape' }), true)
+  assert.equal(values.get('root-name'), 'Root')
+  assert.deepEqual(trace, [['start-edit', true], ['commit-edit', false], ['cancel-edit', true]])
+})
+
+test('a row that is closed over the person brings them to the same column of the row that closed', () => {
+  const connection = createTreeGrid({ rows: modelRows(), defaultExpandedValue: ['root'], defaultHighlightedValue: 'child-value' })
+  assert.equal(connection.handleEvent({ type: 'set-expanded', id: 'root', open: false }), true)
+  assert.equal(connection.getSnapshot().state.cursor.current, 'root-value')
+  assert.equal(connection.handleEvent({ type: 'focus', id: 'child-value' }), false)
 })
 
 test('terminal tree-grid connection owns edit buffering and cancel restoration', () => {
@@ -86,6 +118,11 @@ test('terminal tree-grid commands project into highlight and cell edit effects',
   assert.deepEqual(toTreeGridEffect({ type: 'cancel-edit', id: 'a' }), {
     type: 'cancel-cell-edit',
     id: 'a',
+  })
+  assert.deepEqual(toTreeGridEffect({ type: 'cancel-edit', id: 'a', reason: 'cell-removed' }), {
+    type: 'cancel-cell-edit',
+    id: 'a',
+    reason: 'cell-removed',
   })
 })
 

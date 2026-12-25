@@ -1,194 +1,116 @@
-import { createFacadeConnection, createSemanticController, type FacadeConnection, type SemanticController } from '@sectile/core/adapter-runtime'
-import { controlledFieldError as fieldError } from '@sectile/core/adapter-runtime'
+import type { Result, StableID } from '@sectile/core'
+import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import { unwrap } from '@sectile/core/result'
-import type { Result, SectileError, StableID } from '@sectile/core'
-import type { RevisionResult, RevisionSnapshot } from '@sectile/core/revision'
 import {
-  applyTreeGridEvent,
+  createTreeGridController as createCoreTreeGridController,
   tryCreateTreeGridModelFromRows,
-  tryCreateTreeGridState,
+  type TreeGridChange,
   type TreeGridCommand,
+  type TreeGridConfiguration,
+  type TreeGridControlledValues,
+  type TreeGridController as CoreTreeGridController,
+  type TreeGridControllerOptions,
   type TreeGridEditMode,
   type TreeGridEvent,
   type TreeGridModel,
-  type TreeGridPolicies,
   type TreeGridRowInput,
   type TreeGridState,
+  type TreeGridText,
 } from '@sectile/core/tree-grid'
+import { unsupportedKey } from './choice/terminal-choice.js'
 import {
-  applyTerminalTextInput,
-  type TerminalKeyboardInput,
-} from './keyboard.js'
+  TerminalConfiguredControl,
+  type TerminalConfiguredConnection,
+  type TerminalControlOptions,
+  type TerminalTransitionDetails,
+} from './composite/terminal-control.js'
+import { applyTerminalTextInput, type TerminalKeyboardInput } from './keyboard.js'
 
 export type KeyboardInput = TerminalKeyboardInput
+export type {
+  TreeGridConfiguration,
+  TreeGridControlledValues,
+  TreeGridControllerOptions,
+  TreeGridText,
+} from '@sectile/core/tree-grid'
 
 export type TreeGridEffect<CellID extends StableID = StableID> =
-  | { readonly type: 'move-highlight'; readonly id: CellID }
-  | { readonly type: 'begin-cell-edit'; readonly id: CellID }
-  | { readonly type: 'commit-cell-edit'; readonly id: CellID }
-  | { readonly type: 'cancel-cell-edit'; readonly id: CellID }
+  | { readonly type: 'move-highlight' | 'begin-cell-edit' | 'commit-cell-edit'; readonly id: CellID }
+  /** The reason is given when the cell itself is gone, so there is no place left to put its old text back. */
+  | { readonly type: 'cancel-cell-edit'; readonly id: CellID; readonly reason?: 'cell-removed' }
 
-export interface TreeGridValueChangeDetails<CellID extends StableID = StableID> {
-  readonly value: CellID | null
-  readonly previousValue: CellID | null
+export type TreeGridValueChangeDetails<CellID extends StableID = StableID> = TreeGridChange<CellID | null>
+export type TreeGridExpandedChangeDetails<RowID extends StableID = StableID> = TreeGridChange<readonly RowID[]>
+export type TreeGridHighlightChangeDetails<CellID extends StableID = StableID> = TreeGridChange<CellID | null>
+export type TreeGridEditModeChangeDetails = TreeGridChange<TreeGridEditMode>
+
+type Handler<
+  RowID extends StableID, CellID extends StableID, Name extends keyof TreeGridControllerOptions<RowID, CellID>,
+> = NonNullable<TreeGridControllerOptions<RowID, CellID>[Name]>
+export type TreeGridControllerValueChangeHandler<RowID extends StableID = StableID, CellID extends StableID = StableID> = Handler<RowID, CellID, 'onValueChange'>
+export type TreeGridControllerExpandedValueChangeHandler<RowID extends StableID = StableID, CellID extends StableID = StableID> = Handler<RowID, CellID, 'onExpandedValueChange'>
+export type TreeGridControllerHighlightedValueChangeHandler<RowID extends StableID = StableID, CellID extends StableID = StableID> = Handler<RowID, CellID, 'onHighlightedValueChange'>
+export type TreeGridControllerEditModeChangeHandler<RowID extends StableID = StableID, CellID extends StableID = StableID> = Handler<RowID, CellID, 'onEditModeChange'>
+export type TreeGridControllerCellValueResolver<RowID extends StableID = StableID, CellID extends StableID = StableID> = Handler<RowID, CellID, 'getCellValue'>
+export type TreeGridControllerCellValueSetter<RowID extends StableID = StableID, CellID extends StableID = StableID> = Handler<RowID, CellID, 'setCellValue'>
+
+export interface TreeGridController<RowID extends StableID = StableID, CellID extends StableID = StableID>
+  extends CoreTreeGridController<RowID, CellID, KeyboardInput, TreeGridEffect<CellID>> {
+  /** The text of the cells, which the keys of an edit write to. */
+  readonly text: TreeGridText<CellID>
 }
 
-export interface TreeGridExpandedChangeDetails<RowID extends StableID = StableID> {
-  readonly value: readonly RowID[]
-  readonly previousValue: readonly RowID[]
-}
+export interface TreeGridTransitionDetails<RowID extends StableID = StableID, CellID extends StableID = StableID>
+  extends TerminalTransitionDetails<TreeGridEvent<RowID, CellID>, TreeGridState<RowID, CellID>, TreeGridEffect<CellID>> {}
 
-export interface TreeGridHighlightChangeDetails<CellID extends StableID = StableID> {
-  readonly value: CellID | null
-  readonly previousValue: CellID | null
-}
+export interface TreeGridConnectionOptions<RowID extends StableID = StableID, CellID extends StableID = StableID>
+  extends TerminalControlOptions<
+    TreeGridEvent<RowID, CellID>, TreeGridState<RowID, CellID>, TreeGridEffect<CellID>, TreeGridController<RowID, CellID>
+  > {}
 
-export interface TreeGridEditModeChangeDetails {
-  readonly value: TreeGridEditMode
-  readonly previousValue: TreeGridEditMode
-}
-
-export interface TreeGridControllerOptions<
-  RowID extends StableID = StableID,
-  CellID extends StableID = StableID,
-> {
-  readonly model: TreeGridModel<RowID, CellID>
-  readonly disabled?: boolean
-  readonly readOnly?: boolean
-  readonly policies?: TreeGridPolicies<CellID>
-  readonly value?: CellID | null
-  readonly defaultValue?: CellID | null
-  readonly expandedValue?: readonly RowID[]
-  readonly defaultExpandedValue?: readonly RowID[]
-  readonly highlightedValue?: CellID | null
-  readonly defaultHighlightedValue?: CellID | null
-  readonly editMode?: TreeGridEditMode
-  readonly defaultEditMode?: TreeGridEditMode
-  readonly onValueChange?: (change: TreeGridValueChangeDetails<CellID>) => void
-  readonly onExpandedValueChange?: (change: TreeGridExpandedChangeDetails<RowID>) => void
-  readonly onHighlightedValueChange?: (change: TreeGridHighlightChangeDetails<CellID>) => void
-  readonly onEditModeChange?: (change: TreeGridEditModeChangeDetails) => void
-}
-
-export type TreeGridControllerValueChangeHandler<RowID extends StableID = StableID, CellID extends StableID = StableID> = NonNullable<TreeGridControllerOptions<RowID, CellID>['onValueChange']>
-export type TreeGridControllerExpandedValueChangeHandler<RowID extends StableID = StableID, CellID extends StableID = StableID> = NonNullable<TreeGridControllerOptions<RowID, CellID>['onExpandedValueChange']>
-export type TreeGridControllerHighlightedValueChangeHandler<RowID extends StableID = StableID, CellID extends StableID = StableID> = NonNullable<TreeGridControllerOptions<RowID, CellID>['onHighlightedValueChange']>
-export type TreeGridControllerEditModeChangeHandler<RowID extends StableID = StableID, CellID extends StableID = StableID> = NonNullable<TreeGridControllerOptions<RowID, CellID>['onEditModeChange']>
-
-export interface TreeGridControlledValues<
-  RowID extends StableID = StableID,
-  CellID extends StableID = StableID,
-> {
-  readonly value?: CellID | null
-  readonly expandedValue?: readonly RowID[]
-  readonly highlightedValue?: CellID | null
-  readonly editMode?: TreeGridEditMode
-}
-
-export interface TreeGridController<
-  RowID extends StableID = StableID,
-  CellID extends StableID = StableID,
-> {
-  readonly model: TreeGridModel<RowID, CellID>
-  getSnapshot(): RevisionSnapshot<TreeGridState<RowID, CellID>>
-  syncControlledValues(
-    values: TreeGridControlledValues<RowID, CellID>,
-  ): Result<RevisionSnapshot<TreeGridState<RowID, CellID>>>
-  handleKeyboardInput(
-    input: KeyboardInput,
-    expectedRevision?: number,
-  ): RevisionResult<TreeGridState<RowID, CellID>, TreeGridEffect<CellID>>
-}
-
-export interface TreeGridTransitionDetails<
-  RowID extends StableID = StableID,
-  CellID extends StableID = StableID,
-> {
-  readonly event: TreeGridEvent<RowID, CellID>
-  readonly result: RevisionResult<TreeGridState<RowID, CellID>, TreeGridEffect<CellID>>
-}
-
-export interface TreeGridConnectionOptions<
-  RowID extends StableID = StableID,
-  CellID extends StableID = StableID,
-> {
-  readonly controller: TreeGridController<RowID, CellID>
-  readonly disabled?: boolean
-  readonly readOnly?: boolean
-  readonly getCellValue: (id: CellID) => string
-  readonly setCellValue: (id: CellID, value: string) => void
-  readonly onTransition?: (details: TreeGridTransitionDetails<RowID, CellID>) => void
-  readonly onUpdate?: () => void
-}
-
-export type TreeGridConnectionCellValueResolver<RowID extends StableID = StableID, CellID extends StableID = StableID> = NonNullable<TreeGridConnectionOptions<RowID, CellID>['getCellValue']>
-export type TreeGridConnectionCellValueSetter<RowID extends StableID = StableID, CellID extends StableID = StableID> = NonNullable<TreeGridConnectionOptions<RowID, CellID>['setCellValue']>
 export type TreeGridConnectionTransitionHandler<RowID extends StableID = StableID, CellID extends StableID = StableID> = NonNullable<TreeGridConnectionOptions<RowID, CellID>['onTransition']>
 export type TreeGridConnectionUpdateHandler<RowID extends StableID = StableID, CellID extends StableID = StableID> = NonNullable<TreeGridConnectionOptions<RowID, CellID>['onUpdate']>
 
-export interface TreeGridConnection<
-  RowID extends StableID = StableID,
-  CellID extends StableID = StableID,
-> {
+export interface TreeGridConnection<RowID extends StableID = StableID, CellID extends StableID = StableID>
+  extends TerminalConfiguredConnection<
+    TreeGridEvent<RowID, CellID>, TreeGridState<RowID, CellID>,
+    TreeGridConfiguration<RowID, CellID>, TreeGridControlledValues<RowID, CellID>
+  > {
   readonly model: TreeGridModel<RowID, CellID>
-  getSnapshot(): RevisionSnapshot<TreeGridState<RowID, CellID>>
-  syncControlledValues(
-    values: TreeGridControlledValues<RowID, CellID>,
-  ): Result<RevisionSnapshot<TreeGridState<RowID, CellID>>>
-  handleKeyboardInput(input: KeyboardInput): boolean
 }
 
-export type TreeGridOptions<
-  RowID extends StableID = StableID,
-  CellID extends StableID = StableID,
-> = Omit<TreeGridControllerOptions<RowID, CellID>, 'model'>
+/** With `getCellValue` and `setCellValue` a tree grid writes what is typed in an edit to its cell. */
+export type TreeGridOptions<RowID extends StableID = StableID, CellID extends StableID = StableID> =
+  & Omit<TreeGridControllerOptions<RowID, CellID>, 'model'>
   & Omit<TreeGridConnectionOptions<RowID, CellID>, 'controller'>
   & { readonly rows: readonly TreeGridRowInput<RowID, CellID>[] }
 
-export function createTreeGridController<
-  RowID extends StableID,
-  CellID extends StableID,
->(
+export function createTreeGridController<RowID extends StableID, CellID extends StableID>(
   options: TreeGridControllerOptions<RowID, CellID>,
 ): Result<TreeGridController<RowID, CellID>> {
-  const value = options.value !== undefined ? options.value : options.defaultValue ?? null
-  const initial = tryCreateTreeGridState(options.model, {
-    selected: value === null ? [] : [value],
-    anchor: value,
-    expanded: options.expandedValue ?? options.defaultExpandedValue ?? [],
-    current: options.highlightedValue !== undefined
-      ? options.highlightedValue
-      : options.defaultHighlightedValue ?? null,
-    editMode: options.editMode ?? options.defaultEditMode ?? 'navigation',
-  })
-  if (!initial.ok) return initial
-  const valueControlled = options.value !== undefined
-  const expandedControlled = options.expandedValue !== undefined
-  const highlightControlled = options.highlightedValue !== undefined
-  const editModeControlled = options.editMode !== undefined
-  const runtime = createSemanticController<
-    TreeGridState<RowID, CellID>,
-    TreeGridEvent<RowID, CellID>,
-    TreeGridCommand<CellID>,
-    TreeGridEffect<CellID>
-  >({
-    initial,
-    reducer: (state, event) => applyTreeGridEvent(options.model, state, event, options.policies ?? {}),
-    reconcile: (previous, proposed) => controlledState(
-      options.model,
-      previous,
-      proposed,
-      valueControlled,
-      expandedControlled,
-      highlightControlled,
-      editModeControlled,
-    ),
-    notify: treeGridNotifiers(options),
+  const controller = createCoreTreeGridController<RowID, CellID, KeyboardInput, TreeGridEffect<CellID>>(options, {
+    toEvent: (input, state) => toTreeGridEvent<RowID, CellID>(input, state.editMode),
     toEffect: toTreeGridEffect,
-    interaction: options,
-    interactionIntent: treeGridIntent,
+    unsupported: unsupportedKey,
   })
-  return runtime.ok ? { ok: true, value: new TerminalTreeGridController(options, runtime.value) } : runtime
+  if (!controller.ok) return controller
+  const { getCellValue, setCellValue } = options
+  const text: TreeGridText<CellID> = Object.freeze({
+    ...(getCellValue === undefined ? {} : { getCellValue }),
+    ...(setCellValue === undefined ? {} : { setCellValue }),
+  })
+  // The model is read anew each time, so it cannot be copied with a spread.
+  const properties = Object.getOwnPropertyDescriptors(controller.value)
+  return { ok: true, value: Object.freeze(Object.defineProperties({}, {
+    ...properties, text: { value: text, enumerable: true },
+  })) as TreeGridController<RowID, CellID> }
+}
+
+/** Connects a tree grid to the keys of a terminal. */
+export function connectTreeGrid<RowID extends StableID, CellID extends StableID>(
+  options: TreeGridConnectionOptions<RowID, CellID>,
+): TreeGridConnection<RowID, CellID> {
+  return new TerminalTreeGrid(options)
 }
 
 export function createTreeGrid<RowID extends StableID, CellID extends StableID>(
@@ -200,302 +122,73 @@ export function createTreeGrid<RowID extends StableID, CellID extends StableID>(
 export function tryCreateTreeGrid<RowID extends StableID, CellID extends StableID>(
   options: TreeGridOptions<RowID, CellID>,
 ): Result<FacadeConnection<TreeGridConnection<RowID, CellID>>> {
-  return createFacadeConnection(options, (options) => tryCreateTreeGridConnection(options))
-}
-
-function tryCreateTreeGridConnection<RowID extends StableID, CellID extends StableID>(
-  options: TreeGridOptions<RowID, CellID>,
-): Result<TreeGridConnection<RowID, CellID>> {
-  const model = tryCreateTreeGridModelFromRows(options.rows)
-  if (!model.ok) return model
-  const controller = createTreeGridController({ ...options, model: model.value })
-  if (!controller.ok) return controller
-  return { ok: true, value: connectTreeGrid({ ...options, controller: controller.value }) }
-}
-
-export function connectTreeGrid<RowID extends StableID, CellID extends StableID>(
-  options: TreeGridConnectionOptions<RowID, CellID>,
-): TreeGridConnection<RowID, CellID> {
-  return new TerminalTreeGridConnection(options)
-}
-
-export function toTreeGridEvent<
-  RowID extends StableID = StableID,
-  CellID extends StableID = StableID,
->(
-  input: KeyboardInput,
-  editMode: TreeGridEditMode = 'navigation',
-): TreeGridEvent<RowID, CellID> | null {
-  if (input.ctrlKey === true) return null
-  if (editMode === 'editing') {
-    if (input.key === 'enter') return 'commit-edit'
-    if (input.key === 'escape') return 'cancel-edit'
-    if (input.key === 'edit') return 'start-edit'
-    return null
-  }
-  if (input.altKey === true && input.key === 'right') return 'expand'
-  if (input.altKey === true && input.key === 'left') return 'collapse'
-  if (input.key === 'left') return 'left'
-  if (input.key === 'right') return 'right'
-  if (input.key === 'up') return 'up'
-  if (input.key === 'down') return 'down'
-  if (input.key === 'expand') return 'expand'
-  if (input.key === 'collapse') return 'collapse'
-  if (input.key === 'o') return 'expand'
-  if (input.key === 'c') return 'collapse'
-  if (input.key === 'space') return 'select'
-  if (input.key === 'enter' || input.key === 'edit') return 'start-edit'
-  return null
-}
-
-class TerminalTreeGridConnection<RowID extends StableID, CellID extends StableID>
-  implements TreeGridConnection<RowID, CellID> {
-  public readonly model: TreeGridModel<RowID, CellID>
-  readonly #controller: TreeGridController<RowID, CellID>
-  readonly #getCellValue: (id: CellID) => string
-  readonly #setCellValue: (id: CellID, value: string) => void
-  readonly #onTransition:
-    | ((details: TreeGridTransitionDetails<RowID, CellID>) => void)
-    | undefined
-  readonly #onUpdate: (() => void) | undefined
-  readonly #disabled: boolean
-  readonly #readOnly: boolean
-  #editBaseline: { readonly id: CellID; readonly value: string } | null = null
-
-  public constructor(options: TreeGridConnectionOptions<RowID, CellID>) {
-    this.#controller = options.controller
-    this.model = options.controller.model
-    this.#getCellValue = options.getCellValue
-    this.#setCellValue = options.setCellValue
-    this.#onTransition = options.onTransition
-    this.#onUpdate = options.onUpdate
-    this.#disabled = options.disabled === true
-    this.#readOnly = options.readOnly === true
-  }
-
-  public getSnapshot(): RevisionSnapshot<TreeGridState<RowID, CellID>> {
-    return this.#controller.getSnapshot()
-  }
-
-  public syncControlledValues(
-    values: TreeGridControlledValues<RowID, CellID>,
-  ): Result<RevisionSnapshot<TreeGridState<RowID, CellID>>> {
-    const result = this.#controller.syncControlledValues(values)
-    if (result.ok) this.#onUpdate?.()
-    return result
-  }
-
-  public handleKeyboardInput(input: KeyboardInput): boolean {
-    const snapshot = this.#controller.getSnapshot()
-    if (snapshot.state.editMode === 'editing' && snapshot.state.cursor.current !== null) {
-      if (this.#disabled || this.#readOnly) return false
-      const id = snapshot.state.cursor.current
-      const nextValue = applyTerminalTextInput(this.#getCellValue(id), input)
-      if (nextValue !== null) {
-        this.#setCellValue(id, nextValue)
-        this.#onUpdate?.()
-        return true
-      }
-    }
-
-    const event = toTreeGridEvent<RowID, CellID>(input, snapshot.state.editMode)
-    if (event === null) return false
-    const result = this.#controller.handleKeyboardInput(input)
-    if (result.ok) this.#applyEffects(result.commands)
-    this.#onTransition?.(Object.freeze({ event, result }))
-    if (result.ok) this.#onUpdate?.()
-    return result.ok
-  }
-
-  #applyEffects(effects: readonly TreeGridEffect<CellID>[]): void {
-    for (const effect of effects) {
-      if (effect.type === 'begin-cell-edit') {
-        this.#editBaseline = Object.freeze({
-          id: effect.id,
-          value: this.#getCellValue(effect.id),
-        })
-      } else if (effect.type === 'cancel-cell-edit') {
-        if (this.#editBaseline?.id === effect.id) {
-          this.#setCellValue(effect.id, this.#editBaseline.value)
-        }
-        this.#editBaseline = null
-      } else if (effect.type === 'commit-cell-edit') {
-        this.#editBaseline = null
-      }
-    }
-  }
-}
-
-export function toTreeGridEffect<CellID extends StableID>(
-  command: TreeGridCommand<CellID>,
-): TreeGridEffect<CellID> {
-  if (command.type === 'focus') {
-    return Object.freeze({ type: 'move-highlight', id: command.id })
-  }
-  if (command.type === 'begin-edit') {
-    return Object.freeze({ type: 'begin-cell-edit', id: command.id })
-  }
-  if (command.type === 'commit-edit') {
-    return Object.freeze({ type: 'commit-cell-edit', id: command.id })
-  }
-  return Object.freeze({ type: 'cancel-cell-edit', id: command.id })
-}
-
-class TerminalTreeGridController<RowID extends StableID, CellID extends StableID>
-  implements TreeGridController<RowID, CellID> {
-  public readonly model: TreeGridModel<RowID, CellID>
-  readonly #valueControlled: boolean
-  readonly #expandedControlled: boolean
-  readonly #highlightControlled: boolean
-  readonly #editModeControlled: boolean
-  readonly #runtime: SemanticController<TreeGridState<RowID, CellID>, TreeGridEvent<RowID, CellID>, TreeGridEffect<CellID>>
-
-  public constructor(
-    options: TreeGridControllerOptions<RowID, CellID>,
-    runtime: SemanticController<TreeGridState<RowID, CellID>, TreeGridEvent<RowID, CellID>, TreeGridEffect<CellID>>,
-  ) {
-    this.model = options.model
-    this.#valueControlled = options.value !== undefined
-    this.#expandedControlled = options.expandedValue !== undefined
-    this.#highlightControlled = options.highlightedValue !== undefined
-    this.#editModeControlled = options.editMode !== undefined
-    this.#runtime = runtime
-  }
-
-  public getSnapshot(): RevisionSnapshot<TreeGridState<RowID, CellID>> {
-    return this.#runtime.getSnapshot()
-  }
-
-  public syncControlledValues(
-    values: TreeGridControlledValues<RowID, CellID>,
-  ): Result<RevisionSnapshot<TreeGridState<RowID, CellID>>> {
-    const error = controlledInputError(
-      this.#valueControlled,
-      this.#expandedControlled,
-      this.#highlightControlled,
-      this.#editModeControlled,
-      values,
-    )
-    if (error !== null) return { ok: false, error }
-    const selected = this.#valueControlled
-      ? (values.value as CellID | null)
-      : selectedValue(this.#runtime.getSnapshot().state)
-    const state = tryCreateTreeGridState(this.model, {
-      selected: selected === null ? [] : [selected],
-      anchor: this.#valueControlled ? selected : this.#runtime.getSnapshot().state.selection.anchor,
-      expanded: this.#expandedControlled
-        ? (values.expandedValue as readonly RowID[])
-        : this.#runtime.getSnapshot().state.expansion.ids,
-      current: this.#highlightControlled
-        ? (values.highlightedValue as CellID | null)
-        : this.#runtime.getSnapshot().state.cursor.current,
-      editMode: this.#editModeControlled
-        ? (values.editMode as TreeGridEditMode)
-        : this.#runtime.getSnapshot().state.editMode,
-    })
-    return this.#runtime.replace(state)
-  }
-
-  public handleKeyboardInput(
-    input: KeyboardInput,
-    expectedRevision = this.#runtime.getSnapshot().revision,
-  ): RevisionResult<TreeGridState<RowID, CellID>, TreeGridEffect<CellID>> {
-    const event = toTreeGridEvent<RowID, CellID>(input, this.#runtime.getSnapshot().state.editMode)
-    if (event === null) {
-      return this.#runtime.reject('unsupported-terminal-key', 'Terminal keyboard input does not map to a tree-grid semantic event.', { key: input.key })
-    }
-    return this.#runtime.handle(event, expectedRevision)
-  }
-}
-
-function treeGridNotifiers<RowID extends StableID, CellID extends StableID>(
-  options: TreeGridControllerOptions<RowID, CellID>,
-): readonly ((previous: TreeGridState<RowID, CellID>, proposed: TreeGridState<RowID, CellID>) => void)[] {
-  return Object.freeze([
-    (previous, proposed) => {
-      const previousValue = selectedValue(previous)
-      const value = selectedValue(proposed)
-      if (previousValue !== value) options.onValueChange?.(Object.freeze({ value, previousValue }))
-    },
-    (previous, proposed) => {
-      if (!sameIDs(previous.expansion.ids, proposed.expansion.ids)) {
-        options.onExpandedValueChange?.(Object.freeze({ value: proposed.expansion.ids, previousValue: previous.expansion.ids }))
-      }
-    },
-    (previous, proposed) => {
-      if (previous.cursor.current !== proposed.cursor.current) {
-        options.onHighlightedValueChange?.(Object.freeze({ value: proposed.cursor.current, previousValue: previous.cursor.current }))
-      }
-    },
-    (previous, proposed) => {
-      if (previous.editMode !== proposed.editMode) {
-        options.onEditModeChange?.(Object.freeze({ value: proposed.editMode, previousValue: previous.editMode }))
-      }
-    },
-  ])
-}
-
-function treeGridIntent<RowID extends StableID, CellID extends StableID>(
-  event: TreeGridEvent<RowID, CellID>,
-): 'navigate' | 'mutate' {
-  const type = typeof event === 'object' ? event.type : event
-  return type === 'start-edit' || type === 'commit-edit' || type === 'cancel-edit'
-    ? 'mutate'
-    : 'navigate'
-}
-
-function controlledState<RowID extends StableID, CellID extends StableID>(
-  model: TreeGridModel<RowID, CellID>,
-  previous: TreeGridState<RowID, CellID>,
-  proposed: TreeGridState<RowID, CellID>,
-  valueControlled: boolean,
-  expandedControlled: boolean,
-  highlightControlled: boolean,
-  editModeControlled: boolean,
-): Result<TreeGridState<RowID, CellID>> {
-  return tryCreateTreeGridState(model, {
-    selected: valueControlled ? previous.selection.selected : proposed.selection.selected,
-    anchor: valueControlled ? previous.selection.anchor : proposed.selection.anchor,
-    expanded: expandedControlled ? previous.expansion.ids : proposed.expansion.ids,
-    current: highlightControlled ? previous.cursor.current : proposed.cursor.current,
-    editMode: editModeControlled ? previous.editMode : proposed.editMode,
+  return createFacadeConnection(options, (connected: TreeGridOptions<RowID, CellID>): Result<TreeGridConnection<RowID, CellID>> => {
+    const model = tryCreateTreeGridModelFromRows(connected.rows)
+    if (!model.ok) return model
+    const controller = createTreeGridController({ ...connected, model: model.value })
+    return controller.ok ? { ok: true, value: connectTreeGrid({ ...connected, controller: controller.value }) } : controller
   })
 }
 
-function selectedValue<RowID extends StableID, CellID extends StableID>(
-  state: TreeGridState<RowID, CellID>,
-): CellID | null {
-  return state.selection.selected[0] ?? null
+export function toTreeGridEvent<RowID extends StableID = StableID, CellID extends StableID = StableID>(
+  { key, altKey, ctrlKey }: KeyboardInput,
+  editMode: TreeGridEditMode = 'navigation',
+): Extract<TreeGridEvent<RowID, CellID>, string> | null {
+  if (editMode === 'editing') {
+    if (altKey === true || ctrlKey === true) return null
+    return key === 'enter' ? 'commit-edit' : key === 'escape' ? 'cancel-edit' : null
+  }
+  if (altKey === true) return ctrlKey === true ? null : key === 'right' ? 'expand' : key === 'left' ? 'collapse' : null
+  if (key === 'home') return ctrlKey === true ? 'first' : 'row-start'
+  if (key === 'end') return ctrlKey === true ? 'last' : 'row-end'
+  if (ctrlKey === true) return null
+  if (key === 'left' || key === 'right' || key === 'up' || key === 'down') return key
+  if (key === 'expand' || key === 'o') return 'expand'
+  if (key === 'collapse' || key === 'c') return 'collapse'
+  if (key === 'space') return 'select'
+  return key === 'enter' || key === 'edit' ? 'start-edit' : null
 }
 
-function controlledInputError<RowID extends StableID, CellID extends StableID>(
-  valueControlled: boolean,
-  expandedControlled: boolean,
-  highlightControlled: boolean,
-  editModeControlled: boolean,
-  values: TreeGridControlledValues<RowID, CellID>,
-): SectileError | null {
-  return fieldError(valueControlled, values.value !== undefined, 'value', 'tree-grid selection')
-    ?? fieldError(
-      expandedControlled,
-      values.expandedValue !== undefined,
-      'expanded-value',
-      'tree-grid expansion',
-    )
-    ?? fieldError(
-      highlightControlled,
-      values.highlightedValue !== undefined,
-      'highlighted-value',
-      'tree-grid highlight',
-    )
-    ?? fieldError(
-      editModeControlled,
-      values.editMode !== undefined,
-      'edit-mode',
-      'tree-grid edit mode',
-    )
+export function toTreeGridEffect<CellID extends StableID>(command: TreeGridCommand<CellID>): TreeGridEffect<CellID> {
+  if (command.type === 'cancel-edit') {
+    return Object.freeze({
+      type: 'cancel-cell-edit', id: command.id, ...(command.reason === undefined ? {} : { reason: command.reason }),
+    })
+  }
+  return Object.freeze({
+    type: command.type === 'focus' ? 'move-highlight' : command.type === 'begin-edit' ? 'begin-cell-edit' : 'commit-cell-edit',
+    id: command.id,
+  })
 }
 
-function sameIDs<ID extends StableID>(left: readonly ID[], right: readonly ID[]): boolean {
-  return left.length === right.length && left.every((id, index) => id === right[index])
+class TerminalTreeGrid<RowID extends StableID, CellID extends StableID> extends TerminalConfiguredControl<
+  TreeGridEvent<RowID, CellID>, TreeGridState<RowID, CellID>, TreeGridEffect<CellID>,
+  TreeGridConfiguration<RowID, CellID>, TreeGridControlledValues<RowID, CellID>, TreeGridController<RowID, CellID>
+> implements TreeGridConnection<RowID, CellID> {
+  readonly #onUpdate: (() => void) | undefined
+
+  public constructor(options: TreeGridConnectionOptions<RowID, CellID>) {
+    super(options, (input, state) => toTreeGridEvent<RowID, CellID>(input, state.editMode))
+    this.#onUpdate = options.onUpdate
+  }
+
+  public get model(): TreeGridModel<RowID, CellID> { return this.controller.model }
+
+  public override handleKeyboardInput(input: KeyboardInput): boolean {
+    return this.#type(input) ?? super.handleKeyboardInput(input)
+  }
+
+  /** Whether the key wrote to the cell that is being edited, or null for a key that writes nothing there. */
+  #type(input: KeyboardInput): boolean | null {
+    const { cursor: { current }, editMode } = this.getSnapshot().state
+    const { getCellValue, setCellValue } = this.controller.text
+    if (editMode !== 'editing' || current === null || getCellValue === undefined || setCellValue === undefined) return null
+    const { disabled, readOnly } = this.controller.getInteraction()
+    if (disabled || readOnly) return null
+    const value = applyTerminalTextInput(getCellValue(current), input)
+    if (value === null) return null
+    setCellValue(current, value)
+    this.#onUpdate?.()
+    return true
+  }
 }
