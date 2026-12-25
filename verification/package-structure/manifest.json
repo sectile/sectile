@@ -254,6 +254,8 @@
           "role": "composites",
           "kind": "owner"
         },
+        "src/internal/editing/calculator.editing.ts": { "role": "editing", "kind": "owner" },
+        "src/internal/editing/number.editing.ts": { "role": "editing", "kind": "owner" },
         "src/internal/editing/text.editing.ts": {
           "role": "editing",
           "kind": "owner"
@@ -3352,6 +3354,7 @@
           "role": "text-binding",
           "kind": "owner"
         },
+        "src/text/number-input.ts": { "role": "controls", "kind": "owner" },
         "src/text/submitted-text.ts": {
           "role": "text-binding",
           "kind": "owner"
@@ -4045,6 +4048,7 @@
           "role": "temporal-result",
           "kind": "owner"
         },
+        "src/text/number-input.ts": { "role": "text-input", "kind": "owner" },
         "src/text/text.input.ts": {
           "role": "text-input",
           "kind": "owner"

@@ -170,6 +170,14 @@
       "layer": "composites"
     },
     {
+      "path": "src/internal/editing/calculator.editing.ts",
+      "layer": "editing"
+    },
+    {
+      "path": "src/internal/editing/number.editing.ts",
+      "layer": "editing"
+    },
+    {
       "path": "src/internal/editing/text.editing.ts",
       "layer": "editing"
     },
@@ -1827,6 +1835,61 @@
       "kind": "import"
     },
     {
+      "source": "src/internal/editing/calculator.editing.ts",
+      "target": "src/internal/kernel/decimal.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/internal/editing/calculator.editing.ts",
+      "target": "src/internal/kernel/foundation.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/internal/editing/calculator.editing.ts",
+      "target": "src/result.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/internal/editing/calculator.editing.ts",
+      "target": "src/shared.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/internal/editing/number.editing.ts",
+      "target": "src/editing/number-field-format.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/internal/editing/number.editing.ts",
+      "target": "src/error-code.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/internal/editing/number.editing.ts",
+      "target": "src/internal/editing/calculator.editing.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/internal/editing/number.editing.ts",
+      "target": "src/internal/editing/text.editing.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/internal/editing/number.editing.ts",
+      "target": "src/internal/kernel/decimal.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/internal/editing/number.editing.ts",
+      "target": "src/internal/kernel/foundation.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/internal/editing/number.editing.ts",
+      "target": "src/shared.ts",
+      "kind": "import"
+    },
+    {
       "source": "src/internal/editing/text.editing.ts",
       "target": "src/internal/kernel/foundation.ts",
       "kind": "import"
@@ -1863,6 +1926,16 @@
     },
     {
       "source": "src/internal/kernel/bounded-scalar.ts",
+      "target": "src/shared.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/internal/kernel/decimal.ts",
+      "target": "src/internal/kernel/foundation.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/internal/kernel/decimal.ts",
       "target": "src/shared.ts",
       "kind": "import"
     },
@@ -2758,6 +2831,31 @@
     },
     {
       "source": "src/number-field.ts",
+      "target": "src/interaction.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/number-field.ts",
+      "target": "src/internal/editing/calculator.editing.ts",
+      "kind": "export"
+    },
+    {
+      "source": "src/number-field.ts",
+      "target": "src/internal/editing/calculator.editing.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/number-field.ts",
+      "target": "src/internal/editing/number.editing.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/number-field.ts",
+      "target": "src/internal/kernel/decimal.ts",
+      "kind": "export"
+    },
+    {
+      "source": "src/number-field.ts",
       "target": "src/internal/kernel/decimal.ts",
       "kind": "import"
     },
@@ -2769,6 +2867,11 @@
     {
       "source": "src/number-field.ts",
       "target": "src/internal/kernel/machine.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/number-field.ts",
+      "target": "src/owned-controller.ts",
       "kind": "import"
     },
     {
@@ -2809,6 +2912,11 @@
     {
       "source": "src/owned-controller.ts",
       "target": "src/shared.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/owned-controller.ts",
+      "target": "src/text.ts",
       "kind": "import"
     },
     {
@@ -2913,6 +3021,31 @@
     },
     {
       "source": "src/quantity-field.ts",
+      "target": "src/editing/number-field-format.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/quantity-field.ts",
+      "target": "src/interaction.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/quantity-field.ts",
+      "target": "src/internal/editing/calculator.editing.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/quantity-field.ts",
+      "target": "src/internal/editing/number.editing.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/quantity-field.ts",
+      "target": "src/internal/kernel/decimal.ts",
+      "kind": "export"
+    },
+    {
+      "source": "src/quantity-field.ts",
       "target": "src/internal/kernel/decimal.ts",
       "kind": "import"
     },
@@ -2929,6 +3062,11 @@
     {
       "source": "src/quantity-field.ts",
       "target": "src/number-field.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/quantity-field.ts",
+      "target": "src/owned-controller.ts",
       "kind": "import"
     },
     {
@@ -3864,6 +4002,11 @@
     {
       "source": "src/units.ts",
       "target": "src/internal/kernel/decimal.ts",
+      "kind": "export"
+    },
+    {
+      "source": "src/units.ts",
+      "target": "src/internal/kernel/decimal.ts",
       "kind": "import"
     },
     {
@@ -4371,9 +4514,15 @@
       "facadeTargets": [
         "src/editing/number-field-format.ts",
         "src/editing/number-field-format.ts",
+        "src/interaction.ts",
+        "src/internal/editing/calculator.editing.ts",
+        "src/internal/editing/calculator.editing.ts",
+        "src/internal/editing/number.editing.ts",
+        "src/internal/kernel/decimal.ts",
         "src/internal/kernel/decimal.ts",
         "src/internal/kernel/foundation.ts",
         "src/internal/kernel/machine.ts",
+        "src/owned-controller.ts",
         "src/result.ts",
         "src/shared.ts",
         "src/text.ts"
@@ -4456,10 +4605,16 @@
       "source": "src/quantity-field.ts",
       "layer": "public",
       "facadeTargets": [
+        "src/editing/number-field-format.ts",
+        "src/interaction.ts",
+        "src/internal/editing/calculator.editing.ts",
+        "src/internal/editing/number.editing.ts",
+        "src/internal/kernel/decimal.ts",
         "src/internal/kernel/decimal.ts",
         "src/internal/kernel/foundation.ts",
         "src/internal/kernel/machine.ts",
         "src/number-field.ts",
+        "src/owned-controller.ts",
         "src/result.ts",
         "src/shared.ts",
         "src/text.ts",
@@ -4835,6 +4990,7 @@
       "layer": "public",
       "facadeTargets": [
         "src/internal/kernel/decimal.ts",
+        "src/internal/kernel/decimal.ts",
         "src/internal/kernel/foundation.ts",
         "src/result.ts",
         "src/shared.ts"
@@ -4866,7 +5022,7 @@
         "src/choice-controller.ts",
         "src/owned-controller.ts"
       ],
-      "transitiveDependentCount": 27,
+      "transitiveDependentCount": 29,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -4878,6 +5034,8 @@
         "./grid-control",
         "./listbox",
         "./multi-thumb-slider",
+        "./number-field",
+        "./quantity-field",
         "./radio-group",
         "./slider",
         "./spin-button",
@@ -5074,9 +5232,11 @@
     {
       "module": "src/editing/number-field-format.ts",
       "directDependents": [
-        "src/number-field.ts"
+        "src/internal/editing/number.editing.ts",
+        "src/number-field.ts",
+        "src/quantity-field.ts"
       ],
-      "transitiveDependentCount": 3,
+      "transitiveDependentCount": 4,
       "publicSubpaths": [
         ".",
         "./number-field",
@@ -5109,6 +5269,7 @@
         "src/adapter-runtime.ts",
         "src/index.ts",
         "src/internal/composites/cascade-choice.composite.ts",
+        "src/internal/editing/number.editing.ts",
         "src/internal/kernel/foundation.ts",
         "src/internal/kernel/machine.ts",
         "src/internal/runtime/revision.runtime.ts",
@@ -5116,7 +5277,7 @@
         "src/shared.ts",
         "src/structures/json.ts"
       ],
-      "transitiveDependentCount": 133,
+      "transitiveDependentCount": 136,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5224,7 +5385,7 @@
         "src/tree-grid.ts",
         "src/tree-view.ts"
       ],
-      "transitiveDependentCount": 28,
+      "transitiveDependentCount": 30,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5237,6 +5398,8 @@
         "./identity",
         "./listbox",
         "./multi-thumb-slider",
+        "./number-field",
+        "./quantity-field",
         "./radio-group",
         "./slider",
         "./spin-button",
@@ -5272,7 +5435,9 @@
         "src/feed.ts",
         "src/index.ts",
         "src/multi-thumb-slider.ts",
+        "src/number-field.ts",
         "src/owned-controller.ts",
+        "src/quantity-field.ts",
         "src/radio-group.ts",
         "src/select.ts",
         "src/slider.ts",
@@ -5282,7 +5447,7 @@
         "src/toggle-group.ts",
         "src/tree-view.ts"
       ],
-      "transitiveDependentCount": 31,
+      "transitiveDependentCount": 33,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5297,6 +5462,8 @@
         "./interaction",
         "./listbox",
         "./multi-thumb-slider",
+        "./number-field",
+        "./quantity-field",
         "./radio-group",
         "./select",
         "./slider",
@@ -5498,23 +5665,69 @@
       ]
     },
     {
+      "module": "src/internal/editing/calculator.editing.ts",
+      "directDependents": [
+        "src/internal/editing/number.editing.ts",
+        "src/number-field.ts",
+        "src/quantity-field.ts"
+      ],
+      "transitiveDependentCount": 4,
+      "publicSubpaths": [
+        ".",
+        "./number-field",
+        "./quantity-field"
+      ]
+    },
+    {
+      "module": "src/internal/editing/number.editing.ts",
+      "directDependents": [
+        "src/number-field.ts",
+        "src/quantity-field.ts"
+      ],
+      "transitiveDependentCount": 3,
+      "publicSubpaths": [
+        ".",
+        "./number-field",
+        "./quantity-field"
+      ]
+    },
+    {
       "module": "src/internal/editing/text.editing.ts",
       "directDependents": [
         "src/combobox.ts",
         "src/internal/composites/combobox.composite.ts",
         "src/internal/composites/tree-select.composite.ts",
+        "src/internal/editing/number.editing.ts",
         "src/internal/reference/composites/combobox.reference.ts",
         "src/internal/reference/editing/text.reference.ts",
         "src/text.ts"
       ],
-      "transitiveDependentCount": 10,
+      "transitiveDependentCount": 37,
       "publicSubpaths": [
         ".",
+        "./accordion",
+        "./carousel",
+        "./checkbox-group",
         "./combobox",
+        "./editable",
+        "./feed",
+        "./grid-control",
+        "./listbox",
+        "./multi-thumb-slider",
         "./number-field",
         "./quantity-field",
+        "./radio-group",
+        "./slider",
+        "./spin-button",
+        "./tabs",
+        "./tags-input",
         "./text",
-        "./tree-select"
+        "./toggle-group",
+        "./toolbar",
+        "./tree-grid",
+        "./tree-select",
+        "./tree-view",
+        "./window-splitter"
       ]
     },
     {
@@ -5545,13 +5758,15 @@
     {
       "module": "src/internal/kernel/decimal.ts",
       "directDependents": [
+        "src/internal/editing/calculator.editing.ts",
+        "src/internal/editing/number.editing.ts",
         "src/internal/kernel/bounded-scalar.ts",
         "src/number-field.ts",
         "src/quantity-field.ts",
         "src/structures/range.ts",
         "src/units.ts"
       ],
-      "transitiveDependentCount": 19,
+      "transitiveDependentCount": 21,
       "publicSubpaths": [
         ".",
         "./meter",
@@ -5573,7 +5788,7 @@
         "src/editing/number-field-format.ts",
         "src/editing/tel-text.ts"
       ],
-      "transitiveDependentCount": 6,
+      "transitiveDependentCount": 7,
       "publicSubpaths": [
         ".",
         "./number-field",
@@ -5634,8 +5849,11 @@
         "src/internal/composites/tree-select.composite.ts",
         "src/internal/composites/tree-selection.composite.ts",
         "src/internal/composites/tree-view.composite.ts",
+        "src/internal/editing/calculator.editing.ts",
+        "src/internal/editing/number.editing.ts",
         "src/internal/editing/text.editing.ts",
         "src/internal/kernel/bounded-scalar.ts",
+        "src/internal/kernel/decimal.ts",
         "src/internal/kernel/indexed-sequence.ts",
         "src/internal/kernel/machine.ts",
         "src/internal/reference/structures/grid.reference.ts",
@@ -5682,7 +5900,7 @@
         "src/transfer.ts",
         "src/units.ts"
       ],
-      "transitiveDependentCount": 126,
+      "transitiveDependentCount": 129,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5775,7 +5993,7 @@
         "src/structures/sequence.ts",
         "src/structures/tree.ts"
       ],
-      "transitiveDependentCount": 71,
+      "transitiveDependentCount": 73,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5796,6 +6014,8 @@
         "./menubar",
         "./multi-thumb-slider",
         "./navigation-menu",
+        "./number-field",
+        "./quantity-field",
         "./radio-group",
         "./reorder",
         "./select",
@@ -5858,7 +6078,7 @@
         "src/tags-input.ts",
         "src/transfer.ts"
       ],
-      "transitiveDependentCount": 88,
+      "transitiveDependentCount": 89,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -6086,7 +6306,7 @@
       "directDependents": [
         "src/revision.ts"
       ],
-      "transitiveDependentCount": 29,
+      "transitiveDependentCount": 31,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -6098,6 +6318,8 @@
         "./grid-control",
         "./listbox",
         "./multi-thumb-slider",
+        "./number-field",
+        "./quantity-field",
         "./radio-group",
         "./revision",
         "./slider",
@@ -6391,6 +6613,8 @@
         "src/feed.ts",
         "src/grid-control.ts",
         "src/multi-thumb-slider.ts",
+        "src/number-field.ts",
+        "src/quantity-field.ts",
         "src/slider.ts",
         "src/spin-button.ts",
         "src/tags-input.ts",
@@ -6398,7 +6622,7 @@
         "src/tree-grid.ts",
         "src/tree-view.ts"
       ],
-      "transitiveDependentCount": 26,
+      "transitiveDependentCount": 28,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -6409,6 +6633,8 @@
         "./grid-control",
         "./listbox",
         "./multi-thumb-slider",
+        "./number-field",
+        "./quantity-field",
         "./radio-group",
         "./slider",
         "./spin-button",
@@ -6527,6 +6753,7 @@
         "src/internal/composites/tree-select.composite.ts",
         "src/internal/composites/tree-selection.composite.ts",
         "src/internal/composites/tree-view.composite.ts",
+        "src/internal/editing/calculator.editing.ts",
         "src/internal/editing/text.editing.ts",
         "src/internal/kernel/foundation.ts",
         "src/internal/runtime/revision.runtime.ts",
@@ -6570,7 +6797,7 @@
         "src/tree-grid.ts",
         "src/units.ts"
       ],
-      "transitiveDependentCount": 131,
+      "transitiveDependentCount": 134,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -6660,7 +6887,7 @@
         "src/owned-controller.ts",
         "src/toolbar.ts"
       ],
-      "transitiveDependentCount": 28,
+      "transitiveDependentCount": 30,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -6672,6 +6899,8 @@
         "./grid-control",
         "./listbox",
         "./multi-thumb-slider",
+        "./number-field",
+        "./quantity-field",
         "./radio-group",
         "./revision",
         "./slider",
@@ -6745,8 +6974,11 @@
         "src/internal/composites/tree-select.composite.ts",
         "src/internal/composites/tree-selection.composite.ts",
         "src/internal/composites/tree-view.composite.ts",
+        "src/internal/editing/calculator.editing.ts",
+        "src/internal/editing/number.editing.ts",
         "src/internal/editing/text.editing.ts",
         "src/internal/kernel/bounded-scalar.ts",
+        "src/internal/kernel/decimal.ts",
         "src/internal/kernel/foundation.ts",
         "src/internal/kernel/indexed-sequence.ts",
         "src/internal/kernel/machine.ts",
@@ -6823,7 +7055,7 @@
         "src/tree-view.ts",
         "src/units.ts"
       ],
-      "transitiveDependentCount": 132,
+      "transitiveDependentCount": 135,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -7081,7 +7313,7 @@
         "src/tree-grid.ts",
         "src/tree-view.ts"
       ],
-      "transitiveDependentCount": 69,
+      "transitiveDependentCount": 71,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -7102,6 +7334,8 @@
         "./menubar",
         "./multi-thumb-slider",
         "./navigation-menu",
+        "./number-field",
+        "./quantity-field",
         "./radio-group",
         "./reorder",
         "./select",
@@ -7201,14 +7435,33 @@
       "module": "src/text.ts",
       "directDependents": [
         "src/number-field.ts",
+        "src/owned-controller.ts",
         "src/quantity-field.ts"
       ],
-      "transitiveDependentCount": 3,
+      "transitiveDependentCount": 29,
       "publicSubpaths": [
         ".",
+        "./accordion",
+        "./carousel",
+        "./checkbox-group",
+        "./editable",
+        "./feed",
+        "./grid-control",
+        "./listbox",
+        "./multi-thumb-slider",
         "./number-field",
         "./quantity-field",
-        "./text"
+        "./radio-group",
+        "./slider",
+        "./spin-button",
+        "./tabs",
+        "./tags-input",
+        "./text",
+        "./toggle-group",
+        "./toolbar",
+        "./tree-grid",
+        "./tree-view",
+        "./window-splitter"
       ]
     },
     {

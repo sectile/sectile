@@ -763,6 +763,7 @@
       "runtimeExports": [
         "applyNumberFieldEvent",
         "createCalculatorExpression",
+        "createNumberFieldController",
         "createNumberFieldState",
         "tryCreateCalculatorExpression",
         "tryCreateNumberFieldState"
@@ -897,6 +898,7 @@
       "platform": "browser",
       "runtimeExports": [
         "applyQuantityFieldEvent",
+        "createQuantityFieldController",
         "createQuantityFieldState",
         "getQuantityFieldDisplayUnits",
         "parseQuantityInput",
@@ -1220,6 +1222,8 @@
         "isTextCodeUnitBoundary",
         "isWellFormedPlainText",
         "normalizeTextEditingState",
+        "remapTextSelection",
+        "remapTextState",
         "replacePlainText",
         "replaceTextState",
         "sameTextEditingState",
@@ -1465,15 +1469,15 @@
       "classification": "named-subpath",
       "platform": "browser",
       "runtimeExports": [
-        "createImperialUnitSystem",
         "createMetricUnitSystem",
         "createStandardUnitRegistry",
+        "createUSCustomaryUnitSystem",
         "createUnitRegistry",
         "createUnitSystemProfile",
         "standardUnitDefinitions",
-        "tryCreateImperialUnitSystem",
         "tryCreateMetricUnitSystem",
         "tryCreateStandardUnitRegistry",
+        "tryCreateUSCustomaryUnitSystem",
         "tryCreateUnitRegistry",
         "tryCreateUnitSystemProfile"
       ],

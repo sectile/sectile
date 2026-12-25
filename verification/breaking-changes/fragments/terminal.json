@@ -105,6 +105,22 @@
       "replacement": { "package": "@sectile/terminal", "subpath": "./text" },
       "removalReason": "TextInput and toTextEvent now share the lower text input translation owner. The existing public Text exports and types are preserved; consumers do not need to change imports or behavior."
     },
+    {
+      "id": "number-field-owner",
+      "change": "signature-changed",
+      "before": { "subpath": "./number-field" },
+      "symbols": ["NumberFieldOptions.onValueChange", "NumberFieldOptions.onInputStateChange", "NumberFieldInputStateChangeDetails"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./number-field" },
+      "removalReason": "onInputStateChange receives (value, previousValue) in place of NumberFieldInputStateChangeDetails. onValueChange tells only another value. The caret keys work in a read-only field. Escape without a typed text is left to the application. configure is new, and onUpdate runs only for a new state."
+    },
+    {
+      "id": "quantity-field-owner",
+      "change": "signature-changed",
+      "before": { "subpath": "./quantity-field" },
+      "symbols": ["QuantityFieldOptions.onQuantityChange", "QuantityFieldOptions.onInputStateChange"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./quantity-field" },
+      "removalReason": "onQuantityChange tells only another quantity, and onInputStateChange receives (value, previousValue). The keys [ and ] commit a typed number before they show the next unit. The caret keys work in a read-only field, and Escape without a typed text is left to the application. configure is new, and onUpdate runs only for a new state."
+    },
     { "id": "WI-001:terminal-month-navigation", "change": "signature-changed", "before": { "subpath": "./month-picker" }, "symbols": ["toMonthPickerEvent", "MonthPickerConnection"], "replacement": { "package": "@sectile/terminal", "subpath": "./month-picker" }, "removalReason": "Keyboard input maps to Temporal-owned three-column month navigation and canonical month selection." },
     { "id": "WI-001:terminal-month-range-navigation", "change": "signature-changed", "before": { "subpath": "./month-range-picker" }, "symbols": ["MonthRangePickerConnection"], "replacement": { "package": "@sectile/terminal", "subpath": "./month-range-picker" } },
     { "id": "WI-001:terminal-year-navigation", "change": "signature-changed", "before": { "subpath": "./year-picker" }, "symbols": ["toYearPickerEvent", "YearPickerConnection"], "replacement": { "package": "@sectile/terminal", "subpath": "./year-picker" }, "removalReason": "Keyboard input maps to four-column year navigation. The optional referenceYear anchors the twelve-cell page for standalone input translation." },

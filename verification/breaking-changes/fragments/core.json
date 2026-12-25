@@ -343,8 +343,9 @@
       "id": "WI-002:stable-id-number-field",
       "change": "signature-changed",
       "before": { "subpath": "./number-field" },
-      "symbols": ["StableID declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./number-field" }
+      "symbols": ["StableID declaration closure", "NumberFieldCommand input-state-changed", "NumberFieldEvent step", "CalculatorExpressionOptions.precision", "CalculatorExpressionOptions.maxDepth"],
+      "replacement": { "package": "@sectile/core", "subpath": "./number-field" },
+      "removalReason": "A number field has one command, value-committed, and only when another value was taken: read a changed text from the state instead of input-state-changed. A step beyond a bound stops at the bound, and one that cannot move that way is refused. A text of more than 1,024 characters is refused with number-field-code-unit-ceiling-exceeded, and an event that nobody defined with invalid-number-field-event. createNumberFieldController is new and keeps a field with its owner. The calculator counts only open parentheses in maxDepth, reads a percentage exactly, and refuses a precision above 1,000."
     },
     {
       "id": "WI-002:stable-id-pagination",
@@ -372,8 +373,9 @@
       "id": "WI-002:stable-id-quantity-field",
       "change": "signature-changed",
       "before": { "subpath": "./quantity-field" },
-      "symbols": ["StableID declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./quantity-field" }
+      "symbols": ["StableID declaration closure", "createQuantityFieldState", "tryCreateQuantityFieldState", "QuantityFieldCommand input-state-changed", "QuantityFieldEvent set-display-unit", "QuantityFieldPolicies.precision", "parseQuantityInput"],
+      "replacement": { "package": "@sectile/core", "subpath": "./quantity-field" },
+      "removalReason": "The creation functions take the policies and one object with quantity, displayUnit and inputState. A quantity field has one command, quantity-committed, and only when another quantity was taken. set-display-unit commits a typed text first and is refused when that is. precision counts the decimals of the number that shows, in whatever unit; the quantity itself keeps more, so a typed number comes back as it was typed. The unit of a text is the shortest one that leaves a number in front of it, and a text of more than 1,024 characters is refused. Policies are checked when the state is made. An event that nobody defined gives invalid-quantity-field-event. createQuantityFieldController is new and keeps a field with its owner."
     },
     {
       "id": "WI-002:stable-id-radio-group",
@@ -484,8 +486,9 @@
       "id": "WI-002:stable-id-units",
       "change": "signature-changed",
       "before": { "subpath": "./units" },
-      "symbols": ["StableID declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./units" }
+      "symbols": ["StableID declaration closure", "createImperialUnitSystem", "tryCreateImperialUnitSystem", "UnitConversionOptions.precision"],
+      "replacement": { "package": "@sectile/core", "subpath": "./units" },
+      "removalReason": "createUSCustomaryUnitSystem, with the ID us-customary, takes the place of createImperialUnitSystem, because its gallon, cup and fluid ounce are those of the United States. A whole ID, symbol or alias names its unit before its text is read as an expression, and no other unit of a registry may have it. A number that stays in its unit keeps all of its decimals. A precision above 1,000, a unit text of more than 1,024 characters and one of more than 32 factors are refused. L and mL can also be written l and ml."
     }
   ]
 }

@@ -2577,6 +2577,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./number-field:createNumberFieldController",
+      "package": "core",
+      "subpath": "./number-field",
+      "exportName": "createNumberFieldController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./number-field:createNumberFieldState",
       "package": "core",
       "subpath": "./number-field",
@@ -2887,6 +2896,15 @@
       "package": "core",
       "subpath": "./quantity-field",
       "exportName": "applyQuantityFieldEvent",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./quantity-field:createQuantityFieldController",
+      "package": "core",
+      "subpath": "./quantity-field",
+      "exportName": "createQuantityFieldController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -3765,6 +3783,24 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./text:remapTextSelection",
+      "package": "core",
+      "subpath": "./text",
+      "exportName": "remapTextSelection",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./text:remapTextState",
+      "package": "core",
+      "subpath": "./text",
+      "exportName": "remapTextState",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./text:replacePlainText",
       "package": "core",
       "subpath": "./text",
@@ -4440,15 +4476,6 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "core:./units:createImperialUnitSystem",
-      "package": "core",
-      "subpath": "./units",
-      "exportName": "createImperialUnitSystem",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "core:./units:createMetricUnitSystem",
       "package": "core",
       "subpath": "./units",
@@ -4462,6 +4489,15 @@
       "package": "core",
       "subpath": "./units",
       "exportName": "createStandardUnitRegistry",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./units:createUSCustomaryUnitSystem",
+      "package": "core",
+      "subpath": "./units",
+      "exportName": "createUSCustomaryUnitSystem",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -4494,15 +4530,6 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "core:./units:tryCreateImperialUnitSystem",
-      "package": "core",
-      "subpath": "./units",
-      "exportName": "tryCreateImperialUnitSystem",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "core:./units:tryCreateMetricUnitSystem",
       "package": "core",
       "subpath": "./units",
@@ -4516,6 +4543,15 @@
       "package": "core",
       "subpath": "./units",
       "exportName": "tryCreateStandardUnitRegistry",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./units:tryCreateUSCustomaryUnitSystem",
+      "package": "core",
+      "subpath": "./units",
+      "exportName": "tryCreateUSCustomaryUnitSystem",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -7122,10 +7158,37 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./number-field:connectNumberField",
+      "package": "dom",
+      "subpath": "./number-field",
+      "exportName": "connectNumberField",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./number-field:createNumberField",
       "package": "dom",
       "subpath": "./number-field",
       "exportName": "createNumberField",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./number-field:createNumberFieldController",
+      "package": "dom",
+      "subpath": "./number-field",
+      "exportName": "createNumberFieldController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./number-field:getNumberFieldInputAttributes",
+      "package": "dom",
+      "subpath": "./number-field",
+      "exportName": "getNumberFieldInputAttributes",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -7455,6 +7518,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./quantity-field:connectQuantityField",
+      "package": "dom",
+      "subpath": "./quantity-field",
+      "exportName": "connectQuantityField",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./quantity-field:createQuantityField",
       "package": "dom",
       "subpath": "./quantity-field",
@@ -7464,10 +7536,28 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./quantity-field:createQuantityFieldController",
+      "package": "dom",
+      "subpath": "./quantity-field",
+      "exportName": "createQuantityFieldController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./quantity-field:createStandardQuantityPolicies",
       "package": "dom",
       "subpath": "./quantity-field",
       "exportName": "createStandardQuantityPolicies",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./quantity-field:getQuantityFieldInputAttributes",
+      "package": "dom",
+      "subpath": "./quantity-field",
+      "exportName": "getQuantityFieldInputAttributes",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -8931,15 +9021,6 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "dom:./text:remapTextState",
-      "package": "dom",
-      "subpath": "./text",
-      "exportName": "remapTextState",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "dom:./text:stripScheme",
       "package": "dom",
       "subpath": "./text",
@@ -9624,6 +9705,24 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:.:connectNumberField",
+      "package": "dom",
+      "subpath": ".",
+      "exportName": "connectNumberField",
+      "kind": "function",
+      "aliasOf": "dom:./number-field:connectNumberField",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:.:connectQuantityField",
+      "package": "dom",
+      "subpath": ".",
+      "exportName": "connectQuantityField",
+      "kind": "function",
+      "aliasOf": "dom:./quantity-field:connectQuantityField",
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:.:connectSlider",
       "package": "dom",
       "subpath": ".",
@@ -10002,6 +10101,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:.:createNumberFieldController",
+      "package": "dom",
+      "subpath": ".",
+      "exportName": "createNumberFieldController",
+      "kind": "function",
+      "aliasOf": "dom:./number-field:createNumberFieldController",
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:.:createPagination",
       "package": "dom",
       "subpath": ".",
@@ -10044,6 +10152,15 @@
       "exportName": "createQuantityField",
       "kind": "function",
       "aliasOf": "dom:./quantity-field:createQuantityField",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:.:createQuantityFieldController",
+      "package": "dom",
+      "subpath": ".",
+      "exportName": "createQuantityFieldController",
+      "kind": "function",
+      "aliasOf": "dom:./quantity-field:createQuantityFieldController",
       "inherits": "public-callable-v1"
     },
     {
