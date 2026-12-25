@@ -451,6 +451,11 @@ export const catalog: readonly CatalogEntry[] = [
     ],
   },
   {
+    slug: 'cursor-pagination',
+    title: 'CursorPagination',
+    description: '전체 개수를 모르는 목록에서 이전 페이지와 다음 페이지로 이동합니다.',
+  },
+  {
     slug: 'timer',
     title: 'Timer',
     description: '경과 시간을 표시합니다.',

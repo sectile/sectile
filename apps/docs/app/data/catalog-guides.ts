@@ -2094,6 +2094,27 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: 'pagination-page-size', sourceFile: 'pagination-page-size', section: 'examples-2', framed: true, title: '페이지당 항목 수 바꾸기', description: '페이지 크기를 변경하면 전체 페이지 수가 다시 계산됩니다. 이 구성에서는 페이지도 첫 페이지로 되돌립니다.' },
     ],
   },
+  'cursor-pagination': {
+    title: '다음 페이지가 있는지만 아는 목록의 페이지 이동',
+    description: '현재 페이지는 `v-model`로 연결하고, 앞뒤에 페이지가 있는지는 `has-previous`와 `has-next`로 알려 줍니다. 전체 개수를 모르므로 페이지 번호 목록은 없습니다. 첫 페이지와 마지막 페이지에서 쓸 수 없는 버튼은 `aria-disabled`가 되고 포커스를 유지합니다.',
+    exampleLinks: {
+      'model-value': 'basic-example', 'has-previous': 'basic-example', 'has-next': 'basic-example',
+      loading: 'cursor-pagination-list', label: 'cursor-pagination-list',
+    },
+    api: {
+      'v-model': '1부터 시작하는 현재 페이지 번호입니다. 버튼을 누르면 앞이나 뒤의 번호를 전달합니다.',
+      'has-previous': '이전 페이지가 있는지 나타냅니다. 거짓이면 이전 버튼을 쓸 수 없습니다.',
+      'has-next': '다음 페이지가 있는지 나타냅니다. 응답에 다음 커서가 있는지로 정할 수 있습니다.',
+      loading: '새 페이지를 기다리는 중임을 나타냅니다. 누른 버튼에 대기 표시가 나타나고, 페이지가 도착할 때까지 두 버튼 모두 동작하지 않습니다.',
+      label: '페이지 이동 영역의 접근성 이름입니다. 지정하지 않으면 앱의 언어에 맞는 기본 이름을 씁니다.',
+    },
+    sections: [
+      { section: 'examples-2', phase: 'examples' },
+    ],
+    examples: [
+      { id: 'cursor-pagination-list', sourceFile: 'cursor-pagination-list', section: 'examples-2', framed: true, title: '커서로 목록을 앞뒤로 넘기기', description: '응답에 담긴 다음 커서를 페이지마다 기억해 두었다가 앞뒤로 이동할 때 씁니다. 새 페이지를 기다리는 동안 이전 도서가 그대로 보이고 누른 버튼이 대기 상태를 알립니다. 요청이 실패하면 보던 페이지에 머물며 다시 시도할 수 있습니다.' },
+    ],
+  },
   timer: {
     sections: [
       { section: 'usage-options' },
@@ -2276,7 +2297,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: 'data-table-disabled-rows', sourceFile: 'data-table-disabled-rows', framed: true, section: 'selection', title: '선택할 수 없는 행 두기', description: '`isRowSelectable`이 거짓인 행은 체크박스가 비활성이고, 범위 선택과 보이는 행 전체 선택에서도 빠집니다. 일치하는 모든 행 선택은 소스가 건너뛸 행을 알아야 하므로 이 예제의 전체 선택은 보이는 행만 대상으로 합니다. Row의 `disabled`는 `aria-disabled`를 표시합니다.', parts: ['DataTable.Row', 'DataTable.SelectionControl'] },
       { id: 'data-table-batch-action', sourceFile: 'data-table-batch-action', framed: true, section: 'presentation', restore: { model: 'removedIDs' }, title: '선택한 행에 일괄 작업 실행하기', description: '현재 선택한 도서의 값을 읽어 한 번에 서고로 이관합니다. 이관한 도서는 소스가 더 이상 행으로 돌려주지 않아 표에서 빠지고, 응답의 `removedRowIDs`는 이 도서들이 사라졌음을 알려 선택과 셀 상태에서 정리하게 합니다. 이관한 뒤에는 선택을 비웁니다.', parts: ['DataTable.BulkSelectionControl', 'DataTable.SelectionControl', 'DataTable.Row'] },
       { id: 'data-table-pages', sourceFile: 'data-table-pages', section: 'source', framed: true, title: '원격 소스로 페이지 탐색', description: '페이지가 바뀔 때마다 데이터 소스에 해당 범위의 행을 요청합니다. 소스는 일치하는 도서의 전체 권수를 함께 알려 주므로 표가 몇 페이지까지 있는지 압니다. 위의 미리보기 도구로 응답을 늦추거나 실패시켜 볼 수 있습니다. 빈 응답은 첫 페이지에서 받아야 빈 표가 됩니다. 둘째 페이지 이후에 전체 권수가 0인 응답이 오면 요청한 페이지가 범위를 벗어나므로 표는 그 응답을 받아들이지 않고, 불러오지 못했다는 안내와 함께 앞서 받은 행을 그대로 둡니다.', parts: ['DataTable.Body', 'DataTable.Cell'] },
-      { id: 'data-table-cursor-pages', sourceFile: 'data-table-cursor-pages', section: 'source', framed: true, title: '전체 건수를 모르는 커서 페이지 탐색', description: '소스가 전체 건수 대신 다음 페이지가 있는지와 이전 커서와 다음 커서만 알려 줍니다. 표는 받은 커서로만 페이지를 요청하므로 건너뛰는 이동은 없고, 이전 버튼과 다음 버튼의 활성 상태는 응답을 따릅니다. 새 페이지의 응답을 기다리는 동안에는 두 버튼 모두 쓸 수 없는 상태가 되고 누른 버튼이 대기 표시를 하지만, 버튼은 그대로 있어 포커스를 잃지 않습니다. 전체 건수를 모르는 동안 표의 `aria-rowcount`는 `-1`입니다.', parts: ['DataTable.Body', 'useDataTable'] },
+      { id: 'data-table-cursor-pages', sourceFile: 'data-table-cursor-pages', section: 'source', framed: true, title: '전체 건수를 모르는 커서 페이지 탐색', description: '소스가 전체 건수 대신 다음 페이지가 있는지와 이전 커서와 다음 커서만 알려 줍니다. 표는 받은 커서로만 페이지를 요청하므로 건너뛰는 이동은 없습니다. `UICursorPagination`은 응답에 따라 이전 버튼과 다음 버튼을 켜고 끄며, 새 페이지를 기다리는 동안에도 누른 버튼의 포커스를 유지합니다. 전체 건수를 모르는 동안 표의 `aria-rowcount`는 `-1`입니다.', parts: ['DataTable.Body', 'useDataTable'] },
       { id: 'data-table-page-size', sourceFile: 'data-table-page-size', framed: true, section: 'source', title: '페이지 크기를 바꿔도 보고 있던 행 유지', description: '위에서 페이지당 표시 개수를 바꾸면 보고 있던 첫 행이 포함된 페이지를 요청합니다. 아래에서 지금 보이는 도서의 범위를 확인합니다.' },
       { id: 'data-table-infinite', sourceFile: 'data-table-infinite', framed: true, section: 'source', title: '스크롤 끝에서 다음 행 불러오기', description: '표의 끝에 다가가거나 다음 도서 불러오기를 누르면 다음 블록의 도서를 이어서 불러옵니다. 메모리에 두는 행은 `maxRetainedWindowRows`까지만이고, 비운 앞쪽은 빈 자리로 표시되며, 전체 권수는 마지막 응답이 비어 있거나 짧을 때 알게 되며, 그때 아직 불러오지 않은 도서를 알리던 마지막 줄은 사라지고 버튼은 모든 도서를 불러왔다는 표시로 바뀝니다. 위의 미리보기 도구로 응답을 늦추거나 실패시켜 볼 수 있습니다.', parts: ['DataTable.Body'] },
       { id: 'data-table-virtual', sourceFile: 'data-table-virtual', framed: true, section: 'source', title: '뷰포트 주변 행만 요청하고 렌더링', description: '스크롤 위치에 따라 필요한 블록만 가져오고, 보이는 행만 그립니다. 전체 스크롤 길이와 열 제목을 유지한 채 10만 행의 끝까지 이동할 수 있습니다. 위에서 이동할 위치를 고르면 그 위치로 스크롤하고, 메모리에 두는 행은 `maxRetainedWindowRows`까지만입니다. 블록이 도착하기 전의 행은 자리 표시 행으로 보이며, 위의 미리보기 도구로 응답을 늦추거나 실패시켜 볼 수 있습니다.', parts: ['useTabularVirtual'] },

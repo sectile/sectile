@@ -101,6 +101,7 @@ export const publicComponents = {
   ContextMenuContent: { kind: 'part', owner: 'ContextMenu', style: 'local', features: ['overlay'] },
   ContextMenuTrigger: { kind: 'part', owner: 'ContextMenu', style: 'local', features: ['overlay'] },
   CopyToClipboard: { kind: 'renderless', owner: 'CopyToClipboard', style: 'none', features: ['action'] },
+  CursorPagination: { kind: 'component', owner: 'CursorPagination', style: 'local' },
   Dashboard: { kind: 'component', owner: 'Dashboard', style: 'local', features: ['host'] },
   DashboardNavGroup: { kind: 'component', owner: 'DashboardNavGroup', style: 'local' },
   DashboardNavItem: { kind: 'component', owner: 'DashboardNavItem', style: 'local', features: ['action'] },

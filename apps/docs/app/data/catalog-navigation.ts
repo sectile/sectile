@@ -18,7 +18,7 @@ export const catalogNavigation = [
     'date-time-field', 'date-time-range-field',
     'temporal-provider',
   ] },
-  { title: '탐색', slugs: ['anchor', 'tabs', 'navigation-menu', 'pagination', 'stepper', 'tree-view', 'scroll-spy'] },
+  { title: '탐색', slugs: ['anchor', 'tabs', 'navigation-menu', 'pagination', 'cursor-pagination', 'stepper', 'tree-view', 'scroll-spy'] },
   { title: '메뉴', slugs: ['menu-button', 'menu', 'context-menu', 'menubar'] },
   { title: '오버레이', slugs: ['dialog', 'alert-dialog', 'confirm-provider', 'drawer', 'sheet', 'popover', 'tooltip'] },
   { title: '레이아웃', slugs: ['dashboard', 'workspace', 'canvas-viewport', 'card', 'description-list', 'window-splitter', 'scroll-area', 'infinite-scroll', 'disclosure', 'accordion'] },
