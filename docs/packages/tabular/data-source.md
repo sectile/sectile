@@ -29,6 +29,26 @@ Your server API can use any names, but transform query and access explicitly so 
 
 The source and server define comparator and predicate semantics. Tabular does not impose a locale comparator or search language.
 
+### Filters and sort rules as parameters
+
+`createTabularQueryParams` from `@sectile/tabular/params` converts the column filters and sort rules of a query to parameters and back, for an address that can be shared and for the request to an API. Describe the columns once:
+
+```ts
+const params = createTabularQueryParams({
+  columns: [
+    { id: 'title', filter: 'text', sort: 'text' },
+    { id: 'status', filter: 'multiple', values: ['open', 'closed'] },
+    { id: 'created', filter: 'date', sort: 'date', param: { min: 'from', max: 'to' } },
+  ],
+})
+
+params.toParams(query, { page: '2' })
+// { page: '2', title: 'report', status: ['open', 'closed'], from: '2026-01-01', sort: 'created.desc' }
+params.fromParams(new URLSearchParams(location.search))
+```
+
+A parameter takes the id of its column unless `param` names it. A list repeats its parameter, and a `number` or `date` range has two, `<name>.min` and `<name>.max`. `toParams` returns a plain record, which a router takes as its query, and keeps the parameters of others that you pass as its second argument. `fromParams` takes such a record or `URLSearchParams`. It treats them as untrusted input: a value of the wrong type, a choice that is not in `values`, an impossible date, or a reversed range is left out, and it never throws. The descriptors equal those the Vue filter and sort controls write, so a round trip starts no request. The page is not part of a query. Disabled and global filters, groups, aggregates, and pivots have no parameter.
+
 ## Build a response envelope
 
 Wrap server data with the request identity before synchronizing it.

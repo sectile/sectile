@@ -17,7 +17,9 @@ const absoluteCategoryCeilings = Object.freeze({
   // The group selection projection with the busy and blocked facts of one group and the documentation of the
   // group status bring them to 152,595 bytes (docs/decisions/tabular-async-first-budgets.md).
   // The window block cache keeping the block of the cursor and edit rows of a grid brings them to 152,892 bytes.
-  tabular: { declarations: 152_900, sourceMaps: 260_000 },
+  // The columns a source names before its first answer and the entry that converts a query to URL parameters and back
+  // (`./params`, 3,177 bytes) bring them to 156,815 bytes.
+  tabular: { declarations: 157_000, sourceMaps: 260_000 },
   // The week pickers and the calendar period helpers (`createDatePeriodRange`, `createCalendarPeriodPolicies`) bring the
   // declarations from 64,861 to 69,673 bytes.
   // The list of months and the weeks of one month bring them to 73,169 bytes (docs/engineering/package-boundary.md).

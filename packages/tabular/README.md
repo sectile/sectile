@@ -21,7 +21,7 @@ npm install @sectile/tabular
 | Area | Entries |
 | --- | --- |
 | Surfaces | `data-table`, `data-grid`, `data-tree-grid` |
-| Data | `model`, `query`, `source` |
+| Data | `model`, `query`, `params`, `source` |
 | Virtualization | `virtual` |
 
 Browser and Vue hosts: `@sectile/dom/tabular` and `@sectile/vue/data-table`, `data-grid`, and `data-tree-grid`.

@@ -36,6 +36,11 @@
       "import": "./dist/source/query.js",
       "default": "./dist/source/query.js"
     },
+    "./params": {
+      "types": "./dist/source/params.d.ts",
+      "import": "./dist/source/params.js",
+      "default": "./dist/source/params.js"
+    },
     "./policies": {
       "types": "./dist/policies.d.ts",
       "import": "./dist/policies.js",

@@ -29,6 +29,26 @@ Tabular의 정렬, 필터, 페이지 변경은 현재 DOM 행을 재배열하는
 
 comparator와 predicate 문자열의 실제 의미는 source와 서버가 공유하는 응용 프로그램 계약입니다. Tabular가 임의의 locale 비교나 검색 문법을 강제하지 않습니다.
 
+### 필터와 정렬을 parameter로 옮기기
+
+`@sectile/tabular/params`의 `createTabularQueryParams`는 query의 열 필터와 정렬 규칙을 parameter로 바꾸고 되돌립니다. 공유할 수 있는 주소와 API 요청에 함께 쓸 수 있습니다. 열은 한 번만 설명합니다.
+
+```ts
+const params = createTabularQueryParams({
+  columns: [
+    { id: 'title', filter: 'text', sort: 'text' },
+    { id: 'status', filter: 'multiple', values: ['open', 'closed'] },
+    { id: 'created', filter: 'date', sort: 'date', param: { min: 'from', max: 'to' } },
+  ],
+})
+
+params.toParams(query, { page: '2' })
+// { page: '2', title: 'report', status: ['open', 'closed'], from: '2026-01-01', sort: 'created.desc' }
+params.fromParams(new URLSearchParams(location.search))
+```
+
+parameter 이름은 `param`으로 정하지 않으면 열의 ID입니다. 목록은 같은 parameter를 반복하고, `number`와 `date` 범위는 `<이름>.min`과 `<이름>.max` 두 개로 나뉩니다. `toParams`는 라우터의 query로 바로 쓸 수 있는 객체를 돌려주며, 두 번째 인자로 넘긴 다른 parameter는 그대로 남깁니다. `fromParams`는 이런 객체나 `URLSearchParams`를 받습니다. 주소는 믿을 수 없는 입력이므로 형식이 다른 값, `values`에 없는 선택지, 존재하지 않는 날짜, 앞뒤가 바뀐 범위는 버리고 오류를 던지지 않습니다. 만들어진 descriptor는 Vue의 필터와 정렬 컨트롤이 쓰는 값과 같아서, 주소를 거쳐 돌아온 query가 새 요청을 만들지 않습니다. 페이지는 query에 속하지 않습니다. 꺼진 필터, 전역 필터, group, aggregate, pivot에는 parameter가 없습니다.
+
 ## response envelope 만들기
 
 서버 결과를 바로 controller에 넣지 말고 요청 정보를 다시 포함한 view response로 만듭니다.
