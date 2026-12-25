@@ -1,7 +1,8 @@
 // Controls of Opus between two buttons of the page, to see what one key or press does and who holds the focus.
 import {
-  Accordion, AppProvider, CascadeSelect, CheckboxGroup, CheckboxTree, Feed, FeedItem, FeedLoadEarlier, Grid, GridCell, GridRow, Listbox, RadioGroup,
-  Select, TabularEditTrigger, Tabs, ToggleGroup, TreeGrid, TreeGridCell, TreeGridDisclosure, TreeGridEditor, TreeGridRow, TreeSelect, TreeView,
+  Accordion, AppProvider, Carousel, CascadeSelect, CheckboxGroup, CheckboxTree, Editable, Feed, FeedItem, FeedLoadEarlier, Grid, GridCell, GridRow, Listbox,
+  RadioGroup, Select, TabularEditTrigger, Tabs, TagsInput, ToggleGroup, TreeGrid, TreeGridCell, TreeGridDisclosure, TreeGridEditor, TreeGridRow, TreeSelect,
+  TreeView,
 } from '@sectile/opus'
 import '@sectile/opus/styles.css'
 import { createApp, h, nextTick, shallowReactive, shallowRef } from 'vue'
@@ -30,14 +31,21 @@ const files = [
   { id: 'docs', parentID: null, label: 'Documents' }, { id: 'guide', parentID: 'docs', label: 'Guide' }, { id: 'tour', parentID: 'docs', label: 'Tour' },
   { id: 'music', parentID: null, label: 'Music' },
 ]
-/** What the page keeps for a tree, a grid or a feed, and the properties it gives by itself. */
+/** What the page keeps for a control, and the properties it gives by itself. */
 const kept = shallowReactive({})
 const props = shallowRef({})
 const model = (name, event = `onUpdate:${name}`) => ({
   [name]: kept[name], [event]: (next) => { kept[name] = next; changes.push([name, next]) },
 })
 const names = shallowReactive({}), news = ['third', 'fourth']
-const collections = {
+const controls = {
+  'carousel': () => h(Carousel, {
+    slides: ['one', 'two', 'three'], label: 'Photos', indicators: true, wrap: false, ...model('modelValue'), ...props.value,
+  }, { slide: ({ slide }) => [h('span', `Photo ${slide.id}`), h('input', { 'aria-label': `Note ${slide.id}` })] }),
+  'tags-input': () => h(TagsInput, { label: 'Skills', ...model('modelValue'), ...model('inputValue'), ...props.value }),
+  'editable': () => h(Editable, {
+    label: 'Title', submitOnBlur: true, showActions: true, validate: text => text.length > 1, ...model('modelValue'), ...props.value,
+  }),
   'tree-grid': () => h(TreeGrid, {
     'rows': files.map(({ id, parentID }) => ({ id, parentID, cells: [`${id}:name`, `${id}:note`] })), 'label': 'Files',
     'getCellValue': id => names[id.split(':')[0]], 'setCellValue': (id, text) => { names[id.split(':')[0]] = text; changes.push(['text', text]) },
@@ -97,13 +105,13 @@ window.opusControls = {
     }, name === 'accordion' || name === 'tabs' ? slots : undefined))
   },
   async set(next) { value.value = next; await nextTick() },
-  /** Shows a tree, a grid or a feed with the values the page keeps for it. */
+  /** Shows a control with the values the page keeps for it. */
   async show(name, values = {}) {
     for (const key of Object.keys(kept)) delete kept[key]
     Object.assign(kept, values)
     Object.assign(names, Object.fromEntries(files.map(({ id, label }) => [id, label])))
     props.value = {}
-    await show(collections[name])
+    await show(controls[name])
   },
   /** The page changes values it keeps, or gives other properties. */
   async change(values, given) {
@@ -111,11 +119,12 @@ window.opusControls = {
     if (given !== undefined) props.value = given
     await nextTick()
   },
-  /** What a person meets: the values, what the control reported, and the element that takes the keys. */
+  /** What a person meets: the values, what the control reported, and the element that takes the keys, with the caret in its text. */
   state() {
-    const active = document.activeElement
+    const active = document.activeElement, { value: text, selectionStart: caret } = active
     return {
       ...kept, names: { ...names }, changes: changes.splice(0),
+      caret: active.localName === 'input' ? `${text.slice(0, caret)}|${text.slice(caret)}` : null,
       focus: active.id === 'before' || active.id === 'after' ? active.id : active === document.body ? 'nowhere'
         : `${active.getAttribute('role') ?? (active.localName === 'input' ? 'textbox' : active.localName)} ${active.getAttribute('aria-label') ?? active.innerText.trim().replace(/\s+/gu, ' ')}`.trim(),
     }

@@ -161,6 +161,7 @@ function assertTrace(DOM, terminal, events) {
 
 class FakeElement {
   attributes = new Map(); listeners = new Map(); tabIndex = -1; focusCalls = 0
+  ownerDocument = { defaultView: null, activeElement: null, hasFocus: () => true }
   addEventListener(type, listener) { const listeners = this.listeners.get(type) ?? new Set(); listeners.add(listener); this.listeners.set(type, listeners) }
   removeEventListener(type, listener) { this.listeners.get(type)?.delete(listener) }
   setAttribute(name, value) { this.attributes.set(name, value) }

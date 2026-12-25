@@ -18,10 +18,14 @@ export function verifyOpusControls(browser, aliases) {
     await page.waitForLoadState('networkidle')
     const { choices, popups } = await page.evaluate(() => ({ choices: window.opusControls.choices, popups: window.opusControls.popups }))
     const problems = [...await verifyChoices(page, choices), ...await verifyPopups(page, popups)]
-    const { steps, ...collections } = await verifyCollections(page)
+    const collections = stepsOn(page), fields = stepsOn(page)
+    await verifyCollections(page, collections)
+    await verifyFields(page, fields)
     await page.close()
-    assert.deepEqual([...problems, ...collections.problems, ...errors], [])
-    return [{ id: 'opus-controls', choices: choices.length, popups: popups.length, collectionSteps: steps, result: 'passed' }]
+    assert.deepEqual([...problems, ...collections.problems, ...fields.problems, ...errors], [])
+    return [{
+      id: 'opus-controls', choices: choices.length, popups: popups.length, collectionSteps: collections.count(), fieldSteps: fields.count(), result: 'passed',
+    }]
   })
 }
 
@@ -98,31 +102,37 @@ async function verifyPopups(page, names) {
 }
 
 /**
- * Trees, grids and a feed whose values the page keeps. Each step names what should be there afterwards: the focus, and
- * whatever else matters for it. A control that the page changes leaves the focus where the person is.
+ * What a person or the page does to a control whose values the page keeps. Each check names what should be there
+ * afterwards: the focus, and whatever else matters for it.
  */
-async function verifyCollections(page) {
+function stepsOn(page) {
   const problems = []
   let steps = 0, subject = ''
-  const press = async (...keys) => { for (const key of keys) await page.keyboard.press(key) }
-  const button = name => page.getByRole('button', { name, exact: true })
-  const text = value => page.getByText(value, { exact: true })
-  const change = (values, given) => page.evaluate(([values, given]) => window.opusControls.change(values, given ?? undefined), [values, given])
-  const show = async (name, values = {}) => {
-    subject = name
-    await page.evaluate(([name, values]) => window.opusControls.show(name, values), [name, values])
-    await page.locator('#before').focus()
+  return {
+    problems, count: () => steps,
+    press: async (...keys) => { for (const key of keys) await page.keyboard.press(key) },
+    button: name => page.getByRole('button', { name, exact: true }),
+    text: value => page.getByText(value, { exact: true }),
+    change: (values, given) => page.evaluate(([values, given]) => window.opusControls.change(values, given ?? undefined), [values, given]),
+    async show(name, values = {}) {
+      subject = name
+      await page.evaluate(([name, values]) => window.opusControls.show(name, values), [name, values])
+      await page.locator('#before').focus()
+    },
+    async check(what, expected) {
+      steps += 1
+      // A control moves the focus after its own update.
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve))))
+      const state = await page.evaluate(() => window.opusControls.state())
+      for (const [name, value] of Object.entries(expected)) {
+        if (JSON.stringify(state[name]) !== JSON.stringify(value)) problems.push(`${subject}, ${what}: ${name} is ${JSON.stringify(state[name])} instead of ${JSON.stringify(value)}`)
+      }
+    },
   }
-  const check = async (what, expected) => {
-    steps += 1
-    // A control moves the focus after its own update.
-    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve))))
-    const state = await page.evaluate(() => window.opusControls.state())
-    for (const [name, value] of Object.entries(expected)) {
-      if (JSON.stringify(state[name]) !== JSON.stringify(value)) problems.push(`${subject}, ${what}: ${name} is ${JSON.stringify(state[name])} instead of ${JSON.stringify(value)}`)
-    }
-  }
+}
 
+/** Trees, grids and a feed. A control that the page changes leaves the focus where the person is. */
+async function verifyCollections(page, { press, button, text, change, show, check }) {
   const grid = () => show('tree-grid', { highlightedValue: 'guide:name', editMode: 'navigation', expandedValue: ['docs'] })
   /** Opens the name of a row with the button in its cell and types another one. */
   const rename = async (id, name) => {
@@ -232,5 +242,87 @@ async function verifyCollections(page) {
   await page.keyboard.type('gui')
   await press('ArrowDown', 'Enter')
   await check('a row found by its name', { focus: 'combobox File', modelValue: ['guide'] })
-  return { steps, problems }
+}
+
+/** Texts among other controls, and slides that turn. The text keeps its keys, and nobody loses their place. */
+async function verifyFields(page, { press, button, change, show, check }) {
+  const type = (text) => page.keyboard.type(text), outside = page.locator('#after')
+  await show('tags-input', { modelValue: ['red', 'green', 'blue'], inputValue: '' })
+  await press('Tab')
+  await type('yllow')
+  await press('ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft')
+  await type('e')
+  await check('the arrows in a text', { focus: 'textbox Skills', caret: 'ye|llow', modelValue: ['red', 'green', 'blue'] })
+  await press('Home', 'ArrowLeft', 'ArrowLeft')
+  await check('the arrows at the start of a text', { focus: 'button Remove green', inputValue: 'yellow' })
+  await press('Delete')
+  await check('Delete on a tag', { focus: 'button Remove blue', modelValue: ['red', 'blue'], inputValue: 'yellow', changes: [['modelValue', ['red', 'blue']]] })
+  await press('ArrowRight', 'End')
+  await type(',')
+  await check('a comma', { focus: 'textbox Skills', caret: '|', modelValue: ['red', 'blue', 'yellow'] })
+  await press('ArrowLeft')
+  await change({ modelValue: ['red', 'blue'] })
+  await check('the page takes the tag of a person', { focus: 'button Remove blue', changes: [] })
+  await button('Remove red').click()
+  await check('a press on a tag', { focus: 'button Remove blue', modelValue: ['blue'] })
+  await change({ inputValue: 'ab' }, { maxTags: 1 })
+  await page.getByRole('textbox').click()
+  await press('End')
+  await type('c')
+  await press('Backspace')
+  await check('a full list', { focus: 'textbox Skills', caret: 'a|', modelValue: ['blue'] })
+
+  const rewrite = async (text) => { await press('ControlOrMeta+a'); await type(text) }
+  await show('editable', { modelValue: 'First' })
+  await button('First').click()
+  await rewrite('Second')
+  await press('Escape')
+  await check('Escape', { focus: 'button First', modelValue: 'First', changes: [] })
+  await press('Enter')
+  await check('Enter on the text that is shown', { focus: 'textbox Title', caret: 'First|' })
+  await rewrite('Second')
+  await press('Enter')
+  await check('Enter in the text', { focus: 'button Second', modelValue: 'Second', changes: [['modelValue', 'Second']] })
+  await press(' ')
+  await rewrite('Third')
+  await outside.click()
+  await check('a press outside', { focus: 'after', modelValue: 'Third' })
+  await button('Third').click()
+  await rewrite('x')
+  await press('Enter')
+  await check('Enter in a refused text', { focus: 'textbox Title', caret: 'x|', modelValue: 'Third', changes: [] })
+  await outside.click()
+  await check('a refused text and a press outside', { focus: 'after', modelValue: 'Third' })
+  await page.getByRole('textbox').click()
+  await button('Cancel editing').click()
+  await check('the button that cancels', { focus: 'button Third', modelValue: 'Third', changes: [] })
+  await button('Third').click()
+  await rewrite('Fourth')
+  await button('Save changes').click()
+  await check('the button that saves', { focus: 'button Fourth', modelValue: 'Fourth' })
+  await press('Enter')
+  await change({}, { readonly: true })
+  await check('the page ends the edit', { focus: 'button Fourth', changes: [] })
+
+  await show('carousel', { modelValue: 'one' })
+  await button('Next slide').click()
+  await press('Enter', 'Enter')
+  await check('the last slide', { focus: 'button Next slide', modelValue: 'three', changes: [['modelValue', 'two'], ['modelValue', 'three']] })
+  await page.getByRole('tab', { name: 'Slide one' }).click()
+  await press('ArrowRight')
+  await check('the arrows on the dots', { focus: 'tab Slide two', modelValue: 'two' })
+  await page.getByRole('textbox', { name: 'Note two' }).click()
+  await type('ab')
+  await press('ArrowLeft')
+  await check('the arrows in a text of a slide', { focus: 'textbox Note two', caret: 'a|b', modelValue: 'two' })
+  await page.locator('#before').focus()
+  await page.getByText('Photo two').hover()
+  await change({ modelValue: 'one' }, { autoplay: { delayMs: 150 } })
+  await page.waitForTimeout(500)
+  await check('a pointer over a slide', { modelValue: 'one', changes: [] })
+  await outside.hover()
+  await page.waitForFunction(() => window.opusControls.state().modelValue === 'two', null, { timeout: 2000 }).catch(() => {})
+  await page.getByRole('textbox', { name: 'Note two' }).focus()
+  await page.waitForTimeout(500)
+  await check('the focus in a slide', { focus: 'textbox Note two', modelValue: 'two' })
 }
