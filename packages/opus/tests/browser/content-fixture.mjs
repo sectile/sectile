@@ -1,7 +1,7 @@
-// Shows content that depends on a real layout: text that is cut off, options with content of their own, and rulers.
-import { CanvasViewport, Listbox, OverflowText, Ruler } from '@sectile/opus'
+// Shows content that depends on a real layout or a real press: cut-off text, options with content of their own, rulers, steps, menus, and panels.
+import { CanvasViewport, Dialog, Drawer, Listbox, Menu, MenuButton, Menubar, OverflowText, Popover, Ruler, SpinButton, useControlledOverlay } from '@sectile/opus'
 import '@sectile/opus/styles.css'
-import { createApp, h, nextTick, shallowRef } from 'vue'
+import { createApp, h, nextTick, onMounted, shallowRef } from 'vue'
 
 const long = 'A report name that is far too long for this row, final version'
 const events = [
@@ -10,8 +10,21 @@ const events = [
   { value: 'upload', label: 'Upload failed', at: '09:43' },
   { value: 'restored', label: 'Restored', at: '09:44' },
 ]
+const Dot = () => h('svg', { viewBox: '0 0 16 16' }, h('circle', { cx: 8, cy: 8, r: 4, fill: 'currentColor' }))
 const state = shallowRef({})
 let app
+const panels = { popover: Popover, dialog: Dialog, drawer: Drawer }
+/** A panel whose open state the page sets. It hears what the user asked for, and counts the bodies it was given. */
+const Owned = {
+  props: ['family'],
+  setup(props) {
+    const controller = useControlledOverlay({ open: () => state.value.open === true, requestChange: (open) => { window.opusContent.invoked.push(open) } })
+    const Body = { setup() { onMounted(() => { window.opusContent.bodies++ }); return () => h('input', { 'aria-label': 'Reason' }) } }
+    return () => h('div', { style: { padding: '40px', display: state.value.hidden ? 'none' : undefined } }, h(panels[props.family], {
+      controller, title: 'Release', triggerLabel: 'Ask', showClose: true,
+    }, { body: () => h(Body) }))
+  },
+}
 
 const views = {
   /** A cut-off name in a scrolling column that clips it, next to a button it may cover, and a name that fits. */
@@ -36,13 +49,46 @@ const views = {
     'width': 315, 'height': 410, 'grid': true, 'view': state.value.view ?? view ?? null, 'onUpdate:view': (next) => { state.value = { view: next } },
     'rulers': { x: { reverse: reverse.includes('x') }, y: { reverse: reverse.includes('y') } },
   })),
+  /** The same commands in a popup menu, a menubar's submenu and an inline menu, with marks, icons, a submenu and plain rows. */
+  menus: ({ sheet }) => {
+    const { grid = true, size = 'small', inner = false } = state.value
+    const rows = (parentID) => [
+      { id: 'grid', label: 'Grid', shortcut: 'G', checked: grid }, { id: 'icon', label: 'Reset', icon: Dot },
+      { id: 'small', label: 'Small', radio: true, checked: size === 'small', separatorBefore: true },
+      { id: 'large', label: 'Large', radio: true, checked: size === 'large' },
+      { id: 'plain', label: 'Close', separatorBefore: true }, { id: 'off', label: 'Snap', checked: true },
+      { id: 'more', label: 'More' }, { id: 'inner', label: 'Guides', parentID: 'more', checked: inner },
+    ].map((item) => ({ ...item, parentID: item.parentID ?? parentID }))
+    const props = {
+      disabledItems: ['off'], onInvoke: (id) => {
+        window.opusContent.invoked.push(id)
+        if (id === 'grid') state.value = { ...state.value, grid: !grid }
+        if (id === 'inner') state.value = { ...state.value, inner: !inner }
+        if (id === 'small' || id === 'large') state.value = { ...state.value, size: id }
+      },
+    }
+    return h('div', { style: { display: 'flex', alignItems: 'start', gap: '180px' } }, [
+      h(MenuButton, { ...props, id: 'button', label: 'View', triggerLabel: 'View', items: rows(null), sheet }),
+      h('div', { id: 'bar' }, h(Menubar, { ...props, items: [{ id: 'view', label: 'View', parentID: null }, { id: 'pin', label: 'Pin', parentID: null, checked: grid }, ...rows('view')] })),
+      h('div', { id: 'inline' }, h(Menu, { ...props, items: rows(null) })),
+    ])
+  },
+  owned: ({ family }) => h(Owned, { family }),
+  steps: ({ value, max }) => h(SpinButton, {
+    'label': 'Copies', 'min': 0, max, 'modelValue': state.value.value ?? value, 'onUpdate:modelValue': (next) => { state.value = { value: next } },
+  }),
 }
 
 window.opusContent = {
   long: `${long}.pdf`,
+  invoked: [],
+  bodies: 0,
+  set(next) { state.value = { ...state.value, ...next } },
   async mount(kind, options = {}) {
     app?.unmount()
     state.value = {}
+    this.invoked = []
+    this.bodies = 0
     app = createApp({ render: () => views[kind](options) })
     app.mount('#app')
     await nextTick()

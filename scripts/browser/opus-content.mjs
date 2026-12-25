@@ -1,4 +1,6 @@
-// Reads Opus content that depends on a real layout: cut-off text without motion, listbox options with a slot, and reversed rulers.
+// Reads Opus content that depends on a real layout or a real press: cut-off text without motion, listbox options with a slot,
+// reversed rulers, the steps of a button that is held, checkable menu items, and panels that
+// follow an open state of the page.
 import assert from 'node:assert/strict'
 import { withOpusFixture } from './opus-overlays.mjs'
 
@@ -7,7 +9,7 @@ export function verifyOpusContent(browser, aliases) {
     // The first load prepares the dependencies, which can reload the page.
     await (await openContent(browser, url)).close()
     // One page for each group: Firefox does not load many of them at the same time.
-    const groups = [[stillText, slidingText], [options, rulers], [canvas]], problems = []
+    const groups = [[stillText, slidingText, owned], [options, rulers, holding], [canvas, menus]], problems = []
     await Promise.all(groups.map(async (group) => {
       const page = await openContent(browser, url)
       page.on('pageerror', error => problems.push(error.message))
@@ -144,6 +146,175 @@ async function rulers(page) {
     const marks = await readRuler(page, id)
     assert.deepEqual(marks.map(mark => mark.value), plain.map(mark => mark.value).reverse(), id)
     for (const mark of marks) assert.ok(Math.abs(mark.at - (1 - mark.value / 315)) < 0.005 && mark.end, `${id} ${JSON.stringify(mark)}`)
+  }
+}
+
+/** A held button repeats its step until it is released or left, or until the bound, and the click that ends it adds none. */
+async function holding(page) {
+  const start = async (options) => {
+    await mount(page, 'steps', options)
+    const { x, y, width, height } = await page.locator('[data-part="increment"]').boundingBox()
+    await page.mouse.move(x + width / 2, y + height / 2)
+    return { over: () => page.mouse.move(x + width / 2, y + height / 2), away: () => page.mouse.move(x + width / 2, y + height + 200) }
+  }
+  const read = () => page.evaluate(() => Number(document.querySelector('input').value))
+  const reach = value => page.waitForFunction(value => Number(document.querySelector('input').value) >= value, value, { timeout: 5000 })
+  /** The value that stays, long after a repetition or a late click would have changed it. */
+  const settled = async (context, change = 0) => {
+    const value = await read()
+    await page.waitForTimeout(600)
+    assert.equal(await read(), value, `${context}: the value went on changing`)
+    const { released } = await page.evaluate(() => window.steps)
+    if (released !== null) assert.equal(value, released + change, `${context}: steps after the release`)
+    return value
+  }
+  await page.evaluate(() => {
+    window.steps = { released: null }
+    window.addEventListener('pointerdown', () => { window.steps.released = null }, true)
+    window.addEventListener('pointerup', () => { window.steps.released = Number(document.querySelector('input').value) }, true)
+  })
+
+  const pointer = await start({ value: 3, max: 99 })
+  await page.mouse.down(); await page.mouse.up()
+  assert.equal(await settled('a short press', 1), 4)
+  await page.mouse.down(); await reach(8); await page.mouse.up()
+  const held = await settled('a hold')
+  await page.keyboard.press('Enter')
+  assert.equal(await read(), held + 1, 'the key after a hold steps once')
+  await page.evaluate(() => document.querySelector('[data-part="increment"]').click())
+  assert.equal(await read(), held + 2, 'a click without a pointer steps once')
+
+  await page.mouse.down(); await reach(held + 5); await pointer.away()
+  const left = await settled('leaving the button')
+  await pointer.over(); await page.mouse.up()
+  assert.equal(await settled('a return to the button'), left)
+  await page.mouse.down(); await pointer.away(); await pointer.over(); await page.mouse.up()
+  assert.equal(await settled('a press that left before it repeated', 1), left + 1)
+
+  await start({ value: 3, max: 10 })
+  await page.mouse.down(); await reach(10)
+  assert.deepEqual(await page.evaluate(() => [document.querySelector('[data-part="increment"]').disabled, document.activeElement.dataset.part]), [true, 'input'])
+  await page.mouse.up()
+  assert.equal(await settled('the bound'), 10)
+  await page.click('[data-part="decrement"]')
+  assert.equal(await settled('the other button', -1), 9)
+}
+
+/** Checkable commands keep every label in one column, and Space changes them once in an open menu that keeps its focus. */
+async function menus(page) {
+  const menu = { button: '[data-scope="menu-button"][data-part="list"]', bar: '#bar [data-part="sub-content"], [data-sectile-submenu-for="view"]', inline: '#inline [role="menu"]' }
+  const item = (scope, id) => page.locator(menu[scope]).first().locator(`[data-sectile-menu-id="${id}"]`).first()
+  const open = async (scope) => {
+    await mount(page, 'menus')
+    if (scope === 'button') await page.getByRole('button', { name: 'View' }).click()
+    if (scope === 'bar') await page.click('#bar [data-sectile-menu-id="view"]')
+    await item(scope, 'plain').waitFor()
+    // The entry motion moves the labels.
+    await page.waitForFunction(() => document.getAnimations().every(({ playState }) => playState !== 'running'))
+  }
+  const read = (scope, id) => item(scope, id).evaluate(element => ({
+    role: element.getAttribute('role'), checked: element.getAttribute('aria-checked'), focused: element === document.activeElement,
+    marked: element.querySelector('.opus-menu-item__check')?.childElementCount ?? null,
+  }))
+  const invoked = () => page.evaluate(() => window.opusContent.invoked)
+
+  for (const scope of ['button', 'bar', 'inline']) {
+    await open(scope)
+    const labels = await Promise.all(['grid', 'icon', 'small', 'large', 'plain', 'off', 'more'].map(id => item(scope, id).evaluate((element) => {
+      const range = document.createRange()
+      range.selectNodeContents([...element.childNodes].find(node => node.nodeType === Node.TEXT_NODE && node.data.trim() !== ''))
+      return Math.round(range.getBoundingClientRect().left)
+    })))
+    assert.equal(new Set(labels).size, 1, `${scope}: labels start at ${labels.join(', ')}`)
+    assert.deepEqual(await read(scope, 'small'), { role: 'menuitemradio', checked: 'true', focused: false, marked: 1 })
+
+    await item(scope, 'grid').focus()
+    await page.keyboard.press('Space')
+    // A button could still be clicked by the browser when the key comes up.
+    await page.waitForTimeout(100)
+    assert.deepEqual([await invoked(), await read(scope, 'grid')], [['grid'], { role: 'menuitemcheckbox', checked: 'false', focused: true, marked: 0 }], scope)
+    await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Space')
+    assert.deepEqual([(await read(scope, 'small')).checked, (await read(scope, 'large')).checked], ['false', 'true'], scope)
+    await page.keyboard.type('cl'); await page.waitForTimeout(600)
+    assert.equal((await read(scope, 'plain')).focused, true, `${scope}: typed letters find an item`)
+    await page.keyboard.press('Space')
+    assert.deepEqual(await invoked(), ['grid', 'large', 'plain'], `${scope}: Space runs a plain item`)
+    // A plain item closes the menu; an inline one has nothing to close.
+    await item(scope, 'plain').waitFor({ state: scope === 'inline' ? 'visible' : 'hidden', timeout: 5000 })
+  }
+
+  // A menubar item is a native button, which Space could press twice.
+  await mount(page, 'menus')
+  await page.focus('#bar [data-sectile-menu-id="pin"]')
+  await page.keyboard.press('Space'); await page.waitForTimeout(100)
+  assert.deepEqual(await invoked(), ['pin'])
+
+  // The submenu stays open next to the menu, and a click closes both.
+  await open('button')
+  await item('button', 'more').focus()
+  await page.keyboard.press('ArrowRight')
+  const inner = page.locator('[data-sectile-submenu-for="more"] [data-sectile-menu-id="inner"]').first()
+  await page.waitForFunction(() => document.activeElement?.dataset.sectileMenuId === 'inner')
+  await page.keyboard.press('Space')
+  assert.deepEqual([await inner.getAttribute('aria-checked'), await inner.isVisible(), await item('button', 'more').isVisible()], ['true', true, true])
+  await item('button', 'grid').click()
+  await item('button', 'grid').waitFor({ state: 'hidden' })
+  assert.deepEqual(await invoked(), ['inner', 'grid'])
+}
+
+/** A panel whose open state the page owns: it waits for its trigger, asks once for each input, and changes with the answer. */
+async function owned(page) {
+  const shown = '[data-state="open"] input[aria-label="Reason"]'
+  const set = next => page.evaluate(value => window.opusContent.set(value), next)
+  const asked = () => page.evaluate(() => window.opusContent.invoked.splice(0))
+  const settled = async (family, open) => {
+    await page.waitForFunction(([selector, open]) => (document.querySelector(selector) !== null) === open
+      && document.getAnimations().every(({ playState }) => playState !== 'running'), [shown, open], { timeout: 5000 })
+      .catch(() => { throw new Error(`${family}: the panel did not become ${open ? 'open' : 'closed'}`) })
+    // A second change would follow within this time.
+    await page.waitForTimeout(100)
+    assert.equal(await page.locator(shown).count(), open ? 1 : 0, family)
+  }
+  for (const family of ['popover', 'dialog', 'drawer']) {
+    await mount(page, 'owned', { family })
+    if (family === 'popover') {
+      await set({ hidden: true, open: true })
+      await page.waitForTimeout(200)
+      assert.equal(await page.locator(shown).count(), 0, 'nothing to place it next to')
+      await set({ hidden: false })
+      await settled(family, true)
+      await set({ open: false })
+      await settled(family, false)
+      assert.deepEqual(await asked(), [])
+    }
+    const trigger = page.getByRole('button', { name: 'Ask' })
+    await trigger.click()
+    await settled(family, false)
+    assert.deepEqual(await asked(), [true], family)
+    await set({ open: true })
+    await settled(family, true)
+    assert.equal(await page.evaluate(selector => document.activeElement.contains(document.querySelector(selector)) || document.querySelector(selector).closest('[role="dialog"]').contains(document.activeElement), shown), true, `${family}: focus moves inside`)
+    await page.locator(shown).focus()
+    await page.keyboard.press('Escape')
+    await settled(family, true)
+    assert.deepEqual(await asked(), [false], `${family}: Escape`)
+    assert.equal(await page.evaluate(selector => document.activeElement === document.querySelector(selector), shown), true, `${family}: a refused close keeps the focus`)
+    await page.mouse.click(5, 690)
+    await settled(family, true)
+    assert.deepEqual(await asked(), [false], `${family}: a press outside`)
+
+    const bodies = await page.evaluate(() => window.opusContent.bodies)
+    // The owner changes its mind while the panel leaves.
+    await set({ open: false })
+    await page.waitForTimeout(40)
+    await set({ open: true })
+    await settled(family, true)
+    assert.equal(await page.evaluate(() => window.opusContent.bodies), bodies + 1, `${family}: a new body`)
+    await set({ open: false })
+    await settled(family, false)
+    assert.equal(await trigger.evaluate(element => element === document.activeElement), true, `${family}: focus returns to the trigger`)
+    assert.deepEqual(await asked(), [], family)
   }
 }
 
