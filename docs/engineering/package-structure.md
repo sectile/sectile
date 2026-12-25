@@ -879,7 +879,7 @@ Shared control support is grouped by its host responsibility:
 ```text
 overlay/
   popup-control.ts   # controlled open state and revision publication
-  menu-control.ts    # menu controller, typeahead and keyboard translation
+  menu-control.ts    # menu controller and keyboard translation
 choice/
   cascade.ts        # cascade input and Core tree/disabled projection
   disabled-items.ts # Core-backed disabled identity construction
@@ -889,9 +889,9 @@ scalar/
 
 Public component modules retain their existing paths and compose these lower
 owners directly. Each helper keeps its original controller, callback order and
-resource lifetime. Menu typeahead retains its sibling scan, query buffer and
-consumer normalization policy; cascade and disabled identity construction
-continue to delegate to Core. Popup and checked controls retain their reentrant
+resource lifetime. The typed text of a menu, its search and its pause belong to
+the Core typeahead; cascade and disabled identity construction continue to
+delegate to Core. Popup and checked controls retain their reentrant
 publication and callback-error handling within their connection owners.
 
 Role rules keep each support family below public controls and separate from

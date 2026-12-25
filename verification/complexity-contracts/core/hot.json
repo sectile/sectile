@@ -90,7 +90,7 @@
           "timers": "0",
           "subscriptions": "0"
         },
-        "proof": "Controlled sync performs one ownership branch, one component state constructor, and one revision replacement without host projection or domain traversal.",
+        "proof": "Controlled sync performs one ownership branch, one component state constructor, and one revision replacement without host projection or domain traversal. Followers of the control are told of the new state once each; they are the views that the host made.",
         "adversarialWitness": "Controlled and uncontrolled sync at the revision ceiling exercise the only bounded branches.",
         "fullScan": {
           "allowed": false,
@@ -131,8 +131,12 @@
           "timers": "0",
           "subscriptions": "0"
         },
-        "proof": "One reducer call freezes and maps one bounded command vector, commits the reconciled snapshot, attempts the stable host-effect publisher once per mapped effect, then attempts the single application notify callback. The first user error is rethrown only after both phases complete.",
-        "adversarialWitness": "The reducer emits the command ceiling, the first and last host effects throw, and application notify also throws; every effect and notify is still attempted in phase order.",
+        "proof": "One reducer call freezes and maps one bounded command vector and commits the reconciled snapshot. The publication then holds two steps per command, for what the host does and for what the application hears, and one step per notifier; each runs once and the list is dropped. An event from inside a callback first runs the steps that remain and then its own, so no step is repeated. The nesting ends at a depth of 100 and at 10,000 following changes. Failures are collected and thrown once at the end. The followers are the views that the host made.",
+        "adversarialWitness": "The reducer emits the command ceiling, the first and last host effects throw, and application notify also throws; every step is still run in its order. Callbacks that send further events, also without an end, are compared with a reference model of the order.",
+        "evidence": [
+          "packages/core/tests/runtime/adapter-runtime.test.mjs",
+          "packages/core/tests/runtime/change-order.reference-law.test.mjs"
+        ],
         "fullScan": {
           "allowed": false,
           "rationale": "Unrelated controllers and subscribers are outside the owner."
@@ -2595,11 +2599,11 @@
         "space": { "auxiliary": "O(n + l)", "output": "O(k + l)", "retained": "O(k + l)" },
         "resources": { "allocations": "O(n + l)", "cacheEntries": "O(1)", "listeners": "0", "observers": "0", "timers": "0", "subscriptions": "0" },
         "assumptions": ["Stable ID Set membership is expected constant time; text normalization costs are proportional to code units.", "Input descriptors remain stable within the synchronous operation; arbitrary caller accessor cost is separate."],
-        "ceilings": ["Each input identity is read once by normalization and checked against one constructor-local membership Set.", "Duplicate and field validation includes items preceding the retained visible slice."],
-        "deterministicWork": ["At 1000, 4000 and 16000 items, constructor input ID getters are read exactly n times rather than n(n+1)/2 times."],
-        "resourceRationale": "The normalized array and uniqueness Set are temporary construction state. Output items and arrays are frozen. One weak canonical-state mark uses the shared Core registry and does not retain discarded input or old states.",
-        "proof": "tryCreateToastState normalizes each item, checks/adds its captured ID in a Set and appends once. It no longer searches the accumulated output prefix. After policy validation and visible slicing, it binds the immutable result to the Toast factory owner.",
-        "adversarialWitness": "Large unique numeric IDs, duplicate numeric 0/-0 versus distinct string 0, and duplicates before a one-item visible slice.",
+        "ceilings": ["Each input identity is read once by normalization and checked against one constructor-local Map.", "Duplicate and field validation includes the items that have no room and leave."],
+        "deterministicWork": ["At 1000 and 16000 items, constructor input ID getters are read exactly n times."],
+        "resourceRationale": "The Map of normalized items and the Set of leaving ones are temporary construction state. Output items and arrays are frozen. One weak canonical-state mark uses the shared Core registry and does not retain discarded input or old states.",
+        "proof": "tryCreateToastState normalizes each item once and keeps it in a Map under its captured ID, which also finds a duplicate. Which items leave is chosen in at most two passes over the items, and one more pass parts them from the ones that stay. The immutable result is bound to the Toast factory owner.",
+        "adversarialWitness": "Large numeric IDs, a duplicate ID, lists beyond the limit with and without durations in both overflow policies, compared with pushing the same toasts one by one.",
         "evidence": ["packages/core/tests/composites/toast.test.mjs"],
         "fullScan": { "allowed": true, "rationale": "Externally supplied items require complete normalization and uniqueness validation once before publication." }
       }
@@ -2617,10 +2621,9 @@
         "resources": { "allocations": "O(n)", "cacheEntries": "0", "listeners": "0", "observers": "0", "timers": "0", "subscriptions": "0" },
         "assumptions": ["Input descriptors are stable during projection; arbitrary accessor cost is separate.", "Scalar strings/IDs are borrowed, while the input DTO array and records are owned immutable output."],
         "ceilings": ["One projection pass; no countdown fields, normalization or retained source-state index."],
-        "deterministicWork": ["At 1000, 4000 and 16000 items, each input ID getter is read once."],
         "resourceRationale": "Output has one frozen DTO per item and one frozen array. No source input, callback, previous state or index is retained.",
         "proof": "getToastInputs maps input items once, copies the documented controlled fields, excludes null description and freezes the owned records/array.",
-        "adversarialWitness": "Large foreign readonly item descriptors, persistent duration, remaining countdown progress and literal ID type preservation.",
+        "adversarialWitness": "Toasts with and without a description, a duration and time left, given back to a control that holds them.",
         "evidence": ["packages/core/tests/composites/toast.test.mjs"],
         "fullScan": { "allowed": true, "rationale": "A complete public input array requires one materialization pass." }
       }
@@ -2635,19 +2638,19 @@
         "variables": [
           { "name": "n", "meaning": "previous item count", "ceiling": "finite state length" },
           { "name": "m", "meaning": "proposed or external item count", "ceiling": "finite input length" },
-          { "name": "l", "meaning": "normalized external or foreign text code units", "ceiling": "zero for canonical proposal reconciliation" }
+          { "name": "l", "meaning": "normalized external or foreign text code units", "ceiling": "zero for a proposal of the control itself" }
         ],
         "time": { "bound": "O(1 + n + m + l)", "kind": "expected", "runtimeState": "trusted" },
         "space": { "auxiliary": "O(1 + n + m + l)", "output": "O(1 + n + m + l)", "retained": "O(1 + n + m + l)" },
         "resources": { "allocations": "O(1 + n + m + l)", "cacheEntries": "O(1)", "listeners": "0", "observers": "0", "timers": "0", "subscriptions": "0" },
         "assumptions": ["ID Map lookup is expected constant time; caller descriptors are stable during one call.", "Canonical proposal states are immutable and factory-owned; foreign states require validation.", "Input equivalence excludes remainingMs because elapsed time is internal, not controlled input."],
-        "ceilings": ["Canonical input proposals and same-array clock proposals take O(1) time/space and preserve item-array identity.", "External synchronization validates all supplied items and retains countdown only for matching ID and duration.", "Input equivalence takes O(1) for identical arrays or unequal lengths, otherwise O(n) time/O(1) auxiliary."],
-        "deterministicWork": ["At 1000, 4000 and 16000 items, reconciled canonical states accept pause and same-array clock progress with zero normalization and zero item mapping.", "Foreign alias mutation after reconciliation remains rejected rather than receiving canonical provenance."],
+        "ceilings": ["A proposal that shares the item array, as a pause does, takes O(1) and preserves the array.", "Synchronization normalizes all supplied items once and keeps the time of a toast whose text, kind and duration stay.", "Input equivalence takes O(1) for identical arrays or unequal lengths, otherwise O(n) time/O(1) auxiliary."],
+        "deterministicWork": ["At 1000 and 16000 items, every state that the control makes is known to be right, so a following pause visits no item."],
         "resourceRationale": "Only temporary per-operation ID indexes and immutable output are allocated. The existing weak provenance owner marks only results derived from canonical states; no retained index or previous-state reference is added.",
-        "proof": "Proposal reconciliation shares previous items for non-clock or identical-array proposals; changed clock proposals index proposed IDs once and project previous membership once. External reconciliation normalizes once, indexes previous IDs once and projects normalized items once. Provenance is propagated only from canonical previous/proposed inputs. Equivalence compares controlled fields without materialization.",
-        "adversarialWitness": "Large canonical queues, timeout removals, retained same-duration progress, changed-duration resets, foreign mutable aliases, invalid limits, duplicate external IDs and incompatible public generic domains.",
+        "proof": "keepOwnedToasts returns a proposal that shares the item array as it is; otherwise it indexes the proposed items once and projects the items of the owner once. synchronizeToastState normalizes the given items once, indexes the held ones once, projects the given ones once and parts the ones without room. Equivalence compares controlled fields without materialization.",
+        "adversarialWitness": "Every event against owners that refuse, accept, or answer later with other lists, compared with a reference model; changed limits, texts and durations, foreign states, invalid limits and duplicate external IDs.",
         "evidence": ["packages/core/tests/composites/toast.test.mjs", "packages/dom/tests/toast.test.mjs"],
-        "fullScan": { "allowed": true, "rationale": "Changed clock membership needs full output projection; external items and foreign states require complete validation. Canonical constant-size follow-up events do not scan items." }
+        "fullScan": { "allowed": true, "rationale": "A changed list needs full output projection; external items and foreign states require complete validation. A pause and a time that changes nothing do not scan items." }
       }
     },
     {
@@ -2659,7 +2662,7 @@
       "contract": {
         "variables": [
           { "name": "n", "meaning": "current toast item count", "ceiling": "finite state length; maxVisible may be Infinity" },
-          { "name": "s", "meaning": "state collection cardinality requiring validation, lookup or materialized projection", "ceiling": "zero for canonical pause/resume and paused or zero-elapsed ticks; at most n otherwise" },
+          { "name": "s", "meaning": "state collection cardinality requiring validation, lookup or materialized projection", "ceiling": "zero for a canonical state and a pause event, a paused tick or a zero-elapsed tick; at most n otherwise" },
           { "name": "l", "meaning": "text code units normalized in external state or changed input", "ceiling": "zero for canonical flag/inert-tick events; input text lengths otherwise" },
           { "name": "k", "meaning": "emitted announcement or dismissal commands", "ceiling": "k <= n + 1" }
         ],
@@ -2667,10 +2670,10 @@
         "space": { "auxiliary": "O(1 + s + l + k)", "output": "O(1 + s + l + k)", "retained": "O(1 + s + l + k)" },
         "resources": { "allocations": "O(1 + s + l + k)", "cacheEntries": "O(1)", "listeners": "0", "observers": "0", "timers": "0", "subscriptions": "0" },
         "assumptions": ["Canonical provenance proves a factory-owned immutable state; foreign state always takes the existing full constructor-validation path.", "Space bounds describe additional state and commands; constant-size events share the already-retained immutable item collection.", "Policies are stable within a call and may change between calls. Their visible-limit validity is checked even for canonical state."],
-        "ceilings": ["Canonical pause/resume and inert ticks perform zero item normalization and zero state mapping.", "Successful operations on externally supplied mutable arrays do not grant canonical provenance to their result."],
-        "deterministicWork": ["At 1000, 4000 and 16000 canonical items, pause/resume and inert ticks invoke zero trim calls and zero Array.map callbacks and preserve item-array identity.", "The same constant-size event witness passes after push, update, tick, dismiss and dismiss-all producers.", "Foreign-state mutation after a successful pause still produces the existing duplicate/title/duration rejection."],
-        "resourceRationale": "The shared weak registry binds only factory states and results derived from already canonical states. The update helper retains no previous-state reference. Content-changing events retain their existing bounded scans and immutable array output; no additional per-state membership index is constructed. Core owns no timer or listener.",
-        "proof": "applyToastEvent checks the shared Toast provenance before reconstructing state for validation. Canonical input bypasses that reconstruction but still checks policies. Foreign input invokes linear tryCreateToastState. The update helper propagates provenance only when the previous state was already canonical, preventing aliasing-based trust laundering. Existing item scans, array copies and command projection remain linear in the selected collection/output.",
+        "ceilings": ["Canonical pause events and inert ticks visit no item; a pause reads the three reasons to wait.", "Successful operations on externally supplied mutable arrays do not grant canonical provenance to their result."],
+        "deterministicWork": ["At 1000 and 16000 canonical items, pause, resume, their reasons and inert ticks visit at most three array elements in all and preserve item-array identity.", "The same witness passes after push, update, tick and dismiss.", "A foreign state is checked at every event, also after one that succeeded."],
+        "resourceRationale": "The shared weak registry binds only factory states and results derived from already canonical states. The change helper retains no previous-state reference. Content-changing events retain their existing bounded scans and immutable array output; no additional per-state membership index is constructed. Core owns no timer or listener.",
+        "proof": "applyToastEvent checks the shared Toast provenance before reconstructing state for validation. Canonical input bypasses that reconstruction but still checks policies. Foreign input invokes linear tryCreateToastState and one pass over the time that is left. The change helper propagates provenance only when the previous state was already canonical, preventing aliasing-based trust laundering, and returns the same state when nothing differs. A push chooses the leaving toasts in at most two passes and looks each command up once. Item scans, array copies and command projection remain linear in the selected collection/output.",
         "adversarialWitness": "Large queues under unbounded defaults, every canonical producer, caller-owned mutable item arrays, changed per-call limits, overflow command order, duplicate IDs, invalid elapsed time and controlled zero-remaining-time proposals.",
         "evidence": ["packages/core/tests/composites/toast.test.mjs"],
         "fullScan": { "allowed": true, "rationale": "Foreign state needs validation, and content-changing events may scan or materialize their collection. Canonical flag changes and inert ticks do neither." }
@@ -3303,6 +3306,30 @@
           "allowed": true,
           "rationale": "Full expansion makes output cardinality equal n."
         }
+      }
+    },
+    {
+      "id": "typeahead.type",
+      "inherits": "linear-v1",
+      "source": "packages/core/src/typeahead.ts",
+      "benchmarkIDs": ["core:typeahead:type"],
+      "specificationCeiling": "O(q + s + c)",
+      "contract": {
+        "variables": [
+          { "name": "q", "meaning": "typed text code units", "ceiling": "256" },
+          { "name": "s", "meaning": "items visited until one answers", "ceiling": "min(item count, maxScan)" },
+          { "name": "c", "meaning": "name code units read until a letter differs", "ceiling": "caller text output over visited items" }
+        ],
+        "time": { "bound": "O(q + s + c)", "kind": "worst-case", "runtimeState": "external" },
+        "space": { "auxiliary": "O(q + c)", "output": "O(1)", "retained": "O(q)" },
+        "resources": { "allocations": "O(q + c)", "cacheEntries": "one table of letters for the module, made for the first letter that needs it", "listeners": "0", "observers": "0", "timers": "0", "subscriptions": "0" },
+        "assumptions": ["The functions of the application that name an item and compare a name are not counted."],
+        "ceilings": ["The typed text is read once per key, and each name once per key and rule, up to its first other letter.", "A held key begins a new text at 256 code units."],
+        "resourceRationale": "A search keeps the typed text and the time of its last key. A pause is measured at the next key, so there is no timer to clean up, and no index of names that could be outdated.",
+        "proof": "typedTextMatcher reads the typed text once. findTypeaheadMatch goes round the items once from the current one, asks each name for the whole text and for one letter, and ends at the first item that answers to the whole text or after maxScan items.",
+        "adversarialWitness": "Every start in every small list against a reference rule, lists without a match, the same letter typed again, names with marks, wide letters, Hangul and its initial consonants, and a key that is held.",
+        "evidence": ["packages/core/tests/composites/typeahead.test.mjs", "packages/core/tests/composites/listbox.reference-law.test.mjs"],
+        "fullScan": { "allowed": true, "rationale": "A text without a match has to be compared with every available name, up to maxScan." }
       }
     }
   ]

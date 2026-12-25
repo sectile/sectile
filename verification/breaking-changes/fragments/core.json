@@ -134,7 +134,7 @@
       "before": { "subpath": "./tree-view" },
       "symbols": ["Tree declaration closure", "applyTreeViewEvent", "set-expanded", "reconcileTreeViewState"],
       "replacement": { "package": "@sectile/core", "subpath": "./tree-view" },
-      "removalReason": "Closing a branch that holds the cursor moves it to that branch, or to the nearest row above it that can be used, and no longer refuses. The first arrow key enters a tree at its chosen row. A direct event for a row that is hidden or cannot be used is refused. createTreeViewController and createCheckboxTreeController are new and keep a tree with its owner."
+      "removalReason": "Closing a branch that holds the cursor moves it to that branch, or to the nearest row above it that can be used, and no longer refuses. The first arrow key enters a tree at its chosen row. A direct event for a row that is hidden or cannot be used is refused. createTreeViewController and createCheckboxTreeController are new and keep a tree with its owner; with typeahead they also find a row by its name."
     },
     {
       "id": "WI-031:range-exact-ratio-algebra",
@@ -269,9 +269,9 @@
       "id": "WI-009:collection-reconciliation",
       "change": "signature-changed",
       "before": { "subpath": "./adapter-runtime" },
-      "symbols": ["tryReconcileCollectionIdentities", "ReconcileCollectionIdentitiesOptions", "createHostAdapter", "HostAdapter", "HostAdapterOptions", "HostInputDecoder", "HostEffectProjector", "createCollectionComponentController", "CollectionComponentController", "CollectionComponentControllerOptions", "SemanticControllerOptions.interactionIntent", "ReconciledCollectionIdentities.awaited", "controlled-shape-mismatch"],
+      "symbols": ["tryReconcileCollectionIdentities", "ReconcileCollectionIdentitiesOptions", "createHostAdapter", "HostAdapter", "HostAdapterOptions", "HostInputDecoder", "HostEffectProjector", "createCollectionComponentController", "CollectionComponentController", "CollectionComponentControllerOptions", "SemanticControllerOptions.interactionIntent", "SemanticControllerOptions.reconcile", "SemanticController.follow", "ControlledComponentController.settle", "order of callbacks", "controller-busy", "change-ceiling-exceeded", "ReconciledCollectionIdentities.awaited", "controlled-shape-mismatch"],
       "replacement": { "package": "@sectile/core", "subpath": "./adapter-runtime" },
-      "removalReason": "createHostAdapter and createCollectionComponentController are removed with their types; use createSemanticController, which has the same reducer, reconcile, notify and interaction options, and translate input and commands in the host. interactionIntent also receives the accepted state. Reconciled identities have an awaited list for chosen values whose item has not arrived, a repeated identity counts once, and selectionChanged is no longer true for a new order alone. An owner that gives a value which the control keeps itself, or leaves out one that it holds, gets controlled-shape-mismatch from every control, which controlledShapeError makes."
+      "removalReason": "createHostAdapter and createCollectionComponentController are removed with their types; use createSemanticController, which has the same reducer, reconcile, notify and interaction options, and translate input and commands in the host. interactionIntent also receives the accepted state. Reconciled identities have an awaited list for chosen values whose item has not arrived, a repeated identity counts once, and selectionChanged is no longer true for a new order alone. An owner that gives a value which the control keeps itself, or leaves out one that it holds, gets controlled-shape-mismatch from every control, which controlledShapeError makes. Callbacks run in the order of the events. An event that a callback sends first tells what the running event still has to tell, then is answered from the present state, and handle returns that answer. For one event the commands run first, then notify, then the new report for each command, then complete. A callback that throws keeps the change, the other callbacks still run, and the caller gets the error afterwards: several errors as one AggregateError. An event that comes from inside a reducer, a reconcile or an interactionIntent is refused with controller-busy, and events that never stop following each other with change-ceiling-exceeded. A controller of your own needs follow, which tells a view of a new state before any callback, and a component controller also needs settle. ControllerView is new and draws a state once before the callbacks and calls onUpdate once after them."
     },
     {
       "id": "WI-002:stable-id-accordion",
@@ -336,9 +336,9 @@
       "id": "WI-002:stable-id-listbox",
       "change": "signature-changed",
       "before": { "subpath": "./listbox" },
-      "symbols": ["StableID declaration closure", "clear", "deselectable"],
+      "symbols": ["StableID declaration closure", "clear", "deselectable", "findListboxTypeaheadMatch", "ListboxTypeaheadOptions", "invalid-typeahead-normalizer"],
       "replacement": { "package": "@sectile/core", "subpath": "./listbox" },
-      "removalReason": "In a list with several selected items, clear keeps the disabled ones, and with deselectable false toggle keeps the last one. A state with several selected items is refused in single mode, whoever made it. An unknown event is refused instead of doing the default."
+      "removalReason": "In a list with several selected items, clear keeps the disabled ones, and with deselectable false toggle keeps the last one. A state with several selected items is refused in single mode, whoever made it. An unknown event is refused instead of doing the default. activate toggles the item in a list with several selected items and keeps the others, where it dropped them before; with selectOnActivate false it only gives its command. The search for an item by its name moved to @sectile/core/typeahead: use findTypeaheadMatch(text, scope, options) or createTypeahead, and matches(name, typed) in place of normalize, whose code is now invalid-typeahead-matches. createListboxController is new and keeps a list with its owner; it takes typeahead and onActivate."
     },
     {
       "id": "WI-002:stable-id-number-field",
@@ -430,7 +430,8 @@
       "change": "signature-changed",
       "before": { "subpath": "./tabs" },
       "symbols": ["StableID declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./tabs" }
+      "replacement": { "package": "@sectile/core", "subpath": "./tabs" },
+      "removalReason": "createTabsController is new and keeps the tabs with their owner. Its onActivate runs after the owner has heard of the new tab."
     },
     {
       "id": "WI-002:stable-id-tags-input",
@@ -451,15 +452,17 @@
       "id": "WI-002:stable-id-timer",
       "change": "signature-changed",
       "before": { "subpath": "./timer" },
-      "symbols": ["StableID declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./timer" }
+      "symbols": ["StableID declaration closure", "TimerPolicies.targetMs", "TimerState.completed", "invalid-timer-event", "timer-running-invalid"],
+      "replacement": { "package": "@sectile/core", "subpath": "./timer" },
+      "removalReason": "A countdown always ends, so targetMs null is refused for it with timer-target-invalid; leave it out to end at zero. A timer that counts up goes on without an end as before. Whether a timer is at its end follows from its value and the policies of the event, whatever completed says. An event that changes nothing returns the same state, and one that nobody defined gives invalid-timer-event. running has to be a boolean. canApplyTimerAction and createTimerController are new; the controller calls onTick, onRunningChange and onComplete in this order."
     },
     {
       "id": "WI-002:stable-id-toast",
       "change": "signature-changed",
       "before": { "subpath": "./toast" },
-      "symbols": ["StableID declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./toast" }
+      "symbols": ["StableID declaration closure", "createToastState", "tryCreateToastState", "ToastState.pauseReasons", "ToastCommand announce-toast", "ToastInput.description", "reconcileToastProposal", "reconcileToastState", "areToastInputsEqual", "toast error codes"],
+      "replacement": { "package": "@sectile/core", "subpath": "./toast" },
+      "removalReason": "The creation functions take one object with items, paused and pauseReasons before the policies. Toasts wait while they are paused or while a reason in pauseReasons holds, so read isToastCountdownPaused(state) in place of state.paused. announce-toast carries the toast itself, and an update with another text is announced as well; such a toast has its whole time again. A new toast beyond maxVisible removes the oldest visible one that has a duration before one that stays until dismissed; persistentOverflow says what happens when none has a duration. description null removes a description. createToastController is new and keeps the toasts with their owner, in place of reconcileToastProposal, reconcileToastState and areToastInputsEqual. A toast without a proper id or text, a wrong remaining time, a wrong pause and an event that nobody defined are refused with codes of their own."
     },
     {
       "id": "WI-002:stable-id-toggle-button",

@@ -2070,21 +2070,21 @@
       "specificationCeiling": "O(1 + s + r + c)",
       "contract": {
         "variables": [
-          { "name": "s", "meaning": "canonical item prefix needed to resolve registered IDs", "ceiling": "at most item count; zero without registrations" },
+          { "name": "s", "meaning": "toasts that are shown", "ceiling": "accepted item count, at most maxVisible" },
           { "name": "r", "meaning": "registered Toast elements", "ceiling": "connection-owned registration Map size" },
           { "name": "c", "meaning": "registered close elements", "ceiling": "connection-owned close Map size" }
         ],
         "time": { "bound": "O(1 + s + r + c)", "kind": "expected", "runtimeState": "connected" },
-        "space": { "auxiliary": "O(1)", "output": "O(1)", "retained": "O(1 + r + c)" },
+        "space": { "auxiliary": "O(1 + s)", "output": "O(1)", "retained": "O(1 + r + c)" },
         "resources": { "allocations": "O(1 + s + r + c)", "cacheEntries": "O(r + c)", "listeners": "O(1 + c)", "observers": "0", "timers": "O(1)", "subscriptions": "0" },
-        "assumptions": ["Core owns canonical item uniqueness and semantics; native ID Map lookup is expected constant time.", "Bounds describe one ordinary projection, excluding separate reentrant application work and registration frequency.", "Iterator machinery has a conservative linear allocation ceiling; explicit projection-owned epoch/predicate allocation is constant."],
-        "ceilings": ["Canonical items are visited at most once per projection, with an early stop once all registrations are found.", "No item iteration without registrations; a first-item Toast and close registration require one item visit.", "No second ID index, per-state cache, per-item projection record allocation or predicate closure is constructed."],
-        "deterministicWork": ["At 1000, 4000 and 16000 items, 17 item plus 17 close registrations including absent IDs visit exactly n items, replacing 33760, 135760 and 543760 predicate visits respectively.", "Empty registration projects zero items; first-item-only registration projects one item.", "Reentrant role/hidden writes preserve the newer projection or disposed caller state."],
-        "resourceRationale": "Existing registration Maps borrow only their current item or active scalar. Replacement refresh clears those fields; unregister/disconnect deletes registrations. One epoch/predicate guards publication, and HiddenBinding does not retain the predicate. Existing native listener/clock owners are unchanged.",
-        "proof": "Refresh clears existing registration metadata, performs one prefix walk with Map.get lookups, then paints each registered element using value iterators. An unresolved counter ends the walk early. Epoch checks stop obsolete native writes, including HiddenBinding property/attribute boundaries.",
-        "adversarialWitness": "Late and absent IDs in large canonical queues, no registrations, early sparse registrations, item dismissal, registration replacement, reentrant state changes and disposal.",
+        "assumptions": ["Core owns canonical item uniqueness and semantics; native ID Map lookup is expected constant time.", "Bounds describe one ordinary projection, excluding separate reentrant application work and registration frequency."],
+        "ceilings": ["Each toast that is shown is put into one Map per projection, and each registered element looks its toast up once.", "An attribute that stays the same is not written, so a time that passes writes nothing."],
+        "deterministicWork": ["A projection that the page interrupts with a newer state ends there, and the newer one is what stays."],
+        "resourceRationale": "The Map of a projection is dropped at its end. The registration Maps hold the elements, whether each toast was open and what a swipe has painted; a release or the disconnection deletes them and puts back what the application had set.",
+        "proof": "#show indexes the toasts of the present state once and walks the registered toasts and close buttons once with Map lookups. A number per projection stops an older one at every native write that runs code of the page.",
+        "adversarialWitness": "Toasts that leave while they hold the focus or are swiped, elements that are given to another toast, code of the page that changes the state from a native write, and disconnection from a callback.",
         "evidence": ["packages/dom/tests/toast.test.mjs", "packages/dom/tests/toast-browser.test.mjs"],
-        "fullScan": { "allowed": true, "rationale": "An absent registered ID requires searching the full canonical list once; per-registration full-list scans are not required." }
+        "fullScan": { "allowed": true, "rationale": "Every registered element has to know whether its toast is still there; the list is limited by maxVisible." }
       }
     },
     {
@@ -2114,7 +2114,7 @@
           { "name": "d", "meaning": "disabled direct pane items", "ceiling": "d <= n" },
           { "name": "s", "meaning": "selected pane identities", "ceiling": "s <= n" },
           { "name": "q", "meaning": "focus eligibility candidates", "ceiling": "q <= n and Core maxScan" },
-          { "name": "t", "meaning": "buffered typeahead Unicode code points", "ceiling": "configured maxQueryLength, default256" },
+          { "name": "t", "meaning": "typed text kept for the search by name", "ceiling": "256 code units" },
           { "name": "c", "meaning": "normalized label code units processed by optional typeahead", "ceiling": "caller text output over admitted candidates" },
           { "name": "h", "meaning": "synchronous caller notification depth", "ceiling": "caller-owned synchronous stack" }
         ],
@@ -2156,16 +2156,16 @@
       "specificationCeiling": "O(q + s + c)",
       "contract": {
         "variables": [
-          { "name": "q", "meaning": "buffered query Unicode code points", "ceiling": "configured maxQueryLength, default256" },
+          { "name": "q", "meaning": "typed text code units", "ceiling": "256" },
           { "name": "s", "meaning": "candidate pane items visited", "ceiling": "min(pane cardinality, Core maxScan)" },
-          { "name": "c", "meaning": "normalized label code units processed", "ceiling": "caller output across admitted candidates" }
+          { "name": "c", "meaning": "name code units read until a letter differs", "ceiling": "caller output across admitted candidates" }
         ],
         "time": { "bound": "O(q + s + c)", "kind": "expected", "runtimeState": "connected" },
         "space": { "auxiliary": "O(q + c)", "output": "O(1)", "retained": "O(q)" },
-        "resources": { "allocations": "O(q + c)", "cacheEntries": "2 query frames", "listeners": "0", "observers": "0", "timers": "0", "subscriptions": "0" },
-        "proof": "Existing Core Listbox matching borrows each pane Sequence and enforces maxScan; no label or selection index is built. Two clock/query frames retain at most twice the configured Unicode query ceiling. Appending or repeated-key detection processes q; printable-key admission checks one UTF-16 pair without allocating a key array. The bound excludes arbitrary callback execution but includes normalized text output read by matching. Disposal/reentrancy checks surround callbacks and cancel the active scan before consuming stale tails. Accepted focus uses the existing Transfer event/revision owner. Membership/disabled changes and disposal reset query frames; retirement clears text/clock/normalizer hooks.",
-        "adversarialWitness": "16/128/4096 pane traces with maxScan4 invoke exactly4 text resolvers. Independent pane prefixes, repeated letters, timeout and rollback, Unicode max-length restart, controlled cursor refusal/acceptance, readonly navigation, disabled/stale/IME/native input, callback exceptions/retirement and held-controller hook GC are exercised.",
-        "evidence": ["packages/dom/tests/transfer.test.mjs", "packages/dom/tests/listbox.test.mjs", "packages/dom/type-tests/transfer.test.ts", "packages/vue/tests/transfer.dom.test.mjs"],
+        "resources": { "allocations": "O(q + c)", "cacheEntries": "1 typed text", "listeners": "0", "observers": "0", "timers": "0", "subscriptions": "0" },
+        "proof": "The Core typeahead borrows the Sequence of the pane that has the key and enforces maxScan; no label or selection index is built. Both panes share one typed text, which ends when a person goes on in the other pane, by a named key, with a move and while the control is disabled. Accepted focus uses the existing Transfer event/revision owner. The bound excludes arbitrary callback execution. Disposal from a callback stops the scan, and retirement drops the search with its functions.",
+        "adversarialWitness": "16/128/4096 pane traces with maxScan4 invoke exactly4 text resolvers. A text begun in the other pane, repeated letters, a pause and a clock that went back, a letter outside the basic plane, controlled cursor refusal/acceptance, readonly navigation, disabled/stale input, new nodes and a new controller between two letters, callback exceptions/retirement and held-controller hook GC are exercised.",
+        "evidence": ["packages/dom/tests/transfer.test.mjs", "packages/dom/tests/typeahead.test.mjs", "packages/dom/type-tests/transfer.test.ts", "packages/vue/tests/transfer.dom.test.mjs"],
         "fullScan": { "allowed": true, "rationale": "A no-match or wrap request may inspect the admitted pane candidates up to maxScan; it does not rebuild topology or selected state." }
       }
     },

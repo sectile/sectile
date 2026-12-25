@@ -303,6 +303,10 @@
       "types": "dist/tree-view.d.ts"
     },
     {
+      "subpath": "./typeahead",
+      "types": "dist/typeahead.d.ts"
+    },
+    {
       "subpath": "./units",
       "types": "dist/units.d.ts"
     },
@@ -311,7 +315,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "d791ab742db94effe14529e73e26c3ac928e4b7dd7da79fdc5f7a818dfa1bfc4",
+  "fingerprint": "b73eced52039f106217c32fac9b2a82ec01cee77ba8692e07a2e47673c6b5ae9",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -319,7 +323,7 @@
     },
     {
       "path": "dist/adapter-runtime.d.ts",
-      "sha256": "f1f646fba67dc618f6aa75d57e376eace36ccc6424ad3b0f2b7aa2052a1e84dd"
+      "sha256": "98b26b4e9d4b032e1b26595887ec3a38b4367acb26284af441e907ca29f23724"
     },
     {
       "path": "dist/alert-dialog.d.ts",
@@ -327,7 +331,7 @@
     },
     {
       "path": "dist/carousel.d.ts",
-      "sha256": "74e2580cf21fa8993a28d69f86a2498a6f5f79d1c66617029870538aab09ab71"
+      "sha256": "dbc00b41b7cbca172e3ab9bd8821538b9ea4418ab3a57a20a6238866fe92d50e"
     },
     {
       "path": "dist/cascade-list.d.ts",
@@ -351,7 +355,7 @@
     },
     {
       "path": "dist/choice-controller.d.ts",
-      "sha256": "bb637d7b83156e0b4b02f438f37175c4cbc54d6a4477d0f8f933a44d3ee29124"
+      "sha256": "e61831d84849fb05d2ad0627f735f47583f3710f66e8a8c95fde05c20ddad5d1"
     },
     {
       "path": "dist/collection-window.d.ts",
@@ -403,7 +407,7 @@
     },
     {
       "path": "dist/error-code.d.ts",
-      "sha256": "27456d20782c48b4ef296e50281e29b4ddb12ba86af675fb8f0dc1fbd37b2303"
+      "sha256": "ba9fa6df66f98ff1c78075daffefd5a9c9c6d322f818668562a678aa5ee0b16c"
     },
     {
       "path": "dist/feed.d.ts",
@@ -447,7 +451,7 @@
     },
     {
       "path": "dist/internal/composites/listbox.composite.d.ts",
-      "sha256": "32af27499550772480af53c95337d00cbfb9cd5e82da65c2fb741ce9194bd919"
+      "sha256": "f30dd64c6dc643814b4b0ffb7b1abc31445f1825857ec113e3a00699d0a84fe7"
     },
     {
       "path": "dist/internal/composites/menu.composite.d.ts",
@@ -503,7 +507,7 @@
     },
     {
       "path": "dist/internal/kernel/foundation.d.ts",
-      "sha256": "b02ae3e28b439906d180f337f47ebbfdd21d173f555004956f174bb12b4ffa16"
+      "sha256": "07c57f7d05760c8fc54a92cbc71d691c193ea024ca436326e86783cb2d27045f"
     },
     {
       "path": "dist/internal/kernel/indexed-sequence.d.ts",
@@ -542,6 +546,10 @@
       "sha256": "e9aa010d5095a922cf41777767470ef30ac2a7190a6eed0453cfa670a1f105a1"
     },
     {
+      "path": "dist/internal/state/pause.state.d.ts",
+      "sha256": "f6002c260932665d04250aae9c68168bd59c8383cc5d2629e3e77fdad87a0fd6"
+    },
+    {
       "path": "dist/internal/state/selection.state.d.ts",
       "sha256": "09bfd75da84aef94951124964b764d16f80af1f6dfe0b1127d83920d8eb91378"
     },
@@ -551,7 +559,7 @@
     },
     {
       "path": "dist/listbox.d.ts",
-      "sha256": "aaa0ebd6dc94e79448f717fd74b0ca7d3e660902821bfee41773dd791cac1fcb"
+      "sha256": "cabb182bfd9d1031b76387a252499e43292bf8582eaccb844e47fe43acd89709"
     },
     {
       "path": "dist/menu-button.d.ts",
@@ -587,7 +595,7 @@
     },
     {
       "path": "dist/owned-controller.d.ts",
-      "sha256": "c487ccfe294bf4f65930ac98fb7acdcb6ab6ab3e42e1fac7665464306b4cae31"
+      "sha256": "67d78ec9577e55fc2c0f97d7100b44bcb25a789ed07d454c6a85bbfd0342f431"
     },
     {
       "path": "dist/page-source.d.ts",
@@ -699,7 +707,7 @@
     },
     {
       "path": "dist/tabs.d.ts",
-      "sha256": "608b72db32cf02a7ccde455ea231dedb06f51a902bfd15c2c2f7df5ec5c06d76"
+      "sha256": "8f98da6e2f428eb8544ac2c83e24066852c81608adce5f95384733ddba1eb5f8"
     },
     {
       "path": "dist/tags-input.d.ts",
@@ -715,11 +723,11 @@
     },
     {
       "path": "dist/timer.d.ts",
-      "sha256": "791e05254b192a4bb5ce9c41656c455d1259fb0e6a587d1daa7f75fbd6bf0114"
+      "sha256": "4a238dccb39df7917110c43bc4dfd67943dbd3579f9e0d74c8f22dd0f2bc7fbe"
     },
     {
       "path": "dist/toast.d.ts",
-      "sha256": "a553cf583639b45f616b7037c2544e0a26f3b7c7ab80e1afaad77d7b8dd8f8a8"
+      "sha256": "ff74e588677abf97e1996a6d2021b7568380ac6e281dfdef12a4b1f1618ac26d"
     },
     {
       "path": "dist/toggle-button.d.ts",
@@ -751,7 +759,11 @@
     },
     {
       "path": "dist/tree-view.d.ts",
-      "sha256": "a2064eb44ca4c4f93e05cc18143fba0d45d55bd571edbc0a774720481dffd288"
+      "sha256": "bd0b7164123a51babf8c3a152ef673ddd6f3defa3922ef80774536643544dc86"
+    },
+    {
+      "path": "dist/typeahead.d.ts",
+      "sha256": "9e73ec38b5c83f556cacc5b032a3bbb13b1ffb891c8ac14f03ca19859cdc3116"
     },
     {
       "path": "dist/units.d.ts",

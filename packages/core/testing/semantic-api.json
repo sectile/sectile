@@ -10,7 +10,7 @@
     "errorRemoved": "breaking"
   },
   "baseline": {
-    "publicSignatureFingerprint": "d791ab742db94effe14529e73e26c3ac928e4b7dd7da79fdc5f7a818dfa1bfc4",
+    "publicSignatureFingerprint": "b73eced52039f106217c32fac9b2a82ec01cee77ba8692e07a2e47673c6b5ae9",
     "subpaths": [
       ".",
       "./accordion",
@@ -88,6 +88,7 @@
       "./tree-grid",
       "./tree-select",
       "./tree-view",
+      "./typeahead",
       "./units",
       "./window-splitter"
     ],
@@ -125,6 +126,7 @@
       "cascade-select-target-unselectable",
       "cascade-select-value-outside-tree",
       "cell-ceiling-exceeded",
+      "change-ceiling-exceeded",
       "choice-cursor-outside-domain",
       "closed-menu-has-active-state",
       "collection-window-direction-invalid",
@@ -348,6 +350,9 @@
       "invalid-text-snapshot",
       "invalid-text-state",
       "invalid-thumb-gap",
+      "invalid-timer-event",
+      "invalid-toast-event",
+      "invalid-toast-pause",
       "invalid-toggle-group-event",
       "invalid-toggle-group-multiple",
       "invalid-total",
@@ -359,7 +364,7 @@
       "invalid-tree-select-event",
       "invalid-tree-select-query",
       "invalid-tree-view-event",
-      "invalid-typeahead-normalizer",
+      "invalid-typeahead-matches",
       "invalid-typeahead-text-value",
       "invalid-typeahead-timeout",
       "invalid-unit-aliases",
@@ -473,6 +478,7 @@
       "timer-countdown-order-invalid",
       "timer-countup-order-invalid",
       "timer-elapsed-invalid",
+      "timer-running-invalid",
       "timer-start-invalid",
       "timer-target-invalid",
       "timer-value-after-target",
@@ -483,6 +489,8 @@
       "toast-id-duplicate",
       "toast-id-missing",
       "toast-max-visible-invalid",
+      "toast-remaining-invalid",
+      "toast-text-invalid",
       "toast-title-empty",
       "transfer-bucket-invalid",
       "transfer-capacity-exceeded",
@@ -604,6 +612,6 @@
   ],
   "acceptance": {
     "classification": "breaking",
-    "reason": "A color keeps the numbers of the model that a person edited, one controller keeps it with its owner, and opacity is opt-in"
+    "reason": "Every change is told once and in one order, typed text is one search that every list shares, and toasts and timers check what they are given and keep the time that passed."
   }
 }

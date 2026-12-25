@@ -376,11 +376,11 @@
         "time": { "bound": "O(1 + n + e)", "kind": "expected", "runtimeState": "mounted" },
         "space": { "auxiliary": "O(1 + n + e)", "output": "O(1 + n + e)", "retained": "O(1 + n + e)" },
         "resources": { "allocations": "O(1 + n + e)", "cacheEntries": "O(1 + n + e)", "listeners": "0", "observers": "0", "timers": "0", "subscriptions": "O(1)" },
-        "assumptions": ["Core/DOM owns canonical queue/countdown state; Vue owns only shallow publication and exit presentation.", "Map membership is expected constant time; native element lookup borrows the existing DOM registration owner.", "Viewport-less publication retains only active items; no pending function history or unrendered exit rows."],
+        "assumptions": ["Core/DOM owns canonical queue/countdown state; Vue owns only shallow publication, exit presentation and the list that an owner was asked for and has not answered.", "Map membership is expected constant time; native element lookup borrows the existing DOM registration owner.", "Viewport-less publication retains only active items; no pending function history or unrendered exit rows."],
         "ceilings": ["One active ID view per changed item generation, replacing the prior active-ID Set; no additional active registry.", "Repeated identical native state publication is O(1); unchanged item arrays share membership and ordered rows.", "Each row reads the current active/exit view with O(1) lookup, not a full-array search."],
-        "deterministicWork": ["Actual mounted 32/128-row tick publication performs zero per-row Array.find predicate visits.", "A reactive label change preserves published item-array and native countdown callback identity.", "Ten viewport-less pushes retain only the configured three active items, including after viewport detach."],
-        "resourceRationale": "One native actor remains across viewport/config changes. A clearable command cell and data-only computed refs do not retain a disposed provider or DOM. Registered presence exits use the existing exit Map; terminal disposal clears it and destroys the facade before late calls can run.",
-        "proof": "Refresh returns on identical native state and reuses membership when items are shared. Changed items build one ID Map, reconcile registered exits and materialize one ordered view. Root computeds query this view directly. The detached actor has no native clock/resources and respects Core queue limits.",
+        "deterministicWork": ["Actual mounted 32/128-row tick publication performs zero per-row Array.find predicate visits.", "A time that passes and a reactive label change preserve the published item-array and the time that is left.", "Ten viewport-less pushes retain only the configured three active items, including after viewport detach."],
+        "resourceRationale": "One controller remains across viewport/config changes, and the viewport that is there connects it to the page. A clearable command cell and data-only computed refs do not retain a disposed provider or DOM. Registered presence exits use the existing exit Map, which ends with its viewport.",
+        "proof": "show returns on an identical item array and reuses membership. Changed items build one ID Map, reconcile registered exits and materialize one ordered view. Root computeds query this view directly. A controller without a viewport has no native clock/resources and respects Core queue limits.",
         "adversarialWitness": "Viewport replacement/absence, reactive labels/policies, concurrent exits/reorder/reactivation, large mounted row views, saved commands after teardown and explicit-GC input/root collection.",
         "evidence": ["packages/vue/tests/toast.dom.test.mjs", "packages/vue/tests/toast.test.mjs"],
         "fullScan": { "allowed": true, "rationale": "Changed active/exit generation requires one shallow ordered publication; per-row and duplicate same-state scans are not needed." }
@@ -396,7 +396,7 @@
         "variables": [
           { "name": "n", "meaning": "canonical source nodes and explicit admission/submission output", "ceiling": "Core Tree maxItems" },
           { "name": "m", "meaning": "mounted row ports", "ceiling": "caller-owned rendered parts" },
-          { "name": "q", "meaning": "Native buffered Unicode query code points", "ceiling": "configured maxQueryLength, default256" },
+          { "name": "q", "meaning": "typed text code units", "ceiling": "256" },
           { "name": "c", "meaning": "Native normalized text output visited by typeahead", "ceiling": "caller output over maxScan-admitted pane items" }
         ],
         "time": { "bound": "O(n * log(n + 1) + m + q + c)", "kind": "expected", "runtimeState": "connected" },

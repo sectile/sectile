@@ -195,7 +195,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "69bf27e2298d6f6dbc3bc48d11903ea734dd77553b7689a1fbd624389ceed806",
+  "fingerprint": "f089c98047f6035224892f4502edde29753a07111d640977d74c7e1b446f5388",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -711,7 +711,7 @@
     },
     {
       "path": "dist/components/menu/menu.composition.d.ts",
-      "sha256": "aaa0eafa70b86e13784ba7c819c62199953130a7eb16d03c806aff7746702a47"
+      "sha256": "a3ad902639ac55c883668b27b70eeca92150d2ab6f829e52c9fd32f4735f96c6"
     },
     {
       "path": "dist/components/menu/menu.messages.d.ts",
@@ -851,7 +851,7 @@
     },
     {
       "path": "dist/components/providers/UIAppProvider.vue.d.ts",
-      "sha256": "9560a1a998fad2d2095ca0b730b2ca7d17ef4ffbda40eef9d3e67ef3256f3ce9"
+      "sha256": "139249ef6c70eac64a300d10cf4320e50e04faade1cadbe70d0aa80b179b5b57"
     },
     {
       "path": "dist/components/providers/UIConfirmProvider.vue.d.ts",
@@ -923,7 +923,7 @@
     },
     {
       "path": "dist/components/select/UISelect.vue.d.ts",
-      "sha256": "ceb1d35054080ff789f3e88b6ed62911a097f66a8416ccc6dbb549c1300366f8"
+      "sha256": "7027c177325de5b4ec09d35545bd1d296ae4f495e4b21b4576164bcd5f025eca"
     },
     {
       "path": "dist/components/select/combobox.composition.d.ts",

@@ -22,7 +22,7 @@
     { "id": "WI-040:vue-quantity-primitive-closure", "change": "signature-changed", "before": { "subpath": "./quantity-field" }, "symbols": ["Primitive declaration closure", "QuantityFieldRootSlotProps.setDisplayUnit", "submitted number", "QuantityFieldUnitSelect readonly"], "replacement": { "package": "@sectile/vue", "subpath": "./quantity-field" }, "removalReason": "The form reads the number of the canonical unit, whatever unit shows. Choosing a unit commits a typed number first, also through setDisplayUnit, which the slot of the root gives now. A read-only quantity can show another unit, so its select has no aria-readonly. policies.required marks the input as required. The Primitive/Anchor declaration closure is additive." },
     { "id": "WI-040:vue-slider-primitive-closure", "change": "signature-changed", "before": { "subpath": "./slider" }, "symbols": ["Primitive declaration closure"], "replacement": { "package": "@sectile/vue", "subpath": "./slider" }, "removalReason": "The Primitive/Anchor declaration closure is additive, and the props and events of the root keep their names and types. A value or a bound that the page changes is shown as the nearest value of the range, and update:modelValue proposes it. A press on the thumb moves nothing until the pointer moves." },
     { "id": "WI-040:vue-switch-primitive-closure", "change": "signature-changed", "before": { "subpath": "./switch" }, "symbols": ["Primitive declaration closure"], "replacement": { "package": "@sectile/vue", "subpath": "./switch" }, "removalReason": "Only the additive Primitive/Anchor declaration closure changed; existing Switch contracts remain." },
-    { "id": "WI-040:vue-toast-primitive-closure", "change": "signature-changed", "before": { "subpath": "./toast" }, "symbols": ["Primitive declaration closure", "ToastProvider dismissOnEscape"], "replacement": { "package": "@sectile/vue", "subpath": "./toast" }, "removalReason": "ToastProvider takes closeOnEscape instead of dismissOnEscape. The Primitive/Anchor declaration closure change is additive. The independently recorded Core explicit-null duration correction still applies to behavioral consumers." },
+    { "id": "WI-040:vue-toast-primitive-closure", "change": "signature-changed", "before": { "subpath": "./toast" }, "symbols": ["Primitive declaration closure", "ToastProvider dismissOnEscape", "ToastProviderProps.initialToasts", "ToastProvider update:toasts", "ToastRoot and ToastClose outside a ToastViewport"], "replacement": { "package": "@sectile/vue", "subpath": "./toast" }, "removalReason": "The toasts a page starts with are defaultToasts in place of initialToasts. update:toasts is emitted for a toast that comes, changes or goes, no longer while time passes; with a bound list, every toast sent before the next render is in it. ToastRoot and ToastClose have to be inside a ToastViewport. ToastProvider takes closeOnEscape instead of dismissOnEscape. The Primitive/Anchor declaration closure change is additive. The independently recorded Core explicit-null duration correction still applies to behavioral consumers." },
     { "id": "WI-040:vue-toggle-button-primitive-closure", "change": "signature-changed", "before": { "subpath": "./toggle-button" }, "symbols": ["Primitive declaration closure"], "replacement": { "package": "@sectile/vue", "subpath": "./toggle-button" }, "removalReason": "Only the additive Primitive/Anchor declaration closure changed; existing ToggleButton contracts remain." },
     { "id": "WI-040:vue-toggle-group-primitive-closure", "change": "signature-changed", "before": { "subpath": "./toggle-group" }, "symbols": ["Primitive declaration closure", "ToggleGroupRoot", "ToggleGroupRootProps", "ToggleGroupItemProps.disabled"], "replacement": { "package": "@sectile/vue", "subpath": "./toggle-group" }, "removalReason": "ToggleGroupItem has no disabled prop: name the item in disabledItems of the root, which the arrow keys follow as well. ToggleGroupRoot no longer accepts name, form, or required and no longer participates in Form fields, because pressed toggle buttons are command state. Use @sectile/vue/radio-group or @sectile/vue/checkbox-group for submitted choices. The Primitive/Anchor declaration closure change is additive." },
     { "id": "WI-040:vue-toolbar-primitive-closure", "change": "signature-changed", "before": { "subpath": "./toolbar" }, "symbols": ["Primitive declaration closure"], "replacement": { "package": "@sectile/vue", "subpath": "./toolbar" }, "removalReason": "The props of the toolbar keep their names and types. A tool that is disabled is passed over by the arrow keys and is not invoked, and the focus on a tool reports it as the highlighted one." },
@@ -124,9 +124,9 @@
       "id": "WI-036:select-positioning-props",
       "change": "signature-changed",
       "before": { "subpath": "./select" },
-      "symbols": ["middleware", "autoUpdate", "positionChange", "Floating UI-derived props", "SelectItemIndicator.forcePresent", "SelectItemProps.disabled"],
+      "symbols": ["middleware", "autoUpdate", "positionChange", "Floating UI-derived props", "SelectItemIndicator.forcePresent", "SelectItemProps.disabled", "SelectRootProps.typeaheadTimeoutMs"],
       "replacement": { "package": "@sectile/dom", "subpath": "./position" },
-      "removalReason": "SelectItem has no disabled prop: name the item in disabledItems of the root, which the keys follow as well. A value whose item has not arrived is kept and shown when the item does, and a closed control never changes its value by a key."
+      "removalReason": "Give typeahead { timeoutMs } in place of typeaheadTimeoutMs; a typed text waits 1000 ms in place of 700. SelectItem has no disabled prop: name the item in disabledItems of the root, which the keys follow as well. A value whose item has not arrived is kept and shown when the item does, and a closed control never changes its value by a key."
     },
     {
       "id": "WI-036:menu-positioning-props",
@@ -134,7 +134,7 @@
       "before": { "subpath": "./menu" },
       "symbols": ["MenuButtonRoot positioning props", "automatic trigger-relative positioning"],
       "replacement": { "package": "@sectile/vue", "subpath": "./menu" },
-      "removalReason": "MenuButtonContent now uses Select-compatible automatic trigger positioning; pass position=false to preserve consumer-owned layout."
+      "removalReason": "MenuButtonContent now uses Select-compatible automatic trigger positioning; pass position=false to preserve consumer-owned layout. With textValue a typed name waits 1000 ms in place of 500 and may hold a space; typeahead is new and changes that rule."
     },
     {
       "id": "WI-036:menu-button-positioning-props",
@@ -214,7 +214,7 @@
       "before": { "subpath": "./listbox" },
       "symbols": ["ListboxItemIndicator.forcePresent", "ListboxItemProps.disabled"],
       "replacement": { "package": "@sectile/vue", "subpath": "./listbox" },
-      "removalReason": "ListboxItemIndicator adds forcePresent and uses root-owned exit presence so large item domains do not retain one Presence controller per item. ListboxItem has no disabled prop: name the item in disabledItems of the root, which the keys follow as well. A value whose item has not arrived is kept and shown when the item does."
+      "removalReason": "ListboxItemIndicator adds forcePresent and uses root-owned exit presence so large item domains do not retain one Presence controller per item. A typed name waits 1000 ms in place of 500, and typeahead is new and changes that rule. In a list with several selected items, Enter toggles the current item and keeps the others, where it dropped them before. ListboxItem has no disabled prop: name the item in disabledItems of the root, which the keys follow as well. A value whose item has not arrived is kept and shown when the item does."
     },
     {
       "id": "WI-002:radio-group-indicator-presence",
@@ -262,7 +262,7 @@
       "before": { "subpath": "./tree-view" },
       "symbols": ["TreeViewGroup.forcePresent", "TreeViewItem.disabled"],
       "replacement": { "package": "@sectile/vue", "subpath": "./tree-view" },
-      "removalReason": "An item has no disabled prop: name it in disabledItems of the root, which the keys follow as well. A highlight that a closed branch hides moves to the nearest row above it, and an application that holds the highlight is told. A first visit highlights the chosen row or the first one, where the tree itself took the focus; a checkbox tree does the same. A read-only tree has data-readonly. TreeViewGroup adds forcePresent while collapsed groups are quarantined immediately from interaction and accessibility semantics."
+      "removalReason": "An item has no disabled prop: name it in disabledItems of the root, which the keys follow as well. A highlight that a closed branch hides moves to the nearest row above it, and an application that holds the highlight is told. A first visit highlights the chosen row or the first one, where the tree itself took the focus; a checkbox tree does the same. A read-only tree has data-readonly. With the new textValue a typed name finds a shown row. TreeViewGroup adds forcePresent while collapsed groups are quarantined immediately from interaction and accessibility semantics."
     },
     {
       "id": "WI-010:vue-number-field-native-owner",

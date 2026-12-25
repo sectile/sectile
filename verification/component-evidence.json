@@ -220,7 +220,7 @@
       "core": ["packages/core/tests/composites/toast.test.mjs"],
       "dom": ["packages/dom/tests/toast.test.mjs"],
       "terminal": ["packages/terminal/tests/toast.test.mjs"],
-      "vue": ["packages/vue/tests/toast.test.mjs"]
+      "vue": ["packages/vue/tests/toast.test.mjs", "packages/vue/tests/toast.dom.test.mjs"]
     },
     "linear-action": {
       "hostInputs": { "dom": ["keyboard", "pointer", "focus"], "terminal": ["keyboard"] },
@@ -231,17 +231,17 @@
     },
     "linear-choice": {
       "hostInputs": { "dom": ["keyboard", "pointer", "focus"], "terminal": ["keyboard"] },
-      "core": ["packages/core/tests/composites/linear-choice.reference-law.test.mjs", "packages/core/tests/composites/extended-components.test.mjs"],
-      "dom": ["packages/dom/tests/linear-controls.test.mjs", "packages/dom/tests/extended-components.test.mjs"],
-      "terminal": ["packages/terminal/tests/linear-controls.test.mjs", "packages/terminal/tests/extended-components.test.mjs"],
-      "vue": ["packages/vue/tests/linear-selection.test.mjs", "packages/vue/tests/listbox.test.mjs", "packages/vue/tests/extended-controls.test.mjs"]
+      "core": ["packages/core/tests/composites/linear-choice.reference-law.test.mjs", "packages/core/tests/composites/extended-components.test.mjs", "packages/core/tests/composites/typeahead.test.mjs"],
+      "dom": ["packages/dom/tests/linear-controls.test.mjs", "packages/dom/tests/extended-components.test.mjs", "packages/dom/tests/typeahead.test.mjs"],
+      "terminal": ["packages/terminal/tests/linear-controls.test.mjs", "packages/terminal/tests/extended-components.test.mjs", "packages/terminal/tests/typeahead.test.mjs"],
+      "vue": ["packages/vue/tests/linear-selection.test.mjs", "packages/vue/tests/listbox.test.mjs", "packages/vue/tests/extended-controls.test.mjs", "packages/vue/tests/typeahead.dom.test.mjs"]
     },
     "menu": {
       "hostInputs": { "dom": ["keyboard", "pointer", "focus"], "terminal": ["keyboard"] },
-      "core": ["packages/core/tests/composites/menu.reference-law.test.mjs"],
-      "dom": ["packages/dom/tests/menu.test.mjs"],
-      "terminal": ["packages/terminal/tests/menu.test.mjs"],
-      "vue": ["packages/vue/tests/collection-popup.test.mjs", "packages/vue/tests/dynamic-collections.dom.test.mjs"]
+      "core": ["packages/core/tests/composites/menu.reference-law.test.mjs", "packages/core/tests/composites/typeahead.test.mjs"],
+      "dom": ["packages/dom/tests/menu.test.mjs", "packages/dom/tests/typeahead.test.mjs"],
+      "terminal": ["packages/terminal/tests/menu.test.mjs", "packages/terminal/tests/typeahead.test.mjs"],
+      "vue": ["packages/vue/tests/collection-popup.test.mjs", "packages/vue/tests/dynamic-collections.dom.test.mjs", "packages/vue/tests/typeahead.dom.test.mjs"]
     },
     "navigation": {
       "hostInputs": { "dom": ["keyboard", "pointer", "focus"], "terminal": ["keyboard"] },

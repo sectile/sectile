@@ -19,6 +19,51 @@ against an earlier ceiling, because the imported package recorded none. The
 package-structure manifest and `verification/semantic-authority.json` classify
 Opus as a presentation owner once the package exists in the workspace.
 
+## December 2026 order of changes, typed names and toasts
+
+A callback that sent another event could lose what the first one still had to tell,
+and each host had its own order for the same change. Core tells every change once,
+in one order, and to every host. A name was searched by three sets of rules, which
+lost the typed text with each render and did not find `É` by `e`. Core has one
+search for all lists, trees and menus. Toasts and timers dropped commands and time
+when an owner answered late or a host stood still, and one controller in Core keeps
+both now. DOM and Terminal translate the input, and Vue forwards its props.
+
+| Package | JavaScript in bytes | Payload in bytes | Growth |
+| --- | ---: | ---: | ---: |
+| Core | 595,193 → 607,945 | 1,376,956 → 1,417,769 | 2.96% |
+| DOM | 1,434,226 → 1,419,469 | 3,266,437 → 3,241,554 | -0.76% |
+| Terminal | 198,527 → 193,308 | 507,049 → 496,962 | -1.99% |
+| Vue | 993,311 → 989,966 | 2,913,417 → 2,914,231 | 0.03% |
+
+The four packages lose 10,569 bytes of JavaScript together. The absolute ceilings of
+Core move: the declarations from 330,500 to 347,500 bytes for a measured 345,149,
+the payload from 1,383,500 to 1,424,500 bytes, and the JavaScript from 597,000 to
+610,000 bytes. The declarations are the contracts of the controllers and their
+documentation, which no bundle carries.
+
+A page with a single control leaves its bundle budget, because it now carries parts
+that all controls share:
+
+| Page with one control of Vue | Bytes | With gzip |
+| --- | ---: | ---: |
+| List box | 54,353 → 60,656 | 17,504 → 20,527 |
+| Select | 166,889 → 174,517 | 52,053 → 55,322 |
+| Menu bar | 99,355 → 107,299 | 31,499 → 34,818 |
+| Checkbox tree | 71,881 → 81,483 | 22,759 → 26,791 |
+| Toast | 35,022 → 40,019 | 11,391 → 14,079 |
+| Text field | 37,485 → 39,162 | 11,651 → 12,302 |
+
+The search by name brings most of these bytes in the first four rows: the letters
+that a mark is forgiven for, the keys that make a Hangul syllable, and the search
+itself. It is code rather than the collation of the browser, because browsers
+answer differently and a server has to agree with all of them. A toast carries the
+controller that keeps a value with its owner, which every other control carries
+already. An application with a second control pays for both once: everything that
+Vue exports shrinks from 955,110 to 946,065 bytes, and grows by 1,092 with gzip. A
+smaller path for one control would be a second set of the same rules, so the
+measured sizes become the baseline.
+
 ## December 2026 codes and colors
 
 A code in several cells could have empty cells in its middle, and a color was

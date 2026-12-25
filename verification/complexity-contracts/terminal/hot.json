@@ -314,21 +314,21 @@
       "specificationCeiling": "O(1 + n + k + p)",
       "contract": {
         "variables": [
-          { "name": "n", "meaning": "toast items searched for the single announcement, zero without an announcement", "ceiling": "accepted toast count" },
+          { "name": "n", "meaning": "toasts of the list that is given to its owner", "ceiling": "accepted toast count" },
           { "name": "k", "meaning": "committed toast commands", "ceiling": "dismissed items plus at most one announcement" },
           { "name": "p", "meaning": "facade subscribers notified", "ceiling": "live owner subscriptions" }
         ],
         "time": { "bound": "O(1 + n + k + p)", "kind": "expected", "runtimeState": "connected" },
         "space": { "auxiliary": "O(1 + k + p)", "output": "O(k)", "retained": "O(1 + p)" },
         "resources": { "allocations": "O(1 + k + p)", "cacheEntries": "O(1)", "listeners": "0", "observers": "0", "timers": "0", "subscriptions": "O(p)" },
-        "assumptions": ["Core semantic state storage/computation and arbitrary consumer callback work are separate.", "An immutable announcement item is captured during host effect preparation; no previous-state cache is retained."],
-        "ceilings": ["All committed effects are attempted before first failure escapes; rejected operations do not publish.", "Nested latest-revision facade publication is not repeated by the outer call."],
-        "deterministicWork": ["Announce, item-change, subscriber and onUpdate failures each preserve the first thrown value and complete the remaining publication phases.", "Overflow, timeout and dismiss-all drain their command outputs; same-ID reentrancy retains the original announcement payload."],
-        "resourceRationale": "Private prepared host effects retain only immutable command payloads for their synchronous dispatch. One revision scalar deduplicates publication. Facade destroy owns subscriber cleanup.",
-        "proof": "Core's existing controller publication drains host effects and notification. Terminal completes facade publication after a committed throw, records revisions before callback execution, and suppresses stale outer item notification after nested transitions.",
-        "adversarialWitness": "Multiple command failures, thrown Error/undefined/null, rejected mutations, nested announcements/item callbacks and changed same-ID announcement data.",
+        "assumptions": ["Core semantic state storage/computation and arbitrary consumer callback work are separate.", "An announcement carries its toast, so no list is searched for it."],
+        "ceilings": ["Everything that a change has to say is said before its failures are thrown; rejected operations say nothing.", "onUpdate runs once for the newest state, after the changes that came from callbacks."],
+        "deterministicWork": ["The owner hears of the list first, then of each toast that came and went, and of the time only that it passed.", "Failing list, announcement and dismissal callbacks leave the others running, and all failures are thrown in their order."],
+        "resourceRationale": "The steps of a change are dropped once they have run. One revision scalar deduplicates onUpdate. Facade destroy owns subscriber cleanup.",
+        "proof": "The Core toast controller tells the list, then each command, in one publication. The terminal view then calls onUpdate and the facade its subscribers once for a new revision.",
+        "adversarialWitness": "Several failing callbacks, rejected changes, a callback that sends another toast, overflow, timeout and dismiss-all, with a list of their own and one that an owner holds.",
         "evidence": ["packages/terminal/tests/toast.test.mjs"],
-        "fullScan": { "allowed": true, "rationale": "An announcement resolves its item once; effect and observer walks are proportional to emitted commands and subscribers." }
+        "fullScan": { "allowed": true, "rationale": "The owner is given the whole list when it changes; command and observer walks are proportional to emitted commands and subscribers." }
       }
     },
     {

@@ -107,6 +107,7 @@
     "./revision": { "source": "src/revision.ts" },
     "./text": { "source": "src/text.ts" },
     "./text-match": { "source": "src/text-match.ts" },
+    "./typeahead": { "source": "src/typeahead.ts" },
     "./editable": { "source": "src/editable.ts" },
     "./timer": { "source": "src/timer.ts" },
     "./cascade-select": { "source": "src/cascade-select.ts" },

@@ -280,6 +280,7 @@
           "role": "kernel",
           "kind": "owner"
         },
+        "src/internal/kernel/hangul.ts": { "role": "kernel", "kind": "owner" },
         "src/internal/kernel/indexed-sequence.ts": {
           "role": "kernel",
           "kind": "owner"
@@ -288,6 +289,8 @@
           "role": "kernel",
           "kind": "owner"
         },
+        "src/internal/kernel/publication.ts": { "role": "kernel", "kind": "owner" },
+        "src/internal/kernel/typed-text.ts": { "role": "kernel", "kind": "owner" },
         "src/internal/reference/composites/accordion.reference.ts": {
           "role": "reference",
           "kind": "reference"
@@ -416,6 +419,7 @@
           "role": "state",
           "kind": "owner"
         },
+        "src/internal/state/pause.state.ts": { "role": "state", "kind": "owner" },
         "src/internal/state/selection.state.ts": {
           "role": "state",
           "kind": "owner"
@@ -622,6 +626,7 @@
           "kind": "owner"
         },
         "src/tree-select.ts": { "role": "public", "kind": "owner" },
+        "src/typeahead.ts": { "role": "public", "kind": "owner" },
         "src/units.ts": {
           "role": "public",
           "kind": "owner"
@@ -2272,10 +2277,11 @@
           ]
         },
         "choice-popup": {
-          "reason": "Open-state requests, close causes and layer methods shared by the choice controls that open a popup, over the anchored popup host. It reads whether the trigger is disabled.",
+          "reason": "Open-state requests, close causes and layer methods shared by the choice controls that open a popup, over the anchored popup host. It reads whether the trigger is disabled and which keys open it.",
           "allows": [
             "foundation",
             "interaction-attributes",
+            "interaction-keyboard",
             "overlay-layer-manager",
             "overlay-open-change",
             "overlay-anchored-placement",
@@ -2507,6 +2513,7 @@
             "scalar-percentage",
             "overlays",
             "positioning",
+            "overlay-interact",
             "overlay-layer-regions",
             "overlay-swipe-gesture",
             "overlay-focus",
@@ -4020,12 +4027,10 @@
           "role": "choice-disabled",
           "kind": "owner"
         },
-        "src/choice/publication.ts": { "role": "foundation", "kind": "owner" },
         "src/composite/terminal-control.ts": { "role": "foundation", "kind": "owner" },
         "src/scalar/range-control.ts": { "role": "foundation", "kind": "owner" },
         "src/scalar/readout.ts": { "role": "foundation", "kind": "owner" },
         "src/choice/terminal-choice.ts": { "role": "foundation", "kind": "owner" },
-        "src/choice/typeahead.ts": { "role": "foundation", "kind": "owner" },
         "src/text/grapheme.ts": {
           "role": "text-grapheme",
           "kind": "owner"
@@ -5068,6 +5073,7 @@
           "role": "foundation",
           "kind": "owner"
         },
+        "src/internal/typeahead.ts": { "role": "foundation", "kind": "owner" },
         "src/internal/tabs-context.ts": {
           "role": "controls",
           "kind": "owner"

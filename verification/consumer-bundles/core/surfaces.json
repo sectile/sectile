@@ -37,6 +37,8 @@
       "classification": "named-subpath",
       "platform": "browser",
       "runtimeExports": [
+        "ControllerView",
+        "attemptAll",
         "controlledFieldError",
         "controlledShapeError",
         "createControlledComponentController",
@@ -608,7 +610,6 @@
         "applyListboxEvent",
         "createListboxController",
         "createListboxState",
-        "findListboxTypeaheadMatch",
         "listboxIntent",
         "tryCreateListboxState"
       ],
@@ -1267,6 +1268,8 @@
       "platform": "browser",
       "runtimeExports": [
         "applyTimerEvent",
+        "canApplyTimerAction",
+        "createTimerController",
         "createTimerState",
         "getTimerParts",
         "getTimerProgress",
@@ -1285,11 +1288,12 @@
       "platform": "browser",
       "runtimeExports": [
         "applyToastEvent",
-        "areToastInputsEqual",
+        "createToastController",
         "createToastState",
         "getToastInputs",
-        "reconcileToastProposal",
-        "reconcileToastState",
+        "isToastCountdownPaused",
+        "isToastCountdownRunning",
+        "synchronizeToastState",
         "tryCreateToastState"
       ],
       "typeBearing": true,
@@ -1462,6 +1466,24 @@
         "tryCreateTreeSelection",
         "tryCreateTreeViewCheckState",
         "tryCreateTreeViewState"
+      ],
+      "typeBearing": true,
+      "optionalPeer": null,
+      "rootEquivalentExport": null,
+      "fixtureModes": [
+        "side-effect"
+      ]
+    },
+    {
+      "subpath": "./typeahead",
+      "classification": "named-subpath",
+      "platform": "browser",
+      "runtimeExports": [
+        "createTypeahead",
+        "createTypeaheadSession",
+        "findTypeaheadMatch",
+        "matchesTypedText",
+        "tryCreateTypeahead"
       ],
       "typeBearing": true,
       "optionalPeer": null,

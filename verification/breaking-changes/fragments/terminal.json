@@ -46,9 +46,9 @@
       "id": "terminal-choice-listbox",
       "change": "signature-changed",
       "before": { "subpath": "./listbox" },
-      "symbols": ["ListboxController", "ListboxControllerOptions", "ListboxConnectionOptions.disabled", "syncControlledValues"],
+      "symbols": ["ListboxController", "ListboxControllerOptions", "ListboxConnectionOptions.disabled", "ListboxConnectionOptions.onActivate", "ListboxConnectionOptions.typeahead", "ListboxConnectionActivateHandler", "ListboxTypeaheadOptions", "ListboxTypeaheadTextValueResolver", "ListboxTypeaheadNormalizer", "ListboxTypeaheadClock", "syncControlledValues", "Enter"],
       "replacement": { "package": "@sectile/terminal", "subpath": "./listbox" },
-      "removalReason": "connectListbox reads its options from the controller, so it no longer takes disabled, readOnly or activationMode. The controller type is the one of Core with the keys of a terminal. syncControlledValues of a list that holds its own values gives controlled-shape-mismatch."
+      "removalReason": "connectListbox reads its options from the controller, so it no longer takes disabled, readOnly, activationMode, onActivate or typeahead; createListbox takes them as before. The handler type is ListboxControllerActivateHandler, and typeahead is TypeaheadOptions of @sectile/core/typeahead: matches(name, typed) takes the place of normalize, the text waits 1000 ms in place of 500, and a found item is a focus event in place of a typeahead one. In a list with several selected items, Enter toggles the current item and keeps the others, where it dropped them before; with policies.selectOnActivate false it only calls onActivate. The controller type is the one of Core with the keys of a terminal. syncControlledValues of a list that holds its own values gives controlled-shape-mismatch."
     },
     {
       "id": "terminal-choice-radio-group",
@@ -64,7 +64,7 @@
       "before": { "subpath": "./select" },
       "symbols": ["SelectConnection.syncControlledValues", "SelectControlledValues"],
       "replacement": { "package": "@sectile/terminal", "subpath": "./select" },
-      "removalReason": "A closed Select never picks a value, and an arrow key opens it on the value. A popup that is open while the control becomes disabled can still be closed. syncControlledValues takes exactly the values that the owner held at the start."
+      "removalReason": "A closed Select never picks a value, and an arrow key opens it on the value. A popup that is open while the control becomes disabled can still be closed. syncControlledValues takes exactly the values that the owner held at the start. typeahead is new and finds an item by its name."
     },
     {
       "id": "terminal-choice-tabs",
@@ -72,7 +72,7 @@
       "before": { "subpath": "./tabs" },
       "symbols": ["TabsOptions", "TabsConnection.syncControlledValues", "TabsPolicies.boundary default"],
       "replacement": { "package": "@sectile/terminal", "subpath": "./tabs" },
-      "removalReason": "The options are those of the Core controller with onActivate and onUpdate. The arrow keys go round the ends unless policies.boundary is stop."
+      "removalReason": "The options are those of the Core controller with onUpdate. onActivate runs after the owner has heard of the new tab. The arrow keys go round the ends unless policies.boundary is stop."
     },
     {
       "id": "terminal-choice-toggle-group",
@@ -90,10 +90,10 @@
       "replacement": { "package": "@sectile/terminal", "subpath": "./toolbar" },
       "removalReason": "ToolbarEffect is removed, since nothing returned it. A tool that cannot be used is not invoked, whether it is named or current, and onInvoke runs after onUpdate."
     },
-    { "id": "WI-009:terminal-menu-support-owner", "change": "signature-changed", "before": { "subpath": "./menu" }, "symbols": ["MenuControl declaration owner"], "replacement": { "package": "@sectile/terminal", "subpath": "./menu" }, "removalReason": "Shared menu declarations now belong to overlay/menu-control. Public exports, type bindings and runtime behavior are preserved." },
-    { "id": "WI-009:terminal-menu-button-support-owner", "change": "signature-changed", "before": { "subpath": "./menu-button" }, "symbols": ["MenuControl declaration owner"], "replacement": { "package": "@sectile/terminal", "subpath": "./menu-button" }, "removalReason": "Shared menu declarations now belong to overlay/menu-control. Public exports, type bindings and runtime behavior are preserved." },
-    { "id": "WI-009:terminal-menubar-support-owner", "change": "signature-changed", "before": { "subpath": "./menubar" }, "symbols": ["MenuControl declaration owner"], "replacement": { "package": "@sectile/terminal", "subpath": "./menubar" }, "removalReason": "Shared menu declarations now belong to overlay/menu-control. Public exports, type bindings and runtime behavior are preserved." },
-    { "id": "WI-009:terminal-navigation-menu-support-owner", "change": "signature-changed", "before": { "subpath": "./navigation-menu" }, "symbols": ["MenuControl declaration owner"], "replacement": { "package": "@sectile/terminal", "subpath": "./navigation-menu" }, "removalReason": "Shared menu declarations now belong to overlay/menu-control. Public exports, type bindings and runtime behavior are preserved." },
+    { "id": "WI-009:terminal-menu-support-owner", "change": "signature-changed", "before": { "subpath": "./menu" }, "symbols": ["MenuControl declaration owner", "MenuTypeaheadOptions"], "replacement": { "package": "@sectile/terminal", "subpath": "./menu" }, "removalReason": "Shared menu declarations now belong to overlay/menu-control. typeahead is TypeaheadOptions of @sectile/core/typeahead in place of MenuTypeaheadOptions: timeoutMs takes the place of timeout and is 1000 by default, and matches(name, typed) the place of normalize. A Space inside a typed name no longer chooses an item, and a closed menu no longer takes letters." },
+    { "id": "WI-009:terminal-menu-button-support-owner", "change": "signature-changed", "before": { "subpath": "./menu-button" }, "symbols": ["MenuControl declaration owner"], "replacement": { "package": "@sectile/terminal", "subpath": "./menu-button" }, "removalReason": "Shared menu declarations now belong to overlay/menu-control. typeahead changes as that of ./menu does." },
+    { "id": "WI-009:terminal-menubar-support-owner", "change": "signature-changed", "before": { "subpath": "./menubar" }, "symbols": ["MenuControl declaration owner"], "replacement": { "package": "@sectile/terminal", "subpath": "./menubar" }, "removalReason": "Shared menu declarations now belong to overlay/menu-control. typeahead changes as that of ./menu does." },
+    { "id": "WI-009:terminal-navigation-menu-support-owner", "change": "signature-changed", "before": { "subpath": "./navigation-menu" }, "symbols": ["MenuControl declaration owner"], "replacement": { "package": "@sectile/terminal", "subpath": "./navigation-menu" }, "removalReason": "Shared menu declarations now belong to overlay/menu-control. typeahead changes as that of ./menu does." },
     { "id": "WI-009:terminal-calendar-owner", "change": "signature-changed", "before": { "subpath": "./calendar" }, "symbols": ["Calendar declaration owner"], "replacement": { "package": "@sectile/terminal", "subpath": "./calendar" }, "removalReason": "Calendar declarations now live with the Terminal Temporal family. Public names, callable types and import paths are preserved." },
     { "id": "WI-009:terminal-date-field-owner", "change": "signature-changed", "before": { "subpath": "./date-field" }, "symbols": ["DateField declaration owner"], "replacement": { "package": "@sectile/terminal", "subpath": "./date-field" }, "removalReason": "DateField declarations now live with the Terminal Temporal family. Public names, callable types and import paths are preserved." },
     { "id": "WI-009:terminal-date-picker-owner", "change": "signature-changed", "before": { "subpath": "./date-picker" }, "symbols": ["DatePicker declaration owner", "toDatePickerEvent declaration owner"], "replacement": { "package": "@sectile/terminal", "subpath": "./date-picker" }, "removalReason": "DatePicker and its lower keyboard translator are colocated in the Temporal family. The same toDatePickerEvent is re-exported at the existing public path; public types and behavior are preserved." },
@@ -169,9 +169,9 @@
       "id": "WI-030:terminal-root-grid-control-closure",
       "change": "signature-changed",
       "before": { "subpath": "." },
-      "symbols": ["GridEditMode", "GridPolicies", "GridState", "GridEvent", "Rating and Stepper root re-exports", "AccordionOpenChangeHandler", "ToolbarEffect", "CarouselAnnounceHandler", "CarouselScheduleHandler", "createSliderController", "connectSlider", "toSliderEvent", "toSliderEffect", "SliderKeyboardInput", "toSpinButtonEvent"],
+      "symbols": ["GridEditMode", "GridPolicies", "GridState", "GridEvent", "Rating and Stepper root re-exports", "AccordionOpenChangeHandler", "ToolbarEffect", "CarouselAnnounceHandler", "CarouselScheduleHandler", "createSliderController", "connectSlider", "toSliderEvent", "toSliderEffect", "SliderKeyboardInput", "toSpinButtonEvent", "ListboxConnectionActivateHandler", "ListboxTypeaheadTextValueResolver", "ListboxTypeaheadNormalizer", "ListboxTypeaheadClock"],
       "replacement": { "package": "@sectile/terminal", "subpath": "." },
-      "removalReason": "Rating and Stepper root re-exports were removed with their subpaths; use the radio-group and tabs exports instead. AccordionValueChangeHandler replaces AccordionOpenChangeHandler, and ToolbarEffect is gone. The names of the tree grid, the feed, the carousel, the tags input, the editable, the sliders and the spin button that changed in their own subpaths changed here as well; see those entries."
+      "removalReason": "Rating and Stepper root re-exports were removed with their subpaths; use the radio-group and tabs exports instead. AccordionValueChangeHandler replaces AccordionOpenChangeHandler, and ToolbarEffect is gone. The names of the listbox, the tree grid, the feed, the carousel, the tags input, the editable, the sliders and the spin button that changed in their own subpaths changed here as well; see those entries."
     },
     {
       "id": "WI-002:alert-dialog-foundation-closure",
@@ -313,7 +313,31 @@
       "before": { "subpath": "./tree-view" },
       "symbols": ["TreeView controller declaration closure", "TreeViewConnectionOptions.disabled"],
       "replacement": { "package": "@sectile/terminal", "subpath": "./tree-view" },
-      "removalReason": "Give disabled and disabledItems to createTreeViewController; createTreeView takes them as before. The keys and direct events refuse the same rows. onUpdate runs only for a new state. The connection gained handleEvent and configure."
+      "removalReason": "Give disabled and disabledItems to createTreeViewController; createTreeView takes them as before. Both take typeahead, which finds a shown row by its name. The keys and direct events refuse the same rows. onUpdate runs only for a new state. The connection gained handleEvent and configure."
+    },
+    {
+      "id": "disclosure-order",
+      "change": "signature-changed",
+      "before": { "subpath": "./disclosure" },
+      "symbols": ["Disclosure controller declaration closure", "DisclosureOptions.onUpdate"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./disclosure" },
+      "removalReason": "The names and their types stay. onUpdate runs only for a new state, once after onOpenChange."
+    },
+    {
+      "id": "timer-order",
+      "change": "signature-changed",
+      "before": { "subpath": "./timer" },
+      "symbols": ["TimerOptions.onRunningChange", "TimerOptions.targetMs", "TimerOptions.onUpdate"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./timer" },
+      "removalReason": "onRunningChange is new. onTick, onRunningChange and onComplete run in this order, and onUpdate runs only for a new state. targetMs null is refused for a countdown, which always ends."
+    },
+    {
+      "id": "toast-list",
+      "change": "signature-changed",
+      "before": { "subpath": "./toast" },
+      "symbols": ["ToastOptions.initialToasts", "ToastOptions.onItemsChange", "ToastOptions.onUpdate", "ToastConnection.syncControlledValues", "ToastConnection.configure"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./toast" },
+      "removalReason": "The toasts an application starts with are defaultItems in place of initialToasts, and items gives the list to its owner. onItemsChange runs before onAnnounce and onDismiss, and only for a toast that comes, changes or goes, no longer while time passes. onUpdate runs only for a new state. Connection implementations and mocks must provide syncControlledValues and configure. See @sectile/core/toast for the state and the order of leaving."
     },
     {
       "id": "feed-window-requests",

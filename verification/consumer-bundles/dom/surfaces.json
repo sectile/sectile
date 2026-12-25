@@ -1890,8 +1890,11 @@
       "classification": "named-subpath",
       "platform": "browser",
       "runtimeExports": [
+        "connectToast",
         "createToast",
+        "createToastController",
         "createToastState",
+        "isToastCountdownPaused",
         "tryCreateToast"
       ],
       "typeBearing": true,

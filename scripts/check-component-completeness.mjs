@@ -12,7 +12,7 @@ const hostPackagePaths = {
 const vuePackagePath = 'packages/vue/package.json'
 const supportSubpaths = new Set([
   'json',
-  'package.json', 'adapter-runtime', 'sequence', 'selection', 'selection-expression', 'metric-index', 'geometry', 'anchored-layout', 'color', 'color-text', 'number-field-format', 'extent-index', 'range', 'index-span', 'grid-control', 'tree', 'result', 'revision', 'text-match', 'interaction', 'identity',
+  'package.json', 'adapter-runtime', 'sequence', 'selection', 'selection-expression', 'metric-index', 'geometry', 'anchored-layout', 'color', 'color-text', 'number-field-format', 'extent-index', 'range', 'index-span', 'grid-control', 'tree', 'result', 'revision', 'text-match', 'typeahead', 'interaction', 'identity',
   'collection-window', 'virtual-layout', 'virtual', 'layer-stack', 'reorder', 'position', 'presence',
   'form', 'form/messages',
   'appearance', 'attributes', 'connection', 'layer-host', 'placement', 'layout-basis', 'stylesheet', 'keyboard', 'layout', 'node', 'screen', 'units',
