@@ -17,6 +17,7 @@ type SafeCeilingName =
   | 'maxCodeUnits'
   | 'maxColumns'
   | 'maxCount'
+  | 'maxCursors'
   | 'maxDecimalCodeUnits'
   | 'maxDepth'
   | 'maxExponent'
@@ -38,6 +39,7 @@ const safeCeilingErrorCodes: Readonly<Record<SafeCeilingName, CoreErrorCode>> = 
   maxCodeUnits: 'invalid-max-code-units',
   maxColumns: 'invalid-max-columns',
   maxCount: 'invalid-max-count',
+  maxCursors: 'invalid-max-cursors',
   maxDecimalCodeUnits: 'invalid-max-decimal-code-units',
   maxDepth: 'invalid-max-depth',
   maxExponent: 'invalid-max-exponent',

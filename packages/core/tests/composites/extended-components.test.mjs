@@ -13,7 +13,7 @@ import {
   createPaginationState,
   getPaginationItemRange,
   getPaginationItems,
-  getPaginationPageCount, tryCreatePaginationModel
+  getPaginationPageCount, holdPaginationState, movesPaginationPage, takePaginationValues, tryCreatePaginationModel, tryCreatePaginationState,
 } from '../../.verification-dist/pagination.js'
 import { applyPinInputEvent, createPinInputState } from '../../.verification-dist/pin-input.js'
 import { applyTagsInputEvent, createTagsInputState } from '../../.verification-dist/tags-input.js'
@@ -179,6 +179,91 @@ test('pagination handles empty collections and rejects unsafe projection inputs'
   assert.equal(tryCreatePaginationModel({ total: -1 }).ok, false)
   assert.equal(tryCreatePaginationModel({ total: 10, itemsPerPage: 0 }).ok, false)
   assert.equal(tryCreatePaginationModel({ total: 10, siblingCount: 1_001 }).ok, false)
+})
+
+test('pagination of an unknown total offers the pages known so far and no last page', () => {
+  const pages = (model, page) => unwrap(getPaginationItems(model, createPaginationState(model, page)))
+    .filter((item) => item.type !== 'control').map((item) => item.type === 'page' ? item.page : item.side)
+  const open = createPaginationModel({ total: null, pageCount: 9, siblingCount: 1, showEdges: true })
+  assert.deepEqual(pages(open, 1), [1, 2, 3, 4, 5, 'end'])
+  assert.deepEqual(pages(open, 8), [1, 'start', 7, 8, 9, 'end'])
+  // The shown page counts as known, also before the list answered for it.
+  assert.equal(unwrap(getPaginationPageCount(open, createPaginationState(open, 12))), 12)
+
+  const items = unwrap(getPaginationItems(open, createPaginationState(open, 9)))
+  assert.deepEqual(items.filter((item) => item.type === 'control').map((item) => [item.control, item.disabled]),
+    [['first-page', false], ['previous-page', false], ['next-page', true]])
+  assert.equal(applyPaginationEvent(open, createPaginationState(open, 2), 'last-page').error.code, 'pagination-end-unknown')
+  assert.deepEqual(unwrap(getPaginationItemRange(open, createPaginationState(open, 3))), { start: 21, end: null, total: null })
+
+  const ended = createPaginationModel({ total: null, pageCount: 9, ended: true, siblingCount: 1, showEdges: true })
+  assert.deepEqual(pages(ended, 1), [1, 2, 3, 4, 5, 'end', 9])
+  assert.equal(unwrap(applyPaginationEvent(ended, createPaginationState(ended, 2), 'last-page')).state.page, 9)
+  assert.equal(applyPaginationEvent(ended, createPaginationState(ended, 2), { type: 'go-to-page', page: 10 }).ok, false)
+
+  // A list may tell its total and still not lead to every page of it.
+  const partial = createPaginationModel({ total: 95, itemsPerPage: 10, pageCount: 2, siblingCount: 1, showEdges: true })
+  assert.deepEqual(pages(partial, 1), [1, 2, 'end'])
+  assert.deepEqual(unwrap(getPaginationItemRange(partial, createPaginationState(partial, 1))), { start: 1, end: 10, total: 95 })
+  assert.equal(applyPaginationEvent(partial, createPaginationState(partial, 1), 'last-page').error.code, 'pagination-end-unknown')
+  assert.equal(tryCreatePaginationState(partial, 11).ok, false)
+  assert.equal(tryCreatePaginationModel({ total: undefined }).ok, false)
+  assert.equal(tryCreatePaginationModel({ total: null, pageCount: 0 }).error.code, 'invalid-pagination-pages')
+})
+
+test('pagination leaves out the pages that nothing leads back to', () => {
+  const model = createPaginationModel({ total: null, pageCount: 8, firstPage: 5, siblingCount: 2, showEdges: true })
+  const at = (page) => unwrap(getPaginationItems(model, createPaginationState(model, page)))
+  assert.deepEqual(at(5).filter((item) => item.type !== 'control').map((item) => item.page ?? item.side), [1, 'start', 5, 6, 7, 'end'])
+  assert.deepEqual(at(5).find((item) => item.control === 'previous-page'), { type: 'control', control: 'previous-page', targetPage: 5, disabled: true })
+  assert.equal(at(5).find((item) => item.control === 'first-page').disabled, false)
+  assert.equal(unwrap(applyPaginationEvent(model, createPaginationState(model, 5), 'previous-page')).state.page, 5)
+  assert.equal(unwrap(applyPaginationEvent(model, createPaginationState(model, 6), 'previous-page')).state.page, 5)
+
+  // Page 1 does not lead to pages 2 to 4 either.
+  const shown = (page, itemsPerPage) => unwrap(getPaginationItems(model, createPaginationState(model, page, itemsPerPage)))
+    .flatMap((item) => item.type === 'page' ? [item.page] : item.type === 'ellipsis' ? [item.side] : item.disabled ? [] : [item.control])
+  assert.deepEqual(shown(1), [1, 'start', 5, 6, 7, 'end'])
+  assert.equal(unwrap(applyPaginationEvent(model, createPaginationState(model, 1), 'next-page')).state.page, 1)
+  assert.equal(applyPaginationEvent(model, createPaginationState(model, 1), { type: 'go-to-page', page: 3 }).error.code, 'pagination-page-unreachable')
+  assert.equal(unwrap(applyPaginationEvent(model, createPaginationState(model, 1), { type: 'go-to-page', page: 5 })).state.page, 5)
+  // Items 41 and on can be reached, which are pages 3 and on of 20 items.
+  assert.deepEqual(shown(4, 20), ['first-page', 'previous-page', 1, 'start', 3, 4, 'end'])
+  assert.equal(unwrap(applyPaginationEvent(model, createPaginationState(model, 3, 20), 'previous-page')).state.page, 3)
+})
+
+test('a page past the end gives way to the last one, whoever owns it', () => {
+  const model = createPaginationModel({ total: 100, itemsPerPage: 10 })
+  const state = createPaginationState(model, 10)
+  assert.deepEqual(unwrap(takePaginationValues(model, state, { page: 10, itemsPerPage: 25 })), { page: 4, itemsPerPage: 25 })
+  assert.deepEqual(unwrap(takePaginationValues(model, state, { page: 99 })), { page: 10, itemsPerPage: 10 })
+  for (const page of [0, -1, 1.5, NaN]) assert.equal(takePaginationValues(model, state, { page }).ok, false)
+  // An event that changes nothing leaves the state as it is.
+  assert.equal(unwrap(applyPaginationEvent(model, state, 'next-page')).state, state)
+  assert.equal(applyPaginationEvent(model, state, { type: 'set-items-per-page', itemsPerPage: 2.5 }).error.code, 'invalid-items-per-page')
+})
+
+test('pagination leaves a held value to its owner and moves the other one', () => {
+  const model = createPaginationModel({ total: 100, itemsPerPage: 10 })
+  const previous = createPaginationState(model, 4)
+  const resized = { previous, proposed: unwrap(applyPaginationEvent(model, previous, { type: 'set-items-per-page', itemsPerPage: 25 })).state }
+  const at = (result) => { const { page, itemsPerPage } = unwrap(result); return [page, itemsPerPage] }
+  const hold = (page, itemsPerPage) => holdPaginationState(model, resized, { page, itemsPerPage })
+
+  assert.deepEqual(at(hold(false, false)), [2, 25])
+  assert.deepEqual(at(hold(true, true)), [4, 10])
+  // The page meant for 25 items waits for the owner of the size, and keeps item 31 in view once that takes it.
+  assert.equal(movesPaginationPage(resized, { page: false, itemsPerPage: true }), false)
+  assert.deepEqual(at(hold(false, true)), [4, 10])
+  assert.deepEqual(at(takePaginationValues(model, previous, { itemsPerPage: 25 })), [2, 25])
+  // The owner of the page is told at once. Until it answers, its page is shown at the new size as far as that has it.
+  assert.equal(movesPaginationPage(resized, { page: true, itemsPerPage: false }), true)
+  assert.deepEqual(at(hold(true, false)), [4, 25])
+  assert.deepEqual(at(takePaginationValues(model, unwrap(hold(true, false)), { page: 2 })), [2, 25])
+  assert.deepEqual(at(holdPaginationState(model, { previous: createPaginationState(model, 9), proposed: { page: 3, itemsPerPage: 40 } }, { page: true, itemsPerPage: false })), [3, 40])
+
+  assert.equal(movesPaginationPage({ previous, proposed: { page: 5, itemsPerPage: 10 } }, { page: false, itemsPerPage: true }), true)
+  assert.equal(movesPaginationPage({ previous, proposed: previous }, { page: true, itemsPerPage: true }), false)
 })
 
 test('pin input advances cells and emits completion', () => {

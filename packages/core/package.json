@@ -166,6 +166,16 @@
       "import": "./dist/pagination.js",
       "default": "./dist/pagination.js"
     },
+    "./data-source": {
+      "types": "./dist/data-source.d.ts",
+      "import": "./dist/data-source.js",
+      "default": "./dist/data-source.js"
+    },
+    "./page-source": {
+      "types": "./dist/page-source.d.ts",
+      "import": "./dist/page-source.js",
+      "default": "./dist/page-source.js"
+    },
     "./pin-input": {
       "types": "./dist/pin-input.d.ts",
       "import": "./dist/pin-input.js",
@@ -235,6 +245,11 @@
       "types": "./dist/number-field.d.ts",
       "import": "./dist/number-field.js",
       "default": "./dist/number-field.js"
+    },
+    "./number-field-format": {
+      "types": "./dist/editing/number-field-format.d.ts",
+      "import": "./dist/editing/number-field-format.js",
+      "default": "./dist/editing/number-field-format.js"
     },
     "./units": {
       "types": "./dist/units.d.ts",

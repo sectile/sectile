@@ -11,8 +11,10 @@ import { join } from 'node:path'
 // Which toast leaves when all of them stay brings it to 488,614 bytes. DOM, Vue and Terminal share that rule.
 // Checking a menu item without closing, where a step of a typed value starts and a typed letter that comes back to the
 // items after the current one bring it to 489,016 bytes. Every platform reads the three from here.
+// The rules for a source, for a list that is read page by page and for the numbers of a field in a locale bring it to
+// 512,414 bytes. A table, its export and a list read the pages by them, and every platform the numbers.
 const ceilings = Object.freeze({
-  javascriptBytes: 490_000,
+  javascriptBytes: 513_500,
 })
 
 async function files(directory) {
