@@ -17,10 +17,11 @@ export function verifyOpusControls(browser, aliases) {
       .catch(() => { throw new Error(`Opus controls fixture did not load: ${errors.join('; ')}`) })
     await page.waitForLoadState('networkidle')
     const { choices, popups } = await page.evaluate(() => ({ choices: window.opusControls.choices, popups: window.opusControls.popups }))
-    const problems = [...await verifyChoices(page, choices), ...await verifyPopups(page, popups), ...errors]
+    const problems = [...await verifyChoices(page, choices), ...await verifyPopups(page, popups)]
+    const { steps, ...collections } = await verifyCollections(page)
     await page.close()
-    assert.deepEqual(problems, [])
-    return [{ id: 'opus-controls', choices: choices.length, popups: popups.length, result: 'passed' }]
+    assert.deepEqual([...problems, ...collections.problems, ...errors], [])
+    return [{ id: 'opus-controls', choices: choices.length, popups: popups.length, collectionSteps: steps, result: 'passed' }]
   })
 }
 
@@ -94,4 +95,142 @@ async function verifyPopups(page, names) {
     if (JSON.stringify(after.changes) !== '["c"]' || !after.focus.endsWith('c')) problems.push(`${name}, a chosen option: ${JSON.stringify(after)}`)
   }
   return problems
+}
+
+/**
+ * Trees, grids and a feed whose values the page keeps. Each step names what should be there afterwards: the focus, and
+ * whatever else matters for it. A control that the page changes leaves the focus where the person is.
+ */
+async function verifyCollections(page) {
+  const problems = []
+  let steps = 0, subject = ''
+  const press = async (...keys) => { for (const key of keys) await page.keyboard.press(key) }
+  const button = name => page.getByRole('button', { name, exact: true })
+  const text = value => page.getByText(value, { exact: true })
+  const change = (values, given) => page.evaluate(([values, given]) => window.opusControls.change(values, given ?? undefined), [values, given])
+  const show = async (name, values = {}) => {
+    subject = name
+    await page.evaluate(([name, values]) => window.opusControls.show(name, values), [name, values])
+    await page.locator('#before').focus()
+  }
+  const check = async (what, expected) => {
+    steps += 1
+    // A control moves the focus after its own update.
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve))))
+    const state = await page.evaluate(() => window.opusControls.state())
+    for (const [name, value] of Object.entries(expected)) {
+      if (JSON.stringify(state[name]) !== JSON.stringify(value)) problems.push(`${subject}, ${what}: ${name} is ${JSON.stringify(state[name])} instead of ${JSON.stringify(value)}`)
+    }
+  }
+
+  const grid = () => show('tree-grid', { highlightedValue: 'guide:name', editMode: 'navigation', expandedValue: ['docs'] })
+  /** Opens the name of a row with the button in its cell and types another one. */
+  const rename = async (id, name) => {
+    await grid()
+    await button(`Rename ${id}`).click()
+    await check('a button of the cell opens the edit', { focus: `textbox New name of ${id}`, editMode: 'editing' })
+    await press('ControlOrMeta+a')
+    await (name === '' ? press('Delete') : page.keyboard.type(name))
+  }
+  const open = { editMode: 'editing', highlightedValue: 'guide:name' }, saved = { editMode: 'navigation', names: { docs: 'Documents', guide: 'Manual', tour: 'Tour', music: 'Music' } }
+
+  await grid()
+  await change({ highlightedValue: 'music:note' })
+  await check('the page moves the cursor', { focus: 'before', changes: [] })
+  await change({ highlightedValue: 'guide:name' })
+  await change({ expandedValue: [] })
+  await check('the page closes the row of the cursor', { focus: 'before', highlightedValue: 'docs:name', changes: [['highlightedValue', 'docs:name']] })
+  await press('Tab', 'F2', 'ControlOrMeta+a')
+  await page.keyboard.type('Papers')
+  await press('Enter')
+  await check('Enter saves the edit', { focus: 'gridcell > Papers', editMode: 'navigation' })
+  await press('F2')
+  await page.keyboard.type('no')
+  await press('Escape')
+  await check('Escape gives the text back', { focus: 'gridcell > Papers', editMode: 'navigation' })
+
+  await rename('guide', 'Manual')
+  await text('Note music').click()
+  await check('a press on another cell', { ...saved, focus: 'gridcell Note music Mark', highlightedValue: 'music:note' })
+  await rename('guide', 'Manual')
+  await button('Mark tour').click()
+  await check('a press on a button in another cell', { ...saved, focus: 'button Mark tour', highlightedValue: 'tour:note' })
+  await rename('guide', 'Manual')
+  await button('Open docs').click()
+  await check('a press that hides the cell', { ...saved, focus: 'gridcell > Documents', highlightedValue: 'docs:name', expandedValue: [] })
+  await rename('guide', 'Manual')
+  await button('Rename tour').click()
+  await check('the edit of another cell', { focus: 'textbox New name of tour', editMode: 'editing', highlightedValue: 'tour:name', names: saved.names })
+  for (const [key, focus, highlightedValue] of [['Tab', 'button Mark guide', 'guide:note'], ['Shift+Tab', 'button Mark docs', 'docs:note']]) {
+    await rename('guide', 'Manual')
+    await press(key)
+    await check(`${key} in the editor`, { ...saved, focus, highlightedValue })
+  }
+  await rename('guide', 'Manual')
+  await page.locator('#after').click()
+  await check('a press outside', { ...saved, focus: 'after' })
+
+  await rename('guide', '')
+  await text('Note music').click()
+  await check('a refused text and a press on another cell', { ...open, focus: 'textbox New name of guide' })
+  await button('Open docs').click()
+  await check('a refused text and a press that hides the cell', { ...open, focus: 'textbox New name of guide', expandedValue: ['docs'] })
+  await button('Mark tour').click()
+  await check('a refused text and a press on a button', { ...open, focus: 'button Mark tour', changes: [['mark', 'tour']] })
+  await page.locator('#after').click()
+  await check('a refused text and a press outside', { ...open, focus: 'after' })
+  await page.getByRole('textbox').click()
+  await page.keyboard.type('Manual')
+  await press('Enter')
+  await check('a corrected text', { ...saved, focus: 'gridcell Manual' })
+
+  await show('grid', { highlightedValue: null, modelValue: 'b' })
+  await press('Tab')
+  await check('a first visit', { focus: 'gridcell Letter b', highlightedValue: 'b', changes: [['highlightedValue', 'b']] })
+  await press('ArrowDown', ' ')
+  await check('an arrow and Space', { focus: 'gridcell Letter d', modelValue: 'd' })
+  await text('Letter a').click()
+  await check('a press', { focus: 'gridcell Letter a', highlightedValue: 'a', modelValue: 'a' })
+
+  for (const name of ['tree-view', 'checkbox-tree']) {
+    await show(name, { expandedValues: [], modelValue: [] })
+    await change({ expandedValues: ['docs'] })
+    await check('the page opens a branch', { focus: 'before', changes: [] })
+    await press('Tab')
+    await check('a first visit', { focus: 'treeitem Documents', changes: [] })
+    await press('ArrowDown', ' ')
+    await check('an arrow and Space', { focus: 'treeitem Guide', modelValue: ['guide'], changes: [['modelValue', ['guide']]] })
+    await change({ expandedValues: [] })
+    await check('the page closes the branch of a person', { focus: 'treeitem Documents', changes: [] })
+    await press('ArrowRight', 'ArrowRight', 'ArrowLeft', 'ArrowLeft')
+    await check('arrows open and close a branch', { focus: 'treeitem Documents', expandedValues: [] })
+    await text('Music').click()
+    await check('a press', { focus: 'treeitem Music', expandedValues: [], modelValue: name === 'tree-view' ? ['music'] : ['guide', 'music'] })
+  }
+
+  await show('feed')
+  await change({}, { items: ['second', 'third', 'fourth'], start: 1, revision: 1 })
+  await check('the page adds an item', { focus: 'before', changes: [] })
+  await button('Like third').click()
+  await check('a press on a button in an item', { focus: 'button Like third' })
+  await press('PageDown')
+  await check('the key of a person in an item', { focus: 'article fourth' })
+  await button('Earlier').press('Enter')
+  await press('Enter')
+  await check('one request, and the focus stays at its button', { focus: 'button Earlier', changes: [['request', 'before', 'second']] })
+  await change({}, { items: ['first', 'second', 'third', 'fourth'], start: 0, revision: 2, requestGeneration: 1 })
+  await check('the answer', { focus: 'button Earlier' })
+
+  await show('tree-select', { modelValue: [] })
+  await page.getByRole('combobox').click()
+  await press('ArrowDown')
+  await page.getByRole('treeitem').filter({ hasText: 'Music' }).hover()
+  await page.mouse.down()
+  await check('a held press on a row', { focus: 'combobox File', modelValue: [] })
+  await page.mouse.up()
+  await check('a press on a row', { focus: 'combobox File', modelValue: ['music'] })
+  await page.keyboard.type('gui')
+  await press('ArrowDown', 'Enter')
+  await check('a row found by its name', { focus: 'combobox File', modelValue: ['guide'] })
+  return { steps, problems }
 }

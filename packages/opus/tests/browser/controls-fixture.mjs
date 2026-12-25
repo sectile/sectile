@@ -1,7 +1,10 @@
 // Controls of Opus between two buttons of the page, to see what one key or press does and who holds the focus.
-import { Accordion, AppProvider, CascadeSelect, CheckboxGroup, Listbox, RadioGroup, Select, Tabs, ToggleGroup } from '@sectile/opus'
+import {
+  Accordion, AppProvider, CascadeSelect, CheckboxGroup, CheckboxTree, Feed, FeedItem, FeedLoadEarlier, Grid, GridCell, GridRow, Listbox, RadioGroup,
+  Select, TabularEditTrigger, Tabs, ToggleGroup, TreeGrid, TreeGridCell, TreeGridDisclosure, TreeGridEditor, TreeGridRow, TreeSelect, TreeView,
+} from '@sectile/opus'
 import '@sectile/opus/styles.css'
-import { createApp, h, nextTick, shallowRef } from 'vue'
+import { createApp, h, nextTick, shallowReactive, shallowRef } from 'vue'
 
 const options = ['a', 'b', 'c'].map(value => ({ value, label: `Option ${value}` }))
 const nodes = options.map(({ value, label }) => ({ id: value, label, parentID: null }))
@@ -21,6 +24,47 @@ const choices = {
 const popups = {
   'select': [Select, { options }],
   'cascade-select': [CascadeSelect, { nodes }],
+}
+
+const files = [
+  { id: 'docs', parentID: null, label: 'Documents' }, { id: 'guide', parentID: 'docs', label: 'Guide' }, { id: 'tour', parentID: 'docs', label: 'Tour' },
+  { id: 'music', parentID: null, label: 'Music' },
+]
+/** What the page keeps for a tree, a grid or a feed, and the properties it gives by itself. */
+const kept = shallowReactive({})
+const props = shallowRef({})
+const model = (name, event = `onUpdate:${name}`) => ({
+  [name]: kept[name], [event]: (next) => { kept[name] = next; changes.push([name, next]) },
+})
+const names = shallowReactive({}), news = ['third', 'fourth']
+const collections = {
+  'tree-grid': () => h(TreeGrid, {
+    'rows': files.map(({ id, parentID }) => ({ id, parentID, cells: [`${id}:name`, `${id}:note`] })), 'label': 'Files',
+    'getCellValue': id => names[id.split(':')[0]], 'setCellValue': (id, text) => { names[id.split(':')[0]] = text; changes.push(['text', text]) },
+    ...model('highlightedValue'), ...model('editMode'), ...model('expandedValue'), ...props.value,
+  }, ({ rows }) => rows.map(({ id, expandable }) => h(TreeGridRow, { key: id, value: id }, () => [
+    h(TreeGridCell, { value: `${id}:name` }, () => [
+      expandable && h(TreeGridDisclosure, { 'as': 'button', 'type': 'button', 'for': id, 'aria-label': `Open ${id}` }, () => '>'),
+      h(TabularEditTrigger, { 'aria-label': `Rename ${id}`, 'onClick': () => { kept.highlightedValue = `${id}:name`; kept.editMode = 'editing' } }, () => names[id]),
+      h(TreeGridEditor, { for: `${id}:name`, label: `New name of ${id}`, required: true }),
+    ]),
+    h(TreeGridCell, { value: `${id}:note` }, () => [
+      h('span', `Note ${id}`), h('button', { 'type': 'button', 'aria-label': `Mark ${id}`, 'onClick': () => { changes.push(['mark', id]) } }, 'Mark'),
+    ]),
+  ]))),
+  'grid': () => h(Grid, { rows: [['a', 'b'], ['c', 'd']], label: 'Letters', ...model('highlightedValue'), ...model('modelValue'), ...props.value }, () =>
+    [['a', 'b'], ['c', 'd']].map(row => h(GridRow, null, () => row.map(value => h(GridCell, { value }, () => `Letter ${value}`))))),
+  'tree-view': () => h(TreeView, { nodes: files, label: 'Files', ...model('expandedValues'), ...model('modelValue'), ...props.value }),
+  'checkbox-tree': () => h(CheckboxTree, { nodes: files, label: 'Files', ...model('expandedValues'), ...model('modelValue'), ...props.value }),
+  'tree-select': () => h(TreeSelect, { nodes: files, label: 'File', ...model('modelValue'), ...props.value }),
+  'feed': () => h(Feed, {
+    'label': 'News', 'start': 2, 'total': 6, 'items': news, ...props.value,
+    'onRequestWindow': request => changes.push(['request', request.direction, request.anchor]),
+    'onHighlight': next => changes.push(['highlight', next]),
+  }, () => [
+    h(FeedLoadEarlier, null, () => 'Earlier'),
+    (props.value.items ?? news).map(id => h(FeedItem, { 'key': id, 'value': id, 'aria-label': id }, () => [h('span', `Text ${id}`), h('button', { type: 'button' }, `Like ${id}`)])),
+  ]),
 }
 
 let app
@@ -53,6 +97,29 @@ window.opusControls = {
     }, name === 'accordion' || name === 'tabs' ? slots : undefined))
   },
   async set(next) { value.value = next; await nextTick() },
+  /** Shows a tree, a grid or a feed with the values the page keeps for it. */
+  async show(name, values = {}) {
+    for (const key of Object.keys(kept)) delete kept[key]
+    Object.assign(kept, values)
+    Object.assign(names, Object.fromEntries(files.map(({ id, label }) => [id, label])))
+    props.value = {}
+    await show(collections[name])
+  },
+  /** The page changes values it keeps, or gives other properties. */
+  async change(values, given) {
+    Object.assign(kept, values)
+    if (given !== undefined) props.value = given
+    await nextTick()
+  },
+  /** What a person meets: the values, what the control reported, and the element that takes the keys. */
+  state() {
+    const active = document.activeElement
+    return {
+      ...kept, names: { ...names }, changes: changes.splice(0),
+      focus: active.id === 'before' || active.id === 'after' ? active.id : active === document.body ? 'nowhere'
+        : `${active.getAttribute('role') ?? (active.localName === 'input' ? 'textbox' : active.localName)} ${active.getAttribute('aria-label') ?? active.innerText.trim().replace(/\s+/gu, ' ')}`.trim(),
+    }
+  },
   read() {
     const subject = document.querySelector('#subject'), active = document.activeElement
     const chosen = subject.querySelectorAll('[aria-selected="true"], [aria-checked="true"], [aria-pressed="true"], [aria-expanded="true"]')
