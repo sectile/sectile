@@ -411,7 +411,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "b53e03baaa20e0902067d9eefc1dafc2adb25c61a027c437cc7a3f68016e4292",
+  "fingerprint": "5d8668e0faa0bacfb8b6b66eff8d48ba00650b18d94e95706257d6766e49f4fd",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -567,7 +567,7 @@
     },
     {
       "path": "dist/internal/menu-context.d.ts",
-      "sha256": "69b0c613bdaeb2083cb0001ce5a45cb34eddec94eec52db1ee1ab32c473722bd"
+      "sha256": "1dd61cee6fa024bbd205f68a24cee6767b0925247d57ebd0e5f427c51209c17a"
     },
     {
       "path": "dist/internal/position-options.d.ts",
@@ -611,7 +611,7 @@
     },
     {
       "path": "dist/navigation-menu.d.ts",
-      "sha256": "939ca445771325423d3dd0858953072580b3a362bdfffd991ea45d50ebe1416b"
+      "sha256": "1616a846e9e76b96bf86beccee015d619aaf50d74ab57299ea317a79c679de49"
     },
     {
       "path": "dist/number-field.d.ts",
@@ -723,7 +723,7 @@
     },
     {
       "path": "dist/spin-button.d.ts",
-      "sha256": "ebaca26197e0c3eafa522f9b94d0850a826259a56f1ba461b5cd29e1dc42a4b4"
+      "sha256": "cc1c7ceacc4f937117ce635430921903f1705ac164abb778b1cadcf88291c536"
     },
     {
       "path": "dist/switch.d.ts",

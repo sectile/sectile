@@ -1233,6 +1233,7 @@
       "classification": "named-subpath",
       "platform": "browser",
       "runtimeExports": [
+        "createPressRepeat",
         "createSpinButton",
         "getSpinButtonInputAttributes",
         "toSpinButtonEvent",

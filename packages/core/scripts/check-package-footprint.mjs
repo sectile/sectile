@@ -9,8 +9,10 @@ import { join } from 'node:path'
 // Hidden layers, focus leaving and their two policies grow layer-stack and bring it to 487,677 bytes,
 // past the 487,000 ceiling. Core owns which layer takes dismissal, so no host can hold this instead.
 // Which toast leaves when all of them stay brings it to 488,614 bytes. DOM, Vue and Terminal share that rule.
+// Checking a menu item without closing, where a step of a typed value starts and a typed letter that comes back to the
+// items after the current one bring it to 489,016 bytes. Every platform reads the three from here.
 const ceilings = Object.freeze({
-  javascriptBytes: 489_000,
+  javascriptBytes: 490_000,
 })
 
 async function files(directory) {

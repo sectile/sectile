@@ -1036,6 +1036,7 @@
       "runtimeExports": [
         "applySpinButtonEvent",
         "createSpinButtonState",
+        "getSpinButtonStepStart",
         "tryCreateSpinButtonState"
       ],
       "typeBearing": true,

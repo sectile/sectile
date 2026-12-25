@@ -299,7 +299,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "4bac114074304e2b1b4c4f5a5f5c5d4a7a1b7dec62ef74464a1e8f9aa1b6ef91",
+  "fingerprint": "fee4458af8133bf74cb745849d8b81dc02fcbe65ccf258122d16c40d2f14f3d6",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -423,7 +423,7 @@
     },
     {
       "path": "dist/internal/composites/menu.composite.d.ts",
-      "sha256": "b979275a472abd1d7250ea1c986553abae06f9a63f2574f02bec16fc39010d07"
+      "sha256": "4093116b013ae912d77b724cb48a2a2ab688cea60ffb4d9dfb9b14151eacfcff"
     },
     {
       "path": "dist/internal/composites/popup.composite.d.ts",
@@ -587,7 +587,7 @@
     },
     {
       "path": "dist/spin-button.d.ts",
-      "sha256": "25120f40933248508708782f89e9593d960c5b353cb821feda14f2a66a054d35"
+      "sha256": "ca95180d85a376e9096cf154dd7f26e70ef4547ab0944646ed2959f4e9c23b87"
     },
     {
       "path": "dist/structures/anchored-layout.d.ts",

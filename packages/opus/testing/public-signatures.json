@@ -191,7 +191,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "1e30605fab8f0bd66fb8b68f13fd0c9a52f7729dfd01e28fa1a770d8549b1581",
+  "fingerprint": "12dcb54374b8c27a0f84c09fd1f5927a4811ac838e1bd2c86690f79f4d317906",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -699,7 +699,7 @@
     },
     {
       "path": "dist/components/menu/UIMenuItem.vue.d.ts",
-      "sha256": "7da975d60d80ae64e122bcc5a7de9e0b1185df825c8e094285b0998b83b10b9e"
+      "sha256": "cf8dbdf21107de96e0241c6fbe3eb7b103e599802c2c3fbe9c7933aa2df93b47"
     },
     {
       "path": "dist/components/menu/command-palette.d.ts",
@@ -707,11 +707,11 @@
     },
     {
       "path": "dist/components/menu/menu-item-link.d.ts",
-      "sha256": "c2e1a9f2f9cf3ccdda132e0210ce478e198fa7952867940dfc32d1f6f31b8a1f"
+      "sha256": "24d667c297e94f9f9424556fc117add783ce50597a73daa57e33a21c01ee6037"
     },
     {
       "path": "dist/components/menu/menu.composition.d.ts",
-      "sha256": "c2614e7463bce8009d22a329eabe179cef6ae277028073430eb6f09d26067393"
+      "sha256": "19f0c401344c3132c6b7c380cc05b502d854dfac3c2669901414965523061d36"
     },
     {
       "path": "dist/components/menu/menu.messages.d.ts",
@@ -786,8 +786,12 @@
       "sha256": "e09ecd953d06f1ce61c45abad1441fd9bfaac2ef4cc198d34d97faa650d4bef0"
     },
     {
+      "path": "dist/components/overlay/controlled-overlay.d.ts",
+      "sha256": "36a84702bc8b457b4f03d67e458fa2822f50e89cbc27247367166a71a21e3f03"
+    },
+    {
       "path": "dist/components/overlay/overlay-panel.composition.d.ts",
-      "sha256": "b4778c60052f859a273a74e8c05631df78e3776516f52c1de3a72cb733e2d94f"
+      "sha256": "a2bf836be8099a04caae678f46d41a8bd5d01a4594560fb34e59d6a3ef311ca3"
     },
     {
       "path": "dist/components/overlay/overlay-sheet-parts.d.ts",
@@ -799,7 +803,7 @@
     },
     {
       "path": "dist/components/overlay/overlay.controller.d.ts",
-      "sha256": "eb91ba6f7833b91f8befb5c1610922de3670c5f36733a3ea719370e95efe5642"
+      "sha256": "2f8b4a4e35b7d2b24fb27a68faf2ba3c17761855a7a394f9d696978aee460289"
     },
     {
       "path": "dist/components/overlay/overlay.events.d.ts",
@@ -1391,7 +1395,7 @@
     },
     {
       "path": "dist/exports/overlay.d.ts",
-      "sha256": "ee6a2ac8d6f2fd220172620d0e136560341cd3d230eb73d78b3a48853544325c"
+      "sha256": "68c4fdd5294a6841ad05b6ed8eab888addc5858ae175422ecb5dea39a1fcf724"
     },
     {
       "path": "dist/exports/progress.d.ts",
@@ -1479,7 +1483,7 @@
     },
     {
       "path": "dist/public-registry.d.ts",
-      "sha256": "c8e6c9adb781153de12ad66d9440924a652fb4442706bf7db7f9b47b511aaa9e"
+      "sha256": "0184284bbf1c25e80f51e2b44f38e7cffa62aff51ee01e51577606bc2bc20e2a"
     },
     {
       "path": "dist/styles/color-scheme.runtime.d.ts",

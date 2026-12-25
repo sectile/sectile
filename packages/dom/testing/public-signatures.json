@@ -399,7 +399,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "1079f15a5258fa6ae84bfff33cb37fd933d5b348f878b90bcf0a264653688848",
+  "fingerprint": "4b79114eaf9c49cadb4dd824d7bdbc2fbc51a70dd919a48ab7dd4057f474ada3",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -566,6 +566,10 @@
       "sha256": "8b5462dcd5c83c0fc51ece6691c5d4e6abcde3f92f0b46abecd156d76fbd97ea"
     },
     {
+      "path": "dist/interaction/press-repeat.d.ts",
+      "sha256": "822c20bad211e36c875aee3299eb36a170f7b5de7a4f09d274d8ce8201f5d901"
+    },
+    {
       "path": "dist/interaction/visibility.d.ts",
       "sha256": "3a8fa8c97af5337a8a9b9b26eada28b6c8723cc4e51403bf318e84277b1db107"
     },
@@ -655,7 +659,7 @@
     },
     {
       "path": "dist/overlay/host/capability.contracts.d.ts",
-      "sha256": "cfbe02344bfb775b73593650f68623ee8727ff67ef7633f0a5a958eabc2b3e6d"
+      "sha256": "01c9f3fa985891212e3b8f280948eed4599e45387e6b5dcdfcef1e519196ce4f"
     },
     {
       "path": "dist/overlay/host/overlay-host.d.ts",
@@ -671,7 +675,7 @@
     },
     {
       "path": "dist/overlay/menu/control.d.ts",
-      "sha256": "77139e3688f4c67e574197b1b1be7fbc4902e59585467f9220604ab83e6d07ca"
+      "sha256": "aae3c21cf8ca7e72ee5022e2b280f405b03996d49b0dc05511c2858fd0914e6b"
     },
     {
       "path": "dist/overlay/menu/menu-popup.d.ts",
@@ -795,7 +799,7 @@
     },
     {
       "path": "dist/spin-button.d.ts",
-      "sha256": "de50900d3432aa84f28295323ebf8cfda4bf11614afa8f954cef2063b75f2c56"
+      "sha256": "e73b563e08ce98f91eef45c60cc3eaf69cced6a2a3ad13f3d3fcab71b5f43e14"
     },
     {
       "path": "dist/stylesheet.d.ts",

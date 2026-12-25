@@ -496,6 +496,7 @@
         "useCommandPalette",
         "useComponentEvent",
         "useConfirm",
+        "useControlledOverlay",
         "useDataGrid",
         "useDataGridContext",
         "useDataSource",
@@ -1082,6 +1083,7 @@
         "TooltipPortal",
         "TooltipTrigger",
         "createTooltipGroup",
+        "useControlledOverlay",
         "useOverlay",
         "useToast"
       ],

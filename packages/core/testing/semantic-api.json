@@ -10,7 +10,7 @@
     "errorRemoved": "breaking"
   },
   "baseline": {
-    "publicSignatureFingerprint": "4bac114074304e2b1b4c4f5a5f5c5d4a7a1b7dec62ef74464a1e8f9aa1b6ef91",
+    "publicSignatureFingerprint": "fee4458af8133bf74cb745849d8b81dc02fcbe65ccf258122d16c40d2f14f3d6",
     "subpaths": [
       ".",
       "./accordion",
@@ -565,6 +565,6 @@
   ],
   "acceptance": {
     "classification": "minor",
-    "reason": "A toast policy decides which toast leaves when every visible one stays until dismissed; the policy is optional and its default keeps removing the first one shown."
+    "reason": "Menus take checkable items, and a spin button can tell where a step starts."
   }
 }
