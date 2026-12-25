@@ -1,7 +1,8 @@
+import { applyPageAnswer, EMPTY_PAGE_TRAIL, getPageCursor, getPageRequest, getPageSourcePagination, type PagePosition } from '@sectile/core/page-source'
 import { fail, ok } from '../foundation.js'
+import { pageAnswerOf } from '../model/access.js'
 import type {
   TabularAbortSignal,
-  TabularAccessRange,
   TabularCellAddress,
   TabularColumnDefinition,
   TabularColumnID,
@@ -11,6 +12,7 @@ import type {
   TabularRequestAccess,
   TabularResolver,
   TabularResult,
+  TabularRow,
   TabularRowID,
   TabularSnapshot,
   TabularState,
@@ -52,8 +54,9 @@ export interface TabularExportOptions {
   readonly chunkSize?: number
   readonly signal?: TabularAbortSignal
   /**
-   * Answers the requests the export makes itself: windows of `chunkSize` rows for `all-matching`, and the
-   * selected rows that are not loaded by `rows` access. Needed by those two only.
+   * Answers the requests the export makes itself: `chunkSize` rows at a time for `all-matching`, by pages for a
+   * table of pages (each with the cursor of the one before) and by windows for a windowed one, and the selected
+   * rows that are not loaded by `rows` access. Needed by those two only.
    */
   readonly resolve?: TabularResolver
   /** Turns a value into the one written, for dates, units and the like. Called once per cell, so it allocates one address per cell. */
@@ -196,17 +199,42 @@ async function* selectedChunks(context: ExportContext, rowIDs: readonly TabularR
   }
 }
 
+/** Asks the way the table asks, so a source that answers only pages can be exported as well as one that answers windows. */
 async function* matchingChunks(context: ExportContext, excluded: ReadonlySet<TabularRowID> | null): AsyncGenerator<readonly TabularLeafRow[]> {
-  let start = 0
+  const { chunkSize } = context
+  const leavesOf = (rows: readonly TabularRow[]): readonly TabularLeafRow[] =>
+    rows.filter((row): row is TabularLeafRow => isLeaf(row) && (excluded === null || !excluded.has(row.id)))
+  if (context.state.accessState.kind === 'page') {
+    let position: PagePosition = { page: 1, itemsPerPage: chunkSize, total: null, trail: EMPTY_PAGE_TRAIL }
+    for (;;) {
+      const { page, cursor } = getPageRequest(position)
+      const response = await answer(context, { kind: 'page', page, itemsPerPage: chunkSize, cursor })
+      const read = applyPageAnswer(position, pageAnswerOf(response))
+      if (!read.ok) throw new ExportStop('interchange-failed', read.error.message, { page, ...read.error.details })
+      // The rows ended before this page, so all of them are written.
+      if (read.value.redirected) return
+      const leaves = leavesOf(response.rows)
+      if (leaves.length > 0) yield leaves
+      position = read.value.position
+      if (page >= getPageSourcePagination(position).pageCount) return
+      const next = getPageCursor(position.trail, page + 1)
+      // Page numbers count full pages, so rows would be left out silently past a short one. A cursor names its place itself.
+      if (next === null ? response.rows.length < chunkSize : next === cursor) {
+        throw new ExportStop('interchange-failed', 'The source answered a page with fewer rows than the export asked for although more follow.', { page, itemsPerPage: chunkSize, rows: response.rows.length })
+      }
+      position = { ...position, page: page + 1 }
+    }
+  }
+  let read = 0
+  let total: number | null = null
   for (;;) {
-    const access: TabularAccessRange = { kind: 'window', start, count: context.chunkSize }
-    const response = await answer(context, access)
+    const response = await answer(context, { kind: 'window', start: read, count: chunkSize })
     const got = response.rows.length
-    const leaves = response.rows.filter((row): row is TabularLeafRow => isLeaf(row) && (excluded === null || !excluded.has(row.id)))
+    const leaves = leavesOf(response.rows)
     if (leaves.length > 0) yield leaves
-    start += got
-    const total = response.visibleRowCount.kind === 'known' ? response.visibleRowCount.value : null
-    if (got === 0 || (total === null ? got < context.chunkSize : start >= total)) return
+    read += got
+    if (response.visibleRowCount.kind === 'known') total = response.visibleRowCount.value
+    if (got === 0 || !(total === null ? response.pageInfo?.hasNextPage ?? got === chunkSize : read < total)) return
   }
 }
 
@@ -235,14 +263,15 @@ function toExportRows(
  *
  * `view` writes the loaded rows, `selection` the selected rows (explicit IDs are read from the view where loaded
  * and by `rows` access where not; an all-matching selection streams the matching rows without the excluded ones),
- * and `all-matching` streams every matching row in windows. The last two need a `resolve` option, and refuse a
- * grouped query, whose windows hold group rows and only the expanded groups' leaves. A group row is never written.
+ * and `all-matching` streams every matching row in pages or windows, as the table itself reads them. The last two
+ * need a `resolve` option, and refuse a grouped query, which answers group rows and only the leaves of expanded
+ * groups. A group row is never written.
  * The export never changes the controller or its query, and only one chunk is held at a time, so memory is the
  * chunk, not the table. Cost: O(rows x columns) with one resolver call per `chunkSize` rows.
  *
  * It fails with `invalid-interchange-options` for bad options, `interchange-aborted` when the signal aborts,
- * `row-ceiling-exceeded` past `maxRows`, and `interchange-failed` when the resolver or the adapter throws or the
- * resolver answers another request. The adapter's `abort` runs for every failure after `begin`.
+ * `row-ceiling-exceeded` past `maxRows`, and `interchange-failed` when the resolver or the adapter throws, or the
+ * resolver answers another request or a short page that is not the last. The adapter's `abort` runs for every failure after `begin`.
  */
 export async function exportTabular<Out>(
   controller: TabularExportController,

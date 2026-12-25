@@ -86,10 +86,13 @@ test('remote response builders answer a new controller first request and later r
       { ...initial, rows: undefined, columnSchema: undefined },
       { protocolVersion: 1, requestID: first.requestID, sourceGeneration: first.sourceGeneration, queryRevision: first.queryRevision,
         expansionRevision: first.expansionRevision, viewRevision: first.requestID, access: first.access, rows: undefined, columnSchema: undefined,
-        matchingLeafCount: { kind: 'known', value: 1 }, visibleRowCount: { kind: 'known', value: 1 }, removedRowIDs: [] },
+        matchingLeafCount: { kind: 'unknown' }, visibleRowCount: { kind: 'unknown' }, removedRowIDs: [] },
     )
     assert.equal(initial.columnSchema.revision, first.columnSchemaRevision)
     assert.equal(table.synchronizeView(initial).ok, true)
+    // Nothing was told about other rows, now or before, so these are all of them.
+    const { view } = table.getSnapshot().state.acceptedViewState
+    assert.deepEqual([view.visibleRowCount, view.matchingLeafCount], [{ kind: 'known', value: 1 }, { kind: 'known', value: 1 }])
     assert.equal(table.dispatch({ type: 'set-query', query: { ...table.getSnapshot().state.query, sort: [{ id: 'name', columnID: 'name', direction: 'descending', comparator: 'text' }] } }).ok, true)
     const next = table.getSnapshot().state.requestState.pendingRequest
     const response = createTabularViewResponse(next, { columns, rows })

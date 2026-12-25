@@ -1,3 +1,4 @@
+import { countLeaves, leadingContextCount } from './access.js'
 import { fail, ok, visibleRowIndexOf } from '../foundation.js'
 import type {
   TabularAccessRange,
@@ -146,9 +147,12 @@ export function mergeTabularWindowBlock(
     if (current.rows.some((row) => removed.has(row.id))) retained = []
   }
   const kept: { readonly block: TabularWindowBlock; readonly offset: number }[] = []
+  // Rows past the end that the answer tells are gone.
+  const told = incoming.visibleRowCount.kind === 'known' ? incoming.visibleRowCount.value : Infinity
   let offset = 0
   for (const block of retained) {
-    if (block.start + block.count <= incomingBlock.start || block.start >= incomingBlock.start + incomingBlock.count) {
+    const end = block.start + block.count
+    if (end <= told && (end <= incomingBlock.start || block.start >= incomingBlock.start + incomingBlock.count)) {
       kept.push({ block, offset })
     }
     offset += block.count
@@ -209,13 +213,19 @@ export function mergeTabularWindowBlock(
   }
   let visibleRowCount: TabularCount = incoming.visibleRowCount
   let matchingLeafCount: TabularCount = incoming.matchingLeafCount
-  if (visibleRowCount.kind === 'unknown' && current?.visibleRowCount.kind === 'known') visibleRowCount = current.visibleRowCount
-  if (matchingLeafCount.kind === 'unknown' && current?.matchingLeafCount.kind === 'known') matchingLeafCount = current.matchingLeafCount
-  // Fewer rows than asked for means the data ended there, which settles an unknown total.
-  if (visibleRowCount.kind === 'unknown' && (incomingBlock.count < access.count || incoming.pageInfo?.hasNextPage === false)) {
-    visibleRowCount = Object.freeze({ kind: 'known' as const, value: incomingBlock.start + incomingBlock.count })
-    if (matchingLeafCount.kind === 'unknown') matchingLeafCount = visibleRowCount
+  if (visibleRowCount.kind === 'unknown') {
+    const former = current?.visibleRowCount.kind === 'known' ? current.visibleRowCount.value : null
+    const total = settleWindowTotal(former, access, incomingBlock.count, {
+      hasNext: incoming.pageInfo?.hasNextPage,
+      follows: blocks.some((block) => block.start + block.count === access.start),
+    })
+    if (total !== null) {
+      visibleRowCount = Object.freeze({ kind: 'known' as const, value: total })
+      if (matchingLeafCount.kind === 'unknown' && total === former) matchingLeafCount = current!.matchingLeafCount
+    }
   }
+  // Every row of a flat window matches, so the total counts the matches too.
+  if (matchingLeafCount.kind === 'unknown' && countLeaves(rows) === rows.length) matchingLeafCount = visibleRowCount
   const view: TabularView = Object.freeze({
     ...incoming,
     visibleRowCount,
@@ -280,13 +290,6 @@ interface DetailProjection {
 
 const withDetails = new WeakMap<TabularView, DetailProjection>()
 
-/** How many leading rows of a grouped window are context-only ancestors, which stand for no position of their own. */
-function leadingContextCount(rows: readonly TabularResolvedRow[]): number {
-  let count = 0
-  while (count < rows.length && (rows[count] as { readonly contextOnly?: boolean }).contextOnly === true) count += 1
-  return count
-}
-
 function projectWindowRows(view: TabularView): readonly TabularProjectedRow[] {
   const access = view.access
   const blocks = view.windowBlocks
@@ -334,16 +337,29 @@ export function getTabularRowOffset(view: TabularView): number {
 }
 
 /**
- * A grouped window response with an unknown total settles it when the data ended inside the window:
- * fewer observable rows than asked for, or `pageInfo.hasNextPage === false`. Flat windows settle in
- * `mergeTabularWindowBlock`. Returns the same view when nothing settles. Time: O(context rows).
+ * The row total that a window without a count of its own tells, or null while none is known. A `former` total of the same
+ * rows stands as long as the window agrees with it. Otherwise fewer rows than asked for, or the word that none follow,
+ * mean that the data ended there. No rows at all mean that it ended there or earlier, which the row before the window
+ * decides: `follows` tells whether it is held.
  */
-export function settleGroupedWindowTotal(view: TabularView): TabularView {
+function settleWindowTotal(
+  former: number | null,
+  asked: { readonly start: number; readonly count: number },
+  read: number,
+  { hasNext, follows }: { readonly hasNext: boolean | undefined; readonly follows: boolean },
+): number | null {
+  const end = asked.start + read
+  if (former !== null && read === Math.max(0, Math.min(asked.count, former - asked.start)) && (hasNext === undefined || hasNext === end < former)) return former
+  const ended = hasNext === undefined ? read < asked.count : !hasNext
+  return ended && (end === 0 || read > 0 || follows) ? end : null
+}
+
+/** Settles the total of a grouped window, which replaces the view. Flat windows settle in `mergeTabularWindowBlock`. Time: O(context rows). */
+export function settleGroupedWindowTotal(view: TabularView, former: number | null): TabularView {
   const access = view.access
   if (access.kind !== 'window' || view.visibleRowCount.kind !== 'unknown') return view
-  const observable = view.rows.length - leadingContextCount(view.rows)
-  if (observable >= access.count && view.pageInfo?.hasNextPage !== false) return view
-  return Object.freeze({ ...view, visibleRowCount: Object.freeze({ kind: 'known' as const, value: access.start + observable }) })
+  const total = settleWindowTotal(former, access, view.rows.length - leadingContextCount(view.rows), { hasNext: view.pageInfo?.hasNextPage, follows: false })
+  return total === null ? view : Object.freeze({ ...view, visibleRowCount: Object.freeze({ kind: 'known' as const, value: total }) })
 }
 
 /** `aria-rowcount` without header rows: the known row total, or -1 while it is unknown. */

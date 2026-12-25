@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createDataGrid } from '../../.verification-dist/profiles/data-grid.js'
 import { createDataTable } from '../../.verification-dist/profiles/data-table.js'
-import { createClientTabularSource, resolveClientTabularRequest } from '../../.verification-dist/source/source.js'
+import { createClientTabularSource, createTabularViewResponse, resolveClientTabularRequest } from '../../.verification-dist/source/source.js'
 import {
   createTabularCSVExportAdapter,
   createTabularCSVImportAdapter,
@@ -181,6 +181,49 @@ test('EXPORT-07: an export before any view exists, and a grouped all-matching ex
   assert.equal(refused.error.code, 'invalid-interchange-options')
   assert.equal((await exportTabular(grouped, collector(), { scope: 'view' })).ok, true, 'the view of a grouped table still exports')
   table.dispose()
+})
+
+test('EXPORT-08: a table of pages exports in pages, each with the cursor of the one before, and never leaves rows out in silence', async () => {
+  const paged = loaded({}, { kind: 'page', page: 1, itemsPerPage: 5, visibleRowCount: null, pagination: null })
+  /** Answers pages of at most `limit` rows with the links that `linksOf` gives for the rows read so far. */
+  const server = (linksOf, limit = Infinity) => {
+    const asked = []
+    return { asked, resolve: (request) => {
+      const { page, itemsPerPage, cursor } = request.access
+      asked.push([page, cursor])
+      const start = cursor === null ? (page - 1) * itemsPerPage : Number(cursor)
+      const rows = records.slice(start, start + Math.min(itemsPerPage, limit)).map(({ id, ...cells }) => ({ id, cells }))
+      return createTabularViewResponse(request, { columns: schema.columns, rows, ...linksOf(start + rows.length) })
+    } }
+  }
+  const all = records.map((record) => record.id)
+  const cases = [
+    [server(() => ({ total: records.length })), [[1, null], [2, null], [3, null]]],
+    // Counted once, with the first page.
+    [server((end) => (end === 10 ? { total: records.length } : {})), [[1, null], [2, null], [3, null]]],
+    [server((end) => ({ hasNextPage: end < records.length })), [[1, null], [2, null], [3, null]]],
+    [server((end) => ({ nextCursor: end < records.length ? String(end) : null })), [[1, null], [2, '10'], [3, '20']]],
+    // A server that gives fewer rows than it was asked for still leads to all of them by its cursors.
+    [server((end) => ({ nextCursor: end < records.length ? String(end) : null }), 9), [[1, null], [2, '9'], [3, '18']]],
+  ]
+  for (const [{ asked, resolve: answer }, expected] of cases) {
+    const adapter = collector()
+    const result = await exportTabular(paged, adapter, { scope: 'all-matching', chunkSize: 10, resolve: answer })
+    assert.equal(result.ok, true, JSON.stringify(result))
+    assert.deepEqual(asked, expected)
+    assert.deepEqual(adapter.rows.map((row) => row.rowID), all)
+  }
+  for (const links of [() => ({ total: records.length }), () => ({ hasNextPage: true }), () => ({ nextCursor: '0' })]) {
+    const adapter = collector()
+    const short = await exportTabular(paged, adapter, { scope: 'all-matching', chunkSize: 10, resolve: server(links, 9).resolve })
+    assert.equal(short.error?.code, 'interchange-failed')
+    assert.equal(adapter.calls.at(-1)[0], 'abort')
+  }
+  // A server that ignores the page size does not say which rows the next page would hold.
+  const whole = await exportTabular(paged, collector(), { scope: 'all-matching', chunkSize: 10,
+    resolve: (request) => ({ ...server(() => ({ total: records.length })).resolve({ ...request, access: { ...request.access, itemsPerPage: 50 } }), access: request.access }) })
+  assert.equal(whole.error?.code, 'interchange-failed')
+  paged.dispose()
 })
 
 test('CSV-01: the CSV export adapter writes RFC 4180 with a neutralized header and cells, to a sink or whole', async () => {

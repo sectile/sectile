@@ -1,5 +1,5 @@
 import { unwrap } from '@sectile/core/result'
-import { deriveSafeTabularPageStart } from '../model/access.js'
+import { checkPageAnswer, countLeaves, deriveSafeTabularPageStart, hasNoClosedGroup, sameCount } from '../model/access.js'
 import { fail, ok, validateID } from '../foundation.js'
 import { checkResponseRowBudget, createClientWindowReader, createContextParentIndexes, nextClientViewRevision, preparedViewOf, retainRemovedRowIDs } from './source.view.js'
 import { canonicalizeTabularStateQuery, tryCreateTabularModel, tryResolveTabularLimits } from '../model/model.js'
@@ -325,18 +325,39 @@ export function validateTabularQuery(
   return resolved.ok ? canonicalizeTabularStateQuery({ columns: columnSchema.columns, limits: resolved.value }, query) : resolved
 }
 
-/** Rows and counts a remote source resolved for one request, with the column schema they belong to. */
-export interface TabularResponseInput<Row extends TabularRow = TabularRow> {
+/** A leaf row as a server gives it: without a `kind`, and a cell without a value may be absent. */
+export interface TabularPlainRow<Cells extends object = Readonly<Record<string, TabularWireValue | undefined>>> {
+  readonly kind?: undefined
+  readonly id: TabularRowID
+  readonly cells: Cells
+}
+
+/**
+ * The rows a remote source read for one request, and what it knows about the others: a `total`, a `nextCursor` or
+ * whether a page follows. Without any of it no page follows, unless an earlier page of the same query told a total that
+ * says so. A list that is read page by page follows the same rules.
+ */
+export interface TabularAnswer<Row extends TabularRow | TabularPlainRow = TabularRow | TabularPlainRow> {
+  /** Every page but the last is full. */
+  readonly rows: readonly Row[]
+  /** How many rows match on all pages. It stands for both counts below, which differ only in a grouped table. */
+  readonly total?: number | undefined
+  /** The cursor of the next page, or null on the last one. The request for that page carries it as `access.cursor`. */
+  readonly nextCursor?: string | null | undefined
+  readonly previousCursor?: string | null | undefined
+  /** Whether a page follows, for a source that knows neither a total nor a cursor. */
+  readonly hasNextPage?: boolean | undefined
+  readonly matchingLeafCount?: number | 'unknown' | undefined
+  readonly visibleRowCount?: number | 'unknown' | undefined
+  readonly removedRowIDs?: readonly TabularRowID[] | undefined
+  /** The way on from this page as one object, in place of the three fields above. */
+  readonly pageInfo?: TabularPageInfo | undefined
+}
+
+/** An answer with the columns its rows belong to. */
+export interface TabularResponseInput<Row extends TabularRow | TabularPlainRow = TabularRow | TabularPlainRow> extends TabularAnswer<Row> {
   readonly columns: TabularColumnSchema['columns']
   readonly headers?: TabularColumnSchema['headers']
-  readonly rows: readonly Row[]
-  /** Defaults to the number of leaf rows in `rows`. */
-  readonly matchingLeafCount?: number | 'unknown'
-  /** Defaults to the number of rows in `rows`. */
-  readonly visibleRowCount?: number | 'unknown'
-  readonly removedRowIDs?: readonly TabularRowID[]
-  /** Required when `visibleRowCount` is 'unknown' on a page response; says whether a next page exists. */
-  readonly pageInfo?: TabularPageInfo
 }
 
 /** The request fields a response echoes so the controller can match it to its request. */
@@ -346,13 +367,22 @@ export type TabularResponseIdentity = Pick<TabularRequest,
 const tabularCount = (value: number | 'unknown'): TabularCount =>
   value === 'unknown' ? { kind: 'unknown' } : { kind: 'known', value }
 
-/** Answers a request with rows a remote source resolved, echoing the request's identity and revisions. */
-export function createTabularViewResponse<Row extends TabularRow>(
+/**
+ * Answers a request with rows a remote source read, echoing the request's identity and revisions. Plain rows become
+ * leaf rows with a null for each column they have no cell for. Cost: O(rows x columns) for plain rows, O(rows) else.
+ */
+export function createTabularViewResponse<Row extends TabularRow = TabularRow>(
   request: TabularResponseIdentity,
-  { columns, headers = [], rows, matchingLeafCount, visibleRowCount = rows.length, removedRowIDs = [], pageInfo }: TabularResponseInput<Row>,
+  { columns, headers = [], rows: given, removedRowIDs = [], ...answer }: TabularResponseInput<Row | TabularPlainRow>,
 ): TabularViewResponse<Row> {
-  let leaves = 0
-  if (matchingLeafCount === undefined) for (const row of rows) if (row.kind === 'leaf') leaves++
+  const { total } = answer
+  const plain = given.some((row) => row.kind === undefined)
+  const paths = plain ? columns.map(({ id }) => ({ id, segments: parseCellPath(id, MAX_CELL_PATH) })) : []
+  const rows = (plain ? given.map((row) => row.kind === undefined ? completeRow(row, paths) : row) : given) as readonly Row[]
+  const whole = isWholeAnswer(request.access, answer)
+  const visibleRowCount = answer.visibleRowCount ?? total ?? (whole ? rows.length : 'unknown')
+  const matchingLeafCount = answer.matchingLeafCount ?? total ?? (whole && answer.visibleRowCount === undefined && hasNoClosedGroup(rows) ? countLeaves(rows) : 'unknown')
+  const pageInfo = answer.pageInfo ?? pageInfoOf(request.access, answer, visibleRowCount)
   return {
     protocolVersion: request.protocolVersion,
     requestID: request.requestID,
@@ -362,7 +392,7 @@ export function createTabularViewResponse<Row extends TabularRow>(
     viewRevision: request.requestID,
     access: request.access,
     rows,
-    matchingLeafCount: tabularCount(matchingLeafCount ?? leaves),
+    matchingLeafCount: tabularCount(matchingLeafCount),
     visibleRowCount: tabularCount(visibleRowCount),
     columnSchema: { revision: request.columnSchemaRevision, columns, headers },
     removedRowIDs,
@@ -370,13 +400,44 @@ export function createTabularViewResponse<Row extends TabularRow>(
   }
 }
 
+type TabularAnswerLinks = Pick<TabularAnswer, 'nextCursor' | 'previousCursor' | 'hasNextPage' | 'pageInfo'>
+
+/**
+ * Rows from the start of the table that come without a word about others are all of its rows. For a page the table
+ * decides it, because an earlier page may have told more.
+ */
+function isWholeAnswer(access: TabularRequestAccess, { nextCursor, previousCursor, hasNextPage, pageInfo }: TabularAnswerLinks): boolean {
+  return nextCursor === undefined && previousCursor === undefined && hasNextPage === undefined && pageInfo === undefined
+    && (access.kind === 'rows' || (access.kind === 'window' && access.start === 0))
+}
+
+/** What an answer tells about the neighbours of a page, or nothing where it does not tell of them. A window has no cursors. */
+function pageInfoOf(access: TabularRequestAccess, { nextCursor, previousCursor, hasNextPage }: TabularAnswerLinks, count: number | 'unknown'): TabularPageInfo | undefined {
+  if (access.kind !== 'page') return hasNextPage === undefined ? undefined : { hasNextPage }
+  if (nextCursor === undefined && previousCursor === undefined && hasNextPage === undefined) return undefined
+  return {
+    hasNextPage: hasNextPage ?? (nextCursor === undefined ? count !== 'unknown' && access.page * access.itemsPerPage < count : nextCursor !== null),
+    ...(nextCursor === undefined ? {} : { nextCursor }),
+    ...(previousCursor === undefined ? {} : { previousCursor }),
+  }
+}
+
+/** How deep a column id such as `address.city` may point into a plain row; it is the default depth of a cell value. */
+const MAX_CELL_PATH = 32
+
+function completeRow(row: TabularPlainRow, columns: readonly { readonly id: string; readonly segments: readonly CellPathSegment[] | null }[]): TabularRow {
+  const cells = Object.fromEntries(Object.entries(row.cells).map(([id, value]) => [id, value ?? null]))
+  for (const { id, segments } of columns) if (!hasCellValue(cells, id, segments)) cells[id] = null
+  return { kind: 'leaf', id: row.id, cells }
+}
+
 /**
  * Answers a new controller's first request before the controller exists, for its `initialView`.
  * A new controller starts every revision at zero, and its first request takes request revision one.
  */
-export function createInitialTabularViewResponse<Row extends TabularRow>(
+export function createInitialTabularViewResponse<Row extends TabularRow = TabularRow>(
   access: TabularAccessRange,
-  input: TabularResponseInput<Row>,
+  input: TabularResponseInput<Row | TabularPlainRow>,
 ): TabularViewResponse<Row> {
   return createTabularViewResponse({
     protocolVersion: 1, requestID: 1, sourceGeneration: 0, queryRevision: 0, expansionRevision: 0, columnSchemaRevision: 0, access,
@@ -467,9 +528,6 @@ export function synchronizeTabularView(
   if (!visibleRowCount.ok) return visibleRowCount
   const pageInfo = normalizePageInfo(pageInfoInput, request.access.kind, limits)
   if (!pageInfo.ok) return pageInfo
-  if (request.access.kind === 'page' && visibleRowCount.value.kind !== 'known' && pageInfo.value === null) {
-    return fail('transition-rejection', 'response-envelope-mismatch', 'Page responses with an unknown visible row count require pageInfo.hasNextPage.')
-  }
   const exceeded = checkResponseRowBudget(rowCount, schema.value.schema.columns.length, limits)
   if (exceeded !== null) return exceeded
   const rows = normalizeRows(rowsInput as readonly TabularRow[], rowCount, schema.value.schema.columns, limits)
@@ -489,6 +547,9 @@ export function synchronizeTabularView(
     visibleRowCount.value,
   )
   if (crossInvariant !== null) return crossInvariant
+  const told = { visibleRowCount: visibleRowCount.value, matchingLeafCount: matchingLeafCount.value }
+  const counts = access.value.kind === 'page' ? checkPageAnswer(access.value, { rows: rows.value.rows, pageInfo: pageInfo.value, ...told }) : ok(told)
+  if (!counts.ok) return counts
   const view = Object.freeze({
     requestID: requestID as number,
     sourceGeneration: sourceGeneration as number,
@@ -496,8 +557,7 @@ export function synchronizeTabularView(
     expansionRevision: expansionRevision as number,
     viewRevision: viewRevision as number,
     access: access.value,
-    matchingLeafCount: matchingLeafCount.value,
-    visibleRowCount: visibleRowCount.value,
+    ...counts.value,
     rows: rows.value.rows,
     columnSchema: schema.value.schema,
     pageInfo: pageInfo.value,
@@ -526,9 +586,6 @@ function normalizePageInfo(
     }
     if (kind === 'window' && (nextCursor !== undefined || previousCursor !== undefined)) {
       return fail('transition-rejection', 'response-envelope-mismatch', 'Window responses cannot carry cursors.')
-    }
-    if (typeof nextCursor === 'string' && !hasNextPage) {
-      return fail('transition-rejection', 'response-envelope-mismatch', 'A next cursor requires hasNextPage.')
     }
     return ok(Object.freeze({
       hasNextPage,
@@ -574,10 +631,9 @@ function resolveClient<RecordValue>(
   const total = projected.value.rowCount
   const start = access.kind === 'page' ? deriveSafeTabularPageStart(access.page, access.itemsPerPage) : access.start
   const count = access.kind === 'page' ? access.itemsPerPage : access.count
-  if (start === null || start > total || (access.kind === 'page' && access.page !== 1 && start >= total)) {
-    return fail('transition-rejection', 'response-envelope-mismatch', 'Requested access range starts outside the resolved projection.', { start, total })
-  }
-  const rows = projected.value.readRows(start, Math.min(total, start + count))
+  if (start === null) return fail('transition-rejection', 'response-envelope-mismatch', 'Requested page has no safe start.')
+  // A range past the end holds no row; its count tells which rows remain.
+  const rows = start >= total ? ok(Object.freeze([])) : projected.value.readRows(start, Math.min(total, start + count))
   if (!rows.ok) return rows
   return ok(Object.freeze({
     protocolVersion: 1,
@@ -1627,13 +1683,15 @@ function validateResponseCrossInvariants(
     if (row.kind === 'leaf') leafCount += 1
   }
   const observableLength = rows.length - contextCount
-  if (matchingLeafCount.kind === 'known' && leafCount > matchingLeafCount.value) {
+  // The rows of a page decide about a count that was taken at another moment, as Core's rule for pages has it.
+  const counted = request.access.kind === 'window'
+  if (matchingLeafCount.kind === 'known' && leafCount > matchingLeafCount.value && (counted || !sameCount(matchingLeafCount, visibleRowCount))) {
     return fail('transition-rejection', 'response-envelope-mismatch', 'Returned leaf rows exceed the matching leaf count.', {
       returnedLeafRows: leafCount,
       matchingLeafCount: matchingLeafCount.value,
     })
   }
-  if (visibleRowCount.kind === 'known' && observableLength > visibleRowCount.value) {
+  if (counted && visibleRowCount.kind === 'known' && observableLength > visibleRowCount.value) {
     return fail('transition-rejection', 'response-envelope-mismatch', 'Returned visible rows exceed the visible row count.', {
       returnedVisibleRows: observableLength,
       visibleRowCount: visibleRowCount.value,
@@ -1642,10 +1700,9 @@ function validateResponseCrossInvariants(
   if (observableLength > capacity) {
     return fail('transition-rejection', 'response-envelope-mismatch', 'Returned rows exceed the requested access range.')
   }
-  if (visibleRowCount.kind === 'known') {
-    const expected = start <= visibleRowCount.value
-      ? Math.min(capacity, visibleRowCount.value - start)
-      : -1
+  if (counted && visibleRowCount.kind === 'known') {
+    // A window past the end holds no row, which tells the table to leave it.
+    const expected = Math.max(0, Math.min(capacity, visibleRowCount.value - start))
     if (observableLength !== expected) {
       return fail('transition-rejection', 'response-envelope-mismatch', 'Returned rows do not fill the requested range within the known visible count.', {
         start,

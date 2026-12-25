@@ -25,7 +25,8 @@ function bulkSnapshot(selection, total, rows = [{ kind: 'leaf', id: 'a', cells: 
       assert.notEqual(request, null)
       assert.equal(table.synchronizeView({ ...request, viewRevision: 1,
         matchingLeafCount: total === 'unknown' ? { kind: 'unknown' } : { kind: 'known', value: total },
-        visibleRowCount: { kind: 'known', value: rows.length }, rows,
+        // One count of a flat table tells the other, so neither is known here.
+        ...(total === 'unknown' ? { visibleRowCount: { kind: 'unknown' }, pageInfo: { hasNextPage: true } } : { visibleRowCount: { kind: 'known', value: rows.length } }), rows,
         columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'name' }], headers: [] }, removedRowIDs: [],
       }).ok, true)
     }

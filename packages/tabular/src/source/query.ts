@@ -4,6 +4,7 @@ import type {
   TabularAggregate,
   TabularDescriptorID,
   TabularFilter,
+  TabularFilterKind,
   TabularGroup,
   TabularLimits,
   TabularPivot,
@@ -42,6 +43,11 @@ const DEFAULT_QUERY_LIMITS: Pick<
 type QueryLimits = typeof DEFAULT_QUERY_LIMITS
 const queryLimits = new WeakMap<object, QueryLimits>()
 type CanonicalQuery = TabularQuery
+
+/** The predicate a filter of each kind is written with unless its column names another one. */
+export const tabularFilterPredicates: Readonly<Record<TabularFilterKind, TabularPolicyKey>> = Object.freeze({
+  text: 'contains', choice: 'equals', multiple: 'one-of', number: 'between', date: 'between', toggle: 'equals',
+})
 
 /** Compare admitted descriptors without serializing or retaining caller input. */
 export function sameTabularQuery(left: TabularQuery, right: TabularQuery): boolean {
@@ -480,6 +486,7 @@ export type {
   TabularAggregate,
   TabularDescriptorID,
   TabularFilter,
+  TabularFilterKind,
   TabularGroup,
   TabularPivot,
   TabularPolicyKey,

@@ -1,9 +1,6 @@
 import { sameQueryValue } from '../foundation.js'
-import type { TabularColumnID, TabularFilter, TabularPolicyKey, TabularQuery, TabularQueryValue, TabularSort } from '../tabular.contracts.js'
-import { applyTabularQueryEvent, createTabularQuery } from './query.js'
-
-/** What a column's filter holds, which is also the control that writes it. */
-export type TabularQueryParamFilter = 'text' | 'choice' | 'multiple' | 'number' | 'date' | 'toggle'
+import type { TabularColumnID, TabularFilter, TabularFilterKind, TabularPolicyKey, TabularQuery, TabularQueryValue, TabularSort } from '../tabular.contracts.js'
+import { applyTabularQueryEvent, createTabularQuery, tabularFilterPredicates } from './query.js'
 
 /** The name of a filter's parameter. A `number` or `date` range has two, `<name>.min` and `<name>.max` unless both are given. */
 export type TabularQueryParamName = string | { readonly min: string; readonly max: string }
@@ -14,10 +11,10 @@ export interface TabularQueryParamColumn {
   /** Defaults to the id of the column. */
   readonly param?: TabularQueryParamName | undefined
   /** Without it the column has no filter parameter. */
-  readonly filter?: TabularQueryParamFilter | undefined
+  readonly filter?: TabularFilterKind | undefined
   /** The values a `choice` or `multiple` filter accepts; without it any text is one. */
   readonly values?: readonly string[] | undefined
-  /** Defaults to the predicate that fits the filter: `contains`, `equals`, `one-of`, or `between` for a range. */
+  /** Defaults to the predicate of the filter kind, as `tabularFilterPredicates` names it. */
   readonly predicate?: TabularPolicyKey | undefined
   /** The comparator of the column's sort rule. Without it the column has no sort parameter. */
   readonly sort?: TabularPolicyKey | undefined
@@ -48,9 +45,6 @@ export interface TabularQueryParams {
   fromParams(params: TabularQueryParamInput | { getAll(name: string): readonly string[] }): TabularQuery
 }
 
-const PREDICATES: Readonly<Record<TabularQueryParamFilter, TabularPolicyKey>> = Object.freeze({
-  text: 'contains', choice: 'equals', multiple: 'one-of', number: 'between', date: 'between', toggle: 'equals',
-})
 const DIRECTIONS = Object.freeze({ asc: 'ascending', desc: 'descending' } as const)
 const NUMBER = /^-?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/iu
 const DATE = /^\d{4}-\d\d-\d\d$/u
@@ -137,8 +131,8 @@ export function createTabularQueryParams({ columns, sortParam = 'sort' }: Tabula
   return Object.freeze({ toParams, fromParams })
 }
 
-function filterParams(column: TabularQueryParamColumn, kind: TabularQueryParamFilter): FilterParams {
-  const { id, param = id, values, predicate = PREDICATES[kind] } = column
+function filterParams(column: TabularQueryParamColumn, kind: TabularFilterKind): FilterParams {
+  const { id, param = id, values, predicate = tabularFilterPredicates[kind] } = column
   const filterOf = (value: TabularQueryValue): TabularFilter => ({ id, scope: 'column', columnID: id, predicate, value, enabled: true })
   if (kind === 'number' || kind === 'date') {
     const names = typeof param === 'string' ? [`${param}.min`, `${param}.max`] as const : [param.min, param.max] as const

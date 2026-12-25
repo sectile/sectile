@@ -147,7 +147,8 @@ test('range materialization preflights bounds and preserves eager error discover
   })
   reads = 0
   assert.equal(duplicate.resolve(first).error.code, 'duplicate-identity')
-  assert.equal(client.resolve({ ...first, access: { kind: 'window', start: 5, count: 1 } }).error.code, 'response-envelope-mismatch')
+  const past = client.resolve({ ...first, access: { kind: 'window', start: 5, count: 1 } }).value
+  assert.deepEqual([past.rows, past.visibleRowCount], [[], { kind: 'known', value: 4 }], 'a window past the end is told where the rows end')
   for (const [limits, code] of [
     [{ maxRows: 1 }, 'row-ceiling-exceeded'],
     [{ maxProjectedCells: 7 }, 'projected-cell-ceiling-exceeded'],
@@ -387,7 +388,7 @@ test('TAB-SRC-03: response synchronization rejects stale or mismatched envelopes
   assert.equal(accepted.value.viewRevision, 1)
 })
 
-test('TAB-SRC-04: page responses require known totals while windows allow unknown totals', () => {
+test('TAB-SRC-04: a page and a window may leave their totals unknown', () => {
   const pageRequest = request()
   const base = resolveClientTabularRequest(source(), pageRequest)
   assert.equal(base.ok, true)
@@ -395,8 +396,8 @@ test('TAB-SRC-04: page responses require known totals while windows allow unknow
     ...base.value,
     visibleRowCount: { kind: 'unknown' },
   })
-  assert.equal(unknownPage.ok, false)
-  assert.equal(unknownPage.error.code, 'response-envelope-mismatch')
+  // What an earlier page told may still hold, which only the table knows.
+  assert.deepEqual([unknownPage.ok, unknownPage.value.visibleRowCount], [true, { kind: 'unknown' }])
 
   const windowRequest = request({ access: { kind: 'window', start: 0, count: 2 } })
   const windowResponse = resolveClientTabularRequest(source(), windowRequest)
@@ -704,7 +705,7 @@ test('TAB-SRC-06: every response envelope coordinate and ordering rule rejects i
   assert.equal(staleSchema.error.code, 'response-envelope-mismatch')
 })
 
-test('TAB-SRC-07: page one may bootstrap an empty total while later unknown pages reject', () => {
+test('TAB-SRC-07: page one may bootstrap an empty total while a page past the end holds no row', () => {
   const empty = source([])
   const first = resolveClientTabularRequest(empty, request({
     access: { kind: 'page', page: 1, itemsPerPage: 25 },
@@ -715,8 +716,8 @@ test('TAB-SRC-07: page one may bootstrap an empty total while later unknown page
   const later = resolveClientTabularRequest(empty, request({
     access: { kind: 'page', page: 2, itemsPerPage: 25 },
   }))
-  assert.equal(later.ok, false)
-  assert.equal(later.error.code, 'response-envelope-mismatch')
+  assert.equal(later.ok, true)
+  assert.deepEqual([later.value.rows, later.value.visibleRowCount], [[], { kind: 'known', value: 0 }])
 })
 
 test('TAB-SRC-08: authoritative deletion deltas require unique valid row identities', () => {
@@ -769,18 +770,28 @@ test('ISSUE-056: response row identity is captured once before canonicalization'
 })
 
 test('TAB-SRC-11: response cross-invariants reject overlap, impossible counts, and incomplete ranges', () => {
-  const active = request()
+  const active = request({ access: { kind: 'page', page: 1, itemsPerPage: 4 } })
   const resolved = resolveClientTabularRequest(source(), active)
   assert.equal(resolved.ok, true)
   const cases = [
     { ...resolved.value, removedRowIDs: ['r1'] },
     { ...resolved.value, matchingLeafCount: { kind: 'known', value: 3 } },
     { ...resolved.value, visibleRowCount: { kind: 'known', value: 3 } },
+    // A page that is not full although its own total goes on after it.
+    { ...resolved.value, rows: resolved.value.rows.slice(0, 3), visibleRowCount: { kind: 'known', value: 9 }, matchingLeafCount: { kind: 'known', value: 9 } },
   ]
   for (const response of cases) {
     const result = synchronizeTabularView(active, response)
     assert.equal(result.ok, false)
     assert.equal(result.error.code, 'response-envelope-mismatch')
+  }
+  // The rows of a last page that is not full say where the table ends, whatever was counted a moment earlier.
+  const last = request()
+  const short = resolveClientTabularRequest(source(), last).value
+  for (const value of [3, 5]) {
+    const count = { kind: 'known', value }
+    const view = synchronizeTabularView(last, { ...short, visibleRowCount: count, matchingLeafCount: count })
+    assert.deepEqual([view.value.visibleRowCount.value, view.value.matchingLeafCount.value], [4, 4])
   }
 
   const windowRequest = request({ access: { kind: 'window', start: 0, count: 2 } })

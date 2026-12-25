@@ -69,7 +69,9 @@ for (const path of await files('dist')) {
 // The rank-based client sort (unique values compared once, then native ordering of packed rank keys), the leaf cell
 // templates and the closure-free search predicate bring it to 323,305 bytes. The conversion between a query and URL
 // parameters (`./params`, 5,080 bytes in an entry of its own) and the rules that outlive their column bring it to 328,542.
-const javascriptByteCeiling = 328_700
+// Settling the counts of a page and a window from what several answers tell, the move back to the rows that are shown
+// after a cancel, and an export that reads its pages by the same rule bring it to 340,031 bytes.
+const javascriptByteCeiling = 341_000
 assert.ok(javascriptBytes < javascriptByteCeiling, `JavaScript footprint ${javascriptBytes} exceeds the ${javascriptByteCeiling}-byte ceiling`)
 
 const evidence = {

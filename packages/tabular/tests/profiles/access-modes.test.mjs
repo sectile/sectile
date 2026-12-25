@@ -56,7 +56,7 @@ test('page access with an unknown total pages by cursor and reports next-only na
     }))
     assert.equal(first.ok, true, JSON.stringify(first))
     assert.deepEqual(getTabularPageNavigation(table.getSnapshot()), {
-      page: 1, itemsPerPage: 2, total: null, pageCount: null, hasPrevious: false, hasNext: true,
+      page: 1, itemsPerPage: 2, total: null, firstPage: 1, pageCount: 2, ended: false, hasPrevious: false, hasNext: true,
     })
     const view = table.getSnapshot().state.acceptedViewState.view
     assert.equal(getTabularRowTotal(view), -1)
@@ -117,6 +117,137 @@ test('retained cursors stay within the configured ceiling and drop the farthest 
   } finally {
     table.dispose()
   }
+})
+
+/** Answers the pending request with plain rows, as a server gives them. */
+const answer = (table, input) => {
+  const result = table.synchronizeView(createTabularViewResponse(pending(table), { columns, ...input }))
+  assert.equal(result.ok, true, JSON.stringify(result))
+}
+const plainRows = (start, count) => Array.from({ length: count }, (_, index) => ({ id: `r${start + index}`, cells: { a: start + index } }))
+const accessOf = (table) => table.getSnapshot().state.accessState
+
+test('a page event keeps the total and the page size, and refuses a page the source does not have', () => {
+  const table = pageTable()
+  try {
+    answer(table, { rows: plainRows(0, 2), total: 9 })
+    assert.equal(table.dispatch({ type: 'set-page', page: 5 }).ok, true)
+    assert.deepEqual(pending(table).access, { kind: 'page', page: 5, itemsPerPage: 2, cursor: null })
+    // The query is the same, so its total still stands while the page loads.
+    assert.deepEqual(getTabularPageNavigation(table.getSnapshot()), {
+      page: 5, itemsPerPage: 2, total: 9, firstPage: 1, pageCount: 5, ended: true, hasPrevious: true, hasNext: false,
+    })
+    answer(table, { rows: plainRows(8, 1), total: 9 })
+    assert.equal(table.dispatch({ type: 'set-page', page: 6 }).error.code, 'invalid-data-table-event')
+    assert.equal(table.dispatch({ type: 'set-page', page: 5 }).value.commands.length, 0, 'the page it is on')
+  } finally {
+    table.dispose()
+  }
+})
+
+test('another page size keeps the first row in view, or starts over where cursors lead', () => {
+  const counted = pageTable()
+  const cursors = pageTable()
+  try {
+    answer(counted, { rows: plainRows(0, 2), total: 20 })
+    counted.dispatch({ type: 'set-page', page: 6 })
+    answer(counted, { rows: plainRows(10, 2), total: 20 })
+    assert.equal(counted.dispatch({ type: 'set-items-per-page', itemsPerPage: 5 }).ok, true)
+    assert.deepEqual(pending(counted).access, { kind: 'page', page: 3, itemsPerPage: 5, cursor: null })
+    assert.equal(counted.dispatch({ type: 'set-items-per-page', itemsPerPage: 0 }).ok, false)
+
+    answer(cursors, { rows: plainRows(0, 2), nextCursor: 'c2' })
+    cursors.dispatch({ type: 'set-page', page: 2 })
+    answer(cursors, { rows: plainRows(2, 2), nextCursor: 'c3' })
+    assert.equal(cursors.dispatch({ type: 'set-items-per-page', itemsPerPage: 5 }).ok, true)
+    assert.deepEqual(pending(cursors).access, { kind: 'page', page: 1, itemsPerPage: 5, cursor: null })
+  } finally {
+    counted.dispose()
+    cursors.dispose()
+  }
+})
+
+test('a page event needs page access', () => {
+  const table = windowTable(0, 10)
+  try {
+    assert.equal(table.dispatch({ type: 'set-page', page: 2 }).error.code, 'invalid-data-table-event')
+  } finally {
+    table.dispose()
+  }
+})
+
+test('a page that is gone gives way to the last one that remains', () => {
+  const table = pageTable()
+  try {
+    answer(table, { rows: plainRows(0, 2), total: 9 })
+    table.dispatch({ type: 'set-row-selection', selection: { kind: 'explicit-rows', rowIDs: ['r0', 'r1'] } })
+    table.dispatch({ type: 'set-page', page: 5 })
+    answer(table, { rows: [], total: 3, removedRowIDs: ['r1'] })
+    assert.deepEqual(pending(table).access, { kind: 'page', page: 2, itemsPerPage: 2, cursor: null })
+    const { state } = table.getSnapshot()
+    assert.equal(state.acceptedViewState.view.access.page, 1, 'the rows on the screen stay until the answer')
+    assert.deepEqual(state.rowSelection.rowIDs, ['r0'], 'a removed row leaves the selection')
+    answer(table, { rows: plainRows(2, 1), total: 3 })
+    assert.equal(accessOf(table).pagination.page, 2)
+
+    // A source without a total says it with an empty page that nothing follows.
+    table.dispatch({ type: 'replace-source' })
+    answer(table, { rows: plainRows(0, 2), nextCursor: 'c2' })
+    table.dispatch({ type: 'set-page', page: 2 })
+    answer(table, { rows: [], nextCursor: null })
+    assert.equal(pending(table).access.page, 1)
+    answer(table, { rows: [] })
+    assert.equal(pending(table), null)
+    assert.equal(getTabularLoadStatus(table.getSnapshot()), 'empty-no-data')
+  } finally {
+    table.dispose()
+  }
+})
+
+test('an owner that controls the access is told the page that remains', () => {
+  const told = []
+  const table = createDataTable({
+    columns, controlled: { accessState: true }, initialValues: { accessState: pageAccess(5) }, onAccessStateChange: (next) => told.push(next.page),
+  })
+  try {
+    answer(table, { rows: [], total: 3 })
+    assert.deepEqual(told, [2])
+    assert.equal(pending(table), null)
+    assert.equal(table.syncControlledValues({ accessState: pageAccess(2) }).ok, true)
+    assert.equal(pending(table).access.page, 2)
+    answer(table, { rows: plainRows(2, 1), total: 3 })
+    assert.equal(getTabularPageNavigation(table.getSnapshot()).page, 2)
+  } finally {
+    table.dispose()
+  }
+})
+
+test('a plain answer says what its fields say, and leaves to the table what it does not say', () => {
+  const page = (number) => ({ protocolVersion: 1, requestID: 1, sourceGeneration: 0, queryRevision: 0, expansionRevision: 0, columnSchemaRevision: 0,
+    access: { kind: 'page', page: number, itemsPerPage: 2, cursor: null } })
+  const read = (request, input) => {
+    const { matchingLeafCount, visibleRowCount, pageInfo } = createTabularViewResponse(request, { columns, rows: plainRows(0, 2), ...input })
+    return [matchingLeafCount.value ?? 'unknown', visibleRowCount.value ?? 'unknown', pageInfo]
+  }
+  assert.deepEqual(read(page(1), {}), ['unknown', 'unknown', undefined])
+  assert.deepEqual(read(page(3), {}), ['unknown', 'unknown', undefined])
+  // A window has no page before it that could have told more, so its rows from the start are the whole table.
+  const window = { ...page(1), access: { kind: 'window', start: 0, count: 5 } }
+  assert.deepEqual(read(window, {}), [2, 2, undefined])
+  // The rows of one answer never count the rows that match, neither of a flat table nor below a closed group.
+  assert.deepEqual(read(window, { visibleRowCount: 100 }), ['unknown', 100, undefined])
+  const closed = [{ kind: 'group', id: 'g', parentGroupID: null, depth: 0, expanded: false, cells: { a: 'G' } }]
+  assert.deepEqual(read(window, { rows: closed }), ['unknown', 1, undefined])
+  assert.deepEqual(read(window, { rows: [{ ...closed[0], expanded: true }, ...makeRows(0, 2)] }), [2, 3, undefined])
+  assert.deepEqual(read(page(1), { total: 7 }), [7, 7, undefined])
+  assert.deepEqual(read(page(1), { nextCursor: 'b' }), ['unknown', 'unknown', { hasNextPage: true, nextCursor: 'b' }])
+  assert.deepEqual(read(page(2), { nextCursor: null, total: 4 }), [4, 4, { hasNextPage: false, nextCursor: null }])
+  assert.deepEqual(read(page(1), { hasNextPage: true }), ['unknown', 'unknown', { hasNextPage: true }])
+  assert.deepEqual(read(page(1), { previousCursor: null, total: 7 }), [7, 7, { hasNextPage: true, previousCursor: null }])
+
+  const nested = [{ id: 'a' }, { id: 'address.city' }, { id: 'b' }]
+  const { rows } = createTabularViewResponse(page(1), { columns: nested, rows: [{ id: 'r', cells: { a: undefined, address: { city: 'Seoul' }, extra: 1 } }] })
+  assert.deepEqual(rows, [{ kind: 'leaf', id: 'r', cells: { a: null, address: { city: 'Seoul' }, extra: 1, b: null } }])
 })
 
 test('windows append aligned blocks, project gaps and bound the retained rows', () => {

@@ -1,4 +1,5 @@
 import type { CollectionWindowDirection, CollectionWindowState } from '@sectile/core/collection-window'
+import type { PageTrail } from '@sectile/core/page-source'
 import type { PaginationState } from '@sectile/core/pagination'
 import type { ErrorClass, Result, SectileError } from '@sectile/core/result'
 
@@ -236,6 +237,9 @@ export interface TabularFilter {
   readonly value: TabularQueryValue
   readonly enabled?: boolean
 }
+
+/** What a column's filter holds, which is also the control that writes it. */
+export type TabularFilterKind = 'text' | 'choice' | 'multiple' | 'number' | 'date' | 'toggle'
 
 export interface TabularGroup {
   readonly id: TabularDescriptorID
@@ -565,7 +569,8 @@ export type TabularAccessRange =
 /**
  * What a page response says about its neighbours. `hasNextPage` is required, because it is how a
  * page with an unknown total tells whether to offer next. A source that pages by cursor names the
- * cursor that reaches each neighbour, or null when there is none.
+ * cursor that reaches each neighbour, or null when there is none. A next cursor beside `hasNextPage: false`,
+ * such as the one of the last row, leads nowhere.
  */
 export interface TabularPageInfo {
   readonly hasNextPage: boolean
@@ -598,15 +603,15 @@ export interface TabularDetailRow {
 /** A projected row sequence entry: a row, the detail of an expanded row, or one gap for each unloaded range of a window. */
 export type TabularProjectedRow<Row extends TabularRow = TabularRow> = Row | TabularRowGap | TabularDetailRow
 
-/** The cursors that reach pages of one source, query and page size. Cleared when any of them changes. */
-export interface TabularPageCursors {
+/**
+ * The known pages of one source, query and page size, and the cursors that reach them. Another one starts over, and
+ * another expansion keeps the cursors alone.
+ */
+export interface TabularPageCursors extends PageTrail {
   readonly sourceGeneration: number
   readonly queryRevision: number
+  readonly expansionRevision: number
   readonly itemsPerPage: number
-  /** True once a response of this source carried cursors; from then on a page needs its cursor. */
-  readonly active: boolean
-  /** Ascending by page. Page 1 never needs an entry. */
-  readonly entries: readonly { readonly page: number; readonly cursor: string }[]
 }
 
 /**
@@ -685,7 +690,10 @@ export interface TabularViewResponse<Row extends TabularRow = TabularRow> {
   readonly rows: readonly Row[]
   readonly columnSchema: TabularColumnSchema
   readonly removedRowIDs: readonly TabularRowID[]
-  /** Required when a page response's `visibleRowCount` is unknown. */
+  /**
+   * What a page response knows about its neighbours. A page response with an unknown `visibleRowCount` and without it
+   * keeps the count that an earlier page of the same query told; without one it is the last page.
+   */
   readonly pageInfo?: TabularPageInfo
 }
 

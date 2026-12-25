@@ -1,4 +1,4 @@
-import { canonicalizeTabularAccessState, cursorForPage } from '../model/access.js'
+import { canonicalizeTabularAccessState, cursorForPage, forgetTabularCount, forgetWindowCount, sameTabularAccess, takeTabularAccess } from '../model/access.js'
 import { canonicalizeTabularColumnState, projectTabularColumnPartitions, type TabularColumnPartitions } from '../model/columns.js'
 import { canonicalizeTabularExpansion } from '../model/expansion.js'
 import { overlayCommittedRows } from '../model/commits.js'
@@ -164,7 +164,7 @@ function prepareControlledValues(
         query: query.value,
         ...revisions.value,
         rowSelection: reconcileRowSelectionBinding(next.rowSelection, next.sourceGeneration, revisions.value.matchRevision, false),
-        ...(!model.controlled.accessState ? { accessState: resetAccessForQuery(next.accessState) } : {}),
+        accessState: model.controlled.accessState ? forgetTabularCount(next.accessState) : resetAccessForQuery(next.accessState),
       })
       requestNeeded = true
     }
@@ -200,16 +200,21 @@ function prepareControlledValues(
   if (values.accessState !== undefined && values.accessState !== current.accessState) {
     const accessState = canonicalizeTabularAccessState(values.accessState)
     if (!accessState.ok) return accessState
-    next = Object.freeze({ ...next, accessState: accessState.value })
-    requestNeeded = true
+    const asked = takeTabularAccess(next.accessState, accessState.value)
+    if (!sameTabularAccess(asked, next.accessState)) {
+      next = Object.freeze({ ...next, accessState: asked })
+      requestNeeded = true
+    }
   }
   if (values.expansion !== undefined && values.expansion !== current.expansion) {
     const expansion = canonicalizeTabularExpansion(values.expansion, model.limits)
     if (!expansion.ok) return expansion
-    const expansionRevision = nextRevision(next.expansionRevision)
-    if (!expansionRevision.ok) return expansionRevision
-    next = Object.freeze({ ...next, expansion: expansion.value, expansionRevision: expansionRevision.value })
-    requestNeeded = true
+    if (!sameIDs(expansion.value, next.expansion)) {
+      const expansionRevision = nextRevision(next.expansionRevision)
+      if (!expansionRevision.ok) return expansionRevision
+      next = Object.freeze({ ...next, expansion: expansion.value, expansionRevision: expansionRevision.value, accessState: forgetWindowCount(next.accessState) })
+      requestNeeded = true
+    }
   }
   if (values.detailExpansion !== undefined && values.detailExpansion !== current.detailExpansion) {
     const detailExpansion = canonicalizeTabularExpansion(values.detailExpansion, model.limits)
@@ -219,7 +224,14 @@ function prepareControlledValues(
     if (!replaced.ok) return replaced
     next = replaced.value.state
   }
-  return requestNeeded ? issueDataTableRequest(model, next) : ok(Object.freeze({ state: next, commands: Object.freeze([]) }))
+  if (requestNeeded) return issueDataTableRequest(model, next)
+  // A query of the table's own waits for the owner of its page. An owner that keeps the page has answered as well.
+  const { acceptedViewState, requestState } = next
+  if (requestState.kind === 'ready' && acceptedViewState.kind === 'current' && acceptedViewState.view.queryRevision !== next.queryRevision) {
+    const requested = issueDataTableRequest(model, next)
+    if (requested.ok) return requested
+  }
+  return ok(Object.freeze({ state: next, commands: Object.freeze([]) }))
 }
 
 /** The revisions a query change advances: always the query's, and the match's only when membership changed. */
@@ -288,7 +300,7 @@ export function projectDataTableState(model: Pick<TabularModel, 'spanPolicies' |
   })
 }
 
-function sameIDs(left: readonly string[], right: readonly string[]): boolean {
+export function sameIDs(left: readonly string[], right: readonly string[]): boolean {
   return left.length === right.length && left.every((id, index) => id === right[index])
 }
 

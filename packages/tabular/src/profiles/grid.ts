@@ -1,4 +1,4 @@
-import { type DataTableController, type DataTableEvent, type DataTableOptions, tryCreateDataTable } from './data-table.js'
+import { type DataTableController, type DataTableEvent, type DataTableOptions, type TabularAbandonOptions, tryCreateDataTable } from './data-table.js'
 import { synchronizeTabularView } from '../source/source.js'
 import { scanGridAxis } from '@sectile/core/grid'
 import { fail, nextRevision, ok, visibleRowIndexOf } from '../foundation.js'
@@ -309,7 +309,7 @@ export interface GridProfileController {
   syncControlledValues(values: GridProfileControlledValues): TabularResult<GridProfileState>
   requestView(): TabularResult<GridProfileState>
   failRequest(requestID: number, details: TabularRequestFailure): TabularResult<GridProfileState>
-  abandonRequest(requestID: number): TabularResult<GridProfileState>
+  abandonRequest(requestID: number, options?: TabularAbandonOptions): TabularResult<GridProfileState>
   subscribeCommands(listener: (command: GridProfileCommand) => void): () => void
   attachRequestExecutor(listener: (command: Extract<GridProfileCommand, { readonly type: 'request-view' }>) => void): TabularResult<() => void>
   dispose(): void
@@ -584,9 +584,9 @@ class GridProfileRuntime implements GridProfileController {
     return this.#withRequestOutcome((base) => base.failRequest(requestID, details))
   }
 
-  public abandonRequest(requestID: number): TabularResult<GridProfileState> {
+  public abandonRequest(requestID: number, options?: TabularAbandonOptions): TabularResult<GridProfileState> {
     if (this.#disposed) return gridProfileDisposed('abandon requests')
-    return this.#withRequestOutcome((base) => base.abandonRequest(requestID))
+    return this.#withRequestOutcome((base) => base.abandonRequest(requestID, options))
   }
 
   /** A request outcome changes only Tabular state, so the grid keeps its cursor and edit. */
