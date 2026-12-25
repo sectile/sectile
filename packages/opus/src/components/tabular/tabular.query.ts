@@ -5,7 +5,7 @@ import { onScopeDispose } from 'vue'
 /** The controller a filter control or the filter summary reads and writes: a Table, Grid or TreeGrid controller. */
 export type TabularFilterController = ColumnFilterController
 
-export type TabularFilterKind = 'text' | 'choice' | 'multiple' | 'number' | 'date' | 'toggle'
+export type { TabularFilterKind } from '@sectile/tabular'
 
 export interface TabularFilterOption {
   readonly value: string
@@ -47,16 +47,6 @@ export function filterButtonsOf(controller: TabularFilterController): readonly H
   return [...found].filter(element => element instanceof HTMLElement)
     .sort((left, right) => left.compareDocumentPosition(right) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)
 }
-
-/** The predicate a default control writes when the caller names none. */
-export const defaultFilterPredicate: Readonly<Record<TabularFilterKind, string>> = Object.freeze({
-  text: 'contains',
-  choice: 'equals',
-  multiple: 'one-of',
-  number: 'between',
-  date: 'between',
-  toggle: 'equals',
-})
 
 /** The enabled filter descriptors of a snapshot, whichever profile it came from. */
 export interface ActiveFilter {

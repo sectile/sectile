@@ -5,7 +5,6 @@ import { computed, defineComponent, h, onMounted, shallowRef, useSlots, useTempl
 import { defineComponentHandlers } from '../../component-handlers'
 import UIItemIcon from '../shared/UIItemIcon.vue'
 import UIOverflowText from '../overflow-text/UIOverflowText.vue'
-import UIReorderEdgeScroll from '../reorder/UIReorderEdgeScroll.vue'
 import UIReorderFeedback from '../reorder/UIReorderFeedback.vue'
 import UIReorderGroup from '../reorder/UIReorderGroup.vue'
 import UISequenceReorder from '../reorder/UISequenceReorder.vue'
@@ -91,7 +90,7 @@ const TabPreview = defineComponent({
   <!-- Tabs owns the roles; the reorder adds only movement and keeps focus on the tab handles. -->
   <UISequenceReorder ref="root" semantics="none" :items="values" :direction="direction" :disabled="!canReorder" controlled handle-only
     :activation-distance="5" :orientation="orientation" class="opus-tabs__reorder" v-bind="handlers"
-    v-slot="{ interaction, getPreviewState, refreshDropTarget }">
+    v-slot="{ interaction, getPreviewState }">
     <component :is="list" v-bind="listProps" as-child>
       <!-- The moving copy of the list takes only its classes, so the axis is a class as well as the list's orientation. -->
       <UIReorderGroup :layout="orientation === 'vertical' ? 'list' : 'horizontal'" preview-item-class="opus-tabs__item"
@@ -110,6 +109,5 @@ const TabPreview = defineComponent({
     <UIReorderFeedback v-if="canReorder" :interaction="interaction" :pointer-origin="pointerOrigin" lift-class="opus-tabs__lift">
       <template #lift="{ id }"><TabPreview :item="tabsById.get(id)" /></template>
     </UIReorderFeedback>
-    <UIReorderEdgeScroll :viewport="viewport" :interaction="interaction" :refresh-drop-target="refreshDropTarget" />
   </UISequenceReorder>
 </template>

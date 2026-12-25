@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useScrollArea, type ScrollEdge } from './scroll-area.controller'
 import { useInfiniteScroll, type InfiniteScrollLoadStatusChange, type InfiniteScrollRequest } from './infinite-scroll'
-import type { DataSource } from '../headless/data-source.contracts'
+import type { DataSource } from '@sectile/vue/data-source'
 
 const props = withDefaults(defineProps<{
   target?: HTMLElement | null

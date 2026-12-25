@@ -3,14 +3,14 @@ export { default as InView } from '../components/headless/UIInView.vue'
 export { default as ConfirmProvider } from '../components/providers/UIConfirmProvider.vue'
 export { createUIConfirmAction as createConfirmAction, useConfirm, type ConfirmActionOptions, type ConfirmOptions } from '../components/headless/confirm'
 export { default as AsyncAction } from '../components/headless/UIAsyncAction.vue'
-export { startAsyncWork, type AsyncActionContext, type AsyncRun, type AsyncWork, type AsyncWorkOutcome, type StartAsyncWorkOptions } from '../components/headless/actions'
+export { startAsyncWork, type AsyncWorkContext as AsyncActionContext, type AsyncRun, type AsyncWork, type AsyncWorkOutcome, type StartAsyncWorkOptions } from '@sectile/vue/data-source'
 export { useAsyncAction, type AsyncActionOutcome, type AsyncActionState,
   type AsyncActionStatusChange } from '../components/headless/async-action.controller'
 export { useActionBinding, type ActionBinding, type ActionSource } from '../components/headless/action-binding'
 export { useShortcuts, type Shortcuts, type ShortcutOptions, type ShortcutsOptions } from '../components/headless/keyboard-shortcuts'
 export { createDOMActionSource } from '../components/headless/action-source'
-export type { DataSnapshot, DataSource, DataValue } from '../components/headless/data-source.contracts'
-export { useDataSource, type DataController, type DataSourceOptions } from '../components/headless/data-source.controller'
+export { useDataSource, usePagedSource, type ContentState, type DataController, type DataSnapshot, type DataSource, type DataSourceOptions, type DataValue,
+  type PagedQuery, type PagedResult, type PagedSource, type PagedSourceController, type PagedSourceOptions, type PagedSourcePagination } from '@sectile/vue/data-source'
 export { default as Fullscreen } from '../components/headless/UIFullscreen.vue'
 export { default as MediaGesture } from '../components/headless/UIMediaGesture.vue'
 export { useFullscreen, type UseFullscreenOptions as FullscreenOptions,

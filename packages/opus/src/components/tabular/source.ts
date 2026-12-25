@@ -1,6 +1,8 @@
 import type {
+  TabularAnswer,
   TabularClientSourceOptions,
   TabularColumnSchema,
+  TabularPlainRow,
   TabularRequest,
   TabularRow,
   TabularViewResponse,
@@ -10,11 +12,12 @@ import {
   createInitialTabularViewResponse,
   createTabularViewResponse,
   resolveClientTabularRequest,
-  type TabularResponseInput,
 } from '@sectile/tabular/source'
-import type { DataSource } from '../headless/data-source.contracts'
+import type { DataSource } from '@sectile/vue/data-source'
+import { EMPTY_QUERY } from './table-data'
 
-export type TabularSourceResult<Row extends TabularRow = TabularRow> = Omit<TabularResponseInput<Row>, 'columns' | 'headers'>
+/** What a source answers: its rows, plain or as Tabular rows, and what it knows about the others. */
+export type TabularSourceResult<Row extends TabularRow = TabularRow> = TabularAnswer<Row | TabularPlainRow>
 
 export interface TabularSourceOptions<Row extends TabularRow = TabularRow> {
   readonly columns: TabularColumnSchema['columns']
@@ -38,17 +41,22 @@ export function createInitialTabularView<Row extends TabularRow>({ access, schem
   return createInitialTabularViewResponse(access, { ...schema, ...result })
 }
 
+/** Answers a request with what a source read, at once where the rows are here. The columns are those of the moment the rows arrive. */
+export function answerTabularRequest<Row extends TabularRow>(
+  request: TabularRequest, result: TabularSourceResult<Row> | PromiseLike<TabularSourceResult<Row>>, schema: () => SourceColumns,
+): TabularViewResponse<Row> | Promise<TabularViewResponse<Row>> {
+  const respond = (answer: TabularSourceResult<Row>) => createTabularViewResponse<Row>(request, { ...schema(), ...answer })
+  return isThenable(result) ? Promise.resolve(result).then(respond) : respond(result)
+}
+
 /**
  * A resolver that answers with the declared columns and the rows `source` reads. It names those columns as its
  * `columnSchema`, so a table can start with a filter, a sort or a column state and still reads its first rows itself.
  */
 export function createUITabularSource<Row extends TabularRow>({ columns, headers = [], source }: TabularSourceOptions<Row>) {
-  const resolve = (request: TabularRequest, context: { readonly signal: AbortSignal }) => {
-    const result = source.read(request, context)
-    return isThenable(result) ? Promise.resolve(result).then(result => createTabularViewResponse(request, { columns, headers, ...result }))
-      : createTabularViewResponse(request, { columns, headers, ...result })
-  }
-  return Object.assign(resolve, { columnSchema: { columns, headers } })
+  const schema = { columns, headers }
+  const resolve = (request: TabularRequest, context: { readonly signal: AbortSignal }) => answerTabularRequest<Row>(request, source.read(request, context), () => schema)
+  return Object.assign(resolve, { columnSchema: schema })
 }
 
 /**
@@ -80,10 +88,6 @@ export interface TabularClientInitialViewInput {
   /** The controller's `defaultExpansion`. */
   readonly expansion?: TabularRequest['expansion']
 }
-
-const EMPTY_QUERY: TabularRequest['query'] = Object.freeze({
-  sort: Object.freeze([]), filters: Object.freeze([]), groups: Object.freeze([]), aggregates: Object.freeze([]), pivots: Object.freeze([]),
-})
 
 /** Only a callable `then` makes a source result a promise; a result object that merely carries a `then` key is data. */
 function isThenable<Value>(result: Value | PromiseLike<Value>): result is PromiseLike<Value> {

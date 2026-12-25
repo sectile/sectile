@@ -1,9 +1,9 @@
 import { GridRoot } from '@sectile/vue/grid'
 import { TreeGridRoot } from '@sectile/vue/tree-grid'
 import { inheritFormComponentMetadata } from '@sectile/vue/form-boundary'
-import { defineComponent, getCurrentInstance, h, onBeforeUnmount, onMounted, type Component } from 'vue'
+import { defineComponent, getCurrentInstance, h, onMounted, shallowRef, type Component } from 'vue'
 import { gridBoundary, withPolicyProps, type WithPolicyProps } from '../shared/policy-props'
-import { bindTabularOverflowReveal } from './tabular.connection'
+import { useTabularOverflowReveal } from './tabular.connection'
 
 /**
  * A grid cuts long cell text with an ellipsis as the other tabular roots do (`tabular.css`), so its root reveals
@@ -16,12 +16,9 @@ function withOverflowReveal<Root extends Component>(root: Root): Root {
     ...inheritFormComponentMetadata(root),
     setup(_, { attrs, slots }) {
       const instance = getCurrentInstance()
-      let unbind: (() => void) | undefined
-      onMounted(() => {
-        const element = instance?.vnode.el
-        if (element instanceof Element) unbind = bindTabularOverflowReveal(element)
-      })
-      onBeforeUnmount(() => { unbind?.(); unbind = undefined })
+      const element = shallowRef<HTMLElement>()
+      useTabularOverflowReveal(element)
+      onMounted(() => { if (instance?.vnode.el instanceof HTMLElement) element.value = instance.vnode.el })
       return () => h(root, attrs, slots)
     },
   }) as unknown as Root
@@ -57,10 +54,11 @@ export { default as UITabularDateEditor } from './UITabularDateEditor.vue'
 export { default as UITabularCheckboxEditor } from './UITabularCheckboxEditor.vue'
 export { default as UIDataTable } from './UIDataTable.vue'
 export { default as UIDataGrid } from './UIDataGrid.vue'
-export { default as UIRemoteDataTable } from './UIRemoteDataTable.vue'
-export { createTableData, type TableData, type TabularTransferOutcome } from './local-data'
+export type { TableData } from './table-data'
+export type { TabularTransferOutcome } from './data-view'
+export { createTableData, type LocalTableData } from './local-data'
+export { createRemoteTableData, type RemoteTableAnswer, type RemoteTableData, type RemoteTableDataOptions, type RemoteTableRequest } from './remote-data'
 export type { TableCell, TableColumn, TableRow } from './table-columns'
-export type { RemoteTableRequest, RemoteTableResult } from './remote-data'
 export { createTableQueryParams, type TableQueryParamsOptions } from './query-params'
 export { createClientTabularResolver, createInitialTabularView, createUITabularSource, type InitialTabularViewOptions, type TabularClientInitialViewInput, type TabularSourceOptions, type TabularSourceResult } from './source'
 export {

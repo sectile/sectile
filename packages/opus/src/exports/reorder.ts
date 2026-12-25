@@ -4,7 +4,6 @@ export { default as SequenceReorder } from '../components/reorder/UISequenceReor
 export { default as TreeReorder } from '../components/reorder/UITreeReorder.vue'
 export { default as TreeReorderIndent } from '../components/reorder/UITreeReorderIndent.vue'
 export type { ReorderInteractionSnapshot as ReorderInteraction, ReorderInteractionChange } from '@sectile/vue/reorder'
-export { default as ReorderEdgeScroll } from '../components/reorder/UIReorderEdgeScroll.vue'
 export { default as ReorderFeedback } from '../components/reorder/UIReorderFeedback.vue'
 export { default as ReorderGroup } from '../components/reorder/UIReorderGroup.vue'
 export { default as ReorderGridItem } from '../components/reorder/UIReorderGridItem.vue'

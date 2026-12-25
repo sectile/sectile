@@ -3,7 +3,7 @@ import { SequenceReorderRoot, type ReorderInteractionChange, type ReorderRootSlo
 import { definedProps } from '../shared/control.attributes'
 
 defineOptions({ inheritAttrs: false })
-const props = defineProps<Omit<SequenceReorderRootProps<ID>, 'selected' | 'defaultSelected'>>()
+const props = withDefaults(defineProps<Omit<SequenceReorderRootProps<ID>, 'selected' | 'defaultSelected'>>(), { edgeScroll: true })
 const selected = defineModel<readonly ID[]>('selected', { default: () => [] })
 const emit = defineEmits<{
   'update:items': [items: readonly NoInfer<ID>[]]
@@ -29,6 +29,7 @@ defineSlots<{
     :as-child="asChild"
     :disabled="disabled"
     :handle-only="handleOnly"
+    :edge-scroll="edgeScroll"
     :multiple="props.multiple"
     :selected="selected"
     @update:selected="selected = $event"

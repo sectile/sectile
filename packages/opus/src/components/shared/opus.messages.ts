@@ -1,4 +1,5 @@
 import { computed, inject, provide, type ComputedRef, type InjectionKey, type Ref } from 'vue'
+import type { AsyncContentMessages } from '../async-content/async-content.messages'
 import type { ButtonMessages } from '../button/button.messages'
 import type { CanvasMessages } from '../canvas/canvas.messages'
 import type { ChartMessages } from '../chart/chart.messages'
@@ -27,6 +28,7 @@ import type { TextInputMessages } from '../text-input/text-input.messages'
  * carries only the text of the components it uses; a locale such as `koMessages` supplies every area (D8).
  */
 export interface OpusMessages {
+  readonly asyncContent: AsyncContentMessages
   readonly button: ButtonMessages
   readonly canvas: CanvasMessages
   readonly chart: ChartMessages

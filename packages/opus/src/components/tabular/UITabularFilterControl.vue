@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { TabularQueryValue } from '@sectile/tabular'
+import { tabularFilterPredicates } from '@sectile/tabular/query'
 import { useColumnFilter } from '@sectile/vue/data-table'
 import { computed, ref, watch } from 'vue'
 import UINumberField from '../text-input/UINumberField.vue'
@@ -8,7 +9,7 @@ import { UICheckboxGroup } from '../selection/selection.components'
 import UIRadioGroup from '../selection/UIRadioGroup.vue'
 import UISwitch from '../selection/UISwitch.vue'
 import { useMessages } from '../shared/opus.messages'
-import { defaultFilterPredicate, useDebouncedWrite, type TabularFilterController, type TabularFilterKind, type TabularFilterOption } from './tabular.query'
+import { useDebouncedWrite, type TabularFilterController, type TabularFilterKind, type TabularFilterOption } from './tabular.query'
 import { tabularMessages } from './tabular.messages'
 import UITabularFilterDateRange from './UITabularFilterDateRange.vue'
 import type { CalendarGranularity } from '../temporal/temporal.runtime'
@@ -45,7 +46,7 @@ const options = computed(() => props.options ?? [])
 const messages = useMessages('tabular', tabularMessages)
 const filter = useColumnFilter(props.controller, {
   id: props.id ?? props.column,
-  predicate: props.predicate ?? defaultFilterPredicate[kind],
+  predicate: props.predicate ?? tabularFilterPredicates[kind],
   columnID: props.column,
 })
 

@@ -24,7 +24,7 @@ const rows = [
 ]
 const context = { signal: new AbortController().signal }
 
-test('a synchronous source preserves request identity and counts group and leaf rows correctly', () => {
+test('a synchronous source preserves request identity and leaves a count it was not told to the table', () => {
   const source = createTabularSource({ columns, source: { read: () => ({ rows }) } })
   assert.deepEqual(source(request, context), {
     protocolVersion: 1,
@@ -36,8 +36,8 @@ test('a synchronous source preserves request identity and counts group and leaf 
     access: { kind: 'page', page: 1, itemsPerPage: 4 },
     rows,
     columnSchema: { revision: 5, columns, headers: [] },
-    matchingLeafCount: { kind: 'known', value: 1 },
-    visibleRowCount: { kind: 'known', value: 2 },
+    matchingLeafCount: { kind: 'unknown' },
+    visibleRowCount: { kind: 'unknown' },
     removedRowIDs: [],
   })
 })

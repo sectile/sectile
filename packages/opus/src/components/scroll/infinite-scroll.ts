@@ -1,7 +1,6 @@
 import { computed, nextTick, onScopeDispose, ref, shallowRef, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import type { StateChange } from '../../component.contracts'
-import type { DataSource } from '../headless/data-source.contracts'
-import { useDataSource } from '../headless/data-source.controller'
+import { useDataSource, type DataSource } from '@sectile/vue/data-source'
 import type { ScrollAreaController, ScrollEdge } from './scroll-area.controller'
 
 export interface InfiniteScrollRequest {

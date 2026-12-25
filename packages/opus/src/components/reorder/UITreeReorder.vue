@@ -8,10 +8,10 @@ import { definedProps } from '../shared/control.attributes'
 
 defineOptions({ inheritAttrs: false })
 type MovePredicate = NonNullable<TreeReorderRootProps<ID>['policies']>['canMove']
-const props = defineProps<Omit<TreeReorderRootProps<ID>, 'policies' | 'selected' | 'defaultSelected'> & {
+const props = withDefaults(defineProps<Omit<TreeReorderRootProps<ID>, 'policies' | 'selected' | 'defaultSelected'> & {
   canMove?: MovePredicate
   capacity?: (parent: NoInfer<ID> | null) => number | undefined
-}>()
+}>(), { edgeScroll: true })
 const policies = computed(() => ({
   ...(props.canMove === undefined ? {} : { canMove: props.canMove }),
   ...(props.capacity === undefined ? {} : { capacity: props.capacity }),
@@ -49,6 +49,7 @@ defineExpose({
     :as-child="asChild"
     :disabled="disabled"
     :handle-only="handleOnly"
+    :edge-scroll="edgeScroll"
     :readonly="readonly"
     :multiple="props.multiple"
     :selected="selected"

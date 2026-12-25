@@ -1,0 +1,196 @@
+import type { TabularAcceptedViewState, TabularQuery, TabularRequestState, TabularResolver, TabularResult, TabularRowSelection } from '@sectile/tabular'
+import type { TabularCSVExportResult, TabularExportAdapter, TabularExportOptions, TabularExportScope, TabularRangeProjection } from '@sectile/tabular/interchange'
+import type { TabularPageNavigation } from '@sectile/tabular/model'
+import type { DataTableEvent, UseDataTableOptions } from '@sectile/vue/data-table'
+import { computed, h, watch, type Component, type VNodeChild } from 'vue'
+import UIPagination from '../navigation/UIPagination.vue'
+import { pageSizeOf, useTableColumns, type ColumnID, type TableCell, type TableMode, type TableRow, type WireCells } from './table-columns'
+import { EMPTY_QUERY, type TableData } from './table-data'
+import { readVisibleColumns, selectedRows, useTableView, type TableViewParts, type TableViewProps } from './table-view'
+import { SELECTION_COLUMN } from './tabular.query'
+
+/**
+ * What an export or a copy came to, for an application that shows it somewhere of its own, such as the footer
+ * of the frame around the table. The table also announces the same outcome in a polite live region.
+ */
+export type TabularTransferOutcome =
+  | { readonly kind: 'export'; readonly ok: true; readonly scope: TabularExportScope; readonly rowCount: number; readonly fileName: string }
+  | { readonly kind: 'export'; readonly ok: false; readonly scope: TabularExportScope; readonly error: unknown }
+  | { readonly kind: 'copy'; readonly ok: true; readonly rowCount: number; readonly columnCount: number }
+  | { readonly kind: 'copy'; readonly ok: false; readonly reason: 'no-cell' | 'clipboard'; readonly error: unknown }
+
+/** What every finished table and grid takes, whichever way its rows come. */
+export interface DataViewProps<Cells extends WireCells<Cells>, ID extends ColumnID<Cells>> extends TableViewProps<Cells> {
+  /** The columns and the way to the rows, from `createTableData` or `createRemoteTableData`. */
+  data: TableData<Cells, ID>
+  pageSize?: number | undefined
+  /** The filters and sort rules. Give it with `onUpdate:query` to control them; omit it to let the table keep them. */
+  query?: TabularQuery | undefined
+  /** The filters and sort rules a table that keeps them starts with. */
+  defaultQuery?: TabularQuery | undefined
+  'onUpdate:query'?: ((query: TabularQuery) => void) | undefined
+  /** Reports each request that failed or whose answer the table refused. The table shows the failure and a retry button. */
+  onSourceError?: ((error: unknown) => void) | undefined
+  /** The component that shows a menu exporting the view, the selection or every matching row as CSV, `TabularExportMenu`. */
+  exportMenu?: Component | undefined
+  /** The name of the downloaded file, without its extension. */
+  exportFileName?: string | undefined
+  /** Reports how each export and copy ended: the file, the row count, the scope, or the failure. */
+  onTransfer?: ((outcome: TabularTransferOutcome) => void) | undefined
+  /** `visible` (the default) shows the outcome text beside the buttons; `hidden` leaves it to `onTransfer` and keeps only the live region. */
+  transferStatus?: 'visible' | 'hidden' | undefined
+}
+
+/** The controller of a table or a grid, as far as both are alike. */
+interface DataViewController {
+  readonly snapshot: { readonly value: unknown }
+  readonly acceptedViewState: { readonly value: TabularAcceptedViewState }
+  readonly requestState: { readonly value: TabularRequestState }
+  readonly pagination: { readonly value: TabularPageNavigation | null }
+  dispatch(event: Extract<DataTableEvent, { readonly type: 'set-page' | 'set-items-per-page' | 'set-row-selection' }>): { readonly ok: boolean }
+  reload(): void
+  replaceResolver(resolver: TabularResolver<AbortSignal>): void
+}
+
+export type DataViewOptions = Pick<UseDataTableOptions<TabularResolver<AbortSignal>>,
+  'source' | 'initialView' | 'defaultAccessState' | 'spanPolicies' | 'selectionMode' | 'isRowSelectable' | 'rowSelection' | 'onRowSelectionChange' |
+  'query' | 'defaultQuery' | 'onQueryChange' | 'onSourceError'>
+
+/** What tells a table from a grid. Each finished component brings its own, so neither carries the other. */
+export interface DataViewProfile<View extends DataViewController> {
+  readonly mode: TableMode
+  readonly use: (options: DataViewOptions) => View
+  readonly partsOf: (view: View) => TableViewParts
+  readonly exportRows: (view: View, adapter: TabularExportAdapter<TabularCSVExportResult>, options: Omit<TabularExportOptions, 'resolve'>) => Promise<TabularResult<TabularCSVExportResult>>
+  /** The button that copies cells, which only a grid has. */
+  readonly copyButton?: () => Component | undefined
+}
+
+export interface DataViewContext<Cells extends WireCells<Cells>, ID extends ColumnID<Cells>> {
+  readonly props: DataViewProps<Cells, ID> & { readonly onCommand?: unknown; readonly onError?: unknown }
+  readonly attrs: Record<string, unknown>
+  readonly slots: { readonly cell?: (scope: TableCell<Cells, ID>) => VNodeChild }
+}
+
+const pageOf = (itemsPerPage: number) => ({ kind: 'page', page: 1, itemsPerPage, visibleRowCount: null, pagination: null } as const)
+
+/** Everything a finished table or grid does with its data: the query, the pages, the selection and the transfers. */
+export function useDataView<Cells extends WireCells<Cells>, ID extends ColumnID<Cells>, View extends DataViewController>(
+  profile: DataViewProfile<View>, { props, attrs, slots }: DataViewContext<Cells, ID>,
+) {
+  const { connectRows } = props.data
+  if (typeof connectRows !== 'function') throw new TypeError('The `data` of a table comes from `createTableData` or `createRemoteTableData`.')
+  watch(() => props.data.connectRows, () => {
+    throw new TypeError('A mounted table keeps the kind of its data. Give the table another `key` to change between local and remote rows.')
+  })
+  // Data of the other kind changes nothing beyond the error above.
+  const data = computed<TableData<Cells, ID>>(previous => previous === undefined || props.data.connectRows === connectRows ? props.data : previous)
+  const pageSize = computed(() => pageSizeOf(props.pageSize))
+  const table = useTableColumns<ID>(profile.mode, () => data.value.columns, props)
+  const { selectable } = table
+  const rows = connectRows({
+    data: () => data.value, columns: () => table.definitions.value, columnIDs: () => table.ids.value,
+    query: props.query ?? props.defaultQuery ?? EMPTY_QUERY, pageSize: pageSize.value,
+  })
+
+  /** The view on the screen, which stays while the next one loads. */
+  const shown = computed(() => view.acceptedViewState.value.kind === 'none' ? undefined : view.acceptedViewState.value.view)
+  const shownRows = computed(() => new Map(shown.value?.rows.map(row => [row.id, row as unknown as TableRow<Cells>])))
+  /** Of rows that are all here a missing one is gone; otherwise it is on a page where a person could choose it. */
+  function isSelectable(id: string): boolean {
+    const row = rows.all ? rows.all.row(id) : shownRows.value.get(id)
+    return row === undefined ? rows.all === undefined : props.isRowSelectable?.(row) ?? true
+  }
+  const controlled = props.selected !== undefined
+  /**
+   * An "all matching" proposal names every matching row, the unselectable ones too. A table that keeps its own
+   * selection records them as exclusions in the state it applies, so its checkboxes show what is reported.
+   */
+  function withoutUnselectable(next: TabularRowSelection): TabularRowSelection {
+    if (next.kind !== 'all-matching' || rows.all === undefined || props.isRowSelectable === undefined) return next
+    const excluded = new Set(next.excludedRowIDs)
+    const unselectable = rows.all.matchingIDs().filter(id => !excluded.has(id) && !isSelectable(id))
+    return unselectable.length === 0 ? next : { ...next, excludedRowIDs: [...next.excludedRowIDs, ...unselectable] }
+  }
+  function selectionChanged(next: TabularRowSelection) {
+    const settled = controlled ? next : withoutUnselectable(next)
+    // The corrected selection reaches this function again, and that is the one reported.
+    if (settled !== next && view.dispatch({ type: 'set-row-selection', selection: settled }).ok) return
+    if (next.kind === 'explicit-rows') { props['onUpdate:selected']?.(next.rowIDs); return }
+    // "All matching" is reported as the selectable rows it covers now, which only rows that are all here can name.
+    if (rows.all === undefined) return
+    const excluded = new Set(next.excludedRowIDs)
+    props['onUpdate:selected']?.(rows.all.matchingIDs().filter(id => !excluded.has(id) && isSelectable(id)))
+  }
+
+  const view = profile.use({
+    source: rows.resolve,
+    ...(rows.initialView === undefined ? {} : { initialView: rows.initialView }),
+    defaultAccessState: pageOf(pageSize.value),
+    spanPolicies: table.spanPolicies,
+    selectionMode: props.selectionMode ?? 'none',
+    ...(selectable ? { isRowSelectable: isSelectable, onRowSelectionChange: selectionChanged } : {}),
+    ...(selectable && controlled ? { rowSelection: selectedRows(() => props.selected) } : {}),
+    ...(props.query === undefined
+      ? props.defaultQuery === undefined ? {} : { defaultQuery: props.defaultQuery }
+      : { query: computed<TabularQuery>({ get: () => props.query ?? EMPTY_QUERY, set: (_next: TabularQuery) => {} }) }),
+    onQueryChange: next => props['onUpdate:query']?.(next),
+    onSourceError: error => props.onSourceError?.(error),
+  })
+  rows.follow(view)
+  watch(pageSize, itemsPerPage => { view.dispatch({ type: 'set-items-per-page', itemsPerPage }) })
+
+  function selectionEmpty(): boolean {
+    const snapshot = view.snapshot.value as { readonly state?: { readonly rowSelection: TabularRowSelection }; readonly tabular?: { readonly state: { readonly rowSelection: TabularRowSelection } } }
+    const chosen = (snapshot.tabular ?? snapshot).state?.rowSelection
+    return chosen === undefined || (chosen.kind === 'explicit-rows' && chosen.rowIDs.length === 0)
+  }
+  const exporter = (adapter: TabularExportAdapter<TabularCSVExportResult>, options: Pick<TabularExportOptions, 'scope' | 'signal'>) => {
+    const chunkSize = rows.exportPageSize?.()
+    return profile.exportRows(view, adapter, { ...options, columns: readVisibleColumns(view), ...(chunkSize === undefined ? {} : { chunkSize }) })
+  }
+
+  function actions() {
+    const buttons: VNodeChild[] = []
+    const status = props.transferStatus === undefined ? {} : { status: props.transferStatus }
+    const copyButton = profile.copyButton?.()
+    if (copyButton) {
+      buttons.push(h(copyButton, {
+        controller: view as unknown as { getProjection(): TabularRangeProjection },
+        ...(selectable ? { exclude: [SELECTION_COLUMN] } : {}),
+        ...status,
+        onCopied: (details: { readonly rowCount: number; readonly columnCount: number }) => props.onTransfer?.({ kind: 'copy', ok: true, ...details }),
+        onError: (details: { readonly error: unknown; readonly reason: 'no-cell' | 'clipboard' }) => props.onTransfer?.({ kind: 'copy', ok: false, ...details }),
+      }))
+    }
+    if (props.exportMenu) {
+      const canExportSelection = selectable && rows.canReadByID()
+      buttons.push(h(props.exportMenu, {
+        exporter, fileName: props.exportFileName ?? 'export', selectionEmpty: !canExportSelection || selectionEmpty(),
+        scopes: canExportSelection ? ['view', 'selection', 'all-matching'] : ['view', 'all-matching'],
+        ...status,
+        onDone: (details: { readonly scope: TabularExportScope; readonly rowCount: number; readonly fileName: string }) => props.onTransfer?.({ kind: 'export', ok: true, ...details }),
+        onError: (details: { readonly scope: TabularExportScope; readonly error: unknown }) => props.onTransfer?.({ kind: 'export', ok: false, ...details }),
+      }))
+    }
+    return buttons
+  }
+
+  function pager() {
+    const navigation = view.pagination.value
+    // Nothing is known about the pages before the first answer, and a single page needs no pager.
+    if (navigation === null || shown.value === undefined || (navigation.ended && navigation.pageCount === 1)) return null
+    const { page, itemsPerPage, total, firstPage, pageCount, ended } = navigation
+    return h(UIPagination, {
+      total, modelValue: page, itemsPerPage, firstPage, pageCount, ended, loading: view.requestState.value.pendingRequest !== null,
+      'onUpdate:modelValue': (next: number) => { view.dispatch({ type: 'set-page', page: next }) },
+    })
+  }
+
+  const render = useTableView<Cells, ID>({
+    props, columns: table, attrs, slots, controller: view, parts: profile.partsOf(view), actions, pager,
+    listeners: { get onCommand() { return props.onCommand }, get onError() { return props.onError } },
+    rowOf: row => rows.all ? rows.all.row(row.id) : row as unknown as TableRow<Cells>,
+  })
+  return { render, reload: () => { rows.refresh?.(); view.reload() } }
+}

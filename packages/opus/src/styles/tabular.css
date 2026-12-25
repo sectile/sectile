@@ -585,7 +585,7 @@
 
   /*
    * Cut-off text is the cell's own, so a large table holds no element, observer or listener for it; the table root
-   * reveals the one cell under the pointer or focus (`bindTabularOverflowReveal`). A table cell may shrink below
+   * reveals the one cell under the pointer or focus (`useTabularOverflowReveal`). A table cell may shrink below
    * its text only with `max-inline-size: 0`, which lets the table's width, not the longest value, size a column.
    * A `Grid` cell already takes an equal share of its row, so it cuts its text the same way instead of overflowing.
    */

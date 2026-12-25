@@ -1,19 +1,26 @@
 <script setup lang="ts" generic="Cells extends WireCells<Cells> = TabularCellRecord, ID extends ColumnID<Cells> = ColumnID<Cells>">
 import type { TabularCellRecord } from '@sectile/tabular'
+import { exportDataTable, useDataTable, type DataTableCommand, type DataTableController, type DataTableError } from '@sectile/vue/data-table'
 import { useAttrs, type VNodeChild } from 'vue'
-import { useLocalDataView, type LocalDataTableProps } from './local-data'
+import { useDataView, type DataViewProps } from './data-view'
 import type { ColumnID, TableCell, WireCells } from './table-columns'
+import { createUIDataTableComponents } from './tabular.components'
 
 defineOptions({ inheritAttrs: false })
 // `framed` keeps the table's border unless it is turned off, so it must stay unset rather than become false.
-const props = withDefaults(defineProps<LocalDataTableProps<Cells, ID>>(), { framed: undefined })
+const props = withDefaults(defineProps<DataViewProps<Cells, ID> & {
+  onCommand?: ((command: DataTableCommand) => void) | undefined
+  /** Reports an event the table refused. Without it the table throws the error. */
+  onError?: ((error: DataTableError) => void) | undefined
+}>(), { framed: undefined })
 const slots = defineSlots<{ cell?: (scope: TableCell<NoInfer<Cells>, NoInfer<ID>>) => VNodeChild }>()
 
-// Read at render so the table root sees whether an error listener is attached.
-const Render = useLocalDataView<Cells, ID, 'table'>('table', props, useAttrs(), slots, {
-  get onCommand() { return props.onCommand },
-  get onError() { return props.onError },
-  get 'onUpdate:selected'() { return props['onUpdate:selected'] },
+const { render: Render, reload } = useDataView<Cells, ID, DataTableController>({
+  mode: 'table', use: options => useDataTable(options), partsOf: createUIDataTableComponents, exportRows: exportDataTable,
+}, { props, attrs: useAttrs(), slots })
+defineExpose({
+  /** Reads the rows of the page again, for example after the application changed one on the server. They stay until the answer. */
+  reload,
 })
 </script>
 

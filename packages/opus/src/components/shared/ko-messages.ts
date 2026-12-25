@@ -1,3 +1,4 @@
+import { asyncContentMessagesKo } from '../async-content/async-content.messages'
 import { buttonMessagesKo } from '../button/button.messages'
 import { canvasMessagesKo } from '../canvas/canvas.messages'
 import { chartMessagesKo } from '../chart/chart.messages'
@@ -24,6 +25,7 @@ import type { OpusMessages } from './opus.messages'
 
 /** Korean built-in text for every area; pass it to `AppProvider` as `messages`. */
 export const koMessages: OpusMessages = {
+  asyncContent: asyncContentMessagesKo,
   button: buttonMessagesKo,
   canvas: canvasMessagesKo,
   chart: chartMessagesKo,

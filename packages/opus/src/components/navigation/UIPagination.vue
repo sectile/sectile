@@ -23,6 +23,8 @@ const paginationRecipe = defineRecipe({
 
 const props = withDefaults(defineProps<PaginationRootProps & { size?: Extract<ControlSize, 'sm' | 'md' | 'lg'> }>(), {
   size: 'sm',
+  // An absent end is not the same as an open one.
+  ended: undefined,
   siblingCount: 1,
   showControls: true,
   showEdges: true,
@@ -122,6 +124,13 @@ defineSlots<{ default?(state: PaginationRootSlotProps): unknown }>()
 
 .opus-pagination__number {
   display: block;
+  transition: opacity var(--opus-motion-fast) var(--opus-ease-out);
+}
+
+/* The page that is on its way, once its items take longer than a moment. */
+.opus-pagination[aria-busy="true"] .opus-pagination__page[aria-current="page"] > * {
+  opacity: 0.6;
+  transition-delay: 200ms;
 }
 
 .opus-pagination__departing {

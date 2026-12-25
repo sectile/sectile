@@ -1,4 +1,5 @@
 // The root entry re-exports every family subpath; each public name belongs to exactly one family.
+export * from './exports/async-content'
 export * from './exports/badge'
 export * from './exports/button'
 export * from './exports/canvas'

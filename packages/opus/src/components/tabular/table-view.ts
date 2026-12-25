@@ -40,7 +40,7 @@ export interface TableViewProps<Cells extends WireCells<Cells>> {
 }
 
 /** The parts of a table or grid the view renders; a grid names its row control apart from the cell controls. */
-interface TableViewParts {
+export interface TableViewParts {
   readonly Provider: unknown
   readonly Root: unknown
   readonly Header: unknown

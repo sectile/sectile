@@ -15,6 +15,7 @@ import { definedProps } from '../shared/control.attributes'
 import { controlRecipe, type ControlSize } from '../shared/control.style'
 import { useMessages } from '../shared/opus.messages'
 import UISelect from '../select/UISelect.vue'
+import { useNumberFormat, type NumberFormat } from './number-format'
 import { provideNumberIssues } from './text-field.composition'
 import { textInputMessages } from './text-input.messages'
 
@@ -34,6 +35,7 @@ const props = withDefaults(defineProps<Omit<QuantityFieldRootProps, 'policies' |
   rounding?: QuantityPolicies['rounding']
   min?: string
   max?: string
+  format?: NumberFormat
   id?: string
   name?: string
   form?: string
@@ -55,6 +57,7 @@ const slots = defineSlots<{
 
 const messages = useMessages('textInput', textInputMessages)
 const usesDefaultContent = computed(() => !slots.default && !props.asChild)
+const numberFormat = useNumberFormat(() => props.format)
 const policies = computed<QuantityPolicies>(() => {
   const base = props.unitRegistry
     ? { registry: props.unitRegistry, canonicalUnit: props.unit }
@@ -63,7 +66,7 @@ const policies = computed<QuantityPolicies>(() => {
     ...base,
     ...definedProps({
       unitSystem: props.unitProfile, evaluator: props.evaluate ? { evaluate: props.evaluate } : undefined, precision: props.precision,
-      rounding: props.rounding, min: props.min, max: props.max,
+      rounding: props.rounding, min: props.min, max: props.max, format: numberFormat.value,
     }),
   }
 })

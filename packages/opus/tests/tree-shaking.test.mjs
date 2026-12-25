@@ -10,9 +10,10 @@ const requireFromVite = createRequire(pathToFileURL(realpathSync(fileURLToPath(n
 const { build } = await import(pathToFileURL(requireFromVite.resolve('esbuild')).href)
 const resolveDir = fileURLToPath(new URL('..', import.meta.url))
 
-async function bundle(subpath, exportName) {
+async function bundle(subpath, ...exportNames) {
+  const names = exportNames.map((name, index) => `${name} as value${index}`).join(', ')
   const result = await build({
-    stdin: { contents: `import { ${exportName} as value } from '@sectile/opus/${subpath}'; globalThis.__sink = value`, loader: 'js', resolveDir },
+    stdin: { contents: `import { ${names} } from '@sectile/opus/${subpath}'; globalThis.__sink = [${exportNames.map((_, index) => `value${index}`)}]`, loader: 'js', resolveDir },
     absWorkingDir: resolveDir, bundle: true, format: 'esm', platform: 'browser', target: 'es2022', minify: true, metafile: true,
     treeShaking: true, write: false, external: ['vue', 'node:*'], logLevel: 'silent',
   })
@@ -39,11 +40,16 @@ test('a select does not carry the panel layout or the parts of the dialog, alert
   assert.deepEqual(modules.filter(path => /\/(dom|vue)\/dist\/(overlay\/)?(alert-dialog|dialog|drawer)\b|OverlayPanelSections/u.test(path)), [])
 })
 
-test('a table of local rows carries nothing of the remote table, and neither carries the filter controls', async () => {
-  const [local, remote] = await Promise.all([bundle('tabular', 'DataTable'), bundle('tabular', 'RemoteDataTable')])
-  assert.deepEqual(local.modules.filter(path => /remote-data|RemoteDataTable|CursorPagination|tabular\/dist\/source\/params/u.test(path)), [])
-  assert.deepEqual(remote.modules.filter(path => /local-data|interchange|tabular\/dist\/source\/params/u.test(path)), [])
-  assert.deepEqual([...local.modules, ...remote.modules].filter(path => /FilterPopover|FilterControl/u.test(path)), [])
+test('a table carries only the way to its rows that it is given, and neither the grid nor the filter controls', async () => {
+  const [local, remote, grid] = await Promise.all([
+    bundle('tabular', 'DataTable', 'createTableData'), bundle('tabular', 'DataTable', 'createRemoteTableData'), bundle('tabular', 'DataGrid', 'createTableData'),
+  ])
+  const among = ({ modules }, pattern) => modules.filter(path => pattern.test(path))
+  assert.deepEqual(among(local, /remote-data|tabular\/dist\/source\/params/u), [])
+  assert.deepEqual(among(remote, /local-data|tabular\/dist\/(source\/params|policies)/u), [])
+  assert.deepEqual([...among(local, /data-grid/u), ...among(remote, /data-grid/u), ...among(grid, /vue\/dist\/tabular\/data-table/u)], [])
+  for (const bundled of [local, remote, grid]) assert.deepEqual(among(bundled, /FilterPopover|FilterControl/u), [])
+  assert.ok(remote.raw < local.raw, `rows of a server need no engine of their own: ${remote.raw} against ${local.raw} bytes`)
 })
 
 test('the Vue plugin connects the router without bringing a component into the bundle', async () => {

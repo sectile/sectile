@@ -52,6 +52,11 @@
       "import": "./dist/public-registry.js",
       "default": "./dist/public-registry.js"
     },
+    "./async-content": {
+      "types": "./dist/exports/async-content.d.ts",
+      "import": "./dist/exports/async-content.js",
+      "default": "./dist/exports/async-content.js"
+    },
     "./badge": {
       "types": "./dist/exports/badge.d.ts",
       "import": "./dist/exports/badge.js",

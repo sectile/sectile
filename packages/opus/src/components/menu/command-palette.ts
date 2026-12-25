@@ -1,8 +1,7 @@
 import { computed, effectScope, getCurrentScope, onScopeDispose, shallowRef, toValue, watch, type Component, type ComputedRef, type EffectScope, type MaybeRefOrGetter } from 'vue'
 import { createTextMatcher } from '@sectile/core/text-match'
 import type { LayerCloseReason } from '@sectile/vue/dialog'
-import type { DataSnapshot, DataSource, DataValue } from '../headless/data-source.contracts'
-import { useDataSource, type DataController } from '../headless/data-source.controller'
+import { useDataSource, type DataController, type DataSnapshot, type DataSource, type DataValue } from '@sectile/vue/data-source'
 
 export interface CommandPaletteItem {
   readonly id: string

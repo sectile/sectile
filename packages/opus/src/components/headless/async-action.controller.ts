@@ -1,6 +1,6 @@
 import { computed, getCurrentScope, onScopeDispose, shallowRef } from 'vue'
 import type { StateChange } from '../../component.contracts'
-import { startAsyncWork, type AsyncWork, type AsyncWorkOutcome } from './actions'
+import { startAsyncWork, type AsyncWork, type AsyncWorkOutcome } from '@sectile/vue/data-source'
 import { createAsyncRequestOwner } from './async-request-owner'
 
 export type AsyncActionState<Result> =

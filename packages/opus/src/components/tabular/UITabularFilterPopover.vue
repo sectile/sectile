@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import type { TabularQueryValue } from '@sectile/tabular'
+import { tabularFilterPredicates } from '@sectile/tabular/query'
 import { useColumnFilter } from '@sectile/vue/data-table'
 import { computed, useTemplateRef, watchEffect, type ComponentPublicInstance } from 'vue'
 import UITabularColumnAction from './UITabularColumnAction.vue'
 import UITabularFilterControl from './UITabularFilterControl.vue'
 import { UIPopover, UIPopoverContent, UIPopoverPortal, UIPopoverTitle, UIPopoverTrigger } from '../overlay/overlay.runtime'
 import MountOnce from '../disclosure/MountOnce.vue'
-import { defaultFilterPredicate, registerFilterButton, type TabularFilterController, type TabularFilterKind, type TabularFilterOption } from './tabular.query'
+import { registerFilterButton, type TabularFilterController, type TabularFilterKind, type TabularFilterOption } from './tabular.query'
 import type { CalendarGranularity } from '../temporal/temporal.runtime'
 
 const props = defineProps<{
@@ -51,7 +52,7 @@ const options = computed(() => props.options ?? [])
 const calendar = computed(() => kind === 'date' || (kind === 'number' && props.granularity !== undefined))
 const filter = useColumnFilter(props.controller, {
   id: props.id ?? props.column,
-  predicate: props.predicate ?? defaultFilterPredicate[kind],
+  predicate: props.predicate ?? tabularFilterPredicates[kind],
   columnID: props.column,
 })
 const active = computed(() => filter.value !== null)
