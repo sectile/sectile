@@ -56,7 +56,7 @@ for (const [name, field] of Object.entries(fields)) {
     locale.value = 'de-DE'; await settle()
     assert.equal(input.value, '1.234.567,50')
     await type('2.000,'); locale.value = 'en-IN'; await settle()
-    assert.equal(input.value, '2.000,', 'a draft keeps the format it was typed in')
+    assert.equal(input.value, '2000.', 'a number that is being typed stays the same one in another format')
     await blur(); await settle()
     assert.equal(input.value, '2,000.00')
     const own = await mount(t, () => h(AppProvider, { locale: 'ko-KR' }, () => field('1234567.5', { format: { locale: 'de-DE' } })))
@@ -68,6 +68,44 @@ for (const [name, field] of Object.entries(fields)) {
     assert.equal(input.value, '1234567.5')
   })
 }
+
+test('the clear button of a number follows the text that shows, also after a text was given up', async t => {
+  for (const [held, typed, shown] of [['5', '', true], [null, '7', false]]) {
+    const { container, input, type, blur } = await mount(t, () => h(NumberField, { modelValue: held, clearable: true }))
+    const press = async key => { input.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); await settle() }
+    const clears = () => !container.querySelector('button').classList.contains('opus-clear-button--hidden')
+    assert.equal(clears(), shown)
+    // The owner keeps its value, so every way out of the edit brings its text back without an event of the input.
+    for (const leave of [() => press('Escape'), () => press('Enter'), blur]) {
+      await type(typed)
+      assert.equal(clears(), !shown, 'it follows what is typed')
+      await leave()
+      assert.deepEqual([input.value, clears()], [held ?? '', shown])
+    }
+  }
+})
+
+test('a quantity shows its units in a list, and its form and its unit system decide on the first one', async t => {
+  const events = [], system = ref('metric')
+  const { container, input, type } = await mount(t, () => h(Form, {}, () => h(QuantityField, {
+    unit: 'metre', unitSystem: system.value, defaultValue: { value: '1', unit: 'metre' }, displayUnits: ['metre', 'centimetre'], label: 'Length',
+    'onUpdate:displayUnit': unit => events.push(unit), 'onUpdate:modelValue': value => events.push(value.value),
+  })))
+  const trigger = () => container.querySelector('[data-scope="select"][data-part="trigger"]')
+  const shown = () => [input.value, trigger().textContent.replace('Length display unit', '').trim()]
+  const choose = async label => {
+    trigger().focus(); trigger().click(); await settle()
+    const item = [...document.querySelectorAll('[role="option"]')].find(option => option.textContent.trim() === label)
+    item.click(); await settle()
+  }
+  await type('2.5'); await choose('cm')
+  assert.deepEqual([events.splice(0), shown()], [['2.5', 'centimetre'], ['250', 'cm']])
+  container.querySelector('form').reset(); await settle()
+  assert.deepEqual(shown(), ['1', 'm'])
+  // Nobody chose a unit, so the one of the unit system shows.
+  system.value = 'us-customary'; await settle()
+  assert.deepEqual([shown(), events], [['3.280839895013', 'ft'], []])
+})
 
 test('a formatted price commits a plain decimal, names its bounds in the format and clears', async t => {
   const value = ref('1000000')

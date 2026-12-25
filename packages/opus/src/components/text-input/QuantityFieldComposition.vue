@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { provideFormBoundary, provideFormControlReset } from '@sectile/vue/form-boundary'
+import type { DecimalRounding } from '@sectile/core/units'
+import { provideFormBoundary } from '@sectile/vue/form-boundary'
 import {
   createStandardQuantityPolicies,
   QuantityFieldInput,
@@ -8,9 +9,8 @@ import {
   type QuantityFieldRootSlotProps,
   type StandardQuantityUnitSystem,
 } from '@sectile/vue/quantity-field'
-import { computed, defineComponent, h, shallowRef, type Component } from 'vue'
+import { computed, defineComponent, h, type Component } from 'vue'
 import UIFieldClear from '../clear/UIFieldClear.vue'
-import { useFieldClear } from '../clear/clearable'
 import { definedProps } from '../shared/control.attributes'
 import { controlRecipe, type ControlSize } from '../shared/control.style'
 import { useMessages } from '../shared/opus.messages'
@@ -32,7 +32,7 @@ const props = withDefaults(defineProps<Omit<QuantityFieldRootProps, 'policies' |
   unitProfile?: QuantityPolicies['unitSystem']
   evaluate?: NonNullable<QuantityPolicies['evaluator']>['evaluate']
   precision?: number
-  rounding?: QuantityPolicies['rounding']
+  rounding?: DecimalRounding
   min?: string
   max?: string
   format?: NumberFormat
@@ -70,44 +70,27 @@ const policies = computed<QuantityPolicies>(() => {
     }),
   }
 })
-const selectedDisplayUnit = shallowRef<string>()
-const resolvedDisplayUnit = computed(() => {
-  const { canonicalUnit, registry, unitSystem } = policies.value
-  if (props.displayUnit !== undefined) return props.displayUnit
-  const selected = selectedDisplayUnit.value
-  if (selected !== undefined && registry.compatible(canonicalUnit, selected)) return selected
-  return props.defaultDisplayUnit ?? unitSystem?.getDefaultUnit(canonicalUnit) ?? canonicalUnit
-})
-const unitOptions = computed(() => [...new Set([...(props.displayUnits ?? []), resolvedDisplayUnit.value])].flatMap((id) => {
-  const { canonicalUnit, registry } = policies.value
-  const entry = registry.get(id)
-  return entry && registry.compatible(canonicalUnit, id)
-    ? [{ value: id, label: entry.symbol }]
-    : []
-}))
 
 provideNumberIssues()
-const clear = useFieldClear()
-if (usesDefaultContent.value) {
-  provideFormControlReset(() => {
-    clear?.reset?.()
-    selectedDisplayUnit.value = undefined
+
+/** The units to choose from, together with the one that shows. */
+function unitOptions(shown: string) {
+  const { canonicalUnit, registry } = policies.value
+  return [...new Set([...(props.displayUnits ?? []), shown])].flatMap((id) => {
+    const entry = registry.get(id)
+    return entry && registry.compatible(canonicalUnit, id) ? [{ value: id, label: entry.symbol }] : []
   })
 }
 
 const DisplayUnitSelect = defineComponent({
   inheritAttrs: false,
-  setup(_, { attrs }) {
+  props: { unit: { type: String, required: true } },
+  setup(select, { attrs }) {
     provideFormBoundary()
-    return () => h(UISelect as Component, attrs)
+    const options = computed(() => unitOptions(select.unit))
+    return () => h(UISelect as Component, { ...attrs, modelValue: select.unit, options: options.value })
   },
-}) as unknown as typeof UISelect
-
-function updateUnit(value: string | null) {
-  if (value === null) return
-  if (props.displayUnit === undefined) selectedDisplayUnit.value = value
-  emit('update:displayUnit', value)
-}
+})
 
 function unitSymbol(unit: string) {
   return policies.value.registry.get(unit)?.symbol ?? unit
@@ -119,29 +102,24 @@ function unitSymbol(unit: string) {
     v-bind="{ ...$attrs, ...definedProps({
       disabled, readonly,
       ...(!usesDefaultContent ? { id, name, form, required, placeholder } : {}),
-    }), ...definedProps({
-      as, modelValue, defaultValue, label,
-      displayUnit: usesDefaultContent ? resolvedDisplayUnit : displayUnit, defaultDisplayUnit,
-    }) }"
+    }), ...definedProps({ as, modelValue, defaultValue, displayUnit, defaultDisplayUnit, label }) }"
     v-slot="state"
     :as-child="asChild"
     :policies="policies"
     @update:model-value="emit('update:modelValue', $event)"
-    @update:display-unit="updateUnit"
+    @update:display-unit="emit('update:displayUnit', $event)"
     @commit="emit('commit', $event)"
   >
     <slot v-bind="state">
       <div v-if="!asChild" class="opus-quantity-control" v-bind="size && controlRecipe({ size }).root">
         <QuantityFieldInput v-bind="definedProps({ id, name, form, required, placeholder: placeholder ?? messages.quantityPlaceholder })" />
         <DisplayUnitSelect
-          v-if="displayUnits?.length && unitOptions.length > 1"
-          :options="unitOptions"
-          :model-value="state.displayUnit"
+          v-if="displayUnits?.length && unitOptions(state.displayUnit).length > 1"
+          :unit="state.displayUnit"
           :size="size"
           :aria-label="messages.displayUnit(label)"
-          :readonly="state.readonly"
           :disabled="state.disabled"
-          @update:model-value="updateUnit"
+          @update:model-value="state.setDisplayUnit($event)"
         />
         <slot v-else name="unit" :unit="state.displayUnit" :symbol="unitSymbol(state.displayUnit)">
           <span class="opus-numeric-unit">{{ unitSymbol(state.displayUnit) }}</span>

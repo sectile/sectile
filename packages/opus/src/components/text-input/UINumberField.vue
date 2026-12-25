@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { NumberField, type NumberFieldExpose, type NumberFieldProps } from '@sectile/vue/number-field'
-import { provideFormControlReset } from '@sectile/vue/form-boundary'
-import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
+import { computed, ref, useId, useTemplateRef } from 'vue'
 import { defineComponentHandlers } from '../../component-handlers'
 import UIClearButton from '../clear/UIClearButton.vue'
 import type { ClearableProps } from '../clear/clearable'
@@ -29,14 +28,12 @@ const pointerFocus = ref(false)
 const unitId = useId()
 const unavailable = { status: 'rejected', reason: 'unavailable' } as const
 const state = useInputState({ get disabled() { return disabled }, get readonly() { return readonly } })
-const initialText = fieldProps.defaultValue ?? ''
-const text = ref(fieldProps.modelValue === undefined ? initialText : fieldProps.modelValue ?? '')
-const canClear = computed(() => clearable && text.value !== '' && state.editable.value)
-watch(() => fieldProps.modelValue, value => {
-  if (value !== undefined) text.value = value ?? ''
+const canClear = computed(() => {
+  // Until the field has its input, it holds the value that it got.
+  const text = control.value?.getText() ?? (fieldProps.modelValue === undefined ? fieldProps.defaultValue : fieldProps.modelValue) ?? ''
+  return clearable && text !== '' && state.editable.value
 })
 provideNumberIssues()
-provideFormControlReset(() => { text.value = fieldProps.modelValue === undefined ? initialText : fieldProps.modelValue ?? '' })
 
 defineExpose<NumberFieldExpose>({
   getText: () => control.value?.getText() ?? null,
@@ -65,23 +62,11 @@ function focusInput() {
   if (input instanceof HTMLInputElement) input.focus()
 }
 
-function syncText(event: Event) {
-  if (event.target instanceof HTMLInputElement) text.value = event.target.value
-}
-
-function updateValue(value: string | null) {
-  text.value = value ?? ''
-  emit('update:modelValue', value)
-}
-
 const clearHandlers = defineComponentHandlers(UIClearButton, {
   async click() {
     if (!canClear.value) return
     const result = await control.value?.clear()
-    if (result?.status !== 'accepted') return
-    await nextTick()
-    text.value = control.value?.getText() ?? ''
-    focusInput()
+    if (result?.status === 'accepted') focusInput()
   },
 })
 </script>
@@ -101,9 +86,7 @@ const clearHandlers = defineComponentHandlers(UIClearButton, {
     <NumberField
       ref="control"
       v-bind="inputBindings($attrs)"
-      @update:model-value="updateValue"
-      @input="syncText"
-      @change="syncText"
+      @update:model-value="emit('update:modelValue', $event)"
     />
     <span v-if="unit" :id="unitId" class="opus-numeric-unit">{{ unit }}</span>
     <UIClearButton v-if="clearable" :visible="canClear" :label="clearLabel ?? clearText.quantity" v-bind="clearHandlers" />

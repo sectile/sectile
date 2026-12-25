@@ -195,7 +195,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "7beb2e1f1ec6192aab7d3804b286d327fa9a23d7d25d3d05d6f7afd5230be6b8",
+  "fingerprint": "8f2dbdd8bb21d71bbea75c62a1447db8a74674218859fe3967de002a05f2af88",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -899,7 +899,7 @@
     },
     {
       "path": "dist/components/scroll/UIScrollArea.vue.d.ts",
-      "sha256": "53efb1e204def1234c8d08f109d0dd347a274b35743ccf627879b3531668a48c"
+      "sha256": "cdedda77844479de1701ca587c24bbb32639abb70f6fba85a3c9a7c8daaa6efc"
     },
     {
       "path": "dist/components/scroll/UIScrollFade.vue.d.ts",
@@ -1231,7 +1231,7 @@
     },
     {
       "path": "dist/components/text-input/QuantityFieldComposition.vue.d.ts",
-      "sha256": "8bf5eff954128416f1ff225c658fe970f71c2972353c6d074ff6ea77f09a9fed"
+      "sha256": "12a873e112544305bc9b0a4ebbd1f7de625839dd1e44be135be6a368fd278891"
     },
     {
       "path": "dist/components/text-input/UIEmailField.vue.d.ts",
