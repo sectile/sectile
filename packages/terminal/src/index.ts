@@ -39,7 +39,13 @@ export {
   type PaginationControlledValues,
   type PaginationOptions,
 } from './pagination.js'
-export { createPinInput, tryCreatePinInput, type PinInputConnection, type PinInputOptions } from './pin-input.js'
+export {
+  createPinInput, tryCreatePinInput,
+  type PinInputConfiguration,
+  type PinInputConnection,
+  type PinInputControlledValues,
+  type PinInputOptions,
+} from './pin-input.js'
 export {
   createTagsInput, tryCreateTagsInput,
   type TagsInputChange,
@@ -272,7 +278,7 @@ export { createToast, tryCreateToast, type ToastConnection, type ToastOptions } 
 export { createTimer, tryCreateTimer, type TimerConnection, type TimerOptions } from './timer.js'
 export { createCascadeList, tryCreateCascadeList, type CascadeListConnection, type CascadeListControlledValues, type CascadeListOptions } from './cascade-list.js'
 export { createCascadeSelect, tryCreateCascadeSelect, type CascadeSelectConnection, type CascadeSelectControlledValues, type CascadeSelectOptions } from './cascade-select.js'
-export { createColorPicker, tryCreateColorPicker, type ColorPickerConnection, type ColorPickerOptions } from './color-picker.js'
+export { createColorPicker, tryCreateColorPicker, type ColorPickerConfiguration, type ColorPickerConnection, type ColorPickerControlledValues, type ColorPickerOptions } from './color-picker.js'
 export { createDatePicker, tryCreateDatePicker, toDatePickerEvent, type DatePickerConnection, type DatePickerControlledValues, type DatePickerOptions } from './temporal/date-picker.js'
 export { createDateRangePicker, tryCreateDateRangePicker, type DateRangePickerConnection, type DateRangePickerControlledValues, type DateRangePickerOptions } from './temporal/date-range-picker.js'
 export { createRangeCalendar, tryCreateRangeCalendar, type RangeCalendarConnection, type RangeCalendarControlledValues, type RangeCalendarOptions } from './temporal/range-calendar.js'

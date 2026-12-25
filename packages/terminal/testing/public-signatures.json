@@ -287,7 +287,7 @@
       "types": "dist/temporal/year-range-picker.d.ts"
     }
   ],
-  "fingerprint": "8d93659579a5cd5a1804505c92ef37780684f6a26d218748054d1b0ec4e5e4de",
+  "fingerprint": "1f7715c1eb388d63964accae56ec70f42b203943a40caac7212b77f287360517",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -323,7 +323,7 @@
     },
     {
       "path": "dist/color-picker.d.ts",
-      "sha256": "920547a19d91df7db3ea9cb1d5eea6d1b98312c841bb8f93039e0f6546d07c24"
+      "sha256": "3b2e023070f8ab3e7376c4e7b8a6bf058e7384598718603253181d0f25ca09da"
     },
     {
       "path": "dist/combobox.d.ts",
@@ -359,7 +359,7 @@
     },
     {
       "path": "dist/index.d.ts",
-      "sha256": "21b86c57f5220acdb9d6ce156ee121ef09ebe374ff8f6388c3122fbf13c87215"
+      "sha256": "293543acf912544c52732fe14fee825a6ae0be8a2b5a4e492bc972bf575bb0b5"
     },
     {
       "path": "dist/keyboard.d.ts",
@@ -427,7 +427,7 @@
     },
     {
       "path": "dist/pin-input.d.ts",
-      "sha256": "470f7229b0f8a4c2d75c0177c7840dac236356efe5e0599ba436088eda139d79"
+      "sha256": "d162aa0ddb8bd380a2cd11912c0ef4a06661d6be3e6dea4302bc174164e56d66"
     },
     {
       "path": "dist/popover.d.ts",

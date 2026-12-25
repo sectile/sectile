@@ -116,13 +116,49 @@ test('terminal pagination tells an owner whose page lies past the end which one 
   assert.deepEqual(pages, [3])
 })
 
-test('terminal pin and tags inputs handle text, deletion, and completion', () => {
-  const completed = []
-  const pin = createPinInput({ length: 4, onComplete: (value) => completed.push(value) })
-  for (const text of ['1', '2', '3', '4']) pin.handleKeyboardInput({ text })
-  assert.deepEqual(pin.getSnapshot().state.values, ['1', '2', '3', '4'])
-  assert.deepEqual(completed, ['1234'])
+test('terminal pin input takes keys and pasted codes, and corrects in the middle', () => {
+  const completed = [], values = []
+  const pin = createPinInput({
+    length: 4, policies: { accept: (character) => /^\d$/.test(character) },
+    onValueChange: (value) => values.push(value), onComplete: (value) => completed.push(value),
+  })
+  const read = () => { const { values: cells, current, inserting } = pin.getSnapshot().state; return [cells.join(''), current, inserting] }
+  for (const text of ['1', '2', '3', '4']) assert.equal(pin.handleKeyboardInput({ key: text, text }), true)
+  assert.deepEqual([read(), completed], [['1234', 3, false], ['1234']])
+  assert.equal(pin.handleKeyboardInput({ key: 'x', text: 'x' }), false)
+  pin.handleKeyboardInput({ key: 'left' }); pin.handleKeyboardInput({ key: 'left' })
+  pin.handleKeyboardInput({ key: 'delete' })
+  assert.deepEqual(read(), ['134', 1, true])
+  assert.equal(pin.handleKeyboardInput({ key: 'left', altKey: true }), false)
+  assert.equal(pin.handleKeyboardInput({ key: 'c', text: '9', ctrlKey: true }), false)
+  assert.equal(pin.handleKeyboardInput({ key: 'enter' }), false)
+  assert.equal(pin.handleKeyboardInput({ key: 'paste', text: ' 56 - 78\n' }), true)
+  assert.deepEqual([read(), completed], [['5678', 3, false], ['1234', '5678']])
+  pin.handleKeyboardInput({ key: 'backspace' })
+  assert.deepEqual([read(), values.at(-1)], [['567', 3, false], '567'], 'behind the text there is nothing to insert before')
+})
 
+test('a terminal pin input whose owner answers later keeps the place of the person', () => {
+  let held = '1234', updates = 0
+  const completed = []
+  const pin = createPinInput({
+    length: 4, value: held, onValueChange: (value) => { held = value }, onComplete: (value) => completed.push(value),
+    onUpdate: () => { updates += 1 },
+  })
+  const send = (input) => { pin.handleKeyboardInput(input); assert.equal(pin.syncControlledValues({ value: held }).ok, true) }
+  for (const key of ['left', 'left', 'delete']) send({ key })
+  assert.deepEqual([held, pin.getSnapshot().state.current], ['134', 1])
+  send({ key: '2', text: '2' })
+  assert.deepEqual([held, pin.getSnapshot().state.current, completed], ['1234', 2, ['1234']])
+  assert.ok(updates > 0)
+  assert.equal(pin.configure({ length: 3, readOnly: true }, { value: held }).ok, true)
+  assert.deepEqual([held, pin.getSnapshot().state.values], ['123', ['1', '2', '3']], 'its owner hears of the code that fits')
+  assert.equal(pin.handleKeyboardInput({ key: 'backspace' }), false)
+  assert.equal(pin.handleKeyboardInput({ key: 'left' }), true)
+  assert.equal(pin.configure({ length: 3 }).ok, false)
+})
+
+test('terminal tags input handles text, deletion, and completion', () => {
   const tags = createTagsInput({ defaultValue: ['dom'] })
   for (const text of ['t', 'u', 'i']) tags.handleKeyboardInput({ text })
   tags.handleKeyboardInput({ key: 'backspace' })
