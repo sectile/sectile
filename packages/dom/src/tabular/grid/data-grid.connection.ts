@@ -8,6 +8,7 @@ import type {
   TabularDOMColumnResizeHandleOptions,
   TabularDOMColumnReorderOptions,
 } from '../tabular.contracts.js'
+import { focusedElementOf, focusIsNowhere, watchFocusLoss } from '../../internal/focus-loss.js'
 import { createLoadAnnouncer, type TabularLoadAnnouncer } from '../bindings/announcer.js'
 import type { TabularCommitCommand, TabularValueCommitRequest } from '../tabular.contracts.js'
 import { canMoveTabularColumn, getTabularGroupStatuses, getTabularLoadStatus } from '@sectile/tabular/model'
@@ -36,6 +37,7 @@ import type {
 } from './data-grid.contracts.js'
 import type {
   DataGridEditSettlement,
+  TabularAbandonOptions,
   TabularCellAddress,
   TabularCellStatuses,
   TabularCommits,
@@ -283,7 +285,11 @@ export class DOMTabularGrid<
       this.#focusInside = this.#options.root.contains(target) && target?.closest('[data-part="column-header"]') == null
       this.#focusTarget(event.target)
     })
-    bindEvent(this.#scope, options.root, 'focusout', (event) => this.#focusLeft(event))
+    bindEvent(this.#scope, options.root, 'focusout', (event) => {
+      const next = event.relatedTarget as Node | null
+      if (next !== null && !this.#options.root.contains(next)) this.#focusInside = false
+    })
+    this.#scope.retain(watchFocusLoss(options.root, { place: () => undefined, lost: (_, removed) => this.#focusLost(removed) }))
     bindEvent(this.#scope, options.root, 'click', (event) => this.#focusTarget(event.target))
     bindEvent(this.#scope, options.root, 'dblclick', (event) => this.#doubleClick(event))
     // A click does not focus a button in every browser, so an edit begun by a
@@ -292,7 +298,7 @@ export class DOMTabularGrid<
       const begun = this.#begunEdit
       this.#begunEdit = null
       if (begun === null || this.#findCell(event.target)?.[0] !== begun) return
-      if (options.root.ownerDocument.activeElement !== this.#editors.get(begun)?.element) this.focusCurrent()
+      if (focusedElementOf(options.root) !== this.#editors.get(begun)?.element) this.focusCurrent()
     })
   }
 
@@ -327,8 +333,8 @@ export class DOMTabularGrid<
     return result
   }
 
-  public abandonRequest(requestID: number): TabularResult<State> {
-    const result = this.controller.abandonRequest(requestID)
+  public abandonRequest(requestID: number, options?: TabularAbandonOptions): TabularResult<State> {
+    const result = this.controller.abandonRequest(requestID, options)
     if (result.ok) this.#updated()
     return result
   }
@@ -809,7 +815,7 @@ export class DOMTabularGrid<
       // Focus moving inside the editor or into its popup is not leaving it.
       if (next !== null && (element.contains(next) || options.ownsFocus?.(next) === true)) return
       // The window losing focus leaves the editor focused; the person has not left it.
-      if (next === null && element.ownerDocument.activeElement === element) return
+      if (next === null && focusedElementOf(element) === element) return
       const settlement = registration.settlement()
       if (settlement.kind === 'keep') return
       if (settlement.kind === 'commit') this.handleEvent({ type: 'commit-edit', value: settlement.value } as Event)
@@ -1004,7 +1010,7 @@ export class DOMTabularGrid<
 
   public refresh(force = true): void {
     if (!this.#scope.active) return
-    const focusedBefore = this.#options.root.ownerDocument.activeElement
+    const focusedBefore = focusedElementOf(this.#options.root)
     const projection = this.getProjection()
     // The boundary where a host predicate that changed its answers for the same rows is asked again: the kept entry cell is dropped and the next read, if any, asks.
     if (force) forgetGridEntryCell(projection)
@@ -1186,7 +1192,7 @@ export class DOMTabularGrid<
   }
 
   #updated(): void {
-    const focused = this.#options.root.ownerDocument.activeElement
+    const focused = focusedElementOf(this.#options.root)
     const edit = this.getSnapshot().edit
     const editing = edit.kind === 'editing' ? cellKey(edit.cell) : null
     const began = editing !== null && editing !== this.#editingCell
@@ -1203,39 +1209,23 @@ export class DOMTabularGrid<
   /**
    * Focus that left the grid for good stops counting as inside. A removed or moved element drops focus
    * without a target, and a render can do that to the focused cell, so it keeps counting until the
-   * document or another element takes focus. Chromium reports a removal as a `focusout` without a target
-   * while the element is still connected, the same as a click on the page body, so a focus that left to
-   * nowhere is told apart a microtask later: an element that is gone was removed, and focus goes back to
-   * the current cell whenever the host got to it, however long after the release it removed the element.
-   * A virtualizing host removes the current cell the same way when its window moves away from it; the
-   * viewport took the cell, so focus stays gone and neither a restore nor a reveal follows.
+   * document or another element takes focus. Focus goes back to the current cell whenever the host got to
+   * it, however long after the release it removed the element. A virtualizing host removes the current
+   * cell the same way when its window moves away from it; the viewport took the cell, so focus stays gone
+   * and neither a restore nor a reveal follows.
    */
-  #focusLeft(event: FocusEvent): void {
-    const next = event.relatedTarget as Node | null
-    if (next !== null) {
-      if (!this.#options.root.contains(next)) this.#focusInside = false
-      return
+  #focusLost(removed: boolean): void {
+    if (removed) {
+      const current = this.getProjection().cursor.current
+      if (current !== null && !('kind' in current) && !this.#cells.has(cellKey(current))) this.#focusInside = false
+      else this.#restoreFocus()
     }
-    const target = event.target as Node | null
-    if (target?.isConnected !== true || !this.#options.root.ownerDocument.hasFocus()) return
-    queueMicrotask(() => {
-      if (!this.#scope.active) return
-      if (!target.isConnected) {
-        const current = this.getProjection().cursor.current
-        if (current !== null && !('kind' in current) && !this.#cells.has(cellKey(current))) this.#focusInside = false
-        else this.#restoreFocus()
-      }
-      // Focus that came back into the grid meanwhile, such as a host moving it to a neighbouring control, was recorded by its focusin.
-      else if (!this.#options.root.contains(this.#options.root.ownerDocument.activeElement)) this.#focusInside = false
-    })
+    // Focus that came back into the grid meanwhile, such as a host moving it to a neighbouring control, was recorded by its focusin.
+    else if (!this.#options.root.contains(focusedElementOf(this.#options.root))) this.#focusInside = false
   }
 
   /** Whether no element holds focus, as after the focused one was removed. */
-  #focusDropped(): boolean {
-    const document = this.#options.root.ownerDocument
-    const focused = document.activeElement
-    return focused === null || focused === document.body || focused === document.documentElement
-  }
+  #focusDropped(): boolean { return focusIsNowhere(this.#options.root.ownerDocument) }
 
   /** Puts focus back on the current cell when a render took it from the grid, as the grid last had it. A restore fills a gap and never scrolls or asks the host to reveal a cell. */
   #restoreFocus(): void {

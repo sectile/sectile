@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { Window } from 'happy-dom'
 import { unwrap } from '@sectile/core/result'
 import { createCarousel } from '../.verification-dist/carousel.js'
 
@@ -189,6 +190,23 @@ test('DOM carousel explicit resume overrides its existing focus pause', () => {
   carousel.disconnect()
 })
 
+test('DOM carousel goes on when the focused control of a slide is removed', async (t) => {
+  const { document, happyDOM } = new Window()
+  t.after(() => happyDOM.close())
+  const root = document.createElement('div'), button = document.createElement('button')
+  root.append(button)
+  document.body.append(root)
+  const carousel = createCarousel({ root, slides: ['a', 'b'], autoplay: { scheduler: new FakeScheduler() } })
+  button.focus()
+  assert.deepEqual(carousel.getSnapshot().state.pauseReasons, ['focus'])
+  // As in Firefox, no event tells that the focus is gone.
+  root.addEventListener('focusout', (event) => event.stopImmediatePropagation(), true)
+  button.remove()
+  await happyDOM.waitUntilComplete()
+  assert.deepEqual(carousel.getSnapshot().state.pauseReasons, [])
+  carousel.disconnect()
+})
+
 test('DOM carousel leaves Space activation on nested controls to the browser', () => {
   const root = new FakeElement()
   const pause = new FakeElement()
@@ -229,12 +247,14 @@ class FakeElement {
   hidden = false
   disabled = false
   id = ''
+  parentNode = null
+  ownerDocument = { defaultView: null, activeElement: null, hasFocus: () => true }
   addEventListener(type, listener) { const listeners = this.listeners.get(type) ?? new Set(); listeners.add(listener); this.listeners.set(type, listeners) }
   removeEventListener(type, listener) { this.listeners.get(type)?.delete(listener) }
   setAttribute(name, value) { this.attributes.set(name, value) }
   getAttribute(name) { return this.attributes.get(name) ?? null }
   removeAttribute(name) { this.attributes.delete(name) }
   contains(element) { return element === this }
-  emit(type, event = {}) { for (const listener of this.listeners.get(type) ?? []) listener({ relatedTarget: null, preventDefault() {}, ...event }) }
+  emit(type, event = {}) { for (const listener of this.listeners.get(type) ?? []) listener({ target: this, relatedTarget: null, preventDefault() {}, ...event }) }
   focus() {}
 }

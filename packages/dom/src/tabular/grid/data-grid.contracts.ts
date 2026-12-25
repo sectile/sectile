@@ -1,5 +1,6 @@
 import type {
   DataGridEditState,
+  TabularAbandonOptions,
   TabularCellAddress,
   TabularSnapshot,
   TabularProjectedRow,
@@ -115,7 +116,7 @@ export interface GridDOMController<Event, Command, State extends GridDOMState, P
   syncControlledValues(values: TabularControlledValues): TabularResult<State>
   requestView(): TabularResult<State>
   failRequest(requestID: number, details: TabularRequestFailure): TabularResult<State>
-  abandonRequest(requestID: number): TabularResult<State>
+  abandonRequest(requestID: number, options?: TabularAbandonOptions): TabularResult<State>
   subscribeCommands(listener: (command: Command) => void): () => void
   attachRequestExecutor(listener: (command: Extract<Command, { readonly type: 'request-view' }>) => void): TabularResult<() => void>
   dispose(): void

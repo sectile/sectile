@@ -19,6 +19,7 @@ import { projectAccessibleLabel, setInteractionAttributes } from './interaction/
 import { horizontalArrow, type ReadingDirection } from './interaction/keyboard.js'
 import { eventOrigin, protectsNativeInteraction } from './interaction/gesture.js'
 import { ConnectionListeners } from './internal/connection-listeners.js'
+import { watchFocusLoss } from './internal/focus-loss.js'
 
 export type { CarouselPolicies, CarouselPosition } from '@sectile/core/carousel'
 
@@ -250,6 +251,7 @@ class DOMCarousel<ID extends StableID> implements CarouselConnection<ID> {
   readonly #mouseleave: () => void
   readonly #focusin: () => void
   readonly #focusout: (event: FocusEvent) => void
+  #stopWatching: (() => void) | undefined
   #timer: unknown = noCarouselTimer
   #active = true
 
@@ -321,6 +323,11 @@ class DOMCarousel<ID extends StableID> implements CarouselConnection<ID> {
     if (autoplay?.pauseOnFocus) {
       this.#listeners.add(options.root, 'focusin', this.#focusin)
       this.#listeners.add(options.root, 'focusout', this.#focusout)
+      // Firefox sends no `focusout` for a focused element that is removed.
+      this.#stopWatching = watchFocusLoss(options.root, {
+        place: () => undefined,
+        lost: () => { this.handleEvent({ type: 'resume-for', reason: 'focus' }) },
+      })
     }
 
     const rootAttributes = getCarouselRootAttributes({
@@ -399,6 +406,7 @@ class DOMCarousel<ID extends StableID> implements CarouselConnection<ID> {
     this.#active = false
     this.#clearTimer()
     this.#listeners.remove()
+    this.#stopWatching?.()
     for (const element of this.#indicatorElements.values()) projectAccessibleLabel(element, carouselLabels, () => undefined)
     this.#slideElements.clear()
     this.#indicatorElements.clear()

@@ -8,6 +8,7 @@ import {
   type DataTableUpdate,
 } from '@sectile/tabular/data-table'
 import type {
+  TabularAbandonOptions,
   TabularSnapshot,
   TabularControlledValues,
   TabularCellStatuses,
@@ -61,6 +62,7 @@ import {
   bindEvent,
   clearAttributes,
 } from './bindings/scope.js'
+import { focusedElementOf, focusIsNowhere, lendFocus, watchFocusLoss } from '../internal/focus-loss.js'
 import { createLoadAnnouncer, type TabularLoadAnnouncer } from './bindings/announcer.js'
 import type { TabularCommitCommand } from './tabular.contracts.js'
 import {
@@ -212,7 +214,7 @@ export interface DataTableConnection {
   synchronizeView(response: TabularViewResponse): TabularResult<TabularSnapshot>
   requestView(): TabularResult<TabularSnapshot>
   failRequest(requestID: number, details: TabularRequestFailure): TabularResult<TabularSnapshot>
-  abandonRequest(requestID: number): TabularResult<TabularSnapshot>
+  abandonRequest(requestID: number, options?: TabularAbandonOptions): TabularResult<TabularSnapshot>
   attachRequestExecutor(listener: (command: Extract<DataTableDOMCommand, { readonly type: 'request-view' }>) => void): TabularResult<() => void>
   attachCommitExecutor(listener: (command: TabularCommitCommand) => void): () => void
   resolveValueCommit(requestID: number): TabularResult<TabularSnapshot>
@@ -547,6 +549,8 @@ class DOMDataTable implements DataTableConnection {
   #projectedColumnSchemaRevision: number | null = null
   readonly #unsubscribeCommands: () => void
   readonly #announcer: TabularLoadAnnouncer | null
+  /** Puts the element that took the focus of a removed control back as it was. */
+  #lentFocus = (): void => {}
   #projectionGeneration: number
   #appliedProjection: DataTableProjection | null
   #appliedColumnSizes: TabularDOMColumnSizeState | null
@@ -581,7 +585,11 @@ class DOMDataTable implements DataTableConnection {
     this.#appliedGroupStatuses = getTabularGroupStatuses(this.getSnapshot())
     this.#projectionGeneration = this.#appliedProjection.generation
     this.setTableAttributes()
-    bindEvent(this.#scope, options.table, 'focusout', (event) => this.#focusLeft(event))
+    this.#scope.retain(watchFocusLoss(options.table, {
+      place: (control) => this.#focusOwner(control),
+      lost: (owner, removed) => { if (removed) this.#controlRemoved(owner) },
+    }))
+    this.#scope.retain(() => this.#lentFocus())
     this.#announcer = options.liveRegion === undefined ? null : createLoadAnnouncer(options.table, options.liveRegion)
     this.#unsubscribeCommands = this.controller.subscribeCommands((command) => {
       if (command.type === 'announce-load') this.#announcer?.announce(command)
@@ -625,8 +633,8 @@ class DOMDataTable implements DataTableConnection {
     return result
   }
 
-  public abandonRequest(requestID: number): TabularResult<TabularSnapshot> {
-    const result = this.controller.abandonRequest(requestID)
+  public abandonRequest(requestID: number, options?: TabularAbandonOptions): TabularResult<TabularSnapshot> {
+    const result = this.controller.abandonRequest(requestID, options)
     if (result.ok) this.#updated()
     return result
   }
@@ -771,39 +779,26 @@ class DOMDataTable implements DataTableConnection {
   /**
    * A control inside a registered cell that the host removes while it holds focus, such as the retry button of a
    * failed cell once the load settles, leaves focus on the page body. The cell is the stable owner of what it holds,
-   * so focus moves to it. Chromium reports a removal as a `focusout` without a related target while the element is
-   * still connected, the same as a click on the page body, so a focus that left to nowhere is told apart a
-   * microtask later: only an element that is gone was removed. A cell that left with its control, or focus the host
-   * moved meanwhile, takes nothing.
+   * so focus moves to it. A cell that left with its control, or focus the host moved meanwhile, takes nothing.
    *
    * A control of a notice row of the body, such as the retry button of a failure notice, is in no cell and leaves
    * with the notice as soon as the retry starts; the table is its stable owner, and a grid puts the focus on
    * its current cell.
    */
-  #focusLeft(event: FocusEvent): void {
-    const target = event.target as Element | null
-    const cell = target?.closest('[data-part="cell"]') as HTMLTableCellElement | null | undefined
-    const owner = cell ?? (target?.closest('[data-part="body"]') == null ? null : this.#options.table)
-    if (event.relatedTarget !== null || owner == null || owner === target) return
-    const document = owner.ownerDocument
-    if (!document.hasFocus()) return
-    queueMicrotask(() => {
-      if (!this.#scope.active || target?.isConnected !== false || !owner.isConnected) return
-      const focused = document.activeElement
-      if (focused !== null && focused !== document.body && focused !== document.documentElement) return
-      if (cell != null) {
-        const address = { rowID: cell.getAttribute('data-row-id') ?? '', columnID: cell.getAttribute('data-column-id') ?? '' }
-        if (this.#cells.get(cellKey(address))?.element !== cell) return
-      }
-      // An owner reachable by script only leaves the tab order again when focus leaves it.
-      if (!owner.hasAttribute('tabindex')) {
-        owner.setAttribute('tabindex', '-1')
-        // Leaving focus and ending the connection both put the owner back as it was.
-        const release = this.#scope.retain(() => { stop(); owner.removeAttribute('tabindex') })
-        const stop = bindEvent(this.#scope, owner, 'blur', release)
-      }
-      owner.focus({ preventScroll: true })
-    })
+  #focusOwner(control: Element): HTMLElement | null {
+    const cell = control.closest<HTMLElement>('[data-part="cell"]')
+    const owner = cell ?? (control.closest('[data-part="body"]') === null ? null : this.#options.table)
+    return owner === control ? null : owner
+  }
+
+  #controlRemoved(owner: HTMLElement | null): void {
+    if (owner === null || !owner.isConnected || !focusIsNowhere(owner.ownerDocument)) return
+    if (owner !== this.#options.table) {
+      const address = { rowID: owner.getAttribute('data-row-id') ?? '', columnID: owner.getAttribute('data-column-id') ?? '' }
+      if (this.#cells.get(cellKey(address))?.element !== owner) return
+    }
+    this.#lentFocus()
+    this.#lentFocus = lendFocus(owner)
   }
 
   public setDetailRowAttributes(element: HTMLTableRowElement, options: DataTableDetailRowOptions): void {
@@ -985,7 +980,7 @@ class DOMDataTable implements DataTableConnection {
       const next = event.relatedTarget as Node | null
       if (composing || (next !== null && (element.contains(next) || options.ownsFocus?.(next) === true))) return
       // The window losing focus leaves the control focused; the person has not left it.
-      if (next === null && element.ownerDocument.activeElement === element) return
+      if (next === null && focusedElementOf(element) === element) return
       const policy = options.blur ?? 'commit'
       if (policy === 'commit') {
         if (!commit() && rejected) {
