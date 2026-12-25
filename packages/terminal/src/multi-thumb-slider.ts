@@ -1,35 +1,36 @@
-import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
-import { unwrap } from '@sectile/core/result'
 import type { Result, StableID } from '@sectile/core'
-import { tryCreateBoundedRange, type BoundedRangeInput, type QuantizedRange } from '@sectile/core/range'
-import { tryCreateSequence, type Sequence } from '@sectile/core/sequence'
-import type { RevisionSnapshot } from '@sectile/core/revision'
-import { applyMultiThumbSliderEvent, tryCreateMultiThumbSliderState, type MultiThumbSliderCommand, type MultiThumbSliderEvent, type MultiThumbSliderPolicies, type MultiThumbSliderState } from '@sectile/core/multi-thumb-slider'
+import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
+import {
+  createMultiThumbSliderController,
+  type MultiThumbSliderCommand,
+  type MultiThumbSliderConfiguration,
+  type MultiThumbSliderControlledValues,
+  type MultiThumbSliderController,
+  type MultiThumbSliderControllerOptions,
+  type MultiThumbSliderEvent,
+  type MultiThumbSliderState,
+  type MultiThumbSliderThumbBounds,
+} from '@sectile/core/multi-thumb-slider'
+import { unwrap } from '@sectile/core/result'
+import { unsupportedKey } from './choice/terminal-choice.js'
+import type { TerminalConfiguration } from './composite/terminal-control.js'
 import type { TerminalKeyboardInput } from './keyboard.js'
-import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime'
+import { TerminalRangeControl, toRangeStep, type TerminalRangeConnection } from './scalar/range-control.js'
 
-export interface MultiThumbSliderOptions<ID extends StableID = StableID> extends BoundedRangeInput {
-  readonly thumbs: readonly ID[]
-  readonly values?: readonly number[]
-  readonly defaultValues?: readonly number[]
-  readonly defaultHighlightedValue?: ID | null
-  readonly disabled?: boolean
-  readonly readOnly?: boolean
-  readonly policies?: MultiThumbSliderPolicies
-  readonly onValuesChange?: (ticks: readonly number[]) => void
+export type { MultiThumbSliderConfiguration, MultiThumbSliderControlledValues } from '@sectile/core/multi-thumb-slider'
+
+export interface MultiThumbSliderOptions<ID extends StableID = StableID> extends MultiThumbSliderControllerOptions<ID> {
   readonly onUpdate?: () => void
 }
 
 export type MultiThumbSliderValuesChangeHandler<ID extends StableID = StableID> = NonNullable<MultiThumbSliderOptions<ID>['onValuesChange']>
 export type MultiThumbSliderUpdateHandler<ID extends StableID = StableID> = NonNullable<MultiThumbSliderOptions<ID>['onUpdate']>
-export interface MultiThumbSliderControlledValues<ID extends StableID = StableID> { readonly values: readonly number[]; readonly highlightedValue?: ID | null }
-export interface MultiThumbSliderConnection<ID extends StableID = StableID> {
-  readonly range: QuantizedRange
-  getSnapshot(): RevisionSnapshot<MultiThumbSliderState<ID>>
-  getValues(): readonly string[]
-  syncControlledValues(values: MultiThumbSliderControlledValues<ID>): Result<RevisionSnapshot<MultiThumbSliderState<ID>>>
-  handleEvent(event: MultiThumbSliderEvent<ID>): boolean
-  handleKeyboardInput(input: TerminalKeyboardInput): boolean
+
+export interface MultiThumbSliderConnection<ID extends StableID = StableID> extends TerminalRangeConnection<
+  MultiThumbSliderEvent<ID>, MultiThumbSliderState<ID>, MultiThumbSliderConfiguration<ID>, MultiThumbSliderControlledValues
+> {
+  /** How far a thumb can go now. Null for one that the slider does not have. */
+  getThumbBounds(id: ID): MultiThumbSliderThumbBounds | null
 }
 
 export function createMultiThumbSlider<ID extends StableID>(options: MultiThumbSliderOptions<ID>): FacadeConnection<MultiThumbSliderConnection<ID>> {
@@ -37,50 +38,39 @@ export function createMultiThumbSlider<ID extends StableID>(options: MultiThumbS
 }
 
 export function tryCreateMultiThumbSlider<ID extends StableID>(options: MultiThumbSliderOptions<ID>): Result<FacadeConnection<MultiThumbSliderConnection<ID>>> {
-  return createFacadeConnection(options, (options) => tryCreateMultiThumbSliderConnection(options))
-}
-
-function tryCreateMultiThumbSliderConnection<ID extends StableID>(options: MultiThumbSliderOptions<ID>): Result<MultiThumbSliderConnection<ID>> {
-  const thumbs = tryCreateSequence(options.thumbs)
-  if (!thumbs.ok) return thumbs
-  const range = tryCreateBoundedRange(options)
-  if (!range.ok) return range
-  const controlled = options.values !== undefined
-  const runtime = createSemanticController<MultiThumbSliderState<ID>, MultiThumbSliderEvent<ID>, MultiThumbSliderCommand<ID>, MultiThumbSliderCommand<ID>>({
-    initial: tryCreateMultiThumbSliderState(thumbs.value, range.value, options.values ?? options.defaultValues ?? options.thumbs.map(() => 0), options.defaultHighlightedValue ?? options.thumbs[0] ?? null, options.policies),
-    reducer: (state, event) => applyMultiThumbSliderEvent(thumbs.value, range.value, state, event, options.policies),
-    reconcile: (previous, proposed) => tryCreateMultiThumbSliderState(thumbs.value, range.value, controlled ? previous.ticks : proposed.ticks, proposed.cursor.current, options.policies),
-    notify: (previous, proposed) => { if (previous.ticks.some((tick, index) => tick !== proposed.ticks[index])) options.onValuesChange?.(proposed.ticks) },
-    toEffect: (command) => command,
-    interaction: options,
-    interactionIntent: multiThumbIntent,
+  return createFacadeConnection(options, (connected: MultiThumbSliderOptions<ID>): Result<MultiThumbSliderConnection<ID>> => {
+    const terminal: TerminalConfiguration<MultiThumbSliderConfiguration<ID>> = { current: connected }
+    const toEvent = (input: TerminalKeyboardInput, state: MultiThumbSliderState<ID>): MultiThumbSliderEvent<ID> | null =>
+      toMultiThumbSliderEvent(input, state, terminal.current)
+    const controller = createMultiThumbSliderController<ID, TerminalKeyboardInput, MultiThumbSliderCommand<ID>>(connected, {
+      toEvent, toEffect: (command) => command, unsupported: unsupportedKey,
+    })
+    return controller.ok
+      ? { ok: true, value: new TerminalMultiThumbSlider({ ...connected, controller: controller.value }, toEvent, terminal) }
+      : controller
   })
-  if (!runtime.ok) return runtime
-  return { ok: true, value: new TerminalMultiThumbSlider(options, thumbs.value, range.value, runtime.value) }
 }
 
-class TerminalMultiThumbSlider<ID extends StableID> implements MultiThumbSliderConnection<ID> {
-  public readonly range: QuantizedRange
-  readonly #options: MultiThumbSliderOptions<ID>
-  readonly #thumbs: Sequence<ID>
-  readonly #runtime: SemanticController<MultiThumbSliderState<ID>, MultiThumbSliderEvent<ID>, MultiThumbSliderCommand<ID>>
-  public constructor(options: MultiThumbSliderOptions<ID>, thumbs: Sequence<ID>, range: QuantizedRange, runtime: SemanticController<MultiThumbSliderState<ID>, MultiThumbSliderEvent<ID>, MultiThumbSliderCommand<ID>>) { this.#options = options; this.#thumbs = thumbs; this.range = range; this.#runtime = runtime }
-  public getSnapshot(): RevisionSnapshot<MultiThumbSliderState<ID>> { return this.#runtime.getSnapshot() }
-  public getValues(): readonly string[] { return Object.freeze(this.getSnapshot().state.ticks.map((tick) => this.range.valueAt(tick) as string)) }
-  public syncControlledValues(values: MultiThumbSliderControlledValues<ID>): Result<RevisionSnapshot<MultiThumbSliderState<ID>>> {
-    if (this.#options.values === undefined) return { ok: false, error: { class: 'construction', code: 'not-controlled', message: 'Only a controlled multi-thumb slider can be synchronized.' } }
-    return this.#runtime.replace(tryCreateMultiThumbSliderState(this.#thumbs, this.range, values.values, values.highlightedValue ?? this.getSnapshot().state.cursor.current, this.#options.policies))
+function toMultiThumbSliderEvent<ID extends StableID>(
+  { key, altKey, ctrlKey, shiftKey }: TerminalKeyboardInput,
+  { cursor }: MultiThumbSliderState<ID>,
+  { thumbs }: MultiThumbSliderConfiguration<ID>,
+): MultiThumbSliderEvent<ID> | null {
+  if (altKey === true || ctrlKey === true) return null
+  if (key === 'tab') {
+    // From the last thumb the key goes on to what follows the slider.
+    if (cursor.current === thumbs.at(shiftKey === true ? 0 : -1)) return null
+    return shiftKey === true ? 'previous-thumb' : 'next-thumb'
   }
-  public handleEvent(event: MultiThumbSliderEvent<ID>): boolean { const result = this.#runtime.handle(event); if (result.ok) this.#options.onUpdate?.(); return result.ok }
-  public handleKeyboardInput(input: TerminalKeyboardInput): boolean { const event = toMultiThumbSliderEvent(input); return event === null ? false : this.handleEvent(event) }
+  const step = toRangeStep(key)
+  return step === 'page-up' || step === 'page-down' ? null : step
 }
 
-function multiThumbIntent<ID extends StableID>(event: MultiThumbSliderEvent<ID>): 'navigate' | 'mutate' { if (typeof event === 'object') return event.type === 'focus' ? 'navigate' : 'mutate'; return event === 'next-thumb' || event === 'previous-thumb' ? 'navigate' : 'mutate' }
-
-function toMultiThumbSliderEvent(input: TerminalKeyboardInput): Extract<MultiThumbSliderEvent, string> | null {
-  if (input.key === 'right' || input.key === 'up') return 'increment'
-  if (input.key === 'left' || input.key === 'down') return 'decrement'
-  if (input.key === 'home') return 'home'; if (input.key === 'end') return 'end'
-  if (input.key === 'tab') return input.shiftKey ? 'previous-thumb' : 'next-thumb'
-  return null
+class TerminalMultiThumbSlider<ID extends StableID>
+  extends TerminalRangeControl<
+    MultiThumbSliderEvent<ID>, MultiThumbSliderState<ID>, MultiThumbSliderCommand<ID>, MultiThumbSliderConfiguration<ID>,
+    MultiThumbSliderControlledValues, MultiThumbSliderController<ID, TerminalKeyboardInput, MultiThumbSliderCommand<ID>>
+  >
+  implements MultiThumbSliderConnection<ID> {
+  public getThumbBounds(id: ID): MultiThumbSliderThumbBounds | null { return this.controller.getThumbBounds(id) }
 }

@@ -1,85 +1,35 @@
-import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
-import { unwrap } from '@sectile/core/result'
 import type { Result } from '@sectile/core'
-import type { QuantizedRange } from '@sectile/core/range'
-import type { RevisionSnapshot } from '@sectile/core/revision'
-import type { SliderState } from '@sectile/core/slider'
-import {
-  tryCreateSlider,
-  type KeyboardInput,
-  type SliderConnection,
-  type SliderControlledValues,
-  type SliderOptions,
-} from './slider.js'
+import type { FacadeConnection } from '@sectile/core/adapter-runtime'
+import { unwrap } from '@sectile/core/result'
+import type { SliderConfiguration, SliderControllerOptions, SliderStep } from '@sectile/core/slider'
+import { toRangeStep, tryCreateTerminalSlider, type TerminalSliderConnection } from './scalar/range-control.js'
 
-export type WindowSplitterOptions = Omit<SliderOptions, 'readOnly'> & {
+/** What an application can change while the splitter is in use. What it leaves out takes its default. */
+export interface WindowSplitterConfiguration extends Omit<SliderConfiguration, 'readOnly'> {
+  /** How the areas lie: beside each other or over each other. Defaults to `horizontal`. */
   readonly orientation?: 'horizontal' | 'vertical'
 }
 
-export interface WindowSplitterConnection {
-  readonly range: QuantizedRange
-  getSnapshot(): RevisionSnapshot<SliderState>
-  getValue(): string
-  syncControlledValues(values: SliderControlledValues): Result<RevisionSnapshot<SliderState>>
-  handleKeyboardInput(input: KeyboardInput): boolean
+export interface WindowSplitterOptions
+  extends WindowSplitterConfiguration, Omit<SliderControllerOptions, keyof SliderConfiguration> {
+  readonly onUpdate?: () => void
 }
 
-export function createWindowSplitter(
-  options: WindowSplitterOptions,
-): FacadeConnection<WindowSplitterConnection> {
+export interface WindowSplitterConnection extends TerminalSliderConnection<WindowSplitterConfiguration> {}
+
+export function createWindowSplitter(options: WindowSplitterOptions): FacadeConnection<WindowSplitterConnection> {
   return unwrap(tryCreateWindowSplitter(options))
 }
 
-export function tryCreateWindowSplitter(
-  options: WindowSplitterOptions,
-): Result<FacadeConnection<WindowSplitterConnection>> {
-  return createFacadeConnection(options, (options) => tryCreateWindowSplitterConnection(options))
+export function tryCreateWindowSplitter(options: WindowSplitterOptions): Result<FacadeConnection<WindowSplitterConnection>> {
+  return tryCreateTerminalSlider<WindowSplitterConfiguration>(options, toSplitterStep)
 }
 
-function tryCreateWindowSplitterConnection(
-  options: WindowSplitterOptions,
-): Result<WindowSplitterConnection> {
-  const { orientation = 'horizontal', ...sliderOptions } = options
-  const slider = tryCreateSlider(sliderOptions)
-  if (!slider.ok) return slider
-  return {
-    ok: true,
-    value: new TerminalWindowSplitterConnection(slider.value, orientation),
-  }
+/** Of two areas that lie over each other the first one grows downwards, so there the keys move the line the way they point. */
+const DOWNWARDS: Readonly<Record<string, SliderStep>> = {
+  up: 'decrement', down: 'increment', 'page-up': 'page-down', 'page-down': 'page-up',
 }
 
-class TerminalWindowSplitterConnection implements WindowSplitterConnection {
-  public readonly range: QuantizedRange
-  readonly #slider: SliderConnection
-  readonly #orientation: 'horizontal' | 'vertical'
-
-  public constructor(
-    slider: SliderConnection,
-    orientation: 'horizontal' | 'vertical',
-  ) {
-    this.#slider = slider
-    this.range = slider.range
-    this.#orientation = orientation
-  }
-
-  public getSnapshot(): RevisionSnapshot<SliderState> {
-    return this.#slider.getSnapshot()
-  }
-
-  public getValue(): string {
-    return this.#slider.getValue()
-  }
-
-  public syncControlledValues(
-    values: SliderControlledValues,
-  ): Result<RevisionSnapshot<SliderState>> {
-    return this.#slider.syncControlledValues(values)
-  }
-
-  public handleKeyboardInput(input: KeyboardInput): boolean {
-    if (this.#orientation !== 'vertical') return this.#slider.handleKeyboardInput(input)
-    if (input.key === 'up') return this.#slider.handleKeyboardInput({ ...input, key: 'down' })
-    if (input.key === 'down') return this.#slider.handleKeyboardInput({ ...input, key: 'up' })
-    return this.#slider.handleKeyboardInput(input)
-  }
+function toSplitterStep(key: string, { orientation }: WindowSplitterConfiguration): SliderStep | null {
+  return (orientation === 'vertical' ? DOWNWARDS[key] : undefined) ?? toRangeStep(key)
 }

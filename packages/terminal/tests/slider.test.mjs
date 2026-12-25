@@ -1,77 +1,62 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { unwrap } from '@sectile/core/result'
-import { createRange } from '@sectile/core/range'
-import {
-  createSlider,
-  tryCreateSlider,
-  createSliderController,
-  toSliderEffect,
-  toSliderEvent,
-} from '../.verification-dist/slider.js'
+import { createMultiThumbSlider } from '../.verification-dist/multi-thumb-slider.js'
+import { createSlider, tryCreateSlider } from '../.verification-dist/slider.js'
+import { createWindowSplitter } from '../.verification-dist/window-splitter.js'
 
-test('terminal slider facade constructs a bounded range and owns render updates', () => {
+const percent = { min: '0', max: '100', step: '1' }
+const KEYS = ['right', 'left', 'up', 'down', 'page-up', 'page-down', 'home', 'end']
+
+test('the keys of a terminal move a slider, and those that it has no use for are left', () => {
   let updates = 0
-  const connection = createSlider({
-    min: '0',
-    max: '1',
-    step: '0.25',
-    defaultValue: 1,
-    onUpdate: () => { updates += 1 },
-  })
-  assert.equal(connection.getValue(), '0.25')
-  assert.equal(connection.handleKeyboardInput({ key: 'right' }), true)
-  assert.equal(connection.handleKeyboardInput({ key: 'enter' }), false)
-  assert.equal(connection.getValue(), '0.5')
-  assert.equal(updates, 1)
-
-  const invalid = tryCreateSlider({ min: '1', max: '0', step: '0.25' })
-  assert.equal(invalid.ok, false)
+  const slider = createSlider({ ...percent, defaultValue: '50', onUpdate: () => { updates += 1 } })
+  assert.deepEqual(KEYS.map((key) => {
+    assert.equal(slider.handleKeyboardInput({ key }), true)
+    return slider.state.value
+  }), ['51', '50', '51', '50', '60', '50', '0', '100'])
+  assert.equal(updates, 8)
+  for (const input of [{ key: 'enter' }, { key: 'left', ctrlKey: true }, { key: 'left', altKey: true }]) {
+    assert.equal(slider.handleKeyboardInput(input), false)
+  }
+  assert.equal(slider.state.value, '100')
+  assert.equal(tryCreateSlider({ min: '1', max: '0', step: '1' }).error.code, 'inverted-bounds')
 })
 
-test('terminal keys map onto slider semantic events', () => {
-  assert.equal(toSliderEvent({ key: 'right' }), 'increment')
-  assert.equal(toSliderEvent({ key: 'down' }), 'decrement')
-  assert.equal(toSliderEvent({ key: 'page-up' }), 'page-up')
-  assert.equal(toSliderEvent({ key: 'page-down' }), 'page-down')
-  assert.equal(toSliderEvent({ key: 'home' }), 'home')
-  assert.equal(toSliderEvent({ key: 'end' }), 'end')
-  assert.equal(toSliderEvent({ key: 'enter' }), null)
+test('the owner of a value and of the bounds keeps the last word in a terminal', () => {
+  const changes = [], slider = createSlider({ ...percent, value: '50', onValueChange: (change) => changes.push(change) })
+  slider.handleKeyboardInput({ key: 'right' })
+  assert.deepEqual([slider.state.value, changes.splice(0)], ['50', [{ value: '51', previousValue: '50' }]])
+  unwrap(slider.syncControlledValues({ value: '51' }))
+  unwrap(slider.configure({ min: '0', max: '10', step: '5', disabled: true }, { value: '51' }))
+  assert.deepEqual([slider.state.value, slider.range.upper, changes], ['10', '10', [{ value: '10', previousValue: '51' }]])
+  assert.equal(slider.handleKeyboardInput({ key: 'left' }), false)
+  assert.equal(createSlider(percent).syncControlledValues({ value: '1' }).error.code, 'controlled-shape-mismatch')
 })
 
-test('terminal slider commands project into render effects', () => {
-  assert.deepEqual(toSliderEffect({ type: 'announce-tick', tick: 3 }), {
-    type: 'render-range-value',
-    tick: 3,
-  })
+test('the keys of a terminal move the line of a splitter the way that they point', () => {
+  const splitter = createWindowSplitter({ ...percent, defaultValue: '50', orientation: 'vertical' })
+  const walk = () => KEYS.map((key) => { splitter.handleKeyboardInput({ key }); return splitter.state.value })
+  assert.deepEqual(walk(), ['51', '50', '49', '50', '40', '50', '0', '100'])
+  unwrap(splitter.configure(percent))
+  assert.deepEqual(walk().slice(0, 6), ['100', '99', '100', '99', '100', '90'])
+  // A configuration that is refused leaves the keys as they were.
+  assert.equal(splitter.configure({ ...percent, step: '0', orientation: 'vertical' }).ok, false)
+  splitter.handleKeyboardInput({ key: 'up' })
+  assert.equal(splitter.state.value, '100')
 })
 
-test('terminal slider controller supports controlled state', () => {
-  const changes = []
-  const controller = unwrap(createSliderController({
-    range: range(),
-    value: 1,
-    onValueChange(change) {
-      changes.push(change)
-    },
-  }))
-  const result = controller.handleKeyboardInput({ key: 'right' })
-  assert.equal(result.ok, true)
-  assert.equal(result.snapshot.state.tick, 1)
-  assert.deepEqual(result.commands, [{ type: 'render-range-value', tick: 2 }])
-  assert.deepEqual(changes, [{ value: 2, previousValue: 1 }])
-  assert.equal(unwrap(controller.syncControlledValues({ value: 2 })).state.tick, 2)
+test('Tab goes from thumb to thumb and then on to what follows the slider', () => {
+  const slider = createMultiThumbSlider({ thumbs: ['low', 'high'], min: '0', max: '10', step: '1', defaultValues: ['2', '8'], policies: { minGap: 2 } })
+  const press = (key, init) => [slider.handleKeyboardInput({ key, ...init }), slider.state.cursor.current, slider.state.values]
+  assert.deepEqual(press('end'), [true, 'low', ['6', '8']])
+  assert.deepEqual(press('tab'), [true, 'high', ['6', '8']])
+  assert.deepEqual(slider.getThumbBounds('high'), { index: 1, tick: 8, lowerTick: 8, upperTick: 10 })
+  assert.deepEqual(press('right'), [true, 'high', ['6', '9']])
+  assert.deepEqual(press('tab'), [false, 'high', ['6', '9']])
+  assert.deepEqual(press('tab', { shiftKey: true }), [true, 'low', ['6', '9']])
+  assert.deepEqual(press('tab', { shiftKey: true }), [false, 'low', ['6', '9']])
+  assert.deepEqual(press('page-up'), [false, 'low', ['6', '9']])
+  unwrap(slider.configure({ thumbs: ['low', 'mid', 'high'], min: '0', max: '10', step: '1' }))
+  assert.deepEqual([press('tab')[1], press('tab')[1], press('tab')[0]], ['mid', 'high', false])
 })
-
-test('uncontrolled terminal slider sync is rejected atomically', () => {
-  const controller = unwrap(createSliderController({ range: range() }))
-  const initial = controller.getSnapshot()
-  const result = controller.syncControlledValues({ value: 2 })
-  assert.equal(result.ok, false)
-  assert.equal(result.error.code, 'uncontrolled-value-update')
-  assert.equal(controller.getSnapshot(), initial)
-})
-
-function range() {
-  return createRange({ origin: '0', step: '0.5', count: 5 })
-}

@@ -79,16 +79,34 @@ export interface TerminalConfiguredConnection<Event, State, Configuration, Value
   handleKeyboardInput(input: TerminalKeyboardInput): boolean
 }
 
+/** What is in place now, together with what only a terminal needs to know, such as which arrows it reads. */
+export interface TerminalConfiguration<Configuration> { current: Configuration }
+
 export class TerminalConfiguredControl<
   Event, State, Effect, Configuration, Values,
   Controller extends TerminalConfiguredController<Event, State, Effect, Configuration, Values>,
 > extends TerminalControl<Event, State, Effect, Controller>
   implements TerminalConfiguredConnection<Event, State, Configuration, Values> {
+  readonly #terminal: TerminalConfiguration<Configuration> | undefined
+
+  public constructor(
+    options: TerminalControlOptions<Event, State, Effect, Controller>,
+    toEvent: (input: TerminalKeyboardInput, state: State) => Event | null,
+    terminal?: TerminalConfiguration<Configuration>,
+  ) {
+    super(options, toEvent)
+    this.#terminal = terminal
+  }
+
   public syncControlledValues(values: Values): Result<RevisionSnapshot<State>> {
     return this.change(() => this.controller.syncControlledValues(values))
   }
 
   public configure(configuration: Configuration, values?: Values): Result<RevisionSnapshot<State>> {
-    return this.change(() => this.controller.configure(configuration, values))
+    const terminal = this.#terminal, previous = terminal?.current
+    if (terminal !== undefined) terminal.current = configuration
+    const result = this.change(() => this.controller.configure(configuration, values))
+    if (!result.ok && terminal !== undefined) terminal.current = previous as Configuration
+    return result
   }
 }

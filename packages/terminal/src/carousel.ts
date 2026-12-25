@@ -16,9 +16,8 @@ import {
   type CarouselState,
 } from '@sectile/core/carousel'
 import { unwrap } from '@sectile/core/result'
-import type { RevisionSnapshot } from '@sectile/core/revision'
 import { unsupportedKey } from './choice/terminal-choice.js'
-import { TerminalConfiguredControl, type TerminalConfiguredConnection } from './composite/terminal-control.js'
+import { TerminalConfiguredControl, type TerminalConfiguration, type TerminalConfiguredConnection } from './composite/terminal-control.js'
 import type { TerminalKeyboardInput } from './keyboard.js'
 
 export type { CarouselControlledValues, CarouselScheduler } from '@sectile/core/carousel'
@@ -58,7 +57,7 @@ export function createCarousel<ID extends StableID>(options: CarouselOptions<ID>
 
 export function tryCreateCarousel<ID extends StableID>(options: CarouselOptions<ID>): Result<FacadeConnection<CarouselConnection<ID>>> {
   return createFacadeConnection(options, (connected: CarouselOptions<ID>): Result<CarouselConnection<ID>> => {
-    const terminal: { current: CarouselConfiguration<ID> } = { current: connected }
+    const terminal: TerminalConfiguration<CarouselConfiguration<ID>> = { current: connected }
     const controller = createCarouselController<ID, TerminalKeyboardInput, never>(connected, {
       toEvent: (input) => toCarouselEvent<ID>(input, terminal.current),
       toEffect: (command) => command,
@@ -92,17 +91,14 @@ class TerminalCarousel<ID extends StableID>
     CarouselController<ID, TerminalKeyboardInput, never>
   >
   implements CarouselConnection<ID> {
-  /** What is in place now, together with what only a terminal needs to know. */
-  readonly #terminal: { current: CarouselConfiguration<ID> }
   readonly #rotation: CarouselRotation
 
   public constructor(
     controller: CarouselController<ID, TerminalKeyboardInput, never>,
-    terminal: { current: CarouselConfiguration<ID> },
+    terminal: TerminalConfiguration<CarouselConfiguration<ID>>,
     onUpdate: (() => void) | undefined,
   ) {
-    super({ controller, ...(onUpdate === undefined ? {} : { onUpdate }) }, (input) => toCarouselEvent(input, terminal.current))
-    this.#terminal = terminal
+    super({ controller, ...(onUpdate === undefined ? {} : { onUpdate }) }, (input) => toCarouselEvent(input, terminal.current), terminal)
     this.#rotation = createCarouselRotation(controller, () => {
       const { autoplay } = terminal.current
       return (typeof autoplay === 'object' ? autoplay.scheduler : undefined) ?? PROCESS_TIMERS
@@ -111,16 +107,6 @@ class TerminalCarousel<ID extends StableID>
   }
 
   public getPosition(): CarouselPosition { return this.controller.getPosition() }
-
-  public override configure(
-    configuration: CarouselConfiguration<ID>, values?: CarouselControlledValues<ID>,
-  ): Result<RevisionSnapshot<CarouselState<ID>>> {
-    const previous = this.#terminal.current
-    this.#terminal.current = configuration
-    const result = super.configure(configuration, values)
-    if (!result.ok) this.#terminal.current = previous
-    return result
-  }
 
   public disconnect(): void { this.#rotation.stop() }
 

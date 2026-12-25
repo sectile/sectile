@@ -34,7 +34,7 @@ for (const [name, create] of Object.entries(fields)) {
     scope.open({ layer: { id: 'dialog', mode: 'modal' }, close: reason => closed.push(reason) })
     const field = create()
     const escape = () => { if (!field.handleKeyboardInput({ key: 'escape' })) scope.dismissTop('escape') }
-    field.handleTextInput('7')
+    field.handleKeyboardInput({ key: '7', text: '7' })
     assert.notEqual(field.getText(), '5')
     escape()
     assert.equal(field.getText(), '5', 'the first Escape restores the committed value')

@@ -89,8 +89,19 @@ export {
 export { createSwitch, tryCreateSwitch, type SwitchConnection, type SwitchOptions } from './switch.js'
 export { createToggleButton, tryCreateToggleButton, type ToggleButtonConnection, type ToggleButtonOptions } from './toggle-button.js'
 export { createToggleGroup, tryCreateToggleGroup, type ToggleGroupConnection, type ToggleGroupControlledValues, type ToggleGroupOptions } from './toggle-group.js'
-export { createWindowSplitter, tryCreateWindowSplitter, type WindowSplitterConnection, type WindowSplitterOptions } from './window-splitter.js'
-export { createSpinButton, tryCreateSpinButton, toSpinButtonEvent, type SpinButtonConnection, type SpinButtonOptions } from './spin-button.js'
+export {
+  createWindowSplitter, tryCreateWindowSplitter,
+  type WindowSplitterConfiguration,
+  type WindowSplitterConnection,
+  type WindowSplitterOptions,
+} from './window-splitter.js'
+export {
+  createSpinButton, tryCreateSpinButton,
+  type SpinButtonConfiguration,
+  type SpinButtonConnection,
+  type SpinButtonControlledValues,
+  type SpinButtonOptions,
+} from './spin-button.js'
 export { createNumberField, tryCreateNumberField, type NumberFieldConnection, type NumberFieldOptions, type NumberFieldValueChangeDetails } from './number-field.js'
 export { createQuantityField, tryCreateQuantityField, type QuantityFieldConnection, type QuantityFieldOptions, type QuantityFieldValueChangeDetails } from './quantity-field.js'
 export { createDialog, tryCreateDialog, type DialogConnection, type DialogOptions } from './dialog.js'
@@ -98,7 +109,13 @@ export { createDrawer, tryCreateDrawer, type DrawerConnection, type DrawerOption
 export { createPopover, tryCreatePopover, type PopoverConnection, type PopoverOptions } from './popover.js'
 export { createAlertDialog, tryCreateAlertDialog, type AlertDialogConnection, type AlertDialogOptions } from './alert-dialog.js'
 export { createTooltip, tryCreateTooltip, type TooltipConnection, type TooltipOptions } from './tooltip.js'
-export { createMultiThumbSlider, tryCreateMultiThumbSlider, type MultiThumbSliderConnection, type MultiThumbSliderOptions } from './multi-thumb-slider.js'
+export {
+  createMultiThumbSlider, tryCreateMultiThumbSlider,
+  type MultiThumbSliderConfiguration,
+  type MultiThumbSliderConnection,
+  type MultiThumbSliderControlledValues,
+  type MultiThumbSliderOptions,
+} from './multi-thumb-slider.js'
 export { createMenu, tryCreateMenu, type MenuConnection, type MenuOptions } from './menu.js'
 export { createMenubar, tryCreateMenubar, type MenubarConnection, type MenubarOptions } from './menubar.js'
 export { createNavigationMenu, tryCreateNavigationMenu, type NavigationMenuConnection, type NavigationMenuOptions } from './navigation-menu.js'
@@ -159,20 +176,11 @@ export {
   type KeyboardInput as ComboboxKeyboardInput,
 } from './combobox.js'
 export {
-  connectSlider,
   createSlider, tryCreateSlider,
-  createSliderController,
-  toSliderEffect,
-  toSliderEvent,
-  type KeyboardInput as SliderKeyboardInput,
-  type SliderControlledValues,
+  type SliderConfiguration,
   type SliderConnection,
-  type SliderConnectionOptions,
-  type SliderController,
-  type SliderControllerOptions,
-  type SliderEffect,
+  type SliderControlledValues,
   type SliderOptions,
-  type SliderTransitionDetails,
   type SliderValueChangeDetails,
 } from './slider.js'
 export {
@@ -443,9 +451,8 @@ export type {
   SelectValueChangeHandler,
 } from './select.js'
 export type {
-  SliderConnectionTransitionHandler,
-  SliderConnectionUpdateHandler,
-  SliderControllerValueChangeHandler,
+  SliderUpdateHandler,
+  SliderValueChangeHandler,
 } from './slider.js'
 export type {
   SpinButtonDraftChangeHandler,

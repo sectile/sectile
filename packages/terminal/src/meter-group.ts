@@ -1,12 +1,14 @@
 import type { Result, StableID } from '@sectile/core'
+import type { FacadeConnection } from '@sectile/core/adapter-runtime'
 import {
   tryCreateMeterGroupState,
   type MeterGroupInput,
   type MeterGroupState,
 } from '@sectile/core/meter-group'
 import type { MeterZone } from '@sectile/core/meter'
-import { createRevisionSnapshot, type RevisionSnapshot } from '@sectile/core/revision'
+import type { ExactRatio } from '@sectile/core/range'
 import { unwrap } from '@sectile/core/result'
+import { tryCreateReadout, type TerminalReadout } from './scalar/readout.js'
 
 export interface MeterGroupControlledValues<ID extends StableID = StableID> extends MeterGroupInput<ID> {}
 export interface MeterGroupOptions<ID extends StableID = StableID>
@@ -23,141 +25,56 @@ export interface MeterGroupRenderPlan<ID extends StableID = StableID> {
   readonly remainingCells: number
   readonly zone: MeterZone
 }
-export interface MeterGroupConnection<ID extends StableID = StableID> {
-  getSnapshot(): RevisionSnapshot<MeterGroupState<ID>>
-  syncControlledValues(values: MeterGroupControlledValues<ID>): Result<RevisionSnapshot<MeterGroupState<ID>>>
-  getRenderPlan(width: number): Result<MeterGroupRenderPlan<ID>>
-}
+export interface MeterGroupConnection<ID extends StableID = StableID>
+  extends TerminalReadout<MeterGroupState<ID>, MeterGroupControlledValues<ID>, MeterGroupRenderPlan<ID>> {}
 
-export function createMeterGroup<ID extends StableID>(options: MeterGroupOptions<ID>): MeterGroupConnection<ID> {
+export function createMeterGroup<ID extends StableID>(options: MeterGroupOptions<ID>): FacadeConnection<MeterGroupConnection<ID>> {
   return unwrap(tryCreateMeterGroup(options))
 }
 
 export function tryCreateMeterGroup<ID extends StableID>(
   options: MeterGroupOptions<ID>,
-): Result<MeterGroupConnection<ID>> {
-  const initial = tryCreateMeterGroupState(options)
-  if (!initial.ok) return initial
-  return { ok: true, value: new TerminalMeterGroup(options, createRevisionSnapshot(initial.value)) }
-}
-
-class TerminalMeterGroup<ID extends StableID> implements MeterGroupConnection<ID> {
-  readonly #onUpdate: (() => void) | undefined
-  #snapshot: RevisionSnapshot<MeterGroupState<ID>>
-
-  public constructor(options: MeterGroupOptions<ID>, snapshot: RevisionSnapshot<MeterGroupState<ID>>) {
-    this.#onUpdate = options.onUpdate
-    this.#snapshot = snapshot
-  }
-
-  public getSnapshot(): RevisionSnapshot<MeterGroupState<ID>> {
-    return this.#snapshot
-  }
-
-  public syncControlledValues(
-    values: MeterGroupControlledValues<ID>,
-  ): Result<RevisionSnapshot<MeterGroupState<ID>>> {
-    const next = tryCreateMeterGroupState(values)
-    if (!next.ok) return next
-    if (this.#snapshot.revision === Number.MAX_SAFE_INTEGER) return revisionCeiling()
-    this.#snapshot = createRevisionSnapshot(next.value, this.#snapshot.revision + 1)
-    this.#onUpdate?.()
-    return { ok: true, value: this.#snapshot }
-  }
-
-  public getRenderPlan(width: number): Result<MeterGroupRenderPlan<ID>> {
-    const widthError = validateWidth(width)
-    if (widthError !== null) return widthError
-    const state = this.#snapshot.state
-    const buckets = [
-      ...state.segments.map((segment) => ({
-        id: segment.id,
-        numerator: segment.valueRatio.numerator,
-        denominator: segment.valueRatio.denominator,
-      })),
-      { id: null, numerator: state.max === state.remaining ? 1n : remainingNumerator(state), denominator: state.ratio.denominator },
-    ]
-    const counts = allocateLargestRemainder(buckets, width)
-    const segments: MeterGroupRenderSegment<ID>[] = []
-    let startCell = 0
-    for (let index = 0; index < state.segments.length; index += 1) {
-      const segment = state.segments[index]
-      if (segment === undefined) throw new Error('Internal invariant breach: MeterGroup segment allocation failed.')
-      const cellCount = counts[index] ?? 0
-      segments.push(Object.freeze({ id: segment.id, startCell, cellCount }))
-      startCell += cellCount
-    }
-    return {
-      ok: true,
-      value: Object.freeze({
-        width,
-        segments: Object.freeze(segments),
-        remainingStartCell: startCell,
-        remainingCells: counts[counts.length - 1] ?? width,
-        zone: state.zone,
-      }),
-    }
-  }
-}
-
-interface AllocationBucket<ID extends StableID> {
-  readonly id: ID | null
-  readonly numerator: bigint
-  readonly denominator: bigint
-}
-
-function remainingNumerator<ID extends StableID>(state: MeterGroupState<ID>): bigint {
-  return state.ratio.denominator - state.ratio.numerator
-}
-
-function allocateLargestRemainder<ID extends StableID>(
-  buckets: readonly AllocationBucket<ID>[],
-  width: number,
-): readonly number[] {
-  const allocations = buckets.map((bucket, index) => {
-    const scaled = bucket.numerator * BigInt(width)
-    return {
-      index,
-      floor: scaled / bucket.denominator,
-      remainderNumerator: scaled % bucket.denominator,
-      remainderDenominator: bucket.denominator,
-    }
-  })
-  const counts = allocations.map((allocation) => Number(allocation.floor))
-  let remaining = width - counts.reduce((sum, count) => sum + count, 0)
-  const order = [...allocations].sort((left, right) => {
-    const comparison = left.remainderNumerator * right.remainderDenominator
-      - right.remainderNumerator * left.remainderDenominator
-    return comparison === 0n ? left.index - right.index : comparison > 0n ? -1 : 1
-  })
-  for (let index = 0; index < remaining; index += 1) {
-    const allocation = order[index]
-    if (allocation === undefined) throw new Error('Internal invariant breach: cell remainder exceeds bucket count.')
-    counts[allocation.index] = (counts[allocation.index] ?? 0) + 1
-  }
-  return Object.freeze(counts)
-}
-
-function validateWidth(width: number): Result<never> | null {
-  if (Number.isSafeInteger(width) && width >= 0) return null
-  return {
-    ok: false,
-    error: {
-      class: 'construction',
-      code: 'invalid-count',
-      message: 'MeterGroup render width must be a non-negative safe integer.',
-      details: { width },
+): Result<FacadeConnection<MeterGroupConnection<ID>>> {
+  return tryCreateReadout<MeterGroupState<ID>, MeterGroupControlledValues<ID>, MeterGroupRenderPlan<ID>>(options, {
+    name: 'meter group',
+    create: tryCreateMeterGroupState,
+    project: ({ segments, ratio: { numerator, denominator }, zone }, width) => {
+      const counts = allocateCells([
+        ...segments.map(({ valueRatio }) => valueRatio),
+        { numerator: denominator - numerator, denominator },
+      ], width)
+      let startCell = 0
+      const placed = segments.map(({ id }, index) => {
+        const cellCount = counts[index] as number, segment = Object.freeze({ id, startCell, cellCount })
+        startCell += cellCount
+        return segment
+      })
+      return {
+        ok: true,
+        value: Object.freeze({
+          width, segments: Object.freeze(placed), remainingStartCell: startCell, remainingCells: width - startCell, zone,
+        }),
+      }
     },
-  }
+  })
 }
 
-function revisionCeiling(): Result<never> {
-  return {
-    ok: false,
-    error: {
-      class: 'resource-rejection',
-      code: 'revision-ceiling-reached',
-      message: 'MeterGroup revision cannot advance beyond the safe-integer ceiling.',
-    },
-  }
+/**
+ * Shares the cells between ratios that make one whole. Each gets the full cells of its share, and the cells that are
+ * left go to the largest remainders, the earlier one of two that are equal first.
+ */
+function allocateCells(ratios: readonly ExactRatio[], width: number): readonly number[] {
+  const shares = ratios.map(({ numerator, denominator }) => {
+    const cells = numerator * BigInt(width)
+    return { full: cells / denominator, remainder: cells % denominator, denominator }
+  })
+  const counts = shares.map(({ full }) => Number(full))
+  const left = width - counts.reduce((sum, count) => sum + count, 0)
+  const order = shares.map((_, index) => index).sort((first, second) => {
+    const a = shares[first] as typeof shares[number], b = shares[second] as typeof shares[number]
+    const difference = a.remainder * b.denominator - b.remainder * a.denominator
+    return difference === 0n ? first - second : difference > 0n ? -1 : 1
+  })
+  for (const index of order.slice(0, left)) counts[index] = (counts[index] as number) + 1
+  return counts
 }
