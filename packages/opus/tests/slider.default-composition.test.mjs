@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import { MultiThumbSlider, Slider } from '@sectile/opus'
+import { MultiThumbSlider, Slider, WindowSplitter } from '@sectile/opus'
+import { HostProvider } from '@sectile/vue/host-provider'
 import { renderedElements } from './rendered.markup.mjs'
 
 function render(component, props, content) {
@@ -19,6 +20,21 @@ test('slider roots supply default handles and allow a custom composition', async
   const composed = await render(Slider, {}, () => h('span', 'custom slider'))
   assert.match(composed, /custom slider/)
   assert.equal(handles(composed).length, 0)
+})
+
+test('sliders and splitters take a reading direction of their own, of their element or of the host', async () => {
+  const directions = async (props, host) => {
+    const markup = await Promise.all([[Slider, {}], [MultiThumbSlider, { thumbs: ['low', 'high'] }], [WindowSplitter, {}]].map(
+      ([component, own]) => render(HostProvider, host, () => h(component, { ...own, ...props })),
+    ))
+    return markup.map((html) => renderedElements(html).find(({ attrs }) => attrs.get('data-part') === 'root')?.attrs.get('dir'))
+  }
+  for (const [props, host, expected] of [
+    [{}, { direction: 'ltr' }, 'ltr'],
+    [{}, { direction: 'rtl' }, 'rtl'],
+    [{ dir: 'ltr' }, { direction: 'rtl' }, 'ltr'],
+    [{ dir: 'ltr', direction: 'rtl' }, { direction: 'ltr' }, 'rtl'],
+  ]) assert.deepEqual(await directions(props, host), [expected, expected, expected])
 })
 
 test('an explicit empty slider slot takes precedence over default controls', async () => {

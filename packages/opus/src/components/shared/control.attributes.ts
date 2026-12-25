@@ -1,4 +1,5 @@
 import { useFormFieldDefaults } from '@sectile/vue/form-boundary'
+import { useHostDirection, type HostDirection } from '@sectile/vue/host-provider'
 import { computed, type Slots } from 'vue'
 import { inputStateRecipe } from './control.style'
 
@@ -33,6 +34,14 @@ export function usesAsChild(attrs: Readonly<Record<string, unknown>>) {
 
 export function hasCustomControlContent(attrs: Readonly<Record<string, unknown>>, slots: Slots) {
   return Object.hasOwn(slots, 'default') || usesAsChild(attrs)
+}
+
+/** The reading direction of a control: its own, the one that its element was given, or that of the host. */
+export function useReadingDirection(
+  props: { readonly direction?: HostDirection | undefined }, attrs: Readonly<Record<string, unknown>>,
+): () => HostDirection {
+  const host = useHostDirection()
+  return () => props.direction ?? (attrs['dir'] === 'rtl' || attrs['dir'] === 'ltr' ? attrs['dir'] : host.value)
 }
 
 export function useInputState(props: {

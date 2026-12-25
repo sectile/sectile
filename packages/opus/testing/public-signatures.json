@@ -195,7 +195,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "67e158155a8d58d62b99702bac82fa3dd02f374182811f924372679e3141ead5",
+  "fingerprint": "7beb2e1f1ec6192aab7d3804b286d327fa9a23d7d25d3d05d6f7afd5230be6b8",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -643,7 +643,7 @@
     },
     {
       "path": "dist/components/hierarchical/UITreeSelect.vue.d.ts",
-      "sha256": "6eb3041914dcacd3407ec13b97fa9483fa3ab18c19530d1d285ea55be9cdcf38"
+      "sha256": "db15bdb53febb259f6336472c3f3dc03d4bd402d069eaf1665fc17e182d195c2"
     },
     {
       "path": "dist/components/hierarchical/cascade-select.composition.d.ts",
@@ -979,7 +979,7 @@
     },
     {
       "path": "dist/components/shared/control.attributes.d.ts",
-      "sha256": "3c7e0a44271d5c2ed26893276fe993f4a316db5bed5bf12a218617b6e566026e"
+      "sha256": "b3954e35f522485bac6d65ab6f33b7700517196b5b965d310806006d40f601e8"
     },
     {
       "path": "dist/components/shared/control.style.d.ts",

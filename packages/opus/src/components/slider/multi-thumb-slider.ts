@@ -3,9 +3,8 @@ import {
   type MultiThumbSliderRootProps,
   type MultiThumbSliderRootSlotProps,
 } from '@sectile/vue/multi-thumb-slider'
-import { useHostDirection } from '@sectile/vue/host-provider'
 import { defineComponent, h, type PropType } from 'vue'
-import { hasCustomControlContent } from '../shared/control.attributes'
+import { hasCustomControlContent, useReadingDirection } from '../shared/control.attributes'
 import { controlRecipe, controlSizeProp, type WithControlSize } from '../shared/control.style'
 import { withPolicyProps, type WithPolicyProps } from '../shared/policy-props'
 
@@ -24,12 +23,12 @@ const MultiThumbSliderComposition = defineComponent({
     formatValue: Function as PropType<MultiThumbSliderRootProps['formatValue']>,
   },
   setup(props, { attrs, slots }) {
-    const hostDirection = useHostDirection()
+    const readDirection = useReadingDirection(props, attrs)
     const getThumbLabel = (id: string) => props.getThumbLabel?.(id) ?? id
     const formatValue = (value: string, id: string) => props.formatValue?.(value, id) ?? value
 
     return () => {
-      const direction = props.direction ?? (attrs['dir'] === 'rtl' || attrs['dir'] === 'ltr' ? attrs['dir'] : hostDirection.value)
+      const direction = readDirection()
       return h(MultiThumbSliderRoot, {
         ...attrs,
         ...(props.size && controlRecipe({ size: props.size }).root),

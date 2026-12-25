@@ -1,7 +1,7 @@
 import type { SliderSlotProps } from '@sectile/vue/slider'
-import { WindowSplitterPane, WindowSplitterRoot } from '@sectile/vue/window-splitter'
-import { defineComponent, h, type VNodeChild } from 'vue'
-import { hasCustomControlContent } from '../shared/control.attributes'
+import { WindowSplitterPane, WindowSplitterRoot, type WindowSplitterRootProps } from '@sectile/vue/window-splitter'
+import { defineComponent, h, type PropType, type VNodeChild } from 'vue'
+import { hasCustomControlContent, useReadingDirection } from '../shared/control.attributes'
 import UIWindowSplitterHandle from './UIWindowSplitterHandle.vue'
 
 type SplitterInstance = InstanceType<typeof WindowSplitterRoot>
@@ -19,9 +19,12 @@ export const UIWindowSplitter = defineComponent({
   props: {
     step: [Number, String],
     pageStep: Number,
+    direction: String as PropType<WindowSplitterRootProps['direction']>,
   },
   setup(props, { attrs, slots }) {
+    const readDirection = useReadingDirection(props, attrs)
     return () => {
+      const direction = readDirection()
       const content = hasCustomControlContent(attrs, slots) ? slots : {
         default: (state: SliderSlotProps) => [
           h(WindowSplitterPane, { side: 'before' }, () => slots['before']?.(state)),
@@ -30,7 +33,7 @@ export const UIWindowSplitter = defineComponent({
         ],
       }
       return h(WindowSplitterRoot, {
-        ...attrs,
+        ...attrs, direction, dir: direction,
         ...(props.step === undefined ? {} : { step: props.step }),
         ...(props.pageStep === undefined ? {} : { pageStep: props.pageStep }),
       }, content)
