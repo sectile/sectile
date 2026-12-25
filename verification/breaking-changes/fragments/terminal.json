@@ -137,9 +137,9 @@
       "id": "WI-030:terminal-root-grid-control-closure",
       "change": "signature-changed",
       "before": { "subpath": "." },
-      "symbols": ["GridEditMode", "GridPolicies", "GridState", "GridEvent", "Rating and Stepper root re-exports", "AccordionOpenChangeHandler", "ToolbarEffect", "CarouselAnnounceHandler", "CarouselScheduleHandler"],
+      "symbols": ["GridEditMode", "GridPolicies", "GridState", "GridEvent", "Rating and Stepper root re-exports", "AccordionOpenChangeHandler", "ToolbarEffect", "CarouselAnnounceHandler", "CarouselScheduleHandler", "createSliderController", "connectSlider", "toSliderEvent", "toSliderEffect", "SliderKeyboardInput", "toSpinButtonEvent"],
       "replacement": { "package": "@sectile/terminal", "subpath": "." },
-      "removalReason": "Rating and Stepper root re-exports were removed with their subpaths; use the radio-group and tabs exports instead. AccordionValueChangeHandler replaces AccordionOpenChangeHandler, and ToolbarEffect is gone. The names of the tree grid, the feed, the carousel, the tags input and the editable that changed in their own subpaths changed here as well; see those entries."
+      "removalReason": "Rating and Stepper root re-exports were removed with their subpaths; use the radio-group and tabs exports instead. AccordionValueChangeHandler replaces AccordionOpenChangeHandler, and ToolbarEffect is gone. The names of the tree grid, the feed, the carousel, the tags input, the editable, the sliders and the spin button that changed in their own subpaths changed here as well; see those entries."
     },
     {
       "id": "WI-002:alert-dialog-foundation-closure",
@@ -223,8 +223,49 @@
       "id": "WI-008:slider-semantic-controller-closure",
       "change": "signature-changed",
       "before": { "subpath": "./slider" },
-      "symbols": ["Slider controller declaration closure"],
-      "replacement": { "package": "@sectile/terminal", "subpath": "./slider" }
+      "symbols": ["Slider controller declaration closure", "SliderOptions.range", "createSliderController", "connectSlider", "SliderConnection.getValue", "toSliderEvent", "toSliderEffect", "KeyboardInput"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./slider" },
+      "removalReason": "createSlider is the only way to create a slider: it takes min, max and step with a decimal text as value, in place of a range and a tick. The connection has handleEvent, configure and disconnect, and state, send, update, subscribe and destroy as every other control. Read getSnapshot().state.value in place of getValue(). KeyboardInput is TerminalKeyboardInput of ./keyboard. onUpdate runs only for a new state."
+    },
+    {
+      "id": "range-multi-thumb-slider",
+      "change": "signature-changed",
+      "before": { "subpath": "./multi-thumb-slider" },
+      "symbols": ["MultiThumbSliderOptions.values", "MultiThumbSliderOptions.defaultValues", "MultiThumbSliderOptions.onValuesChange", "MultiThumbSliderConnection.getValues"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./multi-thumb-slider" },
+      "removalReason": "values, defaultValues and onValuesChange are decimal texts instead of ticks, and getSnapshot().state.values replaces getValues(). getThumbBounds tells how far a thumb can go. configure and disconnect are new, and onUpdate runs only for a new state."
+    },
+    {
+      "id": "range-spin-button",
+      "change": "signature-changed",
+      "before": { "subpath": "./spin-button" },
+      "symbols": ["SpinButtonOptions.onValueChange", "SpinButtonOptions.onDraftChange", "SpinButtonConnection.getValue", "toSpinButtonEvent"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./spin-button" },
+      "removalReason": "onValueChange and onDraftChange receive { value, previousValue }. Read getSnapshot().state.value in place of getValue(). toSpinButtonEvent is gone. configure and disconnect are new, a draft is read without the space around it, and onUpdate runs only for a new state."
+    },
+    {
+      "id": "readout-meter",
+      "change": "signature-changed",
+      "before": { "subpath": "./meter" },
+      "symbols": ["MeterConnection", "createMeter", "tryCreateMeter"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./meter" },
+      "removalReason": "The connection has state, update, subscribe and destroy as every other one, and refuses to be changed after destroy."
+    },
+    {
+      "id": "readout-meter-group",
+      "change": "signature-changed",
+      "before": { "subpath": "./meter-group" },
+      "symbols": ["MeterGroupConnection", "createMeterGroup", "tryCreateMeterGroup"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./meter-group" },
+      "removalReason": "The connection has state, update, subscribe and destroy as every other one, and refuses to be changed after destroy."
+    },
+    {
+      "id": "readout-progress",
+      "change": "signature-changed",
+      "before": { "subpath": "./progress" },
+      "symbols": ["ProgressConnection", "createProgress", "tryCreateProgress"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./progress" },
+      "removalReason": "The connection has state, update, subscribe and destroy as every other one, and refuses to be changed after destroy."
     },
     {
       "id": "WI-008:tree-grid-semantic-controller-closure",
@@ -286,8 +327,9 @@
       "id": "WI-008:window-splitter-semantic-controller-closure",
       "change": "signature-changed",
       "before": { "subpath": "./window-splitter" },
-      "symbols": ["WindowSplitter controller declaration closure"],
-      "replacement": { "package": "@sectile/terminal", "subpath": "./window-splitter" }
+      "symbols": ["WindowSplitter controller declaration closure", "WindowSplitterConnection.getValue"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "./window-splitter" },
+      "removalReason": "Changes as ./slider does. With orientation vertical the down arrow and Page Down go down."
     },
     {
       "id": "pagination-unknown-total",

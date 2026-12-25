@@ -84,7 +84,7 @@ function representativeNamedExport(packageName, subpath, surface) {
     ['core:./color-text', 'parseColorText'],
     ['core:./tel-text', 'normalizeTelText'],
     ['core:./tel-format', 'koreaTelPolicies'],
-    ['core:./range', 'createExactRatio'],
+    ['core:./range', 'formatExactRatioPercentage'],
     ['chart:./projection', 'cloneChartProjection'],
     ['dom:./identity', 'stableIDElementToken'],
     ['dom:./checkbox-tree', 'createCheckboxTree'],

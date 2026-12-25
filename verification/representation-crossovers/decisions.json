@@ -174,7 +174,7 @@
         "euclidean-reduce",
         "memoized-gcd-and-powers"
       ],
-      "rule": "Reduce once with Euclidean GCD under explicit operand/result bit ceilings; cache only the fixed powers of ten 0..18 and never memoize arbitrary operand pairs.",
+      "rule": "Reduce once with Euclidean GCD, whose operands the decimal ceilings of the accepted value and bounds limit; cache only the fixed powers of ten 0..18 and never memoize arbitrary operand pairs.",
       "rationale": "Arbitrary rational operands have negligible reuse, while a memo retains attacker-shaped BigInt/string keys; the fixed power table is bounded and serves decimal mapping.",
       "rejected": [
         {
@@ -455,6 +455,6 @@
       ]
     }
   ],
-  "sourceFingerprint": "sha256:62e31968d7d0649fb68e8418db60a5efa24177fe512c663afd76a1482fb998b8",
+  "sourceFingerprint": "sha256:2bba42b5b86b02ce61c56dbc51721073fce10236cfc4af8919600460062ce866",
   "evidenceFingerprint": "sha256:4be97a0765a6641c3204bc926bcc98cc3671c540dcab44ef372666016d0dc2dd"
 }

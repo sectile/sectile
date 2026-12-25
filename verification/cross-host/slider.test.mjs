@@ -2,8 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { unwrap } from '@sectile/core/result'
 import { createSliderController as createDOMSliderController } from '@sectile/dom/slider'
-import { createRange } from '@sectile/core/range'
-import { createSliderController as createTerminalSliderController } from '@sectile/terminal/slider'
+import { createSlider as createTerminalSlider } from '@sectile/terminal/slider'
 
 const INPUTS = [
   [{ key: 'ArrowRight' }, { key: 'right' }],
@@ -16,54 +15,23 @@ const INPUTS = [
   [{ key: 'End' }, { key: 'end' }],
 ]
 
-test('DOM and terminal slider controllers produce equivalent semantic traces', () => {
-  const range = createRange({ origin: '-1', step: '0.25', count: 8 })
-  const DOMController = unwrap(createDOMSliderController({ range, defaultValue: 3, page: 3 }))
-  const terminalController = unwrap(createTerminalSliderController({
-    range,
-    defaultValue: 3,
-    page: 3,
-  }))
-  for (const [DOMInput, terminalInput] of INPUTS) {
-    assert.deepEqual(
-      observe(DOMController.handleKeyboardInput(DOMInput)),
-      observe(terminalController.handleKeyboardInput(terminalInput)),
-    )
-  }
-  assert.deepEqual(DOMController.getSnapshot(), terminalController.getSnapshot())
+test('DOM and terminal sliders take each key alike', () => {
+  const options = { min: '-1', max: '1', step: '0.25', defaultValue: '-0.25', page: 3 }
+  const DOM = unwrap(createDOMSliderController(options)), terminal = createTerminalSlider(options)
+  const values = INPUTS.map((inputs) => press(DOM, terminal, inputs))
+  assert.deepEqual(values, ['0', '-0.25', '0', '-0.25', '0.5', '-0.25', '-1', '1'])
 })
 
-test('DOM and terminal slider controllers remain equivalent across 20,000 transitions', () => {
-  const rng = random(0x51de)
-  const range = createRange({ origin: '0', step: '1', count: 100 })
-  const DOMController = unwrap(createDOMSliderController({ range, defaultValue: 50, page: 7 }))
-  const terminalController = unwrap(createTerminalSliderController({
-    range,
-    defaultValue: 50,
-    page: 7,
-  }))
-  for (let index = 0; index < 10_000; index += 1) {
-    const [DOMInput, terminalInput] = INPUTS[rng.int(INPUTS.length)]
-    assert.deepEqual(
-      observe(DOMController.handleKeyboardInput(DOMInput)),
-      observe(terminalController.handleKeyboardInput(terminalInput)),
-    )
-  }
+test('DOM and terminal sliders remain equivalent across 10,000 keys', () => {
+  const rng = random(0x51de), options = { min: '0', max: '100', step: '1', defaultValue: '50', page: 7 }
+  const DOM = unwrap(createDOMSliderController(options)), terminal = createTerminalSlider(options)
+  for (let index = 0; index < 10_000; index += 1) press(DOM, terminal, INPUTS[rng.int(INPUTS.length)])
 })
 
-function observe(result) {
-  return result.ok
-    ? {
-        ok: true,
-        revision: result.snapshot.revision,
-        tick: result.snapshot.state.tick,
-        commandTicks: result.commands.map((command) => command.tick),
-      }
-    : {
-        ok: false,
-        revision: result.snapshot.revision,
-        error: result.error.code,
-      }
+function press(DOM, terminal, [DOMInput, terminalInput]) {
+  assert.equal(DOM.handleKeyboardInput(DOMInput).ok, terminal.handleKeyboardInput(terminalInput))
+  assert.deepEqual(DOM.getSnapshot(), terminal.getSnapshot())
+  return DOM.getSnapshot().state.value
 }
 
 function random(seed) {

@@ -1,6 +1,6 @@
 import { applySequencePatch, createSequence } from '../../../packages/core/dist/structures/sequence.js'
 import { createGrid } from '../../../packages/core/dist/structures/grid.js'
-import { addExactRatios, createExactRatio, createRange } from '../../../packages/core/dist/structures/range.js'
+import { createRange } from '../../../packages/core/dist/structures/range.js'
 import { containsIndexInSpanSet, createIndexSpanSet, unionIndexSpanSets } from '../../../packages/core/dist/structures/index-span.js'
 import { createSelectionExpression, materializeSelectionExpression, unionSelectionExpressions } from '../../../packages/core/dist/structures/selection-expression.js'
 import { createMetricIndex } from '../../../packages/core/dist/structures/metric-index.js'
@@ -73,9 +73,6 @@ export function* createCoreWorkloadGroups({ quick, selection }) {
   }
   if (wants(selection, 'core', 'primitive', 'range')) {
     yield workloadGroup(() => [rangeWorkload(quick)])
-  }
-  if (wants(selection, 'core', 'primitive', 'exact-ratio')) {
-    yield workloadGroup(() => [exactRatioWorkload(quick)])
   }
   if (wants(selection, 'core', 'primitive', 'geometry')) {
     yield workloadGroup(() => [geometryIntersectionWorkload(quick)])
@@ -322,11 +319,6 @@ function rangeWorkload(quick) {
   return timed('core:range:arithmetic', 'core-structure', { operation: 'value-ratio-map', count: 10_000_000 }, quick ? 1_000 : 10_000, (iteration) => {
     const tick = (iteration * 104_729) % 10_000_001; const ratio = range.ratioOfTick(tick); return ratio === null ? -1 : range.tickFromRatio(ratio) ?? -1
   })
-}
-
-function exactRatioWorkload(quick) {
-  const left = createExactRatio((1n << 1_023n) - 1n, (1n << 1_021n) - 1n); const right = createExactRatio((1n << 1_019n) - 1n, (1n << 1_017n) - 1n)
-  return timed('core:exact-ratio:add:1024', 'core-structure', { operation: 'reduced-add', bits: 1_024 }, quick ? 100 : 1_000, () => Number(addExactRatios(left, right).numerator & 1n))
 }
 
 function geometryBoundsWorkload(size, quick) {

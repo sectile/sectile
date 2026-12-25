@@ -13,7 +13,9 @@
         "connectFeed",
         "connectGrid",
         "connectListbox",
+        "connectMultiThumbSlider",
         "connectSlider",
+        "connectSpinButton",
         "connectTagsInput",
         "connectText",
         "connectTreeGrid",
@@ -51,6 +53,7 @@
         "createMeter",
         "createMeterGroup",
         "createMultiThumbSlider",
+        "createMultiThumbSliderController",
         "createNavigationMenu",
         "createNumberField",
         "createPagination",
@@ -63,8 +66,8 @@
         "createSelect",
         "createSlider",
         "createSliderController",
-        "createSliderControllerFromRange",
         "createSpinButton",
+        "createSpinButtonController",
         "createSwitch",
         "createSwitchController",
         "createTabs",
@@ -127,9 +130,6 @@
         "toListboxEffect",
         "toListboxEvent",
         "toRadioGroupEvent",
-        "toSliderEffect",
-        "toSliderEvent",
-        "toSpinButtonEvent",
         "toTabsEffect",
         "toTabsEvent",
         "toTextEvent",
@@ -973,13 +973,15 @@
       "classification": "named-subpath",
       "platform": "browser",
       "runtimeExports": [
+        "connectMultiThumbSlider",
         "createMultiThumbSlider",
+        "createMultiThumbSliderController",
         "getMultiThumbSliderThumbAttributes",
         "tryCreateMultiThumbSlider"
       ],
       "typeBearing": true,
       "optionalPeer": null,
-      "rootEquivalentExport": "createMultiThumbSlider",
+      "rootEquivalentExport": "connectMultiThumbSlider",
       "fixtureModes": [
         "side-effect"
       ]
@@ -1307,11 +1309,8 @@
         "connectSlider",
         "createSlider",
         "createSliderController",
-        "createSliderControllerFromRange",
         "getSliderAttributes",
         "getSliderInputAttributes",
-        "toSliderEffect",
-        "toSliderEvent",
         "tryCreateSlider"
       ],
       "typeBearing": true,
@@ -1326,15 +1325,16 @@
       "classification": "named-subpath",
       "platform": "browser",
       "runtimeExports": [
+        "connectSpinButton",
         "createPressRepeat",
         "createSpinButton",
+        "createSpinButtonController",
         "getSpinButtonInputAttributes",
-        "toSpinButtonEvent",
         "tryCreateSpinButton"
       ],
       "typeBearing": true,
       "optionalPeer": null,
-      "rootEquivalentExport": "createSpinButton",
+      "rootEquivalentExport": "connectSpinButton",
       "fixtureModes": [
         "side-effect"
       ]

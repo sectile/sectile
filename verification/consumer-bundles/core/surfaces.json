@@ -726,6 +726,7 @@
       "platform": "browser",
       "runtimeExports": [
         "applyMultiThumbSliderEvent",
+        "createMultiThumbSliderController",
         "createMultiThumbSliderState",
         "getMultiThumbSliderThumbBounds",
         "tryCreateMultiThumbSliderState"
@@ -931,23 +932,11 @@
       "classification": "named-subpath",
       "platform": "browser",
       "runtimeExports": [
-        "DEFAULT_MAX_RATIO_DENOMINATOR_BITS",
-        "DEFAULT_MAX_RATIO_NUMERATOR_BITS",
-        "addExactRatios",
-        "clampExactRatio",
-        "compareExactRatios",
         "createBoundedRange",
-        "createExactRatio",
         "createRange",
-        "divideExactRatios",
         "formatExactRatioPercentage",
-        "interpolateExactRatios",
-        "invertExactRatio",
-        "mapExactRatio",
-        "multiplyExactRatios",
-        "subtractExactRatios",
+        "getNearestTick",
         "tryCreateBoundedRange",
-        "tryCreateExactRatio",
         "tryCreateRange"
       ],
       "typeBearing": true,
@@ -1106,6 +1095,7 @@
       "platform": "browser",
       "runtimeExports": [
         "applySliderEvent",
+        "createSliderController",
         "createSliderState",
         "tryCreateSliderState"
       ],
@@ -1122,8 +1112,8 @@
       "platform": "browser",
       "runtimeExports": [
         "applySpinButtonEvent",
+        "createSpinButtonController",
         "createSpinButtonState",
-        "getSpinButtonStepStart",
         "tryCreateSpinButtonState"
       ],
       "typeBearing": true,
@@ -1500,6 +1490,7 @@
       "platform": "browser",
       "runtimeExports": [
         "applyWindowSplitterEvent",
+        "createWindowSplitterController",
         "createWindowSplitterState",
         "tryCreateWindowSplitterState"
       ],

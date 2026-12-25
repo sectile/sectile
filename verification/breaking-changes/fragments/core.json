@@ -140,15 +140,17 @@
       "id": "WI-031:range-exact-ratio-algebra",
       "change": "signature-changed",
       "before": { "subpath": "./range" },
-      "symbols": ["ExactRatio", "bounded ExactRatio algebra"],
-      "replacement": { "package": "@sectile/core", "subpath": "./range" }
+      "symbols": ["ExactRatio", "QuantizedRange", "maxCount"],
+      "replacement": { "package": "@sectile/core", "subpath": "./range" },
+      "removalReason": "A range takes any decimal text: nearestTick, snap and tickAtPosition lead to the nearest value, also from beyond a bound. Its count has no ceiling below Number.MAX_SAFE_INTEGER unless maxCount names one. A ratio is a plain { numerator, denominator } pair, and getNearestTick puts one on a scale of whole steps. A range with a missing text is refused instead of throwing."
     },
     {
       "id": "WI-031:meter-range-closure",
       "change": "signature-changed",
       "before": { "subpath": "./meter" },
       "symbols": ["ExactRatio declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./meter" }
+      "replacement": { "package": "@sectile/core", "subpath": "./meter" },
+      "removalReason": "A meter takes every value that its decimal ceilings accept. Its ratios have no ceiling of their own."
     },
     {
       "id": "WI-031:meter-group-range-closure",
@@ -161,8 +163,9 @@
       "id": "WI-031:multi-thumb-slider-range-closure",
       "change": "signature-changed",
       "before": { "subpath": "./multi-thumb-slider" },
-      "symbols": ["QuantizedRange declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./multi-thumb-slider" }
+      "symbols": ["QuantizedRange declaration closure", "MultiThumbSliderState", "MultiThumbSliderEvent", "createMultiThumbSliderState", "tryCreateMultiThumbSliderState"],
+      "replacement": { "package": "@sectile/core", "subpath": "./multi-thumb-slider" },
+      "removalReason": "The state holds the decimal texts values instead of ticks, so a value means the same on another range; the creation functions take texts. A thumb that is set beyond its neighbor stops there instead of being refused, and the event focus puts the highlight on a thumb. createMultiThumbSliderController keeps the values and the thumbs with their owner; without values every thumb starts as low as the gap lets it be."
     },
     {
       "id": "WI-031:progress-range-closure",
@@ -175,22 +178,25 @@
       "id": "WI-031:slider-range-closure",
       "change": "signature-changed",
       "before": { "subpath": "./slider" },
-      "symbols": ["QuantizedRange declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./slider" }
+      "symbols": ["QuantizedRange declaration closure", "SliderState", "SliderCommand", "createSliderState", "tryCreateSliderState", "applySliderEvent"],
+      "replacement": { "package": "@sectile/core", "subpath": "./slider" },
+      "removalReason": "The state is { value }, a decimal text, instead of { tick }: read range.tickOf(value) for the tick. The creation functions take that text. A slider has no commands. createSliderController keeps the value with its owner over new bounds, where the nearest value takes the place of one that is gone. A page is ten steps by default."
     },
     {
       "id": "WI-031:spin-button-range-closure",
       "change": "signature-changed",
       "before": { "subpath": "./spin-button" },
-      "symbols": ["QuantizedRange declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./spin-button" }
+      "symbols": ["QuantizedRange declaration closure", "SpinButtonCommand", "getSpinButtonStepStart", "invalid-spin-button-value"],
+      "replacement": { "package": "@sectile/core", "subpath": "./spin-button" },
+      "removalReason": "A spin button has no commands. createSpinButtonController keeps the value and the typed text with their owner; its getDraftValue and canStep replace getSpinButtonStepStart. A typed text is read without the space around it, and a refused one names its reason: spin-button-draft-empty, invalid-spin-button-draft, spin-button-draft-outside-range or spin-button-draft-off-step."
     },
     {
       "id": "WI-031:window-splitter-range-closure",
       "change": "signature-changed",
       "before": { "subpath": "./window-splitter" },
-      "symbols": ["QuantizedRange declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./window-splitter" }
+      "symbols": ["QuantizedRange declaration closure", "WindowSplitterState", "WindowSplitterCommand", "createWindowSplitterState", "tryCreateWindowSplitterState", "applyWindowSplitterEvent"],
+      "replacement": { "package": "@sectile/core", "subpath": "./window-splitter" },
+      "removalReason": "Changes as ./slider does: the state is { value }, a decimal text, a splitter has no commands, and createWindowSplitterController keeps the value with its owner."
     },
     {
       "id": "WI-037:color-picker-rgba8-closure",

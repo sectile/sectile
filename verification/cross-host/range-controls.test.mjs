@@ -15,11 +15,12 @@ import { createWindowSplitter as createTerminalWindowSplitter } from '@sectile/t
 
 test('DOM and terminal multi-thumb sliders preserve constrained and crossing traces', () => {
   for (const policies of [{ minGap: 2 }, { allowCross: true }]) {
-    const options = { thumbs: ['low', 'high'], min: '-1', max: '4', step: '0.5', defaultValues: [2, 8], policies }
+    const options = { thumbs: ['low', 'high'], min: '-1', max: '4', step: '0.5', defaultValues: ['0', '3'], policies }
     const DOM = createDOMMultiThumbSlider({ ...options, root: new FakeElement() })
     const terminal = createTerminalMultiThumbSlider(options)
     assertSemanticTrace(DOM, terminal, ['increment', 'end', 'next-thumb', 'decrement', { type: 'set-tick', id: 'low', tick: 7 }])
-    assert.deepEqual(DOM.getValues(), terminal.getValues())
+    // Two steps of 0.5 keep the thumbs apart: the low one stops at 2, and leaves the high one no step down from 3.
+    assert.deepEqual(DOM.getSnapshot().state.values, policies.allowCross ? ['2.5', '2.5'] : ['2', '3'])
   }
 })
 
@@ -36,7 +37,7 @@ test('DOM and terminal spin buttons preserve decimal values, drafts, and control
   ])
   assert.deepEqual(DOM.syncControlledValues({ value: '1.5', draft: '0.5' }), terminal.syncControlledValues({ value: '1.5', draft: '0.5' }))
   assert.deepEqual(observe(DOM.getSnapshot()), observe(terminal.getSnapshot()))
-  assert.equal(DOM.getText(), terminal.getText())
+  assert.equal(terminal.getText(), '0.5')
 })
 
 test('DOM and terminal number fields preserve exact expression traces', () => {
@@ -80,19 +81,17 @@ test('DOM and terminal quantity fields preserve canonical values across display 
 })
 
 test('DOM and terminal window splitters preserve range traces', () => {
-  const options = { min: '0', max: '100', step: '1', defaultValue: 50, page: 10, orientation: 'vertical' }
-  const DOM = createDOMWindowSplitter({ ...options, root: new FakeElement() })
+  const root = new FakeElement(), options = { min: '0', max: '100', step: '1', defaultValue: '50', page: 10, orientation: 'vertical' }
+  const DOM = createDOMWindowSplitter({ ...options, root, track: new FakeElement() })
   const terminal = createTerminalWindowSplitter(options)
-  const inputs = [
-    [{ key: 'ArrowDown' }, { key: 'down' }],
-    [{ key: 'ArrowUp' }, { key: 'up' }],
-    [{ key: 'PageDown' }, { key: 'page-down' }],
-    [{ key: 'End' }, { key: 'end' }],
-    [{ key: 'Home' }, { key: 'home' }],
-  ]
-  for (const [DOMInput, terminalInput] of inputs) {
-    DOM.handleKeyboardEvent(DOMInput)
-    terminal.handleKeyboardInput(terminalInput)
+  // The first area is above the line, so it grows on the way down.
+  for (const [key, terminalKey, value] of [
+    ['ArrowDown', 'down', '51'], ['ArrowUp', 'up', '50'], ['PageDown', 'page-down', '60'], ['PageUp', 'page-up', '50'],
+    ['End', 'end', '100'], ['Home', 'home', '0'],
+  ]) {
+    root.press(key)
+    terminal.handleKeyboardInput({ key: terminalKey })
+    assert.equal(DOM.getSnapshot().state.value, value, key)
     assert.deepEqual(observe(DOM.getSnapshot()), observe(terminal.getSnapshot()))
   }
 })
@@ -128,6 +127,8 @@ class FakeElement {
   tabIndex = -1
   addEventListener(type, listener) { const listeners = this.listeners.get(type) ?? new Set(); listeners.add(listener); this.listeners.set(type, listeners) }
   removeEventListener(type, listener) { this.listeners.get(type)?.delete(listener) }
+  press(key) { for (const listener of this.listeners.get('keydown') ?? []) listener({ key, preventDefault() {} }) }
+  getAttribute(name) { return this.attributes.get(name) ?? null }
   setAttribute(name, value) { this.attributes.set(name, value) }
   removeAttribute(name) { this.attributes.delete(name) }
   querySelectorAll() { return [] }

@@ -2478,6 +2478,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./multi-thumb-slider:createMultiThumbSliderController",
+      "package": "core",
+      "subpath": "./multi-thumb-slider",
+      "exportName": "createMultiThumbSliderController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./multi-thumb-slider:createMultiThumbSliderState",
       "package": "core",
       "subpath": "./multi-thumb-slider",
@@ -2964,64 +2973,10 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "core:./range:DEFAULT_MAX_RATIO_DENOMINATOR_BITS",
-      "package": "core",
-      "subpath": "./range",
-      "exportName": "DEFAULT_MAX_RATIO_DENOMINATOR_BITS",
-      "kind": "primitive",
-      "aliasOf": null,
-      "inherits": "public-value-v1"
-    },
-    {
-      "key": "core:./range:DEFAULT_MAX_RATIO_NUMERATOR_BITS",
-      "package": "core",
-      "subpath": "./range",
-      "exportName": "DEFAULT_MAX_RATIO_NUMERATOR_BITS",
-      "kind": "primitive",
-      "aliasOf": null,
-      "inherits": "public-value-v1"
-    },
-    {
-      "key": "core:./range:addExactRatios",
-      "package": "core",
-      "subpath": "./range",
-      "exportName": "addExactRatios",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "core:./range:clampExactRatio",
-      "package": "core",
-      "subpath": "./range",
-      "exportName": "clampExactRatio",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "core:./range:compareExactRatios",
-      "package": "core",
-      "subpath": "./range",
-      "exportName": "compareExactRatios",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "core:./range:createBoundedRange",
       "package": "core",
       "subpath": "./range",
       "exportName": "createBoundedRange",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "core:./range:createExactRatio",
-      "package": "core",
-      "subpath": "./range",
-      "exportName": "createExactRatio",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -3036,15 +2991,6 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "core:./range:divideExactRatios",
-      "package": "core",
-      "subpath": "./range",
-      "exportName": "divideExactRatios",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "core:./range:formatExactRatioPercentage",
       "package": "core",
       "subpath": "./range",
@@ -3054,46 +3000,10 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "core:./range:interpolateExactRatios",
+      "key": "core:./range:getNearestTick",
       "package": "core",
       "subpath": "./range",
-      "exportName": "interpolateExactRatios",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "core:./range:invertExactRatio",
-      "package": "core",
-      "subpath": "./range",
-      "exportName": "invertExactRatio",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "core:./range:mapExactRatio",
-      "package": "core",
-      "subpath": "./range",
-      "exportName": "mapExactRatio",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "core:./range:multiplyExactRatios",
-      "package": "core",
-      "subpath": "./range",
-      "exportName": "multiplyExactRatios",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "core:./range:subtractExactRatios",
-      "package": "core",
-      "subpath": "./range",
-      "exportName": "subtractExactRatios",
+      "exportName": "getNearestTick",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -3103,15 +3013,6 @@
       "package": "core",
       "subpath": "./range",
       "exportName": "tryCreateBoundedRange",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "core:./range:tryCreateExactRatio",
-      "package": "core",
-      "subpath": "./range",
-      "exportName": "tryCreateExactRatio",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -3576,6 +3477,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./slider:createSliderController",
+      "package": "core",
+      "subpath": "./slider",
+      "exportName": "createSliderController",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./slider:createSliderState",
       "package": "core",
       "subpath": "./slider",
@@ -3603,19 +3513,19 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "core:./spin-button:createSpinButtonState",
+      "key": "core:./spin-button:createSpinButtonController",
       "package": "core",
       "subpath": "./spin-button",
-      "exportName": "createSpinButtonState",
+      "exportName": "createSpinButtonController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
     },
     {
-      "key": "core:./spin-button:getSpinButtonStepStart",
+      "key": "core:./spin-button:createSpinButtonState",
       "package": "core",
       "subpath": "./spin-button",
-      "exportName": "getSpinButtonStepStart",
+      "exportName": "createSpinButtonState",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -4635,6 +4545,15 @@
       "exportName": "applyWindowSplitterEvent",
       "kind": "function",
       "aliasOf": "core:./slider:applySliderEvent",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./window-splitter:createWindowSplitterController",
+      "package": "core",
+      "subpath": "./window-splitter",
+      "exportName": "createWindowSplitterController",
+      "kind": "function",
+      "aliasOf": "core:./slider:createSliderController",
       "inherits": "public-callable-v1"
     },
     {
@@ -7140,10 +7059,28 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./multi-thumb-slider:connectMultiThumbSlider",
+      "package": "dom",
+      "subpath": "./multi-thumb-slider",
+      "exportName": "connectMultiThumbSlider",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./multi-thumb-slider:createMultiThumbSlider",
       "package": "dom",
       "subpath": "./multi-thumb-slider",
       "exportName": "createMultiThumbSlider",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./multi-thumb-slider:createMultiThumbSliderController",
+      "package": "dom",
+      "subpath": "./multi-thumb-slider",
+      "exportName": "createMultiThumbSliderController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -7761,15 +7698,6 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "dom:./slider:createSliderControllerFromRange",
-      "package": "dom",
-      "subpath": "./slider",
-      "exportName": "createSliderControllerFromRange",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "dom:./slider:getSliderAttributes",
       "package": "dom",
       "subpath": "./slider",
@@ -7788,28 +7716,19 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "dom:./slider:toSliderEffect",
-      "package": "dom",
-      "subpath": "./slider",
-      "exportName": "toSliderEffect",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "dom:./slider:toSliderEvent",
-      "package": "dom",
-      "subpath": "./slider",
-      "exportName": "toSliderEvent",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "dom:./slider:tryCreateSlider",
       "package": "dom",
       "subpath": "./slider",
       "exportName": "tryCreateSlider",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./spin-button:connectSpinButton",
+      "package": "dom",
+      "subpath": "./spin-button",
+      "exportName": "connectSpinButton",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -7833,19 +7752,19 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "dom:./spin-button:getSpinButtonInputAttributes",
+      "key": "dom:./spin-button:createSpinButtonController",
       "package": "dom",
       "subpath": "./spin-button",
-      "exportName": "getSpinButtonInputAttributes",
+      "exportName": "createSpinButtonController",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
     },
     {
-      "key": "dom:./spin-button:toSpinButtonEvent",
+      "key": "dom:./spin-button:getSpinButtonInputAttributes",
       "package": "dom",
       "subpath": "./spin-button",
-      "exportName": "toSpinButtonEvent",
+      "exportName": "getSpinButtonInputAttributes",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -9696,12 +9615,30 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:.:connectMultiThumbSlider",
+      "package": "dom",
+      "subpath": ".",
+      "exportName": "connectMultiThumbSlider",
+      "kind": "function",
+      "aliasOf": "dom:./multi-thumb-slider:connectMultiThumbSlider",
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:.:connectSlider",
       "package": "dom",
       "subpath": ".",
       "exportName": "connectSlider",
       "kind": "function",
       "aliasOf": "dom:./slider:connectSlider",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:.:connectSpinButton",
+      "package": "dom",
+      "subpath": ".",
+      "exportName": "connectSpinButton",
+      "kind": "function",
+      "aliasOf": "dom:./spin-button:connectSpinButton",
       "inherits": "public-callable-v1"
     },
     {
@@ -10038,6 +9975,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:.:createMultiThumbSliderController",
+      "package": "dom",
+      "subpath": ".",
+      "exportName": "createMultiThumbSliderController",
+      "kind": "function",
+      "aliasOf": "dom:./multi-thumb-slider:createMultiThumbSliderController",
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:.:createNavigationMenu",
       "package": "dom",
       "subpath": ".",
@@ -10146,21 +10092,21 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "dom:.:createSliderControllerFromRange",
-      "package": "dom",
-      "subpath": ".",
-      "exportName": "createSliderControllerFromRange",
-      "kind": "function",
-      "aliasOf": "dom:./slider:createSliderControllerFromRange",
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "dom:.:createSpinButton",
       "package": "dom",
       "subpath": ".",
       "exportName": "createSpinButton",
       "kind": "function",
       "aliasOf": "dom:./spin-button:createSpinButton",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:.:createSpinButtonController",
+      "package": "dom",
+      "subpath": ".",
+      "exportName": "createSpinButtonController",
+      "kind": "function",
+      "aliasOf": "dom:./spin-button:createSpinButtonController",
       "inherits": "public-callable-v1"
     },
     {
@@ -10719,33 +10665,6 @@
       "exportName": "toRadioGroupEvent",
       "kind": "function",
       "aliasOf": "dom:./radio-group:toRadioGroupEvent",
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "dom:.:toSliderEffect",
-      "package": "dom",
-      "subpath": ".",
-      "exportName": "toSliderEffect",
-      "kind": "function",
-      "aliasOf": "dom:./slider:toSliderEffect",
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "dom:.:toSliderEvent",
-      "package": "dom",
-      "subpath": ".",
-      "exportName": "toSliderEvent",
-      "kind": "function",
-      "aliasOf": "dom:./slider:toSliderEvent",
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "dom:.:toSpinButtonEvent",
-      "package": "dom",
-      "subpath": ".",
-      "exportName": "toSpinButtonEvent",
-      "kind": "function",
-      "aliasOf": "dom:./spin-button:toSpinButtonEvent",
       "inherits": "public-callable-v1"
     },
     {
@@ -15006,46 +14925,10 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "terminal:./slider:connectSlider",
-      "package": "terminal",
-      "subpath": "./slider",
-      "exportName": "connectSlider",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "terminal:./slider:createSlider",
       "package": "terminal",
       "subpath": "./slider",
       "exportName": "createSlider",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "terminal:./slider:createSliderController",
-      "package": "terminal",
-      "subpath": "./slider",
-      "exportName": "createSliderController",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "terminal:./slider:toSliderEffect",
-      "package": "terminal",
-      "subpath": "./slider",
-      "exportName": "toSliderEffect",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "terminal:./slider:toSliderEvent",
-      "package": "terminal",
-      "subpath": "./slider",
-      "exportName": "toSliderEvent",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -15064,15 +14947,6 @@
       "package": "terminal",
       "subpath": "./spin-button",
       "exportName": "createSpinButton",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "terminal:./spin-button:toSpinButtonEvent",
-      "package": "terminal",
-      "subpath": "./spin-button",
-      "exportName": "toSpinButtonEvent",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -15582,15 +15456,6 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "terminal:.:connectSlider",
-      "package": "terminal",
-      "subpath": ".",
-      "exportName": "connectSlider",
-      "kind": "function",
-      "aliasOf": "terminal:./slider:connectSlider",
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "terminal:.:connectText",
       "package": "terminal",
       "subpath": ".",
@@ -16041,15 +15906,6 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "terminal:.:createSliderController",
-      "package": "terminal",
-      "subpath": ".",
-      "exportName": "createSliderController",
-      "kind": "function",
-      "aliasOf": "terminal:./slider:createSliderController",
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "terminal:.:createSpinButton",
       "package": "terminal",
       "subpath": ".",
@@ -16353,33 +16209,6 @@
       "exportName": "toRadioGroupEvent",
       "kind": "function",
       "aliasOf": "terminal:./radio-group:toRadioGroupEvent",
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "terminal:.:toSliderEffect",
-      "package": "terminal",
-      "subpath": ".",
-      "exportName": "toSliderEffect",
-      "kind": "function",
-      "aliasOf": "terminal:./slider:toSliderEffect",
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "terminal:.:toSliderEvent",
-      "package": "terminal",
-      "subpath": ".",
-      "exportName": "toSliderEvent",
-      "kind": "function",
-      "aliasOf": "terminal:./slider:toSliderEvent",
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "terminal:.:toSpinButtonEvent",
-      "package": "terminal",
-      "subpath": ".",
-      "exportName": "toSpinButtonEvent",
-      "kind": "function",
-      "aliasOf": "terminal:./spin-button:toSpinButtonEvent",
       "inherits": "public-callable-v1"
     },
     {
@@ -28582,167 +28411,28 @@
     {
       "package": "core",
       "surface": "hot",
-      "id": "exact-ratio.arithmetic",
-      "source": "packages/core/src/structures/range.ts",
-      "benchmarkIDs": [
-        "VAL-035:exact-ratio-arithmetic-work"
-      ],
-      "specificationCeiling": "O(M(b) + b*D(b))",
-      "reviewedWeakening": null,
-      "contract": {
-        "variables": [
-          {
-            "name": "b",
-            "meaning": "maximum numerator or denominator bit width",
-            "ceiling": "maxNumeratorBits and maxDenominatorBits"
-          },
-          {
-            "name": "M",
-            "meaning": "bounded b-bit multiplication cost",
-            "ceiling": "runtime BigInt multiplication implementation"
-          },
-          {
-            "name": "D",
-            "meaning": "bounded b-bit division cost",
-            "ceiling": "runtime BigInt division implementation"
-          }
-        ],
-        "time": {
-          "bound": "O(M(b) + b*D(b))",
-          "kind": "worst-case",
-          "runtimeState": "external"
-        },
-        "space": {
-          "auxiliary": "O(b)",
-          "output": "O(b)",
-          "retained": "O(b)"
-        },
-        "resources": {
-          "allocations": "O(1)",
-          "cacheEntries": "0",
-          "listeners": "0",
-          "observers": "0",
-          "timers": "0",
-          "subscriptions": "0"
-        },
-        "assumptions": [
-          "canonical owner identity and generation are current"
-        ],
-        "ceilings": [
-          "safe-integer and package resource ceilings"
-        ],
-        "benchmarkIDs": [
-          "VAL-017:constant-work"
-        ],
-        "deterministicWork": [
-          "bounded indexed/scalar steps",
-          "zero domain traversal"
-        ],
-        "resourceRationale": "Indexed/scalar trusted-state observations retain no new collection resource.",
-        "proof": "Cross-cancellation bounds multiplication/division intermediates; addition uses denominator GCD; every retained result is reduced and rechecked.",
-        "adversarialWitness": "Coprime maximum-width operands force the widest allowed intermediate and Euclidean reduction.",
-        "evidence": [
-          "scripts/complexity-contracts.test.mjs",
-          "scripts/complexity-witnesses.test.mjs"
-        ],
-        "fullScan": {
-          "allowed": false,
-          "rationale": "Exact scalar algebra cannot traverse collection cardinality."
-        }
-      }
-    },
-    {
-      "package": "core",
-      "surface": "hot",
-      "id": "exact-ratio.compare",
-      "source": "packages/core/src/structures/range.ts",
-      "benchmarkIDs": [
-        "VAL-035:exact-ratio-compare-work"
-      ],
-      "specificationCeiling": "O(M(b) + b)",
-      "reviewedWeakening": null,
-      "contract": {
-        "variables": [
-          {
-            "name": "b",
-            "meaning": "maximum numerator or denominator bit width",
-            "ceiling": "maxNumeratorBits and maxDenominatorBits"
-          },
-          {
-            "name": "M",
-            "meaning": "bounded b-bit multiplication cost",
-            "ceiling": "runtime BigInt multiplication implementation"
-          }
-        ],
-        "time": {
-          "bound": "O(M(b) + b)",
-          "kind": "worst-case",
-          "runtimeState": "external"
-        },
-        "space": {
-          "auxiliary": "O(b)",
-          "output": "O(1)",
-          "retained": "O(1)"
-        },
-        "resources": {
-          "allocations": "0",
-          "cacheEntries": "0",
-          "listeners": "0",
-          "observers": "0",
-          "timers": "0",
-          "subscriptions": "0"
-        },
-        "assumptions": [
-          "canonical owner identity and generation are current"
-        ],
-        "ceilings": [
-          "safe-integer and package resource ceilings"
-        ],
-        "benchmarkIDs": [
-          "VAL-017:constant-work"
-        ],
-        "deterministicWork": [
-          "bounded indexed/scalar steps",
-          "zero domain traversal"
-        ],
-        "resourceRationale": "Indexed/scalar trusted-state observations retain no new collection resource.",
-        "proof": "Each operand is validated and reduced by Euclidean GCD, then compared with two bounded-width cross products.",
-        "adversarialWitness": "Coprime Fibonacci-sized operands at both configured width ceilings maximize remainder calls.",
-        "evidence": [
-          "scripts/complexity-contracts.test.mjs",
-          "scripts/complexity-witnesses.test.mjs"
-        ],
-        "fullScan": {
-          "allowed": false,
-          "rationale": "Work depends on operand width, never a represented domain cardinality."
-        }
-      }
-    },
-    {
-      "package": "core",
-      "surface": "hot",
       "id": "exact-ratio.format-percentage",
       "source": "packages/core/src/structures/range.ts",
       "benchmarkIDs": [
         "VAL-021:exact-ratio-percentage"
       ],
-      "specificationCeiling": "O(b*D(b))",
+      "specificationCeiling": "O(D(b))",
       "reviewedWeakening": null,
       "contract": {
         "variables": [
           {
             "name": "b",
             "meaning": "numerator or denominator bit width",
-            "ceiling": "ExactRatio construction ceilings"
+            "ceiling": "the decimal ceilings of the value and the bounds that the ratio comes from"
           },
           {
             "name": "D",
-            "meaning": "bounded b-bit division cost",
+            "meaning": "b-bit division cost",
             "ceiling": "runtime BigInt division implementation"
           }
         ],
         "time": {
-          "bound": "O(b*D(b))",
+          "bound": "O(D(b))",
           "kind": "worst-case",
           "runtimeState": "external"
         },
@@ -28773,15 +28463,15 @@
           "zero domain traversal"
         ],
         "resourceRationale": "Indexed/scalar trusted-state observations retain no new collection resource.",
-        "proof": "The external ratio is width-checked and reduced before one exact division at the fixed Core percentage precision materializes one decimal spelling; callers cannot expand the precision ceiling.",
-        "adversarialWitness": "A maximum-width non-terminating ratio exercises the fixed half-even precision and widest accepted division operands.",
+        "proof": "One exact division at the fixed Core percentage precision materializes one decimal spelling; neither a reduction nor a second division follows, and callers cannot raise the precision.",
+        "adversarialWitness": "A maximum-width non-terminating ratio exercises the fixed half-even precision and the widest division operands.",
         "evidence": [
           "scripts/complexity-contracts.test.mjs",
           "scripts/complexity-witnesses.test.mjs"
         ],
         "fullScan": {
           "allowed": false,
-          "rationale": "Work depends on bounded scalar width and fixed precision, never collection cardinality."
+          "rationale": "Work depends on scalar width and fixed precision, never collection cardinality."
         }
       }
     },
@@ -30473,12 +30163,12 @@
         ],
         "deterministicWork": [
           "one retained Sequence index lookup",
-          "at most three validated adjacent ticks",
+          "at most three adjacent values read as ticks",
           "no domain traversal"
         ],
         "resourceRationale": "Indexed/scalar trusted-state observations retain no new collection resource.",
-        "proof": "The canonical Sequence index lookup is constant; the query validates at most three adjacent ticks and computes two bounds without traversing the domain.",
-        "adversarialWitness": "Production-bound access observation has equal tick-read counts at 5 and 10000 thumbs and touches only the queried tick and its two neighbors.",
+        "proof": "The canonical Sequence index lookup is constant; the query reads at most three adjacent values and computes two bounds without traversing the domain.",
+        "adversarialWitness": "Production-bound access observation has equal value-read counts at 5 and 10000 thumbs and touches only the queried value and its two neighbors.",
         "evidence": [
           "packages/core/tests/composites/multi-thumb-slider.reference-law.test.mjs"
         ],

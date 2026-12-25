@@ -9,7 +9,6 @@
       "runtimeExports": [
         "connectCombobox",
         "connectListbox",
-        "connectSlider",
         "connectText",
         "connectTreeGrid",
         "connectTreeView",
@@ -60,7 +59,6 @@
         "createReorder",
         "createSelect",
         "createSlider",
-        "createSliderController",
         "createSpinButton",
         "createSwitch",
         "createTabs",
@@ -95,9 +93,6 @@
         "toListboxEvent",
         "toMonthPickerEvent",
         "toRadioGroupEvent",
-        "toSliderEffect",
-        "toSliderEvent",
-        "toSpinButtonEvent",
         "toTabsEffect",
         "toTabsEvent",
         "toTextEvent",
@@ -954,16 +949,12 @@
       "classification": "named-subpath",
       "platform": "browser",
       "runtimeExports": [
-        "connectSlider",
         "createSlider",
-        "createSliderController",
-        "toSliderEffect",
-        "toSliderEvent",
         "tryCreateSlider"
       ],
       "typeBearing": true,
       "optionalPeer": null,
-      "rootEquivalentExport": "connectSlider",
+      "rootEquivalentExport": "createSlider",
       "fixtureModes": [
         "side-effect"
       ]
@@ -974,7 +965,6 @@
       "platform": "browser",
       "runtimeExports": [
         "createSpinButton",
-        "toSpinButtonEvent",
         "tryCreateSpinButton"
       ],
       "typeBearing": true,

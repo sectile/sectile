@@ -743,119 +743,28 @@
       }
     },
     {
-      "id": "exact-ratio.arithmetic",
-      "inherits": "constant-v1",
-      "source": "packages/core/src/structures/range.ts",
-      "benchmarkIDs": [
-        "VAL-035:exact-ratio-arithmetic-work"
-      ],
-      "specificationCeiling": "O(M(b) + b*D(b))",
-      "contract": {
-        "variables": [
-          {
-            "name": "b",
-            "meaning": "maximum numerator or denominator bit width",
-            "ceiling": "maxNumeratorBits and maxDenominatorBits"
-          },
-          {
-            "name": "M",
-            "meaning": "bounded b-bit multiplication cost",
-            "ceiling": "runtime BigInt multiplication implementation"
-          },
-          {
-            "name": "D",
-            "meaning": "bounded b-bit division cost",
-            "ceiling": "runtime BigInt division implementation"
-          }
-        ],
-        "time": {
-          "bound": "O(M(b) + b*D(b))",
-          "kind": "worst-case",
-          "runtimeState": "external"
-        },
-        "space": {
-          "auxiliary": "O(b)",
-          "output": "O(b)",
-          "retained": "O(b)"
-        },
-        "resources": {
-          "allocations": "O(1)",
-          "cacheEntries": "0",
-          "listeners": "0",
-          "observers": "0",
-          "timers": "0",
-          "subscriptions": "0"
-        },
-        "proof": "Cross-cancellation bounds multiplication/division intermediates; addition uses denominator GCD; every retained result is reduced and rechecked.",
-        "adversarialWitness": "Coprime maximum-width operands force the widest allowed intermediate and Euclidean reduction.",
-        "fullScan": {
-          "allowed": false,
-          "rationale": "Exact scalar algebra cannot traverse collection cardinality."
-        }
-      }
-    },
-    {
-      "id": "exact-ratio.compare",
-      "inherits": "constant-v1",
-      "source": "packages/core/src/structures/range.ts",
-      "benchmarkIDs": [
-        "VAL-035:exact-ratio-compare-work"
-      ],
-      "specificationCeiling": "O(M(b) + b)",
-      "contract": {
-        "variables": [
-          {
-            "name": "b",
-            "meaning": "maximum numerator or denominator bit width",
-            "ceiling": "maxNumeratorBits and maxDenominatorBits"
-          },
-          {
-            "name": "M",
-            "meaning": "bounded b-bit multiplication cost",
-            "ceiling": "runtime BigInt multiplication implementation"
-          }
-        ],
-        "time": {
-          "bound": "O(M(b) + b)",
-          "kind": "worst-case",
-          "runtimeState": "external"
-        },
-        "space": {
-          "auxiliary": "O(b)",
-          "output": "O(1)",
-          "retained": "O(1)"
-        },
-        "proof": "Each operand is validated and reduced by Euclidean GCD, then compared with two bounded-width cross products.",
-        "adversarialWitness": "Coprime Fibonacci-sized operands at both configured width ceilings maximize remainder calls.",
-        "fullScan": {
-          "allowed": false,
-          "rationale": "Work depends on operand width, never a represented domain cardinality."
-        }
-      }
-    },
-    {
       "id": "exact-ratio.format-percentage",
       "inherits": "constant-v1",
       "source": "packages/core/src/structures/range.ts",
       "benchmarkIDs": [
         "VAL-021:exact-ratio-percentage"
       ],
-      "specificationCeiling": "O(b*D(b))",
+      "specificationCeiling": "O(D(b))",
       "contract": {
         "variables": [
           {
             "name": "b",
             "meaning": "numerator or denominator bit width",
-            "ceiling": "ExactRatio construction ceilings"
+            "ceiling": "the decimal ceilings of the value and the bounds that the ratio comes from"
           },
           {
             "name": "D",
-            "meaning": "bounded b-bit division cost",
+            "meaning": "b-bit division cost",
             "ceiling": "runtime BigInt division implementation"
           }
         ],
         "time": {
-          "bound": "O(b*D(b))",
+          "bound": "O(D(b))",
           "kind": "worst-case",
           "runtimeState": "external"
         },
@@ -872,11 +781,11 @@
           "timers": "0",
           "subscriptions": "0"
         },
-        "proof": "The external ratio is width-checked and reduced before one exact division at the fixed Core percentage precision materializes one decimal spelling; callers cannot expand the precision ceiling.",
-        "adversarialWitness": "A maximum-width non-terminating ratio exercises the fixed half-even precision and widest accepted division operands.",
+        "proof": "One exact division at the fixed Core percentage precision materializes one decimal spelling; neither a reduction nor a second division follows, and callers cannot raise the precision.",
+        "adversarialWitness": "A maximum-width non-terminating ratio exercises the fixed half-even precision and the widest division operands.",
         "fullScan": {
           "allowed": false,
-          "rationale": "Work depends on bounded scalar width and fixed precision, never collection cardinality."
+          "rationale": "Work depends on scalar width and fixed precision, never collection cardinality."
         }
       }
     },
@@ -1905,9 +1814,9 @@
       "contract": {
         "time": { "bound": "O(1)", "kind": "expected", "runtimeState": "external" },
         "resources": { "allocations": "O(1)", "cacheEntries": "0", "listeners": "0", "observers": "0", "timers": "0", "subscriptions": "0" },
-        "proof": "The canonical Sequence index lookup is constant; the query validates at most three adjacent ticks and computes two bounds without traversing the domain.",
-        "adversarialWitness": "Production-bound access observation has equal tick-read counts at 5 and 10000 thumbs and touches only the queried tick and its two neighbors.",
-        "deterministicWork": ["one retained Sequence index lookup", "at most three validated adjacent ticks", "no domain traversal"],
+        "proof": "The canonical Sequence index lookup is constant; the query reads at most three adjacent values and computes two bounds without traversing the domain.",
+        "adversarialWitness": "Production-bound access observation has equal value-read counts at 5 and 10000 thumbs and touches only the queried value and its two neighbors.",
+        "deterministicWork": ["one retained Sequence index lookup", "at most three adjacent values read as ticks", "no domain traversal"],
         "evidence": ["packages/core/tests/composites/multi-thumb-slider.reference-law.test.mjs"]
       }
     },

@@ -142,6 +142,10 @@
       "layer": "composites"
     },
     {
+      "path": "src/internal/composites/meter.composite.ts",
+      "layer": "composites"
+    },
+    {
       "path": "src/internal/composites/popup.composite.ts",
       "layer": "composites"
     },
@@ -1563,6 +1567,21 @@
       "kind": "import"
     },
     {
+      "source": "src/internal/composites/meter.composite.ts",
+      "target": "src/internal/kernel/bounded-scalar.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/internal/composites/meter.composite.ts",
+      "target": "src/internal/kernel/foundation.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/internal/composites/meter.composite.ts",
+      "target": "src/shared.ts",
+      "kind": "import"
+    },
+    {
       "source": "src/internal/composites/popup.composite.ts",
       "target": "src/internal/kernel/foundation.ts",
       "kind": "import"
@@ -2050,6 +2069,11 @@
     {
       "source": "src/internal/reference/composites/menu.reference.ts",
       "target": "src/structures/tree.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/internal/reference/composites/multi-thumb-slider.reference.ts",
+      "target": "src/internal/reference/composites/slider.reference.ts",
       "kind": "import"
     },
     {
@@ -2579,17 +2603,17 @@
     },
     {
       "source": "src/meter-group.ts",
+      "target": "src/internal/composites/meter.composite.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/meter-group.ts",
       "target": "src/internal/kernel/bounded-scalar.ts",
       "kind": "import"
     },
     {
       "source": "src/meter-group.ts",
       "target": "src/internal/kernel/foundation.ts",
-      "kind": "import"
-    },
-    {
-      "source": "src/meter-group.ts",
-      "target": "src/meter.ts",
       "kind": "import"
     },
     {
@@ -2609,6 +2633,16 @@
     },
     {
       "source": "src/meter.ts",
+      "target": "src/internal/composites/meter.composite.ts",
+      "kind": "export"
+    },
+    {
+      "source": "src/meter.ts",
+      "target": "src/internal/composites/meter.composite.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/meter.ts",
       "target": "src/internal/kernel/bounded-scalar.ts",
       "kind": "import"
     },
@@ -2630,6 +2664,21 @@
     {
       "source": "src/meter.ts",
       "target": "src/structures/range.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/multi-thumb-slider.ts",
+      "target": "src/interaction.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/multi-thumb-slider.ts",
+      "target": "src/internal/composites/slider.composite.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/multi-thumb-slider.ts",
+      "target": "src/internal/kernel/bounded-scalar.ts",
       "kind": "import"
     },
     {
@@ -2645,6 +2694,11 @@
     {
       "source": "src/multi-thumb-slider.ts",
       "target": "src/internal/state/cursor.state.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/multi-thumb-slider.ts",
+      "target": "src/owned-controller.ts",
       "kind": "import"
     },
     {
@@ -3059,8 +3113,8 @@
     },
     {
       "source": "src/slider.ts",
-      "target": "src/internal/composites/slider.composite.ts",
-      "kind": "export"
+      "target": "src/interaction.ts",
+      "kind": "import"
     },
     {
       "source": "src/slider.ts",
@@ -3068,8 +3122,53 @@
       "kind": "export"
     },
     {
+      "source": "src/slider.ts",
+      "target": "src/internal/composites/slider.composite.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/slider.ts",
+      "target": "src/internal/kernel/bounded-scalar.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/slider.ts",
+      "target": "src/internal/kernel/foundation.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/slider.ts",
+      "target": "src/internal/kernel/machine.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/slider.ts",
+      "target": "src/owned-controller.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/slider.ts",
+      "target": "src/shared.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/slider.ts",
+      "target": "src/structures/range.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/spin-button.ts",
+      "target": "src/interaction.ts",
+      "kind": "import"
+    },
+    {
       "source": "src/spin-button.ts",
       "target": "src/internal/composites/slider.composite.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/spin-button.ts",
+      "target": "src/internal/kernel/bounded-scalar.ts",
       "kind": "import"
     },
     {
@@ -3080,6 +3179,11 @@
     {
       "source": "src/spin-button.ts",
       "target": "src/internal/kernel/machine.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/spin-button.ts",
+      "target": "src/owned-controller.ts",
       "kind": "import"
     },
     {
@@ -3779,12 +3883,7 @@
     },
     {
       "source": "src/window-splitter.ts",
-      "target": "src/internal/composites/slider.composite.ts",
-      "kind": "export"
-    },
-    {
-      "source": "src/window-splitter.ts",
-      "target": "src/internal/composites/slider.composite.ts",
+      "target": "src/slider.ts",
       "kind": "export"
     }
   ],
@@ -4203,6 +4302,8 @@
       "source": "src/meter.ts",
       "layer": "public",
       "facadeTargets": [
+        "src/internal/composites/meter.composite.ts",
+        "src/internal/composites/meter.composite.ts",
         "src/internal/kernel/bounded-scalar.ts",
         "src/internal/kernel/foundation.ts",
         "src/result.ts",
@@ -4215,9 +4316,9 @@
       "source": "src/meter-group.ts",
       "layer": "public",
       "facadeTargets": [
+        "src/internal/composites/meter.composite.ts",
         "src/internal/kernel/bounded-scalar.ts",
         "src/internal/kernel/foundation.ts",
-        "src/meter.ts",
         "src/result.ts",
         "src/shared.ts",
         "src/structures/range.ts"
@@ -4238,9 +4339,13 @@
       "source": "src/multi-thumb-slider.ts",
       "layer": "public",
       "facadeTargets": [
+        "src/interaction.ts",
+        "src/internal/composites/slider.composite.ts",
+        "src/internal/kernel/bounded-scalar.ts",
         "src/internal/kernel/foundation.ts",
         "src/internal/kernel/machine.ts",
         "src/internal/state/cursor.state.ts",
+        "src/owned-controller.ts",
         "src/result.ts",
         "src/shared.ts",
         "src/structures/range.ts",
@@ -4477,8 +4582,15 @@
       "source": "src/slider.ts",
       "layer": "public",
       "facadeTargets": [
+        "src/interaction.ts",
         "src/internal/composites/slider.composite.ts",
-        "src/internal/composites/slider.composite.ts"
+        "src/internal/composites/slider.composite.ts",
+        "src/internal/kernel/bounded-scalar.ts",
+        "src/internal/kernel/foundation.ts",
+        "src/internal/kernel/machine.ts",
+        "src/owned-controller.ts",
+        "src/shared.ts",
+        "src/structures/range.ts"
       ]
     },
     {
@@ -4486,9 +4598,12 @@
       "source": "src/spin-button.ts",
       "layer": "public",
       "facadeTargets": [
+        "src/interaction.ts",
         "src/internal/composites/slider.composite.ts",
+        "src/internal/kernel/bounded-scalar.ts",
         "src/internal/kernel/foundation.ts",
         "src/internal/kernel/machine.ts",
+        "src/owned-controller.ts",
         "src/result.ts",
         "src/shared.ts",
         "src/structures/range.ts"
@@ -4730,8 +4845,7 @@
       "source": "src/window-splitter.ts",
       "layer": "public",
       "facadeTargets": [
-        "src/internal/composites/slider.composite.ts",
-        "src/internal/composites/slider.composite.ts"
+        "src/slider.ts"
       ]
     }
   ],
@@ -4752,7 +4866,7 @@
         "src/choice-controller.ts",
         "src/owned-controller.ts"
       ],
-      "transitiveDependentCount": 21,
+      "transitiveDependentCount": 27,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -4763,13 +4877,17 @@
         "./feed",
         "./grid-control",
         "./listbox",
+        "./multi-thumb-slider",
         "./radio-group",
+        "./slider",
+        "./spin-button",
         "./tabs",
         "./tags-input",
         "./toggle-group",
         "./toolbar",
         "./tree-grid",
-        "./tree-view"
+        "./tree-view",
+        "./window-splitter"
       ]
     },
     {
@@ -4998,7 +5116,7 @@
         "src/shared.ts",
         "src/structures/json.ts"
       ],
-      "transitiveDependentCount": 132,
+      "transitiveDependentCount": 133,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5106,7 +5224,7 @@
         "src/tree-grid.ts",
         "src/tree-view.ts"
       ],
-      "transitiveDependentCount": 22,
+      "transitiveDependentCount": 28,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5118,13 +5236,17 @@
         "./grid-control",
         "./identity",
         "./listbox",
+        "./multi-thumb-slider",
         "./radio-group",
+        "./slider",
+        "./spin-button",
         "./tabs",
         "./tags-input",
         "./toggle-group",
         "./toolbar",
         "./tree-grid",
-        "./tree-view"
+        "./tree-view",
+        "./window-splitter"
       ]
     },
     {
@@ -5149,15 +5271,18 @@
         "src/editable.ts",
         "src/feed.ts",
         "src/index.ts",
+        "src/multi-thumb-slider.ts",
         "src/owned-controller.ts",
         "src/radio-group.ts",
         "src/select.ts",
+        "src/slider.ts",
+        "src/spin-button.ts",
         "src/tabs.ts",
         "src/tags-input.ts",
         "src/toggle-group.ts",
         "src/tree-view.ts"
       ],
-      "transitiveDependentCount": 25,
+      "transitiveDependentCount": 31,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5171,14 +5296,18 @@
         "./grid-control",
         "./interaction",
         "./listbox",
+        "./multi-thumb-slider",
         "./radio-group",
         "./select",
+        "./slider",
+        "./spin-button",
         "./tabs",
         "./tags-input",
         "./toggle-group",
         "./toolbar",
         "./tree-grid",
-        "./tree-view"
+        "./tree-view",
+        "./window-splitter"
       ]
     },
     {
@@ -5279,6 +5408,18 @@
       ]
     },
     {
+      "module": "src/internal/composites/meter.composite.ts",
+      "directDependents": [
+        "src/meter-group.ts",
+        "src/meter.ts"
+      ],
+      "transitiveDependentCount": 2,
+      "publicSubpaths": [
+        "./meter",
+        "./meter-group"
+      ]
+    },
+    {
       "module": "src/internal/composites/popup.composite.ts",
       "directDependents": [
         "src/dialog.ts",
@@ -5297,13 +5438,14 @@
       "module": "src/internal/composites/slider.composite.ts",
       "directDependents": [
         "src/internal/reference/composites/slider.reference.ts",
+        "src/multi-thumb-slider.ts",
         "src/slider.ts",
-        "src/spin-button.ts",
-        "src/window-splitter.ts"
+        "src/spin-button.ts"
       ],
-      "transitiveDependentCount": 6,
+      "transitiveDependentCount": 8,
       "publicSubpaths": [
         ".",
+        "./multi-thumb-slider",
         "./slider",
         "./spin-button",
         "./window-splitter"
@@ -5378,12 +5520,16 @@
     {
       "module": "src/internal/kernel/bounded-scalar.ts",
       "directDependents": [
+        "src/internal/composites/meter.composite.ts",
         "src/meter-group.ts",
         "src/meter.ts",
+        "src/multi-thumb-slider.ts",
         "src/progress.ts",
+        "src/slider.ts",
+        "src/spin-button.ts",
         "src/structures/range.ts"
       ],
-      "transitiveDependentCount": 14,
+      "transitiveDependentCount": 15,
       "publicSubpaths": [
         ".",
         "./meter",
@@ -5405,7 +5551,7 @@
         "src/structures/range.ts",
         "src/units.ts"
       ],
-      "transitiveDependentCount": 18,
+      "transitiveDependentCount": 19,
       "publicSubpaths": [
         ".",
         "./meter",
@@ -5443,7 +5589,7 @@
         "src/internal/kernel/bounded-scalar.ts",
         "src/structures/range.ts"
       ],
-      "transitiveDependentCount": 15,
+      "transitiveDependentCount": 16,
       "publicSubpaths": [
         ".",
         "./meter",
@@ -5481,6 +5627,7 @@
         "src/internal/composites/linear-choice.composite.ts",
         "src/internal/composites/listbox.composite.ts",
         "src/internal/composites/menu.composite.ts",
+        "src/internal/composites/meter.composite.ts",
         "src/internal/composites/popup.composite.ts",
         "src/internal/composites/slider.composite.ts",
         "src/internal/composites/tree-grid.composite.ts",
@@ -5515,6 +5662,7 @@
         "src/quantity-field.ts",
         "src/reorder.ts",
         "src/select.ts",
+        "src/slider.ts",
         "src/spin-button.ts",
         "src/structures/anchored-layout.ts",
         "src/structures/color.ts",
@@ -5534,7 +5682,7 @@
         "src/transfer.ts",
         "src/units.ts"
       ],
-      "transitiveDependentCount": 125,
+      "transitiveDependentCount": 126,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5627,7 +5775,7 @@
         "src/structures/sequence.ts",
         "src/structures/tree.ts"
       ],
-      "transitiveDependentCount": 67,
+      "transitiveDependentCount": 71,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5653,6 +5801,8 @@
         "./select",
         "./selection-expression",
         "./sequence",
+        "./slider",
+        "./spin-button",
         "./tabs",
         "./tags-input",
         "./toggle-group",
@@ -5661,7 +5811,8 @@
         "./tree",
         "./tree-grid",
         "./tree-select",
-        "./tree-view"
+        "./tree-view",
+        "./window-splitter"
       ]
     },
     {
@@ -5702,6 +5853,7 @@
         "src/reorder.ts",
         "src/revision.ts",
         "src/select.ts",
+        "src/slider.ts",
         "src/spin-button.ts",
         "src/tags-input.ts",
         "src/transfer.ts"
@@ -5823,9 +5975,10 @@
     {
       "module": "src/internal/reference/composites/slider.reference.ts",
       "directDependents": [
+        "src/internal/reference/composites/multi-thumb-slider.reference.ts",
         "src/internal/reference/composites/spin-button.reference.ts"
       ],
-      "transitiveDependentCount": 1,
+      "transitiveDependentCount": 2,
       "publicSubpaths": []
     },
     {
@@ -5933,7 +6086,7 @@
       "directDependents": [
         "src/revision.ts"
       ],
-      "transitiveDependentCount": 23,
+      "transitiveDependentCount": 29,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5944,14 +6097,18 @@
         "./feed",
         "./grid-control",
         "./listbox",
+        "./multi-thumb-slider",
         "./radio-group",
         "./revision",
+        "./slider",
+        "./spin-button",
         "./tabs",
         "./tags-input",
         "./toggle-group",
         "./toolbar",
         "./tree-grid",
-        "./tree-view"
+        "./tree-view",
+        "./window-splitter"
       ]
     },
     {
@@ -6187,13 +6344,10 @@
     },
     {
       "module": "src/meter.ts",
-      "directDependents": [
-        "src/meter-group.ts"
-      ],
-      "transitiveDependentCount": 1,
+      "directDependents": [],
+      "transitiveDependentCount": 0,
       "publicSubpaths": [
-        "./meter",
-        "./meter-group"
+        "./meter"
       ]
     },
     {
@@ -6236,12 +6390,15 @@
         "src/editable.ts",
         "src/feed.ts",
         "src/grid-control.ts",
+        "src/multi-thumb-slider.ts",
+        "src/slider.ts",
+        "src/spin-button.ts",
         "src/tags-input.ts",
         "src/toolbar.ts",
         "src/tree-grid.ts",
         "src/tree-view.ts"
       ],
-      "transitiveDependentCount": 20,
+      "transitiveDependentCount": 26,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -6251,13 +6408,17 @@
         "./feed",
         "./grid-control",
         "./listbox",
+        "./multi-thumb-slider",
         "./radio-group",
+        "./slider",
+        "./spin-button",
         "./tabs",
         "./tags-input",
         "./toggle-group",
         "./toolbar",
         "./tree-grid",
-        "./tree-view"
+        "./tree-view",
+        "./window-splitter"
       ]
     },
     {
@@ -6409,7 +6570,7 @@
         "src/tree-grid.ts",
         "src/units.ts"
       ],
-      "transitiveDependentCount": 130,
+      "transitiveDependentCount": 131,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -6499,7 +6660,7 @@
         "src/owned-controller.ts",
         "src/toolbar.ts"
       ],
-      "transitiveDependentCount": 22,
+      "transitiveDependentCount": 28,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -6510,14 +6671,18 @@
         "./feed",
         "./grid-control",
         "./listbox",
+        "./multi-thumb-slider",
         "./radio-group",
         "./revision",
+        "./slider",
+        "./spin-button",
         "./tabs",
         "./tags-input",
         "./toggle-group",
         "./toolbar",
         "./tree-grid",
-        "./tree-view"
+        "./tree-view",
+        "./window-splitter"
       ]
     },
     {
@@ -6573,6 +6738,7 @@
         "src/internal/composites/linear-choice.composite.ts",
         "src/internal/composites/listbox.composite.ts",
         "src/internal/composites/menu.composite.ts",
+        "src/internal/composites/meter.composite.ts",
         "src/internal/composites/popup.composite.ts",
         "src/internal/composites/slider.composite.ts",
         "src/internal/composites/tree-grid.composite.ts",
@@ -6631,6 +6797,7 @@
         "src/result.ts",
         "src/select.ts",
         "src/selection.ts",
+        "src/slider.ts",
         "src/spin-button.ts",
         "src/structures/anchored-layout.ts",
         "src/structures/color.ts",
@@ -6656,7 +6823,7 @@
         "src/tree-view.ts",
         "src/units.ts"
       ],
-      "transitiveDependentCount": 131,
+      "transitiveDependentCount": 132,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -6739,10 +6906,13 @@
     },
     {
       "module": "src/slider.ts",
-      "directDependents": [],
-      "transitiveDependentCount": 0,
+      "directDependents": [
+        "src/window-splitter.ts"
+      ],
+      "transitiveDependentCount": 1,
       "publicSubpaths": [
-        "./slider"
+        "./slider",
+        "./window-splitter"
       ]
     },
     {
@@ -6843,6 +7013,7 @@
         "src/meter.ts",
         "src/multi-thumb-slider.ts",
         "src/progress.ts",
+        "src/slider.ts",
         "src/spin-button.ts"
       ],
       "transitiveDependentCount": 13,
@@ -6910,7 +7081,7 @@
         "src/tree-grid.ts",
         "src/tree-view.ts"
       ],
-      "transitiveDependentCount": 65,
+      "transitiveDependentCount": 69,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -6936,6 +7107,8 @@
         "./select",
         "./selection-expression",
         "./sequence",
+        "./slider",
+        "./spin-button",
         "./tabs",
         "./tags-input",
         "./toggle-group",
@@ -6944,7 +7117,8 @@
         "./tree",
         "./tree-grid",
         "./tree-select",
-        "./tree-view"
+        "./tree-view",
+        "./window-splitter"
       ]
     },
     {

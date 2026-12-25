@@ -70,7 +70,6 @@ const METRIC_RULES = Object.freeze([
   rule(/^core:controller:/u, 'core', 'transition', 'runtime', PERFORMANCE_EVIDENCE),
   rule(/^core:facade:/u, 'core', 'query', 'runtime'),
   rule(/^core:range:/u, 'core', 'primitive', 'range'),
-  rule(/^core:exact-ratio:/u, 'core', 'primitive', 'exact-ratio'),
   rule(/^core:geometry:/u, 'core', 'primitive', 'geometry'),
   rule(/^core:anchored-layout:/u, 'core', 'primitive', 'anchored-layout'),
   rule(/^core:color:/u, 'core', 'primitive', 'color'),
