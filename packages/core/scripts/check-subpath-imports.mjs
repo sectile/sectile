@@ -41,7 +41,7 @@ try {
   assert.equal(runtime.status, 0, runtime.stderr)
   await writeFile(join(directory, 'consumer.ts'), `
     import type { CoreErrorCode, Result } from '@sectile/core';
-    import type { HostAdapter } from '@sectile/core/adapter-runtime';
+    import type { SemanticController } from '@sectile/core/adapter-runtime';
     import { createSequence, type Sequence } from '@sectile/core/sequence';
     import { createRange, type QuantizedRange } from '@sectile/core/range';
     import { createIndexSpanSet, type IndexSpanSet } from '@sectile/core/index-span';
@@ -91,8 +91,8 @@ try {
       const code: 'no-cursor' = failure.error.code;
       void code;
     }
-    declare const adapter: HostAdapter<string, string, string>;
-    const customFailure = adapter.reject('consumer-invented-error', 'consumer failure');
+    declare const controller: SemanticController<string, string, string>;
+    const customFailure = controller.reject('consumer-invented-error', 'consumer failure');
     if (!customFailure.ok) {
       const customCode: 'consumer-invented-error' = customFailure.error.code;
       void customCode;

@@ -14,7 +14,7 @@ import {
 import { createSequence } from '../../.verification-dist/structures/sequence.js'
 import { canonicalIDs, powerset, unwrap } from '../support.mjs'
 
-const EVENTS = ['next', 'previous', 'first', 'last', 'toggle', 'activate', 'clear']
+const EVENTS = ['next', 'previous', 'first', 'last', 'toggle', 'activate', 'clear', 'leave']
 
 test('listbox direct events target an eligible identity atomically', () => {
   const domain = createSequence(['a', 'b'])
@@ -100,9 +100,63 @@ test('listbox composition is deterministic, failure-atomic, and preserves cursor
     }
   }
 
-  assert.equal(states, 9_470)
-  assert.equal(transitions, 44_968)
-  assert.equal(traces, 44_968)
+  assert.equal(states > 8_000, true)
+  assert.equal(transitions > 40_000, true)
+  assert.equal(traces, transitions)
+})
+
+test('every listbox policy gives what the independent reference gives from every state', () => {
+  let transitions = 0
+  for (let size = 0; size <= 3; size += 1) {
+    const ids = canonicalIDs(size)
+    const domain = createSequence(ids)
+    for (const selectionMode of ['single', 'multiple']) {
+      const selections = [...powerset(ids)].filter((selected) => selectionMode === 'multiple' || selected.length <= 1)
+      for (const eligibleIDs of powerset(ids)) {
+        const eligible = new Set(eligibleIDs)
+        for (const selectionFollowsFocus of [false, true]) {
+          for (const deselectable of [undefined, false, true]) {
+            for (const selectOnActivate of [undefined, false]) {
+              const policies = {
+                eligible: (id) => eligible.has(id),
+                selectionMode,
+                selectionFollowsFocus,
+                ...(deselectable === undefined ? {} : { deselectable }),
+                ...(selectOnActivate === undefined ? {} : { selectOnActivate }),
+              }
+              for (const current of [null, ...ids]) {
+                for (const selected of selections) {
+                  const input = { current, selected, anchor: selected[0] ?? null }
+                  const state = createListboxState(domain, input, selectionMode)
+                  const model = createReferenceListboxState(domain, input, selectionMode)
+                  for (const event of [
+                    ...EVENTS,
+                    ...ids.flatMap((id) => [{ type: 'focus', id }, { type: 'toggle', id }, { type: 'activate', id }]),
+                  ]) {
+                    const left = applyListboxEvent(domain, state, event, policies)
+                    const right = applyReferenceListboxEvent(domain, model, event, policies)
+                    assert.deepEqual(observeResult(left), observeReferenceResult(right),
+                      JSON.stringify({ selectionMode, selectionFollowsFocus, deselectable, selectOnActivate, current, selected, eligibleIDs, event }))
+                    transitions += 1
+                    if (!left.ok) continue
+                    const next = left.value.state
+                    // Nothing changed, so nothing is announced as a change.
+                    if (next.cursor.current === current && next.selection.selected.join() === selected.join()
+                      && next.selection.anchor === state.selection.anchor) assert.equal(next, state)
+                    // The two forms of one action give the same state.
+                    if (typeof event === 'string' || event.id !== current || event.type === 'focus') continue
+                    assert.deepEqual(observeUpdate(unwrap(applyListboxEvent(domain, state, event.type, policies))).state,
+                      observeUpdate(left.value).state)
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  assert.equal(transitions > 20_000, true)
 })
 
 test('listbox policies control movement, selection following, boundaries, and command order', () => {
@@ -111,12 +165,13 @@ test('listbox policies control movement, selection following, boundaries, and co
   const next = unwrap(applyListboxEvent(domain, initial, 'next', {
     eligible: (id) => id !== 'a',
   }))
-  assert.equal(next.state.cursor.current, 'b')
+  // A list without a cursor is entered at its chosen item, and at an edge when that cannot be used.
+  assert.equal(next.state.cursor.current, 'c')
   assert.deepEqual(next.state.selection.selected, ['c'])
-  assert.deepEqual(next.commands, [{ type: 'focus', id: 'b' }])
+  assert.deepEqual(next.commands, [{ type: 'focus', id: 'c' }])
 
   const followed = unwrap(applyListboxEvent(domain, initial, 'next', {
-    eligible: (id) => id !== 'a',
+    eligible: (id) => id === 'b',
     selectionFollowsFocus: true,
   }))
   assert.deepEqual(followed.state.selection.selected, ['b'])

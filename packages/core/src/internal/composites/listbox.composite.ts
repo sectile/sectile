@@ -1,15 +1,15 @@
 import { unwrap } from '../../result.js'
-import type { BoundaryPolicy, Result, SectileError, StableID } from '../../shared.js'
+import type { BoundaryPolicy, InteractionIntent, Result, SectileError, StableID } from '../../shared.js'
 import type { Sequence } from '../../structures/sequence.js'
-import { createCursorState, type CursorState } from '../state/cursor.state.js'
-import { bindCanonicalState, fail, hasCanonicalState, isStableID, ok } from '../kernel/foundation.js'
+import { choiceState, firstUsable, restChoiceCursor, type ChoiceState } from '../state/choice.state.js'
+import { createCursorState } from '../state/cursor.state.js'
+import { fail, hasCanonicalState, isStableID, ok } from '../kernel/foundation.js'
 import { findEligibleFromEdge } from '../kernel/indexed-sequence.js'
 import { createMachineUpdate } from '../kernel/machine.js'
 import {
+  clearEligibleSelection,
   clearSelection,
   createSelectionState,
-  isCanonicalSelectionState,
-  reconcileSelection,
   selectOne,
   toggleMultipleSelection,
   type SelectionMode,
@@ -29,6 +29,8 @@ export type ListboxEvent<ID extends StableID = StableID> =
   | 'toggle'
   | 'activate'
   | 'clear'
+  /** The focus left the list. A single choice then puts its cursor back on the chosen item. */
+  | 'leave'
   | { readonly type: 'focus'; readonly id: ID }
   | { readonly type: 'toggle'; readonly id: ID }
   | { readonly type: 'activate'; readonly id: ID }
@@ -37,10 +39,7 @@ export type ListboxCommand<ID extends StableID = StableID> =
   | { readonly type: 'focus'; readonly id: ID }
   | { readonly type: 'activate'; readonly id: ID }
 
-export interface ListboxState<ID extends StableID = StableID> {
-  readonly cursor: CursorState<ID>
-  readonly selection: SelectionState<ID>
-}
+export type ListboxState<ID extends StableID = StableID> = ChoiceState<ID>
 
 export interface ListboxStateInput<ID extends StableID = StableID>
   extends SelectionSnapshotInput<ID> {
@@ -49,7 +48,16 @@ export interface ListboxStateInput<ID extends StableID = StableID>
 
 export interface ListboxPolicies<ID extends StableID = StableID> {
   readonly selectionMode?: SelectionMode
+  /**
+   * Whether a person may take back the last chosen item. A list of several choices allows it unless
+   * this is `false`, and a single choice only when this is `true`.
+   */
   readonly deselectable?: boolean
+  /**
+   * Whether `activate` also toggles the item in a list of several choices. Set `false` for items with
+   * an action of their own: `activate` then only reports the item. Defaults to `true`.
+   */
+  readonly selectOnActivate?: boolean
   readonly eligible?: (id: ID) => boolean
   readonly selectionFollowsFocus?: boolean
   readonly boundary?: BoundaryPolicy
@@ -85,30 +93,19 @@ export function tryCreateListboxState<ID extends StableID>(
   }
   const selection = createSelectionState(domain, selectionMode, input)
   if (!selection.ok) return selection
-  return ok(listboxState(domain, createCursorState(current), selection.value))
+  return ok(choiceState(domain, createCursorState(current), selection.value))
 }
 
-/** Owner-local domain replacement; intentional null cursors do not request focus. */
-export function rebaseListboxState<ID extends StableID>(
-  domain: Sequence<ID>, state: ListboxState<ID>,
-  selectionMode: SelectionMode,
-  policies: Pick<ListboxPolicies<ID>, 'eligible' | 'maxScan'> = {},
-): Result<ListboxState<ID>> {
-  let cursor = state.cursor
-  const current = cursor.current
-  const available = current === null || (domain.contains(current) && policies.eligible?.(current) !== false)
-  const canonical = hasCanonicalState(domain, state)
-  if (canonical && selectionMode === 'multiple' && available) return ok(state)
-  const selection = selectionMode === 'multiple' && isCanonicalSelectionState(state.selection, domain)
-    ? ok(state.selection) : reconcileSelection(state.selection, domain, selectionMode)
-  if (!selection.ok) return selection
-  if (!available) {
-    const target = findEligibleFromEdge(domain, 1, policies)
-    if (!target.ok) return target
-    cursor = createCursorState(target.value)
+/** Whether an event only moves in the list or may change what is chosen. */
+export function listboxIntent<ID extends StableID>(
+  event: ListboxEvent<ID>,
+  policies: Pick<ListboxPolicies<ID>, 'selectionMode' | 'selectOnActivate'> = {},
+): InteractionIntent {
+  const type = typeof event === 'object' ? event.type : event
+  if (type === 'activate') {
+    return policies.selectionMode === 'multiple' && policies.selectOnActivate === false ? 'navigate' : 'mutate'
   }
-  if (canonical && selection.value === state.selection && cursor === state.cursor) return ok(state)
-  return ok(listboxState(domain, cursor, selection.value))
+  return type === 'toggle' || type === 'clear' ? 'mutate' : 'navigate'
 }
 
 export function applyListboxEvent<ID extends StableID>(
@@ -125,7 +122,7 @@ export function applyListboxEvent<ID extends StableID>(
     return fail(
       'transition-rejection',
       'invalid-listbox-event',
-      'Listbox event must be next, previous, first, last, toggle, activate, or clear.',
+      'Listbox event must be next, previous, first, last, toggle, activate, clear, or leave.',
       { event },
     )
   }
@@ -147,7 +144,7 @@ export function applyListboxEvent<ID extends StableID>(
       { selectionFollowsFocus },
     )
   }
-  const deselectable = policies.deselectable ?? false
+  const deselectable = policies.deselectable ?? policies.selectionMode === 'multiple'
   if (typeof deselectable !== 'boolean') {
     return fail(
       'transition-rejection',
@@ -181,68 +178,56 @@ export function applyListboxEvent<ID extends StableID>(
     )
   }
 
-  if (typeof event === 'object') {
-    if (!domain.contains(event.id) || policies.eligible?.(event.id) === false) {
-      return fail(
-        'transition-rejection',
-        'listbox-target-unavailable',
-        'Direct listbox events require an eligible identity in the domain.',
-        { id: event.id },
-      )
-    }
-    if (event.type === 'focus') {
-      const selection = selectionFollowsFocus
-        ? selectOne(state.selection, event.id, domain)
-        : state.selection
-      return createMachineUpdate(
-        listboxState(domain, createCursorState(event.id), selection),
-        [{ type: 'focus', id: event.id }],
-      )
-    }
-    if (event.type === 'toggle') {
-      return createMachineUpdate(listboxState(domain,
-        createCursorState(event.id),
-        selectForMode(state.selection, event.id, domain, selectionMode, deselectable),
-      ), [{ type: 'focus', id: event.id }])
-    }
-    return createMachineUpdate(
-      listboxState(domain, createCursorState(event.id), selectOne(state.selection, event.id, domain)),
-      [{ type: 'focus', id: event.id }, { type: 'activate', id: event.id }],
-    )
-  }
-
   switch (event) {
     case 'next':
-      return moveListbox(domain, state, 1, boundary, selectionFollowsFocus, policies)
     case 'previous':
-      return moveListbox(domain, state, -1, boundary, selectionFollowsFocus, policies)
     case 'first':
-      return moveListboxToEdge(domain, state, 1, selectionFollowsFocus, policies)
     case 'last':
-      return moveListboxToEdge(domain, state, -1, selectionFollowsFocus, policies)
-    case 'toggle': {
-      const current = state.cursor.current
-      if (current === null) return noCursor()
-      return createMachineUpdate(
-        listboxState(domain,
-          state.cursor,
-          selectForMode(state.selection, current, domain, selectionMode, deselectable),
-        ),
-      )
-    }
+      return moveListbox(domain, state, event, boundary, policies)
+    case 'clear':
+      return createMachineUpdate(placeListbox(domain, state, state.cursor.current,
+        selectionMode === 'multiple'
+          ? clearEligibleSelection(state.selection, domain, policies.eligible)
+          : clearSelection(state.selection)))
+    case 'leave':
+      return createMachineUpdate(selectionMode === 'multiple'
+        ? state
+        : restChoiceCursor(domain, state, policies.eligible))
+  }
+
+  const type = typeof event === 'object' ? event.type : event
+  const id = typeof event === 'object' ? event.id : state.cursor.current
+  if (id === null) return noCursor()
+  if (!domain.contains(id) || policies.eligible?.(id) === false) {
+    return fail(
+      'transition-rejection',
+      'listbox-target-unavailable',
+      'Listbox events require an eligible identity in the domain.',
+      { id },
+    )
+  }
+  const commands: ListboxCommand<ID>[] = typeof event === 'object' ? [{ type: 'focus', id }] : []
+  // A single choice has no range, so to choose the chosen item again changes nothing.
+  const only = (): SelectionState<ID> => selectionMode === 'single' && state.selection.has(id)
+    ? state.selection
+    : selectOne(state.selection, id, domain)
+  switch (type) {
+    case 'focus':
+      return createMachineUpdate(placeListbox(domain, state, id,
+        selectionFollowsFocus ? only() : state.selection), commands)
+    case 'toggle':
+      return createMachineUpdate(placeListbox(domain, state, id, selectionMode === 'single'
+        ? deselectable && state.selection.has(id) ? clearSelection(state.selection) : only()
+        : toggleSeveral(domain, state, id, deselectable)), commands)
     case 'activate': {
-      const current = state.cursor.current
-      if (current === null) return noCursor()
-      return createMachineUpdate(
-        listboxState(domain, state.cursor, selectOne(state.selection, current, domain)),
-        [{ type: 'activate', id: current }],
-      )
-    }
-    case 'clear': {
-      const selection = clearSelection(state.selection)
-      return createMachineUpdate(
-        selection === state.selection ? state : listboxState(domain, state.cursor, selection),
-      )
+      commands.push({ type: 'activate', id })
+      if (selectionMode === 'single') {
+        return createMachineUpdate(placeListbox(domain, state, id, only()), commands)
+      }
+      // While the choice follows the cursor the current item is chosen already, so Enter only adds.
+      const keep = policies.selectOnActivate === false || (selectionFollowsFocus && state.selection.has(id))
+      return createMachineUpdate(placeListbox(domain, state, id,
+        keep ? state.selection : toggleSeveral(domain, state, id, deselectable)), commands)
     }
   }
 }
@@ -308,22 +293,26 @@ export function findListboxTypeaheadMatch<ID extends StableID>(
 function moveListbox<ID extends StableID>(
   domain: Sequence<ID>,
   state: ListboxState<ID>,
-  direction: -1 | 1,
+  event: 'next' | 'previous' | 'first' | 'last',
   boundary: BoundaryPolicy,
-  selectionFollowsFocus: boolean,
   policies: ListboxPolicies<ID>,
 ): Result<ListboxUpdate<ID>> {
+  const direction = event === 'next' || event === 'first' ? 1 : -1
   const eligible = policies.eligible ?? (() => true)
+  const edge = event === 'first' || event === 'last'
   const current = state.cursor.current
-  let target: ID | null
-  if (current === null) {
-    const initial = findEligibleFromEdge(domain, direction, {
+  // A list without a cursor shows none, so the first move enters at a chosen item instead of leaving it.
+  let target = edge || current !== null
+    ? null
+    : firstUsable(domain, state.selection.selected, policies.eligible)
+  if (edge || (current === null && target === null)) {
+    const found = findEligibleFromEdge(domain, direction, {
       eligible,
       ...(policies.maxScan === undefined ? {} : { maxScan: policies.maxScan }),
     })
-    if (!initial.ok) return initial
-    target = initial.value
-  } else {
+    if (!found.ok) return found
+    target = found.value
+  } else if (current !== null) {
     const movement = domain.move(current, direction, boundary, {
       eligible,
       ...(policies.maxScan === undefined ? {} : { maxScan: policies.maxScan }),
@@ -332,47 +321,35 @@ function moveListbox<ID extends StableID>(
     target = movement.kind === 'found' ? movement.id : null
   }
   if (target === null) return createMachineUpdate(state)
-  const cursor = createCursorState(target)
-  const selection = selectionFollowsFocus
-    ? selectOne(state.selection, target, domain)
-    : state.selection
-  return createMachineUpdate(listboxState(domain, cursor, selection), [{ type: 'focus', id: target }])
-}
-
-function moveListboxToEdge<ID extends StableID>(
-  domain: Sequence<ID>,
-  state: ListboxState<ID>,
-  direction: -1 | 1,
-  selectionFollowsFocus: boolean,
-  policies: ListboxPolicies<ID>,
-): Result<ListboxUpdate<ID>> {
-  const target = findEligibleFromEdge(domain, direction, {
-    eligible: policies.eligible ?? (() => true),
-    ...(policies.maxScan === undefined ? {} : { maxScan: policies.maxScan }),
-  })
-  if (!target.ok) return target
-  if (target.value === null || target.value === state.cursor.current) {
-    return createMachineUpdate(state)
-  }
   return createMachineUpdate(
-    listboxState(domain,
-      createCursorState(target.value),
-      selectionFollowsFocus ? selectOne(state.selection, target.value, domain) : state.selection,
-    ),
-    [{ type: 'focus', id: target.value }],
+    placeListbox(domain, state, target, policies.selectionFollowsFocus === true
+      ? selectOne(state.selection, target, domain)
+      : state.selection),
+    [{ type: 'focus', id: target }],
   )
 }
 
-function selectForMode<ID extends StableID>(
-  state: SelectionState<ID>,
-  id: ID,
+function placeListbox<ID extends StableID>(
   domain: Sequence<ID>,
-  selectionMode: SelectionMode,
+  state: ListboxState<ID>,
+  current: ID | null,
+  selection: SelectionState<ID>,
+): ListboxState<ID> {
+  if (current === state.cursor.current) {
+    return selection === state.selection ? state : choiceState(domain, state.cursor, selection)
+  }
+  return choiceState(domain, createCursorState(current), selection)
+}
+
+function toggleSeveral<ID extends StableID>(
+  domain: Sequence<ID>,
+  state: ListboxState<ID>,
+  id: ID,
   deselectable: boolean,
 ): SelectionState<ID> {
-  return selectionMode === 'single'
-    ? deselectable && state.has(id) ? clearSelection(state) : selectOne(state, id, domain)
-    : toggleMultipleSelection(state, id, domain)
+  return !deselectable && state.selection.size === 1 && state.selection.has(id)
+    ? state.selection
+    : toggleMultipleSelection(state.selection, id, domain)
 }
 
 function validateListboxState<ID extends StableID>(
@@ -435,14 +412,6 @@ function validateListboxState<ID extends StableID>(
   return null
 }
 
-function listboxState<ID extends StableID>(
-  domain: Sequence<ID>,
-  cursor: CursorState<ID>,
-  selection: SelectionState<ID>,
-): ListboxState<ID> {
-  return bindCanonicalState(domain, Object.freeze({ cursor, selection }))
-}
-
 function noCursor<ID extends StableID>(): Result<ListboxUpdate<ID>> {
   return fail(
     'transition-rejection',
@@ -459,7 +428,8 @@ function isListboxEvent<ID extends StableID>(value: unknown): value is ListboxEv
     value === 'last' ||
     value === 'toggle' ||
     value === 'activate' ||
-    value === 'clear'
+    value === 'clear' ||
+    value === 'leave'
   ) : typeof value === 'object' && value !== null
     && 'type' in value && 'id' in value
     && (value.type === 'focus' || value.type === 'toggle' || value.type === 'activate')

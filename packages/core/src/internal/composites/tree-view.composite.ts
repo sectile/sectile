@@ -120,6 +120,11 @@ export function tryCreateTreeViewCheckState<ID extends StableID>(
   return ok(treeViewState(tree, expansion, createCursorState(current), selection.value))
 }
 
+/** Takes the cursor away from an issued state, so the next visit starts from the selection. */
+export function releaseTreeViewCursor<ID extends StableID>(tree: Tree<ID>, state: TreeViewState<ID>): TreeViewState<ID> {
+  return state.cursor.current === null ? state : treeViewState(tree, state.expansion, createCursorState<ID>(), state.selection)
+}
+
 /** Compose accepted/proposed canonical parts without materializing their values. */
 export function reconcileTreeViewState<ID extends StableID>(
   tree: Tree<ID>, previous: TreeViewState<NoInfer<ID>>, proposed: TreeViewState<NoInfer<ID>>,
@@ -172,7 +177,10 @@ export function applyTreeViewEvent<ID extends StableID>(
     return fail('transition-rejection', 'invalid-selection-mode', 'Tree-view selection mode must be single or multiple.', { selectionMode })
   }
   const visible = treeVisible(tree, expansion)
-  const stateError = canonical ? null : validateTreeViewState(tree, visible, state, selectionMode)
+  // The selection mode belongs to the call, so a state that Core made for several choices is checked too.
+  const stateError = canonical && (selectionMode === 'multiple' || state.selection.size <= 1)
+    ? null
+    : validateTreeViewState(tree, visible, state, selectionMode)
   if (stateError !== null) return { ok: false, error: stateError }
   const normalized = sameExpansion(expansion, state.expansion)
     ? state

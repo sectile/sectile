@@ -3,9 +3,10 @@ import type { TreeNodeInput } from './structures/tree.js'
 import type { Sequence } from './structures/sequence.js'
 import { unwrap } from './result.js'
 import { applyTreeReorderEvent, getTreeReorderHierarchy, tryCreateTreeReorderState, type TreeReorderState } from './reorder.js'
-import { applyListboxEvent, rebaseListboxState, tryCreateListboxState, type ListboxEvent, type ListboxPolicies, type ListboxState, type ListboxStateInput } from './internal/composites/listbox.composite.js'
+import { applyListboxEvent, listboxIntent, tryCreateListboxState, type ListboxEvent, type ListboxPolicies, type ListboxState, type ListboxStateInput } from './internal/composites/listbox.composite.js'
 import { fail, normalizeMaxScan, ok } from './internal/kernel/foundation.js'
 import { createMachineUpdate, type MachineUpdate } from './internal/kernel/machine.js'
+import { reconcileChoiceState, synchronizeChoiceState } from './internal/state/choice.state.js'
 
 export type TransferSide = 'source' | 'target'
 export interface TransferStateInput<ID extends StableID = StableID> {
@@ -109,12 +110,10 @@ export function applyTransferEvent<ID extends StableID>(state: TransferState<ID>
   }
   const { side, event: action } = event
   if (!isSide(side)) return invalidEvent()
-  const navigation = action === 'next' || action === 'previous' || action === 'first' || action === 'last'
-    || (action !== null && typeof action === 'object' && action.type === 'focus')
-  if (policies.readonly === true && !navigation) return createMachineUpdate(state)
-  const update = applyListboxEvent(owner.value[side], state[side], action, { ...navigationPolicy(policies), selectionMode: 'multiple', deselectable: true })
+  const update = applyListboxEvent(owner.value[side], state[side], action, navigationPolicy(policies))
   if (!update.ok) return update
-  if (update.value.state === state[side]) return createMachineUpdate(state)
+  if (policies.readonly === true && listboxIntent(action, navigationPolicy(policies)) !== 'navigate') return createMachineUpdate(state)
+  if (update.value.state === state[side] && update.value.commands.length === 0) return createMachineUpdate(state)
   const next = transferState(owner.value, state.sourceID, state.targetID,
     side === 'source' ? update.value.state : state.source, side === 'target' ? update.value.state : state.target)
   return publish(state, next, update.value.commands.map(command => ({ ...command, side })))
@@ -152,12 +151,10 @@ export function reconcileTransferState<ID extends StableID>(previous: TransferSt
   if (membership && before.value.order !== after.value.order) return ok(previous)
   const panes: ListboxState<ID>[] = []
   for (const side of sides) {
-    const selected = (side === 'source' ? sourceSelection : targetSelection) ? previous[side].selection : proposed[side].selection
-    const cursor = (side === 'source' ? sourceCursor : targetCursor) ? previous[side].cursor : proposed[side].cursor
-    const pane = selected === proposed[side].selection && cursor.current === proposed[side].cursor.current ? proposed[side]
-      : selected === previous[side].selection && cursor.current === previous[side].cursor.current ? previous[side]
-      : { cursor, selection: selected }
-    const rebased = rebaseListboxState(after.value[side], pane, 'multiple', navigationPolicy(policies))
+    const domain = after.value[side]
+    const pane = reconcileChoiceState(domain, previous[side], proposed[side], {
+      selected: side === 'source' ? sourceSelection : targetSelection, current: side === 'source' ? sourceCursor : targetCursor })
+    const rebased = synchronizeChoiceState(domain, pane, {}, navigationPolicy(policies))
     if (!rebased.ok) return rebased
     panes.push(rebased.value)
   }
@@ -190,9 +187,9 @@ function move<ID extends StableID>(state: TransferState<ID>, owner: TransferOwne
   if (reordered.value.state === owner.order) return createMachineUpdate(state)
   const nextOwner = createOwner(reordered.value.state, state.sourceID, state.targetID)
   if (!nextOwner.ok) return nextOwner
-  const left = rebaseListboxState(nextOwner.value.source, state.source, 'multiple', navigationPolicy(policies))
+  const left = synchronizeChoiceState(nextOwner.value.source, state.source, {}, navigationPolicy(policies))
   if (!left.ok) return left
-  const right = rebaseListboxState(nextOwner.value.target, state.target, 'multiple', navigationPolicy(policies))
+  const right = synchronizeChoiceState(nextOwner.value.target, state.target, {}, navigationPolicy(policies))
   if (!right.ok) return right
   const next = transferState(nextOwner.value, state.sourceID, state.targetID, left.value, right.value)
   const focus: TransferCommand<ID>[] = state[from].cursor.current === next[from].cursor.current ? [] : [{ type: 'focus', side: from, id: next[from].cursor.current }]
@@ -210,7 +207,7 @@ function movableItems<ID extends StableID>(owner: TransferOwner<ID>, from: Trans
   return ids
 }
 function syncPane<ID extends StableID>(domain: Sequence<ID>, previous: ListboxState<ID>, input: ListboxStateInput<ID> | undefined, policies: TransferPolicies<ID>): Result<ListboxState<ID>> {
-  const rebased = rebaseListboxState(domain, previous, 'multiple', navigationPolicy(policies))
+  const rebased = synchronizeChoiceState(domain, previous, {}, navigationPolicy(policies))
   if (!rebased.ok || input === undefined) return rebased
   const explicit = admitPane(domain, { selected: rebased.value.selection.selected, anchor: rebased.value.selection.anchor,
     current: rebased.value.cursor.current, ...input })
@@ -231,8 +228,8 @@ function admitPane<ID extends StableID>(domain: Sequence<ID>, input: ListboxStat
   return tryCreateListboxState(domain, { ...(snapshot === undefined ? {} : { selected: snapshot }),
     ...(anchor === undefined ? {} : { anchor }), ...(current === undefined ? {} : { current }) }, 'multiple')
 }
-function navigationPolicy<ID extends StableID>(policies: TransferPolicies<ID>): Pick<ListboxPolicies<ID>, 'eligible' | 'maxScan'> {
-  return { ...(policies.eligible === undefined ? {} : { eligible: policies.eligible }), ...(policies.maxScan === undefined ? {} : { maxScan: policies.maxScan }) }
+function navigationPolicy<ID extends StableID>(policies: TransferPolicies<ID>): Pick<ListboxPolicies<ID>, 'selectionMode' | 'eligible' | 'maxScan'> {
+  return { selectionMode: 'multiple', ...(policies.eligible === undefined ? {} : { eligible: policies.eligible }), ...(policies.maxScan === undefined ? {} : { maxScan: policies.maxScan }) }
 }
 function publish<ID extends StableID>(before: TransferState<ID>, after: TransferState<ID>, effects: readonly TransferCommand<ID>[]): Result<TransferUpdate<ID>> {
   const commands: TransferCommand<ID>[] = []

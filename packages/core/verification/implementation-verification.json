@@ -56,23 +56,23 @@
   "listbox": {
     "models": 2000,
     "transitions": 20000,
-    "accepted": 14874,
-    "rejected": 5126,
-    "commands": 10550
+    "accepted": 14252,
+    "rejected": 5748,
+    "commands": 10255
   },
   "linearChoice": {
     "models": 2000,
     "transitions": 20000,
-    "accepted": 14970,
-    "rejected": 5030,
-    "commands": 12557
+    "accepted": 14508,
+    "rejected": 5492,
+    "commands": 12325
   },
   "linearAction": {
     "models": 2000,
     "transitions": 20000,
-    "accepted": 15009,
-    "rejected": 4991,
-    "commands": 14901
+    "accepted": 14730,
+    "rejected": 5270,
+    "commands": 14622
   },
   "slider": {
     "models": 2000,

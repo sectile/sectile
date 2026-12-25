@@ -1,29 +1,46 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
-  createCollectionComponentController,
   createControlledComponentController,
   createFacadeConnection,
-  createHostAdapter,
   createSemanticController,
+  tryReconcileCollectionIdentities,
 } from '../../.verification-dist/adapter-runtime.js'
+import { powerset } from '../support.mjs'
+
+test('new items keep, take or await each chosen identity by where its item was', () => {
+  const ids = ['a', 'b', 'c'], orders = [ids, ['c', 'b', 'a'], ['b', 'c', 'a']]
+  let cases = 0
+  for (const items of powerset(ids)) for (const previousItems of [undefined, ...powerset(ids)]) {
+    for (const order of orders) for (const chosen of powerset(order)) for (const mode of ['single', 'multiple']) {
+      if (mode === 'single' && chosen.length > 1) continue
+      const label = JSON.stringify({ items, previousItems, chosen, mode })
+      const options = previousItems === undefined ? {} : { previousItems }
+      const result = tryReconcileCollectionIdentities(items, chosen, null, [], mode, options)
+      const kept = items.filter(id => chosen.includes(id))
+      const taken = chosen.filter(id => !items.includes(id) && (previousItems === undefined || previousItems.includes(id)))
+      assert.equal(result.ok, true, label)
+      assert.deepEqual([...result.value.selected], kept, label)
+      assert.deepEqual([...result.value.awaited], chosen.filter(id => !kept.includes(id) && !taken.includes(id)), label)
+      assert.equal(result.value.selectionChanged, taken.length > 0, label)
+      cases += 1
+    }
+  }
+  assert.ok(cases > 2_000, String(cases))
+})
 
 test('controller facades replace interaction independently of state and preserve accepted policy on rejection', () => {
-  for (const kind of ['semantic', 'host', 'controlled', 'collection']) {
+  for (const kind of ['semantic', 'controlled']) {
     let reductions = 0, notifications = 0
     const reducer = (state) => { reductions++; return { ok: true, value: { state: state + 1, commands: [] } } }
     const common = { initial: { ok: true, value: 0 }, reducer, toEffect: value => value,
       notify: () => { notifications++ }, interactionIntent: event => event }
     const built = kind === 'semantic' ? createSemanticController(common)
-      : kind === 'host' ? createHostAdapter({ ...common, decode: value => value, project: value => value })
-      : kind === 'controlled' ? createControlledComponentController({ ...common, controlled: true,
+      : createControlledComponentController({ ...common, controlled: true,
         create: value => ({ ok: true, value }), read: value => value, onChange: common.notify })
-      : createCollectionComponentController({ ...common, domain: {}, initial: () => common.initial,
-        reducer: (_domain, state, event) => reducer(state, event), reconcile: (_domain, _previous, proposed) => ({ ok: true, value: proposed }),
-        replaceDomain: (_domain, state) => ({ ok: true, value: state }) })
     assert.equal(built.ok, true)
     const controller = built.value, initial = controller.getSnapshot()
-    const handle = event => kind === 'host' ? controller.handleInput(event) : controller.handle(event)
+    const handle = event => controller.handle(event)
     const disabled = controller.syncInteraction({ disabled: true })
     assert.equal(disabled.ok, true); assert.deepEqual(disabled.value, { disabled: true, readOnly: false })
     assert.equal(Object.isFrozen(disabled.value), true)
@@ -134,34 +151,6 @@ test('controlled component controller drains committed effects before change cal
     assert.equal(controller.value.getSnapshot(), committed)
     assert.deepEqual(trace, [])
   }
-})
-
-test('collection component controller replaces one domain generation and retains equal owners', () => {
-  const first = Object.freeze({ ids: Object.freeze(['a', 'b']) })
-  const second = Object.freeze({ ids: Object.freeze(['b', 'c']) })
-  const notifications = []
-  const controller = createCollectionComponentController({
-    domain: first,
-    initial: (domain) => ({ ok: true, value: Object.freeze({ current: domain.ids[0] ?? null }) }),
-    reducer: (_domain, state, event) => ({ ok: true, value: { state: Object.freeze({ current: event }), commands: [] } }),
-    reconcile: (domain, _previous, proposed) => ({
-      ok: true,
-      value: Object.freeze({ current: domain.ids.includes(proposed.current) ? proposed.current : domain.ids[0] ?? null }),
-    }),
-    replaceDomain: (domain, previous) => ({
-      ok: true,
-      value: Object.freeze({ current: domain.ids.includes(previous.current) ? previous.current : domain.ids[0] ?? null }),
-    }),
-    notify: (previous, next) => notifications.push([previous.current, next.current]),
-  })
-  assert.equal(controller.ok, true)
-  const initial = controller.value.getSnapshot()
-  assert.equal(controller.value.replaceDomain(first).value, initial)
-  const replaced = controller.value.replaceDomain(second)
-  assert.equal(replaced.ok, true)
-  assert.equal(replaced.value.revision, 1)
-  assert.equal(replaced.value.state.current, 'b')
-  assert.deepEqual(notifications, [['a', 'b']])
 })
 
 test('semantic controller keeps its snapshot when reconciliation rejects', () => {
@@ -334,24 +323,27 @@ test('semantic controller notifier cohorts keep the outer proposal stable under 
   assert.deepEqual(trace, [])
 })
 
-test('host adapter forwards its stable effect publisher before application notify', () => {
-  const trace = []
-  const constructed = createHostAdapter({
-    initial: { ok: true, value: 0 },
-    decode: (input) => input,
-    reducer: (state, amount) => ({
-      ok: true,
-      value: { state: state + amount, commands: [{ amount }] },
-    }),
-    project: (command) => ({ type: 'apply', amount: command.amount }),
-    publishEffect: (effect) => trace.push(`${effect.type}:${effect.amount}`),
-    notify: () => trace.push('notify'),
-  })
-  assert.equal(constructed.ok, true)
+test('an identity that is chosen twice counts once, as it does when a selection is created', () => {
+  for (const mode of ['single', 'multiple']) {
+    const result = tryReconcileCollectionIdentities(['a', 'b'], ['b', 'b'], 'b', [], mode)
+    assert.equal(result.ok, true)
+    assert.deepEqual([...result.value.selected], ['b'])
+    assert.equal(result.value.selectionChanged, false)
+  }
+})
 
-  const result = constructed.value.handleInput(2)
-  assert.equal(result.snapshot.state, 2)
-  assert.deepEqual(trace, ['apply:2', 'notify'])
+test('a listener that another listener removes during a publication is not called', () => {
+  let publish
+  const facade = createFacadeConnection({}, (options) => {
+    publish = options.onUpdate
+    return { ok: true, value: { getSnapshot: () => ({ state: 0 }), disconnect: () => undefined } }
+  })
+  const trace = []
+  facade.value.subscribe(() => { trace.push('first'); stop() })
+  const stop = facade.value.subscribe(() => { trace.push('second') })
+  publish()
+  publish()
+  assert.deepEqual(trace, ['first', 'first'])
 })
 
 test('facade connection exposes live state, subscriptions, and idempotent destruction', () => {
@@ -544,17 +536,17 @@ test('facade connection retains stable method wrappers across repeated property 
   constructed.value.destroy()
 })
 
-test('destroyed facade connections reject every mutation path and new subscription', () => {
-  let state = 0
-  let onUpdate = () => undefined
-  let updates = 0
-  const constructed = createFacadeConnection(
-    { onUpdate: () => { updates += 1 } },
-    (options) => {
-      onUpdate = options.onUpdate
-      return {
-        ok: true,
-        value: {
+test('ended facade connections reject every mutation path and new subscription', () => {
+  for (const [end, freeze] of [['destroy', false], ['destroy', true], ['disconnect', false], ['disconnect', true]]) {
+    let state = 0
+    let onUpdate = () => undefined
+    let updates = 0
+    let disconnected = 0
+    const constructed = createFacadeConnection(
+      { onUpdate: () => { updates += 1 } },
+      (options) => {
+        onUpdate = options.onUpdate
+        const connection = {
           getSnapshot: () => ({ state }),
           handleEvent: (value) => { state = value; onUpdate(); return true },
           syncControlledValue: (value) => {
@@ -563,28 +555,65 @@ test('destroyed facade connections reject every mutation path and new subscripti
             return { ok: true, value: { state } }
           },
           refresh: () => { state += 100; onUpdate() },
-          disconnect: () => undefined,
+          disconnect: () => { disconnected += 1 },
+        }
+        return { ok: true, value: freeze ? Object.freeze(connection) : connection }
+      },
+    )
+    assert.equal(constructed.ok, true)
+    assert.equal('handleEvent' in constructed.value && 'send' in constructed.value && 'state' in constructed.value, true)
+    const directHandle = constructed.value.handleEvent
+    const snapshots = []
+
+    constructed.value[end]()
+    constructed.value.subscribe((snapshot) => snapshots.push(snapshot.state))
+    assert.equal(constructed.value.send(1), false)
+    assert.equal(directHandle(2), false)
+    assert.equal(constructed.value.handleEvent(3), false)
+    assert.equal(constructed.value.syncControlledValue(4).error.code, 'connection-destroyed')
+    assert.equal(constructed.value.update(5).error.code, 'connection-destroyed')
+    if (end === 'destroy') constructed.value.refresh()
+
+    assert.equal(constructed.value.state, 0)
+    assert.equal(constructed.value.getSnapshot().state, 0)
+    assert.deepEqual(snapshots, [])
+    assert.equal(updates, 0)
+    constructed.value.destroy()
+    constructed.value.disconnect()
+    assert.equal(disconnected, 1, `${end}, ${freeze ? 'frozen' : 'open'}`)
+  }
+})
+
+test('disconnect gives the last notice, ends after the host did, and lets the host refuse', () => {
+  for (const end of ['disconnect', 'destroy']) {
+    const trace = []
+    let refuses = end === 'disconnect'
+    let onUpdate = () => undefined
+    const { value: connection } = createFacadeConnection({ onUpdate: () => trace.push('update') }, (options) => {
+      onUpdate = options.onUpdate
+      return { ok: true, value: {
+        getSnapshot: () => ({ state: 0 }),
+        handleEvent: () => true,
+        push: () => false,
+        disconnect: () => {
+          if (refuses) throw new Error('busy')
+          onUpdate()
         },
-      }
-    },
-  )
-  assert.equal(constructed.ok, true)
-  const directHandle = constructed.value.handleEvent
-  const snapshots = []
-
-  constructed.value.destroy()
-  constructed.value.subscribe((snapshot) => snapshots.push(snapshot.state))
-  assert.equal(constructed.value.send(1), false)
-  assert.equal(directHandle(2), false)
-  assert.equal(constructed.value.handleEvent(3), false)
-  assert.equal(constructed.value.syncControlledValue(4).error.code, 'connection-destroyed')
-  assert.equal(constructed.value.update(5).error.code, 'connection-destroyed')
-  constructed.value.refresh()
-
-  assert.equal(constructed.value.state, 0)
-  assert.equal(constructed.value.getSnapshot().state, 0)
-  assert.deepEqual(snapshots, [])
-  assert.equal(updates, 0)
+      } }
+    })
+    connection.subscribe(() => trace.push('subscriber'))
+    if (refuses) {
+      assert.throws(() => connection.disconnect(), /busy/)
+      assert.equal(connection.send('a'), true, 'a refused end leaves the connection as it was')
+      refuses = false
+    }
+    connection[end]()
+    assert.deepEqual(trace, end === 'disconnect' ? ['subscriber', 'update'] : [])
+    assert.equal(connection.send('a'), false)
+    onUpdate()
+    assert.deepEqual(trace.length, end === 'disconnect' ? 2 : 0, 'nothing is published after the end')
+    assert.equal(connection.push(), end === 'disconnect' ? false : undefined)
+  }
 })
 
 test('retained facades release construction inputs and release application hooks at destruction', { skip: typeof global.gc !== 'function' }, async () => {

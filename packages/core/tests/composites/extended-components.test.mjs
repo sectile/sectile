@@ -47,8 +47,11 @@ test('toggle group supports deselectable single and independent multiple pressed
 
 test('select keeps navigation open and closes only after selection', () => {
   const initial = createSelectState(domain, { value: 'a' })
-  const moved = unwrap(applySelectEvent(domain, initial, 'next'))
-  assert.equal(moved.state.open, true)
+  const opened = unwrap(applySelectEvent(domain, initial, 'next'))
+  assert.equal(opened.state.open, true)
+  assert.equal(opened.state.choice.cursor.current, 'a')
+  assert.deepEqual(opened.commands, [{ type: 'focus', id: 'a' }])
+  const moved = unwrap(applySelectEvent(domain, opened.state, 'next'))
   assert.equal(moved.state.choice.cursor.current, 'b')
   const selected = unwrap(applySelectEvent(domain, moved.state, 'select'))
   assert.equal(selected.state.open, false)
@@ -56,7 +59,7 @@ test('select keeps navigation open and closes only after selection', () => {
   assert.deepEqual(selected.commands.at(-1), { type: 'close-popup' })
 })
 
-test('Select preserves independent null cursors through construction and popup transitions', () => {
+test('Select keeps a null cursor from construction and starts from the value when it opens', () => {
   const items = createSequence([0, '0', 'last'])
   for (const value of [null, 0, '0', 'last']) {
     for (const input of [{}, { current: undefined }, { current: null }, { current: 0 }]) {
@@ -65,13 +68,14 @@ test('Select preserves independent null cursors through construction and popup t
       assert.deepEqual(state.choice.selection.selected, value === null ? [] : [value])
     }
     let state = createSelectState(items, { value, current: null })
-    for (const event of ['open', 'close', 'toggle']) {
+    for (const [event, current] of [['open', value ?? 0], ['close', value], ['toggle', value ?? 0]]) {
       state = unwrap(applySelectEvent(items, state, event)).state
-      assert.equal(state.choice.cursor.current, null)
+      assert.equal(state.choice.cursor.current, current)
       assert.deepEqual(state.choice.selection.selected, value === null ? [] : [value])
     }
-    const moved = unwrap(applySelectEvent(items, state, 'next', { eligible: (id) => id !== 0 }))
-    assert.equal(moved.state.choice.cursor.current, '0')
+    const given = createSelectState(items, { value, current: null, open: true })
+    const moved = unwrap(applySelectEvent(items, given, 'next', { eligible: (id) => id !== 0 }))
+    assert.equal(moved.state.choice.cursor.current, value === 'last' ? 'last' : '0')
     assert.deepEqual(moved.state.choice.selection.selected, value === null ? [] : [value])
   }
   assert.equal(tryCreateSelectState(items, { value: 'missing', current: null }).ok, false)
@@ -86,16 +90,22 @@ test('Cascade choices preserve null highlights while retaining selected paths an
         const state = create(tree, { value, ...input })
         assert.equal(state.value, value)
         assert.equal(state.highlighted, input.highlighted === undefined ? value : input.highlighted)
-        assert.deepEqual(state.path, value === null ? [] : ['root'])
+        // The columns show the highlight, and the value when nothing is highlighted.
+        assert.deepEqual(state.path, value === null && state.highlighted === null ? [] : ['root'])
       }
     }
-    const state = create(tree, { value: '0', highlighted: null })
-    assert.equal(unwrap(apply(tree, state, 'right')).state.highlighted, null)
-    assert.equal(unwrap(apply(tree, state, 'left')).state.highlighted, null)
-    const moved = unwrap(apply(tree, state, 'next', { eligible: (id) => id !== 0 }))
-    assert.equal(moved.state.highlighted, '0')
+    const state = create(tree, { value: '0', highlighted: null, open: true })
+    for (const event of ['next', 'previous', 'right', 'left']) {
+      const entered = unwrap(apply(tree, state, event))
+      assert.equal(entered.state.highlighted, '0')
+      assert.equal(entered.state.value, '0')
+      assert.deepEqual(entered.commands, [{ type: 'focus', id: '0' }])
+    }
+    const moved = unwrap(apply(tree, state, 'next', { eligible: (id) => id !== '0' }))
+    // A value that cannot be used is passed over inside the column that shows it.
+    assert.equal(moved.state.highlighted, 0)
     assert.equal(moved.state.value, '0')
-    const branch = unwrap(apply(tree, create(tree, { highlighted: 'root' }), 'right'))
+    const branch = unwrap(apply(tree, create(tree, { highlighted: 'root', open: true }), 'right'))
     assert.equal(branch.state.highlighted, 0)
     assert.deepEqual(branch.state.path, ['root'])
     const chosen = unwrap(apply(tree, branch.state, 'select'))

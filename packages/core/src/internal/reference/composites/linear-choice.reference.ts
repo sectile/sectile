@@ -63,13 +63,20 @@ export function applyReferenceLinearChoiceEvent<ID extends StableID>(
     return referenceChoose(domain, state, event.id, event.type === 'activate', true)
   }
 
+  const chosen = state.selection.selected[0] ?? null
+  // Leaving puts the cursor back on the chosen item, unless a person cannot stand on it.
+  if (event === 'leave') {
+    return accepted(chosen !== null && eligible(chosen) ? referenceState(chosen, state.selection) : state)
+  }
   if (event === 'next' || event === 'previous' || event === 'first' || event === 'last') {
     const direction = event === 'next' || event === 'first' ? 1 : -1
-    const target = event === 'first' || event === 'last' || state.cursor.current === null
+    // A control without a cursor stands on its chosen item, and moves on from there.
+    const start = state.cursor.current ?? chosen
+    const target = event === 'first' || event === 'last' || start === null
       ? referenceEdge(domain.ids, direction, eligible, policies.maxScan)
       : referenceMove(
           domain.ids,
-          state.cursor.current,
+          start,
           direction,
           boundary,
           eligible,
@@ -84,6 +91,7 @@ export function applyReferenceLinearChoiceEvent<ID extends StableID>(
   }
   const current = state.cursor.current
   if (current === null) return rejected('no-cursor')
+  if (!eligible(current)) return rejected('linear-choice-target-unavailable')
   return referenceChoose(domain, state, current, event === 'activate', false)
 }
 

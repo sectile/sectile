@@ -21,6 +21,12 @@ export type Result<T, Code extends string = CoreErrorCode> =
   | { readonly ok: true; readonly value: T }
   | { readonly ok: false; readonly error: SectileError<Code> }
 
+/**
+ * What an event would do: move or open (`navigate`), change the value (`mutate`), or neither (`configure`), such as
+ * closing a popup. A disabled control allows only the last, and a read-only control all but the second.
+ */
+export type InteractionIntent = 'navigate' | 'mutate' | 'configure'
+
 export type BoundaryPolicy = 'stop' | 'wrap'
 export type AxisBoundaryPolicy = 'stop' | 'wrap-axis'
 export type Direction = -1 | 1

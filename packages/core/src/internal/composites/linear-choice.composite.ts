@@ -1,14 +1,14 @@
 import type { BoundaryPolicy, Result, SectileError, StableID } from '../../shared.js'
 import type { Sequence } from '../../structures/sequence.js'
-import { bindCanonicalState, fail, hasCanonicalState, isStableID, ok } from '../kernel/foundation.js'
+import { fail, hasCanonicalState, isStableID, ok } from '../kernel/foundation.js'
 import { findEligibleFromEdge } from '../kernel/indexed-sequence.js'
 import { createMachineUpdate } from '../kernel/machine.js'
-import { createCursorState, type CursorState } from '../state/cursor.state.js'
+import { choiceState, restChoiceCursor, type ChoiceState } from '../state/choice.state.js'
+import { createCursorState } from '../state/cursor.state.js'
 import {
   createSelectionState,
   selectOne,
   type SelectionSnapshotInput,
-  type SelectionState,
 } from '../state/selection.state.js'
 
 export type LinearChoiceEvent<ID extends StableID = StableID> =
@@ -18,6 +18,8 @@ export type LinearChoiceEvent<ID extends StableID = StableID> =
   | 'last'
   | 'select'
   | 'activate'
+  /** The focus left the control. The next visit enters at the chosen item. */
+  | 'leave'
   | { readonly type: 'focus'; readonly id: ID }
   | { readonly type: 'select'; readonly id: ID }
   | { readonly type: 'activate'; readonly id: ID }
@@ -26,10 +28,7 @@ export type LinearChoiceCommand<ID extends StableID = StableID> =
   | { readonly type: 'focus'; readonly id: ID }
   | { readonly type: 'activate'; readonly id: ID }
 
-export interface LinearChoiceState<ID extends StableID = StableID> {
-  readonly cursor: CursorState<ID>
-  readonly selection: SelectionState<ID>
-}
+export type LinearChoiceState<ID extends StableID = StableID> = ChoiceState<ID>
 
 export interface LinearChoiceStateInput<ID extends StableID = StableID>
   extends SelectionSnapshotInput<ID> {
@@ -63,7 +62,7 @@ export function createLinearChoiceState<ID extends StableID>(
   }
   const selection = createSelectionState(domain, 'single', input)
   if (!selection.ok) return selection
-  return ok(linearChoiceState(domain, createCursorState(current), selection.value))
+  return ok(choiceState(domain, createCursorState(current), selection.value))
 }
 
 export function applyLinearChoiceEvent<ID extends StableID>(
@@ -72,7 +71,8 @@ export function applyLinearChoiceEvent<ID extends StableID>(
   event: LinearChoiceEvent<ID>,
   policies: LinearChoicePolicies<ID> = {},
 ): Result<LinearChoiceUpdate<ID>> {
-  const stateError = hasCanonicalState(domain, state)
+  // A state that Core made for several choices is well formed, but it is not one choice.
+  const stateError = hasCanonicalState(domain, state) && state.selection.size <= 1
     ? null
     : validateLinearChoiceState(domain, state)
   if (stateError !== null) return { ok: false, error: stateError }
@@ -109,26 +109,23 @@ export function applyLinearChoiceEvent<ID extends StableID>(
     )
   }
 
-  if (typeof event === 'object') {
-    if (!isAvailable(domain, event.id, policies)) return unavailable(event.id)
-    if (event.type === 'focus') {
-      return focusTarget(domain, state, event.id, follows)
-    }
-    return chooseTarget(domain, state, event.id, event.type === 'activate')
-  }
-
+  if (event === 'leave') return createMachineUpdate(restChoiceCursor(domain, state, policies.eligible))
   if (event === 'next' || event === 'previous' || event === 'first' || event === 'last') {
     return moveLinearChoice(domain, state, event, boundary, follows, policies)
   }
-  const current = state.cursor.current
-  if (current === null) {
+  const type = typeof event === 'object' ? event.type : event
+  const id = typeof event === 'object' ? event.id : state.cursor.current
+  if (id === null) {
     return fail(
       'transition-rejection',
       'no-cursor',
       'Linear choice selection requires a cursor.',
     )
   }
-  return chooseTarget(domain, state, current, event === 'activate', false)
+  if (!domain.contains(id) || policies.eligible?.(id) === false) return unavailable(id)
+  return type === 'focus'
+    ? focusTarget(domain, state, id, follows)
+    : chooseTarget(domain, state, id, type === 'activate')
 }
 
 function moveLinearChoice<ID extends StableID>(
@@ -141,8 +138,12 @@ function moveLinearChoice<ID extends StableID>(
 ): Result<LinearChoiceUpdate<ID>> {
   const direction = event === 'next' || event === 'first' ? 1 : -1
   const eligible = policies.eligible ?? (() => true)
+  // Without a cursor the chosen item is where the control stands.
+  const start = event === 'first' || event === 'last'
+    ? null
+    : state.cursor.current ?? state.selection.selected[0] ?? null
   let target: ID | null
-  if (event === 'first' || event === 'last' || state.cursor.current === null) {
+  if (start === null) {
     const edge = findEligibleFromEdge(domain, direction, {
       eligible,
       ...(policies.maxScan === undefined ? {} : { maxScan: policies.maxScan }),
@@ -150,7 +151,7 @@ function moveLinearChoice<ID extends StableID>(
     if (!edge.ok) return edge
     target = edge.value
   } else {
-    const movement = domain.move(state.cursor.current, direction, boundary, {
+    const movement = domain.move(start, direction, boundary, {
       eligible,
       ...(policies.maxScan === undefined ? {} : { maxScan: policies.maxScan }),
     })
@@ -168,11 +169,7 @@ function focusTarget<ID extends StableID>(
   id: ID,
   follows: boolean,
 ): Result<LinearChoiceUpdate<ID>> {
-  const selection = follows ? selectOne(state.selection, id, domain) : state.selection
-  return createMachineUpdate(
-    linearChoiceState(domain, createCursorState(id), selection),
-    [{ type: 'focus', id }],
-  )
+  return createMachineUpdate(moveTo(domain, state, id, follows), [{ type: 'focus', id }])
 }
 
 function chooseTarget<ID extends StableID>(
@@ -180,15 +177,23 @@ function chooseTarget<ID extends StableID>(
   state: LinearChoiceState<ID>,
   id: ID,
   activate: boolean,
-  focus = true,
 ): Result<LinearChoiceUpdate<ID>> {
   const commands: LinearChoiceCommand<ID>[] = []
-  if (focus && state.cursor.current !== id) commands.push({ type: 'focus', id })
+  if (state.cursor.current !== id) commands.push({ type: 'focus', id })
   if (activate) commands.push({ type: 'activate', id })
-  return createMachineUpdate(
-    linearChoiceState(domain, createCursorState(id), selectOne(state.selection, id, domain)),
-    commands,
-  )
+  return createMachineUpdate(moveTo(domain, state, id, true), commands)
+}
+
+function moveTo<ID extends StableID>(
+  domain: Sequence<ID>,
+  state: LinearChoiceState<ID>,
+  id: ID,
+  select: boolean,
+): LinearChoiceState<ID> {
+  const selection = select ? selectOne(state.selection, id, domain) : state.selection
+  return id === state.cursor.current && selection === state.selection
+    ? state
+    : choiceState(domain, createCursorState(id), selection)
 }
 
 function validateLinearChoiceState<ID extends StableID>(
@@ -228,27 +233,11 @@ function validateLinearChoiceState<ID extends StableID>(
   return null
 }
 
-function linearChoiceState<ID extends StableID>(
-  domain: Sequence<ID>,
-  cursor: CursorState<ID>,
-  selection: SelectionState<ID>,
-): LinearChoiceState<ID> {
-  return bindCanonicalState(domain, Object.freeze({ cursor, selection }))
-}
-
-function isAvailable<ID extends StableID>(
-  domain: Sequence<ID>,
-  id: ID,
-  policies: LinearChoicePolicies<ID>,
-): boolean {
-  return domain.contains(id) && policies.eligible?.(id) !== false
-}
-
 function unavailable<ID extends StableID>(id: ID): Result<never> {
   return fail(
     'transition-rejection',
     'linear-choice-target-unavailable',
-    'Direct linear choice events require an eligible identity in the domain.',
+    'Linear choice events require an eligible identity in the domain.',
     { id },
   )
 }
@@ -261,6 +250,7 @@ function isLinearChoiceEvent(value: unknown): value is LinearChoiceEvent {
       || value === 'last'
       || value === 'select'
       || value === 'activate'
+      || value === 'leave'
   }
   return typeof value === 'object' && value !== null
     && 'type' in value && 'id' in value && isStableID(value.id)

@@ -261,6 +261,27 @@ test('canonical sparse and dense toggles never scan unselected domain positions'
   }
 })
 
+test('a selection that a new domain leaves as it is belongs to that domain from then on', () => {
+  const ids = Array.from({ length: 1_000 }, (_, index) => `id-${index}`)
+  const before = createSequence(ids), base = createSequence([...ids, 'later'])
+  let lookups = 0
+  const after = {
+    size: base.size,
+    at: (index) => base.at(index),
+    contains: (id) => base.contains(id),
+    indexOf: (id) => { lookups += 1; return base.indexOf(id) },
+  }
+  const state = unwrap(createSelectionState(before, 'multiple', { selected: ids, anchor: 'id-3' }))
+  assert.equal(unwrap(reconcileSelection(state, before, 'multiple')), state)
+  const moved = unwrap(reconcileSelection(state, after, 'multiple'))
+  assert.deepEqual(observe(moved), observe(state))
+  assert.equal(moved.selected, state.selected, 'an owner that compares the members sees no change')
+  assert.equal(unwrap(reconcileSelection(moved, after, 'multiple')), moved)
+  lookups = 0
+  assert.equal(toggleMultipleSelection(moved, 'later', after).size, 1_001)
+  assert.equal(lookups, 1)
+})
+
 function observe(state) {
   return { selected: state.selected, anchor: state.anchor }
 }

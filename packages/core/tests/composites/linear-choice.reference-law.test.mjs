@@ -37,7 +37,7 @@ test('linear choice matches its independent reference over bounded domains and d
               const reference = createReferenceLinearChoiceState(domain, input)
               const target = ids[0] ?? 'missing'
               const events = [
-                'next', 'previous', 'first', 'last', 'select', 'activate',
+                'next', 'previous', 'first', 'last', 'select', 'activate', 'leave',
                 { type: 'focus', id: target },
                 { type: 'select', id: target },
                 { type: 'activate', id: target },
@@ -81,6 +81,25 @@ test('tabs preserve manual focus/selection separation and support automatic acti
   assert.deepEqual(activated.state.selection.selected, ['b'])
   assert.deepEqual(activated.commands, [{ type: 'activate', id: 'b' }])
   assert.equal(applyTabsEvent(domain, state, 'next', { activation: 'eager' }).ok, false)
+})
+
+test('an item that cannot be used is refused in every form of the same action', () => {
+  const items = createSequence(['a', 'b'])
+  const eligible = (id) => id !== 'a'
+  const state = unwrap(createLinearChoiceState(items, { current: 'a' }))
+  for (const event of ['select', 'activate', { type: 'select', id: 'a' }, { type: 'activate', id: 'a' }, { type: 'focus', id: 'a' }]) {
+    const result = applyLinearChoiceEvent(items, state, event, { eligible })
+    assert.equal(result.ok, false)
+    assert.equal(result.error.code, 'linear-choice-target-unavailable')
+  }
+  const tabs = createTabsState(items, { current: 'a' })
+  const radio = createRadioGroupState(items, { current: 'a' })
+  for (const event of ['select', 'activate']) assert.equal(applyTabsEvent(items, tabs, event, { eligible }).ok, false)
+  assert.equal(applyRadioGroupEvent(items, radio, 'check', { eligible }).ok, false)
+  // A pointer that focuses a radio button does not check it.
+  const focused = unwrap(applyRadioGroupEvent(items, radio, { type: 'focus', id: 'b' }))
+  assert.equal(focused.state.cursor.current, 'b')
+  assert.deepEqual(focused.state.selection.selected, [])
 })
 
 test('radio group wraps, follows focus, and checks direct targets without activation commands', () => {

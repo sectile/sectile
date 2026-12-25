@@ -1,6 +1,6 @@
 import type { Result, SectileError, StableID } from './shared.js'
 import type { CoreErrorCode } from './error-code.js'
-import { sameStableIDOrder, tryNormalizeStableIDs } from './identity.js'
+import { tryNormalizeStableIDs } from './identity.js'
 import { tryCreateSequence } from './structures/sequence.js'
 import {
   tryCreateInteractionState,
@@ -71,6 +71,29 @@ export function synchronizeControllerState<State, Code extends string>(
   return tryCreateRevisionSnapshot(state.value, current.revision + 1)
 }
 
+/**
+ * Refuses an update that leaves out a value the owner holds, or gives one the control keeps itself.
+ * `controlled` names every value that an owner can hold and says whether it does.
+ */
+export function controlledShapeError<Field extends string>(
+  name: string,
+  controlled: Readonly<Record<Field, boolean>>,
+  values: Partial<Readonly<Record<NoInfer<Field>, unknown>>>,
+): SectileError<'controlled-shape-mismatch'> | null {
+  for (const field of Object.keys(controlled) as Field[]) {
+    if (controlled[field] === (values[field] !== undefined)) continue
+    return {
+      class: 'construction',
+      code: 'controlled-shape-mismatch',
+      message: controlled[field]
+        ? `The owner of the ${name} holds ${field}, so every update must give it.`
+        : `The ${name} keeps ${field} itself, so an update cannot give it.`,
+      details: { field },
+    }
+  }
+  return null
+}
+
 export type ControlledFieldCodeName =
   | 'edit-mode'
   | 'expanded-value'
@@ -127,24 +150,8 @@ export interface SemanticControllerOptions<State, Event, Command, Effect, Code e
   readonly complete?: SemanticControllerCompletion<State, Effect>
   readonly toEffect: (command: Command) => Effect
   readonly interaction?: InteractionStateInput | undefined
-  readonly interactionIntent?: (event: Event) => InteractionIntent
-}
-
-export type HostInputDecoder<HostInput, Event> = (input: HostInput) => Event | null
-export type HostEffectProjector<Command, HostEffect> = (command: Command) => HostEffect
-
-export interface HostAdapter<State, HostInput, HostEffect, Code extends string = CoreErrorCode> {
-  getSnapshot(): RevisionSnapshot<State>
-  syncInteraction(input: InteractionStateInput): Result<InteractionState>
-  replace(state: Result<State, Code>): Result<RevisionSnapshot<State>, CoreErrorCode | Code>
-  handleInput(input: HostInput, expectedRevision?: number): RevisionResult<State, HostEffect, CoreErrorCode | Code> | null
-  reject<Code extends string>(code: Code, message: string, details?: Readonly<Record<string, unknown>>): RevisionResult<State, HostEffect, Code>
-}
-
-export interface HostAdapterOptions<State, HostInput, Event, Command, HostEffect, Code extends string = CoreErrorCode>
-  extends Omit<SemanticControllerOptions<State, Event, Command, HostEffect, Code>, 'toEffect'> {
-  readonly decode: HostInputDecoder<HostInput, Event>
-  readonly project: HostEffectProjector<Command, HostEffect>
+  /** What the event would do in the accepted state. A disabled or read-only control refuses it by this. */
+  readonly interactionIntent?: (event: Event, state: State) => InteractionIntent
 }
 
 export function createSemanticController<State, Event, Command, Effect, Code extends string = CoreErrorCode>(
@@ -182,7 +189,7 @@ export function createSemanticController<State, Event, Command, Effect, Code ext
       ): RevisionResult<State, Effect, CoreErrorCode | Code> => {
         const permitted = requireInteraction(
           interaction,
-          options.interactionIntent?.(event) ?? 'mutate',
+          options.interactionIntent?.(event, current.state) ?? 'mutate',
         )
         if (!permitted.ok) return rejectRevisionInput(current, permitted.error)
         const previous = current
@@ -220,44 +227,6 @@ export function createSemanticController<State, Event, Command, Effect, Code ext
   }
 }
 
-export function createHostAdapter<State, HostInput, Event, Command, HostEffect, Code extends string = CoreErrorCode>(
-  options: HostAdapterOptions<State, HostInput, Event, Command, HostEffect, Code>,
-): Result<HostAdapter<State, HostInput, HostEffect, Code>, CoreErrorCode | Code> {
-  const controller = createSemanticController({
-    initial: options.initial,
-    reducer: options.reducer,
-    toEffect: options.project,
-    ...(options.reconcile === undefined ? {} : { reconcile: options.reconcile }),
-    ...(options.publishEffect === undefined ? {} : { publishEffect: options.publishEffect }),
-    ...(options.notify === undefined ? {} : { notify: options.notify }),
-    ...(options.complete === undefined ? {} : { complete: options.complete }),
-    ...(options.interaction === undefined ? {} : { interaction: options.interaction }),
-    ...(options.interactionIntent === undefined ? {} : { interactionIntent: options.interactionIntent }),
-  })
-  if (!controller.ok) return controller
-  return {
-    ok: true,
-    value: Object.freeze({
-      getSnapshot: (): RevisionSnapshot<State> => controller.value.getSnapshot(),
-      syncInteraction: (input: InteractionStateInput): Result<InteractionState> => controller.value.syncInteraction(input),
-      replace: (state: Result<State, Code>): Result<RevisionSnapshot<State>, CoreErrorCode | Code> => controller.value.replace(state),
-      handleInput: (
-        input: HostInput,
-        expectedRevision?: number,
-      ): RevisionResult<State, HostEffect, CoreErrorCode | Code> | null => {
-        const event = options.decode(input)
-        if (event === null) return null
-        return controller.value.handle(event, expectedRevision)
-      },
-      reject: <Code extends string>(
-        code: Code,
-        message: string,
-        details?: Readonly<Record<string, unknown>>,
-      ): RevisionResult<State, HostEffect, Code> => controller.value.reject(code, message, details),
-    }),
-  }
-}
-
 export interface ControlledComponentController<
   State,
   Event,
@@ -287,7 +256,8 @@ export interface ControlledComponentControllerOptions<
   readonly publishEffect?: (command: Command) => void
   readonly onChange?: (value: Value, previous: Value) => void
   readonly interaction?: InteractionStateInput
-  readonly interactionIntent?: (event: Event) => InteractionIntent
+  /** What the event would do in the accepted state. A disabled or read-only control refuses it by this. */
+  readonly interactionIntent?: (event: Event, state: State) => InteractionIntent
 }
 
 export function createControlledComponentController<
@@ -346,90 +316,6 @@ export function createControlledComponentController<
   }
 }
 
-export interface CollectionComponentController<
-  Domain,
-  State,
-  Event,
-  Command,
-  Code extends string = CoreErrorCode,
-> {
-  getDomain(): Domain
-  getSnapshot(): RevisionSnapshot<State>
-  syncInteraction(input: InteractionStateInput): Result<InteractionState>
-  replaceDomain(domain: Domain): Result<RevisionSnapshot<State>, CoreErrorCode | Code>
-  replaceState(state: Result<State, Code>): Result<RevisionSnapshot<State>, CoreErrorCode | Code>
-  handle(event: Event, expectedRevision?: number): RevisionResult<State, Command, CoreErrorCode | Code>
-}
-
-export interface CollectionComponentControllerOptions<
-  Domain,
-  State,
-  Event,
-  Command,
-  Code extends string = CoreErrorCode,
-> {
-  readonly domain: Domain
-  readonly initial: (domain: Domain) => Result<State, Code>
-  readonly reducer: (domain: Domain, state: State, event: Event) => Result<{
-    readonly state: State
-    readonly commands: readonly Command[]
-  }, Code>
-  readonly reconcile: (domain: Domain, previous: State, proposed: State) => Result<State, Code>
-  readonly replaceDomain: (domain: Domain, previous: State) => Result<State, Code>
-  readonly notify?: (previous: State, proposed: State) => void
-  readonly interaction?: InteractionStateInput
-  readonly interactionIntent?: (event: Event) => InteractionIntent
-}
-
-export function createCollectionComponentController<
-  Domain,
-  State,
-  Event,
-  Command extends object,
-  Code extends string = CoreErrorCode,
->(
-  options: CollectionComponentControllerOptions<Domain, State, Event, Command, Code>,
-): Result<CollectionComponentController<Domain, State, Event, Command, Code>, CoreErrorCode | Code> {
-  let domain = options.domain
-  const runtime = createSemanticController<State, Event, Command, Command, Code>({
-    initial: options.initial(domain),
-    reducer: (state, event) => options.reducer(domain, state, event),
-    reconcile: (previous, proposed) => options.reconcile(domain, previous, proposed),
-    toEffect: (command) => command,
-    ...(options.notify === undefined ? {} : { notify: options.notify }),
-    ...(options.interaction === undefined ? {} : { interaction: options.interaction }),
-    ...(options.interactionIntent === undefined
-      ? {}
-      : { interactionIntent: options.interactionIntent }),
-  })
-  if (!runtime.ok) return runtime
-  const replaceDomain = (
-    nextDomain: Domain,
-  ): Result<RevisionSnapshot<State>, CoreErrorCode | Code> => {
-    if (Object.is(domain, nextDomain)) return { ok: true, value: runtime.value.getSnapshot() }
-    const previous = runtime.value.getSnapshot().state
-    const next = options.replaceDomain(nextDomain, previous)
-    if (!next.ok) return next
-    const replaced = runtime.value.replace(next)
-    if (replaced.ok) {
-      domain = nextDomain
-      options.notify?.(previous, replaced.value.state)
-    }
-    return replaced
-  }
-  return {
-    ok: true,
-    value: Object.freeze({
-      getDomain: (): Domain => domain,
-      getSnapshot: (): RevisionSnapshot<State> => runtime.value.getSnapshot(),
-      syncInteraction: (input: InteractionStateInput): Result<InteractionState> => runtime.value.syncInteraction(input),
-      replaceDomain,
-      replaceState: (state: Result<State, Code>) => runtime.value.replace(state),
-      handle: (event: Event, expectedRevision?: number) => runtime.value.handle(event, expectedRevision),
-    }),
-  }
-}
-
 export interface IdentityDomain<ID extends StableID> {
   contains(id: ID): boolean
 }
@@ -438,22 +324,35 @@ export type CollectionSelectionMode = 'single' | 'multiple'
 
 export interface ReconciledCollectionIdentities<ID extends StableID> {
   readonly selected: readonly ID[]
+  /** The chosen identities whose item the collection never had. They count again once the item arrives. */
+  readonly awaited: readonly ID[]
   readonly current: ID | null
+  /** Whether the collection took something from the selection. An awaited identity is not taken, and a new order is no loss. */
   readonly selectionChanged: boolean
   readonly currentChanged: boolean
 }
 
-export interface ReconcileCollectionIdentitiesOptions {
+export interface ReconcileCollectionIdentitiesOptions<ID extends StableID = StableID> {
   readonly preserveNullCurrent?: boolean
+  /**
+   * The items that the collection had until now, or none for a new collection. A chosen identity that was not among
+   * them is awaited: its value may arrive before its item. Without this, every identity outside the items is taken.
+   */
+  readonly previousItems?: readonly ID[]
 }
 
+/**
+ * Fits identities that came from outside to the items of a collection. In `single` mode it keeps the first chosen
+ * identity in item order, as an owner may still hold several when the mode changes. A selection that Core made is
+ * reconciled with its own domain instead, which refuses several identities where one is allowed.
+ */
 export function tryReconcileCollectionIdentities<ID extends StableID>(
   items: readonly ID[],
   selected: readonly ID[],
   current: ID | null,
   disabledItems: readonly ID[],
   mode: CollectionSelectionMode,
-  options: ReconcileCollectionIdentitiesOptions = {},
+  options: ReconcileCollectionIdentitiesOptions<ID> = {},
 ): Result<ReconciledCollectionIdentities<ID>> {
   if (mode !== 'single' && mode !== 'multiple') {
     return {
@@ -467,7 +366,8 @@ export function tryReconcileCollectionIdentities<ID extends StableID>(
   }
   const domain = tryCreateSequence(items)
   if (!domain.ok) return domain
-  const normalizedSelection = tryNormalizeStableIDs(selected)
+  // A repeated identity counts once, as it does when a selection is created.
+  const normalizedSelection = tryNormalizeStableIDs([...new Set(selected)])
   if (!normalizedSelection.ok) return normalizedSelection
   const disabled = tryCreateDisabledIdentitySet(domain.value, disabledItems)
   if (!disabled.ok) return disabled
@@ -476,6 +376,7 @@ export function tryReconcileCollectionIdentities<ID extends StableID>(
   const nextSelected = Object.freeze(
     mode === 'single' ? selectedInDomain.slice(0, 1) : selectedInDomain,
   )
+  const awaited = awaitedIdentities(domain.value, normalizedSelection.value, options.previousItems)
   const nextCurrent = current === null && options.preserveNullCurrent === true
     ? null
     : current !== null && domain.value.contains(current) && !disabled.value.has(current)
@@ -487,11 +388,25 @@ export function tryReconcileCollectionIdentities<ID extends StableID>(
     ok: true,
     value: Object.freeze({
       selected: nextSelected,
+      awaited: mode === 'multiple' ? awaited : Object.freeze(nextSelected.length === 0 ? awaited.slice(0, 1) : []),
       current: nextCurrent,
-      selectionChanged: !sameStableIDOrder(selected, nextSelected),
+      // What stays is a part of what was chosen, so nothing was taken when the counts agree.
+      selectionChanged: normalizedSelection.value.length - awaited.length !== nextSelected.length,
       currentChanged: current !== nextCurrent,
     }),
   }
+}
+
+function awaitedIdentities<ID extends StableID>(
+  domain: IdentityDomain<ID>,
+  selected: readonly ID[],
+  previousItems: readonly ID[] | undefined,
+): readonly ID[] {
+  if (previousItems === undefined) return Object.freeze([])
+  const missing = selected.filter((id) => !domain.contains(id))
+  if (missing.length === 0) return Object.freeze(missing)
+  const known = new Set(previousItems)
+  return Object.freeze(missing.filter((id) => !known.has(id)))
 }
 
 export function tryCreateDisabledIdentitySet<ID extends StableID>(
@@ -568,6 +483,10 @@ export type FacadeConnection<Connection extends SnapshotConnection> = Connection
   send(input: SendInput<Connection>): boolean
   update(input: UpdateInput<Connection>): UpdateResult<Connection>
   subscribe(listener: FacadeSnapshotListener<Connection>): () => void
+  /**
+   * Ends the connection for good without a last notice, also when the host fails to. It then only answers what it held
+   * last. `disconnect` ends it too, after the notices that the end itself causes.
+   */
   destroy(): void
 }
 
@@ -596,6 +515,7 @@ export function createFacadeConnection<
       catch (error) { hasError = true; firstError = error }
       if (snapshot !== undefined && activePublication === publication) {
         for (const subscriber of [...subscribers.keys()]) {
+          if (!subscribers.has(subscriber)) continue
           try { subscriber(snapshot) }
           catch (error) {
             if (!hasError) { hasError = true; firstError = error }
@@ -629,29 +549,42 @@ export function createFacadeConnection<
     if (subscription === undefined) { subscription = new FacadeSubscription(subscribers, listener); subscribers.set(listener, subscription) }
     return subscription.unsubscribe
   }
-  const destroy = (): void => {
-    if (!active) return
+  const disconnectTarget = (): void => {
+    const method = target['disconnect']
+    if (typeof method === 'function') Reflect.apply(method, target, [])
+  }
+  const release = (): void => {
     active = false
     activePublication = undefined
-    try {
-      const disconnect = target['disconnect']
-      if (typeof disconnect === 'function') Reflect.apply(disconnect, target, [])
-    } finally {
-      applicationUpdate = undefined
-      for (const subscription of subscribers.values()) subscription.release()
-      subscribers.clear()
-    }
+    applicationUpdate = undefined
+    for (const subscription of subscribers.values()) subscription.release()
+    subscribers.clear()
   }
-  const facade = new Proxy(target, {
-    get: (_target, property) => {
+  let destroyed = false
+  const disconnect = (): void => {
+    if (!active) return
+    // The host still publishes what its end changes. When it refuses to end now, it stays as it is.
+    disconnectTarget()
+    release()
+  }
+  const destroy = (): void => {
+    if (destroyed) return
+    destroyed = true
+    const connected = active
+    active = false
+    try { if (connected) disconnectTarget() }
+    finally { release() }
+  }
+  const own: Readonly<Record<PropertyKey, unknown>> = { send, update, subscribe, destroy, disconnect }
+  // The proxied object is empty: a proxy must hand out the frozen members of its target as they are, so a host that
+  // returns a frozen connection would keep its unguarded methods.
+  const facade = new Proxy(Object.create(Reflect.getPrototypeOf(target)) as typeof target, {
+    has: (_shell, property) => property === 'state' || Object.hasOwn(own, property) || Reflect.has(target, property),
+    set: (_shell, property, value) => Reflect.set(target, property, value, target),
+    get: (_shell, property) => {
       if (property === 'state') return connection?.getSnapshot().state
-      if (property === 'send') return send
-      if (property === 'update') return update
-      if (property === 'subscribe') return subscribe
-      if (property === 'destroy') return destroy
+      if (Object.hasOwn(own, property)) return own[property]
       const value = Reflect.get(target, property, target)
-      const ownDescriptor = Reflect.getOwnPropertyDescriptor(target, property)
-      if (ownDescriptor !== undefined && ownDescriptor.configurable === false) return value
       if (typeof value !== 'function') return value
       const existing = forwardedMethods.get(property)
       if (existing !== undefined) return existing
@@ -661,7 +594,8 @@ export function createFacadeConnection<
         if (typeof property === 'string' && property.startsWith('sync')) {
           return destroyedConnectionResult()
         }
-        return undefined
+        // A disconnected host answers for the rest itself, in the type that its method promises.
+        return destroyed ? undefined : Reflect.apply(value, target, args)
       }
       forwardedMethods.set(property, forwarded)
       return forwarded

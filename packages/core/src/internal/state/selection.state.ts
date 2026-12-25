@@ -142,7 +142,11 @@ export function reconcileSelection<ID extends StableID>(
   }
   const anchor = state.anchor !== null && domain.contains(state.anchor) ? state.anchor : null
   const result = selectionFromIndexed(domain, indexed, anchor)
-  return ok(sameSelection(state, result) ? state : result)
+  if (!sameSelection(state, result)) return ok(result)
+  if (isCanonicalSelectionState(state, domain)) return ok(state)
+  // The selection moves to its new domain, so it neither keeps the old one alive nor looks up every member again.
+  const members: readonly ID[] = state instanceof ImmutableSelectionState ? state.selected : result.selected
+  return ok(new ImmutableSelectionState(members, result.indexesFor(domain) ?? [], anchor, domain))
 }
 
 export function selectOne<ID extends StableID>(
@@ -188,6 +192,28 @@ export function clearSelection<ID extends StableID>(
   return state.size === 0 && state.anchor === null
     ? state
     : new ImmutableSelectionState(Object.freeze([]), Object.freeze([]), null, null)
+}
+
+/** Clears what a person may take back. A chosen item that cannot be used stays chosen. */
+export function clearEligibleSelection<ID extends StableID>(
+  state: SelectionState<ID>,
+  domain: SelectionDomain<ID>,
+  eligible: ((id: ID) => boolean) | undefined,
+): SelectionState<ID> {
+  if (eligible === undefined) return clearSelection(state)
+  const canonical = canonicalSelection(state, domain)
+  const selected: ID[] = []
+  const indexes: number[] = []
+  for (let position = 0; position < canonical.selected.length; position += 1) {
+    const id = canonical.selected[position]!
+    if (eligible(id)) continue
+    selected.push(id)
+    indexes.push(canonical.indexes[position]!)
+  }
+  if (selected.length === 0) return clearSelection(state)
+  return selected.length === state.size && state.anchor === null
+    ? state
+    : new ImmutableSelectionState(Object.freeze(selected), Object.freeze(indexes), null, domain)
 }
 
 export function selectInterval<ID extends StableID>(
@@ -242,7 +268,7 @@ function selectionFromIndexed<ID extends StableID>(
   domain: SelectionDomain<ID>,
   indexed: readonly (readonly [number, ID])[],
   anchor: ID | null,
-): SelectionState<ID> {
+): ImmutableSelectionState<ID> {
   const sorted = [...indexed].sort((left, right) => left[0] - right[0])
   const indexes = Object.freeze(sorted.map((entry) => entry[0]))
   const selected = Object.freeze(sorted.map((entry) => entry[1]))

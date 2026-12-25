@@ -10,7 +10,7 @@
     "errorRemoved": "breaking"
   },
   "baseline": {
-    "publicSignatureFingerprint": "437f74f48aa0d0265db5208c92c727e6ffcc87c03b08a182f79f8c08879898bf",
+    "publicSignatureFingerprint": "9ee2857cbedcfcd0c7301144c4fb1687fa50ec664b76e39120a1622908c882b2",
     "subpaths": [
       ".",
       "./accordion",
@@ -92,11 +92,6 @@
       "./window-splitter"
     ],
     "errorCodes": [
-      "accordion-collapse-forbidden",
-      "accordion-cursor-outside-domain",
-      "accordion-open-item-required",
-      "accordion-single-expansion",
-      "accordion-target-unavailable",
       "affine-unit-in-compound-expression",
       "ambiguous-combobox-text",
       "ambiguous-unit-token",
@@ -124,11 +119,13 @@
       "cascade-select-highlight-outside-tree",
       "cascade-select-leaf-in-path",
       "cascade-select-path-outside-tree",
+      "cascade-select-popup-closed",
       "cascade-select-target-disabled",
       "cascade-select-target-unavailable",
       "cascade-select-target-unselectable",
       "cascade-select-value-outside-tree",
       "cell-ceiling-exceeded",
+      "choice-cursor-outside-domain",
       "closed-menu-has-active-state",
       "collection-window-direction-invalid",
       "collection-window-generation-exhausted",
@@ -213,16 +210,17 @@
       "interaction-read-only",
       "interactive-tty-required",
       "invalid-accordion-event",
-      "invalid-accordion-open-set",
       "invalid-accordion-policy",
       "invalid-boundary",
       "invalid-calculator-expression",
       "invalid-calculator-number",
       "invalid-candidate-label",
       "invalid-canonical-quantity",
+      "invalid-cascade-event",
       "invalid-cascade-list-path",
       "invalid-cascade-select-open",
       "invalid-cascade-select-path",
+      "invalid-checkbox-group-event",
       "invalid-checked-event",
       "invalid-checked-value",
       "invalid-column-count",
@@ -337,6 +335,7 @@
       "invalid-text-snapshot",
       "invalid-text-state",
       "invalid-thumb-gap",
+      "invalid-toggle-group-event",
       "invalid-toggle-group-multiple",
       "invalid-total",
       "invalid-transfer-event",
@@ -440,6 +439,7 @@
       "revision-ceiling-reached",
       "row-ceiling-exceeded",
       "scan-ceiling-reached",
+      "select-popup-closed",
       "selected-id-outside-domain",
       "selection-anchor-outside-domain",
       "self-parent",
@@ -579,6 +579,6 @@
   ],
   "acceptance": {
     "classification": "breaking",
-    "reason": "Pagination accepts lists whose total is unknown and starts its reachable pages where the owner says, with one error for a page that is out of reach, and an owner holds the page and the page size separately, so the error for an incomplete controlled pagination is gone; data and page sources, and number formats, are new."
+    "reason": "One controller for every choice control; popups, accordions and toolbars decide their rules in Core; unused controller factories removed"
   }
 }

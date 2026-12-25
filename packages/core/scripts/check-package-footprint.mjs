@@ -13,8 +13,10 @@ import { join } from 'node:path'
 // items after the current one bring it to 489,016 bytes. Every platform reads the three from here.
 // The rules for a source, for a list that is read page by page and for the numbers of a field in a locale bring it to
 // 512,414 bytes. A table, its export and a list read the pages by them, and every platform the numbers.
+// One controller for lists, radios, tabs, toggles, checkboxes, sections and tools, and the rules by which an owner
+// changes them, bring it to 540,475 bytes. DOM, Terminal and Vue carried them before and are 40,984 bytes smaller.
 const ceilings = Object.freeze({
-  javascriptBytes: 513_500,
+  javascriptBytes: 541_500,
 })
 
 async function files(directory) {

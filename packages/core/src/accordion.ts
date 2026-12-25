@@ -1,136 +1,162 @@
 import { unwrap } from './result.js'
+import type { InteractionIntent } from './interaction.js'
 import type { BoundaryPolicy, Result, StableID } from './shared.js'
-import type { Sequence } from './structures/sequence.js'
-import { fail, ok } from './internal/kernel/foundation.js'
-import { createMachineUpdate } from './internal/kernel/machine.js'
 import {
-  applyLinearActionEvent,
-  createLinearActionState,
-  type LinearActionPolicies,
-} from './internal/composites/linear-action.composite.js'
-import { createCursorState, type CursorState } from './internal/state/cursor.state.js'
+  choiceEligibility,
+  createChoiceController,
+  type ChoiceControlledValues,
+  type ChoiceController,
+  type ChoiceHost,
+  type ChoiceValueOptions,
+} from './choice-controller.js'
+import { tryCreateSequence, type Sequence } from './structures/sequence.js'
+import { fail } from './internal/kernel/foundation.js'
+import { createMachineUpdate } from './internal/kernel/machine.js'
+import { choiceState } from './internal/state/choice.state.js'
+import {
+  applyListboxEvent,
+  type ListboxCommand,
+  type ListboxState,
+  type ListboxStateInput,
+  type ListboxUpdate,
+  tryCreateListboxState,
+} from './internal/composites/listbox.composite.js'
+
+/** Whether opening a section closes the open one. */
+export type AccordionExpansion = 'single' | 'multiple'
 
 export type AccordionEvent<ID extends StableID = StableID> =
-  | 'next' | 'previous' | 'first' | 'last' | 'toggle'
+  | 'next'
+  | 'previous'
+  | 'first'
+  | 'last'
+  | 'toggle'
   | { readonly type: 'focus'; readonly id: ID }
   | { readonly type: 'toggle'; readonly id: ID }
+  /** Opens or closes a section without going to it, as code and a search in the page do. */
   | { readonly type: 'set-open'; readonly id: ID; readonly open: boolean }
 export type AccordionCommand<ID extends StableID = StableID> =
-  | { readonly type: 'focus'; readonly id: ID }
-  | { readonly type: 'open-changed'; readonly id: ID; readonly open: boolean }
-export interface AccordionState<ID extends StableID = StableID> {
-  readonly cursor: CursorState<ID>
-  readonly openIDs: readonly ID[]
-  has(id: ID): boolean
-}
-export interface AccordionStateInput<ID extends StableID = StableID> {
-  readonly current?: ID | null
-  readonly openIDs?: readonly ID[]
-}
-export interface AccordionPolicies<ID extends StableID = StableID>
-  extends LinearActionPolicies<ID> {
-  readonly expansion?: 'single' | 'multiple'
+  Extract<ListboxCommand<ID>, { readonly type: 'focus' }>
+/** The headers of the sections and the open ones among them, which are the selection. */
+export type AccordionState<ID extends StableID = StableID> = ListboxState<ID>
+export type AccordionStateInput<ID extends StableID = StableID> = ListboxStateInput<ID>
+export type AccordionUpdate<ID extends StableID = StableID> =
+  Omit<ListboxUpdate<ID>, 'commands'>
+  & { readonly commands: readonly AccordionCommand<ID>[] }
+export interface AccordionPolicies<ID extends StableID = StableID> {
+  readonly expansion?: AccordionExpansion
+  /** Whether a person may close the last open section. An owner may always close all. Defaults to `true`. */
   readonly collapsible?: boolean
-}
-export interface AccordionUpdate<ID extends StableID = StableID> {
-  readonly state: AccordionState<ID>
-  readonly commands: readonly AccordionCommand<ID>[]
+  readonly eligible?: (id: ID) => boolean
+  readonly boundary?: BoundaryPolicy
+  readonly maxScan?: number
 }
 
 export function createAccordionState<ID extends StableID>(
   domain: Sequence<ID>,
   input: AccordionStateInput<ID> = {},
-  policies: AccordionPolicies<ID> = {},
+  expansion: AccordionExpansion = 'single',
 ): AccordionState<ID> {
-  return unwrap(tryCreateAccordionState(domain, input, policies))
+  return unwrap(tryCreateAccordionState(domain, input, expansion))
 }
 
 export function tryCreateAccordionState<ID extends StableID>(
   domain: Sequence<ID>,
   input: AccordionStateInput<ID> = {},
-  policies: AccordionPolicies<ID> = {},
+  expansion: AccordionExpansion = 'single',
 ): Result<AccordionState<ID>> {
-  const current = input.current ?? null
-  if (current !== null && !domain.contains(current)) {
-    return fail('construction', 'accordion-cursor-outside-domain', 'Accordion cursor must exist in its domain.')
-  }
-  const expansion = policies.expansion ?? 'single'
-  const collapsible = policies.collapsible ?? true
-  if (!validPolicies(expansion, collapsible)) {
-    return fail('construction', 'invalid-accordion-policy', 'Accordion expansion and collapsible policies are invalid.')
-  }
-  const openIDs = input.openIDs ?? []
-  const unique = new Set(openIDs)
-  if (unique.size !== openIDs.length || openIDs.some((id) => !domain.contains(id))) {
-    return fail('construction', 'invalid-accordion-open-set', 'Accordion open identities must be unique domain members.')
-  }
-  if (expansion === 'single' && openIDs.length > 1) {
-    return fail('construction', 'accordion-single-expansion', 'Single accordion state permits at most one open item.')
-  }
-  if (!collapsible && domain.size > 0 && openIDs.length === 0) {
-    return fail('construction', 'accordion-open-item-required', 'A non-collapsible accordion requires an open item.')
-  }
-  return ok(accordionState(current, openIDs))
+  return validExpansion(expansion)
+    ? tryCreateListboxState(domain, input, expansion)
+    : fail('construction', 'invalid-accordion-policy', 'Accordion expansion must be single or multiple.', { expansion })
 }
 
 export function applyAccordionEvent<ID extends StableID>(
-  domain: Sequence<ID>, state: AccordionState<ID>, event: AccordionEvent<ID>,
+  domain: Sequence<ID>,
+  state: AccordionState<ID>,
+  event: AccordionEvent<ID>,
   policies: AccordionPolicies<ID> = {},
 ): Result<AccordionUpdate<ID>> {
-  const normalized = tryCreateAccordionState(domain, {
-    current: state.cursor.current, openIDs: state.openIDs,
-  }, policies)
-  if (!normalized.ok) return { ok: false, error: { ...normalized.error, class: 'transition-rejection' } }
-  if (typeof event === 'string' && ['next', 'previous', 'first', 'last'].includes(event)) {
-    const moved = applyLinearActionEvent(
-      domain, { cursor: state.cursor }, event as 'next' | 'previous' | 'first' | 'last', policies,
-    )
-    if (!moved.ok) return moved
-    return createMachineUpdate(
-      accordionState(moved.value.state.cursor.current, state.openIDs),
-      moved.value.commands.map((command) => ({ type: 'focus' as const, id: command.id })),
-    )
+  const { expansion = 'single', collapsible = true, ...linear } = policies
+  if (!validExpansion(expansion) || typeof collapsible !== 'boolean') {
+    return fail('transition-rejection', 'invalid-accordion-policy',
+      'Accordion expansion must be single or multiple, and collapsible must be boolean.', { expansion, collapsible })
   }
-  if (typeof event === 'object' && event.type === 'focus') {
-    const moved = applyLinearActionEvent(domain, { cursor: state.cursor }, event, policies)
-    if (!moved.ok) return moved
-    return createMachineUpdate(
-      accordionState(event.id, state.openIDs), [{ type: 'focus', id: event.id }],
-    )
+  if (!isAccordionEvent<ID>(event)) {
+    return fail('transition-rejection', 'invalid-accordion-event',
+      'Accordion event is not part of the accepted vocabulary.', { event })
   }
-  const target = typeof event === 'object' ? event.id : state.cursor.current
-  if (target === null) return fail('transition-rejection', 'no-cursor', 'Accordion toggle requires a cursor.')
-  if (!domain.contains(target) || policies.eligible?.(target) === false) {
-    return fail('transition-rejection', 'accordion-target-unavailable', 'Accordion target must be eligible.')
-  }
-  const open = typeof event === 'object' && event.type === 'set-open'
-    ? event.open
-    : !state.has(target)
-  if (typeof open !== 'boolean') {
-    return fail('transition-rejection', 'invalid-accordion-event', 'Accordion event is not accepted.')
-  }
-  if (!open && policies.collapsible === false && state.openIDs.length === 1 && state.has(target)) {
-    return fail('transition-rejection', 'accordion-collapse-forbidden', 'The last open item cannot collapse.')
-  }
-  const nextOpen = open
-    ? policies.expansion === 'multiple'
-      ? state.has(target) ? state.openIDs : [...state.openIDs, target]
-      : [target]
-    : state.openIDs.filter((id) => id !== target)
-  const cursorChanged = state.cursor.current !== target
-  const openChanged = state.has(target) !== open
-  const commands: AccordionCommand<ID>[] = []
-  if (cursorChanged) commands.push({ type: 'focus', id: target })
-  if (openChanged) commands.push({ type: 'open-changed', id: target, open })
-  return createMachineUpdate(accordionState(target, nextOpen), commands)
+  const apply = (press: Exclude<AccordionEvent<ID>, { readonly type: 'set-open' }>): Result<AccordionUpdate<ID>> =>
+    applyListboxEvent(domain, state, press, {
+      ...linear,
+      deselectable: collapsible,
+      selectionMode: expansion,
+      selectionFollowsFocus: false,
+    }) as Result<AccordionUpdate<ID>>
+  if (typeof event !== 'object' || event.type !== 'set-open') return apply(event)
+  const toggled = apply({ type: 'toggle', id: event.id })
+  if (!toggled.ok) return toggled
+  const { selection } = toggled.value.state
+  return createMachineUpdate(state.selection.has(event.id) === event.open || selection === state.selection
+    ? state
+    : choiceState(domain, state.cursor, selection))
 }
 
-function accordionState<ID extends StableID>(current: ID | null, openIDs: readonly ID[]): AccordionState<ID> {
-  const ids = Object.freeze([...openIDs])
-  const membership = new Set(ids)
-  return Object.freeze({ cursor: createCursorState(current), openIDs: ids, has: (id: ID) => membership.has(id) })
+/** Says whether an event only moves between the headers or may open and close sections. */
+export function accordionIntent<ID extends StableID>(event: AccordionEvent<ID>): InteractionIntent {
+  return event === 'toggle' || (typeof event === 'object' && event.type !== 'focus') ? 'mutate' : 'navigate'
 }
 
-function validPolicies(expansion: unknown, collapsible: unknown): expansion is 'single' | 'multiple' {
-  return (expansion === 'single' || expansion === 'multiple') && typeof collapsible === 'boolean'
+export interface AccordionControllerOptions<ID extends StableID = StableID> extends ChoiceValueOptions<ID> {
+  readonly items: readonly ID[]
+  readonly expansion?: AccordionExpansion
+  /** Whether a person may close the last open section. An owner may always close all. Defaults to `true`. */
+  readonly collapsible?: boolean
+  readonly disabledItems?: readonly ID[]
+  readonly disabled?: boolean
+  readonly readOnly?: boolean
+  readonly policies?: Omit<AccordionPolicies<ID>, 'expansion' | 'collapsible'>
+}
+
+/** The open sections and the current header, as far as their owner holds them. */
+export type AccordionControlledValues<ID extends StableID = StableID> = ChoiceControlledValues<ID>
+
+/** An accordion without a screen. */
+export type AccordionController<ID extends StableID, Input, Effect> =
+  ChoiceController<ID, AccordionEvent<ID>, Input, Effect>
+
+export function createAccordionController<ID extends StableID, Input, Effect>(
+  options: AccordionControllerOptions<ID>,
+  host: ChoiceHost<Input, AccordionEvent<ID>, AccordionCommand<ID>, Effect>,
+): Result<AccordionController<ID, Input, Effect>> {
+  const domain = tryCreateSequence(options.items)
+  if (!domain.ok) return domain
+  const eligible = choiceEligibility(domain.value, options)
+  if (!eligible.ok) return eligible
+  const { expansion = 'single', collapsible } = options
+  const policies: AccordionPolicies<ID> = Object.freeze({
+    ...options.policies,
+    eligible: eligible.value,
+    expansion,
+    ...(collapsible === undefined ? {} : { collapsible }),
+  })
+  return createChoiceController({
+    name: 'accordion',
+    domain: domain.value,
+    policies: { ...policies, selectionMode: expansion },
+    create: (input) => tryCreateAccordionState(domain.value, input, expansion),
+    apply: (state, event: AccordionEvent<ID>) => applyAccordionEvent(domain.value, state, event, policies),
+    intent: accordionIntent,
+  }, options, host)
+}
+
+function validExpansion(value: unknown): value is AccordionExpansion {
+  return value === 'single' || value === 'multiple'
+}
+
+function isAccordionEvent<ID extends StableID>(value: unknown): value is AccordionEvent<ID> {
+  if (typeof value !== 'object' || value === null || !('type' in value)) {
+    return value === 'next' || value === 'previous' || value === 'first' || value === 'last' || value === 'toggle'
+  }
+  return value.type === 'focus' || value.type === 'toggle'
+    || (value.type === 'set-open' && 'open' in value && typeof value.open === 'boolean')
 }

@@ -7,6 +7,8 @@ import { applyListboxEvent, createListboxState } from '../../.verification-dist/
 import { applyGridEvent, createGridState } from '../../.verification-dist/grid-control.js'
 import { applyTreeViewEvent, createTreeViewState } from '../../.verification-dist/tree-view.js'
 import { applyMenuEvent, createMenuState } from '../../.verification-dist/menu.js'
+import { applyRadioGroupEvent } from '../../.verification-dist/radio-group.js'
+import { applyTabsEvent } from '../../.verification-dist/tabs.js'
 import { applyTreeGridEvent, createTreeGridModel, createTreeGridState } from '../../.verification-dist/tree-grid.js'
 
 test('canonical provenance skips validation and is bound to the exact domain owner', () => {
@@ -55,6 +57,20 @@ test('canonical grid and tree derivations are retained by immutable owner identi
   const menuVisibleReads = tree.calls.visible ?? 0
   assert.equal(applyMenuEvent(tree.value, menuState, { type: 'focus', id: 'second' }).ok, true)
   assert.equal(tree.calls.visible ?? 0, menuVisibleReads)
+})
+
+test('a state for several choices is refused where one is allowed, whether Core made it or not', () => {
+  const list = createSequence(['a', 'b']), tree = createTree([{ id: 'a', parentID: null }, { id: 'b', parentID: null }])
+  const several = createListboxState(list, { current: 'a', selected: ['a', 'b'] }, 'multiple')
+  const branches = createTreeViewState(tree, { current: 'a', selected: ['a', 'b'] }, 'multiple')
+  for (const copy of [false, true]) {
+    const linear = copy ? Object.freeze({ ...several }) : several, nodes = copy ? Object.freeze({ ...branches }) : branches
+    assert.equal(applyRadioGroupEvent(list, linear, 'next').error?.code, 'invalid-linear-choice-selection')
+    assert.equal(applyTabsEvent(list, linear, 'next').error?.code, 'invalid-linear-choice-selection')
+    assert.equal(applyListboxEvent(list, linear, 'next', { selectionMode: 'single' }).error?.code, 'invalid-selection-cardinality')
+    assert.equal(applyTreeViewEvent(tree, nodes, 'next', { selectionMode: 'single' }).error?.code, 'invalid-selection-cardinality')
+    assert.equal(applyTreeViewEvent(tree, nodes, 'next').ok, true)
+  }
 })
 
 test('tree-grid retains flattened all-cell and visible-cell domains', () => {

@@ -51,10 +51,11 @@ export function applyReferenceLinearActionEvent<ID extends StableID>(
     return accepted(state(event.id), commands)
   }
   if (event === 'invoke') {
+    // Invoking without a name means the action that the person stands on, and nobody can run an unavailable one.
     const current = currentState.cursor.current
     return current === null
       ? rejected('no-cursor')
-      : accepted(state(current), [{ type: 'invoke', id: current }])
+      : applyReferenceLinearActionEvent(domain, currentState, { type: 'invoke', id: current }, policies)
   }
   const direction = event === 'next' || event === 'first' ? 1 : -1
   const target = event === 'first' || event === 'last' || currentState.cursor.current === null

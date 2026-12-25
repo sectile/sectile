@@ -4,9 +4,9 @@ import { tryCreateTree, type Tree, type TreeNodeInput } from '../../structures/t
 import { fail, ok } from '../kernel/foundation.js'
 import { createMachineUpdate } from '../kernel/machine.js'
 import { isWellFormedPlainText } from '../editing/text.editing.js'
-import { clearSelection, createSelectionState, selectOne, toggleMultipleSelection, type SelectionState } from '../state/selection.state.js'
+import { clearEligibleSelection, clearSelection, createSelectionState, selectOne, toggleMultipleSelection, type SelectionState } from '../state/selection.state.js'
 import { createExpansionState, setExpansionOpen, type ExpansionState } from '../state/expansion.state.js'
-import { applyTreeViewEvent, reconcileTreeViewState, tryCreateTreeViewState, type TreeViewState, type TreeViewEvent, type TreeViewCommand } from './tree-view.composite.js'
+import { applyTreeViewEvent, reconcileTreeViewState, releaseTreeViewCursor, tryCreateTreeViewState, type TreeViewState, type TreeViewEvent, type TreeViewCommand } from './tree-view.composite.js'
 
 /** Search navigation only. Value membership and leaf eligibility use the source Tree. */
 export interface TreeSelectResults<ID extends StableID = StableID> {
@@ -183,13 +183,13 @@ function updateState<ID extends StableID>(tree: Tree<ID>, state: SelectSnapshot<
     && request === state.request && pending === state.pending && results === state.results ? state
     : new SelectSnapshot(ownerProof, tree, { open, selectionMode, selection, expansion, view, request, pending, results })
 }
-function focusView<ID extends StableID>(domain: Tree<ID>, view: TreeViewState<ID>, current: ID | null, policies: TreeSelectPolicies<ID>) {
+function focusView<ID extends StableID>(domain: Tree<ID>, view: TreeViewState<ID>, current: ID | null, policies: TreeSelectPolicies<ID>, edge: 'first' | 'last' = 'first') {
   const navigation = policies.eligible === undefined ? {} : { eligible: policies.eligible }
   if (current !== null) {
     const focused = applyTreeViewEvent(domain, view, { type: 'focus', id: current }, navigation)
     if (focused.ok) return focused
   }
-  return applyTreeViewEvent(domain, view, 'first', navigation)
+  return applyTreeViewEvent(domain, view, edge, navigation)
 }
 export function applyTreeSelectEvent<ID extends StableID>(tree: Tree<ID>, accepted: TreeSelectState<NoInfer<ID>>,
   event: TreeSelectEvent<NoInfer<ID>>, policies: TreeSelectPolicies<NoInfer<ID>> = {}): Result<TreeSelectUpdate<ID>> {
@@ -220,12 +220,17 @@ export function applyTreeSelectEvent<ID extends StableID>(tree: Tree<ID>, accept
     const focused = focusView(results.tree, view.value, state.view.cursor.current, policies)
     return focused.ok ? createMachineUpdate(updateState(tree, state, { results, pending: false, view: focused.value.state }), state.open ? focused.value.commands : []) : focused
   }
-  if (event === 'clear') return createMachineUpdate(updateState(tree, state, { selection: clearSelection(state.selection) }))
-  if (event === 'close' || event === 'toggle' && state.open) return createMachineUpdate(updateState(tree, state, { open: false }), state.open ? [{ type: 'close-popup' }] : [])
+  if (event === 'clear') return createMachineUpdate(updateState(tree, state, { selection: state.selectionMode === 'multiple'
+    ? clearEligibleSelection(state.selection, tree.preorder(), policies.eligible) : clearSelection(state.selection) }))
   const domain = state.results?.tree ?? tree
-  if (event === 'open' || event === 'toggle') {
+  // A closed popup shows the value, so it lets go of its cursor and the next opening starts from the value.
+  if (event === 'close' || event === 'toggle' && state.open) return state.open
+    ? createMachineUpdate(updateState(tree, state, { open: false, view: releaseTreeViewCursor(domain, state.view) }), [{ type: 'close-popup' }]) : createMachineUpdate(state)
+  // An arrow key opens a closed popup where a person starts, and moves only once it is open.
+  const enters = !state.open && !state.pending && (event === 'next' || event === 'previous' || event === 'right' || event === 'left')
+  if (event === 'open' || event === 'toggle' || enters) {
     if (state.open || state.pending) return createMachineUpdate(updateState(tree, state, { open: true }))
-    const focused = focusView(domain, state.view, state.view.cursor.current ?? state.selection.selected[0] ?? null, policies)
+    const focused = focusView(domain, state.view, state.view.cursor.current ?? state.selection.selected[0] ?? null, policies, event === 'previous' ? 'last' : 'first')
     return focused.ok ? createMachineUpdate(updateState(tree, state, { open: true, view: focused.value.state }), focused.value.commands) : focused
   }
   if (state.pending) return fail('transition-rejection', 'tree-select-search-pending', 'Pending search rows cannot receive navigation or selection.')
@@ -268,16 +273,20 @@ export function reconcileTreeSelectState<ID extends StableID>(tree: Tree<ID>, pr
   const refusedQuery = keepQuery && before.request !== next.request, search = refusedQuery ? before : next
   const selection = keepSelection ? before.selection : next.selection, open = keepOpen ? before.open : next.open
   const expanded = keepExpansion ? before : next, expansion = expanded.expansion
-  const cursor = refusedQuery ? before : keepCursor ? before : next, domain = search.results?.tree ?? tree
+  // A popup that stays open against a request to close keeps its cursor.
+  const stays = open && !next.open && next.view.cursor.current === null
+  const cursor = refusedQuery || keepCursor || stays ? before : next, domain = search.results?.tree ?? tree
   let expansionView = search.view
   if (expanded.request === search.request && (expanded.results?.tree ?? tree) === domain) expansionView = expanded.view
   else if (search.results === null && expansion !== search.expansion) {
     const rebuilt = createView(tree, expansion, null); if (!rebuilt.ok) return rebuilt; expansionView = rebuilt.value
   }
-  const view = reconcileTreeViewState(domain, expansionView, cursor.view, { selection: true, expansion: true }, 'single')
-  if (!view.ok) return view
-  const data = { selection, open, expansion, view: view.value, request: search.request, pending: search.pending, results: search.results }
-  if (selection === next.selection && open === next.open && expansion === next.expansion && view.value === next.view && search === next) return ok(next)
+  const reconciled = reconcileTreeViewState(domain, expansionView, cursor.view, { selection: true, expansion: true }, 'single')
+  if (!reconciled.ok) return reconciled
+  // A popup that closes on a refused value starts from the accepted value the next time.
+  const view = !open && before.open && !keepCursor && selection !== next.selection ? releaseTreeViewCursor(domain, reconciled.value) : reconciled.value
+  const data = { selection, open, expansion, view, request: search.request, pending: search.pending, results: search.results }
+  if (selection === next.selection && open === next.open && expansion === next.expansion && view === next.view && search === next) return ok(next)
   return ok(updateState(tree, before, data))
 }
 function sameIDs<ID extends StableID>(left: readonly ID[], right: readonly ID[]): boolean {
@@ -332,7 +341,7 @@ export function synchronizeTreeSelectState<ID extends StableID>(tree: Tree<ID>, 
   if (opened && !state.open && !state.pending) {
     const focused = focusView(state.results?.tree ?? tree, view, target ?? selection.selected[0] ?? null, policies)
     if (!focused.ok) return focused; view = focused.value.state
-  }
+  } else if (!opened && current === undefined && (before.open || selection !== before.selection)) view = releaseTreeViewCursor(state.results?.tree ?? tree, view)
   const updated = updateState(tree, state, { selection, expansion, view, open: opened })
   const effects: TreeSelectCommand<ID>[] = commands.filter(command => command.type === 'search')
   if (!updated.open && before.open) effects.push({ type: 'close-popup' })

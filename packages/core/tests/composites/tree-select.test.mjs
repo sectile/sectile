@@ -20,12 +20,14 @@ test('controlled TreeSelect parts compose canonical snapshots and reject hidden 
   for (let mask = 0; mask < 32; mask++) {
     const flags = Object.fromEntries(['selection', 'open', 'query', 'expansion', 'cursor'].map((key, index) => [key, !!(mask & 1 << index)]))
     const result = reconcileTreeSelectState(tree, before, proposed, flags)
-    if (flags.cursor && !flags.expansion) { assert.equal(result.ok, false); assert.equal(result.error.code, 'tree-view-cursor-hidden'); continue }
+    // A popup that the owner keeps open keeps the cursor that the request to close gave up.
+    const kept = flags.cursor || flags.open
+    if (kept && !flags.expansion) { assert.equal(result.ok, false); assert.equal(result.error.code, 'tree-view-cursor-hidden'); continue }
     assert.equal(result.ok, true, result.error?.message)
     assert.equal(result.value.selection, (flags.selection ? before : proposed).selection)
     assert.equal(result.value.open, (flags.open ? before : proposed).open)
     assert.equal(result.value.expansion, (flags.expansion ? before : proposed).expansion)
-    assert.equal(result.value.view.cursor.current, (flags.cursor ? before : proposed).view.cursor.current)
+    assert.equal(result.value.view.cursor.current, (kept ? before : proposed).view.cursor.current)
   }
   assert.equal(reconcileTreeSelectState(tree, before, proposed).value, proposed)
   assert.equal(reconcileTreeSelectState(tree, before, proposed, { selection: true, open: true, query: true, expansion: true, cursor: true }).value, before)
@@ -106,6 +108,35 @@ test('TreeSelect combines independent selection, popup and tree navigation throu
   assert.equal(step(tree, multiple, { type: 'select', id: 'b' }, { closeOnSelect: true }).state.open, false)
   assert.equal(step(tree, opened.state, { type: 'select', id: 'b' }, { closeOnSelect: false }).state.open, true)
   assert.deepEqual(step(tree, next.state, 'clear').state.selection.selected, [])
+})
+test('a closed TreeSelect opens on its value and moves only once it is open', () => {
+  const tree = createTree(nodes), input = { selected: ['b'], expanded: ['root', 'branch'] }, closed = createTreeSelectState(tree, input)
+  for (const event of ['open', 'toggle', 'next', 'previous', 'left', 'right']) {
+    const opened = step(tree, closed, event)
+    assert.equal(opened.state.open, true); assert.equal(opened.state.view.cursor.current, 'b'); assert.deepEqual(opened.commands, [{ type: 'focus', id: 'b' }])
+    assert.equal(opened.state.expansion, closed.expansion); assert.equal(opened.state.selection, closed.selection)
+  }
+  assert.equal(step(tree, closed, 'first').state.view.cursor.current, 'root')
+  const empty = createTreeSelectState(tree, { expanded: ['root', 'branch'] })
+  assert.equal(step(tree, empty, 'next').state.view.cursor.current, 'root'); assert.equal(step(tree, empty, 'previous').state.view.cursor.current, 'other')
+  // A cursor that wandered does not stay for the next opening, however the popup closed.
+  const wandered = step(tree, step(tree, closed, 'open').state, 'last').state
+  const answers = [step(tree, wandered, 'close').state, synchronizeTreeSelectState(tree, wandered, { open: false }).value.state]
+  for (const state of answers) assert.equal(step(tree, state, 'open').state.view.cursor.current, 'b')
+  // A new value from the owner moves the start, and a refused value does not.
+  const given = synchronizeTreeSelectState(tree, step(tree, wandered, { type: 'select', id: 'a' }).state, { selected: ['c'] }).value.state
+  assert.equal(step(tree, given, 'open').state.view.cursor.current, 'c')
+  const refused = reconcileTreeSelectState(tree, wandered, step(tree, wandered, { type: 'select', id: 'a' }).state, { selection: true }).value
+  assert.equal(refused.open, false); assert.equal(step(tree, refused, 'open').state.view.cursor.current, 'b')
+  const kept = reconcileTreeSelectState(tree, wandered, step(tree, wandered, { type: 'select', id: 'a' }).state, { open: true }).value
+  assert.equal(kept.open, true); assert.equal(kept.view.cursor.current, 'a')
+})
+test('clearing several choices keeps the ones that a person cannot use', () => {
+  const tree = createTree(nodes), policies = { eligible: id => id !== 'b' }
+  const several = createTreeSelectState(tree, { selectionMode: 'multiple', selected: ['a', 'b'] })
+  assert.deepEqual(step(tree, several, 'clear', policies).state.selection.selected, ['b'])
+  assert.deepEqual(step(tree, several, 'clear').state.selection.selected, [])
+  assert.deepEqual(step(tree, createTreeSelectState(tree, { selected: ['b'] }), 'clear', policies).state.selection.selected, [])
 })
 test('search request identity refuses A-to-B-to-A responses before reading their payload', () => {
   const tree = createTree(nodes), original = createTreeSelectState(tree, { selected: ['other'], expanded: ['root'] })

@@ -66,15 +66,17 @@
       "id": "WI-014:cascade-list-tree-closure",
       "change": "signature-changed",
       "before": { "subpath": "./cascade-list" },
-      "symbols": ["Tree declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./cascade-list" }
+      "symbols": ["Tree declaration closure", "CascadeListState.path", "left"],
+      "replacement": { "package": "@sectile/core", "subpath": "./cascade-list" },
+      "removalReason": "The highlighted item is always in an open column, and a highlight outside the open columns opens them. The left key goes to the nearest branch that can be used and does nothing when there is none. cascadeListIntent, isCascadeListSelectable, reconcileCascadeListState and synchronizeCascadeListState are new."
     },
     {
       "id": "WI-014:cascade-select-tree-closure",
       "change": "signature-changed",
       "before": { "subpath": "./cascade-select" },
-      "symbols": ["Tree declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./cascade-select" }
+      "symbols": ["Tree declaration closure", "CascadeSelectEvent", "createCascadeSelectState", "tryCreateCascadeSelectState"],
+      "replacement": { "package": "@sectile/core", "subpath": "./cascade-select" },
+      "removalReason": "A closed Cascade Select never picks a value: select gives cascade-select-popup-closed, and an arrow key opens on the value. The new event activate opens a closed popup and picks in an open one, as Enter and Space do. The popup closes on its value. The creation functions take the policies as a third argument, because a popup that starts open is entered as any other opening is."
     },
     {
       "id": "WI-014:menu-tree-closure",
@@ -249,15 +251,17 @@
       "id": "WI-009:collection-reconciliation",
       "change": "signature-changed",
       "before": { "subpath": "./adapter-runtime" },
-      "symbols": ["tryReconcileCollectionIdentities"],
-      "replacement": { "package": "@sectile/core", "subpath": "./adapter-runtime" }
+      "symbols": ["tryReconcileCollectionIdentities", "ReconcileCollectionIdentitiesOptions", "createHostAdapter", "HostAdapter", "HostAdapterOptions", "HostInputDecoder", "HostEffectProjector", "createCollectionComponentController", "CollectionComponentController", "CollectionComponentControllerOptions", "SemanticControllerOptions.interactionIntent"],
+      "replacement": { "package": "@sectile/core", "subpath": "./adapter-runtime" },
+      "removalReason": "createHostAdapter and createCollectionComponentController are removed with their types; use createSemanticController, which has the same reducer, reconcile, notify and interaction options, and translate input and commands in the host. interactionIntent also receives the accepted state. Reconciled identities have an awaited list for chosen values whose item has not arrived, a repeated identity counts once, and selectionChanged is no longer true for a new order alone."
     },
     {
       "id": "WI-002:stable-id-accordion",
       "change": "signature-changed",
       "before": { "subpath": "./accordion" },
-      "symbols": ["StableID declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./accordion" }
+      "symbols": ["StableID declaration closure", "AccordionState.openIDs", "AccordionState.has", "AccordionStateInput.openIDs", "open-changed", "createAccordionState", "tryCreateAccordionState", "accordion error codes"],
+      "replacement": { "package": "@sectile/core", "subpath": "./accordion" },
+      "removalReason": "The open sections are a selection: read state.selection.selected and state.selection.has(id) instead of openIDs and has, and create a state with selected instead of openIDs. The third argument of the creation functions is the expansion, single or multiple. The open-changed command is gone; compare the selection before and after. An accordion may have no section, and an owner may close every section: collapsible false stops a person only, and the refused collapse returns the same state. The codes accordion-collapse-forbidden, accordion-cursor-outside-domain, accordion-open-item-required, accordion-single-expansion, accordion-target-unavailable and invalid-accordion-open-set are replaced by the codes of a choice."
     },
     {
       "id": "WI-002:stable-id-alert-dialog",
@@ -277,8 +281,9 @@
       "id": "WI-002:stable-id-checkbox-group",
       "change": "signature-changed",
       "before": { "subpath": "./checkbox-group" },
-      "symbols": ["StableID declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./checkbox-group" }
+      "symbols": ["StableID declaration closure", "CheckboxGroupEvent", "CheckboxGroupCommand", "CheckboxGroupPolicies.selectOnActivate", "clear"],
+      "replacement": { "package": "@sectile/core", "subpath": "./checkbox-group" },
+      "removalReason": "A checkbox group refuses activate, select-all and the range events with invalid-checkbox-group-event; send toggle for one item. It has the focus command only. clear keeps a checked item that is disabled."
     },
     {
       "id": "WI-002:stable-id-combobox",
@@ -312,8 +317,9 @@
       "id": "WI-002:stable-id-listbox",
       "change": "signature-changed",
       "before": { "subpath": "./listbox" },
-      "symbols": ["StableID declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./listbox" }
+      "symbols": ["StableID declaration closure", "clear", "deselectable"],
+      "replacement": { "package": "@sectile/core", "subpath": "./listbox" },
+      "removalReason": "In a list with several selected items, clear keeps the disabled ones, and with deselectable false toggle keeps the last one. A state with several selected items is refused in single mode, whoever made it. An unknown event is refused instead of doing the default."
     },
     {
       "id": "WI-002:stable-id-number-field",
@@ -355,8 +361,9 @@
       "id": "WI-002:stable-id-radio-group",
       "change": "signature-changed",
       "before": { "subpath": "./radio-group" },
-      "symbols": ["StableID declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./radio-group" }
+      "symbols": ["StableID declaration closure", "RadioGroupEvent", "RadioGroupPolicies"],
+      "replacement": { "package": "@sectile/core", "subpath": "./radio-group" },
+      "removalReason": "The focus event moves without checking the item; send check with the id to check it. The new event leave puts the cursor back on the checked item. boundary defaults to wrap, also when it is given as undefined."
     },
     {
       "id": "WI-008:core-rating-removal",
@@ -370,8 +377,9 @@
       "id": "WI-002:stable-id-select",
       "change": "signature-changed",
       "before": { "subpath": "./select" },
-      "symbols": ["StableID declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./select" }
+      "symbols": ["StableID declaration closure", "SelectEvent", "SelectCommand", "createSelectState", "tryCreateSelectState"],
+      "replacement": { "package": "@sectile/core", "subpath": "./select" },
+      "removalReason": "A closed Select never picks a value: select gives select-popup-closed, and an arrow key opens on the value. The new event activate opens a closed popup and picks in an open one, as Enter and Space do. The popup closes on its value. The creation functions take the policies as a third argument, because a popup that starts open is entered as any other opening is."
     },
     {
       "id": "WI-002:stable-id-selection",
@@ -441,15 +449,17 @@
       "id": "WI-002:stable-id-toggle-group",
       "change": "signature-changed",
       "before": { "subpath": "./toggle-group" },
-      "symbols": ["StableID declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./toggle-group" }
+      "symbols": ["StableID declaration closure", "ToggleGroupPolicies"],
+      "replacement": { "package": "@sectile/core", "subpath": "./toggle-group" },
+      "removalReason": "A toggle group refuses the events of a list, such as select-all and clear, with invalid-toggle-group-event; send press for one item. Its policies have no selectOnActivate. deselectable false keeps the last pressed item in both modes."
     },
     {
       "id": "WI-002:stable-id-toolbar",
       "change": "signature-changed",
       "before": { "subpath": "./toolbar" },
-      "symbols": ["StableID declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./toolbar" }
+      "symbols": ["StableID declaration closure", "invoke"],
+      "replacement": { "package": "@sectile/core", "subpath": "./toolbar" },
+      "removalReason": "invoke without an id is refused with linear-action-target-unavailable when the current item cannot be used, as invoke with that id is. An event that keeps the cursor returns the same state."
     },
     {
       "id": "WI-002:stable-id-units",

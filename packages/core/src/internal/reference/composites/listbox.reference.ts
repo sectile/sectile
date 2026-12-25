@@ -75,81 +75,90 @@ export function applyReferenceListboxEvent<ID extends StableID>(
         { type: 'focus', id: event.id },
       ])
     }
-    if (event.type === 'toggle') {
-      return referenceAccepted(referenceState(
-        event.id,
-        referenceSelectForMode(state.selection, event.id, domain, selectionMode),
-      ), [{ type: 'focus', id: event.id }])
+    const chosen = referenceChosen(domain, state, event.id, event.type, policies)
+    return referenceAccepted(
+      referenceState(event.id, chosen),
+      event.type === 'activate'
+        ? [{ type: 'focus', id: event.id }, { type: 'activate', id: event.id }]
+        : [{ type: 'focus', id: event.id }],
+    )
+  }
+
+  if (event === 'leave') {
+    const [chosen] = state.selection.selected
+    return referenceAccepted(selectionMode === 'multiple' || chosen === undefined || !eligible(chosen)
+      ? state
+      : referenceState(chosen, state.selection))
+  }
+
+  if (event === 'clear') {
+    // A person cannot take back a choice that they cannot use, where several items are chosen.
+    const kept = selectionMode === 'multiple'
+      ? state.selection.selected.filter((id) => !eligible(id))
+      : []
+    return referenceAccepted(referenceState(state.cursor.current, kept.length === 0
+      ? referenceClearSelection(state.selection)
+      : new ReferenceSelectionState(kept, null)))
+  }
+
+  if (event === 'toggle' || event === 'activate') {
+    const current = state.cursor.current
+    if (current === null) return referenceRejected('transition-rejection', 'no-cursor')
+    if (!eligible(current)) {
+      return referenceRejected('transition-rejection', 'listbox-target-unavailable')
     }
     return referenceAccepted(
-      referenceState(event.id, referenceSelectOne(state.selection, event.id, domain)),
-      [{ type: 'focus', id: event.id }, { type: 'activate', id: event.id }],
+      referenceState(current, referenceChosen(domain, state, current, event, policies)),
+      event === 'activate' ? [{ type: 'activate', id: current }] : [],
     )
   }
 
-  if (event === 'next' || event === 'previous') {
-    const direction = event === 'next' ? 1 : -1
-    const target = referenceTarget(
-      domain,
-      state.cursor.current,
-      direction,
-      boundary,
-      eligible,
-      policies.maxScan,
-    )
-    if (!target.ok) return target
-    if (target.id === null) return referenceAccepted(state)
-    const selection = selectionFollowsFocus
-      ? referenceSelectOne(state.selection, target.id, domain)
-      : state.selection
-    return referenceAccepted(
-      referenceState(target.id, selection),
-      [{ type: 'focus', id: target.id }],
-    )
-  }
-
-  if (event === 'first' || event === 'last') {
-    const target = referenceTarget(
-      domain,
-      null,
-      event === 'first' ? 1 : -1,
-      'stop',
-      eligible,
-      policies.maxScan,
-    )
-    if (!target.ok) return target
-    if (target.id === null || target.id === state.cursor.current) return referenceAccepted(state)
-    const selection = selectionFollowsFocus
-      ? referenceSelectOne(state.selection, target.id, domain)
-      : state.selection
-    return referenceAccepted(referenceState(target.id, selection), [
-      { type: 'focus', id: target.id },
-    ])
-  }
-
-  if (event === 'toggle') {
-    const current = state.cursor.current
-    if (current === null) return referenceRejected('transition-rejection', 'no-cursor')
-    return referenceAccepted(
-      referenceState(
-        current,
-        referenceSelectForMode(state.selection, current, domain, selectionMode),
-      ),
-    )
-  }
-
-  if (event === 'activate') {
-    const current = state.cursor.current
-    if (current === null) return referenceRejected('transition-rejection', 'no-cursor')
-    return referenceAccepted(
-      referenceState(current, referenceSelectOne(state.selection, current, domain)),
-      [{ type: 'activate', id: current }],
-    )
-  }
-
+  const edge = event === 'first' || event === 'last'
+  const entry = edge || state.cursor.current !== null
+    ? undefined
+    : state.selection.selected.find((id) => eligible(id))
+  const target: ReferenceTargetResult<ID> = entry === undefined
+    ? referenceTarget(
+        domain,
+        edge ? null : state.cursor.current,
+        event === 'next' || event === 'first' ? 1 : -1,
+        edge ? 'stop' : boundary,
+        eligible,
+        policies.maxScan,
+      )
+    : { ok: true, id: entry }
+  if (!target.ok) return target
+  if (target.id === null) return referenceAccepted(state)
+  const selection = selectionFollowsFocus
+    ? referenceSelectOne(state.selection, target.id, domain)
+    : state.selection
   return referenceAccepted(
-    referenceState(state.cursor.current, referenceClearSelection(state.selection)),
+    referenceState(target.id, selection),
+    [{ type: 'focus', id: target.id }],
   )
+}
+
+/** What is chosen after a person toggles or activates one usable item. */
+function referenceChosen<ID extends StableID>(
+  domain: Sequence<ID>,
+  state: ListboxState<ID>,
+  id: ID,
+  action: 'toggle' | 'activate',
+  policies: ListboxPolicies<ID>,
+): ListboxState<ID>['selection'] {
+  const several = policies.selectionMode === 'multiple'
+  const chosen = state.selection.selected.includes(id)
+  if (!several) {
+    return action === 'toggle' && chosen && policies.deselectable === true
+      ? referenceClearSelection(state.selection)
+      : referenceSelectOne(state.selection, id, domain)
+  }
+  if (action === 'activate' && policies.selectOnActivate === false) return state.selection
+  if (action === 'activate' && chosen && policies.selectionFollowsFocus === true) return state.selection
+  const last = chosen && state.selection.selected.length === 1
+  return last && policies.deselectable === false
+    ? state.selection
+    : referenceToggleMultipleSelection(state.selection, id, domain)
 }
 
 export function findReferenceListboxTypeaheadMatch<ID extends StableID>(
@@ -176,17 +185,6 @@ export function findReferenceListboxTypeaheadMatch<ID extends StableID>(
     }
   }
   return null
-}
-
-function referenceSelectForMode<ID extends StableID>(
-  state: ListboxState<ID>['selection'],
-  id: ID,
-  domain: Sequence<ID>,
-  mode: SelectionMode,
-): ListboxState<ID>['selection'] {
-  return mode === 'single'
-    ? referenceSelectOne(state, id, domain)
-    : referenceToggleMultipleSelection(state, id, domain)
 }
 
 function referenceTarget<ID extends StableID>(

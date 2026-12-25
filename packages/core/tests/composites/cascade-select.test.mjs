@@ -37,8 +37,10 @@ test('Cascade Select keyboard traversal enters and leaves branches', () => {
 })
 
 test('Cascade Select rejects disabled direct targets', () => {
-  const initial = createCascadeSelectState(tree)
-  const result = applyCascadeSelectEvent(tree, initial, { type: 'select', id: 'europe' }, { eligible: (id) => id !== 'europe' })
-  assert.equal(result.ok, false)
-  assert.equal(result.error.code, 'cascade-select-target-disabled')
+  const initial = createCascadeSelectState(tree, { open: true, highlighted: 'europe' })
+  for (const event of [{ type: 'select', id: 'europe' }, 'select', 'activate']) {
+    const result = applyCascadeSelectEvent(tree, initial, event, { eligible: (id) => id !== 'europe' })
+    assert.equal(result.ok, false)
+    assert.equal(result.error.code, 'cascade-select-target-disabled')
+  }
 })

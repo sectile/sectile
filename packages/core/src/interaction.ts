@@ -1,13 +1,13 @@
 import { unwrap } from './result.js'
-import type { Result } from './shared.js'
+import type { InteractionIntent, Result } from './shared.js'
+
+export type { InteractionIntent } from './shared.js'
 
 type InteractionErrorCode =
   | 'interaction-disabled'
   | 'interaction-read-only'
   | 'invalid-disabled-state'
   | 'invalid-read-only-state'
-
-export type InteractionIntent = 'navigate' | 'mutate' | 'configure'
 
 export interface InteractionStateInput {
   readonly disabled?: boolean

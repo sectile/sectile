@@ -95,23 +95,19 @@ export function applyLinearActionEvent<ID extends StableID>(
       'Linear action eligibility policy must be a function.',
     )
   }
-  if (typeof event === 'object') {
-    if (!domain.contains(event.id) || policies.eligible?.(event.id) === false) {
+  if (typeof event === 'object' || event === 'invoke') {
+    const id = event === 'invoke' ? state.cursor.current : event.id
+    if (id === null) return fail('transition-rejection', 'no-cursor', 'Linear action invocation requires a cursor.')
+    // The cursor may rest on an action that became unavailable after a person reached it.
+    if (!domain.contains(id) || policies.eligible?.(id) === false) {
       return fail(
         'transition-rejection',
         'linear-action-target-unavailable',
-        'Direct linear action events require an eligible identity in the domain.',
-        { id: event.id },
+        'A linear action must be eligible to be focused or invoked.',
+        { id },
       )
     }
-    return event.type === 'focus'
-      ? focus(domain, event.id)
-      : invoke(domain, state, event.id, true)
-  }
-  if (event === 'invoke') {
-    return state.cursor.current === null
-      ? fail('transition-rejection', 'no-cursor', 'Linear action invocation requires a cursor.')
-      : invoke(domain, state, state.cursor.current, false)
+    return typeof event === 'object' && event.type === 'focus' ? focus(domain, state, id) : invoke(domain, state, id)
   }
   const direction = event === 'next' || event === 'first' ? 1 : -1
   const eligible = policies.eligible ?? (() => true)
@@ -131,23 +127,20 @@ export function applyLinearActionEvent<ID extends StableID>(
     if (movement.kind === 'resource-rejected') return { ok: false, error: movement.error }
     target = movement.kind === 'found' ? movement.id : null
   }
-  return target === null ? createMachineUpdate(state) : focus(domain, target)
+  return target === null ? createMachineUpdate(state) : focus(domain, state, target)
 }
 
-function focus<ID extends StableID>(domain: Sequence<ID>, id: ID): Result<LinearActionUpdate<ID>> {
-  return createMachineUpdate(linearActionState(domain, id), [{ type: 'focus', id }])
+function focus<ID extends StableID>(domain: Sequence<ID>, state: LinearActionState<ID>, id: ID): Result<LinearActionUpdate<ID>> {
+  return createMachineUpdate(moveTo(domain, state, id), [{ type: 'focus', id }])
 }
 
-function invoke<ID extends StableID>(
-  domain: Sequence<ID>,
-  state: LinearActionState<ID>,
-  id: ID,
-  direct: boolean,
-): Result<LinearActionUpdate<ID>> {
-  const commands: LinearActionCommand<ID>[] = []
-  if (direct && state.cursor.current !== id) commands.push({ type: 'focus', id })
-  commands.push({ type: 'invoke', id })
-  return createMachineUpdate(linearActionState(domain, id), commands)
+function invoke<ID extends StableID>(domain: Sequence<ID>, state: LinearActionState<ID>, id: ID): Result<LinearActionUpdate<ID>> {
+  const next = moveTo(domain, state, id)
+  return createMachineUpdate(next, next === state ? [{ type: 'invoke', id }] : [{ type: 'focus', id }, { type: 'invoke', id }])
+}
+
+function moveTo<ID extends StableID>(domain: Sequence<ID>, state: LinearActionState<ID>, id: ID): LinearActionState<ID> {
+  return state.cursor.current === id ? state : linearActionState(domain, id)
 }
 
 function linearActionState<ID extends StableID>(domain: Sequence<ID>, current: ID | null): LinearActionState<ID> {
