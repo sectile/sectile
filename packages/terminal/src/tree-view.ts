@@ -13,7 +13,7 @@ import {
   type TreeViewEvent,
   type TreeViewState,
 } from '@sectile/core/tree-view'
-import { unsupportedKey } from './choice/terminal-choice.js'
+import { printableText, unsupportedKey } from './choice/terminal-choice.js'
 import {
   TerminalConfiguredControl,
   type TerminalConfiguredConnection,
@@ -29,6 +29,7 @@ export type {
   TreeViewControllerOptions,
   TreeViewSelectionMode,
 } from '@sectile/core/tree-view'
+export type { TypeaheadOptions } from '@sectile/core/typeahead'
 
 export interface TreeViewEffect<ID extends StableID = StableID> {
   readonly type: 'move-highlight'
@@ -71,6 +72,7 @@ export function createTreeViewController<ID extends StableID>(
   return createCoreTreeViewController<ID, KeyboardInput, TreeViewEffect<ID>>(options, {
     toEvent: (input) => toTreeViewEvent<ID>(input),
     toEffect: toTreeViewEffect,
+    toText: printableText,
     unsupported: unsupportedKey,
   })
 }

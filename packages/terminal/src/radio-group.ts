@@ -48,16 +48,12 @@ export function tryCreateRadioGroup<ID extends StableID>(
 function tryCreateRadioGroupConnection<ID extends StableID>(
   options: RadioGroupOptions<ID>,
 ): Result<RadioGroupConnection<ID>> {
-  let choice: TerminalChoice<ID, RadioGroupEvent<ID>, RadioGroupControlledValues<ID>, RadioGroupEffect<ID>>
   const controller = createRadioGroupController<ID, TerminalKeyboardInput, RadioGroupEffect<ID>>(options, {
     toEvent: (input) => toRadioGroupEvent<ID>(input, options.orientation),
     toEffect: (command) => Object.freeze({ type: 'move-radio-highlight', id: command.id }),
     unsupported: unsupportedKey,
-    complete: () => { choice.publish() },
   })
-  if (!controller.ok) return controller
-  choice = new TerminalChoice(controller.value, options.onUpdate)
-  return { ok: true, value: choice }
+  return controller.ok ? { ok: true, value: new TerminalChoice(controller.value, options.onUpdate) } : controller
 }
 
 export function toRadioGroupEvent<ID extends StableID = StableID>(

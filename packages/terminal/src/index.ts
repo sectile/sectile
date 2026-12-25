@@ -419,14 +419,12 @@ export type {
   GridValueChangeHandler,
 } from './grid.js'
 export type {
-  ListboxConnectionActivateHandler,
   ListboxConnectionTransitionHandler,
   ListboxConnectionUpdateHandler,
+  ListboxControllerActivateHandler,
   ListboxControllerHighlightedValueChangeHandler,
   ListboxControllerValueChangeHandler,
-  ListboxTypeaheadClock,
-  ListboxTypeaheadNormalizer,
-  ListboxTypeaheadTextValueResolver,
+  TypeaheadOptions,
 } from './listbox.js'
 export type {
   MultiThumbSliderUpdateHandler,
@@ -513,6 +511,8 @@ export type {
 } from './temporal/time-range-field.js'
 export type {
   TimerCompleteHandler,
+  TimerRunningChangeCause,
+  TimerRunningChangeHandler,
   TimerTickHandler,
   TimerUpdateHandler,
 } from './timer.js'

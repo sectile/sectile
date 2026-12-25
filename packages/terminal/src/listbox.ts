@@ -1,4 +1,4 @@
-import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
+import { ControllerView, createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import { unwrap } from '@sectile/core/result'
 import type { Result, StableID } from '@sectile/core'
 import {
@@ -8,15 +8,15 @@ import {
   type ListboxControllerOptions as CoreListboxControllerOptions,
   type ListboxControlledValues,
   type ListboxEvent,
-  type ListboxSearchOptions,
   type ListboxState,
 } from '@sectile/core/listbox'
 import { tryCreateSequence } from '@sectile/core/sequence'
 import type { RevisionResult, RevisionSnapshot } from '@sectile/core/revision'
-import { printableText, TerminalChoice, unsupportedKey } from './choice/terminal-choice.js'
+import { printableText, unsupportedKey } from './choice/terminal-choice.js'
 import type { TerminalKeyboardInput } from './keyboard.js'
 
 export type { ListboxControlledValues } from '@sectile/core/listbox'
+export type { TypeaheadOptions } from '@sectile/core/typeahead'
 export type KeyboardInput = TerminalKeyboardInput
 
 export type ListboxEffect<ID extends StableID = StableID> =
@@ -29,33 +29,26 @@ export interface ListboxControllerOptions<ID extends StableID = StableID> extend
 
 export type ListboxControllerValueChangeHandler<ID extends StableID = StableID> = NonNullable<ListboxControllerOptions<ID>['onValueChange']>
 export type ListboxControllerHighlightedValueChangeHandler<ID extends StableID = StableID> = NonNullable<ListboxControllerOptions<ID>['onHighlightedValueChange']>
+export type ListboxControllerActivateHandler<ID extends StableID = StableID> = NonNullable<ListboxControllerOptions<ID>['onActivate']>
 export type ListboxValueChangeDetails<ID extends StableID = StableID> = Parameters<ListboxControllerValueChangeHandler<ID>>[0]
 export type ListboxHighlightChangeDetails<ID extends StableID = StableID> = Parameters<ListboxControllerHighlightedValueChangeHandler<ID>>[0]
-
-export type ListboxTypeaheadOptions<ID extends StableID = StableID> = ListboxSearchOptions<ID>
-export type ListboxTypeaheadTextValueResolver<ID extends StableID = StableID> = NonNullable<ListboxTypeaheadOptions<ID>['textValue']>
-export type ListboxTypeaheadNormalizer<ID extends StableID = StableID> = NonNullable<ListboxTypeaheadOptions<ID>['normalize']>
-export type ListboxTypeaheadClock<ID extends StableID = StableID> = NonNullable<ListboxTypeaheadOptions<ID>['now']>
 
 /** The listbox without a screen, for an application that shows the items itself. */
 export type ListboxController<ID extends StableID = StableID> =
   CoreListboxController<ID, KeyboardInput, ListboxEffect<ID>>
 
 export interface ListboxTransitionDetails<ID extends StableID = StableID> {
-  readonly event: ListboxEvent<ID> | { readonly type: 'typeahead'; readonly query: string }
+  readonly event: ListboxEvent<ID>
   readonly result: RevisionResult<ListboxState<ID>, ListboxEffect<ID>>
 }
 
 export interface ListboxConnectionOptions<ID extends StableID = StableID> {
   readonly controller: ListboxController<ID>
   readonly orientation?: 'horizontal' | 'vertical'
-  readonly typeahead?: ListboxTypeaheadOptions<ID>
-  readonly onActivate?: (id: ID) => void
   readonly onTransition?: (details: ListboxTransitionDetails<ID>) => void
   readonly onUpdate?: () => void
 }
 
-export type ListboxConnectionActivateHandler<ID extends StableID = StableID> = NonNullable<ListboxConnectionOptions<ID>['onActivate']>
 export type ListboxConnectionTransitionHandler<ID extends StableID = StableID> = NonNullable<ListboxConnectionOptions<ID>['onTransition']>
 export type ListboxConnectionUpdateHandler<ID extends StableID = StableID> = NonNullable<ListboxConnectionOptions<ID>['onUpdate']>
 
@@ -76,19 +69,11 @@ export type ListboxOptions<ID extends StableID = StableID> =
 export function createListboxController<ID extends StableID>(
   options: ListboxControllerOptions<ID>,
 ): Result<ListboxController<ID>> {
-  return createController(options)
-}
-
-function createController<ID extends StableID>(
-  options: ListboxControllerOptions<ID>,
-  publishEffect?: (effect: ListboxEffect<ID>) => void,
-): Result<ListboxController<ID>> {
   return createCoreListboxController<ID, KeyboardInput, ListboxEffect<ID>>(options, {
     toEvent: (input) => toListboxEvent<ID>(input, options.orientation),
     toEffect: toListboxEffect,
     toText: printableText,
     unsupported: unsupportedKey,
-    publishEffect,
   })
 }
 
@@ -109,11 +94,10 @@ function tryCreateListboxConnection<ID extends StableID>(
 ): Result<ListboxConnection<ID>> {
   const domain = tryCreateSequence(options.items)
   if (!domain.ok) return domain
-  const controller = createController({ ...options, domain: domain.value }, (effect) => {
-    if (effect.type === 'submit-item') options.onActivate?.(effect.id)
-  })
-  if (!controller.ok) return controller
-  return { ok: true, value: new TerminalListboxConnection({ ...options, controller: controller.value }, true) }
+  const controller = createListboxController({ ...options, domain: domain.value })
+  return controller.ok
+    ? { ok: true, value: new TerminalListboxConnection({ ...options, controller: controller.value }) }
+    : controller
 }
 
 export function connectListbox<ID extends StableID>(
@@ -148,63 +132,44 @@ export function toListboxEffect<ID extends StableID>(
 
 class TerminalListboxConnection<ID extends StableID> implements ListboxConnection<ID> {
   readonly #options: ListboxConnectionOptions<ID>
-  /** Whether the controller was made for this connection. It then reports what is activated itself. */
-  readonly #owned: boolean
-  readonly #choice: TerminalChoice<ID, ListboxEvent<ID>, ListboxControlledValues<ID>, ListboxEffect<ID>>
+  readonly #view: ControllerView
 
-  public constructor(options: ListboxConnectionOptions<ID>, owned = false) {
+  public constructor(options: ListboxConnectionOptions<ID>) {
     this.#options = options
-    this.#owned = owned
-    this.#choice = new TerminalChoice(options.controller, options.onUpdate)
+    this.#view = new ControllerView(options.controller, undefined, options.onUpdate)
   }
 
-  public getSnapshot(): RevisionSnapshot<ListboxState<ID>> { return this.#choice.getSnapshot() }
+  public getSnapshot(): RevisionSnapshot<ListboxState<ID>> { return this.#options.controller.getSnapshot() }
 
   public syncControlledValues(
     values: ListboxControlledValues<ID>,
   ): Result<RevisionSnapshot<ListboxState<ID>>> {
-    return this.#choice.syncControlledValues(values)
+    return this.#view.run(() => this.#options.controller.syncControlledValues(values))
   }
 
   public handleKeyboardInput(input: KeyboardInput): boolean {
-    const { controller, orientation, typeahead } = this.#options
+    const { controller, orientation } = this.#options
+    const found = controller.search(input)
+    if (found !== null) return found.ok && this.handleEvent(found.value)
     const event = toListboxEvent<ID>(input, orientation)
-    const query = event === null && typeahead !== undefined ? printableText(input) : null
-    if (event === null && query === null) return false
-    return this.#dispatch(
-      event ?? { type: 'typeahead', query: query as string },
-      () => controller.handleKeyboardInput(input),
-    )
+    return event !== null && this.#dispatch(event, () => controller.handleKeyboardInput(input))
   }
 
   public handleEvent(event: ListboxEvent<ID>): boolean {
     return this.#dispatch(event, () => this.#options.controller.handleEvent(event))
   }
 
-  /** Every step runs also when a callback of the application failed. The first failure is thrown at the end. */
   #dispatch(
     event: ListboxTransitionDetails<ID>['event'],
     run: () => RevisionResult<ListboxState<ID>, ListboxEffect<ID>>,
   ): boolean {
-    const failures: unknown[] = []
-    const attempt = (step: () => void): void => {
-      try { step() } catch (error) { failures.push(error) }
-    }
-    const { onActivate, onTransition } = this.#options
-    let result: RevisionResult<ListboxState<ID>, ListboxEffect<ID>> | undefined
-    attempt(() => { result = run() })
-    const settled = result
-    if (settled?.ok === true && !this.#owned) {
-      for (const effect of settled.commands) {
-        if (effect.type === 'submit-item') attempt(() => { onActivate?.(effect.id) })
+    return this.#view.run(() => {
+      const result = run()
+      // A key that means nothing here, such as an Escape with nothing to clear, is no transition.
+      if (result.ok || result.error.code !== 'unsupported-terminal-key') {
+        this.#options.onTransition?.(Object.freeze({ event, result }))
       }
-    }
-    // A key that means nothing here, such as an Escape with nothing to clear, is no transition.
-    if (settled !== undefined && (settled.ok || settled.error.code !== 'unsupported-terminal-key')) {
-      attempt(() => { onTransition?.(Object.freeze({ event, result: settled })) })
-    }
-    attempt(() => { this.#choice.publish() })
-    if (failures.length > 0) throw failures[0]
-    return settled?.ok === true
+      return result.ok
+    })
   }
 }

@@ -48,14 +48,10 @@ export function toAccordionEvent<ID extends StableID = StableID>(input: Terminal
 }
 
 function tryCreateAccordionConnection<ID extends StableID>(options: AccordionOptions<ID>): Result<AccordionConnection<ID>> {
-  let choice: TerminalChoice<ID, AccordionEvent<ID>, AccordionControlledValues<ID>, AccordionCommand<ID>>
   const controller = createAccordionController<ID, TerminalKeyboardInput, AccordionCommand<ID>>(options, {
     toEvent: (input) => toAccordionEvent<ID>(input),
     toEffect: (command) => command,
     unsupported: unsupportedKey,
-    complete: () => { choice.publish() },
   })
-  if (!controller.ok) return controller
-  choice = new TerminalChoice(controller.value, options.onUpdate)
-  return { ok: true, value: choice }
+  return controller.ok ? { ok: true, value: new TerminalChoice(controller.value, options.onUpdate) } : controller
 }

@@ -20,22 +20,26 @@ for (const { name, create, change, value, field } of [
   { name: 'switch', create: createSwitch, change: 'onCheckedChange', value: 'checked', field: 'checked' },
   { name: 'toggle button', create: createToggleButton, change: 'onPressedChange', value: 'pressed', field: 'pressed' },
 ]) {
-  test(`terminal ${name} completes all observers before the first callback error escapes`, () => {
+  test(`terminal ${name} completes all observers before the callback errors escape in order`, () => {
     for (const failure of [new Error('value failed'), undefined, null]) {
       const trace = []
+      const observed = new Error('later observer failure'), updated = new Error('later update failure')
       const control = create({
         [change]: () => { trace.push('value'); throw failure },
-        onUpdate: () => { trace.push('update'); throw new Error('later update failure') },
+        onUpdate: () => { trace.push('update'); throw updated },
       })
       control.subscribe((snapshot) => {
         trace.push(['observer', snapshot.revision, snapshot.state[field]])
-        throw new Error('later observer failure')
+        throw observed
       })
       control.subscribe((snapshot) => trace.push(['later observer', snapshot.revision]))
 
       for (const [revision, checked] of [[1, true], [2, false]]) {
         trace.length = 0
-        assert.throws(() => control.handleKeyboardInput({ key: 'space' }), (error) => Object.is(error, failure))
+        assert.throws(() => control.handleKeyboardInput({ key: 'space' }), (error) => {
+          assert.deepEqual(error.errors, [failure, observed, updated])
+          return true
+        })
         assert.equal(control.state[field], checked)
         assert.equal(control.getSnapshot().revision, revision)
         assert.deepEqual(trace, [

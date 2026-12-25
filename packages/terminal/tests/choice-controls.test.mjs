@@ -105,21 +105,21 @@ test('terminal toggle groups keep the last pressed item in both modes when it ca
 
 test('terminal listboxes report no transition for a key that means nothing', () => {
   const transitions = [], activated = []
-  const options = {
-    onTransition: ({ event, result }) => transitions.push([event, result.ok]),
-    onActivate: id => activated.push(id),
-  }
   const controller = createListboxController({
     domain: createSequence(IDS), defaultHighlightedValue: 'a', typeahead: { textValue: id => id, now: () => 0 },
+    onActivate: id => activated.push(id),
   })
   assert.equal(controller.ok, true)
-  const connection = connectListbox({ controller: controller.value, typeahead: { textValue: id => id }, ...options })
+  const connection = connectListbox({
+    controller: controller.value,
+    onTransition: ({ event, result }) => transitions.push([event, result.ok]),
+  })
   assert.equal(connection.handleKeyboardInput({ key: 'escape' }), false, 'there is nothing to clear')
   assert.deepEqual(transitions, [])
   assert.equal(connection.handleKeyboardInput({ key: 'c', text: 'c' }), true)
   assert.equal(connection.handleKeyboardInput({ key: 'enter' }), true)
   assert.deepEqual(activated, ['c'])
-  assert.deepEqual(transitions, [[{ type: 'typeahead', query: 'c' }, true], ['activate', true]])
+  assert.deepEqual(transitions, [[{ type: 'focus', id: 'c' }, true], ['activate', true]])
   assert.equal(connection.handleKeyboardInput({ key: 'escape' }), true)
   assert.deepEqual(chosen(connection), [])
 })

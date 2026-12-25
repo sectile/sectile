@@ -7,19 +7,19 @@ for (const { name, create, opening, closing } of [
   { name: 'Drawer', create: createDrawer, opening: ['focus'], closing: ['restore'] },
   { name: 'Tooltip', create: createTooltip, opening: [], closing: [] },
 ]) {
-  test(`terminal ${name} drains committed commands and observers before the first callback error escapes`, () => {
+  test(`terminal ${name} drains committed commands and observers before the callback errors escape in order`, () => {
     for (const open of [true, false]) {
       const commands = open ? opening : closing
       for (const firstPhase of [...commands, 'change']) {
         for (const failure of [new Error('first callback failed'), undefined, null]) {
-          const trace = []
-          let failed = false
+          const trace = [], thrown = []
+          const fail = (error) => { thrown.push(error); throw error }
           const publish = (phase) => {
             trace.push(phase)
             assert.equal(control.getSnapshot().revision, 1)
             assert.equal(control.state.open, open)
-            if (phase === firstPhase) { failed = true; throw failure }
-            if (failed) throw new Error('later callback failed')
+            if (phase === firstPhase) fail(failure)
+            if (thrown.length > 0) fail(new Error('later callback failed'))
           }
           const control = create({
             defaultOpen: !open,
@@ -27,18 +27,22 @@ for (const { name, create, opening, closing } of [
             onFocusRestore: () => publish('restore'),
             onAnnounce: () => publish('announce'),
             onOpenChange: () => publish('change'),
-            onUpdate: () => { trace.push('update'); throw new Error('update failed') },
+            onUpdate: () => { trace.push('update'); fail(new Error('update failed')) },
           })
           control.subscribe((snapshot) => {
             trace.push(`observer:${snapshot.revision}:${snapshot.state.open}`)
-            throw new Error('observer failed')
+            fail(new Error('observer failed'))
           })
           control.subscribe((snapshot) => trace.push(`later:${snapshot.revision}`))
 
           assert.throws(
             () => open ? control.send('open') : control.handleKeyboardInput({ key: 'escape' }),
-            (error) => Object.is(error, failure),
+            (error) => {
+              assert.deepEqual(error.errors, thrown)
+              return true
+            },
           )
+          assert.ok(Object.is(thrown[0], failure))
           assert.equal(control.state.open, open)
           assert.deepEqual(trace, [...commands, 'change', `observer:1:${open}`, 'later:1', 'update'])
           control.destroy()

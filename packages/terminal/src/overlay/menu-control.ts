@@ -11,7 +11,8 @@ import {
   type MenuPolicies,
   type MenuState,
 } from '@sectile/core/menu'
-import { repeatedTypeahead } from '../choice/typeahead.js'
+import { tryCreateTypeahead, type Typeahead, type TypeaheadOptions } from '@sectile/core/typeahead'
+import { printableText } from '../choice/terminal-choice.js'
 import type { TerminalKeyboardInput } from '../keyboard.js'
 import {
   createControlledComponentController,
@@ -20,13 +21,6 @@ import {
 } from '@sectile/core/adapter-runtime'
 
 export type MenuKind = 'menu' | 'menubar' | 'menu-button' | 'navigation-menu'
-
-export interface MenuTypeaheadOptions<ID extends StableID> {
-  readonly textValue: (id: ID) => string
-  readonly timeout?: number
-  readonly now?: () => number
-  readonly normalize?: (text: string) => string
-}
 
 export interface MenuControlOptions<ID extends StableID> {
   readonly disabled?: boolean
@@ -37,7 +31,8 @@ export interface MenuControlOptions<ID extends StableID> {
   readonly open?: boolean
   readonly defaultOpen?: boolean
   readonly defaultHighlightedValue?: ID | null
-  readonly typeahead?: MenuTypeaheadOptions<ID>
+  /** Finds an item of the open row by the text that a person types. */
+  readonly typeahead?: TypeaheadOptions<ID>
   readonly onOpenChange?: (open: boolean) => void
   readonly onInvoke?: (id: ID) => void
   readonly onUpdate?: () => void
@@ -61,6 +56,8 @@ export function createMenuControl<ID extends StableID>(
     options.disabledItems,
   )
   if (!disabledResult.ok) return disabledResult
+  const typeahead = options.typeahead === undefined ? undefined : tryCreateTypeahead(options.typeahead)
+  if (typeahead?.ok === false) return typeahead
   const disabled = disabledResult.value
 
   const suppliedDisabled = options.policies?.disabled
@@ -103,7 +100,7 @@ export function createMenuControl<ID extends StableID>(
   return runtime.ok
     ? {
       ok: true,
-      value: new TerminalMenuControl(options, model.value.tree, runtime.value),
+      value: new TerminalMenuControl(options, model.value.tree, runtime.value, typeahead?.value),
     }
     : runtime
 }
@@ -112,17 +109,18 @@ class TerminalMenuControl<ID extends StableID> implements MenuControl<ID> {
   readonly #options: MenuControlOptions<ID>
   readonly #tree: Tree<ID>
   readonly #runtime: ControlledComponentController<MenuState<ID>, MenuEvent<ID>, MenuCommand<ID>, boolean>
-  #typeaheadBuffer = ''
-  #lastTypeaheadAt = Number.NEGATIVE_INFINITY
+  readonly #typeahead: Typeahead<ID> | undefined
 
   public constructor(
     options: MenuControlOptions<ID>,
     tree: Tree<ID>,
     runtime: ControlledComponentController<MenuState<ID>, MenuEvent<ID>, MenuCommand<ID>, boolean>,
+    typeahead: Typeahead<ID> | undefined,
   ) {
     this.#options = options
     this.#tree = tree
     this.#runtime = runtime
+    this.#typeahead = typeahead
   }
 
   public getSnapshot(): RevisionSnapshot<MenuState<ID>> {
@@ -147,7 +145,14 @@ class TerminalMenuControl<ID extends StableID> implements MenuControl<ID> {
   }
 
   public handleKeyboardInput(input: TerminalKeyboardInput): boolean {
-    if (this.#handleTypeahead(input)) return true
+    const event = this.#toEvent(input)
+    if (this.#search(input, event !== null)) return true
+    if (event === null) return false
+    this.#typeahead?.end()
+    return this.handleEvent(event)
+  }
+
+  #toEvent(input: TerminalKeyboardInput): MenuEvent<ID> | null {
     const state = this.getSnapshot().state
     const current = state.cursor.current
     const kind = this.#options.kind
@@ -156,49 +161,24 @@ class TerminalMenuControl<ID extends StableID> implements MenuControl<ID> {
     // projects its roots vertically, so its arrows stay submenu movement.
     if (horizontal !== null && !input.altKey && !input.ctrlKey && kind === 'navigation-menu') {
       // Core resolves root movement and submenu levels from the tree position.
-      return this.handleEvent(resolveMenuHorizontalArrow(this.#tree, state, kind, horizontal))
+      return resolveMenuHorizontalArrow(this.#tree, state, kind, horizontal)
     }
-    const event = toMenuEvent(input, kind, {
+    return toMenuEvent(input, kind, {
       branch: current !== null && !this.#tree.isLeaf(current),
       nested: current !== null && this.#tree.parentOf(current) !== null,
     })
-    return event === null ? false : this.handleEvent(event)
   }
 
-  #handleTypeahead(input: TerminalKeyboardInput): boolean {
-    const config = this.#options.typeahead
-    if (
-      config === undefined
-      || input.altKey
-      || input.ctrlKey
-      || input.key.length !== 1
-    ) return false
-
-    const now = config.now?.() ?? Date.now()
-    const timeout = config.timeout ?? 500
-    this.#typeaheadBuffer = now - this.#lastTypeaheadAt > timeout
-      ? input.key
-      : repeatedTypeahead(this.#typeaheadBuffer, input.key)
-    this.#lastTypeaheadAt = now
-    const normalize = config.normalize
-      ?? ((text: string) => text.normalize('NFKC').toLowerCase())
-    const current = this.getSnapshot().state.cursor.current
-    const siblings = current === null || this.#tree.parentOf(current) === null
-      ? this.#tree.roots.ids
-      : this.#tree.childrenOf(this.#tree.parentOf(current) as ID)?.ids ?? []
-    if (siblings.length === 0) return true
-
-    // One letter moves on to the next match; a longer query keeps the current item while it still matches.
-    const start = current === null ? 0 : siblings.indexOf(current) + (this.#typeaheadBuffer === input.key ? 1 : 0)
-    const query = normalize(this.#typeaheadBuffer)
-    for (let offset = 0; offset < siblings.length; offset += 1) {
-      const id = siblings[(start + offset) % siblings.length] as ID
-      if (normalize(config.textValue(id)).startsWith(query)) {
-        this.handleEvent({ type: 'focus', id })
-        break
-      }
-    }
-    return true
+  /** Goes to the item of the open row whose name a person types, among the ones that the arrows reach. */
+  #search(input: TerminalKeyboardInput, acts: boolean): boolean {
+    const typeahead = this.#typeahead, { open, cursor: { current } } = this.getSnapshot().state
+    const text = typeahead === undefined || !open ? null : printableText(input)
+    if (typeahead === undefined || text === null) return false
+    const parent = current === null ? null : this.#tree.parentOf(current)
+    const items = (parent === null ? null : this.#tree.childrenOf(parent)) ?? this.#tree.roots
+    const found = typeahead.type({ text, acts }, { items, current })
+    if (found?.ok === true) this.handleEvent({ type: 'focus', id: found.value })
+    return found !== null
   }
 }
 

@@ -1,9 +1,9 @@
 /** Items that a person moves over, as options, radios, tabs, toggles, checkboxes, sections and tools are. */
 import type { Result, SectileError, StableID } from '@sectile/core'
+import { ControllerView } from '@sectile/core/adapter-runtime'
 import type { ListboxState as ChoiceState } from '@sectile/core/listbox'
 import type { RevisionResult, RevisionSnapshot } from '@sectile/core/revision'
 import type { TerminalKeyboardInput } from '../keyboard.js'
-import { createPublication } from './publication.js'
 
 /** Refuses a key that means nothing to the control `name`. */
 export function unsupportedKey(input: TerminalKeyboardInput, name: string): SectileError {
@@ -15,16 +15,19 @@ export function unsupportedKey(input: TerminalKeyboardInput, name: string): Sect
   }
 }
 
-/** The text that a key types, or null for a key that types none. */
+const CONTROL = /\p{Cc}/u
+
+/** The text that a key types, or null for a key that types none. A key named by its own letter needs no `text`. */
 export function printableText(input: TerminalKeyboardInput): string | null {
-  return input.altKey === true || input.ctrlKey === true || input.text === undefined || input.text.length === 0
-    ? null
-    : input.text
+  const { key, text = key === 'space' ? ' ' : key.length === 1 ? key : '' } = input
+  // A terminal sends Enter, Escape and Backspace as control characters, which an application may pass on as text.
+  return input.altKey === true || input.ctrlKey === true || text === '' || CONTROL.test(text) ? null : text
 }
 
 /** The part that Core's controllers of these controls have in common. */
 export interface TerminalChoiceController<ID extends StableID, Event, Values, Effect, State = ChoiceState<ID>> {
   getSnapshot(): RevisionSnapshot<State>
+  follow(listener: () => void): () => void
   syncControlledValues(values: Values): Result<RevisionSnapshot<State>>
   handleKeyboardInput(input: TerminalKeyboardInput): RevisionResult<State, Effect>
   handleEvent(event: Event): RevisionResult<State, Effect>
@@ -32,26 +35,25 @@ export interface TerminalChoiceController<ID extends StableID, Event, Values, Ef
 
 /** Hands keys and events to a controller, and tells the application once of each new state. */
 export class TerminalChoice<ID extends StableID, Event, Values, Effect, State = ChoiceState<ID>> {
-  /** Runs for an accepted event, also when a callback of the application failed. */
-  public readonly publish: () => void
   readonly #controller: TerminalChoiceController<ID, Event, Values, Effect, State>
+  readonly #view: ControllerView
 
   public constructor(controller: TerminalChoiceController<ID, Event, Values, Effect, State>, onUpdate: (() => void) | undefined) {
     this.#controller = controller
-    this.publish = createPublication(() => controller.getSnapshot().revision, onUpdate)
+    this.#view = new ControllerView(controller, undefined, onUpdate)
   }
 
   public getSnapshot(): RevisionSnapshot<State> { return this.#controller.getSnapshot() }
 
   public syncControlledValues(values: Values): Result<RevisionSnapshot<State>> {
-    const result = this.#controller.syncControlledValues(values)
-    if (result.ok) this.publish()
-    return result
+    return this.#view.run(() => this.#controller.syncControlledValues(values))
   }
 
-  public handleEvent(event: Event): boolean { return this.#controller.handleEvent(event).ok }
+  public handleEvent(event: Event): boolean {
+    return this.#view.run(() => this.#controller.handleEvent(event).ok)
+  }
 
   public handleKeyboardInput(input: TerminalKeyboardInput): boolean {
-    return this.#controller.handleKeyboardInput(input).ok
+    return this.#view.run(() => this.#controller.handleKeyboardInput(input).ok)
   }
 }

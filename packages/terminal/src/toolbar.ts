@@ -58,14 +58,14 @@ export function toToolbarEvent<ID extends StableID = StableID>(
 function tryCreateToolbarConnection<ID extends StableID>(
   options: ToolbarOptions<ID>,
 ): Result<ToolbarConnection<ID>> {
-  let choice: TerminalChoice<ID, ToolbarEvent<ID>, ToolbarControlledValues<ID>, ToolbarCommand<ID>, ToolbarState<ID>>
   const controller = createToolbarController<ID, TerminalKeyboardInput>(options, {
     toEvent: (input) => toToolbarEvent<ID>(input, options.orientation),
     unsupported: unsupportedKey,
-    complete: () => { choice.publish() },
   })
   if (!controller.ok) return controller
-  choice = new TerminalChoice(controller.value, options.onUpdate)
+  const choice = new TerminalChoice<ID, ToolbarEvent<ID>, ToolbarControlledValues<ID>, ToolbarCommand<ID>, ToolbarState<ID>>(
+    controller.value, options.onUpdate,
+  )
   return { ok: true, value: {
     getSnapshot: () => choice.getSnapshot(),
     syncControlledValue: (value) => choice.syncControlledValues({ highlightedValue: value }),

@@ -98,7 +98,12 @@ class TerminalCarousel<ID extends StableID>
     terminal: TerminalConfiguration<CarouselConfiguration<ID>>,
     onUpdate: (() => void) | undefined,
   ) {
-    super({ controller, ...(onUpdate === undefined ? {} : { onUpdate }) }, (input) => toCarouselEvent(input, terminal.current), terminal)
+    super(
+      { controller, ...(onUpdate === undefined ? {} : { onUpdate }) },
+      (input) => toCarouselEvent(input, terminal.current),
+      terminal,
+      () => { this.#rotation.update() },
+    )
     this.#rotation = createCarouselRotation(controller, () => {
       const { autoplay } = terminal.current
       return (typeof autoplay === 'object' ? autoplay.scheduler : undefined) ?? PROCESS_TIMERS
@@ -109,9 +114,4 @@ class TerminalCarousel<ID extends StableID>
   public getPosition(): CarouselPosition { return this.controller.getPosition() }
 
   public disconnect(): void { this.#rotation.stop() }
-
-  protected override change<Value>(step: () => Value): Value {
-    try { return super.change(step) }
-    finally { this.#rotation.update() }
-  }
 }

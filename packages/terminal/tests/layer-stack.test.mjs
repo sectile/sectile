@@ -34,8 +34,8 @@ for (const [label, firstError] of [
   ['undefined', undefined],
   ['null', null],
 ]) {
-  test(`terminal layer cascade drains cleanup and preserves the first ${label} through ownership churn`, () => {
-    const scope = createLayerStack()
+  test(`terminal layer cascade drains cleanup and throws ${label} and what failed after it through ownership churn`, () => {
+    const scope = createLayerStack(), laterError = new Error('later close failed')
     for (let cycle = 0; cycle < 16; cycle += 1) {
       const closed = []
       const reentrant = []
@@ -50,7 +50,7 @@ for (const [label, firstError] of [
             snapshots.push(scope.state.layers.map((layer) => layer.id))
             reentrant.push([id, scope.close(id), scope.close('root')])
             if (id === 'leaf') throw firstError
-            if (id === 'grandchild') throw new Error('later close failed')
+            if (id === 'grandchild') throw laterError
           },
         }), true)
       }
@@ -59,7 +59,10 @@ for (const [label, firstError] of [
         close: (reason) => closed.push(['independent', reason]),
       }), true)
 
-      assert.throws(() => scope.close('root'), (error) => Object.is(error, firstError))
+      assert.throws(() => scope.close('root'), (error) => {
+        assert.deepEqual(error.errors, [firstError, laterError])
+        return true
+      })
       assert.deepEqual(closed, [
         ['leaf', 'ancestor-closed'],
         ['grandchild', 'ancestor-closed'],
@@ -93,11 +96,12 @@ test('terminal cascade snapshots preserve same-ID replacement ownership during r
       for (let cycle = 0; cycle < 32; cycle += 1) {
         const trace = []
         const firstError = cycle % 2 === 0 ? new Error('first close failure') : undefined
+        const laterError = new Error('later close failure')
         assert.equal(scope.open({ layer: { id: 'root' }, close: () => trace.push('root-old') }), true)
         assert.equal(scope.open({ layer: { id: 'child', parentID: 'root' }, close: () => {
           trace.push('child-old')
           assert.equal(scope.isTop('child'), true)
-          if (throwing) throw new Error('later close failure')
+          if (throwing) throw laterError
         } }), true)
         assert.equal(scope.open({ layer: { id: 'leaf', parentID: 'child' }, close: () => {
           trace.push('leaf-old')
@@ -107,7 +111,10 @@ test('terminal cascade snapshots preserve same-ID replacement ownership during r
           assert.equal(scope.open({ layer: { id: 'child', parentID: 'root' }, close: () => trace.push('child-new') }), true)
           if (throwing) throw firstError
         } }), true)
-        if (throwing) assert.throws(() => scope.close('root'), (error) => Object.is(error, firstError))
+        if (throwing) assert.throws(() => scope.close('root'), (error) => {
+          assert.deepEqual(error.errors, [firstError, laterError])
+          return true
+        })
         else assert.equal(scope.close('root'), true)
         assert.deepEqual(trace, ['leaf-old', 'child-old'])
         assert.deepEqual(scope.state.layers.map((layer) => layer.id), ['root', 'child'])

@@ -21,8 +21,6 @@ export type TabsEffect<ID extends StableID = StableID> =
 
 export interface TabsOptions<ID extends StableID = StableID> extends TabsControllerOptions<ID> {
   readonly orientation?: 'horizontal' | 'vertical'
-  /** Runs for a tab that a person activated, after the owner has heard of the new value. */
-  readonly onActivate?: (id: ID) => void
   readonly onUpdate?: () => void
 }
 
@@ -47,20 +45,12 @@ export function tryCreateTabs<ID extends StableID>(options: TabsOptions<ID>): Re
 }
 
 function tryCreateTabsConnection<ID extends StableID>(options: TabsOptions<ID>): Result<TabsConnection<ID>> {
-  let choice: TerminalChoice<ID, TabsEvent<ID>, TabsControlledValues<ID>, TabsEffect<ID>>
   const controller = createTabsController<ID, TerminalKeyboardInput, TabsEffect<ID>>(options, {
     toEvent: (input) => toTabsEvent<ID>(input, options.orientation),
     toEffect: toTabsEffect,
     unsupported: unsupportedKey,
-    complete: (effects) => {
-      try {
-        for (const effect of effects) if (effect.type === 'activate-tab') options.onActivate?.(effect.id)
-      } finally { choice.publish() }
-    },
   })
-  if (!controller.ok) return controller
-  choice = new TerminalChoice(controller.value, options.onUpdate)
-  return { ok: true, value: choice }
+  return controller.ok ? { ok: true, value: new TerminalChoice(controller.value, options.onUpdate) } : controller
 }
 
 export function toTabsEvent<ID extends StableID = StableID>(

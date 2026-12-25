@@ -1,4 +1,10 @@
-import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
+import {
+  ControllerView,
+  createFacadeConnection,
+  createSemanticController,
+  type FacadeConnection,
+  type SemanticController,
+} from '@sectile/core/adapter-runtime'
 import { unwrap } from '@sectile/core/result'
 import type { Result } from '@sectile/core'
 import {
@@ -22,7 +28,6 @@ import {
 } from '@sectile/core/pagination'
 import type { RevisionSnapshot } from '@sectile/core/revision'
 import type { TerminalKeyboardInput } from './keyboard.js'
-import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime'
 
 export interface PaginationOptions extends Omit<PaginationModelOptions, 'itemsPerPage'> {
   readonly page?: number
@@ -117,6 +122,7 @@ class TerminalPagination implements PaginationConnection {
   readonly #model: PaginationModel
   readonly #runtime: SemanticController<PaginationState, PaginationEvent, PaginationCommand>
   readonly #controlled: PaginationHeldValues
+  readonly #view: ControllerView
 
   public constructor(
     options: PaginationOptions,
@@ -128,6 +134,7 @@ class TerminalPagination implements PaginationConnection {
     this.#model = model
     this.#runtime = runtime
     this.#controlled = controlled
+    this.#view = new ControllerView(runtime, undefined, options.onUpdate)
   }
 
   public getSnapshot(): RevisionSnapshot<PaginationState> { return this.#runtime.getSnapshot() }
@@ -153,18 +160,16 @@ class TerminalPagination implements PaginationConnection {
       } }
     }
     const { state } = this.getSnapshot()
-    const result = this.#runtime.replace(takePaginationValues(this.#model, state, values))
-    if (!result.ok) return result
+    const next = takePaginationValues(this.#model, state, values)
     // An owner that gave a page past the end is told the one that is shown.
-    if (result.value.state.page !== (values.page ?? state.page)) this.#options.onPageChange?.(result.value.state.page)
-    this.#options.onUpdate?.()
-    return result
+    const shown = next.ok && next.value.page !== (values.page ?? state.page) ? next.value.page : undefined
+    return this.#view.run(() => this.#runtime.replace(next, shown === undefined ? undefined : {
+      notices: [() => { this.#options.onPageChange?.(shown) }],
+    }))
   }
 
   public handleEvent(event: PaginationEvent): boolean {
-    const result = this.#runtime.handle(event)
-    if (result.ok) this.#options.onUpdate?.()
-    return result.ok
+    return this.#view.run(() => this.#runtime.handle(event).ok)
   }
 
   public handleKeyboardInput(input: TerminalKeyboardInput): boolean {

@@ -36,16 +36,12 @@ export function tryCreateToggleGroup<ID extends StableID>(options: ToggleGroupOp
 }
 
 function tryCreateToggleGroupConnection<ID extends StableID>(options: ToggleGroupOptions<ID>): Result<ToggleGroupConnection<ID>> {
-  let choice: TerminalChoice<ID, ToggleGroupEvent<ID>, ToggleGroupControlledValues<ID>, ToggleGroupCommand<ID>>
   const controller = createToggleGroupController<ID, TerminalKeyboardInput, ToggleGroupCommand<ID>>(options, {
     toEvent: (input) => toToggleGroupEvent<ID>(input, options.orientation),
     toEffect: (command) => command,
     unsupported: unsupportedKey,
-    complete: () => { choice.publish() },
   })
-  if (!controller.ok) return controller
-  choice = new TerminalChoice(controller.value, options.onUpdate)
-  return { ok: true, value: choice }
+  return controller.ok ? { ok: true, value: new TerminalChoice(controller.value, options.onUpdate) } : controller
 }
 
 function toToggleGroupEvent<ID extends StableID>(

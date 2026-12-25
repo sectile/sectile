@@ -1,7 +1,7 @@
 /** Controls whose rows, cells or items the application replaces while a person is in them, as grids, trees and feeds. */
 import type { Result } from '@sectile/core'
+import { ControllerView } from '@sectile/core/adapter-runtime'
 import type { RevisionResult, RevisionSnapshot } from '@sectile/core/revision'
-import { createPublication } from '../choice/publication.js'
 import type { TerminalKeyboardInput } from '../keyboard.js'
 
 export interface TerminalTransitionDetails<Event, State, Effect> {
@@ -19,7 +19,10 @@ export interface TerminalControlOptions<Event, State, Effect, Controller> {
 /** The part that Core's controllers of these controls have in common. */
 export interface TerminalController<Event, State, Effect> {
   getSnapshot(): RevisionSnapshot<State>
+  follow(listener: () => void): () => void
   handleEvent(event: Event): RevisionResult<State, Effect>
+  /** Takes a key that types a part of a name, for a control that finds its rows by their names. */
+  search?(input: TerminalKeyboardInput): Result<Event> | null
 }
 
 /** Hands keys and events to a controller, and tells the application once of each new state. */
@@ -27,16 +30,18 @@ export class TerminalControl<Event, State, Effect, Controller extends TerminalCo
   protected readonly controller: Controller
   readonly #toEvent: (input: TerminalKeyboardInput, state: State) => Event | null
   readonly #onTransition: TerminalControlOptions<Event, State, Effect, Controller>['onTransition']
-  readonly #publish: () => void
+  readonly #view: ControllerView
 
+  /** `show` runs for each new state before the application hears of it. */
   public constructor(
     { controller, onTransition, onUpdate }: TerminalControlOptions<Event, State, Effect, Controller>,
     toEvent: (input: TerminalKeyboardInput, state: State) => Event | null,
+    show?: () => void,
   ) {
     this.controller = controller
     this.#toEvent = toEvent
     this.#onTransition = onTransition
-    this.#publish = createPublication(() => controller.getSnapshot().revision, onUpdate)
+    this.#view = new ControllerView(controller, show, onUpdate)
   }
 
   public getSnapshot(): RevisionSnapshot<State> { return this.controller.getSnapshot() }
@@ -50,15 +55,14 @@ export class TerminalControl<Event, State, Effect, Controller extends TerminalCo
   }
 
   public handleKeyboardInput(input: TerminalKeyboardInput): boolean {
+    const found = this.controller.search?.(input) ?? null
+    if (found !== null) return found.ok && this.handleEvent(found.value)
     const event = this.#toEvent(input, this.getSnapshot().state)
     return event !== null && this.handleEvent(event)
   }
 
   /** The new state is in place also when a callback of the application failed, so the application hears of it anyway. */
-  protected change<Value>(step: () => Value): Value {
-    try { return step() }
-    finally { this.#publish() }
-  }
+  protected change<Value>(step: () => Value): Value { return this.#view.run(step) }
 }
 
 /** The part that Core's controllers have in common when their owner may put other items and rules in place. */
@@ -93,8 +97,9 @@ export class TerminalConfiguredControl<
     options: TerminalControlOptions<Event, State, Effect, Controller>,
     toEvent: (input: TerminalKeyboardInput, state: State) => Event | null,
     terminal?: TerminalConfiguration<Configuration>,
+    show?: () => void,
   ) {
-    super(options, toEvent)
+    super(options, toEvent, show)
     this.#terminal = terminal
   }
 

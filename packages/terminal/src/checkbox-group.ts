@@ -36,16 +36,12 @@ export function tryCreateCheckboxGroup<ID extends StableID>(options: CheckboxGro
 }
 
 function tryCreateCheckboxGroupConnection<ID extends StableID>(options: CheckboxGroupOptions<ID>): Result<CheckboxGroupConnection<ID>> {
-  let choice: TerminalChoice<ID, CheckboxGroupEvent<ID>, CheckboxGroupControlledValues<ID>, CheckboxGroupCommand<ID>>
   const controller = createCheckboxGroupController<ID, TerminalKeyboardInput, CheckboxGroupCommand<ID>>(options, {
     toEvent: (input) => toCheckboxGroupEvent<ID>(input, options.orientation),
     toEffect: (command) => command,
     unsupported: unsupportedKey,
-    complete: () => { choice.publish() },
   })
-  if (!controller.ok) return controller
-  choice = new TerminalChoice(controller.value, options.onUpdate)
-  return { ok: true, value: choice }
+  return controller.ok ? { ok: true, value: new TerminalChoice(controller.value, options.onUpdate) } : controller
 }
 
 /** Space is the only key that checks an item. Enter and Escape are left to what is around the group. */

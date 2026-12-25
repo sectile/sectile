@@ -1,3 +1,4 @@
+import { attemptAll } from '@sectile/core/adapter-runtime'
 import {
   applyLayerStackEvent,
   createLayerStackState,
@@ -75,18 +76,8 @@ class ManagedTerminalLayerScope implements TerminalLayerScope {
       this.#close.delete(id)
       return id === initiatingID ? undefined : close
     })
-    let failed = false
-    let firstError: unknown
-    for (const close of callbacks) {
-      try {
-        close?.(reason)
-      } catch (error) {
-        if (!failed) {
-          failed = true
-          firstError = error
-        }
-      }
-    }
-    if (failed) throw firstError
+    attemptAll((attempt) => {
+      for (const close of callbacks) attempt(() => { close?.(reason) })
+    })
   }
 }

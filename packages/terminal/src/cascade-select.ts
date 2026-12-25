@@ -1,5 +1,5 @@
 import {
-  controlledShapeError, createFacadeConnection, createSemanticController, type FacadeConnection,
+  controlledShapeError, ControllerView, createFacadeConnection, createSemanticController, type FacadeConnection,
 } from '@sectile/core/adapter-runtime'
 import { unwrap } from '@sectile/core/result'
 import type { Result, StableID } from '@sectile/core'
@@ -11,7 +11,6 @@ import {
   type CascadeSelectCommand, type CascadeSelectEvent, type CascadeSelectPolicies, type CascadeSelectState,
 } from '@sectile/core/cascade-select'
 import { toTerminalCascadeChoiceEvent, tryCreateTerminalCascadeChoiceDomain } from './choice/cascade.js'
-import { createPublication } from './choice/publication.js'
 import type { TerminalKeyboardInput } from './keyboard.js'
 
 export interface CascadeSelectOptions<ID extends StableID = StableID> {
@@ -86,12 +85,11 @@ function tryCreateCascadeSelectConnection<ID extends StableID>(options: CascadeS
       (previous, proposed) => { if (previous.open !== proposed.open) options.onOpenChange?.(proposed.open) },
     ],
     toEffect: (command) => command,
-    complete: () => { publish() },
   })
   if (!runtime.ok) return runtime
   const controller = runtime.value
   const readState = (): CascadeSelectState<ID> => controller.getSnapshot().state
-  const publish = createPublication(() => controller.getSnapshot().revision, options.onUpdate)
+  const view = new ControllerView(controller, undefined, options.onUpdate)
   return { ok: true, value: Object.freeze({
     tree,
     getSnapshot: () => controller.getSnapshot(),
@@ -100,19 +98,18 @@ function tryCreateCascadeSelectConnection<ID extends StableID>(options: CascadeS
     syncControlledValues: (values: CascadeSelectControlledValues<ID>) => {
       const error = controlledShapeError('cascade select', controlled, values)
       if (error !== null) return { ok: false, error } as const
-      const result = controller.replace(synchronizeCascadeSelectState(tree, readState(), {
+      return view.run(() => controller.replace(synchronizeCascadeSelectState(tree, readState(), {
         ...(values.value === undefined ? {} : { value: values.value }),
         ...(values.highlightedValue === undefined ? {} : { highlighted: values.highlightedValue }),
         ...(values.open === undefined ? {} : { open: values.open }),
-      }, policies))
-      if (result.ok) publish()
-      return result
+      }, policies)))
     },
-    handleEvent: (event: CascadeSelectEvent<ID>) => controller.handle(event).ok,
-    handleKeyboardInput: (input: TerminalKeyboardInput) => {
+    handleEvent: (event: CascadeSelectEvent<ID>) => view.run(() => controller.handle(event).ok),
+    handleKeyboardInput: (input: TerminalKeyboardInput) => view.run(() => {
+      controller.settle()
       const event = toCascadeSelectEvent(input, readState().open)
       return event !== null && controller.handle(event).ok
-    },
+    }),
   }) }
 }
 

@@ -83,30 +83,33 @@ test('terminal facade exposes state, send, update, subscribe, and destroy aliase
   assert.equal(connection.send('previous'), false)
 })
 
-test('terminal ready listbox publishes host effects and observers before callback errors escape', () => {
+test('terminal ready listbox tells of the value, then of the activation, before callback errors escape in order', () => {
   const trace = []
-  const callbackError = new Error('value callback failed')
+  const callbackError = new Error('value callback failed'), updateError = new Error('secondary update callback failed')
   const connection = createListbox({
     items: ['a', 'b'],
     defaultHighlightedValue: 'a',
-    onActivate: (id) => trace.push(`effect:${id}`),
+    onActivate: (id) => trace.push(`activate:${id}`),
     onValueChange: () => {
       trace.push('value')
       throw callbackError
     },
     onUpdate: () => {
       trace.push('update')
-      throw new Error('secondary update callback failed')
+      throw updateError
     },
   })
   connection.subscribe((snapshot) => trace.push(`observer:${snapshot.revision}`))
 
   assert.throws(
     () => connection.handleEvent({ type: 'activate', id: 'b' }),
-    (error) => error === callbackError,
+    (error) => {
+      assert.deepEqual(error.errors, [callbackError, updateError])
+      return true
+    },
   )
   assert.deepEqual(connection.getSnapshot().state.selection.selected, ['b'])
-  assert.deepEqual(trace, ['effect:b', 'value', 'observer:1', 'update'])
+  assert.deepEqual(trace, ['value', 'activate:b', 'observer:1', 'update'])
 
   connection.destroy()
   assert.equal(connection.send('previous'), false)

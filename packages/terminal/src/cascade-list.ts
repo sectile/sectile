@@ -1,5 +1,5 @@
 import {
-  controlledShapeError, createFacadeConnection, createSemanticController, type FacadeConnection,
+  controlledShapeError, ControllerView, createFacadeConnection, createSemanticController, type FacadeConnection,
 } from '@sectile/core/adapter-runtime'
 import type { Result, StableID } from '@sectile/core'
 import {
@@ -11,7 +11,6 @@ import { unwrap } from '@sectile/core/result'
 import type { RevisionSnapshot } from '@sectile/core/revision'
 import type { Tree, TreeNodeInput } from '@sectile/core/tree'
 import { toTerminalCascadeChoiceEvent, tryCreateTerminalCascadeChoiceDomain } from './choice/cascade.js'
-import { createPublication } from './choice/publication.js'
 import type { TerminalKeyboardInput } from './keyboard.js'
 
 export interface CascadeListOptions<ID extends StableID = StableID> {
@@ -86,12 +85,11 @@ function tryCreateCascadeListConnection<ID extends StableID>(
       (previous, proposed) => { if (previous.highlighted !== proposed.highlighted) options.onHighlightedValueChange?.(proposed.highlighted) },
     ],
     toEffect: (command) => command,
-    complete: () => { publish() },
   })
   if (!runtime.ok) return runtime
   const controller = runtime.value
   const readState = (): CascadeListState<ID> => controller.getSnapshot().state
-  const publish = createPublication(() => controller.getSnapshot().revision, options.onUpdate)
+  const view = new ControllerView(controller, undefined, options.onUpdate)
   return { ok: true, value: Object.freeze({
     tree,
     getSnapshot: () => controller.getSnapshot(),
@@ -100,18 +98,16 @@ function tryCreateCascadeListConnection<ID extends StableID>(
     syncControlledValues: (values: CascadeListControlledValues<ID>) => {
       const error = controlledShapeError('cascade list', controlled, values)
       if (error !== null) return { ok: false, error } as const
-      const result = controller.replace(synchronizeCascadeListState(tree, readState(), {
+      return view.run(() => controller.replace(synchronizeCascadeListState(tree, readState(), {
         ...(values.value === undefined ? {} : { value: values.value }),
         ...(values.highlightedValue === undefined ? {} : { highlighted: values.highlightedValue }),
         ...(values.focused === undefined ? {} : { focused: values.focused }),
-      }))
-      if (result.ok) publish()
-      return result
+      })))
     },
-    handleEvent: (event: CascadeListEvent<ID>) => controller.handle(event).ok,
+    handleEvent: (event: CascadeListEvent<ID>) => view.run(() => controller.handle(event).ok),
     handleKeyboardInput: (input: TerminalKeyboardInput) => {
       const event = toTerminalCascadeChoiceEvent<ID>(input)
-      return event !== null && controller.handle(event).ok
+      return event !== null && view.run(() => controller.handle(event).ok)
     },
   }) }
 }
