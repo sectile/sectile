@@ -8,13 +8,13 @@ Every runtime ESM export inherits an explicit package public contract. Hot inter
 
 | Package | Runtime export keys | Aliases | Internal hot operations |
 |---|---:|---:|---:|
-| core | 486 | 26 | 94 |
+| core | 477 | 27 | 92 |
 | chart | 97 | 0 | 16 |
 | dom | 638 | 185 | 64 |
 | form | 27 | 0 | 12 |
 | tabular | 102 | 0 | 12 |
 | temporal | 166 | 13 | 5 |
-| terminal | 347 | 167 | 9 |
+| terminal | 337 | 162 | 9 |
 | virtual | 115 | 0 | 38 |
 | vue | 1034 | 438 | 18 |
 
@@ -48,9 +48,7 @@ Every runtime ESM export inherits an explicit package public contract. Hot inter
 | core:color.convert | trusted | `O(1)` worst-case | `O(1)` | `O(1)` | `O(1)` | forbidden | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | core:color.gamut | external | `O(kGamut)` worst-case | `O(1)` | `O(1)` | `O(1)` | forbidden | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | core:combobox.select-canonical | trusted | `O(1)` expected | `O(1)` | `O(1)` | `O(n)` | forbidden | packages/core/tests/composites/combobox.reference-law.test.mjs |
-| core:exact-ratio.arithmetic | external | `O(M(b) + b*D(b))` worst-case | `O(b)` | `O(b)` | `O(b)` | forbidden | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
-| core:exact-ratio.compare | external | `O(M(b) + b)` worst-case | `O(b)` | `O(1)` | `O(1)` | forbidden | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
-| core:exact-ratio.format-percentage | external | `O(b*D(b))` worst-case | `O(b)` | `O(b)` | `O(1)` | forbidden | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
+| core:exact-ratio.format-percentage | external | `O(D(b))` worst-case | `O(b)` | `O(b)` | `O(1)` | forbidden | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | core:foundation.machine-update | trusted | `O(cCommand)` worst-case | `O(1)` | `O(cCommand)` | `O(cCommand)` | allowed | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | core:foundation.result-construction | external | `O(1)` worst-case | `O(1)` | `O(1)` | `O(1)` | forbidden | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | core:geometry.bounds | external | `O(nRect)` worst-case | `O(1)` | `O(1)` | `O(1)` | allowed | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |

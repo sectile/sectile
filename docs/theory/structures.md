@@ -25,7 +25,9 @@ value(tick) = origin + tick × step
 0 ≤ tick ≤ count
 ```
 
-The integer tick is authoritative. Numeric values, ratios, snapping, clamping, and increments are projections from that tick, which keeps decimal steps exact and avoids floating-point drift. Slider, spin button, number field, quantity field, and splitter behavior build on this model.
+Within one range the integer tick is authoritative. Numeric values, ratios, snapping, clamping, and increments are projections from that tick, which keeps decimal steps exact and avoids floating-point drift. Slider, spin button, and splitter behavior build on this model.
+
+A tick names a value only together with its range: tick 3 is another number once the bounds or the step change. A control that outlives its range therefore keeps the decimal value and finds the tick in the range that is in place. A value that the new range does not have gives way to the nearest one, and to the upper one of two that are equally near.
 
 ## Grid
 

@@ -74,6 +74,8 @@ console.log(opacity.valueAt(20)) // "1"
 
 This pattern is useful for sliders, quantity fields, percentages, zoom levels, and other controls whose valid values lie on a known decimal step. Keep the string value while exact decimal behavior matters; convert at an application boundary only when the destination requires another representation.
 
+`snap()` leads any decimal to the nearest value, also one beyond a bound, and `nearestTick()` gives the step of that value. Store the value rather than its tick: a tick means another number once the bounds or the step change.
+
 ## Drive interaction state without a renderer
 
 Composite Core modules combine the smaller structures into complete interaction transitions. A Listbox, for example, can own cursor and selection behavior while your host decides how to focus or activate a rendered item.

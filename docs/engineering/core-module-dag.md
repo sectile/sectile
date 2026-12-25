@@ -2,13 +2,13 @@
 
 > Generated from `verification/core-layers/manifest.json` and Core source imports.
 
-Modules: 136; edges: 648; public subpaths: 78; cycles: 0; upward edges: 0.
+Modules: 137; edges: 667; public subpaths: 78; cycles: 0; upward edges: 0.
 
 ## Layers
 
 | Layer | Modules |
 |---|---:|
-| composites | 13 |
+| composites | 14 |
 | editing | 5 |
 | foundation | 3 |
 | kernel | 7 |
@@ -22,26 +22,26 @@ Modules: 136; edges: 648; public subpaths: 78; cycles: 0; upward edges: 0.
 
 | Module | Transitive dependents | Public subpaths |
 |---|---:|---:|
-| `src/error-code.ts` | 132 | 77 |
-| `src/result.ts` | 130 | 77 |
-| `src/shared.ts` | 131 | 77 |
-| `src/internal/kernel/foundation.ts` | 125 | 72 |
+| `src/error-code.ts` | 133 | 77 |
+| `src/result.ts` | 131 | 77 |
+| `src/shared.ts` | 132 | 77 |
+| `src/internal/kernel/foundation.ts` | 126 | 72 |
 | `src/internal/kernel/machine.ts` | 88 | 50 |
-| `src/internal/kernel/indexed-sequence.ts` | 67 | 33 |
-| `src/structures/sequence.ts` | 65 | 33 |
+| `src/internal/kernel/indexed-sequence.ts` | 71 | 36 |
+| `src/structures/sequence.ts` | 69 | 36 |
+| `src/interaction.ts` | 31 | 24 |
 | `src/internal/state/cursor.state.ts` | 53 | 23 |
-| `src/interaction.ts` | 25 | 20 |
-| `src/identity.ts` | 22 | 17 |
-| `src/internal/runtime/revision.runtime.ts` | 23 | 17 |
-| `src/revision.ts` | 22 | 17 |
-| `src/adapter-runtime.ts` | 21 | 16 |
+| `src/identity.ts` | 28 | 21 |
+| `src/internal/runtime/revision.runtime.ts` | 29 | 21 |
+| `src/revision.ts` | 28 | 21 |
+| `src/adapter-runtime.ts` | 27 | 20 |
+| `src/owned-controller.ts` | 26 | 19 |
 | `src/internal/state/selection.state.ts` | 37 | 16 |
-| `src/owned-controller.ts` | 20 | 15 |
 | `src/internal/state/choice.state.ts` | 29 | 13 |
 | `src/structures/tree.ts` | 24 | 13 |
-| `src/internal/kernel/decimal.ts` | 18 | 12 |
+| `src/internal/kernel/decimal.ts` | 19 | 12 |
 | `src/choice-controller.ts` | 12 | 10 |
-| `src/internal/kernel/bounded-scalar.ts` | 14 | 9 |
+| `src/internal/kernel/bounded-scalar.ts` | 15 | 9 |
 
 ## Public subpaths
 
@@ -80,10 +80,10 @@ Modules: 136; edges: 648; public subpaths: 78; cycles: 0; upward edges: 0.
 | `./menu` | `src/menu.ts` | public | `src/internal/composites/menu.composite.ts`, `src/internal/composites/menu.composite.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/tree.ts` |
 | `./menu-button` | `src/menu-button.ts` | public | `src/internal/composites/menu.composite.ts`, `src/internal/composites/menu.composite.ts`, `src/menu.ts`, `src/menu.ts` |
 | `./menubar` | `src/menubar.ts` | public | `src/internal/composites/menu.composite.ts`, `src/internal/composites/menu.composite.ts`, `src/menu.ts`, `src/menu.ts` |
-| `./meter` | `src/meter.ts` | public | `src/internal/kernel/bounded-scalar.ts`, `src/internal/kernel/foundation.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/range.ts` |
-| `./meter-group` | `src/meter-group.ts` | public | `src/internal/kernel/bounded-scalar.ts`, `src/internal/kernel/foundation.ts`, `src/meter.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/range.ts` |
+| `./meter` | `src/meter.ts` | public | `src/internal/composites/meter.composite.ts`, `src/internal/composites/meter.composite.ts`, `src/internal/kernel/bounded-scalar.ts`, `src/internal/kernel/foundation.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/range.ts` |
+| `./meter-group` | `src/meter-group.ts` | public | `src/internal/composites/meter.composite.ts`, `src/internal/kernel/bounded-scalar.ts`, `src/internal/kernel/foundation.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/range.ts` |
 | `./metric-index` | `src/structures/metric-index.ts` | structures | `src/internal/kernel/foundation.ts`, `src/result.ts`, `src/shared.ts` |
-| `./multi-thumb-slider` | `src/multi-thumb-slider.ts` | public | `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/internal/state/cursor.state.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/range.ts`, `src/structures/sequence.ts` |
+| `./multi-thumb-slider` | `src/multi-thumb-slider.ts` | public | `src/interaction.ts`, `src/internal/composites/slider.composite.ts`, `src/internal/kernel/bounded-scalar.ts`, `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/internal/state/cursor.state.ts`, `src/owned-controller.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/range.ts`, `src/structures/sequence.ts` |
 | `./navigation-menu` | `src/navigation-menu.ts` | public | `src/internal/composites/menu.composite.ts`, `src/internal/composites/menu.composite.ts`, `src/menu.ts`, `src/menu.ts`, `src/structures/tree.ts` |
 | `./number-field` | `src/number-field.ts` | public | `src/editing/number-field-format.ts`, `src/editing/number-field-format.ts`, `src/internal/kernel/decimal.ts`, `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/result.ts`, `src/shared.ts`, `src/text.ts` |
 | `./number-field-format` | `src/editing/number-field-format.ts` | editing | `src/internal/kernel/digit.ts`, `src/internal/kernel/foundation.ts`, `src/result.ts`, `src/shared.ts` |
@@ -103,8 +103,8 @@ Modules: 136; edges: 648; public subpaths: 78; cycles: 0; upward edges: 0.
 | `./selection` | `src/selection.ts` | public | `src/internal/state/selection.state.ts`, `src/shared.ts` |
 | `./selection-expression` | `src/structures/selection-expression.ts` | structures | `src/internal/kernel/foundation.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/sequence.ts` |
 | `./sequence` | `src/structures/sequence.ts` | structures | `src/internal/kernel/foundation.ts`, `src/internal/kernel/indexed-sequence.ts`, `src/result.ts`, `src/shared.ts`, `src/shared.ts` |
-| `./slider` | `src/slider.ts` | public | `src/internal/composites/slider.composite.ts`, `src/internal/composites/slider.composite.ts` |
-| `./spin-button` | `src/spin-button.ts` | public | `src/internal/composites/slider.composite.ts`, `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/range.ts` |
+| `./slider` | `src/slider.ts` | public | `src/interaction.ts`, `src/internal/composites/slider.composite.ts`, `src/internal/composites/slider.composite.ts`, `src/internal/kernel/bounded-scalar.ts`, `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/owned-controller.ts`, `src/shared.ts`, `src/structures/range.ts` |
+| `./spin-button` | `src/spin-button.ts` | public | `src/interaction.ts`, `src/internal/composites/slider.composite.ts`, `src/internal/kernel/bounded-scalar.ts`, `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/owned-controller.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/range.ts` |
 | `./switch` | `src/switch.ts` | public | `src/internal/state/checked.state.ts`, `src/result.ts`, `src/shared.ts` |
 | `./tabs` | `src/tabs.ts` | public | `src/choice-controller.ts`, `src/interaction.ts`, `src/internal/composites/linear-choice.composite.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/sequence.ts` |
 | `./tags-input` | `src/tags-input.ts` | public | `src/interaction.ts`, `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/owned-controller.ts`, `src/result.ts`, `src/shared.ts` |
@@ -124,4 +124,4 @@ Modules: 136; edges: 648; public subpaths: 78; cycles: 0; upward edges: 0.
 | `./tree-select` | `src/tree-select.ts` | public | `src/internal/composites/tree-select.composite.ts`, `src/internal/composites/tree-select.composite.ts`, `src/internal/composites/tree-select.composite.ts` |
 | `./tree-view` | `src/tree-view.ts` | public | `src/choice-controller.ts`, `src/identity.ts`, `src/interaction.ts`, `src/internal/composites/tree-selection.composite.ts`, `src/internal/composites/tree-selection.composite.ts`, `src/internal/composites/tree-view.composite.ts`, `src/internal/composites/tree-view.composite.ts`, `src/internal/composites/tree-view.composite.ts`, `src/internal/state/checked.state.ts`, `src/owned-controller.ts`, `src/shared.ts`, `src/structures/sequence.ts`, `src/structures/tree.ts` |
 | `./units` | `src/units.ts` | public | `src/internal/kernel/decimal.ts`, `src/internal/kernel/foundation.ts`, `src/result.ts`, `src/shared.ts` |
-| `./window-splitter` | `src/window-splitter.ts` | public | `src/internal/composites/slider.composite.ts`, `src/internal/composites/slider.composite.ts` |
+| `./window-splitter` | `src/window-splitter.ts` | public | `src/slider.ts` |

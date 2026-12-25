@@ -232,12 +232,12 @@ const guideNotes: Readonly<Record<string, Notes>> = {
   },
   sheet: panel,
   slider: {
-    'page-step': '키보드 <kbd>Page Up</kbd> 또는 <kbd>Page Down</kbd>을 한 번 누를 때 값을 변경할 크기를 지정합니다.',
+    'page-step': '<kbd>Page Up</kbd> 또는 <kbd>Page Down</kbd>을 한 번 누를 때 이동할 단계 수를 지정합니다. 지정하지 않으면 10단계씩 이동합니다.',
     role: '슬라이더가 보조 기술에 노출할 역할을 지정합니다.',
   },
   'spin-button': {
     ...typedDraft,
-    page: '<kbd>Page Up</kbd> 또는 <kbd>Page Down</kbd>으로 값을 조작할 때 적용할 변경 폭을 지정합니다.',
+    page: '<kbd>Page Up</kbd> 또는 <kbd>Page Down</kbd>을 한 번 누를 때 이동할 단계 수를 지정합니다. 지정하지 않으면 10단계씩 이동합니다.',
     parse: '편집 중인 문자열을 확정할 숫자 값으로 해석합니다.',
   },
   'tags-input': {

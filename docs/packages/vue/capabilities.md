@@ -316,6 +316,10 @@ steps, as long as a step is left. The details carry `step`, the committed
   the committed value otherwise. A step that is taken over uses the typed text
   up: the next request carries `draft: null`.
 - Home and End name a value of the range, so they propose it without a request.
+- A page key goes ten steps, unless `pageStep` or `policies.page` names another
+  number of steps.
+- A typed text that is empty, no number, outside the range or between two steps
+  stays in the input, and the field shows the message for that reason.
 - The increment and decrement buttons repeat their step while a press holds
   them, until the bound. The `click` that ends such a press still arrives, with
   its default prevented.

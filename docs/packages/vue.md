@@ -244,7 +244,11 @@ Nested providers inherit omitted values. A component-specific portal target stil
 
 ## Match slider input to the track
 
-Set `direction="rtl"` on a horizontal `SliderRoot` or `MultiThumbSliderRoot` whose minimum is at the right edge. Pointer input and the horizontal arrow keys follow the same direction. Use logical positioning such as `inset-inline-start` with RTL styles on the track. The input direction defaults to `ltr`.
+Set `direction="rtl"` on a horizontal `SliderRoot`, `MultiThumbSliderRoot` or `WindowSplitterRoot` whose minimum is at the right edge. Pointer input and the horizontal arrow keys follow the same direction. Use logical positioning such as `inset-inline-start` with RTL styles on the track. Without `direction` they follow the nearest `HostProvider`, and `ltr` without one.
+
+## Change the bounds of a range control
+
+`SliderRoot`, `MultiThumbSliderRoot`, `WindowSplitterRoot` and `SpinButtonRoot` take another `min`, `max` or `step` at any time, also during a drag. A value that the new range does not have is shown as the nearest one that it has. With `v-model` the control proposes that value once, so the application learns of it; a value that the component holds itself changes without an event. A `max` that is no whole number of steps above `min` is an error, and the control keeps the range that it had.
 
 ## Load more items into a feed
 

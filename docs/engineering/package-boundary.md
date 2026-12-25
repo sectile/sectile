@@ -19,6 +19,29 @@ against an earlier ceiling, because the imported package recorded none. The
 package-structure manifest and `verification/semantic-authority.json` classify
 Opus as a presentation owner once the package exists in the workspace.
 
+## December 2026 sliders, splitters and spin buttons
+
+A slider, a slider with several thumbs, a window splitter and a spin button threw
+an error when their owner changed the bounds, and each host found the value next
+to a pointer by its own rule. Core has one controller for each of them now. It
+puts a value that the new range does not hold at the nearest one, tells its owner
+of that, and reads a page as a number of steps. DOM and Terminal translate the
+input, and Vue forwards its props.
+
+| Package | JavaScript in bytes | Payload in bytes | Growth |
+| --- | ---: | ---: | ---: |
+| Core | 582,669 → 582,533 | 1,320,544 → 1,330,833 | 0.78% |
+| DOM | 1,447,074 → 1,439,816 | 3,254,658 → 3,252,615 | -0.06% |
+| Terminal | 220,790 → 209,552 | 544,722 → 526,090 | -3.42% |
+| Vue | 1,018,715 → 1,009,265 | 2,956,495 → 2,939,671 | -0.57% |
+
+The four packages lose 28,082 bytes of JavaScript together, and no fixture leaves
+its bundle budget. The declarations of Core exceed the five-percent-plus-32-byte
+allowance over the last recorded baseline, which predates the carousel, the tags
+input and the editable, so the measured artifact becomes the new baseline. Their
+absolute ceiling moves from 302,000 to 311,000 bytes for a measured 308,850, and
+that of the payload from 1,327,000 to 1,337,000 bytes.
+
 ## December 2026 carousels, tags inputs and editables
 
 A carousel, a tags input and an editable had no step for a change that comes

@@ -64,8 +64,6 @@ invariant: layout.length = P, every entry >= 0, sum(layout) = resolution
   and Vue use a fixed percentage resolution, for example 10 000 units (0.01 %).
   Terminal uses the available cell count, so Terminal sizes are whole cells
   without a separate rounding step. Integer units keep the sum invariant exact.
-  `ExactRatio` remains available for host conversion but is not the stored
-  representation.
 - **Panel constraints**, per panel and in resolution units: `min`, `max`,
   `collapsible`, `collapsedSize` (default 0), `defaultSize`. Hosts convert
   pixel constraints into units from a measured extent (see DOM). Minimums round
@@ -167,13 +165,13 @@ observer, and it changes public subpaths. It is therefore strict.
    changes converted constraints.
 5. **Existing APIs considered.** The internal slider composite holds one scalar
    and cannot express a partition. `QuantizedRange` describes one scalar range.
-   `ExactRatio` provides exact rational arithmetic, which is useful for
-   conversion but costlier than integer units for the stored layout.
-   `metric-index` provides prefix sums for large collections; with small P a
-   linear pass is simpler (performance rule: a simple scan for small bounded
-   collections). No existing Core owner partitions an extent. A text search of
-   `packages/*/src` for column-resize and min-width distribution logic found no
-   second implementation to reuse or replace.
+   `ExactRatio` is a pair of integers without arithmetic of its own, and integer
+   units need none. The extent index of `@sectile/virtual` provides prefix sums
+   for large collections; with small P a linear pass is simpler (performance
+   rule: a simple scan for small bounded collections). No existing Core owner
+   partitions an extent. A text search of `packages/*/src` for column-resize and
+   min-width distribution logic found no second implementation to reuse or
+   replace.
 6. **Public API and lifecycle.**
    - New `./splitter` subpaths in Core, DOM, Terminal and Vue.
    - `./window-splitter` is removed in all four packages with no alias (D1).

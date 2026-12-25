@@ -114,12 +114,16 @@ event; the only additional obligation is the DOM `separator` projection. Sectile
 reuses the bounded slider algebra and exposes a role-specific host facade instead of
 inventing a second primitive machine.
 
+Both keep the decimal text of a value and not its tick, because a tick names another value
+as soon as the owner changes the bounds. One reconciling step takes a value of the owner
+and new bounds alike: the nearest value of the range takes the place of one it lacks.
+
 ## Verified composite: spin button
 
 Spin button is not a slider projection because the same committed tick may coexist with
-different valid or invalid text drafts. Its state is `tick × optional draft`; range events
-clear a draft, commit parses onto the exact range lattice, and invalid commits reject
-without losing the draft. Independent reference enumeration and both host witnesses cover
+different valid or invalid text drafts. Its state is `value × optional draft`, where the
+value is the decimal text of a tick; range events clear a draft, commit parses onto the
+exact range lattice, and invalid commits reject without losing the draft. Independent reference enumeration and both host witnesses cover
 valid commit, invalid draft preservation, cancellation, and range movement.
 
 ## Verified family: popup surfaces
@@ -132,7 +136,7 @@ distinct command projections and escape handling.
 
 ## Verified composite: multi-thumb slider
 
-Multi-thumb slider owns a stable thumb sequence and one atomic tick vector. With crossing
+Multi-thumb slider owns a stable thumb sequence and one atomic vector of values. With crossing
 disabled, every adjacent pair preserves ordering and the configured minimum gap. A move
 clamps against both the range and neighboring thumbs, so independent slider machines cannot
 represent the invariant without an external coordinator. Bounded differential comparison
