@@ -287,7 +287,7 @@
       "types": "dist/temporal/year-range-picker.d.ts"
     }
   ],
-  "fingerprint": "49eed756feee44fe5fa5e6a84eb5888d61c16d60c2da78d7f077607136454eed",
+  "fingerprint": "97eb740594a9cd5e51dd0cfc1065a177404bd085da414778725ca5d041e91e12",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -303,7 +303,7 @@
     },
     {
       "path": "dist/carousel.d.ts",
-      "sha256": "9ab8312017921194cd9122438807fe4daa98b710e651e977e83c03927133f807"
+      "sha256": "9bea56ca4c111d94219a704fbc2bb2b5f483b8cec224c704a1ee9d21a18329aa"
     },
     {
       "path": "dist/cascade-list.d.ts",
@@ -347,7 +347,7 @@
     },
     {
       "path": "dist/editable.d.ts",
-      "sha256": "9d094d57d7f56f1e46e5c2a8b63920974480b5780e229844a55aaffbf29075ff"
+      "sha256": "5b6e7411200f1cfa8dae9a1d1d5d486086538f9644f6ce8bdb0c21d0a29392f8"
     },
     {
       "path": "dist/feed.d.ts",
@@ -359,7 +359,7 @@
     },
     {
       "path": "dist/index.d.ts",
-      "sha256": "19752dfa988640e5a7bc6509c5cd23ec7f96deae15d93ec9271531a42321e147"
+      "sha256": "2aae2e8052fb8fe4227a5093bb725682ab28af92a596ce2e9ef8fb699ad12876"
     },
     {
       "path": "dist/keyboard.d.ts",
@@ -479,7 +479,7 @@
     },
     {
       "path": "dist/tags-input.d.ts",
-      "sha256": "bf32454015a48a7bcfc4322a0158f563e37cbd5117fdfc8ce1411bf34ba68ab5"
+      "sha256": "a8c0128ee451d7250ed3b6bb139d777ef2506c697d6ae45c087aef31b52c0a6f"
     },
     {
       "path": "dist/temporal/calendar.d.ts",

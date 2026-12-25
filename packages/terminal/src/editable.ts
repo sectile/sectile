@@ -1,26 +1,23 @@
-import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
-import { unwrap } from '@sectile/core/result'
 import type { Result } from '@sectile/core'
-import type { RevisionSnapshot } from '@sectile/core/revision'
+import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import {
-  applyEditableEvent,
-  tryCreateEditableState,
+  createEditableController,
   type EditableCommand,
+  type EditableConfiguration,
+  type EditableController,
+  type EditableControlledValues,
+  type EditableControllerOptions,
   type EditableEvent,
-  type EditablePolicies,
   type EditableState,
 } from '@sectile/core/editable'
-import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime'
+import { unwrap } from '@sectile/core/result'
+import { unsupportedKey } from './choice/terminal-choice.js'
+import { TerminalConfiguredControl, type TerminalConfiguredConnection } from './composite/terminal-control.js'
 import { applyTerminalTextInput, type TerminalKeyboardInput } from './keyboard.js'
 
-export interface EditableOptions {
-  readonly value?: string
-  readonly defaultValue?: string
-  readonly disabled?: boolean
-  readonly readOnly?: boolean
-  readonly policies?: EditablePolicies
-  readonly onValueChange?: (value: string) => void
-  readonly onEditingChange?: (editing: boolean) => void
+export type { EditableConfiguration, EditableControlledValues } from '@sectile/core/editable'
+
+export interface EditableOptions extends EditableControllerOptions {
   readonly onUpdate?: () => void
 }
 
@@ -28,11 +25,12 @@ export type EditableValueChangeHandler = NonNullable<EditableOptions['onValueCha
 export type EditableEditingChangeHandler = NonNullable<EditableOptions['onEditingChange']>
 export type EditableUpdateHandler = NonNullable<EditableOptions['onUpdate']>
 
-export interface EditableConnection {
-  getSnapshot(): RevisionSnapshot<EditableState>
-  syncControlledValue(value: string): Result<RevisionSnapshot<EditableState>>
-  handleEvent(event: EditableEvent): boolean
-  handleKeyboardInput(input: TerminalKeyboardInput): boolean
+/** A terminal has no focus of its own, so an application sends `leave` when a person goes on to something else. */
+export interface EditableConnection extends TerminalConfiguredConnection<
+  EditableEvent, EditableState, EditableConfiguration, EditableControlledValues
+> {
+  /** Whether the policies take the text as it is now. */
+  canCommit(): boolean
 }
 
 export function createEditable(options: EditableOptions = {}): FacadeConnection<EditableConnection> {
@@ -40,75 +38,34 @@ export function createEditable(options: EditableOptions = {}): FacadeConnection<
 }
 
 export function tryCreateEditable(options: EditableOptions = {}): Result<FacadeConnection<EditableConnection>> {
-  return createFacadeConnection(options, (resolved) => tryCreateEditableConnection(resolved))
-}
-
-function tryCreateEditableConnection(options: EditableOptions): Result<EditableConnection> {
-  const controlled = options.value !== undefined
-  const runtime = createSemanticController<EditableState, EditableEvent, EditableCommand, EditableCommand>({
-    initial: tryCreateEditableState(options.value ?? options.defaultValue ?? ''),
-    reducer: (state, event) => applyEditableEvent(state, event, options.policies),
-    reconcile: (previous, proposed) => tryCreateEditableState(
-      controlled ? previous.value : proposed.value,
-      proposed.editing ? proposed.draft : controlled ? previous.value : proposed.value,
-      proposed.editing,
-    ),
-    notify: [
-      (previous, proposed) => {
-        if (previous.value !== proposed.value) options.onValueChange?.(proposed.value)
-      },
-      (previous, proposed) => {
-        if (previous.editing !== proposed.editing) options.onEditingChange?.(proposed.editing)
-      },
-    ],
-    toEffect: (command) => command,
-    interaction: options,
+  return createFacadeConnection(options, (connected: EditableOptions): Result<EditableConnection> => {
+    const controller = createEditableController<TerminalKeyboardInput, EditableCommand>(connected, {
+      toEvent: toEditableEvent,
+      toEffect: (command) => command,
+      unsupported: unsupportedKey,
+    })
+    return controller.ok
+      ? { ok: true, value: new TerminalEditable({ ...connected, controller: controller.value }, toEditableEvent) }
+      : controller
   })
-  return runtime.ok
-    ? { ok: true, value: new TerminalEditable(options, runtime.value, controlled) }
-    : runtime
 }
 
-class TerminalEditable implements EditableConnection {
-  readonly #options: EditableOptions
-  readonly #runtime: SemanticController<EditableState, EditableEvent, EditableCommand>
-  readonly #controlled: boolean
+function toEditableEvent(input: TerminalKeyboardInput, { draft, editing }: EditableState): EditableEvent | null {
+  const { key, altKey, ctrlKey } = input
+  if (altKey === true || ctrlKey === true) return null
+  if (key === 'enter') return editing ? 'commit' : 'start-edit'
+  // Without an edit the key is for what is around the control.
+  if (!editing) return null
+  if (key === 'escape') return 'cancel'
+  const text = applyTerminalTextInput(draft, input)
+  return text === null ? null : { type: 'input', text }
+}
 
-  public constructor(
-    options: EditableOptions,
-    runtime: SemanticController<EditableState, EditableEvent, EditableCommand>,
-    controlled: boolean,
-  ) {
-    this.#options = options
-    this.#runtime = runtime
-    this.#controlled = controlled
-  }
-
-  public getSnapshot(): RevisionSnapshot<EditableState> {
-    return this.#runtime.getSnapshot()
-  }
-
-  public syncControlledValue(value: string): Result<RevisionSnapshot<EditableState>> {
-    if (!this.#controlled) {
-      return { ok: false, error: { class: 'construction', code: 'uncontrolled-controller-sync', message: 'An uncontrolled editable cannot be synchronized externally.' } }
-    }
-    const state = this.getSnapshot().state
-    const result = this.#runtime.replace(tryCreateEditableState(value, state.editing ? state.draft : value, state.editing))
-    if (result.ok) this.#options.onUpdate?.()
-    return result
-  }
-
-  public handleEvent(event: EditableEvent): boolean {
-    const result = this.#runtime.handle(event)
-    if (result.ok) this.#options.onUpdate?.()
-    return result.ok
-  }
-
-  public handleKeyboardInput(input: TerminalKeyboardInput): boolean {
-    if (input.key === 'enter') return this.handleEvent(this.getSnapshot().state.editing ? 'commit' : 'start-edit')
-    if (input.key === 'escape') return this.handleEvent('cancel')
-    if (!this.getSnapshot().state.editing) return false
-    const draft = applyTerminalTextInput(this.getSnapshot().state.draft, input)
-    return draft === null ? false : this.handleEvent({ type: 'input', text: draft })
-  }
+class TerminalEditable
+  extends TerminalConfiguredControl<
+    EditableEvent, EditableState, EditableCommand, EditableConfiguration, EditableControlledValues,
+    EditableController<TerminalKeyboardInput, EditableCommand>
+  >
+  implements EditableConnection {
+  public canCommit(): boolean { return this.controller.canCommit() }
 }

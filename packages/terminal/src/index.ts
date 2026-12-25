@@ -40,7 +40,14 @@ export {
   type PaginationOptions,
 } from './pagination.js'
 export { createPinInput, tryCreatePinInput, type PinInputConnection, type PinInputOptions } from './pin-input.js'
-export { createTagsInput, tryCreateTagsInput, type TagsInputConnection, type TagsInputOptions } from './tags-input.js'
+export {
+  createTagsInput, tryCreateTagsInput,
+  type TagsInputChange,
+  type TagsInputConfiguration,
+  type TagsInputConnection,
+  type TagsInputControlledValues,
+  type TagsInputOptions,
+} from './tags-input.js'
 export {
   createTabs, tryCreateTabs,
   toTabsEffect,
@@ -99,10 +106,10 @@ export { createMenuButton, tryCreateMenuButton, type MenuButtonConnection, type 
 export {
   createCarousel, tryCreateCarousel,
   type CarouselAutoplayOptions,
+  type CarouselConfiguration,
   type CarouselConnection,
   type CarouselControlledValues,
   type CarouselOptions,
-  type CarouselScheduleHandler,
   type CarouselScheduler,
 } from './carousel.js'
 export {
@@ -226,7 +233,13 @@ export {
   type TextTransitionDetails,
   type TextValueChangeDetails,
 } from './text.js'
-export { createEditable, tryCreateEditable, type EditableConnection, type EditableOptions } from './editable.js'
+export {
+  createEditable, tryCreateEditable,
+  type EditableConfiguration,
+  type EditableConnection,
+  type EditableControlledValues,
+  type EditableOptions,
+} from './editable.js'
 export type { TerminalKeyboardInput } from './keyboard.js'
 export { createDateField, tryCreateDateField, type DateFieldConnection, type DateFieldControlledValues, type DateFieldOptions } from './temporal/date-field.js'
 export { createDateRangeField, tryCreateDateRangeField, type DateRangeFieldConnection, type DateRangeFieldControlledValues, type DateRangeFieldOptions } from './temporal/date-range-field.js'
@@ -268,7 +281,6 @@ export type {
   CalendarValueChangeHandler,
 } from './temporal/calendar.js'
 export type {
-  CarouselAnnounceHandler,
   CarouselPausedChangeHandler,
   CarouselUpdateHandler,
   CarouselValueChangeHandler,
@@ -451,6 +463,7 @@ export type {
   TabsValueChangeHandler,
 } from './tabs.js'
 export type {
+  TagsInputAnnounceHandler,
   TagsInputInputValueChangeHandler,
   TagsInputUpdateHandler,
   TagsInputValueChangeHandler,

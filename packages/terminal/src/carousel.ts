@@ -1,74 +1,55 @@
-import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
-import { unwrap } from '@sectile/core/result'
 import type { Result, StableID } from '@sectile/core'
-import { tryCreateSequence, type Sequence } from '@sectile/core/sequence'
+import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
 import {
-  applyCarouselEvent,
-  tryCreateCarouselState,
-  getCarouselPosition,
-  isCarouselRotationPaused,
-  type CarouselCommand,
+  createCarouselController,
+  createCarouselRotation,
+  type CarouselAutoplay,
+  type CarouselConfiguration as CoreCarouselConfiguration,
+  type CarouselControlledValues,
+  type CarouselController,
+  type CarouselControllerOptions,
   type CarouselEvent,
-  type CarouselPolicies,
+  type CarouselMove,
   type CarouselPosition,
+  type CarouselRotation,
+  type CarouselScheduler,
   type CarouselState,
 } from '@sectile/core/carousel'
+import { unwrap } from '@sectile/core/result'
 import type { RevisionSnapshot } from '@sectile/core/revision'
+import { unsupportedKey } from './choice/terminal-choice.js'
+import { TerminalConfiguredControl, type TerminalConfiguredConnection } from './composite/terminal-control.js'
 import type { TerminalKeyboardInput } from './keyboard.js'
-import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime'
 
-export type CarouselScheduleHandler = () => void
+export type { CarouselControlledValues, CarouselScheduler } from '@sectile/core/carousel'
 
-export interface CarouselScheduler {
-  schedule(callback: CarouselScheduleHandler, delayMs: number): unknown
-  cancel(token: unknown): void
-}
-
-export interface CarouselAutoplayOptions {
-  readonly delayMs?: number
-  readonly stopOnInteraction?: boolean
+export interface CarouselAutoplayOptions extends CarouselAutoplay {
+  /** Counts the time that a slide stays. Defaults to the timers of the process. */
   readonly scheduler?: CarouselScheduler
 }
 
-export interface CarouselOptions<ID extends StableID = StableID> {
-  readonly slides: readonly ID[]
-  readonly value?: ID | null
-  readonly defaultValue?: ID | null
-  readonly paused?: boolean
-  readonly defaultPaused?: boolean
-  readonly disabled?: boolean
-  readonly policies?: CarouselPolicies
-  readonly orientation?: 'horizontal' | 'vertical'
+/** What an owner can change while the carousel is in use. What it leaves out takes its default. */
+export interface CarouselConfiguration<ID extends StableID = StableID> extends Omit<CoreCarouselConfiguration<ID>, 'autoplay'> {
   readonly autoplay?: boolean | CarouselAutoplayOptions
-  readonly onValueChange?: (value: ID | null) => void
-  readonly onPausedChange?: (paused: boolean) => void
-  readonly onAnnounce?: (id: ID) => void
+  /** Which arrows move between the slides. Defaults to `horizontal`. */
+  readonly orientation?: 'horizontal' | 'vertical'
+}
+
+export interface CarouselOptions<ID extends StableID = StableID>
+  extends CarouselConfiguration<ID>, Omit<CarouselControllerOptions<ID>, keyof CoreCarouselConfiguration<ID>> {
   readonly onUpdate?: () => void
 }
 
 export type CarouselValueChangeHandler<ID extends StableID = StableID> = NonNullable<CarouselOptions<ID>['onValueChange']>
 export type CarouselPausedChangeHandler<ID extends StableID = StableID> = NonNullable<CarouselOptions<ID>['onPausedChange']>
-export type CarouselAnnounceHandler<ID extends StableID = StableID> = NonNullable<CarouselOptions<ID>['onAnnounce']>
 export type CarouselUpdateHandler<ID extends StableID = StableID> = NonNullable<CarouselOptions<ID>['onUpdate']>
 
-export interface CarouselControlledValues<ID extends StableID = StableID> {
-  readonly value?: ID | null
-  readonly paused?: boolean
-}
-
-export interface CarouselConnection<ID extends StableID = StableID> {
-  getSnapshot(): RevisionSnapshot<CarouselState<ID>>
+export interface CarouselConnection<ID extends StableID = StableID> extends TerminalConfiguredConnection<
+  CarouselEvent<ID>, CarouselState<ID>, CarouselConfiguration<ID>, CarouselControlledValues<ID>
+> {
   getPosition(): CarouselPosition
-  syncControlledValues(values: CarouselControlledValues<ID>): Result<RevisionSnapshot<CarouselState<ID>>>
-  handleEvent(event: CarouselEvent<ID>): boolean
-  handleKeyboardInput(input: TerminalKeyboardInput): boolean
+  /** Ends the rotation for good. */
   disconnect(): void
-}
-
-interface NormalizedAutoplay {
-  readonly delayMs: number
-  readonly stopOnInteraction: boolean
-  readonly scheduler: CarouselScheduler
 }
 
 export function createCarousel<ID extends StableID>(options: CarouselOptions<ID>): FacadeConnection<CarouselConnection<ID>> {
@@ -76,149 +57,75 @@ export function createCarousel<ID extends StableID>(options: CarouselOptions<ID>
 }
 
 export function tryCreateCarousel<ID extends StableID>(options: CarouselOptions<ID>): Result<FacadeConnection<CarouselConnection<ID>>> {
-  return createFacadeConnection(options, (options) => tryCreateCarouselConnection(options))
-}
-
-function tryCreateCarouselConnection<ID extends StableID>(options: CarouselOptions<ID>): Result<CarouselConnection<ID>> {
-  const slides = tryCreateSequence(options.slides)
-  if (!slides.ok) return slides
-  const autoplay = normalizeAutoplay(options.autoplay)
-  if (!autoplay.ok) return autoplay
-
-  const valueControlled = options.value !== undefined
-  const pausedControlled = options.paused !== undefined
-  const runtime = createSemanticController<CarouselState<ID>, CarouselEvent<ID>, CarouselCommand<ID>, CarouselCommand<ID>>({
-    initial: tryCreateCarouselState(
-      slides.value,
-      options.value !== undefined ? options.value : options.defaultValue ?? options.slides[0] ?? null,
-      options.paused ?? options.defaultPaused ?? false,
-    ),
-    reducer: (state, event) => applyCarouselEvent(slides.value, state, event, options.policies),
-    reconcile: (previous, proposed) => tryCreateCarouselState(
-      slides.value,
-      valueControlled ? previous.cursor.current : proposed.cursor.current,
-      pausedControlled ? previous.paused : proposed.paused,
-      proposed.pauseReasons,
-    ),
-    notify: [
-      (previous, proposed) => {
-        if (previous.cursor.current !== proposed.cursor.current) options.onValueChange?.(proposed.cursor.current)
-      },
-      (previous, proposed) => {
-        if (previous.paused !== proposed.paused) options.onPausedChange?.(proposed.paused)
-      },
-    ],
-    toEffect: (command) => command,
-    interaction: options,
+  return createFacadeConnection(options, (connected: CarouselOptions<ID>): Result<CarouselConnection<ID>> => {
+    const terminal: { current: CarouselConfiguration<ID> } = { current: connected }
+    const controller = createCarouselController<ID, TerminalKeyboardInput, never>(connected, {
+      toEvent: (input) => toCarouselEvent<ID>(input, terminal.current),
+      toEffect: (command) => command,
+      unsupported: unsupportedKey,
+    })
+    return controller.ok ? { ok: true, value: new TerminalCarousel(controller.value, terminal, connected.onUpdate) } : controller
   })
-  return runtime.ok
-    ? { ok: true, value: new TerminalCarousel(options, slides.value, runtime.value, autoplay.value, valueControlled, pausedControlled) }
-    : runtime
 }
 
-class TerminalCarousel<ID extends StableID> implements CarouselConnection<ID> {
-  readonly #options: CarouselOptions<ID>
-  readonly #slides: Sequence<ID>
-  readonly #runtime: SemanticController<CarouselState<ID>, CarouselEvent<ID>, CarouselCommand<ID>>
-  readonly #autoplay: NormalizedAutoplay | null
-  readonly #valueControlled: boolean
-  readonly #pausedControlled: boolean
-  #timer: unknown = noCarouselTimer
+function toCarouselEvent<ID extends StableID>(
+  { key, altKey, ctrlKey }: TerminalKeyboardInput,
+  { orientation }: CarouselConfiguration<ID>,
+): CarouselEvent<ID> | null {
+  if (altKey === true || ctrlKey === true) return null
+  if (key === 'space') return 'toggle-pause'
+  const vertical = orientation === 'vertical'
+  const move: CarouselMove<ID> | null = key === (vertical ? 'down' : 'right') ? 'next'
+    : key === (vertical ? 'up' : 'left') ? 'previous'
+      : key === 'home' ? 'first' : key === 'end' ? 'last' : null
+  return move === null ? null : { type: 'interact', move }
+}
+
+const PROCESS_TIMERS: CarouselScheduler = {
+  schedule: (callback, delayMs) => globalThis.setTimeout(callback, delayMs),
+  cancel: (token) => { globalThis.clearTimeout(token as ReturnType<typeof setTimeout>) },
+}
+
+class TerminalCarousel<ID extends StableID>
+  extends TerminalConfiguredControl<
+    CarouselEvent<ID>, CarouselState<ID>, never, CarouselConfiguration<ID>, CarouselControlledValues<ID>,
+    CarouselController<ID, TerminalKeyboardInput, never>
+  >
+  implements CarouselConnection<ID> {
+  /** What is in place now, together with what only a terminal needs to know. */
+  readonly #terminal: { current: CarouselConfiguration<ID> }
+  readonly #rotation: CarouselRotation
 
   public constructor(
-    options: CarouselOptions<ID>,
-    slides: Sequence<ID>,
-    runtime: SemanticController<CarouselState<ID>, CarouselEvent<ID>, CarouselCommand<ID>>,
-    autoplay: NormalizedAutoplay | null,
-    valueControlled: boolean,
-    pausedControlled: boolean,
+    controller: CarouselController<ID, TerminalKeyboardInput, never>,
+    terminal: { current: CarouselConfiguration<ID> },
+    onUpdate: (() => void) | undefined,
   ) {
-    this.#options = options
-    this.#slides = slides
-    this.#runtime = runtime
-    this.#autoplay = autoplay
-    this.#valueControlled = valueControlled
-    this.#pausedControlled = pausedControlled
-    this.#resetTimer()
+    super({ controller, ...(onUpdate === undefined ? {} : { onUpdate }) }, (input) => toCarouselEvent(input, terminal.current))
+    this.#terminal = terminal
+    this.#rotation = createCarouselRotation(controller, () => {
+      const { autoplay } = terminal.current
+      return (typeof autoplay === 'object' ? autoplay.scheduler : undefined) ?? PROCESS_TIMERS
+    }, () => { this.handleEvent('next') })
+    this.#rotation.update()
   }
 
-  public getSnapshot(): RevisionSnapshot<CarouselState<ID>> { return this.#runtime.getSnapshot() }
-  public getPosition(): CarouselPosition { return getCarouselPosition(this.#slides, this.getSnapshot().state) }
+  public getPosition(): CarouselPosition { return this.controller.getPosition() }
 
-  public syncControlledValues(values: CarouselControlledValues<ID>): Result<RevisionSnapshot<CarouselState<ID>>> {
-    if (this.#valueControlled !== (values.value !== undefined) || this.#pausedControlled !== (values.paused !== undefined)) {
-      return { ok: false, error: { class: 'construction', code: 'controlled-shape-mismatch', message: 'Controlled carousel values must preserve their construction-time shape.' } }
-    }
-    const state = this.getSnapshot().state
-    const result = this.#runtime.replace(tryCreateCarouselState(
-      this.#slides,
-      this.#valueControlled ? values.value as ID | null : state.cursor.current,
-      this.#pausedControlled ? values.paused as boolean : state.paused,
-      state.pauseReasons,
-    ))
-    if (result.ok) {
-      this.#resetTimer()
-      this.#options.onUpdate?.()
-    }
+  public override configure(
+    configuration: CarouselConfiguration<ID>, values?: CarouselControlledValues<ID>,
+  ): Result<RevisionSnapshot<CarouselState<ID>>> {
+    const previous = this.#terminal.current
+    this.#terminal.current = configuration
+    const result = super.configure(configuration, values)
+    if (!result.ok) this.#terminal.current = previous
     return result
   }
 
-  public handleEvent(event: CarouselEvent<ID>): boolean {
-    const before = this.getSnapshot().state.cursor.current
-    const result = this.#runtime.handle(event)
-    if (result.ok) {
-      for (const command of result.commands) this.#options.onAnnounce?.(command.id)
-      this.#resetTimer()
-      if (this.#autoplay !== null && this.#options.policies?.wrap === false && event === 'next' && before === this.getSnapshot().state.cursor.current) this.#clearTimer()
-    }
-    this.#options.onUpdate?.()
-    return result.ok
-  }
+  public disconnect(): void { this.#rotation.stop() }
 
-  public handleKeyboardInput(input: TerminalKeyboardInput): boolean {
-    const vertical = this.#options.orientation === 'vertical'
-    const event = input.key === (vertical ? 'down' : 'right') ? 'next'
-      : input.key === (vertical ? 'up' : 'left') ? 'previous'
-        : input.key === 'home' ? 'first'
-          : input.key === 'end' ? 'last'
-            : input.key === 'space' ? 'toggle-pause'
-              : null
-    if (event === null) return false
-    this.handleEvent(event)
-    if (this.#autoplay?.stopOnInteraction && event !== 'toggle-pause') this.handleEvent('pause')
-    return true
+  protected override change<Value>(step: () => Value): Value {
+    try { return super.change(step) }
+    finally { this.#rotation.update() }
   }
-
-  public disconnect(): void { this.#clearTimer() }
-
-  #resetTimer(): void {
-    this.#clearTimer()
-    if (this.#autoplay === null || this.#slides.size < 2 || isCarouselRotationPaused(this.getSnapshot().state)) return
-    this.#timer = this.#autoplay.scheduler.schedule(() => {
-      this.#timer = noCarouselTimer
-      this.handleEvent('next')
-    }, this.#autoplay.delayMs)
-  }
-
-  #clearTimer(): void {
-    if (this.#timer === noCarouselTimer || this.#autoplay === null) return
-    this.#autoplay.scheduler.cancel(this.#timer)
-    this.#timer = noCarouselTimer
-  }
-}
-
-const noCarouselTimer = Symbol('no-carousel-timer')
-
-function normalizeAutoplay(autoplay: CarouselOptions['autoplay']): Result<NormalizedAutoplay | null> {
-  if (autoplay === undefined || autoplay === false) return { ok: true, value: null }
-  const config = autoplay === true ? {} : autoplay
-  const delayMs = config.delayMs ?? 5000
-  if (!Number.isFinite(delayMs) || delayMs <= 0) {
-    return { ok: false, error: { class: 'construction', code: 'carousel-autoplay-delay-invalid', message: 'Carousel autoplay delay must be a positive finite number.' } }
-  }
-  const scheduler = config.scheduler ?? {
-    schedule: (callback: () => void, delay: number): unknown => globalThis.setTimeout(callback, delay),
-    cancel: (token: unknown): void => { globalThis.clearTimeout(token as ReturnType<typeof setTimeout>) },
-  }
-  return { ok: true, value: { delayMs, stopOnInteraction: config.stopOnInteraction ?? true, scheduler } }
 }

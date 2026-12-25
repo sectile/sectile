@@ -156,6 +156,54 @@ test('terminal editable enters, edits, commits, and cancels with conventional ke
   assert.equal(editable.getSnapshot().state.value, 'AlphaBeta')
   editable.handleKeyboardInput({ key: 'enter' })
   editable.handleKeyboardInput({ key: 'backspace' })
-  editable.handleKeyboardInput({ key: 'escape' })
+  assert.equal(editable.handleKeyboardInput({ key: 'escape' }), true)
   assert.equal(editable.getSnapshot().state.value, 'AlphaBeta')
+  assert.equal(editable.handleKeyboardInput({ key: 'escape' }), false, 'without an edit the key is not its own')
+})
+
+test('terminal editable commits when a person leaves, unless the text is refused', () => {
+  const values = []
+  const editable = createEditable({
+    value: 'Alpha', policies: { validate: (value) => value !== 'Alpha!' }, onValueChange: (value) => values.push(value),
+  })
+  assert.equal(editable.handleEvent('leave'), true)
+  editable.handleKeyboardInput({ key: 'enter' })
+  editable.handleKeyboardInput({ text: '!' })
+  assert.equal(editable.canCommit(), false)
+  assert.equal(editable.handleEvent('leave'), false)
+  assert.equal(editable.getSnapshot().state.editing, true)
+  editable.handleKeyboardInput({ text: '😀' })
+  editable.handleKeyboardInput({ text: '👨‍👩‍👧' })
+  editable.handleKeyboardInput({ key: 'backspace' })
+  assert.equal(editable.getSnapshot().state.draft, 'Alpha!😀')
+  assert.equal(editable.handleEvent('leave'), true)
+  assert.deepEqual(values, ['Alpha!😀'])
+  assert.deepEqual(editable.getSnapshot().state, { value: 'Alpha', draft: 'Alpha', editing: false }, 'the owner has the word')
+  assert.equal(editable.configure({ readOnly: true }, { value: 'Beta' }).ok, true)
+  assert.equal(editable.getSnapshot().state.value, 'Beta')
+  assert.equal(editable.handleKeyboardInput({ key: 'enter' }), false)
+})
+
+test('terminal tags input deletes whole characters, then the tag that a person stands on', () => {
+  const changes = []
+  const tags = createTagsInput({ defaultValue: ['one', 'two', 'three'], onAnnounce: (change) => changes.push(change) })
+  assert.equal(tags.handleKeyboardInput({ key: 'right' }), false, 'nothing follows the text')
+  tags.handleKeyboardInput({ text: '한' })
+  tags.handleKeyboardInput({ text: '👍🏽' })
+  tags.handleKeyboardInput({ key: 'backspace' })
+  assert.equal(tags.getSnapshot().state.draft, '한')
+  tags.handleKeyboardInput({ key: 'left' })
+  tags.handleKeyboardInput({ key: 'left' })
+  tags.handleKeyboardInput({ key: 'backspace' })
+  assert.deepEqual(tags.getSnapshot().state, { tags: ['one', 'three'], draft: '한', current: 1 })
+  tags.handleKeyboardInput({ key: 'delete' })
+  assert.deepEqual(tags.getSnapshot().state, { tags: ['one'], draft: '한', current: 0 })
+  tags.handleKeyboardInput({ text: ',' })
+  assert.deepEqual(tags.getSnapshot().state, { tags: ['one', '한'], draft: '', current: null })
+  assert.equal(tags.handleKeyboardInput({ text: 'x', ctrlKey: true }), false)
+  tags.handleEvent('clear')
+  assert.deepEqual(changes, [
+    { added: [], removed: ['two'], skipped: [] }, { added: [], removed: ['three'], skipped: [] },
+    { added: ['한'], removed: [], skipped: [] }, { added: [], removed: ['one', '한'], skipped: [] },
+  ])
 })
