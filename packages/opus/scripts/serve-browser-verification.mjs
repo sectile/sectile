@@ -23,7 +23,9 @@ const template = fixture => `<!doctype html>
   <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width"><link rel="icon" href="data:,"></head>
   <body><div id="app"></div><script type="module" src="/${fixture}"></script></body>
 </html>`
-const pages = { '/': template('overlay-fixture.mjs'), '/layout': template('layout-fixture.mjs'), '/form': template('form-fixture.mjs') }
+const pages = {
+  '/': template('overlay-fixture.mjs'), '/layout': template('layout-fixture.mjs'), '/form': template('form-fixture.mjs'), '/reorder': template('reorder-fixture.mjs'),
+}
 
 server.on('request', async (request, response) => {
   const { pathname } = new URL(request.url ?? '/', 'http://localhost')

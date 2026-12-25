@@ -243,6 +243,7 @@ export const publicComponents = {
   RadioGroup: { kind: 'component', owner: 'RadioGroup', style: 'local', features: ['form'] },
   RangeCalendar: { kind: 'component', owner: 'RangeCalendar', style: 'local', features: ['form'] },
   Rating: { kind: 'component', owner: 'Rating', style: 'local', features: ['form'] },
+  ReorderEdgeScroll: { kind: 'part', owner: 'TreeReorder', style: 'local', features: ['collection'] },
   ReorderFeedback: { kind: 'part', owner: 'TreeReorder', style: 'local', features: ['collection'] },
   ReorderGridItem: { kind: 'part', owner: 'TreeReorder', style: 'local', features: ['collection'] },
   ReorderGroup: { kind: 'part', owner: 'TreeReorder', style: 'local', features: ['collection'] },

@@ -6336,7 +6336,7 @@
           "role": "components",
           "kind": "owner"
         },
-        "src/components/reorder/ReorderEdgeScroll.vue": {
+        "src/components/reorder/UIReorderEdgeScroll.vue": {
           "role": "components",
           "kind": "owner"
         },

@@ -1,4 +1,6 @@
-import { SequenceReorderRoot, TreeReorderRoot, type TreeReorderExpose, type TreeReorderRootSlotProps } from '@sectile/vue/reorder'
+import { SequenceReorderItem, SequenceReorderRoot, TreeReorderItem, TreeReorderRoot, type ReorderItemSlotProps, type TreeReorderExpose, type TreeReorderRootSlotProps } from '@sectile/vue/reorder'
+const fixedItem: InstanceType<typeof SequenceReorderItem>['$props'] & InstanceType<typeof TreeReorderItem>['$props'] = { value: 'a', fixed: true }; void fixedItem
+declare const itemState: ReorderItemSlotProps; const keepsPlace: boolean = itemState.fixed; void keepsPlace
 const nodes = [{ id: 'left', parentID: null }, { id: 'right', parentID: null }, { id: 'a', parentID: 'left' }] as const
 type ID = 'left' | 'right' | 'a'
 new TreeReorderRoot({ nodes, layout: 'columns', policies: { canMove: move => { const id: ID = move.id; return !!id } },

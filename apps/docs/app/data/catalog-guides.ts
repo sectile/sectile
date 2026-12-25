@@ -641,7 +641,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     exampleLinks: {
       'TreeReorderItem': 'tree-reorder-handle', 'TreeReorderHandle': 'tree-reorder-handle', 'TreeReorderIndent': 'tree-reorder-handle',
       'TreeReorderDropTarget': 'reorder-columns', 'ReorderGridItem': 'reorder-grid',
-      'ReorderGroup': 'tree-reorder-handle', 'ReorderFeedback': 'tree-reorder-handle',
+      'ReorderGroup': 'tree-reorder-handle', 'ReorderFeedback': 'tree-reorder-handle', 'ReorderEdgeScroll': 'reorder#reorder-scroll',
       'v-model:nodes': 'tree-reorder-handle', 'multiple': 'reorder-columns',
       'v-model:selected': 'reorder-columns', 'handle-only': 'tree-reorder-handle',
       'can-move': 'reorder-restricted', 'capacity': 'reorder-capacity',
@@ -2704,7 +2704,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     previewInlineSize: '26rem',
     exampleLinks: {
       'SequenceReorderItem': 'reorder-multiple', 'SequenceReorderHandle': 'reorder-handle-icon',
-      'ReorderGroup': 'reorder-disabled', 'ReorderFeedback': 'reorder-disabled',
+      'ReorderGroup': 'reorder-disabled', 'ReorderFeedback': 'reorder-disabled', 'ReorderEdgeScroll': 'reorder-scroll',
       'v-model:items': 'reorder-disabled', 'multiple': 'reorder-multiple',
       'v-model:selected': 'reorder-multiple', 'handle-only': 'reorder-handle-icon',
       'keyboard-mode': 'reorder-disabled', '#preview-handle': 'reorder-handle-icon',
@@ -2722,6 +2722,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'ReorderFeedback': '루트 슬롯의 interaction을 받아 포인터를 따라가는 항목과 이동이 제한된 영역을 표시합니다.',
       '#preview-handle': partApiNote('ReorderGroup', '#preview-handle', '예상 배치에 손잡이 모양을 표시합니다.'),
       '#lift-handle': partApiNote('ReorderFeedback', '#lift-handle', '포인터를 따라가는 카드에 손잡이 모양을 표시합니다.'),
+      'ReorderEdgeScroll': 'viewport에 스크롤 요소를, interaction과 refresh-drop-target에 루트 슬롯의 값을 연결합니다. 포인터로 끄는 동안에만 스크롤합니다.',
     },
     sections: [
       { section: 'usage-options' },
@@ -2730,13 +2731,14 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     ],
     examples: [
       { id: 'reorder-disabled', sourceFile: 'reorder-disabled', framed: true, section: 'usage-options', title: '목록 전체 이동 잠금', description: '목록을 비활성으로 설정하면 항목의 이동을 시작할 수 없습니다.' },
-      { id: 'reorder-locked', section: 'usage-options', title: '이동이 잠긴 항목', description: '항목에 disabled를 지정하면 해당 항목의 이동을 막습니다. 다른 항목의 순서는 바꿀 수 있습니다.' },
+      { id: 'reorder-locked', section: 'usage-options', title: '자리를 고정한 항목', description: '항목에 fixed를 지정하면 그 항목은 옮길 수 없습니다. 항목 안의 버튼은 그대로 쓸 수 있고, 다른 항목의 순서도 바꿀 수 있습니다.' },
       { id: 'reorder-handle-icon', section: 'usage-options', title: '아이콘 손잡이', description: '아이콘을 이동 손잡이로 배치합니다. label에 항목별 손잡이의 접근성 이름을 지정합니다.', parts: ['SequenceReorderHandle'] },
       { id: 'reorder-handle-button', section: 'usage-options', title: '텍스트 버튼 손잡이', description: 'as-child로 Button을 이동 손잡이로 사용합니다.' },
       { id: 'reorder-handle-title', section: 'usage-options', title: '제목 영역 손잡이', description: '제목 영역을 이동 손잡이로 지정합니다. 다른 영역에서는 텍스트 선택 같은 기본 조작을 할 수 있습니다.' },
       { id: 'reorder-horizontal', previewInlineSize: '100%', section: 'examples-2', title: '가로로 배치한 항목 이동', description: '항목을 왼쪽이나 오른쪽으로 드래그합니다. 키보드에서는 <kbd>Space</kbd>로 들고 <kbd>←</kbd> 또는 <kbd>→</kbd>로 옮깁니다.' },
       { id: 'reorder-multiple', sourceFile: 'reorder-multiple', section: 'examples-2', framed: true, title: '선택한 여러 항목을 함께 옮기기', description: '여러 항목을 선택한 뒤 손잡이 하나로 한꺼번에 옮깁니다. 선택한 항목의 상대 순서를 유지합니다.', parts: ['SequenceReorderItem'] },
       { id: 'reorder-cancel', section: 'usage-options', title: '미리보기 도중 취소', description: '<kbd>Space</kbd>와 <kbd>방향키</kbd>로 옮긴 뒤 <kbd>Esc</kbd>로 기존 순서를 복원합니다.' },
+      { id: 'reorder-scroll', section: 'examples-2', title: '긴 목록을 스크롤하며 옮기기', description: '손잡이를 끌어 목록의 위나 아래 끝에 대고 있으면 목록이 스크롤되어, 보이지 않던 자리에도 놓을 수 있습니다.', parts: ['ReorderEdgeScroll'] },
       { id: 'reorder-nested-action', section: 'examples-3', title: '클릭 버튼과 정렬 영역', description: '이동을 시작하는 영역과 내부 버튼의 실행 동작을 별도로 구성합니다.' },
       { id: 'reorder-sorted', sourceFile: 'reorder-sorted', framed: true, section: 'usage-options', title: '자동 정렬과 수동 순서', description: '이름순 정렬을 켜면 수동 이동이 잠깁니다. 스위치를 끄면 이전에 배치한 수동 순서를 다시 볼 수 있습니다.' },
       { id: 'reorder-save', sourceFile: 'reorder-save', section: 'examples-2', framed: true, title: '저장에 실패하면 순서 복원하기', description: '예제에서는 첫 저장이 실패해 이전 순서를 복원합니다. 다시 옮기면 새 순서가 저장됩니다. 복사한 코드에는 `saveOrder`를 연결합니다.' },

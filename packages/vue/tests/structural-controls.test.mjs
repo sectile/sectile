@@ -126,6 +126,30 @@ test('Vue reorder items project disabled to the DOM owner and their slots', asyn
   assert.deepEqual(slots, [true, false, true])
 })
 
+test('Vue fixed reorder items keep their place without being announced as disabled', async () => {
+  const slots = []
+  const item = (Item, Handle, props, ...children) => h(Item, props, { default: state => { slots.push([state.value, state.fixed, state.disabled]); return [h(Handle, { label: `Move ${props.value}` }), ...children] } })
+  const sequence = await render(() => h(SequenceReorderRoot, { items: ['a', 'b'] }, {
+    default: () => [item(SequenceReorderItem, SequenceReorderHandle, { value: 'a', fixed: true }), item(SequenceReorderItem, SequenceReorderHandle, { value: 'b' })],
+  }))
+  const columns = await render(() => h(TreeReorderRoot, { layout: 'columns', nodes: [{ id: 'todo', parentID: null }, { id: 'card', parentID: 'todo' }] }, {
+    default: () => item(TreeReorderItem, TreeReorderHandle, { value: 'todo', fixed: true }, item(TreeReorderItem, TreeReorderHandle, { value: 'card' })),
+  }))
+  const part = (html, attribute, value) => html.match(new RegExp(`<[^>]+${attribute}="${value}"[^>]*>`))?.[0]
+  for (const [html, fixed, movable] of [[sequence, 'a', 'b'], [columns, 'todo', 'card']]) {
+    for (const element of [part(html, 'data-value', fixed), part(html, 'aria-label', `Move ${fixed}`)]) {
+      assert.match(element, /data-sectile-reorder-fixed/)
+      assert.doesNotMatch(element, /aria-disabled|data-disabled|aria-keyshortcuts| disabled/)
+    }
+    assert.match(part(html, 'data-value', fixed), /tabindex="0"/)
+    for (const element of [part(html, 'data-value', movable), part(html, 'aria-label', `Move ${movable}`)]) {
+      assert.match(element, /aria-keyshortcuts/)
+      assert.doesNotMatch(element, /data-sectile-reorder-fixed/)
+    }
+  }
+  assert.deepEqual(slots, [['a', true, false], ['b', false, false], ['todo', true, false], ['card', false, false]])
+})
+
 test('Vue reorder SSR renders the connection item keyboard entry', async () => {
   const sequence = await render(() => h(SequenceReorderRoot, { items: ['a', 'b'] }, {
     default: () => [h(SequenceReorderItem, { value: 'a' }), h(SequenceReorderItem, { value: 'b' })],

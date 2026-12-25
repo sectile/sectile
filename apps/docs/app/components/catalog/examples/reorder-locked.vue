@@ -20,7 +20,7 @@ const nodes = ref<readonly { id: string; parentID: string | null }[]>([
         v-for="id in getChildren(parentID)"
         :key="id"
         :value="id"
-        :disabled="id === locked"
+        :fixed="id === locked"
       >
         {{ id }}
         <LockKeyhole v-if="id === locked" aria-hidden="true" />

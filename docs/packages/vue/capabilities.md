@@ -136,6 +136,8 @@ default slot.
 - The `interaction-change` event reports start, preview, commit/cancel and end;
   commit's `accepted` flag distinguishes an immediate canonical update from a
   controlled proposal awaiting new props.
+- `fixed` on an item keeps it in place while its content stays in use. `disabled`
+  makes the whole item unavailable.
 
 Set `keyboardMode="preview"` to lift with Space, preview with direction/Home/End
 keys, commit with Enter or Space, and cancel with Escape. Alt+direction keys keep

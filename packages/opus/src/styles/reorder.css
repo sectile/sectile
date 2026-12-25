@@ -81,7 +81,7 @@
     :where([data-scope$="-reorder"][data-part="item"]:not(
       :disabled, [disabled], [aria-disabled="true"], [aria-readonly="true"], [data-opus-readonly],
       [data-readonly] *, [data-scope$="-reorder"][data-part="root"][aria-disabled="true"] *,
-      :has([data-sectile-reorder-handle])
+      [data-sectile-reorder-fixed], :has([data-sectile-reorder-handle])
     )) {
     touch-action: var(--opus-reorder-touch-action);
     cursor: grab;
@@ -107,6 +107,9 @@
     outline: none;
     background: transparent;
     color: var(--opus-color-text-muted);
+  }
+
+  :where([data-scope$="-reorder"][data-part="handle"]:not([data-sectile-reorder-fixed])) {
     touch-action: none;
     cursor: grab;
   }
@@ -120,7 +123,7 @@
   }
 
   @media (hover: hover) {
-    :where([data-scope$="-reorder"][data-part="handle"]:hover:enabled:not(:focus-visible, [aria-disabled="true"])) {
+    :where([data-scope$="-reorder"][data-part="handle"]:hover:enabled:not(:focus-visible, [aria-disabled="true"], [data-sectile-reorder-fixed])) {
       background: var(--opus-color-surface-hover);
     }
   }
@@ -145,7 +148,7 @@
   border-radius: var(--opus-reorder-handle-radius);
 }
 
-.opus-button[data-scope$="-reorder"][data-part="handle"]:not(:disabled, [data-disabled], [aria-disabled="true"]) {
+.opus-button[data-scope$="-reorder"][data-part="handle"]:not(:disabled, [data-disabled], [aria-disabled="true"], [data-sectile-reorder-fixed]) {
   cursor: grab;
 }
 

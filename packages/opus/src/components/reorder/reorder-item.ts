@@ -13,6 +13,7 @@ function createReorderItem(name: string, Item: typeof SequenceReorderItem) {
       as: [String, Object, Function] as PropType<PrimitiveAs>,
       asChild: Boolean,
       disabled: Boolean,
+      fixed: Boolean,
     },
     slots: Object as SlotsType<{ default?: (state: ReorderItemSlotProps) => VNodeChild }>,
     setup(props, { attrs, slots }) {
@@ -22,6 +23,7 @@ function createReorderItem(name: string, Item: typeof SequenceReorderItem) {
         ...(props.as === undefined ? {} : { as: props.as }),
         asChild: props.asChild,
         disabled: props.disabled,
+        fixed: props.fixed,
         ...interactionStyleAttributes({ disabled: props.disabled }),
       }, {
         default: (state: ReorderItemSlotProps) => slots.default?.(state) ?? [],

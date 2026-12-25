@@ -59,7 +59,10 @@ export interface SequenceReorderRootProps<ID extends string = string> {
    * list ARIA and stay out of the Tab sequence, and keyboard moves keep focus on the handle. Pair it with `handleOnly`.
    */
   readonly semantics?: 'list' | 'none'
-  /** CSS pixels a press travels along the axis before a drag starts; until then a still press stays a native click. */
+  /**
+   * CSS pixels a press travels along the axis before a drag starts; until then a still press stays a native click. A
+   * touch or pen press that first travels across the axis scrolls instead.
+   */
   readonly activationDistance?: number
   readonly disabled?: boolean
   readonly as?: PrimitiveAs
@@ -118,6 +121,8 @@ export interface ReorderItemSlotProps<ID extends string = string> {
   readonly level: number
   readonly setSize: number
   readonly disabled: boolean
+  /** Whether the item keeps its place. */
+  readonly fixed: boolean
   /** Whether the item is in the root's `multiple` selection. */
   readonly selected: boolean
   /** Whether the item can join or leave the selection: the root takes `multiple` and neither is disabled. */
@@ -127,8 +132,13 @@ export interface ReorderItemSlotProps<ID extends string = string> {
 }
 export interface ReorderItemProps<ID extends string = string> {
   readonly value: ID
-  /** Keeps the item in place: it cannot start a pointer or keyboard move. */
+  /** Makes the item unavailable: it cannot start a move or be selected, and its content is announced as disabled. */
   readonly disabled?: boolean
+  /**
+   * Keeps the item in place: it cannot start a pointer or keyboard move and does not travel with a selection. Its
+   * content stays in use, and other items may move past it.
+   */
+  readonly fixed?: boolean
   readonly as?: PrimitiveAs
   readonly asChild?: boolean
 }
@@ -240,6 +250,8 @@ function treeExposure(source: TreeReorderExpose) {
 
 const sequenceKey = /* @__PURE__ */ Symbol('SectileSequenceReorderRoot')
 const treeKey = /* @__PURE__ */ Symbol('SectileTreeReorderRoot')
+/** Whether the item around a handle keeps its place. */
+const fixedItemKey = /* @__PURE__ */ Symbol('SectileReorderFixedItem')
 
 const rootProps = {
   keyboardMode: { type: String as PropType<'immediate' | 'preview'>, default: 'immediate' },
@@ -360,13 +372,14 @@ export const SequenceReorderItem = /* @__PURE__ */ defineComponent({
   props: {
     value: { type: String, required: true },
     disabled: { type: Boolean, default: false },
+    fixed: { type: Boolean, default: false },
     as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' },
     asChild: { type: Boolean, default: false },
   },
   slots: Object as SlotsType<{ default: (props: ReorderItemSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) {
     const root = useSequenceContext('SequenceReorderItem')
-    const elementRef = useReorderItemRef(root, () => props.value)
+    const elementRef = useReorderItemRef(root, props)
     const position = computed(() => root.position(props.value))
     const selected = computed(() => root.selected(props.value))
     const selection = itemSelection(root, props)
@@ -381,13 +394,13 @@ export const SequenceReorderItem = /* @__PURE__ */ defineComponent({
         role: 'listitem',
         'aria-posinset': position.value || undefined,
         'aria-setsize': root.size(props.value),
-        ...(root.active() ? getReorderItemAttributes(authoredTabIndex(attrs)) : {}),
+        ...(root.active() ? getReorderItemAttributes({ ...authoredTabIndex(attrs), fixed: props.fixed }) : {}),
       }),
       // A list item has no ARIA selected state, so a sequence selection is presentation data.
       'data-selected': selected.value ? '' : undefined,
-      ...disabledItemAttributes(props.disabled),
+      ...heldItemAttributes(props),
     }), { default: () => slots['default']?.({ value: props.value, position: position.value, level: 1, setSize: root.size(props.value),
-      disabled: props.disabled, selected: selected.value, ...selection() }) })
+      disabled: props.disabled, fixed: props.fixed, selected: selected.value, ...selection() }) })
   },
 })
 
@@ -655,13 +668,14 @@ export const TreeReorderItem = /* @__PURE__ */ defineComponent({
   props: {
     value: { type: String, required: true },
     disabled: { type: Boolean, default: false },
+    fixed: { type: Boolean, default: false },
     as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' },
     asChild: { type: Boolean, default: false },
   },
   slots: Object as SlotsType<{ default: (props: ReorderItemSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) {
     const root = useTreeContext('TreeReorderItem')
-    const elementRef = useReorderItemRef(root, () => props.value, element => {
+    const elementRef = useReorderItemRef(root, props, element => {
       // A transition can retain the old element after its registration moves to another group.
       element.inert = true
       element.setAttribute('aria-hidden', 'true')
@@ -678,8 +692,8 @@ export const TreeReorderItem = /* @__PURE__ */ defineComponent({
       const role = columns ? attrs['role'] ?? (level.value === 1 ? 'group' : 'listitem') : 'treeitem'
       // Columns accept only items in the current tree; tree layout projects every registered item.
       const entry = !root.active() || (columns && level.value === 0) ? {}
-        : columns ? getReorderItemAttributes({ ...authoredTabIndex(attrs), columns, column: root.getParent(props.value) === null })
-          : getReorderItemAttributes({ tabStop: tabStop.value })
+        : columns ? getReorderItemAttributes({ ...authoredTabIndex(attrs), columns, column: root.getParent(props.value) === null, fixed: props.fixed })
+          : getReorderItemAttributes({ tabStop: tabStop.value, fixed: props.fixed })
       return h(Primitive, mergeProps(attrs, {
         as: props.as,
         asChild: props.asChild,
@@ -698,18 +712,19 @@ export const TreeReorderItem = /* @__PURE__ */ defineComponent({
         ...(role === 'treeitem' && multiple() ? { 'aria-selected': String(selected.value) } : {}),
         'data-selected': selected.value ? '' : undefined,
         ...entry,
-        ...disabledItemAttributes(props.disabled),
+        ...heldItemAttributes(props),
       }), { default: () => slots['default']?.({ value: props.value, position: position.value, level: level.value, setSize: root.size(props.value),
-        disabled: props.disabled, selected: selected.value, ...selection() }) })
+        disabled: props.disabled, fixed: props.fixed, selected: selected.value, ...selection() }) })
     }
   },
 })
 
-/** The DOM connection preserves an authored non-negative tab index on items. */
-/** The DOM reorder refuses to start a move from an item marked `aria-disabled="true"`. */
-function disabledItemAttributes(disabled: boolean): Readonly<Record<string, string>> {
-  return disabled ? { 'aria-disabled': 'true', 'data-disabled': '' } : {}
+/** The DOM reorder starts no move from an item marked `aria-disabled="true"` or `data-sectile-reorder-fixed`. */
+function heldItemAttributes(props: { readonly disabled: boolean; readonly fixed: boolean }): Readonly<Record<string, string>> {
+  return { ...(props.disabled ? { 'aria-disabled': 'true', 'data-disabled': '' } : {}),
+    ...(props.fixed ? { 'data-sectile-reorder-fixed': '' } : {}) }
 }
+/** The DOM connection preserves an authored non-negative tab index on items. */
 function authoredTabIndex(attrs: Readonly<Record<string, unknown>>): { readonly tabIndex?: number } {
   const value = attrs['tabindex']
   const tabIndex = typeof value === 'number' ? value : typeof value === 'string' && value.trim() !== '' ? Number(value) : Number.NaN
@@ -728,9 +743,10 @@ function reorderLabelOptions(
 
 function useReorderItemRef(
   root: Pick<ReorderContext, 'register' | 'unregister'>,
-  value: () => string,
+  props: { readonly value: string; readonly fixed: boolean },
   exit?: (element: HTMLElement) => void,
 ): (element: unknown) => void {
+  provide(fixedItemKey, () => props.fixed)
   let current: HTMLElement | undefined
   let registeredID: string | undefined
   const release = (): void => {
@@ -743,19 +759,21 @@ function useReorderItemRef(
     release()
     if (previous) exit?.(previous)
   })
-  watch(value, () => {
+  watch(() => props.value, () => {
     if (current === undefined) return
     root.unregister(current, registeredID!)
-    registeredID = value()
+    registeredID = props.value
     root.register(current, registeredID)
   })
+  // The connection projects the move shortcuts of the element as it is marked now.
+  watch(() => props.fixed, () => { if (current !== undefined) root.register(current, registeredID!) }, { flush: 'post' })
   return (element) => {
     const next = element instanceof HTMLElement ? element : undefined
     if (next === current) return
     release()
     current = next
     if (current !== undefined) {
-      registeredID = value()
+      registeredID = props.value
       root.register(current, registeredID)
     }
   }
@@ -834,6 +852,7 @@ function createReorderHandle(name: string, scope: 'sequence' | 'tree') {
       const sequence = scope === 'sequence' ? useSequenceContext(name) : undefined
       const tree = sequence === undefined ? useTreeContext(name) : undefined
       const root = sequence ?? tree!
+      const fixed = inject<(() => boolean) | undefined>(fixedItemKey, undefined)
       return (): VNodeChild => h(Primitive, mergeProps(attrs, {
         as: props.as, asChild: props.asChild,
         type: props.as === 'button' ? 'button' : undefined,
@@ -841,7 +860,8 @@ function createReorderHandle(name: string, scope: 'sequence' | 'tree') {
         ...(tree !== undefined && !tree.columns() ? { tabindex: -1 } : {}),
         disabled: props.disabled || root.disabled(),
         ...(props.label === undefined ? {} : { 'aria-label': props.label }),
-        'aria-keyshortcuts': 'Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight Alt+Home Alt+End',
+        // The marker of its own item, so a style can tell it from a handle nested deeper in that item.
+        ...(fixed?.() === true ? { 'data-sectile-reorder-fixed': '' } : { 'aria-keyshortcuts': 'Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight Alt+Home Alt+End' }),
         'data-sectile-reorder-handle': '',
         'data-scope': scope === 'sequence' ? 'sequence-reorder' : 'tree-reorder',
         'data-part': 'handle',

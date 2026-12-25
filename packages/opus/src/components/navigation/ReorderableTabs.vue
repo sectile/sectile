@@ -5,7 +5,7 @@ import { computed, defineComponent, h, onMounted, shallowRef, useSlots, useTempl
 import { defineComponentHandlers } from '../../component-handlers'
 import UIItemIcon from '../shared/UIItemIcon.vue'
 import UIOverflowText from '../overflow-text/UIOverflowText.vue'
-import ReorderEdgeScroll from '../reorder/ReorderEdgeScroll.vue'
+import UIReorderEdgeScroll from '../reorder/UIReorderEdgeScroll.vue'
 import UIReorderFeedback from '../reorder/UIReorderFeedback.vue'
 import UIReorderGroup from '../reorder/UIReorderGroup.vue'
 import UISequenceReorder from '../reorder/UISequenceReorder.vue'
@@ -110,7 +110,6 @@ const TabPreview = defineComponent({
     <UIReorderFeedback v-if="canReorder" :interaction="interaction" :pointer-origin="pointerOrigin" lift-class="opus-tabs__lift">
       <template #lift="{ id }"><TabPreview :item="tabsById.get(id)" /></template>
     </UIReorderFeedback>
-    <ReorderEdgeScroll v-if="interaction.input === 'pointer'" :viewport="viewport" :x="interaction.clientPoint?.x" :y="interaction.clientPoint?.y"
-      :refresh-drop-target="refreshDropTarget" />
+    <UIReorderEdgeScroll :viewport="viewport" :interaction="interaction" :refresh-drop-target="refreshDropTarget" />
   </UISequenceReorder>
 </template>

@@ -1,0 +1,175 @@
+// Drags Opus lists with a real pointer: how a press becomes a drag, a row that keeps its place, and lists that scroll at an edge.
+import assert from 'node:assert/strict'
+import { withOpusFixture } from './opus-overlays.mjs'
+
+export function verifyOpusReorder(browser, aliases) {
+  return withOpusFixture(aliases, async (url) => {
+    // The first load prepares the dependencies, which can reload the page.
+    await (await openReorder(browser, url)).close()
+    // One after the other: the pages of a Firefox process share the pointer capture, so drags at the same time end each other's.
+    const scenarios = [press, fixed, scrollVertical, scrollHorizontal, scrollStops, scrollBoard, scrollTabs], problems = []
+    const page = await openReorder(browser, url)
+    page.on('pageerror', error => problems.push(error.message))
+    for (const run of scenarios) await run(page).catch(error => problems.push(`${run.name}: ${error.message}`))
+    await page.close()
+    assert.deepEqual(problems, [])
+    return [{ id: 'opus-reorder', scenarios: scenarios.length, result: 'passed' }]
+  })
+}
+
+async function openReorder(browser, url) {
+  const page = await browser.newPage({ viewport: { width: 900, height: 700 } })
+  const errors = []
+  page.on('pageerror', error => errors.push(error.message))
+  await page.goto(`${url}/reorder`)
+  await page.waitForFunction(() => window.opusReorder !== undefined, null, { timeout: 20000 })
+    .catch(() => { throw new Error(`Opus reorder fixture did not load: ${errors.join('; ')}`) })
+  await page.waitForLoadState('networkidle')
+  return page
+}
+
+const mount = (page, kind, options) => page.evaluate(([kind, options]) => window.opusReorder.mount(kind, options), [kind, options])
+const read = page => page.evaluate(() => window.opusReorder.read())
+const button = (page, name) => page.getByRole('button', { name, exact: true })
+
+async function center(locator) {
+  const { x, y, width, height } = await locator.boundingBox()
+  return [x + width / 2, y + height / 2]
+}
+
+/** Presses the element and takes the pointer through the points, given as distances from the press. */
+async function drag(page, locator, ...steps) {
+  const [x, y] = await center(locator)
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  for (const [dx, dy] of steps) await page.mouse.move(x + dx, y + dy, { steps: 3 })
+  return [x, y]
+}
+
+/** A press that first moves across the list still drags with a mouse, and one that stays short is a click. */
+async function press(page) {
+  for (const orientation of ['vertical', 'horizontal']) {
+    const along = (across, distance) => orientation === 'vertical' ? [across, distance] : [distance, across]
+    await mount(page, 'list', { count: 4, orientation })
+    const step = orientation === 'vertical' ? 42 : 82
+    await drag(page, button(page, 'r0'), along(8, 3), along(8, step * 2))
+    await page.mouse.up()
+    assert.deepEqual(await read(page), { order: ['r1', 'r2', 'r0', 'r3'], clicks: [] }, `${orientation} drag`)
+    await drag(page, button(page, 'r1'), along(9, 2))
+    await page.mouse.up()
+    assert.deepEqual(await read(page), { order: ['r1', 'r2', 'r0', 'r3'], clicks: ['r1'] }, `${orientation} click`)
+  }
+}
+
+/** A row that keeps its place is announced, styled and clicked like the others, and nothing moves it. */
+async function fixed(page) {
+  await mount(page, 'list', { count: 4, fixed: 'r3' })
+  const order = ['r0', 'r1', 'r2', 'r3']
+  // The role query reads aria-disabled of the ancestors, as the accessibility tree does.
+  await page.getByRole('button', { name: 'r3', exact: true, disabled: false }).waitFor({ timeout: 2000 })
+  const style = await page.evaluate(() => [...document.querySelectorAll('li')].map((item) => {
+    const { opacity, cursor } = getComputedStyle(item), handle = getComputedStyle(item.querySelector('button'))
+    return { opacity, cursor, handle: handle.cursor, touch: handle.touchAction }
+  }))
+  assert.deepEqual(style.map(({ opacity }) => opacity), ['1', '1', '1', '1'])
+  assert.deepEqual([style[0].handle, style[0].touch], ['grab', 'none'])
+  assert.notEqual(style[3].handle, 'grab')
+  assert.equal(style[3].touch, 'auto')
+  await drag(page, button(page, 'r3'), [0, -20], [0, -90])
+  await page.mouse.up()
+  assert.deepEqual((await read(page)).order, order, 'pointer')
+  await button(page, 'r3').click()
+  assert.deepEqual((await read(page)).clicks.at(-1), 'r3')
+  await page.keyboard.press('Alt+ArrowUp')
+  assert.deepEqual((await read(page)).order, order, 'keyboard')
+  await button(page, 'r2').focus()
+  await page.keyboard.press('Alt+ArrowUp')
+  assert.deepEqual((await read(page)).order, ['r0', 'r2', 'r1', 'r3'], 'the others still move')
+}
+
+/** The scroll offset of an element, once it is where it is expected or has rested. */
+async function settled(page, selector, axis, expected) {
+  await page.waitForFunction(([selector, axis, expected]) => {
+    const element = document.querySelector(selector), vertical = axis === 'y'
+    const offset = vertical ? element.scrollTop : element.scrollLeft
+    return expected === 'start' ? offset === 0 : offset >= (vertical ? element.scrollHeight - element.clientHeight : element.scrollWidth - element.clientWidth) - 1
+  }, [selector, axis, expected], { timeout: 10000 }).catch(() => { throw new Error(`${selector} did not scroll to its ${expected}`) })
+}
+const offset = (page, selector, axis = 'y') => page.evaluate(([selector, axis]) => document.querySelector(selector)[axis === 'y' ? 'scrollTop' : 'scrollLeft'], [selector, axis])
+
+/** Holding a drag at either edge brings in the rest of the list, and the row lands under the pointer. */
+async function scrollList(page, orientation) {
+  const vertical = orientation === 'vertical', axis = vertical ? 'y' : 'x'
+  await mount(page, 'list', { count: 30, orientation, size: 200 })
+  const box = await page.locator('#scroller').boundingBox()
+  const edge = distance => vertical ? [box.x + 60, box.y + distance] : [box.x + distance, box.y + 20]
+  await drag(page, button(page, 'r1'), vertical ? [0, 20] : [20, 0])
+  await page.mouse.move(...edge(192), { steps: 3 })
+  await settled(page, '#scroller', axis, 'end')
+  await page.mouse.up()
+  const down = (await read(page)).order
+  assert.ok(down.indexOf('r1') >= 27, `r1 landed at ${down.indexOf('r1')}`)
+  await drag(page, button(page, 'r1'), vertical ? [0, -20] : [-20, 0])
+  await page.mouse.move(...edge(8), { steps: 3 })
+  await settled(page, '#scroller', axis, 'start')
+  await page.mouse.up()
+  const up = (await read(page)).order
+  assert.ok(up.indexOf('r1') <= 1, `r1 came back to ${up.indexOf('r1')}`)
+}
+const scrollVertical = page => scrollList(page, 'vertical')
+const scrollHorizontal = page => scrollList(page, 'horizontal')
+
+/** Scrolling ends with the drag, away from the edge, and outside the list. */
+async function scrollStops(page) {
+  // The move takes effect with the next rendering, so the list has to rest before its end rather than at once.
+  const rests = async (what) => {
+    let before = -1, now = await offset(page, '#scroller')
+    while (now !== before) { before = now; await page.waitForTimeout(150); now = await offset(page, '#scroller') }
+    assert.ok(now < await page.evaluate(() => { const { scrollHeight, clientHeight } = document.querySelector('#scroller'); return scrollHeight - clientHeight - 100 }), `${what}: the list went on to its end`)
+  }
+  await mount(page, 'list', { count: 200, size: 200 })
+  const box = await page.locator('#scroller').boundingBox()
+  const hold = async (y) => {
+    const before = await offset(page, '#scroller')
+    await page.mouse.move(box.x + 60, box.y + y, { steps: 2 })
+    await page.waitForFunction(before => document.querySelector('#scroller').scrollTop > before, before, { timeout: 5000 })
+      .catch(() => { throw new Error('a held drag does not scroll') })
+  }
+  await drag(page, button(page, 'r1'), [0, 20])
+  await hold(190)
+  await page.mouse.move(box.x + 60, box.y + 100)
+  await rests('in the middle')
+  await hold(190)
+  await page.mouse.move(box.x + 60, box.y + 260)
+  await rests('below the list')
+  await hold(190)
+  await page.keyboard.press('Escape')
+  await rests('after Escape')
+  await page.mouse.up()
+  assert.equal((await read(page)).order[1], 'r1', 'a cancelled drag keeps the order')
+}
+
+/** Every column scrolls while the pointer is at its edge, and only that one. */
+async function scrollBoard(page) {
+  await mount(page, 'board')
+  const box = await page.locator('#right').boundingBox()
+  await drag(page, page.locator('[data-value="left-r1"]'), [20, 10])
+  await page.mouse.move(box.x + 60, box.y + 190, { steps: 4 })
+  await settled(page, '#right', 'y', 'end')
+  assert.equal(await offset(page, '#left'), 0)
+  await page.mouse.up()
+  const { order } = await read(page)
+  assert.ok(order.indexOf('left-r1') > order.indexOf('right-r8'), 'the card lands where the column scrolled to')
+}
+
+/** Tabs that can be reordered keep scrolling sideways. */
+async function scrollTabs(page) {
+  await mount(page, 'tabs')
+  const box = await page.locator('.opus-tabs__viewport').boundingBox()
+  await drag(page, page.getByRole('tab', { name: 'Tab r1', exact: true }), [20, 0])
+  await page.mouse.move(box.x + box.width - 6, box.y + box.height / 2, { steps: 4 })
+  await settled(page, '.opus-tabs__viewport', 'x', 'end')
+  await page.mouse.up()
+  const { order } = await read(page)
+  assert.ok(order.indexOf('r1') >= 17, `the tab landed at ${order.indexOf('r1')}`)
+}

@@ -68,6 +68,8 @@ export interface ReorderItemAttributesOptions {
   readonly tabIndex?: number
   /** Whether a tree-layout item is the tree's single roving Tab stop; when set, it replaces `tabIndex`. */
   readonly tabStop?: boolean
+  /** Whether the item is marked `data-sectile-reorder-fixed`: it keeps its place, so it offers no move shortcuts. */
+  readonly fixed?: boolean
 }
 
 /** Keyboard entry the reorder connection projects on each registered item, for server rendering and hydration. */
@@ -75,10 +77,17 @@ export function getReorderItemAttributes(options: ReorderItemAttributesOptions =
   return Object.freeze({
     tabindex: options.tabStop !== undefined ? options.tabStop ? 0 : -1
       : options.tabIndex !== undefined && options.tabIndex >= 0 ? options.tabIndex : 0,
-    'aria-keyshortcuts': options.columns !== true ? 'Alt+ArrowUp Alt+ArrowDown Alt+Home Alt+End'
-      : options.column === true ? 'Alt+ArrowLeft Alt+ArrowRight Alt+Home Alt+End'
-        : 'Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight Alt+Home Alt+End',
+    ...(options.fixed === true ? {} : {
+      'aria-keyshortcuts': options.columns !== true ? 'Alt+ArrowUp Alt+ArrowDown Alt+Home Alt+End'
+        : options.column === true ? 'Alt+ArrowLeft Alt+ArrowRight Alt+Home Alt+End'
+          : 'Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight Alt+Home Alt+End',
+    }),
   })
+}
+
+/** Whether an item keeps its place while it and its controls stay in use. Read when a move starts, like a handle. */
+function isFixedItem(item: HTMLElement | undefined): boolean {
+  return item?.hasAttribute?.('data-sectile-reorder-fixed') === true
 }
 
 interface ReorderInteractionConnection<ID extends StableID, State> {
@@ -121,8 +130,9 @@ export interface SequenceReorderOptions<ID extends StableID = StableID>
   readonly semantics?: 'list' | 'none'
   /**
    * CSS pixels a pointer travels along the orientation axis before a drag starts; defaults to 0, which starts on
-   * press. Until then the press is left to the platform, so a still press stays a native click. A press that first
-   * travels this far across the axis is released to scrolling.
+   * press. Until then the press is left to the platform, so a still press stays a native click. A touch or pen press
+   * that first travels this far across the axis is released to scrolling; a mouse does not scroll by dragging, so its
+   * press waits until it travels along the axis.
    */
   readonly activationDistance?: number
   /**
@@ -364,7 +374,12 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
     return this.#itemRect?.(element) ?? element.getBoundingClientRect()
   }
   /** A press waiting to travel the activation distance; the platform still owns it. */
-  #pending: { readonly id: ID; readonly item: HTMLElement; readonly origin: HTMLElement; readonly pointerID: number; readonly x: number; readonly y: number } | undefined
+  #pending: {
+    readonly id: ID; readonly item: HTMLElement; readonly origin: HTMLElement; readonly pointerID: number
+    /** Whether the browser pans with this pointer. */
+    readonly pans: boolean
+    readonly x: number; readonly y: number
+  } | undefined
   #target: DropTarget<ID> | null = null
   readonly #keyboardMode: 'immediate' | 'preview'
   #onInteractionChange: ReorderHostOptions<ID>['onInteractionChange']
@@ -429,7 +444,7 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
         event.preventDefault(); this.#onSelectionToggle(id); return
       }
       if (id !== null && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && this.#keyboardMode === 'preview'
-        && this.allowedOrigin(event.target, this.elements.get(id)!, false)) {
+        && this.moveOrigin(event.target, this.elements.get(id)!, false)) {
         if (event.key === ' ' || (event.key === 'Enter' && this.#keyboard?.id === id)) {
           event.preventDefault()
           if (this.#keyboard?.id === id) this.commitInteraction()
@@ -449,7 +464,7 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
         }
       }
       if (event.altKey && this.#keyboard) this.cancelInteraction()
-      if (this.#active && id !== null && this.allowedOrigin(event.target, this.elements.get(id)!, false)
+      if (this.#active && id !== null && this.moveOrigin(event.target, this.elements.get(id)!, false)
         && this.handleKeyboard(id, event)) event.preventDefault()
     }
     this.#pointerdown = (event) => {
@@ -465,11 +480,11 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
         this.#onSelectionToggle?.(id)
         return
       }
-      const origin = item === undefined ? null : this.allowedOrigin(event.target, item, this.#handleOnly)
+      const origin = item === undefined ? null : this.moveOrigin(event.target, item, this.#handleOnly)
       if (id === null || !item || !origin || !this.#active) return
       this.cancelInteraction(); if (!this.#active) return
       if (this.#activationDistance > 0) {
-        this.#pending = { id, item, origin, pointerID: event.pointerId, x: event.clientX, y: event.clientY }
+        this.#pending = { id, item, origin, pointerID: event.pointerId, pans: event.pointerType !== 'mouse', x: event.clientX, y: event.clientY }
         return
       }
       event.preventDefault()
@@ -483,7 +498,7 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
         const dx = Math.abs(event.clientX - pending.x), dy = Math.abs(event.clientY - pending.y)
         const [along, across] = this.orientation === 'horizontal' ? [dx, dy] : [dy, dx]
         const distance = this.#activationDistance
-        if (across >= distance && across > along) { this.#pending = undefined; return }
+        if (pending.pans && across >= distance && across > along) { this.#pending = undefined; return }
         if (along < distance) return
         this.#pending = undefined
         event.preventDefault?.()
@@ -588,8 +603,11 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
       || this.#drag !== null || this.#keyboard !== undefined) return false
     if (selected === undefined) return true
     if (!Array.isArray(selected)) return false
-    // A disabled item stays in place, so it does not travel with a selection either.
-    const movable = selected.filter(id => id === primary || this.elements.get(id)?.getAttribute?.('aria-disabled') !== 'true')
+    // A disabled or fixed item stays in place, so it does not travel with a selection either.
+    const movable = selected.filter((id) => {
+      const item = this.elements.get(id)
+      return id === primary || (item?.getAttribute?.('aria-disabled') !== 'true' && !isFixedItem(item))
+    })
     if (movable.length < 2 || !movable.includes(primary)) return true
     const ids = this.normalizeCohort(movable, before.state)
     if (ids === null) return false
@@ -726,10 +744,13 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
     this.elements.set(id, element)
     this.#elementOwners.set(element, id)
     try {
-      const attributes = getReorderItemAttributes({ columns: this.#bindings !== undefined, tabIndex: element.tabIndex })
+      const attributes = getReorderItemAttributes({ columns: this.#bindings !== undefined, tabIndex: element.tabIndex, fixed: isFixedItem(element) })
       // Columns project their placement-specific shortcuts in projectItem.
       if (this.#bindings) this.writeAttributes(element, { tabindex: attributes['tabindex'] })
-      else if (!this.presentational) { element.tabIndex = attributes['tabindex'] as number; element.setAttribute('aria-keyshortcuts', String(attributes['aria-keyshortcuts'])) }
+      else if (!this.presentational) {
+        element.tabIndex = attributes['tabindex'] as number
+        this.writeAttributes(element, { 'aria-keyshortcuts': attributes['aria-keyshortcuts'] })
+      }
       this.projectItem(element, id)
     } catch (error) { try { this.removeItem(element) } catch { /* Preserve projection acquisition failure. */ } throw error }
   }
@@ -796,6 +817,12 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
       element = element.parentElement
     }
     return !handleOnly || item.hasAttribute?.('data-sectile-reorder-handle') === true ? item : null
+  }
+
+  /** Where a move may start. A fixed item still takes focus, navigation and selection, and one already lifted goes on. */
+  private moveOrigin(target: EventTarget | null, item: HTMLElement, handleOnly: boolean): HTMLElement | null {
+    const lifted = this.#keyboard !== undefined && this.elements.get(this.#keyboard.id) === item
+    return isFixedItem(item) && !lifted ? null : this.allowedOrigin(target, item, handleOnly)
   }
 
   private nearest(event: PointerLocation): ID | null {
@@ -1198,7 +1225,7 @@ class DOMTreeReorder<ID extends StableID>
         'aria-level': group ? undefined : tree.depthOf(id)! + 1,
         'aria-posinset': group ? undefined : siblings.indexOf(id)! + 1,
         'aria-setsize': group ? undefined : siblings.size,
-        'aria-keyshortcuts': getReorderItemAttributes({ columns: true, column: parentID === null })['aria-keyshortcuts'] })
+        'aria-keyshortcuts': getReorderItemAttributes({ columns: true, column: parentID === null, fixed: isFixedItem(element) })['aria-keyshortcuts'] })
     }
     else {
       element.dataset['reorderId'] = stableIDToken(id)

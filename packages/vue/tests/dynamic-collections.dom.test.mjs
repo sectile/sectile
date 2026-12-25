@@ -114,6 +114,35 @@ test('Vue column Reorder suspends its root listeners across Host, KeepAlive and 
     unmount(fixture.app, fixture.host); fixture = undefined; assert.equal(count(), 0)
   } finally { if (fixture) unmount(fixture.app, fixture.host); HTMLElement.prototype.addEventListener = add; HTMLElement.prototype.removeEventListener = remove }
 })
+test('Vue Reorder items gain and lose their move shortcuts with fixed while they stay in use', async () => {
+  const fixed = shallowRef([]), order = shallowRef(['a', 'b'])
+  for (const tree of [false, true]) {
+    const Root = tree ? TreeReorderRoot : SequenceReorderRoot, Item = tree ? TreeReorderItem : SequenceReorderItem, Handle = tree ? TreeReorderHandle : SequenceReorderHandle
+    order.value = ['a', 'b']; fixed.value = []
+    const fixture = mount(() => h(Root, {
+      ...(tree ? { nodes: order.value.map(id => ({ id, parentID: null })) } : { items: order.value }),
+      [tree ? 'onUpdate:nodes' : 'onUpdate:items']: value => { order.value = value.map(entry => entry.id ?? entry) },
+    }, { default: () => order.value.map(value => h(Item, { key: value, value, fixed: fixed.value.includes(value) }, { default: () => h(Handle, { label: `Move ${value}` }) })) }))
+    try {
+      await settle()
+      const item = fixture.host.querySelector('[data-value="a"]'), handle = item.querySelector('button')
+      const shortcuts = () => [item, handle].map(element => element.hasAttribute('aria-keyshortcuts'))
+      const move = async () => { item.focus(); item.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true, cancelable: true })); await settle() }
+      assert.deepEqual(shortcuts(), [true, true])
+      fixed.value = ['a']; await settle()
+      assert.deepEqual(shortcuts(), [false, false])
+      assert.equal(handle.disabled, false)
+      await move()
+      assert.deepEqual(order.value, ['a', 'b'])
+      assert.ok(document.activeElement === item)
+      fixed.value = []; await settle()
+      assert.deepEqual(shortcuts(), [true, true])
+      await move()
+      assert.deepEqual(order.value, ['b', 'a'])
+    } finally { unmount(fixture.app, fixture.host) }
+  }
+})
+
 test('Vue Reorder projects preview separately from controlled order and retires saved preview ports', async () => {
   for (const tree of [false,true]) {
     let state; const proposals=[], lifecycle=[]

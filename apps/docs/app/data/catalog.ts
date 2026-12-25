@@ -89,7 +89,7 @@ export const catalog: readonly CatalogEntry[] = [
     title: 'TreeReorder',
     description: '계층의 항목을 이동해 순서나 상위 항목을 바꿉니다.',
     wide: true,
-    parts: ['TreeReorderItem', 'TreeReorderHandle', 'TreeReorderIndent', 'TreeReorderDropTarget', 'ReorderGridItem', 'ReorderGroup', 'ReorderFeedback'],
+    parts: ['TreeReorderItem', 'TreeReorderHandle', 'TreeReorderIndent', 'TreeReorderDropTarget', 'ReorderGridItem', 'ReorderGroup', 'ReorderFeedback', 'ReorderEdgeScroll'],
   },
   {
     slug: 'alert-dialog',
@@ -703,6 +703,7 @@ export const catalog: readonly CatalogEntry[] = [
       'SequenceReorderHandle',
       'ReorderGroup',
       'ReorderFeedback',
+      'ReorderEdgeScroll',
     ],
   },
   {

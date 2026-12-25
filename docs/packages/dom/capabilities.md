@@ -225,6 +225,18 @@ Alt+direction keys continue to move immediately. Opt into `keyboardMode: 'previe
 to lift with Space, preview with direction/Home/End keys, commit with Enter or
 Space, and cancel with Escape.
 
+With an `activationDistance`, a press starts a drag once it has travelled that far
+along the axis, and a still press stays a click. A touch or pen press that first
+travels across the axis is left to scrolling. A mouse press is not, because a
+browser does not scroll on a mouse drag.
+
+Mark an item with `data-sectile-reorder-fixed` to keep it in place. It starts no
+pointer or keyboard move and does not travel with a selection, while its focus,
+selection and controls keep working; other items may still pass it. Pass
+`fixed: true` to `getReorderItemAttributes()` so the item announces no move
+shortcuts. `aria-disabled="true"` also keeps an item in place, and makes its
+content unavailable to assistive technology.
+
 Pointer cancellation, lost capture, window blur, hidden documents, source
 removal and accepted external order changes retire the interaction. Keyboard
 focus leaving its source also cancels it. `cancelInteraction()` explicitly

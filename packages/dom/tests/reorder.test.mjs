@@ -120,6 +120,77 @@ test('DOM sequence reorder leaves a press to the platform until it travels the a
   for (const activationDistance of [-1, Number.NaN, '5']) assert.throws(() => createReorder({ root: new FakeElement(), ids, activationDistance }))
 })
 
+test('DOM reorder leaves a press across the axis to scrolling only for a pointer that the browser pans with', () => {
+  for (const orientation of ['vertical', 'horizontal']) for (const [pointerType, starts] of [['mouse', true], ['touch', false], ['pen', false], [undefined, false]]) {
+    const root = new FakeElement(), ids = ['a', 'b'], changes = []
+    const reorder = createReorder({ root, ids, orientation, activationDistance: 5, onInteractionChange: change => changes.push(change.type) })
+    const elements = ids.map((id, index) => { const element = new FakeElement(index * 40); reorder.setItemAttributes(element, id); return element })
+    const at = (across, along) => {
+      const [clientX, clientY] = orientation === 'vertical' ? [across, along] : [along, across]
+      return { target: elements[0], pointerId: 1, pointerType, clientX, clientY, button: 0, buttons: 1, preventDefault() {} }
+    }
+    const name = `${orientation} ${pointerType}`
+    root.emit('pointerdown', at(10, 10))
+    root.emit('pointermove', at(18, 13))
+    assert.deepEqual(changes, [], `${name}: nothing starts across the axis`)
+    root.emit('pointermove', at(18, 15))
+    assert.equal(changes[0], starts ? 'start' : undefined, name)
+    reorder.disconnect()
+  }
+})
+
+test('a fixed item starts no move in any layout while its focus, selection and neighbors keep working', () => {
+  const nodes = [{ id: 'root', parentID: null }, ...['a', 'b', 'c'].map(id => ({ id, parentID: 'root' }))]
+  for (const layout of ['sequence', 'tree', 'columns']) {
+    const root = new FakeElement(), changes = [], proposals = [], toggles = []
+    let selected = []
+    const reorder = createReorder({ root, keyboardMode: 'preview', controlled: true,
+      ...(layout === 'sequence' ? { ids: ['a', 'b', 'c'] } : { nodes, layout }),
+      getSourceIDs: () => selected, onSelectionToggle: id => toggles.push(id),
+      onOrderChange: order => proposals.push(order), onInteractionChange: change => changes.push(change.type) })
+    try {
+      const elements = Object.fromEntries(['a', 'b', 'c'].map((id, index) => {
+        const element = new FakeElement(index * 40); element.parentElement = root
+        if (id === 'a') element.setAttribute('data-sectile-reorder-fixed', '')
+        reorder.setItemAttributes(element, id)
+        return [id, element]
+      }))
+      assert.equal(elements.a.getAttribute('aria-keyshortcuts'), null, `${layout}: no move shortcut is announced`)
+      assert.equal(elements.a.getAttribute('aria-disabled'), null)
+      assert.notEqual(elements.b.getAttribute('aria-keyshortcuts'), null)
+      const press = { ...pointer(elements.a, 1, 5), prevented: false, preventDefault() { this.prevented = true } }
+      root.emit('pointerdown', press)
+      root.emit('pointermove', pointer(elements.c, 1, 90))
+      root.emit('pointerup', pointer(elements.c, 1, 90))
+      assert.equal(press.prevented, false, `${layout}: the press keeps its native focus and click`)
+      const lift = { ...keyboard(elements.a, ' '), altKey: false, prevented: false, preventDefault() { this.prevented = true } }
+      root.emit('keydown', lift)
+      assert.equal(lift.prevented, false)
+      root.emit('keydown', keyboard(elements.a, 'ArrowDown'))
+      assert.deepEqual([changes, proposals], [[], []], `${layout}: no move starts`)
+      root.emit('pointerdown', { ...pointer(elements.a, 2, 5), ctrlKey: true })
+      root.emit('keydown', { ...keyboard(elements.a, ' '), altKey: false, shiftKey: true })
+      assert.deepEqual(toggles, ['a', 'a'], `${layout}: selection stays available`)
+      // A fixed item in the selection stays behind, and another item may pass it.
+      selected = ['a', 'b', 'c']
+      root.emit('keydown', { ...keyboard(elements.c, ' '), altKey: false })
+      assert.deepEqual(reorder.getInteractionSnapshot().sourceIDs, ['b', 'c'], layout)
+      root.emit('keydown', { ...keyboard(elements.c, 'Home'), altKey: false })
+      root.emit('keydown', { ...keyboard(elements.c, 'Enter'), altKey: false })
+      assert.deepEqual(proposals[0].map(value => value.id ?? value).filter(id => id !== 'root'), ['b', 'c', 'a'], layout)
+      // The marker is read when a move starts.
+      selected = []
+      elements.a.removeAttribute('data-sectile-reorder-fixed')
+      root.emit('keydown', { ...keyboard(elements.a, ' '), altKey: false })
+      assert.equal(reorder.getInteractionSnapshot().sourceID, 'a', layout)
+      elements.a.setAttribute('data-sectile-reorder-fixed', '')
+      root.emit('keydown', { ...keyboard(elements.a, 'End'), altKey: false })
+      root.emit('keydown', { ...keyboard(elements.a, 'Enter'), altKey: false })
+      assert.equal(proposals.length, 2, `${layout}: a lifted item is dropped`)
+    } finally { reorder.disconnect() }
+  }
+})
+
 test('DOM sequence reorder chooses the drop place by the pointer line when items wrap', () => {
   const root = new FakeElement()
   const ids = ['a', 'b', 'c', 'd']
