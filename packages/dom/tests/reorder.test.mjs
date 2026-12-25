@@ -954,6 +954,138 @@ test('pointer preview admits once per destination, refreshes after external scro
   for(const element of [root,doc,view]) assert.equal([...element.listeners.values()].reduce((n,set)=>n+set.size,0),0)
 })
 
+/** A list of 40 px rows in a 200 px container inside a page of 600 px, with frames that run on demand. */
+function scrollingList({ options = {}, columns = false } = {}) {
+  const doc = new FakeElement(), view = new FakeElement(), frames = new Map()
+  let requested = 0
+  view.requestAnimationFrame = (run) => { frames.set(++requested, run); return requested }
+  view.cancelAnimationFrame = id => frames.delete(id)
+  const style = { overflowX: 'visible', overflowY: 'visible', position: 'static', direction: 'ltr' }
+  view.getComputedStyle = element => ({ ...style, ...element.style })
+  const scrolls = (element, extent, size) => Object.assign(element, {
+    style: { overflowY: 'auto' }, scrollTop: 0, scrollLeft: 0, scrollHeight: extent, clientHeight: size, clientWidth: 100, clientTop: 0, clientLeft: 0,
+    scrollBy({ top }) { this.scrollTop = Math.min(Math.max(this.scrollTop + top, 0), this.scrollHeight - this.clientHeight) },
+  })
+  const html = scrolls(new FakeElement(), 2000, 600), body = new FakeElement(), box = scrolls(new FakeElement(), 1200, 200), root = new FakeElement()
+  html.style = {}
+  html.getBoundingClientRect = () => ({ left: 0, right: 100, top: 0, bottom: 600, width: 100, height: 600 })
+  Object.assign(doc, { defaultView: view, documentElement: html, scrollingElement: html, body, elementFromPoint: () => root })
+  const inside = columns ? root : box, outside = columns ? box : root
+  body.parentElement = html; inside.parentElement = body; outside.parentElement = inside
+  for (const element of [html, body, box, root]) { element.ownerDocument = doc; element.getRootNode = () => doc }
+  box.getBoundingClientRect = () => ({ left: 0, right: 100, top: 100, bottom: 300, width: 100, height: 200 })
+  root.getBoundingClientRect = () => columns
+    ? { left: 0, right: 100, top: 100, bottom: 300, width: 100, height: 200 }
+    : { left: 0, right: 100, top: 100 - box.scrollTop, bottom: 1300 - box.scrollTop, width: 100, height: 1200 }
+  Object.assign(root, { scrollHeight: columns ? 200 : 1200, scrollWidth: 100 })
+  const ids = Array.from({ length: 30 }, (_, index) => `r${index}`)
+  const items = ids.map((_, index) => {
+    const item = new FakeElement()
+    item.parentElement = outside; item.ownerDocument = doc; item.getRootNode = () => doc
+    item.getBoundingClientRect = () => ({ left: 0, right: 100, top: 100 + index * 40 - box.scrollTop, bottom: 140 + index * 40 - box.scrollTop, width: 100, height: 40 })
+    return item
+  })
+  const owner = createReorder({ root, ids, ...options })
+  items.forEach((item, index) => owner.setItemAttributes(item, ids[index]))
+  return {
+    doc, view, box, html, root, items, owner, frames,
+    /** Runs the frames that are due, one display frame apart, and tells how many there were. */
+    run(limit = 1, time = 1000) {
+      let count = 0
+      while (count < limit && frames.size > 0) {
+        const due = [...frames.values()]
+        frames.clear()
+        for (const run of due) run(time + count * 1000 / 60)
+        count += 1
+      }
+      return count
+    },
+  }
+}
+
+test('a pointer drag held at an edge scrolls the list, then the page, and rests elsewhere', () => {
+  const list = scrollingList(), { box, html, root, items, owner, frames } = list
+  root.emit('pointerdown', pointer(items[1], 1, 160))
+  root.emit('pointermove', pointer(root, 1, 200))
+  assert.equal(list.run(5), 1, 'a move away from the edges asks for one frame')
+  assert.equal(box.scrollTop, 0)
+
+  root.emit('pointermove', pointer(root, 1, 292))
+  assert.equal(list.run(10), 10)
+  assert.equal(Math.round(box.scrollTop), 100, 'ten pixels a frame at 20 px into the edge')
+  // A display with twice the frames covers the same distance in the same time.
+  const before = box.scrollTop, step = [...frames.values()][0]
+  frames.clear(); step(1000 + 9 * 1000 / 60 + 1000 / 120)
+  assert.equal(Math.round(box.scrollTop - before), 5)
+
+  list.run(1000, 5000)
+  assert.equal(box.scrollTop, 1000)
+  assert.equal(html.scrollTop, 0, 'the list ends inside the page')
+  assert.equal(frames.size, 0, 'nothing is left to scroll')
+
+  // Far past the edge is out of reach, and so is any place once the drag is over.
+  root.emit('pointermove', pointer(root, 1, 340)); list.run(5)
+  root.emit('pointermove', pointer(root, 1, 104)); list.run(2)
+  assert.ok(box.scrollTop < 1000)
+  root.emit('pointermove', pointer(root, 1, 105))
+  assert.equal(frames.size, 1)
+  owner.cancelInteraction()
+  assert.equal(frames.size, 0)
+  assert.equal([...list.doc.listeners.get('scroll')].length, 0)
+  owner.disconnect()
+})
+
+test('an edge scrolls once the pointer heads for it', () => {
+  const { box, root, items, owner, run } = scrollingList()
+  box.scrollTop = 400
+  root.emit('pointerdown', pointer(items[10], 1, 108))
+  root.emit('pointermove', pointer(root, 1, 114)); run(5)
+  assert.equal(box.scrollTop, 400, 'away from the edge')
+  root.emit('pointermove', pointer(root, 1, 108)); run(5)
+  assert.ok(box.scrollTop < 400, 'back to it')
+  owner.disconnect()
+})
+
+test('a container inside the area scrolls, and one around it only while the area is hidden behind the edge', () => {
+  const columns = scrollingList({ columns: true })
+  columns.doc.elementFromPoint = () => columns.items[2]
+  columns.root.emit('pointerdown', pointer(columns.items[1], 1, 160))
+  columns.root.emit('pointermove', pointer(columns.root, 1, 292)); columns.run(5)
+  assert.ok(columns.box.scrollTop > 0)
+  // Just below the column the pointer is over the area itself.
+  const before = columns.box.scrollTop
+  columns.doc.elementFromPoint = () => columns.root
+  columns.root.emit('pointermove', pointer(columns.root, 1, 306)); columns.run(5)
+  assert.ok(columns.box.scrollTop > before)
+  columns.root.emit('pointermove', pointer(columns.root, 1, 594)); columns.run(5)
+  assert.equal(columns.html.scrollTop, 0, 'the whole area is on the page')
+  columns.root.getBoundingClientRect = () => ({ left: 0, right: 100, top: 100, bottom: 900 - columns.html.scrollTop, width: 100, height: 800 - columns.html.scrollTop })
+  Object.assign(columns.root, { scrollHeight: 0 })
+  columns.root.emit('pointermove', pointer(columns.root, 1, 595)); columns.run(1000)
+  assert.ok(Math.abs(columns.html.scrollTop - 300) <= 12, `the page stopped at ${columns.html.scrollTop}`)
+  columns.owner.disconnect()
+})
+
+test('the drop place follows a scroll during a drag, and edgeScroll false leaves the edges alone', () => {
+  const { doc, box, html, root, items, owner, frames } = scrollingList({ options: { edgeScroll: false } })
+  root.emit('pointerdown', pointer(items[0], 1, 110))
+  doc.elementFromPoint = () => items[2 + box.scrollTop / 40]
+  root.emit('pointermove', pointer(items[2], 1, 295))
+  assert.equal(frames.size, 0)
+  const target = () => owner.getInteractionSnapshot().target
+  const before = target()
+  box.scrollTop = 400
+  doc.emit('scroll', { target: new FakeElement() })
+  assert.deepEqual(target(), before, 'something else scrolled')
+  doc.emit('scroll', { target: box })
+  assert.notDeepEqual(target(), before)
+  const inner = target()
+  box.scrollTop = 800
+  doc.emit('scroll', { target: html })
+  assert.notDeepEqual(target(), inner, 'the page scrolled')
+  owner.disconnect()
+})
+
 test('preview callbacks can retire or reject an interaction without publishing an order', () => {
   const root = new FakeElement(), a = new FakeElement(), b = new FakeElement(40); a.parentElement=root;b.parentElement=root
   let owner, proposals=0

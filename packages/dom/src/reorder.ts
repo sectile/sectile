@@ -27,6 +27,7 @@ import type { ReadingDirection } from './interaction/keyboard.js'
 import { stableIDToken } from './identity.js'
 import {findDelegatedIdentity,isNativeInteractionTarget} from './identity/delegated-event.js'
 import { ConnectionListeners } from './internal/connection-listeners.js'
+import { DragScroll } from './internal/drag-scroll.js'
 
 export type ReorderOrientation = 'horizontal' | 'vertical'
 
@@ -103,6 +104,11 @@ interface ReorderHostOptions<ID extends StableID> {
   readonly disabled?: boolean
   readonly controlled?: boolean
   readonly handleOnly?: boolean
+  /**
+   * Scrolls the containers of the list, up to the page, while a dragged item is held at their edge. Defaults to true;
+   * `false` leaves that to the caller. The drop place follows whatever scrolls either way.
+   */
+  readonly edgeScroll?: boolean
   readonly label?: string
   readonly roleDescription?: string
   readonly onUpdate?: () => void
@@ -368,6 +374,9 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
   /** The host owns the accessibility semantics; see `SequenceReorderOptions.semantics`. */
   protected readonly presentational: boolean
   #drag: { readonly id: ID; readonly pointerID: number; readonly revision: number } | null = null
+  readonly #edgeScroll: boolean
+  /** Lives as long as a pointer drag. */
+  #dragScroll: DragScroll | undefined
   readonly #activationDistance: number
   readonly #itemRect: SequenceReorderOptions['itemRect']
   protected rectOf(element: HTMLElement): { readonly left: number; readonly top: number; readonly width: number; readonly height: number } {
@@ -425,6 +434,7 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
     this.#onSelectionToggle = options.onSelectionToggle
     this.#disabled = options.disabled === true || readOnly === true
     this.#handleOnly = options.handleOnly === true
+    this.#edgeScroll = options.edgeScroll !== false
     this.#keydown = (event) => {
       if (!this.#active || event.defaultPrevented || event.isComposing) return
       // Focus navigation stays available while moves are disabled or read-only.
@@ -506,6 +516,7 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
       }
       const drag = this.#drag
       if (!this.#active || drag?.pointerID !== event.pointerId) return
+      this.#dragScroll?.move(event.clientX, event.clientY)
       try {
         if (this.runtime.getSnapshot().revision !== drag.revision) { this.clearDrag(); return }
         const target = this.resolveDrop(event)
@@ -854,9 +865,32 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
         const binding = this.#sourceFeedback = createDOMAttributeBinding(this.elements.get(id)!)
         binding.apply({ 'data-sectile-reorder-dragging': '' })
       }
+      if (this.#active && this.#drag === drag) this.#dragScroll = this.#followScroll(item, { x, y })
       if (this.#active && this.#drag === drag) this.publish('start', id, 'pointer', null, { x, y })
     }
     catch (error) { try { this.clearDrag() } catch { /* Preserve capture acquisition failure. */ } throw error }
+  }
+
+  #followScroll(source: HTMLElement, point: { readonly x: number; readonly y: number }): DragScroll | undefined {
+    const root = this.root, view = root.ownerDocument?.defaultView
+    if (typeof view?.requestAnimationFrame !== 'function' || typeof root.ownerDocument.elementFromPoint !== 'function') return undefined
+    return new DragScroll({
+      root, source, edges: this.#edgeScroll, along: this.orientation === 'horizontal' ? 'x' : 'y',
+      holds: (container) => {
+        for (const element of this.elements.values()) if (element !== container && container.contains(element)) return true
+        return false
+      },
+      reaches: (axis, position, direction) => {
+        for (const element of this.elements.values()) {
+          const { left, top, width, height } = this.rectOf(element)
+          if (width === 0 && height === 0) continue
+          const middle = axis === 'x' ? left + width / 2 : top + height / 2
+          if (direction < 0 ? middle < position : middle > position) return true
+        }
+        return false
+      },
+      onScroll: () => { this.refreshDropTarget() },
+    }, view, point)
   }
 
   protected clearDrag(notify = true): void {
@@ -865,8 +899,9 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
     if (this.#drag === null && this.#keyboard === undefined && this.#interaction.sourceID === null) return
     this.#clearingDrag = true
     const pointerID = this.#drag?.pointerID
-    const interaction = this.#interaction
+    const interaction = this.#interaction, dragScroll = this.#dragScroll
     this.#drag = null
+    this.#dragScroll = undefined
     this.#target = null
     this.#keyboard = undefined; this.#proposal = null; this.#preview = undefined; this.#cohort = undefined
     this.#interaction = Object.freeze({ sourceID: null, input: null, target: null, allowed: false, clientPoint: null })
@@ -875,6 +910,7 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
     let failed = false, first: unknown
     const drain = (operation: () => void): void => { try { operation() } catch (error) { if (!failed) { failed = true; first = error } } }
     try {
+      drain(() => dragScroll?.stop())
       drain(() => source?.disconnect()); drain(() => target?.disconnect())
       drain(() => { if (root && pointerID !== undefined && (root.hasPointerCapture?.(pointerID) ?? true)) root.releasePointerCapture?.(pointerID) })
     } finally { this.#clearingDrag = false }

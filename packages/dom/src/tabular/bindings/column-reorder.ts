@@ -52,10 +52,20 @@ interface Lift {
   readonly size: number
   readonly minimum: number
   readonly maximum: number
+  /** The header row, which moves with what scrolls, and where it and the root were. */
+  readonly row: Element
+  readonly rowLeft: number
+  readonly rootLeft: number
   originX: number | null
   gap: string
   marked: HTMLElement[]
   shifted: HTMLElement[]
+}
+
+/** Where a header was when a column was lifted. A pinned one stays in view, so scrolling does not move it. */
+interface Place {
+  readonly rect: { readonly left: number; readonly top: number; readonly width: number; readonly height: number }
+  readonly scrolls: boolean
 }
 
 /**
@@ -74,7 +84,7 @@ export class ColumnReorder {
   #target: HTMLElement | null = null
   #releaseCapture: (() => void) | null = null
   #lift: Lift | null = null
-  #places: Map<HTMLElement, { readonly left: number; readonly top: number; readonly width: number; readonly height: number }> | null = null
+  #places: Map<HTMLElement, Place> | null = null
   #clearing = 0
   #admitted: { readonly partitions: ColumnPartitions; readonly columnID: TabularColumnID; readonly beforeID: TabularColumnID | null; readonly allowed: boolean } | null = null
 
@@ -149,8 +159,13 @@ export class ColumnReorder {
       controlled: true,
       semantics: 'none',
       activationDistance: 4,
-      // The columns move while one is dragged; the gap is chosen against where they sat when it was lifted.
-      itemRect: (element) => this.#places?.get(element) ?? element.getBoundingClientRect(),
+      // The columns move aside while one is dragged; the gap is chosen against where they would be without it.
+      itemRect: (element) => {
+        const place = this.#places?.get(element)
+        if (place === undefined) return element.getBoundingClientRect()
+        const scrolled = this.#scrolled(element)
+        return scrolled === 0 ? place.rect : { ...place.rect, left: place.rect.left + scrolled }
+      },
       onInteractionChange: (change) => this.#interaction(change),
     })
     for (const [columnID, item] of this.#items) this.#connection.setItemAttributes(item.element, columnID)
@@ -220,11 +235,16 @@ export class ColumnReorder {
     const anchor = before !== null ? before : ids[ids.length - 1] ?? null
     const element = anchor === null || anchor === interaction.sourceID ? null : this.#items.get(anchor)?.element ?? null
     const allowed = interaction.allowed && this.#admits(interaction.sourceID!, before)
+    // The lift measures the table, so it comes before the marks that restyle it.
+    if (interaction.input === 'pointer') this.#raise(interaction.sourceID!, interaction.clientPoint, source)
     this.#mark(source, element, before !== null ? 'before' : 'after', allowed)
-    if (interaction.input === 'pointer') {
-      this.#raise(interaction.sourceID!, interaction.clientPoint, source)
-      this.#shift(interaction.sourceID!, before, allowed)
-    }
+    if (interaction.input === 'pointer') this.#shift(interaction.sourceID!, before, allowed)
+  }
+
+  /** How far a header has scrolled since the column was lifted. */
+  #scrolled(header: HTMLElement): number {
+    const lift = this.#lift
+    return lift !== null && this.#places?.get(header)?.scrolls === true ? lift.row.getBoundingClientRect().left - lift.rowLeft : 0
   }
 
   #columnElements(columnID: TabularColumnID): HTMLElement[] {
@@ -240,19 +260,27 @@ export class ColumnReorder {
     if (lift === null) {
       const rect = header.getBoundingClientRect()
       const bounds = root.getBoundingClientRect()
+      const row = header.parentElement ?? root
+      const view = root.ownerDocument.defaultView
       this.#places = new Map()
       for (const { element } of this.#items.values()) {
-        const place = element.getBoundingClientRect()
-        this.#places.set(element, { left: place.left, top: place.top, width: place.width, height: place.height })
+        const { left, top, width, height } = element.getBoundingClientRect()
+        this.#places.set(element, { rect: { left, top, width, height }, scrolls: view?.getComputedStyle(element).position !== 'sticky' })
       }
-      lift = { sourceID: columnID, size: rect.width, minimum: bounds.left - rect.left, maximum: bounds.right - rect.right, originX: null, gap: '', marked: this.#columnElements(columnID), shifted: [] }
+      lift = {
+        sourceID: columnID, size: rect.width, minimum: bounds.left - rect.left, maximum: bounds.right - rect.right,
+        row, rowLeft: row.getBoundingClientRect().left, rootLeft: bounds.left,
+        originX: null, gap: '', marked: this.#columnElements(columnID), shifted: [],
+      }
       for (const element of lift.marked) element.setAttribute('data-reorder-lifted', '')
       root.style.setProperty('--sectile-reorder-size', `${rect.width}px`)
       this.#lift = lift
     }
     if (point === null) return
     lift.originX ??= point.x
-    const offset = Math.min(Math.max(point.x - lift.originX, lift.minimum), lift.maximum)
+    // The column keeps to the pointer while the table scrolls under it, and to the table, which may itself be what scrolls.
+    const moved = root.getBoundingClientRect().left - lift.rootLeft
+    const offset = Math.min(Math.max(point.x - lift.originX, lift.minimum + moved), lift.maximum + moved) - this.#scrolled(header)
     // The offset changes on every move. On the root it would restyle every cell of the table, not only this column's.
     for (const element of lift.marked) element.style.setProperty('--sectile-reorder-dx', `${offset}px`)
   }

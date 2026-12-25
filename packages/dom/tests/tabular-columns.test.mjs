@@ -201,11 +201,11 @@ test('DOM DataGrid pointer resize writes only the cells of the changed columns w
 test('DOM a cell that its host renders again during a resize keeps the present size, and nothing watches it afterwards', async () => {
   const env = setup()
   const view = env.window
-  let watching = 0
-  const Observer = view.MutationObserver
+  // The observers of styles. The grid also watches whether its focused cell is removed.
+  const watching = new Set(), Observer = view.MutationObserver
   view.MutationObserver = class extends Observer {
-    observe(...args) { watching += 1; return super.observe(...args) }
-    disconnect() { watching -= 1; return super.disconnect() }
+    observe(target, options) { if (options.attributes) watching.add(this); return super.observe(target, options) }
+    disconnect() { watching.delete(this); return super.disconnect() }
   }
   const { connection, headers, cells } = mountGrid(env)
   const handle = view.document.createElement('div')
@@ -217,7 +217,7 @@ test('DOM a cell that its host renders again during a resize keeps the present s
   press('pointerdown', 100)
   press('pointermove', 110)
   press('pointermove', 130)
-  assert.equal(watching, 1)
+  assert.equal(watching.size, 1)
   cell.style.setProperty('inline-size', rendered)
   await new Promise((resolve) => setTimeout(resolve, 0))
   assert.equal(cell.style.getPropertyValue('inline-size'), '130px')
@@ -226,12 +226,12 @@ test('DOM a cell that its host renders again during a resize keeps the present s
   assert.equal(cell.style.getPropertyValue('inline-size'), '140px', 'a move that comes first answers it too')
   press('pointerup', 140)
   assert.equal(cell.style.getPropertyValue('inline-size'), rendered)
-  assert.equal(watching, 0)
+  assert.equal(watching.size, 0)
   press('pointerdown', 140)
   press('pointermove', 150)
   press('pointermove', 160)
   connection.disconnect()
-  assert.equal(watching, 0, 'a connection that ends in the middle of a gesture leaves no observer')
+  assert.equal(watching.size, 0, 'a connection that ends in the middle of a gesture leaves no observer')
 })
 
 test('DOM DataGrid columns that declare neither a size nor a weight share the remaining width', () => {
@@ -682,6 +682,41 @@ test('DOM column reorder drag lifts the column, opens the gap by moving the pass
   env.flush()
   assert.equal([...headers.values(), ...cells.values()].some((element) => element.hasAttribute('data-reorder-lifted') || element.hasAttribute('data-reorder-shift')), false)
   assert.equal([...headers.values(), ...cells.values()].some((element) => property(element, '--sectile-reorder-dx') !== ''), false)
+  for (const dispose of release) dispose()
+  connection.disconnect()
+})
+
+test('DOM column reorder drag keeps to the pointer and to the scrolled places while the table scrolls', () => {
+  const env = setup()
+  const { connection, headers, root } = mountGrid(env, { initialValues: { columnState: { order: ['a', 'b', 'c', 'd'], hidden: [], pinnedStart: ['a'], pinnedEnd: [] } } })
+  // The table moves with what scrolls it, except for the pinned column.
+  let scrolled = 0
+  const box = (left, width) => ({ left, right: left + width, top: 0, bottom: 40, width, height: 40, x: left, y: 0, toJSON: () => ({}) })
+  root.getBoundingClientRect = () => box(-scrolled, 400)
+  headers.get('b').parentElement.getBoundingClientRect = () => box(-scrolled, 400)
+  const release = []
+  let index = 0
+  for (const [columnID, header] of headers) {
+    const left = index++ * 100
+    header.getBoundingClientRect = () => box(columnID === 'a' ? 0 : left - scrolled, 100)
+    if (columnID === 'a') header.style.position = 'sticky'
+    release.push(connection.bindColumnReorder(header, { columnID }))
+  }
+  const pointer = (type, clientX) => (type === 'pointerdown' ? headers.get('b') : root).dispatchEvent(new env.window.PointerEvent(type, { button: 0, buttons: type === 'pointerup' ? 0 : 1, isPrimary: true, pointerId: 1, clientX, clientY: 10, bubbles: true, cancelable: true }))
+  const drop = () => [...headers].filter(([, header]) => header.hasAttribute('data-reorder-drop')).map(([id, header]) => `${id} ${header.getAttribute('data-reorder-drop')}`)
+  const scrollTo = (left) => { scrolled = left; root.dispatchEvent(new env.window.Event('scroll')) }
+  pointer('pointerdown', 150)
+  pointer('pointermove', 180)
+  assert.equal(property(headers.get('b'), '--sectile-reorder-dx'), '30px')
+  scrollTo(150)
+  assert.equal(property(headers.get('b'), '--sectile-reorder-dx'), '180px', 'the column stays under the pointer')
+  assert.deepEqual(drop(), ['d before'], 'the gap is where the pointer is now')
+  // The pinned column has not moved, so the pointer at its middle is not on the column that scrolled behind it.
+  pointer('pointermove', 40)
+  assert.deepEqual(drop(), ['a before'])
+  pointer('pointermove', 180)
+  pointer('pointerup', 180)
+  assert.equal([...connection.getProjection().columns.center].join(''), 'cbd')
   for (const dispose of release) dispose()
   connection.disconnect()
 })

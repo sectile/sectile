@@ -13,6 +13,7 @@ createReorder({
   root: document.createElement('div'),
   nodes: [{ id: 'lane', parentID: null }, { id: 'card', parentID: 'lane' }] as const,
   layout: 'columns',
+  edgeScroll: false,
   onKeyboardFocus(id, previous, origin, state) {
     const source: 'lane' | 'card' = id
     const nodeID: 'lane' | 'card' | undefined = state.nodes[0]?.id
