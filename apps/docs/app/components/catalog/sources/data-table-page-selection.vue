@@ -16,10 +16,9 @@ const report = defineModel<SelectionReport>('report', { default: () => ({ allMat
 
 const pageSize = 5
 const total = books.length
-const pageAccess = (page: number) => ({ kind: 'page' as const, page, itemsPerPage: pageSize, visibleRowCount: null, pagination: null })
 
 const table = useDataTable({
-  defaultAccessState: pageAccess(1),
+  defaultAccessState: { kind: 'page', page: 1, itemsPerPage: pageSize, visibleRowCount: null, pagination: null },
   onRowSelectionChange(selection) {
     report.value = selection.kind === 'all-matching'
       ? { allMatching: true, count: total - selection.excludedRowIDs.length }
@@ -39,10 +38,6 @@ const table = useDataTable({
   },
 })
 const DataTable = createDataTableComponents(table)
-
-function goToPage(page: number) {
-  table.dispatch({ type: 'set-access', accessState: pageAccess(page) })
-}
 </script>
 
 <template>
@@ -71,7 +66,7 @@ function goToPage(page: number) {
       </DataTable.Root>
     </div>
     <UIPagination v-if="accessState.kind === 'page'" class="page-controls" :model-value="accessState.page" :total :items-per-page="pageSize"
-      label="도서 페이지" @update:model-value="goToPage" />
+      label="도서 페이지" @update:model-value="page => table.dispatch({ type: 'set-page', page })" />
   </DataTable.Provider>
 </template>
 

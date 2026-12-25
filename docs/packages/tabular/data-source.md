@@ -114,9 +114,15 @@ Page access suits numbered navigation. Window access suits infinite scrolling or
 
 ### Unknown totals and cursor pages
 
-A source does not have to know how many rows exist. Answer `visibleRowCount: { kind: 'unknown' }` and add `pageInfo` to the response: `hasNextPage`, and the `nextCursor` and `previousCursor` the source wants to be called with. The controller then does not treat the missing total as a synchronization failure, `aria-rowcount` is `-1`, and `getTabularPageNavigation(snapshot)` (the `pagination` ref of the Vue controllers) reports `total` and `pageCount` as `null` and `hasNext` from the response.
+A source does not have to know how many rows exist. Answer `visibleRowCount: { kind: 'unknown' }` and add `pageInfo` to the response: `hasNextPage`, and the `nextCursor` and `previousCursor` the source wants to be called with. The controller then does not treat the missing total as a synchronization failure, `aria-rowcount` is `-1`, and `getTabularPageNavigation(snapshot)` (the `pagination` ref of the Vue controllers) reports `total` as `null` with the pages that are known so far: `firstPage` to `pageCount`, and `ended` once the last of them is the last page. A pager takes these values as they are, for a known and for an unknown total.
+
+What an answer leaves out still holds from an earlier one of the same query, so a total that comes with the first page only counts the pages after it. An answer that contradicts what an earlier one told is right. The end of the list tells the total when every page before it was full. Where a total ends on the very page that is answered, the rows that came decide, because a server counts at another moment than it reads. An answer that contradicts itself is refused: more rows than were asked for, a page that is not full although its own total goes on after it, or cursors that do not name the page that follows.
 
 A page request carries `access.cursor`. It is `null` for page 1 and for sources that never return cursors. Once a response carried cursors, Tabular asks for a page only with a cursor it was given for that page; a jump to any other page fails with `cursor-unavailable` instead of guessing. At most `limits.maxRetainedCursors` (64) cursors are kept; the farthest pages are dropped first. Cursors are bound to the source generation, query revision and page size, so a new query starts again from page 1.
+
+The event `set-page` goes to a page and `set-items-per-page` changes the page size, which keeps the first row of the page in view; a source that pages by cursor starts over at page 1. When an answer shows that the page is not there any more, Tabular goes to the last page of a known total, or one page back and then to page 1 without one. Canceling a page that is awaited goes back to the page that is shown.
+
+An export of all matching rows reads the source the way the table does: page by page for page access, each page with the cursor of the one before, and by windows for window access. It asks for `chunkSize` rows at a time, so a source has to answer the page size of the request and not one of its own.
 
 ### Appending windows
 
@@ -124,7 +130,7 @@ A flat window is loaded as aligned blocks of `windowBlockSize` rows (100 by defa
 
 Rows keep their position among the rows of the whole source. An automatic Vue `Body` renders one `aria-hidden` gap element (`data-part="gap"`, `data-start`, `data-count`) for each unloaded range between loaded blocks, with the `gap` slot as its content; gaps carry no cells, cannot take focus and are never registered. Hosts that render rows themselves read `projectTabularRows(view)` for the same sequence.
 
-A response may report the total (`known`), or leave it unknown. A block shorter than requested, an empty block, or `hasNextPage: false` fixes the total at the end of the rows received. A total that arrives with a response is written into `accessState.window.total`, and the viewport is clamped to it.
+A response may report the total (`known`), or leave it unknown. A block shorter than requested, an empty block, or `hasNextPage: false` fixes the total at the end of the rows received. A total that arrives with a response is written into `accessState.window.total`, and the viewport is clamped to it. It holds for the next windows until the rows are read anew: a reload or another expansion makes it unknown until an answer tells it again. A window that turns out to lie past the end goes back to the last rows, or to the start while only that empty answer is known.
 
 ### Row positions for assistive technology
 

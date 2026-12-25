@@ -26,33 +26,27 @@ const visibleRange = defineModel<VisibleRange>('visibleRange')
 
 const total = books.length
 
-const pageAccess = (page: number, itemsPerPage: number) => ({
-  kind: 'page' as const, page, itemsPerPage, visibleRowCount: null, pagination: null,
-})
-
 const source = createTabularSource({
   columns: [{ id: 'callNumber' }, { id: 'title' }],
   source: {
-    read(request) {
-      const { page, itemsPerPage } = request.access.kind === 'page' ? request.access : pageAccess(1, pageSize.value)
+    read({ access }) {
+      const { page, itemsPerPage } = access.kind === 'page' ? access : { page: 1, itemsPerPage: pageSize.value }
       const start = (page - 1) * itemsPerPage
-      return { rows: books.slice(start, start + itemsPerPage), matchingLeafCount: total, visibleRowCount: total }
+      return { rows: books.slice(start, start + itemsPerPage), total }
     },
   },
 })
 
-// The table starts on the third page of the first size.
-const table = useDataTable({ source, defaultAccessState: pageAccess(3, pageSize.value) })
+const table = useDataTable({
+  source,
+  // The table starts on the third page of the first size.
+  defaultAccessState: { kind: 'page', page: 3, itemsPerPage: pageSize.value, visibleRowCount: null, pagination: null },
+})
 
 const DataTable = createDataTableComponents(table)
 
-// A new page size asks for the page that holds the row the person was reading, not the same page number.
-watch(pageSize, (next, previous) => {
-  const current = table.pagination.value
-  if (!current) return
-  const first = (current.page - 1) * previous
-  table.dispatch({ type: 'set-access', accessState: pageAccess(Math.floor(first / next) + 1, next) })
-})
+// The table moves to the page of the new size that holds the first row the person was reading.
+watch(pageSize, itemsPerPage => { table.dispatch({ type: 'set-items-per-page', itemsPerPage }) })
 
 watch(() => table.pagination.value, current => {
   visibleRange.value = current ? [(current.page - 1) * current.itemsPerPage + 1, Math.min(current.page * current.itemsPerPage, total)] : undefined

@@ -1,18 +1,18 @@
 <script setup lang="ts">
-import type { RemoteTableRequest, RemoteTableResult } from '@sectile/opus'
+import type { RemoteTableAnswer, RemoteTableRequest } from '@sectile/opus'
 import { computed, ref } from 'vue'
 import type { InternalLibraryTitle } from '~/data/internal-subject-library'
 import { createInternalLibraryTitles, internalLibraryColumns } from '~/data/internal-subjects'
 import { createInternalPreviewHarness } from '~/utils/internal-preview-harness'
 import { internalRemotePage } from '~/utils/internal-remote-page'
-import Example from '../sources/remote-data-table-reload.vue'
+import Example from '../sources/data-table-remote-changes.vue'
 
 // The records the service keeps; a save replaces them, and the next read answers with the new ones.
 let titles: readonly InternalLibraryTitle[] = createInternalLibraryTitles(90)
 const held = ref(0)
 const failed = ref(false)
 
-const pages = createInternalPreviewHarness((request: RemoteTableRequest): RemoteTableResult => {
+const pages = createInternalPreviewHarness((request: RemoteTableRequest): RemoteTableAnswer => {
   const { items, total } = internalRemotePage(titles, internalLibraryColumns, request)
   return { total, rows: items.map(({ id, title, branch, status }) => ({ id, cells: { title, branch, status } })) }
 }, { settings: { delayMs: 400 } })

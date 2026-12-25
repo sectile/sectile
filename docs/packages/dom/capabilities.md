@@ -1,6 +1,6 @@
 ---
 title: DOM capabilities
-description: Native links, scroll spy, layer hosting, find-in-page panels, fullscreen, media gestures, and reorder interaction in the DOM host.
+description: Native links, scroll spy, loaded content, cut-off text, layer hosting, find-in-page panels, fullscreen, media gestures, and reorder interaction in the DOM host.
 ---
 
 # DOM capabilities
@@ -34,6 +34,52 @@ Headings use normal block flow, with h2/h3 observed by default.
 - Use `exclude` for one presentation subtree inside the article, such as its own
   table of contents. Its size remains observed, but its headings and internal
   mutations do not feed back into the outline.
+
+## Content that is loaded
+
+`createDataSource`, from `@sectile/dom/data-source`, reads values from a source,
+one query at a time. A later query takes the place of the awaited one: its signal
+aborts and its answer is dropped. The value that was read last stays while
+another one is awaited and after a failure.
+
+```ts
+import { createDataSource } from '@sectile/dom/data-source'
+import { createAsyncContent, getContentView } from '@sectile/dom/async-content'
+
+const orders = createDataSource<string, readonly Order[]>({
+  read: async (status, { signal }) => (await fetch(`/orders?status=${status}`, { signal })).json(),
+}, {
+  onChange({ status, data }) {
+    const view = getContentView({ status, data: data?.result, loaded: data !== undefined })
+    render(view, data?.result)
+    region.update(view)
+  },
+})
+const region = createAsyncContent({ root, view: getContentView({ status: 'pending' }) })
+orders.request('open')
+```
+
+- `getContentView` names what to show in the place of the content: `loading`,
+  `empty`, `error` or nothing, whether the content is there, and whether other
+  content is on its way. `loaded` tells a value that was read as `null` from one
+  that was not read yet.
+- `request` joins an awaited request for the same query. `reload()` reads the last
+  query anew, also while it is awaited, for a value that changed since.
+- `createAsyncContent` tells a screen reader how loading went. A wait is told
+  once it is longer than a moment, and its end only after a wait that was told. It
+  also takes the focus of a control that leaves with its state, such as the retry
+  button of a failure.
+- `createPagedSource` reads a list page by page. The source answers the items
+  with a `total`, a `nextCursor` or `hasNextPage`, and the connection keeps the
+  page, the page size and the cursors. `getSnapshot().pagination` is what
+  `getPaginationView` takes. It reads nothing before the first `load()`, unless
+  `initial` holds the first page: until then a move only says where the list
+  begins. An answer that contradicts itself, such as one with more items than
+  were asked for, fails and is not worth a retry.
+- `startAsyncWork` runs one piece of work. Its outcome is a value and never
+  rejects.
+- `disconnect()` aborts what is awaited. A source owns at most one
+  `AbortController` and one timer.
 
 ## Replacing a connection during its own event
 
@@ -101,6 +147,131 @@ sync()
 
 Sectile reads no media query: the caller decides when to change. Combobox, tree
 select, tooltip, alert dialog and drawer keep one placement.
+
+## Popups whose element is mounted only while they are open
+
+A tooltip or a popover with `hover` needs the element of the popup to connect. A
+renderer that creates that element on opening connects the trigger first, with
+`createTooltipTrigger` from `@sectile/dom/tooltip` or `createPopoverTrigger` from
+`@sectile/dom/popover`:
+
+```ts
+import { createTooltip, createTooltipTrigger } from '@sectile/dom/tooltip'
+
+let open = false
+let tooltip: ReturnType<typeof createTooltip> | undefined
+const accept = (next: boolean) => {
+  open = next
+  if (next) tooltip = createTooltip({ root: renderHelp(), trigger, triggerConnection, defaultOpen: true, onOpenChange: accept })
+  else { tooltip?.destroy(); tooltip = undefined; removeHelp() }
+}
+const triggerConnection = createTooltipTrigger({
+  trigger, openDelay: 500, closeDelay: 140,
+  readOpen: () => open,
+  request: (next) => { accept(next); return true },
+})
+triggerConnection.connect()
+```
+
+- The trigger connection owns the delays, the group and what opened the popup.
+  They outlast each popup made with it, so a pointer that returns during an exit
+  still opens the next one after its delay.
+- While a popup is connected, that popup answers instead of `readOpen` and
+  `request`. `request` returns `false` for a change it refuses.
+- Call `sync()` after an open state changed by other means while no popup was
+  connected. `disconnect()` drops what is pending, and `connect()` starts again.
+- Clicks and keys on the trigger of a popover stay with the caller until the
+  popover is connected.
+
+A popup that a program opens may find that its anchor is hidden, disabled or
+inert. `isAnchorAvailable(anchor)`, from `@sectile/dom/popover`, tells whether a
+popup can open from an element now, and `watchAnchorAvailability` tells when to
+ask again:
+
+```ts
+import { isAnchorAvailable, watchAnchorAvailability } from '@sectile/dom/popover'
+
+const stop = watchAnchorAvailability([anchor], () => {
+  if (!isAnchorAvailable(anchor)) return
+  stop()
+  open()
+})
+```
+
+- It follows the size of each anchor and the state and place of the elements
+  above it, so its cost is the depth of the anchor. Stop it once the popup is
+  open or no longer wanted.
+- A style sheet that shows an element without changing its size is not noticed.
+- Pass `{ allowInert: true }` for the anchor of an open modal popup, which makes
+  the page behind it inert.
+
+## Text that is cut off
+
+`createOverflowReveal`, from `@sectile/dom/overflow-reveal`, asks you to show a
+text whole while the pointer or the keyboard focus rests on a box that cuts it
+off:
+
+```ts
+import { createOverflowReveal, placeWholeText } from '@sectile/dom/overflow-reveal'
+
+const reveal = createOverflowReveal({
+  root: table,
+  find: (target) => target.closest('td'),
+  show({ box }) {
+    panel.textContent = box.textContent
+    placeWholeText(panel, box)
+    return { covers: true, hide: () => panel.hidePopover() }
+  },
+})
+```
+
+- One connection serves every box inside `root`. It measures only the box that is
+  rested on, after `delay` milliseconds, 300 unless given, and observes nothing
+  else.
+- `show` receives how much is hidden and the direction of the text, and returns
+  how to put it back. It is not called for text that fits, or that holds a link,
+  a button or another control.
+- `covers` says that the whole text lies over what stands beside it. Escape then
+  hides it and closes nothing below it, and a scroll hides it for a moment.
+- `placeWholeText` opens an element with `popover="manual"` over the text, with
+  its first line where the text is, and keeps it inside the window.
+- A finger reveals nothing. Offer the whole text in another way where people
+  touch.
+
+## Numbers in a format
+
+`createNumberField` and `createQuantityField` read `policies.format`, a
+`NumberFieldFormat` with three functions over plain decimal text: `format(value)`
+is what a settled number shows, `edit(value)` is the text to edit, and
+`read(text)` gives a typed text back with its numbers as plain decimals, or
+`null` when a number in it is not written in the format. A text without a number
+comes back too, for the evaluator to judge.
+`createNumberFieldFormat`, from `@sectile/core/number-field-format`, makes one
+from a locale and the options of `Intl.NumberFormat`:
+
+```ts
+import { createNumberFieldFormat } from '@sectile/core/number-field-format'
+import { createNumberField } from '@sectile/dom/number-field'
+
+const format = createNumberFieldFormat({ locale: 'de-DE', style: 'currency', currency: 'EUR' })
+createNumberField({ input, defaultValue: '1234.5', policies: { format } })
+// At rest 1.234,50 €, with the focus 1234,5, and its form submits 1234.5.
+```
+
+- A value shows every digit it has unless the options limit them. Those options
+  change what is shown, never the value.
+- Reading takes the digits, separators, signs and currency of the same locale,
+  and the digits and separators of an Arabic keyboard in every locale. Group
+  separators count only where they can stand, so `1.5` is no number in `de-DE`
+  and `1,5` is none in `en-US`.
+- Percentages, units and the short notations are refused, because their text
+  does not stand for the number that is edited.
+- The text to edit appears on focus. A press waits for its end, so the browser
+  places the caret by the text under the pointer, and the caret then goes beside
+  the same digit. An input that is disabled or read-only keeps the format.
+- The input keeps its `name`. The connection replaces its entry while a form
+  collects its entries. A script that reads `input.value` gets the text that is
+  shown; read `getValue()` instead.
 
 ## Layer host and the browser top layer
 
@@ -275,7 +446,16 @@ removal and accepted external order changes retire the interaction. Keyboard
 focus leaving its source also cancels it. `cancelInteraction()` explicitly
 retires a preview.
 
-For application-owned auto-scroll, use `clientPoint` and call
-`refreshDropTarget()` after scrolling; Reorder owns no auto-scroll timer or frame
-loop. Disconnect removes all seven root listeners, the document visibility
-listener and the window blur listener.
+A dragged item that is held at the edge of a scroll container scrolls it, so an
+item reaches a place that was out of view. The containers under the pointer come
+first, such as one column of a board, then those around the list, and last the
+page. A container outside the list scrolls only while part of the list is hidden
+behind that edge, and an edge scrolls only once the pointer heads for it. The
+drop place follows whatever scrolls during a drag, a wheel included. Pass
+`edgeScroll: false` to scroll yourself; `clientPoint` is the pointer, and
+`refreshDropTarget()` is needed only when items move without a scroll.
+
+A pointer drag owns one capturing scroll listener on the document and at most
+one animation frame, which is requested by a pointer move and again only while
+something scrolls. Both end with the drag. Disconnect removes all seven root
+listeners, the document visibility listener and the window blur listener.

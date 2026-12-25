@@ -1,15 +1,15 @@
 <script lang="ts">
-import { createTableQueryParams, type TableColumn, type TabularQueryParamRecord } from '@sectile/opus'
+import { createTableQueryParams, type TabularQueryParamRecord } from '@sectile/opus'
 
 const categories = ['총류', '철학', '종교', '사회과학', '자연과학', '기술과학', '예술', '언어', '문학', '역사']
   .map(value => ({ value, label: value }))
 
-const columns: readonly TableColumn[] = [
+const columns = [
   { id: 'title', label: '도서명' },
   { id: 'category', label: '분류', sortable: false, filterOptions: categories, filterMultiple: true },
   { id: 'dueDate', label: '반납 예정일', type: 'date' },
   { id: 'loanCount', label: '누적 대출', type: 'number', filterable: false },
-]
+] as const
 
 // The columns say which parameters exist and which values fit them.
 export const params = createTableQueryParams({ columns, names: { dueDate: { min: 'dueFrom', max: 'dueTo' } } })
@@ -30,7 +30,7 @@ export type ReadBooks = (
 </script>
 
 <script setup lang="ts">
-import { TabularFilterPopover, type DataSource, type RemoteTableRequest, type RemoteTableResult, type TabularQueryParamInput } from '@sectile/opus'
+import { createRemoteTableData, TabularFilterPopover, type TabularQueryParamInput } from '@sectile/opus'
 import { computed } from 'vue'
 
 const { readBooks } = defineProps<{ readBooks: ReadBooks }>()
@@ -43,16 +43,18 @@ const query = computed({
   set: next => { address.value = params.toParams(next) },
 })
 
-// The API takes the same parameters as the address, and the page beside them.
-const source: DataSource<RemoteTableRequest, RemoteTableResult> = {
-  async read(request, { signal }) {
-    const { page, itemsPerPage } = request.access
-    const { books, total } = await readBooks(params.toParams(request.query, { page: String(page), size: String(itemsPerPage) }), { signal })
-    return { rows: books.map(({ id, ...cells }) => ({ id, cells })), total }
+const books = createRemoteTableData({
+  columns,
+  // The API takes the same parameters as the address, and the page beside them.
+  source: {
+    async read({ query, access: { page, itemsPerPage } }, { signal }) {
+      const { books, total } = await readBooks(params.toParams(query, { page: String(page), size: String(itemsPerPage) }), { signal })
+      return { rows: books.map(({ id, ...cells }) => ({ id, cells })), total }
+    },
   },
-}
+})
 </script>
 
 <template>
-  <UIRemoteDataTable v-model:query="query" :columns :source label="소장 도서" :page-size="6" :filter-popover="TabularFilterPopover" />
+  <UIDataTable v-model:query="query" :data="books" label="소장 도서" :page-size="6" :filter-popover="TabularFilterPopover" />
 </template>

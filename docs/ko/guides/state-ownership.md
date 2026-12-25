@@ -54,7 +54,7 @@ Vue 컬렉션의 domain이 바뀌면 Sectile은 host 연결을 다시 만들기 
 
 외부 관리 상태는 보정된 값을 해당 `update:*` 이벤트로 제안합니다. 컴포넌트는 보정 후보를 즉시 투영해 최신 identity로 host controller를 만들고, 소유권은 응용 프로그램에 유지합니다. 소유자는 제안을 실제 값에 반영해야 합니다. 내부 관리 상태는 같은 후보를 내부에서 채택합니다. 보정 결과는 현재 domain 안의 값으로 구성됩니다.
 
-이 계약은 Accordion, Calendar, Carousel, Combobox, Grid, Listbox, Radio Group, Select, Tabs, Toggle Group, Toolbar, Tree Grid, Tree View에 적용됩니다. Pagination은 별도의 수치 계약을 사용합니다. `total`이나 `itemsPerPage`가 바뀌면 외부 관리 page를 새 page count 범위로 제한합니다.
+이 계약은 Accordion, Calendar, Carousel, Combobox, Grid, Listbox, Radio Group, Select, Tabs, Toggle Group, Toolbar, Tree Grid, Tree View에 적용됩니다. Pagination은 별도의 수치 계약을 사용합니다. `total`이나 `itemsPerPage`, page 값 중 무엇이 바뀌든 외부 관리 page가 끝을 넘으면 마지막 page를 보여 주고 `update:modelValue`로 소유자에게 알립니다. 내부 관리 page는 `itemsPerPage`가 바뀌어도 첫 항목이 보이는 page에 머무릅니다.
 
 Domain 항목 수를 `n`, 선택 identity 수를 `s`, 비활성 identity 수를 `d`라고 할 때 보정의 시간 및 보조 공간 복잡도는 `O(n + s + d)`입니다. Sectile은 각 Vue render에서 현재 prop을 기준으로 membership data를 다시 만듭니다.
 

@@ -1,6 +1,6 @@
 ---
 title: Vue capabilities
-description: Component contracts for scroll spy, calendars, form labels, links, fullscreen, media gestures, drawers, reorder, editing fields, tooltips, navigation menus, and modal popups.
+description: Component contracts for scroll spy, loaded content, cut-off text, calendars, form labels, links, fullscreen, media gestures, drawers, reorder, editing fields, tooltips, navigation menus, and modal popups.
 ---
 
 # Vue capabilities
@@ -17,6 +17,76 @@ These contracts extend the component guide in [Vue](../vue.md). Each component r
   root.
 - An optional `scrollRoot` ref selects a nested scroll container.
 - With authored heading IDs, ordinary fragment links also work before hydration.
+
+## Content that is loaded
+
+`AsyncContent`, from `@sectile/vue/async-content`, reads a `source` for each
+change of its `query` and shows what comes: a wait, nothing to show, a failure,
+or the content, which stays while it is loaded again.
+
+```vue
+<AsyncContent :source="orders" :query="status">
+  <template #default="{ data, busy }"><OrderList :orders="data" :dimmed="busy" /></template>
+  <template #loading>Loading…</template>
+  <template #empty>No orders.</template>
+  <template #error="{ retryable, retry }">
+    No connection. <button v-if="retryable" @click="retry()">Try again</button>
+  </template>
+</AsyncContent>
+```
+
+- Keep the object of the source between renders, because another object is
+  another source. Queries are compared by what they say, so a template may write
+  one in place.
+- A server renders the wait or the `initial` content and reads nothing.
+- Content that is loaded elsewhere is shown with `state` in place of a source. A
+  failed `state` with a `retry` can be asked for again.
+
+`useDataSource`, from `@sectile/vue/data-source`, gives the same requests to a
+component of your own, and `usePagedSource` reads a list page by page:
+
+```ts
+const { content, pagination } = usePagedSource({
+  async read({ query, cursor, itemsPerPage }, { signal }) {
+    const { orders, next } = await readOrders({ status: query, after: cursor, limit: itemsPerPage }, { signal })
+    return { items: orders, nextCursor: next }
+  },
+}, { query: status, itemsPerPage: 20 })
+// <AsyncContent :state="content" /> and <PaginationRoot v-bind="pagination" />
+```
+
+- Answer a `total` when the server counts, a `nextCursor` when it gives one, and
+  `hasNextPage` otherwise. The pagination offers every page of a total and the
+  known pages without one.
+- The page moves at once, while the items of the former page stay until the new
+  ones are here. A page that turns out to be gone is left for one that exists.
+- `cancel()` goes back to the page that is shown. After it held back another
+  `query`, the next move or `reload()` reads that query from page 1.
+- `reload()` of both reads anew, also while an earlier read is awaited. A failure
+  leaves the items that were read last.
+
+## Text that is cut off
+
+`useOverflowReveal`, from `@sectile/vue/overflow-reveal`, runs the
+[connection for cut-off text](../dom/capabilities.md#text-that-is-cut-off) while
+a component is mounted:
+
+```ts
+const line = useTemplateRef<HTMLElement>('line')
+const shift = ref(0)
+useOverflowReveal({
+  root: line,
+  disabled: () => props.still,
+  show({ hidden, direction }) {
+    shift.value = direction === 'rtl' ? hidden : -hidden
+    return { hide: () => { shift.value = 0 } }
+  },
+})
+```
+
+- `root` and `disabled` may change. Text that is shown is put back first.
+- Call the returned `refresh()` after a change that neither the content nor the
+  size of the box tells, such as another font.
 
 ## Calendar period browsing
 
@@ -131,8 +201,11 @@ default slot.
   can render a lifted item or an insertion marker independently.
 - `getPreviewState()` returns a Result containing the full proposed Core state;
   request it only when that complete order is needed.
-- `interaction.clientPoint` and `refreshDropTarget()` support application-owned
-  auto-scroll without a second pointer sensor.
+- Holding a dragged item at the edge of a scroll container scrolls it, for the
+  containers in and around the list and the page. `edge-scroll="false"` turns it
+  off; `interaction.clientPoint` then tells an application where the pointer is.
+- `refreshDropTarget()` chooses the drop place again when items move during a
+  drag without a scroll.
 - The `interaction-change` event reports start, preview, commit/cancel and end;
   commit's `accepted` flag distinguishes an immediate canonical update from a
   controlled proposal awaiting new props.
@@ -205,6 +278,31 @@ live draft.
 - Core NumberField exposes the corresponding `set-value` and `step` events
   through the existing DOM `handleEvent` connection.
 
+## Number formats
+
+`NumberField` and `QuantityFieldRoot` take a `format` in their policies. A
+settled number shows in it, and the text to edit takes its place while the input
+has the focus. The model, the value events and the form keep plain decimals.
+
+```ts
+import { createNumberFieldFormat } from '@sectile/core/number-field-format'
+
+const policies = { format: createNumberFieldFormat({ locale: 'ko-KR', style: 'currency', currency: 'KRW' }) }
+// <NumberField v-model="price" name="price" :policies="policies" /> shows ₩1,234,567 and submits 1234567.
+```
+
+- Create the format once and keep the object: another object is another format.
+  A settled number takes the new one at once, and a draft keeps the one it was
+  typed in until it settles.
+- The server renders the formatted text. `getText()` and the `text` of the
+  quantity slot are the text to edit.
+- A `FormField` counts the number as changed after an edit, not after a focus.
+- The input keeps its `name`. Its entry becomes the plain decimal while the form
+  collects its entries, so a page that submits before it is interactive sends the
+  text that the server rendered.
+- `NumberFieldFormat` is an interface of `format`, `edit` and `read`, for a
+  notation of the application's own.
+
 ## Spin button steps
 
 `SpinButtonRoot` emits `stepRequest` before a button, an arrow key or a page key
@@ -246,6 +344,8 @@ mouse click.
 - A tooltip, a popover with `hover` and shared triggers stay open while the
   pointer moves between trigger and surface; the close delay counts from
   leaving that path.
+- With `unmountOnExit` the same delays apply. The content mounts when the tooltip
+  or the popover opens, not while the delay runs.
 - Only one tooltip that the pointer opened shows per document, shared or not.
   The one that gives way has `data-replaced`, so its exit motion can be skipped.
 - A `TooltipRoot` without a `TooltipTrigger` follows no pointer: pair it with

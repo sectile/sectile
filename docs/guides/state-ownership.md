@@ -54,7 +54,7 @@ When a Vue collection domain changes, Sectile reconciles identity-bearing state 
 
 For controlled state, reconciliation emits the corresponding `update:*` proposal. The component projects the reconciled candidate immediately so it never constructs a host controller with stale identities, but ownership remains with the application: the owner must apply the proposal. Uncontrolled state adopts the same candidate internally. Reconciliation never invents a value outside the current domain.
 
-This contract covers Accordion, Calendar, Carousel, Combobox, Grid, Listbox, Radio Group, Select, Tabs, Toggle Group, Toolbar, Tree Grid, and Tree View. Pagination has a separate numeric contract: a controlled page is clamped to the new page count when `total` or `itemsPerPage` changes.
+This contract covers Accordion, Calendar, Carousel, Combobox, Grid, Listbox, Radio Group, Select, Tabs, Toggle Group, Toolbar, Tree Grid, and Tree View. Pagination has a separate numeric contract: a controlled page past the end gives way to the last page, whether `total`, `itemsPerPage` or the page itself changed, and its owner is told through `update:modelValue`. An uncontrolled page keeps its first item in view when `itemsPerPage` changes.
 
 For a domain of `n` items, `s` selected identities, and `d` disabled identities, reconciliation takes `O(n + s + d)` time and auxiliary space. Sectile intentionally rebuilds membership data from current props instead of retaining a cache across Vue renders.
 

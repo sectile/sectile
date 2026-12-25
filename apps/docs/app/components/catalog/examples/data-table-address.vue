@@ -4,7 +4,7 @@ import { computed, ref } from 'vue'
 import { createInternalLibraryTitles, internalLibraryColumns } from '~/data/internal-subjects'
 import { createInternalPreviewHarness } from '~/utils/internal-preview-harness'
 import { internalRemotePage } from '~/utils/internal-remote-page'
-import Example, { params } from '../sources/remote-data-table-address.vue'
+import Example, { params } from '../sources/data-table-address.vue'
 
 const titles = createInternalLibraryTitles()
 

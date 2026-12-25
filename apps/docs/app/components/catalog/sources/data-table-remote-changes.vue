@@ -1,18 +1,21 @@
 <script setup lang="ts">
-import { useActionBinding, type DataSource, type RemoteTableRequest, type RemoteTableResult, type TableColumn } from '@sectile/opus'
+import { createRemoteTableData, useActionBinding, type DataSource, type RemoteTableAnswer, type RemoteTableRequest } from '@sectile/opus'
 import { ref, useTemplateRef } from 'vue'
 
 const { source, holdBooks } = defineProps<{
-  source: DataSource<RemoteTableRequest, RemoteTableResult>
+  source: DataSource<RemoteTableRequest, RemoteTableAnswer>
   /** Asks the library to take these books out of the lending collection. */
   holdBooks: (ids: readonly string[]) => Promise<void>
 }>()
 
-const columns: readonly TableColumn[] = [
-  { id: 'title', label: '도서명' },
-  { id: 'branch', label: '소장 도서관', sortable: false },
-  { id: 'status', label: '대출 상태', sortable: false },
-]
+const books = createRemoteTableData({
+  columns: [
+    { id: 'title', label: '도서명' },
+    { id: 'branch', label: '소장 도서관', sortable: false },
+    { id: 'status', label: '대출 상태', sortable: false },
+  ],
+  source,
+})
 
 const table = useTemplateRef('table')
 const selected = ref<readonly string[]>([])
@@ -43,11 +46,10 @@ const hold = useActionBinding({
   <div class="actions">
     <UIButton size="sm" :action="hold">선택한 도서를 정리 중으로 바꾸기</UIButton>
   </div>
-  <UIRemoteDataTable
+  <UIDataTable
     ref="table"
     v-model:selected="selected"
-    :columns
-    :source
+    :data="books"
     label="소장 도서"
     :page-size="6"
     selection-mode="multiple"

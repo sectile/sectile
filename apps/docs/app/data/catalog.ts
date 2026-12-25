@@ -23,6 +23,7 @@ export const catalog: readonly CatalogEntry[] = [
   { slug: 'command-palette', title: 'CommandPalette', description: '화면 이동과 작업 실행에 쓰는 명령을 검색합니다. 원격 조회 결과를 같은 목록에 표시할 수 있습니다.', visualStates: false, parts: ['useCommandPalette', 'useDataSource'] },
   { slug: 'media-gesture', title: 'MediaGesture', description: '미디어에 적용할 드래그와 핀치 입력을 읽습니다.', visualStates: false },
   { slug: 'fullscreen', title: 'Fullscreen', description: '선택한 요소를 브라우저 전체 화면으로 전환합니다.', visualStates: false },
+  { slug: 'async-content', title: 'AsyncContent', description: '내용을 비동기로 읽어 보여 주고, 기다리는 동안과 빈 결과, 실패를 같은 자리에서 알립니다.', visualStates: false, parts: ['useDataSource'] },
   { slug: 'badge', title: 'Badge', description: '짧은 분류명이나 상태를 색과 함께 표시합니다.' },
   { slug: 'card', title: 'Card', description: '본문과 선택적인 헤더, 푸터를 일정한 여백과 모서리를 가진 표면에 배치합니다.', visualStates: false },
   {
@@ -89,7 +90,7 @@ export const catalog: readonly CatalogEntry[] = [
     title: 'TreeReorder',
     description: '계층의 항목을 이동해 순서나 상위 항목을 바꿉니다.',
     wide: true,
-    parts: ['TreeReorderItem', 'TreeReorderHandle', 'TreeReorderIndent', 'TreeReorderDropTarget', 'ReorderGridItem', 'ReorderGroup', 'ReorderFeedback', 'ReorderEdgeScroll'],
+    parts: ['TreeReorderItem', 'TreeReorderHandle', 'TreeReorderIndent', 'TreeReorderDropTarget', 'ReorderGridItem', 'ReorderGroup', 'ReorderFeedback'],
   },
   {
     slug: 'alert-dialog',
@@ -448,12 +449,8 @@ export const catalog: readonly CatalogEntry[] = [
     parts: [
       'PaginationFirst',
       'PaginationLast',
+      'usePagedSource',
     ],
-  },
-  {
-    slug: 'cursor-pagination',
-    title: 'CursorPagination',
-    description: '전체 개수를 모르는 목록에서 이전 페이지와 다음 페이지로 이동합니다.',
   },
   {
     slug: 'timer',
@@ -534,17 +531,6 @@ export const catalog: readonly CatalogEntry[] = [
       'TabularColumnVisibility',
       'TabularExpandAll',
       'TabularCheckboxEditor',
-    ],
-  },
-  {
-    slug: 'remote-data-table',
-    title: 'RemoteDataTable',
-    description: '열 정의와 데이터 소스만으로 서버의 행을 페이지 단위로 보여 주는 표를 그립니다.',
-    wide: true,
-    visualStates: false,
-    parts: [
-      'TabularFilterPopover',
-      'TabularColumnMenu',
     ],
   },
   {
@@ -719,7 +705,6 @@ export const catalog: readonly CatalogEntry[] = [
       'SequenceReorderHandle',
       'ReorderGroup',
       'ReorderFeedback',
-      'ReorderEdgeScroll',
     ],
   },
   {
